@@ -30,10 +30,10 @@ vec3 hazed(vec3 col) {
 vec3 lamplight(vec3 p, vec3 N) {
   vec3 l = vec3(0.0);
   if (uLights > 0.3) {
-    for (int i = 0; i < 4; i++) { vec3 d = vec3(21.0, 29.5, 6.0 + 13.0 * float(i)) - p; float q = dot(d, d); l += vec3(1.0, 0.66, 0.30) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 74.0 / (q + 46.0); }
-    vec3 d = vec3(20.5, 28.0, -30.0) - p; float q = dot(d, d); l += vec3(1.0, 0.86, 0.66) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 60.0 / (q + 60.0);
+    for (int i = 0; i < 4; i++) { vec3 d = vec3(21.0, 29.5, 6.0 + 13.0 * float(i)) - p; float q = dot(d, d); l += vec3(1.0, 0.66, 0.30) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 400.0 / (q + 210.0); }
+    vec3 d = vec3(20.5, 28.0, -30.0) - p; float q = dot(d, d); l += vec3(1.0, 0.86, 0.66) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 420.0 / (q + 240.0);
   }
-  l *= uLights * uLights * 0.62;
+  l *= uLights * uLights * 0.72;
   if (uFire > 0.0) { vec3 d = uFireAt - p; float q = dot(d, d); l += uFire * vec3(1.0, 0.46, 0.16) * max(dot(N, d) / sqrt(q) + 0.25, 0.0) * 60.0 / (q + 9.0); }
   return l;
 }`;
@@ -128,7 +128,7 @@ void main() {
   base *= 1.0 - 0.80 * rub; float rough = 0.80 - 0.18 * rub - 0.35 * shine;
   // ---- the catapults: steel plates down the track, grease worked into the coat beside them, the slot; heat has browned what lies behind
   float grease = cz * exp(-cc * cc / 3.4) * (0.55 + 0.6 * mid); base = mix(base, vec3(0.020, 0.0175, 0.014), clamp(grease * 0.8, 0.0, 0.9)); rough -= 0.22 * grease;
-  float track = cz * BAR(cc, 0.52, wx); vec3 steel = vec3(0.125, 0.128, 0.13) * (0.62 + 0.6 * texture2D(uNoise, vec2(p.x * 1.9, p.y * 0.045)).r) * (0.72 + 0.5 * mid);
+  float track = cz * BAR(cc, 0.52, wx); vec3 steel = vec3(0.125, 0.128, 0.13) * (0.62 + 0.6 * nC.b) * (0.72 + 0.5 * mid);
   steel *= 1.0 - 0.75 * BAR(mod(p.y, 3.66) - 1.83, 0.014, wz * 1.5); steel *= 1.0 - 0.5 * BAR(cc - 0.3, 0.02, wx); steel = mix(steel, vec3(0.09, 0.05, 0.025), 0.45 * smoothstep(0.5, 0.7, nB.a));
   base = mix(base, steel, track * 0.93); rough = mix(rough, 0.42, track); base = mix(base, vec3(0.003), cz * BAR(cc, 0.055, wx)); base = mix(base, vec3(0.24), cz * BAR(cc - 0.085, 0.022, wx) * 0.8);
   // ---- the shield's bed: water-cooled panels let into the deck, and the soot the engines leave before it
@@ -137,14 +137,14 @@ void main() {
     base = mix(base, pan, in_ * 0.9); base *= 1.0 - 0.9 * BAR(bed, 0.05, px); rough = mix(rough, 0.5, in_);
     float jet_ = smoothstep(5.0, 0.0, abs(c1) - 0.16 * (p.y + 38.0)) * smoothstep(-41.0, -33.0, p.y) * smoothstep(-6.0, -27.0, p.y); base *= 1.0 - 0.62 * jet_ * (0.6 + 0.5 * nB.r); base = mix(base, vec3(0.10, 0.092, 0.082), 0.30 * jet_ * smoothstep(0.5, 0.68, nC.g)); }
   // ---- the wires: the deck is scraped bright across the run at each of them, and forward of it where they are dragged out
-  float scrape = 0.0;
-  ${DECK.wires.map(z => `{ float d = u - ${f(along(z))}; scrape = max(scrape, exp(-d * d / 0.5) * 0.7 + 0.5 * smoothstep(-0.4, 0.4, d) * exp(-max(d, 0.0) / 5.0) * smoothstep(0.55, 0.66, texture2D(uNoise, vec2(u * 0.9 + 0.25 * av, v * 0.02)).g)); base = mix(base, vec3(0.012), 0.75 * BAR(d, 0.05, wu) * step(av, 15.6)); }`).join('\n  ')}
+  float scrape = 0.0, drag = smoothstep(0.55, 0.66, texture2D(uNoise, vec2(u * 0.9 + 0.25 * av, v * 0.02)).g);
+  ${DECK.wires.map(z => `{ float d = u - ${f(along(z))}; scrape = max(scrape, exp(-d * d / 0.5) * 0.7 + 0.5 * smoothstep(-0.4, 0.4, d) * exp(-max(d, 0.0) / 5.0) * drag); base = mix(base, vec3(0.012), 0.75 * BAR(d, 0.05, wu) * step(av, 15.6)); }`).join('\n  ')}
   scrape *= step(av, 15.6) * (0.4 + 0.9 * nB.b); base = mix(base, vec3(0.20, 0.195, 0.185), clamp(scrape, 0.0, 0.62)); rough = mix(rough, 0.45, clamp(scrape, 0.0, 0.6));
   // ---- the cups they are tied down by, in rows over the whole deck: a bowl, a cross in it, a steel rim, and rust run out of it
   { float seen = clamp(1.35 - px * 11.0, 0.0, 1.0);
     if (seen > 0.0) { vec2 id = floor(p / 1.83), q = (fract(p / 1.83) - 0.5) * 1.83; float r = length(q), keep = (1.0 - track) * seen; vec2 cr = abs(q);
-      float bowl = 1.0 - smoothstep(0.088, 0.088 + px, r), bar = bowl * (1.0 - smoothstep(0.014, 0.014 + px, min(cr.x, cr.y))), rim = BAR(r - 0.105, 0.016, px), weep = exp(-abs(q.x + 0.05 * (hash(id) - 0.5)) * 16.0) * smoothstep(0.7, 0.1, q.y) * step(0.0, q.y) * step(0.55, hash(id + 0.5));
-      base = mix(base, vec3(0.15, 0.062, 0.022), 0.45 * weep * keep); base = mix(base, vec3(0.012), bowl * keep); base = mix(base, vec3(0.15, 0.14, 0.13), bar * keep); base = mix(base, vec3(0.20, 0.195, 0.19), rim * 0.7 * keep); } }
+      float bowl = 1.0 - smoothstep(0.070, 0.070 + px, r), bar = bowl * (1.0 - smoothstep(0.010, 0.010 + px, min(cr.x, cr.y))), rim = BAR(r - 0.084, 0.013, px), weep = exp(-abs(q.x + 0.05 * (hash(id) - 0.5)) * 16.0) * smoothstep(0.7, 0.1, q.y) * step(0.0, q.y) * step(0.55, hash(id + 0.5));
+      base = mix(base, vec3(0.15, 0.062, 0.022), 0.45 * weep * keep); base = mix(base, vec3(0.012), bowl * keep); base = mix(base, vec3(0.075, 0.066, 0.058), bar * keep); base = mix(base, vec3(0.115, 0.108, 0.10), rim * 0.6 * keep); } }
   // ---- the edge: a gutter, its rust, and the painted coaming
   float e = min(vEdge.x, vEdge.y); base *= 1.0 - 0.45 * smoothstep(1.1, 0.25, e); base = mix(base, vec3(0.11, 0.05, 0.024), 0.5 * smoothstep(0.9, 0.2, e) * smoothstep(0.45, 0.6, nB.b)); base = mix(base, vec3(0.17, 0.18, 0.185), BAR(e - 0.1, 0.1, px) * 0.8);
   base = mix(base, vec3(0.003), lift);
@@ -167,7 +167,7 @@ void main() {
   }
   float fr = slant(nv, rough * 0.8, mix(0.035, 0.05, uWet));
   vec3 R = reflect(-V, N); R.y = abs(R.y); vec3 sky = skyLut(normalize(R + vec3(0.0, 0.35 * rough, 0.0)));
-  vec3 col = base * (uSunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + uAmb * open) + sky * fr * open * (1.0 - 0.42 * rough) + uSunE * sun * glint(N, V, max(rough, 0.07)) * mix(0.5, 1.0, uWet);
+  vec3 col = base * (uSunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + 1.35 * uAmb * open) + sky * fr * open * (1.0 - 0.42 * rough) * (1.0 - 0.42 * pool) + uSunE * sun * glint(N, V, max(rough, 0.07)) * mix(0.5, 1.0, uWet);
   // lamps: what they light, themselves let into the deck, and their long reflections when it is wet
   vec3 lamp = lamplight(vec3(p.x, ${f(DECK.y)}, p.y), N); col += base * lamp + lamp * fr * 0.12 * uWet;
   float bulbs = BAR(length(vec2(v, mod(u + 6.0, 12.0) - 6.0)), 0.13, max(wu, wv)) + BAR(length(vec2(av - 12.6, mod(u, 12.0) - 6.0)), 0.11, max(wu, wv)), halo = exp(-length(vec2(av - 12.6, mod(u, 12.0) - 6.0)) * 1.6) + exp(-length(vec2(v, mod(u + 6.0, 12.0) - 6.0)) * 1.6);
@@ -209,7 +209,7 @@ void main() {
   if (vKind > 5.5 && vKind < 6.5) p.z += uShuttle;
   // rails, wires and ladders (201 to 249: how thick, in millimetres over 200): never thinner than most of a pixel, or
   // they are drawn as dashes; and not at all where they would be a fifth of one
-  if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * max(0.0, min(0.7 * w, 4.0 * r) - r); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p = vec3(0.0, -50.0, 0.0); vKind = 0.0; }
+  if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * max(0.0, min(w, 5.0 * r) - r); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p = vec3(0.0, -50.0, 0.0); vKind = 0.0; }
 #endif
   vShip = p; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -225,9 +225,12 @@ void main() {
 #ifndef CREW
   // dirt: broad, fine, and run down the sides from every edge
   vec4 a = texture2D(uNoise, q / 3.3), b = texture2D(uNoise, vec2(q.x * 0.31, q.y * 0.035)); float dirt = a.r * 0.5 + a.g * 0.5, run = smoothstep(0.52, 0.72, b.g) * step(abs(n.y), 0.6);
-  if (k < 1.5 || k > 6.5) { c *= (0.72 + 0.5 * dirt) * (1.0 - 0.32 * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5)); }
+  if (k < 1.5 || k > 6.5) { c *= (0.72 + 0.5 * dirt) * (1.0 - (k > 0.5 && k < 1.5 ? 0.12 : 0.32) * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5)); }
 #endif
   if (k > 0.5 && k < 1.5) rough = 0.38; else if (k > 1.5 && k < 2.5) rough = 0.06; else if (k > 3.5 && k < 4.5) rough = 0.9; else if (k > 6.5 && k < 7.5) { rough = 0.36; metal = 0.6; }
+#ifdef CREW
+  c *= (0.62 + 0.38 * smoothstep(-0.7, 0.6, n.y)) * (0.80 + 0.40 * texture2D(uNoise, vShip.zy * vec2(1.9, 1.1) + vShip.x).g);
+#endif
   rough = mix(rough, min(rough, 0.3), uWet * 0.8); c *= 1.0 - 0.25 * uWet; f0 = mix(f0, 0.35, metal);
   float foot = clamp((vShip.y - ${f(DECK.y)}) / 0.9, 0.0, 1.0), open = vShip.y > ${f(DECK.y - 0.2)} ? mix(0.5, 1.0, foot) : 0.72, up = 0.5 + 0.5 * N.y, nv = max(dot(N, V), 0.03);
   vec3 R = reflect(-V, N), amb = uAmb * mix(0.34, 1.0, up) + uSunE * 0.012 * (1.0 - up);

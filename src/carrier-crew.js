@@ -8,18 +8,18 @@ import { Kit } from './carrier-deck-shape.js';
 
 const Y = DECK.y, DEG = Math.PI / 180, CLOTHES = 250;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-export const JERSEY = { yellow: [0.62, 0.42, 0.02], green: [0.04, 0.24, 0.07], blue: [0.03, 0.09, 0.36], purple: [0.17, 0.04, 0.27], red: [0.44, 0.03, 0.02], brown: [0.17, 0.085, 0.035], white: [0.58, 0.58, 0.55] };
+export const JERSEY = { yellow: [0.50, 0.33, 0.025], green: [0.045, 0.165, 0.06], blue: [0.03, 0.065, 0.21], purple: [0.13, 0.04, 0.18], red: [0.32, 0.03, 0.022], brown: [0.125, 0.068, 0.034], white: [0.42, 0.42, 0.39] };
 
 // One of them, standing, front toward -z: 1.8 m with boots and helmet on.
 export function crewShape() {
-  const K = new Kit(), TROUSERS = [0.028, 0.032, 0.05], BOOT = [0.02, 0.018, 0.016], GLOVE = [0.09, 0.075, 0.05], SKIN = [0.32, 0.19, 0.13], VEST = [0.72, 0.72, 0.72], ONE = [1, 1, 1];
+  const K = new Kit(), TROUSERS = [0.028, 0.032, 0.05], BOOT = [0.02, 0.018, 0.016], GLOVE = [0.09, 0.075, 0.05], SKIN = [0.32, 0.19, 0.13], VEST = [0.6, 0.6, 0.6], ONE = [1, 1, 1];
   const part = (limb, low, side) => { K.tag = [limb, low, side, 0]; return K; }, oval = (P, col, kind, n, flat = 0.66) => {          // a limb or body: rings [y, breadth, forward] one over another, oval
     for (let k = 0; k < P.length - 1; k++) { const [y0, r0, z0 = 0] = P[k], [y1, r1, z1 = 0] = P[k + 1]; let last = null; for (let i = 0; i <= n; i++) { const t = i / n * 6.2832, c = Math.cos(t), s = Math.sin(t), ny = (r0 - r1) / (Math.hypot(y1 - y0, r0 - r1) || 1), nn = [c * 0.9, ny, -s], e = [K.corner([c * r0, y0, z0 - s * r0 * flat], nn, col, kind), K.corner([c * r1, y1, z1 - s * r1 * flat], nn, col, kind)]; if (last) K.idx.push(last[0], e[0], e[1], last[0], e[1], last[1]); last = e; } }
   };
-  part(0, 0, 0); oval([[0.86, 0.17], [0.98, 0.18], [1.2, 0.195], [1.4, 0.215], [1.5, 0.12]], ONE, CLOTHES, 7); oval([[1.06, 0.215], [1.16, 0.23], [1.36, 0.235], [1.47, 0.16]], VEST, CLOTHES, 7, 0.8);          // (a jersey, and the float coat over it)
+  part(0, 0, 0); oval([[0.84, 0.165], [0.98, 0.175], [1.2, 0.185], [1.38, 0.215], [1.46, 0.20], [1.52, 0.085]], ONE, CLOTHES, 8); oval([[1.04, 0.19], [1.12, 0.215], [1.36, 0.225], [1.49, 0.14]], VEST, CLOTHES, 8, 0.86); oval([[1.2, 0.222], [1.245, 0.224]], [1.9, 1.9, 1.8], CLOTHES, 8, 0.9); oval([[0.84, 0.172], [0.9, 0.176]], [0.03, 0.03, 0.03], 0, 8, 0.7);          // (a jersey, and the float coat over it)
   K.box(0, 1.16, 0.19, 0.24, 0.24, 0.07, [0.62, 0.62, 0.6], 0); K.box(0.1, 1.18, -0.2, 0.1, 0.13, 0.05, [0.5, 0.5, 0.5], CLOTHES);
   for (const s of [-1, 1]) {
-    part(s < 0 ? 1 : 2, 0, s); K.at(s * 0.235, 0, 0, 0); oval([[1.12, 0.056], [1.3, 0.066], [1.46, 0.075], [1.5, 0.03]], ONE, CLOTHES, 5, 1); part(s < 0 ? 1 : 2, 1, s); oval([[0.86, 0.042], [1.0, 0.052], [1.14, 0.057]], ONE, CLOTHES, 5, 1); oval([[0.72, 0.03, -0.01], [0.8, 0.05, -0.01], [0.88, 0.044]], GLOVE, 0, 4, 0.8);
+    part(s < 0 ? 1 : 2, 0, s); K.at(s * 0.235, 0, 0, 0); oval([[1.12, 0.056], [1.3, 0.066], [1.45, 0.078], [1.505, 0.04]], ONE, CLOTHES, 5, 1); part(s < 0 ? 1 : 2, 1, s); oval([[0.86, 0.042], [1.0, 0.052], [1.14, 0.057]], ONE, CLOTHES, 5, 1); oval([[0.72, 0.03, -0.01], [0.8, 0.05, -0.01], [0.88, 0.044]], GLOVE, 0, 4, 0.8);
     part(s < 0 ? 3 : 4, 0, s); K.at(s * 0.1, 0, 0, 0); oval([[0.45, 0.078], [0.7, 0.098], [0.93, 0.115]], TROUSERS, 0, 5, 1); part(s < 0 ? 3 : 4, 1, s); oval([[0.1, 0.07], [0.3, 0.075], [0.48, 0.08]], TROUSERS, 0, 5, 1); K.box(0, 0, -0.045, 0.11, 0.13, 0.28, BOOT, 0, 0.8);
   }
   K.at(); part(5, 0, 0); oval([[1.46, 0.055], [1.56, 0.075], [1.66, 0.085], [1.72, 0.085]], SKIN, 0, 6, 1.1);

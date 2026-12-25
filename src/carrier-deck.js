@@ -8,12 +8,12 @@
 //   On "Smoothest" nothing of this is built or drawn.
 import * as THREE from 'three';
 import { game } from './game.js';
-import { DECK, portAt } from './carrier-shape.js';
+import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, deckUniforms } from './carrier-deck-look.js';
 import { deckSteps, deckSheet } from './carrier-deck-shape.js';
 import { Crew } from './carrier-crew.js';
 
-const REACH = 1300, Y = DECK.y, C = DECK.cat, SW = 1024, SL = 2048;          // (SW x SL: the sheet of shadows, 8 by 15 cm a dot, 2 bytes each)
+const REACH = 1300, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), clock = () => performance.now();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
@@ -38,16 +38,17 @@ export class DeckClose {
   // The photograph of the deck's coat; the deck looks right before it comes, and if it never does.
   photo() {
     if (this.asked || typeof Image === 'undefined' || typeof document === 'undefined') return; this.asked = true;
-    try { new THREE.TextureLoader().load(new URL('../art/deck.webp', import.meta.url).href, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; this.u.uPhoto.value = t; this.u.uHas.value = 1; }, undefined, () => {}); } catch (e) { console.warn('No picture of the deck:', e); }
+    try { new THREE.TextureLoader().load(new URL('../art/deck.webp', import.meta.url).href, img => { let t = img; try { const c = document.createElement('canvas'); c.width = c.height = FINE; c.getContext('2d').drawImage(img.image, 0, 0, FINE, FINE); t = new THREE.CanvasTexture(c); img.dispose(); } catch (e) { t = img; } t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; this.u.uPhoto.value = t; this.u.uHas.value = 1; }, undefined, () => {}); } catch (e) { console.warn('No picture of the deck:', e); }
   }
   // The ship's own hull without the plain things on its deck (block people, tractors, crane, trolleys, painted number): mine stand there
   // instead. The same corners, another list of faces; whatever FOES puts on the deck goes the same way: anything over the plates and clear of the island.
   _bare() {
-    const g = this.ship.hull.geometry, I = g?.index, P = g?.attributes.position; if (!I) return; const keep = [], a = I.array, p = P.array;
+    const g = this.ship.hull.geometry, I = g?.index, P = g?.attributes.position; if (!I) return; const keep = [], a = I.array, p = P.array, col = g.attributes.color.array;
     for (let i = 0; i < a.length; i += 3) {
       let lo = 99, hi = -99, x = 0, z = 0, out = -99; for (let k = 0; k < 3; k++) { const v = a[i + k] * 3; lo = Math.min(lo, p[v + 1]); hi = Math.max(hi, p[v + 1]); x += p[v] / 3; z += p[v + 2] / 3; out = Math.max(out, p[v]); }
       const over = hi > Y + 0.04 && lo > Y - 0.02 && hi < 25.4 && out < 21.55 && x > portAt(z) + 1.2 && !(Math.abs(x - DECK.ball.x) < 6 && Math.abs(z - DECK.ball.z) < 5);
-      if (!over) keep.push(a[i], a[i + 1], a[i + 2]);
+      const raft = hi < Y - 1.6 && lo > Y - 2.7 && (x > starAt(z) + 1.15 || x < portAt(z) - 1.15) && col[a[i] * 3] > 0.45;          // (mine are drums)
+      if (!over && !raft) keep.push(a[i], a[i + 1], a[i + 2]);
     }
     const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new a.constructor(keep), 1)); b.boundingSphere = g.boundingSphere; this.whole = g; this.bare = b;
   }
@@ -59,23 +60,28 @@ export class DeckClose {
     const cast = new Uint8Array(SW * SL), under = new Uint8Array(SW * SL), sx = SW / MASK.w, sz = SL / MASK.l, k = 1 / Math.max(sun.y, 0.035), kx = -sun.x * k, kz = -sun.z * k; let t0 = clock();
     const tri = (to, ax, ay, bx, by, cx, cy) => {
       const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(SL - 1, Math.floor(Math.max(ay, by, cy) - 0.5));
-      for (let y = y0; y <= y1; y++) { const q = y + 0.5; let l = 1e9, r = -1e9; const cut = (x0, h0, x1, h1) => { if ((h0 <= q) !== (h1 <= q)) { const x = x0 + (x1 - x0) * (q - h0) / (h1 - h0); if (x < l) l = x; if (x > r) r = x; } }; cut(ax, ay, bx, by); cut(bx, by, cx, cy); cut(cx, cy, ax, ay); const i0 = Math.max(0, Math.round(l)), i1 = Math.min(SW, Math.max(Math.round(r), Math.round(l) + 1)); if (i1 > i0 && l < 1e8) to.fill(255, y * SW + i0, y * SW + i1); }
+      for (let y = y0; y <= y1; y++) {
+        const q = y + 0.5; let l = 1e9, r = -1e9;
+        if ((ay <= q) !== (by <= q)) { const x = ax + (bx - ax) * (q - ay) / (by - ay); if (x < l) l = x; if (x > r) r = x; }
+        if ((by <= q) !== (cy <= q)) { const x = bx + (cx - bx) * (q - by) / (cy - by); if (x < l) l = x; if (x > r) r = x; }
+        if ((cy <= q) !== (ay <= q)) { const x = cx + (ax - cx) * (q - cy) / (ay - cy); if (x < l) l = x; if (x > r) r = x; }
+        const i0 = Math.max(0, Math.round(l)), i1 = Math.min(SW, Math.max(Math.round(r), Math.round(l) + 1)); if (i1 > i0 && l < 1e8) to.fill(255, y * SW + i0, y * SW + i1);
+      }
     };
     for (const [g, all] of [[this.fit.geometry, true], [this.bare ?? this.ship.hull.geometry, false]]) {
-      const P = g.attributes.position?.array, I = g.index?.array; if (!P) continue;
+      const P = g.attributes.position?.array, I = g.index?.array; if (!P) continue; const X = (v, h) => (P[v] + kx * h - MASK.x0) * sx, Z = (v, h) => (P[v + 2] + kz * h - MASK.z0) * sz;
       for (let i = 0; i < I.length; i += 3) {
         const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, lo = Math.min(P[a + 1], P[b + 1], P[c + 1]), hi = Math.max(P[a + 1], P[b + 1], P[c + 1]); if (hi < Y + 0.06 || (!all && lo < Y - 0.5)) continue;
         const ha = Math.max(0, P[a + 1] - Y), hb = Math.max(0, P[b + 1] - Y), hc = Math.max(0, P[c + 1] - Y);
-        const X = (v, h, on) => (P[v] + kx * h * on - MASK.x0) * sx, Z = (v, h, on) => (P[v + 2] + kz * h * on - MASK.z0) * sz;
-        tri(cast, X(a, ha, 1), Z(a, ha, 1), X(b, hb, 1), Z(b, hb, 1), X(c, hc, 1), Z(c, hc, 1)); if (lo < Y + 3.4) tri(under, X(a, 0, 0), Z(a, 0, 0), X(b, 0, 0), Z(b, 0, 0), X(c, 0, 0), Z(c, 0, 0));
+        tri(cast, X(a, ha), Z(a, ha), X(b, hb), Z(b, hb), X(c, hc), Z(c, hc)); if (lo < Y + 3.4) tri(under, X(a, 0), Z(a, 0), X(b, 0), Z(b, 0), X(c, 0), Z(c, 0));
         if (i % 384 === 0 && clock() - t0 > 3) { yield; t0 = clock(); }
       }
     }
     // the second one blurred, twice each way, about a metre wide
     const tmp = new Uint8Array(SW * SL), blur = function* (from, to, n, step, rows, stride, r) { for (let j = 0; j < rows; j++) { let s = 0; const o = j * stride; for (let i = -r; i <= r; i++) s += from[o + clamp(i, 0, n - 1) * step]; for (let i = 0; i < n; i++) { to[o + i * step] = s / (2 * r + 1); s += from[o + Math.min(n - 1, i + r + 1) * step] - from[o + Math.max(0, i - r) * step]; } if (j % 64 === 0 && clock() - t0 > 3) { yield; t0 = clock(); } } };
-    for (let k = 0; k < 2; k++) { yield* blur(under, tmp, SW, 1, SL, SW, 7); yield* blur(tmp, under, SL, SW, SW, 1, 4); }
+    for (let k = 0; k < 2; k++) { yield* blur(under, tmp, SW, 1, SL, SW, 4); yield* blur(tmp, under, SL, SW, SW, 1, 4); }
     // (the first one a dot's breadth, or its edges are stairs)
-    yield* blur(cast, tmp, SW, 1, SL, SW, 1); yield* blur(tmp, cast, SL, SW, SW, 1, 1);
+    yield* blur(cast, tmp, SL, SW, SW, 1, 1); cast.set(tmp);
     const both = new Uint8Array(SW * SL * 2); for (let i = 0; i < cast.length; i++) { both[i * 2] = cast[i]; both[i * 2 + 1] = under[i]; if (i % 65536 === 0 && clock() - t0 > 3) { yield; t0 = clock(); } }
     const old = this.u.uMask.value, t = new THREE.DataTexture(both, SW, SL, THREE.RGFormat, THREE.UnsignedByteType); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.u.uMask.value = t; old?.dispose?.();
   }
@@ -93,7 +99,8 @@ export class DeckClose {
     // ---- the light there is
     const jet = game.jet, world = game.world, atmo = jet?.atmo ?? game.atmo, amb = atmo?.ambSky, sun = u.uSunDir.value;
     if (jet?.sun && !jet.studio) u.uSunE.value.set(jet.sun.color.r, jet.sun.color.g, jet.sun.color.b).multiplyScalar(jet.sun.intensity ?? 1);
-    if (amb) u.uAmb.value.set(amb[0] * 3 + 0.006, amb[1] * 3 + 0.008, amb[2] * 3 + 0.011); if (!u.uNoise.value && world?.noise) u.uNoise.value = world.noise;
+    if (amb) { const e = u.uSunE.value, l = 0.075 * (0.2126 * e.x + 0.7152 * e.y + 0.0722 * e.z); u.uAmb.value.set(amb[0] * 3 + 0.8 * l + 0.006, amb[1] * 3 + 0.95 * l + 0.008, amb[2] * 3 + 1.15 * l + 0.011); }          // (and what the sea and the haze give back, as the land has it)
+   ; if (!u.uNoise.value && world?.noise) u.uNoise.value = world.noise;
     u.uTurn.value.setFromMatrix4(S.body); u.uSunShip.value.copy(sun).transformDirection(S.inv);
     const rain = clamp(game.scenery?.rain ?? 0, 0, 1); u.uWet.value += clamp((rain > 0.02 ? 0.55 + 0.45 * rain : 0) - u.uWet.value, -dt * 0.02, dt * 0.25); if (S.age < 0.3) u.uWet.value = rain > 0.02 ? 0.55 + 0.45 * rain : 0;
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;

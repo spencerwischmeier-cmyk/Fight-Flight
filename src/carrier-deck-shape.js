@@ -63,7 +63,8 @@ export class Kit {
 // ---------------------------------------------------------------- an aircraft, parked
 // The friends' far-off shape, cut at the hinge of its wings and folded there; the rest (legs, wheels, stores, a canopy's bow, covers in
 // the intakes, a boarding ladder, chains) is added by hand. Made once into a list and laid down as often as there are aircraft.
-const PAINT = { skin: [0.235, 0.255, 0.27], dark: [0.10, 0.11, 0.12], canopy: PANE, nozzles: [0.085, 0.078, 0.07], bores: BLACK };
+const PAINT = { skin: [0.175, 0.19, 0.205], dark: [0.10, 0.11, 0.12], canopy: PANE, nozzles: [0.085, 0.078, 0.07], bores: BLACK };
+const PALER = [0.27, 0.285, 0.29];
 export const UP = 2.05;          // how high its middle stands on its wheels
 export function outline(id, fold) {
   const M = buildAircraft(id, { far: true }), T = [];          // T: [corner, corner, corner, colour, kind], a corner being [x, y, z, nx, ny, nz]
@@ -72,7 +73,12 @@ export function outline(id, fold) {
     for (let i = 0; i < n; i += 3) T.push([[get(i), get(i + 1), get(i + 2)], PAINT[name] ?? PAINT.skin, name === 'canopy' ? GLASS : name === 'skin' ? GLOSS : 0]);
   };
   for (const [name, g] of Object.entries(M.parts)) take(g, name); for (const m of M.movers) take(m.geo, m.material, m.rest);
-  if (!fold) return T;
+  // paint laid on by cutting: a darker nose, a squadron's band at the tops of the fins, a paler belly
+  const split = (of, col) => { for (let i = T.length - 1; i >= 0; i--) { const [P, c, kind] = T[i]; if (c !== PAINT.skin && c !== PALER) continue; const d = P.map(of); if (d.every(x => x <= 0)) continue; if (d.every(x => x >= 0)) { T[i] = [P, col, kind]; continue; }
+    const keep = [], over = []; for (let k = 0; k < 3; k++) { const a = P[k], b = P[(k + 1) % 3], da = d[k], db = d[(k + 1) % 3]; (da > 0 ? over : keep).push(a); if (da * db < 0) { const t = da / (da - db), m = a.map((v, j) => v + (b[j] - v) * t); keep.push(m); over.push(m); } }
+    T.splice(i, 1); for (let k = 2; k < keep.length; k++) T.push([[keep[0], keep[k - 1], keep[k]], c, kind]); for (let k = 2; k < over.length; k++) T.push([[over[0], over[k - 1], over[k]], col, kind]); } };
+  for (const q of T) if (q[1] === PAINT.skin && q[0][0][4] + q[0][1][4] + q[0][2][4] < -1.2) q[1] = PALER;
+  split(p => -8.3 - p[2], [0.085, 0.09, 0.095]); split(p => p[1] - 2.55, [0.42, 0.14, 0.015]); split(p => (p[1] > 1.4 && p[1] < 2.6 ? Math.min(p[1] - 2.38, 1) : -1), [0.5, 0.5, 0.48]); if (!fold) return T;
   // cut every face that crosses the hinge in two, then turn what lies past it up and inward
   const out = [], cut = (tri, side) => { const P = tri, keep = [], over = []; for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3], da = a[0] * side - fold, db = b[0] * side - fold; (da > 0 ? over : keep).push(a); if (da * db < 0) { const t = da / (da - db), m = a.map((v, k) => v + (b[k] - v) * t); keep.push(m); over.push(m); } } return [keep, over]; };
   const low = tri => tri[0][1] + tri[1][1] + tri[2][1] < 3.6 && tri.every(p => p[1] < 1.4);          // (the fins stand as they are)
@@ -92,7 +98,7 @@ export function* aircraft(K, T, x, z, turn, dy, i) {
   K.bar([0, UP - 0.7, -5.2], [0, 0.42, -5.45], 0.085, L, 1, 6); K.bar([0, 1.0, -5.35], [0, UP - 0.75, -4.2], 0.045, L, 1, 4); K.wheel(-0.16, 0.32, -5.45, 0.32, 0.17).wheel(0.16, 0.32, -5.45, 0.32, 0.17); K.box(0, 0.62, -5.52, 0.2, 0.26, 0.1, [0.6, 0.6, 0.55], LIT, 0.8); K.box(0.32, 0.85, -5.0, 0.04, 0.7, 1.1, PAINT.skin, GLOSS);
   for (const s of [-1, 1]) { K.bar([s * 1.35, UP - 0.55, 1.0], [s * 1.78, 0.5, 1.35], 0.11, L, 1, 6); K.bar([s * 1.2, UP - 0.6, 2.0], [s * 1.72, 0.7, 1.4], 0.05, L, 1, 4); K.wheel(s * 1.95, 0.46, 1.35, 0.46, 0.3); K.box(s * 2.15, 0.95, 1.2, 0.05, 0.75, 1.3, PAINT.skin, GLOSS); for (const q of [-0.58, 0.58]) K.box(s * 1.95, 0, 1.35 + q, 0.42, 0.17, 0.2, YELLOW); }
   // red covers in the intakes and pipes, a pitot's sock, streamers
-  for (const s of [-1, 1]) { K.box(s * 1.05, UP - 0.92, -3.05, 0.95, 0.66, 0.08, RED); K.box(s * 0.9, UP - 0.3, 9.68, 1.0, 0.8, 0.06, RED); K.face([[s * 1.0, UP - 0.9, -3.12], [s * 1.12, UP - 0.9, -3.12], [s * 1.12, UP - 1.7, -3.16], [s * 1.0, UP - 1.7, -3.16]], RED, CLOTH + 40); }
+  for (const s of [-1, 1]) { K.box(s * 1.15, UP - 0.94, -3.02, 0.8, 0.5, 0.06, [0.26, 0.02, 0.015]); K.turn(s * 0.86, UP + 0.05, 9.66, [[0.66, 0], [0.6, 0.05], [0, 0.08]], [0.26, 0.02, 0.015], 0, 9, 2); K.bar([s * 1.0, UP - 0.9, -3.12], [s * 1.02, UP - 1.42, -3.0], 0.03, RED, 0, 3); }
   // rails and a store or two under the part of the wing that does not fold; the canopy's bow and seat
   for (const s of [-1, 1]) { K.box(s * 2.35, UP - 0.45, 1.2, 0.12, 0.38, 2.0, PALE, GLOSS); if ((i + (s > 0)) % 3) { K.bar([s * 2.35, UP - 0.58, -0.6], [s * 2.35, UP - 0.58, 2.9], 0.12, WHITE, GLOSS, 6, 0.12, true); K.bar([s * 2.35, UP - 0.58, -1.05], [s * 2.35, UP - 0.58, -0.6], 0.01, PALE, GLOSS, 6, 0.12); for (const q of [0.2, 2.6]) { K.box(s * 2.35, UP - 0.88, q, 0.03, 0.6, 0.34, PALE); K.box(s * 2.35, UP - 0.6, q, 0.6, 0.03, 0.34, PALE); } } }
   K.bar([-0.42, UP + 0.72, -4.9], [0, UP + 1.16, -4.75], 0.035, DARK, 0, 4); K.bar([0, UP + 1.16, -4.75], [0.42, UP + 0.72, -4.9], 0.035, DARK, 0, 4);
