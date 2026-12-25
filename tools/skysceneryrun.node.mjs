@@ -23,6 +23,10 @@ cam.position.y = 600; news.length = 0; G.changeSky('rainbow', 4); frames(30); co
 check(`the rain goes out with the front (${still.toFixed(2)}, then ${G.rain}), and the sky after that comes too (${news})`, still > 0.3 && G.rain === 0 && !G.storm.on && G.sky === 'noon' && news.join() === 'rainbow,noon');
 cam.position.y = 3000; G.changeSky('dawn', 6); frames(90); emit('end'); check('a flight that ends half way goes back to its own sky', G.sky === G.homeSky && world.cloudDense === 1); frames(120); check('and stays there', G.sky === G.homeSky);
 cam.position.set(25600, 1900, 38400); let wet = 0; G.setSky('overcast'); for (let i = 0; i < 40; i++) { cam.position.x += 400; frames(6); wet = Math.max(wet, G.wet); } check(`through the overcast deck the glass gets wet (${wet.toFixed(2)})`, wet > 0.2 && G.rain === 0);
+// two layers at two heights: the land looks through the lower one all the while, its shadows come down slowly, a storm's rain keeps to the storm's own base
+{ const T = game.scenery.trees?.u ?? null, u = T ?? {}; G.setSky('mist'); frames(3); G.changeSky('dawn', 4); frames(200); const a = [u.uCloudLow?.value, u.uShadeLow?.value, !!world.meet?.split]; frames(200);
+  G.setSky('dawn'); frames(3); G.changeSky('storm', 4); frames(180); const b = G.storm.low; frames(200);
+  check(`mist gives way to dawn along a front (land veiled from ${a[0]} m, shadows from ${Math.round(a[1])} m), and dawn to the storm, whose rain falls from ${b} m`, a[2] && (!T || a[0] === 25 && a[1] > 25 && a[1] < 4000) && b === 950 && G.sky === 'storm' && !world.meet); }
 // reflections: only the home sky's, the one that is up and (while a flight lasts) those the weather turned to are kept
 emit('end'); frames(2); for (const n of G.skies) { G.setSky(n); frames(1); } check(`every sky's reflections but two are given back (${made} made, ${freed} freed)`, made - freed <= 2 && made > 6);
 // the cold north: snow under an overcast and in a storm, none elsewhere; the northern lights on a clear night
