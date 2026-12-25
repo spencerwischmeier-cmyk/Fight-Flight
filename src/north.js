@@ -273,7 +273,10 @@ const LEDGES = [[56674, 12270, 73], [57035, 12306, 106], [58004, 12893, 7], [611
 // room it has]. north-built.js keeps its fixed buildings off all of them; what it puts on the ones it marks is taken away by standIns(false).
 export const STATION_PADS = [['dome', -100, 110, 24], ['dome', 112, 126, 24], ['mast', 10, 150, 26], ['generators', -44, 122, 13],
   ['gun', -150, 20, 9], ['gun', 150, 14, 9], ['gun', -74, 2, 9], ['gun', 62, 2, 9], ['launcher', -158, 74, 10], ['launcher', 164, 92, 10], ['tractors', 98, 20, 14], ['sledges', -112, 24, 12]];
-export const stationSpot = (u, v) => { const c = Math.cos(STATION.inland), s = Math.sin(STATION.inland); return { x: NORTH.x + STATION.x + s * u + c * v, z: NORTH.z + STATION.z - c * u + s * v }; };
+// and the same at Candle Bay: at both ends of the town, on the street behind the quay, and two moorings for ships off the piers
+export const TOWN_PADS = [['gun', -232, 24, 12], ['gun', 234, 30, 12], ['gun', -22, 10, 11], ['gun', 90, 2, 11], ['launcher', -236, 92, 14], ['launcher', 236, 92, 14], ['radar', 232, 146, 14], ['ship', -12, -190, 60], ['ship', 160, -230, 60]];
+const spotAt = (t, u, v) => { const c = Math.cos(t.inland), s = Math.sin(t.inland); return { x: NORTH.x + t.x + s * u + c * v, z: NORTH.z + t.z - c * u + s * v }; };
+const padsOf = (t, list) => ({ heading: Math.atan2(Math.cos(t.inland), Math.sin(t.inland)), pads: list.map(([what, u, v, r]) => ({ what, ...spotAt(t, u, v), y: what === 'ship' ? 0 : t.height, r })) });
 // ---- what other parts are given (game.scenery.north): the line down the Sound in world metres, in the same form as the gorge's
 export function publishNorth() {
   const at = (p, i, L) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)]; return { x: NORTH.x + p[0], z: NORTH.z + p[1], width: Math.round(p[2] * 2), floor: 0, heading: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
@@ -282,8 +285,7 @@ export function publishNorth() {
   const put = t => ({ name: t.name, x: NORTH.x + t.x, y: t.height, z: NORTH.z + t.z, inland: t.inland });
   return { name: NORTH.name, x: NORTH.x, z: NORTH.z, sound: line, mouth: line[nearest(-3650, 3050)], head: line[line.length - 1],
     glacier: ICE.filter((p, i) => toSound(p[0], p[1]).d > 40 && (i % 4 === 0 || i === ICE.length - 1)).map(p => ({ x: NORTH.x + p[0], z: NORTH.z + p[1], width: Math.round(p[2] * 2) })),
-    town: put(TOWN),
-    // (heading: a thing built with its front toward -z and turned by it, `rotation.y = heading`, looks out over the Sound)
-    station: { ...put(STATION), heading: Math.atan2(Math.cos(STATION.inland), Math.sin(STATION.inland)), pads: STATION_PADS.map(([what, u, v, r]) => ({ what, ...stationSpot(u, v), y: STATION.height, r })) }, ledges: LEDGES.map(([x, z, y]) => ({ x, y, z })), bergs: BERGS.map(b => ({ x: NORTH.x + b.x, z: NORTH.z + b.z, r: Math.round(b.reach), top: Math.round(Math.max(b.peak, ...b.mid, ...b.top)) })) };
+    // (heading: a thing built with its front toward -z and turned by it, `rotation.y = heading`, looks out over the water)
+    town: { ...put(TOWN), ...padsOf(TOWN, TOWN_PADS) }, station: { ...put(STATION), ...padsOf(STATION, STATION_PADS) }, ledges: LEDGES.map(([x, z, y]) => ({ x, y, z })), bergs: BERGS.map(b => ({ x: NORTH.x + b.x, z: NORTH.z + b.z, r: Math.round(b.reach), top: Math.round(Math.max(b.peak, ...b.mid, ...b.top)) })) };
 }
 export { SOUND, ICE, wrap };

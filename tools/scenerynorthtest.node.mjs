@@ -93,6 +93,20 @@ check(placeAt(S, L[20].x, 200, L[20].z) === 'The Long Sound' && placeAt(S, N.x -
   said.length = 0; hud.mapUp = true; game.flight.pos = { x: 25600, y: 900, z: 38400 }; draw(hud, null, 31);
   check(said.includes('HOARFELL 23') && said.length === 2, `the big map names what is off its edge: ${said.join(', ')}`);
 }
+// Farwatch and Candle Bay as places to fight over: their pads are level, and nothing that stays standing is on them
+{
+  const B = builder(); buildNorth(B, (x, z) => heightAt(islands, x, z));
+  const fixed = []; for (let i = 0; i < B.standFrom; i++) { const o = B.idx[i] * 3; fixed.push([B.pos[o], B.pos[o + 2]]); }
+  for (const t of [G.station, G.town]) {
+    let steep = 0, met = 0, wet = 0;
+    for (const p of t.pads) {
+      for (let k = 0; k < 12; k++) { const h = heightAt(islands, p.x + Math.cos(k * 0.5236) * p.r, p.z + Math.sin(k * 0.5236) * p.r); if (p.what === 'ship') { if (h > 0) wet++; } else steep = Math.max(steep, Math.abs(h - p.y)); }
+      if (fixed.some(q => Math.hypot(q[0] - p.x, q[1] - p.z) < p.r)) met++;
+    }
+    check(steep < 0.8 && !met && !wet, `${t.name}: ${t.pads.length} places for targets (${[...new Set(t.pads.map(p => p.what))].join(', ')}), level within ${steep.toFixed(2)} m, none with a house on it`);
+  }
+  check(B.standFrom < B.idx.length && B.idx.length - B.standFrom < 1500, `the domes and the mast that a fight takes away are the last ${(B.idx.length - B.standFrom) / 3} triangles`);
+}
 console.log(`for missions: mouth ${Math.round(G.mouth.x)}, ${Math.round(G.mouth.z)}; head ${Math.round(G.head.x)}, ${Math.round(G.head.z)}; town ${Math.round(G.town.x)}, ${Math.round(G.town.z)}; station ${Math.round(G.station.x)}, ${G.station.y}, ${Math.round(G.station.z)}`);
 console.log(bad ? `scenery north: ${bad} FAILED` : 'scenery north: all passed');
 process.exit(bad ? 1 : 0);
