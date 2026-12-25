@@ -123,14 +123,14 @@ export function build({ far = false } = {}) {
     const lid = K.preTurn(F.eyelid({ x: 0, y: PIPE_Y, z0: EYELID.z - 0.05, z1: EYELID.z + EYELID.len, r0: 0.462 + wide, r1: 0.44 + wide, up, pivot }), [1, 0, 0], up * EYELID.shut);
     F.mover(out, up > 0 ? 'eyelidTop' : 'eyelidBottom', lid, pivot, [1, 0, 0], { thrust: -up * EYELID.shut, max: EYELID.shut, material: 'nozzles' });
   }
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.05, -3.5], bow: 0.045, hoop: 0.03, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.05, -3.5], struts: [48], bow: 0.045, hoop: 0.03, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
   if (!far) {
     skin.push(can.fairing);
     dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.46, z: 5.7, n: 4, rake: 0.1, skinY: BODY.topY })),
     K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
-    out.frame = can.frame; out.seat = c.seat;          // (no formation-light strips: its age had none)
+    out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);          // (no formation-light strips: its age had none)
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
 

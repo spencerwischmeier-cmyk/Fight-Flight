@@ -94,7 +94,7 @@ export function build({ far = false } = {}) {
   });
   skin.push(it.skin); dark.push(it.inside);
 
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], struts: [42], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (c) dark.push(c.visor);
   if (!far) {
@@ -107,7 +107,7 @@ export function build({ far = false } = {}) {
     skin.push(can.fairing);
     dark.push(...K.probes(BODY, [-7.1, -6.75]), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.3, x1: s * 0.8, z: 6.3, rake: 0.12, skinY: BODY.topY })),
     K.flat(ball), K.pitot([-6.6, wingY(6.6), -1.03], 0.7), K.blade(0, BODY.bottomY(-2.0, 0), -2.0, -1), K.blade(0, BODY.bottomY(3.6, 0), 3.6, -1));
-    out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
+    out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]); out.lights = K.merge(lights);
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });
 

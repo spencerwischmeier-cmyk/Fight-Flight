@@ -429,11 +429,12 @@ function onHood(H, grid, uvFn, lift = 0) {
 
 // The canopy itself, from a hood(): the glass from z0 to the hood's `end`, the painted fairing from there back to z1,
 // a sill rail in the body's paint all round the foot, and the dark frame lying on the glass: the seal line inside the
-// rail, the windscreen's bow at `bowZ`, one more hoop at each of `hoops`, and the hoop the glass ends under. `slant` is
+// rail, the windscreen's bow at `bowZ`, one more hoop at each of `hoops`,
+// `struts` down the windscreen, and the hoop the glass ends under. `slant` is
 // how many metres the crown of that last edge lies ahead of its feet; `bow` and `hoop` are half their widths. The
 // painter puts a dark surround round the cockpit: the fairing takes its paint from `paintFrom` on back, and the rail
 // from `paintOut` metres outside the foot.
-export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, slant = 0, rows = 20, cols = 21, back = 8, rail = 0.055, railN = 18, turns = 20, paintFrom = null, paintOut = 0.11, uvSkin, far = false }) {
+export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoop = 0.035, slant = 0, rows = 20, cols = 21, back = 8, rail = 0.055, railN = 18, turns = 20, paintFrom = null, paintOut = 0.11, uvSkin, far = false }) {
   const { z0, z1, zE } = H, glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
   const bubble = (za, zb, R) => Array.from({ length: R + 1 }, (_, r) => Array.from({ length: cols }, (_, c) => [lerp(za, zb, (r / R) ** (za === z0 ? 1.6 : 1)), Math.PI * c / (cols - 1)]));
   if (far) return { glass: surface(bubble(z0, z1, rows).map(r => r.map(p => H.point(...p))), glassUV, [0, 1, 0]), fairing: null, frame: null };
@@ -453,10 +454,18 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
   const LIFT = 0.01, over = Array.from({ length: turns + 1 }, (_, c) => Math.PI * c / turns);
   const band = (z, half, lean) => onHood(H, [[-half - 0.008, -0.004], [-half, LIFT], [0, LIFT], [half, LIFT], [half + 0.008, -0.004]].map(([d, l]) => over.map(a => [(lean ? edge(z, a) : z) + d, a, l])), DARK_UV);
   const frame = [band(bowZ, bow), ...hoops.map(z => band(z, hoop)), band(zE, hoop, true)], paint = [];
+  // Struts down an older windscreen from the bow to its foot, each at so many degrees either side of the crown. They
+  // come back on their own, for a piece that is not drawn from the seat (`seat`): the cockpit draws `frame` again from
+  // within, and the view ahead is to stay clear.
+  const extra = [];
+  for (const deg of struts) for (const s of [1, -1]) {
+    const line = Array.from({ length: 7 }, (_, i) => lerp(bowZ, lerp(z0, bowZ, 0.12), i / 6)), half = z => 0.016 / Math.max(0.12, H.at(z).w);
+    extra.push(onHood(H, line.map(z => [-1, 0, 1].map(k => [z, Math.PI / 2 + s * (deg * DEG) + k * half(z), k ? 0.005 : 0.011])), DARK_UV));
+  }
   // the sill rail and the seal line: one strip each, from the left end of the sill round the front to the right end
   const strips = [[], [], [], [], []];
   for (let i = -railN; i <= railN; i++) {
-    const s = i < 0 ? -1 : 1, f = Math.abs(i) / railN, z = along(f), w = i ? H.at(z).w : 0, d = 1e-3, za = Math.max(z0 + 1e-6, z - d), zb = z + d;
+    const s = i < 0 ? -1 : 1, f = (Math.abs(i) / railN) ** 1.5, z = along(f), w = i ? H.at(z).w : 0, d = 1e-3, za = Math.max(z0 + 1e-6, z - d), zb = z + d;
     let nx = 0, nz = -1;
     if (i) { const dw = (H.at(zb).w - H.at(za).w) / (zb - za), l = Math.hypot(1, dw); nx = s / l; nz = -dw / l; }
     const X = s * w, on = k => [X - nx * k, z - nz * k], body = g => {      // (`g` metres down over the body's skin from the foot, however steep its side)
@@ -478,7 +487,7 @@ export function canopy({ hood: H, bowZ, hoops = [], bow = 0.04, hoop = 0.035, sl
   const skin = [surface([strips[0], strips[1]], railUV, [0, 1, 0]), surface([strips[1], strips[2]], railUV, [0, 1, 0])];
   frame.push(surface([strips[3], strips[4]], DARK_UV, [0, 1, 0]));
   glass.userData.hood = H;                         // (for tools/canopytest.node.mjs)
-  return { glass, fairing: merge([fairing, ...skin]), frame: merge(frame) };
+  return { glass, fairing: merge([fairing, ...skin]), frame: merge(frame), struts: extra };
 }
 
 // The pilot's pale helmet, the dark visor and mask, and what stands round it (dark, all in `seat`): the shoulders, a seat with its head box and rails,
