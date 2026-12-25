@@ -38,7 +38,7 @@ export const ANSWERS = ['over', 'toll', 'low', 'stop', 'sun', 'cloud'];
 const STYLE = { cj3: 'over', aj8: 'toll', tb12: 'low', fs17: 'stop', vg31: 'sun', sf26: 'cloud' }, BY_TRICK = { over: 'over', cut: 'stop', roll: 'low' };
 const PATIENCE = { easy: 1.35, normal: 1, hard: 0.75 };
 const SLOW = 300;          // the slowest an enemy missile flies (EMSL.slow in combat.js), m/s
-const TOLL = { gunRange: 900, gunEvery: 0.15, gunHit: 3, gunSpeed: 850, gunSpread: 0.026 };
+const TOLL = { gunRange: 1000, gunEvery: 0.15, gunHit: 4, gunSpeed: 850, gunSpread: 0.026 };
 const GUN = { burst: 0.8, gunRange: 1000, gunEvery: 0.12, gunHit: 3, gunSpeed: 900, gunSpread: 0.02 };
 const SKIN = [0.42, 0.54, 0.7];                // (the friendly paint the far-off shapes are baked in: his own is laid over it)
 const _p = new THREE.Vector3(), _col = new THREE.Color();
@@ -149,7 +149,7 @@ export function aceAnswer(C, e, dt, toP, dist, goal) {
       const G = C.ground, land = G ? Math.max(0, G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 3, e.pos.z + e.vel.z * 3)) : 0;
       goal.set(e.pos.x + A.hx * 2000, e.pos.y + A.hy * 2000, e.pos.z + A.hz * 2000);
       if (A.did === 'over' || A.did === 'sun') goal.y = Math.min(goal.y, Math.max(land + 2600, Math.min(4800, P.pos.y + 2600))); else goal.y = Math.max(goal.y, land + 560);
-      return Math.min(680 + more, Math.max(480, P.speed + more + (A.did === 'toll' ? 110 : 200)));          // (whoever comes after him with the burner lit does not catch him: turning to meet him is the answer)
+      return Math.min(680 + more, Math.max(480, P.speed + more + (A.did === 'toll' ? 165 : 200)));          // (whoever comes after him with the burner lit does not catch him: turning to meet him is the answer)
     }
   }
   // and in: nose on him, the missile when the rules allow it, then the gun
