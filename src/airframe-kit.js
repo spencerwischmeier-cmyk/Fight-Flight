@@ -4,7 +4,7 @@
 //   makeBody + fuselage   a body from cross-sections, closed at the back round the jet pipes
 //   fillet                the soft join where a wing or a fin grows out of a body (podBody: out of a boom)
 //   rootBlade             a leading edge that curves forward into the body; splitter: the plate between an intake and the body
-//   cowlJoin              the same round an intake's cowl
+//   cowlJoin, podJoin     the same round an intake's cowl, and round a boom lying against the body
 //   flyingSurface         a wing, fin or tailplane from stations, with a control surface cut out on its own hinge
 //   taper                 stations for a straight-tapered panel, from a root chord and a tip chord
 //   intake                a lip with thickness and a dark duct behind it
@@ -419,6 +419,16 @@ export function rootBlade({ at, x0, x1, ahead = 1, uvUp, uvDown }) {
   return foil([x0, lerp(x0, x1, 0.3), lerp(x0, x1, 0.6), x1].map(far), [0, 1, 0], uvUp, uvDown, () => 0, () => 0.42, 6);
 }
 
+// And round a pod that lies against the body (a boom that carries a tailplane): it takes what `pod` was given.
+export function podJoin({ x, y, rx, ry, stations, body, inner, r = 0.12, out = r, uv, M = 3 }) {
+  const rows = stations.filter(k => k[1] > 0.2), n = rows.length - 1;
+  return [1, -1].flatMap(turn => fillet({
+    body, normal: [0, 1, 0], from: 0, limit: 2.8, faces: [1], r, out, M, uvUp: uv, uvDown: uv, own: rows.map((_, i) => i / n), lead: 0.25, trail: 0.12,
+    away: J => unit3([J[0] - x, J[1] - y, 0]),
+    skinAt: (s, c) => { const i = Math.min(n - 1, Math.floor(c * n)), [z, k] = [0, 1].map(q => lerp(rows[i][q], rows[i + 1][q], c * n - i)), a = inner * DEG + turn * s; return [x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k, z]; },
+  }));
+}
+
 // What stands between an intake and the body it is mounted on (round 10): the slow air that has rubbed along the skin
 // must not go down the duct, so the mouth begins at a thin plate a hand's width off the skin, with a dark slot behind
 // it. Works out for itself how much of the body's section lies inside the mouth. The first arguments are intake()'s
@@ -452,7 +462,7 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
 // Looking in from behind (round 9): flat inner petals lead from the lip in to a throat, then the dark pipe opens out
 // again past two burnt rings to the flame holder (two rings on eight spokes, standing in front of the back wall that
 // glows) and the turbine's cone. `pipeEnd` is where that wall is. `tail`: where the body's
-// skin stops (the ring stays inside it up to there and steps out behind it, so the two never cut through each other
+// skin stops (the ring stays well inside it up to there and steps out behind it, so the two never cut through each other
 // in a row of teeth).
 // `inner: false` leaves the inner petals out (a plain pipe, for eyelids). The game draws the last metre in toward the
 // middle at low thrust, inner petals and all (withPetals in src/jet.js), so they open as the afterburner lights.
@@ -467,7 +477,7 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
     const disc = new THREE.CircleGeometry(r1, n); disc.translate(x, y, start + 0.3 * L);
     return { shell: [surface([ring(start, r0), ring(exit, r1)], uvRing, null, C0)], bore: surface([ring(exit, r1 - 0.03), ring(start + 0.3 * L, r1)], uvBore, null, C0, true), disc, dark: [] };
   }
-  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.045), ring(tail + 0.012, r0 - 0.045), ring(tail + 0.02, r0)];
+  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.12), ring(tail - 0.03, r0 - 0.045), ring(tail + 0.012, r0 - 0.045), ring(tail + 0.02, r0)];
   const shell = [surface([...head, ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.06), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
   const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022;
   for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short

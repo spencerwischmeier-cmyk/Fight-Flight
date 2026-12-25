@@ -75,7 +75,7 @@ const BOW_Z = -7.0, HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], HEAD2 = [0, topY(HEAD2_Z, 0) + 0.24, HEAD2_Z];
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 40, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 39, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
   let slatLine = null;                 // the slat's rear edge seen from above, for the painter

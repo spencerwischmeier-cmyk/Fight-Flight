@@ -103,7 +103,7 @@ const BOW_Z = -5.85, HEAD_Z = -5.05;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 52, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
 

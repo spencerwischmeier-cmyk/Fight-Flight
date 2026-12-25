@@ -49,7 +49,7 @@ const EYELID = { z: 7.85, len: 0.34, shut: 15 * DEG };
 const RAILS = [2.9, 4.3];
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 56, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: PIPE_Y, r: 0.5 } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 54, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: PIPE_Y, r: 0.5 } });
   const dark = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
 
