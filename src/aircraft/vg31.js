@@ -7,6 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
@@ -99,8 +100,8 @@ const finAt = s => {
 };
 
 // ---- the cockpit: one seat under a bubble (a second seat in tandem made it read too much like real aircraft)
-const CAN = K.hood({ topY, z0: -7.2, z1: -1.6, crown: [-4.85, 1.12], wide: [-5.25, 0.47], end: [-3.95, 1.04, 0.41], lean: 22, bend: 0.8, blunt: 0.8, tail: 0.34 });
-const BOW_Z = -5.85, HEAD_Z = -5.05;
+const CAN = flatScreen(K.hood({ topY, z0: -7.2, z1: -1.6, crown: [-4.85, 1.12], wide: [-5.25, 0.47], end: [-3.95, 1.04, 0.41], lean: 22, bend: 0.8, blunt: 0.8, tail: 0.34 }), { bowZ: -5.85, zF: -6.56, low: 0.14, high: 0.15 });
+const HEAD_Z = -5.05;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
 export function* steps({ far = false } = {}) {
@@ -205,7 +206,7 @@ export function* steps({ far = false } = {}) {
   }
 
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.62], bow: 0.05, hoop: 0.04, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  const can = pane({ hood: CAN, hoops: [-4.62], bow: 0.05, hoop: 0.04, uvSkin: uvTop, far });
   yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
@@ -224,7 +225,7 @@ export function* steps({ far = false } = {}) {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,
     hinges, drives,
   });
-  if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });        // far off: none of the small things
+  if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: K.merge([c.seat, ...can.struts]), lights: K.merge(lights) });        // far off: none of the small things
 
   const tipX = PIVOT[0] + REACH, tipLE = PIVOT[2] - AHEAD + REACH * Math.tan(SPREAD), gx = GLOVE_X;
   const WING = [[gx, GLOVE_LE(gx)], [tipX, tipLE], [tipX, tipLE + 0.9], [5.0, PIVOT[2] + BEHIND + 2.5 * 0.098], [gx, PIVOT[2] + BEHIND + 0.06]];

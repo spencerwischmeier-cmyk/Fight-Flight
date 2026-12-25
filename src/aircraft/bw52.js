@@ -7,6 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom } = K;
@@ -47,8 +48,8 @@ const INBOARD = { a: 2.0, b: 3.42 }, ELEVON = { a: 3.8, b: 5.45 }, SPLIT = { a: 
 const OPEN = 22 * DEG;            // how far each half of a split tip opens for full yaw (they rest shut: the drives are one-way)
 
 // ---- the cockpit
-const CAN = K.hood({ topY, z0: -5.15, z1: -0.5, crown: [-3.25, 1.1], wide: [-3.55, 0.47], end: [-2.2, 0.98, 0.4], lean: 34, bend: 0.95, blunt: 0.8, tail: 0.42 });
-const BOW_Z = -4.02, HEAD_Z = -3.35;
+const CAN = flatScreen(K.hood({ topY, z0: -5.15, z1: -0.5, crown: [-3.25, 1.1], wide: [-3.55, 0.47], end: [-2.2, 0.98, 0.4], lean: 34, bend: 0.95, blunt: 0.8, tail: 0.42 }), { bowZ: -4.02, zF: -4.86, low: 0.24, high: 0.3, split: true });
+const HEAD_Z = -3.35;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.23, HEAD_Z];
 
 export function* steps({ far = false } = {}) {
@@ -119,7 +120,7 @@ export function* steps({ far = false } = {}) {
   }
 
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.35, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  const can = pane({ hood: CAN, bow: 0.045, slant: 0.35, uvSkin: uvTop, far });
   yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
@@ -134,7 +135,7 @@ export function* steps({ far = false } = {}) {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,
     hinges, drives,
   });
-  if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });        // far off: none of the small things
+  if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: K.merge([c.seat, ...can.struts]), lights: K.merge(lights) });        // far off: none of the small things
 
   out.anchors = {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),

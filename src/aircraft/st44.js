@@ -8,6 +8,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
@@ -71,8 +72,8 @@ const finAt = sign => sv => {
 };
 
 // ---- the cockpit: two seats under one long canopy, the back one a little higher
-const CAN = K.hood({ topY, z0: -8.2, z1: -1.7, crown: [-5.2, 1.13], wide: [-5.7, 0.47], end: [-3.75, 0.99, 0.38], lean: 23, bend: 0.9, blunt: 0.7, tail: 0.34 });
-const BOW_Z = -7.0, HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_Z - 0.33;
+const CAN = flatScreen(K.hood({ topY, z0: -8.2, z1: -1.7, crown: [-5.2, 1.13], wide: [-5.7, 0.47], end: [-3.75, 0.99, 0.38], lean: 23, bend: 0.9, blunt: 0.7, tail: 0.34 }), { bowZ: -7.02, zF: -7.69, low: 0.165, high: 0.185 });
+const HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_Z - 0.33;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], HEAD2 = [0, topY(HEAD2_Z, 0) + 0.24, HEAD2_Z];
 
 export function* steps({ far = false } = {}) {
@@ -171,7 +172,7 @@ export function* steps({ far = false } = {}) {
   }
 
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [MID_Z], bow: 0.045, hoop: 0.045, rows: far ? 5 : 19, cols: far ? 5 : 17, back: 6, railN: 14, turns: 16, uvSkin: uvTop, far });
+  const can = pane({ hood: CAN, bridge: [MID_Z - 0.17, MID_Z + 0.17], bow: 0.058, hoop: 0.044, post: 0.03, solid: 0.017, rail: 0.075, paintOut: 0.13, thrift: true, uvSkin: uvTop, far });
   yield;
   const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
   if (can.fairing) skin.push(can.fairing);
@@ -184,7 +185,7 @@ export function* steps({ far = false } = {}) {
     hinges, drives,
   });
   if (!far) {
-    Object.assign(out, { frame: can.frame, pilot: K.merge([c.pilot, c2.pilot]), seat: K.merge([c.seat, c2.seat]), lights: K.merge(lights) });        // far off: none of the small things
+    Object.assign(out, { frame: can.frame, pilot: K.merge([c.pilot, c2.pilot]), seat: K.merge([c.seat, c2.seat, ...can.struts]), lights: K.merge(lights) });        // far off: none of the small things
   }
 
   const ty = wingY(TIP_X);

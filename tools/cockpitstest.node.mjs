@@ -137,6 +137,7 @@ for (const a of AIRFRAMES) {
     for (let el = top + 1.5; el <= top + 6; el += 1.5) {
       ray.set(E, aim(az, el)); ray.far = 2.2; if (ray.intersectObject(tub).length) continue;
       for (const h of ray.intersectObject(skin)) {
+        if (h.face.normal.dot(ray.ray.direction) > 0) continue;      // (the back of a face is not drawn: the painted band between the ST-44's two seats)
         const p = rel(h.point.toArray()); if (inWell(p[0], p[2])) continue;
         if (p[1] < 0 && p[2] > rows[0].z + 0.05 && p[2] < zEnd - 0.05 && Math.abs(p[0]) < wAt(p[2]) - 0.02) { shown++; worst ||= `skin inside the glass at ${az} round, ${el} up: ${p.map(v => v.toFixed(2)).join()}`; }
         break;

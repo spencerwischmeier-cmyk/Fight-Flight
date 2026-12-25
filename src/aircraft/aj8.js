@@ -7,6 +7,7 @@
 // fairing low on the RIGHT side of the nose; and ailerons that split open, top up and bottom down, as the air brake.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
 
@@ -29,8 +30,8 @@ const KEYS = [
 const NOSE_Z = -8.3, TAIL_Z = 8.2, ENGINE_X = 0.52, ENGINE_Y = 0.3, EXIT_Z = 9.0;
 // (the ridge the intake's trunk runs into: it carries the air back between the tails, and dies out over the pipes)
 const BODY = K.makeBody(KEYS, (z, x, xh) => 0.36 * F.ramp(0.6, 3.6, z) * (1 - F.ramp(4.8, 8.2, z)) * F.gauss(x / 0.62) * (1 - Math.pow(xh, 5)), [3, 0.5]);
-const CAN = K.hood({ topY: BODY.topY, z0: -6.5, z1: -1.9, crown: [-4.7, 1.41], wide: [-5.05, 0.48], end: [-3.7, 1.24, 0.4], lean: 15, bend: 0.9, blunt: 0.95, tail: 0.36 });
-const BOW_Z = -5.42, EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
+const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -6.5, z1: -1.9, crown: [-4.7, 1.41], wide: [-5.05, 0.48], end: [-3.7, 1.24, 0.4], lean: 15, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -5.42, zF: -6.17, low: 0.19, high: 0.185 });
+const EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
 
 // the wing: on the shoulders, no sweep to speak of, tapered from a 3.4 m root to a 2.3 m tip, drooping 2 degrees
 const wingY = x => lerp(0.5, 0.3, (x - 0.4) / 6.2);
@@ -106,7 +107,7 @@ export function* steps({ far = false } = {}) {
   if (!far) { const sp = K.splitter({ body: BODY, lip: SCOOP.lip, sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], struts: [42], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const can = pane({ hood: CAN, bow: 0.055, hoop: 0.044, post: 0.026, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (!far) {
