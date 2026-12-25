@@ -2,7 +2,8 @@
 // for word into a small program (tools/skysoft.h knows the GLSL they use) and draws staged views, a few seconds each.
 // No land, no aircraft, no bloom. Also counts texture reads a pixel, the fairest measure of a pass's cost there is here.
 // usage: node tools/skysoft.mjs '<json array of views>' [another copy of shaders.js, to draw the same with]
-//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6), q ('smooth', or a rung of the governor's ladder), t (seconds), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset) }
+//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6), q ('smooth', or a rung of the governor's ladder), t (seconds), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset),
+//     turn: { to, k (0 to 1), long (seconds: 40), way (degrees: where the player was heading when it began), start: [x, z] } one sky on its way to another (no rain drawn) }
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -12,6 +13,9 @@ import { Atmosphere } from '../src/atmosphere.js';
 import { World, QUALITY } from '../src/world.js';
 import { SKIES, duskFrom } from '../src/sky.js';
 import { makeSkyClouds } from '../src/sky-clouds.js';
+import { makeSkyChange } from '../src/sky-change.js';
+import { gradeFor } from '../src/grade.js';
+import { gradeBetween } from '../src/sky-grade.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/soft');
 fs.mkdirSync(dir, { recursive: true });
 const S = await import(process.argv[3] ? path.resolve(process.argv[3]) : '../src/shaders.js');
@@ -42,8 +46,8 @@ int main(int argc, char **argv) {
   while (fscanf(p, "%31s %63s %7s", ns, n, ty) == 3) {
     float v[4] = { 0, 0, 0, 0 }; Tex *t = nullptr; std::string N = n;
     if (ty[0] == 't') { fscanf(p, "%511s", str); t = load(str); } else if (ty[0] == 's') fscanf(p, "%511s", str); else { int k = ty[0] - '0'; for (int i = 0; i < k; i++) fscanf(p, "%f", v + i); }
-    if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t);
-    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "out") out = str; }
+    if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t);
+    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
   }
   int cw = w / cs, ch = h / cs; Tex ct; ct.w = cw; ct.h = ch; ct.clampEdge = true; ct.mip.push_back(std::vector<vec4>((size_t)cw * ch, V4(0)));
   auto t0 = std::chrono::steady_clock::now(); READS = 0;
@@ -87,6 +91,15 @@ for (const v of views) {
   const name = v.sky ?? 'noon', p = { ...presets[name], ...v.look, cloud: { ...presets[name].cloud, ...v.cloud } };
   atmo.use(v.look ? name + JSON.stringify(v.look) : name, p); world.applyAtmosphere(p);
   world.setClouds(makeSkyClouds(p.cloud, dusk, { data: world.noise.image.data, N: world.noise.image.width }), p.cloud);
+  let grade = gradeFor(name);
+  if (v.turn) {
+    const T = v.turn, noise = { data: world.noise.image.data, N: world.noise.image.width }, w = (T.way ?? v.hdg ?? 0) * Math.PI / 180, at = T.start ?? [(v.pos ?? [25600])[0], (v.pos ?? [0, 0, 38400])[2]];
+    const C = makeSkyChange({ atmo, world, skies: presets, now: () => name, prepareSky: n => atmo.prepare(n, presets[n]), clouds: n => makeSkyClouds(presets[n].cloud, dusk, noise), setSky: () => {}, light: () => {} });
+    C.start(T.to, T.long ?? 40, { x: at[0], z: at[1], fx: Math.sin(w), fz: -Math.cos(w) });
+    for (let t = 0; C.k < T.k;) C.step(t += 0.1);
+    grade = gradeBetween({ from: name, to: T.to, k: C.light });
+    if (world.meet) { world.meet.map.rows(512, 0, 0); console.log(`${name} to ${T.to}, ${T.k}: the line is ${Math.round(world.meet.front.line)} m along`); }
+  }
   const lut = atmo.lutData; texFile.set('uSkyLut', save('lut-' + process.pid, 128, 64, lut, 1, 1)); 
   const bytes = world.weather.texture.image.data, fine = process.env.FINE ? new Float32Array(bytes.length) : null;
   if (fine) for (let i = 0; i < 512 * 512; i++) { fine[i * 4] = world.weather.cov[i]; fine[i * 4 + 1] = world.weather.top[i]; fine[i * 4 + 2] = bytes[i * 4 + 2] / 255; fine[i * 4 + 3] = bytes[i * 4 + 3] / 255; }
@@ -101,7 +114,8 @@ for (const v of views) {
   if (v.q) world.setCost(typeof v.q === 'string' ? QUALITY[v.q] : v.q);
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
-  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back)].join('\n') + '\n');
+  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back),
+    `run expo 1 ${grade.exposure}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
   const r = spawnSync('nice', [exe, job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
   spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', ppm, out]);
 }

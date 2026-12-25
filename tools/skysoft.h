@@ -48,6 +48,7 @@ template <class T, int n = N_<T>::n> I T gmix(T a, T b, float t) { return a + (b
 template <class T, int n = N_<T>::n> I T gmix(T a, T b, T t) { return a + (b - a) * t; }
 I float gsmoothstep(float a, float b, float x) { float t = gclamp((x - a) / (b - a), 0.f, 1.f); return t * t * (3.f - 2.f * t); }
 template <class T, int n = N_<T>::n> I T gsmoothstep(float a, float b, T x) { T o; for (int i = 0; i < n; i++) o[i] = gsmoothstep(a, b, x[i]); return o; }
+template <class T, int n = N_<T>::n> I T gsmoothstep(T a, T b, T x) { T o; for (int i = 0; i < n; i++) o[i] = gsmoothstep(a[i], b[i], x[i]); return o; }
 template <class T, int n = N_<T>::n> I float dot(T a, T b) { float s = 0; for (int i = 0; i < n; i++) s += a[i] * b[i]; return s; }
 template <class T, int n = N_<T>::n> I float length(T a) { return __builtin_sqrtf(dot(a, a)); }
 template <class T, int n = N_<T>::n> I T normalize(T a) { return a / length(a); }

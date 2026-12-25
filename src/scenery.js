@@ -10,6 +10,7 @@ import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCo
 import { SKIES, duskFrom } from './sky.js';
 import { skyFade } from './sky-fade.js';
 import { makeSkyChange } from './sky-change.js';
+import { EnvMelt } from './sky-env.js';
 import { makeSkyClouds } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
@@ -720,7 +721,7 @@ export function install() {
     if (k > 0 || lit > 0) {                                 // a stroke close by lights the land and the jets as well
       const am = atmo.ambSky;
       shared.uAmbSky.value.set(am[0] + 0.5 * k, am[1] + 0.58 * k, am[2] + 0.7 * k);
-      if (!jet.studio) jet.scene.environmentIntensity = skies[sky].env * (1 + 1.6 * k);
+      if (!jet.studio) jet.scene.environmentIntensity = (change.to ? shine : skies[sky].env) * (1 + 1.6 * k);
       lit = k;
     }
   };
@@ -767,7 +768,14 @@ export function install() {
     }
     return sh;
   };
-  let sky = 'dusk', skyMs = 0;
+  let sky = 'dusk', skyMs = 0, shine = 1;
+  const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
+    const sh = shadesOf(name);
+    for (let k = 0; k < items.length; k++) items[k].shade = sh[k];
+    if (items.length) setDetail(detail);
+    shadeBuilt(sh); shadeTowns(sh);
+  };
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm', cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', lamps: skies[name].lamps });
   const setSky = (name, again) => {
     const p = skies[name];
     if (!p) return false;
@@ -783,17 +791,14 @@ export function install() {
     shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]);
     shared.uAmbSky.value.set(am[0], am[1], am[2]);
     look.amb = p.landAmb; look.sun = p.landSun;
-    const sh = shadesOf(name);
-    for (let k = 0; k < items.length; k++) items[k].shade = sh[k];
-    if (items.length) setDetail(detail);
-    shadeBuilt(sh); shadeTowns(sh);
+    shadeLand(name);
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
     if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged());
     if (env) jet.scene.environment = env;
     jet.scene.environmentIntensity = p.env;
-    shared.uCloudLow.value = 1400 + (p.cloud?.lift ?? 0);
-    storm.set(name === 'storm', cloudsOf(name), shared.uCloudLow.value, [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', lamps: p.lamps });
+    melt.end();                                           // (the blend of two reflections a slow change was using)
+    shared.uCloudLow.value = lowOf(name); wake(name);
     lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
     const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
@@ -815,13 +820,33 @@ export function install() {
   };
   on('frame', () => { if (jobs.length) jobs.shift()(); });
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
-  const change = makeSkyChange({ atmo, world, skies, storm, setSky, prepareSky, now: () => sky, busy: () => jobs.length > 0, light: p => {
-    lamps.value = skyLamps(p.lamps); storm.lamps = p.lamps;
-    const lo = atmo.sunIrradiance(0.03), hi = atmo.sunIrradiance(1.4), am = atmo.ambSky;
-    shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]); shared.uAmbSky.value.set(am[0], am[1], am[2]);
-    look.amb = p.landAmb; look.sun = p.landSun;
-    if (!jet.studio) jet.scene.environmentIntensity = p.env;
-  } });
+  // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
+  const melt = new EnvMelt(world.renderer);
+  const mirrorOf = name => {
+    if (envFor.get(name) || !jet.skyChanged || change.k > 0) return;
+    const now = sky, had = jet.scene.environment;
+    atmo.use(name, skies[name]); envFor.set(name, jet.skyChanged()); atmo.use(now, skies[now]); if (had) jet.scene.environment = had;
+  };
+  const change = makeSkyChange({ atmo, world, skies, storm, setSky, prepareSky: name => { prepareSky(name); jobs.push(() => mirrorOf(name)); }, now: () => sky, busy: () => jobs.length > 0,
+    clouds: cloudsOf, shade: shadeLand, weather: wake, turned: name => { if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
+    mirror: (from, to, k) => {
+      if (jet.studio) return;
+      if (!melt.rt && !(envFor.get(from) && envFor.get(to) && melt.begin(envFor.get(from), envFor.get(to)))) return;
+      const t = melt.step(k); if (t) jet.scene.environment = t;
+    },
+    light: (p, k) => {
+      lamps.value = skyLamps(p.lamps); storm.lamps = p.lamps; storm.uLight.set(atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5);
+      const lo = atmo.sunIrradiance(0.03), hi = atmo.sunIrradiance(1.4), am = atmo.ambSky;
+      shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]); shared.uAmbSky.value.set(am[0], am[1], am[2]);
+      look.amb = p.landAmb; look.sun = p.landSun; shine = p.env;
+      if (change.front) shared.uCloudLow.value = storm.low = storm.uLow.value = lowOf(change.from) + (lowOf(change.to) - lowOf(change.from)) * k;
+      if (!jet.studio) jet.scene.environmentIntensity = p.env;
+    } });
+  const flown = new THREE.Vector3(), turning = { from: '', to: '', k: 0, lamps: 0 };
+  const changeSky = (name, seconds) => {
+    const f = game.flight, at = f?.pos ? flown.set(0, 0, -1).applyQuaternion(f.quat ?? new THREE.Quaternion()) : null, l = at && Math.hypot(at.x, at.z);
+    return change.start(name, seconds, at && { x: f.pos.x, z: f.pos.z, fx: l > 0.1 ? at.x / l : 0, fz: l > 0.1 ? at.z / l : 0 });
+  };
 
   on('mission:brief', m => prepareSky(m?.sky));           // (if the missions part says when a briefing opens)
 
@@ -856,7 +881,10 @@ export function install() {
     get falls() { return falls; },                        // how near the camera is to a waterfall, 0 to 1
     setWeather(name) { return setSky(name); },            // (the weather comes with the sky)
     setSky(name) { if (skies[name] && name !== sky && game.photo?.on) skyFade(); return setSky(name); },      // 'dusk' | 'dawn' | 'mist' | 'noon' | 'overcast' | 'night' | 'storm' | 'rainbow'; false if unknown
-    changeSky: (name, seconds) => change.start(name, seconds),      // the weather turns: that sky, over so many seconds (16), without a jump
+    changeSky,                                            // (name, seconds): the weather turns: that sky, over so many seconds (16; 30 to 60 is weather one can watch come), without a jump
+    // while it turns: { from, to, k (how far the light has gone over, 0 to 1), lamps }; otherwise null
+    get turning() { if (!change.to || !change.k) return null; turning.from = change.from; turning.to = change.to; turning.k = change.light; turning.lamps = storm.lamps; return turning; },
+    get front() { return change.front; },                 // the line the new weather comes in along (sky-front.js), or null
     get sky() { return sky; },
     setHomeSky,                                           // the sky for free flight and the title screen; kept on the device
     get homeSky() { return home; },

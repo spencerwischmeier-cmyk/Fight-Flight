@@ -11,6 +11,7 @@ import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor } from './grade.js';
+import { gradeBetween } from './sky-grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
@@ -1540,7 +1541,8 @@ export class Jet {
     this.collar.material.uniforms.uColor.value.copy(this.vapour.material.uniforms.uColor.value);
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
     // (the plumes: a good deal of their light is lost against a noon sky)
-    const dark = studio ? 1 : SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
+    const turning = studio ? null : game.scenery?.turning;                // (one sky passing into another: the lamps, the paint and the grade go over with it)
+    const dark = studio ? 1 : turning?.lamps ?? SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
     this.dark = dark;
     // light from below: what the ground under the jet sends up (asked for four times a second, eased), and what a cloud
     // deck would (the probe says how much of one is there: BELOW_LIGHT)
@@ -1551,8 +1553,8 @@ export class Jet {
     this.shared.uGround.value.set(below(0) * 0.15, below(1) * 0.15, below(2) * 0.08).multiplyScalar(this.landLit);
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
-    const grade = gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
-    game.post?.look?.(look, inside && !studio);
+    const grade = turning ? gradeBetween(turning) : gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
+    game.post?.look?.(turning ? gradeBetween(turning, inside) : look, inside && !studio);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)

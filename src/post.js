@@ -46,7 +46,7 @@ export class Post {
   // The grade (src/grade.js) for a sky, or 'studio', from outside or from the pilot's seat. Jet.render says it every frame;
   // nothing is done unless it has changed.
   look(name, seat = false) {
-    const g = gradeFor(name, seat);
+    const g = typeof name === 'object' ? name : gradeFor(name, seat);      // (or a grade itself, between two skies': sky-grade.js)
     if (g === this.grade) return;
     this.grade = g;
     const u = this.final.u, f = this.fixed;
