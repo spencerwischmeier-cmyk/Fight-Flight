@@ -84,7 +84,7 @@ ${FIELD_GLSL}
 uniform sampler2D uConcrete, uAsphalt, uTurf, uGravel;
 uniform float uFine, uWetGround, uRainHere, uHot, uJetLamp;
 uniform vec3 uSunHere;
-uniform vec4 uJetAt, uJetWay, uBaseAt;
+uniform vec4 uJetAt, uJetWay;
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
 float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -122,7 +122,7 @@ export const GROUND_MAIN = /* glsl */`
   // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
   vec2 baseW = max(fwidth(vBase), vec2(0.004)), yard = vec2(1.0);        // metres to a pixel (asked outside the if: some phones need that)
   gX = dFdx(vBase); gY = dFdy(vBase);
-  float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, relief = 0.0, blade = 0.0; vec2 ripple = vec2(0.0);
+  float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, unevenness = 0.0, blade = 0.0; vec2 ripple = vec2(0.0);
   if (abs(vBase.x) < 760.0 && abs(vBase.y + 50.0) < 260.0) {
     vec2 b = vBase, w = baseW;
     float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
@@ -152,7 +152,7 @@ export const GROUND_MAIN = /* glsl */`
       if (uFine > 0.5) {
         // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
         float k = smoothstep(0.42, 0.58, grain), t0 = photo(uTurf, b, 0.333, 0.510), t1 = photo(uTurf, vec2(b.y, -b.x) + 0.7, 0.2217, 0.510);
-        float g = mix(t0, t1, k); relief = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8;
+        float g = mix(t0, t1, k); unevenness = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8;
         turf *= mix(vec3(0.78, 1.10, 0.62), vec3(1.30, 1.04, 0.96), smoothstep(0.55, 1.7, g)) * (0.25 + 0.75 * g) * (0.62 + 0.76 * blades) * (0.8 + 0.4 * mid);
         tile = min(g, 2.0); turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
         float tuss = textureLod(uNoise, b / 21.0 + 0.6, lod + 3.6).g;                                        // beyond the mower it stands in tussocks, with dark between them
@@ -162,7 +162,7 @@ export const GROUND_MAIN = /* glsl */`
       vec2 rd2 = abs(b + vec2(0.0, 58.5)) - vec2(555.0, 118.5); float way1 = length(max(rd2, 0.0)) + min(max(rd2.x, rd2.y), 0.0) - 45.0 + 0.35 * ragged, road = band(b.x, -630.0, 3.1 + 0.5 * ragged, w.x), dirt = band(b.x, -630.0, 4.3 + 1.2 * ragged, w.x);
       float rut = band(abs(way1), 0.85, 0.42 + 0.5 * ragged, w.x + w.y) + 0.45 * band(way1, 0.0, 1.9, w.x + w.y) * smoothstep(0.35, 0.6, grain), dip = b.y - 93.0 + 1.2 * (patchy - 0.5), ditch = exp(-dip * dip / 1.3) * step(ax, 575.0);
       turf = mix(turf, vec3(0.165, 0.142, 0.108) * (0.35 + 0.35 * tile) * (0.7 + 0.6 * blades), clamp(max(rut, dirt), 0.0, 0.9));
-      turf *= 1.0 - 0.62 * ditch * (1.0 - smoothstep(1.0, 6.0, W)); relief += 0.55 * near * ditch * sign(dip) * uSunHere.y;
+      turf *= 1.0 - 0.62 * ditch * (1.0 - smoothstep(1.0, 6.0, W)); unevenness += 0.55 * near * ditch * sign(dip) * uSunHere.y;
       if (road > 0.0) {
         float line = band(b.x, -630.0, 0.07, w.x) * band(mod(b.y, 9.0), 4.5, 1.5, w.y), stop = band(abs(b.y), 34.0, 0.25, w.y) * step(0.0, (b.x + 630.0) * b.y);
         turf = mix(turf, mix(vec3(0.062, 0.060, 0.057) * (0.4 + 0.6 * mix(1.0, tile, 0.4)) * (0.8 + 0.4 * grain), vec3(0.5, 0.5, 0.48), 0.8 * max(line, stop)), road);
@@ -174,7 +174,7 @@ export const GROUND_MAIN = /* glsl */`
       verge = max(verge, 0.8 * (1.0 - smoothstep(0.2, 1.6, abs(b.y - TAXI.x) - TAXI.y + 3.0 * (grain - 0.5))) * step(ax, TAXI.z + 1.0));
       if (verge > 0.001) {
         float s = uFine > 0.5 ? photo(uGravel, b, 0.5, 0.505) : 0.6 + 0.8 * blades;
-        relief = mix(relief, uFine > 0.5 ? 0.7 * (s - photo(uGravel, b + toSun2, 0.5, 0.505)) : 0.0, verge);
+        unevenness = mix(unevenness, uFine > 0.5 ? 0.7 * (s - photo(uGravel, b + toSun2, 0.5, 0.505)) : 0.0, verge);
         alb = mix(alb, vec3(0.185, 0.170, 0.145) * (0.25 + 0.75 * min(s, 2.2)) * (0.8 + 0.4 * mid), smoothstep(0.25, 0.75, verge + 0.30 * near * clamp(s - 1.0, -1.0, 0.45)) * kept);
       }
     }
@@ -190,11 +190,11 @@ export const GROUND_MAIN = /* glsl */`
         if (slabs > 0.5) {
           vec2 at2 = vec2(b.y, b.x * (die < 0.5 ? 1.0 : -1.0)) + vec2(dice(id + 5.1), dice(id + 9.7)) * 3.0; vec2 kX = gX, kY = gY; float flip = die < 0.5 ? 1.0 : -1.0;
           gX = vec2(kX.y, kX.x * flip); gY = vec2(kY.y, kY.x * flip);
-          stone = photo(uConcrete, at2, 0.333, 0.668); relief = 1.05 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
+          stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = 1.05 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
           gX = kX; gY = kY;
         } else {
           float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
-          stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); relief = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
+          stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); unevenness = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
         }
         bold = mix(0.72 + 0.28 * stone, stone, 0.75);
         pave *= bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.80 + 0.40 * tone, slabs);
@@ -251,7 +251,7 @@ export const GROUND_MAIN = /* glsl */`
         puddle = smoothstep(0.0, 0.035 + 0.02 * W, low - mix(0.60, 0.512, uWetGround)) * run2; water = run2 * max(puddle, smoothstep(0.15, 0.75, uWetGround + 0.6 * (grain - 0.5)));
         alb *= mix(1.0, 0.50, water);
         if (uRainHere > 0.01 && W < 0.12) ripple = rings(b, uTime) * uRainHere * puddle * (1.0 - smoothstep(0.03, 0.12, W));
-        relief *= 1.0 - puddle;
+        unevenness *= 1.0 - puddle;
       }
     }
     if (uWetGround > 0.0) alb *= 1.0 - 0.28 * uWetGround * kept * (1.0 - run2);
@@ -273,13 +273,13 @@ export const GROUND_MAIN = /* glsl */`
       }
     }
     // seen along its surface all paving shines a little: the bright sky low down in it
-    sheen = mix(0.13 * blades + 0.03, 0.30 * (0.6 + 0.5 * grain) * clamp(1.0 + 1.6 * relief, 0.4, 1.8), run2) * kept * yard.y;
+    sheen = mix(0.13 * blades + 0.03, 0.30 * (0.6 + 0.5 * grain) * clamp(1.0 + 1.6 * unevenness, 0.4, 1.8), run2) * kept * yard.y;
     if (uLamps > 0.05) {
       // and the lamps light the ground they stand on: along the runway, under the masts of the apron, before the sheds
       vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 134.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
       pool += (0.65 * exp(-dot(e, e) / 16.0) + 1.5 * exp(-dot(e, e) / 1.3)) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
     }
-    relief = clamp(relief, -0.8, 1.0);
+    unevenness = clamp(unevenness, -0.8, 1.0);
   }
 `;
 
@@ -294,11 +294,11 @@ export const GROUND_LIGHT = /* glsl */`
     col = mix(col, mix(low, vec3(dot(low, vec3(0.25, 0.60, 0.15))), 0.45) * 0.85, sheen * graze6 * (1.0 - water));
     // the low sun in the polish that wheels have given it
     vec3 mirror = vec3(rd.x, -rd.y, rd.z); float glare = max(dot(mirror, uSunDir), 0.0);
-    col += sunE * sun * paved * (0.010 + 0.16 * graze6) * pow(glare, 24.0) * clamp(1.0 + 3.0 * relief, 0.2, 2.5) * (1.0 - water) * 0.5;
+    col += sunE * sun * paved * (0.010 + 0.16 * graze6) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
     col += alb * pool * lampE * 0.55;
     if (water > 0.0) {
       // wet: the sky upside down, sharp in a puddle and torn by the grain elsewhere; dark where the hill and the trees stand in it
-      vec2 way2 = uBaseAt.zw; vec2 slope = (bump * 0.05 + 0.10 * relief) * (1.0 - 0.85 * puddle) + ripple * 0.16;
+      vec2 way2 = uBaseAt.zw; vec2 slope = (bump * 0.05 + 0.10 * unevenness) * (1.0 - 0.85 * puddle) + ripple * 0.16;
       vec3 r = normalize(vec3(rd.x + slope.x, abs(rd.y) + 0.012 + 0.10 * (1.0 - puddle), rd.z + slope.y));
       float side = dot(r.xz, vec2(-way2.y, way2.x)), land = mix(0.022, 0.21, smoothstep(-0.10, -0.75, side)) * (0.8 + 0.4 * mid);
       vec3 sky = skyLut(r); sky = mix(sky * vec3(0.20, 0.23, 0.20), sky, smoothstep(land * 0.75, land * 1.15 + 0.01, abs(rd.y) + 0.35 * length(slope)));

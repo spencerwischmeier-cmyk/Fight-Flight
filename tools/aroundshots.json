@@ -1,0 +1,5 @@
+[{"eval":"(async()=>{const a=__flight.game.scenery.around; let n=0, worst=0; while(a.tasks.length){const t=performance.now(); a.tasks.shift()(); worst=Math.max(worst,performance.now()-t); n++;} await new Promise(r=>setTimeout(r,2500)); a.share=1; __flight.game.scenery.setSky('noon'); window.__around={n,worst,count:a.count,wanted:a.wanted,cliff:a.u.uCliff.value.image.width}; console.log('AROUND', JSON.stringify(window.__around));})()","out":"shots/r1.png","w":844,"h":390,"pos":[36939,125,32341],"hdg":-45,"pitch":-3,"speed":80,"ui":true},
+{"out":"shots/r2.png","w":844,"h":390,"pos":[37800,75,31400],"hdg":45,"pitch":6,"speed":90},
+{"eval":"__flight.game.scenery.setSky('dusk')","out":"shots/r3.png","w":844,"h":390,"pos":[36939,125,32341],"hdg":-45,"pitch":-3,"speed":80},
+{"out":"shots/r4.png","w":844,"h":390,"pos":[37800,75,31480],"hdg":135,"pitch":8,"speed":95,"boost":1},
+{"out":"shots/r5.png","w":844,"h":390,"q":"smooth","pos":[36939,125,32341],"hdg":-45,"pitch":-3,"speed":80}]

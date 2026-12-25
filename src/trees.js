@@ -32,6 +32,7 @@ uniform vec4 uGrid;              // the island: half its size, metres to a grid 
 uniform vec2 uIsle, uEye;        // the island's middle in the world, and the camera in the island's own metres
 uniform vec4 uMid;               // the middle of each ring, likewise
 uniform vec4 uField;             // the airfield, as the land's shader has it
+uniform float uStood;            // 1 when the trees round it are drawn by around.js
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow;
@@ -77,7 +78,7 @@ void main() {
   float steep = 1.0 - 1.0 / sqrt(1.0 + dx * dx + dz * dz);
   vec2 w = uIsle + p, f = townUV(p);
   float busy = inTown(f);
-  if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
+  if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) return; busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
   float farm = farmland(f, g.r, steep), n = textureLod(uNoise, WOOD_AT(w), 0.0).r;
   float wood = woodland(n, g.r, steep, farm, busy);
   // outside the woods a few stand alone on the open hillsides and along the hedges
@@ -109,13 +110,13 @@ void main() {
   vec3 N = normalize(vec3(q.x, 0.55, q.z));
   vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
   float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
-  vec3 alb = mix(vec3(0.032, 0.056, 0.020), vec3(0.075, 0.095, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
+  vec3 alb = mix(vec3(0.030, 0.052, 0.022), vec3(0.060, 0.080, 0.030), fract(r.z * 37.0 + r.y)) * (0.45 + 0.75 * position.y);
 #ifdef CLOSE_UP
   alb *= 0.55 + 0.75 * aRound.w;                            // (dark in under the skirt above)
 #endif
   if (kind >= 0.6) alb *= vec3(1.12, 1.08, 0.9);
   vec3 amb = (uAmbSky * 0.65 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.75) * uAmbK;
-  vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.8 + 0.2, 0.0) * shade * 0.3183 + amb);
+  vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.68 + 0.08, 0.0) * shade * 0.3183 + amb);
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(wp, N) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 to = wp - cameraPosition;
   float dist = length(to), h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
@@ -189,7 +190,7 @@ export class Trees {
     g.setAttribute('aCell', new THREE.InstancedBufferAttribute(a, 3));
     this.count = cells.length; g.instanceCount = this.count;
     this.u = { ...shared, uGround: { value: null }, uGrid: { value: new THREE.Vector4() }, uIsle: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() },
-      uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() }, uClose: { value: new THREE.Vector3() } };
+      uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() }, uClose: { value: new THREE.Vector3() }, uStood: { value: 0 } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.mesh.name = 'trees'; this.mesh.frustumCulled = false; this.mesh.visible = false;
@@ -219,6 +220,7 @@ export class Trees {
     // (made ready ahead of being needed: at most one a frame, about a millisecond)
     for (const h of this.homes) if (h.stale) { const old = h.tex; h.tex = groundTexture(h.isl, h.shade?.().lit, h.fine ? 1 : this.step); h.stale = false; old?.dispose(); if (this.now === h) this.now = null; break; }
     this.mesh.visible = !!(home && home.tex); this.close.visible = this.mesh.visible && !smooth && c.y < 1700;
+    if (this.inside && home?.field) this.mesh.visible = this.close.visible = false;
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
     this.u.uEye.value.set(dx, dz);
@@ -230,6 +232,11 @@ export class Trees {
     this.u.uMid.value.set(dx + fx * a, dz + fz * a, dx + fx * b, dz + fz * b);
     this.u.uClose.value.set(dx + fx * near2, dz + fz * near2, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
     this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
+  }
+  // the trees round the airfield are drawn by around.js: none of these there, and none at all for whoever is well inside that country
+  stood(yes, c) {
+    const h = yes && this.homes.find(h => h.field); this.u.uStood.value = yes ? 1 : 0; this.inside = false;
+    if (h) { const x = near(c.x - h.isl.x) - h.field.x, z = near(c.z - h.isl.z) - h.field.y, u = x * h.field.z + z * h.field.w, v = z * h.field.z - x * h.field.w; this.inside = u > -900 && u < 1000 && v > -800 && v < 1000; }
   }
   _wear(h) {
     if (!h?.tex) return;

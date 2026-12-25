@@ -105,7 +105,7 @@ def target(w, h, depth, inner, typ):
     assert gl.glCheckFramebufferStatus(0x8D40) == 0x8CD5, 'no picture to draw into'
     return f, t
 hdr, hdrT = target(W, H, True, 0x881A, 0x140B); out, outT = target(W, H, False, 0x8058, 0x1401)
-FACT = {200: 0, 201: 1, 204: 0x0302, 205: 0x0303}
+FACT = {208: 0x0306, 200: 0, 201: 1, 204: 0x0302, 205: 0x0303}
 gl.glEnable(0x8642) if False else None
 tri = np.array([-1, -1, 0, 3, -1, 0, -1, 3, 0], np.float32); triB = gen('glGenBuffers'); gl.glBindBuffer(0x8892, triB); gl.glBufferData(0x8892, tri.nbytes, tri.ctypes.data, 0x88E4)
 pics = []

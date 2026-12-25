@@ -1,0 +1,463 @@
+// The country round the airfield on Harrow, for whoever takes off or lands: seen from 0 to 3 km and from a man's height to 400 m.
+//   relief   a map of 320 x 320 (12 m to a point) of the gullies, spurs and hollows the island's own grid (60 m) is too coarse for: which way the
+//            ground leans besides, how deep in a hollow a spot lies, and how much trees stand over it. The land's shader leans its light by it, and
+//            rock comes out where the ground is then steep. Not in heightAt: it is light and paint, at most a few metres of real height.
+//   stand    every tree and bush within the same country as it stands, one picture each that turns to the camera (2 triangles), drawn once by code
+//   stones   dry walls, crofts, boulders, rocks on the shore: one plain mesh in the towns' material
+// All of it is worked out in about seventy small goes, one a frame (jobs), on the title screen or as somebody comes near.
+// Units: u along the runway, v across it (the hills at -v, the sea at +v and at -u), metres from its middle, as in base.js.
+import * as THREE from 'three';
+import { buildCrags } from './crags.js';
+import { house } from './town.js';
+import { MOMENT_PARS } from './moment.js';
+
+export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
+export const SEEN = 3400;                                    // how near the trees and stones are drawn
+const SHADES = 2600, TREES = { u0: -1500, u1: 1700, v0: -1560, v1: 660, step: 10.5, most: 10500 }, F1 = v => v.toFixed(1);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mulberry = a => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+// ---- for the land's shader (LAND_FRAG in scenery.js, only where BASE is set)
+// (the eye gets used to the dark: with the sun down the ground is given back some of what the sky sheds on it)
+const DUSKY = 'float dusky() { return 1.0 + 0.65 * uAround * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)); }\n';
+export const AROUND_PARS = `
+uniform sampler2D uRelief, uCliff;      // (above; and a photograph of layered rock, only its light and dark)
+uniform vec4 uBaseAt;
+uniform float uAround;       // 1 when there is all that to be seen, 0 on "Smoothest" and until it is made
+float cliffAt(vec2 at, float lod) { return textureLod(uCliff, at, lod).r - 0.5; }
+// low air that lies in the valley and over the shore when the sun is down: how much of it is on the way
+float valley(float dist, float h) { return uAround * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
+${DUSKY}`;
+// the ground leans by the relief as well
+export const AROUND_LEAN = `
+  vec4 relief = vec4(0.5, 0.5, 0.5, 0.0);
+  if (uAround > 0.0) {
+    vec2 ru = (vBase - vec2(${F1(RELIEF.u)}, ${F1(RELIEF.v)})) / ${F1(RELIEF.size)};
+    if (ru.x > 0.0 && ru.x < 1.0 && ru.y > 0.0 && ru.y < 1.0) {
+      relief = textureLod(uRelief, ru, max(0.0, log2(dist / 5200.0)));
+      vec2 ds = (relief.rg - 0.50196) * 2.6 * uAround, s = -Ng.xz / max(Ng.y, 0.1) + vec2(uBaseAt.z * ds.x - uBaseAt.w * ds.y, uBaseAt.w * ds.x + uBaseAt.z * ds.y);
+      Ng = normalize(vec3(-s.x, 1.0, -s.y));
+    }
+  }
+  float hollow = (relief.b - 0.50196) * 2.0;                 // (-1 at the bottom of a gully, 1 on the back of a spur)
+`;
+// rock from a photograph: beds a few metres thick seen from afar, blocks and lichen close to
+export const AROUND_ROCK = `
+    if (uAround > 0.0) {
+      vec2 nb = vec2(dot(Ng.xz, uBaseAt.zw), dot(Ng.xz, vec2(-uBaseAt.w, uBaseAt.z))); nb *= nb;      // (which way it faces, by the runway's own directions: the hill lies along it)
+      float k2 = smoothstep(0.38, 0.62, nb.x / max(nb.x + nb.y, 1e-4)), up = vWorld.y * 1.2 + 0.10 * vBase.x + 0.06 * vBase.y + 7.0 * (mid - 0.5), l1 = far + 3.0, l2 = far + 5.0;
+      // (a look-up only where it counts: one way round on most faces, and the small one no further off than it can be told from grey)
+      float big1 = 0.0, small = 0.0;
+      if (k2 < 0.98) { big1 = (1.0 - k2) * cliffAt(vec2(vBase.x, up) / 64.0, l1); if (l2 < 6.5) small = (1.0 - k2) * cliffAt(vec2(vBase.x, up) / 15.0 + 0.2, l2); }
+      if (k2 > 0.02) { big1 += k2 * cliffAt(vec2(vBase.y, up) / 64.0 + 0.37, l1); if (l2 < 6.5) small += k2 * cliffAt(vec2(vBase.y, up) / 15.0 + 0.6, l2); }
+      // (and once more very large: walls and terraces of twenty metres, with grass along them)
+      float huge = cliffAt(vec2(mix(vBase.x, vBase.y, step(0.5, k2)) * 0.7, up * 1.1 + 14.0 * (big - 0.5)) / 270.0 + 0.13, far + 0.95);
+      vec3 stone = mix(vec3(0.120, 0.110, 0.098), vec3(0.232, 0.212, 0.184), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
+      stone *= clamp((1.0 + 1.9 * big1) * (1.0 + 1.5 * small) * (1.0 + 2.2 * huge), 0.10, 2.0);
+      rock = mix(rock, stone, uAround); face = mix(face, 0.25 * big1, uAround);
+      rocky = mix(rocky, smoothstep(0.28, 0.62, rocky + 0.65 * big1 + 0.9 * huge + 0.25 * small), uAround);      // (grass on the ledges)
+    }
+`;
+// the open ground: drier on the spurs, wet and green in the gullies, stones washed down below the rock, the track that goes round the airfield
+export const AROUND_GROUND = `
+  if (uAround > 0.0) {
+    float open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * uAround, wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
+    alb = mix(alb, alb * vec3(0.52, 0.66, 0.55), 0.8 * wetHere * open1);
+    alb = mix(alb, vec3(0.185, 0.150, 0.078) * (0.65 + 0.7 * fine) * (1.0 + 1.2 * tuft), 0.62 * dry * open1);
+    // heather, in patches with an edge, dark and a little purple
+    float heath = smoothstep(0.03, 0.10, mid - 0.53 + 0.35 * tuft + 0.10 * hollow) * smoothstep(12.0, 30.0, h) * open1;
+    alb = mix(alb, vec3(0.088, 0.062, 0.050) * (0.7 + 0.7 * fine + 1.6 * tuft), 0.72 * heath);
+    // scree: grey stones under the steep places
+    float scree = smoothstep(0.13, 0.20, steep + 0.16 * (fine - 0.5)) * smoothstep(0.52, 0.62, 0.5 + 0.35 * tuft + 0.8 * (mid - 0.5) - 0.12 * hollow) * open1;
+    alb = mix(alb, vec3(0.235, 0.220, 0.198) * (0.62 + 0.8 * fine) * (1.0 + 1.6 * tuft), 0.85 * scree);
+    // under the trees that stand there: a brown floor with a little green, instead of the tops of a wood seen from above
+    if (wood > 0.0) {
+      float floor1 = wood * uAround * (1.0 - smoothstep(350.0, 1300.0, dist));
+      alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft), floor1); lift *= 1.0 - 0.85 * floor1;
+    }
+    // blades and pebbles, from low down
+    if (metres < 0.3) {
+      vec2 c2 = vec2(cu.y, -cu.x) * 8.7;
+      float l2 = log2(metres * 1.9 * 8.7), grit = textureLod(uCover, c2, l2).g - textureLod(uCover, c2 + sunward * 0.9, l2).g, seen2 = (1.0 - smoothstep(0.10, 0.30, metres)) * uAround;
+      alb *= 1.0 + 1.1 * (textureLod(uCover, c2 * 3.1 + 0.3, l2 + 1.6).g - 0.469) * seen2; lift += 1.1 * grit * seen2 * (1.0 - rocky);
+    }
+    // the track: two ruts of gravel with grass between them, a trodden verge
+    vec2 e = abs(vBase - vec2(0.0, -42.0)) - vec2(660.0, 162.0);
+    float t = abs(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 84.0 + 8.0 * sin(vBase.x / 93.0 + 0.6) + 7.0 * sin(vBase.y / 58.0 + 1.3) + 3.0 * (mid - 0.5));
+    float lane = (1.0 - smoothstep(2.0, 2.3 + metre, t)) * min(1.0, 4.4 / metre), rut = mix(smoothstep(0.35, 0.65, t + 0.5 * tuft), 0.8, smoothstep(0.5, 2.0, metre));
+    alb = mix(alb, vec3(0.150, 0.138, 0.080) * (0.7 + 0.6 * fine), 0.55 * (1.0 - smoothstep(3.0, 5.5 + metre, t)) * min(1.0, 8.0 / metre) * uAround);
+    alb = mix(alb, vec3(0.200, 0.182, 0.150) * (0.72 + 0.56 * fine), lane * rut * uAround);
+    paved = max(paved, 0.6 * lane * uAround); lift *= 1.0 - lane;
+    alb *= 1.0 - 0.42 * relief.a * (1.0 - wood) * uAround;      // (in under the trees)
+  }
+`;
+// what the sky does: less of it down in the gullies; and a wet beach mirrors it
+export const AROUND_OPEN = `
+  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * mix(dusky(), 1.0, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - smoothstep(0.5, 4.0, h))); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
+`;
+export const AROUND_WET = `
+  if (uAround > 0.0 && h > 0.0 && h < 2.6 && sandy > 0.0) {
+    float wet = sandy * (1.0 - smoothstep(0.5, 1.7, h + 0.5 * sin(uTime * 0.8 + big * 40.0) + 0.6 * (fine - 0.5))) * uAround;
+    vec3 back = skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.03, rd.z)));
+    col = mix(col, back, wet * (0.05 + 0.75 * pow(1.0 - max(-rd.y, 0.0), 4.0)));
+    float weed = smoothstep(0.16, 0.03, abs(h - 1.95 - 0.5 * (big - 0.5) + 0.35 * tuft)) + 0.6 * smoothstep(0.10, 0.02, abs(h - 2.4 + 0.4 * tuft));      // (what the tide has left)
+    col *= 1.0 - 0.42 * min(weed, 1.0) * sandy * uAround * smoothstep(0.44, 0.60, fine + 0.3 * tuft);
+  }
+`;
+
+// what the walls and stones are made of (STRUCT and STONY): courses of field stone where the glow is under 0, else a boulder, wet and foaming at the water
+export const AROUND_STONE = `
+  vec2 along = normalize(vec2(-Ng.z, Ng.x) + 1e-4), s = Ng.y > 0.6 ? p / vec2(0.44, 0.40) : vec2(dot(p, along) / 0.47, vWorld.y / 0.22), sw = fwidth(s);      // (asked outside the ifs: some phones need that)
+  if (vWorld.y < 0.06) discard;                              // (under the sea's face, which has no depth of its own to hide it)
+  if (glow < 0.0) {
+    float seen = 1.0 - smoothstep(0.25, 0.9, max(sw.x, sw.y)); s.x += 0.5 * mod(floor(s.y), 2.0) + 0.3 * sin(floor(s.y) * 7.0);
+    vec2 f = abs(fract(s) - 0.5);
+    alb *= (0.78 + 0.44 * mid) * mix(0.84, (0.60 + 0.80 * fract(sin(dot(floor(s), vec2(12.99, 78.23))) * 43758.5453)) * (1.0 - 0.72 * smoothstep(0.33, 0.48, max(f.x, f.y))), seen);
+    glow = 0.0;
+  } else if (glow < 0.1) {
+    float grain = textureLod(uCover, vec2(p.x + p.y, vWorld.y * 1.3 + 0.4 * p.x) / 21.0, log2(max(dist * 0.03, 1.0))).b - 0.505;
+    alb *= (1.0 + 2.2 * grain) * (0.75 + 0.5 * mid) * mix(0.45, 1.0, smoothstep(0.4, 1.6, vWorld.y));
+    alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
+  }
+`;
+
+// ---- the relief. Gullies as water cuts them: at every scale waves that run across the slope, so that their hollows run down it; the smaller
+// lean on the larger, which makes them join up like the branches of a tree.
+const hash = (i, j, k) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const SCALES = [[210, 17], [104, 8.5], [52, 4.4]], cut = [0, 0, 0];
+function gully(x, y, gx, gy, k) {                            // height -1 to 1 and its slope at a place, for cells one unit across
+  const l = Math.hypot(gx, gy) || 1, dx = -gy / l * 6.2832, dy = gx / l * 6.2832, i0 = Math.floor(x), j0 = Math.floor(y), fx = x - i0, fy = y - j0;
+  let a = 0, b = 0, w = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const px = fx - i - hash(i0 + i, j0 + j, k), py = fy - j - hash(i0 + i, j0 + j, k + 7), q = 1 - (px * px + py * py) * 0.55;
+    if (q <= 0) continue;
+    const t = q * q * q, m = px * dx + py * dy; a += Math.cos(m) * t; b -= Math.sin(m) * t; w += t;
+  }
+  if (w < 1e-4) { cut[0] = cut[1] = cut[2] = 0; return; }
+  cut[0] = a / w; cut[1] = b / w * dx; cut[2] = b / w * dy;
+}
+
+// isl: the island; L: the airfield's layout (base.js); noise: the tiling noise's own numbers (world.noise.image.data, 256 across)
+export function aroundPlan(isl, L, heightAt, noise, noiseN) {
+  const { n, u: U0, v: V0, size } = RELIEF, cell = size / n, H = new Float32Array(n * n), GU = new Float32Array(n * n), GV = new Float32Array(n * n), D = new Float32Array(n * n);
+  const n1 = isl.n + 1, h = isl.h, map = new Uint8Array(n * n * 4).fill(128);
+  for (let i = 3; i < map.length; i += 4) map[i] = 0;
+  const node = (i, j) => { i = clamp(i, 1, isl.n - 1); j = clamp(j, 1, isl.n - 1); const o = j * n1 + i; return [h[o], (h[o + 1] - h[o - 1]) / (2 * isl.cell), (h[o + n1] - h[o - n1]) / (2 * isl.cell)]; };
+  const jobs = [];
+  for (let from = 0; from < n; from += 10) jobs.push(() => {
+    for (let j = from; j < Math.min(n, from + 10); j++) for (let i = 0; i < n; i++) {
+      const u = U0 + (i + 0.5) * cell, v = V0 + (j + 0.5) * cell, p = L.at(u, v), x = (p.x - isl.x + isl.radius) / isl.cell, z = (p.z - isl.z + isl.radius) / isl.cell, a = Math.floor(x), b = Math.floor(z), tx = x - a, tz = z - b, o = j * n + i;
+      const q = [node(a, b), node(a + 1, b), node(a, b + 1), node(a + 1, b + 1)], mix = k => (q[0][k] * (1 - tx) + q[1][k] * tx) * (1 - tz) + (q[2][k] * (1 - tx) + q[3][k] * tx) * tz;
+      const y = mix(0), gx = mix(1), gz = mix(2), gu = gx * L.ax + gz * L.az, gv = gz * L.ax - gx * L.az, s = Math.hypot(gu, gv);
+      H[o] = y; GU[o] = gu; GV[o] = gv;
+      const edge = Math.min(1, Math.min(i, j, n - 1 - i, n - 1 - j) / 26), m = (1 - 0.6 * step01(420, 900, y)) * step01(0.10, 0.42, s) * step01(5, 30, y) * edge * edge * (3 - 2 * edge);
+      if (m <= 0) continue;
+      let su = gu, sv = gv, d = 0;
+      SCALES.forEach(([len, high], k) => { gully(u / len + 40, v / len + 90, su, sv, k * 13 + 1); d += cut[0] * high; su += cut[1] * high / len * 0.8; sv += cut[2] * high / len * 0.8; });
+      D[o] = d * m;
+    }
+  });
+  for (let from = 0; from < n; from += 40) jobs.push(() => {
+    for (let j = Math.max(1, from); j < Math.min(n - 1, from + 40); j++) for (let i = 1; i < n - 1; i++) {
+      const o = j * n + i, du = (D[o + 1] - D[o - 1]) / (2 * cell), dv = (D[o + n] - D[o - n]) / (2 * cell);
+      GU[o] += du; GV[o] += dv;
+      map[o * 4] = clamp(128 + du / 2.6 * 255, 0, 255); map[o * 4 + 1] = clamp(128 + dv / 2.6 * 255, 0, 255); map[o * 4 + 2] = clamp(128 + D[o] / 22 * 127, 0, 255);
+    }
+  });
+
+  // ---- what stands: { spots: [x, y, z, tall], looks: [kind, light and dark, width] } by the rules the woods are painted with (COUNTRY_GLSL)
+  const spots = [], looks = [], rnd = mulberry(4711), at = (u, v) => { const i = clamp(Math.floor((u - U0) / cell), 0, n - 1), j = clamp(Math.floor((v - V0) / cell), 0, n - 1); return j * n + i; };
+  const grain = (x, z, c) => { const N = noiseN, a = (x % 1 + 1) % 1 * N - 0.5, b = (z % 1 + 1) % 1 * N - 0.5, i = Math.floor(a), j = Math.floor(b), s = a - i, t = b - j, g = (p, q) => noise[((q + N) % N * N + (p + N) % N) * 4 + c] / 255; return (g(i, j) * (1 - s) + g(i + 1, j) * s) * (1 - t) + (g(i, j + 1) * (1 - s) + g(i + 1, j + 1) * s) * t; };
+  const shade = (u, v, k) => { const x = (u - U0) / cell - 0.5, z = (v - V0) / cell - 0.5, i = Math.floor(x), j = Math.floor(z); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { if (i + a < 0 || i + a >= n || j + b < 0 || j + b >= n) continue; const o = ((j + b) * n + i + a) * 4 + 3, w = (a ? x - i : 1 - x + i) * (b ? z - j : 1 - z + j); map[o] = Math.min(255, map[o] + 255 * k * w); } };
+  const T = TREES, rows = Math.floor((T.v1 - T.v0) / T.step), cols = Math.floor((T.u1 - T.u0) / T.step);
+  const track = (u, v) => { const a = Math.abs(u) - 660, b = Math.abs(v + 42) - 162; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - 84 + 8 * Math.sin(u / 93 + 0.6) + 7 * Math.sin(v / 58 + 1.3); };
+  const clear = (u, v) => CROFTS.every(c => Math.hypot(u - c[0], v - c[1]) > 26);
+  const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); shade(u, v, k); };
+  for (let from = 0; from < rows; from += 9) jobs.push(() => {
+    for (let j = from; j < Math.min(rows, from + 9); j++) for (let i = 0; i < cols; i++) {
+      const u = T.u0 + (i + 0.5 + (rnd() - 0.5) * 0.95) * T.step, v = T.v0 + (j + 0.5 + (rnd() - 0.5) * 0.95) * T.step, o = at(u, v), y = H[o], r = rnd(), r2 = rnd();
+      if (y < 4 || track(u, v) < 6 || !clear(u, v)) continue;
+      const p = L.at(u, v), s = Math.hypot(GU[o], GV[o]), steep = 1 - 1 / Math.sqrt(1 + s * s), N = grain(p.x / 1500 + 0.27, p.z / 1500 + 0.27, 0);
+      const wood = step01(0.505, 0.545, N + (r2 - 0.5) * 0.03) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330));
+      // (thinner far up the hill, where a wood is only the look of a wood)
+      const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), keep = (0.92 - 0.55 * far) * wood;
+      if (r < keep) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.50 ? 0 : r2 < 0.66 + 0.2 * rim ? 1 : 2; put(u, v, (kind === 2 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind, 0.42); continue; }
+      if (steep > 0.24) continue;
+      const patch = grain(p.x / 420, p.z / 420, 1), scrub = step01(0.44, 0.60, patch) * (1 - wood) * step01(5, 12, y) * (1 - 0.85 * step01(650, 1250, away));
+      if (r > 0.976 && y > 9) put(u, v, 6 + 7 * rnd(), r2 < 0.45 ? 1 : 2, 0.35);
+      else if (r > 0.40 && r < 0.40 + 0.42 * scrub) put(u, v, 1.1 + 2.6 * r2 * r2 + 1.1 * rnd(), 3, 0.16);
+    }
+  });
+  return { jobs, map, spots, looks, H, at };
+}
+
+// ---- walls, crofts and stones: [u, v, the way its longer side runs]
+const CROFTS = [[-655, -352, 0.3], [560, 262, 1.2], [-300, -470, 0.1]];
+const WALLS = [[[-640, 226], [-420, 232], [-120, 224], [160, 230], [420, 226], [640, 214]], [[-520, -306], [-512, -420], [-528, -560], [-500, -700]], [[402, -300], [418, -400], [408, -520]], [[-512, -420], [-330, -432], [-180, -410], [40, -400], [220, -380], [418, -400]], [[-120, 224], [-112, 300], [-126, 372]], [[-640, 226], [-660, 320]], [[420, 226], [436, 330]]];
+export function aroundStones(B, isl, L, heightAt) {
+  const rnd = mulberry(909), y = (u, v) => { const p = L.at(u, v); return heightAt(p.x, p.z); }, jobs = [];
+  jobs.push(() => {
+    B.at(L.x, L.z, 0, L.ax, L.az);
+    for (const line of WALLS) for (let k = 1; k < line.length; k++) {
+      const [u0, v0] = line[k - 1], [u1, v1] = line[k], len = Math.hypot(u1 - u0, v1 - v0), m = Math.max(1, Math.round(len / 6)), nu = -(v1 - v0) / len, nv = (u1 - u0) / len;
+      let a = null;
+      for (let i = 0; i <= m; i++) {
+        const t = i / m, w = (rnd() - 0.5) * 0.5, u = u0 + (u1 - u0) * t + nu * w, v = v0 + (v1 - v0) * t + nv * w, g = y(u, v), b = { u, v, g, top: g + 1.15 + 0.3 * rnd() - (rnd() < 0.06 ? 0.7 : 0) };
+        if (a && g > 3 && Math.abs(b.g - a.g) < 0.5 * len / m) {                                    // (here and there it has fallen down)
+          const c = 0.75 + 0.5 * rnd(), col = [0.215 * c, 0.204 * c, 0.182 * c], E = (q, s, h, y) => [q.u + nu * s * h, y, q.v + nv * s * h];
+          B.solid((a.u + b.u) / 2, a.g - 1, (a.v + b.v) / 2);
+          for (const s of [-1, 1]) B.face([E(a, s, 0.45, a.g - 1), E(b, s, 0.45, b.g - 1), E(b, s, 0.25, b.top), E(a, s, 0.25, a.top)], col, -1);
+          B.face([E(a, -1, 0.25, a.top), E(b, -1, 0.25, b.top), E(b, 1, 0.25, b.top), E(a, 1, 0.25, a.top)], col.map(x => x * 1.15), -1);
+        }
+        a = b;
+      }
+    }
+    for (const [u, v, turn] of CROFTS) {
+      const p = L.at(u, v), w = L.heading + turn, g = y(u, v), c = Math.cos(w), s = Math.sin(w);
+      B.at(p.x, p.z, 0, c, s);
+      house(B, 0, 0, g, 13, 6.5, 3.2, 3, [0.52, 0.50, 0.45], [0.12, 0.125, 0.135], 2.4); house(B, 14, 5, g, 6, 10, 2.8, 2.6, [0.24, 0.225, 0.205], [0.17, 0.13, 0.10], -1);
+      B.box(-5.6, 0, g + 5, g + 7.4, 0.9, 0.9, [0.3, 0.28, 0.25]);
+      for (const [a, b, l, d] of [[0, -12, 34, 0.6], [0, 15, 34, 0.6], [-17, 1.5, 0.6, 27], [21, 1.5, 0.6, 27]]) B.box(a, b, g - 2, g + 1.1, l, d, [0.20, 0.19, 0.17], -1);
+    }
+  });
+  // boulders: along the beach, thick in some places; and on the hill, under the rock
+  const feet = [];
+  jobs.push(() => {
+    const shore = (u, v, du, dv) => { for (let k = 0; k < 120; k++) { if (y(u, v) <= 0.6) return [u, v]; u += du * 6; v += dv * 6; } return null; };
+    const drop = (u, v, r) => { const p = L.at(u, v), g = y(u, v); feet.push({ x: p.x - isl.x, z: p.z - isl.z, y: g > 0.2 ? g : -1.2, r, tall: r * (0.45 + 0.5 * rnd()) }); };
+    const heap = q => { if (!q) return; for (let k = 2 + rnd() * 9; k > 0; k--) drop(q[0] + (rnd() - 0.5) * 44, q[1] + (rnd() - 0.5) * 44, 0.9 + 3.6 * rnd() * rnd() * rnd() + 0.7 * rnd()); };
+    for (let k = 0; k < 17; k++) heap(shore(-900 + 1700 * rnd(), 240, 0, 1));
+    for (let k = 0; k < 15; k++) heap(shore(-620, -700 + 900 * rnd(), -1, 0));
+    for (let k = 0; k < 900 && feet.length < 320; k++) {
+      const u = -900 + 2300 * rnd(), v = -320 - 700 * rnd() * rnd(), s = Math.hypot(y(u + 12, v) - y(u - 12, v), y(u, v + 12) - y(u, v - 12)) / 24;
+      if (s > 0.42 && s < 0.95) drop(u, v, 0.8 + 2.6 * rnd() * rnd());
+    }
+  });
+  for (let k = 0; k < 4; k++) jobs.push(() => buildCrags(B, isl, feet.filter((_, i) => i % 4 === k), [0.215, 0.203, 0.185], 21 + k));
+  return jobs;
+}
+
+// ---- the pictures of the trees: 512 x 256 in two channels, four of them side by side: how light each spot is, and how much of it is there.
+// Drawn as one draws a tree: from its back to its front, bough by bough, each a brush of short strokes.
+export const PICS = { w: 512, h: 256, one: 128 };
+export function treePictures() {
+  const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];
+  const dot = (k, x, y, r, light, thin = 1) => {             // x, y in the picture's own dots, y from the ground up
+    const X0 = k * one;
+    for (let b = Math.max(0, Math.floor(y - r)); b <= Math.min(h - 2, y + r); b++) for (let a = Math.max(3, Math.floor(x - r)); a <= Math.min(one - 4, x + r); a++) {
+      if ((a - x) ** 2 + ((b - y) / thin) ** 2 > r * r) continue;
+      const o = (b * w + X0 + a) * 2; data[o] = clamp(light * 255, 0, 255); data[o + 1] = 255;
+    }
+  };
+  const line = (k, x0, y0, x1, y1, r0, r1, light) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) { const t = i / n; dot(k, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r0 + (r1 - r0) * t, light); } };
+  // a fir: boughs that hang a little and lift at their tips, longest a sixth of the way up
+  jobs.push(() => {
+    const rnd = mulberry(31), M = one / 2; line(0, M, 0, M, 246, 2.6, 0.8, 0.16);
+    for (let k = 0; k < 330; k++) {
+      const back = k < 130, t = rnd() ** 1.25, y = 20 + 226 * t, side = rnd() * 2 - 1, L = (54 * (1 - t) ** 0.86 + 2) * (0.72 + 0.34 * rnd()) * (t < 0.06 ? 0.75 : 1), n = Math.max(3, Math.ceil(Math.abs(side) * L)), light = (back ? 0.17 : 0.34) + 0.16 * rnd() + 0.10 * t;
+      for (let i = 0; i <= n; i++) {
+        const q = i / n, x = M + side * L * q, yy = y - 13 * q * (1 - 0.55 * q) * (1.15 - t) - (1 - Math.abs(side)) * 9;
+        const l = light + (back ? 0.08 : 0.30) * q; for (let s = 0; s < 3; s++) dot(0, x + (rnd() - 0.5) * 3, yy - rnd() * 7 * (1 - 0.5 * q), 0.7 + 0.7 * rnd(), l - 0.05 * s + 0.12 * (rnd() - 0.5));
+      }
+    }
+  });
+  // leaves in clumps round boughs; `lobes`: [x, y, half width, half height]
+  const leafy = (k, seed, lobes, clumps, size, base) => {
+    const rnd = mulberry(seed);
+    for (let c = 0; c < clumps; c++) {
+      const f = c / clumps, [lx, ly, lw, lh] = lobes[Math.floor(rnd() * lobes.length)], a = rnd() * 6.283, q = Math.sqrt(rnd()) * (1.04 - 0.35 * f), x = lx + Math.cos(a) * lw * q, y = ly + Math.sin(a) * lh * q, up = clamp((Math.sin(a) * q + 1) / 2, 0, 1), light = base + 0.14 * f + 0.38 * up * (0.4 + 0.6 * f) + 0.12 * (rnd() - 0.5), R = size * (0.7 + 0.6 * rnd());
+      for (let s = 0; s < R * R * 0.42; s++) { const b = rnd() * 6.283, d = Math.sqrt(rnd()) * R; dot(k, x + Math.cos(b) * d, y + Math.sin(b) * d * 0.72, 0.8 + 0.8 * rnd(), light + 0.13 * Math.sin(b) + 0.14 * (rnd() - 0.5)); }
+    }
+  };
+  // a pine: a bare leaning trunk, flat plates of needles
+  jobs.push(() => {
+    line(1, 60, 0, 70, 128, 3.6, 2.6, 0.30); line(1, 70, 128, 62, 228, 2.6, 1.2, 0.30);
+    for (const [x, y, a, b] of [[68, 118, 28, 134], [69, 140, 100, 158], [67, 160, 32, 184], [65, 185, 92, 200]]) line(1, x, y, a, b, 1.7, 0.8, 0.26);
+    leafy(1, 77, [[42, 140, 32, 15], [86, 158, 32, 17], [44, 182, 32, 18], [82, 200, 32, 18], [62, 226, 28, 18], [64, 176, 30, 34]], 270, 8.5, 0.17);
+  });
+  // a birch or an oak: a round crown of several heads, sky through it here and there
+  jobs.push(() => {
+    line(2, 63, 0, 64, 90, 3.4, 2.4, 0.34); line(2, 64, 70, 40, 130, 2, 1, 0.24); line(2, 64, 76, 90, 138, 2, 1, 0.24); line(2, 64, 90, 62, 190, 2, 1, 0.24);
+    leafy(2, 131, [[40, 104, 33, 30], [88, 108, 33, 32], [62, 88, 38, 24], [48, 158, 33, 32], [82, 164, 31, 32], [64, 204, 27, 30], [63, 140, 40, 40]], 270, 9, 0.16);
+  });
+  // a bush (gorse, juniper), wide and low: the lower half of its picture
+  jobs.push(() => leafy(3, 211, [[38, 34, 34, 32], [84, 40, 36, 38], [62, 58, 34, 36], [62, 20, 52, 20], [100, 24, 22, 22], [24, 22, 20, 20]], 230, 8, 0.15));
+  // (the colour of the leaves carried out past their edge, or the smaller copies would be rimmed with black)
+  jobs.push(() => { for (let k = 0; k < 4; k++) { let s = 0, c = 0; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (data[o + 1]) { s += data[o]; c++; } } const m = s / Math.max(1, c) * 0.8; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (!data[o + 1]) data[o] = m; } } });
+  return { data, jobs };
+}
+
+export const STAND_VERT = /* glsl */`
+attribute vec4 aSpot;            // where it stands in the world, and how tall it is
+attribute vec4 aLook;            // which picture (0 to 3), a number of its own, how wide; and sunlight past the hills in the last
+uniform sampler2D uWeather, uSkyLut;
+uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
+uniform vec2 uSunAz;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uAround, uTime;
+${MOMENT_PARS}
+${DUSKY}varying vec2 vPic;
+varying vec3 vSide, vSun, vAmb, vAlb, vAir;
+varying vec4 vRest;              // up the tree; how much light comes through it; haze; whether cloud may lie in front
+vec3 skyLut(vec3 d) {
+  float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
+  vec2 h = d.xz / max(length(d.xz), 1e-5);
+  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
+  return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
+}
+void main() {
+  vec3 foot = aSpot.xyz; foot.xz = cameraPosition.xz + mod(foot.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
+  vec3 to = foot - cameraPosition; float dist = length(to), tall = aSpot.w * uFade, kind = floor(aLook.x + 0.5), own = aLook.y / 255.0;
+  { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } }      // (not in the picture: nothing to work out)
+  vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5);
+  // it stands upright, and leans back a little for whoever looks down on it, so that from above it is a crown and not a line
+  vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
+  float bush = step(2.5, kind), wide = tall * (bush > 0.5 ? 1.55 : 0.5) * aLook.z / 228.0, side = position.x * (own < 0.5 ? 1.0 : -1.0);
+  float sway = position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + foot.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));      // (the wind goes through a wood in waves)
+  vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vPic = vec2((kind + 0.5 + side * 0.97) / 4.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
+  vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
+  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
+  float shade = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
+  vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
+  vec3 sunE = uSunLow * uSunK * shade * 0.3183;
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
+  if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
+  float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1, thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0), haze = exp(-4.6e-5 * dist * thick);
+  haze *= 1.0 - uAround * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-h1 / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y));      // (valley() in around.js)
+  vAir = skyLut(normalize(vec3(in1.x, 0.004, in1.z))) * (1.0 - haze);
+  vAlb *= 3.1; vAmb *= haze; vSunE_ = sunE * haze;
+  vRest = vec4(position.y, 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));
+}`.replace('varying vec3 vSide,', 'varying vec3 vSunE_;\nvarying vec3 vSide,');
+export const STAND_FRAG = /* glsl */`
+uniform sampler2D uPics, uCloudTex;
+uniform vec2 uVeilRes;
+uniform float uCloudLow;
+varying vec2 vPic;
+varying vec3 vSunE_, vSide, vSun, vAmb, vAlb, vAir;
+varying vec4 vRest;
+void main() {
+  vec2 t = texture2D(uPics, vPic).rg;
+  if (t.g < 0.40) discard;
+  float l = t.r;
+  vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
+  float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5);
+  float open = (0.22 + 1.15 * l) * mix(0.50, 1.0, smoothstep(0.0, 0.6, vRest.x));
+  vec3 col = vAlb * (0.35 + 1.5 * l) * 0.72 * (vSunE_ * sun + vAmb * open) + vAir;
+  float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
+  if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// The shadow each of those near by throws on the grass: the same picture laid flat, away from the sun, along the way the ground leans there. It takes
+// from the ground what the sun gives it and leaves what the sky gives; at dusk, when the sun gives next to nothing, there is next to none.
+export const SHADE_VERT = /* glsl */`
+attribute vec4 aSpot, aLook;
+attribute vec2 aLean;            // the ground's slope there, east and south
+uniform sampler2D uWeather;
+uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uAround;
+varying vec2 vPic;
+varying float vDark;
+${DUSKY}
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vPic = vec2(0.0); vDark = 0.0;
+  vec3 foot = aSpot.xyz; foot.xz = cameraPosition.xz + mod(foot.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
+  float dist = length(foot - cameraPosition), kind = floor(aLook.x + 0.5), bush = step(2.5, kind), own = aLook.y / 255.0;
+  float sunUp = max(uSunDir.y, 0.0), s = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * sunUp * 0.3183, a = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * dusky(), vec3(0.3, 0.6, 0.1));
+  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
+  float lit = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uCloudLow + 300.0)) / 65536.0, 0.0).r);
+  vDark = s * lit / (s * lit + a) * (1.0 - smoothstep(600.0, 1000.0, dist)) * uFade;
+  if (vDark < 0.02) return;
+  float tall = aSpot.w * uFade, wide = tall * (bush > 0.5 ? 1.55 : 0.5) * aLook.z / 228.0;
+  vec2 way = -normalize(uSunDir.xz + 1e-5), along = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), side = vec2(-way.y, way.x) * wide, d = along * position.y + side * position.x;
+  // (the ground may bend up in front of it: a little clear of it, more the further off it is seen)
+  vec3 wp = vec3(foot.x + d.x, foot.y + 0.35 + 0.03 * aSpot.w + 0.12 + dist * 0.0012 + dot(aLean, d), foot.z + d.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vPic = vec2((kind + 0.5 + position.x * 0.97) / 4.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
+}`;
+export const SHADE_FRAG = /* glsl */`
+uniform sampler2D uPics;
+varying vec2 vPic;
+varying float vDark;
+void main() { gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).g)), 1.0); }`;
+
+// All of it together, for scenery.js. `shared`: the land's own uniforms; `look()`: the towns' material
+export class Around {
+  constructor({ scene, isl, layout, heightAt, noise, shared, builder, material }) {
+    this.isl = isl; this.L = layout; this.ready = false; this.lit = null; this.share = 0;
+    const tex = (d, w, h, f, wrap) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+    const grey = () => tex(new Uint8Array(4).fill(128), 2, 2, THREE.RedFormat, true);
+    this.u = { uRelief: { value: tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat) }, uCliff: { value: grey() }, uAround: { value: 0 } };
+    const pics = treePictures(), plan = aroundPlan(isl, layout, heightAt, noise.image.data, noise.image.width), b = builder();
+    this.uPics = { value: tex(new Uint8Array(2), 1, 1, THREE.RGFormat) }; this.uFade = { value: 1 };
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('aSpot', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Uint8Array(4), 4)); g.instanceCount = 1;
+    this.stand = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...shared, ...this.u, uFade: this.uFade, uPics: this.uPics }, vertexShader: STAND_VERT, fragmentShader: STAND_FRAG, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+    this.stand.name = 'trees round the airfield';
+    const f = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'aSpot', 'aLook']) f.setAttribute(k, g.attributes[k]); f.setIndex(g.index); f.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(2), 2)); f.instanceCount = 1;
+    this.under = new THREE.Mesh(f, new THREE.ShaderMaterial({ uniforms: this.stand.material.uniforms, vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+    this.under.name = 'shadows of trees'; this.under.renderOrder = -5;
+    this.stones = new THREE.Mesh(new THREE.BufferGeometry(), material); this.stones.name = 'walls and stones';
+    for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2]]) this.stones.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
+    for (const m of [this.stand, this.under, this.stones]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
+    this.meshes = [this.stones];                             // (for shadeThing in scenery.js, as a town has them)
+    this.tasks = [...plan.jobs, ...pics.jobs, ...aroundStones(b, isl, layout, heightAt), () => this._photo(tex),
+      () => { this.u.uRelief.value.dispose(); this.u.uRelief.value = tex(plan.map, RELIEF.n, RELIEF.n, THREE.RGBAFormat); this.uPics.value.dispose(); this.uPics.value = tex(pics.data, PICS.w, PICS.h, THREE.RGFormat); },
+      () => {
+        const s = this.stones.geometry, n = b.pos.length / 3; s.dispose(); const q = this.stones.geometry = new THREE.BufferGeometry();
+        q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); q.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.nor), 3)); q.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
+        q.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); q.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
+      },
+      () => {
+        // (in a shuffled order, so that the first so many of them are a thinner wood and not half of one)
+        const n = plan.spots.length / 4, order = Array.from({ length: n }, (_, i) => i), rnd = mulberry(5); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+        const k = Math.min(n, TREES.most), spot = new Float32Array(k * 4), look = new Uint8Array(k * 4);
+        for (let i = 0; i < k; i++) { const o = order[i]; for (let c = 0; c < 4; c++) spot[i * 4 + c] = plan.spots[o * 4 + c]; for (let c = 0; c < 3; c++) look[i * 4 + c] = plan.looks[o * 3 + c]; look[i * 4 + 3] = 255; }
+        const q = this.stand.geometry; q.dispose(); q.setAttribute('aSpot', new THREE.InstancedBufferAttribute(spot, 4)); q.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 4)); q.instanceCount = this.count = k; this.wanted = n;
+        // the shadows: of those within reach of the runway, where the ground is even enough to lay one on
+        const at = [], lean = [], y = (x, z) => heightAt(x, z);
+        for (let i = 0; i < k && at.length < SHADES; i++) { const x = spot[i * 4], z = spot[i * 4 + 2], u = (x - layout.x) * layout.ax + (z - layout.z) * layout.az, v = (z - layout.z) * layout.ax - (x - layout.x) * layout.az, gx = (y(x + 9, z) - y(x - 9, z)) / 18, gz = (y(x, z + 9) - y(x, z - 9)) / 18; if (Math.abs(u) < 1150 && v > -620 && Math.hypot(gx, gz) < 0.42) { at.push(i); lean.push(gx, gz); } }
+        const p = this.under.geometry, s1 = new Float32Array(at.length * 4), l1 = new Uint8Array(at.length * 4); at.forEach((i, j) => { s1.set(spot.subarray(i * 4, i * 4 + 4), j * 4); l1.set(look.subarray(i * 4, i * 4 + 4), j * 4); });
+        p.dispose(); p.setAttribute('aSpot', new THREE.InstancedBufferAttribute(s1, 4)); p.setAttribute('aLook', new THREE.InstancedBufferAttribute(l1, 4)); p.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(lean), 2)); p.instanceCount = at.length;
+        this.ready = true; this.tasks = []; this.onReady?.();
+      }];
+  }
+  // the photograph of rock: only its light and dark, 512 x 512 in one channel. Without it (or until it is here) rock is what the noise makes of it.
+  _photo(tex) {
+    if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
+    const im = new Image(); im.onerror = () => {};
+    im.onload = () => { try { const c = document.createElement('canvas'), N = 512; c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N); this.cliff(greyOf(x.getImageData(0, 0, N, N).data), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
+    im.src = 'art/cliff.webp';
+  }
+  cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); this.u.uCliff.value = tex(d, N, N, THREE.RedFormat, true); }
+  // the hills' shadow on every tree: `lit` is the island's own (a new sky, or the hour moving)
+  shade(lit) {
+    if (!this.ready || !lit) return;
+    const { isl } = this, n1 = isl.n + 1;
+    for (const { geometry: { attributes: a } } of [this.stand, this.under]) { const s = a.aSpot.array, l = a.aLook.array; for (let i = 0; i < a.aSpot.count; i++) l[i * 4 + 3] = lit[Math.round((s[i * 4 + 2] - isl.z + isl.radius) / isl.cell) * n1 + Math.round((s[i * 4] - isl.x + isl.radius) / isl.cell)]; a.aLook.needsUpdate = true; }
+  }
+  // x, z: from the camera to the airfield; look: the way the camera looks. The relief comes and goes softly, the trees shrink into the painted woods high up.
+  see(c, d, x, z, look, smooth, dt = 0.016) {
+    const on = this.ready && !smooth; this.share = on ? Math.min(1, this.share + dt / 1.5) : 0; this.u.uAround.value = this.share;
+    const k = on ? 1 - step01(700, 1050, c.y) : 0, seen = k > 0.02 && d < SEEN && (d < 1900 || x * look.x + z * look.z + 1900 > 0);
+    this.uFade.value = k * this.share; this.stand.visible = seen; this.under.visible = seen && d < 1900 && c.y < 450; this.stones.visible = seen && d < 2600;
+    return k > 0.5 && this.share > 0.5 && d < SEEN;
+  }
+}
+// light and dark of a square picture about their own average
+export function greyOf(rgba) {
+  const n = rgba.length / 4, out = new Uint8Array(n); let mean = 0;
+  for (let i = 0; i < n; i++) mean += 0.3 * rgba[i * 4] + 0.59 * rgba[i * 4 + 1] + 0.11 * rgba[i * 4 + 2];
+  mean /= n;
+  // (the stains the water has left run from top to bottom and would show as stripes all over the hill: what a column has in common over a third of its height goes)
+  const N = Math.round(Math.sqrt(n)), R = Math.round(N / 6), g = new Float32Array(N), at = (x, y) => { const o = (((y + N) % N) * N + x) * 4; return 0.3 * rgba[o] + 0.59 * rgba[o + 1] + 0.11 * rgba[o + 2]; };
+  for (let x = 0; x < N; x++) {
+    let sum = 0; for (let y = -R; y <= R; y++) sum += at(x, y);
+    for (let y = 0; y < N; y++) { out[(N - 1 - y) * N + x] = clamp(128 + (at(x, y) - mean - 0.85 * (sum / (2 * R + 1) - mean)) * 1.5, 0, 255); sum += at(x, y + R + 1) - at(x, y - R); }      // (and its top up)
+  }
+  return out;
+}
