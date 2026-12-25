@@ -358,6 +358,7 @@ the sky's reflection follows the second half way. That is what made the noon whi
   stroke; `uMoK` how much the clouds show). A light too far off to be seen is set to 0 and skipped with one test a pixel. `MOMENT_SEA` lays a glitter
   road and a warm stain, `MOMENT_CLOUD` a glow in the mist. Strengths are in the sun's own units at a metre (the burner's on the sea is 45 times the truth: from 40 m up, the lowest a jet may fly, the true one is not to be seen).
 - The "Shake and darkening" setting calms it (`feel`). Nothing goes dark between rounds of the gun: it is a flutter, not a strobe.
+  From the seat it stands just over the panel (25 cm to the gun's side) and beats the burner, whose pool the pilot cannot see.
 - `METAL_LIGHT`: bare metal gives back a share of all the light round it, or a pipe against a low sun is a black hole. The petals' picture is lifted by
   their material's colour (`burnt`). Friends' and enemies' reflections follow `far.uDay` too (`withFar`).
 - Look: `tools/skysoft.mjs` views take `moment` and `near` (sea and cloud, no browser), `tools/jetlookroom.mjs` shots take `light` and `friend`.

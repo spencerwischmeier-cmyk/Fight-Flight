@@ -103,12 +103,13 @@ export class Moment {
     const firing = combat && combat.now < (combat.flashT ?? 0);
     this.gun = firing ? 1 : Math.max(0, this.gun - dt * 9);
     if (this.gun > 0 && combat?.gunAt) {
-      _v.copy(combat.gunAt); if (inside) { _v.x *= 0.5; _v.y = jet.eye.y + 0.35; _v.z = Math.min(_v.z, jet.eye.z - 2.6); } else { _v.y += 0.5; _v.z -= 1.2; }
-      const k = (inside ? 4.5 : 9) * this.gun * calm * (0.8 + 0.2 * Math.sin((combat.gunN ?? 0) * 2.4));
+      _v.copy(combat.gunAt); if (inside) _v.set(Math.sign(_v.x) * 0.25, jet.eye.y + 0.45, jet.eye.z - 1.7);      // (just over the panel: from the muzzle itself it falls on the far side of all the pilot sees)
+      else { _v.y += 0.5; _v.z -= 1.2; }
+      const k = (inside ? 6.5 : 9) * this.gun * (0.8 + 0.2 * Math.sin((combat.gunN ?? 0) * 2.4));
       this._try(_v.applyQuaternion(jet.group.quaternion).add(pos), 0.4, k, k * 0.68, k * 0.36, pos);
     }
     // the aircraft: the point light goes to whichever is the stronger on the jet, the burner at its tail or that
-    const own = fire / 40;                                                      // (the burner's pool is about its own tail, some 6 m from the middle)
+    const own = inside ? 0 : fire / 40;                                         // (the burner's pool is about its own tail, some 6 m from the middle; from the seat nobody sees it)
     if (this.most * calm > own * 0.8 && this.most > 0.004) {
       const m = Math.max(this.tint.x, 1e-3); burn.color.setRGB(1, this.tint.y / m, this.tint.z / m);
       // (a fire metres wide is not a point: near it the strength levels off)
