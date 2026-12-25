@@ -663,7 +663,7 @@ side) is where its rounds leave from, if it is there.
 over, cut, roll (`e.trick`; `spawn` takes `trick`). `PILOTS` says what each level's pilots know, how long they wait between two, and how many may be at it at
 once. Fighters sent together are pairs (`e.pal` the second's leader, `e.second` the leader's second): one goes for the player's front, one for
 his back. News `enemyMove` (the jet, the move). A missile coming in always comes first. Add a move in three places: `LASTS`, `choose`, `fly`.
-How long a wave takes the stand-in pilot (seconds, before and now): Easy 36 and 35, Normal 45 and 46, Hard 48 and 47.
+How long a wave takes the stand-in pilot (seconds, before and now): Easy 36 and 37, Normal 45 and 47, Hard 48 and 51.
 
 **Millstone and Noonfire** (`src/new-weapons.js`; marks and sounds in `src/weapon-marks.js`). `combat.drop` is the circle, `combat.beam` the
 beam. A press lights the beam for three seconds; it goes out when its target does, and cools only for as long as it burnt. One draw call while it is lit.
