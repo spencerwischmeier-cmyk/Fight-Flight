@@ -229,6 +229,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
    rate, and in Settings a controller's Rumble with Take-off (every button still 44 px) */
 #menu .col.pairs{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
 #menu .pairs .row{grid-column:1/-1}
+#menu .pairs #row-rate span{line-height:1.05}      /* (three short lines on the smallest phone, and no taller than its switch) */
 #menu .pairs :is(#row-sky:not([hidden]),#row-sky:not([hidden])~#row-rate){gap:8px}
 #menu .pairs #row-sky:not([hidden]){grid-column:1}
 #menu .pairs #row-sky:not([hidden])~#row-rate{grid-column:2}
