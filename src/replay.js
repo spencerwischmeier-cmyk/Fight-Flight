@@ -571,7 +571,8 @@ export class Reel {
       this._raise(this.cam, 5); eye.copy(this.cam); fov = 50;
     } else if (view === 'edge') {
       eye.copy(this.cam); at.copy(f.pos); at.y -= 0.3;
-      fov = clamp(2 * Math.atan(Math.max(9.5, 12 / aspect) * k / Math.max(10, eye.distanceTo(at))) / DEG, 5, 76) / tall;      // (upright, wide enough for all of it from nose to tail)
+      const men = this.tape.trap && this.t < this.tape.touch + BY_SHIP[0] - 0.1; if (men) at.y -= eye.distanceTo(at) * 0.05;      // (the landing officers stay in the picture, below him: a wider lens)
+      fov = clamp(2 * Math.atan(Math.max(9.5, 12 / aspect) * k / Math.max(10, eye.distanceTo(at))) / DEG, men ? 17 : 5, 76) / tall;      // (upright, wide enough for all of it from nose to tail)
     } else if (view === 'fly') {
       eye.copy(this.cam); at.copy(f.pos);
       // a long lens as it comes, a wide one as it goes by: it is about the same size in the picture for most of the way
