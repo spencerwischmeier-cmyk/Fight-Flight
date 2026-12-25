@@ -64,8 +64,8 @@ void main() {
     want = max(want, 0.95 * exp(-max(side, 0.0) / (0.9 + 0.012 * s)) * smoothstep(-0.01, 0.03, t));
   } else {
     float wide = b * (0.97 + 0.3 * (1.0 - exp(-aft / (0.4 * L)))) + 0.034 * aft + (slow - 0.5) * (4.0 + 0.02 * aft), in_ = smoothstep(wide + 1.0 + 0.012 * aft, wide - 3.0 - 0.03 * aft, x);
-    float old = exp(-aft / (1.9 * L)), boil = exp(-aft / (0.33 * L));
-    want = in_ * (0.4 * old + 0.26 * boil + 0.12 * exp(-aft / (5.0 * L)));
+    float old = exp(-aft / (1.5 * L)), boil = exp(-aft / (0.24 * L)); old *= 0.72 + 0.56 * smoothstep(0.3, 0.75, soft(vec2(q.x / 26.0, q.y / 70.0) + 9.0));          // (thick here, open there)
+    want = in_ * (0.36 * old + 0.3 * boil + 0.11 * exp(-aft / (5.0 * L)));
     want = max(want, 0.8 * exp(-pow((x - wide) / (2.2 + 0.012 * aft), 2.0)) * exp(-aft / (2.6 * L)));                // its two edges, where the side's foam ends up
     want = max(want, 0.5 * exp(-pow((x - b * 1.1 - 0.105 * s) / (3.0 + 0.05 * s), 2.0)) * exp(-t * 1.6));
     pale = in_ * (0.75 * exp(-aft / (3.2 * L)) + 0.2 * boil) * smoothstep(L * 7.5, L * 5.0, s);                        // air beaten into the water: a pale green road
