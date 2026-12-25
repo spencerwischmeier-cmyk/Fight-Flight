@@ -13,7 +13,9 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-fortress.js` | The hunt for the Nightwharf (`Hunt`): its echo in the cloud, when it sinks and opens, what is under it as it falls, its checkpoints. |
 | `mission-daily.js` | The daily sortie: a mission made from the date, and its record (best, streak, pay). |
 | `mission-rivals.js`, `rival-paints.js` | The six rivals: who they are, what they say, their badges, their duels as missions; and the paint each one gives up. |
-| `mission-needle.js` | Needle's Eye, the extra mission in the gorge (`EXTRAS`: missions that are not the campaign's). |
+| `mission-needle.js` | Needle's Eye, the extra mission in the gorge; and `EXTRAS`: the missions that are not the campaign's, in the order of their story. |
+| `mission-longarms.js` | Long Arms, the second extra: the submarine's winged missiles, then the boat (`Boat`). |
+| `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -94,7 +96,7 @@ by the one before; they are never counted in the campaign (`campaign()` reads `M
 
 ## Needle's Eye (round 11)
 
-An extra after the campaign (`EXTRAS`, `extra: true`; row `data-extra`, open once the last mission is won, never counted in the campaign). A low run with walls:
+The first extra after the campaign (`EXTRAS`, `extra: true`; row `data-extra`, open once the last mission is won, never counted in the campaign). A low run with walls:
 in from the sea, up the gorge under the first arch to the fork, left to the yard at the dead end under the falls, and out by the south arm with everything awake.
 
 - The marks are read off the gorge's own lines (`src/gorge.js`), so they stay over water (the check: 60 m of it all round). `gorge: true`: a mark gone past is not
@@ -103,6 +105,40 @@ in from the sea, up the gorge under the first arch to the fork, left to the yard
   comes low and shut after ten seconds: one good run or two. What is on the rim is the post `falls` and sleeps until its radar finds him. Without a hideout the mission
   puts down its own twelve targets and the fuel is what has to go (`{ type: 'targets', kind: 'fuel', or: 'dock' }`).
 - `hot: true` on a target: awake from the start of a low run. `with: true`: put down beside the hideout too.
+
+## The three extras are one story (round 12)
+
+`EXTRAS`: the yard that built the Nightwharf (Needle's Eye), the boat that got away from it (Long Arms), the cruiser that is left (Heavy Weather). All three open with the
+campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +3 (it has fourteen rows now, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
+
+## Long Arms (round 12)
+
+Three parts: `{ type: 'salvo' }` (her first missiles have all been shot down or are through), `{ type: 'boat' }` (her back is broken and nothing of hers is in the air), and home. Four missiles through
+lose it (`leaks`; five on Easy, three on Hard). `goal.town` puts the goal on the island's town, not its base.
+
+- The boat is the fight's (`combat.spawnSubmarine`, `src/submarine.js`; her missiles are enemies of kind `winged`, 400 points). `Boat` (`game.missions.boat`) counts: `facts` is `{ first, sent, stopped, flying, fired,
+  done, down, gone, parts }`. It hears `sub:up`, `sub:fire` (its second detail is how many of the salvo are still to come), `sub:dive`, `sub:part`, `sub:phase` ('falling' is the win) and `winged:hit`.
+  Her lines on the radio are the fight's own (`sb...`); ours are only the briefing, the first salvo done, one through, and the win.
+- In a fight without her a warship lies still in her place and sends bombers. `keep()` holds only where she was: taken up again she comes afresh.
+- Stand-ins, with the real boat: about 5 minutes for the sharp one, 6 the fair, 7 the slow; none lost it on any level. Left alone, four are through at about 3:00.
+
+## Heavy Weather (round 12)
+
+Four parts: `close` (within 2,700 m of her over the sea), `strip` (break her open: four points' worth, the engine room counts two), `core` (the magazine), home.
+
+- *The weather turns.* A phase's `turn: [sky, seconds]` asks `scenery.changeSky` (nothing jumps; behind the veil where it is missing). Overcast to storm over 40 s as he sets out, storm to rainbow over 30 s as she sinks.
+  Taken up from a checkpoint the mission starts in the weather it had come to (`skyAt`).
+- *Unseen or not* (`Stalk`). Her radar sees 9,500 m, but not through cloud, nor a jet under 70 m until it is 3,200 m off. The bar on the readout is a low run's. Unseen he gets 1,500 and the first pass free: she is asleep until
+  he hits her or is 900 m away (`cruiser.wakes`, one word in `src/fortress.js`). Seen: 800 off, and every gun awake. In the first half minute the old cloud is thinning and the new one is not there yet: who boosts straight in is seen.
+- *Radar or turrets first.* Her radar is soft (0.6) and calls fighters in at 75, 120 and 165 s of the second part: two or three passes at it, and the later ones never come. A group with `unless: 'radar'` never comes once that part is gone; what those jets would have been worth is paid at 60% (`SCORE.spared`, row "Jets never called in"), so the safer way is not the poorer one.
+  Friends with `parts: { turret: 2 }` come in when so many parts are gone.
+- Her two escorts are worth 1,500 each and need not be sunk; they hold their long missiles until one is hit or he is close, and stop for her crew when she goes down (`calm`).
+- Stand-ins: 6 to 8 minutes for the sharp and the fair one, 10 to 12 for the slow, which never won on Hard.
+
+## Coming home (round 12)
+
+A won mission whose last part has `mood: 'home'` (Nightwharf, Long Arms, Heavy Weather) asks `game.landing.offer({ why: 'mission', onDone })` once the words "Mission accomplished" have stood their time. The sortie waits
+(`homing`) until `onDone` is called; the debrief then says how the landing went and what it paid. No landing in the game, or none to be had just then: straight to the debrief, as before.
 
 ## The jammer and the gunship (round 11)
 
@@ -115,7 +151,7 @@ The briefing shows the last seven days, a square a day with the rank it was won 
 
 
 `dailyFor(key)` makes a mission from the date (`dayKey()`, the player's own calendar): a job (sweep, bombers, convoy, strike, hold), a place, a sky, a name and one
-rule (`TWISTS`): guns and rockets only, no flares, one load of missiles, low fuel (a clock), one life, aces, and a jammer when `game.arsenal.kinds` has one.
+rule (`TWISTS`): guns and rockets only, no flares, one load of missiles, low fuel (a clock), one life, aces, and a gunship, a jammer or helicopters over the base when `game.arsenal.kinds` has them.
 Its id is `'daily'`; it goes through `MissionRun`, the readout and the debrief as any mission, but never into the campaign's record. `holdRule` in
 `missions.js` keeps the player to the rule every frame. Changing the order of anything in `mission-daily.js` changes every day's sortie: harmless, but two
 players on different versions would fly different ones. `?day=2026-12-31` flies another day's.
@@ -558,26 +594,29 @@ bomber or cargo ship through; then times the difficulty. A jet a friend shoots d
 (`ranksAt(mission, level)`; one with no numbers for a level uses Normal's by that level's share of the score). 200 to 300 for each part of the flying fortress and
 1,500 for its core ("Parts shot away").
 
-### What the stand-ins make (round 11)
+### What the stand-ins make (round 12)
 
-`node tools/missionranks.node.mjs all 5`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in
+`node tools/missionranks.node.mjs all 4`: for each level, the middle score, the mean time and the five ranks (`-`: lost) of the sharp / fair / slow stand-in
 (also `needles-eye`, `rivals`, `daily:14`; `JSON=file` keeps every score). S is about the middle of what the sharp one makes, A what the fair one makes most days, B the
-slow one's. The fight moves under it: run it again when missiles, flak or armour change. This table was flown at 11:00 on Dec 25 with the PILOTS, FOES and ARSENAL bots' work of
-round 11 laid over ours, unfinished; the letters are by the ranks before that run (Cold Morning, Long Shadows, Slow Freight and Needle's Eye were set again from it). Nightwharf's row is round 10's.
+slow one's. The fight moves under it: run it again when missiles, flak or armour change. This table was flown on Dec 25
+on round 11's merged fight with FOES' and REPLAY's first work of round 12 over it, four flights each; the letters are by the ranks as they stand now, lowest score first (three of four for Long Arms and
+Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a flight at the bend below the yard: a pilot who does not makes 1,300 more, so its ranks were left alone.
 
 | Mission | Easy | Normal | Hard |
 | --- | --- | --- | --- |
-| Last Light | 7,392 1:29 AAAAA / 7,384 1:33 ASBAA / 7,432 1:42 AASBS | 9,080 1:42 AASAS / 8,930 2:00 AAAAA / 8,618 2:43 AABBB | 11,375 1:46 ASAAA / 10,925 2:06 ABAAA / 8,780 3:15 CCBBC |
-| Harrow Watch | 9,832 1:55 AASSA / 9,390 2:22 BAAAB / 9,534 2:46 BAABS | 12,280 2:18 SSSSS / 10,388 2:50 ASSAB / 8,194 3:12 BCBBC | 13,330 2:35 ASSSS / 11,515 3:06 BAABA / 10,018 3:10 B---- |
-| Wasp Season | 9,248 3:05 AAAAA / 9,160 3:04 AAAAA / 8,907 3:44 BABBB | 12,440 3:00 ASASS / 10,110 2:57 BBSAB / 8,092 4:07 CCBCB | 14,195 3:05 ASASS / 12,238 3:12 SABAB / 10,325 4:01 BCB-B |
-| Salt Road | 7,426 2:02 AABSB / 7,000 2:21 ABBAA / 5,250 3:46 CBBCB | 7,574 2:22 ASAAS / 6,540 3:17 AABAB / 2,964 4:28 C-CCB | 8,838 2:26 ASSSB / 3,605 3:30 C-B-C / 0/5 won |
-| Midnight Hold | 8,800 3:02 BAAAA / 9,360 3:02 SBSBS / 7,749 3:02 BBBBA | 11,250 3:02 SBSSS / 9,700 3:03 AAABA / 5,514 3:05 CBBCC | 11,313 3:04 AAAAS / 9,495 3:04 SAAAA / 2,875 3:12 CCCCC |
-| Cold Morning | 8,259 2:42 SSSSS / 8,176 3:00 SSSSS / 7,755 3:24 SASSS | 10,360 2:31 SSSSS / 9,818 3:22 SSASC / 6,364 4:16 CCBCC | 10,420 3:23 SSSSS / 8,320 3:40 AABAA / 5,795 5:56 -BBC- |
-| Long Shadows | 10,256 1:37 SAABA / 10,152 1:44 AAAAA / 9,584 2:19 ABBBA | 12,120 2:00 ABABB / 12,200 2:06 SBBBA / 10,650 3:21 BBBBB | 15,113 2:05 BSABA / 14,063 2:29 ABBSB / 12,558 4:10 CBCBB |
-| Slow Freight | 13,613 3:24 SSSSS / 13,419 3:24 SSSBS / 10,821 3:24 BCCBB | 16,398 3:24 BSSAS / 14,200 3:24 BBABA / 10,250 3:24 BCCCC | 19,313 3:24 ABAAB / 14,750 3:24 BBACB / 12,813 3:24 BC--C |
-| Low Tide | 4,712 2:02 AAAAA / 4,867 1:40 SSSSS / 992 1:40 CCCCC | 5,890 2:02 SSSSS / 5,498 2:03 AAAAA / 0 2:08 CCCCC | 7,193 2:08 SSSSS / 6,943 2:10 -AAAA / 0 2:19 -C-CC |
-| Needle's Eye | 4,891 1:10 SSSSS / 3,632 1:30 AAAAA / 4,362 1:49 ABAAA | 4,486 1:31 ASBSS / 4,422 1:37 AAAAA / 2,264 2:43 CBBCB | 5,463 1:34 BSSSA / 5,203 1:55 BABAA / 0 2:52 C-CCC |
-| Nightwharf | 10,086 4:09 SSABA / 10,483 5:31 SSSAA / 8,794 7:47 BBBBB | 12,436 5:16 AAAAA / 10,990 7:37 AAAAB / 8,292 11:55 CCCBC | 14,560 6:02 SSASS / 11,100 9:23 AAACB / 6,970 16:32 ---C- |
+| Last Light | 7,392 1:30 AAAS / 7,392 1:26 AAAS / 7,336 1:50 BBAA | 9,210 1:37 AASS / 9,120 2:01 AASS / 8,174 2:56 CBBB | 11,338 1:49 AAAS / 10,920 2:07 BAAA / 8,393 3:22 CCCB |
+| Harrow Watch | 9,878 1:55 ASSS / 10,309 2:18 ASSS / 9,477 2:47 CBAA | 12,792 2:21 ASSS / 10,628 2:48 BBAA / 9,182 3:09 BBBB | 13,080 2:36 BBSS / 12,038 2:55 BAAA / 9,510 3:25 CB-- |
+| Wasp Season | 9,360 2:56 AASS / 9,416 2:49 AASS / 8,990 3:33 BBBA | 11,510 3:11 BASS / 11,172 3:00 BAAS / 10,662 4:03 BBAA | 14,588 3:01 ASSS / 12,775 3:13 AAAA / 7,863 4:18 CCCB |
+| Salt Road | 7,422 2:28 BBAS / 7,461 2:12 BBSS / 5,317 3:37 CBBB | 9,870 2:25 ASSS / 6,610 3:08 BBAA / 3,620 4:18 B--- | 9,743 2:27 ASSS / 7,070 3:18 BA-- / 0/4 won |
+| Midnight Hold | 8,840 3:02 AAAS / 9,050 3:02 BASS / 8,090 3:02 BBBB | 10,864 3:02 ASSS / 9,328 3:02 BBAA / 5,664 3:06 CCCB | 13,000 3:05 AASS / 10,120 3:07 CAAA / 3,563 3:10 CCCB |
+| Cold Morning | 8,211 2:52 AASS / 7,963 3:11 BBAA / 7,906 3:19 BBAA | 10,254 2:41 BASS / 9,454 3:29 BBAA / 8,390 4:00 BBBA | 10,723 3:13 AASS / 8,188 4:15 BBBA / 4,455 6:05 CCC- |
+| Long Shadows | 10,304 1:35 BASS / 10,440 1:43 AASS / 8,792 2:19 BBBA | 12,760 1:50 BSSS / 12,610 2:10 AASS / 11,804 2:46 BBAA | 15,713 2:02 AASS / 14,813 2:27 BAAA / 14,545 3:19 BBAS |
+| Slow Freight | 13,635 3:24 AASS / 13,416 3:24 BAAA / 12,202 3:24 CCBB | 16,548 3:24 BASS / 12,600 3:24 BBBA / 11,440 3:24 CBBB | 20,450 3:24 AASS / 16,355 3:24 AAAA / 12,970 3:24 CB-- |
+| Low Tide | 4,712 2:02 AAAA / 4,867 1:40 SSSS / 1,056 1:40 CCCC | 5,890 2:02 SSSS / 5,590 2:03 AAAA / 0 2:08 CCCC | 7,288 2:08 SSSS / 6,928 2:10 AAA- / 0 2:21 CC-- |
+| Nightwharf | 9,646 4:22 BBAA / 10,118 5:54 AASS / 9,101 7:32 BBBB | 11,688 4:43 AAAS / 10,868 7:53 BAAA / 7,128 11:42 BBBB | 15,138 5:56 AASS / 8,530 9:55 CBBA / 7,870 13:19 CB-- |
+| Needle's Eye | 4,930 1:09 SSSS / 3,011 1:30 CBBB / 3,709 1:48 AAAA | 3,686 1:32 BBBB / 3,578 1:37 BBBB / 1,834 2:51 CCCB | 4,543 1:34 BBBB / 1,838 2:17 CCCC / 0 3:10 C--- |
+| Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |
+| Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |
 
 The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 38 / 47 / 82, Tollgate 38 / 50 / 77, Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
 Old Seven 86 / 92 / 163. `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
@@ -616,6 +655,8 @@ Old Seven 86 / 92 / 163. `best` in `RIVALS` is the sharp one's score and so the 
     row), and a proving flight asked for from the hangar leading back to it (`shots/f-*.jpg`).
 - `node tools/missionranks.node.mjs [levels] [flights] [ids | daily:14]` (round 10): every mission flown by three stand-ins (sharp, fair, slow); `PARTS=1` prints how
   long each part of a mission took and what the damage came from. Not a check: it prints the table the ranks are set from.
+- `node tools/missionextratest.node.mjs [level] [flights] [show]` (round 12) flies Long Arms and Heavy Weather with the pilots of `tools/missionpilots.mjs` (the ranks tool uses them too), a checkpoint of the second, and the
+  landing's offer; `ONLY=ironwake:7` flies one. In a browser: `missionextratest.chrome.mjs` (`shots/x-*.jpg`).
 - `node tools/missiontentest.node.mjs [level] [flights]` flies Mission 10; `node tools/missiondailytest.node.mjs` checks the daily sortie and its record.
   In a browser, both: `missiontentest.chrome.mjs` (`shots/n-*.jpg`).
 - `node tools/missionrangetest.node.mjs` (round 7): the range in plain Node over the real Kiln Head, each aircraft with
