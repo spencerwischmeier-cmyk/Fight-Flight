@@ -62,7 +62,15 @@ Eight fighters, a gunship, a jammer, three friends and the cruiser round one jet
 in plain Node, by the processor's own time (this machine is shared: never compare by the clock). `garbage` says who makes the rubbish,
 `lines=<function>` where in a function the time goes, a folder as first word measures another copy of `src`.
 
-@@FIGHT@@
+| a frame, this machine | round 11 | round 12 |
+|---|---|---|
+| the whole step and the layout | 0.69 to 0.73 ms | 0.41 to 0.48 ms |
+| smoke trails (`rebuild`) | 144 to 152 us | 80 to 104 us |
+| the fight's own loop (`update` in `combat.js`) | 67 to 77 us | 36 to 39 us |
+| an enemy's turn (`_enemy`) | 48 us | 21 us |
+| rubbish | 42 KB | 25 KB |
+
+(Four runs of the new and three of the old, some turn about. What is left of the rubbish: enemies' flying 3.6 KB, the player's 2.8, trails 1.3, laying out the jets 1.1.)
 
 - The smoke of missiles (`Ribbons.rebuild` in `src/effects.js`) was a quarter of it. Its sums are written out, and a trail that has lost its
   head and is more than 500 m off is laid out every second frame, beyond 1,500 m every third. `tools/smoketest.node.mjs` holds the result against one laid
@@ -78,7 +86,19 @@ in plain Node, by the processor's own time (this machine is shared: never compar
 An iPhone closes a page that takes too much, without a word. What is held, in megabytes, counted by listening to every call that makes or gives back a
 texture, a buffer, a canvas (the picture's own targets are reckoned for 1688x780):
 
-@@MEM@@
+| MB | title | hangar, four aircraft looked at | in flight | after three missions |
+|---|---|---|---|---|
+| aircraft's sheets | 48 | 144, now **96** | 144, now **48** | 144, now **48** |
+| skies the aircraft reflect | 9 | 9 | 9 | 15 (3 more for each new sky) |
+| other textures (cloud noise 9, shadow 4, land, sea) | 21 | 21 | 21 | 21 |
+| the picture's own targets and depth | 35 | 35 | 35 | 35 |
+| shapes and other buffers | 9 | 10 | 10 | 11 |
+| canvases, with the two on the screen | 47, now **11** | 48, now **12** | 48, now **12** | 48, now **12** |
+| script and its tables | 68, now **55** | 76, now **62** | 85, now **70** | 78, now **64** |
+| sound, decoded, and voices as sent (by sum, not measured) | 0 | 0 | 71 | 71 |
+| **together** | 237, now **188** | 343, now **245** | 423, now **276** | about 420, now **277** |
+
+What the browser itself keeps (its copies of the picture, compiled shaders, the page) is not in it, and no phone has been measured.
 
 - **Sheets.** An aircraft's set is 48 MB on the graphics card (2048x2048 colour 21, normal 21, 1024x1024 roughness 5, with their smaller copies).
   The first aircraft's was kept whatever was flown, with 36 MB of canvases behind it, and the hangar's last two beside it. Now an aircraft
@@ -89,7 +109,9 @@ texture, a buffer, a canvas (the picture's own targets are reckoned for 1688x780
 - **Sound** (the owner is SOUND): the 119 effects are 3 MB as sent and **59 MB decoded** at 48,000 a second; all of them are decoded at the first
   flight and stay. The voices are kept as sent (12 MB, nearly all fetched); decoded they would be 249. Music is played as it comes, not kept.
 - **Growth.** 162 flights through every mission, duel and free flight in Node: 1.6 KB a flight, which is the compiler settling; no list of the fight gets longer,
-  nothing is left in the scene. In the browser the second time through the same missions leaves no more than the first.
+  nothing is left in the scene. In the browser three missions in a row were counted (the run was cut off before the
+  second time round): the one thing that grew is the skies' reflections, `envFor` in `src/scenery.js`, 3 MB for every sky met and never given back. With
+  eight skies that ends at some 27 MB.
 - The replay's tape is about 1 MB, made once.
 
 ## One-off stalls (`tools/speedtest.chrome.mjs stalls`)
