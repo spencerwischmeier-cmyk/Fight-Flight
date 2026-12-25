@@ -19,6 +19,7 @@ typedef int ivec3 __attribute__((ext_vector_type(3)));
 template <class T> struct N_; template <> struct N_<vec2> { enum { n = 2 }; }; template <> struct N_<vec3> { enum { n = 3 }; }; template <> struct N_<vec4> { enum { n = 4 }; };
 I vec2 V2(float a) { vec2 v; v.x = v.y = a; return v; }
 I vec2 V2(float a, float b) { vec2 v; v.x = a; v.y = b; return v; }
+I vec2 V2(vec2 a) { return a; }
 I vec3 V3(float a) { vec3 v; v.x = v.y = v.z = a; return v; }
 I vec3 V3(float a, float b, float c) { vec3 v; v.x = a; v.y = b; v.z = c; return v; }
 I vec3 V3(vec2 a, float c) { return V3(a.x, a.y, c); }
@@ -76,6 +77,7 @@ static vec4 smp(Tex *t, vec3 p, float l) { READS++; t->n++; l = gclamp(l, 0.f, (
 I vec4 textureLod(Tex *t, vec2 p, float l) { return smp(t, V3(p, 0), l); }
 I vec4 textureLod(Tex *t, vec3 p, float l) { return smp(t, p, l); }
 I vec4 texture(Tex *t, vec2 p) { return smp(t, V3(p, 0), 0); }
+I vec2 textureSize(Tex *t, int l) { return V2(std::max(1, t->w >> l), std::max(1, t->h >> l)); }
 static void mips(Tex *t) {
   for (int l = 1; (std::max(t->w, std::max(t->h, t->d)) >> l) > 0; l++) {
     int pw = std::max(1, t->w >> (l - 1)), ph = std::max(1, t->h >> (l - 1)), pd = std::max(1, t->d >> (l - 1)), w = std::max(1, t->w >> l), h = std::max(1, t->h >> l), d = std::max(1, t->d >> l);

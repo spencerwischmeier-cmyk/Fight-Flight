@@ -36,6 +36,9 @@ function target(w, h, depth) {
   return rt;
 }
 
+// sixteen places inside a pixel, evenly spread, one a frame (-0.5 to 0.5: _still)
+const spread = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r - 0.5; };
+const SHAKE = Array.from({ length: 16 }, (_, i) => [spread(i + 1, 2), spread(i + 1, 3)]);
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };      // (a smooth step)
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
 // cloud may have, and a ray that passes over all of them then costs nothing.
@@ -91,15 +94,16 @@ export class World {
       ...this.shared, ...this.field, ...MOMENT,
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
-      uFrame: { value: 0 }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFrame: { value: 0 }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
       uLookB: { value: new THREE.Vector4(0, 0, 0, 0) }, uSplit: { value: new THREE.Vector4(1, 0, 0, 0) }, uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
       ...this.shared, ...this.prev,
-      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uReset: { value: 1 },
+      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uReset: { value: 1 }, uFresh: { value: 0.1 }, uEven: { value: 0.5 },
     });
     this.accum = []; this.accIdx = 0; this.reset = true;
+    this.still = 0; this.seen = 0;                         // how much the view holds still, 0 to 1, and how many frames the clouds' picture has in it (_still)
     this.old = null;                                       // the clouds of the last frame at another size (see _cloudTargets)
     this.bgPass = new Pass(BACKGROUND_FRAG, {
       ...this.shared, ...MOMENT,
@@ -111,7 +115,7 @@ export class World {
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
       uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
-      uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
+      uSoft: { value: 0 }, uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
     });
     this.haze = this.bgPass.u.uHazeB; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
     this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
@@ -132,9 +136,28 @@ export class World {
   setCost(q) {
     const was = this.q, k = q.stride ?? 1;
     this.q = q; this.spare = q.spare ?? 0;                 // (the small things of others: LADDER in governor.js)
-    this.cloudPass.u.uMarch.value.set(0.022 * k, 24 * (1 + (k - 1) * 0.45), 900 * (1 + (k - 1) * 0.6), q.steps);
+    this._march(k, q.steps);
     this.cloudPass.u.uLightN.value.set(q.lightSteps, q.lightHold ?? 0);
     if (this.width && was?.cloudScale !== q.cloudScale) this._cloudTargets();
+  }
+
+  _march(k, steps) { this.cloudPass.u.uMarch.value.set(0.022 * k, 24 * (1 + (k - 1) * 0.45), 900 * (1 + (k - 1) * 0.6), steps); }
+
+  // On the runway, on the deck, in the take-off film and on the way in to land the clouds hardly move across the picture, so
+  // what one frame leaves out the next ones can bring: each looks at another point of its (large) pixels and reads the noise
+  // finer than its stride allows, the strides are a fifth shorter, and the background draws the picture smooth (cloudsAt in
+  // shaders.js). In the fight, where there is no time for it, all of this is off and costs nothing.
+  _still(time, frame) {
+    const p = this.prev.uPrevPos.value, moved = p.distanceTo(this.shared.uCamPos.value), dt = time - (this.lastTime ?? time);
+    if (!this.reset) this.still += (1 - ss(40, 110, dt > 1e-4 ? moved / dt : moved * 60) - this.still) * 0.08;
+    if (this.still < 0.02) this.still = 0; else if (this.still > 0.98) this.still = 1;
+    const s = this.still, u = this.cloudPass.u, t = this.accumPass.u.uTexel.value, i = frame % 16, k = this.q.stride ?? 1;
+    u.uShake.value.set(SHAKE[i][0] * t.x * s, SHAKE[i][1] * t.y * s, 0.9 * s);
+    this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
+    this.bgPass.u.uSoft.value = 0.75 * s;
+    // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
+    this.seen = this.reset ? 0 : this.seen + 1;
+    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), 0.1 - 0.04 * s); this.accumPass.u.uEven.value = 0.5 - 0.25 * s;
   }
 
   // The sky and the sea as one more thing in the game's one scene (main.js puts it there), drawn behind everything
@@ -296,7 +319,9 @@ export class World {
     const cw = Math.max(8, Math.round(this.width / this.q.cloudScale)), ch = Math.max(8, Math.round(this.height / this.q.cloudScale));
     if (this.cloudRT && this.cloudRT.width === cw && this.cloudRT.height === ch) return;
     this.cloudRT?.dispose();
-    if (this.accum.length) { this.old?.dispose(); this.old = this.accum[this.accIdx]; this.accum[1 - this.accIdx].dispose(); }
+    // (changed twice before a frame is drawn, the finished one is the first: the second is still empty, and as a memory it left dark
+    // lines round every cloud for a dozen frames)
+    if (this.accum.length) { if (this.old) this.accum[this.accIdx].dispose(); else this.old = this.accum[this.accIdx]; this.accum[1 - this.accIdx].dispose(); }
     // the cloud pass writes colour and distance side by side
     this.cloudRT = new THREE.WebGLRenderTarget(cw, ch, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
     for (const t of this.cloudRT.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
@@ -390,6 +415,7 @@ export class World {
   render(camera, time, frame) {
     const r = this.renderer;
     this.setCamera(camera);
+    this._still(time, frame);
     const camKm = Math.max(0.02, this.shared.uCamPos.value.y / 1000);
     const e = this.atmo.sunIrradiance(camKm);
     this.bgPass.u.uSunE.value.set(e[0], e[1], e[2]);
