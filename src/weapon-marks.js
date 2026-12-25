@@ -3,8 +3,9 @@
 // round what it would go for; and the beam's ring round the nose, which fills round the target as the beam bites.
 import * as THREE from 'three';
 import { on } from './game.js';
+import { AMBER } from './glare.js';
 
-const AMBER = '#ffb347', RED = '#ff5a4a';
+const RED = '#ff5a4a';
 const AROUND = 20;                       // points round the circle on the ground
 
 export function installMarks(game, { label, line, play, fx }) {

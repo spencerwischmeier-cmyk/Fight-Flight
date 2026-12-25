@@ -7,8 +7,9 @@
 import { on } from './game.js';
 import { MOUTH } from './hideout-shape.js';
 import { GATES } from './hideout.js';
+import { AMBER, EDGE, LINE } from './glare.js';
 
-const INK = '#fff6e6', AMBER = '#ffb45e', BLUE = '#7fc4ff', EDGE = 'rgba(14,12,12,0.6)', SMALL = '600 9px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
+const INK = '#fff6e6', BLUE = '#7fc4ff', SMALL = '600 9px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
 const TENTHS = Array.from({ length: 160 }, (_, i) => (i / 10).toFixed(1)), miles = m => TENTHS[Math.min(159, Math.round(m / 185.2))];
 const OPEN = Array.from({ length: 31 }, (_, i) => `OPEN ${i} S`), CLEAR = Array.from({ length: 12 }, (_, i) => (i === 1 ? 'ONE POST FIRST' : `${i} POSTS FIRST`));
 const CORNERS = [0, 1, 2, 3].map(i => [i & 1 ? MOUTH.w : -MOUTH.w, i & 2 ? MOUTH.h : 0, 0]);          // (the gates' mouth: the feet, then the top)
@@ -27,7 +28,7 @@ function shape(g, kind, x, y) {
 export function installPartMarks(game, { label }) {
   const { combat } = game, named = {}, off = {}, spots = [0, 1, 2, 3].map(() => combat.player.pos.clone()), list = [], byHeight = (a, b) => a.sy - b.sy;
   let look = 0, seen = true;
-  const stroke = (g, col, w) => { g.strokeStyle = EDGE; g.lineWidth = w + 2; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  const stroke = (g, col, w) => { g.strokeStyle = EDGE; g.lineWidth = w + LINE; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
 
   function ship(hud, F, camera) {
     const g = hud.g, t = combat.target;

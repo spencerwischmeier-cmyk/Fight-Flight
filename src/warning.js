@@ -5,8 +5,9 @@
 // The rules behind it are FAIR in weapon-data.js and _ask, _launch and _shaken in combat.js.
 import { on } from './game.js';
 import { PLAYER_TARGET } from './combat.js';
+import { AMBER } from './glare.js';
 
-const AMBER = '#ffb45e', RED = '#ff5c4d', INK = '#f6ecda';
+const RED = '#ff5c4d', INK = '#f6ecda';
 const BIG = '600 15px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
 
 // The lesson: shown with each missile until two have been evaded, and with no more than LESSONS of them.
