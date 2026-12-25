@@ -22,9 +22,9 @@ check(Object.values(skies).every(p => needs(p) === keys), 'every sky sets the sa
 const seen = {};
 let slowest = 0;
 for (const name of SKY_NAMES.slice(1)) {
-  const p = skies[name], t = performance.now();
+  const p = skies[name], t = process.cpuUsage();                  // (the processor's own time: the clock's was mostly other people's work)
   atmo.use(name, p);
-  const ms = performance.now() - t; slowest = Math.max(slowest, ms);
+  const ms = process.cpuUsage(t).user / 1000; slowest = Math.max(slowest, ms);
   let bad = 0; for (const v of atmo.lutData) if (!(v >= 0) || !isFinite(v)) bad++;
   const el = Math.asin(atmo.sunDir.y) * 180 / Math.PI;
   const side = atmo.sample(atmo.sunAz.y, 0.17, -atmo.sunAz.x), top = atmo.sample(0, 1, 0);
@@ -45,16 +45,16 @@ check(lum(seen.overcast.top) > lum(seen.overcast.side) * 0.5, 'overcast: as brig
 check(Math.abs(skies.dawn.az - skies.dusk.az) === 180 && skies.dawn.el < 10, 'dawn: a low sun on the other side from dusk');
 
 // back to dusk: exactly the sky the game starts with, and at once
-let t = performance.now();
+let t = process.cpuUsage();
 const kept = atmo.use('dusk', skies.dusk);
-const backMs = performance.now() - t;
+const backMs = process.cpuUsage(t).user / 1000;
 check(kept && same(atmo.lutData, duskLut) && same(atmo.sunIrradiance(3.4), duskSun) && same(atmo.ambSky, duskAmb),
   `back to dusk: the same table and light as at start-up, in ${backMs.toFixed(1)} ms`);
 // and worked out afresh from the preset it comes to the same numbers (the new settings change nothing at dusk)
 atmo.kept.delete('dusk'); atmo.use('noon', skies.noon); atmo.use('dusk', skies.dusk);
 check(same(atmo.lutData, duskLut), 'dusk worked out afresh from its preset matches the start-up sky to the last digit');
-t = performance.now(); atmo.use('night', skies.night);
-check(performance.now() - t < 20, `a sky already seen comes back in ${(performance.now() - t).toFixed(1)} ms`);
+t = process.cpuUsage(); atmo.use('night', skies.night); t = process.cpuUsage(t).user / 1000;
+check(t < 20, `a sky already seen comes back in ${t.toFixed(1)} ms`);
 
 // the sea-and-sky shader and world.js must agree on what a preset sets: a name one has and the other lacks
 // would leave that setting at nought on the graphics chip

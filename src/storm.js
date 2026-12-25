@@ -9,6 +9,7 @@
 // tools/scenerystormtest.node.mjs.
 import * as THREE from 'three';
 import { FarLights } from './far-lights.js';
+import { CloudWake } from './cloud-wake.js';
 
 const WORLD = 65536, HALF = WORLD / 2;
 const near = d => d - WORLD * Math.floor((d + HALF) / WORLD);          // a distance on a world that repeats, the short way round
@@ -49,6 +50,7 @@ const WIND = { a: 0.42, v: 16 };                                       // the wa
 
 const RAIN = 700, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
 const CURTAINS = 14, SEEN = 21000;
+const WALL = 10, GAP = 1500;                                           // a front's wall of rain (sky-front.js): curtains to it, and metres from one to the next
 
 const RAIN_VERT = /* glsl */`
 attribute vec4 aSeed;            // where in the box (or on the lens), and which: under 0 is a drop on the lens
@@ -109,20 +111,21 @@ void main() {
 }`;
 
 const CURTAIN_VERT = /* glsl */`
-attribute vec4 aAt;              // x, z (the copy nearest the camera), how far it reaches, how solid
+attribute vec4 aAt;              // x, z (the copy nearest the camera), how far it reaches (under 0: a piece of a front's wall, solid until one is almost in it), how solid
 uniform float uLow;
 varying vec3 vWorld;
 varying vec4 vC;
+varying vec2 vWall;              // is this a piece of a front's wall; how far off it is, in reaches of 6 km
 void main() {
   vec2 to = aAt.xy - cameraPosition.xz;
   float d = max(length(to), 1.0);
   vec2 side = vec2(-to.y, to.x) / d;
   float up = position.y * 0.5 + 0.5;
   vec3 p = vec3(aAt.x, up * (uLow + 260.0), aAt.y);
-  p.xz += side * position.x * aAt.z * (1.0 + 0.25 * (1.0 - up)) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
-  vWorld = p;
-  vC = vec4(position.x, up, aAt.w * smoothstep(700.0, 2600.0, d) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  p.xz += side * position.x * abs(aAt.z) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
+  vWorld = p; vWall = vec2(step(aAt.z, 0.0), d / 6000.0);
+  vC = vec4(position.x, up, aAt.w * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
+  gl_Position = vC.z > 0.004 ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
 }`;
 const CURTAIN_FRAG = /* glsl */`
 uniform sampler2D uNoise, uCloudTex, uSkyLut;
@@ -131,6 +134,7 @@ uniform vec3 uLight;
 uniform float uTime, uLow;
 varying vec3 vWorld;
 varying vec4 vC;
+varying vec2 vWall;
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -142,10 +146,11 @@ void main() {
   float folds = texture2D(uNoise, vec2(vC.x * 0.55 + vC.w * 7.0 + vC.y * 0.05, vC.y * 0.10 + uTime * 0.012 + vC.w)).r;
   float fine = texture2D(uNoise, vec2(vC.x * 2.6 + vC.w * 3.0 + vC.y * 0.12, vC.y * 0.16 + uTime * 0.05)).g;
   float side = 1.0 - smoothstep(0.35, 1.0, abs(vC.x) + (folds - 0.5) * 0.5);
-  float a = vC.z * side * smoothstep(0.24, 0.66, folds * 0.7 + fine * 0.3) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(0.72, 1.0, vC.y));
+  float f = folds * 0.7 + fine * 0.3, a = vC.z * side * mix(smoothstep(0.24, 0.66, f), 0.62 + 0.38 * smoothstep(0.30, 0.72, f), vWall.x) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(0.72, 1.0, vC.y));
+  a *= smoothstep(0.0, mix(0.45, 0.03, min(vWall.y, 1.0)), vC.y);      // (close to, its foot goes over into the spray: no line on the water)
   vec3 to = vWorld - cameraPosition;
   float dist = length(to);
-  vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * 0.36, uLight * 0.24, smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
+  vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.46, vWall.x), uLight * mix(0.24, 0.30, vWall.x), smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   a *= exp(-4.6e-5 * dist * thick);
@@ -200,6 +205,7 @@ export class Storm {
     this.wet = 0;                                          // how wet the glass is, 0 to 1: from the rain, or from the inside of any sky's cloud
     this.flash = 0;                                        // how bright the sky is lit this instant, 0 to 1 (eased by distance)
     this.share = 1;                                        // how far the storm has come up, 0 to 1 (sky-change.js)
+    this.front = null; this.side = 1;                      // the line it comes in along, or goes out along (side -1), while the weather turns (sky-change.js)
     this.strength = 1;                                     // scales every flash (the comfort setting may lower it)
     this.last = -1; this.next = 3; this.born = -9;
     this.strike = { x: 0, y: 0, z: 0, distance: 0, bolt: false };
@@ -218,7 +224,7 @@ export class Storm {
       uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uLight: light } }));
     this.drops.name = 'rain'; this.drops.renderOrder = 60;
 
-    g = quad(); this.at = new THREE.InstancedBufferAttribute(new Float32Array(CURTAINS * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
+    g = quad(); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.at); g.instanceCount = 0;
     this.curtains = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: CURTAIN_VERT, fragmentShader: CURTAIN_FRAG, uniforms: {
       uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uLight: light, uLow: low } }));
@@ -234,9 +240,13 @@ export class Storm {
     this.bolt.name = 'lightning'; this.bolt.renderOrder = -6;
     for (const m of [this.drops, this.curtains, this.bolt]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
     this.nearby = []; this.sorted = 0;
+    this.wall = Array.from({ length: WALL }, () => ({ x: 0, z: 0, r: 1700, d: 0, k: 1, wall: true }));
     this.night = false; this.lamps = 0;                     // is it the night sky (lightning far off); how brightly the sky's lamps are lit
     this.lights = shared.uCloudDist ? new FarLights(scene, shared) : null;
+    this.shreds = shared.uCloudDist && shared.uNoise ? new CloudWake(scene, shared, world) : null;
   }
+  // how much of the storm there is at (x, z), 0 to 1: all of it everywhere, unless a front divides the sky
+  _here(x, z) { const f = this.front; return this.share * (!f ? 1 : this.side > 0 ? f.share(x, z) : 1 - f.share(x, z)); }
   _rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
 
   // Wake under the storm's sky (`map` is its weather map, `low` the bottom of its clouds, `light` the colour of its
@@ -254,26 +264,28 @@ export class Storm {
   // Out of sight for now, though its sky is still up: the hangar's showroom is open. The next update takes up afresh.
   rest() {
     if (this.lights) this.lights.mesh.visible = false;
+    this.shreds?.rest();
     this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
     this.world.setFlash?.(0, 0, 0, 0);
   }
 
   // Once a frame, just before the picture is drawn.
   update(camera, time) {
-    this.lights?.update(camera.position, time, this.lamps);
+    this.lights?.update(camera.position, time, this.lamps); this.shreds?.update(camera.position, time);
     if (!this.on) { if (this.night) this._farStrike(camera.position, time); this._mist(camera.position, time); return; }
     const c = camera.position, first = this.last < 0 || time < this.last, dt = first ? 0 : Math.min(0.1, time - this.last);
     if (first) { this.last = time; this.next = time + 2.5; this.was.copy(c); this.born = -9; this.sorted = -9; }
     this.last = time;
     gustAt(time, this.gust);
-    if (time - this.sorted > 0.7 || first) { this.sorted = time; this._place(c); }
+    if (time - this.sorted > 0.7 || first || this.front) { this.sorted = time; this._place(c); }      // (a front moves on 100 m in a quarter of a second)
+    const here = this._here(c.x, c.z);
 
     // the rain: none above the clouds it falls from, more of it close to a curtain
     let wet = 0;
-    for (let i = 0; i < this.nearby.length; i++) { const p = this.nearby[i], d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); wet = Math.max(wet, 1 - d / (p.r * 2.4)); }
+    for (let i = 0; i < this.nearby.length; i++) { const p = this.nearby[i], d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); wet = Math.max(wet, (1 - d / (p.r * 2.4)) * p.k); }
     const under = Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260));
-    this.gust.k *= this.share;
-    const want = this.share * under * (0.42 + 0.58 * Math.min(1, wet * 1.6));
+    this.gust.k *= here;
+    const want = here * under * (0.42 + 0.58 * Math.min(1, wet * 1.6));
     this.rain = first ? want : this.rain + (want - this.rain) * Math.min(1, dt * 1.5);
     this.wet = Math.max(this.rain, Math.min(1, 1.5 * (this.world.cloudAt?.(c.x, c.y, c.z) ?? 0)));
     this.drops.visible = this.wet > 0.02;
@@ -338,20 +350,35 @@ export class Storm {
     this.drops.geometry.instanceCount = DROPS;
   }
 
-  // The curtains nearest the camera, furthest first so they lie over each other properly.
+  // The curtains nearest the camera, furthest first so they lie over each other properly. Along a front there is a wall of them
+  // besides, on its rainy side, each hanging at its own place along the line and going on with it.
   _place(c) {
-    const list = this.nearby; list.length = 0;
-    for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) list.push(p); }
+    const list = this.nearby, f = this.front; list.length = 0;
+    for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) { p.k = this._here(p.x, p.z); if (p.k > 0.03) list.push(p); } }
     list.sort((a, b) => a.d - b.d);
     if (list.length > CURTAINS) list.length = CURTAINS;
-    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.r, 0.72 * this.share); }
+    if (f) {
+      const s = f.along(c.x, c.z);
+      if (Math.abs(f.line - s) < SEEN) {
+        const cx = near(c.x - f.x), cz = near(c.z - f.z), n0 = Math.round((cz * f.dx - cx * f.dz) / GAP) - (WALL >> 1);
+        for (let i = 0; i < WALL; i++) {
+          const n = n0 + i, h = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, w = this.wall[i], l = f.line - this.side * (500 + 1300 * h), t = (n + 0.5 * h) * GAP;
+          w.x = f.x + f.dx * l - f.dz * t; w.z = f.z + f.dz * l + f.dx * t; w.r = 1150 + 550 * h; w.k = this.share * (0.95 + 0.35 * h);
+          w.d = Math.hypot(near(w.x - c.x), near(w.z - c.z)); if (w.d < SEEN) list.push(w);
+        }
+        list.sort((a, b) => a.d - b.d);
+      }
+    }
+    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.wall ? -p.r : p.r, 0.72 * Math.min(1.2, p.k)); }
     this.at.needsUpdate = true;
     this.curtains.geometry.instanceCount = list.length; this.curtains.visible = list.length > 0;
   }
 
   // Somewhere among the towers within 17 km, 2 km off at the nearest. One in two shows its bolt.
   _strike(c, time) {
-    const s = this.strike, list = this.nearby, p = list.length ? list[Math.floor(this._rnd() * Math.min(list.length, 9))] : null;
+    const s = this.strike, list = this.nearby;
+    if (this.front && !list.length) { this.next = time + 1.5; return; }      // (the storm is not in sight yet, or not any more)
+    const p = list.length ? list[Math.floor(this._rnd() * Math.min(list.length, 9))] : null;
     const a = this._rnd() * 6.2832, r = p ? 700 : 3000 + 9000 * this._rnd();
     s.x = (p ? p.x : c.x) + Math.cos(a) * r; s.z = (p ? p.z : c.z) + Math.sin(a) * r; s.y = this.low + 700 + 900 * this._rnd();
     let dx = near(s.x - c.x), dz = near(s.z - c.z), d = Math.hypot(dx, dz) || 1;

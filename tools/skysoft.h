@@ -1,5 +1,6 @@
 // The part of GLSL that the sky, sea and cloud shaders use, for clang (its vector types know .xz, .rgb and the rest), so
 // tools/skysoft.mjs can compile those shaders word for word into a small program and draw them with no browser.
+#include <ctime>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

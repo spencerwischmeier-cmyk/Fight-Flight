@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
 import { MOMENT } from './moment.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
+import { MixedMap, TALL } from './sky-front.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
 // `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
@@ -40,6 +41,15 @@ function ceilingOf(map) {
   let t = 0.04; for (let i = 0; i < map.top.length; i++) if (map.cov[i] > 0.003 && map.top[i] > t) t = map.top[i];
   return map.ceiling = Math.min(5000, t * 5000 + 40);
 }
+
+// Where the wind has carried a sky's clouds: under dusk the noise blows through clouds that stand still; a sky with `drift` (metres
+// a second) has the whole map carried along (x, z) and the noise with it (u, v), so a cloud keeps its shape and its shadow
+// crosses the sea below it
+const near = d => d - 65536 * Math.round(d / 65536), blown = (drift, time, o) => {
+  if (drift) { o.x = time * drift * 0.92 % 65536; o.z = time * drift * 0.39 % 65536; o.u = -o.x * 12 / 65536; o.v = -o.z * 12 / 65536; }
+  else { o.x = o.z = 0; o.u = time * 0.0012; o.v = time * 0.0005; }
+  return o;
+};
 
 export class World {
   constructor(renderer, atmo, opts = {}) {
@@ -93,8 +103,10 @@ export class World {
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
-      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: new THREE.Vector2(1, 0) },
+      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
     });
+    this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
+    this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
     this.setQuality(this.qualityName);
     this.applyAtmosphere();
@@ -141,7 +153,7 @@ export class World {
       b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0);
-      b.uSea.value.set(look.sea?.[0] ?? 1, look.sea?.[1] ?? 0);
+      b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
       if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
     }
@@ -159,18 +171,59 @@ export class World {
   // built in sky-clouds.js), `look` is { lift, dense, fill }. The picture and the questions the fight asks
   // (cloudAt, cloudBetween) both read what is set here, so they cannot disagree. Nothing is added to a frame.
   setClouds(map, look = {}) {
-    const w = this.weather;
+    const w = this.weather, m = this.meet; this.windFrom ??= [0, 0];
+    // (after a change: the noise goes on from where it is, or every cloud would jump into another shape at the last moment)
+    if (m && m.b === map) { const o = blown(look.drift ?? 0, m.time, this._blown); this.windFrom[0] = m.u - o.u; this.windFrom[1] = m.v - o.v; } else this.windFrom[0] = this.windFrom[1] = 0;
+    this.meet = null;
     if (map && map.cov !== w.cov) {
+      w.texture.clearUpdateRanges?.();
       w.cov = map.cov; w.top = map.top;
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
     this.cloudLift = look.lift ?? 0; this.cloudDense = this.fullDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
     this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
-    const cu = this.cloudPass?.u;
+    const cu = this.cloudPass?.u; if (this.bgPass) this.bgPass.u.uCloudLow.value = 1400 + this.cloudLift;
     if (cu) { cu.uCeiling.value = ceilingOf(map ?? w); cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
+  }
+
+  // The clouds of two skies at once, `a` giving way to `b` along a front (sky-front.js): { cov, top, N, data } maps and their looks as
+  // for setClouds, `foul` as in MixedMap. meetAt(k) moves it on; setClouds(b's) ends it. A few rows of the map are worked out and
+  // sent to the chip each frame (16 of 512: about 0.2 ms), so the line moves on without a stall.
+  meetClouds(a, b, lookA, lookB, front, foul) {
+    const w = this.weather, t = this.lastTime ?? 0, oa = blown(lookA.drift ?? 0, t, {}), ob = blown(lookB.drift ?? 0, t, {}), wind = this.field.uWind.value;
+    const rx = Math.round(near(oa.x - ob.x) / 128), rz = Math.round(near(oa.z - ob.z) / 128);
+    const map = new MixedMap(a, b, rx, rz, front, { data: this.noise.image.data, N: this.noise.image.width }, foul);
+    this.meet = { a, b, lookA, lookB, front, foul, map, rx, rz, k: 0, time: t, u: wind.x, v: wind.z, oa, ob, sea: [0, 0] };
+    w.cov = map.cov; w.top = map.top; w.texture.clearUpdateRanges?.(); w.texture.image.data = map.data; w.texture.needsUpdate = true;
+    const cu = this.cloudPass.u; cu.uCeiling.value = Math.max(ceilingOf(a), ceilingOf(b), foul ? TALL * 5000 + 40 : 0);
+    this.glows = null; cu.uTownA.value.w = cu.uTownB.value.w = 0;
+    this.meetAt(0);
+  }
+  meetAt(k) {
+    const m = this.meet; if (!m) return;
+    const A = m.lookA, B = m.lookB, mid = (n, d) => (A[n] ?? d) + ((B[n] ?? d) - (A[n] ?? d)) * k;
+    m.k = k; m.front.at(k); this.bgPass.u.uCloudLow.value = 1400 + mid('lift', 0);
+    this.cloudLift = mid('lift', 0); this.cloudDense = this.fullDense = mid('dense', 1); this.cloudFill = mid('fill', 0); this.cloudRag = mid('ragged', 0); this.cloudBillow = mid('billow', 0);
+    this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
+    // the lamps of a town under the cloud (night's) go down or come up with their sky
+    const t = B.glow ? B : A.glow ? A : null, g = B.glow ? k : 1 - k; this.glows = t?.thin ?? null;
+    t?.thin.forEach((p, i) => { if (i < 2) this.cloudPass.u[i ? 'uTownB' : 'uTownA'].value.set(p[0], p[1], 1 / (p[2] * 0.42), 0.32 * t.glow * g); });
+  }
+  // ...once a frame: both winds blow, the map slides the last few metres to where the new sky's belongs, and the sea learns where the line is
+  _meeting(time) {
+    const m = this.meet, k = m.k, a = m.oa, b = m.ob, u0 = a.u, v0 = a.v, u1 = b.u, v1 = b.v, part = d => d - Math.round(d);
+    blown(m.lookA.drift ?? 0, time, a); blown(m.lookB.drift ?? 0, time, b); m.time = time;
+    m.u += part(a.u - u0) * (1 - k) + part(b.u - u1) * k; m.v += part(a.v - v0) * (1 - k) + part(b.v - v1) * k;
+    const x = a.x + near(b.x + m.rx * 128 - a.x) * k, z = a.z + near(b.z + m.rz * 128 - a.z) * k, tex = this.weather.texture, N = m.map.N;
+    this.field.uDrift.value.set(x, z, this.cloudBillow); this.field.uWind.value.set(m.u, 0, m.v);
+    const n = 16, first = m.map.rows(n, x, z);
+    for (let r = 0; r < n; r++) tex.addUpdateRange?.((first + r) % N * N * 4, N * 4);
+    tex.needsUpdate = true;
+    const c = this.shared.uCamPos.value, f = m.front, w = 0.5 / f.wide, [ga, gb] = m.sea;
+    if (ga !== gb) { const s = gb > ga ? 1 : -1, q = 0.5 + (f.line - f.along(c.x, c.z)) * w; this.bgPass.u.uFront.value.set(-f.dx * w * s, -f.dz * w * s, s > 0 ? q : 1 - q); }
   }
 
   // How solid the clouds are, as a share of what their sky gives them: they thin out and gather as one sky becomes another.
@@ -231,7 +284,7 @@ export class World {
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9, b = this.cloudBillow || 0;
-    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + this.cloudFill * cov * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1)));
+    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + cov * (this.cloudFill * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1) + Math.max(-this.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))));
     const eaten = 0.15 - 0.11 * b, d = ((base - (1 - covH)) / covH - eaten) / (1 - eaten);        // (what the wisps eat off the edges)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
   }
@@ -296,12 +349,12 @@ export class World {
     if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
     if (this.bgPass.u.uHigh.value.x > 0) this._overhead(time);
-    // the wind: under dusk the noise blows through clouds that stand still; a sky with `drift` (metres a second) has the whole
-    // map carried along and the noise with it, so a cloud keeps its shape and its shadow crosses the sea below it
-    if (this.cloudDrift) {
-      const x = time * this.cloudDrift * 0.92 % 65536, z = time * this.cloudDrift * 0.39 % 65536;
-      this.field.uDrift.value.set(x, z, this.cloudBillow); this.field.uWind.value.set(-x * 12 / 65536, 0, -z * 12 / 65536);
-    } else this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
+    this.lastTime = time;
+    if (this.meet) this._meeting(time);
+    else {
+      const o = blown(this.cloudDrift, time, this._blown);
+      this.field.uDrift.value.set(o.x, o.z, this.cloudBillow); this.field.uWind.value.set(o.u + this.windFrom[0], 0, o.v + this.windFrom[1]);
+    }
     if (this.glows) for (let i = 0; i < this.glows.length && i < 2; i++) {      // (the copy of the town nearest the camera: the world repeats)
       const t = this.glows[i], v = this.cloudPass.u[i ? 'uTownB' : 'uTownA'].value, c = this.shared.uCamPos.value;
       v.x = t[0] - 65536 * Math.round((t[0] - c.x) / 65536); v.y = t[1] - 65536 * Math.round((t[1] - c.z) / 65536);

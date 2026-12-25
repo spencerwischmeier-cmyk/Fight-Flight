@@ -12,6 +12,7 @@ import { SKIES } from './sky.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor } from './grade.js';
 import { Moment } from './moment.js';
+import { gradeBetween } from './sky-grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
@@ -1418,9 +1419,10 @@ export class Jet {
     this.shock = Math.max(0, (this.shock ?? 0) - dt / 0.9);
     this.collar.visible = this.shock > 0.01;
     this.collar.material.uniforms.uAmount.value = Math.sin(Math.PI * Math.min(1, this.shock * 1.15)) * 0.5;
-    const s = Math.min(1, Math.max(0, (pull - 0.3) / 0.5)) * 0.4;
+    const inCloud = studio ? 0 : Math.max(0, Math.min(1, game.scenery?.wet ?? 0) - (game.scenery?.rain ?? 0));      // (in a cloud, and for a second out of it, the air is ready to turn to mist by itself)
+    const s = Math.max(Math.min(1, Math.max(0, (pull - 0.3) / 0.5)) * 0.4, 0.1 * inCloud);
     const damp = 1 - 0.5 * Math.min(1, Math.max(0, (alt - 2500) / 6000));
-    const mist = Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.9;
+    const mist = Math.max(Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.9, 0.42 * inCloud);
     this.mist = (this.mist ?? 0) + (mist - (this.mist ?? 0)) * Math.min(1, dt * (mist > (this.mist ?? 0) ? 7 : 2.5));      // it forms fast and thins slowly
     this.vapour.visible = !!this.vapour.userData.ok && this.mist > 0.004;
     this.vapour.material.uniforms.uAmount.value = this.mist;
@@ -1556,7 +1558,8 @@ export class Jet {
     this.collar.material.uniforms.uColor.value.copy(this.vapour.material.uniforms.uColor.value);
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
     // (the plumes: a good deal of their light is lost against a noon sky)
-    const dark = studio ? 1 : SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
+    const turning = studio ? null : game.scenery?.turning;                // (one sky passing into another: the lamps, the paint and the grade go over with it)
+    const dark = studio ? 1 : turning?.lamps ?? SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
     this.dark = dark;
     // light from below: what the ground under the jet sends up (asked for four times a second, eased), and what a cloud
     // deck would (the probe says how much of one is there: BELOW_LIGHT)
@@ -1567,8 +1570,8 @@ export class Jet {
     this.shared.uGround.value.set(below(0) * 0.15, below(1) * 0.15, below(2) * 0.08).multiplyScalar(this.landLit);
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
-    const grade = gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
-    game.post?.look?.(look, inside && !studio);
+    const grade = turning ? gradeBetween(turning) : gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
+    game.post?.look?.(turning ? gradeBetween(turning, inside) : look, inside && !studio);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)

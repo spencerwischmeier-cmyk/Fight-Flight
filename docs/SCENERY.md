@@ -106,11 +106,49 @@ the shaders as they stand with clang and draws a view in a few seconds, and coun
   one draw call, only when `lamps` is above 0.75).
 - `game.scenery.wet` (0 to 1): how wet the glass is, from rain or from the inside of any cloud. The cockpit's glass and the drops on the lens read it.
 - A sky chosen by hand (title, pause menu, photo mode) melts into place: `src/sky-fade.js`.
-- `game.scenery.changeSky(name, seconds)` (16 if left out): the weather turns while somebody flies, with nothing jumping (`src/sky-change.js`): the
-  clouds thin out, the sun dims and moves, everything else goes over a little each frame; what can only be swapped is swapped half way, with no
-  cloud in the sky. It begins once the new sky is worked out (`prepareSky` ahead of time), waits while the game is paused, and `setSky` drops it.
-  News `sky:change` comes at half way. `node tools/skylightstest.node.mjs` runs eight skies one into the next and looks for jumps.
+- `game.scenery.changeSky(name, seconds)` (16 if left out): the weather turns while somebody flies; see "Weather that turns" below.
 - A cloud layer whose bottom is under 700 m is taken to be mist on the sea: land and trees more than 240 m above its bottom are drawn clear of it.
+
+## Weather that turns (round 12)
+
+`game.scenery.changeSky(name, seconds)`: 30 to 60 seconds is weather one can watch come. It begins once the new sky is worked out (a mission does that
+ahead with `prepareSky(name, true)` when its briefing opens: `true` makes the reflections too, the one long frame of it), waits while the game is paused; a second change asked for meanwhile waits its turn; `setSky` drops both.
+`game.scenery.sky` and the news `sky:change` turn at half time, when the weather is over the place where the change began.
+
+- **The front** (`src/sky-front.js`, `game.scenery.front` while there is one): a line across the player's way at the moment of asking. It comes in
+  from ahead, passes over at half time and goes on behind (about 430 m/s near by in a change of 40 s). `front.share(x, z)` says how far the new
+  weather has come at a place, 0 to 1. `MixedMap` lays the two skies' weather maps into one, 16 rows a frame; `cloudAt` reads the same, so whoever hides in cloud is
+  hidden in what is seen. Where one of the two skies is the storm, towers stand along the line, and `storm.js` hangs a wall of ten rain curtains
+  under it (`WALL`); rain, gusts and lightning only where the storm already is, or still is.
+- **The order of things** (`order` in `src/sky-change.js`): the light goes before a storm and comes back after it; a sun moves while it cannot be
+  seen (storm and overcast have none), and the hills' shadows change in that dark.
+- **Melted, not swapped**: the two seas, breeze and gale (`uFront` in `ocean()`: both are worked out only along the line), the aircraft's reflections
+  (`src/sky-env.js`: one small square of the cube a frame), the picture's grade and the paint's share of light (`src/sky-grade.js`), the lamps.
+- Dawn's sheets (4,000 m) and the mist (25 m) share no map with the rest: to or from them the clouds thin out by half time and gather after it, as in round 11.
+- Costs while it runs, nothing at other times: about 0.25 ms of script a frame, one draw of at most 256 x 256, 4 MB, up to ten curtains more.
+- See it: `turn` in `tools/skysoft.mjs` (no rain drawn there). Checks: `skyfronttest`, `skylightstest`, `skysceneryrun` (`.node.mjs`, all without a browser).
+
+**What aircraft and clouds do to each other** (`src/cloud-wake.js`, one draw call of at most 65 small quads, only when there is something to see): whoever bursts out of
+a cloud within 3 km pulls shreds of it along for a second; a burner lights the mist round it inside one; mist lies on the player's wings in a cloud (`wet`).
+Cloud shadows on sea, land and trees fall from the sky's own cloud base (`uCloudLow` + 300 and + 1,800 m), so they are the shadows of the clouds one sees.
+
+**Grain** (round 12): what made lit tops look sprinkled with salt was the light's own samples jumping about; they are now moved just enough to hide the cells of the noise,
+and half of what the blending pass takes in is evened out over its neighbours. `skysoft.mjs` counts processor time, so its times hold on a busy machine:
+overcast is 20 to 40% cheaper than round 10's (16 texture reads against 27 from 1,100 m, 27 against 39 from 2,700 m).
+
+## Time that passes (round 12)
+
+`src/sky-hours.js`, `game.scenery.hours`. In a long flight the low suns move: dusk's sinks from 1.4 to 0.6 degrees, the evening after rain's from 5 to 3.2, dawn's climbs from 5 to 8,
+the mist's from 8 to 11, in ten minutes of the flight's own clock (`LONG`; a pause holds it, every flight begins afresh). What a sky is at its later hour is one line in `LATE`.
+Sky colours, sun, light on clouds, land and aircraft, lamps and the baked shadows of the hills go over together; the reflections keep their picture and follow in strength.
+Dusk starts so low that it has less than a degree to go before it would be night; seen from low down the sun then all but touches the sea.
+
+- The later hour is worked out ahead, a little a frame (`prepareSky` of a briefing, the title screen when it is idle, or the first second of a flight); without it the sky simply stands still.
+  `atmo.pieces(name, preset)` does the table of colours in 18 parts and `cloudSteps` (`sky-clouds.js`) the map of clouds in slices, so a sky asked for in flight
+  no longer costs a frame of a tenth of a second and another: about a hundred frames of 3 to 5 ms instead.
+- `changeSky` begins at the hour it is; photo mode comes back to the hour it was.
+- A sun lower than dusk's own leaves the cloud shadows where they lie (`0.0244` in four shaders): they would race over the sea.
+- For a staged picture: `game.scenery.hours.to(600)` (seconds flown). For a new sky with a low sun: a line in `LATE`, then `node tools/skyhourstest.node.mjs`.
 
 ## Billows, streets and drift (round 10)
 
@@ -211,7 +249,7 @@ only changes the light on the meshes instead of building them again.
   and bends; the chop is the wave texture at three unrelated scales and angles. All wave numbers are whole numbers of waves in 65,536 m,
   so nothing jumps at the world's seam: keep them whole. What is smaller than a pixel turns into roughness or an average tone. Foam is
   on crests higher than `BREAK_AT` (lower is more foam; now 3.6% of the surface) and `FOAM_MEAN` is its tone far off: change both together.
-- The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too.
+- The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too. Under 0 it is the other way round: a heap is filled in at its foot (noon, -0.45), so it sits on one flat base.
 - A free flight starts in open air: no tower stands within 2.7 km of its first 6 km (check it if the towers' noise is changed).
 
 ## The harbour towns, fields, roads and woods (round 9)

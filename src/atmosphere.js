@@ -196,29 +196,37 @@ export class Atmosphere {
   // flight itself starts without a pause). The sky in use is put back exactly as it was. False if already kept.
   prepare(name, p) {
     if (this.kept.has(name)) return false;
-    const now = {
-      el: this.sunElevation, az: this.sunAzimuth, mie: this.mieScale, ms: this.msStrength, E0: this.E0, dust: this.dust,
-      sat: this.skySat, tint: this.skyTint, lift: this.skyLift, sunTint: this.sunTint, lut: this.lutData, half: this.half,
-      ambSky: this.ambSky, ambHorizon: this.ambHorizon, ambZenith: this.ambZenith, sunDir: this.sunDir.clone(), sunAz: this.sunAz.clone(),
-    };
-    this.use(name, p);                                      // works it out and keeps it
-    this.sunElevation = now.el; this.sunAzimuth = now.az; this.mieScale = now.mie; this.msStrength = now.ms; this.E0 = now.E0;
-    this.dust = now.dust; this.skySat = now.sat; this.skyTint = now.tint; this.skyLift = now.lift; this.sunTint = now.sunTint;
-    this.lutData = now.lut; this.half = now.half;
-    this.ambSky = now.ambSky; this.ambHorizon = now.ambHorizon; this.ambZenith = now.ambZenith;
-    this.sunDir.copy(now.sunDir); this.sunAz.copy(now.sunAz);
-    this.texture.image.data = now.half; this.texture.needsUpdate = true;
+    const it = this._aside(p); it.update(); it.keep(name);
     return true;
   }
+  // An atmosphere of its own for sums: what it is told stays with it, what it is not told it reads here; the finished skies are shared.
+  _aside(p) {
+    const it = Object.create(this);
+    it.texture = { image: {} }; it.sunDir = new THREE.Vector3(); it.sunAz = new THREE.Vector2(); it.lutData = new Float32Array(LUT_W * LUT_H * 4);
+    it.sunElevation = p.el * PI / 180; it.sunAzimuth = p.az * PI / 180; it.mieScale = p.mie; it.msStrength = p.ms; it.E0 = p.E0; it.dust = p.dust;
+    it.skySat = p.sat; it.skyTint = p.tint; it.skyLift = p.lift; it.sunTint = p.sunTint;
+    return it;
+  }
+  // The same in small pieces, for while somebody flies: a list of things to do one after another, one a frame (a tenth of a second in all, in 18 parts).
+  pieces(name, p) {
+    let it = null, amb = null;
+    const does = f => () => { if (it || !this.kept.has(name)) f(); }, out = [does(() => { it = this._aside(p); it._aim(); amb = it._buildAmbient(); })];
+    for (let y = 0; y < LUT_H; y += 4) out.push(does(() => it._rows(y, y + 4, amb)));
+    out.push(does(() => { it._finish(); it.keep(name); }));
+    return out;
+  }
 
-  update() {
+  update() { this._aim(); this._rows(0, LUT_H, this._buildAmbient()); this._finish(); }
+  _aim() {
     const el = this.sunElevation, az = this.sunAzimuth;
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     this.sunAz.set(Math.sin(az), -Math.cos(az));
-    const out = [0, 0, 0], d = this.lutData, amb = this._buildAmbient(), r0 = RG + this.viewAltKm;
+  }
+  _rows(from, to, amb) {
+    const out = [0, 0, 0], d = this.lutData, r0 = RG + this.viewAltKm;
     const sat = this.skySat, tint = this.skyTint, lift = this.skyLift;
     const graded = sat !== 1 || lift !== 0 || tint[0] !== 1 || tint[1] !== 1 || tint[2] !== 1;
-    for (let y = 0; y < LUT_H; y++) {
+    for (let y = from; y < to; y++) {
       const v = y / (LUT_H - 1);
       const e = (PI / 2) * v * v;
       for (let x = 0; x < LUT_W; x++) {
@@ -236,7 +244,9 @@ export class Atmosphere {
         d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; d[i + 3] = 1;
       }
     }
-    const half = new Uint16Array(d.length);
+  }
+  _finish() {
+    const d = this.lutData, half = new Uint16Array(d.length);
     for (let i = 0; i < d.length; i++) half[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 60000));
     if (!this.texture) {
       const t = new THREE.DataTexture(half, LUT_W, LUT_H, THREE.RGBAFormat, THREE.HalfFloatType);
