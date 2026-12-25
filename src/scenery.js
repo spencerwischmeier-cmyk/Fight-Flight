@@ -309,7 +309,7 @@ void main() {
     float apron = band(b.x, APRON.x, APRON.z, w.x) * band(b.y, APRON.y, APRON.w, w.y);
     float hard = max(band(b.x, 0.0, RUN.x + 24.0, w.x) * band(b.y, 0.0, RUN.y + 5.0, w.y), max(taxi, link));      // (the runway has a tarred edge outside its lamps)
     float run2 = max(hard, apron), slabs = max(run, apron * (1.0 - hard)); paved = max(paved, run2);
-    float verge = band(b.x, 0.0, RUN.x + 27.0, w.x) * band(b.y, 0.0, RUN.y + 7.5, w.y);
+    float verge = band(b.x, 0.0, RUN.x + 27.0, w.x) * (1.0 - smoothstep(RUN.y + 6.0, RUN.y + 7.4 + w.y, ay + 5.0 * (grain - 0.5)));
     alb = mix(alb, vec3(0.20, 0.175, 0.125) * (0.6 + 0.8 * blades), 0.55 * verge * kept);
     // slabs of concrete, 7.5 m by 5.5, each poured on a day of its own; between the slabs a line of tar
     vec2 cell = vec2(7.5, 5.5), id = floor(b / cell), at = mod(b, cell);
@@ -342,10 +342,10 @@ void main() {
     vec2 y = (b - vec2(${YARD.u.toFixed(1)}, ${YARD.v.toFixed(1)})) / vec2(${(2 * YARD.hu).toFixed(1)}, ${(2 * YARD.hv).toFixed(1)}) + 0.5;
     if (y.x > 0.0 && y.x < 1.0 && y.y > 0.0 && y.y < 1.0) yard = textureLod(uYard, y, 0.0).rg;
     // seen along its surface all paving shines a little: the bright sky low down in it
-    sheen = (0.05 + 0.30 * run2 * (0.6 + 0.5 * grain)) * kept * yard.y;
+    sheen = mix(0.13 * blades + 0.03, 0.30 * (0.6 + 0.5 * grain), run2) * kept * yard.y;
     // and the lamps light the ground they stand on: along the runway, under the masts of the apron, before the sheds
     vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 134.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
-    pool = 0.55 * exp(-dot(e, e) / 9.0) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - max(d.y, 0.0) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
+    pool = 0.55 * exp(-dot(e, e) / 9.0) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
   }
 #endif
 #ifdef STRUCT
@@ -419,7 +419,8 @@ void main() {
 
 #ifdef BASE
   if (sheen + pool > 0.0) {
-    col = mix(col, skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))), sheen * pow(1.0 - max(-rd.y, 0.0), 6.0));
+    vec3 low = skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z)));
+    col = mix(col, mix(low, vec3(dot(low, vec3(0.25, 0.60, 0.15))), 0.45) * 0.85, sheen * pow(1.0 - max(-rd.y, 0.0), 6.0));
     col += alb * pool * uLamps * vec3(1.0, 0.76, 0.46) * 0.55;
   }
 #endif
@@ -551,6 +552,7 @@ void main() {
   float px = aLamp.x * mix(2.4, 0.75, vClose) * projectionMatrix[1][1] * uVeilRes.y * 0.5 / max(gl_Position.w, 1.0);
   float least = uVeilRes.y / 170.0;
   gl_PointSize = clamp(px, least, uVeilRes.y / 14.0);
+  vClose *= smoothstep(4.0, 14.0, px);                       // (too small to have a halo: a soft dot)
   float on = aLamp.y > 0.0 ? 0.06 + pow(max(sin(6.2832 * (uTime / aLamp.y - aLamp.z)), 0.0), 6.0) : 1.0;
   // the sea's own haze (shaders.js), and gone by the distance at which the islands themselves fade out
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;

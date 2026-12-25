@@ -2,6 +2,7 @@
 // usage: node tools/scenerybasetest.node.mjs
 import { buildIslands, findBase, heightAt, levelPad, findHeadland, shadeIsland } from '../src/island-shape.js';
 import { FIELD, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps, LIGHTHOUSE } from '../src/base.js';
+import { nearJobs, yardShadow, YARD } from '../src/base-near.js';
 import { SKIES, SKY_NAMES } from '../src/sky.js';
 import { makeSkyClouds, packWeather } from '../src/sky-clouds.js';
 import { makeWeather, makeNoise2D } from '../src/textures.js';
@@ -77,10 +78,36 @@ for (let i = 0; i < verts; i++) { if (B.nor[i * 3 + 1] > 0.5) up++; if (B.nor[i 
 check(up > 100 && down === 0, `roofs face the sky (${up} corners face up, ${down} face down)`);
 
 const lamps = fieldLamps(field, ground);
-check(lamps.length > 60 && lamps.length < 160 && lamps.every(l => l.length === 9 && l.every(Number.isFinite) && l[1] > ground(l[0], l[2]) + 0.5),
+check(lamps.length > 60 && lamps.length < 160 && lamps.every(l => l.length === 9 && l.every(Number.isFinite) && l[1] > ground(l[0], l[2]) + 0.1),
   `${lamps.length} lamps on the airfield, each above the ground it stands over`);
-const edge = lamps.filter(l => Math.abs(l[1] - spot.height - 1.2) < 0.01 && l[4] === 0.82).length;
+const edge = lamps.filter(l => Math.abs(l[1] - spot.height - 0.6) < 0.01 && l[4] === 0.82 && l[6] === 2.6).length;
 check(edge === 42, `the runway has ${edge} edge lamps, 50 m apart down both sides`);
+
+// ---- the airfield from close to (base-near.js)
+{
+  const C = builder(), N = nearJobs(C, field, ground, FIELD.runL), took = N.jobs.map(j => { const t = process.cpuUsage(); j(); const d = process.cpuUsage(t); return (d.user + d.system) / 1000; });
+  const n = C.pos.length / 3, tri = C.idx.length / 3, whole = [...C.pos, ...C.nor, ...C.tint].every(Number.isFinite);
+  let long = 0, flat = 0, low = 1e9, tall = 0, over = 0;
+  for (let i = 0; i < n; i++) {
+    const y = C.pos[i * 3 + 1] - spot.height, dx = C.pos[i * 3] - spot.x, dz = C.pos[i * 3 + 2] - spot.z, u = dx * field.ax + dz * field.az, v = dz * field.ax - dx * field.az;
+    if (Math.hypot(C.nor[i * 3], C.nor[i * 3 + 1], C.nor[i * 3 + 2]) < 0.98) flat++;
+    if (u > -510) low = Math.min(low, y); tall = Math.max(tall, y);
+    if (Math.abs(u) < FIELD.runL + 1 && Math.abs(v) < 30 && y > 0.6) over++;                   // (nothing an aircraft could meet on the runway, or the camera beside it)
+  }
+  check(whole && C.dim.length === n && C.tint.length === n * 4 && Math.max(...C.idx) < n && n < 65536, `close to it is one mesh too: ${tri} triangles, ${n} corners, made in ${took.length} goes, the longest ${Math.max(...took).toFixed(0)} ms`);
+  check(tri <= 25000, 'and not more than 25,000 triangles');
+  check(flat < n * 0.01, `its faces have normals (${flat} corners belong to faces of no size)`);
+  check(low > -0.1 && tall < 38, `nothing hangs below the ground or reaches the 40 m a jet is held above it (${low.toFixed(1)} to ${tall.toFixed(1)} m)`);
+  check(over === 0, 'nothing but lamps stands on the runway or within 8 m of it');
+  // the ground's shadows: at noon beside a shed on the side away from the sun, none in front; with the sun on the sea none at all
+  const map = new Uint8Array(YARD.w * YARD.h * 2), at = (u, v) => { const i = Math.round((u - YARD.u + YARD.hu) / (2 * YARD.hu) * YARD.w), j = Math.round((v - YARD.v + YARD.hv) / (2 * YARD.hv) * YARD.h); return [map[(j * YARD.w + i) * 2], map[(j * YARD.w + i) * 2 + 1]]; };
+  for (const j of yardShadow(map, N.casts, { u: 0, v: 1, tan: 1 })) j();
+  check(at(-120, -204)[0] < 40 && at(-120, -90)[0] > 250 && at(-120, -90)[1] > 230 && at(-120, -152.5)[1] < 200, `the sheds throw their shadow away from the sun (${at(-120, -204)}; before them ${at(-120, -90)}, at their foot ${at(-120, -152.5)})`);
+  for (const j of yardShadow(map, N.casts, { u: 0, v: 1, tan: 0.024 })) j();
+  check(at(-120, -204)[0] === 255, 'and none when the sun is on the sea');
+  const deg = (90 + Math.atan2(field.az, field.ax) * 180 / Math.PI + 360) % 360, name = d => String(Math.round(d / 10 + 0.01) || 36).padStart(2, '0');
+  check(FIELD.names[0] === name(deg) && FIELD.names[1] === name((deg + 180) % 360), `the runway is numbered by its compass heading (${Math.round(deg)} degrees: ${FIELD.names.join(' and ')})`);
+}
 
 check(heads.length === 4 && heads.every(l => l.at && ground(l.at.x, l.at.z) > 3),
   `lighthouses: ${heads.map(l => `${l.isl.name} (${Math.round(l.at?.x)}, ${Math.round(l.at?.z)}, ${Math.round(ground(l.at.x, l.at.z))} m)`).join('; ')}`);

@@ -75,7 +75,8 @@ export function builder() {
   let frame = { x: 0, z: 0, y: 0, ax: 1, az: 0 }, mid = [0, 0, 0];
   const world = p => [frame.x + frame.ax * p[0] - frame.az * p[2], frame.y + p[1], frame.z + frame.az * p[0] + frame.ax * p[2]];
   const face = (pts, col, glow = 0) => {                 // a flat face of three or four corners, given as [u, y, v]
-    const a = pts[0], b = pts[1], c = pts[2];
+    // (square to its two diagonals: right too for a face of which two corners fall together)
+    const a = pts[0], b = pts.length === 4 ? pts[2] : pts[1], c = pts.length === 4 ? [pts[0][0] + pts[3][0] - pts[1][0], pts[0][1] + pts[3][1] - pts[1][1], pts[0][2] + pts[3][2] - pts[1][2]] : pts[2];
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
     let ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
     let nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);

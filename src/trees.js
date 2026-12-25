@@ -221,9 +221,13 @@ export class Trees {
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
     this.u.uEye.value.set(dx, dz);
-    const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], a = RINGS[0].ahead, b = RINGS[1].ahead;      // (looking straight down, the rings sit round the camera)
+    const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], b = RINGS[1].ahead;      // (looking straight down, the rings sit round the camera)
+    // (from the ground of the airfield, where no tree stands within 250 m, the full-grown trees are wanted further out: at its edge)
+    let out = 0;
+    if (home.field) { const f = home.field, x = dx - f.x, z = dz - f.y; out = Math.min(1, Math.max(0, (90 - c.y) / 45)) * Math.min(1, Math.max(0, 3.4 - 3.4 * Math.hypot((x * f.z + z * f.w) / 760, (z * f.z - x * f.w + 60) / 330))); }
+    const a = RINGS[0].ahead + 200 * out, near2 = CLOSE.ahead + 270 * out;
     this.u.uMid.value.set(dx + fx * a, dz + fz * a, dx + fx * b, dz + fz * b);
-    this.u.uClose.value.set(dx + fx * CLOSE.ahead, dz + fz * CLOSE.ahead, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
+    this.u.uClose.value.set(dx + fx * near2, dz + fz * near2, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
     this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
   }
   _wear(h) {
