@@ -787,6 +787,9 @@ function appButtons() {
 
 // The loading words and the bar under them (index.html fills two thirds of it as the scripts arrive; the rest is these steps, 0 to 1).
 function step(words, done) { ui.status.textContent = words; window.__steps = done; window.__bar?.(); }
+// The aircraft the pilot flies, from the saved record (src/progress.js), before the hangar has read it: so that it is the first and only
+// one built and painted at start-up. Anything odd gives the first jet, and the hangar puts it right.
+function chosenJet() { try { return JSON.parse(store.get('pilot', '{}'))?.selected?.jet ?? null; } catch (e) { return null; } }
 async function boot() {
   step('Painting the sky…', 0.05);
   await nextFrame(); await nextFrame();
@@ -807,7 +810,7 @@ async function boot() {
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
-  jet = new Jet(renderer, world, atmo);
+  jet = new Jet(renderer, world, atmo, chosenJet());
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;

@@ -12,13 +12,13 @@ import { SKIES } from './sky.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor } from './grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
-import { airframeById } from './airframes.js';
+import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
 // by name: every one is drawn from what buildAircraft(id) gives (src/aircraft/index.js, docs/AIRCRAFT.md).
-const FIRST = buildAircraft().id;
+const FIRST = FIRST_JET;
 
 // ---------------------------------------------------------------- cloud and sunlight on the jet
 const VEIL_PARS = /* glsl */`
@@ -808,12 +808,13 @@ export async function lookPreview(id, opts = {}) {
 
 // ---------------------------------------------------------------- the jet itself
 export class Jet {
-  constructor(renderer, world, atmo) {
+  // `start`: the aircraft to begin with, the one the pilot flies (main.js reads it from the record): the first jet is not built for nothing
+  constructor(renderer, world, atmo, start = null) {
     this.atmo = atmo;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    const model = buildAircraft(FIRST);
+    const model = buildAircraft(start ?? FIRST);
     // Bare primer until setPaint() has painted sheets of its own for the aircraft: one point each, of no weight. (Until round 12 this
     // was the first aircraft's full set, 48 MB on the graphics card and 36 in canvases, kept whatever was flown.)
     const paint = this.paint = primer(Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() ?? 1));
