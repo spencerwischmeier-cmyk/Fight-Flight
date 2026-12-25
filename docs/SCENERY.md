@@ -88,6 +88,7 @@ the cloud begins (`seek`, `back` in `CLOUDS_FRAG`), and strides are of uneven le
 clouds. Paid for by one near light sample fewer, the two far ones asked for only every 400 m (`lightFar`), no wisps read deep inside, and longer
 strides over clear air. And no ray looks higher than the tallest cloud its sky has (`uCeiling`): most rays over noon's or the mist's clouds took 78 steps through empty
 air for nothing. Texture reads a cloud pixel, old then new, from the same places: noon 43 / 13 and 44 / 22, from below 24 / 15, overcast 31 / 16, dusk 57 / 54 and 46 / 45.
+Timed in software Chrome at 1280 x 590 from 3,000 m (new, old, new again, ms): noon 122 / 213 / 139, dusk 254 / 259 / 273, overcast 199 / 135 / 152; from 1,100 m the two were level.
 Inside a cloud (`within`) the noise is read once more, for dark and light going by and a glimpse out now and then.
 
 **Look at the sky without a browser**: `node tools/skysoft.mjs '[{"sky":"noon","out":"shots/a.png","pos":[25600,3400,38400],"hdg":-38,"pitch":-20}]'` compiles
