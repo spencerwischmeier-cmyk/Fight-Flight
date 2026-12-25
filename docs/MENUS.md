@@ -35,6 +35,10 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
   and becomes the amber one only when there is no Campaign button. Cross or Enter presses the button in the ring
   and nothing else, so a flight starts from the title only with the ring on Free flight
   (`tools/playtest.chrome.mjs` proves it with Campaign and Hangar showing).
+- **The loading line** (`#status`, round 10): words and a bar. The first two thirds of the bar are the kilobytes of the
+  scripts that have come (the little script under `#status` in index.html, from the sizes in the list `tools/preload.mjs`
+  writes in the head); the rest is moved by `step(words, done)` in `src/main.js` as the game sets itself up.
+- "Missile evasion" (`.both`: it takes both columns) stands where the Flare row was on all three lists.
 - `#help` is the How to fly panel (touch, controller, keys). `#help-open` on the title and `#help-open2` in the
   pause menu open it; it opens on the list for whatever is in use, sits above every other panel (`z-index:20`)
   and closes back to the button that opened it. Resuming or ending the flight closes it too. When a part adds a

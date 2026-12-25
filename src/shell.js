@@ -80,6 +80,10 @@ export class Shell {
 
   // ---- a saved copy for offline play
   // files: everything the game may ask for later (sounds, icons). What the page has loaded so far is added to it.
+  // More to keep, once the saved copy is under way: a list of files, two at a time, in the order given.
+  async keepAlso(files) {
+    try { const reg = framed ? null : await navigator.serviceWorker?.getRegistration(); if (!reg) return false; await navigator.serviceWorker.ready; (reg.active ?? navigator.serviceWorker.controller)?.postMessage({ type: 'keep', few: true, urls: files.map(f => new URL(f, location.href.split(/[?#]/)[0]).href) }); return true; } catch (e) { return false; }
+  }
   async saveForOffline(files = []) {
     if (framed || !('serviceWorker' in navigator) || !isSecureContext) return false;
     try {

@@ -118,6 +118,15 @@ check('a cockpit with pieces missing is put up without a fuss', cockpit.sight ==
     cockpit.update(flight, combat);
   }
   check('all the screens a cockpit shows are drawn on the first look after it goes up, in all nine', late.length === 0, late.join('; '));
+  // (round 10) the pictures sent to the chip over twenty seconds: straight, a hard turn, a hard roll, straight again
+  {
+    const { Flight } = await import('../src/flight.js'), f = new Flight({ pitch: 0 }), sent = () => cockpit.screens.reduce((a, s) => a + s.tex.version, 0), inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0 };
+    cockpit.fit('sf26', buildAircraft('sf26').anchors.eye); f.assist = false;
+    let was = sent(), most = 0, easy = 0; const v0 = was, N = 1200;
+    for (let i = 0; i < N; i++) { const t = i / 60; inp.x = t > 9 && t < 12 ? 1 : t > 5 && t < 5.4 ? 1 : 0; inp.y = t > 5.4 && t < 9 ? 1 : 0; f.update(1 / 60, inp); cockpit.update(f, combat); const n = sent(); if (i) most = Math.max(most, n - was); was = n; if (i === 299) easy = n - v0; }
+    const all = (was - v0) / N; easy /= 300;
+    check('the screens send well under a picture a frame, and in easy flight a quarter of one', all < 0.75 && easy < 0.35 && most <= 2, `${all.toFixed(2)} a frame over the whole, ${easy.toFixed(2)} in easy flight (it was 1.25), ${Math.round(all * 64)} KB and ${Math.round(easy * 64)} KB`);
+  }
   // the flight display against each plate: the tapes' boxes and the heading's box stay inside it, seen from the eye
   const H = { fit: Hud.prototype.fit }, cut = [], D = 180 / Math.PI; let glasses = 0, fitted = 0;
   for (const id of ids) {

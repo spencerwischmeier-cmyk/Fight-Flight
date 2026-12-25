@@ -398,7 +398,7 @@ export class Cockpit {
       transparent: true, depthWrite: false, side: THREE.BackSide,
     });
     add(canopy, this.glass, false).renderOrder = 8;
-    this.tick = 0;
+    this.tick = 0; this.sawBank = this.sawPitch = 0;      // (what the horizon on the middle screen last showed)
     this.fresh = true;          // a cockpit has just gone up: every screen is drawn on the next look, whatever its turn
     this.pane = PANE;           // where the head-up glass is, for the flat display (with group.position, when carried to another eye)
     // an aircraft's own cockpit (setSeat): its pieces hang here, in the aircraft's own coordinates
@@ -538,10 +538,15 @@ export class Cockpit {
   // Redraw the screens. The horizon moves every frame; the other two only need a few looks a second.
   update(flight, combat) {
     const [scope, attitude, status] = this.screens, live = this.live;      // (a screen this cockpit has no place for is not drawn)
-    if (live[1]) { drawAttitude(attitude.g, flight); attitude.tex.needsUpdate = true; }
     // (and all three on the first look after a cockpit goes up: a screen was blank until its turn came round, which
     // a single staged frame never reached, and another aircraft's last picture stood on it until then)
     const first = this.fresh; this.fresh = false;
+    // (the horizon is drawn, and sent, only when it has moved: a third of the frames in easy flight and never in the
+    // same frame as another screen, but at once when it is turning fast, so it does not step in a hard roll)
+    if (live[1]) {
+      const d = (flight.bank - this.sawBank) / DEG, off = Math.max(Math.abs(d > 180 ? d - 360 : d < -180 ? d + 360 : d), Math.abs(flight.pitch - this.sawPitch) / DEG * 1.6);
+      if (first || off > 3 || (off > 0.3 && this.tick % 3 === 1)) { this.sawBank = flight.bank; this.sawPitch = flight.pitch; drawAttitude(attitude.g, flight); attitude.tex.needsUpdate = true; }
+    }
     if (live[0] && (first || this.tick % 6 === 0)) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
     if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat); status.tex.needsUpdate = true; }
     if (this.seat) this._hands(flight);

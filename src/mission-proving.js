@@ -92,7 +92,7 @@ export const COURSES = {
     blurb: 'Ten gates in a weave off Kiln Head. Each one has to be flown on your side.',
     start: { x: 20600, y: 420, z: 43600, heading: -Math.PI / 2 },
     gates: weave(22600, 43600, 10, 900, 160, 400),
-    radius: 150, bank: 50 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 22.8, silver: 27, bronze: 40 },      // (stand-in, round 6: the Wishbone 21.8 s and the Quickthorn 21.0, both clean, whose course it is; the Pennant 23.4; the first jet 36.0 with four gates flat)
+    radius: 150, bank: 56 * Math.PI / 180, penalty: 3, limit: 100, medals: { gold: 22.8, silver: 27, bronze: 40 },      // (stand-in, round 6: the Wishbone 21.8 s and the Quickthorn 21.0, both clean, whose course it is; the Pennant 23.4; the first jet 36.0 with four gates flat. Round 10: every jet banks quicker, so a gate asks 56 degrees where it asked 50, and the same jets do as they did)
   },
 };
 // (the gun run, `strike`, is kept but is not one of the four: the range took its place in round 7)

@@ -36,7 +36,8 @@ Served over https, the page is an installable web app.
   menu. In a browser tab on a phone, the game also goes full screen when you tap Fly, and there is a
   Full screen button in the pause menu.
 
-`sw.js` saves the code, sounds, icons, typefaces and three.js on the device after the first visit. With a
+`sw.js` saves the code, icons, typefaces and three.js (`lib/`) on the device at the first visit, each sound as it is
+first used, and the rest of the sounds and the music (30 MB) once a flight has been flown. With a
 connection the code is always fetched fresh, so an update shows up on the next start; sounds and icons
 come from the saved copy first. **If you replace a sound file or an icon, change `VERSION` at the top of
 `sw.js`**, or people who already have the game keep hearing the old one.

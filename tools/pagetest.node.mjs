@@ -55,7 +55,7 @@ for (const f of fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.
   }
 }
 check('every import in src/ points at a file that exists', lost.length === 0, lost.join('; '));
-check('index.html maps "three" to a version', /"three"\s*:\s*"https:\/\/[^"]+three@[\d.]+\/build\/three\.module\.js"/.test(html));
+check('index.html maps "three" to a version', /"three"\s*:\s*"(https:\/\/[^"]+three@[\d.]+\/build|\.\/lib\/three-[\d.]+)\/three\.module\.js"/.test(html));      // (its own copy since round 10: tools/slimthree.mjs)
 
 // ---- the four parts each have an install(game)
 const noInstall = zones.map(z => (z === 'missions' ? 'missions' : z)).filter(z => !/export\s+(async\s+)?function\s+install\s*\(/.test(read(`src/${z}.js`)));

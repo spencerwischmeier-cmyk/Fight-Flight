@@ -16,6 +16,7 @@ import { Haptics } from './haptics.js';
 import { SFX, VOICE, MUSIC } from './sounds.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
+import { Ahead, friendAhead } from './ahead.js';
 import { Governor, Beat } from './governor.js';
 import { install as scenery } from './scenery.js';
 import { install as arsenal } from './arsenal.js';
@@ -334,7 +335,23 @@ function feel(dt) {
   felt.flight = flight; felt.dead = combat.player.dead;
   felt.firing = combat.gunT != null && combat.now - combat.gunT < 0.09;
   if (felt.firing) rig.knock(0.002);            // the gun hammers the airframe while it fires
+  passing();
   haptics.update(dt, felt);
+}
+// An enemy's missile going by close: on the frame it stops coming nearer the view swings after it, once.
+function passing() {
+  const list = combat.missiles, p = flight.pos;
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    if (!m.alive || m.mine) continue;
+    const x = m.pos.x - p.x, y = m.pos.y - p.y, z = m.pos.z - p.z, d = Math.sqrt(x * x + y * y + z * z);
+    if (m.age > 0.3 && m.feltD >= 0 && m.feltD < 260 && d > m.feltD) {
+      const e = camera.matrixWorld.elements, side = (x * e[0] + y * e[1] + z * e[2]) / (d || 1), near = 1 - m.feltD / 320;
+      if (!combat.player.dead) { rig.pass(side < 0 ? Math.min(side, -0.4) : Math.max(side, 0.4), near); haptics.pulse(0.3 * near, 0.6 * near, 160); }
+      m.feltD = -1;                             // (once a missile)
+    } else if (m.age <= 0.3) m.feltD = 1e9;
+    else if (m.feltD >= 0) m.feltD = d;
+  }
 }
 // The smaller knocks of a fight, through the camera and the controller: a missile leaving the rail, flares going,
 // the belly kissing the sea, and anything blowing up close by (the nearer and the bigger, the harder).
@@ -472,8 +489,22 @@ film.onGear = () => { sound.play?.('gearUp'); };                 // the legs sta
 const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a key held down since before the film is not a press)
 
 let last = 0, hudClock = 0, pauseDraws = 0;      // pauseDraws: frames still to draw while paused (see tick)
+const ahead = new Ahead();                       // work done a step a frame while nobody is flying (src/ahead.js)
+if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
+let aheadIn = 200;                               // frames until the friends' shapes are asked for (the skies first)
+// The friends' shapes are asked for behind the title, the hangar and the briefing: the player's own kind (a wingman
+// flies what the player flies), and on a briefing the transport too (the one other kind a mission brings).
+function workAhead() {
+  if (started || lost) return;
+  if (!NOWARM && --aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
+    aheadIn = 45;
+    const id = jet.airframeId; if (id) ahead.want('friend:' + id, () => friendAhead(id, combat, jet));
+    if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
+  }
+  ahead.step();
+}
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
-const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false };      // what the sound needs to know each frame
+const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
 function tick(now) {
@@ -495,7 +526,7 @@ function tick(now) {
     const filming = film.on;                               // the take-off film (src/takeoff.js): the flight model stands still, the film moves the aircraft
     if (filming) { input = still; film.step(dt); }
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
-    else if (started) flight.update(dt, input);
+    else if (started) { flight.gust = game.scenery?.gust ?? null; flight.update(dt, input); }
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
       world.prev.uPrevPos.value.add(flight.shift);
@@ -507,7 +538,7 @@ function tick(now) {
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
     if (started && !down && !filming) feel(dt);
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
-    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle; heard.film = filming;
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? film.input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery;
     sound.update(dt, heard);
     simTime += dt;
   }
@@ -535,6 +566,7 @@ function tick(now) {
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
+  workAhead();
   watch(took, !still_);
   hudClock += dt;
   if (hudClock > 0.1) {
@@ -633,6 +665,7 @@ function end() {
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
+  store.set('flown', '1'); saveEverything();
   started = false; paused = false; mode = 'free';
   ui.menu.hidden = true; ui.help.hidden = true;
   hud.goal = false; hud.terrain = false; hud.marks = null;
@@ -701,8 +734,10 @@ function appButtons() {
   fs.textContent = shell.fullscreenElement ? 'Leave full screen' : 'Full screen';
 }
 
+// The loading words and the bar under them (index.html fills its first two thirds as the scripts arrive).
+function step(words, done) { window.__stepping = true; ui.status.textContent = words; ui.status.style.setProperty('--done', done); }
 async function boot() {
-  ui.status.textContent = 'Painting the sky…';
+  step('Painting the sky…', 0.68);
   await nextFrame(); await nextFrame();
   if (governing && !navigator.webdriver) {      // the screen's own pace, from a few frames with nothing in them (30 a second: Low Power Mode)
     const beats = []; let was = await new Promise(r => requestAnimationFrame(r));
@@ -710,13 +745,13 @@ async function boot() {
     gov.idleList(beats);
   }
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
-  ui.status.textContent = 'Growing the clouds…';
+  step('Growing the clouds…', 0.72);
   await nextFrame();
   world = new World(renderer, atmo, { quality, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
   clear.needsUpdate = true;
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise });
-  ui.status.textContent = 'Rolling out the jets…';
+  step('Rolling out the jets…', 0.8);
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
@@ -833,7 +868,7 @@ async function boot() {
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
   game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
-  ui.status.textContent = 'Arming…';
+  step('Arming…', 0.9);
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
@@ -870,15 +905,24 @@ async function boot() {
   document.body.classList.add('ready');
   sound.setScene('title');
   window.__game = game;         // for poking at from the console
-  // keep a copy of the game on the device, sounds and all, so it starts with no signal
+  // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
+  // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
+  // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
   if (!params.has('nosw')) {
-    const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
-      .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));
-    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...clips]);
+    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
   }
   last = performance.now();
   requestAnimationFrame(tick);
 }
+let savedAll = false;
+function saveEverything() {
+  if (savedAll || params.has('nosw') || (navigator.connection?.saveData && !shell.standalone)) return;      // (not when the phone asks sites to spare its data, unless the game is installed)
+  savedAll = true;
+  const clips = Object.values(SFX).flatMap(x => x.files.map(f => `audio/sfx/${f}.mp3`))
+    .concat(Object.values(VOICE).flatMap(g => g.lines.flatMap(l => l.slice(1).map(f => `audio/voice/${f}.mp3`))), Object.values(MUSIC).flatMap(v => Array.isArray(v) ? v : Object.values(v)).map(m => `audio/music/${m[0]}.mp3`));
+  shell.keepAlso(clips);
+}
+game.saveEverything = saveEverything;
 
 // Test rig: place the jet, camera and a staged fight exactly, draw frames, and stop.
 function installTestHook() {

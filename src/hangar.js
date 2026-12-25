@@ -5,6 +5,7 @@
 // passes the news on to the record, puts the chosen paint, upgrades and special weapon on the jet, runs the hangar
 // screen (the #hangar section in index.html), which sits over the live picture with the jet circling behind it,
 // and shows what a free flight came to on the title screen afterwards.
+import { aircraftAhead } from './ahead.js';
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { Progress, KEY, PAY } from './progress.js';
@@ -288,12 +289,18 @@ export function install() {
   // Enter on a row is a choice, not a passing: that one is shown at once (`now`).
   const REST = 1 / 3, STUCK = 1.2;             // (STUCK: a direction held this long on one row counts as resting there: the end of the list, or a controller whose buttons are not where they should be)
   let rest = 0, lull = 0;                      // seconds until the aircraft named goes on show (0: nothing is waiting); seconds since the ring last moved
+  // An aircraft not yet seen in this visit is built a step a frame (src/ahead.js) and goes on show when it is whole: a
+  // handful of frames, with the picture still moving. Without the queue, or for one already built, it goes on at once.
+  let coming = null, quiet = 0;                // the aircraft being built for the showroom, or null; seconds with nothing to do
+  const early = (id, now) => !game.ahead || game.ahead.want('jet:' + id, () => aircraftAhead(id, game.jet), now);
+  function bring(id) { if (early(id, true)) { coming = null; wearJet(id); } else coming = id; }
   function showJet(id, now = false) {
     const same = lookJet === id;
     lookJet = id;
+    coming = null;
     if (onShow() === id) rest = 0;             // (back on the one already on show: nothing to build)
-    else if (now) { rest = 0; wearJet(id); }
-    else { rest = REST; lull = 0; }
+    else if (now) { rest = 0; bring(id); }
+    else { rest = REST; lull = 0; game.ahead?.ease(); }
     if (same) return;
     if (ui.jetDetail) ui.jetDetail.scrollTop = 0;
     render();
@@ -956,7 +963,7 @@ export function install() {
     if (!isOpen) { if (quiet) slide(0); return; }
     lookCloser(false);
     move(null);                                // everything back at rest (on a wide screen "Move" is there without looking closer)
-    isOpen = false; drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; page = null; free();
+    isOpen = false; drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; coming = null; page = null; free();
     el.hidden = true;
     studio(false);
     level(false);
@@ -1143,7 +1150,12 @@ export function install() {
     } catch (err) { /* blocked inside some embedded viewers */ }
     if (moved >= 0 && onShow() !== movedOn) move(null);      // (another aircraft on show: nothing of it is held out)
     // the aircraft the ring has come to rest on goes on show (see showJet)
-    if (rest > 0 && (!moving || (lull += dt) > STUCK) && (rest -= dt) <= 0) { rest = 0; wearJet(lookJet); }
+    if (rest > 0 && (!moving || (lull += dt) > STUCK) && (rest -= dt) <= 0) { rest = 0; bring(lookJet); }
+    else if (rest > 0 && rest < REST - 0.12 && !moving) early(lookJet, true);      // (it is staying: begin while it rests)
+    if (coming && early(coming, true)) { const id = coming; coming = null; if (id === lookJet) wearJet(id); }
+    // with nothing to do and the paint dry, the rows above and below are built in their own time
+    quiet = rest > 0 || coming || moving || game.jet?.job ? 0 : quiet + dt;
+    if (quiet > 0.8 && hasJets && tab === 'jets') { const i = SHOP.findIndex(a => a.id === lookJet); for (const n of [SHOP[i + 1], SHOP[i - 1]]) if (i >= 0 && n) early(n.id, false); }
     if (zoom) nearer(zoom * dt * 1.1);
     if (turn) free();
     // say how the jet is turned with what is in the player's hands (the ring is out when a controller or the keyboard is in use)
@@ -1159,7 +1171,7 @@ export function install() {
     open, close: () => shut(), get isOpen() { return isOpen; }, get turned() { return view.k; }, lookCloser, get closer() { return closer; }, get view() { return view; },
     lookFrom, get looks() { return Object.keys(LOOKS); }, get fixed() { return fix?.name ?? null; },      // the showroom's fixed looks
     move, get moves() { return MOVES.map(m => m[0]); }, get moved() { return moved < 0 ? null : MOVES[moved][0]; },      // moving parts on show
-    get waiting() { return rest > 0 ? lookJet : null; },      // the aircraft named but not yet on show (the ring has not rested)
+    get waiting() { return rest > 0 || coming ? lookJet : null; },      // the aircraft named but not yet on show (the ring has not rested, or it is still being built)
     showPage, get page() { return page; },                    // a page for each aircraft (the Record tab)
   };
   emit('progress:change', progress.record);

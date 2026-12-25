@@ -44,7 +44,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 | Draw calls; triangles | 68; 77,500 | 68; 76,700 | 58; 77,900 | 57; 76,900 |
 | Graphics calls in all; changes of target | 739; 19 | 742; 18 | 709; 19 | 704; 18 |
 | Shapes sent to the chip, KB | 68 | 25 | 77 | 30 |
-| Cockpit screens sent | | | 1.3 pictures, 83 KB | the same |
+| Cockpit screens sent | | | 1.3 pictures, 83 KB | the same (round 10, flown in Node: 0.26 of a picture in easy flight, 0.48 with hard turns and rolls: 16 and 31 KB) |
 | Shaders looked up afresh | 2 | 0 | 4 | 2 |
 | Layouts, style passes | 0.16, 0.32 | 0.15, 0.48 | 0.17, 0.63 | 0.18, 0.73 |
 
@@ -66,9 +66,48 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 
 - `?skywarm=1` is gone: what it was meant to cure was the reflections' shaders being built afresh for each sky.
   They are kept now (`pmremFor`, `skyBall` in `src/jet.js`).
-- Another aircraft: building the shape is one frame of about 120 to 150 ms of script here (half `buildAircraft`, a third
-  of that `gearFor`), the painting is spread over frames, and each 2048x2048 sheet is one send of 16 MB. Next to do:
-  build the shape in slices, or in the frames before the ring comes to rest.
+- Another aircraft (round 10, `src/ahead.js`): the shape, the wheels, the mounting and the cockpit used to be one frame of
+  120 to 150 ms of script here. They are now five or six steps, one a frame, the longest (the module's own `build()`)
+  28 ms in Chrome here; an aircraft the ring has already passed on its way is ready at once. The painting is
+  spread over frames, and each 2048x2048 sheet is one send of 16 MB in a frame of its own. To get the longest step
+  shorter an aircraft's `build()` would have to be cut in two (make it a generator and `yield*` it in `stages()`).
+- The first friend of a kind built its full shape in one frame of 30 to 160 ms, in the fight. `friendAhead` does it behind
+  the title or the briefing (the player's own kind, and the transport on a briefing), then thins it 3 ms a frame.
+- Cockpit screens: the horizon was drawn and sent every frame. Now only when it has moved by a third of a pixel, a third
+  of the frames in easy flight, never in the same frame as another screen; at once when it is turning fast.
+
+## The first visit (`tools/loadtest.chrome.mjs`, `tools/preload.mjs`, `tools/slimthree.mjs`)
+
+What has to come before the title can be tapped, as sent (compressed):
+
+| | round 9 | now |
+| --- | --- | --- |
+| three.js | 422 KB, from another site | 234 KB, from our own (`lib/three-0.187.0/`) |
+| The game's scripts | 607 KB in five waves, each found out about when the one before had come | 603 KB, all asked for at once |
+| The page | 18 KB, and kept blank until the type's style sheet came from a third site | 20 KB, shown at once |
+| Sounds, voices, music | none | none |
+| In the first seconds of the first flight | the flight's own sounds together with ALL of the music and voices for offline play: 34.5 MB asked for within 12 s of the tap | the engine, burner and gun sounds first, then the other effects, then the voices; one music track as it plays |
+
+Measured by `loadtest` (10 megabits a second, 70 ms there and back, HTTP/2, nothing kept): first words on the screen
+1,512 ms, now 448; the scripts all there and setting up begun 4,550 ms, now 1,971; asked for in the 12 s after the tap on
+Free flight 34.5 MB, now 6.8 (effects 1.6, voices 1.8, one track of music 3.4). The title itself came at 24.3 s and 11.6 s, but that
+is this machine drawing without a graphics chip, busier in the first run than in the second: do not read it as a gain. The script's
+own share up to the title is mostly shaders being built and waited for; of the game's code the sheets' painter
+(`rows` and `read` in `jet-paint.js`, about 0.6 s here), then the noise, weather and sky tables (`textures.js`, `atmosphere.js`, 0.9 s) are the largest.
+
+- **`lib/`** is three.js as published with its comments and indentation taken out (`tools/slimthree.mjs`; three no longer
+  ships a small build). The two were compared as syntax trees and are the same; `tools/loadlisttest.node.mjs` keeps
+  them so. To change version: `npm`'s copy in node_modules, run the tool, change the import map, run `preload.mjs`.
+- **The list in the head** (`tools/preload.mjs` writes it): run it after adding or renaming a script. A script missing from
+  it still loads, a moment later; the check fails only when many are missing or one on it is gone. The import map
+  must stay above the list: Safari ignores one that comes after.
+- **The bar** is the list's kilobytes as they come (two thirds), then the steps of setting up (`step()` in `src/main.js`).
+- **Offline**: the scripts, icons and type are kept a few seconds after the first title; a sound is kept as it is first
+  used; the rest of the sounds and all the music (30 MB) are asked for when a first flight ends, two files at a time, or
+  at the title on any later visit. So: one flight, then about half a minute on the title or in the hangar on
+  Wi-Fi, and the installed game needs no connection. Left sooner, it still starts and flies, with some music missing.
+- `tools/publish.mjs <folder>` makes a copy of the game with the comments out of its own scripts too: 619 KB become 408.
+  Nothing uses it yet: it is for whoever publishes.
 
 ## The governor (`src/governor.js`, `tools/governortest.node.mjs`)
 

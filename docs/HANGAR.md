@@ -143,6 +143,10 @@ missiles to down the cheap aircraft would make them unflyable for a new pilot.
   is. Moving the focus (D-pad) or a tap puts a row on show. Choosing the row
   already on show (Cross, Enter, or a second tap) flies it if it is owned and moves to "Try it" if it is not.
   An aircraft looked at but not chosen goes back when the hangar closes or flying starts.
+- **An aircraft is built a step a frame (round 10, `src/ahead.js`).** Its shape, its wheels, its first mounting and its
+  cockpit are five or six steps, one a frame, begun while the ring is still resting; it goes on show when it is whole
+  (`bring`, `coming`; `game.hangar.waiting` names it until then). Once its paint is dry the rows above and below
+  are built too, a step every seventh frame. What is built is kept for the visit, as before.
 - **The shape waits for the ring to rest (round 6).** The words about a row change at once; its shape is built and
   painted only when the ring has rested on the row for a third of a second (`REST` in hangar.js) with no direction
   held: the D-pad, the left stick and the arrow keys stop the count while they are down, so the pause before a held
