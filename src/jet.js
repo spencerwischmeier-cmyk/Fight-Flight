@@ -9,10 +9,10 @@ import { buildAircraft, anchorNow, poseOf, steerFlame } from './aircraft/index.j
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
-import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
-import { gradeFor } from './grade.js';
 import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-hurt.js';
 import { Tally } from './jet-tally.js';
+import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
+import { gradeFor } from './grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
