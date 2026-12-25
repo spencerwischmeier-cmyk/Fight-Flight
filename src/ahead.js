@@ -30,7 +30,8 @@ export class Ahead {
     this.wait = EASY;
     const t = performance.now();
     let over = false;
-    try { over = j.run.next().done; } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
+    // (an aircraft comes in many small steps: as many at a time as fit in 3 ms)
+    try { do over = j.run.next().done; while (!over && j.key.startsWith('jet:') && performance.now() - t < 3); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
     const took = performance.now() - t; if (took > this.longest) { this.longest = took; this.slow = j.key; }
     if (over) { this.done.add(j.key); const i = this.jobs.indexOf(j); if (i >= 0) this.jobs.splice(i, 1); }
   }

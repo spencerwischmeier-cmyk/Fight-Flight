@@ -596,7 +596,7 @@ function makeStage() {
 }
 // everything at rest: what turns the moving parts of a parked aircraft
 // (and the undercarriage down: a parked aircraft stands on its wheels)
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1 };
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on the card, too much to risk on a phone nobody has measured)
@@ -958,7 +958,7 @@ export class Jet {
       const v = +(a?.[k] ?? 0);
       w[k] = Math.min(1, Math.max(k === 'pitch' || k === 'roll' || k === 'yaw' ? -1 : 0, REST[k] + (v === v ? v : 0)));
     }
-    w.gear = 1; w.bay = 1;          // (the weapon bay stands open, so its missiles are seen)
+    w.gear = 1;
     return this.showIn.ease(dt, w);
   }
   // A made-up undercarriage on the aircraft now worn (or off again), to see the showroom's floor at the wheels
