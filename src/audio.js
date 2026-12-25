@@ -28,7 +28,7 @@ const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made lay
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
   hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8 };
-const FROM = { eject: 0.84 };      // seconds of a recording to leave out in front: the bang is wanted now
+const FROM = {};      // seconds of a recording to leave out in front, where the bang is wanted now and the recording takes its time (none at present: the seat was made again)
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
@@ -538,16 +538,16 @@ export class Sound {
   _later(name, o, d) {
     const L = this.late; let q = L.find(x => !x.name), set = SFX[name];
     if (set && set.gain * (TRIM[name] ?? 1) * (o.gain ?? 1) / (1 + Math.pow(d / (o.ref ?? 400), 1.25)) < 0.004) return null;      // (too far off to be heard at all)
-    if (!q) { if (L.length < 16) L.push(q = { name: '', born: 0, x: 0, y: 0, z: 0, o: { pos: null, lag: 0, gain: 1, ref: 400, rate: 1, vary: 0.05, delay: 0, dry: false } }); else { q = L.reduce((a, b) => (b.born < a.born ? b : a)); this._arrive(q); } }
-    q.name = name; q.born = this.clock + (o.delay ?? 0); q.x = o.pos.x; q.y = o.pos.y; q.z = o.pos.z;
+    if (!q) { if (L.length < 16) L.push(q = { name: '', born: 0, o: { pos: { x: 0, y: 0, z: 0 }, lag: 0, gain: 1, ref: 400, rate: 1, vary: 0.05, delay: 0, dry: false } }); else { q = L.reduce((a, b) => (b.born < a.born ? b : a)); this._arrive(q); } }
+    q.name = name; q.born = this.clock + (o.delay ?? 0); q.o.pos.x = o.pos.x; q.o.pos.y = o.pos.y; q.o.pos.z = o.pos.z;
     q.o.gain = o.gain ?? 1; q.o.ref = o.ref ?? 400; q.o.rate = o.rate ?? 1; q.o.vary = o.vary ?? 0.05;
     for (const f of set.files) this.clips.warm('sfx', f);
     return GONE;
   }
-  _arrive(q) { const name = q.name; q.name = ''; q.o.pos = q; this.play(name, q.o); }
+  _arrive(q) { const name = q.name; q.name = ''; this.play(name, q.o); }
   _arrivals() {
     const E = this.ear;
-    for (const q of this.late) if (q.name && this.clock - q.born >= behind(Math.hypot(q.x - E.x, q.y - E.y, q.z - E.z))) this._arrive(q);
+    for (const q of this.late) if (q.name && this.clock - q.born >= behind(Math.hypot(q.o.pos.x - E.x, q.o.pos.y - E.y, q.o.pos.z - E.z))) this._arrive(q);
   }
 
   // What is going past, followed: left or right by where it is now, higher while it comes and lower once it has gone.

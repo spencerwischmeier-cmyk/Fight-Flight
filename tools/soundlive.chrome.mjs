@@ -37,14 +37,20 @@ try {
   const R = await page.evaluate(async () => {
     const g = window.__game, s = g.sound, sleep = ms => new Promise(r => setTimeout(r, ms)), at = d => ({ x: g.flight.pos.x, y: g.flight.pos.y, z: g.flight.pos.z - d }), an = s.ctx.createAnalyser(), a = new Float32Array(2048), out = {};
     an.fftSize = 2048; s.bus.fx.connect(an); const hear = async (f, ms) => { let m = 0; f(); for (const end = Date.now() + ms; Date.now() < end; await sleep(25)) { an.getFloatTimeDomainData(a); for (const x of a) m = Math.max(m, Math.abs(x)); } return +m.toFixed(3); };
-    s.trace = [];
-    out.heard = { rock: await hear(() => s.event('rock', at(300)), 900), eject: await hear(() => s.event('eject', null, at(300)), 900), bayDoor: await hear(() => s.play('bayDoor'), 700), tyres: await hear(() => s.play('tyres', { gain: 0.9 }), 700) };
+    // the music: a mood comes in on a bar from the spare deck, and goes again; a wave is down, silence, the next one brings the next piece
+    s.trace = []; const D = () => ({ track: s.deck.fight.track, at: +s.deck.fight.el.currentTime.toFixed(2), gain: +s.deck.fight.gain.gain.value.toFixed(2), playing: !s.deck.fight.el.paused, spare: !s.deck.next.el.paused, primed: s.deck.next.primed });
+    for (let i = 0; i < 60 && !(s.deck.fight.el.currentTime > 0.5); i++) await sleep(100); await sleep(2600);
+    out.tune = [D()]; s.setMood('boss'); await sleep(6000); out.tune.push(D()); s.setMood(null); await sleep(6000); out.tune.push(D()); s.deck.fight.el.currentTime = 60; await sleep(600); s.event('clear'); await sleep(5500); out.tune.push(D()); s.event('wave', 3); await sleep(3500); out.tune.push(D());
+    out.bars = s.trace.filter(x => /^(bar|music):/.test(x)); s.trace = [];
+    out.heard = { rock: await hear(() => s.event('rock', at(300)), 900), eject: await hear(() => s.event('eject', null, at(300)), 900), bayDoor: await hear(() => s.play('bayDoor'), 700), tyres: await hear(() => s.play('tyres', { gain: 0.9 }), 700), tank: 1, splash: await hear(() => s.event('breakup', { kind: 'fighter', pos: { ...at(300), y: 5 } }, true), 1500), catapult: await hear(() => s.play('catapult'), 900), far: await hear(() => s.event('explode', at(2300), 1.3), 3600) };
     const { DUELS } = await import('./src/mission-rivals.js'), wren = DUELS.find(m => /wren/.test(m.id)); s.expect(wren);
     for (let i = 0; i < 100 && s.clips.coming.size; i++) await sleep(50);
     out.packs = s.packs; out.lines = [...s.clips.bytes.keys()].filter(k => /rvwren/i.test(k)).length; out.half = s.half?.sampleRate ?? null;
     const was = s.kindName, loop = s.loopState().outside.name; s.setEngine({ id: 'ironbark', engines: 2, era: 'classic', fly: { mass: 1.3, thrust: 1.1, top: 1 } }); await sleep(1800);
     const o = s.loopState(); out.engine = { was, loop, now: s.kindName, name: o.outside.name, playing: o.outside.playing || o.inside.playing }; out.weigh = s.clips.weigh(); out.trace = s.trace.slice(0, 24); out.speed = g.flight.speed; return out;
   });
+  { const [a, b, c, d, e] = R.tune; check('the music: a boss comes in from the spare deck and goes again', a.playing && b.track.startsWith('boss') && b.playing && b.gain > 0.3 && b.at > 0.5 && c.track.startsWith('fight') && c.playing && c.at > 0.5 && c.track !== a.track && !c.spare, JSON.stringify(R.tune.slice(0, 3)));
+    check('...a wave is down: silence; the next brings the next piece', d.gain < 0.08 && e.gain > 0.3 && e.playing && e.at > 0.5 && e.track !== d.track, JSON.stringify(R.tune.slice(3)) + ' ' + R.bars.join(' ')); }
   check('the new effects are heard in the game', Object.values(R.heard).every(v => v > 0.02), JSON.stringify(R.heard));
   check('a duel\'s lines are here once its briefing has asked', R.packs.includes('rvWren') && R.lines > 3, `${R.lines} takes; packs ${R.packs}; made ready at ${R.half}`);
   check('another aircraft, another engine, and its loop plays', R.engine.now === 'growl' && R.engine.playing, JSON.stringify(R.engine));

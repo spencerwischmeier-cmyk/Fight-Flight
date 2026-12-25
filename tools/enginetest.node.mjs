@@ -27,9 +27,9 @@ check('...and all about as loud', Object.values(got).every(g => Math.abs(g.loud 
 
 const heard = async (secs, script, setup) => { const at = []; const B = await fly({ secs, script, setup: (s, w) => { const note = s._note.bind(s); s._note = (k, n) => { at.push([+s.clock.toFixed(2), n]); note(k, n); }; setup?.(s, w); } }); return { ...B, at, n: k => at.filter(x => x[1] === k).length }; };
 {
-  const ship = { pos: v3(0, 60, -4000), alive: false };
+  const ship = { pos: v3(0, 1900, -4000), alive: false };
   const E = await heard(9, [[0.5, '', (s, w) => { w.bay = 1; }], [2, '', (s, w) => { w.bay = 0; }], [3, '', (s, w) => s.event('eject', null, v3(200, 2000, w.flight.pos.z - 400))], [4, '', (s, w) => s.event('rock', v3(-150, 1900, w.flight.pos.z - 500))],
-    [5, '', (s, w) => { ship.pos.z = w.flight.pos.z - 1200; s.event('hideout:gates', true); }], [6, '', (s, w) => { w.scenery = { wet: 0.9, rain: 0 }; }], [7.5, '', (s, w) => { w.scenery = { wet: 0.8, rain: 0.8 }; }]],
+    [5, '', (s, w) => { ship.pos.z = w.flight.pos.z - 500; s.event('hideout:gates', true); }], [6, '', (s, w) => { w.scenery = { wet: 0.9, rain: 0 }; }], [7.5, '', (s, w) => { w.scenery = { wet: 0.8, rain: 0.8 }; }]],
     (s, w) => { w.combat.hideout = { ship }; w.each = (_, __, t) => { if (t > 7 && t < 7.05) w.murk = s.loopState().cloud.level; if (t > 8.5 && t < 8.55) w.inRain = s.loopState().cloud.level; }; });
   check('the bay doors: once as they open, once as they shut', E.n('bayDoor') === 2, JSON.stringify(E.at.filter(x => x[1] === 'bayDoor')));
   check('a seat leaving, a missile on stone, the steel gates', E.n('eject') === 1 && E.n('rockHit') === 1 && E.n('gates') === 1);
