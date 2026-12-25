@@ -45,5 +45,9 @@ function make({ level = 'full', has = () => true, wing = true, drover = false } 
 { const m = make(); m.w.combat.target = { alive: true, pos: v(0, 2000, -900) }; m.run(15); const early = m.said.length; m.run(12); check('a long chase', early === 0 && m.topics().join() === 'chase', m.said.map(s => s[3]).join()); }
 { const m = make(); m.w.combat.player.ammo = 9; m.run(1); m.w.combat.player.ammo = 8; m.run(5); m.w.combat.player.ammo = 1; m.run(12); m.w.combat.player.ammo = 0; m.run(5); check('missiles running low, then gone', m.topics().join() === 'light,dry', m.topics().join()); }
 { const m = make(); m.c.event('kill', 3, 'gun', {}); m.w.combat.player.damage = 70; m.run(1); m.c.event('clear'); m.run(8); check('coming home hurt', m.topics().join() === 'home', m.topics().join()); }
+{
+  const m = make(); m.c.event('kill', 5, 'gun', {}); const one = m.c.instead('kill'), two = m.c.instead('kill'); m.run(9);
+  check('in a hot fight the word about the first one down takes the place of the plain call, once', /^chFirst/.test(one?.[0]) && two === null && !m.said.some(x => /^chFirst/.test(x[1])), one?.[2]);
+}
 console.log(fails ? `${fails} failed` : 'all checks passed');
 process.exit(fails ? 1 : 0);

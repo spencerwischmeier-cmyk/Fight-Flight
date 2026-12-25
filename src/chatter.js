@@ -8,7 +8,10 @@ import { CHATTER } from './chatter-lines.js';
 
 const AGAIN = 600;                             // seconds before a line may be heard again
 const GAP = { full: 14, less: 75 };            // seconds between one word of chatter and the next
-const QUIET = 2.2;                             // seconds of silence on the radio before anyone starts one
+const QUIET = 1.3;                             // seconds of silence on the radio before anyone starts one
+// In a hot fight the radio is never silent. So for these a word of the small talk is said in place of the plain call
+// ("Bandit down"), never on top of it: the call's own kind, and the topics that can stand for it, best first.
+const INSTEAD = { kill: ['three', 'streak', 'first'], evade: ['near'] };
 const LOOK = 0.25;                             // how often it looks
 
 export class Chatter {
@@ -68,7 +71,7 @@ export class Chatter {
     let wing = false, drover = false, foes = 0;
     if (cb.friends) for (const x of cb.friends) if (x.alive) { if (x.aircraft === 'transport') drover = true; else wing = true; }
     for (const e of cb.enemies) if (e.alive) foes++;
-    this.escorting = drover;
+    this.escorting = drover; this.wing = wing; this.foes = foes;
     if (typeof P.damage === 'number') this.damage = P.damage;
     if (f.sonic > 0 || (f.supersonic && !this.fast)) this.onceAsk('mach', 1.8, 5);
     this.fast = !!f.supersonic;
@@ -101,6 +104,21 @@ export class Chatter {
       const line = this._pick(topic.lines, wing, drover, foes);
       if (line && this.say(line[0], line[1], line[2])) { this.said.set(line[0], this.clock); this.lastAt = this.clock; return; }
     }
+  }
+
+  // A line to say in place of a plain call of this kind, or null: src/audio.js asks as it is about to make the call.
+  instead(kind) {
+    const less = this.level() === 'less';
+    if (this.clock - this.lastAt < GAP[less ? 'less' : 'full']) return null;
+    for (const name of INSTEAD[kind] ?? []) {
+      const i = this.wishes.findIndex(w => w.topic === name);
+      if (i < 0 || (less && !CHATTER[name].less)) continue;
+      const line = this._pick(CHATTER[name].lines, this.wing, this.escorting, this.foes);
+      if (!line) continue;
+      this.wishes.splice(i, 1); this.said.set(line[0], this.clock); this.lastAt = this.clock;
+      return line;
+    }
+    return null;
   }
 
   // one of the lines that may be said now: recorded, not heard for ten minutes, and its speaker is there

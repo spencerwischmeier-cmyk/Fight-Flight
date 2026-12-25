@@ -15,9 +15,11 @@ export const RATE = 44100, BLOCK = 128;
 const dB = x => 20 * Math.log10(Math.max(1e-9, x));
 
 // ---- clips
+const held = new Map();      // (what has been read once: every short clip, and the last three pieces of music)
 export function decodeBytes(bytes) {
   mkdirSync(PCM, { recursive: true });
-  const b = Buffer.from(bytes), f = path.join(PCM, createHash('sha1').update(b).digest('hex') + '.f32');
+  const b = Buffer.from(bytes), key = createHash('sha1').update(b).digest('hex'), f = path.join(PCM, key + '.f32');
+  if (held.has(key)) return held.get(key);
   if (!existsSync(f)) {
     const r = spawnSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-ac', '2', '-ar', String(RATE), '-f', 'f32le', 'pipe:1'], { input: b, maxBuffer: 1 << 28 });
     if (r.status !== 0) throw new Error('ffmpeg: ' + r.stderr);
@@ -26,7 +28,9 @@ export function decodeBytes(bytes) {
   const raw = readFileSync(f), all = new Float32Array(raw.buffer, raw.byteOffset, raw.length >> 2), n = all.length >> 1;
   const L = new Float32Array(n), R = new Float32Array(n);
   for (let i = 0; i < n; i++) { L[i] = all[2 * i]; R[i] = all[2 * i + 1]; }
-  return { duration: n / RATE, length: n, sampleRate: RATE, numberOfChannels: 2, getChannelData: c => (c ? R : L) };
+  const buf = { duration: n / RATE, length: n, sampleRate: RATE, numberOfChannels: 2, getChannelData: c => (c ? R : L) };
+  held.set(key, buf); const big = [...held].filter(([, x]) => x.duration > 25); if (big.length > 3) held.delete(big[0][0]);
+  return buf;
 }
 export const clip = file => decodeBytes(readFileSync(path.join(ROOT, 'audio', file)));
 

@@ -880,7 +880,8 @@ export class Sound {
         if (b === 'ship') { this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 }); break; }
         if (SFX.killTick) this.play('killTick', { gain: 1, dry: true });
         this.say('eDown', { pri: 3, every: 5, chance: 0.45, ttl: 1.2 });
-        if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 9, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 });
+        if (this._instead('kill', { pri: 5, wait: 0.9, ttl: 3.5 })) { /* somebody had something better to say than "bandit down" */ }
+        else if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 9, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 });
         if (a === 1) this.say('last', { pri: 3, every: 30, wait: 3.2, ttl: 6 });
         else if (a >= 3) this.say('eTaunt', { pri: 1, every: 40, chance: 0.2, wait: 4, ttl: 6 });
         break;
@@ -894,7 +895,7 @@ export class Sound {
         this.say('eEngage', { pri: 2, every: 20, chance: 0.8, wait: 5, ttl: 7 });
         break;
       case 'miss': this.say('miss', { pri: 2, every: 6, chance: 0.7, ttl: 2 }); break;
-      case 'evaded': if (!this.say('evade', { pri: 4, every: 5, ttl: 2.5 })) this.say('eFast', { pri: 2, every: 12, chance: 0.6, ttl: 3 }); break;
+      case 'evaded': if (!this._instead('evade', { pri: 4, wait: 0.4, ttl: 2.5 }) && !this.say('evade', { pri: 4, every: 5, ttl: 2.5 })) this.say('eFast', { pri: 2, every: 12, chance: 0.6, ttl: 3 }); break;
       case 'enemyHit': this.say('eHit', { pri: 3, every: 6, chance: 0.7, ttl: 1.5 }); break;
       case 'enemyEvade': this.say('eLock', { pri: 2, every: 10, chance: 0.6, ttl: 1.5 }); break;
       case 'respawn': this.say('back', { pri: 5, every: 3, ttl: 4 }); break;
@@ -906,6 +907,8 @@ export class Sound {
     const due = this._passes(e, dx, dy, dz, dt, 0.9, 380);
     if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
   }
+
+  _instead(kind, o) { const l = this.level.voices && !this.paused ? this.chatter.instead(kind) : null; return !!l && this.say(l[0], { ...o, who: l[1], text: l[2], every: 600 }); }
 
   _gunStop() {
     const g = this.gun;
