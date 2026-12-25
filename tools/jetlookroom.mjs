@@ -32,7 +32,9 @@ try {
   const none = new THREE.DataTexture(new Uint8Array(4), 1, 1), none3 = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = none3.needsUpdate = true;      // (no weather)
   const world = { shared: { uSunDir: { value: atmo.sunDir }, uCamPos: vec() }, field: { uShape: { value: none3 }, uDetail: { value: none3 }, uWeather: { value: none }, uWind: vec(), uCloudLook: { value: new THREE.Vector4() } }, sunAtCamera: [1, 1, 1], cloudTexture: none, cloudRT: { textures: [null, null] }, width: W, height: H, hdr };
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); clear.needsUpdate = true;
-  const post = new Post(renderer, { probe: clear }); post.resize(W, H);
+  const nd = new Uint8Array(128 * 128 * 4); for (let i = 0; i < 128 * 128; i++) { const x = i % 128, y = i >> 7, k = 6.2831853 / 128; nd[i * 4] = 128 + 60 * Math.sin(k * (3 * x + 5 * y)) + 60 * Math.sin(k * (7 * x - 4 * y)); nd[i * 4 + 1] = 128 + 60 * Math.sin(k * (4 * x - 3 * y) + 1) + 60 * Math.sin(k * (5 * x + 6 * y)); }
+  const wavy = new THREE.DataTexture(nd, 128, 128); wavy.wrapS = wavy.wrapT = THREE.RepeatWrapping; wavy.magFilter = wavy.minFilter = THREE.LinearFilter; wavy.needsUpdate = true;      // (stands in for the game's noise)
+  const post = new Post(renderer, { probe: clear, noise: wavy }); post.resize(W, H); game.post = post;
   game.scenery = { sky: 'dusk' }; game.params = new URLSearchParams('still=1');
   const jet = new Jet(renderer, world, atmo); jet.spread = false;
   // the sky behind: the same table of colours the game's sky is drawn from, and a plain sea under it
@@ -47,7 +49,7 @@ try {
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
-    jet.setAirframe(s.jet ?? 'sf26', PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? {});
+    const scheme = PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? {}; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme);
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
     game.combat = { player: { damage: s.damage ?? 0 } };
     flight.pos.set(0, s.alt ?? 3000, 0); flight.speed = s.speed ?? 260; flight.mach = flight.speed / 330;

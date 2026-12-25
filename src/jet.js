@@ -72,11 +72,18 @@ function withVeil(mat, shared) {
       .replace('#include <common>', '#include <common>\n' + VEIL_PARS + MIRROR_PARS)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + VEIL_LIGHT)
       .replace('#include <dithering_fragment>', VEIL_MAIN + '\n#include <dithering_fragment>');
+    // three.js takes no notice of a material's own envMapIntensity when the surroundings come from the scene (only of
+    // the scene's), so a matt paint, a tyre or the inside of a pipe shone like everything else. `shine` puts it back.
+    if (mat.userData.shine) {
+      sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= uShine; reflectedLight.indirectSpecular *= uShine;');
+    }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
       .replace('#include <lights_fragment_begin>', LIT_MIRRORED);
   };
-  mat.customProgramCacheKey = () => 'veil-' + mat.type;
+  mat.customProgramCacheKey = () => (mat.userData.shine ? 'veil-shine-' : 'veil-') + mat.type;
   return mat;
 }
 
@@ -151,14 +158,14 @@ function makeEnvironment(renderer, atmo) {
 // ones, clear on the earliest. `map` is a painted frame (dark is frame), or null.
 //   coat   what it reflects looking straight in, as a colour         through   how much of what is behind comes through
 export const COATS = {
-  gold:  { coat: [0.235, 0.150, 0.052], through: 0.66 },
+  gold:  { coat: [0.29, 0.182, 0.055], through: 0.64 },
   smoke: { coat: [0.085, 0.088, 0.092], through: 0.62 },
   clear: { coat: [0.048, 0.050, 0.052], through: 0.86 },
 };
 const coatOf = era => COATS[era === 'early' ? 'clear' : era === 'classic' ? 'smoke' : 'gold'];
 const GLASS_PARS = /* glsl */`
 uniform vec4 uCoat; uniform vec3 uSunAt, uSunLit;      // uSunAt: toward the sun, in the camera's coordinates
-vec3 glassSky(vec3 d) { return textureLod(envMap, envMapRotation * d, 0.0).rgb; }`;
+vec3 glassSky(vec3 d, float blur) { return textureLod(envMap, envMapRotation * d, blur).rgb; }`;
 const GLASS = /* glsl */`
 {
   float gFrame = 0.0;
@@ -173,9 +180,9 @@ const GLASS = /* glsl */`
   #ifdef ENVMAP_TYPE_PMREM
     if (uVeilOn > 0.5) {      // out of doors: sky above, sea below, and the line between them where it truly is
       float gW = clamp(fwidth(gDir.y) * 1.2, 0.004, 0.08);
-      vec3 gUp = glassSky(normalize(vec3(gDir.x, max(gDir.y, 0.035), gDir.z))), gLow = glassSky(normalize(vec3(gDir.x, min(gDir.y, -0.05), gDir.z)));
+      vec3 gUp = glassSky(normalize(vec3(gDir.x, max(gDir.y, 0.035), gDir.z)), 0.0), gLow = glassSky(normalize(vec3(gDir.x, min(gDir.y, -0.05), gDir.z)), 0.0);
       gPic = mix(gLow * 0.72, gUp, smoothstep(-gW, gW, gDir.y));
-    } else gPic = glassSky(gDir) * 1.15;
+    } else gPic = glassSky(gDir, clamp(log2(1.0 + 60.0 * length(fwidth(gDir))), 0.4, 3.0)) * 0.42;      // (the studio's lamps have hard edges: softened as far as the glass is curved)
   #else
     gPic = vec3(0.4);
   #endif
@@ -202,8 +209,8 @@ function makeGlass(veil, map, look = glassLook()) {
     Object.assign(sh.uniforms, look);
     sh.fragmentShader = sh.fragmentShader.replace(VEIL_MAIN, GLASS_VEIL).replace('#include <opaque_fragment>', GLASS + '\n#include <opaque_fragment>')
       .replace('void main() {', GLASS_PARS + '\nvoid main() {');
-    // (the model viewer has no weather: it gets a plain "no cloud, full sun")
-    if (!sh.uniforms.uVeilOn) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'const float uVeilOn = 1.0;\nvoid main() {');
+    // (the model viewer has no weather and no floor: it gets a plain "no cloud, full sun")
+    if (!sh.uniforms.uVeilOn) sh.fragmentShader = sh.fragmentShader.replace('texture2D(uProbe, vec2(0.5)).r', '1.0').replace('void main() {', 'const float uVeilOn = 1.0; vec3 mirrorUp(vec3 v) { return v; }\nvoid main() {');
   };
   m.customProgramCacheKey = () => 'veil-glass4-' + (map ? 'framed' : 'clear');
   return m;
@@ -217,13 +224,24 @@ function withPetals(m, U) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch;
+    sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch; sh.uniforms.uHot = U.uHot;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch; varying vec2 vPipe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 ax = uPipe[0]; float best = abs(transformed.x - ax.x);
           for (int i = 1; i < 4; i++) { float d = abs(transformed.x - uPipe[i].x); if (d < best) { best = d; ax = uPipe[i]; } }
-          transformed.xy = mix(transformed.xy, ax.xy, smoothstep(ax.z - 1.1, ax.z + 0.15, transformed.z) * uPinch); }`);
+          transformed.xy = mix(transformed.xy, ax.xy, smoothstep(ax.z - 1.1, ax.z + 0.15, transformed.z) * uPinch);
+          // which side of the pipe's wall this is (over 0: its inside faces us), and how deep in
+          vPipe = vec2(-dot(normal.xy, position.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, position.z)); }`);
+    // the inside of a pipe sees no sky: dark, darker the deeper, and lit by its own heat (uHot.x how hot the metal
+    // is, uHot.y how bright the fire in it burns now)
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vPipe; uniform vec2 uHot;')
+      .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
+        outgoingLight *= mix(0.45, 0.05, vPipe.y);
+        outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + vec3(0.75, 0.72, 1.0) * uHot.y * (0.25 + 0.9 * vPipe.y);
+      }
+      #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'veil-petals-' + m.type;
   return m;
@@ -420,7 +438,7 @@ class Trail {
 // ragged rim where the paint has torn away to bare metal. It is worked out where the skin is drawn, from where
 // that bit of skin is on the aircraft, so nothing is repainted and no sheet is added. `U` is { value: 0 to 1 }.
 const SCORCH_PARS = /* glsl */`
-uniform float uHurt;
+uniform float uHurt; uniform vec2 uDay;      // uDay: how much of the sun and of the sky's light the paint gives back (see render)
 varying vec3 vHurtAt;
 float hurtHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float hurtNoise(vec3 x) {
@@ -442,11 +460,11 @@ if (uHurt > 0.01) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.028, 0.026), max(smear * (1.0 - hurtTorn), hurtSoot * 0.94));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.345, 0.34), hurtTorn * 0.75);
 }`;
-function withScorch(m, U) {
+function withScorch(m, U, day) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uHurt = U;
+    sh.uniforms.uHurt = U; sh.uniforms.uDay = day;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position;');
@@ -454,7 +472,8 @@ function withScorch(m, U) {
       .replace('#include <common>', '#include <common>\n' + SCORCH_PARS)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SCORCH)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.5, hurtTorn), 0.96, hurtSoot);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, 0.8, hurtTorn), 0.0, hurtSoot);');
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, 0.8, hurtTorn), 0.0, hurtSoot);')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uDay.y;');
   };
   m.customProgramCacheKey = () => 'veil-scorch';
   return m;
@@ -585,12 +604,14 @@ function makePilot(veil, head) {
   return m;
 }
 
-function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }) {
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }) {
+  // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
+  const own = m => { m.userData.shine = true; return veil(m); };
   const look = glassLook();                                  // (both kinds of glass share one coating)
-  const skin = withScorch(veil(new THREE.MeshStandardMaterial({
+  const skin = withScorch(own(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
     roughness: 1, metalness: 1, envMapIntensity: 1.0,
-  })), hurt);
+  })), hurt, day);
   // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
@@ -600,17 +621,17 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     dark: veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 })),
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
-    nozzles: withPetals(veil(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: 0xffffff, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
-    bores: withPetals(veil(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.08, emissive: new THREE.Color(1, 0.3, 0.07), emissiveIntensity: 0 })), petals),      // (emissive: they glow after the burner has been lit, see update)
+    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: 0xffffff, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
+    bores: withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
-    frame: veil(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)
+    frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
     pilot: makePilot(veil, head),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
     // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
     gear: veil(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 })),
-    tyre: veil(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.4 })),
+    tyre: own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.4 })),
   };
 }
 
@@ -624,7 +645,7 @@ export async function lookPreview(id, opts = {}) {
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
   const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gun ? [gun.x, gun.z] : null, glass: glassPlan(model) });
   const plain = m => { m.onBeforeCompile = () => {}; return m; };
-  const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 } };
+  const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
   const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, { value: opts.hurt ?? 0 });
   mats.skin.envMapIntensity = scheme.shine ?? 1;
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
@@ -684,12 +705,13 @@ export class Jet {
     };
 
     const veil = m => withVeil(m, this.shared);
-    this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 } };
+    this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 }, uHot: { value: new THREE.Vector2() } };
     this.glow = makeGlow();
     // every kind of surface a model can name (anything else is drawn like skin)
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = { value: 0 };                                    // how scorched the skin is, 0 to 1 (the fight's damage)
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt);
+    this.day = { value: new THREE.Vector2(1, 1) };                // how much of the sun and the sky the paint gives back (see render)
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day);
     this.veil = veil;
     this.skin = this.mats.skin;
     this.glass = { clear: this.mats.canopy, framed: this.mats.canopyFramed };
@@ -1215,7 +1237,7 @@ export class Jet {
     // (nearly cold in the showroom)
     const hot = studio ? 0 : fire.heat, surge = fire.flash * fire.flash;
     hotIron(this.glow.color, hot, studio ? 0.02 : 0.10 + 0.25 * b);
-    this.mats.bores.emissiveIntensity = studio ? 0 : hot * hot * 1.5 + surge * 2;
+    this.petals.uHot.value.set(studio ? 0 : hot + 0.12 * b, studio ? 0 : fire.power * fire.reach + 2 * surge);
     if (studio) {                                            // the rim light, high behind the tail
       this.burn.intensity = 850;
       this.burn.position.set(-7, 7, 13).applyQuaternion(this.group.quaternion).add(flight.pos);
@@ -1366,6 +1388,10 @@ export class Jet {
     // (the plumes: a good deal of their light is lost against a noon sky)
     const dark = studio ? 1 : SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on)
     this.dark = dark;
+    // At noon the sun and the sky are so bright that grey paint came out white. A camera would close its iris; this one
+    // cannot, so the paint takes less of both: a satin mid grey with real shade under the wings, as in photographs.
+    const noon = studio ? 0 : 1 - Math.min(1, dark * 2.5);
+    this.day.value.set(1 - 0.45 * noon, 1 - 0.42 * noon);
     for (const f of this.flames) { const u = f.material.uniforms; u.uGain.value = 1.55 - 0.55 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
@@ -1374,6 +1400,18 @@ export class Jet {
     this.lamps.material.uniforms.uLand.value = studio ? 0.5 : 2.0;
     this.mats.lights.emissiveIntensity = 1.3 * dark;
     this.mats.pilot.emissiveIntensity = this.mats.seat.emissiveIntensity = dark;      // the instruments' glow on the pilot, seen through the glass after dark
+    // the air behind the pipes shakes: no pass of its own, the last pass of the picture (shaders.js) reads that one spot
+    // of it a little to the side. Where it is on the screen: a plume's length behind the pipes.
+    const heat = game.post?.final?.u.uHeat?.value;
+    if (heat) {
+      heat.w = 0;
+      if (visible && !inside && !studio) {
+        const v = this._v.copy(this.pipes); v.z += 3 + 6.5 * this.burner.reach * this.burner.length;
+        v.applyQuaternion(this.group.quaternion).add(pos);
+        const far = v.distanceTo(camera.position); v.project(camera);
+        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, 2.6 * camera.projectionMatrix.elements[5] * 0.5 / far), 0.004 + 0.010 * this.burner.power);
+      }
+    }
     renderer.setRenderTarget(world.hdr);
     renderer.clear(false, true, false);
     renderer.render(this.scene, camera);
