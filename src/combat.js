@@ -1053,7 +1053,7 @@ export class Combat {
       e.cooldown -= dt;
       // (an ace waits until it is well placed: off the player's nose, where its shot cannot be answered)
       const near = e.cooldown <= (Q ? 0 : this.fair.lock) && k.fire > 0 && dist > 700 && !T.dead;
-      const back = e.ace?.did === 'in', cone = back ? 1.6 : k.fireCone, reach = back ? 2600 + 800 * this.fair.flight : k.fireRange;          // (coming back round at the player, a named ace locks on as he turns)
+      const back = e.ace?.did === 'in', cone = back ? 1.6 : k.fireCone, reach = back ? 2900 + 900 * this.fair.flight : k.fireRange;          // (coming back round at the player, a named ace locks on as he turns)
       const good = near && dist < reach && cosOff > Math.cos(cone) && (!k.placed || covering || toP.dot(T.fwd) > -k.placed * dist) && T.invuln <= 0;
       // (at the player: it locks on first, and holds the lock with a little more room than it needs to begin one)
       const fire = Q ? good && this._after(Q) < 1 && !this.hidden(e.pos, T.pos)

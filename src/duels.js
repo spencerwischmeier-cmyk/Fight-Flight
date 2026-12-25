@@ -37,6 +37,7 @@ export const ENDS = ['curtain', 'deck', 'headon'];
 export const ANSWERS = ['over', 'toll', 'low', 'stop', 'sun', 'cloud'];
 const STYLE = { cj3: 'over', aj8: 'toll', tb12: 'low', fs17: 'stop', vg31: 'sun', sf26: 'cloud' }, BY_TRICK = { over: 'over', cut: 'stop', roll: 'low' };
 const PATIENCE = { easy: 1.35, normal: 1, hard: 0.75 };
+const SLOW = 300;          // the slowest an enemy missile flies (EMSL.slow in combat.js), m/s
 const TOLL = { gunRange: 900, gunEvery: 0.15, gunHit: 3, gunSpeed: 850, gunSpread: 0.026 };
 const GUN = { burst: 0.8, gunRange: 1000, gunEvery: 0.12, gunHit: 3, gunSpeed: 900, gunSpread: 0.02 };
 const SKIN = [0.42, 0.54, 0.7];                // (the friendly paint the far-off shapes are baked in: his own is laid over it)
@@ -141,13 +142,14 @@ export function aceAnswer(C, e, dt, toP, dist, goal) {
   }
   if (A.did !== 'in') {
     // away, until he is far enough off to come back with a fair shot
-    const far = 2000 + 800 * C.fair.flight;
+    // (which hangs on how fast he will be met: the way the missile must fly, and what the two close while he turns and locks on)
+    const far = Math.max(2600, (SLOW + P.speed) * (C.fair.flight + 0.1) + (270 + P.speed) * (C.fair.lock + 0.8)), more = Math.max(0, C.fair.flight - 3.5) * 70;
     if (dist > far || A.didT > 7 + 2.3 * C.fair.flight) { A.did = 'in'; A.didT = 0; }
     else {
       const G = C.ground, land = G ? Math.max(0, G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 3, e.pos.z + e.vel.z * 3)) : 0;
       goal.set(e.pos.x + A.hx * 2000, e.pos.y + A.hy * 2000, e.pos.z + A.hz * 2000);
       if (A.did === 'over' || A.did === 'sun') goal.y = Math.min(goal.y, Math.max(land + 2600, Math.min(4800, P.pos.y + 2600))); else goal.y = Math.max(goal.y, land + 560);
-      return Math.min(680, Math.max(480, P.speed + (A.did === 'toll' ? 110 : 200)));          // (whoever comes after him with the burner lit does not catch him: turning to meet him is the answer)
+      return Math.min(680 + more, Math.max(480, P.speed + more + (A.did === 'toll' ? 110 : 200)));          // (whoever comes after him with the burner lit does not catch him: turning to meet him is the answer)
     }
   }
   // and in: nose on him, the missile when the rules allow it, then the gun
