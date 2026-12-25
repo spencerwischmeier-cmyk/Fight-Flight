@@ -15,6 +15,7 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/panes.js` | `flatScreen(hood, ...)`, `pane(...)`: windscreens of flat panes (round 13) | JETS |
 | `src/aircraft/tips.js` | `tipped(at, end, ...)`, `tipSpans(...)`: the ends of wings, tailplanes and fins; `fence(...)` | JETS |
 | `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals | JETS |
+| `src/aircraft/vents.js` | `vents(...)` (louvres; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels) | JETS |
 | `src/aircraft/gear.js`, `stores.js`, `hurt.js` | undercarriage, wells and bay doors; missiles; damage | DETAIL |
 | `src/aircraft/index.js` | `buildAircraft(id)`, `poseOf(model, input)`, `assembleAircraft(id, opts)`: every aircraft in one format | JETS |
 | `src/jet.js`, `src/jet-paint.js`, `src/jet-mount.js`, `src/paint.js`, `src/textures.js` | mounting, materials, the painter, lights, flames, vapour (`docs/LOOK.md`) | LOOK |
@@ -100,17 +101,25 @@ Mended in round 13:
 18. A dark crack between the body and the boat tail on five aircraft. 19. The CJ-3 had no wing fences: two a side. 20. A bullet on the VG-31's
    fin; no nose boom on the BW-52, which hides.
 
+21. **Jet pipes too fat for their bodies.** On `fs17 st44 vg31` the pipe's head stood out through the skin in a ragged line; the bodies are now higher and
+   deeper at the very end, so the skin closes over the pipe with a dark ring round it. 22. **White pieces inside the pipes** (`fs17 aj8 cj3 tb12`): the roots of
+   fins, wings and tail pods went on into them. `boattailtest` now looks for both faults.
+23. The DL-9's and the FS-17's noses have a sharp edge that runs into the wing; the ST-44 has slab sides, a flat belly and square mouths raked like a wedge.
+24. Pipes: the ST-44's long and narrow, the FS-17's short. 25. The needle booms of `fs17 dl9` are gone (left: `sf26 vg31 vt70`).
+26. AJ-8: two thick armour plates a side round the pilot; two cooling scoops on its back, one on each boom of the TB-12.
+27. Friends (thinned): louvres and air-brake wells melted into dark wedges on their backs; now one neat dark patch, and no well.
+
 Still there, worst first (looked at again beside the reference sheet, from ahead, behind, above, below and at 60 m):
-1. SF-26: the one most seen, and the last with a crack and sharp corners of the old sort: its file is DETAIL's (`jet-detail.js`); about 50 triangles are free.
-2. The petal pipes of `sf26 st44 vg31 fs17 dl9 tb12` are still one pipe at six sizes: another count, a longer or a shorter petal, white ceramic inside one.
-3. Bodies are smooth tubes: no hard chine, no flat flank, no break between nose and body. The FS-17 and DL-9 would gain most from a crease.
-4. Needle booms on seven noses. Real ones carry small probes at the sides; keep the VT-70's (a prototype) and one more.
-5. The blade aerial behind every cockpit stands in the same place at the same size.
-6. The TB-12's bubble is large for its body and its booms are bare: a small intake or a cooling scoop each.
-7. The ST-44's intakes are plain ears: the outer edge wants a square corner and a ramp.
-8. Undersides are bare: a hook fairing, an access panel or a strake would break the long plain bellies.
-9. The FS-17's fin cap is painted as if it were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
-10. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
+1. SF-26: the one most seen, and the last whose pipes stand out through the skin (16 of 36 directions) and whose tips are sharp corners of the old sort. Its files are
+   DETAIL's (`jet-detail.js`, `jet-shape.js`); a patch of six lines is ready (report `r13-jets.md`). About 50 triangles are free.
+2. Undersides are bare: a long access panel (`plate()` with `proud` 0.008), a sensor blister or a strake would break the plain bellies of `sf26 vg31 dl9 fs17`.
+3. The petals of `sf26 vg31 fs17 dl9` still look alike; white ceramic inside one of them (a matter of paint) would help. Petals with saw-tooth ends were tried on
+   the FS-17: ragged from behind, taken out.
+4. The TB-12's bubble is large for its body.
+5. The blade aerial behind the cockpit is the same blade on every aircraft that has one.
+6. The CJ-3's eyelids stand off the cone at the sides at rest: a gusset at each hinge would close it.
+7. The FS-17's fin cap is painted as if it were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
+8. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
 
 For DETAIL (small parts): the splitter plates want a row of bleed holes.
 For LOOK (skin): the inside of the pipe petals and the boat tails want heat staining that fades forward; radomes one shade off the
