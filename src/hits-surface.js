@@ -74,7 +74,7 @@ export function cookOff(C, e) {
   const k = e.k, left = e.pops, r = k.chain ? 20 : 11;
   _a.copy(e.pos); _a.x += rnd(r); _a.y += 2 + Math.random() * 8; _a.z += rnd(r);
   if (k.chain && left === 0) { C.groundBlast(_a.copy(e.pos), 2.1); return; }
-  C.explode(_a, k.chain ? 0.9 + Math.random() * 0.7 : 0.55);
+  C.explode(_a, k.chain ? 0.9 + Math.random() * 0.7 : 0.55, k.chain ? 0.4 : 1);
   if (near2(C, _a) > 49e6) return;
   for (let i = 0, n = k.chain ? 2 : k.mslRange ? 3 : 1; i < n; i++) {
     const a = Math.random() * 6.3, v = k.mslRange ? 60 + Math.random() * 90 : 30 + Math.random() * 40, p = C._spawn('ember', _a, Math.cos(a) * v, 40 + Math.random() * 70, Math.sin(a) * v, 1.8 + Math.random() * 1.4, 2, 0.8);
@@ -85,15 +85,16 @@ export function cookOff(C, e) {
 // Every ship that is badly hit or going down, and every wrecked site that still burns (S: the sprites). A ship has up to three
 // fires along its deck, one at three quarters of its armour gone from whole, all of them as it dies; the water puts them out.
 const ALONG = [-0.05, 0.27, -0.29];
-export function surfaceFires(S, C, cam, now) {
+// turn: 1 for all but the flames of sites, 2 for those alone (drawn after the fight's own puffs).
+export function surfaceFires(S, C, cam, now, turn) {
   const E = C.enemies, F = C.scars;
   for (let i = 0; i < E.length; i++) {
     const e = E[i];
-    if (!e.ship || e.fort) continue;
+    if (!e.ship || e.fort || (turn === 2 && !e.site)) continue;
     if (e.site) {
       if (!e.wreck || e.sink <= 0) continue;
       const k = e.k.chain ? 2.1 : 1.25, age = e.k.burn - e.sink;
-      F.fire(S, e.pos.x, e.pos.y - e.k.aim + 3, e.pos.z, k, 10 * k, clamp(e.sink / 5, 0, 1), age + 1.5, (i * 0.37) % 1, 1.1, cam, now);
+      F.fire(S, e.pos.x, e.pos.y - e.k.aim + 3, e.pos.z, k, 10 * k, clamp(e.sink / 5, 0, 1), age + 1.5, (i * 0.37) % 1, 1.1, cam, now, null, turn, e.k.chain ? 7 : 3);
       continue;
     }
     const dying = !e.alive && e.sink > 0, hurt = 1 - e.hp / e.maxHp, n = dying ? 3 : !e.alive ? 0 : hurt >= 0.75 ? 3 : hurt >= 0.5 ? 2 : hurt >= 0.28 ? 1 : 0;
