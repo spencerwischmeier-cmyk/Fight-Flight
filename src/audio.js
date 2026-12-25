@@ -9,6 +9,7 @@ import { lowCall } from './flight.js';
 import { Chatter } from './chatter.js';
 import { game } from './game.js';
 import { Conductor } from './conductor.js';           // (what the music ought to be doing, by how the fight goes)
+import { Places } from './place-sound.js';            // (the airfield and the ship's deck, close by)
 import { MAP } from './music-map.js';                 // (where the bars of every piece are)
 // Who is speaking, as shown beside the words. sounds.js names the first three; the wingman (lines with
 // who: 'wing', round 5) is "Ember Two" here until sounds.js says otherwise. A wingman is a radio voice like the
@@ -158,7 +159,7 @@ export class Sound {
     this.tone = { lock: 0, warn: 0, stall: 0, flip: false, wasLocked: false };
     this.gun = { next: 0, voice: null };
     this.ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0 };
-    this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0;
+    this.sixT = 0; this.cloudT = 0; this.prevBoost = 0; this.wasHighG = false; this.boomAt = -1; this.engineAt = 0; this.idle = 1;
     // the engine's voice (setEngine gives each aircraft its own; these are the first jet's)
     this.voice = { engines: 2, pitch: 1, body: 1, rough: 1, beat: 1.497, whine: 1 };
     this.kind = ENGINES.even; this.kindName = 'even'; this.own = this.fast = 1;
@@ -170,6 +171,7 @@ export class Sound {
     // the small talk (src/chatter.js): the least urgent lines there are, and only recorded ones
     this.chatter = new Chatter({ has: key => !!VOICE[key], level: () => this.level.chatter, say: (key, who, text) => this.say(key, { who, text, pri: 0.5, ttl: 1, every: 600 }) });
     this.air = { quiet: 0, alarm: false, hidden: false };
+    this.places = new Places(this);
     this.trace = null;                 // tests set this to an array to see what was played
     document.addEventListener('visibilitychange', () => this._visible());
   }
@@ -390,7 +392,10 @@ export class Sound {
     const boost = f.boost, v = clamp(f.speed / 520, 0, 1.05), brake = s.input?.brake ?? 0;
     const spool = f.spool ?? boost, buffet = s.dead ? 0 : f.buffet ?? (f.stalled ? 1 : f.highG > 0.5 ? 0.64 : 0);
     const rpm = clamp(0.5 + 0.5 * spool - 0.22 * brake, 0.2, 1);  // the engine winds up and down as the flight model's does
-    const on = s.dead ? 0 : s.started ? 1 : 0.45;                 // quieter behind the title
+    // stopped on the runway or in the wire the engine sinks to a ground idle, and the place itself is heard round it (src/place-sound.js)
+    const parked = s.started && (f.wheels > 0.3 || this.rolling > 0) && f.speed < 4 && spool < 0.2;
+    this.idle += ((parked ? 0.42 : 1) - this.idle) * (parked ? 0.03 : 0.2);
+    const on = (s.dead ? 0 : s.started ? 1 : 0.45) * this.idle;    // quieter behind the title
     const inside = s.view === 'cockpit', nose = s.view === 'nose';
     // The recordings carry the engine; the made layers under them are what moves: they open with the throttle, tear
     // with the air. After Mach 1 the engine's noise is left behind, and what remains is air.
@@ -428,7 +433,7 @@ export class Sound {
     // The inside loops from the seat, the outside one in the chase views (less of it from the nose camera), the
     // burner with the engine's own spool, the wind with speed. Pitch moves a few per cent, no more.
     if (this.loops) {
-      const L = this.loops, fly = s.started && !s.dead && this.level.effects ? 1 : 0;
+      const L = this.loops, fly = s.started && !s.dead && this.level.effects ? this.idle : 0;
       // (a few per cent with the engine's speed, round the pitch its sort has: a heavy one's is a third of an octave down)
       const K = this.kind ?? ENGINES.even, C = this.color; if (C?.lfo && K.flutter[0]) set(C.lfo.frequency, K.flutter[1] * this.fast * (0.84 + 0.2 * rpm) * (1 + 0.07 * Math.sin(this.clock * 0.8)));      // (never quite even, or it is a helicopter)
       const rate = K.loop * clamp(0.97 + 0.07 * rpm, 0.92, 1.08) * this.own, lv = K.level;
@@ -509,6 +514,7 @@ export class Sound {
     }
     if (gain < 0.004) return null;
     this._note('play', name);
+    if (name === 'catapult') this.places.tell('shot'); else if (name === 'trap') this.places.tell('wire'); else if (name === 'deckClunk' && game.takeoff?.on && !this.places.mine) this.places.tell('hooked');
     if (WITH[name]) this.play(WITH[name][0], { ...o, gain: (o.gain ?? 1) * WITH[name][1] });
     const src = c.createBufferSource(), g = this._gain(gain);
     src.playbackRate.value = (o.rate ?? 1) * (1 + rnd(o.vary ?? 0.05));
@@ -1030,7 +1036,7 @@ export class Sound {
   // Stop the radio and the gun at once: the sortie is over.
   hush() {
     if (!this.ctx) return;
-    this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop(); for (const q of this.late) q.name = '';
+    this._cut(this.radio); this._cut(this.cockpit); this.radio.queue.length = 0; this.cockpit.queue.length = 0; this._gunStop(); for (const q of this.late) q.name = ''; this.places.clear();
   }
 
   setPaused(v) {
@@ -1092,6 +1098,7 @@ export class Sound {
     if (cb.enemies) for (const e of cb.enemies) if (e.alive && (e.kind === 'heli' || e.kind === 'lifter')) { want('rotorLoop', 'heliCrash', 'rockets'); break; }
     if (W?.north) { const dx = near(W.north.x - s.flight.pos.x), dz = near(W.north.z - s.flight.pos.z); if (dx * dx + dz * dz < 8e7) want('coldWind', 'iceFall'); }
     if ((s.flight.gear ?? 0) > 0.05) want('touchDown', 'rollOut', 'trap', 'deckClunk');
+    this.places.wants(want, s);
     want('boomFar', 'pass', 'eject', 'splashBig');
   }
 
@@ -1128,6 +1135,8 @@ export class Sound {
         if (b && a.pos.y < 7) this.play('splashBig', { pos: a.pos, gain: 1.2, ref: 1100, delay: 0.1 });
         break;
       }
+      case 'landing:touch': if (a?.landed !== false) this.places.tell('home'); break;      // (down, and rolled to a stop: src/place-sound.js answers)
+      case 'guns:open': this.say('bFire', { pri: 5, every: 12, ttl: 1.5 }); break;      // an enemy's guns after a quiet while (src/gunfire.js)
       case 'landing:wheels': this.rolling = a > 0 ? (b ? 1 : 0.7) : 0; break;      // a: how hard they came down, under 0 for a bounce; b: the nose wheel
       case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
       case 'hit':                       // a: the player's damage after the hit, b: what hit, c: true for a graze
@@ -1273,7 +1282,7 @@ export class Sound {
     this.prevBrake = brake;
     if (SFX.rattle && !dead && (f.low ?? 0) > 0.6 && (this.cool.rattle ?? 0) <= this.clock) { this.cool.rattle = this.clock + 1.4; this.play('rattle', { gain: 0.5 + 0.5 * f.low }); }
 
-    this._around(dt, s, f);
+    this._around(dt, s, f); this.places.update(dt, s);
 
     // the gun: a burst that repeats for as long as rounds are going out (the recording is half a second of rounds and
     // half of echo: the next begins as the rounds end, or a long burst would stutter)

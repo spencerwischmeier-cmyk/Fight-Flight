@@ -1,0 +1,57 @@
+// The airfield and the ship's deck as they sound (src/place-sound.js): the real desk and recordings on the sound chip in plain Node.
+// The first half counts and places; the second listens: the field round a jet that has rolled to a stop, against its engine.
+// usage: node tools/placetest.node.mjs
+import { spawnSync } from 'node:child_process';
+import { bench, levels, phone } from './soundchip.mjs';
+if (spawnSync('ffmpeg', ['-version']).status !== 0) { console.log('PASS (left out: there is no ffmpeg here to read the recordings with)'); process.exit(0); }
+let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+const { game } = await import('../src/game.js'), { SFX } = await import('../src/sounds.js'), { layoutBase } = await import('../src/base.js'), P = await import('../src/place-sound.js');
+const v = (x, y, z) => ({ x, y, z }), dt = 1 / 60;
+const { s, chip, step } = await bench({ store: { music: '0' } }), run = chip.run.bind(chip); s.level.voices = false;
+s.clips.ceiling += s.clips.total - 22e6;      // (the chip holds everything whole and in two channels: a phone's 22 MB are more here)
+const spot = { x: 32600, z: -900, height: 24, heading: 0.9 }, L = layoutBase(spot), base = { ...L, y: 24, length: 1000 };      // (across the edge of the world, so that the going round is tried too)
+const f = { pos: v(spot.x, 27, spot.z), forward: v(0, 0, -1), speed: 0, boost: 0, spool: 0, g: 1, agl: 3, floor: 0, highG: 0, aoa: 0, gear: 1, wheels: 1 };
+const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], ear = (x, y, z) => { m[12] = x; m[13] = y; m[14] = z; };
+const w = { flight: f, combat: { player: { dead: false, pos: f.pos }, enemies: [], friends: [], missiles: [], target: null, now: 0 }, camera: { matrixWorld: { elements: m } }, view: 'chase', started: true, input: null, film: false, scenery: { base, sky: 'noon', rain: 0 } };
+const heard = [], raw = s._note.bind(s); s._note = (k, n) => { raw(k, n); if (k === 'play') heard.push([n, s.clock]); };
+const quick = () => { chip.run = secs => { chip.frame += Math.round(secs * 44100 / 128); }; }, go = async (secs, each) => { for (let i = 0; i < secs * 60; i++) { each?.(i / 60); w.combat.now = s.clock; await step(dt, w); } };
+let ship = null; const lit = () => Object.fromEntries([...s.places.voices].map(([q, V]) => [q.name, { on: V.L.level, plays: V.L.name, side: V.L.side?.pan.value ?? 0, cut: V.L.dull?.frequency.value }]));
+quick();
+
+// ---- the field
+const shed = L.parts.find(p => p.kind === 'hangar'), at = (p, off, up = 2) => ear(p.x + off, p.y - p.h / 2 + up, p.z);
+at(shed, 60); await go(3); let l = lit();
+check('by the sheds they are heard', l.shedLoop?.on > 0.3 && l.shedLoop.plays === (SFX.shedLoop ? 'shedLoop' : 'hangarLoop'), JSON.stringify(l.shedLoop));
+check('...and they play', [...s.places.voices.values()].some(V => V.L.cur));
+check('...on their own side', l.shedLoop?.side < -0.4);
+check('nothing is asked for that has no recording', [...s.places.voices.values()].every(V => SFX[V.L.name]));
+at(shed, 60 - 65536); await go(2); check('the same when the world has gone round', lit().shedLoop?.on > 0.3);
+{ heard.length = 0; await go(60); const n = heard.length, same = heard.some((h, i) => i && h[0] === heard[i - 1][0] && !P.FIELD_NOW.some(q => q.or?.[0] === h[0])); check('now and then something happens there', n >= 5 && n <= 26 && !same, `${n} in a minute: ${[...new Set(heard.map(h => h[0]))].join(', ')}`); }
+{ let x = 0; const p0 = m[12]; await go(3, () => { x += 260 * dt; m[12] = p0 + 200 - x % 400; }); check('from a jet at 260 m/s the wind has it all', Object.values(lit()).every(q => q.on < 0.02)); at(shed, 60); await go(3); check('...and it is back when the ear stands still', lit().shedLoop?.on > 0.3); }
+w.view = 'cockpit'; await go(1); const inside = lit().shedLoop.on; w.view = 'chase'; await go(1); check('under the canopy there is less of it', inside < lit().shedLoop.on * 0.8);
+// a source somebody else has set down, that moves
+{ const pos = v(m[12] + 40, m[13], m[14]), q = s.places.from('truckLoop', pos, { or: ['rotorLoop', 0.5, 0.8], gone: 300 }); await go(2); const V = s.places.voices.get(q), one = V?.L.level, side = V?.L.side.pan.value; pos.x -= 80; await go(1); check('a truck set down by another part is followed', one > 0.2 && side > 0.5 && V.L.side.pan.value < -0.5); q.off(); await go(2); check('...and stops when it is taken away', V.L.level === 0 && !V.L.cur); }
+// ---- the recordings asked for take their own places on the day they come
+{ const made = { tannoy: 'gate', tannoyHome: 'gate', crewCheer: 'gulls', generatorLoop: 'rotorLoop', fieldDay: 'hangarLoop', fieldDusk: 'coldWind', shipHorn: 'gate', deckShout: 'gulls', catSteam: 'skim', wireBack: 'skim' };
+  for (const k in made) SFX[k] = { ...SFX[made[k]] };
+  const hut = L.parts.find(p => p.kind === 'hut'); at(hut, 40); await go(3); l = lit(); check('a recorded generator runs by the huts', l.generatorLoop?.on > 0.4, JSON.stringify(l.generatorLoop)); check('...the day has its own air', l.fieldDay?.on > 0.3 && !(l.fieldDusk?.on > 0));
+  w.scenery.sky = 'dusk'; await go(3); l = lit(); check('...and the evening', l.fieldDusk?.on > 0.3 && !(l.fieldDay?.on > 0)); w.scenery.sky = 'noon';
+  at(L.parts.find(p => p.kind === 'tower'), 60); heard.length = 0; const t0 = s.clock; s.event('landing:touch', { landed: true }); await go(6); const got = heard.filter(h => ['tannoyHome', 'crewCheer'].includes(h[0])); check('home: the loudspeaker says so, then the crew', got.length === 2 && got[0][0] === 'tannoyHome' && got[0][1] - t0 > 2, got.map(h => h[0] + ' ' + (h[1] - t0).toFixed(1)).join(', '));
+  // ---- the ship
+  const h = 0.6, c = Math.cos(h), n = Math.sin(h); ship = { on: true, pos: v(4000, 0, 9000), heading: h, body: { elements: [c, 0, -n, 0, 0, 1, 0, 0, n, 0, c, 0, 4000, 0, 9000, 1] } }; game.carrier = ship;
+  ear(4000, 22, 9000); f.pos.x = 4000; f.pos.z = 9000; await go(4); l = lit(); check('on the ship: wind, the island, the bow wave', l.deckWind?.on > 0.2 && l.islandLoop?.on > 0.3 && l.bowWash?.on > 0.05, Object.keys(l).join(', ')); check('the field is let go: only the ship has nodes now', [...s.places.voices.keys()].every(q => P.SHIP.includes(q)));
+  heard.length = 0; game.takeoff = { on: true }; w.film = true; await go(0.2); s.play('deckClunk', { pos: v(4000, 20, 8960), gain: 0.8, ref: 300 }); await go(1.5); s.play('catapult', { pos: v(4000, 20, 8960), ref: 400 }); await go(3); w.film = false; game.takeoff = null; const o = heard.map(x => x[0]); check('the shot: hooked, a shout, away, steam', o.indexOf('deckShout') > o.indexOf('deckClunk') && o.indexOf('catSteam') > o.indexOf('catapult') && o.includes('catSteam'), o.join(', '));
+  heard.length = 0; s.play('trap', { pos: v(4000, 20, 9080), ref: 300 }); await go(4); s.event('landing:touch', { landed: true, at: 'carrier' }); await go(6); const b = heard.map(x => x[0]); check('the wire is hauled in, and her horn at the end', b.includes('wireBack') && b.includes('shipHorn'), b.join(', '));
+  ear(4000, 3000, 30000); await go(4); check('far off nothing is left: no sounds, no nodes', s.places.voices.size === 0); game.carrier = null; for (const k in made) delete SFX[k]; }
+
+// ---- listening: how loud each place is round a jet that has rolled to a stop, with what is recorded today
+chip.run = run; chip.tap('out', s.out); chip.tap('engine', s.bus.engine); s.rolling = 1;
+const last = (x, a, b) => { const n = x.L.length, cut = c => c.subarray(n - Math.round(a * 44100), n - Math.round(b * 44100)); return phone({ L: cut(x.L), R: cut(x.R) }); }, avg = x => { const l = levels(x); return l.reduce((q, y) => q + y, 0) / l.length; };
+const places = { field: () => { const c = L.at(-120, -60); f.pos.x = c.x; f.pos.z = c.z; ear(c.x + 12, 27, c.z); }, ship: () => { game.carrier = ship; f.pos.x = 4000; f.pos.z = 9040; ear(4010, 22, 9050); } }, usual = s.places.update.bind(s.places);
+for (const n in places) {
+  places[n](); chip.take('out'); f.speed = 40; await go(2.5); const rolling = avg(last(chip.take('out'), 1, 0)); f.speed = 0; await go(9); const dropped = s.clips.dropped; await go(3); const stood = avg(last(chip.take('out'), 3, 0)), lost = s.clips.dropped - dropped;
+  s.places.update = () => {}; for (const V of s.places.voices.values()) s._loop(V.L, 0, 1, s.ctx.currentTime); await go(3); const bare = avg(last(chip.take('out'), 2, 0)); s.places.update = usual;
+  console.log(`${n}, through a phone: rolling ${rolling.toFixed(1)} LUFS, stopped ${stood.toFixed(1)}, the same without the place ${bare.toFixed(1)}; clips let go in three seconds: ${lost}`);
+  check(`${n}: stopped, the engine sinks to an idle`, bare < rolling - 6); check(`${n}: the place is heard round it, and no louder than it should be`, stood > bare + 1.5 && stood < bare + 8, (stood - bare).toFixed(1) + ' dB'); check(`${n}: the store does not chase its tail`, lost < 6);
+}
+console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
