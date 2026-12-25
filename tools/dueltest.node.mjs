@@ -47,5 +47,13 @@ for (const level of ['easy', 'normal', 'hard']) {
   for (let i = 0; i < 60 * 30 && e.alive; i++) { pilot(F, 'cruise'); step(F); if (e.prey) off++; }
   check('with a wingman about he is still after the player', off === 0);
 }
+{ // round 12: followed by a pilot who sits behind him and never shoots, each of the rivals finds an answer, his own, and gets his shots; and none is over in a moment
+  const { duel: rival } = await import('./rivalwatch.node.mjs'), { RIVALS } = await import('../src/mission-rivals.js');
+  const want = { 'Magpie': 'over', 'Tollgate': 'toll', 'Wren': 'low', 'Lamplighter': 'stop', 'Daybreak': 'sun', 'Old Seven': 'cloud' };
+  for (const r of RIVALS) {
+    const A = [0, 1].map(i => rival(r, 'normal', 'behind', 700 + i * 31, 80)), did = A.flatMap(x => x.F.combat.news.filter(n => n[0] === 'ace:answer').map(n => n[2])), shots = A.reduce((a, x) => a + x.shots, 0), gun = A.reduce((a, x) => a + x.gun, 0);
+    check(`${r.name}: his answer to being followed is his own, and he gets a shot`, did.length > 1 && did.every(d => d === want[r.name]) && shots + (gun > 1 ? 1 : 0) >= 2, `${did.length} times '${did[0]}', ${shots} missiles, ${gun} gun hits in ${Math.round(A[0].secs + A[1].secs)} s`);
+  }
+}
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed');
 process.exit(fails ? 1 : 0);

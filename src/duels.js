@@ -56,10 +56,10 @@ export function spawnAce(C, o = {}) {
   const trick = TRICKS.includes(o.trick) ? o.trick : e.trick, i = TRICKS.indexOf(trick);
   e.ace = {
     name: o.name ?? 'Ace', trick, second: TRICKS.includes(o.second) ? o.second : TRICKS[(i + 1) % TRICKS.length], last: ENDS.includes(o.last) ? o.last : ENDS[i],
-    skill, flares: o.flares ?? 4 + Math.round(skill), voice: o.voice ?? null, phase: 1, since: C.now, gun: skill >= 3 && o.gun !== false, gunT: 3, clear: 0, style: ANSWERS.includes(o.style) ? o.style : STYLE[o.aircraft] ?? BY_TRICK[trick], dry: 0, n: 0, twice: false, did: '', didT: 0, rush: 1.1, hx: 0, hy: 0, hz: 0, tollT: 2, tollN: 0, den: o.route ? { wait: 9, in: 0, t: 0 } : null,
+    skill, flares: o.flares ?? 4 + Math.round(skill), voice: o.voice ?? null, phase: 1, since: C.now, gun: skill >= 3 && o.gun !== false, gunT: 3, clear: 0, style: ANSWERS.includes(o.style) ? o.style : STYLE[o.aircraft] ?? BY_TRICK[trick], dry: 0, n: 0, twice: false, eased: false, did: '', didT: 0, rush: 1.1, hx: 0, hy: 0, hz: 0, tollT: 2, tollN: 0, den: o.route ? { wait: 9, in: 0, t: 0 } : null,
   };
   // (his own numbers: a copy of the ace's, so that running out of flares is his affair alone)
-  e.k = { ...A, name: e.ace.name, tag: String(o.tag ?? e.ace.name).toUpperCase(), armour: o.armour ?? 420, turn: A.turn * (0.92 + 0.2 * s), speed: A.speed * (0.97 + 0.07 * s), spoof: 0.5 + 0.2 * s, fire: 0.9 - 0.4 * s, jink: 1.25 + 0.2 * s, shade: 1, score: o.score ?? 1000 };
+  e.k = { ...A, name: e.ace.name, tag: String(o.tag ?? e.ace.name).toUpperCase(), armour: o.armour ?? 420, turn: A.turn * (0.92 + 0.2 * s), speed: A.speed * (0.97 + 0.07 * s), spoof: 0.5 + 0.2 * s, fire: 1.1 - 0.5 * s, jink: 1.25 + 0.2 * s, shade: 1, score: o.score ?? 1000 };
   e.score = e.k.score; e.hp = e.maxHp = Math.round(e.k.armour * C.level.armour); e.trick = trick;
   e.cooldown = (o.hold ?? 4) + Math.random() * 1.5;          // (he comes in shooting: the first pass is a duel of nerves)
   e.speed = 285 * e.k.speed; e.turn = 24.5 * Math.PI / 180 * e.k.turn;
@@ -95,7 +95,9 @@ export function aceStep(C, e, dt, dist) {
     if (C.target === e) { C.lock = 0; C.locked = false; }
     if ((A.clearT = (A.clearT ?? 0) - dt) <= 0) { A.clearT = 0.4; C._flares(e.pos, e.vel, 2); }
   }
-  if (C.threat?.by === e) A.dry = 0; else if (dist < 6000 && !A.did && !P.dead) A.dry += dt;          // (how long he has gone without a lock: see aceAnswer)
+  if (C.threat?.by === e) A.dry = 0; else if (dist < 6000 && !A.did && !P.dead) A.dry += _p.subVectors(e.pos, P.pos).dot(P.fwd) > 0.5 * dist ? dt : dt * 0.3;          // (how long he has gone without a lock, with the player after him above all: see aceAnswer)
+  // (he has just hit the player: the easier of them give him a moment to find his feet)
+  if (C.restAt > C.now) { if (!A.eased) { A.eased = true; A.dry = 0; e.cooldown = Math.max(e.cooldown, C.fair.rest + (5 - A.skill) * 2); } } else A.eased = false;
   // his flares are numbered, and when they are gone nothing pulls a missile off him any more
   if (e.flared === 1 && !A.used) { A.used = true; aceFlare(C, e); }
   else if (e.flared === 0) { A.used = false; if (!A.flares) e.k.spoof = 0; }
@@ -114,7 +116,7 @@ export function aceStep(C, e, dt, dist) {
 }
 // He has gone too long without a shot: his answer. Called for each named ace every step he is free to fly as he likes; writes the goal and
 // returns the speed he wants, or 0 (nothing now). A.rush: how much harder than usual he turns while it lasts.
-const patience = (C, A) => (10 - 1.2 * A.skill) * (PATIENCE[C.level.id] ?? 1);
+const patience = (C, A) => Math.max(3.5, 13 - 1.9 * A.skill) * (PATIENCE[C.level.id] ?? 1);
 export function aceAnswer(C, e, dt, toP, dist, goal) {
   const A = e.ace, P = C.player;
   if (P.dead || e.role) { A.did = ''; A.dry = 0; return 0; }
