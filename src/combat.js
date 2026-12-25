@@ -4,6 +4,7 @@ import { ENEMY_KINDS, MISSILE_KINDS, buildEnemyShape, enemyAnchors as shapeAncho
 import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
 import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, STAND_IN, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { PILOTS, TRICKS, choose, begin, fly, bracket } from './pilots.js';
+import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing } from './big-foes.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
@@ -149,6 +150,7 @@ export class Combat {
     this.weapon = 'standard';
     this.rounds = {};                 // rounds left for each special weapon
     this.sp = { ready: 0, burst: 0, burstT: 0, shot: 0, locks: 0, salvo: [], cands: [] };
+    this.drop = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: -1, target: null }; this.beam = newBeam();          // the glide bomb's circle; the beam (new-weapons.js)
     this.lastKill = { kind: 'fighter', score: 0, how: '' };      // the jet a 'kill' news is about
     // the land: (x, z) => metres of ground above the sea there, and (a, b) => is land in the way between two points.
     // The arsenal sets both from the scenery; with neither, the world is open sea.
@@ -246,6 +248,7 @@ export class Combat {
     // (the player's own jet, as the thing its pieces are thrown from when it is shot down)
     this.mine = { kind: 'player', k: KINDS.fighter, size: 1, pos: flight.pos, vel: this.player.vel, quat: flight.quat };
     this.tracers = new Tracers(96);            // the player's gun, and the ships' and bombers'
+    this.beamMesh = new BeamMesh();
     this.fleet = new Fleet(far);
     this.outposts = new Outposts(far);
     // the enemy's missiles at the player (see FAIR in weapon-data.js): who is locking on to the player now, or null;
@@ -261,8 +264,9 @@ export class Combat {
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
-    jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh);
+    jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh, this.beamMesh.mesh);
   }
+  _steer(dir, want, most) { steer(dir, want, most); }          // (for new-weapons.js)
 
   get alive() { let n = 0; for (const e of this.enemies) if (e.alive && !e.ship) n++; return n; }          // enemy jets left
   get shipsAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.ship && !e.site) n++; return n; }    // ships afloat
@@ -376,6 +380,7 @@ export class Combat {
     for (const b of this.flak) b.t = 0;
     P.rails[0] = P.rails[1] = 0; P.railT.length = 0; this.railN = -1; this.gunWarm = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
+    Object.assign(this.beam, { left: 0, on: null, near: null, held: 0, heat: 0 });
     this.wave = 0; this.waveTimer = 3.5; this.alarm = false; this.siteAlarm = false; this.jammer = null; this.targetJammed = false;
     this.threat = null; this.restAt = 0; this.clearAt = 0; P.flareAt = 0; P.flareNo = 0; P.flareUntil = 0; this.effort = 0;
     this._rearm();
@@ -408,7 +413,8 @@ export class Combat {
     for (const f of this.friends) if (f.alive || f.fall > 0) f.pos.add(v);
     for (const b of this.bits) if (b.alive) b.pos.add(v);
     for (const b of this.flak) if (b.t > 0) b.pos.add(v);
-    for (const m of this.missiles) if (m.alive) m.pos.add(v);
+    for (const m of this.missiles) if (m.alive) { m.pos.add(v); if (m.bomb) m.aimAt.add(v); }
+    this.beam.from.add(v); this.beam.to.add(v);
     for (const p of this.parts) if (p.alive) p.pos.add(v);
     this.ribbons.shift(v); this.trails.shift(v); this.tracers.shift(v);
   }
@@ -1185,9 +1191,10 @@ export class Combat {
     if (!t) { this.targetJammed = false; return; }
     _a.subVectors(t.pos, P.pos);
     const dist = _a.length(), cos = _a.dot(P.fwd) / Math.max(dist, 1);
+    // (the bomb and the beam find their own: nothing to lock)
     // a lock needs the target in front, in range, and not hidden by cloud; how far and how wide is up to the
     // weapon the fire control is set to (unguided rockets do not lock at all)
-    const A = this.aim, reach = A.lock === 'none' ? 0 : A.range;
+    const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? A.range : 0;
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
     this.targetHidden = near && this.world.cloudBetween(P.pos, t.pos) > 1.1;
@@ -1271,10 +1278,12 @@ export class Combat {
   // Fire the special weapon. A salvo or a burst leaves the jet a round at a time over the next few frames.
   fireSpecial() {
     const P = this.player, W = this.special, S = this.sp, left = this.rounds[W.id];
-    if (P.dead || S.burst > 0 || this.now < S.ready) return false;
+    if (P.dead || S.burst > 0 || this.now < S.ready || this.beam.left > 0) return false;
     if (left <= 0) { this.toast(`${W.name} empty`, 'info'); this.emit('empty', W.id); return false; }
     S.salvo.length = 0;
-    if (W.lock === 'multi') {
+    if (W.lock === 'beam') { this.rounds[W.id]--; beamFires(this, W); this.emit('special', W.id, 1); return true; }
+    if (W.lock === 'ground') S.burst = 1;
+    else if (W.lock === 'multi') {
       const most = Math.min(W.targets, left);
       if (this.locked && this.target?.alive) S.salvo.push(this.target);          // the chosen target leads the salvo
       for (const e of this.enemies) if (e.alive && e.spLock >= 1 && e !== this.target && S.salvo.length < most) S.salvo.push(e);
@@ -1319,6 +1328,7 @@ export class Combat {
       if (this.rounds[W.id] <= 0) { S.burst = 0; break; }
       this.rounds[W.id]--;
       if (W.lock === 'none') { this._rocket(W, i, side); continue; }
+      if (W.lock === 'ground') { bombAway(this, W); continue; }
       const t = S.salvo[i] ?? null;
       const m = this._offRail(this._launch(this._rail(side * (3.4 - (i >> 1) * 1.3), -0.75, 0.6, W.id, W.reload), P.fwd, P.speed + 60, t && t.alive ? t : null, true));
       if (m) { m.max = W.speed; m.turn = W.turn; m.seek = Math.cos(W.seek); m.life = W.life; m.fuse = W.fuse; m.dmg = W.damage; m.shape = W.shape ?? 'short'; }
@@ -1334,7 +1344,7 @@ export class Combat {
   _rocket(W, i, side) {
     const m = this.missiles.find(x => !x.alive), P = this.player, f = this.flight, S = this.sp;
     if (!m) return;
-    Object.assign(m, { alive: true, quiet: false, by: null, speed: P.speed + 300, target: null, mine: true, max: W.speed, turn: 0, seek: 1, life: W.life, fuse: W.fuse, age: 0, prev: 1e9, spoof: false, dmg: W.damage, prox: W.fuse, shape: W.shape ?? 'rocket', drop: 0, lit: true });
+    Object.assign(m, { alive: true, quiet: false, by: null, bomb: null, speed: P.speed + 300, target: null, mine: true, max: W.speed, turn: 0, seek: 1, life: W.life, fuse: W.fuse, age: 0, prev: 1e9, spoof: false, dmg: W.damage, prox: W.fuse, shape: W.shape ?? 'rocket', drop: 0, lit: true });
     m.pos.copy(this._rail(side * (2.3 + (i >> 1) * 0.45), -0.95, -1.5, W.id, 0));          // (rockets come from pods: no missile leaves the rail)
     m.dir.copy(S.aim ?? P.fwd).addScaledVector(f.right, rnd(W.spread)).addScaledVector(f.up, rnd(W.spread)).normalize();
     m.ribbon = this.ribbons.open(1.3, 0.2, 1.5, 0.45);
@@ -1493,6 +1503,7 @@ export class Combat {
       const F = this.fair, d = _t.subVectors(this.player.pos, pos).length(), rec = this.player.vel.dot(_t) / Math.max(d, 1);
       m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.eta = m.due - this.now;
     }
+    m.bomb = null;
     m.ribbon = this.ribbons.open(5, 0.35, mine ? 2.6 : 3.4, 0.6);
     m.quiet = quiet; m.by = by;          // (by: the friend that fired it)
     this.emit(quiet ? 'friend:launch' : 'launch', m);
@@ -1579,7 +1590,7 @@ export class Combat {
   _light(m) {
     m.lit = true; m.drop = 0; m.speed += KICK;
     m.ribbon = this.ribbons.open(5, 0.35, m.mine ? 2.6 : 3.4, 0.6);
-    this._spawn('flash', _a.copy(m.pos).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7)), 0, 0, 0, 0.1, 1.2, 5);
+    if (!m.bomb) this._spawn('flash', _a.copy(m.pos).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7)), 0, 0, 0, 0.1, 1.2, 5);
     this.emit('light', m);
   }
 
@@ -1598,6 +1609,7 @@ export class Combat {
       if (m.drop <= 0) this._light(m);
       return;
     }
+    if (m.bomb) { bombFlies(this, m, dt); return; }
     m.age += dt; m.life -= dt;
     const t = m.target, P = this.player;
     if (t) {
@@ -1737,7 +1749,7 @@ export class Combat {
       // take what stands close by with them
       const k = e.k;
       e.sink = k.burn; e.wreck = true; e.smokeT = 0; e.pops = k.chain ? 4 : 0; e.timer = 0.35;
-      this.explode(_c.copy(e.pos).setY(e.pos.y + 4), k.blast);
+      this.groundBlast(_c.copy(e.pos).setY(e.pos.y + 4), k.blast);
       // (a friend's is the friend's, as with a jet: 'kill' says 'friend', then 'friend:kill'; look at e.site / e.ship for what it was)
       if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
@@ -1750,7 +1762,7 @@ export class Combat {
     if (e.ship) {
       // a ship does not vanish: it burns, rolls over and goes down (see _sinking)
       e.sink = SINK; e.smokeT = 0; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
-      this.explode(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2.2);
+      this.groundBlast(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2, true);
       if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
       this.emit('kill', this.shipsAlive, how, e);          // (for a ship, the number is the ships still afloat)
@@ -2270,13 +2282,30 @@ export class Combat {
     }
   }
 
+  // An explosion on the land or the sea (sea: true), k times the usual size: the same blast as in the air, and what the
+  // ground adds to it. On land a skirt of dust thrown out low all round, a column of smoke that goes on climbing and
+  // clods that arc out and fall; on the sea a white column that goes up, hangs and drops back, and a ring of foam.
+  groundBlast(pos, k = 1, sea = false) {
+    this.explode(pos, k);
+    const far = pos.distanceToSquared(this.player.pos) > 49e6, n = far ? 6 : 11, turn = Math.random() * 6;
+    for (let i = 0; i < n; i++) {
+      const a = turn + i / n * Math.PI * 2, v = (34 + Math.random() * 16) * Math.sqrt(k);
+      this._spawn(sea ? 'foam' : 'dust', pos, Math.cos(a) * v, 3 + Math.random() * 4, Math.sin(a) * v, sea ? 1.7 + Math.random() * 0.6 : 3 + Math.random() * 1.6, 6 * k, (sea ? 18 : 27) * k);
+    }
+    for (let i = 0, c = far ? 3 : 5; i < c; i++) {
+      if (sea) this._spawn('spout', pos, rnd(7), (26 + i * 13) * Math.sqrt(k), rnd(7), 2.2 + i * 0.25, 7 * k, (13 + i * 2) * k);
+      else this._spawn('soot', pos, rnd(6), 16 + i * 11, rnd(6), 5 + Math.random() * 2, 8 * k, (22 + i * 5) * k);
+    }
+    if (!far && !sea) for (let i = 0; i < 8; i++) { const a = Math.random() * 6.3, v = 25 + Math.random() * 45; this._spawn('clod', pos, Math.cos(a) * v, 35 + Math.random() * 50, Math.sin(a) * v, 1.6 + Math.random(), 1.6 * k, 1 * k); }
+  }
+
   _particles(dt) {
     for (const p of this.parts) {
       if (!p.alive) continue;
       p.age += dt;
       if (p.age >= p.life || (p.pos.y < 2 && p.kind !== 'soot')) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); continue; }
-      if (p.kind === 'flare') p.vel.y -= 14 * dt; else if (p.kind === 'wreck') p.vel.y -= 16 * dt; else if (p.kind === 'bit' || p.kind === 'ember') p.vel.y -= 30 * dt;
-      const drag = p.kind === 'boil' || p.kind === 'soot' ? 1.5 : p.kind === 'ember' ? 0.35 : p.kind === 'smoke' || p.kind === 'flak' || p.kind === 'fire' || p.kind === 'puff' ? 1.6 : p.kind === 'flare' ? 0.5 : p.kind === 'bit' ? 0.8 : p.kind === 'wreck' ? 0.12 : 0;
+      if (p.kind === 'flare') p.vel.y -= 14 * dt; else if (p.kind === 'wreck') p.vel.y -= 16 * dt; else if (p.kind === 'bit' || p.kind === 'ember' || p.kind === 'clod' || p.kind === 'spout') p.vel.y -= 30 * dt;
+      const drag = p.kind === 'boil' || p.kind === 'soot' ? 1.5 : p.kind === 'ember' ? 0.35 : p.kind === 'smoke' || p.kind === 'flak' || p.kind === 'fire' || p.kind === 'puff' || p.kind === 'dust' || p.kind === 'foam' ? 1.6 : p.kind === 'clod' ? 0.25 : p.kind === 'flare' ? 0.5 : p.kind === 'bit' ? 0.8 : p.kind === 'wreck' ? 0.12 : 0;
       p.vel.multiplyScalar(Math.exp(-drag * dt));
       p.pos.addScaledVector(p.vel, dt);
       if (p.kind === 'soot' || p.kind === 'boil') { const w = this.ribbons.wind; p.pos.x += w.x * dt; p.pos.y += (w.y + 2.5) * dt; p.pos.z += w.z * dt; }          // (off on the wind, and still climbing: it is hot)
@@ -2316,6 +2345,7 @@ export class Combat {
     this._targeting(dt);
     this._multiLock(dt);
     this._feedBurst(dt);
+    dropStep(this); beamStep(this, dt);
     this._railsNow();
     this._gun(dt, input);
     for (const m of this.missiles) if (m.alive) this._missile(m, dt);
@@ -2392,6 +2422,7 @@ export class Combat {
     this.outposts.begin();
     for (const e of this.enemies) if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e);
     this.outposts.finish();
+    this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
 
     const S = this.sprites;
@@ -2444,7 +2475,7 @@ export class Combat {
     }
     for (const b of this.bits) if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16);
     for (const m of this.missiles) {
-      if (!m.alive || !m.lit) continue;          // (one still falling clear of its rail has not lit)
+      if (!m.alive || !m.lit || m.bomb) continue;          // (one still falling clear of its rail has not lit)
       _a.copy(m.pos).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
       S.add(_a, clamp(_a.distanceTo(cam) * 0.0022, 0.8, 16), 30, 17, 6, 0, 0, 0);
     }
@@ -2490,6 +2521,10 @@ export class Combat {
         const k = 1 - t * t, w = Math.max(size, p.pos.distanceTo(cam) * 0.0024);          // (only the middle of a glow is bright: this is about a pixel)
         S.add(p.pos, w, 40 * k, 19 * k, 4.5 * k, 0, p.seed, 0); S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       }
+      else if (p.kind === 'dust') S.add(p.pos, size, 0, 0, 0, 0.6 * Math.min(1, t * 9) * Math.pow(1 - t, 1.3), p.seed + p.age * 0.03, 1, 0.5);
+      else if (p.kind === 'foam') S.add(p.pos, size, 0, 0, 0, 0.5 * Math.min(1, t * 9) * Math.pow(1 - t, 1.2), p.seed, 1, 1);
+      else if (p.kind === 'spout') S.add(p.pos, size, 0, 0, 0, 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9), p.seed + p.age * 0.05, 1, 1);
+      else if (p.kind === 'clod') S.add(p.pos, size, 0, 0, 0, 0.95 * (1 - t * t * t), p.seed, 0.7, 0.1);
       else if (p.kind === 'puff') S.add(p.pos, size, 0, 0, 0, 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2), p.seed, 1, 1);
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); S.add(p.pos, Math.max(size, p.pos.distanceTo(cam) * 0.003), 38 * k, 26 * k, 12 * k, 0, p.seed, 0); }
       else if (p.kind === 'spark') { const k = 1 - t; S.add(p.pos, size, 30 * k, 20 * k, 8 * k, 0, p.seed, 0); }

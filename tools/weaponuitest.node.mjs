@@ -52,7 +52,7 @@ on('level:change', l => news.push(['level', l]));
 const { install } = await import('../src/arsenal.js');
 install(game);
 const A = game.arsenal, row = page['row-level'].buttons, pressedLevel = () => row.filter(b => b.attrs['aria-pressed'] === 'true').map(b => b.dataset.level).join();
-check('the arsenal is published', A && A.weapons.length === 3 && A.weapons.cinder.name === 'Cinder' && A.kinds.includes('heavy') && A.kinds.ace.armour === 160 && typeof A.select === 'function' && typeof A.setLevel === 'function');
+check('the arsenal is published', A && A.weapons.length === 5 && A.weapons.cinder.name === 'Cinder' && A.kinds.includes('heavy') && A.kinds.ace.armour === 160 && typeof A.select === 'function' && typeof A.setLevel === 'function');
 check('it starts as the player left it', A.current.id === 'cinder' && A.level === 'hard' && combat.level.id === 'hard' && pressedLevel() === 'hard', `${A.current.id}, ${A.level}`);
 check('the buttons, the readout line and the difficulty row are shown', !page.special.hidden && !page.swap.hidden && !page['s-sp'].hidden && !page['row-level'].hidden);
 check('the readout names the weapon and its rounds', page['s-sp'].kids[0].textContent === 'Cinder' && page['s-sp'].kids[1].textContent === 36 && page.special.kids[1].textContent === 36);
@@ -70,7 +70,7 @@ news.length = 0;
 pressed.special(); step();
 check('while flying it selects the special weapon', combat.weapon === 'special' && A.selected === 'special' && page.missile.textContent === 'Cinder' && document.body.classList.contains('sp-on') && page.special.attrs['aria-pressed'] === 'true' && news.at(-1).join() === 'weapon,cinder,special,36', JSON.stringify(news));
 check('and says so', toasts.at(-1) === 'Cinder selected', toasts.at(-1));
-pressed.swap(); step();
+pressed.swap(); pressed.swap(); pressed.swap(); step();          // (past the two of round 10)
 check('Swap carries the next one and remembers it', A.current.id === 'quartet' && saved.get('special') === 'quartet' && page['s-sp'].kids[0].textContent === 'Quartet' && page.missile.dataset.sp === 'wait', page.missile.dataset.sp);
 check('and says what it is, in few enough words for a narrow screen', toasts.at(-1) === 'Quartet: locks four at once' && A.weapons.every(w => `${w.name}: ${w.hint}`.length <= 30), toasts.at(-1));
 step(1.2);

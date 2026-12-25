@@ -5,6 +5,8 @@
 import { buildPlume } from './plume.js';
 import { game, on, emit } from './game.js';
 import { SPECIALS, KINDS, LEVELS, SHIPS, SITES, LINES, waveMix, upgradeInfo } from './weapon-data.js';
+import { installMarks } from './weapon-marks.js';
+import { installJam } from './jam-show.js';
 import { installWarning } from './warning.js';
 import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
 
@@ -127,10 +129,11 @@ export function install() {
     }
     if (shown.ammo !== ammo) { shown.ammo = ammo; el.count.textContent = ammo; el.lineCount.textContent = ammo; }
     // how far through its reload it is, in twentieths so the bar is not rewritten every frame
-    const fill = ammo > 0 ? Math.round(clamp(1 - (S.ready - combat.now) / W.reload, 0, 1) * 20) / 20 : 0;
+    // (a beam's bar is how cold it is)
+    const fill = ammo > 0 || combat.beam.left > 0 ? Math.round(clamp(W.lock === 'beam' ? 1 - combat.beam.heat : 1 - (S.ready - combat.now) / W.reload, 0, 1) * 20) / 20 : 0;
     if (shown.fill !== fill) { shown.fill = fill; el.rail.style.setProperty('--f', fill); }
     // what the fire button should look like while the special weapon is selected
-    const state = ammo <= 0 ? 'empty' : fill < 1 || S.burst > 0 ? 'wait' : (W.lock === 'multi' ? S.locks > 0 : W.lock === 'single' && combat.locked) ? 'lock' : 'ready';
+    const state = combat.beam.left > 0 ? 'lock' : ammo <= 0 ? 'empty' : fill < 1 || S.burst > 0 ? 'wait' : (W.lock === 'multi' ? S.locks > 0 : W.lock === 'ground' ? combat.drop.target : W.lock === 'beam' ? combat.beam.near : W.lock === 'single' && combat.locked) ? 'lock' : 'ready';
     if (shown.state !== state) { shown.state = state; ui.fire.dataset.sp = state; }
     // tell the other parts: a different weapon, the other one selected, or rounds used or refilled
     if (news) emit('weapon:change', { id: W.id, name: W.name, ammo, selected: combat.weapon });
@@ -196,7 +199,8 @@ export function install() {
   on('multilock', n => { game.sound?.beep(1500 + n * 180, 0.05, 0.14); if (n >= 2) say('bMulti', { pri: 3, every: 20, ttl: 2 }); });
 
   // ---- sounds and radio lines for the weapons, the kinds of enemy and the ships (each held back so it does not nag)
-  on('special', id => { if (id === 'cinder') play('rockets'); else if (id === 'sunlance') play('launchBig'); });
+  on('special', id => { if (id === 'cinder') play('rockets'); else if (id === 'sunlance') play('launchBig'); else if (id === 'millstone') { play('switch'); fx('bombDrop', null, { gain: 0.8 }); } });
+  installMarks(game, { label, line, play, fx });          // (src/weapon-marks.js: the bomb's circle and the beam's ring, and their sounds)
   on('empty', () => say('bEmpty', { pri: 4, every: 8, ttl: 3 }));
   on('range', () => say('bRange', { pri: 3, every: 10, ttl: 2 }));
   on('crash', () => say('bTerrain', { pri: 6, every: 8, ttl: 2 }));
@@ -209,7 +213,7 @@ export function install() {
   // (two effects asked for in round 4, silent until they are recorded: a jet coming apart, and the clunk and
   // rush of the player's own missile lighting under the wing)
   on('breakup', e => fx('breakUp', null, { pos: e?.pos, gain: 1, ref: 1200 }));
-  on('light', m => { if (m?.mine) fx('motorLight', null, { gain: 0.7 }); });
+  on('light', m => { if (m?.mine && !m.bomb) fx('motorLight', null, { gain: 0.7 }); });
   on('lockLost', () => radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }));
   on('lockBroken', () => { radio('eAceBreak', { pri: 3, every: 20, wait: 0.4, ttl: 3 }); radio('bLockLost', { pri: 3, every: 6, ttl: 1.5 }); });
   on('hit', (damage, why) => { if (why === 'gun' && damage < 100) radio('bFire', { pri: 5, every: 12, ttl: 2 }); });
@@ -217,6 +221,7 @@ export function install() {
   const FIRST = { ace: 'mAces', heavy: 'mHeavy', drone: 'mDrones' }, met = new Set();
   on('wave', wave => {
     for (const [kind] of waveMix(wave)) {
+      if (kind === 'gunship' && !met.has(kind)) { met.add(kind); radio('mGunship', { pri: 5, every: 90, wait: 3, ttl: 9 }); }
       if (!FIRST[kind] || met.has(kind)) continue;
       met.add(kind);
       say(FIRST[kind], { pri: 5, every: 90, wait: 3, ttl: 9 });
@@ -341,6 +346,7 @@ export function install() {
     }
     g.font = FONT; g.textAlign = 'center';
   });
+  installJam(game, { label, radio });          // (src/jam-show.js: a jammer's noise, and which one to hit)
   const warning = installWarning(game, { label, radio });          // (src/warning.js: a lock, a missile, no flares, and the lesson)
   const orderSay = { text: '', more: '', both: null, until: 0, x: -1, y: 0 };
   // (more: a second thing to say, on a line of its own under the first. Where the readout row is on the page is

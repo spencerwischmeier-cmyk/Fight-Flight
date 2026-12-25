@@ -55,5 +55,5 @@ export function effect(id, level, fly) {
 
 // ---- special weapons. The arsenal part owns the weapons themselves (game.arsenal.weapons); the hangar only
 // prices them, by their place in that list: the first is free, the rest are bought.
-export const WEAPON_PRICES = [0, 2000, 3000, 4000];
+export const WEAPON_PRICES = [0, 2000, 3000, 4000, 6000];
 export const weaponPrice = index => WEAPON_PRICES[Math.min(Math.max(0, index | 0), WEAPON_PRICES.length - 1)];
