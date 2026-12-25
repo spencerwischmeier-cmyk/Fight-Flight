@@ -657,8 +657,9 @@ export function install() {
   // Nobody starts near either, so the parts are built one a frame when somebody comes, or all at once if a flight begins there.
   const SPLIT = 5, BESIDE = 260;
   const splitUp = (it, name, blank) => {
-    const isl = it.isl, S = isl.n / SPLIT;
-    it.parts = [];
+    const isl = it.isl, S = isl.n / SPLIT, far = new THREE.Mesh(blank(), it.mesh.material);
+    far.name = name + ' far parts'; far.visible = far.frustumCulled = false; jet.scene.add(far);
+    it.parts = []; it.joined = { mesh: far, key: -1, list: null };
     for (let q = 0; q < SPLIT * SPLIT; q++) {
       const i = (q % SPLIT) * S, j = Math.floor(q / SPLIT) * S, m = new THREE.Mesh(blank(), it.mesh.material);
       m.name = name + ' ' + q; m.visible = false; jet.scene.add(m);
@@ -669,15 +670,40 @@ export function install() {
     if (o[key]?.userData.step === step) { reshade(o[key], it.shade); return; }
     o[key]?.dispose(); o[key] = landGeometry(it.isl, it.shade, step, part, skirt); o[key].userData.step = step;
   };
-  const partTasks = it => it.parts.flatMap(q => [() => remake(it, q, 'fine', 1, q.at, 140), () => { remake(it, q, 'rough', 2, q.at, 140); remake(it, q, 'bare', 3, q.at, 140); }]);
+  const partTasks = it => it.parts.flatMap(q => [() => remake(it, q, 'fine', 1, q.at, 140), () => { remake(it, q, 'rough', 2, q.at, 140); remake(it, q, 'bare', 3, q.at, 140); }]).concat(() => joinFar(it));
+  // The far parts (`bare`) are one mesh, so one draw call for up to twenty-five of them: their corners stand one after the other in `it.joined`,
+  // and the list of triangles is written again when a part joins or leaves them, which is once in several seconds of flight (30 KB at most).
+  const joinFar = it => {
+    const G = it.parts.map(q => q.bare), sum = (n, f) => n + f, corners = G.map(g => g.attributes.position.count).reduce(sum, 0), triples = G.map(g => g.index.count).reduce(sum, 0);
+    const F = it.joined, old = F.mesh.geometry;
+    const all = (name, Kind, size, unit) => { const a = new Kind(corners * size); let o = 0; for (const g of G) { a.set(g.attributes[name].array, o); o += g.attributes[name].array.length; } return new THREE.BufferAttribute(a, size, unit); };
+    F.key = -1;
+    if (F.list && old.attributes.position.count === corners) { old.setAttribute('aShade', all('aShade', Uint8Array, 2, true)); return; }      // (only the light has changed)
+    const g = new THREE.BufferGeometry(), Kind = corners > 65535 ? Uint32Array : Uint16Array;
+    g.setAttribute('position', all('position', Float32Array, 3)); g.setAttribute('normal', all('normal', Float32Array, 3)); g.setAttribute('aShade', all('aShade', Uint8Array, 2, true));
+    if (G[0].attributes.aIce) g.setAttribute('aIce', all('aIce', Uint8Array, 1, true));
+    let o = 0; F.list = G.map(a => { const from = o, to = Kind.from(a.index.array, v => v + from); o += a.attributes.position.count; return to; });
+    g.setIndex(new THREE.BufferAttribute(new Kind(triples), 1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
+    old.dispose(); F.mesh.geometry = g;
+  };
   const showParts = (it, c, near, full, half) => {
-    const p = it.mesh.position;
+    const p = it.mesh.position, F = it.joined;
+    let key = 0, bit = 1;
     for (const q of it.parts) {
-      q.mesh.visible = near && q.fine.index.count > 0; if (!q.mesh.visible) continue;
-      q.mesh.position.copy(p);
-      const d = Math.hypot(Math.max(Math.abs(c.dx + q.x) - q.half, 0), Math.max(Math.abs(c.dz + q.z) - q.half, 0));
-      q.mesh.geometry = d < full ? q.fine : d < half ? q.rough : q.bare;
+      q.mesh.visible = near && q.fine.index.count > 0;
+      if (q.mesh.visible) {
+        q.mesh.position.copy(p);
+        const d = Math.hypot(Math.max(Math.abs(c.dx + q.x) - q.half, 0), Math.max(Math.abs(c.dz + q.z) - q.half, 0));
+        if (d >= half) { key |= bit; q.mesh.visible = false; } else q.mesh.geometry = d < full ? q.fine : q.rough;
+      }
+      bit <<= 1;
     }
+    F.mesh.visible = key !== 0; F.mesh.position.copy(p);
+    if (!key || key === F.key) return;
+    F.key = key;
+    const g = F.mesh.geometry, to = g.index.array; let n = 0;
+    F.list.forEach((l, k) => { if (key & (1 << k)) { to.set(l, n); n += l.length; } });
+    g.index.clearUpdateRanges(); g.index.addUpdateRange(0, n); g.index.needsUpdate = true; g.setDrawRange(0, n);
   };
 
   // ---- the gorge (gorge.js). Its walls need a finer grid than the other islands have, so within CLOSE metres of its middle it is
