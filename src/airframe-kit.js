@@ -4,6 +4,7 @@
 //   makeBody + fuselage   a body from cross-sections, closed at the back round the jet pipes
 //   fillet                the soft join where a wing or a fin grows out of a body (podBody: out of a boom)
 //   rootBlade             a leading edge that curves forward into the body; splitter: the plate between an intake and the body
+//   cowlJoin              the same round an intake's cowl
 //   flyingSurface         a wing, fin or tailplane from stations, with a control surface cut out on its own hinge
 //   taper                 stations for a straight-tapered panel, from a root chord and a tip chord
 //   intake                a lip with thickness and a dark duct behind it
@@ -186,14 +187,15 @@ export function podBody({ x, y, rx, ry, stations }) {
 // full a little way back, and runs out again at the trailing edge or where the body ends. Its edges lie on the two
 // skins and look the way they look, so light runs over the join in one sweep. `faces`: 1 upper or outer, -1 the other.
 // Gives a list of pieces for the skin; `uvUp` and `uvDown` paint the two faces (the body's own paint, as a rule).
-export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, faces = [1, -1], K = 14, M = 4, fine = 99, uvUp, uvDown, lead = 0.16, trail = 0.2, stop = 0.03 }) {
-  const made = [], flatOn = Math.abs(normal[1]) > 0.7;      // (a wing's fillet may run round the body's edge; a fin's stops short of it)
+export function fillet({ body, at, normal, from, to = 99, skinAt = null, own: ownLines = null, away = null, limit = 6, r = 0.25, out = r, faces = [1, -1], K = 14, M = 4, fine = 99, uvUp, uvDown, lead = 0.16, trail = 0.2, stop = 0.03 }) {
+  const made = [], flatOn = !skinAt && Math.abs(normal[1]) > 0.7;      // (a wing's fillet may run round the body's edge; a fin's stops short of it)
   for (const f of faces) {
-    const P = (s, c) => { const st = at(s), p = mix3(st.le, st.te, c), h = f * halfThick(st, c); return [p[0] + normal[0] * h, p[1] + normal[1] * h, p[2] + normal[2] * h]; };
+    const P = skinAt ?? ((s, c) => { const st = at(s), p = mix3(st.le, st.te, c), h = f * halfThick(st, c); return [p[0] + normal[0] * h, p[1] + normal[1] * h, p[2] + normal[2] * h]; });
     const sec = body.sec ?? body.fus, inside = p => p[2] > body.noseZ && p[2] < body.tailZ && Math.abs(p[0] - (body.cx ?? 0)) < sec(p[2]).w && p[1] < body.topY(p[2], p[0]) && p[1] > body.bottomY(p[2], p[0]);
     const join = c => {           // the span where this line of the wing comes out of the body
       if (!inside(P(from, c))) return null;
-      let a = from, b = from; while (b < from + 6 && inside(P(b, c))) { a = b; b += 0.12; }
+      let a = from, b = from; while (b < from + limit && inside(P(b, c))) { a = b; b += 0.12; }
+      if (b >= from + limit) return null;
       for (let i = 0; i < 13; i++) { const m = (a + b) / 2; if (inside(P(m, c))) a = m; else b = m; }
       return a;
     };
@@ -206,15 +208,16 @@ export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, fac
     const lines = Array.from({ length: K + 1 }, (_, k) => 0.5 - 0.5 * Math.cos(Math.PI * k / K)).filter(c => c > c0 && c < c1); if (c0 > 0.004 || !lines.length) lines.unshift(c0); else lines.unshift(0); lines.push(c1);
     // (`fine`: no two lines further apart than this, for a long root on a curved body. A line put in between lies on
     // the straight edge the wing's own two lines make, not on the wing's true curve)
-    const own = lines.slice(), long = chordOf(at(from));
+    if (ownLines) lines.splice(0, 99, ...ownLines.filter(c => c >= c0 && c <= c1)); if (ownLines && c1 - lines[lines.length - 1] > 0.03) lines.push(c1); if (lines.length < 3) continue;
+    const own = lines.slice(), long = at ? chordOf(at(from)) : 0;
     for (let i = own.length - 2; i >= 0; i--) { const m = Math.ceil((own[i + 1] - own[i]) * long / fine); for (let k = m - 1; k > 0; k--) lines.splice(i + 1, 0, lerp(own[i], own[i + 1], k / m)); }
-    const onWing = (s, c) => { let i = 0; while (i < own.length - 2 && c > own[i + 1]) i++; return mix3(P(s, own[i]), P(s, own[i + 1]), (c - own[i]) / (own[i + 1] - own[i])); };
+    const onWing = skinAt ?? ((s, c) => { let i = 0; while (i < own.length - 2 && c > own[i + 1]) i++; return mix3(P(s, own[i]), P(s, own[i + 1]), (c - own[i]) / (own[i + 1] - own[i])); });
     const rows = [], nors = [], N = lines.length - 1;
     for (const c of lines) {
       const t = (c - c0) / (c1 - c0), s = join(c) ?? from, J = P(s, c);
       const ease = k => { const x = clamp(k, 0, 1); return Math.sin(x * Math.PI / 2); }, size = ease(t / lead) * ease((1 - t) / trail);
       // up the body from the join, along its section
-      const w = sec(J[2]).w, cs = clamp((J[0] - (body.cx ?? 0)) / w, -1, 1), a0 = (J[1] >= sec(J[2]).yc ? 1 : -1) * Math.acos(cs), n = [normal[0] * f, normal[1] * f, normal[2] * f];
+      const w = sec(J[2]).w, cs = clamp((J[0] - (body.cx ?? 0)) / w, -1, 1), a0 = (J[1] >= sec(J[2]).yc ? 1 : -1) * Math.acos(cs), n = away ? away(J) : [normal[0] * f, normal[1] * f, normal[2] * f];
       const q0 = sectionPoint(body, J[2], a0 - 0.01), q1 = sectionPoint(body, J[2], a0 + 0.01), way = dot3([q1[0] - q0[0], q1[1] - q0[1], 0], n) >= 0 ? 1 : -1;
       let a = a0, far = 0, last = sectionPoint(body, J[2], a0), want = r * size;
       while (far < want) {
@@ -222,8 +225,10 @@ export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, fac
         if (!flatOn && (Math.abs(p[0] - (body.cx ?? 0)) > w - stop || Math.sin(b) * Math.sin(a0) < 0)) break;
         a = b; last = p; far += l;
       }
-      const sB = Math.max(s, Math.min(to, s + out * size)), A = last, B = onWing(sB, c), e = 1e-2, ca = clamp(c, 0.004, 0.996);
-      const nA = bodyNormal(body, J[2], a), sP = P(sB - e, ca), sQ = P(sB + e, ca), cP = P(sB, ca - 0.004), cQ = P(sB, ca + 0.004);
+      let sB = Math.max(s, Math.min(to, s + out * size));
+      if (skinAt) { sB = s; let L = 0, q = J; while (L < out * size && sB < s + 2) { sB += 0.03; const p = P(sB, c); L += span3(p, q); q = p; } }      // (its span is an angle: walk it in metres)
+      const A = last, B = onWing(sB, c), e = 1e-2, ca = clamp(c, 0.004, 0.996);
+      const nA = bodyNormal(body, J[2], a), sP = P(sB - e, ca), sQ = P(sB + e, ca), dc = skinAt ? 0.02 : 0.004, cP = P(sB, Math.max(0, ca - dc)), cQ = P(sB, Math.min(1, ca + dc));
       let nB = unit3(cross3([sQ[0] - sP[0], sQ[1] - sP[1], sQ[2] - sP[2]], [cQ[0] - cP[0], cQ[1] - cP[1], cQ[2] - cP[2]])); if (dot3(nB, n) < 0) nB = neg3(nB);
       const d = span3(A, B) * 1.1, aP = sectionPoint(body, J[2], a - way * 0.01), aQ = sectionPoint(body, J[2], a), tA = unit3([aP[0] - aQ[0], aP[1] - aQ[1], 0]), tB = unit3([sQ[0] - sP[0], sQ[1] - sP[1], sQ[2] - sP[2]]);
       const row = [], nor = [];
@@ -243,6 +248,23 @@ export function fillet({ body, at, normal, from, to = 99, r = 0.25, out = r, fac
     made.push(g);
   }
   return made;
+}
+
+// The same soft join round an intake's cowl: both edges where it comes out of the body. Takes intake()'s own numbers
+// (`outer` with all its rows) and the body; `inner` is the way from the mouth's middle into the body, in degrees round the
+// ring (0 to the right, 90 up): -90 for a scoop on the back, 90 for one under the belly, 180 for one on the shoulder.
+export function cowlJoin({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, body, inner, r = 0.12, out = r, uv, M = 3 }) {
+  let lip = 0; outer.forEach((o, i) => { if (o[0] < outer[lip][0]) lip = i; });
+  const rows = outer.slice(0, lip).reverse(), n = rows.length - 1;           // from the mouth back
+  return [1, -1].flatMap(turn => fillet({
+    body, normal: [0, 1, 0], from: 0, limit: 2.6, faces: [1], r, out, M, uvUp: uv, own: rows.map((_, i) => i / n), lead: 0.3, trail: 0.3,
+    away: J => unit3([J[0] - sign * centre[0], J[1] - centre[1], 0]),
+    skinAt: (s, c) => {
+      const i = Math.min(n - 1, Math.floor(c * n)), k = c * n - i, [z, grow, slant] = mix3(rows[i], rows[i + 1], k), a = inner * DEG + turn * s, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = Math.sign(ca) * Math.pow(Math.abs(ca), square), ey = Math.sign(sa) * Math.pow(Math.abs(sa), square), x = centre[0] + ex * half[0] * grow + ey * lean, y = centre[1] + ey * half[1] * grow;
+      return [sign * x, y, z + slant * ((x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1])];
+    },
+  }));
 }
 
 // ---- flying surfaces. A station is { le: [x, y, z], te: [x, y, z], t: thickness in metres, s: where along the span }.
@@ -349,8 +371,9 @@ export function pod({ x, y, rx, ry, stations, n = 12, phase = 0, uvTop, uvBottom
 // An air intake: a squared-off ring (centre, half-sizes, how square, how much it leans) drawn at stations
 // [z, grow, slant]. `outer` runs from the back of the cowl forward, round the lip and a little way inside (painted
 // skin; the first `probe` rows are the outside). `duct` carries on inside in the dark and should end with a tiny
-// ring to close it. `belly(z, x)` keeps the duct's roof just under the body's own skin.
-export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4 }) {
+// ring to close it. `belly(z, x)` keeps the duct's roof just under the body's own skin. `join` ({ body, inner, r })
+// adds the soft join between cowl and body: see cowlJoin.
+export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4, join = null }) {
   const ring = ([z, grow, slant], roof) => {
     const row = [];
     for (let c = 0; c <= n; c++) {
@@ -365,8 +388,9 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
     return row;
   };
   const zm = (outer[0][0] + outer[outer.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2;
+  const cowl = surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe);
   return {
-    skin: surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe),
+    skin: join ? merge([cowl, ...cowlJoin({ sign, centre, half, square, lean, rakeFrom, rake, outer, uv: (x, y, z) => uv(x, z), ...join })]) : cowl,
     inside: surface(duct.map(k => ring(k, true)), DARK_UV, null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
   };
 }

@@ -160,7 +160,7 @@ export function build({ far = false } = {}) {
 
   // ONE wide intake under the body: a raked slot whose trunk fairs back into the deep belly
   const it = K.intake({
-    sign: 1, centre: [0, -1.0], half: [0.92, 0.27], square: 0.3, lean: 0, rakeFrom: [0, -0.73], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
+    join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, -1.0], half: [0.92, 0.27], square: 0.3, lean: 0, rakeFrom: [0, -0.73], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[-3.55, 1.0, 1], [-0.7, 0.72, 0]] : [[-0.7, 0.72, 0], [-1.6, 0.95, 0], [-2.5, 1.03, 0.3], [-3.1, 1.02, 0.7], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
     duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
   });

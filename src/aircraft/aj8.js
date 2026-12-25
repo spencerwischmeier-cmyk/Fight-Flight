@@ -45,7 +45,7 @@ const RAILS = [1.9, 3.1, 4.3, 5.5];
 const GUN = { x: 0.44, y: -0.58, z: -8.02 };
 
 export function build({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 48, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.15, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.46 } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 46, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.15, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.46 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
 
@@ -88,7 +88,7 @@ export function build({ far = false } = {}) {
 
   // the intake on the back: a wide hooded mouth behind the canopy, its cowl running back into the engine hump
   const it = K.intake({
-    sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, square: 0.42, lean: 0, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop, n: far ? 8 : 28, probe: far ? 0 : 5,
+    join: far ? null : { body: BODY, inner: -90, r: 0.18 }, sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, square: 0.42, lean: 0, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[5.4, 0.03, 0], [2.0, 0.95, 0], [SCOOP.lip, 0.98, 1]]
       : [[5.4, 0.03, 0], [4.4, 0.55, 0], [2.6, 0.9, 0], [0.6, 1.0, 0], [-0.5, 1.0, 0.5], [-1.0, 0.99, 1], [-1.08, 0.975, 1], [SCOOP.lip, 0.94, 1], [-1.05, 0.905, 1], [-0.8, 0.89, 0.9]],
     duct: far ? [[SCOOP.lip + 0.02, 0.93, 1], [SCOOP.lip + 0.1, 0.03, 1]] : [[-0.8, 0.89, 0.9], [-0.2, 0.85, 0.5], [0.5, 0.75, 0.2], [1.1, 0.6, 0], [1.2, 0.03, 0]],

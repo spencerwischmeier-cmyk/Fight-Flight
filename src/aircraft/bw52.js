@@ -91,7 +91,7 @@ export function build({ far = false } = {}) {
 
     // a raked scoop on top for each engine, half sunk into the hump behind it
     const it = K.intake({
-      sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
+      join: far ? null : { body: BODY, inner: -90, r: 0.16 }, sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
       outer: far ? [[-1.3, 1.0, 1], [0.9, 0.6, 0]] : [[0.9, 0.55, 0], [0.2, 0.9, 0], [-0.5, 1.02, 0.4], [-1.0, 1.01, 0.8], [-1.28, 1.0, 1], [-1.35, 0.985, 1], [-1.37, 0.95, 1], [-1.33, 0.9, 1], [-1.15, 0.88, 0.9]],
       duct: far ? [[-1.32, 0.95, 1], [-1.25, 0.03, 1]] : [[-1.15, 0.88, 0.9], [-0.8, 0.84, 0.5], [-0.4, 0.74, 0.2], [0.0, 0.6, 0], [0.1, 0.03, 0]],
     });

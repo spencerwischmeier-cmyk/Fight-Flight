@@ -148,7 +148,7 @@ Object.assign(ANCHORS, {
 // the same named parts as the old builder and nothing that moves except the tailplanes.
 export function buildJetDetail(opts = {}) {
   const far = !!opts.far;
-  const skin = fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 27, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
+  const skin = fuselage(BODY, { rings: far ? 10 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
   const dark = [], noz = [], bores = [], discs = [], hinges = {}, moving = {};
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -171,7 +171,7 @@ export function buildJetDetail(opts = {}) {
     // sink back into the belly ahead of the wheels (round 10: they were small, and stopped dead under the wing)
     const mouth = { sign: s, centre: [1.2, -0.58], half: [0.45, 0.42], rakeFrom: [0.75, -0.16], rake: [0.8, 0.5] };
     const it = intake({
-      ...mouth, belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
+      ...mouth, join: far ? null : { body: BODY, inner: 100, r: 0.14 }, belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
       outer: far ? [[-3.2, 1.0, 1], [1.2, 0.4, 0]] : [[1.5, 0.12, 0], [0.7, 0.62, 0], [-0.4, 0.93, 0], [-1.5, 1.03, 0.2], [-2.5, 1.02, 0.6], [-3.1, 1.0, 1], [-3.18, 0.985, 1], [-3.2, 0.95, 1], [-3.15, 0.915, 1], [-2.9, 0.9, 0.9]],
       duct: far ? [[-3.14, 0.96, 1], [-3.1, 0.03, 1]] : [[-2.9, 0.9, 0.9], [-2.3, 0.86, 0.6], [-1.7, 0.78, 0.3], [-1.2, 0.68, 0.1], [-1.1, 0.03, 0]],
     });

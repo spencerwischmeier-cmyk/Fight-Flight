@@ -97,7 +97,7 @@ export function build({ far = false } = {}) {
 
     // a scoop on each shoulder of the pod, rounder than a box, sinking back into the body
     const it = K.intake({
-      sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], square: 0.6, lean: 0.02, rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
+      join: far ? null : { body: BODY, inner: 180, r: 0.1 }, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], square: 0.6, lean: 0.02, rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
       outer: far ? [[-1.85, 1.0, 1], [0.5, 0.5, 0]] : [[0.5, 0.5, 0], [-0.3, 0.88, 0], [-1.0, 1.02, 0.3], [-1.5, 1.01, 0.7], [-1.82, 1.0, 1], [-1.89, 0.985, 1], [-1.91, 0.95, 1], [-1.87, 0.9, 1], [-1.7, 0.88, 0.9]],
       duct: far ? [[-1.86, 0.95, 1], [-1.8, 0.03, 1]] : [[-1.7, 0.88, 0.9], [-1.3, 0.84, 0.5], [-0.9, 0.74, 0.2], [-0.6, 0.6, 0], [-0.5, 0.03, 0]],
     });
