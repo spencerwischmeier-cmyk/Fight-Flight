@@ -44,7 +44,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 | Draw calls; triangles | 68; 77,500 | 68; 76,700 | 58; 77,900 | 57; 76,900 |
 | Graphics calls in all; changes of target | 739; 19 | 742; 18 | 709; 19 | 704; 18 |
 | Shapes sent to the chip, KB | 68 | 25 | 77 | 30 |
-| Cockpit screens sent | | | 1.3 pictures, 83 KB | the same (round 10: 0.3 to 0.6 pictures, 16 to 37 KB, see below) |
+| Cockpit screens sent | | | 1.3 pictures, 83 KB | the same (round 10, flown in Node: 0.26 of a picture in easy flight, 0.48 with hard turns and rolls: 16 and 31 KB) |
 | Shaders looked up afresh | 2 | 0 | 4 | 2 |
 | Layouts, style passes | 0.16, 0.32 | 0.15, 0.48 | 0.17, 0.63 | 0.18, 0.73 |
 
