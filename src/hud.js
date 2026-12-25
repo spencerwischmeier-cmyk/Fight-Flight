@@ -16,6 +16,7 @@ const GLASS = '#a8ffc8';     // what is written on the cockpit's head-up glass: 
 const SITE_MARKS = { gun: 'gun', missile: 'missile', radar: 'radar', fuel: 'fuel' };      // the radar's mark for each kind of ground site
 const STEPS = [3, 6, 12];     // the radar's three ranges, nautical miles to its rim
 const FAR_SITE = 9000;       // a ground site further off than this gets no box unless it is the chosen target (a dozen boxes on one island hid the island)
+const BACK = 'rgba(8,12,18,0.5)';     // behind the glass's boxed figures
 const RUNG = Array.from({ length: 91 }, (_, i) => String(i));      // the ladder's numbers, made once
 const MILES = Array.from({ length: 400 }, (_, i) => (i / 10).toFixed(1));      // a distance as the display writes it, made once
 const miles = m => MILES[Math.min(399, Math.round(m / NM * 10))];
@@ -184,7 +185,7 @@ export class Hud {
     const frac = (((value % unit) + unit) % unit) / unit, tx = x - side * (bw / 2 + 1.5);
     // a dark backing under the box and its scale: the number reads against a noon sky, and a rung of the ladder
     // passing behind does not tangle with it
-    g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(side < 0 ? tx - 0.5 : tx - 3.5, y - 3.2 * sp, 4, 6.4 * sp);
+    g.fillStyle = BACK; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(side < 0 ? tx - 0.5 : tx - 3.5, y - 3.2 * sp, 4, 6.4 * sp);
     this.claim(x, y + bh * 0.6, bw + 6, bh * 2.4);
     g.fillStyle = GLASS;
     g.lineWidth = 1; g.beginPath();
@@ -206,7 +207,7 @@ export class Hud {
     const g = this.g, x = p.x, y = p.y, bw = gw * 0.16, bh = gw * 0.1, sp = gw * 0.07;
     const deg = ((-(flight.heading ?? 0) / DEG) % 360 + 360) % 360, value = Math.round(deg) % 360, frac = (deg % 5) / 5;
     this.claim(x, y + 4, bw + 6, bh + 14);
-    g.fillStyle = EDGE; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(x - 3.2 * sp, y + bh / 2 + 1, 6.4 * sp, 6);
+    g.fillStyle = BACK; g.fillRect(x - bw / 2 - 1, y - bh / 2 - 1, bw + 2, bh + 2); g.fillRect(x - 3.2 * sp, y + bh / 2 + 1, 6.4 * sp, 6);
     g.fillStyle = GLASS; g.lineWidth = 1; g.beginPath();
     for (let i = -3; i <= 4; i++) { const tx = x + (i - frac) * sp; if (Math.abs(tx - x) <= 3.1 * sp) { g.moveTo(tx, y + bh / 2 + 2); g.lineTo(tx, y + bh / 2 + 6); } }
     this._stroke();
@@ -632,7 +633,7 @@ export class Hud {
         g.lineWidth = 3; g.beginPath(); g.moveTo(-6, -11); g.lineTo(5, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
         g.restore();
         // (the word inside the arc, or to the right of the chevron where the warning itself has that place)
-        const wx = W / 2 + Math.cos(a) * (R - 31), wy = my + Math.sin(a) * (R - 31);
+        const wx = W / 2 + Math.cos(a) * (R - 31 - 18 * Math.abs(Math.cos(a))), wy = my + Math.sin(a) * (R - 31);
         if (way) { if (this.room(wx, wy, 46, 12)) this._text(way, wx, wy); else if (this.room(wx + 42, my + Math.sin(a) * (R - 13), 46, 12)) this._text(way, wx + 42, my + Math.sin(a) * (R - 13)); }
       }
     }

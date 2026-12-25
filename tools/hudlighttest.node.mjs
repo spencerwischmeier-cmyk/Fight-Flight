@@ -1,6 +1,6 @@
 // The display's judgement, without a browser: how bright it is behind the words (src/glare.js), marks that give way to the page's
 // own words (hud.give, faint), and a missile out of the picture: the arc's side and its word in ten staged cases, outside and
-// from the seat; the carrier's and the submarine's marks.   node tools/hudlight.node.mjs
+// from the seat; the carrier's and the submarine's marks.   node tools/hudlighttest.node.mjs
 import * as THREE from 'three';
 let bad = 0; const check = (what, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', what, ok ? '' : more); };
 // a canvas that remembers its arcs, words and paths
@@ -72,7 +72,7 @@ combat.missiles = [];
   const at = local(300, 0, 6000); at.y = 0; game.carrier = { on: true, pos: at, heading: 1.2, name: 'Morrow' }; look(false);
   const w = ctx.words.find(w => w.t === 'MORROW'); check('the carrier: her name in blue and how far', w?.ink === '#7fc4ff' && ctx.words.some(q => q.t === '3.5' || q.t === '3.6' || q.t === '3.4'), ctx.words.map(q => q.t).join());
   const n0 = ctx.calls; game.carrier.on = false; look(false); check('...and nothing when she is not there', !ctx.words.some(q => q.t === 'MORROW')); console.log('  the carrier costs', n0 - ctx.calls, 'canvas calls');
-  combat.submarine = { C: combat, slots: [], S: { name: 'x' }, health: 1, busy: true, under: true, st: 'deep', goal: local(-800, 0, 2500), pos: local(0, 0, 3000) }; const n1 = ctx.calls; look(false); const deep = ctx.arcs.filter(a => a[5] === '#9fd8d0'); check('a submarine under water: a soft ring on the radar where it will come up', deep.length === 1 && Math.hypot(deep[0][0] - hud.radar.x, deep[0][1] - hud.radar.y) < hud.radar.r, deep.length);
+  combat.submarine = { C: combat, slots: [], S: { name: 'x', say: {} }, health: 1, busy: true, under: true, st: 'deep', goal: local(-800, 0, 2500), pos: local(0, 0, 3000) }; const n1 = ctx.calls; look(false); const deep = ctx.arcs.filter(a => a[5] === '#9fd8d0'); check('a submarine under water: a soft ring on the radar where it will come up', deep.length === 1 && Math.hypot(deep[0][0] - hud.radar.x, deep[0][1] - hud.radar.y) < hud.radar.r, deep.length);
   console.log('  the ring costs', ctx.calls - n1, 'canvas calls'); combat.submarine.under = false; look(false); check('...gone once it is up', !ctx.arcs.some(a => a[5] === '#9fd8d0'));
 }
 // ---- the inks

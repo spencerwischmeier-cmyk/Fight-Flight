@@ -6,7 +6,7 @@ page's own words over it (`.hud`, `#toast`, `#radio`, `#objective`). The missile
 **To look at it, no browser is needed**: `node tools/hudlook.mjs [scenes] [chase,cockpit] [844x390,...] [kill] [map]` flies the
 real fight and the real display in Node on a canvas that writes an SVG, over a plain sky, in two seconds
 (`shots/hud-<scene>.png`; the page's words are sketched in). The worst moments are in `tools/hudscenes.mjs`: `wave` (a jammer, a gunship, an ace, a missile), `fortress`,
-`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`, `tools/hudlight.node.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`.
+`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`, `tools/hudlighttest.node.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`.
 
 ## Who has which place
 
@@ -49,7 +49,7 @@ that may slide (base, mission, carrier). **New words on the page in flight? Add 
 
 `hud._way(p)`: ahead and above is the top of the ring, a side the side, below the foot, and **behind is the foot too** (it used to flicker from side to side dead
 astern); BEHIND, BELOW or ABOVE beside it (`_wayWord`). On a wide screen its foot is lifted over the radar (`_lift`). From the seat, one hidden by the
-instrument panel counts as out of the picture. The arrow of a lock (`warning.js`) goes the same way. Ten cases: `tools/hudlight.node.mjs`.
+instrument panel counts as out of the picture. The arrow of a lock (`warning.js`) goes the same way. Ten cases: `tools/hudlighttest.node.mjs`.
 
 ## From the seat
 
