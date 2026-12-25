@@ -14,7 +14,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 const mine = url => url.startsWith(here);
-const rarelyChanges = url => !mine(url) || /\/(audio|icons|lib)\//.test(url.slice(here.length - 1));
+const rarelyChanges = url => !mine(url) || /\/(audio|icons|lib|art)\//.test(url.slice(here.length - 1));
 
 async function keep(url) {
   const cache = await caches.open(rarelyChanges(url) ? KEPT : CODE);

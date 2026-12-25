@@ -364,7 +364,21 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Pilots**: hurt jets fly hurt (`src/wounded.js`; `leaves: true` lets one go home), pairs (`combat.spawnPair`, `src/pairs.js`), clouds and sun (`src/cover.js`). News: `enemy:home`, `enemy:cover`, `enemy:spite`, `enemy:sun`, `driven`, `pair:hunt`, `pair:swap`, `pair:alone`, `ace:answer`.
 - **Foes**: `combat.spawnSubmarine({ target, salvos, after, radio })`, `spawnWinged`, `spawnHelis`; kinds 'winged', 'heli', 'lifter'; news `sub:up`, `sub:fire`, `sub:dive`, `sub:down`, `winged:near`, `winged:hit`, `winged:down`; searchlights matter (`src/searchlight.js`).
 - **Missions**: Long Arms (`src/mission-longarms.js`), Heavy Weather (`src/mission-ironwake.js`); nine rows at most in a debrief.
-- **Recorded in round 12 and not wired yet**: effects `gustFront`, `wells`, `splashBig`, `iceFall`, `tankDrop`, loops `rotorLoop`, `coldWind`.
+
+## Added in round 13 (Dec 25; each part's own guide has the details)
+
+- **The carrier Morrow** (`src/carrier.js`, `carrier-shape.js`; close to: `carrier-deck.js`, `carrier-crew.js`, `docs/DECK.md`): `game.carrier.place({ x, z, heading, speed })`, `.on`, `.pos`, `.deckAt(x, z)`, `.close.shake`. `game.takeoff.from = 'carrier'` (the next flight only), `game.landing.offer({ at: 'carrier' })`; `flight.hook`, `Inputs.hook`, `Inputs.squat`; the numbers are in `src/deck.js`.
+- **The airfield close to** (`docs/SCENERY.md`): the ground `src/base-ground.js` (photographs in `art/`, wet, the jet's own light), lamps and grass `base-lamps.js`, what stands `base-near.js`, `base-yard*.js`, who moves `base-crew.js`, `base-crew-mesh.js`, the country round it `around.js`. Look at any of it with `node tools/fieldeye.mjs`, at the take-off film with `tools/filmlook.mjs`, at a landing with `tools/fieldlook.mjs`.
+- **Light on the ground** (`src/ground-shade.js`): one sheet with the jet's true shadow and lamps over runway and deck; `jet.floorUnder`. The grade opens over runway, deck and snow (`src/grade.js`: `low`, `snow`, `facing`). The sun in the lens: `Post.sunAt`.
+- **Hard Frost** (`src/mission-hardfrost.js`), the northern mission; the station `combat.spawnStation` (`src/hideout-station.js`); a lost mission offers Easy.
+- **Fair guns** (`src/gunfire.js`): walked on first, no spell takes more than about 40 of 100; news `guns:open`, `friend:hurt`, `friend:help`, `friend:thanks`, `engine:out`. The audit is `/tools/fair*`.
+- **Display**: `hud.glare`, `hud.lit` (how bright it is behind), `hud.plates`, `hud.give`, `hud.faint` (`src/glare.js`, `src/plates.js`); `AMBER` lives in `glare.js`.
+- **Sky**: northern lights (`src/aurora.js`), snow near Hoarfell in storm and overcast, fronts for every pair of skies; `uHazeB`, `uShadeLow` are shared uniforms: use them, not numbers of your own.
+- **Smoothness**: `world.spare` (0 to 3, `src/governor.js`): whoever draws small things draws fewer at each step. The offline copy keeps 14 MB of sound first, then 9, then each track once heard.
+- **Sound**: `game.sound.places` (`src/place-sound.js`; `places.from(name, pos, { gone })`), `src/conductor.js` and `music-map.js` (after new music: `node tools/musicmap.mjs write`).
+- **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
+- **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
+- **Recorded in round 13 and not wired yet**: effects `canopyMotor`, `deckHorn`, loop `truckLoop`.
 
 ## Sound (src/audio.js, reached as `game.sound`)
 
