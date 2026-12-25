@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { FIELD, FIELD_GLSL } from './base.js';
 import { YARD } from './base-near.js';
+import { stance } from './takeoff.js';
 
 // the photographs: file, and the mean of its red channel, which is the grey dot that stands in for it
 const PHOTOS = { uConcrete: ['runway', 0.668], uAsphalt: ['apron', 0.395], uTurf: ['grass', 0.510], uGravel: ['gravel', 0.505] };
@@ -35,7 +36,7 @@ export function loadGround() {                               // fetches the phot
 // Once a frame while somebody is near (scenery.js, seeField): the weather on the ground, the sun's direction, and where the jet is over it.
 const wrap = d => d - 65536 * Math.round(d / 65536), ease = (a, b, k) => a + (b - a) * k;
 let last = -1;
-export function stepGround({ time, sky, rain, field, sun, flight, smooth, renderer, size, flying }) {
+export function stepGround({ time, sky, rain, field, sun, flight, smooth, renderer, size, gear, combat, flying }) {
   const G = GROUND, dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, time - last)), first = last < 0 || !flying; last = time;      // (behind the title nothing has to dry)
   if (arrived.length) {                                      // one photograph a frame
     const [k, im] = arrived.shift(), t = new THREE.Texture(im), old = G[k].value;
@@ -52,15 +53,31 @@ export function stepGround({ time, sky, rain, field, sun, flight, smooth, render
   G.uSunHere.value.set((sun.x * field.ax + sun.z * field.az) / flat, (sun.z * field.ax - sun.x * field.az) / flat, Math.max(0.004, sun.y / flat));
   const J = G.uJetAt.value; J.w = 0; G.uJetLamp.value = 0;
   if (flight?.pos) {
-    const x = wrap(flight.pos.x - field.x), z = wrap(flight.pos.z - field.z), u = x * field.ax + z * field.az, v = z * field.ax - x * field.az, legs = size?.legs ?? 2.1, up = flight.pos.y - field.height - legs;
+    const x = wrap(flight.pos.x - field.x), z = wrap(flight.pos.z - field.z), u = x * field.ax + z * field.az, v = z * field.ax - x * field.az, legs = clearOf(gear, flight.pitch), up = flight.pos.y - field.height - legs;
     if (up < 160 && Math.abs(u) < 900 && Math.abs(v) < 300 && flight.quat) {
       NOSE.set(0, 0, -1).applyQuaternion(flight.quat); const l = Math.hypot(NOSE.x, NOSE.z) || 1;
       J.set(u, v, Math.max(0, up), 1); G.uJetWay.value.set((NOSE.x * field.ax + NOSE.z * field.az) / l, (NOSE.z * field.ax - NOSE.x * field.az) / l, (size?.length ?? 16) / 2, (size?.span ?? 11) / 2);
+      // on a wet runway the wheels throw it up behind them
+      spray += dt * 34;
+      if (spray >= 1) { spray = 0; if (up < 0.35 && flight.speed > 22 && G.uWetGround.value > 0.3 && Math.abs(v) < 27 && gear) wetWheels(combat, flight, gear, Math.min(1, flight.speed / 75) * G.uWetGround.value); }
       if ((flight.gear ?? 0) > 0.5) G.uJetLamp.value = Math.min(1, (flight.gear - 0.5) * 3);
     }
   }
 }
-const NOSE = new THREE.Vector3();
+const NOSE = new THREE.Vector3(), AT = new THREE.Vector3(); let spray = 0, stood = null, stands = null;
+function clearOf(gear, pitch) {                              // how high the jet's middle is over its wheels (takeoff.js)
+  if (!gear?.length) return 2.1;
+  if (gear !== stood) { stood = gear; try { stands = stance(gear); } catch (e) { stands = null; } }
+  return stands?.clear(pitch ?? 0) ?? 2.1;
+}
+function wetWheels(combat, flight, gear, k) {
+  let nose = Infinity; for (const w of gear) nose = Math.min(nose, w.z ?? w[2]);
+  for (const w of gear) {
+    if ((w.z ?? w[2]) < nose + 0.8) continue;                // (the main wheels: they stand in the most of it)
+    AT.set(w.x ?? w[0], w.y ?? w[1], (w.z ?? w[2]) + 0.7).applyQuaternion(flight.quat).add(flight.pos);
+    combat?._spawn?.('puff', AT, flight.path.x * flight.speed * 0.45 + (Math.random() - 0.5) * 5, 4 + 5 * k * Math.random(), flight.path.z * flight.speed * 0.45 + (Math.random() - 0.5) * 5, 0.55 + 0.5 * Math.random(), 0.35, 1.6 + 2.6 * k);
+  }
+}
 
 export const GROUND_PARS = /* glsl */`
 ${FIELD_GLSL}
@@ -138,6 +155,8 @@ export const GROUND_MAIN = /* glsl */`
         float g = mix(t0, t1, k); relief = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8;
         turf *= mix(vec3(0.78, 1.10, 0.62), vec3(1.30, 1.04, 0.96), smoothstep(0.55, 1.7, g)) * (0.25 + 0.75 * g) * (0.62 + 0.76 * blades) * (0.8 + 0.4 * mid);
         tile = min(g, 2.0); turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
+        float tuss = textureLod(uNoise, b / 21.0 + 0.6, lod + 3.6).g;                                        // beyond the mower it stands in tussocks, with dark between them
+        turf *= mix(mix(0.74, 1.14, smoothstep(0.30, 0.68, tuss + 0.7 * (grain - 0.5))), 1.0, mown); turf = mix(turf, vec3(0.062, 0.066, 0.030) * (0.5 + g * 0.5), (1.0 - mown) * 0.6 * smoothstep(0.56, 0.68, patchy * 0.55 + tuss * 0.35 + grain * 0.12));
       } else turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
       // a track round the field, two ruts with grass between; the coast road, that crosses before its sea end; and a ditch along the mown strip
       vec2 rd2 = abs(b + vec2(0.0, 58.5)) - vec2(555.0, 118.5); float way1 = length(max(rd2, 0.0)) + min(max(rd2.x, rd2.y), 0.0) - 45.0 + 0.35 * ragged, road = band(b.x, -630.0, 3.1 + 0.5 * ragged, w.x), dirt = band(b.x, -630.0, 4.3 + 1.2 * ragged, w.x);
@@ -258,7 +277,7 @@ export const GROUND_MAIN = /* glsl */`
     if (uLamps > 0.05) {
       // and the lamps light the ground they stand on: along the runway, under the masts of the apron, before the sheds
       vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 134.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
-      pool += (0.40 * exp(-dot(e, e) / 14.0) + 0.9 * exp(-dot(e, e) / 1.1)) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
+      pool += (0.65 * exp(-dot(e, e) / 16.0) + 1.5 * exp(-dot(e, e) / 1.3)) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
     }
     relief = clamp(relief, -0.8, 1.0);
   }

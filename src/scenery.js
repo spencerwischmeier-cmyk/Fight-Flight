@@ -487,6 +487,9 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float dist = length(mv.xyz);
+  // (its glow is in the eye, not on the ground: drawn a little nearer than it stands, or the ground would cut the glow's lower half away)
+  float vz = mv.z * (1.0 - min(0.12, 1.3 * aLamp.x / (abs(cameraPosition.y - p.y) + 1.0)));
+  gl_Position.z = (projectionMatrix[2][2] * vz + projectionMatrix[3][2]) / -vz * gl_Position.w;
   // (close to, a lamp is a small bright glass in a faint halo, not a ball of light)
   vClose = 1.0 - smoothstep(60.0, 1100.0, dist);
   float px = aLamp.x * mix(2.4, 0.75, vClose) * projectionMatrix[1][1] * uVeilRes.y * 0.5 / max(gl_Position.w, 1.0);
@@ -840,7 +843,7 @@ export function install() {
     if (d < 11000) (close.ready ? close.yard : close.tasks).shift()?.();
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
-      stepGround({ time: shared.uTime.value, sky, rain: storm.rain, field, sun: atmo.sunDir, flight: game.flight, smooth: world.qualityName === 'smooth', renderer: world.renderer, flying: game.started, size: model?.size?.length > 1 ? model.size : null });
+      stepGround({ time: shared.uTime.value, sky, rain: storm.rain, field, sun: atmo.sunDir, flight: game.flight, smooth: world.qualityName === 'smooth', renderer: world.renderer, flying: game.started, combat: game.combat, gear: model?.anchors?.gear, size: model?.size?.length > 1 ? model.size : null });
     }
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
