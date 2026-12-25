@@ -331,8 +331,8 @@ or the ground under it. `node tools/lowpasstest.node.mjs`.
 with no glass, a year, the words of its kind).
 
 **Small things**: the cockpit's status screen is drawn on the first look (it waited its turn and a single staged
-frame never got there). NOT done this round: the sky stall was not measured (`?skywarm=1` is still off), and
-the play test's halves were not put on a stepped clock.
+frame never got there). The sky stall was measured and cured in round 9 (`docs/SPEED.md`; `?skywarm=1` is
+gone). The play test's halves were not put on a stepped clock.
 
 ## Round 8 (mending only)
 
@@ -350,3 +350,8 @@ the play test's halves were not put on a stepped clock.
 - **The cockpit voice's "altitude"** goes by the floor in force: `lowCall(y, floor, sink)` in `src/flight.js`.
   Over land under 110 m as before; over open water only under 41 m and still sinking, never on a level low pass.
 
+## Round 9: a steady frame rate
+
+`docs/SPEED.md` is the guide: where a frame goes, the governor (`src/governor.js`), Picture Auto / Best / Smooth, the
+"Show frame rate" row, how the sky is now drawn with the scene, and the shadows that ride with the aircraft. `dt` in
+the frame loop comes from `Beat`: the browser's whole-millisecond times evened out to the screen's beat.

@@ -133,3 +133,17 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
   `game.arsenal.orderNames = { attack: { pad, keys }, cover: { pad, keys } }`, "X for Attack my target, Y for
   Cover me", when the arsenal gives either. The controller tab's Pause and Menus rows are one row now, so the
   sheet is no taller.
+
+## Round 9: Picture and frame rate
+
+- Picture is Auto / Best / Smooth (`data-quality="auto|best|smooth"`, kept as `sft-picture`); Auto is on for anyone who
+  has not chosen. What it does: `docs/SPEED.md`.
+- "Show frame rate" (`#row-rate`, `data-rate`, kept as `sft-rate`): the line `#fps` under the readouts, written once a
+  second. It is hidden unless switched on (it used to show for everybody).
+- The second column of the Settings and pause sheet (`.col.pairs`) puts short rows two to a line: the sky with the frame
+  rate, and in Settings a controller's Rumble with Take-off. `tools/ratetest.chrome.mjs` measures the sheet at 844x390,
+  667x375 and 390x844 with all of them showing: nothing scrolls, no button under 44 px. There is no room for another row
+  in the first column sideways.
+- No `backdrop-filter` on anything that lies over the moving picture (see `docs/SPEED.md`).
+- `padnav.js` looks up which parts of the page could be a panel twice a second, not every frame: a panel added to the
+  page later is seen within half a second.

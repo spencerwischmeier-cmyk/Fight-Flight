@@ -1,0 +1,101 @@
+# Speed: where a frame goes, and what keeps it at 60
+
+Made in round 9 (the SMOOTH bot). `node tools/speedtest.chrome.mjs <name>` (about a minute, behind the Chrome lock)
+prints everything measured here; `... stalls` prints the one-off stalls. No number here was measured on a phone:
+the counts (calls, reads, bytes, points) are the same on any machine, the milliseconds are this machine's. The owner
+can read the phone's own numbers off the game: Settings, "Show frame rate".
+
+## The graphics chip's work, at 844x390 on an iPhone (a picture of 1688x780, 1.32 million points)
+
+Counted as points drawn x looks at a picture (texture reads) for each. "Before" is round 8, step 0 is now at full looks.
+
+| Pass | Points | Reads a point | Before, M reads | Step 0 | Step 2 | Step 4 | Step 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Clouds, among them (3D noise; 35 steps a ray) | 1/9 of the picture (from step 2, 1/16) | 66 (step 2: 44, step 4: 40, step 7: 33) | 9.6 | 9.6 | 3.6 | 2.2 | 0.9 |
+| Clouds, below them (13 to 16 steps) | the same | 36 (24, 21, 18) | 5.3 | 5.3 | 2.0 | 1.2 | 0.5 |
+| Clouds, blending with the last frame's | the same | 11 | 1.6 | 1.6 | 0.9 | 0.6 | 0.3 |
+| Sky (5) and sea (10) | all | about 7.5 | 9.9 | under 9.9 | under 9.9 | under 6.6 | under 3.3 |
+| The glow, down six sizes and up five | 1/3 of the picture, twice | 5 down; up 10, now 5 | 6.6 | 4.4 | 4.4 | 3.0 | 1.5 |
+| The last pass (edges, tone, grain) | all | 7, 11 at an edge | 9.2 | 9.2 | 9.2 | 6.2 | 3.1 |
+| Aircraft, land, smoke | where they are | about 15 | not counted | | | | |
+| Shadows | 1024x1024, depth only | 0 | every frame | every frame | every 2nd | every 2nd | every 3rd |
+| **All, among the clouds** | | | **about 37** | **about 35** | **28** | **19** | **9** |
+
+("Under": the sky and sea are no longer worked out behind solid cloud, the aircraft, the cockpit or the hangar's walls.
+How much that saves depends on the view; it was not counted.)
+
+What a phone's chip carries to and from main memory matters as much. Of the main picture (8 bytes a point, and 4 of
+depth): it used to be put away and fetched back in the middle of each frame, and its depth written out at the end for
+nobody; now it is begun once and put away once, and the depth is dropped: about 26 MB a frame less at 1688x780 (reckoned from how such chips work, not measured). The
+glow is kept in 4 bytes a point where the chip can (it was 8). Every target is wiped before it is drawn over, so the old one is
+not fetched.
+
+**Above the picture**: eleven round buttons had `backdrop-filter: blur`. Safari must put the picture under each
+together again, blur it and lay the button over it, every frame. None has it now while the picture moves; the pause
+menu, the photo row and the sortie card (still pictures) keep it. Not measured (Chrome here draws without a chip),
+but on phones it is known to be dear. **Do not put a blur over the flying picture.**
+
+## Script, garbage and calls (a scripted 20 s fight: enemies, two friends, gun, missiles, afterburner)
+
+| A frame | Before, behind | Now, behind | Before, cockpit | Now, cockpit |
+| --- | --- | --- | --- | --- |
+| This processor's own time, ms | 3.8 | 3.9 | 4.7 | 5.1 |
+| Garbage, KB (as Chrome counts it) | 88 | 85 | 101 | 99 |
+| Draw calls; triangles | 68; 77,500 | 68; 76,700 | 58; 77,900 | 57; 76,900 |
+| Graphics calls in all; changes of target | 739; 19 | 742; 18 | 709; 19 | 704; 18 |
+| Shapes sent to the chip, KB | 68 | 25 | 77 | 30 |
+| Cockpit screens sent | | | 1.3 pictures, 83 KB | the same |
+| Shaders looked up afresh | 2 | 0 | 4 | 2 |
+| Layouts, style passes | 0.16, 0.32 | 0.15, 0.48 | 0.17, 0.63 | 0.18, 0.73 |
+
+- Script is not what holds a phone back, and round 9 did not make it quicker (the differences above are within what two
+  runs of the same code differ by): four to five ms on this busy machine, 2.7 to 3.3 on a quiet one, most of it
+  three.js handing over draws.
+- Garbage: most of it is numbers Chrome boxes when it calls the chip (`setValueM4`, `setValueV3f`), which Safari's
+  engine does not do. The rest: `combat.prepare`, `hud.draw`'s words, `cloudAt`.
+- Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
+  24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
+
+## One-off stalls (`tools/speedtest.chrome.mjs stalls`)
+
+| What | Shaders built, before | Now | Sent to the chip, before | Now |
+| --- | --- | --- | --- | --- |
+| First missile, flares, explosion, friends, ships, cockpit | 0 (the warm-up works) | 0 | 0.2 to 0.4 MB a frame | 0.03 to 0.14 |
+| First time under each other sky | 3 | 0 | 4.4 MB | 2.4 MB |
+| Another aircraft (hangar) | 0 | 0 | 38 MB of sheets | the same |
+
+- `?skywarm=1` is gone: what it was meant to cure was the reflections' shaders being built afresh for each sky.
+  They are kept now (`pmremFor`, `skyBall` in `src/jet.js`).
+- Another aircraft: building the shape is one frame of about 120 to 150 ms of script here (half `buildAircraft`, a third
+  of that `gearFor`), the painting is spread over frames, and each 2048x2048 sheet is one send of 16 MB. Next to do:
+  build the shape in slices, or in the frames before the ring comes to rest.
+
+## The governor (`src/governor.js`, `tools/governortest.node.mjs`)
+
+It hears how long every flying frame took and holds a step on a ladder of nine (`LADDER`): 0 is everything; 1 and 2 make the
+clouds cheaper and draw the shadows every second frame; from 3 the picture gets smaller too, 9% at a time, to half size
+at step 8. Nothing but a change of size makes new pictures, and no step builds a shader: the march's numbers are a
+uniform (`World.setCost`).
+
+- **Down**: a window of 24 frames (or 0.4 s) that is 22% late: one to three steps at once; or one frame in ten late over
+  a second or so: one step. One long frame in a window is a stall and does not count.
+- **Up**: one step after 5 s without a late frame, on trial for 4 s. A failed trial shuts that step for 30 s, then 90 s,
+  270 s, up to ten minutes. It has to try: a page is only ever shown on the screen's beat, so room to spare cannot be seen.
+- **The screen's own pace** is measured on six empty frames at start-up and behind the pause menu. 30 a second there
+  means Low Power Mode, and then 30 is the aim. Switched on in flight it is found out: half the work and every frame
+  still 33 ms. A 120 a second screen is held to 60 or better.
+- **Kept** as `sft-gov-auto` (`-best`, `-smooth`) once a step has lasted 8 s; the next flight starts there.
+- Picture: **Auto** (steps 0 to 8, starts at 2) is the default. Best moves between 0 and 5, Smooth between 4 and 8.
+  A choice is kept as `sft-picture`. (The old `sft-quality` was written for everybody at every start-up, so only an old "smooth" counts.)
+- `?gov=0` holds step 0, `?gov=5` step 5, `?rate=1` shows the readout. `game.pace` has the same numbers.
+- `Beat` (same file) evens out the clock the flying runs on: browsers give a frame's time in whole milliseconds.
+
+## How the picture is put together (for whoever adds to it)
+
+`world.render` draws the clouds; `jet.render` draws the one scene, into which `world.backdrop` (sky and sea) is put by
+main.js. Solid things are drawn first, then the backdrop, only where nothing has been drawn, then solid things with a
+blending of their own (the islands' shallows), then the see-through ones (`solidFirst` in `src/main.js`). So: a solid material with
+`blending` above normal is laid over the sea, as before; an ordinary one hides it.
+
+The shadows ride with the aircraft between the frames they are drawn in (`shadows()` in `src/main.js`): only the
+aircraft may cast or catch them. A new thing that casts a shadow and moves by itself needs `shade.every` at 1.

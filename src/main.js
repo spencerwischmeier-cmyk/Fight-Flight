@@ -174,7 +174,8 @@ function solidFirst(a, b) {
 // all there are; between two frames the sun and the moving parts hardly move, but the aircraft does, by metres, so the
 // kept shadows ride with it: where a point falls in them is worked out from where that point of the aircraft was when
 // they were drawn. From the nose, with no aircraft in the picture, they are not drawn at all.
-const shade = { every: 1, n: 0, was: new THREE.Matrix4(), then: new THREE.Matrix4(), now: new THREE.Matrix4(), key: '', bare: false };
+const shade = { every: 1, n: 0, was: new THREE.Matrix4(), then: new THREE.Matrix4(), now: new THREE.Matrix4(), bare: false };
+game.shade = shade;                           // (for the checks)
 function shadows() {
   const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
   g.updateMatrix(); shade.now.copy(g.matrix);
