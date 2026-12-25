@@ -139,8 +139,8 @@ const spot = (W, u, v, h, out) => out.set(W.x + W.dx * u + W.rx * v, W.y + h, W.
 export const besideWires = (W, u) => Math.min(u + 24, 88 - W.half);
 // A place in the ship's own metres (x to starboard, y above the sea, z toward the stern), where she is now.
 export function aboard(ship, x, y, z, out) { const fx = -Math.sin(ship.heading), fz = -Math.cos(ship.heading); return out.set(ship.pos.x - fz * x - fx * z, (ship.pos.y || 0) + y, ship.pos.z + fx * x - fz * z); }
-// Behind the landing officers on their platform by the wires, looking up the slope past them as he comes in (the replay uses it).
-export const OFFICERS = [-34.2, 20.95, 80];
+// Behind the landing officers on their platform by the wires, over the screen that keeps the wind off them, looking up the slope past them as he comes in (the replay uses it).
+export const OFFICERS = [-33.6, 22.3, 82];
 // The deck trembles under a camera that stands on it (`ship.close.shake`, 0 to 1): 1.2 cm and 0.15 degrees at the most, in his seat; k: how much of it.
 function tremble(ship, camera, t, k = 1) {
   const s = (ship.close?.shake || 0) * k; if (!(s > 0.01)) return;
