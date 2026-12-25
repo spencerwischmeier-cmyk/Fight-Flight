@@ -275,9 +275,29 @@ not hide it.
   `'rail:load' (i)` (rockets, `'cinder'`, take nothing: they come from pods); the older forms `(i)`, `(i, seconds)`
   and `(i, true)` still work; until the fight has sent `'rail'` once, every `'launch'` of the player's hides the
   next rail for two seconds. `'respawn'` and `'begin'` load every rail. In the showroom every rail is loaded.
-- Damage: `hurt.value` follows `game.combat.player.damage / 100`. `withScorch` darkens the skin where a noise of
-  the position on the aircraft passes a level that falls as damage rises (soot, a thin rim of bare metal, a smear
-  round it): nothing is repainted. Past 50 one engine trails thin grey smoke (`smoke`, a `Trail`), black past 80.
+- Damage: `hurt.value` follows `game.combat.player.damage / 100`; what it does to the paint is under "Battle damage in the
+  paint" below. Past 50 one engine trails thin grey smoke (`smoke`, a `Trail`), black past 80.
+
+### Battle damage in the paint, and kill marks (round 12: `src/jet-hurt.js`, `src/jet-tally.js`)
+
+- Where: `hurtSpots(model)` gives DETAIL's table (`HURT_SPOTS` in `src/aircraft/hurt-spots.js`: the holes are cut at the same
+  places), or finds six places on a shape that has no table. `Hurt.fit(spots)` when an aircraft goes on, `Hurt.show(damage,
+  dt)` every frame. `STAGE_AT` says at how much damage each stage comes. The shader gets eight balls (`uWound`: place and
+  size in the body's metres; a size below 0 is a hole that leaks oil) and `uHurt`.
+- What: burnt black next to the hole, then brown, blistered paint with primer and flakes of bare metal, scratches along the
+  airflow, soot dragged back some eight metres in streaks, oil from a lost panel and a hanging door, a haze over it all.
+- Cost: whole, one comparison with a number (and one more in the roughness and in the metal). Hurt: four reads of the noise
+  sheet and eight short sums; it replaced fourteen lots of worked-out noise, so a hurt aircraft is cheaper than before.
+- `aHome` is where a piece of skin sits on the aircraft with nothing turned (`mountAircraft`): one triple a piece, as an
+  attribute that steps once an instance. Without it an aileron would look for the holes round its own hinge.
+- Look at it without a browser: `node tools/lookhurtlab.mjs shots/hurt.png '#7d8478' 7` (flat skin, four amounts, two seconds;
+  `tools/glslpaint.c` draws any fragment shader that way). On aircraft: `tools/hurtrow.mjs` in the model viewer.
+- Kill marks: `Tally` is a strip of its own on the left under the canopy's edge (`stripFor` walks out from the glass over the skin,
+  so a new shape needs nothing). `tallyOf(record)`: a badge for each rival beaten, a ship for each mission in `BIG`, a broad
+  aircraft for each gunship (six at most), an ember a hundred, a bar ten. `refresh` runs on the title and in the hangar only
+  and does nothing until the record, aircraft or paint changes; `near` leaves it off under 75 pixels a metre (the chase view
+  has about 40), so it is no draw call in flight. One sheet of 1024 by 128 (0.7 MB).
+- `node tools/lookhurttest.node.mjs`: the sums, the places on all ten shapes, and three.js's whole skin shader compiled.
 
 ## Glass, engines, lamps, vapour
 

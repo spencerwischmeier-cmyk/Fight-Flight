@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { HURT_SPOTS } from './aircraft/hurt-spots.js';
 
 export const WOUNDS = 8;                     // how many the shader looks at
-// how much damage (0 to 1) brings on the places of stage 1, 2 and 3
-export const STAGE_AT = [0, 0.2, 0.5, 0.78];
+// how much damage (0 to 1) brings on the places of stage 1, 2 and 3 (as `hurtStage` in src/aircraft/hurt.js cuts the holes)
+export const STAGE_AT = [0, 0.2, 0.48, 0.74];
 
 export const HURT_PARS = /* glsl */`
 uniform float uHurt; uniform vec4 uWound[${WOUNDS}];
@@ -88,7 +88,7 @@ export class Hurt {
     for (let i = 0; i < this.spots.length; i++) {
       const s = this.spots[i], on = STAGE_AT[Math.min(3, Math.max(1, s.stage ?? 1))];
       // (it opens as the damage passes its stage, and spreads a little more after)
-      const k = step(on - 0.06, on + 0.04, this.value) * (0.85 + 0.35 * step(on, on + 0.4, this.value));
+      const k = step(on - 0.07, on + 0.01, this.value) * (0.85 + 0.35 * step(on, on + 0.4, this.value));
       this.wounds.value[i].w = s.r * k * (s.oil ? -1 : 1);
     }
   }
