@@ -489,8 +489,8 @@ function lifter(far) {
 export const ROTORS = { heli: [[0, 2.05, 0.1, 7.4]], lifter: [[8.3, 3.5, 0, 7.9], [-8.3, 3.5, 0, 7.9]] };
 // A turning rotor, 1 m in radius: a faint disc with five darker blurs of blades in it, a pale ring where the tips go, and a hub. (RGBA corners.)
 export function buildRotor(blades = 5) {
-  const pos = [], col = [], idx = [], N = blades * 6, R = [0.05, 0.5, 0.93, 0.965, 1], A = [0.55, 0.16, 0.12, 0.3, 0];
-  for (let k = 0; k < N; k++) for (let r = 0; r < R.length; r++) { const a = k / N * Math.PI * 2, on = k % 6 === 0 ? 1 : k % 6 === 1 ? 0.4 : 0, rim = r === 3; pos.push(Math.cos(a) * R[r], 0.05 * R[r] * R[r], Math.sin(a) * R[r]); const c = rim ? 0.34 : 0.03; col.push(c, c, c * 0.92, r === 4 ? 0 : A[r] + on * 0.5 * (rim ? 0.4 : 1)); }
+  const pos = [], col = [], idx = [], N = blades * 6, R = [0.05, 0.5, 0.93, 0.965, 1], A = [0.6, 0.2, 0.14, 0.15, 0];
+  for (let k = 0; k < N; k++) for (let r = 0; r < R.length; r++) { const a = k / N * Math.PI * 2, on = k % 6 === 0 ? 1 : k % 6 === 1 ? 0.4 : 0, rim = r === 3; pos.push(Math.cos(a) * R[r], 0.05 * R[r] * R[r], Math.sin(a) * R[r]); const c = rim ? 0.34 : 0.03; col.push(c, c, c * 0.92, r === 4 ? 0 : A[r] + on * 0.62 * (rim ? 0.3 : 1)); }
   for (let k = 0; k < N; k++) for (let r = 0; r + 1 < R.length; r++) { const a = k * R.length + r, b = ((k + 1) % N) * R.length + r; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 4)); g.setIndex(idx); g.computeVertexNormals();
   return g;

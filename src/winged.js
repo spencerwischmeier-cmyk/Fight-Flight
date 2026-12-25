@@ -41,7 +41,7 @@ function flies(C, e, dt) {
   if (boost) {
     // on the booster: up and forward, a column of white smoke under it
     e.speed += 62 * dt; _w.copy(e.fwd); _w.y = Math.max(_w.y, 0.55); _w.normalize(); C._steer(e.fwd, _w, 0.5 * dt);
-    if ((w.puff -= dt) <= 0) { w.puff = 0.07; _p.copy(e.pos).addScaledVector(e.fwd, -8); C._spawn('smoke', _p, rnd(4) - e.fwd.x * 14, rnd(3) - 4, rnd(4) - e.fwd.z * 14, 2.6 + Math.random(), 4, 22); C._spawn('flash', _p, e.vel.x, e.vel.y, e.vel.z, 0.08, 2, 5); }
+    if ((w.puff -= dt) <= 0) { w.puff = 0.07; _p.copy(e.pos).addScaledVector(e.fwd, -8); C._spawn('spout', _p, rnd(3) - e.fwd.x * 14, rnd(2) - 4, rnd(3) - e.fwd.z * 14, 2.6 + Math.random(), 3, 15); C._spawn('flash', _p, e.vel.x, e.vel.y, e.vel.z, 0.08, 2, 5); }
   } else {
     e.speed += (CRUISE - e.speed) * Math.min(1, dt * 0.8);
     let floor = 0; if (G) for (const s of FEEL) floor = Math.max(floor, G(e.pos.x + e.vel.x * s, e.pos.z + e.vel.z * s));

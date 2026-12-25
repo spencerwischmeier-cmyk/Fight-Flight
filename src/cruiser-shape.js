@@ -38,6 +38,9 @@ export const PARTS = [
 export const CORE = PARTS.length - 1;
 export const LAMPS = { left: [-14, 33, -20], right: [14, 33, -20], top: [0, 69, -14], tail: [0, 14, 148] };
 
+// Its two searchlights, on platforms out from the tower: they burn after dark (src/searchlight.js)
+export const SEARCH = [[-7.2, 35.6, -12.6], [7.2, 35.6, -12.6]];
+
 // Is a point (the ship's own metres) inside it, or within `pad` of it?
 export function solid(x, y, z, pad = 0) {
   const ax = Math.abs(x);

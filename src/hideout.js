@@ -12,6 +12,7 @@ import { game } from './game.js';
 import { SITES } from './weapon-data.js';
 import { HIDEOUT, MOUTH, LAMPS, TOWER, SHIP, layout, dockSolid, bridgeSolid } from './hideout-shape.js';
 import { HideoutMeshes, NEAR, FAR } from './hideout-look.js';
+import { Searchlights, lamplit } from './searchlight.js';
 
 const WORLD = 65536, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), DEG = Math.PI / 180, rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 const hear = (name, pos, gain = 1, ref = 900) => { try { game.sound?.play?.(name, { pos, gain, ref }); } catch (e) { /* a missing effect is only silence */ } };
@@ -38,7 +39,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export class Hideout {
   constructor(combat, far) {
     this.C = combat; this.look = new HideoutMeshes(far);
-    this.on = false; this.posts = []; this.ship = null; this.gate = 0; this.going = false; this.t = 0; this.hold = 'auto'; this.torn = false; this.sweep = 0; this.said = 0; this.lamps = [0, 1, 2, 3].map(() => [0, 0]);
+    this.on = false; this.posts = []; this.ship = null; this.gate = 0; this.going = false; this.t = 0; this.hold = 'auto'; this.torn = false; this.sweep = 0; this.said = 0; this.lights = new Searchlights(combat, 4);
     this.off = new THREE.Vector3(); this.was = new THREE.Vector3(1e6, 0, 0); this.wasB = new THREE.Vector3(1e6, 0, 0); this.hurtT = 0; this.shutT = 0; this.pops = 0;
     this.hardDock = (x, y, z, pad) => dockSolid(x, y, z, pad, this.torn ? 0.6 : this.gate); this.hardBridge = (x, y, z, pad) => bridgeSolid(x, y, z, this.L.bridge.half, this.L.bridge.deck, pad);
   }
@@ -67,10 +68,10 @@ export class Hideout {
     }
     // (each on its own shelf, level, whatever the slope under it)
     for (const { p, e } of this.posts) if (e) { e.tiltX = e.tiltZ = 0; e.base = p.y; e.pos.y = p.y + e.k.aim; e.see = false; if (p.kind === 'gun') e.k = NEST; }
-    C.emit('hideout', this); this._say('uqArrive', 1.2);
+    this.lights.begin(); C.emit('hideout', this); this._say('uqArrive', 1.2);
     return { sites: s, ship: this.ship, posts: this.posts };
   }
-  clear() { this.on = false; this.ship = null; this.posts = []; this.gate = 0; this.going = false; this.was.set(1e6, 0, 0); this.wasB.set(1e6, 0, 0); }
+  clear() { this.on = false; this.lights?.begin(); this.ship = null; this.posts = []; this.gate = 0; this.going = false; this.was.set(1e6, 0, 0); this.wasB.set(1e6, 0, 0); }
   _say(key, wait = 0.4, pri = 5) { if (!this.quiet) try { const [who, text] = HIDEOUT_LINES[key]; game.sound?.say?.(key, { who, text, pri, wait, ttl: 6, every: 25 }); } catch (e) { /* only words */ } }
   // How many stand: { gun, missile, radar, dock }
   get left() { const n = { gun: 0, missile: 0, radar: 0, dock: this._mine(this.ship) ? 1 : 0 }; for (const { p, e } of this.posts) if (e && e.alive && e.kind === p.kind) n[p.kind]++; return n; }
@@ -148,7 +149,9 @@ export class Hideout {
   _hits(p) { this._into(this.L.dock, p, _b); return Math.abs(_b.x) < 70 && _b.z > -32 && _b.z < 90 && dockSolid(_b.x, _b.y, _b.z, 0, this.torn ? 0.6 : this.gate); }
   // a round of the gun's that found no site: has the rock or a gate stopped it?
   stops(t) {
-    if (!this.on || this.dist > 3500 || Math.abs(t.pos.x - this.L.dock.x - this.off.x) > 160 || Math.abs(t.pos.z - this.L.dock.z - this.off.z) > 160) return false;
+    if (!this.on || this.dist > 3500) return false;
+    if (this.lit) for (let i = 0; i < 4; i++) if (this.lights.struck(i, this._lamp(i, _a), t)) return true;
+    if (Math.abs(t.pos.x - this.L.dock.x - this.off.x) > 160 || Math.abs(t.pos.z - this.L.dock.z - this.off.z) > 160) return false;
     const n = Math.max(1, Math.ceil(t.prev.distanceTo(t.pos) / 3));
     for (let i = 1; i <= n; i++) if (this._hits(_a.lerpVectors(t.prev, t.pos, i / n))) { this._into(this.L.dock, _a, _b); this.C._strike(_a, t.fat || 1, _c.set(0, 0, 0)); this._knock(_b); return true; }
     return false;
@@ -164,16 +167,14 @@ export class Hideout {
 
   // ---- searchlights: two over the mouth, two on the bridge's towers. They swing about; one that comes across the jet stays on it a while.
   _lamp(i, out) { return i < 2 ? this._world(LAMPS[i], out) : this._from(this.L.bridge, [(i === 2 ? -1 : 1) * this.L.bridge.half, this.L.bridge.deck + TOWER + 3, 0], out); }
+  // After dark they are what its guns aim by (src/searchlight.js): a lamp can be shot out.
   _beams(dt) {
-    const P = this.C.player, lit = this.lit = this.C.lights !== false && (game.scenery ? !/noon|dawn|overcast/.test(game.scenery.sky ?? '') : true);
-    if (!lit || this.dist > 8000) return;
-    for (let i = 0; i < 4; i++) {
-      const A = this.lamps[i], f = i < 2 ? this.L.dock.heading : this.L.bridge.heading + Math.PI / 2 * (i === 2 ? 1 : -1) * -1;
-      this._lamp(i, _a); _b.subVectors(P.pos, _a); const d = _b.length(), h = Math.atan2(-_b.x, -_b.z), v = Math.asin(clamp(_b.y / Math.max(d, 1), -1, 1));
-      const on = !P.dead && d < 1100 && Math.abs(wrapPi(h - A[0])) < 0.13 && Math.abs(v - A[1]) < 0.13;
-      const wantH = on ? h : f + Math.sin(this.sweep * (0.31 + i * 0.05) + i * 2.1) * 0.75, wantV = on ? v : 0.12 + 0.1 * Math.sin(this.sweep * 0.23 + i);
-      A[0] = wrapPi(A[0] + clamp(wrapPi(wantH - A[0]), -0.9 * dt, 0.9 * dt)); A[1] += clamp(wantV - A[1], -0.6 * dt, 0.6 * dt);
+    const S = this.lights, lit = this.lit = S.burning = S.dark() && !this.torn;
+    if (lit && this.dist < 8000) for (let i = 0; i < 4; i++) {
+      const f = i < 2 ? this.L.dock.heading : this.L.bridge.heading + Math.PI / 2 * (i === 2 ? 1 : -1) * -1;
+      S.step(i, this._lamp(i, _a), f + Math.sin(this.sweep * (0.31 + i * 0.05) + i * 2.1) * 0.75, 0.12 + 0.1 * Math.sin(this.sweep * 0.23 + i), dt);
     }
+    S.end(dt); const k = lamplit(NEST, S.wide); for (const { p, e } of this.posts) if (e && e.alive && p.kind === 'gun') e.k = k;
   }
 
   draw(camera) {
@@ -188,7 +189,7 @@ export class Hideout {
       M.put(dD < NEAR.dock ? M.dock : M.dockFar, L.dock.x + o.x, 0, L.dock.z + o.z, L.dock.heading); M.gates(L.dock.x + o.x, L.dock.z + o.z, L.dock.heading, this.torn ? 0.75 : this.gate, this.torn);
       M.put(dB < NEAR.bridge ? M.bridge : M.bridgeFar, L.bridge.x + o.x, 0, L.bridge.z + o.z, L.bridge.heading);
       for (const { p, e } of this.posts) { const x = p.x + o.x, z = p.z + o.z, d = Math.hypot(cam.x - x, cam.y - p.y, cam.z - z); M.put(d < NEAR.nest ? M.nest : M.nestFar, x, p.y, z, p.out, e && !e.alive ? 0.35 : 1); }
-      if (this.lit && !this.torn && this.dist < 8000) for (let i = 0; i < 4; i++) { this._lamp(i, _a); M.beam(_a.x, _a.y, _a.z, this.lamps[i][0], this.lamps[i][1]); }
+      if (this.lit && !this.torn && this.dist < 8000) for (let i = 0; i < 4; i++) { const A = this.lights.lamps[i]; if (A.out) continue; this._lamp(i, _a); M.beam(_a.x, _a.y, _a.z, A.h, A.v); }
     }
     M.finish();
   }
@@ -197,7 +198,7 @@ export class Hideout {
     if (!this.on || this.dist > 9000) return;
     const L = this.L;
     if (this.torn) { this._world([0, 16, 10], _a); S.add(_a, 24 + 3 * Math.sin(now * 17), 9, 2.6, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); return; }
-    if (this.lit) for (let i = 0; i < 4; i++) { this._lamp(i, _a); const A = this.lamps[i], d = _b.subVectors(cam, _a).length(), face = clamp((-Math.sin(A[0]) * _b.x - Math.cos(A[0]) * _b.z) / Math.max(d, 1), 0, 1) ** 6; S.add(_a, 1.6 + 4.5 * face, 2.4 + 9 * face, 2.2 + 8.2 * face, 1.8 + 6.4 * face, 0, 0, 0); }
+    if (this.lit) for (let i = 0; i < 4; i++) { const A = this.lights.lamps[i]; if (A.out) continue; this._lamp(i, _a); const d = _b.subVectors(cam, _a).length(), face = clamp((-Math.sin(A.h) * _b.x - Math.cos(A.h) * _b.z) / Math.max(d, 1), 0, 1) ** 6; S.add(_a, 1.6 + 4.5 * face, 2.4 + 9 * face, 2.2 + 8.2 * face, 1.8 + 6.4 * face, 0, 0, 0); }
     const swing = this.going !== (this.gate >= 1) || (this.gate > 0 && !this.going);
     if (this._mine(this.ship) && (this.gate > 0 || swing) && (now * 1.6) % 1 < 0.45) for (const s of [1, -1]) S.add(this._world([s * 31, 38, -3], _a), Math.max(2.4, this.dist * 0.0016), 12, 1.6, 0.4, 0, 0, 0);
     for (const s of [1, -1]) if ((now * 0.5 + (s > 0 ? 0.5 : 0)) % 1 < 0.6) S.add(this._from(L.bridge, [s * L.bridge.half, L.bridge.deck + TOWER + 3, 0], _a), Math.max(1.1, this.dist * 0.0009), 7, 0.6, 0.35, 0, 0, 0);

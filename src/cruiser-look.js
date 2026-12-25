@@ -3,6 +3,7 @@
 // its wake, two from far off.
 import * as THREE from 'three';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
+import { beamMesh, layBeam } from './hideout-look.js';
 import { PARTS, CORE, LONG, buildCruiserHull, buildCruiserPiece } from './cruiser-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), RADAR = PARTS.find(p => p.kind === 'radar');
@@ -36,7 +37,8 @@ export class CruiserMeshes {
     this.hull = one(this.mat); this.simple = one(this.mat);
     this.house = many(speck, 3); this.barrels = many(speck, 3); this.dish = many(speck, 1); this.leaf = many(speck, 2); this.pieces = [this.house, this.barrels, this.dish, this.leaf];
     this.wake = wakeMesh(foam);
-    this.all = [this.hull, this.simple, ...this.pieces, ...(this.wake ? [this.wake] : [])]; this.built = false;
+    this.beams = beamMesh(far, 2);
+    this.all = [this.hull, this.simple, ...this.pieces, this.beams, ...(this.wake ? [this.wake] : [])]; this.built = false;
   }
   *ahead() {
     if (this.built) return;
@@ -68,6 +70,11 @@ export class CruiserMeshes {
       for (let s = 0; s < 2; s++) { _q.setFromEuler(_e.set(0, s * Math.PI, 0)).multiply(_q2.setFromEuler(_e.set(0, 0, state.open * 1.95))); _p.set(s ? 6 : -6, c.at[1] + 0.1, c.at[2]); this._put(this.leaf, body, _p, _q, _one, L[c.tag] < 0.5 ? 0.12 : 1); }
     }
     for (const m of this.pieces) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+  }
+  // its searchlights' beams: at[i] a place in the world, lamps[i] where it looks (none: no beam, no draw call)
+  search(at, lamps, lit) {
+    const m = this.beams; m.count = 0; if (lit) for (let i = 0; i < lamps.length; i++) if (!lamps[i].out) layBeam(m, at[i].x, at[i].y, at[i].z, lamps[i].h, lamps[i].v);
+    m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.material.uniforms.uStrong.value = 0.7; }
   }
   // its wake on the water: from its bow, `long` metres of it
   foam(x, z, heading, speed) {

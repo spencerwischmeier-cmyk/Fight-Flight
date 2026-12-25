@@ -156,7 +156,7 @@ export class Submarine extends Cruiser {
     this.world([0, WELL.top + 5, z - 1], _c, 1); _b.set(this.fwd.x * 0.62, 0.8, this.fwd.z * 0.62);
     const e = sendWinged(C, _c, _b, this.to.pos ? this.to.ship : this.to); if (!e) return;
     this.fired++;
-    C._spawn('flash', _c, 0, 0, 0, 0.16, 8, 26); for (let k = 0; k < 9; k++) { this.world([rnd(5), WELL.top, z + rnd(6)], _a, 1); C._spawn('smoke', _a, rnd(16), 5 + Math.random() * 8, rnd(16), 2.6 + Math.random() * 1.4, 7, 34); }
+    C._spawn('flash', _c, 0, 0, 0, 0.16, 8, 26); for (let k = 0; k < 9; k++) { this.world([rnd(5), WELL.top, z + rnd(6)], _a, 1); C._spawn('spout', _a, rnd(14), 4 + Math.random() * 7, rnd(14), 2.2 + Math.random() * 1.4, 5, 27); }
     hear('launchBig', _c, 1, 2600); C.toast('Winged missile away', 'bad'); C.emit('sub:fire', e, this.load, this); if (this.fired === 1) this._say('fwFire', 0.8, 6);
   }
 
@@ -184,6 +184,7 @@ export class Submarine extends Cruiser {
     }
     super._fly(dt);
     if (this.st === 'rise') {
+      this.speed += (this.top - this.speed) * Math.min(1, dt * 0.7);
       // the bow breaks out first, hangs, and falls flat
       this.pos.y = DEEP * (1 - smooth(Math.min(1, t * 1.25))) + Math.sin(Math.min(1, t * 1.25) * Math.PI) * 2; this.pitch = 0.2 * Math.sin(Math.min(1, t * 1.15) * Math.PI) * (t < 0.87 ? 1 : 0) - (t > 0.87 ? 0.03 * Math.sin((t - 0.87) / 0.13 * Math.PI) : 0); this.bank *= t;
     } else if (this.st === 'dive') { this.pos.y += DEEP * t * t; this.pitch -= 0.13 * Math.sin(t * Math.PI); this.speed = Math.max(this.speed, 9 * t); }
@@ -194,15 +195,15 @@ export class Submarine extends Cruiser {
     const moving = this.st !== 'top', y = this.pos.y; this.foamT = moving ? 0.045 : 0.16;
     if (moving && y > -30) for (let k = 0; k < 2; k++) {
       const z = this.st === 'rise' ? clamp(-88 + this.stT / RISE * 190 * Math.random(), -90, 90) : rnd(92), s = Math.random() < 0.5 ? -1 : 1; this.world([s * (6 + Math.random() * 8), 0, z], _c, 0); _c.y = 1.5;
-      C._spawn('puff', _c, s * Math.cos(this.heading) * 5 + rnd(3), 9 + Math.random() * 13, -s * Math.sin(this.heading) * 5 + rnd(3), 1.5 + Math.random() * 1.2, 7, 22 + Math.random() * 12);
+      C._spawn(k ? 'foam' : 'spout', _c, s * Math.cos(this.heading) * 5 + rnd(3), 8 + Math.random() * 11, -s * Math.sin(this.heading) * 5 + rnd(3), 1.4 + Math.random() * 1.1, 5, 17 + Math.random() * 10);
     } else if (this.wet > 0.72 && !moving) {          // (it runs off in sheets)
-      const s = Math.random() < 0.5 ? -1 : 1; this.world([s * 9.5, 5 + Math.random() * 3, rnd(66)], _c, 0); C._spawn('puff', _c, s * Math.cos(this.heading) * 4, -5, -s * Math.sin(this.heading) * 4, 0.9, 2.2, 8);
-    } else if (this.speed > 2) { this.world([rnd(4), 0, -92], _c, 0); _c.y = 1.5; C._spawn('puff', _c, rnd(3), 5, rnd(3), 1.1, 3, 11); }
+      const s = Math.random() < 0.5 ? -1 : 1; this.world([s * 9.5, 5 + Math.random() * 3, rnd(66)], _c, 0); C._spawn('foam', _c, s * Math.cos(this.heading) * 4, -5, -s * Math.sin(this.heading) * 4, 0.9, 1.6, 7);
+    } else if (this.speed > 2) { this.world([rnd(4), 0, -92], _c, 0); _c.y = 1.5; C._spawn('foam', _c, rnd(3), 5, rnd(3), 1.1, 3, 11); }
   }
   _bubbles(dt) {
     if (this.dist > 7000 || (this.bubT -= dt) > 0) return; this.bubT = 0.13 + 6 / (20 + this.speed * 3);
     const last = this.stT < 5, s = rnd(last ? 9 : 5); _c.set(this.pos.x + Math.sin(this.heading) * rnd(70) + Math.cos(this.heading) * s, 1.2, this.pos.z + Math.cos(this.heading) * rnd(70) - Math.sin(this.heading) * s);
-    this.C._spawn('puff', _c, 0, last ? 5 : 1.5, 0, 1.6 + Math.random(), 2, last ? 12 : 7);          // (thicker in the last seconds: here it comes)
+    this.C._spawn('foam', _c, 0, last ? 5 : 1.2, 0, 1.6 + Math.random(), 1.5, last ? 12 : 6);          // (thicker in the last seconds: here it comes)
   }
 
   lose(e, how, by = null) {
@@ -227,23 +228,23 @@ export class Submarine extends Cruiser {
     this.body.compose(this.pos, this.quat, _one); this.inv.copy(this.body).invert();
     if (this.phase !== 'falling') { this.halves[0].copy(this.body); this.halves[1].copy(this.body); return; }
     // broken in two: both ends rise as the middle fills, then the halves slide apart and under, the stern last
-    const t = this.fallT, u = clamp((t - 3) / (SINKS - 5), 0, 1), sag = 0.07 * smooth(clamp(t / 3, 0, 1));
+    const t = this.fallT, u = clamp((t - 3) / (SINKS - 5), 0, 1), sag = 0.12 * smooth(clamp(t / 3, 0, 1));
     for (let h = 0; h < 2; h++) {
-      _q.setFromEuler(_e.set((h ? -1 : 1) * (sag + (h ? 0.95 : 0.62) * Math.pow(u, 1.5)), 0, (h ? 0.35 : -0.5) * u * u)); _c.set(0, -14 - (h ? 34 : 60) * Math.pow(u, h ? 3 : 2.2), (h ? 9 : -5) * u);
+      _q.setFromEuler(_e.set((h ? -1 : 1) * (sag + (h ? 0.92 : 0.62) * Math.pow(u, 1.2)), 0, (h ? 0.35 : -0.5) * u * u)); _c.set(0, -14 - 62 * Math.pow(u, h ? 4 : 3.2), (h ? 9 : -5) * u);
       _m.compose(_c, _q, _one).multiply(_n.makeTranslation(0, 14, 0)); this.halves[h].copy(this.body).multiply(_m);
     }
   }
   _falling(dt) {
     const C = this.C, t = this.fallT += dt, k = clamp(t / SINKS, 0, 1);
     this.speed *= Math.exp(-dt * 0.3); this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt);
-    this.pos.y += ((-4 - 46 * k * k * k) - this.pos.y) * Math.min(1, dt * 0.8); this.pitch *= 1 - Math.min(1, dt); this._place();
+    this.pos.y += ((-2 - 34 * k * k * k) - this.pos.y) * Math.min(1, dt * 0.8); this.pitch *= 1 - Math.min(1, dt); this._place();
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 6)) * (this.lit ?? 1);
     if ((this.popT -= dt) <= 0 && k < 0.7) { this.popT = 0.4 + Math.random() * 0.6; this.world([rnd(6), 6 + Math.random() * 6, rnd(k < 0.3 ? 14 : 70)], _c); if (_c.y > 1) C.explode(_c, 1.1 + Math.random() * 1.5); }
     if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(6), 8, rnd(10)], _c, 0), 3); }
-    if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.1; this.world([rnd(14), 0, rnd(20 + 60 * k)], _c); _c.y = 2; C._spawn('puff', _c, rnd(5), 8 + 12 * k, rnd(5), 1.8 + Math.random(), 8, 24 + 16 * k); }
+    if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.1; this.world([rnd(14), 0, rnd(20 + 60 * k)], _c); _c.y = 2; C._spawn('spout', _c, rnd(5), 8 + 10 * k, rnd(5), 1.6 + Math.random(), 5, 18 + 14 * k); }
     this._burn(dt); for (let i = this.burning.length - 1; i >= 0; i--) { const b = this.burning[i]; if (this.world(b.at, _c, b.half).y < 1) this.burning.splice(i, 1); }
     if (t < SINKS) return;
-    this._air(); for (let i = 0; i < 16; i++) { this.world([rnd(20), 0, rnd(50)], _c); _c.y = 5; C._spawn('puff', _c, rnd(9), 20 + Math.random() * 30, rnd(9), 2.6 + Math.random() * 2, 12, 40 + Math.random() * 36); }
+    this._air(); for (let i = 0; i < 16; i++) { this.world([rnd(20), 0, rnd(50)], _c); _c.y = 5; C._spawn('spout', _c, rnd(9), 18 + Math.random() * 26, rnd(9), 2.6 + Math.random() * 2, 10, 34 + Math.random() * 30); }
     this._over(); this.leans = null; this.list = 0;
   }
 

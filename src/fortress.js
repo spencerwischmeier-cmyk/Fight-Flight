@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { NAME, PARTS, CORE, BREAK, HANGAR, LAMPS, PIPE, solid } from './fortress-shape.js';
 import { FortressMeshes } from './fortress-look.js';
+import { lamplit } from './searchlight.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -271,7 +272,7 @@ export class Fortress {
       if (e.timer > 0 && ++firing <= crew && (e.gunT -= dt) <= 0) {
         e.gunT = k.gunEvery; e.side = -e.side || 1;
         _c.copy(e.pos).addScaledVector(_b, out); _c.addScaledVector(_d.set(1, 0, 0).applyQuaternion(this.quat), wide * e.side);
-        C._foeRound(_c, radar ? k : (this.wild ??= { ...k, gunSpread: k.gunSpread * RADAR_LOST }), P);
+        C._foeRound(_c, lamplit(radar ? k : (this.wild ??= { ...k, gunSpread: k.gunSpread * RADAR_LOST }), this.lamps?.wide ?? 1), P);
         if (e.dist < 3000) C._spawn('flash', _c, this.vel.x, this.vel.y, this.vel.z, 0.05, 1.5, 4.5);
       }
     }
@@ -282,7 +283,7 @@ export class Fortress {
       this.flakT = T.flakEvery * (0.7 + Math.random() * 0.6) * L.fire;
       const b = C.flak.find(x => x.t <= 0);
       if (b) {
-        const tof = far / 900 + 0.3, miss = 40 + far * 0.04;
+        const tof = far / 900 + 0.3, miss = (40 + far * 0.04) * (this.lamps?.wide ?? 1);
         b.t = tof; b.hit = T.flakHit; b.near = T.flakNear;
         b.pos.copy(P.pos).addScaledVector(P.vel, tof); b.pos.x += rnd(miss); b.pos.y = Math.max(30, b.pos.y + rnd(miss * 0.6)); b.pos.z += rnd(miss);
       }
