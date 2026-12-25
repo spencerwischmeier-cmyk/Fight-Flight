@@ -15,6 +15,7 @@ import { airframeById, FIRST_JET } from '../airframes.js';
 import { buildAirframeGeometry, airframeShape } from '../airframe-shape.js';
 import * as J from '../jet-shape.js';
 import { buildJetDetail } from '../jet-detail.js';
+import { build as vt70 } from './vt70.js';
 import { build as vg31 } from './vg31.js';
 import { build as fs17 } from './fs17.js';
 import { build as bw52 } from './bw52.js';
@@ -23,7 +24,6 @@ import { build as cj3 } from './cj3.js';
 import { build as tb12 } from './tb12.js';
 import { build as dl9 } from './dl9.js';
 import { build as st44 } from './st44.js';
-import { build as vt70 } from './vt70.js';
 import { gearFor } from './gear.js';
 import { buildCockpit } from './cockpits.js';
 

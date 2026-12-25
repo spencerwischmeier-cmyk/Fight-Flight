@@ -114,9 +114,11 @@ function paddle(x, up) {
 }
 const W2 = 0.555;      // half a paddle's width: it moves between the cheeks with a finger to spare
 
-export function build({ far = false } = {}) {
+// (a generator: each yield is a place to stop, so the game can build it a piece at a time while it runs)
+function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.55, ry: 0.3 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  yield;
 
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s);
@@ -125,6 +127,7 @@ export function build({ far = false } = {}) {
     if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 1.2, r: 0.42, out: 0.6, to: ELEVON.a - 0.06, uvUp: F.up, uvDown: F.down }));
     if (w.moving) { dark.push(...w.dark); F.mover(out, 'elevon' + side, w.moving, w.hinge.origin, w.hinge.axis, { pitch: -13 * DEG, roll: -s * 16 * DEG, flap: 10 * DEG, max: 28 * DEG }); }
 
+    yield;
     // the hanging tip turns whole about a line along itself (the axis points to the right on both sides, so a positive
     // angle puts either back edge down). Yaw to the right: both back edges to the right, so the right one up and the
     // left one down, which also banks it the right way
@@ -142,6 +145,7 @@ export function build({ far = false } = {}) {
       F.mover(out, (up > 0 ? 'paddleUp' : 'paddleDown') + side, g, o, [1, 0, 0], { pitch: -19 * DEG, roll: -s * 9 * DEG, thrust: -up * 5 * DEG, max: 28 * DEG, material: 'nozzles' });
     }
 
+    yield;
     // the intake, under the body where the air still comes in with the nose held high
     const it = K.intake({
       ...MOUTH, sign: s, square: 0.34, lean: 0.05, join: far ? null : { body: BODY, inner: 96, r: 0.15 }, belly: BODY.bottomY, uv: F.uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
@@ -149,6 +153,7 @@ export function build({ far = false } = {}) {
       duct: far ? [[LIP + 0.06, 0.96, 1], [LIP + 0.1, 0.03, 1]] : [[-2.35, 0.9, 0.9], [-1.75, 0.86, 0.6], [-1.15, 0.78, 0.3], [-0.65, 0.68, 0.1], [-0.55, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
+    yield;
     if (far) continue;
     { const sp = K.splitter({ ...MOUTH, sign: s, body: BODY, lip: LIP, uv: F.uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
     // the joint where the tip hangs on: a slim fairing over its hinge
@@ -160,7 +165,9 @@ export function build({ far = false } = {}) {
   }
 
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.35, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
+  yield;
   if (!far) {
     skin.push(can.fairing);
     // the flat tail between the pipes, coming to an edge
@@ -196,3 +203,6 @@ export function build({ far = false } = {}) {
   };
   return out;
 }
+// In one go; `build.steps` is the same a piece at a time, for code that knows of it.
+export const build = opts => { const run = steps(opts); let r; do r = run.next(); while (!r.done); return r.value; };
+build.steps = steps;
