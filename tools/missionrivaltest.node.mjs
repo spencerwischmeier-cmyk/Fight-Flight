@@ -105,9 +105,9 @@ list(); check('the list says beaten, with the best time', rows().every(b => !b.d
   at(P[0].to); tick(1); check('at the fork the yard is next', N.run.phase === 1 && N.marks[0].name === 'The falls');
   // with the fight's own yard in it: the ship in dock is the target
   game.end(); const dock = { kind: 'dock', alive: true, site: true, hp: 260, maxHp: 260, k: {}, pos: v3() };
-  combat.spawnHideout = o => ({ sites: [dock], ship: dock, posts: [{ p: { rim: true }, e: { kind: 'radar', alive: true, site: true, hp: 9, maxHp: 9, k: { mslRange: 1 }, base: 300, pos: v3() } }] });
+  combat.spawnHideout = o => ({ sites: [dock], ship: dock, posts: [{ p: { rim: true }, e: { kind: 'radar', alive: true, site: true, hp: 9, maxHp: 9, k: { mslRange: 1 }, base: 300, pos: v3() } }, { p: {}, e: dock }] });
   N.start('needles-eye'); tick(3); at(P[0].to); tick(1);
-  check('the hideout\'s ship is what has to go, on less armour, and its rim sleeps', N.run.placed.dock === 1 && dock.hp === 156 && N.targets.some(e => e.kind === 'radar' && e.k.awake) && N.run.phase === 1);
+  check('the hideout\'s ship is what has to go, counted once, on less armour, and its rim sleeps', N.run.placed.dock === 1 && N.targets.filter(e => e === dock).length === 1 && dock.hp === 156 && N.targets.some(e => e.kind === 'radar' && e.k.awake) && N.run.phase === 1);
   dock.alive = false; emit('kill', 0, 'site', dock); tick(0.5); check('it gone, out by the south arm', N.run.phase === 2 && N.run.sitePoints === 1400);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');

@@ -267,7 +267,7 @@ function hideout(g) {
   const add = (e, post) => { targets.push(e); plots.set(e, { kind: e.kind, post, yard: true }); if (post && watch && !awake.has(post)) sleep(e); if (post && e.kind === 'radar') dishes.push({ e, post, x: 0, z: 0, live: true, clear: false }); };
   if (g.soft) h.ship.hp = h.ship.maxHp = Math.round(h.ship.maxHp * g.soft);       // (the gates stand open ten seconds: a good run, or two)
   add(h.ship, null);
-  for (const { p, e } of h.posts) if (e) add(e, p.rim ? 'falls' : null);
+  for (const { p, e } of h.posts) if (e && e !== h.ship) add(e, p.rim ? 'falls' : null);
   return h.sites.filter(Boolean).map(e => e.kind);
 }
 
@@ -1168,7 +1168,7 @@ function showBrief(id) {
   open('brief', ui.launch);
   game.scenery?.prepareSky?.(m.sky);          // the sky is worked out while the briefing is read, so the start does not stutter
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
-  hush();
+  hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)
   if (!d && !m.rival) m.brief.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.5 + i * 0.1, ttl: 40, every: 1 }));
 }
 
