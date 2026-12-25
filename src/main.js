@@ -206,31 +206,15 @@ let warmedN = -1;                             // how many things the scene held 
 // at a time, behind the title and behind the pause menu and never while flying: the scenery then does the work a
 // step a frame (game.scenery.prepareSky), and a change of sky in a mission, from the pause menu or in photo mode
 // finds it done. ?nowarm=1 turns this off too, to measure against. game.skiesAsked: every sky has been asked for.
-//
-// What that does not cure (measured in round 6): the first frame DRAWN under a sky not seen before is still long (about
-// a second in software drawing: its reflections are made for the chip on that first draw). ?skywarm=1 tries the cure
-// for that too: once every sky is worked out, one unseen frame is drawn under each in turn behind the title, and the
-// sky on show is put back before the true frame. It is switched off unless asked for: nobody has seen it in a browser.
-const SKYWARM = params.has('skywarm');
+// (The first frame drawn under a new sky was long too: its reflections were made with shaders built afresh for each
+// sky. They are kept now, src/jet.js, so there is nothing left to warm: `tools/speedtest.chrome.mjs stalls` counts them.)
 let skyNext = 0, skyWait = 40;                // which sky is asked for next, and the frames until then (the first, a moment after the title's own warm-up)
-let skyDrawn = 0;
 function skiesAhead() {
   const S = game.scenery, list = S?.skies;
-  if (NOWARM || !list || !S.prepareSky || (started && !paused) || (skyNext >= list.length && !(SKYWARM && skyDrawn < list.length)) || --skyWait > 0) return;
-  if (skyNext < list.length) {
-    try { S.prepareSky(list[skyNext]); } catch (e) { console.warn('sky ahead', e); }
-    skyNext++; skyWait = 14;                  // (a sky is about nine steps, one a frame: its clouds, each island's shadows, its colours)
-    if (skyNext >= list.length) game.skiesAsked = true;
-    return;
-  }
-  // (?skywarm=1 only, and only behind the title) an unseen frame under the next sky, then the sky on show again
-  if (started) return;
-  const name = list[skyDrawn++], was = S.sky;
-  skyWait = 10;
-  if (name !== was && S.setSky) {
-    try { S.setSky(name); draw(); } catch (e) { console.warn('sky warm', e); } finally { try { S.setSky(was); } catch (e) { /* the scenery says */ } }
-  }
-  if (skyDrawn >= list.length) game.skiesDrawn = true;
+  if (NOWARM || !list || !S.prepareSky || (started && !paused) || skyNext >= list.length || --skyWait > 0) return;
+  try { S.prepareSky(list[skyNext]); } catch (e) { console.warn('sky ahead', e); }
+  skyNext++; skyWait = 14;                    // (a sky is about nine steps, one a frame: its clouds, each island's shadows, its colours)
+  if (skyNext >= list.length) game.skiesAsked = true;
 }
 function warmUp() {
   if (NOWARM || lost) return;

@@ -36,8 +36,7 @@ out.loadS = +((Date.now() - t0) / 1000).toFixed(1);
 await sleep(400);
 // every sky is worked out ahead behind the title, a step a frame (round 6): wait for that, as a player reading the title does
 out.skies = await page.evaluate(async () => { const G = window.__game, f = n => new Promise(d => { const s = () => (n-- > 0 ? requestAnimationFrame(s) : d()); s(); }); let n = 0; while (!G.skiesAsked && n++ < 300) await f(1); await f(16);
-  if (new URLSearchParams(location.search).has('skywarm')) while (!G.skiesDrawn && n++ < 400) await f(1);      // ('&skywarm=1': an unseen frame under each sky too)
-  return { asked: !!G.skiesAsked, drawn: !!G.skiesDrawn, frames: n }; });
+  return { asked: !!G.skiesAsked, frames: n }; });
 const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 // every frame's length from here on

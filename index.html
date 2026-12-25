@@ -225,15 +225,16 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
    all fit a phone on its side without the sheet scrolling, at 390 px high and at 375. Only the gaps close up: every button stays 44 px */
 @media (max-height:420px){#menu .sheet{gap:5px 26px;padding:6px 16px}#menu .sheet .col{gap:2px}#menu .sheet h2{font-size:18px}}
 @media (max-height:380px){#menu{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}#menu .sheet{gap:4px 26px;padding:5px 16px}#menu .sheet .col{gap:1px}#menu .sheet h2{font-size:16px}}
-/* (round 8) Settings with a controller's Rumble row: seven rows in its column, and a phone on its side scrolled.
-   There the Rumble and Take-off rows share one line (every button still 44 px), so it is six lines again. */
-@media (orientation:landscape) and (max-height:420px){
-  #menu.settings .col:has(#row-rumble:not([hidden])){display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
-  #menu.settings .col:has(#row-rumble:not([hidden])) .row{grid-column:1/-1}
-  #menu.settings .col:has(#row-rumble:not([hidden])) #row-rumble{grid-column:1;gap:8px}
-  #menu.settings .col:has(#row-rumble:not([hidden])) #row-takeoff{grid-column:2;gap:8px}
-  #menu.settings .col:has(#row-rumble:not([hidden])) :is(#row-rumble,#row-takeoff) .seg button{padding:0 4px;min-width:44px}
-}
+/* the second column pairs its short rows, two to a line, so the sheet fits a phone either way up: the sky with the frame
+   rate, and in Settings a controller's Rumble with Take-off (every button still 44 px) */
+#menu .col.pairs{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
+#menu .pairs .row{grid-column:1/-1}
+#menu .pairs :is(#row-sky:not([hidden]),#row-sky:not([hidden])~#row-rate){gap:8px}
+#menu .pairs #row-sky:not([hidden]){grid-column:1}
+#menu .pairs #row-sky:not([hidden])~#row-rate{grid-column:2}
+#menu.settings .pairs #row-rumble:not([hidden]){grid-column:1;gap:8px}
+#menu.settings .pairs #row-rumble:not([hidden])~#row-takeoff{grid-column:2;gap:8px}
+#menu.settings .pairs #row-rumble:not([hidden]) .seg button,#menu.settings .pairs #row-rumble:not([hidden])~#row-takeoff .seg button,#row-rate .seg button{padding:0 4px;min-width:44px}
 /* (the lead, at the round 6 merge) upright, the pause menu grew taller than a phone when the Wingman, Shake and Photo rows
    came, and Resume and Main menu fell off the bottom: the rows scroll, the buttons stay in reach at the foot of the screen */
 @media (orientation:portrait){
@@ -285,9 +286,8 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
       <div class="row" id="row-enemies"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-level" hidden><span>Difficulty</span><div class="seg"><button data-level="easy" aria-pressed="false">Easy</button><button data-level="normal" aria-pressed="true">Normal</button><button data-level="hard" aria-pressed="false">Hard</button></div></div>
-      <div class="row" id="row-rate"><span>Show frame rate</span><div class="seg"><button data-rate="0" aria-pressed="true">Off</button><button data-rate="1" aria-pressed="false">On</button></div></div>
     </div>
-    <div class="col">
+    <div class="col pairs">
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
       <div class="row"><span>Sound effects</span><div class="seg"><button data-effects="1" aria-pressed="true">On</button><button data-effects="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Radio voices</span><div class="seg"><button data-voices="1" aria-pressed="true">On</button><button data-voices="0" aria-pressed="false">Off</button></div></div>
@@ -295,6 +295,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
       <div class="row" id="row-rumble" hidden><span>Controller rumble</span><div class="seg"><button data-rumble="1" aria-pressed="true">On</button><button data-rumble="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-takeoff"><span>Take-off</span><div class="seg"><button data-takeoff="1" aria-pressed="true">On</button><button data-takeoff="0" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-sky" hidden><span>Free flight sky</span><div class="seg"><button id="sky-next" aria-label="Change the sky">Dusk</button></div></div>
+      <div class="row" id="row-rate"><span>Show frame rate</span><div class="seg"><button data-rate="0" aria-pressed="true">Off</button><button data-rate="1" aria-pressed="false">On</button></div></div>
     </div>
     <div class="btns">
       <button class="wide" id="fullscreen" hidden>Full screen</button>

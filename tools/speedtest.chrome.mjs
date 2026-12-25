@@ -93,7 +93,6 @@ if (STALLS) {
     };
     await run('the title, first 12 frames (the warm-up)', 13);
     await run('every sky asked for ahead', 90); let guard = 0; while (!G.skiesAsked && guard++ < 300) S.step(16.7);
-    if (new URLSearchParams(location.search).has('skywarm')) { guard = 0; while (!G.skiesDrawn && guard++ < 300) S.step(16.7); await run('(an unseen frame under each sky)', 20); }
     await run('flying begins', 6, () => G.begin({ mode: 'free' }));
     await run('half a second of flying', 30);
     await run('four enemies arrive', 12, () => G.combat.spawn(4, { bearing: 0, distance: 900 }));
