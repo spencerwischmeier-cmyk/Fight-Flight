@@ -23,6 +23,7 @@ import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
 import { withMoves, places, placeJoints } from './jet-join.js';
+import { withGear } from './gear-look.js';
 import { Tanks } from './aircraft/tanks.js';
 import { leanOnNose } from './aircraft/hook.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
@@ -779,8 +780,8 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // the kill marks beside the cockpit: flat paint on a strip that lies on the skin (src/jet-tally.js)
     tally: own(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
     // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
-    gear: own(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 })),
-    tyre: own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.4 })),
+    gear: withGear(own(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 }))),      // (dirt, grease, chrome, stripes: gear-look.js)
+    tyre: withGear(own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.4 }))),
   };
 }
 

@@ -2,7 +2,7 @@
 // shapes as the game cuts them (wearHurt), the shader pieces of src/jet-hurt.js and src/jet-worn.js as the game has them, on
 // plain paint in a plain light. A second an aircraft.
 // usage: node tools/skinview.mjs shots/x.png '[["sf26", {"hurt":100}, "spot 0"], ["dl9", {"salt":1}, "top"]]' [columns] [width] [height]
-//   what: room 1 (the showroom's own surroundings), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
+//   what: room 1 (the showroom's own surroundings), gear 1 (wheels down, src/gear-look.js), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
 //   HURT_SPOTS close up, "spot n 5": from 5 m), or "x,y,z;x,y,z;fov" (from; at)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,8 @@ import { spawnSync } from 'node:child_process';
 import * as THREE from 'three';
 import { buildAircraft } from '../src/aircraft/index.js';
 import { wearHurt, hurtStage, HURT_SPOTS } from '../src/aircraft/hurt.js';
-import { mountAircraft } from '../src/jet-mount.js';
+import { mountAircraft, poseMovers } from '../src/jet-mount.js';
+import { GEAR_PARS, GEAR } from '../src/gear-look.js';
 import { HURT_PARS, HURT, HURT_ROUGH, HURT_METAL, Hurt, hurtSpots } from '../src/jet-hurt.js';
 import { WORN_PARS, WORN_LEAN, WORN } from '../src/jet-worn.js';
 import { makeNoise2D } from '../src/textures.js';
@@ -27,8 +28,9 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
   const body = mountAircraft(model, mats), side = what.side === -1 ? -1 : 1, hurt = (what.hurt ?? 0) / 100;
   wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt ?? 0));
   const U = new Hurt(); U.fit(hurtSpots(model)); U.show(hurt, 9, side);
+  if (what.gear) poseMovers(model, body.movers, { gear: 1, brake: 0, flap: 0.6 }, {}); body.group.traverse(m => { m.layers.mask = 1; if (m.name === 'surfaces' || m.name === 'wheels') m.visible = false; });
   body.group.updateMatrixWorld(true); const V = [], p = new THREE.Vector3(), n = new THREE.Vector3();
-  body.group.traverse(m => { if (!m.isMesh || m.material === mats.gear || m.material === mats.tyre) return; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, ix = g.index, all = ix ? Math.min(ix.count, g.drawRange.count) : P.count, kind = m.material === mats.skin ? 0 : /canopy/.test(m.material.name) ? 2 : m.material === mats.nozzles ? 3 : 1;
+  body.group.traverse(m => { if (!m.isMesh || !m.visible || (!what.gear && (m.material === mats.gear || m.material === mats.tyre))) return; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, ix = g.index, all = ix ? Math.min(ix.count, g.drawRange.count) : P.count, kind = m.material === mats.gear || m.material === mats.tyre ? 5 : m.material === mats.skin ? 0 : /canopy/.test(m.material.name) ? 2 : m.material === mats.nozzles ? 3 : 1;
     for (let i = 0; i < all; i++) { const j = ix ? ix.getX(i) : i; p.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); n.fromBufferAttribute(N, j).transformDirection(m.matrixWorld); V.push(p.x, p.y, p.z, n.x, n.y, n.z, T ? T.getX(j) : 0, T ? T.getY(j) : 0, kind); } });
   fs.writeFileSync(at('mesh.raw'), Buffer.from(new Float32Array(V).buffer));
   const L = model.size.box.max.z - model.size.box.min.z, mid = (model.size.box.max.z + model.size.box.min.z) / 2; let cam = { top: [[2.5, L * 0.72, mid + L * 0.38], [0, 0, mid], 48], belly: [[-L * 0.3, -L * 0.5, mid + L * 0.4], [0, 0, mid], 46], front: [[-L * 0.35, L * 0.2, mid - L * 0.75], [0, 0, mid], 44] }[where];
@@ -40,14 +42,15 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
     void main() { vHurtAt = p; vN = n; vNormalMapUv = u; vKind = k; gl_Position = mat4(${num(VP.elements)}) * vec4(p, 1.0); }`);
   const pars = HURT_PARS.replace(/uniform float uHurt;.*\n.*$/m, `const float uHurt = ${hurt.toFixed(3)}; const vec4 uWound[8] = vec4[8](${U.wounds.value.map(w => `vec4(${num([w.x, w.y, w.z, w.w])})`).join()});`)
     + WORN_PARS.replace(/uniform.*/s, `const vec4 uWorn = vec4(${num([0.3, what.salt ?? 0, what.oil ?? 0, what.frost ?? 0])}); const vec3 uNose = vec3(0.0, 0.0, -1.0); const float uSoak = ${(what.rain ?? 0).toFixed(3)};`);
-  fs.writeFileSync(at('m.frag'), `#version 300 es\nprecision highp float;\n#define texture2D texture\nin vec3 vHurtAt; in vec3 vN; in vec2 vNormalMapUv; flat in float vKind; out vec4 o; uniform sampler2D uGrain;\n${pars}\nvec3 room(vec3 way) {${ROOM} }
+  fs.writeFileSync(at('m.frag'), `#version 300 es\nprecision highp float;\n#define texture2D texture\nin vec3 vHurtAt; in vec3 vN; in vec2 vNormalMapUv; flat in float vKind; out vec4 o; uniform sampler2D uGrain;\n${pars}\n${GEAR_PARS.replace(/varying.*/, '#define vPieceAt vHurtAt\n#define vPiece vNormalMapUv')}\nvec3 room(vec3 way) {${ROOM} }
     void main() { bool skinFin = vNormalMapUv.y > 0.751; vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2(28.8, 28.4); float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt))), skinGrime = 0.0;
       vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05)); float skinGrain = texture2D(uGrain, skinAt * vec2(1.9, 1.2)).a - 0.5; vec3 nonPerturbedNormal = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), eye = normalize(vec3(${num(cam[0])}) - vHurtAt);
       vec4 diffuseColor = vec4(vec3(${num(paint)}) * (1.0 + (skinSheen.r - 0.5) * 0.16 + skinGrain * 0.05), 1.0); float skinSoft = ${Math.min(1, what.rough ?? 1).toFixed(3)}, roughnessFactor = clamp(${(0.4235 * (what.rough ?? 1)).toFixed(4)} + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), metalnessFactor = min(1.0, ${(0.541 * (what.metal ?? 1)).toFixed(4)}); vec2 lean = vec2(0.0);
       vec2 bay = fract(skinAt / vec2(0.9, 1.4)), seam = min(bay, 1.0 - bay) * vec2(0.9, 1.4); diffuseColor.rgb *= 1.0 - 0.3 * (1.0 - smoothstep(0.006, 0.012 + skinPx, min(seam.x, seam.y)));
       vec4 texelRoughness = vec4(exp(-bay.y * 1.8) * smoothstep(0.35, 0.7, texture2D(uGrain, vec2(skinAt.x * 0.9, floor(skinAt.y / 1.4) * 0.31)).r), 0.42, 0.5, 1.0);
       diffuseColor.rgb *= 1.0 - 0.34 * uSoak; roughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak);
-      if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; }
+      if (vKind > 4.5) { ${GEAR} }
+      else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; }
       else if (vNormalMapUv.x > 0.935 && vNormalMapUv.y > 0.952) diffuseColor.rgb = vec3(0.004);
       if (vKind < 0.5) { ${HURT}
         if (vNormalMapUv.y > 0.952 && vNormalMapUv.x > 0.832 && vNormalMapUv.x < 0.878) diffuseColor.rgb = vec3(0.31, 0.30, 0.25);      // (withRibs)
