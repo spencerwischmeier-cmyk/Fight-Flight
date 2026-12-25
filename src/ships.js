@@ -40,7 +40,7 @@ export function finish(out) {
 
 // The escort: a long grey hull, a gun forward, a bridge with a mast, one funnel, a missile box and a gun aft. The cargo ship: a deep dark hull, boxes, the bridge aft.
 // Their shapes: src/ships-shape.js.
-export const buildEscortGeometry = () => escortShape();
+export const buildEscortGeometry = guns => escortShape(guns);
 export const buildCargoGeometry = () => cargoShape();
 
 // The escort's two gun mounts, forward and aft, are pieces of their own so that they can turn to what they fire at

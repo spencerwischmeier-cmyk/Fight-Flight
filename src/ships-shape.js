@@ -27,7 +27,8 @@ function finish(list) {
   const g = merge(list); g.deleteAttribute('aTag'); g.computeVertexNormals(); return g;          // (no corner is shared between faces: every plate is flat)
 }
 
-export function escortShape() {
+// guns: with her two guns laid fore and aft (the carrier's escorts; in the fight they are pieces of their own that turn: TURRETS in src/ships.js)
+export function escortShape(guns = false) {
   const o = [], put = (...a) => o.push(block(...a));
   o.push(hull([[-66, 0.35, 10.7, -61.8, 0.25], [-60, 3, 9.8, -57, 1.7], [-52, 5.4, 8.9, -50, 3.6], [-45, 6.6, 8.3, -43, 5], [-30, 7.35, 8.2, -30, 6.4], [-8, 7.5, 8.2, -8, 7], [32, 7.5, 8.2, 32, 7], [52, 7, 8.2, 52, 6.5], [66, 6.2, 8.2, 65, 5.4]], GREY, DARK, RED, DECK, 1.7));
   // forward: the launcher's lids let into the deck, a breakwater, anchors
@@ -46,8 +47,10 @@ export function escortShape() {
   // aft: the long house with a radar in a dome, its own small gun, a door; then the box of missiles before the after gun
   put(0, 8.2, 30, 12, 4.4, 20, HOUSE, 0.96, LEAD); o.push(drum(0, 12.6, 24.4, 1.9, 1.9, 1.5, CREAM, 10), drum(0, 14.1, 24.4, 1.9, 0.7, 1.2, CREAM, 10)); put(0, 12.6, 34.6, 2.4, 1.1, 2.6, LEAD); put(0, 13.7, 34.6, 1.3, 1.6, 1.4, PALE, 0.7); put(0, 14.2, 36.6, 0.24, 0.24, 2.6, DARK); put(0, 8.3, 40.05, 5, 3.3, 0.2, DARK);
   for (const s of [1, -1]) { put(s * 5.95, 9.3, 26, 0.2, 2, 1, DARK); put(s * 5.95, 9.3, 34, 0.2, 2, 1, DARK); put(s * 1.7, 8.2, 47.4, 3, 3.1, 6, GREY, 0.94, LEAD); for (const z of [45.9, 48.9]) put(s * 1.7, 11.3, z, 2.2, 0.14, 2.4, PALE); }
+  if (guns) for (const [z, d] of [[-42, -1], [57, 1]]) { put(0, 8.3, z, 5.5, 1.7, 6.5, HOUSE, 0.94); put(0, 10, z - d * 0.3, 4.3, 1.6, 5.2, HOUSE, 0.86); put(0, 10.2, z + d * 6.6, 0.42, 0.42, 9.4, DARK); }
   // the flag's staff at the stern, winches, posts for the lines
   put(0, 8.2, 65, 0.16, 5, 0.16, DARK); for (const s of [1, -1]) { put(s * 4.4, 8.2, 62.4, 1, 0.8, 1, DARK); put(s * 3.4, 9, -56.6, 0.7, 0.8, 0.7, DARK); }
+  if (guns) for (let i = 1; i < o[0].p.length; i += 3) o[0].p[i] = Math.max(0, o[0].p[i]);          // (their paint does not know where the water is: nothing under it)
   return finish(o);
 }
 

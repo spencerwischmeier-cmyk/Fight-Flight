@@ -48,7 +48,7 @@ export class Carrier {
     if (this.built) { yield* this.close.steps(); return; }
     const hull = yield* carrierSteps(); yield; const far = buildCarrierHull(true);
     const pieces = ['dish', 'shield', 'wire'].map(buildCarrierPiece); yield;
-    const squad = this._squadron(); yield; const guard = buildEscortGeometry(); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
+    const squad = this._squadron(); yield; const guard = buildEscortGeometry(true); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
     if (this.built) return;          // (somebody could not wait, and built it at once)
     this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.built = true; yield* this.close.steps();
   }

@@ -77,6 +77,7 @@ function fight() {
   { // DECK's close-up thins out from 1,090 m on and is put away at 1,460: the plain squadron is there again before it is gone (no empty deck between)
     const K = B.close, was = K.draw, on = K.on; let seen = []; const bare = {}; K.draw = () => { K.on = true; B.squad.visible = false; }; for (const d of [300, 1150, 1250, 1400]) { calls(d); seen.push(B.squad.visible); } K.draw = was; K.on = on; calls(400);
     check('the deck is never empty as the close-up gives way', seen.join() === 'false,false,true,true', seen.join()); }
+  { const G = B.guard.geometry; G.computeBoundingBox(); check('her escorts have nothing under the water (it is painted, and would not hide it)', G.boundingBox.min.y >= 0); }
   check('triangles', ta <= 24000 && tri(near) <= 15000 && tri(far) <= 900, `${ta} close by with the squadron and escorts (hull ${tri(near)}), ${tb} far off (hull ${tri(far)})`);
   calls(400); B.glow(lamps, cam.position, g.now); check('its lamps are few', lamps.n > 10 && lamps.n < 48, `${lamps.n}`);
   // the shield
