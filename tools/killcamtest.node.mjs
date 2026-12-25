@@ -1,0 +1,48 @@
+// The kill camera's judgement, in plain Node with the real fight: when it cuts, when it must not, and that it lets go.
+// usage: node tools/killcamtest.node.mjs
+import * as THREE from 'three';
+import { Flight } from '../src/flight.js';
+import { Combat, PLAYER_TARGET } from '../src/combat.js';
+import { KillCam, KC } from '../src/killcam.js';
+
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+{ let n = 3; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+function set(up = 3000) {
+  const flight = new Flight({ pitch: 0, pos: [25600, up, 38400] });
+  const jet = { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() };
+  const combat = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight });
+  const ends = []; let cuts = 0, now = 0;
+  const K = new KillCam({ flight, combat, onCut: () => cuts++, onEnd: w => ends.push(w) });
+  combat.setEnabled(false); K.wanted = true;
+  const camera = new THREE.PerspectiveCamera();
+  const place = (kind, x, y, z, turned = false) => { const [e] = combat.spawn(1, { kind, hold: 999 }); e.pos.set(x, y, -z).applyQuaternion(flight.quat).add(flight.pos); e.fwd.copy(flight.forward).multiplyScalar(turned ? -1 : 1); e.vel.copy(e.fwd).multiplyScalar(e.speed); e.hp = 40; e.cx = e.fwd.x; e.cz = e.fwd.z; e.k = { ...e.k, spoof: 0, evade: false }; return e; };
+  const shoot = e => combat._launch(flight.pos.clone().addScaledVector(flight.forward, 12), flight.forward, 400, e, true);
+  const run = (secs, each) => { let on = 0, wild = 0; for (let i = 0; i < secs * 60; i++) { flight.update(dt, K.on ? K.hands : still); combat.update(dt, still, now); now += dt; K.tick(dt); each?.(i); if (K.on) { on++; K.look(camera, 2); if (![...camera.position, ...camera.quaternion].every(Number.isFinite) || camera.position.distanceTo(flight.pos) < 5) wild++; } } return { on: on / 60, wild }; };
+  return { flight, combat, K, place, shoot, run, ends, get cuts() { return cuts; }, get now() { return now; } };
+}
+{
+  const S = set(), e = S.place('ace', 0, 0, 2200); S.shoot(e);
+  const r = S.run(8);
+  check('an ace about to be shot down is seen from the missile', S.cuts === 1 && !e.alive, `${r.on.toFixed(2)} s, over with "${S.ends[0]}"`);
+  check('for a second and a half or so, and then back', r.on > 0.8 && r.on < 2 && S.ends[0] === 'hit' && r.wild === 0);
+  const f = S.place('ace', 0, 0, 2200); S.shoot(f); S.run(8);
+  check('not twice in a minute', S.cuts === 1 && !f.alive);
+  S.run(KC.every); const g = S.place('ace', 0, 0, 2200); S.shoot(g); S.run(8);
+  check('but again after it', S.cuts === 2);
+}
+{ const S = set(); S.K.wanted = false; S.shoot(S.place('ace', 0, 0, 2200)); S.run(8); check('off means off', S.cuts === 0); }
+{ const S = set(); S.place('fighter', 4000, 0, 9000); S.shoot(S.place('fighter', 0, 0, 2200)); S.run(6); check('not for any fighter while there are others', S.cuts === 0); }
+{ const S = set(); S.shoot(S.place('fighter', 0, 0, 2200)); S.run(6); check('for the last of them, yes', S.cuts === 1); }
+{ const S = set(); S.place('fighter', 0, 0, -2500); S.shoot(S.place('ace', 0, 0, 2200)); S.run(3); check('not with an enemy behind', S.cuts === 0); }
+{ const S = set(); S.shoot(S.place('ace', 0, 0, 2200)); S.combat._launch(S.flight.pos.clone().addScaledVector(S.flight.forward, -6000), S.flight.forward, 500, PLAYER_TARGET, false); S.run(4); check('not with a missile coming in', S.cuts === 0); }
+{ const S = set(300); S.shoot(S.place('ace', 0, 0, 2200)); S.run(4); check('not low down', S.cuts === 0); }
+{
+  const S = set(); S.shoot(S.place('ace', 0, 0, 2200)); let sent = false;
+  S.run(5, () => { if (S.K.on && !sent) { sent = true; S.combat._launch(S.flight.pos.clone().addScaledVector(S.flight.forward, -4000), S.flight.forward, 500, PLAYER_TARGET, false); } });
+  check('a missile fired meanwhile ends it at once', S.cuts === 1 && S.ends[0] === 'danger');
+}
+{ const S = set(); S.flight.bank = 1; S.flight._sync(); S.shoot(S.place('ace', 0, 0, 2200)); const y = S.flight.pos.y; let bank = 9; S.run(5, () => { if (S.K.on) bank = Math.abs(S.flight.bank); }); check('the jet is flown level meanwhile', bank < 0.25 && Math.abs(S.flight.pos.y - y) < 260, `${(bank * 57.3).toFixed(0)} degrees of bank left`); }
+console.log(fails ? `${fails} FAILED` : 'all checks passed');
+process.exit(fails ? 1 : 0);

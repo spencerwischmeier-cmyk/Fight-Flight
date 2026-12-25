@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
-<link rel="modulepreload" href="src/main.js" data-kb="25">
+<link rel="modulepreload" href="src/main.js" data-kb="26">
 <link rel="modulepreload" href="lib/three-0.187.0/three.module.js" data-kb="102">
 <link rel="modulepreload" href="src/atmosphere.js" data-kb="5">
 <link rel="modulepreload" href="src/world.js" data-kb="6">
@@ -32,7 +32,7 @@
 <link rel="modulepreload" href="src/governor.js" data-kb="4">
 <link rel="modulepreload" href="lib/three-0.187.0/three.core.js" data-kb="127">
 <link rel="modulepreload" href="src/textures.js" data-kb="4">
-<link rel="modulepreload" href="src/shaders.js" data-kb="12">
+<link rel="modulepreload" href="src/shaders.js" data-kb="13">
 <link rel="modulepreload" href="src/jet.js" data-kb="33" fetchpriority="low">
 <link rel="modulepreload" href="src/jet-shape.js" data-kb="6" fetchpriority="low">
 <link rel="modulepreload" href="src/cockpit.js" data-kb="13" fetchpriority="low">
@@ -82,13 +82,16 @@
 <link rel="modulepreload" href="src/fortress-look.js" data-kb="4" fetchpriority="low">
 <link rel="modulepreload" href="src/hud.js" data-kb="12" fetchpriority="low">
 <link rel="modulepreload" href="src/controls.js" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/scenery.js" data-kb="16" fetchpriority="low">
+<link rel="modulepreload" href="src/scenery.js" data-kb="18" fetchpriority="low">
 <link rel="modulepreload" href="src/island-shape.js" data-kb="6" fetchpriority="low">
 <link rel="modulepreload" href="src/sky-clouds.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/storm.js" data-kb="7" fetchpriority="low">
 <link rel="modulepreload" href="src/town.js" data-kb="5" fetchpriority="low">
 <link rel="modulepreload" href="src/trees.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/gorge.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/gorge.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/ground.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/life.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/crags.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/base.js" data-kb="4" fetchpriority="low">
 <link rel="modulepreload" href="src/arsenal.js" data-kb="13" fetchpriority="low">
 <link rel="modulepreload" href="src/weapon-marks.js" data-kb="2" fetchpriority="low">
@@ -111,8 +114,11 @@
 <link rel="modulepreload" href="src/medals.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/upgrades.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/scrape.js" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/photo.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/photo.js" data-kb="7" fetchpriority="low">
 <link rel="modulepreload" href="src/aim.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/replay.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/tape.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/killcam.js" data-kb="3" fetchpriority="low">
 <!-- end of preload -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -180,7 +186,8 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #film-skip{position:fixed;right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);margin:0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #film-skip[hidden]{display:none}
 /* the Take-off row is for the Settings sheet on the title screen only (the pause menu is full) */
-#menu:not(.settings) #row-takeoff{display:none}
+#menu:not(.settings) #row-takeoff,#menu:not(.settings) #row-killcam{display:none}
+body.killcam .hud,body.killcam #hudc{visibility:hidden}
 @media (max-width:520px){.read:nth-child(3){display:none}}
 </style>
 <div class="hud" id="hud">
@@ -339,6 +346,14 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #menu.settings .pairs #row-rumble:not([hidden]) .seg button,#menu.settings .pairs #row-rumble:not([hidden])~#row-takeoff .seg button,#row-rate .seg button{padding:0 4px;min-width:44px}
 /* (the lead, at the round 6 merge) upright, the pause menu grew taller than a phone when the Wingman, Shake and Photo rows
    came, and Resume and Main menu fell off the bottom: the rows scroll, the buttons stay in reach at the foot of the screen */
+/* replay: Settings had no room on its side for one more row: Wingman and Kill camera share one (and with no Wingman row, it has its own).
+   Kill camera is one button that says Off or On, as the sky's is: two switches side by side are wider than the smallest phone has */
+#menu.settings .sheet>.col:not(.pairs){display:grid;grid-template-columns:1fr auto;column-gap:10px;align-content:start}
+#menu.settings .col:not(.pairs) .row{grid-column:1/-1}
+#menu.settings .col:not(.pairs) #row-wingman:not([hidden]){grid-column:1;gap:8px}#menu.settings .col:not(.pairs) #row-wingman:not([hidden])~#row-killcam{grid-column:2;gap:8px}
+#menu.settings #row-wingman:not([hidden]) .seg button{padding:0 4px;min-width:44px}
+#menu.settings #row-killcam span{line-height:1.05}#killcam-next{min-width:50px;padding:0 6px}
+/* end replay */
 @media (orientation:portrait){
   #menu{scroll-padding-bottom:270px}
   #menu .sheet .btns{position:sticky;bottom:calc(var(--gb) - 16px);z-index:1;margin:0 -18px -18px;padding:10px 18px 18px;background:rgb(14,19,27);border-radius:0 0 17px 17px;box-shadow:0 34px 0 0 rgb(14,19,27),0 -12px 14px -10px rgba(0,0,0,.6)}
@@ -393,6 +408,7 @@ body.ready #status::after{display:none}
       <div class="row" id="row-enemies"><span>Enemy jets</span><div class="seg"><button data-enemies="1" aria-pressed="true">On</button><button data-enemies="0" aria-pressed="false">Off</button></div></div>
       <div class="row"><span>Pull back to climb</span><div class="seg"><button data-invert="0" aria-pressed="true">On</button><button data-invert="1" aria-pressed="false">Off</button></div></div>
       <div class="row" id="row-level" hidden><span>Difficulty</span><div class="seg"><button data-level="easy" aria-pressed="false">Easy</button><button data-level="normal" aria-pressed="true">Normal</button><button data-level="hard" aria-pressed="false">Hard</button></div></div>
+      <div class="row" id="row-killcam"><span>Kill camera</span><div class="seg"><button id="killcam-next" aria-label="Kill camera" aria-pressed="false">Off</button></div></div>
     </div>
     <div class="col pairs">
       <div class="row"><span>Music</span><div class="seg"><button data-music="0" aria-pressed="false">Off</button><button data-music="1" aria-pressed="false">Quiet</button><button data-music="2" aria-pressed="true">Loud</button></div></div>
@@ -416,7 +432,15 @@ body.ready #status::after{display:none}
   </div>
 </section>
 <!-- Photo mode (src/photo.js): the layer takes the fingers; the row is all that shows. Not a panel: the sticks are the camera's. -->
+<!-- the replay (src/replay.js): tap the picture for another camera -->
+<section id="replay" aria-label="Replay" hidden>
+  <p id="rp-head"><b>Replay</b> <span id="rp-view"></span></p>
+  <div id="rp-foot"><div id="rp-bar"><i></i></div><span id="rp-clock"></span>
+    <button id="rp-back" data-back>Back</button><button id="rp-cam">Camera</button><button id="rp-next">Next kill</button></div>
+</section>
 <div id="photo" hidden>
+  <div id="photo-grid" hidden><i></i><i></i><i></i><i></i></div>
+  <div id="photo-side"><button id="photo-shot" aria-label="Take a picture"><small class="ph">D-pad up</small></button><button id="photo-lines" aria-pressed="false">Grid<small class="ph">D-pad down</small></button></div>
   <div id="photo-row">
     <button id="photo-back">Back<small class="ph">Circle</small></button>
     <button id="photo-sky">Sky<small class="ph">Triangle</small></button>
@@ -428,7 +452,34 @@ body.ready #status::after{display:none}
   </div>
 </div>
 <style>
+#replay{position:fixed;inset:0;z-index:60;touch-action:none}
+#replay[hidden]{display:none}
+#rp-head{position:absolute;left:calc(var(--gl) + 14px);top:calc(var(--gt) + 10px);margin:0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#rp-head b{color:var(--amber);font-weight:600;margin-right:6px}
+#rp-foot{position:absolute;left:calc(var(--gl) + 14px);right:calc(var(--gr) + 14px);bottom:calc(var(--gb) + 10px);display:flex;align-items:center;gap:8px}
+#rp-bar{position:relative;flex:1 1 auto;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+#rp-bar i{position:absolute;inset:0;border-radius:2px;background:var(--amber);transform-origin:0 50%;transform:scaleX(var(--p,0))}
+#rp-bar b{position:absolute;top:-4px;width:3px;height:11px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+#rp-clock{min-width:34px;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#rp-foot button{min-width:44px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:11px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+@media (max-width:560px){#rp-foot{flex-wrap:wrap;justify-content:center}#rp-bar{flex:1 1 calc(100% - 50px)}}
+body.replay #start,body.replay #mission,body.replay #sortie,body.replay #flown,body.replay #toast,body.replay #radio,body.replay #hudc{display:none!important}
 #photo{position:fixed;inset:0;z-index:60;touch-action:none;cursor:grab}
+#photo-grid,#photo-grid i{position:absolute;pointer-events:none}
+#photo-grid{inset:0}#photo-grid i{background:rgba(255,255,255,.34)}
+#photo-grid i:nth-child(1),#photo-grid i:nth-child(2){top:0;bottom:0;width:1px;left:33.33%}#photo-grid i:nth-child(2){left:66.67%}
+#photo-grid i:nth-child(3),#photo-grid i:nth-child(4){left:0;right:0;height:1px;top:33.33%}#photo-grid i:nth-child(4){top:66.67%}
+#photo-side{position:absolute;right:calc(var(--gr) + 14px);top:50%;transform:translateY(-56%);display:flex;flex-direction:column;align-items:center;gap:12px}
+#photo-side[hidden],#photo-grid[hidden]{display:none}
+#photo-shot{position:relative;width:66px;height:66px;border-radius:50%;border:3px solid var(--ink);background:rgba(255,255,255,.12);padding:0}
+#photo-shot::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--ink)}
+#photo-shot:active::before{background:var(--amber)}
+#photo-shot::after{content:attr(data-says);position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#photo-lines{min-width:52px;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#photo-lines[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+#photo-side .ph{display:none;font-size:8.5px;letter-spacing:.08em;color:var(--ink-dim);white-space:nowrap}.pad #photo-side .ph{display:block}.pad #photo-shot .ph{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);color:var(--ink)}.pad #photo-side{gap:22px}
+#photo.snap::after{content:"";position:absolute;inset:0;background:#fff;pointer-events:none;animation:snap .32s ease-out both}
+@keyframes snap{from{opacity:.75}to{opacity:0}}
 #photo-row{position:absolute;left:50%;bottom:calc(var(--gb) + 10px);transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - var(--gl) - var(--gr) - 12px);padding:6px;border-radius:999px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #photo-row[hidden]{display:none}
 #photo-row button{min-width:44px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-size:11px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
@@ -681,7 +732,7 @@ body.m-words #toast{visibility:hidden}
       <p class="dim earned" id="db-earned" hidden></p>
     </div>
     <div class="db-table" id="db-table"></div>
-    <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-again">Fly again</button><button class="wide" id="db-from" hidden>From the checkpoint</button><button class="wide main" id="db-next">Next mission</button></div>
+    <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-replay" hidden>Watch the replay</button><button class="wide" id="db-again">Fly again</button><button class="wide" id="db-from" hidden>From the checkpoint</button><button class="wide main" id="db-next">Next mission</button></div>
     <p class="padhint full"><b>D-pad</b> move · <b>Cross</b> choose · <b>Circle</b> main menu</p>
   </div>
   <div class="sheet" id="mission-end" role="dialog" aria-label="Campaign complete" hidden>
@@ -764,6 +815,7 @@ body.m-words #toast{visibility:hidden}
 #hangar .hg-two .wide{flex:1 1 0;min-width:0}
 /* the sortie card: what a free flight came to, over the title screen (under its name) until it is tapped away */
 #sortie{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
+#sortie{align-items:center;gap:8px}#so-replay{pointer-events:auto;min-height:48px;max-width:120px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:11px;letter-spacing:.12em;text-transform:uppercase}#so-replay[hidden]{display:none}#so-replay .ph{display:none;font-size:9px;color:var(--ink-dim)}.pad #so-replay .ph{display:block}
 #sortie-card{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:230px;max-width:100%;padding:8px 20px 7px;border-radius:14px;border:1px solid var(--amber);
   background:rgba(14,19,27,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:sortie .35s ease-out}
 @keyframes sortie{from{opacity:0;transform:translateY(-8px)}}
@@ -967,6 +1019,7 @@ body.m-words #toast{visibility:hidden}
     <span class="so-medals" id="so-jet" hidden></span>
     <span class="so-hint" id="so-hint">Tap to close</span>
   </button>
+  <button id="so-replay" hidden>Watch the replay<small class="ph">Triangle</small></button>
 </aside>
 <!-- which aircraft is being flown: on the title screen (asides, so the controller stays with the title screen)... -->
 <aside id="flown" hidden><i>Your aircraft</i><b id="fl-name"></b><span id="fl-kind"></span></aside>

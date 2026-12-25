@@ -3,6 +3,7 @@
 // usage: node tools/phototest.node.mjs
 import * as THREE from 'three';
 import { PhotoCam } from '../src/photo.js';
+let makePhotoAgain = null;          // (a second photo mode on the same stand-in page, set up below)
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const jet = new THREE.Vector3(25600, 3000, 38400), cam = new THREE.PerspectiveCamera(50, 844 / 390, 1, 60000), pc = new PhotoCam();
@@ -61,6 +62,7 @@ check('from the cockpit view it starts outside, three quarters on to the nose', 
   globalThis.addEventListener = (t, f) => { handlers[t] = f; }; globalThis.innerHeight = 390;
   Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });
   const flight = { pos: jet.clone(), heading: 0, stickX: 0, stickY: 0, yawIn: 0, brake: 0, spool: 0, boost: 0 };
+  makePhotoAgain = more => { navigator.canShare = () => true; navigator.share = async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); }; return makePhoto({ game: { started: true, paused: true, scenery: null }, flight, camera: cam, jet: {}, rig: { size: 1 }, world: { width: 844, height: 390 }, menu: el('menu'), redraw() {}, ...more }); };
   const P = makePhoto({ game: { started: true, paused: true, scenery: null }, flight, camera: cam, jet: {}, rig: { size: 1 }, world: { width: 844, height: 390 }, menu: el('menu'), redraw() {} });
   cam.position.copy(jet).add(new THREE.Vector3(0, 5, 30));
   P.enter(); P.frame(0.016);
@@ -74,6 +76,23 @@ check('from the cockpit view it starts outside, three quarters on to the nose', 
   check('on the controller R1 steps the lens and the D-pad leans the picture', cam.fov === 11 && P.cam.tilt > t0 + 0.05);
   pad.buttons[5] = { pressed: false, value: 0 }; pad.buttons[15] = { pressed: false, value: 0 }; P.leave(); P.enter(); P.frame(0.016);
   check('leaving and coming back: the normal lens, level, and the buttons say so', cam.fov === 38 && P.cam.fov === 38 && P.cam.tilt === 0 && els['photo-lens'].firstChild.nodeValue === 'Normal lens' && els['photo-tilt'].attrs['aria-pressed'] === 'false');
+}
+// ---- the shutter: the phone's share sheet when it takes files, a fresh tap when it wants one, else a download
+{
+  const { handOver, nameOf } = await import('../src/photo.js');
+  const blob = new Blob(['x'], { type: 'image/jpeg' }), made = [], doc = { createElement: () => ({ click() { made.push(this.download); }, remove() {} }), body: { append() {} } };
+  let got = null; const nav = fail => ({ canShare: d => d.files?.length === 1, share: async d => { got = d.files[0]; if (fail) throw Object.assign(new Error('x'), { name: fail }); } });
+  const name = nameOf(new Date(2026, 11, 25, 9, 5, 7));
+  check('a picture is named by the day and the time', name === 'fight-flight-2026-12-25-090507.jpg', name);
+  check('it goes to the share sheet as a file', await handOver(blob, name, nav(), doc) === 'shared' && got.name === name && got.type === 'image/jpeg' && !made.length);
+  check('shutting the sheet is no fault, and saves nothing', await handOver(blob, name, nav('AbortError'), doc) === 'closed' && !made.length);
+  check('a browser that wants a tap first says so', await handOver(blob, name, nav('NotAllowedError'), doc) === 'tap' && !made.length);
+  check('with no share sheet it is downloaded', await handOver(blob, name, {}, doc) === 'saved' && made[0] === name);
+  let drawn = 0, sizes = 0; const P2 = makePhotoAgain({ canvas: { toBlob: f => f(drawn ? blob : null) }, draw: () => drawn++, fine: () => sizes++ });
+  P2.enter(); const first = P2.shoot(), second = P2.shoot();
+  check('one press, one picture, drawn as it is taken', await first === 'tap' && await second === null && drawn === 1);
+  check('...kept for the tap that is wanted, not drawn again', await P2.shoot() === 'tap' && drawn === 1);
+  P2.leave(); check('the full-size picture goes on and off with the mode', sizes === 2);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

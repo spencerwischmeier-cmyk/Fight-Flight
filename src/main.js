@@ -16,15 +16,16 @@ import { Governor, Beat } from './governor.js';
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
 // first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
-let makePhoto, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, scenery, arsenal, missions, hangar;
+let makePhoto, makeReplay, makeKillCam, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, scenery, arsenal, missions, hangar;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
 let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
 const rest = Promise.all([
   import('./jet.js'), import('./combat.js'), import('./hud.js'), import('./controls.js'), import('./scenery.js'), import('./arsenal.js'),
   import('./missions.js'), import('./hangar.js'), import('./ahead.js'), import('./scrape.js'), import('./photo.js'), import('./aim.js'),
-]).then(([j, c, h, k, s, a, m, g, w, r, p, i]) => {
-  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead } = w); ({ between, rockSoon } = r); ({ makePhoto } = p);
+  import('./replay.js'), import('./killcam.js'),
+]).then(([j, c, h, k, s, a, m, g, w, r, p, i, e, q]) => {
+  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q);
   scenery = s.install; arsenal = a.install; missions = m.install; hangar = g.install;
   ahead = new w.Ahead(); rock = new r.Scrape(); aimer = new i.Aim();
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
@@ -131,7 +132,7 @@ function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   let w = cssW * dpr, h = cssH * dpr;
-  const k = Math.sqrt(Math.min(1, 1.55e6 / (w * h))) * gov.now.size;      // no more points than this, then the governor's step
+  const k = Math.sqrt(Math.min(1, 1.55e6 / (w * h))) * (photo?.on ? 1 : gov.now.size);      // no more points than this, then the governor's step
   w = Math.max(64, Math.round(w * k)); h = Math.max(64, Math.round(h * k));
   setSize(w, h);
   hud.resize();
@@ -538,7 +539,7 @@ let aheadIn = 200;                               // frames until the friends' sh
 // The friends' shapes are asked for behind the title, the hangar and the briefing: the player's own kind (a wingman
 // flies what the player flies), and on a briefing the transport too (the one other kind a mission brings).
 function workAhead() {
-  if (started || lost) return;
+  if (started || lost || replay?.on) return;
   if (!NOWARM && --aheadIn <= 0 && !game.hangar?.isOpen && !jet.job) {
     aheadIn = 45;
     const id = jet.airframeId; if (id) ahead.want('friend:' + id, () => friendAhead(id, combat, jet));
@@ -546,6 +547,8 @@ function workAhead() {
   }
   ahead.step();
 }
+let replay = null;                               // replay: the flight just flown, seen again (src/replay.js) end replay
+let killcam = null;                              // replay: a glimpse from the missile's eye (src/killcam.js) end replay
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
 const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
@@ -563,6 +566,7 @@ function tick(now) {
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
+  if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
   const down = started && combat.player.dead;
   if (!paused) {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
@@ -571,12 +575,14 @@ function tick(now) {
     if (filming) { input = still; film.step(dt); }
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
     else if (started) { flight.gust = game.scenery?.gust ?? null; aimer.step(dt, flight, combat.enemies, combat.level.id, input.level); flight.update(dt, input); }
+    else if (replay?.step(dt));                            // replay: the recording moves the jet end replay
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
       world.prev.uPrevPos.value.add(flight.shift);
       combat.shift(flight.shift);
     }
-    jet.update(dt, flight);
+    jet.update(replay?.on ? replay.dt : dt, flight);
+    if (replay?.on) replay.run();                          // replay: and everything else in the sky end replay
     // (while the film runs nothing of the flight to come moves on: no fight, no mission clock, no knocks)
     if (started && !filming) { combat.update(dt, input, simTime); emit('tick', dt, input, simTime); }
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
@@ -606,7 +612,7 @@ function tick(now) {
     draw();
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
-    if (started && hudOn && !photo?.on && !film.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
+    if (started && hudOn && !photo?.on && !film.on && !killcam?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
@@ -912,8 +918,11 @@ async function boot() {
   // the rest of the game: each part is handed the shared objects and sets itself up (see game.js)
   Object.assign(game, { renderer, camera, canvas, atmo, world, post, flight, rig, controls, jet, combat, hud, sound, shell, nav, haptics, store, params, ui, toast, begin, end, setPaused });
   Object.defineProperties(game, { started: { get: () => started }, paused: { get: () => paused }, mode: { get: () => mode }, time: { get: () => simTime } });
-  game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; } });
+  game.photo = photo = makePhoto({ game, flight, camera, jet, rig, world, menu: ui.menu, redraw: () => { pauseDraws = 24; }, canvas, draw,
+    fine: () => { resizeSoon = true; } });      // replay: (a photo is taken from a full-size picture: see resize) end replay
   step('Arming…', 0.75);
+  game.replay = replay = makeReplay({ game, flight, camera, jet, combat, world, sound });      // replay: end replay
+  game.killcam = killcam = makeKillCam({ game, flight, combat, rig, world });                  // replay: end replay
   // the display points at what a mission is asking for, and its radar shows the land
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
