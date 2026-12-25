@@ -68,7 +68,7 @@ try {
     const s = await page.evaluate(async () => { const { paintById } = await import('/src/paint.js'), s = paintById('rival-tollgate'); G.jet.setAirframe('sf26', s); G.jet.setPaint(s); G.jet.paintNow(); document.querySelector('#hangar .sheet').style.visibility = 'hidden'; G.hangar.lookFrom('cockpit', true);
       for (let k = 0; k < 3; k++) window.__flight.still({ w: innerWidth, h: innerHeight, cam: 'orbit', orbit: -1.75, dt: 0.05 }); return [G.jet.tally.shown, G.jet.tally.mesh.visible, G.jet.studio]; });
     check('the kill marks show in the hangar', s[0] === 15 && s[1], s.join()); await page.screenshot({ path: 'shots/marks-hangar.png' });
-    await page.evaluate(() => { G.hangar.close?.(); G.scenery?.setSky?.('noon'); });
+    await page.evaluate(() => { G.hangar.lookFrom(null); G.hangar.view.zoom = 0; G.hangar.close?.(); G.scenery?.setSky?.('noon'); });
     for (const [name, jet, coat, o] of [['chase', 'sf26', 'grey', { damage: 85 }], ['near', 'sf26', 'grey', { damage: 85, cam: 'orbit', orbit: 2.4, dist: 13 }], ['half', 'st44', 'saltpan', { damage: 55, cam: 'orbit', orbit: 0.7, dist: 14, height: 5 }], ['whole', 'st44', 'saltpan', { damage: 0 }]]) {
       const m = await page.evaluate(async (jet, coat, o) => { const { paintById } = await import('/src/paint.js'), s = paintById(coat); G.jet.setAirframe(jet, s); G.jet.setPaint(s); G.jet.paintNow();
         for (let k = 0; k < 2; k++) window.__flight.still({ w: innerWidth, h: innerHeight, pos: [25600, 2600, 38400], dt: 0.7, ...o });
