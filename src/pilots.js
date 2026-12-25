@@ -12,6 +12,10 @@
 //   over      up and over the top, to come down on whoever was behind it
 //   cut       chops its engine and drops back past the player
 //   roll      a wide barrel roll round its own path
+//   (a named ace's last, once, when he is nearly beaten: src/duels.js)
+//   curtain   every flare at once, then up and over                             answer: turn away from under him, lock him again as he comes down
+//   deck      down to the water, and away flat out, swinging low from side to side  answer: follow him down with the gun
+//   headon    round and straight at the player                                  answer: shoot first, or break across him
 // And two fighters sent together work as a pair (bracket): while one is ahead of the player the other goes round
 // behind, and the other way about.
 import * as THREE from 'three';
@@ -28,7 +32,7 @@ export const PILOTS = {
   hard: { know: ['break', 'dive', 'scissors', 'yoyo', 'drag'], wait: [5, 4], most: 4, turn: 1.12, pairs: true },
 };
 // how long each may last (seconds)
-export const LASTS = { break: 2.4, scissors: 5.6, dive: 3.6, yoyo: 3.8, drag: 6, over: 4.6, cut: 2.6, roll: 2.8 };
+export const LASTS = { break: 2.4, scissors: 5.6, dive: 3.6, yoyo: 3.8, drag: 6, over: 4.6, cut: 2.6, roll: 2.8, curtain: 4.6, deck: 11, headon: 7 };
 
 // Which move fits? s, the situation: dist (m to the player), off (cosine of how far off the jet's nose the player is),
 // nose (the same for the jet off the player's nose), same (how far the two point the same way), closing (m/s),
@@ -79,6 +83,7 @@ export function fly(e, P, high, mate, goal, dt) {
       if (!mate || !mate.alive) { out.over = true; goal.copy(e.pos).addScaledVector(e.fwd, 2000); break; }
       goal.copy(mate.pos).addScaledVector(_s.subVectors(mate.pos, e.pos).normalize(), 900); goal.y += 250;
       out.want = 345; if (e.pos.distanceToSquared(mate.pos) < 700 * 700) out.over = true; break;
+    case 'curtain':
     case 'over':          // (steeply up while it comes about, never quite straight up; then down on what is under it)
       if (t < 2.7) { goal.set(e.pos.x - e.mvX * 500 + rx * side * 700, e.pos.y + 1250, e.pos.z - e.mvZ * 500 + rz * side * 700); out.want = 300; out.rate = 1.35; }
       else { goal.copy(P.pos).addScaledVector(P.vel, 0.6); out.rate = 1.25; out.want = 330; }
@@ -92,6 +97,14 @@ export function fly(e, P, high, mate, goal, dt) {
       if (high < 700) goal.y = Math.max(goal.y, e.pos.y + 100);
       out.rate = 1.25; out.want = 300; e.twist = -side * a; break;          // (right round, once)
     }
+    case 'deck': {          // (e.lowT: _fly lets it down to eighty metres while this lasts)
+      const sway = Math.sin(t * 1.5) * side * 700;
+      goal.set(e.pos.x + e.mvX * 1600 + rx * sway, e.pos.y - (high - 85) * (high > 500 ? 1.6 : 2.4), e.pos.z + e.mvZ * 1600 + rz * sway);
+      out.want = 385; out.rate = high > 500 ? 1.2 : 1; break;
+    }
+    case 'headon':
+      goal.copy(P.pos).addScaledVector(P.vel, 0.8); out.want = 345; out.rate = 1.3;
+      if (t > 1.5 && e.pos.distanceToSquared(P.pos) < 420 * 420) out.over = true; break;
     default: out.over = true;
   }
   if (out.over) { e.mv = ''; e.twist = 0; }

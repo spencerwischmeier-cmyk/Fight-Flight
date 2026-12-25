@@ -6,6 +6,7 @@ import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY,
 import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, apart } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing } from './big-foes.js';
+import { spawnAce, aceHit, aceStep, aceFlare, aceDown } from './duels.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
@@ -183,7 +184,7 @@ export class Combat {
       course: 0, aim: 0, cruise: 0, lead: null, ax: 0, az: 0, see: true, seeT: 0,                                  // its course, the ship it keeps station on and where; can its guns see the jet
       site: i >= MAX_ENEMIES + MAX_SHIPS, base: 0, wreck: false, pops: 0,                                            // a ground target: the ground it stands on; is it a burnt-out wreck
       pull: 0, aoa: 0, burn: 0, hitT: 0, trail: -1, trailLv: 0, vapL: -1, vapR: -1,      // a jet: how hard it is turning, nose-up for it, burner (0 to 1), hit flash, its smoke and wingtip trails
-      jammed: false, pal: null, second: null, trick: '', mv: '', mvT: 0, mvFor: 0, mvWait: 0, mvSide: 1, mvX: 0, mvZ: -1, twist: 0, hunt: null, way: '', wayT: 0, gate: -1, lane: 0, fired: false, route: null, awayX: 0, awayY: 0, awayZ: 0,      // hidden by a jammer; the other of its pair; the move it is flying (pilots.js); what a gunship was sent after
+      jammed: false, pal: null, second: null, trick: '', mv: '', mvT: 0, mvFor: 0, mvWait: 0, mvSide: 1, mvX: 0, mvZ: -1, twist: 0, hunt: null, ace: null, craft: null, anchors: null, tint: null, force: '', way: '', wayT: 0, gate: -1, lane: 0, fired: false, route: null, awayX: 0, awayY: 0, awayZ: 0,      // hidden by a jammer; the other of its pair; the move it is flying (pilots.js); what a gunship was sent after
       fall: 0, spin: 0,                                                                  // shot down: seconds until it breaks up, and how fast it rolls on the way
       reach: 0, arrived: false, tiltX: 0, tiltZ: 0, aimH: 0, aimV: 0,                    // a ship's goal; the slope a site stands on and where its guns point
     }));
@@ -261,7 +262,7 @@ export class Combat {
     playerIs(PLAYER_TARGET);
     this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
     jet.scene.add(...this.fortress.meshes);
-    this.friendMids = new FriendMids(this, far, MAX_FRIENDS);
+    this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh, this.beamMesh.mesh);
@@ -298,7 +299,7 @@ export class Combat {
   _clear(e) {
     e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null;
     e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null; e.mate = null;
-    e.jammed = false; e.pal = null; e.second = null; e.trick = ''; e.mv = ''; e.twist = 0; e.hunt = null; e.way = ''; e.gate = -1; e.route = null;
+    e.jammed = false; e.pal = null; e.second = null; e.trick = ''; e.mv = ''; e.twist = 0; e.hunt = null; e.way = ''; e.gate = -1; e.route = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';
     this._trailsOff(e);
   }
 
@@ -402,6 +403,9 @@ export class Combat {
     return this.enemies.filter(e => e.alive && !before.includes(e));
   }
 
+  // Send in one named ace, for a duel, and return him (src/duels.js says what he can be given).
+  spawnAce(opts) { return spawnAce(this, opts); }
+
   // Is this point inside a cloud? Is there enough cloud between two points to hide one from the other?
   inCloud(p) { return this.world.cloudAt(p.x, p.y, p.z) > 0.08; }
   hidden(a, b) { return this.world.cloudBetween(a, b) > 1.1 || (this.landBetween ? !!this.landBetween(a, b) : false); }          // (or land)
@@ -438,7 +442,13 @@ export class Combat {
     }
     // end fortress
     let n = 0;
-    if (mix.length === 1) { n = mix[0][1]; this._spawnWave(n); }
+    // (round 11: four fighters or more come as two flights, from two sides of the sky, not all down one line)
+    if (mix.length === 1) {
+      n = mix[0][1];
+      const first = n >= 4 ? n >> 1 : n, bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
+      this._spawnWave(first, { bearing });
+      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 9000 });
+    }
     else {
       // a mixed wave: the fighters lead, the guests come in behind and to one side of them
       const bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
@@ -473,6 +483,7 @@ export class Combat {
       // so do fighters, as leader and second (e.pal is the second's leader); and each ace has a favourite trick (pilots.js)
       if (k.id === 'fighter') { if (buddy) { e.pal = buddy; buddy.second = e; buddy = null; } else buddy = e; }
       e.trick = k.id === 'ace' ? opts.trick ?? TRICKS[(this.aceN = (this.aceN ?? 0) + 1) % TRICKS.length] : '';
+      e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';          // (a named ace's own things: duels.js)
       e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
       e.mv = ''; e.twist = 0; e.mvWait = 2 + Math.random() * 4; e.jammed = false; e.huntT = 0; e.hunt = opts.hunt ?? null; e.see = true; e.seeT = 0;
       if (k.jink > 0) { if (last) { e.mate = last; last.mate = e; last = null; } else last = e; }
@@ -583,7 +594,7 @@ export class Combat {
       // (an aircraft with no cheap far-off shape yet comes back in full detail, twelve thousand triangles: too many
       // to draw four of on a phone, so it is flown as the first jet's shape until its module offers `far`)
       if (shape.attributes.position.count / 3 > FRIEND_MOST && id !== FIRST_JET) { shape.dispose(); throw new Error('no far shape'); }
-      const mesh = this._many(shape, MAX_FRIENDS);
+      const mesh = this._many(shape, MAX_FRIENDS + 2);          // (and two for aces: duels.js)
       this.jetMeshes.push(mesh); this.jet.scene.add(mesh);
       F = { id, mesh, triangles: mesh.geometry.attributes.position.count / 3, anchors: {
         nozzles: A.flames?.length ? A.flames : [new THREE.Vector3(0, 0, model.size.length * 0.48)], nozzleRadius: 0.33 * (A.flameWide ?? 1),
@@ -849,6 +860,7 @@ export class Combat {
     const P = this.player, toP = _a.subVectors(P.pos, e.pos), k = e.k, L = this.level;
     let dist = toP.length(), T = P, Q = null, covering = false;          // T: who it is after (the player, or a friend: Q); covering: an ace whose partner the player is locking
     e.dist = dist;
+    if (e.ace) aceStep(this, e, dt, dist);
     // is one of the player's missiles coming for this jet?
     let threat = null, td = 1e9;
     for (let i = 0, M = this.missiles; i < M.length; i++) {
@@ -858,7 +870,8 @@ export class Combat {
       if (d < td) { td = d; threat = m; }
     }
     const close = threat && td < 2400;
-    if (close && k.evade) { if (e.state !== 'evade') { e.state = 'evade'; e.mv = ''; e.twist = 0; e.side = Math.random() < 0.5 ? -1 : 1; this.emit('enemyEvade', e); } }
+    if (close && k.evade && !(e.ace && (e.mv || e.ace.clear > 0))) {          // (a named ace finishes the move he is in)
+      if (e.state !== 'evade') { e.state = 'evade'; e.mv = ''; e.twist = 0; e.side = Math.random() < 0.5 ? -1 : 1; this.emit('enemyEvade', e); } }
     else if (e.state === 'evade') e.state = 'attack';
     // flares, for the kinds that carry them, once the missile is close (a heavy throws them without breaking away)
     if (!close) e.flared = 0;
@@ -939,8 +952,9 @@ export class Combat {
         if (mate && mate.jink > 0 && e.jink <= 0) e.jinkT = Math.max(e.jinkT, 0.8);
         if (e.jink <= 0 && e.jinkT <= 0 && this.target === e && this.lock > 0.3 && this.aim.lock !== 'none' && !P.dead && dist < 6000) {
           e.jink = 2.2; e.jinkT = 7 + Math.random() * 3; e.side = Math.random() < 0.5 ? -1 : 1;
-          this._flares(e.pos, e.vel, 2); this.emit('enemyFlare', e.pos);
-          if (this.locked && Math.random() < 0.6) { this.lock = 0; this.locked = false; this.toast('Lock broken', 'info'); this.emit('lockBroken', e); }
+          const lit = !e.ace || aceFlare(this, e);          // (a named ace has only so many: duels.js)
+          if (lit) { this._flares(e.pos, e.vel, 2); this.emit('enemyFlare', e.pos); }
+          if (lit && this.locked && Math.random() < 0.6) { this.lock = 0; this.locked = false; this.toast('Lock broken', 'info'); this.emit('lockBroken', e); }
         }
         if (e.jink > 0) {
           e.jink -= dt;
@@ -958,7 +972,7 @@ export class Combat {
         // (its leader hangs back until the second has gone by: then there is one in front and one behind)
         else if (e.way === '' && L10.pairs && dist > 2400 && e.second?.alive && e.second.pal === e && e.second.pos.distanceToSquared(P.pos) > 1700 * 1700 && _x.subVectors(e.second.pos, P.pos).dot(P.fwd) > 0) want = 225;
         const mv = this._move(e, L10, toP, dist, cosOff, goal, dt);
-        if (mv) { want = mv.want; rate *= mv.rate * L10.turn; if (mv.brake) e.speed = Math.max(120 * k.speed, e.speed - mv.brake * dt); }
+        if (mv) { want = mv.want; rate *= mv.rate * L10.turn * (e.ace?.clear > 0 ? 1.4 : 1); if (mv.brake) e.speed = Math.max(120 * k.speed, e.speed - mv.brake * dt); }
       } else if (e.mv) { e.mv = ''; e.twist = 0; }
       if (!e.mv && dist < 420 && cosOff < 0.3) { e.state = 'extend'; e.timer = (k.burner && !Q ? 2 : 4) + Math.random() * 3; if (k.burner && !Q) goOut(e, this); }
       if (dist < 240) goal.copy(e.pos).addScaledVector(toP, -3).addScaledVector(UP, 300);      // do not ram
@@ -987,7 +1001,10 @@ export class Combat {
   _move(e, L, toP, dist, off, goal, dt) {
     const P = this.player;
     if (!e.mv) {
-      if ((e.mvWait -= dt) > 0 || this.moving >= L.most || dist > 4600 || e.jink > 0) return null;
+      if (e.force) { const m = e.force; e.force = ''; e.jink = 0; begin(e, m, toP); e.mvMate = null; if (m === 'headon') e.cooldown = Math.min(e.cooldown, this.fair.lock + 1); this.emit('enemyMove', e, m); }          // (an ace's next part begins with the move that is new in it)
+      else if ((e.mvWait -= dt) > 0 || this.moving >= L.most || dist > 4600 || e.jink > 0) return null;
+    }
+    if (!e.mv) {
       const s = this.sit ??= { dist: 0, off: 0, nose: 0, same: 0, closing: 0, locked: false, hurt: 1, speed: 0, high: 0, friend: null }, d = Math.max(dist, 1);
       s.dist = dist; s.off = off; s.nose = -toP.dot(P.fwd) / d; s.same = e.fwd.dot(P.fwd);
       s.closing = (e.vel.dot(toP) - P.vel.dot(toP)) / d; s.locked = this.target === e && this.lock > 0.35 && this.aim.lock !== 'none';
@@ -1001,7 +1018,10 @@ export class Combat {
       this.emit('enemyMove', e, move);
     }
     const mv = fly(e, P, e.pos.y - (this.ground?.(e.pos.x, e.pos.z) ?? 0), e.mvMate, goal, dt);
-    if (!e.mv) { e.mvWait = L.wait[0] + Math.random() * L.wait[1]; e.mvMate = null; }
+    if (!e.mv) {
+      e.mvWait = L.wait[0] + Math.random() * L.wait[1]; e.mvMate = null;
+      if (e.ace) { e.mvWait *= 1.1 - 0.13 * e.ace.skill; if (e.ace.phase > 1) e.trick = e.trick === e.ace.trick ? e.ace.second : e.ace.trick; }
+    }
     return mv;
   }
   // One of a gunship's turrets, on the side given (1 right, -1 left): its shape's own, or about where one would be (into out).
@@ -1015,7 +1035,7 @@ export class Combat {
   _fly(e, goal, rate, want, dt) {
     const k = e.k;
     const G = this.ground, land = G ? Math.max(G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 2.5, e.pos.z + e.vel.z * 2.5), G(e.pos.x + e.vel.x * 5, e.pos.z + e.vel.z * 5)) : 0;
-    const floor = e.low ?? (k.low ? k.low * 0.6 : 400);          // (a friend keeping station follows the player lower than this: see _friend)
+    const floor = e.mv === 'deck' ? 80 : e.low ?? (k.low ? k.low * 0.6 : 400);          // (a friend keeping station follows the player lower than this: see _friend)
     if (e.pos.y < land + floor) goal.y = Math.max(goal.y, e.pos.y + 900);
     if (e.pos.y > 7800) goal.y = Math.min(goal.y, e.pos.y - 900);
     // (a friend chasing a low enemy down from a great height must not follow it into the sea: it begins its
@@ -1730,6 +1750,7 @@ export class Combat {
   // (by: the friend whose round it was, if it was not the player's)
   _hitEnemy(e, damage, how = 'missile', by = null) {
     if (!e.alive) return;
+    if (e.ace) damage = aceHit(e, damage);          // (no part of a duel is skipped)
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.toast('Hit', 'good'); this.emit('enemyHit', e); }
   }
@@ -1789,6 +1810,7 @@ export class Combat {
     // out, saying 'friend', so whoever counts the jets left hears of it; then 'friend:kill' with the friend.)
     if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
+    if (e.ace) aceDown(this, e);
     const left = this.alive;
     this.emit('kill', left, how, e);          // the third detail is the enemy itself (e.kind says what it was)
     if (by) this.emit('friend:kill', by, e);
@@ -2401,6 +2423,13 @@ export class Combat {
     for (let k = 0, E = this.enemies; k < E.length; k++) {
       const e = E[k];
       if (e.ship || !(e.alive || e.fall > 0)) continue;
+      if (e.craft) {          // (a named ace, in an aircraft of the player's own kind and in his own colour)
+        const mesh = this.friendMids.mesh(e, e.craft.id, eye) ?? e.craft.mesh, i = mesh.count++, c = mesh.instanceColor.array, T = e.tint;
+        mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
+        const t = !e.alive ? 0.3 : now < e.hitT ? 2.6 : 1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1);
+        c[i * 3] = t * T[0]; c[i * 3 + 1] = t * T[1]; c[i * 3 + 2] = t * T[2]; n++;
+        continue;
+      }
       const M = this.foeMesh[e.kind] ?? this.foeMesh.fighter, reach = this.farAt * e.size, off = e.pos.distanceToSquared(eye) > reach * reach;
       const mesh = off ? M.far : M.close, i = mesh.count++, c = mesh.instanceColor.array;
       if (off) far++; else n++;
