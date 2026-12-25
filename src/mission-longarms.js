@@ -18,7 +18,7 @@ export const LONGARMS = {
   lives: 3, par: 360, leaks: 4, ranks: { S: 8000, A: 6500, B: 4500 },
   through: { one: 'A missile', many: 'missiles', row: 'Missiles through', why: 'Too many missiles reached Harrow Quay' },
   goal: { island: 'Harrow', reach: 500, town: { x: 34149, z: 30523, name: 'Harrow Quay' } },
-  start: { at: { x: 0, y: 900, z: 7000, toward: { x: 0, z: 15000 } } },
+  start: { at: { x: 300, y: 700, z: 2200, toward: { x: 0, z: 15000 } } },
   boat: { x: 0, z: 15000, salvos: 3, after: 7 },          // metres from the goal; how many times she fires; seconds until she is up
   calls: { leak: 'm12Leak', win: 'm12Win' },
   phases: [
@@ -26,7 +26,7 @@ export const LONGARMS = {
       goal: 'Stop the missiles', plan: 'Shoot down her missiles before they reach Harrow Quay',
       objective: { type: 'salvo' },
       start: { toast: 'Watch the water ahead' },
-      tips: [{ at: 16, toast: 'Turn in behind them: they fly straight' }],
+      tips: [{ at: 14, toast: 'They fly low, straight for the town' }, { at: 30, toast: 'Let them pass, then turn in behind' }],
       done: { toast: 'All dealt with. Now the boat', say: 'm12Boat' }, rest: 0,
     },
     {

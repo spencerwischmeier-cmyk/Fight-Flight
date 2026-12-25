@@ -1151,7 +1151,7 @@ function showList() {
       best.append(el('b', '', me.rank ?? it.rank), me.time ? clock(me.time) : 'Best');
       if (me.rank !== it.rank || (it.time && me.time && it.time < me.time)) best.append(el('i', '', all));
     }
-    b.append(el('span', 'no', it.extra ? '+' : String(it.number)), words, best);
+    b.append(el('span', 'no', it.extra ? `+${EXTRAS.findIndex(x => x.id === it.id) + 1}` : String(it.number)), words, best);
     ui.rows.append(b);
   }
   // after the rivals, the way to the proving flights: what this aircraft has done on its own course
@@ -1204,6 +1204,7 @@ function showBrief(id) {
     face.append(el('p', '', `Flies the ${a?.name ?? 'same aircraft as you'}.`), el('p', 'dim', it.cleared ? `Beaten in ${clock(it.time)}.` : `Beat ${m.name} for ${num(m.rival.prize)} credits and the paint.`));
     ui.brWords.append(face);
   }
+  if (m.why) ui.brWords.append(el('p', '', m.why));       // (an extra: why it comes now)
   ui.brWords.append(el('p', 'sub', 'Sundial'), ...m.brief.map(k => el('p', '', LINES[k]?.text ?? k)));
   ui.brPlan.textContent = '';
   ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
@@ -1239,7 +1240,7 @@ function showBrief(id) {
 }
 
 function showDebrief() {
-  const r = result, m = byId(r.id), duel = r.rival, list = duel || !m.extra ? listFor(duel ? DUELS : MISSIONS, saved) : [], i = list.findIndex(x => x.id === r.id), next = i < 0 ? null : list[i + 1];
+  const r = result, m = byId(r.id), duel = r.rival, list = m.extra && !duel ? extras() : listFor(duel ? DUELS : MISSIONS, saved), i = list.findIndex(x => x.id === r.id), next = i < 0 ? null : list[i + 1];
   const day = r.day ?? null;
   ui.dbSub.textContent = `${day ? 'Daily sortie' : m.extra ? 'Extra mission' : `${duel ? 'Rival' : 'Mission'} ${i + 1}`} · ${m.name}${r.jet ? ' · ' + r.jet : ''}`;       // (and the aircraft it was flown in)
   ui.dbTitle.textContent = duel ? (r.won ? `${m.name} is down` : `${m.name} wins`) : r.won ? 'Mission accomplished' : 'Mission failed';
