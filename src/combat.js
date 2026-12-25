@@ -182,6 +182,29 @@ class Craft {
   }
 }
 
+// A missile, a rocket or a bomb: every field any of them will ever have, whoever fires it (round 12, for the same reason as Craft above:
+// a field given to it later made it a thing of another kind to the engine, and every one after that made garbage). A new field goes in here.
+class Missile {
+  constructor() {
+    this.alive = false; this.pos = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, -1); this.right = new THREE.Vector3(1, 0, 0);
+    this.speed = 0; this.max = 0; this.turn = 0; this.seek = 0; this.life = 0; this.fuse = 0; this.age = 0; this.prev = 1e9; this.target = null; this.mine = true; this.ribbon = -1; this.spoof = false;
+    this.dmg = 0; this.prox = 0;          // armour it takes off; prox: an unguided rocket goes off this close to any jet
+    this.shape = 'short'; this.drop = 0; this.sink = 0; this.lit = true; this.litAt = 0;          // which missile it looks like; falling clear of the rail (seconds left, how fast); motor lit, and when
+    this.quiet = false; this.by = null; this.twirl = 0;          // no business of the player's; the friend that fired it; which way a rocket corkscrews
+    // at the player: when its fuse is armed (-1: nobody has worked it out), when it is due and how long that is, how far it has been shaken off, the flare it has looked at, the speed it wants
+    this.armAt = -1; this.due = 0; this.eta = 0; this.slip = 0; this.fooled = 0; this.want = 0;
+    this.bomb = null; this.aimAt = new THREE.Vector3();          // a glide bomb: its numbers, and where it is going
+    this.feltD = 1e9; this.seen = 0;          // the main loop's (how close it has come, for the rush of it) and the replay's
+  }
+}
+// A puff, a flash, a spark or a flare: the same.
+class Puff {
+  constructor() {
+    this.alive = false; this.kind = ''; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.age = 0; this.life = 1; this.s0 = 1; this.s1 = 1; this.seed = 0; this.ribbon = -1; this.puff = 0;
+    this.rx = 0; this.ry = 0; this.rz = 0;
+  }
+}
+
 export class Combat {
   constructor({ jet, world, flight }) {
     this.world = world; this.flight = flight; this.jet = jet;
@@ -224,12 +247,7 @@ export class Combat {
     // (after the jets come MAX_SHIPS places for ships, then MAX_SITES for ground targets. e.ship is true for all of
     // those: things on the surface, which jets never take the place of. e.site is true for the ground targets.)
     this.enemies = Array.from({ length: MAX_ENEMIES + MAX_SHIPS + MAX_SITES + CRUISER_PARTS + FORT_PARTS }, (_, i) => new Craft({ ship: i >= MAX_ENEMIES, site: i >= MAX_ENEMIES + MAX_SHIPS }));
-    this.missiles = Array.from({ length: MAX_MISSILES }, () => ({
-      alive: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0),
-      speed: 0, max: 0, turn: 0, seek: 0, life: 0, fuse: 0, age: 0, prev: 1e9, target: null, mine: true, ribbon: -1, spoof: false,
-      dmg: 0, prox: 0,          // armour it takes off; prox: an unguided rocket goes off this close to any jet
-      shape: 'short', drop: 0, sink: 0, lit: true,          // which missile it looks like; falling clear of the rail (seconds left, how fast), motor lit
-    }));
+    this.missiles = Array.from({ length: MAX_MISSILES }, () => new Missile());
     // pieces of a jet that has broken up: thrown, tumbling and falling, a few of them smoking
     this.bits = Array.from({ length: MAX_BITS }, () => ({
       alive: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), scale: new THREE.Vector3(1, 1, 1),
@@ -242,7 +260,7 @@ export class Combat {
       frame: new THREE.Quaternion(), off: new THREE.Vector3(), offV: new THREE.Vector3(),
     }));
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
-    this.parts = Array.from({ length: 300 }, () => ({ alive: false, kind: '', pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 1, s0: 1, s1: 1, seed: 0, ribbon: -1, puff: 0, rx: 0, ry: 0, rz: 0 }));
+    this.parts = Array.from({ length: 300 }, () => new Puff()); this.partAt = 0;
 
     const far = jet.far, paint = jet.paint;
     // Each kind of enemy has a shape of its own (src/enemy-shapes.js), in true metres, with its paint in the
@@ -1620,7 +1638,8 @@ export class Combat {
       const F = this.fair, d = _t.subVectors(this.player.pos, pos).length(), rec = this.player.vel.dot(_t) / Math.max(d, 1);
       m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.eta = m.due - this.now;
     }
-    m.bomb = null; m.litAt = this.now;
+    else m.armAt = -1;
+    m.bomb = null; m.litAt = this.now; m.twirl = 0; m.want = speed;
     m.ribbon = this._smoke(m, mine);
     m.quiet = quiet; m.by = by;          // (by: the friend that fired it)
     this.emit(quiet ? 'friend:launch' : 'launch', m);
@@ -1745,7 +1764,7 @@ export class Combat {
         const fuse = !isP && t.ship ? m.fuse * 1.6 : m.fuse;                   // (a ship is a big thing to hit)
         // (at the player: a true hit, and not before its fuse is armed. One that has gone by has missed: it does not
         // go off in passing and it does not come round again. Until round 9 one that passed within 64 m still hit.)
-        if (isP && m.armAt === undefined) { m.armAt = 0; m.due = this.now; m.slip = 0; m.fooled = 0; }
+        if (isP && m.armAt < 0) { m.armAt = 0; m.due = this.now; m.slip = 0; m.fooled = 0; }
         const armed = !isP || (this.now >= m.armAt && this.now >= this.clearAt);
         if (dist < fuse ? armed : !isP && dist > m.prev && m.prev < fuse * 3.2) {       // there, or as close as it will get
           this.explode(m.pos, 0.7);
@@ -2375,11 +2394,18 @@ export class Combat {
 
   // ---------------------------------------------------------------- fire and smoke
   _spawn(kind, pos, vx, vy, vz, life, s0, s1) {
-    const p = this.parts.find(x => !x.alive);
-    if (!p) return null;
-    Object.assign(p, { alive: true, kind, age: 0, life, s0, s1, seed: Math.random() * 7, ribbon: -1, puff: 0 });
-    p.pos.copy(pos); p.vel.set(vx, vy, vz);
-    return p;
+    // (the next free one after the last that was taken: a hundred are asked for in one explosion, and the search began at the first each time)
+    const L = this.parts, n = L.length;
+    for (let i = 0, k = this.partAt; i < n; i++) {
+      if (++k >= n) k = 0;
+      const p = L[k];
+      if (p.alive) continue;
+      this.partAt = k;
+      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0;
+      p.pos.copy(pos); p.vel.set(vx, vy, vz);
+      return p;
+    }
+    return null;
   }
 
   // The burners of enemy and friendly aircraft: the LOOK part's plume, if it is there (src/plume.js, buildPlume: one
