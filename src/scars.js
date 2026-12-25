@@ -107,8 +107,8 @@ export class Scars {
       const u = fract(age / every + j / puffs), t = u * every;
       if (t > age) continue;          // (the column has not got that high yet)
       const w = 7 * j + seed * 9;
-      _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 3 * k + Math.pow(u, 0.8) * 150 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
-      S.add(_a, (4.5 + 25 * u) * k * (near ? 1 : 1.5), 0, 0, 0, 0.8 * Math.min(1, u * 9) * Math.pow(1 - u, 1.1) * Math.min(1, hot * 1.6), seed * 5 + j * 1.7 + now * 0.02, 1, 0.09 + 0.2 * u);
+      _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 4 * k + u * (0.45 + 0.55 * u) * 175 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
+      S.add(_a, (7.5 + 27 * u) * k * (near ? 1 : 1.5), 0, 0, 0, 0.96 * Math.min(1, u * 12) * Math.pow(1 - u, 0.85) * Math.min(1, hot * 1.6), seed * 5 + j * 1.7 + now * 0.02, 0.9, 0.05 + 0.15 * u);
     }
   }
 }

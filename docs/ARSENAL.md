@@ -727,4 +727,5 @@ News `'splash'` (where, how big).
 
 **Garbage**: every missile is a `class Missile`, every puff a `class Puff`: a new field goes in there. `_spawn` looks for a free puff from where it left off.
 
-Tests: `node tools/weaponendtest.node.mjs [show]`. Staged pictures: `tools/weaponendshots.mjs [names]`.
+Tests: `node tools/weaponendtest.node.mjs [show]`. Staged pictures: `tools/weaponendshots.mjs [names]`. Without a browser: `node tools/weaponfirelook.mjs && python3 -I
+tools/weaponfirelook.py` draws the fires, smoke and spray of eight scenes as the sprite shader would (`shots/firelook.png`).

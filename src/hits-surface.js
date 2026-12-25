@@ -61,7 +61,7 @@ export function waterRound(C, x, z, k) {
 export function waterColumn(C, pos, k) {
   _a.set(pos.x, 3, pos.z);
   const far = near2(C, _a) > 49e6;
-  for (let i = 0, n = far ? 2 : 4; i < n; i++) C._spawn('spout', _a, rnd(5), (24 + i * 13) * Math.sqrt(k), rnd(5), 1.8 + i * 0.25, 4.5 * k, (12 - i * 1.7) * k);
+  for (let i = 0, n = far ? 2 : 4; i < n; i++) C._spawn('spout', _a, rnd(5), (17 + i * 10) * Math.sqrt(k), rnd(4), 1.8 + i * 0.25, 6 * k, (15 - i * 1.6) * k);
   if (far) return;
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + rnd(0.3), v = 30 * Math.sqrt(k); C._spawn('foam', _a, Math.cos(a) * v, 5, Math.sin(a) * v, 1.3, 3.5 * k, 11 * k); }
   C.scars.add(pos, 0, 17 * k, 0, 9);
@@ -101,7 +101,7 @@ export function surfaceFires(S, C, cam, now) {
       // (it goes under by one end first: `trim`; what is under water does not burn)
       const at = ALONG[j] * e.k.length, y = 9.5 * SHIP_SCALE - e.down + Math.sin(e.trim) * at;
       if (y < 1.5) continue;
-      F.fire(S, e.pos.x + e.fwd.x * at, y, e.pos.z + e.fwd.z * at, (dying ? 1.7 : 0.95) * (j ? 0.85 : 1), 5, dying ? 1 : 0.55 + 0.4 * hurt, dying ? SINK - e.sink + 9 : 99, (i * 0.29 + j * 0.41) % 1, dying ? 1 : 0.6, cam, now, e.vel);
+      F.fire(S, e.pos.x + e.fwd.x * at, y, e.pos.z + e.fwd.z * at, (dying ? 2.5 : 1.5) * (j ? 0.8 : 1), dying ? 11 : 6, dying ? 1 : 0.55 + 0.4 * hurt, dying ? SINK - e.sink + 9 : 99, (i * 0.29 + j * 0.41) % 1, dying ? 1 : 0.6, cam, now, e.vel);
     }
   }
 }
