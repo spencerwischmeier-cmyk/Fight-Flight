@@ -17,7 +17,7 @@ import { wounds, runsHome, rams, flies } from './wounded.js';
 import { gunsWide, newGunfire } from './gunfire.js';
 import { nearCloud } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
-import { worth, engaged, clearOfFire } from './wingman.js';
+import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, withPlayer } from './wingman.js';
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
@@ -190,6 +190,7 @@ class Craft {
     // a friend's: which of the four it is, whom it is after, its orders, and its place on the wing: the frame it is laid off in, where it is from the player, how fast that moves
     this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
+    this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
     // what the looks keep on it (hits.js, foe-look.js, foe-moving.js, fortress.js): here from the start, so that every craft has one shape
@@ -250,7 +251,7 @@ export class Combat {
     this.siteAlarm = false;           // the same for calm ground sites
     this.up = upgradeEffects(null);   // what the hangar's upgrades do for this jet (see setUpgrades)
     this.flak = Array.from({ length: 10 }, () => ({ t: 0, pos: new THREE.Vector3(), hit: 0, near: 0 }));      // bursts on their way up
-    this.foeGunT = 0; this.gunfire = newGunfire();          // (what the enemy's guns have done to the player lately: gunfire.js)
+    this.foeGunT = 0; this.gunfire = newGunfire(); this.help = newHelp();          // (what the enemy's guns have done to the player lately: gunfire.js; the friend who is calling for help: wingman.js)
     for (const id in SPECIALS) this.rounds[id] = SPECIALS[id].carried;
     this.player = {
       pos: flight.pos, fwd: flight.forward, vel: new THREE.Vector3(), speed: 0,
@@ -657,10 +658,10 @@ export class Combat {
       // never saw it. So its place is out to the side and AHEAD of the player, upper right of the picture, clear of
       // the nose and the gun's line; the second pair sit further out and not so far ahead.)
       f.wingX = (f.slot % 2 ? -1 : 1) * (38 + 40 * (f.slot >> 1)); f.wingZ = -(78 - 26 * (f.slot >> 1));
-      f.order = null; f.low = 400; f.runT = 0; f.flashT = 0; f.gunN = 0; f.after = opts.after === 'ships' || opts.after === 'sites' ? opts.after : 'jets';
+      f.wound = 0; f.chaseT = 0; f.helpAt = 0; f.order = null; f.low = 400; f.runT = 0; f.flashT = 0; f.gunN = 0; f.after = opts.after === 'ships' || opts.after === 'sites' ? opts.after : 'jets';
       out.push(f);
     }
-    if (out.length) this.emit('friends', out.length);
+    if (out.length && !opts.quiet) this.emit('friends', out.length);
     return out;
   }
   // Send a friend home (or every one of them: 'all'), as one that is hit hard goes: it turns away, climbs, and is
@@ -733,9 +734,11 @@ export class Combat {
       if (best) return best;
       bs = 1e9;
     }
+    const reach = f.wound > 1 ? 3500 : 9000;          // (badly hurt, he stays with the player and takes on only what comes close)
     for (const e of this.enemies) {
-      if (!e.alive || e.ship || e.pos.distanceToSquared(P.pos) > 9000 * 9000) continue;
+      if (!e.alive || e.ship || e.pos.distanceToSquared(P.pos) > reach * reach) continue;
       let d = e.pos.distanceTo(f.pos);
+      if (this.help.e === e && this.help.f !== f) d -= 2500;          // (another friend has called for help with this one)
       for (const o of this.friends) if (o !== f && o.alive && o.target === e) d += 2500;
       if (e === this.target) d += 1200;
       d -= worth(this, e); if (e.mood === 'home') d += 3500;          // (one who runs for home is the player's to finish, or not)
@@ -795,6 +798,7 @@ export class Combat {
   // its own target, and fires real missiles and its gun at it. Hit hard, it leaves for home.
   _friend(f, dt) {
     if (f.pilot) return f.pilot(f, dt);          // (one a mission flies itself: a transport, src/mission-convoy.js)
+    friendWounds(this, f);
     const P = this.player, k = f.k, goal = _b;
     f.dist = f.pos.distanceTo(P.pos);
     // is one of the enemy's missiles coming for it? Flares, and a break across its path
@@ -837,6 +841,8 @@ export class Combat {
       _d.crossVectors(_c, UP).multiplyScalar(f.side);
       goal.copy(f.pos).addScaledVector(_d, 1500).addScaledVector(_c, 500); goal.y += 450;
       rate *= 1.3; want = 340;
+    } else if (this.help.f === f && drags(this, f, goal)) {          // (one on his tail and nobody to shoot it off: across the player's nose with it)
+      f.state = 'evade'; f.away = true; rate *= 1.15; want = 340;
     } else if (t) {
       f.away = true;
       _a.subVectors(t.pos, f.pos);
@@ -854,7 +860,7 @@ export class Combat {
       // a real missile, when it is placed for one (a little less sure than the player's own)
       if (f.cooldown <= 0 && (surf ? d > 1300 && d < 4200 && cos > Math.cos(25 * DEG) && !(f.runT > 0) && !this.hidden(f.pos, _c.copy(t.pos).setY(t.pos.y + 30))
         : d > 600 && d < 3800 && cos > Math.cos(20 * DEG) && !this.hidden(f.pos, t.pos))) {
-        f.cooldown = 6 + Math.random() * 5;          // (round 7: a little sooner than 7 to 13 s. It is shot at now, breaks away and goes home, and was down to a fifth of the kills)
+        f.cooldown = (6 + Math.random() * 5) * (f.wound > 1 ? 1.5 : 1);          // (round 7: a little sooner than 7 to 13 s. It is shot at now, breaks away and goes home, and was down to a fifth of the kills)
         const m = this._offRail(this._launch(_c.copy(f.pos).addScaledVector(UP, -0.9), f.fwd, f.speed + 40, t, true, true, f), DROP * 0.7);
         if (m) { m.dmg = MSL.damage * 0.85; m.turn = MSL.turn * 0.6; }
       }
@@ -891,6 +897,7 @@ export class Combat {
         // (how fast its place is swinging round the player, so that it is flown to where the place is going)
         if (f.formed) { f.offV.subVectors(_c, f.off).multiplyScalar(1 / Math.max(dt, 1e-4)); if (f.offV.lengthSq() > FORM.swing * FORM.swing) f.offV.setLength(FORM.swing); } else f.offV.set(0, 0, 0);
         f.off.copy(_c); _c.add(P.pos);
+        if (f.wound > 1) withPlayer(this, f, _c);
       } else _c.set(P.pos.x - hz * f.wingX - hx * f.wingZ, P.pos.y + 5 * (f.slot + 1), P.pos.z + hx * f.wingX - hz * f.wingZ);
       _a.subVectors(_c, f.pos);
       // (on station it goes down with the player, to seventy metres over the sea or the land: seen in round 6, it
@@ -912,7 +919,8 @@ export class Combat {
     }
     if (f.formed && (t || close || f.home)) f.formed = false;
     clearOfFire(this, f);
-    this._fly(f, goal, rate, want, dt);
+    const F = flies(this, f, rate, want);          // (hurt, he flies hurt, as they do)
+    this._fly(f, goal, F.rate, F.want, dt);
     this._wear(f);
   }
   // A friend on station, for one step. Its place is where it is going and the player's own velocity is how: it
@@ -1300,7 +1308,7 @@ export class Combat {
   _score(e) {
     _a.subVectors(e.pos, this.player.pos);
     const d = _a.length();
-    return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 10 : 0) + (e.mood === 'home' ? 1.2 : 0) - (e.k.jam && this.jammer ? 0.6 : 0);      // (any jet before any ship; and a jammer a good deal before those it hides)
+    return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 10 : 0) + (e.mood === 'home' ? 1.2 : 0) - (e.k.jam && this.jammer ? 0.6 : 0) - (this.help.e === e ? 0.35 : 0);      // (any jet before any ship; and a jammer a good deal before those it hides; one a friend has called about a little sooner)
   }
   // Where a lock looks: the thing itself, or for a ground target a point a little above it (the slope it stands on
   // must not hide it from a jet that can plainly see it).
@@ -2053,7 +2061,7 @@ export class Combat {
   // One round from a ship's or a bomber's guns: a tracer aimed ahead of the player, never quite true.
   // (M: who it is fired at: the player unless said; a friend, when the guns have one in range and not the player)
   _foeRound(from, k, M = this.player) {
-    const P = M, d = _x.subVectors(P.pos, from).length(), w = M === this.player ? gunsWide(this) : 1, wide = k.gunSpread * w + (w - 1) * 4 / Math.max(d, 80);          // (gunfire.js: walked on to him, and no more than he can bear)
+    const P = M, d = _x.subVectors(P.pos, from).length(), wide = M === this.player ? gunsWide(this, k, d) : k.gunSpread;          // (gunfire.js: walked on to him, and no more than he can bear)
     _x.addScaledVector(P.vel, d / k.gunSpeed).normalize();
     _x.x += rnd(wide); _x.y += rnd(wide); _x.z += rnd(wide);
     const t = this.tracers.fire(from, _x.normalize().multiplyScalar(k.gunSpeed), k.gunRange / k.gunSpeed * 1.3);
@@ -2521,6 +2529,7 @@ export class Combat {
     this.cruiser.update(dt); this.submarine.update(dt); this.hideout.update(dt);          // foes: end foes
     this.radars = radars; this.moving = moving;
     this.friendsUp = this.friendsAlive;
+    if (this.friendsUp > 0 || this.help.f) helpStep(this, dt);
     jamStep(this, dt); pairStep(this, dt); turnsStep(this, dt); apart(this);
     for (let i = 0; i < count; i++) { const e = E[i]; if (e.alive) this._enemy(e, dt); else if (e.fall > 0) this._falling(e, dt); else if (e.sink > 0) { if (e.site) this._burning(e, dt); else this._sinking(e, dt); } }
     this._threatStep(dt);

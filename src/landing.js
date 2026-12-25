@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { on, emit } from './game.js';
 import { seaward, stance, keep, giveBack } from './takeoff.js';
 import { Gates } from './mission-gates.js';
+import { coverStep } from './wingman.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -316,6 +317,7 @@ export function makeLanding(o) {
     try {
       const A = L.run, I = L.input;
       combat.now += dt; combat.tracers?.update(dt); combat._debris?.(dt); combat._particles?.(dt);
+      coverStep(combat, dt, L.run);          // (the wingman overhead: wingman.js)
       I.boost = input.boost; I.brake = input.brake; I.x = input.x; I.y = input.y;
       if (A.phase === 'air') buttons(dt, input);
       if (!L.on) return true;
