@@ -406,8 +406,13 @@ ${AROUND_STONE}#endif
       net = mix(0.055, clamp((0.004 + away * 0.6 - min(g.x, g.y)) / max(away, 1e-4), 0.0, 1.0) * min(1.0, 0.006 / max(away, 1e-4)), seen2);
       if (net < 0.02) discard;
     } else if (code < -4.5) {                                // riveted plating, painted long ago
-      vec3 t = textureGrad(uPlate, on / 6.0, dx / 6.0, dy / 6.0).rgb / vec3(0.323, 0.332, 0.325);
-      alb = vTint.rgb * mix(vec3(1.0), t, 0.75) * (0.75 + 0.25 * smoothstep(0.0, 1.5, vField.y)); gloss = 0.12;
+      // (laid flat on each facet: along a round tank's own smooth normal the picture was squeezed to a blur)
+      vec3 fx = dFdx(vField), fy = dFdy(vField), fn = cross(fx, fy); vec2 al = abs(Ng.y) > 0.9 ? vec2(1.0, 0.0) : normalize(vec2(-fn.z, fn.x) + 1e-7), q = abs(Ng.y) > 0.9 ? vField.xz : vec2(dot(vField.xz, al), vField.y);
+      vec2 qx = abs(Ng.y) > 0.9 ? fx.xz : vec2(dot(fx.xz, al), fx.y), qy = abs(Ng.y) > 0.9 ? fy.xz : vec2(dot(fy.xz, al), fy.y); float pw = max(length(qx), length(qy)), row = floor(q.y / 1.86 - 0.29);
+      vec3 t = textureGrad(uPlate, q / 6.0, qx / 6.0, qy / 6.0).rgb / vec3(0.323, 0.332, 0.325);
+      float seam = clamp((0.022 + pw * 0.5 - abs(q.y - (row + 0.29 + (fract(q.y / 1.86 - 0.29) > 0.5 ? 1.0 : 0.0)) * 1.86)) / pw, 0.0, 1.0) * min(1.0, 0.044 / pw), run = textureLod(uNoise, vec2(q.x / 6.1, q.y / 110.0), log2(pw * 42.0 + 1.0)).r;
+      alb = vTint.rgb * mix(vec3(1.0), t, 0.8) * (0.70 + 0.30 * smoothstep(0.0, 1.8, vField.y)) * (0.90 + 0.16 * fract(sin(row * 12.99 + floor(al.x * 9.0) * 78.2) * 437.5)) * (1.0 - 0.45 * seam) * (0.80 + 0.36 * run);
+      alb = mix(alb, vec3(0.16, 0.085, 0.045), 0.62 * smoothstep(0.56, 0.74, run + 0.07 * seam) * step(abs(Ng.y), 0.9)); gloss = 0.12;      // (rust that has run down from the seams)
     } else if (code >= 0.0 && code < 1.1 && Ng.y < 0.5) {    // anything else plain: dust and damp from the ground up
       alb *= (0.84 + 0.30 * textureLod(uNoise, vec2(on.x / 2.3, on.y / 9.0), log2(away * 111.0)).r) * (0.72 + 0.28 * smoothstep(0.0, 0.9, vField.y));
     }

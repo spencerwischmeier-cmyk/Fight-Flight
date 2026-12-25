@@ -27,16 +27,19 @@ const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['van', 10, 420, RING(-330, 178, -100, -80)], ['trolley', 0, 0, null, 4]];
 // people: [trade, u, v, facing, what they do, a number that sets them apart, inside]
 export const PEOPLE = [
-  ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'hips', 3], ['white', -309, 56, -1.2, 'glasses', 4],
+  ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'wave', 3], ['white', -309, 56, -1.2, 'glasses', 4],
   ['yellow', 32, -102, -2.0, 'wands', 1], ['green', 27.5, -113.5, -2.2, 'kneel', 5], ['brown', 22.5, -109, 0.6, 'hips', 6], ['red', 47, -110.6, 2.2, 'carry', 7], ['red', 49.5, -114, 1.0, 'reach', 8], ['green', 74, -110, 0.8, 'point', 9], ['brown', 100.8, -113.4, 1.6, 'reach', 10], ['pilot', 97, -107, 2.8, 'talk', 11], ['green', 97.8, -106, -0.9, 'talk', 12],
-  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'point', 21], ['brown', 446, 86, -0.4, 'hips', 22],
+  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'wave', 21], ['brown', 446, 86, -0.4, 'hips', 22],
 ];
+// two leaves of shed 1's door that go to and fro: [the leaf's middle when open, when shut (metres from the shed's), its rail]; and how far shut it is, 0 to 1
+export const DOOR = { u: -200, v: -154, leaves: [[-8.8, -3.05, 0], [8.9, 3.1, 1]], every: 96, slide: 15 };
+export const doorAt = t => { const q = t % DOOR.every, s = DOOR.slide, h = DOOR.every / 2; return q < h ? smooth(h - s, h, q) : 1 - smooth(DOOR.every - s, DOOR.every, q); };
 // and those who walk: [trade, metres a second, start, corners]
 export const WALKING = [['green', 1.35, 0, RING(-6, 16, -118, -106)], ['brown', 1.25, 20, RING(60, 118, -103, -99)], ['blue', 1.4, 6, RING(-172, -128, -139, -128)], ['pilot', 1.3, 30, RING(56, 88, -140, -106)], ['white', 1.2, 55, RING(-90, -20, -142, -136)], ['yellow', 1.4, 10, RING(10, 144, -133, -129.5)]];
 
 // those a camera of the films or of the roll-out stands beside: they are made a third time, close to (base-crew-folk.js)
 const NEAR_LENS = new Set([0, 1, 2, 3, 5, 6, 9, 12, 13]);
-const HANDS = { thumb: ['rest', 'thumb'], hips: ['grip', 'grip'], hose: ['grip', 'grip'], carry: ['grip', 'grip'], glasses: ['grip', 'grip'], point: ['rest', 'flat'], watch: ['rest', 'flat'], wave: ['rest', 'flat'], talk: ['rest', 'flat'] };
+const HANDS = { thumb: ['rest', 'thumb'], hips: ['grip', 'grip'], hose: ['grip', 'grip'], carry: ['grip', 'grip'], glasses: ['grip', 'grip'], point: ['rest', 'flat'], watch: ['rest', 'flat'], wave: ['grip', 'flat'], salute: ['rest', 'flat'], talk: ['rest', 'flat'] };
 
 // ---- the table of bones
 const R = new Float64Array(9);
@@ -77,6 +80,9 @@ const POSES = {
   hose() { set(P.L, 0.85, 0.1, 0.6); set(P.R, 0.55, 0.12, 0.9); P.lean = -0.14; set(P.A, 0.35, -0.3, 0.06); set(P.B, -0.28, -0.12, 0.06); P.hp = -0.2; },
   carry(t, k) { set(P.L, 0.5, 0.12, 1.2); set(P.R, 0.5, 0.12, 1.2); P.hp = -0.15 + 0.1 * Math.sin(t * 0.4 + k); },
   kneel(t, k) { const s = 0.12 * Math.sin(t * 2.4 + k); P.y = 0.49; P.lean = -0.28; set(P.A, 1.52, -1.5, 0.12); set(P.B, 0.06, -1.98, 0.1); set(P.L, 1.0 + s, 0.05, 0.5); set(P.R, 1.1 - s, 0.08, 0.6 - s); P.hp = -0.12; },
+  // two who greet the aircraft that goes by: they do nothing much until it is near (`seen` 0 to 1)
+  wave(t, k, far, seen) { const s = Math.sin(t * 6.2 + k); P.R[0] += (0.25 - P.R[0]) * seen; P.R[1] += (2.35 - P.R[1]) * seen; P.R[2] += (0.1 - P.R[2]) * seen; P.R[3] = (0.35 + 0.42 * s) * seen; P.lean += 0.02 * s * seen; set(P.L, -0.35 * seen + 0.05, 0.12 + 0.43 * seen, 0.2 + 0.7 * seen, -1.25 * seen); },
+  salute(t, k, far, seen) { P.R[0] += (0.55 - P.R[0]) * seen; P.R[1] += (1.35 - P.R[1]) * seen; P.R[2] += (0.75 - P.R[2]) * seen; P.R[3] = -2.05 * seen; },
   walk(t, k, far) {                                          // `far`: metres walked, so that feet do not slide
     const a = far / 0.74 * Math.PI, s = Math.sin(a), c = Math.cos(a); P.y = HIP - 0.006 - 0.018 * Math.cos(2 * a); P.lean = -0.045; P.twist = 0.07 * s; P.hy = 0.25 * Math.sin(t * 0.4 + k); P.hp = 0;
     set(P.A, 0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, c) * (0.6 - 0.4 * s), 0.02); set(P.B, -0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, -c) * (0.6 + 0.4 * s), 0.02); set(P.L, -0.42 * s, 0.08, 0.28 + 0.12 * -s); set(P.R, 0.42 * s, 0.08, 0.28 + 0.12 * s);
@@ -142,12 +148,15 @@ export function makeCrew() {
   const putPerson = (trade, pose, k, inside, close) => {
     const row = next, kinds = []; next += JOINTS;
     for (let fine = close ? 2 : 1; fine >= 0; fine--) jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; const from = B.idx.length; folk(K, trade, { fine, k, pose, wands: pose === 'wands' || pose === 'signal', hands: HANDS[pose] }); kinds[fine] = [from, B.idx.length]; K.bone = row; K.inside = 1; });
-    return { row, kinds, kind: 1, d: 0, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) };
+    return { row, kinds, kind: 1, d: 0, seen: 0, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) };
   };
   let folkAt = 0, folkEnd = 0; jobs.push(() => { folkAt = B.idx.length; });      // (vehicles come first in the list, people after: far off only the first are drawn)
   PEOPLE.forEach(([trade, u, v, a, pose, k, inside], i) => { const p = { ...putPerson(trade, pose, k, inside, NEAR_LENS.has(i)), u, v, a, pose, k, look: 0, inside }; Object.assign(p.s, { u, v, h: a }); people.push(p); });
   WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade, 'walk', 30 + i), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0 }));
   jobs.push(() => { folkEnd = B.idx.length; });
+  // the leaves of the sliding door: a steel frame, ribs, a pane, a yellow foot; and the lamp over the way in that flashes while they move (else it is sunk in the beam)
+  const leaves = DOOR.leaves.map(() => { const r = next++; jobs.push(() => { K.bone = r; const C = [0.31, 0.345, 0.335]; K.box(0, 0, 0.12, 11.5, 6.1, 0.22, C); for (let k = 0; k <= 13; k++) K.box(-2.86 + k * 0.44, 0.13, 1.3, 11.45, 0.17, 0.05, [0.35, 0.385, 0.375]); K.box(0, 0.17, 0.12, 1.25, 6.1, 0.05, YELLOW).box(0, 0.19, 7.4, 8.7, 4.6, 0.06, GLASS, PANE); for (const x of [-2.95, 2.95]) K.box(x, 0.18, 0.12, 11.5, 0.16, 0.08, STEEL); for (const y of [4.2, 9.6]) K.box(0, 0.18, y, y + 0.16, 6.1, 0.08, STEEL); }); return r; });
+  const alarm = next++; jobs.push(() => { K.bone = alarm; for (const x of [-7, 7]) K.turn(x, 1.2, [[0.16, 0.7], [0.16, 0.95], [0.09, 1.04], [0, 1.05]], 8, [0.9, 0.45, 0.05], 4.2); });
   // the radar on the tower's roof, turning; and its aerial's foot (the tower stands at 62, -178)
   const radar = next++; jobs.push(() => { K.bone = radar; K.block(0, 0, 0.2, 0.42, 0.5, 0.5, STEEL).bar([0, 0.4, -1.9], [0, 0.4, 1.9], 0.1, STEEL); for (let k = -8; k <= 8; k++) K.bar([0.32 - 0.3 * (1 - (k / 8) ** 2), 0.42, k * 0.235], [0.55 - 0.3 * (1 - (k / 8) ** 2), 1.25, k * 0.235], 0.035, [0.5, 0.12, 0.05]); for (const y of [0, 0.5, 1]) for (let k = -8; k < 8; k++) { const q = j => [0.32 + 0.23 * y - 0.3 * (1 - (j / 8) ** 2), 0.42 + 0.83 * y, j * 0.235]; K.bar(q(k), q(k + 1), 0.05, [0.5, 0.12, 0.05]); } K.bar([0, 0.42, 0], [0.95, 0.75, 0], 0.05, STEEL).block(0.98, 0, 0.66, 0.84, 0.14, 0.3, STEEL); });
   // a flock on the grass by the runway's sea end that goes up as an aircraft comes: a body and two wings each
@@ -171,10 +180,12 @@ export function makeCrew() {
   const step = (t, jet) => {
     for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
     for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, J, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); }
+    { const s = doorAt(t); DOOR.leaves.forEach(([a, b, rail], i) => stand(T, leaves[i], DOOR.u + a + (b - a) * s, 0, DOOR.v + 0.35 + rail * 0.42, 0)); stand(T, alarm, DOOR.u, s > 0.001 && s < 0.999 ? 11.5 : 11.05, DOOR.v, 0); }
     stand(T, radar, 63, 26.6, -178, t * 1.9); flock(t, jet);
     for (const p of people) {
       let u = p.u, v = p.v, a = p.a, far = 0; if (p.path) { far = p.from + p.speed * t; p.path.at(far, O); u = O.u; v = O.v; a = O.h; }
-      POSES.rest(t, p.k); POSES[p.pose]?.(t, p.k, far);
+      if (p.pose === 'wave' || p.pose === 'salute') { const by = jet && jet.y < 140 && Math.hypot(jet.u - u, jet.v - v) < 210 ? 1 : 0; p.seen += clamp(by - p.seen, -0.02, 0.035); }
+      POSES.rest(t, p.k); POSES[p.pose]?.(t, p.k, far, p.seen);
       // their heads go after an aircraft that comes by low and fast
       const du = jet ? jet.u - u : 1e4, dv = jet ? jet.v - v : 0, d = Math.hypot(du, dv), want = jet && !p.inside && d < 420 && jet.y < 260 && p.pose !== 'kneel' && p.pose !== 'reach' ? 1 : 0; p.look += clamp(want - p.look, -0.03, 0.03);
       place(T, p.row, u, v, a, p.look, Math.atan2(dv, du), Math.atan2(jet ? jet.y - 1.5 : 0, Math.max(d, 1))); p.s.u = u; p.s.v = v; p.s.h = a;

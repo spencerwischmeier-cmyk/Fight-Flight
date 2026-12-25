@@ -18,7 +18,10 @@ import { kit, railing, ring, wheels, GLOSS, PANE, SHEET, WINDOWS, CAST, PLATE, C
 // ---- the sheds
 const ARCH = Array.from({ length: 15 }, (_, k) => { const t = Math.PI * (1 - k / 14), c = Math.cos(t); return [30 * Math.sign(c) * Math.abs(c) ** 0.55, Math.max(0, 16 * Math.sin(t) ** 0.62)]; }); ARCH[0][1] = ARCH[14][1] = 0;
 const archAt = x => { for (let k = 0; k < 14; k++) if (x <= ARCH[k + 1][0] + 1e-6) { const [a, y] = ARCH[k], [b, z] = ARCH[k + 1]; return y + (z - y) * Math.min(1, Math.max(0, (x - a) / Math.max(b - a, 1e-6))); } return 0; };
+// each shed was painted in its own year: walls, roof, door
+const COATS = [[SHED, ROOFING, DOOR], [[0.265, 0.27, 0.25], [0.205, 0.215, 0.215], [0.345, 0.36, 0.34]], [[0.245, 0.215, 0.17], [0.30, 0.275, 0.245], [0.21, 0.255, 0.235]]];
 function shed(K, u, v, n, doors) {
+  const [SHED, ROOFING, DOOR] = COATS[(n - 1) % 3];
   const f = v + 22, b = v - 22, IN = 24, HIGH = 11.5;
   K.at(); K.cast(u, v, 30, 22, 13.5);
   for (let k = 0; k < 14; k++) {
@@ -46,6 +49,7 @@ function shed(K, u, v, n, doors) {
   K.box(u, f + 1.2, -0.05, 0.05, 50, 2.4, YELLOW);
   // eight leaves on three rails: `doors` says where the middle of each one stands
   doors.forEach((x, k) => {
+    if (n === 1 && (k === 3 || k === 4)) return;               // (these two slide: base-crew.js, DOOR)
     const z = f + 0.35 + (k % 3) * 0.42; K.cast(u + x, z, 3.05, 0.25, HIGH);
     K.box(u + x, z, 0.12, HIGH, 6.1, 0.3, DOOR, SHEET); K.box(u + x, z + 0.17, 0.12, 1.25, 6.1, 0.05, YELLOW); K.box(u + x, z + 0.17, 7.4, 8.7, 4.6, 0.06, GLASS, PANE);
     for (const s of [-2.95, 2.95]) K.box(u + x + s, z + 0.18, 0.12, HIGH, 0.16, 0.08, STEEL);
@@ -59,7 +63,7 @@ function shed(K, u, v, n, doors) {
   K.inside = 1;
   for (const x of [-12, -4, 4, 12]) K.box(u + x, v - 6, archAt(x) - 0.4, archAt(x) + 1.1, 1.6, 1.6, WHITE);                       // vents on the roof
   // the workshop along its side
-  K.box(u + 35, v - 4, 0, 4.6, 9, 30, PALE, WINDOWS).box(u + 35, v - 4, 4.6, 5, 9.6, 30.6, STEEL, 0, true).box(u + 35, v + 4, 5, 6.4, 2.6, 2, WHITE).box(u + 34, v - 10, 5, 6, 1.6, 1.6, WHITE); K.cast(u + 35, v - 4, 4.8, 15.3, 5);
+  K.box(u + 35, v - 4, 0, 4.6, 9, 30, [[0.40, 0.385, 0.345], [0.36, 0.335, 0.28], [0.33, 0.35, 0.335]][(n - 1) % 3], WINDOWS).box(u + 35, v - 4, 0, 0.55, 9.08, 30.08, [0.20, 0.20, 0.19], CAST).box(u + 35, v - 4, 4.6, 5, 9.6, 30.6, STEEL, 0, true).box(u + 35, v - 4, 4.96, 5.05, 9.7, 30.7, [0.55, 0.55, 0.53]).box(u + 35, v + 4, 5, 6.4, 2.6, 2, WHITE).box(u + 34, v - 10, 5, 6, 1.6, 1.6, WHITE); K.cast(u + 35, v - 4, 4.8, 15.3, 5);
   K.box(u + 35, v + 11.05, 0, 2.3, 1.3, 0.12, RED).box(u + 35, v + 11.6, 2.6, 2.75, 2.4, 1.4, STEEL, 0, true).box(u + 37.6, v + 11.05, 1.1, 2.2, 1.8, 0.12, GLASS, PANE);
 }
 
@@ -109,8 +113,9 @@ function dome(K, u, v) {
 
 function tank(K, u, v, k) {
   K.at(); K.cast(u, v, 9.5, 9.5, 10.5);
-  K.turn(u, v, [[11, 0], [11, 0.5], [10.8, 0.55], [10.8, 9.8], [11, 9.85], [11, 10.1], [0, 11.8]], 28, WHITE, PLATE);
-  K.turn(u, v, [[10.86, 7.2], [10.86, 8.2]], 28, k === 1 ? [0.05, 0.12, 0.3] : RED, GLOSS);
+  const paint = [[0.50, 0.49, 0.45], [0.44, 0.45, 0.43], [0.47, 0.45, 0.40]][k % 3];
+  K.turn(u, v, [[11.3, 0], [11.3, 0.45], [10.8, 0.5]], 28, CONCRETE, CAST).turn(u, v, [[10.8, 0.5], [10.8, 9.8]], 28, paint, PLATE).turn(u, v, [[10.8, 9.8], [11, 9.84], [11, 10.1]], 28, [0.62, 0.62, 0.59]).turn(u, v, [[11, 10.1], [0, 11.8]], 28, paint, PLATE);
+  K.turn(u, v, [[10.84, 7.5], [10.84, 8.1]], 28, k === 1 ? [0.05, 0.10, 0.22] : [0.26, 0.04, 0.03], GLOSS);
   for (const y of [2.4, 4.8]) K.turn(u, v, [[10.8, y], [10.9, y + 0.05], [10.8, y + 0.1]], 28, [0.45, 0.45, 0.44]);
   railing(K, ring(u, v, 10.6, 14), 10.1, 1);
   for (let i = 0; i < 20; i++) { const t = 0.5 + i * 0.075, r = 11.5; K.box(u + Math.cos(t) * r, v + Math.sin(t) * r, 0.4 + i * 0.49, 0.5 + i * 0.49, 0.95, 0.95, STEEL, 0, true); }                // stairs that wind up its side
@@ -121,7 +126,7 @@ function fuelYard(K) {
   const [a, b, c, d] = [201, 259, -194, -138];
   for (const [u, v, su, sv] of [[230, c, 58, 0.4], [230, d, 58, 0.4], [a, -166, 0.4, 56], [b, -166, 0.4, 56]]) K.box(u, v, 0, 1.3, su, sv, CONCRETE, CAST);
   for (const [p, q] of [[[215, 0.7, -140.6], [245, 0.7, -140.6]], [[230, 0.7, -168.6], [230, 0.7, -135]], [[230, 0.7, -135], [206, 0.7, -135]]]) K.log(p, q, 0.22, 6, [0.3, 0.3, 0.28]);
-  K.box(204, -133, 0, 3.2, 7, 5, PALE, 0).box(204, -133, 3.2, 3.5, 7.8, 5.8, STEEL, 0, true).box(204, -130.4, 0, 2.2, 1.4, 0.12, RED).box(206, -130.4, 1.1, 2, 1.4, 0.1, GLASS, PANE); K.cast(204, -133, 3.8, 2.8, 3.5);
+  K.box(204, -133, 0, 3.2, 7, 5, [0.38, 0.365, 0.32], CAST).box(204, -133, 0, 0.45, 7.06, 5.06, [0.19, 0.19, 0.18], CAST).box(204, -133, 3.47, 3.54, 7.9, 5.9, [0.52, 0.52, 0.5]).box(204, -133, 3.2, 3.5, 7.8, 5.8, STEEL, 0, true).box(204, -130.4, 0, 2.2, 1.4, 0.12, RED).box(206, -130.4, 1.1, 2, 1.4, 0.1, GLASS, PANE); K.cast(204, -133, 3.8, 2.8, 3.5);
 }
 
 function hut(K, u, v, k) {

@@ -16,14 +16,14 @@ const row = (T, t, i) => {
 // a skin over table T: `down` steps from one row to the next (or a list of the places to cut at), `round` corners; `e` below 1 is boxier than an oval; press(a, y) metres in or out;
 // col(y, a, t) its colour; `cut` heights where the colour changes sharply
 function skin(K, T, down, round, col, { e = 1, press, a = 0, from = 0, to = TAU } = {}) {
-  const n = T.length - 1, at = Array.isArray(down) ? down : null, steps = at ? at.length - 1 : Math.max(1, Math.round(n * down)), P = (t, g) => {
-    const y = row(T, t, 0), c = Math.cos(g), s = Math.sin(g), p = press ? press(g, y) : 0, w = Math.max(0.004, row(T, t, c > 0 ? 1 : 2) + p), z = Math.max(0.004, row(T, t, 3) + p);
-    return [row(T, t, 4) + Math.sign(c) * Math.abs(c) ** e * w, y, row(T, t, 5) + Math.sign(s) * Math.abs(s) ** e * z];
-  }, first = [];
+  const n = T.length - 1, at = Array.isArray(down) ? down : null, steps = at ? at.length - 1 : Math.max(1, Math.round(n * down)), ring = t => [0, 1, 2, 3, 4, 5].map(i => row(T, t, i)), on = (r, g) => {
+    const y = r[0], c = Math.cos(g), s = Math.sin(g), p = press ? press(g, y) : 0, w = Math.max(0.004, r[c > 0 ? 1 : 2] + p), z = Math.max(0.004, r[3] + p);
+    return [r[4] + Math.sign(c) * Math.abs(c) ** e * w, y, r[5] + Math.sign(s) * Math.abs(s) ** e * z];
+  }, P = (t, g) => on(ring(t), g), first = [];
   for (let i = 0; i <= steps; i++) {
-    const t = at ? at[i] : i / steps * n, y = row(T, t, 0); first.push(-1);
+    const t = at ? at[i] : i / steps * n, here = ring(t), under = ring(Math.max(0, t - 0.06)), over = ring(Math.min(n, t + 0.06)), y = here[0]; first.push(-1);
     for (let j = 0; j <= round; j++) {
-      const g = from + (to - from) * j / round, p = P(t, g), A = P(Math.max(0, t - 0.06), g), B = P(Math.min(n, t + 0.06), g), C = P(t, g - 0.06), D = P(t, g + 0.06), x = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], z = [D[0] - C[0], D[1] - C[1], D[2] - C[2]];
+      const g = from + (to - from) * j / round, p = on(here, g), A = on(under, g), B = on(over, g), C = on(here, g - 0.06), D = on(here, g + 0.06), x = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], z = [D[0] - C[0], D[1] - C[1], D[2] - C[2]];
       let N = [x[1] * z[2] - x[2] * z[1], x[2] * z[0] - x[0] * z[2], x[0] * z[1] - x[1] * z[0]]; const l = Math.hypot(...N); N = l > 1e-9 ? N.map(q => q / l) : [0, i ? 1 : -1, 0];
       const o = K.raw(p, N, col(y, g, t), a); if (!j) first[i] = o;
     }
