@@ -30,7 +30,7 @@ vec3 hazed(vec3 col) {
 vec3 lamplight(vec3 p, vec3 N) {
   vec3 l = vec3(0.0);
   if (uLights > 0.3) {
-    for (int i = 0; i < 4; i++) { vec3 d = vec3(21.0, 29.5, 6.0 + 13.0 * float(i)) - p; float q = dot(d, d); l += vec3(1.0, 0.66, 0.30) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 400.0 / (q + 210.0); }
+    for (int i = 0; i < 4; i++) { vec3 d = vec3(21.0, 29.5, 6.0 + 13.0 * float(i)) - p; float q = dot(d, d); l += vec3(1.0, 0.60, 0.23) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 400.0 / (q + 210.0); }
     vec3 d = vec3(20.5, 28.0, -30.0) - p; float q = dot(d, d); l += vec3(1.0, 0.86, 0.66) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 950.0 / (q + 420.0);
   }
   l *= uLights * uLights * 0.72;

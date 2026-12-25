@@ -75,6 +75,7 @@ for (const v of views) {
     const low = atmo.sunIrradiance(0.03), am = atmo.ambSky, G0 = close.u; G0.uSunE.value.set(low[0], low[1], low[2]); game.atmo = atmo; close.then = t - 0.016; close.maskAt.set(9, 9, 9); close.job = null; const hz = atmo.ambHorizon; farU.uHaze.value.set(hz[0], hz[1], hz[2]); farU.uSmoke.value.set(am[0] * 3.2 + low[0] * 0.085, am[1] * 3.2 + low[1] * 0.085, am[2] * 3.2 + low[2] * 0.085);
     scene.updateMatrixWorld(true); close.draw(cam, t, 100); let n = 0, tt = performance.now(); while (close.job && n++ < 3000) close.draw(cam, t, 100); if (n) console.log('shadows in', n, 'frames,', Math.round(performance.now() - tt), 'ms');
     G0.uWet.value = v.wet ?? 0; if (photo && v.photo !== 0) { G0.uPhoto.value = photo; G0.uHas.value = 1; } else G0.uHas.value = 0;
+    if (v.hide) for (const m of close.meshes) if (v.hide === 1 || m.name === v.hide) m.visible = false;          // (what one of them costs: the milliseconds with it and without)
     puffs.count = 0; const add = puffs.add.bind(puffs); puffs.begin?.(cam); close.glow({ add }, cam.position, t); puffs.end?.(); puffs.finish?.(); puffs.flush?.(); const pg = (puffs.mesh ?? puffs).geometry; if (pg) pg.instanceCount = puffs.count;
   }
   const draws = [];

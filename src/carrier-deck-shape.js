@@ -91,7 +91,7 @@ export function outline(id, fold) {
   }
   return out;
 }
-export function* aircraft(K, T, x, z, turn, dy, i) {
+export function* aircraft(K, T, x, z, turn, dy, i, other = false) {
   K.at(x, z, -turn * Math.PI / 180, Y + dy); const tone = 0.90 + 0.16 * (Math.sin(i * 5.1) * 0.5 + 0.5);
   for (const [tri, col, kind] of T) {
     const steep = Math.abs(tri[0][3] + tri[1][3] + tri[2][3]) > 1.9;          // (panels are ruled along and across it; on what stands upright, along and up it)
@@ -103,7 +103,7 @@ export function* aircraft(K, T, x, z, turn, dy, i) {
   K.bar([0, UP - 0.7, -5.2], [0, 0.42, -5.45], 0.085, L, 1, 6); K.bar([0, 1.0, -5.35], [0, UP - 0.75, -4.2], 0.045, L, 1, 4); K.wheel(-0.16, 0.32, -5.45, 0.32, 0.17).wheel(0.16, 0.32, -5.45, 0.32, 0.17); K.box(0, 0.62, -5.52, 0.2, 0.26, 0.1, [0.6, 0.6, 0.55], LIT, 0.8); K.box(0.32, 0.85, -5.0, 0.04, 0.7, 1.1, PAINT.skin, GLOSS);
   for (const s of [-1, 1]) { K.bar([s * 1.35, UP - 0.55, 1.0], [s * 1.78, 0.5, 1.35], 0.11, L, 1, 6); K.bar([s * 1.2, UP - 0.6, 2.0], [s * 1.72, 0.7, 1.4], 0.05, L, 1, 4); K.wheel(s * 1.95, 0.46, 1.35, 0.46, 0.3); K.box(s * 2.15, 0.95, 1.2, 0.05, 0.75, 1.3, PAINT.skin, GLOSS); for (const q of [-0.58, 0.58]) K.box(s * 1.95, 0, 1.35 + q, 0.42, 0.17, 0.2, YELLOW); }
   // red covers in the intakes and pipes, a pitot's sock, streamers
-  for (const s of [-1, 1]) { K.box(s * 1.15, UP - 0.94, -3.02, 0.8, 0.5, 0.06, [0.26, 0.02, 0.015]); K.turn(s * 0.86, UP + 0.04, 9.42, [[0.56, 0], [0.5, 0.05], [0, 0.08]], [0.26, 0.02, 0.015], 0, 9, 2); K.bar([s * 1.0, UP - 0.9, -3.12], [s * 1.02, UP - 1.42, -3.0], 0.03, RED, 0, 3); }
+  for (const s of [-1, 1]) { K.box(s * 1.15, UP - 0.94, -3.02, 0.8, 0.5, 0.06, [0.26, 0.02, 0.015]); K.turn(s * (other ? 0.75 : 0.86), UP + (other ? -0.06 : 0.04), 9.5, [[0.5, 0], [0.45, 0.05], [0, 0.08]], [0.26, 0.02, 0.015], 0, 9, 2); K.bar([s * 1.0, UP - 0.9, -3.12], [s * 1.02, UP - 1.42, -3.0], 0.03, RED, 0, 3); }
   // rails and a store or two under the part of the wing that does not fold; the canopy's bow and seat
   for (const s of [-1, 1]) { K.box(s * 2.35, UP - 0.45, 1.2, 0.12, 0.38, 2.0, PALE, GLOSS); if ((i + (s > 0)) % 3) { K.bar([s * 2.35, UP - 0.58, -0.6], [s * 2.35, UP - 0.58, 2.9], 0.12, WHITE, GLOSS, 6, 0.12, true); K.bar([s * 2.35, UP - 0.58, -1.05], [s * 2.35, UP - 0.58, -0.6], 0.01, PALE, GLOSS, 6, 0.12); for (const q of [0.2, 2.6]) { K.box(s * 2.35, UP - 0.88, q, 0.03, 0.6, 0.34, PALE); K.box(s * 2.35, UP - 0.6, q, 0.6, 0.03, 0.34, PALE); } } }
   K.bar([-0.42, UP + 0.72, -4.9], [0, UP + 1.16, -4.75], 0.035, DARK, 0, 4); K.bar([0, UP + 1.16, -4.75], [0.42, UP + 0.72, -4.9], 0.035, DARK, 0, 4);
@@ -221,7 +221,7 @@ export function* deckSteps(ids = ['sf26', 'vg31']) {
   for (const [x, z] of [[20.3, -8.5], [18.8, 71], [20.2, 116]]) { K.at(x, z, x + z, Y); for (let k = 0; k < 5; k++) K.box((k % 3) * 0.3 - 0.3, k > 2 ? 0.17 : 0, (k % 2) * 0.26, 0.24, 0.17, 0.6, YELLOW); K.turn(0.9, 0, 0.2, [[0.2, 0], [0.24, 0.35]], LEAD, 0, 8); }
   yield;
   const folded = []; for (const [id, fold] of [[ids[0], 3.0], [ids[1], 3.0]]) { try { folded.push(outline(id, fold)); } catch (e) { console.error(e); } yield; }
-  for (let i = 0; i < HERE.length && folded.length; i++) { const [x, z, turn, dy] = HERE[i]; yield* aircraft(K, folded[i % 4 === 3 ? folded.length - 1 : 0], x, z, turn, dy, i); }
+  for (let i = 0; i < HERE.length && folded.length; i++) { const [x, z, turn, dy] = HERE[i]; yield* aircraft(K, folded[i % 4 === 3 ? folded.length - 1 : 0], x, z, turn, dy, i, i % 4 === 3); }
   yield;
   return K.done();
 }
