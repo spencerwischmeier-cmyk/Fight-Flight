@@ -63,7 +63,7 @@ export const SKIES = {
     veil: [0.55, 0.78, 0.42, 0.86], veilK: 0.30, veilTint: [1.04, 0.95, 0.98],
     water: [0.012, 0.052, 0.074], glint: 1, sea: [0.55, 0],
     cloudSun: 1.15, cloudAmb: 1.15, landSun: 1, landAmb: 1.1, env: 2.4,
-    cloud: { kind: 'deck', lift: -1375, dense: 0.15, fill: 0.4, billow: 0.6, drift: 3, clear: 0.10, whole: 0.55, cover: 0.95, thick: [0.030, 0.044] },
+    cloud: { kind: 'deck', lift: -1375, dense: 0.15, fill: 0.4, billow: 0.6, drift: 3, clear: 0.10, whole: 0.55, cover: 0.95, thick: [0.030, 0.044], shift: [0.59375, 0.109375] },
     lamps: 0.6,
   },
   // a high sun in clear air: blue sky, bright white cloud, deep blue water with glitter under the sun

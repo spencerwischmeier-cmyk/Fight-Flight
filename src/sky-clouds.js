@@ -14,6 +14,7 @@
 //   open    ('few') [x, z, radius]: no cloud at all within so many metres of there
 //   thin    ('few') [[x, z, radius], ...]: a low thin sheet with holes in it over each of these places (the harbour towns); glow: how
 //           strongly the lights below colour the cloud there (left out: not at all; at most two places)
+//   shift   [across, down] moves the pattern, in shares of the world: so that a sky's rifts lie where they should
 //   lift    metres the whole layer is raised above its usual 1,400 m
 //   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
 //   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
@@ -113,7 +114,7 @@ export function makeSkyClouds(spec, dusk, noise) {
   } else {
     const nz = sampler(noise), c = new Float32Array(N * N), hist = new Uint32Array(1024);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const u = x / N, v = y / N;
+      const u = x / N + (spec.shift?.[0] ?? 0), v = y / N + (spec.shift?.[1] ?? 0);
       const groups = nz(0, u * 3 + 0.13, v * 3 + 0.71);            // lumps about 5 km apart
       const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
       let k;
