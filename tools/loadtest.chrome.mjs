@@ -34,7 +34,9 @@ await new Promise(r => server.listen(0, r));
 const port = server.address().port, to = `127.0.0.1:${port}`;
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-certificate-errors', '--autoplay-policy=no-user-gesture-required', '--no-proxy-server', `--host-resolver-rules=MAP cdn.jsdelivr.net ${to}, MAP fonts.googleapis.com ${to}, MAP fonts.gstatic.com ${to}`] });
 process.on('uncaughtException', async e => { console.log('errors: 1', String(e).slice(0, 300), `(${log.length} requests answered, the last at ${Math.round(log.at(-1)?.t ?? 0)} ms: ${log.slice(-3).map(r => r.url).join(' ')})`); await browser.close().catch(() => {}); process.exit(1); });
-const page = await browser.newPage(); let errors = 0;
+const page = await browser.newPage(); let errors = 0, lost = '';
+// (the page can be taken away from under the test, by a crash or by whoever closes the browser: say which, do not wait it out)
+page.on('error', e => { lost ||= 'the page crashed: ' + String(e).slice(0, 120); }); page.on('close', () => { lost ||= 'the page was closed'; }); browser.on('disconnected', () => { lost ||= 'the browser went away'; });
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
 page.on('console', m => { if (m.type() === 'error' && !/GPU stall|fallback to software|404|SSL|service ?worker/i.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
@@ -49,9 +51,12 @@ const busy = async () => (await cdp.send('Performance.getMetrics')).metrics.find
 await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
 T0 = performance.now();
 await page.goto(`https://localhost:${port}/`, { waitUntil: [], timeout: 60000 });
-try { await page.waitForFunction(() => window.__ready, { timeout: 100000, polling: 250 }); } catch (e) {
-  const at = await Promise.race([page.evaluate(() => ({ marks: window.__marks, state: document.readyState, says: document.getElementById('status')?.textContent, scripts: performance.getEntriesByType('resource').length })), new Promise(r => setTimeout(r, 5000, 'the page does not answer'))]);
-  console.log(`errors: 1 (no title in 100 s; ${log.length} requests answered)`, JSON.stringify(at).slice(0, 900)); await browser.close(); process.exit(1);
+const until = performance.now() + 100000, nap = ms => new Promise(r => setTimeout(r, ms));
+let up = 0;
+while (!up && !lost && performance.now() < until) { await nap(250); up = await Promise.race([page.evaluate(() => window.__ready ?? 0).catch(() => 0), nap(20000).then(() => 0)]); }
+if (!up) {
+  const at = lost || await Promise.race([page.evaluate(() => ({ marks: window.__marks, state: document.readyState, says: document.getElementById('status')?.textContent, scripts: performance.getEntriesByType('resource').length })).catch(e => String(e).slice(0, 200)), new Promise(r => setTimeout(r, 5000, 'the page does not answer'))]);
+  console.log(`errors: 1 (no title after ${Math.round((performance.now() - T0) / 1000)} s; ${log.length} requests answered)`, JSON.stringify(at).slice(0, 900)); await browser.close().catch(() => {}); process.exit(1);
 }
 const own = await busy();
 const prof = (await cdp.send('Profiler.stop')).profile;
