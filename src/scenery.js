@@ -660,9 +660,11 @@ export function install() {
     frost.plan = () => { if (frost.planned) plan(); };
     seeNorth = (c, fade, camera) => {
       const d = northNear = Math.hypot(c.dx, c.dz), p = frost.mesh.position;
-      if (isl.grow) isl.grow(d < COMING ? 20 : 3);
-      else if (d < COMING && !frost.planned) { frost.planned = true; plan(); }
-      if (d < COMING) {
+      // (asked for by the longer side, not the distance: across a corner it can be seen from 44 km, and was then made all at once, a frame of 18 ms)
+      const soon = Math.max(Math.abs(c.dx), Math.abs(c.dz)) < COMING;
+      if (isl.grow) isl.grow(soon ? 6 : 3);
+      else if (soon && !frost.planned) { frost.planned = true; plan(); }
+      if (soon) {
         if (!frost.planned && fade > 0.004) { isl.grow?.(); frost.planned = true; plan(); }
         if (tasks.length) tasks.shift()();
         while (tasks.length && ((fade > 0.004 && ready < 1) || (d < NEARBY && ready < 2))) tasks.shift()();      // (a flight that begins here, or a new sky over it)
