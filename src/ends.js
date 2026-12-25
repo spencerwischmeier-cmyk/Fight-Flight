@@ -188,7 +188,7 @@ export class Ends {
     if (!this.can(e)) return null;
     let h = null; for (const x of this.hulks) if (!x.on) { h = x; break; }
     if (!h) return null;
-    h.shape = this._ready(e.kind); h.on = true; h.kind = e.kind; h.of = e; h.w = big(e); h.since = this.C.now; h.tint = 0.45; e.hulk = h;
+    h.shape = this._ready(e.kind); h.on = true; h.kind = e.kind; h.of = e; h.w = big(e); h.since = this.C.now; h.tint = 0.62; e.hulk = h;
     for (const p of h.pieces) { p.alive = true; p.loose = false; p.ribbon = -1; p.fire = false; p.age = 0; }
     return h;
   }
@@ -417,11 +417,11 @@ export class Ends {
     const w = big(e), end = e.end, k = 0.8 + 0.2 * Math.sin(now * 29 + e.orbit), flick = Math.floor(now * 17) * 0.61 + e.orbit, out = end === 'skip' && e.endN >= 10 ? Math.max(0, 1 - (e.endN >= 20 ? 0.4 + e.endT / 6 : 0.4)) : 1;
     if (out <= 0) return;
     this.burnsAt(e, _a);
-    S.add(_a, Math.max((end === 'dive' ? 5 : 3.8) * w * k, d * 0.002), 12 * out, 3.4 * out, 0.4 * out, 0.45, flick, 1, 0.14);
-    if (end === 'dive' || !end) S.add(e.pos, 4.4 * w * k, 9, 2.4, 0.3, 0.45, flick + 2, 1, 0.14);
+    S.add(_a, Math.max((end === 'dive' ? 5 : 3.8) * w * k, d * 0.002), 13 * out, 5 * out, 0.8 * out, 0.45, flick, 1, 0.12);
+    if (end === 'dive' || !end) S.add(e.pos, 4.4 * w * k, 9, 3.2, 0.4, 0.45, flick + 2, 1, 0.12);
     if (d < 4500) {          // the flame drawn out behind it: longer the faster it goes
-      const l = -Math.min(1, e.speed / 200) * 3 * w / (e.vel.length() || 1);
-      for (let j = 1; j <= 4; j++) { _a.addScaledVector(e.vel, l); S.add(_a, (3.6 - 0.45 * j + 0.5 * Math.sin(now * 37 + j * 2 + e.orbit)) * w, (12 - 2.5 * j) * out, (3.5 - 0.8 * j) * out, 0.4 - 0.09 * j, 0.3 + 0.12 * j, flick + j, 1, 0.13); }
+      const l = -Math.min(1, e.speed / 200) * 2 * w / (e.vel.length() || 1);
+      for (let j = 1; j <= 5; j++) { _a.addScaledVector(e.vel, l); S.add(_a, (3.7 - 0.3 * j + 0.5 * Math.sin(now * 37 + j * 2 + e.orbit)) * w, (13 - 2.3 * j) * out, (5 - 1 * j) * out * 0.95, Math.max(0, 0.7 - 0.25 * j), 0.3 + 0.12 * j, flick + j, 1, 0.11); }
     }
   }
   // And on the parts.
@@ -433,8 +433,8 @@ export class Ends {
         const p = h.pieces[i];
         if (!p.alive || !p.loose || !p.fire) continue;
         _a.copy(h.shape.hot[i]).sub(h.shape.mids[i]).applyQuaternion(p.quat).add(p.pos);
-        const d = _a.distanceTo(cam), f = Math.max(0.45, 1 - p.age / 16), l = -2.4 * h.w / (p.vel.length() || 1), n = d < 4000 ? 3 : 1;
-        for (let j = 0; j < n; j++) { S.add(_a, Math.max((2.9 - 0.5 * j + 0.5 * Math.sin(now * 31 + j * 2 + p.seed)) * h.w, d * 0.0015), (11 - 2.6 * j) * f, (3 - 0.8 * j) * f, 0.35 * f, 0.35 + 0.1 * j, p.seed + Math.floor(now * 16) * 0.61 + j, 1, 0.14); _a.addScaledVector(p.vel, l); }
+        const d = _a.distanceTo(cam), f = Math.max(0.45, 1 - p.age / 16), l = -1.6 * h.w / (p.vel.length() || 1), n = d < 4000 ? 4 : 1;
+        for (let j = 0; j < n; j++) { S.add(_a, Math.max((3 - 0.32 * j + 0.5 * Math.sin(now * 31 + j * 2 + p.seed)) * h.w, d * 0.0015), (13 - 2.7 * j) * f, (5 - 1.3 * j) * f, Math.max(0, 0.7 - 0.3 * j) * f, 0.35 + 0.12 * j, p.seed + Math.floor(now * 16) * 0.61 + j, 1, 0.12); _a.addScaledVector(p.vel, l); }
       }
     }
   }

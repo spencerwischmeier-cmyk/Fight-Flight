@@ -42,11 +42,11 @@ export class Scars {
             float pit = 1.0 - smoothstep(0.2, 0.42, r + (n - 0.5) * 0.3), lip = smoothstep(0.22, 0.36, r) * (1.0 - smoothstep(0.36, 0.56, r + (m - 0.5) * 0.25)), soot = (1.0 - smoothstep(0.3, 1.0, r / ray + (n - 0.5) * 0.4)) * 0.8;
             a = clamp(max(pit, soot) + lip * 0.5, 0.0, 0.92) * min(1.0, left * 5.0); col = mix(vec3(0.012, 0.011, 0.01), uSmoke * 0.16 * vec3(1.0, 0.8, 0.6), lip * m);
           } else {
-            float out1 = 0.2 + 0.72 * (1.0 - exp(-age * 0.5)), ring = smoothstep(0.17, 0.0, abs(r - out1 + (n - 0.5) * 0.16)) * exp(-age * 0.15);
-            float churn = (1.0 - smoothstep(0.1, 0.62, r + (n - 0.5) * 0.5)) * exp(-age * 0.12), foam = clamp((ring * 0.9 + churn) * (0.25 + 1.3 * m), 0.0, 0.95) * smoothstep(1.0, 0.85, r);
+            float out1 = 0.2 + 0.72 * (1.0 - exp(-age * 0.5)), ring = smoothstep(0.17, 0.0, abs(r - out1 + (n - 0.5) * 0.16)) * exp(-age * 0.2);
+            float churn = (1.0 - smoothstep(0.05, 0.25 + 0.55 * (1.0 - exp(-age * 0.7)), r + (n - 0.5) * 0.7 + (m - 0.5) * 0.3)) * exp(-age * 0.3), foam = clamp((ring * 0.8 + churn) * (0.1 + 1.5 * m), 0.0, 0.92) * smoothstep(1.0, 0.8, r);
             float wide = 0.6 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (n - 0.5) * 0.34)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
             a = 1.0 - (1.0 - oil) * (1.0 - foam);
-            col = mix(vec3(0.013, 0.013, 0.015), uSmoke * 1.7 + 0.03, foam / max(a, 1e-3));
+            col = mix(vec3(0.013, 0.013, 0.015), uSmoke * 1.2 + 0.03, foam / max(a, 1e-3));
           }
           gl_FragColor = vec4(col, a * (1.0 - cloudInFront(vDist)));
         }`,
@@ -95,7 +95,7 @@ export class Scars {
       for (let j = 0; j < flames; j++) {
         const u = fract(now * (0.8 + 0.13 * j) + j * 0.37 + s.seed), a = j * 2.4 + s.seed * 6 + Math.floor(now * (0.8 + 0.13 * j) + j * 0.37 + s.seed) * 1.9, r = s.size * (s.land ? 0.16 : 0.3) * fract(j * 0.618 + s.seed), h = (1 - u) * Math.min(1, u * 6) * hot;
         _a.set(s.pos.x + Math.cos(a) * r, s.pos.y + (1 + u * 9) * k, s.pos.z + Math.sin(a) * r);
-        S.add(_a, Math.max((2.4 + 3.4 * u) * k * (near ? 1 : 1.7), d * 0.0016), 13 * h, 3.6 * h, 0.4 * h, 0.35 * h, s.seed + j + Math.floor(now * 12) * 0.37, 1, 0.12);
+        S.add(_a, Math.max((2.4 + 3.4 * u) * k * (near ? 1 : 1.7), d * 0.0016), 14 * h, 5.4 * h, 0.8 * h, 0.35 * h, s.seed + j + Math.floor(now * 12) * 0.37, 1, 0.12);
       }
       const every = 9;          // (seconds a puff takes from the fire to nothing)
       for (let j = 0; j < puffs; j++) {

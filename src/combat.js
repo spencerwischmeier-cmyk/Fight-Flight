@@ -2536,7 +2536,7 @@ export class Combat {
       if (e.craft) {          // (a named ace, in an aircraft of the player's own kind and in his own colour)
         const mesh = this.friendMids.mesh(e, e.craft.id, eye) ?? e.craft.mesh, i = mesh.count++, c = mesh.instanceColor.array, T = e.tint;
         mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
-        const t = !e.alive ? 0.3 : now < e.hitT ? 2.6 : 1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1);
+        const t = !e.alive ? 0.45 : now < e.hitT ? 2.6 : 1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1);
         c[i * 3] = t * T[0]; c[i * 3 + 1] = t * T[1]; c[i * 3 + 2] = t * T[2]; n++;
         continue;
       }
@@ -2546,7 +2546,7 @@ export class Combat {
       mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
       if (!off) { answer(mesh, i, e, now); this.movingParts.add(e, now, this.player); }          // foes: (its ailerons and tail move as it turns, its turrets and dish by themselves) end foes
       // its one colour: white leaves the paint as it is; a hit flashes it, damage soots it, a wreck is scorched
-      const t = !e.alive ? 0.3 : now < e.hitT ? 2.6 : (e.k.shade ?? 1) * (1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1));
+      const t = !e.alive ? 0.45 : now < e.hitT ? 2.6 : (e.k.shade ?? 1) * (1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1));
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
       if (this.standIns.length && this.standIns.includes(e.kind)) { const T = e.k.tint; c[i * 3] *= T[0]; c[i * 3 + 1] *= T[1]; c[i * 3 + 2] *= T[2]; }
     }
@@ -2557,7 +2557,7 @@ export class Combat {
       const mesh = this.friendMids.mesh(f, f.aircraft, eye) ?? f.mesh, i = mesh.count++, c = mesh.instanceColor.array;
       if (mesh !== f.mesh && f.aircraft === 'transport') this.movingParts.fans(f, now);          // foes: end foes
       mesh.setMatrixAt(i, _m.compose(f.pos, f.quat, _one));
-      const t = !f.alive ? 0.3 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
+      const t = !f.alive ? 0.45 : now < f.hitT ? 2.6 : 1 - 0.3 * clamp(1 - f.hp / f.maxHp, 0, 1);
       c[i * 3] = t; c[i * 3 + 1] = t > 1 ? t * 0.9 : t; c[i * 3 + 2] = t > 1 ? t * 0.7 : t;
     }
     const D = this.drawn ??= { near: 0, far: 0 }; D.near = n; D.far = far;          // (how many jets were drawn from each shape this frame, for the tests)
