@@ -955,7 +955,7 @@ export class Combat {
     } else {
       // who it is after: the player, or a friend that is plainly nearer or is shooting at it (looked at again every few seconds)
       // (with no friends in the sky none of this runs, and the fight is what it always was)
-      if (this.friendsUp > 0) {
+      if (this.friendsUp > 0 && !e.ace) {          // (a named ace has come for the player and nobody else)
         if (((e.preyT = (e.preyT ?? 0) - dt)) <= 0) { e.preyT = 3 + Math.random() * 2; e.prey = this._prey(e, dist); }
         if (e.prey && e.prey.alive && !e.prey.home) { Q = T = e.prey; toP.subVectors(Q.pos, e.pos); dist = toP.length(); } else e.prey = null;
       }

@@ -42,5 +42,10 @@ for (const level of ['easy', 'normal', 'hard']) {
   const h = duel('hard', 0, 81, { skill: 5 }, 'cruise', 90);
   check('left alone, he makes himself felt', h.news.filter(x => x[0] === 'threat' && x[1]).length >= 6, `locked on ${h.news.filter(x => x[0] === 'threat' && x[1]).length} times, ${h.hits} hits in 90 s, lost ${h.lost}`);
 }
+{ // with a wingman about, he still wants the player
+  seed(12); const F = setup('normal'), c = F.combat; c.spawnFriends(2, { aircraft: 'sf26' }); const e = c.spawnAce({ skill: 4, distance: 3500, armour: 2000 }); let off = 0;
+  for (let i = 0; i < 60 * 30 && e.alive; i++) { pilot(F, 'cruise'); step(F); if (e.prey) off++; }
+  check('with a wingman about he is still after the player', off === 0);
+}
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed');
 process.exit(fails ? 1 : 0);
