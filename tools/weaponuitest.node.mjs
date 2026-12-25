@@ -224,5 +224,43 @@ emit('end');
   combat.reset(); combat.enabled = false; started = false;
 }
 
+// ---- round 9: what the player is told about a missile (src/warning.js)
+{
+  const { PLAYER_TARGET } = await import('../src/combat.js');
+  const { FLARE_WITH, metres } = await import('../src/warning.js');
+  started = true; combat.reset(); combat.setLevel('normal');
+  const f = flight, say = () => { drawn.text.length = 0; emit('hud', hud, {}, time); return drawn.text.join(' | '); };
+  let now = 100;
+  const step = (secs, input = still) => { for (let i = 0; i < secs * 60; i++) { f.update(1 / 60, input); if (f.shift.lengthSq() > 0) combat.shift(f.shift); combat.update(1 / 60, input, now); now += 1 / 60; emit('tick', 1 / 60, input, now); } };
+  step(0.1);
+  check('nothing after the player: not a word', !/LOCKED|TURN|FLARES| M$/.test(say()), say());
+  const [e] = combat.spawn(1, { kind: 'fighter', hold: 0 });
+  e.pos.copy(f.pos).addScaledVector(f.forward, -1500); e.fwd.copy(f.forward); e.cooldown = 0;
+  for (let i = 0; i < 300 && !combat.threat; i++) step(1 / 60);
+  combat.now = 0.1;          // (it blinks: looked at while it is lit)
+  check('somebody locking on: "LOCKED ON"', !!combat.threat && /LOCKED ON/.test(say()), say());
+  for (let i = 0; i < 300 && !combat.inbound; i++) step(1 / 60);
+  const first = say();
+  check('the first missile: its distance, "Turn hard across it" and the flare button', combat.inbound === 1 && /\d+ M/.test(first) && first.includes(`TURN HARD ACROSS IT. FLARES: ${FLARE_WITH.key.toUpperCase()}`), first);
+  const a = +first.match(/(\d+) M/)[1]; step(1); const b = +say().match(/(\d+) M/)[1];
+  check('its distance falls', b < a, `${a} then ${b}`);
+  combat.player.flares = 0;
+  check('no flares left is said plainly', /NO FLARES/.test(say()), say());
+  toasts.length = 0; combat.player.flareT = 0; combat.flare();
+  check('pressing for a flare that is not there says so, and what to do instead', toasts.some(t => /No flares: turn hard/.test(t)), toasts.join());
+  // two evaded, and the lesson is over for good
+  const m = combat.missiles.find(x => x.alive && x.target === PLAYER_TARGET);
+  m.target = null; combat._lost(m); combat._end(m);
+  const shoot = () => combat._launch(f.pos.clone().addScaledVector(f.forward, -2000), f.forward, 500, PLAYER_TARGET, false);
+  const two = shoot(); const second = say(); two.target = null; combat._lost(two); combat._end(two);
+  shoot(); const third = say();
+  check('the second missile teaches still, the third does not: two were evaded', /TURN HARD/.test(second) && !/TURN HARD|FLARES:/.test(third) && saved.get('missile-lesson') === '2,2', `${saved.get('missile-lesson')}; ${third}`);
+  check('metres in hundreds far off, in twenties close', metres(2349) === 2300 && metres(655) === 660 && metres(4) === 0);
+  // flares come back
+  combat.reset(); step(0.1); combat.player.flares = 0; combat.player.flareAt = 0; step(41);
+  check('spent flares come back, one each 20 s on Normal', combat.player.flares === 2, `${combat.player.flares} after 41 s`);
+  combat.reset(); combat.enabled = false; started = false;
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

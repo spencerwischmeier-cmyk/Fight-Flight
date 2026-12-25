@@ -2,8 +2,10 @@
 // The numbers and rules are in weapon-data.js and the fighting is done by combat.js; this file is the part the
 // player touches: the weapon switch and its buttons, the special weapon's line in the readouts, the extra marks on
 // the flat display, the difficulty row in the pause menu, and what the other parts of the game are told.
+import { buildPlume } from './plume.js';
 import { game, on, emit } from './game.js';
 import { SPECIALS, KINDS, LEVELS, SHIPS, SITES, LINES, waveMix, upgradeInfo } from './weapon-data.js';
+import { installWarning } from './warning.js';
 import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordings exist yet, and to name a speaker of our own)
 
 const INK = '#f6ecda', AMBER = '#ffb45e', RED = '#ff5c4d', EDGE = 'rgba(8,12,18,0.5)';
@@ -39,6 +41,12 @@ export function install() {
   const fitLights = () => { const sky = game.scenery?.sky; combat.lights = typeof sky === 'string' ? sky !== 'noon' : null; };
   on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);
   fitLights();
+
+  game.buildPlume = buildPlume;
+  // PLUME: the burners of enemy and friendly aircraft are the LOOK part's own plumes when it hands over its maker
+  // (buildPlume in src/plume.js) as game.buildPlume; without it, soft puffs as before
+  const fitPlume = () => { if (!combat.plume && typeof game.buildPlume === 'function') combat.setPlume(game.buildPlume({ kind: 'classic', count: 24 })); };
+  fitPlume(); on('begin', fitPlume);
 
   // main.js hands on two details with each piece of the fight's news. Some news now carries a third (the enemy
   // or ship a 'kill' is about), so that news is handed on from here, all three details of it.
@@ -333,6 +341,7 @@ export function install() {
     }
     g.font = FONT; g.textAlign = 'center';
   });
+  const warning = installWarning(game, { label, radio });          // (src/warning.js: a lock, a missile, no flares, and the lesson)
   const orderSay = { text: '', more: '', both: null, until: 0, x: -1, y: 0 };
   // (more: a second thing to say, on a line of its own under the first. Where the readout row is on the page is
   // measured once, as the order is said: never while drawing)
@@ -480,6 +489,7 @@ export function install() {
     spawnShips: list => combat.spawnShips(list),              // [{ kind: 'escort' | 'cargo', x, z, heading, speed }] -> the ship objects
     spawnFriends: (n, opts) => combat.spawnFriends(n, opts),  // (n, { aircraft, bearing, distance, height, hold, after, spread }) -> the friend objects (friend: true); after: 'jets' | 'ships' | 'sites'; spread: metres between them (160)
     removeFriend: f => combat.removeFriend(f),                // take one out of the sky with no news (all of them, with nothing given)
+    get lesson() { return warning.known; },                   // the missile lesson: { shown, beaten, now, line }
     get friends() { return combat.friends.filter(f => f.alive); },
     get wingman() { return wingman; }, setWingman,            // free flight's wingman switch
     order,                                                    // ('attack' | 'cover' | null) -> true if a friend took the order (attack: the player's chosen target)

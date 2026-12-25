@@ -266,6 +266,9 @@ Swap button is hidden while fewer than two special weapons are owned (the D-pad 
 
 ## Difficulty
 
+(How the enemy's missiles are kept fair at each level is `FAIR`, in "Round 9" at the end of this guide. The missile
+turn in the table matters little now: it decides how surely a missile finds a jet that does nothing.)
+
 `game.arsenal.setLevel('easy' | 'normal' | 'hard')`, the row in the pause menu, saved as `level`.
 
 | | Enemy missile turn | Wait between enemy shots | Missiles after you at once | Damage a hit | Enemy armour |
@@ -332,8 +335,8 @@ so nothing of the player's locks, boxes, hits or counts them. Each has the field
 `fwd`, `quat`, `bank`, `speed`, `hp`, `maxHp`, `alive`, `fall`, `dist` from the player, `on`, `sx`, `sy`) and:
 `friend: true`, `name` ("Ember Two" to "Ember Five"), `aircraft`, `target` (the enemy jet it is after), `home`
 (hit hard and leaving), `kills`, `wingX` / `wingZ` (its place by the player: metres right, metres BEHIND, so a
-negative `wingZ` is ahead: from round 6 the first two fly 42 m out and 64 m ahead, where the chase camera sees
-them), `order`, `after`, `low` (round 6).
+negative `wingZ` is ahead: from round 9 the first two fly 38 m out and 78 m ahead IN THE PLAYER'S OWN FRAME, so
+they bank and loop round with the player and stay in the picture), `order`, `after`, `low` (round 6).
 
 - **Drawn** from `buildAircraft(id, { far: true })`: the fixed parts and every moving surface (set down on its
   hinge, nothing turned) baked into one geometry in one plain friendly paint (`FRIEND_PAINT`: blue-grey skin,
@@ -545,8 +548,8 @@ player): if it should share more of the danger, `_prey` is the place.
   the third the same to the right; the fourth 2 x `spread` to the left and 1.4 x `spread` behind. So a pair is
   1.22 x `spread` apart in a straight line, and the second and third are 2 x `spread` apart. Coming in from
   1,500 m or more each keeps its sideways distance (`fan`) from the line to the player until it joins. It
-  does not set the places on the wing: those are `wingX` and `wingZ` (the first pair 42 m out either side and
-  64 m ahead of the player, the second pair 80 m out and 38 m ahead).
+  does not set the places on the wing: those are `wingX` and `wingZ` (the first pair 38 m out either side and
+  78 m ahead of the player, the second pair 78 m out and 52 m ahead).
 - **Seen in a browser** (two runs of the `r8` pictures). The gun's flash sits at the friend's nose with the
   tracer leaving it. In a hard turn the wingman is 71 to 79 m from the player and in formation by the numbers
   (`window.__wings`); round a loop 78 m, then 246 m at nine seconds (still counted in formation). But it was
@@ -555,7 +558,7 @@ player): if it should share more of the danger, `_prey` is the place.
   64 m ahead), not in the player's own frame: in a steep bank, nose down or on its back that place is above or
   below the chase camera's picture, so the player does not see it until the wings come level. To keep it in
   the picture, turn the place with the player's bank (the station-keeping in `_friend`), and fly
-  `weaponwing`'s turn and loop again. NOT mended: the last round.
+  `weaponwing`'s turn and loop again. (Mended in round 9: see there.)
 - **The gun sites' wait and the missions.** `node tools/missionflytest.node.mjs` flown with the wait and with it
   taken out (the dice are loaded, so the two can be compared): every mission is won 3 flights of 3 both ways.
   Only Cold Morning and Long Shadows change at all: Cold Morning 8,120 points a flight with the wait against
@@ -566,3 +569,67 @@ player): if it should share more of the danger, `_prey` is the place.
   the line as an order ends. Give `"window.__wings"` as shot.mjs's last word for how far the friend was from
   the player in each. The one order button cannot be pressed under `?still` (main.js keeps the parts' controls
   quiet until the game starts).
+
+## Round 9: no missile without a way out
+
+The owner played it: "There were times I got locked on to and hit with missiles with no chance to escape." Measured
+first (`tools/weaponfairtest.node.mjs` against the old code): hits as soon as 1.1 s after an unannounced launch, a
+launch 0.02 s after a hit, two missiles arriving 0.03 to 0.18 s apart, and one flare in seven doing nothing. (The
+suspect in the brief, a hit given to a missile that was only passing, was real but rare: about one hit in 150.)
+
+**The rules** are `FAIR` in weapon-data.js, one set for everything that fires at the player:
+
+| | Lock before a launch | Least flight | Between arrivals | Quiet after a hit | Hard turn to shake it off | A flare works | A flare back |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | 2 s | 4.5 s | 4 s | 6 s | 0.55 s of the last 3.8 | always | 15 s |
+| Normal | 1.6 s | 3.5 s | 2.5 s | 4 s | 0.8 s of the last 3.3 | 98 in 100 | 20 s |
+| Hard | 1.5 s | 2.8 s | 2 s | 4 s | 1.15 s of the last 2.8 | 97.5 in 100 | 25 s |
+
+- **To fire at the player, ask.** Whatever wants to shoot calls `combat._ask(e, dist, toP, good, hold, dt)` every step
+  once its `cooldown` is down to `combat.fair.lock` (`toP`: from it to the player, `dist` long; `good`: placed to
+  begin; `hold`: able to keep a lock it has). It answers true when the lock has been held long enough and the shot is one
+  that can be answered; the caller then sets `combat.threat = null` and calls `_launch(..., PLAYER_TARGET, false)`.
+  One lock at a time and one budget (`LEVELS.inbound`), whoever is asking. A shooter that stops asking loses the lock after half
+  a second. **Never call `_launch` at the player without it**: the flight time and the spacing would still be kept (they
+  are set in `_launch`), but there would be no warning.
+- `combat.threat`: null, or `{ by, t }`: who is locking on and for how long. News `'threat'` (the shooter), then either
+  `'launch'` or `'threat'` with null and why (`'shaken'`, `'wait'`, `'hit'`, `'down'`, `'dead'`). Cloud or land between
+  them breaks a lock.
+- **A missile at the player** (`_shaken`): `m.due` is when it arrives and it flies as fast as that needs, 240 to 900 m/s;
+  its fuse is not armed before `m.armAt`; `m.eta` is seconds to go. Only a true hit counts (`fuse`, 20 m); one that has gone by is
+  spent. In its last `window` seconds `m.slip` adds up for as long as the jet is pulled hard ACROSS it (`combat.effort`,
+  against what that aircraft can turn at that speed, so a heavy one is as able as a light one; a high-G turn counts for more),
+  and past `shake` it is shaken off. Turning too soon and stopping does not do it.
+- **Flares** burn 2.4 s and work on anything that comes within 2,600 m while they do. Spent ones come back one at a time
+  (news `'flareBack'`, how many). None left: "No flares: turn hard" and the news `'noFlares'`.
+- **Shots come a little sooner** (a fighter's wait 5.5 to 11 s, was 7 to 14), since each can be answered. In 24 minutes of
+  free flight on Normal, a pilot who answers four missiles in five, often late, was hit by 15 of 86 (24 of 89 before).
+- **What the player is told** is `src/warning.js`: "LOCKED ON" with a closing ring or a double arrow to where from and a
+  low double pip, the missile's distance beside "MISSILE" (amber, then red once a turn counts), "NO FLARES", and the lesson
+  ("Turn hard across it. Flares: Square", or X, or Flare button) with each missile until two have been evaded, six at most
+  (store key `missile-lesson`, "shown,evaded"; `game.arsenal.lesson`). A hit reddens the edge it came from (`#flash.from`). All of it is written at `hud.warnY` (hud.js), under the
+  horizon's mark: where "MISSILE" used to stand the radio's line and the notices lay on top of it.
+- **The player's own missiles at a ground target** come in over the crest in front of it (up to 40 m high until 150 m out):
+  the lock looks from 30 m above a site, and they used to fly into the slope it had looked over.
+
+**Explosions** (`explode`): a flash and a wide glare, a fireball that rolls and turns to black smoke (particle kind
+`'boil'`), smoke that stays four to seven seconds and drifts (`'soot'`), sparks drawn as streaks (`Sprites.streak`), and
+three burning pieces with trails (`'ember'`). Fewer of each for a small one or one over 6 km off. The same draw calls;
+six at once cost 0.26 ms a frame of script in Node, 0.13 before. **Smoke trails** now cost only as far as there is smoke
+(`Ribbons.rebuild` stops at the end of the trail): a fifth less script, and nothing invisible is drawn.
+
+**Burners**: `combat.setPlume(P, reach)` takes the LOOK part's `buildPlume()` and draws every enemy and friendly burner
+inside `reach` (1,600 m) with it, in one draw call; the arsenal does this by itself once somebody sets `game.buildPlume` to that
+maker (before the parts are installed, or before flying starts). Without it, and further off, the three puffs as before.
+
+**The wingman** flies in the player's own frame (`f.frame`, which follows the player's as late as the chase camera
+does) and pulls when the player pulls (`combat.wayA`). `tools/weaponstationtest.node.mjs` looks through the game's own camera:
+on a wide screen it is in the picture all the time through hard turns both ways, a full pull, quick reversals, a loop and a
+roll-and-pull (before: 55, 12, 54, 68 and 16% of the time for the first five).
+
+Tests: `node tools/weaponfairtest.node.mjs [shots] [report]` (24 shots for each aircraft, level and pilot unless said; 110
+takes a minute and is what the numbers were set by), `node tools/weaponstationtest.node.mjs`, the end of
+`weaponuitest`, and in the real game `flock -w 300 /tmp/chrome.lock node tools/weaponfairtest.chrome.mjs` (a break, a flare,
+and doing nothing, with pictures; 23 s). Staged pictures: `tools/weaponfairshots.mjs`. **How forgiving it is** (30 shots an
+aircraft, Normal, begun half a second after launch): full stick any way, up, down, left or right, no hits; seven tenths of the
+stick, 10 in 100. Begun a second and a half before it arrives: 1 to 12 in 100 with full stick, 86 with seven tenths.

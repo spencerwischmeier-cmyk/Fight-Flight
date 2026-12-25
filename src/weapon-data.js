@@ -95,6 +95,23 @@ export const LEVELS = {
   hard: { id: 'hard', name: 'Hard', missile: 1.3, fire: 0.7, inbound: 3, hit: 1.5, armour: 1.2 },
 };
 
+// The enemy's missiles at the player, kept fair (round 9: "locked on to and hit with missiles with no chance to
+// escape"). One set of rules for everything that can fire one, jets, ships and sites together; they are carried out
+// in one place (_ask, _launch and _missile in combat.js) and held to by tools/weaponfairtest.node.mjs.
+//   lock      seconds a shooter must hold its lock before it may launch: the warning "LOCKED ON"
+//   flight    the least seconds from launch to arrival. A shot that could not take that long is not fired, a missile
+//             that would be early slows down, and its fuse is not armed until then
+//   gap       the least seconds between one missile's arrival and the next
+//   rest      after a hit nobody launches for this long
+//   shake     how long the jet must be pulled hard ACROSS a missile, in its last `window` seconds, to be rid of it
+//             (a high-G turn counts for more; how hard is judged against what the aircraft itself can do)
+//   flare     the chance that a flare in time pulls it off; flareBack: seconds until a spent flare is replaced
+export const FAIR = {
+  easy: { lock: 2, flight: 4.5, gap: 4, rest: 6, window: 3.8, shake: 0.55, flare: 1, flareBack: 15 },
+  normal: { lock: 1.6, flight: 3.5, gap: 2.5, rest: 4, window: 3.3, shake: 0.8, flare: 0.98, flareBack: 20 },
+  hard: { lock: 1.5, flight: 2.8, gap: 2, rest: 4, window: 2.8, shake: 1.15, flare: 0.975, flareBack: 25 },
+};
+
 export const HIT = 34;                 // damage one enemy missile does to the player on Normal
 export const WAVE_MAX = 7;             // free flight never sends more than this many fighters' worth
 
@@ -233,6 +250,8 @@ export const LINES = {
   mSiteDown: ['awacs', 'Target destroyed. Nice work.'],
   bLockLost: ['jet', 'Lock lost.'],
   bFire: ['jet', 'Taking fire.'],
+  bLocked: ['jet', 'Locked on. Get ready to turn.'],
+  bNoFlares: ['jet', 'Flares are out. Turn hard.'],
   eAceBreak: ['enemy', 'Not that easy.'],
   // the wingman ("Ember Two"; speaker 'wing'), shown as words until recorded
   wJoin: ['wing', 'On your wing, Ember One.'],

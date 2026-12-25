@@ -90,7 +90,7 @@ function fight(model, dt = 1 / 60) {
   F.flight.pos.y = 100; F.flight.pitch = 0; F.flight._sync?.();
   F.step(25, () => { F.flight.pos.y = Math.min(F.flight.pos.y, 110); if (F.now > 15) low = Math.min(low, w.pos.y); if (w.pos.y < 45) bad++; });
   const s = F.local(w.pos);
-  check('it follows the player down low over the sea and keeps its place', w.alive && w.pos.y < 200 && bad === 0 && Math.abs(s.x - 42) < 40 && Math.abs(-s.z - 64) < 60, `at ${w.pos.y.toFixed(0)} m (player ${F.flight.pos.y.toFixed(0)}), lowest ${low.toFixed(0)}, ${s.x.toFixed(0)} right ${(-s.z).toFixed(0)} ahead`);
+  check('it follows the player down low over the sea and keeps its place', w.alive && w.pos.y < 200 && bad === 0 && Math.abs(s.x - 38) < 40 && Math.abs(-s.z - 78) < 60, `at ${w.pos.y.toFixed(0)} m (player ${F.flight.pos.y.toFixed(0)}), lowest ${low.toFixed(0)}, ${s.x.toFixed(0)} right ${(-s.z).toFixed(0)} ahead`);
 }
 
 // ---------------------------------------------------------------- orders
@@ -252,8 +252,8 @@ function fight(model, dt = 1 / 60) {
   const [w] = c.spawnFriends(1);
   F.step(8);
   // the player turns hard for fifteen seconds, then loops
-  // (its place is laid off the player's heading over the ground, whatever the bank: 42 m right, 64 m ahead, 5 m up)
-  const spot = new THREE.Vector3(), place = () => { const f = F.flight.forward, h = Math.hypot(f.x, f.z) || 1; return spot.set(F.flight.pos.x + (-f.z * 42 + f.x * 64) / h, F.flight.pos.y + 5, F.flight.pos.z + (f.x * 42 + f.z * 64) / h).distanceTo(w.pos); };
+  // (round 9: its place is laid off in the player's own frame, banked and nose up as the player is: 38 m right, 78 m ahead, 5 m up)
+  const spot = new THREE.Vector3(), place = () => spot.set(38, 5, -78).applyQuaternion(F.flight.quat).add(F.flight.pos).distanceTo(w.pos);
   let worst = 0, sum = 0, n = 0, out = 0, low = 1e9, lean = 0, most = 0;
   const wr = new THREE.Vector3(), pr = new THREE.Vector3();
   F.step(15, () => {
@@ -261,12 +261,12 @@ function fight(model, dt = 1 / 60) {
     wr.set(1, 0, 0).applyQuaternion(w.quat); pr.set(1, 0, 0).applyQuaternion(F.flight.quat);
     lean += wr.distanceTo(pr); most = Math.max(most, Math.abs(pr.y));
   }, { ...still, x: 1, y: -0.55 });
-  check('through fifteen seconds of the player\'s hard turn the wingman stays in its place', w.formed && out === 0 && worst < 200 && sum / n < 80, `worst ${worst.toFixed(0)} m off its place, ${(sum / n).toFixed(0)} m on average, ${out} steps out of formation`);
+  check('through fifteen seconds of the player\'s hard turn the wingman stays in its place', w.formed && out === 0 && worst < 90 && sum / n < 35, `worst ${worst.toFixed(0)} m off its place, ${(sum / n).toFixed(0)} m on average, ${out} steps out of formation`);
   check('and its wings follow the player\'s: banked over with it, not flying level', most > 0.6 && lean / n < 0.25, `the player banked to ${most.toFixed(2)}; its wing ${(lean / n).toFixed(2)} off the player's on average`);
   worst = 0; out = 0;
   F.step(3, null, still);
   F.step(14, () => { const d = w.pos.distanceTo(F.flight.pos); worst = Math.max(worst, d); if (!w.formed) out++; low = Math.min(low, w.pos.y); }, { ...still, y: -1, boost: 1 });
-  check('it goes round a loop with the player, never far off and never into the sea', worst < 420 && low > 40 && w.alive, `at most ${worst.toFixed(0)} m from the player, ${out} steps out of formation, lowest ${low.toFixed(0)} m`);
+  check('it goes round a loop with the player, never far off and never into the sea', worst < 140 && low > 40 && w.alive, `at most ${worst.toFixed(0)} m from the player, ${out} steps out of formation, lowest ${low.toFixed(0)} m`);
   F.step(10);
   const back = F.count('friend:back');
   const e = F.place('fighter', 300, 0, 3000);

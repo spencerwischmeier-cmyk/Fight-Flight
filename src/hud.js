@@ -453,6 +453,7 @@ export class Hud {
 
     // missiles coming for the player: a marker on each, or a chevron round the middle of the screen
     let near = 1e9;
+    this.warnY = H > W ? H * 0.3 : Math.round(H * (seat ? 0.55 : 0.445));          // where a missile is written (and by src/warning.js, a lock): clear of the radio's line and the notices above it, the horizon's mark, and the head-up glass
     for (const m of game.missiles) {
       if (!m.alive || m.target !== PLAYER_TARGET) continue;
       const d = m.pos.distanceTo(flight.pos), p = this._project(m.pos, camera);
@@ -469,7 +470,7 @@ export class Hud {
     }
     if (near < 1e9 && Math.sin(now * (near < 900 ? 34 : 17)) > -0.2) {
       g.fillStyle = RED; g.font = '600 15px "Saira", system-ui, sans-serif';
-      this._text('MISSILE', W / 2, H > W ? H * 0.3 : Math.max(H * 0.335, 128));
+      this._text('MISSILE', W / 2, this.warnY);
       g.font = '600 11px "Saira", system-ui, sans-serif';
     }
 
