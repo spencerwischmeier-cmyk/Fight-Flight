@@ -214,7 +214,7 @@ void main() {
       if (od < 0.0 || (held < 0.5 && T > 0.45)) {
         float scale = 1.0 + t / 5000.0;
         if (t > farT) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH); farT = t + 400.0 * scale; }
-        od = lightDepth(p, w, lod, scale, turn, jit * 85.0) + odFar; held = LIGHT_HOLD;
+        od = lightDepth(p, w, lod, scale, turn, jit * 40.0) + odFar; held = LIGHT_HOLD;
       } else { od += d * SIGMA * dt * 0.4; held -= 1.0; }
       float sun = ph0 * exp(-od) + 0.6 * ph1 * exp(-od * 0.4) + 0.36 * ph2 * exp(-od * 0.16);
       sun *= 1.0 - FOLD * max(uDrift.z, 0.4) * (1.0 - smoothstep(0.58, 0.92, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
@@ -553,6 +553,9 @@ void main() {
   vec3 rd = viewRay(vUv);
   vec4 cl = texture(uClouds, vUv);
   vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);      // (behind solid cloud neither is worked out)
+  // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
+  float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z);
+  cl = vec4(cl.rgb * (1.0 - rim) / max(1.0 - cl.a, 0.004), rim);
   col = col * cl.a + cl.rgb;
   if (uBow > 0.0) col += rainbow(rd);
   fragColor = vec4(col, 1.0);
