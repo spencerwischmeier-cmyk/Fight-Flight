@@ -86,7 +86,8 @@ was every leg, pin, tyre and door. Now each kind is one shape whose corners know
 | wheels down (take-off, landing; in the hangar the reflection in the floor as well), bay open | 60 | 58 | 66 | 66 | 58 | 64 | 56 | 60 | 68 | 64 |
 
 Placing them is 3 to 6 millionths of a second a frame. A new piece in `skin`, `gear` or `tyre` is joined by itself; a new material needs `withMoves` (24 places a list). A shape that wears such a
-material and never moves must say so (`still`; `mountAircraft` does it): a list left out reads whatever the last drawing left there. `tools/jetjointest.node.mjs` holds every corner against its own piece.
+material and never moves must say so (`still`; `mountAircraft` does it): a list left out reads whatever the last drawing left there. `tools/jetjointest.node.mjs` holds every corner against its own piece. `tools/jetglsltest.node.mjs`
+runs the real shaders, picture and shadow, over every corner with the machine's own graphics library (`tools/glslrun.c`): no browser, no queue.
 
 **The airfield** (`tools/fieldcost.node.mjs [src folder]`, plain Node, four seconds): what is in view from six spots of a take-off and a landing. At the start of round 13: 7 or 8 drawings and some 50,000
 triangles beside the aircraft's own. The joined legs give back about 50 drawings just there. That is the room for more on the field, not a reason to spend all of it: at 40 drawings and 150,000 triangles in one view the aircraft on
