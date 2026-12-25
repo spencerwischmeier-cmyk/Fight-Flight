@@ -7,6 +7,9 @@ import { SoundStore, KEEP, SHOUTS, PACKS, packOf, packsFor } from './sound-store
 import { SPEAKERS } from './mission-rivals.js';       // (the rivals' names, for the subtitles)
 import { lowCall } from './flight.js';
 import { Chatter } from './chatter.js';
+import { game } from './game.js';
+import { Conductor } from './conductor.js';           // (what the music ought to be doing, by how the fight goes)
+import { MAP } from './music-map.js';                 // (where the bars of every piece are)
 // Who is speaking, as shown beside the words. sounds.js names the first three; the wingman (lines with
 // who: 'wing', round 5) is "Ember Two" here until sounds.js says otherwise. A wingman is a radio voice like the
 // controller's: keyed on and off with a click, its words on screen, and always the same pilot (no change of pitch).
@@ -34,6 +37,11 @@ const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8,
 const STEP = { none: [1, 1, 1], talk: [0.42, 0.5, 0.9], alarm: [0.62, 0.6, 1], both: [0.38, 0.42, 0.9], cockpit: [0.4, 0.42, 0.7] };
 const GIVEWAY = 0.5;                          // the radio, for exactly as long as the cockpit's own voice speaks
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
+// How the flying's music sounds in each of the conductor's states: [loudness, how much of its top is left (Hz), what is added over 2.5 kHz (dB)].
+// 'fight' is the piece untouched: the owner once found the music too low, so nothing here takes from it while anybody is near.
+const HEAT = { fight: [1, 20000, 0], lift: [1.13, 20000, 2.5], rest: [0.7, 1500, 0], still: [0.7, 1500, 0] };
+const AFTER = { boss: 1, storm: 1, north: 1 };      // moods with one piece only: when it has run out a fight's piece follows, then it again (a duel plays its own over and over, a low run rests and begins again)
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';      // (one sample of nothing: what the spare deck plays at the first tap, so that code may start it later)
 // Ten engines out of seven recordings (round 12): what sort of engine this is, by what the hangar says of the aircraft, and what
 // is done to the recordings for it. loop: their pitch; hz, db, q: the note that stands out of the roar; whine and high: how much of the
 // turbine's own tone is heard, and how high; flutter: [how deep, how many a second], the growl of a big engine; level: brings all
@@ -809,16 +817,20 @@ export class Sound {
       el.preload = 'auto'; el.playsInline = true;
       const gain = this._gain(0);
       try { c.createMediaElementSource(el).connect(gain); } catch (e) { /* plays straight to the speaker instead */ }
-      gain.connect(this.bus.music);
-      return { el, gain, level: 1, primed: false, timer: 0 };          // level: evens out tracks mastered louder or quieter
+      return { el, gain, level: 1, primed: false, timer: 0, track: '', since: 0 };          // level: evens out tracks mastered louder or quieter
     };
-    this.deck = { fight: make(), calm: make() };
+    // The flying has two decks, the one that plays and a spare the next piece is laid on (they change places: _turn), and
+    // both go through the conductor's hands: `cut` takes the top off, `lift` adds some, `heat` is how loud.
+    this.deck = { fight: make(), calm: make(), next: make() };
+    this.tune = { cut: this._filter('lowpass', 20000, 0.5), lift: this._filter('highshelf', 2500), heat: this._gain(1) }; this.tune.lift.gain.value = 0;
+    this.tune.cut.connect(this.tune.lift); this.tune.lift.connect(this.tune.heat); this.tune.heat.connect(this.bus.music);
+    this.deck.fight.gain.connect(this.tune.cut); this.deck.next.gain.connect(this.tune.cut); this.deck.calm.gain.connect(this.bus.music);
+    this.conductor = new Conductor(); this.lookAt = 0; this.turning = 0;
     this.deck.calm.el.loop = true;
-    this.deck.fight.el.addEventListener('ended', () => {
-      const d = this.deck.fight;
-      if (!d.el.ended) return;                    // (a stale event from the track before)
+    for (const d of [this.deck.fight, this.deck.next]) d.el.addEventListener('ended', () => {
+      if (d !== this.deck.fight || !d.el.ended) return;                    // (the spare's, or a stale event from the track before)
       this._cue(d, 'fight', true);
-      if (this._wants('fight')) { d.gain.gain.setTargetAtTime(d.level, this.ctx.currentTime, 0.3); d.el.play().catch(() => {}); }
+      if (this._wants('fight')) { d.gain.gain.setTargetAtTime(d.level, this.ctx.currentTime, 0.05); d.since = performance.now(); d.el.play().catch(() => {}); }
     });
     this.order = [];
     this.stingEnd = 0;
@@ -836,16 +848,17 @@ export class Sound {
   _cue(deck, kind, next = false) {
     const want = kind === 'fight' ? this._loud() : this._calm();
     if (deck.el.src && !next && deck.kind === want) return true;
-    const list = MUSIC[want]?.length ? MUSIC[want] : MUSIC.title;
+    let list = MUSIC[want]?.length ? MUSIC[want] : MUSIC.title;
+    if (next && kind === 'fight' && AFTER[want] && list.length === 1 && this.lastTrack === list[0]) list = MUSIC.fight;      // (not the same piece twice running)
     if (!list.length) return false;
     let track = list[0];
     if (kind === 'fight') {         // the fight tracks play in a shuffled order, never the same one twice running
-      if (this.orderOf !== want) { this.orderOf = want; this.order = []; }
+      const of = list === MUSIC[want] ? want : 'fight'; if (this.orderOf !== of) { this.orderOf = of; this.order = []; }
       if (!this.order.length) { this.order = list.slice().sort(() => Math.random() - 0.5); if (this.order.length > 1 && this.order[0] === this.lastTrack) this.order.push(this.order.shift()); }
       track = this.lastTrack = this.order.shift();
     }
     deck.el.src = `${BASE}music/${track[0]}.mp3`;
-    deck.level = track[1] ?? 1; deck.kind = want;
+    deck.level = track[1] ?? 1; deck.kind = want; deck.track = track[0]; deck.still = false;
     this._note('music', track[0]);
     return true;
   }
@@ -862,12 +875,14 @@ export class Sound {
       if (p && p.then) p.then(() => { if (!this._wants(k)) d.el.pause(); }).catch(() => { d.primed = false; });
       if (!wanted) d.el.muted = true;
     }
+    const n = this.deck.next; if (n.primed) return;
+    n.primed = true; n.el.src = SILENCE; const p = n.el.play(); p?.catch?.(() => { n.primed = false; });
   }
   _wants(k) { return MUSIC_LEVEL[this.level.music] > 0 && !document.hidden && this.scene !== 'off' && (k === 'fight') === LOUD.has(this.scene); }
 
   // Which music: 'off', 'title', 'fight', 'pause', for the other screens 'hangar', 'brief' and 'debrief', and in
   // flight 'boss', 'storm' and 'low' in place of 'fight' (each falls back to a kind there is: see _calm and _loud).
-  setScene(scene) { this.scene = scene; if (LOUD.has(scene)) this.flown = scene; else if (scene !== 'pause') this.flown = null; if (scene === 'hangar') this.clips.trim(); if ((scene === 'hangar' || scene === 'debrief') && this.ctx && this.level.voices) this._expect('ground'); this._music(); }
+  setScene(scene) { if (LOUD.has(scene) && this.scene !== 'pause' && !LOUD.has(this.scene)) this.fresh = true; this.scene = scene; if (LOUD.has(scene)) this.flown = scene; else if (scene !== 'pause') this.flown = null; if (scene === 'hangar') this.clips.trim(); if ((scene === 'hangar' || scene === 'debrief') && this.ctx && this.level.voices) this._expect('ground'); this._music(); }
 
   // A short piece of music played once over everything: 'win' or 'lose'. The looping music steps back while it plays.
   async sting(name) {
@@ -905,6 +920,15 @@ export class Sound {
       const d = this.deck[k], on = this._wants(k);
       d.gain.gain.cancelScheduledValues(t);
       clearTimeout(d.timer);
+      if (k === 'fight' && !on) this._unturn();
+      if (k === 'fight' && on && this.fresh) {      // a new flight: a piece of its own from the beginning (not the rest of the last one's)
+        this.fresh = false; this.conductor?.reset(); this._heat('fight', 0);
+        if (d.el.src && d.el.currentTime > 4) { d.swapping = false; this._cue(d, k, true); }
+      }
+      if (k === 'fight' && on && this.turning && d.kind === this._loud() && this.deck.next.kind !== d.kind) this._unturn();      // (it was wanted for a moment only)
+      if (k === 'fight' && on && d.still && d.kind === this._loud() && !this.turning && this.conductor.now !== 'still' && d.kind !== 'low') this._cue(d, k, true);      // (it had ended, and the next was put off by the pause menu)
+      // in the air, with a piece under way: the new kind comes in on the next bar
+      if (k === 'fight' && on && d.el.src && !d.swapping && d.kind !== this._loud() && !sting && !d.el.paused && performance.now() - d.since > 2500 && this._turn(true)) continue;
       if (on && d.el.src && d.kind !== (k === 'calm' ? this._calm() : this._loud()) && !d.swapping) {
         // a different kind of track is wanted: fade this one out first, then come back and change it
         d.swapping = true;
@@ -913,15 +937,78 @@ export class Sound {
         continue;
       }
       d.swapping = false;
-      if (on && this._cue(d, k)) { d.el.muted = false; d.el.play().catch(() => {}); }
-      d.gain.gain.setTargetAtTime(on && !sting ? d.level : 0, t, on ? 0.5 : 0.3);
+      if (on && this._cue(d, k)) { d.el.muted = false; if (d.el.paused !== false) d.since = performance.now(); d.el.play().catch(() => {}); }
+      d.gain.gain.setTargetAtTime(on && !sting && !d.still ? d.level : 0, t, on ? 0.5 : 0.3);
       if (!on) d.timer = setTimeout(() => { if (!this._wants(k)) d.el.pause(); }, 1400);       // once it has faded; it keeps its place
     }
   }
 
+  // ---- the conductor's hands (what he asks for: src/conductor.js)
+  // Seconds until the next bar of the piece on this deck begins (or half a bar, when the bars are long), `least` from now at the soonest.
+  _barIn(d, least = 0.05) {
+    const m = MAP[d.track], at = d.el.currentTime; if (!m || !(at >= 0) || d.el.paused) return least;
+    const bar = m[0] > 2.2 ? m[0] / 2 : m[0], n = (at + least - m[1]) / bar;
+    return least + (Math.ceil(n - 1e-6) - n) * bar;
+  }
+  // The next piece, on the bar: it is laid on the spare deck now and tried there without a sound (a phone fetches nothing before it is
+  // asked to play), then starts as the one that plays goes away over part of a bar. In the middle of a fight it starts where it has got
+  // going, else from its own beginning. False when there is no spare that may be started: then it is changed in its place.
+  _turn(mood = false) {
+    const a = this.deck?.fight, b = this.deck?.next; if (!b?.primed) return false;
+    if (this.turning) { if (!mood || b.kind === this._loud()) return true; this._unturn(); }
+    const T = this.ctx, C = this.conductor; clearTimeout(b.timer); b.gain.gain.cancelScheduledValues(0); b.gain.gain.setTargetAtTime(0, T.currentTime, 0.01);
+    this._cue(b, 'fight', true); b.el.muted = false;
+    const ask = this.ask = {}, from = !mood && C.hot ? MAP[b.track]?.[2] ?? 0 : 0; let ready = false, tries = 0;
+    const p = b.el.play(); if (p?.then) p.then(() => { if (this.ask !== ask) return; b.el.pause(); try { b.el.currentTime = from; } catch (e) { /* from its beginning, then */ } ready = true; }, () => { if (this.ask === ask) { b.primed = false; this._unturn(); this._inPlace(); } }); else ready = true;
+    const at = () => {
+      if (!this.turning) return;
+      if (!ready && tries++ < 6) { this.turning = setTimeout(at, 1000 * this._barIn(a, 0.1)); return; }      // (not here yet: the bar after)
+      this.turning = 0; this.ask = null; if (!ready) { b.el.pause(); this._inPlace(); return; } if (!this._wants('fight') || this.paused) return;
+      const t = T.currentTime, bar = MAP[a.track]?.[0] ?? 2, gone = a.still ? 0.05 : mood || C.now === 'lift' ? bar / 6 : bar / 4;
+      this.deck.fight = b; this.deck.next = a; b.swapping = a.swapping = false; b.since = performance.now(); if (mood) C.now = 'fight';
+      a.gain.gain.cancelScheduledValues(t); a.gain.gain.setTargetAtTime(0, t, gone); clearTimeout(a.timer); a.timer = setTimeout(() => { if (a !== this.deck.fight) a.el.pause(); }, gone * 6000);
+      b.gain.gain.cancelScheduledValues(t); b.gain.gain.setTargetAtTime(performance.now() < this.stingEnd ? 0 : b.level, t, 0.03); b.el.play().catch(() => {});
+      this._note('bar', b.track);
+      if (b.kind !== this._loud()) this._music();
+    };
+    this.turning = setTimeout(at, 1000 * (a.still ? 0.35 : this._barIn(a, 0.35)));
+    return true;
+  }
+  // ...without a spare: the same deck, another piece.
+  _inPlace() {
+    const d = this.deck.fight, t = this.ctx.currentTime; this._cue(d, 'fight', true); if (!this._wants('fight') || this.paused) return;
+    d.since = performance.now(); d.gain.gain.cancelScheduledValues(t); d.gain.gain.setTargetAtTime(d.level, t, 0.2); d.el.play().catch(() => {});
+  }
+  _unturn() { if (this.turning) { clearTimeout(this.turning); this.turning = 0; this.ask = null; this.deck.next.el.pause(); } }
+  // The piece that plays made to suit: from the next bar, over about a bar (coming up) or two (going down).
+  _heat(to, wait = this._barIn(this.deck.fight)) {
+    const T = this.tune; if (!T || T.to === to) return; const was = T.to; T.to = to;
+    const [loud, top, up] = HEAT[to], t = this.ctx.currentTime + wait, bar = MAP[this.deck.fight.track]?.[0] ?? 2, k = to === 'rest' || to === 'still' ? bar * 0.7 : was === 'lift' ? bar * 0.5 : bar * 0.16;
+    for (const [p, v] of [[T.heat.gain, loud], [T.cut.frequency, top], [T.lift.gain, up]]) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); }
+  }
+  // The piece ends: from the next bar, over two of them. The next one is asked for when there is somebody to play it for.
+  _still() {
+    const d = this.deck.fight, t = this.ctx.currentTime + this._barIn(d), bar = MAP[d.track]?.[0] ?? 2;
+    d.gain.gain.cancelScheduledValues(t); d.gain.gain.setTargetAtTime(0, t, bar * 0.6); d.still = true;
+  }
+  // Three times a second in flight.
+  _score(s) {
+    const d = this.deck?.fight, C = this.conductor; if (!d || !this._wants('fight') || performance.now() < this.stingEnd) return;
+    const cb = s.combat, P = s.flight.pos, m = MAP[d.track], at = d.el.currentTime ?? 0; let near = 1e9, left = 0, busy = false;
+    for (const e of cb.enemies) if (e.alive) { if (!e.quiet && !e.ship && !e.site) left++; const r = Math.hypot(e.pos.x - P.x, e.pos.y - P.y, e.pos.z - P.z); if (r < near && !e.quiet) near = r; }
+    if (cb.fortress?.dist < near) near = cb.fortress.dist; if (cb.cruiser?.dist < near) near = cb.cruiser.dist;
+    for (const x of cb.missiles) if (x.alive) { busy = true; break; }
+    if (cb.gunT != null && cb.now - cb.gunT < 4) busy = true;
+    const run = game.missions?.run, left1 = run && !run.over && run.lim?.time ? run.lim.time - run.time : 1e9, kind = this._loud();
+    const to = C.look(0.33, { near, busy, left, minute: left1 < 60, heard: at, more: (MUSIC[kind]?.length ?? 0) > 1, own: kind === 'duel' || kind === 'home' || kind === 'low' || s.film });
+    if (to === 'still') this._still(); else if (to) { this._heat(to); if (C.next && !this._turn()) this._inPlace(); }
+    // its last full bar: the next one takes over there, and nobody waits for the end of the file
+    if (m && at > m[3] - 0.7 && !this.turning && C.now !== 'still' && !d.el.paused) { if (kind === 'low') { if (!d.still) this._still(); } else if (!this._turn()) this._inPlace(); }
+  }
+
   _visible() {
     if (!this.ctx) return;
-    if (document.hidden) { for (const k of ['fight', 'calm']) this.deck[k].el.pause(); this.ctx.suspend().catch(() => {}); }
+    if (document.hidden) { this._unturn(); this.deck.next.el.pause(); for (const k of ['fight', 'calm']) this.deck[k].el.pause(); this.ctx.suspend().catch(() => {}); }
     else { this.ctx.resume().catch(() => {}); this._music(); }
   }
 
@@ -1010,7 +1097,7 @@ export class Sound {
   // ---------------------------------------------------------------- what happened in the fight
   event(name, a, b, c) {
     if (!this.ctx) return;
-    this.chatter.event(name, a, b, c);
+    this.chatter.event(name, a, b, c); this.conductor?.event(name, a, b);
     switch (name) {
       case 'launch':                    // a: the missile
         if (a.mine) this.play('launch', { gain: 1 });
@@ -1150,6 +1237,7 @@ export class Sound {
     if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; return; }
     if (this.movers.length) this._follow(dt);
     if (this.late.length) this._arrivals();
+    if (this.clock >= this.lookAt) { this.lookAt = this.clock + 0.33; this._score(s); }
 
     // the afterburner lighting: a thump as the fuel catches, under the rush of it
     if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && (this.cool.burner ?? 0) <= this.clock) {
