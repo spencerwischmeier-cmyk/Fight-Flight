@@ -44,11 +44,17 @@ try {
     for (let i = 0; i < 100 && s.clips.coming.size; i++) await sleep(50);
     out.packs = s.packs; out.lines = [...s.clips.bytes.keys()].filter(k => /rvwren/i.test(k)).length; out.half = s.half?.sampleRate ?? null;
     const was = s.kindName, loop = s.loopState().outside.name; s.setEngine({ id: 'ironbark', engines: 2, era: 'classic', fly: { mass: 1.3, thrust: 1.1, top: 1 } }); await sleep(1800);
-    const o = s.loopState(); out.engine = { was, loop, now: s.kindName, name: o.outside.name, playing: o.outside.playing || o.inside.playing }; out.weigh = s.clips.weigh(); out.trace = s.trace.slice(0, 24); out.speed = g.flight.speed; return out;
+    const o = s.loopState(); out.engine = { was, loop, now: s.kindName, name: o.outside.name, playing: o.outside.playing || o.inside.playing }; 
+    // an ear by the sheds for three seconds, whatever the camera does: the airfield is heard, and nothing is left of it afterwards
+    const B = g.scenery.base, shed = B.parts.find(p => p.kind === 'hangar'), up = s.update, cam = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, shed.x + 50, shed.y, shed.z, 1] } };
+    s.update = function (dt, h) { up.call(this, dt, { ...h, camera: cam }); }; for (let i = 0; i < 60 && ![...s.places.voices.values()].some(V => V.L.cur && V.L.level > 0.1); i++) await sleep(100);
+    out.field = [...s.places.voices].map(([q, V]) => `${q.name} (${V.L.name}) ${V.L.level.toFixed(2)}${V.L.cur ? '' : ' silent'}`); delete s.update; for (let i = 0; i < 50 && s.places.voices.size; i++) await sleep(100); out.left = s.places.voices.size;
+    out.weigh = s.clips.weigh(); out.trace = s.trace.slice(0, 24); out.speed = g.flight.speed; return out;
   });
   check('the new effects are heard in the game', Object.values(R.heard).every(v => v > 0.02), JSON.stringify(R.heard));
   check('a duel\'s lines are here once its briefing has asked', R.packs.includes('rvWren') && R.lines > 3, `${R.lines} takes; packs ${R.packs}; made ready at ${R.half}`);
   check('another aircraft, another engine, and its loop plays', R.engine.now === 'growl' && R.engine.playing, JSON.stringify(R.engine));
+  check('the airfield is heard by its sheds, and let go of', R.field.length > 0 && !/silent/.test(R.field[0]) && R.left === 0, R.field.join(', ') + `; left ${R.left}`);
   check('under the ceiling', R.weigh.most <= 36.1, JSON.stringify(R.weigh)); say('asked for:', R.trace.join(' '));
   check('no page errors', !errors.length);
 } catch (e) { check('ran to the end', false, String(e).slice(0, 300)); } finally { await browser.close(); server.close(); }
