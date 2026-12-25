@@ -252,7 +252,7 @@ void main() {
   // (the plates' edges run together from afar: only how much of the water they cover is left)
   vec2 big = plates(p / 520.0, want, metres, 520.0), small = plates(vec2(p.y, -p.x) / 118.0 + 0.3, want * 0.85, metres, 118.0);
   float far = smoothstep(9.0, 42.0, metres), a = mix(max(big.x, small.x * 0.9), want * 0.72, far), rim = mix(max(big.y * big.x, small.y * small.x), 0.7, far);
-  vec3 alb = mix(vec3(0.30, 0.47, 0.52), vec3(0.70, 0.75, 0.80), rim);
+  vec3 alb = mix(vec3(0.26, 0.42, 0.47), vec3(0.53, 0.58, 0.64) * (0.86 + 0.28 * patches), rim);
   vec3 amb = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK;
   vec3 col = alb * (uSunLow * uSunK * max(uSunDir.y, 0.03) * 0.3183 + amb);
   float h0 = max(cameraPosition.y, 1.0), thick = 1300.0 * (1.0 - exp(-h0 / 1300.0)) / h0;

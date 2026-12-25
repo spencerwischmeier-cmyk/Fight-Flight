@@ -190,13 +190,13 @@ void main() {
     snow = max(snow, smoothstep(0.0, 0.05, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
     snow = max(snow, 0.75 * smoothstep(0.62, 0.72, strata + 0.35 * face + 0.5 * (mid - 0.5)) * (1.0 - smoothstep(0.45, 0.65, steep)));
     snow *= smoothstep(1.0, 10.0, h + 14.0 * (mid - 0.5));
-    vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * (1.0 + 2.1 * face), white = vec3(0.66, 0.71, 0.78) * (0.86 + 0.28 * streak);
-    alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * 0.9 * (cover.g - toSun.g);
+    vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * (1.0 + 2.1 * face), white = vec3(0.555, 0.605, 0.675) * (0.74 + 0.52 * streak) * (0.90 + 0.20 * big);
+    alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * 1.5 * (cover.g - toSun.g);
     if (vIce > 0.01) {
       float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.42, -0.91)) / 52.0 + 2.4 * mid + 3.0 * big) - 0.5) * 2.0, wide = 0.05 + 0.12 * smoothstep(0.42, 0.62, big);
       float crack = (1.0 - smoothstep(wide, wide + 0.10 + metres / 26.0, line)) * (1.0 - smoothstep(4.0, 20.0, metres)) * smoothstep(40.0, 60.0, h) * smoothstep(0.02, 0.06, steep);
       vec3 blue = mix(vec3(0.13, 0.33, 0.44), vec3(0.50, 0.66, 0.75), clamp(0.55 + 2.4 * face + 1.4 * (strata - 0.5), 0.0, 1.0));
-      vec3 ice = mix(white * vec3(0.93, 0.98, 1.0), blue, sheer);
+      vec3 ice = mix(white * mix(vec3(0.95, 1.0, 1.0), vec3(0.60, 0.80, 0.90), smoothstep(0.38, 0.62, mid + 0.5 * (big - 0.5)) * smoothstep(620.0, 200.0, h)), blue, sheer);      // (bare ice where the wind has swept it)
       ice = mix(ice, vec3(0.07, 0.21, 0.30), 0.85 * crack * (1.0 - sheer)) * mix(vec3(0.42, 0.68, 0.76), vec3(1.0), smoothstep(0.5, 5.0, h));
       alb = mix(alb, ice, vIce); rocky = mix(rocky, 0.6 * sheer, vIce);
     }
