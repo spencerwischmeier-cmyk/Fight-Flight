@@ -410,9 +410,13 @@ export class Flight {
     this.low = smooth(170, 55, this.agl) * smooth(170, 400, this.speed);
     const floor = this._floorNow(dt, land);
     if (this.pos.y < floor + land) {
-      this.pos.y = floor + land;
+      // (between sheer walls the rock may lift the jet no faster than a climb: what is left over, once it is nine metres, is a wall to
+      // flight.walls, which holds the jet off sideways. Lifted all the way at once it rode up the face and over the rim)
+      const lift = floor + land - this.pos.y;
+      this.pos.y += this.rocky && lift < 9 ? Math.min(lift, 60 * dt) : lift;
       // ground rising ahead lifts the nose with it, so the jet climbs a slope rather than ploughing into it
-      const rise = this.ground ? Math.max(0, this.ground(this.pos.x + this.forward.x * 120, this.pos.z + this.forward.z * 120) - land) / 120 : 0;
+      let rise = this.ground ? Math.max(0, this.ground(this.pos.x + this.forward.x * 120, this.pos.z + this.forward.z * 120) - land) / 120 : 0;
+      if (this.rocky) rise = Math.min(rise, 0.22);       // (between sheer walls it is held off sideways: it is not to be stood on its tail and carried over the rim)
       if (this.forward.y < 0.03 + rise) {
         if (this.flat > 0.02) this._turnWorld(this._level, (0.04 + Math.atan(rise) - this.pitch) * ease(dt, 8));
         else this._turnBody(3 * PITCH_RATE * dt, 0, 0);

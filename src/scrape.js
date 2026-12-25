@@ -19,7 +19,7 @@ export function solidAt(ground, x, y, z, room = 0) {
 const RING = []; for (let i = 0; i < 16; i++) RING.push(Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8));
 
 export class Scrape {
-  constructor() { this.clear = 9; this.owed = 0; this.cost = 0; this.closing = 0; this.into = 0; this.time = 0; this.until = 0; }
+  constructor() { this.clear = 9; this.owed = 0; this.cost = 0; this.closing = 0; this.into = 0; this.time = 0; this.until = 0; this.grace = 0; }
 
   // The fight has a rule of its own for meeting the ground (combat.js, _surface), which takes any wall for a hillside flown into.
   // Between the walls, and for two seconds after (a jet that is climbing out over the rim), this file is the judge instead.
@@ -32,11 +32,11 @@ export class Scrape {
     this.cost = 0;
     if (!r?.on) { this.clear += dt; return ''; }
     const fresh = this.clear > ROCK.rest, v = flight.speed;
-    // (half a second's grace after a brush that was not the end: the wall is turning the nose along itself just then)
+    // (half a second's grace after a brush at a slant: the wall is turning the nose along itself just then)
     if (fresh || r.into >= ROCK.headOn) this.into = this._into(r, ground); else this.into = r.into;
     this.clear = 0; this.closing = v * this.into;
-    if ((fresh || this.time > 0.5) && this.into >= ROCK.headOn && this.closing >= ROCK.fatal && this._rockAhead(r, ground)) { this.cost = 100; return 'crash'; }
-    if (fresh) { this.time = 0; this.owed = 0; this.cost = Math.min(ROCK.most, ROCK.brush + ROCK.knock * this.closing); return 'touch'; }
+    if ((fresh || this.time >= this.grace) && this.into >= ROCK.headOn && this.closing >= ROCK.fatal && this._rockAhead(r, ground)) { this.cost = 100; return 'crash'; }
+    if (fresh) { this.time = 0; this.owed = 0; this.grace = this.into < ROCK.headOn ? 0.5 : 0; this.cost = Math.min(ROCK.most, ROCK.brush + ROCK.knock * this.closing); return 'touch'; }
     this.time += dt;
     this.owed += ROCK.grind * dt * clamp(v / 260, 0.4, 2);
     if (this.owed >= 3) { this.cost = 3; this.owed -= 3; }

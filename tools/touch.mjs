@@ -4,6 +4,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { gameClock } from './gameclock.mjs';
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -25,7 +26,8 @@ page.on('request', req => {
 let errors = 0;
 page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
 page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 400)); } });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+let clock = null;
+const sleep = ms => clock.pass(ms);                // (by the game's clock, not the wall's: gameclock.mjs)
 const tapEl = async sel => { const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(250); };
 const state = () => page.evaluate(() => {
   const c = window.__game.combat, P = c.player;
@@ -33,19 +35,21 @@ const state = () => page.evaluate(() => {
     boxes: c.enemies.map((e, i) => e.alive && e.on ? [i, Math.round(e.sx), Math.round(e.sy)] : null).filter(Boolean), cls: document.body.className,
     stat: document.getElementById('stat').innerText.replace(/\s+/g, ' '), menu: !document.getElementById('menu').hidden };
 });
-const check = (name, ok, extra = '') => console.log(ok ? 'PASS' : 'FAIL', name, extra);
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
+clock = await gameClock(page);
 await sleep(800);
-await page.screenshot({ path: `${prefix}-1-start.jpg`, type: 'jpeg', quality: 86 });
+await clock.shot(`${prefix}-1-start.jpg`);
 await tapEl('#fly');
 await sleep(600);
 check('Fly starts the game', (await state()).cls.includes('flying'));
 // wait for the first wave to show up as boxes on screen
-await page.waitForFunction('window.__game.combat.alive >= 2 && window.__game.combat.target', { timeout: 60000 });
-const seen = await page.waitForFunction('window.__game.combat.enemies.filter(e => e.alive && e.on).length >= 2', { timeout: 20000 }).then(() => true, () => false);
+await clock.until('window.__game.combat.alive >= 2 && window.__game.combat.target', 60);
+const seen = await clock.until('window.__game.combat.enemies.filter(e => e.alive && e.on).length >= 2', 20);
 let s = await state();
-await page.screenshot({ path: `${prefix}-2-wave.jpg`, type: 'jpeg', quality: 86 });
+await clock.shot(`${prefix}-2-wave.jpg`);
 let s2 = s;
 if (seen) {
   const other = s.boxes.find(b => b[0] !== s.target) ?? s.boxes[0];
@@ -64,7 +68,7 @@ check('Flare drops one', s4.flares === s3.flares - 1, `${s3.flares} -> ${s4.flar
 await tapEl('#missile'); let s5 = await state();
 check('Missile fires one', s5.ammo === s4.ammo - 1, `${s4.ammo} -> ${s5.ammo}`);
 await sleep(700);
-await page.screenshot({ path: `${prefix}-3-fired.jpg`, type: 'jpeg', quality: 86 });
+await clock.shot(`${prefix}-3-fired.jpg`);
 // thumb stick and a held Boost together still work with the new buttons around
 const cdp = await page.createCDPSession();
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
@@ -75,7 +79,7 @@ await touch('touchMove', [{ x: sx + 55, y: sy, id: 1 }]);
 await touch('touchStart', [{ x: sx + 55, y: sy, id: 1 }, { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2, id: 2 }]);
 await sleep(1800);
 const hdg1 = await page.evaluate(() => window.__game.flight.heading), spd1 = await page.evaluate(() => window.__game.flight.speed);
-await page.screenshot({ path: `${prefix}-4-turn.jpg`, type: 'jpeg', quality: 86 });
+await clock.shot(`${prefix}-4-turn.jpg`);
 await touch('touchEnd', []);
 check('stick turns right', hdg1 < hdg0 - 0.05, `${hdg0.toFixed(2)} -> ${hdg1.toFixed(2)}`);
 check('Boost speeds up', spd1 > spd0 + 20, `${Math.round(spd0)} -> ${Math.round(spd1)} m/s`);
@@ -88,15 +92,14 @@ await touch('touchMove', [{ x: sx + 56, y: sy, id: 1 }]);
 await touch('touchStart', [{ x: sx + 56, y: sy, id: 1 }, { x: kb.x + kb.width / 2, y: kb.y + kb.height / 2, id: 2 }]);
 await sleep(1300);
 const hg = await page.evaluate(() => ({ highG: +window.__game.flight.highG.toFixed(2), v: Math.round(window.__game.flight.speed), bank: Math.round(window.__game.flight.bank * 57.3) }));
-await page.screenshot({ path: `${prefix}-4b-highg.jpg`, type: 'jpeg', quality: 86 });
+await clock.shot(`${prefix}-4b-highg.jpg`);
 await touch('touchEnd', []);
 check('Brake with the stick hard over is a high-G turn', hg.highG > 0.8 && hg.v < v0 - 25, `speed ${Math.round(v0)} -> ${hg.v} m/s, ${JSON.stringify(hg)}`);
 // and the stick held right back takes the jet over the top
 await page.evaluate(() => { window.__game.combat.setEnabled(false); window.__game.flight.levelOut(); window.__game.flight.pos.y = 4000; window.__minUp = 1; window.__spin = setInterval(() => { window.__minUp = Math.min(window.__minUp, window.__game.flight.up.y); }, 30); });
 await touch('touchStart', [{ x: sx, y: sy, id: 1 }]);
 await touch('touchMove', [{ x: sx, y: sy + 56, id: 1 }]);
-// (wait on the jet, not the clock: with software drawing the game can run slower than real time)
-await page.waitForFunction('window.__minUp < -0.9', { timeout: 20000 }).catch(() => {});
+await clock.until('window.__minUp < -0.9', 20);
 const top = await page.evaluate(() => { clearInterval(window.__spin); return window.__minUp; });
 await touch('touchEnd', []);
 check('thumb held back flies over the top of a loop', top < -0.9, `most upside down: up.y ${top.toFixed(2)}`);
@@ -106,7 +109,7 @@ check('let go, and Standard controls bring it upright', after.upY > 0.8, JSON.st
 await sleep(300);
 await tapEl('#btn-menu'); await sleep(300);
 check('pause opens the menu', (await state()).menu);
-await page.screenshot({ path: `${prefix}-5-menu.jpg`, type: 'jpeg', quality: 86 });
+await clock.shot(`${prefix}-5-menu.jpg`);
 await tapEl('[data-enemies="0"]');
 let s6 = await state();
 check('Enemy jets Off clears the sky', !s6.enabled && s6.alive === 0, JSON.stringify({ enabled: s6.enabled, alive: s6.alive }));
@@ -115,4 +118,4 @@ check('Enemy jets On', (await state()).enabled);
 await tapEl('#resume');
 check('Resume closes the menu', !(await state()).menu);
 console.log('final', JSON.stringify(await state()), 'errors:', errors);
-await browser.close(); server.close();
+await browser.close(); server.close(); process.exit(fails || errors ? 1 : 0);
