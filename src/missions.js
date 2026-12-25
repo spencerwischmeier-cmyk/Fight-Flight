@@ -237,6 +237,10 @@ function sendRival(g) {
     }
   }
   if (!rival) return 0;
+  // (An ace holds his fire until he is well off the player's nose, and fires only at what is nearly dead ahead: in a crowd that is
+  // fair, but one against one he hardly ever fired at all: two missiles in three minutes at a pilot who could not fly. A rival needs
+  // less: he can lock from 30 to 55 degrees off his own nose. What makes a missile fair, its warning and its time, is the fight's and stays.)
+  rival.k.placed = 0; rival.k.fireCone = (30 + 25 * r.skill) * Math.PI / 180;
   rivalSaid = 0; rivalPct = -1; rivalHit = false;
   // his name across the sky for a moment, as a proving flight's opening words are shown
   ui.banner.firstChild.textContent = r.name; ui.banner.lastChild.textContent = `${airframeById(r.aircraft)?.name ?? 'Ace'} · one against one`;
