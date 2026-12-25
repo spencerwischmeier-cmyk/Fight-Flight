@@ -8,7 +8,7 @@ import { net, bar, cast, hash, NET } from './hideout-shape.js';
 
 export const STATION = 'Farwatch';
 export const DOME = { r: 15, y: 12.5, foot: 4.6, wall: 13.4 }, MAST = 62, LEVELS = [22, 40, 56];          // the ball's radius, how high its middle is, how high the wall it sits on; the mast's height and where its stays hold it
-const SNOW = [0.74, 0.77, 0.82], CONC = [0.33, 0.335, 0.34], ORANGE = [0.52, 0.15, 0.03], GREY = [0.24, 0.26, 0.28], SHELL = [0.66, 0.68, 0.7], WHITE = [0.6, 0.62, 0.64], RED = [0.5, 0.06, 0.03], TARP = [0.2, 0.23, 0.2];
+const SNOW = [0.74, 0.77, 0.82], CONC = [0.33, 0.335, 0.34], ORANGE = [0.52, 0.15, 0.03], GREY = [0.24, 0.26, 0.28], SHELL = [0.98, 1, 1.03], WHITE = [0.95, 0.96, 0.97], RED = [0.85, 0.1, 0.05], TARP = [0.2, 0.23, 0.2];
 // Where everything stands when the land says nothing (or for a test): [what, x, z]
 export const PLAN = [['dome', -80, 105], ['dome', 130, 105], ['mast', 25, 108], ['generators', -30, 85], ['gun', -120, 30], ['gun', 120, -10], ['gun', -55, -10], ['gun', 40, -20], ['launcher', -140, 80], ['launcher', 165, 55], ['tractors', 80, -5], ['sledges', -85, 25]];
 
@@ -34,13 +34,15 @@ function powerHouse(far) {
   for (const x of [-6, -3.6, -1.2]) o.push(tag(block(x, 1.1, 6.4, 1.6, 1.7, 1.6, RED, 0.96, SNOW)));
   return o;
 }
-function gunPit(far) {          // a white net over the back half of the pit, and snow banked up round it
-  const o = [tag(drum(0, -7, 0, 14, 12.5, 7.2, SNOW, far ? 7 : 16, SNOW))]; if (far) return o;
-  const N = net([-9, 7.6, 11], [9, 8, 11], [9.6, 6.4, 2.5], [-9.6, 6.6, 2.5], 1, 5), S = [net([-9, 7.6, 11], [-9.6, 6.6, 2.5], [-12, 0.6, 1.6], [-12, 0.6, 11.6], 0.5, 3), net([9.6, 6.4, 2.5], [9, 8, 11], [12, 0.6, 11.6], [12, 0.6, 1.6], 0.5, 3), net([9, 8, 11], [-9, 7.6, 11], [-10, 0.6, 14], [10, 0.6, 14], 0.4, 3)];
-  for (const q of [N, ...S]) { for (let i = 0; i < q.c.length; i += 3) { const k = q.c[i + 1] / 0.15 * 0.62; q.c[i] = k; q.c[i + 1] = k * 1.02; q.c[i + 2] = k * 1.06; } o.push(tag(q, 0, NET)); }
-  for (const [x, y, z] of [[-9, 7.4, 11], [9, 7.8, 11], [9.6, 6.2, 2.5], [-9.6, 6.4, 2.5]]) o.push(tag(bar([x, 0, z], [x, y, z], 0.22, METAL)));
-  for (let k = 0; k < 9; k++) { const a = Math.PI * (1.12 + k / 8 * 0.76), h = 1 + 0.5 * hash(k, 3); o.push(tag(shift(block(0, 0.1, 0, 4, h, 2.2, SNOW, 0.6), Math.cos(a) * 10.6, Math.sin(a) * 10.6, -a + Math.PI / 2))); }
-  o.push(tag(block(-6, 0.2, 8, 3, 1.7, 2, TARP, 0.95, SNOW)), tag(block(5.4, 0.2, 8.4, 2.2, 1.2, 2.2, ORANGE, 0.95)));
+// What a gun or a launcher stands in: snow banked over the arsenal's slab (30 m square for a gun, 33 for a launcher), and a white net over the back half
+function pit(far, half = 15, tall = 9.4) {
+  const o = [tag(block(0, -7, 0, half * 2 + 7, 8.96, half * 2 + 7, SNOW, half * 2 / (half * 2 + 7) + 0.03))]; if (far) return o;
+  const w = half - 1.6, z0 = 5.5, z1 = half - 1, N = net([-w, tall, z1], [w, tall + 0.4, z1], [w + 0.6, tall - 1.6, z0], [-w - 0.6, tall - 1.3, z0], 1.3, 6), S = [net([-w, tall, z1], [-w - 0.6, tall - 1.3, z0], [-half - 1.6, 1.9, z0 - 1], [-half - 1.6, 1.9, z1 + 1], 0.6, 3), net([w + 0.6, tall - 1.6, z0], [w, tall + 0.4, z1], [half + 1.6, 1.9, z1 + 1], [half + 1.6, 1.9, z0 - 1], 0.6, 3), net([w, tall + 0.4, z1], [-w, tall, z1], [-w - 1, 1.9, half + 2.4], [w + 1, 1.9, half + 2.4], 0.5, 3)];
+  for (const q of [N, ...S]) { for (let i = 0; i < q.c.length; i += 3) { const k = q.c[i + 1] / 0.15 * 0.7; q.c[i] = k; q.c[i + 1] = k * 1.02; q.c[i + 2] = k * 1.06; } o.push(tag(q, 0, NET)); }
+  for (const [x, y, z] of [[-w, tall, z1], [w, tall + 0.4, z1], [w + 0.6, tall - 1.6, z0], [-w - 0.6, tall - 1.3, z0]]) o.push(tag(bar([x, 1.6, z], [x, y - 0.1, z], 0.3, METAL)));
+  // snow thrown up along the front and the sides, crates and drums under the net
+  for (let k = 0; k < 13; k++) { const u = k / 12 * 3 - 1.5, side = Math.abs(u) > 0.75, x = side ? Math.sign(u) * (half - 0.6) : u / 0.75 * (half - 2), z = side ? -half + (Math.abs(u) - 0.75) / 0.75 * half * 1.1 : -half + 0.8, h = 1.1 + 0.9 * hash(k, 3); o.push(tag(shift(block(0, 1.7, 0, half * 0.42, h, 3, SNOW, 0.5), x, z, side ? 1.57 + 0.2 * hash(k, 1) : 0.2 * hash(k, 2)))); }
+  for (const [x, z, c, h] of [[-9.6, 10.6, TARP, 2], [-6.4, 11.4, ORANGE, 1.5], [-1.4, 11.8, TARP, 1.7], [1.8, 11, STEEL, 1.4]]) o.push(tag(block(x, 1.9, z, 2.7, h, 2.2, c, 0.95, SNOW)));
   return o;
 }
 function carrier(far) {          // a tracked snow carrier: two cabs, one behind the other
@@ -55,9 +57,8 @@ function sledge(k) { const o = []; for (const s of [1, -1]) o.push(tag(block(s *
 export function buildStation(pads, far = false) {
   const out = [], add = (list, p, turn = 0) => out.push(...shift(list, p.x, p.z, turn, p.y ?? 0));
   for (const p of pads) {
-    const away = Math.atan2(-p.x, -p.z);          // (turned so that its back is to the middle)
     if (p.what === 'dome') add(domeFoot(far), p, 0.2 * Math.sign(p.x)); else if (p.what === 'generators') add(powerHouse(far), p, 0.1);
-    else if (p.what === 'gun') add(gunPit(far), p, p.turn ?? 0); else if (p.what === 'launcher') add([tag(drum(0, -7, 0, 15, 13.5, 7.1, SNOW, far ? 7 : 16, SNOW))], p, away);
+    else if (p.what === 'gun') add(pit(far), p, p.turn ?? 0); else if (p.what === 'launcher') add(pit(far, 16.5, 10), p, p.turn ?? 0);
     else if (p.what === 'mast') add([cast(0, -7, 0, 6, 7.8, 6, CONC, 0.9, SNOW)], p);
     else if (p.what === 'tractors') [[-6, -1, 0.3], [0, 1.5, 0.12], [6.5, -0.5, -0.35]].forEach(([x, z, a]) => add(shift(carrier(far), x, z, a), p));
     else if (p.what === 'sledges' && !far) [[-5, 0, 0.2], [-1.4, 1, 0.05], [2.4, -0.4, -0.1], [6.2, 0.8, 0.3]].forEach(([x, z, a], k) => add(shift(sledge(k), x, z, a), p));
@@ -85,7 +86,7 @@ export function buildShells(domes) {
       a.fromBufferAttribute(B, t); b.fromBufferAttribute(B, t + 1); c.fromBufferAttribute(B, t + 2); m.copy(a).add(b).add(c).divideScalar(3); if (m.y < DOME.foot - DOME.y - 1.2) continue;
       n.subVectors(b, a).cross(_t.subVectors(c, a)).normalize(); if (n.dot(m) < 0) { _t.copy(b); b.copy(c); c.copy(_t); n.negate(); }
       const at = pos.length / 3, k = 0.93 + 0.14 * hash(t, i), top = Math.max(0, n.y - 0.55) * 0.35;
-      for (const [q, s] of [[[a, b, c], 1], [[a, c, b], -1]]) for (const v of q) { pos.push(v.x + d.x, v.y + d.y + DOME.y, v.z + d.z); nor.push(n.x * s, n.y * s, n.z * s); for (let h = 0; h < 3; h++) col.push(s > 0 ? SHELL[h] * k + (SNOW[h] - SHELL[h]) * top : 0.12 * k); }
+      for (const [q, s] of [[[a, b, c], 1], [[a, c, b], -1]]) for (const v of q) { pos.push(v.x + d.x, v.y + d.y + DOME.y, v.z + d.z); nor.push(n.x * s, n.y * s, n.z * s); for (let h = 0; h < 3; h++) col.push(s > 0 ? SHELL[h] * k + 0.25 * top : 0.14 * k); }
       panels.push({ dome: i, at, mid: new THREE.Vector3(m.x, m.y + DOME.y, m.z) });
     }
   });
