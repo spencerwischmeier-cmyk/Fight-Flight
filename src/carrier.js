@@ -16,7 +16,7 @@ import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCa
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 const NEAR = 2400, SMALL = 900, SEEN = 26000, REACH = 175;          // nearer than this to the camera: the full hull and its squadron; wires and shield; past this it is not drawn (m)
 export const ESCORTS = [[-1750, -900, 1.5], [1500, 1350, 1.5]];          // [starboard, astern, how much bigger than modelled]: they keep station on it
-const LONG_ESCORT = 66;
+const LONG_ESCORT = 66, TOP = [31.6, 46, 34.7];
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _l = new THREE.Vector3(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion();
 
 export class Carrier {
@@ -99,6 +99,7 @@ export class Carrier {
     this.age += dt; this.easy = Math.max(0, this.easy - dt);
     this.pos.addScaledVector(this.vel, dt); this._place();
     this._touch(); this._shells();
+    if ((this.hazeT = (this.hazeT ?? 0) - dt) <= 0) { this.hazeT = 0.3; if (this.C.player.pos.distanceToSquared(this.pos) < 6e7) { this.toWorld(TOP, _c); this.C._spawn('smoke', _c, this.vel.x * 0.4 + 2, 5, this.vel.z * 0.4 + 1, 3.2, 3, 17); } }          // (heat and a little smoke from its funnel)
   }
   // A jet into it is the end of the jet, a brush with it is a scrape; while a film or a landing flies the jet, neither
   _touch() {

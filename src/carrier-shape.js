@@ -140,6 +140,10 @@ export function* carrierSteps(far = false) {
     for (const [x, z, s] of [[starAt(-88) + 1.6, -88, 1], [portAt(-92) - 1.6, -92, -1], [starAt(124) + 1.6, 124, 1], [portAt(126) - 1.8, 126, -1]]) {          // the ship's own guns, laid fore and aft
       put(block(x, Y - 4.4, z, 6.4, 1.2, 8, GREY, 1)); put(block(x - s * 1.5, Y - 9, z, 2.4, 4.6, 5, GREY, 1)); put(drum(x + s * 0.4, Y - 3.2, z, 1.6, 1.4, 1.1, LEAD, 10)); put(block(x + s * 0.4, Y - 2.1, z, 1.5, 1.7, 2, WHITE, 0.7)); put(block(x + s * 0.4, Y - 1.5, z - 2.2, 0.26, 0.26, 2.8, DARK));
     }
+    // aerials leaning out over the water, nets under the walkway at the catapult, white domes on brackets, boats in the side
+    for (const [z, d] of [[-128, 1], [-112, 1], [-72, 1], [-52, 1], [96, 1], [110, 1], [-108, -1], [-30, -1], [-6, -1], [70, -1], [104, -1], [138, -1]]) { const x = d > 0 ? starAt(z) : portAt(z); put(lean(x + d * 1.4, Y - 1.4, z, 0.34, 7.5, 0.34, d * 4.6, 0, 0.35, WHITE)); }
+    for (const [z, d] of [[-20, 1], [104, 1], [-48, -1], [88, -1]]) { const x = (d > 0 ? starAt(z) : portAt(z)) + d * 2, D = drum(x, Y - 1.6, z, 1.15, 1.15, 1.1, CREAM, 10); put(D); put(drum(x, Y - 0.5, z, 1.15, 0.4, 0.8, CREAM, 10)); put(block(x - d * 0.6, Y - 3.4, z, 2.6, 1.8, 2, LEAD)); }
+    for (const z of [-30, -12, 36]) { const x = 26.4, y = 12.6; put(hull([[z - 5.4, 0.5, 0.5, 0.6, y], [z - 3, 1.5, 0.8, 1.3, y], [z + 3, 1.5, 0.8, 1.3, y], [z + 5, 1, 0.7, 1, y]], 8, [0.5, 0.17, 0.03], false, { x })); for (const q of [-3.4, 3.4]) put(block(x, 13.4, z + q, 0.3, 4, 0.3, LEAD)); }
     // the ball: a frame of lamps on its own platform, port side (its lamps are lights: src/carrier.js)
     const B = DECK.ball; put(block(B.x - 1, Y, B.z, 3.4, 0.3, 4, LEAD)); put(block(B.x, Y, B.z - 0.3, 0.8, 3.4, 0.7, DARK)); put(block(B.x, B.y - 0.1, B.z - 0.2, 7, 0.35, 0.4, DARK));
   }
@@ -151,6 +155,9 @@ export function* carrierSteps(far = false) {
     const JACKET = [[0.5, 0.36, 0.02], [0.05, 0.26, 0.07], [0.42, 0.035, 0.03], [0.05, 0.08, 0.34], [0.5, 0.5, 0.48], [0.2, 0.09, 0.03]];
     [[15.4, -51], [15.8, -48.8], [2.6, -52], [17.2, -58], [16.8, -36], [19, -26], [20, -10], [18.6, 2], [18.9, 14], [19.3, 47], [17.8, 60], [18.6, 90], [17, 108], [15.6, 122], [-36.5, 24], [-36, 27.4], [-34.6, 22.8], [-29.8, 66], [-3.6, -108], [-3, -91]].forEach(([x, z], i) => { put(block(x, Y, z, 0.42, 0.85, 0.34, [0.03, 0.035, 0.06], 1.1)); put(block(x, Y + 0.85, z, 0.58, 0.66, 0.36, JACKET[i % 6], 0.86)); put(block(x, Y + 1.5, z, 0.3, 0.32, 0.32, JACKET[i % 6], 0.8)); });
     const P = new Piece(); for (const s of [1, -1]) { for (let z = -92; z < 128; z += 5.4) { if ((Math.round(z * 3) % 7) < 2) continue; face(P, s, s * (beamAt(z) + 0.07), 6.5, 7.2, z, z + 0.9, WARM); } put(block(s * (beamAt(-126) + 0.6), 8.6, -126, 1.4, 3.2, 2.6, DARK, 0.7)); put(block(s * 19.3, 3.6, 8, 0.7, 0.7, 130, LEAD)); } put(P, 1);
+    // bombs and missiles on their trolleys in the lee of the island, wheel chocks and hoses, a row of fire bottles at its foot
+    for (let k = 0; k < 6; k++) { const x = 19.2 + (k % 2) * 1.6, z = -2.5 - Math.floor(k / 2) * 0 + (k > 3 ? 62 : k > 1 ? 56.6 : 0) + (k % 2) * 0.6; put(block(x, Y + 0.15, z, 1, 0.3, 3, YELLOW)); for (const q of [-0.26, 0.26]) put(block(x + q, Y + 0.45, z, 0.34, 0.34, 3.2, k % 3 ? WHITE : [0.16, 0.19, 0.12], 0.8)); }
+    for (let k = 0; k < 7; k++) put(block(21.2, Y, 12 + k * 1.1, 0.4, 1.2, 0.4, [0.42, 0.03, 0.02], 0.7));
     const Q = new Piece(); for (const x of [-9, 0, 9]) Q.quad([x + 3.4, 15.6, 150.14], [x - 3.4, 15.6, 150.14], [x - 3.2, 10.4, 150.14], [x + 3.2, 10.4, 150.14], DARK); put(Q); { const G = new Piece(); G.quad([1.9, 14.8, 150.2], [-1.9, 14.8, 150.2], [-1.9, 14.2, 150.2], [1.9, 14.2, 150.2], WARM); put(G, 1.2); }
     const F = new Piece(), z = -57.9; F.quad([-37, 16, z], [-26, 16, z], [-26, 14.4, z], [-37, 14.4, z], DARK); put(F);
   }
