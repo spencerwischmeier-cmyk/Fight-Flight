@@ -46,7 +46,6 @@ for (const { id } of AIRFRAMES) {
   const f = M.anchors.flames[0], z = end - 0.05, N = nozzles.attributes.position, mesh = new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); let r = 0, out = 0;
   for (let i = 0; i < N.count; i++) if (N.getZ(i) < end && Math.sign(N.getX(i) || 1) === Math.sign(f.x || 1)) r = Math.max(r, Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y));
   for (let a = 0; a < 360; a += 10) { ray.set(new THREE.Vector3(f.x, f.y, z), new THREE.Vector3(Math.cos(a * K.DEG), Math.sin(a * K.DEG), 0)); const h = ray.intersectObject(mesh).at(-1); if (h && h.distance < r - 0.04) out++; }
-  if (id === 'sf26') { console.log(`(sf26: the pipe's head stands out of the skin in ${out} of 36 directions: shots/r13-sf26.patch of the JETS bot mends it)`); continue; }
   check(`${id}: the skin covers the head of its pipe`, out === 0, `${out} of 36 directions, head ${r.toFixed(2)}`);
 }
 console.log(`boat tails: ${good} passed, ${bad} failed`);

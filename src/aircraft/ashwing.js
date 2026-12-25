@@ -1,5 +1,5 @@
 // The first jet's last touches (round 14; the jet itself is src/jet-detail.js): the tips of its fins and tailplanes, and
-// something to see on its belly, which was one bare sheet from the nose to the pipes.
+// something to see on its belly, which was one bare sheet from the nose to the pipes. (`door` serves the FS-17 as well.)
 import * as K from '../airframe-kit.js';
 import { tipped } from './tips.js';
 
@@ -14,7 +14,7 @@ const flat = (rows, uv, n) => K.surface(rows, uv, n);
 
 // A door bolted over an engine: a sheet that stands `proud` of the belly and a bevel all round it, each a surface of its
 // own so that the bevel is a clean line of light. x0 to x1 out from the middle, z0 to z1 along.
-function door({ sign, x0, x1, z0, z1, body, uv, proud = 0.014, bevel = 0.03 }) {
+export function door({ sign, x0, x1, z0, z1, body, uv, proud = 0.014, bevel = 0.03 }) {
   const at = (x, z, d) => [sign * x, body.bottomY(z, x) - d, z];
   const xs = [0, 1 / 3, 2 / 3, 1].map(t => K.lerp(x0 + bevel, x1 - bevel, t)), zs = [0, 0.5, 1].map(t => K.lerp(z0 + bevel, z1 - bevel, t));
   const loop = (X, Z) => [...X.map(x => [x, Z[0]]), ...Z.slice(1).map(z => [X[3], z]), ...X.slice(0, 3).reverse().map(x => [x, Z[2]]), [X[0], Z[1]], [X[0], Z[0]]];
