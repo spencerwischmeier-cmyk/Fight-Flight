@@ -500,7 +500,7 @@ vec3 sky(vec3 rd) {
     float fine = texture(uNoise, q / 8192.0 * vec2(1.0, 0.5) + 0.37).r;
     float m = smoothstep(uVeil.x, uVeil.y, patches) * smoothstep(uVeil.z, uVeil.w, wisps * 0.72 + fine * 0.42);
     // the grain of ice falling through the wind: threads drawn out one way, only where there is sheet to draw them in
-    m *= 0.62 + 0.85 * smoothstep(0.30, 0.72, fine);
+    if (uHigh.x > 0.0) m *= 0.62 + 0.85 * smoothstep(0.30, 0.72, fine);
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
     c = mix(c, lit, min(m * uVeilLook.a, 1.0) * fade);
