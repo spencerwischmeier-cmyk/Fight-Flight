@@ -47,15 +47,17 @@ export function keepRecord() {
   });
   // (what went down: the enemy itself comes as the third detail; without it, the fight's note of its last kill)
   // (a friendly aircraft's kill is sent with 'friend' as how: it is the friend's, so it pays nothing and is not on the record)
+  // (flight school's practice jets are nobody's kill: they pay nothing and are not counted)
+  const lesson = () => game.mode === 'school';
   on('kill', (left, how, enemy) => {
-    if (how === 'friend') return;
+    if (how === 'friend' || lesson()) return;
     const me = game.flight?.pos, more = { with: madeWith(how, enemy, game.combat, game.arsenal?.weapons), far: me && enemy?.pos ? me.distanceTo(enemy.pos) : 0 };
     progress.kill(left, how, enemy?.kind ?? game.combat?.lastKill?.kind, more);
   });
   on('hit', damage => progress.hit(damage));
   on('respawn', () => { up = false; low = 0; progress.respawn(); });
   on('wave', () => progress.wave());
-  on('clear', () => progress.clear());
+  on('clear', () => { if (!lesson()) progress.clear(); });
   on('mission:end', result => progress.missionEnd(result));
   // a proving flight's medal goes into the record (the missions part keeps the times; the medals for gold are the record's)
   on('proving:end', d => { if (d?.won) progress.proved(typeof d.course === 'string' ? d.course : d.course?.id, d.medal ?? null); });

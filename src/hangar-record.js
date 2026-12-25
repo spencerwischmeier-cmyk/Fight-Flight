@@ -53,7 +53,7 @@ export function facts(progress) {
 
 // One flight as a line: { day, what, jet, kills, time, how, good }. nameOf(id) names a mission.
 export function flightLine(f, nameOf = () => null, now) {
-  const what = f.mode === 'proving' ? 'Proving flight' : f.id === 'daily' ? 'Daily sortie' : f.mode === 'free' ? 'Free flight' : (f.id && nameOf(f.id)) || 'Mission';
+  const what = f.mode === 'proving' ? 'Proving flight' : f.mode === 'school' ? 'Flight school' : f.id === 'daily' ? 'Daily sortie' : f.mode === 'free' ? 'Free flight' : (f.id && nameOf(f.id)) || 'Mission';
   const how = f.won === true ? f.rank ?? 'Done' : f.won === false ? 'Lost' : f.landed ? 'Landed' : '';
   return { day: dayWords(f.at, now), what, jet: airframeById(f.jet)?.short ?? '', kills: String(f.kills), time: clock(f.time), how, good: f.won === true || !!f.landed };
 }

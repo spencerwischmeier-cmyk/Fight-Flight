@@ -67,6 +67,8 @@ begin(); fly(3); end();
 check('missions won and lost, a proving flight; a false start is left out', r.log.map(f => `${f.mode}/${f.id}/${f.won}/${f.rank}`).join() === 'proving/dash/true/null,mission/rival-two/false/null,mission/last-light/true/A,free/null/null/null', JSON.stringify(r.log.map(f => [f.mode, f.id, f.won, f.rank])));
 begin({ mode: 'free' }); fly(12, 800); begin({ mode: 'free' }); fly(12, 800); end();
 check('begun again with no end in between: both are written down', r.log.length === 6 && r.log.filter(f => f.time >= 11).length === 6);
+{ const n = p.kills, c = p.credits; game.mode = 'school'; begin({ mode: 'school' }); fly(12); emit('kill', 0, 'gun', foe('drone', 100)); emit('clear'); end(); game.mode = 'free';
+  check("flight school's practice jets pay nothing and are not counted", p.kills === n && p.credits === c && r.log[0].mode === 'school'); }
 for (let i = 0; i < 12; i++) { begin(); fly(11); end(); }
 check('ten are kept, the newest first', r.log.length === 10 && r.log[0].at >= r.log[9].at);
 // in a save and out again; a damaged one; one from before
