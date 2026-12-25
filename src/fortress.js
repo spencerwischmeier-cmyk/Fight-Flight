@@ -12,6 +12,7 @@ import { game, on } from './game.js';
 import { NAME, PARTS, CORE, BREAK, HANGAR, LAMPS, PIPE, solid } from './fortress-shape.js';
 import { FortressMeshes } from './fortress-look.js';
 import { lamplit } from './searchlight.js';
+import { layFlak } from './gunfire.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -282,11 +283,7 @@ export class Fortress {
     if (reach && far > 700 && far < T.flakRange && (this.flakT -= dt * Math.sqrt(reach)) <= 0) {
       this.flakT = T.flakEvery * (0.7 + Math.random() * 0.6) * L.fire;
       const b = C.flak.find(x => x.t <= 0);
-      if (b) {
-        const tof = far / 900 + 0.3, miss = (40 + far * 0.04) * (this.lamps?.wide ?? 1);
-        b.t = tof; b.hit = T.flakHit; b.near = T.flakNear;
-        b.pos.copy(P.pos).addScaledVector(P.vel, tof); b.pos.x += rnd(miss); b.pos.y = Math.max(30, b.pos.y + rnd(miss * 0.6)); b.pos.z += rnd(miss);
-      }
+      if (b) layFlak(C, b, P, T, far, (40 + far * 0.04) * (this.lamps?.wide ?? 1));          // (gunfire.js: one account with every gun)
     }
     // missiles: one launcher at a time, always through the fight's own launch call, so whatever limits it keeps hold here too
     if (quiet) return;

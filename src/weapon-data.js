@@ -155,7 +155,7 @@ export const LEVELS = {
 //   flare     the chance that a flare in time pulls it off; flareBack: seconds until a spent flare is replaced
 export const FAIR = {
   easy: { lock: 2, flight: 4.5, gap: 4, rest: 6, window: 3.8, shake: 0.55, flare: 1, flareBack: 15 },
-  normal: { lock: 1.6, flight: 3.5, gap: 2.5, rest: 4.6, window: 3.3, shake: 0.8, flare: 0.98, flareBack: 20 },
+  normal: { lock: 1.6, flight: 3.5, gap: 2.5, rest: 5.1, window: 3.3, shake: 0.8, flare: 0.98, flareBack: 20 },
   hard: { lock: 1.5, flight: 2.8, gap: 2, rest: 4, window: 2.8, shake: 1.15, flare: 0.975, flareBack: 25 },
 };
 

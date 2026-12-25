@@ -105,7 +105,7 @@ export class Watch {
       let best = null; for (const g of this.guns.values()) if (!/flak/.test(g.name) && C.now - g.last < 4 && (!best || g.last > best.last)) best = g;
       const t = this.inT && this.C.tracers.items.find(t => !t.alive && t.foe && t.src && t.pos.distanceTo(P.pos) < 60); const g = t?.src ?? best;
       h.src = g?.name ?? 'guns ?'; if (g && g.first <= C.now) { h.lock = +(C.now - g.first).toFixed(2); g.at ??= []; g.at.push([C.now, n]); g.at = g.at.filter(a => C.now - a[0] < 5); h.run = g.at.reduce((a, b) => a + b[1], 0); }
-    } else if (why === 'flak') { const g = this.b?.g; h.src = g?.name ?? 'flak ?'; if (g) h.lock = +(C.now - g.first).toFixed(2); }
+    } else if (why === 'flak') { const g = this.b?.g; h.src = g?.name ?? `${C.cruiser?.up ? 'cruiser' : C.submarine?.up ? 'submarine' : 'fortress'} flak`; if (g) h.lock = +(C.now - g.first).toFixed(2); }
     else h.src = `own flying: ${why}`;
     this.hits.push(h);
   }

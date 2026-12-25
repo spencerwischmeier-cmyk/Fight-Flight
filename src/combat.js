@@ -14,7 +14,7 @@ import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, 
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
 import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
 import { wounds, runsHome, rams, flies } from './wounded.js';
-import { gunsWide, newGunfire } from './gunfire.js';
+import { gunsWide, layFlak, newGunfire } from './gunfire.js';
 import { nearCloud, rockCheck, seaCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
 import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, withPlayer } from './wingman.js';
@@ -2314,10 +2314,7 @@ export class Combat {
     e.flakT = k.flakEvery * (0.7 + Math.random() * 0.6) * this.level.fire;
     const b = this.flak.find(x => x.t <= 0);
     if (!b) return;
-    const tof = dist / 900 + 0.3, miss = 35 + dist * 0.04;
-    b.t = tof; b.hit = k.flakHit; b.near = k.flakNear;
-    b.pos.copy(P.pos).addScaledVector(P.vel, tof);
-    b.pos.x += rnd(miss); b.pos.y = Math.max(30, b.pos.y + rnd(miss * 0.6)); b.pos.z += rnd(miss);
+    layFlak(this, b, P, k, dist, 35 + dist * 0.04);          // (gunfire.js: one account with the guns)
   }
 
   // The end of a site's barrels or launch boxes, r metres out from a pivot `up` metres above its ground, along the
