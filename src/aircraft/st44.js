@@ -52,7 +52,7 @@ const wingAt = (sign, outer) => x => {
 const FLAP = { a: 1.85, b: TOOTH_X - 0.1 }, AILERON = { a: 4.3, b: 6.3 };
 // the tail: a wide fixed tailplane with an elevator, and a fin standing on each of its tips (no fin on the body)
 const TP_Y = 0.12, TP_ROOT = 1.2, TP_X = 3.6;
-const LEt = x => 6.2 + (x - TP_ROOT) * 0.62, TEt = x => 9.35 - (x - TP_ROOT) * 0.1;
+const LEt = x => 6.2 + (x - TP_ROOT) * 0.62, TEt = x => (x < 1.5 ? lerp(7.8, 9.32, (x - TP_ROOT) / 0.3) : 9.35 - (x - TP_ROOT) * 0.1);          // (its root is cut away beside the jet pipe)
 const tailAt = sign => x => {
   const st = { le: [sign * x, TP_Y, LEt(x)], te: [sign * x, TP_Y, TEt(x)], s: x };
   st.t = Math.max(0.06, K.chordOf(st) * 0.05);
@@ -74,8 +74,9 @@ const CAN = K.hood({ topY, z0: -8.2, z1: -1.7, crown: [-5.2, 1.13], wide: [-5.7,
 const BOW_Z = -7.0, HEAD_Z = -6.25, HEAD2_Z = -4.95, MID_Z = -5.6, EYE_Z = HEAD_Z - 0.33;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], HEAD2 = [0, topY(HEAD2_Z, 0) + 0.24, HEAD2_Z];
 
-export function build({ far = false } = {}) {
+export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 12 : 39, cols: far ? 9 : 25, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
   let slatLine = null;                 // the slat's rear edge seen from above, for the painter
@@ -86,6 +87,7 @@ export function build({ far = false } = {}) {
   };
 
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     // the wing in two panels that meet at the tooth: flap inboard, aileron outboard
     // (hinge axes are turned so a positive angle puts the trailing edge DOWN on both sides)
@@ -93,6 +95,7 @@ export function build({ far = false } = {}) {
     const outer = K.flyingSurface({ at: wingAt(s, true), far, K: Kc, normal: [0, 1, 0], rootWall: true, wicks: 2, spans: far ? [TOOTH_X, TIP_X] : [TOOTH_X, 4.1, 5.2, TIP_X - 0.15, TIP_X], cut: { ...AILERON, frac: st => 1 - 0.7 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('flap' + side, inner, { flap: 30 * DEG, max: 35 * DEG });
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(wingAt(s, false), 1.05, 2.5, 1.8), normal: [0, 1, 0], from: 0.9, r: 0.26, out: 0.4, to: FLAP.a - 0.02, fine: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     if (!far) skin.push(...K.rootBlade({ at: wingAt(s, false), x0: 1.05, x1: 2.5, ahead: 1.8, uvUp: top, uvDown: bottom }));      // and its leading edge, run forward along the body
     keep('aileron' + side, outer, { roll: -20 * DEG * s, max: 25 * DEG });
@@ -107,6 +110,7 @@ export function build({ far = false } = {}) {
     // the tailplane and its elevator (a positive angle puts the trailing edge DOWN on both sides)
     const tp = K.flyingSurface({ at: tailAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 2, spans: far ? [TP_ROOT, TP_X] : [TP_ROOT, 1.5, 2.6, TP_X - 0.1, TP_X], cut: { ...ELEVATOR, frac: st => 1 - 0.8 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) tp.hinge?.axis.negate();
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: tailAt(s), normal: [0, 1, 0], from: TP_ROOT, r: 0.2, out: 0.2, to: ELEVATOR.a - 0.02, N: 10, M: 3, uvUp: top, uvDown: bottom }));
     keep('elevator' + side, tp, { pitch: -22 * DEG, max: 26 * DEG });
 
@@ -118,8 +122,11 @@ export function build({ far = false } = {}) {
       uvUp: (x, y, z) => uvTail(z, Math.max(0, (y - FIN_Y) / Math.cos(CANT)), s > 0, false), uvDown: (x, y, z) => uvTail(z, Math.max(0, (y - FIN_Y) / Math.cos(CANT)), s < 0, true),
     });
     keep('rudder' + side, fin, { yaw: 20 * DEG, max: 25 * DEG });
+    yield;
+    if (!far) skin.push(...K.tipJoin({ sign: s, fin: finAt(s), finNormal: finNormal(s), wing: tailAt(s), x: TP_X, out: 0.15, up: 0.24, down: 0.2, uvUp: top, uvDown: bottom }));      // the hollow join in the corner between tailplane and fin
 
     // a scoop on each shoulder, above the wing root, sinking back into the widening body
+    yield;
     const it = K.intake({
       join: far ? null : { body: BODY, inner: 180, r: 0.14 }, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], square: 0.5, lean: 0.03, rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop, n: far ? 6 : 22, probe: far ? 0 : 5,
       outer: far ? [[MOUTH_Z, 1.0, 1], [0.2, 0.5, 0]] : [[0.2, 0.5, 0], [-0.8, 0.88, 0], [-1.8, 1.02, 0.3], [-2.5, 1.01, 0.7], [-3.1, 1.0, 1], [-3.19, 0.985, 1], [-3.21, 0.95, 1], [-3.17, 0.9, 1], [-3.0, 0.88, 0.9]],
@@ -128,6 +135,7 @@ export function build({ far = false } = {}) {
     skin.push(it.skin); dark.push(it.inside);
     if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.7, 0.2], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
+    yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.46, pipeEnd: 7.0, tail: TAIL_Z, petals: 14, n: far ? 8 : 26, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
@@ -161,7 +169,9 @@ export function build({ far = false } = {}) {
     dark.push(K.flat(ball));
   }
 
+  yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [MID_Z], bow: 0.045, hoop: 0.045, rows: far ? 5 : 19, cols: far ? 5 : 17, back: 6, railN: 14, turns: 16, uvSkin: uvTop, far });
+  yield;
   const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-9.0, -8.6]), ...K.muzzle({ x: -0.36, y: bottomY(-7.1, -0.36) - 0.03, z: -7.2, skinY: bottomY, up: -1 }),
@@ -208,3 +218,5 @@ export function build({ far = false } = {}) {
   };
   return out;
 }
+// (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
+export const build = K.whole(steps);

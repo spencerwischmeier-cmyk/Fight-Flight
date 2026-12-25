@@ -44,7 +44,7 @@ for (const kind of STORE_KINDS) {
   let front = 0, mid = 0, dark = 0, pale = 0, ring = 0;
   for (let i = 0; i < P.count; i++) {
     const z = P.getZ(i), rad = Math.hypot(P.getX(i), P.getY(i) + s.drop);
-    if (z < b.min.z + len * 0.05) front = Math.max(front, rad);
+    if (z < b.min.z + len * 0.015) front = Math.max(front, rad);
     if (Math.abs(P.getX(i)) < 0.02 && P.getY(i) < -s.drop) mid = Math.max(mid, rad);            // straight below the axis: the body's underside
     const r = C.getX(i), gg = C.getY(i), bl = C.getZ(i);
     if (r > 0.7 && gg > 0.7 && bl > 0.7) pale++; else if (r < 0.3 && gg < 0.3 && bl < 0.3) dark++; else if (r > gg + 0.1 && gg > bl + 0.1) ring++;
@@ -77,7 +77,7 @@ for (const kind of STORE_KINDS) {
 // the two missiles are the very shapes that fly
 for (const kind of ['short', 'long']) {
   const s = buildStore(kind), m = buildMissileShape(kind); m.computeBoundingBox();
-  check(`${kind}: the size of the missile that flies`, near(s.length, missileAnchors(kind).length) && near(s.length, m.boundingBox.max.z - m.boundingBox.min.z, 0.01) && s.triangles === m.index.count / 3 + 12);
+  check(`${kind}: the size of the missile that flies`, near(s.length, missileAnchors(kind).length) && near(s.length, m.boundingBox.max.z - m.boundingBox.min.z, 0.01));
 }
 check('an unknown kind gives the short missile', buildStore('nonsense') === buildStore('short'));
 

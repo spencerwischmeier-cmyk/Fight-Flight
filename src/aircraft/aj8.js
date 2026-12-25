@@ -44,18 +44,21 @@ const SLAT = { a: 3.7, b: 6.45, frac: 0.13, under: 0.06 };
 const RAILS = [1.9, 3.1, 4.3, 5.5];
 const GUN = { x: 0.44, y: -0.58, z: -8.02 };
 
-export function build({ far = false } = {}) {
+export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 46, cols: far ? 9 : 27, capCols: far ? 9 : 61, bias: 1.15, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.46 } });
+  yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
 
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     // the wing in two panels: a flap inboard; outboard, the gap for an aileron that is built below as two halves
     const at = wingAt(s);
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.4, 1.0, 2.2, 3.5], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.5, 3.62, 5.2, 6.5, 6.6, 6.85], cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.75, 1.9, 1.5), normal: [0, 1, 0], from: 0.4, r: 0.3, out: 0.36, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));      // the soft join where the thick wing leaves the shoulder
     if (!far) skin.push(...K.rootBlade({ at, x0: 0.75, x1: 1.9, ahead: 1.5, uvUp: F.up, uvDown: F.down }));      // and its leading edge, run forward along the shoulder
     if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.6, 2.5, 3.7, 4.9], hinge: () => 0.68, long: 1.3, ry: 0.1, uv: F.uvBottom }));
@@ -77,8 +80,10 @@ export function build({ far = false } = {}) {
     // drives the two opposite ways and yaw the same way.
     const v = F.fin({ sign: s, at: veeAt(s), far, spans: [-0.4, 0, 0.3, 1.5, 2.6, 3.0, 3.1], wicks: 3, cut: RUDDERVATOR });
     skin.push(...v.fixed);
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: veeAt(s), normal: veeAt(s).normal, from: -0.4, r: 0.2, out: 0.24, to: RUDDERVATOR.a - 0.02, K: 12, uvUp: F.up, uvDown: F.up }));
     if (v.moving) { dark.push(...v.dark); F.mover(out, 'ruddervator' + side, v.moving, v.hinge.origin, v.hinge.axis, { pitch: -s * 18 * DEG, yaw: 14 * DEG, max: 28 * DEG }); }
+    yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.95, exit: EXIT_Z, r0: 0.5, r1: 0.39, pipeEnd: 7.0, tail: TAIL_Z, n: far ? 8 : 24, petals: 12, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
@@ -87,6 +92,7 @@ export function build({ far = false } = {}) {
   }
 
   // the intake on the back: a wide hooded mouth behind the canopy, its cowl running back into the engine hump
+  yield;
   const it = K.intake({
     join: far ? null : { body: BODY, inner: -90, r: 0.18 }, sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, square: 0.42, lean: 0, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[5.4, 0.03, 0], [2.0, 0.95, 0], [SCOOP.lip, 0.98, 1]]
@@ -96,7 +102,9 @@ export function build({ far = false } = {}) {
   skin.push(it.skin); dark.push(it.inside);
   if (!far) { const sp = K.splitter({ body: BODY, lip: SCOOP.lip, sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
+  yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.25], struts: [42], bow: 0.055, hoop: 0.05, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
   if (!far) {
     // the gun: a fairing low on the right side of the nose and seven barrels in a ring poking out of it
@@ -110,6 +118,7 @@ export function build({ far = false } = {}) {
     K.flat(ball), K.pitot([-6.6, wingY(6.6), -1.03], 0.7), K.blade(0, BODY.bottomY(-2.0, 0), -2.0, -1), K.blade(0, BODY.bottomY(3.6, 0), 3.6, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]); out.lights = K.merge(lights);
   }
+  yield;
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(noz), bores: K.merge(bores), discs });
 
   out.anchors = {
@@ -135,3 +144,5 @@ export function build({ far = false } = {}) {
   };
   return out;
 }
+// (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
+export const build = K.whole(steps);

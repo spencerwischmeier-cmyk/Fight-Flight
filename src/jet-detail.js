@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -135,22 +135,25 @@ export const ANCHORS = {
 // Lights, gun and missile rails, in the form docs/AIRCRAFT.md asks of every aircraft (round 5): each sits on a
 // piece of the shape. The navigation lights are on the noses of the wingtip rails, the tail light on the body's
 // end between the fins, the beacon on the spine; the gun's muzzle is at the front of the blister on the right
-// shoulder; missiles leave from the wingtip rails and from the rail under each wing's pylon.
-export const GUN = { x: 0.95, z0: -4.7, z1: -3.1 }, PYLON = { x: 4.6, z0: 2.2, z1: 3.8, drop: 0.32 };
-const pylonY = wingStation(1, PYLON.x).le[1] - 0.02;
+// shoulder; missiles leave from the wingtip rails and from the weapon bay between the intakes (BAY, cut and built in
+// src/aircraft/gear.js), where two hang side by side.
+export const GUN = { x: 0.95, z0: -4.7, z1: -3.1 }, BAY = { x0: -0.6, x1: 0.6, z0: -3.4, z1: 1.05, deep: 0.68 };
+const inBay = s => ({ at: [s * 0.3, -0.37, -1.2], bay: true, leave: [s * 0.3, -1.5, -1.6] });
 Object.assign(ANCHORS, {
   lights: { right: [6.62, -0.124, 2.22], left: [-6.62, -0.124, 2.22], tail: [0, topY(8.3, 0) + 0.03, 8.4], beacon: [0, topY(2.2, 0) + 0.05, 2.2] },
   gun: [GUN.x, topY(GUN.z0 + 0.12, GUN.x) + 0.035, GUN.z0 + 0.1],
-  rails: [[6.6, -0.24, 2.3], [-6.6, -0.24, 2.3], [PYLON.x, pylonY - PYLON.drop - 0.1, PYLON.z0 - 0.45], [-PYLON.x, pylonY - PYLON.drop - 0.1, PYLON.z0 - 0.45]],
+  rails: [[6.6, -0.24, 2.3], [-6.6, -0.24, 2.3], inBay(1), inBay(-1)],
 });
 
 // Everything, as separate pieces. With { far: true } it is the same jet in about 600 triangles, for a long way off:
 // the same named parts as the old builder and nothing that moves except the tailplanes.
-export function buildJetDetail(opts = {}) {
+export function* detailSteps(opts = {}) {
   const far = !!opts.far;
   const skin = fuselage(BODY, { rings: far ? 10 : 49, cols: far ? 9 : 27, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
+  yield;
   const dark = [], noz = [], bores = [], discs = [], hinges = {}, moving = {};
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     for (const [name, part] of [['flaperon', wing(s, far)], ['rudder', fin(s, far)]]) {
       skin.push(...part.fixed);
@@ -164,13 +167,12 @@ export function buildJetDetail(opts = {}) {
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
       const boom = { x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, stations: [[4.9, 0.03], [5.7, 0.5], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
       skin.push(pod({ ...boom, uvTop, uvBottom }), ...podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
-      skin.push(pod({ x: s * 6.6, y: -0.124, rx: 0.075, ry: 0.095, n: 8, phase: Math.PI / 8, uvTop, uvBottom, stations: [[2.15, 0.04], [2.5, 1], [4.9, 1], [5.08, 0.6], [5.12, 0.03]] }));
-      // a pylon with its launch rail under each wing (ANCHORS.rails says where its missile leaves from)
-      skin.push(...pylon({ x: s * PYLON.x, y: pylonY, z0: PYLON.z0, z1: PYLON.z1, drop: PYLON.drop, uv: uvBottom }));
+      skin.push(...launcher({ x: s * 6.615, y: -0.124, w: 0.088, h: 0.09, z0: 2.15, z1: 5.12, uv: uvBottom, uvOn: uvTop }));
     }
     // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
     // sink back into the belly ahead of the wheels (round 10: they were small, and stopped dead under the wing)
     const mouth = { sign: s, centre: [1.2, -0.58], half: [0.45, 0.42], rakeFrom: [0.75, -0.16], rake: [0.8, 0.5] };
+    yield;
     const it = intake({
       ...mouth, join: far ? null : { body: BODY, inner: 100, r: 0.14 }, belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
       outer: far ? [[-3.2, 1.0, 1], [1.2, 0.4, 0]] : [[1.5, 0.12, 0], [0.7, 0.62, 0], [-0.4, 0.93, 0], [-1.5, 1.03, 0.2], [-2.5, 1.02, 0.6], [-3.1, 1.0, 1], [-3.18, 0.985, 1], [-3.2, 0.95, 1], [-3.15, 0.915, 1], [-2.9, 0.9, 0.9]],
@@ -178,10 +180,12 @@ export function buildJetDetail(opts = {}) {
     });
     if (!far) { const sp = splitter({ ...mouth, body: BODY, lip: -3.2, uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
     skin.push(it.skin); dark.push(it.inside);
+    yield;
     const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
+  yield;
   const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, paintFrom: -2.05, paintOut: 0.24, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const out = { canopy: can.glass, stabR: stabilator(1, far), stabL: stabilator(-1, far), discs, hinges, anchors: ANCHORS };
   if (!far) {
@@ -190,11 +194,14 @@ export function buildJetDetail(opts = {}) {
     dark.push(...probes(BODY, [-8.3]), ...muzzle({ x: GUN.x, y: topY(GUN.z0 + 0.15, GUN.x) + 0.02, z: GUN.z0 + 0.14, r: 0.027, skinY: topY }),
       ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
+    if (!GRADE.plain) out.bays = [BAY];
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }
+  yield;
   out.skin = merge(skin); out.dark = merge(dark); out.nozzles = merge(noz); out.bores = merge(bores);
   return out;
 }
+export const buildJetDetail = whole(detailSteps);
 export const buildJetFar = () => buildJetDetail({ far: true });
 
 // The pieces put together with every moving part on its hinge: for looking at the model, and the pattern for

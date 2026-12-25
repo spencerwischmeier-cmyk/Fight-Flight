@@ -245,11 +245,10 @@ export class FriendMids {
   work(ms = 1.5) {
     const J = this.job; if (!J) return;
     try {
-      if (!J.run) { const own = J.fresh ? null : game.jet?.model; J.borrowed = own?.id === J.id && !!own.parts?.skin; J.model = J.borrowed ? own : buildAircraft(J.id); J.run = middle(J.model); return; }
+      if (!J.run) { J.model = buildAircraft(J.id, { plain: true }); J.run = middle(J.model); return; }
       const until = performance.now() + ms;
       do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip); this.job = null; return; } } while (performance.now() < until);
     } catch (err) {
-      if (J.borrowed) { J.borrowed = false; J.fresh = true; J.run = null; return; }          // (the player's own shape could not be read: build one afresh)
       this.kinds[J.id] = null; this.job = null;          // (it keeps its far-off shape)
     }
   }
@@ -268,4 +267,4 @@ export class FriendMids {
 }
 
 // For the model viewer: node .../modelshot.mjs <worktree> src/friend-shape.js:buildFriendMid shots/x.png '{"args":["vg31"]}'
-export function buildFriendMid(id = 'sf26') { const g = middle(buildAircraft(id)); let r; do r = g.next(); while (!r.done); return r.value; }
+export function buildFriendMid(id = 'sf26') { const g = middle(buildAircraft(id, { plain: true })); let r; do r = g.next(); while (!r.done); return r.value; }

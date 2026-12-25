@@ -63,8 +63,9 @@ const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
 const PIPE = { start: 6.75, r0: 0.55, r1: 0.4, petals: 12 };
 
-export function build({ far = false } = {}) {
+export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 12 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.5 } });
+  yield;
   const dark = [], lights = [], hinges = {}, drives = {}, materials = {}, out = {};
   const Kc = far ? 2 : 12;
   const keep = (name, part, drive) => {
@@ -74,6 +75,7 @@ export function build({ far = false } = {}) {
   };
 
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     // the wing in two panels: an elevon on each (hinge axes are turned so a positive angle puts the trailing edge
     // DOWN on both sides)
@@ -81,6 +83,7 @@ export function build({ far = false } = {}) {
     const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 3, spans: far ? [SPLIT_X, TIP_X] : [SPLIT_X, 3.4, 4.1, TIP_X - 0.12, TIP_X], cut: { ...ELEVON, frac: st => 1 - 0.62 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('inboard' + side, inner, { pitch: -24 * DEG, max: 26 * DEG });
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.4, r: 0.2, out: 0.36, to: INBOARD.a - 0.02, fine: 0.45, lead: 0.07, trail: 0.1, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, outer, { pitch: -14 * DEG, roll: -20 * DEG * s, max: 28 * DEG });
 
@@ -93,6 +96,7 @@ export function build({ far = false } = {}) {
     keep('rudder' + side, fin, { yaw: 22 * DEG, max: 26 * DEG });
 
     if (!far) {
+      skin.push(...K.tipJoin({ sign: s, fin: finAt(s), finNormal: finNormal(s), wing: wingAt(s), x: TIP_X, out: 0.22, up: 0.17, uvUp: top, uvDown: bottom }));      // the hollow join in the corner between wing and fin
       // two pylons under each wing with their rails, and a fairing over each elevon's jack
       skin.push(...K.pylon({ x: s * 3.4, y: WING_Y, z0: 2.9, z1: 4.25, drop: 0.3, uv: uvBottom }));
       skin.push(...K.pylon({ x: s * 1.95, y: WING_Y - 0.04, z0: 1.5, z1: 3.0, drop: 0.3, uv: uvBottom }));
@@ -108,6 +112,7 @@ export function build({ far = false } = {}) {
 
   // the scoop on the back: a wide low mouth standing out of the spine behind the canopy, its lower half buried
   const yC = topY(MOUTH_Z, 0) - 0.04;
+  yield;
   const it = K.intake({
     join: far ? null : { body: BODY, inner: -90, r: 0.14 }, sign: 1, centre: [0, yC], half: [0.54, 0.42], square: 0.55, lean: 0, rakeFrom: [0, yC + 0.04], rake: [0, -0.7], uv: uvTop, n: far ? 8 : 24, probe: far ? 0 : 5,
     outer: far ? [[MOUTH_Z + 0.1, 1.0, 1], [0.9, 0.45, 0]] : [[0.9, 0.45, 0], [0.0, 0.8, 0], [-0.9, 0.97, 0.3], [-1.6, 1.01, 0.7], [-2.2, 1.0, 1], [-2.3, 0.985, 1], [-2.33, 0.95, 1], [-2.29, 0.9, 1], [-2.1, 0.88, 0.9]],
@@ -118,6 +123,7 @@ export function build({ far = false } = {}) {
 
   // the jet pipe. Its petals, outer and inner, are drawn open and shut with the thrust by the pipe's own material
   // (withPetals in src/jet.js), as on every aircraft: twelve plates on hinges of their own cost twelve draw calls.
+  yield;
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, pipeEnd: 5.9, petals: PIPE.petals, tail: TAIL_Z, n: far ? 8 : 24, far });
   dark.push(...nz.dark);
   const shell = nz.shell;
@@ -133,7 +139,9 @@ export function build({ far = false } = {}) {
     skin.push(...K.flyingSurface({ at: keel, spans: [-0.1, 0.25, 0.5], normal: [1, 0, 0], K: 6, uvUp: bottom, uvDown: bottom }).fixed);
   }
 
+  yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, slant: 0.2, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
@@ -176,3 +184,5 @@ export function build({ far = false } = {}) {
   };
   return out;
 }
+// (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
+export const build = K.whole(steps);

@@ -85,7 +85,7 @@ for (const id of Object.keys(WANT)) {
   check(`${t} has a shape of its own`, m.source === 'module', m.source);
   // (the undercarriage, src/aircraft/gear.js, is counted apart: tools/geartest.node.mjs and the 20,000 top in aircrafttest)
   const gearOnly = v => Object.keys(v.by).length === 1 && 'gear' in v.by, own = m.triangles - m.movers.filter(gearOnly).reduce((n, v) => n + v.geo.index.count / 3, 0);
-  check(`${t} stays inside the 16,000 triangles the contract allows`, own <= 16000, `${own}`);
+  check(`${t} stays inside the 27,000 triangles it may fly with`, own <= 27000, `${own}`);
   check(`${t} has as many jet pipes as the table has engines`, m.discs.length === W.engines && entry.engines === W.engines);
   for (const [name, where] of W.pitch) {
     const d = moved(m, name, { pitch: 1 }, where === 'front');

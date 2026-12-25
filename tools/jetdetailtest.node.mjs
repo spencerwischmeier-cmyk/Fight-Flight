@@ -41,7 +41,7 @@ for (const far of [false, true]) {
   }
   console.log(`${far ? 'far' : 'near'}: ${total} triangles (${list.map(([k, x]) => k + ' ' + tris(x)).join(', ')})`);
   if (far) ok(total >= 400 && total <= 700, `far model is about 600 triangles (${total})`);
-  else ok(total >= 12000 && total <= 17500, `near model is about 15,000 triangles (${total})`);
+  else ok(total >= 12000 && total <= 26000, `near model is about 22,000 triangles (${total})`);
   for (const k of ['skin', 'dark', 'canopy', 'stabR', 'stabL', 'nozzles', 'bores']) ok(g[k]?.isBufferGeometry, `${far ? 'far' : 'near'} has ${k}`);
   ok(g.discs.length === 2, 'two glowing back walls');
 

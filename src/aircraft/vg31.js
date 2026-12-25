@@ -102,15 +102,18 @@ const CAN = K.hood({ topY, z0: -7.2, z1: -1.6, crown: [-4.85, 1.12], wide: [-5.2
 const BOW_Z = -5.85, HEAD_Z = -5.05;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
 
-export function build({ far = false } = {}) {
+export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 12 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 12;
 
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     // the fixed glove, thick enough to swallow the wing's root
     skin.push(...K.flyingSurface({ at: gloveAt(s), spans: far ? [1.0, GLOVE_X] : [1.0, 1.5, 2.1, 2.7, GLOVE_X], normal: [0, 1, 0], K: Kc, uvUp: top, uvDown: bottom }).fixed);
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: gloveAt(s), normal: [0, 1, 0], from: 1.0, r: 0.24, out: 0.42, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where it grows out of the body
     // the outer wing, one piece that turns about the pivot
     const w = K.flyingSurface({ at: wingAt(s), far, cut: { ...FLAP, frac: st => 1 - lerp(0.62, 0.48, st.s / REACH) / K.chordOf(st) }, wicks: 2, spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, REACH - 0.12, REACH], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
@@ -142,11 +145,13 @@ export function build({ far = false } = {}) {
     out['stab' + side] = sp.moving; hinges['stab' + side] = sp.hinge;
     drives['stab' + side] = { pitch: -18 * DEG, roll: -7 * DEG * s, max: 24 * DEG };
 
+    yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, tail: TAIL_Z, petals: 16, n: far ? 8 : 28, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     // a fin under each engine
     skin.push(...K.flyingSurface({ at: vfinAt(s), spans: far ? [-0.25, VFIN.h] : [-0.25, 0, 0.4, VFIN.h], normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], K: far ? 2 : 8, uvUp: bottom, uvDown: bottom }).fixed);
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: vfinAt(s), normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], from: -0.25, r: 0.12, K: 8, M: 3, uvUp: bottom, uvDown: bottom }));
     if (!far) {
       // the round fairing over the wing's pivot, on top of the glove
@@ -159,6 +164,7 @@ export function build({ far = false } = {}) {
   }
 
   // ONE wide intake under the body: a raked slot whose trunk fairs back into the deep belly
+  yield;
   const it = K.intake({
     join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, -1.0], half: [0.92, 0.27], square: 0.3, lean: 0, rakeFrom: [0, -0.73], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[-3.55, 1.0, 1], [-0.7, 0.72, 0]] : [[-0.7, 0.72, 0], [-1.6, 0.95, 0], [-2.5, 1.03, 0.3], [-3.1, 1.02, 0.7], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
@@ -174,6 +180,7 @@ export function build({ far = false } = {}) {
     uvUp: (x, y, z) => uvTail(z, y - FIN_Y, true, false), uvDown: (x, y, z) => uvTail(z, y - FIN_Y, false, false),
   });
   skin.push(...fin.fixed);
+  yield;
   if (!far) skin.push(...K.fillet({ body: BODY, at: finAt, normal: [1, 0, 0], from: -0.3, r: 0.22, out: 0.3, to: RUDDER.a - 0.03, K: Kc, uvUp: top, uvDown: top }));
   if (fin.moving) {
     out.rudder = fin.moving; hinges.rudder = fin.hinge; dark.push(...fin.dark);
@@ -196,7 +203,9 @@ export function build({ far = false } = {}) {
     dark.push(K.flat(ball));
   }
 
+  yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, hoops: [-4.62], bow: 0.05, hoop: 0.04, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) {
@@ -250,3 +259,5 @@ export function build({ far = false } = {}) {
   };
   return out;
 }
+// (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
+export const build = K.whole(steps);

@@ -50,8 +50,9 @@ const CAN = K.hood({ topY, z0: -5.15, z1: -0.5, crown: [-3.25, 1.1], wide: [-3.5
 const BOW_Z = -4.02, HEAD_Z = -3.35;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.23, HEAD_Z];
 
-export function build({ far = false } = {}) {
+export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 10 : 46, cols: far ? 9 : 31, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.54, ry: 0.54 * FLAT } });
+  yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 14;
   const keep = (name, part, drive) => {
@@ -61,6 +62,7 @@ export function build({ far = false } = {}) {
   };
 
   for (const s of [1, -1]) {
+    yield;
     const side = s > 0 ? 'R' : 'L';
     const panel = (spans, cut, chord) => {
       const p = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans, cut: { ...cut, frac: st => 1 - chord / K.chordOf(st) }, uvUp: top, uvDown: bottom, wicks: cut === ELEVON ? 3 : 0 });
@@ -69,6 +71,7 @@ export function build({ far = false } = {}) {
     };
     // three panels, each with its own surface: inboard elevon (pitch), elevon (pitch and roll), split tip (yaw, brake)
     keep('inboard' + side, panel(far ? [0.6, KINK_X] : [0.6, 1.2, ROOT_X, KINK_X], INBOARD, 0.85), { pitch: -14 * DEG, max: 20 * DEG });
+    yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.6, r: 0.5, out: 0.6, fine: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, panel(far ? [KINK_X, 5.6] : [KINK_X, 4.6, 5.6], ELEVON, 0.72), { pitch: -18 * DEG, roll: -15 * DEG * s, max: 30 * DEG });
     const tip = panel(far ? [5.6, TIP_X] : [5.6, 6.3, TIP_X], SPLIT, 0.58);
@@ -90,6 +93,7 @@ export function build({ far = false } = {}) {
     }
 
     // a raked scoop on top for each engine, half sunk into the hump behind it
+    yield;
     const it = K.intake({
       join: far ? null : { body: BODY, inner: -90, r: 0.16 }, sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
       outer: far ? [[-1.3, 1.0, 1], [0.9, 0.6, 0]] : [[0.9, 0.55, 0], [0.2, 0.9, 0], [-0.5, 1.02, 0.4], [-1.0, 1.01, 0.8], [-1.28, 1.0, 1], [-1.35, 0.985, 1], [-1.37, 0.95, 1], [-1.33, 0.9, 1], [-1.15, 0.88, 0.9]],
@@ -99,6 +103,7 @@ export function build({ far = false } = {}) {
     if (!far) { const sp = K.splitter({ back: 0.3, deep: 0.45, body: BODY, lip: -1.37, sign: s, centre: [0.86, 0.72], half: [0.42, 0.27], rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     // a flat exhaust: a round pipe pressed to less than half its height
+    yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 4.25, exit: EXIT, r0: 0.57, r1: 0.46, pipeEnd: 3.3, petals: 10, n: far ? 8 : 28, far });
     K.squash([...nz.shell, nz.bore, nz.disc, ...nz.dark], s * ENGINE_X, ENGINE_Y, FLAT);
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
@@ -112,7 +117,9 @@ export function build({ far = false } = {}) {
     }
   }
 
+  yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.35, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   // a long shallow bulge under the middle for the weapon bay
@@ -132,8 +139,10 @@ export function build({ far = false } = {}) {
     wingtipR: [TIP_X, WING_Y, TE(TIP_X) - 0.3], wingtipL: [-TIP_X, WING_Y, TE(TIP_X) - 0.3],
     lights: { right: [TIP_X, WING_Y, LE(TIP_X) + 0.2], left: [-TIP_X, WING_Y, LE(TIP_X) + 0.2], tail: [0, 0.05, TAIL_Z], beacon: [0, topY(1.6, 0) + 0.05, 2.0] },
     gun: [0.42, -0.12, -5.3],
-    rails: [[1.25, bottomY(-0.4, 1.25) - 0.05, -0.8], [-1.25, bottomY(-0.4, 1.25) - 0.05, -0.8], [2.7, WING_Y - 0.3, 0.2], [-2.7, WING_Y - 0.3, 0.2]],
+    // (all inside: a bay either side of the middle, each with a long missile and a short one. src/aircraft/gear.js builds them)
+    rails: [[0.92, 0.0], [-0.92, 0.0], [0.38, -0.3], [-0.38, -0.3]].map(([x, z]) => ({ at: [x, -0.17, z], bay: true, leave: [x, -1.35, z - 0.4] })),
   };
+  if (!far && !K.GRADE.plain) out.bays = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.2, x1: s > 0 ? 1.2 : -0.05, z0: -2.5, z1: 1.9, deep: 0.66 }));
   const WING = [[ROOT_X, LE(ROOT_X)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [KINK_X, TE(KINK_X)], [ROOT_X, TE(ROOT_X)]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z,
@@ -153,3 +162,5 @@ export function build({ far = false } = {}) {
   };
   return out;
 }
+// (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
+export const build = K.whole(steps);

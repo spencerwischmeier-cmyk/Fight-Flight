@@ -16,7 +16,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 // nose: the leg on the middle line at z. main: the right leg (the left mirrors it): its wheels at x, hinged at
 //       `from` (left out: straight above the leg). r, w: the tyre. wheels: 1 or 2. fork: one wheel in a fork.
 // fold: 'fwd' or 'aft' (about a hinge across the aircraft), 'in' (toward the middle line).
-// seg:  how many sides its wheels have (22; fewer on the ST-44, whose six wheels would break the triangle limit, and on the SF-26 and FS-17).
+// seg:  how many sides its wheels have (30; fewer on the ST-44, which has six).
 // fold: what the search in `solve` found for this aircraft, kept so that building it does not search again:
 //       [h, phi, psi, deg] for the nose leg and the right main leg: the hinge h metres inside the skin, pointing
 //       phi degrees round from the right wing toward the tail and psi degrees up, and the leg turning deg about it.
@@ -24,20 +24,20 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 //       to write here and fails while the ones here are not what the search finds.
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
-  sf26: { sit: 1.9, seg: 19, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
+  sf26: { sit: 1.9, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
     fold: { nose: [0.4, 180, 0, 88], main: [0.4, 195, 0, 98] } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
   dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 210, -24, 108] } },
   // the heavy two-seater: two wheels a leg all round, the mains under the low wing beside the weapons pack
-  st44: { sit: 1.9, seg: 12, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 },
+  st44: { sit: 1.9, seg: 24, nose: { z: -5.6, r: 0.28, w: 0.18, wheels: 2, tube: 0.08 }, main: { x: 1.75, z: 1.7, r: 0.36, w: 0.24, wheels: 2, tube: 0.085 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.26, 270, 0, 88] } },
   // the early jet: its wing is too high to carry a leg, so the mains splay out from the body, close together
   cj3: { sit: 1.62, nose: { z: -4.6, r: 0.24, w: 0.16, fork: true }, main: { x: 1.08, from: 0.62, z: 1.3, r: 0.31, w: 0.19 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 88] } },
   // the twin-boom: a fork under each boom, folding back into it (a small wheel: the boom is slim), and a small
   // nose wheel under the pod
-  tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06 },
+  tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06, edge: 0.04 },
     fold: { nose: [0.26, 180, 0, 88], main: [0.26, 180, 0, 88] } },
   // the attack jet: short thick legs from the body's lower corners, fat tyres set wide
   aj8: { sit: 1.62, nose: { z: -4.7, r: 0.27, w: 0.2, fork: true, tube: 0.085 }, main: { x: 1.45, from: 0.8, z: 1.6, r: 0.37, w: 0.27, tube: 0.09 },
@@ -46,7 +46,7 @@ const SETS = {
   vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 },
     fold: { nose: [0.4, 180, 0, 88], main: [0.4, 180, -24, 98] } },
   // the forward-swept jet: nose leg ahead of the chin intake, mains from the body's shoulders
-  fs17: { sit: 1.85, seg: 19, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
+  fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 240, 0, 108] } },
   // the flying wing: low on short legs. Its mains stand between the inner and outer rails, where the wing is deep
   // enough to take a wheel (further out it is 0.33 m thick: no wheel goes in there)
@@ -118,7 +118,8 @@ export function skinGrid(skin, cell = 0.05, only = null) {
   const at = (x, z) => { const j = Math.round((x - x0) / cell), k = Math.round((z - z0) / cell); return j < 0 || k < 0 || j >= nx || k >= nz ? -1 : k * nx + j; };
   const has = (x, z) => { const n = at(x, z); return n >= 0 && lo[n] !== Infinity; };
   const inside = (x, y, z) => { const n = at(x, z); return n < 0 || lo[n] === Infinity ? -9 : Math.min(y - lo[n], hi[n] - y); };
-  return { inside, has, cell, low: (x, z) => { const n = at(x, z); return n < 0 || lo[n] === Infinity ? null : lo[n]; } };
+  const high = (x, z) => { const n = at(x, z); return n < 0 || hi[n] === -Infinity ? null : hi[n]; };
+  return { inside, has, cell, high, low: (x, z) => { const n = at(x, z); return n < 0 || lo[n] === Infinity ? null : lo[n]; } };
 }
 
 // how low the aircraft hangs with the gear up: its pieces (a mover measured at its hinge) and a missile a rail
@@ -132,7 +133,7 @@ export function lowestOf(shape) {
     while (hinges[n] && hops++ < 5) { y += yOf(hinges[n].origin) ?? 0; n = drives[n]?.parent; }
     low = Math.min(low, y);
   }
-  for (const r of shape.anchors?.rails ?? []) { const y = yOf(r); if (y !== null) low = Math.min(low, y - STORE); }
+  for (const r of shape.anchors?.rails ?? []) { if (r?.bay) continue; const y = yOf(r); if (y !== null) low = Math.min(low, y - STORE); }
   return low;
 }
 
@@ -180,12 +181,14 @@ export const GEAR_FOLDS = {};
 export const GEAR_SEARCH = { always: false };          // (tools/geartest.node.mjs sets it, to prove the kept folds are the search's)
 const NEED = 0.03, HS = [0.12, 0.26, 0.4, 0.54], TURNS = [88, 78, 98, 108, 68];
 
-export function gearFor(id, shape) {
+// (a piece at a time, as the shapes are: gearSteps stops for breath between the legs)
+export const gearFor = (id, shape) => { const run = gearSteps(id, shape); let r; do r = run.next(); while (!r.done); return r.value; };
+export function* gearSteps(id, shape) {
   const S = SETS[id];
   if (!S || !shape?.skin?.isBufferGeometry || !shape.skin.index) return null;
   const skinY = bellyOf(shape.skin), ground = Math.min(-S.sit, lowestOf(shape) - CLEAR), REACH = 2.4,
     G = skinGrid(shape.skin, 0.05, { x: S.main.x + REACH, z0: S.nose.z - REACH, z1: S.main.z + REACH });
-  const rails = (shape.anchors?.rails ?? []).map(xyz).filter(Boolean);
+  const rails = (shape.anchors?.rails ?? []).filter(r => !r?.bay).map(xyz).filter(Boolean);          // (a missile inside the body hangs in nobody's way)
   // the room a hanging missile takes under a rail, and the strip of belly over it that no door may hang from
   const inStore = (x, y, z) => rails.some(r => Math.abs(x - r[0]) < 0.32 && y < r[1] - 0.04 && y > r[1] - 0.9 && z > r[2] - 1.3 && z < r[2] + 3.0);
   // The doors of a bay hang open from its long edges: two, each half as wide as the bay, or (beside a store) one
@@ -256,6 +259,7 @@ export function gearFor(id, shape) {
       }
       for (const p of [off3(T, a, 0.15 + st.tube), off3(T, a, -0.15 - st.tube), lp.cross(h)]) { const m = p[3] ?? 0.02; bay.x0 = Math.min(bay.x0, p[0] - m); bay.x1 = Math.max(bay.x1, p[0] + m); bay.z0 = Math.min(bay.z0, p[2] - m); bay.z1 = Math.max(bay.z1, p[2] + m); }
       bay.x0 -= 0.03; bay.x1 += 0.03; bay.z0 -= 0.03; bay.z1 += 0.03;
+      if (shape.bays?.some(w => bay.x1 > w.x0 - 0.05 && bay.x0 < w.x1 + 0.05 && bay.z1 > w.z0 && bay.z0 < w.z1)) return;          // (nor into the weapon bay)
       const doors = doorsFor(bay, st.skin);
       if (!doors) return;
       best = { h, axis: a, turn: th, link, margin, pen, bay, st, doors, found: [h, phi, psi, deg], searched };
@@ -282,15 +286,17 @@ export function gearFor(id, shape) {
     return best;
   };
 
-  // The open bays: no hole is cut in the skin, so a dark sheet lies over each bay's place 15 mm off it, inside the
-  // shut doors. With the doors open the legs stand in a dark well instead of growing out of the paint. One piece for
-  // all three, which hardly turns (a mover on `gear` alone is not drawn while the gear is up).
-  const wells = [];
+  // The open bays (round 11): the skin over each is cut out (K.openings: shut again, and nothing extra drawn, while the
+  // gear is up), and a real well stands in it: dark walls and roof, pale frames and pipes. Two pieces for all three
+  // wells, which hardly turn (a mover on `gear` alone is not drawn while the gear is up).
+  const wells = [], ribs = [], holes = [];
+  // (a hole's floor and roof are read off the grid, not the triangles: they are asked for thousands of times)
+  const hole = (b, deep, base, late = false) => { const low = (x, z) => G.low(x, z) ?? base; holes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, late, top: base + deep + 0.25, floor: low, roof: (x, z) => Math.max(low(x, z) + 0.06, Math.min(base + deep, (G.high(x, z) ?? base + 0.1) - 0.05)) }); };
   const mover = (name, geo, hinge, drive, material) => { out[name] = geo; out.hinges[name] = hinge; out.drives[name] = drive; if (material) out.materials[name] = material; };
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
-    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 22,
+    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30,
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
     // The leg rides a bush that rides the hinge pin. Pin and bush each turn three quarters of the fold, and the
     // leg turns back on them until a third of the travel is done. The three together: the leg does not move until
@@ -310,14 +316,16 @@ export function gearFor(id, shape) {
     const b = sign < 0 ? { x0: -F.bay.x1, x1: -F.bay.x0, z0: F.bay.z0, z1: F.bay.z1 } : { ...F.bay };
     // (a door stays on the skin, and off the body's steep sides: an edge is pulled in until the skin there is no
     // more than 0.25 m above the skin in the middle of the bay)
-    const zm0 = (b.z0 + b.z1) / 2, floor = (G.low((b.x0 + b.x1) / 2, zm0) ?? st.skin) + 0.25, onSkin = (x, z) => { const y = G.low(x, z); return y !== null && y < floor; };
+    const zm0 = (b.z0 + b.z1) / 2, floor = (G.low((b.x0 + b.x1) / 2, zm0) ?? st.skin) + 0.25, edge = P.edge ?? 0, onSkin = (x, z) => { const y = G.low(x, z), q = edge ? G.low(x + Math.sign(x - (b.x0 + b.x1) / 2) * edge, z) : y; return y !== null && q !== null && y < floor; };
     for (let i = 0; i < 20 && b.x1 - b.x0 > 0.3 && !(onSkin(b.x0, b.z0) && onSkin(b.x0, b.z1) && onSkin(b.x0, zm0)); i++) b.x0 += 0.02;
     for (let i = 0; i < 20 && b.x1 - b.x0 > 0.3 && !(onSkin(b.x1, b.z0) && onSkin(b.x1, b.z1) && onSkin(b.x1, zm0)); i++) b.x1 -= 0.02;
     const known = new Map(), sk = (x, z) => { const k = x.toFixed(4) + ',' + z.toFixed(4); let y = known.get(k); if (y === undefined) known.set(k, y = skinY(x, z, st.skin)); return y; };
+    // the well: as deep as the hinge needs, and never through the skin above it
+    const deep = Math.max(0.4, F.h + 0.1), roof = (x, z) => { const lo = sk(x, z), hi = G.high(x, z) ?? lo; return Math.max(lo + 0.04, Math.min(floor - 0.25 + deep, hi - 0.05)); };
+    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3 }); wells.push(...w.dark); ribs.push(...w.metal); hole(b, deep, floor - 0.25);
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
     // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
-      wells.push(K.surface(Array.from({ length: box.nz + 1 }, (_, i) => Array.from({ length: box.nx + 1 }, (_, j) => { const x = K.lerp(box.x0, box.x1, j / box.nx), z = K.lerp(box.z0, box.z1, i / box.nz); return [x, sk(x, z) - 0.015, z]; })), K.DARK_UV, [0, -1, 0]));
       const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.02, open: 79 * DEG }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
       const A = d.open / (1 / 3 - 0.035), wait = Math.abs(A) * 0.035, at = k => [o.x + ax.x * k, o.y + 0.03, o.z + ax.z * k];
       const rod = K.swing([K.rod(at(-len), at(len), 0.011, 3)], [o.x, o.y, o.z], [ax.x, ax.y, ax.z]);
@@ -339,9 +347,29 @@ export function gearFor(id, shape) {
   const nose = solve(S.nose, 0, S.fold?.nose), main = solve(S.main, 1, S.fold?.main);
   const note = F => ({ h: F.h, axis: F.axis, turn: F.turn, margin: F.margin, bay: F.bay, doors: F.doors, found: F.found, searched: F.searched });
   GEAR_FOLDS[id] = { nose: note(nose), main: note(main) };
-  leg('nose', '', S.nose, 0, nose);
-  leg('main', 'R', S.main, 1, main);
-  leg('main', 'L', S.main, -1, main);
-  mover('darkWells', K.merge(wells), { origin: new THREE.Vector3(0, 0, 0), axis: new THREE.Vector3(1, 0, 0) }, { gear: 1e-5, max: 1e-4 }, null);        // (skin, painted from the sheet's black corner)
+  yield; leg('nose', '', S.nose, 0, nose);
+  yield; leg('main', 'R', S.main, 1, main);
+  yield; leg('main', 'L', S.main, -1, main);
+  yield;
+  const still = () => ({ origin: new THREE.Vector3(0, 0, 0), axis: new THREE.Vector3(1, 0, 0) });
+  mover('darkWells', K.merge(wells), still(), { gear: 1e-5, max: 1e-4 }, null);        // (skin, painted from the sheet's black corner)
+  mover('wellFrames', K.merge(ribs), still(), { gear: 1e-5, max: 1e-4 }, 'gear');
+  yield;
+  // Weapon bays (round 11), for a shape that gives `bays`: [{ x0, x1, z0, z1, deep }], seen from above. The same cut and the
+  // same well as over the wheels, under two long doors hinged on its outer edges and driven by `bay` (0 shut, 1 open:
+  // Inputs in src/jet-mount.js opens it for a shot). Not drawn, and the skin whole, while it is shut and the wheels are up.
+  const inBay = [], bayRibs = [];
+  for (const [i, b] of (shape.bays ?? []).entries()) {
+    const sk = (x, z) => skinY(x, z, -b.deep), base = sk((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), roof = (x, z) => Math.max(sk(x, z) + 0.04, Math.min(base + b.deep, (G.high(x, z) ?? 9) - 0.06));
+    const w = K.well({ ...b, skinY: sk, roof, pipes: 4, every: 0.5 }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
+    const xm = (b.x0 + b.x1) / 2;
+    for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
+      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: 8, edge, skinY: sk, lift: 0.004, open: 84 * DEG });
+      mover(`bayDoor${i || ''}${side}`, d.moving, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
+    }
+  }
+  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); }
+  yield;
+  out.skin = K.openings(shape.skin, holes);
   return out;
 }

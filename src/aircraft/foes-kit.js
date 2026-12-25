@@ -199,8 +199,8 @@ export function barrel(x, y, z0, z1, r, n = 10) { const g = new THREE.CylinderGe
 export function rail(x, y, z0, z1, drop = 0.24) {
   const L = z1 - z0;
   return [
-    box(0.055, drop + 0.08, L * 0.62, x, y - drop / 2 + 0.04, z0 + L * 0.56, down),
-    K.pod({ x, y: y - drop, rx: 0.06, ry: 0.07, n: 8, phase: Math.PI / 8, uvTop: uvBottom, uvBottom, stations: [[z0, 0.05], [z0 + 0.14, 1], [z1 - 0.22, 1], [z1 - 0.05, 0.6], [z1, 0.05]] }),
+    ...K.pylon({ x, y: y + 0.05, z0: z0 + L * 0.2, z1: z0 + L * 0.9, drop: drop + 0.05, thick: 0.075, rail: 0, uv: uvBottom }),
+    ...K.launcher({ x, y: y - drop, w: 0.056, h: 0.066, z0, z1, uv: uvBottom }),
   ];
 }
 // A fence: a thin plate standing on a wing's upper face and wrapped a little round its leading edge.

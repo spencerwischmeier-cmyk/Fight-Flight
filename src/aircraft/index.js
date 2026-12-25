@@ -23,7 +23,8 @@ import { build as cj3 } from './cj3.js';
 import { build as tb12 } from './tb12.js';
 import { build as dl9 } from './dl9.js';
 import { build as st44 } from './st44.js';
-import { gearFor } from './gear.js';
+import { gearSteps } from './gear.js';
+import { GRADE } from '../airframe-kit.js';
 import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
@@ -36,8 +37,9 @@ const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12']);
 // add others (they are drawn like `skin` unless `materials` in the module says otherwise).
 export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', 'nozzles', 'bores', 'lights'];
 // What can turn a mover. pitch, roll, yaw run from -1 to 1 (stick back, stick right, nose right are +1);
-// sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down).
-export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear'];
+// sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down;
+// bay: 0 the weapon bay's doors shut, 1 open).
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay'];
 
 const v3 = p => (p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(p[0], p[1], p[2]) : null);
 
@@ -76,8 +78,8 @@ function fromMeasurements(id) {
   };
 }
 // the first jet in detail (jet-detail.js, built from the kit): flaperons and rudders move as well as the tailplanes
-function firstJet(opts) {
-  const d = buildJetDetail(opts), A = d.anchors;
+function firstJet(d) {
+  const A = d.anchors;
   const drives = { stabR: stabDrive(1, 1, 1), stabL: stabDrive(1, 1, -1) };
   if (d.flaperonR) {
     // (positive is trailing edge down on both flaperons, and trailing edge to the right on both rudders)
@@ -136,7 +138,8 @@ function tidy(id, raw, entry, source) {
   }
   // an anchor may ride a mover: { on: 'wingR', at: [x, y, z] } (where it is with nothing turned). It is handed on
   // as a Vector3 with `.on` set, and anchorNow() below says where it is for a pose.
-  const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; return v; } return v3(p); };
+  // (a rail inside a weapon bay says `bay: true`, and `leave` is where its missile is let go, below the doors)
+  const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; if (v && p.bay) { v.bay = true; v.leave = v3(p.leave); } return v; } return v3(p); };
   const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
   for (const g of discs) count += triangles(g);
   const A = raw.anchors ?? {};
@@ -166,39 +169,47 @@ function tidy(id, raw, entry, source) {
 const built = new Map(), half = new Map();      // finished; and begun a stage at a time (buildAhead)
 // The model of an aircraft in the table (anything unknown gives the first jet). Built once and kept.
 //   opts.far   a cheap version for a long way off, where the module offers one
+//   opts.plain the shape a friend's is thinned from: no fine detail (GRADE in the kit) and no undercarriage
 //   opts.old   the shape from before round 4 (the first jet from jet-shape.js; a stand-in for a module's aircraft)
 export function buildAircraft(id, opts = {}) {
   const entry = airframeById(id) ?? airframeById(FIRST_JET);
   id = entry.id;
-  const far = !!opts.far, old = !!opts.old, key = `${id}${far ? ':far' : ''}${old ? ':old' : ''}`;
+  const far = !!opts.far, old = !!opts.old, plain = !!opts.plain, key = `${id}${far ? ':far' : ''}${old ? ':old' : ''}${plain ? ':plain' : ''}`;
   if (built.has(key)) return built.get(key);
-  const run = half.get(key) ?? stages(entry, far, old);
+  const run = half.get(key) ?? stages(entry, far, old, plain);
   let r; try { do r = run.next(); while (!r.done); } finally { half.delete(key); }
   built.set(key, r.value);
   return r.value;
 }
 // The same work one stage a call (src/ahead.js calls it once a frame): true once the aircraft is built and kept. An
 // aircraft asked for with buildAircraft while it is half done is finished there and then.
-export function buildAhead(id) {
-  const entry = airframeById(id) ?? airframeById(FIRST_JET), key = entry.id;
+export function buildAhead(id, plain = false) {
+  const entry = airframeById(id) ?? airframeById(FIRST_JET), key = entry.id + (plain ? ':plain' : '');
   if (built.has(key)) return true;
-  if (!half.has(key)) half.set(key, stages(entry, false, false));
+  if (!half.has(key)) half.set(key, stages(entry, false, false, plain));
   let r; try { r = half.get(key).next(); } catch (e) { half.delete(key); throw e; }
   if (!r.done) return false;
   half.delete(key); built.set(key, r.value);
   return true;
 }
-function* stages(entry, far, old) {
+function* stages(entry, far, old, plain) {
   const id = entry.id, own = OWN[id];
   let raw, source;
-  if (typeof own === 'function' && !old) { raw = own({ far }); source = 'module'; }
-  else if (id === FIRST_JET && !old) { raw = firstJet({ far }); source = 'detail'; }
-  else { raw = fromMeasurements(id); source = BORROWED.has(id) ? 'stand-in' : 'measurements'; }
+  // (a shape that is a generator, `own.steps`, is built a part at a time; GRADE is off again before anyone else's turn)
+  const inParts = function* (steps, opts) { const run = steps(opts); for (;;) { let r; GRADE.plain = plain; try { r = run.next(); } finally { GRADE.plain = false; } if (r.done) return r.value; yield; } };
+  const mine = typeof own === 'function' && !old, first = id === FIRST_JET && !old;
+  if (mine && own.steps) { raw = yield* inParts(own.steps, { far }); source = 'module'; }
+  else if (!mine && first) { raw = firstJet(yield* inParts(buildJetDetail.steps, { far })); source = 'detail'; }
+  else try {
+    GRADE.plain = plain;
+    if (typeof own === 'function' && !old) { raw = own({ far }); source = 'module'; }
+    else { raw = fromMeasurements(id); source = BORROWED.has(id) ? 'stand-in' : 'measurements'; }
+  } finally { GRADE.plain = false; }
   yield;
   // the undercarriage (src/aircraft/gear.js makes it for every aircraft, unless a shape brings its own)
-  if (!far && !raw.anchors?.gear?.length) {
+  if (!far && !plain && !raw.anchors?.gear?.length) {
     let g = null;
-    try { g = gearFor(id, raw); } catch (e) { g = null; }
+    try { g = yield* gearSteps(id, raw); } catch (e) { g = null; }
     if (g) {
       const { hinges = {}, drives = {}, anchors = {}, materials = {}, ...pieces } = g;
       raw = { ...raw, ...pieces, hinges: { ...raw.hinges, ...hinges }, drives: { ...raw.drives, ...drives }, materials: { ...raw.materials, ...materials }, anchors: { ...raw.anchors, gear: anchors.gear ?? [] } };

@@ -596,7 +596,7 @@ function makeStage() {
 }
 // everything at rest: what turns the moving parts of a parked aircraft
 // (and the undercarriage down: a parked aircraft stands on its wheels)
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1 };
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on the card, too much to risk on a phone nobody has measured)
@@ -851,6 +851,7 @@ export class Jet {
     // (rockets come from pods: they send 'rail' too, with their own name, and take no missile off the rail. The
     // fight's player.loaded is already right when the news goes out, and _stores reads it every frame where it is.)
     on('rail', (i, what) => {
+      if (this.model?.anchors.rails?.[i]?.bay) this.inputs.openBay();          // (it leaves from inside: the weapon bay's doors open for it)
       this.stores.told = true;
       if (typeof what === 'string') { const L = game.combat?.player?.loaded; if (Array.isArray(L) ? L[i] !== false : what === 'cinder') return; }
       this._rail(i, typeof what === 'string' ? 1e9 : what);

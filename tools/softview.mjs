@@ -14,6 +14,7 @@ const VIEWS = {
 const LONG = { sf26: 20, vg31: 20, bw52: 14, tb12: 12, dl9: 17, st44: 21, fs17: 19, aj8: 18, cj3: 17 };
 const [, , out, view = 'front', list = '', inp = '{}', COLS = '3', WW = '520', HH = '340'] = process.argv;
 const ids = list && list !== 'all' ? list.split(',') : Object.keys(LONG), cols = +COLS, W = +WW, H = +HH, S = 2, input = { gear: 0, ...JSON.parse(inp) };
+const { buildStore } = await import('../src/aircraft/stores.js');
 const mods = { now: await import('../src/aircraft/index.js') };
 if (ids.some(i => i.endsWith(':old'))) mods.old = await import('../shots/old/src/aircraft/index.js');
 
@@ -26,17 +27,22 @@ function draw(model, pose, from, at, fov, glass) {
   const parts = Object.entries(model.parts).map(([name, geo]) => ({ name, geo, kind: name, m: new THREE.Matrix4() }));
   for (const v of model.movers) {
     if (Object.keys(v.by).every(k => k === 'gear') && !input.gear) continue;
+    if (Object.keys(v.by).join() === 'bay' && !input.gear && !input.bay) continue;
     const m = new THREE.Matrix4().compose(v.origin, new THREE.Quaternion().setFromAxisAngle(v.axis, pose[v.name]), new THREE.Vector3(1, 1, 1));
     if (v.parent && made[v.parent]) m.premultiply(made[v.parent]); made[v.name] = m; parts.push({ name: v.name, geo: v.geo, kind: v.material, m });
   }
+  if (input.stores) {          // (`"stores":1` hangs the missiles on their rails as jet.js does: outermost pair short, the rest long)
+    const far = Math.max(...model.anchors.rails.map(r => Math.abs(r.x)));
+    for (const r of model.anchors.rails) parts.push({ name: 'store', kind: 'store', geo: buildStore(Math.abs(r.x) > far - 0.05 ? 'short' : 'long').geo, m: new THREE.Matrix4().makeTranslation(r.x, r.y, r.z) });
+  }
   const p = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
   for (const { name, geo, kind, m } of parts) {
-    if (kind === 'canopy' && !glass || name === 'darkWells') continue;
-    const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, I = geo.index.array, X = new Float32Array(P.count * 3), C = new Float32Array(P.count * 3);
+    if (kind === 'canopy' && !glass) continue;
+    const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, open = geo.userData.open, I = open && (input.gear || input.bay) ? geo.index.array.subarray(0, input.gear ? open.gear : open.bay) : geo.index.array, X = new Float32Array(P.count * 3), C = new Float32Array(P.count * 3);
     const base = kind === 'canopy' ? [0.05, 0.07, 0.12] : /dark|bores|seat|frame/.test(kind) ? [0.06, 0.06, 0.07] : kind === 'nozzles' ? [0.42, 0.4, 0.38] : [0.62, 0.63, 0.65], shine = kind === 'canopy' ? 0.7 : 0.16;
     for (let i = 0; i < P.count; i++) {
       p.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).transformDirection(m); e.copy(from).sub(p).normalize();
-      const b = kind === 'pilot' ? KIT[Math.min(4, Math.floor(U.getX(i) * 5))] : U.getX(i) > 0.98 && U.getY(i) > 0.98 && kind !== 'canopy' ? [0.05, 0.05, 0.06] : base, flip = kind === 'nozzles' && n.dot(e) < 0 ? -1 : 1, l = Math.max(0, n.dot(sun) * flip), sky = 0.5 + 0.5 * n.y, half = e.add(sun).normalize(), sp = Math.pow(Math.max(0, n.dot(half) * flip), 50) * shine;
+      const b = kind === 'store' ? [geo.attributes.color.getX(i), geo.attributes.color.getY(i), geo.attributes.color.getZ(i)] : kind === 'pilot' ? KIT[Math.min(4, Math.floor(U.getX(i) * 5))] : U.getX(i) > 0.98 && U.getY(i) > 0.98 && kind !== 'canopy' ? [0.05, 0.05, 0.06] : base, flip = kind === 'nozzles' && n.dot(e) < 0 ? -1 : 1, l = Math.max(0, n.dot(sun) * flip), sky = 0.5 + 0.5 * n.y, half = e.add(sun).normalize(), sp = Math.pow(Math.max(0, n.dot(half) * flip), 50) * shine;
       for (let k = 0; k < 3; k++) C[i * 3 + k] = b[k] * (l * [1.05, 1.0, 0.92][k] + 0.16 + sky * [0.26, 0.31, 0.38][k]) + sp;
       const deep = p.distanceTo(from) && -e.copy(p).applyMatrix4(cam.matrixWorldInverse).z; p.applyMatrix4(vp); if (deep < 0.12) p.z = NaN; X[i * 3] = (p.x * 0.5 + 0.5) * w; X[i * 3 + 1] = (0.5 - p.y * 0.5) * h; X[i * 3 + 2] = p.z;
     }

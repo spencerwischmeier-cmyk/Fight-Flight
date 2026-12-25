@@ -40,7 +40,7 @@ for (const a of AIRFRAMES) {
     const mv = o.isMesh && m.moverByName[o.name];
     if (!mv || !gearOnly(mv)) return;
     const P = o.geometry.attributes.position, isTyre = mv.material === 'tyre';
-    if (mv.material === 'gear') { if (!/((Pin|Bush)[RL]?|Hinge)$/.test(mv.name)) legs++; } else if (!isTyre) doors++;
+    if (/Wells?$|Frames$|^bay/.test(mv.name)) { if (/^bay/.test(mv.name)) return; } else if (mv.material === 'gear') { if (!/((Pin|Bush)[RL]?|Hinge)$/.test(mv.name)) legs++; } else if (!isTyre) doors++;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
       under = Math.min(under, v.y); if (isTyre) tyre = Math.min(tyre, v.y);
@@ -106,7 +106,7 @@ for (const a of AIRFRAMES) {
   {
     const body = mountAircraft(m, { skin: new THREE.MeshBasicMaterial() }, null), isGear = x => gearOnly(m.moverByName[x.name]);
     poseMovers(m, body.movers, { pitch: 1, brake: 1 }, {});
-    const up = body.movers.filter(isGear).every(x => !x.mesh.visible) && body.movers.filter(x => !isGear(x)).every(x => x.mesh.visible);
+    const up = body.movers.filter(isGear).every(x => !x.mesh.visible) && body.movers.filter(x => !isGear(x)).every(x => x.mesh.visible === !x.bayOnly);
     poseMovers(m, body.movers, { gear: 1 }, {});
     check(`${t} the drawing code leaves the gear out while it is up and draws it once it is down`, up && body.movers.every(x => x.mesh.visible));
   }
