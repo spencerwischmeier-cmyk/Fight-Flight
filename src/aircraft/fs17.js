@@ -7,6 +7,7 @@
 // side by side fed by one wide raked intake under the nose; flaperons on the outer wing roll it; the air brake is
 // a door on the back ahead of the fin.
 import * as K from '../airframe-kit.js';
+import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
 
 const { DEG, lerp } = K;
@@ -14,17 +15,17 @@ const { DEG, lerp } = K;
 // ---- the design
 const KEYS = [
   // z      w     yt     yb     yc     a    b
-  [-9.8, 0.02, 0.02, -0.02, 0.00, 2.0, 0.75],
-  [-9.2, 0.16, 0.12, -0.12, -0.01, 2.0, 0.75],
-  [-8.2, 0.40, 0.28, -0.30, -0.02, 1.9, 0.80],
-  [-7.0, 0.62, 0.42, -0.50, -0.03, 1.8, 0.85],
-  [-5.6, 0.82, 0.54, -0.68, -0.04, 1.7, 0.95],
-  [-4.2, 1.02, 0.62, -0.80, -0.03, 1.8, 1.00],
-  [-2.8, 1.36, 0.68, -0.86, 0.00, 2.1, 1.15],
-  [-1.0, 1.60, 0.70, -0.88, 0.02, 2.5, 1.30],
-  [1.5, 1.70, 0.68, -0.88, 0.03, 2.6, 1.30],
-  [4.0, 1.72, 0.62, -0.84, 0.03, 2.6, 1.30],
-  [6.2, 1.66, 0.52, -0.74, 0.03, 2.6, 1.30],
+  [-9.8, 0.02, -0.10, -0.14, -0.12, 2.0, 0.75],
+  [-9.2, 0.21, 0.05, -0.27, -0.10, 2.0, 0.75],
+  [-8.2, 0.46, 0.25, -0.43, -0.08, 1.9, 0.80],
+  [-7.0, 0.67, 0.42, -0.58, -0.06, 1.8, 0.85],
+  [-5.6, 0.84, 0.54, -0.71, -0.05, 1.7, 0.95],
+  [-4.2, 1.02, 0.62, -0.82, -0.03, 1.8, 1.00],
+  [-2.8, 1.36, 0.68, -0.94, 0.00, 2.1, 1.15],
+  [-1.0, 1.60, 0.70, -1.10, 0.02, 2.5, 1.30],
+  [1.5, 1.70, 0.68, -1.14, 0.03, 2.6, 1.30],
+  [4.0, 1.72, 0.62, -1.02, 0.03, 2.6, 1.30],
+  [6.2, 1.66, 0.52, -0.79, 0.03, 2.6, 1.30],
   [7.6, 1.50, 0.42, -0.60, 0.02, 2.6, 1.30],
   [8.3, 1.40, 0.36, -0.52, 0.02, 2.6, 1.30],
 ];
@@ -47,7 +48,7 @@ const stabAt = sign => F.sections(sign, [[1.3, 6.5, 8.9, STAB_Y, 0.04], [3.7, 8.
 const finAt = () => F.finSections(1, [0, 0.32], 0, [[-0.35, 3.5, 8.3, 0.045], [0, 3.9, 8.3, 0.045], [3.0, 7.3, 9.1, 0.035], [3.1, 7.6, 9.05, 0.03]]);
 const RUDDER = { a: 0.5, b: 2.7, frac: st => 1 - lerp(1.0, 0.6, st.s / 3.0) / K.chordOf(st) };
 const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.95, 7.2, 8.3, 0.035], [1.0, 7.4, 8.28, 0.03]]);
-const CHIN = { y: -0.86, half: [0.72, 0.38], lip: -4.1 };
+const CHIN = { y: -0.88, half: [0.74, 0.42], lip: -4.1 };
 const BRAKE = { z0: 0.9, z1: 3.1, half: 0.4 };
 const SLAT = { a: 3.0, b: 6.2, frac: 0.15, under: 0.08, lift: 0.008, thick: 0.01 };
 const RAILS = [3.6, 5.0], TIP_RAIL = [6.6, -0.03];
@@ -106,7 +107,7 @@ export function* steps({ far = false } = {}) {
   const it = K.intake({
     join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, CHIN.y], half: CHIN.half, square: 0.4, lean: 0, rakeFrom: [0, CHIN.y + CHIN.half[1]], rake: [0, 0.55], belly: BODY.bottomY, uv: F.uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
     outer: far ? [[1.6, 0.03, 0], [-1.6, 1.0, 0.2], [CHIN.lip, 0.98, 1]]
-      : [[2.6, 0.03, 0], [1.4, 0.55, 0], [0.2, 0.92, 0], [-1.6, 1.04, 0.2], [-3.2, 1.02, 0.6], [-4.0, 1.0, 1], [-4.08, 0.985, 1], [CHIN.lip, 0.95, 1], [-4.05, 0.915, 1], [-3.8, 0.9, 0.9]],
+      : [[3.6, 0.1, 0], [2.4, 0.55, 0], [0.8, 0.9, 0], [-1.4, 1.02, 0.2], [-3.2, 1.02, 0.6], [-4.0, 1.0, 1], [-4.08, 0.985, 1], [CHIN.lip, 0.95, 1], [-4.05, 0.915, 1], [-3.8, 0.9, 0.9]],
     duct: far ? [[CHIN.lip + 0.02, 0.93, 1], [CHIN.lip + 0.1, 0.03, 1]] : [[-3.8, 0.9, 0.9], [-3.2, 0.86, 0.6], [-2.6, 0.8, 0.3], [-2.0, 0.7, 0.1], [-1.9, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);
@@ -124,10 +125,10 @@ export function* steps({ far = false } = {}) {
     dark.push(d.well);
     F.mover(out, 'brake', d.panel, origin, [1, 0, 0], { brake: -50 * DEG, max: 55 * DEG });
     skin.push(can.fairing);
-    // a slim fairing between the two jet pipes, out to the very tail
-    skin.push(K.pod({ x: 0, y: 0.08, rx: 0.1, ry: 0.26, n: 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.8, 0.05], [7.4, 0.9], [8.6, 1], [9.5, 0.7], [9.9, 0.05]] }));
+    // the body closing between the two jet pipes, to a flat edge at the very tail
+    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.47, start: 8.0, exit: EXIT_Z, z0: TAIL_Z, z1: 9.6, uvTop: F.uvTop, uvBottom: F.uvBottom }));
     dark.push(...K.probes(BODY, [-8.3]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.28), x1: s * (ENGINE_X + 0.32), z: 5.6, rake: 0.15, skinY: BODY.topY })),
-    K.pitot([0, 0, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
+    K.pitot([0, -0.12, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
       F.barrel(0.42, 0.3, -7.85, -6.3, 0.028, 8));          // the gun's port in the right strake; a fixed refuelling probe beside the nose
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }

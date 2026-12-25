@@ -16,10 +16,10 @@ const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 // ---- the pod
 const KEYS = [
   // z      w     yt     yb     yc     a    b
-  [-5.8, 0.02, 0.02, -0.02, 0.00, 2.0, 0.75],
-  [-5.3, 0.14, 0.10, -0.12, -0.01, 2.0, 0.75],
-  [-4.5, 0.32, 0.24, -0.30, -0.02, 2.0, 0.80],
-  [-3.5, 0.50, 0.38, -0.48, -0.03, 2.1, 0.85],
+  [-5.8, 0.02, -0.06, -0.10, -0.08, 2.0, 0.75],
+  [-5.3, 0.18, 0.06, -0.20, -0.07, 2.0, 0.75],
+  [-4.5, 0.36, 0.23, -0.36, -0.05, 2.0, 0.80],
+  [-3.5, 0.51, 0.38, -0.50, -0.04, 2.1, 0.85],
   [-2.4, 0.62, 0.48, -0.62, -0.03, 2.3, 0.85],
   [-1.2, 0.74, 0.56, -0.70, -0.02, 2.6, 0.80],
   [0.0, 0.80, 0.60, -0.72, 0.00, 2.8, 0.75],
@@ -39,7 +39,7 @@ const wingAt = sign => x => {
   return st;
 };
 const AILERON = { a: 3.0, b: 4.6 }, FLAP = { a: 0.98, b: 1.72 };
-const BOOM = s => ({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] });
+const BOOM = s => ({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, stations: [[-2.9, 0.04], [-2.55, 0.34], [-1.8, 0.74], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] });
 // the tail: from each boom end (x 2.0) a surface leans in to meet the other on the middle line, APEX_Y up
 const FIN_Y = 0.02, APEX_Y = 1.78, LEAN = Math.atan2(BOOM_X, APEX_Y - FIN_Y), FIN_L = Math.hypot(BOOM_X, APEX_Y - FIN_Y);
 const RUDDERVATOR = { a: 0.35, b: FIN_L - 0.32 };
@@ -102,7 +102,7 @@ export function* steps({ far = false } = {}) {
     yield;
     const it = K.intake({
       join: far ? null : { body: BODY, inner: 180, r: 0.1 }, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], square: 0.6, lean: 0.02, rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
-      outer: far ? [[-1.85, 1.0, 1], [0.5, 0.5, 0]] : [[0.5, 0.5, 0], [-0.3, 0.88, 0], [-1.0, 1.02, 0.3], [-1.5, 1.01, 0.7], [-1.82, 1.0, 1], [-1.89, 0.985, 1], [-1.91, 0.95, 1], [-1.87, 0.9, 1], [-1.7, 0.88, 0.9]],
+      outer: far ? [[-1.85, 1.0, 1], [0.5, 0.5, 0]] : [[1.9, 0.25, 0], [0.9, 0.72, 0], [-0.4, 0.99, 0.1], [-1.5, 1.01, 0.7], [-1.82, 1.0, 1], [-1.89, 0.985, 1], [-1.91, 0.95, 1], [-1.87, 0.9, 1], [-1.7, 0.88, 0.9]],
       duct: far ? [[-1.86, 0.95, 1], [-1.8, 0.03, 1]] : [[-1.7, 0.88, 0.9], [-1.3, 0.84, 0.5], [-0.9, 0.74, 0.2], [-0.6, 0.6, 0], [-0.5, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
@@ -147,7 +147,7 @@ export function* steps({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-5.1, -4.8]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.16, x1: s * 0.46, z: 1.2, n: 4, rake: 0.12, skinY: topY })),
-    K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
+    K.pitot([0, -0.08, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

@@ -1,26 +1,27 @@
 # Flyable aircraft: the contract (the lead's file)
 
-The owner asked for nine aircraft to fly and for them to be "hyper realistic in look and feel". Four bots work on
-them at once, so this page says exactly where one bot's work ends and the next begins. `tools/aircrafttest.node.mjs`
-checks every aircraft against it in plain Node: `node tools/aircrafttest.node.mjs <id>`.
+Ten aircraft to fly, asked to be "hyper realistic in look and feel". Several bots work on them at once, so this page says
+where one bot's work ends and the next begins. `tools/aircrafttest.node.mjs` checks every aircraft against it in plain
+Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as a model is in "The critic's list" below.
 
 ## One aircraft is two small files, already listed where they need to be
 
 | File | Holds | Owner |
 | --- | --- | --- |
-| `src/airframe-<id>.js` | plain data: name, price, flying numbers, armour, weapons (no 3D library: tests read it in Node) | HANGAR |
-| `src/aircraft/<id>.js` | `export function build({ far })`: the shape, made with the kit `src/airframe-kit.js` | JETS or FOES |
-| `src/airframes.js` | the table `AIRFRAMES` (all ten are in it) | HANGAR |
-| `src/aircraft/index.js` | `buildAircraft(id)`, `poseOf(model, input)`, `assembleAircraft(id, opts)`: every aircraft in one format | lead |
+| `src/airframe-<id>.js` | plain data: name, price, flying numbers, armour, weapons (no 3D library: tests read it in Node) | HANGAR (`vt70`: JETS) |
+| `src/aircraft/<id>.js` | `export function build({ far })`: the shape, made with the kit `src/airframe-kit.js`; the big forms JETS (round 12), the small parts DETAIL | JETS, DETAIL |
+| `src/airframes.js` | the table `AIRFRAMES` (all ten are in it), `forSale(a)`, `prizeOf(medal)` | JETS |
+| `src/aircraft/boattail.js` | `boatTail(...)`: the body closing to a flat edge between two jet pipes | JETS |
+| `src/aircraft/gear.js`, `stores.js`, `hurt.js` | undercarriage, wells and bay doors; missiles; damage | DETAIL |
+| `src/aircraft/index.js` | `buildAircraft(id)`, `poseOf(model, input)`, `assembleAircraft(id, opts)`: every aircraft in one format | JETS |
 | `src/jet.js`, `src/jet-paint.js`, `src/jet-mount.js`, `src/paint.js`, `src/textures.js` | mounting, materials, the painter, lights, flames, vapour (`docs/LOOK.md`) | LOOK |
-| `src/flight.js`, `src/cockpit.js`, `src/audio.js`, `src/hud.js` | how it flies, sounds and reads | FEEL |
+| `src/flight.js`, `src/cockpit.js`, `src/audio.js`, `src/hud.js` | how it flies, sounds and reads | SMOOTH, FOES, SOUND, HUD |
 
-The nine: `sf26` SF-26 Ashwing (the first jet; built in detail by `src/jet-detail.js`), `dl9` DL-9 Quickthorn and
-`st44` ST-44 Bulwark (still built from measurements by `src/airframe-shape.js`), and six new ones whose shape
-modules start as `export const build = null` (the game shows a stand-in until `build` is a function):
-`vg31` VG-31 Longreach (swing-wing interceptor), `bw52` BW-52 Broadleaf (flying-wing striker), `tb12` TB-12 Wishbone
-(twin-boom light fighter): JETS. `fs17` FS-17 Switchback (forward-swept fighter), `aj8` AJ-8 Ironbark (straight-wing
-attack jet), `cj3` CJ-3 Pennant (early swept-wing jet, intake in the nose): FOES.
+The ten: `sf26` SF-26 Ashwing (the first jet; `src/jet-detail.js`), `dl9` DL-9 Quickthorn (tailless delta), `st44` ST-44
+Bulwark (heavy two-seater), `cj3` CJ-3 Pennant (early swept-wing jet, intake in the nose), `tb12` TB-12 Wishbone (twin-boom
+light fighter), `aj8` AJ-8 Ironbark (straight-wing attack jet), `vg31` VG-31 Longreach (swing-wing interceptor), `fs17` FS-17
+Switchback (forward-swept fighter), `bw52` BW-52 Broadleaf (flying-wing striker), `vt70` VT-70 Wolfsbane (the prize).
+(`src/airframe-shape.js` still builds the two oldest from measurements for `{ old: true }`.)
 Every one is an invented design with an invented name: realistic, never a copy of a real aircraft, no real names,
 makers, air forces or insignia.
 
@@ -34,7 +35,8 @@ gives it) and `price: Infinity`, so nothing that has not heard of prizes can sel
 body, cropped-diamond foreplanes on that edge, a wing set far back, and no fin: the outer end of each wing hangs down 42
 degrees and turns whole, for yaw and as the air brake. Two flat pipes, each with an upper and a lower paddle between
 fixed cheeks: both up to raise the nose, one side against the other to roll, a little apart in full burner.
-15,200 triangles without its gear (19,240 with), ten movers beside the gear, no texture and no material of its own.
+Ten movers beside the gear and doors, no texture and no material of its own. Since round 12 its four missiles are inside,
+in two bays one behind the other in the flat tunnel between the ducts (`BAYS`): the short pair ahead, the long pair behind.
 
 **Pipes that steer.** `anchors.steer` names, for each flame, the movers it follows (`[['paddleUpR', 'paddleDownR'],
 [...]]`); `steerFlame(model, pose, i, thing)` in `src/aircraft/index.js` puts the flame where they point it, and leaves any
@@ -64,6 +66,39 @@ fast (every hard turn costs it more speed than any other), or who means to be hi
 
 It also has the ninth armour of ten (0.78), the ninth load (38 missiles, specials a quarter down) and a slightly better gun.
 
+## The critic's list (round 12): what gives each one away as a model, beside photographs
+
+Looked at beside `/home/claude/run/shots/refs-sheet.jpg` from the nose, the tail, the side, 20 m behind and below. What lies in
+the big forms was mended in round 12; the rest is for the part named. Worst first.
+
+Mended:
+1. **From behind, a black wall between the two pipes with a thin dart in front of it** (`st44 vg31 fs17 aj8 bw52 vt70`): the body now
+   closes there to a flat edge, hollowed round the pipes (`src/aircraft/boattail.js`). This is the side the player looks at.
+2. **Intakes like scoops screwed to a finished body.** In a photograph the trunk IS the body behind the mouth. FS-17: one chin
+   mouth, now a seventh bigger, and the belly goes on from its lower lip.
+3. VT-70: the same for its two cheeks, whose trunks now run back to the pipes.
+4. VG-31: a shovel under a belly that sagged like a boat's; the mouth is deeper and the belly runs level from it.
+5. ST-44: two ears that stopped after 3 m; they now run 6 m along a squarer shoulder.
+6. TB-12 and 7. DL-9: the same on the pod's shoulders, and on the back.
+8. AJ-8: a slab on the back that ended in a paper dart; it now sinks into a ridge that runs back between the tails.
+9. **Noses like needles**: straight cones on the middle line. Rounder, and drooped 8 to 14 cm at the tip, on `dl9 st44 vg31 fs17 tb12 vt70`.
+10. BW-52: two small stubs on a lumpy back that ended in a shoulder. Bigger mouths, long trunks, one even slope to the pipes.
+11. VG-31: blisters over the wing pivots like two eggs: two fifths lower and an eighth narrower.
+12. TB-12: boom noses like bombs, drawn out to a point; CJ-3: a sausage, given a waist behind the wing.
+
+Still there, in the big forms (JETS, DETAIL):
+- SF-26: numbers 1, 2 and 9 as well, and it is the one most seen. Its file was DETAIL's in round 12: the change is tried and ready as a
+  patch (report `r12-jets.md`). When it is in, take `sf26` out of the exception in `tools/boattailtest.node.mjs`.
+- One hood for all: every canopy is the same bubble at another size. The AJ-8 and CJ-3 want flat windscreen panes.
+- Tailplanes and fins are flat plates with a sharp tip corner all alike; real ones have a rounded or bevelled one.
+
+For DETAIL (small parts): the BW-52's pipes are round ones squashed: a real flying wing has a slot with a lip; the splitter plates
+want a row of bleed holes.
+For LOOK (skin): the inside of the pipe petals and the boat tails want heat staining that fades forward; radomes one shade off the
+body with a hard joint; the leading edges bare or a shade darker, as in the reference photographs.
+For LIGHT: pipes are near black even at noon and lose all their shape; seen from below at noon the belly is nearly black, where the
+sea would throw light up at it.
+
 ## To add another aircraft
 
 Its numbers `src/airframe-<id>.js` and one line in `src/airframes.js`; its shape `src/aircraft/<id>.js` and its id twice in
@@ -76,9 +111,14 @@ Everything else (hangar, record, friends' far shapes, sounds, weapons' rails) re
 
 Nose along -Z, right wing along +X, up +Y, metres, the aircraft's middle near the origin. Everything painted from
 the paint sheet must lie inside x -7.2 to 7.2 and z -10.5 to 10.5 (so: span at most 14.4 m, length at most 21 m),
-and a fin inside z 3.4 to 9.2 and at most 3.1 m tall (`uvTop`, `uvBottom`, `uvTail` in `src/jet-detail.js` are the
-sheet's layout: copy them). A pitot or aerial drawn dark may poke out. At most 16,000 triangles an aircraft, and up to 4,000 more for its undercarriage (the
-first jet in detail is 15,220); `build({ far: true })` may give a cheap one of about 600 with the same names.
+and a fin inside z 3.4 to 9.2 and at most 3.1 m tall (`uvTop`, `uvBottom`, `uvTail` in the kit are the sheet's layout). A
+pitot or aerial drawn dark may poke out. At most **32,000 triangles** for the player's own aircraft with its undercarriage
+and bays (now 25,000 to 31,500; the ST-44 and the SF-26 are nearest). `build({ far: true })` gives a cheap one of about 600
+with the same names, and a friend is thinned to **2,500** from the plain shape (`K.GRADE.plain`: `src/friend-shape.js`).
+Leave out small parts nobody sees from there while `far` or `K.GRADE.plain` is set, and `bays` always then.
+
+A shape may be built a part at a time while the game runs: write `export function* steps(opts)` with a `yield` after each
+few milliseconds of work and `export const build = K.whole(steps)`; `buildAhead(id)` in `src/aircraft/index.js` runs one step a call.
 
 ## What `build()` returns
 
@@ -119,6 +159,7 @@ A piece listed in `hinges` is a mover: it is mounted at `origin` and turned abou
 | `flap` | 0 to 1 | slow flight: flaps and slats out |
 | `thrust` | 0 to 1 | afterburner (nozzle petals, if they are movers) |
 | `gear` | 0 to 1 | undercarriage: 0 up with its doors shut, 1 down (round 6) |
+| `bay` | 0 to 1 | weapon bay doors: 0 shut, 1 open (round 11; `Inputs.openBay()` opens them for a shot and they shut by themselves) |
 
 You choose each drive's sign so the surface goes the right way, and you prove it by eye (below). To pitch up a
 tailplane's trailing edge goes UP, a foreplane's leading edge goes UP; to roll right the right aileron's trailing
@@ -140,11 +181,21 @@ Three things a drive or an anchor may also say (added after round 4, at the shap
   `src/aircraft/index.js` gives the place for a pose; a plain anchor comes back unchanged.
 `anchors.gear` (round 6) is where each wheel meets the ground with the gear down.
 
+### Weapon bays (round 11)
+
+A shape that carries missiles inside gives `out.bays = [{ x0, x1, z0, z1, deep }]`, each a box seen from above in the
+belly (`deep`: how far up it goes), and says of each rail in it `{ at: [x, y, z], bay: true, leave: [x, y, z] }`: `at` is where
+the missile hangs, `leave` where it is let go, at least 0.4 m below the skin. `src/aircraft/gear.js` cuts the skin, builds
+the well and two long doors a bay (`bayDoorL`, `bayDoorR`, `bayDoor1L`, ...) on the input `bay`, and keeps the wheels out of
+it. Shut, the skin is whole and nothing extra is drawn. The outermost pair of rails gets the short missile (2.9 m), the
+rest the long one (4.2 m, fins 0.6 m across): `tools/baytest.node.mjs` fails when one pokes out. With bays: SF-26 (one), BW-52 (two
+side by side), VT-70 (two in line). `flight.bay` holds them open for a replay.
+
 ### Anchors (all in the aircraft's own coordinates; `[x, y, z]` or `Vector3`)
 
 `eye` the pilot's eye (the cockpit view sits here: on the middle line, under the glass); `head` the middle of the
 helmet; `flames` where each afterburner flame starts, one an engine (at the nozzle's exit); `flameWide` the
-nozzle's width against the first jet's 0.66 m; `wingtipR`, `wingtipL` where vapour trails start; `lights: { right,
+nozzle's width against the first jet's 0.66 m; `steer` (optional) which movers each flame follows (see the tenth); `wingtipR`, `wingtipL` where vapour trails start; `lights: { right,
 left, tail, beacon }` navigation lights; `gun` the muzzle; `rails` where missiles leave from, in pairs.
 
 ### What the painter needs (`paint`)
@@ -161,7 +212,7 @@ cockpit opening the painter cuts out of the skin under the glass, `[x, z]` point
 is the first jet's); `more` (optional extra lines: `[{ pts: [[x, z], ...], closed: true, mirror: true }]`, for
 booms, a second tail, gloves, hinge lines of your movers). `src/airframe-dl9.js` shows a full `paint` block.
 
-## Undercarriage (round 6: `src/aircraft/gear.js`, the JETS bot's, for all nine)
+## Undercarriage (round 6: `src/aircraft/gear.js`, for all ten)
 
 `gearFor(id, shape)` returns the same kind of pieces a shape does, for the legs, wheels and doors: named
 geometries built round their own hinges, `hinges`, `drives` (every one on the input `gear`: 0 up with the doors
@@ -170,11 +221,12 @@ metal; `'tyre'` for tyres: matt black; until the drawing code knows those names 
 point their `uv` at the sheet's dark patch) and `anchors: { gear: [[x, y, z], ...] }`: where each wheel meets the
 ground with the gear down, at least three, the same `y` for all within 2 cm so the aircraft stands level, the
 main wheels behind the aircraft's middle and the nose wheel ahead of it. `shape` is what the aircraft's own
-`build()` returned (measure the belly from its `skin`). The drawing code may hide every mover driven only by
-`gear` while the gear is up, so nothing needs a real wheel well. A shape that brings `anchors.gear` itself is
+`build()` returned (measure the belly from its `skin`). The drawing code hides every mover driven only by
+`gear` while the gear is up; wheel wells are cut into the skin (round 11). After any change to a body run `tools/geartest.node.mjs`: it
+prints the `fold` to write into `SETS`. A shape that brings `anchors.gear` itself is
 left alone.
 
-## The view from the seat (round 6: `src/aircraft/cockpits.js`, the FOES bot's, for all nine)
+## The view from the seat (round 6: `src/aircraft/cockpits.js`, the FOES bot's, for all ten)
 
 `buildCockpit(id, model)` returns what the pilot sees inside, in the aircraft's own coordinates, built round
 `model.anchors.eye` (the pilot looks along -Z; everything within about 1.6 m of the eye), or `null`:
