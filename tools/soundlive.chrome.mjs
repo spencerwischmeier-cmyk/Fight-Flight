@@ -47,14 +47,16 @@ try {
     const o = s.loopState(); out.engine = { was, loop, now: s.kindName, name: o.outside.name, playing: o.outside.playing || o.inside.playing }; 
     // an ear by the sheds for three seconds, whatever the camera does: the airfield is heard, and nothing is left of it afterwards
     const B = g.scenery.base, shed = B.parts.find(p => p.kind === 'hangar'), up = s.update, cam = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, shed.x + 50, shed.y, shed.z, 1] } };
-    s.update = function (dt, h) { up.call(this, dt, { ...h, camera: cam }); }; for (let i = 0; i < 60 && ![...s.places.voices.values()].some(V => V.L.cur && V.L.level > 0.1); i++) await sleep(100);
-    out.field = [...s.places.voices].map(([q, V]) => `${q.name} (${V.L.name}) ${V.L.level.toFixed(2)}${V.L.cur ? '' : ' silent'}`); delete s.update; for (let i = 0; i < 50 && s.places.voices.size; i++) await sleep(100); out.left = s.places.voices.size;
+    s.update = function (dt, h) { up.call(this, dt, { ...h, camera: cam, view: 'chase', flight: Object.create(h.flight, { pos: { value: { x: shed.x + 70, y: shed.y, z: shed.z + 90 } }, spool: { value: 1 } }) }); }; for (let i = 0; i < 60 && ![...s.places.voices.values()].some(V => V.L.cur && V.L.level > 0.1); i++) await sleep(100);
+    await sleep(700); { const X = s.places.back; out.echo = X ? [X.d.delayTime.value, X.out.gain.value, s.places.rides?.length ?? 0] : null; }
+    out.field = [...s.places.voices].map(([q, V]) => `${q.name} (${V.L.name}) ${V.L.level.toFixed(2)}${V.L.cur ? '' : ' silent'}`); delete s.update; for (let i = 0; i < 50 && (s.places.voices.size || s.places.back); i++) await sleep(100); out.left = s.places.voices.size + (s.places.back ? 1 : 0);
     out.weigh = s.clips.weigh(); out.trace = s.trace.slice(0, 24); out.speed = g.flight.speed; return out;
   });
   check('the new effects are heard in the game', Object.values(R.heard).every(v => v > 0.02), JSON.stringify(R.heard));
   check('a duel\'s lines are here once its briefing has asked', R.packs.includes('rvWren') && R.lines > 3, `${R.lines} takes; packs ${R.packs}; made ready at ${R.half}`);
   check('another aircraft, another engine, and its loop plays', R.engine.now === 'growl' && R.engine.playing, JSON.stringify(R.engine));
   check('the airfield is heard by its sheds, and let go of', R.field.length > 0 && !/silent/.test(R.field[0]) && R.left === 0, R.field.join(', ') + `; left ${R.left}`);
+  check('the sheds throw the engine back, and four things drive about', !!R.echo && R.echo[0] > 0.03 && R.echo[1] > 0.1 && R.echo[2] === 4, JSON.stringify(R.echo));
   check('under the ceiling', R.weigh.most <= 36.1, JSON.stringify(R.weigh)); say('asked for:', R.trace.join(' '));
   check('no page errors', !errors.length);
 } catch (e) { check('ran to the end', false, String(e).slice(0, 300)); } finally { await browser.close(); server.close(); }
