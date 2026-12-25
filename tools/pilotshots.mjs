@@ -13,6 +13,10 @@ const S = {
   flares: { ...hud, out: out('flares'), skip: 70, eval: act('noon', ace('sf26', '#20242c', 60, 25, 420, 0.4, `if (n === 20) e.hp = e.maxHp * 0.25;`)) },
   run: { ...hud, out: out('run'), skip: 150, ...on(38), eval: act('noon', `if (!n) c.spawn(3, { kind: 'fighter', route: { from: ${43 / 90}, run: true, high: 110 }, hold: 99 }); f.pos.y = 120; f.pitch = 0; f.bank = 0;`) },
   ledge: { ...hud, out: out('ledge'), skip: 30, ...on(20), eval: act('noon', `if (!n) { const L = c.ledges({ least: 60 }).filter(l => l.t > 0.25 && l.t < 0.32).slice(0, 4); c.spawnSites(L.map(l => ({ kind: 'gun', x: l.x, z: l.z }))); }`) },
+  // round 12: one badly hurt running for home low over the sea; four bombers in their box; one who means to ram
+  home: { ...hud, out: `shots/r12-home.png`, skip: 150, eval: act('noon', `f.pos.y = 420; f.pitch = -0.02; f.bank = 0; if (!n) { const [e] = c.spawn(1, { distance: 700, height: 330 }); this.E = e; e.pos.copy(at(60, -120, 420)); e.fwd.copy(f.forward); e.hp = e.maxHp * 0.4; e.made = true; e.leaves = true; c.target = e; } if (n === 2) { const e = this.E; e.wound = 2; import('./src/wounded.js').then(m => m.goHome(c, e)); } if (n > 2 && this.E) { this.E.homeX = f.forward.x; this.E.homeZ = f.forward.z; c.target = this.E; }`) },
+  box: { ...hud, out: `shots/r12-box.png`, skip: 40, eval: act('dusk', `if (!n) { this.B = c.spawn(4, { kind: 'heavy', distance: 4000 }); const a = this.B[0].pos.clone(), g = at(-60, 40, 620); for (const e of this.B) { e.pos.sub(a).add(g); } c.target = this.B[2]; c.player.invuln = 99; }`) },
+  ram: { ...hud, out: `shots/r12-ram.png`, skip: 60, eval: act('noon', `if (!n) { const [e] = c.spawn(1, { distance: 2200 }); e.hp = e.maxHp * 0.4; e.made = true; e.wound = 2; c.target = e; e.pos.copy(at(120, 30, 1050)); e.fwd.copy(f.forward).negate(); import('./src/wounded.js').then(m => m.spite(c, e)); }`) },
 };
 const want = process.argv.slice(2);
 console.log(JSON.stringify(Object.entries(S).filter(([k]) => !want.length || want.includes(k)).map(([, v]) => v)));

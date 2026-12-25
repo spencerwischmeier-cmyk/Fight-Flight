@@ -6,9 +6,12 @@ The fight is `src/combat.js`; the thinking is in small files beside it that know
 | --- | --- |
 | `src/pilots.js` | the moves (`choose`, `begin`, `fly`), whose turn it is (`turnsStep`, `comeIn`, `goOut`), keeping apart (`apart`), the pair (`bracket`) |
 | `src/duels.js` | one named ace, in three parts (`spawnAce`) |
+| `src/wounded.js` | how a hurt jet flies, and what its pilot makes of it: home, or a ram |
+| `src/pairs.js` | two aces who work together (`spawnPair`) |
+| `src/cover.js` | a cloud to hide in, the sun to come out of |
 | `src/routes.js` | flying the gorge (`route`), ledges for guns |
 | `src/wingman.js` | whom a wingman goes for, the line of fire, what he says |
-| `src/big-foes.js` | the jammer and the gunship |
+| `src/big-foes.js` | the jammer, the gunship, bombers in their box |
 | `src/combat.js` | `_enemy`, `_friend`, `_move`, `_fly`, `_flow`, `_spawnWave`; `class Craft`, the fields of every jet |
 
 ## Whose turn it is (`TURNS`)
@@ -16,7 +19,27 @@ Of the fighters and aces after the player only one (Hard: two) presses him at a 
 fired, and then it breaks away. **That is the moment to turn on it.** The others go `'out'` to a gate round the player (`GATES`, the emptiest one it can
 reach, ahead of him by choice), come `'in'` from there, pass, and go out again. `''` is one still arriving, each pair out to its own side.
 Free flight sends four fighters or more as two flights from two sides. A jet after a friend (`e.prey`) or on a route has no turn.
+One who goes out may go up to where the sun stands instead (`SUN`, the seventh gate; skies dawn, noon, dusk, rainbow; one at a time) and comes down out of it: news `enemy:sun` (e).
+From behind the player a jet goes to its gate flat out; one that has only fallen in behind him is sent out again after four seconds.
 `apart()` nudges any two jets that would pass within about 170 m in the next second and a half, and keeps enemies 150 m off the player.
+
+## Hurt (`src/wounded.js`)
+`e.wound` is the stage hits.js shows (1 white trail, 2 black smoke, 3 fire and a dropping wing). `HURT` says what each leaves: at 2 three quarters of his turn, at 3 little more than half, less speed, a shake, a pull
+to the low wing (a named ace loses half as much). At stage 2 a fighter or an ace makes up his mind once (`MIND`, by level):
+- **home** (about half): low and smoking away from the player, `RUNNING` on his box, and the nearest whole friend comes at the player for him. Past 6,500 m he is driven off: half his points, news `driven` (e, points). The target
+  picker and the wingman take him last. **Only where he may leave**: free flight's waves, or `spawn(n, { leaves: true })`. A mission's enemies never do unless it says so (then listen for `driven`: it is not a `kill`).
+- **spite** (none on Easy, 14% Normal, 24% Hard): he flies straight at the player for up to 13 s, says so, cannot follow a hard turn and flies on straight for the last 430 m. A hit costs what a missile does.
+- else he fights on. News `enemy:home` (e), `enemy:cover` (who, whom), `enemy:spite` (e).
+
+## Two who work together (`src/pairs.js`)
+`const [a, b] = combat.spawnPair({ first: {...}, second: {...}, bearing, distance, height, hold })`: each takes what `spawnAce` takes, armour 280 unless said, and `alone: 'fury' | 'cold'`. Or `spawnAce({ ..., pair: true | {...} })`,
+which returns the first (`e.mate` is the other). `e.role`: the `'draw'` flies ahead of the player, the `'hunt'` goes out abeam and comes in from there; when it has fired, or the player turns on it, they change over.
+One down: the other is `'fury'` (fires sooner, turns harder) or `'cold'` (more flares, keeps off). Two plain aces sent together do it too.
+News: `pair:hunt` (who, the draw, `'left'` or `'right'`), `pair:swap` (new draw, new hunt), `pair:alone` (left, down, how). With a `voice` on either, nothing is said here: the words are yours.
+
+## Clouds, the box
+- Chased with a cloud within 3 km, a fighter (Normal, Hard) makes for it (`cloud` in `MOVES`, `nearCloud`), turns inside it and comes back from a gate. Cloud between two breaks every lock, both ways, so nothing comes out of it without its warning.
+- Bombers sent together fly in a box (`PLACES`), and all of them within 1,250 m shoot at whoever sits behind one (`covers`). One badly hurt falls behind; the leader down, the next leads.
 
 ## Duels
 `const e = combat.spawnAce({ name, tag, aircraft, paint, trick, second, last, skill, armour, flares, gun, route, voice, score, bearing, distance, height, hold })`
@@ -25,9 +48,11 @@ Free flight sends four fighters or more as two flights from two sides. A jet aft
 - Part 1: his trick. Part 2 (62% armour): the second as well, a little harder. Part 3 (27%): his last, once. **No hit carries him past the start of the next part**, and between
   parts he gets clear: for about 2.5 s (curtain 4) burning flares stop any lock and every missile after him is lost.
 - His flares are counted (`e.ace.flares`, 4 + skill uses). When they are gone nothing pulls a missile off him. From skill 3 he has a gun inside 850 m.
+- **His answer** (`aceAnswer`, `ANSWERS`, news `ace:answer` (e, style)): after 3.5 to 9 s of being followed without a lock of his own (by skill) he throws flares, gets clear and comes back at the player from far enough off that his missile is
+  a fair one: `over` (up and over the top), `low` (down to the water, back from below), `sun`, `cloud`, `stop` (brakes and comes round inside with the gun, every other time `low`), `toll` (a gun in his tail as well). By his aircraft, or say `style`.
 - `route: 'gorge'`: he is at home there: now and then (`ace:den`) he breaks off, makes for the nearest mouth and flies it end to end; then he fights in the open for 24 s or more.
 - News: `ace:phase` (e, 1 to 3, the new move; 1 comes from inside `spawnAce`, before it returns), `ace:flares` (e, left), `ace:down` (e, seconds), then the usual `kill`. `e.ace.voice` is yours.
-- The stand-in pilot, who never misses, needs about 32 / 38 / 41 s (Easy / Normal / Hard) at skill 3.
+- The stand-in pilot, who never misses, needs about 43 / 45 / 59 s (Easy / Normal / Hard) at skill 3. A middling one (`tools/rivalwatch.node.mjs`) needs 86 to 134 s for the six rivals on Normal and has 0.4 to 2 missiles a minute fired at him.
 - He is drawn from the friends' shapes in his own colour (`e.craft`, `e.tint`): 600 to 800 triangles far off, 2,500 close. One draw call.
 
 ## The gorge
@@ -46,4 +71,6 @@ same reason. In `_fly` do not call small functions with numbers: write the sum o
 
 ## Tools and checks
 - `node tools/pilotwatch.node.mjs [easy|normal|hard|all]`: ten fights a level from above (`shots/watch-<level>.png`) and what looks foolish, counted. Start here.
+- `node tools/rivalwatch.node.mjs [level|all] [middling|behind|poor|all] [fights]`: the six rivals against pilots who are not perfect: locks, missiles, hits, how long.
+- `node tools/pilotmindtest.node.mjs`: hurt jets, pairs, clouds, the sun, the box.
 - `node tools/dueltest.node.mjs`, `routetest`, `weaponmovetest`, `weaponwingtest`, `weaponfriendtest`: the checks. `tools/pilotshots.mjs`: staged pictures.
