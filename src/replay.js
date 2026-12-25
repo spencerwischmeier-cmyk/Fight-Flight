@@ -12,7 +12,7 @@ import { game, on } from './game.js';
 import { WORLD } from './textures.js';
 import { keep, giveBack } from './takeoff.js';
 import { Tape, listen, RATE, N, JETS, FOES, SHOTS, SURFACE, SF, PF, FF, RF, EV, HOW } from './tape.js';
-import { wheelSmoke } from './landing.js';
+import { wheelSmoke, lookFrom } from './landing.js';
 import { deckWay } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
@@ -510,7 +510,7 @@ export class Reel {
         this.cam.set(_a.x + ship.dx * u + ship.rx * v, ship.y + 1.9, _a.z + ship.dz * u + ship.rz * v);
         return;
       }
-      const sun = this.o.sun?.(), side = sun && sun.x * -_c.z + sun.z * _c.x < 0 ? -1 : 1;
+      const side = lookFrom(game.scenery?.base, _c.x, _c.z, this.o.sun?.());
       this.cam.copy(_a).addScaledVector(_c, here ? 38 : 6); const off = side * (this.aspect < 1 ? 44 : 27); this.cam.x += -_c.z * off; this.cam.z += _c.x * off;
       this.cam.y = (this.o.heightAt?.(this.cam.x, this.cam.z) ?? 0) + 2.1;
     } else if (view === 'target') {

@@ -38,6 +38,14 @@ export function way(base, heightAt) {
   return null;
 }
 
+// Which side of the runway to look from (1 the right, going the way dx, dz): the one the hangars stand on, so that hills and sea are
+// behind the aircraft and not a wall; the other when the sun is well round there and it would be only a dark shape.
+export function lookFrom(base, dx, dz, sun) {
+  const built = Number.isFinite(base?.heading) && dx * Math.cos(base.heading) + dz * Math.sin(base.heading) < 0 ? 1 : -1;      // (they stand at -v: src/base.js)
+  if (!sun) return built;
+  return (sun.x * -dz + sun.z * dx) * built / Math.max(0.1, Math.hypot(sun.x, sun.z)) < -0.5 ? -built : built;
+}
+
 // White smoke off the wheels as they spin up: the main wheels, or (front) the one under the nose. (The replay uses it too.)
 export function wheelSmoke(C, f, wheels, front, k = 1) {
   let z = Infinity; for (const w of wheels) z = Math.min(z, w.z ?? w[2]);
@@ -207,8 +215,6 @@ export function makeLanding(o) {
     const was = padWas; padWas = down;
     return down && !was;
   }
-  // the side of the runway the sun is on: what the camera sees from there is lit
-  const sunny = () => { const s = game.atmo?.sunDir, W = L.run.way; return s && s.x * W.rx + s.z * W.rz < 0 ? -1 : 1; };
   const tyres = (hard = 1) => {
     if (!sound.play?.('tyres', { pos: flight.pos, gain: 0.7 + 0.3 * hard, ref: 300 })) { sound.beep?.(1500, 0.1, 0.05 * hard, 'sawtooth', 0, 0.55); sound.beep?.(1900, 0.08, 0.035 * hard, 'sawtooth', 0.04, 0.6); sound.beep?.(74, 0.2, 0.22 * hard, 'sine', 0, 0.6); }
   };
@@ -237,7 +243,7 @@ export function makeLanding(o) {
       L.result = { landed: true, why: 'landed', pay, marks: m, rounds: A.gos, bounces: A.bounces, mode: why, at: A.deck ? 'carrier' : 'land' };
       game.progress?.earn?.(pay, 'landing');
       rings?.hide(); body()?.classList.add('rolling'); if (ui.bar) ui.bar.hidden = true;
-      shot = 1; near = sunny(); outside(); cut();
+      shot = 1; near = lookFrom(S()?.base, A.way.dx, A.way.dz, game.atmo?.sunDir); outside(); cut();
       if (ui.card) {
         put(ui.head, m.name); put(ui.pay, `+${pay}`);
         put(ui.rows, `Speed ${m.speed} · Line ${m.line} · ${m.wire ? `Wire ${m.wire}: ` : 'Softness '}${m.soft}${m.less ? ` · Second tries −${m.less}` : ''}`);
@@ -269,10 +275,11 @@ export function makeLanding(o) {
       spot(A.u + size.length * (0.75 - 0.38 * t), A.v * 0.4 + near * side, 1.5); AT.copy(f.pos); AT.y -= 0.7; fov = 36;
       looked = 0;
     } else {
-      // then from a fixed place at the runway's edge, a long lens as it comes up and rolls by
-      if (!looked) { looked = A.u + Math.min(170, Math.max(60, A.spd * 2.1)); cut(); }
-      spot(looked, near * (aspect < 1 ? 44 : 27), 2.1); AT.copy(f.pos); AT.y -= 0.3;
-      fov = clamp(2 * Math.atan(size.length * Math.max(0.52, 0.7 / aspect) / Math.max(12, camera.position.distanceTo(AT))) / DEG, 9, 78) / tall;
+      // then from ahead of it, low and a little to that side, giving ground more slowly than it comes on: the whole runway and the sea are behind it
+      if (!looked) { looked = 1; cut(); }
+      const t = A.since - 3.3, big = Math.max(size.length, size.span), d = big * 0.55 + big * (0.9 + 1.7 * Math.exp(-t / 3.2)) * (0.7 + 0.3 * tall);
+      spot(A.u + d, A.v * 0.5 + near * (big * 0.42 + 2 + 0.25 * t), 1.7); AT.copy(f.pos); AT.y -= 0.3;
+      fov = clamp(2 * Math.atan(big * Math.max(0.42, 0.62 / aspect) / Math.max(8, d - big * 0.2)) / DEG, 14, 78) / tall;
     }
     camera.up.set(0, 1, 0); camera.lookAt(AT);
     fov = clamp(fov * tall, 6, 82);

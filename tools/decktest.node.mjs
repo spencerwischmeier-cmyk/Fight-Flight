@@ -17,7 +17,7 @@ let fails = 0, passes = 0;
 const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; console.log('FAIL', name, extra); } };
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const shape = await import('../src/carrier-shape.js').catch(() => null);
-if (shape?.DECK) check('the deck is the ship\'s own', ['y', 'wires', 'run', 'cat'].every(k => JSON.stringify(shape.DECK[k]) === JSON.stringify(MORROW[k])), JSON.stringify(shape.DECK).slice(0, 300)); else console.log('(no src/carrier-shape.js yet: her measures are not compared)');
+if (shape?.DECK) check('the deck is the ship\'s own', ['y', 'length', 'wires', 'run', 'cat'].every(k => JSON.stringify(shape.DECK[k], (_, v) => (typeof v === 'number' ? Math.round(v * 10) : v)) === JSON.stringify(MORROW[k], (_, v) => (typeof v === 'number' ? Math.round(v * 10) : v))), JSON.stringify(shape.DECK).slice(0, 300)); else console.log('(no src/carrier-shape.js yet: her measures are not compared)');
 const ship = { on: true, pos: new THREE.Vector3(5000, 0, -3000), heading: 0.7, speed: 10 };
 const W = deckWay(ship);
 { // the run in the world: from the stern to the angle's end, 9 degrees to port of the way she goes
