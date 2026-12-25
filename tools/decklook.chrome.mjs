@@ -1,6 +1,6 @@
 // The ship on the real page: the catapult's three pictures, the way in, the trap, the replay of it. Pictures: shots/deck-*.jpg.
 // Nothing is waited for: the film and the landing are stepped to where each picture is wanted.
-// usage: node tools/decklook.chrome.mjs [what: cat,trap,replay,land] [sky]
+// usage: node tools/decklook.chrome.mjs [what: cat,trap,wire,replay,land,prove] [sky]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -49,9 +49,10 @@ try {
   const off = await page.evaluate(() => { const G = window.__game, c = G.carrier; return { on: G.takeoff.on, y: Math.round(G.flight.pos.y), v: Math.round(G.flight.speed), far: Math.round(Math.hypot(c.pos.x - G.flight.pos.x, c.pos.z - G.flight.pos.z)), dead: G.combat.player.dead, damage: G.combat.player.damage }; });
   check('and goes on from her bow', !off.on && off.far < 1500 && !off.dead && !off.damage, JSON.stringify(off));
   if (what.includes('cat')) await shot('after', 4);
-  if (what.includes('trap') || what.includes('replay')) {
+  if (what.some(w => /trap|wire|replay/.test(w))) {
     await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 90; i++) { G.replay.tape.tick(1 / 12, G.flight, G.combat); G.flight.update(1 / 12, { x: 0, y: 0.2, yaw: 0, boost: 0, brake: 0 }); } });      // (a little flight to look back on)
     await page.evaluate(() => { const L = window.__game.landing; L.offer({ why: 'free', at: 'carrier' }); L.begin(); });
+    if (what.includes('wire')) for (const [name, t] of [['touch', 0.12], ['wire', 0.9]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.pilot(A => A.phase === 'roll' && A.caught && A.since > A.caught + t), t))); await shot(name, 4); }
     if (what.includes('trap')) {
       await shot('begin', 4);
       console.log(JSON.stringify(await page.evaluate(() => window.pilot(A => A.dist < 700)))); await shot('in', 4);
@@ -71,8 +72,22 @@ try {
   }
   if (what.includes('replay') || what.includes('land')) {
     check('it can be seen again', await page.evaluate(() => { const b = document.getElementById('so-replay'); if (b.hidden) return false; b.click(); return window.__game.replay.on; }));
-    await page.evaluate(() => { const G = window.__game, R = G.replay, step = R.step; R.step = dt => step.call(R, Math.min(dt, 0.002)); window.to = t => { R._seek(t); return { view: R.view, t: +R.t.toFixed(1), ship: G.carrier?.on, gear: G.flight.gear, hook: G.flight.hook }; }; });
+    await page.evaluate(() => { const G = window.__game, R = G.replay, step = R.step; if (window.to) return; R.step = dt => step.call(R, Math.min(dt, 0.002)); window.to = t => { R._seek(t); return { view: R.view, t: +R.t.toFixed(1), ship: G.carrier?.on, gear: G.flight.gear, hook: G.flight.hook }; }; });
     for (const [name, t] of what.includes('land') ? [['re-land', 0.2], ['re-roll', 4.6]] : [['re-in', -1.2], ['re-wire', 1.2], ['re-stop', 3.4]]) { console.log(name, JSON.stringify(await page.evaluate(t => window.to(window.__game.replay.tape.touch + t), t))); await shot(name, 4); }
+  }
+  if (what.includes('prove')) {          // a proving flight, flown at its gates for a while and given up: the button on its card, and its gates in the replay
+    await page.evaluate(() => { const G = window.__game; if (G.replay.on) G.replay.leave?.(); G.missions.prove(); });
+    await draw(2);
+    const out = await page.evaluate(async () => {
+      const { emit } = await import('./src/game.js'), G = window.__game, f = G.flight, c = G.missions.course, inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0 }; let far = 0;
+      for (let i = 0; i < 1500 && G.started; i++) { const n = G.missions.course?.next ?? 0, g = (c?.course ?? c)?.gates?.[n]; if (g) { const dx = g[0] - f.pos.x, dz = g[2] - f.pos.z, dy = g[1] - f.pos.y, h = Math.atan2(-dx, -dz), d = Math.atan2(Math.sin(f.heading - h), Math.cos(f.heading - h)); inp.x = Math.max(-1, Math.min(1, d * 2)); inp.y = Math.max(-1, Math.min(1, (Math.atan2(dy, Math.hypot(dx, dz)) - f.pitch) * 3)); }
+        f.update(1 / 60, inp); G.combat.update(1 / 60, inp, i / 60); emit('tick', 1 / 60, inp, i / 60); far++; }
+      G.missions.course && emit('proving:end', { course: (c?.course ?? c)?.id }); if (G.started) G.end(); return { far, was: c && Object.keys(c).slice(0, 8) };
+    });
+    await draw(3); console.log('proving', JSON.stringify(out));
+    console.log('card', JSON.stringify(await page.evaluate(() => { const b = document.getElementById('pv-replay'), r = b.getBoundingClientRect(), c = document.getElementById('mission-prove'); return { hidden: b.hidden, card: c.hidden, course: window.__game.replay.tape.course, w: Math.round(r.width), h: Math.round(r.height), in: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top >= 0 }; }))); await shot('pv-card', 4);
+    check('a proving flight can be seen again', await page.evaluate(() => { const b = document.getElementById('pv-replay'); b.click(); return window.__game.replay.on; }));
+    console.log(JSON.stringify(await page.evaluate(() => window.to(window.__game.replay.from + 6)))); await shot('pv-replay', 4);
   }
 } catch (e) { fails++; console.log('FAIL', String(e).slice(0, 400)); }
 await browser.close(); server.close();
