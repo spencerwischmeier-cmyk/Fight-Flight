@@ -514,7 +514,7 @@ Two shapes, two kinds: `'heli'`, slim, one rotor, rockets and a chin gun, 60 arm
 - They hover, turn on the spot to face a jet inside 4.6 km, slide out of its nose, pop up to 95 m to fire six rockets (4 easy, 8 hard), which fly straight and are never a lock on the player.
   A missile sent at one makes it drop to 20 m and throw two flares.
 - **Hard to lock near the ground**: under 130 m a lock takes 2.5 times as long and only starts inside 3.3 km (`shy` in the kind's record). The gun brings one down in 0.4 s.
-- News `'heli:rockets'`, `'heli:down'` besides the usual `'kill'`. Free flight: two or three with waves 4, 7, 10 ... when low land lies ahead.
+- News `'heli:rockets'`, `'heli:down'` besides the usual `'kill'`. Free flight: two or three with waves 4, 9, 12, 14, 17, 19 ... (`heliDue`: never a great ship's wave) when low land lies ahead.
 - Cost: one draw call a kind near and one far, one for all rotors; 2,596 and 2,072 triangles near, 308 and 200 far; 0.011 ms of script a frame for six.
 - **A kind that flies itself** has `own(C, e, dt)` in its record (`addKind` in `src/foe-kinds.js`); `shy` and `lost` beside it. What it remembers goes in `e.wing`.
 

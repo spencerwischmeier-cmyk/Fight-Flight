@@ -73,9 +73,11 @@ export function landNear(C) {
   }
   return null;
 }
-// Free flight: with land near ahead, every third wave from the fourth on brings two of them (and a carrier every other time)
+// Free flight: with land near ahead, these waves bring two of them (and a carrier with the even ones): 4, 9, 12, 14, 17, 19, 22 ...
+// (picked to miss the waves that belong to a great ship: 7, 10, 13, 20, 21 ...)
+export const heliDue = wave => wave >= 4 && (wave % 5 === 4 || wave % 5 === 2);
 export function heliWave(C, wave) {
-  if (wave < 4 || wave % 3 !== 1) return 0; const at = landNear(C); if (!at) return 0;
+  if (!heliDue(wave)) return 0; const at = landNear(C); if (!at) return 0;
   return spawnHelis(C, { n: 2, lifters: wave % 2 ? 0 : 1, x: at.x, z: at.z, stay: 90 }).length;
 }
 

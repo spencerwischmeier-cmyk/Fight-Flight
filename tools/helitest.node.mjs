@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import { buildEnemyShape, buildRotor, ROTORS, ENEMY_LIMITS } from '../src/enemy-shapes.js';
-import { HELI, isHeli } from '../src/heli.js';
+import { HELI, isHeli, heliDue } from '../src/heli.js';
 
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, tri = g => g.index.count / 3; let fails = 0, passed = 0;
 const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
@@ -49,7 +49,8 @@ function fight(ground = land) {
   let top = 0, low = 1e9, wall = 1e9, jump = 0, gone = 0; const was = H.map(e => e.pos.clone()), from = H.map(e => e.pos.clone()); for (let i = 0; i < 60 * 120; i++) { g.step(1, far); H.forEach((e, k) => { const h = ground(e.pos.x, e.pos.z); top = Math.max(top, e.pos.y); low = Math.min(low, e.pos.y - Math.max(0, h)); jump = Math.max(jump, Math.abs(e.pos.y - was[k].y)); gone = Math.max(gone, e.pos.distanceTo(from[k])); was[k].copy(e.pos); for (const [x, z] of [[30, 0], [-30, 0], [0, 30], [0, -30]]) wall = Math.min(wall, e.pos.y - ground(e.pos.x + x, e.pos.z + z)); }); }
   check('two minutes between the walls: below the rim, never through rock', top < 330 && low > 6.9 && jump < 1.2 && gone > 1000, `${top.toFixed(0)} m at the most, ${low.toFixed(0)} m clear under, ${gone.toFixed(0)} m along, quickest climb ${(jump * 60).toFixed(0)} m/s, ${wall.toFixed(0)} m clear of the rock within 30 m`);
 }
-{ // free flight: near land every third wave from the fourth brings some, over open sea none do
+{ // free flight: near land some waves from the fourth bring them, over open sea none do
+  { const c = fight(land).combat, due = Array.from({ length: 30 }, (_, i) => i + 1).filter(w => heliDue(w) && ![c.fortress, c.cruiser, c.submarine].some(b => b.due(w))); check('helicopters come at least every fifth wave that is not a great ship\'s', due[0] === 4 && due.length >= 9 && due.every((w, i) => !i || w - due[i - 1] <= 5), due.join(' ')); }
   for (const [G, want] of [[land, true], [() => -50, false]]) { const g = fight(G), c = g.combat; c.setEnabled(true); c.wave = 3; c.waveTimer = 0.1; g.step(20, new THREE.Vector3(0, 1200, 0)); const n = c.enemies.filter(e => e.alive && isHeli(e)).length; check(want ? 'free flight, land near: helicopters with wave 4' : 'over open sea: none', want ? n >= 2 : n === 0, String(n)); }
   const g = fight(), c = g.combat; c.spawnHelis({ n: 4, lifters: 2 }); const cam = new THREE.PerspectiveCamera(); cam.position.set(0, 300, -4000); let best = 1e9; for (let b = 0; b < 20; b++) { const t = performance.now(); for (let i = 0; i < 60; i++) for (const e of c.enemies) if (e.alive) e.k.own(c, e, dt); best = Math.min(best, (performance.now() - t) / 60); } check('six of them: script a frame under 0.1 ms', best < 0.1, `${best.toFixed(3)} ms`);
 }
