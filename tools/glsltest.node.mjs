@@ -1,0 +1,34 @@
+// Do the sky's shaders compile? Asks the machine's own graphics library (Mesa, software), so it needs no browser and no queue.
+// usage: node tools/glsltest.node.mjs     (says so and stops, without failing, on a machine that has no such library)
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import * as THREE from 'three';
+import { Atmosphere } from '../src/atmosphere.js';
+import { World } from '../src/world.js';
+import { Storm } from '../src/storm.js';
+import { Trees } from '../src/trees.js';
+import { LAND_VERT, LAND_FRAG } from '../src/scenery.js';
+import { FS_VERT } from '../src/textures.js';
+const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl'); fs.mkdirSync(dir, { recursive: true });
+const exe = path.join(dir, 'check'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslcheck.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
+if (cc.status !== 0) { console.log('no compiler or no graphics library here: skipped'); process.exit(0); }
+const nothing = new Proxy({}, { get: () => () => null }), world = new World(nothing, new Atmosphere(), {}), args = [], u = value => ({ value });
+const defs = d => Object.entries(d ?? {}).map(([k, v]) => `#define ${k} ${v}\n`).join('');
+const put = (name, vert, frag) => { const f = path.join(dir, name.replace(/\W+/g, '-')); fs.writeFileSync(f + '.vert', vert); fs.writeFileSync(f + '.frag', frag); args.push(name, f + '.vert', f + '.frag'); };
+const top = '#version 300 es\n', vtop = top + '#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int; precision highp sampler3D;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec3 normal; in vec2 uv;\n';
+const ftop = top + '#define varying in\n#define texture2D texture\nprecision highp float; precision highp int; precision highp sampler3D;\nlayout(location = 0) out vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
+for (const [n, p] of [['clouds', world.cloudPass], ['clouds blended', world.accumPass], ['sky and sea', world.bgPass]]) put(n, top + FS_VERT, top + defs(p.material.defines) + p.material.fragmentShader);
+const three = (n, m) => put(n, vtop + defs(m.defines) + m.vertexShader, ftop + defs(m.defines) + m.fragmentShader);
+three('land', { vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
+const scene = new THREE.Scene(), shared = new Proxy({}, { get: (_, k) => u(null), has: () => true });
+new Storm({ scene, shared, world, heightAt: () => 0 });
+for (const m of scene.children) three(m.name, m.material);
+// two that are written inside their files with a few names filled in: the trees, and the jet's one-pixel question about the clouds
+const { COUNTRY_GLSL } = await import('../src/town.js'), { COMMON, CLOUD_FIELD } = await import('../src/shaders.js');
+const text = f => fs.readFileSync(path.join(root, 'src', f), 'utf8'), tr = text('trees.js'), known = tr.match(/^const RINGS = .*\nconst REACH = .*$/m)?.[0] ?? '';
+const lit = (src, n) => new Function('COUNTRY_GLSL', 'COMMON', 'CLOUD_FIELD', known + '\nreturn `' + src.match(new RegExp('const ' + n + ' = (?:/\\* glsl \\*/)?`([\\s\\S]*?)`;'))[1] + '`')(COUNTRY_GLSL, COMMON, CLOUD_FIELD);
+for (const [n, f] of [['trees', () => three('trees', { vertexShader: lit(tr, 'VERT'), fragmentShader: lit(tr, 'FRAG') })], ['the jet\'s look at the clouds', () => put('the jet\'s look at the clouds', top + FS_VERT, top + lit(text('jet.js'), 'PROBE_FRAG'))]]) {
+  try { f(); } catch (e) { console.log(`${n}: not looked at (${e.message})`); }
+}
+const r = spawnSync(exe, args, { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); process.stdout.write(r.stdout + r.stderr.split('\n').filter(l => !/MESA|libEGL/.test(l)).join('\n')); process.exit(r.status === 2 ? 0 : r.status ?? 0);
