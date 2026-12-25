@@ -21,6 +21,7 @@ import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { DUELS, RIVALS, RIVAL_LINES, lineOf, talk, badgeOf } from './mission-rivals.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
+import { TAIL } from './weapon-data.js';
 import { paintById } from './paint.js';
 import { rivalPaint } from './rival-paints.js';
 import { airframeById } from './airframes.js';       // (the table of aircraft: pure data, read for listFor)
@@ -90,6 +91,7 @@ const honours = () => game.combat?.honoursGoal === true;
 const spot = {};           // (used again for each group placed by the goal)
 // Places worth pointing at, for the display: the `at` of our 'mission:objective' news. The same few objects are
 // used again and kept up to date every frame, so whoever keeps the list has the ships where they are now.
+const softGuns = {};       // a bomber's tail gun at a share of its strength, by that share (a group's `guns`)
 const marks = [], markPool = Array.from({ length: 8 }, () => ({ x: 0, y: 0, z: 0, name: '' }));
 let told = null, tellT = 0;       // the objective as last sent out, and how long ago
 const medals = [];         // medals earned since this sortie began, for the debrief
@@ -137,6 +139,9 @@ const io = {
     const list = c.spawn(g.n, opts);
     for (const e of list) {
       if (g.hp && !knownKind(g.kind)) e.hp = g.hp;         // until the arsenal knows this kind, make it tougher by hand
+      if (g.loose) e.pack = 0;                          // (bombers that do not fly in a box: none covers another's tail)
+      if (g.guns) { const q = g.guns * (levelNow() === 'easy' ? 0.6 : 1); e.aft = softGuns[q] ??= { ...TAIL, gunHit: TAIL.gunHit * q }; }       // (gunners who hit less hard, in the first mission that has any)
+      else e.aft = null;
       if (g.tough > 0 && e.maxHp > 0) e.hp = e.maxHp = Math.round(e.maxHp * g.tough);      // a leader takes more than the rest
       if (opts.goal) { bombers.push(e); if (!honours()) faceGoal(e, opts.goal); }
       if (g.by === 'convoy' && g.kind !== 'gunship') drove?.hunt(e);               // (after the transports, until the player takes it on)
@@ -295,6 +300,7 @@ function station(g) {
   const all = h && [h.domes, h.sites, h.targets, h.posts, h.slots, h.parts].filter(Array.isArray).flat().map(x => x?.e ?? x).filter((e, i, l) => e?.pos && e.alive && e.site && l.indexOf(e) === i);
   if (!all?.length) return null;
   for (const e of all) {
+    if (g.soft && e.kind === 'dome') e.hp = e.maxHp = Math.round(e.maxHp * g.soft);       // (two or three missiles each: one good pass)
     targets.push(e); plots.set(e, { kind: e.kind, post: 'farwatch', yard: true });
     if (watch && !awake.has('farwatch')) sleep(e);
     if (SEES.has(e.kind)) dishes.push({ e, post: 'farwatch', x: 0, z: 0, live: true, clear: false });
@@ -938,7 +944,7 @@ function onTick(dt) {
   const phase = run.phase;
   run.update(dt, facts);
   if (!run) return;
-  if (run.phase !== phase) { via = 0; if (!watch && !run.mission.cruiser) mood(run.mission.phases[run.phase]?.mood ?? null); }
+  if (run.phase !== phase) { via = 0; if (run.phase === 1 && game.combat.station?.on) game.combat.station.quiet = false; if (!watch && !run.mission.cruiser) mood(run.mission.phases[run.phase]?.mood ?? null); }
   if (watch && !run.over) lowTick(dt);
   if (run?.mission.cruiser && !run.over) stalkTick();
   if (!run) return;
@@ -1095,6 +1101,7 @@ function onEnd() {
   if (r.mission.daily?.rule === 'guns') { game.combat?.setWeapon?.('standard'); if (lent) game.combat?.setSpecial?.(lent); }       // (the jet's own weapons again)
   spare = null;
   run = null; bombers.length = 0; cargo.length = 0; tied.length = 0; targets.length = 0; marks.length = 0; mates.length = 0; goal = null; told = null;
+  for (const e of game.combat?.enemies ?? []) if (e.aft) e.aft = null;
   mood(null); for (const e of plots.keys()) e.plain = false;
   if (ship) { game.carrier?.remove?.(); if (game.takeoff) game.takeoff.from = null; ship = false; }
   duo.list = []; duo.left = duo.down = 0;
@@ -1548,7 +1555,6 @@ export function install() {
   on('sub:part', p => { if (!run || run.over || !boat) return; boat.part(p.part?.k?.worth); run.part(p.part?.k?.score ?? 200, p.by); });
   on('sub:phase', p => { if (!run || run.over || !boat || p.phase !== 'falling') return; boat.news('down'); run.part(BROKEN, p.fortress?.by ?? null); });
   on('pair:hunt', (e, m, side) => pairSays('hunt', e, side)); on('pair:swap', e => pairSays('swap', e)); on('pair:alone', e => pairSays('alone', e));
-  on('station:dome', () => { if (run && !run.over && facts.kinds.dome > 0 && targets.filter(e => e.alive && e.kind === 'dome').length === 1) say('m14One', 6, 0.5, 6, 60); });
   on('winged:hit', () => { if (run && !run.over && boat) { boat.arrived(); leaked(); } });
   on('lightning', () => { if (run && !run.over && hunt) hunt.flash(); });
   on('hud', drawBeams);

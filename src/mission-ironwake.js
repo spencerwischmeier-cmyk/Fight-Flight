@@ -17,7 +17,7 @@ export const IRONWAKE = {
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -2000, y: 620, z: -31000, toward: { x: 14000, z: -18000 } } },
   // the ship, metres from the goal: where she is, her lap, how far her radar sees; the escorts' places beside her (right, ahead)
-  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.7, launcher: 0.7, radar: 0.6, engine: 0.65, core: 0.5 }, opens: 4 },
+  cruiser: { x: 14000, z: -18000, speed: 15, route: [{ x: 9000, z: -11500 }, { x: 15500, z: -8500 }, { x: 19000, z: -15000 }], sees: 9500, wakes: 900, escorts: [[-1500, 700], [1500, 300]], soft: { turret: 0.45, launcher: 0.45, radar: 0.45, engine: 0.45, core: 0.36 }, opens: 4 },
   calls: { win: 'm13Win' },
   phases: [
     {

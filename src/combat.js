@@ -1013,7 +1013,7 @@ export class Combat {
         e.cx = gx / h; e.cz = gz / h;
       } else if (dist > 15000 && !e.holdCourse) { const h = Math.hypot(toP.x, toP.z) || 1; e.cx = toP.x / h; e.cz = toP.z / h; }
       // its tail gun: short bursts at a jet close behind it, or behind its neighbour in the box
-      const near = dist < TAIL.gunRange && toP.dot(e.fwd) < TAIL.behind * dist, gun = near ? TAIL : COVERING;
+      const near = dist < TAIL.gunRange && toP.dot(e.fwd) < TAIL.behind * dist, gun = e.aft ?? (near ? TAIL : COVERING);       // (aft: a mission's own numbers for this one's tail gun)
       if ((near || covers(this, e, toP, dist, TAIL.gunRange, TAIL.behind)) && !P.dead && P.invuln <= 0) {
         if ((e.timer -= dt) < -1.5) e.timer = 1.1;
         if (e.timer > 0 && (e.gunT -= dt) <= 0) { e.gunT = gun.gunEvery; const tail = enemyAnchors(e.kind).tailGun; this._foeRound(tail ? placeOf(tail, e.quat, e.pos, _c) : _c.copy(e.pos).addScaledVector(e.fwd, -11 * e.size), gun); }          // (from the barrels in its tail)

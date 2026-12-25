@@ -69,6 +69,8 @@
 //                before it (fuel tanks take what stands within 130 m with them). The fight holds twelve.
 //                (in an escort, { by: 'convoy', run, side } places a group by the transports: `side` degrees right of the way
 //                they are going, `run` metres from the lead; it goes for them until the player takes it on)
+//                Bombers may be `loose` (they do not fly in a box, so none covers another's tail) and have `guns`: their tail guns at
+//                this share of their strength.
 //                A group of jets may have `tough`: its armour is multiplied by this (a leader).
 //                `unless: 'radar'`: they never come once that part of the ship is gone (whoever would have called them in)
 //     reinforce  { keep, n, every, first, hold, bearings, kinds }: while fewer than `keep` are in the sky, send n more
@@ -134,7 +136,7 @@ export const MISSIONS = [
     id: 'harrow-watch', name: 'Harrow Watch', place: 'Harrow', sky: 'overcast', kind: 'defence',
     blurb: 'Heavy bombers are making for the island base. Stop them.',
     brief: ['m2Brief1', 'm2Brief2'],
-    expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits: rockets and the gun work well up close.',
+    expect: 'Eight bombers in three waves, each with an escort. Bombers take a lot of hits, and there is a gun in every tail: come at them from the side, not from behind.',
     suits: { by: 'speed', text: 'Fast does well here: the bombers have a long start and there is a lot of sky to cross.' },
     lives: 4, par: 330, ranks: { S: 11700, A: 10200, B: 8000, easy: { S: 9850, A: 9300, B: 8000 }, hard: { S: 12900, A: 11000, B: 9000 } },
     goal: { island: 'Harrow', reach: 2600 },
@@ -145,15 +147,15 @@ export const MISSIONS = [
       {
         goal: 'Stop the bombers', plan: 'First wave: two bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 2, kind: 'heavy', run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
+        groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.5, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
         start: { toast: 'Bombers ahead, bound for Harrow', say: 'mHeavy' },
-        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 34, toast: 'Rockets and the gun work up close' }],
+        tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come at them from the side' }, { at: 40, toast: 'Rockets and the gun work up close' }],
         done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
       },
       {
         goal: 'Stop the second wave', plan: 'Second wave: three bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 3, kind: 'heavy', run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
+        groups: [{ n: 3, kind: 'heavy', loose: true, guns: 0.6, run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
         start: { toast: 'Second wave: three bombers', say: 'm2Second' },
         tips: [{ at: 7, toast: 'Use Target to find them' }],
         done: { toast: 'Second wave dealt with', say: 'mRearm' }, rest: 8,
@@ -162,7 +164,7 @@ export const MISSIONS = [
         goal: 'Stop the last wave', plan: 'Last wave: three bombers, an ace and two drones',
         objective: { type: 'protect' },
         groups: [
-          { n: 3, kind: 'heavy', run: 27000, side: -28, height: 3000 },
+          { n: 3, kind: 'heavy', loose: true, guns: 0.6, run: 27000, side: -28, height: 3000 },
           { n: 1, kind: 'ace', run: 25500, side: -26, height: 3300, hold: 10, hp: 160 },
           { n: 2, kind: 'drone', run: 25000, side: -30, height: 2800, hold: 10 },
         ],

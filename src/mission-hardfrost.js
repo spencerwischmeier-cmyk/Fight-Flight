@@ -1,7 +1,7 @@
 // "Hard Frost", the fourth of the extras: off the deck of the Morrow in the dark before dawn, low up the Long Sound at Hoarfell
 // (src/north.js), the two domes of the station at Farwatch, a pair of aces waiting over the glacier, and home to the ship as it gets light.
 // It is a low run (src/mission-low.js) with walls, as Needle's Eye is. The ship is `game.carrier`, the station the fight's
-// (`combat.spawnStation`, news 'station:dome'), the pair the fight's (`combat.spawnPair`): each has a stand-in here, so the mission
+// (`combat.spawnStation`, src/hideout-station.js; it speaks for itself from the second part on), the pair the fight's (`combat.spawnPair`): each has a stand-in here, so the mission
 // can be flown without any of them. Below the data are the few sums of it. No page in it: it runs in Node.
 import { SOUND } from './north.js';
 
@@ -17,13 +17,13 @@ export const HARDFROST = {
   expect: 'From a ship, in the dark. Low between the walls of the Long Sound their radar cannot see you, and the station sleeps: the first pass is free. Two aces wait behind it.',
   suits: { by: 'turn', text: 'One that turns well does best: two aces who work together are at the end of it.' },
   lives: 4, par: 330, ranks: { S: 9000, A: 7600, B: 5200 },
-  worth: { dome: 900, radar: 900, mast: 400, gun: 250, missile: 300, launcher: 300, fuel: 300, generator: 300, generators: 300 },
+  worth: { dome: 900, radar: 900, power: 300, mast: 250, fuel: 300, gun: 250, missile: 300 },
   goal: { island: 'Hoarfell', reach: 2600 },
   // the ship, metres from the goal; `heading` the way her bow points, toward the mouth of the Sound
   ship: { x: HOME.x, z: HOME.z, toward: { x: -3635, z: 2997 }, speed: 6 },
   from: 'carrier', home: 'carrier',
   start: { at: { x: -8300, y: 190, z: 6910, toward: { x: -3635, z: 2997 } } },       // (just off her bow)
-  low: { chase: { n: 2, kind: 'fighter', distance: 6000, height: 1300, hold: 9, bearings: [160, -160], most: 1 } },
+  low: { chase: { n: 1, kind: 'fighter', distance: 6000, height: 1300, hold: 9, bearings: [160, -160], most: 1 } },
   gorge: true,          // shot down in there, he is put back over the water, pointing along it
   calls: { seen: 'm14Seen', high: 'm14High', win: 'm14Win' },
   phases: [
@@ -33,10 +33,10 @@ export const HARDFROST = {
       to: { ...FARWATCH, y: 90, name: 'Farwatch' },
       via: [{ x: -5000, z: 4120, name: 'The Sound', near: 700 }, ...way(16, 76, 12, 'The Sound')],
       groups: [
-        { station: { calm: true, guns: 3, launchers: 2, radio: false }, sites: [
+        { station: { calm: true, guns: 2, launchers: 1, radio: false }, soft: 0.6, sites: [
           { kind: 'radar', x: PADS[0][0], z: PADS[0][1], exact: true, post: 'farwatch' }, { kind: 'radar', x: PADS[1][0], z: PADS[1][1], exact: true, post: 'farwatch' },
-          { kind: 'gun', x: 748, z: 458, exact: true, post: 'farwatch' }, { kind: 'gun', x: 986, z: 276, exact: true, post: 'farwatch' }, { kind: 'gun', x: 908, z: 318, exact: true, post: 'farwatch' },
-          { kind: 'missile', x: 773, z: 507, exact: true, post: 'farwatch' }, { kind: 'missile', x: 1044, z: 331, exact: true, post: 'farwatch' }, { kind: 'fuel', x: 894, z: 478, exact: true, post: 'farwatch' },
+          { kind: 'gun', x: 748, z: 458, exact: true, post: 'farwatch' }, { kind: 'gun', x: 986, z: 276, exact: true, post: 'farwatch' },
+          { kind: 'missile', x: 773, z: 507, exact: true, post: 'farwatch' }, { kind: 'fuel', x: 894, z: 478, exact: true, post: 'farwatch' },
         ] },
         // (two on patrol along the first half of the Sound, up and down; and a fat one with one beside it further in)
         { n: 2, helis: { n: 2, high: 85, hold: 9, path: [24, 32, 40, 48, 40, 32] }, kind: 'heli', at: 6, toast: 'Helicopters over the ice', say: 'm14Helis' },
@@ -44,7 +44,7 @@ export const HARDFROST = {
       ],
       start: { toast: 'Stay low and follow the marks', say: 'm14Go' },
       tips: [{ at: 16, toast: 'Helicopters: the gun is quickest' }],
-      done: { toast: 'Farwatch ahead', say: 'm14Station' }, rest: 0,
+      done: { toast: 'Farwatch: over the next headland', say: 'm14Station' }, rest: 0,
     },
     {
       goal: 'Bring down the domes', plan: 'Bring down both domes at Farwatch',
@@ -77,8 +77,8 @@ export const HARDFROST = {
 
 // The two of them. Flint shows himself, Tinder comes in from the side; `alone`: what each becomes without the other (src/pairs.js).
 export const PAIR = {
-  first: { name: 'Flint', tag: 'FLINT', aircraft: 'sf26', paint: '#2c343c', trick: 'over', skill: 3, armour: 230, alone: 'cold', voice: 'flint' },
-  second: { name: 'Tinder', tag: 'TINDER', aircraft: 'vg31', paint: '#b4532a', trick: 'cut', skill: 3, armour: 230, alone: 'fury', voice: 'tinder' },
+  first: { name: 'Flint', tag: 'FLINT', aircraft: 'sf26', paint: '#2c343c', trick: 'over', skill: 3, armour: 190, alone: 'cold', voice: 'flint' },
+  second: { name: 'Tinder', tag: 'TINDER', aircraft: 'vg31', paint: '#b4532a', trick: 'cut', skill: 3, armour: 190, alone: 'fury', voice: 'tinder' },
 };
 // What they say, by the fight's news of them: 'pair:hunt', 'pair:swap', 'pair:alone' (who it is about, by the name each was given).
 export function pairLine(news, name, side) {

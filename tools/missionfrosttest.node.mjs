@@ -71,7 +71,7 @@ function fly(n, who, from = null) {
   pilots.reset(); const fd = pilots.frost(), parts = []; let last = -1, low = 0, lowN = 0, t = 0, over = null;
   for (; t < 900 && game.started; t += dt) {
     const R = game.missions.run;
-    if (R && R.phase !== last) { last = R.phase; parts.push(clock(R.time)); }
+    if (R && R.phase !== last) { last = R.phase; parts.push(`${clock(R.time)}(${combat.player.losses})`); }
     if (!combat.player.dead) fd(); else Object.assign(inp, still);
     const s = skill.stick; inp.x *= s; inp.y *= s;
     flight.update(dt, inp);
@@ -89,7 +89,7 @@ function fly(n, who, from = null) {
 
 // ---- the data
 check('the fourth of the extras, and it hangs together', EXTRAS.at(-1) === HARDFROST && HARDFROST.phases.every(p => p.goal && p.plan && p.objective) && HARDFROST.from === 'carrier' && HARDFROST.home === 'carrier');
-const wants = [...HARDFROST.brief, ...Object.values(HARDFROST.calls), 'm14One', ...HARDFROST.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(x => x.say), ...(p.groups ?? []).map(g => g.say)]).filter(Boolean), ...['hunt', 'swap', 'alone'].flatMap(k => ['Flint', 'Tinder'].flatMap(n => ['left', 'right'].map(s => pairLine(k, n, s))))];
+const wants = [...HARDFROST.brief, ...Object.values(HARDFROST.calls), ...HARDFROST.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(x => x.say), ...(p.groups ?? []).map(g => g.say)]).filter(Boolean), ...['hunt', 'swap', 'alone'].flatMap(k => ['Flint', 'Tinder'].flatMap(n => ['left', 'right'].map(s => pairLine(k, n, s))))];
 check('every line it says has its words', wants.every(k => LINES[k]?.text), wants.filter(k => !LINES[k]));
 { const at = (x, z) => G(60480 + x, 9980 + z), S = HARDFROST.ship;
   let wet = true; for (let a = 0; a < 24; a++) for (const d of [0, 400, 1200, 2500]) if (at(S.x + Math.cos(a * 0.262) * d, S.z + Math.sin(a * 0.262) * d) > 0) wet = false;
