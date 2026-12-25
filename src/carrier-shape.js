@@ -15,7 +15,7 @@ export const DECK = {
   name: 'Morrow', length: 300, width: 76, y: 19, angle: ANGLE,          // angle: how far to port the landing run lies, radians
   run: { x0: 6, z0: 146, x1: 6 - 208 * TAN, z1: -62 }, half: 13,        // the landing run: from the stern, forward and to port; half its breadth
   cat: { x: 9, z: -44, end: { x: 9, z: -146 } }, shieldZ: -27,
-  wires: [104, 92, 80, 68],                                             // where each wire crosses the middle of the run
+  runHalfWidth: 13, wires: [104, 92, 80, 68],                                             // where each wire crosses the middle of the run
   ball: { x: -38, z: 20, y: 20.5 },
 };
 export const runX = z => DECK.run.x0 - (DECK.run.z0 - z) * TAN;         // the middle of the run at z

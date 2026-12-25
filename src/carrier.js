@@ -21,7 +21,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _l = new THREE.Vector3
 
 export class Carrier {
   constructor(combat, far, many) {
-    game.carrier = this; this.C = combat; this.on = false; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.heading = 0; this.speed = 0; this.deck = DECK; this.glide = 3.5 * DEG; this.shield = null;
+    game.carrier = this; this.name = DECK.name; this.C = combat; this.on = false; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.heading = 0; this.speed = 0; this.deck = DECK; this.glide = 3.5 * DEG; this.shield = null;
     this.body = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.quat = new THREE.Quaternion(); this.last = new THREE.Vector3(0, 1e6, 0); this.age = 0; this.up = 0; this.steam = -99; this.shot = 0; this.held = -1; this.hook = new THREE.Vector3(); this.hurtT = -9; this.easy = 0; this.thenT = 0;
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 };
     this.mat = fortressMaterial(far, this.life, this.lights, 2);          // (2: a deck to land on)

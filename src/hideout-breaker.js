@@ -3,6 +3,7 @@
 // a lane of broken ice behind it. This file is its numbers, its shape and the floes; the fleet (src/ships.js) draws and sinks it like any other.
 // Cost: one draw call for the ship and one for the floes, only while there is one.
 import * as THREE from 'three';
+import { game } from './game.js';
 import { SHIPS, SHIP_SCALE } from './weapon-data.js';
 import { part, finish, MAX_SHIPS } from './ships.js';
 
@@ -43,6 +44,8 @@ export class Breakers {
   }
   get meshes() { return [this.ship, this.floe]; }
   build() { if (this.built) return; this.built = true; this.ship.geometry = buildBreaker(); this.floe.geometry = buildFloe(); }
+  // Is this the water of the cold north? (within 26 km of the mouth of the Long Sound: a convoy there has an icebreaker for its escort)
+  cold(x, z) { const M = game.scenery?.north?.mouth; if (!M) return false; const W = 65536, w = d => d - Math.round(d / W) * W; return Math.hypot(w(x - M.x), w(z - M.z)) < 26000; }
   clear() { for (const f of this.list) f.on = false; this.any = false; this.floe.count = 0; this.floe.visible = this.ship.visible = false; }
   shift(v) { for (const f of this.list) { f.x += v.x; f.z += v.z; } }
   update(dt) {

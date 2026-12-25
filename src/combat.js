@@ -2130,7 +2130,9 @@ export class Combat {
       // the cargo ships sail in line and the escort keeps station beside them, on the side the jet is coming from
       const guide = CONVOY.indexOf('cargo'), out = (P.pos.x - x) * -hz + (P.pos.z - z) * hx > 0 ? 1 : -1;
       let cargo = 0;
-      const ships = this.spawnShips(CONVOY.map((kind, i) => {
+      const cold = this.breakers.cold(x, z);          // foes: (up north an icebreaker goes with them) end foes
+      const ships = this.spawnShips(CONVOY.map((sort, i) => {
+        const kind = sort === 'escort' && cold ? 'breaker' : sort;          // foes: end foes
         const st = kind === 'cargo' ? (cargo++ ? STATIONS.cargo2 : STATIONS.cargo) : STATIONS.escort;
         return { kind, x: x - hx * st[0] - hz * st[1] * out, z: z - hz * st[0] + hx * st[1] * out, heading: h, speed: SHIPS.cargo.speed, calm: true, follow: i === guide ? null : guide };
       }));

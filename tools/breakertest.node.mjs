@@ -1,6 +1,7 @@
 // The icebreaker in plain Node: its shape, how it sails, shoots and sinks in the real fight, and the ice it leaves.
 //   node tools/breakertest.node.mjs
 import * as THREE from 'three';
+import { game } from '../src/game.js';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import { SHIPS } from '../src/weapon-data.js';
@@ -22,5 +23,6 @@ const cam = new THREE.PerspectiveCamera(); cam.position.set(e.pos.x, 200, e.pos.
 { const v = new THREE.Vector3(65536, 0, 0), f = B.list.find(q => q.on), was = f.x; c.shift(v); check('the world wrapped round: the ice comes along', f.x === was + 65536); }
 { let t = 1e9; for (let q = 0; q < 6; q++) { const a = process.cpuUsage().user; for (let i = 0; i < 500; i++) { B.update(dt); B.draw(now); } t = Math.min(t, (process.cpuUsage().user - a) / 5e5); } check('script a frame', t < 0.12, `${t.toFixed(3)} ms with every floe`); }
 c._hitEnemy(e, 9999); step(60 * 30); check('sunk like any other', !e.alive && e.sink <= 0 && news.some(n => n[0] === 'kill'));
+c.reset(); { const kinds = () => { c.reset(); c.alarm = true; const L = c._convoy() ?? []; return L.map(q => q.kind).join(); }, warm = kinds(); game.scenery = { north: { mouth: { x: flight.pos.x + 3000, z: flight.pos.z } } }; const cold = kinds(); game.scenery = null; check('a convoy up north has one for its escort', /escort/.test(warm) && !/breaker/.test(warm) && /breaker/.test(cold) && !/escort/.test(cold), `${warm} | ${cold}`); }
 c.reset(); check('cleared away', !B.any && !B.floe.visible);
 console.log(`breaker: ${passed} passed, ${fails} failed`); process.exit(fails ? 1 : 0);
