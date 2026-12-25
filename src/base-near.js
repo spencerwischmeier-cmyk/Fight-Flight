@@ -182,7 +182,7 @@ export function nearJobs(B, field, ground, half) {
   // the shadows of what base-crew.js puts there and does not move (in the map; small soft ones go with each thing)
   for (const [, u, v, a, , inside] of PARKED) if (!inside) K.cast(u, v, 8.0, 1.1, 2.9, 1.1, a).cast(u - Math.cos(a) * 2.6, v - Math.sin(a) * 2.6, 2.4, 5.0, 2.4, 1.9, a).cast(u - Math.cos(a) * 6.6, v - Math.sin(a) * 6.6, 1.2, 1.7, 4.4, 1.8, a);
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
-  jobs.push(() => fireStation(K), () => shelter(K, 330, 98), () => shelter(K, 452, 98), () => clutter(K), ...fenceJobs(K));
+  jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => clutter(K), ...fenceJobs(K));
   return { jobs, casts: K.casts };
 }
 

@@ -345,13 +345,23 @@ null with `?islands=0`.
   lights toward the sea, blue along the taxiway, red on the tower, dome and tanks. Two draw calls in all.
 - `game.scenery.lighthouses` is `[{ island, x, y, z }]`: one on a headland of Harrow, Stonewake, Lantern Atoll and
   Kiln Head, each with a slow flash that shows from far off at night. `game.scenery.lamps` is how many lamps there are.
-- To add a building: a line in `PLAN`, a plain shape in `buildField` (`src/base.js`), a full one in `src/base-near.js`; lamps in `fieldLamps`.
+- To add a building: a line in `PLAN`, a plain shape in `buildField` (`src/base.js`), a full one in `src/base-near.js` or `base-yard.js`; lamps in `fieldLamps`.
 
-**Close to** (round 13, `src/base-near.js`). The player lands here and is filmed from the runway's edge at a man's height, so within 2,600 m (1,400 on "Smoothest") the plain shapes give way to one mesh of
-23,150 triangles, one draw call, no texture: three sheds with ribs, sliding doors and lit insides, the tower with its glass and gallery, the dome, tanks with stairs in a walled yard, huts, seven
-parked aircraft (the friends' far shapes on their wheels), lorries, tugs, fire engines, people, windsocks that move, signs, the lamps' stalks and gantries. It is made in 23 pieces, one a frame, on the title
-screen or when somebody comes within 11 km. What a face is made of is the fourth number of its colour (list at the top of the file; `CLOSE` in the land's shader): windows, glass, glossy paint,
-ribbed sheet metal, cloth. Keep it under 25,000 triangles and 65,536 corners, and keep everything but lamps 30 m from the runway's middle: the landing's cameras stand at 27 and 44 m.
+**Close to** (round 13). The player lands here and is filmed from the runway's edge at a man's height, so within 2,600 m (1,400 on "Smoothest") the plain shapes give way to:
+
+- **What stands** (`src/base-near.js`, details in `src/base-yard.js`, solids and colours in `src/base-yard-kit.js`): one mesh, one draw call, about 39,000 triangles. Sheds with trusses, strip lights, benches
+  and jacks inside, tower with a room one sees into, dome, tanks, huts, a fire station (95, -168), four shelters across the runway (u 86, 208, 330, 452, v 98; the first two shut), fence, gate and guard hut
+  (-341, -174). `renderOrder` 0.5, because its netting and clear glass (`CLEAR`) are blended over what is behind; clear glass must be made after what is in the room.
+- **Who and what moves** (`src/base-crew.js`, numbers only; `src/base-crew-mesh.js` draws it; vehicles in `src/base-yard-rides.js`): 29 people with ten joints each, 19 vehicles (three drive round the apron), ten parked
+  aircraft and one that taxies, the tower's radar, fourteen birds. Four draw calls: people and vehicles (53,000 triangles; from over 1,000 m only the vehicles), two kinds of aircraft (2,500 each, drawn as often as they stand
+  there), soft shadows. Everything hangs on rows of a table (`T`, 512 rows of 12 numbers, a float texture, 24 KB sent a frame), so moving a thing is `stand(T, row, u, y, v, turn)`. People and places are the lists at the top
+  (`PEOPLE`, `WALKING`, `STANDING`, `DRIVING`, `PARKED`); how somebody holds himself is a line in `POSES`. Their heads follow the player's aircraft within 420 m.
+- **The parked aircraft** are the game's own shapes folded down from 28,000 triangles: `node tools/parkedjets.mjs` writes `src/base-yard-jets.js`; run it again if `sf26` or `vg31` changes much.
+- **What a face is made of** is the fourth number of its colour (list at the top of `base-yard-kit.js`; the `CLOSE` part of the land's shader): photographs of corrugated steel, cast concrete and plating (`art/corrugated.webp`,
+  `wall`, `plating`, drawn down to 512 x 512: 4 MB; plain colour until they arrive or if they never do), windows with frames and blinds, glass, paint with panel lines, cloth, netting, beacons. The masts, the lamps over the
+  doors and the strip lights throw their light on all of it (`yardLight`).
+- Everything is made a piece a frame on the title screen (about 95 pieces) or within 11 km. Budget: 40,000 triangles for what stands, 96,000 with every aircraft for what moves (both tested). Keep everything but lamps 30 m from the
+  runway's middle (24 m for people): the landing's cameras stand at 27 and 44 m. "Smoothest" draws people, vehicles and aircraft within 700 m only, moves them 20 times a second and leaves their shadows out.
 
 - **The ground** (`BASE` in the land's shader): slabs of 7.5 by 5.5 m with tarred joints, rubber where wheels come down, the runway's numbers (`FIELD.names`, 05 and 23: tested against the
   compass), oil, yellow lines, grass mown in strips, a sheen of low sky along the paving, pools of lamplight after dark. Four to six texture reads a pixel, only on the field itself, where the woods, farms and roads are not asked about any more: drawn in software it takes as long as the bare field did before.

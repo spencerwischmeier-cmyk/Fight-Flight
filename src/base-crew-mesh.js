@@ -19,7 +19,7 @@ function loadPictures() {
 export const yardLook = field => ({ ...pictures, uFieldAt: { value: new THREE.Vector4(field.x, field.z, field.ax, field.az) }, uFieldY: { value: field.height } });
 
 // A soft dark patch under each thing, and with the sun up a streak away from it; they go where the things go.
-const SHADE_VERT = /* glsl */`
+export const SHADE_VERT = /* glsl */`
 attribute vec4 aAt; attribute vec4 aSize;                    // u, v, turn, strength; half length, half width, height
 uniform vec4 uFieldAt; uniform float uFieldY; uniform vec3 uSun;       // the way to the sun along u and v, the tangent of its height
 varying vec2 vAt; varying vec2 vHalf; varying float vKind, vK;
@@ -35,7 +35,7 @@ void main() {
   w.xz = cameraPosition.xz + mod(w.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
-const SHADE_FRAG = /* glsl */`
+export const SHADE_FRAG = /* glsl */`
 varying vec2 vAt; varying vec2 vHalf; varying float vKind, vK;
 void main() {
   float a;
@@ -56,14 +56,13 @@ export function installCrew({ scene, look, field, sun }) {
   const life = mesh('airfield crew', {}), jets = Object.fromEntries(Object.keys(C.jets).map(id => [id, mesh('parked ' + id, { MANY: 1 }, true)]));
   // the corners into the graphics chip's lists: 32 bytes each
   const fill = (m, B, rows) => {
-    const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, nor = new Int8Array(n * 4), sh = new Uint8Array(n * 4), tint = new Float32Array(B.tint);
-    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(clampUnit(B.nor[i * 3 + k]) * 127);
+    const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? pack(B), sh = new Uint8Array(n * 4);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(tint, 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(new Uint16Array(B.bone), 1)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx), 1));
     if (rows) { g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(rows), 2)); g.instanceCount = rows.length / 2; }
     m.geometry.dispose(); m.geometry = g; m.userData.dim = Float32Array.from(B.dim); B.pos.length = B.nor.length = B.tint.length = B.idx.length = B.dim.length = B.bone.length = 0; dress(m);
   };
-  const clampUnit = x => Math.min(1, Math.max(-1, x));
+  const clampUnit = x => Math.min(1, Math.max(-1, x)), pack = B => { const n = B.pos.length / 3, nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(clampUnit(B.nor[i * 3 + k]) * 127); return { nor, tint: new Float32Array(B.tint) }; };
   const dress = m => { const a = m.geometry.attributes.aShade, d = m.userData.dim; if (!d) return; for (let i = 0; i < d.length; i++) { a.array[i * 4] = d[i] > 0.98 ? light[0] * 255 : 0; a.array[i * 4 + 1] = d[i] * light[1] * 255; } a.needsUpdate = true; };
   // the shadows
   const S = new THREE.InstancedBufferGeometry(), n = C.shadows.length, at = new Float32Array(n * 4), size = new Float32Array(n * 4), sunAt = { value: new THREE.Vector3(1, 0, 0.02) };
@@ -72,7 +71,7 @@ export function installCrew({ scene, look, field, sun }) {
   const under = new THREE.Mesh(S, new THREE.ShaderMaterial({ uniforms: { uFieldAt: own.uFieldAt, uFieldY: own.uFieldY, uSun: sunAt }, vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
   under.name = 'crew shadows'; under.renderOrder = 1; under.frustumCulled = false; under.visible = false; scene.add(under);
-  const tasks = [...C.jobs, () => fill(life, C.life), ...Object.keys(jets).map(id => () => fill(jets[id], C.jets[id].B, C.jets[id].list.flatMap(q => [q.row, q.inside ? 1 : 0]))), () => { ready = true; loadPictures(); }];
+  const tasks = [...C.jobs, () => { C.life.ready = pack(C.life); }, () => fill(life, C.life), ...Object.keys(jets).map(id => () => fill(jets[id], C.jets[id].B, C.jets[id].list.flatMap(q => [q.row, q.inside ? 1 : 0]))), () => { ready = true; loadPictures(); }];
   return {
     tasks,
     // the hills' shadow and the sky's share where they stand, 0 to 1, and where the sun is

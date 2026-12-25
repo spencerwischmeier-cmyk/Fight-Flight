@@ -24,7 +24,8 @@ for (const [n, p] of [['clouds', world.cloudPass], ['clouds blended', world.accu
 const three = (n, m) => put(n, vtop + defs(m.defines) + m.vertexShader, ftop + defs(m.defines) + m.fragmentShader);
 three('land', { vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
 three('lamps', { vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG }); three('boats and birds', { vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG }); three('wakes and smoke', { vertexShader: SOFT_VERT, fragmentShader: SOFT_FRAG });
-for (const [n, d] of [['the gorge', { GORGE: 1 }], ['the north', { NORTH: 1 }], ['built things', { STRUCT: 1 }], ['a town\'s country', { TOWN: 1 }], ['town and airfield', { TOWN: 1, BASE: 1 }], ['the airfield close to', { STRUCT: 1, CLOSE: 1 }]]) three(n, { defines: d, vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
+for (const [n, d] of [['the gorge', { GORGE: 1 }], ['the north', { NORTH: 1 }], ['built things', { STRUCT: 1 }], ['a town\'s country', { TOWN: 1 }], ['town and airfield', { TOWN: 1, BASE: 1 }], ['the airfield close to', { STRUCT: 1, CLOSE: 1 }], ['the airfield\'s crew', { STRUCT: 1, CLOSE: 1, MOVES: 1 }], ['parked aircraft', { STRUCT: 1, CLOSE: 1, MOVES: 1, MANY: 1 }]]) three(n, { defines: d, vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
+{ const { SHADE_VERT, SHADE_FRAG } = await import('../src/base-crew-mesh.js'); three('the crew\'s shadows', { vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG }); }
 three('drift ice', { vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG });
 const scene = new THREE.Scene(), shared = new Proxy({}, { get: (_, k) => u(null), has: () => true });
 new Storm({ scene, shared, world, heightAt: () => 0 });
