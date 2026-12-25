@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { deflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
-const SRC = process.argv[4] ?? new URL('../src', import.meta.url).pathname;
+const SRC = process.argv[4]?.includes('/') ? process.argv[4] : new URL('../src', import.meta.url).pathname;
 const { Flight } = await import(`${SRC}/flight.js`);
 const { Combat, PLAYER_TARGET } = await import(`${SRC}/combat.js`);
 const { buildIslands, heightAt } = await import(`${SRC}/island-shape.js`);

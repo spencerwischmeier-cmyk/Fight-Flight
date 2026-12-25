@@ -167,17 +167,18 @@ for (const level of ['easy', 'normal', 'hard']) {
   const s = o => ({ dist: 1500, off: 0, nose: 0, same: 0, closing: 0, locked: false, hurt: 1, speed: 285, high: 2500, friend: null, ...o }), hard = PILOTS.hard.know, e = { trick: '' };
   check('each move has its reason', choose(e, s({ locked: true, nose: 0.95 }), hard) === 'break' && choose(e, s({ locked: true, nose: 0.95, friend: {} }), hard) === 'drag' && choose(e, s({ nose: 0.9, same: 0.8, dist: 800 }), hard) === 'scissors'
     && choose(e, s({ speed: 170 }), hard) === 'dive' && choose(e, s({ off: 0.8, closing: 90 }), hard) === 'yoyo' && choose(e, s({}), hard) === '' && choose({ trick: 'cut' }, s({ nose: 0.9, dist: 900 }), hard) === 'cut');
-  check('easy pilots know two moves, hard ones all, and easy ones wait longest', PILOTS.easy.know.length === 2 && PILOTS.hard.know.length === 5 && PILOTS.easy.wait[0] > PILOTS.normal.wait[0] && PILOTS.normal.wait[0] > PILOTS.hard.wait[0]);
+  check('easy pilots know two moves, hard ones all, and easy ones wait longest', PILOTS.easy.know.length === 2 && PILOTS.hard.know.length === 6 && PILOTS.easy.wait[0] > PILOTS.normal.wait[0] && PILOTS.normal.wait[0] > PILOTS.hard.wait[0]);
   // one flown: scissors, the player close behind: he slides past, or at least closes a good deal
   for (const move of MOVES) {
     seed(8);
     const F = fight('hard'), c = F.combat, f = F.place(TRICK(move) ? 'ace' : 'fighter', 0, 40, 700, 0, TRICK(move) ? { trick: move } : {}), mate = F.place('fighter', 2500, 0, 2500);
     const { begin } = await import(`${SRC}/pilots.js`);
-    begin(f, move, F.combat.player.pos.clone().sub(f.pos)); f.mvMate = mate; f.pos.y += 1500; f.speed = 280;
+    begin(f, move, F.combat.player.pos.clone().sub(f.pos)); f.mvMate = mate; f.pos.y += 1500; f.speed = 280; f.gx = f.pos.x + 1500; f.gz = f.pos.z - 1500; f.hideY = f.pos.y;          // (the cloud: ahead and to one side)
+    const cloud = f.pos.clone().set(f.gx, f.hideY, f.gz); let near = 1e9;
     const y0 = f.pos.y; let top = 0, low = 0, slow = 1e9, far = 0, bad = false, twist = 0;
     const from = f.pos.clone(), was = f.fwd.clone();
-    F.step(LASTS[move], () => { top = Math.max(top, f.pos.y - y0); low = Math.min(low, f.pos.y - y0); slow = Math.min(slow, f.speed); far = Math.max(far, f.fwd.angleTo(was)); twist = Math.max(twist, Math.abs(f.twist)); if (!Number.isFinite(f.pos.x + f.quat.x)) bad = true; });
-    const seen = { break: far > 0.9, scissors: slow < 215 && far > 0.35, dive: low < -350, yoyo: top > 80, drag: f.pos.distanceTo(mate.pos) < 3300, over: top > 300 && far > 1, cut: slow < 200, roll: twist > 5 }[move];
+    F.step(LASTS[move], () => { near = Math.min(near, f.pos.distanceTo(cloud)); top = Math.max(top, f.pos.y - y0); low = Math.min(low, f.pos.y - y0); slow = Math.min(slow, f.speed); far = Math.max(far, f.fwd.angleTo(was)); twist = Math.max(twist, Math.abs(f.twist)); if (!Number.isFinite(f.pos.x + f.quat.x)) bad = true; });
+    const seen = { break: far > 0.9, scissors: slow < 215 && far > 0.35, dive: low < -350, yoyo: top > 80, drag: f.pos.distanceTo(mate.pos) < 3300, over: top > 300 && far > 1, cut: slow < 200, roll: twist > 5, cloud: near < 330 && f.pos.distanceTo(cloud) > 700 }[move];
     check(`${move}: seen for what it is`, seen && !bad, `up ${Math.round(top)} down ${Math.round(-low)} slowest ${Math.round(slow)} turned ${Math.round(far / DEG)} deg`);
   }
   function TRICK(m) { return m === 'over' || m === 'cut' || m === 'roll'; }

@@ -8,6 +8,7 @@
 //   dive      slow or badly hurt: down for speed, burner lit                   answer: follow, it must pull out
 //   yoyo      coming in too fast from the side: up over the turn, then down    answer: turn under it as it climbs
 //   drag      locked with a friend near: it runs past the friend, who waits    answer: go for the friend
+//   cloud     chased, with a cloud in reach (cover.js): into it, round, and out somewhere else   answer: do not follow; watch the edges
 //   (an ace's favourite, one for each ace, the same every time)
 //   over      up and over the top, to come down on whoever was behind it
 //   cut       chops its engine and drops back past the player
@@ -19,27 +20,29 @@
 // And two fighters sent together work as a pair (bracket): while one is ahead of the player the other goes round
 // behind, and the other way about.
 import * as THREE from 'three';
+import { sunOf } from './cover.js';
 
 const UP = new THREE.Vector3(0, 1, 0), _s = new THREE.Vector3();
 export const TRICKS = ['over', 'cut', 'roll'];
-export const MOVES = ['break', 'scissors', 'dive', 'yoyo', 'drag', ...TRICKS];
+export const MOVES = ['break', 'scissors', 'dive', 'yoyo', 'drag', 'cloud', ...TRICKS];
 
 // What a level's pilots know, how long each waits between moves (seconds: least, and up to so much more), how many may
 // be in one at once (so the sky can be read), and how much harder than usual they turn in it.
 export const PILOTS = {
   easy: { know: ['break', 'dive'], wait: [14, 8], most: 1, turn: 1, pairs: false },
-  normal: { know: ['break', 'dive', 'scissors', 'yoyo'], wait: [9, 6], most: 2, turn: 1.05, pairs: true },
-  hard: { know: ['break', 'dive', 'scissors', 'yoyo', 'drag'], wait: [5, 4], most: 4, turn: 1.12, pairs: true },
+  normal: { know: ['break', 'dive', 'scissors', 'yoyo', 'cloud'], wait: [9, 6], most: 2, turn: 1.05, pairs: true },
+  hard: { know: ['break', 'dive', 'scissors', 'yoyo', 'drag', 'cloud'], wait: [5, 4], most: 4, turn: 1.12, pairs: true },
 };
 // how long each may last (seconds)
-export const LASTS = { break: 2.4, scissors: 5.6, dive: 3.6, yoyo: 3.8, drag: 6, over: 4.6, cut: 2.6, roll: 2.8, curtain: 4.6, deck: 11, headon: 7 };
+export const LASTS = { break: 2.4, scissors: 5.6, dive: 3.6, yoyo: 3.8, drag: 6, cloud: 15, over: 4.6, cut: 2.6, roll: 2.8, curtain: 4.6, deck: 11, headon: 7 };
 
 // Which move fits? s, the situation: dist (m to the player), off (cosine of how far off the jet's nose the player is),
 // nose (the same for the jet off the player's nose), same (how far the two point the same way), closing (m/s),
 // locked (the player's lock is building on it), hurt (share of its armour left), speed (m/s, as a fighter's), high
-// (m over the land), friend (another jet is near enough to run to). '' when none does.
+// (m over the land), friend (another jet is near enough to run to), cloud (there is one to hide in). '' when none does.
 export function choose(e, s, know) {
   const ace = !!e.trick, k = m => know.includes(m);
+  if (s.cloud && k('cloud')) return 'cloud';
   if (s.nose > 0.75 && s.dist < 2400 && (s.locked || s.dist < 1400) && ace) return e.trick;
   if (s.locked && s.nose > 0.85 && s.dist < 4200) { if (k('drag') && s.friend && s.dist > 900) return 'drag'; if (k('break')) return ace ? '' : 'break'; }
   if (k('scissors') && s.nose > 0.8 && s.same > 0.35 && s.dist < 1200) return 'scissors';
@@ -50,7 +53,7 @@ export function choose(e, s, know) {
 
 // Begin a move: e.mv and what it needs to remember (which side, the way it was heading).
 export function begin(e, move, toP) {
-  e.mv = move; e.mvT = 0; e.mvFor = LASTS[move] ?? 2;
+  e.mv = move; e.mvT = 0; e.mvIn = 0; e.mvFor = LASTS[move] ?? 2;
   const h = Math.hypot(e.fwd.x, e.fwd.z) || 1;
   e.mvX = e.fwd.x / h; e.mvZ = e.fwd.z / h;
   e.mvSide = e.mvX * toP.z - e.mvZ * toP.x > 0 ? 1 : -1;          // (the side the player is on: 1 is its own right. It turns into him, as pilots do)
@@ -83,6 +86,12 @@ export function fly(e, P, high, mate, goal, dt) {
       if (!mate || !mate.alive) { out.over = true; goal.copy(e.pos).addScaledVector(e.fwd, 2000); break; }
       goal.copy(mate.pos).addScaledVector(_s.subVectors(mate.pos, e.pos).normalize(), 900); goal.y += 250;
       out.want = 345; if (e.pos.distanceToSquared(mate.pos) < 700 * 700) out.over = true; break;
+    case 'cloud':          // (e.gx, e.hideY, e.gz: the cloud. Once in it: round to one side for a few seconds, and so out of another edge of it)
+      if (!e.mvIn) {
+        goal.set(e.gx, e.hideY, e.gz); out.want = 370; out.rate = 1.1;
+        if (e.pos.distanceToSquared(goal) < 320 * 320) { const h = Math.hypot(e.fwd.x, e.fwd.z) || 1; e.mvIn = t; e.mvFor = t + 4; e.mvX = e.fwd.x / h; e.mvZ = e.fwd.z / h; }
+      } else { goal.set(e.pos.x + e.mvX * 500 + rx * side * 1500, e.pos.y, e.pos.z + e.mvZ * 500 + rz * side * 1500); out.want = 300; }
+      break;
     case 'curtain':
     case 'over':          // (steeply up while it comes about, never quite straight up; then down on what is under it)
       if (t < 2.7) { goal.set(e.pos.x - e.mvX * 500 + rx * side * 700, e.pos.y + 1250, e.pos.z - e.mvZ * 500 + rz * side * 700); out.want = 300; out.rate = 1.35; }
@@ -100,7 +109,8 @@ export function fly(e, P, high, mate, goal, dt) {
     case 'deck': {          // (e.lowT: _fly lets it down to eighty metres while this lasts)
       const sway = Math.sin(t * 1.5) * side * 700;
       goal.set(e.pos.x + e.mvX * 1600 + rx * sway, e.pos.y - (high - 85) * (high > 500 ? 1.6 : 2.4), e.pos.z + e.mvZ * 1600 + rz * sway);
-      out.want = 385; out.rate = high > 500 ? 1.2 : 1; break;
+      if (high > 500 && t < 9) e.mvFor = t + 9;          // (its time counts from when it is down)
+      out.want = 385; out.rate = high > 500 ? 1.3 : 1; break;
     }
     case 'headon':
       goal.copy(P.pos).addScaledVector(P.vel, 0.8); out.want = 345; out.rate = 1.3;
@@ -135,7 +145,8 @@ export const TURNS = {
   normal: { most: 1, press: 10 },
   hard: { most: 2, press: 12 },
 };
-const GATES = [-0.45, 0.45, -1.15, 1.15, -1.9, 1.9], GATE_OUT = 2300;          // (radians off the player's nose: a little ahead on either side, abeam, just behind the beam; m)
+const GATES = [-0.45, 0.45, -1.15, 1.15, -1.9, 1.9, 0], SUN = 6, GATE_OUT = 2300;          // (radians off the player's nose: a little ahead on either side, abeam, just behind the beam; m. The seventh is wherever the sun stands: turnsStep keeps it)
+const sunny = { easy: 0.25, normal: 0.45, hard: 0.55 };          // (how often one who goes out goes up into the sun, when there is one)
 const isPilot = e => e.alive && !e.ship && e.k.burner && e.k.brain === 'dogfight' && !e.route;
 const bearing = (e, P) => { const x = e.pos.x - P.pos.x, z = e.pos.z - P.pos.z; return Math.atan2(z * P.fwd.x - x * P.fwd.z, x * P.fwd.x + z * P.fwd.z); };          // (off his nose over the ground, to the right positive)
 const gap = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
@@ -144,12 +155,14 @@ export function goOut(e, C) {
   // the emptiest gate, with a little for the one it can reach soonest
   const P = C.player, now = bearing(e, P);
   let best = 0, bs = -1e9;
-  for (let i = 0; i < GATES.length; i++) {
+  for (let i = 0; i < SUN; i++) {
     let room = 3;
     for (const o of C.enemies) if (o !== e && isPilot(o)) room = Math.min(room, gap(GATES[i], o.way === 'out' ? GATES[o.gate] : bearing(o, P)));
     const s = room - 0.95 * gap(GATES[i], now) + (i < 2 ? 0.7 : 0) - (i === e.gate ? 0.5 : 0);          // (ahead of him by choice: there he sees it)
     if (s > bs) { bs = s; best = i; }
   }
+  // (or up to where the sun is, to come down out of it: one at a time)
+  if (C.sun && !e.role && Math.random() < (sunny[C.level.id] ?? 0.35)) { let up = true; for (const o of C.enemies) if (o.alive && o !== e && o.gate === SUN && o.way !== 'press' && o.way !== '') up = false; if (up) best = SUN; }
   e.gate = best; e.way = 'out'; e.wayT = 0; e.fired = false;
 }
 
@@ -159,28 +172,42 @@ export function turnsStep(C, dt) {
   const step = 0.25 - Math.min(0, C.turnsT); C.turnsT = 0.25;
   const T = TURNS[C.level.id] ?? TURNS.normal, P = C.player;
   let pressing = 0, next = null, nd = 1e9;
+  C.sun = sunOf(C); if (C.sun) GATES[SUN] = Math.atan2(C.sun.z * P.fwd.x - C.sun.x * P.fwd.z, C.sun.x * P.fwd.x + C.sun.z * P.fwd.z);
   for (const e of C.enemies) {
     if (!isPilot(e)) continue;
     if (e.prey) { e.way = ''; continue; }          // (after a friend: that is its own affair)
+    if (e.mood) { e.way = ''; continue; }          // (running for home, or ramming: wounded.js)
+    if (e.role) { if (e.way === 'press') pressing++; continue; }          // (one of a pair of aces: they settle it between them, pairs.js)
     e.wayT += step;
     if (e.way === 'press' && (e.fired || (e.wayT > T.press && e.dist < 2600))) goOut(e, C);
     if (e.way === '' && e.dist < 1500) { if (pressing < T.most) { e.way = 'press'; e.wayT = 0; e.fired = false; } else goOut(e, C); }
     if (e.way === 'press') { pressing++; continue; }
-    if (e.way === 'in' && ((e.dist < 1300 && e.vel.dot(P.pos) - e.vel.dot(e.pos) < 0) || e.wayT > 16)) goOut(e, C);
-    if (e.way === 'out' && e.wayT > (e.dist < 1200 ? 9 : 6.5)) { e.way = 'in'; e.wayT = 0; }
-    if ((e.way === 'in' || e.wayT > 5) && e.way !== '' && e.dist < nd) { nd = e.dist; next = e; }
+    if (e.way === 'in' && ((e.dist < 1300 && e.vel.dot(P.pos) - e.vel.dot(e.pos) < 0) || e.wayT > 16 || (e.wayT > 4 && e.dist < 3200 && (e.pos.x - P.pos.x) * P.fwd.x + (e.pos.z - P.pos.z) * P.fwd.z < -0.45 * e.dist))) goOut(e, C);          // (or it has only fallen in behind him, where one is enough)
+    if (e.way === 'out' && e.wayT > (e.gate === SUN ? 12 : e.dist < 1200 ? 11 : 8.5)) turnIn(e, C);
+    if ((e.way === 'in' || (e.wayT > 5 && e.gate !== SUN)) && e.way !== '' && e.dist < nd) { nd = e.dist; next = e; }
   }
   if (next && pressing < T.most && !P.dead) { next.way = 'press'; next.wayT = 0; next.fired = false; }
 }
 
+function turnIn(e, C) { e.way = 'in'; e.wayT = 0; if (e.gate === SUN && C.sun && (e.pos.x - C.player.pos.x) * C.sun.x + (e.pos.z - C.player.pos.z) * C.sun.z > 0) C.emit('enemy:sun', e); }
+
 // Where that takes it: writes the goal (it holds the point just ahead of the player as it comes in) and returns the speed it wants, or 0 to leave both alone.
-export function comeIn(e, P, dist, goal) {
+export function comeIn(e, C, dist, goal) {
+  const P = C.player;
   if (e.way === 'out') {
+    if (e.gate === SUN && C.sun) {          // (up to where the sun stands, seen from him: as high as it is, but never so high that it is another fight)
+      const S = C.sun, k = 2700 / (Math.hypot(S.x, S.z) || 1);
+      goal.set(P.pos.x + P.vel.x * 2 + S.x * k, P.pos.y + Math.min(1900, Math.max(350, S.y * k)), P.pos.z + P.vel.z * 2 + S.z * k);
+      if (e.wayT > 1.5 && e.pos.distanceToSquared(goal) < 900 * 900) turnIn(e, C);
+      return Math.min(395, Math.max(330, P.speed + 90));
+    }
     const h = Math.atan2(P.fwd.z, P.fwd.x) + GATES[e.gate];
     goal.set(P.pos.x + P.vel.x * 2 + Math.cos(h) * GATE_OUT, P.pos.y + (e.gate % 3 - 1) * 320 + 150, P.pos.z + P.vel.z * 2 + Math.sin(h) * GATE_OUT);
     if (e.wayT > 1.5 && e.pos.distanceToSquared(goal) < 900 * 900) { e.way = 'in'; e.wayT = 0; }
-    return Math.min(395, Math.max(320, P.speed + 75));
+    // (from behind him it has a long way to go, and goes flat out: at seventy metres a second more than his it never got there)
+    return (e.pos.x - P.pos.x) * P.fwd.x + (e.pos.z - P.pos.z) * P.fwd.z < 0 ? Math.min(480, Math.max(360, P.speed + 200)) : Math.min(395, Math.max(320, P.speed + 75));
   }
+  if (e.way === 'in' && e.gate === SUN && dist > 1500) return 375;          // (down out of the sun, fast)
   // arriving: each a little further out to its own side, and at its own height, until it is near
   if (e.way === '' && e.lane && dist > 1500) {
     const x = P.pos.x - e.pos.x, z = P.pos.z - e.pos.z, h = Math.hypot(x, z) || 1, out = e.lane * 1500 * Math.min(1, (dist - 1500) / 3000);
@@ -196,14 +223,14 @@ const LOOK = 1.6, MOST = 24, who = [], N = new Float64Array(MOST * 7), W = new F
 export function apart(C) {
   let n = 0;
   const E = C.enemies, F = C.friends, me = C.player;
-  for (let i = 0; i < E.length && n < MOST - 1; i++) { const e = E[i]; if (e.alive && !e.ship) put(e, n++, 85 * e.size); }
+  for (let i = 0; i < E.length && n < MOST - 1; i++) { const e = E[i]; if (e.alive && !e.ship) put(e, n++, e.pack ? 55 : 85 * e.size); }
   const jets = n;
   for (let i = 0; i < F.length && n < MOST - 1; i++) { const f = F[i]; if (!f.alive) continue; if (f.formed) f.awayX = f.awayY = f.awayZ = 0; else put(f, n++, 85); }
   const others = n;
   // (and out of the player's: he is the last on the list, and is of course not nudged himself)
   if (!me.dead) put(me, n++, 0);
   for (let i = 0; i < others; i++) for (let j = i + 1; j < n; j++) {
-    if (j === others && i >= jets) continue;
+    if (j === others && (i >= jets || who[i].mood === 'spite')) continue;
     const a = i * 7, b = j * 7, x = N[b] - N[a], y = N[b + 1] - N[a + 1], z = N[b + 2] - N[a + 2], dd = x * x + y * y + z * z;
     if (dd > 1.44e6) continue;
     const u = N[b + 3] - N[a + 3], v = N[b + 4] - N[a + 4], w = N[b + 5] - N[a + 5], t = Math.min(LOOK, Math.max(0, -(x * u + y * v + z * w) / (u * u + v * v + w * w + 1)));

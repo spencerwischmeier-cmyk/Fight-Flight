@@ -133,11 +133,11 @@ const live = list => list.filter(x => x.alive).length;
   c._hitEnemy(a, 999);
   const fallFor = a.fall, y0 = a.pos.y, vy0 = a.vel.y;          // (it may have been climbing when it was hit: it falls away from the line it was on)
   check('shot down: out of the fight at once, but it does not vanish', !a.alive && fallFor > 1 && c.alive === left - 1 && F.count('kill') === 1 && c.player.kills === 1 && a.trailLv === 3 && F.count('explode') === booms + 1, `falls for ${fallFor.toFixed(1)} s`);
-  F.step(2); F.draw();
-  check('it falls away rolling, and is still drawn', a.pos.y < y0 + vy0 * 2 - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 + vy0 * 2 - a.pos.y).toFixed(0)} m below the line it was flying, rolled ${a.bank.toFixed(1)} rad`);
-  F.step(fallFor - 2 + 0.1);
+  F.step(0.8); F.draw();
+  check('it falls away rolling, and is still drawn', a.pos.y < y0 + vy0 * 0.8 - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 + vy0 * 0.8 - a.pos.y).toFixed(0)} m below the line it was flying, rolled ${a.bank.toFixed(1)} rad`);
+  F.step(fallFor - 0.8 + 0.1);
   const pieces = live(c.bits), parts = c.ends.hulks.flatMap(h => h.pieces).filter(p => p.alive && p.loose).length;
-  check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && parts >= 2 && pieces >= 2 && pieces <= KINDS.fighter.pieces + 5 && F.count('explode') === booms + 2 && a.trail === -1 && F.count('breakup') === 1, `${parts} big parts, ${pieces} scraps`);
+  check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && parts >= 2 && pieces >= 2 && pieces <= KINDS.fighter.pieces + 8 && F.count('explode') === booms + 2 && a.trail === -1 && F.count('breakup') === 1, `${parts} big parts, ${pieces} scraps`);          // (+ 8: after a short fall scraps from the hits before it are still in the air)
   F.draw();
   check('the pieces are one instanced mesh, and the smoke is drawn while there is some', c.shards.mesh.isInstancedMesh && c.shards.mesh.count === pieces && c.shards.mesh.visible && c.trails.mesh.visible === true);
   // a place in the pool whose jet is still falling is left alone while another is free
