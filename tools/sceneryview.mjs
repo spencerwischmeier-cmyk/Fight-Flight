@@ -16,7 +16,8 @@ globalThis.document ??= { addEventListener() {}, querySelector: () => null, getE
 const { game } = await import('../src/game.js');
 const { Atmosphere } = await import('../src/atmosphere.js');
 const { World } = await import('../src/world.js');
-const { FINAL_FRAG } = await import('../src/shaders.js');
+const { FINAL_FRAG, FINAL_VERT } = await import('../src/shaders.js');
+const { Post } = await import('../src/post.js');
 const { gradeFor, overSnow } = await import('../src/grade.js');
 const scenery = await import('../src/scenery.js');
 
@@ -82,9 +83,11 @@ for (const v of views) {
   console.log(`${v.sky ?? 'dusk'}: ${draws.length - 1} draw calls, ${Math.round(tri)} triangles (${draws.filter(d => d.name !== 'backdrop').map(d => d.name).join(', ')})`);
   for (const d of draws) for (const [k, x] of Object.entries(v.set ?? {})) if (d.uniforms[k]) d.uniforms[k] = x === null ? { none: 1 } : [x].flat();      // (null: an empty texture)
   const G = overSnow(gradeFor(v.sky ?? 'dusk'), v.snow ?? 0);      // ("snow": 1 is the grade over the cold north)
-  frames.push({ grade: { uExposure: [G.exposure], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [0] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
+  const sunU = { uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() } };      // (the sun in the lens)
+  Post.prototype.sunAt.call({ final: { u: sunU } }, cam, atmo.sunDir, atmo.sunIrradiance(cam.position.y / 1000), world.bgPass.u.uSunDisc.value);
+  frames.push({ grade: { uSun: sunU.uSun.value.toArray(), uSunGlare: v.glare === 0 ? [0, 0, 0, 0] : sunU.uSunGlare.value.toArray(), uExposure: [G.exposure], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [0] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
 }
-writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, frames }));
+writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, finalVert: FINAL_VERT, frames }));
 const r = spawnSync('python3', [fileURLToPath(new URL('./sceneryview.py', import.meta.url)), dir], { stdio: 'inherit' });
 rmSync(dir, { recursive: true, force: true });
 process.exit(r.status ?? 1);

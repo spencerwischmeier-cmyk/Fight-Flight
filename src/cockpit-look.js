@@ -158,6 +158,7 @@ export function makeHood(U) {
           float bead = on * smoothstep(1.0, 0.6, length(vec2(q.x * 4.6, q.y * 24.0 - 0.6) / size));
           float run = on * smoothstep(0.16 * size, 0.02, abs(q.x)) * smoothstep(0.55 * size, 0.0, q.y) * step(0.0, q.y);
           col = mix(col, uSkySeat * (q.y * 24.0 < 0.7 ? 1.15 : 0.3), bead * 0.5) + uSkySeat * run * 0.16; a = max(a, max(bead * 0.5, run * 0.16));
+          if (c > 0.55) col += uSunCol * texture2D(uProbe, vec2(0.5)).r * (bead + 0.35 * run) * 0.05 * (c - 0.55) * (c - 0.55);      // (and toward the sun they are lit through)
         }
         gl_FragColor = vec4(col, a);
       }`,

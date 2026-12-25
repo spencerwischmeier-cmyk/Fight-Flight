@@ -134,7 +134,7 @@ for fr in S['frames']:
         else: gl.glDrawArrays(mode, 0, d['count'])
     gl.glFinish(); ms = (time.process_time() - t0) * 1000
     gl.glBindFramebuffer(0x8D40, out); gl.glDisable(0x0B71); gl.glDisable(0x0BE2); gl.glDisable(0x0B44)
-    p, us = program('in vec3 position; out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }', S['final'], {}, True); gl.glUseProgram(p)
+    p, us = program(S['finalVert'], S['final'], {}, True); gl.glUseProgram(p)
     setu(us, {'uHdr': hdrT, 'uBloom': {}, 'uProbe': {}, 'uNoise': {}, 'uExposure': [0.5], 'uTime': [fr['time']], 'uTone': [0], 'uBloomStrength': [0], 'uGrain': [0], 'uStrain': [0], 'uRes': [W, H], 'uHeat': [0, 0, 1, 0], **fr['grade']})
     vao = gen('glGenVertexArrays'); gl.glBindVertexArray(vao); gl.glBindBuffer(0x8892, triB); loc = gl.glGetAttribLocation(p, b'position'); gl.glEnableVertexAttribArray(loc); gl.glVertexAttribPointer(loc, 3, 0x1406, 0, 0, 0); gl.glDrawArrays(4, 0, 3)
     a = np.empty((H, W, 4), np.uint8); gl.glReadPixels(0, 0, W, H, 0x1908, 0x1401, a.ctypes.data); pics.append(a[::-1, :, :3].copy()); print(f'{ms:.0f} ms', 'GL error' if gl.glGetError() else '', end='  ', flush=True)

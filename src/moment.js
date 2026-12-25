@@ -113,9 +113,11 @@ export class Moment {
     const firing = combat && combat.now < (combat.flashT ?? 0);
     this.gun = firing ? 1 : Math.max(0, this.gun - dt * 9);
     if (this.gun > 0 && combat?.gunAt) {
-      _v.copy(combat.gunAt); if (inside) _v.set(Math.sign(_v.x) * 0.25, jet.eye.y + 0.45, jet.eye.z - 1.7);      // (just over the panel: from the muzzle itself it falls on the far side of all the pilot sees)
+      // (from the seat: the flash thrown back by the canopy, over the pilot's shoulder of the gun's side. From the muzzle itself, or from
+      // over the panel, it fell on the far side of everything the pilot sees, and nothing showed)
+      _v.copy(combat.gunAt); if (inside) _v.set(Math.sign(_v.x || 1) * 0.34, jet.eye.y + 0.34, jet.eye.z - 0.42);
       else { _v.y += 0.5; _v.z -= 1.2; }
-      const k = (inside ? 6.5 : 9) * this.gun * (0.8 + 0.2 * Math.sin((combat.gunN ?? 0) * 2.4));
+      const beat = Math.sin((combat.gunN ?? 0) * 2.4), k = this.gun * (inside ? 1.5 * (0.74 + 0.26 * beat) : 9 * (0.8 + 0.2 * beat));
       this._try(_v.applyQuaternion(jet.group.quaternion).add(pos), 0.4, k, k * 0.68, k * 0.36, pos);
     }
     // the aircraft: the point light goes to whichever is the stronger on the jet, the burner at its tail or that

@@ -1608,6 +1608,7 @@ export class Jet {
     this.lamps.material.uniforms.uLand.value = studio ? 0.5 : 2.0;
     this.mats.lights.emissiveIntensity = 1.3 * dark;
     this.mats.pilot.emissiveIntensity = this.mats.seat.emissiveIntensity = dark;      // the instruments' glow on the pilot, seen through the glass after dark
+    game.post?.sunAt?.(camera, this.atmo.sunDir, world.sunAtCamera, studio ? 0 : world.bgPass?.u.uSunDisc.value ?? 0);
     // the air behind the pipes shakes: no pass of its own, the last pass of the picture (shaders.js) reads that one spot
     // of it a little to the side. Where it is on the screen: a plume's length behind the pipes.
     const heat = game.post?.final?.u.uHeat?.value;

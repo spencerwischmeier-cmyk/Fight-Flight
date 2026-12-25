@@ -632,15 +632,46 @@ void main() {
   fragColor = vec4(s * 0.25 + texture(uAdd, vUv).rgb, 1.0);
 }`;
 
+// The last pass, worked out once for the whole picture (at its three corners, not for every pixel): how much of the sun's disc can
+// be seen, twelve looks at the finished picture itself, so whatever is in the way (cloud, a peak, the wing, the canopy's frame)
+// takes the glare away; and how thick the cloud is that the camera is in.
+export const FINAL_VERT = /* glsl */`
+precision highp float;
+in vec3 position;
+out vec2 vUv;
+out vec4 vGlare;         // the light it throws about in the lens, times how much of it shows; and how much it stands on an edge (0 to 1)
+out float vInCloud;
+uniform sampler2D uHdr, uProbe;
+uniform vec2 uRes;
+uniform vec4 uSun;       // where the sun is on the screen, how big its disc is (in heights of the screen)
+uniform vec4 uSunGlare;  // its colour times the strength of the glare (0: none to be seen), and how bright its bare disc is in the picture
+void main() {
+  vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0);
+  vInCloud = textureLod(uProbe, vec2(0.5), 0.0).g; vGlare = vec4(0.0);
+  if (uSunGlare.w > 0.0) {
+    float seen = 0.0;
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * uSun.z;
+      seen += min(dot(textureLod(uHdr, uSun.xy + r * vec2(cos(a) * uRes.y / uRes.x, sin(a)), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722)) / uSunGlare.w, 1.0);
+    }
+    seen /= 12.0;
+    vec2 rim = min(uSun.xy, 1.0 - uSun.xy);                // (it comes and goes softly at the edge of the picture)
+    vGlare = vec4(uSunGlare.rgb * smoothstep(0.03, 0.75, seen) * smoothstep(0.0, 0.07, min(rim.x, rim.y)), 4.0 * seen * (1.0 - seen));
+  }
+}`;
+
 export const FINAL_FRAG = /* glsl */`
 precision highp float;
 in vec2 vUv;
+in vec4 vGlare;
+in float vInCloud;
 out vec4 fragColor;
-uniform sampler2D uHdr, uBloom, uProbe, uNoise;
+uniform sampler2D uHdr, uBloom, uNoise;
 uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat;
 uniform vec4 uCurve;     // the sky's grade (src/grade.js): black, power, contrast in the shade, contrast in the light
 uniform vec3 uShade, uLight;
 uniform vec2 uRes;
+uniform vec4 uSun;       // (see FINAL_VERT)
 uniform vec4 uHeat;      // the air shaking behind the jet's pipes (src/jet.js): where on the screen, how wide, how much; w 0 is none
 
 vec3 agxContrast(vec3 x) {
@@ -695,12 +726,27 @@ vec3 smoothEdges(vec2 uv) {
   }
   return outc / max(1.0 - dot(outc, LUMA), 1e-3) / uExposure;
 }
+// The sun in the lens: a veil over the shade near it, six thin rays that flare up as it meets an edge, a few faint ghosts on the line
+// through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)
+vec3 glare(vec2 uv, float wide) {
+  vec2 p = (uv - uSun.xy) * vec2(wide, 1.0), n = abs(p), m = (uv - 0.5) * vec2(wide, 1.0), s = (uSun.xy - 0.5) * vec2(wide, 1.0);
+  float r = length(p), edge = vGlare.a, slant = abs(0.5 * n.x - 0.866 * n.y);
+  float k = 0.0008 / (r * r + 0.010) + 0.0008 * exp(-2.0 * r);
+  vec3 ray = exp(-vec3(n.x, slant, n.y * 1.3) * (330.0 - 150.0 * edge)) * vec3(1.0, 1.0, 1.3);       // (upright, along the two slants, and level)
+  k += (ray.x + ray.y + ray.z) * (0.05 + 0.17 * edge) * exp(-r * (13.0 - 6.0 * edge));
+  vec3 g = vec3(k);
+  vec2 a = m + s * 0.42, b = m + s * 0.86, c = m + s * 1.5;
+  g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.052, 0.042, length(a)) + vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.030, 0.022, length(b)) + vec3(0.0009, 0.0014, 0.0026) * smoothstep(0.140, 0.110, length(c));
+  return g * vGlare.rgb;
+}
 void main() {
-  vec2 heat = (vUv - uHeat.xy) * vec2(uRes.x / uRes.y, 1.0) / uHeat.z; float shake = uHeat.w * (1.0 - dot(heat, heat));
+  float wide = uRes.x / uRes.y;
+  vec2 heat = (vUv - uHeat.xy) * vec2(wide, 1.0) / uHeat.z; float shake = uHeat.w * (1.0 - dot(heat, heat));
   vec3 c = smoothEdges(shake > 0.0 ? vUv + (texture(uNoise, heat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * shake : vUv);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
+  if (vGlare.g > 0.0) c += glare(vUv, wide);
   // inside a cloud: mist streaming past, out from the middle of the screen
-  float inCloud = texture(uProbe, vec2(0.5)).g;
+  float inCloud = vInCloud;
   if (inCloud > 0.004) {
     vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
     float r = length(p), a = atan(p.y, p.x);
