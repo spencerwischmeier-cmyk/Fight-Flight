@@ -40,7 +40,7 @@ export function installHurt(game, on) {
   }
   // (never while a missile is after the player: then everything on the display is needed)
   const chased = () => { if (combat.threat) return true; for (const m of combat.missiles) if (m.alive && m.target?.isPlayer) return true; return false; };
-  const clear = () => { root.classList.remove('hurt-1', 'hurt-2', 'cut-out'); bad = 0; cut = false; hitAt = -9; if (lamps) lamps.visible = false; };
+  const clear = () => { for (const c of ['hurt-1', 'hurt-2', 'cut-out']) root.classList.toggle(c, false); bad = 0; cut = false; hitAt = -9; if (lamps) lamps.visible = false; };
   on('hit', (d, why, graze) => { if (graze !== true) hitAt = game.time; });
   on('end', clear); on('begin', clear); on('respawn', clear);
   on('tick', (dt, input, time) => {

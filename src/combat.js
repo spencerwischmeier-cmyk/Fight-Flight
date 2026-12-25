@@ -1297,6 +1297,8 @@ export class Combat {
         if (far) this.emit('range', W.id);
         return false;
       }
+      // rounds to spare: a second each, the chosen one's first; and a big jet gets as many as it takes (a ship two: that is Millstone's work)
+      for (let n = 1, k = S.salvo.length; n < most; n++) for (let i = 0; i < k && S.salvo.length < most; i++) if (n < 2 || (!S.salvo[i].ship && S.salvo[i].hp > n * W.damage)) S.salvo.push(S.salvo[i]);
       S.burst = S.salvo.length;
     } else if (W.lock === 'single') { S.salvo.push(this.locked ? this.target : null); S.burst = 1; }      // without a lock it flies straight, as the standard missile does
     else {
@@ -1351,7 +1353,7 @@ export class Combat {
     Object.assign(m, { alive: true, quiet: false, by: null, bomb: null, speed: P.speed + 300, target: null, mine: true, max: W.speed, turn: 0, seek: 1, life: W.life, fuse: W.fuse, age: 0, prev: 1e9, spoof: false, dmg: W.damage, prox: W.fuse, shape: W.shape ?? 'rocket', drop: 0, lit: true });
     m.pos.copy(this._rail(side * (2.3 + (i >> 1) * 0.45), -0.95, -1.5, W.id, 0));          // (rockets come from pods: no missile leaves the rail)
     m.dir.copy(S.aim ?? P.fwd).addScaledVector(f.right, rnd(W.spread)).addScaledVector(f.up, rnd(W.spread)).normalize();
-    m.ribbon = this.ribbons.open(1.3, 0.2, 1.5, 0.45);
+    m.ribbon = this._smoke(m, true);
     if (i % 3 === 0) this.emit('launch', m);          // two whooshes for the burst, not six on top of each other
   }
 
@@ -1474,7 +1476,7 @@ export class Combat {
           if (_c.distanceToSquared(e.pos) > r * r) continue;
         }
         t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by); e.hitT = this.now + 0.1;
-        gunStrike(this, _c, t.fat || 1, e.vel, e);
+        this._strike(_c, t.fat || 1, e.vel, e);
         if (!t.by) this.emit('gunhit', _c, e);
         if (e.hp <= 0) this._kill(e, 'gun', t.by);
         break;
@@ -1489,6 +1491,8 @@ export class Combat {
       if (under && t.alive) { t.alive = false; this._spawn('spark', t.pos, rnd(8), 6, rnd(8), 0.16, 3, 6); this._spawn('puff', t.pos, rnd(3), 9, rnd(3), 0.7, 2, 9 * (t.fat || 1)); }
     }
   }
+
+  _strike(pos, k = 1, vel = null, e = null) { gunStrike(this, pos, k, vel, e); }          // (where a gun round strikes: hits.js)
 
   // (quiet: a missile that is no business of the player's, a friend's or one sent after a friend: no launch sound,
   // no warning, and no "Miss" or "Missile evaded" when it loses its way)

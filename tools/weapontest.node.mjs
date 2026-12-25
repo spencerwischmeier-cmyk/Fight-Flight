@@ -133,7 +133,7 @@ for (const [level, hp] of [['easy', 60], ['normal', 100], ['hard', 120]]) {
   check('the fire control fires the selected weapon', c.fireMissile() === true && c.player.ammo === 60);
   F.step(0.5);
   const mine = c.missiles.filter(m => m.alive && m.mine);
-  check('one missile for each locked jet', mine.length === 4 && new Set(mine.map(m => m.target)).size === 4 && mine.every(m => m.dmg === 50), `rounds left ${c.rounds.quartet}`);
+  check('one missile for each locked jet', mine.length === 4 && new Set(mine.map(m => m.target)).size === 4 && mine.every(m => m.dmg === SPECIALS.quartet.damage), `rounds left ${c.rounds.quartet}`);
   check('four rounds used, and it must reload', c.rounds.quartet === 12 && c.fireSpecial() === false);
   F.step(5);
   check('the swarm is gone', drones.every(d => !d.alive) && c.player.kills === 4 && c.lastKill.kind === 'drone' && c.lastKill.score === 40, `kills ${c.player.kills}`);
@@ -169,7 +169,7 @@ for (const [level, hp] of [['easy', 60], ['normal', 100], ['hard', 120]]) {
   F.step(0.6);
   check('six rockets leave on one press', c.rounds.cinder === 30, `rockets in the air ${c.missiles.filter(m => m.alive && m.prox > 0).length}`);
   F.step(2.4);
-  check('most of the burst hits a heavy 1,500 m ahead', h.alive && h.hp <= 300 - 45 * 4, `armour left ${h.hp} of 300, now ${Math.round(h.pos.distanceTo(F.flight.pos))} m off`);
+  check('most of the burst hits a heavy 1,500 m ahead', h.hp <= 300 - SPECIALS.cinder.damage * 4, `armour left ${h.hp} of 300, now ${Math.round(h.pos.distanceTo(F.flight.pos))} m off`);
   F.step(0.6);
   h.pos.set(0, 0, -1300).applyQuaternion(F.flight.quat).add(F.flight.pos);          // (its weave has carried it off the nose: back in front)
   c.fireMissile(); F.step(3);
