@@ -7,7 +7,7 @@
 //   (radians a second while it plays), seat [yaw, pitch] (from the pilot's eye, looking that many degrees left and up),
 //   light { blast: [x, y, z, size, seconds old], motor: [x, y, z], gun: 1, bolt: [x, y, z, how bright] } (src/moment.js; the bolt's place
 //   is from the jet in the world's own directions), friend [x, y, z] (a friendly sf26 there),
-//   g (pull: with play, the aircraft flies on and its vapour streams), shock 0..1 (the collar at the speed of sound), over "land" or
+//   g (pull: with play, the aircraft flies on and its vapour streams), shock 0..1 (the collar at the speed of sound), over "land", "snow" or
 //   "cloud" (what lights the belly), rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -65,7 +65,7 @@ try {
     game.combat = { player: { damage: s.damage ?? 0 }, now: 10, parts: [], missiles: [], flashT: L.gun ? 11 : 0, gunN: 1, gunAt: new THREE.Vector3(0.6, 0.2, -5) }; jet.moment = new jet.moment.constructor();
     flight.pos.set(0, s.alt ?? 3000, 0); flight.speed = s.speed ?? 260; flight.mach = flight.speed / 330;
     flight.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -(s.hdg ?? -20) * D); if (s.bank) flight.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s.bank * D));
-    flight.boost = flight.spool = s.boost ?? 0; flight.g = s.g ?? 1; land = s.over === 'land' ? 5 : 0; jet.groundIn = 0; jet.landLit = jet.overLand = land ? 1 : 0; for (const t of jet.trails) t.count = 0;
+    flight.boost = flight.spool = s.boost ?? 0; flight.g = s.g ?? 1; land = s.over === 'land' || s.over === 'snow' ? 5 : 0; game.scenery.north = s.over === 'snow' ? { x: 0, z: 0 } : null; jet.snowLit = s.over === 'snow' ? 0.9 : 0; jet.snowUnder = 0; jet.groundIn = 0; jet.snowOff = null; jet.landLit = jet.overLand = land ? 1 : 0; for (const t of jet.trails) t.count = 0;
     if (L.blast) game.combat.parts.push({ alive: true, kind: 'glare', seed: 1 + Math.random(), age: L.blast[4] ?? 0, s0: 60 * L.blast[3], pos: out(L.blast) });
     if (L.motor) game.combat.missiles.push({ alive: true, lit: true, litAt: 9.8, shape: 'short', pos: out(L.motor), dir: new THREE.Vector3(0, 0, -1).applyQuaternion(flight.quat) });
     world.cloudPass = { u: { uFlash: { value: new THREE.Vector4(...(L.bolt ? [L.bolt[0], flight.pos.y + L.bolt[1], L.bolt[2], L.bolt[3]] : [0, 0, 0, 0])) } } };
@@ -91,6 +91,7 @@ try {
     cam.up.set(0, 1, 0); cam.lookAt(v.set(...(s.at ?? [0, 1, -4])).applyQuaternion(jet.group.quaternion).add(flight.pos)); cam.updateMatrixWorld(); }
     world.shared.uCamPos.value.copy(cam.position);
     bm.uniforms.uSkyLut.value = atmo.texture; bm.uniforms.uE.value.set(...world.sunAtCamera).multiplyScalar(p.disc ? 20 : 0);
+    world.bgPass = { u: { uSunDisc: { value: p.disc > 100 ? 101 : 0 } } };
     const a = atmo.ambSky, e = atmo.sunIrradiance(2.6), wt = p.water; bm.uniforms.uSea.value.set(wt[0] * (a[0] * 2.6 + e[0] * 0.14), wt[1] * (a[1] * 2.6 + e[1] * 0.14), wt[2] * (a[2] * 2.6 + e[2] * 0.14));
     renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(back, cam);
     renderer.info.reset(); jet.render(renderer, cam, world, true, !!s.seat); const calls = renderer.info.render.calls;

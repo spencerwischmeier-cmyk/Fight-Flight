@@ -1591,9 +1591,9 @@ export class Jet {
     this.landLit = (this.landLit ?? 0) + ((this.overLand ?? 0) - (this.landLit ?? 0)) * 0.05;
     const up = Math.max(0.06, this.atmo.sunDir.y), lit = studio ? 0 : 1, below = k => lit * (e[k] * up + a[k] * 3);
     this.shared.uDeck.value.set(below(0), below(1), below(2)).multiplyScalar(0.62);
-    // (snow sends up four times what green land does, and white: over it the belly is lit as over a cloud deck; drift ice, a third of that)
+    // (snow sends up six times what green land does, and white: over it the belly is lit as over a cloud deck; drift ice, a third of that)
     const white = this.snowLit = (this.snowLit ?? 0) + ((this.snowUnder ?? 0) - (this.snowLit ?? 0)) * 0.05, green = Math.max(0, this.landLit - white);
-    this.shared.uGround.value.set(below(0) * (0.15 * green + 0.60 * white), below(1) * (0.15 * green + 0.63 * white), below(2) * (0.08 * green + 0.68 * white));
+    this.shared.uGround.value.set(below(0) * (0.15 * green + 0.96 * white), below(1) * (0.15 * green + 1.01 * white), below(2) * (0.08 * green + 1.08 * white));
     this.snowy = studio ? 0 : (this.snowy ?? 0) + THREE.MathUtils.clamp((this.snowNear ?? 0) - (this.snowy ?? 0), -0.01, 0.01);      // (the grade comes over in about two seconds at the most sudden)
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';

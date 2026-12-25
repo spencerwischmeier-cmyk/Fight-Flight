@@ -117,7 +117,7 @@ export class Moment {
       // over the panel, it fell on the far side of everything the pilot sees, and nothing showed)
       _v.copy(combat.gunAt); if (inside) _v.set(Math.sign(_v.x || 1) * 0.34, jet.eye.y + 0.34, jet.eye.z - 0.42);
       else { _v.y += 0.5; _v.z -= 1.2; }
-      const beat = Math.sin((combat.gunN ?? 0) * 2.4), k = this.gun * (inside ? 1.5 * (0.74 + 0.26 * beat) : 9 * (0.8 + 0.2 * beat));
+      const beat = Math.sin((combat.gunN ?? 0) * 2.4), k = this.gun * (inside ? 3.0 * (0.74 + 0.26 * beat) : 9 * (0.8 + 0.2 * beat));
       this._try(_v.applyQuaternion(jet.group.quaternion).add(pos), 0.4, k, k * 0.68, k * 0.36, pos);
     }
     // the aircraft: the point light goes to whichever is the stronger on the jet, the burner at its tail or that
