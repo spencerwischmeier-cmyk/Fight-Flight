@@ -19,7 +19,7 @@ export const PARKED = [['sf26', 26, -116, 1.15, 1], ['vg31', 52, -116, 1.15, 0],
 // one more goes up and down the taxiway: see taxi()
 const TAXIES = 'sf26';
 // vehicles that stand: [what, u, v, turn, inside]
-export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4], ['bowser', 193, -128, 0.1],
+export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
   ['van', -262, -116, 1.4], ['bus', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9]];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
