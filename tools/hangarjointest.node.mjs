@@ -48,7 +48,7 @@ const sortie = () => { game.begin({ mode: 'free' }); const r = { hit: combat.up.
 // ---- the first jet: nothing changes
 {
   check('a new pilot flies the first jet, and the fight is told so', p.selected.jet === 'sf26' && p.airframe.id === 'sf26' && p.airframe.armour === 1 && p.airframe.missiles === 60 && game.jet.airframeId === 'sf26');
-  check("the first jet's flying numbers are all exactly 1", Object.values(tune()).every(v => v === 1), JSON.stringify(tune()));
+  check("the first jet's flying numbers are all exactly 1 (and it has no steering jets)", Object.entries(tune()).every(([k, v]) => v === (k === 'vector' ? 0 : 1)), JSON.stringify(tune()));
   const s = sortie();
   check('the first jet fights exactly as before: full damage, 60 missiles', s.hit === 1 && s.ammo === 60 && s.loaded === 60 && s.by === 'sf26', JSON.stringify(s));
 }
@@ -96,8 +96,8 @@ const sortie = () => { game.begin({ mode: 'free' }); const r = { hit: combat.up.
   check('when the fight marks that it has fitted the airframe, the hangar stands aside', s.ammo === 50 && Math.abs(s.hit - 0.9) < 1e-12, JSON.stringify(s));
   combat.setUpgrades = setUp; stop();
   const again = JSON.parse(kept.get('pilot'));
-  check('the jets and the one flown are in the save', again.v === 4 && again.owned.jets.slice(0, 3).join() === 'sf26,dl9,st44' && again.owned.jets.length === AIRFRAMES.length && again.selected.jet === 'dl9');
-  check('every jet in the table can be flown', AIRFRAMES.every(a => p.select('jet', a.id) && flight.tune.top === a.fly.top * 1 && p.airframe.missiles === a.missiles));
+  check('the jets and the one flown are in the save', again.v === 4 && again.owned.jets.slice(0, 3).join() === 'sf26,dl9,st44' && again.owned.jets.length === AIRFRAMES.filter(a => !a.prize).length && again.selected.jet === 'dl9');
+  check('every jet in the table can be flown', AIRFRAMES.every(a => p.tryOut(a.id) && flight.tune.top === a.fly.top * 1 && p.airframe.missiles === a.missiles));
 }
 // ---- round 6: a friend's kill, through the real fight: it is the friend's, and the mission still sees one jet fewer
 {

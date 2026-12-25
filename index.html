@@ -846,15 +846,17 @@ body.m-words #toast{visibility:hidden}
    aircraft itself, so that everything else about it shows without scrolling) */
 .hg-title .hg-cap{display:none;margin-top:8px;max-width:min(40vw,290px);font-size:12px;line-height:1.3;letter-spacing:.01em;text-transform:none;color:var(--ink)}
 @media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}#hangar .hg-bars{gap:1px}#hangar .hg-bars div{line-height:9px}.hg-traits{line-height:1.15}}
-/* the pilot's own card, on the Record tab: the badge, the grade, and how far to the next */
-.hg-career{display:grid;grid-template-columns:auto 1fr;gap:2px 11px;align-items:center;width:min(38vw,250px);margin-top:12px}
+/* the pilot's own card, on the Record tab: the badge, the grade, and how far to the next. It stands where the words about
+   the aircraft stand on the Jets tab: bottom left, or just above the panel on a tall screen */
+.hg-career{position:absolute;left:var(--gl);bottom:calc(var(--gb) + 52px);display:grid;grid-template-columns:auto 1fr;gap:2px 11px;align-items:center;width:min(40vw,270px);pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.8);transition:opacity .28s ease}
+#hangar[data-closer="1"] .hg-career{opacity:0}
 .hg-career[hidden]{display:none}
 #ca-badge{color:var(--amber)}
 .hg-career b{display:block;margin:0;font-family:var(--display);font-weight:300;font-size:24px;line-height:1.1;letter-spacing:.04em;color:var(--ink)}
 .hg-career i{display:block;height:4px;margin-top:5px;border-radius:3px;background:rgba(246,236,218,.22);overflow:hidden}
 .hg-career u{display:block;height:100%;width:var(--v,0%);border-radius:3px;background:var(--amber)}
-.hg-title .hg-career p{grid-column:1/-1;margin:4px 0 0;font-size:11px;line-height:1.35;letter-spacing:.01em;text-transform:none;color:var(--ink)}
-@media (orientation:portrait){.hg-career{width:min(72vw,280px)}}
+.hg-career p{grid-column:1/-1;margin:4px 0 0;font-size:11px;line-height:1.35;letter-spacing:.01em;text-transform:none;color:var(--ink)}
+@media (orientation:portrait){.hg-career{position:static;align-self:flex-start;width:min(80vw,310px);margin:0 2px 8px}}
 /* which aircraft is being flown: a nameplate on the title screen, and a card for a few seconds as a sortie starts */
 #flown{position:fixed;right:calc(var(--gr) + 12px);top:calc(var(--gt) + 10px);display:flex;flex-direction:column;align-items:flex-end;gap:1px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #flown[hidden],#takeoff[hidden]{display:none}
@@ -941,12 +943,13 @@ body.m-words #toast{visibility:hidden}
 @media (max-height:420px){.hg-rows{row-gap:0}.hg-rows p{line-height:1.18}.hg-rows p[data-kind="head"]{margin-top:2px}#hg-page .hg-about{line-height:1.2}}
 </style>
 <section id="hangar" hidden>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><div class="hg-career" id="hg-career" hidden><span id="ca-badge"></span><div><b id="ca-name"></b><i><u id="ca-bar"></u></i></div><p id="ca-next"></p></div><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
+  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
   <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
   <button id="hg-look" aria-pressed="false">Look closer</button>
   <!-- the showroom's fixed looks: shown beside that button while the aircraft has the screen -->
   <div id="hg-looks" hidden><button data-look="nose" aria-pressed="false">Nose</button><button data-look="cockpit" aria-pressed="false">Cockpit</button><button data-look="tail" aria-pressed="false">Tail</button><button data-look="above" aria-pressed="false">Above</button><button data-look="wheels" aria-pressed="false">Wheels</button><button id="hg-move" aria-pressed="false" hidden>Move</button><p id="hg-moved" aria-live="polite" hidden></p></div>
   <div id="hg-jet-log" hidden><p class="hg-best" id="hg-jet-best"></p><p class="hg-trade" id="hg-jet-trade" hidden></p><p><i>Flown</i><span id="hg-jet-flown"></span></p></div>
+  <div class="hg-career" id="hg-career" hidden><span id="ca-badge"></span><div><b id="ca-name"></b><i><u id="ca-bar"></u></i></div><p id="ca-next"></p></div>
   <div class="sheet" role="dialog" aria-label="Hangar">
     <div class="seg" id="hg-tabs"><button data-hg-tab="jets" aria-pressed="false">Jets</button><button data-hg-tab="paint" aria-pressed="true">Paint</button><button data-hg-tab="upgrades" aria-pressed="false">Upgrades</button><button data-hg-tab="loadout" aria-pressed="false" hidden>Loadout</button><button data-hg-tab="record" aria-pressed="false">Record</button></div>
     <div class="hg-body" id="hg-paint">

@@ -4,6 +4,7 @@
 // The other half (controller, keys, a flight, a restart, a tall screen) is tools/hangarpadtest.chrome.mjs.
 // usage: flock -w 300 /tmp/chrome.lock node tools/hangarflowtest.chrome.mjs
 import puppeteer from 'puppeteer-core';
+import { GRADES } from '../src/progress-career.js';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -146,13 +147,16 @@ async function newPage(w, h) {
   await page.screenshot({ path: 'shots/flow-2f-try.jpg', type: 'jpeg', quality: 86 });
   await page.evaluate(() => { const g = window.__game; g.combat.onEvent('kill', 0, 'missile'); g.end(); }); await sleep(500); s = await state(); j = await jets();
   // (round 5: the first sortie in an aircraft pays 200 once it has lasted ten seconds; the record says whether this one did)
-  const ff = await page.evaluate(() => Object.values(window.__game.progress.record.jets ?? {}).filter(x => x.sorties > 0).length * 200);
+  const ff = await page.evaluate(() => Object.values(window.__game.progress.record.jets ?? {}).filter(x => x.sorties > 0).length * 200)
+    // (round 11: and what a grade paid at the end of that flight)
+    + GRADES.slice(1, (await page.evaluate(() => window.__game.progress.record.grade ?? 0)) + 1).reduce((n, g) => n + g.pay, 0);
   check('back on the title screen the aircraft has gone back and the credits are kept', s.start && !s.flying && j.trial === null && j.shown === 'sf26' && j.flown === 'sf26' && j.top === 1 && j.credits === 800 + ff && j.owned === 'sf26,dl9', JSON.stringify(j));
   check('...and the card says it was a test flight and what the aircraft costs', s.card && /Test flight over/i.test(s.cardText) && new RegExp(`CJ-3 Pennant: ${(1700 - ff).toLocaleString('en-US')} credits more`).test(s.cardText), s.cardText);
   await page.screenshot({ path: 'shots/flow-2g-try-card.jpg', type: 'jpeg', quality: 86 });
   const plate = () => page.evaluate(() => { const f = document.getElementById('flown'); return f.hidden ? 'hidden' : f.innerText.replace(/\s+/g, ' '); });
   const under = await plate();
   await tap('#sortie-card');
+  await page.evaluate(() => { const g = window.__game; g.progress.news.length = 0; if (!document.getElementById('rise').hidden) document.getElementById('rise-card').click(); });      // (the card for a rise keeps the nameplate away too)
   const named = await plate();
   check('the title screen names the aircraft being flown, once the card is out of the way', under === 'hidden' && /SF-26 Ashwing/.test(named), `${under} / ${named}`);
   await tap('#hangar-open'); j = await jets();
