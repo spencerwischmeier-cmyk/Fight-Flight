@@ -63,7 +63,7 @@ export function build({ far = false } = {}) {
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
     const panel = (spans, cut, chord) => {
-      const p = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans, cut: { ...cut, frac: st => 1 - chord / K.chordOf(st) }, uvUp: top, uvDown: bottom });
+      const p = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans, cut: { ...cut, frac: st => 1 - chord / K.chordOf(st) }, uvUp: top, uvDown: bottom, wicks: cut === ELEVON ? 3 : 0 });
       if (s < 0) p.hinge?.axis.negate();            // on both sides a positive angle puts the trailing edge DOWN
       return p;
     };
@@ -115,7 +115,8 @@ export function build({ far = false } = {}) {
   if (can.fairing) skin.push(can.fairing);
   // a long shallow bulge under the middle for the weapon bay
   if (!far) skin.push(K.fairing({ x: 0, z0: -1.9, z1: 3.0, rx: 1.0, ry: 0.13, skinY: bottomY, up: -1, uv: uvBottom, n: 12, rows: 12 }));
-  if (!far) dark.push(c.visor, K.pitot([0, -0.05, NOSE_Z], 0.5), K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
+  if (!far) dark.push(...K.probes(BODY, [-5.9, -5.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.62, z: 2.5, rake: 0.2, skinY: topY })),
+    c.visor, K.pitot([0, -0.05, NOSE_Z], 0.5), K.blade(0, topY(1.6, 0), 1.6, 1), K.blade(0, bottomY(-3.0, 0), -3.0, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs,

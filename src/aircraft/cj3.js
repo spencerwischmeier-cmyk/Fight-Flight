@@ -67,7 +67,7 @@ export function build({ far = false } = {}) {
     // the wing: an aileron outboard and a flap inboard, cut from two panels that meet between them; a tank on the tip
     const at = wingAt(s);
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.5, 0.95, 2.1, 3.18], cut: FLAP });
-    const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], cut: AILERON });
+    const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], wicks: 2, cut: AILERON });
     skin.push(...inner.fixed, ...outer.fixed);
     skin.push(K.pod({ x: s * (TIP_X + 0.14), y: wingY(TIP_X), rx: 0.2, ry: 0.2, n: far ? 6 : 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-0.3, 0.05], [0.1, 0.7], [0.8, 1], [2.6, 1], [3.3, 0.65], [3.75, 0.05]] }));
     if (outer.moving) {
@@ -81,7 +81,7 @@ export function build({ far = false } = {}) {
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
-    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [0.3, 2.5, 2.62] : [0.3, 0.9, 1.7, 2.5, 2.62], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -16 * DEG, roll: -s * 5 * DEG, max: 22 * DEG });
       // what makes the body more than a tube: a long fairing where the wing leaves the shoulder, and a blister low
     // on the nose that the two gun barrels come out of
     if (!far) skin.push(
@@ -109,7 +109,7 @@ export function build({ far = false } = {}) {
   }
 
   // the fin and its rudder
-  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, 2.9, 3.05], cut: RUDDER });
+  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.3, 0, 0.3, 1.3, 2.2, 2.9, 3.05], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
 
@@ -127,7 +127,8 @@ export function build({ far = false } = {}) {
   if (c) dark.push(c.visor);
   if (!far) {
     skin.push(can.fairing);
-    dark.push(K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
+    dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.2, x1: s * 0.46, z: 5.7, n: 4, rake: 0.1, skinY: BODY.topY })),
+    K.pitot([TIP_X + 0.14, wingY(TIP_X), -0.28], 0.6), K.blade(0, BODY.bottomY(-1.5, 0), -1.5, -1));
     out.frame = can.frame; out.seat = c.seat;          // (no formation-light strips: its age had none)
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });

@@ -60,7 +60,7 @@ export function build({ far = false } = {}) {
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
     const at = wingAt(s);
-    const w = F.wingPanel({ sign: s, at, far, spans: [1.2, 1.75, 2.7, 2.85, 3.9, 5.0, 6.25, 6.4, 6.62], cut: FLAPERON });
+    const w = F.wingPanel({ sign: s, at, far, spans: [1.2, 1.75, 2.7, 2.85, 3.9, 5.0, 6.25, 6.4, 6.62], wicks: 3, cut: FLAPERON });
     skin.push(...w.fixed);
     // (the flaperons also droop a little when the stick comes back, as manoeuvre flaps)
     if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
@@ -72,7 +72,7 @@ export function build({ far = false } = {}) {
     }
     // the tailplane tilts whole: trailing edge up to pitch up (a negative turn about +X), and a little with roll
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
-    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
+    F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.3, 2.0, 2.9, 3.7, 3.82], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
     const u = underAt(s);
     skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.3, 0, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     // a short boom along the body's edge that carries the tailplane's pivot back past the engines
@@ -87,7 +87,7 @@ export function build({ far = false } = {}) {
   }
 
   // the fin and its rudder
-  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.35, 0, 0.3, 1.2, 2.1, 2.85, 3.0, 3.1], cut: RUDDER });
+  const f = F.fin({ at: finAt(), far, single: true, spans: [-0.35, 0, 0.3, 1.2, 2.1, 2.85, 3.0, 3.1], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 21 * DEG, max: 25 * DEG }); }
   if (!far) lights.push(F.finStrip(finAt(), 2.2, 2.3, 1), F.finStrip(finAt(), 2.2, 2.3, -1));
@@ -114,7 +114,8 @@ export function build({ far = false } = {}) {
     skin.push(can.fairing);
     // a slim fairing between the two jet pipes, out to the very tail
     skin.push(K.pod({ x: 0, y: 0.08, rx: 0.1, ry: 0.26, n: 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[6.8, 0.05], [7.4, 0.9], [8.6, 1], [9.5, 0.7], [9.9, 0.05]] }));
-    dark.push(K.pitot([0, 0, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
+    dark.push(...K.probes(BODY, [-7.9]), ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.28), x1: s * (ENGINE_X + 0.32), z: 5.6, rake: 0.15, skinY: BODY.topY })),
+    K.pitot([0, 0, NOSE_Z]), K.blade(0, BODY.topY(-1.6, 0), -1.6, 1), K.blade(0, BODY.bottomY(-6.6, 0), -6.6, -1), F.barrel(1.0, 0.14, -3.85, -3.3, 0.04),
       F.barrel(0.42, 0.3, -7.85, -6.3, 0.028, 8));          // the gun's port in the right strake; a fixed refuelling probe beside the nose
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }

@@ -70,7 +70,7 @@ export function build({ far = false } = {}) {
     // the wing in two panels that meet inside the boom: flap inboard, aileron outboard.
     // (hinge axes are turned so a positive angle puts the trailing edge DOWN on both sides)
     const inner = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [0.3, BOOM_X] : [0.3, 0.8, BOOM_X], cut: { ...FLAP, frac: () => 0.72 }, uvUp: top, uvDown: bottom });
-    const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [BOOM_X, TIP_X] : [BOOM_X, 2.6, 3.8, TIP_X - 0.1, TIP_X], cut: { ...AILERON, frac: () => 0.74 }, uvUp: top, uvDown: bottom });
+    const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 2, spans: far ? [BOOM_X, TIP_X] : [BOOM_X, 2.6, 3.8, TIP_X - 0.1, TIP_X], cut: { ...AILERON, frac: () => 0.74 }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('flap' + side, inner, { flap: 32 * DEG, max: 35 * DEG });
     keep('aileron' + side, outer, { roll: -22 * DEG * s, max: 25 * DEG });
@@ -78,7 +78,7 @@ export function build({ far = false } = {}) {
     // the boom, and on its end one half of the wishbone tail
     skin.push(K.pod({ x: s * BOOM_X, y: BOOM_Y, rx: 0.23, ry: 0.26, n: far ? 6 : 12, uvTop, uvBottom, stations: [[-2.45, 0.04], [-2.2, 0.45], [-1.6, 0.9], [-0.8, 1], [1.2, 1], [3.6, 0.82], [5.5, 0.62], [5.95, 0.3], [6.05, 0.04]] }));
     const fin = K.flyingSurface({
-      at: finAt(s), far, K: Kc, normal: finNormal(s), spans: far ? [-0.2, FIN_L + 0.03] : [-0.2, 0, 0.9, 1.8, FIN_L - 0.2, FIN_L + 0.03],
+      at: finAt(s), far, K: Kc, normal: finNormal(s), wicks: 2, spans: far ? [-0.2, FIN_L + 0.03] : [-0.2, 0, 0.9, 1.8, FIN_L - 0.2, FIN_L + 0.03],
       cut: { ...RUDDERVATOR, frac: st => 1 - lerp(0.7, 0.46, st.s / FIN_L) / K.chordOf(st) },
       uvUp: (x, y, z) => uvTail(z, (y - FIN_Y) / Math.cos(LEAN), s > 0, false), uvDown: (x, y, z) => uvTail(z, (y - FIN_Y) / Math.cos(LEAN), s < 0, true),
     });
@@ -139,7 +139,9 @@ export function build({ far = false } = {}) {
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
-  if (!far) dark.push(c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
+  if (!far) dark.push(...K.probes(BODY, [-4.95, -4.6]), ...K.muzzle({ x: 0.15, y: bottomY(-4.4, 0.15) - 0.03, z: -4.5, r: 0.03, trough: 0.4, skinY: bottomY, up: -1 }),
+    ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.16, x1: s * 0.46, z: 1.2, n: 4, rake: 0.12, skinY: topY })),
+    c.visor, K.pitot([0, 0, NOSE_Z], 0.6), K.blade(0, topY(0.9, 0), 0.9, 1), K.blade(0, bottomY(-3.2, 0), -3.2, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

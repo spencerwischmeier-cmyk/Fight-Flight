@@ -203,9 +203,15 @@ function needed(list, more = []) {
   for (let i = 0; i < list.length - 1;) { let j = i + 1; while (j < list.length - 1 && list.slice(i + 1, j + 1).every(st => inLine(list[i], list[j + 1], st))) j++; keep.push(list[j]); i = j; }
   return keep;
 }
-export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false }) {
+export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0 }) {
   const zero = () => 0, one = () => 1;
-  if (!cut || far) return { fixed: foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }) };
+  // static wicks: short thin rods off the trailing edge, on the outer half (of the control surface, if one is cut)
+  const rods = (s0, s1) => Array.from({ length: far ? 0 : wicks }, (_, i) => {
+    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, 0.26, 3);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * 0.11, st.te[1] + d[1] * 0.11, st.te[2] + d[2] * 0.11);
+    return flat(g);
+  });
+  if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
   const start = st => frac(st) + GAP / chordOf(st);
   const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
@@ -215,7 +221,7 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
     ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: true, last: true }),
   ];
   const M = needed([a + GAP, third[1], third[2], b - GAP].map(at), [start]);
-  const moving = merge(foil(M, normal, uvUp, uvDown, start, one, 4, { front: true, first: true, last: true }));
+  const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 4, { front: true, first: true, last: true }), ...rods(a, b)]);
   const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[last].le, B[last].te, frac(B[last]));
   moving.translate(-h0[0], -h0[1], -h0[2]);
   // a dark strip down in the gap, so the hinge line reads as shadow and never as a slit of sky
@@ -837,4 +843,29 @@ export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n =
   ]);
   g.translate(-pivot[0], -pivot[1], -pivot[2]);
   return g;
+}
+
+// ================= round 9: small things that make an aircraft real close up. All are plain dark pieces (add them
+// to `dark`) that lie on the skin they are given; none is drawn far off.
+// Air-data probes: a swept foot standing out of the side of the nose with a thin tube pointing forward, one each
+// side at every station in `zs`. `body` is what makeBody gave; `k` how far out along its half-width (1 is the chine).
+export function probes(body, zs, k = 0.9) {
+  const out = [];
+  for (const z of zs) for (const s of [1, -1]) {
+    const w = body.fus(z).w * k, y = body.topY(z, w), foot = new THREE.BoxGeometry(0.11, 0.012, 0.09), p = foot.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getX(i) * s > 0) p.setZ(i, p.getZ(i) * 0.5 - 0.05);                 // (swept forward, and narrower at its tip)
+    const tube = new THREE.CylinderGeometry(0.005, 0.011, 0.24, 5); tube.rotateX(-Math.PI / 2); tube.translate(s * 0.055, 0, -0.14);
+    for (const g of [foot, tube]) { g.rotateZ(s * 0.35); g.translate(s * (w + 0.045), y + 0.012, z); out.push(flat(g)); }
+  }
+  return out;
+}
+// A block of cooling louvres: `n` dark slats across a skin from x0 to x1, the first at z, `gap` apart. `rake` slants them.
+export function louvres({ x0, x1, z, n = 5, gap = 0.12, deep = 0.045, rake = 0, skinY, up = 1 }) {
+  return Array.from({ length: n }, (_, i) => surface([0, deep].map(d => [0, 0.5, 1].map(t => { const x = lerp(x0, x1, t), zz = z + i * gap + d + rake * t; return [x, skinY(zz, x) + up * 0.009, zz]; })), DARK_UV, [0, up, 0]));
+}
+// A gun's muzzle in a blister or a flank: a short tube, and the burnt trough the shots leave ahead of it on the skin.
+export function muzzle({ x, y, z, r = 0.04, skinY, up = 1, trough = 0.55 }) {
+  const tube = new THREE.CylinderGeometry(r, r, 0.4, 8); tube.rotateX(Math.PI / 2); tube.translate(x, y, z + 0.12);
+  const rows = [0, 0.5, 1].map(t => { const zz = z + 0.04 - trough * t, w = lerp(r * 1.5, r * 0.3, t * t); return [-1, 0, 1].map(k => [x + k * w, skinY(zz, x + k * w) + up * 0.007, zz]); });
+  return [flat(tube), surface(rows, DARK_UV, [0, up, 0])];
 }

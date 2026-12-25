@@ -8,7 +8,7 @@
 // The design numbers are the first jet's, copied from src/jet-shape.js so this file does not break while that one
 // is being changed; tools/jetdetailtest.node.mjs fails if the two ever drift apart.
 import * as THREE from 'three';
-import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing } from './airframe-kit.js';
+import { DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, flyingSurface, taper, halfThick, chordOf, pod, intake, nozzle, hood, canopy, crew, pitot, blade, assemble, pylon, fairing, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -74,7 +74,7 @@ function wingStation(sign, x) {
 export const FLAPERON = { a: 4.15, b: 6.15 };          // its inner and outer ends, metres out from the middle
 function wing(sign, far) {
   const w = flyingSurface({
-    at: x => wingStation(sign, x), far, K: far ? 2 : 14, normal: [0, 1, 0],
+    at: x => wingStation(sign, x), far, wicks: 3, K: far ? 2 : 14, normal: [0, 1, 0],
     spans: far ? [1.6, 3.9, 6.52, 6.7] : [1.6, 2.2, 3.05, 3.9, 4.8, 5.7, 6.4, 6.52, 6.7],
     cut: { ...FLAPERON, frac: st => 1 - lerp(1.1, 0.68, (st.s - FLAPERON.a) / (FLAPERON.b - FLAPERON.a)) / chordOf(st) },
     uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z),
@@ -94,7 +94,7 @@ function fin(sign, far) {
   const sx = Math.sin(TAIL_CANT) * sign, sy = Math.cos(TAIL_CANT);
   const span = (x, y) => (x - sign * TAIL_ROOT[0]) * sx + (y - TAIL_ROOT[1]) * sy;
   return flyingSurface({
-    at: s => finStation(sign, s), far, K: far ? 2 : 14, normal: finNormal(sign),
+    at: s => finStation(sign, s), far, wicks: 2, K: far ? 2 : 14, normal: finNormal(sign),
     spans: far ? [-0.25, 2.75] : [-0.25, 0, 0.9, 1.8, 2.5, 2.75],
     cut: { ...RUDDER, frac: st => 1 - lerp(1.0, 0.62, st.s / 2.75) / chordOf(st) },
     // text reads left to right on both outer faces, so the right fin's sheet is mirrored
@@ -105,7 +105,7 @@ function fin(sign, far) {
 // Tailplanes are built around their own pivot so they can tilt, and closed at both ends.
 function stabilator(sign, far) {
   const at = taper({ rootLE: [sign * 1.95, 0.02, 6.95], rootTE: [sign * 1.95, 0.02, 10.0], tipLE: [sign * 4.55, 0.02, 9.25], tipTE: [sign * 4.55, 0.02, 10.2], span: 2.6, thick: [0.034, 0.024] });
-  const s = flyingSurface({ at, spans: far ? [0, 2.6] : [0, 0.85, 1.75, 2.6], normal: [0, 1, 0], K: far ? 2 : 14, rootWall: true, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) });
+  const s = flyingSurface({ at, wicks: far ? 0 : 2, spans: far ? [0, 2.6] : [0, 0.85, 1.75, 2.6], normal: [0, 1, 0], K: far ? 2 : 14, rootWall: true, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) });
   const g = merge(s.fixed);
   g.translate(-sign * STAB_PIVOT.x, -STAB_PIVOT.y, -STAB_PIVOT.z);
   return g;
@@ -150,7 +150,7 @@ Object.assign(ANCHORS, {
 // the same named parts as the old builder and nothing that moves except the tailplanes.
 export function buildJetDetail(opts = {}) {
   const far = !!opts.far;
-  const skin = fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
+  const skin = fuselage(BODY, { rings: far ? 10 : 60, cols: far ? 9 : 29, capCols: far ? 9 : 65, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.6 } });
   const dark = [], noz = [], bores = [], discs = [], hinges = {}, moving = {};
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -182,7 +182,8 @@ export function buildJetDetail(opts = {}) {
   if (!far) {
     const c = crew({ head: HEAD, hood: CAN });
     skin.push(can.fairing);
-    dark.push(c.visor, pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
+    dark.push(...probes(BODY, [-8.3]), ...muzzle({ x: GUN.x, y: topY(GUN.z0 + 0.15, GUN.x) + 0.035, z: GUN.z0 + 0.1, skinY: topY }),
+      ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), c.visor, pitot([0, 0, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }

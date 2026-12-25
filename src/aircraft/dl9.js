@@ -78,14 +78,14 @@ export function build({ far = false } = {}) {
     // the wing in two panels: an elevon on each (hinge axes are turned so a positive angle puts the trailing edge
     // DOWN on both sides)
     const inner = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [0.4, CRANK_X, SPLIT_X] : [0.4, 0.8, 1.45, CRANK_X, SPLIT_X], cut: { ...INBOARD, frac: st => 1 - 0.85 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
-    const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], spans: far ? [SPLIT_X, TIP_X] : [SPLIT_X, 3.4, 4.1, TIP_X - 0.12, TIP_X], cut: { ...ELEVON, frac: st => 1 - 0.62 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
+    const outer = K.flyingSurface({ at: wingAt(s), far, K: Kc, normal: [0, 1, 0], wicks: 3, spans: far ? [SPLIT_X, TIP_X] : [SPLIT_X, 3.4, 4.1, TIP_X - 0.12, TIP_X], cut: { ...ELEVON, frac: st => 1 - 0.62 / K.chordOf(st) }, uvUp: top, uvDown: bottom });
     if (s < 0) { inner.hinge?.axis.negate(); outer.hinge?.axis.negate(); }
     keep('inboard' + side, inner, { pitch: -24 * DEG, max: 26 * DEG });
     keep('elevon' + side, outer, { pitch: -14 * DEG, roll: -20 * DEG * s, max: 28 * DEG });
 
     // the tip fin and its rudder. The hinge runs up the fin: a positive angle swings the trailing edge to the RIGHT
     const fin = K.flyingSurface({
-      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, spans: far ? [-0.42, 0, FIN_H] : [-0.42, 0, 0.6, 1.25, FIN_H - 0.12, FIN_H],
+      at: finAt(s), far, K: far ? 2 : 10, normal: finNormal(s), rootWall: true, wicks: 2, spans: far ? [-0.42, 0, FIN_H] : [-0.42, 0, 0.6, 1.25, FIN_H - 0.12, FIN_H],
       cut: { ...RUDDER, frac: st => 1 - lerp(0.52, 0.34, st.s / FIN_H) / K.chordOf(st) },
       uvUp: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s > 0, false), uvDown: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s < 0, true),
     });
@@ -141,7 +141,9 @@ export function build({ far = false } = {}) {
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.032, slant: 0.2, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
-  if (!far) dark.push(c.visor, K.pitot([0, -0.02, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
+  if (!far) dark.push(...K.probes(BODY, [-7.4, -7.05]), ...K.muzzle({ x: 0.2, y: bottomY(-6.3, 0.2) - 0.03, z: -6.4, r: 0.03, skinY: bottomY, up: -1 }),
+    ...[1, -1].flatMap(s => K.louvres({ x0: s * 0.14, x1: s * 0.44, z: 5.0, rake: 0.12, skinY: topY })),
+    c.visor, K.pitot([0, -0.02, NOSE_Z], 0.7), K.blade(0, topY(2.6, 0), 2.6, 1), K.blade(0, bottomY(-4.4, 0), -4.4, -1));
 
   Object.assign(out, {
     skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(shell), bores: nz.bore, discs: [nz.disc],

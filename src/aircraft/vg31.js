@@ -112,7 +112,7 @@ export function build({ far = false } = {}) {
     // the fixed glove, thick enough to swallow the wing's root
     skin.push(...K.flyingSurface({ at: gloveAt(s), spans: far ? [1.0, GLOVE_X] : [1.0, 1.5, 2.1, 2.7, GLOVE_X], normal: [0, 1, 0], K: Kc, uvUp: top, uvDown: bottom }).fixed);
     // the outer wing, one piece that turns about the pivot
-    const w = K.flyingSurface({ at: wingAt(s), far, cut: { ...FLAP, frac: st => 1 - lerp(0.62, 0.48, st.s / REACH) / K.chordOf(st) }, spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, REACH - 0.12, REACH], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
+    const w = K.flyingSurface({ at: wingAt(s), far, cut: { ...FLAP, frac: st => 1 - lerp(0.62, 0.48, st.s / REACH) / K.chordOf(st) }, wicks: 2, spans: far ? [-0.4, REACH] : [-0.4, 0, 0.62, 1.6, 2.6, 3.6, REACH - 0.12, REACH], normal: [0, 1, 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom });
     const pv = [s * PIVOT[0], PIVOT[1], PIVOT[2]];
     const sw = K.swing(w.moving ? [...w.fixed, ...w.dark] : w.fixed, pv, [0, -s, 0]);       // a positive angle carries the tip back
     out['wing' + side] = sw.moving; hinges['wing' + side] = sw.hinge;
@@ -134,7 +134,7 @@ export function build({ far = false } = {}) {
     const tipY = STAB_PIVOT[1] - STAB_DROP;
     const st = K.flyingSurface({
       at: K.taper({ rootLE: [s * STAB[0][0], STAB_PIVOT[1], STAB[0][1]], rootTE: [s * STAB[3][0], STAB_PIVOT[1], STAB[3][1]], tipLE: [s * STAB[1][0], tipY, STAB[1][1]], tipTE: [s * STAB[2][0], tipY, STAB[2][1]], span: 2.85, thick: [0.04, 0.03] }),
-      spans: far ? [0, 2.85] : [0, 0.95, 1.9, 2.85], normal: [s * Math.sin(DROOP), Math.cos(DROOP), 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom,
+      wicks: 2, spans: far ? [0, 2.85] : [0, 0.95, 1.9, 2.85], normal: [s * Math.sin(DROOP), Math.cos(DROOP), 0], K: Kc, rootWall: true, uvUp: top, uvDown: bottom,
     });
     // the pivot runs along the drooping span; on both sides a positive angle puts the trailing edge down
     const sp = K.swing(st.fixed, [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]], [Math.cos(DROOP), -s * Math.sin(DROOP), 0]);
@@ -166,7 +166,7 @@ export function build({ far = false } = {}) {
 
   // the fin and its rudder (the +X face is mirrored on the sheet so lettering reads the right way on both sides)
   const fin = K.flyingSurface({
-    at: finAt, far, K: Kc, normal: [1, 0, 0], spans: far ? [-0.3, FIN_H] : [-0.3, 0, 1.0, 2.0, 2.8, FIN_H],
+    at: finAt, far, K: Kc, normal: [1, 0, 0], wicks: 2, spans: far ? [-0.3, FIN_H] : [-0.3, 0, 1.0, 2.0, 2.8, FIN_H],
     cut: { ...RUDDER, frac: st => 1 - lerp(0.95, 0.6, st.s / FIN_H) / K.chordOf(st) },
     uvUp: (x, y, z) => uvTail(z, y - FIN_Y, true, false), uvDown: (x, y, z) => uvTail(z, y - FIN_Y, false, false),
   });
@@ -196,7 +196,9 @@ export function build({ far = false } = {}) {
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
   if (!far) {
-    dark.push(c.visor, K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
+    dark.push(...K.probes(BODY, [-8.0, -7.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),
+      ...[1, -1].flatMap(s => K.louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 4.6, rake: 0.15, skinY: topY })),
+    c.visor, K.pitot([0, 0, NOSE_Z]), K.blade(0, topY(0.4, 0), 0.4, 1), K.blade(0, bottomY(-5.6, 0), -5.6, -1));
     // a light strip on each side of the fin, up on the cap: above the roundel and the number, clear of the rudder
     for (const n of [1, -1]) {
       const row = sv => [0.3, 0.58].map(cf => { const st = finAt(sv), p = K.mix3(st.le, st.te, cf); return [n * K.halfThick(st, cf), p[1], p[2]]; });
