@@ -1,4 +1,4 @@
-// Missions 4 and 5 in headless Chrome, as short as it can be made (about a minute): the mission list with all seven,
+// Missions 4 and 5 in headless Chrome, as short as it can be made (about a minute): the mission list with all nine,
 // the convoy's briefing, the convoy flown (ships on the sea, one put through by hand, the rest sunk for it), the
 // debrief and its way into the hangar, then the night hold with its clock run fast. Screenshots in shots/n-*.jpg.
 // usage: flock -w 300 /tmp/chrome.lock node tools/mission45test.chrome.mjs [prefix for screenshots, default shots/n]
@@ -66,9 +66,9 @@ await sleep(400);
 // ---- the list: five missions, best rank and quickest time
 await tapEl('#campaign');
 const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].map(b => `${b.disabled ? 'locked' : 'open'}:${b.querySelector('.best').textContent}`).join(' '));
-check('the list has seven missions, with best rank and quickest time, the fourth open and the rest locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:New locked:Locked locked:Locked locked:Locked', rows);
+check('the list has nine missions, with best rank and quickest time, the fourth open and the rest locked', rows === 'open:S1:36 open:B2:20 open:A2:51 open:New' + ' locked:Locked'.repeat(5), rows);
 check('the ring starts on the newest mission', await page.evaluate(() => document.activeElement?.dataset?.mission) === 'salt-road');
-check('the list of seven fits a phone held sideways', await fits());
+check('the list of nine fits a phone held sideways', await fits());
 check('controller hints stay out of sight until a controller is used', await page.evaluate(() => { const p = document.querySelector('#mission-list .padhint'), off = getComputedStyle(p).display === 'none'; document.body.classList.add('pad'); const on = getComputedStyle(p).display !== 'none'; return off && on; }));
 check('with the hint showing the list still fits', await fits());
 await shot('1-list');

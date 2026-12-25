@@ -1003,10 +1003,11 @@ function showDebrief() {
   // credits in hand: the hangar is one press away
   if (ui.toHangar) ui.toHangar.hidden = !(r.pay > 0 && game.hangar?.open);
   // after the last mission there is no next one: the same button leads to the campaign's closing screen
-  const ended = !next && sumUp(MISSIONS, saved).done;
+  // (so does the win that finished the campaign, whichever mission it was)
+  const ended = (!next || r.finale) && sumUp(MISSIONS, saved).done;
   ui.next.hidden = !(ended || (next && next.unlocked));
   ui.next.textContent = ended ? 'Campaign report' : 'Next mission';
-  ui.next.dataset.mission = next?.id ?? '';
+  ui.next.dataset.mission = ended ? '' : next?.id ?? '';
   // lost, with a part of it already behind him: he may take it up again from there, or begin again from the start
   const back = !r.won && r.checkpoint ? r.checkpoint : null;
   if (ui.from) { ui.from.hidden = !back; ui.from.textContent = 'From the checkpoint'; }

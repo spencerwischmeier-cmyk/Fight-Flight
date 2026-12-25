@@ -48,7 +48,7 @@ await page.evaluateOnNewDocument(() => {
   localStorage.setItem('sft-missions', JSON.stringify({
     'last-light': rec('S', 9100, 96, { sf26: a('A', 8200, 131), tb12: w('S', 9100, 96) }), 'harrow-watch': rec('B', 9300, 140, { sf26: a('B', 9300, 140) }), 'wasp-season': rec('A', 10100, 171, { sf26: a('A', 10100, 171) }),
     'salt-road': rec('C', 6900, 150, { sf26: a('C', 6900, 150) }), 'midnight-hold': rec('A', 12000, 185, { sf26: a('A', 12000, 185) }), 'cold-morning': rec('B', 11800, 160, { sf26: a('B', 11800, 160) }),
-    'long-shadows': rec('A', 13100, 130, { tb12: w('A', 13100, 130) }),
+    'long-shadows': rec('A', 13100, 130, { tb12: w('A', 13100, 130) }), 'slow-freight': rec('A', 14000, 204, { sf26: a('A', 14000, 204) }), 'low-tide': rec('B', 4000, 130, { sf26: a('B', 4000, 130) }),
   }));
   localStorage.setItem('sft-proving', JSON.stringify({ sf26: { dash: 33.2 } }));
 });
@@ -63,14 +63,14 @@ const lap = () => page.evaluate(() => { const g = window.__game, l = g.missions.
 // ---- last round's late work: the list's top line and "Best" lines, and the way to the proving flights
 await tapEl('#campaign');
 const rows = await page.evaluate(() => [...document.querySelectorAll('.m-row[data-mission]')].map(b => b.querySelector('.best').textContent).join(' | '));
-check('the list says whose ranks these are', /^Complete · .*Ashwing: 6 of 7 cleared$/.test(await text('list-sub')), await text('list-sub'));
-check('each mission shows this aircraft\'s own best, with the best in any aircraft under it when that is better', /^A2:11Best S 1:36 \| B2:20 \| A2:51 \| C2:30 \| A3:05 \| B2:40 \| NewBest A 2:10$/.test(rows), rows);
+check('the list says whose ranks these are', /^Complete · .*Ashwing: 8 of 9 cleared$/.test(await text('list-sub')), await text('list-sub'));
+check('each mission shows this aircraft\'s own best, with the best in any aircraft under it when that is better', /^A2:11Best S 1:36 \| B2:20 \| A2:51 \| C2:30 \| A3:05 \| B2:40 \| NewBest A 2:10 \| A3:24 \| B2:10$/.test(rows), rows);
 const pr = await page.evaluate(() => { const b = document.querySelector('.m-row[data-prove]'); return b ? `${b.querySelector('.name').textContent}/${b.querySelector('.line').textContent}/${b.querySelector('.best').textContent}/${Math.round(b.getBoundingClientRect().height)}` : null; });
 check('after the missions comes a row for the proving flights, with this aircraft\'s time and medal', /^Proving flights\/.*Ashwing: speed run\.\/33\.2Bronze\/(4[4-9]|[5-9]\d)$/.test(pr ?? ''), pr);
-check('the list with its eighth row still fits a phone held sideways', await fits(), await sheet());
+check('the list with its tenth row still fits a phone held sideways', await fits(), await sheet());
 await shot('1-list');
 await tapEl('#list-end');
-check('the campaign report says which aircraft is closest to flying them all', await vis('mission-end') && /No single aircraft has flown all 7 yet: the Ashwing has 6\./.test(await text('end-jets')) && await vis('end-jets'), await text('end-jets'));
+check('the campaign report says which aircraft is closest to flying them all', await vis('mission-end') && /No single aircraft has flown all 9 yet: the Ashwing has 8\./.test(await text('end-jets')) && await vis('end-jets'), await text('end-jets'));
 check('the report fits', await fits(), await sheet());
 await shot('2-report');
 await tapEl('#end-list');
