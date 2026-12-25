@@ -37,7 +37,8 @@ export function install() {
   }
 
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
-  combat.ground = (x, z) => game.scenery?.heightAt?.(x, z) ?? 0;
+  combat.ground = (x, z, y) => game.scenery?.heightAt?.(x, z, y) ?? 0;      // (with a height, the gorge's arches count too)
+  combat.archNear = (x, z) => game.scenery?.archNear?.(x, z) ?? 0;
   combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
   // enemy aircraft show their lights under every sky but a clear noon (night's moon stands too high to go by the sun)
   const fitLights = () => { const sky = game.scenery?.sky; combat.lights = typeof sky === 'string' ? sky !== 'noon' : null; };

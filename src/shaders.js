@@ -368,18 +368,31 @@ vec3 ocean(vec3 ro, vec3 rd) {
     vec4 wd = textureLod(uWave, P.yx / 8192.0 + uTime * vec2(0.0011, 0.0007), 3.0);
     vec2 push = (wd.xy - 0.5) * 560.0;
     wind = clamp((lane.r - 0.5) * 4.0 + (lane.g - 0.5) * 1.6 + (wd.z - 0.5) * 0.8, -1.0, 1.0);
-    vec4 wa = textureLod(uWave, turned(P, KA) + uTime * vec2(0.026, 0.014), la);
-    vec4 wb = textureLod(uWave, turned(P + push * 0.25, KB) + uTime * vec2(-0.014, 0.019), lb);
+    // (the two smaller sizes are not looked up where nothing of them would be left: from a height that is most of the sea)
+    vec4 wa = vec4(0.5, 0.5, 0.455, 1.0), wb = wa;
+    if (la < 4.5) wa = textureLod(uWave, turned(P, KA) + uTime * vec2(0.026, 0.014), la);
+    if (lb < 4.5) wb = textureLod(uWave, turned(P + push * 0.25, KB) + uTime * vec2(-0.014, 0.019), lb);
     vec4 wc = textureLod(uWave, turned(P + push, KC) + uTime * vec2(-0.008, 0.012), lc);
-    // (a tile only a few dozen pixels wide reads as cloth however well its waves are drawn: each is gone before that, into the roughness)
-    slope = 0.42 * (1.0 - smoothstep(2.0, 4.5, la)) * slopeAlong(wa, KA) + 0.35 * (1.0 - smoothstep(2.0, 4.5, lb)) * slopeAlong(wb, KB)
-          + 0.24 * (0.30 + 1.4 * wd.z) * (1.0 - smoothstep(2.4, 5.4, lc)) * slopeAlong(wc, KC);
-    var += 0.0110 * smoothstep(-1.0, 4.5, la) + 0.0077 * smoothstep(-1.0, 4.5, lb) + 0.0046 * smoothstep(-1.0, 4.5, lc);
+    // What a size of wave loses to distance goes into the roughness to the last bit (KEPT: the share of its slope the wave texture still
+    // has at each of its smaller copies, measured), so the sun's road is as bright and as wide where waves are seen as where they are
+    // not. The small waves are the steep ones and the long ones nearly flat, as at sea: were the long ones steep, the road would break
+    // into hard rows at the distance where they alone are left. (And a tile only a few dozen pixels wide reads as cloth: each fades before that.)
+    vec3 l3 = vec3(la, lb, lc), away = 1.0 - smoothstep(vec3(0.5, 0.5, 1.5), vec3(4.5, 4.5, 6.0), l3), sets = vec3(1.0, 0.55 + 0.9 * lane.g, 0.30 + 1.4 * wd.z);
+    vec3 steep = vec3(0.42, 0.25, 0.115) * sets * away, all = vec3(0.0110, 0.0039, 0.00083) * sets * sets, kept = 1.0 - smoothstep(0.5, 7.0, l3);
+    slope = steep.x * slopeAlong(wa, KA) + steep.y * slopeAlong(wb, KB) + steep.z * slopeAlong(wc, KC);
+    var = 0.0022 + dot(all, 1.0 - kept * away * away);
+    // and close to, under a few hundred metres, the ripples on them (tiles of 9 m), which break the sun up into sparks
+    float lf = log2(max(wide * 27.3, 1e-3)), torn = 0.0;
+    if (lf < 4.5) {
+      vec4 wf = textureLod(uWave, turned(P, vec2(6151.0, -3343.0)) + uTime * vec2(0.09, 0.05), max(lf, 0.0));
+      float near = 1.0 - smoothstep(0.5, 4.5, lf); torn = (wf.z - 0.5) * near;
+      slope += 0.22 * near * slopeAlong(wf, vec2(6151.0, -3343.0)); var += 0.0030 * (1.0 - near * near * (1.0 - smoothstep(0.5, 7.0, lf)));
+    } else var += 0.0030;
     float k = 1.0 + 0.32 * wind;
     slope *= k; var *= k * k;
     hgt = wb.z + wc.z;
     // whitecaps: where the three sizes of wave stand high together, and the wind is up; too small to see, only their average is left
-    cap = mix(smoothstep(0.70, 0.80, wa.z * 0.34 + wb.z * 0.36 + wc.z * 0.30 + 0.05 * wind), 0.010 * (1.0 + wind), smoothstep(0.5, 3.0, la));
+    cap = mix(smoothstep(0.70, 0.80, wa.z * 0.34 + wb.z * 0.36 + wc.z * 0.30 + 0.05 * wind + 0.16 * torn), 0.010 * (1.0 + wind), smoothstep(0.5, 3.0, la));
   }
   slope *= uSea.x; var *= uSea.x * uSea.x;
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
@@ -419,6 +432,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float crest = saturate(hgt * 0.5);
   body *= 1.0 - 0.17 * wind;
   // rough water has relief: the faces turned to the brighter sky are lighter, the troughs dark
+  // (a breeze has it too, near enough to see: faces toward the sun lighter, crests clearer than troughs)
+  if (!rough) body *= clamp(1.0 - 2.4 * dot(slope, uSunAz) - 0.9 * dot(slope, rd.xz) + 0.45 * (hgt - 0.91), 0.5, 1.7);
   if (rough) body *= clamp(1.0 + 0.55 * gale.heave + 3.4 * dot(gale.roll, uSunAz) + 1.0 * dot(gale.slope - gale.roll, uSunAz), 0.38, 2.1);
   body += vec3(0.0, 0.035, 0.03) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 4.0) * crest;
 

@@ -1,0 +1,88 @@
+// Pictures of the sea and the land without a browser, so without the queue for one: the game's own shaders and shapes, drawn
+// by the machine's software OpenGL (Mesa's llvmpipe, through tools/sceneryview.py). No clouds, aircraft, bloom or display:
+// for looking at water and ground. Works out a whole island's sky in Node, so the first picture takes about four seconds.
+//   node tools/sceneryview.mjs shots/x.png '[{"sky":"dusk","at":[25600,900,38400],"heading":20,"pitch":-8,"time":10}, ...]' [w] [h] [cols]
+// heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "set":{"uGlint":0}.
+import * as THREE from 'three';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const [out, viewsText = '[{}]', w = '844', h = '390', cols = '2'] = process.argv.slice(2);
+const views = JSON.parse(viewsText), W = +w, H = +h;
+globalThis.window ??= { matchMedia: () => ({ matches: false }), addEventListener() {} };
+globalThis.document ??= { addEventListener() {}, querySelector: () => null, getElementById: () => null, documentElement: { style: {} } };
+
+const { game } = await import('../src/game.js');
+const { Atmosphere } = await import('../src/atmosphere.js');
+const { World } = await import('../src/world.js');
+const { FINAL_FRAG } = await import('../src/shaders.js');
+const scenery = await import('../src/scenery.js');
+
+const renderer = { setRenderTarget() {}, render() {}, clear() {}, setClearColor() {}, readRenderTargetPixels(t, x, y, a, b, to) { to.fill(128); } };
+const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 });
+const world = new World(renderer, atmo, { clouds: false, shapeSize: 8 });
+const scene = new THREE.Scene();
+const flight = { pos: new THREE.Vector3(25600, 900, 38400), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };
+Object.assign(game, { world, atmo, flight, params: new URLSearchParams(''), jet: { scene, studio: false, far: { uCloudTex: { value: null }, uVeilRes: { value: new THREE.Vector2(W, H) }, uCloudDist: { value: null } } } });
+scenery.install();
+scene.add(world.makeBackdrop());
+world.resize(W, H);
+
+const dir = `/tmp/sceneryview-${process.pid}/`; mkdirSync(dir, { recursive: true });
+let files = 0; const known = new Map();
+const put = a => { let f = known.get(a); if (!f) { known.set(a, f = `${files++}.bin`); writeFileSync(dir + f, new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); } return f; };
+const texture = t => {
+  if (!t?.image?.data) return { none: 1 };
+  return { file: put(t.image.data), kind: t.image.data.constructor.name, w: t.image.width, h: t.image.height, format: t.format, mips: !!t.generateMipmaps, linear: t.magFilter === THREE.LinearFilter, repeatS: t.wrapS === THREE.RepeatWrapping, repeatT: t.wrapT === THREE.RepeatWrapping };
+};
+const plain = v => v == null ? { none: 1 } : typeof v === 'number' ? [v] : typeof v === 'boolean' ? [+v] : v.isTexture ? texture(v) : v.toArray ? v.toArray() : Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v).flatMap(x => (typeof x === 'number' ? [x] : x.toArray())) : { none: 1 };
+const uniforms = u => Object.fromEntries(Object.entries(u).map(([k, x]) => [k, plain(x.value)]));
+
+if (views[0].places) console.log(JSON.stringify({ lighthouses: game.scenery.lighthouses, towns: game.scenery.towns, base: { x: game.scenery.base.x, z: game.scenery.base.z }, falls: game.scenery.gorge.falls }));
+const frames = [];
+for (const v of views) {
+  if (v.quality && v.quality !== world.qualityName) world.qualityName = v.quality;
+  game.scenery.setSky(v.sky ?? 'dusk');
+  const cam = new THREE.PerspectiveCamera(v.fov ?? 52, W / H, 1, 45000), t = v.time ?? 10;
+  let a = v.at ?? [25600, 900, 38400];
+  if (v.mover) { const { MOVERS, moverAt } = await import('../src/life.js'), m = moverAt(MOVERS[v.mover[0]], t); a = [m.x + v.mover[1], v.mover[2], m.z + v.mover[3]]; v.look = [m.x, v.mover[4] ?? 3, m.z]; }      // (from beside one of life.js's boats)
+  cam.position.set(...a);
+  if (v.above) cam.position.y = v.above + game.scenery.heightAt(a[0], a[2]);
+  const y = (v.heading ?? 20) * Math.PI / 180, p = (v.pitch ?? -8) * Math.PI / 180;
+  if (v.look) cam.lookAt(...v.look); else cam.lookAt(cam.position.x + Math.sin(y) * Math.cos(p), cam.position.y + Math.sin(p), cam.position.z - Math.cos(y) * Math.cos(p));
+  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  flight.pos.copy(cam.position);
+  for (let k = v.run ?? 0; k > 0; k--) world.render(cam, t - k / 60, 0);         // (what moves with the frames gets some)
+  world.render(cam, t, 0);
+  const draws = [];
+  scene.updateMatrixWorld(true);
+  scene.traverseVisible(o => {
+    if (!o.geometry || !o.material) return;
+    if (!o.material.isShaderMaterial) return;
+    if (o.frustumCulled) {
+      const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (!f.intersectsObject(o)) return;
+    }
+    const m = o.material, g = o.geometry, attrs = {};
+    for (const [k, b] of Object.entries(g.attributes)) attrs[k] = { file: put(b.array), kind: b.array.constructor.name, size: b.itemSize, norm: b.normalized, each: b.isInstancedBufferAttribute ? 1 : 0 };
+    if (o.instanceMatrix) attrs.instanceMatrix = { file: put(o.instanceMatrix.array), kind: 'Float32Array', size: 16, norm: false, each: 1 };
+    const range = g.drawRange, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(all, range.count === Infinity ? all : range.count);
+    const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 0;
+    draws.push({ name: o.name, raw: !!m.isRawShaderMaterial, vert: m.vertexShader, frag: m.fragmentShader, defines: m.defines ?? {}, uniforms: uniforms(m.uniforms), attrs,
+      index: g.index ? { file: put(g.index.array), kind: g.index.array.constructor.name } : null, count: n, inst, points: !!o.isPoints, model: o.matrixWorld.toArray(),
+      see: m.transparent, rank: o === world.backdrop ? 1 : m.blending > THREE.NormalBlending ? 2 : 0, order: o.renderOrder, depthWrite: m.depthWrite, both: m.side === THREE.DoubleSide, back: m.side === THREE.BackSide,
+      blend: m.blending === THREE.CustomBlending ? [m.blendSrc, m.blendDst] : m.blending === THREE.AdditiveBlending ? [204, 201] : m.transparent ? [204, 205] : null });
+  });
+  // (the order main.js draws in: solid, the sea and sky, the land with its see-through shallows, then what is transparent)
+  draws.sort((a, b) => a.see - b.see || a.rank - b.rank || a.order - b.order);
+  const tri = draws.reduce((s, d) => s + (d.name === 'backdrop' || d.points ? 0 : d.count / 3 * (d.inst || 1)), 0);
+  console.log(`${v.sky ?? 'dusk'}: ${draws.length - 1} draw calls, ${Math.round(tri)} triangles (${draws.filter(d => d.name !== 'backdrop').map(d => d.name).join(', ')})`);
+  for (const d of draws) for (const [k, x] of Object.entries(v.set ?? {})) if (d.uniforms[k]) d.uniforms[k] = x === null ? { none: 1 } : [x].flat();      // (null: an empty texture)
+  frames.push({ draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
+}
+writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, frames }));
+const r = spawnSync('python3', [fileURLToPath(new URL('./sceneryview.py', import.meta.url)), dir], { stdio: 'inherit' });
+rmSync(dir, { recursive: true, force: true });
+process.exit(r.status ?? 1);
