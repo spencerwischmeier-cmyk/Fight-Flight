@@ -389,7 +389,7 @@ export class Reel {
     if (!T.trap) return;
     const S = this.o.jet?.model; this.way ??= deckWay(Y, S?.anchors?.hook?.z ?? 0.4 * (S?.size?.length > 1 ? S.size.length : 16));
     const on = this.t > T.trap.t && this.t < T.trap.t + 3.9, f = this.o.flight;
-    Y.hold?.(on ? T.trap.wire : -1, on ? _a.copy(f.pos).addScaledVector(f.forward, -this.way.hook).setY(this.way.y + 0.35) : undefined);
+    Y.hold?.(on ? T.trap.wire : -1, on ? _a.copy(f.pos).addScaledVector(f.forward, -this.way.hook).setY(this.way.y + 0.14) : undefined);
   }
   _surface(dt) {
     const T = this.tape, C = this.o.combat;

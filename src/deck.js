@@ -156,7 +156,7 @@ export function trapLook(A, f, camera, aspect, size, lens = 1) {
 // The wire he has caught runs out behind him in a V (the ship draws it: `ship.hold`), until the hook lets it go.
 export function holdWire(A) {
   const ship = A.way.ship, on = A.caught > 0 && A.hook > 0.35 && (A.phase === 'roll' || A.phase === 'done');
-  ship.hold?.(on ? A.wire : -1, on ? spot(A.way, A.u - A.way.hook, A.v, 0.35, P) : undefined);
+  ship.hold?.(on ? A.wire : -1, on ? spot(A.way, A.u - A.way.hook, A.v, 0.14, P) : undefined);
 }
 
 // ---- the catapult
