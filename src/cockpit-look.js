@@ -22,6 +22,7 @@ export function seatLook(grain, probe, day) {
     uBox: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },      // each screen: x0, x1, y0, y1 from the eye (all 0: none there)
     uPanelZ: { value: -0.78 },            // how far ahead they stand
     uDaySeat: day ?? { value: new THREE.Vector2(1, 1) },      // how much of the sun and the sky the paint gives back (the jet's own: less at noon)
+    uGlowTint: v3(0.16, 0.62, 0.38),      // the colour of what glows on the panel: green screens, or the warm lamps of round dials
     uGlowing: { value: 0.1 },             // how much of the screens' light is seen on other things: hardly any by day
     uWet: { value: 0 }, uSeatTime: { value: 0 },
     uSeatView: { value: new THREE.Matrix3() },       // from the aircraft's axes to the camera's
@@ -30,7 +31,7 @@ export function seatLook(grain, probe, day) {
 }
 
 const PARS = /* glsl */`
-uniform sampler2D uGrain; uniform vec3 uSunSeat, uSunCol, uSkySeat, uUpSeat; uniform vec4 uBox[3]; uniform float uPanelZ, uGlowing;`;
+uniform sampler2D uGrain; uniform vec3 uSunSeat, uSunCol, uSkySeat, uUpSeat; uniform vec4 uBox[3]; uniform float uPanelZ, uGlowing; uniform vec3 uGlowTint;`;
 const AT = /* glsl */`
 varying vec3 vSeatAt, vSeatN; uniform vec3 uSeatEye;`;
 
@@ -73,9 +74,11 @@ export function seatSurface(m, U) {
           for (int i = 0; i < 3; i++) {
             vec4 b = uBox[i]; if (b.y <= b.x) continue;
             vec3 d = vec3((b.x + b.y) * 0.5, (b.z + b.w) * 0.5, uPanelZ) - vSeatAt; float l2 = dot(d, d) + 0.004, l = sqrt(l2);
-            near += vec3(0.16, 0.62, 0.38) * max(0.0, dot(sN, d) / l) * max(0.0, -d.z / l) * (b.y - b.x) * (b.w - b.z) / l2;
+            near += uGlowTint * max(0.0, dot(sN, d) / l) * max(0.0, -d.z / l) * (b.y - b.x) * (b.w - b.z) / l2;
           }
           reflectedLight.indirectDiffuse += near * uGlowing * (diffuseColor.rgb + 0.02);
+          // the sun that falls in on one side lights the other side from there: warm, with a low sun, where the sky's own light is blue
+          reflectedLight.indirectDiffuse += uSunCol * vec3(1.0, 0.86, 0.7) * diffuseColor.rgb * (texture2D(uProbe, vec2(0.5)).r * 0.045 * uDaySeat.x * open * smoothstep(-0.3, 0.3, uSunSeat.y) * (0.55 - 0.45 * dot(sN, uSunSeat)));
         }`);
   };
   m.customProgramCacheKey = () => 'veil-seat';
@@ -144,7 +147,7 @@ export function makeHood(U) {
           float t = (uPanelZ - vAt.z) / r.z;
           if (t > 0.0) { vec3 h = vAt + r * t; float see = 0.0;
             for (int i = 0; i < 3; i++) { vec4 b = uBox[i]; vec2 e = min(h.xy - b.xz, b.yw - h.xy); see += smoothstep(0.0, 0.035, min(e.x, e.y)); }
-            col += vec3(0.05, 0.2, 0.12) * see * uGlowing * (0.07 + 0.6 * f); }
+            col += uGlowTint * 0.32 * see * uGlowing * (0.07 + 0.6 * f); }
         }
         // rain is torn into thin runs that crawl back along the glass, each with a small bright bead at its head
         if (uWet > 0.01) {
@@ -178,7 +181,12 @@ export function lightSeat(U, turn, sun, light, horizon, dark, wet, time, camera)
   U.uGlowing.value = 0.05 + 1.25 * Math.max(0, dark - 0.12); U.uWet.value = wet; U.uSeatTime.value = time % 512;
 }
 // Where the screens are, for the light they give and their image in the glass: `quads` are lists of corners, or null.
-export function placeScreens(U, quads, eye) {
+// A panel of round dials and no screen glows too, warm and fainter, from the middle of its dials (`dials`: seat.dials).
+export function placeScreens(U, quads, eye, dials = []) {
+  const only = !quads.some(Boolean) && dials.length > 0;
+  if (only) { let x0 = 9, x1 = -9, y0 = 9, y1 = -9, dz = 0; for (const d of dials) { const [x, y, at] = d.centre; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); dz += at / dials.length; }
+    const w = Math.min(0.2, (x1 - x0) / 3), mid = (x0 + x1) / 2, lo = y0 + (y1 - y0) * 0.2, hi = y1 - (y1 - y0) * 0.2; quads = [mid - 1.4 * w, mid, mid + 1.4 * w].map(x => [[x - w / 2, lo, dz], [x + w / 2, hi, dz]]); }
+  if (only) U.uGlowTint.value.set(0.42, 0.25, 0.12); else U.uGlowTint.value.set(0.16, 0.62, 0.38);
   let z = 0, n = 0;
   U.uBox.value.forEach((b, i) => {
     const q = quads[i]; b.set(0, 0, 0, 0); if (!q) return;

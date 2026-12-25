@@ -8,6 +8,7 @@
 // three trees wide from there to 1,400 m. One draw call, about 16,000 triangles (10,000 on "Smoothest"), and only within reach of one of those islands below 2,600 m.
 import * as THREE from 'three';
 import { COUNTRY_GLSL } from './town.js';
+import { MOMENT_PARS } from './moment.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
@@ -26,6 +27,7 @@ uniform vec4 uField;             // the airfield, as the land's shader has it
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow;
+${MOMENT_PARS}
 varying vec3 vCol;
 varying float vHaze;
 varying vec3 vAir;
@@ -79,6 +81,7 @@ void main() {
   if (kind >= 0.6) alb *= vec3(1.12, 1.08, 0.9);
   vec3 amb = (uAmbSky * 0.65 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.75) * uAmbK;
   vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.8 + 0.2, 0.0) * shade * 0.3183 + amb);
+  if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(wp, N) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 to = wp - cameraPosition;
   float dist = length(to), h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);

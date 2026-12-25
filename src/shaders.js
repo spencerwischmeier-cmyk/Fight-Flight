@@ -1,4 +1,5 @@
 // GLSL for the sky, sea, clouds and the final image.
+import { MOMENT_SEA, MOMENT_CLOUD } from './moment.js';      // (fires and lightning, on the sea and in the clouds)
 
 export const COMMON = /* glsl */`
 precision highp float;
@@ -130,7 +131,7 @@ uniform float uFrame, uHazeK;
 uniform float uCeiling;        // the tallest cloud this sky has anywhere, in metres above its lowest: no ray need look higher
 uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, z, one over how far they reach, how strong (0: none)
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
-
+` + MOMENT_CLOUD + /* glsl */`
 const float MAX_DIST = 70000.0;
 const float FOLD = 0.7;
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
@@ -233,6 +234,7 @@ void main() {
         float r2 = dot(q, q);
         L += vec3(0.70, 0.80, 1.0) * uFlash.w * (9.0 / (1.0 + r2 / 1.6e6) + 0.30 * exp(-r2 / 5.0e7)) * (0.35 + 0.65 * exp(-d * 2.5));
       }
+      if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
       float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * dt));
       float wgt = T * (1.0 - Tr);
       S += wgt * L; wsum += wgt; dsum += wgt * t;
@@ -324,6 +326,7 @@ const float BREAK_AT = 0.52, FOAM_MEAN = 0.036;      // a gale: how high a crest
 const float INV_SEA = 1.0 / 65536.0;
 const float HAZE_B = 4.6e-5;   // haze at sea level, per metre
 const float HAZE_H = 1300.0;   // and how fast it thins with height
+` + MOMENT_SEA + /* glsl */`
 
 // Stars: the sky is cut into small patches (on the faces of a box round the camera) and some patches hold one
 // star, drawn at least a pixel and a half wide so it does not shimmer as the view turns. Only worked out at night.
@@ -485,6 +488,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 foamCol = (uAmbSky * 1.5 + uSunE * sunVis * (0.03 + 0.25 * max(L.y, 0.0))) * 0.8;
   if (rough) col = mix(col, foamCol * 1.15, gale.foam * uSea.y * 0.88);
   else col = mix(col, foamCol, cap * 0.7);
+
+  if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), N, V, var, uWater);
 
   // haze thickens toward the horizon
   float od = HAZE_B * HAZE_H * (1.0 - exp(-ro.y / HAZE_H)) / max(-rd.y, 1e-5);

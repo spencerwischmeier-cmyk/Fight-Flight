@@ -3,6 +3,7 @@
 // An original layout, built from simple shapes. It only shows in the cockpit view.
 import * as THREE from 'three';
 import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z, EYE } from './jet-shape.js';
+import { game } from './game.js';
 import { cockpitFor } from './aircraft/index.js';
 import { seatLook, seatSurface, behindGlass, makeHood, placeScreens } from './cockpit-look.js';
 
@@ -209,11 +210,12 @@ function drawAttitude(g, flight) {
 const _ghost = { x: 0, z: 0 };          // foes: end foes
 function drawScope(g, flight, combat) {
   frameOf(g);
-  const cx = 64, cy = 70, R = 50, range = 9000;
+  const cx = 64, cy = 70, R = 50, range = game.hud?.radar?.range ?? 9000;      // (as far as the flat display's radar reaches just now)
   g.strokeStyle = DIM; g.lineWidth = 1;
   for (const r of [R, R * 0.5]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
   g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke();
   g.fillStyle = INK; g.font = '700 9px monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('RDR 5', 8, 7);
+  g.textAlign = 'right'; g.fillText(`${Math.round(range / 1000)} KM`, 120, 112); g.textAlign = 'left';
   g.beginPath(); g.moveTo(cx, cy - 5); g.lineTo(cx + 4, cy + 4); g.lineTo(cx - 4, cy + 4); g.closePath(); g.fill();
   const fx = -Math.sin(flight.heading), fz = -Math.cos(flight.heading);
   const blip = (pos, col, size, ring) => {
@@ -531,8 +533,8 @@ export class Cockpit {
   }
   // tell the materials where the screens stand: they light the cockpit and are mirrored in the glass
   _screensAt(seat) {
-    if (seat) { const S = seat.screens ?? {}; placeScreens(this.look, [S.radar, S.attitude, S.status], this._eye); return; }
-    const z = WELL.z0 + 0.007;
+    if (seat) { const S = seat.screens ?? {}; placeScreens(this.look, [S.radar, S.attitude, S.status], this._eye, seat.dials); this.flood.color.setRGB(...(S.radar || S.attitude || S.status ? [0.72, 1, 0.86] : [1, 0.8, 0.56])); return; }      // (old cockpits have warm lamps)
+    const z = WELL.z0 + 0.007; this.flood?.color.setRGB(0.72, 1, 0.86);
     placeScreens(this.look, [LEFT, MID, RIGHT].map(([x0, x1, y0, y1]) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]), EYE);
   }
   _faceMat(kind) {

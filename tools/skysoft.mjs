@@ -10,6 +10,8 @@ import { spawnSync } from 'node:child_process';
 import * as THREE from 'three';
 import { Atmosphere } from '../src/atmosphere.js';
 import { World, QUALITY } from '../src/world.js';
+import { gradeFor } from '../src/grade.js';
+import { MOMENT } from '../src/moment.js';
 import { SKIES, duskFrom } from '../src/sky.js';
 import { makeSkyClouds } from '../src/sky-clouds.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/soft');
@@ -42,8 +44,8 @@ int main(int argc, char **argv) {
   while (fscanf(p, "%31s %63s %7s", ns, n, ty) == 3) {
     float v[4] = { 0, 0, 0, 0 }; Tex *t = nullptr; std::string N = n;
     if (ty[0] == 't') { fscanf(p, "%511s", str); t = load(str); } else if (ty[0] == 's') fscanf(p, "%511s", str); else { int k = ty[0] - '0'; for (int i = 0; i < k; i++) fscanf(p, "%f", v + i); }
-    if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t);
-    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "out") out = str; }
+    if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t);
+    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
   }
   int cw = w / cs, ch = h / cs; Tex ct; ct.w = cw; ct.h = ch; ct.clampEdge = true; ct.mip.push_back(std::vector<vec4>((size_t)cw * ch, V4(0)));
   auto t0 = std::chrono::steady_clock::now(); READS = 0;
@@ -80,6 +82,8 @@ const cam = new THREE.PerspectiveCamera(), wrapU = (ns, u, names2) => names2.map
   if (t.startsWith('sampler')) return `${ns} ${n} t ${texFile.get(n)}`;
   const a = typeof v === 'number' ? [v] : v.toArray(); return `${ns} ${n} ${a.length} ${a.join(' ')}`;
 }).join('\n');
+// (the sky's grade, as src/post.js hands it to the last pass)
+const gradeU = sky => { const g = gradeFor(sky), v = value => ({ value }); return { uCurve: v(new THREE.Vector4(g.black, g.power, g.s[0], g.s[1])), uShade: v(new THREE.Vector3(...g.shade)), uLight: v(new THREE.Vector3(...g.light)), uSat: v(g.sat) }; };
 const views = JSON.parse(process.argv[2] ?? '[]');
 texFile.set('uShape', f3); texFile.set('uDetail', f1);
 { const wv = world.bgPass.u.uWave.value.image, nz = world.noise.image; texFile.set('uWave', save('wave', wv.width, wv.height, wv.data, wv.data instanceof Uint8Array ? 0 : 1, 2)); texFile.set('uNoise', save('noise', nz.width, nz.height, nz.data, 0, 2)); }
@@ -99,9 +103,10 @@ for (const v of views) {
   cam.rotation.set((v.pitch ?? 0) * D, -(v.hdg ?? 0) * D, 0, 'YXZ'); cam.updateProjectionMatrix();
   world.height = h; world.width = 0; world.old = null; world.cloudsOn = false; world.accum = [{}, {}]; world.backdrop = { parent: 1 };
   if (v.q) world.setCost(typeof v.q === 'string' ? QUALITY[v.q] : v.q);
+  for (const k in v.moment ?? {}) { MOMENT[k].value.fromArray(v.moment[k]); if (v.near && /uMo[AB]$/.test(k)) for (const c of 'xyz') MOMENT[k].value[c] += cam.position[c]; }      // (`moment`: fires and lightning, src/moment.js: { uMoA: [x, y, z, size], uMoAc: [r, g, b], ... }; `near: 1` counts the places from the camera)
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
-  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back)].join('\n') + '\n');
+  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run expo 1 ${v.exp ?? gradeFor(name).exposure}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('fin', gradeU(name), names.fin)].join('\n') + '\n');
   const r = spawnSync('nice', [exe, job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
   spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', ppm, out]);
 }

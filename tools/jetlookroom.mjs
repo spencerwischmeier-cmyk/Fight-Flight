@@ -5,6 +5,8 @@
 //   [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov 50, hdg (degrees), boost 0..1, alt, speed,
 //   play [[seconds, boost], ...] (flown at 60 a second before the picture: a burner catching), turn [up, side]
 //   (radians a second while it plays), seat [yaw, pitch] (from the pilot's eye, looking that many degrees left and up),
+//   light { blast: [x, y, z, size, seconds old], motor: [x, y, z], gun: 1, bolt: [x, y, z, how bright] } (src/moment.js; the bolt's place
+//   is from the jet in the world's own directions), friend [x, y, z] (a friendly sf26 there),
 //   g (pull: with play, the aircraft flies on and its vapour streams), shock 0..1 (the collar at the speed of sound), over "land" or
 //   "cloud" (what lights the belly), rain 0..1, bank (degrees), fire { reach, flash, puff } (set by hand), studio, many (three plumes from buildPlume beside it), damage, name
 import puppeteer from 'puppeteer-core';
@@ -27,6 +29,7 @@ import { game } from '/src/game.js';
 import { PAINTS } from '/src/paint.js';
 import { buildPlume } from '/src/plume.js';
 import { makeNoise2D } from '/src/textures.js';
+import { FriendMids } from '/src/friend-shape.js';
 const W = ${W}, H = ${H}, D = Math.PI / 180;
 try {
   const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }), dusk = duskFrom(atmo); atmo.keep('dusk');
@@ -52,16 +55,22 @@ try {
   const many = buildPlume({ count: 6 }); jet.scene.add(many.mesh);      // (shot.many: three plumes of the kind other aircraft wear, beside the jet)
   const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 4000), v = new THREE.Vector3(), g = document.getElementById('g'), notes = [];
   const flight = { pos: new THREE.Vector3(0, 3000, 0), quat: new THREE.Quaternion(), stickX: 0, stickY: 0, yawIn: 0, brake: 0, gear: 0, g: 1, aoa: 0, turn: 0, shift: new THREE.Vector3(), tune: { top: 1 }, topSpeed: 525 };
-  let sky = 'dusk', time = 0; const envs = { dusk: jet.skyEnv };
+  let mids = null, sky = 'dusk', time = 0; const envs = { dusk: jet.skyEnv };
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
     const scheme = PAINTS.find(q => q.id === (s.paint ?? 'grey')) ?? {}; const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
-    game.combat = { player: { damage: s.damage ?? 0 } };
+    const L = s.light ?? {}, out = a => new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(flight.quat).add(flight.pos);
+    game.combat = { player: { damage: s.damage ?? 0 }, now: 10, parts: [], missiles: [], flashT: L.gun ? 11 : 0, gunN: 1, gunAt: new THREE.Vector3(0.6, 0.2, -5) }; jet.moment = new jet.moment.constructor();
     flight.pos.set(0, s.alt ?? 3000, 0); flight.speed = s.speed ?? 260; flight.mach = flight.speed / 330;
     flight.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -(s.hdg ?? -20) * D); if (s.bank) flight.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s.bank * D));
     flight.boost = flight.spool = s.boost ?? 0; flight.g = s.g ?? 1; land = s.over === 'land' ? 5 : 0; jet.groundIn = 0; jet.landLit = jet.overLand = land ? 1 : 0; for (const t of jet.trails) t.count = 0;
+    if (L.blast) game.combat.parts.push({ alive: true, kind: 'glare', seed: 1 + Math.random(), age: L.blast[4] ?? 0, s0: 60 * L.blast[3], pos: out(L.blast) });
+    if (L.motor) game.combat.missiles.push({ alive: true, lit: true, litAt: 9.8, shape: 'short', pos: out(L.motor), dir: new THREE.Vector3(0, 0, -1).applyQuaternion(flight.quat) });
+    world.cloudPass = { u: { uFlash: { value: new THREE.Vector4(...(L.bolt ? [L.bolt[0], flight.pos.y + L.bolt[1], L.bolt[2], L.bolt[3]] : [0, 0, 0, 0])) } } };
+    if (s.friend) { if (!mids) { mids = new FriendMids({ jetMeshes: [], jet: { scene: jet.scene }, now: 0 }, jet.far, 2); mids._begin('sf26'); while (mids.job) mids.work(500); }
+      const m = mids.kinds.sf26.mesh; m.count = 1; m.visible = true; m.frustumCulled = false; m.setMatrixAt(0, new THREE.Matrix4().compose(out(s.friend), flight.quat, new THREE.Vector3(1, 1, 1))); m.instanceMatrix.needsUpdate = true; } else if (mids) mids.kinds.sf26.mesh.visible = false;
     if (!s.studio) jet.shared.uProbe.value = s.over === 'cloud' ? decked : open;
     jet.burner.fresh = true; jet.inputs.fresh = true; jet.lastQuat.copy(flight.quat); jet.bend.set(0, 0);
     if (s.play) for (const [len, b] of s.play) for (let t = 0; t < len; t += 1 / 60) {
