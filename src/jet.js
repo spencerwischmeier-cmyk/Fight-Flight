@@ -1653,8 +1653,8 @@ export class Jet {
     const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
     const grade = turning ? gradeBetween(turning) : gradeFor(look); this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
     // (over a runway or a deck: there at once when put down on it for a film, else over about two seconds)
-    const low = studio || this.floorUnder == null ? 0 : 1 - THREE.MathUtils.smoothstep(pos.y - this.floorUnder, 15, 220);
-    this.lowly = low > 0.99 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
+    const low = studio || this.floorUnder == null ? 0 : (1 - THREE.MathUtils.smoothstep(pos.y - this.floorUnder, 15, 220)) * (this.floorUnder > (this.groundY ?? 0) + 5 ? 0.6 : 1);      // (a deck out at sea has no hill beside it: it needs less)
+    this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
@@ -1672,10 +1672,11 @@ export class Jet {
     if (heat) {
       heat.w = 0;
       if (visible && !inside && !studio) {
-        const v = this._v.copy(this.pipes); v.z += 3 + 6.5 * this.burner.reach * this.burner.length;
+        const still = off < 6 ? (1 - THREE.MathUtils.smoothstep(game.flight?.speed ?? 99, 15, 70)) * Math.min(1, this.burnNow / 12) : 0;      // (standing with the burner lit the hot air stays where it is, and piles up: a patch twice as wide, further back)
+        const v = this._v.copy(this.pipes); v.z += 3 + 6.5 * this.burner.reach * this.burner.length + 3.5 * still;
         v.applyQuaternion(this.group.quaternion).add(pos);
         const far = v.distanceTo(camera.position); v.project(camera);
-        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, 2.6 * camera.projectionMatrix.elements[5] * 0.5 / far), 0.004 + 0.010 * this.burner.power);
+        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (2.6 + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), 0.004 + 0.010 * this.burner.power + 0.005 * still);
       }
     }
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck

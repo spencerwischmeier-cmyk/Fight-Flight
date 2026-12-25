@@ -76,7 +76,7 @@ void main() {
     for (int i = 0; i < 3; i++) m += streak(uTipAt[i], uTip[i], rd);
     k += m * (uWet * 17.0) / (was * 0.25 + 0.004);
   }
-  gl_FragColor = vec4(1.0 + k * (uFade * onField() * 40.0 / (40.0 + max(k.r, max(k.g, k.b)))), 1.0);
+  gl_FragColor = vec4(1.0 + k * (uFade * onField() * 18.0 / (18.0 + max(k.r, max(k.g, k.b)))), 1.0);
 }`;
 
 const TIPS = [[0.12, 1, 0.42], [1, 0.10, 0.07], [1, 0.12, 0.08]], WHERE = [0, 1, 3];      // the lamps that show on the ground: right, left, the beacon (their places in Jet.lamps)
@@ -136,9 +136,10 @@ export class GroundShade {
 
   // The runway's and the deck's own shaders know a rough jet (a plate and a box) and its landing light, for when this one is not there. Two
   // shadows of one jet would be one too many: just before the picture is drawn theirs is told that the jet is far off, or has no size.
+  _field() { return this.own ??= this.jet.scene.children.find(o => o.material?.uniforms?.uJetWay)?.material.uniforms; }
   _hush(F) {
     if (F.ship) { const u = F.ship.close?.u; if (u?.uJet) u.uJet.value.y = 999; return; }
-    const u = this.own ??= this.jet.scene.children.find(o => o.material?.uniforms?.uJetWay)?.material.uniforms; if (!u) return;
+    const u = this._field(); if (!u) return;
     u.uJetWay.value.z = u.uJetWay.value.w = 0; if (this.glow.visible && u.uJetLamp) u.uJetLamp.value = 0;
   }
 
@@ -150,6 +151,7 @@ export class GroundShade {
     const L = this.land ??= J.scene.children.find(o => o.material?.uniforms?.uSunLow && o.material.uniforms.uFill)?.material.uniforms;
     if (L) for (const k of ['uSunLow', 'uAmbSky', 'uAmbK', 'uSunK', 'uFill']) { const v = L[k].value; if (v?.isVector3) U[k].value.copy(v); else U[k].value = v; }
     else { U.uSunLow.value.fromArray(J.moment.light); U.uAmbSky.value.fromArray(J.atmo.ambSky); }
+    const own = F.base ? this._field() : null; if (own?.uAround) U.uAmbK.value *= 1 + 0.65 * own.uAround.value * (1 - THREE.MathUtils.smoothstep(J.atmo.sunDir.y, 0.04, 0.22));      // (the land's own lift at dusk: dusky() in src/around.js)
     U.uSunDir.value.copy(J.atmo.sunDir); U.uField.value = F.base ? 1 : 0; if (F.base) U.uFieldAt.value.set(-F.x, -F.z, F.c, F.s);
     U.uPull.value = Math.min(0.12, 0.06 / Math.max(0.4, camera.position.y - F.y)); U.uFade.value = 1 - THREE.MathUtils.smoothstep(far, 700, 1400);
     const q = J.group.quaternion, box = J.model?.size, R = Math.min(13, Math.max(box?.span ?? 11, box?.length ?? 16) / 2 + 1);
@@ -174,7 +176,7 @@ export class GroundShade {
     // the lamps, and on the deck the burner (the land's own shader has the burner's light already)
     const fire = J.burnNow > 0.5 ? J.burnNow * (0.25 + 0.75 * dark) : 0, wet = game.scenery?.wet ?? 0;
     if (up < 60 && (dark > 0.12 || (fire > 0 && (F.ship || wet > 0.1)))) {
-      const S = this.glow.material.uniforms, A = J.lamps.geometry.attributes, on = A.aOn, put = (i, out) => out.set(A.position.getX(i), A.position.getY(i), A.position.getZ(i)).applyQuaternion(q), k = Math.max(0, J.landingOn) * dark * 11000;
+      const S = this.glow.material.uniforms, A = J.lamps.geometry.attributes, on = A.aOn, put = (i, out) => out.set(A.position.getX(i), A.position.getY(i), A.position.getZ(i)).applyQuaternion(q), k = Math.max(0, J.landingOn) * dark * dark * dark * 11000;      // (against a sky that still glows it is a third of what it is at night)
       S.uLamp.value.set(k, k * 0.95, k * 0.84);
       if (k > 0) { put(4, S.uLampAt.value); S.uLampDir.value.set(0, -0.045, -1).normalize().applyQuaternion(q); }
       const t = J.lamps.material.uniforms.uTime.value * 0.85, flash = THREE.MathUtils.smoothstep(t - Math.floor(t), 0.9, 0.96) * 2.4;      // (in step with the lamp itself: makeLamps)

@@ -153,6 +153,8 @@ vec3 yardLight(vec3 p, vec3 n) {
     vec3 l = vec3(u0 + 80.0 * float(i), 18.2, -150.6) - p, k = vec3(c - 18.0 + 36.0 * float(i), 11.5, -128.8) - p; float d = dot(l, l), q = dot(k, k);
     e += (0.12 + 0.88 * max(dot(n, l) / sqrt(d), 0.0)) * 420.0 / (d + 260.0) + (0.1 + 0.9 * max(dot(n, k) / sqrt(q), 0.0)) * 80.0 / (q + 14.0) * step(p.x, 20.0);
   }
+  // and the runway's edge lamps, half a metre up and fifty apart: who stands beside one has its light on his legs
+  if (abs(p.x) < 530.0 && abs(p.z) < 60.0) { vec3 r = vec3(floor(p.x / 50.0 + 0.5) * 50.0, 0.5, p.z < 0.0 ? -24.5 : 24.5) - p; float d = dot(r, r); e += (0.12 + 0.88 * max(dot(n, r) / sqrt(d), 0.0)) * 9.0 / (d + 1.5); }
   return vec3(1.0, 0.74, 0.44) * e;
 }
 #endif
@@ -475,7 +477,7 @@ ${AROUND_OPEN}#endif
   open = mix(mix(0.12, 1.0, vShade.y), mix(0.16, 0.62, smoothstep(26.0, 0.0, abs(abs(vField.z + 176.0) - 22.0))), indoors);      // (inside a shed what light there is comes in at the door)
 #endif
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
-  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * 0.2 * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
+  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * mix(0.46, 0.2, smoothstep(0.04, 0.22, uSunDir.y)) * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef NORTH
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
