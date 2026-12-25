@@ -16,11 +16,12 @@ for (const { id } of AIRFRAMES) {
   const M = buildAircraft(id), skin = M.parts.skin, open = skin.userData.open, all = skin.index.count, inBay = M.anchors.rails.filter(r => r.bay);
   if (!open) { check(`${id}: has wheel wells`, false); continue; }
   check(`${id}: the wheel wells are cut out of the skin`, open.gear > all * 0.6 && open.gear < open.bay, JSON.stringify({ ...open, all }));
+  const N = skin.attributes.normal, U = skin.attributes.uv;
   // (a well goes through whatever skin lies inside it, but never out through the top)
   { const G = skinGrid(skin), P = skin.attributes.position, I = skin.index; let sky = 0;
-    for (let i = open.gear; i < all; i += 3) { const m = [0, 1, 2].map(k => (P.array[I.getX(i) * 3 + k] + P.array[I.getX(i + 1) * 3 + k] + P.array[I.getX(i + 2) * 3 + k]) / 3), h = G.high(m[0], m[2]), l = G.low(m[0], m[2]); if (h !== null && h - l > 0.1 && h - m[1] < 0.03) sky++; }
+    for (let i = open.gear; i < all; i += 3) { const m = [0, 1, 2].map(k => (P.array[I.getX(i) * 3 + k] + P.array[I.getX(i + 1) * 3 + k] + P.array[I.getX(i + 2) * 3 + k]) / 3), h = G.high(m[0], m[2]), l = G.low(m[0], m[2]); if (h !== null && h - l > 0.1 && h - m[1] < 0.03 && [0, 1, 2].every(q => N.getY(I.getX(i + q)) > 0.2)) sky++; }
     check(`${id}: a hole over the wheels, and none through its upper skin`, area(skin, open.gear, open.bay) > 0.6 && sky === 0, `${area(skin, open.gear, open.bay).toFixed(2)} m2, ${sky}`); }
-  const N = skin.attributes.normal, U = skin.attributes.uv; let odd = 0; for (let i = 0; i < N.count; i++) if (!(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 0.05) || !Number.isFinite(U.getX(i))) odd++;
+  let odd = 0; for (let i = 0; i < N.count; i++) if (!(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 0.05) || !Number.isFinite(U.getX(i))) odd++;
   check(`${id}: every corner of the skin still has a direction and a place on the sheet`, odd === 0, String(odd));
   const body = mountAircraft(M, { skin: new THREE.MeshBasicMaterial() }, null), count = () => body.mesh.skin.geometry.drawRange.count;
   poseMovers(M, body.movers, { gear: 0, bay: 0 }, {}); const shut = count(), hidden = body.movers.filter(m => m.gearOnly || m.bayOnly).every(m => !m.mesh.visible);
