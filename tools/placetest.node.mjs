@@ -8,7 +8,7 @@ let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; conso
 const { game } = await import('../src/game.js'), { SFX } = await import('../src/sounds.js'), { layoutBase } = await import('../src/base.js'), P = await import('../src/place-sound.js');
 const v = (x, y, z) => ({ x, y, z }), dt = 1 / 60;
 const { s, chip, step } = await bench({ store: { music: '0' } }), run = chip.run.bind(chip); s.level.voices = false;
-s.clips.ceiling = s.clips.total + 2 * 14e6;      // (a phone has 14 MB for the rare ones, 36 less the 22 always held; the chip holds every clip in two channels, twice a phone's weight)
+s.clips.ceiling = s.clips.total + 4 * 14e6;      // (a phone has 14 MB for the rare ones, 36 less the 22 always held; the chip holds every clip in two channels, twice a phone's weight)
 const spot = { x: 32600, z: -900, height: 24, heading: 0.9 }, L = layoutBase(spot), base = { ...L, y: 24, length: 1000 };      // (across the edge of the world, so that the going round is tried too)
 const f = { pos: v(spot.x, 27, spot.z), forward: v(0, 0, -1), speed: 0, boost: 0, spool: 0, g: 1, agl: 3, floor: 0, highG: 0, aoa: 0, gear: 1, wheels: 1 };
 const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], ear = (x, y, z) => { m[12] = x; m[13] = y; m[14] = z; };

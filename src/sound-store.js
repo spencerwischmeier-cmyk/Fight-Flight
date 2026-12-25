@@ -19,7 +19,8 @@ export const SHOUTS = ['bMissile', 'bPullUp', 'bStall', 'bTerrain', 'warn'];
 // These have next to nothing above 8.5 kHz (measured: 28 dB and more under the whole). Made ready at half the rate they
 // weigh half as much and sound the same. So do all voices: every radio here is cut at 3 kHz, the cockpit's own at 6.5.
 export const DULL = new Set(['ui-move', 'ui-back', 'flybyHeavy', 'gateFlat', 'thunderFar', 'thunderNear', 'hullGroan', 'masterAlarm', 'fortressLoop', 'gorgeLoop', 'fuelBlast', 'boomFar', 'burnerLight', 'stormLoop', 'buffetLoop',
-  'killTick', 'burner', 'burnerLoop', 'burnerOff', 'cabinLoop', 'boomB', 'bigBoom', 'gulls', 'hangarLoop', 'flyby', 'breathCalm', 'windLoop', 'engineLoop', 'engineOldLoop', 'creak', 'cloudLoop', 'breakUp', 'rockHit', 'medal', 'bombDrop'].flatMap(k => SFX[k]?.files ?? []));
+  'killTick', 'burner', 'burnerLoop', 'burnerOff', 'cabinLoop', 'boomB', 'bigBoom', 'gulls', 'hangarLoop', 'flyby', 'breathCalm', 'windLoop', 'engineLoop', 'engineOldLoop', 'creak', 'cloudLoop', 'breakUp', 'rockHit', 'medal', 'bombDrop',
+  'fieldDay', 'fieldDusk', 'shedLoop', 'generatorLoop', 'pumpLoop', 'deckWind', 'islandLoop', 'bowWash', 'tugLoop', 'truckLoop', 'shipHorn', 'farJet', 'truckBy', 'domefall', 'tannoy', 'tannoyGo', 'tannoyHome', 'deckTannoy', 'deckShout', 'crewShout'].flatMap(k => SFX[k]?.files ?? []));
 
 // Which lines go together: a mission's ('m7', with its enemies' and friends' own lines), a rival's ('rvWren'), the
 // fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the submarine ('sb'), the flight school ('sc'), the small talk ('ch'), what is said on the ground ('ground'), and the fight's own ('any').

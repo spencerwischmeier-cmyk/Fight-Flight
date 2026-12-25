@@ -112,7 +112,7 @@ export class Station {
   _fall(d) {
     const C = this.C, n = this.domes.filter(q => q.e.alive).length; d.lost = true; d.t = 0;
     for (const p of this.panels) if (p.dome === d.n && p.wait < 0) this._loose(p, 0.1 + clamp(1 - (p.mid.y - 4) / 24, 0, 1) * 1.5 + Math.random() * 0.3, p.mid.y < 9 && Math.random() < 0.4 ? 0.22 : -0.24);
-    this.world([d.p.x, d.p.y + 12, d.p.z], _c); C.explode(_c, 2.4); hear('hullGroan', _c, 1); hear('bigBoom', _c, 0.9);
+    this.world([d.p.x, d.p.y + 12, d.p.z], _c); C.explode(_c, 2.4); hear('domefall', _c, 1); hear('bigBoom', _c, 0.9);
     for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; this.world([d.p.x + Math.cos(a) * 14, d.p.y + 3, d.p.z + Math.sin(a) * 14], _c); C._spawn('puff', _c, Math.cos(a + this.L.heading) * 15, 4 + rnd(2), -Math.sin(a + this.L.heading) * 15, 2.6 + Math.random() * 1.4, 7, 30); }          // (the snow it throws up)
     C.emit('station:dome', d.e, n); if (n) { C.toast('A dome is down', 'good'); this._say('stDome', 1.6, 6); this._say('stEnemy', 0.3, 4); } else { C.toast(`${STATION} is blind`, 'good'); C.emit('station:down', this); this._say('stDown', 1.6, 7); this.downT = 0; }
   }

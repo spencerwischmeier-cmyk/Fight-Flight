@@ -187,4 +187,4 @@ export class Places {
   clear() { this.todo.length = 0; this.nextAt = this.a.clock + 2; this.filming = false; }
 }
 // the recordings against each other, as they are heard here (over the gain in sounds.js)
-const PLACE = { hangarLoop: 1, coldWind: 1, sprayLoop: 1 };
+const PLACE = { hangarLoop: 1, coldWind: 1, sprayLoop: 1, deckWind: 0.55, islandLoop: 0.5, bowWash: 0.55, tugLoop: 0.6, fieldDay: 2, fieldDusk: 2, shedLoop: 1.8, generatorLoop: 1.6, pumpLoop: 1.3 };
