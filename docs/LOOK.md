@@ -14,7 +14,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/plume.js` | the afterburner: `makePlume`, `Burner`, `ENGINES`, `buildPlume` for other aircraft |
 | `src/jet-mount.js` | `mountAircraft(model, materials, glow)`: parts by material, movers on their hinges. `Inputs`: the eased inputs. `poseMovers`. No page needed. |
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
-| `src/moment.js` | light from what happens: the burner, blasts, motors, flares, the gun, lightning (round 12) |
+| `src/moment.js` | light from what happens: the burner, blasts, motors, flares, the gun, lightning (round 12); snow's own light (round 13) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
 | `src/paint-patterns.js` | patterns, coloured edges and badges: drawn on any aircraft from its own outlines; `asPaint`, `mix`, `luma` |
@@ -381,7 +381,8 @@ the sky's reflection follows the second half way. That is what made the noon whi
   stroke; `uMoK` how much the clouds show). A light too far off to be seen is set to 0 and skipped with one test a pixel. `MOMENT_SEA` lays a glitter
   road and a warm stain, `MOMENT_CLOUD` a glow in the mist. Strengths are in the sun's own units at a metre (the burner's on the sea is 45 times the truth: from 40 m up, the lowest a jet may fly, the true one is not to be seen).
 - The "Shake and darkening" setting calms it (`feel`). Nothing goes dark between rounds of the gun: it is a flutter, not a strobe.
-  From the seat it stands just over the panel (25 cm to the gun's side) and beats the burner, whose pool the pilot cannot see.
+  From the seat it stands between the pilot and the panel, high on the gun's side, as if thrown back by the canopy (round 13: from over the panel
+  it fell on the far side of all the pilot sees), and beats the burner, whose pool the pilot cannot see.
 - `METAL_LIGHT`: bare metal gives back a share of all the light round it, or a pipe against a low sun is a black hole. The petals' picture is lifted by
   their material's colour (`burnt`). Friends' and enemies' reflections follow `far.uDay` too (`withFar`).
 - Look: `tools/skysoft.mjs` views take `moment` and `near` (sea and cloud, no browser), `tools/jetlookroom.mjs` shots take `light` and `friend`.
@@ -404,6 +405,23 @@ the sky's reflection follows the second half way. That is what made the noon whi
   again in numpy (within about 1 step in 255 of the game's own picture), `tools/gradelab-from-game.mjs` copies the game's numbers over as the set `new`.
   `python3 -I tools/gradelab.py shots/lab1 shots/x.jpg old,new noon-chase,dusk-seat 640`. It does not know the darkening under G.
 - `tools/lookgradetest.node.mjs`: every sky has a grade in bounds, brighter stays brighter, the shaders get every number they ask for.
+
+## Snow, the sun in the lens, mist (round 13)
+
+- **Snow** (`SNOW_LIGHT` in `src/moment.js`, called by the land shader where `NORTH` is set): no hard line between lit and dark, blue where only
+  the sky reaches (only while there is a sun to be shaded from), a low sun's red held on the tips from 450 m up, the wind's ridges kept in full sun.
+- **The grade over snow** (`overSnow` in `src/grade.js`, `snow` in each grade): `Jet._snow` asks four times a second how near the cold north is
+  (0 from 15 km out, 1 from 7, less from high up) and the grade goes over in fiftieths, at most a hundredth a frame; put down there, it is there at once.
+  Contrast in the light may never pass 1, or white turns back on itself.
+- **The belly over snow**: `uGround` gets six times what green land sends up, white; a third of that over drift ice. Player's paint only.
+- **The sun in the lens** (`Post.sunAt`, said each frame by `Jet.render`; `FINAL_VERT`, `glare` in `FINAL_FRAG`): the last pass's corners look twelve times at the
+  sun's disc in the finished picture, so cloud, a peak, the wing or the canopy's frame takes it away by itself. Half covered (`vGlare.a` near 1) the six rays flare up. No sun in
+  the picture: one comparison a pixel. `GLARE` in `post.js` is the strength of all of it. Skies whose `disc` is under 100 (moon, cloud) have none.
+- **The iris** (`facing` in each grade): the exposure closes as the camera turns to the sun, 8% as a rule, 24% over mist.
+- **Mist toward the sun** (`sunward` in `CLOUDS_FRAG`, only where the cloud lies on the sea: `uCloudLook.x` under -1000): each lump is dimmer on our side, with a burning rim.
+- **Reads saved**: on the aircraft the probe (`jetProbe`) and the weather map are read once a pixel, not twice and three times; the last pass asks for the cloud
+  at the camera once a picture (in its corners); the glass takes its frame from the sheet already read.
+- `tools/sceneryview.mjs` shows all of this without a browser (`"snow":1` is the grade over the north, `"glare":0` leaves the sun's out); `tools/jetlookroom.mjs` takes `"over":"snow"`.
 
 ## Looking at it
 
