@@ -150,7 +150,7 @@ if (d0.fight.file) {
   await page.evaluate(() => window.__game.sound.setMusic(1));
   await sleep(1800);
   let d6 = await decks();
-  check('Music Quiet brings it back, lower', d6.fight.playing && d6.bus > 0.1 && d6.bus < 0.45, JSON.stringify({ bus: d6.bus }));
+  check('Music Quiet brings it back, lower', d6.fight.playing && d6.bus > 0.3 && d6.bus < 0.9, JSON.stringify({ bus: d6.bus }));
 }
 // ---- the other screens: hangar, briefing and debrief music, the win and lose stings
 try {
@@ -164,8 +164,16 @@ if (d0.fight.file) {
     return d;
   };
   const dh = await scene('hangar', 'hangar');
-  const db = await scene('brief', 'hangar');
-  check('the briefing carries on with the hangar track, it does not start it again', db.calm.file === dh.calm.file && db.calm.at > dh.calm.at, `${dh.calm.at} s -> ${db.calm.at} s`);
+  const db = await scene('brief', 'brief');
+  check('the briefing has a track of its own', db.calm.file !== dh.calm.file, `${dh.calm.at} s -> ${db.calm.at} s`);
+  // a flight's mood changes the fight music and gives it back (setMood)
+  await page.evaluate(() => { const S = window.__game.sound; S.setScene('fight'); S.setMood('boss'); });
+  await sleep(1600);
+  const dm = await decks();
+  await page.evaluate(() => window.__game.sound.setMood(null));
+  await sleep(1600);
+  const dn = await decks();
+  check('a mood brings its own track into the flight, and the fight tracks come back after it', dm.fight.playing && dm.fight.file.startsWith('boss') && dn.fight.playing && dn.fight.file.startsWith('fight'), `${dm.fight.file} -> ${dn.fight.file}`);
   await scene('debrief', 'debrief');
   for (const name of ['win', 'lose']) {
     await page.evaluate(() => { window.__meter.reset(); window.__game.sound.trace.length = 0; });

@@ -47,6 +47,15 @@ export const SFX = {
   engineSmallOutLoop: { gain: 0.6, files: ["enginesmalloutloop-1"], loop: true },
   engineOldOutLoop: { gain: 0.6, files: ["engineoldoutloop-1"], loop: true },
   gearUp: { gain: 0.5, files: ["gearup-1"] },
+  thunderNear: { gain: 0.8, files: ["thundernear-1"] },
+  thunderFar: { gain: 0.6, files: ["thunderfar-1", "thunderfar-2"] },
+  bigBoom: { gain: 0.85, files: ["bigboom-1", "bigboom-2"] },
+  missilePass: { gain: 0.6, files: ["missilepass-1"] },
+  hullGroan: { gain: 0.7, files: ["hullgroan-1"] },
+  fortressFall: { gain: 0.9, files: ["fortressfall-1"] },
+  rainLoop: { gain: 0.5, files: ["rainloop-1"], loop: true },
+  stormLoop: { gain: 0.5, files: ["stormloop-1"], loop: true },
+  fortressLoop: { gain: 0.6, files: ["fortressloop-1"], loop: true },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -503,4 +512,4 @@ export const VOICE = {
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
 // screen and the flying; hangar is the hangar and the briefing; debrief follows a mission; sting holds the two
 // short pieces played once when a mission is won or lost.
-export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-vanguard", 0.52]], "debrief": [["debrief-afterglow", 1.12]], "hangar": [["hangar-standby", 0.68]], "sting": {"lose": ["sting-lose", 0.92], "win": ["sting-win", 0.98]}};
+export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-ironwing", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "debrief": [["debrief-afterglow", 1.12]], "hangar": [["hangar-standby", 0.68]], "low": [["low-undertow", 1.07]], "storm": [["storm-thunderhead", 0.58]], "sting": {"lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};

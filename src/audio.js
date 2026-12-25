@@ -13,7 +13,7 @@ const BASE = 'audio/';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k;
-const MUSIC_LEVEL = [0, 0.36, 0.72];         // off, quiet, loud
+const MUSIC_LEVEL = [0, 0.68, 1.3];          // off, quiet, loud (the owner, playing on his phone: "a little too low across the board"; it was 0.36 and 0.72)
 const ENGINE = 0.17;                         // how loud the engine and wind sit in the mix
 // The recorded loops (round 6): each is two sources that cross-fade over FADE seconds, the next one booked up to
 // AHEAD seconds before it is due, on the sound chip's own clock (so a slow frame never leaves a gap).
@@ -110,7 +110,8 @@ export class Sound {
     const c = this.ctx;
     this.master = this._gain(0.9);
     const lim = c.createDynamicsCompressor();          // keeps a pile-up of explosions from clipping
-    lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 14; lim.attack.value = 0.003; lim.release.value = 0.22;
+    lim.threshold.value = -5; lim.knee.value = 5;      // (raised with the music, or the limiter would press the music down for good)
+    lim.ratio.value = 14; lim.attack.value = 0.003; lim.release.value = 0.22;
     this.master.connect(lim); lim.connect(c.destination);
     this.out = lim;
     this.live = this._gain(1);                          // everything that stops while paused
@@ -487,16 +488,22 @@ export class Sound {
     this.stings = new Map(); this.stingEnd = 0;
   }
 
-  // Which calm track the scene asks for: the hangar and the briefing share one, the debrief has its own.
-  _calm() { return this.scene === 'hangar' || this.scene === 'brief' ? 'hangar' : this.scene === 'debrief' ? 'debrief' : 'title'; }
+  // Which calm track the scene asks for: the hangar, the briefing and the debrief each have their own.
+  _calm() { return this.scene === 'brief' && MUSIC.brief?.length ? 'brief' : this.scene === 'hangar' || this.scene === 'brief' ? 'hangar' : this.scene === 'debrief' ? 'debrief' : 'title'; }
+  // Which tracks a flight plays: the fight's own, or those of its mood (see setMood) when there are any.
+  _fight() { return this.mood && MUSIC[this.mood]?.length ? this.mood : 'fight'; }
+  _kind(k) { return k === 'fight' ? this._fight() : this._calm(); }
+  // The mood of a flight: 'boss' (an enormous enemy), 'storm' (bad weather), 'low' (under the radar), or null for the
+  // usual fight music. Changing it in the air fades from one to the other. Whoever sets a mood sets it back.
+  setMood(mood) { mood = mood || null; if (mood === (this.mood ?? null)) return; this.mood = mood; this._music(); }
 
   _cue(deck, kind, next = false) {
-    const want = kind === 'fight' ? 'fight' : this._calm();
+    const want = this._kind(kind);
     if (deck.el.src && !next && deck.kind === want) return true;
     const list = MUSIC[want]?.length ? MUSIC[want] : MUSIC.title;
     if (!list.length) return false;
     let track = list[0];
-    if (kind === 'fight') {         // the fight tracks play in a shuffled order, never the same one twice running
+    if (want === 'fight') {         // the fight tracks play in a shuffled order, never the same one twice running
       if (!this.order.length) { this.order = list.slice().sort(() => Math.random() - 0.5); if (this.order.length > 1 && this.order[0] === this.lastTrack) this.order.push(this.order.shift()); }
       track = this.lastTrack = this.order.shift();
     }
@@ -540,11 +547,20 @@ export class Sound {
       const c = this.ctx, src = c.createBufferSource(), g = this._gain(track[1] ?? 1);
       src.buffer = buf; src.connect(g); g.connect(this.bus.music);
       src.start();
+      this.stingNow = { src, g };
       this.stingEnd = performance.now() + Math.max(0, buf.duration - 1.5) * 1000;
       this._music();
       clearTimeout(this.stingT);
       this.stingT = setTimeout(() => this._music(), Math.max(0, buf.duration - 1.5) * 1000 + 30);
     } catch (e) { /* no sting this time */ }
+  }
+  // Cut a sting short (the film it belongs to was skipped): it fades, and the loops come back at once.
+  endSting() {
+    if (!this.stingNow || performance.now() >= this.stingEnd) return;
+    const { src, g } = this.stingNow, t = this.ctx.currentTime;
+    this.stingNow = null; this.stingEnd = 0; clearTimeout(this.stingT);
+    g.gain.setTargetAtTime(0, t, 0.12); try { src.stop(t + 0.7); } catch (e) { /* it has ended by itself */ }
+    this._music();
   }
 
   _music() {
@@ -556,8 +572,8 @@ export class Sound {
       const d = this.deck[k], on = this._wants(k);
       d.gain.gain.cancelScheduledValues(t);
       clearTimeout(d.timer);
-      if (on && k === 'calm' && d.el.src && d.kind !== this._calm() && !d.swapping) {
-        // a different calm track is wanted: fade this one out first, then come back and change it
+      if (on && d.el.src && d.kind !== this._kind(k) && !d.swapping) {
+        // a different track is wanted: fade this one out first, then come back and change it
         d.swapping = true;
         d.gain.gain.setTargetAtTime(0, t, 0.08);
         d.timer = setTimeout(() => this._music(), 320);
