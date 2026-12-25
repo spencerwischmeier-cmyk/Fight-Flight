@@ -19,15 +19,17 @@ const mulberry = a => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imu
 
 // ---- for the land's shader (LAND_FRAG in scenery.js, only where BASE is set)
 // (the eye gets used to the dark: with the sun down the ground is given back some of what the sky sheds on it)
+// (air in the shadow of the hills does not glow: with the sun behind them only the sky lights what little haze there is before near land)
+const AIR = 'vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.5 * lit, smoothstep(1500.0, 6000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }\n';
 const DUSKY = 'float dusky() { return 1.0 + 0.65 * uAround * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)); }\n';
 export const AROUND_PARS = `
 uniform sampler2D uRelief, uCliff;      // (above; and a photograph of layered rock, only its light and dark)
 uniform vec4 uBaseAt;
 uniform float uAround;       // 1 when there is all that to be seen, 0 on "Smoothest" and until it is made
 float cliffAt(vec2 at, float lod) { return textureLod(uCliff, at, lod).r - 0.5; }
-// low air that lies in the valley and over the shore when the sun is down: how much of it is on the way
-float valley(float dist, float h) { return uAround * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
-${DUSKY}`;
+// low air that lies in the valley and over the shore when the sun is down: how much of it is on the way (none this side of 1.2 km: near land keeps its own colour)
+float valley(float dist, float h) { return uAround * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * 0.30 * (1.0 - exp(-max(dist - 1200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
+${AIR}${DUSKY}`;
 // the ground leans by the relief as well
 export const AROUND_LEAN = `
   vec4 relief = vec4(0.5, 0.5, 0.5, 0.0);
@@ -96,6 +98,14 @@ export const AROUND_OPEN = `
   open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * mix(dusky(), 1.0, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - smoothstep(0.5, 4.0, h))); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
 `;
 export const AROUND_WET = `
+  // looking toward a low sun: the grass and stones along every edge catch the glow behind them
+  {
+    float edge = uAround * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)) * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * step(0.5, h) * (1.0 - paved);
+    if (edge > 0.0) {
+      float back = max(dot(normalize(rd.xz), normalize(uSunDir.xz)), 0.0), slant = 1.0 - max(dot(N, -rd), 0.0);
+      col += alb * skyLut(vec3(uSunDir.x, 0.06, uSunDir.z)) * (0.55 * edge * back * back * slant * slant * slant * open * clamp(1.0 + 2.6 * tuft + 0.9 * hollow, 0.0, 2.4));
+    }
+  }
   if (uAround > 0.0 && h > 0.0 && h < 2.6 && sandy > 0.0) {
     float wet = sandy * (1.0 - smoothstep(0.5, 1.7, h + 0.5 * sin(uTime * 0.8 + big * 40.0) + 0.6 * (fine - 0.5))) * uAround;
     vec3 back = skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.03, rd.z)));
@@ -295,7 +305,7 @@ uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround, uTime;
 ${MOMENT_PARS}
-${DUSKY}varying vec2 vPic;
+${AIR}${DUSKY}varying vec2 vPic;
 varying vec3 vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; haze; whether cloud may lie in front
 vec3 skyLut(vec3 d) {
@@ -324,8 +334,8 @@ void main() {
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
   float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1, thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0), haze = exp(-4.6e-5 * dist * thick);
-  haze *= 1.0 - uAround * 0.32 * (1.0 - exp(-max(dist - 200.0, 0.0) / 2400.0)) * exp(-h1 / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y));      // (valley() in around.js)
-  vAir = skyLut(normalize(vec3(in1.x, 0.004, in1.z))) * (1.0 - haze);
+  haze *= 1.0 - uAround * 0.30 * (1.0 - exp(-max(dist - 1200.0, 0.0) / 2400.0)) * exp(-h1 / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y));      // (valley() in around.js)
+  vAir = airBefore(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), dist, aLook.w / 255.0) * (1.0 - haze);
   vAlb *= 3.1; vAmb *= haze; vSunE_ = sunE * haze;
   vRest = vec4(position.y, 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));
 }`.replace('varying vec3 vSide,', 'varying vec3 vSunE_;\nvarying vec3 vSide,');

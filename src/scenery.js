@@ -544,7 +544,11 @@ ${AROUND_WET}#endif
   // haze: thick near the sea, thin up high
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? HAZE_H * (exp(-h1 / HAZE_H) - exp(-h0 / HAZE_H)) / dh : exp(-h0 / HAZE_H);
-  col = mix(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), col, exp(-uHazeB * dist * thick)
+  vec3 air = skyLut(normalize(vec3(rd.x, 0.004, rd.z)));
+#ifdef BASE
+  air = airBefore(air, dist, vShade.x);
+#endif
+  col = mix(air, col, exp(-uHazeB * dist * thick)
 #ifdef BASE
     * (1.0 - valley(dist, vWorld.y))
 #endif
