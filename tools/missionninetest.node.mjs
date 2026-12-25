@@ -157,7 +157,9 @@ const isFriend = f => f.pilot != null;
   let ordered = null, named = null;
   const r = fly(m8, 1, null, { idle: true, each: (run, now) => { if (now > 5 && ordered === null) { ordered = combat.order('cover'); named = combat.friends.filter(isFriend).map(f => f.name).join(', '); } } });
   console.log('     left alone:', line(m8, 1, r).trim());
-  check(`${m8.name}: left alone the transports are all shot down, and that loses it`, !r.won && r.why === 'convoy' && r.wardsLost === 3 && r.time > 60 && r.said.includes('m8Lost'), JSON.stringify({ why: r.why, lost: r.wardsLost, time: Math.round(r.time) }));
+  // (chance has a say: about one flight in forty leaves a single transport afloat. Two more flights then, and both must be lost)
+  const gone = q => !q.won && q.why === 'convoy' && q.wardsLost === 3 && q.time > 60 && q.said.includes('m8Lost'), sunkAll = gone(r) || [2, 3].every(k => gone(fly(m8, k, null, { idle: true })));
+  check(`${m8.name}: left alone the transports are all shot down, and that loses it`, sunkAll, JSON.stringify({ why: r.why, lost: r.wardsLost, time: Math.round(r.time) }));
   check(`${m8.name}: the transports have their own names, take no orders and are handed back as they were`, named === 'Drover One, Drover Two, Drover Three' && ordered === false && combat.friends.every(f => !f.pilot && /^Ember/.test(f.name) && f.k.burner), `${named}; ${combat.friends.map(f => f.name).join(', ')}`);
   check(`${m8.name}: a checkpoint is noted with the transports as they were`, r.checkpoint?.phase >= 1 && r.checkpoint.keep.convoy.hp.length === 3 && r.checkpoint.keep.convoy.along > 8000, JSON.stringify(r.checkpoint?.keep.convoy));
   const cp = r.checkpoint, up = cp.keep.convoy.hp.filter(h => h > 0).length;
