@@ -507,10 +507,10 @@ export function pitot(tip, length = 0.85) {
   return flat(g);
 }
 export function blade(x, y, z, up = 1) {
-  const g = new THREE.BoxGeometry(0.025, 0.2, 0.24), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (0.75 - up * p.getY(i) * 2.5) + up * p.getY(i) * 0.7);      // swept and tapered
-  g.translate(x, y + up * 0.08, z);
-  return flat(g);
+  // (a thin lens in section with smooth normals: a flat-sided one flashed white all over when the sun caught it)
+  const row = (h, z0, z1, t) => [[0, z0], [t, lerp(z0, z1, 0.4)], [0, z1], [-t, lerp(z0, z1, 0.4)], [0, z0]].map(([dx, dz]) => [x + dx, y + up * h, z + dz]);
+  const tip = row(0.18, 0.02, 0.13, 0.008), g = [surface([row(-0.03, -0.2, 0.06, 0.016), tip], DARK_UV, null, [x, y + up * 0.08, z]), surface([[tip[0], tip[1]], [tip[3], tip[2]]], DARK_UV, [0, up, 0])];
+  return merge(g);
 }
 
 // Pieces put together as one object, every moving part sitting on its hinge (parts.hinges[name] = { origin, axis }).

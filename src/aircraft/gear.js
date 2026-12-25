@@ -282,7 +282,7 @@ export function gearFor(id, shape) {
     return best;
   };
 
-  // The open bays: no hole is cut in the skin, so a dark sheet lies over each bay's place 4 mm off it, inside the
+  // The open bays: no hole is cut in the skin, so a dark sheet lies over each bay's place 15 mm off it, inside the
   // shut doors. With the doors open the legs stand in a dark well instead of growing out of the paint. One piece for
   // all three, which hardly turns (a mover on `gear` alone is not drawn while the gear is up).
   const wells = [];
@@ -317,8 +317,8 @@ export function gearFor(id, shape) {
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
     // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
-      wells.push(K.surface(Array.from({ length: box.nz + 1 }, (_, i) => Array.from({ length: box.nx + 1 }, (_, j) => { const x = K.lerp(box.x0, box.x1, j / box.nx), z = K.lerp(box.z0, box.z1, i / box.nz); return [x, sk(x, z) - 0.004, z]; })), K.DARK_UV, [0, -1, 0]));
-      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.008, open: 79 * DEG }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
+      wells.push(K.surface(Array.from({ length: box.nz + 1 }, (_, i) => Array.from({ length: box.nx + 1 }, (_, j) => { const x = K.lerp(box.x0, box.x1, j / box.nx), z = K.lerp(box.z0, box.z1, i / box.nz); return [x, sk(x, z) - 0.015, z]; })), K.DARK_UV, [0, -1, 0]));
+      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.02, open: 79 * DEG }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
       const A = d.open / (1 / 3 - 0.035), wait = Math.abs(A) * 0.035, at = k => [o.x + ax.x * k, o.y + 0.03, o.z + ax.z * k];
       const rod = K.swing([K.rod(at(-len), at(len), 0.011, 3)], [o.x, o.y, o.z], [ax.x, ax.y, ax.z]);
       mover(`${n}Hinge`, rod.moving, rod.hinge, { gear: A, max: Math.abs(d.open) + wait }, 'gear');
