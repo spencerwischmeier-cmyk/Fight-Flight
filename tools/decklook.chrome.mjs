@@ -40,10 +40,10 @@ try {
     };
     if (sky) G.scenery.setHomeSky(sky);
   }, sky);
-  if (what.includes('film')) {          // the airfield's take-off film first: its four pictures, and the third again as every other flight has it, from the tower
+  if (what.includes('film')) {          // the airfield's take-off film first: every picture of the one shown first, and the tower's of the other
     await page.evaluate(() => { const G = window.__game; G.params.delete('carrier'); G.takeoff.take = 0; G.begin({ mode: 'free' }); }); await draw(2);
-    const cuts = await page.evaluate(() => { const P = window.__game.takeoff.plan; return P && [...P.cuts, P.end]; }); check('the take-off film', cuts?.length === 4, JSON.stringify(cuts));
-    for (const [name, t, take] of [['film1', 1.4, 1], ['film2', cuts[0] + 1.5, 1], ['film3', cuts[2] - 1.1, 1], ['film3t', cuts[2] - 1, 2], ['film4', cuts[2] + 1.3, 1]]) {
+    const cuts = await page.evaluate(() => { const P = window.__game.takeoff.plan; return P && [0, ...P.films[1].cuts, P.end, P.films[0].cuts[2]]; }); check('the take-off film', cuts?.length > 5, JSON.stringify(cuts));
+    const tower = cuts.pop(); for (const [name, t, take] of [...cuts.slice(1).map((c, i) => [`film${i + 1}`, c - 0.4 * (c - cuts[i]), 1]), ['film3t', tower - 1, 2]].sort((a, b) => a[1] - b[1])) {
       console.log(name, JSON.stringify(await page.evaluate((t, k) => { window.__game.takeoff.take = k; return window.film(t); }, t, take))); await shot(name, 4);
     }
     await page.evaluate(() => { const G = window.__game; window.film(99); G.end(); G.params.set('carrier', '1'); }); await new Promise(r => setTimeout(r, 400));

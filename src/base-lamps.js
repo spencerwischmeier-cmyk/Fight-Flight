@@ -85,7 +85,7 @@ void main() {
   float off = max(ay - 27.0, ax - 524.0), taxi = max(abs(p.y + 62.0) - 8.0, ax - 470.0), hem = min(off, taxi);
   for (int i = -1; i <= 1; i++) hem = min(hem, max(abs(p.x - 462.0 * float(i)) - 8.0, max(p.y - 0.0, -70.0 - p.y)));
   hem = min(hem, max(abs(p.x + 30.0) - 222.0, max(p.y + 68.0, -152.0 - p.y)));
-  { float s = p.x > 25.0 && p.x < 513.0 ? abs(mod(p.x - 25.0, 122.0) - 61.0) : 1000.0; hem = min(hem, max(s - mix(8.3, 11.6, smoothstep(73.0, 84.0, p.y)), max(20.0 - p.y, p.y - 86.0))); hem = min(hem, max(abs(p.x - 95.5) - 11.3, abs(p.y + 155.0) - 7.5)); }      // (the shelters' own concrete across the runway, the fire station's: base-yard.js)
+  { float s = p.x > 25.0 && p.x < 513.0 ? abs(mod(p.x - 25.0, 122.0) - 61.0) : 1000.0; hem = min(hem, max(s - mix(8.3, 11.6, smoothstep(73.0, 84.0, p.y)), max(20.0 - p.y, p.y - 113.0))); hem = min(hem, max(abs(p.x - 95.5) - 11.3, abs(p.y + 155.0) - 7.5)); }      // (the shelters' own concrete across the runway, the fire station's: base-yard.js)
   { vec2 d = abs(p + vec2(0.0, 58.5)) - vec2(555.0, 118.5); hem = min(hem, min(abs(length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 45.0) - 2.4, abs(p.x + 630.0) - 3.6)); }      // (the track round the field, the road before its end)
   float mown = step(ax, 560.0) * step(ay, 88.0), high = mix(0.30 + 0.45 * patchy, 0.050 + 0.055 * patchy, mown);
   high = max(high, (0.14 + 0.32 * smoothstep(0.40, 0.75, patchy)) * (1.0 - smoothstep(2.0, 6.0, hem)));

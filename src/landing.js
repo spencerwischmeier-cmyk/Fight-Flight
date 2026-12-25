@@ -296,8 +296,9 @@ export function makeLanding(o) {
       spot(A.u + d, A.v * 0.5 + near * (big * 0.42 + 2 + 0.25 * t), 1.1); AT.copy(f.pos); AT.y -= 0.3;
       fov = clamp(2 * Math.atan(big * Math.max(0.42, 0.62 / aspect) / Math.max(8, d - big * 0.2)) / DEG, 14, 78) / tall;
     }
-    camera.up.set(0, 1, 0); camera.lookAt(AT);
     fov = clamp(fov * tall, 6, 82);
+    if (shot !== 9) { const t = A.since, hand = 0.003 * camera.position.distanceTo(AT) * Math.min(1, fov * DEG); AT.y += hand * (Math.sin(1.7 * t) + 0.5 * Math.sin(2.9 * t + 1.3)); }      // (held by a hand, as in the take-off film)
+    camera.up.set(0, 1, 0); camera.lookAt(AT);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
   };

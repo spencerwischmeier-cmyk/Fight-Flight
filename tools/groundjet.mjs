@@ -1,6 +1,6 @@
 // An aircraft on the ground for tools/sceneryview.mjs, so that its shadow and its lamps (src/ground-shade.js, the real thing) can be looked
 // at without a browser. The aircraft itself is only a plain grey shape here. In a view:
-//   "jet": { "u": -150, "v": 0, "up": 0, "turn": 0 (degrees off the runway), "pitch": 0, "boost": 1, "gear": 1, "wet": 0.8, "flash": 0 }, "seen": [ahead, right, above] (where the camera stands from it, looking at it)
+//   "jet": { "u": -150, "v": 0, "up": 0, "turn": 0 (degrees off the runway), "pitch": 0, "boost": 1, "gear": 1, "wet": 0.8, "flash": 0 }, "seen": [ahead, right, above] (where the camera stands from it, looking at it), or "jet": [u, up, v], "how": { pitch, boost, ... } and the camera's own "field" and "to"
 import * as THREE from 'three';
 const { buildAircraft } = await import('../src/aircraft/index.js'), { mountAircraft, poseMovers } = await import('../src/jet-mount.js');
 const { GroundShade } = await import('../src/ground-shade.js'), { MOMENT } = await import('../src/moment.js');
@@ -33,7 +33,7 @@ function shadow(g, M) {
 let jet = null, body = null;
 // Puts it there for one view; gives the point to look at. `cam` is moved.
 export function stage(v, { scene, game, atmo, world, cam }) {
-  const o = v.jet, b = game.scenery.base, c = Math.cos(b.heading), s = Math.sin(b.heading), gear = o.gear ?? 1, g = baked[gear] ??= bake(gear), white = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);
+  const o = Array.isArray(v.jet) ? { ...v.how, u: v.jet[0], up: v.jet[1], v: v.jet[2] } : v.jet, b = game.scenery.base, c = Math.cos(b.heading), s = Math.sin(b.heading), gear = o.gear ?? 1, g = baked[gear] ??= bake(gear), white = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);
   const lamps = SKY_LAMPS(game), A = (n, k) => new THREE.BufferAttribute(new Float32Array(n), k), L = model.anchors.lights ?? {}, G = model.anchors.gear ?? [], low = gear > 0.5 ? -Math.min(...G.map(p => p.y)) : 1.2;
   if (!jet) {
     const vert = 'attribute vec3 tint; varying vec3 vN, vC; void main() { vN = mat3(modelMatrix) * normal; vC = tint; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -52,7 +52,7 @@ export function stage(v, { scene, game, atmo, world, cam }) {
   const e = atmo.sunIrradiance(0.05), am = atmo.ambSky; body.material.uniforms.uSunE.value.set(...e); body.material.uniforms.uAmb.value.set(...am).multiplyScalar(2);
   const p = jet.lamps.geometry.attributes, on = p.aOn; [L.right, L.left, L.tail, L.beacon].forEach((q, i) => { on.setX(i, q ? 1 : 0); if (q) p.position.setXYZ(i, q.x, q.y, q.z); }); p.position.setXYZ(4, 0, Math.min(...G.map(q => q.y)) + 1.1, Math.min(...G.map(q => q.z)));
   jet.landingOn = gear; jet.burnNow = (o.boost ?? 0) * (24 + 30 * lamps); jet.lamps.material.uniforms.uTime.value = (o.flash ? 0.99 : 0.2) / 0.85; if (o.wet != null) Object.defineProperty(game.scenery, 'wet', { value: o.wet, configurable: true }); jet.moment.light = e;
-  const [ahead, right, above] = v.seen ?? [-22, 6, 5], f = new THREE.Vector3(0, 0, -1).applyQuaternion(body.quaternion).setY(0).normalize(); cam.position.copy(body.position).addScaledVector(f, ahead).add(flat.set(-f.z * right, above, f.x * right)); cam.lookAt(body.position.x + f.x * 4, body.position.y + (v.lookUp ?? 0), body.position.z + f.z * 4); cam.updateMatrixWorld();
+  const [ahead, right, above] = v.seen ?? [-22, 6, 5], from = v.field && !v.seen ? cam.position.clone() : null, look = cam.quaternion.clone(), f = new THREE.Vector3(0, 0, -1).applyQuaternion(body.quaternion).setY(0).normalize(); cam.position.copy(body.position).addScaledVector(f, ahead).add(flat.set(-f.z * right, above, f.x * right)); cam.lookAt(body.position.x + f.x * 4, body.position.y + (v.lookUp ?? 0), body.position.z + f.z * 4); if (from) { cam.position.copy(from); cam.quaternion.copy(look); } cam.updateMatrixWorld();
   // the burner on the land (src/moment.js)
   if (jet.burnNow > 0) { const at = jet.pipes.clone().add(flat.set(0, 0.5, 1.6)).applyQuaternion(body.quaternion).add(body.position), h = Math.min(1, Math.max(at.y - b.height, 2) / 40), k = jet.burnNow * ((2 + 9 * lamps) * (1 - h * h) + 45 * h * h) * (0.15 + 0.85 * lamps); MOMENT.uMoA.value.set(at.x, at.y, at.z, 9); MOMENT.uMoAc.value.set(k, k * 0.448, k * 0.21); } else MOMENT.uMoAc.value.set(0, 0, 0);
   jet.shade.update(cam, world, true, false, lamps, atmo.sunDir);

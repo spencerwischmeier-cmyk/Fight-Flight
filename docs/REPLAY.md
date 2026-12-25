@@ -48,11 +48,15 @@ Both ways follow her if she moves; while a film or a landing is on she lies stil
   kneels, as he goes; his seat (`film.view` says which view the aircraft is drawn for); then from low over the sea ahead of her or, every other time (`plan.take`), from the deck by the bow.
 - **Driven**: `flight.hook`, `flight.squat` (0 to 1). News: `landing:wire` (which). Sounds: `deckClunk`, `catapult`, `trap`. In the replay she is where she was (`Tape.H`, once a second), with the wire.
 
-## The take-off film's cameras (`Takeoff.look`, round 13)
-The film itself is in `docs/FEEL.md`. Its cameras are calm, 0.6 to 0.8 m above the ground, with long lenses (`lensFor`: what fills how much of the picture's width).
-Four pictures, `plan.cuts` has when each ends: him on the brakes, from the grass between the marshaller and his mate or, every other time, from close ahead; behind him as he goes, with the hangars and the tower beyond; still, in the grass at `plan.post`
-(half way between two edge lamps) looking back up the runway as he comes and lifts, or every other time from the tower's gallery; behind and below as he climbs. The first and the
-third stand on the side away from the hangars, unless the sun is well round on the hangars' side. The tests hold every corner of every aircraft inside every picture, sideways and upright.
+## The take-off film's cameras (`Takeoff.look`, `plan().films`, round 14)
+The film itself is in `docs/FEEL.md`. Its cameras stand low with long lenses (`lensFor`: what fills how much of the picture's width) and are held by a hand (half a hundredth of the picture,
+slowly; the ground shakes them a little as the burners light). Two films take turns (`Takeoff.take`); `films[k].kinds` are the pictures, `films[k].cuts` when each gives way:
+- **Film 1** (the first one shown): `side`, across to him from ahead on the hangars' side, the open shelter with its lamps and the sea's sky behind; `burn`, low behind him with sheds, tower and tanks beyond; `door`, from the back wall of the
+  third shelter (u 330), over the wing of the aircraft that lives there: he crosses the doorway; `grass`, from the grass at v 47 as he leaves the ground, turning past tanks and tower to the sheds (with the sun behind them, from their side at v -38, out to the sea); `away`.
+- **Film 0**: `nose`, close and low ahead of him; `burn`; `tower`, the whole run and the lift from the gallery's height, over the lamps on the mast, shelters and shore behind; `away`: he climbs out over the sea, the runway's end staying in the picture.
+`door` is picked from the shelter's two corners by which shows him longer, and left out when he is off the ground before he gets there (`vt70`). In the grass, keep out of the way of the marker boards (v 52, every 143 m) and the shelters' concrete (u 86, 208, 330, 452).
+Look at them without a browser: `node tools/sceneryview.mjs shots/x.png "$(node tools/filmviews.mjs 1 noon,dusk 1,3.4,5.9,7.3,8.2,9.8)"`; on the real page: `node tools/filmlook.mjs x noon best noon/1/5.9,dusk/0/7.4` (sky/film/second).
+The tests hold every corner of every aircraft inside every picture but `door`, sideways and upright.
 
 ## The replay
 - After a mission the debrief has "Watch the replay"; after a free flight the button stands beside the card (Triangle on a
