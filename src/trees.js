@@ -84,8 +84,9 @@ void main() {
   float alone = 0.035 * (1.0 - busy) * step(steep, 0.2);
   if (r.z > max(wood, alone)) return;
   float kind = fract(r.x * 7.31 + r.y * 3.7), tall = (aCell.z < 0.5 ? 9.0 + 7.0 * fract(r.z * 91.7 + r.x) : 11.0 + 6.0 * r.x) * size;
-  float wide = (kind < 0.6 ? 0.36 : 0.54) * tall * (aCell.z < 0.5 ? 1.0 : 2.7);
+  float wide = (kind < 0.6 ? 0.36 : 0.54) * tall * (aCell.z < 0.5 ? 1.0 : mix(1.25, 2.7, smoothstep(30.0, 170.0, cameraPosition.y - g.r)));      // (seen level a clump would be a hill: one tall tree stands for it)
   if (kind >= 0.6) tall *= 0.8;
+  if (aCell.z > 0.5) tall *= mix(1.25, 1.0, smoothstep(30.0, 170.0, cameraPosition.y - g.r));
   vec3 at = vec3(p.x, g.r - 2.2, p.y);
   float turn = r.y * 6.2832, c = cos(turn), s = sin(turn);
 #ifdef CLOSE_UP
@@ -221,9 +222,13 @@ export class Trees {
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
     this.u.uEye.value.set(dx, dz);
-    const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], a = RINGS[0].ahead, b = RINGS[1].ahead;      // (looking straight down, the rings sit round the camera)
+    const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], b = RINGS[1].ahead;      // (looking straight down, the rings sit round the camera)
+    // (from the ground of the airfield, where no tree stands within 250 m, the full-grown trees are wanted further out: at its edge)
+    let out = 0;
+    if (home.field) { const f = home.field, x = dx - f.x, z = dz - f.y; out = Math.min(1, Math.max(0, (90 - c.y) / 45)) * Math.min(1, Math.max(0, 3.4 - 3.4 * Math.hypot((x * f.z + z * f.w) / 760, (z * f.z - x * f.w + 60) / 330))); }
+    const a = RINGS[0].ahead + 200 * out, near2 = CLOSE.ahead + 270 * out;
     this.u.uMid.value.set(dx + fx * a, dz + fz * a, dx + fx * b, dz + fz * b);
-    this.u.uClose.value.set(dx + fx * CLOSE.ahead, dz + fz * CLOSE.ahead, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
+    this.u.uClose.value.set(dx + fx * near2, dz + fz * near2, this.close.visible ? (CLOSE.half - 1) * RINGS[0].step : 0);
     this.mesh.geometry.instanceCount = smooth ? Math.round(this.count * 0.6) : this.count;
   }
   _wear(h) {

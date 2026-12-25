@@ -1,7 +1,7 @@
 // Boats on water, never aground; birds, cars, beams and smoke where they belong; all of it within its budget. No graphics.
 // usage: node tools/scenerylifetest.node.mjs
 import { buildIslands, heightAt } from '../src/island-shape.js';
-import { MOVERS, FLOCKS, moverAt, solidArrays, softArrays, carLengths } from '../src/life.js';
+import { MOVERS, FLOCKS, moverAt, BERTH, solidArrays, softArrays, carLengths } from '../src/life.js';
 import { TOWNS } from '../src/town.js';
 
 let fails = 0;
@@ -21,6 +21,11 @@ for (const [k, m] of MOVERS.entries()) {
   check(turn < 0.12, `${m.kind} ${k} turns gently (${(turn * 57.3).toFixed(1)} degrees a second at most)`);
 }
 for (const f of FLOCKS) if (f.of == null) { const h = Math.max(...[[0, 0], [150, 0], [-150, 0], [0, 150], [0, -150]].map(([a, b]) => over(f.x + a, f.z + b))); check(h > 40 && f.y + 60 > h - 40, `the flock at ${f.x}, ${f.z} has a cliff under it (${Math.round(h)} m, birds round ${f.y})`); }
+{ // a carrier in the middle of the fishing ground ahead of the start, and one steaming through it: everybody keeps his distance, and nobody jumps
+  let close = 1e9, jump = 0;
+  for (const m of MOVERS.slice(8, 10)) { let was = null; for (let t = 0; t < 900; t += 0.5) { const ship = { x: m.x - 3000 + 8 * t, z: m.z + 60 }, p = moverAt(m, t, ship); close = Math.min(close, Math.hypot(p.x - ship.x, p.z - ship.z)); if (was && p.here) jump = Math.max(jump, Math.hypot(p.x - was.x, p.z - was.z)); was = p; } }
+  check(close >= BERTH - 1 && jump < 12, `boats keep ${Math.round(close)} m from a carrier that steams through them (and move ${jump.toFixed(1)} m in half a second at most)`);
+}
 const roads = TOWNS.flatMap(t => t.roads), cars = carLengths(roads, over);
 check(cars.every(c => c.y0 > 0 && c.y1 > 0 && Math.abs(c.y1 - c.y0) < 40), `${cars.length} lengths of road for cars, all on land, none like a wall`);
 const solid = solidArrays(), soft = softArrays({ heightAt: over, roads, lighthouses: [1, 2, 3, 4].map(k => ({ x: k, y: 20, z: k })), chimneys: [{ x: 1, y: 1, z: 1, size: 5 }, { x: 1, y: 1, z: 1, size: 5 }] });
