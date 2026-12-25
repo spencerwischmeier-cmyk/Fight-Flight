@@ -16,8 +16,8 @@ const dt = 1 / 60, flight = new Flight({ pitch: 0 }), kept = new Map(), said = [
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight });
 combat.onEvent = (n, a, b, c) => emit(n, a, b, c); combat.setLevel('normal');
 let clock = 0;          // (the game's clock runs on from one flight to the next)
-let offer = null, over = null, shows = 0, cards = new Set();
-const face = { show(cue, n, of, name, f) { shows++; cards.add(cue); if (!(f >= 0)) throw new Error(`bar ${f} in ${name}`); }, hide() {}, open() {}, end(then) { over = then; }, offer(o) { offer = o; } };
+let offer = null, over = null, asked = false, shows = 0, cards = new Set();
+const face = { show(cue, n, of, name, f) { shows++; cards.add(cue); if (!(f >= 0)) throw new Error(`bar ${f} in ${name}`); }, hide() {}, open() {}, sure(on) { asked = on; }, end(then) { over = then; }, offer(o) { offer = o; } };
 Object.assign(game, { flight, combat, hud: hudMap, rig: { mode: 'chase' }, params: new URLSearchParams(''), started: false, controls: { on: {}, pad: false }, toast() {},
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) }, sound: { say(k) { said.push(k); return true; }, beep() {}, click() {} },
   begin(o = {}) { if (game.started) return; game.started = true; game.mode = o.mode ?? 'free'; combat.reset(); combat.enabled = game.mode === 'free'; emit('begin', o); },
@@ -68,7 +68,15 @@ const mean = times.reduce((a, b) => a + b, 0) / times.length;
 check('a quick pilot needs a bit over a minute (a beginner about twice that)', mean > 60 && mean < 150, `${mean.toFixed(0)} s on average`);
 check('every line said has words, and every line is used', said.every(k => !/^sc[A-Z]/.test(k) || LINES[k]) && ['scHello', 'scTurn', 'scWarn', 'scWing', 'scDone'].every(k => said.includes(k)), [...new Set(said)].join(' '));
 if (flights > 2) { game.end(); const t = []; let ok = true; for (let i = 1; i <= 4; i++) { const r = fly({ dice: i * 31, clumsy: true }); t.push(`${r.now.toFixed(0)} s: ${r.took}`); ok &&= r.n === school.steps.length && r.lost === 0 && !!over; if (i < 4) game.end(); } check('a slow, wobbling beginner gets through it too', ok, '\n  ' + t.join('\n  ')); }
+check('the last page comes with the flight over: no jet flies on behind it', !game.started && !school.on);
 over('title');
+{ // a controller has no finger for the Leave button: D-pad left, twice within three seconds
+  let swapped = 0; const c = game.controls ??= { on: {} }; c.on ??= {}; c.on.swap = () => swapped++; c.pad = true;
+  const own = c.on.swap, step = s => { for (let t = 0; t < s; t += dt) { clock += dt; emit('tick', dt, inp, clock); } };
+  game.begin({ mode: 'school' }); step(1); c.on.swap(); const once = game.started && asked; step(3.2); const back = !asked; c.on.swap(); const still = game.started; step(0.5); c.on.swap();
+  check('controller: D-pad left asks, a second press leaves, a late one asks again; and it is the weapon button again after', once && back && still && !game.started && c.on.swap === own && !swapped);
+  c.pad = false;
+}
 check('over: back on the title, the sky empty, the special weapon as it was', !game.started && !school.on && combat.alive === 0 && combat.friendsAlive === 0 && combat.special.id === 'cinder', combat.special.id);
 check('it is remembered', kept.get('school') === 'done');
 { const before = shows; game.begin({}); for (let i = 0; i < 60; i++) emit('tick', dt, inp, i * dt); check('a free flight afterwards hears nothing of it', shows === before && !school.on); game.end(); }

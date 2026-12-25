@@ -15,6 +15,9 @@ const OPEN = Array.from({ length: 31 }, (_, i) => `OPEN ${i} S`), CLEAR = Array.
 const CORNERS = [0, 1, 2, 3].map(i => [i & 1 ? MOUTH.w : -MOUTH.w, i & 2 ? MOUTH.h : 0, 0]);          // (the gates' mouth: the feet, then the top)
 const KINDS = ['core', 'engine', 'launcher', 'radar', 'turret'];          // in order of worth: whose name goes in first
 
+// The carrier on the radar, bow up (her angled deck gives her the bulge to port); and the colour of a thing under water
+const HULL = [[0, -7], [2.2, -4], [2.4, 6], [-2.2, 6], [-3.6, 1], [-2.2, -4]], DEEP = '#9fd8d0';
+
 // One small shape for each kind of part, added to the path being drawn: a ring for an engine, a big one for the core, an
 // arrowhead for a launcher, a ring with a dot for a radar and a square for a turret (the radar's own shapes for a site).
 function shape(g, kind, x, y) {
@@ -117,6 +120,45 @@ export function installPartMarks(game, { label }) {
     if (y) { label(g, word, cx, y); if (first) { g.font = SMALL; label(g, CLEAR[Math.min(11, more)], cx, y + 11); } }
     g.globalAlpha = 1;
   }
+
+  // On the radar and the big map: our own carrier (`game.carrier`), a hollow blue bar lying as she lies, her name on the big one; and
+  // where a submarine will come up again while it is under: a soft ring that closes in, no more than a hint. In the picture the
+  // carrier has her name in blue and how far off she is, from 700 m to 20 km.
+  on('hud', (hud, camera) => {
+    const V = game.carrier?.on ? game.carrier : null, S = combat.submarine, hid = S?.busy && S.under && (S.st === 'deep' || S.st === 'rise');
+    if ((!V && !hid) || combat.player.dead) return;
+    const g = hud.g, f = game.flight, plan = hud.mapUp || hud.view !== 'cockpit';
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'miter';
+    if (hid && plan && S.goal) {
+      const p = hud._place(S.goal), t = combat.now * 0.7 % 1, r = Math.max(5, 420 / p.range * p.rr);
+      const k = p.rim ? 0.5 : 1;
+      g.fillStyle = g.strokeStyle = DEEP; g.globalAlpha = 0.22 * k; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+      g.lineWidth = 1.2; g.globalAlpha = 0.75 * k * Math.sin(t * Math.PI); g.beginPath(); g.arc(p.x, p.y, r * (1.9 - 0.9 * t), 0, 7); g.stroke(); g.globalAlpha = 1;
+    }
+    if (V) {
+      const name = V.nameUp ??= String(V.name ?? 'Morrow').replace(/^The /, '').toUpperCase(), P = combat.player.pos;
+      const at = spots[0].set(P.x + hud.lap(V.pos.x - P.x), V.pos.y, P.z + hud.lap(V.pos.z - P.z)), d = P.distanceTo(at);
+      if (plan) {
+        const p = hud._place(V.pos), big = p.big ? 1.5 : 1, a = f.heading - (V.heading ?? 0), c = Math.cos(a) * big, s = Math.sin(a) * big;
+        g.strokeStyle = BLUE; g.lineWidth = 1.4; g.globalAlpha = p.rim ? 0.6 : 1; g.beginPath();
+        for (let i = 0; i < HULL.length; i++) { const q = HULL[i], x = p.x + q[0] * c - q[1] * s, y = p.y + q[0] * s + q[1] * c; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+        g.closePath(); g.stroke(); g.globalAlpha = 1;
+        if (p.big && hud.room(p.x, p.y + 16, name.length * 7.5, 13)) { g.font = FONT; g.fillStyle = BLUE; label(g, name, p.x, p.y + 16); }
+      }
+      if (!hud.mapUp && d > 700 && d < 20000) {
+        const p = hud._project(at.setY(V.pos.y + 62), camera);
+        if (p.on && p.y < hud.sill() && !hud.thumbs(p.x, p.y)) {
+          const q = hud.give(p.x, p.y, 28, 30, 4);
+          if (q.ok) {
+            g.beginPath(); g.moveTo(q.x - 9, q.y - 6); g.lineTo(q.x + 9, q.y - 6); g.lineTo(q.x + 6, q.y); g.lineTo(q.x - 7, q.y); g.closePath(); stroke(g, BLUE, 1.5);
+            g.font = FONT; g.fillStyle = BLUE;
+            if (hud.room(q.x, q.y - 16, name.length * 7.5, 12)) { label(g, name, q.x, q.y - 16); if (hud.room(q.x, q.y + 9, 26, 11)) label(g, miles(d), q.x, q.y + 9); }
+          }
+        }
+      }
+    }
+    g.restore();
+  });
 
   on('hud', (hud, camera) => {
     hud.partShapes = true;          // (src/fortress.js draws its plain marks only when nobody else does)

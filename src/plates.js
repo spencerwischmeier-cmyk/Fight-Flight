@@ -2,7 +2,7 @@
 // drawn on the flat display gives way to them: a mark slides along until it is clear, a far jet's box goes faint, a word is
 // left out (src/hud.js: give, faint, room). The page is not asked every frame, which would make a phone lay it out again each
 // time: the browser tells us when one of them changes size, and one of them is looked at afresh once a second.
-const WHO = ['#hud .readouts', '#stat', '#objective', '#radio', '.tools', '#school .card', '#school button', '#takeoff div'];
+const WHO = ['#hud .readouts', '#stat', '#objective', '#radio', '.tools', '#school .card', '#school button', '#takeoff div', '#land-go'];
 const PAD = 3;          // a little air round each
 
 export function installPlates(hud) {

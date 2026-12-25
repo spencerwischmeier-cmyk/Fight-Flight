@@ -350,6 +350,21 @@ export class Hud {
     return p;
   }
 
+  // Which way round the ring a thing out of the picture lies, for the place just handed to _project: ahead and above is the top,
+  // left the left, below the foot; and behind is the foot too, so what comes from dead astern does not flicker from side to side
+  // (a missile's arc, and whoever is locking on: src/warning.js). Which of the two at the foot it is, a word beside it says.
+  _way(p) { return Math.atan2(-(p.cy - Math.max(0, this._v.z)), p.cx); }
+  _wayWord(p) {
+    const z = this._v.z, side = Math.abs(p.cx), foot = p.cy - Math.max(0, z) < 0;
+    if (side > Math.abs(p.cy - Math.max(0, z)) * 1.2) return '';          // (at a side: the side says it)
+    return !foot ? 'ABOVE' : z > 0 && z > -p.cy ? 'BEHIND' : 'BELOW';
+  }
+  // How far the foot of that ring is lifted, so that it passes over the radar and not under it (wide screens, outside views).
+  _lift(a, R, seat) {
+    const S = this.radar, s = Math.sin(a);
+    return seat || this.h > this.w || s <= 0 ? 0 : Math.max(0, this.h / 2 + R - (S.y - S.r - 14)) * smooth(0.45, 0.95, s);
+  }
+
   // Wiping an already empty canvas still makes the browser lay the whole screen out again, so it is only
   // wiped when something has been drawn on it (on the title screen and with the readouts hidden, nothing has).
   clear() {
@@ -607,15 +622,18 @@ export class Hud {
       if (!m.alive || m.target !== PLAYER_TARGET) continue;
       const d = m.pos.distanceTo(flight.pos), p = this._project(m.pos, camera), k = 1 - smooth(500, 3200, d);          // (k: 0 far off, 1 on us)
       g.strokeStyle = RED; g.fillStyle = RED;
-      if (p.on) {
+      if (p.on && !(seat && p.y > sill)) {          // (from the seat, one down behind the instrument panel is out of the picture too)
         g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y - 9); g.lineTo(p.x + 9, p.y); g.lineTo(p.x, p.y + 9); g.lineTo(p.x - 9, p.y); g.closePath(); this._stroke();
         g.beginPath(); g.arc(p.x, p.y, 40 - 26 * k, 0, 7); this._stroke(); g.lineWidth = 1.5;
       } else {
-        const a = Math.atan2(-p.cy, p.cx), R = Math.min(W, H) * 0.4, half = 0.1 + 0.3 * k;
-        g.lineWidth = 3 + 4 * k; g.beginPath(); g.arc(W / 2, H / 2, R, a - half, a + half); this._stroke();
-        g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13), H / 2 + Math.sin(a) * (R - 13)); g.rotate(a);
+        const a = this._way(p), way = this._wayWord(p), R = Math.min(W, H) * 0.4, half = 0.12 + 0.3 * k, my = H / 2 - this._lift(a, R, seat);
+        g.lineWidth = 3.5 + 4 * k; g.beginPath(); g.arc(W / 2, my, R, a - half, a + half); this._stroke();
+        g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13), my + Math.sin(a) * (R - 13)); g.rotate(a);
         g.lineWidth = 3; g.beginPath(); g.moveTo(-6, -11); g.lineTo(5, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
         g.restore();
+        // (the word inside the arc, or to the right of the chevron where the warning itself has that place)
+        const wx = W / 2 + Math.cos(a) * (R - 31), wy = my + Math.sin(a) * (R - 31);
+        if (way) { if (this.room(wx, wy, 46, 12)) this._text(way, wx, wy); else if (this.room(wx + 42, my + Math.sin(a) * (R - 13), 46, 12)) this._text(way, wx + 42, my + Math.sin(a) * (R - 13)); }
       }
     }
     // badly hit: a red bar down either side of the picture, longer the worse it is, breathing slowly (faster near the end)

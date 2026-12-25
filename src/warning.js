@@ -5,7 +5,7 @@
 // The rules behind it are FAIR in weapon-data.js and _ask, _launch and _shaken in combat.js.
 import { on } from './game.js';
 import { PLAYER_TARGET } from './combat.js';
-import { AMBER } from './glare.js';
+import { AMBER, EDGE, LINE } from './glare.js';
 
 const RED = '#ff5c4d', INK = '#f6ecda';
 const BIG = '600 15px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
@@ -73,10 +73,11 @@ export function installWarning(game, { label, radio }) {
       g.strokeStyle = g.fillStyle = AMBER; g.lineWidth = 2.5;
       if (p.on) { g.beginPath(); g.arc(p.x, p.y, 34 - 14 * t, 0, 7); g.stroke(); }          // a ring closing on whoever it is
       else {
-        const a = Math.atan2(-p.cy, p.cx), R = Math.min(W, H) * 0.36;          // (inside the thumb's buttons)
-        g.translate(W / 2 + Math.cos(a) * R, H / 2 + Math.sin(a) * R); g.rotate(a);
-        g.beginPath(); g.moveTo(-13, -11); g.lineTo(-1, 0); g.lineTo(-13, 11); g.moveTo(-4, -11); g.lineTo(8, 0); g.lineTo(-4, 11); g.stroke();
-        g.rotate(-a); g.translate(-(W / 2 + Math.cos(a) * R), -(H / 2 + Math.sin(a) * R));
+        const a = hud._way(p), R = Math.min(W, H) * 0.36, y0 = H / 2 - hud._lift(a, R, hud.view === 'cockpit');          // (inside the thumb's buttons; behind is the foot: hud.js)
+        g.translate(W / 2 + Math.cos(a) * R, y0 + Math.sin(a) * R); g.rotate(a);
+        g.beginPath(); g.moveTo(-13, -11); g.lineTo(-1, 0); g.lineTo(-13, 11); g.moveTo(-4, -11); g.lineTo(8, 0); g.lineTo(-4, 11);
+        g.strokeStyle = EDGE; g.lineWidth = 2.5 + LINE; g.stroke(); g.strokeStyle = AMBER; g.lineWidth = 2.5; g.stroke();
+        g.rotate(-a); g.translate(-(W / 2 + Math.cos(a) * R), -(y0 + Math.sin(a) * R));
       }
       if (!m && !word && on) { g.font = BIG; label(g, 'LOCKED ON', W / 2, y); }
     }

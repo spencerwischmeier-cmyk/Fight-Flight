@@ -18,6 +18,7 @@ export const CUES = {
   map: { touch: ['radar-map', '', 'Tap the round radar'], pad: ['', 'down', 'Hold it down'], keys: ['', 'M', 'Hold it down'] },
   choose: { touch: ['special', '', 'Switch weapon'], pad: ['', 'right', 'Switch weapon'], keys: ['', 'R', 'Switch weapon'] },
   wing: { touch: ['order', '', 'Press Wing: Attack'], pad: ['', 'touchpad', 'Attack my target'], keys: ['', 'B', 'Attack my target'] },
+  done: { touch: ['', 'tick', 'You can fly'], pad: ['', 'tick', 'You can fly'], keys: ['', 'tick', 'You can fly'] },
   good: { touch: ['', 'tick', 'Good'], pad: ['', 'tick', 'Good'], keys: ['', 'tick', 'Good'] },
 };
 
@@ -33,7 +34,8 @@ const CSS = `
 #school .keys svg text{fill:var(--ink);stroke:none;font:600 11px var(--body);text-anchor:middle}
 #school .keys svg .hot{fill:var(--amber);stroke:var(--amber)}#school .keys svg .way{stroke:var(--amber)}
 #school kbd{min-width:18px;height:26px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border:1.5px solid var(--ink);border-bottom-width:3px;border-radius:6px;font:600 12px var(--body)}
-#school button{flex:none;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(10,15,22,.6);font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:auto}
+#school button{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(10,15,22,.6);font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:auto}
+#school button svg{display:none;height:20px;width:20px;fill:none;stroke:var(--ink);stroke-width:2}#school button svg .hot{fill:var(--amber);stroke:var(--amber)}.pad #school button svg{display:block}#school button.sure{border-color:var(--amber);color:var(--amber)}
 .film #school,body.photo #school,body.killcam #school,body:not(.flying) #school{display:none}
 @media (max-width:760px) and (orientation:landscape){#school{left:calc(var(--gl) + 160px);right:calc(var(--gr) + 156px);gap:5px;justify-content:flex-end}#school .card{padding:0 9px;gap:7px}#school p{font-size:12px;white-space:normal;line-height:1.05}#school button{padding:0 8px;font-size:9px}}
 @media (orientation:portrait){#school{left:var(--gl);right:auto;top:calc(var(--gt) + 152px)}}
@@ -63,7 +65,7 @@ export const SIGNS = {
   lsback: stick('L', '<path class="way" d="M11 25l4 4 4-4"/>', 30, 12),
   r2: key('R2'), l2: key('L2'), circle: svg(30, `${ring}<circle cx="15" cy="15" r="6"/>`), square: svg(30, `${ring}<rect x="9.5" y="9.5" width="11" height="11"/>`),
   right: dpad('M19 12h7v6h-7z'), down: dpad('M12 19h6v7h-6z'), touchpad: svg(44, '<rect x="2" y="5" width="40" height="20" rx="5"/><circle class="hot" cx="22" cy="15" r="3.5"/>'),
-  drag: svg(44, '<path class="way" d="M9 9l-6 6 6 6M35 9l6 6-6 6M4 15h36"/>'), tick: svg(30, '<path class="way" d="M6 16l6 6L24 8"/>'),
+  left: dpad('M4 12h7v6H4z'), drag: svg(44, '<path class="way" d="M9 9l-6 6 6 6M35 9l6 6-6 6M4 15h36"/>'), tick: svg(30, '<path class="way" d="M6 16l6 6L24 8"/>'),
 };
 const sign = s => SIGNS[s] ?? `<kbd>${s}</kbd>`;
 // What a cue looks like for whoever holds what: { glow: [ids], keys: html, words }
@@ -74,7 +76,7 @@ export function look(cue, holding) {
 
 export function installFace(game) {
   const D = typeof document !== 'undefined' ? document : null, $ = id => D?.getElementById(id);
-  if (!D?.head?.append || !D.body?.insertAdjacentHTML) return { show() {}, hide() {}, open() {}, end() {}, offer() {} };          // (a stand-in page: nothing to show)
+  if (!D?.head?.append || !D.body?.insertAdjacentHTML) return { show() {}, hide() {}, open() {}, end() {}, offer() {}, sure() {} };          // (a stand-in page: nothing to show)
   let ui = null, shown = '', bar = -1, lit = null, last = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', pass = false;
   addEventListener('keydown', () => { last = 'keys'; }, { passive: true });
   addEventListener('touchstart', () => { last = 'touch'; }, { passive: true });
@@ -86,11 +88,11 @@ export function installFace(game) {
     if (ui) return ui;
     style();
     const box = el('div'), card = el('div', 'card'), keys = el('div', 'keys'), text = el('div'), name = el('small'), words = el('p'), leave = el('button', '', 'Leave');
-    box.id = 'school'; box.hidden = true; leave.setAttribute('aria-label', 'Leave flight school');
+    box.id = 'school'; box.hidden = true; leave.setAttribute('aria-label', 'Leave flight school'); leave.innerHTML = `${SIGNS.left}<span>Leave</span>`;          // (the symbol shows while a controller is in use)
     text.append(name, words); card.append(keys, text); box.append(card, leave); card.setAttribute('role', 'status');
     ($('hud') ?? D.body.lastElementChild).after(box);
     leave.addEventListener('click', () => { game.sound?.click?.(); ui.leaving?.(); });
-    return ui = { box, card, keys, name, words, leaving: null };
+    return ui = { box, card, keys, name, words, leave, leaving: null };
   }
   function glow(ids) {
     if (lit) { lit.classList.remove('teach', 'lean', 'pull'); lit = null; }
@@ -108,8 +110,10 @@ export function installFace(game) {
     u.box.hidden = false; D.body.classList.add('school'); u.keys.innerHTML = v.keys; u.words.textContent = v.words; u.name.textContent = n > 0 ? `${n} of ${of} · ${name}` : 'Flight school';
     glow(v.glow);
   }
+  // The first press of the pad's button asks for a second.
+  const sure = on => { const u = make(); u.leave.classList.toggle('sure', on); u.leave.lastElementChild.textContent = on ? 'Again: leave' : 'Leave'; };
   const hide = () => { if (ui) { ui.box.hidden = true; D.body.classList.remove('school'); } shown = ''; bar = -1; glow([]); };
-  const open = leaving => { make().leaving = leaving; if (D.body.classList.contains('clean')) game.controls?.on?.hud?.(); };          // (the readouts back, if they were put away)
+  const open = leaving => { make().leaving = leaving; sure(false); if (D.body.classList.contains('clean')) game.controls?.on?.hud?.(); };          // (the readouts back, if they were put away)
 
   // A page with a few buttons: [words, what, main]. It goes away as one is pressed.
   function ask(title, text, buttons, then) {
@@ -148,5 +152,5 @@ export function installFace(game) {
     const fit = () => { b.hidden = !!game.started; };          // (from the pause menu there is a flight going on already)
     $('help-open')?.addEventListener('click', fit); $('help-open2')?.addEventListener('click', fit);
   }
-  return { show, hide, open, end, offer, ask, look };
+  return { show, hide, open, end, offer, ask, look, sure };
 }

@@ -6,7 +6,7 @@ page's own words over it (`.hud`, `#toast`, `#radio`, `#objective`). The missile
 **To look at it, no browser is needed**: `node tools/hudlook.mjs [scenes] [chase,cockpit] [844x390,...] [kill] [map]` flies the
 real fight and the real display in Node on a canvas that writes an SVG, over a plain sky, in two seconds
 (`shots/hud-<scene>.png`; the page's words are sketched in). The worst moments are in `tools/hudscenes.mjs`: `wave` (a jammer, a gunship, an ace, a missile), `fortress`,
-`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`.
+`convoy`, `ground`. With `chrome` as the first word it takes the same pictures of the real page. Checks: `tools/hudtest.node.mjs`, `tools/hudhottest.node.mjs`, `tools/hudmarkstest.node.mjs`, `tools/schooltest.node.mjs`, `tools/hudlight.node.mjs`. More scenes: `boss`, `cruiser`, `hideout`, `gates`.
 
 ## Who has which place
 
@@ -28,6 +28,28 @@ real fight and the real display in Node on a canvas that writes an SVG, over a p
 - **Kills** (`src/spots.js`): DOWN, SUNK or DESTROYED and the points at the spot for 1.5 s (a mission's own count, else the enemy's `score`), a cross on a
   jet that was hit, a friend's name in blue (SHARED KILL if the player had hit it within 12 s). It stands in front of `combat.onToast` and
   swallows the notices that would say the same; out of the picture the notice still comes.
+
+## Read on white (`src/glare.js`, round 13)
+
+`game.hud.glare.level`, 0 to 3: how bright the picture is behind the words. Nothing is read back from the picture: the sky's table
+(`atmo.sample`), the cloud map, the snow of the north and the last pass's own curve say it, for one of four places (`SPOTS`) every tenth
+of a second. Up at once, down a step every 2.5 s; by night always 0. The canvas: `AMBER`, `EDGE`, `HALO`, `DIM`, `WORD`, `LINE` are **live
+imports** from `glare.js` that change with it, so draw with them and never keep one to compare with later. The page: `body[data-glare]`, rules
+beside `.big-hud` in `index.html`. `glare.fixed = 3` holds it for a picture. `tools/hudglare.chrome.mjs`: six staged pictures (mist, snow, sun,
+night, seat, upright) and what it thought beside how bright they really are.
+
+## Marks give way (`src/plates.js`, round 13)
+
+`hud.plates`: where the page's own words lie (readouts, goal, radio, buttons at the top, the school's card, the "You fly" card, Land), told by a
+ResizeObserver, one looked at afresh each second. They are claimed first, so `room` keeps lesser words off them. `hud.faint(x, y, w, h)`: does it lie
+on one? A far box is then a ghost with no words, the chosen one fainter with its words beside. `hud.give(x, y, w, t, b)`: the nearest clear place, for marks
+that may slide (base, mission, carrier). **New words on the page in flight? Add their selector to `WHO`.**
+
+## A missile out of the picture (round 13)
+
+`hud._way(p)`: ahead and above is the top of the ring, a side the side, below the foot, and **behind is the foot too** (it used to flicker from side to side dead
+astern); BEHIND, BELOW or ABOVE beside it (`_wayWord`). On a wide screen its foot is lifted over the radar (`_lift`). From the seat, one hidden by the
+instrument panel counts as out of the picture. The arrow of a lock (`warning.js`) goes the same way. Ten cases: `tools/hudlight.node.mjs`.
 
 ## From the seat
 
@@ -52,9 +74,14 @@ crowded together (under 230 px). The chosen part keeps the usual box, its name a
 `hud.partShapes` tells `src/fortress.js` to leave its plain marks out. A blue dart at a box's corner: a wingman is after that one. The
 hideout's mouth: SHUT with a bar (and how many posts must go first), or OPEN and for how many seconds; faint while rock hides it.
 
+The carrier (`game.carrier.on`, `pos`, `heading`, `name`): a hollow blue bar on the radar lying as she lies, her name and distance in the picture from 700 m to
+20 km. A submarine under water: a soft ring on the radar at `combat.submarine.goal`, where it will come up. While a landing is flown the display is
+not drawn at all (`main.js`), so the approach signs have the whole picture.
+
 ## Display size (`src/hud-size.js`)
 
-`game.hud.size` (1 or 1.2), `game.hud.setSize('normal' | 'large')`, kept under `hud-size`; row `#row-size` in Settings, Picture. The page
+`game.hud.size` (1 or 1.2), `game.hud.setSize('normal' | 'large')`, kept under `hud-size`; row `#row-size` in Settings, Picture, and in the pause menu (beside the frame rate on
+a mission; in free flight only where the screen is over 420 high). The page
 follows `body.big-hud`; the canvas's `font` gets a setter of ours that makes each font larger (none at Normal). The glass keeps its size.
 
 ## Flight school (`src/school.js`, `src/school-card.js`)
@@ -63,5 +90,6 @@ follows `body.big-hud`; the canvas's `font` gets a setter of ours that makes eac
 says when it is done and leaves `S.cue` (which control: `CUES` in school-card.js, by touch, pad and keys) and `S.bar` (0 to 1). To add
 one: a step, a cue, a line in `LINES`. Practice jets are the fight's own with quieter manners (`TAME`), brought back ahead of the player
 when lost for six seconds. The practice missile goes through `combat._ask`, so it is as fair as any. Damage heals; `kill` pays nothing
-(`src/hangar.js`). The control asked for wears the class `teach`. Offered once (store `school`) to somebody who has never flown (`flown`),
+(`src/hangar.js`). Leave: a tap, or on a controller D-pad left twice within three seconds (`padLeave` stands in front of `controls.on.swap`
+while school is on). After the last thing the pilot flies on for 3.4 s, then the flight ends and the last page lies over the title. The control asked for wears the class `teach`. Offered once (store `school`) to somebody who has never flown (`flown`),
 never while a test drives the page; `?school=1` offers it always, `?school=0` never. Pictures: `tools/schoollook.chrome.mjs`.
