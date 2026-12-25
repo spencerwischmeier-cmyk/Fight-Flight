@@ -5,6 +5,8 @@
 // usage: flock -w 300 /tmp/chrome.lock node tools/speedtest.chrome.mjs [name] ['&extra=query']   -> a table, and shots/speed-<name>.json
 //   the table's numbers are for reading beside docs/SPEED.md; as a check (tools/check.sh quick speed) it fails when a
 //   frame goes over the limits in LIMIT below.
+//        ... node tools/speedtest.chrome.mjs stalls ['&extra=query']   -> the one-off stalls instead: for the first missile, explosion,
+//   view, sky and aircraft of a session, the shaders built, the megabytes sent to the chip and the script's ms in its longest frame
 // How it stays honest: the page's requestAnimationFrame is held by the test, which hands out one frame at a time with
 // a made-up clock; during the profile the draw calls themselves are skipped (they are the graphics chip's work and
 // here a processor would do them), so what is left is the script, as a phone would run it, on this machine.
@@ -70,10 +72,59 @@ await page.evaluateOnNewDocument(() => {
   G.quiet = () => { for (const k in G.kept) P[k] = k.startsWith('draw') && k !== 'drawBuffers' ? function () {} : G.kept[k]; };
   G.loud = () => { for (const k in G.kept) P[k] = G.kept[k]; };
 });
-const t0 = Date.now();
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&nowarm=1&takeoff=0&gov=0${extra}`, { waitUntil: 'load' });
+const STALLS = name === 'stalls', t0 = Date.now();
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1${STALLS ? '' : '&nowarm=1'}&takeoff=0&gov=0${extra}`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
 console.log(`start-up to the title: ${((Date.now() - t0) / 1000).toFixed(1)} s here`);
+
+// ---- the one-off stalls: what each first time costs. A shader built or a big picture sent in the middle of a flight is
+// a long frame on a phone; how long, only a phone can say, but none built and none sent is none lost.
+if (STALLS) {
+  const c = await page.createCDPSession(); let prof = null;
+  await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 500 });
+  await page.exposeFunction('__profile', async on => { if (on) await c.send('Profiler.start'); else prof = (await c.send('Profiler.stop')).profile; });
+  const rows = await page.evaluate(async () => {
+    const S = window.__S, G = window.__game, C = window.__G, rows = [];
+    S.auto = false; C.draw = false;
+    const run = async (what, n, first) => {
+      C.n = {}; C.texBytes = C.bytes = 0; let worst = 0, all = 0;
+      for (let i = 0; i < n; i++) { const t = performance.now(); if (!i) await first?.(); S.step(1000 / 60); const d = performance.now() - t; worst = Math.max(worst, d); all += d; await new Promise(r => S.real(r)); }
+      rows.push([what, C.n.linkProgram ?? 0, +((C.texBytes + C.bytes) / 1048576).toFixed(2), +worst.toFixed(1), +(all / n).toFixed(1)]);
+    };
+    await run('the title, first 12 frames (the warm-up)', 13);
+    await run('every sky asked for ahead', 90); let guard = 0; while (!G.skiesAsked && guard++ < 300) S.step(16.7);
+    if (new URLSearchParams(location.search).has('skywarm')) { guard = 0; while (!G.skiesDrawn && guard++ < 300) S.step(16.7); await run('(an unseen frame under each sky)', 20); }
+    await run('flying begins', 6, () => G.begin({ mode: 'free' }));
+    await run('half a second of flying', 30);
+    await run('four enemies arrive', 12, () => G.combat.spawn(4, { bearing: 0, distance: 900 }));
+    await run('the first missile', 30, () => { G.combat.lock = 1; G.combat.locked = true; G.combat.fireMissile(); });
+    await run('the first flares', 20, () => G.combat.flare());
+    await run('the first explosion', 40, () => G.combat.explode(G.flight.pos.clone().addScaledVector(G.flight.forward, 400), 1.3));
+    await run('the cockpit view', 20, () => { G.rig.mode = 'cockpit'; });
+    await run('back outside', 10, () => { G.rig.mode = 'chase'; });
+    await run('two friends', 12, () => G.arsenal?.spawnFriends?.(2, { bearing: 20, distance: 300 }));
+    await run('ships', 12, () => G.combat.spawnShips?.([{ kind: 'escort', x: G.flight.pos.x, z: G.flight.pos.z - 4000, heading: 0, speed: 10 }]));
+    for (const k of (G.scenery?.skies ?? []).filter(k => k !== G.scenery.sky)) await run('the sky turns to ' + k, 8, () => G.scenery.setSky(k));
+    await run('and back to dusk', 8, () => G.scenery.setSky('dusk'));
+    await run('flying ends', 10, () => G.end());
+    await run('the hangar opens', 60, () => G.hangar?.open?.({ tab: 'jets' }));
+    await window.__profile?.(true);
+    await run('another aircraft', 140, () => G.jet.setAirframe('bw52', 'grey'));
+    await window.__profile?.(false);
+    await run('and another', 140, () => G.jet.setAirframe('dl9', 'grey'));
+    await run('the second one again', 60, () => G.jet.setAirframe('bw52', 'grey'));
+    return rows;
+  });
+  console.log('shaders built, MB sent, longest frame of script and the usual one (ms here)');
+  for (const r of rows) console.log(`${String(r[1]).padStart(4)} ${String(r[2]).padStart(8)} ${String(r[3]).padStart(8)} ${String(r[4]).padStart(7)}   ${r[0]}`);
+  if (prof) {                                // a change of aircraft, by function, with all each one calls (ms in all)
+    const n = new Map(prof.nodes.map(x => [x.id, x])), up = new Map(), sum = new Map(); for (const x of prof.nodes) for (const k of x.children ?? []) up.set(k, x.id);
+    prof.samples.forEach((id, i) => { const seen = new Set(); for (let k = id; k; k = up.get(k)) { const f = n.get(k).callFrame, l = `${f.functionName || '(unnamed)'} ${f.url.split('/').pop()}:${f.lineNumber + 1}`; if (!seen.has(l)) { seen.add(l); sum.set(l, (sum.get(l) ?? 0) + prof.timeDeltas[i] / 1000); } } });
+    console.log('another aircraft, ms in all by function:\n' + [...sum].filter(([l]) => /\.js:/.test(l)).sort((a, b) => b[1] - a[1]).slice(0, 26).map(([l, v]) => `${v.toFixed(0).padStart(6)} ${l}`).join('\n'));
+  }
+  console.log(`errors: ${errors}; took ${Math.round((Date.now() - T0) / 1000)} s`);
+  await browser.close(); server.close(); process.exit(errors ? 1 : 0);
+}
 
 // the scripted pilot
 await page.evaluate(() => {

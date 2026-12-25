@@ -102,12 +102,19 @@ void main() {
   fragColor = vec4(exp(-od * SIGMA * 0.5), saturate(dc * 4.0), 0.0, 1.0);
 }`;
 
+// What blurs a sky into reflections for the chip. One, kept: a new one built its three shaders afresh each time, a
+// stall in mid flight at the first change to every sky.
+let pmremKept = null;
+let skyBall = null;                          // (and the sky it is shown, for the same reason)
+const restBlur = it => { it._pingPongRenderTarget?.dispose(); };      // (its working picture, 6 MB, is not kept between times)
+const pmremFor = renderer => (pmremKept?.for === renderer ? pmremKept.it : (pmremKept = { for: renderer, it: new THREE.PMREMGenerator(renderer) }).it);
+
 // The sky as the jet's paint and canopy see it, for reflections.
 function makeEnvironment(renderer, atmo) {
   const scene = new THREE.Scene();
   const a = atmo.ambSky, e = atmo.sunIrradiance(2.6);
   const sea = new THREE.Vector3(0.010 * (a[0] * 2.6 + e[0] * 0.14), 0.060 * (a[1] * 2.6 + e[1] * 0.14), 0.085 * (a[2] * 2.6 + e[2] * 0.14));
-  const mat = new THREE.ShaderMaterial({
+  const mat = skyBall ??= new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
     uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSea: { value: sea } },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -131,10 +138,12 @@ function makeEnvironment(renderer, atmo) {
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), mat));
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  mat.uniforms.uSkyLut.value = atmo.texture; mat.uniforms.uSunAz.value = atmo.sunAz; mat.uniforms.uSea.value = sea;
+  const ball = new THREE.SphereGeometry(50, 48, 24);
+  scene.add(new THREE.Mesh(ball, mat));
+  const pmrem = pmremFor(renderer);
   const rt = pmrem.fromScene(scene, 0, 0.1, 200);
-  pmrem.dispose(); mat.dispose();
+  restBlur(pmrem); ball.dispose();
   return rt.texture;
 }
 
@@ -490,9 +499,9 @@ function makeStudioEnvironment(renderer) {
       }`,
   });
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), mat));
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  const pmrem = pmremFor(renderer);
   const rt = pmrem.fromScene(scene, 0, 0.1, 200);
-  pmrem.dispose(); mat.dispose();
+  restBlur(pmrem); mat.dispose();
   return rt.texture;
 }
 // What the aircraft stands over in the showroom: dark walls all round (they hide the world outside), a polished
