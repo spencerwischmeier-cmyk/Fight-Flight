@@ -365,6 +365,7 @@ export class Flight {
     else this.strain = Math.max(most, this.strain - 0.9 * dt);
 
     // keep out of the sea, and off the land: the scenery sets flight.ground = (x, z) => metres of ground above the sea
+    this.walls?.(this);                          // (sheer rock and arches hold the jet off sideways: src/gorge.js)
     const land = this.ground ? this.ground(this.pos.x, this.pos.z) : 0;
     this.agl = this.pos.y - land;
     this.low = smooth(170, 55, this.agl) * smooth(170, 400, this.speed);

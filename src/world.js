@@ -56,6 +56,7 @@ export class World {
     this.field = {
       uShape: { value: shape }, uDetail: { value: detail }, uWeather: { value: this.weather.texture },
       uWind: { value: new THREE.Vector3() },
+      uDrift: { value: new THREE.Vector3() },                    // metres the wind has carried the weather map; z, how billowy the clouds are
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
     this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
@@ -77,7 +78,7 @@ export class World {
       ...this.shared,
       uSunE: { value: new THREE.Vector3() }, uSunEHigh: { value: new THREE.Vector3() },
       uAmbSky: { value: new THREE.Vector3() }, uAmbZenith: { value: new THREE.Vector3() },
-      uWave: { value: waves }, uNoise: { value: noise }, uClouds: { value: null }, uWeather: { value: this.weather.texture },
+      uWave: { value: waves }, uNoise: { value: noise }, uClouds: { value: null }, uWeather: { value: this.weather.texture }, uDrift: this.field.uDrift,
       uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
@@ -152,6 +153,7 @@ export class World {
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
     this.cloudLift = look.lift ?? 0; this.cloudDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
+    this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     this.reset = true;
   }
@@ -191,8 +193,8 @@ export class World {
   cloudAt(x, y, z) {
     const h = (y - 1400 - this.cloudLift) / 5000;
     if (h <= 0 || y >= 6400) return 0;
-    const w = this.weather, N = w.N, M = N - 1;
-    const fx = x / 128 - 0.5, fz = z / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
+    const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
+    const fx = (x - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
     const lerp2 = a => (a[i00] * (1 - tx) + a[i10] * tx) * (1 - tz) + (a[i01] * (1 - tx) + a[i11] * tx) * tz;
     const cov = lerp2(w.cov);
@@ -204,7 +206,8 @@ export class World {
     if (covH <= 0.001) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
     const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
-    const base = Math.min(1, Math.max(0, ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9 + this.cloudFill * cov * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1)));
+    const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9, b = this.cloudBillow || 0;
+    const base = Math.min(1, Math.max(0, torn + (0.62 + (n[1] * 0.5 + n[2] * 0.3 + n[3] * 0.2 - 0.67) * 2.3 - torn) * b + this.cloudFill * cov * (1 - ss(0.24, 0.42, h)) * (this.cloudRag > 0 ? ss(0, this.cloudRag, h) : 1)));
     const d = ((base - (1 - covH)) / covH - 0.15) / 0.85;        // the 0.15 stands in for the wisps eaten off the edges
     return d <= 0 ? 0 : Math.min(1, d) * (0.6 + 0.8 * Math.min(1, hr)) * this.cloudDense;
   }
@@ -260,7 +263,12 @@ export class World {
     this.sunAtCamera = e;
     if (this.onRender) this.onRender(camera, time);       // the scenery places its islands for this camera (scenery.js)
     this.bgPass.u.uTime.value = time;
-    this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
+    // the wind: under dusk the noise blows through clouds that stand still; a sky with `drift` (metres a second) has the whole
+    // map carried along and the noise with it, so a cloud keeps its shape and its shadow crosses the sea below it
+    if (this.cloudDrift) {
+      const x = time * this.cloudDrift * 0.92 % 65536, z = time * this.cloudDrift * 0.39 % 65536;
+      this.field.uDrift.value.set(x, z, this.cloudBillow); this.field.uWind.value.set(-x * 12 / 65536, 0, -z * 12 / 65536);
+    } else this.field.uWind.value.set(time * 0.0012, 0, time * 0.0005);
     this.cloudPass.u.uFrame.value = frame % 64;
 
     const next = 1 - this.accIdx;

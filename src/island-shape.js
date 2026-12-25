@@ -1,6 +1,8 @@
 // The shape of the land: a handful of islands grown from fixed seeds, each kept as a grid of heights.
 // Nothing here touches the page or the graphics chip, so it runs in plain Node (tools/scenerytest.node.mjs).
 
+import { SITE, gorgeHeight } from './gorge.js';
+
 export const WORLD = 65536;          // the world repeats every this many metres (the same number as in textures.js)
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -101,6 +103,8 @@ const SHAPES = {
     }
     return h;
   },
+  // a tableland with a gorge winding through it from sea to sea (gorge.js)
+  gorge(x, z, s) { return gorgeHeight(x, z, s, fbm); },
 };
 
 // Where each one sits. The jet starts at (25600, 38400) heading for the sun: open sea ahead, the mountain off to the
@@ -113,6 +117,8 @@ const PLAN = [
   { name: 'Gull Rocks', kind: 'rocks', x: 27200, z: 48600, size: 1800, n: 72, seed: 53, count: 9 },
   // behind the start, where the title screen's camera first looks: its cliffs face the sun and glow
   { name: 'Kiln Head', kind: 'cliffs', x: 19000, z: 47800, size: 3600, n: 96, seed: 71, scale: 0.7, tall: 0.85 },
+  // far out on its own, 27 km from the start: a finer grid than the rest, for its walls
+  { ...SITE, kind: 'gorge', size: 8400, n: 240, seed: 83 },
 ];
 
 // Builds every island's grid of heights. The same every time.

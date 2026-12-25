@@ -54,11 +54,11 @@ export const SKIES = {
     el: 40, az: 65, E0: 16, mie: 0.7, ms: 1.5,
     dust: 0, sat: 1.05, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
-    veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.35, veilTint: [1, 1, 1],
+    veil: [0.49, 0.73, 0.38, 0.84], veilK: 0.40, veilTint: [1, 1, 1],
     water: [0.004, 0.026, 0.050], glint: 0.5, sea: [1, 0],
-    cloudSun: 1, cloudAmb: 1.3, landSun: 1, landAmb: 1, env: 1.8,
-    // fair-weather heaps: many, small, flat-bottomed, none of them tall
-    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0, clear: 0.72, whole: 0.94, cover: 0.85, thick: [0.13, 0.32] },
+    cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
+    // fair-weather heaps on one flat base, round-topped, in streets down the wind with clear lanes between: many small, a few big
+    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.2, billow: 0.75, streets: 0.10, drift: 9, clear: 0.72, whole: 0.96, cover: 0.95, thick: [0.05, 0.30] },
     lamps: 0,
   },
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
@@ -68,9 +68,9 @@ export const SKIES = {
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.56, 0.57, 0.60],
     water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0],
-    cloudSun: 1, cloudAmb: 0.45, landSun: 1, landAmb: 1.1, env: 2.6,
-    // one low grey layer from horizon to horizon, with rifts in it
-    cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.45, clear: 0.13, whole: 0.34, cover: 0.97, thick: [0.12, 0.22] },
+    cloudSun: 3.2, cloudAmb: 0.38, landSun: 1, landAmb: 1.1, env: 2.6,
+    // one low grey layer from horizon to horizon, heaped on top, with rifts in it
+    cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.15, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.10, 0.25] },
     lamps: 0.5,
   },
   // a high moon: stars, a dark sea with the moon's path across it, cloud tops silvered from above
