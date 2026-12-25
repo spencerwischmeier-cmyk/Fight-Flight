@@ -330,13 +330,13 @@ the bar along the top is `health`.
   swing up. The hull stops rounds, so a gun must come from above; missiles find it from anywhere.
 - Rounds stop on the hull; one that strikes an engine's casing anywhere hits the engine. Flying into it ends the jet; a brush inside two
   metres costs 18.
-- Fights flown by the stand-in in the first jet (it presses straight in and is shot down once or twice): about 3 minutes on Easy, 5 on Normal, 6 on Hard.
+- Fights flown by the stand-in in the first jet (it presses straight in and is shot down once or twice): about 3 minutes on Easy, 5 to 6 on Normal, 6 on Hard.
 - Free flight: every tenth wave (`EVERY`), and first with `?fortress=1`.
 
 ### What it costs
 
 Near (inside 2,600 m of the camera): about 15,000 triangles in six draw calls: two halves of hull, turret houses, barrels, dish, the core's leaves.
-Far: 756 triangles in two. No textures: plating is worked out in the shader. `aTag` on every corner says which part it belongs to and how
+Far: 772 triangles in two. No textures: plating is worked out in the shader. `aTag` on every corner says which part it belongs to and how
 much light it gives; `uLife[part]` is 1 whole, over 1 a flash, 0 burnt black and crumpled. Its shader is built on the title screen with the others.
 
 ## Round 9: friends close up (`src/friend-shape.js`)
