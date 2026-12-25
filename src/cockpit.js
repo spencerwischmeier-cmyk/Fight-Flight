@@ -171,13 +171,15 @@ function buildShapes() {
 
 // ---------------------------------------------------------------- the three screens
 const INK = '#7dffb2', DIM = 'rgba(125,255,178,0.4)', AMBER = '#ffc46a', RED = '#ff6a55', BACK = '#040807', BLUE = '#7fc4ff';
-function makeScreen() {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
+// (`n`: the picture's size. Everything is drawn as if it were 128 across; the two screens with writing on them, which
+// are drawn a few times a second only, are kept twice as fine, or a phone shows the figures as a blur)
+function makeScreen(n = 128) {
+  const c = document.createElement('canvas'); c.width = c.height = n;
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter;
   return { g: c.getContext('2d'), tex: t };
 }
-const frameOf = g => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = BACK; g.fillRect(0, 0, 128, 128); g.strokeStyle = DIM; g.lineWidth = 1; g.strokeRect(3.5, 3.5, 121, 121); };
+const frameOf = g => { const k = (g.canvas?.width || 128) / 128; g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = BACK; g.fillRect(0, 0, 128, 128); g.strokeStyle = DIM; g.lineWidth = 1; g.strokeRect(3.5, 3.5, 121, 121); };
 
 // middle screen: the horizon as the jet sees it, with a pitch ladder
 function drawAttitude(g, flight) {
@@ -384,7 +386,7 @@ export class Cockpit {
     add(shapes.edge, lit(0.5, 1.5, 0.95), false);
     add(shapes.lamps[0], lit(0.35, 1.7, 0.8), false);
     add(shapes.lamps[1], lit(2.0, 1.15, 0.3), false);
-    this.screens = [makeScreen(), makeScreen(), makeScreen()];
+    this.screens = [makeScreen(256), makeScreen(), makeScreen(256)];
     shapes.screens.forEach((g, i) => {
       const m = behindGlass(new THREE.MeshBasicMaterial({ map: this.screens[i].tex }), this.look);
       m.color.setScalar(1.7);                 // lit from behind: brighter than anything the sun does in here
