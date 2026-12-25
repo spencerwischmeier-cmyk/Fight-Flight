@@ -32,6 +32,7 @@ function target(w, h, depth) {
   return rt;
 }
 
+const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };      // (a smooth step)
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
 // cloud may have, and a ray that passes over all of them then costs nothing.
 function ceilingOf(map) {
@@ -227,7 +228,6 @@ export class World {
     if (cov < 0.004) return 0;
     const hr = h / Math.max(a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11, 0.04);
     if (hr >= 1) return 0;
-    const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * (1 - 1.1 * this.cloudFill * ss(0.19, 0.36, h));
     if (covH <= 0.001) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);

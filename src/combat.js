@@ -178,6 +178,8 @@ class Craft {
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
     this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
+    // what the looks keep on it (hits.js, foe-look.js, foe-moving.js, fortress.js): here from the start, so that every craft has one shape
+    this.sway = null; this.turrets = null; this.droop = 0; this.shedT = 0; this.discAt = 0; this.laid = false;
     Object.assign(this, own);
   }
 }
@@ -2375,9 +2377,10 @@ export class Combat {
 
   // ---------------------------------------------------------------- fire and smoke
   _spawn(kind, pos, vx, vy, vz, life, s0, s1) {
-    const p = this.parts.find(x => !x.alive);
+    let p = null;
+    for (let i = 0, L = this.parts; i < L.length; i++) if (!L[i].alive) { p = L[i]; break; }
     if (!p) return null;
-    Object.assign(p, { alive: true, kind, age: 0, life, s0, s1, seed: Math.random() * 7, ribbon: -1, puff: 0 });
+    p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0;
     p.pos.copy(pos); p.vel.set(vx, vy, vz);
     return p;
   }
