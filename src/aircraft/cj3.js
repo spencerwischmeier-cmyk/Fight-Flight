@@ -6,7 +6,7 @@
 // tank on each tip; a tailplane LOW on the body that tilts whole; one swept fin with a full-height rudder and two
 // small fins splayed under the tail; an air-brake door on each flank; gun ports low on each side of the nose.
 import * as K from '../airframe-kit.js';
-import { tipped, tipSpans } from './tips.js';
+import { fence, tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import * as F from './foes-kit.js';
 
@@ -73,6 +73,7 @@ export function* steps({ far = false } = {}) {
     const at = wingAt(s);
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.5, 0.95, 2.1, 3.18], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, spans: [3.18, 4.2, 5.2, TIP_X], wicks: 2, cut: AILERON });
+    if (!far) skin.push(...[2.05, 3.75].map(x => fence({ at, s: x, uv: F.up })));          // two fences on each wing, as its age had them
     if (!far) skin.push(...K.tracks({ sign: s, at, xs: [1.5, 2.6], hinge: () => 0.74, long: 0.9, uv: F.uvBottom }));
     skin.push(...inner.fixed, ...outer.fixed);
     yield;

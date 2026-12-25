@@ -95,7 +95,9 @@ export function pane({ hood: S, hoops = [], bow = 0.05, hoop = 0.035, slant = 0,
   // the struts between the panes, from the front pane's lower corner to the bow, and a post on the ridge of a split one
   const struts = [], bar = (line, half, tall, from = zF + 0.035) => {      // `line(z)`: the bar's middle, seen from above; it lies on whatever glass is beside it
     const zz = [0, 0.35, 0.7, 1].map(t => lerp(from, bowZ - bow, t));
-    struts.push(surface([-1, -0.7, 0.7, 1].map(k => zz.map(z => { const x = line(z) + k * half, base = S.over(x, z), n = facing(x || 1e-6, z, z > zF && Math.abs(x) > strut(z)); return [x + n[0] * (Math.abs(k) < 1 ? tall : -0.002), base + n[1] * (Math.abs(k) < 1 ? tall : -0.002), z]; })), DARK_UV, [0, 1, 0]));
+    const ring = zz.map(z => [-1, -0.7, 0.7, 1, -1].map(k => { const x = line(z) + k * half, n = facing(x || 1e-6, z, z > zF && Math.abs(x) > strut(z)), l = Math.abs(k) < 1 ? tall : -0.002; return [x + n[0] * l, S.over(x, z) + n[1] * l, z]; }));
+    const plug = r => { const m = [0, 1, 2].map(i => (r[0][i] + r[1][i] + r[2][i] + r[3][i]) / 4); return r.map(() => m); };      // (closed at both ends)
+    struts.push(surface([plug(ring[0]), ...ring, plug(ring[3])], DARK_UV, [0, 1, 0], ring[1].reduce((a, p) => a.map((v, i) => v + p[i] / 5), [0, 0, 0])));
   };
   for (const s of [1, -1]) bar(z => s * strut(z), post, solid);
   if (split) bar(() => 0, post * 0.9, solid * 1.1, S.z0 + 0.03);

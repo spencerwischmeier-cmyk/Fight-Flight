@@ -139,7 +139,7 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[ENGINE_X, ENGINE_Y, EXIT_Z - 0.12], [-ENGINE_X, ENGINE_Y, EXIT_Z - 0.12]], flameWide: 0.94,
     wingtipR: [6.6, 0.0, 1.2], wingtipL: [-6.6, 0.0, 1.2],
-    lights: { right: [6.67, -0.03, -0.2], left: [-6.67, -0.03, -0.2], tail: [0, 3.35, 9.0], beacon: [0, BODY.topY(-0.4, 0) + 0.05, -0.4] },
+    lights: { right: [6.67, -0.03, -0.2], left: [-6.67, -0.03, -0.2], tail: [0, 3.3, 8.78], beacon: [0, BODY.topY(-0.4, 0) + 0.05, -0.4] },
     gun: [1.0, 0.14, -3.9],
     // (each at the middle of its rail's underside: a store hangs with the top of its shoe here, stores.js)
     rails: [[TIP_RAIL[0], TIP_RAIL[1] - 0.085, -0.175], [-TIP_RAIL[0], TIP_RAIL[1] - 0.085, -0.175],
