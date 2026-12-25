@@ -6,9 +6,10 @@
 // about 330 rows of 12 numbers. One mesh for people and vehicles, one for each kind of parked aircraft (drawn as often as it stands there),
 // one for the soft shadows under all of them.
 import { builder } from './base.js';
-import { kit, GLOSS, PANE, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
+import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
 import { RIDES, SIZE } from './base-yard-rides.js';
 import { MADE, JETS } from './base-yard-jets.js';
+import { bent, folk, pipe } from './base-crew-folk.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const ROWS = 512;
@@ -25,14 +26,20 @@ export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.1
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['van', 10, 420, RING(-330, 178, -100, -80)], ['trolley', 0, 0, null, 4]];
 // people: [trade, u, v, facing, what they do, a number that sets them apart, inside]
-const TRADE = { yellow: [[0.44, 0.42, 0.05], [0.42, 0.36, 0.05]], green: [[0.055, 0.15, 0.065], [0.06, 0.14, 0.065]], red: [[0.29, 0.04, 0.03], [0.29, 0.045, 0.035]], brown: [[0.24, 0.13, 0.06], [0.22, 0.13, 0.07]], blue: [[0.045, 0.085, 0.19], [0.05, 0.09, 0.19]], white: [[0.42, 0.42, 0.40], [0.45, 0.45, 0.43]], orange: [[0.50, 0.15, 0.025], [0.46, 0.14, 0.025]], pilot: [[0.15, 0.17, 0.10], [0.42, 0.43, 0.42]] };
 export const PEOPLE = [
-  ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'hips', 3], ['white', -309, 56, -1.2, 'glasses', 4],
+  ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'wave', 3], ['white', -309, 56, -1.2, 'glasses', 4],
   ['yellow', 32, -102, -2.0, 'wands', 1], ['green', 27.5, -113.5, -2.2, 'kneel', 5], ['brown', 22.5, -109, 0.6, 'hips', 6], ['red', 47, -110.6, 2.2, 'carry', 7], ['red', 49.5, -114, 1.0, 'reach', 8], ['green', 74, -110, 0.8, 'point', 9], ['brown', 100.8, -113.4, 1.6, 'reach', 10], ['pilot', 97, -107, 2.8, 'talk', 11], ['green', 97.8, -106, -0.9, 'talk', 12],
-  ['blue', -190, -118.5, 1.8, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'point', 21], ['brown', 446, 86, -0.4, 'hips', 22],
+  ['blue', -192.95, -120.3, -3.05, 'hose', 13], ['green', -198, -119.5, -1.4, 'kneel', 14], ['yellow', -196.6, -108, -1.5, 'signal', 15], ['orange', 95.5, -142.5, 1.4, 'watch', 16], ['orange', 97, -142.7, 1.8, 'talk', 17], ['green', -116, -167, 2.6, 'reach', 18, 1], ['brown', -124.5, -168, 0.3, 'kneel', 19, 1], ['green', -109, -158, 2.9, 'hips', 20, 1], ['white', 334, 84, -2.2, 'wave', 21], ['brown', 446, 86, -0.4, 'hips', 22],
 ];
+// two leaves of shed 1's door that go to and fro: [the leaf's middle when open, when shut (metres from the shed's), its rail]; and how far shut it is, 0 to 1
+export const DOOR = { u: -200, v: -154, leaves: [[-8.8, -3.05, 0], [8.9, 3.1, 1]], every: 96, slide: 15 };
+export const doorAt = t => { const q = t % DOOR.every, s = DOOR.slide, h = DOOR.every / 2; return q < h ? smooth(h - s, h, q) : 1 - smooth(DOOR.every - s, DOOR.every, q); };
 // and those who walk: [trade, metres a second, start, corners]
 export const WALKING = [['green', 1.35, 0, RING(-6, 16, -118, -106)], ['brown', 1.25, 20, RING(60, 118, -103, -99)], ['blue', 1.4, 6, RING(-172, -128, -139, -128)], ['pilot', 1.3, 30, RING(56, 88, -140, -106)], ['white', 1.2, 55, RING(-90, -20, -142, -136)], ['yellow', 1.4, 10, RING(10, 144, -133, -129.5)]];
+
+// those a camera of the films or of the roll-out stands beside: they are made a third time, close to (base-crew-folk.js)
+const NEAR_LENS = new Set([0, 1, 2, 3, 5, 6, 9, 12, 13]);
+const HANDS = { thumb: ['rest', 'thumb'], hips: ['grip', 'grip'], hose: ['grip', 'grip'], carry: ['grip', 'grip'], glasses: ['grip', 'grip'], point: ['rest', 'flat'], watch: ['rest', 'flat'], wave: ['grip', 'flat'], salute: ['rest', 'flat'], talk: ['rest', 'flat'] };
 
 // ---- the table of bones
 const R = new Float64Array(9);
@@ -50,31 +57,8 @@ const hang = (T, i, on, x, y, z, yaw, pitch, roll) => {
   for (let r = 0; r < 12; r += 4) { const a = T[p + r], b = T[p + r + 1], c = T[p + r + 2]; T[o + r] = a * R[0] + b * R[3] + c * R[6]; T[o + r + 1] = a * R[1] + b * R[4] + c * R[7]; T[o + r + 2] = a * R[2] + b * R[5] + c * R[8]; T[o + r + 3] = a * x + b * y + c * z + T[p + r + 3]; }
 };
 
-// ---- a person: ten bones. 0 body, 1 head, 2 3 left arm, 4 5 right arm, 6 7 left leg, 8 9 right leg
+// ---- a person: ten bones. 0 body, 1 head, 2 3 left arm, 4 5 right arm, 6 7 left leg, 8 9 right leg (their shapes: base-crew-folk.js)
 const JOINTS = 10, HIP = 0.93, SHOULDER = 0.50, THIGH = 0.44, UPPER = 0.29;
-function person(K, trade, wands) {
-  const [vest, hat] = TRADE[trade], cloth = trade === 'pilot' ? [0.12, 0.135, 0.075] : [0.045, 0.052, 0.075], skin = [0.40, 0.24, 0.155], band = [0.62, 0.62, 0.55], boot = [0.025, 0.022, 0.02], base = K.bone;
-  // the body, its feet of reference at the hips: hips, belt, chest with two pale bands, shoulders, neck
-  K.tube([[-0.10, 0.10, 0.155], [0.0, 0.125, 0.175], [0.08, 0.118, 0.165]], 8, cloth);
-  K.tube([[0.03, 0.128, 0.176], [0.12, 0.128, 0.172], [0.17, 0.133, 0.176], [0.29, 0.140, 0.186], [0.34, 0.142, 0.190], [0.45, 0.130, 0.196], [0.535, 0.088, 0.150], [0.575, 0.055, 0.068]], 10, k => (k === 1 || k === 3 ? band : vest), 0);
-  K.turn(0, 0, [[0.056, 0.55], [0.054, 0.64]], 6, skin);
-  if (trade === 'pilot') K.tube([[0.16, 0.15, 0.17, 0.01], [0.3, 0.17, 0.18, 0.01], [0.42, 0.14, 0.17, 0.01]], 10, [0.10, 0.12, 0.06]); else K.box(-0.15, 0.03, 0.1, 0.26, 0.07, 0.11, BLACK);      // (a radio on the belt)
-  K.bone = base + 1;                                         // the head, turning about the top of the neck
-  K.tube([[-0.02, 0.055, 0.05, 0.015], [0.03, 0.088, 0.066, 0.015], [0.09, 0.100, 0.076, 0.01], [0.15, 0.102, 0.080, 0], [0.20, 0.092, 0.074, 0]], 8, skin); K.box(0.110, 0, 0.075, 0.115, 0.03, 0.022, skin);
-  K.tube([[0.135, 0.114, 0.094, -0.006], [0.175, 0.116, 0.096, -0.006], [0.225, 0.095, 0.080, -0.006], [0.262, 0.05, 0.045, -0.006], [0.27, 0.01, 0.01, -0.006]], 9, hat, trade === 'pilot' ? GLOSS : 0); if (trade !== 'pilot') K.box(0.13, 0, 0.14, 0.152, 0.09, 0.14, hat);
-  K.tube([[0.10, 0.108, 0.070, 0.012], [0.137, 0.110, 0.074, 0.012]], 8, trade === 'pilot' ? BLACK : [0.02, 0.022, 0.026], GLOSS);      // goggles or dark glasses
-  for (const s of [-1, 1]) K.spin([0.0, 0.105, s * 0.088], s < 0 ? [[-0.035, 0], [-0.03, 0.038], [0.01, 0.044]] : [[-0.01, 0.044], [0.03, 0.038], [0.035, 0]], 7, trade === 'pilot' ? hat : [0.55, 0.32, 0.03]);      // ear defenders
-  for (const [k, s] of [[2, -1], [4, 1]]) {
-    K.bone = base + k; K.turn(0, 0, [[0, 0.06], [0.055, 0.035], [0.060, -0.05], [0.046, -UPPER - 0.02]], 6, vest);
-    K.bone = base + k + 1; K.turn(0, 0, [[0.03, 0.035], [0.046, -0.01], [0.034, -0.24]], 6, trade === 'pilot' ? cloth : vest); K.tube([[-0.36, 0.018, 0.012], [-0.32, 0.036, 0.021], [-0.23, 0.031, 0.027]], 6, trade === 'red' || trade === 'green' ? [0.06, 0.05, 0.04] : skin);
-    if (wands) K.turn(0.03, 0, [[0.02, -0.30], [0.02, -0.4], [0.032, -0.41]], 7, BLACK).turn(0.03, 0, [[0.032, -0.41], [0.026, -0.74], [0, -0.76]], 8, [1, 0.16, 0.03], 1);
-  }
-  for (const [k, s] of [[6, -1], [8, 1]]) {
-    K.bone = base + k; K.turn(0, 0, [[0.05, 0.05], [0.088, 0], [0.080, -0.16], [0.058, -THIGH - 0.03]], 6, cloth);
-    K.bone = base + k + 1; K.turn(0, 0, [[0.03, 0.05], [0.061, 0.0], [0.061, -0.13], [0.054, -0.36]], 6, cloth); K.turn(0, 0, [[0.054, -0.34], [0.052, -0.49]], 6, boot);
-    K.tube([[-0.49, 0.135, 0.05, 0.055], [-0.45, 0.13, 0.05, 0.05], [-0.39, 0.055, 0.045, 0]], 7, boot);
-  }
-}
 // how they hold themselves. P: y the height of the hips, lean and twist of the body, hy hp the head, L and R the arms [swing forward, out,
 // elbow, elbow outward], A and B the left and the right leg [hip, knee, out]
 const P = { y: HIP, lean: 0, twist: 0, hy: 0, hp: 0, L: [0, 0, 0, 0], R: [0, 0, 0, 0], A: [0, 0, 0], B: [0, 0, 0] };
@@ -85,9 +69,10 @@ const POSES = {
     set(P.L, 0.06, 0.12, 0.22); set(P.R, 0.04, 0.12, 0.26); set(P.A, 0.05 + 0.02 * w, -0.06, 0.09); set(P.B, -0.02, -0.05, 0.09);
   },
   hips() { set(P.L, -0.35, 0.55, 0.9, -1.25); set(P.R, -0.35, 0.55, 0.9, -1.25); },
-  wands(t, k) { const s = Math.sin(t * 3.1 + k); set(P.L, 0.12, 1.35, 0, 1.15 + 0.62 * s); set(P.R, 0.12, 1.35, 0, 1.15 + 0.62 * s); P.lean = -0.02; },
+  // beckons with both wands; once the aircraft rolls (`seen` goes to 1) one arm points the way down the runway and the other drops
+  wands(t, k, far, seen) { const s = Math.sin(t * 3.1 + k), w = 1 - seen; set(P.L, 0.12, 1.35 + 0.17 * seen, 0, (1.15 + 0.62 * s) * w); set(P.R, 0.12 * w, 1.35 * w + 0.16 * seen, 0.2 * seen, (1.15 + 0.62 * s) * w); P.lean = -0.02; P.hy -= 0.7 * seen; },
   signal(t, k) { const s = smooth(-0.3, 0.5, Math.sin(t * 0.8 + k)); set(P.L, 0.1, 0.3 + 1.2 * s, 0.2, 0.3 + 0.9 * s); set(P.R, 0.1, 0.3 + 1.2 * s, 0.2, 0.3 + 0.9 * s); },
-  thumb(t, k) { const s = smooth(-0.55, -0.1, Math.sin(t * 0.7 + k)); set(P.R, 0.1 + 1.75 * s, 0.15, 0.3 + 0.35 * s); P.lean = -0.05 * s; P.hy = -0.1; },
+  thumb(t, k, far, seen) { const s = smooth(-0.55, -0.1, Math.sin(t * 0.7 + k)); set(P.R, 0.1 + 1.45 * s, 0.15, 0.3 + 0.25 * s); P.lean = -0.05 * s; P.hy = -0.1; if (seen > 0) POSES.salute(t, k, far, seen); },
   watch(t, k) { set(P.R, 1.5, 0.5, 1.9, -0.45); P.hp = 0.12; P.hy = 0.5 * Math.sin(t * 0.25 + k); set(P.L, 0, 0.35, 0.6, -0.9); },      // a hand over the eyes
   glasses() { set(P.R, 1.25, 0.35, 1.95, -0.35); set(P.L, 1.25, 0.35, 1.95, -0.35); P.hp = 0.1; },
   point(t, k) { const s = smooth(-0.2, 0.3, Math.sin(t * 0.5 + k)); set(P.R, 0.2 + 1.35 * s, 0.25, 0.25 - 0.15 * s); P.twist = -0.15 * s; },
@@ -96,6 +81,9 @@ const POSES = {
   hose() { set(P.L, 0.85, 0.1, 0.6); set(P.R, 0.55, 0.12, 0.9); P.lean = -0.14; set(P.A, 0.35, -0.3, 0.06); set(P.B, -0.28, -0.12, 0.06); P.hp = -0.2; },
   carry(t, k) { set(P.L, 0.5, 0.12, 1.2); set(P.R, 0.5, 0.12, 1.2); P.hp = -0.15 + 0.1 * Math.sin(t * 0.4 + k); },
   kneel(t, k) { const s = 0.12 * Math.sin(t * 2.4 + k); P.y = 0.49; P.lean = -0.28; set(P.A, 1.52, -1.5, 0.12); set(P.B, 0.06, -1.98, 0.1); set(P.L, 1.0 + s, 0.05, 0.5); set(P.R, 1.1 - s, 0.08, 0.6 - s); P.hp = -0.12; },
+  // two who greet the aircraft that goes by: they do nothing much until it is near (`seen` 0 to 1)
+  wave(t, k, far, seen) { const s = Math.sin(t * 6.2 + k); P.R[0] += (0.25 - P.R[0]) * seen; P.R[1] += (2.35 - P.R[1]) * seen; P.R[2] += (0.1 - P.R[2]) * seen; P.R[3] = (0.35 + 0.42 * s) * seen; P.lean += 0.02 * s * seen; set(P.L, -0.35 * seen + 0.05, 0.12 + 0.43 * seen, 0.2 + 0.7 * seen, -1.25 * seen); },
+  salute(t, k, far, seen) { [2.0, 0.8, 2.4, -0.6].forEach((x, i) => { P.R[i] += (x - P.R[i]) * seen; }); P.hp += 0.04 * seen; },
   walk(t, k, far) {                                          // `far`: metres walked, so that feet do not slide
     const a = far / 0.74 * Math.PI, s = Math.sin(a), c = Math.cos(a); P.y = HIP - 0.006 - 0.018 * Math.cos(2 * a); P.lean = -0.045; P.twist = 0.07 * s; P.hy = 0.25 * Math.sin(t * 0.4 + k); P.hp = 0;
     set(P.A, 0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, c) * (0.6 - 0.4 * s), 0.02); set(P.B, -0.40 * s + 0.04, -0.12 - 0.75 * Math.max(0, -c) * (0.6 + 0.4 * s), 0.02); set(P.L, -0.42 * s, 0.08, 0.28 + 0.12 * -s); set(P.R, 0.42 * s, 0.08, 0.28 + 0.12 * s);
@@ -133,19 +121,20 @@ export function taxi(t, out = {}) {
 const PAINT = { sf26: { skin: [0.215, 0.235, 0.255], dark: [0.07, 0.075, 0.08] }, vg31: [0.20, 0.215, 0.20] };
 function jetShape(id) {
   const J = JETS[id], b = Uint8Array.from(atob(J.data), c => c.charCodeAt(0)), D = new DataView(b.buffer), n = D.getUint16(0, true), m = D.getUint16(2, true), B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), up = -J.low;
-  const skin = id === 'sf26' ? PAINT.sf26.skin : PAINT.vg31, C = { skin, canopy: GLASS, frame: [0.10, 0.11, 0.12], dark: [0.075, 0.08, 0.085], nozzles: [0.085, 0.078, 0.072], bores: BLACK, seat: [0.05, 0.06, 0.05], gear: [0.55, 0.55, 0.53], tyre: BLACK }, S = { skin: GLOSS, canopy: PANE, dark: GLOSS };
+  const skin = id === 'sf26' ? PAINT.sf26.skin : PAINT.vg31, C = { skin, canopy: GLASS, frame: [0.10, 0.11, 0.12], dark: [0.075, 0.08, 0.085], nozzles: [0.085, 0.078, 0.072], bores: BLACK, seat: [0.05, 0.06, 0.05], gear: [0.55, 0.55, 0.53], tyre: BLACK }, S = { skin: GLOSS, canopy: CLEAR, dark: GLOSS };
   K.at(); const [lo, hi] = J.hinge, hu = -hi[2], hy = lo[1] + up + 0.05;                       // the canopy turns about its rear edge
   for (let i = 0; i < n; i++) {
     const o = 4 + i * 10, what = MADE[D.getUint8(o + 9)], lid = what === 'canopy' || what === 'frame', x = -D.getInt16(o + 4, true) / 1000, y = D.getInt16(o + 2, true) / 1000 + up, z = D.getInt16(o, true) / 1000; let c = C[what];
     if (what === 'skin') { const under = D.getInt8(o + 7) < -40 ? 1.22 : 1; c = c.map(q => q * under); if (x > 7.2 && y > up - 0.6) c = [0.10, 0.105, 0.11]; }                           // paler below, a dark nose
     K.bone = lid ? 1 : 0; K.raw([x - (lid ? hu : 0), y - (lid ? hy : 0), z], [-D.getInt8(o + 8) / 127, D.getInt8(o + 7) / 127, D.getInt8(o + 6) / 127], c, S[what] ?? 0); K.mark();
   }
-  for (let i = 0; i < m * 3; i++) B.idx.push(D.getUint16(4 + n * 10 + i * 2, true));
-  // covers in the intakes and over the pipes with red ribbons, pins with ribbons on the legs, chocks, a cover on the probe
-  K.bone = 0; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
+  const pane = []; for (let i = 0; i < m * 3; i += 3) { const t = [0, 2, 4].map(k => D.getUint16(4 + n * 10 + i * 2 + k, true)); (MADE[D.getUint8(4 + t[0] * 10 + 9)] === 'canopy' ? pane : B.idx).push(...t); }
+  // pins with ribbons on the legs, chocks, a cover on the probe: on a row of their own, since the one that taxies has none
+  K.bone = 2; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
   for (const [u, z] of [[5.4, 0.16], [-1.35, -1.75], [-1.35, 1.75]]) ribbon(u, up - 0.35, z, 0.5);
   K.log([9.0, up - 0.1, 0], [8.2, up - 0.1, 0], 0.05, 6, [0.62, 0.03, 0.02]); ribbon(8.6, up - 0.12, 0, 0.7);
   for (const [u, z] of [[5.55, 0], [-1.45, -1.72], [-1.45, 1.72]]) for (const s of [-1, 1]) K.hull([[u + s * 0.58 - 0.1, 0], [u + s * 0.58 + 0.1, 0], [u + s * 0.58 - s * 0.05, 0.15]], 0.2, 0.02, [0.42, 0.29, 0.03], 0, z);
+  B.idx.push(...pane);                                       // (the clear glass last, over all that is seen through it)
   return { B, hu, hy };
 }
 
@@ -157,10 +146,23 @@ export function makeCrew() {
   const putRide = (what, inside) => { const row = next++; jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; RIDES[what](K); K.inside = 1; }); const [l, w, h] = SIZE[what]; return { row, s: cast(l, w, h, inside ? 0.8 : 1), l }; };
   for (const [what, u, v, a, inside] of STANDING) { const r = putRide(what, inside); stand(T, r.row, u, 0, v, a); Object.assign(r.s, { u, v, h: a }); }
   DRIVING.forEach(([what, speed, from, corners]) => { if (corners) rides.push({ ...putRide(what), speed, from, path: pathOf(corners, 9) }); });
-  const putPerson = (trade, wands, inside) => { const row = next; next += JOINTS; jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; person(K, trade, wands); K.inside = 1; }); return { row, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) }; };
-  let folk = 0; jobs.push(() => { folk = B.idx.length; });      // (vehicles come first in the list, people after: far off only the first are drawn)
-  for (const [trade, u, v, a, pose, k, inside] of PEOPLE) { const p = { ...putPerson(trade, pose === 'wands' || pose === 'signal', inside), u, v, a, pose, k, look: 0, inside }; Object.assign(p.s, { u, v, h: a }); people.push(p); }
-  WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0 }));
+  // each man is made two or three times over (base-crew-folk.js): `kinds` says where each make of him begins and ends in the list; see pick()
+  const putPerson = (trade, pose, k, inside, close) => {
+    const row = next, kinds = []; next += JOINTS;
+    for (let fine = close ? 2 : 1; fine >= 0; fine--) jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; const from = B.idx.length; folk(K, trade, { fine, k, pose, wands: pose === 'wands' || pose === 'signal', hands: HANDS[pose] }); kinds[fine] = [from, B.idx.length]; K.bone = row; K.inside = 1; });
+    return { row, kinds, kind: 1, d: 0, seen: 0, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) };
+  };
+  let folkAt = 0, folkEnd = 0; jobs.push(() => { folkAt = B.idx.length; });      // (vehicles come first in the list, people after: far off only the first are drawn)
+  PEOPLE.forEach(([trade, u, v, a, pose, k, inside], i) => { const p = { ...putPerson(trade, pose, k, inside, NEAR_LENS.has(i)), u, v, a, pose, k, look: 0, inside }; Object.assign(p.s, { u, v, h: a }); people.push(p); });
+  WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade, 'walk', 30 + i), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0 }));
+  jobs.push(() => { folkEnd = B.idx.length; });
+  // the leaves of the sliding door: a steel frame, ribs, a pane, a yellow foot; and the lamp over the way in that flashes while they move (else it is sunk in the beam)
+  const leaves = DOOR.leaves.map(() => { const r = next++; jobs.push(() => { K.bone = r; const C = [0.31, 0.345, 0.335]; K.box(0, 0, 0.12, 11.5, 6.1, 0.22, C); for (let k = 0; k <= 13; k++) K.box(-2.86 + k * 0.44, 0.13, 1.3, 11.45, 0.17, 0.05, [0.35, 0.385, 0.375]); K.box(0, 0.17, 0.12, 1.25, 6.1, 0.05, YELLOW).box(0, 0.19, 7.4, 8.7, 4.6, 0.06, GLASS, PANE); for (const x of [-2.95, 2.95]) K.box(x, 0.18, 0.12, 11.5, 0.16, 0.08, STEEL); for (const y of [4.2, 9.6]) K.box(0, 0.18, y, y + 0.16, 6.1, 0.08, STEEL); }); return r; });
+  const alarm = next++; jobs.push(() => { K.bone = alarm; for (const x of [-7, 7]) K.turn(x, 1.2, [[0.16, 0.7], [0.16, 0.95], [0.09, 1.04], [0, 1.05]], 8, [0.9, 0.45, 0.05], 4.2); });
+  // the fuel hose: from the lorry over the concrete, up through the man's hands and into the aircraft's side (its corners are places on the field)
+  const hose = next++; jobs.push(() => { K.bone = hose; const L = bent([[-185.4, 0.95, -117.9], [-186.3, 0.10, -118.1], [-188.2, 0.05, -119.3], [-190.2, 0.05, -118.7], [-191.7, 0.05, -119.9], [-192.75, 0.45, -120.42], [-193.42, 1.13, -120.36], [-194.72, 1.60, -120.44]], 3); pipe(K, L, L.map(() => 0.038), 6, BLACK); K.log(L.at(-1), [-195.28, 1.62, -120.52], 0.075, 9, STEEL); });
+  // the lamps of the one that taxies: a beacon on its back, red and green at its tips, one on the nose leg, and the glow in its two pipes
+  const lit = next++; jobs.push(() => { K.bone = lit; const dot = (x, y, z, r, c, a) => K.turn(x, z, [[0, y - r], [r, y], [0, y + r]], 6, c, a); dot(-1, 2.86, 0, 0.09, [0.8, 0.2, 0.05], 4.7); dot(-2.75, 1.79, -6.72, 0.06, [1, 0.05, 0.03], 1); dot(-2.75, 1.79, 6.72, 0.06, [0.03, 1, 0.25], 1); K.log([5.75, 1.05, 0], [5.85, 1.05, 0], 0.11, 8, BLACK, 0, [1, 0.95, 0.85]); K.log([5.86, 1.05, 0], [5.87, 1.05, 0], 0.095, 8, [1, 0.95, 0.85], 1); K.inside = 0.2; for (const z of [-0.99, 0.99]) K.log([-9.32, 1.91, z], [-9.25, 1.91, z], 0.40, 9, [0.9, 0.30, 0.08], 0.55); K.inside = 1; });
   // the radar on the tower's roof, turning; and its aerial's foot (the tower stands at 62, -178)
   const radar = next++; jobs.push(() => { K.bone = radar; K.block(0, 0, 0.2, 0.42, 0.5, 0.5, STEEL).bar([0, 0.4, -1.9], [0, 0.4, 1.9], 0.1, STEEL); for (let k = -8; k <= 8; k++) K.bar([0.32 - 0.3 * (1 - (k / 8) ** 2), 0.42, k * 0.235], [0.55 - 0.3 * (1 - (k / 8) ** 2), 1.25, k * 0.235], 0.035, [0.5, 0.12, 0.05]); for (const y of [0, 0.5, 1]) for (let k = -8; k < 8; k++) { const q = j => [0.32 + 0.23 * y - 0.3 * (1 - (j / 8) ** 2), 0.42 + 0.83 * y, j * 0.235]; K.bar(q(k), q(k + 1), 0.05, [0.5, 0.12, 0.05]); } K.bar([0, 0.42, 0], [0.95, 0.75, 0], 0.05, STEEL).block(0.98, 0, 0.66, 0.84, 0.14, 0.3, STEEL); });
   // a flock on the grass by the runway's sea end that goes up as an aircraft comes: a body and two wings each
@@ -174,24 +176,39 @@ export function makeCrew() {
       hang(T, b.row + 1, b.row, 0, 0.14, -0.05, 0, 0, -flap); hang(T, b.row + 2, b.row, 0, 0.14, 0.05, 0, 0, flap);
     }
   };
-  // parked aircraft: two rows each (the body, the canopy)
+  // parked aircraft: three rows each (the body, the canopy, the chocks and ribbons)
   const jets = {}, all = [...PARKED.map(p => ({ id: p[0], u: p[1], v: p[2], a: p[3], open: p[4], inside: p[5] })), { id: TAXIES, u: 0, v: TAXI.v, a: 0, open: 0, taxi: true }];
-  for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 2; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
-  const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
-  jobs.push(() => { for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
+  for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 3; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
+  const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (!q.taxi) T.copyWithin((q.row + 2) * 12, q.row * 12, q.row * 12 + 12); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
+  jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
+  let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
   const step = (t, jet) => {
+    if (jet && t > wasT) { if (t - wasT < 0.5) rolls += (Math.abs(jet.u - wasU) / (t - wasT) - rolls) * 0.2; else rolls = 0; } if (jet) wasU = jet.u; wasT = t;
     for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
-    for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, J, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); }
+    for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, J, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); stand(T, lit, O.u, 0, O.v, O.h); }
+    { const s = doorAt(t); DOOR.leaves.forEach(([a, b, rail], i) => stand(T, leaves[i], DOOR.u + a + (b - a) * s, 0, DOOR.v + 0.35 + rail * 0.42, 0)); stand(T, alarm, DOOR.u, s > 0.001 && s < 0.999 ? 11.5 : 11.05, DOOR.v, 0); }
     stand(T, radar, 63, 26.6, -178, t * 1.9); flock(t, jet);
     for (const p of people) {
       let u = p.u, v = p.v, a = p.a, far = 0; if (p.path) { far = p.from + p.speed * t; p.path.at(far, O); u = O.u; v = O.v; a = O.h; }
-      POSES.rest(t, p.k); POSES[p.pose]?.(t, p.k, far);
+      if (p.pose === 'wave' || p.pose === 'thumb' || p.pose === 'wands') { const by = jet && (p.pose === 'wave' || rolls > 3) && jet.y < 140 && Math.hypot(jet.u - u, jet.v - v) < 210 ? 1 : 0; p.seen += clamp(by - p.seen, -0.02, 0.035); }
+      POSES.rest(t, p.k); POSES[p.pose]?.(t, p.k, far, p.seen);
       // their heads go after an aircraft that comes by low and fast
       const du = jet ? jet.u - u : 1e4, dv = jet ? jet.v - v : 0, d = Math.hypot(du, dv), want = jet && !p.inside && d < 420 && jet.y < 260 && p.pose !== 'kneel' && p.pose !== 'reach' ? 1 : 0; p.look += clamp(want - p.look, -0.03, 0.03);
       place(T, p.row, u, v, a, p.look, Math.atan2(dv, du), Math.atan2(jet ? jet.y - 1.5 : 0, Math.max(d, 1))); p.s.u = u; p.s.v = v; p.s.h = a;
     }
   };
-  return { jobs, get folk() { return folk; }, life: B, jets, T, step, shadows, rows: next };
+  // which make of each man is drawn. `eye`: { u, y, v, zoom } the camera in the field's metres and how much nearer its lens brings things; true if any changed
+  const rank = [...people]; let picked = false;
+  const pick = eye => {
+    let changed = !picked, fine = 0; picked = true;
+    for (const p of people) p.d = eye ? Math.hypot(p.s.u - eye.u, eye.y - 1, p.s.v - eye.v) / eye.zoom : 60;
+    rank.sort((a, b) => a.d - b.d);
+    for (const p of rank) { const slack = p.kind === 2 ? 1.12 : 1, far = p.kind === 0 ? 0.92 : 1, k = p.kinds[2] && p.d < 24 * slack && fine < 3 ? 2 : p.d < 95 * far ? 1 : 0; if (k === 2) fine++; if (k !== p.kind) { p.kind = k; changed = true; } }
+    return changed;
+  };
+  // the list of corners for what was picked, from the whole list `all` into `out`; gives { count, folk: where the people begin }
+  const gather = (all, out) => { let n = folkAt; const add = (a, b) => { out.set(all.subarray(a, b), n); n += b - a; }; out.set(all.subarray(0, folkAt)); for (const p of people) add(...p.kinds[p.kind]); add(folkEnd, all.length); return { count: n, folk: folkAt }; };
+  return { jobs, pick, gather, people, life: B, jets, T, step, shadows, rows: next };
 }
