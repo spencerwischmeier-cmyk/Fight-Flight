@@ -804,7 +804,7 @@ export function install() {
     if (typeof m?.open !== 'function') return;
     shut(true);
     try {
-      m.open();
+      m.open(); m.direct = !!id;
       // (straight on to the briefing: by name if the missions part can be asked, else by pressing its row in the list)
       if (id && typeof m.brief === 'function') m.brief(id);
       else if (id) document.querySelector(id === 'daily' ? '#mission button[data-daily]' : `#mission button[data-mission="${id}"]`)?.click();

@@ -269,14 +269,14 @@ export function install() {
     }
     return null;
   }
-  // Fuel tanks, a radar, guns and a missile site by the base on the big island; guns and a radar on each of the
-  // other islands that stand high enough to build on. They hold their fire until the jet comes close or hits one.
+  // Fuel tanks, a radar, guns and a missile site on the island nearest to home; guns and a radar on each of the others that
+  // stand high enough to build on (none on the home island: the player takes off there). They hold their fire until the jet comes close or hits one.
   function freeSites() {
     const sc = game.scenery, want = [], list = [];
     if (!sc?.islands || params.get('sites') === '0') return [];
     const b = sc.base;
-    if (b) want.push(['fuel', b.x, b.z], ['radar', b.x + 260, b.z + 130], ['gun', b.x - 270, b.z + 70], ['missile', b.x + 90, b.z - 330]);
-    for (const isl of sc.islands) if (isl.peak >= 100 && !(b && (isl === b.island || isl.name === b.island))) want.push(['gun', isl.x, isl.z], ['radar', isl.x + 220, isl.z + 160]);
+    const at = b ?? { x: 0, z: 0 }, there = sc.islands.filter(isl => isl.peak >= 100 && !(b && (isl === b.island || isl.name === b.island))).sort((p, q) => Math.hypot(p.x - at.x, p.z - at.z) - Math.hypot(q.x - at.x, q.z - at.z));
+    there.forEach((i, k) => want.push(...(k ? [['gun', i.x, i.z], ['radar', i.x + 220, i.z + 160]] : [['fuel', i.x, i.z], ['radar', i.x + 260, i.z + 130], ['gun', i.x - 270, i.z + 70], ['missile', i.x + 90, i.z - 330]])));
     want.forEach(([kind, x, z], i) => { const p = levelSpot(x, z, i); if (p) list.push({ kind, x: p.x, z: p.z, calm: true }); });
     return combat.spawnSites(list);
   }

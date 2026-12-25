@@ -128,7 +128,7 @@ try {
   // Settings: the new row, on the title screen only
   await page.evaluate(() => { document.getElementById('photo-back').click(); });
   const inPause = await page.evaluate(() => document.getElementById('row-killcam').getBoundingClientRect().height);
-  await page.evaluate(() => { window.__game.end(); document.getElementById('settings-open').click(); document.getElementById('menu').dataset.group = 'picture'; });
+  await page.evaluate(() => { window.__game.end(); document.getElementById('settings-open').click(); document.getElementById('menu').dataset.group = 'flying'; });
   for (const [w, h] of [[390, 844], [667, 375], [844, 390]]) {
     await size(w, h);
     const r = await page.evaluate(() => { const m = document.getElementById('menu'); return { row: document.getElementById('row-killcam').getBoundingClientRect().height, over: m.scrollHeight - m.clientHeight, wide: Math.round(m.querySelector('.sheet').getBoundingClientRect().right - innerWidth) }; });
