@@ -11,6 +11,7 @@ import { buildCrags } from './crags.js';
 import { house } from './town.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
+import { unpack } from './land-worn.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
 export const SEEN = 3400;                                    // how near the trees and stones are drawn
@@ -26,10 +27,9 @@ const mulberry = a => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imu
 const AIR = 'vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.25 * lit, smoothstep(1800.0, 7000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }\n';
 const DUSKY = 'float dusky() { return 1.0 + 0.65 * uAround * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)); }\n';
 export const AROUND_PARS = `
-uniform sampler2D uRelief, uCliff;      // (above; and a photograph of layered rock, only its light and dark)
+uniform sampler2D uRelief;   // (above)
 uniform vec4 uBaseAt;
 uniform float uAround;       // 1 when there is all that to be seen, 0 on "Smoothest" and until it is made
-float cliffAt(vec2 at, float lod) { return textureLod(uCliff, at, lod).r - 0.5; }
 // low air that lies in the valley and over the shore when the sun is down: how much of it is on the way (none this side of 1.2 km: near land keeps its own colour)
 float valley(float dist, float h) { return uAround * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * 0.30 * (1.0 - exp(-max(dist - 1200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
 ${AIR}${DUSKY}`;
@@ -73,11 +73,13 @@ export const AROUND_GROUND = `
     }
     // the track: two ruts of gravel with grass between them, a trodden verge
     vec2 e = abs(vBase - vec2(0.0, -42.0)) - vec2(660.0, 162.0);
+    if (abs(e.x) < 760.0 && max(e.x, e.y) < 130.0) {
     float t = abs(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 84.0 + 8.0 * sin(vBase.x / 93.0 + 0.6) + 7.0 * sin(vBase.y / 58.0 + 1.3) + 3.0 * (mid - 0.5));
     float lane = (1.0 - smoothstep(2.0, 2.3 + metre, t)) * min(1.0, 4.4 / metre), rut = mix(smoothstep(0.35, 0.65, t + 0.5 * tuft), 0.8, smoothstep(0.5, 2.0, metre));
     alb = mix(alb, vec3(0.150, 0.138, 0.080) * (0.7 + 0.6 * fine), 0.55 * (1.0 - smoothstep(3.0, 5.5 + metre, t)) * min(1.0, 8.0 / metre) * uAround);
     alb = mix(alb, vec3(0.200, 0.182, 0.150) * (0.72 + 0.56 * fine), lane * rut * uAround);
     paved = max(paved, 0.45 * lane * uAround); lift *= 1.0 - lane;
+    }
     // shingle on the sand, in banks along the tide's reach, and thin tough grass where the sand ends
     if (sandy > 0.0 && h > 0.6) {
       float shingle = smoothstep(0.50, 0.60, mid + 0.30 * tuft + 0.22 * (big - 0.5) + 0.10 * (1.0 - abs(h - 2.7))) * smoothstep(0.6, 1.6, h) * smoothstep(5.0, 3.4, h);
@@ -128,8 +130,10 @@ export const AROUND_STONE = `
     alb *= (0.78 + 0.44 * mid) * mix(0.84, (0.60 + 0.80 * fract(sin(dot(floor(s), vec2(12.99, 78.23))) * 43758.5453)) * (1.0 - 0.72 * smoothstep(0.33, 0.48, max(f.x, f.y))), seen);
     glow = 0.0;
   } else if (glow < 0.1) {
-    float grain = textureLod(uCover, vec2(p.x + p.y, vWorld.y * 1.3 + 0.4 * p.x) / 21.0, log2(max(dist * 0.03, 1.0))).b - 0.505;
-    alb *= (1.0 + 2.2 * grain) * (0.75 + 0.5 * mid) * mix(0.45, 1.0, smoothstep(0.4, 1.6, vWorld.y));
+    // (the same rock as the cliff it fell from, with its own facets and cracks: land-worn.js)
+    vec4 rk = textureLod(uCliff, vec2(dot(p, along) + 0.37 * dot(p, vec2(-along.y, along.x)), vWorld.y + (Ng.y > 0.6 ? p.x : 0.0)) / 13.0, log2(max(dist * 0.055, 1.0))) - 0.50196;
+    Ng = normalize(Ng - (vec3(along.x, 0.0, along.y) * rk.x + vec3(0.0, rk.y, 0.0)) * 3.2);
+    alb *= clamp(1.0 + 1.9 * rk.b, 0.2, 2.0) * (0.75 + 0.5 * mid) * mix(0.34, 1.0, smoothstep(0.5, 4.5, vWorld.y + 3.0 * (fine - 0.5)));
     alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
     alb *= 1.0 + 1.5 * max(uSunDir.y, 0.0) * (1.0 - max(dot(Ng, uSunDir), 0.0)) * vShade.x;      // (what the sand throws back into its shaded side)
   }
@@ -352,6 +356,19 @@ export function treePictures() {
     const rnd = mulberry(313); for (let b = 0; b < 26; b++) { const x = 22 + 84 * rnd(), a = 0.5 + 2.1 * rnd(), l = 50 + 52 * rnd(); line(7, x, 0, clamp(x + Math.cos(a) * l, 6, 121), Math.min(122, Math.sin(a) * l), 0.9, 0.3, 0.42 + 0.14 * rnd()); }
     leafy(7, 317, [[30, 20, 26, 20], [58, 30, 24, 28], [92, 22, 28, 22], [72, 50, 18, 20], [38, 46, 14, 14], [108, 36, 12, 14]], 190, 6.4, 0.14);
   });
+  // and in the upper halves of 3, 6 and 7, for whoever flies low over the hills (trees.js): a boulder with a smaller one beside it, a sheep, a log the sea has left
+  jobs.push(() => {
+    const rnd = mulberry(401);
+    for (const [cx, cy, a, b, tilt] of [[52, 168, 40, 36, 0.25], [98, 148, 22, 17, -0.2]]) for (let i = 0; i < 5200; i++) {
+      const x = (rnd() * 2 - 1), y = (rnd() * 2 - 1), q = Math.abs(x + 0.18 * y) ** 2.6 + Math.abs(y - tilt * x) ** 2.4; if (q > 1) continue;
+      const facet = y > 0.35 + 0.3 * x ? 0.66 : x < -0.15 + 0.4 * y ? 0.50 : 0.33; dot(3, cx + x * a, Math.max(131, cy + y * b), 0.8 + 1.1 * rnd(), facet + 0.13 * (rnd() - 0.5) - 0.12 * Math.max(0, -y - 0.5) + 0.05 * Math.sin(x * 5 + 2.1) * Math.sin(y * 4.3 + x * 2) + 0.03 * Math.sin(x * 17 - y * 11));
+    }
+    for (const x of [38, 50, 78, 86]) line(6, x, 131, x + (x < 60 ? 1 : -1), 158, 2.4, 2.8, 0.12);
+    for (let i = 0; i < 2600; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()), x = 62 + Math.cos(a) * d * 33, y = 174 + Math.sin(a) * d * 20; dot(6, x, y, 1.2 + rnd(), 0.42 + 0.26 * Math.sin(a) * d + 0.14 * (rnd() - 0.5)); }
+    for (let i = 0; i < 260; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()); dot(6, 101 + Math.cos(a) * d * 11, 180 + Math.sin(a) * d * 9 - Math.cos(a) * d * 4, 1.2, 0.10 + 0.05 * rnd()); }
+    line(7, 8, 139, 118, 148, 7, 4.6, 0.40); for (let i = 0; i < 90; i++) { const x = 8 + 104 * rnd(), y = 134 + x * 0.08 + 11 * rnd(); line(7, x, y, Math.min(120, x + 14), y + 1, 0.6, 0.4, 0.28 + 0.42 * (y - 134 - x * 0.08) / 11); }
+    line(7, 74, 146, 92, 168, 2.6, 1.0, 0.42); line(7, 40, 143, 30, 156, 2.2, 0.8, 0.46);
+  });
   // (the colour of the leaves carried out past their edge, or the smaller copies would be rimmed with black)
   jobs.push(() => { for (let k = 0; k < PICS.many; k++) { let s = 0, c = 0; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (data[o + 1]) { s += data[o]; c++; } } const m = s / Math.max(1, c) * 0.8; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (!data[o + 1]) data[o] = m; } } });
   return { data, jobs };
@@ -391,7 +408,7 @@ void main() {
   float shade = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
   vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
   if (kind > 3.5) vAlb = kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own) : kind < 5.5 ? mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own) : kind < 6.5 ? mix(vec3(0.040, 0.054, 0.020), vec3(0.092, 0.078, 0.036), own) : mix(vec3(0.050, 0.068, 0.027), vec3(0.100, 0.082, 0.042), own);
-  vec3 sunE = uSunLow * uSunK * shade * 0.3183;
+  vec3 sunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
   vAmb *= 1.0 + 0.9 * bush;                                 // (low things have the bright ground all round them; without it they were black holes in the hill)
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
@@ -410,7 +427,7 @@ varying vec3 vSunE_, vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;
 void main() {
   vec2 t = texture2D(uPics, vPic).rg;
-  if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z))) discard;      // (the smaller copies are thinner)
+  if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   float l = t.r;
   vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.66;
@@ -459,7 +476,7 @@ export class Around {
   constructor({ scene, isl, layout, heightAt, noise, shared, builder, material }) {
     this.isl = isl; this.L = layout; this.ready = false; this.lit = null; this.share = 0;
     const tex = (d, w, h, f, wrap) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; };
-    const grey = () => tex(new Uint8Array(4).fill(128), 2, 2, THREE.RedFormat, true);
+    const grey = () => tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat, true);
     this.u = { uRelief: { value: tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat) }, uCliff: { value: grey() }, uAround: { value: 0 } };
     const pics = treePictures(), plan = aroundPlan(isl, layout, heightAt, noise.image.data, noise.image.width), b = builder();
     this.uPics = { value: tex(new Uint8Array(2), 1, 1, THREE.RGFormat) }; this.uFade = { value: 1 };
@@ -507,15 +524,15 @@ export class Around {
         this.ready = true; this.tasks = []; this.onReady?.();
       }];
   }
-  // the photograph of rock: only its light and dark, 512 x 512 in one channel. Without it (or until it is here) rock is what the noise makes of it.
+  // the picture of rock (tools/bakerock.py): four grey ones side by side, 512 x 512 in four channels. Until it is here rock is plain.
   _photo(tex) {
     if (this.rocked) return; this.rocked = true;           // (every island's rock is made of it, so scenery.js asks for it early)
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
     const im = new Image(); im.onerror = () => {};
-    im.onload = () => { try { const c = document.createElement('canvas'), N = 512; c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N); this.cliff(greyOf(x.getImageData(0, 0, N, N).data), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
-    im.src = 'art/cliff.webp';
+    im.onload = () => { try { const c = document.createElement('canvas'), N = 512, w = N * 2; c.width = c.height = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, w); this.cliff(unpack(x.getImageData(0, 0, w, w).data, N, 4), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
+    im.src = 'art/rock.webp';
   }
-  cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); this.u.uCliff.value = tex(d, N, N, THREE.RedFormat, true); }
+  cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); this.u.uCliff.value = tex(d, N, N, THREE.RGBAFormat, true); }
   // the hills' shadow on every tree: `lit` is the island's own (a new sky, or the hour moving)
   shade(lit) {
     if (!this.ready || !lit) return;
@@ -532,17 +549,4 @@ export class Around {
     this.uFade.value = k * this.share; this.stand.visible = seen; this.under.visible = seen && d < 1900 && c.y < 450; this.stones.visible = seen && d < 2600;
     return k > 0.5 && this.share > 0.5 && d < SEEN;
   }
-}
-// light and dark of a square picture about their own average
-export function greyOf(rgba) {
-  const n = rgba.length / 4, out = new Uint8Array(n); let mean = 0;
-  for (let i = 0; i < n; i++) mean += 0.3 * rgba[i * 4] + 0.59 * rgba[i * 4 + 1] + 0.11 * rgba[i * 4 + 2];
-  mean /= n;
-  // (the stains the water has left run from top to bottom and would show as stripes all over the hill: what a column has in common over a third of its height goes)
-  const N = Math.round(Math.sqrt(n)), R = Math.round(N / 6), g = new Float32Array(N), at = (x, y) => { const o = (((y + N) % N) * N + x) * 4; return 0.3 * rgba[o] + 0.59 * rgba[o + 1] + 0.11 * rgba[o + 2]; };
-  for (let x = 0; x < N; x++) {
-    let sum = 0; for (let y = -R; y <= R; y++) sum += at(x, y);
-    for (let y = 0; y < N; y++) { out[(N - 1 - y) * N + x] = clamp(128 + (at(x, y) - mean - 0.85 * (sum / (2 * R + 1) - mean)) * 1.5, 0, 255); sum += at(x, y + R + 1) - at(x, y - R); }      // (and its top up)
-  }
-  return out;
 }

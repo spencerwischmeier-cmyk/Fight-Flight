@@ -26,15 +26,16 @@ export function findFeet(isl, most, seed = 77) {
   }
   return out;
 }
-// 15 faces each: a rough five-sided block, its shoulders pushed about, its top off the middle
+// 30 triangles each: a rough six-sided block, its shoulders pushed about, broken off flat or aslant at the top (a small one 15: five sides and no waist)
 export function buildCrags(B, isl, feet, stone, seed = 5) {
   const rnd = mulberry(seed);
   for (const f of feet) {
-    const dark = 0.72 + 0.5 * rnd(), col = stone.map(c => c * dark), wet = col.map(c => c * 0.55), low = Math.min(f.y, 0) - 1.5, S = 5, turn = rnd() * 6.28;
-    const top = Math.max(f.y, -0.5) + f.tall, waist = f.y + (top - f.y) * (0.30 + 0.25 * rnd());
-    const ring = (y, k) => Array.from({ length: S }, (_, i) => { const a = turn + i / S * 6.2832 + (rnd() - 0.5) * 0.5, r = f.r * k * (0.75 + 0.5 * rnd()); return [Math.cos(a) * r, y + (rnd() - 0.5) * 0.45 * f.tall * (y > low + 1 ? 1 : 0), Math.sin(a) * r]; });
-    const a = ring(low, 1), b = ring(waist, 0.72), tip = [(rnd() - 0.5) * f.r * 1.1, top, (rnd() - 0.5) * f.r * 1.1];
+    const dark = 0.72 + 0.5 * rnd(), col = stone.map(c => c * dark), wet = col.map(c => c * 0.8), low = Math.min(f.y, 0) - 1.5, small = f.r < 3, S = small ? 5 : 6, turn = rnd() * 6.28, long = 0.72 + 0.5 * rnd(), lean = (rnd() - 0.5) * 0.9;
+    const top = Math.max(f.y, -0.5) + f.tall, waist = f.y + (top - f.y) * (0.30 + 0.20 * rnd());
+    // (longer one way than the other, and tipped: each corner's own share of the slant)
+    const ring = (y, k, rough) => Array.from({ length: S }, (_, i) => { const a = turn + i / S * 6.2832 + (rnd() - 0.5) * 0.55, r = f.r * k * (1 + (rnd() - 0.5) * rough), c = Math.cos(a - turn) * long, s = Math.sin(a - turn) / long, up = y > low + 1 ? f.tall * (lean * c * k + (rnd() - 0.5) * 0.22) * (y - low) / (top - low) : 0; return [(c * Math.cos(turn) - s * Math.sin(turn)) * r, y + up, (c * Math.sin(turn) + s * Math.cos(turn)) * r]; });
+    const a = ring(low, 1.05, 0.35), b = ring(waist, 0.86, 0.35), c = ring(top - 0.08 * f.tall, small ? 0.62 : 0.50, 0.5), mid = [0, 1, 2].map(q => c.reduce((s, p) => s + p[q], 0) / S); mid[1] += f.tall * 0.06;
     B.at(f.x + isl.x, f.z + isl.z, 0).solid(0, (low + waist) / 2, 0);
-    for (let i = 0; i < S; i++) { const k = (i + 1) % S; B.face([a[i], a[k], b[k], b[i]], waist < 2.5 ? wet : col); B.face([b[i], b[k], tip], col); }
+    for (let i = 0; i < S; i++) { const k = (i + 1) % S; if (small) B.face([a[i], a[k], c[k], c[i]], col); else { B.face([a[i], a[k], b[k], b[i]], waist < 2.5 ? wet : col); B.face([b[i], b[k], c[k], c[i]], col); } B.face([c[i], c[k], mid], col); }
   }
 }

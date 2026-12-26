@@ -1,7 +1,7 @@
 // What rain and rivers have made of the land. All of it is worked out once on the build machine (tools/bakeland.mjs), so a phone pays for nothing but
 // the reading. Two things come of it:
 //   the heights of Harrow's grid, every 30 m where the shape in island-shape.js has 60 (land-worn-data.js, laid over the shape by `wear`);
-//   a picture for each larger island (art/land-*.webp, `LandPictures`), which the land's shader reads once a pixel: r, g the slope of the ground
+//   a picture for each larger island (art/worn-*.webp, `LandPictures`), which the land's shader reads once a pixel: r, g the slope of the ground
 //   as it is every 9 to 15 metres, b hollow or spur (0 the bed of a stream, 1 the back of a ridge), a how much of the sky the ground there sees.
 import * as THREE from 'three';
 import { WORN } from './land-worn-data.js';
@@ -12,20 +12,31 @@ const bytes = s => { if (typeof Buffer !== 'undefined' && !globalThis.atob) retu
 // been placed by the old grid (findBase, findHeadland): nothing that stands on the ground was moved by the rain, so all of that stays true.
 export function wear(isl) {
   const w = WORN[isl.name];
-  if (!w || isl.worn || w.n !== isl.n * 2) return false;
-  const n = w.n, n1 = n + 1, m1 = isl.n + 1, h = new Float32Array(n1 * n1), H = isl.h, by = new Int8Array(bytes(w.moved).buffer);
+  if (!w || isl.worn || (w.n !== isl.n * 2 && w.n !== isl.n)) return false;
+  if (isl.grow) {                                            // (the north fills its grid later, from the height at one point: that is what is moved)
+    const by = new Int8Array(bytes(w.moved).buffer), n1 = w.n + 1, one = isl.one, off = o => { const q = by[o] / 127; return q * Math.abs(q) * w.top; };
+    isl.one = (x, z) => {
+      const v = one(x, z), a = (x + isl.radius) / isl.cell, b = (z + isl.radius) / isl.cell;
+      if (a < 0 || b < 0 || a > w.n || b > w.n) return v;
+      const i = Math.min(w.n - 1, Math.floor(a)), j = Math.min(w.n - 1, Math.floor(b)), r = a - i, d = b - j, o = j * n1 + i;
+      return v + (off(o) * (1 - r) + off(o + 1) * r) * (1 - d) + (off(o + n1) * (1 - r) + off(o + n1 + 1) * r) * d;
+    };
+    return isl.worn = true;
+  }
+  // (Harrow is given twice as many points a side; the others keep their grid, so they cost no more to draw than they did)
+  const n = w.n, n1 = n + 1, m1 = isl.n + 1, half = n === isl.n ? 0 : 1, h = new Float32Array(n1 * n1), H = isl.h, by = new Int8Array(bytes(w.moved).buffer);
   let peak = 0;
   for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
-    const a = i >> 1, b = j >> 1, o = b * m1 + a, r = i & 1, d = j & 1, q = by[j * n1 + i] / 127;
-    const was = (H[o] + H[o + r] + H[o + d * m1] + H[o + d * m1 + r]) / 4, v = was + q * Math.abs(q) * w.top;
+    const a = i >> half, b = j >> half, o = b * m1 + a, r = half & i, d = half & j, q = by[j * n1 + i] / 127;
+    const was = half ? (H[o] + H[o + r] + H[o + d * m1] + H[o + d * m1 + r]) / 4 : H[o], v = was + q * Math.abs(q) * w.top;
     h[j * n1 + i] = v; if (v > peak) peak = v;
   }
-  isl.h = h; isl.n = n; isl.cell /= 2; isl.worn = true; isl.peak = peak;
+  isl.h = h; isl.n = n; isl.cell /= 1 + half; isl.worn = true; isl.peak = peak;
   return true;
 }
 
 export const PICTURES = { Harrow: 768, Stonewake: 448, 'Kiln Head': 384, Cleftmoor: 640, Hoarfell: 640 };      // texels along a side
-const fileOf = name => `art/land-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;
+const fileOf = name => `art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;
 // (the four are laid side by side in one grey picture, two by two: a photograph's way of packing keeps grey sharp and blurs colour)
 export function unpack(grey, n, stride = 1) {
   const out = new Uint8Array(n * n * 4), w = n * 2;
@@ -81,21 +92,34 @@ export const WORN_LEAN = /* glsl */`
   }
   float spur = (worn.b - 0.50196) * 2.0;     // -1 where water runs, 1 on the back of a ridge
 `;
-// Rock from a photograph (art/cliff.webp, light and dark only), laid along whichever way the face runs and up it, at three sizes: walls and
-// terraces, beds a few metres thick, blocks and lichen close to. X, Y: the two level directions; k: how much of it (1 but for the airfield's own country)
-export const rockOf = (X, Y, facing) => /* glsl */`
+// Rock (art/rock.webp, made by tools/bakerock.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
+// itself. r how it leans along the face, g how it leans up it, b light and dark, a ledges. Laid 380 metres across from anywhere, 61 from nearer and 9.7 from
+// close by, along whichever way the face runs. X, Y: the two level directions, DX, DY: the same as arrows in the world; facing: the face's own, in them
+export const ROCK_PARS = /* glsl */`
+vec4 rockAt(vec2 at, float seen, float big1) {      // seen: log2 of the metres a pixel covers
+  vec4 t = (textureLod(uCliff, at / 380.0 + big1 * 0.37, seen + 0.43) - 0.50196) * vec4(1.0, 1.0, 1.05, 1.0);
+  if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureLod(uCliff, vec2(at.x + 0.12 * at.y, at.y) / 61.0 + big1 * 0.61, seen + 3.07) - 0.50196; t += vec4(u.rgb, 0.45 * (u.a + 0.42)) * k; }
+  if (seen < -1.6 && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6, -2.8, seen); vec4 u = textureLod(uCliff, vec2(at.x - 0.2 * at.y, at.y) / 9.7 + 0.3, seen + 5.72) - 0.50196; t.rgb += u.rgb * k; }
+  return t;
+}
+`;
+export const rockOf = (X, Y, DX, DY, facing) => /* glsl */`
     {
+      // (it faces one way or the other, and the line between the two is torn: most of it costs one look and not two)
       vec2 nb = ${facing}; nb *= nb;
-      float k2 = smoothstep(0.38, 0.62, nb.x / max(nb.x + nb.y, 1e-4)), l1 = far + 3.0, l2 = far + 5.0, dip = 0.62 * (fract(floor(big * 9.0) * 0.618) - 0.5), run = mix(${X}, ${Y}, step(0.5, k2));
-      float up = vWorld.y * 1.2 + (0.10 + dip) * ${X} + (0.06 - 0.6 * dip) * ${Y} + 15.0 * (mid - 0.5) + 3.0 * (fine - 0.5);      // (the beds dip, one way on this side of a fault and another on that, and no line of them is ruled)
-      float big1 = 0.0, small = 0.0;
-      if (k2 < 0.98) { big1 = (1.0 - k2) * cliffAt(vec2(${X}, up) / 64.0, l1); if (l2 < 6.5 && uPlain < 0.5) small = (1.0 - k2) * cliffAt(vec2(${X}, up) / 15.0 + 0.2, l2); }
-      if (k2 > 0.02) { big1 += k2 * cliffAt(vec2(${Y}, up) / 64.0 + 0.37, l1); if (l2 < 6.5 && uPlain < 0.5) small += k2 * cliffAt(vec2(${Y}, up) / 15.0 + 0.6, l2); }
-      // (the largest one way up in one place and the other in the next: terraces here, upright joints and buttresses there)
-      float huge = heathN + 0.35 * (mid - 0.5) < 0.5 ? cliffAt(vec2(run * 0.7, up * 1.1) / 270.0 + 0.13, far + 0.95)
-        : 0.8 * cliffAt(vec2(vWorld.y * 0.55 + 40.0 * (mid - 0.5), run * 1.1 + 0.35 * vWorld.y + 9.0 * (fine - 0.5)) / 230.0 + 0.71, far + 1.2);
-      rock = mix(vec3(0.108, 0.099, 0.088), vec3(0.205, 0.188, 0.163), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
-      rock *= clamp((1.0 + 1.9 * big1) * (1.0 + 1.5 * small) * (1.0 + 2.2 * huge), 0.10, 2.0);
-      face = 0.25 * big1; crag = big1 + 1.4 * huge + 0.4 * small;
+      float k2 = smoothstep(0.44, 0.56, nb.x / max(nb.x + nb.y, 1e-4) + 0.55 * (mid - 0.5) + 0.40 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.12 * (fine - 0.5));
+      float dip = 0.36 * (fract(side * 0.618) - 0.5), up = vWorld.y + 9.0 * (mid - 0.5);                // (the beds dip, one way on this side of a fault and another on that)
+      vec4 t = vec4(0.0);
+      if (min(Ng.y, vNormal.y) > 0.80 + 0.10 * (fine - 0.5)) { t = rockAt(vec2(${X}, ${Y}), far, side) * (1.0 + 0.5 * uBare); cut = (${DX} * t.x + ${DY} * t.y) * 5.0; }      // (nearly level: from above)
+      else {
+        if (k2 < 1.0) { vec4 u = rockAt(vec2(${X}, up + dip * ${X}), far, side) * (1.0 - k2); t += u; cut += (${DX} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }
+        if (k2 > 0.0) { vec4 u = rockAt(vec2(${Y}, up + dip * ${Y}), far, side + 0.5) * k2; t += u; cut += (${DY} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }
+      }
+      ledge = max(t.a + 0.42, 0.0); { float whole = 0.55 + 0.9 * mid; t *= whole; cut *= whole; }          // (smooth slabs here, shattered there)
+      face = t.b;
+      rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));
+      rock = mix(rock, vec3(0.205, 0.158, 0.108), 0.45 * smoothstep(0.54, 0.66, fine * 0.5 + mid * 0.5));      // (iron in it, here and there)
+      rock *= clamp(1.0 + 2.1 * t.b, 0.10, 2.2);
+      crag = 1.3 * t.b;
     }
 `;

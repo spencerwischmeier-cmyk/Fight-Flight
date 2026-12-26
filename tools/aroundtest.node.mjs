@@ -3,7 +3,7 @@
 import { buildIslands, findBase, heightAt, levelPad } from '../src/island-shape.js';
 import { FIELD, layoutBase, builder } from '../src/base.js';
 import { makeNoise2D } from '../src/textures.js';
-import { RELIEF, PICS, aroundPlan, aroundStones, treePictures, greyOf } from '../src/around.js';
+import { RELIEF, PICS, aroundPlan, aroundStones, treePictures } from '../src/around.js';
 let fails = 0; const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
 
 const islands = buildIslands(), big = islands.find(s => s.name === 'Harrow'), spot = findBase(big), L = layoutBase(spot), ground = (x, z) => heightAt(islands, x, z);
@@ -42,5 +42,5 @@ const share = [0, 1, 2, 3, 4, 5, 6, 7].map(k => { let s = 0; for (let y = 0; y <
 check(share.every(s => s > 0.15 && s < 0.7), `the eight pictures are filled ${share.map(s => (s * 100).toFixed(0) + '%').join(', ')}`);
 let rim = 0; for (let k = 0; k < PICS.many; k++) for (let y = 0; y < PICS.h; y++) rim += pics.data[(y * PICS.w + k * PICS.one) * 2 + 1] + pics.data[(y * PICS.w + k * PICS.one + PICS.one - 1) * 2 + 1];
 check(rim === 0, 'and none of them reaches its neighbour');
-const g = greyOf(new Uint8Array(64 * 64 * 4).fill(90)); check(g.every(v => v === 128), 'an even photograph comes out even');
+
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);

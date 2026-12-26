@@ -6,6 +6,7 @@ import { buildIslands, findBase, findHeadland, levelPad, heightAt, countTriangle
 import { FIELD, layoutBase } from '../src/base.js';
 import { TOWNS, PAD, frameOf, spotOf, roadSegments } from '../src/town.js';
 import { wear, unpack, PICTURES } from '../src/land-worn.js';
+import { placesOn, gorgeLines } from './landplaces.mjs';
 import { WORN } from '../src/land-worn-data.js';
 let fails = 0; const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
 const make = () => {
@@ -24,7 +25,17 @@ let more = 0, less = 0; for (let x = 31400; x < 41000; x += 40) for (let z = 236
 let peak = 0; for (const v of B.big.h) peak = Math.max(peak, v); check(peak > 1330 && peak <= 1385, `the summit is ${peak.toFixed(0)} m`);
 check(countTriangles(B.big, 2) < countTriangles(A.big, 1) * 1.05, `drawn from every other point it has ${countTriangles(B.big, 2)} triangles, before ${countTriangles(A.big, 1)}`);
 let steep = 0; for (let j = 0; j < 320; j++) for (let i = 0; i < 320; i++) steep = Math.max(steep, Math.abs(B.big.h[j * 321 + i] - B.big.h[j * 321 + i + 1])); check(steep < 130, `no step in the ground higher than ${steep.toFixed(0)} m in 30`);
-for (const [name, n] of Object.entries(PICTURES)) { const f = new URL(`../art/land-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url), b = existsSync(f) && readFileSync(f); check(b && (b.readUInt16LE(26) & 16383) === n * 2, `the picture of ${name}, ${n} squared (${b ? (b.length / 1024).toFixed(0) : 0} KB)`); }
+for (const [name, n] of Object.entries(PICTURES)) { const f = new URL(`../art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url), b = existsSync(f) && readFileSync(f); check(b && (b.readUInt16LE(26) & 16383) === n * 2, `the picture of ${name}, ${n} squared (${b ? (b.length / 1024).toFixed(0) : 0} KB)`); }
 const u = unpack(Uint8Array.from({ length: 16 }, (_, i) => i), 2); check([...u].join() === '0,2,8,10,1,3,9,11,4,6,12,14,5,7,13,15', 'four pictures in one are taken apart');
-check(Object.keys(WORN).join() === 'Harrow', 'and only Harrow has been moved');
+// the other four: nothing that stands on them, or is stood on them by a mission, has the ground taken from under it; no boat runs aground; the gorge is the gorge
+for (const isl of B.islands) {
+  if (isl === B.big || !WORN[isl.name]) continue;
+  const n0 = isl.n, was = A.islands.find(s => s.name === isl.name); isl.grow?.length; check(wear(isl) && isl.n === n0, `${isl.name} is laid over, on the grid it had`); was.grow?.(); isl.grow?.();
+  let off = 0, up = 0, moved = 0; const places = placesOn(isl); for (const [x, z] of places) for (let u = -45; u <= 45; u += 15) for (let v = -45; v <= 45; v += 15) off = Math.max(off, Math.abs(A.at(isl.x + x + u, isl.z + z + v) - B.at(isl.x + x + u, isl.z + z + v)));
+  check(off < 1.5, `  its ${places.length} places are as they were (off by ${off.toFixed(2)} m)`);
+  off = 0; for (const [x0, z0, x1, z1] of gorgeLines(isl)) for (let q = -260; q <= 260; q += 40) { const l = Math.hypot(x1 - x0, z1 - z0), x = isl.x + x0 - (z1 - z0) / l * q, z = isl.z + z0 + (x1 - x0) / l * q; off = Math.max(off, Math.abs(A.at(x, z) - B.at(x, z))); } check(off < 1.5, `  nothing moved in a gorge (${off.toFixed(2)} m)`);
+  for (let q = 0; q < isl.h.length; q++) { if (was.h[q] <= 0 && isl.h[q] > 1) up++; if (Math.abs(was.h[q] - isl.h[q]) > 3) moved++; } check(up < 12 && moved > 500, `  ${moved} points of the grid moved, ${up} of them came up out of the sea; peak ${Math.max(...isl.h).toFixed(0)} m`);
+  const head = ['cliffs'].includes(isl.kind) && findHeadland(was, 8); if (head) check(Math.abs(A.at(head.x, head.z) - B.at(head.x, head.z)) < 1.5, '  its lighthouse stands as high as it did');
+  for (const t of TOWNS) if (t.island === isl.name) { off = 0; for (let u = -300; u <= 300; u += 20) for (let v = -90; v <= 300; v += 20) { const p = spotOf(t, u, v); off = Math.max(off, Math.abs(A.at(p.x, p.z) - B.at(p.x, p.z))); } for (const [x0, z0, x1, z1] of roadSegments(t)) for (let k = 0; k <= 1; k += 0.1) off = Math.max(off, Math.abs(A.at(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k) - B.at(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k)) - 2); check(off < 1, `  ${t.name} and its road lie where they lay (off by ${off.toFixed(2)} m)`); }
+}
 console.log(fails ? `${fails} checks FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
