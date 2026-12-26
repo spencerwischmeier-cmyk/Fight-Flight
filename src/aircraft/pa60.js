@@ -138,7 +138,7 @@ export function* steps({ far = false } = {}) {
   const R = yield* rings({ far }), at0 = (g, z) => g.translate(0, HUB.y, z);
   skin.push(...R.still);
   if (!far) for (const [n, dir] of [['A', 1], ['B', -1]]) {
-    F.mover(out, 'ring' + n, R['blades' + n], [0, HUB.y, HUB[n]], [0, 0, 1], { turn: dir, thrust: dir * 0.5, material: 'blade' });
+    F.mover(out, 'ring' + n, R['blades' + n], [0, HUB.y, HUB[n]], [0, 0, 1], { turn: dir, material: 'blade' });
     if (fine) { out['blur' + n] = at0(R['blur' + n], HUB[n] + 0.05); out.materials['blur' + n] = 'blur'; }          // (the see-through disc that stands in for the blades once they go too fast to be seen)
   }
   yield;
