@@ -31,7 +31,7 @@
 //   lb09 Sundew      the smallest: rolls quickest, breaks soonest       nf12 Lantern    early, radar that sees further, four cannon
 //   cd33 Larkspur    a nose that comes round first                      gw34 Riptide    the deck's own: calm when slow, sturdy
 //   bx27 Halyard     keeps its speed in a turn as no other              pa60 Nettle     slow, low, and carries more specials than any but one
-//   sj50 Slipjib     fast with its wing askew, slow with it straight    sv21 Foxglove   hard to lock on to
+//   sj50 Slipjib     fast, light, steady at speed                        sv21 Foxglove   hard to lock on to
 //   qm88 Palisade    four engines, armour and missiles                  hd90 Stormglass the fastest of all
 //   quiet   how much longer an enemy's missile takes to lock on to it (left out, 1); eyes  how much further its own lock reaches (left out, 1)
 //   voice   'propfan': its engine is not a jet's (left out: by its era and size)

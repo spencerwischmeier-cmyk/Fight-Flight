@@ -5,26 +5,24 @@
 //   plan     where it is to be torn when hit: as a row of PLAN in tools/hurtspots.mjs
 //   hurt     as a row of HURT_SPOTS in hurt-spots.js (`node tools/hurtspots.mjs sj50` prints it)
 export default {
-  // the wing is on top and turns: nothing stands on it. A light nose fork, the mains splayed out of the trunks' lower corners
-  gear: { sit: 1.52, nose: { z: -3.75, r: 0.23, w: 0.15, fork: true }, main: { x: 1.08, from: 0.6, z: 2.05, r: 0.3, w: 0.18 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 210, 0, 88] } },
-  // a record-breaker's panel: the speed is the biggest thing on it, in the middle; one round scope, the rest small dials
-  cockpit: { age: 'older', tint: [0.062, 0.066, 0.076], pz: 0.74, over: 0.05, lip: 14.5, sill: 0.1, stick: 'centre', scope: true,
-    screens: { radar: [-0.262, -0.118, 0.018, 0.162] },
-    dials: [['speed', 0, 0.088, 0.074], ['attitude', 0.152, 0.064, 0.05], ['height', 0.252, 0.056, 0.036], ['compass', 0, 0.21, 0.036], ['g', 0.122, 0.17, 0.034], ['power', 0.216, 0.158, 0.04]],
-    glass: [13.2, -7, 10.5, 0.014] },
-  hook: { z: 3.5, len: 1.5 },
-  tank: null,          // (nowhere to hang one: the wing turns)
-  plan: { wing1: [1, 0.34, 0.42], hole: [-0.42, 3.3], panel: [0.36, 4.6], edge: ['flapL', 0.5], wing2: [-1, 0.6, 0.42], door: [-0.3, 3.2], petal: [0, 60] },
-  // (made with the wing's one mover standing for both halves: tools/hurtspots.mjs, once it knows `wing`)
+  // a light fork under the seat, well ahead of the mouths; the mains out of the trunks' lower corners, beside the weapon bay
+  gear: { sit: 1.56, nose: { z: -4.95, r: 0.24, w: 0.15, fork: true }, main: { x: 1.36, from: 1.0, z: 2.0, r: 0.33, w: 0.2 }, fold: { nose: [0.4, 0, 0, 88], main: [0.54, 195, 0, 88] } },
+  // a record-breaker's panel: the speed on the biggest dial, in the middle, over one wide screen; two narrow screens beside them
+  cockpit: { age: 'glass', tint: [0.066, 0.07, 0.076], pz: 0.74, over: 0.03, lip: 14, sill: 0.08, stick: 'side',
+    screens: { radar: [-0.262, -0.106, 0.03, 0.216], attitude: [0.106, 0.262, 0.03, 0.216], status: [-0.09, 0.09, -0.002, 0.074] },
+    dials: [['speed', 0, 0.156, 0.066]], glass: [13.2, -7, 11, 0.007] },
+  want: [['radar', 'attitude', 'status'], 1, true],          // (what cockpitstest expects to find in it)
+  hook: { z: 4.2, len: 1.5 },
+  tank: { x: 2.45, at: 0.42, long: 3.8 },
+  plan: { wing1: [1, 0.34, 0.42], hole: [-0.62, 1.2], panel: [0.66, 3.6], edge: ['aileronL', 0.5], wing2: [-1, 0.68, 0.32], door: [-0.5, 4.3], petal: [0, 60] },
   hurt: [
-    {at: [2.607, 1.124, 0.774], n: [-0.005, 1, 0.017], r: 0.3, stage: 1, kind: 'through', on: 'wing'},
-    {at: [-0.42, 0.585, 3.3], n: [-0.583, 0.812, -0.037], r: 0.26, stage: 1, kind: 'hole'},
-    {at: [0.36, 0.647, 4.6], n: [0.556, 0.831, 0.029], r: 0.42, stage: 2, kind: 'panel'},
-    {at: [-2.1, 1.06, 1.52], n: [-0.004, 0.989, 0.147], r: 0.5, stage: 2, kind: 'bite', on: 'flapL'},
-    {at: [0.22, 0.411, 7.26], n: [0.512, 0.843, 0.166], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [0, 0.03, 7.38]},
-    {at: [-0.01, 3.49, 6.86], n: [-1, 0.002, 0.022], r: 0.45, stage: 3, kind: 'tip', long: 1.29},
-    {at: [-4.18, 1.138, 0.77], n: [0.013, 1, 0.012], r: 0.26, stage: 3, kind: 'through', on: 'wing'},
-    {at: [-0.3, -0.614, 3.2], n: [-0.311, -0.95, -0.035], r: 0.46, stage: 3, kind: 'door'},
+    {at: [2.728, 0.196, 2.65], n: [0, 1, 0.001], r: 0.3, stage: 1, kind: 'through'},
+    {at: [-0.62, 0.667, 1.2], n: [-0.167, 0.986, -0.011], r: 0.26, stage: 1, kind: 'hole'},
+    {at: [0.66, 0.687, 3.6], n: [0.076, 0.997, 0.001], r: 0.42, stage: 2, kind: 'panel'},
+    {at: [-4.49, 0.095, 6.229], n: [0, 1, 0.021], r: 0.5, stage: 2, kind: 'bite', on: 'aileronL'},
+    {at: [0.903, 0.441, 8.1], n: [0.481, 0.833, 0.272], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [0.66, 0.02, 8.22]},
+    {at: [-2.452, 2.425, 7.06], n: [-0.941, -0.338, -0.01], r: 0.45, stage: 3, kind: 'tip', long: 1.29},
+    {at: [-4.156, 0.164, 3.574], n: [-0.057, 0.998, -0.016], r: 0.56, stage: 3, kind: 'through'},
+    {at: [-0.5, -0.702, 4.3], n: [0.123, -0.992, 0.015], r: 0.46, stage: 3, kind: 'door'},
   ],
 };

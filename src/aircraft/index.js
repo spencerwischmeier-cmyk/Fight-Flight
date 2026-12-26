@@ -41,7 +41,7 @@ export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', '
 // fold: 1 the outer wings folded up, for a parked aircraft made for a deck or a carrier: never in flight).
 export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN', 'turn', 'fold'];
 // What an aircraft that is no swing-wing measures its `sweep` by, metres a second: [still 0, fully 1]. A shape may say so itself (`sweepAt` beside `anchors`).
-const SWEEP_AT = { sj50: [180, 420], hd90: [350, 600] };
+const SWEEP_AT = { hd90: [350, 600] };
 
 const v3 = p => (p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(p[0], p[1], p[2]) : null);
 
