@@ -17,6 +17,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/moment.js` | light from what happens: the burner, blasts, motors, flares, the gun, lightning (round 12); snow's own light (round 13) |
 | `src/nooks.js` | the shade where its parts meet, and under it on the ground (round 16) |
 | `src/ground-shade.js` | the jet standing and rolling: its shadow, the dark under it, its lamps and burner on runway and deck (round 13) |
+| `src/glory.js` | the aircraft's shadow on the cloud below it with its faint rings (`Glory`), and running over open land and sea (`Trace`) (round 17) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint-marks.js` | number, badge, squadron touches, lettering on round flanks (round 16) |
 | `src/skin-glow.js` | what the lamps throw on the skin beside them (round 16) |
@@ -545,6 +546,20 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **Grain** sits in the dark of the picture now, hardly any in the light. Motion blur of the near ground is not free (four to eight more looks a pixel of a whole picture): there is none.
 - `tools/gradelab.py` knows the iris (`meter`) and the grade over a runway (names like `dusk-run`); `node tools/gradelab-from-game.mjs <name>` keeps the numbers of now under that name, to compare with later ones.
   `tools/jetlookroom.mjs`: `nook` 0 leaves the shade in corners out, `ridge` 1 puts the sun behind a hill.
+
+## Whites, bellies, shade that moves (round 17)
+
+- **Why the back was white at noon**: not the paint and not the sky's light, but the sun's shine: our paint is half metal, which gives four times the shine of a real flat grey. `SUN_SHINE` in `jet.js` halves it on
+  paint and draws together what is strong; bare metal keeps its glints. And the aircraft stood in full sun on a runway in a cloud's shade: next line but one.
+- `tools/paintmeter.mjs [skies] [air|run]` works out what the screen shows (0 to 255) for grey paint facing up, to the sun, away, down, beside concrete and grass: no browser, two seconds. Change `jet.js` or `grade.js`, then ask it.
+- **Bellies**: `under` in each grade is the share of the light on the sea that comes up again besides the water's own colour (glitter, foam, lit air between); land sends up a quarter (it was a seventh). Into `uGround`; more with height.
+- **Clouds' shadows** pass over the aircraft as they pass over what is below it: under the clouds the probe asks the weather map the very sum the land asks (`LAND_VERT` in scenery.js), above them it marches as before. Not with the sun low.
+  Enemies and friends the same, once a corner (`withFar` in effects.js: `uFarMap`, `uFarLow`), and they take light from below too (`uFarBelow`).
+- **The shadow on cloud** (`Glory`): `cloudBehind` asks `World.cloudAt` along the light eight times a second (0.08 ms each here). Rings round the point straight away from the sun as the EYE sees it, 2.3 to 3 degrees out and a weak second one at 5;
+  the shadow at the aircraft's place, gone by 2.4 km. Nothing where the sky has no sun's disc. Look: `tools/gloryview.mjs`, in the game `"find": 400` in `tools/lookreal.mjs`. Check: `tools/glorytest.node.mjs`.
+- **The shadow on open land and sea** (`Trace`): under 1.4 km along the light, sun more than 7 degrees up, tilted with the ground, drawn a little toward the eye so that no hump comes through. Over runway and deck `ground-shade.js` has its own.
+- **The airfield at night**: `yardLight` in scenery.js is of hooded lamps now: nothing above them is lit, walls are brightest at their foot, roofs and the tower's top stand in moonlight.
+- **Grades**: `meter` measured anew on the lead's pictures of round 16 (noon 0.40, for land is darker than sea; overcast 0.44: it was held a fifth too dark, hence flat); overcast has more contrast in the light, mist and night less colour.
 
 ## Pale paint in the showroom (round 14)
 
