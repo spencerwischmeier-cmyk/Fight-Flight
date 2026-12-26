@@ -9,7 +9,8 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { stage } from './foedies.mjs';
 fs.mkdirSync('shots', { recursive: true });
-const ALL = 'fly-fighter:0.6:far,fly-fighter:1:turn,fly-heavy:0.3:front,fly-drone:0.4:side,fly-gunship:0:front,fly-Tinder:0.5,fly-Pike:0.5,fly-Gannet:0.4:front,missile:0,fuel:0,gun:0,cargo:17:two,hulk-fighter:0.8,fly-Mortar:0.6@dusk,radar:0@dusk,cargo:16:two@dusk,fly-heavy:0.5:side@dusk,fly-fighter:0.6:side@dusk';
+// (a wreck comes last: its fire goes on lighting whatever is staged in the same place after it)
+const ALL = 'fly-fighter:0.6:far,fly-fighter:1:turn,fly-heavy:0.3:front,fly-drone:0.4:side,fly-gunship:0:front,fly-Tinder:0.5,fly-Pike:0.5,fly-Gannet:0.4:front,missile:0,fuel:0,gun:0,cargo:17:two,fly-Mortar:0.6@dusk,radar:0@dusk,cargo:16:two@dusk,fly-heavy:0.5:side@dusk,fly-fighter:0.6:side@dusk,hulk-fighter:0.8@dusk';
 const [list = ALL, quality = 'best', w = '640', h = '300'] = process.argv.slice(2), root = path.resolve(import.meta.dirname, '..'), t0 = Date.now(), at = () => `${Math.round((Date.now() - t0) / 1000)} s`;
 const views = list.split(',').map(s => ({ name: s, ...stage(s, true) })).sort((a, b) => (a.sky === 'dusk') - (b.sky === 'dusk'));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };

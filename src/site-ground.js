@@ -27,7 +27,7 @@ void main() {
 }`;
 const FRAG = /* glsl */`
 varying vec3 vP, vUp; varying vec4 vOn; varying float vFar; flat varying vec4 vKind; varying vec3 vFarWorld; varying float vSunAt; uniform sampler2D uGrit; uniform vec4 uDrum[${KINDS.length * DRUMS}]; uniform vec2 uPad[${KINDS.length}];
-uniform vec3 uSunDir, uSunLow, uAmbSky, uHaze; uniform float uAmbK, uSunK, uFill, uHazeB;
+uniform vec3 uSunDir, uSunLow, uAmbSky, uHaze; uniform float uAmbK, uSunK, uFillIn, uHazeB;
 ${AIR_GLSL}${FAR_PARS}
 void main() {
   float cover = 0.0, dim = 1.0, px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))), snow = vKind.y; vec2 at = vFarWorld.xz; vec3 earth = vec3(0.0);
@@ -54,7 +54,7 @@ void main() {
     dim = 1.0 - hid * smoothstep(2.6, 5.5, off) * rim; cover *= rim * smoothstep(1.8, 4.5, off);
   }
   // (the land's own sums for level ground, src/scenery.js: sun and sky)
-  vec3 S = uSunLow * (uSunK * max(dot(normalize(vUp), uSunDir), 0.0) * 0.3183 * vSunAt), A = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK + 1e-4;
+  vec3 S = uSunLow * (uSunK * max(dot(normalize(vUp), uSunDir), 0.0) * 0.3183 * vSunAt), A = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFillIn) * uAmbK + 1e-4;
   earth *= mix(0.55, 1.0, smoothstep(0.01, 0.16, dot(S, vec3(0.3333))));      // (by night and in deep shade bare earth stands out less: it is no paler than the grass)
   float left = dot((S * dim + A) / (S + A), vec3(0.3333)); vec3 air = airLeft(uHazeB * vFar * airShare(cameraPosition.y, vFarWorld.y), vFar);
   float see = (1.0 - cloudInFront(vFar)) * (1.0 - smoothstep(${(REACH * 0.6).toFixed(1)}, ${REACH.toFixed(1)}, vFar)); cover *= see; left = mix(1.0, left, see * air.g);
@@ -87,7 +87,7 @@ export class SiteGround {
     g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('aAt', new THREE.BufferAttribute(this.A, 4)); g.setAttribute('aLean', new THREE.BufferAttribute(this.L, 2)); g.setIndex(idx);
     const drums = []; for (const k of KINDS) for (let i = 0; i < DRUMS; i++) { const d = shade[k][0][i]; drums.push(d ? new THREE.Vector4(d[0] * scale, d[1] * scale, d[2] * scale, d[3] * scale) : new THREE.Vector4()); }
     this.U = { uAt: u(Array.from({ length: MAX_SITES }, () => new THREE.Vector4(0, 0, 0, -1))), uTurn: u(Array.from({ length: MAX_SITES }, () => new THREE.Vector4(1, 0, 0, 0))), uSunAt: u(new Array(MAX_SITES).fill(1)), uDrum: u(drums), ...(far?.uFarMap ? { uFarMap: far.uFarMap, uFarDrift: far.uFarDrift, uFarLow: far.uFarLow } : null), uPad: u(KINDS.map(k => new THREE.Vector2(...PADS[k]))),
-      uGrit: u(noise), uSunDir: far?.uSunTo ?? u(new THREE.Vector3(0, 1, 0)), uSunLow: u(new THREE.Vector3(1, 1, 1)), uAmbSky: u(new THREE.Vector3(0.2, 0.25, 0.3)), uAmbK: u(1), uSunK: u(1), uFill: u(0.13),
+      uGrit: u(noise), uSunDir: far?.uSunTo ?? u(new THREE.Vector3(0, 1, 0)), uSunLow: u(new THREE.Vector3(1, 1, 1)), uAmbSky: u(new THREE.Vector3(0.2, 0.25, 0.3)), uAmbK: u(1), uSunK: u(1), uFillIn: u(0.13),
       uHaze: far?.uHaze ?? u(new THREE.Vector3()), uHazeB: far?.uHazeB ?? u(4.6e-5), uCloudTex: far?.uCloudTex ?? u(null), uCloudDist: far?.uCloudDist ?? u(null), uVeilRes: far?.uVeilRes ?? u(new THREE.Vector2(1, 1)) };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'the ground round a site', uniforms: this.U, defines: far?.uFarMap ? { UNDER_CLOUD: '' } : {}, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
@@ -117,8 +117,8 @@ export class SiteGround {
   }
   finish(eye = null) {
     let near = false; for (let i = 0; i < MAX_SITES; i++) { const s = this.slots[i], S = this.U.uAt.value[i]; if (!s.used) { S.w = -1; continue; } if (!eye || Math.hypot(S.x - eye.x, S.z - eye.z) < REACH + 100) near = true; }
-    const L = this.land ??= this.mesh.parent?.children.find(o => o.material?.uniforms?.uSunLow && o.material.uniforms.uFill)?.material.uniforms ?? null;      // (the land's own light: src/scenery.js)
-    if (L) for (const k of ['uSunLow', 'uAmbSky', 'uAmbK', 'uSunK', 'uFill']) { const v = L[k]?.value; if (v == null) continue; if (typeof v === 'number') this.U[k].value = v; else this.U[k].value.set(v.x ?? v.r, v.y ?? v.g, v.z ?? v.b); }
+    const L = this.land ??= this.mesh.parent?.children.find(o => o.material?.uniforms?.uSunHigh && o.material.uniforms.uFill)?.material.uniforms ?? null;      // (the land's own light: src/scenery.js; known by `uSunHigh`. Nothing here may be called `uFill`: src/ground-shade.js looks for the land by that name, and found this)
+    if (L) for (const k of ['uSunLow', 'uAmbSky', 'uAmbK', 'uSunK', 'uFill']) { const v = L[k]?.value, U = this.U[k === 'uFill' ? 'uFillIn' : k]; if (v == null) continue; if (typeof v === 'number') U.value = v; else U.value.set(v.x ?? v.r, v.y ?? v.g, v.z ?? v.b); }
     this.mesh.visible = near || this.frames++ < 6;      // (in the picture, empty, for the first few frames: its shader is built on the title screen)
   }
   // the corners of one site's square and of its track, in metres from its foot
