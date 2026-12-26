@@ -87,7 +87,7 @@ export function nacelle({ sign, far }) {
     const turns = [...Array.from({ length: M + 1 }, (_, k) => 2 * Math.PI * k / M), ...[y0, y1].flatMap(q => [1, -1].map(k => (Math.atan2(q - y, k * w) + 2 * Math.PI) % (2 * Math.PI)))].sort((p, q) => p - q);      // (its four corners among them)
     for (const a of turns) {
       const c = Math.cos(a), s = Math.sin(a), r = Math.max(0.47, Math.min(w / Math.max(1e-6, Math.abs(c)), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
-      edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.466), y + s * 0.466, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.508), y + s * 0.508, z + 0.012]);
+      edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.418), y + s * 0.418, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.508), y + s * 0.508, z + 0.012]);
     }
     skin.push(K.surface([edge, hole], hot(!i), [0, 0, 1])); dark.push(K.surface([gap, hole.map(p => [p[0], p[1], z + 0.012])], DARK_UV, [0, 0, 1]));
   }
