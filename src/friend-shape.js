@@ -12,8 +12,10 @@ import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
 import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { game } from './game.js';
 import { friendCoat } from './paint-coats.js';
-import { EYE_AT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
+import { EYE_AT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms, STRIP } from './foe-paint.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
+import { COAT_PARS, COAT_LAY } from './foe-coats.js';
+import { castersOfCraft, shadeUniforms, SHADE_VERT, SHADE_PARS, SHADE_LIT } from './foe-shade.js';
 
 export const MID = 400, MID_MOST = 2500;
 const ASK = 1200;                      // the middle version of a kind is begun once one of it is this near (m)
@@ -175,26 +177,29 @@ export function* middle(model, most = MID_MOST) {
 const ROUND = { value: 0 };          // how far round friends' blades are, radians: all of them alike
 // The paint that goes on it. mark: the wing badge [x, z, half its size]; tip: above this height the fins are amber.
 // head: where its pilot's head is (seen through the glass: src/foe-paint.js).
-export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null, noise = null) {
+export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null, noise = null, casters = null, span = null) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, metalness: 0.15 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    Object.assign(sh.uniforms, paintUniforms('', noise)); sh.uniforms.uCamoA.value.set(0.2, 0, 0, 1 / 8); sh.uniforms.uSeat.value.set(0, head?.y ?? 0, head?.z ?? 0, head ? head.y - 0.36 : -99);
-    sh.uniforms.uRound = ROUND; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
+    Object.assign(sh.uniforms, paintUniforms('', noise), shadeUniforms(casters)); sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uCamoA.value.set(0.2, 0, 0, 1 / 8); sh.uniforms.uSeat.value.set(head?.two ?? 0, head?.y ?? 0, head?.z ?? 0, head ? head.y - 0.36 : -99);
+    sh.uniforms.uStrips = far?.uStrips ?? { value: 0 }; sh.uniforms.uRound = ROUND; sh.uniforms.uSpan = { value: new THREE.Vector4(...(span ?? [6, -10, 8.5, 2.4])) }; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; uniform float uRound;
+        attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; attribute vec4 aCoat; attribute vec3 aCoatNose; flat varying vec4 vCoat; flat varying vec3 vCoatNose; uniform float uRound; uniform vec3 uSunTo; varying vec3 vSunTo;
         varying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; varying vec4 vSkin; varying vec2 vNook; varying vec3 vEye;
         vec3 aboutAxis(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; vPaint = color.rgb; vSkin = vec4(0.0, 0.0, 1.0, 3.0); vNook = vec2(1.0, 0.0); \n' + EYE_AT + '\n objectNormal = aboutAxis(objectNormal, aAxis, turned);')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vCoat = aCoat; vCoatNose = aCoatNose; vSide = objectNormal; vPaint = color.rgb; vSkin = vec4(0.0, 0.0, 1.0, 3.0); vNook = vec2(1.0, 0.0); \n' + EYE_AT + SHADE_VERT + '\n objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; uniform vec4 uMark; float glassy = 0.0, bare = 0.0, sootAt = 0.0; const float vHeat = 0.0;' + PAINT_PARS + FAR_SOOT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; uniform vec4 uMark; float glassy = 0.0, bare = 0.0, sootAt = 0.0; const float vHeat = 0.0;' + PAINT_PARS + FAR_SOOT_PARS + SHADE_PARS + COAT_PARS + STRIP)
       .replace('#include <color_fragment>', `#include <color_fragment>
         glassy = step(0.75, vBody.w); bare = step(0.3, vBody.w) * (1.0 - glassy);
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
+          if (px < 0.5 && dot(vSide, vSunTo) > 0.0) sunlit = 1.0 - shaded(vBody.xyz, vSunTo, px);
+          vec3 coat0 = diffuseColor.rgb;
           ${PAINT_COLOR}
+          ${COAT_LAY}
         }
         if (vBody.w < 0.05) {
           // a badge on each wing (an amber ring round a pale ember) and amber fin tips
@@ -203,11 +208,16 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
           float ring = smoothstep(0.76 - s, 0.76 + s, r) * (1.0 - smoothstep(1.0 - s, 1.0 + s, r)), heart = 1.0 - smoothstep(0.52 - s, 0.52 + s, e);
           float up = step(0.6, vSide.y) * (1.0 - vFoe); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.34, 0.06), ring * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.62), heart * up);
           if (abs(vSide.x) > 0.4 && vFoe < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.29, 0.05), smoothstep(uMark.w - 0.02, uMark.w + 0.02, vBody.y));
+          if (uStrips > 0.0 && abs(vSide.x) > 0.55) {      // (strip lamps after sunset: across the fins, and on the flanks behind the nose)
+            float len1 = uSpan.z - uSpan.y, z1 = vBody.z - uSpan.y, on = stripLamp(uMark.w - vBody.y - 0.34, min(z1 - 0.84 * len1, 0.955 * len1 - z1), 0.11, px) * step(uMark.w, 50.0);
+            on = max(on, stripLamp(vBody.y - 0.12, min(z1 - 0.20 * len1, 0.275 * len1 - z1), 0.12, px)); totalEmissiveRadiance += STRIP_LIT * uStrips * on * (1.0 - 0.8 * vSooty);
+          }
           float sooty = vSooty; ${FAR_SOOT}
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(mix(mix(roughnessFactor + plateSheen, 0.4, bare), 0.05, glassy), 0.05, 1.0), 0.95, sootAt);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(mix(metalnessFactor, 0.85, bare), clear > 0.0 ? 0.0 : 0.75, glassy) * (1.0 - sootAt);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL);
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_LIT);
   };
   mat.customProgramCacheKey = () => 'far-friend';
   return mat;
@@ -219,6 +229,9 @@ export function marksOf(model) {
   return { mark: [m.x, m.z, 0.62], tip: top > 1.8 ? top - (top - 0.8) * 0.24 : 99 };
 }
 
+// (for the aces' second colour: half its wing, where its nose and tail are, and where a fin's cap begins)
+export function spanOf(model, geo) { const P = geo.attributes.position; let x = 0; for (let i = 0; i < P.count; i++) x = Math.max(x, P.getX(i)); return [x, model.paint?.NOSE_Z ?? -10, model.paint?.TAIL_Z ?? 8.5, Math.min(marksOf(model).tip, 6)]; }
+
 const _q = new THREE.Quaternion();
 export class FriendMids {
   constructor(combat, far, max) {
@@ -227,9 +240,9 @@ export class FriendMids {
     const g = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['aHinge', 3], ['aAxis', 3], ['aDrive', 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * s), s));
     this.first = this._mesh(g, [4, 2, 0.6], 99);
   }
-  _mesh(geo, mark, tip, head = null) {
-    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip, scarOf(geo, ...mark), head, this.C.world?.noise), n);
-    geo.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+  _mesh(geo, mark, tip, head = null, casters = geo.userData.casters, span = null) {
+    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip, scarOf(geo, ...mark), head, this.C.world?.noise, casters, span), n);
+    geo.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aCoat', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aCoatNose', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0; m.frustumCulled = false; m.visible = false; this.C.jetMeshes.push(m); this.C.jet.scene.add(m);
     return m;
@@ -238,8 +251,8 @@ export class FriendMids {
   mesh(f, id, eye) {
     const d = f.pos.distanceTo(eye), K = this.kinds[id];
     if (!K) { if (d < ASK && K !== null && !this.job && id) this._begin(id); return null; }
-    if (!K.mesh || d > MID || !f.alive) return null;
-    this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count); ROUND.value = (this.C.now * 17) % (2 * Math.PI);
+    if (!K.mesh || d > (f.craft && f.tint?.coat ? 950 : MID) || !f.alive) return null;          // (a named ace shows his colours from further off: there are never more than two)
+    this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count); this._coat(f.craft ? f.tint : null, K.mesh.geometry.attributes, K.mesh.count); ROUND.value = (this.C.now * 17) % (2 * Math.PI);
     return K.mesh;
   }
   // The unarmed transport of a convoy (`spawnFriends(n, { aircraft: 'transport' })`): a shape made for it, so there is
@@ -254,7 +267,7 @@ export class FriendMids {
       const g = buildEnemyShape('transport', false), n = g.attributes.position.count, c = g.attributes.color, D = new Float32Array(n * 4), X = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { X[i * 3] = 1; if (Math.abs(c.getX(i) - GLASS[0]) + Math.abs(c.getY(i) - GLASS[1]) + Math.abs(c.getZ(i) - GLASS[2]) < 1e-4) D[i * 4 + 3] = 1; }
       g.setAttribute('aHinge', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aAxis', new THREE.BufferAttribute(X, 3)); g.setAttribute('aDrive', new THREE.BufferAttribute(D, 4));
-      this.kinds[id] = { mesh: this._mesh(g, [10.2, 0.5, 1.35], 7.3) }; return;
+      this.kinds[id] = { mesh: this._mesh(g, [10.2, 0.5, 1.35], 7.3, { two: 0.6, y: 1.62, z: -13.0 }) }; return;
     }
     this.kinds[id] = { mesh: null };
     this.job = { id, run: null };
@@ -265,10 +278,15 @@ export class FriendMids {
     try {
       if (!J.run) { J.model = buildAircraft(J.id, { plain: true }); J.run = middle(J.model); return; }
       const until = performance.now() + ms;
-      do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip, J.model.anchors.head ?? J.model.anchors.eye); this.job = null; return; } } while (performance.now() < until);
+      do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip, J.model.anchors.head ?? J.model.anchors.eye, castersOfCraft(J.model.paint, r.value), spanOf(J.model, r.value)); this.job = null; return; } } while (performance.now() < until);
     } catch (err) {
       this.kinds[J.id] = null; this.job = null;          // (it keeps its far-off shape)
     }
+  }
+  // (a named ace's second colour, src/foe-coats.js: sent only when it is not there already)
+  _coat(T, A, i) {
+    const c = T?.coat, a = A.aCoat.array, w = c ? c[3] : 0; if (a[i * 4 + 3] === w && (!w || a[i * 4] === Math.fround(c[0]))) return;
+    for (let k = 0; k < 4; k++) a[i * 4 + k] = c ? c[k] : 0; for (let k = 0; k < 3; k++) A.aCoatNose.array[i * 3 + k] = c ? T.nose[k] : 0; A.aCoat.needsUpdate = A.aCoatNose.needsUpdate = true;
   }
   // What its surfaces are doing: read from how it is turning, as its pilot's stick would have made it turn
   _answer(f, A, i) {
@@ -280,7 +298,7 @@ export class FriendMids {
       s.pitch += (lim(_q.x * k * 1.5) - s.pitch) * e; s.roll += (lim(-_q.z * k * 0.55) - s.roll) * e; s.yaw += (lim(-_q.y * k * 2) - s.yaw) * e;
       s.q.copy(f.quat); s.t = this.C.now;
     }
-    A.setXYZW(i, s.pitch, s.roll, s.yaw, (f.ace ? 4 : 0) + sootOf(f, s)); A.needsUpdate = true;          // (the last: how burnt it is, src/jet-hurt.js, and four more: an enemy ace in this aircraft, src/duels.js, has no friends' badge)
+    A.setXYZW(i, s.pitch, s.roll, s.yaw, (f.ace || f.craft ? 4 : 0) + sootOf(f, s)); A.needsUpdate = true;          // (the last: how burnt it is, src/jet-hurt.js, and four more: an enemy ace in this aircraft, src/duels.js, has no friends' badge)
   }
 }
 

@@ -39,7 +39,7 @@ export class Tape {
     this.clear();
   }
   get bytes() { let n = 0; for (const k in this) if (ArrayBuffer.isView(this[k])) n += this[k].byteLength; return n; }
-  clear() { this.trap = null; this.n = 0; this.head = 0; this.sn = 0; this.shead = 0; this.en = 0; this.ehead = 0; this.time = 0; this.due = 0; this.slowDue = 0; this.kinds.length = 0; this.wrap.set(0, 0, 0); this.sky = null; this.jet = null; this.rn = 0; this.rhead = 0; this.age.fill(1e9); this.cn = 0; this.touch = 0; this.course = null; }
+  clear() { this.holes = []; this.trap = null; this.n = 0; this.head = 0; this.sn = 0; this.shead = 0; this.en = 0; this.ehead = 0; this.time = 0; this.due = 0; this.slowDue = 0; this.kinds.length = 0; this.wrap.set(0, 0, 0); this.sky = null; this.jet = null; this.rn = 0; this.rhead = 0; this.age.fill(1e9); this.cn = 0; this.touch = 0; this.course = null; }
   // the i-th look still held, oldest first, as a place in the ring; the same for the slow looks and the events
   at(i) { return (this.head - this.n + i + N * 2) % N; }
   slowAt(i) { return (this.shead - this.sn + i + SLOW * 2) % SLOW; }

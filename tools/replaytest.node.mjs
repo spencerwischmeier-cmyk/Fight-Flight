@@ -39,6 +39,7 @@ function pilot(flight, combat, inp) {
 
 seed(11);
 const R = rig([51150, 2500, 300]);              // (close to the seam of the wrapped world, so the flight crosses it)
+seed(11);          // (again, now that all is built: three.js takes four of these for the name of every mesh, and one mesh more was another fight)
 const { flight, combat, tape } = R, truth = [], inp = { ...still };
 combat.spawn(3, { kind: 'fighter', distance: 3500 });
 combat.spawnShips([{ kind: 'cargo', x: flight.pos.x, z: flight.pos.z - 9000, heading: 40, speed: 9 }]);

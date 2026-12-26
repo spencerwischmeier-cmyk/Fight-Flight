@@ -69,7 +69,7 @@ const live = list => list.filter(x => x.alive).length;
   M.heavy.close.getMatrixAt(0, m); s.setFromMatrixScale(m);
   check('drawn at true size: scale one, not e.size', Math.abs(s.x - 1) < 1e-5 && Math.abs(s.y - 1) < 1e-5 && Math.abs(s.z - 1) < 1e-5, s.toArray().map(v => v.toFixed(3)).join(' '));
   check('a mesh with nothing in it is not drawn', M.drone.close.visible === false && M.fighter.close.visible === true && c.shards.mesh.visible === false && c.trails.mesh.visible === false && c.ribbons.mesh.visible === false);
-  check('the far-off change comes at 900 m for a fighter and further for a heavy', c.farAt === 900 && c.farAt * KINDS.heavy.size > 1800);
+  check('the far-off change comes at 750 m for a fighter and further for a heavy', c.farAt === 750 && c.farAt * KINDS.heavy.size > 1500);
   const glows = c.sprites.count;
   F.world.shared.uSunDir.value.set(0.9, 0.1, 0.4).normalize(); F.draw();
   const lights = c.sprites.count - glows;
@@ -115,8 +115,9 @@ const live = list => list.filter(x => x.alive).length;
   const F3 = fight(), far = F3.place('fighter', 0, 0, 7000, 180), near = F3.place('fighter', 0, 0, 1000), slow = F3.place('heavy', 400, 0, 7000, 180), small = F3.place('drone', -400, 0, 7000, 180);
   F3.step(1.2);
   check('the burner lights when it has speed to make up, and only on kinds that have one', far.burn > 0.8 && near.burn < 0.1 && slow.burn === 0 && small.burn === 0, `${far.burn.toFixed(2)} / ${near.burn.toFixed(2)}`);
-  near.burn = 1; F3.draw();
+  near.burn = 1; near.pull = 0; F3.draw();
   check('a lit burner close by is a glow in the pipe and a flame behind it', F3.combat.sprites.count === 3 + 4, `${F3.combat.sprites.count} glows`);
+  near.pull = 0.9; F3.draw(); check('and in a hard turn there is vapour over its wings', F3.combat.sprites.count === 3 + 4 + 6, `${F3.combat.sprites.count} glows`); near.pull = 0;
 }
 
 // ---------------------------------------------------------------- hit, shot down, breaking up

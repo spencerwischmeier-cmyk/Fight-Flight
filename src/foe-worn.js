@@ -16,16 +16,26 @@ import { crevices, PAINT_NORMAL } from './foe-paint.js';
 
 // ship: 1 for what floats: it gives back as much of a high sun as the great ships and the aircraft do (`uDay`, src/effects.js), and is not twice as pale as they are
 // back: where along her a ship breaks (z); fall: the foot of what falls over
+// How much of the sun the clouds let through to a place, as the land about it has it (CLOUD_SUN in src/land-worn.js, by the names the fight's paint knows its maps): what stands in a
+// cloud's shade is as dark as its field and its sea. (round 18: a site shone in the dawn on a hill that had no sun)
+export const CLOUD_OVER = /* glsl */`
+#ifdef UNDER_CLOUD
+uniform sampler2D uFarMap; uniform vec3 uFarDrift; uniform float uFarLow;
+float cloudOver(vec2 at, vec3 sun) { vec2 w = textureLod(uFarMap, (at - uFarDrift.xy + sun.xz * ((uFarLow + 350.0) / max(sun.y, 0.0244))) / 65536.0, 0.0).rg; return 1.0 - smoothstep(0.05, 0.55, w.r) * min(0.65 + 1.2 * w.g, 0.90); }
+#else
+float cloudOver(vec2 at, vec3 sun) { return 1.0; }
+#endif`;
 // cast: what stands on it and keeps the sun off the rest, as upright drums [x, z, how wide (radius), how high its top is], five at most; ring: a wall of earth round it
 // [radius, height, from, to (angles)]. No shadow is drawn anywhere: each point looks toward the sun and asks whether one of these is in the way (`sunlit`).
 export const CASTS = 5;
 export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1.2, 0], cast = [], ring = [0, 0, 0, 0]) {
-  const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile;
+  const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile, under = !!far?.uFarMap;
   mat.onBeforeCompile = sh => {
-    base(sh); sh.uniforms.uGrit = { value: noise ?? GREY }; sh.uniforms.uTame = far?.uDay ?? { value: new THREE.Vector2(1, 1) }; sh.uniforms.uShip = { value: ship }; sh.uniforms.uBack = { value: back }; sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uCast = { value: Array.from({ length: CASTS }, (_, i) => new THREE.Vector4(...(cast[i] ?? [0, 0, 0, 0]))) }; sh.uniforms.uRing = { value: new THREE.Vector4(...ring) }; sh.uniforms.uFall = { value: new THREE.Vector3(...fall) };
+    base(sh); if (under) sh.vertexShader = '#define UNDER_CLOUD\n' + sh.vertexShader; sh.uniforms.uGrit = { value: noise ?? GREY }; sh.uniforms.uTame = far?.uDay ?? { value: new THREE.Vector2(1, 1) }; sh.uniforms.uShip = { value: ship }; sh.uniforms.uBack = { value: back }; sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uCast = { value: Array.from({ length: CASTS }, (_, i) => new THREE.Vector4(...(cast[i] ?? [0, 0, 0, 0]))) }; sh.uniforms.uRing = { value: new THREE.Vector4(...ring) }; sh.uniforms.uFall = { value: new THREE.Vector3(...fall) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec2 aNook; attribute vec4 aHurt; varying vec3 vBody, vSide, vPaint; varying vec2 vNook; flat varying vec4 vHurt; uniform float uShip, uBack; uniform vec3 uFall, uSunTo; varying vec3 vSunTo;
+        attribute vec2 aNook; attribute vec4 aHurt; varying vec3 vBody, vSide, vPaint; varying vec2 vNook; flat varying vec4 vHurt; uniform float uShip, uBack; uniform vec3 uFall, uSunTo; varying vec3 vSunTo; varying float vSunAt;
+        ${CLOUD_OVER}
         // what is broken is moved here: a mast over the side, a ship's two halves, what a fire has crumpled on a wrecked site
         void ruin(inout vec3 p, inout vec3 n) {
           float over = floor(aHurt.x * 0.5), burnt = aHurt.x - over * 2.0; bool falls = abs(aNook.x) > 1.5;
@@ -40,10 +50,10 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
         #else
         vSunTo = transpose(mat3(modelMatrix)) * uSunTo;
         #endif`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = ruined; vBody = position; vSide = normal; vPaint = color.rgb; vNook = vec2(abs(aNook.x) - (abs(aNook.x) > 1.5 ? 2.0 : 0.0), aNook.y); vHurt = vec4(aHurt.x - floor(aHurt.x * 0.5) * 2.0, aHurt.yzw);');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = ruined; vBody = position; vSide = normal; vPaint = color.rgb; vNook = vec2(abs(aNook.x) - (abs(aNook.x) > 1.5 ? 2.0 : 0.0), aNook.y); vHurt = vec4(aHurt.x - floor(aHurt.x * 0.5) * 2.0, aHurt.yzw);\n vSunAt = uShip < 0.5 ? 1.0 - aHurt.w : 1.0;\n#ifdef USE_INSTANCING\n vSunAt *= cloudOver(instanceMatrix[3].xz, uSunTo);\n#endif');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vBody, vSide, vPaint; varying vec2 vNook; flat varying vec4 vHurt; uniform sampler2D uGrit; uniform vec2 uTame; uniform float uShip; uniform vec4 uCast[${CASTS}], uRing; varying vec3 vSunTo; float sunlit = 1.0, swells = 0.0, sheen = 0.0, glass = 0.0;
+        varying vec3 vBody, vSide, vPaint; varying vec2 vNook; flat varying vec4 vHurt; uniform sampler2D uGrit; uniform vec2 uTame; uniform float uShip; uniform vec4 uCast[${CASTS}], uRing; varying vec3 vSunTo; varying float vSunAt; float sunlit = 1.0, swells = 0.0, sheen = 0.0, glass = 0.0;
         float seam(float d, float w, float px) { float h = max(w, px * 1.2); return w / h * (1.0 - smoothstep(h * 0.45, h * 0.95, abs(d))); }
         float mote(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
         float near0(float x, float every) { return (0.5 - abs(fract(x / every) - 0.5)) * every; }      // (metres to the nearest of lines so far apart)`)
@@ -118,6 +128,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
             float hole = 1.0 - smoothstep(1.35, 1.5 + px, d), lip = (1.0 - smoothstep(1.6, 2.4 + px, d)) * (1.0 - hole) * smoothstep(0.40, 0.70, texture2D(uGrit, on * 0.12 + at * 0.7).r); col = mix(col, col * vec3(0.10, 0.085, 0.075), 1.0 - smoothstep(0.7, 2.6, soot)); col = mix(col, vec3(0.13, 0.11, 0.095), lip * 0.6); col = mix(col, vec3(0.004), hole);
             swells *= 1.0 - lip; swells += lip * 0.05; sheen = mix(sheen, 0.2, max(hole, lip)); glass *= 1.0 - hole; totalEmissiveRadiance += vec3(0.70, 0.13, 0.012) * hole * smoothstep(0.46, 0.66, b.r * 0.7 + e.g * 0.3) * (1.0 - smoothstep(0.0, 1.3, d)); }
           // what stands between here and the sun
+          sunlit = vSunAt;
           if (uCast[0].z > 0.0 && (dot(n, vSunTo) > 0.0 || kind < 1.5 && kind > 0.5)) {          // (what faces away from the sun need not ask; a net is lit through)
             float level = max(length(vSunTo.xz), 1e-3), rise = max(vSunTo.y, 0.0) / level, low0 = uShip < 0.5 && vHurt.x > 0.54 ? 0.45 : 1.0; vec2 to = vSunTo.xz / level, p = vBody.xz; bool ground0 = kind > 1.5 && kind < 3.5 || kind > 6.5;
             if (uRing.y > 0.0 && dot(p, p) < uRing.x * uRing.x) { float h = dot(p, to), t = sqrt(max(h * h - dot(p, p) + uRing.x * uRing.x, 0.0)) - h; vec2 q = p + to * t; float way = atan(q.x, q.y); way += way < 0.0 ? 6.2832 : 0.0;

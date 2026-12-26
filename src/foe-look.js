@@ -4,9 +4,11 @@
 // is worked out in the shader, so there is no picture to load and no more to draw. The far shapes keep the plain material.
 import * as THREE from 'three';
 import { withFar } from './effects.js';
+import { game } from './game.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
-import { PAINT_VERT_PARS, PAINT_VERT, PAINT_PARS, PAINT_COLOR, PAINT_ROUGH, PAINT_METAL, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
+import { PAINT_VERT_PARS, PAINT_VERT, PAINT_PARS, PAINT_COLOR, PAINT_ROUGH, PAINT_METAL, PAINT_NORMAL, paintUniforms, LOOKS, STRIP } from './foe-paint.js';
 import { enemyAnchors, dimNook } from './enemy-shapes.js';
+import { shadeUniforms, SHADE_VERT, SHADE_PARS, SHADE_LIT } from './foe-shade.js';
 
 // Where the badge goes on a shape: a little over half way out along the wing, in the middle of what is wing there.
 export function badgeOf(geo) {
@@ -25,34 +27,46 @@ export function badgeOf(geo) {
   return best ?? [0, 0, 0.001];
 }
 
-export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', noise = null) {
+export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', noise = null, casters = null) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.12 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    Object.assign(sh.uniforms, paintUniforms(kind, noise)); sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
+    Object.assign(sh.uniforms, paintUniforms(kind, noise), shadeUniforms(casters)); sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; { const A = enemyAnchors(kind), F = A.finTop ?? A.finTops?.[0], c = LOOKS[kind]?.flash; sh.uniforms.uFin = { value: new THREE.Vector4(...(c ?? [0, 0, 0]), F && c ? F.y : 1e3) }; } sh.uniforms.uStrips = far?.uStrips ?? { value: 0 }; sh.uniforms.uStripAt = { value: [0, 1].map(i => new THREE.Vector3(...(LOOKS[kind]?.strips?.[i] ?? [0, 1, -1]))) }; sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; attribute vec2 aMove; attribute vec4 aStick;' + PAINT_VERT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; attribute vec2 aMove; attribute vec4 aStick; uniform vec3 uSunTo; varying vec3 vSunTo;' + PAINT_VERT_PARS)
       // (aStick: rolling, pulling, how burnt it is, and how many weapons still hang on it with the heat of its engines after the point)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vBody = vec4(position, aStick.z); vSide = normal; vPaint = color.rgb; vHeat = fract(aStick.w); transformed.y += dot(aMove, aStick.xy); ${PAINT_VERT}
+        vBody = vec4(position, aStick.z); vSide = normal; vPaint = color.rgb; vHeat = fract(aStick.w); transformed.y += dot(aMove, aStick.xy); ${PAINT_VERT}${SHADE_VERT}
         if (floor(aSkin.w / 8.0) > floor(aStick.w)) transformed = vec3(0.0);      // (a missile that has gone: nothing of it is left to draw)`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; uniform vec3 uBadge; float glassy; float bare; float sootAt = 0.0;' + PAINT_PARS + FAR_SOOT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; uniform vec3 uBadge; uniform vec4 uFin; uniform vec3 uStripAt[2]; float glassy; float bare; float sootAt = 0.0;' + PAINT_PARS + FAR_SOOT_PARS + SHADE_PARS + STRIP)
       .replace('#include <color_fragment>', `#include <color_fragment>
         glassy = step(vNook.y, -0.5) * step(-1.5, vNook.y) * step(vSkin.w, 1.5); bare = step(vNook.y, -1.5) + step(1.5, vSkin.w) * step(vNook.y, -0.5);
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
+          if (px < 0.5 && dot(vSide, vSunTo) > 0.0) sunlit = 1.0 - shaded(vBody.xyz, vSunTo, px);
           ${PAINT_COLOR}
           vec2 m = (vec2(abs(vBody.x), vBody.z) - uBadge.xy) / uBadge.z; float s = px / uBadge.z, r = length(m), up = step(0.55, vSide.y) * step(1.15, vSkin.z);      // (not on a brace under the wing)
          
           float disc = 1.0 - smoothstep(1.0 - s, 1.0 + s, r), bar = (1.0 - smoothstep(0.2 - s, 0.2 + s, abs(m.y + m.x * 0.35))) * smoothstep(0.16 - s, 0.16 + s, abs(m.x)) * (1.0 - smoothstep(0.74 - s, 0.74 + s, abs(m.x)));
           float left = 0.55 + 0.45 * smoothstep(0.34, 0.5, texture2D(uGrit, vBody.xz * 0.27).r);      // (stencilled, and worn through in places)
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.032, 0.038), disc * up * 0.85 * left); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.38, 0.33), bar * up * left);
+          if (vBody.y > uFin.w - 1.6 && abs(vSide.x) > 0.6 && vSkin.w > 0.5 && vSkin.w < 1.5) {      // (the unit's band round the top of a fin)
+            float at = uFin.w - vBody.y + (vBody.z - 7.0) * 0.12 * step(uFin.w, 5.0), e2 = px * 0.6 + 0.008, wash = dot(diffuseColor.rgb, vec3(0.333)) / max(dot(uCamoA.rgb + uCamoB.rgb, vec3(0.1667)), 0.01);
+            float band = smoothstep(0.42 - e2, 0.42 + e2, at) * (1.0 - smoothstep(0.92 - e2, 0.92 + e2, at)), line = smoothstep(0.98 - e2, 0.98 + e2, at) * (1.0 - smoothstep(1.05 - e2, 1.05 + e2, at)) * (0.07 / (0.07 + e2 * 0.5));
+            diffuseColor.rgb = mix(diffuseColor.rgb, uFin.rgb * clamp(wash, 0.5, 1.5), band * (0.72 + 0.28 * left)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.35, 0.31), line * left);
+          }
+          if (uStrips > 0.0 && abs(vSide.x) > 0.55 && glassy < 0.5 && bare < 0.5) {      // (after sunset)
+            float lit2 = 0.0; if (vSkin.w < 0.5) for (int i = 0; i < 2; i++) lit2 = max(lit2, stripLamp(vBody.y - uStripAt[i].x, min(vBody.z - uStripAt[i].y, uStripAt[i].z - vBody.z), 0.13, px) * step(0.5, vSkin.z));
+            else if (vSkin.w < 1.5) lit2 = stripLamp(uFin.w - vBody.y - 1.32, min(vSkin.x - 0.34, 0.74 - vSkin.x) * vSkin.z, 0.12, px);
+            totalEmissiveRadiance += STRIP_LIT * uStrips * lit2 * (1.0 - 0.8 * vBody.w); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.18, 0.12), lit2);
+          }
           float sooty = glassy > 0.5 ? 0.0 : vBody.w; ${FAR_SOOT}
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + PAINT_ROUGH + ' roughnessFactor = mix(roughnessFactor, 0.95, sootAt);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PAINT_METAL + ' metalnessFactor *= 1.0 - sootAt;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL);
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_LIT);
   };
   mat.customProgramCacheKey = () => 'far-foe';
   return mat;
@@ -61,7 +75,7 @@ export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', 
 // Put it on the fight's close meshes: { kind: { close, far } }
 export function dressFoes(meshes, far, noise = null) {
   for (const k in meshes) {
-    const m = meshes[k].close; const b = badgeOf(m.geometry); m.material = foeMaterial(far, b, scarOf(m.geometry, ...b), k, noise);
+    const m = meshes[k].close; const b = badgeOf(m.geometry); m.material = foeMaterial(far, b, scarOf(m.geometry, ...b), k, noise, m.geometry.userData.casters);
     m.geometry.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 4), 4).setUsage(THREE.DynamicDrawUsage));
   }
   return meshes;
@@ -99,6 +113,8 @@ export function nextRail(e, out) {
   if (!R || !n) return out.copy(e.pos).addScaledVector(_up, -0.9);
   return out.fromArray(R[n - 1]).applyQuaternion(e.quat).add(e.pos);
 }
+// The strip lamps on their skins (and the friends'): lit when the sun has gone, not by a grey noon, though the other lamps are.
+export function stripLamps(far, lamps) { if (far?.uStrips) far.uStrips.value = lamps && ['dusk', 'night'].includes(game.scenery?.sky ?? 'dusk') ? 1 : 0; }
 const _up = new THREE.Vector3(0, 1, 0);
 
 // Aircraft of the player's own kinds that a pair of the other side's fighters may fly in free flight, in their own dark paint (as a named

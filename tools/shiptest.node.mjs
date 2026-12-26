@@ -63,7 +63,7 @@ function fight(level = 'normal') {
   const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   const fleet = new Fleet({});
   fleet.mesh.escort.material.onBeforeCompile(sh);
-  check('the hull below the water is not drawn', sh.fragmentShader.split('if (vFarWorld.y < 0.0) discard;').length === 2 && sh.fragmentShader.includes('varying vec3 vFarWorld;') && sh.vertexShader.includes('vFarWorld = (modelMatrix * farPos).xyz;') && fleet.meshes.length === 5);          // (two hulls, the escorts' gun houses and barrels, the wakes)
+  check('the hull below the water is not drawn', sh.fragmentShader.split('if (vFarWorld.y < 0.0) discard;').length === 2 && sh.fragmentShader.includes('varying vec3 vFarWorld;') && sh.vertexShader.includes('vFarWorld = (modelMatrix * farPos).xyz;') && fleet.meshes.length === 6);          // (two hulls, the boxes one of them loses, the escorts' gun houses and barrels, the wakes)
   check('a skim costs nothing, a hard hit armour, a dive the jet', crashDamage(0) === 0 && crashDamage(CRASH.skim - 1) === 0 && crashDamage(CRASH.skim) > 0 && crashDamage(60) > crashDamage(40) && crashDamage(60) < 100 && crashDamage(CRASH.fatal) === 100, `${crashDamage(30)} / ${crashDamage(60)} / ${crashDamage(85)} at 30 / 60 / 85 m/s`);
   const u0 = upgradeEffects(null), u3 = upgradeEffects({ engine: 3, agility: 3, armour: 3, missiles: 3, flares: 3 }), odd = upgradeEffects({ armour: 9, missiles: -2, flares: 'x' });
   check('no upgrades changes nothing', u0.hit === 1 && u0.ammo === 60 && u0.reload === 1 && u0.flareCount === 3 && u0.extra === 0);

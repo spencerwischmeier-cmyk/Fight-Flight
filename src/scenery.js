@@ -1754,7 +1754,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
 
   game.scenery = {
     // x, z: the middle; radius: half the square it sits in (sea included); land: how far the land itself reaches
-    islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, radius: s.radius, land: s.land ?? landReach(s), peak: s.peak })),
+    islands: islands.map(s => ({ name: s.name, kind: s.kind, x: s.x, z: s.z, radius: s.radius, n: s.n, land: s.land ?? landReach(s), peak: s.peak })),
     ships: [], pictures,                                  // none yet; what the land's shader reads of each island (land-worn.js), for the tools
     heightAt: solid,                                      // metres of ground above the sea at (x, z); 0 over water. With a height as well, (x, z, y), an arch counts for what is inside it
     // is there land, or an arch, in the way between two points?

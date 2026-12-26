@@ -7,7 +7,7 @@ import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY,
 import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, apart } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
-import { steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, cookOff, surfaceFires } from './hits-surface.js';
+import { goes, steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, cookOff, surfaceFires } from './hits-surface.js';
 import { Chutes, getsOut } from './chutes.js';
 import { Ends, scrapGeometry } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
 import { Scars } from './scars.js';
@@ -33,8 +33,9 @@ import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
 import { friendCoat } from './paint-coats.js';
+import { noteShip } from './foe-marks.js';
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
-import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
+import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks, stripLamps } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -50,7 +51,7 @@ const MAX_ENEMIES = 16, MAX_MISSILES = 30;      // room for a swarm of drones, a
 const FLOOR = 40;               // flight.js holds the jet this far above the sea or the land
 const FOE_HIT = 8;              // a ship's or a bomber's round within this of the jet has hit it (m)
 const SITE_SEEN = 9000;         // the target picker leaves out ground targets further off than this (m)
-const FAR_JET = 900;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
+const FAR_JET = 750;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
 const MAX_BITS = 64;            // pieces of broken aircraft in the air at once
 const COVER = 3500;             // "Cover me": a friend goes for an enemy jet this close to the player, behind or abeam
 const MAX_FRIENDS = 4;          // friendly aircraft in the sky at once
@@ -291,7 +292,7 @@ export class Combat {
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
     this.parts = Array.from({ length: 300 }, () => new Puff()); this.partAt = 0;
 
-    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uSunTo ??= world.shared?.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
+    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uStrips ??= { value: 0 }; far.uSunTo ??= world.shared?.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
     // Each kind of enemy has a shape of its own (src/enemy-shapes.js), in true metres, with its paint in the
     // shape's own colours: one instanced mesh for the close shape and one for the far-off one, a kind. A mesh
     // with nothing in it is not drawn at all. The one colour a jet is free to be anything: a flash when it is
@@ -391,7 +392,7 @@ export class Combat {
     this.wave = 0; this.waveTimer = 3;
   }
   // Clear away the pieces of broken aircraft.
-  _sweep() { this.chutes.clear(); this.ends.clear(); this.scars.clear(); for (const b of this.bits) if (b.alive) { b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1; } }
+  _sweep() { this.fleet.spill.clear(); this.chutes.clear(); this.ends.clear(); this.scars.clear(); for (const b of this.bits) if (b.alive) { b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1; } }
   // A jet's smoke and wingtip trails, let go (what is in the air fades out by itself).
   _trailsOff(e) { const T = this.trails; T.close(e.trail); T.close(e.vapL); T.close(e.vapR); e.trail = e.vapL = e.vapR = -1; e.trailLv = 0; }
 
@@ -2170,7 +2171,7 @@ export class Combat {
       if (g && Number.isFinite(g.x) && Number.isFinite(g.z)) { e.hasGoal = true; e.gx = g.x; e.gz = g.z; e.reach = g.reach > 0 ? g.reach : 400; }
       e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
       e.pos.set(x, k.deck, z); e.vel.copy(e.fwd).multiplyScalar(e.speed);
-      out.push(e); made[made.length - 1] = e;
+      out.push(e); made[made.length - 1] = e; noteShip(this, e);          // foes: (for the replay: she comes whole) end foes
     }
     // a ship told to follow another (follow: that ship's place in this list) keeps the station it was put down in:
     // so far astern of it and so far out to one side
@@ -2430,6 +2431,7 @@ export class Combat {
   // to begin with), and what is left stays as a wreck.
   _burning(e, dt) {
     e.sink = Math.max(0, e.sink - dt);          // (the fire and its smoke are drawn from this: hits-surface.js, surfaceFires)
+    goes(e, e.k.burn - e.sink, dt);
     if (e.pops > 0 && (e.timer -= dt) <= 0) { e.pops--; e.timer = (e.k.chain ? 0.45 : 0.3) + Math.random() * 0.8 + (e.pops === 0 ? 0 : e.pops === 1 ? 0.6 : 0); cookOff(this, e); }
   }
 
@@ -2460,7 +2462,7 @@ export class Combat {
     const two = e.side * e.bank > 0 && e.kind !== 'breaker';
     e.down = (t * t * 45 + 1.6 * lean) * SHIP_SCALE; e.list = e.side * (0.16 * lean + (two ? 0.3 : 0.45) * t); e.trim = e.bank * (two ? 0.02 * lean + 0.03 * t : 0.05 * lean + 0.3 * t * (2 - t));
     if (two && e.hp <= 0 && past >= SINK / 3 && past - dt < SINK / 3) { _c.copy(e.pos).setY(7); this.explode(_c, 1.7); for (let i = 0; i < 5; i++) this._spawn('spout', _c, rnd(24), 30 + 6 * i, rnd(24), 2.2, 6, 20); }          // (her back goes)
-    e.speed *= Math.exp(-dt * 0.35);
+    goes(e, past, dt); e.speed *= Math.exp(-dt * 0.35);
     e.pos.x += e.fwd.x * e.speed * dt; e.pos.z += e.fwd.z * e.speed * dt;
     // the sea closes over her: it boils white along the end that is going under, and where she has broken
     if (t > 0.05 && dt > 0 && (e.smokeT -= dt) <= 0 && e.pos.distanceToSquared(this.player.pos) < 36e6) {
@@ -2692,6 +2694,15 @@ export class Combat {
         this.ends.burns(S, e, d, now);          // (a wreck on its way down)
         continue;
       }
+      // foes: a hard turn close by wrings the water out of the air over its wings: a torn white sheet that comes and goes, gone the moment it eases (round 18)
+      if (e.pull > 0.4 && d < 1100 && (e.k.burner || e.craft) && A.wingtips) {
+        const k = clamp((e.pull - 0.4) * 2.4, 0, 1) * clamp((1100 - d) / 300, 0, 1);
+        for (let s = 0; s < 6; s++) {
+          const T = A.wingtips[s & 1], f = 0.24 + 0.21 * (s >> 1), j = Math.sin(now * 31 + s * 2.4 + e.orbit * 9), wet = clamp(0.62 + 0.38 * j + 0.3 * Math.sin(now * 7.3 + s + e.orbit), 0, 1);
+          S.add(placeOf(_b.set(T.x * f, T.y * f + 0.5 - 0.1 * (s >> 1), T.z * f + 0.9 + 0.35 * j), e.quat, e.pos, _a), (1.75 - 0.3 * (s >> 1)) * (0.85 + 0.25 * wet), 0, 0, 0, 0.27 * k * wet, s * 0.37 + e.orbit + Math.floor(now * 13) * 0.21, 5, 1.05); S.streak(-e.fwd.x * 2.7, -e.fwd.y * 2.7, -e.fwd.z * 2.7);
+        }
+      }
+      // end foes
       // the engines, seen from behind: a dull glow in each pipe when cruising, white-hot with a flame out behind
       // when the burner is lit. Far off, one spark for the jet that keeps a pixel or so of size.
       const behind = clamp(0.25 + _b.subVectors(e.pos, cam).dot(e.fwd) / Math.max(d, 1), 0, 1), b = e.burn, glow = 0.55 + 0.45 * behind;
@@ -2823,11 +2834,11 @@ export class Combat {
     }
     B.finish(warm); this.chutes.draw(now, warm); this.ends.draw(warm, this.laid); this.scars.draw(now, warm);
     this.fleet.begin();
-    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e); }
-    this.fleet.finish();
+    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) { this.fleet.add(e); this.fleet.spill.see(e, this.now); } }
+    this.fleet.finish(this);
     this.outposts.begin();
     for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e); }
-    this.outposts.finish();
+    this.outposts.finish(this.player.pos);
     this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
     this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.station.draw(camera); this.carrier.draw(camera, now, warm); this.breakers.draw(now);          // foes: end foes
@@ -2837,7 +2848,8 @@ export class Combat {
     S.begin(); S.look(camera, this.world.height || 500); this.fireLight.begin(camera.position);
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
     // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
-    const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
+    const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3; stripLamps(this.jet.far, dusk);          // foes: end foes
+   
     // (foes: against a noon sky a burner is a short pale spear with its bright knots; the long orange sheath is for dusk and night: by day, laid over blue, it came out pink)
     if (this.plume) { this.plume.begin(now, dusk ? 1 : 0.5); this.plumeDay = !dusk; const K = this.plume.mesh.material.uniforms?.uKind?.value, N = this.plumeNight ??= K?.clone(); if (K) { if (dusk) K.copy(N); else K.set(1.35, 0.06, 0, 0.38); } }
     this._drawJets(S, cam, now, dusk);

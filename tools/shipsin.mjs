@@ -74,7 +74,7 @@ function drawn(m) {
 // before each picture: v.ship places the carrier, v.does (a line of JavaScript with C, G) does anything else to the fight
 export default function prepare({ scene, world, atmo, cam, v, time }) {
   if (!fight) {
-    const flight = new Flight({ pitch: 0 }), far = game.jet.far; far.uHaze = { value: new THREE.Color() }; far.uSmoke = { value: new THREE.Vector3() }; far.uDay = gives;
+    const flight = new Flight({ pitch: 0 }), far = game.jet.far; far.uHaze = { value: new THREE.Color() }; far.uSmoke = { value: new THREE.Vector3() }; far.uDay = gives; far.uSunTo = light.uSunTo; { const L = scene.children.find(o => o.material?.uniforms?.uWeather && o.material.uniforms.uDrift)?.material.uniforms; if (L) Object.assign(far, { uFarMap: L.uWeather, uFarDrift: L.uDrift, uFarSun: light.uSunTo, uFarLow: { value: 1400 }, uFarBelow: { value: new THREE.Vector3() } }); }
     const jet = { far, paint: { map: null, orm: null }, scene: new THREE.Scene() };
     fight = new Combat({ jet, world: { noise: world.noise ?? null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } } }, flight }); Object.assign(game, { flight, combat: fight }); put = jet.scene; fight.setPlume(buildPlume({ kind: 'classic', count: 24 }));
   }
@@ -83,8 +83,9 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
   game.jet.sun = { color: { r: e[0], g: e[1], b: e[2] }, intensity: 1 }; if (game.carrier?.close?.u?.uSunDir) game.carrier.close.u.uSunDir.value.copy(atmo.sunDir);          // (DECK's close-up lights itself: the same sun)
   light.uSunTo.value.copy(atmo.sunDir); light.uSunIs.value.set(e[0], e[1], e[2]); light.uUp.value.set(a[0], a[1], a[2]).multiplyScalar(env); light.uDown.value.set(h[0] * 0.25 + 0.01, h[1] * 0.3 + 0.02, h[2] * 0.35 + 0.03).multiplyScalar(env * 0.6);
   { const G = gradeFor(v.sky ?? 'dusk'); gives.value.fromArray(G.day).multiplyScalar(G.others ?? 0.8); }          // (aircraft give back less of a high sun: src/effects.js, `uDay`)
+  if (fight.outposts?.earth) fight.outposts.earth.land = scene.children.find(o => o.material?.uniforms?.uSunLow && o.material.uniforms.uFill)?.material.uniforms ?? null;          // (the ground round a site takes the land's own light)
   if (v.does) new Function('C', 'G', 'THREE', v.does)(fight, game, THREE);
-  fight.player.pos.copy(cam.position); fight.lights = v.lights ?? (e[0] + e[1] < 1.2);
+  fight.player.pos.copy(cam.position); fight.lights = v.lights ?? (e[0] + e[1] < 1.2 || v.sky === 'night' || v.sky === 'dusk');
   if (v.ship) { fight.carrier ?? 0; game.carrier.place(v.ship); game.carrier.speed = v.ship.speed ?? 12; }
   if (v.ship) game.carrier.draw(cam, time); v.then && new Function('C', 'G', 'cam', 't', v.then)(fight, game, cam, time);
   scene.children.filter(o => o.userData.ship).forEach(o => scene.remove(o));
