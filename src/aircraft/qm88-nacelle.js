@@ -85,11 +85,13 @@ export function nacelle({ sign, far }) {
   skin.push(...halves([R(END_Z, 0.034), R(END_Z - 0.03, 0.05), R(END_Z - 0.05, 0.12)], hot, null, 0, [0, 0, 1]));
   // (it runs up to the two pipes and no further: one square a pipe, cut to the pipe's round, so that looking up a pipe nothing stands in it)
   const e = sec(END_Z), w = e.hw - 0.1, h = e.hh - 0.1, M = 20, z = END_Z - 0.05;
+  // (how far from a pipe's middle to the wall's edge, which has the trunk's own round corners: a square one stood out through them, a ragged hat over each pipe: round 19)
+  const q = e.rc - 0.1, round = (c, s, y) => { let a = 0.3, b = 1.4; for (let i = 0; i < 14; i++) { const r = (a + b) / 2, dx = Math.max(0, Math.abs(c * r) - w + q), dy = Math.max(0, Math.abs(y + s * r - e.cy) - h + q); if (Math.hypot(dx, dy) < q) a = r; else b = r; } return a; };
   for (const [i, y] of PIPE_Y.entries()) {
     const y0 = i ? e.cy - h : (PIPE_Y[0] + PIPE_Y[1]) / 2, y1 = i ? (PIPE_Y[0] + PIPE_Y[1]) / 2 : e.cy + h, edge = [], hole = [], gap = [];
     const turns = [...Array.from({ length: M + 1 }, (_, k) => 2 * Math.PI * k / M), ...[y0, y1].flatMap(q => [1, -1].map(k => (Math.atan2(q - y, k * w) + 2 * Math.PI) % (2 * Math.PI)))].sort((p, q) => p - q);      // (its four corners among them)
     for (const a of turns) {
-      const c = Math.cos(a), s = Math.sin(a), r = Math.max(0.47, Math.min(w / Math.max(1e-6, Math.abs(c)), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
+      const c = Math.cos(a), s = Math.sin(a), r = Math.max(0.47, Math.min(round(c, s, y), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
       edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.418), y + s * 0.418, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.508), y + s * 0.508, z + 0.012]);
     }
     skin.push(K.surface([edge, hole], hot(!i), [0, 0, 1])); dark.push(K.surface([gap, hole.map(p => [p[0], p[1], z + 0.012])], DARK_UV, [0, 0, 1]));
