@@ -58,6 +58,8 @@ const wingAt = sign => { const at = F.sections(sign, SECTIONS.map(([x, a, b, t])
 const LE = x => wingAt(1)(x).le[2], TE = x => wingAt(1)(x).te[2], SPLIT = 5.72;
 const FLAP = { a: 2.75, b: 5.62, frac: st => 1 - lerp(1.15, 0.86, (st.s - 2.75) / 2.87) / K.chordOf(st) }, AIL = { a: 5.82, b: 7.36, frac: st => 1 - lerp(0.84, 0.66, (st.s - 5.82) / 1.54) / K.chordOf(st) };
 
+const HINGE = x => { const st = wingAt(1)(x); return lerp(st.le[2], st.te[2], FLAP.frac(st)); };
+
 // ---- tails
 const CANT = 12 * DEG, FIN = { x: 1.72, y: 1.08, h: 2.95 }, FINS = [[0, 4.35, 8.75, 0.05], [FIN.h, 7.25, 9.15, 0.034]], RUDDER = { a: 0.42, b: 2.42 };
 const finAt = sign => { const at = F.finSections(sign, [FIN.x, FIN.y], CANT, FINS); return Object.assign(tipped(at, FIN.h, { run: 0.32, lead: 0.5, trail: 0.05, round: false }), { normal: at.normal, up: at.up }); };
@@ -201,7 +203,36 @@ export function* steps({ far = false } = {}) {
     TAIL: [[FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0]], tailFull: [[4.2, -0.2], [FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0], [8.9, -0.2]],
     finMark: { x: 6.9, y: 1.45, sx: 6.7, sy: 0.7, rx: 7.65, ry: 2.35 },
     soot: [[N.PIPE_X, 9.6], [-N.PIPE_X, 9.6]], mark: { x: 5.0, z: 3.0, tx: 5.0, tz: 3.1 }, well: CAN.well(-7.35, -4.7),
-    more: [],
+    // what the skin is made of, for the painter: the hot aprons, a radar nose, dielectric caps on the fins, walkways, and where each vent dirties what lies behind it
+    radome: -9.12,
+    zones: [
+      { kind: 'titanium', on: 'both', pts: [[0.98, 8.98], [2.28, 8.98], [2.28, 9.74], [0.98, 9.74]], from: [N.PIPE_X, 9.8] },
+      { kind: 'radome', on: 'fin', pts: [[6.86, 2.58], [7.22, FIN.h], [9.15, FIN.h], [9.1, 2.58]] },
+      { kind: 'walk', on: 'top', pts: [[2.62, 0.6], [3.35, 0.9], [3.35, 4.9], [2.62, 4.9]] },
+      { kind: 'walk', on: 'top', pts: [[1.06, 1.7], [1.4, 1.7], [1.4, 4.9], [1.06, 4.9]] },
+      { kind: 'steel', on: 'bottom', mirror: false, pts: [[-0.82, -8.75], [-0.44, -8.75], [-0.44, -7.9], [-0.82, -7.9]] },
+      { kind: 'soot', on: 'bottom', mirror: false, pts: [[-0.86, -8.0], [-0.4, -8.0], [-0.34, -5.4], [-0.92, -5.4]], from: [-0.62, -8.4] },
+      { kind: 'fill', on: 'both', pts: [[1.0, 6.25], [2.36, 6.25], [2.36, 6.3], [1.0, 6.3]] },
+    ],
+    vents: [[1.3, 5.95, 'top', 0.36], [0, 5.1, 'top', 0.6], [1.84, -0.5, 'top', 0.8], [1.62, 3.1, 'top', 0.2], [1.5, 3.7, 'bottom', 0.1], [1.9, 6.9, 'bottom', 0.12], [0.5, -5.6, 'bottom', 0.1], [4.1, 2.6, 'bottom', 0.08]],
+    more: [
+      // the nacelles: joints round them, the engines' doors, and small doors in rows (their walls take the same lines: wallUv)
+      ...[-2.62, -0.72, 0.92, 2.42, 4.35, 8.05].map(z => ({ pts: [[N.inner(z), z], [N.outer(z), z]], mirror: true })),
+      ...[[1.1, 4.5, 2.3, 6.1], [1.1, 6.4, 2.28, 7.9], [1.9, 2.62, 2.32, 3.3], [1.9, 3.42, 2.32, 4.15], [1.5, 1.15, 1.95, 1.62], [2.05, 1.1, 2.38, 2.2], [1.1, -0.5, 1.45, 0.5], [2.05, -0.45, 2.36, 0.15], [2.05, 0.3, 2.36, 0.78], [1.48, 8.2, 1.95, 8.75], [1.45, -0.55, 1.95, -0.2]].map(([a, b, c, d]) => ({ pts: [[a, b], [c, b], [c, d], [a, d]], closed: true, mirror: true })),
+      // the spine and the roof of the tunnel
+      { pts: [[0.47, -2.4], [0.47, 8.6]], mirror: true }, { pts: [[0.8, -2.2], [0.8, 8.8]], mirror: true },
+      ...[-2.4, -0.9, 0.6, 4.1, 5.6, 7.1, 8.6].map(z => ({ pts: [[-0.8, z], [0.8, z]] })),
+      { pts: [[-0.44, 1.3], [0.44, 1.3], [0.44, 3.3], [-0.44, 3.3]], closed: true },
+      { pts: [[0.12, -0.6], [0.4, -0.6], [0.4, 0.2], [0.12, 0.2]], closed: true, mirror: true },
+      // the nose: the radar's joint, avionics doors either side, the refuelling door ahead of the windscreen
+      ...[-9.12, -8.0, -4.75, -3.6].map(z => ({ pts: [[-BODY.fus(z).w, z], [BODY.fus(z).w, z]] })),
+      ...[[0.62, -7.9, 0.86, -7.1], [0.98, -4.6, 1.1, -3.75], [0.3, -4.0, 0.7, -3.0]].map(([a, b, c, d]) => ({ pts: [[a, b], [c, b], [c, d], [a, d]], closed: true, mirror: true })),
+      { pts: [[-0.14, -9.0], [0.14, -9.0], [0.14, -8.2], [-0.14, -8.2]], closed: true },
+      // the wing: the slat's back edge, two spoilers ahead of the flap, tank doors, the flap's and aileron's hinge
+      { pts: drawn([[3.35, LE(3.35) + 0.8], [7.3, LE(7.3) + 0.36]]), mirror: true },
+      ...[[2.95, 4.0], [4.15, 5.35]].map(([a, b]) => ({ pts: [[a, HINGE(a) - 0.75], [b, HINGE(b) - 0.68], [b, HINGE(b) - 0.08], [a, HINGE(a) - 0.08]], closed: true, mirror: true })),
+      ...[[3.5, 1.6], [4.5, 2.4], [5.5, 3.1], [3.5, 3.2]].map(([x, z]) => ({ pts: [[x, z], [x + 0.55, z + 0.08], [x + 0.55, z + 0.5], [x, z + 0.42]], closed: true, mirror: true })),
+    ],
   };
   return out;
 }
