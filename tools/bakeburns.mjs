@@ -1,4 +1,4 @@
-// Finds where water runs on the worn islands and draws its line into their pictures (art/worn-<island>.webp -> art/burn-<island>.webp), once, on the build machine:
+// Finds where water runs on the worn islands and draws its line into their pictures (art/worn-<island>.webp -> art/brook-<island>.webp), once, on the build machine:
 // (what the baker of the land wrote, without the burns, is kept in tools/land/; if bakeland.mjs is run again its new art/worn-<island>.webp is taken: move it there afterwards)
 //   node tools/bakeburns.mjs [island ...]      (about half a minute; after tools/bakeland.mjs, if that is run again)
 // Every point drains to the sea (tools/bakeburns.py); where enough comes together there is a burn. Its line is written into the picture's b, which says hollow or spur:
@@ -14,6 +14,6 @@ for (const name of want.length ? want : ['Harrow', 'Stonewake', 'Kiln Head', 'Cl
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = heightAt(all, s.x - s.radius + (i + 0.5) * cell, s.z - s.radius + (j + 0.5) * cell);
   writeFileSync(dir + 'h.bin', h);
   const slug = name.toLowerCase().replace(/\W+/g, '-');
-  spawnSync('python3', [import.meta.dirname + '/bakeburns.py', dir + 'h.bin', String(n), String(cell), existsSync(`art/worn-${slug}.webp`) ? `art/worn-${slug}.webp` : `tools/land/worn-${slug}.webp`, `art/burn-${slug}.webp`, `shots/burn-${slug}.png`], { stdio: 'inherit' });
+  spawnSync('python3', [import.meta.dirname + '/bakeburns.py', dir + 'h.bin', String(n), String(cell), existsSync(`art/worn-${slug}.webp`) ? `art/worn-${slug}.webp` : `tools/land/worn-${slug}.webp`, `art/brook-${slug}.webp`, `shots/burn-${slug}.png`], { stdio: 'inherit' });
 }
 rmSync(dir, { recursive: true });

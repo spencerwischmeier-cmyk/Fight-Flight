@@ -134,7 +134,7 @@ void main() {
     vec3 in1 = normalize(wp.xyz - cameraPosition), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
     float pic = floor(aTint.a), own = fract(aTint.a), tall = aHouse.z;
     wp.xyz += right * (aHouse.x * tall * (pic == 3.0 ? 1.55 : 0.66) * (0.88 + 0.3 * own) + aHouse.y * aHouse.y * tall * 0.010 * sin(uTime * 1.3 + own * 40.0)) + up * aHouse.y * tall;
-    vHouse.z = (pic + 0.5 + aHouse.x * (own < 0.5 ? 0.97 : -0.97)) / 8.0;
+    vHouse.z = (pic + 0.5 + aHouse.x * (own < 0.5 ? 0.97 : -0.97)) / 9.0;
   } else if (aHouse.w > 8.0 && aHouse.w < 9.0) {             // the shadow of a house out in the fields: the walls away from the sun, laid down along the ground (its slope there is aHouse.xy)
     float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
     vec2 run = dot(normal.xz, from) > 0.0 ? vec2(0.0) : -from * min(high * flat1 / max(uSunDir.y, 0.01), 32.0);
@@ -560,7 +560,7 @@ ${TOWN_GROUND}
     lift = mix(lift, mix(1.6 * (cover.r - toSun.r), 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
     // (and from low down, among the trees that stand there, not the crowns but the floor under them: needles, moss, old leaves)
     float floor1 = wood * (1.0 - smoothstep(0.22, 0.70, metres)) * (1.0 - uPlain);
-    if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.095, 0.058), vec3(0.098, 0.120, 0.048), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }
+    if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.095, 0.058), vec3(0.098, 0.120, 0.048), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft) * mix(1.0, 0.30, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }      // (and what shows between the crowns from further off is their shade)
   }
 #endif
 #ifndef STRUCT
@@ -580,7 +580,7 @@ ${TOWN_GROUND}
     core *= smoothstep(0.90, 1.10, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0)));
 #endif
     // (rushes and willow along its banks where the ground is gentle)
-    alb = mix(alb, vec3(0.040, 0.054, 0.024) * (0.5 + 1.1 * fine) * (1.0 + 1.4 * tuft), 0.62 * (1.0 - smoothstep(thread + 2.0, thread + 7.5, off1 + 9.0 * tuft)) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
+    alb = mix(alb, vec3(0.040, 0.054, 0.024) * (0.5 + 1.1 * fine) * (1.0 + 1.4 * tuft), 0.80 * smoothstep(0.38, 0.60, mid + 0.8 * (heathN - 0.5) + 0.10) * (1.0 - smoothstep(thread + 1.0, thread + 7.5, off1 + 9.0 * tuft)) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
     if (core > 0.0) {
       float fall = textureLod(uNoise, vNormal.y < 0.74 ? vec2(laid.x / 7.0, vWorld.y / 60.0 + 0.12 * uTime) : laid / 13.0 + 0.04 * uTime, log2(metres * 28.0)).g, white = smoothstep(0.05, 0.26, steep) * smoothstep(0.42, 0.58, fall + 0.18 * smoothstep(0.10, 0.40, steep));
       alb = mix(alb, mix(vec3(0.026, 0.028, 0.022), vec3(0.50, 0.53, 0.54), white), 0.92 * core); burn = core * (1.0 - white); rocky *= 1.0 - core; wood *= 1.0 - core; lift *= 1.0 - core;

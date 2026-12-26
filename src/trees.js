@@ -69,7 +69,7 @@ void main() {
   if (low) size *= 1.0 - smoothstep(85.0, 125.0, cameraPosition.y - g.r);
   if (size < 0.03 || g.r < (low ? 0.9 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
   vec4 worn = textureLod(uWorn, p * uWornAt + 0.5, 0.0); vec2 lie = (worn.rg - 0.50196) * 2.008; lie *= abs(lie) * 6.0;
-  float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = (worn.b - 0.50196) * 2.0;
+  float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = worn.b < 0.215 ? -0.62 * smoothstep(0.62, 0.05, 10.0 * abs(worn.b - 0.1)) : (worn.b - 0.50196) * 2.0;      // (WORN_LEAN in land-worn.js)
   float bed = abs(worn.b - 0.1); if (bed < 0.009 && g.r > 4.0) return;      // (a burn runs here: LAND_FRAG, burn; and stones lie along it)
   vec2 w = uIsle + p, f = townUV(p);
   float busy = inTown(f);
@@ -121,9 +121,12 @@ void main() {
     else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.35 + 0.4 * own2; broad = 2.2; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
   }
+  // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)
+  bool stand = aCell.z == 1.0 && !lone && wood > 0.55; float leafKind = kind;
+  if (stand) { top = own2 < 0.10 + 0.80 * firs ? 0.0 : 1.0; leafKind = top < 0.5 ? 0.0 : own < 0.5 ? 2.0 : 1.0; kind = 8.0; tall = (13.0 + 7.0 * own) * size * (0.70 + 0.30 * wood); broad = 0.98; }
   bool bush = kind == 3.0 || kind > 5.5;
-  vec2 lean1 = lie; if (sheep || top > 0.5) lie *= 0.0;
-  if (aCell.z == 1.0) tall *= bush ? 1.6 : 1.18;
+  vec2 lean1 = lie; if (sheep || top > 0.5 && !stand) lie *= 0.0;
+  if (aCell.z == 1.0 && !stand) tall *= bush ? 1.6 : 1.18;
   vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
   float dist = length(to);
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
@@ -131,17 +134,18 @@ void main() {
   float wide = tall * (bush ? broad : 0.5 + 0.16 * step(1.5, kind) * step(kind, 2.5)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
   float sway = top > 0.5 ? 0.0 : position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
+  if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * position.x * wide;      // (its foot lies along the slope)
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vPic = vec2((kind + 0.5 + side * 0.97) / 8.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top);
+  vPic = vec2((kind + 0.5 + side * 0.97) / 9.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
   // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
   float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
-  vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own2) : kind < 2.5 ? mix(vec3(0.052, 0.070, 0.024), vec3(0.100, 0.100, 0.034), own2 * own2)
-    : kind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own2);
+  vAlb = leafKind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : leafKind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own2) : leafKind < 2.5 ? mix(vec3(0.052, 0.070, 0.024), vec3(0.100, 0.100, 0.034), own2 * own2)
+    : leafKind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : leafKind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own2);
   if (tint.r > 0.0) vAlb = tint; else { if (kind == 7.0) vAlb = mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2); vAlb *= ${LEAF}; }
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush ? 1.9 : 1.0) * (1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush && !stand ? 1.9 : 1.0) * (1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
   vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
