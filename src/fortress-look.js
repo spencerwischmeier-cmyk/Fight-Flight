@@ -99,10 +99,11 @@ export const SHIP_SIDE = `
 export const WOUNDS = 6;
 export const noWounds = () => ({ value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) });
 export function fortressMaterial(far, life, lights, atSea = 0) {
+  const wounds = atSea < 2 ? life.wounds ??= noWounds() : noWounds();          // (the carrier keeps none)
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.22 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; if (atSea < 2) sh.uniforms.uWound = life.wounds ??= noWounds(); else sh.uniforms.uWound = noWounds();
+    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; sh.uniforms.uWound = wounds;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 aTag; uniform float uLife[${PART_SLOTS}]; varying vec2 vTag; varying vec3 vShip; varying vec3 vFace;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
