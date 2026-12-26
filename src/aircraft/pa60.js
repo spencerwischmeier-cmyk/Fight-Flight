@@ -45,7 +45,7 @@ const EYE = [0, 0.97, -4.1], HEAD = [0, 0.99, -3.76];
 const POD_X = 2.38, TIP_X = 6.5, WY = -0.08, UP = Math.tan(5 * DEG), wy = x => WY + Math.max(0, x - POD_X) * UP;
 const wingAt = s => tipped(F.sections(s, [[0.5, -0.95, 2.42, WY, 0.135], [POD_X, -0.82, 2.36, WY, 0.135], [TIP_X, 0.72, 2.02, wy(TIP_X), 0.1]]), TIP_X, { run: 0.4, lead: 0.5, trail: 0.2 });
 const FLAP_IN = { a: 1.14, b: 1.98, frac: () => 0.7 }, FLAP_OUT = { a: 2.8, b: 4.3, frac: () => 0.7 }, AILERON = { a: 4.42, b: 6.02, frac: () => 0.68 };
-const POD = s => ({ x: s * POD_X, y: -0.17, rx: 0.31, ry: 0.4, stations: [[-1.72, 0.04], [-1.68, 0.3], [-1.5, 0.58], [-0.95, 0.88], [0.1, 1], [1.7, 0.98], [2.8, 0.78], [3.9, 0.56], [5.4, 0.46], [6.2, 0.36], [6.56, 0.2], [6.64, 0.04]] });
+const POD = s => ({ x: s * POD_X, y: -0.16, rx: 0.32, ry: 0.43, stations: [[-1.72, 0.04], [-1.68, 0.3], [-1.5, 0.58], [-0.95, 0.9], [0.1, 1], [1.7, 0.98], [2.8, 0.78], [3.9, 0.56], [5.4, 0.46], [6.2, 0.36], [6.56, 0.2], [6.64, 0.04]] });
 const FIN_Y = -0.1, CANT = 5 * DEG, FIN_TOP = 2.3;
 const finAt = s => tipped(F.finSections(s, [POD_X, FIN_Y], CANT, [[-0.2, 3.9, 6.26, 0.075], [0, 4.1, 6.3, 0.075], [FIN_TOP, 5.52, 6.66, 0.062]]), FIN_TOP, { run: 0.36, lead: 0.36, trail: 0.1 });
 const RUDDER = { a: 0.42, b: 1.9, frac: () => 0.66 };
