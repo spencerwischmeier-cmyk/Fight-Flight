@@ -8,7 +8,7 @@ import { buildAircraft, wantShape, shapeHere } from './aircraft/index.js';
 import { helicopter } from './carrier-heli.js';
 
 const Y = DECK.y, GLOSS = 1, GLASS = 2, LIT = 3, TYRE = 4, NET = 5, SHUTTLE = 6, BARE = 7, SKIN = 9, CLOTH = 100, THIN = 200;
-const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], DARK = [0.035, 0.037, 0.04], WHITE = [0.55, 0.55, 0.52], YELLOW = [0.52, 0.335, 0.035], RED = [0.42, 0.03, 0.02], BLACK = [0.014, 0.014, 0.015], STEEL = [0.30, 0.30, 0.30], ORANGE = [0.6, 0.17, 0.02], OLIVE = [0.13, 0.15, 0.075], RUBBER = [0.018, 0.018, 0.019], WARM = [1, 0.62, 0.28], PANE = [0.02, 0.03, 0.034];
+const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], DARK = [0.035, 0.037, 0.04], WHITE = [0.55, 0.55, 0.52], YELLOW = [0.44, 0.285, 0.042], RED = [0.29, 0.030, 0.022], BLACK = [0.014, 0.014, 0.015], STEEL = [0.30, 0.30, 0.30], ORANGE = [0.6, 0.17, 0.02], OLIVE = [0.13, 0.15, 0.075], RUBBER = [0.018, 0.018, 0.019], WARM = [1, 0.62, 0.28], PANE = [0.02, 0.03, 0.034];
 
 const short = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.round(a[i] * 2000); return o; };
 
@@ -48,7 +48,7 @@ export class Kit {
     }
     return this;
   }
-  wheel(x, y, z, r, w, hub = [0.3, 0.3, 0.3]) { this.bar([x - w / 2, y, z], [x + w / 2, y, z], r, RUBBER, TYRE, 9, r, true, RUBBER); return this.bar([x - w / 2 - 0.012, y, z], [x + w / 2 + 0.012, y, z], r * 0.55, hub, 1, 7, r * 0.55, true); }
+  wheel(x, y, z, r, w, hub = [0.3, 0.3, 0.3]) { const few = r < 0.25 ? 2 : 0; this.bar([x - w / 2, y, z], [x + w / 2, y, z], r, RUBBER, TYRE, 9 - few, r, true, RUBBER); return this.bar([x - w / 2 - 0.012, y, z], [x + w / 2 + 0.012, y, z], r * 0.55, hub, 1, 7 - few, r * 0.55, true); }
   // posts and rails through a list of points
   rail(pts, h = 1.05, col = PALE, rails = [0.52, 1.05], r = 0.022) {
     for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i + 1]; this.bar(p, [p[0], p[1] + h, p[2]], r, col, 0, 3); if (q) for (const y of rails) this.bar([p[0], p[1] + y, p[2]], [q[0], q[1] + y, q[2]], r * 0.8, col, 0, 3); }
@@ -202,13 +202,13 @@ export function* deckSteps(ids = KINDS) {
   const cos = Math.cos(DECK.angle), sin = Math.sin(DECK.angle);
   for (const z of DECK.wires) for (const s of [-1, 1]) {
     const h = DECK.half + 3; K.at(runX(z) + s * h * cos, z - s * h * sin, DECK.angle, Y); K.box(s * 0.75, 0, 0, 1.9, 0.2, 1.0, STEEL, BARE, 0.86).turn(s * 0.15, 0.2, 0, [[0.36, 0], [0.36, 0.05], [0.2, 0.07], [0, 0.07]], [0.2, 0.2, 0.2], BARE, 12); for (const q of [-0.36, 0.36]) K.box(s * 0.75, 0.2, q, 1.7, 0.03, 0.1, YELLOW);
-    for (const d of [2.6, 6.4, 10.4, 14.6]) { let p = null; for (let k = 0; k <= 5; k++) { const t = k / 5 * 2 - 1, q = [-s * d, 0.135 * (1 - t * t) + 0.004, t * 0.62]; if (p) K.face([[p[0] - 0.05, p[1], p[2]], [p[0] + 0.05, p[1], p[2]], [q[0] + 0.05, q[1], q[2]], [q[0] - 0.05, q[1], q[2]]].reverse(), STEEL, BARE); p = q; } }
+    for (const d of [2.6, 6.4, 10.4, 14.6]) { let p = null; for (let k = 0; k <= 5; k++) { const t = k / 5 * 2 - 1, q = [-s * d, 0.135 * (1 - t * t) + 0.004, t * 0.62]; if (p) K.face([[p[0] - 0.05, p[1], p[2]], [p[0] + 0.05, p[1], p[2]], [q[0] + 0.05, q[1], q[2]], [q[0] - 0.05, q[1], q[2]]].reverse(), [0.115, 0.108, 0.10], BARE); p = q; } }
   }
   K.at(DECK.cat.x, DECK.cat.z - 5.3, 0, Y); K.box(0, 0.02, 0, 0.30, 0.11, 0.9, [0.13, 0.125, 0.115], SHUTTLE, 0.8).box(0, 0.12, -0.2, 0.14, 0.1, 0.24, [0.16, 0.15, 0.14], SHUTTLE, 0.8);
   // the shooter's glass box and the panels of the catapult, the hoses that cool the shield
   K.at(); K.box(-0.2, Y, -70, 2.4, 0.06, 2.4, LEAD).box(-0.2, Y + 0.06, -70, 2.1, 0.55, 2.1, PALE, 0, 0.9).box(-0.2, Y + 0.6, -70, 1.9, 0.34, 1.9, PANE, GLASS, 0.86, LEAD);
   // where the landing officers stand: a platform off the port side by the wires, a screen against the wind, a console, a net under them
-  { const x = portAt(94), y = Y - 0.35; K.box(x - 2.6, y - 0.2, 94, 5.4, 0.2, 8, LEAD); K.rail([[x - 0.2, y, 98], [x - 5.2, y, 98], [x - 5.2, y, 94], [x - 5.2, y, 90]], 1.05); for (let k = 0; k < 4; k++) { K.box(x - 0.9 - k * 1.25, y, 89.95, 1.16, 1.0, 0.05, GREY).box(x - 0.9 - k * 1.25, y + 1.0, 89.95, 1.16, 0.95, 0.05, [0.075, 0.10, 0.11], GLASS); K.bar([x - 0.3 - k * 1.25, y, 89.95], [x - 0.3 - k * 1.25, y + 2.0, 89.95], 0.04, PALE, 0, 4); } K.bar([x - 0.3, y + 1.97, 89.95], [x - 5.2, y + 1.97, 89.95], 0.035, PALE, 0, 4); K.box(x - 1.2, y, 90.6, 1.4, 1.05, 0.5, GREY, 0, 0.9).box(x - 1.2, y + 1.05, 90.6, 1.1, 0.3, 0.1, [0.1, 0.5, 0.3], LIT); K.face([[x - 5.3, y - 0.3, 90], [x - 7.6, y + 0.1, 90], [x - 7.6, y + 0.1, 98], [x - 5.3, y - 0.3, 98]].reverse(), [0.2, 0.2, 0.19], NET); }
+  { const x = portAt(94), y = Y - 0.35; K.box(x - 2.6, y - 0.2, 94, 5.4, 0.2, 8, LEAD, 0, 1, [0.055, 0.057, 0.06]); K.rail([[x - 0.2, y, 98], [x - 5.2, y, 98], [x - 5.2, y, 94], [x - 5.2, y, 90]], 1.05); for (let k = 0; k < 4; k++) { K.box(x - 0.9 - k * 1.25, y, 89.95, 1.16, 1.0, 0.05, GREY).box(x - 0.9 - k * 1.25, y + 1.0, 89.95, 1.16, 0.95, 0.05, [0.075, 0.10, 0.11], GLASS); K.bar([x - 0.3 - k * 1.25, y, 89.95], [x - 0.3 - k * 1.25, y + 2.0, 89.95], 0.04, PALE, 0, 4); } K.bar([x - 0.3, y + 1.97, 89.95], [x - 5.2, y + 1.97, 89.95], 0.035, PALE, 0, 4); K.box(x - 1.2, y, 90.6, 1.4, 1.05, 0.5, GREY, 0, 0.9).box(x - 1.2, y + 1.05, 90.6, 1.1, 0.3, 0.1, [0.1, 0.5, 0.3], LIT); K.face([[x - 5.3, y - 0.3, 90], [x - 7.6, y + 0.1, 90], [x - 7.6, y + 0.1, 98], [x - 5.3, y - 0.3, 98]].reverse(), [0.2, 0.2, 0.19], NET); }
   // the ball's box, closer: lenses in a column, arms with green lamps, two that wave him off
   { const B = DECK.ball; K.at(B.x, B.z, 0, Y); K.box(0, 0.3, 0, 0.9, 0.5, 0.9, LEAD).box(0, 0.8, 0, 1.0, 3.0, 0.8, GREY, 0, 0.96); for (let k = 0; k < 5; k++) K.box(0, 1.2 + k * 0.5, 0.41, 0.62, 0.4, 0.06, k ? [0.3, 0.2, 0.06] : [0.35, 0.04, 0.03], GLASS); for (const s of [-1, 1]) { K.box(s * 2.1, 2.2, 0, 3.2, 0.28, 0.3, LEAD); for (let k = 0; k < 5; k++) K.turn(s * (0.9 + k * 0.6), 2.34, 0.16, [[0.14, 0], [0.14, 0.1], [0, 0.12]], [0.05, 0.3, 0.14], GLOSS, 8, 2); for (let k = 0; k < 4; k++) K.turn(s * 0.72, 1.3 + k * 0.6, 0.3, [[0.13, 0], [0.13, 0.1], [0, 0.12]], [0.3, 0.03, 0.02], GLOSS, 8, 2); } K.at(); K.rail([[B.x - 3.8, Y, B.z - 2.4], [B.x + 3.6, Y, B.z - 2.4]], 1.05); }
   yield;
@@ -246,7 +246,7 @@ export function* deckSteps(ids = KINDS) {
   [[17.6, -26, 2.7], [18.9, 8, 0.1], [17.9, 62.5, 1.2], [-31.5, 47, 2.4], [24.6, 131, 0.5]].forEach(([x, z, a], i) => tug(K, x, z, a, i)); crane(K, 26.5, 55.6, Math.PI / 2 + 0.03); yield;
   for (const [x, z, a] of [[18.3, -42.5, 0.4], [18.9, 107.8, 2.6], [19.6, 2.4, 0.1]]) cart(K, x, z, a);
   [[19.6, 13, 0.02], [19.5, 17, 0.06], [19.7, 21, -0.05], [19.6, 25.4, 0], [19.8, 38, 0.1], [19.6, 42, 0], [17.9, -12, 1.2], [23.2, 126, 0.3], [-30.8, 41.5, 0.7]].forEach(([x, z, a], i) => trolley(K, x, z, a, i));
-  for (let k = 0; k < 9; k++) { K.at(21.15, 28.6 + k * 0.5, 0, Y); K.turn(0, 0, 0, [[0.14, 0], [0.14, 1.0], [0.05, 1.18], [0.05, 1.3], [0, 1.3]], RED, GLOSS, 7); }          // fire bottles in a row at the island's foot
+  for (const [k, u] of [[0, 0], [1, 0.03], [2, -0.02], [4, 0.05], [5, 0], [8, 0.1]]) { K.at(21.15 - Math.abs(u), 28.6 + k * 0.44 + u, u * 3, Y); K.turn(0, 0, 0, [[0.14, 0], [0.14, 1.0], [0.05, 1.18], [0.05, 1.3], [0, 1.3]], RED, GLOSS, 7); }          // fire bottles in a row at the island's foot
   { // the deck's fire engine
     K.at(18.6, 50.5, 0.12, Y); K.box(0, 0.4, 0, 1.9, 0.9, 4.4, WHITE, GLOSS, 0.98).box(0, 1.3, 0.8, 1.7, 0.6, 2.4, RED, GLOSS, 0.95).box(0, 1.3, -1.2, 1.4, 0.2, 1.1, DARK); for (const [u, v] of [[-0.9, -1.4], [0.9, -1.4], [-0.9, 1.4], [0.9, 1.4]]) K.wheel(u, 0.42, v, 0.42, 0.3); K.bar([0, 1.9, 0.2], [0, 2.3, -1.6], 0.07, STEEL, BARE, 6);
     K.box(0, 0.36, -2.27, 1.94, 0.2, 0.14, BLACK).box(0, 0.36, 2.27, 1.94, 0.2, 0.14, BLACK).box(0, 0.86, -2.215, 1.0, 0.26, 0.03, DARK).box(0, 0.98, 0, 1.915, 0.1, 4.36, RED, GLOSS).box(0, 1.5, -0.75, 1.2, 0.5, 0.14, BLACK, 0, 0.9).box(-0.3, 1.5, -1.62, 0.5, 0.26, 0.05, PANE, GLASS).box(0.55, 1.9, 1.7, 0.2, 0.13, 0.2, ORANGE, LIT, 0.8).turn(-0.35, 2.1, 1.0, [[0.05, -0.3], [0.3, -0.3], [0.2, -0.26], [0.2, 0.26], [0.3, 0.3], [0.05, 0.3]], DARK, 0, 9, 2); for (const q of [-0.7, 0.7]) K.box(q, 0.9, -2.21, 0.2, 0.17, 0.04, [0.8, 0.76, 0.6], LIT);
