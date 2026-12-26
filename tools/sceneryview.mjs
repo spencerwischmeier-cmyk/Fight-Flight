@@ -47,6 +47,8 @@ if (views[0].worn !== 0 && game.scenery.pictures) {
   for (const [name, n] of Object.entries(PICTURES)) { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL(`../art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 4 * n * n) game.scenery.pictures.put(name, unpack(p.stdout, n)); }
 }
 world.resize(W, H);
+// (the picture of foam, which a page would load by itself)
+{ const { putFoam } = await import('../src/foam.js'), p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL('../art/foam.webp', import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 1 << 20) putFoam(p.stdout); }
 
 const dir = `/tmp/sceneryview-${process.pid}/`; mkdirSync(dir, { recursive: true });
 let files = 0; const known = new Map();
