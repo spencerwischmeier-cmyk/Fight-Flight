@@ -451,7 +451,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     foam = max(foam, g * 0.5 * smoothstep(0.56, 0.70, thread + 0.35 * (wb.a - 0.15) + 0.6 * (wf.z - 0.5) + 0.25 * wf.a - 0.04));
   }
   // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
-  float specks = smoothstep(bare + 0.10, bare + 0.36, wc.a + 0.35 * (wd.z - 0.5)), mean = mix(0.006 * (1.0 + wind), 0.09, g) * (1.0 + 1.6 * (wc.z - 0.5));
+  float specks = smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5)), mean = mix(0.006 * (1.0 + wind), 0.09, g) * (1.0 + 1.6 * (wc.z - 0.5));
   if (foam > 0.01 && lod.x < 3.5 && uFine > 0.2) {              // close to it is a lace of bubbles: threads round holes, closing up where it is fresh (looked up only where there is foam)
     vec2 net = textureLod(uNoise, turned(Q + 1.6 * (wf.xy - 0.5), vec2(5011.0, 2213.0)), max(log2(mid * 21.0), 0.0)).bg;
     float thread = 1.0 - smoothstep(0.02, 0.34, net.x + 0.35 * (net.y - 0.5)), near = 1.0 - smoothstep(1.2, 3.5, lod.x);
@@ -507,8 +507,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // where it leaves past the edge; and not where the water is no mirror, close under the eye)
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.07 && ahead > 0.1) {
-    vec2 at = vec2(dot(R, uCamRight) / dot(uCamRight, uCamRight), dot(R, uCamUp) / dot(uCamUp, uCamUp)) / ahead + sd * 1.1 * (vec2(dice(c0 + 17.0), dice(c0 + 71.0)) - 0.5), rim = 1.0 - smoothstep(0.72, 1.0, abs(at));
-    float edge = 0.85 * rim.x * rim.y * smoothstep(0.07, 0.16, Fs);          // (each small patch looks its own way, as far as the water is rough)
+    vec2 at = vec2(dot(R, uCamRight) / dot(uCamRight, uCamRight), dot(R, uCamUp) / dot(uCamUp, uCamUp)) / ahead + sd * (vec2(dice(c0 + 17.0), dice(c0 + 71.0)) - 0.5) * vec2(2.0, 1.1), rim = 1.0 - smoothstep(0.72, 1.0, abs(at));
+    float edge = 0.68 * rim.x * rim.y * smoothstep(0.07, 0.16, Fs);          // (each small patch looks its own way, as far as the water is rough)
     if (edge > 0.0) { vec4 c = textureLod(uClouds, at * 0.5 + 0.5, 0.0); skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
   }
 
