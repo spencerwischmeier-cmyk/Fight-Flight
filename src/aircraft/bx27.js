@@ -87,7 +87,7 @@ const HEAD_Z = -5.42, EYE_Z = HEAD_Z - 0.33, BOW_Z = -6.14;
 const CAN = K.hood({ topY, z0: -7.2, z1: -2.45, crown: [-5.1, 1.16], wide: [-5.45, 0.465], end: [-4.0, 1.04, 0.375], lean: 21, bend: 0.8, blunt: 0.75, tail: 0.32 });
 const HEAD = [0, 0.815, HEAD_Z];
 
-const BRAKE = { x: 0.4, z0: 2.7, z1: 4.35 }, PIPE = { start: 7.5, r0: 0.655, r1: 0.475, petals: 14, end: 6.75 };
+const BRAKE = { x: 0.4, z0: 2.7, z1: 4.35 }, PIPE = { start: 7.5, r0: 0.655, r1: 0.46, petals: 14, end: 6.75 };
 // Two bays one behind the other in the flat belly between the ducts: the short pair ahead, the long pair behind.
 const BAYS = [{ x0: -0.55, x1: 0.55, z0: -2.7, z1: 0.45, deep: 0.62, every: 0.8, pipes: 3, nz: 6 }, { x0: -0.55, x1: 0.55, z0: 0.6, z1: 5.0, deep: 0.8, every: 0.8, pipes: 3, nz: 6 }];
 const inBay = ([x, y, z]) => [1, -1].map(s => ({ at: [s * x, y, z], bay: true, leave: [s * x, -1.65, z - 0.4] }));
@@ -153,7 +153,7 @@ export function* steps({ far = false } = {}) {
         // the listening aerial on the fin's rear corner
         const q = finAt(s)(FIN.h - 0.42); skin.push(K.pod({ x: q.te[0], y: q.te[1], rx: 0.036, ry: 0.048, n: 7, stations: [[q.te[2] - 0.7, 0.05], [q.te[2] - 0.45, 0.75], [q.te[2] - 0.1, 1], [q.te[2] + 0.1, 0.85], [q.te[2] + 0.17, 0.3]], uvTop, uvBottom: uvTop }));
         // eyes that watch for missiles: a flat dark pane on each cheek of the nose
-        dark.push(paneOn(FORE, s, -7.62, -7.36, -26 * DEG, 4 * DEG));
+        dark.push(paneOn(FORE, s, -7.5, -7.26, -36 * DEG, -12 * DEG));
       }
     }
   }
@@ -213,7 +213,7 @@ export function* steps({ far = false } = {}) {
     // the nose cone's joint, other materials, and where vents leave their stains
     finish: 'smooth', radome: -7.98,
     zones: [
-      { kind: 'titanium', on: 'both', pts: [[-1.55, TAIL_Z - 0.5], [1.55, TAIL_Z - 0.5], [1.55, TAIL_Z + 1.2], [-1.55, TAIL_Z + 1.2]], from: [0, TAIL_Z + 0.9], mirror: false },
+      { kind: 'titanium', on: 'both', pts: [[-1.55, TAIL_Z - 0.5], [1.55, TAIL_Z - 0.5], [1.55, TAIL_Z + 1.2], [-1.55, TAIL_Z + 1.2]], from: [0, TAIL_Z + 2.6], mirror: false },
       { kind: 'radome', on: 'both', pts: strip(0.34) },          // the wing's nose, a shade darker all along the S
       { kind: 'radome', on: 'both', pts: [[CAN_X + 0.1, FP.le0 + 0.09], [CAN_X + FP.w - 0.34, FP.le1 - 0.31], [CAN_X + FP.w, FP.le1 + 0.5], [CAN_X + FP.w - 0.4, FP.le1 - 0.02], [CAN_X + 0.1, FP.le0 + 0.42]] },
       { kind: 'radome', on: 'fin', pts: [[6.95, FIN.h - 0.34], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [8.95, FIN.h - 0.34]] },
