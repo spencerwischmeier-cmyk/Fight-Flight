@@ -11,15 +11,15 @@ asked.log = (kind, what, n) => { if (kind === 'picture' && n < 65536 || kind ===
 const err = console.error, warn = console.warn; console.error = (...a) => { errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 400)); }; console.warn = (...a) => { const s = a.map(x => x?.message ?? String(x)).join(' ').slice(0, 300); if (!errors.includes('(warning) ' + s)) errors.push('(warning) ' + s); };
 process.on('unhandledRejection', e => errors.push('unhandled: ' + (e?.stack ?? e)));
 await import(root + '/src/main.js');
-const run = async (n, done) => { for (let i = 0; i < n; i++) { at++; const ms = await frame(); if (ms > 12) list.push({ phase, frame: at, kind: 'long', what: `${ms.toFixed(0)} ms`, n: ms }); if (done?.()) return i; } return n; };
-const g = () => globalThis.__game, begin = p => { phase = p; at = 0; };
+const run = async (n, done) => { for (let i = 0; i < n; i++) { asked.at = ++at; const ms = await frame(); if (ms > 12) list.push({ phase, frame: at, kind: 'long', what: `${ms.toFixed(0)} ms`, n: ms }); if (done?.()) return i; } return n; };
+const g = () => globalThis.__game, begin = p => { phase = asked.mark = p; at = 0; };
 await run(3000, () => doc.body.classList.contains('ready')); check('the title comes up', doc.body.classList.contains('ready') && !!g());
 begin('title'); await run(3000, () => g().warm); const w = JSON.stringify(g().warm), o = JSON.stringify(g().ordered); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(900);
 console.log(`title: ordered ${o}, warm-up ${w}, then ${JSON.stringify(g().warm)}; ${g().pictures?.sent} pictures sent ahead; ${g().renderer.info.programs.length} shaders, ${g().renderer.info.memory.textures} pictures`);
 check('the great enemies are the real ones', g().combat.cruiser?.constructor?.name === 'Cruiser');
 const fly = async name => { await run(SECS * 60); phase = 'after ' + name; g().end(); await run(120); };
 if (process.env.TITLE) WHICH.length = 0; else {
-begin('free flight'); g().begin({ mode: 'free' }); await fly('free flight'); begin('free flight again'); g().begin({ mode: 'free' }); await fly('it');
+const runs = g().warm.runs; begin('free flight'); g().begin({ mode: 'free' }); await run(3); check('the first flight finds nothing left to make ready', g().warm.runs === runs, `${g().warm.runs - runs} warm-ups as it began`); await fly('free flight'); begin('free flight again'); g().begin({ mode: 'free' }); await fly('it');
 }
 for (const id of WHICH) {
   if (!MISSIONS.some(m => m.id === id)) { console.log('no such mission', id, MISSIONS.map(m => m.id).join(' ')); continue; }

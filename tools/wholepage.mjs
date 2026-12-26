@@ -68,8 +68,8 @@ const special = {
   getActiveUniform: (p, i) => asked.of.get(p)?.uniforms[i], getUniformLocation: (p, name) => ({ name }), clientWaitSync: () => names.ALREADY_SIGNALED, fenceSync: () => ({}), getSyncParameter: () => names.SIGNALED,
   shaderSource: (s, t) => asked.src.set(s, t), attachShader: (p, s) => { const l = asked.of.get(p) ?? { parts: [], uniforms: [] }; l.parts.push(asked.src.get(s) ?? ''); asked.of.set(p, l); },
   linkProgram: p => { const l = asked.of.get(p); if (!l) return; let T = ''; for (const t of l.parts) try { T += preprocess(t).text + '\n'; } catch (e) { T += t; } const seen = new Set();      // (its uniforms as they are left once every #if is settled, so that three.js binds just the pictures it reads)
-    for (const m of T.matchAll(/\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/g)) for (const v of m[2].split(',')) { const q = /^\s*(\w+)\s*(\[)?/.exec(v); if (!q || seen.has(q[1]) || (T.match(new RegExp('\\b' + q[1] + '\\b', 'g'))?.length ?? 0) < 2) continue; seen.add(q[1]); const type = { sampler2D: names.SAMPLER_2D, sampler3D: names.SAMPLER_3D, samplerCube: names.SAMPLER_CUBE, sampler2DShadow: names.SAMPLER_2D_SHADOW }[m[1]]; if (type && !q[2]) l.uniforms.push({ name: q[1], type, size: 1 }); }
-    l.name = `${/#define SHADER_NAME (\S+)/.exec(l.parts.join(''))?.[1] ?? '?'} [${[...seen].filter(u => /^u[A-Z]/.test(u)).slice(0, 5).join(' ')}]`; asked.most.push([l.uniforms.length, l.name, l.uniforms.map(u => u.name).join(' ')]);
+    for (const m of T.matchAll(/\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/g)) for (const v of m[2].split(',')) { const q = /^\s*(\w+)\s*(\[)?/.exec(v); if (!q || seen.has(q[1]) || (T.match(new RegExp('\\b' + q[1] + '\\b', 'g'))?.length ?? 0) < 2) continue; seen.add(q[1]); const type = { sampler2D: names.SAMPLER_2D, sampler3D: names.SAMPLER_3D, samplerCube: names.SAMPLER_CUBE, sampler2DShadow: names.SAMPLER_2D_SHADOW }[m[1]]; if (type && q[2]) l.lists = (l.lists ?? 0) + 1; if (type && !q[2]) l.uniforms.push({ name: q[1], type, size: 1 }); }
+    l.name = `${/#define SHADER_NAME (\S+)/.exec(l.parts.join(''))?.[1] ?? '?'} [${[...seen].filter(u => /^u[A-Z]/.test(u)).slice(0, 5).join(' ')}]`; asked.most.push([l.uniforms.length + (l.lists ?? 0), l.name, l.uniforms.map(u => u.name).join(' ')]);
     asked.log('shader', l.name, T.length); },
   drawElements: () => { asked.draws++; }, drawArrays: () => { asked.draws++; }, drawElementsInstanced: () => { asked.draws++; }, drawArraysInstanced: () => { asked.draws++; },
   bufferData: (...a) => asked.log('shape', '', a[1]?.byteLength ?? 0), readPixels: (...a) => { a.find(ArrayBuffer.isView)?.fill?.(128); },
@@ -99,9 +99,11 @@ export function openPage(address = 'http://localhost/index.html?nosw=1', saved =
 }
 export const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (the processor's own time: other programs' turns are not in it)
 // one frame: what is due is called, then the page's frame. Gives the milliseconds of script it took.
+export const slow = [];      // (SLOW=<file>: when each frame began and ended, for laying beside a --cpu-prof of the run)
+if (process.env.SLOW) process.on('exit', () => fs.writeFileSync(process.env.SLOW, JSON.stringify(slow)));
 export async function frame(ms = 1000 / 60) {
-  clock.now += ms; const t = cpu();
+  clock.now += ms; const t = cpu(), h0 = process.env.SLOW ? Number(process.hrtime.bigint() / 1000n) : 0;
   for (const d of clock.timers.filter(x => x.at <= clock.now)) { clearT(d.id); d.f(); }
   for (const f of clock.frames.splice(0)) f(clock.now);
-  const took = cpu() - t; await new Promise(r => setImmediate(r)); return took;
+  const took = cpu() - t; if (process.env.SLOW) slow.push([asked.mark ?? '', asked.at ?? 0, took, h0, Number(process.hrtime.bigint() / 1000n)]); await new Promise(r => setImmediate(r)); return took;
 }

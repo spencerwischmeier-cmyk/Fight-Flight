@@ -259,6 +259,7 @@ const NOWARM = params.has('nowarm');
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
 let allOrdered = false;
 function preparing() {                        // the shaders first, then the pictures (which ones, some shaders only say once they are built): true while there is something of either
+  if (!allOrdered && !ordering) emit('ahead');
   if (!allOrdered && order()) return true;
   if (!allOrdered) { allOrdered = true; pictures.wait = 0; }
   if (pictures.step()) return true;
@@ -311,6 +312,7 @@ let recount = 60, counted = -1, rewarmed = 0;
 function warmAgain() {
   if (--recount > 0 || replay?.on) return; recount = 60;
   if (ahead.jobs.length || jet.job || jet.studio || game.hangar?.isOpen || !allHere) { counted = -1; return; }
+  emit('ahead');
   let n = 0; jet.scene.traverse(() => { n++; });
   if (n > warmedN && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
 }

@@ -26,6 +26,8 @@
 //   'tick' (dt, input, time)  every frame while flying and not paused, after the fight has been moved on
 //   'frame' (dt)              every frame, whatever else is going on
 //   'hud' (hud, camera, time) the flat display has just been drawn; draw more on hud.g if needed
+//   'ahead'                   behind the title or a briefing, now and then: everything is about to be made ready for the chip. Whoever makes a thing
+//                             only when it is first wanted makes it now, out of sight, or the first frame of a flight gets everything ready again
 //   'camera' (camera, dt, rig) every frame that is drawn, once the camera is placed and before the picture is drawn
 // News passed on from the fight (combat.js): 'wave' 'kill' 'clear' 'hit' 'respawn' 'launch' 'explode' 'flare'
 //   'miss' 'evaded' 'gunhit' 'enemyHit' 'enemyEvade' 'enemyFlare', with the same details the sound gets.
