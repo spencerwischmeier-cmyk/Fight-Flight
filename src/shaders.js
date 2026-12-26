@@ -463,7 +463,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   float swell = wc.z - 0.5, bare = mix(0.73 - 0.24 * wind, 0.33 - 0.06 * wind, g) - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
-  float foam = 0.0, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.09, g) * (1.0 + 1.6 * swell);
+  float foam = 0.0, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
     // (and near by the wind's waves themselves, by one look more), which is what makes a crest cover the trough behind it as one flies over
@@ -488,9 +488,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float fresh = smoothstep(bare + 0.03, bare + 0.34 - 0.08 * g, wb.a + 0.30 * bits);
     foam = max(fresh * mix(fresh, 1.0, g), 0.22 * (1.0 - g) * smoothstep(bare - 0.22, bare + 0.06, wb.a + 0.45 * bits));
     if (g > 0.0) {                              // a gale draws old foam out into long threads down the wind
-      foam += 0.6 * g * smoothstep(0.42, 0.75, wf.a + 0.4 * (wb.z - 0.5));
+      foam = mix(foam, foam * (0.35 + 0.65 * smoothstep(0.42, 0.66, wb.z + 0.5 * swell)), g) + 0.5 * g * smoothstep(0.50, 0.95, wf.a + 1.1 * (wb.z - 0.5));          // (it breaks on the high ones, not evenly all over)
       float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(far + 2.93, 0.0)).g;
-      foam = max(foam, g * 0.5 * smoothstep(0.56, 0.70, thread + 0.35 * (wb.a - 0.15) + 0.6 * bits + 0.25 * wf.a - 0.04));
+      foam = max(foam, g * 0.55 * smoothstep(0.53, 0.72, thread + 0.35 * (wb.a - 0.15) + 0.45 * bits + 0.25 * wf.a - 0.03));
     }
     if (foam > 0.01 && lod.x < 3.5 && uFine > 0.2) {            // close to it is a lace of bubbles: threads round holes, closing up where it is fresh (looked up only where there is foam)
       vec2 net = textureLod(uNoise, turned(Q + 1.6 * (wf.xy - 0.5), vec2(5011.0, 2213.0)), max(far + 4.39, 0.0)).bg;
@@ -523,9 +523,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
 
   // what stands in the sea that way (an island, a ship): how steeply it stands over this bit of water. x, y: height and distance of what is nearest, z, w: of the tallest
-  float stands = 0.0, wide = clamp(dot(look, uSunAz), -1.0, 1.0), round = acos(wide) * 0.31830989;
+  float stands = 0.0, wide = clamp(dot(look, uSunAz), -1.0, 1.0), bearing = acos(wide) * 0.31830989;
   if (uStandK > 0.0) {
-    vec4 s = textureLod(uStand, vec2(0.5 + (look.x * uSunAz.y > look.y * uSunAz.x ? 0.5 : -0.5) * round, 0.5), 0.0);
+    vec4 s = textureLod(uStand, vec2(0.5 + (look.x * uSunAz.y > look.y * uSunAz.x ? 0.5 : -0.5) * bearing, 0.5), 0.0);
     float d = t * inversesqrt(1.0 + low * low);
     stands = max(s.x / max(s.y - d, 60.0) * step(d, s.y + 300.0), s.z / max(s.w - d, 60.0) * step(d, s.w));
   }
@@ -563,8 +563,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // where it leaves past the edge; and not where the water is no mirror, close under the eye)
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.07 && ahead > 0.1) {
-    float any = dice(c0 + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
-    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.6 * any, 0.35 * fract(any * 37.0) - 0.17), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
+    float own = dice(c0 + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
+    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.6 * own, 0.35 * fract(own * 37.0) - 0.17), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
     float edge = rim.x * rim.y * min(6.0 * Fs - 0.4, 0.55);
     if (edge > 0.0) { vec4 c = textureLod(uClouds, at * 0.5 + 0.5, 0.0); skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
   }
@@ -587,7 +587,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), normalize(vec3(-slope.x, 1.0, -slope.y)), V, var, uWater);
 
   // haze thickens toward the horizon (the colour of the horizon that way: the sky's own table, on the row four thousandths up)
-  vec3 rimSky = texture(uSkyLut, vec2(round * 0.9921875 + 0.00390625, 0.05749)).rgb;
+  vec3 rimSky = texture(uSkyLut, vec2(bearing * 0.9921875 + 0.00390625, 0.05749)).rgb;
   return mix(airColor(rimSky, uAmbSky, t, L.y), col, airLeft(uSeaK.y * t, t));      // (src/air.js)
 }
 
