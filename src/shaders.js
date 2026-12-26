@@ -931,18 +931,18 @@ float hash12(vec2 p) {
 }
 // Edge smoothing (FXAA), done on a quick stand-in for the tone curve so bright edges are treated fairly.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-vec3 squash(vec2 uv) { vec3 c = texture(uHdr, uv).rgb * uExposure; return c / (1.0 + dot(c, LUMA)); }
-vec3 smoothEdges(vec2 uv) {
+// (red, green and blue, and how bright: with the exposure in it, and so is what smoothEdges gives back; off: how far from the middle of the picture)
+vec4 squash(vec2 uv) { vec3 c = texture(uHdr, uv).rgb * uExposure; float l = dot(c, LUMA); return vec4(c, l) * (1.0 / (1.0 + l)); }
+vec3 smoothEdges(vec2 uv, float off) {
   vec2 px = 1.0 / uRes;
-  vec3 nw = squash(uv + vec2(-1.0, -1.0) * px), ne = squash(uv + vec2(1.0, -1.0) * px);
-  vec3 sw = squash(uv + vec2(-1.0, 1.0) * px), se = squash(uv + vec2(1.0, 1.0) * px), m = squash(uv);
-  float lnw = dot(nw, LUMA), lne = dot(ne, LUMA), lsw = dot(sw, LUMA), lse = dot(se, LUMA), lm = dot(m, LUMA);
+  vec4 qnw = squash(uv - px), qne = squash(uv + vec2(px.x, -px.y)), qsw = squash(uv + vec2(-px.x, px.y)), qse = squash(uv + px), qm = squash(uv);
+  vec3 nw = qnw.rgb, ne = qne.rgb, sw = qsw.rgb, se = qse.rgb, m = qm.rgb;
+  float lnw = qnw.a, lne = qne.a, lsw = qsw.a, lse = qse.a, lm = qm.a;
   float lmin = min(lm, min(min(lnw, lne), min(lsw, lse))), lmax = max(lm, max(max(lnw, lne), max(lsw, lse)));
   // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
   // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims)
   // (and as every lens is best in its middle, toward the corners it is a little soft instead)
-  float far = smoothstep(0.28, 0.56, length((uv - 0.5) * vec2(1.0, uRes.y / uRes.x)));
-  vec3 outc = max(m + mix(uSharp, uCorner - 1.0, far) * (1.0 - lm) * (m - 0.25 * (nw + ne + sw + se)), 0.0);
+  vec3 outc = m + mix(uSharp, uCorner - 1.0, smoothstep(0.28, 0.56, off)) * (1.0 - lm) * (m - 0.25 * (nw + ne + sw + se));
   // (but never beyond what stands round it, or a dim point beside bright ones went to pure black: specks in lamps, seams like a row of stitches, salt on the sea. And a point that is
   // lighter or darker than all its neighbours comes half of the way back to them, as no lens is as sharp as one point)
   vec3 lo = min(min(nw, ne), min(sw, se)), hi = max(max(nw, ne), max(sw, se)); outc = clamp(outc, min(lo, m), max(hi, m)); outc = 0.5 * (outc + clamp(outc, lo, hi));
@@ -953,12 +953,11 @@ vec3 smoothEdges(vec2 uv) {
     float edge = smoothstep(0.62, 0.92, 0.5 * (abs(dir.x) + abs(dir.y)) / (lmax - lmin));      // (1 for a clean edge, level, upright or slanting; 0.7 for grain, more or less)
     float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
     dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), vec2(-8.0), vec2(8.0)) * px;
-    vec3 a = 0.5 * (squash(uv + dir * (1.0 / 3.0 - 0.5)) + squash(uv + dir * (2.0 / 3.0 - 0.5)));
-    vec3 b = a * 0.5 + 0.25 * (squash(uv - dir * 0.5) + squash(uv + dir * 0.5));
-    float lb = dot(b, LUMA);
-    outc = mix(outc, (lb < lmin || lb > lmax) ? a : b, edge);
+    vec4 a = 0.5 * (squash(uv + dir * (1.0 / 3.0 - 0.5)) + squash(uv + dir * (2.0 / 3.0 - 0.5)));
+    vec4 b = a * 0.5 + 0.25 * (squash(uv - dir * 0.5) + squash(uv + dir * 0.5));
+    outc = mix(outc, (b.a < lmin || b.a > lmax) ? a.rgb : b.rgb, edge);
   }
-  return outc / max(1.0 - dot(outc, LUMA), 2e-3) / uExposure;
+  return outc * (1.0 / max(1.0 - dot(outc, LUMA), 2e-3));
 }
 // The sun in the lens. Mostly a veil: hot close round it, thin over the whole picture, as any glass spreads a strong light. Only a bare small sun in clear air makes a
 // star, and a short one: a scatter of fine streaks, no two alike, with six soft ones among them that widen outward; it flares up as the sun meets an edge. And two faint
@@ -978,9 +977,10 @@ vec3 glare(vec2 uv, float wide) {
 void main() {
   float wide = uRes.x / uRes.y;
   vec2 heat = (vUv - uHeat.xy) * vec2(wide, 1.0) / uHeat.z; float shake = uHeat.w * (1.0 - dot(heat, heat));
-  vec3 c = smoothEdges(shake > 0.0 ? vUv + (texture(uNoise, heat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * shake : vUv);
-  c += texture(uBloom, vUv).rgb * uBloomStrength;
-  if (vGlare.g > 0.0) c += glare(vUv, wide);
+  float off = length((vUv - 0.5) * vec2(wide, 1.0) / max(wide, 1.0));
+  vec3 c = smoothEdges(shake > 0.0 ? vUv + (texture(uNoise, heat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * shake : vUv, off);
+  c += texture(uBloom, vUv).rgb * (uBloomStrength * uExposure);
+  if (vGlare.g > 0.0) c += glare(vUv, wide) * uExposure;
   // inside a cloud: mist streaming past, out from the middle of the screen
   float inCloud = vInCloud;
   if (inCloud > 0.004) {
@@ -991,11 +991,9 @@ void main() {
     c *= 1.0 + (n1 * 0.6 + n2 * 0.4 - 0.5) * 0.65 * inCloud * smoothstep(0.03, 0.45, r);
   }
   // corners fall off a little, like a real lens
-  vec2 q = (vUv - 0.5) * vec2(wide, 1.0) / max(wide, 1.0);
-  c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, length(q)));
+  c *= vIris * mix(1.0, uCorner, smoothstep(0.25, 0.78, off));
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
   if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }
-  c *= uExposure * vIris;
   // the shoulder: what is very bright (the sun's road, a burner, cloud against the sun) is drawn together above 3 toward 14, in its own colour, so that it goes from gold to
   // white by degrees and keeps some form. The curve after it knows nothing beyond 16: all of that was one white patch
   float glow = dot(c, LUMA); if (glow > 3.0) c *= (3.0 + (glow - 3.0) / (1.0 + (glow - 3.0) / 11.0)) / glow;
