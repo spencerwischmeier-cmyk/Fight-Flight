@@ -67,7 +67,8 @@ export function foldJoint({ sign, inner, outer, folds = false, tilt = 11 * DEG }
   const half = Math.abs(outer.le[0] - inner.le[0]) / 2 + 0.004;
   for (const e of [0, 1]) {
     const face = e ? -1 : 1, line = wall.map(w => w[e]);
-    dark.push(K.surface([line.map(p => [p[0] - half, p[1], p[2]]), line.map(p => [p[0] + half, p[1], p[2]])], K.DARK_UV, [0, face, 0]));
+    // (a strip of worn steel, not black: from the chase camera a black gap a hand wide under its plates was a row of dashes; it goes up with the outer wing)
+    over.push(K.flat(K.surface([line.map(p => [p[0] - half, p[1], p[2]]), line.map(p => [p[0] + half, p[1], p[2]])], F.up, [0, face, 0]), ...METAL));
   }
   cs.forEach((c, i) => {
     // the hinge above: three knuckles in a row on their pin, half sunk into the skins
@@ -114,7 +115,7 @@ export function flute(pieces, { x, y, z0, z1, count, deep }) {
 
 // ---- a spar strap: a doubler of thick plate lying along a wing's upper skin from span s0 to s1 between the chord shares c0 and
 // c1, bevelled all round, with a row of bolts down each edge
-export function strap({ at, s0, s1, bend = null, c0, c1, high = 0.011, every = 0.28 }) {
+export function strap({ at, s0, s1, bend = null, c0, c1, high = 0.011, every = 0.4 }) {
   const e = 0.03, ss = [s0, s0 + e, ...(bend ? [bend - 0.06, bend, bend + 0.06] : []), s1 - e, s1], S = ss.length - 1;
   const on = (s, c, h) => { const st = at(s), p = onTop(st, c); return [p[0], p[1] + h, p[2]]; };
   const rows = ss.map((s, i) => { const k = 0.02 / K.chordOf(at(s)); return [[c0, -0.004], [c0 + k, high], [c1 - k, high], [c1, -0.004]].map(([c, h]) => on(s, c, i && i < S ? h : -0.004)); });
@@ -129,6 +130,9 @@ export const patch = (body, z0, z1, a0, a1) => K.surface([z0, z1].map(z => [0, 0
   const a = lerp(a0, a1, t) * DEG, x = body.fus(z).w * Math.cos(a), y = Math.sin(a) >= 0 ? body.topY(z, x) : body.bottomY(z, x), n = K.bodyNormal(body, z, a);
   return [x + n[0] * 0.006, y + n[1] * 0.006, z + n[2] * 0.006];
 })), K.DARK_UV, K.bodyNormal(body, (z0 + z1) / 2, (a0 + a1) / 2 * DEG));
+
+// ---- a wingtip's lamp: a small smooth glass let into the tip's edge from z0 to z1 at (x, y), polished like the metal behind it
+export const lampGlass = (x, y, z0, z1, r = 0.034) => K.pod({ x, y, rx: r, ry: r * 0.8, n: 6, stations: [[z0, 0.1], [lerp(z0, z1, 0.25), 0.8], [lerp(z0, z1, 0.6), 1], [z1, 0.35]], uvTop: () => [0.605, 0.975], uvBottom: () => [0.605, 0.975] });
 
 // ---- a tie-down ring hanging in its bracket under the skin at p
 export function ring(p) {

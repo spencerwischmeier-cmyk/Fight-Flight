@@ -12,7 +12,7 @@ import { flatScreen, pane } from './panes.js';
 import { aerial, scoop, vents } from './vents.js';
 import { door } from './ashwing.js';
 import * as PIPES from './pipes.js';
-import { mouth, diverter, foldJoint, foldPin, strap, patch, ring, flute } from './gw34-parts.js';
+import { lampGlass, mouth, diverter, foldJoint, foldPin, strap, patch, ring, flute } from './gw34-parts.js';
 
 const { DEG, lerp } = K;
 
@@ -81,7 +81,7 @@ export function* steps({ far = false } = {}) {
     const parts = far
       ? [['', { at: wingAt(s), spans: [0.6, 2.1, TIP - 0.3, TIP] }]]
       : [['flapIn', { at: inAt, spans: [0.6, 1.0, 1.96, 2.1], cut: FLAP_IN }, { flap: 34 * DEG, max: 36 * DEG }], ['flapOut', { at: inAt, spans: [2.1, 2.16, 3.22, FOLD], cut: FLAP_OUT }, { flap: 34 * DEG, max: 36 * DEG }],
-        ['aileron', { at: outAt, spans: [FOLD + GAP, 3.52, 4.4, ...tipSpans(TIP, 0.4)], cut: AILERON, wicks: 3, rootWall: true }, { roll: -s * 20 * DEG, flap: 14 * DEG, max: 30 * DEG }]];
+        ['aileron', { at: outAt, spans: [FOLD + GAP, 3.52, 4.4, ...tipSpans(TIP, 0.4)], cut: AILERON, wicks: 3, rootWall: true, k: 12 }, { roll: -s * 20 * DEG, flap: 14 * DEG, max: 30 * DEG }]];
     for (const [name, panel, drive] of parts) {
       const w = F.wingPanel({ sign: s, far, ...panel }), over = name === 'aileron'; (over ? wing : skin).push(...w.fixed);
       if (w.moving) { (over ? wingDark : dark).push(...w.dark); (over ? riding : (n, ...rest) => F.mover(out, n + side, ...rest))(name, w.moving, w.hinge.origin, w.hinge.axis, drive); }
@@ -121,6 +121,7 @@ export function* steps({ far = false } = {}) {
         for (const [z0, z1] of [[3.3, 4.7], [4.76, 6.2]]) skin.push(...door({ sign: s, x0: 0.2, x1: 0.52, z0, z1, body: BODY, uv: F.uvBottom }));
         skin.push(K.fairing({ x: s * 0.13, z0: 4.8, z1: 6.85, rx: 0.03, ry: 0.055, skinY: bottomY, up: -1, uv: F.uvBottom, n: 4, rows: 6 }));
       }
+      if (!plain) wing.push(lampGlass(s * (TIP - 0.012), 0.045, 2.02, 2.32));
       wing.push(fence({ at: outAt, s: 5.16, to: 0.5, high: 0.12, uv: F.up }));
       for (const x of RAILS) { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2); (x < FOLD ? skin : wing).push(...F.rail(s * x, st.le[1] - st.t * 0.4, z, z + 1.9)); }
       if (folds) { out[outer] = K.merge(wing); out[outer].translate(-pin[0], -pin[1], -pin[2]); }
@@ -130,7 +131,7 @@ export function* steps({ far = false } = {}) {
     // the tail
     const at = tailAt(s), paint = { uvUp: (x, y, z) => F.uvTail(z, at.up(x, y), s > 0, false), uvDown: (x, y, z) => F.uvTail(z, at.up(x, y), s < 0, true) };
     const o = at(STUB + 0.03), d = [Math.sin(CANT) * s, Math.cos(CANT), 0], hang = [o.le[0], o.le[1], SHAFT_Z];
-    const moving = K.merge(K.flyingSurface({ at, far, K: far ? 2 : 13, normal: at.normal, rootWall: true, wicks: 2, spans: far ? [-0.1, TAIL_S] : [STUB + 0.03, 1.2, 1.9, ...tipSpans(TAIL_S, 0.36)], ...paint }).fixed);
+    const moving = K.merge(K.flyingSurface({ at, far, K: far ? 2 : 11, normal: at.normal, rootWall: true, wicks: 2, spans: far ? [-0.1, TAIL_S] : [STUB + 0.03, 1.2, 1.9, ...tipSpans(TAIL_S, 0.36)], ...paint }).fixed);
     moving.translate(-hang[0], -hang[1], -hang[2]);
     F.mover(out, 'tail' + side, moving, hang, d, { yaw: 17 * DEG, pitch: -s * 15 * DEG, roll: -4 * DEG, max: 24 * DEG });
     yield;
