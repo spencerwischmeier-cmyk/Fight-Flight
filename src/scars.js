@@ -47,8 +47,10 @@ export class Scars {
           vec3 col; float a;
           if (vHow.x > 2.5) {
             // the blow of a great blast running out over the water, or the ground: a thin bright lip of spray (or dust), and what it has ruffled behind it, gone in a second
-            float sea = step(3.5, vHow.x), front = 1.0 - pow(1.0 - min(age / 0.62, 1.0), 1.7), q = (r + (n - 0.5) * 0.05 + (m - 0.5) * 0.03) / (0.12 + 0.86 * front), lip = exp(-pow((q - 0.95) / (0.026 + 0.022 * front), 2.0)) * smoothstep(0.30, 0.62, n * 0.6 + m * 0.5), back = smoothstep(0.35, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
-            a = (lip * 0.70 + back * (0.04 + 0.40 * m * m)) * (1.0 - front * 0.88) * smoothstep(0.0, 0.35, left) * mix(0.55, 0.85, sea) * (1.0 - smoothstep(0.94, 1.0, r)); col = uSmoke * mix(vec3(0.34, 0.29, 0.23), vec3(0.80), sea);
+            // (round 19: torn into tongues, here broad and there gone, and further out one way than another: it was a hoop laid on the sea)
+            float sea = step(3.5, vHow.x), front = 1.0 - pow(1.0 - min(age / 0.62, 1.0), 1.7), N = clamp(n * 2.6 - 0.8, 0.0, 1.0), M = clamp(m * 2.6 - 0.8, 0.0, 1.0), ray = clamp(texture2D(uNoise, vUv / max(r, 0.01) * 0.46 + vHow.w * 2.3).r * 2.6 - 0.8, 0.0, 1.0);
+            float q = (r + (ray - 0.5) * 0.13 + (N - 0.5) * 0.06 + (M - 0.5) * 0.05) / (0.12 + 0.80 * front), wide = 0.030 + 0.075 * front * ray, lip = exp(-pow((q - 0.95) / (q > 0.95 ? 0.03 : wide * 1.6), 2.0)) * smoothstep(0.15, 0.75, ray * 0.55 + M * 0.5), back = smoothstep(0.30, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
+            a = (lip * 0.60 + back * (0.03 + 0.42 * M * M * (0.4 + 0.6 * N))) * (1.0 - front * 0.88) * smoothstep(0.0, 0.35, left) * mix(0.55, 0.85, sea) * (1.0 - smoothstep(0.90, 1.0, r)); col = uSmoke * mix(vec3(0.34, 0.29, 0.23), vec3(0.80), sea);
           } else if (vHow.x > 0.5) {
             // burnt black in the middle and grey with ash, soot thrown out further one way than another, earth in clods over it; embers in the cracks while it burns.
             // (Nothing in it a circle: a black pit in a pale rim with rays was the drawing of a crater)
