@@ -97,6 +97,7 @@ void main() {
   float edge = 1.0 - smoothstep(0.34 * box, 0.49 * box, length(p - c));
   if (grows * edge < 0.001 || uCam.y > 11.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)
   high *= grows * edge * (0.6 + 0.7 * k) * smoothstep(0.5, 1.7, dist) * (1.0 - smoothstep(4.0, 11.0, uCam.y));      // (none right before the lens)
+  high *= 1.0 - 0.96 * smoothstep(4.5, 6.5, uLamps) * smoothstep(5.0, 20.0, dist);      // (after dark the far ones were black ticks on the lawn: there the ground's own picture is enough)
   high = min(high, dist * uPix * 90.0);                      // (nor a blade across the picture through a long lens: 90 of its points at most)
   float turn = aBlade.x * 6.2832 + n * 40.0, t = aBlade.y; vec2 out2 = vec2(cos(turn), sin(turn)), across = vec2(-out2.y, out2.x);
   // the wind goes over it in waves; a jet's breath lays it flat
