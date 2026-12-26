@@ -142,7 +142,12 @@ export const WEAR_RIDE = /* glsl */`
           }
           dusty *= (1.0 - glass5) * (1.0 - 0.6 * lip5);
           if (dot(Ng, rd) > 0.02) { alb = vec3(0.006); gloss = 0.0; glass5 = 1.0; ride = 0.0; rideGlow = vec3(0.0); }      // (the inside of the far flank, through an arch)
-        } else { alb *= 1.0 - 0.20 * smoothstep(0.50, 0.74, run5) * smoothstep(0.35, 0.65, n1) * smoothstep(0.9, 0.3, abs(no.y)); }                                 // (plain paint: rain has run down it)
+        } else {                                             // plain paint: sheets riveted side by side, rain run down them, grease where hands and hoses go
+          float flank = 1.0 - smoothstep(0.55, 0.8, abs(no.y)), lie5 = abs(no.z) > abs(no.x) ? x : z; vec2 g5 = vec2(lie5 / 0.92 + 0.5, y / 0.71 + 0.12), id5 = floor(g5), e5 = (0.5 - abs(fract(g5) - 0.5)) * vec2(0.92, 0.71);
+          float near5 = 1.0 - smoothstep(0.008, 0.03, ow), rivet = smoothstep(0.012, 0.006, length(vec2(min(e5.x, e5.y) - 0.035, (0.5 - abs(fract((e5.x < e5.y ? y : lie5) / 0.115) - 0.5)) * 0.115)));
+          alb *= 1.0 + flank * (0.12 * (cast1(id5 + 3.0) - 0.5) - 0.55 * clamp((0.006 + 0.5 * ow - min(e5.x, e5.y)) / ow, 0.0, 1.0) * min(1.0, 0.012 / ow) - 0.35 * near5 * rivet);
+          alb *= 1.0 - 0.22 * smoothstep(0.50, 0.74, run5) * smoothstep(0.35, 0.65, n1) * smoothstep(0.9, 0.3, abs(no.y)); alb = mix(alb, vec3(0.060, 0.050, 0.038), 0.34 * smoothstep(0.50, 0.74, run5 * 0.65 + n2 * 0.35));
+        }
         // earth thrown up by the wheels, soot and dust that lie; chips to the metal
         float foot5 = smoothstep(1.05, 0.25, y + 0.35 * (n1 - 0.5)); alb = mix(alb, earth * (0.75 + 0.5 * n1), (1.0 - glass5) * clamp(foot5 * (0.30 + 0.45 * n2) + dusty * (0.25 + 0.55 * n2) * smoothstep(1.7, 0.5, y) + 0.26 * smoothstep(0.7, 1.0, no.y) * n1, 0.0, 0.80));
         float chip5 = smoothstep(0.725, 0.75, n2) * smoothstep(0.03, 0.008, ow) * (1.0 - glass5); alb = mix(alb, vec3(0.11, 0.085, 0.070), 0.8 * chip5); gloss *= 1.0 - 0.55 * clamp(foot5 + dusty, 0.0, 1.0) * (1.0 - glass5);
@@ -152,7 +157,7 @@ export const WEAR_RIDE = /* glsl */`
 export const RIDE_PEEK = 'float ride = 0.0, rideMan = 0.0; int rideK = 0; vec3 rideAt = vec3(0.0), rideWay = vec3(0.0, 0.0, 1.0), rideGlow = vec3(0.0);';
 export const RIDE_LOOK_IN = /* glsl */`
 #ifdef MOVES
-  if (ride > 0.0) { vec3 far5 = rd.y > 0.0 ? skyLut(normalize(vec3(rd.x, rd.y + 0.03, rd.z))) * 0.8 * hillIn(rd) : amb * 0.16 + sunE * max(uSunDir.y, 0.0) * 0.06; col = mix(col, cabinSeen(rideK, rideAt, rideWay, rideMan, amb * 0.55 + sunE * sun * 0.02, far5), ride); }
-  col += rideGlow * uLamps * 0.12;
+  if (ride > 0.0) { vec3 far5 = rd.y > 0.0 ? skyLut(normalize(vec3(rd.x, rd.y + 0.03, rd.z))) * 0.8 * hillIn(rd) : amb * 0.16 + sunE * max(uSunDir.y, 0.0) * 0.06; col = mix(col, cabinSeen(rideK, rideAt, rideWay, rideMan, amb * 0.55 + sunE * sun * 0.02 + (rideK == 2 ? vec3(1.0, 0.86, 0.60) * uLamps * 0.13 * rideMan : vec3(0.0)), far5), ride); }
+  col += rideGlow * uLamps * 0.24;
 #endif
 `;

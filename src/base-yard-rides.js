@@ -7,7 +7,7 @@ import { strokes } from './base.js';
 import { RIDE, KINDS, body, rideWheel } from './base-ride-look.js';
 
 const RUBBER = [0.028, 0.028, 0.03], CHROME = [0.42, 0.42, 0.41], AMBER = [0.55, 0.22, 0.015], TAIL = [0.40, 0.018, 0.013], ENGINE = [0.150, 0.020, 0.015];      // (ENGINE: fire red as ten summers and the hangar's dust leave it; bright red looked like a toy)
-const GLOSS = RIDE(), OLIVE = [0.088, 0.096, 0.060], YELLOW = [0.37, 0.210, 0.012], SAND = [0.30, 0.265, 0.195], SLATE = [0.075, 0.092, 0.115], MOSS = [0.095, 0.108, 0.080], PUTTY = [0.36, 0.35, 0.32], INK = [0.030, 0.030, 0.032];
+const GLOSS = RIDE(), OLIVE = [0.088, 0.096, 0.060], YELLOW = [0.33, 0.185, 0.012], SAND = [0.30, 0.265, 0.195], SLATE = [0.075, 0.092, 0.115], MOSS = [0.095, 0.108, 0.080], PUTTY = [0.36, 0.35, 0.32], INK = [0.030, 0.030, 0.032];
 // head lamps, tail lamps, a number plate, mirrors on arms
 const front = (K, u, y, w, r = 0.12) => { for (const s of [-1, 1]) K.log([u - 0.04, y, s * w], [u + 0.03, y, s * w], r, 10, CHROME, GLOSS, LIT).face([u - 1, y, s * w], [[u + 0.035, y - r * 0.7, s * w - r * 0.7], [u + 0.035, y - r * 0.7, s * w + r * 0.7], [u + 0.035, y + r * 0.7, s * w + r * 0.7], [u + 0.035, y + r * 0.7, s * w - r * 0.7]], LIT, 0.9); };
 const back = (K, u, y, w) => { for (const s of [-1, 1]) K.box(u, s * w, y - 0.06, y + 0.06, 0.05, 0.2, TAIL, 0.7).box(u, s * (w - 0.22), y - 0.05, y + 0.05, 0.05, 0.12, AMBER, 0.15); K.box(u, 0, y - 0.05, y + 0.08, 0.03, 0.46, PUTTY); };
