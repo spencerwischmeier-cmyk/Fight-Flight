@@ -362,24 +362,24 @@ function needed(list, more = []) {
   for (let i = 0; i < list.length - 1;) { let j = i + 1; while (j < list.length - 1 && list.slice(i + 1, j + 1).every(st => inLine(list[i], list[j + 1], st))) j++; keep.push(list[j]); i = j; }
   return keep;
 }
-export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0 }) {
+export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0, gap = GAP, wick = 0.26 }) {      // (gap, wick: the slot round the control surface and a wick's length, for an aircraft half as big)
   const zero = () => 0, one = () => 1;
   // static wicks: short thin rods off the trailing edge, on the outer half (of the control surface, if one is cut)
   const rods = (s0, s1) => Array.from({ length: far ? 0 : wicks }, (_, i) => {
-    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, 0.26, 3);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * 0.11, st.te[1] + d[1] * 0.11, st.te[2] + d[2] * 0.11);
+    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, wick, 3), k = wick * 0.42;
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * k, st.te[1] + d[1] * k, st.te[2] + d[2] * k);
     return flat(g);
   });
   if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
-  const start = st => frac(st) + GAP / chordOf(st);
+  const start = st => frac(st) + gap / chordOf(st);
   const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: 'dark' }),
     ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: 'dark', lip: 0.004 }),
     ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: 'dark', last: true }),
   ];
-  const M = needed([a + GAP, third[1], third[2], b - GAP].map(at), [start]);
+  const M = needed([a + gap, third[1], third[2], b - gap].map(at), [start]);
   const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 6, { front: 'dark', first: 'dark', last: 'dark', roll: 0.014 }), ...rods(a, b)]);
   const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[last].le, B[last].te, frac(B[last]));
   moving.translate(-h0[0], -h0[1], -h0[2]);

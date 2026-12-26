@@ -60,24 +60,24 @@ export function finSections(sign, root, cant, list) {
 // ---- flying surfaces
 // A piece of wing or tailplane with one control surface cut out of it. On both sides a positive angle puts the
 // trailing edge DOWN.
-export function wingPanel({ sign, at, spans, cut = null, far = false, rootWall = false, normal = [0, 1, 0], k = 14, wicks = 0 }) {
-  const w = K.flyingSurface({ at, spans, cut, wicks, far, K: far ? 2 : k, normal, rootWall, uvUp: up, uvDown: down });
+export function wingPanel({ sign, at, spans, cut = null, far = false, rootWall = false, normal = [0, 1, 0], k = 14, wicks = 0, gap, wick }) {      // (gap, wick: see flyingSurface)
+  const w = K.flyingSurface({ at, spans, cut, wicks, gap, wick, far, K: far ? 2 : k, normal, rootWall, uvUp: up, uvDown: down });
   if (w.hinge && sign < 0) w.hinge.axis.negate();
   return w;
 }
 // A fin with its rudder. A positive angle puts the rudder's trailing edge to the RIGHT on every fin. Text reads
 // left to right on an outer face, so a right-hand face's patch is mirrored; `single` is one fin on the middle line
 // (both its faces are outer faces).
-export function fin({ sign = 1, at, spans, cut = null, far = false, single = false, rootWall = false, k = 12, wicks = 0 }) {
+export function fin({ sign = 1, at, spans, cut = null, far = false, single = false, rootWall = false, k = 12, wicks = 0, gap, wick }) {
   return K.flyingSurface({
-    at, spans, cut, far, wicks, K: far ? 2 : k, normal: at.normal, rootWall,
+    at, spans, cut, far, wicks, gap, wick, K: far ? 2 : k, normal: at.normal, rootWall,
     uvUp: (x, y, z) => uvTail(z, at.up(x, y), sign > 0, false),
     uvDown: (x, y, z) => uvTail(z, at.up(x, y), sign < 0, !single),
   });
 }
 // A surface that tilts whole (a tailplane, a foreplane): closed at both ends and built round its pivot.
-export function allMoving({ at, spans, pivot, far = false, normal = [0, 1, 0], wicks = 0 }) {
-  const s = K.flyingSurface({ at, spans, wicks, normal, K: far ? 2 : 12, rootWall: true, uvUp: up, uvDown: down });
+export function allMoving({ at, spans, pivot, far = false, normal = [0, 1, 0], wicks = 0, gap, wick }) {
+  const s = K.flyingSurface({ at, spans, wicks, gap, wick, normal, K: far ? 2 : 12, rootWall: true, uvUp: up, uvDown: down });
   const g = K.merge(s.fixed);
   g.translate(-pivot[0], -pivot[1], -pivot[2]);
   return g;

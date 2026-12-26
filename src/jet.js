@@ -813,6 +813,8 @@ export async function lookPreview(id, opts = {}) {
   const rings = ringUniforms(); rings.uFast.value = opts.fast ?? 0; rings.uRound.value = opts.input?.turn ?? 0;      // (`fast`: a pusher's blades, 0 to be counted, 1 a blur)
   const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() }, { value: opts.wet ?? 0 }, new Worn().set(opts.worn), rings);
   finishSkin(mats.skin, scheme);
+  // (that asks whether it stands in the showroom, which only the game's own veil says: out of doors, here)
+  { const m = mats.skin, was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); if (!/uVeilOn;/.test(sh.fragmentShader)) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'const float uVeilOn = 1.0;\nvoid main() {'); }; }
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
   if (!model.parts.frame) mats.canopy = mats.canopyFramed;
   const glow = makeGlow();
