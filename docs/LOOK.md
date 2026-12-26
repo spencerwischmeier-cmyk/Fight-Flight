@@ -167,6 +167,10 @@ sheets, painted once for all its schemes (`looks`, see below).
   masks worked out only where there is skin; hard ones are paths. They fit themselves to the outlines, so a changed shape needs nothing. `on:` left out means top and fin.
 - **Paint is not metal.** The shared roughness sheet is half metal (that is what made all twenty look like brushed tin): coats say `metal` 0.16 to 0.3 and `rough` 1.2 to 1.8;
   only the Pennant, the Slipjib and the Stormglass go up. Whites stay under #c4c1b6 and blacks above #2b2c31, or the noon sun and the shade flatten them.
+- **Matt paint and the sky** (`uPaint` in `withVeil`, only the skin has it): `shine` below 1 used to take the sky's light as well as its picture, so matt coats went black in the
+  shade; now the light stays, and most of what a sky's grade holds back of it (`day[1]`) is let through to paint. Wet paint darkens by 24% (was 34). Indoors near-black paint is lifted
+  up to 1.65 times and pale paint held back (`PALE_INDOORS`); true black stays.
+- The shop's paints may have `layers` too: laid over their pattern, as weather (fade, dust, changed panels). "Storm front" is a `twotone` pattern now: its flat pieces were cut for the first jet only.
 - `touch`: the colour of the squadron's touch on fin and tips over this coat (the ones in `DRESS` are for grey), another touch altogether (`["band", "r,g,b"]`), or false for none.
 - **Friends** of a kind wear it too: `friendCoat(id).at(x, y, z, up, out)` colours the corners of their shapes (combat.js `friendShape`, friend-shape.js `middle`); `gain` keeps the colour of an
   enemy ace who flies one of these what it was.

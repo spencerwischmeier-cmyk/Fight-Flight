@@ -917,7 +917,8 @@ export function runSteps(job, ms = 5) {
 // photographer closes the iris for a white car; here only the pale paint itself gives back less, the paler the more, and nothing dark or mid grey changes.
 // (uVeilOn is 0 in the showroom alone: out of doors this is one comparison a pixel)
 export const PALE_INDOORS = /* glsl */`
-if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale; }
+if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale;
+  else diffuseColor.rgb *= 1.0 + 0.65 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.05, 0.13, pale)); }      // (and the near blacks are lifted, as a photographer opens up for a dark aircraft in a hall; true black, a duct or a well, stays black)
 `;
 export function finishSkin(skin, scheme) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; }
 
