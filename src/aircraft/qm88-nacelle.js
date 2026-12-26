@@ -53,10 +53,10 @@ function ring(sign, z, inset, slant, m, flats, half = 0) {
 }
 export function nacelle({ sign, far }) {
   const m = far || K.GRADE.plain ? 1 : 3, f = far ? 1 : 2, R = (z, inset = 0, slant = 0) => [z, inset, slant], all = l => l.map(a => ring(sign, ...a, m, f)), mid = z => [sign * sec(z).cx, sec(z).cy, z];
-  const body = far ? [R(APRON_Z), R(4.4), R(-1), R(LIP_Z, 0, 1)] : [...[9.0, 8.4, 7.6, 6.6, 5.2, 3.6, 2.0, 0.6, -0.4, -1.3].map(z => R(z)), R(-2.1, 0, 0.25), R(-2.75, 0, 0.62), R(-3.2, 0, 0.92), R(-3.42, 0, 1), R(-3.5, 0.008, 1), R(-3.55, 0.026, 1), R(-3.54, 0.045, 1), R(-3.46, 0.055, 1), R(-3.0, 0.07, 0.9)];
+  const body = far ? [R(APRON_Z), R(4.4), R(-1), R(LIP_Z, 0, 1)] : [...[9.0, 8.3, 7.2, 5.6, 3.6, 1.6, 0.1, -1.1].map(z => R(z)), R(-2.1, 0, 0.25), R(-2.75, 0, 0.62), R(-3.2, 0, 0.92), R(-3.42, 0, 1), R(-3.5, 0.008, 1), R(-3.555, 0.03, 1), R(-3.48, 0.055, 1), R(-3.0, 0.07, 0.9)];
   // (each half of it takes its own half of the sheet, so nothing is stretched across the seam halfway up the walls)
   const halves = (l, uv, c, probe = 0, expect = null) => [1, -1].map(h => K.surface(l.map(a => ring(sign, ...a, m, f, h)), uv(h > 0), expect, expect ? null : [c[0], c[1], c[2]], false, probe));
-  const skin = halves(body, wallUv, mid(2.5), far ? 0 : 10), dark = [], out = { skin, dark };
+  const skin = halves(body, wallUv, mid(2.5), far ? 0 : 8), dark = [], out = { skin, dark };
   // (what closes the slot a ring leaves in the middle, for it is taller than wide)
   const lid = (z, inset, uv, n) => { const s = sec(z), w = s.hw - inset + 0.03, h = s.hh - inset + 0.03; return K.surface([-1, 1].map(b => [-1, 1].map(a => [sign * (s.cx + a * w), s.cy + b * h, z])), uv, n); };
   // the duct behind the lip, narrowing into the dark
@@ -64,15 +64,22 @@ export function nacelle({ sign, far }) {
   if (far) { dark.push(lid(APRON_Z, 0.03, DARK_UV, [0, 0, 1])); return out; }
   // the apron: bare metal round the pipes, burnt by them. It takes the painter's hot patch (paint.soot) on all four sides.
   const hot = up => (x, y, z) => { const s = sec(APRON_Z), a = Math.abs(x) - s.cx, side = Math.abs(a) > s.hw * 0.86, k = side ? clamp((y - s.cy) / s.hh, -1, 1) * 0.55 : clamp(a / s.hw, -1, 1) * 0.55; return (up ? uvTop : uvBottom)(sign * (PIPE_X + k), clamp(z, 8.98, 9.66)); };
-  // (a finger's step down from the painted skin, then six laps of it, each a hair lower than the one before)
-  const laps = []; for (const [i, z] of [9.0, 9.18, 9.36, 9.54].entries()) laps.push(R(z - 0.006, 0.006 + i * 0.003), R(z + 0.006, 0.016 + i * 0.003));
+  // (a finger's step down from the painted skin, then three laps of it, each a hair lower than the one before)
+  const laps = []; for (const [i, z] of [9.0, 9.24, 9.48].entries()) laps.push(R(z - 0.006, 0.006 + i * 0.003), R(z + 0.006, 0.016 + i * 0.003));
   skin.push(...halves([...laps, R(9.7, 0.022), R(END_Z, 0.034)], hot, mid(9.3)));
   skin.push(K.surface(all([R(APRON_Z), R(APRON_Z + 0.002, 0.03)]), DARK_UV, [0, 0, 1]));
   // its back wall: hot metal, a lip's depth inside, dark toward the pipes that come through it
   skin.push(...halves([R(END_Z, 0.034), R(END_Z - 0.03, 0.05), R(END_Z - 0.05, 0.12)], hot, null, 0, [0, 0, 1]));
-  skin.push(...halves([R(END_Z - 0.05, 0.12), R(END_Z - 0.07, 0.56)], hot, null, 0, [0, 0, 1]), lid(END_Z - 0.072, 0.56, hot(true), [0, 0, 1]));
-  // the dark gap round each pipe where it comes through
-  for (const y of PIPE_Y) dark.push(K.surface([0.512, 0.44].map(r => Array.from({ length: 17 }, (_, i) => [sign * PIPE_X + Math.cos(Math.PI * i / 8) * r, y + Math.sin(Math.PI * i / 8) * r, END_Z - 0.045])), DARK_UV, [0, 0, 1]));
+  // (it runs up to the two pipes and no further: one square a pipe, cut to the pipe's round, so that looking up a pipe nothing stands in it)
+  const e = sec(END_Z), w = e.hw - 0.1, h = e.hh - 0.1, M = 24, z = END_Z - 0.05;
+  for (const [i, y] of PIPE_Y.entries()) {
+    const y0 = i ? e.cy - h : (PIPE_Y[0] + PIPE_Y[1]) / 2, y1 = i ? (PIPE_Y[0] + PIPE_Y[1]) / 2 : e.cy + h, edge = [], hole = [], gap = [];
+    for (let k = 0; k <= M; k++) {
+      const c = Math.cos(2 * Math.PI * k / M), s = Math.sin(2 * Math.PI * k / M), r = Math.max(0.47, Math.min(w / Math.max(1e-6, Math.abs(c)), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
+      edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.466), y + s * 0.466, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.508), y + s * 0.508, z + 0.012]);
+    }
+    skin.push(K.surface([edge, hole], hot(!i), [0, 0, 1])); dark.push(K.surface([gap, hole.map(p => [p[0], p[1], z + 0.012])], DARK_UV, [0, 0, 1]));
+  }
   return out;
 }
 
@@ -95,7 +102,7 @@ export function ramp({ sign, bodyW }) {
 
 // The soft join of a wing (its stations `at`) with the nacelle's outer wall: a quarter round from the wing's skin up the
 // wall, nothing at the leading edge, full a little way back, nothing again behind.
-export function wallJoin({ sign, at, r = 0.3, out = 0.4, faces = [1, -1], N = 16, M = 4, uvs = { up: uvTop, down: uvBottom } }) {
+export function wallJoin({ sign, at, r = 0.3, out = 0.4, faces = [1, -1], N = 12, M = 3, uvs = { up: uvTop, down: uvBottom } }) {
   const made = [];
   for (const f of faces) {
     const rows = [];
