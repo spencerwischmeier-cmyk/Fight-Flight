@@ -46,11 +46,11 @@ check('iPhone Home Screen tags', !!head.touch && head.capable === 'yes' && head.
 
 // the saved copy
 await page.waitForFunction(() => navigator.serviceWorker.controller || navigator.serviceWorker.ready.then(r => !!r.active), { timeout: 30000 });
-const counts = async () => page.evaluate(async () => { const out = {}; let bytes = 0; for (const name of await caches.keys()) { const c = await caches.open(name), keys = await c.keys(); out[name] = keys.length;
-  for (const k of keys) { const r = await c.match(k); bytes += (await r.clone().arrayBuffer()).byteLength; } } return { out, mb: +(bytes / 1048576).toFixed(2) }; });
+// (counted, not read: reading all of it back while it is still being kept has hung this machine's browser for minutes)
+const counts = async () => page.evaluate(async () => { const out = {}; for (const name of await caches.keys()) out[name] = (await (await caches.open(name)).keys()).length; return { out }; });
 await sleep(3000); await page.evaluate(() => window.__game.saveEverything());      // (the sounds and music are kept once a flight has been flown: asked for here)
 let saved, wanted = await page.evaluate(async () => { const o = (await import('./src/sound-store.js')).offlineList(); return o.now.length + o.later.length; });      // (and any track of music that has been heard by then)
-for (let i = 0; i < 60; i++) { saved = await counts(); const n = Object.values(saved.out).reduce((a, b) => a + b, 0); if (n >= wanted + 20) break; await sleep(1000); }
+for (let i = 0; i < 150; i++) { saved = await counts(); const n = Object.values(saved.out).reduce((a, b) => a + b, 0); if ((saved.out[Object.keys(saved.out).find(k => /kept/.test(k))] ?? n) >= wanted + 20) break; await sleep(1000); }
 console.log('  saved copy:', JSON.stringify(saved), `(${wanted} sound files wanted)`);
 const list = await page.evaluate(async () => { const all = []; for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) all.push(k.url); return all; });
 check('code saved', list.some(u => u.endsWith('/src/main.js')) && list.some(u => u.endsWith('/src/audio.js')) && list.includes(base));
