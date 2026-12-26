@@ -44,13 +44,13 @@ export function radome({ z0, z1, r, y0, y1, up = 1.07, down = 1.03 }) {
   return made;
 }
 // the dark crack at its joint
-export const joint = (body, z) => K.merge(sleeve(body, [[z - 0.018, 0.003], [z + 0.004, 0.003]], { n: K.GRADE.plain ? 10 : 24, uvUp: K.DARK_UV, uvDown: K.DARK_UV }));
+export const joint = (body, z) => K.merge(sleeve(body, [[z - 0.018, 0.006], [z + 0.004, 0.006]], { n: K.GRADE.plain ? 10 : 24, uvUp: K.DARK_UV, uvDown: K.DARK_UV }));
 
-// A lapped seam: the edge of one sheet lies over the next, 6 mm proud, and its end throws a line of light or shadow.
+// A lapped seam: the edge of one sheet lies over the next, 7 mm proud, and its end is a line of shadow (in the skin's paint it caught the sun and glittered from afar).
 // `way` 1: the sheet ahead lies on top (its edge looks aft), -1: the one behind does (its edge looks forward).
 export function lap(body, z, way = 1, n = 22) {
   const back = [0, 0, way], slope = [[z - 0.14 * way, 0.0005], [z, 0.007]], edge = [[z, 0.007, back], [z + 0.002 * way, -0.002, back]], along = l => l.sort((a, b) => a[0] - b[0]);
-  return K.merge([...sleeve(body, along(slope), { n }), ...sleeve(body, along(edge), { n })]);
+  return K.merge([...sleeve(body, along(slope), { n }), ...sleeve(body, along(edge), { n, uvUp: K.DARK_UV, uvDown: K.DARK_UV })]);
 }
 
 // The end of the body: a small round cap with the tail lamp's glass in it.
@@ -130,8 +130,9 @@ export function rake(at, sign, xs) {
 // ---- the bars of the greenhouse, in the body's own paint, as its age had them: hoops over the glass at `hoops` ([z, half the width,
 // how high]) and four long ones from the pilot's shoulders back. They are skins that look outward only, so from the seat nothing of them is seen.
 export function greenhouse(hood, hoops, z0, z1) {
-  // (the paint beside the hood: under the glass itself the sheet is dark)
-  const uv = (x, y, z) => { const w = hood.at(z).w; return F.uvTop((x < 0 ? -1 : 1) * (w + 0.11 + 0.12 * (1 - Math.min(1, Math.abs(x) / w))), z); };
+  // (their paint comes from the bare coat beside the nose, where the sheet has neither the cockpit's dark nor a seam or a rivet
+  // that would run along a bar this thin as a row of dashes)
+  const uv = (x, y, z) => F.uvTop((x < 0 ? -1 : 1) * (1.24 + 0.1 * Math.abs(x)), -3.6 + (z + 3.6) * 0.5);
   const on = (z, a, l) => { const p = hood.point(z, a), n = hood.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1; return { p: [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z], n }; };
   const sheet = grid => { const g = K.surface(grid.map(r => r.map(q => q.p)), uv, [0, 1, 0]), N = g.attributes.normal; grid.flat().forEach(({ n }, i) => N.setXYZ(i, n[0], n[1], n[2])); return g; };
   if (K.GRADE.plain) hoops = [hoops[0], [-3.015, 0.085, hoops[1][2]], hoops[3]].map(([z, w, l]) => [z, Math.max(w, 0.05), l + 0.008]);      // (thin ones would be thinned to shreds)
@@ -139,8 +140,8 @@ export function greenhouse(hood, hoops, z0, z1) {
   if (K.GRADE.plain) return made;
   // (and over the two struts of the windscreen, from the flat pane's lower corners to the bow)
   const { strut, facing, zF, bowZ } = hood.screen;
-  for (const s of [1, -1]) made.push(sheet([0.05, 0.3, bowZ - zF - 0.07].map(d => [-0.027, 0.027].map(k => { const z = zF + d, x = s * strut(z) + k, n = facing(x, z, Math.abs(x) > strut(z)); return { p: [x + n[0] * 0.018, hood.over(x, z) + n[1] * 0.018, z], n }; }))));
-  for (const deg of [42, 76, 104, 138]) { const a = deg * DEG, R = 10; made.push(sheet(Array.from({ length: R + 1 }, (_, i) => { const z = lerp(z0, z1, i / R), w = 0.017 / Math.max(0.3, hood.at(z).w); return [-1.1, -0.8, 0.8, 1.1].map((k, j) => on(z, a + k * w, j % 3 ? 0.013 : -0.002)); }))); }
+  for (const s of [1, -1]) made.push(sheet([0.05, 0.3, bowZ - zF - 0.07].map(d => [-0.027, 0.027].map(k => { const z = zF + d, x = s * strut(z) + k, n = facing(x, z, Math.abs(x) > strut(z)); return { p: [x + n[0] * 0.024, hood.over(x, z) + n[1] * 0.024, z], n }; }))));
+  for (const deg of [42, 76, 104, 138]) { const a = deg * DEG, R = 10; made.push(sheet(Array.from({ length: R + 1 }, (_, i) => { const z = lerp(z0, z1, i / R), w = 0.017 / Math.max(0.3, hood.at(z).w); return [-1.1, -0.8, 0.8, 1.1].map((k, j) => on(z, a + k * w, j % 3 ? 0.021 : -0.002)); }))); }
   return made;
 }
 // ---- what stands before the second seat: the radar set, and the rubber hood its operator puts their face to.

@@ -128,7 +128,7 @@ export function* steps({ far = false } = {}) {
   yield;
   if (!far) {
     const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
-    skin.push(can.fairing, ...P.greenhouse(CAN, [[-4.456, 0.042, 0.019], [-3.08, 0.028, 0.0125], [-2.95, 0.028, 0.0125], [-2.2, 0.028, 0.0125], [CAN.zE, 0.03, 0.0125]], -4.38, -1.66));
+    skin.push(can.fairing, ...P.greenhouse(CAN, [[-4.456, 0.043, 0.024], [-3.08, 0.033, 0.02], [-2.95, 0.033, 0.02], [-2.2, 0.033, 0.02], [CAN.zE, 0.034, 0.02]], -4.38, -1.66));
     dark.push(K.pitot([-5.45, wingAt(1)(5.45).le[1], wingAt(1)(5.45).le[2] + 0.02], 0.72), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-2.9, 0), -2.9, -1), K.blade(0, BODY.bottomY(2.2, 0), 2.2, -1));
     out.frame = can.frame;
     out.pilot = K.merge([c.pilot, c2.pilot]);
@@ -161,7 +161,7 @@ export function* steps({ far = false } = {}) {
     ],
     vents: [[NAC.x, 0.2, 'bottom', 0.22], [NAC.x + 0.12, 0.9, 'bottom', 0.14], [NAC.x, -0.6, 'top', 0.1], [0.2, 2.0, 'bottom', 0.1], [-0.24, 0.6, 'bottom', 0.08]],      // (oil from the engines' drains)
     more: [
-      { pts: around(NAC.x, 0.5, NAC.lip + 0.16, NAC.tail), closed: true, mirror: true },                                    // the nacelle, its laps and the doors on its back
+      // (the nacelle: its laps and the door on its back; no line along its flanks, where the sheet is drawn out into ovals)
       ...[-2.15, 0.62].map(z => ({ pts: [[NAC.x - 0.52, z], [NAC.x + 0.52, z]], mirror: true })), { pts: around(NAC.x, 0.2, -2.05, -0.5), closed: true, mirror: true },
       { pts: [[FLAP.a, hz(FLAP.a)], [FLAP.b, hz(FLAP.b)]], mirror: true }, { pts: [[FLAP2.a, hz(FLAP2.a)], [FLAP2.b, hz(FLAP2.b)]], mirror: true },
       { pts: [[AILERON.a, hz(AILERON.a, 0.73)], [AILERON.b, hz(AILERON.b, 0.73)]], mirror: true },
