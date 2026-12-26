@@ -367,6 +367,7 @@ export class Inputs {
     if (this.bayLeft > 0) this.bayLeft -= dt;
     // the blades: from idling on the ground to full pitch as it gathers speed (they take a second or two about it, being heavy)
     const air = smooth(20, 90, flight.speed ?? 0), want = RING.idle + (RING.fly - RING.idle) * Math.max(air, 0.8 * clamp01(flight.spool ?? flight.boost ?? 0)) + RING.more * air * clamp01(flight.spool ?? flight.boost ?? 0);
+    this.ringWant = want;
     this.ring += (want - this.ring) * (this.fresh || dt > 0.25 ? 1 : 1 - Math.exp(-dt * 1.4));
     this.want.turn = this.now.turn = (this.now.turn + this.ring * Math.min(dt, 0.25)) % RING.wrap;
     return this.ease(dt, this.target(flight));

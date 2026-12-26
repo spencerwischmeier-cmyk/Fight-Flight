@@ -12,12 +12,14 @@ export function spinRings(U, mats, rate, turn) {
   const t = Math.min(1, Math.max(0, (rate - 5.5) / 7)), fast = t * t * (3 - 2 * t);
   U.uFast.value = fast; U.uRound.value = turn;
   if (mats.blur) mats.blur.visible = fast > 0.01;
+  if (mats.blade) mats.blade.depthWrite = fast < 0.15;      // (a faint blade must not stand before the ring behind it: it cut bright lines in it)
   return fast;
 }
 
 function learn(m, key, U, pars, colour, finish = '') {
   const first = m.onBeforeCompile, was = m.customProgramCacheKey();
   m.defines = { ...m.defines, USE_UV: '' };
+  m.forceSinglePass = true;      // (both sides in one drawing: three.js draws a see-through two-sided piece twice, and looks its program up afresh each time)
   m.onBeforeCompile = (sh, r) => {
     first?.call(m, sh, r);
     sh.uniforms.uFast = U.uFast; sh.uniforms.uRound = U.uRound;
@@ -35,19 +37,19 @@ export const bladeMaterial = (own, U) => learn(own(new THREE.MeshStandardMateria
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.36, 0.022), tip * (0.92 - 0.25 * smoothstep(0.6, 1.0, vUv.x)));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.275, 0.28), worn);
       // (what is left of one at speed has no edges: the eye keeps a soft shadow of it)
-      diffuseColor.a *= mix(1.0, 0.13 * smoothstep(0.0, 0.5, vUv.x) * smoothstep(1.0, 0.5, vUv.x) * smoothstep(1.0, 0.8, vUv.y), uFast);
-    }`, 'roughnessFactor = mix(roughnessFactor, 0.34, worn); metalnessFactor = mix(metalnessFactor, 0.85, worn);');
+      diffuseColor.a *= mix(1.0, 0.24 * smoothstep(0.0, 0.5, vUv.x) * smoothstep(1.0, 0.5, vUv.x) * smoothstep(1.0, 0.8, vUv.y), uFast);
+    }`, 'roughnessFactor = mix(mix(roughnessFactor, 0.34, worn), 1.0, uFast); metalnessFactor = mix(metalnessFactor, 0.85, worn);');
 
 export const blurMaterial = (own, U) => learn(own(new THREE.MeshStandardMaterial({ color: 0x1d2024, metalness: 0, roughness: 0.7, transparent: true, depthWrite: false, side: THREE.DoubleSide })), '-blur', U, '', /* glsl */`{
       float r = vUv.y, a = vUv.x * 6.2831853;
       // more blade than air near the drum, more air than blade at the tip; a few soft rings in it, for no two blades are quite alike
-      float much = mix(0.34, 0.085, sqrt(r)) * (1.0 + (1.0 - smoothstep(0.02, 0.08, fwidth(r))) * (0.05 * sin(r * 31.0 + 1.3 + sin(r * 11.0)) + 0.04 * sin(r * 73.0 + 2.0 * sin(r * 17.0))));
+      float much = mix(0.62, 0.20, sqrt(r)) * (1.0 + (1.0 - smoothstep(0.02, 0.08, fwidth(r))) * (0.05 * sin(r * 31.0 + 1.3 + sin(r * 11.0)) + 0.04 * sin(r * 73.0 + 2.0 * sin(r * 17.0))));
       // slow, soft arcs: the glint that stays where the light is while the blades go through it, and a beat that drifts round
       much *= 0.88 + 0.20 * cos(2.0 * a + 0.6) + 0.16 * cos(3.0 * a - uRound * 0.21 + 2.0 * r) + 0.08 * cos(5.0 * a - uRound * 0.34 - 3.0 * r);
       // (the yellow tips are a thread of colour round the edge, no more)
       float tip = smoothstep(0.90, 0.95, r);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.22, 0.04), tip * 0.75);
-      diffuseColor.a = clamp(much * (1.0 - 0.15 * tip), 0.0, 0.5) * smoothstep(1.0, 0.95, r) * smoothstep(0.0, 0.03, r) * uFast;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.27, 0.05), tip * 0.8);
+      diffuseColor.a = clamp(much * (1.0 + 0.2 * tip), 0.0, 0.72) * smoothstep(1.0, 0.95, r) * smoothstep(0.0, 0.03, r) * uFast;
     }`);
 
 // For whoever builds a ring: `n` blades of a scimitar's shape round (x, y, z), turning about +Z, root on the drum at `hub`, tip at `tip`

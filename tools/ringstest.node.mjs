@@ -18,7 +18,7 @@ const fly = (speed, spool, more = {}) => ({ speed, spool, tune: {}, ...more });
   const I = new Inputs(); let last = 0, back = 0; for (let i = 0; i < 9000; i++) { I.update(1 / 60, fly(200, 1)); if (I.now.turn < last) back++; last = I.now.turn; }
   ok(back >= 1 && last < Math.PI * 200, 'it starts again after whole turns, before the number grows coarse', `${back} ${last.toFixed(0)}`);
   const s = new Inputs(); s.now.turn = 2.5; s.ease(1 / 60, { ...s.want, turn: undefined }); ok(s.now.turn === 2.5, 'on show, where nobody turns them, they stay');
-  const U = ringUniforms(), mats = { blur: {} }; ok(spinRings(U, mats, 4, 1) === 0 && mats.blur.visible === false && spinRings(U, mats, 18, 1) === 1 && mats.blur.visible === true, 'idling: blades and no blur; in flight: all blur'); }
+  const U = ringUniforms(), mats = { blur: {}, blade: {} }; ok(spinRings(U, mats, 4, 1) === 0 && mats.blur.visible === false && spinRings(U, mats, 18, 1) === 1 && mats.blur.visible === true && mats.blade.depthWrite === false, 'idling: blades and no blur; in flight: all blur'); }
 for (const way of [1, -1]) {
   const { blades: b, blur } = bladeRing({ z: 6, n: 8, hub: 0.35, tip: 1.6, way }), P = b.attributes.position, N = b.attributes.normal, T = b.attributes.uv, I = b.index.array, v = [0, 1, 2].map(() => new THREE.Vector3()), e = new THREE.Vector3(); let vol = 0, r = 0, lead = 0;
   for (let i = 0; i < I.length; i += 3) { v.forEach((w, k) => w.fromBufferAttribute(P, I[i + k])); vol += v[0].dot(e.copy(v[1]).cross(v[2])) / 6; }
