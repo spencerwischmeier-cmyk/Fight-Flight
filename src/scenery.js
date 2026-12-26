@@ -502,7 +502,7 @@ ${SEA_BED}#endif
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
-      vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.10, 0.16, 0.04) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.17, 0.20, 0.07) : vec3(0.40, 0.34, 0.08);
+      vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.098, 0.136, 0.044) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.162, 0.176, 0.070) : vec3(0.40, 0.34, 0.08);
       float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
       crop *= (0.86 + 0.28 * mid) * (1.0 + 1.1 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
