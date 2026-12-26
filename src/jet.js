@@ -32,6 +32,7 @@ import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
 import { DUCT } from './aircraft/duct-look.js';
+import { withStore } from './aircraft/store-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { wantSmoke } from './smoke-picture.js';
 import { Tanks } from './aircraft/tanks.js';
@@ -1090,7 +1091,7 @@ export class Jet {
       if (!made.geo.attributes.normal) made.geo.computeVertexNormals();
       const tinted = !!made.geo.attributes.color;
       const old = S.mesh[kind];
-      const mat = old?.material ?? this.own(new THREE.MeshStandardMaterial({ color: tinted ? 0xffffff : 0xcdd1d4, vertexColors: tinted, metalness: 0.25, roughness: 0.5 }));
+      const mat = old?.material ?? withStore(this.own(new THREE.MeshStandardMaterial({ color: tinted ? 0xffffff : 0xcdd1d4, vertexColors: tinted, metalness: 0.25, roughness: 0.5 })));      // (sections, screws, small print: store-look.js)
       if (old) { this.group.remove(old); old.dispose?.(); mat.vertexColors = tinted; mat.color.set(tinted ? 0xffffff : 0xcdd1d4); mat.needsUpdate = true; }
       const mesh = new THREE.InstancedMesh(made.geo, mat, 12);
       mesh.name = 'stores-' + kind; mesh.count = 0; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
