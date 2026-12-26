@@ -57,11 +57,10 @@ export function foldJoint({ sign, inner, outer }) {
   cs.forEach((c, i) => {
     // the hinge above: three knuckles in a row on their pin, half sunk into the skins
     const u = mid(onTop(inner, c), onTop(outer, c)), d = mid(under(inner, c), under(outer, c)), y = u[1] - 0.006, L = 0.15;
-    for (const [k, w, r] of [[-1, 0.09, 0.03], [0, 0.1, 0.036], [1, 0.09, 0.03]]) skin.push(pin([u[0], y, u[2] + k * L * 0.66 - w / 2], [u[0], y + 1e-4, u[2] + k * L * 0.66 + w / 2], r, k ? METAL : PALE, 8));
+    for (const [k, w, r] of [[-1, 0.09, 0.03], [0, 0.1, 0.036], [1, 0.09, 0.03]]) skin.push(pin([u[0], y, u[2] + k * L * 0.66 - w / 2], [u[0], y + 1e-4, u[2] + k * L * 0.66 + w / 2], r, k ? METAL : PALE, 6));
     for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.11, 0.022, 0.2); g.translate(u[0] + s * 0.085, y + 0.006, u[2]); skin.push(F.painted(g, F.up)); }
     // the lock below: a square lug across the gap with its bolt
     const g = new THREE.BoxGeometry(0.2, 0.04, 0.1); g.translate(d[0], d[1] + 0.004, d[2]); skin.push(K.flat(g, ...METAL));
-    skin.push(pin([d[0] - 0.05 * sign, d[1] - 0.02, d[2]], [d[0] + 0.05 * sign, d[1] - 0.021, d[2]], 0.022, PALE, 6));
     if (i % 2) return;
     // the red tab that says whether it is locked, lying in its slot on the inner side
     const at = onTop(inner, c + 0.07), t = new THREE.BoxGeometry(0.13, 0.012, 0.045); t.translate(at[0] - sign * 0.12, at[1] + 0.004, at[2]); skin.push(K.flat(t, ...RED));
@@ -80,13 +79,39 @@ export function bolts(points, normal, r = 0.013) {
 // `deep` at the lip. Works on the finished pieces in place.
 export function flute(pieces, { x, y, z0, z1, count, deep }) {
   for (const g of pieces) {
-    const P = g.attributes.position; let hit = false;
+    const P = g.attributes.position, was = g.attributes.normal.array.slice(); let hit = false;
     for (let i = 0; i < P.count; i++) {
-      const dx = P.getX(i) - x, dy = P.getY(i) - y, z = P.getZ(i), t = clamp((z - z0) / (z1 - z0), 0, 1); if (!t) continue;
-      const r = Math.hypot(dx, dy), k = 1 - deep * t * (0.5 + 0.5 * Math.cos(Math.atan2(dy, dx) * count)) / Math.max(0.1, r); P.setXY(i, x + dx * k, y + dy * k); hit = true;
+      const dx = P.getX(i) - x, dy = P.getY(i) - y, t = clamp((P.getZ(i) - z0) / (z1 - z0), 0, 1); if (!t) continue;
+      const k = 1 - deep * t * (0.5 + 0.5 * Math.cos(Math.atan2(dy, dx) * count)) / Math.max(0.1, Math.hypot(dx, dy)); P.setXY(i, x + dx * k, y + dy * k); hit = true;
     }
-    if (hit) P.needsUpdate = true;
+    if (!hit) continue;
+    g.computeVertexNormals(); const N = g.attributes.normal.array; let dot = 0; for (let i = 0; i < N.length; i++) dot += N[i] * was[i];
+    if (dot < 0) for (let i = 0; i < N.length; i++) N[i] = -N[i];
   }
   return pieces;
 }
-export const mixLine = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [0, 1, 2].map(k => lerp(a[k], b[k], i / n)));
+
+// ---- a spar strap: a doubler of thick plate lying along a wing's upper skin from span s0 to s1 between the chord shares c0 and
+// c1, bevelled all round, with a row of bolts down each edge
+export function strap({ at, s0, s1, bend = null, c0, c1, high = 0.011, every = 0.2 }) {
+  const e = 0.03, ss = [s0, s0 + e, ...(bend ? [bend - 0.06, bend, bend + 0.06] : []), s1 - e, s1], S = ss.length - 1;
+  const on = (s, c, h) => { const st = at(s), p = onTop(st, c); return [p[0], p[1] + h, p[2]]; };
+  const rows = ss.map((s, i) => { const k = 0.02 / K.chordOf(at(s)); return [[c0, -0.004], [c0 + k, high], [c1 - k, high], [c1, -0.004]].map(([c, h]) => on(s, c, i && i < S ? h : -0.004)); });
+  const n = Math.round((s1 - s0) / every), pts = [];
+  for (let i = 0; i <= n; i++) { const s = lerp(s0 + 0.06, s1 - 0.06, i / n), k = 0.045 / K.chordOf(at(s)); pts.push(on(s, c0 + k, high), on(s, c1 - k, high)); }
+  return [K.surface(rows, F.up, [0, 1, 0]), ...bolts(pts, [0, 1, 0])];
+}
+
+// ---- a dark patch let into a body's skin between z0..z1 and the section angles a0..a1 (degrees: 0 the right flank, 90 the top):
+// a kick-in step, a vent, a drain
+export const patch = (body, z0, z1, a0, a1) => K.surface([z0, z1].map(z => [0, 0.5, 1].map(t => {
+  const a = lerp(a0, a1, t) * DEG, x = body.fus(z).w * Math.cos(a), y = Math.sin(a) >= 0 ? body.topY(z, x) : body.bottomY(z, x), n = K.bodyNormal(body, z, a);
+  return [x + n[0] * 0.006, y + n[1] * 0.006, z + n[2] * 0.006];
+})), K.DARK_UV, K.bodyNormal(body, (z0 + z1) / 2, (a0 + a1) / 2 * DEG));
+
+// ---- a tie-down ring hanging in its bracket under the skin at p
+export function ring(p) {
+  const t = new THREE.TorusGeometry(0.05, 0.011, 4, 8); t.rotateY(Math.PI / 2); t.translate(p[0], p[1] - 0.045, p[2]);
+  const g = new THREE.BoxGeometry(0.05, 0.05, 0.09); g.translate(p[0], p[1] + 0.005, p[2]);
+  return [K.flat(t, ...METAL), K.flat(g, ...PALE)];
+}

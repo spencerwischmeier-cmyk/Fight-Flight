@@ -8,8 +8,9 @@ import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 import { tipped, tipSpans, fence } from './tips.js';
 import { flatScreen, pane } from './panes.js';
-import { aerial, scoop, vents, plate } from './vents.js';
-import { mouth, foldJoint } from './gw34-parts.js';
+import { aerial, scoop, vents } from './vents.js';
+import { door } from './ashwing.js';
+import { mouth, foldJoint, strap, patch, ring, flute } from './gw34-parts.js';
 
 const { DEG, lerp } = K;
 
@@ -31,10 +32,10 @@ const KEYS = [
   [6.0, 0.83, 0.67, -0.81, -0.03, 2.1, 0.76],
   [6.9, 0.75, 0.69, -0.71, 0.00, 2.0, 0.75],
 ];
-const NOSE_Z = -7.7, TAIL_Z = 6.9, ENGINE_Y = 0, PIPE = { start: 6.62, exit: 7.7, r0: 0.67, r1: 0.48, petals: 16 };
+const NOSE_Z = -7.7, TAIL_Z = 6.9, ENGINE_Y = 0, PIPE = { start: 6.62, exit: 7.7, r0: 0.67, r1: 0.48, petals: 14 };
 const BODY = K.makeBody(KEYS, (z, x, xh) => 0.2 * F.ramp(-3.4, -1.7, z) * (1 - F.ramp(0.6, 5.4, z)) * F.gauss(x / 0.5) * (1 - Math.pow(xh, 5)), [3.0, 0.57]);
 const { topY, bottomY } = BODY;
-const CAN = flatScreen(K.hood({ topY, z0: -6.1, z1: -1.3, crown: [-4.0, 1.38], wide: [-4.42, 0.505], end: [-2.95, 1.23, 0.42], lean: 20, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -4.9, zF: -5.72, low: 0.18, high: 0.18 });
+const CAN = flatScreen(K.hood({ topY, z0: -6.1, z1: -1.3, crown: [-4.0, 1.38], wide: [-4.42, 0.505], end: [-2.95, 1.23, 0.42], lean: 20, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -4.86, zF: -5.72, low: 0.18, high: 0.18 });
 const EYE = [0, 1.05, -4.32], HEAD = [0, 1.07, -3.97];
 
 // ---- the wing: [metres out, leading edge, trailing edge, height, thickness share]; the outer one a step ahead
@@ -55,10 +56,12 @@ const tailAt = sign => tipped(F.finSections(sign, TAIL_ROOT, CANT, TAIL_LIST), T
 const SHAFT_Z = 5.95;
 const BRAKE = { z0: 4.05, z1: 5.55, a0: -52 * DEG, a1: -8 * DEG };
 const MOUTH = { y: -1.42, half: [0.9, 0.35], smile: 0.5, lip: -4.15, back: z => 0.14 * F.ramp(-2.6, 0.4, z) };
-const RAILS = [2.72, 4.35];
+const RAILS = [2.72, 4.45];
+const ROOT = { x0: 1.05, x1: 2.0, ahead: 0.95 };          // the leading edge runs forward into the body in a curve
+const GUN = [1.36, -0.485, -2.35];
 
 export function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 11 : 52, cols: far ? 9 : 29, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.6 } });
+  const skin = K.fuselage(BODY, { rings: far ? 11 : 45, cols: far ? 9 : 27, capCols: far ? 9 : 49, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.6 } });
   yield;
   const dark = [], lights = [], out = { hinges: {}, drives: {}, materials: {} }, plain = K.GRADE.plain;
   const slatLines = [];
@@ -77,7 +80,7 @@ export function* steps({ far = false } = {}) {
       yield;
     }
     if (!far) {
-      skin.push(...K.fillet({ body: BODY, at: inAt, normal: [0, 1, 0], from: 0.6, r: 0.3, out: 0.3, to: FLAP_IN.a - 0.03, uvUp: F.up, uvDown: F.down }));      // the soft join at the root
+      skin.push(...K.fillet({ body: BODY, at: K.rooted(inAt, ROOT.x0, ROOT.x1, ROOT.ahead), normal: [0, 1, 0], from: 0.6, r: 0.3, out: 0.3, to: FLAP_IN.a - 0.03, uvUp: F.up, uvDown: F.down }), ...K.rootBlade({ at: inAt, ...ROOT, x0: 0.8, uvUp: F.up, uvDown: F.down }));      // the soft join at the root
       yield;
       for (const [name, S, at] of [['slatIn', SLAT_IN, inAt], ['slatOut', SLAT_OUT, outAt]]) {
         const sl = F.slat({ sign: s, at, ...S });
@@ -93,7 +96,22 @@ export function* steps({ far = false } = {}) {
       skin.push(...j.skin); dark.push(...j.dark);
       // the knuckle at the bend: a long blister above and below, where the leg is hung and the two spars meet
       const kn = inAt(2.1);
-      skin.push(K.pod({ x: s * 2.04, y: kn.le[1] + 0.0, rx: 0.28, ry: 0.26, n: 14, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
+      skin.push(K.pod({ x: s * 2.04, y: kn.le[1] + 0.0, rx: 0.28, ry: 0.26, n: 8, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
+      if (!plain) {
+        // strength made visible: two spar straps bolted along the inner wing's back, over the bend and out to the fold
+        skin.push(...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.2, c1: 0.255 }), ...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.445, c1: 0.49 }));
+        skin.push(...ring([s * 2.04, kn.le[1] - 0.255, 0.35]));
+        // the jacks of flap and aileron in their fairings under the wing
+        for (const [x, at, back] of [[2.86, inAt, 0.86], [4.0, outAt, 0.68]]) { const z = at(x).te[2] - back; skin.push(K.fairing({ x: s * x, z0: z - 0.75, z1: z + 0.32, rx: 0.055, ry: 0.085, skinY: K.under(at), up: -1, uv: F.uvBottom, n: 6, rows: 6 })); }
+        // a gun in each wing's root: the sleeve in the leading edge, the barrel's end out of it
+        skin.push(K.pod({ x: s * GUN[0], y: GUN[1], rx: 0.085, ry: 0.085, n: 8, stations: [[GUN[2] + 0.1, 0.72], [GUN[2] + 0.35, 1], [GUN[2] + 1.0, 0.9], [GUN[2] + 1.6, 0.05]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
+        dark.push(F.barrel(s * GUN[0], GUN[1], GUN[2] - 0.12, GUN[2] + 0.2, 0.036, 8), F.barrel(s * GUN[0], GUN[1], GUN[2] + 0.09, GUN[2] + 0.12, 0.06, 10));
+        // the back: louvres and a cooling scoop each side of the spine; below: the engine's doors, the guides the hook lies between
+        dark.push(...vents({ x0: s * 0.3, x1: s * 0.62, z: 3.55, n: 4, gap: 0.13, deep: 0.05, rake: 0.16, skinY: topY }), patch(BODY, -1.9, -1.55, s > 0 ? 24 : 156, s > 0 ? 34 : 146));
+        const sc = scoop({ x: s * 0.46, z: 2.1, long: 0.8, wide: 0.1, high: 0.11, skinY: topY, uv: (x, y, z) => F.uvTop(x, z), n: 6 }); skin.push(...sc.skin); dark.push(...sc.dark);
+        for (const [z0, z1] of [[3.3, 4.7], [4.76, 6.2]]) skin.push(...door({ sign: s, x0: 0.2, x1: 0.52, z0, z1, body: BODY, uv: F.uvBottom }));
+        skin.push(K.fairing({ x: s * 0.13, z0: 4.8, z1: 6.85, rx: 0.03, ry: 0.055, skinY: bottomY, up: -1, uv: F.uvBottom, n: 4, rows: 7 }));
+      }
       skin.push(fence({ at: outAt, s: 4.42, to: 0.5, high: 0.12, uv: F.up }));
       for (const x of RAILS) { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, z, z + 1.9)); }
       yield;
@@ -109,6 +127,8 @@ export function* steps({ far = false } = {}) {
     if (!far) {
       const root = K.flyingSurface({ at, K: 13, normal: at.normal, spans: [-0.2, STUB], ...paint });
       skin.push(...root.fixed, ...K.fillet({ body: BODY, at, normal: at.normal, from: -0.2, r: 0.2, out: 0.16, to: STUB - 0.02, K: 13, uvUp: F.up, uvDown: F.up }));
+      // the drum its shaft runs in, half sunk in the root
+      if (!plain) skin.push(K.pod({ x: hang[0], y: hang[1], rx: 0.13, ry: 0.13, n: 8, stations: [[SHAFT_Z - 0.62, 0.05], [SHAFT_Z - 0.35, 0.75], [SHAFT_Z, 1], [SHAFT_Z + 0.4, 0.75], [SHAFT_Z + 0.8, 0.05]], uvTop: F.uvTop, uvBottom: F.uvTop }));
       yield;
       // the air brakes: a thick door on each flank under the tail, hinged at its front edge
       const rows = Array.from({ length: 6 }, (_, i) => { const z = lerp(BRAKE.z0, BRAKE.z1, i / 5); return Array.from({ length: 6 }, (_, k) => { const x = s * BODY.fus(z).w * Math.cos(lerp(BRAKE.a0, BRAKE.a1, k / 5)); return [x, bottomY(z, x), z]; }); });
@@ -133,6 +153,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, ...PIPE, pipeEnd: 5.7, tail: TAIL_Z, n: far ? 8 : 28, far });
   dark.push(...nz.dark);
+  if (!far && !plain) flute(nz.shell, { x: 0, y: ENGINE_Y, z0: PIPE.start + 0.45, z1: PIPE.exit, count: PIPE.petals, deep: 0.05 });
   yield;
   const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, uvSkin: F.uvTop, far });
   yield;
@@ -141,22 +162,30 @@ export function* steps({ far = false } = {}) {
     skin.push(can.fairing);
     // the refuelling probe's long fairing on the right of the nose, its tip bare
     const probe = { x: 0.66, y: 0.14, rx: 0.1, ry: 0.1, stations: [[-6.3, 0.3], [-6.1, 0.62], [-5.5, 0.95], [-4.4, 1], [-3.2, 0.8], [-2.2, 0.05]] };
-    skin.push(K.pod({ ...probe, n: 10, uvTop: F.uvTop, uvBottom: F.uvTop }));
-    dark.push(F.barrel(0.66, 0.14, -6.62, -6.26, 0.026, 8), F.barrel(0.66, 0.14, -6.7, -6.6, 0.04, 8), ...K.probes(BODY, [-6.9]), aerial('mast', -0.6, topY), K.blade(0, bottomY(-5.2, 0), -5.2, -1));
+    skin.push(K.pod({ ...probe, n: 8, uvTop: F.uvTop, uvBottom: F.uvTop }));
+    dark.push(F.barrel(0.66, 0.14, -6.62, -6.26, 0.026, 8), F.barrel(0.66, 0.14, -6.7, -6.6, 0.04, 8), ...K.probes(BODY, [-6.9]), K.blade(0, topY(-0.4, 0), -0.4, 1), K.blade(0, bottomY(-5.2, 0), -5.2, -1));
+    if (!plain) {
+      // the fuel dump's pipe over the cone, with the tail lamp under its end; the kick-in steps up to the cockpit on the left
+      const dump = { x: 0, y: 0.76, rx: 0.07, ry: 0.08, stations: [[4.9, 0.05], [5.6, 0.7], [6.6, 1], [7.36, 0.72]] };
+      skin.push(K.pod({ ...dump, n: 8, uvTop: F.uvTop, uvBottom: F.uvTop })); dark.push(F.barrel(0, 0.76, 7.3, 7.5, 0.032, 8), F.barrel(0, 0.76, 7.355, 7.365, 0.05, 10));
+      for (const [z, a] of [[-4.75, 178], [-4.35, 196], [-4.75, 212]]) dark.push(patch(BODY, z, z + 0.2, a, a + 7));
+      dark.push(patch(BODY, 1.0, 1.35, 72, 80), patch(BODY, 1.0, 1.35, 100, 108), aerial('puck', 1.9, topY));
+    }
     out.frame = can.frame; out.seat = K.merge([c.seat, ...(can.struts ?? [])]); out.lights = K.merge(lights);
   }
   yield;
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
 
-  const tipZ = wingAt(1)(TIP - 0.1).te[2], tail = tailAt(1)(TAIL_S);
+  const tipZ = wingAt(1)(TIP - 0.1).te[2];
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, ENGINE_Y, PIPE.exit - 0.12]], flameWide: PIPE.r0 / 0.66,
     wingtipR: [TIP, 0.045, tipZ - 0.15], wingtipL: [-TIP, 0.045, tipZ - 0.15],
-    lights: { right: [TIP + 0.02, 0.045, 2.2], left: [-TIP - 0.02, 0.045, 2.2], tail: { on: 'tailR', at: [tail.te[0], tail.te[1], tail.te[2]] }, beacon: [0, topY(0.9, 0) + 0.05, 0.9] },
-    gun: [0.62, -0.2, -5.0],
+    lights: { right: [TIP + 0.02, 0.045, 2.2], left: [-TIP - 0.02, 0.045, 2.2], tail: [0, 0.76, 7.52], beacon: [0, topY(0.9, 0) + 0.05, 0.9] },
+    gun: [GUN[0], GUN[1], GUN[2] - 0.15],
+    mist: [{ wing: [[1.1, -1.8], [2.1, -0.78], [2.1, 3.06], [1.1, 3.16]], y: -0.42, rise: -0.25 }, { wing: [[2.1, -0.78], [TIP, 1.45], [TIP, 3.24], [2.1, 3.06]], y: -0.674, rise: 0.194 }],
     rails: RAILS.flatMap(x => { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2) + 0.95, y = st.le[1] - st.t * 0.4 - 0.306; return [[x, y, z], [-x, y, z]]; }).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])),
   };
-  const WING = [[1.0, -1.86], [TIP - 0.05, 1.42], [TIP - 0.05, 3.2], [2.1, 3.06], [1.0, 3.16]], T = TAIL_LIST;
+  const WING = [[1.05, -2.5], [TIP - 0.05, 1.42], [TIP - 0.05, 3.2], [2.1, 3.06], [1.0, 3.16]], T = TAIL_LIST;
   const TAIL = [[T[1][1] + 0.25, STUB], [T[2][1], TAIL_S], [T[2][2], TAIL_S], [T[1][2] + 0.08, STUB]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.6, -2.25], ...WING, [0.6, 3.2]],
