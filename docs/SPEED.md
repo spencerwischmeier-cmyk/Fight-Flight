@@ -72,9 +72,9 @@ really went. `hot=<name>` says which statements they are, `dear=FINAL_FRAG` list
 | low over the sea | 14.9 | 1,309 | sky and sea 699 |
 | clouds among them, a cloud point (one for 16 of the picture) | 53 | 6,046 | |
 
-- **The tone table** (`src/tone-table.js`): the tone curve and the grade were 260 of the last pass's 610 sums and give one answer for one colour. They are worked out for 32 x 32 x 32 colours when the
+- **The tone table** (`src/tone-table.js`): the tone curve and the grade were 260 of the last pass's 610 sums and give one answer for one colour. They are worked out for 48 x 48 x 48 colours (0.9 MB) when the
   grade changes, and looked up: 351 sums and 2 looks more, a fifth of all the sums over the sea, a tenth on the field. It is cut out of `FINAL_FRAG`'s own words, so whatever is done between
-  `agxContrast` and `hash12` costs a frame nothing. `tools/tonetabletest.node.mjs` holds the two against each other (a point or two of 255); `?table=0` draws with the sums.
+  `agxContrast` and `hash12` costs a frame nothing. `tools/tonetabletest.node.mjs` holds the two against each other (a point of 255); `?table=0` draws with the sums.
 
 ## Twenty aircraft (round 15)
 
@@ -306,7 +306,7 @@ uniform (`World.setCost`).
 - **Step -1, "sharpest"** (round 15, `SHARPER`): step 0 drawn 1.22 times as fine each way, half as many points again. What is drawn, on an iPhone (its screen has three points to the page's one): 
   844x390 as 1688x780 from step 0 to 2, 2059x951 at -1, 1536x710 at 3, down to 844x390 at 8 (932x430: 1832x845, 2236x1031 at -1). It is tried after 25 s at step 0 without one late frame; if it fails, or fails later
   as the phone warms, it is shut for ten minutes, and after three failures for good on that phone (`sft-gov-sharp`) until Picture is chosen anew. Never in Low Power Mode. A photograph is always taken at this size.
-- **For the owner to tell us**: Settings, "Show frame rate" (or `?rate=1`): while flying `60 fps, longest 17 ms, 2059x951, sharpest`; in the pause menu, under the switch, the whole flight:
+- **For the owner to tell us**: Settings, "Show frame rate" (or `?rate=1`): while flying `60 fps, longest 17 ms, 2059x951, sharpest`; in the pause menu's heading, the whole flight:
   `98.6% on time, step 1, 1688x780` (the step it mostly flew at).
 - Picture: **Auto** (steps -1 to 8, starts at 2) is the default. Best moves between -1 and 5, Smooth between 4 and 8.
   A choice is kept as `sft-picture`. (The old `sft-quality` was written for everybody at every start-up, so only an old "smooth" counts.)

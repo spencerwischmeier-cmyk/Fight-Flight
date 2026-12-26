@@ -275,13 +275,13 @@ let resizeSoon = false;
 // Settings row "Show frame rate") is written once a second: frames a second, the longest frame of that second, the
 // picture's size and the governor's step. The same numbers are on game.pace, whether shown or not.
 const perf = { acc: 0, n: 0, worst: 0, fps: 60 };
-// ...and of the whole flight, for the pause menu, where there is time to read it (and to tell us): how many frames were late, and which step it mostly flew at.
+// ...and of the whole flight, for the pause menu's heading, where there is time to read it (and to tell us): how many frames were late, and which step it mostly flew at.
 const sortie = { n: 0, late: 0, by: new Float64Array(10), w: 0, h: 0 };
 const stepName = k => (k < 0 ? 'sharpest' : 'step ' + k);
 function sortieSaid() {
   if (sortie.n < 300) return '';
   const most = sortie.by.indexOf(Math.max(...sortie.by)) - 1;
-  return `${(100 - 100 * sortie.late / sortie.n).toFixed(1).replace(/\.0$/, '')}% on time \u00b7 ${stepName(most)} \u00b7 ${world.width}\u00d7${world.height}`;
+  return `${started ? '' : 'Last flight: '}${(100 - 100 * sortie.late / sortie.n).toFixed(1).replace(/\.0$/, '')}% on time \u00b7 ${stepName(most)} \u00b7 ${world.width}\u00d7${world.height}`;
 }
 let rateOn = store.get('rate', '0') === '1' || params.get('rate') === '1';
 game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
@@ -704,7 +704,7 @@ function nextSky() {
 let settingsUp = false;
 function setSettings(v) {
   if (started || settingsUp === v) return;
-  settingsUp = v;
+  settingsUp = v; if (v && rateOn) put($('rate-said'), sortieSaid());
   ui.menu.classList.toggle('settings', v);
   $('menu-title').textContent = v ? 'Settings' : 'Paused';
   $('resume').textContent = v ? 'Back' : 'Resume';

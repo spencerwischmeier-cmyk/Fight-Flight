@@ -1,5 +1,5 @@
-// One run, three questions: does the picture with the tone table (src/tone-table.js) look as it did with the sums, on the real page; is the "Show frame rate" row with a
-// flight's numbers in it still a tidy row on the smallest phone; do any errors come. usage: flock -w 300 /tmp/chrome.lock timeout 240 node tools/tablelook.chrome.mjs [folder]
+// One run, three questions: does the picture with the tone table (src/tone-table.js) look as it did with the sums, on the real page; does a
+// flight's frame rate fit into the pause menu's heading on the smallest phone; do any errors come. usage: flock -w 300 /tmp/chrome.lock timeout 240 node tools/tablelook.chrome.mjs [folder]
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -25,7 +25,7 @@ for (const [name, o] of Object.entries({ dusk: { sky: 'dusk', cam: 'chase', w: 6
 }
 for (const [w, h] of [[667, 375], [390, 844]]) {
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  const r = await p.evaluate(() => { const $ = i => document.getElementById(i); document.body.classList.add('ready', 'flying'); $('start').hidden = true; $('status').hidden = true; $('menu').hidden = false; for (const x of ['row-sky', 'row-rumble']) $(x).hidden = false; $('rate-said').textContent = '98.6% on time \u00b7 step 1 \u00b7 1688\u00d7780'; const q = $('row-rate').getBoundingClientRect(), s = $('rate-said').getBoundingClientRect(), k = $('row-rate').querySelector('.seg').getBoundingClientRect(); return { row: [q.width, q.height].map(Math.round), said: [s.left, s.top, s.width, s.height].map(Math.round), over: s.right > k.left + 1 }; });
-  await p.screenshot({ path: path.join(here, `shots/rate-${w}.png`) }); check(`the frame rate row at ${w}x${h}`, !r.over && r.row[1] < 80, JSON.stringify(r));
+  const r = await p.evaluate(() => { const $ = i => document.getElementById(i); document.body.classList.add('ready', 'flying'); $('start').hidden = true; $('status').hidden = true; $('menu').hidden = false; for (const x of ['row-sky', 'row-rumble']) $(x).hidden = false; $('rate-said').textContent = '98.6% on time \u00b7 step 1 \u00b7 1688\u00d7780'; document.body.classList.add('pad'); const q = $('menu').querySelector('h2').getBoundingClientRect(), s = $('rate-said').getBoundingClientRect(), k = $('menu').querySelector('.padhint').getBoundingClientRect(); return { row: [q.width, q.height].map(Math.round), said: [s.left, s.top, s.width, s.height].map(Math.round), over: (k.width > 0 && s.right > k.left + 1) || s.right > innerWidth }; });
+  await p.screenshot({ path: path.join(here, `shots/rate-${w}.png`) }); check(`a flight's frame rate in the pause menu's heading at ${w}x${h}`, !r.over && r.said[3] < 20 && r.row[1] < 60, JSON.stringify(r));
 }
 console.log(`errors: ${bad}`); await b.close(); server.close(); process.exit(bad ? 1 : 0);

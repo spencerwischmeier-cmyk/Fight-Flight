@@ -1,5 +1,5 @@
 // The tone curve and the grade, looked up instead of worked out. They are some 260 sums a point of the final picture (logarithms, three rounds of powers, three
-// matrices) and give the same answer for the same colour all over it: so every colour's answer is worked out once, in a little picture of 32 x 32 x 32 colours laid
+// matrices) and give the same answer for the same colour all over it: so every colour's answer is worked out once, in a little picture of 48 x 48 x 48 colours laid
 // side by side, and again only when the grade changes (a new sky, the passing of time, coming down to the runway). A point then takes 40 sums and two looks at it, and
 // what is done to the colours in src/shaders.js may be as rich as anybody likes: it costs a frame nothing.
 //
@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { Pass } from './textures.js';
 
-const N = 32, FROM = 'vec3 agxContrast(', TO = 'float hash12(', CALL = /c = tonemap\(([^;]*)\);\s*c = toDisplay\(c\);/;
+const N = 48, FROM = 'vec3 agxContrast(', TO = 'float hash12(', CALL = /c = tonemap\(([^;]*)\);\s*c = toDisplay\(c\);/;
 // (the colours run along the table by their logarithms, from one part in 5,700 of white to eleven times it, as the curve takes them)
 const LOW = 12.47393, WIDE = 16.5;
 

@@ -4,7 +4,7 @@ import numpy as np
 where, viewer = sys.argv[1], sys.argv[2]; src = open(viewer).read(); sys.argv = [viewer, where]
 try: exec(compile(src[:src.index('pics = []')], viewer, 'exec'))
 except (OSError, AssertionError) as e: print(e); sys.exit(3)
-T = S['tone']; rng = np.random.default_rng(7); N = 32
+T = S['tone']; rng = np.random.default_rng(7); N = 48
 lum = 2.0 ** rng.uniform(-13, 3.4, (H, W, 1)); hue = rng.dirichlet((1, 1, 1), (H, W)) * 3; pure = rng.uniform(0, 1, (H, W, 1)) ** 1.5; mild = np.arange(W)[None, :, None] < W // 2      # (the left half: greys to colours as the world has them; the right: up to pure ones)
 col = lum * (1 + (hue - 1) * pure * np.where(mild, 0.35, 1.0)); a = np.ones((H, W, 4), np.float32); a[..., :3] = np.clip(col, 0, 12)
 def full(p, u, f, w, h):
