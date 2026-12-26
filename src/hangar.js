@@ -377,6 +377,7 @@ export function install() {
     if (a) tell(`The ${a.name} is yours`, 'good');
   }
   function chooseJet(a) {
+    if (alone > 0) { bare(false); return; }      // (pressed while it has the screen to itself: the panel first)
     if (progress.owns('jet', a.id)) {
       const now = a.id !== progress.selected.jet && progress.select('jet', a.id);
       if (now) tell(`You fly the ${a.name} now`, 'good');
