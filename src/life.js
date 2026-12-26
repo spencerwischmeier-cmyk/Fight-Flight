@@ -13,7 +13,7 @@ const WIND = [0.92, 0.39];                    // the way the clouds drift, too (
 // second along the long side, and what it is
 const boat = (x, z, ax, az, b, at, speed = 3.6) => ({ x, z, ax, az, b, at, speed, kind: 'boat' });
 export const MOVERS = [
-  { x: 27650, z: 22700, ax: 5250, az: 9000, b: 700, at: 0.80, speed: 11, kind: 'ferry' },            // Harrow Quay to Stonewake Harbour
+  { x: 28136, z: 22165, ax: 5055, az: 9162, b: 350, at: 0.02, speed: 11, kind: 'ferry' },            // Harrow Quay to Stonewake Harbour, from one harbour mouth to the other (it has just cast off when the game is opened)
   boat(33350, 31250, 300, 420, 260, 0.10), boat(32150, 30500, -260, 520, 300, 0.55), boat(34500, 32300, 520, 160, 240, 0.8, 3),    // off Harrow Quay
   boat(22500, 13800, 300, 300, 260, 0.3), boat(21900, 12600, -150, 480, 280, 0.7),                    // off Stonewake Harbour
   boat(23000, 33300, 480, 260, 320, 0.2), boat(19300, 33700, 500, 120, 300, 0.6),                     // round the atoll's reef, where the fish are
@@ -201,7 +201,7 @@ void main() {
     to.xz += vec2(sin(aSoft.y * 47.0), cos(aSoft.y * 31.0)) * size * 0.5 * age;
     vec3 f = normalize(to), r = normalize(vec3(-f.z, 0.0, f.x)), u = cross(r, f);
     to += (r * position.x + u * position.y) * size;
-    a = mix(0.42, 0.30, house1) * here * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
+    a = mix(0.27, 0.30, house1) * here * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
     col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.10 + 0.10 * max(dot(f, uSunDir), 0.0))) * 0.55;
   } else if (kind == 12.0) {
     // a car: aPath is one length of road (from, to), aMove the heights of its ends and its place in the road, aSoft: seconds to drive it, share of cars, side
@@ -424,9 +424,9 @@ export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], c
     if (m.kind === 'whale' || m.kind === 'tanker') continue;
     const big = m.kind === 'ferry' || m.kind === 'coaster', n = big ? 8 : 4, path = [m.x, m.z, m.ax, m.az], move = [m.b, m.at, turns(m), 10];
     for (let i = 0; i < n; i++) quad(i / n, (i + 1) / n, path, move, big ? [900, 9, 62, 0.8] : [150, 2.4, 19, 0.7]);
-    if (big) for (let i = 0; i < 8; i++) quad(-1, 1, path, [m.b, m.at, turns(m), 11], [m.kind === 'ferry' ? 19 : 23, i / 8, 4.5, 5]);
+    if (big) for (let i = 0; i < 13; i++) quad(-1, 1, path, [m.b, m.at, turns(m), 11], [m.kind === 'ferry' ? 19 : 23, i / 13 + 0.012 * (i % 3), 4.5, 5]);
   }
-  for (const c of chimneys) for (let i = 0, n = c.n ?? 9; i < n; i++) quad(-1, 1, [c.x, c.z, 1, 0], [0, 0, 0, 11], [c.y, i / n + c.x % 1, c.size, c.wind ?? 7]);
+  for (const c of chimneys) for (let i = 0, n = c.n ?? 17; i < n; i++) quad(-1, 1, [c.x, c.z, 1, 0], [0, 0, 0, 11], [c.y, (i + 0.3 * (i % 3)) / n + c.x % 1, c.size * (0.85 + 0.13 * (i * 7 % 5) / 2), c.wind ?? 7]);
   for (const c of carLengths(roads, heightAt)) for (const kind of [12, 14]) quad(kind === 12 ? -1 : 0, 1, [c.x, c.z, c.dx, c.dz], [c.y0, c.y1, c.at, kind], [Math.hypot(c.dx, c.dz) / 17, 0.34, c.way, 0]);
   lighthouses.forEach((l, k) => { for (const end of [0, 1]) for (let i = 0; i < 4; i++) quad(i / 4, (i + 1) / 4, [l.x, l.z, 1, 0], [0, 0, 0, 13], [l.y, 2 * (5 + k * 1.3), k * 0.23, end]); });
   return A;

@@ -47,7 +47,7 @@ export function roadSegments(t) {                                            // 
 
 const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.50, 0.22, 0.05], SHED = [0.30, 0.34, 0.36];
 const QUAYSIDE = [0.235, 0.226, 0.208];      // (concrete that has stood forty years by the sea)
-const TANK = [0.58, 0.59, 0.57], WHITE = [0.62, 0.62, 0.6], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14];
+const TANK = [0.43, 0.435, 0.415], WHITE = [0.47, 0.475, 0.46], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14];
 
 // A house (or a shed, or a whole row of houses): walls and a ridged roof, the ridge along its longer side.
 // `rough` leaves out the ends of the roof's shape and the windows, for the far version.
@@ -99,7 +99,12 @@ export function buildQuay(B, t, far = false) {
   B.drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 10, [0.24, 0.11, 0.07]);
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;
-    if (far) B.drum(u, v, y - 3, y + 12, 12, 12, 8, TANK); else B.drum(u, v, y - 3, y + 11, 12, 12, 16, TANK).drum(u, v, y + 11, y + 13, 12, 0, 16, WHITE);
+    if (far) { B.drum(u, v, y - 3, y + 12, 12, 12, 8, TANK); continue; }
+    const o = B.pos.length / 3, n = 28;                      // (round, so shaded round; the flat cone of its roof over it, a rail round that, and the stair that winds up its side)
+    for (let i = 0; i <= n; i++) { const a = i / n * 6.28319, c = Math.cos(a), s = Math.sin(a); for (const h of [y - 3, y + 11]) { B.point([u + 12 * c, h, v + 12 * s], [c, 0, s]); B.tint.push(...TANK, 0); } }
+    for (let i = 0; i < n; i++) B.idx.push(o + i * 2, o + i * 2 + 2, o + i * 2 + 3, o + i * 2, o + i * 2 + 3, o + i * 2 + 1);
+    B.drum(u, v, y + 11, y + 12.6, 12.2, 0, 28, WHITE); B.solid(u, y, v);
+    for (let i = 0; i < 9; i++) { const a = -1.9 + i * 0.13, b = a + 0.13, h = y + i * 1.24, P = (t, r, q) => [u + r * Math.cos(t), q, v + r * Math.sin(t)]; B.face([P(a, 12.05, h), P(b, 12.05, h + 1.24), P(b, 13.1, h + 1.24), P(a, 13.1, h)], STEEL); B.face([P(a, 13.1, h + 1.0), P(b, 13.1, h + 2.24), P(b, 13.1, h + 2.4), P(a, 13.1, h + 1.16)], STEEL); }
   }
   return B;
 }
