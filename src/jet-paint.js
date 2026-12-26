@@ -364,8 +364,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       path(g, f.pts); g.fill();
       if (where !== 'fin' && f.mirror !== false) { path(g, mirror(f.pts)); g.fill(); }
     }
-    if (scheme.layers) yield* coatLayers(g, where, scheme, P);      // (an aircraft's own coat, paint-coats.js)
     if (scheme.pattern) drawPattern(g, where, scheme, P);
+    if (scheme.layers) yield* coatLayers(g, where, scheme, P);      // (an aircraft's own coat, paint-coats.js; on a paint from the shop what the weather has done to it)
     if (scheme.edge) drawEdges(g, where, scheme, P);
     if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, touchOf(dress.fin), P.TAIL, P.tailFull, !scheme.plain && !scheme.coat);
     if (touches && where !== 'fin' && dress.tip) tipTouch(g, touchOf(dress.tip), P.WING, P.wingFull);

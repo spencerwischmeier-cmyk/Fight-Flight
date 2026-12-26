@@ -61,15 +61,13 @@ export const PAINTS = [
     base: '#56626d', under: '#b3bbc1', surround: '#262b31',
     light: 'rgba(255,255,255,0.09)', dark: 'rgba(0,0,0,0.13)', darker: 'rgba(0,0,0,0.25)',
     marks: { top: 'rgba(215,221,226,0.85)', bottom: 'rgba(58,68,78,0.8)', stencil: 'rgba(215,221,226,0.6)' },
-    shapes: [
-      { on: ['top'], col: '#8a96a0', pts: [[4.3, -2.6], [7.3, -2.6], [7.3, 8], [5.6, 8]] },                     // outer wings
-      { on: ['top'], col: '#8a96a0', pts: [[0, -6.3], [2.2, -7.4], [2.2, -10.6], [-2.2, -10.6], [-2.2, -7.4]], mirror: false },   // nose
-      { on: ['top'], col: '#8a96a0', pts: [[3.3, 8.0], [4.7, 8.0], [4.7, 10.4], [3.6, 10.4]] },                 // tailplane tips
-      { on: ['fin'], col: '#8a96a0', pts: [[5.9, 1.95], [9.0, 1.95], [9.0, 2.9], [6.6, 2.9]] },                 // fin tops
-    ],
+    // (round 17: sprayed areas that fit any aircraft; they were flat pieces cut for the first)
+    pattern: { kind: 'twotone', a: '#56626d', b: '#8a96a0', seed: 5 }, rough: 1.4, metal: 0.3, shine: 0.8,
+    layers: [{ kind: 'fade', col: '#99a2a6', a: 0.24, seed: 31 }, { kind: 'panels', cols: ['#616d78', '#4c5862'], n: 7, seed: 32, a: 0.55 }],
   },
   {
-    id: 'night', name: 'Night watch', price: 1500, shine: 0.55,
+    id: 'night', name: 'Night watch', price: 1500, shine: 0.7, rough: 1.4, metal: 0.3,
+    layers: [{ kind: 'fade', col: '#4a4d52', a: 0.3, seed: 33 }, { kind: 'panels', cols: ['#2b3037', '#1c1f24'], n: 9, seed: 34, a: 0.7 }],
     about: 'Near black, with ember-orange marks.',
     swatch: ['#23272e', '#14161a', '#d9772f'],
     base: '#23272e', surround: '#101215', line: 'rgba(0,0,0,0.78)',
@@ -81,7 +79,8 @@ export const PAINTS = [
     ],
   },
   {
-    id: 'splinter', name: 'Pale splinter', price: 3000,
+    id: 'splinter', name: 'Pale splinter', price: 3000, rough: 1.3, metal: 0.32, shine: 0.85,
+    layers: [{ kind: 'fade', col: '#b9b9b0', a: 0.24, seed: 35 }, { kind: 'panels', cols: ['#b2b8bb', '#9aa3a9'], n: 5, seed: 36, a: 0.4 }],
     about: 'Hard-edged shards in three greys.',
     swatch: ['#c5cacd', '#8f9aa3', '#65727d'],
     base: '#c5cacd', under: '#d3d7da', surround: '#3a4047',
@@ -114,7 +113,7 @@ export const PAINTS = [
     swatch: ['#bfa780', '#8a694c', '#a3adb0'],
     base: '#bfa780', under: '#a3adb0', surround: '#2b2926', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.08)', darker: 'rgba(0,0,0,0.2)',
     marks: { top: 'rgba(58,42,30,0.8)', bottom: 'rgba(58,66,72,0.75)', stencil: 'rgba(58,42,30,0.6)', stencilUnder: 'rgba(58,66,72,0.6)' },
-    pattern: { kind: 'waves', a: '#bfa780', b: '#8a694c', c: '#3a2a1e', d: '#8f8a66', seed: 3 }, number: '31', badge: 'comet',
+    pattern: { kind: 'waves', a: '#bfa780', b: '#8a694c', c: '#3a2a1e', d: '#8f8a66', seed: 3 }, layers: [{ kind: 'fade', col: '#d0be9b', a: 0.3, seed: 37 }, { kind: 'dust', col: '#cbb790', a: 0.24, seed: 38 }], number: '31', badge: 'comet',
   },
   {
     id: 'coldtide', name: 'Cold tide', price: 2500, rough: 1.25, metal: 0.7, shine: 0.85,
@@ -122,7 +121,7 @@ export const PAINTS = [
     swatch: ['#8198a5', '#4b6679', '#a9b7be'],
     base: '#8198a5', under: '#a9b7be', surround: '#252b31', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.08)', darker: 'rgba(0,0,0,0.18)',
     marks: { top: 'rgba(28,40,52,0.85)', stencil: 'rgba(28,40,52,0.6)' },
-    pattern: { kind: 'digital', a: '#8198a5', b: '#4b6679', c: '#1c2834', seed: 11 }, number: '12', badge: 'wave',
+    pattern: { kind: 'digital', a: '#8198a5', b: '#4b6679', c: '#1c2834', seed: 11 }, layers: [{ kind: 'fade', col: '#a9b5ba', a: 0.2, seed: 39 }, { kind: 'dust', col: '#c3c9c8', a: 0.14, seed: 40 }], number: '12', badge: 'wave',
   },
   {
     id: 'firstsnow', name: 'First snow', price: 3000, rough: 1.5, metal: 0.4, shine: 0.75,
@@ -130,7 +129,8 @@ export const PAINTS = [
     swatch: ['#cdd1d1', '#74808a', '#47534b'],
     base: '#cdd1d1', under: '#b2babe', surround: '#30353a', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.06)', darker: 'rgba(0,0,0,0.18)',
     marks: { top: 'rgba(38,48,56,0.86)', stencil: 'rgba(48,56,62,0.6)' },
-    pattern: { kind: 'splinter', a: '#cdd1d1', b: '#74808a', c: '#26303a', d: '#47534b', seed: 4 }, number: '54', badge: 'wolf',
+    pattern: { kind: 'splinter', a: '#cdd1d1', b: '#74808a', c: '#26303a', d: '#47534b', seed: 4 }, layers: [{ kind: 'patches', col: '#8b9295', big: 0.6, long: 2.4, cut: 0.7, soft: 0.11, seed: 41, a: 0.4 }, { kind: 'dust', col: '#8d8f8a', a: 0.22, seed: 42 }],      // (whitewash, rubbing off)
+    number: '54', badge: 'wolf',
   },
   {
     id: 'lowlight', name: 'Low light', price: 3500, rough: 1.7, metal: 0.3, shine: 0.55,
@@ -138,7 +138,7 @@ export const PAINTS = [
     swatch: ['#2a2e33', '#3b4148', '#555c64'],
     base: '#2a2e33', under: '#33383e', surround: '#131517', line: 'rgba(0,0,0,0.78)', light: 'rgba(255,255,255,0.045)', dark: 'rgba(0,0,0,0.18)', darker: 'rgba(0,0,0,0.3)',
     marks: { top: 'rgba(98,106,115,0.75)', stencil: 'rgba(98,106,115,0.6)' },
-    pattern: { kind: 'twotone', a: '#2a2e33', b: '#3b4148', c: '#555c64', seed: 8 }, number: '19', badge: 'lantern',
+    pattern: { kind: 'twotone', a: '#2a2e33', b: '#3b4148', c: '#555c64', seed: 8 }, layers: [{ kind: 'fade', col: '#575c60', a: 0.26, seed: 43 }], number: '19', badge: 'lantern',
   },
   {
     id: 'fairday', name: 'Fair day', price: 5500, rough: 0.5, metal: 0.45, shine: 1.2,
