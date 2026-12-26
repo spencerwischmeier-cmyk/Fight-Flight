@@ -105,7 +105,7 @@ void main() {
   vec4 mk = texture2D(uMarks, m / vec2(${2 * HALL.x}.0, ${2 * HALL.z}.0) + 0.5);
   float g1 = grit(m / 3.7), g2 = grit(vec2(0.8 * m.x + 0.6 * m.y, 0.8 * m.y - 0.6 * m.x) / 13.7), g3 = grit(m.yx / 1.13 + 0.37), g4 = grit(m / 41.0 + 0.2);
   float wear = g1 * 0.5 + g2 * 0.35 + g3 * 0.25;                                       // (about 0.14 in the middle)
-  vec3 alb = vec3(0.205, 0.201, 0.188) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
+  vec3 alb = vec3(0.168, 0.165, 0.156) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
   // the slabs: poured six metres by five, each its own shade, the joints between them filled and dark
   vec2 slab = m / vec2(6.2, 5.0) + vec2(0.5, 0.0), cell = floor(slab); alb *= 0.93 + 0.14 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
   vec2 j = (abs(fract(slab) - 0.5) - 0.5) * vec2(6.2, 5.0); float joint = max(line(j.x, 0.008, px), line(j.y, 0.008, px)) * min(1.0, 0.012 / px); alb *= 1.0 - 0.75 * joint;
@@ -205,7 +205,7 @@ export class HangarRoom {
   // the pictures and the mesh's light: fetched once, when the page has nothing better to do; nothing goes on the card yet
   load() {
     return this.pictures ??= (async () => {
-      const get = f => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = new URL(`../art/${f}.webp`, import.meta.url).href; });
+      const get = f => new Promise((ok, no) => { const im = new Image(); im.onload = () => (im.decode ? im.decode().then(() => ok(im), () => ok(im)) : ok(im)); im.onerror = no; im.src = new URL(`../art/${f}.webp`, import.meta.url).href; });
       const [light, sheet, grain, data] = await Promise.all([get('hangar-light'), get('corrugated'), get('apron'), import('./hangar-room-light.js')]);
       const small = canvas(512, 512); small.getContext('2d').drawImage(sheet, 0, 0, 512, 512);
       const raw = atob(data.LIGHT), lit = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) lit[i] = raw.charCodeAt(i);
@@ -298,7 +298,7 @@ export class HangarRoom {
     const j = this.jet; if (!this.up && !this.enter()) return false;
     const U = this.U; this.t += dt; U.uTime.value = this.t % 3600; if (tall) U.uTall.value = tall;
     if (this.shadeFor !== j.model) this._shade();
-    const lum = j.atmo?.ambHorizon ? 0.25 * j.atmo.ambHorizon[0] + 0.65 * j.atmo.ambHorizon[1] + 0.1 * j.atmo.ambHorizon[2] : this.hour; if (Math.abs(lum - this.hour) > 1e-4) { this.day(); for (const k in this.env) { this.env[k].cube.dispose(); this.env[k].env.dispose(); } this.env = {}; this.sees = null; }
+    const lum = j.atmo?.ambHorizon ? 0.25 * j.atmo.ambHorizon[0] + 0.65 * j.atmo.ambHorizon[1] + 0.1 * j.atmo.ambHorizon[2] : this.hour; if (Math.abs(lum - this.hour) > 0.004 && (this.since = (this.since ?? 0) + dt) > 0.6) { this.since = 0; this.day(); for (const k in this.env) { this.env[k].cube.dispose(); this.env[k].env.dispose(); } this.env = {}; this.sees = null; }
     // (a lamp of this kind strikes, sags and climbs: a flick, then up over most of a second)
     if (this.when < 6) {
       this.when += dt; const w = this.when, strike = t => (t < 0 ? 0 : t < 0.07 ? 0.7 : t < 0.14 ? 0.15 : Math.min(1, 0.45 + 0.55 * (1 - Math.exp(-(t - 0.14) * 4.2))));
