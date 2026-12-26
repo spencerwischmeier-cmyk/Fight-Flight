@@ -150,7 +150,7 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | Where | What | For |
 | --- | --- | --- |
 | a drive `turn: 1` / `turn: -1` | a ring of blades: radians, round and round, idling on the ground and fast in flight (`RING` in jet-mount.js); no `max` | pa60 |
-| materials `blade`, `blur` | `src/aircraft/rings.js`: the blades fade as they go faster and a see-through ring comes instead; `bladeRing(...)` makes both | pa60 |
+| materials `blade`, `blur` | `src/aircraft/rings.js`: the blades fade as they go faster (from the side a soft shadow of them stays) and a see-through ring comes instead, uv v 0 to 0.5 for eight blades, 0.5 to 1 for six; `bladeRing(...)` makes both | pa60 |
 | `anchors.flameless`, `anchors.slots` | no fire behind it; the hot air shakes beside `slots` ([x, y, z, which way]) | pa60 |
 | `anchors.flameWide`, `flameFlat` | a number, or one a flame: how wide (1 is 0.66 m in radius), how tall against that | qm88, hd90, sv21 |
 | `sweepAt: [from, to]` beside `anchors` | metres a second at which `sweep` is 0 and 1; without it the swing wing's rule (45 to 80 per cent of its top speed) | sj50, hd90 |

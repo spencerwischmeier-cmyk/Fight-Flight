@@ -55,7 +55,7 @@ export const ENGINES = {
   howl: { loop: 0.92, hz: 820, db: 8, q: 1.6, whine: 0.9, high: 0.9, flutter: [0.16, 31], level: 0.84, light: [[0, 0.9, 1], [0.08, 0.96, 0.8]] },      // two old ones made for speed
   sing: { loop: 1.06, hz: 1500, db: 6, q: 1.1, whine: 2.2, high: 1.15, flutter: [0, 20], level: 0.82, light: [[0, 1.16, 1]] },                          // a single small one: high and thin
   rasp: { loop: 0.98, hz: 1150, db: 6, q: 1.3, whine: 2.4, high: 0.75, flutter: [0.28, 43], level: 1, light: [[0, 0.88, 0.8], [0.24, 1.1, 0.5]] },  // an early turbojet: rough, and it coughs
-  propfan: { dry: true, loop: 0.86, hz: 300, db: 5, q: 0.9, whine: 0.35, high: 0.7, flutter: [0.2, 13], level: 0.7, light: [[0, 0.8, 0.5]] },                     // two rings of curved blades: what is heard is their hum (_fan), the engine only behind it (dry: nothing burns behind it, so no burner is heard and little of a jet's roar)
+  propfan: { dry: true, loop: 0.86, hz: 300, db: 5, q: 0.9, whine: 0.35, high: 0.7, flutter: [0.2, 13], level: 0.88, light: [[0, 0.8, 0.5]] },                     // two rings of curved blades: what is heard is their hum (_fan), the engine only behind it (dry: nothing burns behind it, so no burner is heard and little of a jet's roar)
   whistle: { loop: 1.1, hz: 2900, db: 9, q: 2.2, whine: 5, high: 1.3, flutter: [0, 20], level: 0.84, light: [[0, 1.24, 0.6], [0.04, 1.3, 0.5]] },     // nozzles that move: the turbine sings over its own roar
 };
 export function characterOf(a, more) {
