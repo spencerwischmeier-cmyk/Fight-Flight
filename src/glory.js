@@ -91,7 +91,7 @@ const _n = new THREE.Vector3();
 
 export class Trace {
   constructor(jet) {
-    this.jet = jet; this.t = 0; const u = value => ({ value });
+    this.jet = jet; this.t = 0; this.was = new THREE.Vector3(); const u = value => ({ value });
     this.u = { uProbe: jet.shared.uProbe, uHalf: u(1), uBody: u(new THREE.Vector2()), uWing: u(new THREE.Vector2()), uTail: u(new THREE.Vector2()), uHow: u(new THREE.Vector2()) };
     const m = this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ name: 'trace', uniforms: this.u, vertexShader: VERT, fragmentShader: TRACE, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
@@ -101,6 +101,7 @@ export class Trace {
   update(camera, world, sun, seen) {
     const m = this.mesh, J = this.jet, at = J.group.position, ground = game.scenery?.heightAt; m.visible = false;
     if (!seen || !ground || sun.y < 0.12 || at.y > 2600 || J.floorUnder != null) { this.t = 0; return; }
+    if (this.was.distanceToSquared(at) > 9e4) this.t = 0; this.was.copy(at);      // (put somewhere else: a cut, a respawn)
     // where the ray meets the ground: followed from frame to frame, two looks a frame (all at once when it begins)
     const h = (x, z) => Math.max(0, ground(x, z)), look = t => (at.y - h(at.x - sun.x * t, at.z - sun.z * t)) / sun.y; let t = this.t || (at.y - h(at.x, at.z)) / sun.y;
     for (let i = this.t ? 2 : 8; i > 0; i--) t += (look(t) - t) * 0.7; this.t = t;
