@@ -97,7 +97,7 @@ export class Bodies {
           // the light: on the whole of it, round as it is, and on each bulge
           float x = clamp(c / 0.86, -1.0, 1.0), z = sqrt(max(1.0 - x * x, 0.0)), body = clamp(0.42 + 0.72 * (x * vSun.x + z * vSun.z + 0.25 * vSun.y), 0.06, 1.0), rim = max(-vSun.z, 0.0);
           float sun = body * max(m * 1.25 - 0.10 + 1.25 * dot(lean, vSun.xy) + 0.30 * vSun.z * (h - 0.2), 0.0) + rim * rim * (1.0 - a) * 1.1, sky = m * (0.95 + 0.35 * (x * vUp.x + z * vUp.z + 0.5 * vUp.y)) + 0.45 * dot(lean, vUp.xy);
-          float night = smoothstep(0.68, 0.50, uFireK), shade = vHow.z * (0.75 + 1.9 * old) * (1.0 + 2.2 * night);          // (by night the eye is wide open: soot that gave back what it does by day was a hole in the stars)
+          float night = smoothstep(0.68, 0.50, uFireK), shade = vHow.z * (0.75 + 1.9 * old) * mix(1.0, 5.0 - 2.2 * old, night);          // (by night the eye is wide open: soot that gave back what it does by day was a hole in the stars)
           vec3 col = shade * mix(vec3(1.0, 0.96, 0.91), vec3(1.0, 0.88, 0.76), (1.0 - a) * (1.0 - night)) * (uSmokeSun * sun * 1.45 + uSmokeSky * max(sky, 0.04) * 1.25
             ) + vFire * vec3(1.0, 0.86, 0.7) * mix(0.10, 0.17, night) * max(m * 0.7 + dot(lean, vWay.xy) * 1.7 + 0.30 * vWay.z, 0.0);
           // and the fire that is still in it, down in the creases of its foot

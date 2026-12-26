@@ -42,10 +42,11 @@ function draw(mesh, cam, blend) {
 }
 // the hours: sun (where, how strong), the sky's light on things, the sky overhead and at the horizon, the sea, how the picture is exposed
 const HOURS = {
-  noon: { sun: [0.45, 0.72, 0.35], e: [19, 18, 16], a: [0.10, 0.14, 0.21], top: [0.10, 0.22, 0.50], low: [0.55, 0.68, 0.82], sea: [0.03, 0.07, 0.11], exp: 0.95 },
-  back: { sun: [-0.3, 0.42, -0.85], e: [19, 18, 16], a: [0.10, 0.14, 0.21], top: [0.10, 0.22, 0.50], low: [0.75, 0.82, 0.88], sea: [0.04, 0.08, 0.12], exp: 0.95 },
-  dusk: { sun: [-0.75, 0.09, -0.5], e: [9, 4.2, 1.5], a: [0.045, 0.05, 0.075], top: [0.05, 0.08, 0.17], low: [0.62, 0.36, 0.20], sea: [0.02, 0.025, 0.04], exp: 1.5 },
-  night: { sun: [0.4, 0.5, -0.5], e: [0.10, 0.13, 0.18], a: [0.002, 0.003, 0.006], top: [0.002, 0.004, 0.010], low: [0.008, 0.012, 0.022], sea: [0.001, 0.002, 0.003], exp: 3.2 },
+  // (round 18: the game's own numbers, out of src/atmosphere.js; the exposure so that the sky at the horizon comes out as in its pictures)
+  noon: { sun: [0.69, 0.64, 0.32], e: [14.8, 13.2, 11.1], a: [0.163, 0.238, 0.437], top: [0.06, 0.14, 0.36], low: [0.9, 1.27, 1.44], sea: [0.04, 0.09, 0.15], exp: 0.57 },
+  back: { sun: [-0.3, 0.42, -0.85], e: [14.8, 13.2, 11.1], a: [0.163, 0.238, 0.437], top: [0.06, 0.14, 0.36], low: [1.2, 1.4, 1.5], sea: [0.05, 0.10, 0.16], exp: 0.57 },
+  dusk: { sun: [-0.75, 0.09, -0.5], e: [7.74, 3.71, 1.11], a: [0.058, 0.085, 0.175], top: [0.036, 0.058, 0.13], low: [0.95, 0.60, 0.40], sea: [0.03, 0.035, 0.06], exp: 0.9 },
+  night: { sun: [0.66, 0.31, -0.68], e: [1.08, 0.96, 0.75], a: [0.0154, 0.033, 0.086], top: [0.010, 0.023, 0.064], low: [0.10, 0.17, 0.25], sea: [0.008, 0.016, 0.03], exp: 0.42 },
 };
 const BACK = { v: '#version 300 es\nin vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', f: '#version 300 es\nprecision highp float; in vec2 vP; out vec4 o; uniform vec3 R, U, F, S, uTop, uLow, uSea, E; uniform vec2 T; void main() { vec3 d = normalize(F + R * vP.x * T.x + U * vP.y * T.y); vec3 c = mix(uLow, uTop, pow(clamp(d.y, 0.0, 1.0), 0.45)) + E * 0.006 * pow(max(dot(d, S), 0.0), 12.0); if (d.y < 0.0) c = mix(uLow * 0.8, uSea, smoothstep(0.0, 0.12, -d.y)); o = vec4(c, 1.0); }' };
 const names = [], v3 = (...a) => new THREE.Vector3(...a);
