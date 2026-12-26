@@ -2841,7 +2841,8 @@ export class Combat {
       placeOf(this.gunAt, this.flight.quat, this.player.pos, _a);
       if (now < this.flashT) {
         this.gunFlash = 1;
-        S.add(_b.copy(_a).addScaledVector(this.player.fwd, 0.5 * big), (1 + 0.8 * ((this.flashN * 0.618) % 1)) * big, 30, 19, 6.5, 0, 0, 0);
+        S.add(_b.copy(_a).addScaledVector(this.player.fwd, 0.5 * big), (0.8 + 0.5 * ((this.flashN * 0.618) % 1)) * big, 26, 15, 5, 0, 0, 0);
+        { const l = (0.9 + 0.9 * ((this.flashN * 0.381) % 1)) * big, F = this.player.fwd; S.add(_b.addScaledVector(F, 0.7 * l), 0.62 * big, 26, 12, 3.2, 0.1, this.flashN * 5, 1, 0.1); S.streak(F.x * l, F.y * l, F.z * l); }          // (and the tongue of burning powder that goes with it, never the same twice)
         S.add(_a, 4.4 * big, 3.4, 1.9, 0.6, 0, 0, 0);
       }
       if (heat > 0.15) { const h = (heat - 0.15) / 0.85; S.add(_a, 0.45 + 0.35 * h, 7 * h * h, 1.6 * h * h, 0.25 * h * h, 0, 0, 0); }

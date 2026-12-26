@@ -6,6 +6,7 @@ d, W, H, cols, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.ar
 names = json.load(open(d + '/names.json')); rows = -(-len(names) // cols); sheet = Image.new('RGB', (cols * W, rows * H))
 for i, (name, f, exp) in enumerate(names):
     p = np.fromfile(f, np.float32).reshape(H, W, 4)[::-1, :, :3] * exp
+    if not np.isfinite(p).all(): print('nan in', name)
     glow = Image.fromarray((np.clip(p - 1.0, 0, 8) / 8 * 255).astype(np.uint8)).resize((W // 4, H // 4), Image.BOX).filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.BILINEAR)
     g = np.asarray(glow).astype(np.float32) / 255 * 8
     p = p + g * 0.12; p = p * (2.51 * p + 0.03) / (p * (2.43 * p + 0.59) + 0.14)
