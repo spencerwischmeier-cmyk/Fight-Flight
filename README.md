@@ -1,8 +1,9 @@
 # Fight Flight
 
-An arcade air-combat game for phones, in the style of Ace Combat 7. You fly one of ten invented jets over the
-ocean, its green islands, a gorge and a cold north of fjords and ice, through clouds you can hide in and weather
-that turns while you fight. There is a campaign of ten missions with extras that carry its story on, six rivals to
+An arcade air-combat game for phones, in the style of Ace Combat 7. You fly one of twenty invented aircraft over the
+ocean, its mountain islands and harbour towns, a gorge and a cold north of fjords and ice, through clouds you can
+hide in and weather that turns while you fight. One is yours from the start, eight can be bought with credits, and
+eleven are won with medals: a mission cleared, fifty aircraft shot down, a wire caught on the carrier, a rival beaten. There is a campaign of ten missions with extras that carry its story on, six rivals to
 beat one against one, a new sortie every day, proving courses with medals, and free flight against endless waves,
 with a wingman who takes orders if you want one. The enemy has fighters and aces, bombers, drones, jammers,
 gunships, helicopters, ships and ground sites, and five great ones: a flying fortress, a cruiser, a submarine,
@@ -113,7 +114,7 @@ sky for free flight, and Photo (the game stops and the camera is yours: lens, ti
 
 ## The aircraft
 
-Ten invented aircraft, nine bought with what missions pay and one that has to be won. Each has its own shape, paint, moving surfaces,
+Twenty invented aircraft: one yours from the start, eight bought with what missions pay, eleven that have to be won. Each has its own shape, paint, moving surfaces,
 undercarriage, cockpit, numbers and character. None is a real aircraft.
 
 | Aircraft | Kind | Price | In a line |
@@ -128,6 +129,16 @@ undercarriage, cockpit, numbers and character. None is a real aircraft.
 | FS-17 Switchback | Forward-swept fighter | 11,000 | Turns tightest of all, and loses speed doing it. |
 | BW-52 Broadleaf | Flying-wing striker | 12,000 | A flying wing. Carries the most, turns the widest. |
 | VT-70 Wolfsbane | Prototype | the prize for sinking the Nightwharf | Its jet pipes steer it. Slow it down and it turns on a coin. |
+| LB-09 Sundew | Microfighter | won: Finish flight school | The smallest jet there is. Rolls like a leaf, breaks like one. |
+| NF-12 Lantern | Early night fighter | won: Clear the mission Midnight Hold | A radar nose and four cannon from the first years of jets. |
+| CD-33 Larkspur | Canard fighter | won: Shoot down 50 enemy jets | Its nose goes where you look, before the rest follows. |
+| GW-34 Riptide | Carrier fighter | won: Land on the carrier | Built for the deck: strong legs, bent wings, calm when slow. |
+| BX-27 Halyard | Air-superiority fighter | won: Land at the airfield 10 times | So much wing that it turns all day and keeps its speed. |
+| PA-60 Nettle | Propfan attacker | won: Sink the submarine Hollowtide | Two rings of curved blades and a great deal to drop. |
+| SJ-50 Slipjib | Record-breaking fighter | won: Fly a proving flight in gold time | Built to break records. The faster it goes, the steadier it flies. |
+| SV-21 Foxglove | Quiet striker | won: Clear the mission Hard Frost | Hard to see, so their missiles take longer to find you. |
+| QM-88 Palisade | Four-engined heavy | won: Clear every mission of the campaign. Pays 6,000 credits | Four engines and a wall of missiles. Slow to turn, hard to stop. |
+| HD-90 Stormglass | Hypersonic dart | won: Beat all six rivals | Nothing else is this fast. Think about your turns early. |
 
 In the hangar an aircraft stands on its wheels in a showroom: "Look closer" lets you drag round it and pinch
 in, jump to Nose, Cockpit, Tail, Above and Wheels, and "Move" works its flaps, airbrake, swing wings, controls
@@ -141,7 +152,7 @@ and jet pipes. "Try it" takes one up before you buy it. The Record tab has a pag
 - **Rivals**: six named pilots, one against one, each with a trick, a voice and a coat of paint to win.
 - **Daily sortie**: a mission made anew each day, the same for everybody, with a run of days to keep.
 - **Proving flights**: the speed run, the stack slalom, the knife edge and the range, each with gold, silver
-  and bronze times. Each aircraft has a course that suits it (the range is the three heavy aircraft's own).
+  and bronze times. Each aircraft has a course that suits it (the range is the heavy aircraft's own).
   The medal times come from a stand-in pilot flying every aircraft, not yet from people.
 - **Free flight**: waves of enemies for as long as you last, with or without a wingman, under eight skies.
 
@@ -175,7 +186,7 @@ flight with a wingman.
 | `src/hud.js` | Target boxes, lock ring, objective and base arrows, warnings, radar with land |
 | `src/cockpit.js` | The cockpit view and its three working screens |
 | `src/jet.js`, `src/jet-paint.js`, `src/jet-mount.js` | Drawing the aircraft you fly: paint, glass, lights, flames, moving parts, the showroom |
-| `src/aircraft/`, `docs/AIRCRAFT.md` | The ten aircraft: a shape each, the undercarriage (`gear.js`), the cockpits (`cockpits.js`), the missiles on the rails (`stores.js`), and the contract they all keep |
+| `src/aircraft/`, `docs/AIRCRAFT.md` | The twenty aircraft: a shape each, the undercarriage (`gear.js`), the cockpits (`cockpits.js`), the missiles on the rails (`stores.js`), and the contract they all keep |
 | `src/airframes.js`, `src/airframe-<id>.js` | Each aircraft's numbers: price, speed, turn, armour, what it carries |
 | `src/takeoff.js`, `src/landing.js`, `src/replay.js`, `src/photo.js` | The take-off film; the landing; the replay (recorded by `src/tape.js`); photo mode |
 | `src/school.js` | The flight school |
@@ -249,6 +260,6 @@ Screenshots go in `shots/`.
 
 ## Notes
 
-All ten aircraft are original designs. None is a real aircraft and none carries real markings; the pilots,
+All twenty aircraft are original designs. None is a real aircraft and none carries real markings; the pilots,
 call signs, places and insignia are invented too.
 This project is not affiliated with Ace Combat or Bandai Namco.
