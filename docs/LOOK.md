@@ -111,13 +111,24 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
 - (Round 10) The height sheet carries a second thing, the FINISH: green over red is bare metal, green under red is grime,
   a plain grey is neither. `normalFromHeight` writes it into the normal map's BLUE, and `SKIN` in `jet.js` works the
   third number of the normal out again. So this sheet is not for a plain three.js material. No sheet was added.
-- (Round 10) No two seams are alike: `line` takes a strength from where the seam starts (so the three sheets agree), goes
-  over some lengths twice, and lays a pale band of tape along half the main ones. `swap` is a changed panel; `stains`
-  is where hatches and hinges weep; the walkway is matt in the roughness sheet; the small print is real words
-  (`LOUD`, `QUIET`).
-- Seams are ONE pixel wide and faint in the colour (`line`); panels are told apart by `tone` (each band of the body,
-  each strip of a wing and each hatch a little lighter or darker, smoother or rougher), with `mottle` inside them.
-- The same `line` call, with `rivets` set, lays a row of fasteners either side of every main seam in the height sheet.
+- (Round 15) What gave the skins away was drawing: rivets as white dots, seams as raised ribs, stains with the round ends of a
+  marker, one grey everywhere. So: nothing soft is drawn as an ellipse or a stroke any more, only as `sprite('stain' | 'run0'..'run3', 'r,g,b')`
+  (little pictures made once, tinted); `streak` and `mottle` use them. Do not go back to round line caps.
+- `line` picks one of three joints a seam, the same on all three sheets: taped (a pale flat band), filled (sealant: another grey, smoother,
+  hardly a line) or an open gap. A gap is 3 mm: the height sheet cuts 21 of 128 deep, not 44. Fasteners are pinpricks, and only along some seams.
+- `tone` (each band, strip and hatch) moves the roughness more than the colour, and leans the whole panel by up to a degree: the
+  BLUE of the height sheet says which way (128 is level; `LX`, `LY` in `normalFromHeight`), so neighbours take the light differently. No shader cost.
+- `weep` lays the dirt that starts at a joint across the airflow and runs back (in the colour; `film` is the flight's oil, in the red of the roughness sheet).
+  Leading edges have chips (`edgeWear`): primer round the larger ones, metal in the middle.
+- **The finish** (`paint.finish`, `FINISHED`): `smooth` (flush, saw-toothed joints), `plain` (sheet metal, straight frames), `riveted` (domes in rows,
+  laps), `tiles` (sealed joints, no fasteners), `hot` (dark alloy, saw cuts, staggered fasteners, heat bands on the edges), `armoured` (bolts, more chips).
+  The first ten do not say: `BY_SERIAL` goes by the letters of their serial.
+- **Pieces of another material** (`paint.zones`: `{ kind, on, pts, from, mirror }`, painted by `zone`): titanium, steel, carbon, radome, tiles, walk, armour, fill, soot.
+  The pipes' surrounds and the nose cone go through it too. `paint.radome` (z of the joint, or false), `radomeTone: 'pale'`, `paint.vents` `[x, z, face, width]`,
+  `paint.wings` (further wings: seams, tones, wear). Flat patches at v 0.975: carbon u 0.665, bare steel 0.605, yellow 0.545.
+- Seams are ONE pixel wide and faint in the colour (`line`); panels are told apart by `tone`, with `mottle` inside them. The small print is real words
+  (`LOUD`, `QUIET`), part numbers and arrows, most of it too small to read on purpose.
+- The same `line` call, with `rivets` set, lays the fasteners either side of a seam in the height sheet.
 - Keep soft things OUT of the height sheet: a canvas has 256 greys and soft slopes come out as steps. The slight
   dishing of the skin is added in `normalFromHeight` as numbers (`T1`, `T2`); `K` is how hard seams lean (keep it gentle).
 - Every random thing takes its own seeded generator (`mulberry32(n)`), so the three layers stay in step.
@@ -481,6 +492,10 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 less, the paler the more, so chalk, snow and bare metal keep their seams and pattern under the big lamp. Greys and dark coats are not touched, nor anything out of doors.
 
 ## Looking at it
+
+`node tools/paintsvg.mjs shots/sheet.png sf26 grey` (round 15) paints the real sheets WITHOUT a browser (the painter draws on a stand-in canvas that
+writes SVG; librsvg draws it; ten seconds, more when the machine is busy); `[x y w h] c|o|n` cuts a piece or shows another sheet. `"sheet":1` in
+`tools/skinview.mjs` puts them on the shape with the skin's own shader under a sun and a sky. In `tools/jetlookroom.mjs` a shot takes `"as": { finish, zones, ... }`.
 
 `tools/lookreal.mjs` (round 14) is the real game at full quality: the runway at any moment of the film, or the air with a burning enemy or
 friend beside you, from any place about the aircraft, many pictures on one sheet in one run.

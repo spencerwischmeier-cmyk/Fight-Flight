@@ -159,8 +159,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       // (a gap of three millimetres is no trench: the light should find it only at a slant)
       const deep = Math.round((main ? (plates || hot ? 30 : 21) : 11) * f * dirt), a = 128 - deep;
       if (thin && main) { g.save(); g.translate(0.004, -0.011); path(g, pts, close); g.strokeStyle = 'rgb(138,136,138)'; g.lineWidth = 0.02; g.stroke(); g.restore(); }      // (a lapped sheet: one edge lies on the next)
-      path(g, pts, close); g.strokeStyle = `rgb(${a},${Math.max(0, a - (main ? 46 : 22) * dirt)},${a})`; g.lineWidth = PX * (hot ? 2.6 : plates ? 2 : 1.2); g.stroke();
-      g.strokeStyle = `rgb(${a - (main ? 9 : 5)},${Math.max(0, a - (main ? 78 : 42) * dirt)},${a})`; twice();
+      path(g, pts, close); g.strokeStyle = `rgb(${a},${Math.max(0, Math.round(a - (main ? 46 : 22) * dirt))},${a})`; g.lineWidth = PX * (hot ? 2.6 : plates ? 2 : 1.2); g.stroke();
+      g.strokeStyle = `rgb(${a - (main ? 9 : 5)},${Math.max(0, Math.round(a - (main ? 78 : 42) * dirt))},${a})`; twice();
     }
   };
   // Where oil creeps out of the seams and is drawn back by the air: streaks in the RED of the roughness sheet, which three.js
@@ -359,6 +359,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     if (scheme.pattern) drawPattern(g, where, scheme, P);
     if (scheme.edge) drawEdges(g, where, scheme, P);
+    if (hot) { g.fillStyle = 'rgba(16,17,20,0.4)'; if (where === 'fin') g.fillRect(3.2, -0.2, 6.2, 3.5); else g.fillRect(-7.4, -10.7, 14.8, 21.8); }      // (a coated alloy is dark under any colour)
   };
 
   // (an aircraft whose outlines are missing or wrong gets what can be painted, never an error: see `safe` below)
@@ -507,7 +508,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
     };
 
-    if (k === 'c') { livery(g, isTop ? 'top' : 'bottom'); if (hot && !wearOnly) { g.fillStyle = 'rgba(16,17,20,0.4)'; g.fillRect(-7.4, -10.7, 14.8, 21.8); } }
+    if (k === 'c') livery(g, isTop ? 'top' : 'bottom');
     if (k === 'b') { rivets = true; try { seams(); } finally { rivets = false; } }
     // ---- tone: bands of panels along the body, strips out along each wing, each a little different
     { const R = mulberry32(11 + side);
