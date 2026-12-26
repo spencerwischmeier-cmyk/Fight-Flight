@@ -50,7 +50,7 @@ export const SKIES = {
     water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     // thin broken sheets high up (4,000 m), letting the light through
-    cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
+    cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, billow: 0.5, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
     lamps: 0.45,
   },
   // first light on a still sea: mist lies on the water to about 220 m, gold where the sun reaches it, and the hilltops and
@@ -102,7 +102,7 @@ export const SKIES = {
     cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
     // a few tall clouds, their edges silvered by the moon behind them, and a thin broken sheet over each harbour town, lit from below by its lamps;
     // none at all over the cold north, where the northern lights are (aurora.js)
-    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.3, from: 0.4, to: 0.85, open: [60480, 9980, 17000], thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.9, from: 0.4, to: 0.85, open: [60480, 9980, 17000], thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
     lamps: 1,
   },
   // foul weather: a dark deck down at 950 m with towers standing in it, rain, lightning and a grey breaking sea
@@ -114,7 +114,7 @@ export const SKIES = {
     veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.53, 0.58],
     water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1],
     cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
-    cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
+    cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, billow: 0.7, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
     lamps: 0.9,
   },
   // an evening after rain: washed air, a low sun on the right, and opposite it a rainbow standing before great towers
@@ -127,7 +127,7 @@ export const SKIES = {
     veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
     water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0],
     cloudSun: 1.9, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
-    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.35, billow: 0.6, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.2, billow: 0.9, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
     lamps: 0.45,
   },
 };
