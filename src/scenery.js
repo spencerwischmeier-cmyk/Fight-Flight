@@ -298,9 +298,15 @@ void main() {
   // (looked up a little aslant, so a cliff face gets pattern down its height instead of vertical streaks; but only a little: with as much of the height in it as there
   // was, a slope of 45 degrees that faced that way undid the one with the other, and grass and rock there were combed out into fur. trees.js has the same sum)
   vec2 q = p + vWorld.y * vec2(0.30, 0.20);
+#if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
+  float mid = 0.5, big = 0.5, fine = 0.5; if (vHouse.w < 1.999 || floor(vHouse.w) == 6.0) { mid = texture2D(uNoise, q / 330.0).r; big = texture2D(uNoise, p / 2900.0).r; fine = texture2D(uNoise, q / 41.0).g; }      // (what a town is made of brings its own patterns, face by face: town-paint.js)
+#else
   float mid = texture2D(uNoise, q / 330.0).r;
+#endif
 #ifdef STRUCT
+#if defined(CLOSE) || defined(STONY)
   float big = texture2D(uNoise, p / 2900.0).r, fine = texture2D(uNoise, q / 41.0).g;
+#endif
 #else
   float metres = max(length(fwidth(p)), 0.02);              // (how much ground a pixel covers)
   { vec2 px1 = dFdx(p), px2 = dFdy(p); metres = mix(max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.26 * metres), metres, uPlain); }      // (seen level a pixel is long and narrow: from low down it would all be a blur)
