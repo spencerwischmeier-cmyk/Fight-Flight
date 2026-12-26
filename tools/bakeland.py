@@ -142,7 +142,6 @@ for I in json.load(open(DIR + 'list.json')):
         for r in (1.5, 3, 5, 8, 13, 21, 34): best = np.maximum(best, (P[40 + int(round(sa * r)):, 40 + int(round(ca * r)):][:N, :N] - fine) / (r * cell))
         hidden += best / np.sqrt(1 + best * best)
     sky = np.clip(1 - 1.25 * hidden / 12, 0.15, 1)
-    scree = smooth(0.4, 3.0, ni.gaussian_filter(moved, 1.2)) * (fine > 3)      # (kept in the open sky's low bit range? no: with the hollows, see land.js)
     raw1 = (lambda f: (lambda a, b: np.clip((-b * -0.5 + 0.75 + a * 0.45) / np.sqrt(1 + a * a + b * b), 0, 1))(*np.gradient(f, cell)))(spline); Image.fromarray(np.where(spline > 0, 40 + 215 * raw1, 20).astype(np.uint8)).save(f"/tmp/bakeland/{I['file']}-was.png")
     sheet = np.block([[comp(gx), comp(gz)], [128 + 127 * hollow, 255 * sky]]).round().astype(np.uint8)
     Image.fromarray(sheet, 'L').save(OUT + f"art/land-{I['file']}.webp", quality=80, method=6)

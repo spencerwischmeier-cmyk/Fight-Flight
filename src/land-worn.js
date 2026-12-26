@@ -94,7 +94,7 @@ export const rockOf = (X, Y, facing) => /* glsl */`
       // (the largest one way up in one place and the other in the next: terraces here, upright joints and buttresses there)
       float huge = heathN + 0.35 * (mid - 0.5) < 0.5 ? cliffAt(vec2(run * 0.7, up * 1.1) / 270.0 + 0.13, far + 0.95)
         : 0.8 * cliffAt(vec2(vWorld.y * 0.55 + 40.0 * (mid - 0.5), run * 1.1 + 0.35 * vWorld.y + 9.0 * (fine - 0.5)) / 230.0 + 0.71, far + 1.2);
-      rock = mix(vec3(0.120, 0.110, 0.098), vec3(0.232, 0.212, 0.184), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
+      rock = mix(vec3(0.108, 0.099, 0.088), vec3(0.205, 0.188, 0.163), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
       rock *= clamp((1.0 + 1.9 * big1) * (1.0 + 1.5 * small) * (1.0 + 2.2 * huge), 0.10, 2.0);
       face = 0.25 * big1; crag = big1 + 1.4 * huge + 0.4 * small;
     }

@@ -1,5 +1,5 @@
 // Makes the land's worn shape, once, on the build machine: rain and rivers cut Harrow for some thousand years (tools/bakeland.py), and
-// what comes out is written into src/land-worn.js (heights Harrow's grid is given) and art/land-<island>.webp (slope, hollows and
+// what comes out is written into src/land-worn-data.js (heights Harrow's grid is given) and art/land-<island>.webp (slope, hollows and
 // open sky, which the land's shader reads). Run it again if an island's shape, a town, a road or the airfield changes.
 //   node tools/bakeland.mjs [island ...]        (all of them, about two minutes)
 import { spawnSync } from 'node:child_process';
