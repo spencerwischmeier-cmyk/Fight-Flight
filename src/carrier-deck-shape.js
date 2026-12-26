@@ -175,15 +175,17 @@ export function* deckSteps(ids = KINDS) {
   // ---- along the edge: a coaming, the walkway below it on brackets with its rail, nets, rafts, hose reels
   const near = (z, s) => Math.abs((s > 0 ? starAt(z + 1.2) : portAt(z + 1.2)) - (s > 0 ? starAt(z - 1.2) : portAt(z - 1.2))) < 1.2;
   for (const s of [-1, 1]) {
-    let n = 0;
+    // (the rails run on over as many posts as stand in one line, four at the most: a quarter of the faces)
+    let n = 0, run = null; const lay = () => { if (run) { K.at(); for (const h of [0.5, 0.98]) K.bar([run[0], Y - 1.12 + h, run[1]], [run[2], Y - 1.12 + h, run[3]], 0.022, PALE, 0, 3); } run = null; };
     for (let z = -140; z < 147; z += 3.2) {
-      const e = q => (s > 0 ? starAt(q) : portAt(q)), z1 = z + 3.2, a = e(z), b = e(z1); K.at(); if (!near(z + 1.6, s)) { n = 0; continue; }
+      const e = q => (s > 0 ? starAt(q) : portAt(q)), z1 = z + 3.2, a = e(z), b = e(z1); K.at(); if (!near(z + 1.6, s)) { n = 0; lay(); continue; }
       const ball = s < 0 && z > 12 && z < 28, lso = s < 0 && z > 88 && z < 100, y = Y - 1.12, w = 1.25; n++;
       const quad = (p, q, r, t, c, k) => K.face(s > 0 ? [p, q, r, t] : [t, r, q, p], c, k);
       quad([a, Y + 0.10, z], [a, Y - 0.12, z], [b, Y - 0.12, z1], [b, Y + 0.10, z1], LEAD, 0); quad([a - s * 0.16, Y + 0.10, z], [a, Y + 0.10, z], [b, Y + 0.10, z1], [b - s * 0.16, Y + 0.10, z1], [0.17, 0.18, 0.185], 0); quad([b - s * 0.16, Y + 0.10, z1], [b - s * 0.16, Y, z1], [a - s * 0.16, Y, z], [a - s * 0.16, Y + 0.10, z], LEAD, 0);
-      if (ball || lso) continue;
+      if (ball || lso) { lay(); continue; }
+      { const p = a + s * w, q = b + s * w; if (run && run[4] < 4 && Math.abs((run[2] - run[0]) / (run[3] - run[1]) - (q - p) / 3.2) < 0.004) { run[2] = q; run[3] = z1; run[4]++; } else { lay(); run = [p, z, q, z1, 1]; } }
       // the walkway: a grating, a kerb, posts and two rails
-      quad([a, y + 0.02, z], [a + s * w, y + 0.02, z], [b + s * w, y + 0.02, z1], [b, y + 0.02, z1], [0.07, 0.073, 0.076], 0); quad([a + s * w, y + 0.14, z], [a + s * w, y - 0.1, z], [b + s * w, y - 0.1, z1], [b + s * w, y + 0.14, z1], GREY, 0); K.bar([a + s * w, y, z], [a + s * w, y + 0.98, z], 0.028, PALE, 0, 3); for (const h of [0.5, 0.98]) K.bar([a + s * w, y + h, z], [b + s * w, y + h, z1], 0.022, PALE, 0, 3);
+      quad([a, y + 0.02, z], [a + s * w, y + 0.02, z], [b + s * w, y + 0.02, z1], [b, y + 0.02, z1], [0.07, 0.073, 0.076], 0); quad([a + s * w, y + 0.14, z], [a + s * w, y - 0.1, z], [b + s * w, y - 0.1, z1], [b + s * w, y + 0.14, z1], GREY, 0); K.bar([a + s * w, y, z], [a + s * w, y + 0.98, z], 0.028, PALE, 0, 3);
       K.bar([a, y - 1.0, z], [a + s * w * 0.9, y - 0.08, z], 0.05, LEAD, 0, 3);
       if (n % 10 < 8) { const o = 1.55; quad([a + s * w, y - 0.12, z + 0.06], [a + s * (w + o), y + 0.26, z + 0.06], [b + s * (w + o), y + 0.26, z1 - 0.06], [b + s * w, y - 0.12, z1 - 0.06], [0.2, 0.2, 0.19], NET); for (const [q, x] of [[z + 0.06, a], [z1 - 0.06, b]]) K.bar([x + s * w, y - 0.12, q], [x + s * (w + o), y + 0.26, q], 0.028, PALE, 0, 3); K.bar([a + s * (w + o), y + 0.26, z + 0.06], [b + s * (w + o), y + 0.26, z1 - 0.06], 0.028, PALE, 0, 3); }
       else for (const q of [0.85, 2.35]) { const x = a + (b - a) * q / 3.2 + s * (w + 0.55); K.turn(x, y - 0.32, z + q, [[0.05, -0.56], [0.36, -0.53], [0.40, 0], [0.36, 0.53], [0.05, 0.56]], [0.5, 0.5, 0.47], GLOSS, 8, 2); K.bar([x - s * 0.5, y - 0.72, z + q - 0.3], [x + s * 0.35, y - 0.72, z + q - 0.3], 0.03, LEAD, 0, 3).bar([x - s * 0.5, y - 0.72, z + q + 0.3], [x + s * 0.35, y - 0.72, z + q + 0.3], 0.03, LEAD, 0, 3); }
@@ -191,7 +193,7 @@ export function* deckSteps(ids = KINDS) {
       if (n % 5 === 2) { K.box(a - s * 0.45, Y, z + 0.4, 0.3, 0.11, 0.3, YELLOW).turn(a - s * 0.45, Y + 0.11, z + 0.4, [[0.1, 0], [0.08, 0.08], [0, 0.11]], [0.35, 0.55, 1.0], LIT, 6); }
       if (n % 8 === 7) yield;
     }
-    yield;
+    lay(); yield;
   }
   // tall whips that fold down to lie out over the water while aircraft fly
   for (const [z, s] of [[-96, 1], [-60, 1], [-52, 1], [110, 1], [134, 1], [-90, -1], [-122, -1], [112, -1]]) { const x = s > 0 ? starAt(z) : portAt(z); K.at(); K.box(x + s * 1.7, Y - 1.4, z, 0.7, 0.7, 0.7, PALE); K.bar([x + s * 1.8, Y - 0.8, z], [x + s * 11.5, Y + 1.9, z], 0.07, WHITE, 0, 5, 0.018); }
