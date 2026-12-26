@@ -148,9 +148,12 @@ export function* steps({ far = false } = {}) {
   yield;
   if (!far) {
     const N = plain ? 16 : 40, D = DRUM, foot = i => { const a = 2 * Math.PI * i / N, c = Math.cos(a), x = 0.66 * Math.sin(a) * (1 - 0.18 * c * c), z = PZ + (c > 0 ? 1.55 : 1.45) * Math.sign(c) * Math.pow(Math.abs(c), 1.25); return [x, topY(z, x) - 0.012, z]; };
-    const top = ring(D.r, D.y, N), low = top.map((_, i) => foot(i)), M = plain ? 3 : 6;
-    const saddle = Array.from({ length: M + 1 }, (_, r) => { const t = r / M, u = Math.sin(t * Math.PI / 2), v = 1 - Math.cos(t * Math.PI / 2); return top.map((p, i) => { const q = low[i]; return [lerp(p[0], q[0], v), lerp(p[1], q[1], u), lerp(p[2], q[2], v)]; }); });      // (a hollow curve: down from the ring, then out along the back)
-    skin.push(K.surface(saddle, F.up, null, [0, 0, PZ]));
+    // (each row lies over the back by a height that dies away smoothly toward the foot, so that no seam shows where they meet)
+    const top = ring(D.r, D.y, N), low = top.map((_, i) => foot(i)), M = plain ? 3 : 7;
+    const saddle = Array.from({ length: M + 1 }, (_, r) => { const t = (r / M) ** 1.25; return top.map((p, i) => { const q = low[i], x = lerp(p[0], q[0], t), z = lerp(p[2], q[2], t); return [x, topY(z, x) + (D.y - topY(p[2], p[0]) + 0.006) * Math.pow(1 - t, 2.6) - 0.006, z]; }); });
+    const sad = K.surface(saddle, F.up, null, [0, 0, PZ]), SN = sad.attributes.normal, e = 2e-3;
+    low.forEach(([x, , z], i) => { const nx = -(topY(z, x + e) - topY(z, x - e)) / (2 * e), nz = -(topY(z + e, x) - topY(z - e, x)) / (2 * e), l = Math.hypot(nx, 1, nz); SN.setXYZ(M * (N + 1) + i, nx / l, 1 / l, nz / l); });      // (its foot takes the light the back has there)
+    skin.push(sad);
     // the polished ring (bare steel on the paint sheet), the dark gap with the brush seal in it, and the bearing's flat
     const steel = () => [0.605, 0.975];
     skin.push(K.surface([ring(D.r - 0.03, D.y + 0.004, N), ring(D.r + 0.008, D.y + 0.004, N)], steel, [0, 1, 0]), K.surface([ring(D.r + 0.008, D.y + 0.004, N), ring(D.r + 0.008, D.y - 0.045, N)], steel, null, [0, D.y, PZ]));
@@ -167,6 +170,8 @@ export function* steps({ far = false } = {}) {
     const cap = [[0.54, -0.004], [0.535, 0.012], [0.5, 0.02], [0.36, 0.034], [0.18, 0.042], [0.015, 0.045]].map(([r, h]) => ring(r, 0, N).map(p => [p[0], up(p[0], p[2]) + h, p[2]]));
     W.push(K.surface(cap, F.up, [0, 1, 0]));
     if (!plain) Wdark.push(K.surface([ring(0.355, 0, N), ring(0.345, 0, N)].map(r => r.map(p => [p[0], up(p[0], p[2]) + 0.0365, p[2]])), K.DARK_UV, [0, 1, 0]));      // the joint round its middle plate
+    // twelve bolts round the cap, each in its own dark countersink
+    if (!plain) for (let i = 0; i < 12; i++) { const a = (i + 0.5) * Math.PI / 6, x = 0.43 * Math.sin(a), z = 0.43 * Math.cos(a), y = up(x, PZ + z) + 0.034, d = 0.012; Wdark.push(K.surface([[[x - d, y, PZ + z], [x, y, PZ + z - d]], [[x, y, PZ + z + d], [x + d, y, PZ + z]]], K.DARK_UV, [0, 1, 0])); }
   }
   const turn = K.swing([...W, ...Wdark], [0, WY, PZ], [0, 1, 0]);          // (about +Y a positive angle carries the right tip forward)
   F.mover(out, 'wing', turn.moving, [0, WY, PZ], [0, 1, 0], { sweep: SWEEP, max: 62 * DEG });
@@ -178,6 +183,11 @@ export function* steps({ far = false } = {}) {
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
   skin.push(K.pod({ ...BULLET, n: far ? 5 : plain ? 8 : 16, uvTop: F.uvTop, uvBottom: F.uvTop }));
   if (!far) {
+    // the rudder's two jacks, a slim blister on each face over the hinge, and the fuel vent under the fin's cap
+    if (!plain) for (const n of [1, -1]) for (const h of [0.62, 1.55]) {
+      const st = finAt(h), z = lerp(st.le[2], st.te[2], RUDDER.frac(st)), y = FIN_Y + h;
+      skin.push(K.pod({ x: n * 0.022, y, rx: 0.05, ry: 0.032, n: 6, uvTop: F.uvTop, uvBottom: F.uvTop, stations: [[z - 0.5, 0.05], [z - 0.34, 0.8], [z - 0.12, 1], [z - 0.015, 0.75]] }));
+    }
     // the bullet's end is the brake parachute's lid: a dark joint and a flat plate
     const e = BULLET.stations.at(-1), disc = (r, z) => Array.from({ length: 13 }, (_, i) => [Math.cos(i * Math.PI / 6) * BULLET.rx * r, BULLET.y + Math.sin(i * Math.PI / 6) * BULLET.ry * r, z]);
     skin.push(K.surface([disc(0.01, e[0] - 0.004), disc(e[1], e[0] - 0.004)], F.up, [0, 0, 1]));
@@ -198,6 +208,8 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     if (can.fairing) skin.push(can.fairing);
     dark.push(...K.probes(BODY, [-5.6, -5.35]), ...K.muzzle({ x: 0.36, y: bottomY(-4.35, 0.36) - 0.02, z: -4.45, r: 0.032, trough: 0.45, skinY: bottomY, up: -1 }),
+      // (spring doors on the trunks' shoulders, that let more air in on the ground)
+      ...[1, -1].flatMap(s => vents({ x0: s * 0.62, x1: s * 0.8, z: -1.3, n: 3, gap: 0.17, deep: 0.035, skinY: topY })),
       ...[1, -1].flatMap(s => vents({ x0: s * 0.34, x1: s * 0.5, z: 5.25, n: 5, gap: 0.09, deep: 0.03, skinY: topY })),
       K.pitot([0, -0.15, NOSE_Z + 0.06], 0.66), aerial('shark', -1.55, topY), K.blade(0, bottomY(-2.2, 0), -2.2, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);
@@ -219,7 +231,7 @@ export function* steps({ far = false } = {}) {
     // (the outer pair under the shoulder rails; the belly pair with half of each missile in its trough)
     rails: [...[1, -1].map(s => [s * SHOULDER.x, SHOULDER.y - 0.0595, SHOULDER.z]), ...[1, -1].map(s => [s * BELLY.x, bottomY(-1, BELLY.x) + 0.2, BELLY.z])],
   };
-  const WING = [[0.55, LE(0.55)], [HALF, LE(HALF)], [HALF, TE(HALF)], [3.52, TE(3.52)], [0.55, TE(0.55)]], TAIL = [[4.4, 0], [6.3, FIN_H], [7.42, FIN_H], [7.03, 0]];
+  const WING = [[0.8, LE(0.8)], [HALF, LE(HALF)], [HALF, TE(HALF)], [3.52, TE(3.52)], [0.8, TE(0.8)]], TAIL = [[4.4, 0], [6.3, FIN_H], [7.42, FIN_H], [7.03, 0]];
   const band = (a, b, f0, f1) => [[a, f0(a)], [b, f0(b)], [b, f1(b)], [a, f1(a)]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0, LE(0)], ...WING, [0, TE(0)]],
@@ -227,10 +239,11 @@ export function* steps({ far = false } = {}) {
     TAIL, tailFull: [[4.3, -0.1], ...TAIL, [7.02, -0.1]], finMark: { x: 6.2, y: 1.4, sx: 5.85, sy: 0.6, rx: 6.6, ry: 2.2 },
     soot: [[0, 6.2]], mark: { x: 4.6, z: 0.72, tx: 2.6, tz: 0.72 }, well: CAN.well(WELL_Z[0], WELL_Z[1], 0.03, 10),
     finish: 'smooth', radome: -5.75,
+    // (seen from above the wing square across lies over the body on the same part of the sheet: what is painted on it starts outside the body)
     // bare metal: the wing's, the tailplanes' and the fin's leading edges polished, the tail unpainted and stained by its own heat
     zones: [
-      { kind: 'steel', on: 'both', pts: band(0.62, HALF, x => LE(x) - 0.05, x => LE(x) + 0.13 * chord(x)) },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.9, 5.3], [0.9, 5.3], [0.9, 6.6], [-0.9, 6.6]], from: [0, 6.6] },
+      { kind: 'steel', on: 'both', pts: band(1.02, HALF, x => LE(x) - 0.05, x => LE(x) + 0.13 * chord(x)) },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.77, 5.3], [0.77, 5.3], [0.6, 6.4], [0.6, 6.6], [-0.6, 6.6], [-0.6, 6.4]], from: [0, 6.6] },
       { kind: 'steel', on: 'both', pts: [[0.55, 5.0], [2.4, 6.76], [2.4, 6.86], [0.55, 5.16]] },
       { kind: 'steel', on: 'fin', pts: [[4.38, 0], [6.28, FIN_H], [6.4, FIN_H], [4.52, 0]] },
     ],
