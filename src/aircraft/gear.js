@@ -415,7 +415,7 @@ export function* gearSteps(id, shape) {
     const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
     const xm = (b.x0 + b.x1) / 2;
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
-      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0.004, open: 84 * DEG });
+      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, open: 84 * DEG });
       const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0, z1: b.z1, skinY: sk, edge, hinge: d.hinge.origin })]);
       mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
