@@ -124,6 +124,8 @@ export const ROCK_PARS = /* glsl */`
 #define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
 vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {      // ax, ay: from one pixel to the next, across and up the picture; seen: log2 of the metres a pixel covers
   vec4 t = (textureGrad(uCliff, at / 380.0 + big1 * 0.37, ax / 380.0, ay / 380.0) - 0.50196) * vec4(1.0, 1.0, 1.05, 1.0);
+  // (and from far off, where the 61 metres are spent, once 1,540 metres across: the buttresses and gullies of a whole face. Without them a great wall was one flat even weave)
+  if (seen > 0.9 && uEase < 0.6) { float k = 0.80 * smoothstep(0.9, 2.1, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 1540.0 + big1 * 0.23, TURN2 * ax / 1540.0, TURN2 * ay / 1540.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, 0.9 * u.b, 0.45 * (u.a + 0.42)) * k; }
   if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 61.0 + big1 * 0.61, TURN2 * ax / 61.0, TURN2 * ay / 61.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
   if (seen < -1.6 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6 - uEase, -2.8 - uEase, seen); vec4 u = textureGrad(uCliff, TURN3 * at / 9.7 + 0.3, TURN3 * ax / 9.7, TURN3 * ay / 9.7) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
   return t;

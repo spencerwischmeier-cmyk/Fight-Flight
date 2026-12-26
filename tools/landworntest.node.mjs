@@ -30,7 +30,7 @@ for (const [name, n] of Object.entries(PICTURES)) { const f = new URL('../' + fi
   const sh = shadeIsland(B.big, 0.9, -0.42, Math.tan(40 * Math.PI / 180)); let wrong = 0, between = 0; for (let q = 0; q < sh.lit.length; q++) { if (sh.lit[q] === 255 && sh.edge[q] < 128 || sh.lit[q] === 0 && sh.edge[q] > 127 && B.big.h[q] > 0) wrong++; if (sh.edge[q] > 0 && sh.edge[q] < 255) between++; }
   check(wrong === 0 && between > 2000, `the edge of the hills' shadow agrees with the shadow (${wrong} points do not) and is finer than it (${between} points between yes and no)`);
 }
-check(Object.keys(PICTURES).every(n => fileOf(n).includes(n === 'Hoarfell' ? 'worn' : 'burn')), 'every island but the north has its burns drawn into its picture');
+check(Object.keys(PICTURES).every(n => fileOf(n).includes(n === 'Hoarfell' ? 'worn' : 'brook')), 'every island but the north has its burns drawn into its picture');
 const u = unpack(Uint8Array.from({ length: 16 }, (_, i) => i), 2); check([...u].join() === '0,2,8,10,1,3,9,11,4,6,12,14,5,7,13,15', 'four pictures in one are taken apart');
 // the other four: nothing that stands on them, or is stood on them by a mission, has the ground taken from under it; no boat runs aground; the gorge is the gorge
 for (const isl of B.islands) {
