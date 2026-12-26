@@ -211,20 +211,20 @@ export class Ribbons {
     for (let k = 0; k < count; k++) for (let i = 0; i < points - 1; i++) { const a = (k * points + i) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
     g.setIndex(idx);
     this.material = new THREE.ShaderMaterial({
-      uniforms: { ...far, ...lights(far), uNoise: { value: noise } },
+      uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uBoil: wantBoil() },
       vertexShader: /* glsl */`
-        attribute vec4 aMisc, aAge; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft, vFire; uniform float uHazeB;
+        attribute vec4 aMisc, aAge; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft, vFire, vEye; uniform float uHazeB;
         ${AIR_GLSL}${FIRELIGHT_PARS}
-        void main() { vMisc = aMisc; vMuch = floor(aMisc.x * 0.5) / 64.0; vMisc.x = mod(aMisc.x, 2.0); vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, position.y), vDist); vec3 way; vFire = uFireHue[0].r > 0.0 ? fireOn(position, way) : vec3(0.0); gl_Position = projectionMatrix * mv; }`,
+        void main() { vMisc = aMisc; vMuch = floor(aMisc.x * 0.5) / 16384.0; vMisc.x = mod(aMisc.x, 2.0); vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); vEye = mv.xyz; vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, position.y), vDist); vec3 way; vFire = uFireHue[0].r > 0.0 ? fireOn(position, way) : vec3(0.0); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft, vFire;
+        uniform sampler2D uPuffs, uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft, vFire, vEye;
         ${FAR_PARS}
         // The rope in that row, as long as it is wide however it is seen: end-on, up one's own missile's trail, its bulges were pressed flat into feathers, so there
         // they are drawn longer by powers of two, one going over into the next
         vec4 rope(float at, float row, vec2 gx, vec2 gy, float much) {
-          float L = floor(much), f = much - L, k = exp2(-L); vec2 p = vec2(at * k, row);
+          float L = floor(much), f = much - L, k = exp2(-L); vec2 p = vec2(at * k + 0.31 * L, row);
           vec4 t = f < 1.0 ? textureGrad(uPuffs, p, gx * vec2(k, 1.0), gy * vec2(k, 1.0)) : vec4(0.0);
-          if (f > 0.0) t = mix(t, textureGrad(uPuffs, vec2(p.x * 0.5 + 0.31 * L, row), gx * vec2(k * 0.5, 1.0), gy * vec2(k * 0.5, 1.0)), f);
+          if (f > 0.0) t = mix(t, textureGrad(uPuffs, vec2(at * k * 0.5 + 0.31 * (L + 1.0), row), gx * vec2(k * 0.5, 1.0), gy * vec2(k * 0.5, 1.0)), f);
           return t;
         }
         void main() {
@@ -234,8 +234,15 @@ export class Ribbons {
           float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, late = smoothstep(0.0, 0.35, vAge.x), w1 = sin(z * 2.3 + 1.7 * sin(z * 0.71)), w2 = sin(z * 5.9 + 2.1 * sin(z * 1.37 + 2.0)), px = fwidth(u);
           u = clamp(u * (1.0 + late * (0.42 - 0.24 * w1 * w2)) + late * (0.24 * w1 + 0.13 * w2), -1.0, 1.0);
           float v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), apart = late * (0.16 + 0.30 * sin(z * 1.13 + 2.6 * sin(z * 0.43)) + 0.12 * w2);
-          vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(mix(log2(max(vMuch, 1.0)), log2(max(length(vec2(dx.x, dy.x)) / max(length(vec2(dx.y, dy.y)), 1e-6), 1.0)), 0.15), 0.0, 5.0);          // (as the lengths say, and a little as the picture says: that alone jumps from length to length)
+          vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(log2(max(vMuch * length(vEye), 0.125)), -3.0, 5.0);          // (as the lengths say. What the picture itself says jumps from length to length, and even a seventh of it left a line across the smoke)
           vec4 t = vec4(0.0); if (old < 0.99) t = rope(vMisc.z, 0.75 + v * 0.125, dx, dy, much); if (old > 0.01) t = mix(t, rope(vMisc.z * 0.71 + 0.37, 0.875 + v * 0.125, dx * vec2(0.71, 1.0), dy * vec2(0.71, 1.0), much), old);
+          // (close by, up one's own missile's trail, 128 points across are a blur: there it has the face of the great columns too, as long as it is wide)
+          float fine = 1.0 - smoothstep(0.008, 0.022, px);
+          if (fine > 0.0) {
+            float M = floor(much), f = much - M, k = 5.2 * exp2(-M), at = vMisc.z * k; vec2 p = vec2(at + 0.31 * M, v * 0.72 + 0.4 * M), gx = vec2(dx.x * k, dx.y * 5.76), gy = vec2(dy.x * k, dy.y * 5.76);
+            vec4 B = textureGrad(uBoil, p, gx, gy); if (f > 0.0) B = mix(B, textureGrad(uBoil, vec2(at * 0.5 + 0.31 * (M + 1.0), p.y + 0.4), gx * vec2(0.5, 1.0), gy * vec2(0.5, 1.0)), f);
+            t.b = max(t.b + (B.b - 0.5) * 1.1 * fine, 0.02); t.rg += (B.rg - 0.50196) * 0.9 * fine; t.a = clamp(t.a + (B.a - 0.46) * 2.2 * fine * t.a * (1.0 - t.a), 0.0, 1.0);
+          }
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
           float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
@@ -349,10 +356,10 @@ export class Ribbons {
         const dx = ax * w, dy = ay * w, dz = az * w;
         pos[o] = px + dx; pos[o + 1] = py + dy; pos[o + 2] = pz + dz; pos[o + 3] = px - dx; pos[o + 4] = py - dy; pos[o + 5] = pz - dz;
         // (how many times shorter it looks than it is: the shader draws its bulges so much longer; it rides along with the side in one number)
-        let much = 0;
+        let much = (16384 / (cd + 1) | 0) * 2;          // (1; and under 1 for a fresh trail, thin yet, whose bulges were drawn out into stripes)
         if (!end && cd < 1600) {
           const dx0 = i > 0 ? px - qx : tx, dy0 = i > 0 ? py - qy : ty, dz0 = i > 0 ? pz - qz : tz, ox = dy0 * cz - dz0 * cy, oy = dz0 * cx - dx0 * cz, oz = dx0 * cy - dy0 * cx, flat = 16 * w * l * per * cd * Math.sqrt((dx0 * dx0 + dy0 * dy0 + dz0 * dz0) / (ox * ox + oy * oy + oz * oz + 1e-6));
-          much = flat > 1 ? ((flat < 32 ? flat : 32) * 64 | 0) * 2 : 0;
+          much = ((flat < 0.125 ? 0.125 : flat < 32 ? flat : 32) / (cd + 0.01) * 16384 | 0) * 2;          // (by the metre from the eye, and the shader puts that back point by point: up one's own trail one length reaches from far ahead to behind the seat)
         }
         qx = px; qy = py; qz = pz;
         misc[m] = much; misc[m + 1] = alpha; misc[m + 2] = along; misc[m + 3] = shade; misc[m + 4] = much + 1; misc[m + 5] = alpha; misc[m + 6] = along; misc[m + 7] = shade;
