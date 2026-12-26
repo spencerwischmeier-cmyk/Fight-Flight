@@ -32,18 +32,18 @@ try {
     if (over()) break; const [a, b, at = 6] = v.split('.').map(Number);
     try { const kind = await page.evaluate((a, b, at) => window.__game.visit.show(a, b, at)?.kind ?? null, a, b, at); await draw(i ? 13 : 24); await shoot('title', `${v}-${kind}`); console.log(v, kind, secs(), await cost()); } catch (e) { console.log('no', v, String(e).slice(0, 200)); }
   }
-  // the eleven: first all in the dark, then all won
+  // the first aircraft: in the dark, then won; then the others in the dark, and in the light
   const ids = jets.split(' ').filter(Boolean), slow = `let s = document.createElement('style'); s.textContent = '#hangar .sheet,#hangar .hg-title,#hg-look,#toast{visibility:hidden!important}'; s.id = 'bare'; document.head.append(s)`;
   if (ids.length && !over()) {
     await page.evaluate(() => window.__game.hangar.works.fetchHall()); await page.evaluate(slow);
     const show = id => page.evaluate(async id => { const G = window.__game, H = G.hangar; if (!H.isOpen) H.open({ tab: 'jets', jet: id, snap: true }); else { const b = document.querySelector(`[data-jet="${id}"]`); b.click(); } for (let n = 0; n < 600 && (H.waiting || G.jet.airframe !== id); n++) { G.ahead.step(); await new Promise(r => setTimeout(r, 5)); } G.jet.paintNow?.(); G.rig.orbit = 2.35; }, id);
-    const half = async (tag, frames) => { for (const id of ids) { if (over()) return; try { await show(id); await draw(frames); await shoot('hall', `${tag}-${id}`); console.log(tag, id, secs(), await cost()); } catch (e) { console.log('no', tag, id, String(e).slice(0, 200)); } } };
-    await half('dark', 5);
-    const first = ids[0];
-    await page.evaluate(ids => { const G = window.__game, P = G.progress ?? null; G.hangar.close(); for (const id of ids) { if (!P.record.owned.jets.includes(id)) P.record.owned.jets.push(id); } P.record.fresh[ids[0]] = 1; P.news.push({ prize: ids[0] }); document.getElementById('bare')?.remove(); }, ids);
+    const half = async (tag, frames, ids) => { for (const id of ids) { if (over()) return; try { await show(id); await draw(frames); await shoot('hall', `${tag}-${id}`); console.log(tag, id, secs(), await cost()); } catch (e) { console.log('no', tag, id, String(e).slice(0, 200)); } } };
+    const own = list => page.evaluate(ids => { const P = window.__game.progress; for (const id of ids) if (!P.record.owned.jets.includes(id)) P.record.owned.jets.push(id); }, list), rest = ids.slice(1);
+    await half('dark', 5, ids.slice(0, 1)); await own(ids.slice(0, 1));
+    await page.evaluate(ids => { const G = window.__game, P = G.progress ?? null; G.hangar.close(); P.record.fresh[ids[0]] = 1; P.news.push({ prize: ids[0] }); document.getElementById('bare')?.remove(); }, ids);
     if (!over()) { await page.waitForFunction('!document.getElementById("rise").hidden', { timeout: 20000 }).catch(() => console.log('no card')); await draw(4); await shoot('hall', 'card'); console.log('card', secs()); }
     if (!over()) { await page.evaluate(() => document.getElementById('rise-card').click()); await draw(2); await shoot('hall', 'opens'); for (const n of [2, 3, 5]) { await draw(n); await shoot('hall', `lamps-${n}`); console.log('lamps', secs(), await cost()); } await page.evaluate(slow); }
-    await half('won', 4);
+    await half('dark', 4, rest); await own(rest); await half('won', 4, rest);
   }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }
 console.log(errors ? `${errors} page errors` : 'no page errors', secs()); await stop(errors ? 1 : 0);
