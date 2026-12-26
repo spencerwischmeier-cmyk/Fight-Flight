@@ -801,7 +801,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     dark: withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))),
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
-    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), metalness: 0.92, roughness: 0.48, side: THREE.DoubleSide })), petals),
+    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), metalness: 0.7, roughness: 0.48, side: THREE.DoubleSide })), petals),
     bores: withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)

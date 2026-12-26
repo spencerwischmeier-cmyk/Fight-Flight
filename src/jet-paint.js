@@ -302,7 +302,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // ---- pieces of another material (`paint.zones`): laid over the coat with a hard joint round them, on all three sheets.
   // `from` is where the heat comes from ([x, z]; left out: the piece's aft end).
   const STUFF = {      // colour, roughness and metal
-    titanium: ['#a19b92', 'rgb(0,112,196)'], steel: ['#b2b4b5', 'rgb(0,84,220)'], carbon: ['#25272a', 'rgb(0,164,16)'], radome: [scheme.darker ?? '#596066', 'rgb(0,176,8)'],
+    titanium: ['#a8a299', 'rgb(0,120,148)'], steel: ['#b2b4b5', 'rgb(0,88,200)'], carbon: ['#25272a', 'rgb(0,164,16)'], radome: [scheme.darker ?? '#596066', 'rgb(0,176,8)'],
     tiles: ['#46474a', 'rgb(0,206,10)'], walk: ['#45484b', 'rgb(0,226,14)'], armour: [null, 'rgb(0,150,84)'], fill: [null, null],
   };
   // heat on bare metal, from the hot end: grey-blue, violet, brown, straw, and then the metal's own grey
@@ -805,7 +805,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     for (const q of P.gaps) {
       const a = q.uv[0], slat = q.kind === 'slat', w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
       if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.30)'); draw(w * 0.9, 'rgba(7,8,9,0.80)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
-      else if (L.k === 'c') { draw(w * 3.4, `rgba(14,15,17,${(0.10 + 0.07 * v).toFixed(3)})`); draw(w * 1.7, 'rgba(14,15,17,0.26)'); draw(w, `rgba(10,11,13,${(0.44 + 0.12 * v).toFixed(3)})`); }
+      else if (L.k === 'c') { draw(w * 3.2, `rgba(14,15,17,${(0.06 + 0.06 * v).toFixed(3)})`); draw(w * 1.7, 'rgba(14,15,17,0.20)'); draw(w, `rgba(12,13,15,${(0.32 + 0.12 * v).toFixed(3)})`); }
       else if (L.k === 'o') draw(w * 1.6, 'rgba(0,196,36,0.8)');
       else { draw(w * 2.2, 'rgb(118,112,118)'); draw(w * 1.1, 'rgb(96,72,96)'); }
     }
@@ -937,7 +937,7 @@ export function paintCanopy() {
 export function paintNozzle() {
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), R = mulberry32(5), gr = g.createLinearGradient(0, 0, 0, H);
-  for (const [t, col] of [[0, '#8f8b86'], [0.3, '#99958f'], [0.46, '#9d988f'], [0.57, '#9b907e'], [0.66, '#8d7a68'], [0.745, '#7a696a'], [0.82, '#6b6d7a'], [0.90, '#656569'], [0.96, '#494441'], [1, '#2f2b29']]) gr.addColorStop(t, col);
+  for (const [t, col] of [[0, '#8f8b86'], [0.3, '#99958f'], [0.46, '#9d988f'], [0.57, '#9b907e'], [0.66, '#8d7a68'], [0.745, '#7a696a'], [0.82, '#6f717c'], [0.90, '#6d6d70'], [0.955, '#575250'], [1, '#383330']]) gr.addColorStop(t, col);
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // no two plates came to the same heat: each its own drift of the bands, up or down, and clouds of them that end nowhere
   for (let i = 0; i < 46; i++) {
