@@ -47,6 +47,7 @@ for (const id of ['sf26', 'lb09', 'qm88', 'bw52']) {
 V.show(0, 0); let dips = 0, was = null, dark = false; for (let t = 0; t < 110; t += 0.05) { V.step(0.05); if (V.now?.s !== was) { was = V.now?.s; dips++; } if (!veil.hidden && +veil.style.opacity > 0.99) dark = true; }
 check('the pictures of a visit take turns, with a dip to dark between', dips === 4 && dark, `${dips}`);
 hangar = true; check('the hangar opens: the aircraft is given back', V.step(0.02) === false && !V.now && flight.pos.distanceTo(start) < 1 && veil.hidden && !ship.on); hangar = false; check('and it shuts: there again', V.step(0.02) === true && !!V.now);
+V.show(0, 1); V.step(0.02); ship.on = false; V.step(0.02); check('the ship put away by somebody else is put back under him', V.now?.s.kind !== 'deck' || ship.on, V.now?.s.kind);
 V.leave({ mode: 'free' }); check('free flight begins where, and under the sky, it would have', flight.pos.distanceTo(start) < 1 && S.sky === home && !ship.on && flight.gear !== 1, `${S.sky}`);
 V.show(1, 0); V.step(0.02); S.setSky('storm'); V.leave({ mode: 'mission' }); check('a mission keeps the sky it asked for', S.sky === 'storm' && flight.pos.distanceTo(start) < 1);
 S.setSky(home); emit('end'); check('and after a flight the title has its picture back', V.step(0.02) === true && !!V.now);

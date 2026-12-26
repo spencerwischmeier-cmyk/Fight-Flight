@@ -189,6 +189,7 @@ export function installVisit({ up = () => false, veil = null } = {}) {
       paint(); moved = true; return true;
     }
     if (!now) return false;
+    if (ship && (!game.carrier?.on || Math.abs(game.carrier.pos.x - berthed.x) + Math.abs(game.carrier.pos.z - berthed.z) > 1)) { ship = false; phase = 'cut'; return step(0.001); }      // (a mission that had her out has put her away, or a replay moved her)
     t += dt; pose(dt); moved = true;
     if (phase === 'show' && t > SHOW - DIP && visit.shots.length > 1) phase = 'out';
     paint();
