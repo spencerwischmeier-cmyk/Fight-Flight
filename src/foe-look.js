@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
+import { PAINT_VERT_PARS, PAINT_VERT, PAINT_PARS, PAINT_COLOR, PAINT_ROUGH, PAINT_METAL, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
+import { enemyAnchors } from './enemy-shapes.js';
 
 // Where the badge goes on a shape: a little over half way out along the wing, in the middle of what is wing there.
 export function badgeOf(geo) {
@@ -23,43 +25,45 @@ export function badgeOf(geo) {
   return best ?? [0, 0, 0.001];
 }
 
-export function foeMaterial(far, badge, scar = [0, 0, 1, 99]) {
-  const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }), far), first = mat.onBeforeCompile;
+export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', noise = null) {
+  const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.12 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
+    Object.assign(sh.uniforms, paintUniforms(kind, noise)); sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; attribute vec2 aMove; attribute vec3 aStick;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = vec4(position, aStick.z); vSide = normal; vPaint = color.rgb; transformed.y += dot(aMove, aStick.xy);')          // (the last: its ailerons and tail, see `answer`);
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; attribute vec2 aMove; attribute vec4 aStick;' + PAINT_VERT_PARS)
+      // (aStick: rolling, pulling, how burnt it is, and how many weapons still hang on it with the heat of its engines after the point)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vBody = vec4(position, aStick.z); vSide = normal; vPaint = color.rgb; vHeat = fract(aStick.w); transformed.y += dot(aMove, aStick.xy); ${PAINT_VERT}
+        if (floor(aSkin.w / 8.0) > floor(aStick.w)) transformed = vec3(0.0);      // (a missile that has gone: nothing of it is left to draw)`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; uniform vec3 uBadge; float glassy; float bare; float sootAt = 0.0; float plateSheen = 0.0;\n' + FAR_SOOT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; uniform vec3 uBadge; float glassy; float bare; float sootAt = 0.0;' + PAINT_PARS + FAR_SOOT_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // (glass and bare metal are known by their paint, which nothing else has)
-        glassy = 1.0 - smoothstep(0.004, 0.012, distance(vPaint, vec3(0.07, 0.055, 0.03)));
+        glassy = 1.0 - smoothstep(0.004, 0.012, min(distance(vPaint, vec3(0.07, 0.055, 0.03)), distance(vPaint, vec3(0.035, 0.05, 0.055))));
         bare = (1.0 - smoothstep(0.02, 0.05, distance(vPaint, vec3(0.13, 0.125, 0.12)))) * (1.0 - glassy);
         {
-          vec2 on = abs(vSide.y) > 0.5 ? vBody.xz : vBody.zy; on.x = abs(on.x);
-          float row = floor(on.y / 1.5); vec2 cell = vec2(on.x / 1.05 + fract(row * 0.37), on.y / 1.5), edge = min(fract(cell), 1.0 - fract(cell)) * vec2(1.05, 1.5);
-          float px = max(fwidth(on.x), fwidth(on.y)), show = clamp(1.0 - px * 7.0, 0.0, 1.0) * (1.0 - glassy), plate = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
-          diffuseColor.rgb *= mix(1.0, (0.94 + 0.11 * plate) * (1.0 - 0.34 * (1.0 - smoothstep(0.007, 0.014 + px, min(edge.x, edge.y)))), show);
-          plateSheen = (fract(plate * 7.3) - 0.5) * 0.26 * show;      // (no two plates shine alike)
+          float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
+          ${PAINT_COLOR}
           vec2 m = (vec2(abs(vBody.x), vBody.z) - uBadge.xy) / uBadge.z; float s = px / uBadge.z, r = length(m), up = step(0.55, vSide.y);
           float disc = 1.0 - smoothstep(1.0 - s, 1.0 + s, r), bar = (1.0 - smoothstep(0.2 - s, 0.2 + s, abs(m.y + m.x * 0.35))) * smoothstep(0.16 - s, 0.16 + s, abs(m.x)) * (1.0 - smoothstep(0.74 - s, 0.74 + s, abs(m.x)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.037, 0.045), disc * up * 0.92); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.58, 0.5), bar * up);
+          float left = 0.55 + 0.45 * smoothstep(0.34, 0.5, texture2D(uGrit, vBody.xz * 0.27).r);      // (stencilled, and worn through in places)
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.032, 0.038), disc * up * 0.85 * left); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.38, 0.33), bar * up * left);
           float sooty = glassy > 0.5 ? 0.0 : vBody.w; ${FAR_SOOT}
         }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(mix(roughnessFactor + plateSheen, 0.36, bare), 0.08, glassy), 0.95, sootAt);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(mix(metalnessFactor, 0.85, bare), 0.8, glassy) * (1.0 - sootAt);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + PAINT_ROUGH + ' roughnessFactor = mix(roughnessFactor, 0.95, sootAt);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PAINT_METAL + ' metalnessFactor *= 1.0 - sootAt;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL);
   };
   mat.customProgramCacheKey = () => 'far-foe';
   return mat;
 }
 
 // Put it on the fight's close meshes: { kind: { close, far } }
-export function dressFoes(meshes, far) {
+export function dressFoes(meshes, far, noise = null) {
   for (const k in meshes) {
-    const m = meshes[k].close; const b = badgeOf(m.geometry); m.material = foeMaterial(far, b, scarOf(m.geometry, ...b));
-    m.geometry.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const m = meshes[k].close; const b = badgeOf(m.geometry); m.material = foeMaterial(far, b, scarOf(m.geometry, ...b), k, noise);
+    m.geometry.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 4), 4).setUsage(THREE.DynamicDrawUsage));
   }
   return meshes;
 }
@@ -76,6 +80,18 @@ export function answer(mesh, i, e, now) {
     s.roll += (lim(-_q.z * k * 0.7) - s.roll) * f; s.pull += (lim(_q.x * k * 2.2) - s.pull) * f;
     s.q.copy(e.quat); s.t = now;
   }
-  A.array[i * 3] = s.roll; A.array[i * 3 + 1] = s.pull; A.array[i * 3 + 2] = sootOf(e, s);          // (the last: how burnt it is, src/jet-hurt.js)
+  A.array[i * 4] = s.roll; A.array[i * 4 + 1] = s.pull; A.array[i * 4 + 2] = sootOf(e, s);          // (the third: how burnt it is, src/jet-hurt.js)
+  A.array[i * 4 + 3] = left(e) + (e.alive ? 0.3 + 0.69 * Math.min(1, Math.max(0, e.burn || 0)) : 0);
   A.needsUpdate = true;
 }
+
+// The missiles on its rails: how many are left, and the one that goes next, which leaves from where it hung (combat.js). When the last has
+// gone the ground crew of a game hangs four more: it goes on shooting, as before, and they are back once it is out of sight.
+const RAILS = { fighter: 4, ace: 4 };
+const left = e => (RAILS[e.kind] ? RAILS[e.kind] - Math.min(RAILS[e.kind], e.shots ?? 0) : 0);
+export function nextRail(e, out) {
+  const R = enemyAnchors(e.kind).rails, n = left(e); e.shots = n > 0 ? (e.shots ?? 0) + 1 : e.shots;
+  if (!R || !n) return out.copy(e.pos).addScaledVector(_up, -0.9);
+  return out.fromArray(R[n - 1]).applyQuaternion(e.quat).add(e.pos);
+}
+const _up = new THREE.Vector3(0, 1, 0);

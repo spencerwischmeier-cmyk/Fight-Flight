@@ -36,7 +36,7 @@ import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
-import { dressFoes, answer } from './foe-look.js';               // (and an enemy)
+import { dressFoes, answer, nextRail } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -348,7 +348,7 @@ export class Combat {
     this.carrier = new Carrier(this, far, many); this.station = new Station(this, far, many); this.breakers = new Breakers(this); jet.scene.add(...this.carrier.meshes, ...this.station.meshes, ...this.breakers.meshes);          // foes: end foes
     // end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
-    dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
+    dressFoes(this.foeMesh, far, world.noise);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh, this.beamMesh.mesh, ...this.chutes.meshes, ...this.ends.meshes, this.scars.mesh);
   }
@@ -1141,7 +1141,7 @@ export class Combat {
         if (!Q) { this.threat = null; e.fired = true; }
         e.cooldown = (5.5 + Math.random() * 5.5) * k.fire * L.fire;          // (round 9: sooner than the old 7 to 14 s, now that every shot can be answered)
         // (a missile sent after a friend is not the player's business: no warning, no "evaded")
-        this._offRail(this._launch(_c.copy(e.pos).addScaledVector(UP, -0.9), e.fwd, e.speed + 40, Q ?? PLAYER_TARGET, false, !!Q), DROP * 0.7);
+        this._offRail(this._launch(nextRail(e, _c), e.fwd, e.speed + 40, Q ?? PLAYER_TARGET, false, !!Q), DROP * 0.7);
       }
     }
     // do not wander off, stay inside the sky, and stay clear of the land (looked for a few seconds ahead)

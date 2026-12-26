@@ -4,10 +4,12 @@
 // (the paint: vertex colours) and uv (the place seen from above, for a shared panel-line sheet later).
 // None of these copies a real aircraft: the layouts are made up (see docs/MODELS-ENEMY.md).
 import * as THREE from 'three';
+import { crevices } from './foe-paint.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
-const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+// (a fourth number, where a colour has one: how much of it is the main paint, which wears the camouflage)
+const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3] ?? 0, b[3] ?? 0, t)];
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 // ---- paint: one colour a vertex. Top and belly differ (countershading); glass, jet pipes and insides are dark
@@ -25,16 +27,18 @@ const PAINT = {
   heli: { top: [0.17, 0.165, 0.115], bot: [0.27, 0.265, 0.21], radome: [0.075, 0.075, 0.07], trim: [0.10, 0.10, 0.085], glass: [0.035, 0.05, 0.055] },
   lifter: { top: [0.235, 0.20, 0.135], bot: [0.33, 0.30, 0.235], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
 };
+for (const k in PAINT) PAINT[k].top[3] = 1;
 // top colour over the back, belly colour underneath, a soft edge along the sides
 const tone = (top, bot) => (k, n) => mix(bot, top, Math.min(1, Math.max(0, (Math.sin(k / n * Math.PI * 2) + 0.25) / 0.5)));
 const colOf = (col, k, n) => typeof col === 'function' ? col(k, n) : col;
 
 // ---- one closed part: corners, their colours, triangles
 class Part {
-  constructor() { this.p = []; this.c = []; this.i = []; }
-  v(p, col) { this.p.push(p[0], p[1], p[2]); this.c.push(col[0], col[1], col[2]); return this.p.length / 3 - 1; }
+  constructor() { this.p = []; this.c = []; this.i = []; this.s = []; }
+  // (at: where on its own part it is, for the seams: see `aSkin` in finish)
+  v(p, col, at) { this.p.push(p[0], p[1], p[2]); this.c.push(col[0], col[1], col[2]); if (at) this.s.push(at[0], at[1], at[2], at[3], col[3] ?? 0); else this.s.push(0, 0, 0.1, 0, col[3] ?? 0); return this.p.length / 3 - 1; }
   // (f: this ring's paint a little lighter or darker than the next: panels, soot)
-  ring(pts, col, f = 1) { const first = this.p.length / 3; for (let k = 0; k < pts.length; k++) { const c = colOf(col, k, pts.length); this.v(pts[k], f === 1 ? c : [c[0] * f, c[1] * f, c[2] * f]); } return first; }
+  ring(pts, col, f = 1, r = 0.1, sort = 0) { const first = this.p.length / 3; for (let k = 0; k < pts.length; k++) { const c = colOf(col, k, pts.length), a = k / pts.length * Math.PI * 2; this.v(pts[k], f === 1 ? c : [c[0] * f, c[1] * f, c[2] * f, c[3]], [Math.cos(a), Math.sin(a), r, sort]); } return first; }
   tri(a, b, c) { if (a !== b && b !== c && a !== c) this.i.push(a, b, c); }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   // faces must look outward: a closed part whose volume comes out negative is inside out, so turn every triangle round
@@ -81,7 +85,7 @@ function cap(P, ring, n, r, how, end) {
     const col = how.col ?? r.col;
     let x = 0, y = 0, z = 0;
     for (const p of r.pts) { x += p[0] / n; y += p[1] / n; z += p[2] / n; }
-    base = P.ring(r.pts, col); tip = P.v([x, y, z], colOf(col, 0, n));
+    base = P.ring(r.pts, col, 1, r.r, r.sort); tip = P.v([x, y, z], colOf(col, 0, n), [0.01, 0.01, r.r ?? 0.1, r.sort ?? 0]);
   }
   for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; if (end) P.tri(base + j, base + j1, tip); else P.tri(base + j1, base + j, tip); }
 }
@@ -92,11 +96,11 @@ function skin(rings, capA, capB) {
   const P = new Part(), n = rings[0].pts.length;
   let prev = -1;
   rings.forEach((r, k) => {
-    let cur = P.ring(r.pts, r.col, r.f);
+    let cur = P.ring(r.pts, r.col, r.f, r.r, r.sort);
     if (k === 0) cap(P, cur, n, r, capA, false);
     else for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; P.quad(prev + j, prev + j1, cur + j1, cur + j); }
     if (k === rings.length - 1) cap(P, cur, n, r, capB, true);
-    else if (r.hard) cur = P.ring(r.pts, r.col2 ?? r.col, r.f2 ?? r.f);
+    else if (r.hard) cur = P.ring(r.pts, r.col2 ?? r.col, r.f2 ?? r.f, r.r, r.sort2 ?? r.sort);
     prev = cur;
   });
   return P.seal();
@@ -124,11 +128,11 @@ function hull(rows, n, col, far, o = {}) {
   } else capA = o.nose ? { apex: o.nose } : { col: o.mouth ? DARK : band(0) };
   rows.forEach((r, k) => {
     const c0 = band(Math.max(0, k - 1)), c1 = band(k);
-    rings.push({ pts: ov(r), col: c0, hard: c0 !== c1 || (k === 0 && !!o.mouth && !far), col2: c1, f: wear(r, c0), f2: wear(r, c1) });
+    rings.push({ pts: ov(r), r: (r[1] * 2 + r[2] + r[3]) / 4, col: c0, hard: c0 !== c1 || (k === 0 && !!o.mouth && !far), col2: c1, f: wear(r, c0), f2: wear(r, c1) });
   });
   if (o.nozzle && !far) {
-    const last = rings[rings.length - 1]; last.hard = true; last.col2 = METAL;
-    rings.push({ pts: ov(b, 0.84), col: METAL }, { pts: ov(b, 0.72, b[0] - o.nozzle), col: DARK });
+    const last = rings[rings.length - 1], r = b[1]; last.hard = true; last.col2 = METAL; last.sort2 = 0;
+    rings.push({ pts: ov(b, 0.88), r, col: METAL, hard: true, sort: 0, sort2: 2 }, { pts: ov(b, 0.74, b[0] - o.nozzle), r, col: DARK, sort: 2 });
     capB = { col: DARK };
   } else capB = o.tail ? { apex: o.tail } : { col: o.nozzle ? DARK : band(rows.length - 1) };
   return skin(rings, capA, capB);
@@ -149,11 +153,11 @@ function panel(o, dir, st, top, bot, far, mx = 1) {
   const lit = (col, j, k) => {
     if (far) return col;
     const c = j <= 1 ? mix(col, PALE, 0.16) : col, f = (j >= m - 2 ? 0.87 : 1) * (k === 0 ? 0.92 : 1);
-    return [c[0] * f, c[1] * f, c[2] * f];
+    return [c[0] * f, c[1] * f, c[2] * f, c[3]];
   };
   // (each corner's place on the chord and the span, for what moves: see `moving`)
   P.on = [];
-  const put = (k, j, side, col) => { const i = P.v(at(k, j, side), col); P.on[i] = [cf[j], st[k][2] - st[k][1], k]; return i; };
+  const put = (k, j, side, col) => { const i = P.v(at(k, j, side), col, [cf[j], st[k][0], st[k][2] - st[k][1], 1]); P.on[i] = [cf[j], st[k][2] - st[k][1], k]; return i; };
   const U = [], L = [];
   for (let k = 0; k < S; k++) {
     U.push(cf.map((_, j) => put(k, j, 1, lit(top, j, k))));
@@ -183,7 +187,10 @@ function moving(pair, roll, pitch, whole = false) {
 const tipOf = (o, dir, st, mx = 1) => { const s = st[st.length - 1]; return [mx * (o[0] + Math.cos(dir * DEG) * s[0]), o[1] + Math.sin(dir * DEG) * s[0], (s[1] + s[2]) / 2]; };
 
 // ---- parts into one mesh
-function finish(parts, scale = 1) {
+// dress: a close shape also gets `aSkin`, what the seams and the wear are drawn from (src/foe-paint.js): on a hull the cosine and the sine
+// of the way round and the radius there, on a wing how far back along the chord (0 to 1), how far out and the chord in metres; then the sort of thing it
+// is (0 hull, 1 wing, 2 the inside of a jet pipe) and eight times the number of the weapon it belongs to. And `aNook`: how open to the sky, how much of its paint is camouflage.
+function finish(parts, scale = 1, dress = false) {
   let nv = 0, ni = 0;
   for (const P of parts) { nv += P.p.length / 3; ni += P.i.length; }
   const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
@@ -205,11 +212,27 @@ function finish(parts, scale = 1) {
   }
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
+  if (dress) {
+    const sk = new Float32Array(nv * 4), nk = new Float32Array(nv * 2); let o = 0;
+    for (const P of parts) { const n = P.p.length / 3; for (let k = 0; k < n; k++, o++) { for (let q = 0; q < 4; q++) sk[o * 4 + q] = P.s[k * 5 + q]; sk[o * 4 + 3] += 8 * (P.store ?? 0); nk[o * 2 + 1] = P.s[k * 5 + 4]; } }
+    const open = crevices(pos, g.attributes.normal.array, idx); for (let k = 0; k < nv; k++) nk[k * 2] = open[k];
+    g.setAttribute('aSkin', new THREE.BufferAttribute(sk, 4)); g.setAttribute('aNook', new THREE.BufferAttribute(nk, 2));
+  }
   g.computeBoundingSphere();
   return g;
 }
 export const UV_SPAN = 64;          // uv = 0.5 + (x, z) / 64 m: every kind fits the one sheet at the same scale
 const vec = (p, s = 1) => new THREE.Vector3(p[0] * s, p[1] * s, p[2] * s);
+
+// A missile on its rail under a wing, close up: the pylon, the rail, and the missile itself, which is number `n` and goes when it is
+// loosed (Part.store: src/foe-look.js). at: [x, y of the wing's underside, z of the missile's middle]; drop: how far it hangs.
+function hung(parts, at, kind, n, drop, col) {
+  const [x, y, z] = at, M = MISSILES[kind], py = y - drop;
+  parts.push(panel([x, py + M.r], 90, [[0, z - M.len * 0.30, z + M.len * 0.26, 0.09], [drop - M.r + 0.05, z - M.len * 0.16, z + M.len * 0.34, 0.12]], col, col, true));
+  parts.push(hull(full([[z - M.len * 0.36, 0.045, 0.04, 0.05, py + M.r + 0.05, 4], [z + M.len * 0.40, 0.045, 0.04, 0.05, py + M.r + 0.05, 4]]), 6, METAL_GREY, true, { x }));
+  for (const P of missileParts(kind, true)) { for (let k = 0; k < P.p.length; k += 3) { P.p[k] += x; P.p[k + 1] += py; P.p[k + 2] += z; } P.store = n; P.s.forEach((v, k) => { if (k % 5 === 4) P.s[k] = 0; }); parts.push(P); }
+}
+const METAL_GREY = [0.17, 0.175, 0.18];
 
 // ---- the fighter, and the ace's mount (the same family: longer nose probe, tip pods, two fins underneath, 5% bigger)
 // Layout: one engine, a cranked delta wing with a notched trailing edge and no tailplane, small foreplanes high
@@ -232,6 +255,13 @@ function fighter(far, ace) {
   // foreplanes
   const Cn = ace ? [[0, -3.5, -1.9, 0.10], [2.0, -1.7, -1.2, 0.04]] : [[0, -3.3, -1.9, 0.10], [1.7, -1.9, -1.4, 0.04]];
   parts.push(...(far ? both([0.74, 0.30], 8, Cn, ace ? C.trim : C.top, ace ? C.trim : C.bot, far) : moving(both([0.74, 0.30], 8, Cn, ace ? C.trim : C.top, ace ? C.trim : C.bot, far), 0, -0.3, true)));
+  // what it carries: a short missile under each outer wing, a long one inboard; the nearest to the tip goes first
+  if (!far) {
+    hung(parts, [2.15, -0.30, 3.1], 'long', 1, 0.34, C.top); hung(parts, [-2.15, -0.30, 3.1], 'long', 2, 0.34, C.top); hung(parts, [3.55, -0.30, 4.4], 'short', 3, 0.27, C.top); hung(parts, [-3.55, -0.30, 4.4], 'short', 4, 0.27, C.top);
+    // the plates that stand off the body before the scoop, aerials on the back and under the nose, a probe
+    parts.push(panel([0, 0.86], 90, [[0, 1.4, 2.1, 0.05], [0.34, 1.75, 2.15, 0.02]], C.trim, C.trim, true), panel([0, -0.62], -90, [[0, -4.7, -4.2, 0.04], [0.24, -4.45, -4.15, 0.02]], C.trim, C.trim, true));
+    if (!ace) parts.push(hull(full([[-10.9, 0.016, 0.016, 0.016, -0.10], [-9.5, 0.03, 0.03, 0.03, -0.10]]), 5, METAL_GREY, true, { nose: [0, -0.10, -11.0] }));
+  }
   // one tall fin
   const T = ace ? [[0, 2.4, 7.9, 0.2], [2.9, 6.0, 8.5, 0.09], [3.7, 7.0, 8.7, 0.06]] : [[0, 2.6, 7.9, 0.2], [3.3, 6.6, 8.6, 0.06]];
   parts.push(panel([0, 0.74], 90, T, C.top, C.top, far));
@@ -247,7 +277,7 @@ function fighter(far, ace) {
     }
     if (!far) parts.push(hull(full([[-10.9, 0.018, 0.018, 0.018, -0.10], [-9.5, 0.03, 0.03, 0.03, -0.10]]), 5, METAL, false, { nose: [0, -0.10, -11.0] }));
   }
-  return { parts, scale, anchors: { nozzles: [vec([0, 0.10, 9.0], scale)], nozzleRadius: 0.46 * scale, wingtips: tips.map(t => vec(t, scale)), finTop: vec([0, ace ? 4.99 : 4.04, 8.0], scale) } };
+  return { parts, scale, anchors: { nozzles: [vec([0, 0.10, 9.0], scale)], nozzleRadius: 0.46 * scale, wingtips: tips.map(t => vec(t, scale)), finTop: vec([0, ace ? 4.99 : 4.04, 8.0], scale), rails: [[2.15, -0.74, 3.1], [-2.15, -0.74, 3.1], [3.55, -0.67, 4.4], [-3.55, -0.67, 4.4]].map(p => p.map(q => q * scale)) } };
 }
 
 // ---- the heavy: a bomber. Layout: a long tube of a fuselage, a long swept wing set high on the shoulder that droops
@@ -505,7 +535,7 @@ export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4000, 300], heavy: [60
 // bare: without the parts that turn by themselves (the gunship's turrets, the jammer's disc: buildMoving has those).
 export function buildEnemyShape(kind, far = false, bare = false) {
   const m = (MAKERS[kind] ?? MAKERS.fighter)(!!far);
-  return finish(bare && !far ? m.parts.filter(P => !P.loose) : m.parts, m.scale);
+  return finish(bare && !far ? m.parts.filter(P => !P.loose) : m.parts, m.scale, !far);
 }
 // The parts that turn, each about its own pivot at (0, 0, 0): 'turret' (1 m across its ball, barrels along -Z), 'disc'
 // (the jammer's, turning about Y) and 'fan' (one of the transport's, turning about Z, in the mouth of its engine).
