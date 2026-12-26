@@ -9,6 +9,7 @@ import { Ribbons } from '../src/effects.js';
 import { FireLight, FIRELIGHT, LAMPS } from '../src/fire-light.js';
 import { Columns, COLUMNS } from '../src/columns.js';
 import * as THREE from 'three';
+import { Moment, MOMENT } from '../src/moment.js';
 const root = path.resolve(import.meta.dirname, '..'); let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
 const file = path.join(root, 'art/smoke.webp'), kb = fs.existsSync(file) ? fs.statSync(file).size / 1024 : 0;
 check('the picture of smoke is there, and no heavier than 200 KB', kb > 50 && kb < 200, `${kb.toFixed(0)} KB`); check('and kept for playing without a network', ART.includes('art/smoke.webp'));
@@ -32,6 +33,14 @@ wantSmoke(); check('round balls until it has come', SMOKE.value?.image.width ===
   for (let i = 0; i < 240; i++) { C.now += 1 / 60; L.begin(v(0, 100, 0)); L.burn(0, 0, -300, i < 90 ? 2000 : 100, 60); L.burn(900, 0, -300, i < 90 ? 100 : 9000, 60); L.finish(C); M.got = null; L.lend(M, null); const g = M.got ?? [was?.[0] ?? 0, 0]; if (was && was[0] !== g[0]) most = Math.max(most, was[1]); was = g; }
   check('the light lent to the sea goes out before it comes up elsewhere', was[0] === 900 && was[1] > 5000 && most < 70, `${most.toFixed(0)} left at the change`);
   C.lights = false; L.finish(C); M.got = null; L.lend(M, null); check('and by a clear noon none is lent', M.got === null);
+}
+{ // and what src/moment.js makes of it: the sea lit from kilometres off, the belly from close by, a cloud's bottom if one hangs there; all dark again when the fire is out
+  const v = (x, y, z) => new THREE.Vector3(x, y, z), L = new FireLight(), group = new THREE.Group(), camera = new THREE.PerspectiveCamera(), m = new Moment(); let cloud = 0;
+  const jet = { group, atmo: { sunDir: v(0.3, 0.5, 0.5).normalize() }, burn: new THREE.PointLight(0xffffff, 0, 13, 1.6), eye: v(0, 0.9, -5), groundY: 0, dark: 1 }, world = { sunAtCamera: [0.1, 0.1, 0.1], cloudPass: null, cloudAt: (x, y) => (y > 400 ? cloud : 0) };
+  const C = { now: 10, flashT: 0, gunN: 0, parts: [], enemies: [], missiles: [], lights: true, jet, fireLight: L };
+  const go = (far, r, n = 60) => { for (let i = 0; i < n; i++) { C.now += 1 / 60; group.position.set(0, 60, far); camera.position.set(0, 64, far + 14); L.begin(camera.position); if (r) L.burn(0, 10, 0, r, 100); L.finish(C); m.update({ jet, world, combat: C, camera, burnAt: v(0, 60, far + 8), fire: 0, inside: false, dt: 1 / 60 }); } };
+  go(2500, 4000); check('a depot burning two kilometres off lies on the sea', MOMENT.uMoBc.value.x > 3000 && MOMENT.uMoK.value.y === 0); go(120, 4000); check('close by it lights the aircraft too', jet.burn.position.z === 0 && jet.burn.intensity > 1000);
+  cloud = 0.5; go(120, 4000); check('and the bottom of a cloud over it', MOMENT.uMoK.value.y > 0); go(120, 0, 90); check('and all is dark when it is out', MOMENT.uMoBc.value.x === 0 && MOMENT.uMoK.value.y === 0);
 }
 { // columns: one a place, at most so many, gone when their time is up, no puff with a wild number
   const v = (x, y, z) => new THREE.Vector3(x, y, z), C = { now: 0, enemies: [], ribbons: { wind: v(5, 1.4, 2.5) }, world: { spare: 0 } }, K = new Columns(C); let n = 0, ok = true, top = 0;

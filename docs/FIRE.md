@@ -37,7 +37,7 @@ The light comes in two parts, `uSmokeSun` and `uSmokeSky` (`src/jet.js` sets bot
 Each frame the six strongest fires, as the eye sees them (standing fires, falling wrecks, blasts, flares, motors), go to the shaders of puffs and trails in `FIRELIGHT` (`uFireAt`, `uFireHue`);
 the light is added up at the corners of a puff and laid on its bulges from the side it comes from. Fires within 24 m are one; each light is less by what the first one left out would have given, so none
 pops. Whoever burns says so with `combat.fireLight.burn(x, y, z, strength, soft)` between `begin` and `finish` (both in `combat.prepare`); everything drawn by `scars.fire` does already. After dark the strongest
-that stands is lent to `src/moment.js` (LIGHT's), which lays it on sea (up to 3 km off), land and aircraft; it fades out before it comes up in another place. Not done: cloud bottoms over a standing fire (a cost at every step through the clouds).
+that stands is lent to `src/moment.js` (LIGHT's), which lays it on sea (up to 3 km off), land and aircraft; it fades out before it comes up in another place. A cloud that hangs within some 900 m over it is lit from below too.
 
 ## Columns that stand for minutes (`src/columns.js`)
 

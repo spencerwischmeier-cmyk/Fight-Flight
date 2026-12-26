@@ -149,7 +149,10 @@ export class Moment {
     const wide = near ? this.tint.x * calm / (at.distanceToSquared(camera.position) + 400) : 0;
     // (FIRE, round 17: a fire that stands and burns after dark lays its road on the sea as far off as three kilometres, whatever else flares up beside the jet)
     const burns = combat?.fireLight, road = burns?.dark && burns.lentR > 60 ? 12 * burns.lentR / (burns.lent.distanceToSquared(camera.position) + 400) : 0;
-    if (road > 0.002 && road > wide && road > bolt * 1e-7) { const r = burns.lentR, p = burns.lent; U.uMoB.value.set(p.x, p.y + 5, p.z, burns.lentSoft); B.set(r, r * 0.45, r * 0.13); U.uMoK.value.y = 0; }
+    if (road > 0.002 && road > wide && road > bolt * 1e-7) { const r = burns.lentR, p = burns.lent; U.uMoB.value.set(p.x, p.y + 5, p.z, burns.lentSoft); B.set(r, r * 0.45, r * 0.13);
+      // (and on the bottom of a cloud that hangs over it: asked for twice a second, for the clouds pay for it at every step)
+      if ((this.roof = (this.roof ?? 0) - 1) < 0) { this.roof = 30; this.over = dark > 0.3 && r > 1000 ? this._cloudy(world, _v.set(p.x, p.y + 520, p.z), 330) : 0; }
+      U.uMoK.value.y = this.over > 0 ? 0.55 : 0; }
     else if (bolt * 1e-7 > wide) { U.uMoB.value.set(F.x, F.y, F.z, 4e4); B.set(0.74, 0.84, 1).multiplyScalar(bolt * (F.w > 0 ? 1 : 0)); U.uMoK.value.y = 0; }      // (the clouds have the stroke already: uFlash)
     else if (wide > 0.002) {
       U.uMoB.value.set(at.x, at.y, at.z, this.size); B.copy(this.tint).multiplyScalar(calm);
