@@ -31,7 +31,7 @@ import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } f
 import { buildNorth, northLamps } from './north-built.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -576,7 +576,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 ${WEAR_LOOK_IN}  if (gloss > 0.0) {                                         // glass and polished paint: the sky, and the sun in it
     vec3 r = reflect(rd, dot(Ng, rd) > 0.0 ? -Ng : Ng);
     float f = gloss * (0.09 + 0.91 * pow(1.0 - abs(dot(Ng, rd)), 5.0)) * mix(0.25, 1.0, vShade.y);
-    col = mix(col, mix(vec3(0.05) * amb + 0.04 * sunE * max(uSunDir.y, 0.0), skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))), smoothstep(-0.02, 0.10, r.y)), f) + f * sunE * sun * 0.6 * pow(max(dot(r, uSunDir), 0.0), 160.0);
+    col = mix(col, mix(vec3(0.05) * amb + 0.04 * sunE * max(uSunDir.y, 0.0), skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * ${WEAR_HILL}, smoothstep(-0.02, 0.10, r.y)), f) + f * sunE * sun * 0.6 * pow(max(dot(r, uSunDir), 0.0), 160.0);
   }
 #endif
 #ifdef CLOSE

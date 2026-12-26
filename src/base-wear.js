@@ -12,6 +12,12 @@ float cast1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.54
 float box2(vec2 p, vec2 lo, vec2 hi) { vec2 s = step(lo, p) * step(p, hi); return s.x * s.y; }
 // A room behind a window, worked out and not built: 3.4 m wide, 2.75 high, 3 to 5.5 deep. f: where on the wall (metres from the room's lower
 // corner), d: the way one looks (along the wall, up, inward), id: which room, lamp: how bright it is lit, day: the daylight at the window.
+// What stands in a pane besides the sky: the hill on its side of the field, trees and roofs on the other (1: sky, less: land).
+float hillIn(vec3 r) {
+  float side = dot(r.xz, vec2(-uFieldAt.w, uFieldAt.z)), round3 = r.x / (abs(r.x) + abs(r.z) + 1e-4) + step(0.0, r.z) * 2.0;
+  float top = mix(0.035, 0.24, smoothstep(0.10, -0.75, side)) * (0.55 + 0.9 * textureLod(uNoise, vec2(round3 * 0.31, 0.37), 2.0).r);
+  return mix(0.26, 1.0, smoothstep(top - 0.012, top + 0.012, r.y));
+}
 vec3 roomSeen(vec2 f, vec3 d, vec2 id, float lamp, vec3 day) {
   float a = cast1(id), b = cast1(id + 3.7), c = cast1(id + 8.1), deep = 3.0 + 2.5 * b;
   float tx = (d.x > 0.0 ? 3.4 - f.x : f.x) / max(abs(d.x), 1e-3), ty = (d.y > 0.0 ? 2.75 - f.y : f.y) / max(abs(d.y), 1e-3), tz = deep / max(d.z, 1e-3), t = min(tx, min(ty, tz));
@@ -139,3 +145,5 @@ export const WEAR_OPEN = /* glsl */`
         } else if (cast1(id + 21.0) > 0.84) alb = mix(alb, vec3(0.30, 0.31, 0.30), 1.0 - smoothstep(0.004, 0.02, ow));                                     // (the bare rim the panel sat on)
       }
 `;
+
+export const WEAR_HILL = `(gloss > 0.5 ? hillIn(r) : 1.0)`;       // (scenery.js: what glass mirrors)

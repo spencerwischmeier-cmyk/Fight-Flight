@@ -265,7 +265,7 @@ export const GROUND_MAIN = /* glsl */`
         yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
         yellow += fore * band(shelter, 0.0, 0.12, w.x) * step(25.0, b.y);
         pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.85 * worn * min(yellow, 1.0));
-        pave = mix(pave, vec3(0.30, 0.034, 0.026) * (0.55 + 0.45 * min(stone, 1.3)), 0.92 * worn * apron * band(b.y, -141.0, 0.2, w.y) * step(b.x, 150.0));
+        pave = mix(pave, vec3(0.215, 0.022, 0.017) * (0.55 + 0.45 * min(stone, 1.3)), 0.92 * worn * apron * band(b.y + 0.12 * ragged, -141.0, 0.17, w.y) * step(b.x, 150.0));
       }
       if (uFine > 0.5 && W < 0.45 && apron > 0.5 && b.x > 0.0 && b.x < 156.0 && abs(b.y + 97.0) < 1.6) {
         // the number of each stand, yellow on a black plate, to be read by who turns in from the taxiway
