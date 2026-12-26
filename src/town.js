@@ -45,7 +45,7 @@ export function roadSegments(t) {                                            // 
   return out;
 }
 
-const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.36, 0.165, 0.055], SHED = [0.30, 0.34, 0.36];
+const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.31, 0.15, 0.058], SHED = [0.30, 0.34, 0.36];
 const QUAYSIDE = [0.222, 0.210, 0.190];      // (concrete that has stood forty years by the sea)
 const TANK = [0.43, 0.435, 0.415], WHITE = [0.47, 0.475, 0.46], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14];
 

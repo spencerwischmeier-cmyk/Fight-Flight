@@ -292,7 +292,7 @@ export function townJobs(B, T, t, ground, quay, far = false) {
     const [x0, z0, x1, z1] = t.hamlet.jetty, uv = (x, z) => [(x - t.x) * f.ax + (z - t.z) * f.az, (z - t.z) * f.ax - (x - t.x) * f.az], a = uv(x0, z0), b = uv(x1, z1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L, PLANK = [0.21, 0.175, 0.13];
     const put = (d, off, y = 0, turn = 0) => { const ct = Math.cos(turn), st = Math.sin(turn); return T.at(a[0] + c * d - s * off, a[1] + s * d + c * off, y, c * ct - s * st, s * ct + c * st); };
     put(L / 2, 0).box(0, 0, 1.9, 2.25, L, 3.0, PLANK, 9.2); put(L - 3, 0).box(0, 0, 1.9, 2.25, 6, 9, PLANK, 9.5);
-    for (let d = 6; d <= L; d += far ? 14 : 7) for (const e of [-1.3, 1.3]) put(d, e).box(0, 0, -4, d > L - 8 ? 3.1 : 2.2, 0.3, 0.3, TIMBER, 1, 0, null);
+    for (let d = 6; d <= L; d += far ? 14 : 7) for (const e of [-1.3, 1.3]) put(d, e).box(0, 0, -0.7, d > L - 8 ? 3.1 : 2.2, 0.3, 0.3, TIMBER, 1, 0, null);
     for (const [d, off, turn, seed, k] of [[L - 12, 3.4, 0.05, 0.3, 1], [L - 25, -3.3, 3.1, 0.7, 2], [L + 14, 16, 1.1, 0.5, 5], [L + 4, -24, 1.4, 0.15, 3], [L - 17, 21, 0.9, 0.85, 0]]) { put(d, off, 0, turn); const l = 6.5 + 3 * seed; boat(T, l, l * 0.34, 1.0, 0.7, HULLS[k], seed, undefined, far); if (seed > 0.25) cabin(T, l * 0.12, 0.7, l * 0.24, l * 0.22, 1.7, seed, far); }
     for (const [d, off, k] of [[-13, -8, 0], [-14, -16, 1], [-12, 9, 2]]) { const u = a[0] + c * d - s * off, v = a[1] + s * d + c * off, g = ground(u, v); if (g > 1) T.at(u, v, g + 0.3, c, s).hall({ w: 7.5, d: 5.4, eaves: 2.6, rise: 2.2, wall: [[0.27, 0.075, 0.045], [0.12, 0.10, 0.085], [0.40, 0.25, 0.07]][k], kind: 3, tone: [0.22, 0.15, 0.12], roof: 3, seed: 0.2 + 0.3 * k, windows: 9, ends: 9 }); }
   });
