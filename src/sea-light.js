@@ -48,6 +48,9 @@ export function foamSun(out, E, k, sunY) {
   return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + ((0.9 + 0.1 * hi) * y - E.z) * w).multiplyScalar(k);
 }
 
+// The sky's share of it: half of its colour, or every wake under a red evening is a red line on blue water.
+export function grey(v) { const y = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z; return v.set(v.x + (0.98 * y - v.x) * 0.5, v.y + (y - v.y) * 0.5, v.z + (1.05 * y - v.z) * 0.5); }
+
 export class SeaLight {
   constructor(world) {
     this.world = world; this.cells = null; this.queue = null; this.round = 0; this.any = false;
@@ -63,7 +66,7 @@ export class SeaLight {
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
-    u.uFoamA.value.copy(A).multiplyScalar(1.5); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
+    grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
     u.uSeaL.value.set(0.02 + 0.45 * (1 - dusk), 0.008 * (1 - dusk) * (1 - gale));
     const y = Math.max(eye.y, 0);

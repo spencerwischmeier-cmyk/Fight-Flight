@@ -6,7 +6,7 @@
 // Where a ship has turned, the water behind her still lies along her old course (Course below bends the mesh to it).
 // The same shader serves the fleet's small ships (fleetWake, for src/ships.js): all their wakes in one draw call.
 import * as THREE from 'three';
-import { foamSun } from './sea-light.js';
+import { foamSun, grey } from './sea-light.js';
 import { game } from './game.js';
 import { FAR_PARS } from './effects.js';
 import { AIR_GLSL } from './air.js';
@@ -116,10 +116,10 @@ void main() {
   gl_FragColor = vec4(mix(uHaze, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, 0.0), dist)), min(a, 1.0));
 }`;
 // Foam is as white as the sea's own whitecaps (src/shaders.js): it lies flat, so a low sun hardly lights it. Asked once a frame.
-export const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) }, SUN = { value: new THREE.Vector3(0.3, 0.5, 0.4) };
+export const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) }, SUN = { value: new THREE.Vector3(0.3, 0.5, 0.4) }, SKY = new THREE.Vector3();
 export function foamLight() {
   const u = game.world?.bgPass?.u; if (!u?.uSunE || !u.uAmbSky) return WHITE.value; if (u.uSunDir) SUN.value.copy(u.uSunDir.value).multiplyScalar(Math.min(1, 0.3 + 2 * Math.max(0, u.uSunDir.value.y))); const y = 0.03 + 0.25 * Math.max(0, u.uSunDir?.value.y ?? game.atmo?.sunDir?.y ?? 0.5);
-  return foamSun(WHITE.value, u.uSunE.value, y, u.uSunDir?.value.y ?? 0.5).addScaledVector(u.uAmbSky.value, 1.5).multiplyScalar(0.95 / (1 + 0.72 * WHITE.value.y)).addScalar(0.004);          // (in the full sun of noon a picture is not made for white: it is held back there, or no heap and hollow in it is left to see)
+  return foamSun(WHITE.value, u.uSunE.value, y, u.uSunDir?.value.y ?? 0.5).addScaledVector(grey(SKY.copy(u.uAmbSky.value)), 1.5).multiplyScalar(0.95 / (1 + 0.72 * WHITE.value.y)).addScalar(0.004);          // (in the full sun of noon a picture is not made for white: it is held back there, or no heap and hollow in it is left to see)
 }
 export function wakeMaterial(far) {
   return new THREE.ShaderMaterial({ uniforms: { ...far, uWhite: WHITE, uSunW: SUN, uFoam: wantFoam(), uWay: { value: Array.from({ length: MOST }, () => new THREE.Vector3(0, 12, 1)) } }, vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
