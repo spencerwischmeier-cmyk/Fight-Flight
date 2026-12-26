@@ -1,5 +1,5 @@
 // Pictures of the sea and the land without a browser, so without the queue for one: the game's own shaders and shapes, drawn
-// by the machine's software OpenGL (Mesa's llvmpipe, through tools/sceneryview.py). No clouds, aircraft, bloom or display:
+// by the machine's software OpenGL (Mesa's llvmpipe, through tools/sceneryview.py). No clouds, aircraft or display (the glow is the game's own: "glow":0 leaves it out; "dump":"shots/lab/x" keeps the raw picture for tools/gradelab.py):
 // for looking at water and ground. Works out a whole island's sky in Node, so the first picture takes about four seconds.
 //   node tools/sceneryview.mjs shots/x.png '[{"sky":"dusk","at":[25600,900,38400],"heading":20,"pitch":-8,"time":10}, ...]' [w] [h] [cols]
 // heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "set":{"uGlint":0}, "swap":[["old","new"]] (words of a fragment shader changed for that view, to look inside a sum), "without":["trees"].
@@ -16,7 +16,7 @@ globalThis.document ??= { addEventListener() {}, querySelector: () => null, getE
 const { game } = await import('../src/game.js');
 const { Atmosphere } = await import('../src/atmosphere.js');
 const { World } = await import('../src/world.js');
-const { FINAL_FRAG, FINAL_VERT } = await import('../src/shaders.js');
+const { FINAL_FRAG, FINAL_VERT, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG } = await import('../src/shaders.js');
 const { Post } = await import('../src/post.js');
 const { gradeFor, overSnow, overGround } = await import('../src/grade.js');
 const scenery = await import('../src/scenery.js');
@@ -116,9 +116,9 @@ for (const v of views) {
   const G = overGround(overSnow(gradeFor(v.sky ?? 'dusk'), v.snow ?? 0), v.low ?? (v.jet ? 1 : 0));      // ("snow": 1 is the grade over the cold north)
   const sunU = { uExposure: { value: G.exposure }, uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() } };      // (the sun in the lens)
   Post.prototype.sunAt.call({ final: { u: sunU }, grade: G, open: G.exposure }, cam, atmo.sunDir, atmo.sunIrradiance(cam.position.y / 1000), world.bgPass.u.uSunDisc.value);
-  frames.push({ grade: { uSun: sunU.uSun.value.toArray(), uSunGlare: v.glare === 0 ? [0, 0, 0, 0] : sunU.uSunGlare.value.toArray(), uExposure: [G.exposure * (v.iris ?? 1)], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [0] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
+  frames.push({ grade: { uSun: sunU.uSun.value.toArray(), uSunGlare: v.glare === 0 ? [0, 0, 0, 0] : sunU.uSunGlare.value.toArray(), uExposure: [G.exposure * (v.iris ?? 1)], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uNoise: texture(world.noise), uSharp: [v.sharp ? G.sharp : 0], uBloomStrength: [v.glow === 0 ? 0 : G.bloom] }, from: G.from, dump: v.dump ? new URL(v.dump, `file://${process.cwd()}/`).pathname : null, sky: v.sky ?? 'dusk', draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
 }
-writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, finalVert: FINAL_VERT, frames }));
+writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, finalVert: FINAL_VERT, down: BLOOM_DOWN_FRAG, up: BLOOM_UP_FRAG, frames }));
 const r = spawnSync('python3', [fileURLToPath(new URL('./sceneryview.py', import.meta.url)), dir], { stdio: 'inherit' });
 rmSync(dir, { recursive: true, force: true });
 process.exit(r.status ?? 1);

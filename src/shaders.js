@@ -858,11 +858,11 @@ export const FINAL_VERT = /* glsl */`
 precision highp float;
 in vec3 position;
 out vec2 vUv;
-out vec4 vGlare;         // the light it throws about in the lens, times how much of it shows; and how much it stands on an edge (0 to 1)
+out vec4 vGlare;         // the light it throws about in the lens, times how much of it shows; and the star it makes (0 to 1: Post.sunAt)
 out float vInCloud, vIris;   // (how far the camera has opened for what it sees, 1 is not at all: the jet's probe measures it, PROBE_FRAG in jet.js)
 uniform sampler2D uHdr, uProbe;
 uniform vec2 uRes;
-uniform vec4 uSun;       // where the sun is on the screen, how big its disc is (in heights of the screen)
+uniform vec4 uSun;       // where the sun is on the screen, how big its disc is (in heights of the screen), how clear the air before it (0 to 1)
 uniform vec4 uSunGlare;  // its colour times the strength of the glare (0: none to be seen), and how bright its bare disc is in the picture
 uniform vec4 uHeat;      // (see FINAL_FRAG)
 out vec2 vLens, vHeat;
@@ -872,14 +872,15 @@ void main() {
   vec4 probe = textureLod(uProbe, vec2(0.5), 0.0);
   vInCloud = probe.g; vIris = probe.a > 0.2 && probe.a < 0.9 ? 2.0 * probe.a : 1.0; vGlare = vec4(0.0);
   if (uSunGlare.w > 0.0) {
-    float seen = 0.0;
+    float seen = 0.0, all = 0.0;
     for (int i = 0; i < 12; i++) {
       float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * uSun.z;
-      seen += min(dot(textureLod(uHdr, uSun.xy + r * vec2(cos(a) * uRes.y / uRes.x, sin(a)), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722)) / uSunGlare.w, 1.0);
+      float l = min(dot(textureLod(uHdr, uSun.xy + r * vec2(cos(a) * uRes.y / uRes.x, sin(a)), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722)) / uSunGlare.w, 1.0);
+      seen += l; all += l * l;
     }
-    seen /= 12.0;
+    seen /= 12.0; float edge = min(5.0 * (all / 12.0 - seen * seen), 1.0);      // (partly covered, not merely dim: thin cloud and haze make no star)
     vec2 rim = min(uSun.xy, 1.0 - uSun.xy);                // (it comes and goes softly at the edge of the picture)
-    vGlare = vec4(uSunGlare.rgb * smoothstep(0.03, 0.75, seen) * smoothstep(0.0, 0.07, min(rim.x, rim.y)), 4.0 * seen * (1.0 - seen));
+    vGlare = vec4(uSunGlare.rgb * smoothstep(0.03, 0.75, seen) * smoothstep(0.0, 0.07, min(rim.x, rim.y)), uSun.w * (0.45 * smoothstep(0.55, 0.95, seen) + 0.55 * edge));
   }
 }`;
 
@@ -945,6 +946,10 @@ vec3 smoothEdges(vec2 uv) {
   // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims.
   // And never more than a quarter darker than it was: a dark point between two glints went to black)
   vec3 outc = max(m.rgb + uSharp * (1.0 - m.w) * (m.rgb - 0.25 * all4.rgb), 0.75 * m.rgb);
+  // (and never beyond what stands round it: no specks in lamps, no seams like a row of stitches, no salt on the sea. A point lighter or darker than all its neighbours comes half
+  // of the way back to them, as no lens is as sharp as one point; and as every lens is best in its middle, the corners are a little soft)
+  vec3 lo = min(min(nw.rgb, ne.rgb), min(sw.rgb, se.rgb)), hi = max(max(nw.rgb, ne.rgb), max(sw.rgb, se.rgb)); outc = clamp(outc, min(lo, m.rgb), max(hi, m.rgb));
+  outc = mix(0.5 * (outc + clamp(outc, lo, hi)), 0.25 * all4.rgb, 1.5 * (1.0 - uCorner) * smoothstep(0.28, 0.56, length(vLens)));
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
     float d1 = nw.w - se.w, d2 = ne.w - sw.w; vec2 dir = vec2(-d1 - d2, d1 - d2); vec2 far = abs(dir);
     // (only what is an edge: there the four corners differ by sides. Where they differ anyhow it is the grain of rock, grass or leaves, and smoothed along a direction that
@@ -959,17 +964,19 @@ vec3 smoothEdges(vec2 uv) {
   }
   return outc / max(1.0 - uExposure * dot(outc, LUMA), 2e-3);
 }
-// The sun in the lens: a veil over the shade near it, six thin rays that flare up as it meets an edge, a few faint ghosts on the line
-// through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)
+// The sun in the lens. Mostly a veil: hot close round it, thin over the whole picture, as any glass spreads a strong light. Only a bare small sun in clear air makes a
+// star, and a short one: a scatter of fine streaks, no two alike, with six soft ones among them that widen outward; it flares up as the sun meets an edge. And two faint
+// ghosts on the line through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)
 vec3 glare(vec2 uv, float wide) {
-  vec2 p = (uv - uSun.xy) * vec2(wide, 1.0), n = abs(p), m = (uv - 0.5) * vec2(wide, 1.0), s = (uSun.xy - 0.5) * vec2(wide, 1.0);
-  float r = length(p), edge = vGlare.a, slant = abs(0.5 * n.x - 0.866 * n.y);
-  float k = 0.0008 / (r * r + 0.010) + 0.0008 * exp(-2.0 * r);
-  vec3 ray = exp(-vec3(n.x, slant, n.y * 1.3) * (330.0 - 150.0 * edge)) * vec3(1.0, 1.0, 1.3);       // (upright, along the two slants, and level)
-  k += (ray.x + ray.y + ray.z) * (0.05 + 0.17 * edge) * exp(-r * (13.0 - 6.0 * edge));
-  vec3 g = vec3(k);
-  vec2 a = m + s * 0.42, b = m + s * 0.86, c = m + s * 1.5;
-  g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.052, 0.042, length(a)) + vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.030, 0.022, length(b)) + vec3(0.0009, 0.0014, 0.0026) * smoothstep(0.140, 0.110, length(c));
+  vec2 p = (uv - uSun.xy) * vec2(wide, 1.0), m = (uv - 0.5) * vec2(wide, 1.0), s = (uSun.xy - 0.5) * vec2(wide, 1.0);
+  float r = length(p), k = 0.0011 / (r * r + 0.014) + 0.0009 * exp(-1.6 * r) + 0.15 * exp(-r * 46.0);
+  if (vGlare.a > 0.01 && r < 0.4) {
+    vec2 d = p / max(r, 1e-4); float t = textureLod(uNoise, vec2(0.37, 0.61) + d * 0.031, 0.0).a;
+    float x = dot(d, vec2(0.974, 0.225)), arm = x * (4.0 * x * x - 3.0); arm *= arm; arm *= arm; arm *= arm; arm *= arm; arm *= arm;      // (the cosine of three times the angle)
+    k += vGlare.a * (arm * (0.25 + t) + 0.45 * t * t) * 0.30 * exp(-r * (30.0 - 12.0 * t)) * smoothstep(0.0, 0.02, r);
+  }
+  vec3 g = vec3(k); vec2 a = m + s * 0.42, b = m + s * 0.86;
+  g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.058, 0.010, length(a)) + vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.036, 0.004, length(b));
   return g * vGlare.rgb;
 }
 void main() {
@@ -1002,7 +1009,7 @@ void main() {
   // fine grain, as a camera has it: most in the dark of the picture, little in the light, none in black itself (it hides the steps in a dim sky too)
   float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c += g * uGrain * mix(1.25, 0.45, smoothstep(0.08, 0.7, l)) * smoothstep(-0.02, 0.05, l);
+  c += g * uGrain * mix(1.3, 0.28, smoothstep(0.05, 0.55, l)) * smoothstep(-0.02, 0.05, l);
   fragColor = vec4(c, 1.0);
 }
 `;

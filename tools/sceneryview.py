@@ -109,6 +109,19 @@ hdr, hdrT = target(W, H, True, 0x881A, 0x140B); out, outT = target(W, H, False, 
 FACT = {208: 0x0306, 200: 0, 201: 1, 204: 0x0302, 205: 0x0303}
 gl.glEnable(0x8642) if False else None
 tri = np.array([-1, -1, 0, 3, -1, 0, -1, 3, 0], np.float32); triB = gen('glGenBuffers'); gl.glBindBuffer(0x8892, triB); gl.glBufferData(0x8892, tri.nbytes, tri.ctypes.data, 0x88E4)
+# the glow, as Post.render makes it (src/post.js): six pictures down, four up again
+OVER = '#version 300 es\nprecision highp float; in vec3 position; out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }'
+sizes, w, h = [], W, H
+for i in range(6): w, h = max(2, int(w / 2 + .5)), max(2, int(h / 2 + .5)); sizes.append((w, h))
+downs, ups = [target(*z, False, 0x881A, 0x140B) for z in sizes], [target(*z, False, 0x881A, 0x140B) for z in sizes[:5]]
+def over(to, size, frag, vals):
+    gl.glBindFramebuffer(0x8D40, to); gl.glViewport(0, 0, *size); p, us = program(OVER[16:], frag, {}, True); gl.glUseProgram(p); setu(us, vals)
+    vao = gen('glGenVertexArrays'); gl.glBindVertexArray(vao); gl.glBindBuffer(0x8892, triB); loc = gl.glGetAttribLocation(p, b'position'); gl.glEnableVertexAttribArray(loc); gl.glVertexAttribPointer(loc, 3, 0x1406, 0, 0, 0); gl.glDrawArrays(4, 0, 3)
+def glow(lo_hi):
+    src, (sw, sh) = hdrT, (W, H)
+    for i in range(6): over(downs[i][0], sizes[i], S['down'], {'uTex': src, 'uTexel': [1 / sw, 1 / sh], 'uFrom': lo_hi, 'uFirst': [int(i == 0)]}); src, (sw, sh) = downs[i][1], sizes[i]
+    for i in range(4, 0, -1): over(ups[i][0], sizes[i], S['up'], {'uTex': src, 'uAdd': downs[i][1], 'uTexel': [1 / sw, 1 / sh]}); src, (sw, sh) = ups[i][1], sizes[i]
+    return src
 pics = []
 for fr in S['frames']:
     t0 = time.process_time(); gl.glBindFramebuffer(0x8D40, hdr); gl.glViewport(0, 0, W, H); gl.glDepthMask(1); gl.glClearColor(0., 0., 0., 1.); gl.glClear(0x4100); gl.glEnable(0x0B71); gl.glDepthFunc(0x0203)
@@ -136,8 +149,12 @@ for fr in S['frames']:
         else: gl.glDrawArrays(mode, 0, d['count'])
     gl.glFinish(); ms = (time.process_time() - t0) * 1000
     gl.glBindFramebuffer(0x8D40, out); gl.glDisable(0x0B71); gl.glDisable(0x0BE2); gl.glDisable(0x0B44)
+    bloomT = glow(fr['from'])
+    if fr.get('dump'):
+        os.makedirs(os.path.dirname(fr['dump']), exist_ok=True); a = np.empty((H, W, 4), np.float16); gl.glBindFramebuffer(0x8D40, hdr); gl.glReadPixels(0, 0, W, H, 0x1908, 0x140B, a.ctypes.data); a.tofile(fr['dump'] + '.hdr'); json.dump({'w': W, 'h': H, 'sky': fr['sky'], 'grade': {k: x for k, x in fr['grade'].items() if k != 'uNoise'}}, open(fr['dump'] + '.json', 'w'))
+    gl.glBindFramebuffer(0x8D40, out); gl.glViewport(0, 0, W, H)
     p, us = program(S['finalVert'], S['final'], {}, True); gl.glUseProgram(p)
-    setu(us, {'uHdr': hdrT, 'uBloom': {}, 'uProbe': {}, 'uNoise': {}, 'uExposure': [0.5], 'uTime': [fr['time']], 'uTone': [0], 'uBloomStrength': [0], 'uGrain': [0], 'uStrain': [0], 'uRes': [W, H], 'uHeat': [0, 0, 1, 0], **fr['grade']})
+    setu(us, {'uHdr': hdrT, 'uBloom': bloomT, 'uProbe': {}, 'uNoise': {}, 'uExposure': [0.5], 'uTime': [fr['time']], 'uTone': [0], 'uBloomStrength': [0], 'uGrain': [0], 'uStrain': [0], 'uRes': [W, H], 'uHeat': [0, 0, 1, 0], **fr['grade']})
     vao = gen('glGenVertexArrays'); gl.glBindVertexArray(vao); gl.glBindBuffer(0x8892, triB); loc = gl.glGetAttribLocation(p, b'position'); gl.glEnableVertexAttribArray(loc); gl.glVertexAttribPointer(loc, 3, 0x1406, 0, 0, 0); gl.glDrawArrays(4, 0, 3)
     a = np.empty((H, W, 4), np.uint8); gl.glReadPixels(0, 0, W, H, 0x1908, 0x1401, a.ctypes.data); pics.append(a[::-1, :, :3].copy()); print(f'{ms:.0f} ms', 'GL error' if gl.glGetError() else '', end='  ', flush=True)
 print()

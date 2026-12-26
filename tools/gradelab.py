@@ -68,7 +68,7 @@ def render(hdr, G, seed=1):
     c = np.maximum(c @ OUTSET.T, 0) ** 2.2
     c = display(np.clip(c @ TOSRGB.T, 0, 1))
     l = (c @ L)[..., None]
-    c = c + (np.random.default_rng(seed).random((h, w, 1)) - .5) * G['grain'] * (1.25 - .8 * smooth(.08, .7, l)) * smooth(-.02, .05, l)
+    c = c + (np.random.default_rng(seed).random((h, w, 1)) - .5) * G['grain'] * (1.3 - 1.02 * smooth(.05, .55, l)) * smooth(-.02, .05, l)
     return (np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)
 
 SETS = {'old': {}}
