@@ -204,7 +204,7 @@ export function* steps({ far = false } = {}) {
       mover('elevon' + side, ele, [xa, mid(xa), hz], [xb - xa, mid(xb) - mid(xa), 0].map(v => v * s), { pitch: -17 * DEG, roll: -14 * DEG * s, flap: 7 * DEG, max: 30 * DEG });
       // the body's end behind which it turns: hollow and dark, with a lip of skin over it
       const wallAt = (z, q) => xs.map(x => [x, mid(x) + q * half(x) * 0.995, z]);
-      dark.push(K.surface([wallAt(EZ + 0.012, 1), wallAt(EZ - 0.26, 0.9), wallAt(EZ - 0.26, -0.9), wallAt(EZ + 0.012, -1)], DARK_UV, [0, 0, 1]));
+      dark.push(K.surface([wallAt(EZ - 0.004, 1), wallAt(EZ - 0.26, 0.9), wallAt(EZ - 0.26, -0.9), wallAt(EZ - 0.004, -1)], DARK_UV, [0, 0, 1]));
       // the beam that carries the tip's hinge on past the elevon
       const beam = up => [EZ - 0.02, 7.7, 8.3, HZ1].map(z => [xb + s * 0.012, s * HX].map(x => { const q = (z - EZ) / (HZ1 - EZ); return [x, lerp(up > 0 ? topY(EZ, x) : bottomY(EZ, x), edgeY(z) + up * edgeT(z), clamp(q, 0, 1)), z]; }));
       skin.push(...block(beam(1), beam(-1), top, bottom, { in: top, fore: null }));
@@ -258,7 +258,7 @@ export function* steps({ far = false } = {}) {
   // ---- the nose: a cap of the same carbon, its edge cut like a saw's
   if (!far) {
     const cap = [-9.9, -9.8, -9.6, -9.3, -9.0, -8.95], N = 16;
-    for (const up of [1, -1]) skin.push(K.surface(cap.map((z, r) => Array.from({ length: N + 1 }, (_, c) => { const t = 2 * c / N - 1, zz = z + (r >= cap.length - 2 ? 0.1 * (c % 2) : 0), x = t * wide(zz); return [x * 1.02, (up > 0 ? topY : bottomY)(zz, x) + up * (r === cap.length - 1 ? 0.001 : 0.008), zz]; })), up > 0 ? top : bottom, [0, up, 0]));
+    for (const up of [1, -1]) skin.push(K.surface(cap.map((z, r) => Array.from({ length: N + 1 }, (_, c) => { const t = 2 * c / N - 1, zz = z + (r >= cap.length - 2 ? 0.1 * (c % 2) : 0), x = t * wide(zz); return [x, (up > 0 ? topY : bottomY)(zz, x) + up * (r === cap.length - 1 || c % N === 0 ? 0.001 : 0.008), zz]; })), up > 0 ? top : bottom, [0, up, 0]));
   }
   yield;
   const can = pane({ hood: CAN, thrift: true, bow: 0.04, slant: 0.3, uvSkin: uvTop, far });
