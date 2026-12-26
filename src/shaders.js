@@ -478,7 +478,7 @@ uniform vec4 uTrailA, uTrailB; // two aircraft far overhead: where each is from 
 uniform vec3 uHigh;            // how white the lines are that those two draw, how much ice there is up there (halo and sun dogs), and how far the sheet is broken into flakes
 uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform vec3 uGlintE;         // the light the glitter throws back: the sun's or the moon's, as strong as this sky has it (sea-light.js)
-uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (the same)
+uniform vec2 uTwinkle; uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (the same)
 uniform sampler2D uRain; uniform vec4 uRainAt;      // where the rain comes down on the sea (storm.js's curtains, a small map round the eye): the map's middle, one over its width, whether there is any
 uniform vec4 uCalm, uBed;      // the sheltered water nearest the eye (a harbour, the lagoon): its middle, one over its reach, how much of its waves it has lost; and the colour of its floor, in this light, and how much longer it is than wide
 uniform vec2 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
@@ -661,17 +661,17 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y * (1.0 - 0.8 * calm), off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
   // (patches about two pixels wide, whatever the distance: each size twice the last, and where one takes over from the next is a wandering line, not a ruled one)
-  float e = far + 1.7 - 1.3 * low;
+  float e = far + 0.6 - 1.3 * low;
   vec2 cell = P * exp2(-floor(e + lane.b));
   if (off < 9.0 && g < 1.0) {          // (under a storm's deck there is no sun to mirror)
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
     float glit = min(F * exp(-off) / (25.13 * fine * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0);
-    // ...and it is a crowd of single flashes, not a sheen: threads and points of light that open, run together and go out, about a pixel wide at any distance (uGlints: how far
-    // along each bit of water is in its own flashing; soft between its points, so no flash has a ruled edge). Far off a pixel holds dozens of them, and they are one band
+    // ...and it is a crowd of single flashes, not a sheen: points of light that open, run together and go out, a pixel or two wide at any distance (uGlints: two throws for each
+    // bit of water, and a hand that turns past them, uTwinkle: where both agree there is a flash. A phase that wraps round drew dark threads like the joints of a pavement). Far off a pixel holds dozens of them, and they are one band
     if (glit > 0.01) {
-      float many = 1.0 + 2.4 * smoothstep(-7.5, -4.0, e) * (1.0 - smoothstep(1.5, 6.0, e)) * (1.0 - g);
-      float f = abs(2.0 * fract(1.7 * textureLod(uGlints, cell * 0.0078125, 0.0).r + uTime * 0.55) - 1.0);
-      glit *= 0.12 + 0.88 * many * pow(f, many - 1.0);
+      float single = 0.88 * smoothstep(-8.0, -4.5, e) * (1.0 - smoothstep(0.8, 4.6, e)) * (1.0 - g);
+      float f = saturate(0.5 + dot(textureLod(uGlints, cell * 0.0078125, 0.0).rg - 0.5, uTwinkle));
+      f *= f; glit *= 1.0 + single * (6.0 * f * f - 1.0);          // (on the whole as bright as the sheet they make far off)
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }

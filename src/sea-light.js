@@ -31,7 +31,7 @@ export function seaUniforms() {
   const t = new THREE.DataTexture(new Uint16Array(BINS * 4), BINS, 1, THREE.RGBAFormat, THREE.HalfFloatType);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
   return {
-    uGlints: { value: glints() }, uSeaL: { value: new THREE.Vector2(0.02, 0) }, uGlintE: V(),      // the glitter's own dice; how much its strongest flashes are drawn together, and how rough the water is below what one sees
+    uGlints: { value: glints() }, uSeaL: { value: new THREE.Vector2(0.02, 0) }, uGlintE: V(), uTwinkle: { value: new THREE.Vector2(1.3, 0) },      // the glitter's own dice; how much its strongest flashes are drawn together, and how rough the water is below what one sees
     uRain: { value: rainMap() }, uRainAt: { value: new THREE.Vector4() },             // where the storm's curtains stand on the sea (rainOn)
     uCalm: { value: new THREE.Vector4() }, uBed: { value: new THREE.Vector4() },      // the sheltered water nearest the eye (CALM)
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
@@ -70,6 +70,7 @@ export class SeaLight {
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
     const day = 1 - dusk, moon = u.uStars.value > 0.3 ? day : 0, k0 = u.uGlint.value;
     u.uSeaL.value.set((0.02 + 3.0 * day - 1.6 * moon) * k0, (0.012 + 0.010 * moon) * day * (1 - gale));
+    { const a = (s.uTime?.value ?? u.uTime?.value ?? 0) * 3.5; u.uTwinkle.value.set(1.3 * Math.cos(a), 1.3 * Math.sin(a)); }
     // (the moon's road is silver, not cream: the eye sees hardly any colour by so little light, and what it does see leans to blue. And it is a road of sparks on black water)
     { const G = u.uGlintE.value.copy(E).multiplyScalar(k0 * (1 + 0.1 * moon)), y = 0.2126 * G.x + 0.7152 * G.y + 0.0722 * G.z; if (moon) G.set(G.x + (0.90 * y - G.x) * 0.7 * moon, G.y + (y - G.y) * 0.7 * moon, G.z + (1.16 * y - G.z) * 0.7 * moon); }
     const y = Math.max(eye.y, 0);
