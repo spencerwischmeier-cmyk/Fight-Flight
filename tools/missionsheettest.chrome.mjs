@@ -11,7 +11,8 @@ let failed = 0;
 const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 try {
   const page = await browser.newPage();
-  await page.setJavaScriptEnabled(false);          // (the page's own few lines would load it again, finding no game)
+  await page.setJavaScriptEnabled(false);          // (nothing on the page but its markup and styles)
+  await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 2, isMobile: true, hasTouch: true });          // (before the page: changing to a phone loads it afresh)
   await page.setRequestInterception(true);
   page.on('request', q => {
     const u = new URL(q.url()), f = path.join(root, decodeURIComponent(u.pathname));
