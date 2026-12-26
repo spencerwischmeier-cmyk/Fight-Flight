@@ -66,6 +66,10 @@ float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOO
 // (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
 #define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
 vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
+// The wind is stronger higher up, so every cloud leans down it, a third as far as it is tall: one side overhangs, the other lies back. (The map only knows
+// heights, and drew tents. A slice at one height is the map, moved: how far it is to the nearest cloud stays true. World.cloudAt leans them too)
+const vec2 LEAN = vec2(0.295, 0.123);
+vec2 leant(vec3 p) { return p.xz - LEAN * max(p.y - CLOUD_BASE - LOOK.x, 0.0); }
 
 // How deep inside a cloud a point is (x; under 0 is clear air) and what x is counted in (y), from the noise n and the map w. Two kinds, mixed by uDrift.z (billow in
 // sky.js). At 0 the noise alone decides, torn and stringy. At 1 a heap: the map gives its outline, a dome over a flat base, and the noise only
@@ -165,7 +169,7 @@ uniform vec4 uFlash;           // lightning inside the cloud: where it is, and h
 const float MAX_DIST = 48000.0;       // (what is further is haze: the fade begins at three quarters of it)
 const float FOLD = 0.70;
 const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
-const float THROUGH = 0.45;          // (how much of the sun comes down through a cloud to its foot)
+#define THROUGH (look.z > 0.33 ? 0.45 : 0.24)      // (how much of the sun comes down through a cloud to its foot: a fair day's heaps are grey below, not white)
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
 #ifndef LIGHT_HOLD
 #define LIGHT_HOLD 0.0         // how many steps inside cloud share one look toward the sun, less one (world.setCost)
@@ -181,7 +185,7 @@ float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   for (int i = 0; i < LIGHT_STEPS; i++) {
     if (i >= max(LIGHT_STEPS - (scale > 3.2 ? 2 : 1), 2)) break;
     vec3 q = p + off + uSunDir * (t + s * j);
-    if (i > 0) w = weatherAt(q.xz);
+    if (i > 0) w = weatherAt(leant(q));
     if (w.r > 0.01) od += (i == 0 ? cloudDensity(q, w, lod, scale < 2.6) : notLess(cloudDensity(q, w, min(lod + 1.0, 2.2), false), q, w)) * s;      // (the first look sees the fine knobs too: they shade one another)
     if (od > 420.0) break;            // (as dark as it gets: what is further on changes nothing)
     t += s; s *= 2.3;
@@ -194,7 +198,7 @@ float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
 float lightFar(vec3 p, float t, float j) {
   float od = 0.0;
   vec3 q1 = p + uSunDir * (t + 700.0 * (1.0 + j)), q2 = p + uSunDir * (t + 2800.0 * (1.0 + j));
-  vec4 w1 = weatherAt(q1.xz), w2 = weatherAt(q2.xz);
+  vec4 w1 = weatherAt(leant(q1)), w2 = weatherAt(leant(q2));
   if (w1.r > 0.01) od += notLess(cloudDensity(q1, w1, 2.6, false), q1, w1) * 1400.0;
   if (w2.r > 0.01) od += notLess(cloudDensity(q2, w2, 2.8, false), q2, w2) * 2400.0;
   return od * SIGMA;
@@ -205,7 +209,7 @@ float aside;      // (how much less cloud there is a little way toward the light
 float lightDown(vec3 p, vec4 w, float j) {
   float od = 110.0, t = 260.0 * j;      // (never quite nothing: a bright line ran round every thin edge)
   for (int i = 0; i < 2; i++) {
-    vec3 q = p + uSunDir * t; vec4 m = weatherAt(q.xz);
+    vec3 q = p + uSunDir * t; vec4 m = weatherAt(leant(q));
     od += m.r * smoothstep(-0.004, 0.05, m.g - (q.y - CLOUD_BASE - look.x) / CLOUD_THICK) * (i == 0 ? 500.0 : 1500.0); if (i == 0) aside = w.r - m.r; if (look.w > 0.0) { od = od * 4.0 - 330.0; break; } t = 1100.0 * j;
   }
   return od * SIGMA * (look.x < -1000.0 ? 1.9 : 0.7) * (1.0 + look.y);
@@ -273,7 +277,7 @@ void main() {
   float ph0 = min(mix(hgPhase(mu, -0.25), hgPhase(mu, 0.80), 0.62), 1.5);      // (held back right before the sun: one lucky ray was a spark)
   float ph1 = mix(hgPhase(mu, -0.12), hgPhase(mu, 0.40), 0.62);
   float ph2 = mix(hgPhase(mu, -0.06), hgPhase(mu, 0.20), 0.62);
-  float hlen = max(length(rd.xz), 0.02), toward = smoothstep(0.2, 0.9, mu);        // (toward the sun we see the clouds' dark sides: less of the light that has wandered through)
+  float hlen = max(length(rd.xz - LEAN * rd.y), 0.02), toward = smoothstep(0.2, 0.9, mu);        // (toward the sun we see the clouds' dark sides: less of the light that has wandered through)
   // (LIGHT: a mist on the sea, seen toward a low sun, was a white floor: all of it glowed alike. Each lump keeps more of its light
   // from what is behind it, so the sides toward us are in shade and only their rims burn)
   float sunward = uCloudLook.x < -1000.0 ? smoothstep(0.35, 0.95, mu) : 0.0;
@@ -304,7 +308,7 @@ void main() {
     dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0) * (look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
     vec3 p = ro + rd * (t + on * len * turn);
-    vec4 w = weatherAt(p.xz);
+    vec4 w = weatherAt(leant(p));
     float h = (p.y - low) / CLOUD_THICK;
     bool over = h > w.a + 0.012;            // above every top nearby
     float bare = BARE;
@@ -351,10 +355,10 @@ void main() {
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
       if (lowSun > 0.0 && h < 0.5) amb += footE * (exp(-h * 16.0) * smoothstep(0.35, 0.9, sd.z));
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
-      if (t < 2800.0) amb += near1 * exp(-t / 350.0);
+      if (t < 2800.0) amb += near1 * (exp(-t / 350.0) * (look.z > 0.33 ? 1.0 : 1.0 - 0.8 * smoothstep(40.0, 240.0, first < 0.0 ? t : first)));      // (inside one: seen from the clear air close below, a heap's foot was a white slab)
       // and the light that has wandered down through the whole cloud, by how much of it there is overhead (the map knows): a thin one's underside is pale, a tower's dark,
       // and from a rim inward it dims over hundreds of metres. Without this a base was one flat grey with a white line round it
-      float through = (1.0 - hr) * (1.0 - hr); amb += uSunE * (uSunDir.y * 0.055 * THROUGH * through / (1.0 + 24.0 * w.g * (1.0 + look.y) * (1.0 - hr) + 1.2 * look.z)); amb *= 1.0 - 0.38 * through * smoothstep(0.03, 0.34, w.g) * max(uDrift.z, look.z);
+      float through = (1.0 - hr) * (1.0 - hr); amb += uSunE * (uSunDir.y * 0.055 * THROUGH * through / (1.0 + 24.0 * w.g * (1.0 + look.y) * (1.0 - hr) + 1.2 * look.z)); amb *= 1.0 - 0.52 * through * smoothstep(0.0, 0.26, w.g) * smoothstep(0.15, 0.75, w.r) * max(uDrift.z, look.z);
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
       if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 + 0.56 * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.7); if (lowSun > 0.0) L *= exp(-low3 * (exp(-p.y / 1900.0) - 0.17)); L += amb;
@@ -395,7 +399,7 @@ void main() {
     // (and it streams by: a tunnel of threads drawn out eight times their length along the way we fly, uRush the metres flown. One read more, in here alone)
     vec2 aside2 = vec2(dot(rd, uCamRight) / dot(uCamRight, uCamRight), dot(rd, uCamUp) / dot(uCamUp, uCamUp)) * vec2(length(uCamRight), length(uCamUp)); float ahead1 = dot(rd, uCamFwd), off1 = length(aside2);
     float threads = textureLod(uShape, vec3(aside2 / max(off1, 0.03) * 55.0, (min(55.0 * ahead1 / max(off1, 0.03), 900.0) + uRush) * 0.12) * (SHAPE_SCALE * 20.0), 0.0).b;
-    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.04, 0.22, off1) * clamp(1.1 * (threads - 0.70), -0.14, 0.14)); T = max(T, gap);
+    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.09, 0.50, off1) * clamp(1.1 * (threads - 0.70), -0.14, 0.14)); T = max(T, gap);
     S += uSunE * low3b * (within * (0.010 + 0.05 * thin) * hgPhase(mu, 0.72) * (0.35 + 0.65 * max(open, 0.0)));      // (brighter toward the sun, most where it thins)
   }
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)
@@ -466,7 +470,7 @@ out vec4 fragColor;
 uniform vec3 uSunE;            // sunlight at the camera's height
 uniform vec3 uSunEHigh;        // sunlight far above, for the cirrus
 uniform vec3 uAmbSky, uAmbZenith;
-uniform sampler2D uWave, uNoise, uClouds, uWeather, uFoam;
+uniform sampler2D uWave, uNoise, uClouds, uWeather, uFoam, uWisps;
 uniform float uTime, uPixelAngle, uSunDisc;
 // what a sky preset changes besides the light itself (sky.js); the values for 'dusk' are the ones this was tuned at
 uniform vec3 uWater;           // the colour that comes back up out of the sea
@@ -755,25 +759,36 @@ vec3 sky(vec3 rd) {
     vec2 p = uCamPos.xz + rd.xz * tc;
     vec2 region = textureLod(uNoise, p / 131072.0 + vec2(0.13, 0.4), 3.2).rg;      // (read coarse: a wide, slow bend)
     float patches = region.r;
-    // falling ice drawn out by the wind and bent where it is slower below: mares' tails. Three kinds of thing lie in each other, and none of them is a row of stripes:
-    // gauze with no edge (lumps 7 km across), locks of hair in it that thicken, thin out and end, and single hairs, which the locks push to one side so that no two run level
-    vec2 q = vec2(p.x + p.y, p.y - p.x) * 0.7071; q.y += (region.g - 0.5) * 30000.0; q.x += (region.r - 0.5) * 16000.0;
-    vec4 gauze = texture(uNoise, q / vec2(61000.0, 37000.0) + vec2(0.21, 0.55));
-    vec4 lock = texture(uNoise, q / vec2(47000.0, 14500.0) + (gauze.gr - 0.5) * vec2(0.16, 0.42) + vec2(0.0, 0.13));
-    vec4 hair = texture(uNoise, q / vec2(19000.0, 2900.0) + (lock.gr - 0.5) * vec2(0.24, 1.10) + (gauze.rg - 0.5) * vec2(0.3, 1.40) + 0.37);
-    float wisps = lock.g, fine = hair.r, body = gauze.r * 0.55 + gauze.g * 0.45;
-    float sheet = smoothstep(uVeil.x, uVeil.y, patches + 0.34 * (body - 0.5));
-    float strand = (lock.r + 0.6 * lock.g + 0.45 * hair.r + 0.25 * hair.g) / 2.3, comb = 0.45 + 0.9 * smoothstep(0.36, 0.64, body);
-    float m = sheet * smoothstep(uVeil.z, uVeil.w, 0.60 + (strand - 0.5) * 1.5 + (body - 0.5) * 0.7);
-    // (hairs show in the thin of it, not in its thick white middles, and here more than there)
-    if (uHigh.x > 0.0) m *= 0.35 + 0.65 * sqrt(m) + 0.75 * (fine - 0.42) * comb;
-    // (half way from a storm's thick sheet to a clear sky's threads the gaps are thin, not open: else it was a tiger's skin)
-    m = mix(m, sheet * 0.85, 0.75 * smoothstep(0.42, 0.62, uVeilLook.a) * smoothstep(0.935, 0.89, uVeilLook.a));
+    vec2 q = vec2(p.x + p.y, p.y - p.x) * 0.7071, wide = q + vec2((region.r - 0.5) * 16000.0, (region.g - 0.5) * 30000.0);
+    float m = 0.0, sheet = 0.0, body = 0.5, strand = 0.5, wisps = 0.5, fine = 0.5, thick = smoothstep(0.62, 0.85, uVeilLook.a);
+    // a storm's or an overcast's sheet: gauze with no edge (lumps 7 km across), locks of hair in it that thicken, thin out and end, and single hairs, which the locks push to one side
+    if (thick > 0.0) {
+      vec4 gauze = texture(uNoise, wide / vec2(61000.0, 37000.0) + vec2(0.21, 0.55));
+      vec4 lock = texture(uNoise, wide / vec2(47000.0, 14500.0) + (gauze.gr - 0.5) * vec2(0.16, 0.42) + vec2(0.0, 0.13));
+      vec4 hair = texture(uNoise, wide / vec2(19000.0, 2900.0) + (lock.gr - 0.5) * vec2(0.24, 1.10) + (gauze.rg - 0.5) * vec2(0.3, 1.40) + 0.37);
+      wisps = lock.g; fine = hair.r; body = gauze.r * 0.55 + gauze.g * 0.45;
+      sheet = smoothstep(uVeil.x, uVeil.y, patches + 0.34 * (body - 0.5));
+      strand = (lock.r + 0.6 * lock.g + 0.45 * hair.r + 0.25 * hair.g) / 2.3;
+      m = sheet * smoothstep(uVeil.z, uVeil.w, 0.60 + (strand - 0.5) * 1.5 + (body - 0.5) * 0.7);
+      if (uHigh.x > 0.0) m *= 0.35 + 0.65 * sqrt(m) + 0.75 * (fine - 0.42) * (0.45 + 0.9 * smoothstep(0.36, 0.64, body));
+      // (half way from it to a clear sky's threads the gaps are thin, not open: else it was a tiger's skin)
+      m = mix(m, sheet * 0.85, 0.75 * smoothstep(0.935, 0.89, uVeilLook.a));
+    }
+    // a clear sky's: mares' tails, drawn strand by strand in a picture of their own (sky-wisps.js), and single hairs drawn into them here; in between nothing, or a breath of veil
+    if (thick < 1.0) {
+      vec2 l = q + (region.gr - 0.5) * vec2(5000.0, 9000.0);
+      float ice = texture(uWisps, l / vec2(131072.0, 98304.0)).r;
+      vec4 hair = texture(uNoise, l / vec2(23000.0, 2100.0) + (region.rg - 0.5) * vec2(0.3, 1.2));
+      wisps = hair.g; fine = hair.r; body = 0.5 * (region.r + region.g); strand = mix(strand, 0.5, 1.0 - thick);
+      float there = smoothstep(uVeil.x - 0.12, uVeil.y - 0.10, patches), hairs = hair.r * 0.62 + hair.g * 0.38;
+      sheet = mix(there, sheet, thick);
+      m = mix(ice * (0.10 + 0.90 * there) * clamp(0.62 + 2.8 * (hairs - 0.47), 0.12, 1.5) * 1.45 + there * there * (0.05 + 0.05 * hairs), m, thick);
+    }
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
     if (uHigh.z > 0.0 && sheet > 0.0) {
-      vec4 k = texture(uNoise, q / 7000.0);
-      vec2 row = 0.5 + 0.5 * sin(vec2(q.x / 185.0 + region.g * 50.0 + k.r * 8.0, q.y / 270.0 + region.r * 40.0 + k.b * 6.0));
-      m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
+      vec4 k = texture(uNoise, wide / 7000.0);
+      vec2 row = 0.5 + 0.5 * sin(vec2(wide.x / 185.0 + region.g * 50.0 + k.r * 13.0, wide.y / 270.0 + region.r * 40.0 + k.b * 11.0));
+      m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.72 + 0.17 * row.x + 0.15 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb; if (uVeilLook.a > 0.9) lit *= 1.0 + 1.3 * (body - 0.5) + 0.7 * (patches - 0.5) + 0.35 * (strand - 0.5);      // (a sheet that covers all has thick and thin places too)

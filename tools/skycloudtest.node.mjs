@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Atmosphere } from '../src/atmosphere.js';
 import { World } from '../src/world.js';
+import { drawWisps, WISPS } from '../src/sky-wisps.js';
 import { SKIES, duskFrom } from '../src/sky.js';
 import { makeSkyClouds } from '../src/sky-clouds.js';
 import { CLOUD_FIELD } from '../src/shaders.js';
@@ -27,7 +28,8 @@ const solid = new Function('n', 'w', 'h', 'hr', 'lod', 'L', 'billow', `
   ${js}
   return solid(n, w, h, hr, lod);`);
 const eaten = CLOUD_FIELD.match(/float eaten\(float hr\) { return mix\(([\d.]+), ([\d.]+), uDrift\.z\); }/), firm = CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift\.z\)\)/);
-check('the shader still says these things in the words this check reads', !!eaten && !!firm);
+const lean = CLOUD_FIELD.match(/const vec2 LEAN = vec2\(([\d.]+), ([\d.]+)\)/)?.slice(1).map(Number);      // (how far a cloud leans down the wind for every metre up)
+check('the shader still says these things in the words this check reads', !!eaten && !!firm && !!lean);
 
 check('the sky the game starts under has its own kind of cloud before anybody has asked for a sky', world.cloudBillow === duskFrom(atmo).cloud.billow && world.cloudBillow > 0);
 const skies = { dusk: duskFrom(atmo), ...SKIES }, noise = { data: world.noise.image.data, N: world.noise.image.width };
@@ -41,7 +43,7 @@ for (const [name, p] of Object.entries(skies)) {
     const ix = Math.floor(rnd() * 512), iz = Math.floor(rnd() * 512), i = (iz * 512 + ix) * 4, w = [d8[i] / 255, d8[i + 1] / 255];
     if (w[0] < 0.05) continue;
     asked++;
-    const x = (ix + 0.5) * 128, z = (iz + 0.5) * 128, h = rnd() * Math.max(w[1], 0.04), y = low + h * 5000, hr = h / Math.max(w[1], 0.04);      // (the middle of a square of the map: nothing to blend)
+    const h = rnd() * Math.max(w[1], 0.04), x = (ix + 0.5) * 128 + lean[0] * h * 5000, z = (iz + 0.5) * 128 + lean[1] * h * 5000, y = low + h * 5000, hr = h / Math.max(w[1], 0.04);      // (the middle of a square of the map: nothing to blend)
     if (y >= 6400) continue;
     const S = 12 / 65536, n = [...world._shape(x * S, y * S, z * S)], [a, k] = solid(n, w, h, hr, 0, L, b);
     const e = 0.42 * (+eaten[1] + (eaten[2] - eaten[1]) * b), d = (Math.min(1, a / k) - e) / (1 - e);
@@ -61,6 +63,18 @@ for (const [name, p] of Object.entries(skies)) {
   }
   const small = sizes.filter(n => n < 40).length, middling = sizes.filter(n => n >= 40 && n < 300).length, great = sizes.filter(n => n >= 300).length;
   check(`noon has families: ${small} small heaps, ${middling} middling, ${great} great or grown together`, small > 300 && middling > 40 && great > 3 && great < 60 && small > middling * 2);
+}
+// no chimneys: under dusk, the rainbow and the night what stands high stands on cloud about as broad as it is tall
+for (const name of ['dusk', 'night', 'rainbow']) {
+  const m = makeSkyClouds(skies[name].cloud, dusk, noise), M = m.N, R = 8; let high = 0, thin = 0;
+  for (let i = 0; i < M * M; i += 7) if (m.data[i * 4 + 1] > 128 && m.data[i * 4] > 60) { high++; let n = 0; for (let b = -R; b <= R; b += 2) for (let a = -R; a <= R; a += 2) if (m.data[((((i / M | 0) + b) & M - 1) * M + ((i % M + a) & M - 1)) * 4] > 40) n++; if (n < 20) thin++; }
+  check(`${name}: no lone pillars (${thin} of ${high} places over 2,500 m tall have little cloud for a kilometre round them)`, high > 200 && thin < high * 0.02);
+}
+// the high wisps: strands with much empty sky between them, and no seam where their picture meets itself
+{
+  const d = drawWisps(), { w, h } = WISPS; let empty = 0, white = 0, usual = 0, seam = 0; for (const v of d) { if (v < 8) empty++; if (v > 90) white++; }
+  for (let y = 0; y < h; y++) { seam += Math.abs(d[y * w] - d[y * w + w - 1]) / h; for (let x = 40; x < 60; x++) usual += Math.abs(d[y * w + x] - d[y * w + x - 1]) / h / 20; }
+  check(`the high wisps: ${(empty / d.length * 100).toFixed(0)}% of their sky is empty, ${(white / d.length * 100).toFixed(0)}% is white; at the seam ${seam.toFixed(1)}, usually ${usual.toFixed(1)}`, empty > d.length * 0.3 && white > d.length * 0.02 && white < d.length * 0.25 && seam < usual * 2);
 }
 // no seam where a sky's map meets itself at the edge of the world, or where rolls and swells are laid again after half of it
 for (const name of ['noon', 'mist', 'overcast', 'storm']) {

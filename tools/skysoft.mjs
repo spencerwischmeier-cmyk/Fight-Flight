@@ -2,7 +2,7 @@
 // for word into a small program (tools/skysoft.h knows the GLSL they use) and draws staged views, a few seconds each.
 // No land, no aircraft, no bloom (tools/skyscene.mjs puts these clouds behind the land and the sprites of cloud and rain: `dump`, with `blend`, keeps the clouds' picture for it). Also counts texture reads a pixel, the fairest measure of a pass's cost there is here.
 // usage: node tools/skysoft.mjs '<json array of views>' [another copy of shaders.js, to draw the same with]
-//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6; first: the number of the first, for another throw of the grain), q ('smooth', or a rung of the governor's ladder), t (seconds), still (0 to 1: how much the view holds still, World._still), blend (1: through the game's own blending pass, as after a cut and so many frames; move: [x, y, z] metres the camera goes, and spin: degrees it turns, each of those frames; keep: [3, 8, 15]: those frames too, as out-3.png and so on), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset),
+//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6; first: the number of the first, for another throw of the grain), q ('smooth', or a rung of the governor's ladder), t (seconds), still (0 to 1: how much the view holds still, World._still), blend (1: through the game's own blending pass, as after a cut and so many frames; move: [x, y, z] metres the camera goes, and spin: degrees it turns, each of those frames; keep: [3, 8, 15]: those frames too, as out-3.png and so on), inside (0 to 1: start in the nearest cloud at least so thick), rush (metres flown: the threads inside one), cloud (over the preset's), look (over the preset),
 //     turn: { to, k (0 to 1), long (seconds: 40), way (degrees: where the player was heading when it began), start: [x, z] } one sky on its way to another (no rain drawn) }
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,7 +27,7 @@ const noiseSrc = fs.readFileSync(path.join(root, 'src/textures.js'), 'utf8').mat
 const names = {};
 function convert(src, ns) {
   const reg = [];
-  src = src.replace(/\/\/[^\n]*/g, '').replace(/^\s*precision[^\n]*$/gm, '').replace(/highp /g, '').replace(/layout\([^)]*\)\s*/g, '')
+  src = src.replace(/\/\/[^\n]*/g, '').replace(/;[ \t]*uniform /g, ';\nuniform ').replace(/^\s*precision[^\n]*$/gm, '').replace(/highp /g, '').replace(/layout\([^)]*\)\s*/g, '')
     .replace(/(?<![\w.])(\d+\.\d*(?:e[-+]?\d+)?|\.\d+|\d+e[-+]?\d+)(?![\w.])/g, '$1f')
     .replace(/^\s*(?:in|out)\s+(vec\d|float)\s+(\w+(?:\s*,\s*\w+)*)\s*;/gm, 'static $1 $2;')
     .replace(/\binout\s+(\w+)\s+/g, '$1 &').replace(/^\s*uniform\s+(\w+)\s+([^;]+);/gm, (_, t, list) => { for (const n of list.split(',')) reg.push([t, n.trim()]); return `static ${t} ${list};`; });
@@ -101,7 +101,10 @@ const texFile = new Map();
 const save = (name, w, h, data, kind, edge) => { const f = path.join(dir, name + '.bin'); fs.writeFileSync(f, Buffer.concat([Buffer.from(new Int32Array([w, h, 1, kind, edge]).buffer), Buffer.from(data.buffer, data.byteOffset, data.byteLength)])); return f; };
 const cam = new THREE.PerspectiveCamera(), wrapU = (ns, u, names2) => names2.map(([t, n]) => {
   const v = u[n]?.value; if (v == null || n === 'uClouds' || n === 'uNorth' || n === 'uLast') return '';
-  if (t.startsWith('sampler')) return `${ns} ${n} t ${texFile.get(n)}`;
+  if (t.startsWith('sampler')) {      // (one it does not know, such as another part's small map: as it is if it is four bytes or floats a point, else blank)
+    if (!texFile.has(n)) { const i = v.image, whole = i?.data?.length === i?.width * i?.height * 4; texFile.set(n, whole ? save(n, i.width, i.height, i.data, i.data instanceof Uint8Array ? 0 : 1, 2) : i?.data?.length === i?.width * i?.height ? save(n, i.width, i.height, Uint8Array.from({ length: i.data.length * 4 }, (_, k) => i.data[k >> 2]), 0, 2) : save(n, 1, 1, new Uint8Array(4), 0, 2)); }
+    return `${ns} ${n} t ${texFile.get(n)}`;
+  }
   const a = typeof v === 'number' ? [v] : v.toArray(); return `${ns} ${n} ${a.length} ${a.join(' ')}`;
 }).join('\n');
 // (the sky's grade, as src/post.js hands it to the last pass)
@@ -135,6 +138,7 @@ for (const v of views) {
     while (r < 30000 && world.cloudAt(c.x, c.y, c.z) < v.inside) { r += 20; a += 0.4; c.x = v.pos[0] + Math.cos(a) * r; c.z = v.pos[2] + Math.sin(a) * r; }
   }
   cam.rotation.set((v.pitch ?? 0) * D, -(v.hdg ?? 0) * D, 0, 'YXZ'); cam.updateProjectionMatrix();
+  world.cloudPass.u.uRush.value = v.rush ?? 0;      // (metres flown, for the threads inside a cloud)
   world.height = h; world.width = 0; world.old = null; world.cloudsOn = false; world.accum = [{}, {}]; world.backdrop = { parent: 1 };
   if (v.q) world.setCost(typeof v.q === 'string' ? QUALITY[v.q] : v.q);
   for (const k in v.moment ?? {}) { MOMENT[k].value.fromArray(v.moment[k]); if (v.near && /uMo[AB]$/.test(k)) for (const c of 'xyz') MOMENT[k].value[c] += cam.position[c]; }      // (`moment`: fires and lightning, src/moment.js: { uMoA: [x, y, z, size], uMoAc: [r, g, b], ... }; `near: 1` counts the places from the camera)

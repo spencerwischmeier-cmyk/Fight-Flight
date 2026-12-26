@@ -8,6 +8,8 @@ import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
 import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
+import { drawWisps, WISPS } from './sky-wisps.js';
+import { makeSkyClouds } from './sky-clouds.js';
 import { makeGrain } from './sky-grain.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
@@ -63,6 +65,12 @@ const near = d => d - 65536 * Math.round(d / 65536), blown = (drift, time, o) =>
   return o;
 };
 
+// (the high wisps' picture: sky-wisps.js. One byte a point)
+function wispMap() {
+  const t = new THREE.DataTexture(drawWisps(), WISPS.w, WISPS.h, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.anisotropy = 2; t.needsUpdate = true; return t;
+}
+
 export class World {
   constructor(renderer, atmo, opts = {}) {
     this.renderer = renderer;
@@ -70,9 +78,11 @@ export class World {
     this.qualityName = opts.quality ?? 'best';
     this.cloudsOn = opts.clouds ?? true;
 
-    this.weather = makeWeather();
+    this.weather = makeWeather(undefined, false);
     const waves = makeWaves(), noise = makeNoise2D();
     this.noise = noise;
+    // (dusk's towers in families: what is drawn, and what cloudAt reads. The tables cov and top stay as they were made: the rainbow's and the night's clouds are cut out of them)
+    this.weather.texture.image.data.set(makeSkyClouds(DUSK_CLOUD, this.weather, { data: noise.image.data, N: noise.image.width }).data);
     const shape = makeNoise3D(renderer, opts.shapeSize ?? 128, 0);
     const detail = makeNoise3D(renderer, 32, 1);
     this.shapeData = shape.image.data; this.shapeN = shape.image.width;     // kept for cloudAt() below
@@ -112,7 +122,7 @@ export class World {
       ...this.shared, ...MOMENT, ...seaUniforms(),
       uSunE: { value: new THREE.Vector3() }, uSunEHigh: { value: new THREE.Vector3() },
       uAmbSky: { value: new THREE.Vector3() }, uAmbZenith: { value: new THREE.Vector3() },
-      uWave: { value: waves }, uNoise: { value: noise }, uClouds: { value: null }, uWeather: { value: this.weather.texture }, uDrift: this.field.uDrift,
+      uWave: { value: waves }, uNoise: { value: noise }, uWisps: { value: wispMap() }, uClouds: { value: null }, uWeather: { value: this.weather.texture }, uDrift: this.field.uDrift,
       uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
@@ -348,7 +358,7 @@ export class World {
     const h = (y - 1400 - L.cloudLift) / 5000;
     if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
-    const fx = (x - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
+    const fx = (x - 0.295 * h * 5000 - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - 0.123 * h * 5000 - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
     // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)
     const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;
