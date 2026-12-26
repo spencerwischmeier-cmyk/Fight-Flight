@@ -78,9 +78,9 @@ export function nacelle({ sign, far }) {
   // the apron: bare metal round the pipes, burnt by them. It takes the painter's hot patch (paint.soot) on all four sides.
   const hot = up => (x, y, z) => { const s = sec(APRON_Z), a = Math.abs(x) - s.cx, side = Math.abs(a) > s.hw * 0.86, k = side ? clamp((y - s.cy) / s.hh, -1, 1) * 0.55 : clamp(a / s.hw, -1, 1) * 0.55; return (up ? uvTop : uvBottom)(sign * (PIPE_X + k), clamp(z, 8.98, 9.66)); };
   // (a finger's step down from the painted skin, then three laps of it, each a hair lower than the one before)
-  // (round 17: the laps are lines for the painter: their edges, each thinner than a dot, were three dashed rings)
+  // (round 17: the laps are lines for the painter: their edges, each thinner than a dot, were three dashed rings. Round 19: one line; with the painter's own there were six, a ribbed cuff)
   skin.push(...halves([R(APRON_Z - 0.01, 0.003), R(9.3, 0.01), R(9.62, 0.016), R(9.7, 0.024), R(END_Z, 0.04)], hot, mid(9.3)));
-  dark.push(K.inked([9.0, 9.24, 9.48].flatMap(z => [uvTop, uvBottom].map(uv => ({ uv: [-0.55, 0.55].map(k => uv(sign * (PIPE_X + k), z + 0.006)), w: 0.016, kind: 'joint' })))));
+  dark.push(K.inked([9.24].flatMap(z => [uvTop, uvBottom].map(uv => ({ uv: [-0.55, 0.55].map(k => uv(sign * (PIPE_X + k), z + 0.006)), w: 0.016, kind: 'joint' })))));
   // its back wall: hot metal, a lip's depth inside, dark toward the pipes that come through it
   skin.push(...halves([R(END_Z, 0.034), R(END_Z - 0.03, 0.05), R(END_Z - 0.05, 0.12)], hot, null, 0, [0, 0, 1]));
   // (it runs up to the two pipes and no further: one square a pipe, cut to the pipe's round, so that looking up a pipe nothing stands in it)
@@ -92,7 +92,7 @@ export function nacelle({ sign, far }) {
     const turns = [...Array.from({ length: M + 1 }, (_, k) => 2 * Math.PI * k / M), ...[y0, y1].flatMap(q => [1, -1].map(k => (Math.atan2(q - y, k * w) + 2 * Math.PI) % (2 * Math.PI)))].sort((p, q) => p - q);      // (its four corners among them)
     for (const a of turns) {
       const c = Math.cos(a), s = Math.sin(a), r = Math.max(0.47, Math.min(round(c, s, y), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
-      edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.418), y + s * 0.418, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.508), y + s * 0.508, z + 0.012]);
+      edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.418), y + s * 0.418, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.535), y + s * 0.535, z + 0.012]);
     }
     skin.push(K.surface([edge, hole], hot(!i), [0, 0, 1])); dark.push(K.surface([gap, hole.map(p => [p[0], p[1], z + 0.012])], DARK_UV, [0, 0, 1]));
   }
