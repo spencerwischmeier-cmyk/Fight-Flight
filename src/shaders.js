@@ -140,7 +140,7 @@ layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pixel is
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
-uniform float uFrame, uHazeK;      // (uHazeK: the haze at sea level, a metre: World.haze)
+uniform float uFrame, uHazeK, uHazeB;      // (uHazeB: the haze at sea level, a metre: World.haze; uHazeK: the older number, not read any more)
 ` + AIR_GLSL + /* glsl */`
 uniform vec3 uShake;           // a view that holds still (World._still): this frame's place inside the pixel (xy) and how much finer the noise is read (z)
 uniform float uCeiling;        // the tallest cloud this sky has anywhere, in metres above its lowest: no ray need look higher
@@ -295,7 +295,7 @@ void main() {
     S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap); T = max(T, gap);
   }
   // (src/air.js: the same air as before the sea and the land, so a low deck melts into the horizon and a high top stands clear; far cloud goes a little cream, its shade blue)
-  vec3 fog = 1.0 - airLeft(dist * max(uHazeK * airShare(ro.y, ro.y + rd.y * dist), HIGH_HAZE), dist);
+  vec3 fog = 1.0 - airLeft(dist * max(uHazeB * airShare(ro.y, ro.y + rd.y * dist), HIGH_HAZE), dist);
   S = mix(S, hazeColor(rd) * (1.0 - T), fog);
   fragColor = vec4(S, T);
   fragDist = vec4(dist, 0.0, 0.0, 1.0);
