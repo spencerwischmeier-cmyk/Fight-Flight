@@ -401,7 +401,8 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   });
   if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
-  const over = LAP * 0.75, A = needed([...spans.filter(s => s < a - 0.01), a + over].map(at)), B = needed(third.map(at), [frac]), C = needed([b - over, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
+  // (a wing man's reach two centimetres into one another: the thinning moves their ends, and a slit of sky ran across his wing beside every flap: round 18)
+  const over = GRADE.plain ? 0.02 : LAP * 0.75, A = needed([...spans.filter(s => s < a - 0.01), a + over].map(at)), B = needed(third.map(at), [frac]), C = needed([b - over, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const least = Math.min(...B.map(frac)) - 0.02, cols = Array.from({ length: K + 1 }, (_, k) => 0.5 - 0.5 * Math.cos(Math.PI * k / K)).filter(c => c < least);
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),          // (the walls beside it wear the paint of its end lines, dark there and skin ahead of the hinge: black, they showed as flecks wherever two pieces are cut at different places)
