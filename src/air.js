@@ -10,12 +10,13 @@
 // with every kilometre, and a far bright cloud goes a little cream; toward a low sun the horizon is gold, and so is the air.
 export const HAZE_H = 1300;                               // metres up by which two thirds of the haze lie below
 export const BLUE = [5.0e-6, 11.0e-6, 26.0e-6];           // per metre, red green blue
-export const HIGH_HAZE = 1.3e-5;                          // the grey share between things high up (clouds, aircraft, ships: they use one number, not the height)
+export const HIGH_HAZE = 0.9e-5;                          // clouds are never seen through less haze than this, or the far end of their picture would show
 const vec = a => `vec3(${a.map(v => v.toExponential(3)).join(', ')})`;
 
 export const AIR_GLSL = /* glsl */`
 const float HAZE_H = ${HAZE_H.toFixed(1)};
 const vec3 AIR_BLUE = ${vec(BLUE)};
+const float HIGH_HAZE = ${HIGH_HAZE.toExponential(3)};
 // the share of sea-level haze on the way between two heights
 float airShare(float h0, float h1) {
   h1 = max(h1, 0.0); float dh = h0 - h1;
