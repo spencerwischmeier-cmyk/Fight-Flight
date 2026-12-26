@@ -1114,8 +1114,11 @@ export function install() {
     if (ui.works) { const away = hide || !parts || !can.length; if (ui.works.hidden !== away) ui.works.hidden = away; }
     for (const b of workBtns) { const no = !can.includes(b.dataset.work); if (b.hidden !== no) b.hidden = no; if (!no) say(b, wordsOf(workById(b.dataset.work), seenModel).name); }
   }
+  let sized = '';                              // the screen's size when the panel was last measured
+  const sizeNow = () => `${innerWidth}x${innerHeight}`;
   function measure() {
-    const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1;
+    if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
+    const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
     if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + (card || r.top)) / 2 / H; }       // panel along the bottom
     else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; }                                // panel down the right-hand side
@@ -1249,6 +1252,7 @@ export function install() {
     else {
       ui.panel.hidden = false; void ui.panel.offsetWidth;      // (back in the page before it slides back)
       (shown(lastIn) ? lastIn : ui.back).focus({ preventScroll: true });      // the ring goes back where it was in the panel
+      if (sized !== sizeNow()) setTimeout(() => { if (isOpen && !closer) measure(); }, 320);
     }
     mark(el, 'data-closer', closer ? '1' : '0');
     if (ui.look) {

@@ -239,7 +239,7 @@ export function makeWorks(game) {
     v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
     const at = Math.atan2(v.x, v.z) + 1.6;      // (from where it is looked at, a good way round: the light rakes along the side that shows)
     if (up) room.fire(SHY[0] * 4, SHY[1] * 4, SHY[2] * 4, Math.sin(at + 1) * 16, 3.4, Math.cos(at + 1) * 16);      // (in the hall it stands behind the aircraft, a little aside: it is seen against the floor that lamp lights)
-    j.burn.color.setRGB(...SHY); j.burn.intensity = up ? 17000 : 8000;
+    j.burn.color.setRGB(...SHY); j.burn.intensity = up ? 10000 : 8000;
     j.burn.position.set(Math.sin(at) * 21, 6, Math.cos(at) * 21).applyQuaternion(j.group.quaternion).add(j.group.position);
   }
   // `cam`: where it is looked at from
