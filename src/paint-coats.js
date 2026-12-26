@@ -24,9 +24,9 @@ const inks = (top, bottom, a = 0.78) => ({ top: `rgba(${top},${a})`, bottom: `rg
 
 export const COATS = {
   dl9: {
-    about: 'Hedge green over eggshell, faded on the hill strips.', swatch: ['#707b70', '#59655c', '#a4aea6'], base: '#707b70', under: '#a4aea6', surround: '#2a2e2b', ...soft, rough: 1.5, metal: 0.28, shine: 0.75,
+    about: 'Hedge green over eggshell, faded on the hill strips.', swatch: ['#7a867a', '#616e64', '#a4aea6'], base: '#7a867a', under: '#a4aea6', surround: '#2a2e2b', ...soft, rough: 1.5, metal: 0.28, shine: 0.75,
     marks: inks('218,222,210', '62,72,66', 0.72), touch: '150,126,70',
-    layers: [{ kind: 'patches', col: '#59655c', big: 3.4, long: 1.2, cut: 0.53, soft: 0.05, seed: 112, a: 0.85 }, { kind: 'fade', col: '#a5a999', a: 0.34, seed: 4 }, { kind: 'lead', col: '#4a544c', w: 0.2 }, { kind: 'panels', cols: ['#7d887b', '#667166'], n: 7, seed: 5, a: 0.7 }, { kind: 'glare' }],
+    layers: [{ kind: 'patches', col: '#616e64', big: 3.4, long: 1.2, cut: 0.53, soft: 0.05, seed: 112, a: 0.85 }, { kind: 'fade', col: '#a5a999', a: 0.34, seed: 4 }, { kind: 'lead', col: '#505b53', w: 0.2 }, { kind: 'panels', cols: ['#889486', '#6f7b6f'], n: 7, seed: 5, a: 0.7 }, { kind: 'glare' }],
   },
   st44: {
     about: 'Dun, slate and soot, for low work over dry country.', swatch: ['#8c8171', '#5c6264', '#3e4346'], base: '#8c8171', under: '#8f9698', surround: '#26282a', ...soft, rough: 1.65, metal: 0.22, shine: 0.62,
@@ -39,14 +39,14 @@ export const COATS = {
     layers: [{ kind: 'sheets', a: 0.66, seed: 6, on: 'top bottom fin' }, { kind: 'nose', col: '#7d352c', to: 0.42, on: 'top bottom' }, { kind: 'tips', col: '#7d352c', w: 0.3, on: 'top bottom' }, { kind: 'glare', col: '#454b3d' }],
   },
   tb12: {
-    about: 'High-altitude blue all over, chalky where the sun has been.', swatch: ['#31506e', '#54708a', '#c9cdc8'], base: '#31506e', under: '#3b5a78', surround: '#1c232b', ...deep, light: 'rgba(255,255,255,0.07)', rough: 1.25, metal: 0.3, shine: 0.85,
+    about: 'High-altitude blue all over, chalky where the sun has been.', swatch: ['#456480', '#6385a3', '#c9cdc8'], base: '#456480', under: '#506f8b', surround: '#1c232b', ...deep, light: 'rgba(255,255,255,0.07)', rough: 1.25, metal: 0.3, shine: 0.85,
     marks: inks('214,218,214', '206,212,212', 0.8), touch: '190,150,74',
-    layers: [{ kind: 'fade', col: '#6d8aa2', a: 0.42, seed: 14, on: 'top fin' }, { kind: 'patches', col: '#28435e', big: 2.2, long: 1.6, cut: 0.56, soft: 0.09, seed: 3, a: 0.6, on: 'top fin bottom' }, { kind: 'panels', cols: ['#40607c', '#2c4964'], n: 7, seed: 9, a: 0.7 }, { kind: 'lead', col: '#8a959b', w: 0.07 }],
+    layers: [{ kind: 'fade', col: '#81a3c0', a: 0.42, seed: 14, on: 'top fin' }, { kind: 'patches', col: '#2f4f6f', big: 2.2, long: 1.6, cut: 0.56, soft: 0.09, seed: 3, a: 0.6, on: 'top fin bottom' }, { kind: 'panels', cols: ['#4c7293', '#345676'], n: 7, seed: 9, a: 0.7 }, { kind: 'lead', col: '#8a959b', w: 0.07 }],
   },
   aj8: {
-    about: 'Olive drab, brushed on, with the woods painted over it.', swatch: ['#666850', '#464d3c', '#8b8a72'], base: '#666850', under: '#7b7e6c', surround: '#24261f', ...soft, rough: 1.8, metal: 0.18, shine: 0.55,
+    about: 'Olive drab, brushed on, with the woods painted over it.', swatch: ['#73755a', '#4f5744', '#9d9b80'], base: '#73755a', under: '#7b7e6c', surround: '#24261f', ...soft, rough: 1.8, metal: 0.18, shine: 0.55,
     marks: inks('200,198,176', '42,44,36', 0.7), touch: '188,184,160',
-    layers: [{ kind: 'patches', col: '#434a39', big: 2.7, long: 1.1, cut: 0.47, soft: 0.02, seed: 17, on: 'top fin' }, { kind: 'fade', col: '#97937a', a: 0.4, seed: 19 }, { kind: 'dust', col: '#8f8468', a: 0.26, seed: 6, on: 'top fin bottom' }, { kind: 'panels', cols: ['#5a5e4a', '#73745c', '#545a48'], n: 9, seed: 2, a: 0.75, on: 'top fin bottom' }],
+    layers: [{ kind: 'patches', col: '#4b5340', big: 2.7, long: 1.1, cut: 0.47, soft: 0.02, seed: 17, on: 'top fin' }, { kind: 'fade', col: '#97937a', a: 0.4, seed: 19 }, { kind: 'dust', col: '#8f8468', a: 0.26, seed: 6, on: 'top fin bottom' }, { kind: 'panels', cols: ['#656a53', '#828368', '#5f6551'], n: 9, seed: 2, a: 0.75, on: 'top fin bottom' }],
   },
   vg31: {
     about: 'High white over pearl grey. Made to be seen from below, too late.', swatch: ['#a9afb2', '#c0c3c1', '#3a3e43'], base: '#a9afb2', under: '#b9bcba', surround: '#2a2d31', line: 'rgba(38,42,48,0.6)', ...{ light: 'rgba(255,255,255,0.09)', dark: 'rgba(30,38,46,0.09)', darker: 'rgba(24,27,32,0.62)' }, rough: 0.95, metal: 0.3, shine: 1,
@@ -60,9 +60,9 @@ export const COATS = {
     layers: [{ kind: 'pattern', kindOf: 'splinter', b: '#48687f', d: '#2e4457', a: '#869ca9', seed: 7 }, { kind: 'fade', col: '#aab4b6', a: 0.16, seed: 11 }, { kind: 'panels', cols: ['#7b909c', '#6b8291'], n: 5, seed: 8, a: 0.6 }],
   },
   bw52: {
-    about: 'Dark slate, its edges sealed in darker tape.', swatch: ['#4a545d', '#30363c', '#5b666f'], base: '#4a545d', under: '#444d55', surround: '#17191c', ...deep, rough: 1.55, metal: 0.2, shine: 0.66,
-    marks: inks('118,128,136', '108,118,126', 0.75), touch: '28,32,37',
-    layers: [{ kind: 'fade', col: '#74797b', a: 0.32, seed: 12 }, { kind: 'panels', cols: ['#535e67', '#414a52', '#57605f'], n: 14, seed: 7, a: 0.8, on: 'top bottom' }, { kind: 'edges', col: '#2f353a', w: 0.46, on: 'top bottom' }, { kind: 'dust', col: '#7f8588', a: 0.14, seed: 4 }],
+    about: 'Dark slate, its edges sealed in darker tape.', swatch: ['#596570', '#3a4148', '#6d7b85'], base: '#596570', under: '#525d66', surround: '#17191c', ...deep, rough: 1.55, metal: 0.2, shine: 0.66,
+    marks: inks('152,162,170', '134,144,152', 0.72), touch: '28,32,37',
+    layers: [{ kind: 'fade', col: '#74797b', a: 0.32, seed: 12 }, { kind: 'panels', cols: ['#64717c', '#4e5963', '#697372'], n: 14, seed: 7, a: 0.8, on: 'top bottom' }, { kind: 'edges', col: '#394046', w: 0.46, on: 'top bottom' }, { kind: 'dust', col: '#7f8588', a: 0.14, seed: 4 }],
   },
   vt70: {
     about: 'Primer and bare laminate: it flew before it was painted.', swatch: ['#7c816a', '#44494b', '#a08c68'], base: '#7c816a', under: '#767b67', surround: '#26282a', ...soft, rough: 1.55, metal: 0.2, shine: 0.66,
@@ -75,19 +75,19 @@ export const COATS = {
     layers: [{ kind: 'fade', col: '#aca793', a: 0.34, seed: 6, on: 'top fin bottom' }, { kind: 'tips', col: '#9b3d2c', w: 0.62, on: 'top bottom fin' }, { kind: 'lead', col: '#3c4650', w: 0.16, on: 'top fin bottom' }, { kind: 'hoop', col: '#9b3d2c', z: 1.62, w: 0.3, on: 'top bottom' }, { kind: 'walkway', col: '#9b3d2c', on: 'top' }, { kind: 'panels', cols: ['#b4b1a6', '#cfccc2'], n: 7, seed: 4, a: 0.6, on: 'top bottom fin' }, { kind: 'glare' }],
   },
   nf12: {
-    about: 'Lamp black gone brown with weather, pale beneath.', swatch: ['#33312f', '#4e4841', '#8d938f'], base: '#33312f', under: '#8d938f', surround: '#161514', ...deep, rough: 1.75, metal: 0.16, shine: 0.55,
-    marks: inks('150,62,48', '48,50,50', 0.82), touch: '150,146,134',
-    layers: [{ kind: 'fade', col: '#6e6458', a: 0.62, seed: 7 }, { kind: 'patches', col: '#26262a', big: 1.9, long: 1.5, cut: 0.55, soft: 0.1, seed: 15, a: 0.75 }, { kind: 'belly', col: '#8d938f', at: 0.8 }, { kind: 'panels', cols: ['#2a2a2b', '#423e39', '#393a3b'], n: 11, seed: 10, a: 0.8 }, { kind: 'dust', col: '#7a7063', a: 0.16, seed: 9 }],
+    about: 'Lamp black gone brown with weather, pale beneath.', swatch: ['#494643', '#70675d', '#8d938f'], base: '#494643', under: '#8d938f', surround: '#161514', ...deep, rough: 1.75, metal: 0.16, shine: 0.55,
+    marks: inks('186,84,64', '48,50,50', 0.86), touch: '150,146,134',
+    layers: [{ kind: 'fade', col: '#6e6458', a: 0.62, seed: 7 }, { kind: 'patches', col: '#37373c', big: 1.9, long: 1.5, cut: 0.55, soft: 0.1, seed: 15, a: 0.75 }, { kind: 'belly', col: '#8d938f', at: 0.8 }, { kind: 'panels', cols: ['#3c3c3d', '#5e5951', '#515354'], n: 11, seed: 10, a: 0.8 }, { kind: 'dust', col: '#7a7063', a: 0.16, seed: 9 }],
   },
   cd33: {
-    about: 'Lark grey, light as the day allows; darker feathers in front.', swatch: ['#a09f99', '#55595e', '#b7b6b0'], base: '#a09f99', under: '#b4b3ad', surround: '#272b30', ...soft, rough: 1.4, metal: 0.28, shine: 0.82,
+    about: 'Lark grey, light as the day allows; darker feathers in front.', swatch: ['#999892', '#55595e', '#aeada8'], base: '#999892', under: '#acaba5', surround: '#272b30', ...soft, rough: 1.4, metal: 0.28, shine: 0.82,
     marks: inks('54,58,64', '70,74,78', 0.75), touch: '44,82,92',
-    layers: [{ kind: 'patches', col: '#83827d', big: 3, long: 1.8, cut: 0.52, soft: 0.07, seed: 67, a: 0.8 }, { kind: 'fade', col: '#b9bcb9', a: 0.3, seed: 2 }, { kind: 'canards', col: '#55595e', on: 'top bottom' }, { kind: 'tips', col: '#55595e', w: 0.42, on: 'top fin bottom' }, { kind: 'lead', col: '#696b6d', w: 0.15 }, { kind: 'belly', col: '#b4b3ad', at: 0.9 }, { kind: 'panels', cols: ['#adaca5', '#92928d'], n: 6, seed: 6, a: 0.7 }],
+    layers: [{ kind: 'patches', col: '#7d7c77', big: 3, long: 1.8, cut: 0.52, soft: 0.07, seed: 67, a: 0.8 }, { kind: 'fade', col: '#b0b3b0', a: 0.3, seed: 2 }, { kind: 'canards', col: '#55595e', on: 'top bottom' }, { kind: 'tips', col: '#55595e', w: 0.42, on: 'top fin bottom' }, { kind: 'lead', col: '#646668', w: 0.15 }, { kind: 'belly', col: '#acaba5', at: 0.9 }, { kind: 'panels', cols: ['#a5a49d', '#8b8b86'], n: 6, seed: 6, a: 0.7 }],
   },
   gw34: {
-    about: 'Sea grey with half a deployment of salt on it.', swatch: ['#5b6e78', '#8f9b9f', '#d0d1c8'], base: '#5b6e78', under: '#8b979b', surround: '#23282c', ...soft, rough: 1.6, metal: 0.24, shine: 0.7,
+    about: 'Sea grey with half a deployment of salt on it.', swatch: ['#657a85', '#9eacb0', '#d0d1c8'], base: '#657a85', under: '#8b979b', surround: '#23282c', ...soft, rough: 1.6, metal: 0.24, shine: 0.7,
     marks: inks('40,48,54', '50,58,64', 0.72), touch: '134,72,46',
-    layers: [{ kind: 'patches', col: '#758790', big: 2.4, long: 1.7, cut: 0.5, soft: 0.11, seed: 34, a: 0.65, on: 'top fin' }, { kind: 'belly', col: '#8b979b', at: 0.84 }, { kind: 'panels', cols: ['#566369', '#7d8a8f', '#5d6f7a', '#87908f'], n: 17, seed: 22, a: 0.9, on: 'top fin bottom' }, { kind: 'fade', col: '#a3a8a2', a: 0.3, seed: 17 }, { kind: 'dust', col: '#c9cbc2', a: 0.34, seed: 5, on: 'top fin bottom' }],
+    layers: [{ kind: 'patches', col: '#81959f', big: 2.4, long: 1.7, cut: 0.5, soft: 0.11, seed: 34, a: 0.65, on: 'top fin' }, { kind: 'belly', col: '#8b979b', at: 0.84 }, { kind: 'panels', cols: ['#5f6e74', '#8a999e', '#677b87', '#959f9e'], n: 17, seed: 22, a: 0.9, on: 'top fin bottom' }, { kind: 'fade', col: '#a3a8a2', a: 0.3, seed: 17 }, { kind: 'dust', col: '#c9cbc2', a: 0.34, seed: 5, on: 'top fin bottom' }],
   },
   bx27: {
     about: 'Two blue greys in broad soft clouds.', swatch: ['#8898a6', '#566a7c', '#a3b0b9'], base: '#8898a6', under: '#a0acb4', surround: '#21272e', ...soft, rough: 1.4, metal: 0.27, shine: 0.82,
@@ -95,9 +95,9 @@ export const COATS = {
     layers: [{ kind: 'patches', col: '#50657a', big: 3.3, long: 1.35, cut: 0.5, soft: 0.05, seed: 15 }, { kind: 'fade', col: '#a9b2b8', a: 0.26, seed: 21 }, { kind: 'belly', col: '#a0acb4', at: 0.9 }, { kind: 'panels', cols: ['#7b8c9a', '#667a8b'], n: 6, seed: 16, a: 0.6 }],
   },
   pa60: {
-    about: 'Nettle green and rain grey, low and soft.', swatch: ['#4d584a', '#5f676a', '#353d36'], base: '#4d584a', under: '#6d7674', surround: '#1d201d', ...soft, rough: 1.7, metal: 0.18, shine: 0.58,
+    about: 'Nettle green and rain grey, low and soft.', swatch: ['#5b6858', '#707a7e', '#3f4840'], base: '#5b6858', under: '#6d7674', surround: '#1d201d', ...soft, rough: 1.7, metal: 0.18, shine: 0.58,
     marks: inks('154,160,146', '40,46,42', 0.66), touch: '150,124,66',
-    layers: [{ kind: 'patches', col: '#636c6f', big: 2.8, long: 1.5, cut: 0.5, soft: 0.05, seed: 34 }, { kind: 'patches', col: '#353d36', big: 2.3, long: 1.3, cut: 0.6, soft: 0.05, seed: 18, a: 0.9 }, { kind: 'fade', col: '#7f8370', a: 0.28, seed: 23 }, { kind: 'dust', col: '#7c745e', a: 0.2, seed: 8, on: 'top fin bottom' }, { kind: 'panels', cols: ['#566154', '#454f44'], n: 7, seed: 13, a: 0.7 }],
+    layers: [{ kind: 'patches', col: '#758083', big: 2.8, long: 1.5, cut: 0.5, soft: 0.05, seed: 34 }, { kind: 'patches', col: '#3f4840', big: 2.3, long: 1.3, cut: 0.6, soft: 0.05, seed: 18, a: 0.9 }, { kind: 'fade', col: '#7f8370', a: 0.28, seed: 23 }, { kind: 'dust', col: '#7c745e', a: 0.2, seed: 8, on: 'top fin bottom' }, { kind: 'panels', cols: ['#667363', '#525e51'], n: 7, seed: 13, a: 0.7 }],
   },
   sj50: {
     about: 'Polished alloy, blackened along the back and wherever it cuts the air.', swatch: ['#a9adb0', '#33373c', '#7d8389'], base: '#a0a4a7', under: '#989da1', surround: '#1c1f22', line: 'rgba(30,33,38,0.6)', light: 'rgba(255,255,255,0.10)', dark: 'rgba(20,24,30,0.06)', darker: 'rgba(20,23,28,0.74)', rough: 0.6, metal: 1.5, shine: 1.08,
@@ -105,9 +105,9 @@ export const COATS = {
     layers: [{ kind: 'sheets', a: 0.5, seed: 11, on: 'top bottom fin' }, { kind: 'back', col: '#2c3035', w: 0.42, soft: 0.13 }, { kind: 'lead', col: '#2c3035', w: 0.3, on: 'top bottom fin' }, { kind: 'tips', col: '#2c3035', w: 0.26, on: 'fin' }],
   },
   sv21: {
-    about: 'Charcoal tiles, sooted by its own breath.', swatch: ['#3e4145', '#2a2c2f', '#54575a'], base: '#3e4145', under: '#393c40', surround: '#141517', ...deep, rough: 1.5, metal: 0.18, shine: 0.6,
-    marks: inks('104,110,116', '98,104,110', 0.72), touch: false,
-    layers: [{ kind: 'fade', col: '#5d5b58', a: 0.4, seed: 16 }, { kind: 'panels', cols: ['#474b4f', '#35383b', '#504e4b'], n: 18, seed: 26, a: 0.85, on: 'top bottom' }, { kind: 'edges', col: '#26282b', w: 0.34, on: 'top bottom' }, { kind: 'patches', col: '#26262a', big: 1.6, long: 2.6, cut: 0.6, soft: 0.1, seed: 44, a: 0.7, on: 'top' }],
+    about: 'Charcoal tiles, sooted by its own breath.', swatch: ['#505459', '#36393d', '#6c7074'], base: '#505459', under: '#4a4d53', surround: '#141517', ...deep, rough: 1.5, metal: 0.18, shine: 0.6,
+    marks: inks('136,142,148', '122,128,134', 0.7), touch: false,
+    layers: [{ kind: 'fade', col: '#787571', a: 0.4, seed: 16 }, { kind: 'panels', cols: ['#5c6166', '#44484c', '#676561'], n: 18, seed: 26, a: 0.85, on: 'top bottom' }, { kind: 'edges', col: '#313437', w: 0.34, on: 'top bottom' }, { kind: 'patches', col: '#313136', big: 1.6, long: 2.6, cut: 0.6, soft: 0.1, seed: 44, a: 0.7, on: 'top' }],
   },
   qm88: {
     about: 'Sand and burnt earth over a pale sky.', swatch: ['#a8967a', '#6f5a48', '#9fb0b8'], base: '#a8967a', under: '#9fb0b8', surround: '#2a2620', ...soft, rough: 1.7, metal: 0.18, shine: 0.6,
@@ -115,9 +115,9 @@ export const COATS = {
     layers: [{ kind: 'patches', col: '#664f3d', big: 3.2, long: 1.25, cut: 0.51, soft: 0.02, seed: 15 }, { kind: 'fade', col: '#c5b698', a: 0.32, seed: 25 }, { kind: 'dust', col: '#cbbb98', a: 0.26, seed: 12 }, { kind: 'belly', col: '#9fb0b8', at: 0.86, gap: 2, aft: false }, { kind: 'panels', cols: ['#a08a68', '#8b7256'], n: 8, seed: 19, a: 0.65 }],
   },
   hd90: {
-    about: 'Near black, burnt to violet where it meets the air.', swatch: ['#2b2c31', '#574a63', '#7c6350'], base: '#33343a', under: '#2e2f35', surround: '#111215', ...deep, rough: 0.95, metal: 1.05, shine: 1.05,
+    about: 'Near black, burnt to violet where it meets the air.', swatch: ['#35363d', '#574a63', '#7c6350'], base: '#3f4048', under: '#393a42', surround: '#111215', ...deep, rough: 0.95, metal: 1.05, shine: 1.05,
     marks: inks('128,120,128', '120,114,122', 0.7), touch: false,
-    layers: [{ kind: 'panels', cols: ['#3c3d44', '#2a2b31', '#413b44'], n: 14, seed: 37, a: 0.8, on: 'top bottom' }, { kind: 'burn', on: 'top bottom fin', bands: [[0, 0.2, '128,104,76', 0.55], [0.18, 0.32, '108,70,84', 0.5], [0.46, 0.5, '78,62,116', 0.5], [0.9, 0.7, '54,62,104', 0.34]] }, { kind: 'fade', col: '#514a4c', a: 0.3, seed: 29 }],
+    layers: [{ kind: 'panels', cols: ['#4a4c54', '#34353d', '#504954'], n: 14, seed: 37, a: 0.8, on: 'top bottom' }, { kind: 'burn', on: 'top bottom fin', bands: [[0, 0.2, '128,104,76', 0.55], [0.18, 0.32, '108,70,84', 0.5], [0.46, 0.5, '78,62,116', 0.5], [0.9, 0.7, '54,62,104', 0.34]] }, { kind: 'fade', col: '#645c5e', a: 0.3, seed: 29 }],
   },
 };
 
