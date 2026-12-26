@@ -29,12 +29,12 @@ function rig(saved = null) {
 {
   const r = rig();
   check('a new pilot starts with nothing', r.p.credits === 0 && r.p.kills === 0 && Object.keys(r.p.medals).length === 0);
-  check('the free paints are owned from the start', FREE_PAINTS.length === 5 && FREE_PAINTS.every(id => r.p.owns('paint', id)), FREE_PAINTS.join(' '));
-  check('the plain grey is on the jet', r.p.selected.paint === 'grey' && r.p.selected.jet === r.p.owned.jets[0]);
-  check('fourteen schemes: eight to buy, one to win, three of your own', PAINTS.length === 14 && PAINTS.filter(p => p.price > 0).length === 8 && PAINTS.filter(p => p.won).length === 1 && r.p.buy('paint', 'nightwharf') === 'unknown' && r.p.price('paint', 'nightwharf') === null);
+  check('the free paints are owned from the start', FREE_PAINTS.length === 6 && FREE_PAINTS.every(id => r.p.owns('paint', id)), FREE_PAINTS.join(' '));
+  check('the factory coat is on the jet', r.p.selected.paint === 'grey' && r.p.selected.jet === r.p.owned.jets[0]);
+  check('fifteen schemes: the factory coat and two more free, eight to buy, one to win, three of your own', PAINTS.length === 15 && PAINTS.filter(p => p.price > 0).length === 8 && PAINTS.filter(p => p.won).length === 1 && r.p.buy('paint', 'nightwharf') === 'unknown' && r.p.price('paint', 'nightwharf') === null);
   check('every scheme has a name, a price and three swatch colours', PAINTS.every(p => p.name && p.price >= 0 && p.swatch.length === 3 && p.about));
   const sound = f => Array.isArray(f.on) && f.on.length > 0 && f.on.every(w => ['top', 'bottom', 'fin'].includes(w)) && /^#|^rgb/.test(f.col) && f.pts.length >= 3 && f.pts.every(q => q.length === 2 && q.every(Number.isFinite));
-  check('every shape a scheme paints is a sound one', PAINTS.every(p => (p.shapes ?? []).every(sound)) && PAINTS.filter(p => p.plain).length === 1 && PAINTS[0].plain === true);
+  check('every shape a scheme paints is a sound one', PAINTS.every(p => (p.shapes ?? []).every(sound)) && PAINTS.filter(p => p.plain).length === 1 && PAINTS[0].factory === true && PAINTS[1].plain === true);
   check('every medal has a name and a plain condition, and none is listed twice', MEDALS.length >= 15 && new Set(MEDALS.map(m => m.id)).size === MEDALS.length && MEDALS.every(m => m.id && m.name && m.how && m.mark && typeof m.test === 'function'));
   check('medal and paint ids are all different', new Set(MEDALS.map(m => m.id)).size === MEDALS.length && new Set(PAINTS.map(p => p.id)).size === PAINTS.length);
   check('nothing is saved until something happens', r.saves === 0 && r.saved === null);
@@ -136,10 +136,10 @@ function rig(saved = null) {
   }));
   check('bad numbers are put back to nought', bad.credits === 0 && bad.stats.missileKills === 0 && bad.stats.gunKills === 3 && bad.stats.time === 0 && bad.stats.sorties === 0 && !('extra' in bad.stats));
   check('bad missions are dropped or mended', bad.missions.m1.rank === null && bad.missions.m1.score === 0 && !('m2' in bad.missions) && bad.missions.m3.rank === 'A' && bad.missions.m3.score === 1200);
-  check('unknown medals and paints are dropped', bad.medals['first-kill'] === 1 && !('no-such-medal' in bad.medals) && bad.owned.paints.join() === 'grey,storm,own1,own2,own3,night');
+  check('unknown medals and paints are dropped', bad.medals['first-kill'] === 1 && !('no-such-medal' in bad.medals) && bad.owned.paints.join() === 'grey,plain,storm,own1,own2,own3,night');
   check('a chosen paint that is not owned falls back to grey', bad.selected.paint === 'grey' && bad.selected.jet === bad.owned.jets[0]);
   const half = read('{"credits": 750.9, "owned": null, "selected": "x", "stats": [], "medals": "many"}');
-  check('half a record keeps what it can', half.credits === 750 && half.owned.paints.join() === 'grey,storm,own1,own2,own3' && half.selected.paint === 'grey');
+  check('half a record keeps what it can', half.credits === 750 && half.owned.paints.join() === 'grey,plain,storm,own1,own2,own3' && half.selected.paint === 'grey');
   const thrower = new Progress({ load: () => { throw new Error('storage is off'); }, save: () => { throw new Error('storage is full'); } });
   thrower.begin(); thrower.kill(0, 'gun');
   check('storage that throws does not stop the game', thrower.credits === PAY.gun);
