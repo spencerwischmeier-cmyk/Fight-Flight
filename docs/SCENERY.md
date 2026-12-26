@@ -239,27 +239,38 @@ machine's software OpenGL in about four seconds, a sheet of as many views as ask
 processor time it took (old against new: put an old copy of `src/` and the two files of the tool side by side). `above` puts the camera so many metres over the ground, `look` aims it at a
 place, `mover` `[number, dx, height, dz]` stands it beside a boat, `set` changes a uniform (null empties a texture), `quality` `"smooth"`. No clouds, aircraft or bloom: Chrome is still for those.
 
-## The worn land (round 15)
+## The worn land (rounds 15 and 16)
 
 Rain and rivers have cut the islands, once, on the build machine: `node tools/bakeland.mjs [island ...]` (about a minute and a half an island; `bakeland.py` is the erosion: every point drains to the
 sea, water cuts its bed the deeper the more of it there is, what is too steep slides, crags are laid on steep ground two thirds of the way through). It writes:
 
-- `src/land-worn-data.js` (138 KB, 45 packed): how far each point of **Harrow's** grid moved. `wear(isl)` in `src/land-worn.js` lays it over the shape in `island-shape.js`: 320 points a side, 30 m, where there were 160 and 60 m
-  (28 ms at the start). It is done after the airfield and the towns are levelled and everything is placed by the old grid, and nothing that people built was moved (`tools/landworntest.node.mjs`). Tests that call `buildIslands()` alone see the
-  old shape. Bays were cut only inward, so boats keep their water. `?worn=0` leaves it out. **Run the baker again if an island's shape, a town, a road or the airfield changes.**
+- `src/land-worn-data.js` (328 KB, about 130 packed): how far each point of the grids of **Harrow, Stonewake, Kiln Head, Cleftmoor and Hoarfell** moved. `wear(isl)` in `src/land-worn.js` lays it over the shape in `island-shape.js`. Harrow gets 320 points a side, 30 m,
+  where there were 160 and 60 m (28 ms at the start); the other four keep the grid they had, so they cost no more to draw. Hoarfell fills its grid later (`grow`), from the height at one point (`one`): there it is `one` that is moved. It is done after the airfield and the towns are levelled and everything is
+  placed by the old grid, and **nothing that people built, and no spot where a mission stands something, was moved**: `tools/landplaces.mjs` collects them (`FREE_SITES`, missions, proving courses, the day's strikes, Hoarfell's town and station, the gorge from wall to wall) for the baker and for
+  `tools/landworntest.node.mjs`. A new ground target on one of these islands: add it there, or see that the test knows it, and bake that island again. Tests that call `buildIslands()` alone see the old shapes. Bays were cut only inward and nothing came up out of the sea, so boats keep their water.
+  `?worn=0` leaves it out. **Run the baker again if an island's shape, a town, a road or the airfield changes.** Rock is hard here and rotten there (`soft` in bakeland.py: lumps, and beds that stand out as steps), or every steep face is cut into even flutes.
 - `art/land-<island>.webp` for Harrow, Stonewake, Kiln Head, Cleftmoor and Hoarfell: r, g the slope of the ground every 9 to 15 m (squeezed: `WORN_LEAN` unsqueezes it), b hollow or spur (0 the bed of a stream), a how much sky it sees. Four grey
   pictures side by side in the file, one RGBA texture on the chip (3.1 MB for Harrow, 5 MB with Stonewake and Kiln Head; the two far countries 2.2 MB each, fetched when they can be seen). The land's normal comes from it, not from the mesh, so it is the same at every grade of mesh.
-  The other four islands keep their heights to the last digit: for them it is light and paint only.
 
 The land's shader then asks how the ground lies (`spur`, `damp`, `ridge`, `steep`) what grows there: deep green in the gullies, straw on the backs of ridges, heather in patches (`heathN`), scree under the steep places, stones and water in stream beds, grass on
-ledges, woods that run up the gullies (`RAGGED`; the same sum is in `trees.js`: change both). A shore is a beach or boulders (`beach`). `rockOf` is the photograph of rock at three sizes for every island: beds that dip one way on this side of a fault and another on that (`dip`),
-upright joints in some places (`huge`). `art/soil.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
+ledges, woods that run up the gullies (`RAGGED`; the same sum is in `trees.js`: change both). A shore is a beach or boulders (`beach`); fields over 40 m up have dry walls instead of hedges; sheep tracks run along grassy slopes (`tread`). A part of this is worked out only where its weight is not nought.
+
+**Rock** (`rockAt`, `rockOf`) is `art/cliff.webp`, made by `python3 tools/bakerock.py` (half a minute; `tools/bakerock.py shots/rock.jpg <old photograph>` also draws it lit): facets, joints, beds and ledges, as four grey pictures side by side: r, g how the face leans along itself and up it
+(so the sun and the sky light every facet for itself: `cut`), b light and dark, a ledges (grass or snow lies there: `ledge`). Laid 380 m across from anywhere, 61 m from nearer, 9.7 m from close by. The face looks along x or along z and the line between the two is torn by noise, so most points ask once a size
+and not twice; nearly level rock is laid from above. Beds dip one way on this side of a fault and another on that (`side`). A dark band where the sea throws its spray. The fallen rocks at the foot of the cliffs (`crags.js`) are drawn with the same picture (`STONY`).
+
+**Dusk**: the last red of the sun turned stone to brick, so with a low sun `sunE` is drawn 40 to 65% toward a warm grey of the same brightness (land, towns, rocks; not trees, sea or aircraft). Shaded land is given back light at noon too (`eased`).
+
+`art/soil.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
+**What it costs** (`tools/pixelcost.mjs`): what changes slowly is asked for at the corners of the mesh (`vSlow`: two broad waves of noise; `vAir`, `vSkyA/B/C`: the sky's table), roads only inside the square they lie in. Low over Harrow 7.2 looks a point of the picture (10.9 after round 15, 7.4 before it), from the airfield 10.4 (13.5, 11.8).
 A wood throws a shadow on the open ground beside it (`beside`) and its crowns glow against the sun (`crownLight`). With a low sun shaded land everywhere gets up to 1.55 times the sky's light (`eased`).
 
 **Drawing Harrow**: 25 parts like the gorge's, but two grades: every point within 1,300 m ("Smoothest" 260), all the rest one mesh from every other point (22,000 triangles; every fourth on "Smoothest"). `mount` and `seeHome` in scenery.js; made a part a frame behind the title.
 Near parts are drawn before far ones (`renderOrder`), the far ones nearest first. One to five draw calls where there was one. In software a picture full of land takes 15 to 35% longer than before.
 
 **Trees** (`src/trees.js`) are the airfield's painted trees now, two triangles each: 7,436 places, one draw call and 14,900 triangles where there were two and 19,300. They wait for `around.js` to have painted the pictures (behind the title).
+From less than 130 m over the ground a third ring is drawn at the end of the same list (1,800 places, 4.8 m apart, to 115 m; not on "Smoothest" nor while the governor wants something spared): tussocks, heather, ferns, boulders, and on a shore stones, logs and stiff grass. Bushes stand in the hedges and sheep in the
+green fields (the same sums as the land's shader has for its fields: change both). The boulder, the sheep and the log are painted in the upper halves of pictures 3, 6 and 7 (`treePictures` in around.js). Round the airfield `around.js` still draws everything.
 
 **Towns**: `TOWN_WEAR` in `src/town.js`: slabs, tar, rails and oil on the quays (a face whose glow is under -9 is a quay; the rest of the number is the way the shore runs), rain and weed on walls, moss on roofs.
 
@@ -465,7 +476,7 @@ null with `?islands=0`.
 
 - **Relief** (`uRelief`, 320 x 320, 12 m a point, 3,840 m square, 0.55 MB): the gullies and spurs between the points of the island's 60 m grid, cut as water cuts them (`gully`: waves across the slope at 210, 104 and 52 m,
   the small ones leaning on the large). r, g lean the ground's normal, and rock comes out where it is then steep; b is hollow or spur (light, damp, dry grass); a is the dark under trees. Light and paint only: **not in `heightAt`**, the outline of the hill is still the grid's.
-- **Rock** is a photograph, `art/cliff.webp`, of which only light and dark are kept (`greyOf`: 512 x 512, one channel, 0.35 MB, its water stains taken out, or they stripe the hill), laid at 270, 64 and 15 m, along the runway's own two directions. Without the file the rock is grey noise and works all the same.
+- **Rock** is every island's (see The worn land), laid along the runway's own two directions.
 - **Trees** (`aroundPlan`, `STAND_VERT`): 9,915 trees, bushes and reeds in one draw call, two triangles each: a picture that turns to the camera and leans back when seen from above. The eight pictures (0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir with gaps, 5 a tree bent by the wind, 6 reeds and shore grass, 7 bramble; 3, 6, 7 use the lower half only) are
   painted by `treePictures`, bough by bough, 1024 x 256 in two channels (0.7 MB with its smaller copies): light, and how much is there. Reeds and bramble are not drawn beyond 700 m (further through a long lens). On the approach (`lane`) nothing stands taller than a bush. They stand where the woods are painted (the same rule as `COUNTRY_GLSL`, worked out in JavaScript: change both). They take the place of `trees.js` there
   (`trees.stood`), whose draw call rests while the camera is well inside. Above 700 to 1,050 m the painted woods take over. `shadows of trees`: the same pictures laid on the grass away from the sun, 2,600 at most, within 1,000 m.
