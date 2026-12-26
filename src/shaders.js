@@ -477,8 +477,8 @@ uniform float uStars;          // brightness of the stars; 0 by day
 uniform vec4 uTrailA, uTrailB; // two aircraft far overhead: where each is from the camera (x, z in metres), and the way it flies
 uniform vec3 uHigh;            // how white the lines are that those two draw, how much ice there is up there (halo and sun dogs), and how far the sheet is broken into flakes
 uniform float uBow;            // a rainbow opposite the sun, and how strong
-uniform float uGlint;          // strength of the sun's glitter on the water
-uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (sea-light.js)
+uniform vec3 uGlintE;         // the light the glitter throws back: the sun's or the moon's, as strong as this sky has it (sea-light.js)
+uniform vec2 uTwinkle; uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (the same)
 uniform sampler2D uRain; uniform vec4 uRainAt;      // where the rain comes down on the sea (storm.js's curtains, a small map round the eye): the map's middle, one over its width, whether there is any
 uniform vec4 uCalm, uBed;      // the sheltered water nearest the eye (a harbour, the lagoon): its middle, one over its reach, how much of its waves it has lost; and the colour of its floor, in this light, and how much longer it is than wide
 uniform vec2 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
@@ -528,7 +528,7 @@ vec2 slopeAlong(vec2 s, vec2 d) { return s.x * d + s.y * vec2(-d.y, d.x); }
 // (seen slantwise a pixel's patch of sea is long and narrow: across and along are its two sides, in metres, and the texture is averaged over just that)
 vec4 waves(vec2 P, vec2 k, float drift, vec2 across, vec2 along) { return textureGrad(uWave, turned(P, k) - vec2(drift * uTime, 0.0), turned(across, k), turned(along, k)); }
 uniform float uFine;                 // 1 for all of it, down to 0 as the governor asks for savings (world.setCost)
-float dice(vec2 c) { c = mod(c, 4096.0); vec3 p = fract(c.xyx * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float dice(vec2 c) { vec3 p = fract(c.xyx * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 // what is the same at every point of it is worked out once a frame (sea-light.js), with the picture of what stands in the sea
 uniform vec3 uSeaA, uSeaB, uSeaLeaf, uFoamA, uFoamB, uCamR, uCamU, uStandCol;
 uniform vec4 uSeaK;                  // how late in the day (1: the sun on the horizon), haze a metre, the sun's steepness, the slant a patch is looked up at
@@ -557,7 +557,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 steep = mix(vec3(0.36, 0.30, 0.085), vec3(0.50, 0.52, 0.27), g) * vec3(1.0 + 0.38 * wind, (0.62 + 0.76 * lane.g) * (1.0 + 0.2 * wind), 0.35 + 1.3 * wd.z) * uSea;
   // sheltered water: behind a breakwater or inside a reef the waves are small and none break, and over a floor of sand it is pale
   float calm = 0.0, floorK = 0.0;
-  if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = length(q) * uCalm.z; if (r < 1.1) { calm = uCalm.w * (1.0 - smoothstep(0.80, 1.08, r)); steep *= 1.0 - calm; floorK = min(uCalm.w * 1.82, 1.0) * (1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5))); } }
+  if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = length(q) * uCalm.z; if (r < 1.1) { calm = uCalm.w * (1.0 - smoothstep(0.55, 1.10, r + 0.7 * (lane.r - 0.5) + 0.12 * wind)); steep *= 1.0 - calm; floorK = min(uCalm.w * 1.82, 1.0) * (1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5))); } }
   steep.z += (0.075 - 0.03 * g) * uSea * clamp(lod.y * 0.4167 - 1.0833, 0.0, 1.0);          // (far off the biggest square carries the wind's waves too: it holds waves of 8 m and up)
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
   float var = (0.0020 - 0.0012 * calm + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
@@ -572,9 +572,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
   vec4 wc = waves(P + push, KC, 0.017, across, along);
-  if (lod.z > 2.0) {                            // (from high up two of them cross, or one would see the squares)
+  if (lod.z > 2.5) {                            // (from high up two of them cross, or one would see the squares)
     vec4 w2 = waves(P - push.yx, K2, 0.019, across, along);
-    float two = min(0.5 * lod.z - 1.0, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
+    float two = min(0.6 * lod.z - 1.5, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
     w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
     wc.xyz = mix(wc.xyz - 0.5, w2.xyz, two) * whole + 0.5; wc.w = max(wc.w, w2.w * two * 2.0);
   }
@@ -587,7 +587,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     vec2 up = look * (-low * TALL / (low * low + 0.010)), Q = P + up * (swell * TILE.z * steep.z), B = Q + push * 0.12;
     // the wind's waves run in groups, and a group goes slower than its waves: they rise at its back, run through it and die at its front. So two sheets of
     // them take turns along the lanes of wind, which drift at half their speed; only where one gives way to the other are both looked up
-    float turn = smoothstep(0.44, 0.56, lane.g + 0.25 * (lane.r - 0.5));
+    float turn = smoothstep(0.46, 0.54, lane.g + 0.25 * (lane.r - 0.5));
     if (turn >= 1.0) B += vec2(4711.0, 1903.0);
     wb = waves(B, KB, 0.036, across, along);
     if (lod.y < 1.0 && uFine > 0.9 && g < 0.9) wb = waves(B + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along);
@@ -660,21 +660,22 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 miss = H.xz / H.y + slope;
   float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y * (1.0 - 0.8 * calm), off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
-  float e = far + 1.2 - 1.3 * low, e0 = floor(e);
+  // (patches about two pixels wide, whatever the distance: each size twice the last, and where one takes over from the next is a wandering line, not a ruled one)
+  float e = far + 0.6 - 1.3 * low;
+  vec2 cell = P * exp2(-floor(e + lane.b));
   if (off < 9.0 && g < 1.0) {          // (under a storm's deck there is no sun to mirror)
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
-    float glit = min(F * exp(-off) / (25.13 * fine * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
-    // ...and it is a crowd of single flashes, not a sheen: threads and points of light that open, run together and go out, about a pixel wide at any distance (uGlints: how far
-    // along each bit of water is in its own flashing; soft between its points, so no flash has a ruled edge). Far off a pixel holds dozens of them, and they are one band
-    if (glit > 0.004) {
-      float many = 1.0 + 6.0 * smoothstep(-7.5, -4.0, e) * (1.0 - smoothstep(1.5, 6.0, e)) * (1.0 - g);
-      vec2 f = abs(2.0 * fract(1.7 * vec2(textureLod(uGlints, P * exp2(-e0 - 7.0), 0.0).r, textureLod(uGlints, P * exp2(-e0 - 8.0), 0.0).g) + uTime * 0.55) - 1.0);
-      f = pow(f, vec2(many - 1.0));
-      glit *= 0.12 + 0.88 * many * mix(f.x, f.y, e - e0);
+    float glit = min(F * exp(-off) / (25.13 * fine * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0);
+    // ...and it is a crowd of single flashes, not a sheen: points of light that open, run together and go out, a pixel or two wide at any distance (uGlints: two throws for each
+    // bit of water, and a hand that turns past them, uTwinkle: where both agree there is a flash. A phase that wraps round drew dark threads like the joints of a pavement). Far off a pixel holds dozens of them, and they are one band
+    if (glit > 0.01) {
+      float single = 0.88 * smoothstep(-8.0, -4.5, e) * (1.0 - smoothstep(0.8, 4.6, e)) * (1.0 - g);
+      float f = saturate(0.5 + dot(textureLod(uGlints, cell * 0.0078125, 0.0).rg - 0.5, uTwinkle));
+      f *= f; glit *= 1.0 + single * (6.0 * f * f - 1.0);          // (on the whole as bright as the sheet they make far off)
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
-    spec = uSunE * (max(1.11 * sunVis - 0.11, 0.0) * glit * (1.0 - g));          // (none at all under a closed deck)
+    spec = uGlintE * (max(1.11 * sunVis - 0.11, 0.0) * glit * (1.0 - g));          // (none at all under a closed deck)
   }
 
   // sky mirrored in the water, a little blurred upward by the roughness; and how much of a mirror it is, over the whole spread of slopes
@@ -689,7 +690,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // where it leaves past the edge; and not where the water is no mirror, close under the eye)
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.10 && ahead > 0.1 && g < 1.0) {      // (under a storm all of it is one grey)
-    float own = dice(floor(P * exp2(-e0)) + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
+    float own = dice(floor(cell) + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
     vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.1 * own, 0.35 * fract(own * 37.0) - 0.17), two = sd * vec2(-1.1 * own - 0.35, 0.95), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
     float edge = rim.x * rim.y * min(6.5 * Fs - 0.65, 0.52);
     if (edge > 0.0) { vec4 c = 0.5 * (textureLod(uClouds, at * 0.5 + 0.5, 0.0) + textureLod(uClouds, min(at + two, 0.97) * 0.5 + 0.5, 0.0));          // (two looks, one higher: a rough patch mirrors a stretch of sky, not one point of it, and with one look the clouds lay in the water as scraps)
