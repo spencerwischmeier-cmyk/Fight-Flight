@@ -758,14 +758,13 @@ vec3 sky(vec3 rd) {
     vec2 p = uCamPos.xz + rd.xz * tc;
     vec2 region = textureLod(uNoise, p / 131072.0 + vec2(0.13, 0.4), 3.2).rg;      // (read coarse: a wide, slow bend)
     float patches = region.r;
-    vec2 q = vec2(p.x + p.y, p.y - p.x) * 0.7071;
+    vec2 q = vec2(p.x + p.y, p.y - p.x) * 0.7071, wide = q + vec2((region.r - 0.5) * 16000.0, (region.g - 0.5) * 30000.0);
     float m = 0.0, sheet = 0.0, body = 0.5, strand = 0.5, wisps = 0.5, fine = 0.5, thick = smoothstep(0.62, 0.85, uVeilLook.a);
     // a storm's or an overcast's sheet: gauze with no edge (lumps 7 km across), locks of hair in it that thicken, thin out and end, and single hairs, which the locks push to one side
     if (thick > 0.0) {
-      vec2 l = q + vec2((region.r - 0.5) * 16000.0, (region.g - 0.5) * 30000.0);
-      vec4 gauze = texture(uNoise, l / vec2(61000.0, 37000.0) + vec2(0.21, 0.55));
-      vec4 lock = texture(uNoise, l / vec2(47000.0, 14500.0) + (gauze.gr - 0.5) * vec2(0.16, 0.42) + vec2(0.0, 0.13));
-      vec4 hair = texture(uNoise, l / vec2(19000.0, 2900.0) + (lock.gr - 0.5) * vec2(0.24, 1.10) + (gauze.rg - 0.5) * vec2(0.3, 1.40) + 0.37);
+      vec4 gauze = texture(uNoise, wide / vec2(61000.0, 37000.0) + vec2(0.21, 0.55));
+      vec4 lock = texture(uNoise, wide / vec2(47000.0, 14500.0) + (gauze.gr - 0.5) * vec2(0.16, 0.42) + vec2(0.0, 0.13));
+      vec4 hair = texture(uNoise, wide / vec2(19000.0, 2900.0) + (lock.gr - 0.5) * vec2(0.24, 1.10) + (gauze.rg - 0.5) * vec2(0.3, 1.40) + 0.37);
       wisps = lock.g; fine = hair.r; body = gauze.r * 0.55 + gauze.g * 0.45;
       sheet = smoothstep(uVeil.x, uVeil.y, patches + 0.34 * (body - 0.5));
       strand = (lock.r + 0.6 * lock.g + 0.45 * hair.r + 0.25 * hair.g) / 2.3;
@@ -786,8 +785,8 @@ vec3 sky(vec3 rd) {
     }
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
     if (uHigh.z > 0.0 && sheet > 0.0) {
-      vec4 k = texture(uNoise, q / 7000.0);
-      vec2 row = 0.5 + 0.5 * sin(vec2(q.x / 185.0 + region.g * 50.0 + k.r * 8.0, q.y / 270.0 + region.r * 40.0 + k.b * 6.0));
+      vec4 k = texture(uNoise, wide / 7000.0);
+      vec2 row = 0.5 + 0.5 * sin(vec2(wide.x / 185.0 + region.g * 50.0 + k.r * 8.0, wide.y / 270.0 + region.r * 40.0 + k.b * 6.0));
       m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);

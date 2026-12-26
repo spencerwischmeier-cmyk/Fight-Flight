@@ -29,7 +29,7 @@
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
 
 // Dusk's clouds. world.js begins with these numbers: the game starts under dusk without setSky ever having been called for it
-export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85 }, DUSK_CAPS = [0.55, 0.35];
+export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85, family: 1 }, DUSK_CAPS = [0.55, 0.35];
 
 // 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
 // address's ?sunel= and the rest still work); everything else here is what used to be written into the shaders.
@@ -115,7 +115,7 @@ export const SKIES = {
     // a few tall clouds, their edges silvered by the moon behind them, and a thin broken sheet over each harbour town, lit from below by its lamps;
     // none at all over the cold north, where the northern lights are (aurora.js)
     caps: [0.5, 0.4],
-    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.9, from: 0.4, to: 0.85, open: [60480, 9980, 17000], thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.9, from: 0.4, to: 0.85, family: 0.5, open: [60480, 9980, 17000], thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
     lamps: 1,
   },
   // foul weather: a dark deck down at 950 m with towers standing in it, rain, lightning and a grey breaking sea
@@ -142,7 +142,7 @@ export const SKIES = {
     water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0], under: [0, 0, 0.9], damp: 0,
     cloudSun: 2.4, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
     caps: [0.8, 0.7],
-    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.2, billow: 0.9, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.2, billow: 0.9, from: 0.30, to: 0.70, family: 1, open: [25600, 38400, 15000] },
     lamps: 0.45,
   },
 };

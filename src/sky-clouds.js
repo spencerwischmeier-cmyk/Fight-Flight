@@ -25,6 +25,7 @@
 //   drift   metres a second the wind carries the whole map (left out: it stands still, and the noise blows through it)
 //   billow  1: round billows, cauliflower tops (0 or left out: dusk's torn, stringy lumps)
 //   wakes   (mist) [[x, z, how broad], ...]: the islands that stand out of it and leave a lane and eddies in it, down the wind (wake())
+//   family  ('towers' and 'few') how many middling and small ones stand in rows round the great ones' feet, 0 to 1 (left out: none, and 'towers' is dusk's map as it was made)
 //   thick   [least, most] height of the cloud as a share of 5,000 m
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -46,8 +47,9 @@ function sampler(noise) {
 //   great    ones, 3 to 8 km of one flat base with towers of every height on it, the tallest inland of its middle, small ones round its feet
 // Between the fields the sky is empty. Each is a handful of domes laid into the map (the higher wins), their outlines pushed in and out by the noise; `scatter`: how many of the small ones, `great`: of the great.
 const at = (a, b, c) => { let h = Math.imul(a + 71, 374761393) ^ Math.imul(b + 13, 668265263) ^ Math.imul(c + 5, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); h = Math.imul(h ^ h >>> 16, 2246822519); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
-function* heaps(cov, top, N, spec, nz) {
-  const M = N - 1, W = 65536, cell = W / N, [low, high] = spec.thick, WX = 12 / 13, WZ = 5 / 13;      // (the way the wind blows: 5 across and 12 along make whole rows round the world)
+const W = 65536, WX = 12 / 13, WZ = 5 / 13;
+function builder(cov, top, N, nz) {
+  const M = N - 1, cell = W / N;      // (the way the wind blows: 5 across and 12 along make whole rows round the world)
   // one dome: its middle, half its length down the wind and half its breadth, its height, how solid, how torn its outline
   const dome = (x, z, long, wide, tall, solid, torn) => {
     const r = Math.max(long, wide) * 1.25, n = Math.ceil(r / cell), cx = Math.floor(x / cell), cz = Math.floor(z / cell);
@@ -79,9 +81,12 @@ function* heaps(cov, top, N, spec, nz) {
     }
     if (far) for (let m = 0; m < 3; m++) put((0.72 + 0.30 * m) * size, (at(a, b, 330 + m) - 0.5) * wide * 1.2, size * (0.30 - 0.05 * m), size * 0.16, flat * (1.5 - 0.35 * m), 0.52 - 0.06 * m, 1.0);
   };
+  return { dome, heap };
+}
+const row = (nz, x, z) => 0.5 + 0.5 * Math.cos(6.2832 * (10 * x / W - 24 * z / W + (nz(0, x / W * 2 + 0.3, z / W * 2 + 0.8) - 0.5) * 2.4));      // (rows 2.5 km apart, whole ones in the world)
+function* heaps(cov, top, N, spec, nz) {
+  const [low, high] = spec.thick, { heap } = builder(cov, top, N, nz), G = 6;
   const [ox, oz] = spec.shift ?? [0, 0], busy = (x, z) => nz(0, x / W + 0.37 + ox, z / W + 0.61 + oz) * 0.55 + nz(0, x / W * 3 + 0.13 + ox, z / W * 3 + 0.71 + oz) * 0.45;      // (broad busy and empty places)
-  const row = (x, z) => 0.5 + 0.5 * Math.cos(6.2832 * (10 * x / W - 24 * z / W + (nz(0, x / W * 2 + 0.3, z / W * 2 + 0.8) - 0.5) * 2.4));                       // (rows 2.5 km apart, whole ones in the world)
-  const G = 6, A = 26, B = 88;
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {                                // the great ones, some 11 km apart, where it is busy
     const x = (i + 0.15 + 0.7 * at(i, j, 201)) * W / G, z = (j + 0.15 + 0.7 * at(i, j, 202)) * W / G, k = busy(x, z) + 0.16 * (at(i, j, 203) - 0.5);
     if (k < 0.47) continue; const big = smooth(0.47, 0.60, k) * (0.6 + 0.4 * at(i, j, 204)), size = 1300 + 2300 * big;
@@ -89,16 +94,31 @@ function* heaps(cov, top, N, spec, nz) {
     for (let m = 0; m < 7; m++) { const f = 6.2832 * at(i, j, 210 + m), d = size * (1.05 + 0.5 * at(i, j, 220 + m)); heap(x + Math.cos(f) * d, z + Math.sin(f) * d * 0.8, 260 + 420 * at(i, j, 230 + m), low * (0.7 + 1.3 * at(i, j, 240 + m)), i + 400 + m * 7, j); }
     if (i % 2) yield;
   }
-  for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) {                                // middling ones along the rows
-    const x = (i + at(i, j, 301)) * W / A, z = (j + at(i, j, 302)) * W / A; if (at(i, j, 303) > 0.58 * smooth(0.45, 0.56, busy(x, z)) * smooth(0.45, 0.9, row(x, z))) continue;
+  yield* rows(cov, top, N, nz, (x, z) => smooth(0.45, 0.555, busy(x, z)), 0.58, 0.86, low, high, spec);
+}
+// The middling ones and the fields of small ones, in rows down the wind: `mid` and `small` say how many there may be, there(x, z), 0 to 1, where. Also what stands round the feet
+// of dusk's towers, and the rainbow's and the night's (grouped()).
+function* rows(cov, top, N, nz, there, mid, small, low, high, spec) {
+  const { dome, heap } = builder(cov, top, N, nz), A = 26, B = 88, [px, pz, pr] = spec.open ?? [0, 0, 0], far = d => Math.abs(d - W * Math.round(d / W)), shut = (x, z) => pr > 0 && Math.hypot(far(x - px), far(z - pz)) < pr;
+  for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) {
+    const x = (i + at(i, j, 301)) * W / A, z = (j + at(i, j, 302)) * W / A; if (at(i, j, 303) > mid * there(x, z) * smooth(0.45, 0.9, row(nz, x, z)) || shut(x, z)) continue;
     const s = at(i, j, 304) ** 2; heap(x, z, 520 + 800 * s, low + (high - low) * (0.10 + 0.24 * s * at(i, j, 305)), i + 500, j); if (i === 12) yield;
   }
-  for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {                                // and the fields: small ones, most of them very small, every fourth going to rags
-    const x = (i + at(i, j, 401)) * W / B, z = (j + at(i, j, 402)) * W / B; if (at(i, j, 403) > 0.86 * smooth(0.445, 0.545, busy(x, z)) * (0.06 + 0.94 * smooth(0.35, 0.85, row(x, z)))) continue;
+  for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {                                // (most of them very small, every fourth going to rags)
+    const x = (i + at(i, j, 401)) * W / B, z = (j + at(i, j, 402)) * W / B; if (at(i, j, 403) > small * there(x, z) * (0.06 + 0.94 * smooth(0.35, 0.85, row(nz, x, z))) || shut(x, z)) continue;
     const s = at(i, j, 404) ** 2.2, r = 210 + 430 * s, old = at(i, j, 405) < 0.26;
     if (old) dome(x, z, r * 2.0, r * 0.8, 0.045 + 0.03 * s, 0.42, 0.9); else { dome(x, z, r * 1.25, r, 0.045 + 0.055 * s, 0.9, 0.6); if (s > 0.1) dome(x + r * 0.35 * (at(i, j, 406) * 2 - 1), z + r * 0.3 * (at(i, j, 407) * 2 - 1), r * 0.6, r * 0.55, 0.06 + 0.10 * s, 0.93, 0.4); }
     if (i === 40 && j % 6 === 5) yield;
   }
+}
+// Dusk's towers (and what the rainbow and the night have of them) as families: each only as tall as it is broad, shoulders on it, and round the feet of the great ones, down the
+// wind of them most, middling and small ones in rows. Before, some stood alone and upright in the haze like chimneys. The great ones stay where they always were.
+function* grouped(cov, top, N, nz, spec, how) {
+  yield* settle(cov, top, N, nz, how);
+  const C = 32, S = N / C, g = new Float32Array(C * C), wide = new Float32Array(C * C);                                // how much cloud there is in every 2 km, and up the wind of there
+  for (let i = 0; i < N * N; i++) if (cov[i] > 0.3) g[Math.floor(i / N / S) * C + Math.floor(i % N / S)] += 1 / (S * S);
+  for (let z = 0; z < C; z++) for (let x = 0; x < C; x++) for (let j = -1; j <= 1; j++) for (let i = -2; i <= 1; i++) wide[z * C + x] += 0.11 * g[(z + j & C - 1) * C + (x + i & C - 1)];
+  yield* rows(cov, top, N, nz, (x, z) => smooth(0.10, 0.45, wide[(Math.floor(z * C / W) & C - 1) * C + (Math.floor(x * C / W) & C - 1)]), 0.5 * spec.family, 0.8 * spec.family, 0.07, 0.62, spec);
 }
 
 // A heap is about as broad as it is tall. Out of the noise alone came pillars with walls, which far off stood in the haze like tombstones, and lone specks as round as
@@ -209,10 +229,11 @@ export const makeSkyClouds = (spec, dusk, noise) => whole(cloudSteps(spec, dusk,
 // The same a slice at a time, a few milliseconds each, for while somebody flies: call next() once a frame until it is done; its value is the map.
 export function* cloudSteps(spec, dusk, noise) {
   const N = dusk.N;
-  if (!spec || spec.kind === 'towers') return dusk;
+  if (!spec || spec.kind === 'towers' && !spec.family) return dusk;
   const cov = new Float32Array(N * N), top = new Float32Array(N * N);
   const [t0, t1] = spec.thick ?? [0.1, 0.2], from = spec.from ?? 0.5, to = spec.to ?? 0.65;
-  if (spec.kind === 'few') {
+  if (spec.kind === 'towers') { cov.set(dusk.cov); top.set(dusk.top); yield; yield* grouped(cov, top, N, sampler(noise), spec, { tall: 1.7, lone: 0.12, torn: 0.35, dome: 0.55 }); }
+  else if (spec.kind === 'few') {
     // only the hearts of dusk's biggest clouds are left standing, nearly as tall as they were
     const [ox, oz, or] = spec.open ?? [0, 0, 0], cell = 65536 / N, far = d => Math.abs(d - 65536 * Math.round(d / 65536));
     const nz = sampler(noise);
@@ -271,7 +292,7 @@ export function* cloudSteps(spec, dusk, noise) {
       for (let i = 0; i < N * N; i++) if (wide[i] > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * wide[i]); top[i] = Math.max(top[i], tall[i]); }
     }
   }
-  if (spec.kind === 'few') yield* settle(cov, top, N, sampler(noise), { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 });
+  if (spec.kind === 'few') yield* grouped(cov, top, N, sampler(noise), spec, { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 });
   let any = 0;
   for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
   return { cov, top, N, data: yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003), share: any / (N * N) };

@@ -9,6 +9,7 @@ import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
 import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
 import { drawWisps, WISPS } from './sky-wisps.js';
+import { makeSkyClouds } from './sky-clouds.js';
 import { makeGrain } from './sky-grain.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
@@ -80,6 +81,8 @@ export class World {
     this.weather = makeWeather();
     const waves = makeWaves(), noise = makeNoise2D();
     this.noise = noise;
+    // (dusk's towers in families: what is drawn, and what cloudAt reads. The tables cov and top stay as they were made: the rainbow's and the night's clouds are cut out of them)
+    this.weather.texture.image.data.set(makeSkyClouds(DUSK_CLOUD, this.weather, { data: noise.image.data, N: noise.image.width }).data);
     const shape = makeNoise3D(renderer, opts.shapeSize ?? 128, 0);
     const detail = makeNoise3D(renderer, 32, 1);
     this.shapeData = shape.image.data; this.shapeN = shape.image.width;     // kept for cloudAt() below
