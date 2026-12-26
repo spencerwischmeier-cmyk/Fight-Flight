@@ -11,7 +11,16 @@ function picture(data, n) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true;
   return t;
 }
-export function putBoil(rgba) { const old = BOIL.value; BOIL.value = picture(rgba, N); old?.dispose(); }
+// (the file's way of packing smooths across from one of its four grey pictures into the next, so the outermost points of each no longer meet round the back: a fine dark line down the smoke.
+// They are laid again between their sound neighbours)
+// rows: from which row on, side to side only (the ropes of smoke in art/smoke.webp); none: the whole of it, both ways
+export function heal(d, n, rows = -1, w = 4) {
+  for (let c = 0; c < 4; c++) for (let i = Math.max(rows, 0); i < n; i++) for (const [a, b] of rows < 0 ? [[4, n * 4], [n * 4, 4]] : [[4, n * 4]]) {
+    const at = k => ((k + n) % n) * a + i * b + c, p = d[at(-w - 1)], q = d[at(w)]; for (let k = -w; k < w; k++) d[at(k)] = p + (q - p) * (k + w + 1) / (2 * w + 1);
+  }
+  return d;
+}
+export function putBoil(rgba) { heal(rgba, N); const old = BOIL.value; BOIL.value = picture(rgba, N); old?.dispose(); }
 let asked = false;
 export function wantBoil() {
   if (!BOIL.value) {          // (until it has come: soft round swellings)
