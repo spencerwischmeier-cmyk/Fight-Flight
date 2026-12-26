@@ -104,6 +104,20 @@ measured on a phone.
 - Changes of sky: a number that is under 0 in one sky and over 0 in the other (`ragged` was) is nothing halfway: a front had a flat, ruled underside.
 - `rolls`, `swell` and `torn` are worked out for a quarter of the map and laid four times (`tile`, `rim`): whole even numbers only in them, or a seam shows.
 
+
+## Leaning clouds, mares' tails (round 19)
+
+- **Every cloud leans down the wind**: `leant(p)` (`CLOUD_FIELD`) looks the map up `LEAN` (0.295, 0.123) metres to one side for every metre above the layer's foot. The map only knows heights, so it could draw tents and domes and no overhang; this is one, for
+  two sums a look. A slice at one height is the map, moved, so "how far to the nearest cloud" stays true if a stride is counted by `length(rd.xz - LEAN * rd.y)` (`hlen`). Whoever asks the map about a place up in a cloud must ask `weatherAt(leant(p))`; `cloudAt` leans too.
+- **Heaps** (`heap()` in `builder()`): a foot of two or three lobes; the main tower up the wind of the middle; five heads on every tower at heights of their own (lower the further out, they were a tent; all as high, a hat); a thin torn lee end. What stands over 600 m is firm
+  (cover full out to a third of its radius) and has clefts (`nz(0, u * 13 ...)`: read finer it grew spikes). Cover under 0.10 is not laid at all: no cloud ever came of it, and rays stopped to look.
+- **Dusk, rainbow and night in families** (`grouped()`; `family` in `sky.js`): `settle()` lets nothing stand taller than there is cloud round it (no chimneys), then `rows()` sets middling and small ones round the great ones' feet, most of them down the wind. The great ones stand where they
+  always did. `World`'s constructor does it for dusk (into the picture's bytes; the tables `cov` and `top` stay raw, because the rainbow's and the night's clouds are cut out of them).
+- **The high wisps** are drawn strand by strand, once, into a picture of one byte a point (`src/sky-wisps.js`, `uWisps`, 512 x 1024 for 131 x 98 km: 0.7 MB with its smaller copies, 30 to 50 ms): a hooked head, a tail back up the wind, groups whose hooks turn one way, a few veils, half the sky empty.
+  `sky()` thins them by `uVeil`'s patches and draws hairs in with one look at the noise: three looks where there were four. The old gauze is kept for sheets thicker than 0.62 (storm, overcast), mixed between 0.62 and 0.85 while one sky turns into another.
+- **A fair day's heap is grey below** (`THROUGH` 0.24, a deck's still 0.45), and the glow of the mist round the camera (`near1`) belongs to rays that begin in cloud: seen from the clear air close below, a foot was a white slab.
+- `tools/skysoft.mjs`: `rush` (metres flown) moves the threads inside a cloud. It has no smaller copies for sideways looks, so far wisps look dotted in it and not in the game.
+
 ## Weather one can see coming, and cheaper decks (round 17)
 
 - **See all of it without a browser**: `node tools/skyscene.mjs shots/x.png '[{"sky":"storm","pos":[25600,900,38400],"hdg":0,"pitch":3}]' 640 300 3`: skysoft's clouds behind sceneryview's land, with ridge cloud, scud and
