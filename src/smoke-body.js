@@ -51,7 +51,7 @@ export class Bodies {
           vAt = vec4(position.x, position.x * w / M, tau * rate, clamp(log2(3.4 * w * max(f, 0.3) / M), 0.0, 6.0));
           vHead = tau * V / w; float left = pow(max(1.0 - u, 0.0), 0.95), over = clamp((aTime.y - tau) / min(25.0, 0.4 * aTime.z) + 0.1, 0.0, 1.0);
           float near = clamp((vDist / w - 0.8) * 0.8, 0.0, 1.0);          // (flown through, it thins out before it fills the picture)
-          vHow = vec4(aGo.z * over * near * smoothstep(0.08, 0.40, f), u, aSize.z, left);
+          vHow = vec4(aGo.z * over * near * smoothstep(0.08, 0.40, f) * smoothstep(0.0, 0.8, run / w), u, aSize.z, left);
           float high = p.y - (aLay.x + dot(aLay.yz, p.xz - aFoot.xz));
           vEnd = vec4(high / (0.35 * w), aSize.w * exp(-run / (9.0 * aGo.w)), aFoot.w, 0.45 + 0.55 * f);
           vSun = vec3(dot(uSunDir, side), dot(uSunDir, along), dot(uSunDir, face)); vUp = vec3(side.y, along.y, face.y);
@@ -84,7 +84,7 @@ export class Bodies {
           vec3 col = shade * mix(vec3(1.0, 0.91, 0.77), vec3(1.0, 0.85, 0.69), (1.0 - a) * (1.0 - night)) * (uSmokeSun * sun * 1.45 + uSmokeSky * max(sky, 0.04) * 1.25
             ) + vFire * vec3(1.0, 0.86, 0.7) * mix(0.10, 0.17, night) * max(m * 0.7 + dot(lean, vWay.xy) * 1.7 + 0.30 * vWay.z, 0.0);
           // and the fire that is still in it, down in the creases of its foot
-          float T = clamp(vEnd.y * 1.25 + (0.42 - m) * 1.6 + (0.4 - h) * 0.8 - 0.25, 0.0, 1.1) * smoothstep(0.02, 0.2, vEnd.y); vec3 glow = vec3(12.0, 4.6, 0.8) * pow(vec3(T), vec3(1.8, 2.8, 4.0)) * vec3(1.0, 0.22 + 0.78 * uFireK, uFireK * uFireK) * uFireK * mix(0.46, 1.0, smoothstep(0.48, 0.85, uFireK)) * smoothstep(0.0, 0.2, a);
+          float T = clamp(vEnd.y * 1.25 + (0.42 - m) * 1.6 + (0.4 - h) * 0.8 - 0.25, 0.0, 1.1) * smoothstep(0.02, 0.2, vEnd.y); vec3 glow = vec3(12.0, 5.4, 0.8) * pow(vec3(T), vec3(1.8, 2.8, 4.0)) * vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK * mix(0.62, 1.0, smoothstep(0.48, 0.85, uFireK)) * smoothstep(0.0, 0.2, a); col *= 1.0 - 0.85 * min(1.0, glow.r * 0.4);          // (soot that glows is not lit as well: a peach's skin)
           gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + glow * vLeft * a, a) * (1.0 - cloudInFront(vDist));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,

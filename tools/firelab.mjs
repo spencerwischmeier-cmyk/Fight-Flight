@@ -58,7 +58,7 @@ function picture(name, hour, cam, meshes) {
   const K = HOURS[hour], e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360);
   orders.push('clear', `prog ${shade(BACK.v)} ${shade(BACK.f)}`, `attr position 3 0 ${put(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]))}`, `f R 3 ${e[0]} ${e[1]} ${e[2]}`, `f U 3 ${e[4]} ${e[5]} ${e[6]}`, `f F 3 ${-e[8]} ${-e[9]} ${-e[10]}`, `f S 3 ${v3(...K.sun).normalize().toArray().join(' ')}`, `f E 3 ${K.e.join(' ')}`, `f uTop 3 ${K.top.join(' ')}`, `f uLow 3 ${K.low.join(' ')}`, `f uSea 3 ${K.sea.join(' ')}`, `f T 2 ${t * cam.aspect} ${t}`, `index ${put(new Uint32Array([0, 1, 2]))}`, 'draw 0 3 1 0');
   for (const [m, blend] of meshes) draw(m, cam, blend);
-  const f = path.join(dir, `pic${names.length}.raw`); orders.push(`save ${f}`); names.push([name, f, K.exp]);
+  const f = path.join(dir, `pic${names.length}.raw`); orders.push(`save ${f}`); names.push([name, f, K.exp, hour]);
 }
 const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] ??= { value: v3() }).value.set(x, y, z); s('uSmoke', ...K.a.map((a, i) => a * 3.2 + K.e[i] * 0.085)); s('uSmokeSun', ...K.e.map(x => x * 0.105)); s('uSmokeSky', ...K.a.map(x => x * 3.2)); s('uHaze', ...K.low); far.uFireK = { value: 0.48 + 0.52 * Math.min(1, (0.3 * K.e[0] + 0.6 * K.e[1] + 0.1 * K.e[2]) / 13) }; far.uHazeB = { value: 1.2e-5 }; far.uVeilRes = { value: new THREE.Vector2(W, H) }; far.uCloudTex = { value: null }; far.uCloudDist = { value: null }; return far; };
 // One fight, watched from `eye` toward what `begin` gives back (a place, or a function that says where it is now); `at`: the seconds at which it is drawn.

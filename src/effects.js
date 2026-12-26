@@ -121,10 +121,10 @@ export class Sprites {
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07;
           vec4 t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
           vec2 qx = dFdx(vQ), qy = dFdy(vQ); float fine = vCell.z > 2.5 ? 0.0 : 1.0 - smoothstep(0.006, 0.014, length(qx) + length(qy));
-          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.22 + 0.78 * uFireK, uFireK * uFireK) * uFireK * mix(0.46, 1.0, smoothstep(0.48, 0.85, uFireK));          // (held back most in what would make it cream: with the eye wide open orange went to white)
+          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK * mix(0.62, 1.0, smoothstep(0.48, 0.85, uFireK));          // (held back most in what would make it cream: with the eye wide open orange went to white)
           if (vCell.z > 2.5 && vCell.z < 3.5) {          // a flame: white-hot low in the middle, red where it is thin
-            float T = clamp(m * 1.15 - 0.12 + (n.x - 0.5) * 0.35, 0.0, 1.2) * smoothstep(0.02, 0.5, t.a);
-            glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.4, 3.6)) * 1.15 * fireK * mix(vec3(0.62, 0.40, 0.25), vec3(1.0), smoothstep(0.55, 1.0, uFireK)); a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5)); { float foot = smoothstep(-0.95, -0.55, vHow.w); glow *= foot; a *= foot; }
+            float lick = texture2D(uNoise, vec2(vUv.x * 0.85, vUv.y * 0.30) + vHow.z * vec2(2.3, 5.1)).g * 2.2 - 0.6, T = clamp(m * 1.20 - 0.14 + (n.x - 0.5) * 0.35 + (lick - 0.5) * 0.65 - 0.16 * vUv.y - 0.25 * vUv.x * vUv.x, 0.0, 1.25) * smoothstep(0.02, 0.5, t.a);          // (torn into licks along its length, hottest low in its middle: one even orange it was a sock)
+            glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.4, 3.6)) * 1.15 * fireK * mix(vec3(0.75, 0.62, 0.4), vec3(1.0), smoothstep(0.55, 1.0, uFireK)); a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5)); { float foot = smoothstep(-0.95, -0.55, vHow.w); glow *= foot; a *= foot; }
           } else {
             // the less there is of it, the more of it is holes: it goes in rags, and not all at once like a slide
             // (and it goes soft: what is left of a rolling lump has become an old one)

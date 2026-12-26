@@ -948,6 +948,7 @@ vec3 tonemap(vec3 color) {
   const mat3 outset = mat3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826,
                            -0.11060664309660323, 1.157823702216272, -0.11060664309660294,
                            -0.016493938717834573, -0.016493938717834257, 1.2519364065950405);
+  float flame = smoothstep(0.84, 0.95, 1.0 - color.b / max(color.r, 1e-4)) * smoothstep(1.15, 1.9, color.r / max(color.g, 1e-4)) * smoothstep(0.08, 0.5, color.r);          // (FIRE, round 19: what burns keeps its colour. Orange came out salmon, by night pink: this curve pales whatever is bright, and the grade takes a quarter more. In the table: costs a frame nothing)
   color = into * color;
   color = clamp((log2(max(color, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0);
   color = agxContrast(color);
@@ -956,7 +957,7 @@ vec3 tonemap(vec3 color) {
   color = min(pow(0.5 * (color + sqrt(color * color + 0.0005)) / (1.0 - uCurve.x), vec3(uCurve.y)), 1.0);
   color += mix(uCurve.zzz, uCurve.www, color) * color * (1.0 - color) * (2.0 * color - 1.0);
   float l = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = (l + uSat * (color - l)) * mix(uShade, uLight, smoothstep(0.0, 0.75, l));
+  color = (l + mix(uSat, max(uSat, 1.35), flame) * (color - l)) * mix(uShade, uLight, smoothstep(0.0, 0.75, l));
   color = outset * color;
   color = pow(max(vec3(0.0), color), vec3(2.2));
   return clamp(toSrgb * color, 0.0, 1.0);
