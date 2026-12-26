@@ -394,7 +394,7 @@ float stars(vec3 rd) {
 // jumps at its seam; the sizes and angles share no common multiple, and the broadest pushes the others about, so no tile shows.
 const vec2 KF = vec2(2957.0, -363.0), KB = vec2(381.0, 266.0), KC = vec2(70.0, 17.0);
 const vec3 TILE = vec3(22.0, 141.0, 910.0);
-const float TALL = 0.0425;           // a square's height from 0 to 1 of b, in squares, at the full steepness (makeWaves: tall)
+const float TALL = 0.0410;           // a square's height from 0 to 1 of b, in squares, at the full steepness (makeWaves: tall)
 vec2 turned(vec2 p, vec2 k) { return vec2(dot(p, k), dot(p, vec2(-k.y, k.x))) * INV_SEA; }      // texture coordinates turned to lie along k
 vec2 slopeAlong(vec4 w, vec2 k) { vec2 s = w.xy * 2.0 - 1.0, d = normalize(k); return s.x * d + s.y * vec2(-d.y, d.x); }
 // (seen slantwise a pixel's patch of sea is long and narrow: across and along are its two sides, in metres, and the texture is averaged over just that)

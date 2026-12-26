@@ -59,13 +59,13 @@ export function waveField(seed = 11) {
   const H = new Float32Array(N * N), fold = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let u = x, v = y, i00, i10, i01, i11, fu, fv;
-    for (let s = 0; s < 5; s++) {
+    for (let s = 0; s < 4; s++) {
       const x0 = Math.floor(u), y0 = Math.floor(v), xa = x0 & M, ya = (y0 & M) * N, xb = (x0 + 1) & M, yb = ((y0 + 1) & M) * N; fu = u - x0; fv = v - y0;
       i00 = ya + xa; i10 = ya + xb; i01 = yb + xa; i11 = yb + xb;
-      if (s === 4) break;
+      if (s === 3) break;
       const p = (im[i00] * (1 - fu) + im[i10] * fu) * (1 - fv) + (im[i01] * (1 - fu) + im[i11] * fu) * fv;
       const q = (re2[i00] * (1 - fu) + re2[i10] * fu) * (1 - fv) + (re2[i01] * (1 - fu) + re2[i11] * fu) * fv;
-      u += (x - p * pull - u) * 0.7; v += (y - q * pull - v) * 0.7;
+      u += (x - p * pull - u) * 0.8; v += (y - q * pull - v) * 0.8;
     }
     const o = y * N + x;
     H[o] = ((re[i00] * (1 - fu) + re[i10] * fu) * (1 - fv) + (re[i01] * (1 - fu) + re[i11] * fu) * fv) * up;
@@ -83,11 +83,11 @@ function foamOf(H, fold, seed) {
   let h2 = 0; for (let i = 0; i < N * N; i += 7) h2 += H[i] * H[i];
   const hk = 1 / Math.sqrt(h2 * 7 / (N * N)), torn = (x, y) => H[((y & M) * N) + (x & M)] * hk;          // -2 to 2 or so
   let old = new Float32Array(N), next = new Float32Array(N);
-  for (let s = 2 * N - 1; s >= 0; s--) {                       // column by column up the wind, twice round
+  for (let s = N + 150; s >= 0; s--) {                       // column by column up the wind, once round and a little more
     const x = s & M;
     for (let y = 0; y < N; y++) {
       const spread = (old[(y - 1) & M] + old[(y + 1) & M]) * 0.22 + old[y] * 0.56, last = 0.950 + 0.014 * torn(y * 5 + 31, x * 2 + (y >> 2));
-      const birth = smoothstep(0.50, 0.02, fold[y * N + x] + 0.05 * torn(x * 9 + 7, y * 9));
+      const f = fold[y * N + x], birth = f < 0.7 ? smoothstep(0.50, 0.02, f + 0.05 * torn(x * 9 + 7, y * 9)) : 0;
       next[y] = Math.max(birth, spread * Math.min(last, 0.985));
       if (s < N) F[y * N + x] = next[y];
     }
@@ -111,7 +111,8 @@ function foamOf(H, fold, seed) {
 
 export function makeWaves(seed = 11) {
   const { H, fold } = waveField(seed), foam = foamOf(H, fold, seed + 5), M = N - 1, data = new Uint8Array(N * N * 4);
-  let s2 = 0, h2 = 0;
+  let s2 = 0, h2 = 0, flat = 0;
+  for (let i = 0; i < N * N; i++) flat += H[i]; flat /= N * N; for (let i = 0; i < N * N; i++) H[i] -= flat;          // (drawn together, the crests take up less room than the troughs)
   const at = (x, y) => H[(y & M) * N + (x & M)];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = at(x + 1, y) - at(x - 1, y), b = at(x, y + 1) - at(x, y - 1); s2 += a * a + b * b; h2 += H[y * N + x] ** 2; }
   const k = 0.25 / Math.sqrt(s2 / (2 * N * N)), hk = 0.155 / Math.sqrt(h2 / (N * N)), byte = v => Math.round(Math.min(1, Math.max(0, v)) * 255);
