@@ -105,7 +105,7 @@ export function* carrierSteps(far = false) {
       let W = new Piece(), H = new Piece(), then = -999; const top = [];
       const over = (T, a, b, c, d) => (q > 0 ? T.i.push(a, b, c, a, c, d) : T.i.push(a, c, b, a, d, c));
       cols.forEach((s, r) => {
-        const e = q * at(EDGE, s, q > 0 ? 2 : 1), wall = wallAt(s, e), y1 = TOP - wall, low = far ? [-3, 4, 9] : [-3, 0.4, 3.2, 6.2, 9], n = far ? 2 : 7, ys = [...low, ...Array.from({ length: n }, (_, k) => 9 + (y1 - 9) * (k + 1) / n)];
+        const e = q * at(EDGE, s, q > 0 ? 2 : 1), wall = wallAt(s, e), y1 = TOP - wall, low = far ? [-3, 6] : [-3, 0.4, 3.2, 6.2, 9], n = far ? 2 : 7, ys = [...low, ...Array.from({ length: n }, (_, k) => 9 + (y1 - 9) * (k + 1) / n)];
         const front = s === -150, ring = ys.map(y => { const z = lean(s, y); return [front ? 0 : sideAt(z, y, q), y, z]; }), m = ring.length;
         if (s - then < 0.2 && s > 0) { put(W); put(H); const F = new Piece(), a = top[top.length - 1]; for (let k = 1; k < m; k++) { const [u, v, w, x] = [a[k - 1], a[k], ring[k], ring[k - 1]].map(p => [q * p[0], p[1], p[2]]); (q > 0) === (x[0] * q < u[0] * q) ? F.quad(u, x, w, v, FLARE) : F.quad(v, w, x, u, FLARE); } put(F); W = new Piece(); H = new Piece(); then = -999; }          // (a step in the outline, at the lift: a face of its own)
         const o = H.p.length / 3; for (const p of ring) { H.p.push(q * p[0], p[1], p[2]); H.c.push(...(p[1] > 9 ? FLARE : GREY)); }
