@@ -226,8 +226,8 @@ export function makeWorks(game) {
     if (!j.burn || lit || !cam?.position) return;
     v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
     const at = Math.atan2(v.x, v.z) + 2.2;      // (from where it is looked at, a good way round: the light rakes along the side that shows)
-    j.burn.color.setRGB(...SHY); j.burn.intensity = 1500;
-    j.burn.position.set(Math.sin(at) * 13, 4.2, Math.cos(at) * 13).applyQuaternion(j.group.quaternion).add(j.group.position);
+    j.burn.color.setRGB(...SHY); j.burn.intensity = 3000;
+    j.burn.position.set(Math.sin(at) * 21, 6, Math.cos(at) * 21).applyQuaternion(j.group.quaternion).add(j.group.position);
   }
   // `cam`: where it is looked at from
   function frame(dt, cam) {
