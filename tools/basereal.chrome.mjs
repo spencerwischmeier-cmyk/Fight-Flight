@@ -61,7 +61,7 @@ try {
   }
   // the landing
   await see(560, 262); await page.evaluate(sky => { const G = window.__game; window.stand = null; G.takeoff.skip(); G.scenery.setHomeSky(sky); }, FILM[1]); await draw(2);
-  await page.evaluate(() => { const G = window.__game; G.landing.offer({ why: 'free' }); G.landing.begin(); }); await draw(2);
+  await page.evaluate(() => { const G = window.__game; G.landing.offer({ why: 'free', at: 'land' }); G.landing.begin(); }); await draw(2);
   say(JSON.stringify(await page.evaluate(() => window.pilot(A => A.h < 0.35))));
   for (const t of LAND) { if (!left()) break; const how = t < 0 ? await page.evaluate(() => window.pilot(() => true)) : await page.evaluate(t => window.pilot(A => A.phase !== 'air' && A.since > t), t); await draw(2); await shot('land', t + ' ' + JSON.stringify(how)); }
 } catch (e) { errors++; say('FAIL ' + String(e).slice(0, 400)); }
