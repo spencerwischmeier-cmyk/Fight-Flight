@@ -346,7 +346,7 @@ function withPetals(m, U) {
       // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
       .replace('#include <map_fragment>', '#include <map_fragment>' + '\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + '\nif (roughness < 0.6) roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g + 0.14 * vPipe.z, 0.36, 0.78);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= smoothstep(0.008, 0.07, diffuseColor.g);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);')
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
         outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + vec3(0.75, 0.72, 1.0) * uHot.y * (0.25 + 0.9 * vPipe.y);
@@ -786,6 +786,8 @@ function withSlits(m) {
 function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms(), glow = undefined) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
+  // (the pipes' picture is painted in the metal's true colours since round 16: nothing to lift)
+  const burnt = new THREE.Color().setRGB(1, 1, 1);
   const look = glassLook();                                  // (both kinds of glass share one coating)
   const skin = withScorch(own(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
@@ -801,7 +803,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     dark: withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))),
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
-    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), metalness: 0.7, roughness: 0.48, side: THREE.DoubleSide })), petals),
+    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
     bores: withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)

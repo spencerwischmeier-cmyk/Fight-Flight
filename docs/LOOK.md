@@ -18,7 +18,6 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/ground-shade.js` | the jet standing and rolling: its shadow, the dark under it, its lamps and burner on runway and deck (round 13) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint-marks.js` | number, badge, squadron touches, lettering on round flanks (round 16) |
-| `src/far-skin.js`, `src/foe-look.js` | the skin of enemies and friends (round 16) |
 | `src/skin-glow.js` | what the lamps throw on the skin beside them (round 16) |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
 | `src/paint-patterns.js` | patterns, coloured edges and badges: drawn on any aircraft from its own outlines; `asPaint`, `mix`, `luma` |
@@ -169,12 +168,10 @@ sheets, painted once for all its schemes (`looks`, see below).
   wide, no gaps painted (the shapes have them); smooth cones read u 0.02 to 0.08 only. `withPetals` gives each plate its own shade and makes soot matt, steel shine. The bare tail
   ahead of the pipe keeps its colour: soot starts at the mouth, not two metres ahead of it.
 - **Hinge lines** (`paint.gaps`, JETS): `{ uv, w, kind }`, already in the sheet's own numbers: the last thing painted before the glass's floor. Where a shape gives them the painter's guesses are left out.
-- **Enemies and friends** (`src/far-skin.js`, `FAR_SKIN_PARS`): one piece for both: plates of all sizes (a grid with many joints missing: whole, it was a brick wall), faded fields, dirt
-  drawn back from the seams, rubbed leading edges, heat at the pipe (`uPipeZ`), and shine that differs from plate to plate. Fades by the size of a pixel. Two bars near an enemy's wingtips (`BARS`, a colour a kind).
-  See it: `node tools/farsootview.mjs shots/f.png '[["fighter",0],["friend sf26",0]]'`.
+- **Enemies and friends**: their skin is FOES' now (`src/foe-paint.js`, round 16). A second one was made here the same evening and taken out again: ask on the board first.
 - **Lamps on the skin** (`src/skin-glow.js`): strips, wingtips, tail and beacon throw a pool on the skin beside them, by up to eight places handed to the skin's shader each frame (camera coordinates). By day one question a pixel.
 - **Rain at arm's length**: beads between the threads (`WORN_LEAN`), only under 3.5 mm a pixel.
-- `LANE=b` before `tools/skinview.mjs` or `farsootview.mjs` gives a scratch folder of its own (two can run at once). skinview shows the pipes' own paint now. Check: `tools/lookmarkstest.node.mjs`.
+- `LANE=b` before `tools/skinview.mjs` gives a scratch folder of its own (two can run at once). skinview shows the pipes' own paint now. Check: `tools/lookmarkstest.node.mjs`.
 
 ## Your own paint (round 11)
 

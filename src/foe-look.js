@@ -1,11 +1,10 @@
 // The enemy's finish close up. The close shapes carry their paint in their corners (src/enemy-shapes.js); this
-// material adds what corners cannot: the skin of src/far-skin.js (plates, dirt, wear, heat round the pipe), two coloured bars near each wingtip, glass that shines and bare pipes that do
+// material adds what corners cannot: plating seams and plates a shade apart, glass that shines and bare pipes that do
 // not look like paint, and the other side's badge on each wing (a dark disc with a pale broken bar: invented). All of it
 // is worked out in the shader, so there is no picture to load and no more to draw. The far shapes keep the plain material.
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
-import { FAR_SKIN_PARS } from './far-skin.js';
 
 // Where the badge goes on a shape: a little over half way out along the wing, in the middle of what is wing there.
 export function badgeOf(geo) {
@@ -24,39 +23,33 @@ export function badgeOf(geo) {
   return best ?? [0, 0, 0.001];
 }
 
-// Two bars square across each wing near its tip: the other side's own way of telling its aircraft apart, a colour a kind (invented). half: the span's
-export const BARS = { fighter: [0.30, 0.055, 0.035], heavy: [0.52, 0.36, 0.09], ace: [0.62, 0.58, 0.50], drone: [0.55, 0.20, 0.03], jammer: [0.50, 0.44, 0.22] };
-const PIPED = ['fighter', 'ace'];      // (whose tail ends in a jet pipe)
-const halfOf = geo => { const P = geo.attributes.position; let h = 0; for (let i = 0; i < P.count; i++) h = Math.max(h, P.getX(i)); return h; };
-
-export function foeMaterial(far, badge, scar = [0, 0, 1, 99], bars = null, pipe = 1e4) {
+export function foeMaterial(far, badge, scar = [0, 0, 1, 99]) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) }; sh.uniforms.uPipeZ = { value: pipe }; sh.uniforms.uBars = { value: new THREE.Vector4(...(bars ?? [0, 0, 0, 1e4])) };
+    sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; attribute vec2 aMove; attribute vec3 aStick;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = vec4(position, aStick.z); vSide = normal; vPaint = color.rgb; transformed.y += dot(aMove, aStick.xy);')          // (the last: its ailerons and tail, see `answer`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; uniform vec3 uBadge; uniform vec4 uBars; float glassy; float bare; float sootAt = 0.0;\n' + FAR_SOOT_PARS + FAR_SKIN_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; uniform vec3 uBadge; float glassy; float bare; float sootAt = 0.0; float plateSheen = 0.0;\n' + FAR_SOOT_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // (glass and bare metal are known by their paint, which nothing else has)
         glassy = 1.0 - smoothstep(0.004, 0.012, distance(vPaint, vec3(0.07, 0.055, 0.03)));
         bare = (1.0 - smoothstep(0.02, 0.05, distance(vPaint, vec3(0.13, 0.125, 0.12)))) * (1.0 - glassy);
         {
           vec2 on = abs(vSide.y) > 0.5 ? vBody.xz : vBody.zy; on.x = abs(on.x);
-          float px = max(fwidth(on.x), fwidth(on.y)), solid = (1.0 - glassy) * smoothstep(0.03, 0.06, max(vPaint.r, max(vPaint.g, vPaint.b)));      // (not on glass, nor in the dark of an intake or a pipe)
-          float tipped = abs(vBody.x) / uBars.w, sf = px / uBars.w + 0.002; tipped = (smoothstep(0.80 - sf, 0.80 + sf, tipped) - smoothstep(0.84 - sf, 0.84 + sf, tipped) + smoothstep(0.87 - sf, 0.87 + sf, tipped) - smoothstep(0.93 - sf, 0.93 + sf, tipped)) * step(0.5, abs(vSide.y));
-          diffuseColor.rgb = mix(diffuseColor.rgb, uBars.rgb, tipped * 0.8);
-          vec3 skinned = diffuseColor.rgb; farSkin(skinned, vBody.xyz, vSide, on, px); diffuseColor.rgb = mix(diffuseColor.rgb, skinned, solid); farMetal *= solid; farSheen *= solid;
+          float row = floor(on.y / 1.5); vec2 cell = vec2(on.x / 1.05 + fract(row * 0.37), on.y / 1.5), edge = min(fract(cell), 1.0 - fract(cell)) * vec2(1.05, 1.5);
+          float px = max(fwidth(on.x), fwidth(on.y)), show = clamp(1.0 - px * 7.0, 0.0, 1.0) * (1.0 - glassy), plate = fract(sin(dot(floor(cell), vec2(12.99, 78.23))) * 43758.5);
+          diffuseColor.rgb *= mix(1.0, (0.94 + 0.11 * plate) * (1.0 - 0.34 * (1.0 - smoothstep(0.007, 0.014 + px, min(edge.x, edge.y)))), show);
+          plateSheen = (fract(plate * 7.3) - 0.5) * 0.26 * show;      // (no two plates shine alike)
           vec2 m = (vec2(abs(vBody.x), vBody.z) - uBadge.xy) / uBadge.z; float s = px / uBadge.z, r = length(m), up = step(0.55, vSide.y);
           float disc = 1.0 - smoothstep(1.0 - s, 1.0 + s, r), bar = (1.0 - smoothstep(0.2 - s, 0.2 + s, abs(m.y + m.x * 0.35))) * smoothstep(0.16 - s, 0.16 + s, abs(m.x)) * (1.0 - smoothstep(0.74 - s, 0.74 + s, abs(m.x)));
-          up *= 0.86 - 0.5 * farSheen;      // (paint that has been out in the sun as long as the rest)
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.037, 0.045), disc * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.58, 0.5), bar * up);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.037, 0.045), disc * up * 0.92); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.58, 0.5), bar * up);
           float sooty = glassy > 0.5 ? 0.0 : vBody.w; ${FAR_SOOT}
         }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(mix(roughnessFactor + farSheen, 0.40, max(bare, farMetal)), 0.08, glassy), 0.95, sootAt);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(mix(metalnessFactor, 0.85, max(bare, farMetal)), 0.8, glassy) * (1.0 - sootAt);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(mix(roughnessFactor + plateSheen, 0.36, bare), 0.08, glassy), 0.95, sootAt);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(mix(metalnessFactor, 0.85, bare), 0.8, glassy) * (1.0 - sootAt);');
   };
   mat.customProgramCacheKey = () => 'far-foe';
   return mat;
@@ -65,7 +58,7 @@ export function foeMaterial(far, badge, scar = [0, 0, 1, 99], bars = null, pipe 
 // Put it on the fight's close meshes: { kind: { close, far } }
 export function dressFoes(meshes, far) {
   for (const k in meshes) {
-    const m = meshes[k].close; const b = badgeOf(m.geometry), s = scarOf(m.geometry, ...b); m.material = foeMaterial(far, b, s, BARS[k] ? [...BARS[k], halfOf(m.geometry)] : null, PIPED.includes(k) ? s[3] : 1e4);
+    const m = meshes[k].close; const b = badgeOf(m.geometry); m.material = foeMaterial(far, b, scarOf(m.geometry, ...b));
     m.geometry.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3).setUsage(THREE.DynamicDrawUsage));
   }
   return meshes;
