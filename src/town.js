@@ -13,10 +13,10 @@
 // Where each town is (the shore's middle), which way is inland (radians, 0 along +X), the level it stands on, and the
 // roads out of it: found once by a search over the islands' heights and written down here (the islands never change).
 export const TOWNS = [
-  { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-232, 135, 222], tanks: 5,
+  { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-232, 171, 211], tanks: 5,
     roads: [[[34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
     lanes: [[[35550, 31460], [35566, 31540]]], hamlet: { road: [35372, 31460, 35712, 31460], jetty: [35566, 31536, 35574, 31618] } },      // (a lane is a road without traffic; the hamlet lies along the road to the airfield)
-  { island: 'Stonewake', mirror: true, name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 150], tanks: 3,
+  { island: 'Stonewake', mirror: true, name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 198], tanks: 3,
     roads: [[[23625, 12713], [24080, 13010]], [[23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
 ];
 export const PAD = { along: 310, across: 135, mid: 130, skirt: 170 };      // the ground levelled for a town: half sizes, and how far inland its middle is
@@ -67,7 +67,7 @@ export function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
 }
 
 // A dockside crane: four legs on the quay, a portal, a tall frame and a long arm out over the water. 38 m at the top.
-function crane(B, u, v, y, n = 0) {
+function crane(B, u, v, y, n = 0, far = false) {
   const CRANE = [[0.31, 0.15, 0.058], [0.10, 0.17, 0.22], [0.31, 0.15, 0.058]][n % 3];      // (not all of one maker)
   for (const du of [-7, 7]) for (const dv of [-8, 8]) B.box(u + du, v + dv, y, y + 24, 1.3, 1.3, CRANE, 0, false);
   for (const dv of [-8, 8]) B.box(u, v + dv, y + 12, y + 13.4, 15, 1.2, CRANE);
@@ -75,7 +75,8 @@ function crane(B, u, v, y, n = 0) {
   for (const du of [-3, 3]) B.box(u + du, v - 22, y + 25, y + 26.8, 0.9, 74, CRANE);         // the arm: 59 m out from the legs' middle
   B.box(u, v - 59, y + 25, y + 26.6, 7, 1, CRANE).box(u, v + 10, y + 24.6, y + 29.5, 9, 8, SHED, 0);
   B.box(u, v - 6, y + 26.8, y + 36, 1.2, 1.2, CRANE).box(u, v - 3, y + 34.6, y + 36, 1, 7, CRANE);
-  const out = u > 100 ? -27 : -12, low = u > 100 ? 13 + (n * 5) % 7 : 7;                      // (the cab runs out along the arm with what hangs under it: over the ship, or over the quay)
+  const out = u > 100 ? -26 : -12, low = u > 100 ? 17 : 7;                      // (the cab runs out along the arm with what hangs under it; those over the ship are at work: town-near.js, `atWork`)
+  if (!far && u > 100) return;
   B.box(u, v + out - 4, y + 21.6, y + 25, 3.2, 3.4, WHITE, 0.5).box(u, v + out, y + low, y + low + 2.6, 12.2, 2.44, n % 2 ? [0.05, 0.14, 0.24] : [0.33, 0.33, 0.31]).box(u, v + out, y + low + 2.7, y + low + 3.3, 12, 1.4, [0.40, 0.27, 0.05]);
   for (const e of [-4.5, 4.5]) B.face([[u + e - 0.06, y + low + 3.3, v + out], [u + e + 0.06, y + low + 3.3, v + out], [u + e * 0.5 + 0.06, y + 25, v + out], [u + e * 0.5 - 0.06, y + 25, v + out]], STEEL);
   B.solid(u, y + 30, v - 6); B.face([[u - 0.3, y + 36, v - 6], [u + 0.3, y + 36, v - 6], [u + 0.3, y + 26.8, v - 52], [u - 0.3, y + 26.8, v - 52]], STEEL);      // the stay
@@ -98,7 +99,7 @@ export function buildQuay(B, t, far = false) {
     B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, foot), at(1, w, foot), at(1, 4, top), at(1, -4, top)], ROCK, -50);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
-  t.cranes.forEach((u, n) => crane(B, u, q.front + 16, y + 0.4, n));
+  t.cranes.forEach((u, n) => crane(B, u, q.front + 16, y + 0.4, n, far));
   B.drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 10, [0.24, 0.11, 0.07]);
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;

@@ -62,6 +62,8 @@ export function streetsOf(t) {
 }
 // the street along the front as a road for life.js's cars: a corner every fifty metres, in the world's own metres
 export function frontOf(t) { const s = streetsOf(t)[0], n = 10; return Array.from({ length: n + 1 }, (_, i) => { const p = along(s, lengthOf(s) * i / n), f = frameOf(t); return [t.x + f.ax * p.u - f.az * p.v, t.z + f.az * p.u + f.ax * p.v]; }); }
+// ... and up through the town: the high street to the fields, and the one that winds off to the right
+export const drivesOf = t => [frontOf(t), ...[[1, 6], [3, 4]].map(([k, n]) => { const s = streetsOf(t)[k], f = frameOf(t); return Array.from({ length: n + 1 }, (_, i) => { const p = along(s, lengthOf(s) * i / n); return [t.x + f.ax * p.u - f.az * p.v, t.z + f.az * p.u + f.ax * p.v]; }); })];
 // a place on a street: { u, v, tu, tv (the way it runs) } at so many metres along it
 const lengthOf = s => (s.long ??= s.pts.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - s.pts[i][0], p[1] - s.pts[i][1]), 0));
 function along(s, d) {

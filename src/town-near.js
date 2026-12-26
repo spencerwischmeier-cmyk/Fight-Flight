@@ -214,13 +214,23 @@ function waterfront(T, t, y, far) {
 const CARGO = [[0.30, 0.055, 0.04], [0.05, 0.13, 0.25], [0.07, 0.19, 0.13], [0.36, 0.17, 0.035], [0.33, 0.33, 0.31], [0.10, 0.10, 0.11]], CRATE = [[0.05, 0.16, 0.34], [0.42, 0.33, 0.05], [0.48, 0.48, 0.46], [0.36, 0.06, 0.04], [0.06, 0.24, 0.17]];
 function stacks(T, t, y, far) {                             // containers, in rows as a crane sets them down
   const rnd = random(t.seed * 419);
-  for (const u0 of t.cranes) for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) {
+  for (const [n0, u0] of t.cranes.entries()) for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) {
     if (rnd() < 0.36) continue;
-    const u = u0 - 21 + k * 13.6 + (r === 1 ? 1.5 : 0), v = -60 + r * 6.2, high = 1 + Math.floor(rnd() * rnd() * 3.6);
+    const u = u0 - (n0 > 1 ? 7 : 21) + k * 13.6 + (r === 1 ? 1.5 : 0), v = -60 + r * 6.2, high = 1 + Math.floor(rnd() * rnd() * 3.6);
     if (Math.abs(u) > 262) continue;
     for (let q = 0; q < high; q++) T.at(u + (rnd() - 0.5) * 0.3, v, y + q * 2.6, 1, (rnd() - 0.5) * 0.02).box(0, 0, 0.03, 2.6, 12.2, 2.44, clampAdd(CARGO[Math.floor(rnd() * 6)], 0.8 + rnd() * 0.5), 15.02 + rnd() * 0.9);
     (t.boxes ??= []).push([u, v, 6.1, 1.25, high * 2.6]);
   }
+}
+// The cranes over the ship at work: cab, ropes and box go to and fro and up and down in the vertex shader (kind 18 in scenery.js: 0 the box itself, there only
+// on the way ashore, 1 what goes up and down with it, 2 what only goes along the arm; the fraction is where in its round this crane is)
+function atWork(T, t, y) {
+  t.cranes.forEach((u, n) => {
+    if (u < 100) return;
+    const w = 18.05 + 0.31 * n, v = QUAY.front - 10, low = 17, col = CARGO[(n * 2 + 1) % 6]; T.at(u, v, y).box(0, 0, low, low + 2.6, 12.25, 2.5, col, w, 0).box(0, 0, low + 2.7, low + 3.3, 12, 1.4, [0.40, 0.27, 0.05], w, 1).box(0, -4, 21.6, 25, 3.2, 3.4, WHITE, w, 2);
+    for (const e of [-4.5, 4.5]) T.solid(0, 0, 9).face([[e - 0.07, low + 3.3, 0], [e + 0.07, low + 3.3, 0], [e * 0.5 + 0.07, 25, 0], [e * 0.5 - 0.07, 25, 0]], STEEL, 0, [[0, 0], [0, 0], [0, 0], [0, 0]], 1, w).own.splice(-6, 1, 2), T.own.splice(-2, 1, 2);
+    T.at(u, QUAY.front + 20, y).box(0, 0, 1.15, 3.7, 12.2, 2.44, col, 15.4).box(0.4, 0, 0.35, 1.1, 13.4, 1.7, DARK).box(8.4, 0, 0.4, 3.2, 2.1, 2.4, [0.33, 0.33, 0.32], 6.4, 2);      // (the lorry it is set down on)
+  });
 }
 function clutter(T, t, y) {
   const rnd = random(t.seed * 613), F = QUAY.front, pick = l => l[Math.floor(rnd() * l.length)];
@@ -342,7 +352,7 @@ function boatThere(T, q, k, far) {
 export function townJobs(B, T, t, ground, quay, far = false) {
   const jobs = [], f = frameOf(t), y = t.height + 0.4, wet = (u, v) => ground(u, v) <= 0;
   jobs.push(() => { quay(B, t, far); T.pad(); }, () => { waterfront(T, t, y, far); }, () => stacks(T, t, y, far));
-  if (!far) jobs.push(() => clutter(T, t, y));
+  if (!far) jobs.push(() => { clutter(T, t, y); atWork(T, t, y); });
   for (let k = 0; k < t.plan.houses.length; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) if (!far || h.far !== 0) oneHouse(T, far && h.far ? { ...h, ...h.far } : h, far); });
   jobs.push(() => { for (const q of t.plan.big) bigOne(T, q, far); });
   jobs.push(() => church(T, t.plan, ground(t.plan.church.u, t.plan.church.v), far));

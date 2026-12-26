@@ -22,7 +22,7 @@ import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from
 import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
-import { frontOf } from './town-plan.js';
+import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
@@ -55,6 +55,7 @@ uniform float uTime;
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
 varying vec4 vTint;
 #if !defined(CLOSE) && !defined(STONY)
+uniform vec4 uTownAt;         // (which way a town lies: for its cranes)
 attribute vec4 aHouse;       // a town's own metres on each face, and what it is made of (town-near.js; whatever has no such list is 0, 0, 0, 1)
 varying vec4 vHouse;
 #endif
@@ -139,6 +140,11 @@ void main() {
     float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
     vec2 run = dot(normal.xz, from) > 0.0 ? vec2(0.0) : -from * min(high * flat1 / max(uSunDir.y, 0.01), 32.0);
     wp.xz += run; wp.y += dot(aHouse.xy, run) - step(0.01, high); vHouse.z = 0.60 * smoothstep(0.05, 0.20, uSunDir.y);
+  } else if (aHouse.w > 18.0) {                              // what hangs from a crane at work: up out of the ship, along the arm, down on a lorry, and back without its box (town-near.js, atWork)
+    float t1 = fract(uTime / 78.0 + aHouse.w), ashore = smoothstep(0.17, 0.36, t1) - smoothstep(0.62, 0.82, t1), up1 = smoothstep(0.05, 0.17, t1) * (1.0 - smoothstep(0.36, 0.49, t1)) + smoothstep(0.52, 0.62, t1) * (1.0 - smoothstep(0.84, 0.97, t1));
+    wp.xz += vec2(-uTownAt.w, uTownAt.z) * ashore * 30.0; if (aHouse.z < 1.5) wp.y -= (1.0 - up1) * mix(12.0, 15.8, ashore);
+    if (aHouse.z < 0.5 && t1 > 0.505) wp.xyz = vec3(0.0, -9.0, 0.0);
+    vHouse.zw = vec2(0.0, aHouse.z < 0.5 ? 15.4 : 1.0);
   }
 #endif
 #ifdef CLOSE
@@ -1417,7 +1423,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   }
 
   // boats, birds, whales, smoke, cars and beams (life.js)
-  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, frontOf(t)]),
+  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
     chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))), towns });
 
