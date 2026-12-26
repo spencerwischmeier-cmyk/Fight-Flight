@@ -7,7 +7,8 @@ import { SeaLight, seaUniforms } from './sea-light.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
-import { DUSK_CLOUD } from './sky.js';
+import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
+import { makeGrain } from './sky-grain.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
 // `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
@@ -96,7 +97,7 @@ export class World {
       ...this.shared, ...this.field, ...MOMENT,
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
-      uFrame: { value: 0 }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFrame: { value: 0 }, uUnder: { value: new THREE.Vector2() }, uShaft: { value: 0 }, uLast: { value: null }, uGrain: { value: makeGrain() }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
       uLookB: { value: new THREE.Vector4(0, 0, 0, 0) }, uSplit: { value: new THREE.Vector4(1, 0, 0, 0) }, uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
@@ -125,6 +126,7 @@ export class World {
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
+    this.shafts = 1; this.caps = DUSK_CAPS;                                 // how much cloud clings to the hills: [ridges, valleys] (sky-caps.js)
     this.setQuality(this.qualityName);
     this.applyAtmosphere();
     this.width = 0; this.height = 0;
@@ -199,9 +201,9 @@ export class World {
       this.water = look.water; this.chilled = -1;
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
-      this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
+      this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb; this.caps = [look.caps?.[0] ?? 0, look.caps?.[1] ?? 0]; this.shafts = look.under?.[2] ?? 0; c.uUnder.value.set(look.under?.[0] ?? 0, look.under?.[1] ?? 0);
       // (washed air after rain, or noon's, takes less of a far cloud than dusk's dust does)
-      this.clear = 0.6 + 0.4 * Math.min(look.mie ?? 1.6, 1.6) / 1.6; if (!this.murk) c.uHazeK.value = this.clear / 42000;
+      this.clear = (0.6 + 0.4 * Math.min(look.mie ?? 1.6, 1.6) / 1.6) * (1 + (look.damp ?? 0)); if (!this.murk) c.uHazeK.value = this.clear / 42000;
       if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
     }
     const e = a.sunIrradiance(3.4);
@@ -350,7 +352,7 @@ export class World {
     // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)
     const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;
     const cov = a[i00 * 4] * k00 + a[i10 * 4] * k10 + a[i01 * 4] * k01 + a[i11 * 4] * k11;
-    if (cov < 0.004) return 0;
+    if (cov < (this.cloudBillow > 0.84 && L.cloudFill < 0.31 ? 0.035 : 0.004)) return 0;      // (BARE in shaders.js)
     const hr = h / Math.max(a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11, 0.04);
     if (hr >= 1) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, b = this.cloudBillow || 0, top = h / hr;
@@ -451,8 +453,9 @@ export class World {
 
     const next = 1 - this.accIdx;
     if (this.cloudsOn) {
+      const a = this.accumPass.u, cu = this.cloudPass.u;
+      cu.uLast.value = (this.old ?? this.accum[this.accIdx]).texture; cu.uShaft.value = this.reset ? 0 : this.shafts;      // (shadows in the haze are read out of the last picture: after a cut there is none)
       drawOver(this.cloudPass, r, this.cloudRT);
-      const a = this.accumPass.u;
       a.uCurr.value = this.cloudRT.textures[0]; a.uDist.value = this.cloudRT.textures[1];
       a.uHist.value = (this.old ?? this.accum[this.accIdx]).texture; a.uReset.value = this.reset ? 1 : 0;
       drawOver(this.accumPass, r, this.accum[next]);

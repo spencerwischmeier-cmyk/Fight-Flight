@@ -87,6 +87,25 @@ measured on a phone.
 - Tried and dropped: shafts of light through gaps by reading the map along the ray (six reads a pixel, hardly to be seen).
 - Reads a cloud pixel, the mean of sixteen views (ground, among, above, into and away from the sun; every sky), round 14's tree and this one: 23.9 and 21.7 ("smooth": 19.2 and 17.6). Noon and the mist cost a little more than they did, dusk and storm a good deal less.
 
+## Clouds in motion, on the hills and with the light behind them (round 16)
+
+- **The grain** a ray begins with is blue noise (`src/sky-grain.js`, 64 x 64, `uGrain`), not a sum of the place in the picture: that one drew rows of little fir trees in thin mist.
+- **Two ways to go** (`on` in `CLOUDS_FRAG`): in clear air a ray strides and looks where it lands; in cloud it goes stretch by stretch, looks at an uneven place inside each (`turn`), and a stretch counts
+  only for its part inside the layer (`len`). So every ray through a thin bank crosses as much of it as it should, from the first frame on. The first stretch behind a cloud's edge is a short one.
+- **Blending pass**: a bit of the picture that a turn has just brought in counts as new (`young`: how many frames ago it came in follows from how fast the picture moves: nothing is stored). While `fresh` is over 0.17 a
+  look is taken a little wider and softer (four reads more, for the first five frames after a cut and at the edge the turn uncovers).
+- **Rims and undersides**: a cloud's thin outer hundred metres (cover in the map) throw less light about unless the sun is behind them; `THROUGH` is the light that comes down through a cloud to its foot, by its height in the map.
+  Before, a cloud from below was one flat grey with a hard white line round it.
+- **Fewer reads for level rays**: `BARE` (cover under 0.035 is open sky under heaps: the same number in `sky-clouds.js`, `textures.js` and `cloudAt`), longer strides close beside a cloud and over a column's own top, and a little past where
+  the map is sure far off (a stride that lands in cloud is halved back anyway). About a fifth less at noon and dusk.
+- **Under a deck** (`under()`, `uUnder`; `under` in `sky.js`): four upright sheets round the camera, one look at the map each: far rain under a storm's towers, or the sun in shafts through an overcast's rifts. Looks spread along the ray
+  were tried twice: evenly they drew level bars, unevenly a cloud of grain. Both are veils (alpha): light with no alpha leaves bright outlines where the background sharpens rims.
+- **Toward a low sun** (`shaft()`, `uShaft`, the third number of `under`): dark rays that clouds throw into the haze, three reads of the last finished picture of the clouds on the way to the sun (`uLast`). Off for one frame after a cut.
+- `damp` in `sky.js`: a storm's and an overcast's far deck goes into the haze sooner; dark to its last mile it ended in a ruled line.
+- **Cloud on the hills** (`src/sky-caps.js`, made and called by `storm.js` under every sky; `caps` in `sky.js`: [ridges, valleys]): one draw call, at most 44 soft quads on the nearest island within 30 km, hung where its heights say.
+  Quads are drawn nearer than they are by half their size, so the ridge does not cut them in a hard line. `node tools/skycapstest.node.mjs`.
+- `tools/skysoft.mjs`: `keep: [3, 8, 15]` saves those frames of a moving view too. Judge clouds at frame 3 of a turn (`blend: 1, move: [5, 0, 0], spin: 1`) and at `scale` 2 (what a phone draws at the governor's step 2 is a cloud picture 420 wide).
+
 ## How the clouds are drawn without squares (round 9)
 
 Far off, one step of the cloud march (`CLOUDS_FRAG` in `src/shaders.js`) is longer than the lumps it is looking for. Asking

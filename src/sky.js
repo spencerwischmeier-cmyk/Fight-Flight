@@ -14,6 +14,10 @@
 //   disc       brightness of the disc; discSize its inner and outer edge; stars their brightness
 //   veil       the high cloud sheet: [patches from, to, wisps from, to], veilK how solid, veilTint its colour
 //   water      the colour that comes back up out of the sea; glint the strength of the sun's glitter on it
+//   caps       cloud that clings to the hills: [along the ridges, lying in the valleys], 0 to 1 (sky-caps.js)
+//   damp       how much sooner than elsewhere its far clouds are lost in the haze (0: no sooner); a deck stood out dark to its last mile, and ended in a ruled line
+//   under      [rain in far veils below the towers, the sun in shafts through the rifts], as seen from under a deck, and how dark the shadows are that
+//              clouds throw into the haze toward a low sun (0 to 1; under() and shaft() in shaders.js)
 //   sea        [how high it is running (1 is the usual breeze), how much of it is breaking into white caps (0 to 1)]
 //   cloudSun, cloudAmb   strength of sunlight and skylight on the clouds
 //   landSun, landAmb     the same on the islands
@@ -25,7 +29,7 @@
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
 
 // Dusk's clouds. world.js begins with these numbers: the game starts under dusk without setSky ever having been called for it
-export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85 };
+export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85 }, DUSK_CAPS = [0.55, 0.35];
 
 // 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
 // address's ?sunel= and the rest still work); everything else here is what used to be written into the shaders.
@@ -36,9 +40,9 @@ export function duskFrom(atmo) {
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.7, ice: 0, flakes: 0.6,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
-    water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0],
+    water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0], under: [0, 0, 1], damp: 0,
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
-    cloud: DUSK_CLOUD,     // scattered and tall: the map the game was tuned with
+    cloud: DUSK_CLOUD, caps: DUSK_CAPS,     // scattered and tall: the map the game was tuned with
     lamps: 0.7,
   };
 }
@@ -51,9 +55,10 @@ export const SKIES = {
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.75, ice: 0.6, flakes: 0.9,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
-    water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0],
+    water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0], under: [0, 0, 0.9], damp: 0,
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     // thin broken sheets high up (4,000 m), letting the light through
+    caps: [0.75, 0.9],
     cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, billow: 0.5, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
     lamps: 0.45,
   },
@@ -65,8 +70,9 @@ export const SKIES = {
     disc: 320, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.8, ice: 1,
     veil: [0.55, 0.78, 0.42, 0.86], veilK: 0.30, veilTint: [1.04, 0.95, 0.98],
-    water: [0.012, 0.052, 0.074], glint: 1, sea: [0.55, 0],
+    water: [0.012, 0.052, 0.074], glint: 1, sea: [0.55, 0], under: [0, 0, 0.5], damp: 0,
     cloudSun: 1.15, cloudAmb: 1.15, landSun: 1, landAmb: 1.1, env: 2.4,
+    caps: [0.25, 0.8],
     cloud: { kind: 'deck', lift: -1375, dense: 0.15, fill: 0.4, billow: 0.6, drift: 3, clear: 0.10, whole: 0.55, cover: 0.95, thick: [0.030, 0.044], shift: [0.59375, 0.109375] },
     lamps: 0.6,
   },
@@ -77,9 +83,10 @@ export const SKIES = {
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.8, ice: 0.35,
     veil: [0.49, 0.73, 0.38, 0.84], veilK: 0.40, veilTint: [1, 1, 1],
-    water: [0.003, 0.021, 0.048], glint: 0.36, sea: [1, 0],
+    water: [0.003, 0.021, 0.048], glint: 0.36, sea: [1, 0], under: [0, 0, 0], damp: 0,
     cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
     // fair-weather heaps on one flat base, round-topped, in streets down the wind with clear lanes between: many small, a few big
+    caps: [0.6, 0],
     cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, ragged: -0.3, billow: 1, streets: 0.10, congest: 0.9, drift: 9, clear: 0.68, whole: 0.99, cover: 0.95, thick: [0.05, 0.30] },
     lamps: 0,
   },
@@ -89,9 +96,10 @@ export const SKIES = {
     dust: 0, sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.56, 0.57, 0.60],
-    water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0],
+    water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0], under: [0, 1, 0], damp: 0.5,
     cloudSun: 3.2, cloudAmb: 0.38, landSun: 1, landAmb: 1.1, env: 2.6,
     // one low grey layer from horizon to horizon, heaped on top, with rifts in it
+    caps: [0.95, 0.35],
     cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.34, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.10, 0.25] },
     lamps: 0.5,
   },
@@ -102,10 +110,11 @@ export const SKIES = {
     disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
     trails: 0.4, ice: 0.5,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
-    water: [0.008, 0.045, 0.075], glint: 1, sea: [1, 0],
+    water: [0.008, 0.045, 0.075], glint: 1, sea: [1, 0], under: [0, 0, 0.5], damp: 0,
     cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
     // a few tall clouds, their edges silvered by the moon behind them, and a thin broken sheet over each harbour town, lit from below by its lamps;
     // none at all over the cold north, where the northern lights are (aurora.js)
+    caps: [0.5, 0.4],
     cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.9, from: 0.4, to: 0.85, open: [60480, 9980, 17000], thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
     lamps: 1,
   },
@@ -116,8 +125,9 @@ export const SKIES = {
     dust: 0, sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.53, 0.58],
-    water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1],
+    water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1], under: [1, 0, 0], damp: 1.4,
     cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
+    caps: [1, 0.7],
     cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, billow: 1, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
     lamps: 0.9,
   },
@@ -129,8 +139,9 @@ export const SKIES = {
     disc: 360, discSize: [0.0040, 0.0086], stars: 0, bow: 1,
     trails: 0.7, ice: 0,
     veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
-    water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0],
+    water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0], under: [0, 0, 0.9], damp: 0,
     cloudSun: 2.4, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
+    caps: [0.8, 0.7],
     cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.2, billow: 0.9, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
     lamps: 0.45,
   },

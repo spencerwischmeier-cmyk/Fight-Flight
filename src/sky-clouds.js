@@ -43,12 +43,13 @@ function sampler(noise) {
 // The rest of a weather map, from its cover and tops: how far each clear square is from the nearest cloud (so the
 // cloud pass can stride across clear air) and the tallest top nearby (so it can stride down to the tops from
 // above). The same sums as makeWeather() in textures.js, and packed the same way.
-export const packWeather = (cov, top, N) => whole(packing(cov, top, N));
+export const packWeather = (cov, top, N) => whole(packing(cov, top, N, 0.03));      // (as dusk's: heaps, `bare` below)
 const rest = y => (y & 63) === 63;                         // (every pass over the map stops for breath after 64 rows: see cloudSteps)
 const whole = g => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
-function* packing(cov, top, N) {
+// (`bare`: a cover so thin that no cloud ever stands in it counts as open sky: rays stride further there. BARE in shaders.js, cloudAt in world.js)
+function* packing(cov, top, N, bare = 0.003) {
   const M = N - 1, d = new Float32Array(N * N);
-  for (let i = 0; i < N * N; i++) d[i] = cov[i] > 0.003 ? 0 : 1e9;
+  for (let i = 0; i < N * N; i++) d[i] = cov[i] > bare ? 0 : 1e9;
   for (let pass = 0; pass < 2; pass++) {
     for (let y = 0; y < N; rest(y) && (yield), y++) {
       const r = y * N, up = ((y - 1) & M) * N;
@@ -74,7 +75,7 @@ function* packing(cov, top, N) {
   const R = 9, tmp = new Float32Array(N * N), maxTop = new Float32Array(N * N);
   for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {
     let m = 0;
-    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k) & M); if (cov[j] > 0.003 && top[j] > m) m = top[j]; }
+    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k) & M); if (cov[j] > bare && top[j] > m) m = top[j]; }
     tmp[y * N + x] = m;
   }
   for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {
@@ -158,5 +159,5 @@ export function* cloudSteps(spec, dusk, noise) {
   }
   let any = 0;
   for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
-  return { cov, top, N, data: yield* packing(cov, top, N), share: any / (N * N) };
+  return { cov, top, N, data: yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003), share: any / (N * N) };
 }

@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { FarLights } from './far-lights.js';
 import { CloudWake } from './cloud-wake.js';
+import { Caps } from './sky-caps.js';
 import { NORTH } from './north.js';
 
 const WORLD = 65536, HALF = WORLD / 2;
@@ -264,6 +265,7 @@ export class Storm {
     this.night = false; this.lamps = 0;                     // is it the night sky (lightning far off); how brightly the sky's lamps are lit
     this.lights = shared.uCloudDist ? new FarLights(scene, shared) : null;
     this.shreds = shared.uCloudDist && shared.uNoise ? new CloudWake(scene, shared, world) : null;
+    this.caps = shared.uCloudDist && shared.uNoise && shared.uSkyLut ? new Caps(scene, shared, world) : null;      // cloud on the hills, under any sky
   }
   // how much of the storm there is at (x, z), 0 to 1: all of it everywhere, unless a front divides the sky
   _here(x, z) { const f = this.front; return this.share * (!f ? 1 : this.side > 0 ? f.share(x, z) : 1 - f.share(x, z)); }
@@ -284,14 +286,14 @@ export class Storm {
   // Out of sight for now, though its sky is still up: the hangar's showroom is open. The next update takes up afresh.
   rest() {
     if (this.lights) this.lights.mesh.visible = false;
-    this.shreds?.rest();
+    this.shreds?.rest(); this.caps?.rest();
     this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = this.snow = this.murk = 0; this.gust.k = 0; this.flash = 0; this.last = -1;
     this.world.setMurk?.(0); this.world.setFlash?.(0, 0, 0, 0);
   }
 
   // Once a frame, just before the picture is drawn.
   update(camera, time) {
-    this.lights?.update(camera.position, time, this.lamps); this.shreds?.update(camera.position, time);
+    this.lights?.update(camera.position, time, this.lamps); this.shreds?.update(camera.position, time); this.caps?.update(camera.position, time);
     const cold = this.on || this.grey ? coldAt(camera.position.x, camera.position.z) : 0;
     this._closeIn(camera.position, time, cold);
     if (!this.on && cold < 0.003 && this.snow < 0.01) {
