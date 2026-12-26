@@ -140,6 +140,7 @@ layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pixel is
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
+uniform sampler2D uGrain;      // blue noise, 64 x 64 (sky-grain.js)
 uniform float uFrame, uHazeK, uHazeB;      // (uHazeB: the haze at sea level, a metre: World.haze; uHazeK: the older number, not read any more)
 ` + AIR_GLSL + /* glsl */`
 uniform vec3 uShake;           // a view that holds still (World._still): this frame's place inside the pixel (xy) and how much finer the noise is read (z)
@@ -215,20 +216,24 @@ void main() {
 
   vec3 S = vec3(0.0);
   float T = 1.0, wsum = 0.0, dsum = 0.0, fsum = 0.0, first = -1.0;
-  float jitter = ign(gl_FragCoord.xy + uFrame * 5.588238);
+  float jitter = fract(textureLod(uGrain, gl_FragCoord.xy / 64.0, 0.0).r + uFrame * 0.61803399);
   float t = tMin;
   float dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
-  t += dt * jitter;
+  // Two ways to go (on): in clear air a ray strides and looks where it lands; in cloud it goes stretch by stretch, looking at an uneven place inside each, and a
+  // stretch counts for no more than the part of it that lies in the layer. So all rays through a thin bank cross as much of it as they should, whatever
+  // place they began at: with the whole march shifted by one uneven bit, thin mist was a wood of little fir trees until many frames had been blended.
+  float on = 0.0; t += rd.y < 0.0 || tMin <= 0.0 ? 0.0 : dt * jitter * 0.5;
   float grow = 1.0, od = -1.0, held = 0.0, seek = 0.0, back = 0.0, odFar = 0.0, farT = -1.0, open = -1.0;
   for (int i = 0; i < STEPS; i++) {
     if (t >= tMax || T < 0.02) {
       if (T < 0.02 || next.y <= next.x) break;
       t = next.x + clamp(next.x * STEP_K, STEP_MIN, STEP_MAX) * jitter; tMax = next.y; next.y = -1.0; look = uLookB; low = CLOUD_BASE + look.x;
-      grow = 1.0; od = farT = -1.0; held = seek = back = 0.0;
+      grow = 1.0; od = farT = -1.0; held = seek = back = on = 0.0;
       continue;
     }
-    vec3 p = ro + rd * t;
     dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
+    float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
+    vec3 p = ro + rd * (t + on * len * turn);
     vec4 w = weatherAt(p.xz);
     float h = (p.y - low) / CLOUD_THICK;
     bool over = h > w.a + 0.012;            // above every top nearby
@@ -237,11 +242,10 @@ void main() {
       // down to them. Where both are true, the longer of the two
       float s = w.r < 0.004 ? max(0.0, (w.b * 15200.0 - 120.0) / hlen) + dt * (0.35 + jitter) : 0.0;
       if (over) s = max(s, (rd.y < 0.0 ? min(900.0 / hlen, (h - w.a) * CLOUD_THICK / max(-rd.y, 1e-4)) : 900.0 / hlen) + dt * jitter);
-      t += s; seek = dt; back = 0.0;
+      t += on * len * turn + s; seek = dt; back = on = 0.0;
       continue;
     }
     float lod = clamp(log2(dt / 80.0) - uShake.z, 0.0, 2.2);
-    float turn = fract(jitter + 0.61803399 * float(i));        // a fresh, evenly spread number for each step of each pixel
     vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, STEP_K < 0.03 && look.x > -1000.0 ? 1.0 - smoothstep(500.0, 1900.0, t) : 0.0);
     float d = sd.y;
     if (sd.x * d > 0.0005) {
@@ -256,7 +260,7 @@ void main() {
         od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0); held = LIGHT_HOLD;
         if (t > farT && od < 21.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * uShake.z * 0.75); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
         od += odFar;
-      } else { od += d * SIGMA * dt * 0.4; held -= 1.0; }
+      } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
       float dim = od * (1.0 + 1.5 * sunward), sun = ph0 * exp(-dim) + 0.62 * ph1 * exp(-dim * 0.30) + 0.50 * ph2 * exp(-dim * (0.085 + 0.06 * toward));
       sun *= 1.0 - (FOLD * max(uDrift.z, 0.4) * (1.0 - 0.25 * lod) + 0.42 * sunward) * (1.0 - smoothstep(0.50, 0.84 - 0.06 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       float hr = saturate(h / max(w.g, 0.04));
@@ -278,12 +282,15 @@ void main() {
         L += vec3(0.70, 0.80, 1.0) * uFlash.w * (9.0 / (1.0 + r2 / 1.6e6) + 0.30 * exp(-r2 / 5.0e7)) * (0.35 + 0.65 * exp(-d * 2.5));
       }
       if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
-      float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * dt));
+      if (on < 0.5) len *= turn;            // (where a stride ended: the cloud's edge is here or a little behind, so the stretch is short)
+      float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * len));
       float wgt = T * (1.0 - Tr);
       S += wgt * L; wsum += wgt; dsum += wgt * t; fsum += wgt * exp(-t * uHazeK * (1.0 + t / 44000.0)); if (first < 0.0) first = t;
       T *= Tr;
-      grow = 1.0; seek = back = 0.0;
-      t += dt;
+      grow = on = 1.0; seek = back = 0.0;
+      t += len + 0.01;
+    } else if (on > 0.5) {
+      t += max(len, -sd.y) + 0.01; on = held = 0.0; seek = dt;
     } else if (back > 0.5) {
       seek *= 0.5; t += seek;
     } else {
@@ -349,10 +356,18 @@ void main() {
   float f = dot(v, uPrevFwd);
   vec2 q = vec2(dot(v, uPrevRight) / dot(uPrevRight, uPrevRight), dot(v, uPrevUp) / dot(uPrevUp, uPrevUp)) / max(f, 1e-3) * 0.5 + 0.5;
   float ok = step(1e-3, f) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) * (1.0 - uReset);
+  // (in a turn the picture comes in at one side: how many frames ago this bit did, by how fast it goes. Until it has been seen a few times each new look counts for more)
+  vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
+  float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh, young), even = max(uEven, young);
+  // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
+  if (fresh > 0.17) {
+    vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, vUv + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * uTexel);
+    avg = mix(avg, avg * 0.45 + wide * 0.1375, smoothstep(0.17, 0.5, fresh));
+  }
   // (pulled in as one: held back each by itself, light and see-through parted company and an old picture left dark lines round the clouds)
   vec4 off = remembered(q) - avg, far = abs(off) / dev;
   vec4 h = avg + off / max(1.0, max(max(far.r, far.g), max(far.b, far.a)));
-  fragColor = ok > 0.5 ? mix(h, mix(c, avg, uEven), uFresh) : avg;      // (half of what comes in is already evened out over its neighbours: a lone bright pixel stood out as a grain of salt. Less of it while the view holds still)
+  fragColor = ok > 0.5 ? mix(h, mix(c, avg, even), fresh) : avg;      // (half of what comes in is already evened out over its neighbours: a lone bright pixel stood out as a grain of salt. Less of it while the view holds still)
 }`;
 
 export const BACKGROUND_FRAG = COMMON + /* glsl */`
