@@ -120,6 +120,12 @@ function profile(P, U, I, z, k) {
   for (let i = 0; i < pts.length; i++) { if (i) { const dx = pts[i - 1][0] - pts[i][0], dy = pts[i][1] - pts[i - 1][1]; if (dy < dx * 0.62) { if (s > 0.12) break; line.length = 0; s = 0; } else s += Math.hypot(dx, dy); if (s > 1.4) break; } line.push([pts[i][0] * k, s * k]); }
   return line.length > 3 && s > 0.14 ? line : null;
 }
+// The formation strips on the body's left, each as [from z, to z].
+function stripsOf(geo) {
+  const P = geo?.attributes?.position, out = []; if (!P) return out;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (x > 0 || x < -2) continue; const q = out.find(o => z > o[0] - 0.4 && z < o[1] + 0.4); if (q) { q[0] = Math.min(q[0], z); q[1] = Math.max(q[1], z); } else out.push([z, z]); }
+  return out;
+}
 // Where a number can stand on the nose's flank: ahead of the cockpit's glass, behind the nose cone's joint, or else behind the glass. { z, d, a, b }: two stations
 // (z - d, z + d) and the skin's outline at each, in the sheet's metres. Null where there is no such flank.
 export function sidePlan(model) {
@@ -129,14 +135,14 @@ export function sidePlan(model) {
     const g = model?.parts?.skin, A = g?.attributes, M = model.paint ?? {}, want = DRESS[String(M.serial ?? '').slice(0, 2)]?.nose, k = M.k ?? 1, eye = model.anchors?.eye;
     if (want && A?.uv && eye) {
       // (the kill marks run along the left under the glass, src/jet-tally.js: the number keeps clear of them, ahead of the glass or, on a nose too short or too slim, behind it)
-      const c = model.parts.canopy, box = c && (c.boundingBox ?? (c.computeBoundingBox(), c.boundingBox)), z0 = box ? box.min.z : eye.z - 1.2, z1 = box ? box.max.z : eye.z + 1.6, joint = Number.isFinite(M.radome) ? M.radome : M.NOSE_Z + 1.3, d = want * 0.55;
-      for (const z of [z0 - d - 0.06, z0 - d - 0.3, z0 - d - 0.6, z1 + d + 0.25, z1 + d + 0.6, z1 + d + 1.0]) {
-        if (z - d < joint + 0.05) continue;
+      const c = model.parts.canopy, box = c && (c.boundingBox ?? (c.computeBoundingBox(), c.boundingBox)), z0 = box ? box.min.z : eye.z - 1.2, z1 = box ? box.max.z : eye.z + 1.6, joint = Number.isFinite(M.radome) ? M.radome : M.NOSE_Z + 1.3, d = want * 0.55, lit = stripsOf(model.parts.lights);
+      for (const z of [z0 - d - 0.06, z0 - d - 0.3, z0 - d - 0.6, z0 - d - 0.9, z1 + d + 0.25, z1 + d + 0.6, z1 + d + 1.0, z1 + d + 1.4]) {
+        if (z - d < joint + 0.05 || lit.some(q => q[0] < z + d + 0.05 && q[1] > z - d - 0.05)) continue;      // (nor under a formation strip)
         const a = profile(A.position, A.uv, g.index, z - d, k), b = profile(A.position, A.uv, g.index, z + d, k), slim = l => (l[0][0] - l[l.length - 1][0]) / l[l.length - 1][1]; if (!a || !b || slim(a) < 0.3 || slim(b) < 0.3) continue;      // (a wall that stands upright has next to no room on the sheet: letters there are a smear)
         const room = Math.min(a[a.length - 1][1], b[b.length - 1][1]); if (room < want * k * 0.9) { if (!out || room > out.room * 1.15) out = { z: z * k, d: d * k, a, b, room }; continue; }
         out = { z: z * k, d: d * k, a, b, room }; break;
       }
-      if (out) { out.size = Math.min(want * k, out.room * 0.86); if (out.size < 0.15) out = null; }
+      if (out) { out.size = Math.min(want * k, out.room * 0.86); if (out.size < Math.max(0.15, want * k * 0.55)) out = null; }
     }
   } catch { out = null; }
   sides.set(model, out); return out;
