@@ -213,7 +213,7 @@ export class Carrier {
     if (t >= 0 && t < 6 && d < 3000) for (let i = 0; i < 16; i++) {
       const u = (i * 0.618) % 1, z = DECK.cat.z + (this.shot - DECK.cat.z) * u, q = (now * 0.55 + i * 0.37) % 1, a = Math.sin(q * Math.PI) * (1 - t / 6) * 0.42;
       const at = this.toWorld([DECK.cat.x + Math.sin(i * 5) * 0.6 * q, DECK.y + 0.4 + q * 3.4, z + q * (3 + this.speed * 0.5)], _a);
-      if (K.on && i % 2) soft(at, 1.6 + q * 5, a * 1.2, 2 + 5 * q); else S.add(at, 1 + q * 4.2, 0, 0, 0, a, i, 1, 1.25);
+      if (K.on && i % 2) soft(at, 1.6 + q * 5, a * 0.55, 2 + 5 * q); else S.add(at, 1 + q * 4.2, 0, 0, 0, a, i, 1, 1.25);
     }
     K.glow(S, cam, now);
   }

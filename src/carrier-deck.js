@@ -179,7 +179,7 @@ export class DeckClose {
     if (G.shot > 0 && G.shot < 6.5) for (let i = 0; i < 34; i++) {
       const at = i / 34, born = 2.15 * Math.sqrt(at), t = G.shot - born; if (t < 0 || t > 3.6) continue; const k = t / 3.6, z = C.z - 4 - at * (C.z - C.end.z - 6);
       const x = C.x + Math.sin(i * 7.3) * (0.4 + 2.2 * k), y = Y + 0.35 + 2.6 * k + 0.4 * Math.sin(i * 2.7), a = (1 - k) ** 1.4 * Math.min(1, t * 5);
-      if (i % 2) mist(x, y + 0.4, z + wind * t * 0.8, 1.6 + 4.6 * k, 0.55 * a, 3 + 8 * k); else puff(x, y, z + wind * t * 0.8, 0.9 + 3.3 * k, 0.36 * a, i + 40, 1.3, 3 + 7 * k);
+      if (i % 2) mist(x, y + 0.4, z + wind * t * 0.8, 1.6 + 4.6 * k, 0.30 * a, 3 + 8 * k); else puff(x, y, z + wind * t * 0.8, 0.9 + 3.3 * k, 0.36 * a, i + 40, 1.3, 3 + 7 * k);
     }
     // what the shield throws up: the burner's heat over its edge
     const f = this.u.uFire.value; if (f > 0.2 && G.stand) for (let i = 0; i < 7; i++) { const q = (now * 1.3 + i / 7) % 1; mist(C.x + Math.sin(i * 9.1) * 4.2, Y + 2.8 + q * 6.5, DECK.shieldZ - 0.5 + q * 5, 1.8 + 4.5 * q, 0.07 * f * Math.sin(q * Math.PI), 2 * q); }
