@@ -823,7 +823,7 @@ const _turn = new THREE.Euler();
 
 // ---------------------------------------------------------------- stores
 // The missile for a rail until the shape bots' own (src/aircraft/stores.js) has loaded, or if it never does.
-const WORE = 0xd2d3d1;      // (their white is a clean one: a third of it goes, see store-look.js)
+const WORE = 0xc4c6c5;      // (their white is a clean one: near half of it goes, see store-look.js)
 function standInStore(kind) {
   const long = kind === 'long', geo = buildMissileShape(long ? 'long' : 'short');
   return { geo, length: long ? 4.2 : 2.9, radius: long ? 0.1 : 0.064, hang: (long ? 0.1 : 0.064) + 0.07 };

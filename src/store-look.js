@@ -8,9 +8,9 @@ float storeDice(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5
 export const STORE = /* glsl */`
 {
   float up = vStore.y + uStore.x, sPx = length(fwidth(vStore));
-  vec4 w = texture2D(uGrain, vec2(vStore.x * 1.1 + up * 1.9, vStore.z * 0.37));
-  float dirt = smoothstep(0.44, 0.74, w.r) * (0.6 + 0.4 * smoothstep(0.05, -0.08, up));      // (more of it below, where the wheels throw it)
-  diffuseColor.rgb *= (0.80 + 0.36 * w.g) * mix(vec3(1.0), vec3(0.66, 0.62, 0.56), dirt * 0.7);
+  vec4 w = texture2D(uGrain, vec2(vStore.x * 2.3 + up * 3.7, vStore.z * 0.83));
+  float dirt = smoothstep(0.40, 0.66, w.r) * (0.65 + 0.5 * smoothstep(0.05, -0.08, up)), rub = 1.0 - smoothstep(0.02, 0.16, w.b);      // (more of it below, where the wheels throw it)
+  diffuseColor.rgb *= (0.74 + 0.44 * w.g) * mix(vec3(1.0), vec3(0.56, 0.52, 0.46), dirt * 0.75) * (1.0 - 0.06 * rub);
   roughnessFactor = clamp(roughnessFactor + (w.g - 0.5) * 0.5 + dirt * 0.12, 0.22, 0.92);
   float near = 1.0 - smoothstep(0.004, 0.012, sPx);
   if (near > 0.0 && abs(up) < 0.036 && abs(vStore.x) > 0.02) {
