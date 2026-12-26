@@ -55,7 +55,7 @@ float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
 void main() {
   float x = abs(vSea.x), s = vSea.y, b = vSea.z, L = vSea.w, aft = s - L, h = b * (1.0 - exp(-max(s, 0.0) / (${ENTRY} * L))), side = x - h, t = s / L;
   vec2 q = vec2(vSea.x, s - uRun); float px = max(fwidth(q.x), fwidth(q.y));
-  float slow = soft(q / 32.0), mid = soft(q / 8.0 + 3.0 * slow), fine = soft(q / 2.0 + 2.0 * mid), near = clamp(1.6 - px * 0.7, 0.0, 1.0), nearer = clamp(1.4 - px * 2.0, 0.0, 1.0);
+  float slow = soft(q / 32.0), mid = mix(0.5, soft(q / 8.0 + 3.0 * slow), clamp(1.6 - px * 0.07, 0.0, 1.0)), fine = soft(q / 2.0 + 2.0 * mid), near = clamp(1.6 - px * 0.7, 0.0, 1.0), nearer = clamp(1.4 - px * 2.0, 0.0, 1.0);
   // how much foam there ought to be here
   float want = 0.0, pale = 0.0;
   if (aft < 0.0) {
@@ -67,7 +67,7 @@ void main() {
     float wide = b * (0.97 + 0.3 * (1.0 - exp(-aft / (0.4 * L)))) + 0.034 * aft + (slow - 0.5) * (4.0 + 0.02 * aft), in_ = smoothstep(wide + 1.0 + 0.012 * aft, wide - 3.0 - 0.03 * aft, x);
     float old = exp(-aft / (2.3 * L)), boil = exp(-aft / (0.24 * L)); old *= 0.72 + 0.56 * smoothstep(0.3, 0.75, soft(vec2(q.x / 26.0, q.y / 70.0) + 9.0));          // (thick here, open there)
     want = in_ * (0.36 * old + 0.3 * boil + 0.11 * exp(-aft / (5.0 * L)));
-    want = max(want, 0.8 * exp(-pow((x - wide) / (2.2 + 0.012 * aft), 2.0)) * exp(-aft / (2.6 * L)));                // its two edges, where the side's foam ends up
+    { float w = 2.2 + 0.012 * aft, far_ = w / (w + 0.25 * px); want = max(want, (0.45 + 0.35 * far_) * exp(-pow((x - wide) / w * far_, 2.0)) * exp(-aft / (2.6 * L))); }                // its two edges, where the side's foam ends up
     want = max(want, 0.5 * exp(-pow((x - b * 1.1 - 0.105 * s) / (3.0 + 0.05 * s), 2.0)) * exp(-t * 1.6));
     pale = in_ * (0.75 * exp(-aft / (3.2 * L)) + 0.2 * boil) * smoothstep(L * 7.5, L * 5.0, s);                        // air beaten into the water: a pale green road
   }
@@ -77,10 +77,10 @@ void main() {
   want = max(want, 0.62 * rank * smoothstep(0.55, 1.0, crest) * exp(-t * 0.35));
   { float out_ = uForce * smoothstep(vWay.w, vWay.w * 0.6 + 0.4 * L, s); want *= out_; pale *= out_; rank *= out_; }          // (nothing ends in a line)
   // foam breaks up as it thins: whole near the ship, then lace, then threads drawn out along her way
-  float lace = 1.0 - abs(2.0 * mix(0.5, soft(q / 4.0 + 2.5 * mid), near) - 1.0), thread = soft(vec2(q.x / 2.0, q.y / 16.0) + mid);
+  float lace = 1.0 - abs(2.0 * mix(0.5, soft(q / 4.0 + 2.5 * mid), near) - 1.0), thread = mix(0.5, soft(vec2(q.x / 2.0, q.y / 16.0) + mid), clamp(1.6 - px * 0.30, 0.0, 1.0));          // (what is smaller than a pixel is only its average: at a slant it came out as rows of dashes)
   float curd = 1.0 - abs(2.0 * mix(0.5, soft(q + 1.7 * fine), nearer) - 1.0);          // (seen from close by: the small stuff)
   float grain = 0.3 * lace + 0.16 * curd + 0.22 * mix(0.5, fine, near) + 0.32 * mix(mid, thread, clamp(aft / L, 0.0, 1.0));
-  float foam = smoothstep(1.0 - want * 0.98, 1.34 - want * 0.72, grain + 0.12) * step(0.02, want);
+  float foam = smoothstep(1.0 - want * 0.98 - 0.10 * (1.0 - near) * 0.6, 1.34 - want * 0.72 + 0.06 * (1.0 - near), grain + 0.12) * step(0.02, want);
   if (vSheet > 0.0) { float up = fract(vSheet * 0.9999), torn = 0.6 * soft(vec2(s * 0.5 - uRun, up * 3.0 + s * 0.1)) + 0.4 * soft(vec2(s * 2.0 - uRun * 2.0, up * 9.0)); grain = 0.35 + 0.75 * torn; foam = smoothstep(0.2, 0.75, uForce * exp(-t * 8.0) * (1.15 - 0.7 * up) + 0.75 * (torn - 0.42)) * smoothstep(0.0, 0.012, t) * uForce; }
   float a = max(foam * 0.95, max(pale * 0.5 * (0.7 + 0.6 * mid), 0.0)), lift = rank * (1.0 - a);
   vec3 white = uWhite, sea = white * vec3(0.14, 0.5, 0.53);
