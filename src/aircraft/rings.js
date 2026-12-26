@@ -62,9 +62,9 @@ export const blurMaterial = (own, U) => learn(own(new THREE.MeshStandardMaterial
       // the glint that stays where the light is while the blades go through it: two pale fans, opposite each other
       diffuseColor.rgb *= 0.85 + 0.9 * pow(0.5 + 0.5 * cos(2.0 * a + 0.6), 3.0) * smoothstep(0.1, 0.5, r);
       // (the yellow tips are a thread of colour round the edge, no more)
-      float tip = smoothstep(0.90, 0.93, r);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.29, 0.05), tip * 0.85);
-      diffuseColor.a = clamp(much * (1.0 + 0.25 * tip), 0.0, 0.6) * smoothstep(1.0, 0.965, r) * smoothstep(0.0, 0.03, r) * uFast;
+      float tip = smoothstep(0.91, 0.94, r);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.29, 0.05), tip * 0.75);
+      diffuseColor.a = clamp(much * (1.0 - 0.38 * tip), 0.0, 0.6) * smoothstep(1.0, 0.965, r) * smoothstep(0.0, 0.03, r) * uFast;
     }`);
 
 // For whoever builds a ring: `n` blades of a scimitar's shape round (x, y, z), turning about +Z, root on the drum at `hub`, tip at `tip`
