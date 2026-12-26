@@ -307,6 +307,15 @@ export const GROUND_MAIN = /* glsl */`
         if ((m & 16) != 0) dig += dn * lo2; if ((m & 32) != 0) dig += dn * hi; if ((m & 64) != 0) dig += flat3 * band(q.y, 0.0, 0.13, w.y);
         pave = mix(pave, mix(vec3(0.035), vec3(0.50, 0.33, 0.028), min(dig, 1.0)) * (0.55 + 0.45 * stone), 0.9 * worn * plate);
       }
+      if (uFine > 0.5 && W < 0.30 && apron > 0.5 && b.y < -108.0 && b.x > -210.0) {
+        // cables from the carts that give power to the aircraft they feed, and a hose left lying, as nobody has pulled them straight (paint: as shapes they were dashes from the tower)
+        const vec4 LINE[4] = vec4[4](vec4(70.0, -113.6, 56.0, -113.2), vec4(-204.6, -129.4, -198.5, -121.5), vec4(128.0, -122.0, 122.5, -114.0), vec4(101.0, -138.5, 90.0, -126.0)); const vec4 BOW = vec4(1.6, -1.3, 1.1, 2.4); float cord = 0.0;
+        for (int i = 0; i < 4; i++) {
+          vec2 on5 = LINE[i].zw - LINE[i].xy, to5 = b - LINE[i].xy; float l5 = length(on5); on5 /= l5; float t5 = dot(to5, on5) / l5; if (t5 < 0.0 || t5 > 1.0) continue;
+          float sag = sin(t5 * 3.1416), d5 = abs(dot(to5, vec2(-on5.y, on5.x)) - BOW[i] * sag - 0.24 * sin(t5 * 19.0 + LINE[i].x) * sag); cord = max(cord, clamp((0.032 + 0.5 * W - d5) / W, 0.0, 1.0) * min(1.0, 0.064 / W));
+        }
+        pave = mix(pave, vec3(0.022, 0.022, 0.024), 0.92 * cord);
+      }
       if (uFine > 0.5 && W < 0.45) {
         // iron let into it: a slotted drain along the shoulder, gratings end to end; round covers down the taxiway's side, square ones where aircraft are fuelled
         float gully = band(ay, RUN.y + 3.6, 0.16, w.y) * band(b.x, 0.0, RUN.x, w.x), slots = mix(band(mod(b.x, 0.12), 0.06, 0.022, w.x), 0.37, smoothstep(0.04, 0.10, w.x)) * band(ay, RUN.y + 3.6, 0.11, w.y);
