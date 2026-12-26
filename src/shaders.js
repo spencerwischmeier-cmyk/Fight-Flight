@@ -324,7 +324,7 @@ void main() {
       if (od < 0.0 || (held < 0.5 && T > 0.45)) {
         float scale = 1.0 + t / 5000.0;
         // (from under a deck: what light there is has come down through it, and the map alone knows how much of it lies that way. Two looks at the map in place of ten and more at map and noise)
-        if (below || t > plain) { od = lightDown(p, w, 0.8 + 0.4 * turn) * (1.35 - 0.7 * sd.z); odFar = 0.0; held = LIGHT_HOLD; }
+        if (below || t > plain) { od = lightDown(p, w, 0.88 + 0.24 * turn) * (1.35 - 0.7 * sd.z); odFar = 0.0; held = LIGHT_HOLD; }
         else { od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0); held = LIGHT_HOLD; }
         if (!below && t < plain && t > farT && od < 21.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * uShake.z * 0.75); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
         od += odFar;

@@ -182,7 +182,7 @@ void main() {
   float dist = length(to);
   vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.46, vWall.x), uLight * mix(0.24, 0.30, vWall.x), smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
   // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
-  if (vWall.z > 1.5) { c = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.62, uLight * 0.42, 0.45 * vC.y); a *= 0.45 + 0.55 * vC.y; }
+  if (vWall.z > 1.5) { c = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.50, uLight * 0.36, 0.45 * vC.y); a = min(a * (0.9 + 0.9 * vC.y), 0.88); }
   else if (vWall.z > 0.5) { c = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; a *= 0.85; }      // (snow is as pale as the sky it comes out of)
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
@@ -294,7 +294,10 @@ export class Storm {
     this.night = !!more?.night; this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
     this.grey = !on && !!more?.grey; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     for (const l of this.late) l.at = -1;
-    this.showers = on || this.grey || this.night || !map ? [] : rainPlaces(map).filter(p => (p.x * 0.37 + p.z * 0.61) % 1000 < 550).map(p => ({ ...p, r: p.r * 0.9, d: 0, k: 1, fair: true })); this.rained = -9;
+    this.showers = []; this.rained = -9;
+    if (map && !on && !this.grey && !this.night) for (const p of rainPlaces(map)) {      // (here and there one, 7 km apart at the least)
+      if ((p.x * 0.37 + p.z * 0.61) % 1000 < 600 && !this.showers.some(q => Math.hypot(near(p.x - q.x), near(p.z - q.z)) < 7000)) this.showers.push({ ...p, r: p.r * 1.15, d: 0, k: 1, fair: true });
+    }
     if (this.showers.length) this.uLow.value = low;
     if (light) this.uLight.set(light[0], light[1], light[2]);
     if (on) { this.places = [...rainPlaces(map), ...squallPlaces(map)]; this.low = this.uLow.value = low; this.light = light; this.sorted = -9; }
