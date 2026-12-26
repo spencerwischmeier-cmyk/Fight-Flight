@@ -129,7 +129,7 @@ function fight(model) {
   c._hitFriend(w, HIT); c._hitFriend(w, HIT); F.step(0.2);
   check('hit hard, it turns for home (and smokes black)', w.alive && w.home && F.count('friend:home') === 1 && w.trailLv >= 2 && w.target === null);
   const d0 = w.pos.distanceTo(c.player.pos);
-  F.step(6);
+  F.step(18);      // (which way home lies, against the player's own way, is the dice's: at first they may fly side by side)
   check('it leaves the fight', w.pos.distanceTo(c.player.pos) > d0 + 600, `${d0.toFixed(0)} m, then ${w.pos.distanceTo(c.player.pos).toFixed(0)} m`);
   c._hitFriend(w, 999);
   check('shot down: the news, and it falls as any jet does', !w.alive && w.fall > 0 && F.count('friend:down') === 1 && F.count('down') === 0);
