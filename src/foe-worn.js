@@ -24,6 +24,7 @@ export function wornMaterial(far, noise = null) {
         float near0(float x, float every) { return (0.5 - abs(fract(x / every) - 0.5)) * every; }      // (metres to the nearest of lines so far apart)`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
+          vec3 coat = diffuseColor.rgb / max(vPaint, vec3(0.004)); float snowy = smoothstep(1.15, 1.6, coat.b), charred = min(coat.g, 1.0);      // (a site's one colour: whitewash and snow in the north, soot once it is wrecked)
           float px = max(length(dFdx(vBody)), length(dFdy(vBody))), kind = floor(vNook.y + 0.5), part = max(vNook.y - kind, 0.0) / 0.45, y = vBody.y;
           vec3 n = normalize(vSide), col = diffuseColor.rgb; bool flat0 = abs(n.y) > 0.6; vec2 on = flat0 ? vBody.xz : abs(n.x) > abs(n.z) ? vBody.zy : vBody.xy;
           vec4 a = texture2D(uGrit, on * 0.031 + kind * 0.31), b = texture2D(uGrit, on * 0.19 + 0.4); float fine = clamp(1.5 - px * 3.0, 0.0, 1.0);
@@ -50,15 +51,15 @@ export function wornMaterial(far, noise = null) {
           } else if (kind > 2.5) {      // concrete: stained, cracked, tracked over; earth blown in from the edges
             vec4 c = texture2D(uGrit, on * 0.067 + 0.17); float crack = (1.0 - smoothstep(0.0, 0.05 + px * 0.4, c.b)) * clamp(1.3 - px * 5.0, 0.0, 1.0), oil = smoothstep(0.54, 0.68, b.g * 0.55 + a.g * 0.5) , tyre = smoothstep(0.45, 0.75, texture2D(uGrit, vec2(on.x * 0.9, on.y * 0.03)).r) * (1.0 - smoothstep(0.35, 0.6, abs(abs(on.x) - 1.9)));
             float dirt = smoothstep(0.62, 0.98, part * 0.95 + (a.r - 0.5) * 1.1 + (b.r - 0.5) * 0.5);
-            col *= 0.50 + 0.42 * a.g; col *= 1.0 - 0.35 * crack; col *= 1.0 - 0.45 * oil; col *= 1.0 - 0.35 * tyre; col = mix(col, vec3(0.125, 0.10, 0.06) * (0.7 + 0.6 * b.r), dirt * 0.92); sheen = -0.18 * oil;
+            col *= 0.50 + 0.42 * a.g; col *= 1.0 - 0.35 * crack; col *= 1.0 - 0.45 * oil; col *= 1.0 - 0.35 * tyre; col = mix(col, vec3(0.125, 0.10, 0.06) * (0.7 + 0.6 * b.r), dirt * 0.92 * (1.0 - snowy)); col = mix(col, vec3(0.50, 0.53, 0.58), snowy * smoothstep(0.35, 0.6, part * 0.4 + a.r * 0.8)); sheen = -0.18 * oil;
           } else if (kind > 1.5) {      // earth
             float edge = part + (b.r - 0.5) * 0.8 + (a.g - 0.5) * 0.7; if (part > 0.02 && edge > 0.74) discard;
             float rut = (1.0 - smoothstep(0.16, 0.42 + px, abs(abs(vBody.x + 1.6 * sin(vBody.z * 0.06)) - 1.55))) * step(0.0, vBody.z);
-            col = mix(vec3(0.115, 0.088, 0.052), vec3(0.19, 0.155, 0.10), smoothstep(0.3, 0.7, a.r * 0.6 + b.g * 0.4)); col = mix(col, mix(vec3(0.105, 0.112, 0.045), vec3(0.062, 0.078, 0.028), b.r), smoothstep(0.50, 0.62, a.g * 0.5 + part * 0.75 + (b.g - 0.5) * 0.5)); col *= 1.0 - 0.45 * rut;
+            col = mix(vec3(0.115, 0.088, 0.052), vec3(0.19, 0.155, 0.10), smoothstep(0.3, 0.7, a.r * 0.6 + b.g * 0.4)); col = mix(col, mix(vec3(0.105, 0.112, 0.045), vec3(0.062, 0.078, 0.028), b.r), smoothstep(0.50, 0.62, a.g * 0.5 + part * 0.75 + (b.g - 0.5) * 0.5)); col *= 1.0 - 0.45 * rut; col = mix(col, vec3(0.50, 0.53, 0.58) * (0.85 + 0.3 * b.r), snowy * (0.92 - 0.4 * rut)) * charred;
             swells = clamp(1.4 - px * 2.0, 0.0, 1.0) * (b.r * 0.16 + a.g * 0.3);
           } else if (kind > 0.5) {      // a net: scraps of cloth on string, two colours of them, light through the holes
-            vec4 c = texture2D(uGrit, vBody.xz * 0.37 + y * 0.23), d = texture2D(uGrit, vBody.xz * 0.05 + 0.6); float hole = clamp(1.25 - px * 2.4, 0.0, 1.0); if (c.g < 0.30 + 0.165 * hole && hole > 0.05) discard;
-            col = mix(vec3(0.05, 0.062, 0.028), vec3(0.135, 0.118, 0.062), smoothstep(0.46, 0.54, d.r)); col *= 0.62 + 0.8 * c.r; swells = c.r * 0.25 * hole; sheen = 0.15;
+            vec4 c = texture2D(uGrit, on * 0.37 + 0.23), d = texture2D(uGrit, vBody.xz * 0.05 + 0.6); float hole = clamp(1.25 - px * 2.4, 0.0, 1.0); if (c.g < 0.30 + 0.165 * hole && hole > 0.05) discard;
+            col = mix(vec3(0.05, 0.062, 0.028), vec3(0.135, 0.118, 0.062), smoothstep(0.46, 0.54, d.r)); col *= 0.62 + 0.8 * c.r; col = mix(col, vec3(0.42, 0.44, 0.46) * (0.6 + 0.8 * c.r), snowy) * charred; swells = c.r * 0.25 * hole; sheen = 0.15;
           } else {      // painted steel: chipped, streaked with rain, dusty toward the ground
             vec4 run = texture2D(uGrit, vec2(on.x * 0.29, flat0 ? on.y * 0.1 : y * 0.028)); float olive = step(vPaint.r * 1.02, vPaint.g) * step(vPaint.b * 1.2, vPaint.g), patch0 = smoothstep(0.48, 0.52, texture2D(uGrit, vBody.xz * 0.045 + vec2(y * 0.05, 0.2)).r);
             col = mix(col, vec3(0.145, 0.125, 0.075), olive * patch0 * 0.8); col *= 0.74 + 0.50 * a.r; col *= 1.0 - 0.38 * smoothstep(0.5, 0.75, run.g); float chip = smoothstep(0.62, 0.71, b.r * 0.62 + run.r * 0.42) * smoothstep(0.03, 0.07, vPaint.g); col = mix(col, vec3(0.12, 0.06, 0.034), chip * 0.55);
