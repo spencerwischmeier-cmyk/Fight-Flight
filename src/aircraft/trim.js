@@ -5,6 +5,7 @@
 //   housing(...)    a long fairing on the back that ends bluntly: a braking parachute's box, a warning set
 //   conduit(...)    a flat raised run along a back or a boom with its lids (their joints are ink)
 //   dispenser(...)  a block of flare tubes, flush with the skin: ink alone, no triangles
+//   hatches(...)    a pair of saw-toothed hatches, one a side: ink alone
 import * as K from '../airframe-kit.js';
 const { lerp } = K;
 
@@ -41,3 +42,5 @@ export function dispenser({ x, z, nx = 3, nz = 6, cell = 0.055, up = 1 }) {
   for (let i = 1; i < nz; i++) lines.push({ uv: [uv(x, z + i * cell), uv(X, z + i * cell)], w: 0.013, kind: 'edge' });
   return K.inked(lines);
 }
+// Each [x0, x1, z0, z1], drawn on both sides of a back (`up` 1) or a belly.
+export const hatches = (list, up = 1) => K.inked(list.flatMap(([x0, x1, z0, z1]) => [1, -1].flatMap(s => K.sawn({ x0: s * x0, x1: s * x1, z0, z1, teeth: Math.max(2, Math.round((x1 - x0) / 0.16)), deep: 0.07, uv: up > 0 ? K.uvTop : K.uvBottom }))));

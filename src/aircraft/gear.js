@@ -418,6 +418,7 @@ export function* gearSteps(id, shape) {
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
       const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, open: 84 * DEG });
       const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0, z1: b.z1, skinY: sk, edge, hinge: d.hinge.origin })]);
+      if (side === 'L') ribbed.userData.gaps = K.sawn({ ...b, uv: K.uvBottom, teeth: b.x1 - b.x0 > 0.8 ? 6 : 4, mid: true });      // (where the shut doors meet the skin, for the painter: saw teeth before and behind)
       mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
   }

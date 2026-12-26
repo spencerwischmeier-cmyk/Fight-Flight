@@ -7,6 +7,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { hatches } from './trim.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
@@ -78,6 +79,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: 0.6, r: 0.5, out: 0.6, fine: 0.6, K: Kc, uvUp: top, uvDown: bottom }));      // the soft join where the wing grows out of the body
     keep('elevon' + side, panel(far ? [KINK_X, 5.6] : [KINK_X, 4.6, 5.6], ELEVON, 0.72), { pitch: -18 * DEG, roll: -15 * DEG * s, max: 30 * DEG });
+    if (!far && !K.GRADE.plain && s > 0) dark.push(hatches([[0.42, 1.05, 2.5, 3.5], [1.75, 2.35, -0.4, 0.75], [2.7, 3.15, 0.4, 1.3]]), hatches([[1.6, 2.2, -0.6, 0.8]], -1));      // (round 16: lids with saw teeth, the painter's)
     const tip = panel(far ? [5.6, TIP_X] : [5.6, 6.3, ...tipSpans(TIP_X, 0.13)], SPLIT, 0.58);
     skin.push(...tip.fixed);
     if (tip.moving) {

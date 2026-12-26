@@ -113,6 +113,12 @@ export function inked(lines) {
 }
 // The line round a grid of points on the skin.
 export const rimLine = (rows, uvFn, w = 0.018) => { const R = rows.length - 1, C = rows[0].length - 1, p = [...rows[0], ...rows.slice(1).map(r => r[C]), ...rows[R].slice(0, C).reverse(), ...rows.slice(1, R).reverse().map(r => r[0]), rows[0][0]]; return { uv: p.map(q => uvFn(...q)), w, kind: 'edge' }; };
+// A panel's outline whose front and rear edges are saw teeth, as on an aircraft that hides from radar: `deep` metres from tip to root. `mid`: a line down its
+// middle as well (two doors that meet there). Gives lines for `inked` or for a piece's own `userData.gaps`.
+export function sawn({ x0, x1, z0, z1, teeth = 4, deep = 0.09, uv, w = 0.018, mid = false }) {
+  const edge = (z, way) => Array.from({ length: teeth * 2 + 1 }, (_, i) => { const t = i / teeth / 2; return uv(lerp(x0, x1, way > 0 ? t : 1 - t), z + (i % 2 ? -deep : 0) * way); }), a = edge(z0 + deep, 1), b = edge(z1 - deep, -1);
+  return [{ uv: [...a, ...b, a[0]], w, kind: 'edge' }, ...(mid ? [{ uv: [uv((x0 + x1) / 2, z0 + deep * (teeth % 2 ? 0 : 1)), uv((x0 + x1) / 2, z1 - deep * (teeth % 2 ? 0 : 1))], w, kind: 'edge' }] : [])];
+}
 // A ready-made shape (ball, box, tube) pointed at one spot of the paint sheet.
 export const flat = (geo, u = 0.985, v = 0.985) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u, v); return geo; };
 
