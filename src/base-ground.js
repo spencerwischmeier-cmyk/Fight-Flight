@@ -376,7 +376,7 @@ export const GROUND_MAIN = /* glsl */`
       if (uFine > 0.5 && apron > 0.5 && b.y < -104.0) {
         vec2 p1 = (b - vec2(97.0, -140.0)) / vec2(9.0, 4.5), p2 = (b - vec2(-121.0, -141.5)) / vec2(12.0, 4.0), p3 = (b - vec2(-186.0, -120.5)) / vec2(6.0, 3.5), p4 = (b - vec2(43.0, -124.0)) / vec2(5.0, 3.0);
         float wash = max(max(exp(-dot(p1, p1)), exp(-dot(p2, p2))), max(exp(-dot(p3, p3)), exp(-dot(p4, p4))));
-        wetG = max(wetG, 0.85 * smoothstep(0.30, 0.62, wash + 0.7 * (patchy - 0.5) + 0.35 * (grain - 0.5)));
+        wetG = max(wetG, 0.74 * smoothstep(0.26, 0.92, wash + 0.6 * (patchy - 0.5) + 0.55 * (grain - 0.5) + 0.12 * (blades - 0.5)));      // (it dries from its edge inwards, in blotches: cut out sharp it was a shadow of nothing)
       }
       if (wetG > 0.003) {
         // water: a film over everything, standing in the hollows, along the joints and in the wheels' ways
