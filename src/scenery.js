@@ -306,8 +306,9 @@ void main() {
   // the chip's own filter: with one size for both ways they were drawn out into fur across the line of sight)
   vec2 laid = p, sunLaid = uSunAz; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); vec2 goX = goX3.xz, goY = goY3.xz;
   if (vNormal.y < 0.74) {
-    bool east = abs(vNormal.x) > abs(vNormal.z); laid = vec2(east ? p.y : p.x, vWorld.y); sunLaid = vec2(east ? uSunAz.y : uSunAz.x, uSunDir.y);
-    goX = vec2(east ? goX3.z : goX3.x, goX3.y); goY = vec2(east ? goY3.z : goY3.x, goY3.y);
+    // (with 0.41 of the way downhill in it, so that a slope of 45 degrees is as long as it is: see ROCK in land-worn.js)
+    bool east = abs(vNormal.x) > abs(vNormal.z); vec2 falls = 0.41 * (east ? vec2(sign(vNormal.x), 0.0) : vec2(0.0, sign(vNormal.z))); laid = vec2(east ? p.y : p.x, vWorld.y - dot(p, falls)); sunLaid = vec2(east ? uSunAz.y : uSunAz.x, uSunDir.y - dot(uSunAz, falls));
+    goX = vec2(east ? goX3.z : goX3.x, goX3.y - dot(goX3.xz, falls)); goY = vec2(east ? goY3.z : goY3.x, goY3.y - dot(goY3.xz, falls));
   }
   if (uPlain > 0.5) { goX = vec2(metres, 0.0); goY = vec2(0.0, metres); goX3 = vec3(metres, 0.0, 0.0); goY3 = vec3(0.0, metres, metres); }
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, log2(metres * 6.2)).g;
