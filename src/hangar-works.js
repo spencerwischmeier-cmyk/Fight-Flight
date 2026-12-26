@@ -16,7 +16,7 @@ export const WORKS = [
   { id: 'flap', name: 'Flaps', on: 'Flaps and slats out', off: 'Flaps and slats in', by: 'flap', ask: { flap: 1 }, sound: 'gearDown' },
   { id: 'brake', name: 'Brake', on: 'Air brake out', off: 'Air brake in', by: 'brake', ask: { brake: 1 }, sound: 'brakeOut' },
   { id: 'sweep', name: 'Wings', on: 'Wings swept', off: 'Wings spread', by: 'sweep', ask: { sweep: 1 }, sound: 'gearDown',
-    own: { sj50: { name: 'Wing', on: 'Wing askew', off: 'Wing square across' }, hd90: { name: 'Tips', on: 'Wingtips down', off: 'Wingtips level' } } },
+    own: { hd90: { name: 'Tips', on: 'Wingtips down', off: 'Wingtips level' } } },
   { id: 'fold', name: 'Fold', on: 'Wings folded, to fit in a bay', off: 'Wings spread', by: 'fold', ask: { fold: 1 }, sound: 'gearDown' },
   { id: 'stick', name: 'Stick', on: 'Stick and pedals, all the way round', off: 'Stick in the middle', runs: 6, sound: 'switch' },
   { id: 'burner', name: 'Burner', on: 'Afterburner', off: 'Engines off', runs: 2.2, ask: { thrust: 1 }, sound: 'burnerLight', last: 'burnerOff' },
