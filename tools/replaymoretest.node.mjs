@@ -123,6 +123,9 @@ const alive = C => C.tracers.items.filter(t => t.alive && !t.dim && (t.foe || t.
     while (reel.step(dt)) { reel.run(); reel.look(camera, aspect); if (reel.view !== 'edge') continue; let lo = 9, hi = -9; for (const z of [-model.size.length / 2, model.size.length / 2]) for (const x of [-model.size.span / 2, model.size.span / 2]) { const p = new THREE.Vector3(x, 0, z).applyQuaternion(flight.quat).add(flight.pos).project(camera); lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); } small = Math.min(small, (hi - lo) / 2); large = Math.max(large, (hi - lo) / 2); centre = Math.max(centre, Math.abs(lo + hi) / 2); }
     check(`well in the picture, ${name}`, small > 0.08 && large < 0.98 && centre < 0.12, `${(small * 100).toFixed(0)} to ${(large * 100).toFixed(0)} % of its width`);
   }
+  { const spawn = combat._spawn, hadW = jet.model?.anchors?.gear?.length; let burn = 0, late = 0; reel.start(); reel._seek(tape.touch - 0.5);      // (the tyres burn on for half a moment after the touch, as in the landing itself)
+    combat._spawn = function (k, ...a) { if (k === 'puff' && reel.t > tape.touch + 0.06) { if (reel.t < tape.touch + 0.5) burn++; else late++; } return spawn.call(this, k, ...a); };
+    while (reel.step(dt) && reel.t < tape.touch + 0.9) reel.run(); delete combat._spawn; if (combat._spawn !== spawn) combat._spawn = spawn; reel.stop(); check('two trails off the tyres after the touch, then no more', burn >= 12 && burn < 40 && late === 0, `${burn} puffs, then ${late}, ${hadW} wheels`); }
   check('and everything is put back', flight.gear === 0 && jet.inputs.g === 0 && !reel.on);
   reel.start(); reel.next(); check('Next goes to the runway', Math.abs(reel.t - (tape.touch - 5)) < 0.2 && reel.view === 'edge', `${(tape.touch - reel.t).toFixed(1)} s before`); reel.stop();
 }

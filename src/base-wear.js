@@ -10,6 +10,7 @@
 import { RIDE_PARS, WEAR_RIDE, RIDE_PEEK, RIDE_LOOK_IN } from './base-ride-look.js';
 
 export const WEAR_PARS = /* glsl */`
+uniform float uWetGround;
 #ifdef MOVES
 ${RIDE_PARS}#endif
 float cast1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -109,6 +110,10 @@ export const WEAR_PEEK = /* glsl */`
 #endif
 `;
 export const WEAR_LOOK_IN = /* glsl */`
+  if (uWetGround > 0.0 && indoors < 0.5) {                   // rain: all that stands outdoors is darker, and a film on it mirrors the sky, most on what lies flat, least on cloth
+    float wet7 = uWetGround * smoothstep(0.15, 0.60, vShade.y);
+    col *= 1.0 - 0.30 * wet7 * (1.0 - gloss); gloss = max(gloss, wet7 * (code == 0.0 ? 0.22 : 0.92) * (0.32 + 0.68 * smoothstep(0.25, 0.95, Ng.y)));
+  }
   if (peek > 0.0) col = mix(col, roomSeen(peekAt.xy, peekWay, peekAt.zw, peekLit * (0.05 + uLamps) * 0.36, amb * 0.8), peek);
 ${RIDE_LOOK_IN}`;
 

@@ -17,7 +17,8 @@ function loadPictures() {
   }, undefined, () => {});
 }
 export const GALE = { value: 0.62 };                         // how hard the wind blows here, 0 to 1.3 (base-ground.js sets it by the sky; the windsocks show it)
-export const yardLook = field => ({ ...pictures, uFieldAt: { value: new THREE.Vector4(field.x, field.z, field.ax, field.az) }, uFieldY: { value: field.height }, uGaleHere: GALE });
+export const WET = { value: 0 };                             // how wet everything is, 0 to 1 (base-ground.js: wet in half a minute, dry in three)
+export const yardLook = field => ({ ...pictures, uFieldAt: { value: new THREE.Vector4(field.x, field.z, field.ax, field.az) }, uFieldY: { value: field.height }, uGaleHere: GALE, uWetGround: WET });
 
 // A soft dark patch under each thing, and with the sun up a streak away from it; they go where the things go.
 export const SHADE_VERT = /* glsl */`

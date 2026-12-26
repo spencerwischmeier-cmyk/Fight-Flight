@@ -62,8 +62,8 @@ export function wheelSmoke(C, f, wheels, front, k = 1) {
 }
 
 // While the tyres are still catching up with the ground (0.45 s) they burn on: small puffs at each main wheel, thinner and thinner, that he leaves
-// behind him as two trails growing out of the first cloud. `k`: 1 as they touch, 0 as they roll freely.
-function tyreTrail(C, f, wheels, k) {
+// behind him as two trails growing out of the first cloud. `k`: 1 as they touch, 0 as they roll freely. (The replay uses it too.)
+export function tyreTrail(C, f, wheels, k) {
   let z = Infinity; for (const w of wheels) z = Math.min(z, w.z ?? w[2]);
   for (const w of wheels) {
     const wz = w.z ?? w[2]; if (wz < z + 0.8) continue;
