@@ -58,8 +58,9 @@ function picture(name, hour, cam, meshes) {
 }
 const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] ??= { value: v3() }).value.set(x, y, z); s('uSmoke', ...K.a.map((a, i) => a * 3.2 + K.e[i] * 0.085)); s('uSmokeSun', ...K.e.map(x => x * 0.105)); s('uSmokeSky', ...K.a.map(x => x * 3.2)); s('uHaze', ...K.low); far.uFireK = { value: 0.48 + 0.52 * Math.min(1, (0.3 * K.e[0] + 0.6 * K.e[1] + 0.1 * K.e[2]) / 13) }; far.uHazeB = { value: 1.2e-5 }; far.uVeilRes = { value: new THREE.Vector2(W, H) }; far.uCloudTex = { value: null }; far.uCloudDist = { value: null }; return far; };
 // One fight, watched from `eye` toward what `begin` gives back (a place, or a function that says where it is now); `at`: the seconds at which it is drawn.
-export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3 }) {
-  seed(dice); const F = setup('normal', [0, y, 0]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
+// (z: where the player begins. The world is a ring, and at 0 it has gone round by the third frame: a blast by the camera is six kilometres and more from him, and small)
+export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3, z = 0 }) {
+  seed(dice); const F = setup('normal', [0, y, z]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
   for (const m of [c.sprites, c.ribbons, c.trails, c.scars, c.scars.bodies]) { m.mesh.material.uniforms = { ...m.mesh.material.uniforms, ...far, uNoise: { value: noise } }; }
   c.lights = hour !== 'noon'; const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 60000), p = v3(); let where = null, k = 0;
   for (let i = 0; k < at.length && i < 60 * 120; i++) {
@@ -72,10 +73,10 @@ export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low
   }
 }
 const S = {
-  burst: () => fight('burst', { at: [0.1, 0.3, 0.7, 1.5, 3, 6], begin: (F, c, f) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
-  back: () => fight('against the sun', { hour: 'back', at: [0.3, 1.5, 3.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
-  dusk: () => fight('dusk', { hour: 'dusk', at: [0.2, 0.7, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
-  night: () => fight('night', { hour: 'night', at: [0.2, 0.8, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  burst: () => fight('burst', { z: 4000, at: [0.05, 0.12, 0.3, 0.7, 1.5, 3, 6], begin: (F, c, f) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  back: () => fight('against the sun', { z: 4000, hour: 'back', at: [0.3, 1.5, 3.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  dusk: () => fight('dusk', { z: 4000, hour: 'dusk', at: [0.2, 0.7, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  night: () => fight('night', { z: 4000, hour: 'night', at: [0.2, 0.8, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
   // light on smoke: a second blast beside the smoke of a first; a burning depot under an old column; a missile's own trail
   lit: () => { for (const hour of ['dusk', 'night', 'noon']) fight('two', { hour, at: [3.12, 3.35, 3.9], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.2); return p; }, each: (F, c, i) => { if (i === 185) c.explode(v3(62, 1520, -400), 1.2); } }); },
   column: () => { for (const [hour, back, at] of [['noon', 1500, [20, 60, 119]], ['dusk', 1500, [60]], ['night', 900, [60]], ['noon', 9000, [90]]]) fight('column ' + back, { hour, at, y: 400, back, low: back > 5000 ? -300 : -120, fov: back > 5000 ? 20 : 52, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); c.scars.columns.add(v3(0, 4, -500), 1, 90);  return v3(120, 280, -500); }, each: (F, c, i) => { const s = c.scars.items[0]; if (s.on) { s.life = 300; s.size = 60; } } }); },
@@ -91,8 +92,8 @@ const S = {
   slick: () => { for (const hour of ['noon', 'dusk']) fight('slick', { hour, at: [1.5, 4, 10], y: 400, back: 95, low: -60, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0, 34, 1); return v3(0, 4, -500); } }); },
   burnt: () => fight('burnt ground', { at: [3, 100], y: 400, back: 60, low: -55, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 0.7, 130); c.scars.add(v3(45, 4, -500), 0.5, 9, 0, 130); return v3(12, 4, -500); } }),
   launch: () => { for (const hour of ['night', 'dusk']) fight('launch', { hour, at: [0.5, 1.0], back: 120, low: 10, begin: (F, c) => { c.ground = null; c._launch(v3(-160, 1500, -400), v3(1, 0.1, -0.3).normalize(), 330, null, true); return v3(60, 1530, -440); } }); },
-  sea: () => fight('into the sea', { at: [0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
-  land: () => fight('burning ground', { at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
+  sea: () => fight('into the sea', { z: 4000, at: [0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
+  land: () => fight('burning ground', { z: 4000, at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
   fires: () => { for (const hour of ['dusk', 'night', 'noon']) fight('fire', { hour, at: [6], y: 400, back: 90, low: -14, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); return v3(0, 22, -500); } }); },
   trail: () => { for (const [n, h, t] of [['trail', 'noon', [0.8, 2.5, 5, 8]], ['trail against the sun', 'back', [3]], ['trail at dusk', 'dusk', [2.5]]]) fight(n, { hour: h, at: t, back: 260, low: 40, begin: (F, c) => { c.ground = null; c._launch(v3(-700, 1500, -400), v3(1, 0.1, 0).normalize(), 330, null, true); return v3(0, 1530, -400); } }); },
   chase: () => fight('own missile', { at: [0.5, 1.2, 2.5], back: 14, low: -3, begin: (F, c, f) => { const p = f.pos, d = f.forward.clone(); c._launch(p.clone().addScaledVector(f.right, 3), d, 320, null, true); return () => f.pos.clone(); } }),

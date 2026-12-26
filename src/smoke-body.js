@@ -30,7 +30,7 @@ export class Bodies {
       // aSize: half its width at the foot, what it gains on the way up, how pale, how much fire there is in its foot. aGo: the wind (x, z), how much smoke there is, how big its fire is. aLay: the height of the ground there and how it slopes (x, z)
       vertexShader: /* glsl */`
         attribute vec4 aFoot, aTime, aSize, aGo, aLay; uniform float uHazeB; uniform vec3 uSunDir;
-        varying vec4 vAt, vHow, vEnd; varying vec3 vSun, vUp, vLeft, vFire, vWay; varying float vDist;
+        varying vec4 vAt, vHow, vEnd; varying vec3 vSun, vUp, vLeft, vFire, vWay; varying float vDist, vHead;
         ${AIR_GLSL}${FIRELIGHT_PARS}
         vec3 way(float u) {
           float t = u * aTime.z, ph = 17.0 * (aTime.x - t) / aTime.z + aFoot.w * 40.0, A = (aSize.x + aSize.y) * 0.30 * (0.03 + u);
@@ -49,9 +49,9 @@ export class Bodies {
           // how the picture lies on it: it goes up with the smoke, and is taken twice as large each time the smoke has grown to twice the width
           float V0 = aTime.w * 1.55 / aTime.z, rate = V0 / (3.4 * (aSize.x + 0.12 * aSize.y)), M = V / rate;
           vAt = vec4(position.x, position.x * w / M, tau * rate, clamp(log2(3.4 * w * max(f, 0.3) / M), 0.0, 6.0));
-          float left = pow(max(1.0 - u, 0.0), 0.95), young = smoothstep(0.0, 0.05 * aTime.z, tau), over = clamp((aTime.y - tau) / min(25.0, 0.4 * aTime.z) + 0.1, 0.0, 1.0);
+          vHead = tau * V / w; float left = pow(max(1.0 - u, 0.0), 0.95), over = clamp((aTime.y - tau) / min(25.0, 0.4 * aTime.z) + 0.1, 0.0, 1.0);
           float near = clamp((vDist / w - 0.8) * 0.8, 0.0, 1.0);          // (flown through, it thins out before it fills the picture)
-          vHow = vec4(aGo.z * young * over * near * smoothstep(0.08, 0.40, f), u, aSize.z, left);
+          vHow = vec4(aGo.z * over * near * smoothstep(0.08, 0.40, f), u, aSize.z, left);
           float high = p.y - (aLay.x + dot(aLay.yz, p.xz - aFoot.xz));
           vEnd = vec4(high / (0.35 * w), aSize.w * exp(-(p.y - aFoot.y) / (9.0 * aGo.w)), aFoot.w, 0.45 + 0.55 * f);
           vSun = vec3(dot(uSunDir, side), dot(uSunDir, along), dot(uSunDir, face)); vUp = vec3(side.y, along.y, face.y);
@@ -61,7 +61,7 @@ export class Bodies {
         }`,
       fragmentShader: /* glsl */`
         uniform sampler2D uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; uniform float uFireK;
-        varying vec4 vAt, vHow, vEnd; varying vec3 vSun, vUp, vLeft, vFire, vWay; varying float vDist;
+        varying vec4 vAt, vHow, vEnd; varying vec3 vSun, vUp, vLeft, vFire, vWay; varying float vDist, vHead;
         ${FAR_PARS}
         vec4 boil(vec2 p, vec2 gx, vec2 gy, float L, float f, float s) {
           float k = exp2(-L) * s; vec4 t = textureGrad(uBoil, p * k + vec2(0.37, 0.61) * L + vEnd.z * 3.0, gx * k, gy * k);
@@ -69,13 +69,13 @@ export class Bodies {
           return t;
         }
         void main() {
-          float dens = vHow.x; if (dens < 0.02) discard;
+          float dens = vHow.x; if (dens < 0.02 || vHead < -0.6) discard;
           float c = vAt.x, u = vHow.y, L = floor(vAt.w), f = smoothstep(0.15, 0.85, vAt.w - L), px = fwidth(c); vec2 p = vAt.yz, gx = dFdx(p), gy = dFdy(p);
           vec4 A = boil(p, gx, gy, L, f, 1.0), B = px < 0.07 ? boil(p + (A.rg - 0.5) * 0.10, gx, gy, L, f, 3.7) : vec4(0.50196, 0.50196, 0.5, 0.46); float fine = 1.0 - smoothstep(0.03, 0.07, px); B = mix(vec4(0.50196, 0.50196, 0.5, 0.46), B, fine);
           float h = A.a * 0.72 + B.a * 0.28, old = 1.0 - vHow.w, m = A.b + (B.b - 0.5) * 0.55; vec2 lean = (A.rg - 0.50196) * 2.0 + (B.rg - 0.50196) * 1.1;
           // how far inside it we are: out to where its bulges stand; the older the more of it is holes, and the softer
-          float in1 = 0.70 - abs(c) + (h - 0.46) * (0.62 + 0.5 * old) - old * old * (0.30 + 0.75 * (0.62 - h)), soft = 0.09 + 0.55 * old * old + 0.10 * old;
-          float a = smoothstep(0.0, soft, in1 - (1.0 - dens) * 0.35) * (1.0 - 0.75 * old * old) * smoothstep(0.0, 0.12, vHow.w) * (0.35 + 0.65 * dens) * smoothstep(-0.1, 1.0, vEnd.x + (h - 0.5)); a = min(a, 0.985);
+          float in1 = 0.70 - abs(c) + (h - 0.46) * (0.62 + 0.5 * old) - old * old * (0.30 + 0.75 * (0.62 - h)), head = vHead * 0.8 - 1.0 + sqrt(max(1.0 - c * c, 0.0)) + (h - 0.46) * 0.9, soft = 0.09 + 0.55 * old * old + 0.10 * old;
+          float a = smoothstep(0.0, soft, min(in1, head) - (1.0 - dens) * 0.35) * (1.0 - 0.75 * old * old) * smoothstep(0.0, 0.12, vHow.w) * (0.35 + 0.65 * dens) * smoothstep(-0.1, 1.0, vEnd.x + (h - 0.5)); a = min(a, 0.985);
           if (a < 0.004) discard;
           // the light: on the whole of it, round as it is, and on each bulge
           float x = clamp(c / 0.86, -1.0, 1.0), z = sqrt(max(1.0 - x * x, 0.0)), body = clamp(0.42 + 0.72 * (x * vSun.x + z * vSun.z + 0.25 * vSun.y), 0.06, 1.0), rim = max(-vSun.z, 0.0);
