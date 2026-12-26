@@ -131,7 +131,7 @@ export class Sprites {
             float gone = max(1.0 - vCol.a, -vCell.w * 0.62), dust = max(vCell.w, 0.0); if (vCell.z < 1.5 && gone > 0.18) { t = mix(t, texture2D(uPuffs, (vCell.xy + vec2(0.0, 1.0) + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25), 0.9 * smoothstep(0.18, 0.62, gone)); m = t.b; }
             // (close by a lump of 256 points is a blur: there it has the face of the great columns, bulges of a metre or two)
             if (fine > 0.0) { vec4 B = textureGrad(uBoil, vec2(q.x, -q.y) * 0.62 + vCell.x * 0.31 + vHow.z, qx * 0.62, qy * 0.62); m = max(m + (B.b - 0.5) * 0.55 * fine, 0.02); t.rg += (B.rg - 0.50196) * 0.62 * fine; t.a = clamp(t.a + (B.a - 0.46) * 0.5 * fine * smoothstep(0.0, 0.2, t.a) * (1.0 - t.a), 0.0, 1.0); }
-            float field = t.a * mix(1.0, 0.40 + 0.95 * n.y * (0.55 + 0.9 * m), min(1.0, gone * 1.5)), edge = gone * 0.52; a = smoothstep(edge, edge + (vCell.z < 1.5 ? 0.36 + 0.5 * gone : 0.75), field) * (0.4 + 0.6 * vCol.a) * smoothstep(-0.05, 0.30, vHow.w);
+            float field = t.a * mix(1.0, 0.40 + 0.95 * n.y * (0.55 + 0.9 * m), min(1.0, gone * 1.5)), edge = gone * (vCell.z < 1.5 ? 0.66 : 0.52); a = smoothstep(edge, edge + (vCell.z < 1.5 ? 0.36 + 0.42 * gone : 0.75), field) * (0.4 + 0.6 * vCol.a) * smoothstep(-0.05, 0.30, vHow.w);
             if (a < 0.004 && vCol.r < 0.01) discard;          // (nothing to see, and the cloud need not be asked)
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim

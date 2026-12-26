@@ -90,7 +90,11 @@ export class Scars {
   }
   // The ring that runs out from a great blast close over the water or the ground. It takes a free place or none.
   ring(pos, land, size) {
-    if (!this.items.some(x => !x.on)) return; const s = this.add(pos, land, size, 0, 0.9); if (s) s.ring = land > 0 ? 3 : 4;
+    if (!this.items.some(x => !x.on)) return;
+    if (land > 0) size *= 0.6;
+    const s = this.add(pos, land, size, 0, 0.9), G = this.C.ground; if (!s) return; s.ring = land > 0 ? 3 : 4;
+    // (it is a flat patch: where the ground is not as flat as that, or the coast is near, there is none)
+    if (G) for (let i = 0; i < 6; i++) { const a = i * 1.047, x = Math.cos(a) * size * 0.75, z = Math.sin(a) * size * 0.75, y = Math.max(0, G(pos.x + x, pos.z + z)), up = Math.sqrt(Math.max(0.2, 1 - s.nx * s.nx - s.nz * s.nz)); if (Math.abs(y - Math.max(0, land) + (s.nx * x + s.nz * z) / up) > 5) { s.on = false; return; } }
   }
   draw(now, warm) {
     let n = 0; const A = this.aAt, H = this.aHow, U = this.aUp;
