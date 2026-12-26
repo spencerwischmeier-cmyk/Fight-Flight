@@ -19,7 +19,7 @@ import { SHAPES, shapeOf, shapeHere, wantShape } from './shapes.js';
 import { cockpitSteps } from './cockpits.js';
 import { gearSteps } from './gear.js';
 import { GRADE } from '../airframe-kit.js';
-import { onSheet } from './sheet.js';
+import { onSheet, sheetPoint } from './sheet.js';
 import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
@@ -144,6 +144,8 @@ function tidy(id, raw, entry, source) {
   // (a rail inside a weapon bay says `bay: true`, and `leave` is where its missile is let go, below the doors)
   const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; if (v && p.bay) { v.bay = true; v.leave = v3(p.leave); } return v; } return v3(p); };
   if (raw.paint?.k) for (const g of [parts.skin, ...movers.filter(m => m.material === 'skin').map(m => m.geo)]) onSheet(g, raw.paint.k);      // (a small aircraft painted larger than life: sheet.js)
+  // (where the kit cut a control surface: its hinge line and its two ends on the paint sheet, for the painter: [{ uv: [[u, v], ...], w (metres), kind }])
+  const K1 = raw.paint?.k ?? 1, gaps = [parts.skin, ...movers.map(m => m.geo)].flatMap(g => g?.userData.gaps ?? []).map(l => ({ ...l, uv: l.uv.map(p => sheetPoint(p, K1)), w: l.w * K1 }));
   const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
   for (const g of discs) count += triangles(g);
   const A = raw.anchors ?? {};
@@ -174,7 +176,7 @@ function tidy(id, raw, entry, source) {
   const size = box.getSize(new THREE.Vector3());
   return {
     id, name: entry.name, source, parts, discs, movers, moverByName: byName, anchors, materials,
-    paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '' },
+    paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '', ...(gaps.length && { gaps }) },
     sweepAt: raw.sweepAt ?? SWEEP_AT[id] ?? null,
     size: { span: size.x, height: size.y, length: size.z, box },
     triangles: count,

@@ -83,8 +83,8 @@ export function* steps({ far = false } = {}) {
     if (tip.moving) {
       tip.moving.dispose(); dark.push(...tip.dark);
       // the same piece of trailing edge as two half-shells on the one hinge, shut at rest
-      const sts = [SPLIT.a + 0.014, lerp(SPLIT.a, SPLIT.b, 1 / 3), lerp(SPLIT.a, SPLIT.b, 2 / 3), SPLIT.b - 0.014].map(wingAt(s));
-      const from = st => 1 - 0.58 / K.chordOf(st) + 0.014 / K.chordOf(st);
+      const sts = [SPLIT.a - 0.002, lerp(SPLIT.a, SPLIT.b, 1 / 3), lerp(SPLIT.a, SPLIT.b, 2 / 3), SPLIT.b + 0.002].map(wingAt(s));
+      const from = st => 1 - 0.58 / K.chordOf(st);
       for (const [name, half, uv] of [['splitUp', 1, top], ['splitDown', -1, bottom]]) {
         const g = K.halfFoil(sts, [0, 1, 0], uv, from, half);
         g.translate(-tip.hinge.origin.x, -tip.hinge.origin.y, -tip.hinge.origin.z);

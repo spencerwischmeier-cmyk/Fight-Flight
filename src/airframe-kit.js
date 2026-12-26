@@ -79,8 +79,9 @@ export function merge(list) {
   for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
   const neck = list.every(g => g.attributes.neck) ? new Float32Array(nv * 3) : null;          // (two pilots put together keep each their own neck)
-  let ov = 0, oi = 0;
+  let ov = 0, oi = 0; const gaps = [];
   for (const g of list) {
+    if (g.userData.gaps) gaps.push(...g.userData.gaps);
     neck?.set(g.attributes.neck.array, ov * 3);
     pos.set(g.attributes.position.array, ov * 3);
     nor.set(g.attributes.normal.array, ov * 3);
@@ -96,6 +97,7 @@ export function merge(list) {
   out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   if (neck) out.setAttribute('neck', new THREE.BufferAttribute(neck, 3));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
+  if (gaps.length) out.userData.gaps = gaps;
   return out;
 }
 // A ready-made shape (ball, box, tube) pointed at one spot of the paint sheet.
@@ -295,7 +297,8 @@ export function cowlJoin({ sign = 1, centre, half, square = 0.35, lean = 0.05, r
 const PEAK = Math.pow(0.375, 0.6) * 0.625;
 export const halfThick = (st, c) => st.t * 0.5 * Math.pow(c, 0.6) * (1 - c) / PEAK;      // at a chord fraction
 export const chordOf = st => Math.hypot(st.te[0] - st.le[0], st.te[1] - st.le[1], st.te[2] - st.le[2]);
-const GAP = 0.024;          // the shadow gap round a control surface (wide enough to be seen as a line, not as dashes, from the chase view)
+const GAP = 0.024;          // how wide the painter draws the line round a control surface (`gapLine`)
+const LAP = 0.002;          // a control surface's ends reach this far into the wing beside it: no slit, whatever the corners round to
 
 // Stations for a straight-tapered panel: s runs in metres from the root chord (0) to the tip chord (span).
 export function taper({ rootLE, rootTE, tipLE, tipTE, span, thick = [0.036, 0.024] }) {
@@ -310,20 +313,13 @@ export function taper({ rootLE, rootTE, tipLE, tipTE, span, thick = [0.036, 0.02
 // The leading edge is welded so light rolls round it; `walls` closes whichever sides were cut.
 export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
   const up = [], down = [];
-  const lip = GRADE.plain ? 0 : walls.lip ?? 0, roll = GRADE.plain ? 0 : walls.roll ?? 0;
   for (const st of sts) {
-    const a = [], b = [], f0 = c0(st), f1 = c1(st), L = chordOf(st);
+    const a = [], b = [], f0 = c0(st), f1 = c1(st);
     const put = (c, h) => { const p = mix3(st.le, st.te, c); a.push([p[0] + nrm[0] * h, p[1] + nrm[1] * h, p[2] + nrm[2] * h]); b.push([p[0] - nrm[0] * h, p[1] - nrm[1] * h, p[2] - nrm[2] * h]); };
-    // (`roll`: the front edge of a control surface is rounded over, not cut square; `lip`: the skin ahead of the gap
-    // rises a few millimetres to its edge and rolls over it, as a shroud does)
-    const r0 = roll && Math.min(roll, 0.6 * halfThick(st, f0)), r1 = lip && Math.min(0.009, 0.5 * halfThick(st, f1)), g0 = f0 + r0 / L, g1 = f1 - r1 / L;
-    if (roll) for (const t of [0, 0.35]) put(f0 + r0 * t / L, halfThick(st, f0) - r0 * (1 - Math.sqrt(1 - (1 - t) ** 2)));
     for (let k = 0; k <= K; k++) {
       const u = k / K, e = f0 > 0 ? u : f1 < 1 ? 1 - Math.cos(Math.PI * u / 2) : 0.5 - 0.5 * Math.cos(Math.PI * u);
-      const c = lerp(g0, g1, e); put(c, halfThick(st, c) + (lip && k === K ? lip : 0));
-      if (lip && k === K - 1) { const q = Math.max(c + 1e-4, g1 - 0.05 / L); put(q, halfThick(st, q)); }
+      const c = lerp(f0, f1, e); put(c, halfThick(st, c));
     }
-    if (lip) put(f1, halfThick(st, f1) + lip - r1);
     up.push(a); down.push(b);
   }
   const E = up[0].length - 1;
@@ -338,14 +334,20 @@ export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
   }
   const n = sts.length - 1, fwd = dir3(sts[0].te, sts[0].le), span = dir3(sts[0].le, sts[n].le);
   const col = (rows, k) => rows.map(r => r[k]);
-  // (a wall is painted like the skin, or 'dark' where it stands in the gap round a control surface: a real gap is dark
-  // from wherever you look into it)
+  // (a wall is painted like the skin, or 'dark' where it stands in the gap round a control surface)
   const paint = w => (w === 'dark' ? DARK_UV : uvUp);
-  // (a rolled front goes on round: its middle stands a little way ahead, dark like the gap it lies in)
-  const bow = roll ? [sts.map((st, r) => mix3(mix3(up[r][0], down[r][0], 0.5), st.le, Math.min(0.5, 0.6 * roll / (c0(st) * chordOf(st)))))] : [];
-  if (walls.front) out.push(surface([col(up, 0), ...bow, col(down, 0)], paint(walls.front), fwd));
+  // (a control surface's `nose` is a half round about its own hinge line, from the top skin forward and down to the bottom one: however
+  // it turns, the skin ahead of it lies on that round and no slit opens. All of it wears the paint of the hinge line itself, which
+  // the painter draws dark: so it shows as a soft dark band, broader as the surface moves, and never as a row of black dots)
+  if (walls.nose) {
+    const at = [], N = GRADE.plain ? 2 : 4;
+    const rows = sts.map((st, r) => { const f = c0(st), h = halfThick(st, f), L = chordOf(st), up0 = uvUp(...up[r][0]); return Array.from({ length: N + 1 }, (_, i) => { const t = Math.PI * i / N, p = mix3(st.le, st.te, f - h * Math.sin(t) / L), y = h * Math.cos(t); at.push(up0); return i === 0 ? up[r][0] : i === N ? down[r][0] : [p[0] + nrm[0] * y, p[1] + nrm[1] * y, p[2] + nrm[2] * y]; }); });
+    let i = 0; const g = surface(rows, () => at[i++] ?? at[0], fwd); out.push(g);
+  }
+  if (walls.front) out.push(surface([col(up, 0), col(down, 0)], paint(walls.front), fwd));
   if (walls.back) out.push(surface([col(up, E), col(down, E)], paint(walls.back), neg3(fwd)));
-  const end = r => (roll ? [[bow[0][r], ...up[r]], [bow[0][r], ...down[r]]] : [up[r], down[r]]);
+  const nose = r => { const st = sts[r], f = c0(st), h = halfThick(st, f); return [0, 0.5].map(t => { const p = mix3(st.le, st.te, f - h * Math.cos(Math.PI * t / 2) / chordOf(st)), y = h * Math.sin(Math.PI * t / 2); return [[p[0] + nrm[0] * y, p[1] + nrm[1] * y, p[2] + nrm[2] * y], [p[0] - nrm[0] * y, p[1] - nrm[1] * y, p[2] - nrm[2] * y]]; }); };
+  const end = r => { if (!walls.nose) return [up[r], down[r]]; const q = nose(r); return [[...q.map(v => v[0]), ...up[r]], [...q.map(v => v[1]), ...down[r]]]; };
   if (walls.first) out.push(surface(end(0), paint(walls.first), neg3(span)));
   if (walls.last) out.push(surface(end(n), paint(walls.last), span));
   return out;
@@ -355,7 +357,10 @@ export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
 // `normal` is the way its upper (or outer) face looks. `cut` = { a, b, frac(station) } takes a control surface out
 // of the trailing edge between spans a and b, hinged at chord fraction frac. Gives back:
 //   fixed   the structure (a list of pieces for the skin)        moving  the control surface, built round its hinge
-//   dark    a strip down in the hinge gap                        hinge   { origin, axis } to place and turn `moving`
+//   dark    (nothing any more: the nose of the surface closes it)  hinge   { origin, axis } to place and turn `moving`
+// Where the hinge line and the two ends lie on the paint sheet is written on `moving` (`userData.gaps`): index.js hands them all
+// to the painter (`paint.gaps`), which draws each as one soft dark line. A line in paint is filtered with the paint: a slit
+// narrower than a dot of the picture, as this was until round 16, comes out as a row of dashes that crawl.
 // Stations that a straight line between their neighbours already gives (to 2 mm) are left out: they would add
 // triangles and change nothing. `more` are points along the chord that must stay in line too (a hinge).
 function needed(list, more = []) {
@@ -375,22 +380,22 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   });
   if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
-  const start = st => frac(st) + gap / chordOf(st);
   const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: 'dark' }),
-    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: 'dark', lip: 0.004 }),
+    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: 'dark' }),
     ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: 'dark', last: true }),
   ];
-  const M = needed([a + gap, third[1], third[2], b - gap].map(at), [start]);
-  const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 6, { front: 'dark', first: 'dark', last: 'dark', roll: 0.014 }), ...rods(a, b)]);
+  const M = needed([a - LAP, third[1], third[2], b + LAP].map(at), [frac]);
+  const moving = merge([...foil(M, normal, uvUp, uvDown, frac, one, 6, { nose: true, first: true, last: true }), ...rods(a, b)]);
   const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[last].le, B[last].te, frac(B[last]));
   moving.translate(-h0[0], -h0[1], -h0[2]);
-  // a dark strip down in the gap, so the hinge line reads as shadow and never as a slit of sky
-  const seal = [B.map(st => mix3(st.le, st.te, frac(st) - 0.01 / chordOf(st))), B.map(st => mix3(st.le, st.te, start(st) + 0.01 / chordOf(st)))];
-  const dark = [surface(seal, DARK_UV, normal), surface(seal, DARK_UV, neg3(normal))];
+  if (!GRADE.plain) moving.userData.gaps = [[1, uvUp], [-1, uvDown]].flatMap(([side, uv]) => {
+    const on = (st, c) => { const p = mix3(st.le, st.te, c), h = side * halfThick(st, c); return uv(p[0] + normal[0] * h, p[1] + normal[1] * h, p[2] + normal[2] * h); }, end = st => [frac(st), 1].map(c => on(st, c));
+    return [{ uv: B.map(st => on(st, frac(st))), w: gap, kind: 'hinge' }, { uv: end(B[0]), w: gap, kind: 'end' }, { uv: end(B[last]), w: gap, kind: 'end' }];
+  });
   const axis = new THREE.Vector3(h1[0] - h0[0], h1[1] - h0[1], h1[2] - h0[2]).normalize();
-  return { fixed, moving, dark, hinge: { origin: new THREE.Vector3(h0[0], h0[1], h0[2]), axis } };
+  return { fixed, moving, dark: [], hinge: { origin: new THREE.Vector3(h0[0], h0[1], h0[2]), axis } };
 }
 
 // How thick a pod is at z: a smooth curve through its stations that never overshoots them (a boom's outline is round,
@@ -888,23 +893,25 @@ export function airbrake({ x0, x1, z0, z1, skinY, up = 1, thick = 0.035, uv, nx 
 // other) from chord fraction c0(station) back to the trailing edge, closed along the chord plane. Two of them, one
 // each side, make a drag rudder: turned opposite ways about the same hinge they open like a clam.
 export function halfFoil(sts, nrm, uvFn, c0, side = 1, K = 4, uvInner = null) {
-  const outer = [], inner = [];
+  const outer = [], inner = [], front = [], at = [], N = 2;
   for (const st of sts) {
-    const a = [], b = [], f0 = c0(st);
-    for (let k = 0; k <= K; k++) {
-      const c = lerp(f0, 1, k / K), p = mix3(st.le, st.te, c), h = side * Math.max(halfThick(st, c), 0.005), e = side * 0.0015;
-      a.push([p[0] + nrm[0] * h, p[1] + nrm[1] * h, p[2] + nrm[2] * h]);
-      b.push([p[0] + nrm[0] * e, p[1] + nrm[1] * e, p[2] + nrm[2] * e]);
-    }
-    outer.push(a); inner.push(b);
+    const a = [], b = [], f0 = c0(st), L = chordOf(st), h0 = Math.max(halfThick(st, f0), 0.005), f1 = f0 - h0 / L;
+    const put = (list, c, h) => { const p = mix3(st.le, st.te, c); h *= side; list.push([p[0] + nrm[0] * h, p[1] + nrm[1] * h, p[2] + nrm[2] * h]); };
+    for (let k = 0; k <= K; k++) { const c = lerp(f0, 1, k / K); put(a, c, Math.max(halfThick(st, c), 0.005)); put(b, k ? c : f1, 0.0015); }
+    // (its front is a quarter round about the hinge, in the paint of the hinge line: see `nose` in foil)
+    const q = [a[0]]; for (let i = 1; i < N; i++) { const t = Math.PI / 2 * i / N; put(q, f0 - h0 * Math.sin(t) / L, h0 * Math.cos(t)); } q.push(b[0]);
+    for (const _ of q) at.push(uvFn(...a[0]));
+    outer.push(a); inner.push(b); front.push(q);
   }
-  const n = sts.length - 1, face = side > 0 ? nrm : neg3(nrm), col = (rows, k) => rows.map(r => r[k]);
-  const fwd = dir3(sts[0].te, sts[0].le), span = dir3(sts[0].le, sts[n].le);
-  return merge([
+  const n = sts.length - 1, face = side > 0 ? nrm : neg3(nrm), col = (rows, k) => rows.map(r => r[k]); let i = 0;
+  const fwd = dir3(sts[0].te, sts[0].le), span = dir3(sts[0].le, sts[n].le), end = r => [[b0(front[r]), ...outer[r]], [inner[r][0], ...inner[r]]], b0 = q => q[1];
+  const g = merge([
     surface(outer, uvFn, face), surface(inner, uvInner ?? uvFn, neg3(face)),
-    surface([col(outer, 0), col(inner, 0)], uvFn, fwd), surface([col(outer, K), col(inner, K)], uvFn, neg3(fwd)),
-    surface([outer[0], inner[0]], uvFn, neg3(span)), surface([outer[n], inner[n]], uvFn, span),
+    surface(front, () => at[i++], fwd), surface([col(outer, K), col(inner, K)], uvFn, neg3(fwd)),
+    surface(end(0), uvFn, neg3(span)), surface(end(n), uvFn, span),
   ]);
+  if (!GRADE.plain) g.userData.gaps = [{ uv: outer.map(r => uvFn(...r[0])), w: GAP, kind: 'hinge' }, ...[0, n].map(r => ({ uv: [uvFn(...outer[r][0]), uvFn(...outer[r][K])], w: GAP, kind: 'end' }))];
+  return g;
 }
 
 // Pieces rebuilt round a pivot so they can turn there: gives { moving, hinge } (the pieces are merged and used up).
@@ -1229,7 +1236,7 @@ const paintUp = (x, y, z) => uvTop(x, z), paintDown = (x, y, z) => uvBottom(x, z
 // wingtip) the whole slat goes forward and down and a slot opens behind its upper edge. Gives
 // { geo (built round `origin`), origin, axis, line: where its rear edge is seen from above, [x, z] twice }.
 export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [0, 1, 0], lift = 0.012, thick = 0.014 }) {
-  const GAP = 0.02, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at);
+  const GAP = 0.004, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at);
   const fr = [...[1, 0.62, 0.3, 0.1, 0.02].map(k => [k * frac, 1]), [0, 0], ...[0.03, 0.14, 0.45, 1].map(k => [k * under, -1])], NOSE = 5;
   const outer = [], inner = [], hinge = [];
   for (const st of sts) {
@@ -1239,7 +1246,9 @@ export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [
       // the way out of the wing at this point of the section (the section is walked top, nose, bottom)
       const q0 = prof[Math.max(0, k - 1)], q1 = prof[Math.min(prof.length - 1, k + 1)], ex = q1[0] - q0[0], ey = q1[1] - q0[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
       const put = h => { const u = p[0] + nx * h, v = p[1] + ny * h; return [st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]; };
-      o.push(put(lift + thick)); i.push(put(lift));
+      // (toward its two rear edges it runs out to nothing much, as a real one does: 26 mm of edge there was a row of dashes)
+      const w = Math.min(1, p[0] / (C * (p[1] < 0 || k > NOSE ? under : frac))), out = lerp(lift + thick, 0.006, w * w);
+      o.push(put(out)); i.push(put(Math.max(0.002, out - thick)));
     });
     outer.push(o); inner.push(i);
     { const u = frac * C, v = -0.75 * frac * C; hinge.push([st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]); }

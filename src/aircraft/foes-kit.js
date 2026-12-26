@@ -86,23 +86,7 @@ export function allMoving({ at, spans, pivot, far = false, normal = [0, 1, 0], w
 // and b behind the chord fraction frac: the outside is the foil's own skin, the inside a flat dark face along the
 // chord plane. Two of them lie closed as one aileron and open like a clam as an air brake. Built round `origin`.
 export function halfFoil({ at, a, b, frac, normal, side, origin, n = 4 }) {
-  const GAP = 0.024, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at), outer = [], inner = [];
-  for (const st of sts) {
-    const o = [], i = [], f0 = frac(st) + GAP / K.chordOf(st);
-    for (let k = 0; k <= n; k++) {
-      const c = lerp(f0, 1, k / n), p = mix3(st.le, st.te, c), h = Math.max(0.005, K.halfThick(st, c)) * side;
-      o.push([p[0] + normal[0] * h, p[1] + normal[1] * h, p[2] + normal[2] * h]);
-      i.push([p[0] + normal[0] * side * 0.0015, p[1] + normal[1] * side * 0.0015, p[2] + normal[2] * side * 0.0015]);
-    }
-    outer.push(o); inner.push(i);
-  }
-  const face = side > 0 ? normal : neg(normal), uv = side > 0 ? up : down, last = sts.length - 1;
-  const fwd = dir(sts[0].te, sts[0].le), span = dir(sts[0].le, sts[last].le), col = (rows, k) => rows.map(r => r[k]);
-  const g = K.merge([
-    K.surface(outer, uv, face), K.surface(inner, K.DARK_UV, neg(face)),
-    K.surface([col(outer, 0), col(inner, 0)], uv, fwd), K.surface([col(outer, n), col(inner, n)], uv, neg(fwd)),
-    K.surface([outer[0], inner[0]], uv, neg(span)), K.surface([outer[last], inner[last]], uv, span),
-  ]);
+  const g = K.halfFoil([a - 0.002, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b + 0.002].map(at), normal, side > 0 ? up : down, frac, side, n, K.DARK_UV);
   g.translate(-origin.x, -origin.y, -origin.z);
   return g;
 }
@@ -114,7 +98,7 @@ export function halfFoil({ at, a, b, frac, normal, side, origin, n = 4 }) {
 // wingtip) the whole slat goes forward and down and a slot opens behind its upper edge. Gives
 // { geo (built round `origin`), origin, axis, line: where its rear edge is seen from above, [x, z] twice }.
 export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [0, 1, 0], lift = 0.012, thick = 0.014 }) {
-  const GAP = 0.02, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at);
+  const GAP = 0.004, sts = [a + GAP, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b - GAP].map(at);
   const fr = [...[1, 0.62, 0.3, 0.1, 0.02].map(k => [k * frac, 1]), [0, 0], ...[0.03, 0.14, 0.45, 1].map(k => [k * under, -1])], NOSE = 5;
   const outer = [], inner = [], hinge = [];
   for (const st of sts) {
@@ -124,7 +108,9 @@ export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [
       // the way out of the wing at this point of the section (the section is walked top, nose, bottom)
       const q0 = prof[Math.max(0, k - 1)], q1 = prof[Math.min(prof.length - 1, k + 1)], ex = q1[0] - q0[0], ey = q1[1] - q0[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
       const put = h => { const u = p[0] + nx * h, v = p[1] + ny * h; return [st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]; };
-      o.push(put(lift + thick)); i.push(put(lift));
+      // (toward its two rear edges it runs out to nothing much, as a real one does: 26 mm of edge there was a row of dashes)
+      const w = Math.min(1, p[0] / (C * (p[1] < 0 || k > NOSE ? under : frac))), out = lerp(lift + thick, 0.006, w * w);
+      o.push(put(out)); i.push(put(Math.max(0.002, out - thick)));
     });
     outer.push(o); inner.push(i);
     { const u = frac * C, v = -0.75 * frac * C; hinge.push([st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]); }
