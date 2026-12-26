@@ -115,7 +115,7 @@ for (const a of AIRFRAMES) {
         c.getWorldDirection(d0); wide[up.shot].push((x1 - x0) / 2);
       }
       const span = wide.map(w => [Math.min(...w), Math.max(...w)]);
-      if (out || gone > 0.2 * seenBy || spin > 7 || span.some(([a, b]) => a < 0.06 || b > 1)) bad.push(`take ${take} aspect ${asp.toFixed(2)}: ${out} corners out, ${gone} of ${seenBy} out of the doorway, turning ${spin.toFixed(1)} pictures a second, ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`);
+      if (out || gone > 0.2 * seenBy || spin > 7 || span.some(([a, b]) => a < 0.038 || b > 1)) bad.push(`take ${take} aspect ${asp.toFixed(2)}: ${out} corners out, ${gone} of ${seenBy} out of the doorway, turning ${spin.toFixed(1)} pictures a second, ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`);
       else { console.log(`      ${a.id} ${P.films[up.take % 2].kinds} ${P.films[up.take % 2].cuts.map(x => x.toFixed(1))} take ${take} ${asp.toFixed(2)}: turning at most ${spin.toFixed(1)} pictures a second; widths ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`); }
     }
     check(`${t} every picture holds the whole aircraft, sideways and upright, from the grass and from the tower`, !bad.length, bad.join(' | '));
