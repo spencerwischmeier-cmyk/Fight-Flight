@@ -7,6 +7,7 @@ import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { plate, scoop, vents } from './vents.js';
+import * as PIPES from './pipes.js';
 import { cover, dome, foldJoint, gunPort, hanger, noseCap, pegs } from './lb09-parts.js';
 
 const { DEG, lerp, clamp } = K;
@@ -129,7 +130,8 @@ export function* steps({ far = false } = {}) {
     F.mover(out, 'finTop', wholeFin({ at: f, sign: 1, high: HIGH_TOP, single: true, far, pivot }), pivot, [0, 1, 0], { yaw: 17 * DEG, max: 20 * DEG }); }
 
   yield;
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 2.86, exit: EXIT_Z, r0: 0.465, r1: 0.365, pipeEnd: 2.25, petals: 13, n: far ? 8 : 26, far });
+  const PIPE = { x: 0, y: ENGINE_Y, start: 2.86, exit: EXIT_Z, r0: 0.465, r1: 0.365, petals: 13 }, kits = K.nozzle({ ...PIPE, pipeEnd: 2.25, n: far ? 8 : 26, far });
+  const nz = far ? kits : PIPES.petalled?.(kits, { ...PIPE, kind: 'broad' }) ?? kits;          // (nine broad ribbed plates: few, as on any small engine)
   dark.push(...nz.dark);
   // the dark sleeve between the skin's end and the petals: they draw in when the throttle is shut, and daylight would show round them
   if (!far) { const ring = (r, z) => Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; }); dark.push(K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(SEAT_R - 0.004, TAIL_Z - 0.14), ring(0.44, 3.3)], K.DARK_UV, null, [0, ENGINE_Y, 3.5], true)); }
