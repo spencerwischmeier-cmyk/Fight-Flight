@@ -17,6 +17,8 @@ export function sideSlot({ body, sign }) {
   });
   const mid = [sign * 0.78, SLOT.y, 3.0], uv = (x, y, z) => (y > SLOT.y ? F.uvTop : F.uvBottom)(x, z);
   const skin = [K.surface([ring(SLOT.z0, 0.3, 0.4), ring(2.1, 0.62, 0.62), ring(2.6, 0.88, 0.86), ring(3.1, 1, 0.97), ring(3.62, 1.03, 1.02)], uv, null, mid)];
+  // (where it grows out of the flank its light is the flank's own, and turns to its own over a hand's breadth: no crease along the join)
+  { const P = skin[0].attributes.position, N = skin[0].attributes.normal; for (let i = 0; i < P.count; i++) { const z = P.getZ(i), k = 0.85 * (1 - F.ramp(0.0, 0.1, Math.abs(P.getX(i)) - out(z))), n = [N.getX(i) * (1 - k) + sign * k, N.getY(i) * (1 - k), N.getZ(i) * (1 - k)], l = Math.hypot(...n) || 1; N.setXYZ(i, n[0] / l, n[1] / l, n[2] / l); } }
   const heat = () => [0.855, 0.975];          // the burnt metal on the paint sheet
   const lip = [K.surface([ring(3.6, 0.99, 0.97), ring(3.625, 1.045, 1.06), ring(SLOT.z1 - 0.02, 1.02, 1.03, -0.05), ring(SLOT.z1, 0.985, 0.95, -0.05), ring(SLOT.z1 - 0.02, 0.94, 0.82, -0.05), ring(3.5, 0.92, 0.78)], heat, null, mid, false, 3)];
   const dark = [K.surface([ring(3.5, 0.92, 0.78), ring(3.3, 0.88, 0.7), ring(3.25, 0.03, 0.03)], K.DARK_UV, null, mid, true)];

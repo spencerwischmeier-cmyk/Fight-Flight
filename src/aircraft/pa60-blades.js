@@ -43,37 +43,41 @@ function* blades(count, dir) {
 }
 // the ring they make when they turn too fast to be seen: u the angle, the way the ring turns, v 0 at the drum to 1 at the tips; its rim
 // stands a little further back than its middle, as the tips do
-function blur(dir) {
+function blur(dir, from = 0) {          // (`from`: 0 for eight blades, 0.5 for six: src/aircraft/rings.js, blurMaterial)
   const n = 40, row = v => { const r = lerp(HUB.r + 0.01, HUB.tip + 0.01, v); return Array.from({ length: n + 1 }, (_, i) => { const a = dir * 2 * Math.PI * i / n; return [Math.cos(a) * r, Math.sin(a) * r, 0.22 * v * v]; }); };
-  return K.surface([row(0), row(1)], (x, y, z, v, u) => [u, v], [0, 0, 1]);
+  return K.surface([row(0), row(1)], (x, y, z, v, u) => [u, from + v / 2], [0, 0, 1]);
 }
-// the drums: polished steel, a rolled edge front and back and two raised bands the shell is bolted by. (A turned shape looks the same however
+// the drums: a rolled edge front and back and two raised bands the shell is bolted by. (A turned shape looks the same however
 // far it has gone round: they stand still, in the skin's own mesh.)
-const STEEL = () => [0.605, 0.975];          // the bare steel on the paint sheet (jet-paint.js)
+// Their coat and the cone's is painted on the sheet behind the body (`paint.zones` in pa60.js), the way round them unrolled: one flat patch
+// of polished steel read as chrome. Two halves, the upper one on the sheet's upper side and the lower one on its lower.
+export const ROUND = 0.8;          // half the way round, as metres on the sheet
+const unrolled = (line, n, C) => [1, -1].map(up => K.surface(line.map(([z, R]) => Array.from({ length: n / 2 + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * R, HUB.y + up * Math.sin(a) * R, z]; })), (x, y, z, v, u) => (up > 0 ? K.uvTop : K.uvBottom)(ROUND * (1 - 2 * u), z), null, C));
 function drum(z, long, n) {
   const h = long / 2, r = HUB.r, band = d => (K.GRADE.plain ? [] : [[d - 0.014, r], [d - 0.008, r + 0.009], [d + 0.012, r]]);
-  const line = n < 9 ? [[-h, r], [h, r]] : [[-h, r - 0.09], [-h, r - 0.016], [-h + 0.02, r], ...band(-h + 0.09), [h - 0.02, r], [h, r - 0.016], [h, r - 0.09]];
-  return K.surface(line.map(([d, R]) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * R, HUB.y + Math.sin(a) * R, z + d]; })), STEEL, null, [0, HUB.y, z]);
+  const line = n < 11 ? [[-h, r], [h, r]] : [[-h, r - 0.09], [-h, r - 0.016], [-h + 0.02, r], ...band(-h + 0.09), [h - 0.02, r], [h, r - 0.016], [h, r - 0.09]];
+  return unrolled(line.map(([d, R]) => [z + d, R]), n, [0, HUB.y, z]);
 }
 export function* rings({ far = false } = {}) {
-  const n = far ? 7 : K.GRADE.plain ? 14 : 32, still = [drum(HUB.A, 0.88, n), drum(HUB.B, 0.86, n)];
+  const n = far ? 8 : K.GRADE.plain ? 14 : 28, still = [...drum(HUB.A, 0.88, n), ...drum(HUB.B, 0.86, n)];
   if (far) return { still: [...still, ...[HUB.A, HUB.B].flatMap(z => [0, 1, 2, 3].map(i => { const a = i * Math.PI / 4, w = 0.16, x = Math.cos(a), y = Math.sin(a); return K.surface([[-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z - w]), [-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z + w])], K.DARK_UV, [-y, x, 0]); }))] };
   yield;
   const bladesA = yield* blades(8, 1);
   yield;
   const bladesB = yield* blades(6, -1);
-  return { still, bladesA, bladesB, blurA: blur(1), blurB: blur(-1) };
+  return { still, bladesA, bladesB, blurA: blur(1), blurB: blur(-1, 0.5) };
 }
 
-// Behind the drums: a fixed cone of bare metal in two laps, and in its blunt end a small dark vent (oil cooler, bearing air).
+// Behind the drums: a fixed cone in two laps, and in its blunt end a small dark vent (oil cooler, bearing air). Nothing burns in it: it wears
+// the aircraft's own coat (`skin`), and only its end is bare metal (it was all burnt metal, and read as a jet pipe with its mouth stopped up).
 export function tailCone({ far = false } = {}) {
   const z0 = HUB.B + 0.45, exit = 7.1, n = far ? 8 : K.GRADE.plain ? 14 : 28, C = [0, HUB.y, 6.6];
   const ring = (z, r) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * r, HUB.y + Math.sin(a) * r, z]; });
-  const uv = (z, u) => [0.03 + 0.05 * Math.abs(((u * 9) % 1) * 2 - 1), lerp(0.12, 0.8, (z - z0) / (exit - z0))];
+  const uv = (z, u) => [0.03 + 0.05 * Math.abs(((u * 9) % 1) * 2 - 1), lerp(0.7, 0.96, (z - z0) / (exit - z0))];
   const line = far ? [[z0, 0.47], [exit, 0.12]] : [[z0, 0.38], [z0 + 0.002, 0.476], [z0 + 0.02, 0.486], [6.42, 0.468], [6.56, 0.43], [6.562, 0.422], [6.74, 0.35], [6.92, 0.25], [7.04, 0.165], [exit, 0.13], [exit + 0.004, 0.118]];
-  const shell = [K.surface(line.map(([z, r]) => ring(z, r)), (x, y, z, v, u) => uv(z, u), null, C)];
+  const split = far ? 1 : line.findIndex(([z]) => z >= 7.04), skin = far ? [] : unrolled(line.slice(0, split + 1), n, C), shell = [K.surface((far ? line : line.slice(split)).map(([z, r]) => ring(z, r)), (x, y, z, v, u) => uv(z, u), null, C)];
   const bore = K.surface([ring(exit + 0.004, 0.118), ring(exit - 0.03, 0.108), ring(exit - 0.34, 0.1)], (x, y, z, v, u) => [u * 7, v], null, C, true);
   const disc = new THREE.CircleGeometry(0.1, far ? 6 : 16); disc.translate(0, HUB.y, exit - 0.33);
   const dark = far ? [] : [K.surface([ring(HUB.B - 0.5, 0.42), ring(z0 + 0.03, 0.42)], K.DARK_UV, null, [0, HUB.y, HUB.B]), K.surface([ring(HUB.A - 0.6, 0.42), ring(HUB.A + 0.5, 0.42)], K.DARK_UV, null, [0, HUB.y, HUB.A])];          // (the axle, seen only in the gaps between the drums)
-  return { shell, bore, disc, dark, exit };
+  return { skin, shell, bore, disc, dark, exit };
 }
