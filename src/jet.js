@@ -305,7 +305,7 @@ const GLASS = /* glsl */`
   #endif
   vec3 gEye = mirrorUp(normalize(vViewPosition));                          // (in the floor's reflection this and the normal are the real ones)
   float gNdv = saturate(dot(normal, gEye));
-  float gEdge = (1.0 - gNdv) * (1.0 - gNdv); gEdge *= gEdge * (1.0 - gNdv);
+  float gRim = 1.0 - saturate(gNdv + 0.7 * fwidth(gNdv)), gEdge = gRim * gRim; gEdge *= gEdge * gRim;      // (at the very rim, turned away within one dot, it takes that dot's middle: it was a row of black and white dots round every canopy)
   // rain: drops running back over the outside, each a little lens that mirrors another bit of sky. Only close up (they fade
   // before they are two pixels wide) and only when wet: dry glass pays for one comparison
   vec3 gFace = normal; float gRing = 0.0, gDry = 1.0;

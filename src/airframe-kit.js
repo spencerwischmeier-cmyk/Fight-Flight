@@ -769,7 +769,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
     (x, y, z, v) => uvSkin(x, lerp(paintFrom ?? zE + (slant ? 0.04 : 0), z1, v ** 1.15)));        // (its paint starts behind the glass: under it the sheet is painted dark)
   // a hoop: a band standing LIFT off the glass, its two edges turned down onto it
   const LIFT = 0.01, over = Array.from({ length: turns + 1 }, (_, c) => Math.PI * c / turns);
-  const band = (z, half, lean) => onHood(H, [[-half - 0.008, -0.004], [-half, LIFT], [0, LIFT], [half, LIFT], [half + 0.008, -0.004]].map(([d, l]) => over.map(a => [(lean ? edge(z, a) : z) + d, a, l])), DARK_UV);
+  const band = (z, half, lean, up = lean && slant ? 0.015 : LIFT) => onHood(H, [[-half - 0.008, -0.004], [-half, up], [0, up], [half, up], [half + 0.008, -0.004]].map(([d, l]) => over.map(a => [(lean ? edge(z, a) : z) + d, a, l])), DARK_UV);      // (the last one lies on the fairing's lip, 8 mm up: 2 mm over it, the pale lip came through in a row of steps: round 19)
   const frame = [band(bowZ, bow), ...hoops.map(z => band(z, hoop)), band(zE, hoop, true)], paint = [];
   // Struts down an older windscreen from the bow to its foot, each at so many degrees either side of the crown. They
   // come back on their own, for a piece that is not drawn from the seat (`seat`): the cockpit draws `frame` again from
@@ -793,7 +793,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
     // how far in from the foot, seen from above, to have gone `g` metres up the glass
     const inTo = g => { let a = 0, b = g; const y0 = H.over(X * 0.9999, z); for (let j = 0; j < 9; j++) { const m = (a + b) / 2, [x, zz] = on(m); (Math.hypot(m, H.over(x, zz) - y0) < g ? a = m : b = m); } const [x, zz] = on(a); return [x, H.over(x, zz), zz]; };
     const thin = clamp((1 - f) / 0.16, 0, 1), k = thin * (2 - thin);              // (it runs out to nothing where the glass ends)
-    const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, 0.066, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
+    const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, 0.082, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
     // off the glass: outward and up
     const off = (p, l) => [p[0] + nx * l * 0.7, p[1] + l * 0.7, p[2] + nz * l * 0.7];
     strips[0].push([o0[0], o0[1] - 0.03, o0[2]]); strips[1].push([o1[0], o1[1] + 0.012 * k, o1[2]]); strips[2].push(off(g1, 0.012)); strips[3].push(off(g1, 0.007)); strips[4].push(off(g2, 0.004));
