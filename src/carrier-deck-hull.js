@@ -27,12 +27,22 @@ float digit(vec2 u, int d) {
   if (u.y > 1.0 - h && (m & 1) > 0) r = 1.0; if (u.y < h && (m & 8) > 0) r = 1.0; if (abs(u.y - 0.5) < h * 0.5 && (m & 64) > 0) r = 1.0;
   if (u.x > 1.0 - w && (up ? (m & 2) : (m & 4)) > 0) r = 1.0; if (u.x < w && (up ? (m & 32) : (m & 16)) > 0) r = 1.0; return r;
 }
+// An opening in her side with a room behind it: q where on the wall one looks at, B the opening (its two corners), d the way one looks (along the wall,
+// up, into her), deep the room. Gives what is seen in there: the far wall with its pipes and frames, the floor the day falls on, the dark overhead
+vec4 room(vec2 q, vec4 B, vec3 d, float deep, float pw) {
+  vec2 in_ = min(q - B.xy, B.zw - q); float on = clamp(min(in_.x, in_.y) / pw + 0.5, 0.0, 1.0); if (on <= 0.0) return vec4(0.0);
+  float tu = (d.x > 0.0 ? B.z - q.x : B.x - q.x) / (abs(d.x) < 1e-3 ? 1e-3 : d.x), tv = (d.y > 0.0 ? B.w - q.y : B.y - q.y) / (abs(d.y) < 1e-3 ? 1e-3 : d.y), tb = deep / max(d.z, 1e-3), t = min(tb, min(abs(tu), abs(tv))), into = t * d.z; vec2 h = q + d.xy * t;
+  float day = 1.0 / (1.0 + 0.22 * into * into), c; vec4 a = texture2D(uNoise, vec2(h.x * 0.31 + into * 0.2, h.y * 0.27 + into * 0.31));
+  if (t >= tb - 1e-3) c = (0.10 + 0.12 * a.g) * (1.0 - 0.55 * step(abs(fract(h.x / 1.9) - 0.5), 0.05)) * (1.0 + 0.8 * step(abs(fract(h.y / 0.9 + 0.2) - 0.5), 0.045)) * (h1(floor(h.x / 1.9)) > 0.7 ? 0.45 : 1.0);
+  else if (abs(tv) < abs(tu)) c = d.y < 0.0 ? 0.13 + 0.10 * a.r : 0.05 * (1.0 + step(abs(fract(into / 0.8) - 0.5), 0.12)); else c = 0.10 + 0.05 * a.b;
+  return vec4(c * day, into, d.y < 0.0 && t < tb && abs(tv) < abs(tu) ? 1.0 : 0.0, on);
+}
 void main() {
   if (vW.y < 0.0) discard;
   vec3 toEye = cameraPosition - vW; float dist = length(toEye); vec3 V = toEye / dist, n = normalize(vN), p = vShip, c = vCol; if (!gl_FrontFacing) n = -n;
-  float isle = step(18.95, p.y) * step(17.5, p.x), below = 1.0 - step(17.35, p.y), level = step(0.8, abs(n.y)), far_ = smoothstep(500.0, 1250.0, dist);
+  float isle = step(18.95, p.y) * step(17.5, p.x), below = 1.0 - step(17.35, p.y), level = step(0.8, abs(n.y));
   // where on its plate: along the ship and up; across on what lies flat, out along the flare under the deck
-  bool flat_ = abs(n.y) > 0.8; vec2 q = flat_ ? (below > 0.5 ? vec2(p.z, abs(p.x)) : p.xz) : abs(n.x) >= abs(n.z) * 0.6 ? p.zy : p.xy; float pw = max(fwidth(q.x), fwidth(q.y)) + 1e-4;
+  bool flat_ = abs(n.y) > (below > 0.5 ? 0.985 : 0.8); vec2 q = flat_ ? (below > 0.5 ? vec2(p.z, abs(p.x)) : p.xz) : abs(n.x) >= abs(n.z) * 0.6 || abs(n.y) > 0.8 ? vec2(p.z, p.y + 0.8 * below * (abs(p.x) - 19.0)) : p.xy; float pw = max(fwidth(q.x), fwidth(q.y)) + 1e-4;
   vec3 T = flat_ ? (below > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) : abs(n.x) >= abs(n.z) * 0.6 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), B = flat_ ? (below > 0.5 ? vec3(sign(p.x), 0.0, 0.0) : vec3(0.0, 0.0, 1.0)) : normalize(vec3(0.0, 1.0, 0.0) - n * n.y);
   #define SOFT(d, w) (1.0 - smoothstep((w), (w) + pw, (d)))
   vec4 a = texture2D(uNoise, q / 6.7), b = texture2D(uNoise, vec2(q.x * 0.27, q.y * 0.021)), big = texture2D(uNoise, q / vec2(71.0, 43.0));
@@ -49,7 +59,7 @@ void main() {
   float mouth = 0.0;
   if (level < 0.5 && vGlow < 0.05 && pw < 0.6) for (int i = 0; i < 2; i++) {
     float w = i == 0 ? 3.9 : 6.3, k = q.x / w + float(i) * 0.37, col = floor(k), r = h1(col + float(i) * 17.0 + isle * 53.0 + step(0.0, p.x) * 91.0); if (r < 0.38) continue;
-    float y0 = isle > 0.5 ? (r > 0.7 ? 25.3 : 30.3) - 2.6 * h1(col * 3.1) : (r > 0.72 ? 15.4 : 11.2) - 5.0 * h1(col * 3.1), x = (fract(k) - 0.25 - 0.5 * h1(col * 7.7)) * w + 0.05 * sin(q.y * 2.1 + col), down = y0 - q.y, len = 1.2 + 5.0 * h1(col * 5.3), wide = 0.05 + 0.035 * max(down, 0.0);
+    float y0 = isle > 0.5 ? (r > 0.7 ? 25.3 : 30.3) - 2.6 * h1(col * 3.1) : (r > 0.72 ? 15.4 : 11.2) - 5.0 * h1(col * 3.1), x = (fract(k) - 0.25 - 0.5 * h1(col * 7.7)) * w + 0.05 * sin(q.y * 2.1 + col), down = y0 - p.y, len = 1.2 + 5.0 * h1(col * 5.3), wide = 0.05 + 0.035 * max(down, 0.0);
     rusty = max(rusty, step(0.0, down) * exp(-down / len) * exp(-x * x / (wide * wide)) * (0.55 + 0.6 * a.g) * (i == 0 ? 0.85 : 0.6)); mouth = max(mouth, SOFT(length(vec2(x, down)), 0.09) * show);
   }
   float rough = 0.56, glass = 0.0, glow = 0.0; vec3 lampCol = vec3(1.0, 0.66, 0.34);
@@ -59,7 +69,7 @@ void main() {
     if (side > 0.5 && ends < 0.8 && p.y > 2.75 && p.y < 11.0 && abs(n.x) > 0.35) { float s = p.x > 0.0 ? -1.0 : 1.0, y = p.y / 0.9, k = floor(y); vec2 u = vec2(((p.z + 2.0 - 126.0 * sign(p.z)) * s + 0.42) / 0.36, fract(y) / 0.56); int v = int(k) + 8; c = mix(c, vec3(0.62, 0.62, 0.58) * (0.8 + 0.3 * a.r), max(digit(u, v / 10), digit(u - vec2(1.25, 0.0), v - 10 * (v / 10))) * clamp(1.5 - pw * 7.0, 0.0, 1.0)); }
     float high = 3.0 + 1.5 * a.g + 2.6 * smoothstep(-90.0, -142.0, p.z), wet = side * (1.0 - smoothstep(high - 0.6, high + 0.5, p.y)), salt = side * smoothstep(high - 0.3, high + 0.9, p.y) * exp(-max(p.y - high, 0.0) / 2.2);
     c = mix(c, vec3(0.36, 0.38, 0.38), salt * 0.42 * smoothstep(0.35, 0.65, b.b * 0.5 + a.r * 0.5)); float line = p.y + 0.10 * (a.r - 0.5);
-    c = mix(c, vec3(0.017, 0.018, 0.019) + 0.035 * smoothstep(0.55, 0.75, a.g), side * SOFT(line, 2.6)); c = mix(c, vec3(0.16, 0.026, 0.018), side * SOFT(line, 1.25)); c = mix(c, vec3(0.022, 0.034, 0.012), side * SOFT(p.y, 0.55 + 0.7 * a.b) * 0.8);
+    c = mix(c, vec3(0.017, 0.018, 0.019) + 0.035 * smoothstep(0.55, 0.75, a.g), side * SOFT(line, 2.6)); c = mix(c, vec3(0.085, 0.020, 0.016), side * SOFT(line, 0.75)); c = mix(c, vec3(0.022, 0.034, 0.012), side * SOFT(p.y, 0.55 + 0.7 * a.b) * 0.8);
     c *= 1.0 - 0.42 * wet; rough = mix(rough, 0.16, wet); rusty = max(rusty, side * 0.5 * exp(-pow((p.y - 2.75) / 0.35, 2.0)) * smoothstep(0.5, 0.7, a.b)); rusty = max(rusty, 0.75 * exp(-pow((p.z + 126.6) / (0.35 + 0.12 * max(9.0 - p.y, 0.0)), 2.0)) * step(p.y, 9.3) * side * (0.4 + 0.8 * b.g));          // (the last: under the anchor)
   }
   // ---- on the island: each deck of it has its row of things. The light comes from above, so all that stands proud has a dark lower edge
@@ -78,9 +88,16 @@ void main() {
     { float d = abs(abs(v - 2.36) - 0.09); put = max(put, PUT(min(d, abs(v - 2.36)) - 0.022)); dark_ = max(dark_, 0.45 * PUT(abs(v - 2.19) - 0.05)); float m = q.x - 9.7 * floor(q.x / 9.7) - 2.1 - 5.0 * h1(floor(q.x / 9.7)), t = abs(abs(m) - 0.16); put = max(put, PUT(t - 0.05)); dark_ = max(dark_, 0.45 * PUT(abs(abs(m + 0.07) - 0.16) - 0.06)); put = max(put, PUT(max(abs(m) - 0.27, abs(fract(p.y / 1.3) - 0.5) * 1.3 - 0.035))); }
     put *= seen; dark_ *= seen * (1.0 - put); glass *= seen; glow *= seen; c *= (1.0 + 0.38 * put) * (1.0 - 0.72 * dark_); c = mix(c, c * 0.42, SOFT(p.y - 19.0, 0.26 + 0.05 * a.r));
   }
-  c = mix(c, vec3(0.006), mouth); c = mix(c, rust, clamp(rusty, 0.0, 0.88) * (1.0 - far_)); c = mix(c, vec3(0.012, 0.016, 0.018), glass);
-  float lit = vGlow > 0.05 ? 1.0 : 0.0; if (lit > 0.5) c = isle > 0.5 ? vec3(0.02, 0.026, 0.028) : vCol * 0.16;
-  c = mix(c, vCol, far_ * 0.7 * (1.0 - lit));
+  // ---- the openings: at the stern the engine shop's three and the mooring deck's two; along her sides where she takes on fuel and stores
+  vec4 rm = vec4(0.0); if (below > 0.5 && level < 0.5) {
+    vec3 way = -(V * uTurn); vec4 B = vec4(9e9); float deep = 4.0;
+    bool bay = n.x > 0.8 && p.x > 21.5 && p.x < 21.95 && p.y > 9.3 && p.y < 16.5 && p.z > 63.0 && p.z < 83.0;          // (the hangar behind the lift that is down: its great door a third shut)
+    if (bay) { B = vec4(69.5, 9.4, 82.0, 16.4); deep = 11.0; rm = room(p.zy, B, vec3(way.zy, dot(way, -n)), deep, pw); if (rm.w > 0.0) rm.x *= 1.5; else { c = vec3(0.16, 0.172, 0.18) * (0.75 + 0.4 * a.g) * (1.0 - 0.5 * SOFT(abs(fract(p.z / 1.4) - 0.5) * 1.4, 0.05)); } }
+    else if (n.z > 0.8 && p.z > 149.0) { B = p.y > 9.0 ? vec4(floor((p.x + 4.5) / 9.0) * 9.0 - 3.4, 10.4, floor((p.x + 4.5) / 9.0) * 9.0 + 3.4, 15.6) : vec4(p.x > 0.0 ? 7.0 : -13.4, 4.9, p.x > 0.0 ? 13.4 : -7.0, 7.4); deep = p.y > 9.0 ? 7.0 : 3.2; if (abs(p.x) > 13.6) B = vec4(9e9); rm = room(p.xy, B, vec3(way.xy, dot(way, -n)), deep, pw); }
+    else if (abs(n.x) > 0.5 && p.y < 9.2 && p.y > 4.0) { float s = step(0.0, p.x), k = p.z; B = s > 0.5 ? (k < -40.0 ? vec4(-66.0, 5.0, -55.0, 8.3) : k < 60.0 ? vec4(20.0, 5.0, 29.0, 8.3) : vec4(98.0, 4.8, 112.0, 8.0)) : (k < -50.0 ? vec4(-82.0, 5.0, -73.0, 8.3) : k < 45.0 ? vec4(-6.0, 5.0, 8.0, 8.3) : vec4(76.0, 4.8, 88.0, 8.0)); rm = room(p.zy, B, vec3(way.zy, dot(way, -n)), 3.6, pw); }
+    if (rm.w > 0.0) { vec2 h = p.z > 149.0 ? p.xy : p.zy; float rail = max(1.0 - smoothstep(0.02, 0.02 + pw, abs(abs(h.y - B.y - 0.75) - 0.32)), 1.0 - smoothstep(0.025, 0.025 + pw, abs(fract(h.x / 1.6) - 0.5) * 1.6)) * step(h.y, B.y + 1.1) * clamp(1.4 - pw * 8.0, 0.0, 1.0) * (bay ? 0.0 : 1.0); rusty *= 1.0 - rm.w; c = mix(c, vec3(0.2), rm.w); rm.x = mix(rm.x, 0.16, rail); } }
+  c = mix(c, vec3(0.006), mouth); c = mix(c, rust, clamp(rusty, 0.0, 0.88)); c = mix(c, vec3(0.012, 0.016, 0.018), glass);
+  float lit = vGlow > 0.05 && !(p.x > 21.5 && p.x < 21.95 && below > 0.5) ? 1.0 : 0.0; if (lit > 0.5) c = isle > 0.5 ? vec3(0.02, 0.026, 0.028) : vCol * 0.16;
   // ---- the light: what the deck and the galleries stand in the way of, then sun, sky, and what the sea throws up at her
   vec3 s = uSunShip; float lets = 1.0, open = 1.0;
   if (below > 0.5) {
@@ -100,5 +117,6 @@ void main() {
   // ---- lamps behind glass: warm ones; the bridge is kept dark to see out of, with the glow of its screens
   float L = uLights * uLights; col += glow * lampCol * 1.1 * L;
   if (lit > 0.5) { bool cold = vCol.b > vCol.r * 0.9; float in_ = isle > 0.5 ? 0.35 + 0.9 * h2(floor(vec2(q.x / 1.45, p.y / 2.0))) : 1.0; vec3 g = isle > 0.5 && cold ? vec3(0.20, 0.42, 0.34) * (0.25 + 0.5 * texture2D(uNoise, q * 0.45).g) : vCol * vGlow * (isle > 0.5 ? 0.6 : 1.0); col += g * in_ * (0.65 + 0.35 * fract(p.y)) * (isle > 0.5 ? L : uLights); }
+  if (rm.w > 0.0) { vec3 in_ = rm.x * (uAmb * 0.75 + uSunE * (0.05 + 0.25 * rm.z * lets * max(dot(n, uSunDir), 0.0))) + rm.x * vec3(1.0, 0.62, 0.30) * (0.25 + 3.0 * L) * (0.4 + 0.6 * smoothstep(0.0, 3.0, rm.y)); col = mix(col, in_, rm.w); }          // (a yellow lamp burns in there day and night)
   gl_FragColor = vec4(hazed(col), 1.0);
 }`;

@@ -20,6 +20,16 @@ const P = K.fit.geometry.attributes.position, C = K.fit.geometry.attributes.aCol
 for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (C[i * 4 + 3] === 6) continue; const u = 146 - z; if (y > DECK.y + 0.42 && y < DECK.y + 9 && u > -4 && u < 205 && Math.abs(x - runX(z)) * Math.cos(DECK.angle) < 12.6) inWay++; if (y > DECK.y + 0.42 && y < DECK.y + 9 && z < DECK.shieldZ - 8 && Math.abs(x - DECK.cat.x) < 6.8) onCat++; }
 check('the landing run and the catapult are clear of things', !inWay && !onCat, `${inWay}, ${onCat}`);
 check('every aircraft stands on the deck or on the lift', HERE.every(([x, z, , dy]) => dy < 0 || deckAt(x, z) !== null));
+{ // a folded wing turned about the wrong height comes away from its stub, and pipes too short stand off the body: both have happened
+  const { outline, STAND } = await import('../src/carrier-deck-shape.js'), bad = [], says = [];
+  for (const [id, D] of Object.entries(STAND)) {
+    const T = outline(id, D.fold, D.hinge); let gap = 9, short = 9;
+    if (D.fold) for (const [Q] of T) if (Q.every(p => Math.abs(p[3]) > 0.7)) for (const p of Q) gap = Math.min(gap, Math.hypot(Math.abs(p[0]) - D.fold, p[1] - D.hinge));
+    for (const [px, py, pz, , long] of T.pipes) { let end = -9; for (const [Q, , k] of T) if (k === 9) for (const p of Q) if (Math.hypot(p[0] - px, p[1] - py) < 1.1) end = Math.max(end, p[2]); short = Math.min(short, end - (pz - long)); }
+    if ((D.fold && gap > 0.05) || short < 0.05) bad.push(id); says.push(`${id} ${D.fold ? gap.toFixed(3) : 'does not fold'}`);
+  }
+  check('every folded wing is on its hinge, every pipe begins inside the body', !bad.length, bad.length ? bad.join() : says.join(', '));
+}
 const feet = (t, stage) => { K.crew.update(t, { shot: -99, stand: false, jet: null, trap: -1, free: -1, coming: Infinity, ...stage }); return PEOPLE.map(([, , , , what], i) => [K.crew.at.getX(i), K.crew.at.getZ(i), what]); };
 const off = feet(3, {}).filter(([x, z]) => deckAt(x, z) === null && !(x > portAt(94) - 5.3 && z > 90 && z < 98)); check('everybody stands on something', !off.length, JSON.stringify(off));
 const near = l => l.filter(([x, z]) => 146 - z > -4 && 146 - z < 208 && Math.abs(x - runX(z)) < 13.4 && z > -30); check('nobody on the landing run while somebody comes in', !near(feet(5, { coming: 300 })).length, JSON.stringify(near(feet(5, { coming: 300 }))));
@@ -30,7 +40,7 @@ ship.hull.material = 'his paint'; const cam = new THREE.PerspectiveCamera(); cam
   check('script a frame', ms < 0.35, `${ms.toFixed(3)} ms`); }
 { const near = K.crew.near.n, all = near + K.crew.rest.n; cam.position.set(-3, 21, -52); cam.updateMatrixWorld(); K.draw(cam, 90, 100); const c = K.crew, by = c.near.n; let far = 0; for (let i = 0; i < by; i++) far = Math.max(far, Math.hypot(c.near.at.getX(i) + 3 * 0 - ship.toShip(cam.position, new THREE.Vector3()).x, c.near.at.getZ(i) - ship.toShip(cam.position, new THREE.Vector3()).z)); check('the nine nearest of the crew are drawn in full, everybody once', all === PEOPLE.length && by + c.rest.n === PEOPLE.length && by > 2 && by <= 9 && far < 64, `${by} within ${far.toFixed(0)} m`); }
 { const tape = { trap: { t: 20, wire: 2 } }, at = (now, t) => { game.replay = { on: true, t, tape }; K.draw(cam, now, 100); return { ...K.stage }; }; const a = at(95, 15), b = at(96, 21.5), c = at(97, 25); check('in a replay the crew acts out the trap', a.trap === -1 && a.coming < 1500 && Math.abs(b.trap - 1.5) < 1e-6 && b.free < 0 && c.free > 1, JSON.stringify([a.trap, a.coming, b.trap, c.free])); game.replay = null; K.wired = -99; }
-K.draw(cam, 100, 3000); check('and gives way to the plain ship far off', !K.on && ship.hull.material === 'his paint' && ship.hull.geometry === whole && K.meshes.every(m => !m.visible)); game.world.qualityName = 'smooth'; K.draw(cam, 101, 100); check('"Smoothest" has none of it', !K.on);
+K.draw(cam, 100, 3000); check('far off only the deck\'s own paint and her steel are left', K.on && !K.near && ship.hull.material === K.steel && K.meshes.filter(m => m.visible).map(m => m.name).join() === 'deck skin'); game.world.qualityName = 'smooth'; K.draw(cam, 101, 100); check('"Smoothest" has none of it', !K.on && ship.hull.material === 'his paint' && ship.hull.geometry === whole && K.meshes.every(m => !m.visible));
 // the shaders
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/deckglsl'); fs.mkdirSync(dir, { recursive: true }); const exe = path.join(dir, 'check'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslcheck.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
 if (cc.status !== 0) console.log('no compiler or driver here: shaders not looked at');
