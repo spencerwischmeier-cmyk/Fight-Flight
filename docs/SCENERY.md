@@ -87,6 +87,22 @@ measured on a phone.
 - Tried and dropped: shafts of light through gaps by reading the map along the ray (six reads a pixel, hardly to be seen).
 - Reads a cloud pixel, the mean of sixteen views (ground, among, above, into and away from the sun; every sky), round 14's tree and this one: 23.9 and 21.7 ("smooth": 19.2 and 17.6). Noon and the mist cost a little more than they did, dusk and storm a good deal less.
 
+## Weather one can see coming, and cheaper decks (round 17)
+
+- **See all of it without a browser**: `node tools/skyscene.mjs shots/x.png '[{"sky":"storm","pos":[25600,900,38400],"hdg":0,"pitch":3}]' 640 300 3`: skysoft's clouds behind sceneryview's land, with ridge cloud, scud and
+  rain on top; `turn: { to, k, way }` for a front. About ten seconds a picture. (`dump` in skysoft keeps the clouds' picture for it.) Judge here first: only bloom, the jet and the display are missing.
+- **The high sheet** (`sky()` in `shaders.js`): gauze (lumps 7 km across, no edge), locks in it, hairs in those, each pushed aside by the one before. The old one was one stretched noise with a threshold: a comb.
+- **Heaps are as broad as they are tall** (`settle` in `sky-clouds.js`, for 'puffs' and 'few'): a top may stand only as high as there is cloud for 2 km round it, and what stands alone thins to shreds. Before: pillars, tombstones, balloons.
+- **Feet** (`solid()` and its twin in `world.js`): bitten as deep as the tops near a rim, and hollows and udders in the base (`0.74 - n.b`). Rims seen from below are dimmer.
+- **Light under a deck** (`lightDown`, `below`): two looks at the map instead of ten and more at map and noise, for any ray from under a deck, inside the mist (from its top down, a few rays more with each metre), and for
+  far cloud (7 to 12 km) under a high sun (`plain`). It is also the handsomer light: thin places glow. A pixel's looks: storm 28.7 to 22.5, overcast 20.9 to 18.3, inside the mist 65 to 42 and 67 to 26.
+- **The storm's horizon**: the far deck goes pale into rain-filled air (`murk`), rain comes out of the deck itself (`under()`), and three things hang before the line: the towers' curtains (wider and higher the further off), `squallPlaces`
+  (`storm.js`: rain out of the deck, one to every other 5.5 km square) and **scud** (`scudPlaces` in `sky-caps.js`: scraps standing in the world, one to every other 2.3 km square within 10 km, in the ridge clouds' own draw call).
+  Rain is a smear from afar: broad folds, hardly a thread. An overcast has a third of the scud.
+- **Showers** under fair skies (`Storm._showers`): grey veils under at most four of the tallest clouds within 21 km. None falls on the jet. (Which: `set()`, 7 km apart at the least.)
+- A front's wall of rain (`WALL`) is dark and smooth now; the storm's towers go through `settle` as well. Ridge cloud takes the air's own pale grey under a grey sky (`uGrey`).
+- Mean of 24 views in eight skies: 20.5 looks a cloud pixel before, 16.8 now (same maps for both); the high sheet costs one look more a pixel of sky.
+
 ## Clouds in motion, on the hills and with the light behind them (round 16)
 
 - **The grain** a ray begins with is blue noise (`src/sky-grain.js`, 64 x 64, `uGrain`), not a sum of the place in the picture: that one drew rows of little fir trees in thin mist.
@@ -102,7 +118,7 @@ measured on a phone.
   were tried twice: evenly they drew level bars, unevenly a cloud of grain. Both are veils (alpha): light with no alpha leaves bright outlines where the background sharpens rims.
 - **Toward a low sun** (`shaft()`, `uShaft`, the third number of `under`): dark rays that clouds throw into the haze, three reads of the last finished picture of the clouds on the way to the sun (`uLast`). Off for one frame after a cut.
 - `damp` in `sky.js`: a storm's and an overcast's far deck goes into the haze sooner; dark to its last mile it ended in a ruled line.
-- **Cloud on the hills** (`src/sky-caps.js`, made and called by `storm.js` under every sky; `caps` in `sky.js`: [ridges, valleys]): one draw call, at most 44 soft quads on the nearest island within 30 km, hung where its heights say.
+- **Cloud on the hills** (`src/sky-caps.js`, made and called by `storm.js` under every sky; `caps` in `sky.js`: [ridges, valleys]): one draw call, at most 44 soft quads on the nearest island within 30 km (and 26 of scud under a deck), hung where its heights say.
   Quads are drawn nearer than they are by half their size, so the ridge does not cut them in a hard line. `node tools/skycapstest.node.mjs`.
 - `tools/skysoft.mjs`: `keep: [3, 8, 15]` saves those frames of a moving view too. Judge clouds at frame 3 of a turn (`blend: 1, move: [5, 0, 0], spin: 1`) and at `scale` 2 (what a phone draws at the governor's step 2 is a cloud picture 420 wide).
 
