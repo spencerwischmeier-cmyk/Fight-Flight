@@ -18,7 +18,7 @@
 //   pattern  one of paint-patterns.js
 // on: 'top fin bottom' (left out: top and fin).
 // Two finishes (round 18): `rough` and `metal` are the coat's own, `other` [roughness, metal] is the second one, and a layer's `m` says how much of it that layer
-// has (0 to 1; on `edges` 0.6 at most: their strokes lie over each other): red paint on bare metal, rain-polished leading edges, a fresh satin panel on chalk. It goes
+// has (0 to 1; on `edges` 0.45 at most: their strokes lie over each other): red paint on bare metal, rain-polished leading edges, a fresh satin panel on chalk. It goes
 // into the sheet's alpha, laid again as a hole; whatever covers it later closes the hole again by as much as it covers. `brush`: how much the grain shows from close by (0.4 left out).
 // `dirt` { salt, oil }: what no wash takes off this one (jet-worn.js).
 import { drawPattern, field, step, cell, spray, sizes, mix } from './paint-patterns.js';
@@ -66,12 +66,12 @@ export const COATS = {
   bw52: {
     about: 'Dark slate, its edges sealed in darker tape.', swatch: ['#596570', '#3a4148', '#6d7b85'], base: '#596570', under: '#525d66', surround: '#17191c', ...deep, rough: 1.55, metal: 0.2, shine: 0.66, other: [0.42, 0.1],
     marks: inks('152,162,170', '134,144,152', 0.72), touch: '48,53,59',
-    layers: [{ kind: 'fade', col: '#74797b', a: 0.32, seed: 12 }, { kind: 'panels', m: 0.7, cols: ['#64717c', '#4e5963', '#697372'], n: 14, seed: 7, a: 0.8, on: 'top bottom' }, { kind: 'edges', m: 0.6, col: '#394046', w: 0.46, on: 'top bottom' }, { kind: 'dust', col: '#7f8588', a: 0.14, seed: 4 }],
+    layers: [{ kind: 'fade', col: '#74797b', a: 0.32, seed: 12 }, { kind: 'panels', m: 0.7, cols: ['#64717c', '#4e5963', '#697372'], n: 14, seed: 7, a: 0.8, on: 'top bottom' }, { kind: 'edges', m: 0.45, col: '#394046', w: 0.46, on: 'top bottom' }, { kind: 'dust', col: '#7f8588', a: 0.14, seed: 4 }],
   },
   vt70: {
     about: 'Primer and bare laminate: it flew before it was painted.', swatch: ['#7c816a', '#44494b', '#a08c68'], base: '#7c816a', under: '#767b67', surround: '#26282a', ...soft, rough: 1.55, metal: 0.2, shine: 0.66, other: [0.32, 0.1], brush: 0.8,
     marks: inks('30,32,32', '30,32,32', 0.8), touch: false,
-    layers: [{ kind: 'panels', cols: ['#888c74', '#6b705e', '#656d6c'], n: 24, seed: 31, a: 0.85, big: 1.7, bold: true, on: 'top bottom fin' }, { kind: 'panels', m: 1, cols: ['#4a4f51', '#97896f', '#7e8587'], n: 8, seed: 14, a: 1, big: 1.3, bold: true, on: 'top bottom fin' }, { kind: 'fade', col: '#9a9a80', a: 0.24, seed: 3 }, { kind: 'edges', m: 0.5, col: '#3b3f41', w: 0.3, on: 'top bottom fin' }, { kind: 'nose', m: 0.7, col: '#a3967c', to: 1.15, on: 'top bottom' }, { kind: 'canards', col: '#44494b', on: 'top bottom' }, { kind: 'tips', col: '#b9652c', w: 0.34, on: 'top bottom' }, { kind: 'glare' }],
+    layers: [{ kind: 'panels', cols: ['#888c74', '#6b705e', '#656d6c'], n: 24, seed: 31, a: 0.85, big: 1.7, bold: true, on: 'top bottom fin' }, { kind: 'panels', m: 1, cols: ['#4a4f51', '#97896f', '#7e8587'], n: 8, seed: 14, a: 1, big: 1.3, bold: true, on: 'top bottom fin' }, { kind: 'fade', col: '#9a9a80', a: 0.24, seed: 3 }, { kind: 'edges', m: 0.45, col: '#3b3f41', w: 0.3, on: 'top bottom fin' }, { kind: 'nose', m: 0.7, col: '#a3967c', to: 1.15, on: 'top bottom' }, { kind: 'canards', col: '#44494b', on: 'top bottom' }, { kind: 'tips', col: '#b9652c', w: 0.34, on: 'top bottom' }, { kind: 'glare' }],
   },
   lb09: {
     about: 'School white and red, with every handle written on.', swatch: ['#c4c1b6', '#9b3d2c', '#3c4650'], base: '#c4c1b6', under: '#bdbbb2', surround: '#2a2d30', line: 'rgba(52,52,50,0.55)', light: 'rgba(255,255,255,0.08)', dark: 'rgba(40,38,30,0.07)', darker: 'rgba(30,32,36,0.5)', rough: 1.05, metal: 0.18, shine: 0.95, other: [0.27, 0.05],
@@ -111,7 +111,7 @@ export const COATS = {
   sv21: {
     about: 'Charcoal tiles, sooted by its own breath.', swatch: ['#505459', '#36393d', '#6c7074'], base: '#505459', under: '#4a4d53', surround: '#141517', ...deep, rough: 1.5, metal: 0.18, shine: 0.6, other: [0.42, 0.1],
     marks: inks('136,142,148', '122,128,134', 0.7), touch: false,
-    layers: [{ kind: 'fade', col: '#787571', a: 0.4, seed: 16 }, { kind: 'panels', m: 0.7, cols: ['#5c6166', '#44484c', '#676561'], n: 18, seed: 26, a: 0.85, on: 'top bottom' }, { kind: 'edges', m: 0.5, col: '#313437', w: 0.34, on: 'top bottom' }, { kind: 'patches', col: '#313136', big: 1.6, long: 2.6, cut: 0.6, soft: 0.1, seed: 44, a: 0.7, on: 'top' }],
+    layers: [{ kind: 'fade', col: '#787571', a: 0.4, seed: 16 }, { kind: 'panels', m: 0.7, cols: ['#5c6166', '#44484c', '#676561'], n: 18, seed: 26, a: 0.85, on: 'top bottom' }, { kind: 'edges', m: 0.45, col: '#313437', w: 0.34, on: 'top bottom' }, { kind: 'patches', col: '#313136', big: 1.6, long: 2.6, cut: 0.6, soft: 0.1, seed: 44, a: 0.7, on: 'top' }],
   },
   qm88: {
     about: 'Sand and burnt earth over a pale sky.', swatch: ['#a8967a', '#6f5a48', '#9fb0b8'], base: '#a8967a', under: '#9fb0b8', surround: '#2a2620', ...soft, rough: 1.7, metal: 0.18, shine: 0.6, other: [0.46, 0.1], dirt: { salt: 0.18 },

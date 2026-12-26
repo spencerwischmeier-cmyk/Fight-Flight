@@ -146,7 +146,7 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
   keep small marks inside half the body's width there (`halfAt(z) * 0.5`), as the service rings and data blocks are.
 - An aircraft's outlines may be missing or wrong: `good()` and `safe()` make that a gap in the paint, never an error.
   `STAB: null`, `TAIL: null`, `well: null`, `more: [...]` are all handled.
-- The cockpit opening (`well`) is painted dark with alpha 0.3. `render` sets the skin's `alphaTest` to 0.5 from the
+- The cockpit opening (`well`) is painted dark with alpha 0.3. `render` sets the skin's `alphaTest` to 0.42 from the
   pilot's seat (the opening is cut out) and 0.15 from outside (it stays, as the dark floor under the glass).
 - Fins: both outer faces share one strip of the sheet (`tailOut`), and one of them is laid on it the other way round
   so its lettering reads right; that face saw the strip mirrored end to end. From round 5 the player's aircraft gives
@@ -185,7 +185,7 @@ sheets, painted once for all its schemes (`looks`, see below).
 - **`other: [roughness, metal]`** is a coat's second finish, `m` on a layer how much of it that layer has: red paint and a matt panel on bare metal (Pennant, Slipjib), rain-polished
   leading edges and fresh satin panels on chalk, gloss red on school white, chalk on satin blue. It travels in the colour sheet's own **alpha** (1: the coat's own, 0.6: all the
   other), cut by laying the layer once more as `destination-out` (`coatLayers`), so no sheet and no texture read is added; `skinOther` in `SKIN` (jet.js) reads it. Whatever is laid over a hole closes it again
-  by as much as it covers. **Never under 0.5**: from the pilot's seat the skin is cut out there (`alphaTest`), so `m` is 0.6 at most on `edges`, whose strokes lie over each other. The check holds this.
+  by as much as it covers. **Never under 0.5**: from the pilot's seat the skin is cut out under 0.42 (`alphaTest`; the opening itself is 0.3), so `m` is 0.45 at most on `edges`, whose strokes lie over each other. The check holds this.
 - **From nearer than about twelve metres** (`skinNear`, by the metres a pixel covers) `SKIN` works out what the sheet (14 mm a dot) cannot hold: a hard core in each seam (from the grime in the normal sheet),
   rows of 8 mm fasteners along the frames of the bays, 35 mm apart, some rows dark, a few bright, half of them missing (`HEADS` in jet-paint.js: how much by the aircraft's finish, none on tiles), and the
   grain of brush or rolling mill along the airflow (`brush`; it moves the roughness too). From the chase view it is one comparison a pixel.
