@@ -498,7 +498,7 @@ only changes the light on the meshes instead of building them again.
 
 | | Draw calls | Triangles |
 | --- | --- | --- |
-| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 41,200 (Harrow Quay), 37,700 (Stonewake Harbour) |
+| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 40,900 (Harrow Quay), 37,500 (Stonewake Harbour) |
 | A town further off, to 24 km | 1 | 9,350, 7,350 |
 | A village within 13 km and in the picture | 1 | 1,100 to 1,600 |
 | Boats, ships, birds, mills, cars, people, flags (one draw), wakes, smoke, lamps of cars and their light on the road, beams (one draw) | 2 | 8,800 |
@@ -520,6 +520,11 @@ only changes the light on the meshes instead of building them again.
 - **The harbour at work** (round 18): `BERTH` is where the container ship lies; the cranes over her (`gantry`, `atWork` in town-near.js: girders are paint, kind 19) carry boxes ashore in the vertex shader (kind 18, a round of 78 s, nothing on the processor). The quay is
   painted as laid in pieces (`lie1` in `TOWN_WEAR`).
 - **Night** (round 18): `LAMPLIGHT` is what a street lamp throws; shops light the pavement (last job of `mapJobs`); a wall with kind 5 or 6 (render, stone) has lamps at its foot: the church and the town hall; stairs of the flats burn all night.
+- **Round 19**: the market stands in the square (`P.stalls`, sixteen stalls or so; the cars keep the other side), and people stand about (`peopleOf` in town-plan.js, `person` in town-near.js: fifteen faces each) on the high
+  street, along the front, at the stalls and, in bright jackets, at the ships; those that walk are life.js's. Trailers in the widest gap of the quay (`TRAILER`). The wide floor there has an old line in setts, painted bays, oil, arcs of tyres
+  (`q1.y > -9.6` and `seenT < 1.6` in `TOWN_WEAR`). `blob` leaves out the eight faces a heap lies on (`HEAP`) and has the normals of its true shape. From far, roofs keep their colour and streets are paler (`off1` in town-paint.js).
+- **Lamps near by** (round 19): from 2.6 km in, a lamp without a flash is strong or nearly spent and has a faint glow of damp air, as wide as it is strong (`air1`, `vSoft.y` in town-lamps.js). A gleam on the water is now as far off as its lamp's foot, so quays and boats hide it.
+- **Ships' lines** (round 19, life.js): `hull` gives back how wide she is at each x; `walls` builds a deckhouse that follows such a line. Do not set a plain box as wide as the hull on her: it came through her side.
 - **Paths** (round 18): `track(T, points, half, ground, colour)` lays a strip over the ground, `wander` finds its way; kind 17 has no edge (`townThin`, the one line in scenery.js that multiplies `alpha`). In the villages from door to door and down to the slipway, from the farms to
   the nearest street, and in the snow at Farwatch.
 - **Farwatch** (`src/north-built.js`, round 18): huts on legs, shed, crawlers, sledges, tanks, landing place; `lathe` (town-near.js) turns round things with a smooth shade. What stands on `STATION_PADS` comes after `standFrom`, nothing else may touch those circles (`scenerynorthtest`).
