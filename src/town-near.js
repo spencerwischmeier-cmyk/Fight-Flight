@@ -216,19 +216,29 @@ function yacht(T, seed, far) {
   if (far) return;
   T.box(L * 0.06, 0, 0.6, 1.35, L * 0.34, L * 0.18, [0.58, 0.58, 0.56]).box(L * 0.10, 0, 1.0, L * 1.22, 0.13, 0.13, [0.50, 0.50, 0.50]).box(-L * 0.11, 0, 1.8, 2.1, L * 0.40, 0.24, seed < 0.4 ? [0.05, 0.10, 0.22] : [0.40, 0.38, 0.33], 11 + seed);
 }
+// a small cargo ship alongside the pier, half unloaded: hatches open and shut, two derricks, her house aft
+function cargoShip(T, far) {
+  const L = 78, W = 12.4; boat(T, L, W, 3.6, 2.6, [0.045, 0.085, 0.075], 0.63, [0.20, 0.085, 0.065], far);
+  T.box(-29, 0, 3.0, 10.4, 11, 9.6, [0.56, 0.55, 0.51], 2.37, 96 + 1000 * 74, [0.23, 0.30, 0.26], 1).box(-28, 0, 10.4, 13.0, 7.5, 11.8, [0.56, 0.55, 0.51], 1).box(-27.9, 0, 11.3, 12.5, 7.6, 11.9, GLASS, 14.4, 1, null).box(-32.5, 0, 10.4, 16, 2.6, 2.6, [0.33, 0.06, 0.04], 1, 0, DARK);
+  for (const [x, open] of [[-13, 0], [2, 1], [17, 0]]) { T.box(x, 0, 3.0, 4.5, 12, 8.2, [0.26, 0.10, 0.075], 1, 0, open ? DARK : [0.30, 0.31, 0.29], open ? 1 : 4.5); if (open && !far) T.box(x - 3, 1, 4.4, 5.4, 4, 3, [0.42, 0.33, 0.18], 9.4); }
+  if (far) return;
+  for (const x of [-5.5, 9.5]) T.box(x, 0, 3, 17, 0.7, 0.7, [0.42, 0.25, 0.06], 1).box(x + 4.5, 0, 14.6, 15.2, 10, 0.4, [0.42, 0.25, 0.06], 1).box(x, 0, 14, 14.6, 0.5, 6, [0.42, 0.25, 0.06], 1);
+  T.box(30, 0, 5, 14, 0.4, 0.4, [0.5, 0.5, 0.48], 1).box(33, 0, 5, 6.2, 2.2, 3, DARK, 1);
+}
 export function moored(t, wet) {                            // where each lies: { u, v, c, s, kind, seed }
   const rnd = random(t.seed * 271 + 5), F = QUAY.front, out = [], put = (u, v, a, kind) => { if (wet(u, v)) out.push({ u, v, c: Math.cos(a), s: Math.sin(a), kind, seed: 0.02 + rnd() * 0.96 }); };
   for (const p of [-150, 40]) for (const side of [-1, 1]) {
-    let v = F - 14 - rnd() * 8;
+    let v = p === 40 && side > 0 ? F - 112 : F - 14 - rnd() * 8;      // (the cargo ship lies along the rest of that side)
     while (v > F - 138) { if (rnd() < 0.68) { const a = Math.PI / 2 * (rnd() < 0.6 ? -1 : 1) + (rnd() - 0.5) * 0.05; put(p + side * 11.6, v, a, 0); if (rnd() < 0.34) put(p + side * 18.4, v + rnd() * 3, a + (rnd() - 0.5) * 0.06, 0); v -= 24 + rnd() * 5; } else { const n = 2 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { put(p + side * (10.4 + rnd() * 2), v, rnd() * 6.28, 2); v -= 5 + rnd() * 2; } v -= 4; } }
   }
   for (let u = -262; u < 262; u += 9 + rnd() * 22) if (Math.abs(u + 150) > 34 && Math.abs(u - 40) > 34) put(u, F - 2.6 - rnd() * 0.8, (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.12, rnd() < 0.62 ? 1 : 2);
+  out.push({ u: 40 + 8 + 6.9, v: F - 62, c: 0, s: -1, kind: 4, seed: 0.5 });
   const wind = 0.6 + rnd() * 5; for (let k = 0; k < 16; k++) put(88 + (k % 4) * 43 + rnd() * 20, F - 46 - Math.floor(k / 4) * 36 - rnd() * 16, wind + (rnd() - 0.5) * 0.5, k % 5 === 1 ? 1 : k % 5 === 3 ? 2 : 3);      // on their moorings, all looking into the wind and no two quite alike
   return out;
 }
 function boatThere(T, q, k, far) {
   T.at(q.u, q.v, 0, q.c, q.s);
-  if (q.kind === 0) trawler(T, k, q.seed, far); else if (q.kind === 3) yacht(T, q.seed, far);
+  if (q.kind === 4) cargoShip(T, far); else if (q.kind === 0) trawler(T, k, q.seed, far); else if (q.kind === 3) yacht(T, q.seed, far);
   else if (q.kind === 1) { const L = 7 + 3 * q.seed; boat(T, L, L * 0.34, 1.05, 0.7, HULLS[(k * 5) % 6], q.seed, undefined, far); cabin(T, L * 0.12, 0.7, L * 0.24, L * 0.22, 1.75, q.seed, far); if (!far) T.box(-L * 0.25, 0.3, 0.6, 1.15, 1.1, 0.8, CRATE[k % 5], 15.4).box(L * 0.1, 0, 2.4, 4.6, 0.07, 0.07, STEEL); }
   else if (!far) boat(T, 4.3, 1.55, 0.42, 0.22, HULLS[(k * 7) % 6], q.seed, [0.30, 0.22, 0.14], true).box(0.2, 0, 0.05, 0.32, 0.25, 1.35, TIMBER);
 }

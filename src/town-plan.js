@@ -37,6 +37,8 @@ export function streetsOf(t) {
   if (p) { let best = null; for (const s of out) if (s.rank < 9) for (const q of s.pts) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!best || d < best.d) best = { d, q }; } if (best.d > 3) { const n = Math.ceil(best.d / 9); first.pts.unshift(...Array.from({ length: n }, (_, i) => [best.q[0] + (p[0] - best.q[0]) * i / n, best.q[1] + (p[1] - best.q[1]) * i / n])); } }
   return (t.streets = out);
 }
+// the street along the front as a road for life.js's cars: a corner every fifty metres, in the world's own metres
+export function frontOf(t) { const s = streetsOf(t)[0], n = 10; return Array.from({ length: n + 1 }, (_, i) => { const p = along(s, lengthOf(s) * i / n), f = frameOf(t); return [t.x + f.ax * p.u - f.az * p.v, t.z + f.az * p.u + f.ax * p.v]; }); }
 // a place on a street: { u, v, tu, tv (the way it runs) } at so many metres along it
 const lengthOf = s => (s.long ??= s.pts.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - s.pts[i][0], p[1] - s.pts[i][1]), 0));
 function along(s, d) {

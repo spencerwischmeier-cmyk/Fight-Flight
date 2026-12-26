@@ -21,6 +21,7 @@ import { TOWNS, PAD, SEGS, STACK, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, road
 import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from './town-lamps.js';
 import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
 import { TownMesh, noTown } from './town-mesh.js';
+import { frontOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
@@ -1228,7 +1229,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   }
 
   // boats, birds, whales, smoke, cars and beams (life.js)
-  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => t.roads),
+  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, frontOf(t)]),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
     chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }) });
 
