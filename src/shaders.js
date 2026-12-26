@@ -330,7 +330,7 @@ vec4 remembered(vec2 uv) {
   vec2 a = (base - 1.0) * uTexel, m = (base + w2 / w12) * uTexel, b = (base + 2.0) * uTexel;
   vec4 s = texture(uHist, m) * (w12.x * w12.y) + texture(uHist, vec2(a.x, m.y)) * (w0.x * w12.y) + texture(uHist, vec2(b.x, m.y)) * (w3.x * w12.y)
          + texture(uHist, vec2(m.x, a.y)) * (w12.x * w0.y) + texture(uHist, vec2(m.x, b.y)) * (w12.x * w3.y);
-  return max(s / (w12.x * w12.y + (w0.x + w3.x) * w12.y + w12.x * (w0.y + w3.y)), 0.0);
+  s = max(s / (w12.x * w12.y + (w0.x + w3.x) * w12.y + w12.x * (w0.y + w3.y)), 0.0); s.a = min(s.a, 1.0); return s;      // (clearer than clear made light negative at a rim: dark blue dots along it)
 }
 void main() {
   // (the middle counts four times and its four neighbours twice; the corners paid for the sharper memory below)
@@ -660,6 +660,7 @@ void main() {
   vec4 cl = cloudsAt(vUv);
   vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);      // (behind solid cloud neither is worked out)
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
+  cl.a = min(cl.a, 1.0);
   float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z * 4.0 * cl.a * (1.0 - cl.a));      // (only the rim itself: thin veils, and the shafts of light, stay as they are)
   cl = vec4(cl.rgb * (1.0 - rim) / max(1.0 - cl.a, 0.004), rim);
   col = col * cl.a + cl.rgb;
