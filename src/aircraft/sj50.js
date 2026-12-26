@@ -207,12 +207,18 @@ export function* steps({ far = false } = {}) {
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {
     if (can.fairing) skin.push(can.fairing);
-    dark.push(...K.probes(BODY, [-5.6, -5.35]), ...K.muzzle({ x: 0.36, y: bottomY(-4.35, 0.36) - 0.02, z: -4.45, r: 0.032, trough: 0.45, skinY: bottomY, up: -1 }),
+    dark.push(...K.probes(BODY, [-5.35]), ...K.muzzle({ x: 0.36, y: bottomY(-4.35, 0.36) - 0.02, z: -4.45, r: 0.032, trough: 0.45, skinY: bottomY, up: -1 }),
       // (spring doors on the trunks' shoulders, that let more air in on the ground)
       ...[1, -1].flatMap(s => vents({ x0: s * 0.62, x1: s * 0.8, z: -1.3, n: 3, gap: 0.17, deep: 0.035, skinY: topY })),
       ...[1, -1].flatMap(s => vents({ x0: s * 0.34, x1: s * 0.5, z: 5.25, n: 5, gap: 0.09, deep: 0.03, skinY: topY })),
-      K.pitot([0, -0.15, NOSE_Z + 0.06], 0.66), aerial('shark', -1.55, topY), K.blade(0, bottomY(-2.2, 0), -2.2, -1));
+      aerial('shark', -1.55, topY), K.blade(0, bottomY(-2.2, 0), -2.2, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);
+  }
+  // the nose boom, banded red and pale as on an aircraft that is flown to be measured, with two little vanes that feel the air
+  if (!far) {
+    const RED = [0.735, 0.975], PALE = [0.795, 0.975], y = -0.15, z0 = NOSE_Z + 0.1, L = 0.7, at = f => [0, y, z0 - L * f], cuts = [0, 0.2, 0.38, 0.54, 0.7, 0.84, 1], nb = plain ? 2 : 6;
+    for (let i = 0; i < nb; i++) { const a = plain ? i / nb : cuts[i], b = plain ? (i + 1) / nb : cuts[i + 1]; skin.push(K.flat(K.rod(at(a), at(b), lerp(0.021, 0.011, a), 7, i < nb - 1), ...(i % 2 ? PALE : RED))); }
+    if (!plain) for (const [dx, dy, f] of [[1, 0, 0.6], [0, -1, 0.44]]) { const [, , z] = at(f); dark.push(K.flat(K.rod([0, y, z], [dx * 0.1, y + dy * 0.1, z], 0.004, 4)), K.flat(K.bar([dx * 0.09, y + dy * 0.09, z - 0.03], [dx * 0.09, y + dy * 0.09, z + 0.1], 0.006 + 0.03 * dx, 0.006 - 0.03 * dy))); }
   }
   yield;
   const slatLine = out.slatLine; delete out.slatLine;
@@ -243,6 +249,7 @@ export function* steps({ far = false } = {}) {
     // bare metal: the wing's, the tailplanes' and the fin's leading edges polished, the tail unpainted and stained by its own heat
     zones: [
       { kind: 'steel', on: 'both', pts: band(1.02, HALF, x => LE(x) - 0.05, x => LE(x) + 0.13 * chord(x)) },
+      { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.17, -5.72], [0.17, -5.72], [0.4, -4.75], [0.3, -4.7], [-0.3, -4.7], [-0.4, -4.75]] },      // (matt black ahead of the windscreen, against glare)
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.77, 5.3], [0.77, 5.3], [0.6, 6.4], [0.6, 6.6], [-0.6, 6.6], [-0.6, 6.4]], from: [0, 6.6] },
       { kind: 'steel', on: 'both', pts: [[0.55, 5.0], [2.4, 6.76], [2.4, 6.86], [0.55, 5.16]] },
       { kind: 'steel', on: 'fin', pts: [[4.38, 0], [6.28, FIN_H], [6.4, FIN_H], [4.52, 0]] },
