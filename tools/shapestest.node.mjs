@@ -15,7 +15,7 @@ await wantShape('vt70'); check('a moment later it is itself', shapeHere('vt70') 
 // step by step, as the hangar and the briefing ask
 const A = new Ahead(), turn = () => new Promise(r => setTimeout(r, 1));
 A.want('jet:cj3', () => aircraftAhead('cj3', null), true);
-const t = performance.now(); A.step(); const one = performance.now() - t; check('a step that has to wait for the script does not spin', A.jobs.length === 1 && one < 2.5, `${one.toFixed(2)} ms`);
+{ const j = A.jobs[0], run = j.run; let asked = 0; j.run = { next: () => (asked++, run.next()) }; A.step(); j.run = run; check('a step that has to wait for the script does not spin', A.jobs.length === 1 && asked === 1); }
 let n = 0; for (; n < 3000 && !A.ready('jet:cj3'); n++) { A.step(); await turn(); } check('the hangar\'s next aircraft comes whole, with its cockpit', A.ready('jet:cj3') && buildAircraft('cj3').id === 'cj3' && !!cockpitFor('cj3'), `${n} frames`);
 const kinds = { friendMesh: {}, _friendKind: Combat.prototype._friendKind, friendMids: null, jet: { scene: new THREE.Scene() }, jetMeshes: [], ends: { expect() {} }, _many: g => new THREE.Mesh(g) };
 A.want('friend:aj8', () => friendAhead('aj8', kinds, null), true); for (n = 0; n < 3000 && !A.ready('friend:aj8'); n++) { A.step(); await turn(); }

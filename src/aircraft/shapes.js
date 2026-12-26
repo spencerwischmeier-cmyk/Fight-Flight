@@ -7,7 +7,17 @@
 //
 // buildAircraft() in index.js cannot wait. Whoever may ask for an aircraft that is not here yet waits first (src/ahead.js: a step a frame), or shows another.
 // In Node (the tests) nothing is waited for: the module is read there and then.
-const IDS = ['vt70', 'vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'dl9', 'st44', 'lb09', 'nf12', 'cd33', 'gw34', 'bx27', 'pa60', 'sj50', 'sv21', 'qm88', 'hd90'];
+// (each written out, one an aircraft: whatever packs the game into one file has to see them)
+const FROM = {
+  vt70: () => import('./vt70.js'), vg31: () => import('./vg31.js'), fs17: () => import('./fs17.js'),
+  bw52: () => import('./bw52.js'), aj8: () => import('./aj8.js'), cj3: () => import('./cj3.js'),
+  tb12: () => import('./tb12.js'), dl9: () => import('./dl9.js'), st44: () => import('./st44.js'),
+  lb09: () => import('./lb09.js'), nf12: () => import('./nf12.js'), cd33: () => import('./cd33.js'),
+  gw34: () => import('./gw34.js'), bx27: () => import('./bx27.js'), pa60: () => import('./pa60.js'),
+  sj50: () => import('./sj50.js'), sv21: () => import('./sv21.js'), qm88: () => import('./qm88.js'),
+  hd90: () => import('./hd90.js'),
+};
+const IDS = Object.keys(FROM);
 const known = new Set(IDS), got = new Map(), asked = new Map();
 const node = globalThis.process?.versions?.node ? globalThis.process.getBuiltinModule('node:module').createRequire(import.meta.url) : null;
 export const SHAPES = IDS;
@@ -24,7 +34,7 @@ export function wantShape(id) {
   if (shapeHere(id)) return Promise.resolve();
   if (!asked.has(id)) asked.set(id, (async () => {
     // (a browser may remember that a script did not come, and never ask again under the same name: hence the number)
-    for (let n = 0; n < 4; n++) try { got.set(id, (await import(`./${id}.js${n ? '?again=' + n : ''}`)).build ?? null); return; } catch (e) { console.warn('shape', id, e); await later(600 * 3 ** n); }
+    for (let n = 0; n < 4; n++) try { got.set(id, (await (n ? import(new URL(`./${id}.js?again=${n}`, import.meta.url).href) : FROM[id]())).build ?? null); return; } catch (e) { console.warn('shape', id, e); await later(600 * 3 ** n); }
     got.set(id, null);
   })());
   return asked.get(id);

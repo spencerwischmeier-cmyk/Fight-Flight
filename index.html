@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
-<script>try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26') document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `src/aircraft/${j}.js` })); } catch (e) { /* it comes a moment later */ }</script>
+<script>try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26' && document.querySelector('[type=importmap]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `src/aircraft/${j}.js` })); } catch (e) { /* it comes a moment later */ }</script>
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
 <link rel="modulepreload" href="src/main.js" data-kb="29">
 <link rel="modulepreload" href="lib/three-0.187.0/three.module.js" data-kb="102">
