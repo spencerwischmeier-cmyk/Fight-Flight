@@ -135,7 +135,8 @@ export const ROCK = /* glsl */`
     {
       // (it is laid along one of four level lines, whichever runs nearest to the way the face does, and the seam between two of them is torn, but narrow (torn wide, half a hillside was crumbs of both): one look a size. With two lines to
       // choose from, a slope that ran between them had the picture drawn out to twice its length and more. Asked of the mesh it is laid on, not of the finer lean of the ground)
-      float turn1 = floor(atan(vNormal.z, vNormal.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.03 * (fine - 0.5)) + 0.37 * turn1;
+      float turn1 = floor(atan(vNormal.z, vNormal.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5) + 0.55 * (strata - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.03 * (fine - 0.5) + 0.30 * (strata - 0.5)) + 0.37 * turn1;
+      // (strata: the uneven beds of the gorge and of Hoarfell, 0.5 elsewhere. On their tall straight walls the seam ran from top to bottom as if drawn with a ruler)
       vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982));
       float dip = 0.36 * (fract(side * 0.618) - 0.5), x1 = dot(p, run), up0 = vWorld.y + dip * x1 + 22.0 * (vSlow.y - 0.5);
       // (neither from above nor from the side is a slope of 45 degrees as long as it is: each way is given a share of the other, 0.41, which makes both true there, and rock no longer drawn out down the hill)
