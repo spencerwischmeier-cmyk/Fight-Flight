@@ -12,6 +12,7 @@ import * as F from './foes-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { aerial, plate, scoop, vents } from './vents.js';
+import { throat } from './throat.js';
 
 const { DEG, lerp, clamp } = K, { gauss, ramp } = F;
 
@@ -60,6 +61,7 @@ const CAN = flatScreen(K.hood({ topY, z0: -5.25, z1: -1.05, crown: [-3.4, 1.07],
 const WELL_Z = [-4.78, -2.62], EYE = [0, 0.785, -3.62], HEAD = [0, 0.805, -3.32];
 
 const MOUTH = { z: -2.62, x: 0.70, half: [0.41, 0.46] };
+const THROAT = throat({ x: 4.2, z: -7.2 });         // (beside the nose, where the paint sheet is empty)
 const BRAKE = { z0: 3.75, z1: 4.95, arc: 30 * DEG };
 const BELLY = { x: 0.33, z: -1.05, z0: -3.2, z1: 1.1, r: 0.125 };           // the two troughs the belly missiles lie in
 const SHOULDER = { x: 1.24, y: 0.3, z: -0.6, z0: -1.45, z1: 0.35 };
@@ -129,11 +131,14 @@ export function* steps({ far = false } = {}) {
       outer: far ? [[-1.1, 0.8, 0], [MOUTH.z, 0.95, 1]] : [[-0.75, 0.72, 0], [-1.3, 0.92, 0], [-1.85, 1.0, 0.2], [-2.35, 0.99, 0.8], [-2.54, 0.965, 1], [-2.6, 0.945, 1], [MOUTH.z, 0.925, 1], [-2.6, 0.905, 1], [-2.45, 0.89, 1]],
       duct: far ? [[MOUTH.z + 0.02, 0.9, 1], [MOUTH.z + 0.08, 0.03, 1]] : [[-2.45, 0.89, 1], [-2.1, 0.86, 0.6], [-1.7, 0.78, 0.2], [-1.35, 0.6, 0], [-1.3, 0.03, 0]],
     });
-    skin.push(it.skin); dark.push(it.inside);
+    // (the coat goes on inside, sootier a hand at a time, until nothing is left of it: throat.js)
+    skin.push(it.skin); if (far || plain) dark.push(it.inside); else skin.push(F.painted(it.inside, (x, y, z) => THROAT.uv(0.06 + (z + 2.45) / 0.9, 0.5 + y / 0.9)));
     if (!far) {
       const sp = K.splitter({ body: BODY, lip: MOUTH.z, sign: s, centre: [MOUTH.x, 0], half: MOUTH.half, rakeFrom: [0.4, 0.4], rake: [0.42, 0], gap: 0.05, ahead: 0.34, back: 0.7, deep: 1.0, uv: F.uvTop }); skin.push(...sp.skin); dark.push(...sp.dark);
       // the half-cone: straight-sided to its shoulder, then falling away inside
-      skin.push(K.pod({ x: s * 0.68, y: 0, rx: 0.21, ry: 0.235, n: plain ? 10 : 18, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[-3.12, 0.02], [-2.92, 0.28], [-2.62, 0.7], [-2.36, 0.98], [-2.1, 1], [-1.7, 0.6]] }));
+      const cone = (stations, up, down) => K.pod({ x: s * 0.68, y: 0, rx: 0.21, ry: 0.235, n: plain ? 10 : 18, uvTop: up, uvBottom: down, stations });
+      if (plain) skin.push(cone([[-3.12, 0.02], [-2.92, 0.28], [-2.62, 0.7], [-2.36, 0.98], [-2.1, 1], [-1.7, 0.6]], F.uvTop, F.uvBottom));
+      else { const deep = (x, z) => THROAT.uv(0.1 + (z + 2.36) / 0.7, 0.5 + (x - s * 0.68)); skin.push(cone([[-3.12, 0.02], [-2.92, 0.28], [-2.62, 0.7], [-2.36, 0.98]], F.uvTop, F.uvBottom), cone([[-2.36, 0.98], [-2.1, 1], [-1.7, 0.6]], deep, deep)); }
       // the shoulder rails: two short swept struts out of the trunk's flank carry each
       for (const z of [-0.95, -0.1]) skin.push(...K.flyingSurface({ at: q => ({ le: [s * q, SHOULDER.y - 0.01, z - 0.2 + (q - 0.85) * 0.5], te: [s * q, SHOULDER.y - 0.01, z + 0.16 + (q - 0.85) * 0.2], t: 0.07, s: q }), spans: [0.8, SHOULDER.x], normal: [0, 1, 0], K: 6, uvUp: F.up, uvDown: F.down }).fixed);
       skin.push(...K.launcher({ x: s * SHOULDER.x, y: SHOULDER.y, z0: SHOULDER.z0, z1: SHOULDER.z1, uv: F.uvBottom, uvOn: F.uvTop }));
@@ -252,7 +257,7 @@ export function* steps({ far = false } = {}) {
 
   // Lamps, trails and vapour RIDE the wing: each is given where it is with the wing square across.
   const tip = (s, x, back) => ({ on: 'wing', at: [s * x, rise(HALF), PZ + back] });
-  out.sweepAt = [180, 420];
+  out.sweepAt = [150, 400];          // (at cruise, 260 metres a second, it stands some 25 degrees askew: the player sees at once what he is flying)
   const LE = s => PZ - SPAR * chord(s), TE = s => PZ + (1 - SPAR) * chord(s);
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, PIPE_Y, EXIT - 0.12]], flameWide: 0.76,
@@ -274,6 +279,7 @@ export function* steps({ far = false } = {}) {
     // (seen from above the wing square across lies over the body on the same part of the sheet: what is painted on it starts outside the body)
     // bare metal: the wing's, the tailplanes' and the fin's leading edges polished, the tail unpainted and stained by its own heat
     zones: [
+      ...THROAT.zones,
       { kind: 'steel', on: 'both', pts: band(0.97, HALF, x => LE(x) - 0.05, x => LE(x) + 0.13 * chord(x)) },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.17, -5.72], [0.17, -5.72], [0.4, -4.75], [0.3, -4.7], [-0.3, -4.7], [-0.4, -4.75]] },      // (matt black ahead of the windscreen, against glare)
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.77, 5.3], [0.77, 5.3], [0.6, 6.4], [0.6, 6.6], [-0.6, 6.6], [-0.6, 6.4]], from: [0, 6.6] },

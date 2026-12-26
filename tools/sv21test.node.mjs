@@ -15,7 +15,7 @@ for (const [name, pts] of [['wing', M.paint.wingFull], ['tail', M.paint.STAB]]) 
 }
 // the mouth: looking back into it from just ahead, there is a clear way in under the lip, half a metre deep at least
 for (const x of [-0.6, -0.4, -0.14, 0.14, 0.4, 0.6]) {
-  const floor = hits(skin, [x, 3, -2.0], [0, -1, 0])[0].point.y, h = hits(skin, [x, floor + 0.09, -2.0], [0, 0.02, 1], 1.2);
+  const floor = hits(skin, [x, 3, -2.0], [0, -1, 0])[0].point.y, h = hits(skin, [x, floor + 0.09, -2.0], [0, 0.02, 1], 0.77);      // (from 28 cm ahead of the lip: half a metre in, the walls themselves are skin since round 16)
   check(`the mouth is open at x ${x}`, h.length === 0, h[0] && `something ${h[0].distance.toFixed(2)} m in`);
 }
 // the slit: from behind, over the deck, one sees up the pipe past every piece of skin; and the deck is under it all the way
