@@ -119,10 +119,10 @@ export function taxi(t, out = {}) {
 
 // ---- parked aircraft: read from base-yard-jets.js, with what hangs on them while they stand. SF-26s stand about in numbers (one shape drawn often);
 // of the others there is one each, all of them one mesh together: so two draw calls, however many kinds.
-const PAINT = { sf26: [0.215, 0.235, 0.255], pa60: [0.165, 0.180, 0.135], nf12: [0.150, 0.168, 0.185], qm88: [0.125, 0.135, 0.150], lb09: [0.300, 0.300, 0.270] };
+const PAINT = { sf26: [0.142, 0.160, 0.182], pa60: [0.098, 0.112, 0.074], nf12: [0.150, 0.168, 0.185], qm88: [0.125, 0.135, 0.150], lb09: [0.300, 0.300, 0.270] };
 export const ODD = Object.keys(JETS).filter(id => id !== 'sf26');
 // some wear a fin of another colour, so that it stands out from the concrete behind it (a pale one at dusk had the very colour of the apron and looked like glass)
-const FIN = { nf12: [0.060, 0.070, 0.085], pa60: [0.085, 0.095, 0.070], sf26: [0.120, 0.135, 0.150] };
+const FIN = { nf12: [0.060, 0.070, 0.085], pa60: [0.062, 0.070, 0.050], sf26: [0.092, 0.105, 0.120] };
 const OPENED = 'qm88';                                       // (the one in the second shed has panels off: a skin of -0.45, which the shader opens here and there)
 // how big one is: [half its length, half its span, how high its middle stands, how far its middle lies ahead of the point it turns on]
 export const bulk = id => { const J = JETS[id]; return [(J.long[0] - J.long[1]) / 2, J.span / 2, -J.low, (J.long[0] + J.long[1]) / 2]; };
