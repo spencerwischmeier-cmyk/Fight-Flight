@@ -42,7 +42,7 @@ try {
     window.__go = ([, what, from, to, fov]) => {
       const p = window.__at[what], h = what === 'convoy' ? L[0].heading : what === 'helis' ? G.combat.enemies.find(e => e.pos === p)?.heading ?? 0 : 0, c = Math.cos(h), s = Math.sin(h), w = q => [p.x + q[0] * c + q[2] * s, p.y + q[1], p.z - q[0] * s + q[2] * c], a = w(from), b = w(to);
       window.__eye = { from: a, to: b, fov }; const f = G.flight; f.pos.set(a[0] - (b[0] - a[0]) * 0.3, a[1] + 260, a[2] - (b[2] - a[2]) * 0.3); f._sync?.();
-      if (what === 'wash') { f.pos.copy(p); f.vel?.set(235, 0, 0); f.heading = -Math.PI / 2; f._sync?.(); const q = p.clone(), vel = q.clone().set(235, 0, 0); for (let i = 240; i >= 0; i--) G.jet.seaWash?.(1 / 60, { pos: q.set(p.x - i * 235 / 60, 18, p.z), vel, shift: null }, 1); }
+      if (what === 'wash') { f.pos.copy(p); f.vel?.set(235, 0, 0); f.heading = -Math.PI / 2; f._sync?.(); const q = p.clone(), vel = q.clone().set(235, 0, 0); for (let i = 240; i >= 0; i--) G.jet.seaWash?.(1 / 60, { pos: q.set(p.x - i * 235 / 60, 18, p.z), forward: vel, shift: null }, 1); }
       C.player.pos.copy(f.pos); for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
     };
     document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar { visibility: hidden !important }</style>');

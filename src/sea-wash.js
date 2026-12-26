@@ -42,12 +42,12 @@ export class SeaWash {
   }
   // one row: at the place, across its heading
   row(i, x, z, cx, cz, k) { const w = this.way.array, b = this.born.array; for (let s = 0; s < 2; s++) { const o = i * 8 + s * 4, q = i * 6 + s * 3; w[o] = x; w[o + 1] = z; w[o + 2] = cx; w[o + 3] = cz; b[q] = this.now; b[q + 1] = k; } }
-  // Once a frame: where the aircraft is (pos), how it goes (vel), how hard it works on the water (0 to 1), and by how much the world was shifted under it
-  update(dt, pos, vel, k, shift) {
+  // Once a frame: where the aircraft is (pos), which way it goes (way), how hard it works on the water (0 to 1), and by how much the world was shifted under it
+  update(dt, pos, way, k, shift) {
     if (dt > 0) this.now += Math.min(dt, 0.1); if (this.now > 4000) { this.now -= 4000; for (let i = 0; i < ROWS * 2; i++) this.born.array[i * 3] -= 4000; this.born.needsUpdate = true; }
     if (k > 0.01) { if (this.left <= 0) this.n = 0; this.left = 4; } else this.left = Math.max(0, this.left - dt);
     this.mesh.visible = this.left > 0; if (!this.mesh.visible) return;
-    const w = this.way.array, b = this.born.array, flat = Math.hypot(vel.x, vel.z) || 1, cx = -vel.z / flat, cz = vel.x / flat;
+    const w = this.way.array, b = this.born.array, flat = Math.hypot(way.x, way.z) || 1, cx = -way.z / flat, cz = way.x / flat;
     if (shift && (shift.x || shift.z)) for (let i = 0; i < ROWS * 2; i++) { w[i * 4] += shift.x; w[i * 4 + 1] += shift.z; }
     if (this.n && Math.hypot(pos.x - w[0], pos.z - w[1]) > 400) this.n = 0;          // (it is somewhere else: a new flight, a cut)
     if (!this.n) { for (let i = 0; i < ROWS; i++) this.row(i, pos.x, pos.z, cx, cz, 0); this.n = 1; }
