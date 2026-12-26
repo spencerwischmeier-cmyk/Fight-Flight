@@ -274,7 +274,7 @@ export function* steps({ far = false } = {}) {
   const tipAt = (s, d, z) => (far ? [s * lerp(HX, OUT, d), edgeY(z), z] : { on: s > 0 ? 'tipR' : 'tipL', at: [s * lerp(HX, OUT, d), edgeY(z), z] });
   out.anchors = {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),
-    flames, flameWide: 0.72, flameFlat: 0.72,          // (a fire for each cell: side by side they are one broad flat one)
+    flames, flameWide: 0.92, flameFlat: 0.57,          // (a fire for each cell: side by side they are one broad flat one)
     wingtipR: tipAt(1, 1, 8.3), wingtipL: tipAt(-1, 1, 8.3),
     lights: { right: tipAt(1, 0.98, 6.6), left: tipAt(-1, 0.98, 6.6), tail: [0, deckY(END) - 0.02, END], beacon: [0, topY(1.6, 0) + 0.05, 1.6] },
     gun: [0.55, bottomY(-6.4, 0.55) + 0.05, -6.6],
