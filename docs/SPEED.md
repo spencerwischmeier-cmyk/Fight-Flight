@@ -56,6 +56,15 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 19: what a hurry costs, and the last pass again
+
+- **Whoever pressed Fly a second after the title** flew through what the title had not finished: the other skies (clouds, hills' shadows, colours: 86 to 120 frames of the first eight seconds over 12 ms of script here, the longest 102) and the hangar's showroom (built by the clock, 2.5 s after the
+  start, with a shader). Now the skies this flight has no use for are put aside until it is over or paused (`aside`, `hold` in `scenery.js`; one that is asked for after all comes back at once), and the showroom waits until nobody flies: 21 frames over 12 ms, the longest 30.
+- **Five shaders came 14 s after the title** (the showroom's: made at 2.5 s, but ordered only once everything else behind the title was finished). What comes into the scene has its shaders ordered within a second now (`newcomers` in `src/main.js`); the heavy frame with everything in it still waits its turn.
+- `node tools/evening.node.mjs`: the real page in an order nobody plans: Fly at once, another aircraft from the hangar, a mission lost and begun again from the report and from the pause, the hangar, a third aircraft, the next mission. No shader after a flight's first frame, nothing thrown, the aircraft he chose.
+- **The last pass** had come to 363 sums a point from 295 (what stops specks and stitches, worked out for red, green and blue): on the brightness alone now, 324, the picture 0.03 to 0.15 of 255 from what it was. **New work there costs every point of every view: do it on one number, not three.**
+- **How thick the haze is on the way to a piece of land** hangs on its height alone: the corners of the mesh say it (`vHazeK`), 36 sums a point of the land less.
+
 ## Round 18: a tenth to a fifth off every view, the governor's steps, what is held
 
 - **Counted a point of the picture** (`pixelcost`, looks / sums), all of round 17 merged and after: storm 19.1 / 1,419, now 16.8 / 1,223; runway 24.7 / 2,668, now 20.8 / 2,070; low over land 21.8 / 2,356, now 19.7 / 2,040; sea 17.6 / 1,192, now 16.6 / 1,096;
