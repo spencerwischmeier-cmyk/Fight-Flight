@@ -242,13 +242,18 @@ function drawScope(g, flight, combat) {
 }
 
 // right screen: the jet's own numbers
-function drawStatus(g, flight, combat) {
+function drawStatus(g, flight, combat, wide = 1) {
   frameOf(g);
   const P = combat.player, rows = [
     ['SPD', String(Math.round(flight.speed * 1.944)), INK], ['ALT', String(Math.round(flight.pos.y * 3.281 / 10) * 10), INK],
     ['MSL', String(P.ammo), INK], ['SPC', String(combat.specialAmmo ?? 0), INK], ['FLR', String(P.flares), INK], ['DMG', P.damage + '%', P.damage >= 60 ? RED : P.damage > 0 ? AMBER : INK],
   ];
   g.font = '700 12.5px monospace'; g.textBaseline = 'middle';
+  if (wide > 1.5) {      // (on a low wide screen: two columns, in letters as large again, drawn as wide as the glass is, or they are squashed flat)
+    const col = 64 * wide; g.save(); g.scale(1 / wide, 1); g.font = '700 25px monospace';
+    rows.forEach(([name, value, ink], i) => { const x = i < 3 ? 0 : col, y = 24 + (i % 3) * 32; g.fillStyle = (combat.weapon === 'special' ? 3 : 2) === i ? INK : DIM; g.textAlign = 'left'; g.fillText(name, x + 10, y); g.fillStyle = ink; g.textAlign = 'right'; g.fillText(value, x + col - 10, y); });
+    g.restore();
+  } else {
   const armed = combat.weapon === 'special' ? 3 : 2;      // (a box round the weapon the button fires: the missile, or the special one)
   rows.forEach(([name, value, col], i) => {
     const y = 17 + i * 15.4;
@@ -256,6 +261,7 @@ function drawStatus(g, flight, combat) {
     g.fillStyle = i === armed ? INK : DIM; g.textAlign = 'left'; g.fillText(name, 10, y);
     g.fillStyle = col; g.textAlign = 'right'; g.fillText(value, 118, y);
   });
+  }
   // the engine, as a bar along the bottom
   g.strokeStyle = DIM; g.strokeRect(10.5, 108.5, 107, 8);
   g.fillStyle = flight.stalled ? RED : flight.boost > 0.5 ? AMBER : INK;
@@ -411,6 +417,7 @@ export class Cockpit {
     this.glass = makeHood(this.look);
     add(canopy, this.glass, false).renderOrder = 8;
     this.tick = 0;
+    this.wide = 1;
     this.fresh = true;          // a cockpit has just gone up: every screen is drawn on the next look, whatever its turn
     this.pane = PANE;           // where the head-up glass is, for the flat display (with group.position, when carried to another eye)
     // an aircraft's own cockpit (setSeat): its pieces hang here, in the aircraft's own coordinates
@@ -451,7 +458,7 @@ export class Cockpit {
     this.fresh = true;
     for (const m of this.first) m.visible = !seat;
     this._eye.copy(eye ?? EYE);
-    if (!seat) { this.pane = PANE; this.sight = false; this.live = [true, true, true]; this.flood.position.set(0, 0.38, -5.5); this._screensAt(null); this.setEye(eye); return; }
+    if (!seat) { this.wide = 1; this.pane = PANE; this.sight = false; this.live = [true, true, true]; this.flood.position.set(0, 0.38, -5.5); this._screensAt(null); this.setEye(eye); return; }
     this.group.position.set(0, 0, 0);
     this.flood.position.set(0, 0.38, -5.5).sub(EYE).add(this._eye);
     const put = (g, m, shadow = false) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = shadow; this.own.add(mesh); return mesh; };
@@ -476,6 +483,7 @@ export class Cockpit {
     // the three live screens, each on the quad it was given
     const S = seat.screens ?? {}, dials = seat.dials ?? [];
     [S.radar, S.attitude, S.status].forEach((q, i) => { if (q) put(quad(q), this.mats.screens[i]); });
+    { const q = S.status; this.wide = q ? Math.hypot(q[1][0] - q[0][0], q[1][2] - q[0][2]) / Math.max(1e-3, Math.hypot(q[3][1] - q[0][1], q[3][2] - q[0][2])) : 1; }      // (how wide the status screen is for its height)
     this.live = [!!S.radar, !!S.attitude || dials.some(d => d.kind === 'attitude'), !!S.status];
     // round gauges, each facing along its own normal
     for (const d of dials) {
@@ -577,7 +585,7 @@ export class Cockpit {
     const first = this.fresh; this.fresh = false;
     this.look.uTilt.value.set(Math.cos(flight.bank), Math.sin(flight.bank), flight.pitch / DEG);
     if (live[0] && (first || this.tick % 6 === 0)) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
-    if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat); status.tex.needsUpdate = true; }
+    if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat, this.wide); status.tex.needsUpdate = true; }
     if (this.seat) this._hands(flight);
     this.tick++;
   }

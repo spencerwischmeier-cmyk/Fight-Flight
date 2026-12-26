@@ -59,7 +59,7 @@ for (const [i, v] of views.entries()) {
 const n0 = Date.now(); R.play();
 // graded, on one sheet
 fs.writeFileSync(path.join(dir, 'sheet.py'), `
-import sys, json; sys.path.insert(0, ${JSON.stringify(path.resolve('tools'))})
+import sys, json; sys.dont_write_bytecode = True; sys.path.insert(0, ${JSON.stringify(path.resolve('tools'))})
 import gradelab as g, numpy as np
 from PIL import Image, ImageDraw
 names, cols = json.loads(sys.argv[1]), int(sys.argv[2]); rows = []

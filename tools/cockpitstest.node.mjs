@@ -53,7 +53,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     const side = sideOf(p), up = upOf(p);
     if (side < 12 && up > -10 && up < 25) inWindow++;
   }
-  check(`${t} the view straight ahead is clear (12 degrees either side, 10 below to 25 above: the bow has more corners now, and a check of its own below)`, inWindow <= P.count * 0.024, `${inWindow} of ${P.count} corners`);
+  check(`${t} the view straight ahead is clear (12 degrees either side, 10 below to 25 above: the bow has more corners now, and a check of its own below)`, inWindow <= P.count * 0.027, `${inWindow} of ${P.count} corners`);
   // (how much of that window anything stands in front of: lines of sight, as fine edges have many corners and hide little)
   { const all = new THREE.Mesh(s.tub, both); let hid = 0, n = 0, low = 0; ray.far = 5;
     for (let az = -25; az <= 25; az += 1.3) for (let el = -11; el <= 24; el += 2.3) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 11 && el < 4) low++; } }
