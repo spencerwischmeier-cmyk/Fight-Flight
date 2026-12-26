@@ -218,6 +218,18 @@ vec4 under(vec3 ro, vec3 rd, float low, float mu, float jitter, inout float off)
   return vec4(sum > 1e-4 ? hazeColor(rd) * light : vec3(0.0), T);
 }
 
+// Toward a low sun a cloud throws its shadow into the haze before it: dark rays that spread from the sun, and light between them. Three looks at the last
+// finished picture of the clouds, on the way from here to the sun: how much of that way is open. (The sky's own colour, a little darker or brighter: where nothing is in the way it changes next to nothing.)
+uniform sampler2D uLast;
+uniform float uShaft;
+vec4 shaft(vec3 rd, float mu, float jitter) {
+  float f = dot(uSunDir, uCamFwd), k = uShaft * smoothstep(0.25, 0.60, f) * smoothstep(0.50, 0.95, mu) * smoothstep(-0.015, 0.04, rd.y);
+  if (k < 0.004) return vec4(0.0, 0.0, 0.0, 1.0);
+  vec2 way = vec2(dot(uSunDir, uCamRight) / dot(uCamRight, uCamRight), dot(uSunDir, uCamUp) / dot(uCamUp, uCamUp)) / f * 0.5 + 0.5 - vUv;
+  float open = 0.0; for (int i = 0; i < 3; i++) open += textureLod(uLast, vUv + way * (float(i) + 0.15 + 0.7 * jitter) * 0.31, 0.0).a;
+  return vec4(skyLut(rd) * (k * 0.52 * mix(0.24, 1.16, smoothstep(0.05, 0.95, open / 3.0))), 1.0 - k * 0.52);
+}
+
 void main() {
   vec3 ro = uCamPos, rd = viewRay(vUv + uShake.xy);
   look = uCloudLook;
@@ -230,6 +242,7 @@ void main() {
   float low = CLOUD_BASE + look.x, tMin = span.x, tMax = span.y, mu = dot(rd, uSunDir), jitter = fract(textureLod(uGrain, gl_FragCoord.xy / 64.0, 0.0).r + uFrame * 0.61803399);
   vec4 air = vec4(0.0, 0.0, 0.0, 1.0); float airOff = 40000.0;
   if (uUnder.x + uUnder.y > 0.0 && ro.y < low) air = under(ro, rd, low, mu, jitter, airOff);
+  if (uShaft > 0.0) air = shaft(rd, mu, jitter);
   if (tMax <= tMin) { fragColor = air; fragDist = vec4(airOff, 0.0, 0.0, 1.0); return; }
 
   float ph0 = min(mix(hgPhase(mu, -0.25), hgPhase(mu, 0.80), 0.62), 1.5);      // (held back right before the sun: one lucky ray was a spark)

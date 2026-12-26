@@ -103,11 +103,11 @@ export class Caps {
   }
   rest() { this.mesh.visible = false; this.last = -9; }
 
-  // The places on this island: a few rows of heights a frame, then all of it kept for good.
-  _look(isl) {
+  // The places on this island: a few rows of heights a frame (all of them at the start of a flight, behind the cut), then kept for good.
+  _look(isl, rows) {
     if (this.job?.isl !== isl) this.job = { isl, j: 0, h: new Float32Array((GRID + 1) * (GRID + 1)), half: Math.min(isl.radius, (isl.land ?? isl.radius) * 1.05) };
     const J = this.job, H = game.scenery?.heightAt; if (!H) return;
-    for (let k = 0; k < 4 && J.j <= GRID; k++, J.j++) for (let i = 0; i <= GRID; i++) J.h[J.j * (GRID + 1) + i] = H(isl.x - J.half + 2 * J.half * i / GRID, isl.z - J.half + 2 * J.half * J.j / GRID) || 0;
+    for (let k = 0; k < rows && J.j <= GRID; k++, J.j++) for (let i = 0; i <= GRID; i++) J.h[J.j * (GRID + 1) + i] = H(isl.x - J.half + 2 * J.half * i / GRID, isl.z - J.half + 2 * J.half * J.j / GRID) || 0;
     if (J.j > GRID) { this.found.set(isl, capPlaces(J.h, J.half)); this.job = null; }
   }
   _place(isl) {
@@ -117,13 +117,13 @@ export class Caps {
   }
 
   update(eye, time) {
-    const dt = Math.min(0.1, Math.max(0, time - this.last)); this.last = this.u.uTime.value = time;
+    const cut = Math.abs(time - this.last) > 0.5, dt = cut ? 0 : Math.max(0, time - this.last); this.last = this.u.uTime.value = time;
     const want = this.world.caps, all = game.scenery?.islands, spare = this.world.spare ?? 0;
     let best = null, off = FAR; if (all && want && want[0] + want[1] > 0.01) for (const s of all) { const d = Math.hypot(near(s.x - eye.x), near(s.z - eye.z)) - (s.land ?? 0); if ((s.peak ?? 0) > 220 && s.kind !== 'north' && d < off) { off = d; best = s; } }
-    if (best && !this.found.has(best)) this._look(best);
+    if (best && !this.found.has(best)) this._look(best, cut ? 99 : 4);
     const ready = best && this.found.has(best), same = ready && this.isl === best;
-    if (ready && !same && this.on <= 0) this._place(best);
-    this.on = Math.min(1, Math.max(0, this.on + (ready && this.isl === best ? 1 : -1) * dt * 0.7));
+    if (ready && !same && (cut || this.on <= 0)) this._place(best);
+    const here = ready && this.isl === best; this.on = cut ? +!!here : Math.min(1, Math.max(0, this.on + (here ? 1 : -1) * dt * 0.7));      // (there at once at the start of a flight)
     this.u.uOn.value = this.on; if (want) this.u.uCaps.value.set(want[0], want[1]);
     const g = this.mesh.geometry, n = spare > 2 ? Math.ceil((this.count ?? 0) * 0.6) : this.count ?? 0; if (g.instanceCount !== n) g.instanceCount = n;
     const show = this.on > 0 && n > 0; if (this.mesh.visible !== show) this.mesh.visible = show;

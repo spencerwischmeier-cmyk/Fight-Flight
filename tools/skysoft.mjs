@@ -45,12 +45,12 @@ static void noise(int size, int kind, const char *f) { FILE *p = fopen(f, "wb");
 static float halton(int i, int b) { float k = 1, r = 0; for (; i; i /= b) { k /= b; r += k * (i % b); } return r; }
 int main(int argc, char **argv) {
   if (!strcmp(argv[1], "noise")) { noise(128, 0, argv[2]); noise(32, 1, argv[3]); return 0; }
-  FILE *p = fopen(argv[1], "r"); char ns[32], n[64], ty[8], str[512]; int w = 0, h = 0; float cs = 3; bool keep[999] = {}; int frames = 6, first = 0; float still = 0; bool blend = false; vec3 move = V3(0); float spin = 0; std::string out; float expo = .5f;
+  FILE *p = fopen(argv[1], "r"); char ns[32], n[64], ty[8], str[512]; int w = 0, h = 0; float cs = 3; bool keep[999] = {}; int frames = 6, first = 0; float still = 0; bool blend = false; vec3 move = V3(0); float spin = 0; std::string out; float expo = .5f, shafts = 0;
   while (fscanf(p, "%31s %63s %7s", ns, n, ty) == 3) {
     float v[4] = { 0, 0, 0, 0 }; Tex *t = nullptr; std::string N = n;
     if (ty[0] == 't') { fscanf(p, "%511s", str); t = load(str); } else if (ty[0] == 's') fscanf(p, "%511s", str); else { int k = ty[0] - '0'; for (int i = 0; i < k; i++) fscanf(p, "%f", v + i); }
     if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t); else if (!strcmp(ns, "north")) north::set(N, v, t);
-    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "first") first = v[0]; if (N == "still") still = v[0]; if (N == "blend") blend = v[0] > 0; if (N == "move") move = V3(v[0], v[1], v[2]); if (N == "keep") keep[(int)v[0]] = true; if (N == "spin") spin = v[0] * .01745329f; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
+    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "first") first = v[0]; if (N == "still") still = v[0]; if (N == "blend") blend = v[0] > 0; if (N == "move") move = V3(v[0], v[1], v[2]); if (N == "keep") keep[(int)v[0]] = true; if (N == "spin") spin = v[0] * .01745329f; if (N == "expo") expo = v[0]; if (N == "shafts") shafts = v[0]; if (N == "out") out = str; }
   }
   int cw = w / cs, ch = h / cs; Tex ct; ct.w = cw; ct.h = ch; ct.clampEdge = true; ct.mip.push_back(std::vector<vec4>((size_t)cw * ch, V4(0)));
   auto shoot = [&](std::vector<unsigned char> &img) { back::uClouds = &ct; img.resize((size_t)w * h * 3);
@@ -61,7 +61,8 @@ int main(int argc, char **argv) {
   // (blend: the game's own blending pass instead of a plain average, a view that does not move; the first frame is a cut)
   if (blend) { Tex cur = ct, far = ct, old = ct; acc::uCurr = &cur; acc::uDist = &far; acc::uHist = &old; acc::uTexel = V2(1.f / cw, 1.f / ch); acc::uCamPos = acc::uPrevPos = cloud::uCamPos; acc::uCamRight = acc::uPrevRight = cloud::uCamRight; acc::uCamUp = acc::uPrevUp = cloud::uCamUp; acc::uCamFwd = acc::uPrevFwd = cloud::uCamFwd; acc::uEven = .5f - .25f * still;
     const vec3 home = cloud::uCamPos, R0 = cloud::uCamRight, U0 = cloud::uCamUp, F0 = cloud::uCamFwd; auto turned = [](vec3 a, float k) { return V3(a.x * cosf(k) - a.z * sinf(k), a.y, a.x * sinf(k) + a.z * cosf(k)); };
-    for (int f = 0; f < frames; f++) { cloud::uFrame = f + first; acc::uPrevPos = cloud::uCamPos; cloud::uCamPos = acc::uCamPos = home + move * (float)(f - frames + 1);
+    ${S.CLOUDS_FRAG.includes('uShaft') ? 'cloud::uLast = &old;' : ''} 
+    for (int f = 0; f < frames; f++) { ${S.CLOUDS_FRAG.includes('uShaft') ? 'cloud::uShaft = f ? shafts : 0; ' : ''}cloud::uFrame = f + first; acc::uPrevPos = cloud::uCamPos; cloud::uCamPos = acc::uCamPos = home + move * (float)(f - frames + 1);
       const float turnBy = spin * (f - frames + 1); acc::uPrevRight = cloud::uCamRight; acc::uPrevUp = cloud::uCamUp; acc::uPrevFwd = cloud::uCamFwd; cloud::uCamRight = acc::uCamRight = turned(R0, turnBy); cloud::uCamUp = acc::uCamUp = turned(U0, turnBy); cloud::uCamFwd = acc::uCamFwd = turned(F0, turnBy); if (still > 0) cloud::uShake = V3((halton((f + first) % 16 + 1, 2) - .5f) / cw, (halton((f + first) % 16 + 1, 3) - .5f) / ch, .9f) * still;
       for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { size_t i = (size_t)y * cw + x; cloud::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); cloud::vUv = V2((x + .5f) / cw, (y + .5f) / ch); cloud::main(); cur.mip[0][i] = cloud::fragColor; far.mip[0][i] = cloud::fragDist; }
       acc::uReset = f == 0; acc::uEven = fmaxf(.5f - .25f * still, 1.f / (f + 1)); acc::uFresh = fmaxf(1.f / (f + 1), .08f - .025f * still);
@@ -98,7 +99,7 @@ const presets = { dusk: duskFrom(atmo), ...SKIES }; atmo.keep('dusk');
 const texFile = new Map();
 const save = (name, w, h, data, kind, edge) => { const f = path.join(dir, name + '.bin'); fs.writeFileSync(f, Buffer.concat([Buffer.from(new Int32Array([w, h, 1, kind, edge]).buffer), Buffer.from(data.buffer, data.byteOffset, data.byteLength)])); return f; };
 const cam = new THREE.PerspectiveCamera(), wrapU = (ns, u, names2) => names2.map(([t, n]) => {
-  const v = u[n]?.value; if (v == null || n === 'uClouds' || n === 'uNorth') return '';
+  const v = u[n]?.value; if (v == null || n === 'uClouds' || n === 'uNorth' || n === 'uLast') return '';
   if (t.startsWith('sampler')) return `${ns} ${n} t ${texFile.get(n)}`;
   const a = typeof v === 'number' ? [v] : v.toArray(); return `${ns} ${n} ${a.length} ${a.join(' ')}`;
 }).join('\n');
@@ -138,7 +139,7 @@ for (const v of views) {
   world.setAir?.(v.air ?? grade.air ?? world.air);
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
-  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run still 1 ${v.still ?? 0}`, `run blend 1 ${v.blend ? 1 : 0}`, `run move 3 ${(v.move ?? [0, 0, 0]).join(' ')}`, `run spin 1 ${v.spin ?? 0}`, ...(v.keep ?? []).map(k => `run keep 1 ${k}`), `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),
+  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run still 1 ${v.still ?? 0}`, `run blend 1 ${v.blend ? 1 : 0}`, `run shafts 1 ${world.shafts ?? 0}`, `run move 3 ${(v.move ?? [0, 0, 0]).join(' ')}`, `run spin 1 ${v.spin ?? 0}`, ...(v.keep ?? []).map(k => `run keep 1 ${k}`), `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),
     `run expo 1 ${grade.exposure * (1 - (grade.facing ?? 0) * (p.disc > 100 ? THREE.MathUtils.smoothstep(new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).dot(atmo.sunDir), 0.45, 0.95) : 0))}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
   const r = spawnSync(exe, [job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
   const png = (from, to) => spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', from, to]);

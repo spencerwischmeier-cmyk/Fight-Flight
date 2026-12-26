@@ -43,7 +43,7 @@ function sampler(noise) {
 // The rest of a weather map, from its cover and tops: how far each clear square is from the nearest cloud (so the
 // cloud pass can stride across clear air) and the tallest top nearby (so it can stride down to the tops from
 // above). The same sums as makeWeather() in textures.js, and packed the same way.
-export const packWeather = (cov, top, N) => whole(packing(cov, top, N));
+export const packWeather = (cov, top, N) => whole(packing(cov, top, N, 0.03));      // (as dusk's: heaps, `bare` below)
 const rest = y => (y & 63) === 63;                         // (every pass over the map stops for breath after 64 rows: see cloudSteps)
 const whole = g => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 // (`bare`: a cover so thin that no cloud ever stands in it counts as open sky: rays stride further there. BARE in shaders.js, cloudAt in world.js)
