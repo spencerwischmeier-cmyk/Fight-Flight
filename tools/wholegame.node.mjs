@@ -6,12 +6,12 @@ import { openPage, frame, asked, root } from './wholepage.mjs';
 const LIST = process.argv.includes('list'), SECS = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 25), WHICH = process.argv.slice(2).find(a => /-/.test(a))?.split(',') ?? ['last-light', 'cold-morning'];
 const { MISSIONS } = await import(root + '/src/mission-data.js');
 const { doc } = openPage('http://localhost/index.html?nosw=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
-let at = 0, phase = 'the start', bad = 0; const list = [], errors = [], check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); };
+let at = 0, phase = 'the start', bad = 0; const drawn = {}, list = [], errors = [], check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); };
 asked.log = (kind, what, n) => { if (kind === 'picture' && n < 65536 || kind === 'shape' && n < 40000) return; list.push({ phase, frame: at, kind, what, n }); };
 const err = console.error, warn = console.warn; console.error = (...a) => { errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 400)); }; console.warn = (...a) => { const s = a.map(x => x?.message ?? String(x)).join(' ').slice(0, 300); if (!errors.includes('(warning) ' + s)) errors.push('(warning) ' + s); };
 process.on('unhandledRejection', e => errors.push('unhandled: ' + (e?.stack ?? e)));
 await import(root + '/src/main.js');
-const run = async (n, done) => { for (let i = 0; i < n; i++) { asked.at = ++at; const ms = await frame(); if (ms > 12) list.push({ phase, frame: at, kind: 'long', what: `${ms.toFixed(0)} ms`, n: ms }); if (done?.()) return i; } return n; };
+const run = async (n, done) => { for (let i = 0; i < n; i++) { asked.at = ++at; asked.draws = asked.tris = 0; const ms = await frame(); (drawn[phase] ??= []).push([asked.draws, asked.tris]); if (ms > 12) list.push({ phase, frame: at, kind: 'long', what: `${ms.toFixed(0)} ms`, n: ms }); if (done?.()) return i; } return n; };
 const g = () => globalThis.__game, begin = p => { phase = asked.mark = p; at = 0; };
 await run(3000, () => doc.body.classList.contains('ready')); check('the title comes up', doc.body.classList.contains('ready') && !!g());
 begin('title'); await run(3000, () => g().warm); const w = JSON.stringify(g().warm), o = JSON.stringify(g().ordered); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(900);
@@ -31,6 +31,7 @@ for (const p of [...new Set(list.map(l => l.phase))]) {
   console.log(`${p}: ${n('shader').length} shaders, ${n('picture').length} pictures (${mb('picture')} MB), ${n('shape').length} shapes (${mb('shape')} MB), ${n('long').length} frames of script over 12 ms`);
   if (LIST || /^(free|mission)/.test(p)) { const by = new Map(); for (const x of l) { const k = `${x.frame} ${x.kind}`; const q = by.get(k) ?? { ...x, m: 0, what: [] }; q.m++; if (q.what.length < 6) q.what.push(x.what); by.set(k, q); } for (const q of [...by.values()].filter(q => q.kind !== 'picture' || q.n > 260000 || LIST).slice(0, LIST ? 400 : 24)) console.log(`     frame ${q.frame}: ${q.m} ${q.kind}  ${q.what.join('; ').slice(0, 330)}`); }
 }
+{ const mid = (l, k) => l.map(x => x[k]).sort((a, b) => a - b)[l.length >> 1]; console.log('draws and triangles a frame, the middle one (every pass and the shadows counted): ' + Object.entries(drawn).filter(([p]) => !/^(after|the start)/.test(p)).map(([p, l]) => `${p} ${mid(l, 0)}, ${Math.round(mid(l, 1) / 1000)},000 (most ${Math.max(...l.slice(3).map(x => x[0]))})`).join('; ')); }
 for (const p of process.env.TITLE ? [] : ['free flight', 'free flight again', ...WHICH.map(w => 'mission ' + w)]) { const l = list.filter(x => x.phase === p && x.kind === 'shader'); check(`${p}: no shader is built after its first frame`, l.every(x => x.frame <= 1), l.filter(x => x.frame > 1).slice(0, 4).map(x => `${x.frame}: ${x.what}`).join('; ')); }
 const most = asked.most.sort((a, b) => b[0] - a[0]); check('no shader reads more than the 16 pictures an iPhone allows', most[0][0] <= 16, most.slice(0, 3).map(m => m.join(' ')).join('; '));
 const real = errors.filter(e => !/^\(warning\)/.test(e)); check('and nothing went wrong on the way', !real.length, real.slice(0, 3).join(' | ')); for (const e of errors.filter(e => /^\(warning\)/.test(e)).slice(0, 5)) console.log('    ', e);

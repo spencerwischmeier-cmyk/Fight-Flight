@@ -58,7 +58,7 @@ function parse(html, into) {
 }
 
 // ---- the chip. `chipLog(kind, what, bytes)` is told of every shader linked and every picture and shape sent
-export const asked = { log: () => {}, src: new WeakMap(), of: new WeakMap(), draws: 0, most: [] };
+export const asked = { log: () => {}, src: new WeakMap(), of: new WeakMap(), draws: 0, tris: 0, most: [] };
 const E = { VERSION: 0x1F02, SCISSOR_BOX: 0x0C10, VIEWPORT: 0x0BA2 }, names = {}; let n = 1000;
 const bytes = a => { const d = a.find(x => ArrayBuffer.isView(x)); return d?.byteLength ?? 0; }, dims = im => (im ? `${im.width ?? im.videoWidth ?? '?'}x${im.height ?? '?'}` : '');
 const special = {
@@ -71,7 +71,7 @@ const special = {
     for (const m of T.matchAll(/\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/g)) for (const v of m[2].split(',')) { const q = /^\s*(\w+)\s*(\[)?/.exec(v); if (!q || seen.has(q[1]) || (T.match(new RegExp('\\b' + q[1] + '\\b', 'g'))?.length ?? 0) < 2) continue; seen.add(q[1]); const type = { sampler2D: names.SAMPLER_2D, sampler3D: names.SAMPLER_3D, samplerCube: names.SAMPLER_CUBE, sampler2DShadow: names.SAMPLER_2D_SHADOW }[m[1]]; if (type && q[2]) l.lists = (l.lists ?? 0) + 1; if (type && !q[2]) l.uniforms.push({ name: q[1], type, size: 1 }); }
     l.name = `${/#define SHADER_NAME (\S+)/.exec(l.parts.join(''))?.[1] ?? '?'} [${[...seen].filter(u => /^u[A-Z]/.test(u)).slice(0, 5).join(' ')}]`; asked.most.push([l.uniforms.length + (l.lists ?? 0), l.name, l.uniforms.map(u => u.name).join(' ')]);
     asked.log('shader', l.name, T.length); },
-  drawElements: () => { asked.draws++; }, drawArrays: () => { asked.draws++; }, drawElementsInstanced: () => { asked.draws++; }, drawArraysInstanced: () => { asked.draws++; },
+  drawElements: (m, n) => { asked.draws++; asked.tris += n / 3; }, drawArrays: (m, f, n) => { asked.draws++; asked.tris += n / 3; }, drawElementsInstanced: (m, n, t, o, k) => { asked.draws++; asked.tris += n * k / 3; }, drawArraysInstanced: (m, f, n, k) => { asked.draws++; asked.tris += n * k / 3; },
   bufferData: (...a) => asked.log('shape', '', a[1]?.byteLength ?? 0), readPixels: (...a) => { a.find(ArrayBuffer.isView)?.fill?.(128); },
 };
 for (const k of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) special[k] = (...a) => { const im = a.find(x => x && typeof x === 'object' && !ArrayBuffer.isView(x)), w = k === 'texSubImage2D' ? 4 : 3, b = bytes(a); if (im || b) asked.log('picture', im ? dims(im) : `${a[w]}x${a[w + 1]}`, b || (im.width ?? 0) * (im.height ?? 0) * 4); };
