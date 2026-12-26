@@ -32,6 +32,9 @@ export function streetsOf(t) {
     const a = uv(x0, z0), b = uv(x1, z1), n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9));
     if (Math.hypot(...a) < 700) out.push({ pts: Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]), half: 3.4, rank: 20 });
   }
+  // the road out begins at the nearest street, not in somebody's garden
+  const first = out.find(s => s.rank === 20), p = first?.pts[0];
+  if (p) { let best = null; for (const s of out) if (s.rank < 9) for (const q of s.pts) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!best || d < best.d) best = { d, q }; } if (best.d > 3) { const n = Math.ceil(best.d / 9); first.pts.unshift(...Array.from({ length: n }, (_, i) => [best.q[0] + (p[0] - best.q[0]) * i / n, best.q[1] + (p[1] - best.q[1]) * i / n])); } }
   return (t.streets = out);
 }
 // a place on a street: { u, v, tu, tv (the way it runs) } at so many metres along it

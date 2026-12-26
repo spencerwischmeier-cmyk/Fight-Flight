@@ -17,19 +17,19 @@ float TC(vec2 d, vec2 w) { vec2 c = clamp(0.5 - d / w, 0.0, 1.0); return c.x * c
 `;
 // what a built thing is made of. Sets alb, gloss, townGlow (and its colour), and how much sun, sky and lamplight reach it
 export const TOWN_PAINT = /* glsl */`
-  float hk = floor(vHouse.w + 0.001), hs = vHouse.w - hk, townGlow = 0.0, townSun = 1.0, townOpen = 1.0, townLamp = 0.0; vec3 townShine = vec3(1.0, 0.70, 0.38);
+  float hk = floor(vHouse.w + 0.001), hs = floor((vHouse.w - hk) * 256.0 + 0.5) / 256.0, hz = floor(vHouse.z + 0.5), townGlow = 0.0, townSun = 1.0, townOpen = 1.0, townLamp = 0.0; vec3 townShine = vec3(1.0, 0.70, 0.38);
   vec2 hp = vHouse.xy, hw = max(fwidth(vHouse.xy), vec2(0.004)); float hpx = max(hw.x, hw.y);
   {
     vec2 d = mod(vWorld.xz + Ng.xz * 1.6 - uTownAt.xy + 32768.0, 65536.0) - 32768.0;
     vec4 plan = townPlan(vec2(dot(d, uTownAt.zw), dot(d, vec2(-uTownAt.w, uTownAt.z))), hpx);
     float up1 = hk < 1.5 ? 0.0 : hk < 3.5 || hk > 8.5 && hk < 9.5 || hk > 11.5 && hk < 13.5 || hk > 14.5 ? smoothstep(0.4, 4.2, hp.y) : hk > 5.5 && hk < 7.5 ? 0.0 : 1.0;
     townSun = mix(plan.r, 1.0, up1); townOpen = mix(plan.g, 1.0, min(1.0, up1 * 1.2)); townLamp = plan.a * (1.0 - 0.85 * up1) * (hk == 4.0 || hk == 14.0 ? 0.0 : 1.0);
-  }
+  }      // (hs and hz are rounded: from corner to corner they come out a hair apart, and every dice thrown with them would fall anew at each pixel)
   if (hk < 1.5) {
 `;
 export const TOWN_PAINT_2 = /* glsl */`
   } else if (hk == 4.0) {                                    // ---- roofs
-    float rk = floor(vHouse.z + 0.5); vec2 cell1 = rk < 0.5 ? vec2(0.30, 0.22) : rk < 1.5 ? vec2(0.24, 0.33) : rk < 2.5 ? vec2(0.52, 0.34) : vec2(0.90, 2.4);
+    float rk = hz; vec2 cell1 = rk < 0.5 ? vec2(0.30, 0.22) : rk < 1.5 ? vec2(0.24, 0.33) : rk < 2.5 ? vec2(0.52, 0.34) : vec2(0.90, 2.4);
     float sag = 0.05 * sin(hp.x * 0.9 + hs * 40.0), row = floor((hp.y + sag) / cell1.y), colm = floor(hp.x / cell1.x + 0.5 * mod(row, 2.0)), one = TH(vec2(colm, row) + hs * 97.0), close1 = 1.0 - smoothstep(cell1.x * 0.5, cell1.x * 1.7, hpx);
     float big1 = textureLod(uNoise, hp / 17.0 + hs * 7.0, log2(hpx * 15.0)).r, small1 = textureLod(uNoise, hp.yx / 4.3 + hs * 3.0, log2(hpx * 60.0)).g, run = textureLod(uNoise, vec2(hp.x / 3.7 + hs * 11.0, hp.y / 34.0), log2(hw.x * 69.0)).r;
     alb = vTint.rgb * (0.66 + 0.68 * big1) * (0.76 + 0.48 * run) * mix(1.0, (rk > 2.5 ? 0.90 : 0.66) + (rk > 2.5 ? 0.20 : rk > 0.5 ? 0.72 : 0.62) * one, close1);
@@ -48,8 +48,8 @@ export const TOWN_PAINT_2 = /* glsl */`
     }
     glow = 0.0;
   } else if (hk == 2.0 || hk == 3.0 || hk == 9.0 || hk == 12.0 || hk == 13.0) {      // ---- walls
-    float fl2 = vTint.a, front = step(19.5, fl2), shop = step(29.5, fl2), mk = hk == 9.0 ? 3.0 : hk == 12.0 ? vHouse.z : mod(fl2 + 0.5, 10.0) - 0.5; mk = floor(mk + 0.5);
-    float wide = hk == 12.0 ? 9.0 : mod(vHouse.z, 1000.0) * 0.1, tall = hk == 12.0 ? 0.0 : floor(vHouse.z / 1000.0) * 0.1;
+    float fl2 = vTint.a, front = step(19.5, fl2), shop = step(29.5, fl2), mk = hk == 9.0 ? 3.0 : hk == 12.0 ? hz : mod(fl2 + 0.5, 10.0) - 0.5; mk = floor(mk + 0.5);
+    float wide = hk == 12.0 ? 9.0 : mod(hz, 1000.0) * 0.1, tall = hk == 12.0 ? 0.0 : floor(hz / 1000.0) * 0.1;
     float soft = textureLod(uNoise, hp / vec2(9.0, 13.0) + hs * 7.0, log2(hpx * 28.0)).r, run = textureLod(uNoise, vec2(hp.x / 2.7 + hs * 13.0, hp.y / 41.0), log2(hw.x * 95.0)).r, grit = textureLod(uNoise, hp / 1.7 + hs * 5.0, log2(hpx * 150.0)).g;
     alb = vTint.rgb;
     if (mk == 1.0) {                                         // field stone, no two of a size
@@ -71,7 +71,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     if (hk != 12.0 && wide > 1.0) {
       // windows: so many bays to a wall, a floor every 2.75 metres; sashes, frames, sills, a door, a shop
       bool high1 = hk == 13.0; float rare = hk == 3.0 ? 0.62 : hk == 9.0 ? 0.58 : 0.07, storey = high1 ? 100.0 : 2.75, bays = max(1.0, floor(wide / (high1 ? 3.3 : hk == 2.0 ? 2.35 + 0.8 * TH(vec2(hs, 1.7)) : 3.9))), bp = wide / bays, ib = floor(hp.x / bp), fl = floor(max(hp.y, 0.0) / storey), fx = (fract(hp.x / bp) - 0.5) * bp, fy = hp.y - fl * storey;
-      vec2 id = vec2(ib, fl) + floor(hs * 991.0) + (hk == 3.0 ? 40.0 : 0.0) + floor(Ng.x * 3.0) * 17.0; float h1 = TH(id), h2 = TH(id + 31.7), h3 = TH(id * 1.7 + 5.1);
+      vec2 id = vec2(ib, fl) + floor(hs * 991.0) + (hk == 3.0 ? 40.0 : 0.0) + floor(Ng.x * 3.0 + 0.37) * 17.0; float h1 = TH(id), h2 = TH(id + 31.7), h3 = TH(id * 1.7 + 5.1);
       vec2 size1 = high1 ? vec2(0.55, max(tall, 1.0) * 0.29) : vec2(0.40 + 0.16 * TH(vec2(hs, 9.1)), 0.58 + 0.13 * TH(vec2(hs, 4.4))); float mid1 = high1 ? tall * 0.52 : 1.64;
       float there = step(rare, h1) * step((fl + 1.0) * storey * (high1 ? 0.0 : 1.0), tall + 0.45) * step(0.0, hp.y), isDoor = front * step(fl, 0.5) * step(abs(ib - floor(TH(vec2(hs, 6.6)) * bays)), 0.5) * step(0.0, hp.y);
       vec2 q = vec2(fx, fy - mid1); float arch = high1 ? max(length(vec2(q.x, max(q.y - size1.y + 0.55, 0.0))) - 0.55, 0.0) * 2.0 : 0.0;
@@ -105,7 +105,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.8 + (l - 0.4) * 0.5) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.75);
     alb = vTint.rgb * 2.2 * (0.35 + 1.5 * l); townSun = (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vHouse.y)); townOpen = (0.22 + 1.15 * l) * mix(0.45, 1.0, smoothstep(0.0, 0.6, vHouse.y)); glow = 0.0;
   } else if (hk == 6.0) {                                    // ---- cars
-    alb = vTint.rgb * (0.88 + 0.2 * fine); gloss = 0.35; float L = vHouse.z * 0.1;
+    alb = vTint.rgb * (0.88 + 0.2 * fine); gloss = 0.35; float L = hz * 0.1;
     if (L > 2.5 && Ng.y < 0.5) {
       vec2 q = vec2(min(abs(hp.x - 0.19 * L), abs(hp.x - 0.80 * L)), hp.y - 0.12); float r = length(q); alb = mix(alb, vec3(0.012), clamp((0.37 - r) / hpx + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.20), 0.8 * clamp((0.19 - r) / hpx + 0.5, 0.0, 1.0));
       alb *= 1.0 - 0.6 * clamp((0.012 - abs(hp.x - 0.5 * L)) / hw.x + 0.5, 0.0, 1.0) * min(1.0, 0.024 / hw.x);
@@ -114,19 +114,19 @@ export const TOWN_PAINT_2 = /* glsl */`
     alb = mix(alb, vec3(0.10, 0.085, 0.065), 0.35 * smoothstep(0.35, 0.0, hp.y) * step(Ng.y, 0.5)); glow = 0.0;
   } else if (hk == 7.0) { float n1 = textureLod(uNoise, vec2(vWorld.x + vWorld.y, vWorld.z - vWorld.y) / 0.9, log2(hpx * 280.0)).g, n2 = textureLod(uNoise, vWorld.xz / 3.0, log2(hpx * 85.0)).r; alb = vTint.rgb * (0.30 + 1.3 * n1) * (0.6 + 0.8 * n2); Ng = normalize(Ng + (vec3(n1, n2, n1 * n2 * 2.0) - 0.5) * 1.2); glow = 0.0;      // ---- net
   } else if (hk == 10.0) {                                   // ---- a boat's side: weed at the water, red below, a white line, rust from the scuppers, a dark strake
-    float free1 = vHouse.z * 0.1, run = textureLod(uNoise, vec2(hp.x / 2.9 + hs * 9.0, hp.y / 21.0), log2(hw.x * 88.0)).r, soft = textureLod(uNoise, hp / 5.0 + hs, log2(hpx * 51.0)).r, k = min(free1 / 1.9, 1.0);
+    float free1 = hz * 0.1, run = textureLod(uNoise, vec2(hp.x / 2.9 + hs * 9.0, hp.y / 21.0), log2(hw.x * 88.0)).r, soft = textureLod(uNoise, hp / 5.0 + hs, log2(hpx * 51.0)).r, k = min(free1 / 1.9, 1.0);
     alb = vTint.rgb * (0.74 + 0.5 * soft); alb = mix(alb, vec3(0.15, 0.062, 0.03), 0.75 * smoothstep(0.53, 0.70, run + 0.06 * (free1 - hp.y)) * k);
     alb = mix(alb, vec3(0.42, 0.42, 0.39), clamp((0.05 * k - abs(hp.y - 0.40 * k)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.1 / hw.y)); alb = mix(alb, vec3(0.13, 0.035, 0.026) * (0.6 + 0.8 * soft), clamp((0.34 * k - hp.y) / hw.y + 0.5, 0.0, 1.0));
     alb = mix(alb, vec3(0.025, 0.034, 0.018), 0.8 * smoothstep(0.22, 0.0, hp.y + 0.2 * (soft - 0.5))); alb = mix(alb, vec3(0.05, 0.045, 0.04), 0.8 * clamp((0.09 * k - abs(hp.y - free1 + 0.28 * k)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.18 / hw.y)); gloss = 0.16; glow = 0.0;
   } else if (hk == 11.0) { alb = vTint.rgb * (0.80 + 0.3 * sin(hp.x * 9.0 + hp.y * 2.0)); glow = 0.0;
   } else if (hk == 14.0) {                                   // ---- glass (and the clock)
     alb = vTint.rgb; gloss = 0.9; glow = 0.0;
-    if (vHouse.z == 5.0) { float r = length(hp), a1 = atan(hp.x, hp.y); alb = mix(vec3(0.30, 0.29, 0.26), vec3(0.55, 0.54, 0.50), clamp((0.90 - r) / hpx + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.03), step(0.70, r) * step(r, 0.86) * step(0.93, cos(a1 * 12.0))); alb = mix(alb, vec3(0.03), max(TC(abs(hp - vec2(0.0, 0.26)) - vec2(0.045, 0.32), hw), TC(abs(vec2(hp.x * 0.8 + hp.y * 0.6, hp.y * 0.8 - hp.x * 0.6) - vec2(0.18, 0.0)) - vec2(0.24, 0.05), hw))); gloss = 0.1; townGlow = 1.1 * step(r, 0.9); townShine = vec3(1.0, 0.85, 0.6); }
+    if (hz == 5.0) { float r = length(hp), a1 = atan(hp.x, hp.y); alb = mix(vec3(0.30, 0.29, 0.26), vec3(0.55, 0.54, 0.50), clamp((0.90 - r) / hpx + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.03), step(0.70, r) * step(r, 0.86) * step(0.93, cos(a1 * 12.0))); alb = mix(alb, vec3(0.03), max(TC(abs(hp - vec2(0.0, 0.26)) - vec2(0.045, 0.32), hw), TC(abs(vec2(hp.x * 0.8 + hp.y * 0.6, hp.y * 0.8 - hp.x * 0.6) - vec2(0.18, 0.0)) - vec2(0.24, 0.05), hw))); gloss = 0.1; townGlow = 1.1 * step(r, 0.9); townShine = vec3(1.0, 0.85, 0.6); }
     else townGlow = 0.8 * step(0.35, hs) * step(1.5, vTint.a);
   } else {                                                   // ---- ribbed steel: containers, halls, plastic boxes
     float run = textureLod(uNoise, vec2(hp.x / 2.3 + hs * 17.0, hp.y / 29.0), log2(hw.x * 111.0)).r, soft = textureLod(uNoise, hp / 6.0 + hs * 3.0, log2(hpx * 43.0)).r, rib = hp.x * 22.4;
     alb = vTint.rgb * (0.72 + 0.34 * soft + 0.22 * run); Ng = normalize(Ng + 0.7 * cos(rib) * vec3(-Ng.z, 0.0, Ng.x) * (1.0 - smoothstep(0.04, 0.14, hw.x)) * step(abs(Ng.y), 0.5)); alb *= 1.0 - 0.28 * smoothstep(0.2, 1.0, sin(rib)) * (1.0 - smoothstep(0.05, 0.16, hw.x));
-    alb = mix(alb, vec3(0.16, 0.068, 0.033) * (0.7 + 0.6 * soft), 0.85 * smoothstep(0.56, 0.72, run + 0.08 * hs) * step(0.6, vHouse.z + 1.0)); alb *= mix(0.60, 1.0, smoothstep(0.0, 0.7, hp.y)); glow = 0.0;
+    alb = mix(alb, vec3(0.16, 0.068, 0.033) * (0.7 + 0.6 * soft), 0.85 * smoothstep(0.56, 0.72, run + 0.08 * hs) * 1.0); alb *= mix(0.60, 1.0, smoothstep(0.0, 0.7, hp.y)); glow = 0.0;
   }
 `;
 // after its light is worked out: glass and paint that mirror the sky, and the street lamps on it

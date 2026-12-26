@@ -111,6 +111,19 @@ export const TOWN_WEAR = `
     alb = mix(alb, vec3(0.055, 0.053, 0.050), 0.75 * smoothstep(0.57, 0.70, stain + 0.4 * (spill - 0.5)));      // (oil, and tar laid over the worst of it)
     alb *= 1.0 - 0.6 * clamp((0.10 + 0.5 * seenT - min(e.x, e.y)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.20 / max(seenT, 0.05));
     alb = mix(alb, vec3(0.10, 0.075, 0.055), 0.6 * clamp((0.35 + 0.5 * seenT - abs(abs(mod(on.y + 6.0, 34.0) - 17.0) - 8.0)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.7 / max(seenT, 0.05)));
+    alb *= 0.80;
+    {                                                        // the harbour road along it, bays for cars, the lanes for the lorries, the cranes' rails; all of it worn half away
+      vec2 d1 = mod(p - uTownAt.xy + 32768.0, 65536.0) - 32768.0, q1 = vec2(dot(d1, uTownAt.zw), dot(d1, vec2(-uTownAt.w, uTownAt.z))); float w2 = max(seenT * 0.6, 0.02), worn1 = smoothstep(0.30, 0.62, spill + 0.3 * (stain - 0.5));
+#define LINE1(x, half1) (clamp((half1 - abs(x)) / w2 + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / w2))
+      if (q1.y > -96.0) {
+        float road1 = clamp((4.0 - abs(q1.y + 14.0)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.074, 0.073, 0.072) * (0.55 + 0.9 * stain) * (0.8 + 0.4 * spill), road1);
+        alb = mix(alb, vec3(0.105, 0.10, 0.094) * (0.6 + 0.8 * spill), smoothstep(0.50, 0.56, textureLod(uNoise, q1 / 210.0 + 0.23, log2(max(seenT, 0.05) * 1.3)).b) * 0.85 * (1.0 - road1));      // (laid with tar where the concrete had gone)
+        float white1 = LINE1(q1.y + 10.2, 0.07) + LINE1(q1.y + 17.8, 0.07) + LINE1(q1.y + 14.0, 0.06) * step(0.5, fract(q1.x / 7.0)) + LINE1(mod(q1.x + 1.4, 2.75) - 1.37, 0.05) * step(abs(q1.y + 22.0), 2.6) * step(abs(q1.x + 6.0), 46.0);
+        float yellow1 = LINE1(q1.y + 70.5, 0.09) + LINE1(q1.y + 40.5, 0.09) + LINE1(mod(q1.x + 20.0, 40.0) - 20.0, 0.08) * step(abs(q1.y + 55.5), 15.0);
+        alb = mix(alb, vec3(0.42, 0.41, 0.38), clamp(white1, 0.0, 1.0) * worn1 * 0.8); alb = mix(alb, vec3(0.40, 0.27, 0.05), clamp(yellow1, 0.0, 1.0) * worn1 * 0.7);
+        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10), 0.0, 1.0));
+      }
+    }
     glow = 0.0;
   } else if (Ng.y < 0.3) {                                   // a wall: rain has run down it, damp has climbed it, weed grows where the tide reaches
     vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4); float along1 = dot(p, w1), run = textureLod(uNoise, vec2(along1 / 13.0, vWorld.y / 90.0), log2(max(seenT, 0.05) * 20.0)).r;

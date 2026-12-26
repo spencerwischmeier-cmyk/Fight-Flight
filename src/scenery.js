@@ -412,6 +412,7 @@ ${TOWN_GROUND}    }
     road = sqrt(road) + (mid - 0.5) * 3.0;
     float lane = (1.0 - smoothstep(4.2, 4.6 + metre, road)) * min(1.0, 9.0 / metre) * step(1.0, h);
     float verge = (1.0 - smoothstep(6.0, 11.0 + metre, road)) * min(1.0, 14.0 / metre) * step(1.0, h);
+    { vec2 t1 = abs(townUV(vHome) - vec2(0.0, 175.0)); float inside1 = 1.0 - smoothstep(-20.0, 0.0, max(t1.x - 330.0, t1.y - 175.0)); lane *= 1.0 - inside1; verge *= 1.0 - inside1; }      // (in the town the road is one of its streets)
     alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
     alb = mix(alb, vec3(0.095, 0.094, 0.094), lane);
     paved = max(paved, 0.8 * lane);
