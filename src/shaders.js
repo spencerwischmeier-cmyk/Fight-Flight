@@ -782,7 +782,7 @@ vec3 sky(vec3 rd) {
       wisps = hair.g; fine = hair.r; body = 0.5 * (region.r + region.g); strand = mix(strand, 0.5, 1.0 - thick);
       float there = smoothstep(uVeil.x - 0.12, uVeil.y - 0.10, patches), hairs = hair.r * 0.62 + hair.g * 0.38;
       sheet = mix(there, sheet, thick);
-      m = mix(ice * (0.10 + 0.90 * there) * clamp(0.62 + 2.8 * (hairs - 0.47), 0.12, 1.5) * 1.45 + there * there * (0.05 + 0.05 * hairs), m, thick);
+      m = mix(ice * (0.10 + 0.90 * there) * clamp(0.62 + 2.8 * (hairs - 0.47), 0.12, 1.4) * 1.12 + there * there * (0.08 + 0.06 * hairs), m, thick);
     }
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
     if (uHigh.z > 0.0 && sheet > 0.0) {
