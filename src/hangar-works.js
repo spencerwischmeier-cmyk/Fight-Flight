@@ -254,7 +254,7 @@ export function makeWorks(game) {
       if (left[id] <= 0) work(id, false); else if (id === 'stick') tell();
     }
     hood?.step(dt);
-    if (on.has('rails') && j.stores) {
+    if ((on.has('rails') || shy) && j.stores) {      // (an aircraft still to be won stands with bare rails: pale missiles burned white under its one lamp)
       for (const k in j.stores.mesh) j.stores.mesh[k].count = 0;
       const R = j.mirror?.stores; if (R) for (const k in R) R[k].count = 0;
     }
