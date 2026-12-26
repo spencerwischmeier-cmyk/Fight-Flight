@@ -37,7 +37,7 @@ const KEYS = [
 ];
 const NOSE_Z = -6.9, TAIL_Z = 5.6, SKIRT_Z = 5.92, ENGINE_Y = 0, EXIT = 6.7;
 // (the spine: from the canopy's top it slopes down and dies out at the pipe)
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.4 * ramp(-2.8, -1.5, z) * (1 - ramp(-0.9, 5.4, z)) * gauss(x / lerp(0.42, 0.27, ramp(-1.6, 3.2, z))) * (1 - Math.pow(xh, 5)), [3.0, 0.52]);
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.32 * ramp(-3.0, -1.5, z) * (1 - ramp(-1.3, 5.4, z)) * gauss(x / lerp(0.42, 0.27, ramp(-1.6, 3.2, z))) * (1 - Math.pow(xh, 5)), [3.0, 0.52]);
 const { topY, bottomY } = BODY;
 
 // ---- the intakes: upright letterboxes under the foreplanes' roots
@@ -147,7 +147,7 @@ export function* steps({ far = false } = {}) {
         lights.push(K.strip(row(1.45), row(1.53), n));
       }
       // two pylons under each wing with their rails, and a fairing over each elevon's jack
-      skin.push(...K.pylon({ x: s * 3.35, y: wingY(3.35), z0: 2.95, z1: 4.2, drop: 0.29, uv: uvBottom }), ...K.pylon({ x: s * 1.85, y: wingY(1.85) - 0.04, z0: 1.55, z1: 3.0, drop: 0.3, uv: uvBottom }));
+      skin.push(...K.pylon({ x: s * 3.35, y: wingY(3.35) - 0.03, z0: 2.95, z1: 4.2, drop: 0.26, uv: uvBottom }), ...K.pylon({ x: s * 1.85, y: wingY(1.85) - 0.04, z0: 1.55, z1: 3.0, drop: 0.3, uv: uvBottom }));
       for (const [x, back] of [[1.72, 0.74], [3.62, 0.54]]) skin.push(K.fairing({ x: s * x, z0: TE(x) - back - 0.95, z1: TE(x) - back, rx: 0.055, ry: 0.075, skinY: wingSkin(-1), up: -1, uv: uvBottom, n: 6, rows: 6 }));
       // a light strip along the nose
       lights.push(K.bodyStrip(k => [-5.75, -5.4, -5.05, -4.7].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; }), 0.8, 0.95));
@@ -219,7 +219,31 @@ export function* steps({ far = false } = {}) {
     STAB: [[FORE.x0, FORE.le0], [FORE.x1, FORE.le1], [FORE.x1, FORE.te1], [FORE.x0, FORE.te0]], stabHinge: [[FORE.x0, FORE.pivot], [FORE.x1, FORE.pivot + 0.6]],
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0]], tailFull: [[FIN.le0, -0.3], [FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0], [FIN.te0, -0.3]],
     finMark: { x: 4.7, y: 0.75, sx: 4.6, sy: 0.32, rx: 5.1, ry: 1.3 }, soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.2, z: 3.1, tx: 3.2, tz: 3.2 },
-    well: CAN.well(EYE_Z - 0.75, EYE_Z + 1.2, 0.045, 8), more: [],
+    well: CAN.well(EYE_Z - 0.75, EYE_Z + 1.2, 0.045, 8),
+    more: [
+      { pts: [[1.2, LE_IN(1.2) + 0.42], [CRANK_X, LE_IN(CRANK_X) + 0.34]], mirror: true },                              // the leading edge's own hinge line, inside the crank
+      { pts: [[CRANK_X, LE_OUT(CRANK_X) + 0.34], [TIP_X - 0.32, LE_OUT(TIP_X - 0.32) + 0.24]], mirror: true },          // ...and outside it
+      { pts: [[CRANK_X, LE_OUT(CRANK_X)], [CRANK_X, TE(CRANK_X)]], mirror: true },                                      // the joint where the outer panel bolts on
+      { pts: [[INBOARD.a, TE(INBOARD.a) - INBOARD.chord], [INBOARD.b, TE(INBOARD.b) - INBOARD.chord]], mirror: true },
+      { pts: [[OUTBOARD.a, TE(OUTBOARD.a) - OUTBOARD.chord], [OUTBOARD.b, TE(OUTBOARD.b) - OUTBOARD.chord]], mirror: true },
+      { pts: [[1.35, 1.35], [2.05, 2.15], [2.05, 3.7], [1.35, 3.7]], closed: true, mirror: true },                      // the tank in the wing, its cover bolted down
+      { pts: [[BRAKE.x0, BRAKE.z0], [BRAKE.x1, BRAKE.z0], [BRAKE.x1, BRAKE.z1], [BRAKE.x0, BRAKE.z1]], closed: true, mirror: true },
+      { pts: [[0.1, -5.7], [0.33, -5.7], [0.46, -5.0], [0.36, -5.0]], closed: true, mirror: true },                     // the electronics bay's doors beside the windscreen
+      { pts: [[0.55, -2.35], [0.98, -2.35], [0.98, -1.3], [0.55, -1.3]], closed: true, mirror: true },                  // the panel over the duct, off when the foreplane's jack is seen to
+      { pts: [[0.2, 3.5], [0.72, 3.5], [0.66, 5.4], [0.2, 5.4]], closed: true, mirror: true },                          // the engine's upper doors
+      { pts: [[0.3, 0.7], [0.92, 0.7], [0.9, 1.75], [0.3, 1.75]], closed: true, mirror: true },
+      { pts: [[-0.64, 5.05], [0.64, 5.05]] }, { pts: [[-1.05, -0.62], [1.05, -0.62]] }, { pts: [[-1.0, 1.95], [1.0, 1.95]] },      // where the body's lengths are joined
+    ],
+    // what the painter may use if it knows it: the nose cone's joint, other materials, and where vents leave their stains
+    finish: 'smooth', radome: -5.78, radomeTone: 'pale',
+    zones: [
+      { kind: 'titanium', on: 'both', pts: [[-0.75, TAIL_Z - 0.32], [0.75, TAIL_Z - 0.32], [0.75, SKIRT_Z + 0.02], [-0.75, SKIRT_Z + 0.02]], mirror: false },
+      { kind: 'radome', on: 'fin', pts: [[4.86, FIN.h - 0.26], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [6.0, FIN.h - 0.26]] },
+      { kind: 'walk', on: 'top', pts: [[1.12, 1.2], [1.34, 1.35], [1.34, 3.9], [1.12, 3.9]] },
+      { kind: 'steel', on: 'bottom', pts: [[-0.42, -5.3], [-0.18, -5.3], [-0.18, -4.45], [-0.42, -4.45]], mirror: false },
+      { kind: 'soot', on: 'bottom', pts: [[-0.46, -4.75], [-0.14, -4.75], [-0.1, -3.2], [-0.5, -3.2]], from: [-0.3, -4.8], mirror: false },
+    ],
+    vents: [[0.63, -0.72, 'top', 0.26], [-0.63, -0.72, 'top', 0.26], [0.26, 5.05, 'top', 0.28], [-0.26, 5.05, 'top', 0.28], [0.36, 4.25, 'top', 0.15], [0, 2.3, 'bottom', 0.05], [0.42, 3.42, 'bottom', 0.06], [-0.42, 3.42, 'bottom', 0.06]],
   };
   return out;
 }
