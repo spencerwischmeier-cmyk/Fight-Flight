@@ -92,6 +92,8 @@ const BRAKE = { x: 0.4, z0: 2.7, z1: 4.35 }, PIPE = { start: 7.5, r0: 0.655, r1:
 const BAYS = [{ x0: -0.55, x1: 0.55, z0: -2.7, z1: 0.45, deep: 0.62, every: 0.8, pipes: 3, nz: 6 }, { x0: -0.55, x1: 0.55, z0: 0.6, z1: 5.0, deep: 0.8, every: 0.8, pipes: 3, nz: 6 }];
 const inBay = ([x, y, z]) => [1, -1].map(s => ({ at: [s * x, y, z], bay: true, leave: [s * x, -1.65, z - 0.4] }));
 
+export const PARTS = { LE, TE, wingY, wingAt, BODY, AFT, MOUTH, LIP, RAKE, TRUNK_TO, ROOT_X, TIP_X };          // (for tools/bx27test.node.mjs)
+
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, Kc = far ? 2 : 12, skin = [], dark = [], lights = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
   if (far) skin.push(...B.skinOf(BODY, FAR_RINGS, 9), ...B.endWall(BODY, { x: ENGINE_X, y: ENGINE_Y, r: 0.6, cols: 9 }));
