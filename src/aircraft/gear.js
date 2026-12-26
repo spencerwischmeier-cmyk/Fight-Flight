@@ -430,7 +430,7 @@ export function* gearSteps(id, shape) {
   for (const [i, b] of (shape.bays ?? []).entries()) {
     if (i) yield;
     const sk = (x, z) => skinY(x, z, -b.deep), base = sk((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), roof = (x, z) => Math.max(sk(x, z) + 0.04, Math.min(base + b.deep, (G.high(x, z) ?? 9) - 0.06));
-    const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
+    const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark.map((g, k) => tagWall(g, sk, k < 4 ? 0 : 0.33, primer))); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
     const xm = (b.x0 + b.x1) / 2;
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
       // (shut, it reaches a finger's width in under the skin round it: edge to edge, the well showed through the seam as a row of black beads)
@@ -441,7 +441,7 @@ export function* gearSteps(id, shape) {
       mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
   }
-  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); if (teeth.length) mover('bayTeeth', K.merge(teeth), still(), { bay: 1e-5, max: 1e-4 }, null); }
+  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); if (teeth.length) mover('bayTeeth', K.merge(teeth), still(), { bay: 1e-5, max: 1e-4 }, null); }
   yield;
   out.skin = K.openings(shape.skin, holes);
   yield;

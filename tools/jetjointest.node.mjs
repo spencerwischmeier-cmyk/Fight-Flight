@@ -43,7 +43,7 @@ for (const id of Object.keys(HURT_SPOTS)) {
   check(`${id}: in view with the aircraft`, joints.every(({ mesh: m }) => m.geometry.boundingSphere?.radius > 5 && m.castShadow && m.receiveShadow && m.customDepthMaterial === m.material.moves.depth));
   const seen = () => joints.filter(x => shown(x.mesh) && x.mesh.material !== mats.blade).map(x => x.mesh.name + (x.mesh.material === skin ? '' : '*')).join();
   poseMovers(M, body.movers, {}, {}); const up = seen(), flying = joints.filter(x => shown(x.mesh)).length; poseMovers(M, body.movers, { bay: 1 }, {}); const bay = seen(); poseMovers(M, body.movers, { gear: 1 }, {}); const down = joints.filter(x => shown(x.mesh)).length;
-  check(`${id}: legs and doors are drawn only when out`, up === 'surfaces' && bay === (joints.some(x => x.mesh.name === 'bay') ? 'surfaces,bay' : 'surfaces') && down === joints.length, [up, bay, down]);
+  check(`${id}: legs and doors are drawn only when out`, up === 'surfaces' && bay === (joints.some(x => x.mesh.name === 'bay') ? 'surfaces,bay,bay*' : 'surfaces') && down === joints.length, [up, bay, down]);
   const lines = 2 * (joints.reduce((n, x) => n + x.list.length, 0) - joints.length); poseMovers(M, body.movers, {}, {});
   showWicks(body.wicks, 0.5); const far = area(J); showWicks(body.wicks, 5); check(`${id}: its rods go when far off and come back`, area(J) === all && (J.userData.wicks ? far === J.userData.wicks / 3 : far === all), [far, all]);
   check(`${id}: a second one (the floor's reflection) has the same shapes`, mountAircraft(M, mats, null).movers.joints.every((x, i) => x.mesh.geometry === joints[i].mesh.geometry));
