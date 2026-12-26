@@ -441,7 +441,7 @@ export function* gearSteps(id, shape) {
       mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
   }
-  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); if (teeth.length) mover('bayTeeth', K.merge(teeth), still(), { bay: 1e-5, max: 1e-4 }, null); }
+  if (inBay.length) { mover('bayWell', K.merge([...inBay, ...bayRibs]), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); if (teeth.length) mover('bayTeeth', K.merge(teeth), still(), { bay: 1e-5, max: 1e-4 }, null); }
   yield;
   out.skin = K.openings(shape.skin, holes);
   yield;

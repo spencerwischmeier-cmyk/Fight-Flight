@@ -49,12 +49,12 @@ export function petalled(nz, { x, y, start, exit, r0, r1, petals = 14, kind = 'f
     out.push(K.surface(rows.map(f => ring(f)), (px, py, pz, v, u) => [sooty(u, count), K.lerp(0.36, 0.72, v)], null, C0));
   } else if (kind === 'double') {
     plates(count, { f1: 0.42, up: 0.016, wide: 0.93, rows: 2, cols: 3, end: u => 0.03 * (2 * u - 1) ** 2, lift: u => 0.006 * (1 - (2 * u - 1) ** 2) });
-    plates(count, { f0: 0.3, up: -0.014, turn: 0.5, wide: 0.95, rows: 2, end: u => 0.045 * (2 * u - 1) ** 2 });
+    plates(count, { f0: 0.3, up: -0.014, turn: 0.5, wide: 0.95, rows: 2, end: u => 0.025 * (2 * u - 1) ** 2 });
     if (!plain) for (let i = 0; i < count; i++) rod(TAU * (i + 0.5) / count, 0.06, 0.36, 0.025, r0 * 0.012);
   } else if (kind === 'broad') plates(count, { wide: 0.95, cols: 8, flat: true, edge: 0.024, lift: (u, f) => (f > 0.05 && f < 0.98 ? 0.016 * Math.max(0, 1 - Math.abs(Math.abs(u - 0.5) - 0.25) * 9) : 0), end: u => 0.02 * Math.abs(2 * u - 1) });
   else {
-    plates(count, { wide: 0.70, cols: 3, rows: 2, end: u => 0.05 * (2 * u - 1) ** 2, lift: u => 0.004 * (1 - (2 * u - 1) ** 2) });
-    plates(count, { wide: 0.5, cols: 1, turn: 0.5, up: -0.017, rows: 2, bare: true, end: () => 0.045 });
+    plates(count, { wide: 0.70, cols: 3, rows: 2, end: u => 0.026 * (2 * u - 1) ** 2, lift: u => 0.004 * (1 - (2 * u - 1) ** 2) });
+    plates(count, { wide: 0.5, cols: 1, turn: 0.5, up: -0.017, rows: 2, bare: true, end: () => 0.024 });
     if (!plain) for (let i = 0; i < count; i += 3) rod(TAU * (i + 0.5) / count, -0.1, 0.66, 0.018, r0 * 0.013);
   }
   const keep = nz.shell.slice(petals + 1, nz.shell.length - (plain ? 0 : petals + Math.ceil(petals / 2)));            // (the seal, the lip, what is inside, two burnt rings; the links at the end of the list go)

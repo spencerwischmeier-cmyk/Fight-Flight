@@ -16,6 +16,7 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/tips.js` | `tipped(at, end, ...)`, `tipSpans(...)`: the ends of wings, tailplanes and fins; `fence(...)` | JETS |
 | `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals; `petalled(nz, { ...PIPE, kind })`: four other ends (round 15): `feathers` `double` `fluted` `broad` | JETS |
 | `src/aircraft/trim.js` | small parts of the skin (round 16): `boss` (a jack's blister on a wing or fin), `bullet`, `housing` (a parachute's box), `conduit`, and in ink alone `dispenser`, `hatches` | JETS |
+| `src/aircraft/well-look.js`, `duct-look.js`, `store-look.js` | what is painted, by shader alone, inside wheel wells, weapon bays and doors; down an intake; on a hanging missile (round 18: "Near enough to touch" below) | JETS |
 | `src/aircraft/vents.js` | `vents(...)` (louvres: ink since round 16; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels), `aerial(...)` | JETS |
 | `src/aircraft/ashwing.js` | the first jet's tips and belly (round 14): `finTip`, `stabTip`, `underside(...)`; `door(...)`, an engine's door of 32 triangles, for any belly | JETS |
 | `src/aircraft/eyelids.js` | the CJ-3's two eyelids, the ring they close on and their hinges | JETS |
@@ -215,6 +216,25 @@ chase camera) is there in one dot and gone in the next: a row of black and white
 says who folds), and goes up when he has stopped on the wire. What rides a folding wing turns with it: missiles too (`turnNow`).
 **Work for a step of its own**: `LATER` in the kit; a body's light is worked out that way.
 
+## Near enough to touch (round 18): paint without a picture
+
+Three places seen from three metres (the take-off film, `Look closer`) were bare: wells, intakes, missiles. A shape for every pipe and rivet cannot be paid for, so a
+corner's `uv`, which their materials do not need, says WHERE it is, and the shader paints from that. No triangle, no picture, no draw call.
+
+- **Wells, bays, doors** (`well-look.js`, inside `gear-look.js`): `tagWall(geo, skinY, lie, primer)` marks a wall or a roof in metres; ribs, holes with a lip, boxes, looms, a pipe, rivets.
+  A wheel door has no inner face any more: `K.gearDoor({ lined: true })` gives it apart as `lining`, which rides the door's hinge rod (it wears the undercarriage's paint), turned back by the
+  door's wait, so that the two are one from the moment it opens. `GREEN` in gear.js: who has green primer instead of white. A bay's walls and frames are ONE piece, `bayWell`.
+- **Intakes** (`duct-look.js`, inside `withSlits` in jet.js): a dark piece whose `uv.x` is 2 to 3 is a duct: `ductUV(zs)` for rows that end in a tiny ring (the last two are round, `K.intake`
+  does it: the engine's face), `wallUV(from, to)` for a wall alone. The coat ends inside the lip, white enamel dies away into the dark. `over: [z, y]`: the floor rises over a nose wheel's well
+  (cj3; `darkWells` stood in its duct, and nobody saw it while both were black).
+- **Missiles** (`store-look.js`): sections, screws, small print, fins, a scorched tail, from the metres in `uv`.
+
+**Black dots round the pipes** came from three things, all gone: the boat tail fell away from the skin before the skin had ended, so the body's end wall looked out over it
+(its second row now stands just behind that end, level); the collar stopped ten centimetres out where the skin lay further; every other petal ended three centimetres short, with
+slits between. `node tools/dashes.mjs sf26 '-3.2,1.95,11.99;0,0.3,6.5;40' 1280 600 '{}' x.png` is the view that shows such things: 13 m, not the chase camera's 24.
+`MOVE=0.4 node tools/dashes.mjs all` counts only what flips from one frame to the next (2,696 for all twenty before the round, 2,650 after; about half of all dashes; most are outlines).
+A shut bay door reaches 8 mm in under the skin. A wing man's wing pieces reach 2 cm into one another (`over` in `flyingSurface`): the thinning opened white slits of sky.
+
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
 The owner once said a canopy "looks warped". So nothing here is bent two ways: the front pane is dead flat, and each quarter pane is part of
@@ -243,7 +263,7 @@ Nose along -Z, right wing along +X, up +Y, metres, the aircraft's middle near th
 the paint sheet must lie inside x -7.2 to 7.2 and z -10.5 to 10.5 (so: span at most 14.4 m, length at most 21 m),
 and a fin inside z 3.4 to 9.2 and at most 3.1 m tall (`uvTop`, `uvBottom`, `uvTail` in the kit are the sheet's layout). A
 pitot or aerial drawn dark may poke out. At most **32,000 triangles** for the player's own aircraft with its undercarriage
-and bays (now 24,500 to 31,900; the QM-88, the ST-44 and the SF-26, with 140 to 200 left, are nearest). `build({ far: true })` gives a cheap one of about 600
+and bays (now 26,300 to 31,994; the BX-27 and the SF-26, with 6 and 10 left, are full). `build({ far: true })` gives a cheap one of about 600
 with the same names, and a friend is thinned to **2,500** from the plain shape (`K.GRADE.plain`: `src/friend-shape.js`).
 Leave out small parts nobody sees from there while `far` or `K.GRADE.plain` is set, and `bays` always then.
 
