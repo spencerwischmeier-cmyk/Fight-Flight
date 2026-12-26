@@ -346,6 +346,7 @@ export class Inputs {
     this.jack = 0;                     // where the undercarriage's jacks have got to, on their way to what is asked
   }
   // the undercarriage put where it is asked at once (the take-off film's first frame, and the cut that ends it)
+  foldNow(f) { this.now.fold = this.want.fold = clamp01(f ?? 0); this.vel.fold = 0; }      // (a film's own clock says where the outer wings are)
   gearNow(g) { this.now.gear = this.jack = clamp01(g ?? 0); this.vel.gear = 0; }
   // a missile leaves the weapon bay: its doors snap open, and shut again when the last one has gone
   openBay(seconds = BAY_OPEN) { this.bayLeft = Math.max(this.bayLeft ?? 0, seconds); }

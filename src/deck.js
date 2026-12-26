@@ -61,7 +61,7 @@ export function wireMarks({ off, side, wire, E, sink, gos = 0 }) {
 
 export class DeckApproach extends Approach {
   constructor(o) { super(o, SHIP, SHIP_EASE); this.deck = true; this.over = clamp(o.way.ship.speed || 0, 0, 16); }
-  begin(side, out) { super.begin(side, out); this.h += (this.E.high ?? 0) * (side < 0 ? -1 : 1); this.hook = 1; this.squat = 0; this.wire = -1; this.caught = 0; this.stopped = 0; this.back = 0; }
+  begin(side, out) { super.begin(side, out); this.h += (this.E.high ?? 0) * (side < 0 ? -1 : 1); this.hook = 1; this.squat = 0; this.wire = -1; this.caught = 0; this.stopped = 0; this.back = 0; this.fold = 0; }
   // how far along the run his wheels are, from its beginning at the stern
   get along() { return this.u + this.way.half; }
   _meet(was) {
@@ -115,7 +115,7 @@ export class DeckApproach extends Approach {
     this.spd = go + this.over; this.acc = (this.spd - before) / dt;
     this.push += ((this.stopped ? 0 : 0.7) - this.push) * ease(dt, 5); this.brake = 0; this.cx *= 1 - ease(dt, 4);
     this.v += Math.sin(this.psi) * go * dt; this.u += go * dt; this.h = 0;
-    if (this.stopped) { const b = 1.7 * smooth(0.1, 1.5, t - this.stopped); this.u -= b - this.back; this.back = b; this.hook = 1 - smooth(0.9, 1.7, t - this.stopped); }
+    if (this.stopped) { const b = 1.7 * smooth(0.1, 1.5, t - this.stopped); this.u -= b - this.back; this.back = b; this.hook = 1 - smooth(0.9, 1.7, t - this.stopped); this.fold = smooth(0.8, 2.4, t - this.stopped); }          // (and his outer wings fold, if they do: `flight.fold`)
     this.psi *= 1 - ease(dt, 3); this.bank *= 1 - ease(dt, 8);
     this.squat = this.caught ? smooth(0, 0.35, t - this.caught) * (this.stopped ? 1 - smooth(0, 0.4, t - this.stopped) : 1) : 0;
     this.pitch = this.touchPitch + (this.stance.sit - this.touchPitch) * smooth(0.05, 0.5, t);
@@ -127,7 +127,7 @@ export class DeckApproach extends Approach {
     super.pose(f);
     if (this.phase === 'bolt') { f.spool = Math.max(0.3, this.push); f.boost = smooth(0.35, 0.8, this.push); f.stickY = this.cy; }
     else if (this.phase === 'roll' || this.phase === 'done') { f.spool = 0.2 + 0.7 * this.push; f.boost = 0; f.buffet = this.caught && !this.stopped ? 0.5 : 0; }
-    f.hook = this.hook; f.squat = this.squat; f.agl = this.h + this.way.y;
+    f.hook = this.hook; f.squat = this.squat; f.fold = this.fold; f.agl = this.h + this.way.y;
     return f;
   }
 }
@@ -188,10 +188,13 @@ export const CAT = {
   nose: 9 * DEG, sink: 2.6 * DEG, up: 9 * DEG,
   step: 1 / 120,
 };
+// (round 16: an aircraft whose outer wings fold, `size.folds`, is found with them on their way down: all of it a little later for him)
+const SPREAD = 2.3;
 export function launch({ ship, wheels, stall = 90, size } = {}) {
   const st = stance(wheels);
   if (!st || !ship?.on || !ship.pos || !Number.isFinite(ship.heading)) return null;
-  const D = deckOf(ship), C = CAT, len = Math.hypot(D.cat.end.x - D.cat.x, D.cat.end.z - D.cat.z), acc = 2 * len / (C.stroke * C.stroke), v1 = acc * C.stroke;
+  const lead = size?.folds ? SPREAD : 0, foldAt = t => (lead ? 1 - smooth(-0.7, lead - 0.1, t) : 0), C = lead ? { ...CAT, ...Object.fromEntries(['down', 'tight', 'burn', 'nod', 'go'].map(k => [k, CAT[k] + lead])) } : CAT;
+  const D = deckOf(ship), len = Math.hypot(D.cat.end.x - D.cat.x, D.cat.end.z - D.cat.z), acc = 2 * len / (C.stroke * C.stroke), v1 = acc * C.stroke;
   const over = C.go + C.stroke, end = over + C.climb, gearUp = over + 1.2;
   const speedAt = t => (t < C.go ? 0 : t < over ? acc * (t - C.go) : v1 + 15 * (t - over));
   const climbAt = t => -C.sink * smooth(over, over + 0.45, t) * (1 - smooth(over + 0.5, over + 1.2, t)) + C.up * smooth(over + 0.7, over + 2.4, t);
@@ -202,7 +205,7 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
   for (let i = 1; i < n; i++) { const tm = over + (i - 0.5) * C.step, v = speedAt(tm), g = climbAt(tm); along[i] = along[i - 1] + v * Math.cos(g) * C.step; up[i] = up[i - 1] + v * Math.sin(g) * C.step; }
   const L = { span: 11, length: 16, ...size }, big = Math.max(L.span, L.length), bow = D.length / 2 - Math.abs(D.cat.z);      // (metres from where he stands to the bow)
   // when each of the four pictures gives way to the next: the nose and the crew, from beside as the burner lights and he goes, his seat, away
-  const cuts = [1.75, C.go + 0.6, over + 0.3], ahead = along[Math.min(n - 1, Math.round((end - over) / C.step))] + 75;
+  const cuts = [1.75 + lead, C.go + 0.6, over + 0.3], ahead = along[Math.min(n - 1, Math.round((end - over) / C.step))] + 75;
   const plan = {
     ship, end, over, gearUp, go: C.go, bow, len, vEnd: speedAt(end), sit: st.sit, clear: st.clear, ux: 0, uz: 0, ground: 0, heading: 0, acc, start: { x: 0, z: 0 }, cuts, take: 1,
     follow() {
@@ -217,7 +220,7 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
       else if (t > C.go) s = acc * (t - C.go) * (t - C.go) / 2;
       out.t = t; out.along = s; out.up = h; out.pitch = pitchAt(t); out.heading = plan.heading; out.climb = climbAt(t); out.speed = speedAt(t);
       out.x = plan.start.x + plan.ux * s; out.z = plan.start.z + plan.uz * s; out.y = plan.ground + st.clear(out.pitch) + h;
-      out.squat = squatAt(t); out.gear = clamp(1 - (t - gearUp) / 2.5, 0, 1);
+      out.squat = squatAt(t); out.fold = foldAt(t); out.gear = clamp(1 - (t - gearUp) / 2.5, 0, 1);
       out.spool = 0.35 + 0.65 * smooth(0.3, C.burn + 0.4, t); out.boost = smooth(C.burn, C.burn + 0.45, t);
       out.accel = t >= C.go && t < over ? acc : t >= over ? 15 : 0;
       out.stick = 0.4 * smooth(over, over + 0.4, t) - 0.25 * smooth(over + 1, over + 2, t);
@@ -249,7 +252,7 @@ export function launch({ ship, wheels, stall = 90, size } = {}) {
     leave(f, t = end) {
       const p = plan.at(Math.max(t, over + 1.6), {});
       f.pos.set(p.x, Math.max(p.y, plan.ground + 25), p.z); f.heading = p.heading; f.pitch = C.up; f.bank = 0; f._sync();
-      f.path.copy(f.forward); f.speed = Math.max(p.speed, 1.6 * (stall || 90)); f.spool = 1; f.gear = 0; f.hook = 0; f.squat = f.bar = 0;
+      f.path.copy(f.forward); f.speed = Math.max(p.speed, 1.6 * (stall || 90)); f.spool = 1; f.gear = 0; f.hook = 0; f.squat = f.bar = f.fold = 0;
     },
   };
   plan.follow();

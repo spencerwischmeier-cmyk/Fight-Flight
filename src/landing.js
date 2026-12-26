@@ -166,7 +166,7 @@ export function makeLanding(o) {
     rings?.hide();
     try { if (kept) giveBack(flight, kept); } catch (e) { console.error(e); }
     if (view && o.rig) o.rig.mode = view; view = null;
-    kept = null; flight.gear = 0; flight.hook = 0; flight.squat = flight.bar = 0; if (A?.deck) A.way.ship.hold?.(-1); jet.inputs?.gearNow?.(0); flight.shift.set(0, 0, 0);
+    kept = null; flight.gear = 0; flight.hook = 0; flight.squat = flight.bar = flight.fold = 0; if (A?.deck) A.way.ship.hold?.(-1); jet.inputs?.gearNow?.(0); flight.shift.set(0, 0, 0);
     combat.player.dead = false;
     body()?.classList.remove('landing', 'rolling', 'wreck');
     if (ui.bar) ui.bar.hidden = true; if (ui.card) ui.card.hidden = true;
@@ -380,9 +380,9 @@ export function makeLanding(o) {
     film.deck = launch;
     film.onStep = (f, dt) => {
       const t = f.t, now = at => t >= at && t - dt < at;
-      if (now(0.35)) sound.play?.('deckClunk', { gain: 0.8, pos: flight.pos, ref: 300 });
-      if (now(CAT.go)) { if (!sound.play?.('catapult', { pos: flight.pos, ref: 400 })) sound.beep?.(70, 1.2, 0.25, 'sawtooth', 0, 1.8); o.haptics?.pulse?.(0.9, 0.7, 2000); }
-      if (now(CAT.go + CAT.stroke)) o.haptics?.pulse?.(0.7, 0.3, 160);
+      if (now((film.plan?.go ?? CAT.go) - CAT.go + CAT.down)) sound.play?.('deckClunk', { gain: 0.8, pos: flight.pos, ref: 300 });
+      if (now(film.plan?.go ?? CAT.go)) { if (!sound.play?.('catapult', { pos: flight.pos, ref: 400 })) sound.beep?.(70, 1.2, 0.25, 'sawtooth', 0, 1.8); o.haptics?.pulse?.(0.9, 0.7, 2000); }
+      if (now((film.plan?.go ?? CAT.go) + CAT.stroke)) o.haptics?.pulse?.(0.7, 0.3, 160);
     };
   }
   let mine = false;

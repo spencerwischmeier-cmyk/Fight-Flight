@@ -178,7 +178,7 @@ function tidy(id, raw, entry, source) {
     id, name: entry.name, source, parts, discs, movers, moverByName: byName, anchors, materials,
     paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '', ...(gaps.length && { gaps }) },
     sweepAt: raw.sweepAt ?? SWEEP_AT[id] ?? null,
-    size: { span: size.x, height: size.y, length: size.z, box },
+    size: { span: size.x, height: size.y, length: size.z, box, folds: movers.some(m => m.by.fold) },
     triangles: count,
   };
 }

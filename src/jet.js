@@ -1421,6 +1421,7 @@ export class Jet {
     // go where the flight says at once, so none unfold on the runway and none hang in the flight after the cut)
     const film = !!game.takeoff?.on;
     if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
+    if (film && !studio) this.inputs.foldNow(flight.fold);
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film); else if (this.touch.busy) this.touch.rest();
     poseMovers(this.model, this.movers, input, this.pose);
