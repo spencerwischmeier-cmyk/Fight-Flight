@@ -177,6 +177,9 @@ export function install() {
     const head = $('fl-grade');
     if (head) say(head, `Ember One \u00b7 ${progress.standing.name}${progress.medals.campaign ? ' \u2605' : ''}`);
     if (flownEl.hidden !== up) flownEl.hidden = up;
+    // (an aircraft won and not yet looked at: a mark on the title's Hangar button)
+    const door = $('hangar-open'), n = progress.fresh.length > 0;
+    if (door && door.hasAttribute?.('data-new') !== n) { if (n) door.setAttribute('data-new', ''); else door.removeAttribute('data-new'); }
   }
   function showPlate() {
     if (!takeEl) return;

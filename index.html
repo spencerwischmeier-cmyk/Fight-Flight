@@ -1188,6 +1188,7 @@ body.m-words #toast{visibility:hidden}
 @media (orientation:portrait){#rise-list{grid-template-columns:repeat(var(--m,4),70px)}}
 #rise-badge i{display:block;width:50px;height:38px;background:linear-gradient(200deg,#fff6e6,#ffcf94 55%,#a56a35)}
 #rise-badge:has(i){width:50px}
+#hangar-open[data-new]{position:relative}#hangar-open[data-new]::after{content:"";position:absolute;right:9px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
 /* the lights come up on an aircraft that has just been won (behind the panel and the words) */
 #hg-dark{position:absolute;z-index:-1;inset:0;pointer-events:none;background:#020304;opacity:.95}
 #hg-dark[hidden]{display:none}
