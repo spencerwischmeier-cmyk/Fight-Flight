@@ -67,6 +67,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
             vec4 run = texture2D(uGrit, vec2(on.x * 0.071, y * 0.006 + 0.1)), thin = texture2D(uGrit, vec2(on.x * 0.31, y * 0.017)); vec2 cell = vec2(floor(on.x / 11.0 + 0.5 * mod(floor(y / 2.7), 2.0)), floor(y / 2.7));
             float h = mote(cell + sign(vBody.x) * 13.0), low = 1.0 - smoothstep(0.4, 3.4 + (run.r - 0.5) * 4.0, y), weep = smoothstep(0.52, 0.70, run.g * 0.6 + thin.r * 0.45) * smoothstep(-2.0, 7.0, y);
             col *= (0.88 + 0.2 * h) * (0.80 + 0.42 * a.r); if (h > 0.86) col = mix(col, col * 1.22 + 0.012, 0.7);
+            if (vPaint.r > vPaint.b * 3.0) { col = mix(col, vec3(0.125, 0.052, 0.042) * (0.62 + 0.75 * b.r), 0.45 + 0.5 * a.g); col = mix(col, vec3(0.040, 0.036, 0.030), 0.75 * smoothstep(0.47, 0.64, run.g * 0.45 + thin.r * 0.3 + b.g * 0.25)); }          // (the red below: faded, scraped, grown over; never one flat red: round 19)
             col = mix(col, vec3(0.135, 0.058, 0.027) * (0.7 + 0.6 * thin.g), 0.72 * weep); col = mix(col, vec3(0.045, 0.042, 0.026), 0.55 * low);
             col = mix(col, vec3(0.42, 0.42, 0.40), 0.20 * smoothstep(0.5, 0.75, thin.b) * low);          // (salt)
             float s = max(seam(near0(on.x, 11.0), 0.07, px), seam(near0(y, 2.7), 0.06, px)); col *= 1.0 - 0.28 * s;
