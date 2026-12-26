@@ -444,8 +444,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float hgt = dot(tall, vec3(0.6, 1.0, 0.45)) / (0.5 + 1.0 * g);                                   // about -1 to 1: where in its wave this bit of water is
 
   // foam: where the texture says waves broke, and the more of it the harder it blows; it gathers on the backs of the swell
-  float bare = mix(0.66 - 0.14 * wind, 0.33 - 0.06 * wind, g) - 0.42 * (wc.z - 0.5) - 0.30 * (uSea - 1.0);
+  float bare = mix(0.73 - 0.24 * wind, 0.33 - 0.06 * wind, g) - 0.65 * (wc.z - 0.5) - 0.30 * (uSea - 1.0);
   float foam = smoothstep(bare, bare + 0.26, wb.a + 0.30 * (wf.z - 0.5)) + 0.6 * g * smoothstep(0.42, 0.75, wf.a + 0.4 * (wb.z - 0.5));
+  foam = max(foam, 0.26 * (1.0 - g) * smoothstep(bare - 0.24, bare - 0.02, wb.a + 0.45 * (wf.z - 0.5)));          // (and round and behind it what the last ones left, thin)
   if (g > 0.0) {                                // a gale draws old foam out into long threads down the wind
     float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(log2(max(mid * 7.6, 1e-3)), 0.0)).g;
     foam = max(foam, g * 0.5 * smoothstep(0.56, 0.70, thread + 0.35 * (wb.a - 0.15) + 0.6 * (wf.z - 0.5) + 0.25 * wf.a - 0.04));
@@ -457,7 +458,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float thread = 1.0 - smoothstep(0.02, 0.34, net.x + 0.35 * (net.y - 0.5)), near = 1.0 - smoothstep(1.2, 3.5, lod.x);
     foam = mix(foam, smoothstep(0.50, 1.0, 1.15 * min(foam, 1.0) + 0.42 * thread + 0.5 * (wf.z - 0.5)) * (0.55 + 0.45 * max(thread, foam)), near);
   }
-  foam = mix(foam, mix(0.5 * mean + 0.8 * specks, mean, smoothstep(3.0, 5.0, lod.z)), smoothstep(2.8, 4.8, lod.y));
+  foam = mix(foam, mix(0.6 * mean + 0.8 * specks, mean, smoothstep(3.0, 5.0, lod.z)), smoothstep(2.8, 4.8, lod.y));
 
   // a face turned away from the eye is hidden behind its own crest: what is seen is only what leans this way
   vec3 V = -rd, L = uSunDir;
