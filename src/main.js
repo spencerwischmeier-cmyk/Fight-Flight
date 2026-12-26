@@ -331,10 +331,11 @@ function warmUp() {
 // (Its shaders do not wait that long: they are ordered within a second of its coming, or whoever presses Fly in the first quarter of a minute meets them in the first frame.)
 let recount = 60, counted = -1, rewarmed = 0, orderedN = 0, newcomers = false;
 function warmAgain() {
-  if (newcomers) { newcomers = order(); return; }
+  const away = jet.studio || game.hangar?.isOpen;      // (in the hangar other lamps burn: nothing is ordered under those)
+  if (newcomers && !away) { newcomers = order(); return; }
   if (--recount > 0 || replay?.on) return; recount = 60;
-  if (allHere && !jet.studio && !game.hangar?.isOpen) { let n = 0; jet.scene.traverse(() => { n++; }); if (n > Math.max(warmedN, orderedN)) { orderedN = n; ordering = null; newcomers = true; return; } }
-  if (ahead.jobs.length || jet.job || jet.studio || game.hangar?.isOpen || !allHere) { counted = -1; return; }
+  if (allHere && !away) { let n = 0; jet.scene.traverse(() => { n++; }); if (n > Math.max(warmedN, orderedN)) { orderedN = n; ordering = null; newcomers = true; return; } }
+  if (ahead.jobs.length || jet.job || away || !allHere) { counted = -1; return; }
   emit('ahead');
   let n = 0; jet.scene.traverse(() => { n++; });
   if (n > warmedN && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
