@@ -75,7 +75,7 @@ vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WOR
 vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float fill = 0.0, thin = 1.0, x = 0.0, covH = 0.0;
   // (a storm's or an overcast's deck hangs in rolls: where its map thins, a kilometre or two from one to the next, its underside is higher: hollows, and bellies between them)
-  float up = LOOK.w > 0.0 ? min(LOOK.w * (1.9 * max(0.95 - w.r, 0.0) + 1.7 * saturate(0.86 - 0.5 * (n.b + n.a))), 0.085) : 0.0, hb = hr - up / max(w.g, 0.04);      // (and in udders two or three hundred metres across)
+  float up = LOOK.w > 0.0 ? min(LOOK.w * (1.9 * max(0.95 - w.r, 0.0) + 1.9 * saturate(0.86 - 0.45 * n.g - 0.30 * n.b - 0.25 * n.a)), 0.085) : 0.0, hb = hr - up / max(w.g, 0.04);      // (and in udders two or three hundred metres across)
   if (LOOK.z > 0.0) { fill = fillAt(h - up); if (LOOK.w > 0.0) fill *= smoothstep(0.02, 0.40, w.r); thin = 1.0 - 1.1 * LOOK.z * smoothstep(0.19, 0.36, h); }      // (a storm's towers are heaped, not solid, above their deck)
   if (uDrift.z < 1.0) {      // (a sky all of heaps has nothing of the torn kind)
   covH = w.r * smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr) * thin;
@@ -355,7 +355,7 @@ void main() {
       // and from a rim inward it dims over hundreds of metres. Without this a base was one flat grey with a white line round it
       float through = (1.0 - hr) * (1.0 - hr); amb += uSunE * (uSunDir.y * 0.055 * THROUGH * through / (1.0 + 24.0 * w.g * (1.0 + look.y) * (1.0 - hr) + 1.2 * look.z)); amb *= 1.0 - 0.38 * through * smoothstep(0.03, 0.34, w.g) * max(uDrift.z, look.z);
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
-      if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 2.4 * aside, 0.5, 1.9);
+      if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 + 0.56 * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.7); if (lowSun > 0.0) L *= exp(-low3 * (exp(-p.y / 1900.0) - 0.17)); L += amb;
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;

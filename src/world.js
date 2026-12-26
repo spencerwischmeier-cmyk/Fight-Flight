@@ -360,7 +360,7 @@ export class World {
     const thin = 1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h), covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * thin;
     if (covH <= 0.001) return 0;
     const n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
-    const up = L.cloudRag > 0 ? Math.min(L.cloudRag * (1.9 * Math.max(0.95 - cov, 0) + 1.7 * Math.min(1, Math.max(0, 0.86 - 0.5 * (n[2] + n[3])))), 0.085) : 0, hh = hr - up / Math.max(top, 0.04);      // (hh: above the underside, which hangs in rolls and udders, as solid() in shaders.js has it)
+    const up = L.cloudRag > 0 ? Math.min(L.cloudRag * (1.9 * Math.max(0.95 - cov, 0) + 1.9 * Math.min(1, Math.max(0, 0.86 - 0.45 * n[1] - 0.30 * n[2] - 0.25 * n[3]))), 0.085) : 0, hh = hr - up / Math.max(top, 0.04);      // (hh: above the underside, which hangs in rolls and udders, as solid() in shaders.js has it)
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
     const xt = Math.min(1, Math.max(0, torn) + cov * (fill + Math.max(-L.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))) - 1 + covH;
