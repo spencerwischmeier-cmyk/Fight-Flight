@@ -106,7 +106,7 @@ export function flute(pieces, { x, y, z0, z1, count, deep }) {
 
 // ---- a spar strap: a doubler of thick plate lying along a wing's upper skin from span s0 to s1 between the chord shares c0 and
 // c1, bevelled all round, with a row of bolts down each edge
-export function strap({ at, s0, s1, bend = null, c0, c1, high = 0.011, every = 0.2 }) {
+export function strap({ at, s0, s1, bend = null, c0, c1, high = 0.011, every = 0.28 }) {
   const e = 0.03, ss = [s0, s0 + e, ...(bend ? [bend - 0.06, bend, bend + 0.06] : []), s1 - e, s1], S = ss.length - 1;
   const on = (s, c, h) => { const st = at(s), p = onTop(st, c); return [p[0], p[1] + h, p[2]]; };
   const rows = ss.map((s, i) => { const k = 0.02 / K.chordOf(at(s)); return [[c0, -0.004], [c0 + k, high], [c1 - k, high], [c1, -0.004]].map(([c, h]) => on(s, c, i && i < S ? h : -0.004)); });
