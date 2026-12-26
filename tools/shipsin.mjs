@@ -62,6 +62,7 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
   }
   const e = atmo.sunIrradiance(2.6), a = atmo.ambSky, h = atmo.ambHorizon, F = game.jet.far, env = v.env ?? 2.6;
   F.uHaze.value.setRGB(h[0], h[1], h[2]); F.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
+  game.jet.sun = { color: { r: e[0], g: e[1], b: e[2] }, intensity: 1 }; if (game.carrier?.close?.u?.uSunDir) game.carrier.close.u.uSunDir.value.copy(atmo.sunDir);          // (DECK's close-up lights itself: the same sun)
   light.uSunTo.value.copy(atmo.sunDir); light.uSunIs.value.set(e[0], e[1], e[2]); light.uUp.value.set(a[0], a[1], a[2]).multiplyScalar(env); light.uDown.value.set(h[0] * 0.25 + 0.01, h[1] * 0.3 + 0.02, h[2] * 0.35 + 0.03).multiplyScalar(env * 0.6);
   if (v.does) new Function('C', 'G', 'THREE', v.does)(fight, game, THREE);
   fight.player.pos.copy(cam.position); fight.lights = v.lights ?? (e[0] + e[1] < 1.2);

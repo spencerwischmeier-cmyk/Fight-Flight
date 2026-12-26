@@ -9,7 +9,7 @@
 // draw calls near by, four from far off, none while it is not there. docs/MODELS-ENEMY.md has the rest.
 import * as THREE from 'three';
 import { game } from './game.js';
-import { buildWake, wakeMaterial, force, ROUND_RUN } from './carrier-wake.js';
+import { buildWake, wakeMaterial, force, foamLight, ROUND_RUN } from './carrier-wake.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { buildEscortGeometry } from './ships.js';
 import { DeckClose } from './carrier-deck.js';
@@ -48,7 +48,7 @@ export class Carrier {
     if (this.built) { yield* this.close.steps(); return; }
     const hull = yield* carrierSteps(); yield; const far = buildCarrierHull(true);
     const pieces = ['dish', 'shield', 'wire'].map(buildCarrierPiece); yield;
-    const squad = this._squadron(); yield; const guard = buildEscortGeometry(); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
+    const squad = this._squadron(); yield; const guard = buildEscortGeometry(true); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
     if (this.built) return;          // (somebody could not wait, and built it at once)
     this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.built = true; yield* this.close.steps();
   }
@@ -139,7 +139,7 @@ export class Carrier {
     this.lights.value = (this.C.lights ?? true) ? 1 : 0.2;
     this.hull.visible = near; this.simple.visible = !near; (near ? this.hull : this.simple).matrixWorld.copy(this.body);
     if (!this.guard.count) {
-      this._lay(this.guard, () => { for (const [x, z, k] of ESCORTS) this._put(this.guard, _p.set(x, 0, z), 0, 0, k); const c = this.guard.instanceColor.array; for (let i = 0; i < ESCORTS.length; i++) { c[i * 3] = 0.72; c[i * 3 + 1] = 0.98; c[i * 3 + 2] = 1.3; } });          // (the enemy's escort is this shape too: ours are blue)
+      this._lay(this.guard, () => { for (const [x, z, k] of ESCORTS) this._put(this.guard, _p.set(x, 0, z), 0, 0, k); const c = this.guard.instanceColor.array; for (let i = 0; i < ESCORTS.length; i++) { c[i * 3] = 0.78; c[i * 3 + 1] = 0.97; c[i * 3 + 2] = 1.2; } });          // (the enemy's escort is this shape too: ours are blue)
       this._lay(this.squad, () => { for (const [x, z, turn, dy] of PARKED) this._put(this.squad, _p.set(x, DECK.y + dy, z), -turn * DEG, 0); const c = this.squad.instanceColor.array; for (let i = 0; i < PARKED.length; i++) { const k = 0.86 + 0.12 * Math.sin(i * 5); c[i * 3] = 0.8 * k; c[i * 3 + 1] = 0.7 * k; c[i * 3 + 2] = 0.58 * k; } });          // (the friends' blue, dulled to the grey of a deck: no two quite alike)
       this._lay(this.panel, () => this._panels()); this._lay(this.rope, () => this._ropes()); this.wasHeld = -1;
     }
@@ -150,12 +150,14 @@ export class Carrier {
     const want = this.shield ?? (onCat && _b.z > C.z - 40 ? 1 : 0), was = this.up; this.up += clamp(want - was, -dt * 0.35, dt * 0.55);
     if (this.up !== was) this._lay(this.panel, () => this._panels());
     if (this.held >= 0 || this.wasHeld !== this.held) { this._lay(this.rope, () => this._ropes()); this.wasHeld = this.held; }
-    { const u = this.wake.material.uniforms; u.uRun.value = this.run; u.uPace.value = this.speed; u.uForce.value = force(this.speed); }
-    if (near) this.hull.geometry.setDrawRange(0, (this.close?.on && this.hull.geometry.userData.plain) || Infinity);          // (DECK's close-up has a finer one of the rest)
+    this.wake.material.uniforms.uWay.value[0].set(this.run, this.speed, force(this.speed)); foamLight();
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
     if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
-    this.close.draw(camera, now, d);
+    // DECK's close-up has a finer one of much of this. It thins out from 1,090 m to 1,300 and is put away at 1,460: before it is gone the plain
+    // squadron, tractors and rafts are back in the same places, and from 1,300 m the deck's painted lines, so nothing is seen to go or come
+    this.close.draw(camera, now, d); const K = this.close, fine = K.on && d < 1210;
+    if (near) { if (K.on) { this.squad.visible = !fine; if (K.whole && K.bare) this.hull.geometry = fine ? K.bare : K.whole; if (K.steel) this.hull.material = d < 1300 ? K.steel : this.mat; } this.hull.geometry.setDrawRange(0, (fine && this.hull.geometry.userData.plain) || Infinity); }
   }
   // Its lamps, the ball and the catapult's steam, as sprites in the fight's one mesh of them
   glow(S, cam, now) {

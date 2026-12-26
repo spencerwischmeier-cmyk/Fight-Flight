@@ -45,7 +45,7 @@ export const DISHES = [[26.7, 46.2, 16, 1], [26.7, 33, 43.5, 0]];          // th
 export const LAMPS = { left: [-42.3, 18, -20], right: [34.3, 18, -20], top: [26.7, 63.6, 21], tail: [0, 17.6, 150.4] };
 export const PARKED = [          // [x, z, its heading in degrees from the bow, deck height]: the squadron
   [-10.5, -118, 28, 0], [-11.5, -101, 28, 0], [-12, -84, 28, 0], [24.5, -34, 62, 0], [25, -18, 62, 0], [25, -3.5, 62, 0],
-  [23, 100, 52, 0], [22.6, 115, 52, 0], [21, 130, 52, 0], [-35.5, 40, -128, 0], [28.6, 73, 90, LIFT.y - DECK.y]];
+  [24.2, 90.2, 62, 0], [24.8, 99.4, 60, 0], [25.7, 115.5, 26, 0], [-35.5, 40, -128, 0], [28.6, 73, 90, LIFT.y - DECK.y]];
 
 // Is a point (the ship's own metres) inside it, or within `pad` of it?
 export function solid(x, y, z, pad = 0) {
@@ -107,8 +107,12 @@ export function* carrierSteps(far = false) {
   { const P = new Piece(), z = 6.9, g = 1.3; for (let k = 0; k < (far ? 1 : 7); k++) { const w = far ? 8.6 : 1.12, x = far ? 26.2 : 22.4 + k * 1.27; P.quad([x - w / 2, 34.9, z - 0.12], [x + w / 2, 34.9, z - 0.12], [x + w / 2, 33.3, z], [x - w / 2, 33.3, z], COLD); } put(P, g); }
   yield;
   if (far) {          // the squadron as dark slivers, and its lit side
-    for (const [x, z, turn, dy] of PARKED) { const P = block(0, 0, 0, 2.6, 2.4, 17, PALE, 0.4), W = block(0, 0.8, 2.5, 11, 0.5, 6, PALE, 0.7), a = turn * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); for (const q of [P, W]) { for (let i = 0; i < q.p.length; i += 3) { const u = q.p[i], v = q.p[i + 2]; q.p[i] = x + u * c + v * s; q.p[i + 1] += Y + dy + 0.7; q.p[i + 2] = z - u * s + v * c; } put(q); } }
-    const P = new Piece(); for (const s of [1, -1]) { face(P, s, 26.7 + s * 5.05, 22.6, 23.2, 8, 46, WARM); face(P, s, s * 19.4, 6.4, 6.9, -40, 60, WARM); } put(P, 0.6);
+    for (const [x, z, turn, dy] of PARKED) { const P = block(0, 0, 0, 2.6, 2.4, 17, GREY, 0.4), W = block(0, 0.8, 2.5, 11, 0.5, 6, GREY, 0.7), a = turn * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); for (const q of [P, W]) { for (let i = 0; i < q.p.length; i += 3) { const u = q.p[i], v = q.p[i + 2]; q.p[i] = x + u * c + v * s; q.p[i + 1] += Y + dy + 0.7; q.p[i + 2] = z - u * s + v * c; } put(q); } }
+    const P = new Piece(); for (const s of [1, -1]) { face(P, s, 26.7 + s * 5.05, 22.6, 23.2, 8, 46, WARM); face(P, s, s * 19.4, 6.5, 6.9, -92, 128, [0.13, 0.085, 0.035]); } put(P, 0.6);
+    // (and what would be missed as the full hull gives way to this one: the mast's arms, legs and head, the gun platforms, the openings at the stern)
+    for (const [y, w] of [[49, 11], [53.5, 7.5], [57.5, 4.5]]) put(block(26.7, y - 0.2, MAST.z + (y - 43) * 0.18, w, 1, 0.9, LEAD)); put(block(26.7, 40.4, 20.6, 6.4, 6, 2.6, LEAD, 0.55)); put(block(26.7, 45.4, MAST.z + 1, 4.6, 1.3, 4, LEAD));
+    for (const [z, q] of [[-88, 1], [-92, -1], [124, 1], [126, -1]]) { const x = q > 0 ? starAt(z) + 1.6 : portAt(z) - 1.7; put(block(x, Y - 5.6, z, 6, 2.4, 8, LEAD, 1, GREY)); put(block(x, Y - 3.2, z, 2, 2.4, 2.4, WHITE, 0.7)); }
+    { const Q = new Piece(); for (const x of [-9, 0, 9]) Q.quad([x + 3.4, 15.6, 150.3], [x - 3.4, 15.6, 150.3], [x - 3.2, 10.4, 150.3], [x + 3.2, 10.4, 150.3], DARK); put(Q); }
     return merge(out);
   }
   { // the island close up: windows, galleries, arms on the mast, its number on both sides

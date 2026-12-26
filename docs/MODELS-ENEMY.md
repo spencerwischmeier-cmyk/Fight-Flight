@@ -546,9 +546,15 @@ A friendly aircraft carrier, 300 m, its deck 76 m across at 19 m, on `game.carri
 - **`src/carrier-island.js`**: rails, stairs, bridge wings, radar faces, mast legs, flags, funnel bands and pipes, her name and mooring deck at the stern. Two lots: `put` is always there; `also` (last in the shape, from
   `geometry.userData.plain` on) is left out while DECK's finer island is drawn (`carrier.close.on`, within 1300 m). Something new that DECK has too goes in `also`.
 - **The wake** (`src/carrier-wake.js`): one mesh of 90 triangles a ship; the shader draws the wave that breaks at the stem, lace along the side, boiling water astern, the pale road and the two arms of swell 19.5 degrees out.
-  Foam lies still in the sea: `uRun` is how far she has come, `uPace` her speed (how long the swell is), `uForce` how much of it there is. `shipWake(far, half breadth, length, stem z, how far astern)` gives any ship one:
-  call `.sail(x, z, heading, speed)` every frame. The Ironwake and the Hollowtide have it. One shader program for all, built in the first frames on the title screen.
-- Cost: 7 draw calls near by (hull, squadron, radar, shield, wires, escorts, wake), 4 past 2.4 km; 21,500 triangles near by with eleven parked aircraft (hull 13,500, of which 2,000 go when DECK's island is drawn), 1,600 far.
+  Foam lies still in the sea. `uWay[k]` (one for each ship in the mesh, `aOf` says whose a point is) is how far she has come, her speed (how long the swell is) and how much of a wake there is. Foam is as white as the sea's own
+  whitecaps (`foamLight`, once a frame), so it is dim into a low sun. `shipWake(far, half breadth, length, stem z, how far astern)` gives any ship one: call `.sail(x, z, heading, speed)` every frame (the Ironwake, the Hollowtide).
+  `fleetWake(far)` holds up to six in one draw call: the convoys' small ships (`src/ships.js`, sizes in `WAKES`; a new kind of ship needs a line there). **It bends**: `Course` keeps a ship's heading at every 24 m of her way and
+  `bendWake` lays the mesh along it (0.02 ms for six ships); the arms of the swell are drawn together inside a tight turn. One shader program for all, built on the title screen. Check: `node tools/waketest.node.mjs`.
+- **The small ships** (`src/ships-shape.js`; drawn and sunk by `src/ships.js`): escort 942 triangles, cargo ship 1,708, flat plates with the paint in the corners, in the instanced meshes they always had. The length, beam, deck and the two rings
+  the escort's guns stand on must stay: the fight aims from them. The carrier's two escorts are the same shape, tinted blue. Pictures without a browser: `with: "./shipsin.mjs", fight: 1` and a `does` that spawns and sails them.
+- **Near and far**: DECK's close-up thins out from 1,090 m and is put away at 1,460; from 1,210 m the plain squadron and tractors stand under it again, in the same places (`PARKED` follows his). At 2,400 m the full hull gives way to the
+  far one, which has the mast's arms, gun platforms and stern openings, so that it is not seen. Pictures on the real page from anywhere: `node tools/shipeye.chrome.mjs [names]`.
+- Cost: 7 draw calls near by (hull, squadron, radar, shield, wires, escorts, wake), 4 past 2.4 km; 21,500 triangles near by with eleven parked aircraft (hull 13,500, of which 2,000 go when DECK's island is drawn), 1,700 far.
   No textures. Pieces are laid out once, in the ship's own space. Up to 28 sprites near by (lamps, spray at the stem, the ball).
 
 ## Round 13: the station in the snow (`src/hideout-station.js`, `hideout-station-shape.js`)
