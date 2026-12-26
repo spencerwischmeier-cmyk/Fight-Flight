@@ -25,8 +25,9 @@ export const LAMP_SOFT = /* glsl */`  float gleam = 0.0;
 export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
     float rank = fract(n * 37.71 + 0.13), gap = 40.0 * scale / least, share = min(0.10 * pow(gap, 1.15), 1.0);      // (gap: how many lamps' widths apart two lamps forty metres apart are seen)
     if (aLamp.y > 0.0 && aLamp.z < 1.5) rank *= 0.15;        // (whatever flashes was put there to be seen)
+    float field1 = step(9.5, aLamp.z); share = min(share * mix(1.0, 3.6, field1 * smoothstep(10000.0, 5000.0, dist)), 1.0);      // (and a runway's lamps are what somebody coming in to land steers by: nearly all of them from five kilometres in)
     float farK = 1.0 - smoothstep(0.35, 1.0, share), own = fract(n * 91.17);
-    vCol *= clamp((share - rank) / (0.3 * share), 0.0, 1.0) * mix(1.0, 0.22 + 2.1 * own * own * own, farK);
+    vCol *= clamp((share - rank) / (0.3 * share), 0.0, 1.0) * mix(1.0, mix(0.22 + 2.1 * own * own * own, 0.75 + 0.5 * own, field1), farK);
     // haze takes the blue out of it first, and air of many warmths makes it dance
     vCol *= mix(vec3(1.0), vec3(1.0, 0.84, 0.60), smoothstep(2500.0, 17000.0, dist));
     float shake = smoothstep(1800.0, 9000.0, dist) * (0.30 + 0.25 * own);
@@ -56,7 +57,7 @@ export function gleams(lamps, heightAt) {
   const out = [];
   for (const l of lamps) {
     const [x, y, z] = l;
-    if (y > 70 || l[7] < 0) continue;
+    if (y > 70 || l[7] < 0 || l[8] >= 10 && Math.abs(Math.round(x * 7 + z * 3)) % 5) continue;      // (of a runway's crowded lamps one in five)
     let wet = false;
     for (let k = 0; k < 6 && !wet; k++) wet = heightAt(x + 55 * Math.cos(k * 1.0472), z + 55 * Math.sin(k * 1.0472)) <= 0;
     if (wet) out.push([x, y, z, l[3], l[4], l[5], l[6], l[7], -(Math.max(Math.round(y), 1) + (l[7] > 0 ? (1 - l[8] % 1) % 1 : 0))]);
