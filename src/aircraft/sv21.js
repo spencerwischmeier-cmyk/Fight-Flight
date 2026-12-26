@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
+import { tiles, sawFrame, slats, diamond } from './sv21-parts.js';
 
 const { DEG, lerp, clamp } = K, { ramp } = F;
 const SWEEP = Math.tan(52 * DEG);
@@ -64,7 +65,7 @@ function cowlY(z, x) {
   const u = Math.min(1, Math.abs(x) / COWL_X(z)), box = Math.max(1 - ramp(-1.8, -0.3, z), ramp(3.4, 4.7, z)), n = lerp(2.3, 5, box), m = lerp(1.9, 0.75, box);
   const base = PLAIN.topY(z, x), edge = BODY.topY(z, COWL_X(z) * Math.sign(x || 1)), foot = lerp(base, edge, u * u);
   const y = foot + (CROWN(z) - PLAIN.topY(z, 0)) * (1 - u ** n) ** m;
-  return u < 0.999 ? Math.max(y, BODY.topY(z, x) + 0.009) : edge - 0.006;          // (always a hair above the body's skin until the seam itself: no ragged line where they meet)
+  return u < 0.999 ? Math.max(y, BODY.topY(z, x) + 0.009) : edge - 0.03;          // (always a hair above the body's skin until the seam itself: no ragged line where they meet)
 }
 const topY = (z, x) => (z > lipZ(x) && z < cowlEnd(x) && Math.abs(x) < COWL_X(z) ? Math.max(BODY.topY(z, x), cowlY(z, x)) : BODY.topY(z, x));
 const across = [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 0.79, 0.88, 0.95, 1], COLS = [...across.slice(1).reverse().map(u => -u), ...across];
@@ -142,6 +143,16 @@ function lid() {
   return g;
 }
 
+// ---- the paint's outlines: strips along the edges, saw-toothed seams
+// a seam from side to side: teeth `wide` across from x0 to x1, their tips at z (aft 1: they point back)
+const seam = (x0, x1, z, wide = 0.3, aft = -1) => { const n = Math.max(2, Math.round((x1 - x0) / (wide / 2))), w = (x1 - x0) / n; return Array.from({ length: n + 1 }, (_, i) => [x0 + w * i, z + (i & 1 ? 0 : -aft * w * SWEEP)]); };
+// a door or a panel: long sides straight along the flow, both ends saw-toothed
+const hatch = (x0, x1, z0, z1, wide = 0.3) => ({ pts: [...seam(x0, x1, z0, wide, -1), ...seam(x0, x1, z1, wide, 1).reverse()], closed: true });
+// a strip along a line of the wing, from `a` to `b` metres behind it
+const along = (line, x0, x1, a, b) => [[x0, line(x0) + a], [x1, line(x1) + a], [x1, line(x1) + b], [x0, line(x0) + b]];
+const chine = (z0, z1, a, b) => { const n = 7, at = (i, d) => { const z = lerp(z0, z1, i / n); return [Math.max(0.01, BODY.fus(z).w - d), z]; }; return [...Array.from({ length: n + 1 }, (_, i) => at(i, a)), ...Array.from({ length: n + 1 }, (_, i) => at(n - i, b))]; };
+const DECK_X = z => Math.min(0.63, BODY.fus(z).w * 0.93 - 0.05);
+
 export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 12 : 54, cols: far ? 9 : 35, bias: 1.1, capCols: far ? 5 : 9, uvTop: F.uvTop, uvBottom: F.uvBottom });
   const dark = [], lights = [], out = { hinges: {}, drives: {} };
@@ -183,6 +194,28 @@ export function* steps({ far = false } = {}) {
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   yield;
+  if (!far) {
+    // the deck behind the slit: ceramic tiles
+    const t = tiles({ sweep: SWEEP, x1: 0.66, z0: 5.02, z1: 7.1, inside: (x, z) => z > 5.0 && Math.abs(x) < DECK_X(z), y: BODY.topY, uv: F.uvTop });
+    skin.push(t.tops); dark.push(t.bed);
+    yield;
+    // the back of the glass ends in teeth
+    const zE = CAN.zE, cE = CAN.at(zE), edge = a => zE - 0.3 * clamp((CAN.point(zE, a)[1] - cE.foot) / (cE.top - cE.foot), 0, 1);
+    if (!K.GRADE.plain) { const f = sawFrame({ hood: CAN, edge, uv: (x, y, z) => F.uvTop(x * 0.6, -3.1 + (z + 3.6) * 0.2) }); skin.push(f.skin); dark.push(f.seal); }
+    yield;
+    for (const s of [1, -1]) {
+      // warm air leaves through slanted slats on the cowl's shoulders, cool air through a smaller patch ahead of them
+      for (const [x0, x1, z, n, gap] of [[0.34, 0.62, 2.35, 7, 0.105], [0.30, 0.50, 0.55, 4, 0.085]]) { const g = slats({ x0: s * x0, x1: s * x1, z, n, gap, sweep: SWEEP, y: topY, rim: F.up }); dark.push(...g.dark); skin.push(...g.skin); }
+      // flush air-data ports on the nose instead of tubes standing out of it
+      for (const [x, z] of [[0.13, -7.25], [0.30, -6.85]]) dark.push(diamond({ x: s * x, z, half: 0.02, sweep: 1, y: BODY.topY, uv: K.DARK_UV }));
+    }
+    // a pane of dark gold glass flush under the nose (it looks; nothing sticks out), in a dark frame
+    dark.push(diamond({ x: 0, z: -6.15, half: 0.235, sweep: SWEEP, y: BODY.bottomY, up: -1, lift: 0.004, uv: K.DARK_UV }));
+    skin.push(diamond({ x: 0, z: -6.15, half: 0.2, sweep: SWEEP, y: BODY.bottomY, up: -1, lift: 0.009, uv: () => [0.915, 0.975] }));
+    // the slot of the gun's shutter, on the right edge
+    dark.push(diamond({ x: 0.72, z: -5.75, half: 0.055, sweep: 3.2, y: BODY.topY, uv: K.DARK_UV }));
+    yield;
+  }
   if (!far) { skin.push(can.fairing); out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights); }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(p.shell), bores: p.bore, discs: [p.disc] });
 
@@ -200,7 +233,25 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], ...BACK.slice(0, 5).reverse()],
     STAB: [[1.0, TLE], [ROOT[0] + TIP_U, TLE + TIP_U * SWEEP], [ROOT[0] + CUT_U, TLE + TCH + CUT_U * SWEEP], [1.0, TLE + TCH]], stabHinge: [[1.1, PIVOT_Z], [ROOT[0] + 1.6, PIVOT_Z]],
     TAIL: null, soot: [[0, 5.4]], mark: { x: 4.35, z: 2.35, tx: 2.6, tz: 1.2 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
-    finish: 'tiles', more: [],
+    // what each part is made of (docs/LOOK.md): tiles on the deck, matt edges that let radar in and not out, strips of tape along them
+    finish: 'tiles', radome: false,
+    zones: [
+      { kind: 'tiles', on: 'top', from: [0, 5.3], mirror: false, pts: [[-0.64, 5.0], [0.64, 5.0], [0.64, 5.95], [0.03, 7.15], [-0.03, 7.15], [-0.64, 5.95]] },
+      { kind: 'titanium', on: 'top', from: [0, 5.35], pts: [[0, 4.66], [0.9, 4.66], [0.86, 5.9], [0.66, 5.9], [0.66, 5.0], [0, 5.0]] },
+      { kind: 'radome', on: 'both', pts: along(LE, 1.7, 6.12, 0, 0.2) }, { kind: 'radome', on: 'both', pts: chine(-7.85, -3.6, 0, 0.13) },
+      { kind: 'fill', on: 'both', pts: along(LE, 1.75, 6.0, 0.2, 0.26) }, { kind: 'fill', on: 'both', pts: chine(-7.6, -3.6, 0.13, 0.17) },
+      { kind: 'fill', on: 'top', pts: [[0, LIP_Z - 0.10], ...[0.28, 0.56, 0.84].map(x => [x, lipZ(x) - 0.10]), ...[0.84, 0.56, 0.28, 0].map(x => [x, lipZ(x) - 0.16])] },
+      { kind: 'fill', on: 'both', pts: along(x => TE(x), 3.95, 5.45, -0.58, -0.53) },
+    ],
+    more: [
+      { pts: seam(-0.86, 0.86, -2.2, 0.43), mirror: false },                                              // ahead of the mouth
+      { ...hatch(0.05, 1.12, -2.5, 1.95, 0.36), mirror: true },                                            // the bay doors (underneath) and the panels over them
+      { ...hatch(1.18, 1.95, -0.9, 1.1, 0.26), mirror: true }, { ...hatch(0.12, 0.5, -7.0, -6.7 + 0.35, 0.19), mirror: true },
+      { ...hatch(0.62, 1.0, -4.9, -3.4, 0.19), mirror: true }, { ...hatch(0.12, 0.8, 2.9, 4.3, 0.34), mirror: true },
+      { pts: [[2.55, TE(2.55)], [2.55, TE(2.55) - 0.7], [3.15, TE(2.55) - 0.7 - 0.6 * SWEEP], [3.15, LE(3.15) + 0.26]], mirror: true },
+      { pts: [[3.9, TE(3.9)], [3.52, TE(3.9) - 0.38 * SWEEP], [3.9, TE(3.9) - 0.76 * SWEEP], [3.9, LE(3.9) + 0.26]], mirror: true },
+      { pts: [[4.7, LE(4.7) + 0.26], [5.0, LE(4.7) + 0.26 + 0.3 * SWEEP], [4.7, LE(4.7) + 0.26 + 0.6 * SWEEP]], mirror: true },
+    ],
   };
   return out;
 }
