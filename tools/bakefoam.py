@@ -1,5 +1,5 @@
-# art/foam.webp from tools/bakefoam.c: python3 tools/bakefoam.py [out.webp]   (needs gcc, numpy, Pillow; half a minute)
-# (with two photographs, seamless and from straight above, in the place of what the C file makes: ... out.webp net.webp boil.webp)
+# art/foam-2.webp: python3 tools/bakefoam.py art/foam-2.webp foam-lace.webp foam-churn.webp  (two photographs, seamless and from straight above: the net and the boil; the lead made them for round 17)
+# (without them the two are drawn by tools/bakefoam.c, as in round 17; needs gcc, numpy, Pillow; half a minute)
 import os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
@@ -8,7 +8,10 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-o', d + '/b', here + '/bakefoam.c', '-lm']); subprocess.check_call([d + '/b', d + '/o'])
     a, b = np.fromfile(d + '/o', np.float32).reshape(2, N, N)
 def photo(f): return np.asarray(Image.open(f).convert('L').resize((N, N), Image.LANCZOS)).astype(np.float32)
-if len(sys.argv) > 3: a, b = photo(sys.argv[2]), photo(sys.argv[3])
+def level(x):         # the net was photographed a little aslant, its upper part farther off: there it is its own lower part turned half round, the two grown together along the threads
+    y = (np.arange(N) + .5) / N; ease = lambda a, b: np.clip((y - a) / (b - a), 0, 1); w = np.maximum(1 - ease(.41, .50), ease(.86, .965))[:, None]; o = np.roll(x[::-1, ::-1], -int(.06 * N), 0); f = lambda q: (q - q.min()) / np.ptp(q)
+    m = np.clip(((w * 2 - 1) * 1.6 + .6 * (f(o) - f(x))) * 2.5 + .5, 0, 1); m = m * m * (3 - 2 * m); return x + (o - x) * m
+if len(sys.argv) > 3: a, b = level(photo(sys.argv[2])), photo(sys.argv[3])
 def half(x): return x.reshape(M, 2, M, 2).mean((1, 3))
 def even(x):          # every value as often as every other: then foam over `1 - want` covers just `want` of the water
     o = np.argsort(x, axis=None); r = np.empty(o.size, np.float32); r[o] = np.linspace(0, 1, o.size); return r.reshape(x.shape)

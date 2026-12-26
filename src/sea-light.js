@@ -57,7 +57,7 @@ export class SeaLight {
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     u.uFoamA.value.copy(A).multiplyScalar(1.5); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
-    u.uSeaL.value.set(0.02 + 0.30 * (1 - dusk), 0.008 * (1 - dusk) * (1 - gale));
+    u.uSeaL.value.set(0.02 + 0.45 * (1 - dusk), 0.008 * (1 - dusk) * (1 - gale));
     const y = Math.max(eye.y, 0);
     k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)

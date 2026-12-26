@@ -641,8 +641,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
     // ...and it is a crowd of single flashes, not a sheen: threads and points of light that open, run together and go out, about a pixel wide at any distance (uGlints: how far
     // along each bit of water is in its own flashing; soft between its points, so no flash has a ruled edge). Far off a pixel holds dozens of them, and they are one band
     if (glit > 0.004) {
-      float many = 1.0 + 9.0 * smoothstep(-7.5, -4.0, e) * (1.0 - smoothstep(1.5, 6.0, e)) * (1.0 - g);
-      vec2 f = abs(2.0 * fract(2.6 * vec2(textureLod(uGlints, P * exp2(-e0 - 7.0), 0.0).r, textureLod(uGlints, P * exp2(-e0 - 8.0), 0.0).g) + uTime * 0.55) - 1.0);
+      float many = 1.0 + 6.0 * smoothstep(-7.5, -4.0, e) * (1.0 - smoothstep(1.5, 6.0, e)) * (1.0 - g);
+      vec2 f = abs(2.0 * fract(1.7 * vec2(textureLod(uGlints, P * exp2(-e0 - 7.0), 0.0).r, textureLod(uGlints, P * exp2(-e0 - 8.0), 0.0).g) + uTime * 0.55) - 1.0);
       f = pow(f, vec2(many - 1.0));
       glit *= 0.12 + 0.88 * many * mix(f.x, f.y, e - e0);
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
