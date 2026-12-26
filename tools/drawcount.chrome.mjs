@@ -17,7 +17,7 @@ const t0 = Date.now(), out = {};
 for (const folder of process.argv.slice(2)) {
   const root = path.resolve(folder), tag = path.basename(root), server = http.createServer((req, res) => fs.readFile(path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)), (e, d) => {
     if (e) { res.writeHead(404); return res.end(); }
-    if (/src\/main\.js$/.test(req.url.split('?')[0])) d = String(d).replace('window.__ready = true;', 'window.__draw = draw; window.__ready = true;');
+    if (/src\/main\.js$/.test(req.url.split('?')[0])) d = String(d).replace('window.__ready = true;', "window.__draw = draw; if (typeof order === 'function') { window.__order = order; window.__warm = warmUp; } window.__ready = true;");
     res.writeHead(200, { 'content-type': mime[path.extname(req.url.split('?')[0])] ?? 'application/octet-stream' }); res.end(d);
   }));
   await new Promise(r => server.listen(0, r));
@@ -27,6 +27,14 @@ for (const folder of process.argv.slice(2)) {
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction('window.__ready === true', { timeout: 200000, polling: 200 });
   console.log(tag, 'up after', ((Date.now() - t0) / 1000).toFixed(0), 's');
+  // (the shaders ordered ahead, as behind the title: do they turn out to be the ones the drawing wants? What the warm-up still builds should be few: the shadows' own and the passes')
+  const ahead = await page.evaluate(async () => {
+    if (!window.__order) return null; const R = window.__flight.renderer, n = () => R.info.programs.length, t = [], before = n(); let more = true;
+    while (more && t.length < 900) { const a = performance.now(); more = window.__order(); t.push(performance.now() - a); await new Promise(r => setTimeout(r, 4)); }
+    const ordered = n(), a = performance.now(); window.__warm(); const W = window.__flight.game.warm;
+    return { before, ordered, 'after the warm-up': n(), frames: t.length, 'longest ms': Math.round(Math.max(...t)), 'warm-up ms': Math.round(performance.now() - a), warm: W, order: window.__flight.game.ordered, great: window.__flight.combat.cruiser.constructor.name };
+  });
+  if (ahead) console.log(tag, 'shaders:', JSON.stringify(ahead));
   for (const [name, [sky, o]] of Object.entries(VIEWS)) {
     const r = await page.evaluate(async (sky, o) => {
       const F = window.__flight, R = F.renderer, gl = R.getContext(), S = F.game.scenery, B = S.base, D = 180 / Math.PI, names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements'];
@@ -36,13 +44,14 @@ for (const folder of process.argv.slice(2)) {
       mute(true);
       try {
         F.still({ w: 320, h: 148, ...o });
-        if (o.at) for (let k = 0; k < 500; k++) window.__draw();
+        if (o.at) for (let k = 0; k < 260; k++) window.__draw();
         for (let k = 0; k < 8; k++) window.__draw();
         R.info.autoReset = false; R.info.reset(); window.__draw(); const calls = R.info.render.calls, tris = R.info.render.triangles;
-        const t = []; for (let k = 0; k < 60; k++) { const a = performance.now(); for (let j = 0; j < 4; j++) window.__draw(); t.push((performance.now() - a) / 4); }
-        t.sort((a, b) => a - b); return { calls, tris, ms: t[6] };
+        const t = []; for (let k = 0; k < 20; k++) { const a = performance.now(); for (let j = 0; j < 2; j++) window.__draw(); t.push((performance.now() - a) / 2); }
+        t.sort((a, b) => a - b); return { calls, tris, ms: t[4] };
       } finally { mute(false); }
     }, sky, o);
+    console.log(tag, name, `${r.calls} draws, ${Math.round(r.tris / 1000)}k, ${r.ms.toFixed(2)} ms`);
     (out[name] ??= {})[tag] = `${r.calls} draws, ${Math.round(r.tris / 1000)}k, ${r.ms.toFixed(2)} ms`;
   }
   await page.close(); server.close();
