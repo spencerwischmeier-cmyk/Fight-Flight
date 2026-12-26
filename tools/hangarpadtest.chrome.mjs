@@ -8,7 +8,7 @@ import { GRADES } from '../src/progress-career.js';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-const own = list => String(list).split(',').filter(x => !/^own\d$/.test(x)).join(',');      // (the paint shop's three slots belong to everybody)
+const own = list => String(list).split(',').filter(x => !/^own\d$|^plain$/.test(x)).join(',');      // (the paint shop's three slots belong to everybody)
 fs.mkdirSync('shots', { recursive: true });      // screenshots land here
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };

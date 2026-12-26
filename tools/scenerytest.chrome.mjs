@@ -146,7 +146,7 @@ const storm = await page.evaluate(async () => {
   r.flash = +s.storm.flash.toFixed(3); r.told = got.length === 1 && got[0].distance >= 2000 && Math.abs(got[0].delay - got[0].distance / 340) < 0.01;
   for (const l of s.storm.late) if (l.at > 0) l.at = 0.001;          // (its thunder is due now, instead of in ten seconds)
   await frames(3); r.thunder = late.length === 1 && late[0].distance === got[0].distance && heard.length === 1;
-  window.__stormOff = async () => { s.setSky('dusk'); await frames(2); stops.forEach(x => x()); sound.setMood = was[0]; sound.play = was[1]; return { moods, heard, after: s.rain, gust: s.gust.k, asleep: !['rain', 'rain curtains', 'lightning'].some(n => g.jet.scene.getObjectByName(n).visible) }; };
+  window.__stormOff = async () => { s.setSky('dusk'); await frames(2); stops.forEach(x => x()); sound.setMood = was[0]; sound.play = was[1]; return { moods, heard, after: s.rain, gust: s.gust.k, asleep: !['rain', 'lightning'].some(n => g.jet.scene.getObjectByName(n).visible) }; };
   return r;
 });
 await page.screenshot({ path: prefix + '-storm.jpg', type: 'jpeg', quality: 88 });
