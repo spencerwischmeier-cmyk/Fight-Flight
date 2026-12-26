@@ -150,6 +150,14 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             diffuseColor.rgb *= 0.72 + 0.50 * a.r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.06, 0.94), smoothstep(0.45, 0.6, b.g));
             diffuseColor.rgb = mix(diffuseColor.rgb, ran * (0.7 + 0.6 * e.g), wall * run2 * mix(0.42, 0.62, uSea));
             float spill = smoothstep(0.54, 0.68, a.g * 0.5 + b.r * 0.5) * (1.0 - wall); diffuseColor.rgb = mix(diffuseColor.rgb, ran, 0.42 * spill); weather = wall * run2 * 0.2 - 0.25 * spill - 0.2 * (a.g - 0.5);
+            if (vTag.y > 0.05) { diffuseColor.rgb *= mix(0.10, 1.0, smoothstep(0.2, 1.0, uLights)); weather -= 0.4; }          // (a window by day is dark glass, whatever burns behind it)
+            if (uSea > 0.5 && vShip.y < 7.0) {          // (the foot of her side, where no line is ruled: old red faded in patches, weed and slime as high as the sea comes, wet and shining, salt dried in streaks over it: round 19)
+              float low = vShip.y + (a.r - 0.5) * 2.4 + (e.g - 0.5) * 1.8, line = vShip.y + 0.35 * sin(vShip.z * 0.05) + (b.r - 0.5) * 0.7;
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.060, 0.030, 0.026), vec3(0.165, 0.050, 0.038), b.g * 0.6 + a.g * 0.4) * (0.7 + 0.6 * d.r), wall * (1.0 - smoothstep(1.1, 1.5 + pm, line)) * 0.85);
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.026, 0.034, 0.016), vec3(0.075, 0.058, 0.038), b.g), wall * (1.0 - smoothstep(0.1, 1.9, low)) * 0.7);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.275, 0.26), wall * smoothstep(1.5, 2.6, low) * (1.0 - smoothstep(2.8, 6.2, low)) * smoothstep(0.50, 0.66, e.r * 0.6 + b.r * 0.4) * 0.4);
+              weather -= 0.4 * wall * (1.0 - smoothstep(0.6, 3.2, low));
+            }
             // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
             if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;
               vec3 q = (vShip - uWound[i].xyz) / w; vec3 s = uSea > 0.5 ? vec3(q.x, q.y > 0.0 ? q.y * 0.45 : q.y, q.z) : vec3(q.xy, q.z > 0.0 ? q.z * 0.32 : q.z); float rag = (b.r - 0.5) * 1.5 + (g.g - 0.5) * 1.1, soot = 1.0 - smoothstep(0.7, 2.3, length(s) + rag * 0.7 + (e.g - 0.5) * 1.2), d = length(q) + rag, hole = 1.0 - smoothstep(0.62, 0.70 + pm, d), lip = (1.0 - smoothstep(0.75, 1.05 + pm, d)) * (1.0 - hole);
