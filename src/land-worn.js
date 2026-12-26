@@ -37,7 +37,7 @@ export function wear(isl) {
 }
 
 export const PICTURES = { Harrow: 768, Stonewake: 448, 'Kiln Head': 384, Cleftmoor: 640, Hoarfell: 640 };      // texels along a side
-export const fileOf = name => `art/${name === 'Hoarfell' ? 'worn' : 'burn'}-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;      // (burn: with the lines of its burns in it, tools/bakeburns.mjs)
+export const fileOf = name => `art/${name === 'Hoarfell' ? 'worn' : 'brook'}-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;      // (brook: with the lines of its burns in it, tools/bakeburns.mjs)
 // (the four are laid side by side in one grey picture, two by two: a photograph's way of packing keeps grey sharp and blurs colour)
 export function unpack(grey, n, stride = 1) {
   const out = new Uint8Array(n * n * 4), w = n * 2;
@@ -91,6 +91,9 @@ export const WORN_LEAN = /* glsl */`
     Ng = normalize(vec3(-ws.x, 1.0, -ws.y));
   }
   float spur = (worn.b - 0.50196) * 2.0;     // -1 where water runs, 1 on the back of a ridge
+  // (under 0.2 b is no lie of the land but the 40 m to either side of a burn's line. Taken for a hollow it was a band 80 m wide, straight, dark and green across the fields:
+  // wet along the water, and away from it in tongues and patches as far as the ground lets it creep)
+  if (worn.b < 0.215 && uWornK > 0.0) spur = -0.62 * (1.0 - smoothstep(0.05, 0.62, 10.0 * abs(worn.b - 0.1) + 1.5 * (mid - 0.5) + 1.1 * (fine - 0.5)));
 `;
 // One light for the land, its trees and all that stands on it (LAND_VERT, LAND_FRAG in scenery.js, trees.js, around.js; round 17).
 // How much of the sun comes past the clouds at a place in the world: the sea's own sum (ocean() in shaders.js, `uShade` in sea-light.js), so a cloud's
@@ -113,7 +116,7 @@ vec3 dayShade(vec3 amb, vec3 sunE, float up, float open, float past) {
 `;
 // Leaves and needles: what the photograph of a wood from above has of blue (0.6 of its green) and of red, which the painted greens had not: they came out lime in the sun.
 export const LEAF = 'vec3(0.66, 0.76, 0.96)';
-// Rock (art/stone.webp, made by tools/bakerock.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
+// Rock (art/crag.webp, made by tools/bakecrag.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
 // itself. r how it leans along the face, g how it leans up it, b light and dark, a ledges. Laid 380 metres across from anywhere, 61 from nearer and 9.7 from
 // close by, along whichever way the face runs; each size turned another way (round 17: with the beds of all three level, rock seen from 60 m was a smear of streaks). X, Y: the two level directions, DX, DY: the same as arrows in the world; facing: the face's own, in them
 export const ROCK_PARS = /* glsl */`
@@ -121,6 +124,8 @@ export const ROCK_PARS = /* glsl */`
 #define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
 vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {      // ax, ay: from one pixel to the next, across and up the picture; seen: log2 of the metres a pixel covers
   vec4 t = (textureGrad(uCliff, at / 380.0 + big1 * 0.37, ax / 380.0, ay / 380.0) - 0.50196) * vec4(1.0, 1.0, 1.05, 1.0);
+  // (and from far off, where the 61 metres are spent, once 1,540 metres across: the buttresses and gullies of a whole face. Without them a great wall was one flat even weave)
+  if (seen > 0.9 && uEase < 0.6) { float k = 0.80 * smoothstep(0.9, 2.1, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 1540.0 + big1 * 0.23, TURN2 * ax / 1540.0, TURN2 * ay / 1540.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, 0.9 * u.b, 0.45 * (u.a + 0.42)) * k; }
   if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 61.0 + big1 * 0.61, TURN2 * ax / 61.0, TURN2 * ay / 61.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
   if (seen < -1.6 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6 - uEase, -2.8 - uEase, seen); vec4 u = textureGrad(uCliff, TURN3 * at / 9.7 + 0.3, TURN3 * ax / 9.7, TURN3 * ay / 9.7) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
   return t;
@@ -132,12 +137,14 @@ export const ROCK = /* glsl */`
       // choose from, a slope that ran between them had the picture drawn out to twice its length and more. Asked of the mesh it is laid on, not of the finer lean of the ground)
       float turn1 = floor(atan(vNormal.z, vNormal.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.03 * (fine - 0.5)) + 0.37 * turn1;
       vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982));
-      float dip = 0.36 * (fract(side * 0.618) - 0.5), x1 = dot(p, run), up = vWorld.y + dip * x1 + 22.0 * (vSlow.y - 0.5);      // (bent by a slow wave only: a quick one combs the picture into fur. The beds dip, one way on this side of a fault and another on that)
+      float dip = 0.36 * (fract(side * 0.618) - 0.5), x1 = dot(p, run), up0 = vWorld.y + dip * x1 + 22.0 * (vSlow.y - 0.5);
+      // (neither from above nor from the side is a slope of 45 degrees as long as it is: each way is given a share of the other, 0.41, which makes both true there, and rock no longer drawn out down the hill)
+      vec2 fallsTo = 0.41 * vec2(run.y, -run.x); float up = up0 - dot(p, fallsTo);      // (bent by a slow wave only: a quick one combs the picture into fur. The beds dip, one way on this side of a fault and another on that)
       vec4 t; bool flat1 = vNormal.y > 0.71 + 0.05 * (mid - 0.5) + 0.012 * (fine - 0.5);
       // (the chip looks things up four points at a time: where a seam runs between those four they must ask with one and the same shape, or black specks string along it)
       bool seam = fwidth(side + (flat1 ? 31.0 : 0.0)) > 0.0; vec2 oneX = vec2(metres, 0.0), oneY = vec2(0.0, metres);
-      if (flat1) { t = rockAt(p, seam ? oneX : goX3.xz, seam ? oneY : goY3.xz, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
-      else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(x1, up), seam ? oneX : vec2(gx, goX3.y + dip * gx), seam ? oneY : vec2(gy, goY3.y + dip * gy), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
+      if (flat1) { t = rockAt(p - fallsTo * vWorld.y, seam ? oneX : goX3.xz - fallsTo * goX3.y, seam ? oneY : goY3.xz - fallsTo * goY3.y, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
+      else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run), dx1 = dot(goX3.xz, fallsTo), dy1 = dot(goY3.xz, fallsTo); t = rockAt(vec2(x1, up), seam ? oneX : vec2(gx, goX3.y + dip * gx - dx1), seam ? oneY : vec2(gy, goY3.y + dip * gy - dy1), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
       ledge = max(t.a + 0.42, 0.0); { float whole = 0.55 + 0.9 * mid; t *= whole; cut *= whole; }          // (smooth slabs here, shattered there)
       face = t.b;
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));

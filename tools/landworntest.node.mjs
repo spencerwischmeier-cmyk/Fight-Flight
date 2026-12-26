@@ -30,7 +30,7 @@ for (const [name, n] of Object.entries(PICTURES)) { const f = new URL('../' + fi
   const sh = shadeIsland(B.big, 0.9, -0.42, Math.tan(40 * Math.PI / 180)); let wrong = 0, between = 0; for (let q = 0; q < sh.lit.length; q++) { if (sh.lit[q] === 255 && sh.edge[q] < 128 || sh.lit[q] === 0 && sh.edge[q] > 127 && B.big.h[q] > 0) wrong++; if (sh.edge[q] > 0 && sh.edge[q] < 255) between++; }
   check(wrong === 0 && between > 2000, `the edge of the hills' shadow agrees with the shadow (${wrong} points do not) and is finer than it (${between} points between yes and no)`);
 }
-check(Object.keys(PICTURES).every(n => fileOf(n).includes(n === 'Hoarfell' ? 'worn' : 'burn')), 'every island but the north has its burns drawn into its picture');
+check(Object.keys(PICTURES).every(n => fileOf(n).includes(n === 'Hoarfell' ? 'worn' : 'brook')), 'every island but the north has its burns drawn into its picture');
 const u = unpack(Uint8Array.from({ length: 16 }, (_, i) => i), 2); check([...u].join() === '0,2,8,10,1,3,9,11,4,6,12,14,5,7,13,15', 'four pictures in one are taken apart');
 // the other four: nothing that stands on them, or is stood on them by a mission, has the ground taken from under it; no boat runs aground; the gorge is the gorge
 for (const isl of B.islands) {
@@ -42,5 +42,14 @@ for (const isl of B.islands) {
   for (let q = 0; q < isl.h.length; q++) { if (was.h[q] <= 0 && isl.h[q] > 1) up++; if (Math.abs(was.h[q] - isl.h[q]) > 3) moved++; } check(up < 12 && moved > 500, `  ${moved} points of the grid moved, ${up} of them came up out of the sea; peak ${Math.max(...isl.h).toFixed(0)} m`);
   const head = ['cliffs'].includes(isl.kind) && findHeadland(was, 8); if (head) check(Math.abs(A.at(head.x, head.z) - B.at(head.x, head.z)) < 1.5, '  its lighthouse stands as high as it did');
   for (const t of TOWNS) if (t.island === isl.name) { off = 0; for (let u = -300; u <= 300; u += 20) for (let v = -90; v <= 300; v += 20) { const p = spotOf(t, u, v); off = Math.max(off, Math.abs(A.at(p.x, p.z) - B.at(p.x, p.z))); } for (const [x0, z0, x1, z1] of roadSegments(t)) for (let k = 0; k <= 1; k += 0.1) off = Math.max(off, Math.abs(A.at(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k) - B.at(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k)) - 2); check(off < 1, `  ${t.name} and its road lie where they lay (off by ${off.toFixed(2)} m)`); }
+}
+// (round 18) the sheet of tree pictures grew: whoever reads it must know how many stand in it, or every tree is a slice of two
+{
+  const { PICS, treePictures } = await import('../src/around.js'), src = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), n = `${PICS.many}.0`;
+  const by = [[/side \* 0\.97\) \/ ([\d.]+)/g, 'trees.js', 1], [/\* 0\.97\) \/ ([\d.]+)/g, 'around.js', 2], [/vPic\.x \* ([\d.]+)/g, 'around.js', 1], [/0\.97 : -0\.97\)\) \/ ([\d.]+)/g, 'scenery.js', 1]];
+  check(PICS.w === PICS.one * PICS.many && by.every(([re, f, k]) => { const m = [...src(f).matchAll(re)]; return m.length === k && m.every(x => x[1] === n); }), `whoever reads the sheet of tree pictures knows that there are ${PICS.many} in it`);
+  const p = treePictures(); p.jobs.forEach(j => j()); let bare = 0; for (let k = 0; k < PICS.many; k++) { let c = 0; for (let y = 0; y < PICS.h; y++) for (let x = 0; x < PICS.one; x++) c += p.data[(y * PICS.w + k * PICS.one + x) * 2 + 1] > 0; if (c < 2500) bare++; } check(bare === 0, 'and each of them is painted');
+  // and what is written within 40 m of a burn is not read as a hollow (it was: dark bars 80 m wide across the fields)
+  check(/worn\.b < 0\.215/.test(src('land-worn.js')) && /worn\.b < 0\.215/.test(src('trees.js')), 'the strip beside a burn is not taken for a deep hollow, by the land or by its trees');
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

@@ -24,6 +24,13 @@ for o in np.flatnonzero(wet):
 px = (np.arange(n * n) % n).astype(float); py = (np.arange(n * n) // n).astype(float); W = np.flatnonzero(wet)
 for _ in range(5):                                                          # the line smoothed: it was a stair of points
     d, u = to[W], main[W]; u = np.where(u >= 0, u, W); px[W], py[W] = 0.5 * px[W] + 0.25 * (px[d] + px[u]), 0.5 * py[W] + 0.25 * (py[d] + py[u])
+# (and on gentle ground it wanders, as water does: in bends of some 130 m, and wider ones on the flat. Without them the burns ran down the plains as if ruled)
+gy, gx = np.gradient(gaussian_filter(h, 2.0), cell); gentle = 1.0 / (1.0 + (gaussian_filter(np.hypot(gx, gy), 2.0) / 0.17) ** 2); G = np.random.default_rng(11)
+def bends(metres):
+    v = gaussian_filter(G.standard_normal((n, n)), metres / cell / 4.4, mode='wrap'); return v / v.std()
+shore = np.clip((h - 1.5) / 5.0, 0, 1)
+wander = [((4 + 20 * gentle) * bends(150) * 0.8 + 46 * gentle * bends(430) * 0.8) * (0.25 + 0.75 * shore) / cell for _ in 'xy']
+px[W], py[W] = px[W] + wander[0].ravel()[W], py[W] + wander[1].ravel()[W]
 sd = np.full((n, n), 1e9); far = 40.0; m = int(far / cell) + 2
 for o in W[np.argsort(area[W])]:                                            # metres to its left or right, the larger burns last
     t = to[o]; x0, y0, x1, y1 = px[o], py[o], px[t], py[t]; ex, ey = x1 - x0, y1 - y0; l = np.hypot(ex, ey)

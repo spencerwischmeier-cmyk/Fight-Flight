@@ -991,7 +991,10 @@ vec3 smoothEdges(vec2 uv) {
     // changes from point to point all of that was combed into fur, eight points long)
     float edge = smoothstep(0.68, 0.92, 0.5 * (far.x + far.y) / (lmax - lmin));      // (1 for a clean edge, level, upright or slanting; 0.7 for grain, more or less: that is left alone, and spared the four looks)
     if (edge > 0.0) {
-      dir = clamp(dir / (min(far.x, far.y) + max(all4.w * 0.03125, 0.0078125)), vec2(-8.0), vec2(8.0)) * px;
+      // (round 18: and a long way along it only where the corners are of two kinds, this side and that. Grain has every shade between, and often enough looks like an edge: drawn eight points
+      // long there, rock, trees and gravel were brush strokes)
+      vec4 k4 = (vec4(nw.w, ne.w, sw.w, se.w) - lmin) / (lmax - lmin); float far8 = mix(1.2, 8.0, smoothstep(0.86, 0.97, 0.5 * (far.x + far.y) / (lmax - lmin)) * (1.0 - smoothstep(0.35, 0.95, 4.0 * dot(k4, 1.0 - k4))));
+      dir = clamp(dir / (min(far.x, far.y) + max(all4.w * 0.03125, 0.0078125)), vec2(-far8), vec2(far8)) * px;
       vec4 a = 0.5 * (squash(uv - dir * (1.0 / 6.0)) + squash(uv + dir * (1.0 / 6.0)));
       vec4 b = a * 0.5 + 0.25 * (squash(uv - dir * 0.5) + squash(uv + dir * 0.5));
       outc = mix(outc, (b.w < lmin || b.w > lmax) ? a.rgb : b.rgb, edge);
