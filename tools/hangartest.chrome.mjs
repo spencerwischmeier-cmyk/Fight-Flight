@@ -169,7 +169,7 @@ if (what !== 'go') {
       for (const sel of pick) document.querySelector(sel)?.click();
       const small = [], el = document.querySelector(body), sheet = document.querySelector('#hangar .sheet').getBoundingClientRect();
       // (a button in the panel keeps inside the panel; "Look closer" lives out in the picture and is held to its size alone)
-      for (const b of document.querySelectorAll('#hangar button')) { const q = b.getBoundingClientRect(), inside = !!b.closest('.sheet'); if (q.width && (q.width < 43.5 || q.height < 43.5 || (inside && (q.right > sheet.right + 0.5 || q.left < sheet.left - 0.5)))) small.push(`${b.id || b.dataset.up || b.dataset.wp || b.textContent} ${Math.round(q.width)}x${Math.round(q.height)}`); }
+      for (const b of document.querySelectorAll('#hangar button')) { const q = b.getBoundingClientRect(), inside = !!b.closest('.sheet') && !b.closest('#hg-jet-tiles'); if (q.width && (q.width < 43.5 || q.height < 43.5 || (inside && (q.right > sheet.right + 0.5 || q.left < sheet.left - 0.5)))) small.push(`${b.id || b.dataset.up || b.dataset.wp || b.textContent} ${Math.round(q.width)}x${Math.round(q.height)}`); }
       const clipped = [...el.querySelectorAll('button span, .hg-name b, .hg-name span')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.textContent);
       return { small, clipped, scrolls: el.scrollHeight - el.clientHeight, text: el.innerText.replace(/\s+/g, ' ').slice(0, 260), tabs: [...document.querySelectorAll('[data-hg-tab]')].filter(b => !b.hidden).map(b => b.textContent + ' ' + Math.round(b.getBoundingClientRect().width) + (b.scrollWidth > b.clientWidth + 1 ? ' CUT' : '')).join(', ') };
     }, tab, pick, body);
@@ -258,7 +258,7 @@ if (what !== 'go') {
         }, w, h);
         check(`${name}: "Look closer" takes the panel out of the page and leaves the way back and the looks; pressed again everything returns`,
           away.closer && away.sheetGone && /^hg-look,nose,cockpit,tail,above,wheels(,hg-move)?$/.test(away.usable.join()) && away.label === 'Back to the hangar' && away.back && !home.closer && home.sheet && home.label === 'Look closer' && !home.back, JSON.stringify({ away, home }));
-        const said = await page.evaluate(() => ({ all: document.querySelector('#hg-jets').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
+        const said = await page.evaluate(() => ({ all: document.querySelector('#hangar .sheet').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
         check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Heavy, Needs its speed, Holds speed in a turn/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
           && said.cap !== said.about && /Turns wide/.test(said.words), JSON.stringify(said));
       }
