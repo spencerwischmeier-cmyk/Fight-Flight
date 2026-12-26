@@ -188,8 +188,9 @@ export function* steps({ far = false } = {}) {
       for (const [i, y] of [0.12, -0.18, -0.48, -0.74].entries()) dark.push(K.surface([y, y - 0.075].map(h => [0, 0.17].map(d => flank(-6.5 + (i % 2) * 0.24 + d, h, -1, 0.004))), DARK_UV, [-1, 0, 0]));
     }
     // the frame down the middle of the hood, from the bow back
-    const rib = Array.from({ length: 9 }, (_, i) => lerp(CAN.screen.bowZ + 0.02, -4.38, i / 8)), bar = x => rib.map(z => [x, CAN.over(x, z) + 0.02, z]);
-    can.struts.push(K.surface([-0.04, 0.04].map(bar), DARK_UV, [0, 1, 0]), ...[-1, 1].map(q => K.surface([bar(q * 0.04), bar(q * 0.046).map(p => [p[0], p[1] - 0.024, p[2]])], DARK_UV, [q, 0, 0])));          // (with the struts: not drawn from the seat, and the cockpit's own hoops are measured from `frame`)
+    // (round 19: let into the glass, half a finger proud: two centimetres high, it was a line of black dots along the hood's outline)
+    const rib = Array.from({ length: 13 }, (_, i) => lerp(CAN.screen.bowZ + 0.02, -4.38, i / 12)), bar = x => rib.map(z => [x, CAN.over(x, z) + 0.006, z]);
+    can.struts.push(K.surface([-0.04, 0.04].map(bar), DARK_UV, [0, 1, 0]), ...[-1, 1].map(q => K.surface([bar(q * 0.04), bar(q * 0.046).map(p => [p[0], p[1] - 0.012, p[2]])], DARK_UV, [q, 0, 0])));          // (with the struts: not drawn from the seat, and the cockpit's own hoops are measured from `frame`)
     Object.assign(out, { frame: can.frame, pilot: K.merge(crew.map(c => c.pilot)), seat: K.merge([...crew.map(c => c.seat), ...can.struts]), lights: K.merge(lights) });
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), nozzles: K.merge(noz), bores: K.merge(bores) });
