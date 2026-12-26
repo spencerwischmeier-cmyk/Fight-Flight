@@ -193,6 +193,14 @@ function clutter(T, t, y) {
     else if (k < 0.80) car(T, { u, v, c, s, kind: rnd() < 0.4 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }, y);
     else T.box(0, 0, 0, 1.0, 2.6, 1.3, pick(CRATE), 15.4).box(1.7, 0.3, 0, 0.6, 1.1, 1.1, TIMBER, 9.4);
   }
+  for (const p of PIERS) {                                  // and out on the piers: rings, creels, nets, boxes, a hut where each begins
+    const top = y - 1; for (let v = p.end + 6; v < QUAY.inner; v += 26) for (const e of [-1, 1]) T.at(p.u + e * (p.half - 0.5), v, top).box(0, 0, 0, 0.5, 0.42, 0.42, [0.06, 0.06, 0.062], 1);
+    for (let v = p.end + 9 + rnd() * 6; v < QUAY.inner - 12; v += 13 + rnd() * 10) {
+      const e = rnd() < 0.5 ? -1 : 1, u = p.u + e * (p.half - 1.7); T.at(u, v, top, 0.2, 0.98);
+      if (rnd() < 0.55) for (let i = 0; i < 3; i++) T.box(i * 1.15, rnd() * 0.3, 0, 0.42 * (1 + Math.floor(rnd() * 3)), 1.0, 0.7, i ? [0.13, 0.10, 0.07] : pick(CRATE), i ? 9.6 : 15.4); else T.blob(0, 0.3, 0, 1.7, 0.6, 1.1, pick([[0.05, 0.13, 0.09], [0.30, 0.12, 0.03], [0.07, 0.12, 0.20]]), 7.2 + rnd() * 0.6, rnd());
+    }
+    T.at(p.u - p.half + 2, p.end + 7, top).hall({ w: 3.2, d: 2.8, eaves: 2.3, rise: 0.9, wall: [0.40, 0.39, 0.36], kind: 3, tone: [0.24, 0.14, 0.11], roof: 3, seed: 0.3 + rnd() * 0.4, windows: 9, ends: 9 });
+  }
   // the breakwater's armour: boulders tipped along both its sides
   for (const [u0, v0, u1, v1] of [[QUAY.half - 2, F + 6, QUAY.half + 40, F - 170], [QUAY.half + 40, F - 170, QUAY.half - 56, F - 286]]) {
     const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nv = (u1 - u0) / L;

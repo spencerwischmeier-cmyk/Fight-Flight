@@ -13,8 +13,13 @@ export const VILLAGES = [
   { name: 'Kiln Strand', island: 'Kiln Head', x: 18250, z: 48590, seed: 47, houses: 7 },
   { name: 'Lantern Huts', island: 'Lantern Atoll', x: 21815, z: 31320, seed: 12, houses: 7 },
   { name: 'Lower Stonewake', island: 'Stonewake', x: 24245, z: 13405, seed: 23, houses: 9 },
+  // and by each lighthouse the two houses of its keepers
+  { name: 'Harrow light', island: 'Harrow', x: 32180, z: 26780, seed: 61, houses: 2, light: true },
+  { name: 'Stonewake light', island: 'Stonewake', x: 23400, z: 12487, seed: 62, houses: 2, light: true },
+  { name: 'Lantern light', island: 'Lantern Atoll', x: 19530, z: 30940, seed: 63, houses: 2, light: true },
+  { name: 'Kiln Head light', island: 'Kiln Head', x: 18100, z: 46937.5, seed: 64, houses: 0, light: true },      // (no room for any on that cliff: only the platform the tower stands on)
 ];
-export const SOON = 15000, SEEN = 13000;
+export const SOON = 15000, SEEN = 13000, LIGHT_SEEN = 6000;
 const WALLS = [[0.66, 0.65, 0.61], [0.62, 0.60, 0.55], [0.36, 0.13, 0.09], [0.60, 0.47, 0.27], [0.36, 0.44, 0.48]], STONE = [0.29, 0.275, 0.25], TILES = [[0.125, 0.126, 0.130], [0.150, 0.145, 0.142], [0.28, 0.115, 0.07]], PLANK = [0.21, 0.175, 0.13], TIMBER = [0.16, 0.115, 0.08];
 
 // everything a village has and where: { houses, sheds, trees, boats, jetty, lamps }, u along the shore and v inland of its middle. `over(x, z)` is the ground.
@@ -26,9 +31,9 @@ export function planVillage(t, over) {
   const rnd = random(t.seed * 7919), g = (u, v) => { const p = spotOf(t, u, v); return over(p.x, p.z); }, P = { houses: [], sheds: [], trees: [], boats: [], lamps: [], jetty: null };
   t.ground = g;
   const roads = TOWNS.filter(q => q.island === t.island).flatMap(roadSegments), byRoad = (u, v) => { const p = spotOf(t, u, v); return roads.some(([a, b, c, d]) => { const x = c - a, z = d - b, k = Math.min(1, Math.max(0, ((p.x - a) * x + (p.z - b) * z) / (x * x + z * z))); return Math.hypot(p.x - a - x * k, p.z - b - z * k) < 11; }); };
-  const free = (u, v, r) => !byRoad(u, v) && ![...P.houses, ...P.sheds].some(q => Math.hypot(q.u - u, q.v - v) < r + (q.w ?? 6) / 2);
+  const free = (u, v, r) => !byRoad(u, v) && !(t.light && Math.hypot(u, v) < 15) && ![...P.houses, ...P.sheds].some(q => Math.hypot(q.u - u, q.v - v) < r + (q.w ?? 6) / 2);
   for (let k = 0; k < 900 && P.houses.length < t.houses; k++) {
-    const wide = 45 + k * 0.12, u = (rnd() + rnd() - 1) * wide * 1.6, v = (rnd() - 0.35) * wide, room = 10 + rnd() * 5;
+    const wide = (t.light ? 24 : 45) + k * 0.12, u = (rnd() + rnd() - 1) * wide * 1.6, v = (rnd() - 0.35) * wide, room = 10 + rnd() * 5;
     if (!free(u, v, room)) continue;
     const g0 = g(u, v); if (g0 < 3.5 || g0 > 44) continue;
     const G = [g0, g(u + 5, v + 5), g(u - 5, v + 5), g(u + 5, v - 5), g(u - 5, v - 5)], lo = Math.min(...G), hi = Math.max(...G); if (lo < 3.2 || hi - lo > 1.6 + k * 0.004) continue;
@@ -40,7 +45,7 @@ export function planVillage(t, over) {
     if (rnd() < 0.7) { const a = rnd() * 6.28, u = h.u + 9.5 * Math.cos(a), v = h.v + 9.5 * Math.sin(a); if (free(u, v, 2.5) && g(u, v) > 3) P.trees.push([u, v, 3 + rnd() * 3, rnd()]); }
   }
   // the jetty, from the nearest shore straight out until there is water under a boat
-  let best = null; for (let u = -70; u <= 70; u += 10) for (let v = 30; v > -230; v -= 5) if (g(u, v) <= 0.15) { const d = Math.abs(v) + Math.abs(u) * 0.7; if ((!best || d < best.d) && [20, 40, 60].every(q => g(u, v - q) <= 0.15)) best = { u, v, d }; break; }
+  let best = null; if (!t.light) for (let u = -70; u <= 70; u += 10) for (let v = 30; v > -230; v -= 5) if (g(u, v) <= 0.15) { const d = Math.abs(v) + Math.abs(u) * 0.7; if ((!best || d < best.d) && [20, 40, 60].every(q => g(u, v - q) <= 0.15)) best = { u, v, d }; break; }
   if (best) {
     P.jetty = { u: best.u, a: best.v + 9, b: best.v - 48 };
     for (const [d, off, a, seed, k] of [[8, 3.2, 1.55, 0.3, 1], [22, -3.2, -1.6, 0.7, 2], [-9, 17, 1.0, 0.5, 5], [-3, -22, 1.4, 0.15, 3], [20, 20, 0.8, 0.85, 0]]) { const u = best.u + off, v = P.jetty.b + d; if (g(u, v) <= 0) P.boats.push({ u, v, a, seed, k }); }
@@ -64,6 +69,7 @@ export function buildVillage(b, t) {
     for (let d = 0; d <= L; d += 6.5) for (const e of [-1.1, 1.1]) T.at(u + e, end + d, 0).box(0, 0, -0.7, d < 5 ? 2.7 : 1.75, 0.26, 0.26, TIMBER, 1, 0, null);
     for (const q of P.boats) { T.at(q.u, q.v, 0, Math.cos(q.a), Math.sin(q.a)); const l = 6 + 3 * q.seed; boat(T, l, l * 0.34, 1.0, 0.7, HULLS[q.k], q.seed); if (q.seed > 0.25) cabin(T, l * 0.12, 0.7, l * 0.24, l * 0.22, 1.7, q.seed); }
   }
+  if (t.light) { const c = [[-5, -5], [5, -5], [5, 5], [-5, 5]].map(([a, b]) => g(a, b)), top = g(0, 0) + 0.45; T.at(0, 0, 0).box(0, 0, Math.min(...c) - 2, top, 10, 10, STONE, 12.4, 1, [0.30, 0.29, 0.27], 1); if (top - Math.min(...c) > 2) for (const e of [-1, 1]) T.box(e * 4.9, 0, top, top + 1, 0.12, 10, [0.5, 0.5, 0.48], 1).box(0, e * 4.9, top, top + 1, 10, 0.12, [0.5, 0.5, 0.48], 1); }      // (the tower's platform of stone: some stand on a slope)
   for (const [u, v, h] of P.lamps) T.at(u, v, 0).box(0, 0, P.jetty && v < P.jetty.a ? 1.5 : g(u, v) - 0.4, h, 0.13, 0.13, [0.20, 0.21, 0.22], 1, 0, null);
   T.pad(); return T.own;
 }
@@ -79,5 +85,5 @@ export class Village {
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
     m.geometry.dispose(); m.geometry = g; this.built = true; this.shade(m);
   }
-  see(d, ahead) { if (!this.built && d < SOON) this.build(); this.meshes[0].visible = !!this.built && d < SEEN && (d < 600 || ahead > -300); }
+  see(d, ahead) { if (!this.built && d < (this.t.light ? LIGHT_SEEN : SOON)) this.build(); this.meshes[0].visible = !!this.built && d < (this.t.light ? LIGHT_SEEN : SEEN) && (d < 600 || ahead > -300); }
 }
