@@ -31,18 +31,20 @@ const both = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 const D = 0.95, round = (d, p) => { if (d <= D) return (1 - d ** p) ** (1 / p); const q = 1 - D ** p; return q ** (1 / p) - (D ** (p - 1)) * q ** (1 / p - 1) * (d - D); };
 
 // base rows: [z, half-width, top, bottom, height of the side's edge, a, b, a and b underneath] (a high: boxy; b high: peaky)
+// `spine` rows: [z, half-width, height]: a soft ridge along the middle of the back
 // tubes: { rows: [z, x, y, half-width, up, down, p above, p below], k above, kDown below }, one on each side where x is not 0
-export function blended({ base, tubes = [], sharp = 30 }) {
-  const B = curve(base), T = tubes.map(t => ({ k: t.k, kDown: t.kDown ?? t.k, at: curve(t.rows), z0: t.rows[0][0] }));
+export function blended({ base, spine = null, tubes = [], sharp = 30 }) {
+  const B = curve(base), R = spine && curve(spine), T = tubes.map(t => ({ k: t.k, kDown: t.kDown ?? t.k, at: curve(t.rows), z0: t.rows[0][0] }));
   const at = [NaN, NaN, NaN, NaN], held = [null, null, null, null]; let next = 0;
   const sec = z => {
     for (let i = 0; i < 4; i++) if (at[i] === z) return held[i];
-    const [w, yt, yb, yc, a, b, au, bu] = B(z), s = { w: Math.max(0.02, w), yt, yb, yc, a, b, au, bu, T: T.filter(t => z >= t.z0).map(t => ({ k: t.k, kDown: t.kDown, v: t.at(z) })) };
+    const [w, yt, yb, yc, a, b, au, bu] = B(z), s = { w: Math.max(0.02, w), yt, yb, yc, a, b, au, bu, R: R && R(z), T: T.filter(t => z >= t.z0).map(t => ({ k: t.k, kDown: t.kDown, v: t.at(z) })) };
     at[next] = z; held[next] = s; next = (next + 1) % 4; return s;
   };
   const high = (z, x, up) => {
     const s = sec(z), xh = Math.min(1, Math.abs(x) / s.w); if (xh >= 1) return 0;
     let H = (up ? s.yt - s.yc : s.yc - s.yb) * Math.max(0, 1 - xh ** (up ? s.a : s.au)) ** (up ? s.b : s.bu);
+    if (up && s.R) H += s.R[1] * Math.exp(-((x / s.R[0]) ** 2)) * (1 - xh ** 4);
     for (const { k, kDown, v } of s.T) {
       const [cx, cy, rx, ru, rd, p, pd] = v, q = side => round(Math.abs(x - side * cx) / rx, up ? p : pd) * (up ? ru : rd) + (up ? cy - s.yc : s.yc - cy);
       H = both(H, cx > 0.01 ? both(q(1), q(-1), 0.12) : q(1), up ? k : kDown);
@@ -91,13 +93,13 @@ export function cowl({ body, sign, mouth: M, lip, rake, to, uv, n = 40, rows = 9
     skin.push(ring.map(p => { const z = lerp(lipZ(p) + 0.05, to, u); return put(p, lerp(1, u > 0 ? onBody(p, z) : 1, s), z); }));
   }
   const thin = 0.016;          // the frame's edge: a few centimetres round, not a knife
-  if (!far) for (const [dz, k] of [[0.018, -0.002], [0, -0.35 * thin], [0.006, -1.2 * thin], [0.05, -2 * thin], [0.45, -2.6 * thin]]) skin.push(ring.map(p => { const l = Math.min(1, 0.4 / Math.hypot(p[0], p[1])) ; return put(p, 1 + k * 2.2 * l, lipZ(p) + dz); }));
+  if (!far) for (const [dz, k] of [[0.018, -0.002], [0, -0.35 * thin], [0.006, -1.2 * thin], [0.05, -2 * thin], [0.3, -2.6 * thin]]) skin.push(ring.map(p => { const l = Math.min(1, 0.4 / Math.hypot(p[0], p[1])) ; return put(p, 1 + k * 2.2 * l, lipZ(p) + dz); }));
   const g = K.surface(skin, (x, y, z) => uv(x, z), null, [sign * M.x, M.y, (lip + to) / 2], false, rows + 1), N = g.attributes.normal;
   // the last row lies on the body and takes its light from it
   if (!far && !K.GRADE.plain) ring.forEach((p, c) => {
     const k = onBody(p, to), x = M.x + p[0] * k, y = M.y + p[1] * k, w = body.sec(to).w; if (k * Math.hypot(p[0], p[1]) > Math.hypot(p[0], p[1]) + 0.235) return;
     const a = Math.acos(clamp(x / w, -1, 1)) * (y >= body.sec(to).yc ? 1 : -1), m = K.bodyNormal(body, to, a, y >= body.sec(to).yc); N.setXYZ(c, sign * m[0], m[1], m[2]);
   });
-  const duct = (far ? [[0.02, 0.95, 1], [0.1, 0.03, 1]] : [[0.44, 0.93, 1], [0.8, 0.9, 0.7], [1.15, 0.82, 0.3], [1.45, 0.66, 0], [1.5, 0.03, 0]]).map(([dz, k, tilt]) => ring.map(p => put(p, k, lip + dz + (lipZ(p) - lip) * tilt)));
-  return { skin: g, inside: K.surface(duct, K.DARK_UV, null, [sign * M.x, M.y, lip + 0.8], true) };
+  const duct = (far ? [[0.02, 0.95, 1], [0.1, 0.03, 1]] : [[0.29, 0.93, 1], [0.55, 0.9, 0.7], [0.8, 0.8, 0.3], [0.95, 0.62, 0], [0.98, 0.03, 0]]).map(([dz, k, tilt]) => ring.map(p => put(p, k, lip + dz + (lipZ(p) - lip) * tilt)));
+  return { skin: g, inside: K.surface(duct, K.DARK_UV, null, [sign * M.x, M.y, lip + 0.6], true) };
 }
