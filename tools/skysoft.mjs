@@ -2,7 +2,7 @@
 // for word into a small program (tools/skysoft.h knows the GLSL they use) and draws staged views, a few seconds each.
 // No land, no aircraft, no bloom. Also counts texture reads a pixel, the fairest measure of a pass's cost there is here.
 // usage: node tools/skysoft.mjs '<json array of views>' [another copy of shaders.js, to draw the same with]
-//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6; first: the number of the first, for another throw of the grain), q ('smooth', or a rung of the governor's ladder), t (seconds), still (0 to 1: how much the view holds still, World._still), blend (1: through the game's own blending pass, as after a cut and so many frames), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset),
+//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6; first: the number of the first, for another throw of the grain), q ('smooth', or a rung of the governor's ladder), t (seconds), still (0 to 1: how much the view holds still, World._still), blend (1: through the game's own blending pass, as after a cut and so many frames; move: [x, y, z] metres the camera goes each of those frames), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset),
 //     turn: { to, k (0 to 1), long (seconds: 40), way (degrees: where the player was heading when it began), start: [x, z] } one sky on its way to another (no rain drawn) }
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,19 +45,20 @@ static void noise(int size, int kind, const char *f) { FILE *p = fopen(f, "wb");
 static float halton(int i, int b) { float k = 1, r = 0; for (; i; i /= b) { k /= b; r += k * (i % b); } return r; }
 int main(int argc, char **argv) {
   if (!strcmp(argv[1], "noise")) { noise(128, 0, argv[2]); noise(32, 1, argv[3]); return 0; }
-  FILE *p = fopen(argv[1], "r"); char ns[32], n[64], ty[8], str[512]; int w = 0, h = 0, cs = 3, frames = 6, first = 0; float still = 0; bool blend = false; std::string out; float expo = .5f;
+  FILE *p = fopen(argv[1], "r"); char ns[32], n[64], ty[8], str[512]; int w = 0, h = 0, cs = 3, frames = 6, first = 0; float still = 0; bool blend = false; vec3 move = V3(0); std::string out; float expo = .5f;
   while (fscanf(p, "%31s %63s %7s", ns, n, ty) == 3) {
     float v[4] = { 0, 0, 0, 0 }; Tex *t = nullptr; std::string N = n;
     if (ty[0] == 't') { fscanf(p, "%511s", str); t = load(str); } else if (ty[0] == 's') fscanf(p, "%511s", str); else { int k = ty[0] - '0'; for (int i = 0; i < k; i++) fscanf(p, "%f", v + i); }
     if (!strcmp(ns, "cloud")) cloud::set(N, v, t); else if (!strcmp(ns, "back")) back::set(N, v, t); else if (!strcmp(ns, "fin")) fin::set(N, v, t); else if (!strcmp(ns, "north")) north::set(N, v, t);
-    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "first") first = v[0]; if (N == "still") still = v[0]; if (N == "blend") blend = v[0] > 0; if (N == "expo") expo = v[0]; if (N == "out") out = str; }
+    else { if (N == "w") w = v[0]; if (N == "h") h = v[0]; if (N == "scale") cs = v[0]; if (N == "frames") frames = v[0]; if (N == "first") first = v[0]; if (N == "still") still = v[0]; if (N == "blend") blend = v[0] > 0; if (N == "move") move = V3(v[0], v[1], v[2]); if (N == "expo") expo = v[0]; if (N == "out") out = str; }
   }
   int cw = w / cs, ch = h / cs; Tex ct; ct.w = cw; ct.h = ch; ct.clampEdge = true; ct.mip.push_back(std::vector<vec4>((size_t)cw * ch, V4(0)));
   auto t0 = std::clock(); READS = 0;
   if (!blend) for (int f = 0; f < frames; f++) { cloud::uFrame = f + first; if (still > 0) cloud::uShake = V3((halton((f + first) % 16 + 1, 2) - .5f) / cw, (halton((f + first) % 16 + 1, 3) - .5f) / ch, .9f) * still; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { cloud::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); cloud::vUv = V2((x + .5f) / cw, (y + .5f) / ch); cloud::main(); ct.mip[0][(size_t)y * cw + x] += cloud::fragColor / (float)frames; } }
   // (blend: the game's own blending pass instead of a plain average, a view that does not move; the first frame is a cut)
   if (blend) { Tex cur = ct, far = ct, old = ct; acc::uCurr = &cur; acc::uDist = &far; acc::uHist = &old; acc::uTexel = V2(1.f / cw, 1.f / ch); acc::uCamPos = acc::uPrevPos = cloud::uCamPos; acc::uCamRight = acc::uPrevRight = cloud::uCamRight; acc::uCamUp = acc::uPrevUp = cloud::uCamUp; acc::uCamFwd = acc::uPrevFwd = cloud::uCamFwd; acc::uEven = .5f - .25f * still;
-    for (int f = 0; f < frames; f++) { cloud::uFrame = f + first; if (still > 0) cloud::uShake = V3((halton((f + first) % 16 + 1, 2) - .5f) / cw, (halton((f + first) % 16 + 1, 3) - .5f) / ch, .9f) * still;
+    const vec3 home = cloud::uCamPos;
+    for (int f = 0; f < frames; f++) { cloud::uFrame = f + first; acc::uPrevPos = cloud::uCamPos; cloud::uCamPos = acc::uCamPos = home + move * (float)(f - frames + 1); if (still > 0) cloud::uShake = V3((halton((f + first) % 16 + 1, 2) - .5f) / cw, (halton((f + first) % 16 + 1, 3) - .5f) / ch, .9f) * still;
       for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { size_t i = (size_t)y * cw + x; cloud::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); cloud::vUv = V2((x + .5f) / cw, (y + .5f) / ch); cloud::main(); cur.mip[0][i] = cloud::fragColor; far.mip[0][i] = cloud::fragDist; }
       acc::uReset = f == 0; acc::uEven = fmaxf(.5f - .25f * still, 1.f / (f + 1)); acc::uFresh = fmaxf(1.f / (f + 1), .1f - .04f * still);
       for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { acc::vUv = V2((x + .5f) / cw, (y + .5f) / ch); acc::main(); ct.mip[0][(size_t)y * cw + x] = acc::fragColor; } old.mip[0] = ct.mip[0]; } }
@@ -131,7 +132,7 @@ for (const v of views) {
   world.still = v.still ?? 0; world.reset = true; world.aurora.built = true; world.aurora.pass.render = () => {};
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
-  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run still 1 ${v.still ?? 0}`, `run blend 1 ${v.blend ? 1 : 0}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),
+  fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run still 1 ${v.still ?? 0}`, `run blend 1 ${v.blend ? 1 : 0}`, `run move 3 ${(v.move ?? [0, 0, 0]).join(' ')}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),
     `run expo 1 ${grade.exposure * (1 - (grade.facing ?? 0) * (p.disc > 100 ? THREE.MathUtils.smoothstep(new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).dot(atmo.sunDir), 0.45, 0.95) : 0))}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
   const r = spawnSync('nice', [exe, job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
   spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', ppm, out]);
