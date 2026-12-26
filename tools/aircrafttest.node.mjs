@@ -26,7 +26,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   // the pieces
   for (const need of ['skin', 'canopy', 'nozzles', 'bores']) check(`${t} has the part ${need}`, !!m.parts[need]?.isBufferGeometry);
   check(`${t} has a glowing back wall for each jet pipe`, m.discs.length >= 1 && m.discs.length === m.anchors.flames.length, `${m.discs.length} discs, ${m.anchors.flames.length} flames`);
-  if (mine) check(`${t} has as many flames as the table says it has engines`, m.anchors.flames.length === (a.engines ?? 2), `${m.anchors.flames.length} flames, ${a.engines ?? 2} engines`);
+  if (mine) check(`${t} has as many flames as the table says it has engines`, m.anchors.flames.length === (a.engines ?? 2) * (a.id === 'hd90' ? 2 : 1), `${m.anchors.flames.length} flames, ${a.engines ?? 2} engines`);      // (the Stormglass's two engines blow through two broad cells each)
   const all = [...Object.entries(m.parts), ...m.discs.map((g, i) => ['disc' + i, g]), ...m.movers.map(v => [v.name, v.geo])];
   for (const [name, g] of all) {
     const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;

@@ -2,7 +2,7 @@
 // Everything about it comes from heat and speed. Seen from above one long arrowhead; from ahead a flat V: the belly is two
 // planes that meet in a shallow keel, the edges are knife sharp in front and a hand thick behind. The last metre of each
 // side hangs on a long hinge and turns down 60 degrees as it gets fast. A ramp intake as wide as the body lies under the
-// belly, its trunk runs back to one square frame with a row of six nozzles (three an engine), and the lower lip of that frame is a
+// belly, its trunk runs back to one wide mouth with a row of four lined cells in it (two an engine: hd90-tail.js), and the lower lip of that mouth is a
 // flap that helps to pitch. Two short fins lean outward on the back. The pilot sits under two flat three-cornered panes let
 // into the back, with a visor that rises ahead of them when it is fast. Nose and edges are laps of black carbon with a gap to grow in.
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
@@ -11,6 +11,7 @@ import * as K from '../airframe-kit.js';
 import { flatScreen, pane } from './panes.js';
 import { aerial, vents } from './vents.js';
 import { door } from './ashwing.js';
+import { hotEnd } from './hd90-tail.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
 const gauss = x => Math.exp(-x * x);
@@ -70,8 +71,8 @@ const sideX = curve([[-1.3, 1.86], [1, 2.0], [4, 2.04], [7, 2.08], [9.1, 2.08]])
 const MOUTH = -1.3, SWEPT = 1.35;              // the lower lip, and how far ahead of it the side walls start
 const trunkY = (z, x) => { const X = sideX(z), a = Math.abs(x); return a > X ? bottomY(z, x) : floorY(z) + 0.13 * Math.max(0, (a - X + 0.13) / 0.13) ** 2.2; };
 
-// ---- pipes: two, each a flat box three cells wide
-const PIPE_X = 1.0, PIPE_Y = -0.38, HALF = 0.92, TALL = 0.4, DEEP = 6.2;
+// ---- pipes: two engines, each blowing through two broad cells side by side
+const PIPE_X = 1.03, PIPE_Y = -0.35, FIRE_X = [0.54, 1.52];
 
 // ---- the tips, that hang on the side of the body
 const tipLE = d => lerp(HZ0, 6.35, d), tipTE = d => lerp(HZ1, 8.45, d);
@@ -86,7 +87,7 @@ const RINGS = [-9.9, -9.84, -9.7, -9.45, -9.1, -8.7, -8.2, -7.7, -7.2, -6.7, -6.
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, rings = far ? [-9.9, -9, -7, -4.5, -1.3, 2.6, 7.2] : plain ? RINGS.filter((_, i) => i % 2 === 0) : RINGS;
-  const skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, materials = {}, out = {};
+  const skin = [], dark = [], noz = [], bores = [], discs = [], flames = [], lights = [], hinges = {}, drives = {}, materials = {}, out = {};
   const mover = (name, pieces, origin, axis, drive) => { const m = K.swing(pieces, origin, axis); out[name] = m.moving; hinges[name] = m.hinge; drives[name] = drive; };
 
   // ---- the skin: top and belly to the elevons' hinge, then the middle on to the pipes' frame
@@ -144,30 +145,14 @@ export function* steps({ far = false } = {}) {
   // ---- the frame round the pipes: worn metal, sharp corners, a post between the engines and two vanes in each
   if (far) noz.push(...block(plan(END, LIP, 1, -CX, CX, 1, () => 0.13), plan(END, LIP, 1, -CX, CX, 1, () => -0.9), top, bottom));
   else {
-    const uvM = (x, y, z) => [0.055 + x * 0.012, clamp(0.62 + (z - TAIL_Z) * 0.38, 0.4, 0.98)], hot = (x, y, z) => [0.055 + x * 0.012, 0.97];      // (one petal's width of the pipes' picture, drawn out over the whole frame: smears and no slits)
-    // (the frame is cut off at a slant: its floor stands a foot further back than its roof)
-    const T = deckY(END) - 0.004, B = floorY(END) + 0.004, slant = y => 0.3 * (T - y) / (T - B), box = (a, b, c, d, z, k = 1) => [[a, c], [b, c], [b, d], [a, d], [a, c]].map(([x, y]) => [x, y, z + k * slant(y)]), wall = (r, uv, e) => r[0].slice(1).map((_, i) => K.surface(r.map(q => [q[i], q[i + 1]]), uv, e(i)));
-    const outs = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]], o = i => outs[(i + 3) % 4];
-    noz.push(...wall([box(-CX, CX, B, T, END - 0.02, 0), box(-CX - 0.012, CX + 0.012, B - 0.012, T + 0.012, END + 0.004, 0), box(-CX + 0.045, CX - 0.045, B + 0.035, T - 0.03, LIP)], uvM, o));
-    for (const s of [1, -1]) {
-      const x0 = s * PIPE_X - HALF, x1 = s * PIPE_X + HALF, y0 = PIPE_Y - TALL, y1 = PIPE_Y + TALL, inw = i => o(i).map(v => -v);
-      // the rim's flat face, from the frame's edge in to the pipe's mouth
-      const X0 = s > 0 ? 0 : -CX, X1 = s > 0 ? CX : 0;
-      noz.push(...wall([box(X0 && X0 + 0.045, X1 && X1 - 0.045, B + 0.035, T - 0.03, LIP), box(x0, x1, y0, y1, LIP - 0.03)], hot, () => [0, 0, 1]));
-      bores.push(...wall([box(x0, x1, y0, y1, LIP - 0.03), box(x0 - 0.02, x1 + 0.02, y0 - 0.05, y1 + 0.02, 8.3, 0), box(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, 7.4, 0), box(x0, x1, y0, y1, DEEP, 0)], (x, y, z) => [x * 1.4 + y, clamp((LIP - z) / 3, 0, 1)], inw));
-      for (const z of [8.5, 8.76, 9.02]) noz.push(K.surface([[z, 0.003], [z + 0.2, 0.024], [z + 0.206, 0.003]].map(([q, h]) => [x0 + 0.01, x1 - 0.01].map(x => [x, y0 + h, q])), (x, y, z) => [0.055 + x * 0.012, 0.45], [0, 1, 0]));      // (its floor is plates that overlap)
-      const disc = new THREE.PlaneGeometry(2 * HALF, 2 * TALL); disc.translate(s * PIPE_X, PIPE_Y, DEEP + 0.01); discs.push(disc);
-      // two vanes: thin at the back, rounded in front; behind them the flame holder's bars
-      for (const k of [-1, 1]) { const x = s * PIPE_X + k * HALF / 3, v = (w, z, q = -1) => [[x + q * w, y0, z + (z > 8.6 ? slant(y0) : 0)], [x + q * w, y1, z + (z > 8.6 ? slant(y1) : 0)]], u = (w, z) => v(w, z, 1);
-        for (const [f, e] of [[v, -1], [u, 1]]) noz.push(K.surface([f(0.004, TAIL_Z + 0.02), f(0.04, TAIL_Z + 0.12), f(0.034, LIP - 0.2), f(0.012, LIP - 0.045)], uvM, [e, 0, 0]));
-        noz.push(K.surface([v(0.012, LIP - 0.045), u(0.012, LIP - 0.045)], hot, [0, 0, 1])); }
-      for (const k of [-0.5, 0.5]) dark.push(K.surface([[x0, x1].map(x => [x, PIPE_Y + k * TALL - 0.03, 6.8]), [x0, x1].map(x => [x, PIPE_Y + k * TALL + 0.03, 6.8])], DARK_UV, [0, 0, 1]));
-      for (let k = 0; k < 6; k++) { const x = lerp(x0, x1, (k + 0.5) / 6); dark.push(K.surface([[y0, y1].map(y => [x - 0.014, y, 6.82]), [y0, y1].map(y => [x + 0.014, y, 6.82])], DARK_UV, [0, 0, 1])); }
-      yield;
-    }
+    // (round 16: a rim a hand thick, a row of four lined cells behind it: src/aircraft/hd90-tail.js)
+    const T = deckY(END) - 0.004, B = floorY(END) + 0.004, hot = hotEnd({ T, B, CX, END, LIP, plain });
+    skin.push(...hot.skin); noz.push(...hot.noz); dark.push(...hot.dark); bores.push(...hot.bores); discs.push(...hot.discs); flames.push(...hot.flames);
+    yield;
     // the frame's lower lip: one flap as wide as both pipes, for pitch; in full burner it opens a little
-    const fy = B - 0.002, fl = (z, x) => fy + 0.012 - (z - LIP) * 0.02;
-    mover('bodyFlap', block(plan(LIP + 0.1, 9.6, 3, -2.0, 2.0, 6, fl), plan(LIP + 0.1, 9.6, 3, -2.0, 2.0, 6, (z, x) => fl(z, x) - lerp(0.075, 0.02, (z - LIP - 0.1) / 0.28)), top, bottom, { in: top }), [0, fy - 0.02, LIP + 0.1], [1, 0, 0], { pitch: -14 * DEG, thrust: 5 * DEG, max: 20 * DEG });
+    const fy = B - 0.002, F0 = LIP + 0.08, FC = plain ? 6 : 16, fl = t => fy + 0.014 - 0.02 * t, end = x => 9.84 + 0.07 * Math.sin(Math.PI * Math.min(1, Math.abs(x) / CX));
+    const plate = up => (plain ? [0, 1] : [0, 0.12, 0.5, 0.93, 1]).map(t => Array.from({ length: FC + 1 }, (_, c) => { const x = lerp(-2.0, 2.0, c / FC), r = t > 0.95 ? 0.4 : 1; return [x, fl(t) - lerp(0.044, 0.016, t) * (1 - up * r) , lerp(F0, end(x), t)]; }));
+    mover('bodyFlap', block(plate(1), plate(-1), (x, y, z) => uvTop(x, z - 0.62), bottom, { in: top }), [0, fy - 0.02, F0], [1, 0, 0], { pitch: -14 * DEG, thrust: 5 * DEG, max: 20 * DEG });
   }
   yield;
 
@@ -282,14 +267,14 @@ export function* steps({ far = false } = {}) {
   yield;
 
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark.length ? dark : [K.flat(K.rod([0, 0, 0], [0, 0, 0.1], 0.01, 3))]), canopy: can.glass, nozzles: K.merge(noz), discs, hinges, drives, materials });
-  if (far) { const w = [[-1.9, 0.02], [1.9, 0.02]].map(([x, y]) => [x, y, LIP + 0.004]), u = w.map(p => [p[0], -0.78, p[2]]); bores.push(K.surface([w, u], () => [0.5, 0.6], [0, 0, 1])); for (const s of [1, -1]) { const d = new THREE.PlaneGeometry(1.8, 0.7); d.translate(s * PIPE_X, PIPE_Y, LIP + 0.01); discs.push(d); } }
+  if (far) { const w = [[-1.9, 0.02], [1.9, 0.02]].map(([x, y]) => [x, y, LIP + 0.004]), u = w.map(p => [p[0], -0.78, p[2]]); bores.push(K.surface([w, u], () => [0.5, 0.6], [0, 0, 1])); for (const s of [1, -1]) { for (const x of FIRE_X) { const d = new THREE.PlaneGeometry(0.86, 0.6); d.translate(s * x, PIPE_Y, LIP + 0.01); discs.push(d); flames.push([s * x, PIPE_Y, LIP - 0.1]); } } }
   out.bores = K.merge(bores);
   if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: K.merge([c.seat, ...can.struts]), lights: K.merge(lights) });
 
   const tipAt = (s, d, z) => (far ? [s * lerp(HX, OUT, d), edgeY(z), z] : { on: s > 0 ? 'tipR' : 'tipL', at: [s * lerp(HX, OUT, d), edgeY(z), z] });
   out.anchors = {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),
-    flames: [[PIPE_X, PIPE_Y, LIP - 0.1], [-PIPE_X, PIPE_Y, LIP - 0.1]], flameWide: 1.6, flameFlat: 0.43,
+    flames, flameWide: 0.92, flameFlat: 0.57,          // (a fire for each cell: side by side they are one broad flat one)
     wingtipR: tipAt(1, 1, 8.3), wingtipL: tipAt(-1, 1, 8.3),
     lights: { right: tipAt(1, 0.98, 6.6), left: tipAt(-1, 0.98, 6.6), tail: [0, deckY(END) - 0.02, END], beacon: [0, topY(1.6, 0) + 0.05, 1.6] },
     gun: [0.55, bottomY(-6.4, 0.55) + 0.05, -6.6],
@@ -312,11 +297,21 @@ export function* steps({ far = false } = {}) {
       { kind: 'steel', on: 'bottom', pts: [[0, MOUTH + 0.16], [1.9, MOUTH + 0.16], [1.9, MOUTH - 0.05], [0, MOUTH - 0.05]] },
     ],
     vents: [[1.68, 4.05, 'top', 0.5], [0.95, -7.2, 'bottom', 0.12], [1.1, 7.0, 'bottom', 0.3]],
+    // Where the coat has burnt to ash: pale flecks, each with a tail the air drew behind it. Thick about the nose and along the edges, few on the back.
+    strokes: (g, isTop, R) => {
+      const mark = (x, z, w, l, a) => { const lean = -0.05 * Math.sign(x) * l, gr = g.createLinearGradient(x, z, x, z + l); gr.addColorStop(0, `rgba(208,204,194,${a.toFixed(3)})`); gr.addColorStop(0.18, `rgba(190,186,176,${(a * 0.6).toFixed(3)})`); gr.addColorStop(1, 'rgba(150,146,138,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, z + w * 0.6); g.lineTo(x, z - w * 0.7); g.lineTo(x + w, z + w * 0.4); g.lineTo(x + lean + w * 0.3, z + l); g.lineTo(x + lean - w * 0.3, z + l); g.closePath(); g.fill(); };
+      for (let i = 0; i < (isTop ? 420 : 520); i++) {
+        const s = R() < 0.5 ? -1 : 1, near = R() < 0.72, z = near ? lerp(-9.75, HZ0 + 0.4, R() ** 1.5) : lerp(-9.6, 4, R()), W = wide(z), x = s * (near ? W - 0.02 - 0.55 * R() ** 2.2 * Math.min(1, W) : W * R());
+        mark(x, z, 0.006 + 0.02 * R() ** 3, 0.04 + 0.5 * R() ** 2, near ? 0.25 + 0.55 * R() : 0.1 + 0.3 * R());
+      }
+    },
     fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.2, -5.7], ...WING, [1.2, 8.78]], STAB: null,
     TAIL: [[FIN.z0, 0], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, 0]], tailFull: [[FIN.z0 - 0.3, -0.1], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, -0.1]],
     finMark: { x: 7.2, y: 0.42, sx: 6.3, sy: 0.2, rx: 7.72, ry: 0.99 },
     soot: [[PIPE_X, END], [-PIPE_X, END]], mark: { x: 2.66, z: 4.7, tx: 2.66, tz: 6.1 },
     well: CAN.well(HEAD_Z - 0.33 - 0.88, -3.35, 0.03, 8),
+    tally: { from: -4.75, to: -2.05, at: z => { const x = -lerp(0.5, 0.62, (z + 4.75) / 2.7); return [x, topY(z, x)]; } },          // (kill marks: along the lid behind the panes, src/jet-tally.js)
     more: [
       { pts: [[HX, HZ0], [HX, HZ1]], mirror: true }, { pts: [[CX, EZ], [HX, EZ]], mirror: true }, { pts: [[CX, EZ], [CX, END]], mirror: true },
       ...[-7.9, -6.9, -2.6, -1.1, 0.6, 2.2, 4.9, 6.3].map((z, i) => ({ pts: [[0.42 + 0.1 * (i % 2), z], [wide(z) - 0.24, z + 0.18]], mirror: true })),      // the joints that let the skin grow

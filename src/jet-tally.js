@@ -53,7 +53,8 @@ function makeStrip(model) {
   if (!glass?.attributes?.position || !skin?.attributes?.position) return null;
   const each = (g, fn) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i + 2 < n; i += 3) fn(p, ix ? ix.getX(i) : i, ix ? ix.getX(i + 1) : i + 1, ix ? ix.getX(i + 2) : i + 2); };
   glass.computeBoundingBox(); const B = glass.boundingBox, z0 = B.min.z, z1 = B.max.z;
-  const N = 26, M = 7, wide = GAP + HIGH * ROWS, from = z0 + (z1 - z0) * 0.22, to = z0 + (z1 - z0) * 0.92, net = [], pitch = (to - from) / N;
+  const own = model.paint?.tally;            // (a shape may name a place of its own: { from, to, at(z) => [x, y] on the skin, left }: the HD-90, whose panes are too short)
+  const N = 26, M = 7, wide = GAP + HIGH * ROWS, from = own?.from ?? z0 + (z1 - z0) * 0.22, to = own?.to ?? z0 + (z1 - z0) * 0.92, net = [], pitch = (to - from) / N;
   // what a cut across the shape at each of the N + 1 places gives, on the left side: a list of short lines [x, y] to [x, y]
   const cuts = g => { const out = Array.from({ length: N + 1 }, () => []), t = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     each(g, (p, ...n) => {
@@ -72,8 +73,8 @@ function makeStrip(model) {
     return best && [best, Math.sqrt(d)]; };
   for (let i = 0; i <= N; i++) {
     const z = from + pitch * i, g = G[i].flat(), segs = S[i];
-    if (!g.length || !segs.length) return null;
-    const edge = g.reduce((a, b) => (b[0] < a[0] - 1e-6 ? b : a)), row = [];
+    if (!(own || g.length) || !segs.length) return null;
+    const edge = own ? own.at(z) : g.reduce((a, b) => (b[0] < a[0] - 1e-6 ? b : a)), row = [];
     let at = nearest(segs, edge[0], edge[1])[0], dir = [-0.75, -0.66], gone = 0;
     const step = 0.02, stops = Array.from({ length: M + 1 }, (_, j) => GAP + (wide - GAP) * j / M);
     // (first out from under the glass, then the net's own corners at even lengths along the skin)

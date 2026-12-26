@@ -719,6 +719,7 @@ export function* cockpitSteps(id, model) {
     t.at = new THREE.Matrix4().setPosition(x, y + h - 0.002, z); t.grid([0.5, 0.95, 1, 0.8].map((k, r) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * h * 1.25 * k, Math.sin(a) * h * k, [-0.03, -0.022, 0, 0.006][r]]; })), r => mul(C.cloth, 1 + r * 0.8), { loop: true });
     t.k = KIND.glass; t.quad([-h, -h * 0.55, 0.0062], [h, -h * 0.55, 0.0062], [h, h * 0.55, 0.0062], [-h, h * 0.55, 0.0062], C.black, [0.05, 0.06, 0.06]); for (let i = -2; i < 3; i++) t.quad([i * h * 0.38 - 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, h * (i ? 0.1 : 0.4), 0.0068], [i * h * 0.38 - 0.0007, h * (i ? 0.1 : 0.4), 0.0068], C.white); t.at = null; t.k = 0;
   }
+  S.mate?.(t, KIND);                                                 // (someone beside the pilot: the QM-88's, src/aircraft/qm88-mate.js)
   yield;
   // ---- the levers, and the pilot's hands on them: the left on the throttle, on top of the left quarter panel; the right
   // on a stick between the knees, or on a short one on the right quarter panel

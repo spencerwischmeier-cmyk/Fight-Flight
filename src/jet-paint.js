@@ -635,6 +635,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     // the materials the aircraft brings of its own
     for (const [i, m] of P.zones.entries()) if (m.on === undefined ? isTop : m.on === 'both' || m.on === (isTop ? 'top' : 'bottom')) { const f = good([m.from ?? 0], 1) ? m.from : null; zone(g, k, m.kind, m.pts, f, i); if (m.mirror !== false) zone(g, k, m.kind, mirror(m.pts), f && [-f[0], f[1]], i + 40); }
     if (hot && k === 'c') heatEdges(g, wings);
+    if (k === 'c') P.strokes?.(g, isTop, mulberry32(isTop ? 88 : 90));          // (marks of an aircraft's own, drawn by its shape's file in metres seen from above: the HD-90's burnt flecks)
     yield;
     // what weeps from hatches and hinges, drawn back by the air: glossy, and a little dark
     for (const [x, z, a] of stains) {

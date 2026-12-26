@@ -70,8 +70,8 @@ export function nacelle({ sign, far }) {
   const skin = trunk, dark = [], out = { skin, dark };
   // (what closes the slot a ring leaves in the middle, for it is taller than wide)
   const lid = (z, inset, uv, n) => { const s = sec(z), w = s.hw - inset + 0.03, h = s.hh - inset + 0.03; return K.surface([-1, 1].map(b => [-1, 1].map(a => [sign * (s.cx + a * w), s.cy + b * h, z])), uv, n); };
-  // the duct behind the lip, narrowing into the dark
-  dark.push(K.surface(all(far ? [R(LIP_Z + 0.03, 0.05, 1), R(LIP_Z + 0.06, 0.5, 1)] : [R(-3.0, 0.07, 0.9), R(-2.2, 0.1, 0.5), R(-1.2, 0.16, 0.1), R(-0.7, 0.24, 0), R(-0.68, 0.55, 0)]), DARK_UV, null, mid(-1), true), lid(far ? LIP_Z + 0.5 : -0.69, far ? 0.08 : 0.55, DARK_UV, [0, 0, -1]));
+  // the duct behind the lip, narrowing into the dark (no ring facing forward at its end: the sun from ahead made its rounded corners shine white)
+  dark.push(K.surface(all(far ? [R(LIP_Z + 0.03, 0.05, 1), R(LIP_Z + 0.06, 0.5, 1)] : [R(-3.0, 0.07, 0.9), R(-2.2, 0.1, 0.5), R(-1.2, 0.16, 0.1), R(0.1, 0.3, 0)]), DARK_UV, null, mid(-1), true), lid(far ? LIP_Z + 0.5 : 0.09, far ? 0.08 : 0.29, DARK_UV, [0, 0, -1]));
   if (far) { dark.push(lid(APRON_Z, 0.03, DARK_UV, [0, 0, 1])); return out; }
   // the apron: bare metal round the pipes, burnt by them. It takes the painter's hot patch (paint.soot) on all four sides.
   const hot = up => (x, y, z) => { const s = sec(APRON_Z), a = Math.abs(x) - s.cx, side = Math.abs(a) > s.hw * 0.86, k = side ? clamp((y - s.cy) / s.hh, -1, 1) * 0.55 : clamp(a / s.hw, -1, 1) * 0.55; return (up ? uvTop : uvBottom)(sign * (PIPE_X + k), clamp(z, 8.98, 9.66)); };
