@@ -481,8 +481,8 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     snow *= smoothstep(1.0, 10.0, h + 14.0 * (mid - 0.5));
     // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue. And where it has gone over the open slopes
     // it leaves a crust: low plates with a broken edge, a little darker where they have been cut away)
-    float blown = smoothstep(0.10, 0.55, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce);
-    snow *= 1.0 - 0.88 * blown * smoothstep(0.50, 0.57, 0.5 + 0.55 * (cover.b - 0.505) + 0.45 * (fine - 0.5) + 0.40 * (mid - 0.5) + 0.05 * spur);
+    float blown = smoothstep(0.28, 0.85, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce);
+    snow *= 1.0 - 0.80 * blown * smoothstep(0.52, 0.62, 0.5 + 0.80 * (cover.b - 0.505) + 0.25 * (fine - 0.5) + 0.55 * (mid - 0.5));
     float crust = 0.0; if (metres < 6.0) { crust = streak + 0.30 * (cover.g - 0.469) - 0.5; crust = (smoothstep(-0.02, 0.05, crust) - 0.5) * (1.0 - smoothstep(2.0, 6.0, metres)) * smoothstep(0.42, 0.56, mid + 0.35 * (big - 0.5)); }
     vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * clamp(1.0 + 1.35 * crag, 0.2, 2.2) * (0.80 + 0.45 * heathN), white = vec3(0.555, 0.605, 0.675) * (0.74 + 0.52 * streak) * (0.90 + 0.20 * big) * (1.0 + 0.16 * crust);
     white *= mix(vec3(1.0), vec3(0.80, 0.90, 1.02), smoothstep(-0.05, -0.55, spur));      // (hollows see less of the sky's white and more of its blue)
