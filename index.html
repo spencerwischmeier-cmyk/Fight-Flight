@@ -1215,6 +1215,9 @@ body.m-words #toast{visibility:hidden}
 #flown i,#takeoff i{font-style:normal;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
 #flown b{font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.06em;line-height:1.1}
 #flown span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+/* where he is meanwhile (src/hangar-visit.js) */
+#flown em{font-style:normal;font-size:11px;letter-spacing:.03em;margin-top:3px;color:rgba(246,236,218,.86)}
+#flown em:empty{display:none}
 /* (held upright the game's name fills the top: the nameplate goes under it, in the middle) */
 @media (orientation:portrait){#flown{left:0;right:0;top:calc(var(--gt) + 62px);align-items:center}}
 /* the card at take-off is one slim line just under the game's notice line, clear of the gunsight */
@@ -1437,7 +1440,7 @@ body.m-words #toast{visibility:hidden}
 </aside>
 </div>
 <!-- which aircraft is being flown: on the title screen (asides, so the controller stays with the title screen)... -->
-<aside id="flown" hidden><i id="fl-grade">Ember One</i><b id="fl-name"></b><span id="fl-kind"></span></aside>
+<aside id="flown" hidden><i id="fl-grade">Ember One</i><b id="fl-name"></b><span id="fl-kind"></span><em id="fl-place"></em></aside>
 <!-- ...and for a few seconds as a sortie starts -->
 <aside id="takeoff" hidden><div><i id="to-head">You fly</i><b id="to-name"></b><span id="to-kind"></span></div></aside>
 <!-- ==== end of zone: hangar ==== -->

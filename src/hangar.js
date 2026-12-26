@@ -1550,7 +1550,7 @@ export function install() {
   });
 
   clearAway = () => shut(true);
-  installVisit({ up: () => isOpen, veil: $('visit-dark') });            // (what stands behind the title, another each time he comes)
+  installVisit({ up: () => isOpen, veil: $('visit-dark'), place: $('fl-place') });            // (what stands behind the title, another each time he comes)
   const title = installTitle({ progress, toMission: toMissions });      // (the title's one big button: what comes next)
   title?.render(); on('progress:change', () => title?.render());
   game.hangar = {

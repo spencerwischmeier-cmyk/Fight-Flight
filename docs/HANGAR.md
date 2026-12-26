@@ -62,6 +62,7 @@ Tests, all plain Node unless they say Chrome:
 - **To try a picture without the game**: let the test's rig say where the camera is and hand that to `tools/sceneryview.mjs` (land and sea) or `tools/deckview.mjs`: ten pictures in half a minute.
 - It draws nothing itself. main.js calls `game.visit.step(dt)` in place of the title's drift (false: drift as before) and `game.visit.leave(opts)` first thing in `begin()`; the flight is kept and given
   back as the take-off film does it, and free flight begins under his own home sky. The camera is set down on the `'camera'` news. The hangar takes the aircraft back while it is open.
+- Where he is stands under his nameplate (`#fl-place`: "Off Stonewake, dusk").
 - The first 2 to 14 seconds are the old drift: the visit's sky is made ready a step a frame first. A sky chosen in Settings picks the visit that has it; storm and overcast have none (the drift).
 - `?visit=3` in the address: the third visit; `?visit=0`: none. Off when a test drives the page unless it asks. `game.visit.show(v, picture, seconds)` for pictures.
   Test: `tools/hangarvisittest.node.mjs` (every picture with four aircraft in the real scenery). Pictures: `tools/hangarseen.chrome.mjs`, one load of the page: the title's pictures, then aircraft in the dark, won, and lit.

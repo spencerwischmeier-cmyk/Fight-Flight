@@ -78,8 +78,11 @@ export function offshore(heightAt, mid, sunH, want, nose, y, run, out = 2500, lo
   return best;
 }
 
-// `up()`: is something else standing where the title was (the hangar)? `veil`: the black sheet of the dips.
-export function installVisit({ up = () => false, veil = null } = {}) {
+// Where that is, under his nameplate: "Off Stonewake, dusk".
+const WHEN = { dusk: 'dusk', rainbow: 'after the rain', dawn: 'dawn', noon: 'midday', mist: 'morning mist', night: 'night' };
+export const placeOf = (s, sky) => `${{ sea: 'Open sea', deck: 'Aboard the Morrow', apron: 'Harrow airfield' }[s.kind] ?? `${s.y > 600 ? 'High over' : 'Off'} ${s.isle ?? 'Harrow'}`}, ${WHEN[sky] ?? sky}`;
+// `up()`: is something else standing where the title was (the hangar)? `veil`: the black sheet of the dips; `place`: where the place's name is put.
+export function installVisit({ up = () => false, veil = null, place = null } = {}) {
   const P = game.params, asked = P?.get?.('visit'), store = game.store;
   if (asked === '0' || P?.has?.('still') || (asked == null && globalThis.navigator?.webdriver)) return null;      // (a test that drives the page has the old, quiet title unless it asks)
   const cam = { a: { x: 0, z: 0 }, x: 0, y: 0, z: 0 };
@@ -135,13 +138,13 @@ export function installVisit({ up = () => false, veil = null } = {}) {
       let p = null; try { p = MAKE[s.kind](s); } catch (e) { console.warn('The title has no ' + s.kind, e?.message ?? e); }
       if (!p) continue;
       if (ship && s.kind !== 'deck') { game.carrier?.remove?.(); ship = false; }
-      shot = k; now = p; t = 0;
+      shot = k; now = p; t = 0; say(placeOf(s, visit.sky));
       const f = F(); f.shift?.set?.(0, 0, 0);
       pose(0); f.gear = p.stands ? 1 : 0; game.jet?.inputs?.gearNow?.(f.gear);
       if (game.world) game.world.reset = true;
       return true;
     }
-    now = null; return false;
+    now = null; say(''); return false;
   }
   function pose(dt) {
     const f = F(), p = now;
@@ -161,9 +164,10 @@ export function installVisit({ up = () => false, veil = null } = {}) {
   function giveUp() {
     if (kept) { giveBack(F(), kept); kept = null; game.jet?.inputs?.gearNow?.(F().gear ?? 0); if (game.world) game.world.reset = true; }
     if (ship) { game.carrier?.remove?.(); ship = false; }
-    now = null; moved = false; shot--;         // (the same picture again when the title comes back: he had not finished looking)
+    now = null; moved = false; say(''); shot--;         // (the same picture again when the title comes back: he had not finished looking)
     if (shot < -1) shot = -1;
   }
+  const say = t => { if (place && place.textContent !== t) place.textContent = t; };
   const paint = () => { if (!veil) return; const o = dark >= 1 ? 0 : 1 - dark, h = o <= 0; if (veil.hidden !== h) veil.hidden = h; if (!h) veil.style.opacity = o.toFixed(3); };
 
   // the sky for this visit, made ready beforehand; the ship too, when one of its pictures is on her deck
