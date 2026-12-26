@@ -513,17 +513,18 @@ varying vec2 vPic;
 varying float vDark;
 void main() { gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).g)), 1.0); }`;
 
-// What rock is made of until its picture (art/crag.webp) has come, or if it never does: a small rough one worked out here in a millisecond, with the same four numbers in it
+// What rock is made of until its picture (art/crag.webp) has come, or if it never does: a small rough one worked out here in a few milliseconds, with the same four numbers in it
 // (land-worn.js, ROCK_PARS). One grey point stood here, and in the first seconds of a page every cliff was a smooth grey slab.
 export function roughRock(n = 64) {
-  const out = new Uint8Array(n * n * 4), hi = new Float32Array(n * n), s = t => { t = Math.min(1, Math.max(0, (t - 0.28) / 0.44)); return t * t * (3 - 2 * t); };
-  for (const [m, k] of [[4, 1], [8, 0.55], [16, 0.32], [32, 0.2]]) { const g = Float32Array.from({ length: m * m }, (_, i) => { const h = Math.sin(i * 127.1 + m * 74.7) * 43758.5453; return h - Math.floor(h) - 0.5; }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+  const out = new Uint8Array(n * n * 4), hi = new Float32Array(n * n), at = new Int32Array(n), to = new Int32Array(n), part = new Float32Array(n);
+  for (const [m, k] of [[4, 1], [8, 0.55], [16, 0.32], [32, 0.2]]) {
+    const g = new Float32Array(m * m); for (let i = 0; i < m * m; i++) { const h = Math.sin(i * 127.1 + m * 74.7) * 43758.5453; g[i] = h - Math.floor(h) - 0.5; }
     // (lumps with steps between them, not waves: stone breaks)
-    const u = x * m / n, v = y * m / n, i = Math.floor(u), j = Math.floor(v), a = s(u - i), b = s(v - j), i1 = (i + 1) % m, j1 = (j + 1) % m;
-    hi[y * n + x] += k * ((g[j * m + i] * (1 - a) + g[j * m + i1] * a) * (1 - b) + (g[j1 * m + i] * (1 - a) + g[j1 * m + i1] * a) * b);
-  } }
+    for (let x = 0; x < n; x++) { const u = x * m / n, i = Math.floor(u), t = Math.min(1, Math.max(0, (u - i - 0.28) / 0.44)); at[x] = i; to[x] = (i + 1) % m; part[x] = t * t * (3 - 2 * t); }
+    for (let y = 0, o = 0; y < n; y++) { const r = at[y] * m, r1 = to[y] * m, b = part[y]; for (let x = 0; x < n; x++, o++) { const i = at[x], i1 = to[x], a = part[x]; hi[o] += k * ((g[r + i] * (1 - a) + g[r + i1] * a) * (1 - b) + (g[r1 + i] * (1 - a) + g[r1 + i1] * a) * b); } }
+  }
   for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) {
-    const h = hi[y * n + x], dx = hi[y * n + (x + 1) % n] - hi[y * n + (x + n - 1) % n], dy = hi[((y + 1) % n) * n + x] - hi[((y + n - 1) % n) * n + x], c = v => Math.min(255, Math.max(0, Math.round(v)));
+    const h = hi[y * n + x], dx = hi[y * n + (x + 1) % n] - hi[y * n + (x + n - 1) % n], dy = hi[((y + 1) % n) * n + x] - hi[((y + n - 1) % n) * n + x], c = v => (v < 0 ? 0 : v > 255 ? 255 : v + 0.5);
     out[o] = c(128 - 200 * dx); out[o + 1] = c(128 - 200 * dy); out[o + 2] = c(121 + 115 * h + 90 * dy); out[o + 3] = c(26 + 70 * Math.max(0, dy));
   }
   return out;
