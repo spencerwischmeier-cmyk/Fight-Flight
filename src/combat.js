@@ -35,7 +35,7 @@ import { MovingParts } from './foe-moving.js';          // end foes
 import { friendCoat } from './paint-coats.js';
 import { noteShip } from './foe-marks.js';
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
-import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
+import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks, stripLamps } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -292,7 +292,7 @@ export class Combat {
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
     this.parts = Array.from({ length: 300 }, () => new Puff()); this.partAt = 0;
 
-    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uSunTo ??= world.shared?.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
+    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uStrips ??= { value: 0 }; far.uSunTo ??= world.shared?.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
     // Each kind of enemy has a shape of its own (src/enemy-shapes.js), in true metres, with its paint in the
     // shape's own colours: one instanced mesh for the close shape and one for the far-off one, a kind. A mesh
     // with nothing in it is not drawn at all. The one colour a jet is free to be anything: a flash when it is
@@ -2848,7 +2848,8 @@ export class Combat {
     S.begin(); S.look(camera, this.world.height || 500); this.fireLight.begin(camera.position);
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
     // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
-    const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
+    const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3; stripLamps(this.jet.far, dusk);          // foes: end foes
+   
     // (foes: against a noon sky a burner is a short pale spear with its bright knots; the long orange sheath is for dusk and night: by day, laid over blue, it came out pink)
     if (this.plume) { this.plume.begin(now, dusk ? 1 : 0.5); this.plumeDay = !dusk; const K = this.plume.mesh.material.uniforms?.uKind?.value, N = this.plumeNight ??= K?.clone(); if (K) { if (dusk) K.copy(N); else K.set(1.35, 0.06, 0, 0.38); } }
     this._drawJets(S, cam, now, dusk);

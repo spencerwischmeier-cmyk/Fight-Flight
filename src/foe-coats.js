@@ -15,7 +15,8 @@ const light = hex => { _c.set(hex); return [_c.r, _c.g, _c.b]; };
 // His colour as the fight carries it about (src/duels.js: e.tint), with the rest riding on it, so that the replay and whoever copies it have it too.
 export function livery(name, tint) { const [k, two, nose] = LIVERY[name] ?? PLAIN; tint.coat = [...light(two), k + (nose ? 0.5 : 0)]; tint.nose = light(nose ?? two);
   // (and his own colour as service paint is, not as a tin of enamel: a third of the way to a grey as dark)
-  const c = tint.map((t, i) => t * SKIN[i]), grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15; c.forEach((v, i) => { tint[i] = (v + (grey - v) * 0.34) / SKIN[i]; }); return tint; }
+  const c = tint.map((t, i) => t * SKIN[i]), grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, lift = Math.max(1, 0.058 / grey); c.forEach((v, i) => { tint[i] = lift * (v + (grey - v) * 0.34) / SKIN[i]; });          // (and never darker than a tyre: at a hundred metres that is only a hole in the sky)
+   return tint; }
 
 export const COAT_PARS = /* glsl */`
 flat varying vec4 vCoat; flat varying vec3 vCoatNose; uniform vec4 uSpan;      // (uSpan: half the wing, the nose's z, the tail's z, where the fins' caps begin)

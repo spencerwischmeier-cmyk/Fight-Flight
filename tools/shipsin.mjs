@@ -85,7 +85,7 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
   { const G = gradeFor(v.sky ?? 'dusk'); gives.value.fromArray(G.day).multiplyScalar(G.others ?? 0.8); }          // (aircraft give back less of a high sun: src/effects.js, `uDay`)
   if (fight.outposts?.earth) fight.outposts.earth.land = scene.children.find(o => o.material?.uniforms?.uSunLow && o.material.uniforms.uFill)?.material.uniforms ?? null;          // (the ground round a site takes the land's own light)
   if (v.does) new Function('C', 'G', 'THREE', v.does)(fight, game, THREE);
-  fight.player.pos.copy(cam.position); fight.lights = v.lights ?? (e[0] + e[1] < 1.2);
+  fight.player.pos.copy(cam.position); fight.lights = v.lights ?? (e[0] + e[1] < 1.2 || v.sky === 'night' || v.sky === 'dusk');
   if (v.ship) { fight.carrier ?? 0; game.carrier.place(v.ship); game.carrier.speed = v.ship.speed ?? 12; }
   if (v.ship) game.carrier.draw(cam, time); v.then && new Function('C', 'G', 'cam', 't', v.then)(fight, game, cam, time);
   scene.children.filter(o => o.userData.ship).forEach(o => scene.remove(o));

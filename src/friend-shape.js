@@ -12,7 +12,7 @@ import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
 import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { game } from './game.js';
 import { friendCoat } from './paint-coats.js';
-import { EYE_AT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
+import { EYE_AT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms, STRIP } from './foe-paint.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
 import { COAT_PARS, COAT_LAY } from './foe-coats.js';
 import { castersOfCraft, shadeUniforms, SHADE_VERT, SHADE_PARS, SHADE_LIT } from './foe-shade.js';
@@ -182,7 +182,7 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
   mat.onBeforeCompile = sh => {
     first(sh);
     Object.assign(sh.uniforms, paintUniforms('', noise), shadeUniforms(casters)); sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uCamoA.value.set(0.2, 0, 0, 1 / 8); sh.uniforms.uSeat.value.set(0, head?.y ?? 0, head?.z ?? 0, head ? head.y - 0.36 : -99);
-    sh.uniforms.uRound = ROUND; sh.uniforms.uSpan = { value: new THREE.Vector4(...(span ?? [6, -10, 8.5, 2.4])) }; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
+    sh.uniforms.uStrips = far?.uStrips ?? { value: 0 }; sh.uniforms.uRound = ROUND; sh.uniforms.uSpan = { value: new THREE.Vector4(...(span ?? [6, -10, 8.5, 2.4])) }; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; attribute vec4 aCoat; attribute vec3 aCoatNose; flat varying vec4 vCoat; flat varying vec3 vCoatNose; uniform float uRound; uniform vec3 uSunTo; varying vec3 vSunTo;
@@ -191,7 +191,7 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vCoat = aCoat; vCoatNose = aCoatNose; vSide = objectNormal; vPaint = color.rgb; vSkin = vec4(0.0, 0.0, 1.0, 3.0); vNook = vec2(1.0, 0.0); \n' + EYE_AT + SHADE_VERT + '\n objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; uniform vec4 uMark; float glassy = 0.0, bare = 0.0, sootAt = 0.0; const float vHeat = 0.0;' + PAINT_PARS + FAR_SOOT_PARS + SHADE_PARS + COAT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; uniform vec4 uMark; float glassy = 0.0, bare = 0.0, sootAt = 0.0; const float vHeat = 0.0;' + PAINT_PARS + FAR_SOOT_PARS + SHADE_PARS + COAT_PARS + STRIP)
       .replace('#include <color_fragment>', `#include <color_fragment>
         glassy = step(0.75, vBody.w); bare = step(0.3, vBody.w) * (1.0 - glassy);
         {
@@ -208,6 +208,10 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
           float ring = smoothstep(0.76 - s, 0.76 + s, r) * (1.0 - smoothstep(1.0 - s, 1.0 + s, r)), heart = 1.0 - smoothstep(0.52 - s, 0.52 + s, e);
           float up = step(0.6, vSide.y) * (1.0 - vFoe); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.34, 0.06), ring * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.62), heart * up);
           if (abs(vSide.x) > 0.4 && vFoe < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.29, 0.05), smoothstep(uMark.w - 0.02, uMark.w + 0.02, vBody.y));
+          if (uStrips > 0.0 && abs(vSide.x) > 0.55) {      // (strip lamps after sunset: across the fins, and on the flanks behind the nose)
+            float len1 = uSpan.z - uSpan.y, z1 = vBody.z - uSpan.y, on = stripLamp(uMark.w - vBody.y - 0.34, min(z1 - 0.84 * len1, 0.955 * len1 - z1), 0.11, px) * step(uMark.w, 50.0);
+            on = max(on, stripLamp(vBody.y - 0.12, min(z1 - 0.20 * len1, 0.275 * len1 - z1), 0.12, px)); totalEmissiveRadiance += STRIP_LIT * uStrips * on * (1.0 - 0.8 * vSooty);
+          }
           float sooty = vSooty; ${FAR_SOOT}
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(mix(mix(roughnessFactor + plateSheen, 0.4, bare), 0.05, glassy), 0.05, 1.0), 0.95, sootAt);')
