@@ -6,6 +6,9 @@
 // than about four of their own widths); those that stay are of very different strength, yellower with every kilometre of haze, and they
 // twinkle. Two more kinds of light share the draw: a lamp's gleam on the water, and the glow over a whole place.
 
+import { QUAY, spotOf } from './town.js';
+import { lampsAt } from './town-plan.js';
+
 const GLOW = 500;                               // (what is written in a lamp's third number, less than nothing, to say it is one of these)
 
 // before the point is placed: the gleam lies on the water between the lamp and the eye, where a mirror would show it
@@ -55,10 +58,29 @@ export function gleams(lamps, heightAt) {
     const [x, y, z] = l;
     if (y > 70 || l[7] < 0) continue;
     let wet = false;
-    for (let k = 0; k < 6 && !wet; k++) wet = heightAt(x + 55 * Math.cos(k * 1.0472), z + 55 * Math.sin(k * 1.0472)) < 0;
+    for (let k = 0; k < 6 && !wet; k++) wet = heightAt(x + 55 * Math.cos(k * 1.0472), z + 55 * Math.sin(k * 1.0472)) <= 0;
     if (wet) out.push([x, y, z, l[3], l[4], l[5], l[6], l[7], -(Math.max(Math.round(y), 1) + (l[7] > 0 ? (1 - l[8] % 1) % 1 : 0))]);
   }
   return out;
 }
 // The glow in the air over a place with many lamps
 export const townGlow = t => [t.x + (t.inland != null ? 130 * Math.cos(t.inland) : 0), t.height + 40, t.z + (t.inland != null ? 130 * Math.sin(t.inland) : 0), 1, 0.66, 0.34, t.wide ?? 560, 0, -GLOW];
+
+// A town's lamps, in base.js's form: [x, y, z, r, g, b, size, seconds between flashes, where in the cycle]. The old ones are sodium, some have been
+// changed for white ones, a few shops and yards have a cold tube; no two burn quite alike.
+export function townLamps(t, ground) {
+  const out = [], y = t.height, F = QUAY.front, RED = [1, 0.12, 0.08], GREEN = [0.2, 1, 0.45], WARM = [1, 0.80, 0.52];
+  const put = (u, v, h, c, size, period = 0, phase = 0) => { const p = spotOf(t, u, v); out.push([p.x, h, p.z, c[0], c[1], c[2], size, period, phase]); };
+  for (const [u, v, h, k] of lampsAt(t)) { const c = k < 0.62 ? [1, 0.58 + 0.10 * k, 0.24 + 0.1 * k] : k < 0.9 ? [1, 0.82, 0.58] : [0.80, 0.92, 1]; put(u, v, (v < 22 ? y + 0.4 : Math.max(ground(u, v), 3)) + h - 0.1, c.map(x => x * (0.55 + 0.75 * ((k * 7.3) % 1))), h > 7 ? 3 : 1.9); }
+  for (const u of t.cranes) put(u, F + 10, y + 37.5, RED, 3, 2.2, u * 0.013);
+  for (const u of [-150, 40]) for (const v of [-143, -95, -48]) put(u + 6.5, F + v, y + 4, WARM, 2.2);
+  put(QUAY.half - 60, F - 290, 14.5, GREEN, 4.5, 3, 0.2); put(-QUAY.half + 4, F, y + 7, RED, 4, 3, 0.7);      // the harbour mouth
+  // along the first of the road out, one every hundred metres or so, and some of them dead
+  const road = t.roads[0]; let left = 230, n = 0;
+  for (let i = 1; i < road.length && i < 6; i++) {
+    const [x0, z0] = road[i - 1], [x1, z1] = road[i], L = Math.hypot(x1 - x0, z1 - z0);
+    for (; left < L; left += 95 + 13 * (n % 4)) { const x = x0 + (x1 - x0) * left / L, z = z0 + (z1 - z0) * left / L; if (n++ % 5 !== 3) out.push([x, Math.max(ground.world(x, z), 0) + 6, z, 1, 0.62, 0.28, 1.8, 0, 0]); }
+    left -= L;
+  }
+  return out;
+}

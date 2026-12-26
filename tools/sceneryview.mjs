@@ -59,6 +59,7 @@ const plain = v => v == null ? { none: 1 } : typeof v === 'number' ? [v] : typeo
 const uniforms = u => Object.fromEntries(Object.entries(u).map(([k, x]) => [k, plain(x.value)]));
 
 if (views[0].places) console.log(JSON.stringify({ lighthouses: game.scenery.lighthouses, towns: game.scenery.towns, base: { x: game.scenery.base.x, z: game.scenery.base.z }, falls: game.scenery.gorge.falls }));
+if (views[0].towns !== 0) game.scenery.finishTowns?.();      // (the harbour towns, which the game makes a piece a frame)
 const frames = [];
 for (const v of views) {
   if (v.quality && v.quality !== world.qualityName) world.qualityName = v.quality;
