@@ -7,10 +7,12 @@
 //
 // main.js calls step() once a frame while nobody is flying. `want(key, make, now)`: make() gives the generator; with
 // `now` it goes first and is given a step every frame, else a step every EASY frames.
-import { buildAhead, buildAircraft, cockpitFor } from './aircraft/index.js';
+import { buildAhead, buildAircraft, cockpitFor, shapeHere, wantShape } from './aircraft/index.js';
 import { mountAircraft, ownFinStrip, evenWalls, smoothGlass } from './jet-mount.js';
 
 const EASY = 7;
+const WAIT = 'wait';          // a step that found nothing to do yet: its script is still on the way
+function* fetched(id) { while (!shapeHere(id)) { wantShape(id); yield WAIT; } }
 
 export class Ahead {
   constructor() { this.jobs = []; this.done = new Set(); this.wait = 0; this.longest = 0; }
@@ -29,9 +31,9 @@ export class Ahead {
     if (!j || (!j.now && --this.wait > 0)) return;
     this.wait = EASY;
     const t = performance.now();
-    let over = false;
+    let over = false, r;
     // (an aircraft comes in many small steps: as many at a time as fit in 3 ms)
-    try { do over = j.run.next().done; while (!over && j.key.startsWith('jet:') && performance.now() - t < 3); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
+    try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && j.key.startsWith('jet:') && performance.now() - t < 3); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
     const took = performance.now() - t; if (took > this.longest) { this.longest = took; this.slow = j.key; }
     if (over) { this.done.add(j.key); const i = this.jobs.indexOf(j); if (i >= 0) this.jobs.splice(i, 1); }
   }
@@ -40,6 +42,7 @@ export class Ahead {
 // An aircraft for the jet on show: its shape in stages, its first mounting (which works out fin strips and smoothed
 // glass and remembers them), and its cockpit.
 export function* aircraftAhead(id, jet) {
+  yield* fetched(id);
   while (!buildAhead(id)) yield;
   yield;
   if (jet?.mats) {          // (what the mounting works out and remembers, a piece at a time, so that the mounting itself is short)
@@ -54,6 +57,7 @@ export function* aircraftAhead(id, jet) {
 
 // A friend of this kind: its far-off shape, then the close one (src/friend-shape.js thins it a little at a time).
 export function* friendAhead(id, combat, jet) {
+  yield* fetched(id);
   while (!buildAhead(id, true)) yield;
   yield;
   combat._friendKind?.(id);

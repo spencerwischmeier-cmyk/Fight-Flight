@@ -21,7 +21,7 @@ import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, wi
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
-import { buildAircraft } from './aircraft/index.js';
+import { buildAircraft, shapeHere, wantShape } from './aircraft/index.js';
 import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
@@ -706,6 +706,7 @@ export class Combat {
     let F = this.friendMesh[id];
     if (F) return F;
     if (F === null) return id !== FIRST_JET ? this._friendKind(FIRST_JET) : null;
+    if (!F && !shapeHere(id)) { wantShape(id); return this._friendKind(FIRST_JET); }      // smooth: (its script has not come yet: the first jet's shape this time) end smooth
     if (id === 'transport') { F = this.friendMesh[id] = this.friendMids.transport(); this.ends.expect(F); return F; }          // foes: (no player's aircraft: a shape of its own, src/enemy-shapes.js) end foes
     try {
       const model = buildAircraft(id, { far: true }), A = model.anchors, shape = friendShape(model);

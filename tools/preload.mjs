@@ -21,6 +21,13 @@ export function scripts() {
   seen.first ??= seen.length;                  // (how many the game waits for before it begins)
   return seen;
 }
+// The aircraft's own shapes are not on it: each is fetched when that aircraft is wanted (src/aircraft/shapes.js). Which files they are, with all they bring that
+// the list has not: src/aircraft/shapes.json, for the copy kept on the device (src/main.js hands it to the service worker once the title is up).
+export function shapeFiles(have = scripts()) {
+  const ids = [.../const IDS = \[([^\]]*)\]/.exec(fs.readFileSync(path.join(root, 'src/aircraft/shapes.js'), 'utf8'))[1].matchAll(/'(\w+)'/g)].map(m => m[1]), out = ids.map(id => `src/aircraft/${id}.js`);
+  for (let i = 0; i < out.length; i++) for (const m of fs.readFileSync(path.join(root, out[i]), 'utf8').matchAll(/^(?:import|export)\s[^'"`;]*?from\s*['"](\.[^'"]+)['"]|^import\s*['"](\.[^'"]+)['"]/gm)) { const f = path.posix.join(path.posix.dirname(out[i]), m[1] ?? m[2]); if (!out.includes(f) && !have.includes(f)) out.push(f); }
+  return out;
+}
 export const listed = () => [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map(m => m[1]);
 if (import.meta.filename === process.argv[1]) {
   const all = scripts(), kb = f => Math.max(1, Math.round(zlib.gzipSync(fs.readFileSync(path.join(root, f))).length / 1024));
@@ -28,6 +35,7 @@ if (import.meta.filename === process.argv[1]) {
   const made = html.replace(/(<!-- preload:[^>]*-->\n)[\s\S]*?(<!-- end of preload -->)/, (_, a, b) => a + all.map((f, i) => `<link rel="modulepreload" href="${f}" data-kb="${kb(f)}"${i < all.first ? '' : ' fetchpriority="low"'}>\n`).join('') + b);
   if (!/<!-- end of preload -->/.test(made)) throw new Error('no preload comments in index.html');
   fs.writeFileSync(file, made);
+  const own = shapeFiles(all); fs.writeFileSync(path.join(root, 'src/aircraft/shapes.json'), JSON.stringify(own, null, 1) + '\n');
   const sum = l => l.reduce((a, f) => a + kb(f), 0);
-  console.log(`${all.length} scripts, ${sum(all)} KB as sent; the game begins after the first ${all.first}, ${sum(all.slice(0, all.first))} KB`);
+  console.log(`${all.length} scripts, ${sum(all)} KB as sent; the game begins after the first ${all.first}, ${sum(all.slice(0, all.first))} KB; the aircraft's shapes, one at a time as they are wanted: ${own.length} more, ${sum(own)} KB`);
 }

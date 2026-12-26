@@ -33,6 +33,9 @@ const rest = Promise.all([
 // And what the title can stand there without for a moment: the missions and the hangar. A tap on it before they are up is kept (see boot).
 const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
 late.catch(() => {});
+// The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
+const shapeSoon = import('./aircraft/shapes.js').then(m => m.wantShape(chosen('jet')));
+shapeSoon.catch(() => {});
 rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
 
 const params = new URLSearchParams(location.search);
@@ -838,6 +841,7 @@ async function boot() {
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise });
   step('Rolling out the jets…', 0.45);
   await rest;                    // (the other scripts: on any but a slow connection they have long been here)
+  await shapeSoon;
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
@@ -1001,7 +1005,8 @@ async function boot() {
   // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
   // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
   if (!params.has('nosw')) {
-    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
+    // (the other aircraft's shapes too, which nobody may have asked for yet: tools/preload.mjs writes that list)
+    fetch('src/aircraft/shapes.json').then(r => r.json()).catch(() => []).then(shapes => shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...shapes])).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
   }
 }
 // The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and

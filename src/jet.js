@@ -5,7 +5,7 @@ import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
 import { lightSeat } from './cockpit-look.js';
-import { buildAircraft, anchorNow, poseOf, steerFlame } from './aircraft/index.js';
+import { buildAircraft, anchorNow, poseOf, steerFlame, shapeHere, wantShape } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
@@ -790,7 +790,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
 // opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips), gear ('made-up')
 export async function lookPreview(id, opts = {}) {
-  const { paintById } = await import('./paint.js');
+  const { paintById } = await import('./paint.js'); await wantShape(id);
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
   const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
@@ -1257,6 +1257,8 @@ export class Jet {
   // Like setPaint() this is for when the choice changes, never for every frame: it builds the shape the first time
   // it is asked for and paints the sheets again to fit it. The enemy jets are not touched.
   setAirframe(id, scheme = this.scheme) {
+    this.wanted = id;          // (its script may still be on the way, src/aircraft/shapes.js: then as soon as it is here, unless another has been asked for meanwhile)
+    if (!shapeHere(id)) { wantShape(id).then(() => { if (this.wanted === id) this.setAirframe(id, scheme); }); return; }
     const model = buildAircraft(id);
     if (model.id === this.airframeId) return;
     this._mount(model);
