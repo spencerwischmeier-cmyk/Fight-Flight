@@ -160,7 +160,7 @@ export function* steps({ far = false } = {}) {
       yield;
     }
     // the frame's lower lip: one flap as wide as both pipes, for pitch; in full burner it opens a little
-    const fy = B - 0.02, fl = (z, x) => fy + 0.012 - (z - LIP) * 0.02;
+    const fy = B - 0.002, fl = (z, x) => fy + 0.012 - (z - LIP) * 0.02;
     mover('bodyFlap', block(plan(LIP + 0.1, 9.6, 3, -2.0, 2.0, 6, fl), plan(LIP + 0.1, 9.6, 3, -2.0, 2.0, 6, (z, x) => fl(z, x) - lerp(0.075, 0.02, (z - LIP - 0.1) / 0.28)), top, bottom, { in: top }), [0, fy - 0.02, LIP + 0.1], [1, 0, 0], { pitch: -14 * DEG, thrust: 5 * DEG, max: 20 * DEG });
   }
   yield;
