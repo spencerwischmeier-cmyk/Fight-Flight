@@ -203,6 +203,7 @@ export function* steps({ far = false } = {}) {
       { pts: H(FLAP_IN.a, FLAP_IN.b, 0.7), mirror: true }, { pts: H(FLAP_OUT.a, FLAP_OUT.b, 0.7), mirror: true }, { pts: H(AILERON.a, AILERON.b, 0.68), mirror: true },
       { pts: [[POD_X - 0.27, -1.6], [POD_X + 0.27, -1.6], [POD_X + 0.28, 1.7], [POD_X + 0.16, 3.9], [POD_X + 0.12, 6.2], [POD_X - 0.12, 6.2], [POD_X - 0.16, 3.9], [POD_X - 0.28, 1.7]], closed: true, mirror: true },
       { pts: [[-0.3, 1.7], [0.3, 1.7], [0.3, 2.75], [-0.3, 2.75]], closed: true },
+      { pts: [[0.5, -1.02], [0.79, -1.02], [0.79, -0.52], [0.5, -0.52]], closed: true, mirror: true }, { pts: [[0.51, -0.77], [0.78, -0.77]], mirror: true },          // (the doors on top of each trunk that let more air in while it stands)
       { pts: [[0.3, EAR.lip], [0.95, EAR.lip], [0.94, 0.2], [0.74, 1.62], [0.4, 0.5]], closed: true, mirror: true },
       { pts: [[3.0, 0.2], [6.2, 1.62]], mirror: true },
     ],
