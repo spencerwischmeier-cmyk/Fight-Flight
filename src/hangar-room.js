@@ -105,7 +105,7 @@ void main() {
   vec4 mk = texture2D(uMarks, m / vec2(${2 * HALL.x}.0, ${2 * HALL.z}.0) + 0.5);
   float g1 = grit(m / 3.7), g2 = grit(vec2(0.8 * m.x + 0.6 * m.y, 0.8 * m.y - 0.6 * m.x) / 13.7), g3 = grit(m.yx / 1.13 + 0.37), g4 = grit(m / 41.0 + 0.2);
   float wear = g1 * 0.5 + g2 * 0.35 + g3 * 0.25;                                       // (about 0.14 in the middle)
-  vec3 alb = vec3(0.205, 0.201, 0.188) * (0.48 + 1.9 * g2 + 1.6 * g4) * (0.62 + 1.7 * g1 + 0.9 * g3);
+  vec3 alb = vec3(0.205, 0.201, 0.188) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
   // the slabs: poured six metres by five, each its own shade, the joints between them filled and dark
   vec2 slab = m / vec2(6.2, 5.0) + vec2(0.5, 0.0), cell = floor(slab); alb *= 0.93 + 0.14 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
   vec2 j = (abs(fract(slab) - 0.5) - 0.5) * vec2(6.2, 5.0); float joint = max(line(j.x, 0.008, px), line(j.y, 0.008, px)) * min(1.0, 0.012 / px); alb *= 1.0 - 0.75 * joint;
@@ -211,7 +211,7 @@ export class HangarRoom {
       const raw = atob(data.LIGHT), lit = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) lit[i] = raw.charCodeAt(i);
       this.has = { light, sheet: small, grain, lit, marks: null };
       const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
-      await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(); await rest(); this._build(); this.has.things = null; this.ok = true; return this;
+      await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await rest(); this._build(); this.has.things = null; this.ok = true; return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
   }
   _mat(vertexShader, fragmentShader, more = {}) { return new THREE.ShaderMaterial({ uniforms: this.U, vertexShader, fragmentShader, ...more }); }
@@ -247,7 +247,7 @@ export class HangarRoom {
     if (!this.made) this._build();
     const U = this.U, tex = (im, set) => { const t = new THREE.Texture(im); Object.assign(t, set); t.needsUpdate = true; return t; }, tile = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 };
     U.uLight.value = tex(this.has.light, { generateMipmaps: false, minFilter: THREE.LinearFilter }); U.uSheet.value = tex(this.has.sheet, { ...tile, colorSpace: THREE.SRGBColorSpace }); U.uGrain.value = tex(this.has.grain, { ...tile, format: THREE.RedFormat });
-    this.has.marks ??= paintMarks(); U.uMarks.value = tex(this.has.marks, { minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, flipY: false });
+    this.has.marks ??= paintMarks(768); U.uMarks.value = tex(this.has.marks, { minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, flipY: false });
     U.uShade.value = this.none; this.shadeFor = null; S.group.add(this.group); this.group.visible = true;
     for (const m of [S.wall, S.floor, S.pool]) m.visible = false;
     this.was = j.studioEnv; this.up = true; this.lampsAt(this.dark ? 0 : 1); this.day(); this._look(this.dark);

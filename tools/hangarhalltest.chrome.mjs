@@ -46,9 +46,9 @@ const see = async (file, o = {}, port) => { if (port) await page.setViewport({ w
 const only = process.argv.slice(2), on = n => !only.length || only.includes(n);
 const a = await see('hall-1.jpg', { open: 1, orbit: 2.5, frames: 2 });
 check('the hall stands round the aircraft, and no cloud is drawn behind it', a.up && a.clouds === false, JSON.stringify(a));
-if (on('closer')) await see('hall-2.jpg', { closer: 1, orbit: 0.7, frames: 3, dt: 0.4 });
 if (on('dark')) { await see('hall-3.jpg', { show: 'sv21', settle: 60, orbit: 2.3, frames: 3, dt: 0.4 }); }
 if (on('won')) { await see('hall-4.jpg', { lamps: 1, orbit: 2.3, frames: 2, dt: 0.3 }); await see('hall-5.jpg', { orbit: 2.3, frames: 3, dt: 1.6 }); }
+if (on('closer')) await see('hall-2.jpg', { closer: 1, orbit: 0.7, frames: 3, dt: 0.4 });
 if (on('port')) await see('hall-6.jpg', { show: 'sf26', settle: 60, orbit: 2.0, frames: 3, dt: 0.5 }, [390, 844]);
 const after = await page.evaluate(() => { const g = window.__flight.game; g.hangar.close(); window.__flight.still({ w: 390, h: 844, cam: 'orbit', orbit: 1, dt: 0.05 }); const R = g.renderer ?? g.jet.renderer; return { up: !!g.hangar.works.room?.up, clouds: g.world?.cloudsOn, env: g.jet.studioEnv === g.hangar.works.room?.was, ...R.info.memory }; });
 check('shut: the hall is gone, the clouds are back, its pictures are given back', !after.up && after.clouds !== false && after.env, JSON.stringify({ before, after }));
