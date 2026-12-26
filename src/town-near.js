@@ -7,7 +7,7 @@
 // the kind itself plus a fraction that is this house's own: 1 nothing special, 2 a wall with windows, 3 a wall without, 4 a roof, 5 leaves, 6 a car,
 // 7 a heap of net, 9 boards, 10 a boat's side, 11 cloth, 12 a rough wall, 13 tall church windows, 14 glass, 15 a container.
 import { QUAY, PIERS, STACK, spotOf, frameOf, frontAt } from './town.js';
-import { planSteps, random, lampsAt, MAP } from './town-plan.js';
+import { planSteps, random, lampsAt, streetsOf, MAP } from './town-plan.js';
 
 export const FAR = 1900;
 const SLATE = [0.125, 0.126, 0.130], WHITE = [0.68, 0.67, 0.64], TIMBER = [0.16, 0.115, 0.08], DARK = [0.03, 0.033, 0.036], GLASS = [0.02, 0.026, 0.03], STEEL = [0.20, 0.21, 0.22], POT = [0.34, 0.15, 0.08];
@@ -111,7 +111,7 @@ function bigOne(T, q, far) {
   } else put({ w, d, eaves: 5.6, rise: 6.4, wall: [0.29, 0.275, 0.25], kind: 1, tone: SLATE, gable: true, windows: 3, ends: 13 }).box(0, -d / 2 + 0.8, 11.0, 14.6, 1.3, 1.3, [0.29, 0.275, 0.25], 12.3, 1);      // the chapel up the hill, a bell in its gable
 }
 // a wall between two places, following the ground
-function yardWall(T, q, ground) {
+export function yardWall(T, q, ground) {
   const [u0, v0] = q.a, [u1, v1] = q.b, L = Math.hypot(u1 - u0, v1 - v0), g0 = ground(u0, v0), g1 = ground(u1, v1), c = (u1 - u0) / L, s = (v1 - v0) / L, k = q.kind === 3 ? 0.04 : q.kind === 4 ? 0.42 : 0.17, col = q.kind === 4 ? [0.040 + 0.03 * q.seed, 0.062, 0.022] : q.kind === 1 ? [0.27, 0.255, 0.23] : q.kind === 0 ? [0.56, 0.55, 0.51] : TIMBER, w = (q.kind === 3 ? 9 : 12) + q.seed;
   T.at((u0 + u1) / 2, (v0 + v1) / 2, 0, c, s).solid(0, (g0 + g1) / 2, 0);
   for (const e of [-k, k]) T.face([[-L / 2, g0 - 0.6, e], [L / 2, g1 - 0.6, e], [L / 2, g1 + q.h, e], [-L / 2, g0 + q.h, e]], col, 0, [[0, -0.6], [L, -0.6], [L, q.h], [0, q.h]], q.kind, w);
@@ -135,6 +135,23 @@ export function tree(T, [u, v, tall, seed], g) {
   T.at(u, v, g - 0.25).pad(); const B = T.B, o = B.pos.length / 3;
   for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { B.point([0, 0, 0], [0, 1, 0]); B.tint.push(col[0] * k, col[1] * k, col[2] * k, kind + 0.02 + own * 0.96); T.own.push(a, b, tall * (kind === 3 ? 1 : 1.15), 5.5); }
   B.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+}
+
+// a path or a cart track along [[u, v], ...], `half` its width halved, laid a hand above the ground (its edges and its worn middle are paint: kind 17)
+export function track(T, pts, half, ground, col = [0.185, 0.160, 0.122], seed = 0.5) {
+  T.at(0, 0, 0); let was = null, long = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nu = -(b[1] - a[1]) / L * (half + 0.5), nv = (b[0] - a[0]) / L * (half + 0.5), [u, v] = pts[i];
+    if (i) long += Math.hypot(u - pts[i - 1][0], v - pts[i - 1][1]);
+    const now = [[u + nu, ground(u + nu, v + nv) + 0.30, v + nv], [u - nu, ground(u - nu, v - nv) + 0.30, v - nv], long];
+    if (was) T.solid(u, -99, v).face([was[0], was[1], now[1], now[0]], col, 0, [[was[2], half + 0.5], [was[2], -half - 0.5], [long, -half - 0.5], [long, half + 0.5]], Math.round(half * 10), 17 + seed);
+    was = now;
+  }
+}
+// a way from one place to another as feet would find it: not straight, a point every `step` metres
+export function wander(a, b, step, bow, rnd) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(L / step)), nu = -(b[1] - a[1]) / L, nv = (b[0] - a[0]) / L, k = (rnd() - 0.5) * 2 * bow, p = rnd() * 6.28;
+  return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = L * (k * Math.sin(t * Math.PI) + 0.25 * bow * Math.sin(t * 9 + p) * Math.sin(t * Math.PI)); return [a[0] + (b[0] - a[0]) * t + nu * w, a[1] + (b[1] - a[1]) * t + nv * w]; });
 }
 
 // a shadow for a house that stands outside the map: four walls that the vertex shader lays along the ground. The frame is the house's own.
@@ -343,6 +360,10 @@ export function townJobs(B, T, t, ground, quay, far = false) {
     for (let d = 6; d <= L; d += far ? 14 : 7) for (const e of [-1.3, 1.3]) put(d, e).box(0, 0, -0.7, d > L - 8 ? 3.1 : 2.2, 0.3, 0.3, TIMBER, 1, 0, null);
     for (const [d, off, turn, seed, k] of [[L - 12, 3.4, 0.05, 0.3, 1], [L - 25, -3.3, 3.1, 0.7, 2], [L + 14, 16, 1.1, 0.5, 5], [L + 4, -24, 1.4, 0.15, 3], [L - 17, 21, 0.9, 0.85, 0]]) { put(d, off, 0, turn); const l = 6.5 + 3 * seed; boat(T, l, l * 0.34, 1.0, 0.7, HULLS[k], seed, undefined, far); if (seed > 0.25) cabin(T, l * 0.12, 0.7, l * 0.24, l * 0.22, 1.7, seed, far); }
     for (const [d, off, k] of [[-13, -8, 0], [-14, -16, 1], [-12, 9, 2]]) { const u = a[0] + c * d - s * off, v = a[1] + s * d + c * off, g = ground(u, v); if (g > 1) T.at(u, v, g + 0.3, c, s).hall({ w: 7.5, d: 5.4, eaves: 2.6, rise: 2.2, wall: [[0.27, 0.075, 0.045], [0.12, 0.10, 0.085], [0.40, 0.25, 0.07]][k], kind: 3, tone: [0.22, 0.15, 0.12], roof: 3, seed: 0.2 + 0.3 * k, windows: 9, ends: 9 }); }
+  });
+  if (!far) jobs.push(() => {                               // the cart tracks from the farms down to the nearest street
+    const rnd = random(t.seed * 311), ends = streetsOf(t).flatMap(s => (s.rank > 3 ? s.pts : []));
+    for (const q of t.plan.farms) { let best = null; for (const p of ends) { const d = Math.hypot(p[0] - q.u, p[1] - q.v); if (!best || d < best.d) best = { d, p }; } if (best.d < 620) track(T, wander([q.u, q.v], best.p, 13, 0.16, rnd), 1.5, ground, undefined, q.seed); }
   });
   jobs.push(() => { for (const q of t.plan.farms) {
     // each building on its own ground: where that falls away too steeply there is none

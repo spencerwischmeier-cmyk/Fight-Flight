@@ -795,6 +795,9 @@ ${GROUND_LIGHT}
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
   float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
 ${SEA_VEIL}
+#if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
+  alpha *= townThin;                                         // (a path over the grass has no edge: town-paint.js)
+#endif
 #ifdef CLOSE
   alpha *= net;
 #endif

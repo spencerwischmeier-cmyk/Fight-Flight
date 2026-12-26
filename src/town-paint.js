@@ -17,7 +17,7 @@ float TC(vec2 d, vec2 w) { vec2 c = clamp(0.5 - d / w, 0.0, 1.0); return c.x * c
 `;
 // what a built thing is made of. Sets alb, gloss, townGlow (and its colour), and how much sun, sky and lamplight reach it
 export const TOWN_PAINT = /* glsl */`
-  float hk = floor(vHouse.w + 0.001), hs = floor((vHouse.w - hk) * 256.0 + 0.5) / 256.0, hz = floor(vHouse.z + 0.5), townGlow = 0.0, townSun = 1.0, townOpen = 1.0, townLamp = 0.0; vec3 townShine = vec3(1.0, 0.70, 0.38);
+  float hk = floor(vHouse.w + 0.001), hs = floor((vHouse.w - hk) * 256.0 + 0.5) / 256.0, hz = floor(vHouse.z + 0.5), townGlow = 0.0, townThin = 1.0, townSun = 1.0, townOpen = 1.0, townLamp = 0.0; vec3 townShine = vec3(1.0, 0.70, 0.38);
   vec2 hp = vHouse.xy, hw = max(fwidth(vHouse.xy), vec2(0.004)); float hpx = max(hw.x, hw.y);
   if (hk == 8.0) {                                           // (the shadow of a house in the fields: it only takes light away)
     gl_FragColor = vec4(vec3(0.0), vHouse.z * vShade.x * vShade.z * airLeft(uHazeB * dist * airShare(cameraPosition.y, vWorld.y), dist).g * (1.0 - smoothstep(2600.0, 3600.0, dist)) * (1.0 - step(uCloudLow, cameraPosition.y)) * uFade); return;
@@ -136,6 +136,10 @@ export const TOWN_PAINT_2 = /* glsl */`
     alb = vTint.rgb; gloss = 0.9; glow = 0.0;
     if (hz == 5.0) { float r = length(hp), a1 = atan(hp.x, hp.y); alb = mix(vec3(0.30, 0.29, 0.26), vec3(0.55, 0.54, 0.50), clamp((0.90 - r) / hpx + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.03), step(0.70, r) * step(r, 0.86) * step(0.93, cos(a1 * 12.0))); alb = mix(alb, vec3(0.03), max(TC(abs(hp - vec2(0.0, 0.26)) - vec2(0.045, 0.32), hw), TC(abs(vec2(hp.x * 0.8 + hp.y * 0.6, hp.y * 0.8 - hp.x * 0.6) - vec2(0.18, 0.0)) - vec2(0.24, 0.05), hw))); gloss = 0.1; townGlow = 0.45 * step(r, 0.9); townShine = vec3(1.0, 0.85, 0.6); }
     else townGlow = 0.35 * step(0.35, hs) * step(1.5, vTint.a);
+  } else if (hk == 17.0) {                                   // ---- a path trodden or driven over the grass: metres along it and across it, no edge anywhere, green down the middle of a cart track
+    float half1 = hz * 0.1, n1 = textureLod(uNoise, vWorld.xz / 9.0, log2(hpx * 28.0)).r, n2 = textureLod(uNoise, vWorld.zx / 2.6 + 0.3, log2(hpx * 98.0)).g, off1 = abs(hp.y);
+    alb = vTint.rgb * (0.52 + 0.62 * n1 + 0.40 * n2); alb = mix(alb, vec3(0.062, 0.080, 0.030) * (0.6 + 0.8 * n2), 0.85 * step(1.2, half1) * smoothstep(0.42, 0.16, off1 + 0.5 * (n1 - 0.5)) * smoothstep(0.35, 0.55, n1 + 0.3 * n2));
+    townThin = smoothstep(0.0, 0.35 + hpx, half1 - off1 + 1.5 * (n1 - 0.55) + 0.5 * (n2 - 0.5)) * min(1.0, 1.6 * half1 / max(hpx, 0.01)) * 0.92; glow = 0.0; townSun = townOpen = 1.0; if (townThin < 0.01) discard;
   } else {                                                   // ---- ribbed steel: containers, halls, plastic boxes
     float run = textureLod(uNoise, vec2(hp.x / 2.3 + hs * 17.0, hp.y / 29.0), log2(hw.x * 111.0)).r, soft = textureLod(uNoise, hp / 6.0 + hs * 3.0, log2(hpx * 43.0)).r, rib = hp.x * 22.4;
     alb = vTint.rgb * (0.72 + 0.34 * soft + 0.22 * run); Ng = normalize(Ng + 0.7 * cos(rib) * vec3(-Ng.z, 0.0, Ng.x) * (1.0 - smoothstep(0.04, 0.14, hw.x)) * step(abs(Ng.y), 0.5)); alb *= 1.0 - 0.28 * smoothstep(0.2, 1.0, sin(rib)) * (1.0 - smoothstep(0.05, 0.16, hw.x));
