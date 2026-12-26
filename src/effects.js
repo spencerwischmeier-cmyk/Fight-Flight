@@ -184,7 +184,7 @@ export class Ribbons {
     this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4); this.age = new Float32Array(nv * 4);          // (age, and how the sun stands to it: along the width, toward the eye, and along its length)
     this.sun = new THREE.Vector3(0.4, 0.8, 0.4);          // (the way to the sun: the fight keeps it up to date)
     // smoke does not hang where it was left: it drifts with the wind (metres a second) and curls as it ages
-    this.wind = new THREE.Vector3(5, 1.4, 2.5); this.curl = 1.6;
+    this.wind = new THREE.Vector3(5, 1.4, 2.5); this.curl = 3.1;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 4).setUsage(THREE.DynamicDrawUsage));
@@ -212,15 +212,18 @@ export class Ribbons {
         void main() {
           if (vMisc.y < 0.003) discard;
           // two ropes of smoke out of the picture (src/smoke-picture.js): fresh, and what it has become when it is old. How far along: in lengths of the picture
-          float u = vMisc.x * 2.0 - 1.0, v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), px = fwidth(u);
+          // (as it ages it winds from side to side in the width it has, thick here and thin there, and comes apart in lengths)
+          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, late = smoothstep(0.0, 0.35, vAge.x), w1 = sin(z * 2.3 + 1.7 * sin(z * 0.71)), w2 = sin(z * 5.9 + 2.1 * sin(z * 1.37 + 2.0)), px = fwidth(u);
+          u = clamp(u * (1.0 + late * (0.42 - 0.24 * w1 * w2)) + late * (0.24 * w1 + 0.13 * w2), -1.0, 1.0);
+          float v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), apart = late * (0.16 + 0.30 * sin(z * 1.13 + 2.6 * sin(z * 0.43)) + 0.12 * w2);
           vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(mix(log2(max(vMuch, 1.0)), log2(max(length(vec2(dx.x, dy.x)) / max(length(vec2(dx.y, dy.y)), 1e-6), 1.0)), 0.15), 0.0, 5.0);          // (as the lengths say, and a little as the picture says: that alone jumps from length to length)
           vec4 t = vec4(0.0); if (old < 0.99) t = rope(vMisc.z, 0.75 + v * 0.125, dx, dy, much); if (old > 0.01) t = mix(t, rope(vMisc.z * 0.71 + 0.37, 0.875 + v * 0.125, dx * vec2(0.71, 1.0), dy * vec2(0.71, 1.0), much), old);
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
-          float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5, a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
+          float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
           // lit as the round thing it stands for, bulge by bulge; and with the sun behind it the thin edges shine
           vec2 lean = (t.rg - 0.50196) * 2.0; float back = max(-vAge.z, 0.0);
-          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * vAge.z * t.a, 0.0) + back * back * 1.2 * (1.0 - t.a * 0.95) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
+          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * (vAge.z > 0.0 ? vAge.z : vAge.z * (1.0 - 0.8 * min(vMisc.w, 1.0))) * t.a, 0.0) + back * back * 1.2 * mix(1.0 - t.a * 0.95, 0.45, smoothstep(0.06, 0.32, px)) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
           vec3 col = vMisc.w * (0.8 + 0.2 * smoothstep(0.1, 0.6, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15 + vFire * (0.1 + t.b + 0.3 * lean.y * lean.y));
           gl_FragColor = vec4(mix(uHaze, col, vLeft), a * (1.0 - cloudInFront(vDist)));
         }`,
@@ -263,9 +266,11 @@ export class Ribbons {
       if (r.len === 0) r.from = now;
       else if (r.len > 1) { const x = p.x - P[3], y = p.y - P[4], z = p.z - P[5], l = Math.sqrt(x * x + y * y + z * z) || 1; r.dx = x / l; r.dy = y / l; r.dz = z / l; }
       P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1); r.run.copyWithin(1, 0, this.N - 1); r.way.copyWithin(6, 0, (this.N - 1) * 6);
-      const W = r.way, curl = this.curl, wob = now * 2.3 + k, q = now * 9.7 + k * 2;          // how this length will wander off, a metre a second or two: slowly, and in curls
-      W[0] = Math.sin(wob) * curl; W[1] = Math.sin(wob * 1.7 + 1) * curl * 0.6; W[2] = Math.cos(wob * 1.3) * curl;
-      W[3] = Math.sin(q) * curl * 0.75; W[4] = Math.cos(q * 1.13) * curl * 0.75; W[5] = Math.cos(q) * curl * 0.75;
+      // how this length will wander off, a metre a second or two: slowly, and in curls that grow. (By how many metres have been laid, not by the clock: a missile lays
+      // six hundred a second, and its bends were a mile long: a ruled line. No two lengths of it alike: the bends themselves drift)
+      const W = r.way, curl = this.curl, at = r.run[0] + k * 517, wob = at * 0.0105 + 1.9 * Math.sin(at * 0.0031), q = at * 0.029 + 2.3 * Math.sin(at * 0.0083 + k), much = curl * (0.55 + 0.45 * Math.sin(at * 0.0057 + k * 2.1));
+      W[0] = Math.sin(wob) * much; W[1] = Math.sin(wob * 1.7 + 1) * much * 0.75; W[2] = Math.cos(wob * 1.3) * much;
+      W[3] = Math.sin(q) * much; W[4] = Math.cos(q * 1.13) * much; W[5] = Math.cos(q) * much;
       r.len = Math.min(this.N, r.len + 1); r.last = now; r.born[0] = now;
     }
     P[0] = p.x; P[1] = p.y; P[2] = p.z;
@@ -302,7 +307,7 @@ export class Ribbons {
         // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
         // (a slow wander, and tighter curls that grow with its age: from a rope to a scrawl. Which way each length goes was
         // settled as it was laid: see feed.)
-        const secs = now > born ? now - born : 0, tight = (secs < 4 ? secs * 0.25 : 1) * secs;
+        const secs = now > born ? now - born : 0, tight = (secs < 2.5 ? secs * 0.4 : 1) * secs;
         const px = P[p] + (wx + W[q]) * secs + W[q + 3] * tight, py = P[p + 1] + (wy + W[q + 1]) * secs + W[q + 4] * tight, pz = P[p + 2] + (wz + W[q + 2]) * secs + W[q + 5] * tight;
         const tx = P[a] - P[b], ty = P[a + 1] - P[b + 1], tz = P[a + 2] - P[b + 2], cx = ex - px, cy = ey - py, cz = ez - pz;          // along it, and to the eye
         const ax = ty * cz - tz * cy, ay = tz * cx - tx * cz, az = tx * cy - ty * cx;          // across it, as seen
@@ -314,7 +319,7 @@ export class Ribbons {
         if (!end) {
           const thick = puff > 0 && born - from < 1.5 ? puff * Math.exp((from - born) * 3.2) : 0;          // (where the motor lit)
           // never thinner than about a pixel, so a trail still reads from miles away
-          const wide = w0 + w1 * Math.sqrt(age) * (1 + thick) + thick * 1.1 * (secs < 0.4 ? secs * 2.5 : 1), least = cd * 0.0011;
+          const wide = w0 + w1 * Math.sqrt(age) * (1 + 0.9 * age + thick) + thick * 1.1 * (secs < 0.4 ? secs * 2.5 : 1), least = cd * 0.0011;
           w = (wide > least ? wide : least) / l;
           if (!(j === last && len < N)) {          // (nothing at the very point where it began, nor at its head)
             const full = strength * (1 + 0.5 * thick), live = (full < 0.95 ? full : 0.95) * (1 - age) * Math.sqrt(1 - age) * (i < 1.5 ? i / 1.5 : 1);
