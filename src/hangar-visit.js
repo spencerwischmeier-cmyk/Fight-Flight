@@ -17,30 +17,36 @@ const DEG = Math.PI / 180, SHOW = 34, DIP = 0.9, HOLD = 0.3;      // seconds a p
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-// The visits, in turn. `look`: how far round from the sun the camera looks, in degrees, at the start and at the end (0: into the sun);
+// The visits, in turn; the second time round each begins with its second picture, and so on. `look`: how far round from the sun the camera looks, in degrees, at the start and at the end (0: into the sun);
 // `nose`: where the aircraft points from there (0 flies away from us, 180 at us); `el`: how far above it the camera is; `part`: how much
 // of the picture's width it fills; `far`: how many of its own lengths off the camera is.
+// `isle`: along which island (Harrow, when it does not say), `out`: how far off its shore.
 export const VISITS = [
   { sky: 'dusk', shots: [
     { kind: 'sea', y: 120, v: 165, look: [21, 11], nose: 38, el: [4, 1.5], part: 0.34, far: 2.6 },
     { kind: 'deck', look: 62, side: [42, 32], part: 0.44, high: [1.5, 2.6] },
+    { kind: 'coast', isle: 'Stonewake', y: 170, v: 150, look: 50, nose: 60, el: [2, 0.8], part: 0.29, far: 2.3 },
     { kind: 'coast', y: 230, v: 150, look: 60, nose: 62, el: [1, 3], part: 0.27, far: 2.3 }] },
   { sky: 'rainbow', shots: [
     { kind: 'apron', look: 5, along: [16, 5], part: 0.42, high: [1.2, 2] },
+    { kind: 'coast', isle: 'Kiln Head', out: 2600, y: 150, v: 150, look: 141, nose: 58, el: [2, 0.8], part: 0.28, far: 2.3 },
     { kind: 'coast', y: 200, v: 150, look: 130, nose: 60, el: [2.5, 0.8], part: 0.28, far: 2.3 }] },
   { sky: 'dawn', shots: [
     { kind: 'deck', look: 70, side: [31, 43], part: 0.46, high: [2.4, 1.5] },
+    { kind: 'coast', isle: 'Hoarfell', out: 3500, y: 260, v: 150, look: 110, nose: 60, el: [2.5, 1], part: 0.27, far: 2.3 },
     { kind: 'coast', y: 900, v: 170, look: 70, nose: 44, el: [1, 3], part: 0.28, far: 2.3 }] },
   { sky: 'noon', shots: [
-    { kind: 'coast', out: 3700, y: 170, v: 160, look: 115, nose: 64, el: [2.5, 1], part: 0.29, far: 2.3 },
+    { kind: 'coast', isle: 'Lantern Atoll', out: -300, low: 30, y: 280, v: 130, look: 120, nose: 60, el: [8, 7], part: 0.3, far: 2.3 },
     { kind: 'apron', look: 90, along: [15, 2], part: 0.42, high: [1.4, 2.2] },
-    { kind: 'sea', y: 60, v: 175, look: [70, 88], nose: 128, el: [2, 5], part: 0.36, far: 2.6 }] },
+    { kind: 'coast', out: 3700, y: 170, v: 160, look: 115, nose: 64, el: [2.5, 1], part: 0.29, far: 2.3 },
+    { kind: 'coast', isle: 'Hoarfell', y: 300, v: 160, look: 120, nose: 60, el: [1, 3], part: 0.27, far: 2.3 }] },
   { sky: 'mist', shots: [
     { kind: 'coast', y: 940, v: 150, look: 60, nose: 40, el: [2.5, 0.8], part: 0.28, far: 2.4 },
     { kind: 'sea', y: 1100, v: 165, look: [24, 40], nose: 140, el: [2, 4], part: 0.36, far: 2.6 }] },
   { sky: 'night', shots: [
+    { kind: 'sea', y: 260, v: 160, look: [20, 9], nose: 42, el: [4, 2], part: 0.34, far: 2.6 },
     { kind: 'apron', look: 60, along: [15, 3], part: 0.42, high: [1.3, 2.1] },
-    { kind: 'sea', y: 260, v: 160, look: [20, 9], nose: 42, el: [4, 2], part: 0.34, far: 2.6 }] },
+    { kind: 'coast', isle: 'Hoarfell', out: 3000, y: 240, v: 150, look: 130, nose: 60, el: [1.5, 0.6], part: 0.27, far: 2.3 }] },
 ];
 
 // Which way (a heading, as the flight counts them: 0 is -z, and it grows to the left) something lies in direction x, z.
@@ -56,16 +62,17 @@ export function clearWay(heightAt, x, z, h, far, low) {
   return true;
 }
 // Off the coast: from which side of the island one sees it with the sun `want` degrees off, and has room to fly along it.
-export function offshore(heightAt, mid, sunH, want, nose, y, run, out = 2500) {
+export function offshore(heightAt, mid, sunH, want, nose, y, run, out = 2500, low = y > 600 ? y - 250 : 0.5) {
   let best = null, score = Infinity;
   for (let i = 0; i < 32; i++) {
     const a = i / 32 * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a), look = wayOf(-dx, -dz), off = Math.abs(Math.abs(wrapPi(look - sunH)) - want * DEG);
     if (off >= score) continue;
-    for (let r = 1200; r <= 9000; r += 300) {
-      const x = mid.x + dx * r, z = mid.z + dz * r;
+    for (let r = 300; r <= 9000; r += 300) {
+      const x = mid.x + dx * r, z = mid.z + dz * r;      // (from the middle outward to the first open water)
       if (heightAt(x, z) > 0.3) continue;                    // (still land; the open sea is 0)
-      const x1 = x + dx * out, z1 = z + dz * out, side = [nose, -nose].find(n => clearWay(heightAt, x1, z1, look + n * DEG, run, y > 600 ? y - 250 : 0.5));
-      if (side !== undefined) { best = { x: x1, z: z1, look, nose: side, r }; score = off + r / 60000; break; }
+      // (he begins a third of the way back, so that the island is abeam early on and he does not only fly away from it)
+      let at = null; for (const n of [nose, -nose]) { const h = look + n * DEG, bx = x + dx * out + Math.sin(h) * run * 0.33, bz = z + dz * out + Math.cos(h) * run * 0.33; if (!at && clearWay(heightAt, bx, bz, h, run, low)) at = { x: bx, z: bz, look, nose: n, r }; }
+      if (at) { best = at; score = off + r / 60000; break; }
     }
   }
   return best;
@@ -78,7 +85,7 @@ export function installVisit({ up = () => false, veil = null } = {}) {
   const cam = { a: { x: 0, z: 0 }, x: 0, y: 0, z: 0 };
   let n = 0; try { n = Math.max(0, Math.floor(+store?.get?.('visits', '0') || 0)); store?.set?.('visits', String(n + 1)); } catch { /* the same one each time, then */ }
   if (asked != null && Number.isFinite(+asked)) n = Math.max(0, +asked - 1);
-  let visit = VISITS[n % VISITS.length], shot = -1, now = null, kept = null, t = 0, dark = 1, phase = 'wait', wait = 0, moved = false, mySky = null, ship = false, berthed = null;
+  let visit = VISITS[n % VISITS.length], shot = Math.floor(n / VISITS.length) % visit.shots.length - 1, now = null, kept = null, t = 0, dark = 1, phase = 'wait', wait = 0, moved = false, mySky = null, ship = false, berthed = null;
   const S = () => game.scenery, F = () => game.flight, model = () => game.jet?.model;
   const sunWay = () => { const d = game.atmo?.sunDir; return d ? wayOf(d.x, d.z) : 0; };
   const sizeOf = () => { const s = model()?.size; return { span: s?.span > 1 ? s.span : 11, length: s?.length > 1 ? s.length : 16, folds: s?.folds }; };
@@ -95,9 +102,9 @@ export function installVisit({ up = () => false, veil = null } = {}) {
     return null;
   }
   function coast(s) {
-    const H = S()?.heightAt, b = S()?.base, isle = S()?.islands?.find?.(i => i.name === b?.island) ?? b; if (!H || !isle) return null;
-    const at = offshore(H, isle, sunWay(), s.look, s.nose, s.y, s.v * SHOW + 800, s.out);
-    return at && { ...flying(s, at.x, at.z, at.look, at.nose), to: -Math.sign(at.nose) * 14 * DEG };
+    const H = S()?.heightAt, b = S()?.base, isle = S()?.islands?.find?.(i => i.name === (s.isle ?? b?.island)) ?? b; if (!H || !isle) return null;
+    const at = offshore(H, isle, sunWay(), s.look, s.nose, s.y, s.v * SHOW + 800, s.out, s.low);
+    return at && { ...flying(s, at.x, at.z, at.look, at.nose), mid: isle };      // (the camera goes round him as he passes, so that the island stays behind him, a little to one side: more room ahead of him than after him)
   }
   // On the apron, clear of those that are parked there (round -80, -106 in the field's own metres), turned toward the camera, which stands with its back to the
   // sheds and looks out over the wet concrete, the runway and the sea: half the picture is sky. The vehicles' road (v -91 and v -146) goes by behind him and behind it.
@@ -206,7 +213,7 @@ export function installVisit({ up = () => false, veil = null } = {}) {
       p.eye(k, cam); cam.y = p.ground + mix(s.high[0], s.high[1], k);
       d = Math.hypot(cam.x - f.pos.x, cam.z - f.pos.z);
     } else {
-      const a = way(p.look + (p.to ?? 0) * k, cam.a), el = mix(s.el[0], s.el[1], k) * DEG; d = big * s.far;
+      const a = way(p.mid ? wayOf(p.mid.x - f.pos.x, p.mid.z - f.pos.z) + Math.sign(p.nose) * 7 * DEG : p.look + (p.to ?? 0) * k, cam.a), el = mix(s.el[0], s.el[1], k) * DEG; d = big * s.far;
       cam.x = f.pos.x - a.x * d * Math.cos(el); cam.z = f.pos.z - a.z * d * Math.cos(el); cam.y = Math.max(6, f.pos.y + d * Math.sin(el));
     }
     camera.position.set(cam.x, cam.y, cam.z); camera.up.set(0, 1, 0);
