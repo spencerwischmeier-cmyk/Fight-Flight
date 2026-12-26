@@ -31,14 +31,17 @@ export function sideSlot({ body, sign, far = false }) {
 // [front, back, foot, top] in metres; `flank(z, y)` finds the body's side at that height.
 const PLATES = [[-5.5, -4.5, -0.66, -0.3], [-4.44, -3.36, -0.66, 0.3], [-3.3, -2.3, -0.66, 0.4], [-2.24, -1.5, -0.62, 0.4]];
 const CUT = 0.11, BEVEL = 0.03;
-export function armour({ body, sign, uv, belly }) {
+export function armour({ body, sign, belly }) {
   const flank = (z, y) => { const f = body.sec(z), up = y > f.yc, h = K.clamp(up ? (y - f.yc) / (f.yt - f.yc) : (f.yc - y) / (f.yc - f.yb), 0, 0.99), [a, b] = up ? [f.a, f.b] : belly; return f.w * Math.pow(1 - Math.pow(h, 1 / b), 1 / a); };
   const facing = (z, y) => { const d = 0.02, x = flank(z, y), v = [1, -(flank(z, y + d) - x) / d, -(flank(z + d, y) - x) / d], l = Math.hypot(...v); return v.map(q => q / l); };
   const on = (z, y, h) => { const n = facing(z, y); return [sign * (flank(z, y) + n[0] * h), y + n[1] * h, z + n[2] * h]; };
   const skin = [], dark = [];
   PLATES.forEach(([z0, z1, y0, y1], i) => {
     const t = 0.028 + 0.006 * (i % 2), zs = [z0, z0 + BEVEL, z0 + CUT, z1 - CUT, z1 - BEVEL, z1], cut = z => Math.max(0, CUT - Math.min(z - z0, z1 - z));
-    skin.push(K.surface(zs.map((z, r) => { const a = y0 + cut(z), b = y1 - cut(z), e = r && r < zs.length - 1 ? t : -0.006; return [[a, -0.006], [a + BEVEL, e], [(a + b) / 2, e], [b - BEVEL, e], [b, -0.006]].map(([y, h]) => on(z, y, h)); }), uv, [sign, 0, 0]));
+    // (in two halves that meet at the body's own edge, each in its sheet's paint, laid out flat: seen from above a slab side is a line, and the paint on it smeared)
+    const seam = body.sec((z0 + z1) / 2).yc, split = seam > y0 + 0.1 && seam < y1 - 0.1, flat = up => (x, y, z) => { const o = K.clamp(Math.abs(x) - 0.03 - (up ? 0.32 : 0.75) * Math.abs(y - seam), 0.02, 2) * sign; return (up ? F.uvTop : F.uvBottom)(o, z); };
+    const half = (from, to, up) => skin.push(K.surface(zs.map((z, r) => { const a = y0 + cut(z), b = y1 - cut(z), e = r && r < zs.length - 1 ? t : -0.006; const col = [[a, -0.006], [a + BEVEL, e], [split ? seam : (a + b) / 2, e], [b - BEVEL, e], [b, -0.006]]; return col.slice(from, to).map(([y, h]) => on(z, y, h)); }), flat(up), [sign, 0, 0]));
+    if (split) { half(0, 3, false); half(2, 5, true); } else half(0, 5, (y0 + y1) / 2 > seam);
     const bolt = (z, y) => { const r = 0.013; dark.push(K.surface([[on(z - r, y, t + 0.003), on(z, y + r, t + 0.003)], [on(z, y - r, t + 0.003), on(z + r, y, t + 0.003)]], K.DARK_UV, [sign, 0, 0])); };
     for (const k of [0.14, 0.5, 0.86]) for (const y of [y0 + 0.08, y1 - 0.08]) bolt(lerp(z0, z1, k), y);
     if (y1 - y0 > 0.5) for (const z of [z0 + 0.07, z1 - 0.07]) bolt(z, (y0 + y1) / 2);
@@ -67,5 +70,5 @@ export function eyeBall() {
 // The ring the body ends in: a turned steel band over the seam, and the dark slit the front drum turns behind
 export function collar({ z }) {
   const n = K.GRADE.plain ? 14 : 32, ring = (zz, r) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * r, HUB.y + Math.sin(a) * r, zz]; });
-  return [K.surface([[z - 0.23, 0.5], [z - 0.215, 0.578], [z - 0.2, 0.584], [z - 0.02, 0.56], [z + 0.045, 0.528], [z + 0.05, 0.51], [z + 0.03, 0.4]].map(([a, r]) => ring(a, r)), (x, y, zz) => (y > HUB.y ? F.uvTop : F.uvBottom)(x, zz), null, [0, HUB.y, z - 0.1])];
+  return [K.surface([[z - 0.23, 0.5], [z - 0.215, 0.578], [z - 0.2, 0.584], [z - 0.02, 0.56], [z + 0.045, 0.528], [z + 0.05, 0.51], [z + 0.03, 0.4]].map(([a, r]) => ring(a, r)), () => [0.605, 0.975], null, [0, HUB.y, z - 0.1])];
 }

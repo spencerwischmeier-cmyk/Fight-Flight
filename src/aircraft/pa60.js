@@ -61,7 +61,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const dark = [], noz = [], lights = [], metal = [], out = { hinges: {}, drives: {}, materials: {} };
   // a flap that slides back as it goes down: its hinge lies under the wing, where the end of the track is
-  const fowler = (name, p) => { const d = [0, -0.34, 0.06]; p.moving.translate(-d[0], -d[1], -d[2]); F.mover(out, name, p.moving, p.hinge.origin.clone().add(new THREE.Vector3(...d)), p.hinge.axis, { flap: 34 * DEG, max: 36 * DEG }); };
+  const fowler = (name, p) => { const d = [0, -0.26, 0.04]; p.moving.translate(-d[0], -d[1], -d[2]); F.mover(out, name, p.moving, p.hinge.origin.clone().add(new THREE.Vector3(...d)), p.hinge.axis, { flap: 34 * DEG, max: 36 * DEG }); };
 
   for (const s of [1, -1]) {
     yield;
@@ -106,7 +106,7 @@ export function* steps({ far = false } = {}) {
     const sp = K.splitter({ body: BODY, lip: EAR.lip, sign: s, centre: EAR.c, half: EAR.half, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, gap: 0.05, ahead: 0.12 }); skin.push(...sp.skin); dark.push(...sp.dark);
     for (const x of RAILS) { const st = at(x), y = st.le[1] - st.t * 0.42, z = st.le[2]; skin.push(...K.pylon({ x: s * x, y: y + 0.05, z0: z + 0.35, z1: z + 1.6, drop: 0.32, thick: 0.08, rail: 0, uv: F.uvBottom }), ...K.launcher({ x: s * x, y: y - 0.27, w: 0.056, h: 0.066, z0: z + 0.02, z1: z + 1.75, n: 8, uv: F.uvBottom })); }
     yield;
-    if (fine) { const a = armour({ body: BODY, sign: s, uv: F.down, belly: BELLY }); skin.push(...a.skin); dark.push(...a.dark); }
+    if (fine) { const a = armour({ body: BODY, sign: s, belly: BELLY }); skin.push(...a.skin); dark.push(...a.dark); }
     lights.push(F.bodyStrip(BODY, s, -6.2, -5.75, 0.45, 0.72), F.finStrip(finAt(s), 1.55, 1.63, 1));
     if (fine) {
       const sc = scoop({ x: s * POD_X, z: 2.9, long: 0.6, wide: 0.09, high: 0.1, skinY: podIs.topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);          // cooling air for the wheel's brakes
@@ -161,6 +161,13 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -0.96], ...WING, [0.3, 2.42]],
     STAB: [[0.72, -5.5], [2.1, -4.98], [2.1, -4.42], [0.72, -4.5]], stabHinge: [[0.8, FORE[2]], [2.05, FORE[2] + 0.25]],
     TAIL, tailFull: [[3.95, -0.2], ...TAIL, [6.3, -0.2]], finMark: { x: 5.4, y: 1.05, sx: 5.2, sy: 0.5, rx: 5.75, ry: 1.82 },
+    // (what the painter lays over the coat: armour, heat-tinted metal round the slots and what they blow over it, the walkway beside the cockpit, the gun's soot)
+    finish: 'armoured', zones: [
+      { kind: 'titanium', on: 'both', pts: [[0.44, 3.2], [1.0, 3.2], [1.0, 4.46], [0.44, 4.46]], from: [0.72, 3.8] },
+      { kind: 'soot', on: 'both', pts: [[0.4, 3.6], [1.0, 3.6], [1.0, 4.46], [0.4, 4.46]], from: [0.72, 3.75] },
+      { kind: 'soot', on: 'bottom', mirror: false, pts: [[0.02, -6.7], [0.5, -6.7], [0.62, -4.9], [-0.04, -4.9]], from: [0.25, -6.7] },
+      { kind: 'walk', on: 'top', pts: [[1.12, -0.35], [1.95, -0.3], [1.95, 1.2], [1.12, 1.2]] },
+    ],
     soot: [[0.66, 3.5], [-0.66, 3.5]], mark: { x: 4.75, z: 0.62, tx: 4.75, tz: 0.7 }, well: CAN.well(-4.98, -3.1, 0.02, 8),
     more: [
       { pts: H(FLAP_IN.a, FLAP_IN.b, 0.7), mirror: true }, { pts: H(FLAP_OUT.a, FLAP_OUT.b, 0.7), mirror: true }, { pts: H(AILERON.a, AILERON.b, 0.68), mirror: true },
