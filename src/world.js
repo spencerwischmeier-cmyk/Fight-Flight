@@ -78,7 +78,7 @@ export class World {
     this.qualityName = opts.quality ?? 'best';
     this.cloudsOn = opts.clouds ?? true;
 
-    this.weather = makeWeather();
+    this.weather = makeWeather(undefined, false);
     const waves = makeWaves(), noise = makeNoise2D();
     this.noise = noise;
     // (dusk's towers in families: what is drawn, and what cloudAt reads. The tables cov and top stay as they were made: the rainbow's and the night's clouds are cut out of them)

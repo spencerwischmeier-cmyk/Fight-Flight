@@ -47,7 +47,8 @@ class Perlin2 {
 
 // Where the clouds are. R = cover, G = how tall the column grows, B = distance to the nearest cloud,
 // A = the tallest top nearby.
-export function makeWeather(seed = 1337) {
+// (pack false: only cover and tops, the picture left empty for whoever fills it: World, with dusk's families)
+export function makeWeather(seed = 1337, pack = true) {
   const N = 512;
   const A = new Perlin2(seed), B = new Perlin2(seed + 11), C = new Perlin2(seed + 23), D = new Perlin2(seed + 37);
   const cov = new Float32Array(N * N), top = new Float32Array(N * N);
@@ -65,6 +66,12 @@ export function makeWeather(seed = 1337) {
       top[i] = Math.min(1, 0.07 + 1.14 * Math.pow(c, 0.95) * (0.42 + 0.58 * smoothstep(0.25, 0.75, tall)) * (0.60 + 0.54 * ragged));
     }
   }
+  const picture = data => {
+    const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    return { texture: tex, cov, top, N };
+  };
+  if (!pack) return picture(new Uint8Array(N * N * 4));
   // Distance to the nearest covered texel (chamfer, wrapped), so rays can jump across clear air.
   const d = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) d[i] = cov[i] > 0.03 ? 0 : 1e9;
@@ -98,12 +105,7 @@ export function makeWeather(seed = 1337) {
     data[i * 4 + 2] = Math.min(255, Math.floor(d[i] * 2));     // 64 m steps
     data[i * 4 + 3] = Math.min(255, Math.ceil(maxTop[i] * 255));
   }
-  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.minFilter = tex.magFilter = THREE.LinearFilter;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return { texture: tex, cov, top, N };
+  return picture(data);
 }
 
 export { makeWaves } from './ocean-waves.js';          // (the shape of the sea)
