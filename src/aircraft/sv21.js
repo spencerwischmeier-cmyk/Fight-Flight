@@ -1,2 +1,198 @@
-// The SV-21 Foxglove: a quiet striker that breathes through its back. (round 15: being built; until `build` is a function a stand-in is shown)
-export const build = null;
+// The SV-21 Foxglove: a quiet striker that breathes through its back (round 15), won with the medal 'clear-hard-frost'.
+// An invented design (docs/AIRCRAFT.md is the contract; the pieces come from src/airframe-kit.js and foes-kit.js). What says
+// "this one and no other": one sharp edge all the way round; the air goes in ON TOP, through a wide flat mouth with a
+// saw-toothed lip, sunk in a trough right behind the glass; the wing's back edge is a zigzag; two all-moving tails lie at 35
+// degrees; the fire comes out of a slit between them and runs over a deck of tiles that ends in a point.
+// Seen from above there are only two directions on the whole aircraft: every edge lies at 52 degrees, one way or the other
+// (SWEEP metres back for a metre out), the teeth of the mouth, of the slit and of the doors too. That is how it hides.
+import * as THREE from 'three';
+import * as K from '../airframe-kit.js';
+import * as F from './foes-kit.js';
+
+const { DEG, lerp, clamp } = K, { ramp } = F;
+const SWEEP = Math.tan(52 * DEG);
+// how far a point `x` metres out lies behind the tip of its tooth: teeth `wide` metres across, one of them on the middle line
+const tooth = (x, wide) => SWEEP * Math.abs(x - Math.round(x / wide) * wide);
+// a smooth line through [z, value] pairs
+const curve = list => z => { let i = 0; while (i < list.length - 2 && z > list[i + 1][0]) i++; const a = list[i], b = list[i + 1], t = clamp((z - a[0]) / (b[0] - a[0]), 0, 1), s = j => { const p = list[Math.max(0, j - 1)], q = list[Math.min(list.length - 1, j + 1)]; return (q[1] - p[1]) / (q[0] - p[0]) * (b[0] - a[0]); }; const t2 = t * t, t3 = t2 * t; return a[1] * (2 * t3 - 3 * t2 + 1) + s(i) * (t3 - 2 * t2 + t) + b[1] * (3 * t2 - 2 * t3) + s(i + 1) * (t3 - t2); };
+
+// ---- the body: flat facets at the nose (a and b near 1: the skin runs straight from the spine to the edge), rounder toward
+// the middle, and a tail that comes to a point between the tails, its edges parallel to the wing's
+const KEYS = [
+  // z      w     yt     yb     yc     a    b
+  [-7.9, 0.02, -0.07, -0.11, -0.09, 1.2, 0.95],
+  [-7.4, 0.27, 0.04, -0.21, -0.085, 1.2, 0.95],
+  [-6.5, 0.62, 0.235, -0.35, -0.08, 1.2, 0.98],
+  [-5.3, 0.98, 0.42, -0.49, -0.07, 1.3, 1.02],
+  [-3.9, 1.29, 0.54, -0.61, -0.07, 1.5, 1.08],
+  [-2.4, 1.50, 0.60, -0.70, -0.07, 1.7, 1.12],
+  [-0.6, 1.62, 0.60, -0.74, -0.07, 1.8, 1.15],
+  [1.4, 1.62, 0.56, -0.73, -0.07, 1.8, 1.12],
+  [3.2, 1.50, 0.47, -0.62, -0.06, 1.9, 1.05],
+  [4.6, 1.36, 0.36, -0.44, -0.04, 2.1, 0.95],
+  [5.75, 1.20, 0.22, -0.25, -0.02, 2.3, 0.85],
+  [6.5, 0.62, 0.115, -0.11, -0.005, 2.4, 0.8],
+  [7.25, 0.03, 0.022, -0.012, 0.005, 2.4, 0.8],
+];
+const NOSE_Z = -7.9, TAIL_Z = 7.25;
+// the floor the fire runs over, from inside the pipe out to the point of the tail; and the slit's own sizes
+const SLIT = { x: 0.66, h: 0.135, end: 5.32, hinge: 4.62, disc: 3.3 }, DECK = curve([[3.0, 0.0], [4.0, 0.07], [5.0, 0.12], [5.8, 0.115], [6.6, 0.062], [7.25, 0.018]]);
+const PLAIN = K.makeBody(KEYS);
+const FLOOR = z => PLAIN.topY(z, 0) - 0.21;                                          // the trough's floor
+const BODY = K.makeBody(KEYS, (z, x) => {
+  const ax = Math.abs(x), y = PLAIN.topY(z, x);
+  // the trough the mouth lies in: its sides come up between 0.62 and 0.95 m out
+  const t = ramp(-3.0, -1.95, z) * (1 - ramp(0.2, 1.2, z)) * (1 - ramp(0.62, 0.96, ax));
+  // the deck: sunk from inside the pipe to the tail's point, where it runs out level with the skin
+  const d = ramp(1.6, 3.0, z) * (1 - ramp(0.7, 0.8, ax));
+  return (t ? (FLOOR(z) - y) * t : 0) + (d ? Math.min(0, DECK(z) - y) * d : 0);
+});
+
+// ---- the glass: low, one piece
+const CAN = K.hood({ topY: BODY.topY, z0: -6.75, z1: -2.35, crown: [-4.5, 1.05], wide: [-4.75, 0.48], end: [-3.45, 0.95, 0.38], lean: 25, bend: 0.8, blunt: 0.72, tail: 0.36 });
+const BOW_Z = -5.42, EYE = [0, 0.735, -5.02], HEAD = [0, 0.755, -4.67];
+
+// ---- the cowl over the mouth, the engine and the slit: a hood of skin on the body's back
+const LIP_Z = -1.72, TEETH = 0.56, LIP_X = 0.86, CROWN = curve([[-1.8, 0.86], [-1.0, 0.935], [0.2, 0.93], [2.0, 0.80], [3.4, 0.665], [4.7, 0.52]]);
+const COWL_X = curve([[-1.8, LIP_X], [-0.6, 1.02], [1.6, 1.10], [3.4, 0.98], [4.7, 0.80]]);
+const lipZ = x => LIP_Z + tooth(x, TEETH), cowlEnd = x => SLIT.hinge + 0.02 + 0.5 * tooth(x, TEETH / 2);
+function cowlY(z, x) {
+  const u = Math.min(1, Math.abs(x) / COWL_X(z)), box = Math.max(1 - ramp(-1.8, -0.3, z), ramp(3.4, 4.7, z)), n = lerp(2.3, 5, box), m = lerp(1.9, 0.75, box);
+  const base = PLAIN.topY(z, x), edge = BODY.topY(z, COWL_X(z) * Math.sign(x || 1)), foot = lerp(base, edge, u * u);
+  return foot + (CROWN(z) - PLAIN.topY(z, 0)) * (1 - u ** n) ** m;
+}
+const topY = (z, x) => (z > lipZ(x) && z < cowlEnd(x) && Math.abs(x) < COWL_X(z) ? Math.max(BODY.topY(z, x), cowlY(z, x)) : BODY.topY(z, x));
+const across = [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 0.79, 0.88, 0.95, 1], COLS = [...across.slice(1).reverse().map(u => -u), ...across];
+function cowl(far) {
+  const us = far ? [-1, -2 / 3, 0, 2 / 3, 1] : COLS, N = far ? 4 : 22, rows = [];
+  for (let r = 0; r <= N; r++) {
+    const t = (r / N) ** (far ? 1 : 1.15);
+    rows.push(us.map(u => { const xl = u * LIP_X, xe = u * COWL_X(4.7); let z = lerp(lipZ(xl), cowlEnd(xe), t); const x = u * COWL_X(z); return [x, cowlY(z, x) + (Math.abs(u) === 1 ? -0.004 : 0), z]; }));
+  }
+  const outer = K.surface(rows, F.up, [0, 1, 0]);
+  if (far) return { skin: [outer], dark: [K.surface([us.map(u => [u * LIP_X * 0.94, cowlY(LIP_Z + 0.3, u * LIP_X * 0.94) - 0.03, lipZ(u * LIP_X) + 0.02]), us.map(u => [u * LIP_X * 0.94, BODY.topY(-1.6, u * LIP_X * 0.94) + 0.01, lipZ(u * LIP_X) + 0.02])], K.DARK_UV, [0, 0, -1])] };
+  // where it runs into the body it takes over the body's own light, so no line shows
+  { const n = outer.attributes.normal, C = us.length; for (let r = 3; r < N; r++) for (const c of [0, C - 1]) { const [x, , z] = rows[r][c], a = Math.acos(clamp(x / BODY.fus(z).w, -1, 1)), b = K.bodyNormal(BODY, z, a, true); n.setXYZ(r * C + c, b[0], b[1], b[2]); } }
+  // the lip: rolled over like the edge of a sheet, 3 cm thick, then the mouth's roof; painted for a hand's width, then dark
+  const roof = (z, u, sink) => { const x = u * LIP_X * 0.965; return [x, Math.max(BODY.topY(z, x) + 0.002, cowlY(z, u * COWL_X(z)) - sink), z]; };
+  const lip = [[0, 0], [-0.016, 0.012], [-0.018, 0.024], [0.0, 0.036], [0.06, 0.042], [0.2, 0.05]].map(([dz, sink], i) => us.map((u, c) => (i ? roof(lipZ(u * LIP_X) + dz, u, sink) : rows[0][c])));
+  const last = lip[lip.length - 1], deep = [0.5, 0.95].map(d => us.map(u => roof(LIP_Z + d + 0.36, u, 0.07 + 0.05 * d)));
+  const skin = [outer, K.surface(lip.slice().reverse(), F.up, null, [0, -3, -1.4], false, 2)], floor = d => us.map(u => { const x = u * LIP_X * 0.965, z = lipZ(u * LIP_X) + d; return [x, BODY.topY(z, x) + 0.006, z]; });
+  const dark = [K.surface([last, ...deep], K.DARK_UV, [0, -1, 0]), K.surface([floor(0.14), floor(0.6), us.map(u => { const x = u * LIP_X * 0.965; return [x, BODY.topY(-0.4, x) + 0.006, -0.4]; })], K.DARK_UV, [0, 1, 0]), K.surface([deep[1], deep[1].map(p => [p[0], BODY.topY(p[2], p[0]), p[2]])], K.DARK_UV, [0, 0, -1])];
+  // two vanes stand in the mouth and hold the roof up
+  for (const x of [-TEETH / 2, TEETH / 2]) { const y0 = z => BODY.topY(z, x) - 0.01, y1 = z => cowlY(z, x) - 0.045, zs = [0.05, 0.12, 0.45, 0.8].map(d => lipZ(x) + d), w = [0.004, 0.016, 0.024, 0.024]; for (const s of [1, -1]) skin.push(K.surface(zs.map((z, i) => [0, 0.5, 1].map(k => [x + s * w[i], lerp(y0(z), y1(z), k), z])), () => [0.7955, 0.975], [s, 0, 0])); }
+  return { skin, dark };
+}
+
+// ---- the wing: one straight front edge; behind, a zigzag whose legs lie along the two front edges
+const WING_Y = -0.07, LE = x => -2.3 + (x - 1.3) * SWEEP, TIP_X = 6.2;
+const BACK = [[1.1, 4.88], [2.55, 4.88 - 1.45 * SWEEP], [3.15, 4.88 - 0.85 * SWEEP], [3.9, 4.88 - 1.6 * SWEEP], [5.5, 4.88], [TIP_X, 4.88 - 0.7 * SWEEP]];
+const TE = x => { let i = 0; while (i < BACK.length - 2 && x > BACK[i + 1][0]) i++; const a = BACK[i], b = BACK[i + 1]; return lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); };
+const THICK = [0.40, 0.235, 0.20, 0.135, 0.105, 0.03];
+const wingAt = sign => x => { let i = 0; while (i < BACK.length - 2 && x > BACK[i + 1][0]) i++; const f = clamp((x - BACK[i][0]) / (BACK[i + 1][0] - BACK[i][0]), 0, 1), zl = LE(x); return { le: [sign * x, WING_Y, zl], te: [sign * x, WING_Y, Math.max(zl + 0.05, TE(x))], t: lerp(THICK[i], THICK[i + 1], f), s: x }; };
+const FLAP = { a: 1.62, b: 2.48, frac: st => 1 - 0.62 / K.chordOf(st) }, ELEVON = { a: 3.98, b: 5.42, frac: st => 1 - 0.52 / K.chordOf(st) };
+
+// ---- the tails: 35 degrees up from level, each turning whole; the same swept leg and the same cut end as the wing's
+const LIE = 35 * DEG, ROOT = [0.99, 0.13], U = Math.cos(LIE), TLE = 4.28, TCH = 1.52, TIP_U = 2.25, CUT_U = TIP_U - TCH / 2 / SWEEP;
+const TAILS = [[0.05, TLE + 0.3, TLE + TCH + 0.02], [0.3, TLE + 0.3 * SWEEP, TLE + TCH + 0.3 * SWEEP], [CUT_U, TLE + CUT_U * SWEEP, TLE + TCH + CUT_U * SWEEP], [TIP_U, TLE + TIP_U * SWEEP, TLE + TIP_U * SWEEP + 0.05]];
+const tailAt = sign => { const at = F.finSections(sign, ROOT, Math.PI / 2 - LIE, TAILS.map(([u, a, b], i) => [u / U, a, b, [0.075, 0.075, 0.06, 0.6][i]])); return at; };
+const PIVOT_Z = TLE + 1.12;
+
+// two weapon bays side by side under the duct, one long and one short missile in each
+const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.12, x1: s > 0 ? 1.12 : -0.05, z0: -2.35, z1: 2.05, deep: 0.62, saw: 0.28 }));
+
+// ---- the slit
+const box = (y, z, w, h, round, n) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n, c = Math.cos(a), s = Math.sin(a), q = Math.abs(c) < 1e-9 ? 0 : Math.sign(c) * Math.abs(c) ** round, p = Math.abs(s) < 1e-9 ? 0 : Math.sign(s) * Math.abs(s) ** round; return [q * w, y + p * h, z]; });
+const burnt = (x, y, z) => [0.06 + 0.38 * Math.abs((x * 0.9) % 1), clamp(0.42 + 0.5 * (z - 4.2) / 1.3, 0.02, 0.98)];
+const slitY = z => DECK(z) + SLIT.h + 0.008;
+function slit(far) {
+  const n = far ? 8 : 32, { x: W, h: H, end, disc: Z } = SLIT, y = slitY(end), shell = [], dark = [];
+  const bore = K.surface(far ? [box(y, end - 0.1, W - 0.02, H, 0.3, n), box(0.29, Z, 0.58, 0.27, 0.8, n)]
+    : [box(slitY(5.1), 5.1, W - 0.012, H, 0.18, n), box(slitY(4.7), 4.7, W - 0.02, H + 0.01, 0.2, n), box(0.29, 4.2, W - 0.04, 0.2, 0.35, n), box(0.29, 3.7, 0.6, 0.255, 0.65, n), box(0.29, Z, 0.58, 0.27, 0.8, n)], (px, py, pz, v, u) => [u * 7, v], null, [0, 0.28, 4.2], true);
+  const disc = new THREE.CircleGeometry(1, far ? 10 : 24); disc.scale(0.58, 0.27, 1); disc.translate(0, 0.29, Z + 0.01);
+  if (far) shell.push(K.surface([box(y, 4.6, W + 0.04, H + 0.05, 0.4, n), box(y, end, W + 0.02, H + 0.02, 0.3, n)], burnt, null, [0, y, 4.9]));
+  else {
+    // a cheek each side carries the lid's hinge and dies away along the deck
+    for (const s of [1, -1]) {
+      const x = s * (W + 0.024), line = [[4.5, 0.36], [4.9, 0.335], [5.3, 0.285], [5.62, 0.14], [5.86, 0.02]];
+      shell.push(K.slab(line.map(([z, h]) => [0, 0.5, 1].map(k => [x + s * 0.02, DECK(z) - 0.03 + k * (h + 0.03), z])), 0.04, burnt, [s, 0, 0]));
+    }
+    const cone = new THREE.ConeGeometry(0.15, 0.45, 12); cone.rotateX(Math.PI / 2); cone.translate(0, 0.29, Z + 0.24); dark.push(K.flat(cone));
+    for (const [w, h] of [[0.44, 0.2], [0.27, 0.12]]) dark.push(K.surface([box(0.29, Z + 0.3, w + 0.025, h + 0.018, 1, 20), box(0.29, Z + 0.32, w, h, 1, 20), box(0.29, Z + 0.3, w - 0.025, h - 0.018, 1, 20)], K.DARK_UV, [0, 0, 1]));      // the flame holder
+    for (const x of [-0.33, 0, 0.33]) dark.push(F.box(0.014, 0.26, 0.5, x, slitY(4.7), 4.75));      // three thin vanes: nobody sees the turbine from behind
+  }
+  return { shell, bore, disc, dark };
+}
+// The lid of the slit: the cowl's own skin carried on to a saw-toothed edge, hinged under the cowl's end. It lifts a little in full burner.
+const LID_O = [0, 0.465, SLIT.hinge];
+function lid() {
+  const xs = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map(k => k * (SLIT.x - 0.012)), W = 2 * (SLIT.x - 0.012) / 4, end = x => SLIT.end - 0.3 + 0.3 * (1 - tooth(x, W) / (SWEEP * W / 2)) - 0.02;
+  const y = z => lerp(0.505, slitY(5.3) + SLIT.h + 0.03, clamp((z - 4.62) / 0.7, 0, 1) ** 1.2);
+  const ts = [0, 0.04, 0.35, 0.7, 1], outer = ts.map(t => xs.map(x => { const z = lerp(4.58, end(x), t); return [x, y(z) - (t ? 0 : 0.03), z]; }));
+  const g = K.merge([K.slab(outer, 0.026, burnt, [0, 1, 0])]);
+  g.translate(-LID_O[0], -LID_O[1], -LID_O[2]);
+  return g;
+}
+
+export function* steps({ far = false } = {}) {
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 62, cols: far ? 9 : 45, bias: 1.1, capCols: far ? 5 : 9, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const dark = [], lights = [], out = { hinges: {}, drives: {} };
+  yield;
+  { const c = cowl(far); skin.push(...c.skin); dark.push(...c.dark); }
+  yield;
+  for (const s of [1, -1]) {
+    const side = s > 0 ? 'R' : 'L', at = wingAt(s);
+    // three lengths of wing: the inner one with its flap, the zig that nothing moves on, the outer one with its elevon
+    const inner = F.wingPanel({ sign: s, at, far, spans: far ? [1.1, 2.55, 3.15] : [1.1, 1.62, 2.05, 2.55, 3.15], cut: FLAP });
+    skin.push(...inner.fixed);
+    if (!far) {
+      const blade = { x0: 1.2, x1: 2.5, ahead: 1.5 };
+      skin.push(...K.fillet({ body: BODY, at: K.rooted(at, blade.x0, blade.x1, blade.ahead), normal: [0, 1, 0], from: 1.1, r: 0.36, out: 0.42, to: FLAP.a - 0.05, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.rootBlade({ at, ...blade, uvUp: F.up, uvDown: F.down }));
+    }
+    if (inner.moving) { dark.push(...inner.dark); F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 22 * DEG, pitch: -7 * DEG, brake: 26 * DEG, max: 34 * DEG }); }
+    yield;
+    const outer = F.wingPanel({ sign: s, at, far, spans: far ? [3.15, 3.9, 5.5, TIP_X] : [3.15, 3.9, 3.98, 4.7, 5.42, 5.5, 5.85, TIP_X], cut: ELEVON });
+    skin.push(...outer.fixed);
+    if (outer.moving) { dark.push(...outer.dark); F.mover(out, 'elevon' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { pitch: -9 * DEG, roll: -s * 19 * DEG, brake: -30 * DEG, max: 36 * DEG }); }
+    yield;
+    // the tail turns whole about a line along itself (its axis points to the right on both sides: a positive angle puts either back edge down)
+    const hang = [s * (ROOT[0] + 0.04), ROOT[1] + 0.03, PIVOT_Z], n = [-s * Math.sin(LIE), Math.cos(LIE), 0];
+    F.mover(out, 'tail' + side, F.allMoving({ at: tailAt(s), spans: far ? [0.3 / U, CUT_U / U, TIP_U / U] : [0.05 / U, 0.3 / U, 0.9 / U, CUT_U / U, (CUT_U + TIP_U) / 2 / U, TIP_U / U], pivot: hang, far, normal: n }), hang, [U, -s * -Math.sin(LIE), 0], { pitch: -16 * DEG, yaw: s * 15 * DEG, roll: -s * 5 * DEG, brake: 6 * DEG, max: 27 * DEG });
+    yield;
+    if (far) continue;
+    lights.push(F.bodyStrip(BODY, s, -6.9, -6.2, 0.8, 0.94));
+    { const row = x => [0.2, 0.235].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.6), row(5.3), [0, 1, 0])); }
+  }
+
+  const p = slit(far);
+  dark.push(...p.dark);
+  if (!far) F.mover(out, 'lid', lid(), LID_O, [1, 0, 0], { thrust: -5 * DEG, max: 6 * DEG, material: 'nozzles' });
+  yield;
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.012, slant: 0.3, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  yield;
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN });
+  yield;
+  if (!far) { skin.push(can.fairing); out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights); }
+  Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(p.shell), bores: p.bore, discs: [p.disc] });
+
+  const tipY = ROOT[1] + TIP_U * Math.tan(LIE);
+  if (!far && !K.GRADE.plain) out.bays = BAYS;
+  out.anchors = {
+    eye: EYE, head: HEAD, flames: [[0, slitY(5.3), SLIT.end - 0.12]], flameWide: 0.9, flameFlat: 0.24,
+    wingtipR: [TIP_X - 0.05, WING_Y, LE(TIP_X) + 0.05], wingtipL: [-TIP_X + 0.05, WING_Y, LE(TIP_X) + 0.05],
+    lights: { right: [TIP_X - 0.1, WING_Y, LE(TIP_X) - 0.05], left: [-TIP_X + 0.1, WING_Y, LE(TIP_X) - 0.05], tail: [0, 0.03, TAIL_Z], beacon: [0, CROWN(1.0) + 0.04, 1.0] },
+    gun: [0.8, 0.02, -5.9],
+    rails: [[0.84, -0.1], [-0.84, -0.1], [0.34, -0.15], [-0.34, -0.15]].map(([x, z]) => ({ at: [x, -0.2, z], bay: true, leave: [x, -1.35, z - 0.4] })),
+  };
+  const WING = [[1.6, LE(1.6)], [TIP_X, LE(TIP_X)], [5.5, TE(5.5)], [3.9, TE(3.9)], [1.6, TE(1.6)]];
+  out.paint = {
+    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], ...BACK.slice(0, 5).reverse()],
+    STAB: [[1.0, TLE], [ROOT[0] + TIP_U, TLE + TIP_U * SWEEP], [ROOT[0] + CUT_U, TLE + TCH + CUT_U * SWEEP], [1.0, TLE + TCH]], stabHinge: [[1.1, PIVOT_Z], [ROOT[0] + 1.6, PIVOT_Z]],
+    TAIL: null, soot: [[0, 5.4]], mark: { x: 4.35, z: 2.35, tx: 2.6, tz: 1.2 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
+    finish: 'tiles', more: [],
+  };
+  return out;
+}
+// In one go, or a piece at a time while the game runs (src/aircraft/index.js, stages)
+export const build = K.whole(steps);
