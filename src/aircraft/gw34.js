@@ -105,11 +105,11 @@ export function* steps({ far = false } = {}) {
       skin.push(...j.skin); dark.push(...j.dark); wing.push(...j.outer);
       // the knuckle at the bend: a long blister above and below, where the leg is hung and the two spars meet
       const kn = inAt(2.1);
-      skin.push(K.pod({ x: s * 2.04, y: kn.le[1] + 0.03, rx: 0.28, ry: 0.26, n: 8, phase: s > 0 ? 0.251 : 0.197, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
+      skin.push(K.pod({ x: s * 2.04, y: kn.le[1] + 0.03, rx: 0.3, ry: 0.25, n: 8, phase: s > 0 ? 0.251 : 0.197, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
       if (!plain) {
         // strength made visible: two spar straps bolted along the inner wing's back, over the bend and out to the fold
         skin.push(...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.2, c1: 0.255 }), ...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.445, c1: 0.49 }));
-        skin.push(...ring([s * 2.04, kn.le[1] - 0.225, 0.35]));
+        skin.push(...ring([s * 2.04, kn.le[1] - 0.215, 0.35]));
         // the jacks of flap and aileron in their fairings under the wing
         for (const [x, at, back] of [[3.12, inAt, 0.86], [4.24, outAt, 0.68]]) { const z = at(x).te[2] - back; (at === outAt ? wing : skin).push(K.fairing({ x: s * x, z0: z - 0.95, z1: z - 0.03, rx: 0.055, ry: 0.085, skinY: K.under(at), up: -1, uv: F.uvBottom, n: 6, rows: 6 })); }
         // a gun in each wing's root: the sleeve in the leading edge, the barrel's end out of it
