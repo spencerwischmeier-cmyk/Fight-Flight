@@ -1,6 +1,6 @@
 // The start on a phone's network, as far as the game beginning to set itself up: all the scripts here, read, and "Painting the sky" on the screen. No drawing is waited
 // for, so it takes seconds, and two copies can be set side by side. The network is stood in for by the server itself: 10 megabits a second for everything together, 70 ms
-// before each answer, over one HTTP/2 connection. (tools/loadtest.chrome.mjs slows the browser instead, and since the list grew past 200 scripts it stops dead there.)
+// before each answer, over one HTTP/2 connection. (tools/loadtest.chrome.mjs goes on to the title and a flight.)
 // usage: flock -w 300 /tmp/chrome.lock timeout 200 node tools/loadscripts.chrome.mjs <folder> [<folder> ...]      JET=dl9: a pilot who flies that one
 import puppeteer from 'puppeteer-core';
 import http2 from 'node:http2';
