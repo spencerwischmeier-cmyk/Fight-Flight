@@ -65,13 +65,14 @@ export function nacelle({ x, y, lip, tail, line, far, fine }) {
   // (a pod has no `sec`; its widest line is its middle, so a section is two halves of a circle)
   if (far) { const N = 6, ring = (z, r) => Array.from({ length: N + 1 }, (_, i) => { const a = 2 * Math.PI * i / N; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z]; });
     return { body, dark: [K.surface([ring(lip + 0.05, 0.38), ring(lip + 0.06, 0.01)], K.DARK_UV, [0, 0, -1])], skin: [K.surface([ring(lip, 0.4), ring(-1.7, 0.535), ring(tail, 0.4)], F.up, null, [x, y, -1])] }; }
-  const n = fine ? 17 : 10, zs = fine ? [z0, -3.18, -3.0, -2.7, -2.3, -1.75, -1.1, -0.4, 0.3, 0.9, 1.4, tail - 0.012, tail] : [z0, -3.05, -2.4, -1.4, -0.2, 0.9, tail];
-  const skin = sleeve(body, zs.map((z, i) => [z, i === zs.length - 1 ? -0.012 : 0]), { n }), dark = [];
+  const n = fine ? 16 : 10, zs = fine ? [z0, -3.18, -3.0, -2.7, -2.3, -1.75, -1.1, -0.4, 0.3, 0.9, 1.4, tail - 0.012, tail] : [z0, -3.05, -2.4, -1.4, -0.2, 0.9, tail];
+  const skin = sleeve(body, zs.map((z, i) => [z, i === zs.length - 1 ? -0.006 : 0]), { n }), dark = [];
   const ring = (z, r, m) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z]; }), m = 2 * n, R0 = line[0][1];
   // the lip, a ring of bare metal beaten over a former: round, and rolled well inside
   const L = [[z0 + 0.004, R0 + 0.004], [z0 - 0.03, R0 - 0.014], [lip, R0 - 0.048], [z0 - 0.036, R0 - 0.08], [z0 + 0.12, R0 - 0.1]];
   const g = K.surface(L.map(([z, r]) => ring(z, r, m)), fine ? STEEL : F.up, null, [x, y, z0 + 0.1], false, 3);
   skin.push(g);
+  dark.push(K.surface([ring(tail - 0.003, line.at(-1)[1] - 0.004, m), ring(tail - 0.003, line.at(-1)[1] - 0.09, m)], K.DARK_UV, [0, 0, 1]));      // (the shadow gap the steel pipe comes out of)
   // inside: the duct, and in it the starter's bullet on four struts before the dark
   dark.push(K.surface([ring(z0 + 0.115, R0 - 0.1, m), ring(z0 + 0.5, R0 - 0.09, m), ring(z0 + 1.0, R0 - 0.15, m), ring(z0 + 1.02, 0.01, m)], K.DARK_UV, null, [x, y, z0 + 0.4], true));
   const bz = z0 + 0.34, b = new THREE.SphereGeometry(1, fine ? 12 : 8, fine ? 5 : 3, 0, 2 * Math.PI, 0, Math.PI / 2); b.rotateX(-Math.PI / 2); b.scale(0.135, 0.135, 0.27); b.translate(x, y, bz + 0.1);
@@ -90,6 +91,12 @@ export function keel({ x, y, rx, ry, z0, z1 }) {
 export function endPlate({ x, y, z, sign, far = false, a = 0.42, b = 0.35 }) {
   const N = far ? 6 : K.GRADE.plain ? 10 : 24, R = far ? [0.01, 1] : [0.01, 0.55, 0.86, 0.97, 1], uv = (px, py, pz) => F.uvTop(sign * (2.36 + b + (py - y)), pz);      // (it takes its paint from the free sheet outside the tailplane)
   return K.merge([1, -1].map(q => K.surface(R.map(r => Array.from({ length: N + 1 }, (_, i) => { const t = 2 * Math.PI * i / N, e = 0.03 * Math.sqrt(Math.max(0, 1 - r ** 3)); return [x + q * (e + 0.0015), y + Math.sin(t) * r * b, z + Math.cos(t) * r * a * (1 + 0.1 * Math.cos(t))]; })), uv, [q, 0, 0])));
+}
+
+// ---- one cannon: a small blister on the nose, beaten out of sheet, and the barrel's end standing out of it in a steel sleeve.
+export function cannon(body, x, z) {
+  const y = body.bottomY(z, x), g = K.fairing({ x, z0: z - 0.02, z1: z + 0.95, rx: 0.062, ry: 0.06, skinY: body.bottomY, up: -1, uv: F.uvBottom, n: K.GRADE.plain ? 4 : 6, rows: K.GRADE.plain ? 3 : 6 });
+  return { skin: K.GRADE.plain ? [g] : [g, F.painted(F.barrel(x, y - 0.016, z - 0.1, z + 0.14, 0.036, 9), STEEL)], dark: [F.barrel(x, y - 0.016, z - 0.26, z - 0.06, 0.021, 7)] };
 }
 
 // ---- an air-brake door on the body's flank, `arc` radians above and below its widest line, and the dark well under it.

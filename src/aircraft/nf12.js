@@ -35,7 +35,7 @@ const FLAP = { a: 0.98, b: 1.86, frac: () => 0.75 }, FLAP2 = { a: 2.98, b: 4.0, 
 const AILERON = { a: 4.12, b: 6.36, frac: () => 0.73 };
 // The nacelle, a pod of its own: [z, radius] from the lip to where the steel pipe comes out of it.
 const NAC = { x: 2.42, y: 0.36, lip: -3.36, tail: 1.86, line: [[-3.3, 0.43], [-3.12, 0.478], [-2.65, 0.535], [-1.95, 0.565], [-1.1, 0.555], [-0.2, 0.515], [0.7, 0.465], [1.35, 0.43], [1.86, 0.405]] };
-const PIPE = { y: NAC.y, start: 1.6, exit: 2.72, r0: 0.39, r1: 0.295 };
+const PIPE = { y: NAC.y, start: 1.6, exit: 2.72, r0: 0.374, r1: 0.29 };
 // the fin: tall and round, its foot run forward along the spine; the tailplane goes through it half way up
 const FIN_Y = 0.5, MID = 1.42, TOP = 3.02;
 const finAt = () => tipped(F.finSections(1, [0, FIN_Y], 0, [[-0.3, 3.42, 6.36, 0.07], [0, 3.52, 6.42, 0.07], [0.46, 4.02, 6.5, 0.085], [TOP, 4.82, 6.5, 0.075]]), TOP, { run: 0.62, lead: 0.78, trail: 0.36 });
@@ -44,11 +44,11 @@ const STAB_Y = FIN_Y + MID, STAB_X = 2.3;
 const stabAt = sign => F.sections(sign, [[0.02, 4.72, 6.32, STAB_Y, 0.085], [STAB_X, 5.02, 6.12, STAB_Y + 0.05, 0.075]]);
 const ELEVATOR = { a: 0.3, b: 2.12, frac: () => 0.62 };
 const BRAKE = { z0: 2.35, z1: 3.35, arc: 30 * DEG };
-const RAILS = [3.55, 4.75], GUNS = [0.24, 0.47], GUN_Z = -5.22;
+const RAILS = [3.55, 4.75], GUNS = [0.38, 0.555], GUN_Z = -5.22;
 
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
-  const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 31, cols: far ? 9 : 25, capCols: 9, bias: 1, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 28, cols: far ? 9 : 25, capCols: 9, bias: 1, uvTop: F.uvTop, uvBottom: F.uvBottom });
   const dark = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
   yield;
   if (!far) {
@@ -65,7 +65,7 @@ export function* steps({ far = false } = {}) {
     // ---- the wing in three panels: a flap each side of the nacelle, a long aileron outboard
     const inner = F.wingPanel({ sign: s, at, far, spans: [0.4, 1.4, NAC.x], cut: FLAP });
     const mid = F.wingPanel({ sign: s, at, far, spans: [NAC.x, 3.4, 4.06], cut: FLAP2 });
-    const outer = F.wingPanel({ sign: s, at, far, spans: far ? [4.06, 6.4, TIP_X] : [4.06, 5.2, ...tipSpans(TIP_X, 0.62)], wicks: 2, cut: AILERON });
+    const outer = F.wingPanel({ sign: s, at, far, spans: far ? [4.06, 6.4, TIP_X] : [4.06, 5.2, TIP_X - 0.5, ...tipSpans(TIP_X, 0.62)].sort((a, b) => a - b), wicks: 2, cut: AILERON });
     skin.push(...inner.fixed, ...mid.fixed, ...outer.fixed);
     yield;
     if (!far) {
@@ -85,7 +85,7 @@ export function* steps({ far = false } = {}) {
       // (the corner where it stands on the wing, outboard and inboard, and the long keel that fills the wedge under it)
       skin.push(...K.fillet({ body: pod, at, normal: [0, 1, 0], faces: [1], from: NAC.x, r: 0.2, out: 0.2, to: FLAP2.a - 0.02, ...uv }));
       skin.push(...K.fillet({ body: pod, at: q => at(2 * NAC.x - q), normal: [0, 1, 0], faces: [1], from: NAC.x, r: 0.2, out: 0.2, to: 2 * NAC.x - FLAP.b - 0.02, ...uv }));
-      skin.push(P.keel({ x: cx, y: wingY(NAC.x) + 0.02, rx: 0.25, ry: 0.2, z0: -1.6, z1: 2.05 }));
+      skin.push(P.keel({ x: cx, y: wingY(NAC.x) + 0.02, rx: 0.25, ry: 0.2, z0: -1.6, z1: 1.82 }));
       if (fine) { const sc = scoop({ x: cx, z: -1.15, long: 0.6, wide: 0.085, high: 0.085, skinY: pod.topY, uv: F.up }); skin.push(...sc.skin); dark.push(...sc.dark); }
     }
     yield;
@@ -93,7 +93,7 @@ export function* steps({ far = false } = {}) {
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     yield;
     // ---- the tailplane, through the fin half way up, an elevator on each half and a round plate on its end
-    const st = stabAt(s), t = F.wingPanel({ sign: s, at: st, far, spans: [0.02, 1.2, STAB_X], cut: ELEVATOR });
+    const st = stabAt(s), t = F.wingPanel({ sign: s, at: st, far, spans: [0.02, 1.2, STAB_X], k: 10, cut: ELEVATOR });
     skin.push(...t.fixed, P.endPlate({ x: s * STAB_X, y: STAB_Y + 0.06, z: 5.62, sign: s, far }));
     if (t.moving) { dark.push(...t.dark); F.mover(out, 'elevator' + side, t.moving, t.hinge.origin, t.hinge.axis, { pitch: -22 * DEG, max: 26 * DEG }); }
     if (far) continue;
@@ -101,7 +101,7 @@ export function* steps({ far = false } = {}) {
     const d = P.flankDoor({ body: BODY, sign: s, ...BRAKE });
     dark.push(d.well); F.mover(out, 'brake' + side, d.panel, d.origin, [0, s, 0], { brake: 55 * DEG, max: 58 * DEG });
     // two cannon low on this side of the nose, the three aerials of the wingtip, the rails
-    for (const x of GUNS) dark.push(...K.muzzle({ x: s * x, y: BODY.bottomY(GUN_Z, x) + 0.012, z: GUN_Z - 0.05, r: 0.034, skinY: BODY.bottomY, up: -1, trough: 0.36 }));
+    for (const x of GUNS) { const c = P.cannon(BODY, s * x, GUN_Z); skin.push(...c.skin); dark.push(...c.dark); }
     dark.push(...P.rake(at, s, [5.9, 6.18, 6.46]));
     for (const x of RAILS) { const q = at(x); skin.push(...P.rail(s * x, q.le[1] - q.t * 0.42, q.le[2] + 0.1, q.le[2] + 1.75)); }
     yield;
@@ -110,7 +110,7 @@ export function* steps({ far = false } = {}) {
   // ---- the fin, its rudder in two pieces, above the tailplane and below it
   const FIN = finAt();
   const low = F.fin({ at: FIN, far, single: true, spans: far ? [-0.3, 0.42, MID] : [-0.3, 0, 0.42, 1.0, MID], cut: RUDDER2 });
-  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, ...tipSpans(TOP, 0.62)], wicks: 1, cut: RUDDER });
+  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, TOP - 0.5, ...tipSpans(TOP, 0.62)].sort((a, b) => a - b), wicks: 1, cut: RUDDER });
   skin.push(...low.fixed, ...top.fixed);
   if (!far) {
     dark.push(...low.dark, ...top.dark);
@@ -141,7 +141,7 @@ export function* steps({ far = false } = {}) {
     eye: EYE, head: HEAD, flames: [1, -1].map(s => [s * NAC.x, PIPE.y, PIPE.exit - 0.1]), flameWide: 0.56, podded: NAC.tail,
     wingtipR: [TIP_X - 0.05, tipY, 0.0], wingtipL: [-TIP_X + 0.05, tipY, 0.0],
     lights: { right: [TIP_X, tipY, -0.3], left: [-TIP_X, tipY, -0.3], tail: [0, 0.27, TAIL_Z + 0.16], beacon: [0, BODY.topY(1.7, 0) + 0.04, 1.7] },
-    gun: [GUNS[1], BODY.bottomY(GUN_Z, GUNS[1]), GUN_Z - 0.2],
+    gun: [GUNS[1], BODY.bottomY(GUN_Z, GUNS[1]) - 0.01, GUN_Z - 0.24],
     rails: RAILS.flatMap(x => { const [y, z] = under(x); return [[x, y, z], [-x, y, z]]; }),
   };
   // ---- what the painter goes by
@@ -155,8 +155,8 @@ export function* steps({ far = false } = {}) {
     soot: [[NAC.x, 1.75], [-NAC.x, 1.75]], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.045, 12),
     finish: 'riveted', radome: JOINT, radomeTone: 'pale',
     zones: [
-      { kind: 'steel', on: 'bottom', pts: around(0.36, 0.2, GUN_Z - 0.24, GUN_Z + 0.02) },                                  // a plate of bare steel round the muzzles
-      { kind: 'soot', on: 'bottom', pts: around(0.36, 0.24, GUN_Z - 0.1, -3.4), from: [0.36, GUN_Z - 0.1] },               // the cannon's smoke along the belly
+      { kind: 'steel', on: 'bottom', pts: around(0.467, 0.17, GUN_Z - 0.3, GUN_Z + 0.02) },                                  // a plate of bare steel round the muzzles
+      { kind: 'soot', on: 'bottom', pts: around(0.467, 0.22, GUN_Z - 0.1, -3.4), from: [0.467, GUN_Z - 0.1] },               // the cannon's smoke along the belly
       { kind: 'walk', on: 'top', pts: [[0.95, -1.15], [1.42, -1.1], [1.42, 0.5], [0.95, 0.5]] },
     ],
     vents: [[NAC.x, 0.2, 'bottom', 0.22], [NAC.x + 0.12, 0.9, 'bottom', 0.14], [NAC.x, -0.6, 'top', 0.1], [0.2, 2.0, 'bottom', 0.1], [-0.24, 0.6, 'bottom', 0.08]],      // (oil from the engines' drains)
