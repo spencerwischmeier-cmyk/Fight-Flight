@@ -981,6 +981,8 @@ export function install() {
 
   // ---- the gorge (gorge.js). Its walls need a finer grid than the other islands have, so within CLOSE metres of its middle it is
   // drawn in parts; further off as one coarse mesh. The arches are one more mesh in the same material, and the waterfalls and the mist another.
+  // (an arch or an iceberg stands over the ground the picture of the worn land knows of: the same shader, but lit by its own mesh)
+  const aloft = m => new THREE.ShaderMaterial({ uniforms: { ...m.uniforms, uWornK: { value: 0 } }, defines: m.defines, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, blending: m.blending, blendSrc: m.blendSrc, blendDst: m.blendDst, blendSrcAlpha: m.blendSrcAlpha, blendDstAlpha: m.blendDstAlpha });
   const CLOSE = 9500, cleft = items.find(it => it.isl.kind === 'gorge');
   let gorge = null, air = null;
   if (cleft) {
@@ -990,7 +992,7 @@ export function install() {
     const A = archMesh(), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(A.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(A.nor, 3));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(A.pos.length / 3 * 2).fill(225), 2, true)); g.setIndex(A.idx); g.computeBoundingSphere();
-    cleft.arch = solidMesh('arches'); cleft.arch.geometry = g;
+    cleft.arch = solidMesh('arches'); cleft.arch.geometry = g; cleft.arch.material = aloft(cleft.mesh.material);
     const W = airMesh(here), w = new THREE.BufferGeometry();
     w.setAttribute('position', new THREE.BufferAttribute(new Float32Array(W.pos), 3)); w.setAttribute('air', new THREE.BufferAttribute(new Float32Array(W.air), 4)); w.setIndex(W.idx); w.computeBoundingSphere();
     air = new THREE.Mesh(w, new THREE.ShaderMaterial({ uniforms: { ...shared, uFade: cleft.fade }, vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false,
@@ -1019,7 +1021,7 @@ export function install() {
     const speck = (size, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); if (!extra) { g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(6), 2, true)); g.setAttribute('aIce', new THREE.BufferAttribute(new Uint8Array(3), 1, true)); } return g; };
     const thing = (name, material, geometry) => { const m = new THREE.Mesh(geometry, material); m.name = name; m.visible = false; jet.scene.add(m); return m; };
     frost.mesh.geometry = speck(); frost.lazy = true; splitUp(frost, 'north', () => speck());
-    const bergs = thing('icebergs', mat, speck()), floes = { value: null };
+    const bergs = thing('icebergs', aloft(mat), speck()), floes = { value: null };
     const drift = thing('drift ice', new THREE.ShaderMaterial({ uniforms: { ...shared, uFade: frost.fade, uFloes: floes }, vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), speck(0, true));
     const plates = new Uint8Array(256 * 256 * 2), depthAt = (x, z) => isl.h[Math.round(Math.min(isl.n, Math.max(0, (z + isl.radius) / isl.cell))) * (isl.n + 1) + Math.round(Math.min(isl.n, Math.max(0, (x + isl.radius) / isl.cell)))];      // (heightAt says 0 for all water)
