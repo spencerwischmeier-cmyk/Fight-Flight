@@ -51,6 +51,9 @@ def render(hdr, G, seed=1):
     c = c + bloom(hdr, G['lo'], G['hi'], G['weights'], G['finest']) * G['bloom']
     y, x = np.mgrid[0:h, 0:w]; q = np.hypot((x + .5) / w - .5, ((y + .5) / h - .5) * h / w)[..., None]
     c = c * (1 + (G['corner'] - 1) * smooth(.25, .78, q))
+    if G.get('meter'):      # (the iris, round 15: PROBE_FRAG in jet.js, settled)
+        t = [(1.5 - np.hypot((i + .5) / 5 - .5, ((j + .5) / 4 - .5) * 1.4), float(hdr[int((1 - (j + .5) / 4) * h), int((i + .5) / 5 * w)] @ L)) for j in range(4) for i in range(5)]
+        t = [(a, np.log2(np.clip(b / G['meter'], .05, 6))) for a, b in t if b > 1e-4]; iris = float(np.clip(2 ** (-.34 * sum(a * b for a, b in t) / max(sum(a for a, _ in t), 1e-6)), .76, 1.36)); c = c * iris; G['iris'] = iris
     c = c * G['exposure']; l = (c @ L)[..., None]; c = np.where(l > 3, c * (3 + (l - 3) / (1 + (l - 3) / 11)) / np.maximum(l, 1e-6), c)      # (the shoulder, round 15)
     c = c @ TO2020.T @ INSET.T
     c = np.clip((np.log2(np.maximum(c, 1e-10)) + 12.47393) / 16.5, 0, 1)
@@ -78,7 +81,7 @@ if __name__ == '__main__':
     for n in names:
         hdr = load(folder, n); row = []
         for s in sets:
-            G = SETS[s]; G = {**G, **G.get('seats' if n.endswith('-seat') and 'seats' in G else 'skies', {}).get(n.split('-')[0], {})}
+            G = SETS[s]; G = {**G, **G.get('seats' if n.endswith('-seat') and 'seats' in G else 'runs' if '-run' in n and 'runs' in G else 'skies', {}).get(n.split('-')[0], {})}      # (a name like dusk-seat or dusk-run: the grade from the seat, or over the runway)
             im = Image.fromarray(render(hdr, G)); im = im.resize((W, round(W * im.height / im.width)), Image.LANCZOS)
             ImageDraw.Draw(im).text((4, 2), f'{n} {s}', fill=(255, 255, 0)); row.append(np.asarray(im))
         rows.append(np.hstack(row))

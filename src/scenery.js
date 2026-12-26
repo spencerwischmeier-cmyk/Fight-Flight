@@ -1374,7 +1374,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shadeLand(name);
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
-    if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged());
+    if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged(undefined, name));
     if (env) jet.scene.environment = jet.skyEnv = env;
     jet.scene.environmentIntensity = p.env;
     melt.end();                                           // (the blend of two reflections a slow change was using)
@@ -1436,7 +1436,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const mirrorOf = name => {
     if (envFor.get(name) || !jet.skyChanged || change.k > 0) return;
     const now = sky, had = jet.scene.environment;
-    atmo.use(name, skies[name]); envFor.set(name, jet.skyChanged(skies[name].water)); atmo.use(now, skies[now]); if (had) jet.scene.environment = had;
+    atmo.use(name, skies[name]); envFor.set(name, jet.skyChanged(skies[name].water, name)); atmo.use(now, skies[now]); if (had) jet.scene.environment = had;
     hours.again();
   };
   // The hills' shadows on one thing (an island, everything built, a town), k of the way to the sky's later hour

@@ -195,8 +195,11 @@ let skyBall = null;                          // (and the sky it is shown, for th
 const restBlur = it => { it._pingPongRenderTarget?.dispose(); };      // (its working picture, 6 MB, is not kept between times)
 const pmremFor = renderer => (pmremKept?.for === renderer ? pmremKept.it : (pmremKept = { for: renderer, it: new THREE.PMREMGenerator(renderer) }).it);
 
-// The sky as the jet's paint and canopy see it, for reflections.
-function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085]) {
+// The sky as the jet's paint and canopy see it, for reflections. `cloudy`: how much of it is cloud (src/grade.js). It used to be bare blue under every sky,
+// so whatever the sun did not reach was navy: in truth half the light in an aircraft's shade at noon comes from sunlit cloud all round it, white, and at sunset
+// from the pink ones across the sky. So there are heaps in it, lit from the sun's side, grey underneath: the paint's shade is grey with a little blue in
+// it, and what the polish and the canopy mirror has a shape.
+function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085], cloudy = 0.2) {
   const scene = new THREE.Scene();
   const a = atmo.ambSky, e = atmo.sunIrradiance(2.6);
   // the sea as it is really drawn (the light out of the water: `body` in ocean(), shaders.js), so that what lights the belly is what lies under it.
@@ -205,10 +208,12 @@ function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085]) {
   const sea = new THREE.Vector3(...w.map((v, i) => v * (a[i] * (2.6 + 1.8 * low) + e[i] * (0.10 - 0.09 * low + 0.45 * up))));
   const mat = skyBall ??= new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSea: { value: sea } },
+    uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSea: { value: sea }, uCloudy: { value: 0 }, uCloudSun: { value: new THREE.Vector3() }, uCloudAmb: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) } },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: /* glsl */`
-      uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uSea; varying vec3 vDir;
+      uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uSea, uCloudSun, uCloudAmb, uSunDir; uniform float uCloudy; varying vec3 vDir;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float lump(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
       vec3 skyLut(vec3 d) {
         float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
         vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -224,6 +229,11 @@ function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085]) {
           float graze = pow(1.0 + d.y, 6.0);
           c = mix(uSea + up * (0.03 + 0.5 * graze), hz, graze * 0.85);
         }
+        if (d.y > 0.0) {                                     // the heaps: on one level, so they crowd together toward the horizon and are gone in its haze
+          vec2 q = d.xz / (d.y + 0.16) * 1.7; float n = 0.55 * lump(q) + 0.28 * lump(q * 2.3 + 7.1) + 0.17 * lump(q * 5.1 + 3.7);
+          float there = smoothstep(0.0, 0.10, n - 0.70 + 0.62 * uCloudy) * step(0.001, uCloudy) * smoothstep(0.03, 0.16, d.y), front = 0.5 - 0.5 * dot(d, uSunDir);
+          c = mix(c, uCloudSun * mix(0.30, 1.0, front) * mix(1.0, 0.45, smoothstep(0.25, 0.9, d.y)) + uCloudAmb, 0.9 * there);
+        }
         // (a deep blue sky in paint with nothing but sky to reflect turned every shaded side navy: a grey aircraft's shade
         // is grey with a little blue in it, so only what is bluer than white is drawn back toward grey)
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -232,6 +242,7 @@ function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085]) {
       }`,
   });
   mat.uniforms.uSkyLut.value = atmo.texture; mat.uniforms.uSunAz.value = atmo.sunAz; mat.uniforms.uSea.value = sea;
+  { const u = mat.uniforms, k = 0.2546 * (0.15 + 0.35 * THREE.MathUtils.smoothstep(up, 0.05, 0.5)); u.uCloudy.value = cloudy; u.uSunDir.value.copy(atmo.sunDir); u.uCloudSun.value.set(e[0] * k, e[1] * k, e[2] * k); u.uCloudAmb.value.set(a[0], a[1], a[2]).multiplyScalar(2); }      // (measured off the game's own clouds: a low sun reaches them through a great deal of air and through each other)
   const ball = new THREE.SphereGeometry(50, 48, 24);
   scene.add(new THREE.Mesh(ball, mat));
   const pmrem = pmremFor(renderer);
@@ -1577,8 +1588,8 @@ export class Jet {
   // The sky has changed (scenery.js, setSky): paint the jets' reflections again from the new one.
   // (in the showroom the studio's own reflections stay on; the sky's are kept for when it closes)
   // (`water`: the colour of that sky's sea, which lights the belly)
-  skyChanged(water = this.sky.water) {
-    this.skyEnv = makeEnvironment(this.renderer, this.atmo, water);
+  skyChanged(water = this.sky.water, name = game.scenery?.sky) {
+    this.skyEnv = makeEnvironment(this.renderer, this.atmo, water, gradeFor(name).cloudy);
     if (!this.studio) this.scene.environment = this.skyEnv;
     return this.skyEnv;
   }
