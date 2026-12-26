@@ -157,7 +157,7 @@ export function* steps({ far = false } = {}) {
       skin.push(...K.pylon({ x: s * 3.35, y: wingY(3.35) - 0.03, z0: 2.95, z1: 4.2, drop: 0.26, uv: uvBottom }), ...K.pylon({ x: s * 1.85, y: wingY(1.85) - 0.04, z0: 1.55, z1: 3.0, drop: 0.3, uv: uvBottom }));
       for (const [x, back] of [[1.72, 0.74], [3.62, 0.54]]) skin.push(K.fairing({ x: s * x, z0: TE(x) - back - 0.95, z1: TE(x) - back, rx: 0.055, ry: 0.075, skinY: wingSkin(-1), up: -1, uv: uvBottom, n: 6, rows: 6 }));
       // a light strip along the nose
-      lights.push(K.bodyStrip(k => [-5.75, -5.4, -5.05, -4.7].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; }), 0.8, 0.95));
+      lights.push(K.bodyStrip(k => [-5.6, -5.37, -5.13, -4.9].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; }), 0.86, 0.95));
       // a strake under the engine
       const sn = [s * Math.cos(STRAKE.cant), Math.sin(STRAKE.cant), 0];
       skin.push(...K.flyingSurface({ at: strakeAt(s), spans: [-0.12, 0.12, ...tipSpans(STRAKE.h, 0.12)], normal: sn, K: 8, uvUp: bottom, uvDown: bottom }).fixed);
