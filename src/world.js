@@ -197,6 +197,8 @@ export class World {
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
+      // (washed air after rain, or noon's, takes less of a far cloud than dusk's dust does)
+      this.clear = 0.6 + 0.4 * Math.min(look.mie ?? 1.6, 1.6) / 1.6; if (!this.murk) c.uHazeK.value = this.clear / 42000;
       if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
     }
     const e = a.sunIrradiance(3.4);
@@ -293,7 +295,7 @@ export class World {
     if (!k && !this.murk) return;
     this.murk = k;
     const more = 1.5e-3 * k, here = more * Math.exp(-Math.max(0, y) / 1300), h = this.atmo.ambHorizon;
-    this.haze.value = 4.6e-5 + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = 1 / 42000 + 0.8 * here;
+    this.haze.value = 4.6e-5 + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = (this.clear ?? 1) / 42000 + 0.8 * here;
   }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.

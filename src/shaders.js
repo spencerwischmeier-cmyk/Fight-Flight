@@ -146,7 +146,7 @@ uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, 
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 ` + MOMENT_CLOUD + /* glsl */`
 const float MAX_DIST = 52000.0;       // (what is further is haze: the fade begins at three quarters of it)
-const float FOLD = 0.62;
+const float FOLD = 0.70;
 const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
 #ifndef LIGHT_HOLD
@@ -278,7 +278,7 @@ void main() {
       if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
       float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * dt));
       float wgt = T * (1.0 - Tr);
-      S += wgt * L; wsum += wgt; dsum += wgt * t; fsum += wgt * exp(-t * uHazeK * (1.0 + t / 36000.0)); if (first < 0.0) first = t;
+      S += wgt * L; wsum += wgt; dsum += wgt * t; fsum += wgt * exp(-t * uHazeK * (1.0 + t / 44000.0)); if (first < 0.0) first = t;
       T *= Tr;
       grow = 1.0; seek = back = 0.0;
       t += dt;

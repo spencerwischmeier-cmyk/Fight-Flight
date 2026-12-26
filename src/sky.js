@@ -127,7 +127,7 @@ export const SKIES = {
     trails: 0.7, ice: 0,
     veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
     water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0],
-    cloudSun: 1.9, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
+    cloudSun: 2.4, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
     cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.2, billow: 0.9, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
     lamps: 0.45,
   },
