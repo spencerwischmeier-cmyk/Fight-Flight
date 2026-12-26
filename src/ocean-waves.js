@@ -34,7 +34,7 @@ function unfold(re, im) {
   for (let x = 0; x < N; x++) line(x, N);
 }
 
-// r, g: slope along the wind and across it (0.25 on average, packed as 0.5 + 0.5 s); b: height; a: foam, 0 clear water to 1 a crest just breaking.
+// r, g: slope along the wind and across it (0.25 on average, packed as 0.5 + 0.5 s); b: height; a: foam (its root), 0 clear water to 1 a crest just breaking.
 // The wind blows along +x of the square.
 export function waveField(seed = 11) {
   const rnd = dice(seed), M = N - 1, re = new Float32Array(N * N), im = new Float32Array(N * N), re2 = new Float32Array(N * N), im2 = new Float32Array(N * N);
@@ -120,7 +120,7 @@ export function makeWaves(seed = 11) {
     data[o] = byte(0.5 + 0.5 * k * (at(x + 1, y) - at(x - 1, y)));
     data[o + 1] = byte(0.5 + 0.5 * k * (at(x, y + 1) - at(x, y - 1)));
     data[o + 2] = byte(0.5 + hk * at(x, y));
-    data[o + 3] = byte(foam[y * N + x]);
+    data[o + 3] = byte(Math.sqrt(foam[y * N + x]));          // (the root: old thin foam keeps its shades)
   }
   const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

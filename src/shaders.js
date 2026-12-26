@@ -419,6 +419,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // are seen as where they are not. (A square only a few dozen pixels wide reads as cloth: each fades before that, and is then not looked up)
   vec3 lod = log2(max(mid * 512.0 / TILE, vec3(1e-3))), away = 1.0 - smoothstep(vec3(2.5, 2.8, 3.2), vec3(5.0, 5.3, 6.4), lod);
   vec3 steep = mix(vec3(0.36, 0.30, 0.085), vec3(0.50, 0.52, 0.27), g) * vec3(1.0 + 0.38 * wind, (0.62 + 0.76 * lane.g) * (1.0 + 0.2 * wind), 0.35 + 1.3 * wd.z) * uSea;
+  steep.z += (0.075 - 0.03 * g) * uSea * smoothstep(2.6, 5.0, lod.y);               // (far off the biggest square carries the wind's waves too: it holds waves of 8 m and up)
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
   float var = (0.0020 + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
@@ -431,12 +432,17 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float hgt = dot(tall, vec3(0.6, 1.0, 0.45)) / (0.5 + 1.0 * g);                                   // about -1 to 1: where in its wave this bit of water is
 
   // foam: where the texture says waves broke, and the more of it the harder it blows; it gathers on the backs of the swell
-  float bare = mix(0.56 - 0.16 * wind, 0.20 - 0.05 * wind, g) - 0.35 * (wc.z - 0.5) - 0.10 * (uSea - 1.0);
-  float foam = mix(smoothstep(bare, bare + 0.20, wb.a + 0.24 * (wf.z - 0.5)) + 0.35 * g * smoothstep(bare + 0.12, bare + 0.4, wf.a), mix(0.0035 * (1.0 + wind), 0.075, g), smoothstep(2.4, 4.6, lod.y));
+  float bare = mix(0.66 - 0.14 * wind, 0.33 - 0.06 * wind, g) - 0.42 * (wc.z - 0.5) - 0.30 * (uSea - 1.0);
+  float foam = smoothstep(bare, bare + 0.26, wb.a + 0.30 * (wf.z - 0.5)) + 0.6 * g * smoothstep(0.42, 0.75, wf.a + 0.4 * (wb.z - 0.5));
+  if (g > 0.0) {                                // a gale draws old foam out into long threads down the wind
+    float thread = textureLod(uNoise, vec2(dot(P, vec2(172.0, 74.0)), dot(P, vec2(-1100.0, 2560.0))) * INV_SEA, max(log2(max(mid * 11.0, 1e-3)), 0.0)).g;
+    foam = max(foam, g * 0.62 * smoothstep(0.56, 0.72, thread + 0.35 * (wb.a - 0.15) + 0.12 * (wf.z - 0.5)));
+  }
+  foam = mix(foam, mix(0.006 * (1.0 + wind), 0.09, g) * (1.0 + 1.6 * (wc.z - 0.5)), smoothstep(2.8, 5.0, lod.y));
 
   // a face turned away from the eye is hidden behind its own crest: what is seen is only what leans this way
   vec3 V = -rd, L = uSunDir;
-  float lean = dot(slope, look) + low, seen = 0.5 * (lean + sqrt(lean * lean + 0.004 + 0.25 * low * low));
+  float lean = dot(slope, look) + low, least = 0.03 + 0.09 * g, seen = least + 0.5 * (lean - least + sqrt((lean - least) * (lean - least) + 0.006 + 0.02 * g + 0.25 * low * low));
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   slope += look * (seen - lean);
   vec3 Ns = normalize(vec3(-slope.x, 1.0, -slope.y));
@@ -481,11 +487,11 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // (a sun low on the horizon glances off and hardly gets in: its red light in green water is what made the near sea olive at dusk.
   // What is left then is the sky's own light, deep blue going to violet)
   float dusk = 1.0 - smoothstep(0.02, 0.30, L.y);
-  vec3 body = uWater * mix(vec3(1.0), vec3(1.75, 0.74, 1.02), dusk) * (uAmbSky * (2.6 + 1.8 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.5 * max(L.y, 0.0)));
-  body *= (1.0 - 0.17 * wind) * clamp(1.0 + 0.30 * hgt - 1.1 * dot(slope, uSunAz) * (1.0 - g), 0.55, 1.6);
+  vec3 body = uWater * mix(vec3(1.0), vec3(1.75, 0.74, 1.02), dusk) * (uAmbSky * (2.6 + 1.8 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
+  body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - 1.3 * dot(slope, uSunAz) * (1.0 - 0.6 * g), 0.55, 1.6);          // (a gale fills it with air: paler)
   // light through the thin of a crest, green, when the sun is behind it
-  float thin = saturate(0.25 + 0.75 * hgt) * saturate(0.4 + 2.2 * dot(slope, look));
-  body += vec3(0.002, 0.040, 0.032) * (1.0 - 0.85 * dusk) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 3.0) * thin;
+  float thin = smoothstep(0.1, 1.2, hgt) * saturate(0.2 + 2.4 * dot(slope, look)) * (1.0 - smoothstep(1.0, 4.0, lod.x));
+  body += vec3(0.001, 0.024, 0.021) * (1.0 - 0.85 * dusk) * uSunE * sunVis * pow(saturate(dot(rd, L) * 0.5 + 0.5), 3.0) * thin;
 
   vec3 col = mix(body, skyR, Fs) + spec;
 
