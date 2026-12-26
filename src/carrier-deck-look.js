@@ -23,6 +23,8 @@ vec3 skyLut(vec3 d) {
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 // the sun's glint on something this rough, and how much of the sky it gives back at this slant
 float glint(vec3 N, vec3 V, float r) { vec3 H = normalize(V + uSunDir); float a = r * r, nh = max(dot(N, H), 0.0), d = nh * nh * (a * a - 1.0) + 1.0, nl = max(dot(N, uSunDir), 0.0), nv = max(dot(N, V), 0.05), k = a * 0.5; return a * a / (3.1416 * d * d) * nl / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)) * 0.05; }
+// how much of a block hides the way r from o: none to all of it over a hand's breadth at its edges, so that no edge is a stair
+float stands(vec3 o, vec3 r, vec3 lo, vec3 hi) { vec3 a = (lo - o) / r, b = (hi - o) / r, m = min(a, b), n = max(a, b); float t0 = max(max(m.x, m.y), m.z), t1 = min(min(n.x, n.y), n.z); return clamp((t1 - max(t0, 0.0)) * 0.7, 0.0, 1.0); }
 float slant(float nv, float r, float f0) { return f0 + (max(1.0 - r, f0) - f0) * pow(clamp(1.0 - nv, 0.0, 1.0), 5.0); }
 uniform float uHazeB; ${AIR_GLSL}vec3 hazed(vec3 col) {
   float dist = length(vW - cameraPosition); vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
@@ -46,7 +48,7 @@ attribute vec2 aEdge; varying vec3 vShip, vW; varying vec2 vEdge;
 void main() { vShip = position; vEdge = aEdge; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 export const SKIN_FRAG = /* glsl */`${PARS}
-uniform sampler2D uPhoto; uniform float uHas; uniform vec4 uJet; uniform vec3 uJetSize;
+uniform sampler2D uPhoto; uniform mat3 uTurn; uniform vec4 uTow, uWingAt; uniform vec2 uHinge; uniform float uHas; uniform vec4 uJet; uniform vec3 uJetSize;
 varying vec2 vEdge;
 #define BAR(d, h, w) (clamp(((h) - abs(d)) / (w) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * (h) / (w)))
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -153,7 +155,7 @@ void main() {
   base = mix(base, vec3(0.003), lift);
   // ---- water: a film everywhere, standing in the low places
   float pool = uWet * smoothstep(0.50, 0.60, 0.55 * nA.g + 0.3 * mid + 0.15 * nA.b + 0.10 * uWet), film = uWet * (0.55 + 0.45 * mid);
-  base *= mix(1.0, 0.45, film); rough = mix(mix(rough, 0.36, film), 0.05, pool);
+  base *= mix(1.0, 0.56, film); rough = mix(mix(rough, 0.36, film), 0.05, pool);
   // ---- light
   vec3 bump = (vec3(nC.r - 0.5, 0.0, nC.a - 0.5) * 0.55) * clamp(1.0 - px * 6.0, 0.0, 1.0) + vec3(nB.a - 0.5, 0.0, nB.b - 0.5) * 0.10;
   if (uWet > 0.0) bump += pool * vec3(sin(dot(p, vec2(5.0, 2.0)) + uTime * 5.0), 0.0, sin(dot(p, vec2(-3.0, 6.0)) - uTime * 6.0)) * 0.012;
@@ -168,8 +170,18 @@ void main() {
       float d = min(body_, min(wing, tail)), k = clamp(0.5 - d / soft, 0.0, 1.0); if (i == 0) sun *= 1.0 - k; else open *= 1.0 - 0.75 * k * exp(-uJet.y * 0.16);
     }
   }
+  // the wings that open and fold (the sheet of shadows holds what stands still): each a tapered plate on its hinge, asked for along the way to the sun
+  { vec2 o = p - uWingAt.xz; if (dot(o, o) < 1200.0 && uSunShip.y > 0.03) {
+    float c = cos(uWingAt.w), s = sin(uWingAt.w), a = uTow.w + 0.1, ca = cos(a), sa = sin(a); vec2 q = vec2(o.x * c - o.y * s, o.x * s + o.y * c), S = vec2(uSunShip.x * c - uSunShip.z * s, uSunShip.x * s + uSunShip.z * c) / uSunShip.y;
+    for (float i = -1.0; i < 2.0; i += 2.0) { float at = (i * uHinge.x - q.x - S.x * uHinge.y) / (S.x * sa - i * ca + 1e-4), h = uHinge.y + at * sa, z = q.y + S.y * h, d = max(max(-at, at - 3.45), max(0.66 * at - 0.55 - z, z - 3.12)); sun *= 1.0 - clamp(0.5 - d / (0.06 + 0.03 * max(h, 0.0) * length(S)), 0.0, 1.0); }
+  } }
   float fr = slant(nv, rough * 0.8, mix(0.035, 0.05, uWet));
   vec3 R = reflect(-V, N); R.y = abs(R.y); vec3 sky = skyLut(normalize(R + vec3(0.0, 0.35 * rough, 0.0)));
+  if (uWet > 0.05 && p.x > -45.0) {          // the island stands in the wet plates, upside down: three blocks of it, sharp in a pool, drawn out toward the eye in the film
+    vec3 r = R * uTurn, o = vec3(p.x, 0.0, p.y); r.y *= 1.0 - 0.45 * film * (1.0 - pool); r.xz += (vec2(nC.r, nB.b) - 0.5) * mix(0.10, 0.02, pool);
+    float hid = max(max(stands(o, r, vec3(21.7, 0.0, 4.0), vec3(31.7, 11.6, 50.0)), stands(o, r, vec3(21.7, 11.6, 7.0), vec3(30.7, 23.0, 23.0))), stands(o, r, vec3(25.0, 11.6, 27.0), vec3(33.0, 25.5, 39.0)));
+    sky = mix(sky, 0.24 * (1.3 * uAmb + uSunE * 0.3183 * max(-uSunShip.x, 0.0)), 0.92 * hid * mix(0.6 * film, 1.0, pool));
+  }
   vec3 col = base * (uSunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + 1.5 * uAmb * open) + sky * fr * open * (1.0 - 0.42 * rough) * (1.0 - 0.42 * pool) + uSunE * sun * glint(N, V, max(rough, 0.07)) * mix(0.5, 1.0, uWet);
   // lamps: what they light, themselves let into the deck, and their long reflections when it is wet
   vec3 lamp = lamplight(vec3(p.x, ${f(DECK.y)}, p.y), N); col += base * lamp * 3.2 + lamp * fr * (0.05 + 0.12 * uWet);
@@ -216,7 +228,7 @@ void main() {
     float a = 0.16 + go * 0.55 * sin(beat), bank = 0.45 * cos(t * 1.9 + id), yaw = -0.6 * cos(t * 1.9 + id), w = abs(p.x); p.y += w * a - max(w - 0.4, 0.0) * (0.35 + 0.5 * a + 0.4 * go * cos(beat)); n.x -= sign(p.x) * a;
     float c = cos(bank), s = sin(bank); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); c = cos(yaw); s = sin(yaw); p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s);
     vec3 at = vec3(17.0 * sin(t * 1.9 + id) + 12.0 * sin(t * 0.7 + id * 2.3), 13.0 + 7.0 * sin(t * 1.3 + id * 0.9) + 0.25 * go * sin(beat - 1.2), 176.0 + 3.0 * id + 14.0 * sin(t * 1.1 + id * 1.9)); float away = length((modelMatrix * vec4(at, 1.0)).xyz - cameraPosition);
-    p = at + p * (1.0 - smoothstep(620.0, 700.0, away)) * step(uWet, 0.4) * step(uLights, 0.9);
+    p = at + p * 1.35 * (1.0 - smoothstep(620.0, 700.0, away)) * step(uWet, 0.4) * step(uLights, 0.9);
   } else if (p.y > 500.0) {          // what is under tow, and the wings that open and fold (src/carrier-deck-shape.js: TOWED, WINGS)
     vec4 at; if (p.y > 1500.0) { float sd = sign(p.x), c = cos(uTow.w), s = sin(uTow.w); vec2 h = vec2(p.x * sd, p.y - 2000.0) - uHinge; p.xy = vec2(sd * (uHinge.x + h.x * c - h.y * s), uHinge.y + h.x * s + h.y * c); n.xy = vec2(sd * (n.x * sd * c - n.y * s), n.x * sd * s + n.y * c); at = uWingAt; } else { p.y -= 1000.0; at = vec4(uTow.x, 0.0, uTow.y, uTow.z); }
     float c = cos(at.w), s = sin(at.w); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + at.xyz; n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
