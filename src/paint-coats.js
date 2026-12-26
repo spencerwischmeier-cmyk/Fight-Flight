@@ -180,6 +180,7 @@ export function* coatLayers(g, where, scheme, P) {
   const twice = layers.flatMap(L => { if (!L.m) return [L]; const k = 0.4 * L.m; return [L, /^(patches|fade|dust|back|belly|panels|sheets)$/.test(L.kind) ? { ...L, a: (L.a ?? 1) * k, col: '#000000', cols: ['#000000'], out: true, bold: true } : { ...L, col: `rgba(0,0,0,${k.toFixed(3)})`, out: true }]; });
   for (const L of twice) {
     if (!(L.on ?? 'top fin').includes(where)) continue;
+    if (where !== 'top' && (L.kind === 'belly' || L.kind === 'glare')) continue;          // (before the pen turns into an eraser: left behind so, it cut the Pennant's numbers and checks out of its fin)
     const a = L.a ?? 1, q = L.seed ?? 1;
     g.globalCompositeOperation = L.out ? 'destination-out' : 'source-over';
     if (L.kind === 'patches') {
@@ -195,7 +196,6 @@ export function* coatLayers(g, where, scheme, P) {
       if (fin) mist(CELL, L.col, (z, h) => a * step(L.fin ? L.fin - e : 2, L.fin ? L.fin + e : 3, h / F.top));
       else mist(0.05, L.col, (x, z) => { const w = half(z); return a * step(L.w + e, L.w - e, (Math.abs(x) + (field(x * 1.2 + 9, z * 0.8 + 9, q) - 0.5) * 0.05) / w); });
     } else if (L.kind === 'belly') {
-      if (where !== 'top') continue;
       // (ahead of the wing's root and behind it only: where the wing grows out of the body there is no flank)
       const z0 = S.root - (L.gap ?? 0.15), z1 = Math.max(S.back, W[3][1]) + 0.3, e = L.soft ?? 0.045;
       mist(0.05, L.col, (x, z) => { const w = half(z), r = Math.abs(x) / w; if (r > 1.25) return 0; const clear = z < z0 ? step(0, 0.9, z0 - z) : z > z1 && L.aft !== false ? step(0, 0.7, z - z1) : 0;
@@ -208,7 +208,6 @@ export function* coatLayers(g, where, scheme, P) {
       else for (const s of [1, -1]) g.fillRect(s > 0 ? S.span - L.w : -S.span - 1, -11, L.w + 1, 22);
     } else if (L.kind === 'nose') { g.fillStyle = L.col; g.fillRect(-2, S.nose - 0.5, 4, 0.5 + L.to); }
     else if (L.kind === 'glare') {
-      if (where !== 'top') continue;
       const z1 = glassAt(P) + 0.25, z0 = Math.max(S.nose + 0.75, z1 - 2.6), w0 = Math.min(0.2, half(z0) * 0.5), w1 = Math.min(0.42, half(z1) * 0.55);
       g.fillStyle = L.col ?? '#2b2e30'; g.globalAlpha = 0.94; path(g, [[-w0 * 0.55, z0], [w0 * 0.55, z0], [w0, z0 + 0.16], [w1, z1], [-w1, z1], [-w0, z0 + 0.16]]); g.fill(); g.globalAlpha = 1;
     } else if (L.kind === 'canards') { if (P.STAB && P.STAB[0][1] < 0) for (const l of [P.STAB, flip(P.STAB)]) { g.fillStyle = L.col; path(g, l); g.fill(); } }
