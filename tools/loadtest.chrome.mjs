@@ -4,6 +4,7 @@
 // Two times are given for the script: by the clock, and the processor's own time on the page's main thread, which a busy machine does not
 // stretch: compare by that one. The page is followed by looking at it, not by waiting for the browser's "loaded" (with the scripts in two
 // waves that came after the first pictures, half a minute of drawing without a graphics chip on a busy machine, and the test gave up).
+// (Round 15: with more than 200 scripts on the list Chrome's own slowing of the network stops dead here, 41 of 235 come. tools/loadscripts.chrome.mjs times the scripts; this one needs mending the same way.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/loadtest.chrome.mjs [folder of the game, this one unless said] [name] [title: stop at the title]
 import puppeteer from 'puppeteer-core';
 import http2 from 'node:http2';

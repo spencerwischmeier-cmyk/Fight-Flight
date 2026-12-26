@@ -3,6 +3,7 @@
 //   node tools/pixelcost.mjs [root=<your worktree>] [views=fight,noon,low,field,sea,dusksea,storm,clouds] [only=<part of a name>] [with=start (what it was when round 15 began), or another copy of the game] [json=<file>]
 // The columns: `share` how much of the picture it colours (1.00: all of it; more where it lies over itself), `looks` and `sums` for each point it colours, `worst` the sums of its dearest
 // points, `of the picture` its looks and sums spread over the whole picture: that column is what a frame pays, and it is what must not grow.
+// The last pass is counted with its tone table (src/tone-table.js), as the game draws it; SUMS=1 counts it without.
 // `most` is the shader with every branch taken. The clouds are counted per point of THEIR picture, a ninth or a sixteenth of the points: divide.
 //   node tools/pixelcost.mjs [root=...] views=field hot=Harrow     where in that shader it really goes: its statements by what they cost over all the points of this view (a look counted as 30 sums)
 //   node tools/pixelcost.mjs [root=...] dear=FINAL_FRAG [from=src/shaders.js]     the dearest statements of one shader, each once (a function is listed once, however often it is called)
@@ -27,7 +28,7 @@ function countingShader(text, only = null) {
   return { text: `${at}${early}precision highp float;\nlayout(location = 0) out highp vec4 _out; highp vec3 _c;\n${s}\nvoid main() { _c = vec3(0.0); _main(); _out = vec4(_c, 1.0); }\n`, most: r.most, unknown: r.unknown, list: r.list };
 }
 if (process.argv[2] === '--write') {
-  const all = JSON.parse(fs.readFileSync(0, 'utf8')).map(t => { try { return countingShader(cutTable(t)?.frag ?? t); } catch (e) { return { error: String(e.message).slice(0, 300) }; } });
+  const all = JSON.parse(fs.readFileSync(0, 'utf8')).map(t => { try { return countingShader((process.env.SUMS ? null : cutTable(t))?.frag ?? t); } catch (e) { return { error: String(e.message).slice(0, 300) }; } });
   fs.writeSync(1, JSON.stringify(all)); process.exit(0);
 }
 
@@ -74,12 +75,13 @@ const env = { ...process.env, ...(arg.hot ? { HOT: arg.hot } : {}), PATH: bin + 
 async function count(root) {
   root = path.resolve(root); const all = {};
   const names = want.filter(n => VIEWS[n]), views = names.map(n => ({ ...VIEWS[n] }));
-  if (views.length) {
-    const r = spawnSync('node', [path.join(root, 'tools/sceneryview.mjs'), path.join(tmp, 'x.png'), JSON.stringify(views)], { encoding: 'utf8', env, cwd: root, maxBuffer: 1 << 26 });
-    const got = r.stdout.split('\n').filter(l => l.startsWith('PIXELS ')).map(l => JSON.parse(l.slice(7)));
-    if (got.length !== views.length) console.log(`(${got.length} of ${views.length} views counted)`, (r.stdout.replace(/^PIXELS.*$/gm, '') + r.stderr).slice(-1500));
-    for (const l of r.stdout.split('\n')) if (l.startsWith('HOT ')) console.log(l.slice(4));
-    got.forEach((g, i) => { all[names[i]] = { all: g.all, rows: g.rows }; });
+  // (each view in a run of its own: what one leaves behind, the time and the field built, would change the next)
+  for (const [i, v] of views.entries()) {
+    const r = spawnSync('node', [path.join(root, 'tools/sceneryview.mjs'), path.join(tmp, 'x.png'), JSON.stringify([v])], { encoding: 'utf8', env, cwd: root, maxBuffer: 1 << 26 });
+    const got = r.stdout.split('\n').filter(l => l.startsWith('PIXELS ')).map(l => JSON.parse(l.slice(7)))[0];
+    if (!got) { console.log(`(${names[i]} not counted)`, (r.stdout + r.stderr).slice(-1500)); continue; }
+    for (const l of r.stdout.split('\n')) if (l.startsWith('HOT ')) console.log(l.slice(4).replace('view 0', names[i]));
+    all[names[i]] = { all: got.all, rows: got.rows };
   }
   if (want.includes('clouds')) {
     // tools/skysoft.mjs takes any copy of shaders.js: it gets one whose passes count themselves
