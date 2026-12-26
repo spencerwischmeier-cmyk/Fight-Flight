@@ -17,6 +17,18 @@ come the same places hold plain round balls.
 | 512 to 767 | two tongues of flame (b: how hot), two jets of thrown water |
 | 768 to 895, 896 to 1023 | two ropes of smoke that repeat along their length: fresh, and old and broken |
 
+`art/boil.webp` (33 KB; 1.4 MB on the card; `python3 tools/bakeboil.py`, `tools/bakeboil.c`) is the face of one great body of smoke, a square that repeats both ways: r, g which way the light leans, b how
+bright (dark in the creases), a how far it stands out. `src/boil-picture.js` fetches it (`BOIL`) and mends its edges (`heal`: the file's packing blurs one grey page into the next, and the seam was a dark line).
+
+## One body of smoke (`src/smoke-body.js`, round 18)
+
+What stands over a fire (columns, wrecks, sites, ships) is not puffs but one strip along the way the smoke has gone, turned to the eye, with that face on it. The law of its path is `way(u)` in the vertex shader
+(u: 0 at the fire, 1 where it is gone); the same sums stand in `Bodies.add` (puffs that stand in when one looks along it), in `Scars.draw` (its shadow) and nowhere else. The picture is laid on by when the smoke left
+the fire (`tau`), so bulges rise with it, and by powers of two of the width, so they grow by going over into larger ones: that is the boiling. Its edge is where the bulges stand out (`in1`), its head and its holes come of the
+same height. `scars.bodies.add(S, x, y, z, seed, age, burns, every, H, w0, w1, pale, hot, k, much, wx, wz, floor, gx, gz)` between `scars.glow` and `bodies.finish` (both in `combat.prepare`); at most 24; one draw call, the furthest first.
+By day one over the sea throws its shadow (kind 5 in the shader of `scars.js`; kinds 3 and 4 are the ring that runs out from a great blast, `scars.ring`).
+Soot gives back up to five times as much after dark (`night` in both shaders): the eye is wide open, and with what it gives back by day it was a hole in the stars.
+
 ## Puffs (`Sprites` in `src/effects.js`)
 
 `S.add(where, size, r, g, b, how much it covers, seed, rag, shade)`. `rag` says what it is:
@@ -24,12 +36,12 @@ come the same places hold plain round balls.
 - `0` a clean glow (lamps, sparks, flashes); with `shade` 2 a wide light that falls off from its middle (the glare of a blast)
 - up to `1` old soft smoke; or, if it glows (r over 1), a flame, standing up, or along its `streak` with the tip at the far end
 - `2` hard rolling smoke, with fire inside it if it glows: the fire shows in the creases and draws back into them as r falls
-- `3` the same as dust, the colour of earth; `4` a jet of water; `5` soft smoke whatever it does
+- `3` the same as dust, the colour of earth; `4` a jet of water (`4.4` of earth); `5` soft smoke whatever it does; `2.0` to `2.49`: how old and soft a rolling lump has gone
 
 `seed`: its whole part says which lump, the rest how it is turned. Let the rest creep and the lump rolls; let the whole part change and it jumps to
 another shape (`turned` in `src/combat.js` keeps them apart). Puffs stand by the world's up, not the picture's. `S.floor` is how high the ground is
 under what is added next (0, the sea, unless somebody says): what would hang below it fades out there, or the land cuts the smoke along a ruled line. A blast asks the
-ground once and each of its puffs keeps the answer (`p.floor`, `floorNow` in `src/combat.js`); `scars.fire` sets it from the height it burns at.
+ground once, and how it slopes, and each of its puffs keeps the answer (`p.floor`, `p.gx`, `p.gz`; `_floorAt` in `src/combat.js`; `S.gx`, `S.gz`): smoke goes soft along the hillside; `scars.fire` sets it from the height it burns at.
 The light comes in two parts, `uSmokeSun` and `uSmokeSky` (`src/jet.js` sets both each frame), `uFireK` holds fire back at dusk and night (the eye is open wider: it came out cream), and the air lies in front of puffs and trails as it does on everything else.
 
 ## Light from fires (`src/fire-light.js`)
@@ -42,7 +54,12 @@ that stands is lent to `src/moment.js` (LIGHT's), which lays it on sea (up to 3 
 ## Columns that stand for minutes (`src/columns.js`)
 
 `combat.scars.columns.add(where, k, burns)`: a leaning column, `k` 1 some 700 m high, that goes on for `burns` seconds and then drifts off, foot first. Wrecks on land (130 s), destroyed sites (120 s, depots 210) and sunk ships have one by themselves.
-At most 6, 14 puffs each close by, 5 far off, all from the clock. The flames at the foot are `scars.fire`'s.
+At most 6, one body of smoke each. Where one stands, whatever else burns there makes no smoke of its own (`columns.at`).
+
+## A blast (`explode`, `groundBlast` in `src/combat.js`)
+
+White and yellow for a tenth of a second (`core`), then black and red (`boil`), smoke that thins into rags (`soot`), `finger`s (one puff drawn out from where it began to where it is), sparks, pieces on trails. On land dust, a spurt of earth
+(fingers with `down`), pieces that tumble (`clod`); on water a column and foam. From 1.9 on (a depot's last, a ship's, the big bomb) a ball of burning fuel rolls up for four seconds (`boil` with `puff` 1). Over 1.15 close to the ground or the sea: the ring.
 
 ## Trails
 
@@ -58,6 +75,5 @@ is all but gone (over blue sky it was a pink sausage) and what is left is a shor
 
 ## Looking at it
 
-`node tools/firelab.mjs shots/x.jpg [burst back dusk night lit depot column sea land fires rounds trail launch chase falls hurt flares burner own mist]`: the real fight in plain Node, drawn with the
-real shaders by the machine's graphics library. No browser, no queue, seconds a sheet. Sky and sea are plain, aircraft are left out, and the exposure is a guess: colour and
-brightness are judged in the game (`tools/fireshots.mjs` for `tools/shot.mjs`). `node tools/firetest.node.mjs` checks shaders, picture and numbers; `node tools/weaponfill.node.mjs [folder]` says how much of the screen smoke fills.
+`node tools/firelab.mjs shots/x.jpg [burst great clods back dusk night lit depot column body near many shadow sea land fires rounds trail launch chase falls hurt flares burner own mist]`: the real fight in plain Node, drawn with the
+real shaders by the machine's graphics library. No browser, no queue, seconds a sheet. Sky and sea are plain, aircraft are left out. The light is the game's own (`HOURS`, out of `src/atmosphere.js`), the exposure set so that the horizon comes out as in its pictures; the last word is the game's (`tools/fireshots.mjs` for `tools/shot.mjs`). `node tools/firetest.node.mjs` checks shaders, picture and numbers; `node tools/weaponfill.node.mjs [folder]` says how much of the screen smoke fills.
