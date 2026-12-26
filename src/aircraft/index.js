@@ -284,6 +284,18 @@ export function anchorNow(model, pose, p, out = new THREE.Vector3()) {
   return out;
 }
 
+// A wing that swings as no swing-wing's does (`sweepAt`) is drawn on a friend where it stands at a friend's usual speed, 260 metres a
+// second: the pose for that, and a mover's shape turned by it, its own hinge and those it rides: { geo, at } (the same shape and place when nothing is turned).
+export const cruisePose = model => poseOf(model, { sweep: model.sweepAt ? THREE.MathUtils.smoothstep(260, model.sweepAt[0], model.sweepAt[1]) : 0 });
+export function carried(model, m, pose) {
+  let geo = m.geo, at = m.rest;
+  for (let k = m; k; k = k.parent ? model.moverByName[k.parent] : null) if (Math.abs(pose[k.name] ?? 0) > 1e-4) {
+    if (geo === m.geo) geo = geo.clone();
+    geo.translate(at.x - k.rest.x, at.y - k.rest.y, at.z - k.rest.z); geo.applyQuaternion(_q.setFromAxisAngle(k.axis, pose[k.name])); at = k.rest;
+  }
+  return { geo, at };
+}
+
 // Where flame number `i` starts and which way it blows, for a pose: put on anything with a `position` and a `rotation`.
 // Pipes that steer (`anchors.steer`: the paddles round each pipe) carry their flame with them; any other blows straight.
 export function steerFlame(model, pose, i, f) {

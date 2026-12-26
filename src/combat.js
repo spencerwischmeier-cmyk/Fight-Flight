@@ -21,7 +21,7 @@ import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, wi
 import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
-import { buildAircraft } from './aircraft/index.js';
+import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
@@ -92,7 +92,8 @@ function friendShape(model) {
     }
   };
   for (const [name, geo] of Object.entries(model.parts)) put(geo, FRIEND_PAINT[name] ?? FRIEND_PAINT.skin);
-  for (const m of model.movers) put(m.geo, FRIEND_PAINT[m.material] ?? FRIEND_PAINT.skin, m.rest);
+  const pose = cruisePose(model);
+  for (const m of model.movers) { const { geo, at } = carried(model, m, pose); put(geo, FRIEND_PAINT[m.material] ?? FRIEND_PAINT.skin, at); }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));

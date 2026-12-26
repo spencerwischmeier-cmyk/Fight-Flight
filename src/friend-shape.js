@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
-import { buildAircraft, poseOf } from './aircraft/index.js';
+import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { game } from './game.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
 
@@ -129,19 +129,15 @@ export function* middle(model, most = MID_MOST) {
   // (the pilot and the seat are behind dark glass from here: left out, with the wheels and everything that folds)
   // (nor a ring that blades are smeared into; the blades themselves are dark like an aerial. A wing that swings as no swing-wing's does
   // is drawn where it is at a friend's usual speed, 260 metres a second)
-  const kind = (name, m = model.materials?.[name]) => (PAINT[name] || !m ? name : m === 'blade' ? 'dark' : m), S0 = model.sweepAt, askew = poseOf(model, { sweep: S0 ? THREE.MathUtils.smoothstep(260, S0[0], S0[1]) : 0 });
+  const kind = (name, m = model.materials?.[name]) => (PAINT[name] || !m ? name : m === 'blade' ? 'dark' : m), askew = cruisePose(model);
   for (const [name, geo] of Object.entries(model.parts)) if (name !== 'pilot' && name !== 'seat' && kind(name) !== 'blur') { yield* add(geo, kind(name), null, 0); yield; }
   for (const m of model.movers) {
     if (onGear(m, model)) continue;
     const drive = [gain(m.by.pitch), gain(m.by.roll), gain(m.by.yaw)];
     let g = 0; if (drive.some(d => Math.abs(d) > 0.01)) { groups.push({ hinge: m.rest, axis: m.axis, drive }); g = groups.length - 1; }
     // (turned to where that puts it: its hinge and its corners, by its own hinge and those it rides)
-    let geo = m.geo, at = m.rest;
-    if (S0) for (let k = m; k; k = k.parent ? model.moverByName[k.parent] : null) if (Math.abs(askew[k.name]) > 1e-4) {
-      const q = new THREE.Quaternion().setFromAxisAngle(k.axis, askew[k.name]), was = groups[g];
-      geo = geo.clone(); geo.translate(at.x - k.rest.x, at.y - k.rest.y, at.z - k.rest.z); geo.applyQuaternion(q); at = k.rest;
-      if (was && k !== m) groups[g] = { ...was, hinge: was.hinge.clone().sub(k.rest).applyQuaternion(q).add(k.rest), axis: was.axis.clone().applyQuaternion(q) };
-    }
+    const { geo, at } = carried(model, m, askew);
+    for (let k = g && m.parent ? model.moverByName[m.parent] : null; k; k = k.parent ? model.moverByName[k.parent] : null) if (Math.abs(askew[k.name]) > 1e-4) { const q = new THREE.Quaternion().setFromAxisAngle(k.axis, askew[k.name]), was = groups[g]; groups[g] = { ...was, hinge: was.hinge.clone().sub(k.rest).applyQuaternion(q).add(k.rest), axis: was.axis.clone().applyQuaternion(q) }; }
     yield* add(geo, m.material === 'blade' ? 'dark' : m.material, at, g);
   }
   yield;
