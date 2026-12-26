@@ -196,7 +196,7 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
         glassy = step(0.75, vBody.w); bare = step(0.3, vBody.w) * (1.0 - glassy);
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
-          if (dot(vSide, vSunTo) > 0.0) sunlit = 1.0 - shaded(vBody.xyz, vSunTo, px);
+          if (px < 0.5 && dot(vSide, vSunTo) > 0.0) sunlit = 1.0 - shaded(vBody.xyz, vSunTo, px);
           vec3 coat0 = diffuseColor.rgb;
           ${PAINT_COLOR}
           ${COAT_LAY}
