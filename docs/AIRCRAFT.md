@@ -136,7 +136,7 @@ sea would throw light up at it.
 ## The second ten (round 15)
 
 `lb09` Sundew (tiny), `nf12` Lantern (two nacelles on the wing), `cd33` Larkspur (canard delta), `gw34` Riptide (inverted gull), `bx27`
-Halyard (two pairs of wings joined at the tips), `pa60` Nettle (two rings of blades), `sj50` Slipjib (a cranked arrow, new in round 16: its body and the mouths that are the body are `sj50-body.js`), `sv21` Foxglove
+Halyard (an S-curved delta with foreplanes), `pa60` Nettle (two rings of blades), `sj50` Slipjib (a cranked arrow, new in round 16: its body and the mouths that are the body are `sj50-body.js`), `sv21` Foxglove
 (breathes through its back), `qm88` Palisade (four engines), `hd90` Stormglass (hypersonic dart). Each is won by a medal (`prize`).
 
 **Three files an aircraft, and no shared line touched**: `src/airframe-<id>.js` (numbers, medal), `src/aircraft/<id>.js` (the shape) and

@@ -102,7 +102,7 @@ The showroom is a real hall now: a steel shed 62 by 70 metres round the parked a
 | `nf12` | Lantern, night fighter | Midnight Hold | seeing far | 0.84 | 1 | 0.84 | 1 | 44 | eyes 1.4, gun 1.4 |
 | `cd33` | Larkspur, canard | 50 shot down | turn and roll together | 0.96 | 1.22 | 1.2 | 0.84 | 52 | |
 | `gw34` | Riptide, carrier | a landing on the carrier | giving the least away | 0.95 | 1.02 | 1 | 1.14 | 60 | |
-| `bx27` | Halyard, box wing | 10 landings | keeping speed in a turn | 0.94 | 1.12 | 0.88 | 0.95 | 64 | grip 1.34 |
+| `bx27` | Halyard, S-curved delta | 10 landings | keeping speed in a turn | 0.94 | 1.12 | 0.88 | 0.95 | 64 | grip 1.34 |
 | `pa60` | Nettle, propfan | the submarine | flying slowly | 0.74 | 1.1 | 0.94 | 1.22 | 64 | gun 1.3, specials 1.4 |
 | `sj50` | Slipjib, record-breaking fighter | gold on a proving flight | fast and slow | 1.12 | 0.98 | 0.92 | 0.82 | 48 | |
 | `sv21` | Foxglove, quiet | Hard Frost | being hard to see | 0.94 | 1.05 | 1 | 0.86 | 44 | quiet 1.4 |
