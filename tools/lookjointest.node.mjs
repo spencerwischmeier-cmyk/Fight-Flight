@@ -140,6 +140,7 @@ const wing = {
   for (let i = 1; i <= 600; i++) {
     const x = io.update(1 / 60, after);
     for (const k in x) {
+      if (k === 'turn') continue;      // (radians, round and round: ringstest)
       worst[k] = Math.max(worst[k] ?? 0, Math.abs(x[k] - prev[k]));
       if (took[k] == null && Math.abs(x[k] - io.want[k]) < 0.02) took[k] = i / 60;
       if (x[k] < -1.0001 || x[k] > 1.0001) over = true;
@@ -195,7 +196,7 @@ const wing = {
   for (const id of ['sf26', 'cj3', 'vg31']) {
     const m = buildAircraft(id), g = m.parts.skin, before = Array.from(g.attributes.uv.array), f = ownFinStrip(g), u = f.attributes.uv;
     let far = 0, near = 0, bad = 0;
-    for (let i = 0; i < u.count; i++) { const x = u.getX(i), y = u.getY(i); if (y >= 0.72 && y <= 0.9502 && x >= 0.7498) far++; else if (y >= 0.751 && x <= 0.2502) near++; if (y > 0.7525 && x > 0.5005 && x < 0.7495) bad++; if (!Number.isFinite(x)) bad++; }
+    for (let i = 0; i < u.count; i++) { const x = u.getX(i), y = u.getY(i); if (y >= 0.72 && y <= 0.9502 && x >= 0.7498) far++; else if (y >= 0.751 && x <= 0.2502) near++; if (y > 0.7525 && y < 0.9502 && x > 0.5005 && x < 0.7495) bad++; if (!Number.isFinite(x)) bad++; }
     let hi = 0; for (let i = 0; i < f.index.count; i++) hi = Math.max(hi, f.index.getX(i));
     check(`${id}: a fin face on its own strip, one left on the shared strip, the model's geometry untouched, every corner real`, f !== g && far > 10 && near > 10 && bad === 0 && hi < u.count && f.index.count === g.index.count && before.every((v, i) => v === g.attributes.uv.array[i]) && ownFinStrip(g) === f, JSON.stringify({ far, near, bad, hi, n: u.count }));
   }
@@ -264,7 +265,7 @@ const wing = {
     const x = a.update(1 / 60, flightLike), w = b.want;
     Object.assign(w, { pitch: 0.6, roll: -0.6, yaw: 0, brake: 1, thrust: 1, sweep: 0, flap: 1, gear: 1 });
     const y = b.ease(1 / 60, w);
-    for (const k in x) if (Math.abs(x[k] - y[k]) > 1e-12) same = false;
+    for (const k in x) if (k !== 'turn' && Math.abs(x[k] - y[k]) > 1e-12) same = false;
     if (y.flap - last > 0.05) snapped = true; last = y.flap;
   }
   check('on show: inputs given outright are eased exactly as the flight model\'s are, and never snap', same && !snapped && Math.abs(b.now.flap - 1) < 5e-3 && Math.abs(b.now.gear - 1) < 5e-3, `${same} ${snapped} ${b.now.flap}`);

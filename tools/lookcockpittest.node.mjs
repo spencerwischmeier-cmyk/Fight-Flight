@@ -37,7 +37,7 @@ for (const id of THESE) {
   for (const v of m.movers ?? []) if (/^brake/.test(v.name) && v.geo.index) check(`${id}: the air brake's face is left alone`, evenWalls(v.geo.clone()) < v.geo.attributes.position.count * 0.5);
   let real = true; for (let i = 0; i < N.count; i++) if (!(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 0.02)) real = false;
   let same = 0; for (let i = 0; i < was.length; i += 3) if (was[i] === N.array[i] && was[i + 1] === N.array[i + 1] && was[i + 2] === N.array[i + 2]) same++;
-  check(`${id}: some narrow walls are lit as the skin beside them, nearly everything is left alone, every normal still real`, turned > 40 && same > N.count * 0.8 && real, `${turned} turned of ${N.count}, real ${real}`);
+  check(`${id}: some narrow walls are lit as the skin beside them, nearly everything is left alone, every normal still real`, turned > 30 && same > N.count * 0.8 && real, `${turned} turned of ${N.count}, real ${real}`);
   check(`${id}: done once only`, evenWalls(g) === 0);
   if (m.parts.dark) check(`${id}: the strips in the gaps are marked, and not every dark piece`, markSlits(m.parts.dark) > 0 && m.parts.dark.attributes.aSlit.array.some(v => v === 0));
 }

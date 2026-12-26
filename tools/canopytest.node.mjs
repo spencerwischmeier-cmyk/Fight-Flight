@@ -58,7 +58,7 @@ for (const id of IDS) {
   { let worst = 0, at = 0; const f = [0, 0, 0], u = new THREE.Vector3(), v = new THREE.Vector3(), w = new THREE.Vector3(); for (let i = 0; i < I.count; i += 3) { for (let k = 0; k < 3; k++) f[k] = I.getX(i + k); u.fromBufferAttribute(P, f[0]); v.fromBufferAttribute(P, f[1]).sub(u); w.fromBufferAttribute(P, f[2]).sub(u); v.cross(w); if (v.length() < 1e-4 || u.z < z0 + (SC ? 0.2 : 0.12)) continue; v.normalize(); for (const k of f) { const d = between([v.x, v.y, v.z], [Q.getX(k), Q.getY(k), Q.getZ(k)]); if (d > worst) { worst = d; at = P.getZ(k); } } }
     ok(worst < 24, `${t} the normals agree with the triangles they light`, `${worst.toFixed(0)} degrees at ${at.toFixed(2)}`); }
   // ---- its place on the aircraft
-  const rake = Math.atan(H.rake) / DEG, head = m.anchors.head, two = id === 'st44';
+  const rake = Math.atan(H.rake) / DEG, head = m.anchors.head, two = id === 'st44' || id === 'nf12';
   ok(rake >= 20 && rake <= 48, `${t} the windscreen leaves the nose at a rake`, `${rake.toFixed(0)} degrees`);
   ok(H.zPeak >= head.z - 0.2 && H.zPeak <= head.z + (two ? 1.4 : 0.45), `${t} it stands highest by the pilot's head`, `${H.zPeak} against ${head.z}`);
   { let low = 1, lowAt = '', step = 0, last = null; for (let i = 0; i <= 200; i++) { const z0t = SC ? SC.zF + 0.17 : z0, z = z0t + 0.05 + (z1 - z0t - 0.05) * i / 200, c = H.at(z); for (const k of z < z0 + 0.3 ? [0, 0.3, 0.6] : [0, 0.3, 0.6, 0.8]) { const e = H.over(c.w * k, z) - H.topY(z, c.w * k); if (e < low) { low = e; lowAt = `${z.toFixed(2)}, ${k} of the way out`; } } if (last !== null && z > zE - 0.1) step = Math.max(step, Math.abs((c.top - last[0]) - last[1])); last = [c.top, last ? c.top - last[0] : 0]; }

@@ -14,7 +14,7 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/boattail.js` | `boatTail(...)`: the body closing to a flat edge between two jet pipes | JETS |
 | `src/aircraft/panes.js` | `flatScreen(hood, ...)`, `pane(...)`: windscreens of flat panes (round 13) | JETS |
 | `src/aircraft/tips.js` | `tipped(at, end, ...)`, `tipSpans(...)`: the ends of wings, tailplanes and fins; `fence(...)` | JETS |
-| `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals | JETS |
+| `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals; `petalled(nz, { ...PIPE, kind })`: four other ends (round 15): `feathers` `double` `fluted` `broad` | JETS |
 | `src/aircraft/vents.js` | `vents(...)` (louvres; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels), `aerial(...)` | JETS |
 | `src/aircraft/ashwing.js` | the first jet's tips and belly (round 14): `finTip`, `stabTip`, `underside(...)`; `door(...)`, an engine's door of 32 triangles, for any belly | JETS |
 | `src/aircraft/eyelids.js` | the CJ-3's two eyelids, the ring they close on and their hinges | JETS |
@@ -120,16 +120,60 @@ Mended in round 14:
 32. The one blade aerial on every back: now a low shark's fin (`dl9 vg31`), a flat puck (`fs17 st44`), a tall mast (`tb12`); `aerial(...)` in `vents.js`.
 
 Still there, worst first (looked at again beside the reference sheet, from ahead, behind, above, below and at 60 m):
-1. The petals of `sf26 vg31 fs17 dl9` still look alike; white ceramic inside one of them (a matter of paint) would help. Petals with saw-tooth ends were tried on
-   the FS-17: ragged from behind, taken out.
+1. (Done in round 15: the VG-31 has two rows of plates, the FS-17 twenty narrow ones, the DL-9 nine broad ribbed ones; only the SF-26 keeps the kit's.) White ceramic
+   inside one of them, a matter of paint, would help still. Petals with saw-tooth ends were tried on the FS-17: ragged from behind, taken out.
 2. The FS-17's and the SF-26's fin tops are painted as if they were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
-3. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
+3. (Done in round 15 for the AJ-8 and the ST-44, and whoever's struts come up past the coaming more than 12 degrees off the nose; the CJ-3's and
+   the VG-31's stand nearer, and the BW-52's post on the middle line: they stay left out of the pilot's view.)
 
 For DETAIL (small parts): the splitter plates want a row of bleed holes.
 For LOOK (skin): the inside of the pipe petals and the boat tails want heat staining that fades forward; radomes one shade off the
 body with a hard joint; the leading edges bare or a shade darker, as in the reference photographs; the slot's lower deck burnt brown.
 For LIGHT: pipes are near black even at noon and lose all their shape; seen from below at noon the belly is nearly black, where the
 sea would throw light up at it.
+
+## The second ten (round 15)
+
+`lb09` Sundew (tiny), `nf12` Lantern (two nacelles on the wing), `cd33` Larkspur (canard delta), `gw34` Riptide (inverted gull), `bx27`
+Halyard (two pairs of wings joined at the tips), `pa60` Nettle (two rings of blades), `sj50` Slipjib (one askew wing), `sv21` Foxglove
+(breathes through its back), `qm88` Palisade (four engines), `hd90` Stormglass (hypersonic dart). Each is won by a medal (`prize`).
+
+**Three files an aircraft, and no shared line touched**: `src/airframe-<id>.js` (numbers, medal), `src/aircraft/<id>.js` (the shape) and
+`src/aircraft/fit-<id>.js`: one row each of the shared tables, or null: `gear` (SETS in gear.js; `node tools/geartest.node.mjs <id>` prints
+the `fold` to keep), `cockpit` (SPECS in cockpits.js), `hook` (HOOKS), `tank` (TANKS), `plan` (PLAN in tools/hurtspots.mjs), `hurt`
+(HURT_SPOTS; `node tools/hurtspots.mjs <id>` prints it). `src/aircraft/fits.js` lists the ten, and each table's file takes its rows with
+`addFits(TABLE, 'gear')`. The checks go through `IDS` in `tools/ids.mjs`: `node tools/geartest.node.mjs cd33` or `ID=cd33,bx27 node tools/...`
+for some, nothing for all that are built.
+
+What the shared code learnt for them (a shape gives these; everything has a default, so older shapes say nothing):
+
+| Where | What | For |
+| --- | --- | --- |
+| a drive `turn: 1` / `turn: -1` | a ring of blades: radians, round and round, idling on the ground and fast in flight (`RING` in jet-mount.js); no `max` | pa60 |
+| materials `blade`, `blur` | `src/aircraft/rings.js`: the blades fade as they go faster and a see-through ring comes instead; `bladeRing(...)` makes both | pa60 |
+| `anchors.flameless`, `anchors.slots` | no fire behind it; the hot air shakes beside `slots` ([x, y, z, which way]) | pa60 |
+| `anchors.flameWide`, `flameFlat` | a number, or one a flame: how wide (1 is 0.66 m in radius), how tall against that | qm88, hd90, sv21 |
+| `sweepAt: [from, to]` beside `anchors` | metres a second at which `sweep` is 0 and 1; without it the swing wing's rule (45 to 80 per cent of its top speed) | sj50, hd90 |
+| `anchors.mist: [{ wing, y, rise, on }]` | the wings a hard pull's mist lies on, one a pair: outline from above, height at the root, climb a metre outward, the mover it rides | bx27, gw34, sj50 |
+| `anchors.stores: ['short', ...]` | what hangs on each rail | lb09 |
+| `paint.k` | painted k times its size on the sheet, all else in metres (`src/aircraft/sheet.js`) | lb09 |
+| `paint.reach` | how far out it goes where that is more than the sheet's 7.2 m (the shape squeezes its own uv) | qm88 |
+| a gear row's `wheels: 4, base: 0.95` | two pairs on a beam; each pair turns on its own axle (`mainTyreR`, `mainTyreAftR`) | qm88 |
+| a drive on `gear` with `stays: true` | a belly fin that folds for landing: drawn with the wheels up too, and the legs are measured with it folded | qm88 |
+| `fold: 1.5` (a drive) | outer wings that fold on the ground, with their ailerons and lamps on them | lb09, gw34 |
+| `anchors.podded` | the z where the pods end that its pipes come out of (engines on a wing) | nf12 |
+| `gap`, `wick` in `flyingSurface` and its kin | a finer slot and shorter wicks (0.12 exactly) for a small aircraft | lb09 |
+| `every`, `pipes`, `nz` in a bay, `every` in a gear row | fewer frames and pipes in the wells, for one short of triangles | qm88 |
+
+Before the merge of such a round: `bash tools/mixtrees.sh` copies every aircraft's own files from their trees over the shared code in a scratch
+folder, `shots/mix`; run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
+hard pull) without a browser; `node tools/ringstest.node.mjs` proves the table above on made-up shapes.
+
+Also for every aircraft since round 15: the end wall of the body round its pipes is scorched metal (it was black, and read as a hole from the chase
+camera), the throat of a pipe has one clean edge, the pipes in a wheel well follow a roof that dips, a shut bay door lies flush.
+
+Two pairs of wings: the front one is `paint.WING`, the rear one `paint.STAB` with its `stabHinge` (the painter treats it as a second wing). A wing
+that is one mover is outlined as it lies at `sweep: 0`, and carries its tips, lamps and mist with it (`{ on: 'wing', at }`).
 
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
@@ -206,6 +250,8 @@ A piece listed in `hinges` is a mover: it is mounted at `origin` and turned abou
 | `thrust` | 0 to 1 | afterburner (nozzle petals, if they are movers) |
 | `gear` | 0 to 1 | undercarriage: 0 up with its doors shut, 1 down (round 6) |
 | `bay` | 0 to 1 | weapon bay doors: 0 shut, 1 open (round 11; `Inputs.openBay()` opens them for a shot and they shut by themselves) |
+| `turn` | radians, growing | a pusher's rings of blades, `1` or `-1` alone and no `max` (round 15) |
+| `fold` | 0 to 1 | the outer wings of a parked aircraft folded up; never without the wheels down (round 15; `flight.fold`, and the showroom) |
 
 You choose each drive's sign so the surface goes the right way, and you prove it by eye (below). To pitch up a
 tailplane's trailing edge goes UP, a foreplane's leading edge goes UP; to roll right the right aileron's trailing

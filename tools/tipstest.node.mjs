@@ -3,7 +3,7 @@
 import * as K from '../src/airframe-kit.js';
 import { fence, tipped, tipSpans } from '../src/aircraft/tips.js';
 import { boxed } from '../src/aircraft/slot.js';
-import { plainPipe } from '../src/aircraft/pipes.js';
+import { KINDS, petalled, plainPipe } from '../src/aircraft/pipes.js';
 import { plate, scoop, vents } from '../src/aircraft/vents.js';
 import * as THREE from 'three';
 import { buildAircraft, poseOf } from '../src/aircraft/index.js';
@@ -27,6 +27,8 @@ const PIPE = { x: 0.7, y: 0.1, start: 4, exit: 5, r0: 0.5, r1: 0.4 };
   boxed(a.shell, 0.7, 0.1, { wide: 1.1, flat: 0.35 }); const [w, h] = r(a.shell[0]), N = a.shell[0].attributes.normal; let l = 0; for (let i = 0; i < N.count; i++) l = Math.max(l, Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1));
   ok(a.shell.every(fine) && Math.abs(w - 1.1 * w0) < 0.02 && Math.abs(h - 0.35 * w0) < 0.02 && l < 1e-5, 'a boxed pipe is as wide and as high as asked, with true normals', `${w.toFixed(3)} ${h.toFixed(3)}`); }
 { const k = K.nozzle({ ...PIPE, pipeEnd: 3, inner: false }), was = tris(k.shell), p = plainPipe(k, PIPE); ok(p.shell.every(fine) && tris(p.shell) < 0.8 * was, 'a plain pipe has fewer triangles than one with petals', `${tris(p.shell)} of ${was}`); }
+for (const kind in KINDS) { const k = K.nozzle({ ...PIPE, pipeEnd: 3 }), was = tris(k.shell), p = petalled(k, { ...PIPE, kind }); let far = 0, wide = 0; for (const g of p.shell) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { far = Math.max(far, P.getZ(i)); wide = Math.max(wide, Math.hypot(P.getX(i) - 0.7, P.getY(i) - 0.1)); } }
+  ok(p.shell.every(fine) && tris(p.shell) <= was && far <= PIPE.exit + 1e-6 && far > PIPE.exit - 0.01 && wide < 0.54, `${kind} petals: whole, no dearer than the kit's, no longer and no wider`, `${tris(p.shell)} of ${was}, ${far.toFixed(3)}, ${wide.toFixed(3)}`); }
 // ---- vents, scoops, armour, on a plain round body
 { const B = K.makeBody([[-3, 1, 1, -1, 0, 2, 0.5], [0, 1, 1, -1, 0, 2, 0.5], [3, 1, 1, -1, 0, 2, 0.5]], null, [2, 0.5]), V = { x0: 0.2, x1: 0.6, z: 0, n: 5, skinY: B.topY };
   const list = vents(V), all = () => vents(V), was = tris(list); K.GRADE.plain = true; const p = all(); K.GRADE.plain = false; ok(list.length === 5 && p.length === 1 && tris(p) === 2 && was > 20, 'five slats close by, one patch of two triangles on a friend');

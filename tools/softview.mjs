@@ -29,7 +29,7 @@ function draw(model, pose, from, at, fov, glass) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = y / h, i = (y * w + x) * 3; img[i] = 0.42 + 0.2 * t; img[i + 1] = 0.55 + 0.12 * t; img[i + 2] = 0.72 + 0.04 * t; }
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.1, 500); cam.position.copy(from); cam.lookAt(at); cam.updateMatrixWorld();
   const vp = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse), made = {};
-  const parts = Object.entries(model.parts).map(([name, geo]) => ({ name, geo, kind: name, m: new THREE.Matrix4() }));
+  const parts = Object.entries(model.parts).filter(([name]) => model.materials?.[name] !== 'blur').map(([name, geo]) => ({ name, geo, kind: name, m: new THREE.Matrix4() }));
   for (const v of model.movers) {
     if (Object.keys(v.by).every(k => ['gear', 'squat', 'press', 'dip', 'spin', 'spinN'].includes(k)) && !input.gear) continue;
     if ((v.name === 'hook' && !input.hook) || (v.name === 'launchBar' && !input.bar)) continue;
@@ -73,7 +73,7 @@ const { buildFriendMid } = await import('../src/friend-shape.js');
 function friend(id) { const m = mods.now.buildAircraft(id, { plain: true }), g = buildFriendMid(id); g.setIndex([...Array(g.attributes.position.count).keys()]); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return { ...m, parts: { store: g }, movers: [] }; }
 const rows = Math.ceil(ids.length / cols), TW = W * cols, TH = H * rows, png = Buffer.alloc((TW * 3 + 1) * TH);
 ids.forEach((key, i) => {
-  const [id, old] = key.split(':'), M = mods[old === 'old' ? 'old' : 'now'], model = old === 'friend' ? friend(id) : M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
+  const [id, old] = key.split(':'), M = mods[old === 'old' ? 'old' : 'now'], model = old === 'friend' ? friend(id) : M.buildAircraft(id), pose = M.poseOf(model, input), k = (LONG[id] ?? Math.max(model.size.length, model.size.span)) / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
   if (input.hurt) wearHurt({ hurtSide: input.side ?? 1, model, mesh: Object.fromEntries(Object.entries(model.parts).map(([n, geometry]) => [n, { geometry }])), movers: model.movers.map(m => ({ name: m.name, mesh: { geometry: m.geo } })) }, input.hurt);
   let V = VIEWS[view], free = !V && view !== 'canopy' && view !== 'glass';
   if (input.spot !== undefined) { const s = HURT_SPOTS[id][input.spot], o = input.off ?? 3; free = true; V = [[s.at[0] + s.n[0] * o * 0.8 + Math.sign(s.at[0]) * 0.3 * o, s.at[1] + s.n[1] * o * 0.8 + 0.1 * o, s.at[2] + o * 0.6], s.at, 30]; }

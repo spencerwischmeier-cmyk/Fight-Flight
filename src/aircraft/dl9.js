@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
+import { petalled } from './pipes.js';
 import { aerial, plate, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
@@ -126,7 +127,7 @@ export function* steps({ far = false } = {}) {
   // the jet pipe. Its petals, outer and inner, are drawn open and shut with the thrust by the pipe's own material
   // (withPetals in src/jet.js), as on every aircraft: twelve plates on hinges of their own cost twelve draw calls.
   yield;
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, pipeEnd: 5.9, petals: PIPE.petals, tail: TAIL_Z, n: far ? 8 : 24, far });
+  const nk = K.nozzle({ x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, pipeEnd: 5.9, petals: PIPE.petals, tail: TAIL_Z, n: far ? 8 : 24, far }), nz = far ? nk : petalled(nk, { ...PIPE, x: 0, y: ENGINE_Y, exit: EXIT, kind: 'broad' });      // (nine broad plates with pressed ribs: pipes.js)
   dark.push(...nz.dark);
   const shell = nz.shell;
 

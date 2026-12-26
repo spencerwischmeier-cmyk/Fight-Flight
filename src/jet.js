@@ -23,6 +23,8 @@ import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
 import { withMoves, places, placeJoints } from './jet-join.js';
+import { outlinesOnSheet } from './aircraft/sheet.js';
+import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { Tanks } from './aircraft/tanks.js';
@@ -310,8 +312,8 @@ function withPetals(m, U) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch; varying vec2 vPipe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        { vec3 ax = uPipe[0]; float best = abs(transformed.x - ax.x);
-          for (int i = 1; i < 4; i++) { float d = abs(transformed.x - uPipe[i].x); if (d < best) { best = d; ax = uPipe[i]; } }
+        { vec3 ax = uPipe[0]; vec2 off = transformed.xy - ax.xy; float best = dot(off, off);
+          for (int i = 1; i < 4; i++) { off = transformed.xy - uPipe[i].xy; float d = dot(off, off); if (d < best) { best = d; ax = uPipe[i]; } }
           transformed.xy = mix(transformed.xy, ax.xy, smoothstep(ax.z - 1.1, ax.z + 0.15, transformed.z) * uPinch);
           // which side of the pipe's wall this is (over 0: its inside faces us), and how deep in
           vPipe = vec2(-dot(normal.xy, position.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, position.z)); }`);
@@ -342,7 +344,8 @@ function pipeShapes(model) {
       if (d < near) { near = d; best = b; }
     }
     const w = best ? best.max.x - best.min.x : 0, h = best ? best.max.y - best.min.y : 0;
-    return { tall: w > 0.01 && h > 0.01 ? Math.min(1.5, Math.max(0.3, h / w)) : 1, deep: best ? Math.min(2.4, Math.max(0.4, at.z - best.max.z)) : 1.2 };
+    const flat = model.anchors.flameFlat?.[model.anchors.flames.indexOf(at)];
+    return { tall: flat ? flat : w > 0.01 && h > 0.01 ? Math.min(1.5, Math.max(0.3, h / w)) : 1, deep: best ? Math.min(2.4, Math.max(0.4, at.z - best.max.z)) : 1.2 };
   });
 }
 const PIPE_R = 0.66;                                // the radius of a pipe's mouth where an aircraft's `flameWide` is 1, metres
@@ -457,12 +460,15 @@ function makeCollar(noise = null) {
   mesh.visible = false;
   return mesh;
 }
-// The sheets' shape for one aircraft, from its wing's outline seen from above ([out, aft] corners): at each of 8 places
-// along the span the front and the back of the wing, and an arch between them that runs on a little behind.
-function vapourGeometry(geo, wing, y) {
-  const ok = Array.isArray(wing) && wing.length >= 3 && wing.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+// The sheets' shape for one aircraft, from its wings' outlines seen from above ([out, aft] corners): at each of 8 places
+// along the span the front and the back of the wing, and an arch between them that runs on a little behind. Most have one
+// pair of wings, as high as their tips; `anchors.mist` lists them for one that has two pairs, or a wing that rides a mover.
+const mistOf = model => (model.anchors.mist?.length ? model.anchors.mist : [{ wing: model.paint?.WING, y: model.anchors.wingtips?.[0]?.y ?? 0, rise: 0, on: null }]);
+function vapourGeometry(geo, sheets) {
   const pos = [], at = [], idx = [], ALONG = 8, BACK = 6;
-  if (ok) {
+  for (const { wing, y, rise } of sheets) {
+    if (!(Array.isArray(wing) && wing.length >= 3 && wing.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])))) continue;
+    const first = pos.length / 3;
     const x0 = Math.min(...wing.map(p => p[0])), x1 = Math.max(...wing.map(p => p[0]));
     for (const s of [1, -1]) for (let i = 0; i <= ALONG; i++) {
       const u = i / ALONG, x = x0 + (x1 - x0) * (0.004 + 0.985 * u);
@@ -476,15 +482,15 @@ function vapourGeometry(geo, wing, y) {
       const chord = back - front, from = front + chord * 0.10, long = chord * 1.12 + 0.5;
       for (let j = 0; j <= BACK; j++) {
         const v = j / BACK;
-        pos.push(s * x, y + 0.16 + (0.10 + 0.085 * chord) * Math.sin(Math.PI * Math.pow(v, 0.7)) * (1 - 0.55 * u), from + long * v); at.push(u, v);
-        if (i < ALONG && j < BACK) { const a = (s > 0 ? 0 : (ALONG + 1) * (BACK + 1)) + i * (BACK + 1) + j, b = a + BACK + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        pos.push(s * x, y + rise * x + 0.16 + (0.10 + 0.085 * chord) * Math.sin(Math.PI * Math.pow(v, 0.7)) * (1 - 0.55 * u), from + long * v); at.push(u, v);
+        if (i < ALONG && j < BACK) { const a = first + (s > 0 ? 0 : (ALONG + 1) * (BACK + 1)) + i * (BACK + 1) + j, b = a + BACK + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
       }
     }
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('aAt', new THREE.Float32BufferAttribute(at, 2));
   geo.setIndex(idx);
-  return ok;
+  return pos.length > 0;
 }
 
 // ---------------------------------------------------------------- vapour trails off the wingtips
@@ -676,7 +682,7 @@ function makeStage() {
 }
 // everything at rest: what turns the moving parts of a parked aircraft
 // (and the undercarriage down: a parked aircraft stands on its wheels)
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0 };          // (the weapon bay stands open, so its missiles are seen)
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, fold: 0 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 // One point of colour, of finish and of level skin: what an aircraft wears while its own sheets are being painted.
@@ -750,7 +756,7 @@ function withSlits(m) {
   return m;
 }
 
-function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined) {
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms()) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
   // (the petals' picture is painted as dark as rubber, where burnt metal gives back some 6 to 20 parts in a hundred: lifted here, all of it alike)
@@ -783,6 +789,8 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
     gear: withGear(own(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 }))),      // (dirt, grease, chrome, stripes: gear-look.js)
     tyre: withGear(own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.5 }))),
+    // a pusher's blades, and the ring they are smeared into as they go faster (src/aircraft/rings.js)
+    blade: bladeMaterial(own, rings), blur: blurMaterial(own, rings),
   };
 }
 
@@ -794,7 +802,7 @@ export async function lookPreview(id, opts = {}) {
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
   const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
-  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, { ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) });
+  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) }));
   // (no cloud and no showroom floor in the viewer, but the slits between the nozzles' plates ask where they are in the world)
   const plain = m => { m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -802,13 +810,19 @@ export async function lookPreview(id, opts = {}) {
   }; return m; };
   const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
   const hurt = new Hurt(opts.hurt ?? 0); hurt.fit(opts.spots ?? hurtSpots(model));
-  const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() }, { value: opts.wet ?? 0 }, new Worn().set(opts.worn));
+  const rings = ringUniforms(); rings.uFast.value = opts.fast ?? 0; rings.uRound.value = opts.input?.turn ?? 0;      // (`fast`: a pusher's blades, 0 to be counted, 1 a blur)
+  const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() }, { value: opts.wet ?? 0 }, new Worn().set(opts.worn), rings);
   finishSkin(mats.skin, scheme);
+  // (that asks whether it stands in the showroom, which only the game's own veil says: out of doors, here)
+  { const m = mats.skin, was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); if (!/uVeilOn;/.test(sh.fragmentShader)) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'const float uVeilOn = 1.0;\nvoid main() {'); }; }
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
   if (!model.parts.frame) mats.canopy = mats.canopyFramed;
   const glow = makeGlow();
   const body = mountAircraft(model, mats, glow);
   poseMovers(model, body.movers, opts.input ?? {}, {});
+  // (the viewer draws what is hidden as well: the shut doors over the wheels stood out as red lines, and a ring nobody has blurred as a black disc)
+  for (const m of body.movers) if (!m.mesh.visible) m.mesh.removeFromParent();
+  if (!opts.fast) for (const m of [...body.group.children]) if (m.material === mats.blur) m.removeFromParent();
   if (body.mesh.canopy) body.mesh.canopy.renderOrder = 1;
   // (no flames here: the viewer bakes every piece's place into its shape, which a plume cannot take. See them with
   // tools/jetlookroom.mjs, in the game's own light.)
@@ -822,7 +836,7 @@ export async function lookPreview(id, opts = {}) {
   }
   if (opts.mist) {                                           // the mist over the wings in a hard pull
     const v = makeVapour(); v.name = 'mist'; v.visible = true; v.material.uniforms.uAmount.value = opts.mist;
-    if (vapourGeometry(v.geometry, model.paint.WING, model.anchors.wingtips[0]?.y ?? 0)) body.group.add(v);
+    if (vapourGeometry(v.geometry, mistOf(model))) body.group.add(v);
   }
   return body.group;
 }
@@ -874,11 +888,11 @@ export class Jet {
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
     // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
     this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown);
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms());
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
-    this.skin = withMoves(this.mats.skin); const legs = places(); for (const k of ['gear', 'tyre', 'frame']) withMoves(this.mats[k], legs);
+    this.skin = withMoves(this.mats.skin); const legs = places(); for (const k of ['gear', 'tyre', 'frame']) withMoves(this.mats[k], legs); withMoves(this.mats.blade);
     this.glass = { clear: this.mats.canopy, framed: this.mats.canopyFramed };
 
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
@@ -993,7 +1007,7 @@ export class Jet {
   _hang() {
     const S = this.stores, rails = this.model.anchors.rails ?? [];
     const far = rails.reduce((a, r) => Math.max(a, Math.abs(r.x)), 0);
-    S.rails = rails; S.kind = rails.map(r => (Math.abs(r.x) > far - 0.05 ? 'short' : 'long')); S.gone = rails.map(() => 0); S.next = 0;
+    S.rails = rails; S.kind = rails.map((r, i) => this.model.anchors.stores?.[i] ?? (Math.abs(r.x) > far - 0.05 ? 'short' : 'long')); S.gone = rails.map(() => 0); S.next = 0;
   }
   // News of a rail: (i) or (i, false) its missile has gone (back by itself in 3.2 s, the standard reload),
   // (i, seconds) gone for that long, (i, true) back now.
@@ -1159,7 +1173,7 @@ export class Jet {
     this._keepShapes(model);
     this.mats.canopy = model.parts.frame ? this.glass.clear : this.glass.framed;
     if (this.cockpit) this.cockpit.canopy = model.parts.canopy;              // (the same glass from inside: put up with the seat)
-    this.outlines = { ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) };      // what the painter works from
+    this.outlines = outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) });      // what the painter works from
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);
@@ -1181,10 +1195,12 @@ export class Jet {
     while (this.flames.length < at.length) { const f = makePlume({ probe: this.shared.uProbe }); this.group.add(f); this.flames.push(f); }
     const pipes = pipeShapes(model), engine = engineOf(airframeById(model.id)?.era, at.length);
     this.flameWide = model.anchors.flameWide ?? 1;
+    const none = !!model.anchors.flameless;      // (a pusher's turbine: its breath leaves by the sides and turns the blades, and nothing burns behind them)
     this.flames.forEach((f, i) => {
-      f.visible = f.userData.on = i < at.length; f.userData.tall = pipes[i]?.tall ?? 1;
+      const own = model.anchors.flameWides?.[i] ?? this.flameWide;
+      f.visible = f.userData.on = i < at.length && !none; f.userData.tall = pipes[i]?.tall ?? 1; f.userData.wide = own / this.flameWide;
       if (!f.visible) return;
-      f.position.copy(at[i]); dressPlume(f, engine, (pipes[i]?.deep ?? 1.2) / (PIPE_R * this.flameWide));
+      f.position.copy(at[i]); dressPlume(f, engine, (pipes[i]?.deep ?? 1.2) / (PIPE_R * own));
     });
     this.burner.fresh = true;
     const coat = coatOf(airframeById(model.id)?.era);
@@ -1200,10 +1216,8 @@ export class Jet {
     // the petals: each pipe's middle line and end. An aircraft whose petals are real moving pieces (driven by
     // `thrust`) closes its own, so the pipes are left alone there.
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
-    // (also left alone with more than four pipes, or two pipes one above the other: each bit of pipe is drawn in
-    // toward the pipe nearest to it across the aircraft, and there that would be the wrong one)
-    const stacked = at.some((p, i) => at.some((q, j) => j > i && Math.abs(p.x - q.x) < 0.3));
-    this.pinch = at.length && at.length <= 4 && !stacked && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
+    // (also left alone with more than four pipes: each bit of pipe is drawn in toward the nearest of four)
+    this.pinch = at.length && at.length <= 4 && !model.anchors.flameless && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
     const L = model.anchors.lights ?? {}, lp = this.lamps.geometry.attributes.position, lo = this.lamps.geometry.attributes.aOn;
     [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { lo.setX(i, p ? 1 : 0); if (p) lp.setXYZ(i, p.x * 1.01, p.y + (i === 3 ? 0.06 : 0), p.z); });
     lp.needsUpdate = lo.needsUpdate = true;
@@ -1240,7 +1254,9 @@ export class Jet {
       at.sub(leg.rest).applyAxisAngle(leg.axis ?? ACROSS, -down).add(leg.rest);
       at.on = leg.name; this.landing = at;
     }
-    this.vapour.userData.ok = vapourGeometry(this.vapour.geometry, model.paint.WING, this.wingtips[0]?.y ?? 0);
+    const mist = mistOf(model);
+    this.vapour.userData.ok = vapourGeometry(this.vapour.geometry, mist); this.vapour.position.set(0, 0, 0); this.vapour.quaternion.identity();
+    this.mistOn = model.moverByName?.[mist[0].on] ?? null;      // (a wing that is all one mover carries its mist round with it)
     const box = model.size?.box;
     this.collar.position.set(0, 0, box ? (box.min.z + box.max.z) / 2 + 1.2 : 1.2);
     this.collar.scale.setScalar((model.size?.span ?? 13.4) / 13.4);
@@ -1248,6 +1264,8 @@ export class Jet {
     // the cockpit's inside goes where this pilot sits. A cockpit that can do that itself (setEye, called by its
     // own listener for the news 'airframe') is left to it, so it is never moved twice.
     if (typeof this.cockpit.setEye !== 'function') this.cockpit.group.position.copy(this.eye).sub(EYE);
+    this.inputs.sweepAt = model.sweepAt ?? null; this.ringed = model.movers.some(m => m.by?.turn);
+    this.mats.blur.visible = false;
     this.inputs.fresh = this.showIn.fresh = true;           // the moving parts start where they should be, not from zero
     if (this.stores?.build) this._hang();
     this._park();
@@ -1383,6 +1401,8 @@ export class Jet {
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film); else if (this.touch.busy) this.touch.rest();
     poseMovers(this.model, this.movers, input, this.pose);
+    if (this.ringed && this.staged) this.inputs.ring = this.inputs.ringWant ?? this.inputs.ring;      // (a staged picture: as they would be by then)
+    if (this.ringed) spinRings(this.rings, this.mats, studio ? 0 : this.inputs.ring, input.turn ?? 0);
     if (!studio && input.gear > 0.001) { const T = this.touch; T.lean(this.group, this.model.anchors.gear, input.squat); T.brakes(this.group, this.model, input.press, this.dark); T.sparks(dt, flight, this.group, this.model); }      // (on the catapult, and at touch-down)
     turnHead(this.mats.pilot, dt, studio ? null : flight, game.combat?.target);      // (the pilot looks at the chosen enemy, or into the turn)
     if (studio && this.mirror) poseMovers(this.model, this.mirror.movers, input, this.pose2);      // (the reflection moves with it)
@@ -1414,7 +1434,7 @@ export class Jet {
     if (studio) this.flown.wash();
     else { const p = flight.pos, S = game.scenery; this.flown.update(dt, { low: p.y - Math.max(0, this.groundY ?? 0), sea: !((this.groundY ?? 0) > 1), rain: S?.rain ?? 0, cloud: S?.wet ?? 0, cold: coldAt(S?.north, p.x, p.z), mach: flight.mach ?? 0.8 }); }
     // the engines (their own power as they wind up, where the flight model gives it; else the throttle)
-    const b = studio ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = PIPE_R * this.flameWide * (1 - shut);
+    const b = studio || this.model.anchors.flameless ? 0 : flight.spool ?? flight.boost ?? 0, shut = this.pinch * (1 - input.thrust), wide = PIPE_R * this.flameWide * (1 - shut);
     this.petals.uPinch.value = shut;
     const fire = this.burner;
     // (the test rig draws one staged picture after another: a throttle that jumps there is a new picture, not a burner catching)
@@ -1426,7 +1446,7 @@ export class Jet {
       const f = this.flames[i];
       f.visible = !!f.userData.on && !studio;
       if (!f.visible) continue;
-      f.scale.set(wide, wide * f.userData.tall, wide); steerFlame(this.model, this.pose, i, f);      // (pipes that steer carry their flame round with them)
+      const w = wide * f.userData.wide; f.scale.set(w, w * f.userData.tall, w); steerFlame(this.model, this.pose, i, f);      // (pipes that steer carry their flame round with them)
       setPlume(f, fire, this.time, this.bend, i * 0.37);
     }
     // the pipes' back walls and their insides: a dull red at cruise, white-hot in afterburner, and slow to cool
@@ -1463,6 +1483,7 @@ export class Jet {
     this.mist = (this.mist ?? 0) + (mist - (this.mist ?? 0)) * Math.min(1, dt * (mist > (this.mist ?? 0) ? 7 : 2.5));      // it forms fast and thins slowly
     this.vapour.visible = !!this.vapour.userData.ok && this.mist > 0.004;
     this.vapour.material.uniforms.uAmount.value = this.mist;
+    if (this.mistOn && this.vapour.visible) { const M = this.mistOn, V = this.vapour; V.quaternion.setFromAxisAngle(M.axis, this.pose[M.name] ?? 0); V.position.copy(M.rest).sub(this._v.copy(M.rest).applyQuaternion(V.quaternion)); }
     const high = Math.min(1, Math.max(0, (alt - 6500) / 1500)) * 0.55;
     // smoke from one engine: thin and grey past half damage, thick and black past 80
     this.sooty = Math.min(1, Math.max(0, (hurt - 0.5) / 0.3));
@@ -1659,7 +1680,7 @@ export class Jet {
     const low = studio || this.floorUnder == null ? 0 : (1 - THREE.MathUtils.smoothstep(pos.y - this.floorUnder, 15, 220)) * (this.floorUnder > (this.groundY ?? 0) + 5 ? 0.6 : 1);      // (a deck out at sea has no hill beside it: it needs less)
     this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
-    const steps = world.qualityName === 'smooth' ? 7 : 10;                     // (fewer steps through the fire where the phone asks for less work)
+    const steps = (world.qualityName === 'smooth' ? 7 : 10) - (this.model.anchors.flames.length > 2 ? 3 : 0);                     // (fewer steps through the fire where the phone asks for less work)
     for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.3 - 0.3 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
@@ -1676,10 +1697,12 @@ export class Jet {
       heat.w = 0;
       if (visible && !inside && !studio) {
         const still = off < 6 ? (1 - THREE.MathUtils.smoothstep(game.flight?.speed ?? 99, 15, 70)) * Math.min(1, this.burnNow / 12) : 0;      // (standing with the burner lit the hot air stays where it is, and piles up: a patch twice as wide, further back)
-        const v = this._v.copy(this.pipes); v.z += 3 + 6.5 * this.burner.reach * this.burner.length + 3.5 * still;
+        // (a pusher's hot air leaves by the slots in its sides, ahead of the blades: a smaller patch, just behind them)
+        const slots = this.model.anchors.slots, side = this.model.anchors.flameless && slots?.length > 0, v = this._v.copy(this.pipes);
+        if (side) { v.set(0, 0, 0); for (const p of slots) v.add(p); v.multiplyScalar(1 / slots.length); v.z += 1.6; } else v.z += 3 + 6.5 * this.burner.reach * this.burner.length + 3.5 * still;
         v.applyQuaternion(this.group.quaternion).add(pos);
         const far = v.distanceTo(camera.position); v.project(camera);
-        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (2.6 + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), 0.004 + 0.010 * this.burner.power + 0.005 * still);
+        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + 0.010 * this.burner.power + 0.005 * still);
       }
     }
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck

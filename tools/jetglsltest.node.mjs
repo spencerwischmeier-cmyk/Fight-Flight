@@ -37,7 +37,7 @@ const known = {
 const gl = new Proxy(known, { get(t, k) { if (k in t) return t[k]; if (typeof k === 'string' && /^[A-Z][A-Z0-9_]*$/.test(k)) return codes[k] ??= 5000 + n++; if (typeof k === 'string' && k.startsWith('create')) return () => ({}); return () => {}; } });
 for (const k of ['VERSION', 'SHADING_LANGUAGE_VERSION', 'SCISSOR_BOX', 'VIEWPORT', 'LINK_STATUS', 'FRAMEBUFFER_COMPLETE']) void gl[k];
 
-const { Jet } = await import('../src/jet.js');
+const { Jet } = await import('../src/jet.js'), { friendMaterial } = await import('../src/friend-shape.js');
 const plain = soft({ capabilities: { getMaxAnisotropy: () => 4, isWebGL2: true }, shadowMap: {}, xr: {}, info: {}, coordinateSystem: THREE.WebGLCoordinateSystem, autoClear: true, toneMapping: THREE.NoToneMapping });
 const atmo = { ambSky: [0.2, 0.3, 0.5], ambHorizon: [0.4, 0.4, 0.5], sunIrradiance: () => [3, 2.5, 2], texture: null, sunAz: new THREE.Vector2(1, 0), sunDir: new THREE.Vector3(0.3, 0.5, 0.8).normalize() };
 const world = { shared: { uSunDir: { value: atmo.sunDir }, uCamPos: { value: new THREE.Vector3() } }, field: {}, sunAtCamera: [3, 2.5, 2], cloudTexture: null, width: 844, height: 390, cloudRT: { textures: [null, null] }, hdr: null };
@@ -49,7 +49,7 @@ const sun = new THREE.DirectionalLight(); scene.add(sun, new THREE.HemisphereLig
 // (the surroundings' light, as the game hands it over: the glass cannot be put together without it)
 const around = new THREE.DataTexture(new Uint8Array(4 * 768 * 1024), 768, 1024); around.mapping = THREE.CubeUVReflectionMapping; scene.environment = around;
 const seen = new Set(); let torn = false;
-for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth })) for (const mat of [m].flat()) {
+for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth, 'friend close up': friendMaterial(jet.far, [4, 2, 0.6], 3) })) for (const mat of [m].flat()) {
   if (!mat?.isMaterial || seen.has(mat)) continue; seen.add(mat);
   const g = new THREE.BoxGeometry(), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;
   const from = pairs.length; scene.add(mesh); mat.visible = true;

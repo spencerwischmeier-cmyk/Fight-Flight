@@ -2,7 +2,7 @@
 // behind the end of the body, gets thinner all the way to its edge, and never touches a pipe.   node tools/boattailtest.node.mjs
 import * as THREE from 'three';
 import * as K from '../src/airframe-kit.js';
-import { AIRFRAMES } from '../src/airframes.js';
+import { IDS } from './ids.mjs';
 import { buildAircraft } from '../src/aircraft/index.js';
 import { boatTail } from '../src/aircraft/boattail.js';
 
@@ -28,16 +28,18 @@ for (const [name, o] of Object.entries({ round: {}, flat: { flat: 0.42 }, square
 
 // ---- on the aircraft: seen from above and below on the middle line, behind the body's end
 const ray = new THREE.Raycaster(), hit = (mesh, z, up) => { ray.set(new THREE.Vector3(0.01, up * 9, z), new THREE.Vector3(0, -up, 0)); return ray.intersectObject(mesh)[0]?.point.y ?? null; };
-for (const { id } of AIRFRAMES) {
-  const M = buildAircraft(id); if (M.anchors.flames.length < 2) continue;
+// (a pair one beside the other and close together, not in pods of their own on a wing, `anchors.podded`: four in two stacks with a tunnel between them have no body there)
+for (const id of IDS) {
+  const M = buildAircraft(id), F = M.anchors.flames; if (F.length < 2 || Math.abs(F[0].x - F[1].x) > 2.6 || Math.abs(F[0].y - F[1].y) > 0.3 || M.anchors.podded) continue;
   const mesh = new THREE.Mesh(M.parts.skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), end = M.paint.TAIL_Z, thick = [0.05, 0.4, 0.75].map(d => { const a = hit(mesh, end + d, 1), b = hit(mesh, end + d, -1); return a === null || b === null ? 0 : a - b; });
   check(`${id}: skin between the pipes behind the body's end, thinner toward the back`, thick[0] > 0.3 && thick[0] > thick[1] && thick[1] > thick[2] && thick[2] > 0.04, thick.map(t => t.toFixed(2)).join(' '));
 }
 // ---- inside and round the pipes (round 13): nothing of the skin stands in a pipe (the roots of fins did, white against the dark), and just
 // ahead of the body's end the skin covers the pipe's head all round (it stood out through it in a ragged line)
-for (const { id } of AIRFRAMES) {
-  if (id === 'bw52' || id === 'vt70') continue;                    // (flat pipes, with tests of their own)
-  const M = buildAircraft(id), { skin, nozzles } = M.parts, P = skin.attributes.position, ix = skin.index, end = M.paint.TAIL_Z, v = [0, 1, 2].map(() => new THREE.Vector3()), q = new THREE.Vector3(); let into = 0;
+for (const id of IDS) {
+  const M = buildAircraft(id), b = new THREE.Box3().setFromBufferAttribute(M.discs[0].attributes.position), flat = (b.max.y - b.min.y) / (b.max.x - b.min.x);
+  if (id === 'bw52' || id === 'vt70' || flat < 0.75 || M.anchors.flameless) continue;                    // (flat pipes, with tests of their own; and a pusher, that has none)
+  const { skin, nozzles } = M.parts, P = skin.attributes.position, ix = skin.index, end = M.anchors.podded ?? M.paint.TAIL_Z, v = [0, 1, 2].map(() => new THREE.Vector3()), q = new THREE.Vector3(); let into = 0;
   for (let t = 0; t < ix.count; t += 3) {
     v.forEach((w, k) => w.fromBufferAttribute(P, ix.getX(t + k)));
     for (const f of M.anchors.flames) for (let a = 0; a <= 6; a++) for (let b = 0; b <= 6 - a; b++) { q.set(0, 0, 0).addScaledVector(v[0], a / 6).addScaledVector(v[1], b / 6).addScaledVector(v[2], (6 - a - b) / 6); if (q.z > f.z - 1.9 && q.z < f.z && Math.hypot(q.x - f.x, q.y - f.y) < 0.36) into++; }

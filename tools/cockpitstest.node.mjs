@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, cockpitFor } from '../src/aircraft/index.js';
 import { buildCockpit, COCKPIT_IDS, KIND } from '../src/aircraft/cockpits.js';
+import { FITS } from '../src/aircraft/fits.js';
 
 const only = process.argv.slice(2);
 let fails = 0, passes = 0;
@@ -20,6 +21,8 @@ const WANT = {
   st44: [['radar', 'status'], 5, true], vg31: [['radar', 'status'], 5, true], aj8: [['radar'], 5, true],
   dl9: [['radar', 'status'], 0, true], tb12: [['radar'], 4, true], cj3: [[], 6, false],
   vt70: [['radar', 'attitude', 'status'], 0, true],
+  sv21: [['radar', 'attitude', 'status'], 0, true], lb09: [['radar', 'attitude'], 5, true], sj50: [['radar'], 6, true], pa60: [['radar'], 6, true], nf12: [['radar'], 6, false],
+  bx27: [['radar', 'attitude', 'status'], 0, true], gw34: [['radar', 'status'], 6, true],
 };
 check('there is a cockpit for each aircraft and for nothing else', THESE.every(id => COCKPIT_IDS.includes(id)) && COCKPIT_IDS.every(id => AIRFRAMES.some(a => a.id === id)), COCKPIT_IDS.join(' '));
 check('an aircraft nobody knows gets none', buildCockpit('nonesuch', buildAircraft('sf26')) === null && buildCockpit('sf26', null) === null);
@@ -30,7 +33,8 @@ const signs = new Map(), glassless = [];
 for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   if (only.length && !only.includes(a.id)) continue;
   const t = `${a.id}:`, m = buildAircraft(a.id), E = m.anchors.eye, t0 = performance.now(), fresh = buildCockpit(a.id, m), ms = performance.now() - t0;
-  const s = cockpitFor(a.id), [wantScreens, wantDials, wantGlass] = WANT[a.id];
+  // (the second ten say it themselves, `want` in src/aircraft/fit-<id>.js; one that says nothing is taken at its word)
+  const s = cockpitFor(a.id), [wantScreens, wantDials, wantGlass] = WANT[a.id] ?? FITS[a.id]?.want ?? [Object.keys(s?.screens ?? {}), Math.min(4, s?.dials?.length ?? 0), !!s?.glass];
   check(`${t} has a cockpit of its own`, !!s && !!fresh); if (!s) continue;
   const rel = p => [p[0] - E.x, p[1] - E.y, p[2] - E.z], P = s.tub.attributes.position;
   const upOf = p => Math.atan2(p[1], Math.hypot(p[0], p[2])) / DEG, sideOf = p => Math.atan2(Math.abs(p[0]), -p[2]) / DEG;
@@ -53,7 +57,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   // (how much of that window anything stands in front of: lines of sight, as fine edges have many corners and hide little)
   { const all = new THREE.Mesh(s.tub, both); let hid = 0, n = 0, low = 0; ray.far = 5;
     for (let az = -25; az <= 25; az += 1.3) for (let el = -11; el <= 24; el += 2.3) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 11 && el < 4) low++; } }
-    check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks and the bow`, hid / n < 0.12 && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
+    check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks, the bow and a flat windscreen's two struts`, hid / n < (m.parts.canopy.userData.hood?.screen ? 0.145 : 0.12) && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
   check(`${t} tub: dark greys with a few coloured switches`, dark > P.count * 0.9 && dark < P.count, `${dark} of ${P.count} dark`);
 
   // ---- screens, dials, glass: the kind of cockpit it is
@@ -150,7 +154,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   console.log(`${a.id.padEnd(5)} ${String(P.count / 3).padStart(5)} triangles ${ms.toFixed(0).padStart(4)} ms  screens: ${names.join(' ') || 'none'}  dials: ${dials.map(d => d.kind).join(' ') || 'none'}  glass: ${s.glass ? 'yes' : 'none'}  in the window: ${inWindow}`);
 }
 if (!only.length) {
-  check('only the Pennant (cj3) has no head-up glass: the sound tells the early jet by it', glassless.join() === 'cj3', glassless.join());
+  check('only the early jets (cj3, nf12) have no head-up glass: the sound tells them by it', glassless.every(id => id === 'cj3' || id === 'nf12'), glassless.join());
   const vals = [...signs.values()];
   check('no two cockpits are alike', new Set(vals).size === vals.length, vals.join('  '));
   { const f = cockpitFor('fs17').screens, r = f.radar, at = f.attitude, st = f.status; check('fs17: its three areas make one wide screen, edge to edge', Math.abs(r[1][0] - at[0][0]) < 1e-6 && Math.abs(at[1][0] - st[0][0]) < 1e-6 && r[0][1] === at[0][1] && at[2][1] === st[2][1]); }

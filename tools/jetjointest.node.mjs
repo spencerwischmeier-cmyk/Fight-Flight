@@ -10,14 +10,14 @@ import { withMoves, places, MOST } from '../src/jet-join.js';
 let bad = 0; const check = (what, ok, more = '') => { if (!ok) bad++; if (!ok) console.log('FAIL', what, more); };
 const mat = () => new THREE.MeshBasicMaterial(), shown = m => m.visible && m.layers.mask === 1;
 const area = g => { const I = g.index.array, P = g.attributes.position, end = Math.min(I.length, g.drawRange.count); let n = 0; for (let i = 0; i < end; i += 3) if (I[i] !== I[i + 1]) n++; return n; };
-const won = [], kinds = () => { const legs = places(), M = { skin: withMoves(mat()), gear: withMoves(mat(), legs), tyre: withMoves(mat(), legs), dark: mat(), nozzles: mat(), lights: mat(), frame: withMoves(mat(), legs) }; return M; };
+const won = [], kinds = () => { const legs = places(), M = { skin: withMoves(mat()), gear: withMoves(mat(), legs), tyre: withMoves(mat(), legs), dark: mat(), blade: withMoves(mat()), blur: mat(), nozzles: mat(), lights: mat(), frame: withMoves(mat(), legs) }; return M; };
 const ALL = { gear: 1, bay: 1 }, POSES = [ALL, { roll: 1, pitch: -1, yaw: 0.6, flap: 1, brake: 1, thrust: 0.5, sweep: 0.7, gear: 0.4, bay: 0.4 }, { roll: -0.7, pitch: 1, yaw: -1, sweep: 1, gear: 1, bay: 1 }];
 for (const id of Object.keys(HURT_SPOTS)) {
   const M = buildAircraft(id), mats = kinds(), skin = mats.skin, body = mountAircraft(M, mats, null), joints = body.movers.joints ?? [], v = new THREE.Vector3(), w = new THREE.Vector3(), nm = new THREE.Matrix3();
   check(`${id}: flaps, doors, legs and tyres each have a joint`, joints.length >= 4 && joints.some(j => j.mesh.name === 'surfaces' && j.mesh.material === skin), joints.map(j => j.mesh.name).join());
   body.group.position.set(100, 50, -30); body.group.rotation.set(0.3, 1, -0.4);
   const lone = body.movers.filter(m => m.mesh.material.moves && !joints.some(j => j.list.includes(m)));
-  check(`${id}: every piece in one joint, none in two, no place used twice`, lone.length <= 2 && new Set(joints.flatMap(j => j.list)).size === joints.reduce((n, j) => n + j.list.length, 0) && new Set(joints.flatMap(j => j.list.map((m, i) => (j.places === skin.moves.value ? 100 : 0) + j.first + i))).size === joints.reduce((n, j) => n + j.list.length, 0) && joints.every(j => j.first + j.list.length <= MOST), lone.map(m => m.name).join());
+  check(`${id}: every piece in one joint, none in two, no place used twice`, lone.length <= 2 && new Set(joints.flatMap(j => j.list)).size === joints.reduce((n, j) => n + j.list.length, 0) && new Set(joints.flatMap(j => j.list.map((m, i) => (j.places === skin.moves.value ? 100 : j.places === mats.blade.moves.value ? 200 : 0) + j.first + i))).size === joints.reduce((n, j) => n + j.list.length, 0) && joints.every(j => j.first + j.list.length <= MOST), lone.map(m => m.name).join());
   let far0 = 0; body.group.traverse(m => { if (m.isMesh && m.material.moves && !joints.some(j => j.mesh === m) && (m.geometry.attributes.aMove?.count !== 1 || m.geometry.attributes.aMove.getX(0) !== 0)) far0++; }); check(`${id}: what is fixed says so`, far0 === 0, far0);
   for (const input of POSES) {
     poseMovers(M, body.movers, input, {}); body.group.updateMatrixWorld(true);
@@ -41,7 +41,7 @@ for (const id of Object.keys(HURT_SPOTS)) {
   const j = joints.find(x => x.mesh.name === 'surfaces' && x.mesh.material === skin), J = j.mesh.geometry, count = l => l.reduce((n, m) => n + (m.mesh.geometry.index ?? m.mesh.geometry.attributes.position).count / 3, 0), all = count(j.list);
   for (const x of joints) check(`${id} ${x.mesh.name}: the same triangles, none twice`, area(x.mesh.geometry) === count(x.list) && x.list.every(m => !shown(m.mesh)) && shown(x.mesh), [area(x.mesh.geometry), count(x.list)]);
   check(`${id}: in view with the aircraft`, joints.every(({ mesh: m }) => m.geometry.boundingSphere?.radius > 5 && m.castShadow && m.receiveShadow && m.customDepthMaterial === m.material.moves.depth));
-  const seen = () => joints.filter(x => shown(x.mesh)).map(x => x.mesh.name + (x.mesh.material === skin ? '' : '*')).join();
+  const seen = () => joints.filter(x => shown(x.mesh) && x.mesh.material !== mats.blade).map(x => x.mesh.name + (x.mesh.material === skin ? '' : '*')).join();
   poseMovers(M, body.movers, {}, {}); const up = seen(), flying = joints.filter(x => shown(x.mesh)).length; poseMovers(M, body.movers, { bay: 1 }, {}); const bay = seen(); poseMovers(M, body.movers, { gear: 1 }, {}); const down = joints.filter(x => shown(x.mesh)).length;
   check(`${id}: legs and doors are drawn only when out`, up === 'surfaces' && bay === (joints.some(x => x.mesh.name === 'bay') ? 'surfaces,bay' : 'surfaces') && down === joints.length, [up, bay, down]);
   const lines = 2 * (joints.reduce((n, x) => n + x.list.length, 0) - joints.length); poseMovers(M, body.movers, {}, {});

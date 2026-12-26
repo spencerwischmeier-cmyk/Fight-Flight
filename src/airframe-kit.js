@@ -27,6 +27,7 @@ const neg3 = a => [-a[0], -a[1], -a[2]];
 // and is looked at from ten metres). Counts below `from` are the far-off shapes' and stay as they are. While GRADE.plain is
 // set the kit builds as it did before: that shape is what a friend's is thinned from (buildAircraft(id, { plain: true })).
 export const GRADE = { plain: false };
+export const SHEETS = true;      // (`paint.k`, a small aircraft painted larger than life, is understood: src/aircraft/sheet.js)
 // An aircraft's shape is a generator that stops for breath between its parts. `whole` makes the plain function of it that
 // builds it in one go; src/aircraft/index.js (stages) takes `.steps` and builds one part a frame.
 export const whole = steps => Object.assign(opts => { const run = steps(opts); let r; do r = run.next(); while (!r.done); return r.value; }, { steps });
@@ -170,7 +171,10 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
     lo[0].push([x, yb, z]); lo[1].push([x, clamp(cy - d, yb, yt), z]);
     hi[0].push([x, clamp(cy + d, yb, yt), z]); hi[1].push([x, yt, z]);
   }
-  g.push(surface(lo, DARK_UV, [0, 0, 1]), surface(hi, DARK_UV, [0, 0, 1]));
+  // (round 15: round its pipes the end wall is sooty and half matt, the painter's flat patch for carbon, not the black of an intake: a black
+  // crescent over each pipe looked like a hole in the aircraft. Bare burnt metal there was a bright ring in a low sun)
+  const wall = pipes ? () => [0.665, 0.975] : DARK_UV;
+  g.push(surface(lo, wall, [0, 0, 1]), surface(hi, wall, [0, 0, 1]));
   return g;
 }
 
@@ -361,24 +365,24 @@ function needed(list, more = []) {
   for (let i = 0; i < list.length - 1;) { let j = i + 1; while (j < list.length - 1 && list.slice(i + 1, j + 1).every(st => inLine(list[i], list[j + 1], st))) j++; keep.push(list[j]); i = j; }
   return keep;
 }
-export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0 }) {
+export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0, gap = GAP, wick = 0.26 }) {      // (gap, wick: the slot round the control surface and a wick's length, for an aircraft half as big)
   const zero = () => 0, one = () => 1;
   // static wicks: short thin rods off the trailing edge, on the outer half (of the control surface, if one is cut)
   const rods = (s0, s1) => Array.from({ length: far ? 0 : wicks }, (_, i) => {
-    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, 0.26, 3);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * 0.11, st.te[1] + d[1] * 0.11, st.te[2] + d[2] * 0.11);
+    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, wick, 3), k = wick * 0.42;
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * k, st.te[1] + d[1] * k, st.te[2] + d[2] * k);
     return flat(g);
   });
   if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
-  const start = st => frac(st) + GAP / chordOf(st);
+  const start = st => frac(st) + gap / chordOf(st);
   const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: 'dark' }),
     ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: 'dark', lip: 0.004 }),
     ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: 'dark', last: true }),
   ];
-  const M = needed([a + GAP, third[1], third[2], b - GAP].map(at), [start]);
+  const M = needed([a + gap, third[1], third[2], b - gap].map(at), [start]);
   const moving = merge([...foil(M, normal, uvUp, uvDown, start, one, 6, { front: 'dark', first: 'dark', last: 'dark', roll: 0.014 }), ...rods(a, b)]);
   const h0 = mix3(B[0].le, B[0].te, frac(B[0])), h1 = mix3(B[last].le, B[last].te, frac(B[last]));
   moving.translate(-h0[0], -h0[1], -h0[2]);
@@ -529,7 +533,7 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
 // middle at low thrust, inner petals and all (withPetals in src/jet.js), so they open as the afterburner lights.
 // Gives { shell: [...] (bare metal; first the ring, then `petals` outer petals), bore, disc, dark: [...] }.
 export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false }) {
-  const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : 40; if (!far) n = finer(n, 20, 1.7);
+  const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : n < 20 ? 28 : 36; if (!far) n = finer(n, 20, 1.7);
   const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
   const ring = (z, rad, m = n, turn = 0) => arc(z, rad, turn, turn + 2 * Math.PI, m);
   const along = z => (z - start) / L;
@@ -562,6 +566,9 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
       shell.push(surface([row(lipZ - 0.004, lipR - 0.012), row(lerp(lipZ, throat.z, 0.5), lerp(lipR, throat.r, 0.62) - 0.008), row(throat.z, throat.r - 0.01)], (px, py, pz, v, u) => [(i + 0.12 + u * 0.76) / 8, lerp(0.99, 0.7, v)], null, C0, true));
     }
   }
+  // the throat: where the plates end there is one clean edge of as many sides as there are plates and seals (round 15; their ends made
+  // a torn line round the dark of every pipe)
+  if (inner && !GRADE.plain && fine > 28) { const m = petals * 2, t = Math.PI / m, z = throat.z + 0.014, r = throat.r - 0.024; shell.push(surface([ring(z, r, m, t), ring(z + 0.006, throat.r + 0.012, m, t)], (px, py, pz, v, u) => [u * 7, lerp(0.70, 0.76, v)], [0, 0, 1])); }
   // two burnt rings standing off the pipe's wall, one behind the other
   const wallAt = f => [lerp(throat.z, pipeEnd, f), duct];
   for (const f of [0.34, 0.62]) { const [z, r] = wallAt(f); shell.push(surface([ring(z, r - 0.004, fine), ring(z, r * 0.9, fine)], burnt, [0, 0, 1])); }
@@ -1053,13 +1060,15 @@ export function wheel({ at, r, w, n = 16 }) {
 // either side of it. `link` says which way the scissor link's knee points (+1 back, -1 forward); `brace` is a
 // point on the airframe a stay runs up to (or null); `lamp` puts a landing light on the tube, looking forward.
 // `jack` is a point in the bay the retraction jack pushes from (or null); `seg` how many sides a wheel has.
+// Four wheels stand on a beam, two pairs one behind the other with `base` metres between their axles (a heavy aircraft).
 // Gives { leg, tyre, contacts }: everything metal, the rubber, and [x, y, z] on the ground under each wheel.
-export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16, foot2 = false }) {
+export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16, foot2 = false, base = 0.95 }) {
   const { tube: TUBE, chrome: CHROME, arm: ARM } = PIECE, Rod = (kind, p, q, r, n) => tagTube(rod(p, q, r, n), kind, n), Bar = (...a) => tag(bar(...a), ARM);      // (what each piece is painted as: gear-look.js)
   const C = [foot[0], foot[1] + r, foot[2]], metal = [], low = foot2 ? [] : metal, rubber = [], contacts = [];      // (foot2: what rides the piston apart, as `foot`)
   const fork = wheels === 1 && side === 0, hx = w / 2 + tube * 0.75 + 0.025;
   // where the leg itself ends: beside one wheel, between two, or at a fork's crown over the tyre
-  const end = fork ? [C[0], C[1] + r + 0.07, C[2]] : wheels === 2 ? C : [C[0] - side * hx, C[1], C[2]];
+  const four = wheels === 4, twin = wheels === 2 || four, axles = four ? [-base / 2, base / 2] : [0];
+  const end = fork ? [C[0], C[1] + r + 0.07, C[2]] : twin ? C : [C[0] - side * hx, C[1], C[2]];
   const d = dir3(top, end), L = span3(top, end), along = k => [top[0] + d[0] * k, top[1] + d[1] * k, top[2] + d[2] * k];
   const split = L * (fork ? 0.64 : 0.57);
   metal.push(Rod(TUBE, top, along(split), tube, 12), Rod(ARM, along(0.03), along(0.12), tube * 1.32, 12));         // the outer tube and its collar at the pivot
@@ -1073,18 +1082,23 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
   if (brace) metal.push(Rod(ARM, along(split * 0.7), brace, tube * 0.42, 8), Rod(ARM, along(split * 0.7 - 0.05), along(split * 0.7 + 0.05), tube * 1.18, 10));
   if (jack) { const p = along(split * 0.36), q = mix3(jack, p, 0.55); metal.push(Rod(ARM, jack, q, tube * 0.46, 8), Rod(CHROME, q, p, tube * 0.26, 8)); }      // the jack: a barrel and its bright rod
   if (lamp) { const p = along(split * 0.45); metal.push(Rod(PIECE.lamp, [p[0], p[1], p[2] - tube * 0.8], [p[0], p[1] + 0.001, p[2] - tube * 0.8 - 0.07], 0.06, 12)); }
-  const centres = wheels === 2 ? [[C[0] - hx, C[1], C[2]], [C[0] + hx, C[1], C[2]]] : [C];
+  const centres = twin ? axles.flatMap(z => [[C[0] - hx, C[1], C[2] + z], [C[0] + hx, C[1], C[2] + z]]) : [C];
   if (fork) {
     const fx = w / 2 + 0.04;
     low.push(Bar([C[0] - fx - 0.015, end[1], C[2]], [C[0] + fx + 0.015, end[1] + 0.001, C[2]], 0.06, tube * 1.5));
     for (const s of [-1, 1]) low.push(Bar([C[0] + s * fx, C[1] - 0.03, C[2]], [C[0] + s * fx, end[1], C[2]], 0.03, tube * 1.3));
     low.push(Rod(ARM, [C[0] - fx - 0.02, C[1], C[2]], [C[0] + fx + 0.02, C[1] + 0.001, C[2]], 0.032, 8));
   } else {
-    const x0 = wheels === 2 ? centres[0][0] - w * 0.5 : Math.min(end[0], C[0] + side * w * 0.5), x1 = wheels === 2 ? centres[1][0] + w * 0.5 : Math.max(end[0], C[0] + side * w * 0.5);
-    low.push(Rod(ARM, [x0 - 0.02, C[1], C[2]], [x1 + 0.02, C[1] + 0.001, C[2]], tube * 0.5, 10));
+    const x0 = twin ? centres[0][0] - w * 0.5 : Math.min(end[0], C[0] + side * w * 0.5), x1 = twin ? centres[1][0] + w * 0.5 : Math.max(end[0], C[0] + side * w * 0.5);
+    for (const z of axles) low.push(Rod(ARM, [x0 - 0.02, C[1], C[2] + z], [x1 + 0.02, C[1] + 0.001, C[2] + z], tube * 0.5, 10));
+    // (the beam, deep in its middle where the leg stands on it, and the rod that holds it level against the leg)
+    if (four) low.push(Bar([C[0], C[1], C[2] - base / 2 - 0.05], [C[0], C[1] + 0.001, C[2] + base / 2 + 0.05], tube * 1.2, tube * 1.5), Bar([C[0], C[1] + tube * 0.5, C[2] - base * 0.22], [C[0], C[1] + tube * 0.5 + 0.001, C[2] + base * 0.22], tube * 1.5, tube * 1.7),
+      Rod(CHROME, along(L * 0.80), [C[0], C[1] + tube * 0.6, C[2] + link * base * 0.42], tube * 0.24, 8));
   }
   for (const c of centres) { const wh = wheel({ at: c, r, w, n: seg }); low.push(wh.hub); rubber.push(wh.tyre); contacts.push([c[0], foot[1], c[2]]); }
-  return { leg: merge(metal), tyre: merge(rubber), contacts, ...(foot2 ? { foot: merge(low), axle: C, end, along: d, fork } : {}) };
+  // (each axle's tyres apart, for they turn about their own)
+  const pairs = four ? axles.map((z, i) => ({ at: [C[0], C[1], C[2] + z], tyre: merge(rubber.slice(i * 2, i * 2 + 2)), contacts: contacts.slice(i * 2, i * 2 + 2) })) : null;
+  return { leg: merge(metal), tyre: merge(rubber), contacts, ...(foot2 ? { foot: merge(low), axle: C, end, along: d, fork, pairs } : {}) };
 }
 
 // A gear door cut to the belly: the patch of skin from x0 to x1 and z0 to z1 (`skinY(x, z)` is the skin's height),
@@ -1191,7 +1205,9 @@ export function well({ x0, x1, z0, z1, skinY, roof, pipes = 3, every = 0.3 }) {
   for (const b of [e * 1.2, 1 - e * 1.2]) tie(P(0.01, b, 0.5), P(0.99, b, 0.5), 0.022, 0.022);
   for (let i = 0; i < pipes; i++) {      // (each runs the length of the well under the frames, steps across once, and goes on)
     const b = [0.22, 0.31, 0.74, 0.83][i % 4], c = b + [0.1, 0.1, -0.12, -0.12][i % 4], r = [0.013, 0.009, 0.016, 0.009][i % 4], l = 0.38 + 0.12 * i, p = (u, v) => down(P(u, v, 1), 0.065);
-    for (const [q, s] of [[p(0.01, b), p(l, b)], [p(l, b), p(l + 0.08, c)], [p(l + 0.08, c), p(0.99, c)]]) if (span3(q, s) > 0.02) metal.push(rod(q, s, r, 6));
+    // (under a roof that dips on the way, a bent wing's, it follows the dip in three lengths: straight on, it came out through the wing)
+    const run = (u0, u1, v) => { const q = p(u0, v), e = p(u1, v), dips = [0.25, 0.5, 0.75].some(t => p(lerp(u0, u1, t), v)[1] < lerp(q[1], e[1], t) - 0.03); return dips ? [0, 1, 2].map(k => [p(lerp(u0, u1, k / 3), v), p(lerp(u0, u1, (k + 1) / 3), v), 3]) : [[q, e]]; };
+    for (const [q, s, sides = 6] of [...run(0.01, l, b), [p(l, b), p(l + 0.08, c)], ...run(l + 0.08, 0.99, c)]) if (span3(q, s) > 0.02) metal.push(rod(q, s, r, sides));
   }
   return { dark, metal: metal.map(g => flat(g, 0.5, 0.5)) };
 }

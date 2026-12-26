@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
-import { buildAircraft } from './aircraft/index.js';
+import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { game } from './game.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
 
@@ -110,7 +110,8 @@ export function* thin(pos, tri, mat, target) {
 // The friendly paint by material: [top, belly, how much it shines]
 const PAINT = { skin: [[0.30, 0.395, 0.53], [0.52, 0.60, 0.68], 0], dark: [[0.09, 0.105, 0.13], [0.10, 0.115, 0.14], 0], canopy: [[0.05, 0.045, 0.03], [0.05, 0.045, 0.03], 1], frame: [[0.12, 0.15, 0.19], [0.12, 0.15, 0.19], 0.1], nozzles: [[0.15, 0.14, 0.13], [0.15, 0.14, 0.13], 0.5], bores: [[0.015, 0.015, 0.017], [0.015, 0.015, 0.017], 0], lights: [[0.6, 0.6, 0.6], [0.6, 0.6, 0.6], 0.6] };
 const NAMES = Object.keys(PAINT), CREASE = Math.cos(38 * Math.PI / 180);
-const onGear = (m, model) => { for (let k = m, hops = 0; k && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.by.gear || k.material === 'gear' || k.material === 'tyre') return true; return false; };
+const WHEELS = new Set(['gear', 'squat', 'press', 'dip', 'spin', 'spinN']);
+const onGear = (m, model) => { for (let k = m, hops = 0; k && !k.stays && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.material === 'gear' || k.material === 'tyre' || (k.by.gear && Object.keys(k.by).every(n => WHEELS.has(n)))) return true; return false; };      // (not a foreplane that only leans a little with the wheels down)
 const gain = g => (g == null ? 0 : typeof g === 'number' ? g : (g[0] + g[1]) / 2);
 
 // Its middle version, as a generator that hands back the finished geometry.
@@ -127,12 +128,18 @@ export function* middle(model, most = MID_MOST) {
     }
   };
   // (the pilot and the seat are behind dark glass from here: left out, with the wheels and everything that folds)
-  for (const [name, geo] of Object.entries(model.parts)) if (name !== 'pilot' && name !== 'seat') { yield* add(geo, name, null, 0); yield; }
+  // (nor a ring that blades are smeared into; the blades themselves are dark like an aerial. A wing that swings as no swing-wing's does
+  // is drawn where it is at a friend's usual speed, 260 metres a second)
+  const kind = (name, m = model.materials?.[name]) => (PAINT[name] || !m ? name : m === 'blade' ? 'dark' : m), askew = cruisePose(model);
+  for (const [name, geo] of Object.entries(model.parts)) if (name !== 'pilot' && name !== 'seat' && kind(name) !== 'blur') { yield* add(geo, kind(name), null, 0); yield; }
   for (const m of model.movers) {
     if (onGear(m, model)) continue;
     const drive = [gain(m.by.pitch), gain(m.by.roll), gain(m.by.yaw)];
-    let g = 0; if (drive.some(d => Math.abs(d) > 0.01)) { groups.push({ hinge: m.rest, axis: m.axis, drive }); g = groups.length - 1; }
-    yield* add(m.geo, m.material, m.rest, g);
+    let g = 0; if (m.by.turn || drive.some(d => Math.abs(d) > 0.01)) { groups.push({ hinge: m.rest, axis: m.axis, drive, turn: gain(m.by.turn) }); g = groups.length - 1; }
+    // (turned to where that puts it: its hinge and its corners, by its own hinge and those it rides)
+    const { geo, at } = carried(model, m, askew);
+    for (let k = g && m.parent ? model.moverByName[m.parent] : null; k; k = k.parent ? model.moverByName[k.parent] : null) if (Math.abs(askew[k.name]) > 1e-4) { const q = new THREE.Quaternion().setFromAxisAngle(k.axis, askew[k.name]), was = groups[g]; groups[g] = { ...was, hinge: was.hinge.clone().sub(k.rest).applyQuaternion(q).add(k.rest), axis: was.axis.clone().applyQuaternion(q) }; }
+    yield* add(geo, m.material === 'blade' ? 'dark' : m.material, at, g);
   }
   yield;
   const S = yield* thin(pos, tri, mat, most), nt = S.mat.length;
@@ -154,7 +161,7 @@ export function* middle(model, most = MID_MOST) {
     b.toArray(O, i * 3);
     const f = Math.min(1, Math.max(0, (b.y + 0.3) / 0.55)); for (let q = 0; q < 3; q++) C[i * 3 + q] = paint[1][q] + (paint[0][q] - paint[1][q]) * f;
     if (g) { g.hinge.toArray(H, i * 3); g.axis.toArray(A, i * 3); D[i * 4] = g.drive[0]; D[i * 4 + 1] = g.drive[1]; D[i * 4 + 2] = g.drive[2]; } else A[i * 3] = 1;
-    D[i * 4 + 3] = paint[2];
+    D[i * 4 + 3] = g?.turn ? (g.turn > 0 ? 2 : 3) : paint[2];          // (a pusher's blades say which way they go in the place of their shine: they have none)
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(O, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
@@ -163,18 +170,19 @@ export function* middle(model, most = MID_MOST) {
   return geo;
 }
 
+const ROUND = { value: 0 };          // how far round friends' blades are, radians: all of them alike
 // The paint that goes on it. mark: the wing badge [x, z, half its size]; tip: above this height the fins are amber.
 export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99]) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
+    sh.uniforms.uRound = ROUND; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick;
+        attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; uniform float uRound;
         varying vec4 vBody; varying vec3 vSide; varying float vFoe; varying float vSooty;
         vec3 aboutAxis(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float turned = dot(aDrive.xyz, aStick.xyz); vBody = vec4(position, aDrive.w); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying float vFoe; varying float vSooty; uniform vec4 uMark; float sootAt = 0.0;\n' + FAR_SOOT_PARS)
@@ -223,7 +231,7 @@ export class FriendMids {
     const d = f.pos.distanceTo(eye), K = this.kinds[id];
     if (!K) { if (d < ASK && K !== null && !this.job && id) this._begin(id); return null; }
     if (!K.mesh || d > MID || !f.alive) return null;
-    this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count);
+    this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count); ROUND.value = (this.C.now * 17) % (2 * Math.PI);
     return K.mesh;
   }
   // The unarmed transport of a convoy (`spawnFriends(n, { aircraft: 'transport' })`): a shape made for it, so there is

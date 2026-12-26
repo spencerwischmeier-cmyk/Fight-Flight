@@ -436,6 +436,23 @@ export function buildCockpit(id, model) {
       h.rows = bow(h.pts, h.z, ahead ? (older ? 0.0105 : 0.0125) * near : 0.01, h.wide, ahead ? 36 : 12, ahead);
     }
   }
+  // The struts of a windscreen of flat panes (src/aircraft/panes.js, round 13; seen from the seat since round 15): from low down on the nose up to
+  // the bow either side of the front pane, a finger wide, a rubber lip along each edge. Only where they come up past the coaming outside the twelve
+  // degrees the pilot fights through (not the CJ-3's, the VG-31's, nor the BW-52's post on the middle line: there they stay left out).
+  const flat = model.parts.canopy?.userData?.hood, S1 = flat?.screen;
+  const outAt = () => { for (let k = 0; k <= 1; k += 0.02) { const z = lerp(S1.zF, S1.bowZ, k), x = S1.strut(z), d = E.z - z; if (Math.atan2(flat.over(x, z) - E.y, Math.hypot(x, d)) > -0.21) return Math.atan2(x, d); } return 0; };
+  if (S1 && !S1.split && outAt() > 0.215) {
+    const from = lerp(S1.zF, S1.bowZ, 0.3), P = [[1, -0.2], [0.62, 0.6], [0, 1], [-0.62, 0.6], [-1, -0.2]], base = mul(wall, 0.6), tone = [0.25, 0.9, 1.2, 0.9, 0.25];
+    const bars = [1, -1].map(s => z => s * S1.strut(z));
+    for (const x of bars) {
+      const rows = [0, 0.33, 0.66, 1].map(k => {
+        const z = lerp(from, S1.bowZ, k), X = x(z), y = flat.over(X, z) - E.y, zz = z - E.z, by = sill(zz).y, p = [X * 0.962, by + (y - by) * 0.962, zz], l = Math.hypot(p[0], p[1], p[2]), to = p.map(v => -v / l), half = 0.0075 + 0.0015 * (1 - k);
+        const across = unit([to[1] * 0 - to[2] * 1, 0, to[0]]);      // (square to the line of sight, level)
+        return P.map(([q, d]) => p.map((v, i) => v + across[i] * q * half + to[i] * d * 0.007));
+      });
+      t.grid(rows, (r, c) => mul(base, tone[c]), { kind: c => (c < 1 || c > 2 ? KIND.rubber : KIND.metal) });
+    }
+  }
   // one more hoop under the glass at the canopy's ring nearest z (an older hood has more of them); not where the frame
   // has a hoop of its own already
   const hoop = zWant => {
