@@ -26,7 +26,12 @@ const BODY = K.makeBody([...EGG, ...LINE].map(([z, r, y]) => [z, r, y + r * 1.07
   // (a low spine from the hood to the foot of the fin)
   (z, x, xh) => 0.1 * F.ramp(-2.3, -0.6, z) * (1 - F.ramp(4.2, 6.0, z)) * F.gauss(x / 0.26) * (1 - Math.pow(xh, 5)), [2, 0.5]);
 // (its paint is taken partly along the skin and not only from above: on flanks as round as these one dot of the sheet was drawn out into a streak)
-const along = (x, z) => { const w = BODY.fus(z).w, s = K.clamp(x / w, -1, 1); return w * (0.42 * s + 0.58 * Math.asin(s) * 2 / Math.PI); };
+// (beside the seats the middle of it stays as seen from above, where the painter's dark round the cockpit lies, and only the flanks go by the skin)
+const along = (x, z) => {
+  const w = BODY.fus(z).w, s = K.clamp(x / w, -1, 1), a = Math.asin(Math.abs(s)), seats = F.ramp(-5.6, -5.15, z) * (1 - F.ramp(-1.75, -1.1, z)), all = w * (0.42 * Math.abs(s) + 0.58 * a * 2 / Math.PI);
+  const x0 = 0.55, a0 = Math.asin(Math.min(1, x0 / w)), u = K.clamp((a - a0) / (Math.PI / 2 - a0), 0, 1), beside = Math.abs(x) < x0 ? Math.abs(x) : x0 + (w - x0) * (0.75 * (1 - Math.pow(1 - u, 1.7)) + 0.25 * u);
+  return Math.sign(x) * lerp(all, beside, seats);
+};
 const SKIN = { uvUp: (x, y, z) => F.uvTop(along(x, z), z), uvDown: (x, y, z) => F.uvBottom(along(x, z), z) };
 // The hood: low glass over two seats, an upright windscreen with one flat pane as thick as a book, hoops and rails behind it.
 const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.7, z1: 0.3, crown: [-3.29, 1.5], wide: [-3.7, 0.52], end: [-1.62, 1.21, 0.42], lean: 21, bend: 0.92, blunt: 0.95, tail: 0.27 }), { bowZ: -4.5, zF: -5.2, low: 0.17, high: 0.185 });
@@ -162,7 +167,7 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
     STAB: [[0.12, 4.74], [2.26, 5.02], [2.26, 6.12], [0.12, 6.3]], stabHinge: [[0.3, 5.72], [2.12, 5.7]],
     TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 4.9, y: 0.66, sx: 4.55, sy: 0.2, rx: 5.42, ry: 2.1 },
-    soot: [NAC_AT(0, 1.8), NAC_AT(0, 1.8).map((v, i) => (i ? v : -v))], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.05, 12).map(([x, z]) => [along(x, z) / 1.2, -3.46 + (z + 3.46) / 1.12]),          // (the painter's dark surround is a fifth larger: it ends under the sill)
+    soot: [NAC_AT(0, 1.8), NAC_AT(0, 1.8).map((v, i) => (i ? v : -v))], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.045, 12),
     finish: 'riveted', radome: JOINT, radomeTone: 'pale',
     zones: [
       { kind: 'soot', on: 'bottom', pts: around(0.44, 0.14, GUN_Z - 0.1, -3.2), from: [0.44, GUN_Z - 0.1] },               // the cannon's smoke along the belly
