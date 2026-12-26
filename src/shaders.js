@@ -644,7 +644,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
       float many = 1.0 + 9.0 * smoothstep(-7.5, -4.0, e) * (1.0 - smoothstep(1.5, 6.0, e)) * (1.0 - g);
       vec2 f = abs(2.0 * fract(2.6 * vec2(textureLod(uGlints, P * exp2(-e0 - 7.0), 0.0).r, textureLod(uGlints, P * exp2(-e0 - 8.0), 0.0).g) + uTime * 0.55) - 1.0);
       f = pow(f, vec2(many - 1.0));
-      glit *= many * mix(f.x, f.y, e - e0);
+      glit *= 0.12 + 0.88 * many * mix(f.x, f.y, e - e0);
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
