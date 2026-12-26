@@ -13,7 +13,7 @@ import { game, on } from './game.js';
 import { keep, giveBack, stance, lensFor } from './takeoff.js';
 import { berth, launch } from './deck.js';
 
-const DEG = Math.PI / 180, SHOW = 34, DIP = 0.9, HOLD = 0.3;      // seconds a picture stays up; seconds to go dark, and to come back; how long it stays dark (the first frames somewhere new are long ones)
+const DEG = Math.PI / 180, SHOW = 34, DIP = 0.9, HOLD = 0.5;      // seconds a picture stays up; seconds to go dark, and to come back; how long it stays dark (the first frames somewhere new are long ones)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -36,7 +36,7 @@ export const VISITS = [
     { kind: 'coast', isle: 'Hoarfell', out: 3500, y: 260, v: 150, look: 110, nose: 60, el: [2.5, 1], part: 0.27, far: 2.3 },
     { kind: 'coast', y: 900, v: 170, look: 70, nose: 44, el: [1, 3], part: 0.28, far: 2.3 }] },
   { sky: 'noon', shots: [
-    { kind: 'coast', isle: 'Lantern Atoll', out: -300, low: 30, y: 280, v: 130, look: 120, nose: 60, el: [8, 7], part: 0.3, far: 2.3 },
+    { kind: 'coast', isle: 'Lantern Atoll', out: 700, low: 30, y: 280, v: 130, look: 120, nose: 60, el: [8, 7], part: 0.3, far: 2.3 },
     { kind: 'apron', look: 90, along: [15, 2], part: 0.42, high: [1.4, 2.2] },
     { kind: 'coast', out: 3700, y: 170, v: 160, look: 115, nose: 64, el: [2.5, 1], part: 0.29, far: 2.3 },
     { kind: 'coast', isle: 'Hoarfell', y: 300, v: 160, look: 120, nose: 60, el: [1, 3], part: 0.27, far: 2.3 }] },
@@ -67,7 +67,7 @@ export function offshore(heightAt, mid, sunH, want, nose, y, run, out = 2500, lo
   for (let i = 0; i < 32; i++) {
     const a = i / 32 * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a), look = wayOf(-dx, -dz), off = Math.abs(Math.abs(wrapPi(look - sunH)) - want * DEG);
     if (off >= score) continue;
-    for (let r = 300; r <= 9000; r += 300) {
+    for (let r = Math.max(300, 0.5 * (mid.radius ?? 0)); r <= 9000; r += 300) {      // (not from the very middle: the atoll's is water, and he would fly round its centre)
       const x = mid.x + dx * r, z = mid.z + dz * r;      // (from the middle outward to the first open water)
       if (heightAt(x, z) > 0.3) continue;                    // (still land; the open sea is 0)
       // (he begins a third of the way back, so that the island is abeam early on and he does not only fly away from it)
@@ -95,7 +95,7 @@ export function installVisit({ up = () => false, veil = null } = {}) {
   const flying = (s, x, z, look, nose) => ({ s, x, y: s.y, z, look, h: look + nose * DEG, nose, v: s.v, ground: null });
   function sea(s) {
     const H = S()?.heightAt, sun = sunWay(), p = kept.pos, low = s.y > 600 ? s.y - 250 : 0.5;
-    for (const r of [0, 6000, 12000]) for (let i = 0; i < (r ? 8 : 1); i++) for (const side of [1, -1]) {
+    for (const r of [0, 6000, 12000]) for (let i = 0; i < (r ? 8 : 1); i++) for (const side of [-1, 1]) {                         // (the sun on the left if it can be: his nameplate stands top right)
       const x = p.x + Math.cos(i * 0.785) * r, z = p.z + Math.sin(i * 0.785) * r, look = sun + side * s.look[0] * DEG, h = look + side * s.nose * DEG;
       if (!H || clearWay(H, x, z, h, s.v * SHOW + 1500, low)) return { ...flying(s, x, z, look, side * s.nose), to: sun + side * s.look[1] * DEG - look };
     }

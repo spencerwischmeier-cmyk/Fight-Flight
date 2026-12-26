@@ -25,16 +25,17 @@ for (const id of ['sf26', 'lb09', 'qm88', 'bw52']) {
   for (let v = 0; v < VISITS.length; v++) for (let s = 0; s < VISITS[v].shots.length; s++) {
     const name = `${id} ${VISITS[v].sky} ${s} ${VISITS[v].shots[s].kind}`; V.show(v, s); V.step(0.001);
     const got = V.now?.s === VISITS[v].shots[s]; check(name + ': there is such a picture', got); if (!got) continue;
-    let low = 1e9, clear = 1e9, wide = 0, top = -9, bottom = 9, sun = [], big = 0;
+    let low = 1e9, clear = 1e9, wide = 0, top = -9, bottom = 9, sun = [], big = 0, swing = 0, was = null;
     for (let t = 0; t < 33; t += 0.1) {
       V.step(0.1); emit('camera', cam, 0.1); if (V.now?.s !== VISITS[v].shots[s]) { check(name + ': stays', false, t.toFixed(1)); break; }
+      { const d = cam.getWorldDirection(p), a = wayOf(d.x, d.z); if (was !== null) swing = Math.max(swing, Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was))) * 573); was = a; }
       const g = V.now.stands ? V.now.ground : Math.max(0, H(cam.position.x, cam.position.z)); low = Math.min(low, cam.position.y - g);
       if (!V.now.stands) clear = Math.min(clear, flight.pos.y - Math.max(0, H(flight.pos.x, flight.pos.z)));
       p.copy(flight.pos).project(cam); top = Math.max(top, p.y); bottom = Math.min(bottom, p.y); wide = Math.max(wide, Math.abs(p.x));
       if (t < 0.05 || t > 32.85) { const d = cam.getWorldDirection(new THREE.Vector3()), a = wayOf(d.x, d.z) - wayOf(atmo.sunDir.x, atmo.sunDir.z); sun.push(Math.round(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3)); }
       for (const sx of [-1, 1]) { p.set(sx * jet.model.size.span / 2, 0, 0).applyQuaternion(flight.quat).add(flight.pos).project(cam); big = Math.max(big, Math.abs(p.x)); } for (const sz of [-1, 1]) { p.set(0, 0, sz * jet.model.size.length / 2).applyQuaternion(flight.quat).add(flight.pos).project(cam); big = Math.max(big, Math.abs(p.x)); }
     }
-    check(name, low > 1 && clear > 25 && wide < 0.1 && top < 0.35 && bottom > 0.05 && big < 0.75 && big > 0.2 && S.sky === VISITS[v].sky, `camera ${low.toFixed(1)} m up, aircraft ${clear > 1e8 ? 'on its wheels' : clear.toFixed(0) + ' m over what is under it'}, at ${bottom.toFixed(2)} to ${top.toFixed(2)}, half as wide as ${big.toFixed(2)}, the sun ${sun.join(' to ')} degrees round, lens ${cam.fov.toFixed(0)}`);
+    check(name, low > 1 && clear > 25 && wide < 0.1 && top < 0.35 && bottom > 0.05 && big < 0.75 && big > 0.2 && swing < 6 && S.sky === VISITS[v].sky, `camera ${low.toFixed(1)} m up, aircraft ${clear > 1e8 ? 'on its wheels' : clear.toFixed(0) + ' m over what is under it'}, at ${bottom.toFixed(2)} to ${top.toFixed(2)}, half as wide as ${big.toFixed(2)}, the sun ${sun.join(' to ')} degrees round, lens ${cam.fov.toFixed(0)}, turning ${swing.toFixed(1)} degrees a second at most`);
     if (V.now.s.kind === 'apron') { const b = S.base, c = Math.cos(b.heading), q = Math.sin(b.heading), x = V.now.x - b.x, z = V.now.z - b.z, uu = x * c + z * q, vv = z * c - x * q, R = Math.max(jet.model.size.span, jet.model.size.length) / 2;
       const near = Math.min(...PARKED.filter(k => !k[5]).map(k => Math.hypot(k[1] - uu, k[2] - vv)), ...STANDING.filter(k => !k[4]).map(k => Math.hypot(k[1] - uu, k[2] - vv))); check(name + ': stands clear of the others, on the concrete', near > R + 10 && Math.abs(H(V.now.x, V.now.z) - V.now.ground) < 0.6, `u ${uu.toFixed(0)} v ${vv.toFixed(0)}, ${near.toFixed(0)} m; ground ${H(V.now.x, V.now.z).toFixed(1)}, ${V.now.ground}`); }
   }
