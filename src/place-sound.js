@@ -47,11 +47,22 @@ export const SHIP_NOW = [
   { name: 'chainDrag', or: ['deckClunk', 0.3, 1.25], at: [20, 20, 70], ref: 120, loud: 1, share: 3 },
   { name: 'gullsNear', or: ['gulls', 1, 1], at: [-30, 30, 150], ref: 260, loud: 1, share: 1 },
 ];
+// In a harbour town (scenery.towns) `quay` is a spot in its own metres: along the shore, and inland from the middle of the waterfront.
+export const TOWN = [
+  { name: 'harbourLoop', quay: [-40, -60], up: 3, gone: 1100, loud: 1 },
+];
+export const TOWN_NOW = [
+  { name: 'buoyBell', quay: [150, -470], up: 2, ref: 420, loud: 1, share: 3 },                // (off the end of the breakwater)
+  { name: 'gullsNear', or: ['gulls', 1, 1], quay: [-90, -45], up: 14, ref: 260, loud: 1, share: 2 },      // (over the fish market)
+  { name: 'gullsNear', or: ['gulls', 1, 1], quay: [60, -150], up: 20, ref: 260, loud: 0.9, share: 1 },
+];
+const STANDS = { field: FIELD, ship: SHIP, town: TOWN };
 // Whatever has words in it (and the ship's own long horn) waits until the radio is silent, or is left out: two voices at once are none.
 const WAITS = { tannoy: 3, deckTannoy: 3, tannoyGo: 0.6, tannoyHome: 7, shipHorn: 7 };       // (seconds it can wait)
 // What answers something that happens: [what, its stand-in, seconds after, where (as above)]. In the last: `cut`: only so many seconds of it;
 // `slow`: not before the jet is down to that speed (metres a second).
 export const ANSWERS = {
+  town: { start: [], home: [] },             // (nobody answers there)
   field: { start: [['tannoyGo', null, 0.2, { of: 'tower', up: 14, ref: 520 }]], home: [['tannoyHome', null, 2.4, { of: 'tower', up: 14, ref: 520 }], ['crewCheer', null, 3.2, { of: 'hangar', up: 2, ref: 260, slow: 14 }]] },
   ship: {
     // (the shuttle has the nose leg: the crew call it, and two short blasts of the horn warn the deck before his burner lights, 1.15 s after it: CAT in deck.js)
@@ -91,6 +102,7 @@ export class Places {
       const e = H.ship?.body?.elements; if (!e) return false;
       const [x, y, z] = q.at; p.x = e[0] * x + e[4] * y + e[8] * z + e[12]; p.y = e[1] * x + e[5] * y + e[9] * z + e[13]; p.z = e[2] * x + e[6] * y + e[10] * z + e[14];
     } else if (q.uv) { const B = H.base; if (!B) return false; const c = Math.cos(B.heading), n = Math.sin(B.heading), [u, v] = q.uv; p.x = B.x + c * u - n * v; p.z = B.z + n * u + c * v; p.y = this.mid.y + q.up; }
+    else if (q.quay) { const B = H.base; if (B?.inland == null) return false; const c = Math.sin(B.inland), n = -Math.cos(B.inland), [u, v] = q.quay; p.x = B.x + c * u - n * v; p.z = B.z + n * u + c * v; p.y = this.mid.y + q.up; }
     else {
       let best = null, d = 1e12;
       if (H.base?.parts) for (const t of H.base.parts) if (t.kind === q.of) { const dx = near(t.x - E.x), dz = near(t.z - E.z), r = dx * dx + dz * dz; if (r < d) { d = r; best = t; } }
@@ -106,6 +118,7 @@ export class Places {
     const Y = game.carrier ?? s.combat?.carrier, B = s.scenery?.base, m = this.mid;
     if (Y?.on && Y.pos) { const dx = near(Y.pos.x - E.x), dz = near(Y.pos.z - E.z); if (dx * dx + dz * dz < REACH * REACH) { m.x = Y.pos.x; m.y = (Y.pos.y || 0) + 19; m.z = Y.pos.z; return this._be('ship', Y, null); } }
     if (B?.parts) { const dx = near(B.x - E.x), dz = near(B.z - E.z); if (dx * dx + dz * dz < REACH * REACH) { m.x = B.x; m.y = B.height ?? B.y ?? 0; m.z = B.z; return this._be('field', null, B); } }
+    for (const T of s.scenery?.towns ?? []) { const dx = near(T.x - E.x), dz = near(T.z - E.z); if (dx * dx + dz * dz < REACH * REACH) { m.x = T.x; m.y = T.y; m.z = T.z; return this._be('town', null, T); } }
     return null;
   }
   _be(kind, ship, base) { const H = this.H ??= {}; if (H.kind !== kind) { this.nextAt = this.a.clock + 1.5; this.next = null; } H.kind = kind; H.ship = ship; H.base = base; return H; }
@@ -144,18 +157,18 @@ export class Places {
     const H = this.here = this._find(s, E), on = s.started && a.level.effects ? 1 : 0;
     this._echo(s, E, gap);
     if (!H && !this.sources.length) { this._leave(t); return; }
-    const W = s.scenery, dark = (W?.sky === 'night' || W?.sky === 'dusk') ? 'night' : 'day', rain = clamp(W?.rain ?? 0, 0, 1), k = on * this.still * (a.seated ? 0.7 : 1);
-    if (H) for (const q of H.kind === 'ship' ? SHIP : FIELD) this._stand(q, q.when && q.when !== dark ? 0 : k * (q.all && H.kind === 'field' ? 1 - 0.8 * rain : 1), E);
+    const W = s.scenery, dark = (W?.sky === 'night' || W?.sky === 'dusk') ? 'night' : 'day', rain = clamp(W?.rain ?? 0, 0, 1), k = on * (H?.kind === 'town' ? Math.max(this.still, 0.4) : this.still) * (a.seated ? 0.7 : 1);      // (a harbour is only ever flown past: a little of it comes through the wind)
+    if (H) for (const q of STANDS[H.kind]) this._stand(q, q.when && q.when !== dark ? 0 : k * (q.all && H.kind === 'field' ? 1 - 0.8 * rain : 1), E);
     if (H?.kind === 'field') this._drive(k, E);
     for (const q of this.sources) this._stand(q, k, E);
     this._leave(t);
     // now and then something happens, when one is close and slow enough to hear it
     if (H && t >= this.nextAt) {
       this.nextAt = t + 2.5 + Math.random() * 5;
-      const close = k > 0.5 && Math.hypot(near(this.mid.x - E.x), near(this.mid.z - E.z)) < 1100 && E.y - this.mid.y < 260;
+      const close = k > (H.kind === 'town' ? 0.25 : 0.5) && Math.hypot(near(this.mid.x - E.x), near(this.mid.z - E.z)) < 1100 && E.y - this.mid.y < 260;
       if (close && this.next && WAITS[this.next.name] && a.radio.cur) { this.nextAt = t + 1; return; }      // (somebody is on the radio: in a moment)
       if (close && this.next) this._shot(this.next, k);
-      this.next = close ? this._pick(H.kind === 'ship' ? SHIP_NOW : FIELD_NOW) : null;      // (chosen one ahead, so that it is ready)
+      this.next = close ? this._pick(H.kind === 'ship' ? SHIP_NOW : H.kind === 'town' ? TOWN_NOW : FIELD_NOW) : null;      // (chosen one ahead, so that it is ready)
     }
   }
   // One of them, by its share, and never the same twice running.
