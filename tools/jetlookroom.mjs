@@ -26,7 +26,7 @@ import { SKIES, duskFrom } from '/src/sky.js';
 import { Post } from '/src/post.js';
 import { Jet } from '/src/jet.js';
 import { game } from '/src/game.js';
-import { buildAircraft } from '/src/aircraft/index.js';
+import { buildAircraft, wantShape } from '/src/aircraft/index.js';
 import { paintById } from '/src/paint.js';
 import { prepareHurt } from '/src/aircraft/hurt.js';
 import { decode, schemeOf } from '/src/paint-own.js';
@@ -64,6 +64,7 @@ try {
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(undefined, want); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
+    await wantShape(s.jet ?? 'sf26');
     if (s.as) { const m = buildAircraft(s.jet ?? 'sf26'); m.paint = { ...m.paint, ...s.as }; }
     const scheme = paintById(s.paint ?? 'grey') ?? (/^[\\d.]+$/.test(s.paint) ? schemeOf(decode(s.paint)) : {}); const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);

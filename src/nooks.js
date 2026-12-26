@@ -43,9 +43,9 @@ export class Nooks {
   }
 
   _show(b) {
-    if (this.at && this.at !== b) this.at.texture.dispose();      // (off the graphics card; the numbers stay for when this aircraft comes back)
+    if (this.at && this.at !== b) { this.at.texture.dispose(); this.at.ground?.texture.dispose(); }      // (off the graphics card; the numbers stay for when this aircraft comes back)
     this.at = b; const U = this.uniforms; U.uNook.value = b?.texture ?? this.empty;
-    if (b) { U.uNookStep.value.set(OUT / b.n[0], OUT / b.n[1], OUT / b.n[2]); b.texture.needsUpdate = true; } else U.uNookStep.value.set(0, 0, 0);
+    if (b) { U.uNookStep.value.set(OUT / b.n[0], OUT / b.n[1], OUT / b.n[2]); b.texture.needsUpdate = true; if (b.ground) b.ground.texture.needsUpdate = true; } else U.uNookStep.value.set(0, 0, 0);
   }
 
   // where the aircraft is now (its group's place in the world)
@@ -67,7 +67,7 @@ export class Nooks {
     for (const m of model.movers ?? []) { const by = Object.keys(m?.by ?? {}); if (!m?.geo || (by.length && by.every(k => k === 'gear' || k === 'squat')) || m.name === 'hook' || m.name === 'launchBar') continue; take(m.geo, m.material ?? 'skin', m.rest ?? m.origin); }
     if (!pieces.length || box.isEmpty()) return null;
     const size = box.getSize(new THREE.Vector3()), s = Math.max(0.17, Math.max(size.x, size.y, size.z) / 116), n = [size.x, size.y, size.z].map(d => Math.ceil(d / s) + 1), g = n.map(k => k + 2 * RIM), sx = g[0], sy = g[0] * g[1], all = sy * g[2];
-    const ox = box.min.x - RIM * s, oy = box.min.y - RIM * s, oz = box.min.z - RIM * s, skin = new Float32Array(all);
+    const ox = box.min.x - RIM * s, oy = box.min.y - RIM * s, oz = box.min.z - RIM * s, skin = new Float32Array(all); yield;
     // how much skin each dot has near it: every triangle is strewn with points, each shared by the eight dots round it
     let since = 0;
     for (const { p, i: I, at } of pieces) {
@@ -89,7 +89,7 @@ export class Nooks {
       }
     }
     // what stops a look that comes through a dot, by steps of one and (from the eight dots round it) of two
-    const shut = new Float32Array(all), wide = new Float32Array(all), near = new Uint8Array(all);
+    const shut = new Float32Array(all); yield; const wide = new Float32Array(all); yield; const near = new Uint8Array(all);
     for (let l = 1; l < g[2] - 1; l++) {
       for (let j = 1; j < g[1] - 1; j++) for (let o = 1 + j * sx + l * sy, i = 1; i < g[0] - 1; i++, o++) {
         const w = skin[o]; if (w > 0) shut[o] = 1 - Math.exp(-2.6 * w);
@@ -122,10 +122,40 @@ export class Nooks {
       if (done > 700) { done = 0; yield; }
     }
     const texture = new THREE.Data3DTexture(data, T[0], T[1], T[2]); texture.minFilter = texture.magFilter = THREE.LinearFilter; texture.unpackAlignment = 1; texture.needsUpdate = true;
+    // The ground under it as it stands on its wheels: how much of the sky each spot there can see past the aircraft, a picture of some 40 by 60 dots laid out
+    // under it (src/ground-shade.js). Half of it is worked out, the other half is the same.
+    let ground = null; const G = model.anchors?.gear ?? [];
+    if (G.length >= 3) {
+      yield;
+      const d = 0.36, front = G.reduce((a, q) => (q.z < a.z ? q : a)), rear = G.filter(q => Math.abs(q.z - front.z) > 0.6), rz = rear.reduce((a, q) => a + q.z, 0) / (rear.length || 1), ry = rear.reduce((a, q) => a + q.y, 0) / (rear.length || 1), lean = rear.length ? (ry - front.y) / (rz - front.z) : 0;
+      const X = Math.max(-box.min.x, box.max.x) + 3, z0 = box.min.z - 3, z1 = box.max.z + 3, gx = 2 * Math.ceil(X / d), gz = Math.ceil((z1 - z0) / d), px = new Uint8Array(gx * gz).fill(255), up = Array.from({ length: 44 }, (_, i) => { const u = (i + 0.5) / 44, r = Math.sqrt(u), a = i * 2.399963; return [r * Math.cos(a), Math.sqrt(1 - u), r * Math.sin(a)]; }), high = box.max.y;
+      for (let k = 1; k < gz - 1; k++) {
+        const z = z0 + (k + 0.5) / gz * (z1 - z0), y = front.y + lean * (z - front.z);
+        for (let i = 1; i < gx / 2; i++) {
+          const x = ((i + 0.5) / gx * 2 - 1) * X; let sum = 0;
+          for (const [a, b, c] of up) {
+            let left = 1; const step = 1.7 * s, t1 = Math.min(26 * step, (high - y) / b);
+            for (let t = Math.max(0.3, (box.min.y - y) / b); t < t1 && left > 0.03; t += step) {
+              const o1 = Math.floor((x + a * t - ox) / s), o2 = Math.floor((y + b * t - oy) / s), o3 = Math.floor((z + c * t - oz) / s);
+              if (o1 < 0 || o3 < 0 || o1 >= g[0] || o3 >= g[2]) break; if (o2 < 0 || o2 >= g[1]) continue;
+              left *= 1 - wide[o1 + o2 * sx + o3 * sy];
+            }
+            sum += left;
+          }
+          px[k * gx + i] = px[k * gx + gx - 1 - i] = Math.round(255 * sum / up.length);
+        }
+        yield;
+      }
+      // (a little blur takes the marks of the single ways out of it, and it is never quite black: light comes back up from the ground beside it)
+      for (let r = 0; r < 2; r++) { const was = px.slice(); for (let k = 1; k < gz - 1; k++) for (let i = 1; i < gx - 1; i++) { const o = k * gx + i; px[o] = (4 * was[o] + 2 * (was[o - 1] + was[o + 1] + was[o - gx] + was[o + gx]) + was[o - gx - 1] + was[o - gx + 1] + was[o + gx - 1] + was[o + gx + 1]) / 16; } }
+      for (let o = 0; o < px.length; o++) px[o] = 18 + px[o] * 0.93;
+      const t = new THREE.DataTexture(px, gx, gz, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
+      ground = { texture: t, X, z0, long: z1 - z0, foot: Math.min(...G.map(q => q.y)), px, gx, gz };
+    }
     // from the aircraft's own metres to the block: a dot's own place is the middle of its little cube
     const k = T.map(t => 1 / (t * s)), low = [ox, oy, oz].map(v0 => v0 + inset * s - 0.5 * s);
     const into = new THREE.Matrix4().set(k[0], 0, 0, -low[0] * k[0], 0, k[1], 0, -low[1] * k[1], 0, 0, k[2], -low[2] * k[2], 0, 0, 0, 1);
-    return { texture, n: T, s, into, data };
+    return { texture, n: T, s, into, data, ground };
   }
 
   // the same look in plain numbers, for tests: how much of the sky's light reaches a spot p that faces n (the aircraft's metres), 0 to 1
