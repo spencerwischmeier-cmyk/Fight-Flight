@@ -475,7 +475,7 @@ void main() {
   vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.66;
   float open = (0.22 + 1.15 * l) * mix(0.50, 1.0, smoothstep(0.0, 0.6, vRest.x));
-  vec3 col = vAlb * (0.35 + 1.5 * l) * 0.72 * (vSunE_ * sun + vAmb * open) + vAir;
+  vec3 col = vAlb * (0.12 + 2.05 * l) * 0.72 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);

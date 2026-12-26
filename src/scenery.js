@@ -370,7 +370,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
-    tuft += 0.42 * (soil.g - 0.5) + 0.85 * small1 * (soil.g - 0.5);
+    tuft = max(tuft + 0.42 * (soil.g - 0.5) + 0.85 * small1 * (soil.g - 0.5), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
   float bedRim = fwidth(worn.b) / metres;
   float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
@@ -613,6 +613,7 @@ ${TOWN_GROUND}
     // (and from low down, among the trees that stand there, not the crowns but the floor under them: needles, moss, old leaves)
     float floor1 = wood * (1.0 - smoothstep(0.22, 0.70, metres)) * (1.0 - uPlain) * (1.0 - 0.6 * flat9 * smoothstep(90.0, 200.0, dist));
     if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.095, 0.058), vec3(0.098, 0.120, 0.048), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft * (1.0 - flat9)) * (1.0 - 0.45 * flat9 * wood) * mix(1.0, 0.45, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }      // (and what shows between the crowns from further off is their shade)
+    rocky *= 1.0 - 0.92 * wood;      // (moss and needles lie on what rock there is under trees: lit by its facets alone it was black specks all over the floor)
   }
 #endif
 #ifndef STRUCT
