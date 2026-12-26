@@ -137,6 +137,7 @@ export const GROUND_MAIN = /* glsl */`
     float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
     float lodW = log2(W), lodG = mix(lod, lodW, 0.6), grain = textureLod(uNoise, b / 9.0, lodG + 4.8).g, patchy = textureLod(uNoise, b / 67.0 + 0.3, lod + 1.9).r;      // (lodG: between the pixel's middle size and its long side, so that nothing crawls at a low angle)
     float ragged = near > 0.001 ? near * (textureLod(uNoise, b / 2.7, lodW + 6.6).g - 0.5) : 0.0;      // (what makes an edge uneven is asked by the pixel's LONG side: by the short one a joint seen along its length turns into a saw)
+    float even = smoothstep(0.55, 1.0, max(min(w.x, w.y), W / 8.0));      // (1: so far off that a photograph three metres wide is one even grey, so it is not asked: four looks less for most of the field)
     vec2 toSun2 = uSunHere.xy * max(0.012, min(W, 0.05));        // a step nearer the sun: what stands up there is lit, what lies behind it is not
     float run = band(b.x, 0.0, RUN.x, w.x) * band(b.y, 0.0, RUN.y, w.y);
     float taxi = band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y, w.y);
@@ -170,8 +171,8 @@ export const GROUND_MAIN = /* glsl */`
       float tile = 2.0 * blades, tuft = clamp(0.5 + (blades - 0.5) * (1.0 + 0.55 * clamp(lodG + 5.5, 0.0, 5.0)), 0.0, 1.3);      // (from further off the noise is an average of itself: it is given its strength back, or the field goes smooth)
       if (uFine > 0.5) {
         // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
-        float k = smoothstep(0.42, 0.58, grain), t0 = photo(uTurf, b, 0.333, 0.510), t1 = photo(uTurf, vec2(b.y, -b.x) + 0.7, 0.2217, 0.510);
-        float g = mix(t0, t1, k); unevenness = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8;
+        float g = 1.0;
+        if (even < 1.0) { float k = smoothstep(0.42, 0.58, grain), t0 = photo(uTurf, b, 0.333, 0.510), t1 = photo(uTurf, vec2(b.y, -b.x) + 0.7, 0.2217, 0.510); g = mix(t0, t1, k); unevenness = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8 * (1.0 - even); g = mix(g, 1.0, even); }
         turf *= mix(vec3(0.78, 1.10, 0.62), vec3(1.30, 1.04, 0.96), smoothstep(0.55, 1.7, g)) * (0.25 + 0.75 * g) * (0.62 + 0.76 * tuft) * (0.8 + 0.4 * mid);
         tile = min(g, 2.0); turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
         float tuss = textureLod(uNoise, b / 21.0 + 0.6, lod + 3.6).g;                                        // beyond the mower it stands in tussocks, with dark between them
@@ -206,7 +207,8 @@ export const GROUND_MAIN = /* glsl */`
       float stone = 1.0, bold = 1.0;
       if (uFine > 0.5) {
         // each slab its own piece of the photograph (its grooves run across the runway), so nothing ever comes round again; the tar shoulder two pieces, mixed
-        if (slabs > 0.5) {
+        if (even >= 1.0) stone = 1.0;
+        else if (slabs > 0.5) {
           vec2 at2 = vec2(b.y, b.x * (die < 0.5 ? 1.0 : -1.0)) + vec2(dice(id + 5.1), dice(id + 9.7)) * 3.0; vec2 kX = gX, kY = gY; float flip = die < 0.5 ? 1.0 : -1.0;
           gX = vec2(kX.y, kX.x * flip); gY = vec2(kY.y, kY.x * flip);
           stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = 1.05 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
@@ -215,7 +217,7 @@ export const GROUND_MAIN = /* glsl */`
           float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
           stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); unevenness = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
         }
-        bold = mix(0.72 + 0.28 * stone, stone, 0.75);
+        stone = mix(stone, 1.0, even); bold = mix(0.72 + 0.28 * stone, stone, 0.75);
         pave *= bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.80 + 0.40 * tone, slabs);
         // a slab in thirty broken out and laid again in tar or in new concrete; and rain has carried dirt along the joints
         float mend = step(0.965, dice(id + 31.0)) * slabs * step(0.35, at.x) * step(at.x, 7.1) * step(0.3, at.y) * step(at.y, 5.2) * (1.0 - smoothstep(1.0, 4.0, W));
@@ -341,7 +343,7 @@ export const GROUND_LIGHT = /* glsl */`
   // (grass stands up: however low the sun, its blades catch it, and against the light they glow)
   if (blade > 0.0) {
     // looked along, one sees tips only: paler, dry; and the wind goes over it in long waves that bend them to the light
-    float along2 = 1.0 - max(-rd.y, 0.0), seed2 = textureLod(uNoise, (vBase - uTime * vec2(9.0, 4.0)) / vec2(83.0, 47.0), max(log2(max(baseW.x, baseW.y)) + 1.9, 0.0)).g;
+    float along2 = 1.0 - max(-rd.y, 0.0), seed2 = max(baseW.x, baseW.y) > 4.0 ? 0.5 : textureLod(uNoise, (vBase - uTime * vec2(9.0, 4.0)) / vec2(83.0, 47.0), max(log2(max(baseW.x, baseW.y)) + 1.9, 0.0)).g;
     along2 *= along2; along2 *= along2;
     col *= 1.0 + blade * uFine * (0.42 * (seed2 - 0.5) * (1.0 - 0.6 * uWetGround) + along2 * vec3(0.20, 0.10, -0.08));
   }
