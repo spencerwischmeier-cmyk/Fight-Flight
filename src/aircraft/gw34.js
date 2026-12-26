@@ -163,9 +163,9 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     skin.push(can.fairing);
     // the refuelling probe's long fairing on the right of the nose, its tip bare
-    const probe = { x: 0.66, y: 0.14, rx: 0.1, ry: 0.1, stations: [[-6.3, 0.3], [-6.1, 0.62], [-5.5, 0.95], [-4.4, 1], [-3.2, 0.8], [-2.2, 0.05]] };
+    const probe = { x: 0.575, y: 0.11, rx: 0.1, ry: 0.1, stations: [[-6.3, 0.3], [-6.1, 0.62], [-5.5, 0.95], [-4.4, 1], [-3.2, 0.8], [-2.2, 0.05]] };
     skin.push(K.pod({ ...probe, n: 8, uvTop: F.uvTop, uvBottom: F.uvTop }));
-    dark.push(K.flat(new THREE.ConeGeometry(0.03, 0.09, 8).rotateX(-Math.PI / 2).translate(0, -0.42, -7.72)), F.barrel(0.66, 0.14, -6.62, -6.26, 0.026, 8), F.barrel(0.66, 0.14, -6.7, -6.6, 0.04, 8), ...K.probes(BODY, [-6.9]), K.blade(0, topY(-0.4, 0), -0.4, 1), K.blade(0, bottomY(-5.2, 0), -5.2, -1));
+    dark.push(K.flat(new THREE.ConeGeometry(0.03, 0.09, 8).rotateX(-Math.PI / 2).translate(0, -0.42, -7.72)), F.barrel(0.575, 0.11, -6.62, -6.26, 0.026, 8), F.barrel(0.575, 0.11, -6.7, -6.6, 0.04, 8), ...K.probes(BODY, [-6.9]), K.blade(0, topY(-0.4, 0), -0.4, 1), K.blade(0, bottomY(-5.2, 0), -5.2, -1));
     if (!plain) {
       // the fuel dump's pipe over the cone, with the tail lamp under its end; the kick-in steps up to the cockpit on the left
       const dump = { x: 0, y: 0.76, rx: 0.07, ry: 0.08, stations: [[4.9, 0.05], [5.6, 0.7], [6.6, 1], [7.36, 0.72]] };
