@@ -6,6 +6,7 @@
 // The last pass is counted with its tone table (src/tone-table.js), as the game draws it; SUMS=1 counts it without.
 // `most` is the shader with every branch taken. The clouds are counted per point of THEIR picture, a ninth or a sixteenth of the points: divide.
 //   node tools/pixelcost.mjs [root=...] views=field hot=Harrow     where in that shader it really goes: its statements by what they cost over all the points of this view (a look counted as 30 sums)
+//   node tools/pixelcost.mjs [root=...] views=clouds hot=clouds    the same of the clouds' march
 //   node tools/pixelcost.mjs [root=...] dear=FINAL_FRAG [from=src/shaders.js]     the dearest statements of one shader, each once (a function is listed once, however often it is called)
 //   node tools/pixelcost.mjs file=<shader.frag> ...     only `most`, for any finished fragment shader (tools/jetglsltest.node.mjs leaves the aircraft's in shots/jetglsl)
 import fs from 'node:fs';
@@ -86,12 +87,12 @@ async function count(root) {
   if (want.includes('clouds')) {
     // tools/skysoft.mjs takes any copy of shaders.js: it gets one whose passes count themselves
     const S = await import(path.join(root, 'src/shaders.js') + '?' + Date.now()), over = [], tag = { CLOUDS_FRAG: 'the clouds', BACKGROUND_FRAG: 'sky and sea (under clouds)', CLOUD_ACCUM_FRAG: 'clouds blended' };
-    let head = '#include <cstdio>\nstruct Cost_ { const char *n; double s = 0, l = 0, d = 0, c = 0; Cost_(const char *q) : n(q) {} ~Cost_() { if (c > 0) printf("COST %s|%g|%g|%g|%g\\n", n, c, s, l, d); } };\n';
-    const most = {};
+    let head = '#include <cstdio>\nstruct Cost_ { const char *n; double s = 0, l = 0, d = 0, c = 0, at[1200] = {}; Cost_(const char *q) : n(q) {} ~Cost_() { if (c > 0) { printf("COST %s|%g|%g|%g|%g\\n", n, c, s, l, d); for (int i = 0; i < 1200; i++) if (at[i] > 0) printf("AT %s|%d|%g\\n", n, i, at[i] / c); } } };\n';
+    const most = {}, lists = {};
     for (const [k, name] of Object.entries(tag)) {
-      const q = counted(preprocess(S[k]).text, { cost: (s, l, d) => `COST_${k}(${s}, ${l}, ${d});` }); most[name] = q.most;
+      const q = counted(preprocess(S[k]).text, { cost: (s, l, d, i) => `COST_${k}(${s}, ${l}, ${d}, ${i});` }); most[name] = q.most; lists[name] = q.list;
       over.push(`export const ${k} = ${JSON.stringify(q.text.replace(/\blayout \(/g, 'layout(').replace(/\bvoid main \( (?:void )?\) \{/, `void main() { ONCE_${k};`))};`);
-      head += `static Cost_ C_${k}("${name}");\n#define COST_${k}(a, b, c_) (C_${k}.s += a, C_${k}.l += b, C_${k}.d += c_)\n#define ONCE_${k} (C_${k}.c += 1)\n`;
+      head += `static Cost_ C_${k}("${name}");\n#define COST_${k}(a, b, c_, i_) (C_${k}.s += a, C_${k}.l += b, C_${k}.d += c_, C_${k}.at[i_] += a + 30 * (b + c_))\n#define ONCE_${k} (C_${k}.c += 1)\n`;
     }
     fs.writeFileSync(path.join(tmp, 'count.h'), head); const copy = path.join(root, `src/shaders-counted-${process.pid}.js`);
     try {
@@ -99,6 +100,8 @@ async function count(root) {
       for (const [name, v] of Object.entries(CLOUDS)) {
         const r = spawnSync('node', [path.join(root, 'tools/skysoft.mjs'), JSON.stringify([{ ...v, w: 422, h: 195, out: path.join(tmp, 'c.png') }]), copy], { encoding: 'utf8', env, cwd: root, maxBuffer: 1 << 26 }), rows = {};
         for (const m of r.stdout.matchAll(/^COST (.*?)\|(.*?)\|(.*?)\|(.*?)\|(.*)$/gm)) rows[m[1]] = { points: +m[2], sums: +m[3], looks: +m[4], looks3: +m[5], worst: 0, draws: 1, most: most[m[1]] };
+        // (hot=clouds: the statements of the march by what they cost a cloud point, a look counted as 30 sums)
+        if (arg.hot && 'the clouds'.includes(arg.hot)) { console.log(`${name}: the dearest statements, a cloud point`); for (const [, i, c] of [...r.stdout.matchAll(/^AT the clouds\|(\d+)\|(.*)$/gm)].sort((a, b) => b[2] - a[2]).slice(0, +(arg.n ?? 40))) { const l = lists['the clouds'][i]; console.log(`${(+c).toFixed(0).padStart(6)}  of ${String(l.sums).padStart(4)} sums ${l.looks} looks  ${l.in}: ${l.text.slice(0, 200)}`); } }
         if (!Object.keys(rows).length) console.log(name, r.status, r.signal, (r.stdout + r.stderr).slice(-900)); all[name] = { all: 0, rows };
       }
     } finally { if (!process.env.KEEP) fs.rmSync(copy, { force: true }); }

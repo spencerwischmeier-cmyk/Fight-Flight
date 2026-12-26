@@ -17,7 +17,7 @@
 // Every rung: `size` of the picture each way (1: as sharp as the setting allows), the clouds (`cloudScale`, `steps`,
 // `lightSteps`, `lightHold`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, the
 // chip's work beside step 0, counted (tools/pixelcost.mjs, RUNG=0 to 8; round 16): the mean of a fight among clouds and of flying low over land.
-// Among the clouds step 1 gives back 14 %, low over the land 2 to 3 %: there the ground is four fifths of a frame, and only the picture's size (step 3 on) helps.
+// Among the clouds step 1 gives back 14 %, low over the land 2 to 3 %: there the ground is four fifths of a frame, and only the picture's size (step 3 on) helps (so there it goes to 3 at once: LOW_STEP).
 // What goes first (round 16, the same views drawn both ways: docs/SPEED.md): the clouds' own picture a quarter coarser each way is hardly seen and is the
 // largest saving there is; longer strides through them save less and change their shape. So they are marched in full down to step 1.
 // `spare` (round 13): how much of the small things is given up, 0 to 3, first of all: `world.spare`, and whoever draws
@@ -41,6 +41,11 @@ export const LADDER = [
 export const SHARPER = { ...LADDER[0], size: 1.22, cloudScale: 4, cost: 1.38 };      // (clouds are soft: theirs stays about as fine as at step 0, and a tenth of the frame is saved)
 export const rung = k => (k < 0 ? SHARPER : LADDER[k]);
 const SHARP_QUIET = 25000, SHARP_TRIES = 3;
+// Half as many points again are half as much heat again, and a hot phone is slowed by its maker until frames come late (round 17). So the sharper step is a treat, not a habit: after
+// SHARP_REST of it the picture goes back to step 0 at the next moment nobody is flying (the title, the hangar), after SHARP_MOST in any case, and it is not tried again until it has rested as long.
+const SHARP_REST = 8 * 60000, SHARP_MOST = 15 * 60000;
+// Low over the land the ground is four fifths of a frame and steps 1 and 2 save next to nothing of it: late there, it goes to the first smaller picture at once, not by way of two that do not help.
+const LOW_STEP = 3;
 // Where each choice of "Picture" may move, and where it begins when nothing is remembered. "Best looking" gives way
 // too, but only so far: a picture that cannot be played helps nobody.
 export const RANGES = { auto: { top: -1, low: 8, start: 2 }, best: { top: -1, low: 5, start: 0 }, smooth: { top: 4, low: 8, start: 4 } };
@@ -63,7 +68,7 @@ export class Governor {
     this.i = new Float64Array(24); this.in = 0;
     this.clock = 0; this.quiet = 0; this.wait = QUIET; this.trial = 0; this.lateN = 0; this.since = 0;
     this.from = 0; this.fromMs = 0; this.clean = 0;         // where the present slide down began, and how long frames were then
-    this.changes = 0;
+    this.changes = 0; this.sharpFor = 0;      // (ms at the sharper step, less the rest since)
     this.setMode(mode);
   }
 
@@ -109,8 +114,11 @@ export class Governor {
 
   // A frame of flying took `ms`. True when the step has changed.
   // `flying`: false on the title and in the hangar, whose pictures cost less: the sharpest step is only ever tried where it has to hold
-  frame(ms, flying = true) {
+  // `low`: low over land
+  frame(ms, flying = true, low = false) {
     this.clock += ms; this.since += ms;
+    this.sharpFor = Math.max(0, this.sharpFor + (this.step < 0 ? ms : -ms));
+    if (this.step < 0 && this.sharpFor > (flying ? SHARP_MOST : SHARP_REST)) { this.shut[LADDER.length] = this.clock + this.sharpFor; this.trial = 0; return this._go(0); }
     if (this.skip > 0) { this.skip--; if ((this.skipMs += ms) > SETTLE_MS) this.skip = 0; return false; }
     if (this.saved !== this.step && this.since > 8000) { this.saved = this.step; this.set?.('gov-' + this.mode, String(this.step)); }
     this.ms[this.n++] = ms; this.sum += ms;
@@ -143,7 +151,7 @@ export class Governor {
         this.pace = 1000 / 30; const back = Math.max(0, this.from); this.fromMs = 0;
         return this._go(back);
       }
-      return this._go(this.step + (load > 2.4 ? 3 : load > 1.55 ? 2 : 1));
+      return this._go(Math.max(this.step + (load > 2.4 ? 3 : load > 1.55 ? 2 : 1), low && this.step < LOW_STEP ? LOW_STEP : 0));
     }
     this.quiet = late / n <= 0.05 ? this.quiet + took : 0;
     this.clean = late === 0 && flying ? this.clean + took : 0;

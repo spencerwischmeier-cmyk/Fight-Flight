@@ -69,6 +69,7 @@ export class Tanks {
     this.jet = jet; this.game = game; this.on = false; this.mesh = null; this.at = null; this.loose = null; this.t = 0; this.near = 0;
     // (they hang there from the first picture of the take-off film)
     on('begin', () => this.hang()); on('end', () => this.away()); on('launch', m => { if (m?.mine) this.now = true; });
+    on('ahead', () => { if (!this.mesh && !this.on) { this.hang(); this.away(); } });      // (made behind the title, out of sight: made as a flight began, the whole scene had to be got ready over again for them)
   }
   hang() {
     this.away(); this.at = tankPlace(this.jet.model); if (!this.at) return;

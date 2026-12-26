@@ -46,13 +46,16 @@ export function lookLess(renderer, t, spare) {
   t.anisotropy = n; const on = renderer?.properties?.get?.(t)?.__webglTexture, ext = on && renderer.extensions.get('EXT_texture_filter_anisotropic'); if (!ext) return;
   const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D, on); gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(n, renderer.capabilities.getMaxAnisotropy()));
 }
+// One photograph a frame, once it has come (also behind the title, where the field is out of sight: scenery.js)
+export function photoIn(renderer) {
+  if (!arrived.length) return;
+  const [k, im] = arrived.shift(), t = new THREE.Texture(im), old = GROUND[k].value;
+  t.format = THREE.RedFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = SHARP[sharp]; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
+  renderer?.initTexture?.(t); GROUND[k].value = t; old.dispose();
+}
 export function stepGround({ time, sky, rain, field, sun, flight, smooth, renderer, size, gear, combat, flying, spare = 0 }) {
   const G = GROUND, dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, time - last)), first = last < 0 || !flying; last = time;      // (behind the title nothing has to dry)
-  if (arrived.length) {                                      // one photograph a frame
-    const [k, im] = arrived.shift(), t = new THREE.Texture(im), old = G[k].value;
-    t.format = THREE.RedFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = SHARP[sharp]; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
-    renderer?.initTexture?.(t); G[k].value = t; old.dispose();
-  }
+  photoIn(renderer);
   G.uFine.value = smooth ? 0 : 1;
   if (sharp !== spare && !smooth) { sharp = spare; for (const k in PHOTOS) lookLess(renderer, G[k].value, sharp); }
   // it gets wet in half a minute and dries in three; after rain (the sky with the bow) the puddles are still there

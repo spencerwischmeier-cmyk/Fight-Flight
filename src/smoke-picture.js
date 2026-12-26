@@ -7,6 +7,7 @@
 //   the last 256 points            two ropes of smoke that repeat along their length, 128 high each: fresh, and old and broken
 // Until it has come (and if it never does) the same places hold plain round balls.
 import * as THREE from 'three';
+import { inSlices } from './picture-slices.js';
 
 const N = 1024, FILE = 'art/smoke.webp';
 export const SMOKE = { value: null };          // (one uniform for every shader that uses it: when the picture lands they all have it)
@@ -37,7 +38,6 @@ export function wantSmoke() {
   if (asked || typeof document === 'undefined' || typeof Image === 'undefined') return SMOKE;
   asked = true;
   const im = new Image(); im.decoding = 'async'; im.fetchPriority = 'low';
-  im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = N * 2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); putSmoke(unpackSmoke(x.getImageData(0, 0, N * 2, N * 2).data, 4)); c.width = c.height = 1; } catch { /* (a page that may not read its own pictures keeps the balls) */ } };
-  im.src = FILE;
+  im.src = FILE; inSlices(im, N, putSmoke);      // (a strip a frame: src/picture-slices.js; until then, and if it never comes, the round puffs)
   return SMOKE;
 }

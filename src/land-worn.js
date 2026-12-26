@@ -5,6 +5,7 @@
 //   as it is every 9 to 15 metres, b hollow or spur (0.1 the middle of a burn, 1 the back of a ridge), a how much of the sky the ground there sees.
 import * as THREE from 'three';
 import { WORN } from './land-worn-data.js';
+import { inSlices } from './picture-slices.js';
 
 const bytes = s => { if (typeof Buffer !== 'undefined' && !globalThis.atob) return Buffer.from(s, 'base64'); const a = atob(s), out = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a.charCodeAt(i); return out; };
 
@@ -72,9 +73,8 @@ export class LandPictures {
     it.asked = true; this._fetch(fileOf(name), PICTURES[name], d => { this.put(name, d); if (!this.dug) { this.dug = true; this._fetch('art/soil.webp', 512, d => this.ground(d)); this.also?.(); } });
   }
   _fetch(file, n, then) {
-    const im = new Image(), w = n * 2; this.busy = true; im.onerror = () => { this.busy = false; };
-    im.onload = () => { this.busy = false; try { const c = document.createElement('canvas'); c.width = c.height = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, w); then(unpack(x.getImageData(0, 0, w, w).data, n, 4)); } catch { /* (a page that may not read its own pictures: the grid's own light will do) */ } };
-    im.src = file;
+    const im = new Image(), free = () => { this.busy = false; }; this.busy = true;
+    im.src = file; inSlices(im, n, d => { free(); then(d); }, free);      // (a strip a frame: src/picture-slices.js. If it does not come, the grid's own slopes stay)
   }
 }
 

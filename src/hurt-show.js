@@ -43,6 +43,7 @@ export function installHurt(game, on) {
   const clear = () => { for (const c of ['hurt-1', 'hurt-2', 'cut-out']) root.classList.toggle(c, false); bad = 0; cut = false; hitAt = -9; if (lamps) lamps.visible = false; };
   on('hit', (d, why, graze) => { if (graze !== true) hitAt = game.time; });
   on('end', clear); on('begin', clear); on('respawn', clear);
+  on('ahead', () => { if (game.jet?.cockpit?.seat !== seat) fitLamps(); });      // (its shader behind the title, not in the first frame of a flight)
   on('tick', (dt, input, time) => {
     const b = P.dead ? 0 : badness(P.damage), c = !P.dead && !(game.photo?.on) && cutOut(time, b, time - hitAt) && !chased();
     if (b !== bad) { bad = b; root.classList.toggle('hurt-1', b === 1); root.classList.toggle('hurt-2', b === 2); }

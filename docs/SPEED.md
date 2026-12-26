@@ -56,6 +56,26 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 17: the first seconds, and what is made in flight
+
+- **The whole game starts in plain Node now**: `node tools/wholegame.node.mjs` (two minutes; `TITLE=1` half a minute; `GAME=<another copy>`; `list` for every line). `src/main.js` itself runs behind a stand-in page and a chip that says yes
+  (`tools/wholepage.mjs`): title, two free flights, two briefings and missions. It lists every shader, picture and shape by the frame it was sent in, and fails if a shader is built after a flight's first frame, if the first flight has to
+  get the scene ready again, if anything throws, or if **a shader reads more than 16 pictures: all an iPhone allows (this machine allows 32 and says nothing). Harrow's ground reads 15.** With `SLOW=<file>` and `--cpu-prof` each frame can be laid beside a profile.
+- **What the title now does so that a flight need not**: the shaders (ordered, as in round 16), then the pictures, some 3 ms a frame (`src/send-ahead.js`), then the one heavy frame; what comes later (a friend's shape in a briefing, the parked aircraft) is
+  got ready there and then, not as the flight begins (`warmAgain` in `src/main.js`, four times between two flights at most). Before it looks, it sends the news `'ahead'`: **whoever makes a thing only when it is first wanted makes it on `'ahead'`, out of sight**.
+  The drop tanks and the warning lamps did not, and the first frame of every first flight got the whole scene ready again for those two.
+- **The towns as they are from close to, the airfield's close things and its photographs** are made behind the title. The title hangs 15 km from the airfield, and they were asked for by distance: so all of it came in the first flight home. `tools/roam.node.mjs`,
+  the flight to the great island: 45 frames over 2 ms before, 9 of them over 6, the longest 11.6; now one, 2.5 ms.
+- **Pictures that are taken apart by the script** (the land's own, the rock, the soil, the smoke) go a strip a frame (`src/picture-slices.js`); for the two far countries that fell in mid flight.
+- **As the hour moves** the field's shadows were laid again in one go, 15 ms every few seconds of a flight: a piece a frame now, and what knows only two numbers is painted again once they have changed by a hundredth (`shadeClose`).
+- **Forty flights leave nothing behind** (`tools/growthtest.node.mjs`): 118 things in the scene, 0.2 MB of numbers more after the last twenty. (Fight and missions only: not the pictures, not the hangar.)
+- **Heat**: the sharper step (-1) is given up after eight minutes of it at the next moment nobody flies, after fifteen in any case, and rests as long as it ran. **Late low over the land** the governor goes to step 3 at once: steps 1 and 2 save 3 % there.
+- **Counted a point of the picture** (`pixelcost`, looks / sums), start of round 17: fight 16.4 / 1,161, noon 16.8 / 1,300, low over land 21.3 / 2,286, runway 24.3 / 2,490, sea 16.9 / 1,164, storm 16.2 / 1,254, a cloud point 54 / 8,248. The roads' loop in the land
+  (177 of 2,035 sums) runs only beside a road now: the corners of the mesh know how far the nearest is, never more than it is (`vRoad`). `hot=clouds` ranks the march's statements; `clouds-cheaper.py` (in needs.md, 23:02) takes 13 % off it with the same picture.
+- **All thirteen branches of round 17 laid together** (00:00, on scratch copies): fight 16.9 / 1,190, noon 17.2 / 1,344, low 21.8 / 2,359, runway 24.7 / 2,669, sea 17.6 / 1,192, storm 19.1 / 1,419 (the rain's curtains cover 0.42 of the picture now, 0.03 before), a cloud point 63 / 8,274
+  (it would have been some 9,400 without the rewriting). Before the title: 46 scripts, 521 KB, once `foam.js` takes `unpack` from `picture-slices.js` and not from `land-worn.js`, which brings 320 KB of heights with it: **look at that number (`tools/preload.mjs` prints it) whenever a
+  file on the way from `main.js` gets a new import.**
+
 ## Where the frame goes now (round 16)
 
 Counted as `pixelcost` counts (looks at a picture / sums, a point of the whole picture), the start of rounds 15 and 16 and what the shared branches had by 21:05:

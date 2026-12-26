@@ -13,6 +13,7 @@ import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { wantBehind } from './behind.js';
+import { SendAhead } from './send-ahead.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
@@ -255,6 +256,15 @@ function order() {                            // true while there is something t
   return false;
 }
 const NOWARM = params.has('nowarm');
+const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
+let allOrdered = false;
+function preparing() {                        // the shaders first, then the pictures (which ones, some shaders only say once they are built): true while there is something of either
+  if (!allOrdered && !ordering) emit('ahead');
+  if (!allOrdered && order()) return true;
+  if (!allOrdered) { allOrdered = true; pictures.wait = 0; }
+  if (pictures.step()) return true;
+  allOrdered = false; return false;
+}
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
 let warmedN = -1;                             // how many things the scene held when it was last warmed
@@ -296,6 +306,17 @@ function warmUp() {
   game.warm = { ms: Math.round(performance.now() - t), built: now - had, programs: now, runs: (game.warm?.runs ?? 0) + 1, first: game.warm?.first ?? { ms: Math.round(performance.now() - t), built: now - had } };
 }
 
+// What comes into the scene behind the title or a briefing (a friend's shape, the cruiser, the parked aircraft) used to be warmed as the flight began: its shaders in the first
+// frame of it, one after another. Now the same is done there and then, once whatever is being built is finished and has stood for two seconds; the flight then finds nothing left to do.
+let recount = 60, counted = -1, rewarmed = 0;
+function warmAgain() {
+  if (--recount > 0 || replay?.on) return; recount = 60;
+  if (ahead.jobs.length || jet.job || jet.studio || game.hangar?.isOpen || !allHere) { counted = -1; return; }
+  emit('ahead');
+  let n = 0; jet.scene.traverse(() => { n++; });
+  if (n > warmedN && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
+}
+
 // Changing the picture's size wipes it, so a change asked for mid-frame waits for the start of the next
 // frame, just before drawing. (Done straight away, it showed as one blank frame.)
 let resizeSoon = false;
@@ -318,7 +339,7 @@ function watch(ms, drew) {
   if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
   if (paused) { perf.acc = perf.n = perf.worst = 0; return; }
   if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
-  if (governing && gov.frame(ms, started)) takeStep();
+  if (governing && gov.frame(ms, started, started && lowDown())) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
   if (started && ms < 1000) { sortie.n++; sortie.by[gov.step + 1] += ms; if (ms > gov.pace * 1.4) sortie.late++; }
   if (perf.acc < 1000) return;
@@ -486,6 +507,12 @@ function fitAircraft() {
 
 let wasGoing = 0, wasAt = 0;                      // which way the jet was going when last looked at, and when
 // Low over land, or flying at a hillside: looked for ten times a second, a few seconds along the way the jet is going.
+// Is the ground most of the picture? (for the governor: land near below, asked for four times a second)
+let lowIs = false, lowIn = 0;
+function lowDown() {
+  if (--lowIn <= 0) { lowIn = 15; const p = flight.pos, g = p.y < 1500 ? game.scenery?.heightAt?.(p.x, p.z) ?? 0 : 0; lowIs = g > 1 && p.y - g < 450; }
+  return lowIs;
+}
 function lowOverLand() {
   const ground = game.scenery?.heightAt;
   if (!ground || combat.player.dead) return false;
@@ -675,7 +702,8 @@ function tick(now) {
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
   if (!still_) {
-    if (warmSoon > 0 && (warmSoon > 1 || started || !order()) && --warmSoon === 0) warmUp();      // (drawn over by the true frame below, in this same turn: never seen)
+    if (warmSoon > 0) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
+    else if (!NOWARM && !lost) { pictures.step(started); if (!started) warmAgain(); }      // (what has come since: src/send-ahead.js)
     skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
@@ -779,7 +807,7 @@ function begin(opts = {}) {
   rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
   world.reset = true;
   long.top.length = 0; long.flightAt = performance.now() + 400;      // (?perf=1: the long frames of this flight, not of the take-off itself)
-  warmSoon = 1;                              // everything this flight can show is built before its first frame is seen
+  warmSoon = 1; rewarmed = 0;                // everything this flight can show is built before its first frame is seen
   sound.setScene('fight');
   shell.keepAwake(true);
   if (shell.wantsFullscreenOnStart) shell.enterFullscreen();
