@@ -40,8 +40,8 @@ for (const [i, v] of views.entries()) {
     jet.body.group.traverse(m => { const g = m.geometry; if (!m.isMesh || m.material !== jet.mats.skin || g.userData.cut) return; const P = g.attributes.position, I = g.index ? Array.from(g.index.array) : Array.from({ length: P.count }, (_, i) => i), out = [];
       for (let i = 0; i < I.length; i += 3) { const x = (P.getX(I[i]) + P.getX(I[i + 1]) + P.getX(I[i + 2])) / 3, y = (P.getY(I[i]) + P.getY(I[i + 1]) + P.getY(I[i + 2])) / 3, z = (P.getZ(I[i]) + P.getZ(I[i + 1]) + P.getZ(I[i + 2])) / 3; if (!(y > E.y - 0.95 && inside(x, z))) out.push(I[i], I[i + 1], I[i + 2]); }
       g.setIndex(out); g.userData.cut = true; }); }
-  flight.heading = (v.heading ?? 0) * D; flight.pitch = (v.climb ?? 2) * D; flight.bank = (v.bank ?? 0) * D; flight.speed = v.speed ?? 230; flight.pos.set(0, v.height ?? 2600, 0); flight.stickX = v.stickX ?? 0; flight.stickY = v.stickY ?? 0;
-  const q = flight.quat.setFromEuler(new THREE.Euler(flight.pitch, -flight.heading, -flight.bank, 'YXZ')); jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
+  flight.heading = -(v.heading ?? 0) * D; flight.pitch = (v.climb ?? 2) * D; flight.bank = (v.bank ?? 0) * D; flight.speed = v.speed ?? 230; flight.pos.set(0, v.height ?? 2600, 0); flight.stickX = v.stickX ?? 0; flight.stickY = v.stickY ?? 0;
+  const q = flight.quat.setFromEuler(new THREE.Euler(flight.pitch, flight.heading, -flight.bank, 'YXZ')); jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
   jet.cockpit.fit(id, jet.eye); jet.cockpit.fresh = true;
   const foe = (x, z) => ({ alive: true, pos: new THREE.Vector3(x, 2600, z) }), foes = [foe(1800, -3600), foe(-2500, -5200), foe(900, 2800)];
   for (const s of jet.cockpit.screens) s.g.clearRect?.();

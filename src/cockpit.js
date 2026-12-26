@@ -182,28 +182,14 @@ function makeScreen(n = 128) {
 }
 const frameOf = g => { const k = (g.canvas?.width || 128) / 128; g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = BACK; g.fillRect(0, 0, 128, 128); g.strokeStyle = DIM; g.lineWidth = 1; g.strokeRect(3.5, 3.5, 121, 121); };
 
-// middle screen: the horizon as the jet sees it, with a pitch ladder
-function drawAttitude(g, flight) {
-  frameOf(g);
-  g.save(); g.beginPath(); g.rect(5, 5, 118, 118); g.clip();
-  g.translate(64, 64); g.rotate(-flight.bank);
-  const k = 1.7, y = flight.pitch / DEG * k;
-  g.fillStyle = '#17506e'; g.fillRect(-200, y - 400, 400, 400);
-  g.fillStyle = '#5a3d22'; g.fillRect(-200, y, 400, 400);
-  g.strokeStyle = '#e8f6ee'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-200, y); g.lineTo(200, y); g.stroke();
-  g.lineWidth = 1; g.fillStyle = '#e8f6ee'; g.font = '700 9px monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  for (let d = -90; d <= 90; d += 10) {
-    if (!d) continue;
-    const yy = y - d * k, half = d % 30 ? 9 : 16;
-    if (Math.abs(yy) > 90) continue;
-    g.beginPath(); g.moveTo(-half, yy); g.lineTo(half, yy); g.stroke();
-    if (d % 30 === 0) g.fillText(String(Math.abs(d)), half + 3, yy);
-  }
-  g.restore();
-  // the little fixed aeroplane in the middle
-  g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath();
-  g.moveTo(34, 64); g.lineTo(52, 64); g.lineTo(58, 70); g.moveTo(94, 64); g.lineTo(76, 64); g.lineTo(70, 70); g.stroke();
-  g.fillStyle = AMBER; g.fillRect(62.5, 62.5, 3, 3);
+// middle screen: the horizon is worked out on the chip itself (seatHorizon in src/cockpit-look.js), so nothing is drawn or sent as it moves; all it
+// needs painted are the figures of its ladder, once: 30, 60 and 90 side by side
+function horizonFigures() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 32;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#fff'; g.font = '700 24px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ['30', '60', '90'].forEach((t, i) => g.fillText(t, 16 + i * 32, 17));
+  const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter;
+  return { g, tex: t };
 }
 
 // left screen: who is where, nose at the top
@@ -216,6 +202,8 @@ function drawScope(g, flight, combat) {
   g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke();
   g.fillStyle = INK; g.font = '700 9px monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('RDR 5', 8, 7);
   g.textAlign = 'right'; g.fillText(`${Math.round(range / 1000)} KM`, 120, 112); g.textAlign = 'left';
+  const deg = (Math.round(-flight.heading / DEG) % 360 + 360) % 360; g.fillText(String(deg).padStart(3, '0') + '°', 8, 112);      // the heading, and where north is on the rim
+  g.save(); g.translate(cx, cy); g.rotate(flight.heading); g.beginPath(); g.moveTo(0, -R - 5); g.lineTo(3, -R + 1); g.lineTo(-3, -R + 1); g.closePath(); g.fill(); g.restore();
   g.beginPath(); g.moveTo(cx, cy - 5); g.lineTo(cx + 4, cy + 4); g.lineTo(cx - 4, cy + 4); g.closePath(); g.fill();
   const fx = -Math.sin(flight.heading), fz = -Math.cos(flight.heading);
   const blip = (pos, col, size, ring) => {
@@ -266,16 +254,16 @@ function drawStatus(g, flight, combat) {
     g.fillStyle = DIM; g.textAlign = 'left'; g.fillText(name, 10, y);
     g.fillStyle = col; g.textAlign = 'right'; g.fillText(value, 118, y);
   });
-  // throttle, as a bar along the bottom
+  // the engine, as a bar along the bottom
   g.strokeStyle = DIM; g.strokeRect(10.5, 108.5, 107, 8);
   g.fillStyle = flight.stalled ? RED : flight.boost > 0.5 ? AMBER : INK;
-  g.fillRect(12, 110, 104 * Math.min(1, Math.max(0.03, (flight.speed - 90) / 410)), 5);
+  g.fillRect(12, 110, 104 * Math.max(0.03, powerOf(flight) / 120), 5); g.fillStyle = INK; g.fillRect(12 + 104 * 100 / 120, 106.5, 1, 12);      // (how hard the engine is working; the mark is full power without the burner)
 }
 
 // ---------------------------------------------------------------- a cockpit of the aircraft's own (round 6)
 // Round gauges for an aircraft of an earlier age. A face is painted once for each kind and shared by every cockpit;
 // the needle is a sliver of geometry turned about the dial's middle, so a moving needle redraws nothing and sends
-// nothing to the chip. (The attitude dial is the middle screen's own picture, cut round.)
+// nothing to the chip. (The attitude dial is the middle screen's horizon, cut round.)
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const SWEEP = 300 * DEG;                    // a needle's travel: from seven o'clock round to five
 export const DIALS = {
@@ -369,7 +357,7 @@ export function madeUpSeat(eye = EYE) {
 // a needle: a sliver from a little behind the middle out toward the rim, in a dial one unit across (the short one for thousands of feet)
 const sliver = (w, back, out) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, -back, 0, w, -back, 0, 0, out, 0], 3)); return g; };
 const NEEDLE = sliver(0.05, 0.16, 0.84), NEEDLE_SHORT = sliver(0.075, 0.1, 0.5);
-export const FLOOD_DAY = 0.55, FLOOD_DARK = 2.1;      // the instrument lighting's strength under a bright sky and under a dim one
+export const FLOOD_DAY = 0.55, FLOOD_DARK = 1.25;      // the instrument lighting's strength under a bright sky and under a dim one
 const REST = { speed: 0, pos: { y: 0 }, g: 1, heading: 0, spool: 0, brake: 0, stickX: 0, stickY: 0 };
 
 // A lever's grip, from the data (round 8): [half its width, its height] in metres. An aircraft may give `grip` (half
@@ -405,9 +393,9 @@ export class Cockpit {
     add(shapes.edge, lit(0.5, 1.5, 0.95), false);
     add(shapes.lamps[0], lit(0.35, 1.7, 0.8), false);
     add(shapes.lamps[1], lit(2.0, 1.15, 0.3), false);
-    this.screens = [makeScreen(256), makeScreen(), makeScreen(256)];
+    this.screens = [makeScreen(256), horizonFigures(), makeScreen(256)];
     shapes.screens.forEach((g, i) => {
-      const m = behindGlass(new THREE.MeshBasicMaterial({ map: this.screens[i].tex }), this.look);
+      const m = behindGlass(new THREE.MeshBasicMaterial({ map: this.screens[i].tex }), this.look, false, i === 1);
       m.color.setScalar(1.7);                 // lit from behind: brighter than anything the sun does in here
       add(g, m, false);
     });
@@ -420,7 +408,7 @@ export class Cockpit {
     // of what glass does to the light (src/cockpit-look.js)
     this.glass = makeHood(this.look);
     add(canopy, this.glass, false).renderOrder = 8;
-    this.tick = 0; this.sawBank = this.sawPitch = 0;      // (what the horizon on the middle screen last showed)
+    this.tick = 0;
     this.fresh = true;          // a cockpit has just gone up: every screen is drawn on the next look, whatever its turn
     this.pane = PANE;           // where the head-up glass is, for the flat display (with group.position, when carried to another eye)
     // an aircraft's own cockpit (setSeat): its pieces hang here, in the aircraft's own coordinates
@@ -435,10 +423,10 @@ export class Cockpit {
       tub: solid(0xffffff, 0.92, 0.02), metal: solid(0x2a2d31, 0.55, 0.4),
       pane: pane.material, needle: Object.assign(lit(1.25, 1.2, 1.0), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       // (screens, faces and needles are drawn a hair proud of the panel they lie on, so they never fight it for the same depth)
-      screens: this.screens.map(sc => { const m = behindGlass(new THREE.MeshBasicMaterial({ map: sc.tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.look); m.color.setScalar(1.7); return m; }),
+      screens: this.screens.map((sc, i) => { const m = behindGlass(new THREE.MeshBasicMaterial({ map: sc.tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.look, false, i === 1); m.color.setScalar(1.7); return m; }),
     };
-    // (the attitude dial: the middle screen's picture under a round glass)
-    this.mats.ball = behindGlass(new THREE.MeshBasicMaterial({ map: this.screens[1].tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.look, true); this.mats.ball.color.setScalar(1.5);
+    // (the attitude dial: the same horizon under a round glass)
+    this.mats.ball = behindGlass(new THREE.MeshBasicMaterial({ map: this.screens[1].tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), this.look, true, true); this.mats.ball.color.setScalar(1.5);
     this._screensAt(null);
   }
 
@@ -579,18 +567,13 @@ export class Cockpit {
     this.paneMat.color.setRGB(0.1, 0.42, 0.26).multiplyScalar(Math.min(1, 0.12 + sky * 1.7));
   }
 
-  // Redraw the screens. The horizon moves every frame; the other two only need a few looks a second.
+  // Redraw the screens. The horizon moves every frame and costs nothing to move; the other two only need a few looks a second.
   update(flight, combat) {
-    const [scope, attitude, status] = this.screens, live = this.live;      // (a screen this cockpit has no place for is not drawn)
+    const [scope, , status] = this.screens, live = this.live;      // (a screen this cockpit has no place for is not drawn)
     // (and all three on the first look after a cockpit goes up: a screen was blank until its turn came round, which
     // a single staged frame never reached, and another aircraft's last picture stood on it until then)
     const first = this.fresh; this.fresh = false;
-    // (the horizon is drawn, and sent, only when it has moved: a third of the frames in easy flight and never in the
-    // same frame as another screen, but at once when it is turning fast, so it does not step in a hard roll)
-    if (live[1]) {
-      const d = (flight.bank - this.sawBank) / DEG, off = Math.max(Math.abs(d > 180 ? d - 360 : d < -180 ? d + 360 : d), Math.abs(flight.pitch - this.sawPitch) / DEG * 1.6);
-      if (first || off > 3 || (off > 0.3 && this.tick % 3 === 1)) { this.sawBank = flight.bank; this.sawPitch = flight.pitch; drawAttitude(attitude.g, flight); attitude.tex.needsUpdate = true; }
-    }
+    this.look.uTilt.value.set(Math.cos(flight.bank), Math.sin(flight.bank), flight.pitch / DEG);
     if (live[0] && (first || this.tick % 6 === 0)) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
     if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat); status.tex.needsUpdate = true; }
     if (this.seat) this._hands(flight);

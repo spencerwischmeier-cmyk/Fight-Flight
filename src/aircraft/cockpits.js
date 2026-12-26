@@ -129,7 +129,7 @@ function spline(pts, n) {
 // A gloved hand closed round a grip, and its sleeve. The frame: the grip's middle is the origin and its axis is y; the
 // palm lies on the `s` side (1: the right hand), the pilot is toward +z, the fingers go round the front and the thumb
 // lies over the top. `elbow` is where the sleeve goes, in the same frame.
-const GLOVE = [0.058, 0.062, 0.044], PALM = [0.095, 0.074, 0.046], SLEEVE = [0.036, 0.041, 0.027];
+const GLOVE = [0.046, 0.05, 0.037], PALM = [0.075, 0.06, 0.04], SLEEVE = [0.036, 0.041, 0.027];
 function hand(t, s, R, elbow) {
   const k = (x, y, z) => [s * x, y, z], was = t.k; t.k = KIND.cloth;
   const seam = c => (r, j) => mul(c, j % 6 === 3 ? 0.55 : j === 0 ? 1.15 : 0.95);
@@ -391,14 +391,18 @@ export function* cockpitSteps(id, model) {
     const K = 20, X = rim(-pz).x, edge = early ? C.leather : mul(C.cloth, 2), sweep = x => 0.07 * smooth(0.74, 1, Math.abs(x) / X), rows = [];
     const roll = [[-0.6, 0.1], [0.15, 0.02], [0.72, -0.32], [1, -1], [0.72, -1.7], [0, -2], [-1, -1.9]];       // round the edge: [toward the pilot, up], in rolls
     rows.push(Array.from({ length: K + 1 }, (_, c) => { const x = Math.sin((c / K * 2 - 1) * Math.PI / 2) * X; return [x, coam(x, -pz), -pz]; }));
-    for (const [f, u] of roll) rows.push(rows[0].map(p => [p[0], p[1] + u * ROLL, lipZ + sweep(p[0]) - ROLL + f * ROLL]));
+    const lump = (x, k) => (0.0015 * Math.sin(x * 21 + 1 + k) + 0.0011 * Math.sin(x * 47 + 2.6 * k)) * smooth(X, X * 0.8, Math.abs(x));      // (padding under cloth: never one ruled line)
+    for (const [f, u] of roll) rows.push(rows[0].map(p => [p[0], p[1] + u * ROLL + lump(p[0], 0), lipZ + sweep(p[0]) - ROLL + f * ROLL + 1.6 * lump(p[0], 1)]));
+    t.k = KIND.coaming; for (const s of [1, -1]) for (let i = 0; i < 5; i++) {      // two seams where the pieces of its cover meet, from the edge to the windscreen's foot
+      const x = q => s * (0.2 - 0.05 * q), z = q => lerp(-pz, lerp(-pz, front, 0.8), q), a = i / 5, b = (i + 1) / 5, p = (q, o) => [x(q) + o, coam(x(q) + o, z(q)) + 0.0011, z(q)];
+      t.quad(p(a, -0.0016), p(a, 0.0016), p(b, 0.0016), p(b, -0.0016), C.black); t.quad(p(a, 0.0045), p(a, 0.0062), p(b, 0.0062), p(b, 0.0045), mul(C.cloth, 3)); }
     t.k = early ? KIND.cloth : KIND.coaming;
     t.grid(rows, r => r === 0 ? mul(C.cloth, 1.7) : r < 6 ? mul(edge, [0, 0.9, 1.15, 1.35, 0.9, 0.45][r]) : C.black);
     for (let c = 1; c < K - 1; c++) { const a = rows[7][c], b = rows[7][c + 1], up = p => Math.min(p[1] + ROLL, seeY + 0.02); t.quad(a, b, [b[0], up(b), -pz + 0.001], [a[0], up(a), -pz + 0.001], C.black); }      // (the dark under it)
     t.k = KIND.cloth;
     const n = early ? 28 : 40, w = X * 0.78;
     for (let i = 0; i < n; i++) {  // (thread: two short lines to a stitch, on the part of the roll that faces the pilot)
-      const x = lerp(-w, w, (i + 0.5) / n), y = coam(x, -pz), z = lipZ + sweep(x) - ROLL, h = w / n * 0.62, at = (f, u) => [y + u * ROLL, z + f * ROLL + 0.0012];
+      const x = lerp(-w, w, (i + 0.5) / n), y = coam(x, -pz) + lump(x, 0), z = lipZ + sweep(x) - ROLL + 1.6 * lump(x, 1), h = w / n * 0.62, at = (f, u) => [y + u * ROLL, z + f * ROLL + 0.0012];
       const [ya, za] = at(0.8, -0.46), [yc, zc] = at(0.72, -0.28), tilt = early ? 0.0015 : 0;
       t.quad([x - h, ya, za], [x + h, ya + tilt, za], [x + h, yc + tilt, zc], [x - h, yc, zc], C.thread);
     } }
@@ -418,7 +422,7 @@ export function* cockpitSteps(id, model) {
       const a = line[Math.max(0, i - 1)], b = line[Math.min(n, i + 1)], T = unit([b[0] - a[0], b[1] - a[1], 0]), inX = -T[1], inY = T[0], g = 1.55 - 0.55 * smooth(0.05, 0.75, (p[1] - low) / (top - low));      // (the points go round from the right foot to the left: in is to the left of the way we go)
       return P.map(([d, q]) => [p[0] + inX * d * deepIn * g, p[1] + inY * d * deepIn * g, z + q * w * g]);
     });
-    const tone = fancy ? [0.25, 0.4, 1.05, 1.25, 1.05, 0.4, 0.25] : [0.6, 1.2, 0.6], base = mul(wall, fancy ? 0.62 : 0.5);
+    const tone = fancy ? [0.16, 0.3, 0.9, 1.3, 0.9, 0.3, 0.16] : [0.6, 1.2, 0.6], base = mul(wall, fancy ? 0.8 : 0.55);
     t.grid(rows, (r, c) => mul(base, tone[c]), { kind: fancy ? c => c < 1 || c > 4 ? KIND.rubber : KIND.metal : KIND.metal });
     if (fancy) { t.k = KIND.metal; for (let i = 2; i < n - 1; i += 2) { const p = rows[i][3]; if (Math.abs(p[0]) < -p[2] * 0.2) continue; const q = rows[i][0], o = rows[i][6], m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2, (q[2] + o[2]) / 2]; t.stud(p, unit(sub(p, m)), 0.0036, mul(C.bolt, 0.8), 4); } t.k = 0; }
     return rows;
@@ -482,7 +486,7 @@ export function* cockpitSteps(id, model) {
     const R = front1.rows, n = R.length - 1; t.k = KIND.metal;
     for (const s of [1, -1]) {
       const leg = i => R[s > 0 ? i : n - i][3], i0 = R.findIndex((r, i) => leg(i)[1] > -0.27), a = leg(i0), b = leg(i0 + 4), out = (p, k) => [p[0] - s * k, p[1] - k * 0.1, p[2] + k * 0.75];
-      t.tube([a, out(lerp3(a, b, 0.06), 0.024), out(lerp3(a, b, 0.5), 0.029), out(lerp3(a, b, 0.94), 0.024), b], 0.0062, 5, early ? mul(C.yellow, 0.22) : mul(C.worn, 0.45), [0, 0, 1]);
+      t.tube([a, out(lerp3(a, b, 0.06), 0.024), out(lerp3(a, b, 0.5), 0.029), out(lerp3(a, b, 0.94), 0.024), b], 0.0062, 5, early ? mul(C.yellow, 0.2) : mul(C.worn, 0.3), [0, 0, 1]);
       const at = z => { const r = rim(z); return [s * (r.x - 0.045), r.y + 0.018, z]; };
       t.tube([front1.z + 0.05, -0.2, 0, 0.2, zb - 0.02].map(at), 0.009, 5, mul(wall, 0.8), [0, 1, 0], 3);
       for (const z of [-0.28, 0.02, 0.3]) { const p = at(z); t.tube([[p[0], p[1], z], [p[0] + s * 0.012, p[1] - 0.03, z]], 0.007, 4, mul(wall, 0.6), [0, 0, 1]); }
@@ -650,7 +654,7 @@ export function* cockpitSteps(id, model) {
       const cx = (x0 + x1) / 2, hw = (x1 - x0) / 2, out = Array.from({ length: 12 }, (_, i) => { const a = (i + 0.5) / 12 * Math.PI * 2, k = 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 5) + Math.pow(Math.abs(Math.sin(a)), 5), 0.2); return [Math.cos(a) * k, Math.sin(a) * k]; });
       const loop = (g, dz) => out.map(([u, v]) => [s * cx + u * (hw + g), y + v * (high + g), z + dz]);
       t.k = KIND.rubber; t.grid([loop(-0.004, -0.018), loop(0.0045, 0), loop(0.002, 0.006), loop(-0.0015, 0.004)], r => mul(wall, [0.3, 0.9, 1.1, 0.2][r]), { loop: true });      // its case
-      const Y = v => y - high + 2 * high * v, W = v => (v < 0.02 || v > 0.98 ? 0.86 : v < 0.2 || v > 0.8 ? 0.985 : 1) * (hw - 0.0005), strip = (v0, v1, lo, hi) => t.quad([s * cx - W(v0), Y(v0), z + 0.0045], [s * cx + W(v0), Y(v0), z + 0.0045], [s * cx + W(v1), Y(v1), z + 0.0045], [s * cx - W(v1), Y(v1), z + 0.0045], lo, hi);
+      const Y = v => y - high + 2 * high * v, W = v => (v < 0.02 || v > 0.98 ? 0.86 : v < 0.2 || v > 0.8 ? 0.985 : 1) * (hw - 0.0005), strip = (v0, v1, lo, hi) => { const at = t.uv.length; t.quad([s * cx - W(v0), Y(v0), z + 0.0045], [s * cx + W(v0), Y(v0), z + 0.0045], [s * cx + W(v1), Y(v1), z + 0.0045], [s * cx - W(v1), Y(v1), z + 0.0045], lo, hi); [[v0, -1], [v0, 1], [v1, 1], [v0, -1], [v1, 1], [v1, -1]].forEach(([v, u], i) => { t.uv[at + i * 2] = 2.5 + 0.5 * u; t.uv[at + i * 2 + 1] = 2 * v - 1; }); };      // (`uv` over 2 says: a mirror, and where on it. What it shows is worked out in src/cockpit-look.js; the colours here are for anything that draws it without)
       t.k = KIND.glass; const sea = [0.03, 0.05, 0.065], near = [0.09, 0.13, 0.16], pale = [0.36, 0.38, 0.38], sky = [0.27, 0.34, 0.42], up = [0.1, 0.17, 0.27];
       strip(0, 0.14, sea, mix(sea, near, 0.35)); strip(0.14, 0.42, mix(sea, near, 0.35), near); strip(0.42, 0.5, pale, pale); strip(0.5, 0.86, sky, mix(sky, up, 0.75)); strip(0.86, 1, mix(sky, up, 0.75), up);
       const f = s * (x0 + (x1 - x0) * 0.2), w = hw * 0.09; t.quad([f - w * 1.7, Y(0.08), z + 0.0056], [f + w * 1.7, Y(0.08), z + 0.0056], [f + w * 0.4, Y(0.74), z + 0.0056], [f - w * 0.8, Y(0.74), z + 0.0056], [0.05, 0.055, 0.06], [0.12, 0.13, 0.14]);      // (a fin, close to the inner edge: each mirror looks back past the tail)
@@ -690,15 +694,15 @@ export function* cockpitSteps(id, model) {
     for (const s of [1, -1]) {
       const x = s * (hx + 0.002), xo = x + s * slim, yf = Math.min(coam(x, z0), y0 - 0.02) - 0.012, [ym, zm] = at(up), [yq, zq] = at(up * 0.4);
       const side = q => [[q, yf, z0 - 0.05], [q, yf, z0 + 0.04], [q, yq, zq + 0.016], [q, ym - 0.006, zm + 0.009], [q, ym, zm + 0.004], [q, ym, zm - 0.004], [q, yq, zq - 0.03]], I = side(x), O = side(xo);
-      t.k = KIND.metal;
+      t.k = KIND.screen;
       for (const [P, k] of [[I, 0.75], [O, 1]]) for (let i = 1; i < 6; i++) t.tri(P[0], P[i], P[i + 1], mul(col, k * 0.6), mul(col, k * (i > 1 ? 1 : 0.6)), mul(col, k));
       for (let i = 1; i < 6; i++) t.quad(I[i], O[i], O[i + 1], I[i + 1], mul(col, i < 3 ? 0.7 + i * 0.25 : 1.4), mul(col, i < 3 ? 0.95 + i * 0.25 : 1.4));
-      for (const v of [0.12, up * 0.62]) { const [yy, zz] = at(v); t.stud([(x + xo) / 2, yy, zz + 0.02 - v * 0.012], [0, 0.2, 1], slim * 0.36, C.bolt); }
+      t.k = KIND.metal; for (const v of [0.12, up * 0.62]) { const [yy, zz] = at(v); t.stud([(x + xo) / 2, yy, zz + 0.02 - v * 0.012], [0, 0.2, 1], slim * 0.36, C.bolt); }
       t.box(Math.min(x - s * 0.014, xo + s * 0.01), Math.max(x - s * 0.014, xo + s * 0.01), yf - 0.004, yf + 0.012, z0 - 0.055, z0 + 0.05, mul(col, 0.8), mul(col, 0.3));      // its foot on the coaming
       // the cut edge of the plate above the cheek, and along its top: it catches the light
-      const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.002, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.002, ya, za], mul(C.green, 0.6), mul(C.green, 0.9));
+      const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.002, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.002, ya, za], [0.02, 0.07, 0.04], [0.03, 0.10, 0.06]);
     }
-    t.quad([-hx, y1 - 0.002, z1], [hx, y1 - 0.002, z1], [hx, y1, z1], [-hx, y1, z1], mul(C.green, 0.9), mul(C.green, 1.1)); t.k = 0;
+    t.quad([-hx, y1 - 0.002, z1], [hx, y1 - 0.002, z1], [hx, y1, z1], [-hx, y1, z1], [0.03, 0.10, 0.06], [0.04, 0.12, 0.07]); t.k = 0;
     // the housing: its face to the pilot just ahead of the coaming's edge, its top sloping up to the lens under the glass
     const bw = Math.min(hx * 0.48, 0.09), yb = coam(0, face) - 0.012, yt = -face * Math.tan(brow), zr = z0 + 0.03, yr = Math.min(-zr * Math.tan(brow + 0.35 * DEG), y0 - 0.012), c = 0.007;
     const sec = (y, z, w) => [[-w, yb - 0.02, z], [-w, y - c, z], [-w + c, y, z], [w - c, y, z], [w, y - c, z], [w, yb - 0.02, z]], fr = sec(yt, face, bw), bk = sec(yr, zr, bw * 0.92), body = mul(C.panel, 1.5);
