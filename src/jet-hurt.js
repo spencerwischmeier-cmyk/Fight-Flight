@@ -149,7 +149,7 @@ export const hurtSpots = model => (HURT_SPOTS[model?.id] ?? guessSpots(model)).m
 // back by the air, spreading as its life goes. One number an aircraft: how hurt, its sign the side. A whole one asks one question.
 //   uScar  x, z and size of the place on the wing, and where the tail ends: scarOf(geometry, the badge's x, z and size)
 export const FAR_SOOT_PARS = /* glsl */`
-uniform vec4 uScar;
+uniform vec4 uScar; float farGlow = 0.0;
 float sootHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float sootNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(sootHash(i), sootHash(i + vec2(1.0, 0.0)), f.x), mix(sootHash(i + vec2(0.0, 1.0)), sootHash(i + 1.0), f.x), f.y); }
 // how black it is there (px: a pixel in metres)
@@ -159,7 +159,9 @@ float farSoot(vec3 at, float hurt, float px) {
   float rag = sootNoise(on * vec2(1.7, 1.1) / big + 3.0) - 0.5, fine = (sootNoise(on * vec2(4.6, 0.5) + 17.0) - 0.5) * clamp(1.4 - px * 7.0, 0.0, 1.0);
   // the wing: a ragged hole, and what is dragged back from it
   vec2 d = vec2(x - uScar.x, at.z - uScar.y) / big; float open = smoothstep(0.12, 0.6, k), back = max(d.y, 0.0);
-  float hole = 1.0 - smoothstep(0.42, 0.6, length(vec2(d.x, d.y > 0.0 ? d.y * 0.62 : d.y * 1.15)) / (0.35 + 0.65 * open) + rag * 0.75 + fine * 0.45);
+  float edge = length(vec2(d.x, d.y > 0.0 ? d.y * 0.62 : d.y * 1.15)) / (0.35 + 0.65 * open) + rag * 0.75 + fine * 0.45, hole = 1.0 - smoothstep(0.42, 0.6, edge);
+  // past half its life it burns: the hole's torn edge glows in patches (round 14)
+  farGlow = smoothstep(0.45, 0.85, k) * smoothstep(0.24, 0.46, edge) * (1.0 - smoothstep(0.46, 0.58, edge)) * smoothstep(0.46, 0.80, mix(0.62, sootNoise(on * 5.5 + 9.0), clamp(1.4 - px * 7.0, 0.0, 1.0)));
   float brown = 1.0 - smoothstep(0.5, 1.25, length(vec2(d.x, d.y * 0.7)) / (0.4 + 0.75 * open) + rag * 0.9 + fine * 0.3);
   float run = smoothstep(-0.2, 0.4, d.y) * exp(-back * 0.26 / (0.35 + open)) * (1.0 - smoothstep(0.35, 1.1, abs(d.x) / (0.7 + 0.1 * back) + fine * 1.3 + rag * 0.5));
   // the tail: from the pipe forward, further the worse it is
@@ -168,7 +170,7 @@ float farSoot(vec3 at, float hurt, float px) {
   return clamp(max(hole, 1.0 - (1.0 - brown * 0.6) * (1.0 - run * 0.92) * (1.0 - tail * 0.88)), 0.0, 1.0) * smoothstep(0.08, 0.24, k);
 }`;
 // (`sooty`: the number; `px`: worked out just before)
-export const FAR_SOOT = 'if (abs(sooty) > 0.08) { sootAt = farSoot(vBody.xyz, sooty, px); diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(0.66, 0.58, 0.5), sootAt), vec3(0.011, 0.01, 0.0095), sootAt * 0.94); }';
+export const FAR_SOOT = 'if (abs(sooty) > 0.08) { sootAt = farSoot(vBody.xyz, sooty, px); diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(0.66, 0.58, 0.5), sootAt), vec3(0.011, 0.01, 0.0095), sootAt * 0.94); totalEmissiveRadiance += vec3(2.6, 0.42, 0.035) * farGlow; }';
 export function scarOf(geo, x, z, r) {
   const P = geo.attributes.position; let end = -1e9, half = 0;
   for (let i = 0; i < P.count; i++) half = Math.max(half, P.getX(i));

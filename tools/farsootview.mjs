@@ -30,9 +30,9 @@ for (const [k, [id, hurt = 0.6, cam = '']] of JSON.parse(list).entries()) {
   fs.writeFileSync(at('f.vert'), `#version 300 es\nlayout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 u; layout(location=3) in float k; out vec4 vBody; out vec3 vN; out vec3 vC;
     void main() { vBody = vec4(p, ${(+hurt).toFixed(3)}); vN = n; vC = vec3(u, k); gl_Position = mat4(${num(VP.elements)}) * vec4(p, 1.0); }`);
   fs.writeFileSync(at('f.frag'), `#version 300 es\nprecision highp float;\nin vec4 vBody; in vec3 vN; in vec3 vC; out vec4 o; ${FAR_SOOT_PARS.replace('uniform vec4 uScar;', `const vec4 uScar = vec4(${num(scar)});`)}
-    void main() { vec4 diffuseColor = vec4(vC * ${(1 - 0.3 * Math.abs(hurt)).toFixed(3)}, 1.0); float sootAt = 0.0, sooty = vBody.w, px = length(fwidth(vBody.xyz)); ${FAR_SOOT}
+    void main() { vec4 diffuseColor = vec4(vC * ${(1 - 0.3 * Math.abs(hurt)).toFixed(3)}, 1.0); vec3 totalEmissiveRadiance = vec3(0.0); float sootAt = 0.0, sooty = vBody.w, px = length(fwidth(vBody.xyz)); ${FAR_SOOT}
       vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); vec3 c = diffuseColor.rgb * (max(dot(N, normalize(vec3(0.5, 0.8, 0.25))), 0.0) * vec3(2.6, 2.4, 2.1) + mix(vec3(0.25), vec3(0.6, 0.7, 0.85), 0.5 + 0.5 * N.y));
-      o = vec4(pow(c / (c + 0.75) * 1.35, vec3(1.0 / 2.2)), 1.0); }`);
+      c += totalEmissiveRadiance; o = vec4(pow(c / (c + 0.75) * 1.35, vec3(1.0 / 2.2)), 1.0); }`);
   const r = spawnSync(exe, [at('f.vert'), at('f.frag'), W, H, at('noise.raw'), at('f.raw'), at('mesh.raw')], { encoding: 'utf8' }); if (r.status !== 0) { console.log(r.stdout || r.stderr || r.signal); process.exit(1); }
   const png = at(`f${k}.png`); spawnSync('convert', ['-size', `${W}x${H}`, '-depth', '8', 'rgba:' + at('f.raw'), '-alpha', 'off', '-flip', '-resize', '50%', '-pointsize', '13', '-fill', 'white', '-annotate', '+6+15', `${id} ${hurt}`, png]); files.push(png);
 }

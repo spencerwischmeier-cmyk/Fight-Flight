@@ -393,6 +393,8 @@ export function glassPlan(model) {
     return out;
   } catch (e) { return null; }
 }
+// (where the wheels stand, seen from above: the painter throws their dust on the belly behind them)
+export const gearPlan = model => (model?.anchors?.gear ?? []).map(p => [p.x ?? p[0], p.z ?? p[2]]);
 // Where the gun is on the painter's sheet: [x, z, face], for the stain it leaves. Most guns sit low on a flank, so the skin
 // behind the muzzle is asked which view it is painted from (`face` below 0: the underside) and how squarely that view
 // sees it (0.2 to 1): a stain on a steep flank is drawn narrower by as much, or it would run down the side as a slab.

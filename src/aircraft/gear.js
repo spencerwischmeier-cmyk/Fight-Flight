@@ -8,6 +8,7 @@
 //   - each bay has two doors cut to the skin that swing open beside the leg.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { tagWall } from '../gear-look.js';
 import { HOOKS, SQUAT, tailHook, launchBar } from './hook.js';
 
 const DEG = K.DEG, CLEAR = 0.3;
@@ -358,7 +359,7 @@ export function* gearSteps(id, shape) {
     const known = new Map(), sk = (x, z) => { const k = x.toFixed(4) + ',' + z.toFixed(4); let y = known.get(k); if (y === undefined) known.set(k, y = skinY(x, z, st.skin)); return y; };
     // the well: as deep as the hinge needs, and never through the skin above it
     const deep = Math.max(0.4, F.h + 0.1), roof = (x, z) => { const lo = sk(x, z), hi = G.high(x, z) ?? lo; return Math.max(lo + 0.04, Math.min(floor - 0.25 + deep, hi - 0.05)); };
-    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3 }); wells.push(...w.dark); ribs.push(...w.metal); hole(b, deep, floor - 0.25);
+    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3 }); wells.push(...w.dark.map(g => tagWall(g, sk, roof))); ribs.push(...w.metal); hole(b, deep, floor - 0.25);
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
     // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
@@ -388,7 +389,7 @@ export function* gearSteps(id, shape) {
   yield; leg('main', 'L', S.main, -1, main);
   yield;
   const still = () => ({ origin: new THREE.Vector3(0, 0, 0), axis: new THREE.Vector3(1, 0, 0) });
-  mover('darkWells', K.merge(wells), still(), { gear: 1e-5, max: 1e-4 }, null);        // (skin, painted from the sheet's black corner)
+  mover('darkWells', K.merge(wells), still(), { gear: 1e-5, max: 1e-4 }, 'gear');        // (painted by gear-look.js: pale at the edge, dark at the roof)
   mover('wellFrames', K.merge(ribs), still(), { gear: 1e-5, max: 1e-4 }, 'gear');
   yield;
   // Weapon bays (round 11), for a shape that gives `bays`: [{ x0, x1, z0, z1, deep }], seen from above. The same cut and the

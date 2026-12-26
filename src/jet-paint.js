@@ -524,6 +524,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         g.beginPath(); g.moveTo(x, z); g.lineTo(x + (Q() - 0.5) * 0.06, z + len); g.stroke();
       }
       g.lineCap = 'butt';
+      // what the wheels throw up and their wells let go: pale runway dust in a fan behind each tyre, thin red-brown hydraulic oil from the well
+      const W = mulberry32(57);
+      if (!isTop) for (const [gx, gz] of P.gear ?? []) {
+        for (let i = 0; i < 11; i++) { const x = (W() - 0.5) * 0.7; streak(g, gx + x, gz + 0.25 + W() * 0.7, 1.3 + W() * 2.6, 0.05 + W() * 0.17, i % 3 ? '128,119,104' : '14,13,13', i % 3 ? 0.15 : 0.13, x * 0.9); }
+        for (let i = 0; i < 3; i++) streak(g, gx + (W() - 0.5) * 0.8, gz - 0.5 + W() * 1.1, 0.9 + W() * 1.7, 0.02 + W() * 0.03, '46,20,12', 0.42);
+      }
       // soot: a smudge round each jet pipe and streaks trailing back from it, and a long stain behind the gun
       for (const [ex, ez] of P.soot) {
         const gr = g.createRadialGradient(ex, ez, 0.1, ex, ez, 1.5);
@@ -663,7 +669,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
     if (layers[1]) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
-  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); });      // (the last: the pale paint inside doors)
+  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); patch(0.71, '#8c1d18', 'rgb(0,120,20)'); });      // (the last two: the pale paint inside doors, and their red rims)
   const free = c => { c.width = c.height = 0; };            // (a phone has little room for canvases: hand this one back at once)
   if (own) {
     if (all && later) { normalFromHeight(bc, extra.n, later); later.push(() => { free(bc); }); }
@@ -735,6 +741,12 @@ export function runSteps(job, ms = 5) {
 }
 
 // Matt, satin, gloss or metal: the sheets are the same, how strongly they count is the scheme's (no new sheet, no repaint).
+// Under the showroom's lamps, two arm's lengths off, chalk and bare metal burnt out to one white shape on top: no panel line, no pattern left. A
+// photographer closes the iris for a white car; here only the pale paint itself gives back less, the paler the more, and nothing dark or mid grey changes.
+// (uVeilOn is 0 in the showroom alone: out of doors this is one comparison a pixel)
+export const PALE_INDOORS = /* glsl */`
+if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale; }
+`;
 export function finishSkin(skin, scheme) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).
