@@ -1149,7 +1149,7 @@ export class Jet {
     S.round ??= m.alphaMap; this.poolOf = b; if (m.alphaMap !== S.round) m.alphaMap.dispose(); m.alphaMap = S.round; if (!b) return;
     const px = new Uint8Array(b.gx * b.gz * 4); for (let k = 0; k < b.gz; k++) for (let i = 0; i < b.gx; i++) px.fill(255 - b.px[k * b.gx + i], 4 * ((b.gz - 1 - k) * b.gx + i), 4 * ((b.gz - 1 - k) * b.gx + i) + 4);
     const t = m.alphaMap = new THREE.DataTexture(px, b.gx, b.gz); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-    S.pool.position.z = b.z0 + b.long / 2; S.pool.scale.set(2 * b.X, 1, b.long); m.opacity = 0.95;
+    S.pool.position.z = b.z0 + b.long / 2; S.pool.scale.set(2 * b.X, 1, b.long); m.opacity = 0.82;      // (not more: the reflection has to show through it)
   }
 
   _park() {
