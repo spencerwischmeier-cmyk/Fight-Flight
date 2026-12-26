@@ -463,6 +463,7 @@ uniform vec3 uHigh;            // how white the lines are that those two draw, h
 uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform float uGlint;          // strength of the sun's glitter on the water
 uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (sea-light.js)
+uniform vec4 uCalm, uBed;      // the sheltered water nearest the eye (a harbour, the lagoon): its middle, one over its reach, how much of its waves it has lost; and the colour of its floor, in this light, and how much longer it is than wide
 uniform vec2 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
 uniform float uCloudLow;       // the bottom of this sky's clouds, in metres: their shadows fall from there
@@ -536,9 +537,12 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // are seen as where they are not. (A square only a few dozen pixels wide reads as cloth: each fades before that, and is then not looked up)
   vec3 lod = max(far + vec3(4.5406, 1.8605, -0.8297), 0.0), away = clamp((vec3(5.0, 5.3, 6.4) - lod) * vec3(0.40, 0.40, 0.3125), 0.0, 1.0);
   vec3 steep = mix(vec3(0.36, 0.30, 0.085), vec3(0.50, 0.52, 0.27), g) * vec3(1.0 + 0.38 * wind, (0.62 + 0.76 * lane.g) * (1.0 + 0.2 * wind), 0.35 + 1.3 * wd.z) * uSea;
+  // sheltered water: behind a breakwater or inside a reef the waves are small and none break, and over a floor of sand it is pale
+  float calm = 0.0, floorK = 0.0;
+  if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = length(q) * uCalm.z; if (r < 1.1) { calm = uCalm.w * (1.0 - smoothstep(0.80, 1.08, r)); steep *= 1.0 - calm; floorK = 1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5)); } }
   steep.z += (0.075 - 0.03 * g) * uSea * clamp(lod.y * 0.4167 - 1.0833, 0.0, 1.0);          // (far off the biggest square carries the wind's waves too: it holds waves of 8 m and up)
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
-  float var = (0.0020 + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
+  float var = (0.0020 - 0.0012 * calm + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
   steep *= away;
   // squalls: in a gale the rain comes in long bands (where the noise runs through its zero) that travel down the wind. In them it beats the ripples flat and
   // the splashes hang over the water as a grey veil; along their edge the gust before the rain ruffles it dark
@@ -552,9 +556,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
     w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
     wc.xyz = mix(wc.xyz - 0.5, w2.xyz, two) * whole + 0.5; wc.w = max(wc.w, w2.w * two * 2.0);
   }
-  float swell = wc.z - 0.5, bare = mix(0.73 - 0.24 * wind, 0.33 - 0.06 * wind, g) - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
+  float swell = wc.z - 0.5, bare = mix(0.73 - 0.24 * wind, 0.33 - 0.06 * wind, g) - 0.65 * swell - 0.30 * (uSea - 1.0) + 0.8 * calm;      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
-  float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell);
+  float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell) * (1.0 - calm);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
     // (and near by the wind's waves themselves, by one look more), which is what makes a crest cover the trough behind it as one flies over
@@ -632,7 +636,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // sun glitter: how many wave facets are tilted just right (H: the way such a one faces; miss: how far this water is from it)
   vec3 H = L + V;
   vec2 miss = H.xz / H.y + slope;
-  float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y, off = dot(miss, miss) / (2.0 * fine);
+  float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y * (1.0 - 0.8 * calm), off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
   float e = far + 1.2 - 1.3 * low, e0 = floor(e);
   if (off < 9.0) {
@@ -675,6 +679,11 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // light coming back up out of the water. No two miles of it are the same: greener where the plankton is, clearer beside it
   vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.30, 0.62, 0.10) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
   body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
+  if (floorK > 0.0 && uBed.y > 0.0) {          // (the lagoon's floor: pale sand with darker beds of weed and coral in it, deeper towards the middle)
+    vec4 n = textureLod(uNoise, P / 1300.0, max(far - 3.3, 0.0)), m = textureLod(uNoise, P.yx / 260.0, max(far - 1.0, 0.0));
+    float reef = smoothstep(0.48, 0.60, 0.55 * n.r + 0.45 * m.g), deep = smoothstep(1.05, 0.35, length((P - uCalm.xy) * vec2(1.0, uBed.w)) * uCalm.z + 0.8 * (n.g - 0.5));
+    body = mix(body, uBed.rgb * (0.30 + 0.70 * sunVis) * mix(vec3(1.35, 1.12, 0.98), vec3(0.35, 0.72, 0.98), deep) * (1.0 - 0.55 * reef) * clamp(1.0 + 0.25 * hgt, 0.7, 1.3), floorK * (0.92 - 0.25 * deep));
+  }
   // light through the thin of a crest, green, when the sun is behind it
   if (lod.x < 4.0 && hgt > 0.1) { float back = saturate(dot(rd, L) * 0.5 + 0.5); body += uSeaLeaf * (sunVis * back * back * back * smoothstep(0.1, 1.2, hgt) * saturate(0.2 + 2.4 * seen - 2.4 * low) * (1.0 - smoothstep(1.0, 4.0, lod.x))); }
 

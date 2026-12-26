@@ -11,6 +11,9 @@ import { SeaWash } from './sea-wash.js';
 import { WHITE, SUN, foamLight } from './carrier-wake.js';
 
 const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
+// Water that lies sheltered: inside the two harbours' breakwaters and the atoll's reef. x, z, how far it reaches, how much of its waves it has lost, how much longer than wide,
+// whether one sees its floor, and from how far off it is told apart at all. (Only the nearest is given to the shader; no two reach as far as each other.)
+export const CALM = [{ x: 34026, z: 30669, r: 185, less: 0.80, long: 1, floor: 0, from: 5000 }, { x: 23242, z: 12976, r: 185, less: 0.80, long: 1, floor: 0, from: 5000 }, { x: 20700, z: 31300, r: 1080, less: 0.55, long: 1.18, floor: 1, from: 8300 }];
 const V = () => ({ value: new THREE.Vector3() });
 const layer = (H, y) => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -26,6 +29,7 @@ export function seaUniforms() {
   t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
   return {
     uGlints: { value: glints() }, uSeaL: { value: new THREE.Vector2(0.02, 0) },      // the glitter's own dice; how much its strongest flashes are drawn together, and how rough the water is below what one sees
+    uCalm: { value: new THREE.Vector4() }, uBed: { value: new THREE.Vector4() },      // the sheltered water nearest the eye (CALM)
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
     uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
     uFoam: wantFoam(),                                            // the picture of foam (foam.js)
@@ -64,10 +68,20 @@ export class SeaLight {
     u.uShade.value.set(L.x * c - u.uDrift.value.x, L.z * c - u.uDrift.value.y);
     u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
     u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
+    this.shelter(u, eye, A, E, up, dusk);
     this.stand(u, eye);
     // what the jet does to the water it skims (sea-wash.js): jet.js says each frame where it is and how much it wets
     const J = game.jet; if (J?.scene?.add && J.far && !this.wash) { const W = this.wash = new SeaWash(WHITE, SUN); J.scene.add(W.mesh); J.seaWash = (dt, f, wet) => J.studio ? (W.left = 0, W.mesh.visible = false) : W.update(dt, f.pos, f.forward, wet * (0.30 + 0.70 * ss(46, 19, f.pos.y)), f.shift); }
     if (this.wash?.mesh.visible) { if (J.studio) this.wash.mesh.visible = false; else foamLight(); }
+  }
+
+  shelter(u, eye, A, E, up, dusk) {
+    const c = u.uCalm.value, b = u.uBed.value; c.w = 0;
+    for (let i = 0; i < CALM.length; i++) {
+      const p = CALM[i], dx = p.x - eye.x, dz = p.z - eye.z, x = p.x - W * Math.round(dx / W), z = p.z - W * Math.round(dz / W), d = Math.hypot(x - eye.x, z - eye.z); if (d > p.from) continue;
+      const k = 1 - ss(0.7 * p.from, p.from, d), lit = p.floor * k; c.set(x, z, 1 / p.r, p.less * k);
+      b.set((A.x * 0.5 + E.x * 0.30 * up) * 0.075 * lit, (A.y * 0.5 + E.y * 0.30 * up) * 0.30 * lit, (A.z * 0.5 + E.z * 0.30 * up) * 0.29 * lit, p.long); return;
+    }
   }
 
   // What comes back up of `amount` of this light (pale: how much of it haze and cloud have made white), into `out`. Mixed with a grey of its own brightness, a little green in a gale
