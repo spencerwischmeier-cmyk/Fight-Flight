@@ -261,6 +261,8 @@ void main() {
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
       amb *= 1.0 + 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY) * (smoothstep(0.50, 0.92, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
+      // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
+      amb += uSunE * vec3(1.0, 0.52, 0.40) * (0.021 * lowSun * exp(-h * 16.0) * smoothstep(0.35, 0.9, sd.z));
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
       amb += (uSunE * 0.026 + mix(uAmbTop, vec3(dot(uAmbTop, vec3(0.3, 0.5, 0.2))), 0.55) * 2.1) * (exp(-t / 350.0) * (1.0 - 0.6 * sunward));
       vec3 L = uSunE * sun * 1.7 * exp(-low3 * (exp(-p.y / 1900.0) - 0.17)) + amb;
