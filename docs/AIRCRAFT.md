@@ -228,6 +228,13 @@ corner's `uv`, which their materials do not need, says WHERE it is, and the shad
   does it: the engine's face), `wallUV(from, to)` for a wall alone. The coat ends inside the lip, white enamel dies away into the dark. `over: [z, y]`: the floor rises over a nose wheel's well
   (cj3; `darkWells` stood in its duct, and nobody saw it while both were black).
 - **Missiles** (`store-look.js`): sections, screws, small print, fins, a scorched tail, from the metres in `uv`.
+  A drop tank is its third kind (`uv.x` 30 and up): clean grey, joints, a filler's cap, fine streaks. Whatever else borrows that material must say what it is in its `uv`:
+  as kind 0 (a shoe) it gets noise a hand wide, which on the tank was camouflage of smoke.
+- **Rails and pylons** (round 19, `K.launcher`, `K.pylon`): a rail is ten strips, one a face (flat back, bevels, groove, foot), so its edges stay edges, with two saddles and a dark slot: 170
+  triangles, half of the old rounded bar. A pylon swells into the wing over a hand's breadth; `sunk` says how deep under its `y` the skin lies, `n` its points across. qm88 has its own in `hanger`.
+- **Canopies** (round 19): the last hoop must stand well over the fairing's lip (8 mm up): 2 mm above it the pale lip came through in steps. The seal is 3 cm wide: at 1.6 cm it was a row of
+  dashes. A bar laid over the bow keeps to the bow's own arch (`hood.smooth`, not `hood.point`, ahead of `bowZ`): nf12's was cut by the dark casting under it.
+- **A look without a browser**: `node tools/skinview.mjs x.png '[["sf26",{"gear":1,"tank":1,"stores":1},"5.6,-0.9,-2.6;3.5,-0.55,0.3;46"]]'` hangs tank and missiles too, four seconds a picture.
 
 **Black dots round the pipes** came from three things, all gone: the boat tail fell away from the skin before the skin had ended, so the body's end wall looked out over it
 (its second row now stands just behind that end, level); the collar stopped ten centimetres out where the skin lay further; every other petal ended three centimetres short, with
