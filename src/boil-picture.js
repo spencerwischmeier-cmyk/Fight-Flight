@@ -15,8 +15,12 @@ function picture(data, n) {
 // They are laid again between their sound neighbours)
 // rows: from which row on, side to side only (the ropes of smoke in art/smoke.webp); none: the whole of it, both ways
 export function heal(d, n, rows = -1, w = 4) {
-  for (let c = 0; c < 4; c++) for (let i = Math.max(rows, 0); i < n; i++) for (const [a, b] of rows < 0 ? [[4, n * 4], [n * 4, 4]] : [[4, n * 4]]) {
-    const at = k => ((k + n) % n) * a + i * b + c, p = d[at(-w - 1)], q = d[at(w)]; for (let k = -w; k < w; k++) d[at(k)] = p + (q - p) * (k + w + 1) / (2 * w + 1);
+  for (let way = rows < 0 ? 0 : 1; way < 2; way++) {          // (0: top to bottom, 1: side to side. Plain loops: 47 ms with a small function in the middle, 2 ms so)
+    const a = way ? 4 : n * 4, b = way ? n * 4 : 4, end = n * a;
+    for (let i = rows > 0 ? rows : 0; i < n; i++) for (let c = 0; c < 4; c++) {
+      const o = i * b + c, p = d[o + end - (w + 1) * a], q = d[o + w * a], s = (q - p) / (2 * w + 1);
+      for (let k = 0; k < w; k++) { d[o + end - (w - k) * a] = p + s * (k + 1); d[o + k * a] = p + s * (k + w + 1); }
+    }
   }
   return d;
 }
