@@ -97,7 +97,7 @@ export function* steps({ far = false } = {}) {
   for (const s of [1, -1]) {
     // the edge itself: a rounded bead from the nose to the tip's hinge, never a ruled line
     const edge = rings.filter(z => z <= HZ0 + 1e-6);
-    if (!far) dark.push(K.surface(edge.map(z => { const w = wide(z), y = edgeY(z), t = edgeT(z); return [1, 0.6, 0, -0.6, -1].map(k => [s * (w + t * 0.9 * Math.sqrt(1 - k * k)), y + k * t, z]); }), DARK_UV, [s, 0, 0]));
+    if (!far) skin.push(K.surface(edge.map(z => { const w = wide(z), y = edgeY(z), t = edgeT(z); return [1, 0.6, 0, -0.6, -1].map(k => [s * (w + t * 0.9 * Math.sqrt(1 - k * k)), y + k * t, z]); }), (x, y, z) => uvTop(s * (wide(z) - 0.03), z), [s, 0, 0]));
     // the side of the middle part, behind the elevon's hinge, and the step down to the elevon
     skin.push(K.surface(Array.from({ length: aft + 1 }, (_, i) => { const z = lerp(EZ, END, i / aft); return [1, 0.5, 0].map(k => [s * CX, lerp(bottomY(z, CX) - 0.04, topY(z, CX), k), z]); }), (x, y, z) => uvTop(x + s * 0.02, z), [s, 0, 0]));
   }
@@ -219,8 +219,8 @@ export function* steps({ far = false } = {}) {
     // ---- black carbon along the edges, in laps with a gap between them to grow in
     const laps = plain ? 3 : 10, zz = i => lerp(-8.75, HZ0 - 0.02, (i / laps) ** 0.9);
     for (let i = 0; i < laps; i++) {
-      const a = zz(i) + 0.008, b = zz(i + 1) - 0.008, n = plain ? 1 : 3, band = z => 0.1 + 0.1 * ramp(-9, -3, z);
-      for (const up of [1, -1]) dark.push(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = lerp(a, b, r / n), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.5, 1].map(k => { const x = w - band(z) * k; return [s * x, f(z, x) + up * (k === 1 ? 0.001 : 0.007), z]; }); }), DARK_UV, [0, up, 0]));
+      const a = zz(i) + 0.008, b = zz(i + 1) - 0.008, n = plain ? 3 : 4, band = z => 0.1 + 0.1 * ramp(-9, -3, z);
+      for (const up of [1, -1]) skin.push(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = r % n === 0 ? lerp(a, b, r / n) : lerp(a + 0.02, b - 0.02, (r - 1) / (n - 2)), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.5, 1].map(k => { const x = w - band(z) * k; return [s * x, f(z, x) + up * (k === 1 || r % n === 0 ? -0.001 : 0.008), z]; }); }), up > 0 ? top : bottom, [0, up, 0]));
     }
     // lamps: a strip on the body's side ahead of the wing, and one on the tip that turns down with it
     lights.push(K.strip([[2.05, -0.6], [2.17, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [[2.12, -0.6], [2.24, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [0, 1, 0]));
@@ -242,8 +242,8 @@ export function* steps({ far = false } = {}) {
 
   // ---- the nose: a cap of the same carbon, its edge cut like a saw's
   if (!far) {
-    const cap = [-9.9, -9.8, -9.6, -9.3, -8.95], N = 16;
-    for (const up of [1, -1]) dark.push(K.surface(cap.map((z, r) => Array.from({ length: N + 1 }, (_, c) => { const t = 2 * c / N - 1, zz = z + (r === cap.length - 1 ? 0.1 * (c % 2) : 0), x = t * wide(zz); return [x * 1.02, (up > 0 ? topY : bottomY)(zz, x) + up * 0.006, zz]; })), DARK_UV, [0, up, 0]));
+    const cap = [-9.9, -9.8, -9.6, -9.3, -9.0, -8.95], N = 16;
+    for (const up of [1, -1]) skin.push(K.surface(cap.map((z, r) => Array.from({ length: N + 1 }, (_, c) => { const t = 2 * c / N - 1, zz = z + (r >= cap.length - 2 ? 0.1 * (c % 2) : 0), x = t * wide(zz); return [x * 1.02, (up > 0 ? topY : bottomY)(zz, x) + up * (r === cap.length - 1 ? 0.001 : 0.008), zz]; })), up > 0 ? top : bottom, [0, up, 0]));
   }
   yield;
   const can = pane({ hood: CAN, bow: 0.04, slant: 0.3, uvSkin: uvTop, far });
@@ -274,7 +274,7 @@ export function* steps({ far = false } = {}) {
   const tipAt = (s, d, z) => (far ? [s * lerp(HX, OUT, d), edgeY(z), z] : { on: s > 0 ? 'tipR' : 'tipL', at: [s * lerp(HX, OUT, d), edgeY(z), z] });
   out.anchors = {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),
-    flames: [[PIPE_X, PIPE_Y, LIP - 0.1], [-PIPE_X, PIPE_Y, LIP - 0.1]], flameWide: 1.6,
+    flames: [[PIPE_X, PIPE_Y, LIP - 0.1], [-PIPE_X, PIPE_Y, LIP - 0.1]], flameWide: 1.6, flameFlat: 0.43,
     wingtipR: tipAt(1, 1, 8.3), wingtipL: tipAt(-1, 1, 8.3),
     lights: { right: tipAt(1, 0.98, 6.6), left: tipAt(-1, 0.98, 6.6), tail: [0, deckY(END) - 0.02, END], beacon: [0, topY(1.6, 0) + 0.05, 1.6] },
     gun: [0.55, bottomY(-6.4, 0.55) + 0.05, -6.6],
@@ -284,7 +284,19 @@ export function* steps({ far = false } = {}) {
   if (!far && !plain) out.bays = [{ x0: -0.72, x1: 0.72, z0: -0.35, z1: 6.75, deep: 0.8 }];
   const WING = [[2.3, -1.2], [OUT, tipLE(1)], [OUT, tipTE(1)], [HX, HZ1], [CX, 8.78]];
   const u = FIN.high;
+  out.sweepAt = [350, 600];                                        // metres a second: when the tips start down, and when they are all the way down
+  const rim = (z0, z1, n) => Array.from({ length: n + 1 }, (_, i) => lerp(z0, z1, i / n)), bandAt = z => 0.1 + 0.1 * ramp(-9, -3, z);
   out.paint = {
+    finish: 'hot', radome: false,
+    zones: [
+      { kind: 'carbon', on: 'both', pts: [...rim(-8.75, HZ0, 8).map(z => [wide(z) + 0.12, z]), ...rim(HZ0, -8.75, 8).map(z => [wide(z) - bandAt(z), z])] },
+      { kind: 'carbon', on: 'both', mirror: true, pts: [[0, -10.1], [wide(-8.9) + 0.1, -10.1], [wide(-8.9) + 0.1, -8.93], [0, -8.93]] },
+      { kind: 'carbon', on: 'both', pts: [[HX + 0.03, HZ0 - 0.1], [OUT + 0.05, tipLE(1) - 0.1], [OUT + 0.05, tipLE(1) + 0.4], [OUT - 0.17, tipLE(1) + 0.16], [HX + 0.03, HZ0 + 0.5]] },
+      { kind: 'titanium', on: 'top', from: [PIPE_X, END], pts: [[0, 7.15], [0.4, 6.2], [1.0, 6.05], [1.6, 6.2], [CX, 7.3], [CX, END + 0.1], [0, END + 0.1]] },
+      { kind: 'titanium', on: 'bottom', from: [PIPE_X, END], pts: [[0, 7.5], [CX, 7.5], [CX, 9.7], [0, 9.7]] },
+      { kind: 'steel', on: 'bottom', pts: [[0, MOUTH + 0.16], [1.9, MOUTH + 0.16], [1.9, MOUTH - 0.05], [0, MOUTH - 0.05]] },
+    ],
+    vents: [[1.68, 4.05, 'top', 0.5], [0.95, -7.2, 'bottom', 0.12], [1.1, 7.0, 'bottom', 0.3]],
     fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.2, -5.7], ...WING, [1.2, 8.78]], STAB: null,
     TAIL: [[FIN.z0, 0], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, 0]], tailFull: [[FIN.z0 - 0.3, -0.1], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, -0.1]],
     finMark: { x: 7.7, y: 0.75, sx: 7.6, sy: 0.3, rx: 7.6, ry: 1.0 },
