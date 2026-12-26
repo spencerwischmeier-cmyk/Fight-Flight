@@ -16,7 +16,8 @@
 // and dark. Nothing of that shows on a part that is still in its place.
 import * as THREE from 'three';
 import { ENEMY_KINDS, buildEnemyShape, enemyAnchors } from './enemy-shapes.js';
-import { withFar } from './effects.js';
+import { friendMaterial, coatOn } from './friend-shape.js';
+import { friendCoat } from './paint-coats.js';
 import { foeMaterial, badgeOf } from './foe-look.js';
 import { dimNook } from './enemy-shapes.js';
 
@@ -137,19 +138,18 @@ function engine(at, r, o) {
   }
   for (let k = 0; k < rings.length - 1; k++) if (k !== 1 && k !== 9) for (let i = 0; i < n; i++) { const a = first + k * (n + 1) + i, b = a + n + 1; o.idx.push(a, b, a + 1, a + 1, b, b + 1); }
 }
-// (both ways of cutting end here; skins: what the paint knows of each corner, for the enemy's own kinds)
-function finish(pos, nor, col, part, idx, loops, root, zm, skins = null) {
-  const tears = skins ? null : pos.reduce((o, v, i) => { if (i % 3 === 0) { const p = part[i / 3]; o.push(p === RIGHT || p === LEFT ? Math.abs(v - root[p]) : Math.abs(pos[i + 2] - zm)); } return o; }, []);
+// (both ways of cutting end here; skins: what the paint knows of each corner: skin and nook for the enemy's own kinds, shine for the player's)
+function finish(pos, nor, col, part, idx, loops, root, zm, skins) {
   // a cut end is closed with a burnt hollow: a cone sunk into the part, so it is a broken tube and not a shell with nothing in it
   for (const { p, e } of loops.values()) {
     let x = 0, y = 0, z = 0; for (const i of e) { x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; }
     const m = e.length, wing = p === RIGHT || p === LEFT, d = p === NOSE ? 1 : -1, w = wing ? -Math.sign(root[p]) : 0, hub = part.length;
     // (let in by half a metre, so that the torn edge of the skin stands out round it)
-    const more = (px, py, pz, nx, ny, nz, c, t) => { pos.push(px, py, pz); nor.push(nx, ny, nz); col.push(c[0], c[1], c[2]); part.push(p); if (skins) { skins.skin.push(nx, ny, 0.5, 0); skins.nook.push(0.6, 0); } (skins ? skins.tear : tears).push(t); }, X = x / m, Y = y / m, Z = z / m, nz = wing ? 0 : d;
+    const more = (px, py, pz, nx, ny, nz, c, t) => { pos.push(px, py, pz); nor.push(nx, ny, nz); col.push(c[0], c[1], c[2]); part.push(p); if (skins.shine) skins.shine.push(0); else { skins.skin.push(nx, ny, 0.5, 0); skins.nook.push(0.6, 0); } skins.tear.push(t); }, X = x / m, Y = y / m, Z = z / m, nz = wing ? 0 : d;
     more(X - w * 1.1, Y, Z - nz * 1.3, w, 0, nz, [0.05, 0.022, 0.01], -1);
     for (let k = 0; k < m; k += 2) {
       const a = part.length, E = [e[k], e[k + 1]].map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]); for (const q of E) more(q[0] + (X - q[0]) * 0.05 - w * 0.5, q[1] + (Y - q[1]) * 0.05, q[2] - nz * 0.5, w, 0, nz, [0.02, 0.018, 0.016], -1); idx.push(a, a + 1, hub);
-      if (!skins || (k * 7 + p * 5) % 4 < 2) continue;          // (strips of skin and the ends of stringers, bent out of it: on every second side)
+      if ((k * 7 + p * 5) % 4 < 2) continue;          // (strips of skin and the ends of stringers, bent out of it: on every second side)
       const b = part.length, h = ((k * 37 + p * 11) % 10) / 10, out = [E[0][0] - X, E[0][1] - Y], l = Math.hypot(...out) || 1, far = 0.35 + 0.6 * h, bend = (h * 1.7 % 1 - 0.35) * 0.5, u = 0.15 + 0.3 * h, v = u + 0.16 + 0.3 * (1 - h);
       const on = f => [0, 1, 2].map(j => E[0][j] + (E[1][j] - E[0][j]) * f), A0 = on(u), A1 = on(v), n0 = [out[0] / l, out[1] / l, 0]; for (const q of [A0, A1]) more(q[0] - w * 0.3, q[1], q[2] - nz * 0.3, ...n0, [0.13, 0.125, 0.115], -2); more(A0[0] + n0[0] * bend + w * far, A0[1] + n0[1] * bend, A0[2] + nz * far, ...n0, [0.16, 0.15, 0.13], -2); idx.push(b, b + 1, b + 2);
     }
@@ -157,7 +157,7 @@ function finish(pos, nor, col, part, idx, loops, root, zm, skins = null) {
   const geo = new THREE.BufferGeometry(), wide = new Float32Array(part.length); wide.set(part);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('aPart', new THREE.BufferAttribute(wide, 1)); geo.setIndex(idx);
-  geo.setAttribute('aTear', new THREE.Float32BufferAttribute(skins ? skins.tear : tears, 1)); if (skins) { geo.setAttribute('aSkin', new THREE.Float32BufferAttribute(skins.skin, 4)); geo.setAttribute('aNook', new THREE.Float32BufferAttribute(skins.nook, 2)); }
+  geo.setAttribute('aTear', new THREE.Float32BufferAttribute(skins.tear, 1)); if (skins.shine) geo.setAttribute('aShine', new THREE.Float32BufferAttribute(skins.shine, 1)); else { geo.setAttribute('aSkin', new THREE.Float32BufferAttribute(skins.skin, 4)); geo.setAttribute('aNook', new THREE.Float32BufferAttribute(skins.nook, 2)); }
   // the middle of each part (what it tumbles about), how big it is, and where it burns
   const mids = [], reach = [], hot = [], has = Array.from({ length: PARTS }, (_, p) => part.includes(p));
   for (let p = 0; p < PARTS; p++) {
@@ -168,17 +168,47 @@ function finish(pos, nor, col, part, idx, loops, root, zm, skins = null) {
   }
   return { geometry: geo, mids, reach, hot, has, tris: idx.length / 3 };
 }
-// An aircraft of the player's own kinds, as a friend or a named ace flies it: its far-off shape is not built of closed parts, so it is cut by planes. What
-// sticks out past the root of the wing, and hangs together with the wing or lies along it, goes with the wing; tails and noseplanes stay on the body.
-export function cutCraft(g) { const run = cuttingCraft(g); for (;;) { const x = run.next(); if (x.done) return x.value; } }
+// An aircraft of the player's own kinds, as a friend or a named ace flies it: it is not built of closed parts, so it is cut by planes. What sticks out past the root of
+// the wing, and hangs together with the wing or lies along it, goes with the wing; tails and noseplanes stay on the body, and one fin comes off by itself. Cut twice (round 19): its
+// far-off shape as soon as it is expected, and in its place the close one (src/friend-shape.js), glass, coat and all, once that is made. pipes: where its engines end, for the one that flies out.
+export function cutCraft(g, pipes, r) { const run = cuttingCraft(g, pipes, r); for (;;) { const x = run.next(); if (x.done) return x.value; } }
+// Where a fin stands on it: as low as it is still a thin thing by itself (skins, rudder and cap, whatever touches). { h: the height it is cut at, own(corner): is that corner on it, x, z } or null.
+// id: which corners are the same place; free(corner): not on a wing.
+function* finOf(P, T, at, id, zm, free) {
+  let top = 0; const up = new Int32Array(id.length), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, tri = [];
+  for (let t = 0; t < T; t++) {
+    let hi = -1e9, z = 0, ok = true; for (let k = 0; k < 3; k++) { const i = at(t * 3 + k); hi = Math.max(hi, P[i * 3 + 1]); z = Math.max(z, P[i * 3 + 2]); ok &&= free(i); }
+    if (ok && hi > 0.4 && z > zm - 2) { tri.push(t); if (z > zm + 1) top = Math.max(top, hi); }
+  }
+  for (let h = 0.45; h < top - 0.7; h += 0.1) {
+    yield;
+    for (const t of tri) for (let k = 0; k < 3; k++) { const i = id[at(t * 3 + k)]; up[i] = i; }
+    for (const t of tri) { let a = -1; for (let k = 0; k < 3; k++) { const i = at(t * 3 + k); if (P[i * 3 + 1] <= h) continue; if (a >= 0) up[find(id[i])] = find(id[a]); a = i; } }
+    const lots = new Map(), lot = i => { const r = find(id[i]); return lots.get(r) ?? lots.set(r, { r, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, in: false }).get(r); }, wide = (L, x, y, z) => [x, y, z].forEach((v, d) => { L.lo[d] = Math.min(L.lo[d], v); L.hi[d] = Math.max(L.hi[d], v); });
+    for (const t of tri) for (let k = 0; k < 3; k++) {
+      const i = at(t * 3 + k), j = at(t * 3 + (k + 1) % 3), hi = P[i * 3 + 1], hj = P[j * 3 + 1]; if (hi > h) wide(lot(i), P[i * 3], hi, P[i * 3 + 2]); if ((hi > h) === (hj > h)) continue;
+      const L = lot(hi > h ? i : j), u = (h - hi) / (hj - hi), x = P[i * 3] + (P[j * 3] - P[i * 3]) * u, z = P[i * 3 + 2] + (P[j * 3 + 2] - P[i * 3 + 2]) * u; wide(L, x, h, z); L.x0 = Math.min(L.x0, x); L.x1 = Math.max(L.x1, x); L.z0 = Math.min(L.z0, z); L.z1 = Math.max(L.z1, z);
+    }
+    const all = [...lots.values()], touch = (a, c) => [0, 1, 2].every(d => a.lo[d] < c.hi[d] + 0.05 && a.hi[d] > c.lo[d] - 0.05); let best = null;
+    for (const from of all) {
+      if (from.in) continue; const on = [from], F = { on, top: 0, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }; from.in = true;
+      for (let k = 0; k < on.length; k++) { const L = on[k]; F.top = Math.max(F.top, L.hi[1]); F.x0 = Math.min(F.x0, L.x0); F.x1 = Math.max(F.x1, L.x1); F.z0 = Math.min(F.z0, L.z0); F.z1 = Math.max(F.z1, L.z1); for (const c of all) if (!c.in && touch(L, c)) { c.in = true; on.push(c); } }
+      if (F.top - h > 0.7 && F.x1 - F.x0 < 0.5 && F.z1 - F.z0 > 0.7 && F.z0 > zm + 0.4 && (!best || F.top > best.top + 0.02)) best = F;
+    }
+    if (best) { const of = new Set(best.on.map(L => L.r)); return { h, own: i => P[i * 3 + 1] > h && free(i) && of.has(find(id[i])), x: (best.x0 + best.x1) / 2, z: (best.z0 + best.z1) / 2 }; }
+  }
+  return null;
+}
 // (the same a few faces at a time: it stops for breath, and is taken up again in the next frame)
-function* cuttingCraft(g) {
-  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, I = g.index?.array, n = P.length / 3, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), zm = 0.8;
+function* cuttingCraft(g, pipes = null, r0 = 0.4) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, D = g.attributes.aDrive?.array, I = g.index?.array, n = P.length / 3, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), zm = 0.8;
   let span = 0; for (let i = 0; i < n; i++) span = Math.max(span, Math.abs(P[i * 3]));
-  const out = Math.max(0.9, span * 0.3), up = new Int32Array(n), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, seen = new Map();
-  for (let i = 0; i < n; i++) up[i] = i;
-  const same = i => { const k = ((Math.round(P[i * 3] * 1e3) + 4e4) * 8e4 + Math.round(P[i * 3 + 1] * 1e3) + 4e4) * 8e4 + Math.round(P[i * 3 + 2] * 1e3), j = seen.get(k); if (j === undefined) seen.set(k, i); else up[find(i)] = find(j); };
-  for (let i = 0; i < n; i++) if (Math.abs(P[i * 3]) > out) same(i);
+  const out = Math.max(0.9, span * 0.3), up = new Int32Array(n), id = new Int32Array(n), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, seen = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = ((Math.round(P[i * 3] * 1e3) + 4e4) * 8e4 + Math.round(P[i * 3 + 1] * 1e3) + 4e4) * 8e4 + Math.round(P[i * 3 + 2] * 1e3), j = seen.get(k); if (j === undefined) seen.set(k, i); id[i] = j ?? i; up[i] = i;
+    if (Math.abs(P[i * 3]) > out) up[i] = id[i]; if (i % 2000 === 1999) yield;
+  }
+  yield;
   for (let t = 0; t < T; t++) for (const s of [1, -1]) { let a = -1; for (let k = 0; k < 3; k++) { const i = at(t * 3 + k); if (P[i * 3] * s <= out) continue; if (a >= 0) up[find(i)] = find(a); a = i; } }          // (what hangs together out there)
   const lots = new Map();
   const box = (i, v) => { const r = find(i); let c = lots.get(r); if (!c) lots.set(r, c = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], part: -1 }); for (let d = 0; d < 3; d++) { if (v[d] < c.lo[d]) c.lo[d] = v[d]; if (v[d] > c.hi[d]) c.hi[d] = v[d]; } };
@@ -190,16 +220,19 @@ function* cuttingCraft(g) {
   yield;
   const root = [0, 0, 0], half = [0, 0, 0];
   for (const [part, s] of [[RIGHT, 1], [LEFT, -1]]) {
-    const own = [...lots.values()].filter(c => c.lo[0] * s > 0 && c.hi[0] * s > 0), wide = c => c.hi[0] - c.lo[0];
+    const own = [...lots.values()].filter(c => c.lo[0] * s > 0 && c.hi[0] * s > 0);
     root[part] = s * out; half[part] = span - out; if (!own.length) continue;
-    const wing = own.reduce((a, c) => (wide(c) > wide(a) ? c : a));
-    for (const c of own) { const mid = (c.lo[2] + c.hi[2]) / 2, tall = c.hi[1] - c.lo[1]; if (c === wing || (mid > wing.lo[2] && mid < wing.hi[2] - 0.12 * (wing.hi[2] - wing.lo[2]) && tall < 1.6)) c.part = part; }
+    // (it is many pieces: skins, slats, flaps, pylons. From those out at its tip inward, whatever touches; what is also fast to the body goes along only if it lies no further aft than the tip does)
+    const far = own.filter(c => Math.max(-c.lo[0], c.hi[0]) > span * 0.8), aft = Math.max(...far.map(c => c.hi[2])), on = [...far], touch = (a, c) => [0, 1, 2].every(d => a.lo[d] < c.hi[d] + 0.07 && a.hi[d] > c.lo[d] - 0.07);
+    for (const c of on) c.part = part;
+    for (let k = 0; k < on.length; k++) for (const c of own) if (c.part < 0 && touch(on[k], c) && (Math.min(Math.abs(c.lo[0]), Math.abs(c.hi[0])) > out + 0.05 || (c.lo[2] + c.hi[2]) / 2 < aft)) { c.part = part; on.push(c); }
   }
+  const fin = yield* finOf(P, T, at, id, zm, i => (Math.abs(P[i * 3]) <= out || lots.get(find(i)).part < 0) && !(D?.[i * 4 + 3] > 1.5));          // (nor a blade) yield;
   const cutAt = (x, y) => zm + 0.35 * y + 0.4 * Math.sin(x * 5.1 + y * 3.7) + 0.25 * Math.sin(y * 9.3 - x * 2.2);
-  const pos = [], nor = [], col = [], part = [], idx = [], loops = new Map();
-  const put = (p, v) => {
-    const near = p === RIGHT || p === LEFT ? Math.abs(v[0] - root[p]) / (half[p] * 0.22) : Math.abs(v[2] - cutAt(v[0], v[1])) / 1.4, k = 0.22 + 0.78 * clamp(near, 0, 1);
-    pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); col.push(v[6] * k, v[7] * k, v[8] * k); part.push(p); return part.length - 1;
+  const pos = [], nor = [], col = [], part = [], idx = [], loops = new Map(), tear = [], shine = [];
+  const put = (p, v, stump = false) => {
+    tear.push(stump ? -10 - Math.abs(v[0] - stump) : p === RIGHT || p === LEFT ? Math.abs(v[0] - root[p]) : p === FIN ? v[1] - fin.h : Math.abs(v[2] - cutAt(v[0], v[1])));          // (how far from where it tears)
+    pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); col.push(v[6], v[7], v[8]); shine.push(v[9]); part.push(p); return part.length - 1;
   };
   // cuts a flat piece in two where f goes through nothing: what lies on the plus side, what on the minus side, and the edge between
   const cut = (poly, f) => {
@@ -207,22 +240,31 @@ function* cuttingCraft(g) {
     for (let k = 0; k < poly.length; k++) {
       const a = poly[k], b = poly[(k + 1) % poly.length], fa = F[k], fb = F[(k + 1) % poly.length];
       (fa >= 0 ? plus : minus).push(a);
-      if (fa >= 0 !== fb >= 0) { const u = fa / (fa - fb), w = a.map((x, d) => x + (b[d] - x) * u); plus.push(w); minus.push(w); edge.push(w); }
+      if (fa >= 0 !== fb >= 0) { const u = fa / (fa - fb), w = a.map((x, d) => x + (b[d] - x) * u); w[9] = Math.min(a[9], b[9]); plus.push(w); minus.push(w); edge.push(w); }
     }
     return [plus, minus, edge];
   };
-  const fan = (p, poly) => { if (poly.length < 3) return; const v = poly.map(x => put(p, x)); for (let k = 2; k < v.length; k++) idx.push(v[0], v[k - 1], v[k]); };
+  const fan = (p, poly, stump) => { if (poly.length < 3) return; const v = poly.map(x => put(p, x, stump)); for (let k = 2; k < v.length; k++) idx.push(v[0], v[k - 1], v[k]); };
   const rim = (p, edge) => { if (edge.length === 2) (loops.get(p) ?? loops.set(p, { p, e: [] }).get(p)).e.push(put(p, edge[0]), put(p, edge[1])); };
   for (let t = 0; t < T; t++) {
     if (t % 90 === 89) yield;
-    let body = [], right = false, left = false;
-    for (let k = 0; k < 3; k++) { const i = at(t * 3 + k), o = i * 3; body.push([P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2], C[o], C[o + 1], C[o + 2]]); if (Math.abs(P[o]) > out) { const c = lots.get(find(i)); right ||= c.part === RIGHT; left ||= c.part === LEFT; } }
-    for (const [wing, s] of [[RIGHT, 1], [LEFT, -1]]) if (wing === RIGHT ? right : left) { const [off, rest, edge] = cut(body, v => v[0] * s - out); fan(wing, off); rim(wing, edge); body = rest; }          // (one face may run from tip to tip)
+    let body = [], right = false, left = false, up3 = false;
+    for (let k = 0; k < 3; k++) { const i = at(t * 3 + k), o = i * 3, s = D ? D[i * 4 + 3] : 0; body.push([P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2], C[o], C[o + 1], C[o + 2], s > 1.5 ? 0 : s]); if (Math.abs(P[o]) > out) { const c = lots.get(find(i)); right ||= c.part === RIGHT; left ||= c.part === LEFT; if (c.part < 0) up3 ||= !!fin?.own(i); } else up3 ||= !!fin?.own(i); }
+    for (const [wing, s] of [[RIGHT, 1], [LEFT, -1]]) if (wing === RIGHT ? right : left) {          // (one face may run from tip to tip; its root once more, on the body: the stump, seen only when that wing has gone)
+      const [off, rest, edge] = cut(body, v => v[0] * s - out); fan(wing, off); rim(wing, edge); if (off.some(v => v[0] * s < out + 1.2)) fan(TAIL, cut(off, v => out + 1.2 - v[0] * s)[0], s * out); body = rest;
+    }
     if (body.length < 3) continue;
+    if (up3) {          // (its foot on the body is closed with a dark lid, hidden while it stands)
+      const [off, rest, edge] = cut(body, v => v[1] - fin.h); fan(FIN, off); body = rest;
+      if (edge.length === 2) { const lid = [edge[0], edge[1], [fin.x, fin.h, fin.z]].map(v => [v[0], fin.h - 0.03, v[2], 0, 1, 0, 0.02, 0.019, 0.017, 0]); fan(TAIL, lid); fan(TAIL, [lid[1], lid[0], lid[2]]); }
+      if (body.length < 3) continue;
+    }
     const [tail, nose, edge] = cut(body, v => v[2] - cutAt(v[0], v[1])); fan(TAIL, tail); fan(NOSE, nose); rim(TAIL, edge); rim(NOSE, edge);
   }
   yield;
-  return finish(pos, nor, col, part, idx, loops, root, zm);
+  if (pipes?.length) { const o = { pos, nor, col, part, idx, tear, skin: [], nook: [] }, was = part.length; engine(pipes[0], r0, o); for (let i = was; i < part.length; i++) shine.push(o.skin[(i - was) * 4 + 3] === 2 ? 0 : 0.5); }
+  const S = finish(pos, nor, col, part, idx, loops, root, zm, { tear, shine }); if (fin && S.has[FIN]) S.hot[FIN].set(fin.x, fin.h, fin.z);
+  return S;
 }
 // For the viewer: a broken jet with its parts pulled `gap` metres apart (modelshot, shapeview: src/ends.js:buildBroken).
 export function buildBroken(kind = 'fighter', gap = 2) {
@@ -243,7 +285,7 @@ class Hulk {
 }
 
 // Where a part tore off: eaten away along a ragged line, soot, bright edges, and heat in them; the inside of the skin with its frames; the hollow of the break.
-const EYE_WHOLE = 'vEye = transpose(mat3(modelMatrix)) * (cameraPosition - modelMatrix[3].xyz);', TEAR = /* glsl */`
+const HINGES = 'attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive;', SUN_WHOLE = 'vSunTo = transpose(mat3(modelMatrix)) * uSunTo;', EYE_WHOLE = 'vEye = transpose(mat3(modelMatrix)) * (cameraPosition - modelMatrix[3].xyz);', TEAR = /* glsl */`
 {
   vec3 w = vTear.xyz; vec4 r1 = texture2D(uGrit, w.xz * 0.23 + w.y * 0.31), r2 = texture2D(uGrit, vec2(w.z * 0.71 + w.x * 0.9, w.y * 0.83 + w.x * 0.27)); float wide = max(length(dFdx(w)), length(dFdy(w)));
   float ring = smoothstep(0.36, 0.44, abs(fract(w.z / 0.62) - 0.5)), rib = smoothstep(0.38, 0.45, abs(fract((atan(w.y, w.x) + w.x * 0.4) * 2.6) - 0.5)); vec3 bones = mix(vec3(0.018, 0.017, 0.013), vec3(0.085, 0.082, 0.055), max(ring, rib * 0.7) * clamp(1.4 - wide * 5.0, 0.0, 1.0)) * (0.5 + r2.r);
@@ -273,53 +315,49 @@ export function scrapGeometry() {
   for (const k of [1, 2]) for (let i = 0; i < nx - 1; i++) { const a = at(i, k), b = at(i + 1, k), l = v => [v[0], v[1] - 0.035, v[2]], c = [0.5, 0.52, 0.36]; tri(a, l(a), l(b), c, c, c); tri(a, l(b), b, c, c, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
-// (friends and named aces, whose cut shape knows nothing of its paint: plates, seams and grime laid on from above, as on the whole ones: src/friend-shape.js)
-const PLATES = /* glsl */`
-{
-  vec2 on = vTear.xz / vec2(1.05, 1.3); on.x += 0.5 * mod(floor(on.y), 2.0); float px = max(length(dFdx(vTear.xyz)), length(dFdy(vTear.xyz))), show = clamp(1.4 - px * 7.0, 0.0, 1.0); vec2 off = (0.5 - abs(fract(on) - 0.5)) * vec2(1.05, 1.3); vec4 g = texture2D(uGrit, vTear.xz * vec2(0.33, 0.06) + 0.2), h = texture2D(uGrit, vTear.xz * 0.19);
-  diffuseColor.rgb *= (0.90 + 0.2 * fract(sin(dot(floor(on), vec2(12.9898, 78.233))) * 43758.5453)) * (0.72 + 0.34 * g.g + 0.24 * h.r) * (1.0 - 0.36 * show * (1.0 - smoothstep(0.012, 0.03 + px, min(off.x, off.y))));
-}`;
-let _grey = null; const grey = () => { if (!_grey) { _grey = new THREE.DataTexture(new Uint8Array([128, 128, 60, 128]), 1, 1); _grey.needsUpdate = true; } return _grey; };
-
 export class Ends {
   constructor(C, far) {
-    this.C = C; this.hulks = Array.from({ length: HULKS }, () => new Hulk()); this.last = ''; this.force = ''; this.mesh = {}; this.made = 0; this.soon = []; this.far = far;
+    this.C = C; this.hulks = Array.from({ length: HULKS }, () => new Hulk()); this.last = ''; this.force = ''; this.mesh = {}; this.made = 0; this.soon = []; this.rough = []; this.far = far;
     this.struck = new THREE.Vector3(); this.struckAt = -1;          // where the last round or missile went off, and when: says which side the damage is on
     for (const kind of ENEMY_KINDS) this.mesh[kind] = this._mesh(far, kind);
     this.plain = this._mesh(far); this.meshes = [...Object.values(this.mesh), this.plain];          // (the last is never used: friends and named aces wear another shader, and it is built with the rest on the title screen)
   }
   _mesh(far, kind = null) {
-    const noise = far?.uGrit?.value ?? null, mat = kind ? foeMaterial(far, [0, 0, 0.001], [0, 0, 1, 99], kind, noise) : withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.25 }), far), first = mat.onBeforeCompile; mat.side = THREE.DoubleSide;
     const at = Array.from({ length: HULKS * PARTS }, () => new THREE.Matrix4()), tint = new Float32Array(HULKS * 3).fill(1), badge = new THREE.Vector3(0, 0, 0.001);
+    const g = new THREE.InstancedBufferGeometry(), own = kind ? [['aSkin', 4], ['aNook', 2]] : [['aShine', 1]], each = kind ? [['aStick', 4]] : [['aStick', 4], ['aCoat', 4], ['aCoatNose', 3]];
+    for (const [k, w] of [['position', 3], ['normal', 3], ['color', 3], ['aPart', 1], ['aTear', 1], ...own]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * w), w));
+    for (const [k, w] of each) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(HULKS * w), w).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0;
+    const m = new THREE.Mesh(g, this._paint(far, kind, at, tint, badge)); m.frustumCulled = false; m.visible = false; m.at = at; m.tint = tint; m.badge = badge; m.cut = false;
+    return m;
+  }
+  // The paint of the whole one, and what is torn. as: what the whole one's was made with (friends and named aces: src/friend-shape.js, `args`).
+  _paint(far, kind, at, tint, badge, as = [[4, 2, 0.001], 99]) {
+    const noise = far?.uGrit?.value ?? null, mat = kind ? foeMaterial(far, [0, 0, 0.001], [0, 0, 1, 99], kind, noise) : friendMaterial(far, ...as), first = mat.onBeforeCompile; mat.side = THREE.DoubleSide;
     mat.onBeforeCompile = sh => {
       first(sh);
-      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint }; sh.uniforms.uCut = { value: CUT[kind] ?? 0.8 }; if (kind) sh.uniforms.uBadge = { value: badge }; else sh.uniforms.uGrit = { value: noise ?? grey() };
-      sh.vertexShader = sh.vertexShader
+      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint }; sh.uniforms.uCut = { value: CUT[kind] ?? 0.8 }; if (kind) sh.uniforms.uBadge = { value: badge };
+      sh.vertexShader = sh.vertexShader.replace(HINGES, 'attribute float aShine; const vec3 aHinge = vec3(0.0), aAxis = vec3(1.0, 0.0, 0.0);')          // (nothing on a wreck answers its stick)
         .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform vec3 uTint[${HULKS}]; attribute float aPart, aTear; varying vec4 vTear;`)
-        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; float loose = partAt[0].w; objectNormal = mat3(partAt) * objectNormal;`)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; float loose = partAt[0].w;${kind ? '' : ' vec4 aDrive = vec4(0.0, 0.0, 0.0, aShine);'} objectNormal = mat3(partAt) * objectNormal;`)
         .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= uTint[gl_InstanceID];')
-        .replace(EYE_WHOLE, 'vEye = transpose(mat3(partAt)) * (cameraPosition - partAt[3].xyz);')
+        .replace(EYE_WHOLE, 'vEye = transpose(mat3(partAt)) * (cameraPosition - partAt[3].xyz);').replace(SUN_WHOLE, 'vSunTo = transpose(mat3(partAt)) * uSunTo;')
         // (the bottom row of a part's matrix says whether it has torn off: until then what is inside the break is folded away)
         .replace('#include <project_vertex>', `bool stump = aTear < -9.0; vTear = vec4(position, stump ? aTear - 100.0 * loose : loose > 0.5 ? aTear : 50.0); if (stump ? (position.x > 0.0 ? partAt[1].w : partAt[2].w) < 0.5 : loose < 0.5 && aTear < 0.0) transformed = vec3(0.0);
           transformed = (partAt * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vTear; uniform float uCut;' + (kind ? '' : ' uniform sampler2D uGrit;'))
-        .replace('#include <alphamap_fragment>', (kind ? '' : PLATES) + TEAR + '\n#include <alphamap_fragment>')
+        .replace('#include <common>', '#include <common>\nvarying vec4 vTear; uniform float uCut;')
+        .replace('#include <alphamap_fragment>', TEAR + '\n#include <alphamap_fragment>')
       // (the sea is painted, not built: what is under it is not drawn, as with the ships)
         .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
     };
-    mat.customProgramCacheKey = () => (kind ? 'far-hulk-foe' : 'far-hulk');
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(9, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(3, 1)); g.setAttribute('aTear', new THREE.Float32BufferAttribute(3, 1)); g.instanceCount = 0;
-    if (kind) { g.setAttribute('aSkin', new THREE.Float32BufferAttribute(12, 4)); g.setAttribute('aNook', new THREE.Float32BufferAttribute(6, 2)); g.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(HULKS * 4), 4).setUsage(THREE.DynamicDrawUsage)); }
-    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; m.at = at; m.tint = tint; m.badge = badge; m.cut = false;
-    return m;
+    mat.customProgramCacheKey = () => (kind ? 'far-hulk-foe' : 'far-hulk-friend');
+    return mat;
   }
   // The shape of a kind, cut and put on its mesh.
   _ready(kind) {
     const m = this.mesh[kind];
     if (!m) return null;
-    const S = m.whole ? (m.shape ??= cutCraft(m.whole)) : cutShape(kind, this.C.foeMesh?.[kind]?.close.geometry);
+    const S = m.whole ? (m.shape ??= cutCraft(m.whole, m.pipes, m.pipe)) : cutShape(kind, this.C.foeMesh?.[kind]?.close.geometry);
     if (!m.cut) { m.cut = true; const g = m.geometry; for (const k in S.geometry.attributes) g.setAttribute(k, S.geometry.attributes[k]); if (S.badge) m.badge.set(...S.badge); g.setIndex(S.geometry.index); }
     return S;
   }
@@ -327,7 +365,16 @@ export class Ends {
   expect(F) {
     const key = '*' + F.id;
     if (this.mesh[key] || !F.mesh?.geometry) return;
-    const m = this.mesh[key] = this._mesh(this.far); m.whole = F.mesh.geometry; this.meshes.push(m); this.C.jet.scene.add(m); this.soon.push(key);
+    const m = this.mesh[key] = this._mesh(this.far); m.whole = F.mesh.geometry; m.pipes = F.anchors.nozzles; m.pipe = F.anchors.nozzleRadius; this.meshes.push(m); this.C.jet.scene.add(m); this.soon.push(key); this.rough.push(key);
+  }
+  // Its close shape has been made since (src/friend-shape.js): that is cut too, a little at a time, and takes the place of the far-off one while none of them is broken.
+  _finer() {
+    for (const key of this.rough) {
+      const m = this.mesh[key], near = m.cut && this.C.friendMids?.kinds[key.slice(1)]?.mesh; if (!near) continue;
+      if (!m.fine) { const x = (m.run ??= cuttingCraft(near.geometry, m.pipes, m.pipe)).next(); if (!x.done) return; m.run = null; m.fine = x.value; return; }
+      if (this.hulks.some(h => h.on && h.kind === key)) continue;
+      m.geometry.dispose(); m.shape = m.fine; m.cut = false; m.material = this._paint(this.far, null, m.at, m.tint, m.badge, near.args); this._ready(key); this.rough.splice(this.rough.indexOf(key), 1); return;
+    }
   }
   _key(e) { return e.craft ? '*' + e.craft.id : e.friend ? '*' + e.aircraft : e.kind; }
   can(e) { return !!this.mesh[this._key(e)]; }
@@ -343,8 +390,8 @@ export class Ends {
     if (!this.can(e)) return null;
     let h = null; for (const x of this.hulks) if (!x.on) { h = x; break; }
     if (!h) return null;
-    const key = this._key(e), T = e.craft ? e.tint : null, k = e.craft || e.friend ? 0.8 : 1;          // (its own paint, sooty where it tore: at six tenths of it every wreck was a black cut-out)
-    h.shape = this._ready(key); h.on = true; h.kind = key; h.of = e; h.w = big(e); h.since = this.C.now; h.shots = e.shots ?? 0; h.r = k * (T?.[0] ?? 1); h.g = k * (T?.[1] ?? 1); h.b = k * (T?.[2] ?? 1); e.hulk = h;
+    const key = this._key(e), T = e.craft ? e.tint : null, G = e.craft ? friendCoat(e.craft.id)?.gain : null;          // (its own paint, as in combat.js, _layJets)
+    h.shape = this._ready(key); h.on = true; h.kind = key; h.of = e; h.w = big(e); h.since = this.C.now; h.shots = e.shots ?? 0; h.r = (T?.[0] ?? 1) * (G?.[0] ?? 1); h.g = (T?.[1] ?? 1) * (G?.[1] ?? 1); h.b = (T?.[2] ?? 1) * (G?.[2] ?? 1); h.coat = T?.coat ? T : null; h.foe = !!e.craft; e.hulk = h;
     for (const [i, p] of h.pieces.entries()) { p.alive = h.shape.has[i]; p.loose = false; p.ribbon = -1; p.fire = false; p.age = 0; }
     return h;
   }
@@ -584,7 +631,7 @@ export class Ends {
       const h = this.hulks[k];
       if (!h.on) continue;
       const m = this.mesh[h.kind], n = m.geometry.instanceCount++;
-      m.tint[n * 3] = h.r; m.tint[n * 3 + 1] = h.g; m.tint[n * 3 + 2] = h.b; const K = m.geometry.attributes.aStick; if (K) { K.array[n * 4 + 2] = 0.85; K.array[n * 4 + 3] = Math.max(0, 4 - h.shots); K.needsUpdate = true; }
+      m.tint[n * 3] = h.r; m.tint[n * 3 + 1] = h.g; m.tint[n * 3 + 2] = h.b; const A = m.geometry.attributes, K = A.aStick; if (A.aCoat) { K.array[n * 4 + 3] = (h.foe ? 4 : 0) + 0.7; coatOn(h.coat, A, n); } else { K.array[n * 4 + 2] = 0.85; K.array[n * 4 + 3] = Math.max(0, 4 - h.shots); } K.needsUpdate = true;
       for (let i = 0; i < PARTS; i++) {
         const p = h.pieces[i], M = m.at[n * PARTS + i];
         const T = h.pieces[TAIL], rides = i === FIN && !p.loose && T.loose;
@@ -599,7 +646,7 @@ export class Ends {
     if (!warm && this.soon.length && laid % 2) {          // (one that is waited for: a millisecond or so every second frame)
       const m = this.mesh[this.soon[0]], x = m.shape ? null : (m.run ??= cuttingCraft(m.whole)).next();
       if (!x || x.done) { if (x) m.shape = x.value; m.run = null; this._ready(this.soon.shift()); }
-    }
+    } else if (!warm && this.rough.length && laid % 2) this._finer();
     if (!warm && this.made < ENEMY_KINDS.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind, this.C.foeMesh?.[kind]?.close.geometry); } else { this._ready(kind); this.made++; } }
   }
   // The fire on one that is falling (combat.js, _drawJets), d metres from the camera.

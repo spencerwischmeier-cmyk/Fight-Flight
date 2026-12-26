@@ -96,7 +96,7 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
     if (o.at && o.tint) { for (let n = 0; n < o.geometry.instanceCount; n++) {
       const g = new THREE.BufferGeometry(), A = o.geometry.attributes, N = A.position.count; g.setIndex(o.geometry.index); for (const k in A) if (!A[k].isInstancedBufferAttribute) g.setAttribute(k, A[k]);
       for (const [k, i] of [['pA', 0], ['pB', 4], ['pC', 8], ['pD', 12]]) g.setAttribute(k, new THREE.BufferAttribute(Float32Array.from({ length: N * 4 }, (_, q) => o.at[n * (o.at.length / 6) + A.aPart.array[q >> 2]].elements[i + (q & 3)]), 4));
-      g.setAttribute('pT', new THREE.BufferAttribute(Float32Array.from({ length: N * 3 }, (_, q) => o.tint[n * 3 + q % 3]), 3)); if (A.aStick) g.setAttribute('aStick', new THREE.BufferAttribute(Float32Array.from({ length: N * 4 }, (_, q) => A.aStick.array[n * 4 + (q & 3)]), 4));
+      g.setAttribute('pT', new THREE.BufferAttribute(Float32Array.from({ length: N * 3 }, (_, q) => o.tint[n * 3 + q % 3]), 3)); for (const k in A) if (A[k].isInstancedBufferAttribute) { const w = A[k].itemSize; g.setAttribute(k, new THREE.BufferAttribute(Float32Array.from({ length: N * w }, (_, q) => A[k].array[n * w + q % w]), w)); }
       const c = new THREE.Mesh(g, drawn(o.material)); c.name = 'broken'; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.frustumCulled = false; c.userData.ship = true; scene.add(c);
     } continue; }
     const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry.clone(), drawn(o.material), 1) : new THREE.Mesh(o.geometry, drawn(o.material));
