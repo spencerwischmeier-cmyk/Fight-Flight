@@ -174,9 +174,11 @@ export function* steps({ far = false } = {}) {
     const inner = F.wingPanel({ sign: s, at, far, spans: far ? [1.1, 2.55, 3.15] : [1.1, 1.62, 2.05, 2.55, 3.15], cut: FLAP });
     skin.push(...inner.fixed);
     if (!far) {
-      const blade = { x0: 1.05, x1: 2.5, ahead: 2.3 };
-      skin.push(...K.fillet({ body: BODY, at: K.rooted(at, blade.x0, blade.x1, blade.ahead), normal: [0, 1, 0], from: 1.1, r: 0.3, out: 0.36, fine: 0.4, to: FLAP.a - 0.05, uvUp: F.up, uvDown: F.down }));
-      skin.push(...K.rootBlade({ at, ...blade, uvUp: F.up, uvDown: F.down }));
+      const blade = { x0: 0.95, x1: 2.5, ahead: 2.35 };
+      const keen = x => { const st = at(x); return { ...st, t: st.t * lerp(0.16, 1, ramp(1.0, 1.75, x)) }; };          // (it starts as sharp as the body's own edge)
+      skin.push(...K.fillet({ body: BODY, at: K.rooted(keen, blade.x0, blade.x1, blade.ahead), normal: [0, 1, 0], faces: [1], from: 1.1, r: 0.3, out: 0.36, fine: 0.4, to: FLAP.a - 0.05, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], faces: [-1], from: 1.1, r: 0.3, out: 0.36, fine: 0.4, to: FLAP.a - 0.05, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.rootBlade({ at: keen, ...blade, uvUp: F.up, uvDown: F.down }));
     }
     if (inner.moving) { dark.push(...inner.dark); F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 22 * DEG, pitch: -7 * DEG, brake: 26 * DEG, max: 34 * DEG }); }
     yield;
