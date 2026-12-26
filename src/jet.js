@@ -29,6 +29,7 @@ import { withGear } from './gear-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { Tanks } from './aircraft/tanks.js';
 import { Touch } from './aircraft/touch.js';
+import { Nooks } from './nooks.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
@@ -65,6 +66,14 @@ const BELOW_LIGHT = /* glsl */`
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.
 const METAL_LIGHT = 'reflectedLight.indirectDiffuse += iblIrradiance * diffuseColor.rgb * (0.12 * metalnessFactor);\n';
+// Where parts meet, the sky cannot get in (src/nooks.js: a small block of dots round the aircraft, one look for each pixel of it): the light from all
+// round is dimmed by how much of it is shut out on the side the skin faces, and the picture in the polish by how much is shut out the way it mirrors.
+// (One share in eight comes back: a corner is lit by its own two walls.)
+const NOOK = /* glsl */`
+{ vec3 nJ = uNookTurn * (vec4(normal, 0.0) * viewMatrix).xyz, rJ = uNookTurn * (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).xyz;
+  vec4 nk = texture(uNook, vNook + nJ * uNookStep); vec3 way = nk.rgb - 0.502;
+  reflectedLight.indirectDiffuse *= 1.0 - 0.88 * uNookK * (1.0 - clamp(nk.a + dot(way, nJ), 0.0, 1.0));
+  reflectedLight.indirectSpecular *= 1.0 - 0.94 * uNookK * (1.0 - clamp((nk.a + 1.5 * dot(way, rJ)) / (0.5 + 0.75 * max(dot(nJ, rJ), 0.0)), 0.0, 1.0)); }`;
 const VEIL_MAIN = /* glsl */`
 { // mist between the camera and this bit of the jet
   vec3 toFrag = vVeilWorld - cameraPosition;
@@ -97,11 +106,16 @@ function withVeil(mat, shared) {
     Object.assign(sh.uniforms, shared);
     if (!sh.uniforms.uFloorY) sh.uniforms.uFloorY = { value: 0 };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld; varying float vMirror; varying vec3 vRealView; uniform float uFloorY;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld, vNook; varying float vMirror; varying vec3 vRealView; uniform float uFloorY; uniform mat4 uNookAt;')
       .replace('#include <project_vertex>', `#include <project_vertex>
-        vVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #ifdef USE_INSTANCING
+          vVeilWorld = (modelMatrix * (instanceMatrix * vec4(transformed, 1.0))).xyz;      // (the missiles on their rails)
+        #else
+          vVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #endif
         vMirror = determinant(mat3(modelMatrix)) < 0.0 ? 1.0 : 0.0;
-        vRealView = (viewMatrix * vec4(vVeilWorld.x, 2.0 * uFloorY - vVeilWorld.y, vVeilWorld.z, 1.0)).xyz;`);
+        vec4 vRealAt = vec4(vVeilWorld.x, 2.0 * uFloorY - vVeilWorld.y, vVeilWorld.z, 1.0);
+        vRealView = (viewMatrix * vRealAt).xyz; vNook = (uNookAt * (vMirror > 0.5 ? vRealAt : vec4(vVeilWorld, 1.0))).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + VEIL_PARS + MIRROR_PARS)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + VEIL_LIGHT)
@@ -110,9 +124,9 @@ function withVeil(mat, shared) {
     // the scene's), so a matt paint, a tyre or the inside of a pipe shone like everything else. `shine` puts it back.
     if (mat.userData.shine) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
-      sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT);
+      sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day; sh.uniforms.uNookK = { value: mat.userData.nook ?? 1 };      // (nook: how much of the shade in corners it takes)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine, uNookK; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft, uNookStep; uniform mat3 uNookTurn; uniform sampler3D uNook; varying vec3 vNook;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + NOOK);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
@@ -790,18 +804,19 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
   withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
+  const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
     dark: withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))),
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
-    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
-    bores: withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals),
+    nozzles: some(withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals), 0.45),
+    bores: some(withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals), 0.45),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
-    pilot: makeSuit(own),
+    pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
     // the kill marks beside the cockpit: flat paint on a strip that lies on the skin (src/jet-tally.js)
@@ -889,7 +904,7 @@ export class Jet {
       { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneMinusConstantAlphaFactor, blendAlpha: 1 });      // (alpha is eased: the camera's iris)
     this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
     this.hill = 0; this.hillIn = 0;
-    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...world.field };
+    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...(this.nooks = new Nooks()).uniforms, ...world.field };
     this.clearSky = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clearSky.needsUpdate = true;      // "nothing between the jet and the light", for the showroom
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
@@ -1289,7 +1304,7 @@ export class Jet {
     this.mats.blur.visible = false;
     this.inputs.fresh = this.showIn.fresh = true;           // the moving parts start where they should be, not from zero
     if (this.stores?.build) this._hang();
-    this._park();
+    this._park(); this.nooks.fit(model);                      // (the shade in its corners: worked out over the next frames, see render)
   }
 
   // Change the jet's shape to another airframe (an id from airframes.js; anything unknown gives the first jet).
@@ -1609,6 +1624,9 @@ export class Jet {
     if (studio || !game.started) this.tally.refresh(game.progress?.record, this.model, this.scheme);
     this.tally.near(perMetre, inside);
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
+    // (the shade where its parts meet: worked out in slices after a change of aircraft, all at once for a still; and where it lies now)
+    if (this.nooks.job) this.nooks.work(game.params?.has?.('still') ? Infinity : game.started ? 2 : 4);
+    this.nooks.follow(this.group);
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
       if (this.scene.environment !== this.studioEnv) { this.skyEnv = this.scene.environment; this.scene.environment = this.studioEnv; }
