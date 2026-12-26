@@ -73,7 +73,7 @@ const PALER = [0.205, 0.214, 0.218], NOSE = [0.118, 0.124, 0.128], CAP = [1, 0, 
 // colours of three squadrons: the tops of the fins, and the band under them. Only the first aircraft of each wears them bright
 const SQUADRONS = [[[0.028, 0.032, 0.040], [0.30, 0.31, 0.31]], [[0.035, 0.075, 0.135], [0.125, 0.135, 0.145]], [[0.42, 0.15, 0.02], [0.40, 0.40, 0.38]]];
 // How each kind stands: its middle over the deck, where its wings fold and how high the skin over the hinge is (turned about anything else the wing comes away from its stub), the nose wheel (z; one or two), the main wheels (x, z), a rail under the wing [x, how far down, z]
-const STAND = {
+export const STAND = {
   sf26: { up: 2.05, fold: 3.0, hinge: 0.12, nose: -5.45, twin: 1, main: [1.95, 1.35], rail: [2.35, 0.45, 1.2], eye: -4.75, covers: [1.15, 0.94, -3.02], bow: 1 },
   vg31: { up: 2.25, fold: 0, nose: -5.7, twin: 1, main: [1.95, 1.84], eye: -5.0 },
   gw34: { up: 2.40, fold: 2.75, hinge: -0.43, nose: -5.0, twin: 1, main: [2.2, 1.39], rail: [2.5, 0.92, 0.9], eye: -3.9 },

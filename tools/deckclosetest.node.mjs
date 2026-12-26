@@ -20,6 +20,16 @@ const P = K.fit.geometry.attributes.position, C = K.fit.geometry.attributes.aCol
 for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (C[i * 4 + 3] === 6) continue; const u = 146 - z; if (y > DECK.y + 0.42 && y < DECK.y + 9 && u > -4 && u < 205 && Math.abs(x - runX(z)) * Math.cos(DECK.angle) < 12.6) inWay++; if (y > DECK.y + 0.42 && y < DECK.y + 9 && z < DECK.shieldZ - 8 && Math.abs(x - DECK.cat.x) < 6.8) onCat++; }
 check('the landing run and the catapult are clear of things', !inWay && !onCat, `${inWay}, ${onCat}`);
 check('every aircraft stands on the deck or on the lift', HERE.every(([x, z, , dy]) => dy < 0 || deckAt(x, z) !== null));
+{ // a folded wing turned about the wrong height comes away from its stub, and pipes too short stand off the body: both have happened
+  const { outline, STAND } = await import('../src/carrier-deck-shape.js'), bad = [], says = [];
+  for (const [id, D] of Object.entries(STAND)) {
+    const T = outline(id, D.fold, D.hinge); let gap = 9, short = 9;
+    if (D.fold) for (const [Q] of T) if (Q.every(p => Math.abs(p[3]) > 0.7)) for (const p of Q) gap = Math.min(gap, Math.hypot(Math.abs(p[0]) - D.fold, p[1] - D.hinge));
+    for (const [px, py, pz, , long] of T.pipes) { let end = -9; for (const [Q, , k] of T) if (k === 9) for (const p of Q) if (Math.hypot(p[0] - px, p[1] - py) < 1.1) end = Math.max(end, p[2]); short = Math.min(short, end - (pz - long)); }
+    if ((D.fold && gap > 0.05) || short < 0.05) bad.push(id); says.push(`${id} ${D.fold ? gap.toFixed(3) : 'does not fold'}`);
+  }
+  check('every folded wing is on its hinge, every pipe begins inside the body', !bad.length, bad.length ? bad.join() : says.join(', '));
+}
 const feet = (t, stage) => { K.crew.update(t, { shot: -99, stand: false, jet: null, trap: -1, free: -1, coming: Infinity, ...stage }); return PEOPLE.map(([, , , , what], i) => [K.crew.at.getX(i), K.crew.at.getZ(i), what]); };
 const off = feet(3, {}).filter(([x, z]) => deckAt(x, z) === null && !(x > portAt(94) - 5.3 && z > 90 && z < 98)); check('everybody stands on something', !off.length, JSON.stringify(off));
 const near = l => l.filter(([x, z]) => 146 - z > -4 && 146 - z < 208 && Math.abs(x - runX(z)) < 13.4 && z > -30); check('nobody on the landing run while somebody comes in', !near(feet(5, { coming: 300 })).length, JSON.stringify(near(feet(5, { coming: 300 }))));
