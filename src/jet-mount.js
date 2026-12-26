@@ -11,6 +11,7 @@ const SHADOW = {
   canopy: [false, false],           // glass: the sun comes through it into the cockpit
   dark: [false, false], bores: [false, false], lights: [false, false],
   pilot: [false, true], seat: [false, true],
+  blur: [false, false],             // (a pusher's blades gone to a smear)
 };
 
 // One outer face of a fin is laid on the sheet the other way round, so that its lettering reads the right way; it
@@ -83,7 +84,7 @@ export function ownFinStrip(geo) {
 // wall takes the normal of the skin it touches. A wall is known by its place on the sheet: laid straight down onto it,
 // it covers a good deal less there than it should (a leaning fin's covers some). Close to, the gap is still a dark line (the strip in it, the shadow, the paint).
 const evened = new WeakSet();
-export function evenWalls(geo) {
+export function evenWalls(geo, k = 1) {      // (k: how much larger than life the sheet is painted, `paint.k`)
   const uv = geo.attributes.uv, P = geo.attributes.position, N = geo.attributes.normal, I = geo.index;
   if (!uv || !P || !N || evened.has(geo)) return 0;
   evened.add(geo);
@@ -97,7 +98,7 @@ export function evenWalls(geo) {
     const area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
     if (area < 1e-7) continue;
     const long = Math.max(Math.hypot(ax, ay, az), Math.hypot(bx, by, bz), Math.hypot(bx - ax, by - ay, bz - az));
-    const flat = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - v) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - v)) * (fin ? 23.2 * 13.5 : 28.8 * 28.4);
+    const flat = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - v) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - v)) * (fin ? 23.2 * 13.5 : 28.8 * 28.4 / (k * k));
     const is = v < 0.94 && area / long < 0.12 && flat < area * 0.55;
     for (const i of [a, b, c]) (is ? wall : skin)[i] = 1;
     own[root(a)] = root(b); own[root(b)] = root(c);
@@ -269,7 +270,7 @@ export function mountAircraft(model, materials, glow) {
   const pick = kind => materials[kind] ?? materials.skin;
   const add = (name, geo, kind) => {
     if (pick(kind) === materials.skin && materials.skin) geo = ownFinStrip(geo);      // (a fin's far face gets its own strip of the sheet)
-    if (pick(kind) === materials.skin && materials.skin) { evenWalls(geo); if (wicksLast(geo)) wicks.push(geo); }
+    if (pick(kind) === materials.skin && materials.skin) { evenWalls(geo, model.paint?.k); if (wicksLast(geo)) wicks.push(geo); }
     if (kind === 'dark') markSlits(geo);
     if (kind === 'canopy') smoothGlass(geo);
     const m = new THREE.Mesh(geo, pick(kind)), s = SHADOW[kind] ?? [true, true];
@@ -295,7 +296,7 @@ export function mountAircraft(model, materials, glow) {
     // the undercarriage: a piece turned by `gear` and nothing else is not drawn at all while the gear is up (see
     // poseMovers), so no aircraft needs a wheel well. What hangs from such a piece (`parent`) goes with it.
     const by = Object.keys(mv.by ?? {}), wheels = mv.material === 'gear' || mv.material === 'tyre';
-    const only = mv.name === 'hook' || mv.name === 'launchBar' ? by[0] : null, gearOnly = !only && by.every(k => LEGS.has(k)) && (by.length > 0 || (wheels && !mv.parent));
+    const only = mv.name === 'hook' || mv.name === 'launchBar' ? by[0] : null, gearOnly = !only && !mv.stays && by.every(k => LEGS.has(k)) && (by.length > 0 || (wheels && !mv.parent));
     movers.push({ name: mv.name, mesh: m, axis: mv.axis ?? new THREE.Vector3(1, 0, 0), gearOnly, bayOnly: by.length > 0 && by.every(k => k === 'bay'), only });
   }
   // Where each piece of skin is on the aircraft, one triple a piece (an attribute that steps once an instance: a plain
@@ -321,7 +322,7 @@ export const topSpeedOf = flight => flight.topSpeed ?? 525 * (flight.tune?.top ?
 
 // How long each input takes to get where it is going, in seconds. The stick's surfaces are quick; the air brake,
 // the flaps and above all a swing wing are heavy things on jacks, and the nozzle's petals follow the engine.
-const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 0.14, bay: 0.1, hook: 0.45, squat: 0.1, bar: 0.1, press: 0.1, dip: 0.1, spin: 0.1, spinN: 0.1 };      // (the last four are src/aircraft/touch.js's: it writes them after the easing)
+const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 0.14, bay: 0.1, hook: 0.45, squat: 0.1, bar: 0.1, press: 0.1, dip: 0.1, spin: 0.1, spinN: 0.1, turn: 0.1 };      // (the four before `turn` are src/aircraft/touch.js's: it writes them after the easing)
 const BAY_OPEN = 0.9;               // how long the weapon bay stands open for a shot, in seconds
 // The undercarriage runs on jacks at one speed. The take-off film brings `flight.gear` from 1 to 0 evenly over
 // about two and a half seconds: the legs follow that number a moment behind (TIME.gear only rounds the start and the
@@ -329,12 +330,18 @@ const BAY_OPEN = 0.9;               // how long the weapon bay stands open for a
 // the jacks' speed: the whole way in GEAR_TRAVEL seconds.
 export const GEAR_TRAVEL = 2.2;
 
+// A pusher's rings of blades (`turn`), radians a second: standing with the engine idling, and what throttle adds. In flight as fast as an eye
+// can still follow at sixty pictures a second: one of eight blades goes a third to nearly half of the way to the next in each.
+const RING = { idle: 4, fly: 15, more: 6, wrap: Math.PI * 200 };
+
 // What the pilot and the air are doing, as the inputs that turn the moving parts, eased so nothing snaps.
 export class Inputs {
   constructor() {
-    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0 };
-    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0 };
-    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0 };
+    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0 };
+    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0 };
+    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0 };
+    this.sweepAt = null;               // the speeds an aircraft that is no swing-wing measures `sweep` by (index.js), else null
+    this.ring = 0;                     // how fast the rings of blades go round now, radians a second
     this.fresh = true;                 // the next update jumps straight to where things should be
     this.jack = 0;                     // where the undercarriage's jacks have got to, on their way to what is asked
   }
@@ -347,7 +354,8 @@ export class Inputs {
     const w = this.want, k = (flight.speed ?? 0) / topSpeedOf(flight);
     w.pitch = flight.stickY ?? 0; w.roll = flight.stickX ?? 0; w.yaw = flight.yawIn ?? 0;
     w.brake = clamp01(flight.brake ?? 0); w.thrust = clamp01(flight.spool ?? flight.boost ?? 0);      // (spool: the engine's own power, where the flight model gives it)
-    w.sweep = smooth(0.45, 0.8, k);                 // wings spread when slow, swept right back at speed
+    // wings spread when slow, swept right back at speed
+    w.sweep = this.sweepAt ? smooth(this.sweepAt[0], this.sweepAt[1], flight.speed ?? 0) : smooth(0.45, 0.8, k);
     w.flap = 1 - smooth(0.30, 0.42, k);             // flaps and slats out for slow flight only
     w.gear = clamp01(flight.gear ?? 0);             // up in flight (the flight model has no wheels yet: it may say otherwise one day)
     w.bay = this.bayLeft > 0 ? 1 : clamp01(flight.bay ?? 0);
@@ -355,18 +363,26 @@ export class Inputs {
     return w;
   }
   // move on by dt seconds; returns the eased inputs (the same object every time)
-  update(dt, flight) { if (this.bayLeft > 0) this.bayLeft -= dt; return this.ease(dt, this.target(flight)); }
+  update(dt, flight) {
+    if (this.bayLeft > 0) this.bayLeft -= dt;
+    // the blades: from idling on the ground to full pitch as it gathers speed (they take a second or two about it, being heavy)
+    const air = smooth(20, 90, flight.speed ?? 0), want = RING.idle + (RING.fly - RING.idle) * Math.max(air, 0.8 * clamp01(flight.spool ?? flight.boost ?? 0)) + RING.more * air * clamp01(flight.spool ?? flight.boost ?? 0);
+    this.ring += (want - this.ring) * (this.fresh || dt > 0.25 ? 1 : 1 - Math.exp(-dt * 1.4));
+    this.want.turn = this.now.turn = (this.now.turn + this.ring * Math.min(dt, 0.25)) % RING.wrap;
+    return this.ease(dt, this.target(flight));
+  }
   // the same easing toward inputs given outright (`w`, every input named): the showroom's moving parts on show
   ease(dt, w) {
     const x = this.now, v = this.vel;
     if (this.fresh || !(dt > 0) || dt > 0.25) {
-      for (const k in x) { x[k] = w[k]; v[k] = 0; }
+      for (const k in x) { x[k] = w[k] ?? x[k]; v[k] = 0; }
       this.fresh = false; this.jack = w.gear;
       return x;
     }
     const step = dt / GEAR_TRAVEL;
     this.jack += Math.min(step, Math.max(-step, w.gear - this.jack));
     for (const k in x) {
+      if (k === 'turn') { x.turn = w.turn ?? x.turn; continue; }      // (round and round: `update` keeps it)
       // a spring with no bounce: it starts gently, ends gently, and never overshoots
       const to = k === 'gear' ? this.jack : w[k];
       const om = 2 / TIME[k], h = om * dt, e = 1 / (1 + h + 0.48 * h * h + 0.235 * h * h * h);

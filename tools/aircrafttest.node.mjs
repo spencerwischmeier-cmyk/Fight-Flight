@@ -45,10 +45,10 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     // a pitot or an aerial drawn dark may poke out
     const sk = m.parts.skin.boundingBox.clone();
     for (const v of m.movers) if (v.material === 'skin') sk.union(v.geo.boundingBox.clone().translate(v.origin));
-    check(`${t} fits the paint sheet from side to side (7.2 m each way)`, sk.min.x >= -LIMIT.x - 0.01 && sk.max.x <= LIMIT.x + 0.01, `${sk.min.x.toFixed(2)} to ${sk.max.x.toFixed(2)}`);
+    check(`${t} fits the paint sheet from side to side (7.2 m each way)`, sk.min.x >= -(m.paint.reach ?? LIMIT.x) - 0.01 && sk.max.x <= (m.paint.reach ?? LIMIT.x) + 0.01, `${sk.min.x.toFixed(2)} to ${sk.max.x.toFixed(2)}`);
     check(`${t} fits the paint sheet from nose to tail (z -10.5 to 10.5)`, sk.min.z >= LIMIT.z0 - 0.01 && sk.max.z <= LIMIT.z1 + 0.01, `${sk.min.z.toFixed(2)} to ${sk.max.z.toFixed(2)}`);
     check(`${t} is the same on both sides, near enough`, Math.abs(b.min.x + b.max.x) < 0.2, `${b.min.x.toFixed(2)} and ${b.max.x.toFixed(2)}`);
-    check(`${t} is the size of an aircraft`, m.size.span > 6 && m.size.length > 9 && m.size.height > 1.5 && m.size.height < 7.5, `${m.size.span.toFixed(1)} x ${m.size.height.toFixed(1)} x ${m.size.length.toFixed(1)} m`);
+    check(`${t} is the size of an aircraft`, m.size.span > 5 && m.size.length > 7.5 && m.size.height > 1.5 && m.size.height < 7.5, `${m.size.span.toFixed(1)} x ${m.size.height.toFixed(1)} x ${m.size.length.toFixed(1)} m`);
   }
 
   // what moves
@@ -56,7 +56,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   check(`${t} movers have names of their own`, names.size === m.movers.length && m.movers.every(v => !(v.name in m.parts)));
   for (const v of m.movers) {
     check(`${t} ${v.name} has a hinge`, v.origin?.isVector3 && v.axis?.isVector3 && Math.abs(v.axis.length() - 1) < 1e-6 && finite(v.origin.toArray()));
-    check(`${t} ${v.name} is turned by something the pilot does`, Object.keys(v.by).length > 0 && Object.keys(v.by).every(k => DRIVE_INPUTS.includes(k)) && v.max > 0 && v.max <= Math.PI / 2, JSON.stringify(v.by));
+    check(`${t} ${v.name} is turned by something the pilot does`, Object.keys(v.by).length > 0 && Object.keys(v.by).every(k => DRIVE_INPUTS.includes(k)) && v.max > 0 && (v.by.turn ? v.max === Infinity && Object.keys(v.by).length === 1 : v.max <= Math.PI / 2), JSON.stringify(v.by));
     check(`${t} ${v.name} rides a mover that exists, if it rides one`, v.parent === null || (names.has(v.parent) && v.parent !== v.name));
     const pair = v.name.endsWith('R') ? v.name.slice(0, -1) + 'L' : v.name.endsWith('L') ? v.name.slice(0, -1) + 'R' : null;
     if (pair) check(`${t} ${v.name} has its other side`, names.has(pair));

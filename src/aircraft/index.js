@@ -36,6 +36,7 @@ import { build as qm88 } from './qm88.js';
 import { build as hd90 } from './hd90.js';
 import { gearSteps } from './gear.js';
 import { GRADE } from '../airframe-kit.js';
+import { onSheet } from './sheet.js';
 import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
@@ -52,8 +53,11 @@ export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', '
 // What can turn a mover. pitch, roll, yaw run from -1 to 1 (stick back, stick right, nose right are +1);
 // sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down;
 // bay: 0 the weapon bay's doors shut, 1 open; hook: 0 up in its slot, 1 trailing; squat: 1 the nose leg pulled down, bar: 1 the launch bar let down;
-// press, dip: how far the main legs and the nose leg have given, in metres; spin, spinN: how far their wheels have turned).
-export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN'];
+// press, dip: how far the main legs and the nose leg have given, in metres; spin, spinN: how far their wheels have turned;
+// turn: how far round a pusher's rings of blades have gone, in radians: 1 one way, -1 the other).
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN', 'turn'];
+// What an aircraft that is no swing-wing measures its `sweep` by, metres a second: [still 0, fully 1]. A shape may say so itself (`sweepAt` beside `anchors`).
+const SWEEP_AT = { sj50: [180, 420], hd90: [350, 600] };
 
 const v3 = p => (p?.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(p[0], p[1], p[2]) : null);
 
@@ -137,10 +141,11 @@ function tidy(id, raw, entry, source) {
         if (typeof d[k] === 'number' && d[k] !== 0) by[k] = d[k];
         else if (Array.isArray(d[k]) && d[k].length === 2 && (d[k][0] || d[k][1])) by[k] = [d[k][0], d[k][1]];
       }
+      // (`stays`: a piece on `gear` that is there with the wheels up as well: a belly fin that folds for landing)
       const origin = v3(h.origin), axis = v3(h.axis).normalize();
       // `parent` mounts this mover ON another one (a flap on a swinging wing): its origin is then measured from the
       // parent's hinge. `rest` is where its hinge is in the aircraft's own coordinates with nothing turned.
-      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: d.max ?? 0.6, parent: d.parent ?? null, rest: origin.clone() });
+      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: by.turn ? Infinity : d.max ?? 0.6, parent: d.parent ?? null, rest: origin.clone(), stays: !!d.stays });
     } else { parts[name] = g; box.union(b); }
   }
   const byName = Object.fromEntries(movers.map(m => [m.name, m]));
@@ -154,22 +159,30 @@ function tidy(id, raw, entry, source) {
   // as a Vector3 with `.on` set, and anchorNow() below says where it is for a pose.
   // (a rail inside a weapon bay says `bay: true`, and `leave` is where its missile is let go, below the doors)
   const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; if (v && p.bay) { v.bay = true; v.leave = v3(p.leave); } return v; } return v3(p); };
+  if (raw.paint?.k) for (const g of [parts.skin, ...movers.filter(m => m.material === 'skin').map(m => m.geo)]) onSheet(g, raw.paint.k);      // (a small aircraft painted larger than life: sheet.js)
   const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
   for (const g of discs) count += triangles(g);
   const A = raw.anchors ?? {};
   const tipR = riding(A.wingtipR) ?? new THREE.Vector3(box.max.x, 0, (box.min.z + box.max.z) / 2);
   const tipL = riding(A.wingtipL) ?? new THREE.Vector3(-tipR.x, tipR.y, tipR.z);
-  const L = A.lights ?? {};
+  const L = A.lights ?? {}, flames = (A.flames ?? [A.nozzleR, A.nozzleL].filter(Boolean)).map(v3), each = (v, i) => (Array.isArray(v) ? v[Math.min(i, v.length - 1)] : v);
   const anchors = {
     eye: v3(A.eye) ?? J.EYE.clone(),                                    // the pilot's eye (the cockpit view sits here)
     head: v3(A.head),                                                    // the middle of the pilot's helmet, or null
-    flames: (A.flames ?? [A.nozzleR, A.nozzleL].filter(Boolean)).map(v3),   // where each afterburner flame starts
+    flames,                                                              // where each afterburner flame starts
     steer: (A.steer ?? []).map(l => l.filter(n => byName[n])),           // the movers each flame is turned by (steerFlame below), or []
-    flameWide: A.flameWide ?? 1,                                         // against the first jet's pipes (0.66 m across)
+    flameWide: each(A.flameWide, 0) ?? 1,                                // against the first jet's pipes (0.66 m in radius): the first flame's
+    flameWides: flames.map((f, i) => each(A.flameWide, i) ?? 1),         // ...and every flame's own (a shape gives one number, or one a flame)
+    flameFlat: flames.map((f, i) => each(A.flameFlat, i) ?? null),       // how tall a flame is against how wide (null: as its pipe's lit disc)
+    flameless: !!A.flameless,                                            // no fire, no glare, no white trail: a pusher's turbine
+    slots: (A.slots ?? []).map(s => { const v = v3(s); v.dir = Array.isArray(s) ? s[3] ?? 0 : 0; return v; }),      // where hot air leaves such an aircraft's sides ([x, y, z, which way])
+    // the wings the mist of a hard pull lies on, one a pair: the outline from above, the height at the root, how much it climbs a metre outward, the mover it rides
+    mist: (A.mist ?? []).filter(w => Array.isArray(w?.wing)).map(w => ({ wing: w.wing, y: w.y ?? 0, rise: w.rise ?? 0, on: byName[w.on] ? w.on : null })),
     wingtips: [tipR, tipL],                                              // right, left: the vapour trails start here
     lights: { right: riding(L.right) ?? tipR.clone(), left: riding(L.left) ?? tipL.clone(), tail: riding(L.tail), beacon: riding(L.beacon) },
     gun: v3(A.gun),                                                      // the gun's muzzle, or null
     rails: (A.rails ?? []).map(riding),                                  // where missiles leave from, or []
+    stores: A.stores ?? null,                                            // what hangs on each rail, 'short' or 'long', where the shape says so (else the outermost carry the short ones)
     gear: (A.gear ?? []).map(v3),                                        // where each wheel meets the ground, gear down, or []
     hook: v3(A.hook),                                                    // where the hook's claw takes the wire, hook down, or null
   };
@@ -177,6 +190,7 @@ function tidy(id, raw, entry, source) {
   return {
     id, name: entry.name, source, parts, discs, movers, moverByName: byName, anchors, materials,
     paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '' },
+    sweepAt: raw.sweepAt ?? SWEEP_AT[id] ?? null,
     size: { span: size.x, height: size.y, length: size.z, box },
     triangles: count,
   };

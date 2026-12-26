@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
-import { buildAircraft } from './aircraft/index.js';
+import { buildAircraft, poseOf } from './aircraft/index.js';
 import { game } from './game.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
 
@@ -110,7 +110,7 @@ export function* thin(pos, tri, mat, target) {
 // The friendly paint by material: [top, belly, how much it shines]
 const PAINT = { skin: [[0.30, 0.395, 0.53], [0.52, 0.60, 0.68], 0], dark: [[0.09, 0.105, 0.13], [0.10, 0.115, 0.14], 0], canopy: [[0.05, 0.045, 0.03], [0.05, 0.045, 0.03], 1], frame: [[0.12, 0.15, 0.19], [0.12, 0.15, 0.19], 0.1], nozzles: [[0.15, 0.14, 0.13], [0.15, 0.14, 0.13], 0.5], bores: [[0.015, 0.015, 0.017], [0.015, 0.015, 0.017], 0], lights: [[0.6, 0.6, 0.6], [0.6, 0.6, 0.6], 0.6] };
 const NAMES = Object.keys(PAINT), CREASE = Math.cos(38 * Math.PI / 180);
-const onGear = (m, model) => { for (let k = m, hops = 0; k && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.by.gear || k.material === 'gear' || k.material === 'tyre') return true; return false; };
+const onGear = (m, model) => { for (let k = m, hops = 0; k && !k.stays && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.by.gear || k.material === 'gear' || k.material === 'tyre') return true; return false; };
 const gain = g => (g == null ? 0 : typeof g === 'number' ? g : (g[0] + g[1]) / 2);
 
 // Its middle version, as a generator that hands back the finished geometry.
@@ -127,12 +127,22 @@ export function* middle(model, most = MID_MOST) {
     }
   };
   // (the pilot and the seat are behind dark glass from here: left out, with the wheels and everything that folds)
-  for (const [name, geo] of Object.entries(model.parts)) if (name !== 'pilot' && name !== 'seat') { yield* add(geo, name, null, 0); yield; }
+  // (nor a ring that blades are smeared into; the blades themselves are dark like an aerial. A wing that swings as no swing-wing's does
+  // is drawn where it is at a friend's usual speed, 260 metres a second)
+  const kind = (name, m = model.materials?.[name]) => (PAINT[name] || !m ? name : m === 'blade' ? 'dark' : m), S0 = model.sweepAt, askew = poseOf(model, { sweep: S0 ? THREE.MathUtils.smoothstep(260, S0[0], S0[1]) : 0 });
+  for (const [name, geo] of Object.entries(model.parts)) if (name !== 'pilot' && name !== 'seat' && kind(name) !== 'blur') { yield* add(geo, kind(name), null, 0); yield; }
   for (const m of model.movers) {
     if (onGear(m, model)) continue;
     const drive = [gain(m.by.pitch), gain(m.by.roll), gain(m.by.yaw)];
     let g = 0; if (drive.some(d => Math.abs(d) > 0.01)) { groups.push({ hinge: m.rest, axis: m.axis, drive }); g = groups.length - 1; }
-    yield* add(m.geo, m.material, m.rest, g);
+    // (turned to where that puts it: its hinge and its corners, by its own hinge and those it rides)
+    let geo = m.geo, at = m.rest;
+    if (S0) for (let k = m; k; k = k.parent ? model.moverByName[k.parent] : null) if (Math.abs(askew[k.name]) > 1e-4) {
+      const q = new THREE.Quaternion().setFromAxisAngle(k.axis, askew[k.name]), was = groups[g];
+      geo = geo.clone(); geo.translate(at.x - k.rest.x, at.y - k.rest.y, at.z - k.rest.z); geo.applyQuaternion(q); at = k.rest;
+      if (was && k !== m) groups[g] = { ...was, hinge: was.hinge.clone().sub(k.rest).applyQuaternion(q).add(k.rest), axis: was.axis.clone().applyQuaternion(q) };
+    }
+    yield* add(geo, m.material === 'blade' ? 'dark' : m.material, at, g);
   }
   yield;
   const S = yield* thin(pos, tri, mat, most), nt = S.mat.length;
