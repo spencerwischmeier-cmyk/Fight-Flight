@@ -29,8 +29,8 @@ try {
   const cost = () => page.evaluate(() => { const G = window.__game, i = G.renderer.info.render, m = G.renderer.info.memory; return JSON.stringify({ calls: i.calls, tris: i.triangles, tex: m.textures, phase: G.visit?.phase, kind: G.visit?.now?.s.kind, jet: G.jet.airframe, paint: G.jet.paintId, sky: G.scenery.sky, hall: G.hangar.works.room?.up, lamps: G.hangar.works.room?.inner?.toFixed(2) }); });
   await page.evaluate(async () => { const G = window.__game; let n = 0; G.ahead.want('ship', () => G.carrier.ahead(), true); while (!G.ahead.ready('ship') && n++ < 3000) G.ahead.step(); for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()(); G.jet.paintNow?.(); });
   for (const [i, v] of titles.split(' ').filter(Boolean).entries()) {
-    if (over()) break; const [a, b, at = 6] = v.split('.').map(Number);
-    try { const kind = await page.evaluate((a, b, at) => window.__game.visit.show(a, b, at)?.kind ?? null, a, b, at); await draw(i ? 13 : 24); await shoot('title', `${v}-${kind}`); console.log(v, kind, secs(), await cost()); } catch (e) { console.log('no', v, String(e).slice(0, 200)); }
+    if (over() || (i > 1 && jets && Date.now() - t0 > MOST * 0.56)) break; const [a, b, at = 6] = v.split('.').map(Number);
+    try { const kind = await page.evaluate((a, b, at) => window.__game.visit.show(a, b, at)?.kind ?? null, a, b, at); await draw(i ? +(process.env.FRAMES ?? 9) : 12); await shoot('title', `${v}-${kind}`); console.log(v, kind, secs(), await cost()); } catch (e) { console.log('no', v, String(e).slice(0, 200)); }
   }
   // the first aircraft: in the dark, then won; then the others in the dark, and in the light
   const ids = jets.split(' ').filter(Boolean), slow = `let s = document.createElement('style'); s.textContent = '#hangar .sheet,#hangar .hg-title,#hg-look,#toast{visibility:hidden!important}'; s.id = 'bare'; document.head.append(s)`;
