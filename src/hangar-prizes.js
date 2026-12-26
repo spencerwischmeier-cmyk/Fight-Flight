@@ -50,5 +50,6 @@ export function howFar(a, record, game = {}) {      // (game: { missions, school
     try { const pv = game.missions?.proving; for (const jet in pv?.best ?? {}) for (const c in pv.best[jet] ?? {}) { const gold = pv.courses?.[c]?.medals?.gold, t = pv.best[jet][c]; if (gold > 0 && t > gold) off = Math.min(off, t - gold); } } catch { /* the times are kept another way */ }
     return { ...NONE, words: off < 100 ? `${off < 0.05 ? '0.1' : off.toFixed(1)} s off gold` : 'Not yet', go: typeof game.missions?.prove === 'function' ? on('prove') : null };
   }
+  if (m.id === 'first-trap') return { ...NONE, go: on('ship') };
   return NONE;
 }

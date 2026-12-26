@@ -892,7 +892,11 @@ export function install() {
     if (go.what === 'mission') toMissions(go.id);
     else if (go.what === 'prove') prove(airframeById(progress.selected.jet));
     else if (go.what === 'school') { game.begin?.(go.id ? { mode: 'school', from: go.id } : { mode: 'school' }); }
-    else game.begin?.();
+    else if (go.what === 'ship' && game.takeoff) {      // (free flight off the carrier's deck, for this once: then she is out there to land on)
+      const t = game.takeoff, was = t.ship;
+      t.ship = true;
+      try { game.begin?.(); } finally { t.ship = was; }
+    } else game.begin?.();
   }
   // Leave for the missions: the hangar goes, the missions' own page takes its place (the title stays down in between).
   function toMissions(id) {
