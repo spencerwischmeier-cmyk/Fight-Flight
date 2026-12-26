@@ -337,7 +337,7 @@ function watch(ms, drew) {
   if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
   if (paused) { perf.acc = perf.n = perf.worst = 0; return; }
   if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
-  if (governing && gov.frame(ms, started)) takeStep();
+  if (governing && gov.frame(ms, started, started && lowDown())) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
   if (started && ms < 1000) { sortie.n++; sortie.by[gov.step + 1] += ms; if (ms > gov.pace * 1.4) sortie.late++; }
   if (perf.acc < 1000) return;
@@ -505,6 +505,12 @@ function fitAircraft() {
 
 let wasGoing = 0, wasAt = 0;                      // which way the jet was going when last looked at, and when
 // Low over land, or flying at a hillside: looked for ten times a second, a few seconds along the way the jet is going.
+// Is the ground most of the picture? (for the governor: land near below, asked for four times a second)
+let lowIs = false, lowIn = 0;
+function lowDown() {
+  if (--lowIn <= 0) { lowIn = 15; const p = flight.pos, g = p.y < 1500 ? game.scenery?.heightAt?.(p.x, p.z) ?? 0 : 0; lowIs = g > 1 && p.y - g < 450; }
+  return lowIs;
+}
 function lowOverLand() {
   const ground = game.scenery?.heightAt;
   if (!ground || combat.player.dead) return false;
