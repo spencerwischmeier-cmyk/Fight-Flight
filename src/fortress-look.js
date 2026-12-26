@@ -2,6 +2,7 @@
 // radar's dish, the leaves over the core) as instanced meshes. Eight draw calls at most near by, two from far off.
 import * as THREE from 'three';
 import { withFar } from './effects.js';
+import { PAINT_NORMAL } from './foe-paint.js';
 import { PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
 import { DECK as FLAT } from './carrier-shape.js';
 
@@ -105,7 +106,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; vec3 deckGlow = vec3(0.0);')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);')
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
@@ -136,8 +137,20 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             if (uSea > 1.5) { float pxs = max(max(fwidth(vShip.x), fwidth(vShip.z)) * 0.7, fwidth(vShip.y));${FLIGHT_DECK}${SHIP_SIDE}
             }
           }
+          if (uSea < 1.5) {
+            // what years at sea and in the air have done (round 16; read from the game's own noise): plates faded each its own way, rust or oil run down
+            // from every ledge, stained decks, the plating dished between its frames. (Not on the carrier: she has her own, above.)
+            vec4 a = texture2D(uGrit, on * 0.019 + 0.3), b = texture2D(uGrit, on * 0.11 + 0.6), d = texture2D(uGrit, vec2(on.x * 0.052, on.y * 0.0055 + 0.1)), e = texture2D(uGrit, vec2(on.x * 0.23, on.y * 0.014));
+            float wall = step(vFace.y, 0.6), pm = max(length(dFdx(vShip)), length(dFdy(vShip))), run2 = smoothstep(0.50, 0.70, d.g * 0.6 + e.r * 0.45); vec3 ran = mix(vec3(0.045, 0.036, 0.028), vec3(0.135, 0.058, 0.027), uSea);
+            diffuseColor.rgb *= 0.72 + 0.50 * a.r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.06, 0.94), smoothstep(0.45, 0.6, b.g));
+            diffuseColor.rgb = mix(diffuseColor.rgb, ran * (0.7 + 0.6 * e.g), wall * run2 * mix(0.42, 0.62, uSea));
+            float spill = smoothstep(0.54, 0.68, a.g * 0.5 + b.r * 0.5) * (1.0 - wall); diffuseColor.rgb = mix(diffuseColor.rgb, ran, 0.42 * spill); weather = wall * run2 * 0.2 - 0.25 * spill - 0.2 * (a.g - 0.5);
+            swells = clamp(1.5 - pm * 1.6, 0.0, 1.0) * 0.035 * wall * cos(on.x * 2.3) * (0.5 + 0.5 * cos(on.y * 1.85)) * (0.4 + 0.6 * plate);
+          }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + weather, 0.25, 1.0);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (uSea < 1.5) ' + PAINT_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;\n        // (at sea what faces down is lit from the water: without it the flare under a deck is a black band)\n        if (uSea > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uHaze * 0.3 * max(0.1 - dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);')
       .replace('#include <dithering_fragment>', 'if (uSea > 0.5 && vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };

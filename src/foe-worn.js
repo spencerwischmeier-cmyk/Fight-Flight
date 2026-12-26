@@ -57,11 +57,11 @@ export function wornMaterial(far, noise = null) {
             col = mix(vec3(0.115, 0.088, 0.052), vec3(0.19, 0.155, 0.10), smoothstep(0.3, 0.7, a.r * 0.6 + b.g * 0.4)); col = mix(col, mix(vec3(0.105, 0.112, 0.045), vec3(0.062, 0.078, 0.028), b.r), smoothstep(0.50, 0.62, a.g * 0.5 + part * 0.75 + (b.g - 0.5) * 0.5)); col *= 1.0 - 0.45 * rut;
             swells = clamp(1.4 - px * 2.0, 0.0, 1.0) * (b.r * 0.16 + a.g * 0.3);
           } else if (kind > 0.5) {      // a net: scraps of cloth on string, two colours of them, light through the holes
-            vec4 c = texture2D(uGrit, vBody.xz * 0.16 + y * 0.11), d = texture2D(uGrit, vBody.xz * 0.05 + 0.6); float hole = clamp(1.25 - px * 2.4, 0.0, 1.0); if (c.g < 0.5 - 0.10 * (2.0 - hole) + 0.02 && hole > 0.05) discard;
+            vec4 c = texture2D(uGrit, vBody.xz * 0.37 + y * 0.23), d = texture2D(uGrit, vBody.xz * 0.05 + 0.6); float hole = clamp(1.25 - px * 2.4, 0.0, 1.0); if (c.g < 0.30 + 0.165 * hole && hole > 0.05) discard;
             col = mix(vec3(0.05, 0.062, 0.028), vec3(0.135, 0.118, 0.062), smoothstep(0.46, 0.54, d.r)); col *= 0.62 + 0.8 * c.r; swells = c.r * 0.25 * hole; sheen = 0.15;
           } else {      // painted steel: chipped, streaked with rain, dusty toward the ground
             vec4 run = texture2D(uGrit, vec2(on.x * 0.29, flat0 ? on.y * 0.1 : y * 0.028)); float olive = step(vPaint.r * 1.02, vPaint.g) * step(vPaint.b * 1.2, vPaint.g), patch0 = smoothstep(0.48, 0.52, texture2D(uGrit, vBody.xz * 0.045 + vec2(y * 0.05, 0.2)).r);
-            col = mix(col, vec3(0.145, 0.125, 0.075), olive * patch0 * 0.8); col *= 0.74 + 0.50 * a.r; col *= 1.0 - 0.38 * smoothstep(0.5, 0.75, run.g); float chip = smoothstep(0.60, 0.68, b.r * 0.62 + run.r * 0.42); col = mix(col, vec3(0.12, 0.06, 0.034), chip * 0.75);
+            col = mix(col, vec3(0.145, 0.125, 0.075), olive * patch0 * 0.8); col *= 0.74 + 0.50 * a.r; col *= 1.0 - 0.38 * smoothstep(0.5, 0.75, run.g); float chip = smoothstep(0.62, 0.71, b.r * 0.62 + run.r * 0.42) * smoothstep(0.03, 0.07, vPaint.g); col = mix(col, vec3(0.12, 0.06, 0.034), chip * 0.55);
             col *= 1.0 - 0.3 * max(seam(near0(on.x, 2.4), 0.03, px), seam(near0(on.y, 1.9), 0.03, px)) * fine; sheen = -0.12 * run.r; swells = fine * 0.008 * cos(on.x * 2.6) * cos(on.y * 3.3);
           }
           col *= vNook.x;
@@ -90,6 +90,10 @@ export function madeOf(geo, kin, of = null) {
     for (let k = t; k < t + 3; k++) { f.x0 = Math.min(f.x0, P.getX(k)); f.x1 = Math.max(f.x1, P.getX(k)); f.y0 = Math.min(f.y0, P.getY(k)); f.y1 = Math.max(f.y1, P.getY(k)); f.z0 = Math.min(f.z0, P.getZ(k)); f.z1 = Math.max(f.z1, P.getZ(k)); }
     const w = of(f); for (let k = t; k < t + 3; k++) A[k * 2 + 1] = w;
   }
+  // (cloth and earth are shaded round: their corners share one normal, but not over a fold as sharp as a ridge)
+  const round = new Map(), key = i => `${P.getX(i).toFixed(2)},${P.getY(i).toFixed(2)},${P.getZ(i).toFixed(2)}`;
+  for (let i = 0; i < n; i++) if (A[i * 2 + 1] >= 0.5 && A[i * 2 + 1] < 2.5) { const k = key(i), l = round.get(k); if (l) l.push(i); else round.set(k, [i]); }
+  if (round.size) { const M = N.array.slice(); for (const l of round.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (M[i * 3] * M[j * 3] + M[i * 3 + 1] * M[j * 3 + 1] + M[i * 3 + 2] * M[j * 3 + 2] > 0.1) { x += M[j * 3]; y += M[j * 3 + 1]; z += M[j * 3 + 2]; } const d = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / d, y / d, z / d); } }
   geo.setAttribute('aNook', new THREE.BufferAttribute(A, 2)); geo.userData.nook = true;
   return geo;
 }
