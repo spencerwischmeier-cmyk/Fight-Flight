@@ -12,7 +12,7 @@ import { flatScreen, pane } from './panes.js';
 import { aerial, scoop, vents } from './vents.js';
 import { door } from './ashwing.js';
 import * as PIPES from './pipes.js';
-import { lampGlass, mouth, diverter, foldJoint, foldPin, strap, patch, ring, flute } from './gw34-parts.js';
+import { lampGlass, mouth, diverter, foldJoint, foldPin, strap, patch, ring, slats, flute } from './gw34-parts.js';
 
 const { DEG, lerp } = K;
 
@@ -116,7 +116,7 @@ export function* steps({ far = false } = {}) {
         skin.push(K.pod({ x: s * GUN[0], y: GUN[1], rx: 0.085, ry: 0.085, n: 8, stations: [[GUN[2] + 0.1, 0.72], [GUN[2] + 0.35, 1], [GUN[2] + 1.0, 0.9], [GUN[2] + 1.6, 0.05]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
         dark.push(F.barrel(s * GUN[0], GUN[1], GUN[2] - 0.12, GUN[2] + 0.2, 0.036, 8), F.barrel(s * GUN[0], GUN[1], GUN[2] + 0.09, GUN[2] + 0.12, 0.06, 10));
         // the back: louvres and a cooling scoop each side of the spine; below: the engine's doors, the guides the hook lies between
-        dark.push(...vents({ x0: s * 0.3, x1: s * 0.62, z: 3.55, n: 4, gap: 0.13, deep: 0.05, rake: 0.16, skinY: topY }), ...[0, 1, 2, 3].map(i => patch(BODY, -1.95 + i * 0.1, -1.9 + i * 0.1, s > 0 ? 22 : 158, s > 0 ? 33 : 147)));
+        dark.push(...vents({ x0: s * 0.3, x1: s * 0.62, z: 3.55, n: 4, gap: 0.13, deep: 0.05, rake: 0.16, skinY: topY }), ...slats(BODY, { z: -1.95, n: 4, a0: s > 0 ? 22 : 158, a1: s > 0 ? 33 : 147 }));
         const sc = scoop({ x: s * 0.46, z: 2.1, long: 0.8, wide: 0.1, high: 0.11, skinY: topY, uv: (x, y, z) => F.uvTop(x, z), n: 6 }); skin.push(...sc.skin); dark.push(...sc.dark);
         for (const [z0, z1] of [[3.3, 4.7], [4.76, 6.2]]) skin.push(...door({ sign: s, x0: 0.2, x1: 0.52, z0, z1, body: BODY, uv: F.uvBottom }));
         skin.push(K.fairing({ x: s * 0.13, z0: 4.8, z1: 6.85, rx: 0.03, ry: 0.055, skinY: bottomY, up: -1, uv: F.uvBottom, n: 4, rows: 6 }));
@@ -181,7 +181,7 @@ export function* steps({ far = false } = {}) {
       const dump = { x: 0, y: 0.76, rx: 0.07, ry: 0.08, stations: [[4.9, 0.05], [5.6, 0.7], [6.6, 1], [7.36, 0.72]] };
       skin.push(K.pod({ ...dump, n: 8, uvTop: F.uvTop, uvBottom: F.uvTop })); dark.push(F.barrel(0, 0.76, 7.3, 7.5, 0.032, 8), F.barrel(0, 0.76, 7.355, 7.365, 0.05, 10));
       for (const [z, a] of [[-4.75, 178], [-4.35, 196], [-4.75, 212]]) dark.push(patch(BODY, z, z + 0.17, a, a + 5));
-      dark.push(...[0, 1, 2].map(i => patch(BODY, 0.95 + i * 0.13, 1.01 + i * 0.13, 70, 80)), aerial('puck', 2.75, topY));          // (one side only: a pair of them with the aerial between looked back at you like a face)
+      dark.push(...slats(BODY, { z: 0.95, n: 3, gap: 0.13, wide: 0.06, a0: 70, a1: 80 }), aerial('puck', 2.75, topY));          // (one side only: a pair of them with the aerial between looked back at you like a face)
     }
     out.frame = can.frame; out.seat = K.merge([c.seat, ...(can.struts ?? [])]); out.lights = K.merge(lights);
   }
@@ -213,7 +213,7 @@ export function* steps({ far = false } = {}) {
     ],
     vents: [[0.46, 4.02, 'top', 0.32], [0.5, 2.9, 'top', 0.2], [0.36, 6.2, 'bottom', 0.3], [2.04, 2.6, 'bottom', 0.4], [1.0, 3.2, 'bottom', 0.3], [3.33, 2.7, 'both', 0.1]].flatMap(v => (v[2] === 'both' ? [[v[0], v[1], 'top', v[3]], [v[0], v[1], 'bottom', v[3]]] : [v])),
     more: [
-      { pts: [[FOLD + GAP / 2, -0.1], [FOLD + GAP / 2, 3.0]], mirror: true },                                             // the fold
+      { pts: [[FOLD - 0.012, -0.08], [FOLD - 0.012, 2.98]], mirror: true }, { pts: [[FOLD + GAP + 0.012, -0.14], [FOLD + GAP + 0.012, 2.98]], mirror: true },          // the fold: the edge of each half
       ...slatLines.map(pts => ({ pts, mirror: true })),
     ],
   };
