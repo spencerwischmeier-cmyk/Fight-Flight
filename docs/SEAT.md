@@ -40,3 +40,10 @@ round the sun, the screens' image after dark, and rain. Straight ahead it throws
   same two programs, so no aircraft needs a shader another had not.
 - The radar screen has the heading and a mark for north; the status screen's bar is the engine (its mark: full power without the burner).
 - After moving anything, look for what hides an instrument from the eye: `tools/cockpitstest.node.mjs`.
+
+## Shapes: what round 18 learned
+
+- The windscreen's bow is the longest line in the picture: its points lie closest at the crown (`spline`) and its line is eased, or it is a polygon against the sky.
+- `box` leaves out the underside of what is under the eye and the far side of what is ahead of it. A cockpit with its levers, hands and legs stays under 6,800 triangles (`cockpitstest`).
+- Thin bright lines flicker: the head-up plate's cut edges are in its shader (`glassPlate`), covered by share. Do the same for any other line under two millimetres.
+- Lab pictures show the aircraft in primer (pale sills): the game's own paint is not there.

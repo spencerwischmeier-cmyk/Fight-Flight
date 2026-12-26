@@ -123,7 +123,7 @@ function area(a, b, c) { const x = cross(sub(b, a), sub(c, a)); return x[0] * x[
 function spline(pts, n) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] ?? 0)), false, 'centripetal');
   // (closer together about its middle: a bow's top is what is looked at, its feet are out of sight)
-  return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.69 + 0.31 * v * v)); return [p.x, p.y, p.z]; });
+  return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.46 + 0.54 * v * v)); return [p.x, p.y, p.z]; });
 }
 
 // ---------------------------------------------------------------- the pilot's hands
@@ -417,7 +417,8 @@ export function* cockpitSteps(id, model) {
   const ordered = pts => { const cy = Math.min(...pts.map(p => p[1])) - 0.05; return pts.sort((a, b) => Math.atan2(a[1] - cy, a[0]) - Math.atan2(b[1] - cy, b[0])); };
   // round a hoop: deep (into the cockpit) and wide (fore and aft) at its top; half as much again at its feet
   const bow = (pts, z, deepIn, w, n, fancy) => {
-    const line = spline(ordered(pts), n), mid = line.map(p => p[1]), top = Math.max(...mid), low = Math.min(...mid);
+    let line = spline(ordered(pts), n); if (fancy) for (let k = 0; k < 8; k++) line = line.map((p, i) => (i && i < n ? [0, 1, 2].map(j => (line[i - 1][j] + 2 * p[j] + line[i + 1][j]) / 4) : p));      // (a casting, not the glass's own corners: eased, four millimetres at the crown)
+    const mid = line.map(p => p[1]), top = Math.max(...mid), low = Math.min(...mid);
     const P = fancy ? [[0.1, 0.66], [0.55, 0.58], [0.95, 0.32], [1.05, 0], [0.95, -0.32], [0.55, -0.58], [0.1, -0.66]] : [[0.2, 0.5], [1, 0], [0.2, -0.5]];
     const rows = line.map((p, i) => {
       const a = line[Math.max(0, i - 1)], b = line[Math.min(n, i + 1)], T = unit([b[0] - a[0], b[1] - a[1], 0]), inX = -T[1], inY = T[0], g = 1.55 - 0.55 * smooth(0.05, 0.75, (p[1] - low) / (top - low));      // (the points go round from the right foot to the left: in is to the left of the way we go)
@@ -489,7 +490,7 @@ export function* cockpitSteps(id, model) {
   if (front1) { // ---- a grab handle up each leg of the bow, and a rail along each sill behind it
     const R = front1.rows, n = R.length - 1; t.k = KIND.metal;
     for (const s of [1, -1]) {
-      const leg = i => R[s > 0 ? i : n - i][3], i0 = R.findIndex((r, i) => leg(i)[1] > -0.27), a = leg(i0), b = leg(i0 + 4), out = (p, k) => [p[0] - s * k, p[1] - k * 0.1, p[2] + k * 0.75];
+      const leg = i => R[s > 0 ? i : n - i][3], i0 = R.findIndex((r, i) => leg(i)[1] > -0.27), a = leg(i0), b = leg(Math.max(i0 + 1, R.findIndex((r, i) => i > i0 && i < n / 2 && Math.hypot(...sub(leg(i), leg(i0))) > 0.19))), out = (p, k) => [p[0] - s * k, p[1] - k * 0.1, p[2] + k * 0.75];
       t.tube([a, out(lerp3(a, b, 0.06), 0.024), out(lerp3(a, b, 0.5), 0.029), out(lerp3(a, b, 0.94), 0.024), b], 0.0062, 5, early ? mul(C.yellow, 0.2) : mul(C.worn, 0.3), [0, 0, 1]);
       const at = z => { const r = rim(z); return [s * (r.x - 0.045), r.y + 0.018, z]; };
       t.tube([front1.z + 0.05, -0.2, 0, 0.2, zb - 0.02].map(at), 0.009, 5, mul(wall, 0.8), [0, 1, 0], 3);
