@@ -7,7 +7,7 @@
 import * as K from '../airframe-kit.js';
 
 const { lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
-export const APRON_Z = 9.0, END_Z = 9.72, LIP_Z = -3.55, PIPE_X = 1.62, PIPE_Y = [0.5, -0.56];
+export const APRON_Z = 9.0, END_Z = 9.72, LIP_Z = -3.55, PIPE_X = 1.62, PIPE_Y = [0.47, -0.53];
 // z, middle x, middle y, half-width, half-height, corner radius
 const KEYS = [
   [-3.6, 1.84, -0.12, 0.57, 0.98, 0.09],
@@ -52,14 +52,16 @@ function ring(sign, z, inset, slant, m, flats, half = 0) {
   return row;
 }
 export function nacelle({ sign, far }) {
-  const m = far ? 1 : 4, f = far ? 1 : 2, R = (z, inset = 0, slant = 0) => [z, inset, slant], all = l => l.map(a => ring(sign, ...a, m, f)), mid = z => [sign * sec(z).cx, sec(z).cy, z];
+  const m = far || K.GRADE.plain ? 1 : 3, f = far ? 1 : 2, R = (z, inset = 0, slant = 0) => [z, inset, slant], all = l => l.map(a => ring(sign, ...a, m, f)), mid = z => [sign * sec(z).cx, sec(z).cy, z];
   const body = far ? [R(APRON_Z), R(4.4), R(-1), R(LIP_Z, 0, 1)] : [...[9.0, 8.4, 7.6, 6.6, 5.2, 3.6, 2.0, 0.6, -0.4, -1.3].map(z => R(z)), R(-2.1, 0, 0.25), R(-2.75, 0, 0.62), R(-3.2, 0, 0.92), R(-3.42, 0, 1), R(-3.5, 0.008, 1), R(-3.55, 0.026, 1), R(-3.54, 0.045, 1), R(-3.46, 0.055, 1), R(-3.0, 0.07, 0.9)];
   // (each half of it takes its own half of the sheet, so nothing is stretched across the seam halfway up the walls)
   const halves = (l, uv, c, probe = 0, expect = null) => [1, -1].map(h => K.surface(l.map(a => ring(sign, ...a, m, f, h)), uv(h > 0), expect, expect ? null : [c[0], c[1], c[2]], false, probe));
   const skin = halves(body, wallUv, mid(2.5), far ? 0 : 10), dark = [], out = { skin, dark };
+  // (what closes the slot a ring leaves in the middle, for it is taller than wide)
+  const lid = (z, inset, uv, n) => { const s = sec(z), w = s.hw - inset + 0.03, h = s.hh - inset + 0.03; return K.surface([-1, 1].map(b => [-1, 1].map(a => [sign * (s.cx + a * w), s.cy + b * h, z])), uv, n); };
   // the duct behind the lip, narrowing into the dark
-  dark.push(K.surface(all(far ? [R(LIP_Z + 0.03, 0.05, 1), R(LIP_Z + 0.06, 0.5, 1)] : [R(-3.0, 0.07, 0.9), R(-2.2, 0.1, 0.5), R(-1.2, 0.16, 0.1), R(-0.7, 0.24, 0), R(-0.68, 0.55, 0)]), DARK_UV, null, mid(-1), true));
-  if (far) { dark.push(K.surface(all([R(APRON_Z), R(APRON_Z + 0.02, 0.55)]), DARK_UV, [0, 0, 1])); return out; }
+  dark.push(K.surface(all(far ? [R(LIP_Z + 0.03, 0.05, 1), R(LIP_Z + 0.06, 0.5, 1)] : [R(-3.0, 0.07, 0.9), R(-2.2, 0.1, 0.5), R(-1.2, 0.16, 0.1), R(-0.7, 0.24, 0), R(-0.68, 0.55, 0)]), DARK_UV, null, mid(-1), true), lid(far ? LIP_Z + 0.5 : -0.69, far ? 0.08 : 0.55, DARK_UV, [0, 0, -1]));
+  if (far) { dark.push(lid(APRON_Z, 0.03, DARK_UV, [0, 0, 1])); return out; }
   // the apron: bare metal round the pipes, burnt by them. It takes the painter's hot patch (paint.soot) on all four sides.
   const hot = up => (x, y, z) => { const s = sec(APRON_Z), a = Math.abs(x) - s.cx, side = Math.abs(a) > s.hw * 0.86, k = side ? clamp((y - s.cy) / s.hh, -1, 1) * 0.55 : clamp(a / s.hw, -1, 1) * 0.55; return (up ? uvTop : uvBottom)(sign * (PIPE_X + k), clamp(z, 8.98, 9.66)); };
   // (a finger's step down from the painted skin, then six laps of it, each a hair lower than the one before)
@@ -68,7 +70,9 @@ export function nacelle({ sign, far }) {
   skin.push(K.surface(all([R(APRON_Z), R(APRON_Z + 0.002, 0.03)]), DARK_UV, [0, 0, 1]));
   // its back wall: hot metal, a lip's depth inside, dark toward the pipes that come through it
   skin.push(...halves([R(END_Z, 0.034), R(END_Z - 0.03, 0.05), R(END_Z - 0.05, 0.12)], hot, null, 0, [0, 0, 1]));
-  dark.push(K.surface(all([R(END_Z - 0.05, 0.12), R(END_Z - 0.06, 0.56)]), DARK_UV, [0, 0, 1]));
+  skin.push(...halves([R(END_Z - 0.05, 0.12), R(END_Z - 0.07, 0.56)], hot, null, 0, [0, 0, 1]), lid(END_Z - 0.072, 0.56, hot(true), [0, 0, 1]));
+  // the dark gap round each pipe where it comes through
+  for (const y of PIPE_Y) dark.push(K.surface([0.512, 0.44].map(r => Array.from({ length: 17 }, (_, i) => [sign * PIPE_X + Math.cos(Math.PI * i / 8) * r, y + Math.sin(Math.PI * i / 8) * r, END_Z - 0.045])), DARK_UV, [0, 0, 1]));
   return out;
 }
 
@@ -105,4 +109,29 @@ export function wallJoin({ sign, at, r = 0.3, out = 0.4, faces = [1, -1], N = 16
     made.push(K.surface(rows, (x, y, z) => (f > 0 ? uvs.up : uvs.down)(x, z), [sign * 0.7, f, 0]));
   }
   return made;
+}
+
+// ---- small things that lie on it
+// A door on an upright wall (`wall` 1 the outer, -1 the one in the tunnel): a plate a finger's width proud, its edges
+// bevelled, from z0 to z1 and from y0 to y1.
+export function wallDoor({ sign, z0, z1, y0, y1, wall = 1, proud = 0.012, bevel = 0.02 }) {
+  const zs = [z0, z0 + bevel, z1 - bevel, z1], ys = [y0, y0 + bevel, y1 - bevel, y1], mid = (y0 + y1) / 2 > sec((z0 + z1) / 2).cy;
+  return K.surface(zs.map((z, i) => ys.map((y, j) => [sign * ((wall > 0 ? outer(z) : inner(z)) + wall * (i % 3 && j % 3 ? proud : -0.004)), y, z])), wallUv(mid), [sign * wall, 0, 0]);
+}
+// The same on its top (`up` 1) or its belly (-1), from x0 to x1.
+export function flatDoor({ sign, z0, z1, x0, x1, up = 1, proud = 0.012, bevel = 0.02 }) {
+  const zs = [z0, z0 + bevel, z1 - bevel, z1], xs = [x0, x0 + bevel, x1 - bevel, x1], at = up > 0 ? topOf : botOf;
+  return K.surface(zs.map((z, i) => xs.map((x, j) => [sign * x, at(z, x) + up * (i % 3 && j % 3 ? proud : -0.004), z])), (x, y, z) => (up > 0 ? uvTop : uvBottom)(x, z), [0, up, 0]);
+}
+// The three doors behind the lip that spill what the engines do not want: each hinged at its front and standing open at
+// the back, so that from behind one sees the dark under it.
+export function spill({ sign, zs = [-2.35, -1.7, -1.05], long = 0.5, lift = 0.085 }) {
+  const skin = [], dark = [], uv = (x, y, z) => uvTop(x, z);
+  for (const z of zs) {
+    const s = sec(z), x0 = s.cx - 0.4, x1 = s.cx + 0.4, at = (x, dz, h) => [sign * x, topOf(z + dz, x) + h, z + dz], front = [x0, x1].map(x => at(x, 0, 0.006)), back = [x0, x1].map(x => at(x, long, lift)), foot = [x0, x1].map(x => at(x, long, -0.004)), low = [x0, x1].map(x => at(x, 0, -0.004));
+    skin.push(K.surface([front, back], uv, [0, 1, 0]), K.surface([back, back.map(p => [p[0], p[1] - 0.018, p[2]])], uv, [0, 0, 1]));
+    for (const i of [0, 1]) skin.push(K.surface([[front[i], back[i]], [low[i], foot[i]]], uv, [i ? sign : -sign, 0, 0]));
+    dark.push(K.surface([back.map(p => [p[0], p[1] - 0.017, p[2] - 0.004]), foot.map(p => [p[0], p[1], p[2] - 0.004])], DARK_UV, [0, 0, 1]), K.surface([foot, [x0 + 0.03, x1 - 0.03].map(x => at(x, long + 0.13, 0.006))], DARK_UV, [0, 1, 0]));
+  }
+  return { skin, dark };
 }
