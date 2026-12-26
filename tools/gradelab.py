@@ -68,7 +68,7 @@ def render(hdr, G, seed=1):
     c = np.maximum(c @ OUTSET.T, 0) ** 2.2
     c = display(np.clip(c @ TOSRGB.T, 0, 1))
     l = (c @ L)[..., None]
-    c = c + (np.random.default_rng(seed).random((h, w, 1)) - .5) * G['grain'] * (.35 + .65 * (1 - abs(l * 2 - 1)))
+    c = c + (np.random.default_rng(seed).random((h, w, 1)) - .5) * G['grain'] * (1.25 - .8 * smooth(.08, .7, l)) * smooth(-.02, .05, l)
     return (np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)
 
 SETS = {'old': {}}
@@ -83,6 +83,6 @@ if __name__ == '__main__':
         for s in sets:
             G = SETS[s]; G = {**G, **G.get('seats' if n.endswith('-seat') and 'seats' in G else 'runs' if '-run' in n and 'runs' in G else 'skies', {}).get(n.split('-')[0], {})}      # (a name like dusk-seat or dusk-run: the grade from the seat, or over the runway)
             im = Image.fromarray(render(hdr, G)); im = im.resize((W, round(W * im.height / im.width)), Image.LANCZOS)
-            ImageDraw.Draw(im).text((4, 2), f'{n} {s}', fill=(255, 255, 0)); row.append(np.asarray(im))
+            ImageDraw.Draw(im).text((4, 2), f"{n} {s} iris {G.get('iris', 1):.2f}", fill=(255, 255, 0)); row.append(np.asarray(im))
         rows.append(np.hstack(row))
     Image.fromarray(np.vstack(rows)).save(out, quality=90)
