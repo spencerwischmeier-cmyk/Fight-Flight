@@ -12,7 +12,7 @@ function scene(name, secs, ground, set, eye, look) {
   for (let i = 0; i < secs * 60; i++) { flight.pos.set(20000, 400, 20600); c.update(dt, still, now); now += dt; T?.each?.(i); }
   const cam = new THREE.PerspectiveCamera(50, 700 / 330, 1, 60000), p = T?.of?.pos ?? at; cam.position.copy(p).add(new THREE.Vector3(...eye)); cam.lookAt(p.x + look[0], p.y + look[1], p.z + look[2]); cam.updateMatrixWorld(); for (let i = 0; i < 7; i++) c.prepare(cam);
   const S = c.sprites, L = [], v = new THREE.Vector3(), d = new THREE.Vector3();
-  for (let i = 0; i < S.count; i++) { v.fromArray(S.aPos, i * 4).applyMatrix4(cam.matrixWorldInverse); d.fromArray(S.aDir, i * 3).transformDirection(cam.matrixWorldInverse).multiplyScalar(Math.hypot(...S.aDir.slice(i * 3, i * 3 + 3))); if (v.z < -1) L.push([v.x, v.y, v.z, S.aPos[i * 4 + 3], ...S.aCol.slice(i * 4, i * 4 + 4), ...S.aMisc.slice(i * 3, i * 3 + 3), d.x || 0, d.y || 0]); }
+  for (let i = 0; i < S.count; i++) { v.fromArray(S.aPos, i * 4).applyMatrix4(cam.matrixWorldInverse); d.fromArray(S.aDir, i * 3).transformDirection(cam.matrixWorldInverse).multiplyScalar(Math.hypot(...S.aDir.slice(i * 3, i * 3 + 3))); if (v.z < -1) L.push([v.x, v.y, v.z, S.aPos[i * 4 + 3], ...S.aCol.slice(i * 4, i * 4 + 4), ...S.aMisc.slice(i * 4, i * 4 + 3), d.x || 0, d.y || 0]); }
   const h = new THREE.Vector3(0, 0, -1).transformDirection(cam.matrixWorld), sun = world.shared.uSunDir.value.clone().transformDirection(cam.matrixWorldInverse); out.push({ name, L, pitch: Math.asin(h.y), sun: sun.toArray(), land: !!ground, sprites: S.count });
 }
 const land = () => 120, V = (a, x, y, z) => new THREE.Vector3(a.x + x, a.y + y, a.z + z);

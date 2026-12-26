@@ -1,0 +1,104 @@
+// Fire, smoke, trails and burners drawn without a browser and without the queue: the real fight (src/combat.js) runs in plain Node, and what it lays out
+// is drawn with the game's own shaders by the machine's graphics library (tools/firedraw.c). Behind it a plain sky and sea in the light of an hour of
+// the day; aircraft are left out. Seconds a sheet.
+//   node tools/firelab.mjs shots/x.jpg [names, or name*]      LAB_W, LAB_H: the size of one picture (default 480 x 270); LAB_COLS
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import * as THREE from 'three';
+import { setup, step, seed } from './pilotwatch.node.mjs';
+import { makeNoise2D } from '../src/textures.js';
+import { SMOKE } from '../src/smoke-picture.js';
+import { makePlume, setPlume, Burner } from '../src/plume.js';
+const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab'), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+const exe = path.join(dir, 'firedraw'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/firedraw.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' }); if (cc.status) { console.log('no graphics library here: skipped', cc.stderr?.slice(0, 200)); process.exit(0); }
+const orders = [`size ${W} ${H}`]; let files = 0;
+const put = (a, ext = 'bin') => { const f = path.join(dir, `${files++}.${ext}`); fs.writeFileSync(f, typeof a === 'string' ? a : new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); return f; };
+// pictures: the smoke's own out of art/smoke.webp (through python: Node reads no webp), the game's noise, clear air
+const raw = path.join(dir, 'smoke.raw'), un = spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/smoke.webp'), raw], { encoding: 'utf8' }); if (un.status) console.log(un.stderr);
+const noise = makeNoise2D(); orders.push(`tex smoke 1024 1024 ${raw}`, `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
+const texNames = new Map();
+const vtop = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec2 uv;\n', ftop = '#version 300 es\n#define varying in\n#define texture2D texture\nprecision highp float; precision highp int;\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
+const nums = v => v.isVector3 ? [v.x, v.y, v.z] : v.isVector2 ? [v.x, v.y] : v.isVector4 ? [v.x, v.y, v.z, v.w] : typeof v === 'number' ? [v] : null;
+const shaders = new Map(), shade = src => { if (!shaders.has(src)) shaders.set(src, put(src, 'glsl')); return shaders.get(src); };
+function draw(mesh, cam, blend) {
+  const g = mesh.geometry, m = mesh.material, inst = g.isInstancedBufferGeometry ? g.instanceCount : mesh.isInstancedMesh ? mesh.count : 1; if (!mesh.visible || !inst) return;
+  const defs = Object.entries(m.defines ?? {}).map(([k, v]) => `#define ${k} ${v}\n`).join('') + (mesh.isInstancedMesh ? '#define USE_INSTANCING\nin mat4 instanceMatrix;\n' : '');
+  orders.push(`prog ${shade(vtop + defs + m.vertexShader)} ${shade(ftop + (m.defines?.MANY != null ? '#define MANY\n' : '') + m.fragmentShader)}`);
+  for (const [k, a] of Object.entries(g.attributes)) orders.push(`attr ${k} ${a.itemSize} ${a.isInstancedBufferAttribute ? 1 : 0} ${put(Float32Array.from(a.array))}`);
+  if (mesh.isInstancedMesh) orders.push(`attr instanceMatrix 16 1 ${put(Float32Array.from(mesh.instanceMatrix.array))}`);
+  mesh.updateMatrixWorld(); const M = (k, x) => orders.push(`m ${k} ${x.elements.join(' ')}`);
+  M('modelMatrix', mesh.matrixWorld); M('viewMatrix', cam.matrixWorldInverse); M('projectionMatrix', cam.projectionMatrix); M('modelViewMatrix', new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse, mesh.matrixWorld)); orders.push(`f cameraPosition 3 ${cam.position.toArray().join(' ')}`);
+  for (const [k, u] of Object.entries(m.uniforms)) {
+    const v = u.value, q = v == null ? null : nums(v);
+    if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
+    else if (k === 'uNoise') { if (v === noise || !v?.image) orders.push('t uNoise noise'); else { if (!texNames.has(v)) { texNames.set(v, 'x' + texNames.size); orders.splice(1, 0, `tex ${texNames.get(v)} ${v.image.width} ${v.image.height} ${put(v.image.data)}`); } orders.push(`t uNoise ${texNames.get(v)}`); } } else if (k === 'uProbe') orders.push('t uProbe clear');
+  }
+  const idx = g.index, r = g.drawRange, n = Math.min(r.count, idx.count); orders.push(`index ${put(Uint32Array.from(idx.array))}`, `draw 0 ${n} ${inst} ${blend}`);
+}
+// the hours: sun (where, how strong), the sky's light on things, the sky overhead and at the horizon, the sea, how the picture is exposed
+const HOURS = {
+  noon: { sun: [0.45, 0.72, 0.35], e: [19, 18, 16], a: [0.10, 0.14, 0.21], top: [0.10, 0.22, 0.50], low: [0.55, 0.68, 0.82], sea: [0.03, 0.07, 0.11], exp: 0.95 },
+  back: { sun: [-0.3, 0.42, -0.85], e: [19, 18, 16], a: [0.10, 0.14, 0.21], top: [0.10, 0.22, 0.50], low: [0.75, 0.82, 0.88], sea: [0.04, 0.08, 0.12], exp: 0.95 },
+  dusk: { sun: [-0.75, 0.09, -0.5], e: [9, 4.2, 1.5], a: [0.045, 0.05, 0.075], top: [0.05, 0.08, 0.17], low: [0.62, 0.36, 0.20], sea: [0.02, 0.025, 0.04], exp: 1.5 },
+  night: { sun: [0.4, 0.5, -0.5], e: [0.10, 0.13, 0.18], a: [0.002, 0.003, 0.006], top: [0.002, 0.004, 0.010], low: [0.008, 0.012, 0.022], sea: [0.001, 0.002, 0.003], exp: 3.2 },
+};
+const BACK = { v: '#version 300 es\nin vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', f: '#version 300 es\nprecision highp float; in vec2 vP; out vec4 o; uniform vec3 R, U, F, S, uTop, uLow, uSea, E; uniform vec2 T; void main() { vec3 d = normalize(F + R * vP.x * T.x + U * vP.y * T.y); vec3 c = mix(uLow, uTop, pow(clamp(d.y, 0.0, 1.0), 0.45)) + E * 0.006 * pow(max(dot(d, S), 0.0), 12.0); if (d.y < 0.0) c = mix(uLow * 0.8, uSea, smoothstep(0.0, 0.12, -d.y)); o = vec4(c, 1.0); }' };
+const names = [], v3 = (...a) => new THREE.Vector3(...a);
+function picture(name, hour, cam, meshes) {
+  const K = HOURS[hour], e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360);
+  orders.push('clear', `prog ${shade(BACK.v)} ${shade(BACK.f)}`, `attr position 3 0 ${put(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]))}`, `f R 3 ${e[0]} ${e[1]} ${e[2]}`, `f U 3 ${e[4]} ${e[5]} ${e[6]}`, `f F 3 ${-e[8]} ${-e[9]} ${-e[10]}`, `f S 3 ${v3(...K.sun).normalize().toArray().join(' ')}`, `f E 3 ${K.e.join(' ')}`, `f uTop 3 ${K.top.join(' ')}`, `f uLow 3 ${K.low.join(' ')}`, `f uSea 3 ${K.sea.join(' ')}`, `f T 2 ${t * cam.aspect} ${t}`, `index ${put(new Uint32Array([0, 1, 2]))}`, 'draw 0 3 1 0');
+  for (const [m, blend] of meshes) draw(m, cam, blend);
+  const f = path.join(dir, `pic${names.length}.raw`); orders.push(`save ${f}`); names.push([name, f, K.exp]);
+}
+const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] ??= { value: v3() }).value.set(x, y, z); s('uSmoke', ...K.a.map((a, i) => a * 3.2 + K.e[i] * 0.085)); s('uSmokeSun', ...K.e.map(x => x * 0.105)); s('uSmokeSky', ...K.a.map(x => x * 3.2)); s('uHaze', ...K.low); far.uHazeB = { value: 1.2e-5 }; far.uVeilRes = { value: new THREE.Vector2(W, H) }; far.uCloudTex = { value: null }; far.uCloudDist = { value: null }; return far; };
+// One fight, watched from `eye` toward what `begin` gives back (a place, or a function that says where it is now); `at`: the seconds at which it is drawn.
+export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3 }) {
+  seed(dice); const F = setup('normal', [0, y, 0]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
+  for (const m of [c.sprites, c.ribbons, c.trails, c.scars]) { m.mesh.material.uniforms = { ...m.mesh.material.uniforms, ...far, uNoise: { value: noise } }; }
+  c.lights = hour !== 'noon'; const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 60000), p = v3(); let where = null, k = 0;
+  for (let i = 0; k < at.length && i < 60 * 120; i++) {
+    if (i === 2) where = begin(F, c, F.flight); each?.(F, c, i); c.player.invuln = 9; step(F);
+    if (i < 2 || i < at[k] * 60) continue;
+    p.copy(typeof where === 'function' ? where() : where); cam.position.set(p.x + aside, Math.max(6, p.y - low), p.z + back); cam.lookAt(p.x, p.y, p.z); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    // (laid out from a place one frame before as well: trails out of the picture rest)
+    for (let j = 0; j < 12; j++) c.prepare(cam);
+    picture(`${name} ${at[k]}s`, hour, cam, [[c.scars.mesh, 1], [c.ribbons.mesh, 1], [c.trails.mesh, 1], [c.sprites.mesh, 2], [c.tracers.mesh, 3]]); k++;
+  }
+}
+const S = {
+  burst: () => fight('burst', { at: [0.1, 0.3, 0.7, 1.5, 3, 6], begin: (F, c, f) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  back: () => fight('against the sun', { hour: 'back', at: [0.3, 1.5, 3.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  dusk: () => fight('dusk', { hour: 'dusk', at: [0.2, 0.7, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  night: () => fight('night', { hour: 'night', at: [0.2, 0.8, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  sea: () => fight('into the sea', { at: [0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
+  land: () => fight('burning ground', { at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
+  fires: () => { for (const hour of ['dusk', 'night', 'noon']) fight('fire', { hour, at: [6], y: 400, back: 90, low: -14, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); return v3(0, 22, -500); } }); },
+  trail: () => { for (const [n, h, t] of [['trail', 'noon', [0.8, 2.5, 5]], ['trail against the sun', 'back', [3]], ['trail at dusk', 'dusk', [2.5]]]) fight(n, { hour: h, at: t, back: 260, low: 40, begin: (F, c) => { c.ground = null; c._launch(v3(-700, 1500, -400), v3(1, 0.1, 0).normalize(), 330, null, true); return v3(0, 1530, -400); } }); },
+  chase: () => fight('own missile', { at: [0.5, 1.2, 2.5], back: 14, low: -3, begin: (F, c, f) => { const p = f.pos, d = f.forward.clone(); c._launch(p.clone().addScaledVector(f.right, 3), d, 320, null, true); return () => f.pos.clone(); } }),
+  falls: () => fight('falling', { at: [1.5, 4, 8], y: 1600, back: 120, low: 8, aside: 50, begin: (F, c) => { const [e] = c.spawn(1, { kind: 'fighter', hold: 99 }); e.pos.set(0, 1600, -500); e.fwd.set(0.8, 0, -0.6); e.vel.copy(e.fwd).multiplyScalar(230); c.ends.force = 'dive'; e.hp = 1; c._hitEnemy(e, 999, 'missile'); return () => e.pos; } }),
+  hurt: () => fight('hit and flying', { at: [3], y: 1600, back: 90, low: 8, aside: 50, begin: (F, c) => { const [e] = c.spawn(1, { kind: 'fighter', hold: 99 }); e.pos.set(0, 1600, -500); e.fwd.set(0.8, 0, -0.6); e.vel.copy(e.fwd).multiplyScalar(230); e.hp *= 0.2; return () => e.pos; } }),
+  flares: () => { for (const hour of ['dusk', 'noon']) fight('flares', { hour, at: [0.6, 1.8], back: 60, low: 0, aside: 45, begin: (F, c, f) => { c.flare(); const last = f.pos.clone(); return () => { const p = c.parts.find(q => q.alive && q.kind === 'flare'); if (p) last.copy(p.pos); return last; }; } }); },
+  burner: () => {
+    for (const [n, hour, eye, power] of [['burner', 'noon', [0, 1.6, 15], 1], ['burner', 'dusk', [0, 1.6, 15], 1], ['burner', 'noon', [11, 1, 3.5], 1], ['burner', 'dusk', [11, 1, 3.5], 1], ['burner', 'night', [6, 1.5, 11], 1], ['cruise', 'dusk', [0, 1.6, 15], 0.3]]) {
+      const cam = new THREE.PerspectiveCamera(eye[0] ? 40 : 24, W / H, 0.5, 60000), out = []; cam.position.set(eye[0], 3000 + eye[1], eye[2]); cam.lookAt(0, 3000, eye[0] ? 3.5 : 0); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+      for (const s of [-1, 1]) { const m = makePlume({ kind: 'big' }), b = new Burner().update(0, power, 3000, 0.9); setPlume(m, b, 3.3 + s * 0.4, new THREE.Vector2(), s * 0.29 + 0.5); m.material.uniforms.uGain.value = hour === 'noon' ? 0.6 : hour === 'dusk' ? 1 : 0.8; m.position.set(s * 0.62, 3000, 0); m.scale.setScalar(0.5); m.updateMatrixWorld(); out.push([m, 2]); }
+      picture(`${n} ${hour}`, hour, cam, out);
+    }
+  },
+};
+// the player's own: the white trail high up, a hurt engine's smoke, spray off the sea
+S.own = async () => {
+  const { Trail } = await import('../src/jet.js');
+  for (const [n, a, col, str, eye, hour] of [['contrail', [64, 0.5, 3.4, 0.875], 2.2, 0.5, [6, 6, 40], 'noon'], ['contrail aside', [64, 0.5, 3.4, 0.875], 2.2, 0.5, [70, 5, 90], 'back'], ['black smoke', [48, 0.5, 7.5, 0.75], 0.05, 1, [30, 8, 50], 'noon'], ['spray', [48, 1.6, 22, 0.875], 2.4, 0.34, [8, 6, 34], 'noon'], ['wingtip', [56, 0.045, 0.85, 0], 2.2, 0.7, [8, 6, 34], 'noon']]) {
+    const t = new Trail(...a), cam = new THREE.PerspectiveCamera(52, W / H, 1, 60000), y = n === 'spray' ? 4 : 3000, K = HOURS[hour]; t.sun.set(...K.sun).normalize();
+    for (let i = 0; i < 70; i++) t.push(v3(Math.sin(i * 0.05) * 2, y, 260 - i * 4.2), str);
+    cam.position.set(eye[0], y + eye[1], eye[2]); cam.lookAt(0, y, -20); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); t.rebuild(cam.position); t.material.uniforms.uColor.value.set(...K.a.map((q, i) => q * 3.4 + K.e[i] * 0.13)).multiplyScalar(col / 2.2); picture(n, hour, cam, [[t.mesh, 1]]);
+  }
+};
+const want = process.argv.slice(3), out = process.argv[2] ?? 'shots/lab.jpg';
+for (const k in S) if (!want.length || want.includes(k)) await S[k]();
+fs.writeFileSync(path.join(dir, 'list'), orders.join('\n')); const t0 = Date.now(), run = spawnSync(exe, [path.join(dir, 'list')], { encoding: 'utf8' }); console.log(run.stdout.trim(), run.status, `${names.length} pictures, ${Date.now() - t0} ms`);
+fs.writeFileSync(path.join(dir, 'names.json'), JSON.stringify(names));
+const py = spawnSync('python3', [path.join(root, 'tools/firelab.py'), dir, String(W), String(H), String(process.env.LAB_COLS ?? Math.min(4, Math.max(2, Math.ceil(Math.sqrt(names.length))))), out], { encoding: 'utf8' }); console.log(py.stdout.trim(), py.stderr.slice(-600));
+fs.rmSync(dir, { recursive: true, force: true });

@@ -42,7 +42,8 @@ export class Scars {
             float pit = 1.0 - smoothstep(0.2, 0.42, r + (n - 0.5) * 0.3), lip = smoothstep(0.22, 0.36, r) * (1.0 - smoothstep(0.36, 0.56, r + (m - 0.5) * 0.25)), soot = (1.0 - smoothstep(0.3, 1.0, r / ray + (n - 0.5) * 0.4)) * 0.8;
             a = clamp(max(pit, soot) + lip * 0.5, 0.0, 0.92) * min(1.0, left * 5.0); col = mix(vec3(0.012, 0.011, 0.01), uSmoke * 0.16 * vec3(1.0, 0.8, 0.6), lip * m);
           } else {
-            float out1 = 0.2 + 0.72 * (1.0 - exp(-age * 0.5)), ring = (1.0 - smoothstep(0.0, 0.17, abs(r - out1 + (n - 0.5) * 0.16))) * exp(-age * 0.2);
+            float out1 = 0.2 + 0.72 * (1.0 - exp(-age * 0.5)), torn = n * 2.4 - 0.7, ring = (1.0 - smoothstep(0.0, 0.10 + 0.16 * torn, abs(r - out1 + (torn - 0.5) * 0.20))) * smoothstep(0.15, 0.8, torn + m * 0.6 - 0.1) * exp(-age * 0.3);          // (broken and uneven: a clean circle was a drawing of one)
+           
             float churn = (1.0 - smoothstep(0.05, 0.25 + 0.55 * (1.0 - exp(-age * 0.7)), r + (n - 0.5) * 0.7 + (m - 0.5) * 0.3)) * exp(-age * 0.3), foam = clamp((ring * 0.8 + churn) * (0.1 + 1.5 * m), 0.0, 0.92) * (1.0 - smoothstep(0.8, 1.0, r));
             float wide = 0.72 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (n - 0.5) * 0.34)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
             a = 1.0 - (1.0 - oil) * (1.0 - foam);
@@ -97,11 +98,18 @@ export class Scars {
   fire(S, x, y, z, k, r, hot, age, seed, tall, cam, now, going = null, only = 0, tongues = 3) {
     const W = this.C.ribbons.wind, d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
     if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
+    S.floor = Math.max(0, y - 0.7);          // (nothing of it hangs below what it stands on)
     const near = d < 3500, flames = only === 1 ? 0 : near ? tongues : 1, puffs = only === 2 ? 0 : near ? 6 : d < 8000 ? 4 : 3, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
     for (let j = 0; j < flames; j++) {
       const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = (r + 2 * k) * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot, big = tongues > 3 ? 1.35 + 0.5 * fract(j * 0.618) : 1;
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
-      S.add(_a, Math.max((2.4 + 2.2 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 14 * h, 5.4 * h, 0.8 * h, 0.35 * h, seed + j + Math.floor(now * 12) * 0.37, 1, 0.12); S.streak(wx * 0.12 * k, (1.8 + 4.6 * u) * k * big, wz * 0.12 * k);          // (a tongue, not a ball)
+      S.add(_a, Math.max((3.4 + 2.6 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 11 * h, 4.3 * h, 0.7 * h, 0.35 * h, Math.floor(seed * 3 + j + beat) + 0.1, 1, 0.12); S.streak(wx * 0.2 * k, (1.0 + 2.6 * u) * k * big, wz * 0.2 * k);          // (a tongue, not a ball)
+    }
+    // (and what they stand in: a low, rolling body of fire, which goes over into the smoke. The tongues alone were a row of candles)
+    for (let j = 0; j < (flames && near ? 2 : 0); j++) {
+      const u = fract(now * 0.55 + j * 0.5 + seed), h = Math.min(1, u * 5) * (1 - u) * hot;
+      _a.set(x + (j - 0.5) * r * 0.7 + wx * u * 0.5, y + (1.5 + u * 8) * k, z + (0.5 - j) * r * 0.4 + wz * u * 0.5);
+      S.add(_a, (3.5 + 5.5 * u) * k, 10 * h, 4 * h, 0.65 * h, Math.min(1, u * 5) * (1 - u * u) * 0.95, Math.floor(now * 0.55 + j * 0.5 + seed) * 3 + j + 0.4 * u, 2, 0.08);
     }
     const every = 9;          // (seconds a puff takes from the fire to nothing)
     for (let j = 0; j < puffs; j++) {
@@ -110,8 +118,10 @@ export class Scars {
       const w = 7 * j + seed * 9;
       _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 4 * k + u * (0.45 + 0.55 * u) * 175 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
       const thin = d < 500 ? clamp((Math.hypot(_a.x - cam.x, _a.y - cam.y, _a.z - cam.z) / ((7 + 26 * u) * k) - 0.75) * 1.05, 0, 1) : 1; if (thin <= 0.02) continue;          // (as the fight's own puffs: combat.js, _drawParts)
-      S.add(_a, (7 + 26 * u) * k * (near ? 1 : 1.3), 0, 0, 0, 0.96 * Math.min(1, u * 12) * Math.pow(1 - u, 0.85) * Math.min(1, hot * 1.6) * thin, seed * 5 + j * 1.7 + now * 0.02, 0.9, 0.05 + 0.15 * u);
-      const l = 0.62 / puffs; S.streak(wx * every * l, (0.45 + 1.1 * u) * 175 * tall * k * l, wz * every * l);          // (drawn out along the column, so that one runs into the next: round ones showed as a string of balls)
+      const low = Math.max(0, 1 - u * 4.5) * hot, lit = 5 * low * low;          // (the foot of the column is lit by what burns under it)
+      S.add(_a, (8 + 30 * u) * k * (near ? 1 : 1.3), lit, lit * 0.36, lit * 0.06, 0.97 * Math.min(1, u * 12) * Math.pow(1 - u, 0.75) * Math.min(1, hot * 1.6) * thin, Math.floor(seed * 5 + j * 1.7 + Math.floor(age / every + j / puffs) * 3) + 0.5 * fract(seed * 7 + j * 0.37) + 0.3 * u, 2, 0.085 + 0.14 * u);          // (the same lump all the way up, slowly turning over)
+      const l = 0.40 / puffs; S.streak(wx * every * l, (0.45 + 1.1 * u) * 175 * tall * k * l, wz * every * l);          // (drawn out along the column, so that one runs into the next: round ones showed as a string of balls)
     }
+    S.floor = 0;
   }
 }

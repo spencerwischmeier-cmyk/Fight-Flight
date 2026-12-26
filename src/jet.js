@@ -29,6 +29,7 @@ import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
+import { wantSmoke } from './smoke-picture.js';
 import { Tanks } from './aircraft/tanks.js';
 import { Touch } from './aircraft/touch.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
@@ -455,7 +456,7 @@ function makeVapour(noise = null) {
         float body = (1.0 - vAt.x * vAt.x * 0.75) * smoothstep(0.0, 0.22, vAt.y) * (1.0 - vAt.y) * smoothstep(1.0, 0.86, vAt.x) * smoothstep(0.0, 0.12, vAt.x);
         // (the further aft, the more of it has dried up between the threads)
         float a = body * 1.5 * smoothstep(0.30 + 0.34 * vAt.y, 0.68 + 0.26 * vAt.y, threads * 0.6 + lumps * 0.4 + 0.2 * uAmount);
-        gl_FragColor = vec4(uColor, min(a, 1.0) * uAmount);
+        gl_FragColor = vec4(uColor * (0.60 + 0.62 * lumps + 0.18 * threads), min(a, 1.0) * uAmount);          // (thick and thin: one flat white was a sheet of paper)
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
@@ -520,22 +521,31 @@ function vapourGeometry(geo, sheets) {
 }
 
 // ---------------------------------------------------------------- vapour trails off the wingtips
-class Trail {
-  constructor(n = 56, thin = 0.08, spread = 1.5) {
+// rope: 0 a smooth thread; else which rope of smoke it is drawn from (src/smoke-picture.js): 0.75 fresh and thick, 0.875 old and torn.
+export class Trail {
+  constructor(n = 56, thin = 0.08, spread = 1.5, rope = 0) {
     this.n = n; this.thin = thin; this.spread = spread;      // how wide it starts, and how much wider it gets
+    this.rope = rope; this.run = new Float32Array(n); this.sun = new THREE.Vector3(0.4, 0.8, 0.4);      // (metres laid; the way to the sun)
     this.lead = 2; this.fall = 2.2;                          // over how many points its head fades in; how soon it thins out
     this.pts = new Float32Array(n * 3); this.str = new Float32Array(n); this.count = 0;
     const g = new THREE.BufferGeometry();
-    this.pos = new Float32Array(n * 2 * 3); this.misc = new Float32Array(n * 2 * 2);
+    this.pos = new Float32Array(n * 2 * 3); this.misc = new Float32Array(n * 2 * 4);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 2).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 4).setUsage(THREE.DynamicDrawUsage));
     const idx = [];
     for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
     g.setIndex(idx);
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Vector3(1, 1, 1) } },
-      vertexShader: 'attribute vec2 aMisc; varying vec2 vMisc; void main() { vMisc = aMisc; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 uColor; varying vec2 vMisc; void main() { float soft = sin(3.14159 * vMisc.x); gl_FragColor = vec4(uColor, vMisc.y * soft * soft); }',
+      uniforms: { uColor: { value: new THREE.Vector3(1, 1, 1) }, ...(rope ? { uPuffs: wantSmoke() } : {}) },
+      vertexShader: rope ? 'attribute vec4 aMisc; varying vec4 vMisc; void main() { vMisc = aMisc; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' : 'attribute vec4 aMisc; varying vec2 vMisc; void main() { vMisc = aMisc.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      // (lumps of smoke, each with its bright side to the sun; far off, where it is a thread, an even one)
+      fragmentShader: rope ? `uniform sampler2D uPuffs; uniform vec3 uColor; varying vec4 vMisc;
+        void main() {
+          float u = vMisc.x * 2.0 - 1.0; vec4 t = texture2D(uPuffs, vec2(vMisc.z, ${rope.toFixed(3)} + (0.5 - u * 0.47) * 0.125));
+          t = mix(t, vec4(0.502, 0.502 + u * 0.26, 0.46, 0.8 * (1.0 - u * u)), smoothstep(0.35, 1.1, fwidth(u)));
+          float lit = 0.12 + 0.72 * max(t.b + (t.g - 0.502) * 2.0 * vMisc.w, 0.0), a = min(1.0, vMisc.y * 1.35) * smoothstep(0.02, 0.62, t.a);
+          gl_FragColor = vec4(uColor * lit, a);
+        }` : 'uniform vec3 uColor; varying vec2 vMisc; void main() { float soft = sin(3.14159 * vMisc.x); gl_FragColor = vec4(uColor, vMisc.y * soft * soft); }',
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, this.material);
@@ -544,6 +554,7 @@ class Trail {
   }
   push(p, strength) {
     this.pts.copyWithin(3, 0, (this.n - 1) * 3); this.str.copyWithin(1, 0, this.n - 1);
+    const x = p.x - this.pts[3], y = p.y - this.pts[4], z = p.z - this.pts[5], far = Math.sqrt(x * x + y * y + z * z); this.run.copyWithin(1, 0, this.n - 1); this.run[0] = this.count > 0 && far < 400 ? this.run[1] + far : 0;
     this.pts[0] = p.x; this.pts[1] = p.y; this.pts[2] = p.z; this.str[0] = strength;
     this.count = Math.min(this.n, this.count + 1);
   }
@@ -561,7 +572,8 @@ class Trail {
       this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
       this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
       const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, this.fall) * Math.min(1, i / this.lead) : 0;
-      this.misc[i * 4] = 0; this.misc[i * 4 + 1] = alpha; this.misc[i * 4 + 2] = 1; this.misc[i * 4 + 3] = alpha;
+      const m = i * 8, M = this.misc, along = this.rope ? this.run[j] / (4 + 9 * this.spread) : 0, side = this.rope ? -(this._s.x * this.sun.x + this._s.y * this.sun.y + this._s.z * this.sun.z) / l : 0;
+      M[m] = 0; M[m + 4] = 1; M[m + 1] = M[m + 5] = alpha; M[m + 2] = M[m + 6] = along; M[m + 3] = M[m + 7] = side;
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
     this.mesh.geometry.attributes.aMisc.needsUpdate = true;
@@ -723,8 +735,8 @@ const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on t
 const SPRAY_TOP = 78, SPRAY_FULL = 44;
 // The two ribbons of a wake: how wide each starts (half its width, metres), how much wider it gets, over how many
 // points its head fades in, and how opaque it is at its strongest. Thin and soft on purpose (see the constructor).
-const SPRAY = { thin: 1.6, spread: 22, lead: 10, alpha: 0.34 }, FURROW = { thin: 1.2, spread: 7, lead: 10, alpha: 0.3 };
-const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread); t.lead = k.lead; return t; };
+const SPRAY = { thin: 1.6, spread: 22, lead: 10, alpha: 0.34, rope: 0.875 }, FURROW = { thin: 1.2, spread: 7, lead: 10, alpha: 0.3 };
+const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread, k.rope); t.lead = k.lead; return t; };
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.0375;
@@ -901,7 +913,7 @@ export class Jet {
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
       uCloudTex: this.shared.uCloudTex, uVeilRes: this.shared.uVeilRes, uCloudDist: { value: null },
-      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uHazeB: world.haze ?? { value: 0 }, uMurk: this.shared.uMurk ?? { value: new THREE.Vector4() },
+      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSun: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSky: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, uFireK: { value: 1 }, uHazeB: world.haze ?? { value: 0 }, uMurk: this.shared.uMurk ?? { value: new THREE.Vector4() },
     };
 
     const veil = m => withVeil(m, this.shared);
@@ -943,9 +955,9 @@ export class Jet {
     this.trails = [new Trail(56, 0.045, 0.85), new Trail(56, 0.045, 0.85)];      // (threads, not ropes)
     for (const t of this.trails) t.fall = 3;
     // high up the engines leave a short white trail of their own, wider than the wingtips'
-    this.contrail = new Trail(64, 0.5, 3.4);
+    this.contrail = new Trail(64, 0.5, 3.4, 0.875);
     // a damaged engine smokes: thin and grey at first, thick and black when the aircraft is nearly done for
-    this.smoke = new Trail(48, 0.5, 3.0); this.smokeAt = new THREE.Vector3(); this.smokeT = 0; this.sooty = 0;
+    this.smoke = new Trail(48, 0.5, 3.0, 0.75); this.smokeAt = new THREE.Vector3(); this.smokeT = 0; this.sooty = 0;
     this.smoke.mesh.visible = false;
     for (const t of [...this.trails, this.contrail, this.smoke]) this.scene.add(t.mesh);
     // low over the sea at speed the jet drags a wake of white spray behind it, and a faint dark furrow on the water
@@ -1653,8 +1665,8 @@ export class Jet {
     this.probe.render(renderer, this.probeRT);
     this.smoke.mesh.visible = !studio && this.smokeT > 0;
     if (this.smoke.mesh.visible) {
-      this.smoke.rebuild(camera.position);
-      const k = 0.4 - 0.36 * this.sooty;                     // grey, then black
+      this.smoke.sun.copy(sunDir); this.smoke.rebuild(camera.position);
+      const k = 0.75 - 0.57 * this.sooty;                    // grey, then black
       this.smoke.material.uniforms.uColor.value.set((a[0] * 3.2 + e[0] * 0.085) * k, (a[1] * 3.2 + e[1] * 0.085) * k, (a[2] * 3.2 + e[2] * 0.085) * k);
     }
     this.shared.uCloudTex.value = world.cloudTexture;
@@ -1664,6 +1676,8 @@ export class Jet {
     const see = camera.matrixWorld.elements, air = this.atmo.sample?.(-see[8], 0.004, -see[10], AIR_NOW) ?? hz, late = 0.8 * (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.06, 0.24)), grey = 0.78 * (0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]), near = i => air[i] + (Math.min(air[i], (0.22 * a[i] + grey) * 2.2) - air[i]) * late;
     this.far.uHaze.value.set(near(0), near(1), near(2));      // (airColor, for something four kilometres off)
     this.far.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
+    this.far.uSmokeSun.value.set(e[0] * 0.105, e[1] * 0.105, e[2] * 0.105); this.far.uSmokeSky.value.set(a[0] * 3.2, a[1] * 3.2, a[2] * 3.2);      // (the same two apart: smoke has a bright side and a dark one)
+    this.far.uFireK.value = 0.55 + 0.45 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13);      // (the darker the hour the wider the eye is open: flames came out cream at dusk)
     if (studio) {                                            // the key light: soft white, high off the nose to the right
       this.sun.color.setRGB(2.3, 2.2, 2.1);
       this.sun.position.copy(focus).add(this._v.set(-0.5, 0.86, -0.3).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
@@ -1682,13 +1696,13 @@ export class Jet {
     const spray = !studio && this.sprayT > 0;
     this.spray.mesh.visible = this.furrow.mesh.visible = spray;
     if (spray) {
-      this.spray.rebuild(camera.position); this.furrow.rebuild(camera.position);
+      this.spray.sun.copy(sunDir); this.spray.rebuild(camera.position); this.furrow.rebuild(camera.position);
       // white in whatever light there is; the furrow is the sea a good deal darker
       this.spray.material.uniforms.uColor.value.set(a[0] * 3.5 + e[0] * 0.15, a[1] * 3.5 + e[1] * 0.15, a[2] * 3.5 + e[2] * 0.15);
       this.furrow.material.uniforms.uColor.value.set(a[0] * 0.12, a[1] * 0.16, a[2] * 0.2);
     }
     this.contrail.mesh.visible = pos.y > 6000 && !studio;    // (nothing to draw lower down)
-    if (this.contrail.mesh.visible) this.contrail.rebuild(camera.position);
+    if (this.contrail.mesh.visible) { this.contrail.sun.copy(sunDir); this.contrail.rebuild(camera.position); }
     this.contrail.material.uniforms.uColor.value.set(a[0] * 3.4 + e[0] * 0.13, a[1] * 3.4 + e[1] * 0.13, a[2] * 3.4 + e[2] * 0.13);
     this.vapour.material.uniforms.uColor.value.set(a[0] * 3.2 + e[0] * 0.12, a[1] * 3.2 + e[1] * 0.12, a[2] * 3.2 + e[2] * 0.12);
     this.collar.material.uniforms.uColor.value.copy(this.vapour.material.uniforms.uColor.value);
@@ -1725,7 +1739,8 @@ export class Jet {
     this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = (world.qualityName === 'smooth' ? 7 : 10) - (this.model.anchors.flames.length > 2 ? 3 : 0);                     // (fewer steps through the fire where the phone asks for less work)
-    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.12 - 0.17 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
+    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
+      u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
     this.lamps.material.uniforms.uScale.value = world.height ?? 400;
