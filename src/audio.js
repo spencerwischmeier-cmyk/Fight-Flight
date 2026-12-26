@@ -1136,7 +1136,7 @@ export class Sound {
     const cb = s.combat, W = s.scenery; let ships = false, sites = false, heavy = false;
     if (cb.enemies) for (const e of cb.enemies) if (e.alive) { if (e.ship) ships = true; else if (e.site) sites = true; else if (e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') heavy = true; }
     if (ships || sites) want('flak', 'shipGun', 'fuelBlast');
-    if (ships) want('shipSink');
+    if (ships) want('shipSink', 'shipBreak'); if (sites) want('towerFall');
     if (heavy) want('flybyHeavy', 'breakUp', 'bigBoom');
     if (s.view === 'cockpit') want('cabinLoop', 'breathCalm');
     if ((W?.rain ?? 0) > 0.05) want('rainLoop', 'stormLoop', 'thunderNear', 'thunderFar');

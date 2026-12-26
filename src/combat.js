@@ -7,7 +7,7 @@ import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY,
 import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, apart } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
-import { steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, cookOff, surfaceFires } from './hits-surface.js';
+import { goes, steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, cookOff, surfaceFires } from './hits-surface.js';
 import { Chutes, getsOut } from './chutes.js';
 import { Ends, scrapGeometry } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
 import { Scars } from './scars.js';
@@ -2431,6 +2431,7 @@ export class Combat {
   // to begin with), and what is left stays as a wreck.
   _burning(e, dt) {
     e.sink = Math.max(0, e.sink - dt);          // (the fire and its smoke are drawn from this: hits-surface.js, surfaceFires)
+    goes(e, e.k.burn - e.sink, dt);
     if (e.pops > 0 && (e.timer -= dt) <= 0) { e.pops--; e.timer = (e.k.chain ? 0.45 : 0.3) + Math.random() * 0.8 + (e.pops === 0 ? 0 : e.pops === 1 ? 0.6 : 0); cookOff(this, e); }
   }
 
@@ -2461,7 +2462,7 @@ export class Combat {
     const two = e.side * e.bank > 0 && e.kind !== 'breaker';
     e.down = (t * t * 45 + 1.6 * lean) * SHIP_SCALE; e.list = e.side * (0.16 * lean + (two ? 0.3 : 0.45) * t); e.trim = e.bank * (two ? 0.02 * lean + 0.03 * t : 0.05 * lean + 0.3 * t * (2 - t));
     if (two && e.hp <= 0 && past >= SINK / 3 && past - dt < SINK / 3) { _c.copy(e.pos).setY(7); this.explode(_c, 1.7); for (let i = 0; i < 5; i++) this._spawn('spout', _c, rnd(24), 30 + 6 * i, rnd(24), 2.2, 6, 20); }          // (her back goes)
-    e.speed *= Math.exp(-dt * 0.35);
+    goes(e, past, dt); e.speed *= Math.exp(-dt * 0.35);
     e.pos.x += e.fwd.x * e.speed * dt; e.pos.z += e.fwd.z * e.speed * dt;
     // the sea closes over her: it boils white along the end that is going under, and where she has broken
     if (t > 0.05 && dt > 0 && (e.smokeT -= dt) <= 0 && e.pos.distanceToSquared(this.player.pos) < 36e6) {
@@ -2693,6 +2694,15 @@ export class Combat {
         this.ends.burns(S, e, d, now);          // (a wreck on its way down)
         continue;
       }
+      // foes: a hard turn close by wrings the water out of the air over its wings: a torn white sheet that comes and goes, gone the moment it eases (round 18)
+      if (e.pull > 0.4 && d < 1100 && (e.k.burner || e.craft) && A.wingtips) {
+        const k = clamp((e.pull - 0.4) * 2.4, 0, 1) * clamp((1100 - d) / 300, 0, 1);
+        for (let s = 0; s < 6; s++) {
+          const T = A.wingtips[s & 1], f = 0.24 + 0.21 * (s >> 1), j = Math.sin(now * 31 + s * 2.4 + e.orbit * 9), wet = clamp(0.62 + 0.38 * j + 0.3 * Math.sin(now * 7.3 + s + e.orbit), 0, 1);
+          S.add(placeOf(_b.set(T.x * f, T.y * f + 0.5 - 0.1 * (s >> 1), T.z * f + 0.9 + 0.35 * j), e.quat, e.pos, _a), (1.75 - 0.3 * (s >> 1)) * (0.85 + 0.25 * wet), 0, 0, 0, 0.27 * k * wet, s * 0.37 + e.orbit + Math.floor(now * 13) * 0.21, 5, 1.05); S.streak(-e.fwd.x * 2.7, -e.fwd.y * 2.7, -e.fwd.z * 2.7);
+        }
+      }
+      // end foes
       // the engines, seen from behind: a dull glow in each pipe when cruising, white-hot with a flame out behind
       // when the burner is lit. Far off, one spark for the jet that keeps a pixel or so of size.
       const behind = clamp(0.25 + _b.subVectors(e.pos, cam).dot(e.fwd) / Math.max(d, 1), 0, 1), b = e.burn, glow = 0.55 + 0.45 * behind;

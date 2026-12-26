@@ -5,12 +5,19 @@
 import * as THREE from 'three';
 import { SHIP_SCALE, SINK } from './weapon-data.js';
 import { sparks } from './hits.js';
-import { struckAt, broken } from './ships.js';
+import { struckAt, broken, breaks } from './ships.js';
 import { noteShip } from './foe-marks.js';
+import { game } from './game.js';
 
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _v = new THREE.Vector3();
 const near2 = (C, p) => p.distanceToSquared(C.player.pos);
+
+// The two great noises (round 18), as they begin: her back going, a radar's tower toppling. In the replay too. (A recording that is not there is only silence.)
+export function goes(e, past, dt) {
+  const at = e.site ? (e.kind === 'radar' ? 0.5 : -1) : breaks(e) ? SINK / 3 : -1; if (at < 0 || !(dt > 0) || past < at || past - dt >= at) return;
+  try { game.sound?.play?.(e.site ? 'towerFall' : 'shipBreak', { pos: e.pos, gain: 1, ref: e.site ? 900 : 1700 }); } catch (err) { /* silence */ }
+}
 
 // A plate torn off: one of the fight's pieces, dark and scorched, spinning up and away.
 export function plate(C, pos, vx, vy, vz, size, glow = false) {
