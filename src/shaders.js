@@ -525,7 +525,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // what stands in the sea that way (an island, a ship): how steeply it stands over this bit of water. x, y: height and distance of what is nearest, z, w: of the tallest
   float stands = 0.0, wide = clamp(dot(look, uSunAz), -1.0, 1.0), bearing = acos(wide) * 0.31830989;
   if (uStandK > 0.0) {
-    vec4 s = textureLod(uStand, vec2(0.5 + (look.x * uSunAz.y > look.y * uSunAz.x ? 0.5 : -0.5) * bearing, 0.5), 0.0);
+    vec4 s = textureLod(uStand, vec2(0.5 + (look.x * uSunAz.y > look.y * uSunAz.x ? 0.5 : -0.5) * bearing + 0.45 * seen * dot(slope, vec2(-look.y, look.x)), 0.5), 0.0);          // (a slope leaning to one side looks to that side: so no edge of a mirror image is a ruled line)
     float d = t * inversesqrt(1.0 + low * low);
     stands = max(s.x / max(s.y - d, 60.0) * step(d, s.y + 300.0), s.z / max(s.w - d, 60.0) * step(d, s.w));
   }
