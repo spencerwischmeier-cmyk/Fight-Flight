@@ -592,7 +592,8 @@ vec3 sky(vec3 rd) {
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
     if (uHigh.z > 0.0 && sheet > 0.0) {
       vec4 k = texture(uNoise, q / 7000.0);
-      m = mix(m, sheet * smoothstep(0.40, 0.66, k.g * 0.80 + 0.20 * (0.5 + 0.5 * sin(q.x / 190.0 + region.g * 50.0 + k.r * 9.0))), uHigh.z * smoothstep(0.44, 0.56, region.g));
+      vec2 row = 0.5 + 0.5 * sin(vec2(q.x / 185.0 + region.g * 50.0 + k.r * 8.0, q.y / 270.0 + region.r * 40.0 + k.b * 6.0));
+      m = mix(m, sheet * smoothstep(0.40, 0.74, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y), uHigh.z * smoothstep(0.44, 0.56, region.g));
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
