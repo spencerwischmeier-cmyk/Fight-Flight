@@ -6,7 +6,7 @@ import { MOMENT } from './moment.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
-import { DUSK_CLOUD } from './sky.js';
+import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
 import { makeGrain } from './sky-grain.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
@@ -124,6 +124,7 @@ export class World {
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
+    this.caps = DUSK_CAPS;                                 // how much cloud clings to the hills: [ridges, valleys] (sky-caps.js)
     this.setQuality(this.qualityName);
     this.applyAtmosphere();
     this.width = 0; this.height = 0;
@@ -198,7 +199,7 @@ export class World {
       this.water = look.water; this.chilled = -1;
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
-      this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb; c.uUnder.value.set(look.under?.[0] ?? 0, look.under?.[1] ?? 0);
+      this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb; this.caps = [look.caps?.[0] ?? 0, look.caps?.[1] ?? 0]; c.uUnder.value.set(look.under?.[0] ?? 0, look.under?.[1] ?? 0);
       // (washed air after rain, or noon's, takes less of a far cloud than dusk's dust does)
       this.clear = (0.6 + 0.4 * Math.min(look.mie ?? 1.6, 1.6) / 1.6) * (1 + (look.damp ?? 0)); if (!this.murk) c.uHazeK.value = this.clear / 42000;
       if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
