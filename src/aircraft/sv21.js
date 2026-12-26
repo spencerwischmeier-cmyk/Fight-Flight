@@ -1,8 +1,10 @@
 // The SV-21 Foxglove: a quiet striker that breathes through its back (round 15), won with the medal 'clear-hard-frost'.
 // An invented design (docs/AIRCRAFT.md is the contract; the pieces come from src/airframe-kit.js and foes-kit.js). What says
-// "this one and no other": one sharp edge all the way round; the air goes in ON TOP, through a wide flat mouth with a
-// saw-toothed lip, sunk in a trough right behind the glass; the wing's back edge is a zigzag; two all-moving tails lie at 35
+// "this one and no other": one sharp edge all the way round; the air goes in ON TOP, over the pilot's shoulders,
+// through two mouths under one saw-toothed lip, either side of the spine the glass runs on into (round 16: the back is one line
+// from the nose to the slit); the wing's back edge is a zigzag; two all-moving tails lie at 35
 // degrees; the fire comes out of a slit between them and runs over a deck of tiles that ends in a point.
+// (The tiles, the slats, the soot in the mouths and the slit are PAINT: made of pieces, they flickered from the chase camera.)
 // Seen from above there are only two directions on the whole aircraft: every edge lies at 52 degrees, one way or the other
 // (SWEEP metres back for a metre out), the teeth of the mouth, of the slit and of the doors too. That is how it hides.
 import * as THREE from 'three';
