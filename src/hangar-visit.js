@@ -104,9 +104,9 @@ export function installVisit({ up = () => false, veil = null } = {}) {
   function apron(s) {
     const b = S()?.base, st = legs(); if (!b || !st) return null;
     const c = Math.cos(b.heading), q = Math.sin(b.heading), x0 = b.pos?.x ?? b.x, z0 = b.pos?.z ?? b.z, y = b.y ?? b.height ?? b.pos?.y;
-    const at = (u, v) => ({ x: x0 + u * c - v * q, z: z0 + u * q + v * c }), dir = (u, v) => wayOf(u * c - v * q, u * q + v * c);
+    const at = (u, v, o = {}) => { o.x = x0 + u * c - v * q; o.z = z0 + u * q + v * c; return o; }, dir = (u, v) => wayOf(u * c - v * q, u * q + v * c);
     const U = -80, V = -106, me = at(U, V), a = [1, -1].map(k => dir(-k * Math.abs(s.along[0]) * 1.3, 35)), side = nearer(a[0], a[1], sunWay(), s.look) === a[0] ? 1 : -1;
-    return { s, ...me, y: y + st.clear(st.sit), h: dir(-0.42 * side, -1), pitch: st.sit, ground: y, stands: true, eye: k => at(U + side * 1.3 * mix(s.along[0], s.along[1], k), V - 34) };
+    return { s, ...me, y: y + st.clear(st.sit), h: dir(-0.42 * side, -1), pitch: st.sit, ground: y, stands: true, eye: (k, o) => at(U + side * 1.3 * mix(s.along[0], s.along[1], k), V - 34, o) };
   }
   // On the Morrow's catapult, the ship lying still with the light where it is wanted: seen from the deck ahead of him, a little to port, her island behind
   function deck(s) {
@@ -115,8 +115,8 @@ export function installVisit({ up = () => false, veil = null } = {}) {
     if (!berthed) { const at = berth(kept.pos, h, S()?.heightAt, 5000); if (!at) return null; berthed = { ...at, heading: at.heading }; }
     C.place({ x: berthed.x, z: berthed.z, heading: berthed.heading, speed: 0 }); ship = true;
     const p = launch({ ship: C, wheels: model().anchors.gear, stall: F().stallSpeed, size: model().size })?.at(0, {}); if (!p) return null;
-    const ground = p.y - st.clear(p.pitch), L = sizeOf();
-    return { s, x: p.x, y: p.y, z: p.z, h: p.heading, pitch: p.pitch, ground, stands: true, fold: p.fold ?? 0, eye: k => { const a = p.heading + mix(s.side[0], s.side[1], k) * DEG, d = Math.max(27, L.length * 0.5 + 19); return { x: p.x - Math.sin(a) * d, z: p.z - Math.cos(a) * d }; } };
+    const ground = p.y - st.clear(p.pitch), d = Math.max(27, sizeOf().length * 0.5 + 19);
+    return { s, x: p.x, y: p.y, z: p.z, h: p.heading, pitch: p.pitch, ground, stands: true, fold: p.fold ?? 0, eye: (k, o) => { const a = p.heading + mix(s.side[0], s.side[1], k) * DEG; o.x = p.x - Math.sin(a) * d; o.z = p.z - Math.cos(a) * d; return o; } };
   }
   const MAKE = { sea, coast, apron, deck };
 
@@ -200,10 +200,10 @@ export function installVisit({ up = () => false, veil = null } = {}) {
   on('camera', camera => {
     if (!moved || !now || game.started) { if (veil && !veil.hidden) veil.hidden = true; return; }      // (a replay seen from the title, say: the picture is not this one's)
     moved = false;
-    const f = F(), p = now, s = p.s, k = clamp(t / SHOW, 0, 1), L = sizeOf(), big = Math.max(L.span, L.length), aspect = Math.max(0.3, camera.aspect || 1.8);
+    const f = F(), p = now, s = p.s, k = clamp(t / SHOW, 0, 1), big = p.big ??= Math.max(sizeOf().span, sizeOf().length), aspect = Math.max(0.3, camera.aspect || 1.8);
     let d;
     if (p.stands) {
-      const e = p.eye(k); cam.x = e.x; cam.z = e.z; cam.y = p.ground + mix(s.high[0], s.high[1], k);
+      p.eye(k, cam); cam.y = p.ground + mix(s.high[0], s.high[1], k);
       d = Math.hypot(cam.x - f.pos.x, cam.z - f.pos.z);
     } else {
       const a = way(p.look + (p.to ?? 0) * k, cam.a), el = mix(s.el[0], s.el[1], k) * DEG; d = big * s.far;
