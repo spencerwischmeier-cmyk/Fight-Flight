@@ -164,7 +164,7 @@ const float LIGHT_REACH = 20.0;          // how far the near light samples go, i
 // (j is this pixel's own place in the step; w the map at p, near enough for the first look too; far off, where the steps are
 // long anyway, one fewer does; off moves the looks about within one cell of the noise, against a weave on low-lit cloud)
 // (what the map says stands at q, whatever hole the noise has there: one lucky look through such a hole lit a patch deep in a tower's dark side)
-float atLeast(vec3 q, vec4 w) { float h = (q.y - CLOUD_BASE - look.x) / (CLOUD_THICK * max(w.g, 0.04)); return 0.30 * uDrift.z * smoothstep(0.45, 0.90, w.r) * smoothstep(0.0, 0.10, h) * smoothstep(0.80, 0.50, h) * (1.0 + look.y); }
+float atLeast(vec3 q, vec4 w) { float h = (q.y - CLOUD_BASE - look.x) / (CLOUD_THICK * max(w.g, 0.04)); return 0.42 * uDrift.z * smoothstep(0.22, 0.72, w.r) * smoothstep(0.0, 0.10, h) * smoothstep(0.96, 0.66, h) * (1.0 + look.y); }
 float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   float od = 0.0, s = 50.0 * scale, t = 0.0;
   for (int i = 0; i < LIGHT_STEPS; i++) {
@@ -719,7 +719,7 @@ vec3 sky(vec3 rd) {
     if (uHigh.z > 0.0 && sheet > 0.0) {
       vec4 k = texture(uNoise, q / 7000.0);
       vec2 row = 0.5 + 0.5 * sin(vec2(q.x / 185.0 + region.g * 50.0 + k.r * 8.0, q.y / 270.0 + region.r * 40.0 + k.b * 6.0));
-      m = mix(m, sheet * smoothstep(0.40, 0.74, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
+      m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
