@@ -945,6 +945,7 @@ vec3 smoothEdges(vec2 uv) {
     // (only what is an edge: there the four corners differ by sides. Where they differ anyhow it is the grain of rock, grass or leaves, and smoothed along a direction that
     // changes from point to point all of that was combed into fur, eight points long)
     float edge = smoothstep(0.62, 0.92, 0.5 * (abs(dir.x) + abs(dir.y)) / (lmax - lmin));      // (1 for a clean edge, level, upright or slanting; 0.7 for grain, more or less)
+    if (edge > 0.0) {      // (four looks saved wherever it is only grain)
     float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
     // (round 18: and a long way along it only where the corners are of two kinds, this side and that. Grain has every shade between, and often enough looks like an edge: drawn eight points
     // long there, rock, trees and gravel were brush strokes)
@@ -954,6 +955,7 @@ vec3 smoothEdges(vec2 uv) {
     vec3 b = a * 0.5 + 0.25 * (squash(uv - dir * 0.5) + squash(uv + dir * 0.5));
     float lb = dot(b, LUMA);
     outc = mix(outc, (lb < lmin || lb > lmax) ? a : b, edge);
+    }
   }
   return outc / max(1.0 - dot(outc, LUMA), 2e-3) / uExposure;
 }
