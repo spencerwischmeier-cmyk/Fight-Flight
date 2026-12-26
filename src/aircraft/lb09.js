@@ -19,9 +19,11 @@ const finUV = (z, s, flip, inner) => F.uvTail(z * SHEET, s * SHEET, flip, inner)
 // ---- the design
 const KEYS = [
   // z      w     yt     yb     yc     a    b
-  [-4.28, 0.02, -0.13, -0.17, -0.15, 1.9, 0.80],
-  [-4.18, 0.24, -0.03, -0.28, -0.15, 1.9, 0.90],
-  [-3.9, 0.44, 0.09, -0.38, -0.14, 1.9, 1.00],
+  [-4.28, 0.015, -0.135, -0.165, -0.15, 2.0, 0.60],
+  [-4.255, 0.10, -0.095, -0.205, -0.15, 2.0, 0.66],
+  [-4.18, 0.20, -0.04, -0.262, -0.149, 1.95, 0.78],
+  [-4.04, 0.325, 0.025, -0.325, -0.146, 1.9, 0.92],
+  [-3.8, 0.465, 0.105, -0.395, -0.14, 1.9, 1.02],
   [-3.45, 0.61, 0.20, -0.48, -0.13, 1.9, 1.08],
   [-2.8, 0.76, 0.31, -0.57, -0.11, 1.9, 1.10],
   [-2.1, 0.87, 0.40, -0.64, -0.09, 1.95, 1.10],
@@ -82,8 +84,8 @@ export function* steps({ far = false } = {}) {
     yield;
     const side = s > 0 ? 'R' : 'L', at = wingAt(s), n = WING_N(s);
     // the wing: inside the fold and outside it, two pieces with a finger's width between them
-    const inner = F.wingPanel({ sign: s, at, far, normal: n, spans: far ? [0.7, 1.1, FOLD] : [0.7, 0.9, 1.1, 1.5, FOLD - 0.008], cut: FLAP });
-    const outer = far ? null : F.wingPanel({ sign: s, at, far, normal: n, rootWall: true, wicks: 2, spans: [FOLD + 0.008, 2.4, ...tipSpans(TIP, 0.2)], cut: AILERON });
+    const inner = F.wingPanel({ sign: s, gap: 0.013, wick: 0.12, at, far, normal: n, spans: far ? [0.7, 1.1, FOLD] : [0.7, 0.9, 1.1, 1.5, FOLD - 0.008], cut: FLAP });
+    const outer = far ? null : F.wingPanel({ sign: s, gap: 0.013, wick: 0.12, at, far, normal: n, rootWall: true, wicks: 2, spans: [FOLD + 0.008, 2.4, ...tipSpans(TIP, 0.2)], cut: AILERON });
     skin.push(...inner.fixed, ...(outer?.fixed ?? F.wingPanel({ sign: s, at, far, normal: n, spans: [FOLD, TIP] }).fixed));
     if (inner.moving) { dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 26 * DEG, pitch: 7 * DEG, roll: -s * 9 * DEG, max: 34 * DEG });
