@@ -256,7 +256,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       path(g, pts);
       g.fillStyle = k === 'c' ? (t < 0.4 ? 'rgba(222,225,224,0.13)' : t < 0.8 ? 'rgba(30,36,44,0.15)' : 'rgba(150,146,112,0.13)') : `rgba(0,${t < 0.4 ? 72 : t < 0.8 ? 158 : 178},${t < 0.8 ? 138 : 60},0.6)`;
       g.fill();
-      if (k === 'c' && !wearOnly && !coatOnly) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,0.28)'; g.fill(); g.globalCompositeOperation = 'source-over'; }      // (and it is of the coat's other finish: SKIN in jet.js, `m` in paint-coats.js)
+      if (k === 'c' && !wearOnly && !coatOnly) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = scheme.coat ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0.28)'; g.fill(); g.globalCompositeOperation = 'source-over'; }      // (and it is of the coat's other finish: SKIN in jet.js, `m` in paint-coats.js. Less on a factory coat, whose layers may have cut 0.4 already: under a half is a hole from the pilot's seat)
     }
     line(g, k, pts, 0.018, true);
   };
