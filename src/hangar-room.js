@@ -54,6 +54,13 @@ void main() {
     conc *= 1.0 - 0.55 * smoothstep(0.75, 0.2, y) * (0.4 + big);                       // (scuffed and splashed near the floor)
     alb = mix(alb * (1.0 - 0.35 * exp(-(y - 2.32) * 1.4) * step(2.32, y)), conc, plinth);
     alb *= 1.0 - 0.4 * smoothstep(0.045, 0.0, abs(y - 2.36));
+    // his number, stencilled four metres tall on the wall behind the tail and the wall without windows, and worn with the wall
+    if (y > 3.2 && y < 7.9 && (vN.z < -0.5 || vN.x < -0.5)) {
+      vec2 q = vec2(vN.z < -0.5 ? -15.5 - vAt.x : vAt.z - 10.5, y - 5.55) * 0.69, a = abs(q + vec2(1.15, 0.0)), b = q - vec2(1.15, 0.0); float pq = 0.7 * edge + 0.01;
+      float o = max(max(a.x - 0.85, a.y - 1.5) + 0.25 * max(a.x + a.y - 1.95, 0.0), -max(a.x - 0.40, a.y - 1.05)), v7 = min(max(abs(b.x) - 0.85, abs(b.y - 1.275) - 0.225), max(abs(b.x - 0.16 - 0.36 * b.y) - 0.25, abs(b.y) - 1.5));
+      float cut = max(smoothstep(0.05, 0.05 + pq, a.x), step(0.0, -o - 9.0)); float ink = smoothstep(pq, -pq, min(o + 9.0 * (1.0 - cut), v7));
+      alb = mix(alb, vec3(0.045, 0.060, 0.070) * (0.6 + 1.6 * fine), 0.82 * ink * smoothstep(0.06, 0.16, fine + 0.3 * mid));
+    }
   } else if (kind < 2.5) alb = vec3(grey) * vec3(0.92, 0.95, 1.0) * (0.62 + 0.9 * big) * (0.8 + 0.7 * mid);
   else alb = mix(vec3(grey), s, 0.6) * vec3(0.70, 0.86, 0.98) * (0.55 + 1.1 * mid) * (1.0 - 0.45 * exp(-m.y * 1.1));
   vec3 c = alb * (lamplight(l) + firelight(vAt, vN));
