@@ -130,10 +130,26 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // half the main seams runs a flat band of sealing tape, a shade lighter and smoother than the paint.
   // The height sheet carries a second thing, the FINISH: green over red is worn or bare metal, under it is grime (a
   // plain grey is neither). normalFromHeight puts it in the normal map's third number, which was going to waste.
+  // What hands, rags and rain leave beside a seam (round 19): soft smudges a hand to a forearm wide, drawn along it, dark ones and rubbed pale ones, thick
+  // here and missing there. Before, a band 12 cm wide with a ruled edge. Of its own dice (`D`), so that the other two sheets stay in step.
+  const soil = (g, pts, close, much) => {
+    const D = mulberry32(Math.round(much * 9973) + Math.abs(Math.round(pts[0][0] * 531 + pts[0][1] * 773)));
+    for (let i = 0; i < pts.length - (close ? 0 : 1); i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); if (!(L > 0.12)) continue;
+      const turn = Math.atan2(dz, dx);
+      for (let t = D() * 0.4; t < L; t += 0.18 + D() * 0.6) {
+        const a = D(), pale = D() < 0.24, w = 0.12 + 0.34 * D(), h = 0.035 + 0.09 * D() * D() * 2, side = (D() - 0.5) * 0.06; if (a < 0.3) continue;
+        g.save(); g.translate(p[0] + dx * t / L, p[1] + dz * t / L); g.rotate(turn + (D() - 0.5) * 0.16); g.globalAlpha = Math.min(1, much * (pale ? 0.10 : 0.17) * (a - 0.15));
+        g.drawImage(sprite('stain', pale ? '214,212,204' : D() < 0.75 ? '20,20,21' : '52,40,30'), -w, side - h, w * 2, h * 2); g.restore();
+      }
+    }
+    g.globalAlpha = 1;
+  };
   let rivets = false, seamsOf = [];          // (seamsOf: the seams of the region being drawn on the roughness sheet, for `film`)
   const line = (g, k, pts, w = 0.022, close = false) => {
     g.lineJoin = 'miter'; g.lineCap = 'butt';
     const R = mulberry32(Math.abs(Math.round(pts[0][0] * 317 + pts[0][1] * 1031 + pts[pts.length - 1][0] * 71 + pts.length * 13)) + 1), f = 0.5 + 0.75 * R(), kind = R();
+    const fv = (f - 0.5) / 0.75, seen = 0.22 + 0.22 * fv + 0.72 * fv * fv * fv;      // (round 19: how plainly this seam shows. Most are hardly there, one in five is dark: from 8 m all of them were one even black pen line)
     const main = w >= 0.02;                         // a main seam; the rest (hatches, ribs) are fainter still
     if (rivets) {
       if (k !== 'b' || w < 0.016 || tiled) return;
@@ -147,24 +163,24 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       return;
     }
     const again = [0.15 + R() * 0.9, 0.3 + R() * 1.6, 0.1 + R() * 0.5, 0.2 + R() * 0.9], off = R() * 3;
-    const twice = () => { g.setLineDash(again); g.lineDashOffset = off; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; };
+    const twice = (k = 1) => { g.setLineDash(k === 1 ? again : again.map(v => v * k)); g.lineDashOffset = off; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; };
     // three kinds of joint: taped over (a flat pale band), filled with sealant (a band of another grey, hardly a line in it), and an open gap
     const tape = main && !thin && !plates && kind < 0.3, filled = main && !thin && !plates && (tiled ? !tape : kind >= 0.3 && kind < 0.68), dirt = tape ? 0.5 : filled ? 0.45 : 1;
     if (k === 'c') {
       if (tape || filled) { path(g, pts, close); g.strokeStyle = tape ? 'rgba(226,231,235,0.085)' : off < 1.5 ? 'rgba(20,24,30,0.13)' : 'rgba(196,192,176,0.10)'; g.lineWidth = tape ? 0.085 : 0.038 + 0.02 * kind; g.stroke(); }
-      path(g, pts, close); g.strokeStyle = `rgba(14,16,19,${main ? 0.045 : 0.022})`; g.lineWidth = w * 5; g.globalAlpha = dirt; twice();
-      g.strokeStyle = LINE.c; g.lineWidth = PX * (plates || hot ? 1.5 : 1);
-      g.globalAlpha = (main ? 0.30 : 0.19) * f * dirt; g.stroke(); g.globalAlpha = (main ? 0.34 : 0.2) * dirt; twice(); g.globalAlpha = 1;
+      soil(g, pts, close, (main ? 1 : 0.6) * (0.5 + 0.6 * seen));
+      path(g, pts, close); g.strokeStyle = LINE.c; g.lineWidth = PX * (plates || hot ? 1.4 : 0.9);
+      g.globalAlpha = (main ? 0.24 : 0.16) * (0.3 + 0.7 * seen) * dirt; g.stroke(); g.globalAlpha = (main ? 0.40 : 0.24) * seen * dirt; twice(); g.globalAlpha = (main ? 0.30 : 0.16) * seen * dirt; twice(0.31); g.globalAlpha = 1;
       if (main || w >= 0.014) seamsOf.push([pts, close, (main ? 1 : 0.6) * f]);
     } else if (k === 'o') {
       if (main || w >= 0.014) seamsOf.push([pts, close, (main ? 1 : 0.6) * f]);
       if (main) { g.globalAlpha = tape ? 0.5 : filled ? 0.55 : 0.3; path(g, pts, close); g.strokeStyle = tape ? 'rgb(0,84,120)' : filled ? 'rgb(0,74,60)' : LINE.o; g.lineWidth = tape ? 0.085 : filled ? 0.045 : PX * 2.2; g.stroke(); g.globalAlpha = 1; }
     } else {
       // (a gap of three millimetres is no trench: the light should find it only at a slant)
-      const deep = Math.round((main ? (plates || hot ? 30 : 21) : 11) * f * dirt), a = 128 - deep;
+      const deep = Math.round((main ? (plates || hot ? 30 : 19) : 10) * (0.45 + 0.55 * f) * dirt), a = 128 - deep, foul = (0.25 + 0.75 * seen) * dirt;
       if (thin && main) { g.save(); g.translate(0.004, -0.011); path(g, pts, close); g.strokeStyle = 'rgb(138,136,138)'; g.lineWidth = 0.02; g.stroke(); g.restore(); }      // (a lapped sheet: one edge lies on the next)
-      path(g, pts, close); g.strokeStyle = `rgb(${a},${Math.max(0, Math.round(a - (main ? 46 : 22) * dirt))},${a})`; g.lineWidth = PX * (hot ? 2.6 : plates ? 2 : 1.2); g.stroke();
-      g.strokeStyle = `rgb(${a - (main ? 9 : 5)},${Math.max(0, Math.round(a - (main ? 78 : 42) * dirt))},${a})`; twice();
+      path(g, pts, close); g.strokeStyle = `rgb(${a},${Math.max(0, Math.round(a - (main ? 38 : 20) * foul))},${a})`; g.lineWidth = PX * (hot ? 2.6 : plates ? 2 : 1.2); g.stroke();
+      g.strokeStyle = `rgb(${a - (main ? 9 : 5)},${Math.max(0, Math.round(a - (main ? 80 : 44) * foul))},${a})`; twice();
     }
   };
   // Where oil creeps out of the seams and is drawn back by the air: streaks in the RED of the roughness sheet, which three.js
@@ -677,10 +693,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         g.globalAlpha = 1;
       }
       // what the wheels throw up and their wells let go: pale runway dust in a fan behind each tyre, thin red-brown hydraulic oil from the well
-      const W = mulberry32(57);
+      const W = mulberry32(57), nosewheel = Math.min(...(P.gear ?? []).map(q => q[1]));
       if (!isTop) for (const [gx, gz] of P.gear ?? []) {
         for (let i = 0; i < 11; i++) { const x = (W() - 0.5) * 0.7; streak(g, gx + x, gz + 0.25 + W() * 0.7, 1.3 + W() * 2.6, 0.05 + W() * 0.17, i % 3 ? '128,119,104' : '14,13,13', i % 3 ? 0.15 : 0.13, x * 0.9); }
         for (let i = 0; i < 3; i++) streak(g, gx + (W() - 0.5) * 0.8, gz - 0.5 + W() * 1.1, 0.9 + W() * 1.7, 0.02 + W() * 0.03, '46,20,12', 0.42);
+        if (gz > nosewheel + 1) for (let i = 0; i < 9; i++) { const w = 0.10 + 0.22 * W(), h = w * (1.2 + W()); g.globalAlpha = 0.10 + 0.12 * W(); g.drawImage(sprite('stain', i % 3 ? '38,31,27' : '70,52,40'), gx + (W() - 0.5) * 0.7 - w, gz - 0.35 + W() * 0.9 - h, w * 2, h * 2); g.globalAlpha = 1; }      // (round 19: what the brakes grind off, brown-black, on the doors beside the main wheels; a nose wheel has none)
       }
       // soot: a smudge round each jet pipe and streaks trailing back from it, and a long stain behind the gun
       for (const [ex, ez] of P.soot) {
@@ -692,6 +709,10 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
       if (P.gun && isTop === !(P.gun[2] < 0)) {              // (on the view the skin there is painted from: gunPlan in jet-mount.js)
         const [gx, gz] = P.gun, f = Math.abs(P.gun[2] ?? 1), d = gx < 0 ? -f : f;
+        // (round 19: the muzzle's own plate has been hot a hundred times: straw outside, brown, blue at the hole; the paint round it is gone in flecks)
+        for (const [r, col, a] of [[0.34, '150,128,92', 0.30], [0.23, '104,76,62', 0.34], [0.15, '62,68,92', 0.42]]) { g.globalAlpha = a; g.drawImage(sprite('stain', col), gx - r * f, gz - r * 0.7, r * 2 * f, r * 2.6); }
+        for (let i = 0; i < 16; i++) { const w = i * 2.4, r = 0.13 + 0.17 * ((i * 0.618) % 1), e = 0.006 + 0.012 * ((i * 0.377) % 1); g.globalAlpha = 0.5; g.fillStyle = i % 3 ? 'rgb(150,150,146)' : 'rgb(112,110,90)'; g.fillRect(gx + Math.cos(w) * r * f, gz + 0.1 + Math.sin(w) * r, e * f, e * 2.2); }
+        g.globalAlpha = 1;
         streak(g, gx, gz + 0.1, 2.9, 0.34 * f, '9,9,10', 0.24, d * 0.16); streak(g, gx, gz + 0.1, 1.6, 0.14 * f, '6,6,7', 0.42, d * 0.05);
         for (let i = 0; i < 5; i++) streak(g, gx + (Q() - 0.5) * 0.24 * f, gz + 0.2 + Q() * 0.5, 1 + Q() * 2.2, 0.03 * f, '6,6,7', 0.2, d * 0.1);
         g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06 * f; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
@@ -811,17 +832,30 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // sheet's own). Paint is filtered as it shrinks and a real slit is not: that broke into black and white dashes. Close to, a hollow and a hard core.
   if (P.gaps) for (const L of layers) run(() => safe('the hinge lines', () => {
     const g = L.g, n = L.n, R = mulberry32(77); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round'; g.lineCap = 'butt';
+    // (round 19) what comes out of a louvre is hot and a little oily: brown threads aft of each, longer the more of them stand in a row; a paler rim where it has baked the paint
+    if (L.k === 'c') for (const q of P.gaps) if (q.kind === 'slat' && q.uv[0][1] < 0.75) {
+      const xs = q.uv.map(p => p[0] * n), x0 = Math.min(...xs), wide = Math.max(...xs) - x0, y = Math.max(...q.uv.map(p => p[1])) * n, m = n / 28.6; if (wide < 0.04 * m) continue;
+      for (let i = 0; i < 3; i++) { const t = R(), w = wide * (0.25 + 0.5 * R()), len = (0.35 + 1.5 * R() * R()) * m; g.globalAlpha = 0.10 + 0.13 * R(); g.drawImage(sprite('run' + Math.floor(t * 3.99), i ? '26,21,17' : '74,54,36'), x0 + wide * t - w / 2, y - 1, w, len); }
+      g.globalAlpha = 0.10; g.drawImage(sprite('stain', '150,136,112'), x0 - 0.1 * m, y - 0.1 * m, wide + 0.2 * m, 0.34 * m); g.globalAlpha = 1;
+    }
     for (const q of P.gaps) {
       const a = q.uv[0], slat = q.kind === 'slat', w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
       if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.24)'); draw(w * 0.9, 'rgba(8,9,10,0.70)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
       else if (L.k === 'c') {
         // (round 18) in a photograph such a gap is a thin line that comes and goes: dark where dirt sits in it, hardly there where the light looks in. One black line
         // from end to end read as drawn with a marker. So: a faint even line, and over it lengths of a darker one, no two alike.
-        draw(w * 3.4, `rgba(20,19,18,${(0.05 + 0.05 * v).toFixed(3)})`); draw(w * 1.5, 'rgba(16,17,19,0.17)'); draw(w * 0.8, `rgba(12,13,15,${(0.13 + 0.10 * v).toFixed(3)})`);
-        const m = n / (a[1] > 0.751 ? 17.5 : 28.6); for (const [wide, al, u] of [[0.9, 0.20, 0.7], [0.7, 0.17, 0.23]]) { g.setLineDash([(0.25 + R() * 0.9) * m * u, (0.12 + R() * 0.6) * m * u, (0.1 + R() * 0.4) * m * u, (0.2 + R() * 0.5) * m * u]); g.lineDashOffset = R() * m; draw(w * wide, `rgba(12,12,13,${al})`); } g.setLineDash([]);
+        // (round 19) A shut door or hatch (`edge`) has no gap one could see into: a hair, dark in places. All of them were too black and too even from 8 m still.
+        const m = n / (a[1] > 0.751 ? 17.5 : 28.6), door = q.kind === 'edge', k = (door ? 0.5 : 0.8) * (0.65 + 0.7 * v);
+        draw(w * 3.4, `rgba(20,19,18,${(0.045 * k).toFixed(3)})`); draw(w * (door ? 0.6 : 0.8), `rgba(14,15,17,${(0.26 * k).toFixed(3)})`);
+        for (const [wide, al, u] of [[1.5, 0.12, 0.8], [0.75, 0.30, 0.55], [0.6, 0.24, 0.17]]) { g.setLineDash([(0.12 + R() * 0.7) * m * u, (0.2 + R() * 0.8) * m * u, (0.06 + R() * 0.3) * m * u, (0.3 + R() * 0.6) * m * u]); g.lineDashOffset = R() * m; draw(w * wide * (door ? 0.8 : 1), `rgba(12,12,13,${(al * k).toFixed(3)})`); } g.setLineDash([]);
       }
       else if (L.k === 'o') draw(w * 1.6, 'rgba(0,196,36,0.8)');
-      else { draw(w * 2.2, 'rgb(120,114,120)'); draw(w * 0.9, 'rgb(98,64,98)'); }
+      else if (slat) { draw(w * 2.2, 'rgb(120,114,120)'); draw(w * 0.9, 'rgb(98,64,98)'); }
+      else {
+        const m = n / (a[1] > 0.751 ? 17.5 : 28.6), door = q.kind === 'edge';
+        draw(w * (door ? 1.4 : 2), door ? 'rgb(122,118,122)' : 'rgb(121,115,121)'); draw(w * (door ? 0.7 : 0.9), door ? 'rgb(110,100,110)' : 'rgb(102,84,102)');
+        g.setLineDash([(0.1 + R() * 0.5) * m, (0.15 + R() * 0.8) * m, (0.05 + R() * 0.25) * m, (0.2 + R() * 0.5) * m]); g.lineDashOffset = R() * m; draw(w * (door ? 0.7 : 0.9), door ? 'rgb(106,74,106)' : 'rgb(98,64,98)'); g.setLineDash([]);
+      }
     }
     g.restore();
   }));
