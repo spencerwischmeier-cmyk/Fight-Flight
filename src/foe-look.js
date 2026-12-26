@@ -26,7 +26,7 @@ export function badgeOf(geo) {
 
 // Two bars square across each wing near its tip: the other side's own way of telling its aircraft apart, a colour a kind (invented). half: the span's
 export const BARS = { fighter: [0.30, 0.055, 0.035], heavy: [0.52, 0.36, 0.09], ace: [0.62, 0.58, 0.50], drone: [0.55, 0.20, 0.03], jammer: [0.50, 0.44, 0.22] };
-const PIPED = ['fighter', 'ace', 'winged'];      // (whose tail ends in a jet pipe)
+const PIPED = ['fighter', 'ace'];      // (whose tail ends in a jet pipe)
 const halfOf = geo => { const P = geo.attributes.position; let h = 0; for (let i = 0; i < P.count; i++) h = Math.max(h, P.getX(i)); return h; };
 
 export function foeMaterial(far, badge, scar = [0, 0, 1, 99], bars = null, pipe = 1e4) {
