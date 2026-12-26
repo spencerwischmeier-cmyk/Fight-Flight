@@ -81,7 +81,7 @@ for n, fr in enumerate(S['frames']):
                     for j, i in enumerate(o['only']): got[i] = got.get(i, 0) + c[:, j].sum(); got[-1, i] = got.get((-1, i), 0) + c[:, 3].sum()
             print(f"HOT {ds[0]['name']} in view {n}: its dearest statements, a point it colours (a look counts as 30 sums)")
             top = sorted((i for i in got if isinstance(i, int)), key=lambda i: -got[i])
-            for i in top[:34]: l = R['list'][i]; print(f"HOT {got[i] / max(1, got[-1, i]):7.0f}  of {l['sums']:4.0f} sums {l['looks']} looks  {l['in']}: {l['text']}")
+            for i in top[:int(os.environ.get('HOT_SHOW', 34))]: l = R['list'][i]; print(f"HOT {got[i] / max(1, got[-1, i]):7.0f}  of {l['sums']:4.0f} sums {l['looks']} looks  {l['in']}: {l['text']}")
     gl.glDisable(0x8037)
     if gl.glGetError(): print('GL error')
     a = made['final']

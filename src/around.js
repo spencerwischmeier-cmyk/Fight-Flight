@@ -53,7 +53,7 @@ export const AROUND_LEAN = `
 // the open ground: drier on the spurs, wet and green in the gullies, stones washed down below the rock, the track that goes round the airfield
 export const AROUND_GROUND = `
   float ditch = 0.0;
-  if (uAround > 0.0) {
+  if (uAround > 0.0 && !onField) {
     float open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * uAround, wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
     alb = mix(alb, alb * vec3(0.52, 0.66, 0.55), 0.8 * wetHere * open1);
     alb = mix(alb, vec3(0.185, 0.150, 0.078) * (0.65 + 0.7 * fine) * (1.0 + 1.2 * tuft), 0.62 * dry * open1);

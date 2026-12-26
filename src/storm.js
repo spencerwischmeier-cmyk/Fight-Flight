@@ -4,7 +4,7 @@
 // under every other sky all it does is wet the glass in a cloud (_mist).
 //
 // What it costs while it is on: at most three draw calls (rain and drops 1, curtains 1, a bolt 1 for a third of a
-// second), about 1,600 triangles, no full-screen pass, no garbage. Above the rain clouds the rain is not drawn.
+// second), about 4,600 triangles, no full-screen pass, no garbage. Above the rain clouds the rain is not drawn.
 //
 // The thinking part (where a strike lands, how bright a flash is, the gusts) is plain numbers at the top, checked by
 // tools/scenerystormtest.node.mjs.
@@ -137,58 +137,63 @@ void main() {
   gl_FragColor = vec4(c, a);
 }`;
 
+// A curtain is a net of 16 by 4 pieces, not one square: its colour (the sky's own table), the air before it and its broadest folds change so slowly across it that they are worked out at the net's
+// knots, and a point of the picture takes two looks and some 80 sums, not five and 264. In a storm these veils lie over nearly half of the picture.
 const CURTAIN_VERT = /* glsl */`
 attribute vec4 aAt;              // x, z (the copy nearest the camera), how far it reaches (under 0: a piece of a front's wall, solid until one is almost in it), how solid (and 2 more: snow; 4 more: a shower under a fair sky)
-uniform float uLow;
-varying vec3 vWorld;
-varying vec4 vC;
-varying vec3 vWall;              // is this a piece of a front's wall; how far off it is, in reaches of 6 km; 1 is snow, 2 a shower under a fair sky
+uniform sampler2D uNoise, uSkyLut;
+uniform vec2 uSunAz;
+uniform vec3 uLight;
+uniform float uLow, uTime, uHazeB;
+varying vec4 vC;                 // across, up, how solid (with the air before it and the broad folds), and a number of its own
+varying vec3 vCol, vSort;        // its colour; is this a piece of a front's wall; one over how far up its foot thins out; over 0 a shower under a fair sky, how much of it the air lets through
+vec3 skyLut(vec3 d) {
+  float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
+  vec2 h = d.xz / max(length(d.xz), 1e-5);
+  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
+  return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb;
+}
 void main() {
   vec2 to = aAt.xy - cameraPosition.xz;
   float d = max(length(to), 1.0);
   vec2 side = vec2(-to.y, to.x) / d;
   float up = position.y * 0.5 + 0.5;
-  float fair = step(3.5, aAt.w), solid = aAt.w - 4.0 * fair, snow = step(1.5, solid);
+  float fair = step(3.5, aAt.w), solid = aAt.w - 4.0 * fair, snow = step(1.5, solid), wall = step(aAt.z, 0.0);
   // (far off it hangs before the deck's last miles, a little higher than the deck's foot: the line the deck ends in goes down into it)
   vec3 p = vec3(aAt.x, up * (uLow + 260.0 + 0.035 * d * (1.0 - fair)), aAt.y);
   p.xz += side * position.x * abs(aAt.z) * (aAt.z > 0.0 ? 1.0 + 0.6 * smoothstep(2500.0, 9000.0, d) : 1.0) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
-  vWorld = p; vWall = vec3(step(aAt.z, 0.0), d / 6000.0, fair > 0.5 ? 2.0 : snow);
   vC = vec4(position.x, up, (solid - 2.0 * snow) * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
-  gl_Position = vC.z > 0.004 ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
+  vSort = vec3(wall, 1.0 / mix(0.45, mix(0.55, 0.03, wall), min(d / 6000.0, 1.0)), fair); vCol = vec3(0.0);
+  if (vC.z <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  vec3 rd = p - cameraPosition; float dist = max(length(rd), 1.0); rd /= dist;
+  // dark against the pale horizon, and into the dark of the cloud it hangs from
+  vCol = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.38, wall), uLight * 0.24, smoothstep(0.0, 0.7, up));
+  // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
+  if (fair > 0.5) vCol = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.50, uLight * 0.36, 0.45 * up);
+  else if (snow > 0.5) { vCol = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; vC.z *= 0.85; }      // (snow is as pale as the sky it comes out of)
+  float broad = smoothstep(0.31, 0.65, textureLod(uNoise, vec2(vC.x * 0.21 + vC.w * 5.0 + up * 0.03, vC.w * 0.7 + uTime * 0.004), 3.0).g);
+  float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
+  float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
+  float air = exp(-uHazeB * dist * thick); vSort.z *= air;
+  vC.z *= mix(0.40 + 0.60 * broad, 0.66 + 0.34 * broad, wall) * air;
 }`;
 const CURTAIN_FRAG = /* glsl */`
-uniform sampler2D uNoise, uCloudTex, uSkyLut;
-uniform vec2 uVeilRes, uSunAz;
-uniform vec3 uLight;
-uniform float uTime, uLow, uHazeB;
-varying vec3 vWorld;
+uniform sampler2D uNoise, uCloudTex;
+uniform vec2 uVeilRes;
+uniform float uTime, uLow;
 varying vec4 vC;
-varying vec3 vWall;
-vec3 skyLut(vec3 d) {
-  float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
-  vec2 h = d.xz / max(length(d.xz), 1e-5);
-  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
-  return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
-}
+varying vec3 vCol, vSort;
 void main() {
   // long soft folds, hardly changing on the way down and drifting slowly; ragged at the sides, thin at the foot
   float folds = texture2D(uNoise, vec2(vC.x * 0.55 + vC.w * 7.0 + vC.y * 0.05, vC.y * 0.10 + uTime * 0.012 + vC.w)).r;
   float fine = texture2D(uNoise, vec2(vC.x * 2.6 + vC.w * 3.0 + vC.y * 0.12, vC.y * 0.16 + uTime * 0.05)).g;
-  float side = 1.0 - smoothstep(0.10, 1.0, abs(vC.x) + (folds - 0.5) * 0.7);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
-  float broad = texture2D(uNoise, vec2(vC.x * 0.21 + vC.w * 5.0 + vC.y * 0.03, vC.w * 0.7 + uTime * 0.004)).g;
-  float f = folds * 0.7 + fine * 0.3, a = vC.z * side * mix((0.40 + 0.60 * smoothstep(0.30, 0.66, broad)) * (0.72 + 0.28 * smoothstep(0.30, 0.70, f)), (0.66 + 0.34 * smoothstep(0.32, 0.64, broad)) * (0.84 + 0.16 * smoothstep(0.30, 0.72, f)), vWall.x) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(0.58, 1.0, vC.y));
-  a *= smoothstep(0.0, mix(0.45, mix(0.55, 0.03, vWall.x), min(vWall.y, 1.0)), vC.y);      // (close to, its foot goes over into the spray: no line on the water)
-  vec3 to = vWorld - cameraPosition;
-  float dist = length(to);
-  vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.38, vWall.x), uLight * 0.24, smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
-  // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
-  if (vWall.z > 1.5) { c = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.50, uLight * 0.36, 0.45 * vC.y); a = min(a * (0.9 + 0.9 * vC.y), 0.88); }
-  else if (vWall.z > 0.5) { c = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; a *= 0.85; }      // (snow is as pale as the sky it comes out of)
-  float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
-  float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  a *= exp(-uHazeB * dist * thick);
-  a *= mix(1.0, texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes).a, smoothstep(uLow, uLow + 40.0, cameraPosition.y));      // (from above, the clouds hide it)
-  gl_FragColor = vec4(c, a);
+  float side = 1.0 - smoothstep(0.10, 1.0, abs(vC.x) + folds * 0.7 - 0.35);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
+  float k = smoothstep(0.30, 0.70, folds * 0.7 + fine * 0.3), foot = min(vC.y * vSort.y, 1.0), a = vC.z * side * mix(0.72 + 0.28 * k, 0.84 + 0.16 * k, vSort.x) * (0.6 + 0.4 * vC.y) * (1.0 - smoothstep(0.58, 1.0, vC.y));
+  a *= foot * foot * (3.0 - 2.0 * foot);      // (close to, its foot goes over into the spray: no line on the water)
+  if (vSort.z > 0.0) a = min(a * (0.9 + 0.9 * vC.y), 0.88 * vSort.z);
+  if (cameraPosition.y > uLow) a *= mix(1.0, texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes).a, smoothstep(uLow, uLow + 40.0, cameraPosition.y));      // (from above, the clouds hide it)
+  gl_FragColor = vec4(vCol, a);
 }`;
 
 const BOLT = 46;                 // pieces of a bolt: the stroke itself and two branches
@@ -220,10 +225,13 @@ void main() {
   gl_FragColor = vec4(vec3(0.72, 0.82, 1.0) * uGlow * vW * hide * (1.0 - vX * vX), 1.0);
 }`;
 
-const quad = () => {
-  const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-  g.setIndex([0, 1, 2, 0, 2, 3]);
+// (a square from -1 to 1, or a net of so many pieces across and rows at these heights)
+const quad = (across = 1, rows = [-1, 1]) => {
+  const g = new THREE.InstancedBufferGeometry(), at = [], idx = [], n = across + 1;
+  for (const y of rows) for (let i = 0; i < n; i++) at.push(i / across * 2 - 1, y, 0);
+  for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < across; i++) { const a = j * n + i; idx.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(at), 3));
+  g.setIndex(idx);
   return g;
 };
 
@@ -259,7 +267,7 @@ export class Storm {
       uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uLight: light } }));
     this.drops.name = 'rain'; this.drops.renderOrder = 60;
 
-    g = quad(); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
+    g = quad(16, [-1, -0.6, -0.1, 0.4, 1]); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.at); g.instanceCount = 0;
     this.curtains = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: CURTAIN_VERT, fragmentShader: CURTAIN_FRAG, uniforms: {
       uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uHazeB: shared.uHazeB ?? { value: 4.6e-5 }, uLight: light, uLow: low } }));
