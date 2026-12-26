@@ -180,7 +180,7 @@ export function* steps({ far = false } = {}) {
     // the nose's own round tip: polished metal, with the pitot in the middle of it
     skin.push(K.pod({ x: 0, y: -0.225, rx: 0.045, ry: 0.04, n: 7, stations: [[-6.945, 0.05], [-6.925, 0.55], [-6.885, 0.92], [-6.8, 1]], uvTop: () => [0.605, 0.975], uvBottom: () => [0.605, 0.975] }));
     // the gun: a long low fairing under the left of the nose
-    skin.push(K.fairing({ x: -0.3, z0: -4.9, z1: -2.7, rx: 0.12, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom, n: 8, rows: 10 }));
+    skin.push(K.fairing({ x: -0.41, z0: -4.7, z1: -2.6, rx: 0.105, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom, n: 8, rows: 10 }));
     if (!plain) {
       // the engine's doors, two a side; scoops that cool the generator; the doors stand a finger's thickness proud
       for (const s of [1, -1]) for (const [z0, z1] of [[2.35, 3.4], [3.45, 4.75]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -80, a1: -52, proud: 0.013, bevel: 0.024, across: 2, along: 2, uv: uvBottom }));
@@ -195,7 +195,7 @@ export function* steps({ far = false } = {}) {
     // a heat-seeking eye ahead of the windscreen, a little to the right
     const ball = new THREE.SphereGeometry(0.072, 14, 9); ball.translate(0.13, topY(-5.86, 0.13) + 0.02, -5.86); dark.push(K.flat(ball));
     skin.push(K.fairing({ x: 0.13, z0: -5.86, z1: -5.42, rx: 0.078, ry: 0.058, skinY: topY, uv: uvTop, n: 8, rows: 6 }));
-    dark.push(K.pitot([0, -0.225, -6.93], 0.34), ...K.probes(BODY, [-6.12, -5.9]), ...K.muzzle({ x: -0.3, y: bottomY(-4.65, -0.3) - 0.028, z: -4.72, r: 0.03, skinY: bottomY, up: -1 }),
+    dark.push(K.pitot([0, -0.225, -6.93], 0.34), ...K.probes(BODY, [-6.12, -5.9]), ...K.muzzle({ x: -0.41, y: bottomY(-4.45, -0.41) - 0.026, z: -4.52, r: 0.03, skinY: bottomY, up: -1 }),
       aerial('shark', 2.75, topY), K.blade(0, low(-3.9), -3.9, -1), K.blade(0, low(0.4), 0.4, -1));
   }
 
@@ -214,7 +214,7 @@ export function* steps({ far = false } = {}) {
     flames: [[0, ENGINE_Y, EXIT - 0.12]], flameWide: PIPE.r0 / 0.66,
     wingtipR: [TIP_X, wingY(TIP_X), TE(TIP_X) - 0.25], wingtipL: [-TIP_X, wingY(TIP_X), TE(TIP_X) - 0.25],
     lights: { right: [TIP_X + 0.02, wingY(TIP_X), LE(TIP_X) + 0.75], left: [-TIP_X - 0.02, wingY(TIP_X), LE(TIP_X) + 0.75], tail: [FIN.x, wingY(FIN.x), 5.84], beacon: [0, topY(2.4, 0) + 0.05, 2.4] },
-    gun: [-0.3, bottomY(-4.8, -0.3) - 0.03, -4.85],
+    gun: [-0.41, bottomY(-4.6, -0.41) - 0.03, -4.65],
     rails: [1, -1].map(s => [s * 3.35, wingY(3.35) - 0.29 - 0.04 - 0.058, 2.55]).concat([1, -1].map(s => [s * 1.85, wingY(1.85) - 0.44 - 0.0, 1.2])),
   };
   const WING = [[1.1, LE(1.1)], [TIP_X, LE_OUT(TIP_X)], [TIP_X, TE(TIP_X)], [CRANK_X, TE(CRANK_X)], [1.1, TE(1.1)]];
@@ -244,8 +244,8 @@ export function* steps({ far = false } = {}) {
       { kind: 'titanium', on: 'both', pts: [[-0.75, TAIL_Z - 0.32], [0.75, TAIL_Z - 0.32], [0.75, SKIRT_Z + 0.02], [-0.75, SKIRT_Z + 0.02]], mirror: false },
       { kind: 'radome', on: 'fin', pts: [[4.86, FIN.h - 0.26], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [6.0, FIN.h - 0.26]] },
       { kind: 'walk', on: 'top', pts: [[1.12, 1.2], [1.34, 1.35], [1.34, 3.9], [1.12, 3.9]] },
-      { kind: 'steel', on: 'bottom', pts: [[-0.42, -5.3], [-0.18, -5.3], [-0.18, -4.45], [-0.42, -4.45]], mirror: false },
-      { kind: 'soot', on: 'bottom', pts: [[-0.46, -4.75], [-0.14, -4.75], [-0.1, -3.2], [-0.5, -3.2]], from: [-0.3, -4.8], mirror: false },
+      { kind: 'steel', on: 'bottom', pts: [[-0.52, -5.05], [-0.32, -5.05], [-0.32, -4.3], [-0.52, -4.3]], mirror: false },
+      { kind: 'soot', on: 'bottom', pts: [[-0.55, -4.55], [-0.28, -4.55], [-0.24, -3.2], [-0.62, -3.2]], from: [-0.41, -4.6], mirror: false },
     ],
     vents: [[0.63, -0.72, 'top', 0.26], [-0.63, -0.72, 'top', 0.26], [0.26, 5.05, 'top', 0.28], [-0.26, 5.05, 'top', 0.28], [0.36, 4.25, 'top', 0.15], [0, 2.3, 'bottom', 0.05], [0.42, 3.42, 'bottom', 0.06], [-0.42, 3.42, 'bottom', 0.06]],
   };

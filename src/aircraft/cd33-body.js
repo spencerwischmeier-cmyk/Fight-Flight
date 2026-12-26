@@ -42,16 +42,16 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   const flip = p => [sign * p[0], p[1], p[2]];
   // (at the lip roof and floor stop at the splitter plate; a hand further back they reach the body: that step is the wedge which
   // turns the slow air aside. On top the skin runs up the body in a hollow curve and lies down on it, looking the way it looks)
-  const laid = [], foot = p => {
-    let best = 9, a = 0; for (let d = 14; d < 96; d += 2) { const q = on(p[2], d * DEG), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < best) { best = l; a = d; } }
-    const far = clamp(best * 0.8, 0.05, 0.13), q0 = on(p[2], a * DEG); let e = a, q = q0; while (Math.hypot(q[0] - q0[0], q[1] - q0[1]) < far && e < 100) q = on(p[2], ++e * DEG);
+  const laid = [], under = [], foot = (p, way) => {
+    let best = 9, a = 0; for (let k = 14; k < 96; k += 2) { const d = way * k, q = on(p[2], d * DEG), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < best) { best = l; a = d; } }
+    const far = clamp(best * 0.8, 0.05, 0.13), q0 = on(p[2], a * DEG); let e = a, q = q0; while (Math.hypot(q[0] - q0[0], q[1] - q0[1]) < far && Math.abs(e) < 100) q = on(p[2], (e += way) * DEG);
     const m = K.bodyNormal(body, p[2], e * DEG), A = [q[0] + m[0] * 0.002, q[1] + m[1] * 0.002, p[2]];
     return { m, A, B: [lerp((A[0] + p[0]) / 2, q0[0], 0.42), lerp((A[1] + p[1]) / 2, q0[1], 0.42), p[2]] };
   };
   const inward = rows.map((row, r) => {
     const first = row[0], last = row[n]; if (r < 7) return [first, first, ...row, last, last].map(flip);
-    const y = last[1] + 0.05, f = foot(first); laid[r] = f.m;
-    return [f.A, f.B, ...row, [last[0] - 0.05, last[1] + 0.004, last[2]], [Math.min(last[0] - 0.03, sideX(body, last[2], y) - 0.03), y, last[2]]].map(flip);
+    const f = foot(first, 1), g = foot(last, -1); laid[r] = f.m; under[r] = g.m;
+    return [f.A, f.B, ...row, g.B, g.A].map(flip);
   });
   const mid = [sign * (M.x - M.w), M.y, (z + to) / 2];
   const uv = (x, y, zz) => (y > M.y ? uvTop : uvBottom)(x, zz), skin = K.surface((far ? inward.slice(3) : inward).reverse(), uv, null, mid, false, back.length);
@@ -59,7 +59,7 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   {
     const N = skin.attributes.normal, cols = n + 5, R = rows.length, turn = (i, m, w) => { const v = [lerp(N.getX(i), sign * m[0], w), lerp(N.getY(i), m[1], w), lerp(N.getZ(i), m[2], w)], l = Math.hypot(...v) || 1; N.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); };
     for (let c = 0; c < cols; c++) for (const [q, w] of [[0, 1], [1, 0.6], [2, 0.25]]) turn(q * cols + c, K.bodyNormal(body, lerp(to, z, q * 0.1), angle(clamp((c - 2) / n, 0, 1))), w);
-    for (let r = 7; r < R; r++) { turn((R - 1 - r) * cols, laid[r], 1); turn((R - 1 - r) * cols + 1, laid[r], 0.4); }
+    for (let r = 7; r < R; r++) { turn((R - 1 - r) * cols, laid[r], 1); turn((R - 1 - r) * cols + 1, laid[r], 0.4); turn((R - r) * cols - 1, under[r], 1); turn((R - r) * cols - 2, under[r], 0.4); }
   }
   // inside: a dark duct that bends inward to the engine and ends out of sight
   const m = far ? 6 : 20, ring = (dz, k, rise = 0) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m, p = q => Math.sign(q) * Math.abs(q) ** 0.3, x = M.x + p(Math.cos(a)) * M.w * k, y = M.y + p(Math.sin(a)) * M.h * k; return [sign * x, y + rise, z + dz + slant(x, y) * (dz < 0.6 ? 1 : 0.4)]; });
