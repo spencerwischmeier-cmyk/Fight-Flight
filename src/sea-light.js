@@ -114,8 +114,9 @@ export class SeaLight {
   water(out, light, own, amount, pale, dusk, gale) {
     const e = (0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z) * pale * amount, k = (1 - pale) * amount, day = 1 - dusk;
     const r = (light.x * k + e) * own.x * (1 + 0.50 * dusk), g = (light.y * k + e) * own.y * (1 + 0.02 * dusk), b = (light.z * k + e) * own.z * (1 - 0.16 * dusk);
+    const dull = day * (1 - gale) * (1 - ss(1.3, 1.9, own.z / own.y));          // (under a grey sky the light comes from everywhere and all of it gets in: grey-green, never black)
     const keep = Math.min(0.84, 0.54 - 0.02 * dusk + 0.30 * gale + 0.26 * day * (1 - ss(1.3, 1.9, own.z / own.y))), grey = (0.2126 * r + 0.7152 * g + 0.0722 * b) * (1 - keep);
-    out.set(r * keep + grey * (1.0 + 0.04 * day), g * keep + grey * (1.05 + 0.03 * day + 0.10 * gale), b * keep + grey * (1.25 + 0.15 * day - 0.30 * gale));
+    out.set(r * keep + grey * (1.0 + 0.04 * day), g * keep + grey * (1.05 + 0.03 * day + 0.10 * gale), b * keep + grey * (1.25 + 0.15 * day - 0.30 * gale)).multiplyScalar(1 + 1.1 * dull);
   }
 
   // The land as a list of blocks (x, z, half its width, height), from the islands' own heights: 256 m wide, 90 where things are small. Made in slices
