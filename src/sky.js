@@ -73,7 +73,7 @@ export const SKIES = {
     water: [0.012, 0.052, 0.074], glint: 1, sea: [0.55, 0], under: [0, 0, 0.5], damp: 0,
     cloudSun: 1.15, cloudAmb: 1.15, landSun: 1, landAmb: 1.1, env: 2.4,
     caps: [0.25, 0.8],
-    cloud: { kind: 'deck', lift: -1375, dense: 0.15, fill: 0.4, billow: 0.6, drift: 3, clear: 0.10, whole: 0.55, cover: 0.95, thick: [0.030, 0.044], shift: [0.59375, 0.109375] },
+    cloud: { kind: 'deck', lift: -1375, dense: 0.15, fill: 0.4, billow: 0.6, drift: 3, clear: 0.10, whole: 0.55, cover: 0.95, thick: [0.012, 0.054], shift: [0.59375, 0.109375], wakes: [[36200, 28400, 3000], [25350, 12750, 1700], [60480, 9980, 3000]] },
     lamps: 0.6,
   },
   // a high sun in clear air: blue sky, bright white cloud, deep blue water with glitter under the sun
@@ -87,7 +87,7 @@ export const SKIES = {
     cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
     // fair-weather heaps on one flat base, round-topped, in streets down the wind with clear lanes between: many small, a few big
     caps: [0.6, 0],
-    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, ragged: -0.3, billow: 1, streets: 0.10, congest: 0.9, drift: 9, clear: 0.68, whole: 0.99, cover: 0.95, thick: [0.05, 0.30] },
+    cloud: { kind: 'heaps', lift: 0, dense: 1, fill: 0.3, ragged: -0.3, billow: 1, drift: 9, thick: [0.06, 0.52] },
     lamps: 0,
   },
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
@@ -100,7 +100,7 @@ export const SKIES = {
     cloudSun: 3.2, cloudAmb: 0.38, landSun: 1, landAmb: 1.1, env: 2.6,
     // one low grey layer from horizon to horizon, heaped on top, with rifts in it
     caps: [0.95, 0.35],
-    cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.34, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.10, 0.25] },
+    cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.34, ragged: 0.045, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.10, 0.25] },
     lamps: 0.5,
   },
   // a high moon: stars, a dark sea with the moon's path across it, cloud tops silvered from above
