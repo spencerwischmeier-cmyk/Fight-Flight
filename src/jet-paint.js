@@ -260,8 +260,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const mottle = (g, k, R, n, x0, x1, z0, z1, along) => {
     if (k === 'b') return;
     for (let i = 0; i < n; i++) {
-      const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), r = 0.22 + R() * 1.3, a = R(), big = i % 9 === 0 ? 2.2 : 1, w = r * (along ? 0.7 : 1.7) * big, h = r * (along ? 1.7 : 0.7) * big;
-      g.globalAlpha = k === 'c' ? (a < 0.5 ? 0.05 : 0.062) : 0.15;
+      const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), r = 0.22 + R() * 1.3, a = R(), big = i % 9 === 0 ? 1.9 : 1, w = r * (along ? 0.7 : 1.7) * big, h = r * (along ? 1.7 : 0.7) * big;
+      if (along && Math.abs(x) - w * 0.8 > reach(z)) continue;      // (half of the sheet is nobody's skin)
+      g.globalAlpha = k === 'c' ? (a < 0.5 ? 0.055 : 0.068) : 0.17;
       g.drawImage(sprite('stain', k === 'c' ? (a < 0.5 ? '255,255,255' : '0,0,0') : a < 0.5 ? '0,60,138' : '0,196,120'), x - w, z - h, w * 2, h * 2);
     }
     g.globalAlpha = 1;
@@ -270,7 +271,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const shade = (g, k, pts, w, a, close = false) => {
     if (k !== 'c') return;
     g.lineJoin = 'round'; g.lineCap = 'round';
-    for (let m = 1; m > 0.1; m -= 0.13) { path(g, pts, close); g.strokeStyle = `rgba(6,7,9,${a * 0.42})`; g.lineWidth = w * m; g.stroke(); }
+    for (let m = 1; m > 0.1; m -= 0.2) { path(g, pts, close); g.strokeStyle = `rgba(6,7,9,${a * 0.6})`; g.lineWidth = w * m; g.stroke(); }
     g.lineCap = 'butt'; g.lineJoin = 'miter';
   };
   // a leading edge: the paint worn thin in places, and chipped through to the metal in smaller ones
@@ -396,6 +397,10 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const stabEdge = P.STAB ? [P.STAB[0], P.STAB[1], P.STAB[2], P.STAB[3]] : null;      // (null: no tailplane)
   const ribs = [0.22, 0.44, 0.63, 0.82].map(t => P.WING[0][0] + (P.WING[1][0] - P.WING[0][0]) * t);      // where the wing's panels meet, out along the span
 
+  // how far out there is any skin at all, by z: stains are not painted where nobody sees them (with room to spare for pods and booms)
+  const far = new Float32Array(48), reach = z => far[Math.max(0, Math.min(47, Math.round((z + 11.5) * 2)))];
+  { const out = (x, z) => { for (let i = Math.round((z + 11.5) * 2), d = -1; d < 2; d++) if (i + d >= 0 && i + d < 48) far[i + d] = Math.max(far[i + d], Math.abs(x) + 0.7); };
+    for (const pts of [outline, P.wingFull, P.STAB, ...P.wings.map(m => m.pts), ...P.zones.map(m => m.pts), ...P.more.map(m => m.pts)]) if (pts) pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; for (let t = 0; t <= 1; t += 0.04) out(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); }); }
   // is a point on the wing (either one)?
   const within = (x, z) => { x = Math.abs(x); let hit = false; for (let i = 0, W = P.WING, j = W.length - 1; i < W.length; j = i++) { const a = W[i], b = W[j]; if ((a[1] > z) !== (b[1] > z) && x < a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
   // the badge on one wing and the number on the other; and what stands on the fin (`at` turns the strip round, see `fin`)
@@ -536,7 +541,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
     }
     yield;
-    mottle(g, k, mulberry32(21 + side + (k === 'o' ? 7 : 0)), 330, -7, 7, -10.5, 10.5, true);
+    mottle(g, k, mulberry32(21 + side + (k === 'o' ? 7 : 0)), 210, -7, 7, -10.5, 10.5, true);
     // darker panels set into the wings and tailplanes, lighter edging round everything
     for (const { s, W, full, ST, ribs: rib, main } of wings) {
       // (the darker middle of a wing ends where its panels do: at the slat, the last rib and the flap's hinge)
@@ -642,7 +647,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       const R = mulberry32(91 + side);
       for (let i = 0; i < (isTop ? 8 : 20); i++) { const z = P.NOSE_Z + 2 + R() * (P.TAIL_Z - P.NOSE_Z - 4), x = (R() * 2 - 1) * (halfAt(z) + 1.2); streak(g, x, z, 0.5 + R() * 2.2, 0.04 + R() * 0.08, '34,26,18', isTop ? 0.12 : 0.26); }
       const Q = mulberry32(33 + side);
-      for (let i = 0; i < 90; i++) { const x = (Q() - 0.5) * 13.4, z = -9.5 + Q() * 18.5, len = 0.4 + Q() * Q() * 3; streak(g, x, z, len, 0.03 + Q() * 0.12, Q() < 0.7 ? '16,17,19' : '224,226,228', 0.04 + Q() * 0.06, (Q() - 0.5) * 0.06); }
+      for (let i = 0; i < 90; i++) { const x = (Q() - 0.5) * 13.4, z = -9.5 + Q() * 18.5, len = 0.4 + Q() * Q() * 3; if (Math.abs(x) < reach(z)) streak(g, x, z, len, 0.03 + Q() * 0.12, Q() < 0.7 ? '16,17,19' : '224,226,228', 0.04 + Q() * 0.06, (Q() - 0.5) * 0.06); }
       // places touched up by hand: a small patch each, square or brushed, from a tin that never quite matches
       for (let i = 0; i < (isTop ? 15 : 11); i++) {
         const z = P.NOSE_Z + 1.6 + Q() * (P.TAIL_Z - P.NOSE_Z - 2.4), x = (Q() * 2 - 1) * (halfAt(z) * 0.9 + (Q() < 0.4 ? 2.6 : 0)), w = 0.07 + 0.22 * Q() * Q(), h = 0.07 + 0.3 * Q() * Q(), t = Q(), col = t < 0.4 ? '216,220,222' : t < 0.8 ? '34,40,48' : '150,146,120';
@@ -753,7 +758,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (k === 'b') { rivets = true; try { seams(); } finally { rivets = false; } }
     { const R = mulberry32(11 + seed);
       inside(g, full, () => { for (const [a, b] of [[-0.5, 1.15], [1.15, 2.05], [2.05, 3.6]]) tone(g, k, R, [[3, a], [9.6, a], [9.6, b], [3, b]]); }); }
-    mottle(g, k, mulberry32(21 + seed + (k === 'o' ? 7 : 0)), 46, 3.6, 9, 0, 2.9, false);
+    mottle(g, k, mulberry32(21 + seed + (k === 'o' ? 7 : 0)), 28, 3.6, 9, 0, 2.9, false);
     { const h = offset(T[3], T[2], 1.0, c), at = (a, b, y) => [a[0] + (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) || 1), y], l0 = offset(T[0], T[1], 0.24, c); inside(g, full, () => fill(g, k, [at(l0[0], l0[1], 0.2), at(l0[0], l0[1], 2.05), at(h[0], h[1], 2.05), at(h[0], h[1], 0.2)], DARK, 0.55)); }
     band(g, k, full, [T[0], T[1], T[2], T[3]], 0.17, LIGHT);
     if (k === 'c') {      // the foot of the fin sits in the shade of the body
@@ -850,7 +855,7 @@ export function normalFromHeight(src, out = null, later = null) {
         const gx = h[a + r] + 2 * h[b + r] + h[c + r] - h[a + l] - 2 * h[b + l] - h[c + l];
         const gy = h[c + l] + 2 * h[c + x] + h[c + r] - h[a + l] - 2 * h[a + x] - h[a + r];
         const w = way[b + x], nx = -gx * K + T2 * c2x[x] * s2y[y] + LX[w], ny = -gy * K + T2 * s2x[x] * c2y[y] + LY[w];
-        const inv = 127.5 / Math.sqrt(nx * nx + ny * ny + 1), i = (row + x) * 4;
+        const q = nx * nx + ny * ny, inv = q < 0.01 ? 127.5 - 63.7 * q : 127.5 / Math.sqrt(q + 1), i = (row + x) * 4;
         o[i] = 127.5 + nx * inv; o[i + 1] = 127.5 + ny * inv; o[i + 2] = fin[b + x]; o[i + 3] = 255;
       }
     }
