@@ -42,7 +42,7 @@ function sampler(noise) {
 
 // A heap is about as broad as it is tall. Out of the noise alone came pillars with walls, which far off stood in the haze like tombstones, and lone specks as round as
 // balloons: so a top may only stand as high as there is cloud for about 2 km round it, and what stands all alone thins out to shreds. (Two sweeps of a sliding sum.)
-export function* settle(cov, top, N, nz, { tall = 0.86, lone = 0.14 } = {}) {
+export function* settle(cov, top, N, nz, { tall = 0.86, lone = 0.14, torn = 0.48, dome = 0 } = {}) {
   const M = N - 1, R = 7, side = 2 * R + 1, a = new Float32Array(N * N), b = new Float32Array(N * N);
   for (let turn = 0, from = cov; turn < 2; turn++, from = a) {
     for (let y = 0; y < N; rest(y) && (yield), y++) { const r = y * N; let sum = 0; for (let k = -R; k <= R; k++) sum += from[r + (k & M)]; for (let x = 0; x < N; x++) { b[r + x] = sum / side; sum += from[r + ((x + R + 1) & M)] - from[r + ((x - R) & M)]; } }
@@ -50,9 +50,9 @@ export function* settle(cov, top, N, nz, { tall = 0.86, lone = 0.14 } = {}) {
   }
   for (let i = 0; i < N * N; i++) {
     if (cov[i] <= 0) continue;
-    const s = a[i], x = i % N / N, y = Math.floor(i / N) / N, cap = 0.045 + tall * s * (0.55 + 0.9 * smooth(0.28, 0.72, nz(1, x * 4 + 0.6, y * 4 + 0.35) * 0.6 + nz(0, x * 13, y * 13 + 0.4) * 0.4)), t = top[i];      // (and unevenly, in shoulders: smooth domes were igloos)
+    const s = a[i], x = i % N / N, y = Math.floor(i / N) / N, cap = 0.045 + tall * s * (1 - dome * (1 - smooth(0.25, 0.85, s))) * (0.55 - 0.2 * dome + (0.9 + 0.7 * dome) * smooth(0.30, 0.70, nz(1, x * 4 + 0.6, y * 4 + 0.35) * 0.45 + nz(0, x * 13, y * 13 + 0.4) * 0.55)), t = top[i];      // (and unevenly, in shoulders: smooth domes were igloos. `dome`: the great ones low at their edges, or they had walls)
     top[i] = t < cap * 0.6 ? t : cap * (1 - 0.4 * Math.exp(-(t / cap - 0.6) / 0.4));      // (it bends over toward the cap instead of being cut off at it)
-    if (lone) cov[i] *= smooth(0.2 * lone, lone, s);
+    if (lone) cov[i] *= smooth(0.2 * lone, lone, s) * (1 - torn * (1 - smooth(lone, 0.46, s)));      // (`torn`: the small ones thinner, so that the noise bites through them: a small cloud is a rag, not an egg)
   }
 }
 
@@ -173,7 +173,7 @@ export function* cloudSteps(spec, dusk, noise) {
       }
     }
   }
-  if (spec.kind === 'few' || spec.kind === 'puffs') yield* settle(cov, top, N, sampler(noise), spec.kind === 'few' ? { tall: 1.35, lone: 0.16 } : {});
+  if (spec.kind === 'few' || spec.kind === 'puffs') yield* settle(cov, top, N, sampler(noise), spec.kind === 'few' ? { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 } : {});
   let any = 0;
   for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
   return { cov, top, N, data: yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003), share: any / (N * N) };
