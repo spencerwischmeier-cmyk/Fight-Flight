@@ -158,6 +158,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.275, 0.26), wall * smoothstep(1.5, 2.6, low) * (1.0 - smoothstep(2.8, 6.2, low)) * smoothstep(0.50, 0.66, e.r * 0.6 + b.r * 0.4) * 0.4);
               weather -= 0.4 * wall * (1.0 - smoothstep(0.6, 3.2, low));
             }
+            if (uSea > 0.5 && vFarWorld.y < 2.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.44, 0.45), min(0.8, 0.15 + 1.4 * smoothstep(0.40, 0.62, a.g)) * (1.0 - smoothstep(0.1, 0.35 + 1.5 * b.r * e.r + pm, vFarWorld.y - 0.8 * b.g)));          // (the wash against her, wherever the sea meets her: afloat, heeling, going under)
             // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
             if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;
               vec3 q = (vShip - uWound[i].xyz) / w; vec3 s = uSea > 0.5 ? vec3(q.x, q.y > 0.0 ? q.y * 0.45 : q.y, q.z) : vec3(q.xy, q.z > 0.0 ? q.z * 0.32 : q.z); float rag = (b.r - 0.5) * 1.5 + (g.g - 0.5) * 1.1, soot = 1.0 - smoothstep(0.7, 2.3, length(s) + rag * 0.7 + (e.g - 0.5) * 1.2), d = length(q) + rag, hole = 1.0 - smoothstep(0.62, 0.70 + pm, d), lip = (1.0 - smoothstep(0.75, 1.05 + pm, d)) * (1.0 - hole);

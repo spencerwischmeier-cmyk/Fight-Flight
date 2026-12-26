@@ -116,6 +116,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           }
           col *= vNook.x;
           // burnt: black where the fire is and up from there, paint gone brown at its edge
+          if (uShip > 0.5 && vFarWorld.y < 1.6) col = mix(col, vec3(0.40, 0.44, 0.45), min(0.8, 0.15 + 1.4 * smoothstep(0.40, 0.62, a.g)) * (1.0 - smoothstep(0.1, 0.25 + 1.3 * b.r * a.r + px, vFarWorld.y - 0.7 * b.g)));          // (the wash against her, wherever the sea meets her)
           if (vHurt.x > 0.01 && uShip > 0.5) { float d = length((vBody - vec3(0.0, 9.0, 6.0)) * vec3(0.4, y > 9.0 ? 0.28 : 0.9, 0.045)) + (a.r - 0.5) * 5.4 + (b.g - 0.5) * 2.2, k = 1.0 - smoothstep(vHurt.x * 4.4 - 1.5, vHurt.x * 4.4, d); col = mix(col * mix(vec3(1.0), vec3(0.72, 0.58, 0.46), smoothstep(0.0, 0.4, k)), vec3(0.012, 0.011, 0.010), smoothstep(0.25, 0.9, k)); glass *= 1.0 - k; sheen = mix(sheen, 0.15, k); }
           // a site that has burnt: blackest in the middle, thrown outward in streaks, pale ash on top of it; the net gone but for rags
           if (vHurt.x > 0.01 && uShip < 0.5) {
