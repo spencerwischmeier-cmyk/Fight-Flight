@@ -491,7 +491,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float many = mix(1.0, 6.0, smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g));
     vec2 c1 = floor(P * exp2(-e0 - 1.0));
     float f0 = abs(2.0 * fract(dice(c0) + uTime * 0.55) - 1.0), f1 = abs(2.0 * fract(dice(c1) + uTime * 0.55) - 1.0);
-    glit *= many * mix(pow(f0, many - 1.0), pow(f1, many - 1.0), e - e0);
+    glit = min(glit * many * mix(pow(f0, many - 1.0), pow(f1, many - 1.0), e - e0), 90.0);
   }
   vec3 spec = uSunE * sunVis * glit;
 
@@ -507,8 +507,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // where it leaves past the edge; and not where the water is no mirror, close under the eye)
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.07 && ahead > 0.1) {
-    vec2 at = vec2(dot(R, uCamRight) / dot(uCamRight, uCamRight), dot(R, uCamUp) / dot(uCamUp, uCamUp)) / ahead + sd * (vec2(dice(c0 + 17.0), dice(c0 + 71.0)) - 0.5) * vec2(2.0, 1.1), rim = 1.0 - smoothstep(0.72, 1.0, abs(at));
-    float edge = 0.68 * rim.x * rim.y * smoothstep(0.07, 0.16, Fs);          // (each small patch looks its own way, as far as the water is rough)
+    vec2 at = vec2(dot(R, uCamRight) / dot(uCamRight, uCamRight), dot(R, uCamUp) / dot(uCamUp, uCamUp)) / ahead + sd * (vec2(dice(c0 + 17.0), dice(c0 + 71.0)) - 0.5) * vec2(1.6, 0.35), rim = 1.0 - smoothstep(0.72, 1.0, abs(at));
+    float edge = 0.55 * rim.x * rim.y * smoothstep(0.07, 0.16, Fs);          // (each small patch looks its own way, as far as the water is rough)
     if (edge > 0.0) { vec4 c = textureLod(uClouds, at * 0.5 + 0.5, 0.0); skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
   }
 
