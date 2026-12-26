@@ -215,11 +215,15 @@ function finish(parts, scale = 1, dress = false) {
   if (dress) {
     const sk = new Float32Array(nv * 4), nk = new Float32Array(nv * 2); let o = 0;
     for (const P of parts) { const n = P.p.length / 3; for (let k = 0; k < n; k++, o++) { for (let q = 0; q < 4; q++) sk[o * 4 + q] = P.s[k * 5 + q]; sk[o * 4 + 3] += 8 * (P.store ?? 0); nk[o * 2 + 1] = P.s[k * 5 + 4]; } }
-    const open = crevices(pos, g.attributes.normal.array, idx); for (let k = 0; k < nv; k++) nk[k * 2] = open[k];
-    g.setAttribute('aSkin', new THREE.BufferAttribute(sk, 4)); g.setAttribute('aNook', new THREE.BufferAttribute(nk, 2));
+    for (let k = 0; k < nv; k++) nk[k * 2] = 1;          // (all open until somebody has had the time to look: `dimNook`)
+    g.setAttribute('aSkin', new THREE.BufferAttribute(sk, 4)); g.setAttribute('aNook', new THREE.BufferAttribute(nk, 2)); g.userData.nook = true;
   }
   g.computeBoundingSphere();
   return g;
+}
+// The dark crevices of a close shape: about four milliseconds each, so not all at once as the game starts (src/foe-look.js does one a frame).
+export function dimNook(g) {
+  g.userData.nook = false; const N = g.attributes.aNook, open = crevices(g.attributes.position.array, g.attributes.normal.array, g.index.array); for (let k = 0; k < open.length; k++) N.array[k * 2] = open[k]; N.needsUpdate = true;
 }
 export const UV_SPAN = 64;          // uv = 0.5 + (x, z) / 64 m: every kind fits the one sheet at the same scale
 const vec = (p, s = 1) => new THREE.Vector3(p[0] * s, p[1] * s, p[2] * s);
@@ -510,7 +514,7 @@ function lifter(far) {
     parts.push(hull(far ? full([[-2.2, 0.75, 0.75, 0.7, 1.75], [2.6, 0.5, 0.5, 0.5, 1.8]]) : rowsOf([[-2.6, 0.6, 0.6, 0.6, 1.7, 2.4], [-1.4, 0.85, 0.85, 0.8, 1.7, 2.6], [1.4, 0.8, 0.85, 0.75, 1.7, 2.6], [3.0, 0.45, 0.45, 0.45, 1.8]], false, 2), far ? 5 : 14, body, far, { x: s * 8.3, mouth: 0.7, nozzle: 0.7, bands: [[-99, C.trim], [-1.4, body], [2.2, METAL]] }));
     parts.push(hull(full([[-0.6, 0.5, 1.1, 0.7, 2.3], [0.6, 0.5, 1.1, 0.7, 2.3]]), far ? 5 : 10, C.trim, true, { x: s * 8.3 }));
     parts.push(panel([0.4, 1.5], 62, [[0, 7.6, 10.8, 0.4], [3.9, 9.4, 11.4, 0.2]], C.top, C.bot, far, s));
-    if (!far) { for (const z of [-5.4, 2.6]) parts.push(hull(full([[z - 0.6, 0.1, 0.3, 0.3, -2.05], [z, 0.2, 0.55, 0.55, -2.05], [z + 0.6, 0.1, 0.3, 0.3, -2.05]]), 10, DARK, false, { x: s * 1.55 }));
+    if (!far) { for (const z of [-5.4, 2.6]) parts.push(panel([1.5, -1.45], -90, [[0, z - 0.12, z + 0.12, 0.12], [0.62, z - 0.1, z + 0.1, 0.1]], C.trim, C.trim, true, s), hull(full([[z - 0.6, 0.1, 0.3, 0.3, -2.05], [z, 0.2, 0.55, 0.55, -2.05], [z + 0.6, 0.1, 0.3, 0.3, -2.05]]), 10, DARK, false, { x: s * 1.55 }));
       for (let k = 0; k < 5; k++) parts.push(hull(full([[-3.6 + k * 1.5, 0.2, 0.24, 0.24, 0.35], [-3.0 + k * 1.5, 0.2, 0.24, 0.24, 0.35]]), 8, C.glass, true, { x: s * 1.63 })); }
   }
   return { parts, scale: 1, anchors: { nozzles: [vec([8.3, 1.8, 3.0]), vec([-8.3, 1.8, 3.0])], nozzleRadius: 0.22, wingtips: [vec([9.2, 1.7, 0]), vec([-9.2, 1.7, 0])], finTop: vec([0, 4.6, 11.0]) } };

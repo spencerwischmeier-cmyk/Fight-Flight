@@ -6,7 +6,11 @@ import * as THREE from 'three';
 import { game } from '../src/game.js';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
+import { wantShape } from '../src/aircraft/shapes.js';
 import { gradeFor } from '../src/grade.js';
+
+// (SHAPES=gw34,cd33: the player's aircraft that friends or aces in the picture fly)
+for (const id of (process.env.SHAPES ?? '').split(',').filter(Boolean)) await wantShape(id);
 
 const VERT = `#include <common>
 attribute vec4 color; varying vec4 vTinted; varying vec3 vN; varying vec3 vW;
@@ -14,7 +18,8 @@ attribute vec4 color; varying vec4 vTinted; varying vec3 vN; varying vec3 vW;
 attribute vec3 instanceColor;
 #endif
 void main() {
-  vec3 n = normal; vTinted = color;
+  #include <beginnormal_vertex>
+  vec3 n = objectNormal; vTinted = color;
   #include <begin_vertex>
   vec4 p = vec4(transformed, 1.0);
   #ifdef USE_INSTANCING
@@ -44,7 +49,7 @@ void main() {
   gl_FragColor = vec4(col + totalEmissiveRadiance, diffuseColor.a);
   #include <dithering_fragment>
 }`;
-const REST = { common: '', begin_vertex: 'vec3 transformed = position;', project_vertex: '', color_fragment: '', roughnessmap_fragment: '', normal_fragment_maps: '', emissivemap_fragment: '', dithering_fragment: '' };
+const REST = { common: '', beginnormal_vertex: 'vec3 objectNormal = normal;', begin_vertex: 'vec3 transformed = position;', project_vertex: '', color_fragment: '', roughnessmap_fragment: '', normal_fragment_maps: '', emissivemap_fragment: '', dithering_fragment: '' };
 let fight = null, put = null; const light = { uSunTo: { value: new THREE.Vector3() }, uSunIs: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uDown: { value: new THREE.Vector3() } }, gives = { value: new THREE.Vector2(1, 1) }, whole = { value: new THREE.Vector2(1, 1) };
 const known = new Map();
 function drawn(m) {

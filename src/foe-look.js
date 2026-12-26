@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
 import { PAINT_VERT_PARS, PAINT_VERT, PAINT_PARS, PAINT_COLOR, PAINT_ROUGH, PAINT_METAL, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
-import { enemyAnchors } from './enemy-shapes.js';
+import { enemyAnchors, dimNook } from './enemy-shapes.js';
 
 // Where the badge goes on a shape: a little over half way out along the wing, in the middle of what is wing there.
 export function badgeOf(geo) {
@@ -41,7 +41,7 @@ export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', 
       .replace('#include <color_fragment>', `#include <color_fragment>
         // (glass and bare metal are known by their paint, which nothing else has)
         glassy = 1.0 - smoothstep(0.004, 0.012, min(distance(vPaint, vec3(0.07, 0.055, 0.03)), distance(vPaint, vec3(0.035, 0.05, 0.055))));
-        bare = (1.0 - smoothstep(0.02, 0.05, distance(vPaint, vec3(0.13, 0.125, 0.12)))) * (1.0 - glassy);
+        bare = (1.0 - smoothstep(0.006, 0.012, distance(vPaint, vec3(0.13, 0.125, 0.12)))) * (1.0 - glassy);
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
           ${PAINT_COLOR}
@@ -70,9 +70,11 @@ export function dressFoes(meshes, far, noise = null) {
 
 // What a close enemy's surfaces are doing, read from how it is turning: [rolling right, pulling], -1 to 1. Called as it is
 // drawn (combat.js), once a jet a frame; `i` is its place in the mesh. A wreck's hang where the last pull left them.
+// (one shape a frame until all are done; whoever is about to be drawn before that is done at once)
+export function nooks(meshes) { for (const k in meshes) { const g = meshes[k].close.geometry; if (g.userData.nook) { dimNook(g); return true; } } return false; }
 const _q = new THREE.Quaternion(), lim = x => (x > 1 ? 1 : x < -1 ? -1 : x);
 export function answer(mesh, i, e, now) {
-  const A = mesh.geometry.attributes.aStick; if (!A || i >= A.count) return;
+  const A = mesh.geometry.attributes.aStick; if (!A || i >= A.count) return; if (mesh.geometry.userData.nook) dimNook(mesh.geometry);
   const s = e.sway ??= { q: e.quat.clone(), t: now, roll: 0, pull: 0 }, dt = now - s.t;
   if (dt !== 0) {
     _q.copy(s.q).invert().multiply(e.quat); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
@@ -95,3 +97,14 @@ export function nextRail(e, out) {
   return out.fromArray(R[n - 1]).applyQuaternion(e.quat).add(e.pos);
 }
 const _up = new THREE.Vector3(0, 1, 0);
+
+// Aircraft of the player's own kinds that a pair of the other side's fighters may fly in free flight, in their own dark paint (as a named
+// ace's: src/duels.js). They fight as any fighter does. Only what was made ready on the title screen is used (main.js), so that nothing
+// is built in a fight; every third wave of four or more, the two of a pair alike.
+export const BORROWED = ['cd33', 'gw34'];
+const DARK = [0.115 / 0.42, 0.125 / 0.54, 0.135 / 0.7];          // (over the friendly paint the shapes are made in)
+export function borrow(C, e) {
+  if (C.wave < 2 || C.wave % 3 === 0) return;
+  const id = BORROWED[(C.wave >> 1) % BORROWED.length], F = C.friendMesh[id]; if (!F || !C.friendMids.kinds[id]?.mesh) return;
+  e.craft = F; e.anchors = F.anchors; e.aircraft = F.id; e.tint = DARK;
+}

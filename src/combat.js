@@ -36,7 +36,7 @@ import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
-import { dressFoes, answer, nextRail } from './foe-look.js';               // (and an enemy)
+import { dressFoes, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -203,7 +203,7 @@ class Craft {
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
     // what the looks keep on it (hits.js, foe-look.js, foe-moving.js, fortress.js): here from the start, so that every craft has one shape
-    this.sway = null; this.turrets = null; this.droop = 0; this.shedT = 0; this.discAt = 0; this.laid = false;
+    this.sway = null; this.shots = 0; this.turrets = null; this.droop = 0; this.shedT = 0; this.discAt = 0; this.laid = false;
     Object.assign(this, own);
   }
 }
@@ -301,7 +301,7 @@ export class Combat {
       m.count = 0; m.frustumCulled = false; m.visible = false;
       return m;
     };
-    this.foeMesh = {}; this.mslMesh = {};
+    this.foeMesh = {}; this.mslMesh = {}; this.borrowed = BORROWED;
     for (const kind of ENEMY_KINDS) this.foeMesh[kind] = { close: many(buildEnemyShape(kind, false, true), MAX_ENEMIES), far: many(buildEnemyShape(kind, true), MAX_ENEMIES) };
     this.standIns = Object.keys(STAND_IN).filter(kind => !ENEMY_KINDS.includes(kind));          // (kinds with no shape of their own yet: a plainer one, tinted)
     for (const kind of this.standIns) this.foeMesh[kind] = { close: many(buildEnemyShape(shapeOf(kind), false), 4), far: many(buildEnemyShape(shapeOf(kind), true), 4) };
@@ -607,7 +607,7 @@ export class Combat {
       e.pipe = -1; e.wound = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.pack = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
       e.trick = k.id === 'ace' ? opts.trick ?? TRICKS[(this.aceN = (this.aceN ?? 0) + 1) % TRICKS.length] : '';
       e.wing = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';          // (a named ace's own things: duels.js)
-      e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
+      e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; e.shots = 0; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
       e.mv = ''; e.twist = 0; e.mvWait = 2 + Math.random() * 4; e.jammed = false; e.huntT = 0; e.hunt = opts.hunt ?? null; e.see = true; e.seeT = 0;
       if (k.jink > 0) { if (last) { e.mate = last; last.mate = e; last = null; } else last = e; }
       this._trailsOff(e); e.fall = 0; e.pull = 0; e.aoa = 0; e.burn = 0; e.hitT = 0;
@@ -638,6 +638,7 @@ export class Combat {
       e.vel.copy(e.fwd).multiplyScalar(e.speed);
       if (opts.route && k.brain === 'dogfight') startRoute(this, e, opts.route, i);          // (down a gorge: routes.js)
       attitude(e.fwd, 0, e.right, e.quat);
+      if (k.id === 'fighter' && this.enabled && n > 3 && i < 2) borrow(this, e);          // foes: (free flight: now and then the leading pair flies something else) end foes
       box?.push(e);
     }
     if (box) boxUp(box);          // (bombers sent together fly close: big-foes.js)
@@ -2645,6 +2646,7 @@ export class Combat {
       if (this.standIns.length && this.standIns.includes(e.kind)) { const T = e.k.tint; c[i * 3] *= T[0]; c[i * 3 + 1] *= T[1]; c[i * 3 + 2] *= T[2]; }
     }
     // friends: each from its own aircraft's far-off shape, in the friendly paint (hit, sooted and scorched as an enemy is)
+    if (!this.nooked) this.nooked = !nooks(this.foeMesh);          // foes: (the dark crevices of the close shapes, one a frame) end foes
     this.friendMids.work();          // fortress: (friends close up: src/friend-shape.js) end fortress
     for (const f of this.friends) {
       if (!(f.alive || f.fall > 0) || !f.mesh || f.hulk) continue;
