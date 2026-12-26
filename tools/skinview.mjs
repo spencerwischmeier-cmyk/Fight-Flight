@@ -3,6 +3,7 @@
 // plain paint in a plain light. A second an aircraft.
 // usage: node tools/skinview.mjs shots/x.png '[["sf26", {"hurt":100}, "spot 0"], ["dl9", {"salt":1}, "top"]]' [columns] [width] [height]
 //   what: room 1 (the showroom's own surroundings), gear 1 (wheels down, src/gear-look.js), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
+//   sheet 1 (the real paint sheets, painted without a browser by tools/paintsvg.mjs, under a sun and a sky; scheme "grey": a paint's id; sun [x, y, z]; dusk 1),
 //   HURT_SPOTS close up, "spot n 5": from 5 m), or "x,y,z;x,y,z;fov" (from; at)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,7 @@ import { WORN_PARS, WORN_LEAN, WORN } from '../src/jet-worn.js';
 import { gradeFor } from '../src/grade.js';
 import { PALE_INDOORS } from '../src/jet-paint.js';
 import { makeNoise2D } from '../src/textures.js';
+import { sheetsOf } from './paintsvg.mjs';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl'); fs.mkdirSync(dir, { recursive: true });
 const [, , out = 'shots/skin.png', list = '[["sf26",{"hurt":100},"top"]]', COLS = '4', WW = '480', HH = '320'] = process.argv, S = 2, W = +WW * S, H = +HH * S, at = n => path.join(dir, n);
 const exe = at('skin'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslpaint.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
@@ -27,6 +29,9 @@ const ROOM = fs.readFileSync(path.join(root, 'src/jet.js'), 'utf8').match(/funct
 // (the game's own tone curve, with the showroom's grade)
 const SH = fs.readFileSync(path.join(root, 'src/shaders.js'), 'utf8'), g = gradeFor('studio'), v3 = a => `vec3(${a.map(x => x.toFixed(4)).join()})`, bit = name => SH.slice(SH.indexOf(`vec3 ${name}(`), SH.indexOf('\n}', SH.indexOf(`vec3 ${name}(`)) + 2);
 const TONE = `const vec4 uCurve = vec4(${[g.black, g.power, ...g.s].map(x => x.toFixed(4)).join()}); const float uSat = ${g.sat.toFixed(3)}; const vec3 uShade = ${v3(g.shade)}, uLight = ${v3(g.light)};\n${bit('agxContrast')}\n${bit('tonemap')}`;
+// (the skin's own shader pieces, as they stand in jet.js)
+const JET = fs.readFileSync(path.join(root, 'src/jet.js'), 'utf8'), piece = n => JET.match(new RegExp('const ' + n + ' = /\\* glsl \\*/`([\\s\\S]*?)`;'))[1], after = n => JET.match(new RegExp("#include <" + n + ">\\\\n([\\s\\S]*?)' \\+ HURT_"))[1].replaceAll('\\n', '\n'), painted = {};
+const OUTSIDE = `vec3 d = normalize(way); float h = d.y; vec3 sky = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42)), sea = mix(uSeaC, uHorizon * 0.8, pow(1.0 - clamp(-h, 0.0, 1.0), 7.0)); return mix(sea, sky, smoothstep(-0.02, 0.02, h));`;
 const num = v => v.map(n => (+n).toFixed(5)).join(), files = [];
 for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
   const model = buildAircraft(id), M = n => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; }, mats = Object.fromEntries(['skin', 'dark', 'canopy', 'canopyFramed', 'nozzles', 'bores', 'frame', 'seat', 'pilot', 'lights', 'gear', 'tyre'].map(n => [n, M(n)]));
@@ -47,31 +52,36 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
     void main() { vHurtAt = p; vN = n; vNormalMapUv = u; vKind = k; gl_Position = mat4(${num(VP.elements)}) * vec4(p, 1.0); }`);
   const pars = HURT_PARS.replace(/uniform float uHurt;.*\n.*$/m, `const float uHurt = ${hurt.toFixed(3)}; const vec4 uWound[8] = vec4[8](${U.wounds.value.map(w => `vec4(${num([w.x, w.y, w.z, w.w])})`).join()});`)
     + WORN_PARS.replace(/uniform.*/s, `const vec4 uWorn = vec4(${num([0.3, what.salt ?? 0, what.oil ?? 0, what.frost ?? 0])}); const vec3 uNose = vec3(0.0, 0.0, -1.0); const float uSoak = ${(what.rain ?? 0).toFixed(3)};`);
-  fs.writeFileSync(at('m.frag'), `#version 300 es\nprecision highp float;\n#define texture2D texture\nin vec3 vHurtAt; in vec3 vN; in vec2 vNormalMapUv; flat in float vKind; out vec4 o; uniform sampler2D uGrain;\n${pars}\n${GEAR_PARS.replace(/varying.*/, '#define vPieceAt vHurtAt\n#define vPiece vNormalMapUv')}\n${TONE}\nvec3 room(vec3 way) {${ROOM} }
+  if (what.sheet) { const k = id + (what.scheme ?? 'grey'); if (!painted[k]) { painted[k] = 1; const q = await sheetsOf(id, what.scheme ?? 'grey'); for (const n of ['c', 'o', 'n']) fs.writeFileSync(at(k + n + '.raw'), q[n]); } }
+  const RAYS = what.sheet ? 20 : 96, skinOf = !what.sheet ? '' : `if (vKind < 0.5) { diffuseColor = texture2D(uMap, vNormalMapUv); vec4 q = texture2D(uOrm, vNormalMapUv); texelRoughness = q; roughnessFactor = q.g * ${(what.rough ?? 1).toFixed(3)}; metalnessFactor = min(1.0, q.b * ${(what.metal ?? 1).toFixed(3)}); float roughness = ${(what.rough ?? 1).toFixed(3)};
+      ${piece('SKIN').replace('bool skinFin = vNormalMapUv.y > 0.751;', '').replace(/^vec2 skinAt.*$/m, '').replace(/^float skinPx.*$/m, '')} skinGrime0 = skinGrime; ${after('roughnessmap_fragment')} ${after('metalnessmap_fragment')}
+      ${piece('SKIN_NORMAL').split('${WORN_LEAN}')[0].replace('{', '').replace('vec2 lean =', 'lean =').replace(', bay = ', '; vec2 bay = ')} vec3 a = dFdx(vHurtAt), b = dFdy(vHurtAt); vec2 e = dFdx(vNormalMapUv), f = dFdy(vNormalMapUv); vec3 p = cross(b, nonPerturbedNormal), r = cross(nonPerturbedNormal, a), T = p * e.x + r * f.x, B = p * e.y + r * f.y; float det = max(dot(T, T), dot(B, B)), k = det == 0.0 ? 0.0 : inversesqrt(det); laid = (T * lean.x + B * lean.y) * k * (gl_FrontFacing ? 1.0 : -1.0); lean = vec2(0.0); }`;
+  fs.writeFileSync(at('m.frag'), `#version 300 es\nprecision highp float; uniform sampler2D uMap, uOrm, uNorm;\n#define normalMap uNorm\nconst vec3 ${what.dusk ? 'uHorizon = vec3(1.5, 0.78, 0.42), uZenith = vec3(0.10, 0.14, 0.26), uSeaC = vec3(0.05, 0.05, 0.07)' : 'uHorizon = vec3(0.95, 1.12, 1.3), uZenith = vec3(0.16, 0.30, 0.62), uSeaC = vec3(0.05, 0.11, 0.16)'};\n#define texture2D texture\nin vec3 vHurtAt; in vec3 vN; in vec2 vNormalMapUv; flat in float vKind; out vec4 o; uniform sampler2D uGrain;\n${pars}\n${GEAR_PARS.replace(/varying.*/, '#define vPieceAt vHurtAt\n#define vPiece vNormalMapUv')}\n${TONE}\nvec3 room(vec3 way) {${what.sheet && !what.room ? OUTSIDE : ROOM} }
     void main() { bool skinFin = vNormalMapUv.y > 0.751; vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2(28.8, 28.4); float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt))), skinGrime = 0.0;
       vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05)); float skinGrain = texture2D(uGrain, skinAt * vec2(1.9, 1.2)).a - 0.5; vec3 nonPerturbedNormal = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), eye = normalize(vec3(${num(cam[0])}) - vHurtAt);
-      vec4 diffuseColor = vec4(vec3(${num(paint)}) * (1.0 + (skinSheen.r - 0.5) * 0.16 + skinGrain * 0.05), 1.0); float skinSoft = ${Math.min(1, what.rough ?? 1).toFixed(3)}, roughnessFactor = clamp(${(0.4235 * (what.rough ?? 1)).toFixed(4)} + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), metalnessFactor = min(1.0, ${(0.541 * (what.metal ?? 1)).toFixed(4)}); vec2 lean = vec2(0.0);
+      vec4 diffuseColor = vec4(vec3(${num(paint)}) * (1.0 + (skinSheen.r - 0.5) * 0.16 + skinGrain * 0.05), 1.0); float skinSoft = ${Math.min(1, what.rough ?? 1).toFixed(3)}, roughnessFactor = clamp(${(0.4235 * (what.rough ?? 1)).toFixed(4)} + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), metalnessFactor = min(1.0, ${(0.541 * (what.metal ?? 1)).toFixed(4)}); vec2 lean = vec2(0.0); vec3 laid = vec3(0.0); float skinGrime0 = 0.0;
       vec2 bay = fract(skinAt / vec2(0.9, 1.4)), seam = min(bay, 1.0 - bay) * vec2(0.9, 1.4); diffuseColor.rgb *= 1.0 - 0.3 * (1.0 - smoothstep(0.006, 0.012 + skinPx, min(seam.x, seam.y)));
       vec4 texelRoughness = vec4(exp(-bay.y * 1.8) * smoothstep(0.35, 0.7, texture2D(uGrain, vec2(skinAt.x * 0.9, floor(skinAt.y / 1.4) * 0.31)).r), 0.42, 0.5, 1.0);
       diffuseColor.rgb *= 1.0 - 0.34 * uSoak; roughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak);
+      ${skinOf}
       if (vKind > 4.5) { ${GEAR} }
       else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; }
       else if (vNormalMapUv.x > 0.935 && vNormalMapUv.y > 0.952) diffuseColor.rgb = vec3(0.004);
       if (vKind < 0.5) { ${HURT}
         if (vNormalMapUv.y > 0.952 && vNormalMapUv.x > 0.832 && vNormalMapUv.x < 0.878) diffuseColor.rgb = vec3(0.31, 0.30, 0.25);      // (withRibs)
         ${HURT_ROUGH}\n${HURT_METAL}\n${WORN_LEAN}\n${WORN}\n${what.room && what.pale !== 0 ? PALE_INDOORS.replace('uVeilOn < 0.5', 'true') : ''} }
-      vec3 N = normalize(nonPerturbedNormal + vec3(lean.x, 0.0, lean.y) * 0.8), L = normalize(vec3(0.5, 0.8, 0.25)), Hv = normalize(L + eye); float sh = 2.0 / (roughnessFactor * roughnessFactor * roughnessFactor + 0.004), sky = 0.5 + 0.5 * N.y, R = reflect(-eye, N).y;
+      vec3 N = normalize(nonPerturbedNormal + laid + vec3(lean.x, 0.0, lean.y) * 0.8), L = normalize(vec3(0.5, 0.8, 0.25)), Hv = normalize(L + eye); float sh = 2.0 / (roughnessFactor * roughnessFactor * roughnessFactor + 0.004), sky = 0.5 + 0.5 * N.y, R = reflect(-eye, N).y;
       vec3 F = mix(vec3(0.04), diffuseColor.rgb, metalnessFactor), D = diffuseColor.rgb * (1.0 - metalnessFactor);
       vec3 c = D * (max(dot(N, L), 0.0) * vec3(1.7, 1.6, 1.45) + mix(vec3(0.16, 0.17, 0.19), vec3(0.42, 0.5, 0.62), sky)) + F * (pow(max(dot(N, Hv), 0.0), sh) * sh * 0.12 + mix(vec3(0.14, 0.17, 0.22), vec3(0.8, 0.95, 1.15), smoothstep(-0.25, 0.3, R)) * (1.0 - 0.3 * roughnessFactor));
-      ${what.room ? `{ // the showroom: its surroundings as jet.js makes them, blurred by the roughness, and its key light
+      ${what.room || what.sheet ? `{ // the showroom: its surroundings as jet.js makes them, blurred by the roughness, and its key light
         float al = roughnessFactor * roughnessFactor, nv = max(dot(N, eye), 0.02); vec3 T = normalize(cross(abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), N)), B = cross(N, T), sp = vec3(0.0), df = vec3(0.0); float w = 0.0;
-        for (int i = 0; i < 96; i++) { float u = (float(i) + 0.5) / 96.0, a = float(i) * 2.399963, ct = sqrt((1.0 - u) / (1.0 + (al * al - 1.0) * u)), st = sqrt(1.0 - ct * ct); vec3 h = (T * cos(a) + B * sin(a)) * st + N * ct, l = reflect(-eye, h); float nl = dot(N, l); if (nl > 0.0) { sp += room(l) * nl; w += nl; }
+        for (int i = 0; i < ${RAYS}; i++) { float u = (float(i) + 0.5) / ${RAYS}.0, a = float(i) * 2.399963, ct = sqrt((1.0 - u) / (1.0 + (al * al - 1.0) * u)), st = sqrt(1.0 - ct * ct); vec3 h = (T * cos(a) + B * sin(a)) * st + N * ct, l = reflect(-eye, h); float nl = dot(N, l); if (nl > 0.0) { sp += room(l) * nl; w += nl; }
           df += room((T * cos(a) + B * sin(a)) * sqrt(u) + N * sqrt(1.0 - u)); }
-        sp /= max(w, 0.01); df /= 96.0; vec4 q = roughnessFactor * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float a4 = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; vec2 ab = vec2(-1.04, 1.04) * a4 + q.zw;
-        vec3 K = normalize(vec3(-0.5, 0.86, -0.3)), Hk = normalize(K + eye), lit = vec3(2.3, 2.2, 2.1) * max(dot(N, K), 0.0); float nh = max(dot(N, Hk), 0.0), dd = nh * nh * (al * al - 1.0) + 1.0, G = al * al / (3.1416 * dd * dd) * 0.25 / max(nv * 0.5 + 0.2, 0.2);
-        c = D * (lit / 3.1416 + df * ${(1.0375 * (what.shine ?? 1)).toFixed(3)}) + (F * ab.x + ab.y) * sp * ${(1.0375 * (what.shine ?? 1)).toFixed(3)} + F * G * lit; c *= 0.5; }` : ''}
-      ${what.room ? 'o = vec4(tonemap(c), 1.0);' : 'o = vec4(pow(c / (c + 0.75) * 1.35, vec3(1.0 / 2.2)), 1.0);'} }`);
-  const r = spawnSync(exe, [at('m.vert'), at('m.frag'), W, H, at('noise.raw'), at('m.raw'), at('mesh.raw')], { encoding: 'utf8' }); if (r.status !== 0) { console.log(r.stdout || r.stderr || r.signal); process.exit(1); }
+        sp /= max(w, 0.01); df /= ${RAYS}.0; vec4 q = roughnessFactor * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float a4 = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; vec2 ab = vec2(-1.04, 1.04) * a4 + q.zw;
+        vec3 K = normalize(vec3(${what.sheet && !what.room ? (what.sun ?? [-0.55, 0.62, 0.35]).map(x => (+x).toFixed(3)).join() : '-0.5, 0.86, -0.3'})), Hk = normalize(K + eye), lit = vec3(${what.sheet && !what.room ? (what.dusk ? '7.0, 3.3, 1.3' : '6.6, 6.2, 5.6') : '2.3, 2.2, 2.1'}) * max(dot(N, K), 0.0); float nh = max(dot(N, Hk), 0.0), dd = nh * nh * (al * al - 1.0) + 1.0, G = al * al / (3.1416 * dd * dd) * 0.25 / max(nv * 0.5 + 0.2, 0.2);
+        c = D * (lit / 3.1416 + df * ${(1.0375 * (what.shine ?? 1)).toFixed(3)}) + (F * ab.x + ab.y) * sp * ${(1.0375 * (what.shine ?? 1)).toFixed(3)} + F * G * lit; c *= ${what.sheet && !what.room ? '1.15' : '0.5'}; }` : ''}
+      ${what.room || what.sheet ? 'o = vec4(tonemap(c), 1.0);' : 'o = vec4(pow(c / (c + 0.75) * 1.35, vec3(1.0 / 2.2)), 1.0);'} }`);
+  const r = spawnSync(exe, [at('m.vert'), at('m.frag'), W, H, at('noise.raw'), at('m.raw'), at('mesh.raw'), ...(what.sheet ? ['c', 'o', 'n'].map(n => at(id + (what.scheme ?? 'grey') + n + '.raw')) : [])], { encoding: 'utf8' }); if (r.status !== 0) { console.log(r.stdout || r.stderr || r.signal); process.exit(1); }
   const f = at(`m${k}.png`); spawnSync('convert', ['-size', `${W}x${H}`, '-depth', '8', 'rgba:' + at('m.raw'), '-alpha', 'off', '-flip', '-resize', '50%', '-pointsize', '13', '-fill', 'white', '-annotate', '+6+15', `${id} ${where} ${JSON.stringify(what).replace(/["{}]/g, '')}`, f]); files.push(f);
 }
 spawnSync('montage', [...files, '-tile', COLS + 'x', '-geometry', '+0+0', path.resolve(out)]); for (const f of files) fs.unlinkSync(f);
