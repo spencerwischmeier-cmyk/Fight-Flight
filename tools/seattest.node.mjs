@@ -102,7 +102,7 @@ check('a cockpit with pieces missing is put up without a fuss', cockpit.sight ==
 
 // ---- round 8: the mends
 { const { gripSize, FLOOD_DAY, FLOOD_DARK } = await import('../src/cockpit.js');
-  const ids = ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52', 'vt70'], { buildAircraft } = await import('../src/aircraft/index.js');
+  const ids = (await import('./ids.mjs')).IDS, { buildAircraft } = await import('../src/aircraft/index.js');
   const flight = { speed: 250, pos: new THREE.Vector3(0, 2000, 0), heading: 0, pitch: 0, bank: 0, g: 1, boost: 0, spool: 0, brake: 0, stickX: 0, stickY: 0, stalled: false };
   const combat = { enemies: [], missiles: [], friends: [], target: null, player: { ammo: 60, flares: 3, damage: 0 } };
   // every screen a cockpit shows is drawn on the first look after it goes up, whatever its turn in the round

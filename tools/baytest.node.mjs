@@ -1,6 +1,7 @@
 // Wheel wells and weapon bays (K.openings and K.well in src/airframe-kit.js, src/aircraft/gear.js, poseMovers and
 // Inputs in src/jet-mount.js), in plain Node: the skin is whole when they are shut, cut when they are open, a shot opens
 // the bay and it shuts again, and a missile inside is inside.   node tools/baytest.node.mjs
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft } from '../src/aircraft/index.js';
@@ -14,7 +15,7 @@ let bad = 0, good = 0;
 const check = (what, ok, more = '') => { ok ? good++ : bad++; if (!ok) console.log(`FAIL ${what} ${more}`); };
 const area = (g, from, to) => { const P = g.attributes.position, I = g.index, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let s = 0; for (let i = from; i < to; i += 3) { a.fromBufferAttribute(P, I.getX(i)); b.fromBufferAttribute(P, I.getX(i + 1)).sub(a); c.fromBufferAttribute(P, I.getX(i + 2)).sub(a); s += b.cross(c).length() / 2; } return s; };
 
-for (const { id } of AIRFRAMES) {
+for (const { id } of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   const M = buildAircraft(id), skin = M.parts.skin, open = skin.userData.open, all = skin.index.count, inBay = M.anchors.rails.filter(r => r.bay);
   if (!open) { check(`${id}: has wheel wells`, false); continue; }
   check(`${id}: the wheel wells are cut out of the skin`, open.gear > all * 0.6 && open.gear < open.bay, JSON.stringify({ ...open, all }));

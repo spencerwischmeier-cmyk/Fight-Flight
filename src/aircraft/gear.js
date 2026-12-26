@@ -7,6 +7,7 @@
 //   - legs and tyres are built standing down and stowed 88 degrees about their hinge, so `gear: 1` brings them down;
 //   - each bay has two doors cut to the skin that swing open beside the leg.
 import * as THREE from 'three';
+import { addFits } from './fits.js';
 import * as K from '../airframe-kit.js';
 import { tagWall } from '../gear-look.js';
 import { HOOKS, SQUAT, tailHook, launchBar } from './hook.js';
@@ -58,6 +59,7 @@ const SETS = {
   vt70: { sit: 1.95, nose: { z: -5.4, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.85, z: 2.6, r: 0.36, w: 0.23 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 88] } },
 };
+addFits(SETS, 'gear');
 export const GEAR_SETS = SETS;
 
 // the lowest the skin comes at (x, z): straight down through its triangles (null where there is no skin). The

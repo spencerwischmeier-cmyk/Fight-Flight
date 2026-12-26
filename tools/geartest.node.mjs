@@ -1,6 +1,7 @@
 // Every aircraft standing on its wheels, in plain Node: level, clear of the ground by 0.3 m everywhere, nothing
 // through the floor, the legs clear of what hangs on the rails, and a stance an aircraft could taxi on.
 //   node tools/geartest.node.mjs            all of them        node tools/geartest.node.mjs vg31 tb12   only these
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, poseOf, anchorNow } from '../src/aircraft/index.js';
@@ -14,7 +15,7 @@ const check = (name, ok, extra = '') => { if (ok) passes++; else { fails++; cons
 const CLEAR = 0.3, v = new THREE.Vector3();
 const gearOnly = m => (Object.keys(m.by).length === 1 && 'gear' in m.by) || /Foot|Tyre/.test(m.name);          // (what rides a leg: it slides on `press` or `dip`, and the tyres turn)
 
-for (const a of AIRFRAMES) {
+for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   if (only.length && !only.includes(a.id)) continue;
   const t = `${a.id}:`, m = buildAircraft(a.id), G = m.anchors.gear ?? [];
   // (an aircraft left out of gear.js on purpose has no set of measurements: it is reported, not failed)
@@ -119,7 +120,7 @@ for (const a of AIRFRAMES) {
   const kept = { ...GEAR_FOLDS }, same = (x, y) => !!x && !!y && x.length === 4 && x.every((n, i) => n === y[i]), near = (x, y) => Math.abs(x - y) < 1e-9;
   GEAR_SEARCH.always = true;
   const fresh = await import('../src/aircraft/index.js?search=1');
-  for (const a of AIRFRAMES) {
+  for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     if ((only.length && !only.includes(a.id)) || !GEAR_SETS[a.id]) continue;
     const was = kept[a.id], S = GEAR_SETS[a.id].fold;
     check(`${a.id}: building it did not search for a fold`, !!was && !was.nose.searched && !was.main.searched && !!S, S ? '' : 'no fold kept in GEAR_SETS');

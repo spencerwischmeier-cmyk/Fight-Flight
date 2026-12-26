@@ -1,9 +1,10 @@
 // The undercarriage's paint (src/gear-look.js): every piece of every aircraft's legs, wheels and wells says what it is, with numbers the shader can read, and nothing else on the aircraft does.
+import { IDS as THESE } from './ids.mjs';
 import { buildAircraft } from '../src/aircraft/index.js';
 import { PIECE, GEAR, GEAR_PARS } from '../src/gear-look.js';
 import { gearPlan } from '../src/jet-mount.js';
 let ok = 0, bad = 0; const check = (name, good, more = '') => { if (good) ok++; else { bad++; console.log('FAIL', name, more); } };
-const known = new Set(Object.values(PIECE)), ids = ['sf26', 'dl9', 'cj3', 'vg31', 'fs17', 'aj8', 'st44', 'tb12', 'bw52', 'vt70'];
+const known = new Set(Object.values(PIECE)), ids = THESE;
 for (const id of ids) {
   const m = buildAircraft(id), seen = {}; let wrong = 0, mixed = 0;
   for (const v of m.movers) {

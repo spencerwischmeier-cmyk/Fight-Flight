@@ -1,5 +1,6 @@
 // The player's aircraft when it is hurt (src/aircraft/hurt.js), in plain Node: three stages that add holes and nothing to
 // draw calls, the wheel wells untouched, whole again to the last corner, and no long step.   node tools/hurttest.node.mjs
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft } from '../src/aircraft/index.js';
@@ -10,7 +11,7 @@ let bad = 0, good = 0;
 const check = (what, ok, more = '') => { ok ? good++ : bad++; if (!ok) console.log(`FAIL ${what} ${more}`); };
 const mat = () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 check('the stages by damage', [0, 19, 20, 47, 48, 73, 74, 100].map(hurtStage).join() === '0,0,1,1,2,2,3,3');
-for (const { id } of AIRFRAMES) {
+for (const { id } of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   const spots = HURT_SPOTS[id];
   if (!spots) { console.log(`(${id} has no places yet: it stays whole)`); continue; }
   check(`${id}: every stage has places of its own`, [1, 2, 3].every(s => spots.some(p => p.stage === s)) && spots.length <= 8);

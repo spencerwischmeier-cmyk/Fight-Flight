@@ -3,6 +3,7 @@
 //   at, n   the place on the skin and the way the skin faces there, in the aircraft's own metres with nothing turned
 //   r       how wide the hole is, from its middle; stage 1 to 3: how badly hit the aircraft is when it comes
 //   kind    through, hole, panel, bite, petal, tip, door (see hurt.js); on: the moving piece it is on (none: the fixed skin)
+import { addFits } from './fits.js';
 export const HURT_SPOTS = {
   sf26: [
     {at: [3.82, 0.095, 2.868], n: [0.05, 0.999, 0.006], r: 0.3, stage: 1, kind: 'through'},
@@ -105,3 +106,4 @@ export const HURT_SPOTS = {
     {at: [-0.7, -0.543, 6], n: [-0.111, -0.99, 0.088], r: 0.46, stage: 3, kind: 'door'},
   ],
 };
+addFits(HURT_SPOTS, 'hurt');

@@ -3,6 +3,7 @@
 //   node tools/aircrafttest.node.mjs vg31 tb12  only these
 //   node tools/aircrafttest.node.mjs --strict   also fail while any aircraft still shows a stand-in shape
 // One line an aircraft says where its shape comes from, how big it is and what moves.
+import { IDS as THESE } from './ids.mjs';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, poseOf, anchorNow, assembleAircraft, hasOwnShape, cockpitFor, DRIVE_INPUTS } from '../src/aircraft/index.js';
 
@@ -14,7 +15,7 @@ const pts = (a, n = 2) => Array.isArray(a) && a.length >= n && a.every(p => Arra
 
 const LIMIT = { x: 7.2, z0: -10.5, z1: 10.5, triangles: 32000 };      // the paint sheet's edges, and a hard top on triangles
 let own = 0;
-for (const a of AIRFRAMES) {
+for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   if (only.length && !only.includes(a.id)) continue;
   const t = `${a.id}:`;
   let m;

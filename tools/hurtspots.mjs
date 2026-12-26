@@ -1,8 +1,10 @@
 // Works out the table of places where the player's own aircraft is torn when it is hit (HURT_SPOTS in src/aircraft/hurt-spots.js)
 // from a rough plan: "the right wing, 42 % out, 40 % back". Each place is found by a ray against the built shape, so it lies on the skin.
 //   node tools/hurtspots.mjs            writes src/aircraft/hurt-spots.js
+import { IDS as THESE } from './ids.mjs';
 import fs from 'fs';
 import * as THREE from 'three';
+import { FITS } from '../src/aircraft/fits.js';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft } from '../src/aircraft/index.js';
 
@@ -23,7 +25,7 @@ const PLAN = {
 const V = (x, y, z) => new THREE.Vector3(x, y, z), round = p => p.toArray().map(v => +v.toFixed(3) + 0), ray = new THREE.Raycaster(), mat = new THREE.MeshBasicMaterial();
 const table = {};
 export function spotsFor(id) {
-  const M = buildAircraft(id), plan = PLAN[id]; if (!plan) return null;
+  const M = buildAircraft(id), plan = PLAN[id] ?? FITS[id]?.plan; if (!plan) return null;
   const mesh = g => new THREE.Mesh(g, mat), skin = mesh(M.parts.skin), out = [];
   const hit = (obj, o, d) => { ray.set(o, d); const h = ray.intersectObject(obj)[0]; return h ? { at: h.point, n: h.face.normal.clone() } : null; };
   const put = (stage, kind, r, h, more = {}) => { if (!h) { console.log(id, 'NO HIT', kind, stage); return; } out.push({ at: round(h.at), n: round(h.n), r, stage, kind, ...more }); };
@@ -53,7 +55,11 @@ export function spotsFor(id) {
   put(3, 'door', 0.46, hit(skin, V(plan.door[0], -6, plan.door[1]), V(0, 1, 0)));
   return out;
 }
-for (const { id } of AIRFRAMES) { const s = spotsFor(id); if (s) table[id] = s; else console.log('no plan for', id); }
+for (const { id } of AIRFRAMES.filter(x => THESE.includes(x.id))) { const s = spotsFor(id); if (s) table[id] = s; else console.log('no plan for', id); }
+// one of the second ten: its places are printed, to be written as `hurt` in src/aircraft/fit-<id>.js (its plan stands there too, as `plan`)
+const lines = l => l.map(s => '    ' + JSON.stringify(s).replace(/"(\w+)":/g, '$1: ').replace(/"/g, "'").replace(/,(?=\S)/g, ', ') + ',').join('\n');
+for (const id in table) if (FITS[id]) { console.log(`${id}:\n  hurt: [\n${lines(table[id])}\n  ],`); delete table[id]; }
+if (process.env.ID || process.argv.slice(2).some(a => FITS[a])) process.exit(0);
 const head = `// Where the player's own aircraft is torn when it has been hit: the same places every time, for each shape. Made by
 // tools/hurtspots.mjs (change the plan there and run it again). src/aircraft/hurt.js cuts the holes, LOOK's soot goes round them.
 //   at, n   the place on the skin and the way the skin faces there, in the aircraft's own metres with nothing turned

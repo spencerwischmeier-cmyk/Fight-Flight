@@ -24,15 +24,27 @@ import { build as cj3 } from './cj3.js';
 import { build as tb12 } from './tb12.js';
 import { build as dl9 } from './dl9.js';
 import { build as st44 } from './st44.js';
+import { build as lb09 } from './lb09.js';
+import { build as nf12 } from './nf12.js';
+import { build as cd33 } from './cd33.js';
+import { build as gw34 } from './gw34.js';
+import { build as bx27 } from './bx27.js';
+import { build as pa60 } from './pa60.js';
+import { build as sj50 } from './sj50.js';
+import { build as sv21 } from './sv21.js';
+import { build as qm88 } from './qm88.js';
+import { build as hd90 } from './hd90.js';
 import { gearSteps } from './gear.js';
 import { GRADE } from '../airframe-kit.js';
 import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
 // the aircraft with a shape module of their own (null in a module means: not built yet, show the stand-in)
-const OWN = { vg31, fs17, bw52, aj8, cj3, tb12, dl9, st44, vt70 };
+const OWN = { vg31, fs17, bw52, aj8, cj3, tb12, dl9, st44, vt70, lb09, nf12, cd33, gw34, bx27, pa60, sj50, sv21, qm88, hd90 };
+// (which aircraft have a shape of their own by now: the first jet and every module that is not still null)
+export const isBuilt = id => id === FIRST_JET || typeof OWN[id] === 'function';
 // (of those, the ones whose measurements in src/airframe-<id>.js are only borrowed from another aircraft)
-const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'vt70']);
+const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'vt70', 'lb09', 'nf12', 'cd33', 'gw34', 'bx27', 'pa60', 'sj50', 'sv21', 'qm88', 'hd90']);
 
 // The pieces that do not move, by the name jet.js picks a material from. A model may leave any of them out, and may
 // add others (they are drawn like `skin` unless `materials` in the module says otherwise).

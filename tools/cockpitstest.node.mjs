@@ -4,6 +4,7 @@
 // above the tub's rim none may end on the strip of skin between the canopy's foot and the cockpit opening).
 // Each is then put up in the real cockpit code (src/cockpit.js) behind a stand-in page.
 // usage: node tools/cockpitstest.node.mjs [id ...]
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, cockpitFor } from '../src/aircraft/index.js';
@@ -20,13 +21,13 @@ const WANT = {
   dl9: [['radar', 'status'], 0, true], tb12: [['radar'], 4, true], cj3: [[], 6, false],
   vt70: [['radar', 'attitude', 'status'], 0, true],
 };
-check('there is a cockpit for each aircraft and for nothing else', AIRFRAMES.every(a => COCKPIT_IDS.includes(a.id)) && COCKPIT_IDS.length === AIRFRAMES.length, COCKPIT_IDS.join(' '));
+check('there is a cockpit for each aircraft and for nothing else', THESE.every(id => COCKPIT_IDS.includes(id)) && COCKPIT_IDS.every(id => AIRFRAMES.some(a => a.id === id)), COCKPIT_IDS.join(' '));
 check('an aircraft nobody knows gets none', buildCockpit('nonesuch', buildAircraft('sf26')) === null && buildCockpit('sf26', null) === null);
 
 const ray = new THREE.Raycaster(), both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), dir = new THREE.Vector3();
 const aim = (az, el) => dir.set(Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), -Math.cos(az * DEG) * Math.cos(el * DEG));
 const signs = new Map(), glassless = [];
-for (const a of AIRFRAMES) {
+for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   if (only.length && !only.includes(a.id)) continue;
   const t = `${a.id}:`, m = buildAircraft(a.id), E = m.anchors.eye, t0 = performance.now(), fresh = buildCockpit(a.id, m), ms = performance.now() - t0;
   const s = cockpitFor(a.id), [wantScreens, wantDials, wantGlass] = WANT[a.id];
@@ -166,7 +167,7 @@ if (!only.length) {
   const cockpit = new Cockpit(x => x, new THREE.BufferGeometry());
   const flight = { speed: 250, pos: new THREE.Vector3(0, 3000, 0), g: 4, heading: 1, bank: 0.3, pitch: 0.1, spool: 1, brake: 0, boost: 1, stickX: 0.5, stickY: 1, stalled: false };
   const combat = { player: { ammo: 4, flares: 3, damage: 0 }, enemies: [], missiles: [], friends: [] };
-  for (const a of AIRFRAMES) {
+  for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     const s = cockpitFor(a.id), eye = buildAircraft(a.id).anchors.eye;
     cockpit.fit(a.id, eye); cockpit.update(flight, combat);
     const needles = (s.dials ?? []).reduce((n, d) => n + (d.kind === 'attitude' ? 0 : d.kind === 'height' ? 2 : 1), 0);
