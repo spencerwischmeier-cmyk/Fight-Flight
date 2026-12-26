@@ -118,7 +118,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
             float hole = 1.0 - smoothstep(1.35, 1.5 + px, d), lip = (1.0 - smoothstep(1.6, 2.4 + px, d)) * (1.0 - hole) * smoothstep(0.40, 0.70, texture2D(uGrit, on * 0.12 + at * 0.7).r); col = mix(col, col * vec3(0.10, 0.085, 0.075), 1.0 - smoothstep(0.7, 2.6, soot)); col = mix(col, vec3(0.13, 0.11, 0.095), lip * 0.6); col = mix(col, vec3(0.004), hole);
             swells *= 1.0 - lip; swells += lip * 0.05; sheen = mix(sheen, 0.2, max(hole, lip)); glass *= 1.0 - hole; totalEmissiveRadiance += vec3(0.70, 0.13, 0.012) * hole * smoothstep(0.46, 0.66, b.r * 0.7 + e.g * 0.3) * (1.0 - smoothstep(0.0, 1.3, d)); }
           // what stands between here and the sun
-          if (uCast[0].z > 0.0) {
+          if (uCast[0].z > 0.0 && (dot(n, vSunTo) > 0.0 || kind < 1.5 && kind > 0.5)) {          // (what faces away from the sun need not ask; a net is lit through)
             float level = max(length(vSunTo.xz), 1e-3), rise = max(vSunTo.y, 0.0) / level, low0 = uShip < 0.5 && vHurt.x > 0.54 ? 0.45 : 1.0; vec2 to = vSunTo.xz / level, p = vBody.xz; bool ground0 = kind > 1.5 && kind < 3.5 || kind > 6.5;
             if (uRing.y > 0.0 && dot(p, p) < uRing.x * uRing.x) { float h = dot(p, to), t = sqrt(max(h * h - dot(p, p) + uRing.x * uRing.x, 0.0)) - h; vec2 q = p + to * t; float way = atan(q.x, q.y); way += way < 0.0 ? 6.2832 : 0.0;
               sunlit *= 1.0 - smoothstep(uRing.z - 0.05, uRing.z + 0.3, way) * (1.0 - smoothstep(uRing.w - 0.3, uRing.w + 0.05, way)) * smoothstep(-0.3 - 0.02 * t, 0.3 + 0.02 * t, 1.2 + uRing.y * (0.85 + 0.3 * a.r) - y - t * rise); }
