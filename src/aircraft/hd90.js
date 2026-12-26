@@ -297,6 +297,15 @@ export function* steps({ far = false } = {}) {
       { kind: 'steel', on: 'bottom', pts: [[0, MOUTH + 0.16], [1.9, MOUTH + 0.16], [1.9, MOUTH - 0.05], [0, MOUTH - 0.05]] },
     ],
     vents: [[1.68, 4.05, 'top', 0.5], [0.95, -7.2, 'bottom', 0.12], [1.1, 7.0, 'bottom', 0.3]],
+    // Where the coat has burnt to ash: pale flecks, each with a tail the air drew behind it. Thick about the nose and along the edges, few on the back.
+    strokes: (g, isTop, R) => {
+      const mark = (x, z, w, l, a) => { const lean = -0.05 * Math.sign(x) * l, gr = g.createLinearGradient(x, z, x, z + l); gr.addColorStop(0, `rgba(208,204,194,${a.toFixed(3)})`); gr.addColorStop(0.18, `rgba(190,186,176,${(a * 0.6).toFixed(3)})`); gr.addColorStop(1, 'rgba(150,146,138,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, z + w * 0.6); g.lineTo(x, z - w * 0.7); g.lineTo(x + w, z + w * 0.4); g.lineTo(x + lean + w * 0.3, z + l); g.lineTo(x + lean - w * 0.3, z + l); g.closePath(); g.fill(); };
+      for (let i = 0; i < (isTop ? 420 : 520); i++) {
+        const s = R() < 0.5 ? -1 : 1, near = R() < 0.72, z = near ? lerp(-9.75, HZ0 + 0.4, R() ** 1.5) : lerp(-9.6, 4, R()), W = wide(z), x = s * (near ? W - 0.02 - 0.55 * R() ** 2.2 * Math.min(1, W) : W * R());
+        mark(x, z, 0.006 + 0.02 * R() ** 3, 0.04 + 0.5 * R() ** 2, near ? 0.25 + 0.55 * R() : 0.1 + 0.3 * R());
+      }
+    },
     fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.2, -5.7], ...WING, [1.2, 8.78]], STAB: null,
     TAIL: [[FIN.z0, 0], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, 0]], tailFull: [[FIN.z0 - 0.3, -0.1], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, -0.1]],
     finMark: { x: 7.2, y: 0.42, sx: 6.3, sy: 0.2, rx: 7.72, ry: 0.99 },
