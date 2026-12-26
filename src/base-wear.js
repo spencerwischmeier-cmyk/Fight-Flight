@@ -62,7 +62,7 @@ export const WEAR = /* glsl */`
           alb *= (0.91 + 0.18 * cast1(id3)) * (1.0 - 0.45 * seam2) * (1.0 - 0.55 * tie); alb *= 1.0 - 0.22 * smoothstep(0.35, 0.0, fract(at3.y)) * thin;
         }
         float patch2 = code < 2.9 ? step(0.90, cast1(floor(vec2(on.x / 2.3, high / 1.4)) + 4.0)) * side : 0.0; alb *= 1.0 + 0.16 * patch2;             // (painted over where something was written)
-        alb = mix(alb, vec3(0.085, 0.100, 0.050), 0.55 * smoothstep(0.52, 0.72, spots + 0.4 * (blotch - 0.5) + 0.22 * foot + 0.10 * up2) * (0.25 * side * smoothstep(3.5, 0.0, high) + 0.75 * up2 + 0.6 * foot));
+        alb = mix(alb, vec3(0.085, 0.100, 0.050), 0.55 * smoothstep(0.52, 0.72, spots + 0.4 * (blotch - 0.5) + 0.22 * foot + 0.10 * up2) * (0.25 * side * smoothstep(3.5, 0.0, high) + up2 * (0.12 + 0.63 * step(0.6, high)) + 0.6 * foot));
       } else {
         // painted steel: chalked, chipped to the primer and rusted from the chips, worst low down and where rain runs
         float chip = smoothstep(0.72, 0.79, spots + 0.07 * runs + 0.13 * foot) * (1.0 - smoothstep(0.02, 0.25, away)), bleed = smoothstep(0.63, 0.84, thin + 0.35 * (spots - 0.5) + 0.10 * runs) * side;
