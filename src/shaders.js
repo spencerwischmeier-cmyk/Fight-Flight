@@ -405,7 +405,7 @@ float dice(vec2 c) { vec3 p = fract(c.xyx * 0.1031); p += dot(p, p.yzx + 33.33);
 vec3 ocean(vec3 ro, vec3 rd) {
   float low = max(-rd.y, 1e-5), t = ro.y / low;
   vec2 P = ro.xz + rd.xz * t, look = rd.xz / max(length(rd.xz), 1e-4), side = vec2(-look.y, look.x);
-  float lng = uPixelAngle * t / max(low, 0.003), sht = max(uPixelAngle * t, lng * mix(0.5, 0.125, uFine)), mid = sqrt(sht * lng);      // a pixel's patch: its long side, its short one (as far as the texture unit follows it), and between
+  float lng = uPixelAngle * t / max(low, 0.003), sht = max(uPixelAngle * t, lng * mix(0.5, 0.25, uFine)), mid = sqrt(sht * lng);      // a pixel's patch: its long side, its short one (as far as the texture unit follows it), and between
   vec2 across = side * (0.8 * sht), along = look * (0.8 * lng);
 
   // the broad pattern: it pushes the smaller ones about, gathers the swell into sets, and says where the wind is: long lanes down it,
@@ -437,7 +437,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 Q = P + up * ((wc.z - 0.5) * TILE.z * steep.z);
   if (lod.y < 5.3) wb = waves(Q + push * 0.12, KB, 0.036, across, along);
   Q += up * ((wb.z - 0.5) * TILE.y * steep.y);
-  if (lod.y < 1.0 && uFine > 0.5) wb = waves(Q + push * 0.12, KB, 0.036, across, along);
+  if (lod.y < 1.0 && uFine > 0.9) wb = waves(Q + push * 0.12, KB, 0.036, across, along);
   if (lod.x < 5.0) wf = waves(Q, KF, 0.085, across, along);
   vec2 roll = steep.z * slopeAlong(wc, KC), slope = roll + steep.y * slopeAlong(wb, KB) + steep.x * slopeAlong(wf, KF);
   vec3 tall = (vec3(wf.z, wb.z, wc.z) - 0.5) * steep * TILE * TALL;                              // metres above the mean, of each size

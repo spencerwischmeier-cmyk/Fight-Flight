@@ -126,7 +126,7 @@ export function makeWaves(seed = 11) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 8;            // (seen slantwise a wave keeps its edge: the shader hands over the true shape of a pixel's patch)
+  tex.anisotropy = 4;            // (seen slantwise a wave keeps its edge: the shader hands over the true shape of a pixel's patch)
   tex.needsUpdate = true;
   tex.tall = k * 2 / (hk * N);   // how high the b channel's 0 to 1 stands, in squares, for slopes as steep as r and g say
   return tex;
