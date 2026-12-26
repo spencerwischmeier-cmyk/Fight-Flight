@@ -360,8 +360,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (kind === 'armour' && k === 'b') { g.setLineDash([0.028, 0.14]); path(g, inset(pts, 0.94), true); g.strokeStyle = 'rgb(106,96,106)'; g.lineWidth = 0.028; g.stroke(); g.setLineDash([]); }
     if (kind === 'fill') { path(g, pts); g.lineWidth = 0.05; g.strokeStyle = k === 'c' ? 'rgba(20,24,30,0.2)' : k === 'o' ? 'rgb(0,82,50)' : 'rgb(128,122,128)'; g.stroke(); return; }
     // the joint: a hard edge with a bead of sealant along it
-    path(g, pts); g.lineWidth = 0.034; g.strokeStyle = k === 'c' ? 'rgba(22,24,28,0.42)' : k === 'o' ? 'rgb(0,88,60)' : 'rgb(122,108,122)'; g.stroke();
-    if (k === 'b') { path(g, pts); g.lineWidth = PX * 1.4; g.strokeStyle = 'rgb(102,62,102)'; g.stroke(); }
+    // (round 19: the bead is another grey than the paint, not a black ring; the dirt in it lies in lengths)
+    const D = mulberry32(seed * 7 + 11), some = () => { g.setLineDash([0.08 + D() * 0.5, 0.1 + D() * 0.6, 0.04 + D() * 0.2, 0.2 + D() * 0.5]); g.lineDashOffset = D(); };
+    path(g, pts); g.lineWidth = 0.03; g.strokeStyle = k === 'c' ? 'rgba(26,28,31,0.24)' : k === 'o' ? 'rgb(0,88,60)' : 'rgb(122,113,122)'; g.stroke();
+    if (k === 'c') { g.lineWidth = PX * 1.2; g.strokeStyle = 'rgba(16,17,19,0.34)'; some(); g.stroke(); some(); g.stroke(); }
+    if (k === 'b') { g.lineWidth = PX * 1.3; g.strokeStyle = 'rgb(106,88,106)'; g.stroke(); g.strokeStyle = 'rgb(102,62,102)'; some(); g.stroke(); }
+    g.setLineDash([]);
   };
   // hot alloy: the leading edges straw, violet and blue in bands, a hand's breadth each, never quite straight
   const heatEdges = (g, wings) => { for (const { W, full } of wings) inside(g, full, () => { const c = centre(W), R = mulberry32(19); for (const [d, w, col, a] of [[0.05, 0.16, '34,36,48', 0.45], [0.2, 0.16, '62,82,132', 0.32], [0.36, 0.2, '102,68,108', 0.28], [0.56, 0.24, '140,96,54', 0.24], [0.82, 0.34, '164,140,92', 0.14]]) { const [p, q] = offset(W[0], W[1], d, c); for (let i = 0; i < 18; i++) { const t = (i + R()) / 18, r = w * (0.8 + 0.5 * R()), l = Math.hypot(q[0] - p[0], q[1] - p[1]) / 18; g.save(); g.translate(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.globalAlpha = a; g.drawImage(sprite('stain', col), -l * 1.5, -r, l * 3, r * 2); g.restore(); } } }); };

@@ -663,7 +663,7 @@ float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b *
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0, skinGrain = 0.0;
 // (round 19: no large sheet is one tone. Broad drifts, warmer where they are pale and cooler where they are dark, and thin tracks where rain has run, all along the airflow; less on a gloss coat)
-float skinHand = (skinSheen.r - 0.5) * min(1.0, 0.45 + 0.6 * roughness), skinRun = 1.0 - smoothstep(0.0, 0.17, skinSheen.b);
+float skinHand = (skinSheen.r - 0.5) * min(1.0, 0.45 + 0.6 * roughness), skinRun = max(1.0 - skinSheen.b * 6.5, 0.0);
 diffuseColor.rgb *= 1.0 + skinHand * vec3(0.30, 0.26, 0.17) - skinRun * vec3(0.045, 0.05, 0.055) * min(1.0, roughness);
 float skinFoul = skinSheen.g;      // (how much dirt lies in a seam here: it comes and goes, by the metre and, close by, by the hand)
 if (skinNear > 0.0) {
@@ -685,7 +685,7 @@ if (skinNear > 0.0) {
     diffuseColor.rgb *= 1.0 + dot(head, shade);
   }
 }
-else skinGrime *= 0.4 + 0.9 * smoothstep(0.34, 0.66, skinFoul);
+else skinGrime *= clamp(skinFoul * 2.8 - 0.55, 0.4, 1.3);
 diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
 diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
 const SKIN_NORMAL = /* glsl */`
