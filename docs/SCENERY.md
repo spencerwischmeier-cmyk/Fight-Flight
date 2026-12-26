@@ -91,6 +91,14 @@ air for nothing. Texture reads a cloud pixel, old then new, from the same places
 Timed in software Chrome at 1280 x 590 from 3,000 m (new, old, new again, ms): noon 122 / 213 / 139, dusk 254 / 259 / 273, overcast 199 / 135 / 152; from 1,100 m the two were level.
 Inside a cloud (`within`) the noise is read once more, for dark and light going by and a glimpse out now and then.
 
+**Round 14: a view that holds still** (`World._still`, 0 to 1 by the camera's speed: all of it below 40 m/s, none above 110: runway, deck, take-off film, the last of a
+landing). Each frame then looks at another of sixteen places in its large pixels and reads the noise 0.9 of a level finer (`uShake`), shadows from towers far off get
+a soft edge (`lightFar`, j), strides are a fifth shorter, and the background reads the clouds' picture as a smooth curve (`cloudsAt`, `uSoft`: four reads for one). In the
+fight all of it is 0 and `cloudsAt` is one read behind one branch. After a cut the first frames count alike (`uFresh`, `uEven`). What is remembered from the last frame is
+pulled toward the new one as one colour, light and see-through together. Dark lines round clouds came from an empty picture taken for the last one, when the governor's step and the
+picture's size changed before one frame was drawn (`_cloudTargets`). `node tools/skystilltest.node.mjs`; `tools/skysoft.mjs` draws it with `still: 1` and, through the
+game's own blending pass, `blend: 1`. `DUSKY` (shaders.js) is how much the lumps of a torn sky show in the shade.
+
 **Look at the sky without a browser**: `node tools/skysoft.mjs '[{"sky":"noon","out":"shots/a.png","pos":[25600,3400,38400],"hdg":-38,"pitch":-20}]'` compiles
 the shaders as they stand with clang and draws a view in a few seconds, and counts texture reads. No queue. A second argument names another copy of
 `shaders.js` to draw the same views with. It leaves out land, aircraft and bloom.

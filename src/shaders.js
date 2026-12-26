@@ -140,12 +140,14 @@ layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pi
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
 uniform float uFrame, uHazeK;
+uniform vec3 uShake;           // a view that holds still (World._still): this frame's place inside the pixel (xy) and how much finer the noise is read (z)
 uniform float uCeiling;        // the tallest cloud this sky has anywhere, in metres above its lowest: no ray need look higher
 uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, z, one over how far they reach, how strong (0: none)
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 ` + MOMENT_CLOUD + /* glsl */`
 const float MAX_DIST = 70000.0;
 const float FOLD = 0.7;
+const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
 #ifndef LIGHT_HOLD
 #define LIGHT_HOLD 0.0         // how many steps inside cloud share one look toward the sun, less one (world.setCost)
@@ -165,10 +167,11 @@ float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   return od * SIGMA;
 }
 // ...and two long, soft samples for the shadows of towers further toward the sun, from t metres along that way. These change
-// so slowly that a ray asks for them only now and then
-float lightFar(vec3 p, float t) {
+// so slowly that a ray asks for them only now and then (j, -0.5 to 0.5: while the view holds still each frame looks at another
+// distance, which gives such a shadow the soft edge it has; at one distance the lit and the dark parts met like cut paper)
+float lightFar(vec3 p, float t, float j) {
   float od = 0.0;
-  vec3 q1 = p + uSunDir * (t + 700.0), q2 = p + uSunDir * (t + 2800.0);
+  vec3 q1 = p + uSunDir * (t + 700.0 * (1.0 + j)), q2 = p + uSunDir * (t + 2800.0 * (1.0 + j));
   vec4 w1 = weatherAt(q1.xz), w2 = weatherAt(q2.xz);
   if (w1.r > 0.01) od += cloudDensity(q1, w1, 2.6, false) * 1400.0;
   if (w2.r > 0.01) od += cloudDensity(q2, w2, 2.8, false) * 2400.0;
@@ -184,7 +187,7 @@ vec2 layer(vec3 ro, vec3 rd, float lift, float tall) {
 }
 
 void main() {
-  vec3 ro = uCamPos, rd = viewRay(vUv);
+  vec3 ro = uCamPos, rd = viewRay(vUv + uShake.xy);
   look = uCloudLook;
   vec2 span = layer(ro, rd, look.x, uCeiling), next = vec2(0.0, -1.0);      // (next: the stretch in the other layer, past the plane)
   if (uSplit.w > 0.0) {
@@ -231,7 +234,7 @@ void main() {
       t += s; seek = dt; back = 0.0;
       continue;
     }
-    float lod = clamp(log2(dt / 80.0), 0.0, 2.2);
+    float lod = clamp(log2(dt / 80.0) - uShake.z, 0.0, 2.2);
     float turn = fract(jitter + 0.61803399 * float(i));        // a fresh, evenly spread number for each step of each pixel
     vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6);
     float d = sd.y;
@@ -244,15 +247,15 @@ void main() {
       // (finding out how much light gets here is most of the work: once a cloud hides seven tenths of what is behind it, the last answer is kept and darkened with depth)
       if (od < 0.0 || (held < 0.5 && T > 0.45)) {
         float scale = 1.0 + t / 5000.0;
-        if (t > farT) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH); farT = t + 400.0 * scale; }
-        od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn, jit * 6.0) + odFar; held = LIGHT_HOLD;
+        if (t > farT) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * uShake.z * 0.75); farT = t + 400.0 * scale; }
+        od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0) + odFar; held = LIGHT_HOLD;
       } else { od += d * SIGMA * dt * 0.4; held -= 1.0; }
       float dim = od * (1.0 + 1.5 * sunward), sun = ph0 * exp(-dim) + 0.6 * ph1 * exp(-dim * 0.4) + 0.36 * ph2 * exp(-dim * 0.16);
       sun *= 1.0 - (FOLD * max(uDrift.z, 0.4) + 0.42 * sunward) * (1.0 - smoothstep(0.58, 0.92 - 0.10 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       float hr = saturate(h / max(w.g, 0.04));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
-      amb *= 1.0 + 0.6 * max(uDrift.z, 1.6 * look.z) * (smoothstep(0.55, 0.95, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
+      amb *= 1.0 + 0.6 * max(max(uDrift.z, 1.6 * look.z), DUSKY) * (smoothstep(0.55, 0.95, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
       amb += (uSunE * 0.022 + uAmbTop * 2.2) * (exp(-t / 350.0) * (1.0 - 0.6 * sunward));
       vec3 L = uSunE * sun * 1.7 + amb;
@@ -307,7 +310,7 @@ uniform sampler2D uCurr, uDist, uHist;
 uniform vec2 uTexel;
 uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
-uniform float uReset;
+uniform float uReset, uFresh, uEven;   // uFresh: how much of this frame goes into the picture; uEven: how much of that is the neighbours'
 void main() {
   // (the middle counts four times and the sides twice: an even count turned a lone bright pixel into a square)
   vec4 c = texture(uCurr, vUv), sum = c * 4.0, sq = c * c * 4.0;
@@ -320,7 +323,6 @@ void main() {
   vec4 avg = sum / 16.0;
   // how much the neighbours disagree sets how far the remembered picture may differ from this frame
   vec4 dev = sqrt(max(sq / 16.0 - avg * avg, 0.0)) * 2.0 + 0.004;
-  vec4 mn = avg - dev, mx = avg + dev;
   // where was this bit of cloud on screen last frame?
   vec2 n = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
@@ -328,8 +330,10 @@ void main() {
   float f = dot(v, uPrevFwd);
   vec2 q = vec2(dot(v, uPrevRight) / dot(uPrevRight, uPrevRight), dot(v, uPrevUp) / dot(uPrevUp, uPrevUp)) / max(f, 1e-3) * 0.5 + 0.5;
   float ok = step(1e-3, f) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) * (1.0 - uReset);
-  vec4 h = clamp(texture(uHist, q), mn, mx);
-  fragColor = ok > 0.5 ? mix(h, 0.5 * (c + avg), 0.1) : avg;      // (half of what comes in is already evened out over its neighbours: a lone bright pixel stood out as a grain of salt)
+  // (pulled in as one: held back each by itself, light and see-through parted company and an old picture left dark lines round the clouds)
+  vec4 off = texture(uHist, q) - avg, far = abs(off) / dev;
+  vec4 h = avg + off / max(1.0, max(max(far.r, far.g), max(far.b, far.a)));
+  fragColor = ok > 0.5 ? mix(h, mix(c, avg, uEven), uFresh) : avg;      // (half of what comes in is already evened out over its neighbours: a lone bright pixel stood out as a grain of salt. Less of it while the view holds still)
 }`;
 
 export const BACKGROUND_FRAG = COMMON + /* glsl */`
@@ -618,9 +622,22 @@ vec3 rainbow(vec3 rd) {
   return band * (uBow * wet * up * 0.052) * mix(vec3(dot(uSunE, vec3(0.333))), uSunE, 0.4);
 }
 
+// The clouds' picture is three or four times coarser than this one, and stretched in straight lines every rim is a row of little
+// squares. While the view holds still (uSoft over 0) it is read as a smooth curve through its points instead: four reads for one.
+uniform float uSoft;
+vec4 cloudsAt(vec2 uv) {
+  if (uSoft <= 0.0) return texture(uClouds, uv);
+  vec2 size = vec2(textureSize(uClouds, 0)), at = uv * size - 0.5, f = fract(at), base = floor(at) + 0.5;
+  vec2 f2 = f * f, f3 = f2 * f, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0;
+  vec2 lo = w0 + w1, hi = 1.0 - lo, a = (base - 1.0 + w1 / lo), b = base + 1.0 + w3 / hi;
+  // (uSoft between 0 and 1: on the way there, the four reads drawn together to the one point)
+  a = mix(at + 0.5, a, uSoft) / size; b = mix(at + 0.5, b, uSoft) / size;
+  return (texture(uClouds, a) * lo.x + texture(uClouds, vec2(b.x, a.y)) * hi.x) * lo.y + (texture(uClouds, vec2(a.x, b.y)) * lo.x + texture(uClouds, b) * hi.x) * hi.y;
+}
+
 void main() {
   vec3 rd = viewRay(vUv);
-  vec4 cl = texture(uClouds, vUv);
+  vec4 cl = cloudsAt(vUv);
   vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);      // (behind solid cloud neither is worked out)
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z);
