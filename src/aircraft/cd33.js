@@ -126,7 +126,7 @@ export function* steps({ far = false } = {}) {
     const fp = [s * FORE.x0, FORE.y, FORE.pivot], fw = FORE.x1 - FORE.x0;
     const fore = K.flyingSurface({ at: foreAt(s), spans: far ? [0, fw] : [0, 0.28, 0.75, ...tipSpans(fw, 0.24, false)], normal: [0, 1, 0], K: Kc, wicks: 1, rootWall: true, uvUp: top, uvDown: bottom });
     const sw = K.swing(fore.fixed, fp, [1, 0, 0]);
-    mover('foreplane' + side, sw.moving, sw.hinge, { pitch: 16 * DEG, ...(plain ? null : { gear: -6 * DEG }), brake: -10 * DEG, max: 20 * DEG });          // (a friend's shape leaves out whatever turns with the wheels)
+    mover('foreplane' + side, sw.moving, sw.hinge, { pitch: 16 * DEG, gear: -6 * DEG, brake: -10 * DEG, max: 20 * DEG });
     if (!far) {
       // where it turns: the shoe on the body's side, a finger's width of dark, the shaft; and the bare metal its root's two ends have rubbed
       const root = foreAt(s)(0), shoe = L.shoe({ sign: s, st: { ...root, le: [root.le[0], root.le[1], root.le[2] + 0.22], te: [root.te[0], root.te[1], root.te[2] - 0.12] }, x1: FORE.x0 - 0.018, grow: 0.014, side: it.side });
@@ -153,6 +153,7 @@ export function* steps({ far = false } = {}) {
         lights.push(K.strip(row(1.6), row(1.67), n));
       }
       yield;
+      if (!plain) skin.push(L.lampGlass(s * (TIP_X + 0.016), wingY(TIP_X), LE(TIP_X) + 0.58, LE(TIP_X) + 0.86));
       // two pylons under each wing with their rails, and a fairing over each elevon's jack
       skin.push(...K.pylon({ x: s * 3.35, y: wingY(3.35) - 0.03, z0: 2.95, z1: 4.2, drop: 0.26, uv: uvBottom }), ...K.pylon({ x: s * 1.85, y: wingY(1.85) - 0.04, z0: 1.55, z1: 3.0, drop: 0.3, uv: uvBottom }));
       for (const [x, back] of [[1.72, 0.74], [3.62, 0.54]]) skin.push(K.fairing({ x: s * x, z0: TE(x) - back - 0.95, z1: TE(x) - back, rx: 0.055, ry: 0.075, skinY: wingSkin(-1), up: -1, uv: uvBottom, n: 6, rows: 6 }));
