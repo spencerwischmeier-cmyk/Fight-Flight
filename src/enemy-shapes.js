@@ -5,6 +5,7 @@
 // None of these copies a real aircraft: the layouts are made up (see docs/MODELS-ENEMY.md).
 import * as THREE from 'three';
 import { crevices, LOOKS } from './foe-paint.js';
+import { castersOf } from './foe-shade.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -137,7 +138,7 @@ function hull(rows, n, col, far, o = {}) {
     rings.push({ pts: ov(b, 0.88), r, col: METAL, hard: true, sort: 0, sort2: 2 }, { pts: ov(b, 0.74, b[0] - o.nozzle), r, col: DARK, sort: 2 });
     capB = { col: DARK };
   } else capB = o.tail ? { apex: o.tail } : { col: o.nozzle ? DARK : band(rows.length - 1) };
-  return skin(rings, capA, capB);
+  const P = skin(rings, capA, capB); P.tube = { rows, x: cx }; P.glass = col === GLASS; return P;          // (foe-shade.js: what throws a shade)
 }
 
 // ---- wings, tailplanes, fins
@@ -173,7 +174,7 @@ function panel(o, dir, st, top, bot, far, mx = 1) {
     const ru = cf.map((_, j) => put(k, j, 1, top)), rl = cf.map((_, j) => j === 0 || j === m - 1 ? ru[j] : put(k, j, -1, top));
     for (let j = 0; j < m - 1; j++) { if (k) P.quad(ru[j], ru[j + 1], rl[j + 1], rl[j]); else P.quad(ru[j], rl[j], rl[j + 1], ru[j + 1]); }
   }
-  return P.seal();
+  P.sheet = { o, dir, st, mx }; return P.seal();
 }
 const both = (o, dir, st, top, bot, far) => [panel(o, dir, st, top, bot, far, 1), panel(o, dir, st, top, bot, far, -1)];
 // What of a pair of surfaces moves in flight, close up (src/foe-look.js bends it): `roll`, how far the rear edge goes up
@@ -343,7 +344,7 @@ function turned(P, at, yaw, pitch) {
     const x = p[k] - at[0], y0 = p[k + 1] - at[1], z0 = p[k + 2] - at[2], y = y0 * cb - z0 * sb, z = y0 * sb + z0 * cb;
     p[k] = at[0] + x * ca + z * sa; p[k + 1] = at[1] + y; p[k + 2] = at[2] - x * sa + z * ca;
   }
-  return P;
+  P.tube = P.sheet = null; return P;
 }
 // a gun turret: a squashed ball and two barrels that look `yaw` to the right and `pitch` up. Gives its parts and where its rounds leave.
 function turret(at, r, yaw, pitch, far, col) {
@@ -378,6 +379,7 @@ function jammer(far) {
   parts.push(...both([2.5, 0.6], 90, [[0, 7.4, 11.2, 0.3], [3.7, 8.2, 11.0, 0.2]], C.top, C.top, far));
   const R = 4.4, D = (far ? [-0.75, 0, 0.75] : [-0.965, -0.86, -0.68, -0.45, -0.2, 0, 0.2, 0.45, 0.68, 0.86, 0.965]).map(k => { const w = Math.sqrt(1 - k * k); return [9.5 + k * R, w * R, 0.46 * Math.pow(w, 0.6), 0.34 * Math.pow(w, 0.6), 4.45, far ? 5 : 2]; });
   parts.push(loose(hull(full(D), far ? 8 : 28, C.disc, far, { nose: [0, 4.45, 9.5 - R], tail: [0, 4.45, 9.5 + R], bands: far ? [] : [[-99, C.disc], [9.5 - R * 0.2, C.trim], [9.5 + R * 0.2, C.disc]] })));
+  Object.assign(parts[parts.length - 1], { tube: null, sheet: { o: [-R, 4.45], dir: 0, st: [[0.02 * R, 9.5 - R * 0.42, 9.5 + R * 0.42], [R, 9.5 - R, 9.5 + R], [1.98 * R, 9.5 - R * 0.42, 9.5 + R * 0.42]], mx: 1 } });          // (its shade: foe-shade.js)
   // the whiskers, the blades, the pods
   parts.push(...both([1.2, 0.15], 9, [[0, -8.0, -7.1, 0.13], [5.6, -7.2, -6.75, 0.05]], C.trim, C.trim, far));
   if (!far) {
@@ -541,7 +543,7 @@ export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4000, 300], heavy: [60
 // bare: without the parts that turn by themselves (the gunship's turrets, the jammer's disc: buildMoving has those).
 export function buildEnemyShape(kind, far = false, bare = false) {
   const m = (MAKERS[kind] ?? MAKERS.fighter)(!!far);
-  return finish(bare && !far ? m.parts.filter(P => !P.loose) : m.parts, m.scale, !far);
+  const g = finish(bare && !far ? m.parts.filter(P => !P.loose) : m.parts, m.scale, !far); if (!far) g.userData.casters = castersOf(m.parts, m.scale); return g;
 }
 // The parts that turn, each about its own pivot at (0, 0, 0): 'turret' (1 m across its ball, barrels along -Z), 'disc'
 // (the jammer's, turning about Y) and 'fan' (one of the transport's, turning about Z, in the mouth of its engine).

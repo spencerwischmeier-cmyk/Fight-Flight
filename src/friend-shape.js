@@ -14,6 +14,7 @@ import { game } from './game.js';
 import { friendCoat } from './paint-coats.js';
 import { EYE_AT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
+import { castersOfCraft, shadeUniforms, SHADE_VERT, SHADE_PARS, SHADE_LIT } from './foe-shade.js';
 
 export const MID = 400, MID_MOST = 2500;
 const ASK = 1200;                      // the middle version of a kind is begun once one of it is this near (m)
@@ -175,25 +176,26 @@ export function* middle(model, most = MID_MOST) {
 const ROUND = { value: 0 };          // how far round friends' blades are, radians: all of them alike
 // The paint that goes on it. mark: the wing badge [x, z, half its size]; tip: above this height the fins are amber.
 // head: where its pilot's head is (seen through the glass: src/foe-paint.js).
-export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null, noise = null) {
+export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null, noise = null, casters = null) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, metalness: 0.15 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    Object.assign(sh.uniforms, paintUniforms('', noise)); sh.uniforms.uCamoA.value.set(0.2, 0, 0, 1 / 8); sh.uniforms.uSeat.value.set(0, head?.y ?? 0, head?.z ?? 0, head ? head.y - 0.36 : -99);
+    Object.assign(sh.uniforms, paintUniforms('', noise), shadeUniforms(casters)); sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uCamoA.value.set(0.2, 0, 0, 1 / 8); sh.uniforms.uSeat.value.set(0, head?.y ?? 0, head?.z ?? 0, head ? head.y - 0.36 : -99);
     sh.uniforms.uRound = ROUND; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; uniform float uRound;
+        attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; uniform float uRound; uniform vec3 uSunTo; varying vec3 vSunTo;
         varying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; varying vec4 vSkin; varying vec2 vNook; varying vec3 vEye;
         vec3 aboutAxis(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; vPaint = color.rgb; vSkin = vec4(0.0, 0.0, 1.0, 3.0); vNook = vec2(1.0, 0.0); \n' + EYE_AT + '\n objectNormal = aboutAxis(objectNormal, aAxis, turned);')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; vPaint = color.rgb; vSkin = vec4(0.0, 0.0, 1.0, 3.0); vNook = vec2(1.0, 0.0); \n' + EYE_AT + SHADE_VERT + '\n objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; uniform vec4 uMark; float glassy = 0.0, bare = 0.0, sootAt = 0.0; const float vHeat = 0.0;' + PAINT_PARS + FAR_SOOT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; uniform vec4 uMark; float glassy = 0.0, bare = 0.0, sootAt = 0.0; const float vHeat = 0.0;' + PAINT_PARS + FAR_SOOT_PARS + SHADE_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
         glassy = step(0.75, vBody.w); bare = step(0.3, vBody.w) * (1.0 - glassy);
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
+          if (dot(vSide, vSunTo) > 0.0) sunlit = 1.0 - shaded(vBody.xyz, vSunTo, px);
           ${PAINT_COLOR}
         }
         if (vBody.w < 0.05) {
@@ -207,7 +209,8 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(mix(mix(roughnessFactor + plateSheen, 0.4, bare), 0.05, glassy), 0.05, 1.0), 0.95, sootAt);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(mix(metalnessFactor, 0.85, bare), clear > 0.0 ? 0.0 : 0.75, glassy) * (1.0 - sootAt);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL);
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_LIT);
   };
   mat.customProgramCacheKey = () => 'far-friend';
   return mat;
@@ -227,8 +230,8 @@ export class FriendMids {
     const g = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['aHinge', 3], ['aAxis', 3], ['aDrive', 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * s), s));
     this.first = this._mesh(g, [4, 2, 0.6], 99);
   }
-  _mesh(geo, mark, tip, head = null) {
-    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip, scarOf(geo, ...mark), head, this.C.world?.noise), n);
+  _mesh(geo, mark, tip, head = null, casters = geo.userData.casters) {
+    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip, scarOf(geo, ...mark), head, this.C.world?.noise, casters), n);
     geo.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0; m.frustumCulled = false; m.visible = false; this.C.jetMeshes.push(m); this.C.jet.scene.add(m);
@@ -265,7 +268,7 @@ export class FriendMids {
     try {
       if (!J.run) { J.model = buildAircraft(J.id, { plain: true }); J.run = middle(J.model); return; }
       const until = performance.now() + ms;
-      do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip, J.model.anchors.head ?? J.model.anchors.eye); this.job = null; return; } } while (performance.now() < until);
+      do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip, J.model.anchors.head ?? J.model.anchors.eye, castersOfCraft(J.model.paint, r.value)); this.job = null; return; } } while (performance.now() < until);
     } catch (err) {
       this.kinds[J.id] = null; this.job = null;          // (it keeps its far-off shape)
     }

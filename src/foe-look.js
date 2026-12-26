@@ -7,6 +7,7 @@ import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
 import { PAINT_VERT_PARS, PAINT_VERT, PAINT_PARS, PAINT_COLOR, PAINT_ROUGH, PAINT_METAL, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
 import { enemyAnchors, dimNook } from './enemy-shapes.js';
+import { shadeUniforms, SHADE_VERT, SHADE_PARS, SHADE_LIT } from './foe-shade.js';
 
 // Where the badge goes on a shape: a little over half way out along the wing, in the middle of what is wing there.
 export function badgeOf(geo) {
@@ -25,23 +26,24 @@ export function badgeOf(geo) {
   return best ?? [0, 0, 0.001];
 }
 
-export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', noise = null) {
+export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', noise = null, casters = null) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.12 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    Object.assign(sh.uniforms, paintUniforms(kind, noise)); sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
+    Object.assign(sh.uniforms, paintUniforms(kind, noise), shadeUniforms(casters)); sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uBadge = { value: new THREE.Vector3(...badge) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; attribute vec2 aMove; attribute vec4 aStick;' + PAINT_VERT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; attribute vec2 aMove; attribute vec4 aStick; uniform vec3 uSunTo; varying vec3 vSunTo;' + PAINT_VERT_PARS)
       // (aStick: rolling, pulling, how burnt it is, and how many weapons still hang on it with the heat of its engines after the point)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vBody = vec4(position, aStick.z); vSide = normal; vPaint = color.rgb; vHeat = fract(aStick.w); transformed.y += dot(aMove, aStick.xy); ${PAINT_VERT}
+        vBody = vec4(position, aStick.z); vSide = normal; vPaint = color.rgb; vHeat = fract(aStick.w); transformed.y += dot(aMove, aStick.xy); ${PAINT_VERT}${SHADE_VERT}
         if (floor(aSkin.w / 8.0) > floor(aStick.w)) transformed = vec3(0.0);      // (a missile that has gone: nothing of it is left to draw)`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; uniform vec3 uBadge; float glassy; float bare; float sootAt = 0.0;' + PAINT_PARS + FAR_SOOT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; uniform vec3 uBadge; float glassy; float bare; float sootAt = 0.0;' + PAINT_PARS + FAR_SOOT_PARS + SHADE_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
         glassy = step(vNook.y, -0.5) * step(-1.5, vNook.y) * step(vSkin.w, 1.5); bare = step(vNook.y, -1.5) + step(1.5, vSkin.w) * step(vNook.y, -0.5);
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
+          if (dot(vSide, vSunTo) > 0.0) sunlit = 1.0 - shaded(vBody.xyz, vSunTo, px);
           ${PAINT_COLOR}
           vec2 m = (vec2(abs(vBody.x), vBody.z) - uBadge.xy) / uBadge.z; float s = px / uBadge.z, r = length(m), up = step(0.55, vSide.y) * step(1.15, vSkin.z);      // (not on a brace under the wing)
          
@@ -52,7 +54,8 @@ export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', 
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + PAINT_ROUGH + ' roughnessFactor = mix(roughnessFactor, 0.95, sootAt);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PAINT_METAL + ' metalnessFactor *= 1.0 - sootAt;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL);
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_LIT);
   };
   mat.customProgramCacheKey = () => 'far-foe';
   return mat;
@@ -61,7 +64,7 @@ export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', 
 // Put it on the fight's close meshes: { kind: { close, far } }
 export function dressFoes(meshes, far, noise = null) {
   for (const k in meshes) {
-    const m = meshes[k].close; const b = badgeOf(m.geometry); m.material = foeMaterial(far, b, scarOf(m.geometry, ...b), k, noise);
+    const m = meshes[k].close; const b = badgeOf(m.geometry); m.material = foeMaterial(far, b, scarOf(m.geometry, ...b), k, noise, m.geometry.userData.casters);
     m.geometry.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 4), 4).setUsage(THREE.DynamicDrawUsage));
   }
   return meshes;
