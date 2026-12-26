@@ -24,11 +24,15 @@ function glints(n = 128) {
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
 }
 
+const RN = 64, RSTEP = 560;          // the map of rain round the eye: so many squares, metres to one
+function rainMap() { const t = new THREE.DataTexture(new Uint8Array(RN * RN), RN, RN, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+
 export function seaUniforms() {
   const t = new THREE.DataTexture(new Uint16Array(BINS * 4), BINS, 1, THREE.RGBAFormat, THREE.HalfFloatType);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
   return {
     uGlints: { value: glints() }, uSeaL: { value: new THREE.Vector2(0.02, 0) },      // the glitter's own dice; how much its strongest flashes are drawn together, and how rough the water is below what one sees
+    uRain: { value: rainMap() }, uRainAt: { value: new THREE.Vector4() },             // where the storm's curtains stand on the sea (rainOn)
     uCalm: { value: new THREE.Vector4() }, uBed: { value: new THREE.Vector4() },      // the sheltered water nearest the eye (CALM)
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
     uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
@@ -69,10 +73,27 @@ export class SeaLight {
     u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
     u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
     this.shelter(u, eye, A, E, up, dusk);
+    this.rainOn(u, eye);
     this.stand(u, eye);
     // what the jet does to the water it skims (sea-wash.js): jet.js says each frame where it is and how much it wets
     const J = game.jet; if (J?.scene?.add && J.far && !this.wash) { const W = this.wash = new SeaWash(WHITE, SUN); J.scene.add(W.mesh); J.seaWash = (dt, f, wet) => J.studio ? (W.left = 0, W.mesh.visible = false) : W.update(dt, f.pos, f.forward, wet * (0.30 + 0.70 * ss(46, 19, f.pos.y)), f.shift); }
     if (this.wash?.mesh.visible) { if (J.studio) this.wash.mesh.visible = false; else foamLight(); }
+  }
+
+  // The curtains that hang (storm.nearby: x, z, how wide, how thick), drawn as soft spots into the small map. Twice a second at the most, and only while there are any.
+  rainOn(u, eye) {
+    const S = game.scenery?.storm, list = S?.curtains?.visible ? S.nearby : null, at = u.uRainAt.value, now = u.uTime.value;
+    if (!list?.length) { at.w = 0; return; }
+    if (at.w && Math.abs(now - this.rained) < 0.5) return;
+    this.rained = now; const d = u.uRain.value.image.data.fill(0), cx = Math.round(eye.x / RSTEP) * RSTEP, cz = Math.round(eye.z / RSTEP) * RSTEP, low = S.uLow?.value ?? 0;          // (the wind has carried it along on its way down)
+    at.set(cx, cz, 1 / (RN * RSTEP), 1);
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i], R = 1.25 * p.r / RSTEP; if (p.snow) continue; let x = p.x - cx + 0.32 * low, z = p.z - cz + 0.14 * low; x = (x - W * Math.round(x / W)) / RSTEP + RN / 2 - 0.5; z = (z - W * Math.round(z / W)) / RSTEP + RN / 2 - 0.5;
+      for (let b = Math.max(1, Math.ceil(z - R)); b <= Math.min(RN - 2, z + R); b++) for (let a = Math.max(1, Math.ceil(x - R)); a <= Math.min(RN - 2, x + R); a++) {
+        const q = ((a - x) ** 2 + (b - z) ** 2) / (R * R); if (q < 1) { const v = 255 * (p.fair ? 0.6 : Math.min(1, 0.35 + 0.65 * (p.k ?? 1))) * (1 - q) * (1 - q * 0.3), o = b * RN + a; if (v > d[o]) d[o] = v; }
+      }
+    }
+    u.uRain.value.needsUpdate = true;
   }
 
   shelter(u, eye, A, E, up, dusk) {

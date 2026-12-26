@@ -463,6 +463,7 @@ uniform vec3 uHigh;            // how white the lines are that those two draw, h
 uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform float uGlint;          // strength of the sun's glitter on the water
 uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (sea-light.js)
+uniform sampler2D uRain; uniform vec4 uRainAt;      // where the rain comes down on the sea (storm.js's curtains, a small map round the eye): the map's middle, one over its width, whether there is any
 uniform vec4 uCalm, uBed;      // the sheltered water nearest the eye (a harbour, the lagoon): its middle, one over its reach, how much of its waves it has lost; and the colour of its floor, in this light, and how much longer it is than wide
 uniform vec2 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
@@ -544,10 +545,14 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
   float var = (0.0020 - 0.0012 * calm + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
   steep *= away;
-  // squalls: in a gale the rain comes in long bands (where the noise runs through its zero) that travel down the wind. In them it beats the ripples flat and
-  // the splashes hang over the water as a grey veil; along their edge the gust before the rain ruffles it dark
+  // squalls: under the curtains of rain (and, in a gale, in long thin bands between them, where the noise runs through its zero) it beats the ripples flat and
+  // the splashes hang over the water as a grey veil; along the edge the gust before the rain ruffles it dark
   float squall = 0.0, gust = 0.0;
-  if (g > 0.0) { squall = g * (1.0 - smoothstep(0.05, 0.30, lane.b)); gust = g * saturate(1.0 - abs(lane.b - 0.38) * 9.0); steep.x *= 1.0 - 0.5 * squall; var *= 1.0 + 0.8 * squall + 0.5 * gust; }
+  if (g + uRainAt.w > 0.0) {
+    squall = g * 0.35 * (1.0 - smoothstep(0.05, 0.30, lane.b)); gust = g * 0.6 * saturate(1.0 - abs(lane.b - 0.38) * 9.0);
+    if (uRainAt.w > 0.0) { float r = textureLod(uRain, (P - uRainAt.xy) * uRainAt.z + 0.5, 0.0).r, q = r + 0.9 * (lane.g + 0.8 * lane.b + 0.6 * wd.x - 1.2) * min(4.0 * r, 1.0); squall = max(squall, smoothstep(0.20, 0.62, q)); gust = max(gust, 0.7 * smoothstep(0.02, 0.18, q) * smoothstep(0.42, 0.20, q) * smoothstep(0.35, 0.65, lane.r)); }
+    steep.x *= 1.0 - 0.5 * squall + 0.4 * gust; var *= 1.0 + 0.8 * squall + 0.5 * gust;
+  }
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
   vec4 wc = waves(P + push, KC, 0.017, across, along);
   if (lod.z > 2.0) {                            // (from high up two of them cross, or one would see the squares)
@@ -692,7 +697,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // foam, lit as any white thing, thinner where it is old
   if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 - 0.08 * g + (0.76 + 0.50 * g) * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
-  if (g > 0.0) col = mix(col * (1.0 - 0.22 * gust), uFoamA * 0.40, 0.32 * squall) + uFoamA * (0.35 * splash);
+  if (squall + gust > 0.0) col = mix(col * (1.0 - 0.25 * gust), uFoamA * mix(0.34, 0.52, g), 0.42 * squall);
+  if (splash > 0.0) col += uFoamA * (0.35 * splash);
   if (drift > 0.0) col = mix(col, uFoamA * 0.72, 0.62 * drift);
 
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), normalize(vec3(-slope.x, 1.0, -slope.y)), V, var, uWater);
