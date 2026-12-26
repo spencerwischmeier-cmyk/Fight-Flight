@@ -454,7 +454,7 @@ export function pod({ x, y, rx, ry, stations, n = 12, phase = 0, uvTop, uvBottom
 // skin; the first `probe` rows are the outside). `duct` carries on inside in the dark and should end with a tiny
 // ring to close it (its last two are round: the engine's face, src/aircraft/duct-look.js). `belly(z, x)` keeps the duct's roof just under the body's own skin. `join` ({ body, inner, r })
 // adds the soft join between cowl and body: see cowlJoin.
-export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4, join = null }) {
+export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4, join = null, over = null }) {
   n = finer(n, 20, 1.6);
   const ring = ([z, grow, slant], roof, round = false) => {
     const row = [], fan = Math.min(half[0], half[1]);
@@ -465,6 +465,7 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
       let y = centre[1] + (round ? sa * fan : ey * half[1]) * grow;
       const zz = z + slant * ((x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1]);
       if (roof && belly) y = Math.min(y, belly(zz, x) - 0.015);
+      if (roof && over && zz > over[0]) y = Math.max(y, over[1]);          // (`over` [z, y]: from z on the duct's floor rises over a wheel well)
       row.push([sign * x, y, zz]);
     }
     return row;
