@@ -1328,7 +1328,7 @@ export class Jet {
     for (const t of job.fresh) this._send(t);
     this.coats.set(job.key, job.coat); this.looks.set(job.id, job.look);
     this._wear(job.coat, job.look); this.wornBy = job.id;
-    this._thin(KEEP, job.id, job.coat);
+    this._thin(this.studio ? KEEP : 1, job.id, job.coat);      // (the hangar may have been shut while it was being painted: then only what is worn is kept)
   }
   // Give back painted sheets, the oldest first, until no more than `n` aircraft's are left, and as many colour sheets; what aircraft `id` needs
   // and the colour sheet `worn` stay in any case. In flight one set is kept, 48 MB: nobody changes aircraft in the air.

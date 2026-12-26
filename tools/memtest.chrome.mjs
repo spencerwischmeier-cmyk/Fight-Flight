@@ -1,7 +1,7 @@
 // What the page holds: every texture, picture to draw into and buffer on the graphics card, every canvas, the decoded sound
 // and the script's own numbers, counted by listening to the calls that make and give them back. At the title, in the hangar
 // after a walk along the aircraft, in a fight, and after each of several missions in a row (what grows there is a leak).
-// `all` as third word (round 15): along every aircraft there is, as the hangar brings them (built behind the picture, painted), and ten flights in ten of them.
+// `all` as third word (round 15; small and without clouds, or this machine gets no further than five): along every aircraft there is, as the hangar brings them (built behind the picture, painted), and ten flights in ten of them.
 // The picture's own targets are counted at the small size flown here: docs/SPEED.md works them out for a phone.
 // usage: flock -w 300 /tmp/chrome.lock node tools/memtest.chrome.mjs [name for shots/mem-<name>.json] [seconds at most, 110]
 import puppeteer from 'puppeteer-core';
@@ -18,7 +18,7 @@ await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });
 const bye = async code => { await browser.close().catch(() => {}); server.close(); process.exit(code); };
 const page = await browser.newPage(); let errors = 0;
-await page.setViewport({ width: 480, height: 270, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await page.setViewport({ width: ALL ? 200 : 480, height: ALL ? 112 : 270, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 300)); });
 const every = JSON.stringify(Object.fromEntries((await import('../src/mission-data.js')).MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])));
 await page.evaluateOnNewDocument(v => { try { localStorage.setItem('sft-missions', v); } catch (e) { /* none */ } }, every);          // (every mission open)
@@ -72,14 +72,14 @@ async function count(what) {
 const wait = (js, ms) => page.waitForFunction(js, { timeout: Math.max(1, Math.min(ms, left())), polling: 200 }).catch(() => console.log(`     (gave up waiting for ${String(js).slice(0, 60)})`));
 const rest = ms => new Promise(r => setTimeout(r, Math.min(ms, Math.max(0, left()))));
 try {
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&takeoff=0`, { waitUntil: 'load', timeout: 90000 });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&takeoff=0${ALL ? '&clouds=0' : ''}`, { waitUntil: 'load', timeout: 90000 });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 90000 });
   await count('title, just up');
   await wait('window.__game.skiesAsked && !(window.__game.ahead?.jobs?.length)', 25000);
   await count('title, settled');
   if (ALL) {
     const put = id => page.evaluate(id => new Promise(done => {      // as the hangar does it: built a step a frame, put on, painted
-      const g = window.__game, t = performance.now(); import('./src/ahead.js').then(A => { const go = () => { if (performance.now() - t > 15000) return done('not in 15 s'); if (!g.ahead.want('jet:' + id, () => A.aircraftAhead(id, g.jet), true)) return requestAnimationFrame(go); g.jet.setAirframe(id); g.jet.paintNow(); done(g.jet.airframeId === id ? '' : 'not put on'); }; go(); });
+      const g = window.__game, t = performance.now(); import('./src/ahead.js').then(A => { const go = () => { if (performance.now() - t > 40000) return done('not in 40 s'); if (!g.ahead.want('jet:' + id, () => A.aircraftAhead(id, g.jet), true)) return requestAnimationFrame(go); g.jet.setAirframe(id); g.jet.paintNow(); done(g.jet.airframeId === id ? '' : 'not put on'); }; go(); });
     }), id);
     const ids = await page.evaluate(() => import('./src/airframes.js').then(m => m.JET_IDS)), odd = [];
     console.log('its own shape only:', await page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name.split('/').pop()).filter(n => /^[a-z]+\d+\.js$/.test(n)).join(' ') || 'none fetched'));
