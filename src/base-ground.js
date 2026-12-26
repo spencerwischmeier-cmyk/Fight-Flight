@@ -308,7 +308,7 @@ export const GROUND_MAIN = /* glsl */`
         pave = mix(pave, white, worn * run * min(max(max(max(edge, old), centre), max(keys, aim)) + runwayName(b, w), 1.0));
         b = b0; ay = abs(b.y);
         // (the rubber lies over the paint, and paint still shows through it)
-        float black = clamp(rub * (0.18 + 1.25 * smoothstep(0.30, 0.68, smear) + 0.75 * smoothstep(0.45, 0.62, thin)), 0.0, 0.90);
+        float black = clamp(rub * (0.10 + 0.80 * smoothstep(0.32, 0.70, smear) + 0.72 * smoothstep(0.42, 0.64, thin)) * (0.75 + 0.5 * grain), 0.0, 0.84);      // (streaks on streaks, never one black band)
         pave = mix(pave, vec3(0.024, 0.024, 0.026) * (0.7 + 0.3 * stone), run * black); polish = run * black;      // (and rubber takes a shine)
         if (uTouch.w > 0.0 && W < 0.8) {                     // the two black marks that he has just made himself
           float on6 = (b.x - uTouch.x) * uTouch.z, scuff = smoothstep(-0.3, 0.7, on6) * exp(-max(on6, 0.0) / 15.0) * band(abs(abs(b.y - uTouch.y) - uTouch.w), 0.0, 0.14, w.y); pave = mix(pave, vec3(0.018), run * scuff * (0.62 + 0.30 * smoothstep(0.35, 0.6, blades)));
