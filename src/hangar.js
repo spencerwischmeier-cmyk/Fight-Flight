@@ -945,7 +945,7 @@ export function install() {
   // (aim: how far what the camera aims at is from the aircraft's middle, in metres, 0 at the middle; lift: how high
   // the rig itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with
   // no floor known)
-  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
+  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null, near: 0.1 };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
   const OFF_NOSE = 0.4;                        // radians off the nose the look at the wheels stands
   const ZOOM = 0.5, TILT = [-0.2, 1.25];       // how much of the way in a full pinch goes; how far under and over (radians)
   const ABOVE = 0.45, HIGH = 1.45;             // metres the camera keeps above the showroom's floor; the steepest look down (radians above level)
@@ -1171,11 +1171,19 @@ export function install() {
     }
     if (fix) {
       // how close: a measured look stands `off` metres from what it aims at, whatever the rig's own distance is
+      if (view.near !== view.closer) { view.zoom = (view.near + (view.closer + ZOOM - view.near) * view.zoom - view.closer) / ZOOM; view.near = view.closer; }      // (the same place, said in the looks' own measure)
       let z = fix.zoom;
       if (off > 0) z = clamp((1 - off / (cam.position.distanceTo(at) || 1) - view.closer - 0.08 * view.look) / ZOOM, -0.15, 1.5);
       view.zoom += (z - view.zoom) * e;
     }
-    cam.position.lerp(at, (view.closer + ZOOM * view.zoom + 0.08 * view.look) * k);
+    // (round 16: as near as the picture has room for it, and never so far off that the camera would stand in the hall's own walls)
+    let near = view.closer;
+    if (!fix && game.jet?.studio && game.jet.model?.size) {
+      const from = cam.position.distanceTo(at) || 1, S = game.jet.model.size;
+      near = Math.max(clamp(1 - Math.max(S.length, S.span) / 2 / (0.84 * hx) / from, near, 0.3), 1 - 27 / from);
+    }
+    if (!fix) view.near = Math.abs(near - view.near) < 1e-4 || k < 1 ? near : view.near + (near - view.near) * ease;
+    cam.position.lerp(at, (view.near + (view.closer + ZOOM - view.near) * view.zoom + 0.08 * view.look) * k);
     // how high the rig itself has the camera, and how low the showroom's floor lets it go: `jet.floorY` is the
     // floor's height against the aircraft's own middle (the drawing code's; with none known the old limit stands)
     arm3.copy(cam.position).sub(at);

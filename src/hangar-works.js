@@ -155,7 +155,7 @@ export function makeWorks(game) {
   }
   // The hall round the aircraft (src/hangar-room.js, its light and its photographs: some 400 KB the title does not wait for): asked for a few seconds after the
   // start, or when the hangar opens before that; until it is here, or if it never comes, the plain painted wall stands.
-  let asked = null;
+  let asked = null, clear = false;
   function fetchHall() { const j = jet(); if (asked || !j?.renderer || typeof Image === 'undefined') return asked; return asked = import('./hangar-room.js').then(m => new m.HangarRoom(j).load()).then(r => { if (r.ok) room = r; return r; }).catch(e => { console.warn('No hall:', e?.message ?? e); }); }
   // (the fire's light on the hall, or on the plain painted wall while the hall is not there)
   function blaze(r, g, b, z) { if (room?.up) room.fire(r, g, b, 0, 1.7, z); else wall?.set(r, g, b, z); }
@@ -245,9 +245,10 @@ export function makeWorks(game) {
   // `cam`: where it is looked at from
   function frame(dt, cam) {
     const j = jet();
-    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); if (shy && j) { shy = false; if (j.sun) j.sun.intensity = 1; } if (room?.up) { room.leave(); if (j?.sun) j.sun.intensity = 1; } return; }
+    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); if (shy && j) { shy = false; if (j.sun) j.sun.intensity = 1; } if (room?.up) { room.leave(); if (j?.sun) j.sun.intensity = 1; if (clear) { clear = false; game.world.cloudsOn = game.world.reset = true; } } return; }
     fresh();
-    wall ??= lightWall(j.stage); if (!room) fetchHall(); else if (room.ok) { room.frame(dt || 0, game.renderer?.domElement?.height); if (room.struck) { room.struck = false; play('switch'); } }
+    wall ??= lightWall(j.stage); if (!room) fetchHall(); else if (room.ok) { room.frame(dt || 0, game.renderer?.domElement?.height); if (room.up && game.world?.cloudsOn) { game.world.cloudsOn = false; clear = true; }      // (no cloud is seen from in here: the dearest pass of a frame is spared)
+      if (room.struck) { room.struck = false; play('switch'); } }
     for (const id of ['stick', 'burner']) if (on.has(id)) {
       left[id] -= Math.min(dt, 0.1);
       if (left[id] <= 0) work(id, false); else if (id === 'stick') tell();

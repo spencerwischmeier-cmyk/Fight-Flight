@@ -206,21 +206,22 @@ function door(k) {
   // the edges of the leaves by the gap: black and yellow
   for (const x of [d0 - 0.01, d1 + 0.01]) for (let i = 0; i < 9; i++) k.block(x, 0.3 + i * 0.5, -Z + 0.55, 0.05, 0.25, 0.22, i % 2 ? DARK : YELLOW, { dirt: 0.2 });
 }
+// (The camera goes round the aircraft at up to 27 metres: nothing taller than a cone or the power cart stands inside 29 m of the middle.)
 function floorThings(k) {
   const { x: X, z: Z } = HALL;
-  chest(k, 17.5, -4.2, -1.9, RED); chest(k, 18.1, -2.7, -1.75, RED, 1.0); chest(k, -X + 1.5, 1.6, Math.PI / 2, BLUE); chest(k, -X + 1.5, 2.95, Math.PI / 2, BLUE, 1.1); chest(k, -16.8, 6.4, 1.3, 0x3a3e42, 1.05); chest(k, X - 1.5, -4.6, -Math.PI / 2, RED, 1.5);
+  chest(k, 25.3, -19.8, -1.2, RED); chest(k, 26.3, -18.6, -1.05, RED, 1.0); chest(k, -X + 1.5, 1.6, Math.PI / 2, BLUE); chest(k, -X + 1.5, 2.95, Math.PI / 2, BLUE, 1.1); chest(k, -23.9, 19.3, 2.2, 0x3a3e42, 1.05); chest(k, X - 1.5, -4.6, -Math.PI / 2, RED, 1.5);
   bench(k, -X + 1.1, -4.4, Math.PI / 2); bench(k, -X + 1.1, -11.6, Math.PI / 2, 3.6); bench(k, X - 1.1, -11.4, -Math.PI / 2, 3.6);
   shelves(k, -X + 1.1, 11.8, Math.PI / 2); shelves(k, -X + 1.1, 24.6, Math.PI / 2, 2); shelves(k, -13, Z - 1.1, Math.PI, 4); shelves(k, X - 1.1, 25, -Math.PI / 2, 2);
-  steps(k, 14.6, 8.5, 2.2, 2.1); steps(k, -20.5, -14.5, -0.9, 2.8); steps(k, 26.5, -19.5, 0.3, 1.5);
-  tractor(k, -19.4, 17.2, -0.55); drum(k, 26.3, 19.2, BLUE); drum(k, 27.05, 19.5, BLUE); drum(k, 26.75, 18.55, 0x8b2a20); drum(k, 27.6, 18.8, GREEN); drum(k, -24.6, -22.2, GREEN); drum(k, -25.3, -22.6, YELLOW);
+  steps(k, 23.6, 22.4, 2.3, 2.1); steps(k, -23.4, -21.8, -0.75, 2.8); steps(k, 27.2, -27.4, 0.3, 1.5);
+  tractor(k, -21.6, 25.2, -0.7); drum(k, 26.3, 19.2, BLUE); drum(k, 27.05, 19.5, BLUE); drum(k, 26.75, 18.55, 0x8b2a20); drum(k, 27.6, 18.8, GREEN); drum(k, -27.6, -22.2, GREEN); drum(k, -28.3, -22.7, YELLOW);
   // a pallet of crates, another with a cover over it; bottles of gas in their rack; a ladder against the wall; trestles
   k.at(21.5, 0, 27.6, 0.2); for (const z of [-0.45, 0, 0.45]) k.block(0, 0.06, z, 1.25, 0.1, 0.1, WOOD); k.block(0, 0.13, 0, 1.25, 0.03, 1.05, WOOD); k.block(-0.2, 0.55, 0, 0.8, 0.8, 0.9, 0x9a7a4e, { cell: 0.4, dirt: 0.2 }); k.block(0.42, 0.35, 0.1, 0.36, 0.4, 0.6, 0x5d6b4c, { cell: 0.4 }); k.block(-0.15, 1.13, 0.05, 0.6, 0.34, 0.6, 0x5d6b4c, { cell: 0.4 });
   k.at(24, 0, 29.4, -0.15); for (const z of [-0.45, 0, 0.45]) k.block(0, 0.06, z, 1.25, 0.1, 0.1, WOOD); k.block(0, 0.7, 0, 1.1, 1.15, 1.05, 0x9a7a4e, { cell: 0.4, dirt: 0.2 });
   k.at(X - 0.8, 0, -23.6, -Math.PI / 2); for (let i = 0; i < 5; i++) { const a = -0.7 + i * 0.34; k.pipe([a, 0.02, 0], [a, 1.3, 0], 0.115, [0x3a4a3e, 0x3a4a3e, DARK, 0x7a1f1a, 0x6e7274][i], { n: 14, gloss: 0.5 }); k.pipe([a, 1.3, 0], [a, 1.44, 0], 0.115, 0xc9c9c0, { n: 14, r1: 0.04, gloss: 0.5 }); k.pipe([a, 1.44, 0], [a, 1.56, 0], 0.03, 0xb08c3c, { n: 6, ends: 2 }); } for (const y of [0.5, 1.05]) k.block(0, y, 0.15, 1.8, 0.05, 0.03, YELLOW);
   k.at(-X + 0.9, 0, -18.5, Math.PI / 2); for (const a of [-0.22, 0.22]) k.bar([a, 0, 0.55], [a, 5.4, -0.5], 0.035, 0.08, PALE, { ends: 1 }); for (let i = 1; i < 18; i++) k.pipe([-0.22, i * 0.3, 0.55 - i * 0.0583], [0.22, i * 0.3, 0.55 - i * 0.0583], 0.014, PALE, { n: 5 });
-  for (const [x, z, t] of [[19, 14.2, 0.5], [21.2, 15.3, 0.4]]) { k.at(x, 0, z, t); k.block(0, 0.86, 0, 1.6, 0.1, 0.12, YELLOW, { dirt: 0.2 }); for (const a of [-0.65, 0.65]) for (const b of [-0.32, 0.32]) k.bar([a, 0, b], [a, 0.83, b * 0.12], 0.05, 0.05, YELLOW); }
+  for (const [x, z, t] of [[14.6, 28.2, 0.35], [16.9, 28.9, 0.25]]) { k.at(x, 0, z, t); k.block(0, 0.86, 0, 1.6, 0.1, 0.12, YELLOW, { dirt: 0.2 }); for (const a of [-0.65, 0.65]) for (const b of [-0.32, 0.32]) k.bar([a, 0, b], [a, 0.83, b * 0.12], 0.05, 0.05, YELLOW); }
   // an engine on its stand, its cowls off: a row of rings, pipes round it, the dark mouth
-  k.at(20.4, 0, -16.6, 0.75); const E = [[-2, 0.44], [-1.88, 0.5], [-1.2, 0.5], [-1.1, 0.42], [-0.3, 0.38], [0.3, 0.44], [1, 0.43], [1.1, 0.47], [1.9, 0.38], [2.3, 0.33]]; for (let i = 0; i < E.length - 1; i++) k.pipe([0, 1.25, E[i][0]], [0, 1.25, E[i + 1][0]], E[i][1], i > 5 ? 0x7d6a58 : i % 2 ? 0x8f9496 : 0xa5a59d, { n: 20, r1: E[i + 1][1], gloss: 0.75, ends: i ? 0 : 1, dirt: 0.15 });
+  k.at(18.6, 0, -26.4, 0.62); const E = [[-2, 0.44], [-1.88, 0.5], [-1.2, 0.5], [-1.1, 0.42], [-0.3, 0.38], [0.3, 0.44], [1, 0.43], [1.1, 0.47], [1.9, 0.38], [2.3, 0.33]]; for (let i = 0; i < E.length - 1; i++) k.pipe([0, 1.25, E[i][0]], [0, 1.25, E[i + 1][0]], E[i][1], i > 5 ? 0x7d6a58 : i % 2 ? 0x8f9496 : 0xa5a59d, { n: 20, r1: E[i + 1][1], gloss: 0.75, ends: i ? 0 : 1, dirt: 0.15 });
   k.pipe([0, 1.25, -2.02], [0, 1.25, -2.021], 0.4, 0x141516, { n: 20, ends: 1 }); k.pipe([0, 1.25, -2.0], [0, 1.25, -2.25], 0.12, 0xa8a8a0, { n: 12, r1: 0.01, gloss: 0.8 }); k.pipe([0, 1.25, 2.3], [0, 1.25, 2.301], 0.31, 0x141516, { n: 20, ends: 2 });
   for (let i = 0; i < 9; i++) { const a = 0.4 + i * 0.6, z = -1 + (i % 4) * 0.35; k.pipe([Math.cos(a) * 0.47, 1.25 + Math.sin(a) * 0.47, z], [Math.cos(a + 0.5) * 0.47, 1.25 + Math.sin(a + 0.5) * 0.47, z + 0.9], 0.022, [0xb9b2a0, DARK, 0xb08c3c][i % 3], { n: 6 }); } k.block(0.1, 0.78, -0.2, 0.5, 0.22, 0.9, 0x6f7376);
   for (const z of [-1.3, 1.2]) { for (const s of [-1, 1]) k.bar([s * 0.7, 0.2, z], [s * 0.3, 1.0, z], 0.07, 0.07, YELLOW); k.block(0, 0.2, z, 1.6, 0.1, 0.1, YELLOW); } for (const s of [-1, 1]) { k.block(s * 0.75, 0.2, 0, 0.1, 0.12, 3.6, YELLOW, { cell: 0.7 }); for (const z of [-1.6, 1.6]) k.pipe([s * 0.75 - 0.04, 0.09, z], [s * 0.75 + 0.04, 0.09, z], 0.09, RUBBER, { n: 10, ends: 3 }); }
@@ -235,7 +236,9 @@ function floorThings(k) {
 // shine: over the aircraft, along the walls, the day, always), idx }
 export function furnish() {
   const k = new Kit(); frames(k); crane(k); overhead(k); door(k); wallThings(k); floorThings(k);
-  return { pos: k.pos, nor: k.nor, col: k.col, glow: k.glow, idx: k.idx };
+  // (what hangs high comes last: from over the roof, a look straight down, it is left out: `low` is where it begins)
+  const low = [], high = []; for (let i = 0; i < k.idx.length; i += 3) { const y = Math.min(k.pos[k.idx[i] * 3 + 1], k.pos[k.idx[i + 1] * 3 + 1], k.pos[k.idx[i + 2] * 3 + 1]); (y > 6.8 ? high : low).push(k.idx[i], k.idx[i + 1], k.idx[i + 2]); }
+  return { pos: k.pos, nor: k.nor, col: k.col, glow: k.glow, idx: low.concat(high), low: low.length };
 }
 
 // Chocks at the main wheels of the aircraft on show, a yellow wedge before and behind each with a cord between them. `wheels`: where its tyres
