@@ -5,7 +5,8 @@
 //   rows 0 and 1 (of 256 points)   four lumps of hard, rolling smoke; four of old, soft, torn smoke
 //   row 2                          two tongues of flame (b: how hot), two jets of thrown water
 //   the last 256 points            two ropes of smoke that repeat along their length, 128 high each: fresh, and old and broken
-// Until it has come (and if it never does) the same places hold plain round balls.
+// Until it has come (and if it never does) the same places hold soft blots that fade out toward their edge, each a little uneven, none with a rim (round 19: they were balls, and
+// looked like balls: a rim of light round every one).
 import * as THREE from 'three';
 import { inSlices } from './picture-slices.js';
 import { heal } from './boil-picture.js';
@@ -13,11 +14,16 @@ import { heal } from './boil-picture.js';
 const N = 1024, FILE = 'art/smoke.webp';
 export const SMOKE = { value: null };          // (one uniform for every shader that uses it: when the picture lands they all have it)
 
-function balls(n = 64) {
-  const d = new Uint8Array(n * n * 4), t = n / 4;
+function blots(n = 64) {
+  const d = new Uint8Array(n * n * 4), t = n / 4, H = new Float32Array(n * n), w = Math.PI * 2 / t;
+  const at = (x, y) => {          // (how thick it is: a hill that runs out level before the edge of its place, with a few swellings on it)
+    const rope = y >= t * 3, h = rope ? t / 2 : t, i = Math.floor(x / t) + 4 * Math.floor(y / t), a = (x % t + 0.5) * w, b = (y % h + 0.5) / h * 2 * Math.PI, u = rope ? 0 : ((x % t) + 0.5) / t * 2 - 1, v = 1 - ((y % h) + 0.5) / h * 2, k = 0.10 + 0.05 * (i % 3);
+    const lump = Math.sin(a * 2 + i * 1.7 + Math.sin(b + i)) * Math.sin(b * (rope ? 1 : 2) + i * 2.3 + 0.8 * Math.sin(a)), r = Math.min(1, Math.hypot(u, v) * (1 + k * lump) * 1.06), f = 1 - r * r; return f * f * (0.86 + 0.14 * lump);
+  };
+  for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o++) H[o] = at(x, y);
   for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) {
-    const rope = y >= t * 3, h = rope ? t / 2 : t, u = rope ? 0 : ((x % t) + 0.5) / t * 2 - 1, v = 1 - ((y % h) + 0.5) / h * 2, r = Math.hypot(u, v), a = Math.max(0, 1 - r * r);
-    d[o] = 128 + 60 * u; d[o + 1] = 128 + 60 * v; d[o + 2] = 90 + 40 * a; d[o + 3] = 255 * Math.min(1, a * 1.4);
+    const h = H[y * n + x], l = H[y * n + (x % t ? x - 1 : x)], r = H[y * n + (x % t < t - 1 ? x + 1 : x)], a = H[(y % t ? y - 1 : y) * n + x], b = H[(y % t < t - 1 ? y + 1 : y) * n + x];
+    d[o] = 128 + 95 * (l - r); d[o + 1] = 128 + 95 * (b - a); d[o + 2] = 86 + 46 * h; d[o + 3] = 215 * h;          // (which way it leans: down the hill, so the light goes over it softly and dies where it does)
   }
   return picture(d, n);
 }
@@ -35,10 +41,10 @@ export function unpackSmoke(grey, stride = 1) {
 export function putSmoke(rgba) { heal(rgba, N, 768); const old = SMOKE.value; SMOKE.value = picture(rgba, N); old?.dispose(); }
 let asked = false;
 export function wantSmoke() {
-  SMOKE.value ??= balls();
+  SMOKE.value ??= blots();
   if (asked || typeof document === 'undefined' || typeof Image === 'undefined') return SMOKE;
   asked = true;
   const im = new Image(); im.decoding = 'async'; im.fetchPriority = 'low';
-  im.src = FILE; inSlices(im, N, putSmoke);      // (a strip a frame: src/picture-slices.js; until then, and if it never comes, the round puffs)
+  im.src = FILE; inSlices(im, N, putSmoke);      // (a strip a frame: src/picture-slices.js; until then, and if it never comes, the soft blots)
   return SMOKE;
 }

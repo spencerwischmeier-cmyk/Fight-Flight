@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import * as THREE from 'three';
 import { setup, step, seed } from './pilotwatch.node.mjs';
 import { makeNoise2D } from '../src/textures.js';
-import { SMOKE } from '../src/smoke-picture.js';
-import { heal } from '../src/boil-picture.js';
+import { SMOKE, wantSmoke } from '../src/smoke-picture.js';
+import { heal, wantBoil } from '../src/boil-picture.js';
 import { makePlume, setPlume, Burner } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
@@ -20,7 +20,9 @@ const put = (a, ext = 'bin') => { const f = path.join(dir, `${files++}.${ext}`);
 // pictures: the smoke's own out of art/smoke.webp (through python: Node reads no webp), the game's noise, clear air
 const raw = path.join(dir, 'smoke.raw'), un = spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/smoke.webp'), raw], { encoding: 'utf8' }); if (un.status) console.log(un.stderr);
 const raw2 = path.join(dir, 'boil.raw'); spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 512; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/boil.webp'), raw2]); fs.writeFileSync(raw2, heal(new Uint8Array(fs.readFileSync(raw2)), 512));
-const noise = makeNoise2D(); orders.push(`tex boil 512 512 ${raw2}`, `tex smoke 1024 1024 ${raw}`, `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
+// (LAB_WAIT=1: with what stands in for both until they have come)
+const wait = process.env.LAB_WAIT, pic = (name, n, file, t) => wait ? `tex ${name} ${t.image.width} ${t.image.height} ${put(t.image.data)}` : `tex ${name} ${n} ${n} ${file}`;
+const noise = makeNoise2D(); orders.push(pic('boil', 512, raw2, wantBoil().value), pic('smoke', 1024, raw, wantSmoke().value), `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
 const texNames = new Map();
 const vtop = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec2 uv;\n', ftop = '#version 300 es\n#define varying in\n#define texture2D texture\nprecision highp float; precision highp int;\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
 const nums = v => v.isVector3 ? [v.x, v.y, v.z] : v.isVector2 ? [v.x, v.y] : v.isVector4 ? [v.x, v.y, v.z, v.w] : typeof v === 'number' ? [v] : null;
@@ -91,6 +93,8 @@ const S = {
   clods: () => { for (const hour of ['night', 'noon']) fight('thrown up', { hour, z: 4000, at: [0.4, 1.1, 2.2], y: 400, back: 130, low: -10, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.3, false); return v3(0, 32, -500); } }); },
   shadow: () => { for (const [back, low] of [[1500, -400], [700, -250]]) fight('shadow', { at: [60], y: 1600, back, low, begin: (F, c) => { c.scars.add(v3(0, 0, -500), 0, 60, 1, 100); return v3(-100, 100, -500); } }); },
   great: () => { for (const [hour, at] of [['noon', [0.1, 0.4, 0.9, 1.6, 2.6, 4.5]], ['night', [0.9, 2]]]) fight('great', { hour, z: 4000, at, y: 400, back: 480, low: -20, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 2.1, false); return v3(0, 95, -500); } }); },
+  // the ball of burning fuel at a column's foot, as one flies up to it (round 19)
+  ball: () => { for (const [hour, at] of [['noon', [0.5, 1, 1.6, 2.2, 3, 4.2]], ['dusk', [1.6]], ['night', [0.5, 1.6, 3]]]) fight('ball', { hour, z: 4000, at, y: 400, back: 900, low: -60, fov: 26, begin: (F, c) => { const p = v3(0, 4, -500); c.scars.columns.add(v3(0, 4, -500), 1, 200, -60); c.groundBlast(p, 2.1, false); return v3(20, 120, -500); } }); },
   // a burst of the gun walking away over water, earth, stone and along a steel side
   rounds: () => { for (const [n, high, hit] of [['water', 2, (c, p) => waterRound(c, p.x, p.z, 1)], ['earth', 2, (c, p) => groundRound(c, p, 1)], ['stone', 300, (c, p) => groundRound(c, p, 1)], ['steel', 12, (c, p) => steelRound(c, p, 1)]]) for (const hour of n === 'water' || n === 'steel' ? ['noon', 'dusk'] : ['noon'])
     fight('rounds, ' + n, { hour, at: [1.0], y: high + 90, back: 95, low: -28, begin: (F, c) => v3(0, high + 8, -500), each: (F, c, i) => { if (i > 2 && i % 3 === 0 && i < 62) { const P = c.player.pos, was = P.clone(); P.set(0, high + 90, -350); hit(c, v3(Math.sin(i) * 3, high, -440 - i * 2.2)); P.copy(was); } } }); },
