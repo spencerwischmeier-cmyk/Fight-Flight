@@ -255,7 +255,7 @@ export class HangarRoom {
   }
   // back to nothing on the card: the pictures, the hall's own mirror images and its mesh
   leave() {
-    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U;
+    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; this.dark = false; this.when = 9; this.fire(0, 0, 0);
     this.group.removeFromParent(); for (const m of [S.wall, S.floor, S.pool]) m.visible = true;
     if (j.scene.environment && Object.values(this.env).some(e => e.env.texture === j.scene.environment)) j.scene.environment = this.was; j.studioEnv = this.was;
     for (const k of ['uLight', 'uSheet', 'uGrain', 'uMarks', 'uShade']) { if (U[k].value !== this.none) U[k].value?.dispose(); U[k].value = null; } U.uRoom.value = null;
