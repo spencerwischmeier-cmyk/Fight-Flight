@@ -57,19 +57,27 @@ function* heaps(cov, top, N, spec, nz) {
       const u = gx / N, v = gz / N; q = Math.sqrt(q) + torn * (nz(0, u * 9 + 0.3, v * 9 + 0.7) + nz(1, u * 23 + 0.8, v * 23 + 0.2) - 1);      // (bays and capes)
       if (q >= 1) continue;
       const o = (gz & M) * N + (gx & M), c = solid * smooth(1.05, 0.05, q), t = tall * Math.pow(1 - Math.max(q, 0) ** 2, 0.5);      // (solid only at its heart: the noise needs a wide soft rim to bite its knobs out of, or a heap is a loaf)
+      if (c < 0.10) continue;      // (thinner than that the noise leaves nothing of it, and every ray that passed looked for it there)
       if (c > cov[o]) cov[o] = c; if (t > top[o]) top[o] = t;
     }
   };
-  // a heap of some size (half its length, metres): a base, and heads on it, each with smaller ones at its shoulders
+  // a heap of some size (half its length, metres). Its foot is two or three lobes run together. On it stands one main tower up the wind of the middle, about as broad as it
+  // is tall, with smaller heads standing on its shoulders at every height; others down the wind of it, each lower than the last; and at that end it is eaten: low, thin and torn
   const heap = (x, z, size, tall, a, b) => {
-    const flat = Math.min(tall * 0.42, 0.035 + size / 5000 * 0.10), wide = size * (0.55 + 0.35 * at(a, b, 1)), heads = Math.round(2 + size / 600 + 2 * at(a, b, 2));
-    dome(x, z, size, wide, flat, 0.93, 0.55);
+    const flat = Math.min(tall * 0.36, 0.03 + size / 5000 * 0.07), wide = size * (0.50 + 0.35 * at(a, b, 1)), far = size > 900, heads = Math.round(1.6 + size / 700 + 1.6 * at(a, b, 2));
+    const put = (u, w, long, broad, h, solid, torn) => dome(x + u * WX - w * WZ, z + u * WZ + w * WX, long, broad, h, solid, torn);
+    put(-0.10 * size, 0, size * 0.80, wide, flat, 0.93, 0.6); put(0.45 * size, (at(a, b, 3) - 0.5) * wide, size * 0.55, wide * 0.6, flat * 0.9, 0.86, 0.75);
+    if (far) put((at(a, b, 4) - 0.6) * size, (at(a, b, 5) < 0.5 ? -0.7 : 0.7) * wide, size * 0.42, wide * 0.5, flat * 0.8, 0.88, 0.7);
     for (let k = 0; k < heads; k++) {
-      const s = k ? at(a, b, 10 + k) : 1, u = (at(a, b, 30 + k) * 2 - 1) * (k ? 0.72 : 0.3) * size, w = (at(a, b, 50 + k) * 2 - 1) * (k ? 0.6 : 0.25) * wide, r = Math.min(size * 0.55, 170 + size * (0.13 + 0.26 * s)), h = tall * (k ? 0.30 + 0.62 * s * s : 1);
-      const hx = x + u * WX - w * WZ, hz = z + u * WZ + w * WX;
-      dome(hx, hz, r, r * 0.9, h, 0.95, 0.45);
-      if (size > 500) for (let m = 0; m < 4; m++) { const f = 6.2832 * (at(a, b, 70 + k * 5 + m) + m * 0.25); dome(hx + Math.cos(f) * r * 0.62, hz + Math.sin(f) * r * 0.62, r * 0.42, r * 0.42, h * (0.62 + 0.34 * at(a, b, 130 + k * 5 + m)), 0.95, 0.3); }
+      const s = at(a, b, 10 + k), along = k ? -0.45 + 1.15 * (k - 0.6 * at(a, b, 30 + k)) / heads : -0.30 + 0.25 * at(a, b, 30), h = tall * (k ? (0.88 - 0.55 * Math.abs(along + 0.18)) * (0.38 + 0.62 * s) : 1);
+      const u = along * size, w = (at(a, b, 50 + k) * 2 - 1) * (k ? 0.62 : 0.2) * wide, r = Math.min(size * 0.5, 150 + h * 5000 * (0.26 + 0.16 * at(a, b, 40 + k)));
+      put(u, w, r, r * 0.88, h * 0.90, 0.95, 0.5);
+      if (size > 500) for (let m = 0; m < 5; m++) {      // (no two at one height, or together they were the flat crown of a hat)
+        const f = 6.2832 * (at(a, b, 70 + k * 5 + m) * 0.8 + m * 0.2), q = 0.45 + 0.65 * at(a, b, 190 + k * 5 + m), v = at(a, b, 130 + k * 5 + m), small = r * (0.26 + 0.24 * at(a, b, 250 + k * 5 + m));
+        put(u + Math.cos(f) * r * q, w + Math.sin(f) * r * q, small, small, m ? h * (1.02 - 0.62 * q) * (0.62 + 0.40 * v) : h, 0.95, 0.35);
+      }
     }
+    if (far) for (let m = 0; m < 3; m++) put((0.72 + 0.30 * m) * size, (at(a, b, 330 + m) - 0.5) * wide * 1.2, size * (0.30 - 0.05 * m), size * 0.16, flat * (1.5 - 0.35 * m), 0.52 - 0.06 * m, 1.0);
   };
   const [ox, oz] = spec.shift ?? [0, 0], busy = (x, z) => nz(0, x / W + 0.37 + ox, z / W + 0.61 + oz) * 0.55 + nz(0, x / W * 3 + 0.13 + ox, z / W * 3 + 0.71 + oz) * 0.45;      // (broad busy and empty places)
   const row = (x, z) => 0.5 + 0.5 * Math.cos(6.2832 * (10 * x / W - 24 * z / W + (nz(0, x / W * 2 + 0.3, z / W * 2 + 0.8) - 0.5) * 2.4));                       // (rows 2.5 km apart, whole ones in the world)
