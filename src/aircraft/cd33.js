@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as L from './cd33-body.js';
+import * as PIPES from './pipes.js';
 import { tipped, tipSpans } from './tips.js';
 import { aerial, plate, scoop, vents } from './vents.js';
 
@@ -162,7 +163,8 @@ export function* steps({ far = false } = {}) {
   // the back end closes from its square shoulders to the round pipe
   yield;
   if (!far) { const sk = L.skirt({ body: BODY, y: ENGINE_Y, r: PIPE.r0 + 0.018, z0: TAIL_Z, z1: SKIRT_Z }); skin.push(...sk.skin); dark.push(...sk.dark); }
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, pipeEnd: PIPE.end, petals: PIPE.petals, tail: SKIRT_Z, n: far ? 8 : 24, far });
+  const pipe = { x: 0, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, petals: PIPE.petals }, kit = K.nozzle({ ...pipe, pipeEnd: PIPE.end, tail: SKIRT_Z, n: far ? 8 : 24, far });
+  const nz = far ? kit : PIPES.petalled?.(kit, { ...pipe, kind: 'feathers' }) ?? kit;          // (twenty narrow plates with round ends, where the shared code knows them)
   dark.push(...nz.dark); noz.push(...nz.shell);
 
   if (!far) {
