@@ -165,8 +165,8 @@ export class DeckClose {
     if (this.u.uLights.value > 0.3) { const D = DECK.run, k = 0.75 + 0.25 * this.u.uLights.value, ux = (D.x1 - D.x0) / 208, uz = -1; for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const m = 4 + i * 15.4; _p[0] = D.x0 + ux * m + s * DECK.half * 1.0; _p[1] = Y + 0.16; _p[2] = D.z0 + uz * m; const w = ship.toWorld(_p, _b), q = w.distanceTo(cam), z = Math.max(0.30, q * 0.0022); S.add(w, z, 8.5 * k, 7.8 * k, 6.0 * k, 0, 0, 0); }
       for (let i = 0; i < 10; i++) { _p[0] = 16.4; _p[1] = Y + 0.14; _p[2] = 96 - i * 14; const w = ship.toWorld(_p, _b); S.add(w, Math.max(0.26, w.distanceTo(cam) * 0.0019), 8, 0.8, 0.4, 0, 0, 0); } }
     // the slot leaks: thin wisps along it, laid over by the wind at once; thick while he stands on it
-    const many = G.stand ? 22 : 9, thick = G.stand ? 0.20 : 0.07;
-    for (let i = 0; i < many; i++) { const r = (i * 0.618) % 1, q = (now * (0.7 + 0.3 * r) + i * 0.37) % 1, z = C.z - 3 - r * (G.stand ? 34 : 96), a = Math.sin(q * Math.PI) * thick * (0.6 + 0.4 * Math.sin(i * 3.1)); if (a > 0.01) puff(C.x + 0.3 * Math.sin(i * 5) + q * 0.5, Y + 0.12 + q * (0.5 + 0.7 * r), z + q * wind * 0.55, 0.28 + q * 1.5, a, i); }
+    const many = G.stand ? 26 : 10, thick = G.stand ? 0.115 : 0.05;
+    for (let i = 0; i < many; i++) { const r = (i * 0.618) % 1, q = (now * (0.7 + 0.3 * r) + i * 0.37) % 1, z = C.z - 3 - r * (G.stand ? 34 : 96), a = Math.sin(q * Math.PI) * thick * (0.6 + 0.4 * Math.sin(i * 3.1)); if (a > 0.01) puff(C.x + 0.3 * Math.sin(i * 5) + q * 0.5, Y + 0.12 + q * (0.5 + 0.7 * r), z + q * wind * 0.55, 0.22 + q * 2.1, a, i); }
     // the shot: a wall of it torn aft along the whole track, low and long, gone in five seconds
     if (G.shot > 0 && G.shot < 6.5) for (let i = 0; i < 34; i++) {
       const at = i / 34, born = 2.15 * Math.sqrt(at), t = G.shot - born; if (t < 0 || t > 3.6) continue; const k = t / 3.6, z = C.z - 4 - at * (C.z - C.end.z - 6);

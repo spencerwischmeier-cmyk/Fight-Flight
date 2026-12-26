@@ -90,11 +90,11 @@ void main() {
     put *= seen; dark_ *= seen * (1.0 - put); glass *= seen; glow *= seen; c *= (1.0 + 0.38 * put) * (1.0 - 0.72 * dark_); c = mix(c, c * 0.42, SOFT(p.y - 19.0, 0.26 + 0.05 * a.r));
   }
   // ---- the gallery's wall under the deck's edge: stiffeners, doors and louvres, a pipe along it, its lower edge in shadow; and under the overhang the knees that carry it
-  if (below > 0.5 && abs(n.x) > 0.2 && p.y > 9.3 && p.z > -112.0 && p.z < 149.5) {
+  if (below > 0.5 && abs(n.x) > 0.2 && p.y > 9.3 && p.z > -112.0 && p.z < 149.5 && pw < 0.5) {
     float over_ = clamp((p.x > 0.0 ? starX(p.z) - 24.2 : -portX(p.z) - 24.2) / 9.0, 0.0, 1.0) * smoothstep(-118.0, -88.0, p.z), foot = 17.1 - 0.25 - 2.9 * over_, v = p.y - foot, seen = clamp(1.5 - pw * 4.0, 0.0, 1.0);
     if (v > 0.0 && over_ > 0.5) {
       float k = floor(p.z / 3.7), x = p.z - (k + 0.5) * 3.7, r = h2(vec2(k, 5.0 + step(0.0, p.x))), hole = 0.0; vec2 g = r > 0.70 ? abs(vec2(x, v - 1.25)) - vec2(0.42, 0.95) : r > 0.34 ? abs(vec2(x, v - 1.7)) - vec2(0.85, 0.42) : vec2(9.0); hole = 1.0 - smoothstep(-pw * 0.5, pw * 0.5, max(g.x, g.y));
-      c *= 1.0 - 0.80 * hole * (r > 0.70 ? 1.0 : 0.55 + 0.45 * smoothstep(0.2, 0.8, abs(fract(v / 0.17) - 0.5) * 2.0) * seen); c *= 1.0 - 0.30 * SOFT(abs(abs(x) - 1.85), 0.05) * seen; c *= 1.0 + (0.22 * SOFT(abs(v - 2.62), 0.07) - 0.35 * SOFT(abs(v - 2.45), 0.08)) * seen; c *= 1.0 - 0.45 * SOFT(v, 0.16);
+      c *= 1.0 - 0.80 * hole * clamp(2.2 - pw * 5.0, 0.0, 1.0) * (r > 0.70 ? 1.0 : 0.55 + 0.45 * smoothstep(0.2, 0.8, abs(fract(v / 0.17) - 0.5) * 2.0) * seen); c *= 1.0 - 0.30 * SOFT(abs(abs(x) - 1.85), 0.05) * seen; c *= 1.0 + (0.22 * SOFT(abs(v - 2.62), 0.07) - 0.35 * SOFT(abs(v - 2.45), 0.08)) * seen; c *= 1.0 - 0.45 * SOFT(v, 0.16);
     } else if (over_ > 0.15) { float x = abs(fract(p.z / 4.8) - 0.5) * 4.8; c *= 1.0 - over_ * (0.42 * SOFT(abs(x - 0.10), 0.09) + 0.30 * SOFT(-v, 0.35)); c *= 1.0 + 0.16 * over_ * SOFT(abs(x + 0.02), 0.06); }
   }
   // ---- the openings: at the stern the engine shop's three and the mooring deck's two; along her sides where she takes on fuel and stores
