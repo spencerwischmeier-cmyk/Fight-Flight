@@ -165,6 +165,12 @@ export function* steps({ far = false } = {}) {
   yield;
   const crew = HEADS.map((head, i) => K.crew({ head, hood: i || far ? null : { ...CAN, at: CAN.at, over: CAN.over } }));
   if (can.fairing) skin.push(can.fairing);
+  // (the two front panes are cut off where they go into the nose: the painter darkens the skin under all the glass, hidden corners too)
+  {
+    const P = can.glass.attributes.position, I = can.glass.index.array, { zF, footZ, mid, strut } = CAN.screen, low = new Set();
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (z > zF + 0.1 || Math.abs(x) > strut(z) + 1e-3) continue; const f = footZ(Math.abs(x)) - 0.025; if (z < f) { P.setXYZ(i, x, mid(x, f), f); low.add(i); } }
+    can.glass.setIndex(Array.from({ length: I.length / 3 }, (_, k) => [I[k * 3], I[k * 3 + 1], I[k * 3 + 2]]).filter(q => { if (!q.some(i => low.has(i))) return true; const [a, b, c] = q.map(i => [P.getX(i), P.getZ(i)]); return (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 1e-5; }).flat());          // (and what is left of them that has no width, or turned over)
+  }
   { const uv = can.glass.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 + (uv.getX(i) - 0.5) * 0.52); }          // (a hood twice as wide as the others': its paint sheet is one metre across)
   Object.assign(out, { canopy: can.glass, discs });
   if (!far) {
@@ -204,7 +210,7 @@ export function* steps({ far = false } = {}) {
     STAB, stabHinge: [[2.28, STAB_PIVOT_Z], [5.1, 9.7]],
     TAIL: [[FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0]], tailFull: [[4.2, -0.2], [FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0], [8.9, -0.2]],
     finMark: { x: 6.9, y: 1.45, sx: 6.7, sy: 0.7, rx: 7.65, ry: 2.35 },
-    soot: [[N.PIPE_X, 9.6], [-N.PIPE_X, 9.6]], mark: { x: 5.0, z: 3.0, tx: 5.0, tz: 3.1 }, well: CAN.well(-7.35, -4.7),
+    soot: [[N.PIPE_X, 9.6], [-N.PIPE_X, 9.6]], mark: { x: 5.0, z: 3.0, tx: 5.0, tz: 3.1 }, well: CAN.well(-7.05, -4.75, 0.15),
     // what the skin is made of, for the painter: the hot aprons, a radar nose, dielectric caps on the fins, walkways, and where each vent dirties what lies behind it
     radome: -9.12,
     zones: [
