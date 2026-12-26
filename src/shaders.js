@@ -940,7 +940,9 @@ vec3 smoothEdges(vec2 uv) {
   float lmin = min(lm, min(min(lnw, lne), min(lsw, lse))), lmax = max(lm, max(max(lnw, lne), max(lsw, lse)));
   // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
   // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims)
-  vec3 outc = max(m + uSharp * (1.0 - lm) * (m - 0.25 * (nw + ne + sw + se)), 0.0);
+  // (and as every lens is best in its middle, toward the corners it is a little soft instead)
+  float far = smoothstep(0.28, 0.56, length((uv - 0.5) * vec2(1.0, uRes.y / uRes.x)));
+  vec3 outc = max(m + mix(uSharp, uCorner - 1.0, far) * (1.0 - lm) * (m - 0.25 * (nw + ne + sw + se)), 0.0);
   // (but never beyond what stands round it, or a dim point beside bright ones went to pure black: specks in lamps, seams like a row of stitches, salt on the sea. And a point that is
   // lighter or darker than all its neighbours comes half of the way back to them, as no lens is as sharp as one point)
   vec3 lo = min(min(nw, ne), min(sw, se)), hi = max(max(nw, ne), max(sw, se)); outc = clamp(outc, min(lo, m), max(hi, m)); outc = 0.5 * (outc + clamp(outc, lo, hi));
@@ -1002,7 +1004,7 @@ void main() {
   // fine grain, as a camera has it: most in the dark of the picture, little in the light, none in black itself (it hides the steps in a dim sky too)
   float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c += g * uGrain * mix(1.25, 0.45, smoothstep(0.08, 0.7, l)) * smoothstep(-0.02, 0.05, l);
+  c += g * uGrain * mix(1.3, 0.28, smoothstep(0.05, 0.55, l)) * smoothstep(-0.02, 0.05, l);
   fragColor = vec4(c, 1.0);
 }
 `;
