@@ -31,6 +31,7 @@ import { withMoves, places, placeJoints } from './jet-join.js';
 import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
+import { withStore } from './store-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { wantSmoke } from './smoke-picture.js';
 import { Tanks } from './aircraft/tanks.js';
@@ -822,6 +823,7 @@ const _turn = new THREE.Euler();
 
 // ---------------------------------------------------------------- stores
 // The missile for a rail until the shape bots' own (src/aircraft/stores.js) has loaded, or if it never does.
+const WORE = 0xd2d3d1;      // (their white is a clean one: a third of it goes, see store-look.js)
 function standInStore(kind) {
   const long = kind === 'long', geo = buildMissileShape(long ? 'long' : 'short');
   return { geo, length: long ? 4.2 : 2.9, radius: long ? 0.1 : 0.064, hang: (long ? 0.1 : 0.064) + 0.07 };
@@ -1009,7 +1011,7 @@ export class Jet {
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
     // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
     this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms(), this.lampGlow = new SkinGlow());
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, this.skinGrain = { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms(), this.lampGlow = new SkinGlow());
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
@@ -1113,8 +1115,9 @@ export class Jet {
       if (!made.geo.attributes.normal) made.geo.computeVertexNormals();
       const tinted = !!made.geo.attributes.color;
       const old = S.mesh[kind];
-      const mat = old?.material ?? this.own(new THREE.MeshStandardMaterial({ color: tinted ? 0xffffff : 0xcdd1d4, vertexColors: tinted, metalness: 0.25, roughness: 0.5 }));
-      if (old) { this.group.remove(old); old.dispose?.(); mat.vertexColors = tinted; mat.color.set(tinted ? 0xffffff : 0xcdd1d4); mat.needsUpdate = true; }
+      const mat = old?.material ?? withStore(this.own(new THREE.MeshStandardMaterial({ color: tinted ? WORE : 0xcdd1d4, vertexColors: tinted, metalness: 0.12, roughness: 0.58 })), this.skinGrain, new THREE.Vector2());
+      mat.userData.store.value.set(made.drop ?? 0.17, made.radius ?? 0.1);
+      if (old) { this.group.remove(old); old.dispose?.(); mat.vertexColors = tinted; mat.color.set(tinted ? WORE : 0xcdd1d4); mat.needsUpdate = true; }
       const mesh = new THREE.InstancedMesh(made.geo, mat, 12);
       mesh.name = 'stores-' + kind; mesh.count = 0; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       this.group.add(mesh);
