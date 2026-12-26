@@ -6,7 +6,7 @@
 //   hurt     as a row of HURT_SPOTS in hurt-spots.js (`node tools/hurtspots.mjs pa60` prints it)
 export default { 
   // main wheels in the pods under the wing, folding back into the booms; tall legs, to keep the blades off the ground
-  gear: { sit: 2.36, seg: 24, nose: { z: -4.6, r: 0.27, w: 0.19, fork: true, tube: 0.08 }, main: { x: 2.38, z: 1.38, r: 0.34, w: 0.22, fork: true, fold: 'aft', tube: 0.085, edge: 0.04 },
+  gear: { sit: 2.36, seg: 24, every: 0.6, nose: { z: -4.6, r: 0.27, w: 0.19, fork: true, tube: 0.08 }, main: { x: 2.38, z: 1.38, r: 0.34, w: 0.22, fork: true, fold: 'aft', tube: 0.085, edge: 0.04 },
     fold: { nose: [0.26, 0, 0, 98], main: [0.26, 0, 0, 98] } },
   hook: { z: 1.5, len: 2.3 },
   // a tub of armour with one big square screen in the middle for finding things on the ground, and round dials either side of it: the
