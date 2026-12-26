@@ -115,7 +115,7 @@ export function* steps({ far = false } = {}) {
         for (const [z0, z1] of [[3.3, 4.7], [4.76, 6.2]]) skin.push(...door({ sign: s, x0: 0.2, x1: 0.52, z0, z1, body: BODY, uv: F.uvBottom }));
         skin.push(K.fairing({ x: s * 0.13, z0: 4.8, z1: 6.85, rx: 0.03, ry: 0.055, skinY: bottomY, up: -1, uv: F.uvBottom, n: 4, rows: 6 }));
       }
-      skin.push(fence({ at: outAt, s: 4.42, to: 0.5, high: 0.12, uv: F.up }));
+      skin.push(fence({ at: outAt, s: 5.16, to: 0.5, high: 0.12, uv: F.up }));
       for (const x of RAILS) { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, z, z + 1.9)); }
       yield;
     }
@@ -138,7 +138,7 @@ export function* steps({ far = false } = {}) {
       const nm = (() => { const m = K.bodyNormal(BODY, 4.8, lerp(BRAKE.a0, BRAKE.a1, 0.5)); return [m[0] * s, m[1], m[2]]; })(), p = rows[0][0], q = rows[0][5], mid = K.mix3(p, q, 0.5);
       const br = F.door(rows, nm, F.down, mid, { lift: 0.008, thick: 0.03 });
       dark.push(br.well); F.mover(out, 'brake' + side, br.panel, mid, [q[0] - p[0], q[1] - p[1], q[2] - p[2]], { brake: s * 52 * DEG, max: 56 * DEG });
-      lights.push(F.bodyStrip(BODY, s, -6.6, -5.9, 0.78, 0.88), F.bodyStrip(BODY, s, 2.75, 3.6, 0.86, 0.93));          // (none on the tail: it turns, and the lights are one fixed piece)
+      lights.push(F.bodyStrip(BODY, s, -6.55, -5.95, 0.8, 0.86), F.bodyStrip(BODY, s, 3.0, 3.6, 0.88, 0.91));          // (none on the tail: it turns, and the lights are one fixed piece)
     }
   }
 
