@@ -40,6 +40,22 @@ function sampler(noise) {
   };
 }
 
+// A heap is about as broad as it is tall. Out of the noise alone came pillars with walls, which far off stood in the haze like tombstones, and lone specks as round as
+// balloons: so a top may only stand as high as there is cloud for about 2 km round it, and what stands all alone thins out to shreds. (Two sweeps of a sliding sum.)
+export function* settle(cov, top, N, nz, { tall = 0.86, lone = 0.14 } = {}) {
+  const M = N - 1, R = 7, side = 2 * R + 1, a = new Float32Array(N * N), b = new Float32Array(N * N);
+  for (let turn = 0, from = cov; turn < 2; turn++, from = a) {
+    for (let y = 0; y < N; rest(y) && (yield), y++) { const r = y * N; let sum = 0; for (let k = -R; k <= R; k++) sum += from[r + (k & M)]; for (let x = 0; x < N; x++) { b[r + x] = sum / side; sum += from[r + ((x + R + 1) & M)] - from[r + ((x - R) & M)]; } }
+    for (let x = 0; x < N; rest(x) && (yield), x++) { let sum = 0; for (let k = -R; k <= R; k++) sum += b[(k & M) * N + x]; for (let y = 0; y < N; y++) { a[y * N + x] = sum / side; sum += b[((y + R + 1) & M) * N + x] - b[((y - R) & M) * N + x]; } }
+  }
+  for (let i = 0; i < N * N; i++) {
+    if (cov[i] <= 0) continue;
+    const s = a[i], x = i % N / N, y = Math.floor(i / N) / N, cap = 0.045 + tall * s * (0.55 + 0.9 * smooth(0.28, 0.72, nz(1, x * 4 + 0.6, y * 4 + 0.35) * 0.6 + nz(0, x * 13, y * 13 + 0.4) * 0.4)), t = top[i];      // (and unevenly, in shoulders: smooth domes were igloos)
+    top[i] = t < cap * 0.6 ? t : cap * (1 - 0.4 * Math.exp(-(t / cap - 0.6) / 0.4));      // (it bends over toward the cap instead of being cut off at it)
+    if (lone) cov[i] *= smooth(0.2 * lone, lone, s);
+  }
+}
+
 // The rest of a weather map, from its cover and tops: how far each clear square is from the nearest cloud (so the
 // cloud pass can stride across clear air) and the tallest top nearby (so it can stride down to the tops from
 // above). The same sums as makeWeather() in textures.js, and packed the same way.
@@ -129,7 +145,7 @@ export function* cloudSteps(spec, dusk, noise) {
       const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
       let k;
       if (spec.kind === 'puffs') {                                 // heaps 2 km apart, gathered in streets down the wind with clear lanes between (`streets`: how strictly)
-        k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3;
+        k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3 + 0.24 * (nz(0, u * 14 + 0.3, v * 14 + 0.7) - 0.5) + 0.10 * (nz(1, u * 17 + 0.8, v * 17 + 0.2) - 0.5);      // (the last two: bays and capes a few hundred metres deep along their sides)
         if (spec.streets) k += spec.streets * Math.cos(6.2832 * (5 * u - 12 * v + (nz(0, u * 2 + 0.3, v * 2 + 0.8) - 0.5) * 1.6));      // (5.0 km from one to the next, whole ones in the world so its seam does not show)
       }
       else k = groups * 0.45 + regions * 0.55;                     // 'sheet', 'deck' and 'storm'
@@ -157,6 +173,7 @@ export function* cloudSteps(spec, dusk, noise) {
       }
     }
   }
+  if (spec.kind === 'few' || spec.kind === 'puffs') yield* settle(cov, top, N, sampler(noise), spec.kind === 'few' ? { tall: 1.35, lone: 0.16 } : {});
   let any = 0;
   for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
   return { cov, top, N, data: yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003), share: any / (N * N) };
