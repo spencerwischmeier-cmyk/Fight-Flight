@@ -18,7 +18,8 @@ const orders = [`size ${W} ${H}`]; let files = 0;
 const put = (a, ext = 'bin') => { const f = path.join(dir, `${files++}.${ext}`); fs.writeFileSync(f, typeof a === 'string' ? a : new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); return f; };
 // pictures: the smoke's own out of art/smoke.webp (through python: Node reads no webp), the game's noise, clear air
 const raw = path.join(dir, 'smoke.raw'), un = spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/smoke.webp'), raw], { encoding: 'utf8' }); if (un.status) console.log(un.stderr);
-const noise = makeNoise2D(); orders.push(`tex smoke 1024 1024 ${raw}`, `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
+const raw2 = path.join(dir, 'boil.raw'); spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 512; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/boil.webp'), raw2]);
+const noise = makeNoise2D(); orders.push(`tex boil 512 512 ${raw2}`, `tex smoke 1024 1024 ${raw}`, `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
 const texNames = new Map();
 const vtop = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec2 uv;\n', ftop = '#version 300 es\n#define varying in\n#define texture2D texture\nprecision highp float; precision highp int;\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
 const nums = v => v.isVector3 ? [v.x, v.y, v.z] : v.isVector2 ? [v.x, v.y] : v.isVector4 ? [v.x, v.y, v.z, v.w] : typeof v === 'number' ? [v] : null;
@@ -27,14 +28,14 @@ function draw(mesh, cam, blend) {
   const g = mesh.geometry, m = mesh.material, inst = g.isInstancedBufferGeometry ? g.instanceCount : mesh.isInstancedMesh ? mesh.count : 1; if (!mesh.visible || !inst) return;
   const defs = Object.entries(m.defines ?? {}).map(([k, v]) => `#define ${k} ${v}\n`).join('') + (mesh.isInstancedMesh ? '#define USE_INSTANCING\nin mat4 instanceMatrix;\n' : '');
   orders.push(`prog ${shade(vtop + defs + m.vertexShader)} ${shade(ftop + (m.defines?.MANY != null ? '#define MANY\n' : '') + m.fragmentShader)}`);
-  for (const [k, a] of Object.entries(g.attributes)) orders.push(`attr ${k} ${a.itemSize} ${a.isInstancedBufferAttribute ? 1 : 0} ${put(Float32Array.from(a.array))}`);
+  for (const [k, a] of Object.entries(g.attributes)) if (a.isInterleavedBufferAttribute) { const I = a.data, n = I.count, o = new Float32Array(n * a.itemSize); for (let i = 0; i < n; i++) for (let j = 0; j < a.itemSize; j++) o[i * a.itemSize + j] = I.array[i * I.stride + a.offset + j]; orders.push(`attr ${k} ${a.itemSize} ${I.isInstancedInterleavedBuffer ? 1 : 0} ${put(o)}`); } else orders.push(`attr ${k} ${a.itemSize} ${a.isInstancedBufferAttribute ? 1 : 0} ${put(Float32Array.from(a.array))}`);
   if (mesh.isInstancedMesh) orders.push(`attr instanceMatrix 16 1 ${put(Float32Array.from(mesh.instanceMatrix.array))}`);
   mesh.updateMatrixWorld(); const M = (k, x) => orders.push(`m ${k} ${x.elements.join(' ')}`);
   M('modelMatrix', mesh.matrixWorld); M('viewMatrix', cam.matrixWorldInverse); M('projectionMatrix', cam.projectionMatrix); M('modelViewMatrix', new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse, mesh.matrixWorld)); orders.push(`f cameraPosition 3 ${cam.position.toArray().join(' ')}`);
   for (const [k, u] of Object.entries(m.uniforms)) {
     if (Array.isArray(u.value)) { u.value.forEach((v, i) => { const q = nums(v); orders.push(`f ${k}[${i}] ${q.length} ${q.join(' ')}`); }); continue; }
     const v = u.value, q = v == null ? null : nums(v);
-    if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
+    if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uBoil') orders.push('t uBoil boil'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
     else if (k === 'uNoise') { if (v === noise || !v?.image) orders.push('t uNoise noise'); else { if (!texNames.has(v)) { texNames.set(v, 'x' + texNames.size); orders.splice(1, 0, `tex ${texNames.get(v)} ${v.image.width} ${v.image.height} ${put(v.image.data)}`); } orders.push(`t uNoise ${texNames.get(v)}`); } } else if (k === 'uProbe') orders.push('t uProbe clear');
   }
   const idx = g.index, r = g.drawRange, n = Math.min(r.count, idx.count); orders.push(`index ${put(Uint32Array.from(idx.array))}`, `draw 0 ${n} ${inst} ${blend}`);
@@ -58,7 +59,7 @@ const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] 
 // One fight, watched from `eye` toward what `begin` gives back (a place, or a function that says where it is now); `at`: the seconds at which it is drawn.
 export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3 }) {
   seed(dice); const F = setup('normal', [0, y, 0]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
-  for (const m of [c.sprites, c.ribbons, c.trails, c.scars]) { m.mesh.material.uniforms = { ...m.mesh.material.uniforms, ...far, uNoise: { value: noise } }; }
+  for (const m of [c.sprites, c.ribbons, c.trails, c.scars, c.scars.bodies]) { m.mesh.material.uniforms = { ...m.mesh.material.uniforms, ...far, uNoise: { value: noise } }; }
   c.lights = hour !== 'noon'; const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 60000), p = v3(); let where = null, k = 0;
   for (let i = 0; k < at.length && i < 60 * 120; i++) {
     if (i === 2) where = begin(F, c, F.flight); each?.(F, c, i); c.player.invuln = 9; step(F);
@@ -66,7 +67,7 @@ export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low
     p.copy(typeof where === 'function' ? where() : where); cam.position.set(p.x + aside, Math.max(6, p.y - low), p.z + back); cam.lookAt(p.x, p.y, p.z); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     // (laid out from a place one frame before as well: trails out of the picture rest)
     for (let j = 0; j < 12; j++) { if (process.env.LAB_DARK) c.jet.moment = null; else (c.jet.moment ??= new Moment()).gather(c, cam.position); c.prepare(cam); }
-    picture(`${name} ${at[k]}s`, hour, cam, [[c.scars.mesh, 1], [c.ribbons.mesh, 1], [c.trails.mesh, 1], [c.sprites.mesh, 2], [c.tracers.mesh, 3]]); k++;
+    picture(`${name} ${at[k]}s`, hour, cam, [[c.scars.mesh, 1], [c.scars.bodies.mesh, 2], [c.ribbons.mesh, 1], [c.trails.mesh, 1], [c.sprites.mesh, 2], [c.tracers.mesh, 3]]); k++;
   }
 }
 const S = {

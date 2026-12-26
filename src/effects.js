@@ -17,7 +17,7 @@ float cloudInFront(float dist) {
 }`;
 
 // What lights smoke: the sun and the sky apart (jet.js sets both each frame), and the air in front of it.
-const lights = far => ({ uSmokeSun: far.uSmokeSun ?? { value: new THREE.Vector3(1.3, 1.2, 1.05) }, uSmokeSky: far.uSmokeSky ?? { value: new THREE.Vector3(0.3, 0.36, 0.45) }, uHaze: far.uHaze ?? { value: new THREE.Vector3(0.5, 0.6, 0.7) }, uHazeB: far.uHazeB ?? { value: 0 }, uFireK: far.uFireK ?? { value: 1 }, uPuffs: wantSmoke(), ...FIRELIGHT });
+export const lights = far => ({ uSmokeSun: far.uSmokeSun ?? { value: new THREE.Vector3(1.3, 1.2, 1.05) }, uSmokeSky: far.uSmokeSky ?? { value: new THREE.Vector3(0.3, 0.36, 0.45) }, uHaze: far.uHaze ?? { value: new THREE.Vector3(0.5, 0.6, 0.7) }, uHazeB: far.uHazeB ?? { value: 0 }, uFireK: far.uFireK ?? { value: 1 }, uPuffs: wantSmoke(), ...FIRELIGHT });
 
 // Lets a standard three.js material (the enemy jets) fade into haze and hide behind cloud.
 export function withFar(mat, far) {
