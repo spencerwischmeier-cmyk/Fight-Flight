@@ -1202,7 +1202,9 @@ export function well({ x0, x1, z0, z1, skinY, roof, pipes = 3, every = 0.3 }) {
   for (const b of [e * 1.2, 1 - e * 1.2]) tie(P(0.01, b, 0.5), P(0.99, b, 0.5), 0.022, 0.022);
   for (let i = 0; i < pipes; i++) {      // (each runs the length of the well under the frames, steps across once, and goes on)
     const b = [0.22, 0.31, 0.74, 0.83][i % 4], c = b + [0.1, 0.1, -0.12, -0.12][i % 4], r = [0.013, 0.009, 0.016, 0.009][i % 4], l = 0.38 + 0.12 * i, p = (u, v) => down(P(u, v, 1), 0.065);
-    for (const [q, s] of [[p(0.01, b), p(l, b)], [p(l, b), p(l + 0.08, c)], [p(l + 0.08, c), p(0.99, c)]]) if (span3(q, s) > 0.02) metal.push(rod(q, s, r, 6));
+    // (under a roof that dips on the way, a bent wing's, it follows the dip in three lengths: straight on, it came out through the wing)
+    const run = (u0, u1, v) => { const q = p(u0, v), e = p(u1, v), dips = [0.25, 0.5, 0.75].some(t => p(lerp(u0, u1, t), v)[1] < lerp(q[1], e[1], t) - 0.03); return dips ? [0, 1, 2].map(k => [p(lerp(u0, u1, k / 3), v), p(lerp(u0, u1, (k + 1) / 3), v), 3]) : [[q, e]]; };
+    for (const [q, s, sides = 6] of [...run(0.01, l, b), [p(l, b), p(l + 0.08, c)], ...run(l + 0.08, 0.99, c)]) if (span3(q, s) > 0.02) metal.push(rod(q, s, r, sides));
   }
   return { dark, metal: metal.map(g => flat(g, 0.5, 0.5)) };
 }
