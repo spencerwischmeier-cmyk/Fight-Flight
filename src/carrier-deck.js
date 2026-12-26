@@ -10,20 +10,20 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
-import { deckSteps, deckSheet } from './carrier-deck-shape.js';
-import { HELI } from './carrier-heli.js';
+import { deckSteps, deckSheet, wings } from './carrier-deck-shape.js';
+import { HELI, heliAt } from './carrier-heli.js';
 import { Crew } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
 
 const REACH = 1300, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), clock = () => performance.now();
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), S_AT = new THREE.Vector3();
 
 export class DeckClose {
   constructor(ship, far) {
     this.ship = ship; this.on = false; this.ready = false; this.shake = 0; this.then = 0; this.job = null; this.maskAt = new THREE.Vector3(); this.fast = 0;
-    this.stage = { shot: -99, stand: false, jet: null, trap: -1, free: -1, coming: Infinity }; this._jet = [0, 0]; this.fired = -99; this.wired = -99; this.freed = -99; this.held = -1; this.shuttle = 0;
+    this.stage = { shot: -99, stand: false, jet: null, trap: -1, free: -1, coming: Infinity, tow: { x: 11.8, z: 70, yaw: 0, go: 0, far: 0, hold: 9 } }; this._jet = [0, 0]; this.fired = -99; this.wired = -99; this.freed = -99; this.held = -1; this.shuttle = 0;
     const world = game.world ?? ship.C?.world, atmo = game.atmo ?? ship.C?.jet?.atmo; this.u = deckUniforms(far, world, atmo);          // (made with the fight, before the notice board has the world on it)
     const mat = (v, f, defines = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, defines });
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
@@ -38,7 +38,7 @@ export class DeckClose {
   *steps() {
     if (this.ready || this.plain) return;
     const g = yield* deckSteps(); if (this.ready) return; this.fit.geometry = g; yield;
-    this.skin.geometry = deckSheet(); this.crew.build(); yield; this._bare(); this.ready = true; this.photo();
+    this.skin.geometry = deckSheet(); this.crew.build(); yield; this._bare(); { const W = wings(); this.u.uWingAt.value.set(W.x, W.y, W.z, W.yaw); this.u.uHinge.value.set(W.fold, W.hinge); } this.ready = true; this.photo();
   }
   // The photograph of the deck's coat; the deck looks right before it comes, and if it never does.
   photo() {
@@ -80,7 +80,7 @@ export class DeckClose {
     for (const [g, all] of [[this.fit.geometry, true], [this.bare ?? this.ship.hull.geometry, false]]) {
       const P = g.attributes.position?.array, I = g.index?.array; if (!P) continue; const X = (v, h) => (P[v] + kx * h - MASK.x0) * sx, Z = (v, h) => (P[v + 2] + kz * h - MASK.z0) * sz;
       for (let i = 0; i < I.length; i += 3) {
-        const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, lo = Math.min(P[a + 1], P[b + 1], P[c + 1]), hi = Math.max(P[a + 1], P[b + 1], P[c + 1]); if (hi < Y + 0.06 || P[a] > 90 || (!all && lo < Y - 0.5)) continue;
+        const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, lo = Math.min(P[a + 1], P[b + 1], P[c + 1]), hi = Math.max(P[a + 1], P[b + 1], P[c + 1]); if (hi < Y + 0.06 || P[a] > 90 || lo > 500 || (!all && lo < Y - 0.5)) continue;
         const ha = Math.max(0, P[a + 1] - Y), hb = Math.max(0, P[b + 1] - Y), hc = Math.max(0, P[c + 1] - Y);
         tri(cast, X(a, ha), Z(a, ha), X(b, hb), Z(b, hb), X(c, hc), Z(c, hc)); if (lo < Y + 3.4) tri(under, X(a, 0), Z(a, 0), X(b, 0), Z(b, 0), X(c, 0), Z(c, 0));
         if (i % 384 === 0 && clock() - t0 > 3) { yield; t0 = clock(); }
@@ -118,7 +118,7 @@ export class DeckClose {
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
     if (!this.job && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
     if (this.job) { const t0 = clock(); try { while (clock() - t0 < 3) if (this.job.next().done) { this.job = null; break; } } catch (e) { console.error(e); this.job = null; } }
-    this._moments(now, dt); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage, S.toShip(camera.position, _b));          // (from further off a third as often does)
+    this._moments(now, dt); this._life(now, dt, d); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage, S.toShip(camera.position, _b));          // (from further off a third as often does)
   }
   // What the catapult and the wires are doing, read from the film and the landing (nothing here is kept by them for my sake)
   _moments(now, dt) {
@@ -137,6 +137,22 @@ export class DeckClose {
     const shot = G.shot > 0 && G.shot < over + 0.2 ? 0.55 + 0.45 * Math.exp(-G.shot * 3) : 0, trap = G.trap >= 0 ? Math.exp(-G.trap * 1.4) : 0; this.shake = Math.max(shot, trap, G.stand ? 0.30 * fire : 0);
   }
 
+  // The deck about its business: an aircraft goes forward from the lift behind its tug and is backed again, at a walk; another opens its wings, and folds them; the helicopter
+  // goes up and down her starboard side, and waits on her quarter while somebody lands
+  _life(now, dt, d) {
+    const G = this.stage, W = G.tow, u = this.u, landing = G.coming < Infinity || G.trap >= 0;
+    // (somebody is on his way in: back abreast of the lift, out of his way; and nothing moves while he runs out)
+    if (W.hold > 0) W.hold -= dt; else if (!W.want) W.want = W.z > 40 ? 12 : 72;
+    if (G.coming < Infinity) { W.want = 72; W.hold = 0; } const left = W.want ? W.want - W.z : 0, pace = G.trap >= 0 && G.trap < 25 ? 0 : clamp(Math.abs(left) * 0.4 + 0.06, 0, landing ? 1.7 : 1.3);
+    if (W.want && Math.abs(left) < 0.05) { W.want = 0; W.hold = 26; } W.v = (W.v ?? 0) + clamp((W.want ? pace : 0) - (W.v ?? 0), -dt * 1.2, dt * 0.5); if (W.want) W.z += Math.sign(left) * Math.min(W.v * dt, Math.abs(left)); W.far += Math.sign(-left) * W.v * dt; W.go = W.want && W.v > 0.08 ? Math.sign(-left) : 0;
+    const w = (W.z - 12) / 60; W.x = 11.4 + 1.1 * w * w; W.yaw = Math.atan(2.2 * w / 60);
+    // the wings: they open as he stands on the catapult, and otherwise every minute and a half
+    if (G.stand && !this.stood) this.wing0 = now - 0.2; this.stood = G.stand; this.wing0 ??= now - 60; if (now < this.wing0) this.wing0 = now; const t = (now - this.wing0) % 96, k = t < 48 ? clamp(t / 9, 0, 1) : 1 - clamp((t - 48) / 9, 0, 1), open = k * k * (3 - 2 * k), turning = k > 0 && k < 1;
+    if (turning && !this.turning && t % 48 < 1 && d < 420) { S_AT.set(u.uWingAt.value.x, Y + 3, u.uWingAt.value.z).applyMatrix4(this.ship.body); game.sound?.play?.('wingFold', { pos: S_AT, ref: 60 }); } this.turning = turning;
+    u.uTow.value.set(W.x, W.z, W.yaw, 1.92 * (1 - open) + 0.012 * Math.sin(now * 7) * (turning ? 1 : 0));
+    heliAt(u.uHeli.value, now, dt, landing);
+  }
+
   // Steam, smoke and spray, as sprites in the fight's one mesh of them: `S.add(where, size, r, g, b, how much it covers, seed, ragged, shade)`
   glow(S, cam, now) {
     if (!this.near) return; const ship = this.ship, d = cam.distanceTo(ship.pos), G = this.stage, wind = 9 + ship.speed; if (d > 1100) return;
@@ -144,7 +160,7 @@ export class DeckClose {
     const e = this.u.uSunE.value, su = this.u.uSunDir.value, _p = this._at ??= [0, 0, 0];
     const puff = (x, y, z, size, a, seed, shade = 1.2) => { _p[0] = x; _p[1] = Math.abs(z) > 146 || y < Y - 1 ? y : Math.max(y, Y + size * 0.86); _p[2] = z; const w = ship.toWorld(_p, _b), dx = w.x - cam.x, dy = w.y - cam.y, dz = w.z - cam.z, c = Math.max(0, (dx * su.x + dy * su.y + dz * su.z) / (Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.01)), g = shade > 1 ? a * (0.010 + 0.16 * c ** 8) * clamp(1.25 - su.y * 1.6, 0.25, 1) : 0; S.add(w, size, e.x * g, e.y * g, e.z * g, a, seed, 1, shade); };
     // the helicopter's lamps: red and green at its sides, a white one at the tail, a red one that beats under it
-    if (this.u.uLights.value > 0.3) { const o = HELI, t = this.u.uTime.value, sx = o.x + 4 * Math.sin(t * 0.17) + 0.5 * Math.sin(t * 0.61), sy = o.y + 2.2 * Math.sin(t * 0.23 + 1) + 0.25 * Math.sin(t * 1.1), sz = o.z + 9 * Math.sin(t * 0.11), z = Math.max(0.22, d * 0.0008), lamp = (x, y, q, r, g, b, k = 1) => { _p[0] = sx + x; _p[1] = sy + y; _p[2] = sz + q; S.add(ship.toWorld(_p, _b), z * k, r, g, b, 0, 0, 0); }; lamp(1.7, 1.2, 8.9, 0.6, 6, 1.5); lamp(-1.7, 1.2, 8.9, 7, 0.6, 0.4); lamp(0, 2.6, 10.2, 5, 4.8, 4.2); if (t % 1.1 < 0.12) lamp(0, -1.1, 1.5, 12, 1.2, 0.6, 1.5); }
+    if (this.u.uLights.value > 0.3) { const o = HELI, h = this.u.uHeli.value, t = this.u.uTime.value, sx = o.x + h.x, sy = o.y + h.y, sz = o.z + h.z, z = Math.max(0.22, d * 0.0008), lamp = (x, y, q, r, g, b, k = 1) => { _p[0] = sx + x; _p[1] = sy + y; _p[2] = sz + q; S.add(ship.toWorld(_p, _b), z * k, r, g, b, 0, 0, 0); }; lamp(1.7, 1.2, 8.9, 0.6, 6, 1.5); lamp(-1.7, 1.2, 8.9, 7, 0.6, 0.4); lamp(0, 2.6, 10.2, 5, 4.8, 4.2); if (t % 1.1 < 0.12) lamp(0, -1.1, 1.5, 12, 1.2, 0.6, 1.5); }
     // the slot leaks: thin wisps along it, laid over by the wind at once; thick while he stands on it
     const many = G.stand ? 22 : 9, thick = G.stand ? 0.20 : 0.07;
     for (let i = 0; i < many; i++) { const r = (i * 0.618) % 1, q = (now * (0.7 + 0.3 * r) + i * 0.37) % 1, z = C.z - 3 - r * (G.stand ? 34 : 96), a = Math.sin(q * Math.PI) * thick * (0.6 + 0.4 * Math.sin(i * 3.1)); if (a > 0.01) puff(C.x + 0.3 * Math.sin(i * 5) + q * 0.5, Y + 0.12 + q * (0.5 + 0.7 * r), z + q * wind * 0.55, 0.28 + q * 1.5, a, i); }

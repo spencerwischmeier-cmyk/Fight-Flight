@@ -5,6 +5,7 @@
 // Every recording is looked for by name in src/sounds.js: one that is not there yet gives way to its stand-in, or to nothing (docs/SOUND.md, "Places").
 import { game } from './game.js';
 import { SFX } from './sounds.js';
+import { HELI_AT } from './carrier-heli.js';
 let CREW = {}; import('./base-crew.js').then(m => { CREW = m; }, () => {});      // (which way the vehicles drive: not waited for, or the title would wait for the whole yard)
 
 const WORLD = 65536, near = d => d - WORLD * Math.floor((d + WORLD / 2) / WORLD), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -30,6 +31,7 @@ export const SHIP = [
   { name: 'islandLoop', or: ['hangarLoop', 1, 0.9], at: [26, 30, 30], gone: 360, loud: 1 },
   { name: 'bowWash', or: ['sprayLoop', 0.32, 0.84], at: [0, 2, -140], gone: 420, loud: 1 },
   { name: 'tugLoop', at: [22, 20, 60], gone: 220, loud: 0.8 },
+  { name: 'heliFar', at: HELI_AT, gone: 900, loud: 0.9 },
 ];
 // Now and then, one at a time: what, its stand-in, where, how far it carries (`ref`, as in play), how loud, how often against its fellows.
 export const FIELD_NOW = [

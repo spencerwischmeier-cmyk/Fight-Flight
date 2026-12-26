@@ -80,7 +80,8 @@ export const STAND = {
   nf12: { up: 1.78, fold: 3.6, hinge: 0.0, nose: -4.45, main: [2.2, 0.06], eye: -3.6 },
   lb09: { up: 1.42, fold: 0, nose: -2.8, main: [0.97, 0.99], small: 1, eye: -1.8 },
 };
-export function outline(id, fold, hinge = 0.12) {
+// (open: the wings are left spread and marked, for FIT_VERT to turn them about their hinges)
+export function outline(id, fold, hinge = 0.12, open = false) {
   const M = buildAircraft(id, { far: true }), T = [];          // T: [corner, corner, corner, colour, kind], a corner being [x, y, z, nx, ny, nz]
   const take = (g, name, at) => {
     const P = g.attributes.position, N = g.attributes.normal, I = g.index, n = I ? I.count : P.count, get = i => { const v = I ? I.getX(i) : i; return [P.getX(v) + (at?.x ?? 0), P.getY(v) + (at?.y ?? 0), P.getZ(v) + (at?.z ?? 0), N.getX(v), N.getY(v), N.getZ(v)]; };
@@ -103,18 +104,20 @@ export function outline(id, fold, hinge = 0.12) {
     const side = Math.sign(tri[0][0] + tri[1][0] + tri[2][0]) || 1; if (!low(tri) || !tri.some(p => p[0] * side > fold) || tri.every(p => p[2] > 6.6)) { out.push([tri, col, kind]); continue; }
     const [keep, over] = cut(tri, side), y0 = hinge, A = 1.92, c = Math.cos(A), s = Math.sin(A);
     for (let i = 2; i < keep.length; i++) out.push([[keep[0], keep[i - 1], keep[i]], col, kind]);
+    if (open) { for (let i = 2; i < over.length; i++) out.push([[over[0], over[i - 1], over[i]], col, kind, side]); continue; }
     const F = over.map(p => { const x = p[0] * side - fold, y = p[1] - y0; return [side * (fold + x * c - y * s), y0 + x * s + y * c, p[2], side * (p[3] * side * c - p[4] * s), p[3] * side * s + p[4] * c, p[5]]; }); for (let i = 2; i < F.length; i++) out.push([[F[0], F[i - 1], F[i]], col, kind]);
   }
   return out;
 }
-export function* aircraft(K, T, x, z, turn, dy, i, sq = 0) {
+export function* aircraft(K, T, x, z, turn, dy, i, sq = 0, loose = false) {
   const D = STAND[T.id], U = D.up, small = !!D.small, [mx, mz] = D.main, nz = D.nose, S = SQUADRONS[sq];
-  K.at(x, z, -turn * Math.PI / 180, Y + dy); const tone = 0.90 + 0.20 * (Math.sin(i * 5.1) * 0.5 + 0.5), warm = 1 + 0.03 * Math.sin(i * 3.3);
-  for (const [tri, col, kind] of T) {
+  const stand = () => K.at(x, z, -turn * Math.PI / 180, Y + dy); stand(); const tone = 0.90 + 0.20 * (Math.sin(i * 5.1) * 0.5 + 0.5), warm = 1 + 0.03 * Math.sin(i * 3.3);
+  for (const [tri, col, kind, wing] of T) {
+    if (wing) K.at(0, 0, 0, WINGS); else stand();
     const steep = Math.abs(tri[0][3] + tri[1][3] + tri[2][3]) > 1.9, c0 = col === CAP ? S[0] : col === BAND ? S[1] : col;          // (panels are ruled along and across it; on what stands upright, along and up it)
     const o = tri.map(p => { K.on = [steep ? p[1] + 7 : Math.abs(p[0]), p[2]]; return K.corner([p[0], p[1] + U, p[2]], [p[3], p[4], p[5]], kind === SKIN ? [c0[0] * tone * warm, c0[1] * tone, c0[2] * tone / warm] : c0, kind); }); K.idx.push(o[0], o[1], o[2]);
   }
-  K.on = null;
+  K.on = null; stand();
   yield;
   // the pipes: burnt petals round each, and a red cover with its rim and a handle in it
   for (const [px, py, pz, r, long] of T.pipes) K.turn(px, U + py, pz, [[r * 1.02, -long], [r * 1.0, -long * 0.45], [r * 0.90, 0]], [0.062, 0.057, 0.052], BARE, 14, 2).turn(px, U + py, pz, [[r * 0.90, 0], [r * 0.82, -0.01], [r * 0.80, -0.07], [r * 0.5, 0.0], [0, 0.025]], [0.20, 0.018, 0.014], CLOTH + 1, 14, 2);
@@ -129,17 +132,21 @@ export function* aircraft(K, T, x, z, turn, dy, i, sq = 0) {
   if (D.bow) { K.bar([-0.42, U + 0.72, -4.9], [0, U + 1.16, -4.75], 0.035, DARK, 0, 4); K.bar([0, U + 1.16, -4.75], [0.42, U + 0.72, -4.9], 0.035, DARK, 0, 4); }
   if (i % 3 === 1) { const e = D.eye + 0.35; for (const q of [-0.2, 0.2]) K.bar([-1.35, 0, e + q], [-0.62, U + 0.65, e + q], 0.03, YELLOW, 0, 4); for (let y = 0.3; y < U + 0.5; y += 0.33) { const k = 0.73 * y / (U + 0.65); K.bar([-1.35 + k, y, e - 0.2], [-1.35 + k, y, e + 0.2], 0.02, YELLOW, 0, 3); } }
   // chained down: from the legs out to the cups
-  for (const s of [-1, 1]) for (const [a, b] of [[[s * (mx - 0.25), 0.95 * G, mz], [s * (mx + 1.55 * G), 0.03, mz + 1.65 * G]], [[s * (mx - 0.25), 0.95 * G, mz], [s * (mx + 1.35 * G), 0.03, mz - 2.05 * G]], [[s * 0.05, 1.05 * G, nz + 0.1], [s * 1.6 * G, 0.03, nz - 1.15 * G]]]) K.bar(a, b, 0.022, [0.24, 0.22, 0.2], 0, 3);
+  if (!loose) for (const s of [-1, 1]) for (const [a, b] of [[[s * (mx - 0.25), 0.95 * G, mz], [s * (mx + 1.55 * G), 0.03, mz + 1.65 * G]], [[s * (mx - 0.25), 0.95 * G, mz], [s * (mx + 1.35 * G), 0.03, mz - 2.05 * G]], [[s * 0.05, 1.05 * G, nz + 0.1], [s * 1.6 * G, 0.03, nz - 1.15 * G]]]) K.bar(a, b, 0.022, [0.24, 0.22, 0.2], 0, 3);
   yield;
 }
 // The squadron where FOES has it, but the row aft behind the red and white line as it must be (theirs stands with its tails on the run), and two more squeezed in
 // (which kind stands on each, and whose colours it wears: the order of HERE)
+// What moves among it all without a draw call of its own: a corner this many metres up belongs to the aircraft under tow (and its tug), or to the wings that open and fold; the
+// numbers are its own, and FIT_VERT puts it where uTow, uWingAt and uHinge say. OPENS: which of HERE has those wings
+export const TOWED = 1000, WINGS = 2000, OPENS = 3;
+export const wings = () => { const [x, z, turn, dy] = HERE[OPENS], D = STAND[KINDS[WHO[OPENS][0]]]; return { x, z, y: Y + dy, yaw: -turn * Math.PI / 180, fold: D.fold, hinge: D.up + D.hinge }; };
 const KINDS = ['sf26', 'gw34', 'vg31', 'nf12', 'lb09'], WHO = [[0, 2], [1, 1], [0, 0], [1, 2], [0, 0], [1, 1], [3, 1], [2, 0], [0, 0], [1, 1], [0, 0], [2, 1], [4, 0]];
 export const HERE = [...PARKED.filter(([x, z]) => !(x > 15 && z > 90)), [24, -53.5, 20, 0], [24.2, 90.2, 62, 0], [24.8, 99.4, 60, 0], [25.7, 115.5, 26, 0]];
 
 // ---------------------------------------------------------------- the deck's own vehicles
-function tug(K, x, z, a, i) {
-  const C = i % 4 === 3 ? WHITE : YELLOW; K.at(x, z, a, Y); K.box(0, 0.32, 0, 1.75, 0.5, 3.5, C, 1, 0.97).box(0, 0.82, 0.55, 1.6, 0.34, 2.3, C, 1, 0.94).box(0, 0.82, -1.2, 1.5, 0.12, 0.9, DARK).box(0, 0.94, -0.55, 0.62, 0.16, 0.5, BLACK).box(0, 1.1, -0.34, 0.6, 0.5, 0.12, BLACK, 0, 0.9);
+function tug(K, x, z, a, i, up = 0) {
+  const C = i % 4 === 3 ? WHITE : YELLOW; K.at(x, z, a, Y + up); K.box(0, 0.32, 0, 1.75, 0.5, 3.5, C, 1, 0.97).box(0, 0.82, 0.55, 1.6, 0.34, 2.3, C, 1, 0.94).box(0, 0.82, -1.2, 1.5, 0.12, 0.9, DARK).box(0, 0.94, -0.55, 0.62, 0.16, 0.5, BLACK).box(0, 1.1, -0.34, 0.6, 0.5, 0.12, BLACK, 0, 0.9);
   K.bar([0, 0.9, -1.35], [0, 1.28, -1.1], 0.025, DARK, 0, 4).turn(0, 1.28, -1.1, [[0.17, 0], [0.19, 0.03], [0.17, 0.05]], BLACK, 0, 8); for (const [u, v] of [[-0.78, -1.1], [0.78, -1.1], [-0.78, 1.1], [0.78, 1.1]]) K.wheel(u, 0.36, v, 0.36, 0.28, [0.4, 0.28, 0.03]);
   for (const s of [-1, 1]) { K.box(s * 0.80, 0.92, 0.55, 0.02, 0.17, 1.5, DARK).box(s * 0.885, 0.42, 0, 0.03, 0.05, 1.1, STEEL, BARE); for (const v of [-1.1, 1.1]) K.box(s * 0.80, 0.70, v, 0.28, 0.05, 0.95, BLACK, 0, 0.85); } K.box(0, 1.162, 0.75, 1.1, 0.015, 1.1, DARK); K.box(0, 0.4, -1.82, 1.5, 0.16, 0.16, BLACK).box(0, 0.42, 1.8, 0.3, 0.16, 0.24, STEEL, BARE).box(0.55, 1.16, 1.0, 0.26, 0.14, 0.26, ORANGE, LIT, 0.8); for (const s of [-0.55, 0.55]) K.box(s, 0.55, -1.76, 0.2, 0.14, 0.04, [0.8, 0.76, 0.6], LIT);
   for (let k = 0; k < 5; k++) K.box(-0.6 + k * 0.3, 0.6, 1.77, 0.14, 0.2, 0.02, k % 2 ? BLACK : C);
@@ -261,7 +268,8 @@ export function* deckSteps(ids = KINDS) {
   yield;
   for (let n = 0; n < 400 && !ids.every(shapeHere); n++) yield;          // (their scripts are on the way; if one never comes the first jet's shape stands there)
   const folded = []; for (const id of ids) { try { folded.push(shapeHere(id) ? outline(id, STAND[id].fold, STAND[id].hinge) : null); } catch (e) { console.error(e); folded.push(null); } yield; }
-  for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = folded[k] ?? folded[0]; if (T) yield* aircraft(K, T, x, z, turn, dy, i, sq); }
+  for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = i === OPENS && shapeHere(ids[k]) ? outline(ids[k], STAND[ids[k]].fold, STAND[ids[k]].hinge, true) : folded[k] ?? folded[0]; if (T) yield* aircraft(K, T, x, z, turn, dy, i, sq); }
+  if (folded[0]) { yield* aircraft(K, folded[0], 0, 0, 0, TOWED, 1, 1, true); tug(K, 0, -11.75, 0, 1, TOWED); }
   helicopter(K);
   yield;
   return yield* K.finish();

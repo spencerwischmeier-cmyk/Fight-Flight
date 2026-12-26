@@ -2,6 +2,14 @@
 // orange tail, a door open and a man's winch over it. It is part of the deck's one shape (src/carrier-deck-shape.js), so it costs no draw call
 // of its own: its corners say so in aPlan (16, and which part: 0 the body, 1 the rotor, 2 the tail's), and FIT_VERT turns its blades and sways it.
 export const HELI = { x: 205, y: 43, z: -74, mast: -0.35, high: 2.62, tail: [0.62, 1.95, 9.55] };          // where it hangs, metres of the ship's; its mast and its tail rotor in its own
+export const HELI_AT = [HELI.x, HELI.y, HELI.z];          // (where it is now, the ship's metres: src/place-sound.js hears it there)
+// Where it is against HELI, and how far its nose is down (w): up and down her side in two minutes and a half; while somebody lands it waits on her quarter
+let along = 0, speed = 0;
+export function heliAt(o, now, dt, landing) {
+  const want = landing ? 215 : 100 + 130 * Math.sin(now * 0.042), v = Math.min(14, Math.max(-14, (want - along) * 0.25)), was = speed; speed += Math.min(2.2 * dt, Math.max(-2.2 * dt, v - speed)); along += speed * dt;
+  o.set(4 * Math.sin(now * 0.17) + 0.5 * Math.sin(now * 0.61) - (landing ? 20 : 0) * Math.min(1, along / 215), 2.2 * Math.sin(now * 0.23 + 1) + 0.25 * Math.sin(now * 1.1), along, 0.03 - speed * 0.010 - (speed - was) / Math.max(dt, 0.004) * 0.02);
+  HELI_AT[0] = HELI.x + o.x; HELI_AT[1] = HELI.y + o.y; HELI_AT[2] = HELI.z + o.z;
+}
 const GREY = [0.19, 0.205, 0.215], LOW = [0.27, 0.285, 0.29], DARK = [0.04, 0.043, 0.047], GLASS = [0.02, 0.026, 0.03], ORANGE = [0.55, 0.13, 0.015], WHITE = [0.5, 0.5, 0.48], BLACK = [0.012, 0.012, 0.013];
 
 // a skin through rings: [z, half its breadth, half its height, how high its middle is, how square]

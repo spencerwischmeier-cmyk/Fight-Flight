@@ -54,14 +54,16 @@ export const PEOPLE = [
   ['white', L - 1.2, 95.4, 172, 'paddles'], ['white', L - 2.6, 94.6, 168, 'paddles'], ['white', L - 3.9, 95.8, 165, 'watch'], ['green', L - 1.4, 91.5, 160, 'kneel'], ['white', L - 4.4, 92.8, 160, 'watch'],
   ['yellow', stopX + 9.5, stopZ - 26, 150, 'beckon'], ['green', stopX + 17.5, stopZ + 6, -80, 'hook', stopX + 3.2, stopZ + 5.4], ['blue', stopX + 19, stopZ + 2, -90, 'watch'], ['yellow', stopX + 18.6, stopZ + 12, -100, 'watch'],
   ['brown', 19.4, -31.5, 60, 'kneel'], ['brown', 21.0, -14.6, 40, 'work'], ['purple', 20.0, -21.6, 70, 'work'], ['blue', 17.4, -23.2, 130, 'talk'], ['blue', 18.4, -22.9, -120, 'talk'], ['red', 18.6, -10.6, 100, 'work'], ['red', 17.2, -13.8, 20, 'talk'], ['green', 20.6, 0.4, 30, 'work'], ['brown', 21.0, -46.6, 50, 'work'],
-  ['blue', 17.6, 6.0, 10, 'watch'], ['red', 18.6, 15.0, 95, 'work'], ['red', 18.5, 18.8, 80, 'talk'], ['red', 17.6, 19.4, -100, 'talk'], ['yellow', 17.8, 28.0, -95, 'watch'], ['white', 19.4, 33.4, -90, 'fold'], ['green', 18.8, 34.2, -88, 'fold'], ['red', 17.0, 48.6, -70, 'fold'], ['red', 16.9, 52.0, -80, 'watch'],
-  ['blue', 16.4, 63.6, 30, 'work'], ['blue', 17.9, 68.0, -90, 'watch'], ['purple', 17.4, 96.6, 60, 'work'], ['brown', 17.8, 103.0, 50, 'kneel'], ['brown', 19.6, 118.6, 50, 'work'], ['blue', 22.8, 129.2, -60, 'talk'], ['blue', 21.9, 128.6, 100, 'talk'], ['green', 16.8, 88.0, -80, 'fold'],
-  ['brown', -31.2, 37.8, -100, 'work'], ['blue', -30.0, 45.2, 60, 'watch'], ['red', -29.6, 42.8, -60, 'work'], ['brown', -6.0, -112.0, 200, 'work'], ['green', -5.2, -96.0, 130, 'watch'], ['blue', -4.6, -88.4, 60, 'talk'], ['green', -3.7, -88.0, -110, 'talk'],
+  ['blue', 17.2, 6.0, 10, 'walk', 16.6, 44.0, 0], ['red', 18.6, 15.0, 95, 'work'], ['red', 18.5, 18.8, 80, 'talk'], ['red', 17.6, 19.4, -100, 'talk'], ['yellow', 16.6, 28.0, -95, 'walk', 16.4, -9.0, 31], ['white', 19.4, 33.4, -90, 'fold'], ['green', 18.8, 34.2, -88, 'fold'], ['red', 17.0, 48.6, -70, 'fold'], ['red', 16.9, 52.0, -80, 'watch'],
+  ['blue', 16.4, 63.6, 30, 'work'], ['blue', 17.4, 68.0, -90, 'walk', 16.2, 104.0, 13], ['purple', 17.4, 96.6, 60, 'work'], ['brown', 17.8, 103.0, 50, 'kneel'], ['brown', 19.6, 118.6, 50, 'work'], ['blue', 22.8, 129.2, -60, 'talk'], ['blue', 21.9, 128.6, 100, 'talk'], ['green', 16.8, 88.0, -80, 'fold'],
+  // with the aircraft under tow: who walks ahead and beckons the tug on, a man at each wing, one at the tail with the chocks, the driver. Their places are reckoned from the aircraft
+  ['yellow', -3.6, -16.4, 0, 'tow'], ['blue', -3.95, 2.2, 0, 'tow'], ['blue', 4.1, 2.6, 0, 'tow'], ['brown', 1.7, 10.4, 0, 'tow'], ['blue', 0, -12.32, 0, 'drive'],
+  ['brown', -31.2, 37.8, -100, 'work'], ['blue', -30.0, 45.2, 60, 'watch'], ['red', -29.6, 42.8, -60, 'work'], ['brown', -6.0, -112.0, 200, 'work'], ['green', -5.2, -96.0, 130, 'walk', -4.4, -126.0, 47], ['blue', -4.6, -88.4, 60, 'talk'], ['green', -3.7, -88.0, -110, 'talk'],
 ];
 
 // The figures' numbers, laid out afresh every frame (54 of them: about a twentieth of a millisecond). The nine nearest the camera
 // are drawn with folds and fingers, the rest as the same man in a fifth of the faces; the shadows are one list of all.
-const NEAR = 9, NEAR_M = 60, KEYS = ['at', 'pose', 'arms', 'legs', 'tone'];
+const FIRST = PEOPLE.findIndex(p => p[4] === 'tow'), NEAR = 9, NEAR_M = 60, KEYS = ['at', 'pose', 'arms', 'legs', 'tone'];
 export class Crew {
   constructor(material, shade) {
     const n = PEOPLE.length; this.n = n; this.off = new Float32Array(n); this.best = new Float32Array(NEAR); 
@@ -72,7 +74,7 @@ export class Crew {
     };
     this.near = set(NEAR, 'deck crew near'); this.rest = set(n, 'deck crew'); this.mesh = this.rest.mesh; this.close = this.near.mesh; this.g = this.rest.g;
     this.hue = PEOPLE.map(([who], i) => { const c = JERSEY[who], k = 0.74 + 0.3 * ((i * 0.618) % 1), grey = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2], old = 0.12 + 0.26 * ((i * 0.377) % 1); return c.map(x => (x + (grey * 1.1 - x) * old) * k); });          // (washed and bleached by the sun: no two alike)
-    const s = new THREE.InstancedBufferGeometry(), attr = (k, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); s.setAttribute(k, a); return a; }; s.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1]), 3)); s.setIndex([0, 1, 2, 0, 2, 3]); this.at = attr('iAt', 4); this.pose = attr('iPose', 4); s.instanceCount = n;
+    const s = new THREE.InstancedBufferGeometry(), attr = (k, w, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); s.setAttribute(k, a); return a; }; s.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1]), 3)); s.setIndex([0, 1, 2, 0, 2, 3]); this.at = attr('iAt', 4, n + 1); this.pose = attr('iPose', 4, n + 1); s.instanceCount = n + 1;          // (one more: what is under tow)
     this.shade = new THREE.Mesh(s, shade); this.shade.name = 'crew shadows'; this.shade.frustumCulled = false; this.shade.visible = false; this.shade.renderOrder = -0.5; this.shade.matrixAutoUpdate = this.shade.matrixWorldAutoUpdate = false;
   }
   build() { for (const [o, far, most] of [[this.near, false, NEAR], [this.rest, true, this.n]]) { const s = crewShape(far); for (const k of ['position', 'normal', 'aCol', 'aLimb']) o.g.setAttribute(k, s.attributes[k]); o.g.setIndex(s.index); o.mesh.triangles = s.index.count / 3 * most; } this.triangles = this.close.triangles + this.mesh.triangles * (this.n - NEAR) / this.n; }
@@ -92,7 +94,18 @@ export class Crew {
       // everybody leans into the wind that comes over the bow: forward if he looks that way, back if he looks aft
       lean = 0.03 + 0.10 * Math.cos(yaw);
       const run = (ax, az, bx, bz, t, long) => { const k = clamp(t / long, 0, 1); x = mix(ax, bx, k); z = mix(az, bz, k); if (k > 0 && k < 1) { yaw = Math.atan2(-(bx - ax), -(bz - az)); const p = now * 11 + q; ll = 0.75 * Math.sin(p); rl = -ll; knee = 1.1 * Math.cos(p); la = -0.7 * Math.sin(p); ra = -la; lb = rb = 1.3; lean = 0.34; head = 0; return true; } return false; };
-      if (what === 'kneel') { down = 1; lean = 0.22; la = 0.75; lb = 0.5; ra = 0.5; rb = 0.9; }
+      // a walk of 1.35 m a second, the feet in step with the ground
+      const step = far => { const p = far * 4.1 + q; ll = 0.42 * Math.sin(p); rl = -ll; knee = 0.75 * Math.cos(p); la = -0.36 * Math.sin(p); ra = -la; lb = rb = 0.45; lean += 0.05; };
+      if (what === 'tow' || what === 'drive') {
+        const W = stage.tow, c = Math.cos(W.yaw), s = Math.sin(W.yaw), a = x0 + (what === 'tow' ? 0.1 * slow : 0); x = W.x + a * c + z0 * s; z = W.z - a * s + z0 * c; yaw = W.yaw;
+        if (what === 'drive') { ll = 1.5; rl = 1.42; knee = 0.5; la = 0.95 + 0.05 * nod; ra = 1.0; lb = 0.35; rb = 0.3; lean = -0.04; head = W.go < 0 ? 2.2 : 0.3 * slow; }
+        else { if (W.go < 0) yaw += Math.PI; if (W.go) step(W.far); if (i === FIRST) { yaw += W.go ? 0 : Math.PI; if (W.go) { ra = 1.5 + 0.25 * nod; rb = 1.0 + 0.4 * nod; head = 0.9; } else { la = ra = 2.0; lb = rb = 1.1; } } else if (x0 < -3 || x0 > 3) head += x0 < 0 ? -0.5 : 0.5; }
+      }
+      else if (what === 'walk') {          // to somewhere, a while there, and back
+        const far = Math.hypot(x1 - x0, z1 - z0), go = far / 1.35, all = 2 * go + 44, t = (now + when) % all, there = t - go - 24, k = t < go ? t / go : there < 0 ? 1 : there < go ? 1 - there / go : 0; x = mix(x0, x1, k); z = mix(z0, z1, k);
+        if (k > 0 && k < 1) { yaw = t < go ? Math.atan2(-(x1 - x0), -(z1 - z0)) : Math.atan2(x1 - x0, z1 - z0); step(k * far); } else { yaw += k * 1.9; la = 0.5; lb = 1.5; ra = 0.4 + 0.4 * Math.max(0, nod); rb = 1.6; }
+      }
+      else if (what === 'kneel') { down = 1; lean = 0.22; la = 0.75; lb = 0.5; ra = 0.5; rb = 0.9; }
       else if (what === 'work') { const w = 0.5 + 0.5 * Math.sin(now * 2.1 + q); lean = 0.42 + 0.06 * slow; la = 0.9 + 0.2 * w; lb = 0.5 + 0.4 * w; ra = 1.0 - 0.2 * w; rb = 0.9 - 0.4 * w; ll = 0.2; rl = -0.16; knee = 0.25; head = 0; }
       else if (what === 'talk') { ra = 0.5 + 0.45 * Math.max(0, nod); rb = 1.2 + 0.3 * nod; la = 0.15; lb = 0.9; }
       else if (what === 'fold') { la = ra = 0.42; lb = rb = 1.75; ll = 0.02; rl = -0.02; }
@@ -108,11 +121,11 @@ export class Crew {
       } else if (what === 'paddles') { const near = stage.coming < 1500; ra = 0.62; rb = 1.95; la = near && i % 2 ? 2.8 : 0.35; lb = near && i % 2 ? 0.1 : 1.3; head = 0.1 * slow; if (stage.trap >= 0 && stage.trap < 6 && stage.jet) yaw = face(...stage.jet); }
       else if (what === 'beckon') { if (stage.trap > 0.5 && stage.trap < 14 && stage.jet) { yaw = face(...stage.jet); const w = Math.sin(now * 3.1); if (stage.free < 0) { la = ra = 2.6; lb = rb = 0.1; } else { la = ra = 1.7; lb = 0.8 + 0.7 * w; rb = 0.8 + 0.7 * w; } } else { la = ra = 0.4; lb = rb = 1.6; } }
       else if (what === 'hook') { const t = stage.trap > 0 ? stage.trap - 3.0 : -1; if (t > 0 && t < 12) { if (!run(x0, z0, x1, z1, t, 2.6)) { if (t < 5.2) { yaw = face(stopX, stopZ); ra = 2.4; rb = 0.5 * Math.sin(now * 8); lean = 0.3; } else run(x1, z1, x0, z0, t - 5.2, 3); } } else down = 1; }
-      const y = Y + (what === 'paddles' || (x < L && z > 90 && z < 98) ? -0.35 : 0), c = this.hue[i], O = A.n < NEAR && this.off[i] <= m2 ? A : F, k = O.n++;
+      const y = Y + (what === 'paddles' || (x < L && z > 90 && z < 98) ? -0.35 : what === 'drive' ? 0.30 : 0), c = this.hue[i], O = A.n < NEAR && this.off[i] <= m2 ? A : F, k = O.n++;
       this.at.setXYZW(i, x, y, z, yaw); this.pose.setXYZW(i, lean, down, head, q);
       O.at.setXYZW(k, x, y, z, yaw); O.pose.setXYZW(k, lean, down, head, q); O.arms.setXYZW(k, la, lb, ra, rb); O.legs.setXYZ(k, ll, rl, knee); O.tone.setXYZ(k, c[0], c[1], c[2]);
     }
-    this.at.needsUpdate = this.pose.needsUpdate = true;
+    { const W = stage.tow; this.at.setXYZW(this.n, W.x, Y, W.z, W.yaw); this.pose.setXYZW(this.n, 0, 9, 0, 0); } this.at.needsUpdate = this.pose.needsUpdate = true;
     for (const O of [A, F]) { O.g.instanceCount = O.n; O.mesh.visible = O.mesh.visible && O.n > 0; if (O.n) for (const k of KEYS) O[k].needsUpdate = true; }
   }
 }

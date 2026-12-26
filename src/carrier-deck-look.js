@@ -181,7 +181,7 @@ void main() {
 // ---------------------------------------------------------------- what stands on it
 // aCol: the colour (square roots, a byte each) and what it is: 0 matt, 1 gloss, 2 glass, 3 lit after dark, 4 tyre, 5 net, 6 the shuttle, 7 bare steel, 100 to 200 cloth, more toward its loose end
 export const FIT_VERT = /* glsl */`
-attribute vec4 aCol; attribute vec2 aPlan; varying vec3 vShip, vW, vN, vCol; varying vec2 vPlan; varying float vKind, vThin; uniform float uTime, uShuttle; uniform vec2 uVeilRes;
+attribute vec4 aCol; attribute vec2 aPlan; varying vec3 vShip, vW, vN, vCol; varying vec2 vPlan; varying float vKind, vThin; uniform float uTime, uShuttle; uniform vec2 uVeilRes, uHinge; uniform vec4 uTow, uWingAt, uHeli;
 #ifdef CREW
 attribute vec4 aLimb, iAt, iPose, iArms; attribute vec3 iTone, iLegs;
 vec2 turn2(vec2 a, float t) { float c = cos(t), s = sin(t); return vec2(a.x * c - a.y * s, a.x * s + a.y * c); }
@@ -211,6 +211,10 @@ void main() {
 #else
   if (vKind > 99.5 && vKind < 200.5) { float k = (vKind - 100.0) * 0.01, a = uTime * 9.0 - p.z * 2.6 + p.y; p.x += k * (0.28 * sin(a) + 0.1 * sin(a * 2.3)); p.y += 0.09 * k * sin(a * 0.7); n = normalize(n + vec3(0.0, 0.0, 0.7 * k * cos(a))); }
   if (vKind > 5.5 && vKind < 6.5) p.z += uShuttle;
+  if (p.y > 500.0) {          // what is under tow, and the wings that open and fold (src/carrier-deck-shape.js: TOWED, WINGS)
+    vec4 at; if (p.y > 1500.0) { float sd = sign(p.x), c = cos(uTow.w), s = sin(uTow.w); vec2 h = vec2(p.x * sd, p.y - 2000.0) - uHinge; p.xy = vec2(sd * (uHinge.x + h.x * c - h.y * s), uHinge.y + h.x * s + h.y * c); n.xy = vec2(sd * (n.x * sd * c - n.y * s), n.x * sd * s + n.y * c); at = uWingAt; } else { p.y -= 1000.0; at = vec4(uTow.x, 0.0, uTow.y, uTow.z); }
+    float c = cos(at.w), s = sin(at.w); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + at.xyz; n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
+  }
   // rails, wires and ladders (201 to 249: how thick, in millimetres over 200): never thinner than most of a pixel, or
   // they are drawn as dashes; and not at all where they would be a fifth of one
   if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * (r < 0.2 * w ? 0.0 : max(0.0, min(w, 5.0 * r) - r)); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p -= n * r; vKind = 0.0; }
@@ -221,8 +225,8 @@ void main() {
     vec3 o = vec3(${f(HELI.x)}, ${f(HELI.y)}, ${f(HELI.z)}), h = p - o; float part = floor(vPlan.y + 0.5), a = part > 1.5 ? uTime * 119.0 : uTime * 26.0, c = cos(a), s = sin(a);
     if (part > 1.5) { vec2 q = h.yz - vec2(${f(HELI.tail[1])}, ${f(HELI.tail[2])}); h.yz = vec2(q.x * c - q.y * s, q.x * s + q.y * c) + vec2(${f(HELI.tail[1])}, ${f(HELI.tail[2])}); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c); }
     else if (part > 0.5) { vec2 q = h.xz - vec2(0.0, ${f(HELI.mast)}); h.xz = vec2(q.x * c - q.y * s, q.x * s + q.y * c) + vec2(0.0, ${f(HELI.mast)}); n.xz = vec2(n.x * c - n.z * s, n.x * s + n.z * c); }
-    float dip = 0.055 + 0.02 * sin(uTime * 0.43), roll = 0.035 * sin(uTime * 0.61) + 0.02 * sin(uTime * 1.37); mat2 D = mat2(cos(dip), -sin(dip), sin(dip), cos(dip)), B = mat2(cos(roll), sin(roll), -sin(roll), cos(roll));
-    h.yz = D * h.yz; n.yz = D * n.yz; h.xy = B * h.xy; n.xy = B * n.xy; p = o + h + vec3(4.0 * sin(uTime * 0.17) + 0.5 * sin(uTime * 0.61), 2.2 * sin(uTime * 0.23 + 1.0) + 0.25 * sin(uTime * 1.1), 9.0 * sin(uTime * 0.11)); vPlan = vec2(0.0);
+    float dip = 0.03 + uHeli.w + 0.02 * sin(uTime * 0.43), roll = 0.035 * sin(uTime * 0.61) + 0.02 * sin(uTime * 1.37); mat2 D = mat2(cos(dip), -sin(dip), sin(dip), cos(dip)), B = mat2(cos(roll), sin(roll), -sin(roll), cos(roll));
+    h.yz = D * h.yz; n.yz = D * n.yz; h.xy = B * h.xy; n.xy = B * n.xy; p = o + h + uHeli.xyz; vPlan = vec2(0.0);
   }
 #endif
   vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
@@ -278,18 +282,23 @@ void main() {
 
 // ---------------------------------------------------------------- their shadows: one soft shape a head, laid away from the sun
 export const SHADE_VERT = /* glsl */`
-attribute vec4 iAt, iPose; varying vec3 vShip, vW; varying vec2 vAt; varying float vLong; uniform vec3 uSunShip;
+attribute vec4 iAt, iPose; varying vec3 vShip, vW; varying vec2 vAt, vSlip; varying float vLong; uniform vec3 uSunShip;
 void main() {
   vec2 way = -uSunShip.xz / max(length(uSunShip.xz), 1e-3), side = vec2(-way.y, way.x); vLong = clamp(1.78 * (1.0 - 0.35 * iPose.y) * length(uSunShip.xz) / max(uSunShip.y, 0.06), 0.35, 9.0);
-  vAt = vec2(position.x * 0.5, mix(-0.4, vLong + 0.3, position.z)); vec2 p = iAt.xz + side * vAt.x + way * vAt.y;
+  vAt = vec2(position.x * 0.5, mix(-0.4, vLong + 0.3, position.z)); vec2 p = iAt.xz + side * vAt.x + way * vAt.y; vSlip = vec2(0.0);
+  if (iPose.y > 4.0) {          // (the aircraft under tow with its tug: its own outline, slipped aside by the sun)
+    float c = cos(iAt.w), s = sin(iAt.w); vec2 l = vec2(position.x * 9.0, mix(-19.0, 14.0, position.z)), u = -uSunShip.xz / max(uSunShip.y, 0.22) * 1.9; p = iAt.xz + vec2(l.x * c + l.y * s, -l.x * s + l.y * c); vAt = l; vSlip = vec2(u.x * c - u.y * s, u.x * s + u.y * c); vLong = -1.0;
+  }
   vShip = vec3(p.x, iAt.y + 0.045, p.y); vec4 w = modelMatrix * vec4(vShip, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const SHADE_FRAG = /* glsl */`${PARS}
-varying vec2 vAt; varying float vLong;
+varying vec2 vAt, vSlip; varying float vLong;
+float towed(vec2 q) { float x = abs(q.x); return min(min(max(x - 1.15 * smoothstep(-9.0, -4.5, q.y), abs(q.y + 0.4) - 8.3), max(x - 2.9, abs(q.y - 1.0) - 2.2 + 0.35 * x)), min(max(x - 2.7, abs(q.y - 6.6) - 1.3), max(x - 0.9, abs(q.y + 11.75) - 1.8))); }
 void main() {
   if (length(vW - cameraPosition) > uFar * 0.4) discard;
   float up = clamp(vAt.y / vLong, 0.0, 1.0), wide = up < 0.5 ? 0.17 : up < 0.82 ? 0.25 : 0.12, soft = 0.05 + 0.10 * up + 0.02 * vLong * up, legs = up < 0.45 ? smoothstep(0.02, 0.07, abs(vAt.x)) : 1.0;
   float body_ = smoothstep(wide + soft, wide - soft, abs(vAt.x)) * smoothstep(-0.12, 0.05, vAt.y) * smoothstep(vLong + soft, vLong - soft, vAt.y) * mix(1.0, legs, 0.5), foot = exp(-dot(vAt, vAt) * 7.0);
+  if (vLong < 0.0) { float soft_ = 0.16 + 0.06 * length(vSlip); body_ = smoothstep(soft_, -soft_, towed(vAt - vSlip)); foot = 1.25 * smoothstep(0.9, -1.3, towed(vAt)); }
   float lit = 1.0 - texture2D(uMask, (vShip.xz - vec2(${f(MASK.x0)}, ${f(MASK.z0)})) / vec2(${f(MASK.w)}, ${f(MASK.l)})).r, sun = clamp(dot(uSunE, vec3(0.33)) * uSunShip.y / (dot(uAmb, vec3(0.33)) * 3.1 + 1e-3), 0.0, 3.0);
   gl_FragColor = vec4(0.0, 0.0, 0.0, max(body_ * lit * sun / (1.0 + sun) * 0.95, 0.5 * foot));
 }`;
@@ -299,6 +308,6 @@ export function deckUniforms(far, world, atmo) {
   const v = value => ({ value }), S = world?.shared ?? {};
   return {
     ...far, uSkyLut: S.uSkyLut ?? v(atmo?.texture ?? null), uSunDir: S.uSunDir ?? v(new THREE.Vector3(0, 1, 0)), uSunAz: S.uSunAz ?? v(new THREE.Vector2(1, 0)), uNoise: v(world?.noise ?? null), uMask: v(null), uPhoto: v(null), uHas: v(0),
-    uSunE: v(new THREE.Vector3(3, 2.6, 2)), uAmb: v(new THREE.Vector3(0.3, 0.4, 0.5)), uSunShip: v(new THREE.Vector3(0, 1, 0)), uTurn: v(new THREE.Matrix3()), uLights: v(1), uWet: v(0), uTime: v(0), uFire: v(0), uFireAt: v(new THREE.Vector3()), uFar: v(1300), uShuttle: v(0), uJet: v(new THREE.Vector4(0, 999, 0, 0)), uJetSize: v(new THREE.Vector3(16, 11, 0)), uHazeB: far?.uHazeB ?? v(0), uHaze: far?.uHaze ?? v(new THREE.Vector3(0.4, 0.45, 0.5)),
+    uSunE: v(new THREE.Vector3(3, 2.6, 2)), uAmb: v(new THREE.Vector3(0.3, 0.4, 0.5)), uSunShip: v(new THREE.Vector3(0, 1, 0)), uTurn: v(new THREE.Matrix3()), uLights: v(1), uWet: v(0), uTime: v(0), uFire: v(0), uFireAt: v(new THREE.Vector3()), uFar: v(1300), uShuttle: v(0), uTow: v(new THREE.Vector4(11.8, 70, 0, 1.92)), uWingAt: v(new THREE.Vector4()), uHinge: v(new THREE.Vector2(3, 2)), uHeli: v(new THREE.Vector4()), uJet: v(new THREE.Vector4(0, 999, 0, 0)), uJetSize: v(new THREE.Vector3(16, 11, 0)), uHazeB: far?.uHazeB ?? v(0), uHaze: far?.uHaze ?? v(new THREE.Vector3(0.4, 0.45, 0.5)),
   };
 }
