@@ -111,7 +111,7 @@ export function installCrew({ scene, look, field, sun }) {
   return {
     tasks,
     // the hills' shadow and the sky's share where they stand, 0 to 1, and where the sun is
-    shade(lit, open) { light = [lit, open]; meshes.forEach(dress); const d = sun(), flat = Math.hypot(d.x, d.z) || 1; sunAt.value.set((d.x * field.ax + d.z * field.az) / flat, (d.z * field.ax - d.x * field.az) / flat, lit > 0.3 ? d.y / flat : 0); },
+    shade(lit, open, all = true) { if (all) { light = [lit, open]; meshes.forEach(dress); } const d = sun(), flat = Math.hypot(d.x, d.z) || 1; sunAt.value.set((d.x * field.ax + d.z * field.az) / flat, (d.z * field.ax - d.x * field.az) / flat, lit > 0.3 ? d.y / flat : 0); },
     // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field; `spare`: 0 to 3, what the governor wants given up
     see(on, t, where, thrift, far, camera, spare = 0) {
       for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift && (spare < 3 || far < 700); puffs.visible = under.visible && far < 700;

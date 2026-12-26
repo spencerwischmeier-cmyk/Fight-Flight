@@ -1222,15 +1222,27 @@ export function install() {
     });
   }
   // the hills' shadow on it is the shadow on the middle of the buildings; and its own shadows on the ground, a few things a frame
-  function shadeClose(sh) {
-    if (sh) around?.shade(sh.lit);
-    if (!close?.ready || !sh) return;
-    const a = close.mesh.geometry.attributes.aShade, n1 = big.n + 1, at = field.at(-20, -150), o = Math.round((at.z - big.z + big.radius) / big.cell) * n1 + Math.round((at.x - big.x + big.radius) / big.cell);
-    const lit = sh.lit[o] / 255, open = Math.max(sh.open[o], 190) / 255;
-    for (let i = 0; i < close.dim.length; i++) { a.array[i * 2] = close.dim[i] > 250 ? lit * 255 : 0; a.array[i * 2 + 1] = close.dim[i] * open; }
-    a.needsUpdate = true; close.ground.shade(lit, open); close.crew.shade(lit, open);
-    const d = atmo.sunDir, flat = Math.hypot(d.x, d.z) || 1;
-    close.yard = yardShadow(yardMap, close.casts, { u: (d.x * field.ax + d.z * field.az) / flat, v: (d.z * field.ax - d.x * field.az) / flat, tan: d.y / flat }); close.yard.push(() => { yardTex.needsUpdate = true; });
+  // (`soon`: as the hour moves, a piece a frame (seeField): all of it was 15 ms of one frame, every few seconds of a flight. What stands there knows only two numbers, how much sun and
+  // how much sky, and is painted again only once they have changed by a hundredth)
+  function shadeClose(sh, soon) {
+    const list = []; if (sh && around) list.push(() => around.shade(sh.lit));
+    if (close?.ready && sh) {
+      const n1 = big.n + 1, at = field.at(-20, -150), o = Math.round((at.z - big.z + big.radius) / big.cell) * n1 + Math.round((at.x - big.x + big.radius) / big.cell);
+      const lit = sh.lit[o] / 255, open = Math.max(sh.open[o], 190) / 255, was = close.was, other = !soon || !was || Math.abs(was[0] - lit) + Math.abs(was[1] - open) > 0.012;
+      if (other) {
+        close.was = [lit, open];
+        list.push(() => {
+          const a = close.mesh.geometry.attributes.aShade;
+          for (let i = 0; i < close.dim.length; i++) { a.array[i * 2] = close.dim[i] > 250 ? lit * 255 : 0; a.array[i * 2 + 1] = close.dim[i] * open; }
+          a.needsUpdate = true;
+        }, () => close.ground.shade(lit, open));
+      }
+      list.push(() => close.crew.shade(lit, open, other), () => {
+        const d = atmo.sunDir, flat = Math.hypot(d.x, d.z) || 1;
+        close.yard = yardShadow(yardMap, close.casts, { u: (d.x * field.ax + d.z * field.az) / flat, v: (d.z * field.ax - d.x * field.az) / flat, tan: d.y / flat }); close.yard.push(() => { yardTex.needsUpdate = true; });
+      });
+    }
+    if (soon && close) close.soft = list; else { if (close) close.soft = null; for (const f of list) f(); }
   }
   const here = { field, sun: atmo.sunDir, renderer: world.renderer };      // (what base-ground.js is told each frame: one object, used again)
   const HERE = { u: 0, y: 0, v: 0 };                         // the player's aircraft, in the airfield's own metres
@@ -1242,7 +1254,7 @@ export function install() {
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
-    if (d < 11000 || !game.started && !jobs.length) makeSome(game.started ? 2 : 4);      // (behind the title from wherever it hangs, once the skies are done: else it was all made as one first flew home)
+    if (close.soft?.length) close.soft.shift()(); else if (d < 11000 || !game.started && !jobs.length) makeSome(game.started ? 2 : 4);      // (behind the title from wherever it hangs, once the skies are done: else it was all made as one first flew home)
     if (d >= 6000 && !game.started && close.ready && !close.yard.length && !jobs.length) { loadGround(); photoIn(world.renderer); }      // (its photographs too, last of all: sent in flight they were a long frame each)
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
@@ -1465,7 +1477,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const sh = shadesOf(name), mine = ++shading, go = f => jobs.push(() => { if (mine === shading) f(); });
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];
     if (items.length) go(() => setDetail(detail));
-    go(() => shadeBuilt(sh)); for (const t of [...towns, ...crags]) go(() => shadeTowns(sh, t)); go(() => shadeClose(sh[islands.indexOf(big)]));
+    go(() => shadeBuilt(sh)); for (const t of [...towns, ...crags]) go(() => shadeTowns(sh, t)); go(() => shadeClose(sh[islands.indexOf(big)], true));
   };
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
     const sh = shadesOf(name); shading++;
@@ -1570,7 +1582,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       if (it.mesh.geometry.attributes.aShade) reshade(it.mesh.geometry, it.shade);
       if (it.parts?.every(q => q.bare)) it.soft = partTasks(it);      // (the gorge's parts one a frame, when somebody is near: see seeGorge)
       for (const h of trees?.homes ?? []) if (h.isl === it.isl) h.stale = true;
-    } else if (i === items.length) { shadeBuilt(between.sh); shadeClose(between.sh[islands.indexOf(big)]); }
+    } else if (i === items.length) { shadeBuilt(between.sh); shadeClose(between.sh[islands.indexOf(big)], true); }
     else shadeTowns(between.sh, bearers[i - items.length - 1]);
   };
   const light = p => {                                    // the land's light, the lamps and how strongly the aircraft mirror the sky, from a mixed preset
