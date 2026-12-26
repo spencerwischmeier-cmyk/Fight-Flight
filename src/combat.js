@@ -1597,6 +1597,7 @@ export class Combat {
     for (let i = 0; i < n; i++) {
       const side = ((this.flareSide = -(this.flareSide ?? 1)) * (24 + Math.random() * 24));
       const p = this._spawn('flare', pos, vel.x * 0.86 + _x.x * side + rnd(6), vel.y * 0.86 - 4 + rnd(12), vel.z * 0.86 + _x.z * side + rnd(6), 2.2 + Math.random() * 0.8, 1.0, 1.0);
+      if (p) p.ribbon = this.ribbons.open(2.8, 0.22, 2.3, 0.62, 1, 0.5);          // (a thread of white smoke of its own: puffs one by one were a row of little clouds)
       if (p) p.pos.y -= 1.5;
     }
   }
@@ -2553,7 +2554,7 @@ export class Combat {
       p.pos.addScaledVector(p.vel, dt);
       if (p.kind === 'soot' || p.kind === 'boil') { const w = this.ribbons.wind; p.pos.x += w.x * dt; p.pos.y += (w.y + 2.5) * dt; p.pos.z += w.z * dt; }          // (off on the wind, and still climbing: it is hot)
       if (p.kind === 'ember') this.ribbons.feed(p.ribbon, p.pos, this.now, 0.08);
-      if (p.kind === 'flare' && (p.puff -= dt) <= 0) {
+      if (p.kind === 'flare' && p.ribbon >= 0) this.ribbons.feed(p.ribbon, p.pos, this.now, 0.05); else if (p.kind === 'flare' && (p.puff -= dt) <= 0) {
         p.puff = 0.1;          // (one long puff where there were two round ones: it reaches from the last to the next)
         const w = this._spawn('wake', p.pos, p.vel.x * 0.25, p.vel.y * 0.25, p.vel.z * 0.25, 0.9, 1.2, 5.5);
         if (w) { w.rx = p.vel.x * 0.05; w.ry = p.vel.y * 0.05; w.rz = p.vel.z * 0.05; }
