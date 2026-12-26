@@ -241,7 +241,6 @@ void main() {
   vec3 N = normalize(uTurn * n); float rough = 0.72, f0 = 0.04, metal = 0.0;
 #ifndef CREW
   // dirt: broad, fine, and run down the sides from every edge
-  vec4 a = texture2D(uNoise, q / 3.3), b = texture2D(uNoise, vec2(q.x * 0.31, q.y * 0.035)); float dirt = a.r * 0.5 + a.g * 0.5, run = smoothstep(0.52, 0.72, b.g) * step(abs(n.y), 0.6);
   if (k > 8.5 && k < 9.5) {          // an aircraft's skin: panels ruled on it, each a shade of its own, fasteners, soot and hydraulic oil drawn aft, a dull patchwork of touched-up paint
     vec2 g = vPlan, w = fwidth(g) + 1e-4; float row = floor(g.y / 1.43), off_ = fract(sin(row * 12.9) * 437.5), show = clamp(1.3 - max(w.x, w.y) * 14.0, 0.0, 1.0); vec2 c0 = vec2(g.x / 0.83 + off_, g.y / 1.43), f0_ = fract(c0), e = min(f0_, 1.0 - f0_) * vec2(0.83, 1.43), id = floor(c0), ed = floor(c0 + 0.5);
     // (a line is a millimetre or two wide: thinner than a pixel it grows fainter and not wider; and here and there two plates are one)
@@ -253,7 +252,7 @@ void main() {
     c *= 1.0 + 0.24 * smoothstep(0.54, 0.62, big.r * 0.6 + hand.b * 0.4) - 0.20 * smoothstep(0.55, 0.62, big.b * 0.6 + hand.g * 0.4);
     { vec2 r_ = abs(fract(g / vec2(0.083, 0.143)) - 0.5) * vec2(0.083, 0.143); float edge_ = min(e.x, e.y); c *= 1.0 - 0.35 * clamp(1.3 - max(w.x, w.y) * 130.0, 0.0, 1.0) * step(length(r_), 0.008) * step(0.02, edge_) * step(edge_, 0.055); }
     c *= 1.0 - 0.30 * smoothstep(0.50, 0.70, s.r) * smoothstep(-6.0, 3.0, g.y) - 0.16 * smoothstep(0.52, 0.7, s.b); c = mix(c, vec3(0.052, 0.046, 0.040), 0.34 * smoothstep(0.50, 0.66, hand.r * 0.5 + s.g * 0.5) * smoothstep(-3.0, 6.0, g.y));
-  } else if (k < 1.5 || k > 6.5) { c *= (0.72 + 0.5 * dirt) * (1.0 - (k > 0.5 && k < 1.5 ? 0.12 : 0.32) * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5));
+  } else if (k < 1.5 || k > 6.5) { vec4 a = texture2D(uNoise, q / 3.3), b = texture2D(uNoise, vec2(q.x * 0.31, q.y * 0.035)); float dirt = a.r * 0.5 + a.g * 0.5, run = smoothstep(0.52, 0.72, b.g) * step(abs(n.y), 0.6); c *= (0.72 + 0.5 * dirt) * (1.0 - (k > 0.5 && k < 1.5 ? 0.12 : 0.32) * run); c = mix(c, vec3(0.13, 0.055, 0.022), 0.30 * smoothstep(0.62, 0.75, b.r * 0.6 + a.b * 0.4) * step(k, 0.5));
     // painted machines: grime thrown up from the deck and rubbed in by hands and boots, paint chipped through to the primer, scuffs along what sticks out
     if (k > 0.5 && k < 1.5) { vec4 h = texture2D(uNoise, q / 0.83), m = texture2D(uNoise, q * vec2(0.23, 0.9)); float low_ = 1.0 - clamp((vShip.y - ${f(DECK.y)}) / 1.6, 0.0, 1.0), soil = smoothstep(0.42, 0.72, a.b * 0.45 + h.g * 0.35 + 0.28 * low_ + 0.10 * step(0.7, n.y)), sharp_ = clamp(1.4 - px * 22.0, 0.0, 1.0); c = mix(c, c * 0.25 + vec3(0.016, 0.015, 0.014), 0.72 * soil); c = mix(c, vec3(0.075, 0.06, 0.05), 0.8 * sharp_ * smoothstep(0.64, 0.70, h.r * 0.7 + m.g * 0.3)); c *= 1.0 - 0.25 * sharp_ * smoothstep(0.58, 0.66, m.r); } }
 #endif
