@@ -22,7 +22,7 @@ const mulberry = a => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imu
 // ---- for the land's shader (LAND_FRAG in scenery.js, only where BASE is set)
 // (the eye gets used to the dark: with the sun down the ground is given back some of what the sky sheds on it)
 // (air in the shadow of the hills does not glow: with the sun behind them only the sky lights what little haze there is before near land)
-const AIR = 'vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.5 * lit, smoothstep(1500.0, 6000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }\n';
+const AIR = 'vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.25 * lit, smoothstep(1800.0, 7000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }\n';
 const DUSKY = 'float dusky() { return 1.0 + 0.65 * uAround * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)); }\n';
 export const AROUND_PARS = `
 uniform sampler2D uRelief, uCliff;      // (above; and a photograph of layered rock, only its light and dark)

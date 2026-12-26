@@ -46,7 +46,7 @@ export class LandPictures {
   }
   put(name, data) {
     const it = this.of.get(name), n = PICTURES[name], t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.needsUpdate = true;
     it.u.uWorn.value.dispose(); it.u.uWorn.value = t; it.u.uWornK.value = 1;
   }
   // one at a time, each when it is wanted: the first three behind the title, the two far countries as somebody comes near
@@ -80,14 +80,13 @@ export const rockOf = (X, Y, facing) => /* glsl */`
     {
       vec2 nb = ${facing}; nb *= nb;
       float k2 = smoothstep(0.38, 0.62, nb.x / max(nb.x + nb.y, 1e-4)), l1 = far + 3.0, l2 = far + 5.0, dip = 0.9 * (big - 0.5), run = mix(${X}, ${Y}, step(0.5, k2));
-      float up = vWorld.y * 1.2 + (0.10 + dip) * ${X} + (0.06 - 0.6 * dip) * ${Y} + 16.0 * (mid - 0.5) + 6.0 * (fine - 0.5);      // (the beds dip, more in one place than in the next, and no line of them is ruled)
+      float up = vWorld.y * 1.2 + (0.10 + dip) * ${X} + (0.06 - 0.6 * dip) * ${Y} + 24.0 * (mid - 0.5) + 6.0 * (fine - 0.5);      // (the beds dip, more in one place than in the next, and no line of them is ruled)
       float big1 = 0.0, small = 0.0;
       if (k2 < 0.98) { big1 = (1.0 - k2) * cliffAt(vec2(${X}, up) / 64.0, l1); if (l2 < 6.5 && uPlain < 0.5) small = (1.0 - k2) * cliffAt(vec2(${X}, up) / 15.0 + 0.2, l2); }
       if (k2 > 0.02) { big1 += k2 * cliffAt(vec2(${Y}, up) / 64.0 + 0.37, l1); if (l2 < 6.5 && uPlain < 0.5) small += k2 * cliffAt(vec2(${Y}, up) / 15.0 + 0.6, l2); }
-      // (the largest one way up and the other: terraces here, upright joints and buttresses there)
-      float turn1 = smoothstep(0.42, 0.58, heathN), huge = 0.0;
-      if (turn1 < 0.98) huge = (1.0 - turn1) * cliffAt(vec2(run * 0.7, up * 1.1) / 270.0 + 0.13, far + 0.95);
-      if (turn1 > 0.02) huge += turn1 * cliffAt(vec2(vWorld.y * 0.55 + 30.0 * (mid - 0.5), run * 1.25 + 0.25 * vWorld.y) / 210.0 + 0.71, far + 1.3);
+      // (the largest one way up in one place and the other in the next: terraces here, upright joints and buttresses there)
+      float huge = heathN + 0.35 * (mid - 0.5) < 0.5 ? cliffAt(vec2(run * 0.7, up * 1.1) / 270.0 + 0.13, far + 0.95)
+        : 0.8 * cliffAt(vec2(vWorld.y * 0.55 + 70.0 * (mid - 0.5), run * 1.1 + 0.35 * vWorld.y + 60.0 * (big - 0.5) + 14.0 * (fine - 0.5)) / 230.0 + 0.71, far + 1.2);
       rock = mix(vec3(0.120, 0.110, 0.098), vec3(0.232, 0.212, 0.184), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
       rock *= clamp((1.0 + 1.9 * big1) * (1.0 + 1.5 * small) * (1.0 + 2.2 * huge), 0.10, 2.0);
       face = 0.25 * big1; crag = big1 + 1.4 * huge + 0.4 * small;

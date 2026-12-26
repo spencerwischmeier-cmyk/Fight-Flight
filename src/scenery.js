@@ -242,7 +242,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   const bool onField = false;
 #endif
-  if (steep < 0.55 && !onField) { float fine2 = log2(metres * 1.9); cover = textureLod(uCover, cu, fine2); toSun = textureLod(uCover, cu + sunward, fine2); }      // (nothing stands on a sheer wall)
+  if (steep < 0.55 && !onField) { float fine2 = log2(metres * 1.9); cover = textureLod(uCover, cu, fine2); toSun = metres < 7.0 ? textureLod(uCover, cu + sunward, fine2) : cover; }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
   if (metres < 0.7 && steep < 0.55 && !onField) tuft += (textureLod(uCover, vec2(cu.y, -cu.x) * 5.3 + 0.17, log2(metres * 1.9 * 5.3)).g - 0.469) * 0.9 * (1.0 - smoothstep(0.35, 0.7, metres));      // (blades and stones, from low down)
   vec2 bump = vec2(fine - 0.5 + 0.35 * (cover.g - toSun.g), mid - 0.5);
@@ -254,7 +254,8 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   // it does so tuft by tuft and ledge by ledge, not as a blur
   float rocky = max(uBare, smoothstep(0.21, 0.33, steep + (mid - 0.5) * 0.20 + 0.10 * tuft + 0.22 * smoothstep(650.0, 1250.0, h)));
   // where the shore is a beach, and where rock and boulders go down into the water (an atoll is all beach, the airfield's shore too)
-  float beach = mix(1.0, smoothstep(0.47, 0.55, texture2D(uNoise, p / 2300.0 + 0.61).r + 0.22 * (mid - 0.5) - 0.5 * steep), uWornK);
+  float beach = 1.0;
+  if (h < 14.0 && uWornK > 0.0) beach = smoothstep(0.47, 0.55, textureLod(uNoise, p / 2300.0 + 0.61, log2(metres * 0.11)).r + 0.22 * (mid - 0.5) - 0.5 * steep);
 #ifdef BASE
   beach = max(beach, 1.0 - smoothstep(900.0, 1700.0, length(vBase)));
 #endif
@@ -293,7 +294,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
   alb = mix(alb, vec3(0.105, 0.098, 0.088) * (0.55 + 0.9 * fine) * (1.0 + 2.2 * tuft), 0.92 * (low - sandy));      // (boulders and dark wet rock along the rest of the shore)
   alb *= (0.80 + 0.40 * fine) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
   // what stands up out of the ground: bushes and boulders in the open, in some places more than others, and the tops of the woods
-  float bare = (1.0 - rocky) * (1.0 - sandy) * smoothstep(0.40, 0.60, mid + 0.5 * (big - 0.5) + 0.2 * damp), bush = smoothstep(0.10, 0.45, cover.a) * bare;
+  float bare = (1.0 - rocky) * (1.0 - sandy) * smoothstep(0.40, 0.60, mid + 0.5 * (big - 0.5) + 0.2 * damp), bush = smoothstep(0.10, 0.45, cover.a) * bare * (1.0 - 0.65 * smoothstep(1.0, 3.0, metres));
   float lift = (cover.a - toSun.a) * bare * 1.5, wood = 0.0;
   alb = mix(alb, mix(vec3(0.045, 0.062, 0.022), rock * 0.9, step(0.55, fract(big * 37.0))), bush);
 #endif
@@ -319,7 +320,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
     snow = max(snow, smoothstep(0.0, 0.05, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
     snow = max(snow, 0.75 * smoothstep(0.62, 0.72, strata + 0.35 * face + 0.5 * (mid - 0.5)) * (1.0 - smoothstep(0.45, 0.65, steep)));
     snow *= smoothstep(1.0, 10.0, h + 14.0 * (mid - 0.5));
-    vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * clamp(1.0 + 1.7 * crag, 0.15, 2.4), white = vec3(0.555, 0.605, 0.675) * (0.74 + 0.52 * streak) * (0.90 + 0.20 * big);
+    vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * clamp(1.0 + 1.35 * crag, 0.2, 2.2) * (0.80 + 0.45 * heathN), white = vec3(0.555, 0.605, 0.675) * (0.74 + 0.52 * streak) * (0.90 + 0.20 * big);
     alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * 1.5 * (cover.g - toSun.g);
     if (vIce > 0.01) {
       float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.30, -0.95)) / 47.0 + 1.5 * mid + 2.0 * big) - 0.5) * 2.0, wide = 0.06 + 0.16 * smoothstep(0.40, 0.60, fine);
@@ -394,7 +395,12 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
   float woodShade = 1.0, crownLight = 0.0;
 #if defined(TOWN) || defined(GORGE)
   // a wood stands ten to twenty metres high: the open ground beside it, away from the sun, lies in its shadow
-  if (!onField && wood < 0.98 && h > 9.0) {
+#ifdef TOWN
+  bool near1 = timber > 0.44;
+#else
+  const bool near1 = true;
+#endif
+  if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 14.0) {
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
     woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
 #ifdef TOWN
@@ -406,7 +412,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
   }
 #endif
   if (wood > 0.0) {                                         // treetops: dark between them, each a green of its own, in clumps of taller and lower ones, firs here and broad crowns there
-    vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = textureLod(uCover, c3, l3).r, clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
+    vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = textureLod(uCover, c3, l3).r, clumpSun = clump; if (metres < 9.0) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
     float kind = smoothstep(0.40, 0.60, heathN + 0.5 * (cover.r - 0.42) - 0.10 * damp);
     vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind);
     alb = mix(alb, leaf * (0.22 + 1.85 * cover.r) * (0.45 + 1.3 * clump) * (0.45 + 1.1 * fine), wood);

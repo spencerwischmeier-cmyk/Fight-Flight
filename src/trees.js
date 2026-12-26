@@ -37,7 +37,7 @@ varying vec3 vSide, vSun, vSunE, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; how far off; whether cloud may lie in front
 ${COUNTRY_GLSL}
 // (as in around.js, AIR: air in the shadow of the hills does not glow, or a tree stands out orange before a dark slope)
-vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.5 * lit, smoothstep(1500.0, 6000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }
+vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.25 * lit, smoothstep(1800.0, 7000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
