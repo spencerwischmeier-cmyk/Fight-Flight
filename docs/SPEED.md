@@ -72,6 +72,9 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - **Heat**: the sharper step (-1) is given up after eight minutes of it at the next moment nobody flies, after fifteen in any case, and rests as long as it ran. **Late low over the land** the governor goes to step 3 at once: steps 1 and 2 save 3 % there.
 - **Counted a point of the picture** (`pixelcost`, looks / sums), start of round 17: fight 16.4 / 1,161, noon 16.8 / 1,300, low over land 21.3 / 2,286, runway 24.3 / 2,490, sea 16.9 / 1,164, storm 16.2 / 1,254, a cloud point 54 / 8,248. The roads' loop in the land
   (177 of 2,035 sums) runs only beside a road now: the corners of the mesh know how far the nearest is, never more than it is (`vRoad`). `hot=clouds` ranks the march's statements; `clouds-cheaper.py` (in needs.md, 23:02) takes 13 % off it with the same picture.
+- **All thirteen branches of round 17 laid together** (00:00, on scratch copies): fight 16.9 / 1,190, noon 17.2 / 1,344, low 21.8 / 2,359, runway 24.7 / 2,669, sea 17.6 / 1,192, storm 19.1 / 1,419 (the rain's curtains cover 0.42 of the picture now, 0.03 before), a cloud point 63 / 8,274
+  (it would have been some 9,400 without the rewriting). Before the title: 46 scripts, 521 KB, once `foam.js` takes `unpack` from `picture-slices.js` and not from `land-worn.js`, which brings 320 KB of heights with it: **look at that number (`tools/preload.mjs` prints it) whenever a
+  file on the way from `main.js` gets a new import.**
 
 ## Where the frame goes now (round 16)
 
