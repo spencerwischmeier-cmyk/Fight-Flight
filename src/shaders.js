@@ -481,7 +481,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
     // foam: where the texture says waves broke, and round and behind it what the last ones left, thin
     float bits = wf.z - 0.5;
-    foam = max(smoothstep(bare, bare + 0.26, wb.a + 0.30 * bits), 0.26 * (1.0 - g) * smoothstep(bare - 0.24, bare - 0.02, wb.a + 0.45 * bits));
+    float fresh = smoothstep(bare + 0.03, bare + 0.34 - 0.08 * g, wb.a + 0.30 * bits);
+    foam = max(fresh * mix(fresh, 1.0, g), 0.22 * (1.0 - g) * smoothstep(bare - 0.22, bare + 0.06, wb.a + 0.45 * bits));
     if (g > 0.0) {                              // a gale draws old foam out into long threads down the wind
       foam += 0.6 * g * smoothstep(0.42, 0.75, wf.a + 0.4 * (wb.z - 0.5));
       float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(far + 2.93, 0.0)).g;
@@ -508,7 +509,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float sunVis = 0.3;
   if (g < 1.0) {
     vec2 w = texture(uWeather, (P + uShade) * INV_SEA).rg;
-    sunVis = mix(1.0 - smoothstep(0.10, 0.62, w.r) * min(0.60 + 1.6 * w.g, 0.92), 0.3, g);
+    sunVis = mix(1.0 - smoothstep(0.08, 0.95, w.r) * min(0.50 + 1.2 * w.g, 0.80), 0.3, g);
   }
 
   // what stands in the sea that way (an island, a ship): how steeply it stands over this bit of water. x, y: height and distance of what is nearest, z, w: of the tallest
@@ -528,7 +529,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 c0 = floor(P * exp2(-e0));
   if (off < 9.0) {
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
-    float glit = min(F * exp(-off) / (25.13 * var * c2 * c2 * NV) * min(1.0, 2.0 * NV / VH), 90.0) * uGlint;
+    float glit = min(F * exp(-off) / (25.13 * var * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
     // ...and it is a crowd of single flashes, not a sheen: each small patch, about a pixel at any distance, has its own moment
     if (glit > 0.004) {
       float many = 1.0 + 3.6 * smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g);
@@ -569,7 +570,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 col = mix(body, skyR, Fs) + spec;
 
   // foam, lit as any white thing, thinner where it is old
-  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.80 + 0.15 * g + 0.5 * bits), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
+  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.78 + 0.15 * g + 0.6 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), normalize(vec3(-slope.x, 1.0, -slope.y)), V, var, uWater);
 

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { HAZE_H, LOW, LOW_H } from './air.js';
 
-const W = 65536, BINS = 512, ROUNDS = 4, TAU = Math.PI * 2;
+const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
 const V = () => ({ value: new THREE.Vector3() });
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const luma = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
@@ -37,11 +37,12 @@ export class SeaLight {
     // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     const tint = [1 + 0.50 * dusk, 1 + 0.02 * dusk, 1 - 0.16 * dusk], day = 1 - dusk;
-    const put = (out, light, amount) => {
-      const c = [light.x * water.x * tint[0] * amount, light.y * water.y * tint[1] * amount, light.z * water.z * tint[2] * amount], y = luma(c), keep = 0.72 - 0.14 * dusk, g = [1.0 + 0.10 * day, 1.05 + 0.07 * day, 1.25 - 0.05 * day];
+    const put = (out, light, amount, pale) => {          // (pale: haze and cloud send white light down between the blue)
+      const e = (0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z) * pale, own = (1 - pale) * amount, wh = e * amount;
+      const c = [(light.x * own + wh) * water.x * tint[0], (light.y * own + wh) * water.y * tint[1], (light.z * own + wh) * water.z * tint[2]], y = luma(c), keep = 0.54 - 0.02 * dusk, g = [1.0 + 0.04 * day, 1.05 + 0.03 * day, 1.25 + 0.15 * day];
       out.value.set(y * g[0] * (1 - keep) + c[0] * keep, y * g[1] * (1 - keep) + c[1] * keep, y * g[2] * (1 - keep) + c[2] * keep);
     };
-    put(u.uSeaA, A, 2.6 + 3.4 * dusk); put(u.uSeaB, E, 0.12 - 0.105 * dusk + 0.36 * up);
+    put(u.uSeaA, A, 2.6 + 3.4 * dusk, 0.25 + 0.60 * dusk); put(u.uSeaB, E, 0.12 - 0.105 * dusk + 0.36 * up, 0);
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     u.uFoamA.value.copy(A).multiplyScalar(1.5); u.uFoamB.value.copy(E).multiplyScalar(0.03 + 0.25 * up);
     const y = Math.max(eye.y, 0), layer = H => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
@@ -78,7 +79,7 @@ export class SeaLight {
 
   block(x, z, half, h) {
     const e = this.eye; let dx = x - e.x, dz = z - e.z; dx -= W * Math.round(dx / W); dz -= W * Math.round(dz / W);
-    const d2 = dx * dx + dz * dz; if (d2 > 9e8) return;
+    const d2 = dx * dx + dz * dz; if (d2 > 7000 * h * h || d2 > 9e8) return;          // (what stands less than seven tenths of a degree high is lost in the waves, and hides no sun)
     const d = Math.sqrt(d2), mid = (0.5 + Math.atan2(dx * this.az.y - dz * this.az.x, dx * this.az.x + dz * this.az.y) / TAU) * BINS - 0.5, wide = Math.min(half / Math.max(d, half) * BINS / TAU, BINS / 4), N = this.next;
     for (let i = Math.ceil(mid - wide - 0.5), to = Math.floor(mid + wide + 0.5); i <= to; i++) {
       const j = i & (BINS - 1), o = j * 4, near = h / Math.max(d - 0.93 * this.first[j], 60);
@@ -102,13 +103,12 @@ export class SeaLight {
     for (let i = Math.floor(n * this.round / ROUNDS), to = Math.floor(n * (this.round + 1) / ROUNDS); i < to; i++) this.block(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]);
     if (++this.round < ROUNDS) return;
     this.round = 0;
+    // (written out a little blurred to either side, as rough water blurs it, each height counting its own distance: a place with nothing on it lowers the height only)
     const d = u.uStand.value.image.data, half = THREE.DataUtils.toHalfFloat; let any = 0;
-    for (let i = 0; i < BINS; i++) {
-      const o = i * 4, a = ((i + 1) & (BINS - 1)) * 4, b = ((i - 1) & (BINS - 1)) * 4;
-      for (let k = 0; k < 4; k += 2) {      // (beside an edge the empty one takes its neighbour's distance, so that between the two only the height falls away)
-        const h = N[o + k], far = h > 0 ? N[o + k + 1] : N[a + k] > 0 ? N[a + k + 1] : N[b + k + 1]; if (h > 0) any = 1;
-        d[o + k] = half(h); d[o + k + 1] = half(far);
-      }
+    for (let i = 0; i < BINS; i++) for (let k = 0; k < 4; k += 2) {
+      let h = 0, far = 0;
+      for (let b = -3; b <= 3; b++) { const o = ((i + b) & (BINS - 1)) * 4 + k, v = N[o] * (4 - Math.abs(b)); h += v; far += v * N[o + 1]; }
+      const o = i * 4 + k; d[o] = half(h / 16); d[o + 1] = half(h > 0 ? far / h : 3e4); if (h > 0) any = 1;
     }
     if (any || this.any) u.uStand.value.needsUpdate = true;
     this.any = !!any; u.uStandK.value = any;

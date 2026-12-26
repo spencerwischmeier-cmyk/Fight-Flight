@@ -53,7 +53,7 @@ let files = 0; const known = new Map();
 const put = a => { let f = known.get(a); if (!f) { known.set(a, f = `${files++}.bin`); writeFileSync(dir + f, new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); } return f; };
 const texture = t => {
   if (!t?.image?.data) return { none: 1 };
-  return { file: put(t.image.data), kind: t.image.data.constructor.name, w: t.image.width, h: t.image.height, format: t.format, mips: !!t.generateMipmaps, linear: t.magFilter === THREE.LinearFilter, repeatS: t.wrapS === THREE.RepeatWrapping, repeatT: t.wrapT === THREE.RepeatWrapping, aniso: t.anisotropy };
+  return { file: put(t.image.height === 1 ? t.image.data.slice() : t.image.data), kind: t.image.data.constructor.name, w: t.image.width, h: t.image.height, format: t.format, mips: !!t.generateMipmaps, linear: t.magFilter === THREE.LinearFilter, repeatS: t.wrapS === THREE.RepeatWrapping, repeatT: t.wrapT === THREE.RepeatWrapping, aniso: t.anisotropy };
 };
 const plain = v => v == null ? { none: 1 } : typeof v === 'number' ? [v] : typeof v === 'boolean' ? [+v] : v.isTexture ? texture(v) : v.toArray ? v.toArray() : Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v).flatMap(x => (typeof x === 'number' ? [x] : x.toArray())) : { none: 1 };
 const uniforms = u => Object.fromEntries(Object.entries(u).map(([k, x]) => [k, plain(x.value)]));
