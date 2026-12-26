@@ -373,6 +373,16 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Patterns on a slope** are as long as the slope is: laid from above, or from the side, a hill of 45 degrees drew them out to 1.41 times their length, down the hill. `fallsTo` (ROCK) and `falls` (LAND_FRAG) put 0.41 of the one way into the other. Seen nearly level, light and dark of the grass are weaker (`level1`), or they are streaks.
 - **The edge smoother** (`smoothEdges`, shaders.js) drew grain out into brush strokes all over the picture, trees, rock and gravel alike: it smooths far along (`far8`) only where the four corners are of two kinds.
 
+**Round 19.**
+- **A film without a browser**: `node tools/landfilm.mjs shots/film.jpg '[{"sky":"noon","at":[36500,175,31600],"go":325,"heading":335,"pitch":-7,"climb":3,"fov":18.5}]' 5 250 560 260` draws frames a sixtieth of a second apart, follows every bit of the picture from one to the
+  next and maps what is left over: shimmer, crawl, things that pop in. `fov` 18.5 at 260 high has points as fine as a phone's (1688 x 780). `SS=3` before it draws what a perfect camera would leave: compare with that, not with nought.
+- **Trees and stands hand over** each at a distance of its own (`from1` in trees.js). All at one distance they were a wave that ran through every wood ahead of the jet.
+- **Under trees** (`flat9` in `LAND_FRAG`) the painted crowns fade to a plain dark floor as far as real trees stand on it (650 to 1,000 m): seen along the ground they were brush strokes. Rock lies under moss there (`rocky`), or its facets are black specks.
+- **Tufts** (`tuft`) never go under -0.50: 1 + 1.25 x tuft was under nought in the cracks of the photograph, black holes in the grass.
+- **Burns**: a bed of stones only where it is steep and high (`hilly`); in the fields 2 m of dark water between rushes. White water is broken, and weaker from far off. Where a road crosses one there is a bridge: two low walls and the dark beyond them (painted; `span`).
+- **Rock before its picture has come** is a small rough one worked out at the start (`roughRock` in around.js). The smooth grey slabs in some pictures were the first seconds of a page.
+- **Hoarfell**: ridges blown bare (`blown`, by `spur`), blue hollows, wind crust from nearer than 6 m a point (`crust`). The seams between two ways of laying the rock are torn by the beds (`strata`) in the gorge and there: they ran down the walls as if ruled.
+
 ## The ground close to (round 11)
 
 `src/ground.js` makes one 256 x 256 texture (`uCover`, about 0.35 MB with its smaller copies, 0.1 to 0.3 s at the start on the busy build machine): r treetops, g tussocks, b rock, a bushes
