@@ -11,7 +11,7 @@ const mark = (land, secs) => `const K = window.__k12; if (n < 2) return; if (n =
 const toSea = (kind, hurt, after) => `const K = window.__k12; if (n < 2) return; if (n === 2) { f.pos.y = 220; const p = at(0, 0, 420); K.s = c.spawnShips([{ kind: '${kind}', x: p.x, z: p.z, heading: f.heading * 57.3 + 65, calm: true }])[0]; if (${hurt}) K.s.hp *= ${1 - hurt}; } if (K.s && !K.p) K.p = K.s.pos.clone(); f.pos.copy(K.s.pos).addScaledVector(f.forward, -390); f.pos.y = 150; ${after}`;
 const toLand = (kind, after) => `const K = window.__k12; if (n < 2) return; if (n === 2) { const x = f.pos.x, z = f.pos.z; let best = 1e9; for (let i = -60; i < 60; i++) for (let j = -60; j < 60; j++) { const a = x + i * 400, b = z + j * 400, h = c.ground(a, b); if (h > 40 && h < 260) { const s = Math.abs(c.ground(a + 40, b) - h) + Math.abs(c.ground(a, b + 40) - h) + Math.hypot(i, j) * 0.5; if (s < best) { best = s; K.x = a; K.z = b; } } } K.s = c.spawnSites([{ kind: '${kind}', x: K.x, z: K.z }])[0]; } f.pos.copy(K.s.pos).addScaledVector(f.forward, -210); f.pos.y = K.s.pos.y + 75; ${after}`;
 // FIRE's sheet (round 16): node tools/fireshots.mjs <folder under shots> [names]
-const dir = process.argv[2] ?? 'fire', P = { w: 520, h: 292, advance: true }, S = {};
+const dir = process.argv[2] ?? 'fire', P = { w: +(process.env.W ?? 520), h: +(process.env.H ?? 292), advance: true }, S = {};
 const add = (n, skip, sky, body, more = {}) => { S[n] = { ...P, out: `shots/${dir}/${n}.jpg`, skip, eval: act(sky, body), ...more }; };
 const burst = (k, high = 1500) => `const K = window.__k12; if (!n) { f.pos.y = ${high}; K.p = at(0, 0, 300); } f.pos.copy(K.p).addScaledVector(f.forward, -185); f.pos.y = K.p.y - 8; if (n === 1) c.explode(K.p, ${k});`;
 for (const t of [5, 16, 40, 90, 210]) add('burst' + t, t, 'noon', burst(1.3));
@@ -36,5 +36,19 @@ add('burnside', 30, 'dusk', '', { boost: 1, boostIn: 1, lookYaw: 70, lookPitch: 
 add('contrail', 240, 'noon', '', { pos: [25600, 9200, 38400], boost: 1, boostIn: 1, lookPitch: 10 });
 add('pull', 60, 'noon', '', { y: 1, highG: true, boost: 1, boostIn: 1 });
 add('low', 90, 'noon', 'f.pos.y = 42;', { pos: [25600, 42, 38400], speed: 300, boost: 1, boostIn: 1 }); add('hurtjet', 70, 'noon', 'c.player.damage = 90;', { damage: 90 }); add('hurtaside', 70, 'noon', 'c.player.damage = 90;', { damage: 90, lookYaw: 60 }); add('lowaside', 90, 'dusk', 'f.pos.y = 42;', { pos: [25600, 42, 38400], speed: 300, lookYaw: 50 });
+// (round 17: light from fires, columns that stand, the burner by day)
+const hitSoon = `if (n === 10) c._hitEnemy(K.s, 9999, 'missile');`, away = (back, up) => `if (K.s) { f.pos.copy(K.s.pos).addScaledVector(f.forward, -${back}); f.pos.y = K.s.pos.y + ${up}; }`;
+const old = `for (const x of c.scars.columns.items) if (x.on && !x.told) { x.told = 1; x.born -= 100; x.burns += 100; }`;
+add('depotnight', 150, 'night', toLand('fuel', hitSoon)); add('depotdusk', 230, 'dusk', toLand('fuel', hitSoon));
+add('shipnight', 260, 'night', toSea('escort', 0.6, hitSoon + away(900, 170)));
+add('columnnoon', 120, 'noon', toLand('fuel', hitSoon + old + away(1700, 260))); add('columndusk', 120, 'dusk', toLand('fuel', hitSoon + old + away(1700, 260))); add('columnfar', 120, 'noon', toLand('fuel', hitSoon + old + away(9000, 700)));
+add('twonight', 196, 'night', burst(1.3) + ` if (n === 185) c.explode(K.p.clone().addScaledVector(f.right, 70), 1.3);`);
+add('launchnight', 34, 'night', `if (n === 6) c._launch(at(3, -1.5, 2), f.forward.clone(), 320, null, true);`); add('flaresnight', 60, 'night', `if (n === 20) c.flare();`);
+add('burnbacknight', 30, 'night', '', { boost: 1, boostIn: 1 }); add('burnsidenight', 30, 'night', '', { boost: 1, boostIn: 1, lookYaw: 70, lookPitch: 8 });
+add('overwreck', 60, 'night', mark(true) + ` f.pos.set(K.x, K.y + 34, K.z + 14);`, { lookYaw: 40, lookPitch: 14 });
+add('pullsea', 60, 'noon', 'f.pos.y = 300;', { pos: [25600, 300, 38400], y: 1, highG: true, g: 7, boost: 1, boostIn: 1 });
+// (the light a fire lays on sea and land, and a site's column, come up over the drawn frames: with one frame drawn there is none of either)
+for (const n of ['depotnight', 'depotdusk', 'shipnight', 'columnnoon', 'columndusk', 'columnfar', 'overwreck']) { S[n].skip -= 40; S[n].frames = 40; }
 const want = process.argv.slice(3);
-console.log(JSON.stringify(Object.entries(S).filter(([k]) => !want.length || want.some(w => k === w || (w.endsWith('*') && k.startsWith(w.slice(0, -1))))).map(([, v]) => v)));
+// (in the order they are asked for: a run that is cut off has the first of them)
+const named = want.length ? want.flatMap(w => Object.keys(S).filter(k => k === w || (w.endsWith('*') && k.startsWith(w.slice(0, -1))))) : Object.keys(S); console.log(JSON.stringify([...new Set(named)].map(k => S[k])));

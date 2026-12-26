@@ -153,7 +153,7 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform sampler2D uNoise;
-uniform float uTime, uDeep, uGain, uPuff, uDry, uSteps;
+uniform float uTime, uDeep, uGain, uPuff, uDry, uSteps, uNoon;          // (uNoon: 1 in full day, 0 at night)
 uniform vec4 uKind;          // how bright the diamonds, how soon it turns orange, smoke, how thick the sheath
 uniform vec3 uAir;           // the light in the air, for the smoke
 varying vec3 vP, vD; varying float vGlow;
@@ -161,6 +161,9 @@ flat varying vec4 vFire; flat varying vec4 vRun;
 const vec3 HOT = vec3(0.66, 0.82, 1.0), VIOLET = vec3(0.40, 0.26, 1.10), BLUE = vec3(0.10, 0.30, 1.25), ORANGE = vec3(1.25, 0.30, 0.035), GOLD = vec3(1.2, 0.60, 0.16);
 // (smoothstep, but also defined when it runs downhill)
 float slope(float a, float b, float x) { x = clamp((x - a) / (b - a), 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+// By day the soot's glow is lost against the sky: orange laid over blue came out as a pink sausage. What is left is the root, blue-white, short,
+// and a breath of the rings; the rest is the shaking of the air (jet.js, uHeat). By night all of it shows, and further back.
+const vec3 PALE = vec3(0.62, 0.74, 1.0);
 // the hot parts turn gold as they cool, then orange
 vec3 aged(vec3 hot, float x) { return mix(mix(hot, GOLD, min(1.0, slope(0.10, 0.5, x) + uKind.y * uKind.y)), ORANGE, slope(0.35, 0.85, x)); }
 // One chain of diamonds: how bright at z along the pipe and r off its middle line. Sharp at first, longer and softer
@@ -195,6 +198,7 @@ void main() {
   // straight down it (lengthwise near 1) their average is spread along the steps.
   float slant = sqrt(a), lengthwise = slope(0.17, 0.06, slant);
   float head = reach * len * 1.08;                        // how far the fire has got
+  vec3 glowing = mix(ORANGE, vec3(0.50, 0.40, 0.42), uNoon * 0.85); float sheath = 1.0 - 0.80 * uNoon, rings = 1.0 - 0.72 * uNoon, thread = 1.0 - 0.62 * uNoon;
   float soot = uKind.z, run = uTime * 34.0 + seed * 17.0;
   vec3 light = vec3(0.0); float clear = 1.0;
   for (int i = 0; i < int(uSteps); i++) {
@@ -213,16 +217,16 @@ void main() {
     body *= slope(x * 1.25 - 0.62, x * 1.25 - 0.12, n.x + 0.5 + 0.25 * (1.0 - rr));                  // the ragged tail
     float on = slope(head + 0.2, head - 1.6, z + n.x * 1.5);                                         // the plume reaching out
     body *= mix(1.0, 0.15 + 1.75 * (n.y + 0.5), 0.35 + 0.65 * slope(0.0, 0.6, x));                        // streaks in it, stronger as it goes
-    float fade = exp(-2.3 * x) * on;
-    float core = (0.22 * exp(-r * r / 0.30) * exp(-9.0 * x) + 0.55 * exp(-r * r / 0.05) * exp(-3.0 * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
+    float fade = exp(-(1.75 + 2.6 * uNoon) * x) * on;
+    float core = (0.22 * exp(-r * r / 0.30) * exp(-9.0 * x) + 0.55 * thread * exp(-r * r / 0.05) * exp(-(3.0 + 5.0 * uNoon) * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
     float diamond = lengthwise * 0.30 * slope(0.75, 0.0, r) * exp(-0.52 * z / cell) * step(0.0, z) * on;
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
     float bz = (z - head * 0.80 + n.x * 2.0) / 1.7;
     float ball = uPuff * exp(-bz * bz) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
-    vec3 old = aged(HOT, x);
-    vec3 glow = mix(mix(BLUE, VIOLET, slope(0.0, 0.22, x)) * (0.34 + 0.36 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.0 * uKind.w)
+    vec3 old = mix(aged(HOT, x), PALE, uNoon * 0.85);
+    vec3 glow = mix(mix(BLUE, mix(VIOLET, BLUE, uNoon), slope(0.0, 0.22, x)) * (0.34 + 0.36 * exp(-0.4 * s)), glowing, warm) * body * fade * (sheath * uKind.w)
       + old * core * 2.4
-      + old * diamond * uKind.x * 6.5
+      + old * diamond * uKind.x * 6.5 * rings
       + mix(ORANGE, GOLD, 0.45 + n.y) * 1.5 * ball
       + vec3(1.0, 0.86, 0.72) * flash * 5.0 * exp(-0.35 * s) * exp(-r * r * 1.1);
     float smoke = soot * slope(0.35, 0.8, x) * slope(1.2, 0.3, rr) * (0.4 + n.x + n.y) * on * (1.0 - slope(0.86, 1.0, x));
@@ -237,8 +241,8 @@ void main() {
     float tc = -b / max(a, 1e-5), z = p.z + d.z * tc, x = clamp(z / len, 0.0, 1.0), wave;
     float r = length(p.xy + across * tc);
     vec2 n = torn(p.xy + across * tc, z - run, seed);
-    float shine = diamonds(z, r, x, cell, n, wave) * exp(-0.50 * z / cell) * slope(head + 0.2, head - 1.6, z) * slope(len, len * 0.8, z);
-    light += aged(HOT, x) * shine * (1.0 - lengthwise) * uKind.x * 2.3 * min(1.0 / slant, 2.6) * mix(clear, 1.0, 0.6) * power * uGain;
+    float shine = diamonds(z, r, x, cell, n, wave) * exp(-(0.50 + 0.30 * uNoon) * z / cell) * slope(head + 0.2, head - 1.6, z) * slope(len, len * 0.8, z);
+    light += mix(aged(HOT, x), PALE, uNoon * 0.85) * shine * rings * (1.0 - lengthwise) * uKind.x * 2.3 * min(1.0 / slant, 2.6) * mix(clear, 1.0, 0.6) * power * uGain;
   }
   // (never less than nothing, never a runaway: one bad pixel would spread through the whole glow)
   gl_FragColor = vec4(clamp(light, 0.0, 80.0), (1.0 - clear) * min(1.0, power * 1.4));
@@ -250,7 +254,7 @@ function plumeMaterial({ kind = 'big', many = false, steps = 10, deep = 2.6, pro
   return new THREE.ShaderMaterial({
     defines: many ? { MANY: '' } : {},
     uniforms: {
-      uNoise: { value: plumeNoise() }, uProbe: probe ?? { value: null }, uTime: { value: 0 }, uDeep: { value: deep }, uGain: { value: 1 }, uPuff: { value: 0 }, uDry: { value: 0 }, uSteps: { value: steps },
+      uNoise: { value: plumeNoise() }, uProbe: probe ?? { value: null }, uTime: { value: 0 }, uDeep: { value: deep }, uGain: { value: 1 }, uPuff: { value: 0 }, uDry: { value: 0 }, uSteps: { value: steps }, uNoon: { value: 0.35 },
       uKind: { value: new THREE.Vector4(K.dia, K.orange, K.soot, K.gas) }, uAir: { value: new THREE.Vector3(0.3, 0.3, 0.32) },
       uFire: { value: new THREE.Vector4(1, 1, 0, 0) }, uSize: { value: new THREE.Vector2(K.len, K.cell) }, uBend: { value: new THREE.Vector2() },
     },
@@ -281,7 +285,8 @@ export function setPlume(m, fire, time, bend, seed = 0) {
   u.uFire.value.set(fire.power, fire.reach, fire.flash * fire.flash, seed);
   const lit = fire.reach > 0 || fire.power > 0.01;
   u.uDry.value = lit ? 0 : 0.03 + 0.06 * fire.dry;
-  u.uSize.value.set(lit ? K.len * fire.length : 3.2, K.cell * (0.72 + 0.28 * fire.power) * (1 + 0.55 * fire.thin));
+  u.uSize.value.set(lit ? K.len * fire.length * (1.24 - 0.34 * u.uNoon.value) : 3.2,          // (longer in the dark: the eye sees further down it)
+    K.cell * (0.72 + 0.28 * fire.power) * (1 + 0.55 * fire.thin));
   u.uPuff.value = fire.puff * Math.min(1, fire.reach * 4);
   if (bend) u.uBend.value.copy(bend);
 }
@@ -305,7 +310,7 @@ export function buildPlume({ kind = 'classic', count = 24, steps = 6 } = {}) {
   mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.name = 'plumes';
   return {
     mesh,
-    begin(time, gain = 1) { mesh.count = 0; mat.uniforms.uTime.value = time; mat.uniforms.uGain.value = gain; },
+    begin(time, gain = 1) { mesh.count = 0; mat.uniforms.uTime.value = time; mat.uniforms.uGain.value = gain; mat.uniforms.uNoon.value = clamp((1 - gain) * 2.5); },
     add(matrix, f) {
       const i = mesh.count;
       if (i >= count || !(f.power > 0.01)) return false;

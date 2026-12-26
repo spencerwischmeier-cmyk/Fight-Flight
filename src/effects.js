@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { AIR_GLSL } from './air.js';
 import { wantSmoke } from './smoke-picture.js';
+import { FIRELIGHT, FIRELIGHT_PARS } from './fire-light.js';
 
 // Shared by every shader here: is there cloud between the camera and a point this far away?
 export const FAR_PARS = /* glsl */`
@@ -16,7 +17,7 @@ float cloudInFront(float dist) {
 }`;
 
 // What lights smoke: the sun and the sky apart (jet.js sets both each frame), and the air in front of it.
-const lights = far => ({ uSmokeSun: far.uSmokeSun ?? { value: new THREE.Vector3(1.3, 1.2, 1.05) }, uSmokeSky: far.uSmokeSky ?? { value: new THREE.Vector3(0.3, 0.36, 0.45) }, uHaze: far.uHaze ?? { value: new THREE.Vector3(0.5, 0.6, 0.7) }, uHazeB: far.uHazeB ?? { value: 0 }, uFireK: far.uFireK ?? { value: 1 }, uPuffs: wantSmoke() });
+const lights = far => ({ uSmokeSun: far.uSmokeSun ?? { value: new THREE.Vector3(1.3, 1.2, 1.05) }, uSmokeSky: far.uSmokeSky ?? { value: new THREE.Vector3(0.3, 0.36, 0.45) }, uHaze: far.uHaze ?? { value: new THREE.Vector3(0.5, 0.6, 0.7) }, uHazeB: far.uHazeB ?? { value: 0 }, uFireK: far.uFireK ?? { value: 1 }, uPuffs: wantSmoke(), ...FIRELIGHT });
 
 // Lets a standard three.js material (the enemy jets) fade into haze and hide behind cloud.
 export function withFar(mat, far) {
@@ -81,8 +82,8 @@ export class Sprites {
       vertexShader: /* glsl */`
         attribute vec4 aPos, aCol, aMisc; attribute vec3 aDir;
         uniform vec3 uSunView, uHaze; uniform float uHazeB;
-        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow;
-        ${AIR_GLSL}
+        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow; varying vec3 vFire, vWay;
+        ${AIR_GLSL}${FIRELIGHT_PARS}
         void main() {
           vec4 mv = viewMatrix * vec4(aPos.xyz, 1.0);
           float dist = length(mv.xyz), glow = aCol.r;
@@ -102,23 +103,26 @@ export class Sprites {
           // (what would hang below the water, or the ground it stands on, fades out there: the sea is painted, and the land cut it off along a ruled line)
           float high = aPos.y - aMisc.w + dot(viewMatrix[1].xyz, vec3(off, 0.0)); vHow.w = high / aPos.w;
           vLeft = airLeft(uHazeB * dist * airShare(cameraPosition.y, aPos.y), dist);
+          // (the fires round it: what falls on this corner of its face, and from where, in the lump's own axes as the sun's is)
+          vFire = vec3(0.0); vWay = vec3(0.0);
+          if (kind > 0.5 && uFireHue[0].r > 0.0) { vec3 way; vFire = fireOn(aPos.xyz + vec3(off, 0.3 * aPos.w) * mat3(viewMatrix), way); way = mat3(viewMatrix) * way; vWay = vec3(R * vec2(dot(way.xy, x), dot(way.xy, y)), way.z); vWay.x *= flip; }
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
         uniform sampler2D uNoise, uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; uniform float uFireK;
-        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow;
+        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow; varying vec3 vFire, vWay;
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
           if (r > 1.0) discard;
-          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)); return; }
+          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * (vHow.x > 1.2 ? uFireK * uFireK : 1.0) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)); return; }
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07;
           vec4 t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
-          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0);
+          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.35 + 0.65 * uFireK, uFireK * uFireK) * uFireK;          // (held back most in what would make it cream: with the eye wide open orange went to white)
           if (vCell.z > 2.5 && vCell.z < 3.5) {          // a flame: white-hot low in the middle, red where it is thin
             float T = clamp(m * 1.15 - 0.12 + (n.x - 0.5) * 0.35, 0.0, 1.2) * smoothstep(0.02, 0.5, t.a);
-            glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.4, 3.6)) * 1.15 * uFireK; a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5)); { float foot = smoothstep(-0.95, -0.55, vHow.w); glow *= foot; a *= foot; }
+            glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.4, 3.6)) * 1.15 * fireK * mix(vec3(0.62, 0.40, 0.25), vec3(1.0), smoothstep(0.55, 1.0, uFireK)); a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5)); { float foot = smoothstep(-0.95, -0.55, vHow.w); glow *= foot; a *= foot; }
           } else {
             // the less there is of it, the more of it is holes: it goes in rags, and not all at once like a slide
             // (and it goes soft: what is left of a rolling lump has become an old one)
@@ -128,10 +132,11 @@ export class Sprites {
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim
             float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * (0.9 + 1.7 * min(vHow.x, 1.0)) * (1.0 - t.a * 0.95) * (1.0 - 0.6 * a) + 0.09 * min(vHow.x, 1.0), sky = m * 1.35 + 0.42 * dot(lean, vUp);
-            col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m));
+            col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m)
+              + vFire * (1.0 + 0.46 * (1.0 - uFireK) * (1.0 / max(vHow.x, 0.05) - 1.0)) * (max(m * 0.8 + dot(lean, vWay.xy) * 1.2 + 0.4 * vWay.z * t.a, 0.0) + max(-vWay.z, 0.0) * 0.9 * (1.0 - t.a * 0.9)));          // (after dark soot gives back more of a fire than it truly does: black smoke beside a fire at night was a hole in the picture)
             if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               float k = clamp(vCol.r / 15.0, 0.0, 1.0), open = 1.0 - smoothstep(0.14, 0.52, m), T = clamp(k * 1.05 + (open - 0.5) * 0.95 + (n.x - 0.5) * 0.6 + 0.10 * min(1.0, k * 6.0) - 0.12, 0.0, 1.12);
-              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.7, 3.8)) * 1.15 * uFireK * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45));
+              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.7, 3.8)) * 1.15 * fireK * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45));
             }
           }
           gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + glow * vLeft, a) * (1.0 - cloudInFront(vHow.y));          // (fire hides what is behind it: a red rim over blue sky came out pink)
@@ -191,7 +196,7 @@ export class Ribbons {
     this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4); this.age = new Float32Array(nv * 4);          // (age, and how the sun stands to it: along the width, toward the eye, and along its length)
     this.sun = new THREE.Vector3(0.4, 0.8, 0.4);          // (the way to the sun: the fight keeps it up to date)
     // smoke does not hang where it was left: it drifts with the wind (metres a second) and curls as it ages
-    this.wind = new THREE.Vector3(5, 1.4, 2.5); this.curl = 1.6;
+    this.wind = new THREE.Vector3(5, 1.4, 2.5); this.curl = 3.1;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 4).setUsage(THREE.DynamicDrawUsage));
@@ -202,11 +207,11 @@ export class Ribbons {
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, ...lights(far), uNoise: { value: noise } },
       vertexShader: /* glsl */`
-        attribute vec4 aMisc, aAge; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft; uniform float uHazeB;
-        ${AIR_GLSL}
-        void main() { vMisc = aMisc; vMuch = floor(aMisc.x * 0.5) / 64.0; vMisc.x = mod(aMisc.x, 2.0); vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, position.y), vDist); gl_Position = projectionMatrix * mv; }`,
+        attribute vec4 aMisc, aAge; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft, vFire; uniform float uHazeB;
+        ${AIR_GLSL}${FIRELIGHT_PARS}
+        void main() { vMisc = aMisc; vMuch = floor(aMisc.x * 0.5) / 64.0; vMisc.x = mod(aMisc.x, 2.0); vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, position.y), vDist); vec3 way; vFire = uFireHue[0].r > 0.0 ? fireOn(position, way) : vec3(0.0); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft;
+        uniform sampler2D uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft, vFire;
         ${FAR_PARS}
         // The rope in that row, as long as it is wide however it is seen: end-on, up one's own missile's trail, its bulges were pressed flat into feathers, so there
         // they are drawn longer by powers of two, one going over into the next
@@ -219,16 +224,19 @@ export class Ribbons {
         void main() {
           if (vMisc.y < 0.003) discard;
           // two ropes of smoke out of the picture (src/smoke-picture.js): fresh, and what it has become when it is old. How far along: in lengths of the picture
-          float u = vMisc.x * 2.0 - 1.0, v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), px = fwidth(u);
+          // (as it ages it winds from side to side in the width it has, thick here and thin there, and comes apart in lengths)
+          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, late = smoothstep(0.0, 0.35, vAge.x), w1 = sin(z * 2.3 + 1.7 * sin(z * 0.71)), w2 = sin(z * 5.9 + 2.1 * sin(z * 1.37 + 2.0)), px = fwidth(u);
+          u = clamp(u * (1.0 + late * (0.42 - 0.24 * w1 * w2)) + late * (0.24 * w1 + 0.13 * w2), -1.0, 1.0);
+          float v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), apart = late * (0.16 + 0.30 * sin(z * 1.13 + 2.6 * sin(z * 0.43)) + 0.12 * w2);
           vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(mix(log2(max(vMuch, 1.0)), log2(max(length(vec2(dx.x, dy.x)) / max(length(vec2(dx.y, dy.y)), 1e-6), 1.0)), 0.15), 0.0, 5.0);          // (as the lengths say, and a little as the picture says: that alone jumps from length to length)
           vec4 t = vec4(0.0); if (old < 0.99) t = rope(vMisc.z, 0.75 + v * 0.125, dx, dy, much); if (old > 0.01) t = mix(t, rope(vMisc.z * 0.71 + 0.37, 0.875 + v * 0.125, dx * vec2(0.71, 1.0), dy * vec2(0.71, 1.0), much), old);
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
-          float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5, a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
+          float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
           // lit as the round thing it stands for, bulge by bulge; and with the sun behind it the thin edges shine
           vec2 lean = (t.rg - 0.50196) * 2.0; float back = max(-vAge.z, 0.0);
-          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * vAge.z * t.a, 0.0) + back * back * 1.2 * (1.0 - t.a * 0.95) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
-          vec3 col = vMisc.w * (0.8 + 0.2 * smoothstep(0.1, 0.6, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15);
+          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * (vAge.z > 0.0 ? vAge.z : vAge.z * (1.0 - 0.8 * min(vMisc.w, 1.0))) * t.a, 0.0) + back * back * 1.2 * mix(1.0 - t.a * 0.95, 0.45, smoothstep(0.06, 0.32, px)) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
+          vec3 col = vMisc.w * (0.8 + 0.2 * smoothstep(0.1, 0.6, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15 + vFire * (0.1 + t.b + 0.3 * lean.y * lean.y));
           gl_FragColor = vec4(mix(uHaze, col, vLeft), a * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -270,9 +278,11 @@ export class Ribbons {
       if (r.len === 0) r.from = now;
       else if (r.len > 1) { const x = p.x - P[3], y = p.y - P[4], z = p.z - P[5], l = Math.sqrt(x * x + y * y + z * z) || 1; r.dx = x / l; r.dy = y / l; r.dz = z / l; }
       P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1); r.run.copyWithin(1, 0, this.N - 1); r.way.copyWithin(6, 0, (this.N - 1) * 6);
-      const W = r.way, curl = this.curl, wob = now * 2.3 + k, q = now * 9.7 + k * 2;          // how this length will wander off, a metre a second or two: slowly, and in curls
-      W[0] = Math.sin(wob) * curl; W[1] = Math.sin(wob * 1.7 + 1) * curl * 0.6; W[2] = Math.cos(wob * 1.3) * curl;
-      W[3] = Math.sin(q) * curl * 0.75; W[4] = Math.cos(q * 1.13) * curl * 0.75; W[5] = Math.cos(q) * curl * 0.75;
+      // how this length will wander off, a metre a second or two: slowly, and in curls that grow. (By how many metres have been laid, not by the clock: a missile lays
+      // six hundred a second, and its bends were a mile long: a ruled line. No two lengths of it alike: the bends themselves drift)
+      const W = r.way, curl = this.curl, at = r.run[0] + k * 517, wob = at * 0.0105 + 1.9 * Math.sin(at * 0.0031), q = at * 0.029 + 2.3 * Math.sin(at * 0.0083 + k), much = curl * (0.55 + 0.45 * Math.sin(at * 0.0057 + k * 2.1));
+      W[0] = Math.sin(wob) * much; W[1] = Math.sin(wob * 1.7 + 1) * much * 0.75; W[2] = Math.cos(wob * 1.3) * much;
+      W[3] = Math.sin(q) * much; W[4] = Math.cos(q * 1.13) * much; W[5] = Math.cos(q) * much;
       r.len = Math.min(this.N, r.len + 1); r.last = now; r.born[0] = now;
     }
     P[0] = p.x; P[1] = p.y; P[2] = p.z;
@@ -309,7 +319,7 @@ export class Ribbons {
         // where this bit of smoke has drifted to since it was left: with the wind, and wandering a little of its own
         // (a slow wander, and tighter curls that grow with its age: from a rope to a scrawl. Which way each length goes was
         // settled as it was laid: see feed.)
-        const secs = now > born ? now - born : 0, tight = (secs < 4 ? secs * 0.25 : 1) * secs;
+        const secs = now > born ? now - born : 0, tight = (secs < 2.5 ? secs * 0.4 : 1) * secs;
         const px = P[p] + (wx + W[q]) * secs + W[q + 3] * tight, py = P[p + 1] + (wy + W[q + 1]) * secs + W[q + 4] * tight, pz = P[p + 2] + (wz + W[q + 2]) * secs + W[q + 5] * tight;
         const tx = P[a] - P[b], ty = P[a + 1] - P[b + 1], tz = P[a + 2] - P[b + 2], cx = ex - px, cy = ey - py, cz = ez - pz;          // along it, and to the eye
         const ax = ty * cz - tz * cy, ay = tz * cx - tx * cz, az = tx * cy - ty * cx;          // across it, as seen
@@ -321,7 +331,7 @@ export class Ribbons {
         if (!end) {
           const thick = puff > 0 && born - from < 1.5 ? puff * Math.exp((from - born) * 3.2) : 0;          // (where the motor lit)
           // never thinner than about a pixel, so a trail still reads from miles away
-          const wide = w0 + w1 * Math.sqrt(age) * (1 + thick) + thick * 1.1 * (secs < 0.4 ? secs * 2.5 : 1), least = cd * 0.0011;
+          const wide = w0 + w1 * Math.sqrt(age) * (1 + 0.9 * age + thick) + thick * 1.1 * (secs < 0.4 ? secs * 2.5 : 1), least = cd * 0.0011;
           w = (wide > least ? wide : least) / l;
           if (!(j === last && len < N)) {          // (nothing at the very point where it began, nor at its head)
             const full = strength * (1 + 0.5 * thick), live = (full < 0.95 ? full : 0.95) * (1 - age) * Math.sqrt(1 - age) * (i < 1.5 ? i / 1.5 : 1);

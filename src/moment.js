@@ -94,6 +94,7 @@ export class Moment {
       const t = now - s.born, k = blastAt(t); if (k <= 0) { if (t < 0) s.born = -9; continue; }
       const I = BLAST * s.k * s.k * k, hot = Math.max(0, 1 - t / 0.3); this._try(s.pos, 260 * s.k * s.k, I, I * (0.42 + 0.3 * hot), I * (0.14 + 0.24 * hot), eye);
     }
+    C.fireLight?.lend(this, eye);      // (FIRE, round 17: what stands and burns, after dark)
     for (let i = 0; P && i < P.length; i++) { const p = P[i]; if (p.alive && p.kind === 'flare') { const t = p.age / p.life, k = FLARE * (1 - t * t); this._try(p.pos, 6, k, k * 0.86, k * 0.62, eye); } }
     for (const m of C.missiles ?? []) if (m.alive && m.lit && m.shape !== 'bomb') {
       const t = now - (m.litAt ?? -9), k = MOTOR * (1 + 1.4 * Math.max(0, 1 - t / 0.25)); if (t < 0 || m.pos.distanceToSquared(eye) > 250000) continue;
@@ -146,7 +147,13 @@ export class Moment {
     const on = fire > 0.5 && (low || deep > 0); A.set(on ? seen * FIRE[0] : 0, on ? seen * FIRE[1] * 0.8 : 0, on ? seen * FIRE[2] * 0.7 : 0);
     const B = U.uMoBc.value, at = this.at, near = this.most > 0 && this.tint.x > 50;      // (the gun's flutter is too small to show out there)
     const wide = near ? this.tint.x * calm / (at.distanceToSquared(camera.position) + 400) : 0;
-    if (bolt * 1e-7 > wide) { U.uMoB.value.set(F.x, F.y, F.z, 4e4); B.set(0.74, 0.84, 1).multiplyScalar(bolt * (F.w > 0 ? 1 : 0)); U.uMoK.value.y = 0; }      // (the clouds have the stroke already: uFlash)
+    // (FIRE, round 17: a fire that stands and burns after dark lays its road on the sea as far off as three kilometres, whatever else flares up beside the jet)
+    const burns = combat?.fireLight, road = burns?.dark && burns.lentR > 60 ? 12 * burns.lentR / (burns.lent.distanceToSquared(camera.position) + 400) : 0;
+    if (road > 0.002 && road > wide && road > bolt * 1e-7) { const r = burns.lentR, p = burns.lent; U.uMoB.value.set(p.x, p.y + 5, p.z, burns.lentSoft); B.set(r, r * 0.45, r * 0.13);
+      // (and on the bottom of a cloud that hangs over it: asked for twice a second, for the clouds pay for it at every step)
+      if ((this.roof = (this.roof ?? 0) - 1) < 0) { this.roof = 30; this.over = dark > 0.3 && r > 1000 ? this._cloudy(world, _v.set(p.x, p.y + 520, p.z), 330) : 0; }
+      U.uMoK.value.y = this.over > 0 ? 0.55 : 0; }
+    else if (bolt * 1e-7 > wide) { U.uMoB.value.set(F.x, F.y, F.z, 4e4); B.set(0.74, 0.84, 1).multiplyScalar(bolt * (F.w > 0 ? 1 : 0)); U.uMoK.value.y = 0; }      // (the clouds have the stroke already: uFlash)
     else if (wide > 0.002) {
       U.uMoB.value.set(at.x, at.y, at.z, this.size); B.copy(this.tint).multiplyScalar(calm);
       if (this.lastAt !== this.size + at.x) { this.lastAt = this.size + at.x; this.blastIn = this._cloudy(world, at, 260); }

@@ -483,23 +483,24 @@ function makeLamps() {
 // In a hard pull the air over the wings turns to mist for a moment. One sheet a wing, arched over it from just behind
 // the leading edge to past the trailing edge: it starts along a crisp line, is thickest over the inner wing, and is torn
 // to threads as it streams away. `aAt`: along the span (0 root, 1 tip), along the chord (0 front, 1 behind the wing).
-function makeVapour(noise = null) {
+export function makeVapour(noise = null) {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) }, uNoise: { value: noise } },
+    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) }, uNoise: { value: noise }, uPuffs: wantSmoke() },
     vertexShader: /* glsl */`
       attribute vec2 aAt; varying vec2 vAt; varying vec3 vP;
       void main() { vAt = aAt; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`
-      uniform float uTime, uAmount; uniform vec3 uColor; uniform sampler2D uNoise; varying vec2 vAt; varying vec3 vP;
+      uniform float uTime, uAmount; uniform vec3 uColor; uniform sampler2D uNoise, uPuffs; varying vec2 vAt; varying vec3 vP;
       void main() {
         // threads drawn out along the airflow, and slower lumps in them. (Both go by at half a metre or less a frame: at twice that
         // no eye could follow them, and six frames in a row looked like six other wings: it boiled)
         float threads = texture2D(uNoise, vec2(vP.x * 0.21, vP.z * 0.035 - uTime * 1.05)).r;
-        float lumps = texture2D(uNoise, vec2(vP.x * 0.05 + uTime * 0.13, vP.z * 0.045 - uTime * 0.6)).g;
-        float body = (1.0 - vAt.x * vAt.x * 0.75) * smoothstep(0.0, 0.22, vAt.y) * (1.0 - vAt.y) * smoothstep(1.0, 0.86, vAt.x) * smoothstep(0.0, 0.12, vAt.x);
+        // (FIRE, round 17: the lumps are real bulges with a bright side and a dark one, out of the picture of smoke, and each wing has its own stretch of it)
+        vec4 t = texture2D(uPuffs, vec2(vP.z * 0.055 - uTime * 0.55 + (vP.x < 0.0 ? 0.43 : 0.0) + threads * 0.04, 0.892 + 0.092 * vAt.x), 2.0);
+        float lumps = 0.25 + 0.55 * t.b, body = (1.0 - vAt.x * vAt.x * 0.75) * smoothstep(0.0, 0.22, vAt.y - 0.10 * (threads - 0.5)) * (1.0 - vAt.y) * smoothstep(1.0, 0.86, vAt.x) * smoothstep(0.0, 0.12, vAt.x);
         // (the further aft, the more of it has dried up between the threads)
-        float a = body * 1.5 * smoothstep(0.30 + 0.34 * vAt.y, 0.68 + 0.26 * vAt.y, threads * 0.6 + lumps * 0.4 + 0.2 * uAmount);
-        gl_FragColor = vec4(uColor * (0.60 + 0.62 * lumps + 0.18 * threads), min(a, 1.0) * uAmount);          // (thick and thin: one flat white was a sheet of paper)
+        float a = body * 1.6 * smoothstep(0.26 + 0.36 * vAt.y, 0.68 + 0.30 * vAt.y, threads * 0.55 + lumps * 0.45 + 0.2 * uAmount);
+        gl_FragColor = vec4(uColor * (0.36 + 0.95 * t.b + 0.35 * (t.g - 0.502) + 0.14 * threads), min(a, 1.0) * uAmount);          // (thick and thin: one flat white was a sheet of paper)
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
@@ -534,7 +535,7 @@ function makeCollar(noise = null) {
 // along the span the front and the back of the wing, and an arch between them that runs on a little behind. Most have one
 // pair of wings, as high as their tips; `anchors.mist` lists them for one that has two pairs, or a wing that rides a mover.
 const mistOf = model => (model.anchors.mist?.length ? model.anchors.mist : [{ wing: model.paint?.WING, y: model.anchors.wingtips?.[0]?.y ?? 0, rise: 0, on: null }]);
-function vapourGeometry(geo, sheets) {
+export function vapourGeometry(geo, sheets) {
   const pos = [], at = [], idx = [], ALONG = 8, BACK = 6;
   for (const { wing, y, rise } of sheets) {
     if (!(Array.isArray(wing) && wing.length >= 3 && wing.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])))) continue;
@@ -580,7 +581,7 @@ export class Trail {
     g.setIndex(idx);
     this.material = new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Vector3(1, 1, 1) }, ...(rope ? { uPuffs: wantSmoke() } : {}) },
-      vertexShader: rope ? 'attribute vec4 aMisc; varying vec4 vMisc; void main() { vMisc = aMisc; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' : 'attribute vec4 aMisc; varying vec2 vMisc; void main() { vMisc = aMisc.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: rope ? 'attribute vec4 aMisc; varying vec4 vMisc; void main() { vMisc = aMisc; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' : 'attribute vec4 aMisc; varying vec3 vMisc; void main() { vMisc = aMisc.xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       // (lumps of smoke, each with its bright side to the sun; far off, where it is a thread, an even one)
       fragmentShader: rope ? `uniform sampler2D uPuffs; uniform vec3 uColor; varying vec4 vMisc;
         void main() {
@@ -588,7 +589,13 @@ export class Trail {
           t = mix(t, vec4(0.502, 0.502 + u * 0.26, 0.46, 0.8 * (1.0 - u * u)), smoothstep(0.35, 1.1, fwidth(u)));
           float lit = 0.12 + 0.72 * max(t.b + (t.g - 0.502) * 2.0 * vMisc.w, 0.0), a = min(1.0, vMisc.y * 1.35) * smoothstep(0.02, 0.62, t.a);
           gl_FragColor = vec4(uColor * lit, a);
-        }` : 'uniform vec3 uColor; varying vec2 vMisc; void main() { float soft = sin(3.14159 * vMisc.x); gl_FragColor = vec4(uColor, vMisc.y * soft * soft); }',
+        }` : `uniform vec3 uColor; varying vec3 vMisc;
+        // (a wingtip's thread: a bright core that wavers in a thin veil, stronger here and weaker there. It was a white wedge cut with a ruler)
+        void main() {
+          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, far = smoothstep(0.25, 0.9, fwidth(u)), d = u - 0.20 * sin(z * 1.9 + 1.3 * sin(z * 0.67)) * (1.0 - far), v = 1.0 - u * u;
+          float a = mix(exp(-d * d * 13.0) * 0.85 + 0.26 * v * v, 0.75 * v, far) * (0.74 + 0.26 * sin(z * 0.83 + 2.0 * sin(z * 0.29)));
+          gl_FragColor = vec4(uColor, vMisc.y * a * v);
+        }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, this.material);
@@ -615,7 +622,7 @@ export class Trail {
       this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
       this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
       const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, this.fall) * Math.min(1, i / this.lead) : 0;
-      const m = i * 8, M = this.misc, along = this.rope ? this.run[j] / (4 + 9 * this.spread) : 0, side = this.rope ? -(this._s.x * this.sun.x + this._s.y * this.sun.y + this._s.z * this.sun.z) / l : 0;
+      const m = i * 8, M = this.misc, along = this.rope ? this.run[j] / (4 + 9 * this.spread) : this.run[j] / 6, side = this.rope ? -(this._s.x * this.sun.x + this._s.y * this.sun.y + this._s.z * this.sun.z) / l : 0;
       M[m] = 0; M[m + 4] = 1; M[m + 1] = M[m + 5] = alpha; M[m + 2] = M[m + 6] = along; M[m + 3] = M[m + 7] = side;
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
@@ -1587,7 +1594,7 @@ export class Jet {
     const inCloud = studio ? 0 : Math.max(0, Math.min(1, game.scenery?.wet ?? 0) - (game.scenery?.rain ?? 0));      // (in a cloud, and for a second out of it, the air is ready to turn to mist by itself)
     const s = Math.max(Math.min(1, Math.max(0, (pull - 0.3) / 0.5)) * 0.4, 0.1 * inCloud);
     const damp = 1 - 0.5 * Math.min(1, Math.max(0, (alt - 2500) / 6000));
-    const mist = Math.max(Math.min(1, Math.max(0, (pull - 0.62) / 0.45)) * damp * 0.9, 0.42 * inCloud);
+    const sea = this.overLand > 0.05 ? 0 : Math.max(0, 1 - alt / 1600), mist = Math.max(Math.min(1, Math.max(0, (pull - 0.62 + 0.13 * sea) / 0.45)) * damp * 0.9, 0.42 * inCloud);      // (sea: low over water the air is wettest)
     this.mist = (this.mist ?? 0) + (mist - (this.mist ?? 0)) * Math.min(1, dt * (mist > (this.mist ?? 0) ? 7 : 2.5));      // it forms fast and thins slowly
     this.vapour.visible = !!this.vapour.userData.ok && this.mist > 0.004;
     this.vapour.material.uniforms.uAmount.value = this.mist;
@@ -1762,7 +1769,7 @@ export class Jet {
     this.far.uHaze.value.set(near(0), near(1), near(2));      // (airColor, for something four kilometres off)
     this.far.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
     this.far.uSmokeSun.value.set(e[0] * 0.105, e[1] * 0.105, e[2] * 0.105); this.far.uSmokeSky.value.set(a[0] * 3.2, a[1] * 3.2, a[2] * 3.2);      // (the same two apart: smoke has a bright side and a dark one)
-    this.far.uFireK.value = 0.55 + 0.45 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13);      // (the darker the hour the wider the eye is open: flames came out cream at dusk)
+    this.far.uFireK.value = 0.48 + 0.52 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13);      // (the darker the hour the wider the eye is open: flames came out cream at dusk)
     if (studio) {                                            // the key light: soft white, high off the nose to the right
       this.sun.color.setRGB(2.3, 2.2, 2.1);
       this.sun.position.copy(focus).add(this._v.set(-0.5, 0.86, -0.3).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
@@ -1827,7 +1834,8 @@ export class Jet {
     this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = (world.qualityName === 'smooth' ? 7 : 10) - (this.model.anchors.flames.length > 2 ? 3 : 0);                     // (fewer steps through the fire where the phone asks for less work)
-    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
+    const noon = this.noon = Math.max(Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13), 0.9 * (1 - Math.min(1, dark * 1.6)));      // (how much day there is, by the sun or under a grey sky by how few lamps are lit: src/plume.js)
+    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uNoon.value = studio ? 0.35 : noon * noon; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
       u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
@@ -1850,7 +1858,7 @@ export class Jet {
         if (side) { v.set(0, 0, 0); for (const p of slots) v.add(p); v.multiplyScalar(1 / slots.length); v.z += 1.6; } else v.z += 3 + 6.5 * this.burner.reach * this.burner.length + 3.5 * still;
         v.applyQuaternion(this.group.quaternion).add(pos);
         const far = v.distanceTo(camera.position); v.project(camera);
-        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + 0.010 * this.burner.power + 0.005 * still);
+        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 0.7 * this.noon * this.burner.power + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + (0.010 + 0.011 * this.noon) * this.burner.power + 0.005 * still);      // (by day the shaking of the air is most of what there is to see of the burner)
       }
     }
     if (heat && game.takeoff?.haze > 0) heat.set(0.5, 0.42, 1.05, game.takeoff.haze);      // (a long lens down the runway: all of the picture trembles, src/takeoff.js)
