@@ -7,7 +7,11 @@
 //   WEAR_ROOMS   where a pane is near enough to look in: `peek` is how much of the pixel is room
 //   WEAR_INSIDE  the light under a roof: daylight from the mouth, that dies away toward the back, and the mouth mirrored in the floor
 
+import { RIDE_PARS, WEAR_RIDE, RIDE_PEEK, RIDE_LOOK_IN } from './base-ride-look.js';
+
 export const WEAR_PARS = /* glsl */`
+#ifdef MOVES
+${RIDE_PARS}#endif
 float cast1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float box2(vec2 p, vec2 lo, vec2 hi) { vec2 s = step(lo, p) * step(p, hi); return s.x * s.y; }
 // A room behind a window, worked out and not built: 3.4 m wide, 2.75 high, 3 to 5.5 deep. f: where on the wall (metres from the room's lower
@@ -80,7 +84,8 @@ export const WEAR = /* glsl */`
       alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * mix(0.55, 0.14, indoors) * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
       alb *= 1.0 - up2 * step(0.6, high) * (0.12 + 0.30 * smoothstep(0.30, 0.72, blotch) + 0.06 * ring2 + 0.35 * (spots - 0.5));
     }
-#endif
+#else
+${WEAR_RIDE}#endif
 `;
 
 export const WEAR_ROOMS = /* glsl */`
@@ -95,10 +100,13 @@ export const WEAR_ROOMS = /* glsl */`
 // (declared before the material block, and used once the light is known)
 export const WEAR_PEEK = /* glsl */`
   float peek = 0.0, peekLit = 0.0; vec4 peekAt = vec4(0.0); vec3 peekWay = vec3(0.0, 0.0, 1.0);
+#ifdef MOVES
+  ${RIDE_PEEK}
+#endif
 `;
 export const WEAR_LOOK_IN = /* glsl */`
   if (peek > 0.0) col = mix(col, roomSeen(peekAt.xy, peekWay, peekAt.zw, peekLit * (0.05 + uLamps) * 0.36, amb * 0.8), peek);
-`;
+${RIDE_LOOK_IN}`;
 
 // Under a roof. The mouths: three sheds 48 m wide at v -154 (u -200, -120, -40), two shelters 21 m wide at v 84 (u 330, 452).
 export const WEAR_INSIDE = /* glsl */`

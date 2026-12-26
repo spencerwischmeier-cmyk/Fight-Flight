@@ -648,7 +648,7 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
       alb *= (0.84 + 0.30 * textureLod(uNoise, vec2(on.x / 2.3, on.y / 9.0), log2(away * 111.0)).r) * (0.72 + 0.28 * smoothstep(0.0, 0.9, vField.y));
     }
 #ifdef MOVES
-    if (gloss > 0.3 && gloss < 0.5) {                        // painted skin close to: panel lines, a tone of its own to each panel, dirt that has run
+    if (gloss > 0.3 && gloss < 0.5 && code < -0.3) {         // painted skin close to: panel lines, a tone of its own to each panel, dirt that has run
       vec2 g = vec2(vOwn.x + 0.35 * step(0.0, vOwn.z), vOwn.y * 0.8 + abs(vOwn.z)) / vec2(1.35, 0.92), id = floor(g), e = (0.5 - abs(fract(g) - 0.5)) * vec2(1.35, 0.92);
       float ow = max(length(fwidth(vOwn)), 0.002), line = clamp((0.012 + ow * 0.5 - min(e.x, e.y)) / ow, 0.0, 1.0) * min(1.0, 0.016 / ow);
       alb *= (0.90 + 0.18 * fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5)) * (0.86 + 0.26 * textureLod(uNoise, vec2(vOwn.x / 2.7, (vOwn.y + vOwn.z) / 1.3), log2(ow * 160.0)).r) * (1.0 - 0.62 * line);

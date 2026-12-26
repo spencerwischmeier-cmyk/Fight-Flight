@@ -7,7 +7,7 @@
 // one for the soft shadows under all of them.
 import { builder } from './base.js';
 import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
-import { RIDES, SIZE } from './base-yard-rides.js';
+import { RIDES, SIZE, ROLLS, PAINTS } from './base-yard-rides.js';
 import { MADE, JETS } from './base-yard-small.js';
 import { bent, folk, pipe } from './base-crew-folk.js';
 
@@ -19,9 +19,9 @@ export const ROWS = 512;
 export const PARKED = [['sf26', 26, -116, 1.15, 1], ['pa60', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['sf26', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['nf12', 160, -101, 1.45, 0], ['qm88', -120, -174, 1.5708, 0, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 452, 100, -1.5708, 0, 1], ['lb09', 330, 99, -1.5708, 0, 1], ['sf26', 462, -40, 1.5708, 0]];
 // one more goes up and down the taxiway: see taxi()
 const TAXIES = 'sf26';
-// vehicles that stand: [what, u, v, turn, inside]
-export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
-  ['van', -262, -116, 1.4], ['van', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9], ['van', 189.5, 76, 1.9]];
+// vehicles that stand: [what, u, v, turn, inside, its paint (PAINTS in base-yard-rides.js), its number]
+export const STANDING = [['bowser', -183, -117, 2.9, 0, 0, '31'], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2, 0, 'SLATE', '14'], ['fire', 91, -149, 1.45, 0, 0, '1'], ['fire', 100, -149, 1.45, 0, 0, '2'], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
+  ['van', -262, -116, 1.4, 0, 'MOSS'], ['van', 12, -152, 3.2, 0, 'WHITE', '17'], ['pickup', -8, -112, 0.7, 0, 'PUTTY', '8'], ['tug', -110, -160, 1.9, 1, 0, '6'], ['pickup', 312, 74, 2.3, 0, 'MOSS', '9'], ['fire', 356, 46, -1.9, 0, 0, '3'], ['van', 189.5, 76, 1.9, 0, 'SAND', '12']];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['bus', 8, 420, RING(-330, 143, -100, -80)], ['trolley', 0, 0, null, 4]];
@@ -107,7 +107,7 @@ export function pathOf(pts, r) {
     const l2 = Math.hypot(d[0] - c[0], d[1] - c[1]), x2 = (d[0] - c[0]) / l2, z2 = (d[1] - c[1]) / l2, side = Math.sign(x * z2 - z * x2), q = Math.min(r, l / 2, l2 / 2), q0 = Math.min(r, l / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2);
     add({ l: l - q - q0, u: b[0] + x * q0, v: b[1] + z * q0, x, z, h }); add({ l: q * Math.PI / 2, r: q, cu: c[0] - x * q + x2 * q, cv: c[1] - z * q + z2 * q, h, side });
   }
-  return { all, at(s, out) { s = ((s % all) + all) % all; let b = bits[0]; for (const q of bits) if (s >= q.from) b = q; const d = s - b.from; if (b.r) { const h = b.h + b.side * d / Math.max(b.r, 1e-6); out.u = b.cu + Math.sin(h) * b.r * b.side; out.v = b.cv - Math.cos(h) * b.r * b.side; out.h = h; } else { out.u = b.u + b.x * d; out.v = b.v + b.z * d; out.h = b.h; } return out; } };
+  return { all, at(s, out) { s = ((s % all) + all) % all; let b = bits[0]; for (const q of bits) if (s >= q.from) b = q; const d = s - b.from; if (b.r) { const h = b.h + b.side * d / Math.max(b.r, 1e-6); out.u = b.cu + Math.sin(h) * b.r * b.side; out.v = b.cv - Math.cos(h) * b.r * b.side; out.h = h; out.bend = b.side / b.r; } else { out.bend = 0; out.u = b.u + b.x * d; out.v = b.v + b.z * d; out.h = b.h; } return out; } };
 }
 // the one that taxies: along the taxiway, a slow turn on the spot at its end, a wait, and back
 const TAXI = { a: -300, b: 330, v: -62, speed: 8, turn: 13, wait: 9 };
@@ -158,9 +158,13 @@ export function makeCrew() {
   const T = new Float32Array(ROWS * 12), B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), jobs = [], O = {}; K.at();
   const people = [], rides = [], shadows = []; let next = 0;
   const cast = (hu, hv, h, k = 1) => { const s = { u: 0, v: 0, h: 0, hu, hv, tall: h, k }; shadows.push(s); return s; };
-  const putRide = (what, inside) => { const row = next++; jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; RIDES[what](K); K.inside = 1; }); const [l, w, h] = SIZE[what]; return { row, s: cast(l, w, h, inside ? 0.8 : 1), l }; };
-  for (const [what, u, v, a, inside] of STANDING) { const r = putRide(what, inside); stand(T, r.row, u, 0, v, a); Object.assign(r.s, { u, v, h: a }); }
-  DRIVING.forEach(([what, speed, from, corners]) => { if (corners) rides.push({ ...putRide(what), speed, from, path: pathOf(corners, 9) }); });
+  // (one that drives has somebody in it, and each of its wheels a row of its own: `rolls` is [where they are, how big])
+  const putRide = (what, inside, paint, no, drives) => {
+    const row = next++, rolls = drives && ROLLS[what], roll = rolls ? next : 0; if (rolls) next += rolls[0].length;
+    jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; RIDES[what](K, { col: PAINTS[paint], no, manned: drives, roll }); K.inside = 1; }); const [l, w, h] = SIZE[what]; return { row, rolls, steer: 0, s: cast(l, w, h, inside ? 0.8 : 1), l };
+  };
+  for (const [what, u, v, a, inside, paint, no] of STANDING) { const r = putRide(what, inside, paint, no); stand(T, r.row, u, 0, v, a); Object.assign(r.s, { u, v, h: a }); }
+  DRIVING.forEach(([what, speed, from, corners]) => { if (corners) rides.push({ ...putRide(what, 0, what === 'pickup' ? 'WHITE' : 0, { pickup: '4', bowser: '32', bus: '20' }[what], true), speed, from, path: pathOf(corners, 9) }); });
   // each man is made two or three times over (base-crew-folk.js): `kinds` says where each make of him begins and ends in the list; see pick()
   const putPerson = (trade, pose, k, inside, close) => {
     const row = next, kinds = []; next += JOINTS;
@@ -208,9 +212,14 @@ export function makeCrew() {
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
+  // its wheels go round as far as it has driven, and the front ones point into the bend
+  const spinWheels = (r, far, bend) => {
+    if (!r.rolls) return; const [at, R1] = r.rolls, front = at[0][0], base = front - at[at.length - 1][0]; r.steer += clamp(Math.atan(base * bend) - r.steer, -0.012, 0.012);
+    at.forEach(([x, z], i) => hang(T, r.row + 1 + i, r.row, x, R1, z, x === front ? r.steer : 0, -((far / R1) % TAU), 0));
+  };
   const step = (t, jet) => {
     if (jet && t > wasT) { if (t - wasT < 0.5) rolls += (Math.abs(jet.u - wasU) / (t - wasT) - rolls) * 0.2; else rolls = 0; } if (jet) wasU = jet.u; wasT = t;
-    for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
+    for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); spinWheels(r, r.speed * t, O.bend ?? 0); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
     for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); stand(T, lit, O.u, 0, O.v, O.h); }
     { const s = doorAt(t); DOOR.leaves.forEach(([a, b, rail], i) => stand(T, leaves[i], DOOR.u + a + (b - a) * s, 0, DOOR.v + 0.35 + rail * 0.42, 0)); stand(T, alarm, DOOR.u, s > 0.001 && s < 0.999 ? 11.5 : 11.05, DOOR.v, 0); }
     stand(T, radar, 63, 26.6, -178, t * 1.9); flock(t, jet);
