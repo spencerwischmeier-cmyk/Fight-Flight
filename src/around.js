@@ -46,7 +46,7 @@ export const AROUND_LEAN = `
   }
   float hollow = (relief.b - 0.50196) * 2.0;                 // (-1 at the bottom of a gully, 1 on the back of a spur)
 `;
-// (its rock is every island's now: rockOf in land-worn.js)
+// (its rock is every island's now: ROCK in land-worn.js)
 // the open ground: drier on the spurs, wet and green in the gullies, stones washed down below the rock, the track that goes round the airfield
 export const AROUND_GROUND = `
   float ditch = 0.0;
@@ -533,7 +533,7 @@ export class Around {
     im.onload = () => { try { const c = document.createElement('canvas'), N = 512, w = N * 2; c.width = c.height = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, w); this.cliff(unpack(x.getImageData(0, 0, w, w).data, N, 4), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
     im.src = 'art/stone.webp';
   }
-  cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); this.u.uCliff.value = tex(d, N, N, THREE.RGBAFormat, true); }
+  cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); const t = this.u.uCliff.value = tex(d, N, N, THREE.RGBAFormat, true); t.anisotropy = 4; t.needsUpdate = true; }
   // the hills' shadow on every tree: `lit` is the island's own (a new sky, or the hour moving)
   shade(lit) {
     if (!this.ready || !lit) return;

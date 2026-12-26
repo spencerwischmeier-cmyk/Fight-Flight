@@ -2,7 +2,7 @@
 // by the machine's software OpenGL (Mesa's llvmpipe, through tools/sceneryview.py). No clouds, aircraft, bloom or display:
 // for looking at water and ground. Works out a whole island's sky in Node, so the first picture takes about four seconds.
 //   node tools/sceneryview.mjs shots/x.png '[{"sky":"dusk","at":[25600,900,38400],"heading":20,"pitch":-8,"time":10}, ...]' [w] [h] [cols]
-// heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "set":{"uGlint":0}, "swap":[["old","new"]] (words of a fragment shader changed for that view, to look inside a sum).
+// heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "set":{"uGlint":0}, "swap":[["old","new"]] (words of a fragment shader changed for that view, to look inside a sum), "without":["trees"].
 import * as THREE from 'three';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -89,7 +89,7 @@ for (const v of views) {
   scene.updateMatrixWorld(true);
   scene.traverseVisible(o => {
     if (!o.geometry || !o.material) return;
-    if (!o.material.isShaderMaterial) return;
+    if (!o.material.isShaderMaterial || v.without?.includes(o.name)) return;
     if (o.frustumCulled) {
       const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();

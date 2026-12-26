@@ -61,6 +61,6 @@ export function groundData() {
 export function makeGround() {
   const t = new THREE.DataTexture(groundData(), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-  t.generateMipmaps = true; t.needsUpdate = true;
+  t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }

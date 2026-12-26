@@ -26,7 +26,7 @@ import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
-import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, rockOf, CLOUD_SUN, DAY_SHADE } from './land-worn.js';
+import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, ROCK, CLOUD_SUN, DAY_SHADE } from './land-worn.js';
 import { AIR_GLSL } from './air.js';
 import { Life } from './life.js';
 import { installPlaces } from './places.js';
@@ -289,9 +289,16 @@ void main() {
   { vec2 px1 = dFdx(p), px2 = dFdy(p); metres = mix(max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.26 * metres), metres, uPlain); }      // (seen level a pixel is long and narrow: from low down it would all be a blur)
   // the small patterns are laid from above on gentle ground and against the slope on steep ground, east or south, whichever it faces more: laid from above
   // on a steep one, tufts and stones were drawn out down the hill
-  vec2 laid = p, sunLaid = uSunAz;
-  if (vNormal.y < 0.74) { bool east = abs(vNormal.x) > abs(vNormal.z); laid = vec2(east ? p.y : p.x, vWorld.y); sunLaid = vec2(east ? uSunAz.y : uSunAz.x, uSunDir.y); }
+  // (goX, goY: how far one goes over them from one pixel to the next. Looked along, a pixel is long and thin, and the photographs are asked with its true shape, by
+  // the chip's own filter: with one size for both ways they were drawn out into fur across the line of sight)
+  vec2 laid = p, sunLaid = uSunAz; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); vec2 goX = goX3.xz, goY = goY3.xz;
+  if (vNormal.y < 0.74) {
+    bool east = abs(vNormal.x) > abs(vNormal.z); laid = vec2(east ? p.y : p.x, vWorld.y); sunLaid = vec2(east ? uSunAz.y : uSunAz.x, uSunDir.y);
+    goX = vec2(east ? goX3.z : goX3.x, goX3.y); goY = vec2(east ? goY3.z : goY3.x, goY3.y);
+  }
+  if (uPlain > 0.5) { goX = vec2(metres, 0.0); goY = vec2(0.0, metres); goX3 = vec3(metres, 0.0, 0.0); goY3 = vec3(0.0, metres, metres); }
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, log2(metres * 6.2)).g;
+  goX = vec2(goX.x * 0.966 - goX.y * 0.259, goX.x * 0.259 + goX.y * 0.966) / 117.0; goY = vec2(goY.x * 0.966 - goY.y * 0.259, goY.x * 0.259 + goY.y * 0.966) / 117.0;      // (as cu, below)
 #endif
   vec3 Ng = normalize(vNormal);
 #ifndef STRUCT
@@ -326,14 +333,14 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   const bool onField = false;
 #endif
-  if (steep < 0.55 && !onField) { float fine2 = log2(metres * 1.9); cover = textureLod(uCover, cu, fine2); toSun = metres < 3.0 ? textureLod(uCover, cu + sunward, fine2) : cover; }      // (nothing stands on a sheer wall)
+  if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); toSun = metres < 3.0 ? textureGrad(uCover, cu + sunward, goX, goY) : cover; }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
   // photographs of the ground itself (land-worn.js, art/soil.webp): tussocks and stones at their own size from low down, and once more four times as
   // large, where a pixel has outgrown them
   vec4 soil = vec4(0.5); vec2 sq = vec2(cu.y, -cu.x);
   if (steep < 0.55 && !onField && metres < 3.2) {
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
-    if (small1 > 0.0) soil += (textureLod(uSoil, sq * 9.75, log2(metres * 42.7)) - 0.5) * small1;
+    if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
     tuft += 0.42 * (soil.g - 0.5) + 0.38 * small1 * (soil.g - 0.5);
   }
@@ -361,12 +368,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #if defined(GORGE) || defined(NORTH)
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0), far + 2.3).r;      // uneven layers across a rock face
 #endif
-#ifdef BASE
-${rockOf('vBase.x', 'vBase.y', 'vec3(uBaseAt.z, 0.0, uBaseAt.w)', 'vec3(-uBaseAt.w, 0.0, uBaseAt.z)', 'vec2(dot(vNormal.xz, uBaseAt.zw), dot(vNormal.xz, vec2(-uBaseAt.w, uBaseAt.z)))')}
-#else
-${rockOf('p.x', 'p.y', 'vec3(1.0, 0.0, 0.0)', 'vec3(0.0, 0.0, 1.0)', 'vNormal.xz')}
-#endif
-    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
+${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
     // (as far up as the sea throws its spray it is dark: weed below, then black lichen)
     if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)

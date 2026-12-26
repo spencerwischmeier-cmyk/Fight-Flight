@@ -62,7 +62,7 @@ export class LandPictures {
   }
   ground(data) {
     const n = Math.sqrt(data.length / 4), t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     this.soil.value.dispose(); this.soil.value = t;
   }
   // one at a time, each when it is wanted: the first three behind the title, the two far countries as somebody comes near; and the photographs of the ground
@@ -117,26 +117,25 @@ export const LEAF = 'vec3(0.66, 0.76, 0.96)';
 // itself. r how it leans along the face, g how it leans up it, b light and dark, a ledges. Laid 380 metres across from anywhere, 61 from nearer and 9.7 from
 // close by, along whichever way the face runs; each size turned another way (round 17: with the beds of all three level, rock seen from 60 m was a smear of streaks). X, Y: the two level directions, DX, DY: the same as arrows in the world; facing: the face's own, in them
 export const ROCK_PARS = /* glsl */`
-vec4 rockAt(vec2 at, float seen, float big1) {      // seen: log2 of the metres a pixel covers
-  vec4 t = (textureLod(uCliff, at / 380.0 + big1 * 0.37, seen + 0.43) - 0.50196) * vec4(1.0, 1.0, 1.05, 1.0);
-  if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureLod(uCliff, vec2(0.777 * at.x - 0.629 * at.y, 0.629 * at.x + 0.777 * at.y) / 61.0 + big1 * 0.61, seen + 3.07) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
-  if (seen < -1.6 && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6, -2.8, seen); vec4 u = textureLod(uCliff, vec2(0.423 * at.x + 0.906 * at.y, 0.423 * at.y - 0.906 * at.x) / 9.7 + 0.3, seen + 5.72) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
+#define TURN2 mat2(0.777, 0.629, -0.629, 0.777)
+#define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
+vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {      // ax, ay: from one pixel to the next, across and up the picture; seen: log2 of the metres a pixel covers
+  vec4 t = (textureGrad(uCliff, at / 380.0 + big1 * 0.37, ax / 380.0, ay / 380.0) - 0.50196) * vec4(1.0, 1.0, 1.05, 1.0);
+  if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 61.0 + big1 * 0.61, TURN2 * ax / 61.0, TURN2 * ay / 61.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
+  if (seen < -1.6 && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6, -2.8, seen); vec4 u = textureGrad(uCliff, TURN3 * at / 9.7 + 0.3, TURN3 * ax / 9.7, TURN3 * ay / 9.7) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
   return t;
 }
 `;
-export const rockOf = (X, Y, DX, DY, facing) => /* glsl */`
+export const ROCK = /* glsl */`
     {
-      // (it faces one way or the other, and the line between the two is torn: most of it costs one look and not two. Asked of the mesh it is laid on, not of the finer lean of
-      // the ground: where those two disagreed the picture lay edge on, and that was the other half of the streaks)
-      vec2 nb = ${facing}; nb *= nb;
-      float k2 = smoothstep(0.44, 0.56, nb.x / max(nb.x + nb.y, 1e-4) + 0.55 * (mid - 0.5) + 0.40 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.12 * (fine - 0.5));
-      float dip = 0.36 * (fract(side * 0.618) - 0.5), up = vWorld.y + 22.0 * (vSlow.y - 0.5);            // (bent by a slow wave only: a quick one combs the picture into fur. The beds dip, one way on this side of a fault and another on that)
-      vec4 t = vec4(0.0);
-      if (vNormal.y > 0.71 + 0.10 * (fine - 0.5)) { t = rockAt(vec2(${X}, ${Y}), far, side) * (1.0 + 0.5 * uBare); cut = (${DX} * t.x + ${DY} * t.y) * 5.0; }      // (nearly level: from above)
-      else {
-        if (k2 < 1.0) { vec4 u = rockAt(vec2(${X}, up + dip * ${X}), far, side) * (1.0 - k2); t += u; cut += (${DX} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }
-        if (k2 > 0.0) { vec4 u = rockAt(vec2(${Y}, up + dip * ${Y}), far, side + 0.5) * k2; t += u; cut += (${DY} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }
-      }
+      // (it is laid along one of four level lines, whichever runs nearest to the way the face does, and the seam between two of them is torn: one look a size. With two lines to
+      // choose from, a slope that ran between them had the picture drawn out to twice its length and more. Asked of the mesh it is laid on, not of the finer lean of the ground)
+      float turn1 = floor(atan(vNormal.z, vNormal.x) * 1.2732395 + 0.5 + 0.9 * (mid - 0.5) + 0.7 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.12 * (fine - 0.5)) + 0.37 * turn1;
+      vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982));
+      float dip = 0.36 * (fract(side * 0.618) - 0.5), x1 = dot(p, run), up = vWorld.y + dip * x1 + 22.0 * (vSlow.y - 0.5);      // (bent by a slow wave only: a quick one combs the picture into fur. The beds dip, one way on this side of a fault and another on that)
+      vec4 t;
+      if (vNormal.y > 0.71 + 0.10 * (fine - 0.5)) { t = rockAt(p, goX3.xz, goY3.xz, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
+      else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(x1, up), vec2(gx, goX3.y + dip * gx), vec2(gy, goY3.y + dip * gy), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
       ledge = max(t.a + 0.42, 0.0); { float whole = 0.55 + 0.9 * mid; t *= whole; cut *= whole; }          // (smooth slabs here, shattered there)
       face = t.b;
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));
