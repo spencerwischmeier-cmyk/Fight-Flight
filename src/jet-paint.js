@@ -140,7 +140,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       // Fasteners. On a flush skin they are filled and painted over: a faint row of pinpricks, the paint gone from some lengths of it.
       // A riveted skin has domes that stand out, armour has bolts a hand apart, a hot skin two rows of countersunk ones, set off.
       const row = (dot, gap, out, col) => { g.lineCap = 'butt'; g.setLineDash([dot, gap]); path(g, pts, close); g.strokeStyle = col; g.lineWidth = out * 2 + dot; g.stroke(); g.setLineDash([]); path(g, pts, close); g.strokeStyle = BASE.b; g.lineWidth = out * 2 - dot; g.stroke(); };
-      if (plates) { if (main) row(0.026, 0.15 + 0.05 * kind, 0.055, f > 0.85 ? 'rgb(108,142,108)' : 'rgb(108,96,108)'); }
+      if (plates) { if (main) row(0.026, 0.15 + 0.05 * kind, 0.055, f > 0.85 ? 'rgb(108,124,108)' : 'rgb(108,96,108)'); }
       else if (thin) row(0.014, 0.03 + 0.008 * kind, 0.035, f > 0.95 ? 'rgb(137,166,137)' : 'rgb(137,133,137)');
       else if (hot) { row(0.012, 0.045, 0.06, 'rgb(119,104,119)'); g.lineDashOffset = 0.028; row(0.012, 0.045, 0.036, 'rgb(119,104,119)'); g.lineDashOffset = 0; }
       else if (f > 0.62) row(0.0085, 0.034 + 0.012 * kind, 0.034, f > 1.05 && main ? 'rgb(123,158,123)' : 'rgb(123,113,123)');
@@ -256,6 +256,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       path(g, pts);
       g.fillStyle = k === 'c' ? (t < 0.4 ? 'rgba(222,225,224,0.13)' : t < 0.8 ? 'rgba(30,36,44,0.15)' : 'rgba(150,146,112,0.13)') : `rgba(0,${t < 0.4 ? 72 : t < 0.8 ? 158 : 178},${t < 0.8 ? 138 : 60},0.6)`;
       g.fill();
+      if (k === 'c' && !wearOnly && !coatOnly) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = scheme.coat ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0.28)'; g.fill(); g.globalCompositeOperation = 'source-over'; }      // (and it is of the coat's other finish: SKIN in jet.js, `m` in paint-coats.js. Less on a factory coat, whose layers may have cut 0.4 already: under a half is a hole from the pilot's seat)
     }
     line(g, k, pts, 0.018, true);
   };
@@ -701,8 +702,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     const fx = !isTop, small = stencil(isTop, 'rgba(206,211,215,0.82)');
     if (!wearOnly) wingMarks(g, isTop);
     for (const s of [1, -1]) {
-      text(g, 'NO STEP', s * 3.0, 5.25, 0.13, { flipX: fx, rot: s * 0.28, col: small });
-      text(g, 'NO STEP', s * 1.9, -1.0, 0.12, { flipX: fx, col: small });
+      // (round 18: a hand high, no more, and on each wing where its own edges run: before the trailing edge, behind the leading one. They stood at the first jet's places on all twenty)
+      const W = P.WING, own = P.well !== undefined, on = (t, back) => { const x = Math.abs(W[0][0]) + (Math.abs(W[1][0]) - Math.abs(W[0][0])) * t, l = back ? [W[4], W[3], W[2]] : [W[0], W[1]]; for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1], x0 = Math.abs(a[0]), x1 = Math.abs(b[0]); if (x >= Math.min(x0, x1) - 1e-6 && x <= Math.max(x0, x1) + 1e-6 && Math.abs(x1 - x0) > 0.05) { const k = (b[1] - a[1]) / (x1 - x0); return [x, a[1] + (x - x0) * k, k]; } } return null; };
+      const back = own ? on(0.34, true) : [3.0, 5.4, 0.287], fore = own ? on(0.46, false) : [1.9, -1.15, 0];
+      if (back) text(g, 'NO STEP', s * back[0], back[1] - 0.15, 0.09, { flipX: fx, rot: s * Math.atan(back[2]), col: small });
+      if (fore) text(g, 'NO STEP', s * fore[0], fore[1] + (own ? 0.26 : 0.15), 0.085, { flipX: fx, rot: s * Math.atan(fore[2]), col: small });
       // fuel and service points
       for (const [px, z] of s > 0 ? [[2.55, 1.2], [0.78, -3.3]] : [[1.25, 4.3], [2.55, 1.2]]) {
         // (one that falls near the body's outline is moved in toward the middle: out there the sheet is stretched
@@ -713,7 +717,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     if (isTop && P.well === undefined) {
       // (on the right, where it reads the right way up; the left side of the cockpit has the kill marks: jet-tally.js)
-      text(g, 'RESCUE', 0.86, -5.1, 0.12, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
+      text(g, 'RESCUE', 0.86, -5.1, 0.1, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
       g.fillStyle = 'rgba(214,190,96,0.85)'; path(g, [[0.72, -5.65], [0.92, -5.53], [0.92, -5.77]]); g.fill();
     }
     // the small print: a line or two of real words at each service point (at ten metres the larger ones can be read)
@@ -721,9 +725,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     for (let i = 0; i < 34; i++) {
       const big = i % 9 === 0, code = i % 3 === 1, z = -8 + D() * 15.5, onWing = i % 3 === 2, x = onWing ? (D() < 0.5 ? -1 : 1) * (2.2 + D() * 3) : (D() * 2 - 1) * halfAt(z) * 0.44;      // (kept off the flanks, where the sheet is stretched)
       if (onWing && !within(x, z)) continue;
-      const col = !big && D() < 0.45 ? 'rgba(16,18,22,0.75)' : stencil(isTop, 'rgba(214,218,221,0.74)'), size = big ? 0.095 : 0.042 + 0.012 * D(); g.globalAlpha = big ? 0.7 : 0.55;
+      const col = !big && D() < 0.45 ? 'rgba(16,18,22,0.75)' : stencil(isTop, 'rgba(214,218,221,0.74)'), size = big ? 0.075 : 0.04 + 0.012 * D(); g.globalAlpha = big ? 0.7 : 0.55;
       for (let r = 0; r < (big || code ? 1 : 1 + Math.floor(D() * 3)); r++) text(g, big ? pick(LOUD) : code ? `${100 + Math.floor(D() * 800)}-${10 + Math.floor(D() * 80)}` : pick(QUIET), x, z + r * size * 1.15, size, { flipX: fx, col, align: 'left' });
-      if (big && i % 2) { g.strokeStyle = col; g.lineWidth = 0.01; g.strokeRect(x - (fx ? 0.5 : 0.04), z - 0.08, 0.54, 0.16); }
+      if (big && i % 2) { g.strokeStyle = col; g.lineWidth = 0.01; g.strokeRect(x - (fx ? 0.41 : 0.04), z - 0.065, 0.45, 0.13); }
       if (!big && !code && D() < 0.4) { g.strokeStyle = g.fillStyle = col; g.lineWidth = 0.009; path(g, [[x, z - 0.06], [x, z - 0.17]], false); g.stroke(); path(g, [[x - 0.018, z - 0.15], [x + 0.018, z - 0.15], [x, z - 0.2]]); g.fill(); }      // (an arrow to what it means)
       g.globalAlpha = 1;
     }
@@ -809,10 +813,15 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     const g = L.g, n = L.n, R = mulberry32(77); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round'; g.lineCap = 'butt';
     for (const q of P.gaps) {
       const a = q.uv[0], slat = q.kind === 'slat', w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
-      if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.30)'); draw(w * 0.9, 'rgba(7,8,9,0.80)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
-      else if (L.k === 'c') { draw(w * 3.2, `rgba(14,15,17,${(0.06 + 0.06 * v).toFixed(3)})`); draw(w * 1.7, 'rgba(14,15,17,0.20)'); draw(w, `rgba(12,13,15,${(0.32 + 0.12 * v).toFixed(3)})`); }
+      if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.24)'); draw(w * 0.9, 'rgba(8,9,10,0.70)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
+      else if (L.k === 'c') {
+        // (round 18) in a photograph such a gap is a thin line that comes and goes: dark where dirt sits in it, hardly there where the light looks in. One black line
+        // from end to end read as drawn with a marker. So: a faint even line, and over it lengths of a darker one, no two alike.
+        draw(w * 3.4, `rgba(20,19,18,${(0.05 + 0.05 * v).toFixed(3)})`); draw(w * 1.5, 'rgba(16,17,19,0.17)'); draw(w * 0.8, `rgba(12,13,15,${(0.13 + 0.10 * v).toFixed(3)})`);
+        const m = n / (a[1] > 0.751 ? 17.5 : 28.6); for (const [wide, al, u] of [[0.9, 0.20, 0.7], [0.7, 0.17, 0.23]]) { g.setLineDash([(0.25 + R() * 0.9) * m * u, (0.12 + R() * 0.6) * m * u, (0.1 + R() * 0.4) * m * u, (0.2 + R() * 0.5) * m * u]); g.lineDashOffset = R() * m; draw(w * wide, `rgba(12,12,13,${al})`); } g.setLineDash([]);
+      }
       else if (L.k === 'o') draw(w * 1.6, 'rgba(0,196,36,0.8)');
-      else { draw(w * 2.2, 'rgb(118,112,118)'); draw(w * 1.1, 'rgb(96,72,96)'); }
+      else { draw(w * 2.2, 'rgb(120,114,120)'); draw(w * 0.9, 'rgb(98,64,98)'); }
     }
     g.restore();
   }));
@@ -920,7 +929,10 @@ export const PALE_INDOORS = /* glsl */`
 if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale;
   else diffuseColor.rgb *= 1.0 + 0.65 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.05, 0.13, pale)); }      // (and the near blacks are lifted, as a photographer opens up for a dark aircraft in a hall; true black, a duct or a well, stays black)
 `;
-export function finishSkin(skin, scheme) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; }
+// `other`: the coat's second finish [roughness, metal], laid where its layers say so (`m`, paint-coats.js); `brush`: how much its grain shows close by (SKIN in jet.js).
+const HEADS = { smooth: 0.3, plain: 0.8, riveted: 1, tiles: 0, hot: 0.6, armoured: 0.7 };
+export const coatOf = (scheme, P) => [scheme.other?.[0] ?? 0.62, scheme.other?.[1] ?? 0.12, HEADS[finishOf(P)], scheme.brush ?? 0.4];
+export function finishSkin(skin, scheme, P = null) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; skin.userData?.coat?.value.set(...coatOf(scheme, P)); }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).
 export function paintCanopy() {

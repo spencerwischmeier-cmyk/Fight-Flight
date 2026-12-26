@@ -18,7 +18,7 @@ import { HURT_PARS, HURT, HURT_ROUGH, HURT_METAL, Hurt, hurtSpots } from '../src
 import { GLOW_PARS, GLOW, SkinGlow } from '../src/skin-glow.js';
 import { WORN_PARS, WORN_LEAN, WORN } from '../src/jet-worn.js';
 import { gradeFor } from '../src/grade.js';
-import { PALE_INDOORS } from '../src/jet-paint.js';
+import { PALE_INDOORS, coatOf } from '../src/jet-paint.js';
 import { makeNoise2D } from '../src/textures.js';
 import { sheetsOf } from './paintsvg.mjs';
 import { paintFor } from '../src/paint-own.js';
@@ -37,7 +37,7 @@ const JET = fs.readFileSync(path.join(root, 'src/jet.js'), 'utf8'), piece = n =>
 const OUTSIDE = `vec3 d = normalize(way); float h = d.y; vec3 sky = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42)), sea = mix(uSeaC, uHorizon * 0.8, pow(1.0 - clamp(-h, 0.0, 1.0), 7.0)); return mix(sea, sky, smoothstep(-0.02, 0.02, h));`;
 const num = v => v.map(n => (+n).toFixed(5)).join(), files = [];
 for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
-  if (what.sheet) { const s = paintFor(what.scheme ?? 'grey', id); what.rough ??= s.rough ?? 1; what.metal ??= s.metal ?? 1; what.shine ??= s.shine ?? 1; }      // (a paint's own finish)
+  if (what.sheet) { const s = paintFor(what.scheme ?? 'grey', id); what.rough ??= s.rough ?? 1; what.metal ??= s.metal ?? 1; what.shine ??= s.shine ?? 1; what.coat = s; for (const k of ['salt', 'oil']) if (s.dirt?.[k]) what[k] ??= s.dirt[k]; }      // (a paint's own finish)
   const model = buildAircraft(id), M = n => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; }, mats = Object.fromEntries(['skin', 'dark', 'canopy', 'canopyFramed', 'nozzles', 'bores', 'frame', 'seat', 'pilot', 'lights', 'gear', 'tyre'].map(n => [n, M(n)]));
   const body = mountAircraft(model, mats), side = what.side === -1 ? -1 : 1, hurt = (what.hurt ?? 0) / 100;
   wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt ?? 0));
@@ -56,7 +56,7 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
   fs.writeFileSync(at('m.vert'), `#version 300 es\nlayout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 u; layout(location=3) in float k; out vec3 vHurtAt; out vec3 vN; out vec2 vNormalMapUv; flat out float vKind;
     void main() { vHurtAt = p; vN = n; vNormalMapUv = u; vKind = k; gl_Position = mat4(${num(VP.elements)}) * vec4(p, 1.0); }`);
   const pars = HURT_PARS.replace(/uniform float uHurt;.*\n.*$/m, `const float uHurt = ${hurt.toFixed(3)}; const vec4 uWound[8] = vec4[8](${U.wounds.value.map(w => `vec4(${num([w.x, w.y, w.z, w.w])})`).join()});`)
-    + WORN_PARS.replace(/uniform.*/s, `const vec4 uWorn = vec4(${num([0.3, what.salt ?? 0, what.oil ?? 0, what.frost ?? 0])}); const vec3 uNose = vec3(0.0, 0.0, -1.0); const float uSoak = ${(what.rain ?? 0).toFixed(3)};`);
+    + WORN_PARS.replace(/uniform.*/s, `const vec4 uWorn = vec4(${num([0.3, what.salt ?? 0, what.oil ?? 0, what.frost ?? 0])}); const vec3 uNose = vec3(0.0, 0.0, -1.0); const float uSoak = ${(what.rain ?? 0).toFixed(3)}; const vec4 uCoat = vec4(${num(coatOf(what.coat ?? {}, model.paint))});`); delete what.coat;
   // (the lamps' pools: places from the camera, along the world's own axes)
   let glow = ''; if (what.night) { const G = new SkinGlow(); G.fit(model.anchors, model.parts.lights); const at8 = Array.from({ length: 8 }, (_, i) => G.spots[i]); glow = GLOW_PARS.replace(/uniform[^;]*;/g, '') + `const vec4 uGlowAt[8] = vec4[8](${at8.map(q => (q ? `vec4(${num([q.p.x - cam[0][0], q.p.y - cam[0][1], q.p.z - cam[0][2], q.k])})` : 'vec4(0.0)')).join()}); const vec3 uGlowTo[8] = vec3[8](${at8.map(q => (q ? `vec3(${num([q.to.x, q.to.y, q.to.z])})` : 'vec3(0.0)')).join()}); const vec3 uGlowCol[8] = vec3[8](${G.col.value.map(c => `vec3(${num([c.x, c.y, c.z])})`).join()}); const float uGlowOn = 1.0;`; }
   if (what.sheet) { const k = id + (what.scheme ?? 'grey'); if (!painted[k]) { painted[k] = 1; const q = await sheetsOf(id, what.scheme ?? 'grey'), z = q.nozzle; if (z) for (let y = 0; y < 100; y++) for (let x = 0; x < 512; x++) for (let i = 0; i < 4; i++) q.c[((1660 + y) * 2048 + 1024 + x) * 4 + i] = z.px[(Math.floor(y * z.h / 100) * z.w + Math.floor(x * z.w / 512)) * 4 + i];      // (the pipes' own picture, in an empty corner of the colour sheet)

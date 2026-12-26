@@ -35,7 +35,7 @@ export class LivePaint {
       for (const [k, t] of jet.coats) if (t === old) { jet.coats.delete(k); this.gone = t; }
     }
     this.scheme = scheme; jet.scheme = scheme; jet.paintId = scheme.id;
-    finishSkin(jet.skin, scheme); jet.mats?.dark?.userData.tone?.value.set(scheme.base).multiplyScalar(0.8);
+    finishSkin(jet.skin, scheme, jet.model?.paint); jet.mats?.dark?.userData.tone?.value.set(scheme.base).multiplyScalar(0.62);
     this.lay();
     if (this.gone) { this.gone.dispose(); this.gone = null; }
   }

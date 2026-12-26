@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { drawBadge, luma } from './paint-patterns.js';
 import { RIVAL_PAINTS } from './rival-paints.js';
+import { sidePlan } from './paint-marks.js';
 
 // the missions whose end is a ship too big to miss, and her sign
 export const BIG = { nightwharf: 'ship', ironwake: 'ship', 'long-arms': 'boat' };
@@ -54,7 +55,10 @@ function makeStrip(model) {
   const each = (g, fn) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i + 2 < n; i += 3) fn(p, ix ? ix.getX(i) : i, ix ? ix.getX(i + 1) : i + 1, ix ? ix.getX(i + 2) : i + 2); };
   glass.computeBoundingBox(); const B = glass.boundingBox, z0 = B.min.z, z1 = B.max.z;
   const own = model.paint?.tally;            // (a shape may name a place of its own: { from, to, at(z) => [x, y] on the skin, left }: the HD-90, whose panes are too short)
-  const N = 26, M = 7, wide = GAP + HIGH * ROWS, from = own?.from ?? z0 + (z1 - z0) * 0.22, to = own?.to ?? z0 + (z1 - z0) * 0.92, net = [], pitch = (to - from) / N;
+  let from = own?.from ?? z0 + (z1 - z0) * 0.22, to = own?.to ?? z0 + (z1 - z0) * 0.92;
+  // (the number on the flank may stand beside the glass, `sidePlan`: the row keeps clear of it)
+  const num = sidePlan(model), nk = model.paint?.k ?? 1; if (num) { const a = (num.z - num.d) / nk - 0.05, b = (num.z + num.d) / nk + 0.05; if (a < to && b > from) { if (from + to > a + b) from = b; else to = a; } }
+  const N = 26, M = 7, wide = GAP + HIGH * ROWS, net = [], pitch = (to - from) / N;
   // what a cut across the shape at each of the N + 1 places gives, on the left side: a list of short lines [x, y] to [x, y]
   const cuts = g => { const out = Array.from({ length: N + 1 }, () => []), t = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     each(g, (p, ...n) => {

@@ -14,7 +14,7 @@ const BRICK = '118,52,44', SLATE = '46,58,74', NAVY = '40,54,88', OCHRE = '156,1
 export const DRESS = {
   SF: { num: 1, cut: 'solid', badge: 1, wings: ['badge', 'num'], fin: ['band', SLATE], ring: false, nose: 0.30 },
   VG: { num: 1.12, cut: 'slant', badge: 1.25, wings: ['badge', 'badge'], fin: ['sash', INK], nose: 0.32 },
-  BW: { num: 1.5, cut: 'thin', badge: 1.2, wings: ['num', 'badge'], tip: ['bars', INK] },
+  BW: { num: 1.5, cut: 'thin', badge: 1.2, wings: ['num', 'badge'], tip: ['bars', INK], nose: 0.26 },
   ST: { num: 0.95, cut: 'stencil', badge: 0.95, wings: ['badge', 'num'], fin: ['tip', NAVY], nose: 0.36 },
   CJ: { num: 1.25, cut: 'shade', badge: 1.1, wings: ['num', 'badge'], fin: ['checks', BRICK], nose: 0.46 },
   AJ: { num: 0.9, cut: 'stencil', badge: 0.85, wings: ['badge', 'num'], fin: ['bars', MOSS], nose: 0.40 },
@@ -29,9 +29,9 @@ export const DRESS = {
   BX: { num: 0.8, cut: 'thin', badge: 0.7, wings: ['badge', 'num'], fin: ['tip', INK], nose: 0.24 },
   PA: { num: 1.0, cut: 'stencil', badge: 1.0, wings: ['num', 'badge'], fin: ['bars', OCHRE], nose: 0.44 },
   SJ: { num: 1.3, cut: 'shade', badge: 0.7, wings: ['badge', 'num'], fin: ['sash', NAVY], nose: 0.28 },
-  SV: { num: 0.7, cut: 'thin', badge: 0.7, wings: ['badge', null], nose: 0 },
+  SV: { num: 0.7, cut: 'thin', badge: 0.7, wings: ['badge', null], nose: 0.24 },
   QM: { num: 1.0, cut: 'solid', badge: 1.2, wings: ['num', 'badge'], fin: ['band', INK], nose: 0.40 },
-  HD: { num: 0.8, cut: 'stencil', badge: 0.8, wings: ['badge', 'num'], nose: 0 },
+  HD: { num: 0.8, cut: 'stencil', badge: 0.8, wings: ['badge', 'num'], nose: 0.30 },
 };
 const PLAIN = { num: 1, cut: 'solid', badge: 1, wings: ['badge', 'num'], nose: 0 };
 export const dressOf = P => DRESS[String(P?.serial ?? '').slice(0, 2)] ?? PLAIN;
@@ -137,7 +137,10 @@ export function sidePlan(model) {
     if (want && A?.uv && eye) {
       // (the kill marks run along the left under the glass, src/jet-tally.js: the number keeps clear of them, ahead of the glass or, on a nose too short or too slim, behind it)
       const c = model.parts.canopy, box = c && (c.boundingBox ?? (c.computeBoundingBox(), c.boundingBox)), z0 = box ? box.min.z : eye.z - 1.2, z1 = box ? box.max.z : eye.z + 1.6, joint = Number.isFinite(M.radome) ? M.radome : M.NOSE_Z + 1.3, d = want * 0.55, lit = stripsOf(model.parts.lights);
-      for (const z of [z0 - d - 0.06, z0 - d - 0.3, z0 - d - 0.6, z0 - d - 0.9, z1 + d + 0.25, z1 + d + 0.6, z1 + d + 1.0, z1 + d + 1.4]) {
+      // (round 18: seven had room in neither place. Then beside the glass, right at its front, else right at its back; the kill marks begin behind it or end before it, `makeStrip`)
+      const beside = []; for (let i = 0; i < 7; i++) beside.push(z0 + d + 0.02 + i * 0.11); for (let i = 0; i < 6; i++) beside.push(z1 - d + 0.12 - i * 0.11);
+      for (const [i, z] of [z0 - d - 0.06, z0 - d - 0.3, z0 - d - 0.6, z0 - d - 0.9, z1 + d + 0.25, z1 + d + 0.6, z1 + d + 1.0, z1 + d + 1.4, ...beside].entries()) {
+        if (i === 8 && out && Math.min(want * k, out.room * 0.86) >= Math.max(0.15, want * k * 0.55)) break;      // (a smaller one ahead or behind will do)
         if (z - d < joint + 0.05 || lit.some(q => q[0] < z + d + 0.05 && q[1] > z - d - 0.05)) continue;      // (nor under a formation strip)
         const a = profile(A.position, A.uv, g.index, z - d, k), b = profile(A.position, A.uv, g.index, z + d, k), slim = l => (l[0][0] - l[l.length - 1][0]) / l[l.length - 1][1]; if (!a || !b || slim(a) < 0.3 || slim(b) < 0.3) continue;      // (a wall that stands upright has next to no room on the sheet: letters there are a smear)
         const room = Math.min(a[a.length - 1][1], b[b.length - 1][1]); if (room < want * k * 0.9) { if (!out || room > out.room * 1.15) out = { z: z * k, d: d * k, a, b, room }; continue; }
