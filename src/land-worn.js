@@ -36,7 +36,7 @@ export function wear(isl) {
 }
 
 export const PICTURES = { Harrow: 768, Stonewake: 448, 'Kiln Head': 384, Cleftmoor: 640, Hoarfell: 640 };      // texels along a side
-export const fileOf = name => `art/${name === 'Kiln Head' || name === 'Hoarfell' ? 'worn' : 'burn'}-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;      // (burn: with the lines of its burns in it, tools/bakeburns.mjs)
+export const fileOf = name => `art/${name === 'Hoarfell' ? 'worn' : 'burn'}-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;      // (burn: with the lines of its burns in it, tools/bakeburns.mjs)
 // (the four are laid side by side in one grey picture, two by two: a photograph's way of packing keeps grey sharp and blurs colour)
 export function unpack(grey, n, stride = 1) {
   const out = new Uint8Array(n * n * 4), w = n * 2;

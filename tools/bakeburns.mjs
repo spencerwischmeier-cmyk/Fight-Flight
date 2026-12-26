@@ -9,7 +9,7 @@ globalThis.window ??= { matchMedia: () => ({ matches: false }), addEventListener
 const { buildIslands, heightAt } = await import('../src/island-shape.js'), { wear, PICTURES } = await import('../src/land-worn.js');
 const all = buildIslands(), want = process.argv.slice(2), dir = `/tmp/burns-${process.pid}/`; mkdirSync(dir);
 for (const s of all) wear(s);
-for (const name of want.length ? want : ['Harrow', 'Stonewake', 'Cleftmoor']) {
+for (const name of want.length ? want : ['Harrow', 'Stonewake', 'Kiln Head', 'Cleftmoor']) {
   const s = all.find(i => i.name === name), n = PICTURES[name], h = new Float32Array(n * n), cell = s.radius * 2 / n;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = heightAt(all, s.x - s.radius + (i + 0.5) * cell, s.z - s.radius + (j + 0.5) * cell);
   writeFileSync(dir + 'h.bin', h);
