@@ -32,7 +32,7 @@ const flight = { pos: new THREE.Vector3(), heading: 0, pitch: 0, bank: 0, speed:
 let sky = null, tick = 0;
 for (const [i, v] of views.entries()) {
   const id = v.id ?? 'sf26', want = v.sky ?? 'noon';
-  if (sky !== want) { sky = want; game.scenery.sky = sky; if (params[sky]) atmo.use(sky, params[sky]); else atmo.update(); jet.skyChanged(undefined, sky); }
+  if (sky !== want) { sky = want; game.scenery.sky = sky; if (params[sky]) atmo.use(sky, params[sky]); else atmo.update(); jet.scene.environmentIntensity = params[sky]?.env ?? 2.6; jet.skyChanged(params[sky]?.water, sky); }
   game.scenery.wet = v.wet ?? 0; atmo.sunIrradiance(3, sun);
   if (jet.airframe !== id) { jet.setAirframe(id); } if (jet.job) { const { runSteps } = await import('../src/jet.js'); let g = 0; while (jet.job && g++ < 1) { jet.job = null; } }
   { // (the opening in the skin is cut by its paint, and there is no paint here: the triangles over it are left out instead)

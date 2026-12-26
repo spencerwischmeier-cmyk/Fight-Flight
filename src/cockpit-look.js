@@ -88,9 +88,9 @@ export function seatSurface(m, U) {
       .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
         normal = normalize(normal + (sFine.rgb - 0.5) * mix(0.16 - 0.08 * (sMetal + sPlastic + sLamp + sLens), 0.3, sCloth) + (sLong.rgb - 0.5) * vec3(1.0, 1.0, 0.0) * 0.75 * sGlove);`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
-        // what is lit from within after dark: lamps in their own colour, and the pale placards, whose lettering has a lamp behind it
+        // what is lit from within after dark: the green lamps (red and amber ones are warnings: they stay dark until src/hurt-show.js lights them), and the pale placards, whose lettering has a lamp behind it
         { float grey = 1.0 - smoothstep(0.1, 0.3, (sTone - min(vColor.r, min(vColor.g, vColor.b))) / max(sTone, 1e-3));
-          totalEmissiveRadiance += vColor.rgb * sLamp * (0.02 + 2.2 * uGlowing) + uGlowTint * sPaint * grey * smoothstep(0.15, 0.2, sTone) * uGlowing * 0.42 * (0.6 + 0.8 * sFine.r) + uGlowTint * sPrint * uGlowing * 0.6;
+          totalEmissiveRadiance += vColor.rgb * sLamp * step(vColor.r, vColor.g) * (0.02 + 2.2 * uGlowing) + uGlowTint * sPaint * grey * smoothstep(0.15, 0.2, sTone) * uGlowing * 0.42 * (0.6 + 0.8 * sFine.r) + uGlowTint * sPrint * uGlowing * 0.6;
           // the two mirrors, a little domed: the sky and the sea behind, the horizon leaning as the aircraft does, the sun when it is back there
           if (sMirror > 0.5) { vec3 r = normalize(vec3(sign(vSeatAt.x) * 0.16 + (vSeatK.x - 2.5) * 0.7, vSeatK.y * 0.17 - 0.03, 1.0)); float up = dot(r, uUpSeat), sun = max(dot(r, uSunSeat), 0.0);
             totalEmissiveRadiance += (uSkySeat * (up > 0.0 ? mix(0.95, 0.42, smoothstep(0.0, 0.45, up)) : mix(0.62, 0.2, smoothstep(0.0, -0.16, up))) + uSunCol * (0.4 * pow(sun, 3000.0) + 0.006 * pow(sun, 60.0))) * (0.72 + 0.3 * sWide.g) * (1.0 - 0.45 * smoothstep(0.7, 1.0, max(abs(vSeatK.y), abs(vSeatK.x * 2.0 - 5.0)))); } }`)
@@ -101,7 +101,7 @@ export function seatSurface(m, U) {
           // (and the pilot and the coaming stand between the panel and most of it)
           open *= mix(1.0, 0.62, (1.0 - sGlove) * smoothstep(-0.20, -0.30, vSeatAt.y) * smoothstep(0.3, 0.9, sN.z));
           reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, vec3(dot(reflectedLight.indirectDiffuse, vec3(0.2126, 0.7152, 0.0722))), 0.45);      // (under a blue sky the whole inside was blue: half of what comes in has been round the tub first)
-          reflectedLight.indirectDiffuse *= open * uDaySeat.y * mix(0.72, 1.0, min(uGlowing, 1.0)); reflectedLight.indirectSpecular *= open * (1.0 - 0.7 * sLens); reflectedLight.directDiffuse *= uDaySeat.x; reflectedLight.directSpecular *= uDaySeat.x;
+          reflectedLight.indirectDiffuse *= open * uDaySeat.y; reflectedLight.indirectSpecular *= open * (1.0 - 0.7 * sLens); reflectedLight.directDiffuse *= uDaySeat.x; reflectedLight.directSpecular *= uDaySeat.x;
           // cloth has a nap: it catches the light along its edge, warm toward the sun
           float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
           reflectedLight.indirectSpecular += (sCloth + 0.7 * sGlove) * graze * (uSkySeat * mix(0.02, 0.05, sGlove) + uSunCol * 0.0011 * max(uSunSeat.y + 0.15, 0.0));

@@ -357,7 +357,7 @@ export function madeUpSeat(eye = EYE) {
 // a needle: a sliver from a little behind the middle out toward the rim, in a dial one unit across (the short one for thousands of feet)
 const sliver = (w, back, out) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, -back, 0, w, -back, 0, 0, out, 0], 3)); return g; };
 const NEEDLE = sliver(0.05, 0.16, 0.84), NEEDLE_SHORT = sliver(0.075, 0.1, 0.5);
-export const FLOOD_DAY = 0.55, FLOOD_DARK = 1.25;      // the instrument lighting's strength under a bright sky and under a dim one
+export const FLOOD_DAY = 0.55, FLOOD_DARK = 1.5;      // the instrument lighting's strength under a bright sky and under a dim one
 const REST = { speed: 0, pos: { y: 0 }, g: 1, heading: 0, spool: 0, brake: 0, stickX: 0, stickY: 0 };
 
 // A lever's grip, from the data (round 8): [half its width, its height] in metres. An aircraft may give `grip` (half
@@ -378,7 +378,7 @@ export class Cockpit {
     const shapes = buildShapes();
     this.group = new THREE.Group();
     this.group.visible = false;
-    const solid = (color, roughness, metalness) => seatSurface(wrap(new THREE.MeshStandardMaterial({ color, roughness, metalness, vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.75 })), this.look);
+    const solid = (color, roughness, metalness) => { const m = new THREE.MeshStandardMaterial({ color, roughness, metalness, vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.75 }); m.userData.near = true; return seatSurface(wrap(m), this.look); };
     this.first = [];            // the first jet's own inside: hidden while an aircraft's own cockpit is up
     const add = (g, m, shadow = true) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = shadow; this.group.add(mesh); this.first.push(mesh); return mesh; };
     add(shapes.liner, solid(0x555a61, 0.85, 0.05));
