@@ -13,6 +13,8 @@ import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-
 import { Worn, coldAt, WORN_PARS, WORN_LEAN, WORN } from './jet-worn.js';
 import { Tally } from './jet-tally.js';
 import { gunPlan, gearPlan } from './jet-mount.js';
+import { sidePlan } from './paint-marks.js';
+import { SkinGlow, GLOW_PARS, GLOW } from './skin-glow.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor, overSnow, overGround } from './grade.js';
 import { Moment } from './moment.js';
@@ -330,17 +332,21 @@ function withPetals(m, U) {
     veiled(sh);
     sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch; sh.uniforms.uHot = U.uHot;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch; varying vec2 vPipe;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch; varying vec3 vPipe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 ax = uPipe[0]; vec2 off = transformed.xy - ax.xy; float best = dot(off, off);
           for (int i = 1; i < 4; i++) { off = transformed.xy - uPipe[i].xy; float d = dot(off, off); if (d < best) { best = d; ax = uPipe[i]; } }
           transformed.xy = mix(transformed.xy, ax.xy, smoothstep(ax.z - 1.1, ax.z + 0.15, transformed.z) * uPinch);
           // which side of the pipe's wall this is (over 0: its inside faces us), and how deep in
-          vPipe = vec2(-dot(normal.xy, position.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, position.z)); }`);
+          vPipe = vec3(-dot(normal.xy, position.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, position.z), fract(sin(floor(uv.x * 2.0 + 0.02) * 12.99 + ax.x * 7.0) * 437.58)); }`);      // (the third: each plate's own shade)
     // the inside of a pipe sees no sky: dark, darker the deeper, and lit by its own heat (uHot.x how hot the metal
     // is, uHot.y how bright the fire in it burns now)
-    sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.3 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
-      .replace('#include <common>', '#include <common>\nvarying vec2 vPipe; uniform vec2 uHot;')
+    sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.2 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPipe; uniform vec2 uHot;')
+      // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
+      .replace('#include <map_fragment>', '#include <map_fragment>' + '\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + '\nif (roughness < 0.6) roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g + 0.14 * vPipe.z, 0.36, 0.78);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);')
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
         outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + vec3(0.75, 0.72, 1.0) * uHot.y * (0.25 + 0.9 * vPipe.y);
@@ -593,16 +599,17 @@ ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
 ${WORN}
 }`;
-function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn()) {
+function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow()) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose;
+    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position + aHome;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HURT_PARS + SKIN_PARS + WORN_PARS)
+      .replace('#include <common>', '#include <common>\n' + HURT_PARS + SKIN_PARS + WORN_PARS + GLOW_PARS)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + GLOW)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
@@ -776,16 +783,16 @@ function withSlits(m) {
   return m;
 }
 
-function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms()) {
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms(), glow = undefined) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
-  // (the petals' picture is painted as dark as rubber, where burnt metal gives back some 6 to 20 parts in a hundred: lifted here, all of it alike)
-  const burnt = new THREE.Color().setRGB(2.8, 2.75, 2.8);
+  // (the pipes' picture is painted in the metal's true colours since round 16: nothing to lift)
+  const burnt = new THREE.Color().setRGB(1, 1, 1);
   const look = glassLook();                                  // (both kinds of glass share one coating)
   const skin = withScorch(own(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
     roughness: 1, metalness: 1, envMapIntensity: 1.0,
-  })), hurt, grain, soak, worn);
+  })), hurt, grain, soak, worn, glow);
   // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
@@ -822,7 +829,7 @@ export async function lookPreview(id, opts = {}) {
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
   const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
-  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) }));
+  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model), side: sidePlan(model) }));
   // (no cloud and no showroom floor in the viewer, but the slits between the nozzles' plates ask where they are in the world)
   const plain = m => { m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -909,7 +916,7 @@ export class Jet {
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
     // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
     this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms());
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms(), this.lampGlow = new SkinGlow());
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
@@ -1194,7 +1201,7 @@ export class Jet {
     this._keepShapes(model);
     this.mats.canopy = model.parts.frame ? this.glass.clear : this.glass.framed;
     if (this.cockpit) this.cockpit.canopy = model.parts.canopy;              // (the same glass from inside: put up with the seat)
-    this.outlines = outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) });      // what the painter works from
+    this.outlines = outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model), side: sidePlan(model) });      // what the painter works from
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);
@@ -1239,6 +1246,7 @@ export class Jet {
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
     // (also left alone with more than four pipes: each bit of pipe is drawn in toward the nearest of four)
     this.pinch = at.length && at.length <= 4 && !model.anchors.flameless && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
+    this.lampGlow.fit(model.anchors, model.parts.lights);
     const L = model.anchors.lights ?? {}, lp = this.lamps.geometry.attributes.position, lo = this.lamps.geometry.attributes.aOn;
     [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { lo.setX(i, p ? 1 : 0); if (p) lp.setXYZ(i, p.x * 1.01, p.y + (i === 3 ? 0.06 : 0), p.z); });
     lp.needsUpdate = lo.needsUpdate = true;
@@ -1724,6 +1732,7 @@ export class Jet {
     // (the landing lamp is a glare on the runway, six times a wingtip lamp across; in the showroom it stays a small lamp)
     this.lamps.material.uniforms.uLand.value = studio ? 0.5 : 2.0;
     this.mats.lights.emissiveIntensity = 1.3 * dark;
+    this.lampGlow.show(camera, this.group, this.lamps.geometry.attributes.position, inside ? 0 : dark, this.time);      // (the lamps' light on the skin beside them: skin-glow.js)
     this.mats.pilot.emissiveIntensity = this.mats.seat.emissiveIntensity = dark;      // the instruments' glow on the pilot, seen through the glass after dark
     game.post?.sunAt?.(camera, this.atmo.sunDir, world.sunAtCamera, studio ? 0 : world.bgPass?.u.uSunDisc.value ?? 0);
     // the air behind the pipes shakes: no pass of its own, the last pass of the picture (shaders.js) reads that one spot
