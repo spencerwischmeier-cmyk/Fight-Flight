@@ -123,7 +123,7 @@ for (const [where, G] of [['sea', null], ['land', land]]) {          // ---- the
     const before = e.friend ? e.mesh.count : 0; c.ends.force = 'wing'; if (e.friend) { e.hp = 0; e.alive = false; c._fallStart(e); } else c._hitEnemy(e, 9999, 'missile');
     const h = e.hulk, off = h ? h.pieces.findIndex(p => p.loose) : -1; F.step(0.2); F.draw(); const M = h && c.ends.mesh[h.kind];
     check(`${name} breaks: ${name === 'a helicopter' ? 'its tail comes off' : 'a wing comes off'}, and the broken one is drawn in place of the whole`, !!h && (name === 'a helicopter' ? off === 3 : off === 1 || off === 2) && M.visible && M.geometry.instanceCount === 1 && (!e.friend || (before === 1 && e.mesh.count === 0)), `part ${off}, ${M?.geometry.index.count / 3} triangles`);
-    if (e.craft) check('   in his own colour', h.r > 0.6 && h.b < 0.2, `${h.r.toFixed(2)} ${h.g.toFixed(2)} ${h.b.toFixed(2)}`);
+    if (e.craft) check('   in his own colour', h.r > 0.6 && h.b < h.r * 0.4, `${h.r.toFixed(2)} ${h.g.toFixed(2)} ${h.b.toFixed(2)}`);
     F.step(45); check('   and leaves nothing behind', e.hulk === null && c.ends.up === 0 && c.trails.items.every(r => !r.open));
   }
   const O = o => endOdds({ kind: 'heli', size: 1, how: 'missile', side: 0, aft: 0, height: 60, sea: true, sink: 0, cut: true, last: '', ...o });

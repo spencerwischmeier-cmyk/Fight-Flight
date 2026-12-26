@@ -124,8 +124,7 @@ export class Cruiser extends Fortress {
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 7)) * (this.lit ?? 1);
     if ((this.popT -= dt) <= 0 && k < 0.85) { this.popT = 0.45 + Math.random() * 0.6; this.world([rnd(12), 14 + Math.random() * 12, -100 + Math.random() * 210], _c); if (_c.y > 1) C.explode(_c, 1.2 + Math.random() * 1.6); }
     if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(8), 18 + rnd(6), PARTS[CORE].at[2] + rnd(14)], _c), 3.2); }
-    // the sea boils where the hull goes in
-    if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.12; this.world([rnd(18), 4, rnd(140)], _c); _c.y = 3; C._spawn('puff', _c, rnd(5), 7 + 9 * k, rnd(5), 1.8 + Math.random(), 8, 26 + 14 * k); }
+    this._boil(dt, k);
     this._burn(dt);
     for (const b of this.burning) if (this.world(b.at, _low, 0).y < 1) { this.burning.splice(this.burning.indexOf(b), 1); break; }          // (what is under water is out)
     if (t < SINKS) return;
@@ -133,6 +132,8 @@ export class Cruiser extends Fortress {
     for (let i = 0; i < 18; i++) { this.world([rnd(24), 0, rnd(110)], _c); _c.y = 6; C._spawn('puff', _c, rnd(9), 24 + Math.random() * 34, rnd(9), 2.8 + Math.random() * 2, 12, 46 + Math.random() * 40); }
     this._over(); this.leans = null; this.list = 0;
   }
+  // the sea boils where the hull goes in
+  _boil(dt, k) { if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.12; this.world([rnd(18), 4, rnd(140)], _c); _c.y = 3; this.C._spawn('puff', _c, rnd(5), 7 + 9 * k, rnd(5), 1.8 + Math.random(), 8, 26 + 14 * k); } }
   draw(camera) {
     if (!this.busy) { this.look.hide(); return; }
     if (this.up) this.look.lights.value = this.lit = (this.C.lights ?? true) ? 1 : 0.2;

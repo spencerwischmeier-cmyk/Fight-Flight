@@ -28,6 +28,16 @@ float cloudOver(vec2 at, vec3 sun) { return 1.0; }
 // cast: what stands on it and keeps the sun off the rest, as upright drums [x, z, how wide (radius), how high its top is], five at most; ring: a wall of earth round it
 // [radius, height, from, to (angles)]. No shadow is drawn anywhere: each point looks toward the sun and asks whether one of these is in the way (`sunlit`).
 export const CASTS = 5;
+// What hangs on the walls of a warship (round 19): runs of pipe, ladders, louvres, doors, each `bay` metres its own, or nothing. x: what catches the light, y: what lies in shade.
+export const FITTINGS = /* glsl */`
+vec2 fittings(vec2 on, float salt, float bay, float px) {
+  float h = fract(sin(floor(on.x / bay) * 41.3 + floor(on.y / 9.7) * 17.9 + salt) * 913.7), x = (fract(on.x / bay) - 0.5) * bay + (h - 0.5) * 1.4, y = fract(on.y / 3.4) * 3.4; vec2 f = vec2(0.0);
+  if (h > 0.62) { f.x = 1.0 - smoothstep(0.07, 0.10 + px, min(abs(x), abs(x - 0.42))); f.y = (1.0 - smoothstep(0.12, 0.26 + px, abs(x - 0.62))) * 0.8; }
+  else if (h > 0.44) { f.x = max(1.0 - smoothstep(0.03, 0.05 + px, abs(abs(x) - 0.27)), step(abs(x), 0.27) * (1.0 - smoothstep(0.03, 0.05 + px, abs(fract(on.y / 0.42) - 0.5) * 0.42))); f.y = step(abs(x), 0.3) * 0.22; }
+  else if (h > 0.24) { vec2 q = abs(vec2(x, y - 1.9)) - vec2(0.62, 0.42); float d = max(q.x, q.y); f.y = (1.0 - smoothstep(-px, px, d)) * (0.55 + 0.3 * step(0.5, fract(y / 0.17)) * step(px, 0.09)); f.x = (1.0 - smoothstep(0.05, 0.07 + px, abs(d))) * 0.6; }
+  else if (h > 0.10) { vec2 q = abs(vec2(x, y - 1.0)) - vec2(0.40, 0.95); float d = max(q.x, q.y); f.y = (1.0 - smoothstep(0.02, 0.05 + px, abs(d))) * 0.9 + (1.0 - smoothstep(-px, px, d)) * 0.22; }
+  return f;
+}`;
 export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1.2, 0], cast = [], ring = [0, 0, 0, 0]) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile, under = !!far?.uFarMap;
   mat.onBeforeCompile = sh => {
@@ -54,6 +64,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vBody, vSide, vPaint; varying vec2 vNook; flat varying vec4 vHurt; uniform sampler2D uGrit; uniform vec2 uTame; uniform float uShip; uniform vec4 uCast[${CASTS}], uRing; varying vec3 vSunTo; varying float vSunAt; float sunlit = 1.0, swells = 0.0, sheen = 0.0, glass = 0.0;
+        ${FITTINGS}
         float seam(float d, float w, float px) { float h = max(w, px * 1.2); return w / h * (1.0 - smoothstep(h * 0.45, h * 0.95, abs(d))); }
         float mote(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
         float near0(float x, float every) { return (0.5 - abs(fract(x / every) - 0.5)) * every; }      // (metres to the nearest of lines so far apart)`)
@@ -67,6 +78,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
             vec4 run = texture2D(uGrit, vec2(on.x * 0.071, y * 0.006 + 0.1)), thin = texture2D(uGrit, vec2(on.x * 0.31, y * 0.017)); vec2 cell = vec2(floor(on.x / 11.0 + 0.5 * mod(floor(y / 2.7), 2.0)), floor(y / 2.7));
             float h = mote(cell + sign(vBody.x) * 13.0) * (1.0 - 0.7 * part) + 0.35 * part, low = 1.0 - smoothstep(0.4, 3.4 + (run.r - 0.5) * 4.0, y), weep = (1.0 - 0.55 * part) * smoothstep(0.52, 0.70, run.g * 0.6 + thin.r * 0.45) * smoothstep(-2.0, 7.0, y);
             col *= (0.88 + 0.2 * h) * (0.80 + 0.42 * a.r); if (h > 0.86) col = mix(col, col * 1.22 + 0.012, 0.7);
+            if (vPaint.r > vPaint.b * 3.0) { col = mix(col, vec3(0.125, 0.052, 0.042) * (0.62 + 0.75 * b.r), 0.45 + 0.5 * a.g); col = mix(col, vec3(0.040, 0.036, 0.030), 0.75 * smoothstep(0.47, 0.64, run.g * 0.45 + thin.r * 0.3 + b.g * 0.25)); }          // (the red below: faded, scraped, grown over; never one flat red: round 19)
             col = mix(col, vec3(0.135, 0.058, 0.027) * (0.7 + 0.6 * thin.g), 0.72 * weep); col = mix(col, vec3(0.045, 0.042, 0.026), 0.55 * low);
             col = mix(col, vec3(0.42, 0.42, 0.40), 0.20 * smoothstep(0.5, 0.75, thin.b) * low);          // (salt)
             float s = max(seam(near0(on.x, 11.0), 0.07, px), seam(near0(y, 2.7), 0.06, px)); col *= 1.0 - 0.28 * s;
@@ -111,10 +123,12 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           } else {      // painted steel: chipped, streaked with rain, dusty toward the ground
             vec4 run = texture2D(uGrit, vec2(on.x * 0.29, flat0 ? on.y * 0.1 : y * 0.028)); float olive = step(vPaint.r * 1.02, vPaint.g) * step(vPaint.b * 1.2, vPaint.g), patch0 = smoothstep(0.48, 0.52, texture2D(uGrit, vBody.xz * 0.045 + vec2(y * 0.05, 0.2)).r);
             col = mix(col, vec3(0.145, 0.125, 0.075), olive * patch0 * 0.8); col *= 0.74 + 0.50 * a.r; col *= 1.0 - 0.38 * smoothstep(0.5, 0.75, run.g); float chip = smoothstep(0.62, 0.71, b.r * 0.62 + run.r * 0.42) * smoothstep(0.03, 0.07, vPaint.g); col = mix(col, vec3(0.12, 0.06, 0.034), chip * 0.55);
+            if (uShip > 0.5 && !flat0 && px < 0.32 && vPaint.g > 0.03) { vec2 fit = fittings(vec2(on.x, y - 8.3), sign(vBody.x) + n.z * 5.0, 3.1, px) * (1.0 - smoothstep(0.14, 0.32, px)); col *= 1.0 + 0.30 * fit.x - 0.60 * fit.y * (1.0 - fit.x); }
             col *= 1.0 - 0.3 * max(seam(near0(on.x, 2.4), 0.03, px), seam(near0(on.y, 1.9), 0.03, px)) * fine; col = mix(col, vec3(0.40, 0.42, 0.44) * (0.75 + 0.4 * run.r), snowy * smoothstep(0.40, 0.52, a.g * 0.5 + b.r * 0.35 + 0.10 + 0.15 * n.y) * smoothstep(0.02, 0.05, vPaint.g)); sheen = -0.12 * run.r; swells = fine * 0.008 * cos(on.x * 2.6) * cos(on.y * 3.3);
           }
           col *= vNook.x;
           // burnt: black where the fire is and up from there, paint gone brown at its edge
+          if (uShip > 0.5 && vFarWorld.y < 1.6) col = mix(col, vec3(0.40, 0.44, 0.45), min(0.8, 0.15 + 1.4 * smoothstep(0.40, 0.62, a.g)) * (1.0 - smoothstep(0.1, 0.25 + 1.3 * b.r * a.r + px, vFarWorld.y - 0.7 * b.g)));          // (the wash against her, wherever the sea meets her)
           if (vHurt.x > 0.01 && uShip > 0.5) { float d = length((vBody - vec3(0.0, 9.0, 6.0)) * vec3(0.4, y > 9.0 ? 0.28 : 0.9, 0.045)) + (a.r - 0.5) * 5.4 + (b.g - 0.5) * 2.2, k = 1.0 - smoothstep(vHurt.x * 4.4 - 1.5, vHurt.x * 4.4, d); col = mix(col * mix(vec3(1.0), vec3(0.72, 0.58, 0.46), smoothstep(0.0, 0.4, k)), vec3(0.012, 0.011, 0.010), smoothstep(0.25, 0.9, k)); glass *= 1.0 - k; sheen = mix(sheen, 0.15, k); }
           // a site that has burnt: blackest in the middle, thrown outward in streaks, pale ash on top of it; the net gone but for rags
           if (vHurt.x > 0.01 && uShip < 0.5) {

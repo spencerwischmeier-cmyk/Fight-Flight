@@ -618,7 +618,7 @@ Everything here is worked out in the shader from the game's own noise (`world.no
   break) and an engine (`ENGINE`, made by `engine()`; nobody sees it until it flies out). A fin that has not come off rides on the tail. `S.has[part]` says which a kind has. A `dive` or a `roll` near the player loses its fin or an engine at once (`start`).
   `aTear` is how far a corner is from where its part tears off (metres; -1 the hollow inside, -2 bent strips at the rim); `TEAR` eats the edge away, blackens it, makes it glow and draws frames on the inside. The bottom row of a part's matrix (`elements[3]`) switches all that on.
   Where a wing has gone its stump stays on the body: the wing's root drawn once more as part of the tail (`aTear` below -9), seen only when that wing is off (`elements[7]` and `[11]` of the tail's matrix).
-  Friends and named aces (`cutCraft`) have the torn edges, plates laid on from above (`PLATES`), and no fin, engine or stump of their own. The small pieces (`bits`) are bent, torn plates (`scrapGeometry`), not slabs.
+  Friends and named aces: `cutCraft`, see round 19. The small pieces (`bits`) are bent, torn plates (`scrapGeometry`), not slabs.
 - **Small ships** (`src/ships.js`): `aHurt` is four numbers an instance: how burnt + 2 x (200 + the mast's lean in hundredths), how far she has broken, and her last two hits (`struckAt`). `breaks(e)`: half of them break in two at `BACK` (`ships-shape.js`: a station of the hull stands
   there, and two torn ends that nobody sees before), the others go down by the bow, seldom by the stern. It is worked out from `sink` and the signs of `list` and `trim` only, so the replay shows it too (not the hit marks). All the moving is done by `ruin()` in the shader (`foe-worn.js`).
   Which half a face belongs to, and whether it is of the mast, is in the sign and size of `aNook.x`: keep to `openUp` when you change that number.
@@ -646,3 +646,15 @@ Everything here is worked out in the shader from the game's own noise (`world.no
 - **Boxes** (`src/spill.js`): 26 a ship, two ships remembered, 100 seconds; worked out from the clock and `sink`, `list`, `trim`.
 - **Holes in the replay** (`src/foe-marks.js`): written on the tape (`tape.holes`) by `struckAt`'s caller and `Fortress.wound`, shown by `shipThen`, `greatThen`. The cruiser and the submarine are not in the replay at all.
 - Check: `node tools/foeshadetest.node.mjs`, `foemarkstest.node.mjs`. Staged: `node tools/foedies.mjs shots/x.png 'fly-Tinder:0.6:far,fly-fighter:1:turn,fly-heavy:0.3:side'`; the same words for `foereal.chrome.mjs`.
+
+## Round 19: aces' wrecks, the great ones in the replay, jammer and helicopters
+
+- **Wrecks of friends and named aces** (`cutCraft`, `src/ends.js`) wear the paint, the glass and the coat of the whole one: `friendMaterial` itself with the tear laid over it (`_paint`; one shader more in place of the old one, `far-hulk-friend`), the coat sent an
+  instance at a time (`coatOn`, `src/friend-shape.js`). Cut twice: the far-off shape as soon as an aircraft is expected (`expect`), the close one (2,500 triangles, 3,600 to 4,900 cut) once `FriendMids` has made it, a little a frame (`_finer`), and never while one of that kind is broken.
+  A wing is everything that touches from its tip inward (these wings are many pieces); a fin is the lowest cut at which something thin stands by itself behind the break (`finOf`; flying wings and those whose fins stand on the wing have none: `FINLESS` in
+  `tools/acewrecktest.node.mjs`); stumps and an engine as the enemy's have. An ace on fire but still whole is drawn close up too. The strip lamps are out on every wreck, the sun is turned into each part's own frame, and what is torn does not mirror the sky (`rawAt`).
+- **The replay** (`src/great-tape.js`): the fortress, the cruiser or the submarine, whichever is there, on one track of the tape (`F`, 14 numbers a look; `FW` says which). `stands` is what has not been shot away. Check: `tools/greattapetest.node.mjs`.
+- **Jammer, heli, lifter**: 4,872, 3,514 and 3,400 triangles close up; saddles, flap housings, bays, masts and hubs, aerials, pods (`lens`, `pod`, `blade`).
+- **Cruiser and submarine**: the foot of the side (`vShip.y < 7`) is faded red, weed, wet and salt, with no ruled line; windows on all three great ones are dark glass by day.
+- **Pictures**: `node tools/foedies.mjs shots/x.png 'hulk-Mortar:0.5:wing,hulk-Pike:0.8@dusk,submarine:0:bow'` (`SHAPES=sf26` before it for aces).
+- **Pipes, ladders, louvres and doors** on the walls of every warship: `FITTINGS` (`src/foe-worn.js`), drawn within 300 m or so only; the wash where the sea meets a hull goes by the height over the sea, so it follows one that heels or goes under.

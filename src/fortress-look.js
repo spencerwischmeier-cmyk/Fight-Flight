@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { PAINT_NORMAL } from './foe-paint.js';
-import { wornMaterial, wear } from './foe-worn.js';
+import { wornMaterial, wear, FITTINGS } from './foe-worn.js';
 import { PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
 import { DECK as FLAT } from './carrier-shape.js';
 
@@ -111,7 +111,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);`)
+      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);\n${FITTINGS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
@@ -150,6 +150,18 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             diffuseColor.rgb *= 0.72 + 0.50 * a.r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.06, 0.94), smoothstep(0.45, 0.6, b.g));
             diffuseColor.rgb = mix(diffuseColor.rgb, ran * (0.7 + 0.6 * e.g), wall * run2 * mix(0.42, 0.62, uSea));
             float spill = smoothstep(0.54, 0.68, a.g * 0.5 + b.r * 0.5) * (1.0 - wall); diffuseColor.rgb = mix(diffuseColor.rgb, ran, 0.42 * spill); weather = wall * run2 * 0.2 - 0.25 * spill - 0.2 * (a.g - 0.5);
+            if (vTag.y > 0.05) { diffuseColor.rgb *= mix(0.10, 1.0, smoothstep(0.2, 1.0, uLights)); weather -= 0.4; }          // (a window by day is dark glass, whatever burns behind it)
+            if (uSea > 0.5 && vShip.y < 7.0) {          // (the foot of her side, where no line is ruled: old red faded in patches, weed and slime as high as the sea comes, wet and shining, salt dried in streaks over it: round 19)
+              float low = vShip.y + (a.r - 0.5) * 2.4 + (e.g - 0.5) * 1.8, line = vShip.y + 0.35 * sin(vShip.z * 0.05) + (b.r - 0.5) * 0.7;
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.060, 0.030, 0.026), vec3(0.165, 0.050, 0.038), b.g * 0.6 + a.g * 0.4) * (0.7 + 0.6 * d.r), wall * (1.0 - smoothstep(1.1, 1.5 + pm, line)) * 0.85);
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.026, 0.034, 0.016), vec3(0.075, 0.058, 0.038), b.g), wall * (1.0 - smoothstep(0.1, 1.9, low)) * 0.7);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.275, 0.26), wall * smoothstep(1.5, 2.6, low) * (1.0 - smoothstep(2.8, 6.2, low)) * smoothstep(0.50, 0.66, e.r * 0.6 + b.r * 0.4) * 0.4);
+              weather -= 0.4 * wall * (1.0 - smoothstep(0.6, 3.2, low));
+            }
+            if (uSea > 0.5 && vFarWorld.y < 2.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.44, 0.45), min(0.8, 0.15 + 1.4 * smoothstep(0.40, 0.62, a.g)) * (1.0 - smoothstep(0.1, 0.35 + 1.5 * b.r * e.r + pm, vFarWorld.y - 0.8 * b.g)));          // (the wash against her, wherever the sea meets her: afloat, heeling, going under)
+            if (wall > 0.5 && pm < 0.45 && vShip.y > (uSea > 0.5 ? 14.8 : 9.6) && (uSea > 0.5 || (vShip.z < 40.0 && abs(vShip.x) < 14.0))) {          // (what hangs on the walls of a warship: runs of pipe, ladders, louvres, lockers, each with its bit of shade: round 19)
+              vec2 fit = fittings(on, vFace.z * 5.0, 4.6, pm) * (1.0 - smoothstep(0.2, 0.45, pm)); diffuseColor.rgb *= 1.0 + 0.30 * fit.x - 0.62 * fit.y * (1.0 - fit.x); weather -= 0.1 * fit.x;
+            }
             // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
             if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;
               vec3 q = (vShip - uWound[i].xyz) / w; vec3 s = uSea > 0.5 ? vec3(q.x, q.y > 0.0 ? q.y * 0.45 : q.y, q.z) : vec3(q.xy, q.z > 0.0 ? q.z * 0.32 : q.z); float rag = (b.r - 0.5) * 1.5 + (g.g - 0.5) * 1.1, soot = 1.0 - smoothstep(0.7, 2.3, length(s) + rag * 0.7 + (e.g - 0.5) * 1.2), d = length(q) + rag, hole = 1.0 - smoothstep(0.62, 0.70 + pm, d), lip = (1.0 - smoothstep(0.75, 1.05 + pm, d)) * (1.0 - hole);
@@ -160,7 +172,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + weather, 0.25, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (uSea < 1.5) ' + PAINT_NORMAL)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;\n        // (at sea what faces down is lit from the water: without it the flare under a deck is a black band)\n        if (uSea > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uHaze * 0.3 * max(0.1 - dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * (uSea > 1.5 ? uLights : uLights * uLights) * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;\n        // (at sea what faces down is lit from the water: without it the flare under a deck is a black band)\n        if (uSea > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uHaze * 0.3 * max(0.1 - dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);')
       .replace('#include <dithering_fragment>', 'if (uSea > 0.5 && vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };
   mat.customProgramCacheKey = () => 'far-fortress';

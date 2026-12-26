@@ -19,7 +19,7 @@ const DARK = [0.015, 0.015, 0.018], METAL = [0.13, 0.125, 0.12, -2], GLASS = [0.
 const PALE = [0.80, 0.80, 0.78];            // bare, worn metal: what a leading edge is rubbed down to
 const PAINT = {
   fighter: { top: [0.47, 0.44, 0.36], bot: [0.64, 0.63, 0.60], radome: [0.29, 0.28, 0.26], trim: [0.36, 0.34, 0.29] },
-  ace: { top: [0.20, 0.045, 0.045], bot: [0.19, 0.19, 0.20], radome: [0.06, 0.06, 0.065], trim: [0.44, 0.055, 0.04] },
+  ace: { top: [0.155, 0.056, 0.052], bot: [0.19, 0.19, 0.20], radome: [0.06, 0.06, 0.065], trim: [0.25, 0.060, 0.045] },
   heavy: { top: [0.25, 0.30, 0.39], bot: [0.50, 0.54, 0.60], radome: [0.16, 0.18, 0.22], trim: [0.20, 0.24, 0.31] },
   drone: { top: [0.60, 0.64, 0.70], bot: [0.76, 0.78, 0.82], radome: [0.20, 0.21, 0.23], trim: [0.42, 0.45, 0.50] },
   jammer: { top: [0.27, 0.33, 0.27], bot: [0.47, 0.51, 0.46], radome: [0.13, 0.14, 0.13], trim: [0.58, 0.55, 0.40], disc: [0.10, 0.11, 0.105] },
@@ -422,6 +422,18 @@ function jammer(far) {
     for (const z of [-6.4, -3.6, 3.2, 5.6]) parts.push(panel([0, z > 0 ? -1.05 : -1.3], -90, [[0, z, z + 1.1, 0.08], [1.15, z + 0.55, z + 1.2, 0.03]], C.trim, C.trim, false));
     for (const z of [-4.6, -1.4, 1.8]) parts.push(panel([0, 1.4], 90, [[0, z, z + 0.9, 0.07], [0.95, z + 0.5, z + 1.0, 0.03]], C.trim, C.trim, false));
   }
+  if (!far) {          // (round 19: the wing grows out of the body, the engines out of the wing; what it listens with under the belly, on its flanks and under the wings; the flaps' housings)
+    parts.push(lens([[-5.6, 1.0, 0.25, 0.3, -0.45], [-3.8, 2.3, 0.46, 0.6, -0.42, 1.9], [-1.2, 2.9, 0.52, 0.62, -0.38, 1.8], [1.0, 2.4, 0.46, 0.55, -0.38, 1.8], [2.9, 1.1, 0.25, 0.35, -0.38]], 16, body, { nose: [0, -0.42, -7.0], tail: [0, -0.35, 4.8] }));
+    parts.push(lens([[-5.0, 0.45, 0.2, 0.3, -1.28], [-3.4, 0.78, 0.2, 0.46, -1.28, 2.6], [1.0, 0.78, 0.2, 0.46, -1.26, 2.6], [2.6, 0.45, 0.2, 0.25, -1.24]], 10, C.radome, { nose: [0, -1.3, -6.0], tail: [0, -1.2, 3.6] }));
+    parts.push(pod(0, 1.55, 3.0, 6.6, 0.32, C.trim, 8, 1.3), blade(0, 1.0, 90, 8.6, 0.5, 0.6, C.trim));
+    const under = (x, d) => -0.35 + (x - 1.2) * 0.07 - d;
+    for (const m of [1, -1]) {
+      parts.push(lens([[-4.4, 0.35, 0.3, 0.25, under(4.3, 0)], [-2.6, 0.66, 0.7, 0.3, under(4.3, 0), 2], [1.0, 0.62, 0.7, 0.3, under(4.3, 0), 2], [2.4, 0.3, 0.4, 0.22, under(4.3, 0)]], 10, body, { x: m * 4.3, nose: [m * 4.3, 0.0, -5.0], tail: [m * 4.3, 0.1, 3.4] }));
+      for (const [x, te, l] of [[3.0, 1.88, 2.2], [6.6, 2.05, 2.0], [9.4, 2.3, 1.7], [12.0, 2.5, 1.4]]) parts.push(pod(m * x, under(x, 0.16), te - l * 0.62, te + l * 0.42, 0.17, C.bot, 6));
+      parts.push(pod(m * 8.1, under(8.1, 0.62), -3.6, 1.5, 0.36, C.radome, 10), small(panel([m * 8.1, under(8.1, 0.36)], 90, [[0, -1.9, 0.5, 0.1], [0.42, -1.6, 0.7, 0.12]], C.bot, C.bot, true)));
+      parts.push(pod(m * 1.36, 0.25, 2.6, 7.4, 0.40, C.radome, 9, 0.6), blade(m * 0.9, 1.05, 60, -6.2, 0.45, 0.4, C.trim));
+    }
+  }
   const tips = [tipOf(wo, 4, W), tipOf(wo, 4, W, -1)];
   for (const t of tips) {
     const Pd = [[t[2] - 2.3, 0.12, 0.12, 0.12, t[1]], [t[2] - 1.5, 0.27, 0.27, 0.27, t[1]], [t[2] + 1.4, 0.27, 0.27, 0.27, t[1]], [t[2] + 2.2, 0.12, 0.12, 0.12, t[1]]];
@@ -558,6 +570,17 @@ function heli(far) {
     parts.push(hull(full([[-0.5, 0.26, 0.2, 0.26, -1.25], [0.3, 0.32, 0.25, 0.3, -1.25]]).map(r => [r[0] - 3.6, ...r.slice(1)]), 10, C.trim, false), hull([[-6.0, 0.05, 0.05, 0.05, -1.36], [-4.0, 0.08, 0.08, 0.08, -1.32]], 6, DARK, true), hull(full([[-5.9, 0.2, 0.2, 0.2, -1.05], [-5.4, 0.26, 0.26, 0.26, -1.05]]), 8, C.radome, false));
     for (const s of [1, -1]) parts.push(hull(full([[-2.0, 0.06, 0.24, 0.24, -1.55], [-1.6, 0.12, 0.36, 0.36, -1.55], [-1.2, 0.06, 0.24, 0.24, -1.55]]), 10, DARK, false, { x: s * 1.0 }), panel([0.5, -0.6], -58, [[0, -1.8, -1.4, 0.14], [1.0, -1.75, -1.45, 0.1]], C.trim, C.trim, false, s));
   }
+  if (!far) {          // (round 19: the deck the engines lie on, the shaft's cover down the tail, bays along its flanks, the mast with its hub and the sight on top, wire cutters, a skid under the fin, two small missiles on each tip)
+    parts.push(lens([[-1.7, 0.45, 0.25, 0.4, 0.85], [-0.6, 1.05, 0.36, 0.5, 0.9, 2.2], [1.4, 1.02, 0.36, 0.5, 0.9, 2.2], [2.8, 0.5, 0.25, 0.4, 0.85]], 12, body, { nose: [0, 0.9, -2.4], tail: [0, 0.95, 4.0] }));
+    parts.push(lens([[2.6, 0.13, 0.12, 0.2, 1.06], [3.4, 0.17, 0.17, 0.2, 0.98], [6.4, 0.14, 0.14, 0.2, 0.94], [7.6, 0.10, 0.10, 0.2, 1.02]], 7, C.trim, { nose: [0, 1.1, 2.1], tail: [0, 1.05, 8.3] }));
+    parts.push(small(panel([0, 1.6], 90, [[0, -0.14, 0.34, 0.26], [0.62, -0.02, 0.22, 0.2]], DARK, DARK, true)), pod(0, 2.06, -0.46, 0.66, 0.15, DARK, 8, 2.2), pod(0, 2.42, -0.24, 0.44, 0.25, C.radome, 9, 1.1));
+    parts.push(blade(0, 1.18, 90, -2.0, 0.42, 0.24, C.trim), blade(0, -1.02, -90, -5.0, 0.3, 0.22, C.trim), blade(0, 0.62, -90, 8.7, 0.62, 0.4, C.trim), blade(0, -0.62, -90, 3.6, 0.32, 0.4, C.trim));
+    for (const m of [1, -1]) {
+      parts.push(pod(m * 0.68, -0.58, -4.4, 1.9, 0.30, C.bot, 9, 0.7), pod(m * 0.42, 0.55, 3.0, 4.6, 0.14, C.trim, 6));
+      for (const y of [-0.32, -0.56]) parts.push(pod(m * 3.0, y, -1.05, 0.72, 0.075, METAL_GREY, 6));
+      parts.push(small(panel([m * 2.86, -0.6], 90, [[0, -0.45, 0.35, 0.1], [0.36, -0.45, 0.35, 0.1]], C.trim, C.trim, true)));
+    }
+  }
   return { parts, scale: 1, anchors: { nozzles: [vec([0.95, 1.2, 2.6]), vec([-0.95, 1.2, 2.6])], nozzleRadius: 0.16, wingtips: [vec([2.9, -0.45, 0.2]), vec([-2.9, -0.45, 0.2])], finTop: vec([0, 3.1, 10.2]), rockets: [[1.9, -0.7, -1.4], [-1.9, -0.7, -1.4]], gun: [0, -1.36, -6.0] } };
 }
 // The fat one, a carrier: a deep belly with a ramp, and two rotors side by side out on braced arms, an engine under each.
@@ -575,6 +598,17 @@ function lifter(far) {
     parts.push(panel([0.4, 1.5], 62, [[0, 7.6, 10.8, 0.4], [3.9, 9.4, 11.4, 0.2]], C.top, C.bot, far, s));
     if (!far) { for (const z of [-5.4, 2.6]) parts.push(panel([1.5, -1.45], -90, [[0, z - 0.12, z + 0.12, 0.12], [0.62, z - 0.1, z + 0.1, 0.1]], C.trim, C.trim, true, s), hull(full([[z - 0.6, 0.1, 0.3, 0.3, -2.05], [z, 0.2, 0.55, 0.55, -2.05], [z + 0.6, 0.1, 0.3, 0.3, -2.05]]), 10, DARK, false, { x: s * 1.55 }));
       for (let k = 0; k < 5; k++) parts.push(hull(full([[-3.6 + k * 1.5, 0.2, 0.24, 0.24, 0.35], [-3.0 + k * 1.5, 0.2, 0.24, 0.24, 0.35]]), 8, C.glass, true, { x: s * 1.63 })); }
+  }
+  if (!far) {          // (round 19: the arms grow out of its back, the wheels hang from bays on its flanks, masts and hubs under the rotors, a filling probe, the ball it sees with, strakes by the ramp)
+    parts.push(lens([[-3.0, 1.0, 0.25, 0.5, 1.45], [-1.6, 2.2, 0.48, 0.6, 1.42, 2], [0.4, 2.5, 0.5, 0.6, 1.42, 1.9], [2.0, 1.9, 0.42, 0.5, 1.42, 1.9], [3.6, 0.8, 0.25, 0.4, 1.45]], 14, body, { nose: [0, 1.6, -4.2], tail: [0, 1.6, 5.2] }));
+    parts.push(pod(0, 1.98, 1.9, 4.8, 0.26, C.trim, 8, 1.3), pod(0, -1.32, -8.35, -7.2, 0.3, C.radome, 9), blade(0, 1.72, 90, -4.0, 0.5, 0.6, C.trim), blade(0, 1.72, 90, 5.4, 0.45, 0.5, C.trim), blade(0, -1.66, -90, -3.4, 0.4, 0.5, C.trim));
+    parts.push(small(hull(full([[-9.3, 0.045, 0.045, 0.045, -0.3], [-8.7, 0.06, 0.06, 0.06, -0.3], [-6.4, 0.085, 0.085, 0.085, -0.2]]), 6, METAL_GREY, true, { x: 0.95 })));
+    for (const m of [1, -1]) {
+      for (const [z0, z1] of [[-6.6, -4.0], [0.6, 5.0]]) parts.push(pod(m * 1.62, -1.32, z0, z1, 0.52, body, 10, 0.85));
+      parts.push(small(panel([m * 8.3, 2.7], 90, [[0, -0.3, 0.3, 0.34], [0.72, -0.16, 0.16, 0.24]], DARK, DARK, true)), pod(m * 8.3, 3.48, -0.62, 0.62, 0.17, DARK, 8, 2));
+      parts.push(lens([[-1.4, 0.5, 0.3, 0.3, 1.72], [-0.6, 1.25, 0.42, 0.4, 1.72, 2], [0.7, 1.25, 0.42, 0.4, 1.72, 2], [1.5, 0.5, 0.3, 0.3, 1.72]], 10, body, { x: m * 7.7, nose: [m * 7.8, 1.72, -2.1], tail: [m * 7.8, 1.72, 2.2] }));
+      parts.push(small(panel([0.72, -0.55], -62, [[0, 5.0, 7.3, 0.1], [0.42, 6.0, 7.5, 0.05]], C.top, C.top, true, m)), pod(m * 1.2, 1.25, 6.4, 8.6, 0.2, C.trim, 7));
+    }
   }
   return { parts, scale: 1, anchors: { nozzles: [vec([8.3, 1.8, 3.0]), vec([-8.3, 1.8, 3.0])], nozzleRadius: 0.22, wingtips: [vec([9.2, 1.7, 0]), vec([-9.2, 1.7, 0])], finTop: vec([0, 4.6, 11.0]) } };
 }

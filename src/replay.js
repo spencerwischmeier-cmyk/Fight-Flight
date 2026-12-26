@@ -16,7 +16,7 @@ import { wheelSmoke, tyreTrail, lookFrom } from './landing.js';
 import { deckWay, besideWires, aboard, OFFICERS } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
-import { shipThen, greatThen } from './foe-marks.js';          // foes: (holes, where and when they were struck)
+import { shipThen, greatThen as holesThen } from './foe-marks.js'; import { greatThen, noGreat } from './great-tape.js';          // foes: (holes, where and when they were struck)
 
 const DEG = Math.PI / 180, IQ = 1 / 32767;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -134,7 +134,7 @@ export class Reel {
     for (const p of C.parts) p.alive = false;
     for (const R of [C.ribbons, C.trails]) for (const r of R.items) { r.open = false; r.len = 0; }
     for (const t of C.tracers.items) t.alive = false;
-    C._sweep(); C.playerWreck = null; C.gunT = null; C.fortress.phase = 'none';
+    C._sweep(); C.playerWreck = null; C.gunT = null; noGreat(this.o.combat);
     for (const j of this.jets) j.kind = -1;
     this.gone.fill(-1);
   }
@@ -213,7 +213,7 @@ export class Reel {
     const C = this.o.combat, dt = this.dt;
     C.now += dt;
     this._events(); this._tyres(dt);
-    this._jets(dt); this._missiles(); this._surface(dt); this._fort(); this._boat();
+    this._jets(dt); this._missiles(); this._surface(dt); this._fort(dt); this._boat();
     this._guns(dt); this._rounds(); this._beam(dt); this._crews(); this._course();
     C.tracers.update(dt); C._debris(dt); C._particles(dt); C.chutes?.update(C, dt);
     if (this.jumped && !this.snap) { this.jumped = false; this._clearTrails(); this.moment = null; this.until = this.t; }
@@ -416,17 +416,7 @@ export class Reel {
       e.fwd.set(-Math.sin(e.heading), 0, -Math.cos(e.heading)); e.vel.copy(e.fwd).multiplyScalar(e.speed); if (!e.site) shipThen(T, e, FOES + s, this.t);          // foes
     }
   }
-  _fort() {
-    const T = this.tape, F = this.o.combat.fortress, G = T.F, a = this.i1 * FF, b = this.i2 * FF, phase = G[a + 6];
-    if (!F) return;
-    if (!phase) { if (F.phase !== 'none') { F.phase = 'none'; for (const e of F.slots) e.alive = false; } return; }
-    const v = G[b + 6] ? this.u : 0, at = k => G[a + k] + (G[b + k] - G[a + k]) * v;
-    F.phase = phase === 1 ? 'armoured' : phase === 2 ? 'open' : 'falling';
-    F.pos.set(at(0), at(1), at(2)).add(this.base); F.pitch = at(3); F.heading = G[a + 4] + Math.atan2(Math.sin(G[b + 4] - G[a + 4]), Math.cos(G[b + 4] - G[a + 4])) * v; F.bank = at(5); F.fallT = at(7); F.open = at(9);
-    F._place(); F.route.length = 0; greatThen(T, F, this.t);          // foes
-    const life = F.look?.life?.value;
-    for (let s = 0; s < F.slots.length; s++) { const e = F.slots[s], on = !!(Math.floor(G[a + 8] / 2 ** s) & 1); e.alive = on; e.hp = e.maxHp = 1; if (life && s < life.length) life[s] = on || s === F.slots.length - 1 ? 1 : 0; F._ride(e); }
-  }
+  _fort(dt) { const T = this.tape; greatThen(this.o.combat, T, this.i1, this.i2, this.u, dt, this.base, this.lens); if (this.greatIs = T.F[this.i1 * FF + 6] ? [this.o.combat.fortress, this.o.combat.cruiser, this.o.combat.submarine][T.FW[this.i1]] : null) holesThen(T, this.greatIs, this.t); }          // foes: (great-tape.js)
   // the player's gun: rounds along the nose, or at whatever it was laid on
   _guns(dt) {
     const C = this.o.combat, P = C.player;

@@ -232,6 +232,11 @@ export function marksOf(model) {
 // (for the aces' second colour: half its wing, where its nose and tail are, and where a fin's cap begins)
 export function spanOf(model, geo) { const P = geo.attributes.position; let x = 0; for (let i = 0; i < P.count; i++) x = Math.max(x, P.getX(i)); return [x, model.paint?.NOSE_Z ?? -10, model.paint?.TAIL_Z ?? 8.5, Math.min(marksOf(model).tip, 6)]; }
 
+// (a named ace's second colour, src/foe-coats.js: sent only when it is not there already)
+export function coatOn(T, A, i) {
+  const c = T?.coat, a = A.aCoat.array, w = c ? c[3] : 0; if (a[i * 4 + 3] === w && (!w || a[i * 4] === Math.fround(c[0]))) return;
+  for (let k = 0; k < 4; k++) a[i * 4 + k] = c ? c[k] : 0; for (let k = 0; k < 3; k++) A.aCoatNose.array[i * 3 + k] = c ? T.nose[k] : 0; A.aCoat.needsUpdate = A.aCoatNose.needsUpdate = true;
+}
 const _q = new THREE.Quaternion();
 export class FriendMids {
   constructor(combat, far, max) {
@@ -241,7 +246,7 @@ export class FriendMids {
     this.first = this._mesh(g, [4, 2, 0.6], 99);
   }
   _mesh(geo, mark, tip, head = null, casters = geo.userData.casters, span = null) {
-    const n = this.max, m = new THREE.InstancedMesh(geo, friendMaterial(this.far, mark, tip, scarOf(geo, ...mark), head, this.C.world?.noise, casters, span), n);
+    const n = this.max, args = [mark, tip, scarOf(geo, ...mark), head, this.C.world?.noise, casters, span], m = new THREE.InstancedMesh(geo, friendMaterial(this.far, ...args), n); m.args = args;          // (and its wreck's: src/ends.js)
     geo.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aCoat', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aCoatNose', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0; m.frustumCulled = false; m.visible = false; this.C.jetMeshes.push(m); this.C.jet.scene.add(m);
@@ -251,8 +256,8 @@ export class FriendMids {
   mesh(f, id, eye) {
     const d = f.pos.distanceTo(eye), K = this.kinds[id];
     if (!K) { if (d < ASK && K !== null && !this.job && id) this._begin(id); return null; }
-    if (!K.mesh || d > (f.craft && f.tint?.coat ? 950 : MID) || !f.alive) return null;          // (a named ace shows his colours from further off: there are never more than two)
-    this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count); this._coat(f.craft ? f.tint : null, K.mesh.geometry.attributes, K.mesh.count); ROUND.value = (this.C.now * 17) % (2 * Math.PI);
+    if (!K.mesh || d > (f.craft && f.tint?.coat ? 950 : MID) || !(f.alive || f.fall > 0)) return null;          // (a named ace shows his colours from further off: there are never more than two)
+    this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count); coatOn(f.craft ? f.tint : null, K.mesh.geometry.attributes, K.mesh.count); ROUND.value = (this.C.now * 17) % (2 * Math.PI);
     return K.mesh;
   }
   // The unarmed transport of a convoy (`spawnFriends(n, { aircraft: 'transport' })`): a shape made for it, so there is
@@ -282,11 +287,6 @@ export class FriendMids {
     } catch (err) {
       this.kinds[J.id] = null; this.job = null;          // (it keeps its far-off shape)
     }
-  }
-  // (a named ace's second colour, src/foe-coats.js: sent only when it is not there already)
-  _coat(T, A, i) {
-    const c = T?.coat, a = A.aCoat.array, w = c ? c[3] : 0; if (a[i * 4 + 3] === w && (!w || a[i * 4] === Math.fround(c[0]))) return;
-    for (let k = 0; k < 4; k++) a[i * 4 + k] = c ? c[k] : 0; for (let k = 0; k < 3; k++) A.aCoatNose.array[i * 3 + k] = c ? T.nose[k] : 0; A.aCoat.needsUpdate = A.aCoatNose.needsUpdate = true;
   }
   // What its surfaces are doing: read from how it is turning, as its pilot's stick would have made it turn
   _answer(f, A, i) {
