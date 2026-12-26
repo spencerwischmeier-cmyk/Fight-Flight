@@ -819,7 +819,7 @@ export class Combat {
     for (const f of this.friends) { if (!f.alive) continue; const d = f.pos.distanceToSquared(pos); if (d < bd) { bd = d; best = f; } }
     return best;
   }
-  _after(f) { let n = 0; for (const m of this.missiles) if (m.alive && m.target === f) n++; return n; }          // missiles after a friend
+  _after(f) { let n = 0; const M = this.missiles; for (let i = 0; i < M.length; i++) if (M[i].alive && M[i].target === f) n++; return n; }          // missiles after a friend
 
   // A friend for one step: it flies as an enemy jet does (_fly: bank, pull, burner; _wear: smoke when hit), picks
   // its own target, and fires real missiles and its gun at it. Hit hard, it leaves for home.
@@ -830,7 +830,7 @@ export class Combat {
     f.dist = f.pos.distanceTo(P.pos);
     // is one of the enemy's missiles coming for it? Flares, and a break across its path
     let threat = null, td = 1e9;
-    for (const m of this.missiles) {
+    for (let i = 0, M = this.missiles; i < M.length; i++) { const m = M[i];
       if (!m.alive || m.target !== f) continue;
       const d = m.pos.distanceTo(f.pos);
       if (d < td) { td = d; threat = m; }
