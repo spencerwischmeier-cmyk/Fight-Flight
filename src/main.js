@@ -307,12 +307,12 @@ function warmUp() {
 
 // What comes into the scene behind the title or a briefing (a friend's shape, the cruiser, the parked aircraft) used to be warmed as the flight began: its shaders in the first
 // frame of it, one after another. Now the same is done there and then, once whatever is being built is finished and has stood for two seconds; the flight then finds nothing left to do.
-let recount = 60, counted = -1;
+let recount = 60, counted = -1, rewarmed = 0;
 function warmAgain() {
   if (--recount > 0 || replay?.on) return; recount = 60;
   if (ahead.jobs.length || jet.job || jet.studio || game.hangar?.isOpen || !allHere) { counted = -1; return; }
   let n = 0; jet.scene.traverse(() => { n++; });
-  if (n !== warmedN && n === counted) { warmSoon = 2; recount = 600; counted = -1; } else counted = n;
+  if (n > warmedN && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
 }
 
 // Changing the picture's size wipes it, so a change asked for mid-frame waits for the start of the next
@@ -803,7 +803,7 @@ function begin(opts = {}) {
   rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
   world.reset = true;
   long.top.length = 0; long.flightAt = performance.now() + 400;      // (?perf=1: the long frames of this flight, not of the take-off itself)
-  warmSoon = 1;                              // everything this flight can show is built before its first frame is seen
+  warmSoon = 1; rewarmed = 0;                // everything this flight can show is built before its first frame is seen
   sound.setScene('fight');
   shell.keepAwake(true);
   if (shell.wantsFullscreenOnStart) shell.enterFullscreen();

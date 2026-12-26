@@ -7,7 +7,7 @@ const LOOK = 45, IN_FLIGHT = 300;
 export class SendAhead {
   constructor(renderer, scene) { this.renderer = renderer; this.scene = scene; this.list = []; this.wait = 0; this.sent = 0; this.longest = 0; }
   late(t) {
-    if (!t?.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0)) return false;
+    if (!t?.isTexture || t.isRenderTargetTexture || t.isDepthTexture || t.isVideoTexture || !(t.version > 0)) return false;
     const im = Array.isArray(t.image) ? t.image[0] : t.image; if (!im || im.complete === false || !((im.width ?? im.videoWidth) > 0)) return false;
     return this.renderer.properties.get(t).__version !== t.version;
   }
