@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { tiles, sawFrame, slats, diamond } from './sv21-parts.js';
+import { tiles, sawFrame, slats, diamond, plateau } from './sv21-parts.js';
 
 const { DEG, lerp, clamp } = K, { ramp } = F;
 const SWEEP = Math.tan(52 * DEG);
@@ -206,6 +206,8 @@ export function* steps({ far = false } = {}) {
     for (const s of [1, -1]) {
       // warm air leaves through slanted slats on the cowl's shoulders, cool air through a smaller patch ahead of them
       for (const [x0, x1, z, n, gap] of [[0.34, 0.62, 2.35, 7, 0.105], [0.30, 0.50, 0.55, 4, 0.085]]) { const g = slats({ x0: s * x0, x1: s * x1, z, n, gap, sweep: SWEEP, y: topY, rim: F.up }); dark.push(...g.dark); skin.push(...g.skin); }
+      // doors that stand a hair proud: two that blow in behind the lip, an equipment door on each cheek, two underneath and the engine's
+      for (const [x0, x1, z0, z1, teeth, under] of [[0.09, 0.50, -1.0, -0.2, 2], [0.80, 1.0, -4.95, -4.2, 1], [0.16, 0.62, -3.75, -2.75, 2, 1], [0.17, 0.80, 4.55, 5.75, 3, 1]]) if (!K.GRADE.plain) skin.push(plateau({ x0: s * x0, x1: s * x1, z0, z1, teeth, sweep: SWEEP, y: under ? BODY.bottomY : topY, up: under ? -1 : 1, proud: 0.009, uv: under ? F.down : F.up }));
       // flush air-data ports on the nose instead of tubes standing out of it
       for (const [x, z] of [[0.13, -7.25], [0.30, -6.85]]) dark.push(diamond({ x: s * x, z, half: 0.02, sweep: 1, y: BODY.topY, uv: K.DARK_UV }));
     }

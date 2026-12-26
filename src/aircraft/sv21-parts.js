@@ -64,3 +64,10 @@ export const diamond = ({ x, z, half, sweep, y, up = 1, lift = 0.006, uv }) => {
   const p = (dx, dz) => [x + dx, y(z + dz, x + dx) + up * lift, z + dz], l = half * sweep;
   return K.surface([[p(0, -l), p(half / 2, -l / 2), p(half, 0)], [p(-half / 2, -l / 2), p(0, 0), p(half / 2, l / 2)], [p(-half, 0), p(-half / 2, l / 2), p(0, l)]], uv, [0, up, 0]);
 };
+
+// A door or a blanket of soft covering that stands a few millimetres proud of the skin: long sides along the flow, both ends
+// saw-toothed (`teeth` of them from x0 to x1), its rim catching the light. `y(z, x)` is the skin, up -1 underneath.
+export function plateau({ x0, x1, z0, z1, teeth = 2, sweep, y, up = 1, proud = 0.008, uv }) {
+  const n = teeth * 2, w = Math.abs(x1 - x0) / n, end = i => (i & 1 ? 0 : w * sweep), rows = [0, 0.33, 0.67, 1].map(t => Array.from({ length: n + 1 }, (_, i) => { const x = lerp(x0, x1, i / n), z = lerp(z0 + end(i), z1 - end(i), t); return [x, y(z, x) + up * proud, z]; }));
+  return K.slab(rows, 0.016, uv, [0, up, 0]);
+}
