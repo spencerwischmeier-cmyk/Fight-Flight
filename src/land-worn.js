@@ -1,7 +1,7 @@
 // What rain and rivers have made of the land. All of it is worked out once on the build machine (tools/bakeland.mjs), so a phone pays for nothing but
 // the reading. Two things come of it:
 //   the heights of Harrow's grid, every 30 m where the shape in island-shape.js has 60 (land-worn-data.js, laid over the shape by `wear`);
-//   a picture for each larger island (art/land-*.webp, `LandPictures`), which the land's shader reads once a pixel: r, g the slope of the ground
+//   a picture for each larger island (art/worn-*.webp, `LandPictures`), which the land's shader reads once a pixel: r, g the slope of the ground
 //   as it is every 9 to 15 metres, b hollow or spur (0 the bed of a stream, 1 the back of a ridge), a how much of the sky the ground there sees.
 import * as THREE from 'three';
 import { WORN } from './land-worn-data.js';
@@ -36,7 +36,7 @@ export function wear(isl) {
 }
 
 export const PICTURES = { Harrow: 768, Stonewake: 448, 'Kiln Head': 384, Cleftmoor: 640, Hoarfell: 640 };      // texels along a side
-const fileOf = name => `art/land-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;
+const fileOf = name => `art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;
 // (the four are laid side by side in one grey picture, two by two: a photograph's way of packing keeps grey sharp and blurs colour)
 export function unpack(grey, n, stride = 1) {
   const out = new Uint8Array(n * n * 4), w = n * 2;
@@ -92,7 +92,7 @@ export const WORN_LEAN = /* glsl */`
   }
   float spur = (worn.b - 0.50196) * 2.0;     // -1 where water runs, 1 on the back of a ridge
 `;
-// Rock (art/cliff.webp, made by tools/bakerock.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
+// Rock (art/rock.webp, made by tools/bakerock.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
 // itself. r how it leans along the face, g how it leans up it, b light and dark, a ledges. Laid 380 metres across from anywhere, 61 from nearer and 9.7 from
 // close by, along whichever way the face runs. X, Y: the two level directions, DX, DY: the same as arrows in the world; facing: the face's own, in them
 export const ROCK_PARS = /* glsl */`

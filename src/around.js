@@ -530,7 +530,7 @@ export class Around {
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
     const im = new Image(); im.onerror = () => {};
     im.onload = () => { try { const c = document.createElement('canvas'), N = 512, w = N * 2; c.width = c.height = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, w); this.cliff(unpack(x.getImageData(0, 0, w, w).data, N, 4), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
-    im.src = 'art/cliff.webp';
+    im.src = 'art/rock.webp';
   }
   cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); this.u.uCliff.value = tex(d, N, N, THREE.RGBAFormat, true); }
   // the hills' shadow on every tree: `lit` is the island's own (a new sky, or the hour moving)

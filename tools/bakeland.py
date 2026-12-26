@@ -154,7 +154,7 @@ for I in json.load(open(DIR + 'list.json')):
     sky = np.clip(1 - 1.25 * hidden / 12, 0.15, 1)
     raw1 = (lambda f: (lambda a, b: np.clip((-b * -0.5 + 0.75 + a * 0.45) / np.sqrt(1 + a * a + b * b), 0, 1))(*np.gradient(f, cell)))(spline); Image.fromarray(np.where(spline > 0, 40 + 215 * raw1, 20).astype(np.uint8)).save(f"/tmp/bakeland/{I['file']}-was.png")
     sheet = np.block([[comp(gx), comp(gz)], [128 + 127 * hollow, 255 * sky]]).round().astype(np.uint8)
-    Image.fromarray(sheet, 'L').save(OUT + f"art/land-{I['file']}.webp", quality=80, method=6)
+    Image.fromarray(sheet, 'L').save(OUT + f"art/worn-{I['file']}.webp", quality=80, method=6)
     lamb = np.clip((-gx * -0.5 + 0.75 + gz * 0.45) / np.sqrt(1 + gx * gx + gz * gz), 0, 1) * (0.35 + 0.65 * sky); Image.fromarray(np.where(fine > 0, 40 + 215 * lamb, 20).astype(np.uint8)).save(f"/tmp/bakeland/{I['file']}.png")
 if worn:
     import re

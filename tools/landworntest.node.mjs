@@ -25,7 +25,7 @@ let more = 0, less = 0; for (let x = 31400; x < 41000; x += 40) for (let z = 236
 let peak = 0; for (const v of B.big.h) peak = Math.max(peak, v); check(peak > 1330 && peak <= 1385, `the summit is ${peak.toFixed(0)} m`);
 check(countTriangles(B.big, 2) < countTriangles(A.big, 1) * 1.05, `drawn from every other point it has ${countTriangles(B.big, 2)} triangles, before ${countTriangles(A.big, 1)}`);
 let steep = 0; for (let j = 0; j < 320; j++) for (let i = 0; i < 320; i++) steep = Math.max(steep, Math.abs(B.big.h[j * 321 + i] - B.big.h[j * 321 + i + 1])); check(steep < 130, `no step in the ground higher than ${steep.toFixed(0)} m in 30`);
-for (const [name, n] of Object.entries(PICTURES)) { const f = new URL(`../art/land-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url), b = existsSync(f) && readFileSync(f); check(b && (b.readUInt16LE(26) & 16383) === n * 2, `the picture of ${name}, ${n} squared (${b ? (b.length / 1024).toFixed(0) : 0} KB)`); }
+for (const [name, n] of Object.entries(PICTURES)) { const f = new URL(`../art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url), b = existsSync(f) && readFileSync(f); check(b && (b.readUInt16LE(26) & 16383) === n * 2, `the picture of ${name}, ${n} squared (${b ? (b.length / 1024).toFixed(0) : 0} KB)`); }
 const u = unpack(Uint8Array.from({ length: 16 }, (_, i) => i), 2); check([...u].join() === '0,2,8,10,1,3,9,11,4,6,12,14,5,7,13,15', 'four pictures in one are taken apart');
 // the other four: nothing that stands on them, or is stood on them by a mission, has the ground taken from under it; no boat runs aground; the gorge is the gorge
 for (const isl of B.islands) {

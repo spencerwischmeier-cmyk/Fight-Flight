@@ -1,9 +1,10 @@
-"""Makes art/cliff.webp, once, on the build machine: a rock face, square on, as a crag is built (python3 tools/bakerock.py [picture of it]).
+"""Makes art/rock.webp, once, on the build machine: a rock face, square on, as a crag is built (python3 tools/bakerock.py [picture of it]).
 Hard rock breaks along planes: beds that lie nearly level and joints that stand nearly upright, so a face is facets with sharp edges between them, large
 ones and on each of them smaller ones, some set back, with a ledge where a bed sticks out. Four grey pictures of 512 x 512 lie side by side in the file
-(as in art/land-*.webp; src/land-worn.js `unpack`):  r  how the face leans along itself,  g  how it leans up it (both squeezed: 0.5 + slope / 5),
+(as in art/worn-*.webp; src/land-worn.js `unpack`):  r  how the face leans along itself,  g  how it leans up it (both squeezed: 0.5 + slope / 5),
 b  light and dark (each facet's own shade, cracks, lichen; how much sky a spot sees),  a  ledges, where grass and rubble lie.
-It repeats, and is of no one size: the shader lays it 380, 61 and 9.7 metres across.  First row: the foot of the face."""
+It repeats, and is of no one size: the shader lays it 380, 61 and 9.7 metres across.  First row: the foot of the face.
+The grain of the stone comes from a photograph, the second argument (git show 751d8fb:art/cliff.webp > shots/cliff-photo.webp); without it the rock is smoother."""
 import sys, numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter as blur
@@ -58,7 +59,7 @@ big = g(h, 46); sx -= 0.0; ao = sum(w * np.clip((h - g(h, s)) * N / s, -1.2, 0.8
 roof = np.zeros((N, N))
 for d in (3, 6, 11, 19, 32, 52, 84): roof = np.maximum(roof, (np.roll(h, -d, 0) - h) * N / d)
 shut = np.clip(roof, 0, 2.2) / 2.2
-old = np.asarray(Image.open(sys.argv[2] if len(sys.argv) > 2 else 'art/cliff-photo.png').convert('L').resize((N, N)), float)[::-1] if len(sys.argv) > 2 else None
+old = np.asarray(Image.open(sys.argv[2] ).convert('L').resize((N, N)), float)[::-1] if len(sys.argv) > 2 else None
 light = 0.50 + 0.20 * tone + ao - 0.20 * shut - 0.24 * np.clip(crack, 0, 1) + 0.030 * grain + 0.05 * noise(24, 24, 3)
 lichen = np.clip((noise(60, 60, 3) + 0.9 * noise(9, 9, 2) - 0.75) * 2.2, 0, 1); light += 0.10 * lichen * (1 - shut)
 if old is not None:                                                       # (what the photograph knows of the stone's own skin: only its small things, none of its beds)
@@ -67,7 +68,7 @@ ledge = np.clip((-g(sy, 3.5) - 0.55) * 1.5, 0, 1) * np.clip(0.75 + 0.9 * noise(1
 P = [shrink(np.clip(0.50196 + v, 0, 1)) for v in (sx / 5, sy / 5)] + [shrink(np.clip(light - light.mean() + 0.50196, 0, 1)), shrink(ledge)]
 print('slopes', np.abs(sx).mean().round(2), np.abs(sy).mean().round(2), 'up', sy.mean().round(3), 'light', light.std().round(3), 'ledge', ledge.mean().round(3))
 sheet = np.block([[P[0], P[2]], [P[1], P[3]]])                            # (as `unpack` takes it apart: r above g, b above a; rows from the foot up)
-Image.fromarray((sheet * 255 + 0.5).astype(np.uint8)).save('art/cliff.webp', quality=88, method=6)
+Image.fromarray((sheet * 255 + 0.5).astype(np.uint8)).save('art/rock.webp', quality=88, method=6)
 if len(sys.argv) > 1:                                                      # how it looks lit, laid twice beside itself
     nx, ny = -(P[0] - 0.50196) * 5, -(P[1] - 0.50196) * 5; l = 1 / np.sqrt(1 + nx * nx + ny * ny); lit = np.clip(0.55 * nx * l + 0.45 * ny * l + 0.7 * l, 0, None) * 0.75 + 0.35 * (0.5 + 0.5 * ny * l)
     c = np.stack([lit * k * np.clip(0.2 + 1.6 * P[2], 0, 2) for k in (0.55, 0.52, 0.47)], -1); a = P[3][..., None]; c = c * (1 - a) + a * np.array([0.20, 0.24, 0.10]) * (0.5 + lit[..., None])
