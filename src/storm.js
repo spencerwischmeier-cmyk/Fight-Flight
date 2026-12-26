@@ -63,6 +63,7 @@ const WIND = { a: 0.42, v: 16 };                                       // the wa
 
 const RAIN = 700, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
 const CURTAINS = 14, SEEN = 21000;
+const SHOWERS = 4;                                                     // under a fair sky: at most so many of the tallest clouds rain, a long way off
 const WALL = 10, GAP = 1500;                                           // a front's wall of rain (sky-front.js): curtains to it, and metres from one to the next
 
 const RAIN_VERT = /* glsl */`
@@ -126,21 +127,22 @@ void main() {
 }`;
 
 const CURTAIN_VERT = /* glsl */`
-attribute vec4 aAt;              // x, z (the copy nearest the camera), how far it reaches (under 0: a piece of a front's wall, solid until one is almost in it), how solid
+attribute vec4 aAt;              // x, z (the copy nearest the camera), how far it reaches (under 0: a piece of a front's wall, solid until one is almost in it), how solid (and 2 more: snow; 4 more: a shower under a fair sky)
 uniform float uLow;
 varying vec3 vWorld;
 varying vec4 vC;
-varying vec3 vWall;              // is this a piece of a front's wall; how far off it is, in reaches of 6 km; is it snow (aAt.w is 2 more)
+varying vec3 vWall;              // is this a piece of a front's wall; how far off it is, in reaches of 6 km; 1 is snow, 2 a shower under a fair sky
 void main() {
   vec2 to = aAt.xy - cameraPosition.xz;
   float d = max(length(to), 1.0);
   vec2 side = vec2(-to.y, to.x) / d;
   float up = position.y * 0.5 + 0.5;
-  vec3 p = vec3(aAt.x, up * (uLow + 260.0), aAt.y);
-  p.xz += side * position.x * abs(aAt.z) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
-  float snow = step(1.5, aAt.w);
-  vWorld = p; vWall = vec3(step(aAt.z, 0.0), d / 6000.0, snow);
-  vC = vec4(position.x, up, (aAt.w - 2.0 * snow) * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
+  float fair = step(3.5, aAt.w), solid = aAt.w - 4.0 * fair, snow = step(1.5, solid);
+  // (far off it hangs before the deck's last miles, a little higher than the deck's foot: the line the deck ends in goes down into it)
+  vec3 p = vec3(aAt.x, up * (uLow + 260.0 + 0.035 * d * (1.0 - fair)), aAt.y);
+  p.xz += side * position.x * abs(aAt.z) * (aAt.z > 0.0 ? 1.0 + 0.6 * smoothstep(2500.0, 9000.0, d) : 1.0) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
+  vWorld = p; vWall = vec3(step(aAt.z, 0.0), d / 6000.0, fair > 0.5 ? 2.0 : snow);
+  vC = vec4(position.x, up, (solid - 2.0 * snow) * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
   gl_Position = vC.z > 0.004 ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
 }`;
 const CURTAIN_FRAG = /* glsl */`
@@ -167,7 +169,9 @@ void main() {
   vec3 to = vWorld - cameraPosition;
   float dist = length(to);
   vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.46, vWall.x), uLight * mix(0.24, 0.30, vWall.x), smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
-  if (vWall.z > 0.5) { c = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; a *= 0.85; }      // (snow is as pale as the sky it comes out of)
+  // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
+  if (vWall.z > 1.5) { c = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.62, uLight * 0.42, 0.45 * vC.y); a *= 0.35 + 0.55 * vC.y; }
+  else if (vWall.z > 0.5) { c = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; a *= 0.85; }      // (snow is as pale as the sky it comes out of)
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   a *= exp(-uHazeB * dist * thick);
@@ -278,6 +282,8 @@ export class Storm {
     this.night = !!more?.night; this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
     this.grey = !on && !!more?.grey; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     for (const l of this.late) l.at = -1;
+    this.showers = on || this.grey || this.night || !map ? [] : rainPlaces(map).filter(p => (p.x * 0.37 + p.z * 0.61) % 1000 < 550).map(p => ({ ...p, r: p.r * 0.9, d: 0, k: 1, fair: true })); this.rained = -9;
+    if (this.showers.length) this.uLow.value = low;
     if (light) this.uLight.set(light[0], light[1], light[2]);
     if (on) { this.places = rainPlaces(map); this.low = this.uLow.value = low; this.light = light; this.sorted = -9; }
     else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; if (this.grey) { this.low = this.uLow.value = low; this.sorted = -9; } }
@@ -298,7 +304,7 @@ export class Storm {
     this._closeIn(camera.position, time, cold);
     if (!this.on && cold < 0.003 && this.snow < 0.01) {
       if (this.snow) { this.snow = 0; this.u.uSnow.value = 0; this.curtains.visible = false; }
-      if (this.night) this._farStrike(camera.position, time); this._mist(camera.position, time); return;
+      if (this.night) this._farStrike(camera.position, time); this._mist(camera.position, time); this._showers(camera.position, time); return;
     }
     const c = camera.position, first = this.last < 0 || time < this.last, dt = first ? 0 : Math.min(0.1, time - this.last);
     if (first) { this.last = time; this.next = time + 2.5; this.was.copy(c); this.born = -9; this.sorted = -9; }
@@ -408,9 +414,22 @@ export class Storm {
         list.sort((a, b) => a.d - b.d);
       }
     }
-    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.wall ? -p.r : p.r, 0.72 * Math.min(1.2, p.k) + (p.snow ? 2 : 0)); }
+    this._hang(c, list);
+  }
+  _hang(c, list) {
+    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.wall ? -p.r : p.r, 0.80 * Math.min(1.12, p.k) + (p.snow ? 2 : p.fair ? 4 : 0)); }
     this.at.needsUpdate = true;
     this.curtains.geometry.instanceCount = list.length; this.curtains.visible = list.length > 0;
+  }
+
+  // Under a fair sky: grey veils under a few of its tallest clouds, somewhere to fly round or toward. Looked for once in a second and a half; no rain falls on the jet from them.
+  _showers(c, time) {
+    if (!this.showers?.length) return;
+    if (Math.abs(time - this.rained) < 1.5) return;
+    this.rained = time; const list = this.nearby; list.length = 0;
+    for (const p of this.showers) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) list.push(p); }
+    list.sort((a, b) => a.d - b.d); if (list.length > SHOWERS) list.length = SHOWERS;
+    this._hang(c, list);
   }
 
   // Somewhere among the towers within 17 km, 2 km off at the nearest. One in two shows its bolt.
