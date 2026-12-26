@@ -900,7 +900,7 @@ export const uvTail = (z, s, flip, inner) => {
 };
 
 // A closed plate: `grid` is its outer face (rows of points), `thick` how deep it goes along -normal.
-export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRim = null) {
+export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRim = null, open = false) {      // (`open`: without its lower face, which somebody else makes)
   const R = grid.length, C = grid[0].length, under = uvUnder ?? uvFn, rim = uvRim ?? under;
   const low = grid.map(row => row.map(p => [p[0] - normal[0] * thick, p[1] - normal[1] * thick, p[2] - normal[2] * thick]));
   const mid = [0, 0, 0];
@@ -913,7 +913,7 @@ export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRi
     return g;
   };
   const across = r => grid[0].map((_, c) => [r, c]), along = c => grid.map((_, r) => [r, c]);
-  return merge([top, bot, edge(across(0)), edge(across(R - 1)), edge(along(0)), edge(along(C - 1))]);
+  return merge([top, ...(open ? [] : [bot]), edge(across(0)), edge(across(R - 1)), edge(along(0)), edge(along(C - 1))]);
 }
 
 // An air brake: a plate lying on a skin (`skinY(z, x)` is the skin's height; up = 1 on top of the aircraft, -1
@@ -1161,15 +1161,18 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
 // hinge, open }: mount `moving` at hinge.origin and drive it with `gear: open` (a signed angle): its free edge
 // swings down and away from the bay.
 // (shut, its edges lie 4 mm inside the skin: its red rim was a hairline all along the belly)
-export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, open = 80 * DEG, thick = 0.022, lift = 0.012, nx = 2, nz = 4 }) {
+export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, open = 80 * DEG, thick = 0.022, lift = 0.012, nx = 2, nz = 4, lined = false }) {
   const grid = [];
   for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz), row = []; for (let j = 0; j <= nx; j++) { const x = lerp(x0, x1, j / nx), rim = i === 0 || j === 0 || i === nz || j === nx; row.push([x, skinY(x, z) + (rim && lift > 0 ? 0.004 : -lift), z]); } grid.push(row); }
-  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], () => [0.795, 0.975], () => [0.735, 0.975]);      // (pale paint inside and a red rim: patches of the sheet, jet-paint.js)
+  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], () => [0.795, 0.975], () => [0.735, 0.975], lined);      // (pale paint inside and a red rim: patches of the sheet, jet-paint.js)
   const alongZ = edge === 'x0' || edge === 'x1', far = edge === 'x1' || edge === 'z1';
   const o = alongZ ? [far ? x1 : x0, 0, (z0 + z1) / 2] : [(x0 + x1) / 2, 0, far ? z1 : z0];
   o[1] = skinY(o[0], o[2]) - lift;
   moving.translate(-o[0], -o[1], -o[2]);
-  return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
+  // (`lined`: its inner face comes apart, as `lining`, told how far along and how far from the hinge each corner lies, for the undercarriage's paint: aircraft/well-look.js)
+  let lining = null;
+  if (lined) { lining = surface(grid.map(r => r.map(p => [p[0], p[1] + thick, p[2]])), (x, y, z) => { const t = (x - x0) / (x1 - x0), u = (z - z0) / (z1 - z0), a = alongZ ? t : u; return [PIECE.lining + 0.9 * clamp(alongZ ? u : t, 0, 1), clamp(far ? 1 - a : a, 0, 1)]; }, [0, 1, 0]); lining.translate(-o[0], -o[1], -o[2]); }
+  return { moving, lining, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
 }
 
 // What the inside of such a door carries (round 12, the weapon bays' doors): a frame round its edge, ribs across it, a pipe
