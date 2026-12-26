@@ -93,11 +93,12 @@ export class SiteGround {
     this.mesh.name = 'the ground round a site'; this.mesh.frustumCulled = false; this.mesh.renderOrder = -7; this.mesh.visible = false;      // (after the land, before anything that is seen through)
     this.slots = Array.from({ length: MAX_SITES }, () => ({ of: null, key: '', used: false })); this.land = null; this.frames = 0;
   }
-  begin() { for (const s of this.slots) s.used = false; this.made = 0; }
+  begin() { for (let i = 0; i < MAX_SITES; i++) this.slots[i].used = false; this.made = 0; }
+  _of(e) { const S = this.slots; for (let i = 0; i < MAX_SITES; i++) if (S[i].of === e) return i; return -1; }
   // one site for this frame: the one drawn by Outposts.add, with the same things known of it
   add(e) {
     const H = this.height ?? game.scenery?.heightAt; if (!H || !PADS[e.kind]) return;
-    let i = this.slots.findIndex(s => s.of === e); if (i < 0) i = this.slots.findIndex(s => !s.of); if (i < 0) i = this.slots.findIndex(s => !s.used); if (i < 0) return;
+    let i = this._of(e); if (i < 0) i = this.slots.findIndex(s => !s.of); if (i < 0) i = this.slots.findIndex(s => !s.used); if (i < 0) return;
     const s = this.slots[i], x = ((e.pos.x % W) + W) % W, z = ((e.pos.z % W) + W) % W, S = this.U.uAt.value[i], T = this.U.uTurn.value[i];
     if (s.of !== e || Math.abs(s.x - x) > 1 && Math.abs(s.x - x) < W - 1 || Math.abs(s.z - z) > 1 && Math.abs(s.z - z) < W - 1 || s.kind !== e.kind) {
       if (this.made++) return;      // (one a frame)
@@ -108,7 +109,7 @@ export class SiteGround {
   }
   // how much of the sun the hills keep off a site (0 none, 1 all of it): asked along the way to the sun, again only when the sun has moved (combat.js draws them all every frame)
   hill(e, H = this.height ?? game.scenery?.heightAt) {
-    const L = this.U.uSunDir.value, s = this.slots.find(q => q.of === e); if (!s || !H) return 0; const mark = Math.round(L.x * 200) * 1e3 + Math.round(L.z * 200) + L.y; if (s.sun === mark && s.lit === e.base) return s.dark;
+    const L = this.U.uSunDir.value, k = this._of(e), s = k < 0 ? null : this.slots[k]; if (!s || !H) return 0; const mark = Math.round(L.x * 200) * 1e3 + Math.round(L.z * 200) + L.y; if (s.sun === mark && s.lit === e.base) return s.dark;
     s.sun = mark; s.lit = e.base; const h = Math.hypot(L.x, L.z) || 1e-6, rise = Math.max(L.y, 0) / h; let most = -9;
     if (rise < 1.2) for (let t = 45; t < 7000; t *= 1.33) most = Math.max(most, (H(e.pos.x + L.x / h * t, e.pos.z + L.z / h * t) - (e.base + 5 + rise * t)) / (2 + t * 0.012));
     return s.dark = Math.min(1, Math.max(0, 0.5 + most * 0.5));

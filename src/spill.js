@@ -33,20 +33,20 @@ export class Spill {
       const t = now - L.born; if (!L.of || t < 0 || t > LAST) { if (t < 0) L.of = null; continue; }
       const fx = -Math.sin(L.h), fz = -Math.cos(L.h), rx = -fz, rz = fx;          // (her bow, and her right hand)
       for (let i = 0; i < EACH; i++) {
-        const b = L.box[i], c = q => chance(i + L.born % 1 * 50, q), at = L.two ? SINK / 3 + 0.3 + i * 0.16 * (0.6 + c(1)) : 3.5 + i * 0.42 * (0.6 + 0.8 * c(1)); if (t < at) continue;
+        const b = L.box[i], n = i + L.born % 1 * 50, at = L.two ? SINK / 3 + 0.3 + i * 0.16 * (0.6 + chance(n, 1)) : 3.5 + i * 0.42 * (0.6 + 0.8 * chance(n, 1)); if (t < at) continue;
         if (!b.off) {          // it goes: from which bay, how high it stood, which way it slides
-          b.off = true; b.wet = false; const s = L.two ? (c(2) < 0.5 ? -1 : 1) : L.side, z = L.two ? 2 + (c(3) - 0.5) * 34 : (c(3) - 0.5) * 100 - 6, up = Math.max(2, (11.6 + 2.6 * Math.floor(c(4) * 3)) * SHIP_SCALE - (L.down ?? 0));
-          b.x = L.x + (rx * s * 8.4 - fx * z) * SHIP_SCALE; b.z = L.z + (rz * s * 8.4 - fz * z) * SHIP_SCALE; b.y = up; const out = 5 + 6 * c(5), along = (c(6) - 0.5) * 6; b.vx = (L.vx ?? 0) * 0.6 + rx * s * out + fx * along; b.vz = (L.vz ?? 0) * 0.6 + rz * s * out + fz * along; b.vy = L.two ? 4 + 9 * c(7) : 1.5;
+          b.off = true; b.wet = false; const s = L.two ? (chance(n, 2) < 0.5 ? -1 : 1) : L.side, z = L.two ? 2 + (chance(n, 3) - 0.5) * 34 : (chance(n, 3) - 0.5) * 100 - 6, up = Math.max(2, (11.6 + 2.6 * Math.floor(chance(n, 4) * 3)) * SHIP_SCALE - (L.down ?? 0));
+          b.x = L.x + (rx * s * 8.4 - fx * z) * SHIP_SCALE; b.z = L.z + (rz * s * 8.4 - fz * z) * SHIP_SCALE; b.y = up; const out = 5 + 6 * chance(n, 5), along = (chance(n, 6) - 0.5) * 6; b.vx = (L.vx ?? 0) * 0.6 + rx * s * out + fx * along; b.vz = (L.vz ?? 0) * 0.6 + rz * s * out + fz * along; b.vy = L.two ? 4 + 9 * chance(n, 7) : 1.5;
           b.hit = (b.vy + Math.sqrt(b.vy * b.vy + 2 * G * b.y)) / G;
         }
         const u = t - at, air = Math.min(u, b.hit), w = Math.max(0, u - b.hit), easy = 1 - Math.exp(-w * 0.9), far = 1 - Math.exp(-w / 26);
-        if (w > 0 && !b.wet) { b.wet = true; if (live && w < 0.3) { _a.set(b.x + b.vx * b.hit, 2, b.z + b.vz * b.hit); for (let j = 0; j < 2; j++) C._spawn('spout', _a, b.vx * 0.2, 17 + 9 * c(8) - j * 6, b.vz * 0.2, 1.5, 3, 11); C._spawn('foam', _a, b.vx * 0.3, 4, b.vz * 0.3, 1.9, 5, 17); } }
+        if (w > 0 && !b.wet) { b.wet = true; if (live && w < 0.3) { _a.set(b.x + b.vx * b.hit, 2, b.z + b.vz * b.hit); for (let j = 0; j < 2; j++) C._spawn('spout', _a, b.vx * 0.2, 17 + 9 * chance(n, 8) - j * 6, b.vz * 0.2, 1.5, 3, 11); C._spawn('foam', _a, b.vx * 0.3, 4, b.vz * 0.3, 1.9, 5, 17); } }
         // (in the water: down with the plunge, up again, then low and awash; the drift takes each its own way)
-        const float = (-0.35 + 0.75 * c(9)) * SHIP_SCALE, plunge = -5.5 * Math.exp(-w * 0.8) * Math.sin(Math.min(w * 1.7, 6.3)), swell = 0.35 * Math.sin(now * 0.9 + i * 2.1) * easy, full = c(10) < 0.4 ? Math.max(0, w - 22 - 40 * c(11)) * 0.32 : Math.max(0, t - LAST + 9) * 0.6; if (full > 9) continue;
-        const px = b.x + b.vx * (air + 1.1 * easy) + (c(12) - 0.5) * 62 * far, pz = b.z + b.vz * (air + 1.1 * easy) + (c(13) - 0.5) * 62 * far, py = w > 0 ? float + plunge + swell - full : b.y + b.vy * air - 0.5 * G * air * air;
-        const turn = L.h + (c(14) - 0.5) * 1.2 + (c(15) - 0.5) * (0.5 * air + 2.2 * far), roll = (c(16) - 0.5) * 2.6 * air, pitch = (c(17) - 0.5) * 1.5 * air;
-        _q.setFromEuler(_e.set(pitch, turn, roll)); if (w > 0) _q.slerp(_q2.setFromEuler(_e.set((c(18) - 0.5) * 0.36 + 0.03 * Math.sin(now * 0.7 + i) - full * 0.12 * (c(19) - 0.5), turn, Math.round(roll / 1.5708) * 1.5708 + (c(20) - 0.5) * 0.3 + 0.05 * Math.sin(now * 0.8 + i * 1.7))), easy);
-        _m.compose(_p.set(px, py, pz).sub(_off.set(0, MID, 0).multiplyScalar(SHIP_SCALE).applyQuaternion(_q)), _q, _s); M.setMatrixAt(k, _m); const T = TINT[Math.floor(c(21) * TINT.length)]; M.instanceColor.setXYZ(k, T[0], T[1], T[2]); k++;
+        const float = (-0.35 + 0.75 * chance(n, 9)) * SHIP_SCALE, plunge = -5.5 * Math.exp(-w * 0.8) * Math.sin(Math.min(w * 1.7, 6.3)), swell = 0.35 * Math.sin(now * 0.9 + i * 2.1) * easy, full = chance(n, 10) < 0.4 ? Math.max(0, w - 22 - 40 * chance(n, 11)) * 0.32 : Math.max(0, t - LAST + 9) * 0.6; if (full > 9) continue;
+        const px = b.x + b.vx * (air + 1.1 * easy) + (chance(n, 12) - 0.5) * 62 * far, pz = b.z + b.vz * (air + 1.1 * easy) + (chance(n, 13) - 0.5) * 62 * far, py = w > 0 ? float + plunge + swell - full : b.y + b.vy * air - 0.5 * G * air * air;
+        const turn = L.h + (chance(n, 14) - 0.5) * 1.2 + (chance(n, 15) - 0.5) * (0.5 * air + 2.2 * far), roll = (chance(n, 16) - 0.5) * 2.6 * air, pitch = (chance(n, 17) - 0.5) * 1.5 * air;
+        _q.setFromEuler(_e.set(pitch, turn, roll)); if (w > 0) _q.slerp(_q2.setFromEuler(_e.set((chance(n, 18) - 0.5) * 0.36 + 0.03 * Math.sin(now * 0.7 + i) - full * 0.12 * (chance(n, 19) - 0.5), turn, Math.round(roll / 1.5708) * 1.5708 + (chance(n, 20) - 0.5) * 0.3 + 0.05 * Math.sin(now * 0.8 + i * 1.7))), easy);
+        _m.compose(_p.set(px, py, pz).sub(_off.set(0, MID, 0).multiplyScalar(SHIP_SCALE).applyQuaternion(_q)), _q, _s); M.setMatrixAt(k, _m); const T = TINT[Math.floor(chance(n, 21) * TINT.length)]; M.instanceColor.setXYZ(k, T[0], T[1], T[2]); k++;
       }
     }
     M.count = k; M.visible = k > 0 || (this.frames = (this.frames ?? 0) + 1) < 6; if (k) { M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true; }
