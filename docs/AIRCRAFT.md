@@ -234,12 +234,15 @@ corner's `uv`, which their materials do not need, says WHERE it is, and the shad
   triangles, half of the old rounded bar. A pylon swells into the wing over a hand's breadth; `sunk` says how deep under its `y` the skin lies, `n` its points across. qm88 has its own in `hanger`.
 - **Canopies** (round 19): the last hoop must stand well over the fairing's lip (8 mm up): 2 mm above it the pale lip came through in steps. The seal is 3 cm wide: at 1.6 cm it was a row of
   dashes. A bar laid over the bow keeps to the bow's own arch (`hood.smooth`, not `hood.point`, ahead of `bowZ`): nf12's was cut by the dark casting under it.
+- **Plates before a mouth** (round 19, `K.splitter`, qm88's `ramp`, cd33's and gw34's own): round front corners, an edge lit as the plate itself (`K.litAs`): with the sky's light on it it was a
+  white hair across the belly. Nothing dark may reach past the plate's corners. A gun's trough (`K.muzzle`) stands 12 mm off the skin along its normal, or it comes and goes in rags.
 - **A look without a browser**: `node tools/skinview.mjs x.png '[["sf26",{"gear":1,"tank":1,"stores":1},"5.6,-0.9,-2.6;3.5,-0.55,0.3;46"]]'` hangs tank and missiles too, four seconds a picture.
 
 **Black dots round the pipes** came from three things, all gone: the boat tail fell away from the skin before the skin had ended, so the body's end wall looked out over it
 (its second row now stands just behind that end, level); the collar stopped ten centimetres out where the skin lay further; every other petal ended three centimetres short, with
 slits between. `node tools/dashes.mjs sf26 '-3.2,1.95,11.99;0,0.3,6.5;40' 1280 600 '{}' x.png` is the view that shows such things: 13 m, not the chase camera's 24.
 `MOVE=0.4 node tools/dashes.mjs all` counts only what flips from one frame to the next (2,696 for all twenty before the round, 2,600 after; about half of all dashes; most are outlines).
+Round 19: all dashes 5,532 to 5,341, qm88 581 to 465 (its back wall flush with the trunk's end, its spill doors two fingers open).
 A shut bay door reaches 8 mm in under the skin. A wing man's wing pieces reach 2 cm into one another (`over` in `flyingSurface`): the thinning opened white slits of sky.
 
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
