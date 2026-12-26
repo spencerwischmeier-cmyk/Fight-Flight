@@ -120,11 +120,11 @@ export function* steps({ far = false } = {}) {
     const fp = [s * FORE.x0, FORE.y, FORE.pivot], fw = FORE.x1 - FORE.x0;
     const fore = K.flyingSurface({ at: foreAt(s), spans: far ? [0, fw] : [0, 0.28, 0.75, ...tipSpans(fw, 0.24, false)], normal: [0, 1, 0], K: Kc, wicks: 1, rootWall: true, uvUp: top, uvDown: bottom });
     const sw = K.swing(fore.fixed, fp, [1, 0, 0]);
-    mover('foreplane' + side, sw.moving, sw.hinge, { pitch: 16 * DEG, gear: -6 * DEG, brake: -10 * DEG, max: 20 * DEG });
+    mover('foreplane' + side, sw.moving, sw.hinge, { pitch: 16 * DEG, ...(plain ? null : { gear: -6 * DEG }), brake: -10 * DEG, max: 20 * DEG });          // (a friend's shape leaves out whatever turns with the wheels)
     if (!far) {
       // where it turns: the shoe on the body's side, a finger's width of dark, the shaft; and the bare metal its root's two ends have rubbed
       const root = foreAt(s)(0), shoe = L.shoe({ sign: s, st: { ...root, le: [root.le[0], root.le[1], root.le[2] + 0.1], te: [root.te[0], root.te[1], root.te[2] - 0.12] }, x1: FORE.x0 - 0.018, grow: 0.03, side: it.side });
-      skin.push(...shoe.skin); dark.push(...shoe.dark);
+      skin.push(...shoe.skin); if (!plain) dark.push(...shoe.dark);
       if (!plain) for (const [r0, r1, a, b] of [[0.59, 0.606, -25, 5], [0.62, 0.65, -20, 7], [0.662, 0.67, -27, 3], [0.88, 0.9, 174, 199], [0.915, 0.923, 177, 196]]) skin.push(L.sideArc({ body: BODY, sign: s, z: FORE.pivot, y: FORE.y, r0, r1, a0: a, a1: b, side: it.side, uv: () => [0.605, 0.975] }));
     }
 
@@ -146,6 +146,7 @@ export function* steps({ far = false } = {}) {
         const row = v => [0.2, 0.46].map(cf => { const st = finAt(s)(v), e = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [e[0] + n[0] * h, e[1] + n[1] * h, e[2]]; });
         lights.push(K.strip(row(1.45), row(1.53), n));
       }
+      yield;
       // two pylons under each wing with their rails, and a fairing over each elevon's jack
       skin.push(...K.pylon({ x: s * 3.35, y: wingY(3.35) - 0.03, z0: 2.95, z1: 4.2, drop: 0.26, uv: uvBottom }), ...K.pylon({ x: s * 1.85, y: wingY(1.85) - 0.04, z0: 1.55, z1: 3.0, drop: 0.3, uv: uvBottom }));
       for (const [x, back] of [[1.72, 0.74], [3.62, 0.54]]) skin.push(K.fairing({ x: s * x, z0: TE(x) - back - 0.95, z1: TE(x) - back, rx: 0.055, ry: 0.075, skinY: wingSkin(-1), up: -1, uv: uvBottom, n: 6, rows: 6 }));
@@ -171,6 +172,7 @@ export function* steps({ far = false } = {}) {
       mover('brake' + (s > 0 ? 'R' : 'L'), b.moving, b.hinge, { brake: 52 * DEG, max: 55 * DEG });
       if (!plain) dark.push(b.well);
     }
+    yield;
     const low = z => bottomY(z, 0);
     // on the spine the satellite aerial's blister, and behind it a shark's fin; on the right shoulder only, the refuelling socket's cover
     skin.push(K.fairing({ x: 0, z0: -0.35, z1: 1.05, rx: 0.19, ry: 0.085, skinY: topY, uv: uvTop, n: 12, rows: 12 }));
