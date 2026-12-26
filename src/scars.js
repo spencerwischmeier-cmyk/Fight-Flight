@@ -116,14 +116,8 @@ export class Scars {
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
       S.add(_a, Math.max((3.4 + 2.6 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 11 * h, 4.3 * h, 0.7 * h, 0.35 * h, Math.floor(seed * 3 + j + beat) + 0.1, 1, 0.12); S.streak(wx * 0.2 * k, (1.0 + 2.6 * u) * k * big, wz * 0.2 * k);          // (a tongue, not a ball)
     }
-    // (and what they stand in: a low, rolling body of fire, which goes over into the smoke. The tongues alone were a row of candles)
-    for (let j = 0; j < (flames && near ? 2 : 0); j++) {
-      const u = fract(now * 0.55 + j * 0.5 + seed), h = Math.min(1, u * 5) * (1 - u) * hot;
-      _a.set(x + (j - 0.5) * r * 0.7 + wx * u * 0.5, y + (1.5 + u * 8) * k, z + (0.5 - j) * r * 0.4 + wz * u * 0.5);
-      S.add(_a, (3.5 + 5.5 * u) * k, 10 * h, 4 * h, 0.65 * h, Math.min(1, u * 5) * (1 - u * u) * 0.95, Math.floor(now * 0.55 + j * 0.5 + seed) * 3 + j + 0.4 * u, 2, 0.08);
-    }
     // (its smoke: one body, src/smoke-body.js; none of its own where a column stands for minutes already)
-    if (only !== 2 && !(tall > 1.05 && this.columns.at(x, z))) this.bodies.add(S, x, y + 2 * k, z, fract(seed * 1.7), age, 1e6, 9, 175 * tall * k, 6.5 * k, 31 * k, 0.085, 0.8 * hot, k, Math.min(1, hot * 1.6), wx, wz, y - 0.7);
+    if (only !== 2 && !(tall > 1.05 && this.columns.at(x, z))) this.bodies.add(S, x, y + 2 * k, z, fract(seed * 1.7), age, 1e6, 9, 175 * tall * k, 6.5 * k, 38 * k, 0.055, 0.8 * hot, k, Math.min(1, hot * 1.6), wx, wz, y - 0.7);
     S.floor = 0;
   }
 }
