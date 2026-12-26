@@ -79,8 +79,8 @@ const SHAPES = {
     const wide = 110 + 70 * (fbm(x / 600, z / 600, s + 2, 2) * 0.5 + 0.5);
     const crest = smooth(0, 1, 1 - Math.abs(d) / wide);
     const islet = smooth(-0.12, 0.3, fbm(x / 520, z / 520, s + 3, 3));
-    const out = Math.max(0, d - wide * 0.6), sea = d > 0 ? -1.2 - out * (0.07 + 0.13 * smooth(20, 190, out + 90 * fbm(x / 210, z / 210, s + 4, 3))) : -1.6 - 24 * smooth(0, 1, -d / 760);
-    return sea + (-1.6 + 13 * islet - sea) * crest;        // (the reef flat sits just too deep for surf to cover it)
+    const out = Math.max(0, d - wide * 0.6), sea = d > 0 ? -1.2 - out * (0.085 + 0.14 * smooth(20, 190, out + 90 * fbm(x / 210, z / 210, s + 4, 3))) : -1.6 - 24 * smooth(0, 1, -d / 760), head = d < -240 ? 21 * smooth(0.33, 0.56, fbm(x / 170, z / 170, s + 6, 2)) * smooth(240, 420, -d) : 0;          // (heads of coral stand up in the lagoon, pale rings in the dark water)
+    return Math.max(sea, Math.min(sea + head, -3.4)) + (-1.6 + 13 * islet - sea) * crest;        // (the reef flat sits just too deep for surf to cover it)
   },
   // sea stacks: tall pillars of rock standing in the water
   stacks(x, z, s, p) {
