@@ -123,7 +123,8 @@ Still there, worst first (looked at again beside the reference sheet, from ahead
 1. (Done in round 15: the VG-31 has two rows of plates, the FS-17 twenty narrow ones, the DL-9 nine broad ribbed ones; only the SF-26 keeps the kit's.) White ceramic
    inside one of them, a matter of paint, would help still. Petals with saw-tooth ends were tried on the FS-17: ragged from behind, taken out.
 2. The FS-17's and the SF-26's fin tops are painted as if they were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
-3. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
+3. (Done in round 15 for the AJ-8 and the ST-44, and whoever's struts come up past the coaming more than 12 degrees off the nose; the CJ-3's and
+   the VG-31's stand nearer, and the BW-52's post on the middle line: they stay left out of the pilot's view.)
 
 For DETAIL (small parts): the splitter plates want a row of bleed holes.
 For LOOK (skin): the inside of the pipe petals and the boat tails want heat staining that fades forward; radomes one shade off the

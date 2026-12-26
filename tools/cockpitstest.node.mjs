@@ -56,7 +56,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   // (how much of that window anything stands in front of: lines of sight, as fine edges have many corners and hide little)
   { const all = new THREE.Mesh(s.tub, both); let hid = 0, n = 0, low = 0; ray.far = 5;
     for (let az = -25; az <= 25; az += 1.3) for (let el = -11; el <= 24; el += 2.3) { n++; ray.set(E, aim(az, el)); if (ray.intersectObject(all).length) { hid++; if (Math.abs(az) < 11 && el < 4) low++; } }
-    check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks and the bow`, hid / n < 0.12 && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
+    check(`${t} ...and the contract's (25 degrees either side, above 12 below the horizon): only the glass's cheeks, the bow and a flat windscreen's two struts`, hid / n < (m.parts.canopy.userData.hood?.screen ? 0.145 : 0.12) && low === 0, `${(100 * hid / n).toFixed(1)}% of it hidden, ${low} lines low in the middle`); if (process.env.SEE) console.log(a.id, (100 * hid / n).toFixed(1), low); }
   check(`${t} tub: dark greys with a few coloured switches`, dark > P.count * 0.9 && dark < P.count, `${dark} of ${P.count} dark`);
 
   // ---- screens, dials, glass: the kind of cockpit it is
