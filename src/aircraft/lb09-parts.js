@@ -112,11 +112,11 @@ export function trunk({ body, sign, mouth: { centre: [cx, cy], half: [hx, hy], s
   const wall = xs.findIndex(x => x > cx + hx - 0.02), foot = low(q), n = xs.length - 1;
   const start = i => { const k = (i - wall) / 2, x = Math.max(cx - hx, xs[i]); if (i < wall) return [xs[i], null, ringZ(x, Math.max(cy, roof(lip, x)))]; if (k <= 1) return low(q * k); const X = lerp(foot[0], xs[n], (i - wall - 2) / (n - wall - 2)); return [X, body.topY(foot[2], X), foot[2]]; };
   // (the paint is taken along the skin, not from above: a wall this steep would draw one dot of the sheet out into a streak)
-  const grid = [], nor = [], paint = [];
+  const grid = [], nor = [], paint = [], over = [];
   for (const t of ts) {
     const row = [], long = [0];
     xs.forEach((x, i) => {
-      const at = start(i), z = lerp(at[2], z1, t), px = t ? x : at[0], h = t ? y(z, x) : at[1] ?? y(z, x), e = 0.004;
+      const at = start(i), z = lerp(at[2], z1, t), px = t ? x : at[0], h = t ? y(z, x) : at[1] ?? y(z, x), e = 0.004; over.push(h - body.topY(z, px));
       const side = !t && i >= wall && i <= wall + 1, f = !t && i > wall ? body.topY : y, a = q * (i - wall) / 2;
       nor.push(side ? [sign * Math.cos(a), 0.15 - Math.sin(a), 0] : [-sign * (f(z, px + e) - f(z, px - e)) / (2 * e), 1, -(f(z + e, px) - f(z - e, px)) / (2 * e)]);
       row.push([sign * px, h - (i === 0 || i === xs.length - 1 || t === 1 ? 0.003 : 0), z]); if (i) long.push(long[i - 1] + Math.hypot(x - xs[i - 1], h - row[i - 1][1]));
@@ -125,5 +125,7 @@ export function trunk({ body, sign, mouth: { centre: [cx, cy], half: [hx, hy], s
   }
   const g = K.surface(grid, (x, _, z, r, c) => uv(paint[Math.round(r * (ts.length - 1))][Math.round(c * (xs.length - 1))], 0, z), [0, 1, 0]), N = g.attributes.normal;
   nor.forEach((n, i) => { const l = Math.hypot(...n); N.setXYZ(i, n[0] / l, n[1] / l, n[2] / l); });
-  return g;
+  // (where nothing is left of it the body's own skin shows: two skins in one place would flicker)
+  const ix = [...g.index.array], keep = []; for (let i = 0; i < ix.length; i += 3) if (Math.max(over[ix[i]], over[ix[i + 1]], over[ix[i + 2]]) > 4e-4) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+  g.setIndex(keep); return g;
 }

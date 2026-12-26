@@ -122,6 +122,10 @@ export function* steps({ far = false } = {}) {
     F.mover(out, 'rudder', top.moving, top.hinge.origin, top.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG });
     yield;
     skin.push(...K.fillet({ body: BODY, at: FIN, normal: FIN.normal, from: -0.3, r: 0.16, out: 0.24, to: RUDDER2.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));
+    // the hinges the rudder and the elevators hang on, in small fairings that stand through the skin
+    if (fine) for (const h of [0.42, 1.08, 1.76, 2.24]) skin.push(P.bracket(FIN(h), h < MID ? RUDDER2 : RUDDER, [1, 0, 0]));
+    if (fine) for (const s of [1, -1]) for (const x of [0.62, 1.42]) skin.push(P.bracket(stabAt(s)(x), ELEVATOR, [0, 1, 0]));
+    if (fine) skin.push(...P.lamp(wingAt(-1), 3.3, 3.62));
     // the bullet where fin and tailplane cross
     skin.push(K.pod({ x: 0, y: STAB_Y, rx: 0.125, ry: 0.135, n: 7, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.2, 0.05], [4.36, 0.5], [4.7, 0.92], [5.2, 1], [6.0, 0.86], [6.45, 0.5], [6.66, 0.05]] }));
   }
@@ -158,7 +162,7 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
     STAB: [[0.12, 4.74], [2.26, 5.02], [2.26, 6.12], [0.12, 6.3]], stabHinge: [[0.3, 5.72], [2.12, 5.7]],
     TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 4.9, y: 0.66, sx: 4.55, sy: 0.2, rx: 5.42, ry: 2.1 },
-    soot: [NAC_AT(0, 1.8), NAC_AT(0, 1.8).map((v, i) => (i ? v : -v))], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.1, 12).map(([x, z]) => [along(x, z), z]),
+    soot: [NAC_AT(0, 1.8), NAC_AT(0, 1.8).map((v, i) => (i ? v : -v))], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.05, 12).map(([x, z]) => [along(x, z) / 1.2, -3.46 + (z + 3.46) / 1.12]),          // (the painter's dark surround is a fifth larger: it ends under the sill)
     finish: 'riveted', radome: JOINT, radomeTone: 'pale',
     zones: [
       { kind: 'soot', on: 'bottom', pts: around(0.44, 0.14, GUN_Z - 0.1, -3.2), from: [0.44, GUN_Z - 0.1] },               // the cannon's smoke along the belly

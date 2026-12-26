@@ -156,3 +156,14 @@ export function scopes([hx, hy, hz]) {
   const hood = new THREE.CylinderGeometry(0.1, 0.075, 0.2, 10, 1, true); hood.rotateX(Math.PI / 2); hood.translate(hx, hy - 0.17, hz - 0.44);
   return [F.box(0.5, 0.3, 0.26, hx, hy - 0.26, hz - 0.67), K.flat(hood)];
 }
+// ---- a hinge in a small fairing: a fish of sheet metal through the surface, a little proud of it on both sides, over the hinge line. `across`: the way the surface is thick.
+export function bracket(st, { frac }, across) {
+  const f = frac(st), p = K.mix3(st.le, st.te, f), t = K.halfThick(st, f - 0.06) + 0.016, w = 0.017, flat_ = across[0] ? [t, w] : [w, t];
+  return K.pod({ x: p[0], y: p[1], rx: flat_[0], ry: flat_[1], n: 5, stations: [[p[2] - 0.2, 0.05], [p[2] - 0.1, 0.8], [p[2] - 0.01, 1], [p[2] + 0.1, 0.7], [p[2] + 0.2, 0.05]], uvTop: PALE, uvBottom: PALE });
+}
+// ---- the landing lamp in the wing's leading edge: a window bent round it, polished behind the glass, in a dark frame
+export function lamp(at, a, b) {
+  const row = (x, lift, c1) => { const st = at(x), out = []; for (const [side, c] of [[1, c1], [1, c1 * 0.4], [1, c1 * 0.08], [-1, c1 * 0.08], [-1, c1 * 0.4], [-1, c1]]) { const p = K.mix3(st.le, st.te, c); out.push([p[0], p[1] + side * (K.halfThick(st, c) + lift), p[2] - lift]); } return out; };
+  const st = at((a + b) / 2), front = [st.le[0], st.le[1], st.le[2] + 0.6];
+  return [K.surface([row(a - 0.018, 0.002, 0.082), row(b + 0.018, 0.002, 0.082)], K.DARK_UV, null, front), K.surface([row(a, 0.004, 0.072), row((a + b) / 2, 0.004, 0.072), row(b, 0.004, 0.072)], () => [0.605, 0.975], null, front)];
+}
