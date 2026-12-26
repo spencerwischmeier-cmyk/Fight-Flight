@@ -20,6 +20,12 @@ if (uSoak > 0.03) {
   float wide = 0.07 + 0.36 * smoothstep(0.40, 0.72, drop.r) * uSoak, ridge = 1.0 - smoothstep(wide * 0.55, wide, abs(f));
   wornRun = ridge * smoothstep(0.52, 0.74, drop.g + 0.16 * uSoak) * seen * smoothstep(0.03, 0.3, uSoak);
   float tilt = f / wide * wornRun * 0.17; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
+  if (skinPx < 0.0035) {
+    // (round 16) at arm's length: beads that stand between the threads, no two of a size, some places bare; the air has drawn each out a little
+    vec2 q = skinAt * vec2(78.0, 56.0), i = floor(q); vec4 h = texture2D(uGrain, (i + 0.5) / 256.0); vec2 p = q - i - 0.5 - (h.rg - 0.5) * 0.7;
+    float r = 0.13 + 0.42 * h.b * h.b, d = length(p) / r, bead = (1.0 - smoothstep(0.75, 1.0, d)) * step(0.42 - 0.2 * uSoak, h.a) * (1.0 - wornRun) * (1.0 - smoothstep(0.0018, 0.0035, skinPx));
+    vec2 dome = p / r * bead * 0.55; lean += skinFin ? dome.yx : dome; wornRun = max(wornRun, bead * 0.8);
+  }
 }`;
 export const WORN = /* glsl */`
 if (uSoak > 0.03) { diffuseColor.rgb *= 1.0 - 0.13 * wornRun; roughnessFactor = mix(roughnessFactor, 0.05, wornRun * 0.85); }
