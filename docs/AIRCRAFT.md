@@ -15,7 +15,8 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/panes.js` | `flatScreen(hood, ...)`, `pane(...)`: windscreens of flat panes (round 13) | JETS |
 | `src/aircraft/tips.js` | `tipped(at, end, ...)`, `tipSpans(...)`: the ends of wings, tailplanes and fins; `fence(...)` | JETS |
 | `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals; `petalled(nz, { ...PIPE, kind })`: four other ends (round 15): `feathers` `double` `fluted` `broad` | JETS |
-| `src/aircraft/vents.js` | `vents(...)` (louvres; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels), `aerial(...)` | JETS |
+| `src/aircraft/trim.js` | small parts of the skin (round 16): `boss` (a jack's blister on a wing or fin), `bullet`, `housing` (a parachute's box), `conduit`, and in ink alone `dispenser`, `hatches` | JETS |
+| `src/aircraft/vents.js` | `vents(...)` (louvres: ink since round 16; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels), `aerial(...)` | JETS |
 | `src/aircraft/ashwing.js` | the first jet's tips and belly (round 14): `finTip`, `stabTip`, `underside(...)`; `door(...)`, an engine's door of 32 triangles, for any belly | JETS |
 | `src/aircraft/eyelids.js` | the CJ-3's two eyelids, the ring they close on and their hinges | JETS |
 | `src/aircraft/gear.js`, `stores.js`, `hurt.js` | undercarriage, wells and bay doors; missiles; damage | DETAIL |
@@ -162,7 +163,7 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | a drive on `gear` with `stays: true` | a belly fin that folds for landing: drawn with the wheels up too, and the legs are measured with it folded | qm88 |
 | `fold: 1.5` (a drive) | outer wings that fold on the ground, with their ailerons and lamps on them | lb09, gw34 |
 | `anchors.podded` | the z where the pods end that its pipes come out of (engines on a wing) | nf12 |
-| `gap`, `wick` in `flyingSurface` and its kin | a finer slot and shorter wicks (0.12 exactly) for a small aircraft | lb09 |
+| `gap`, `wick` in `flyingSurface` and its kin | a finer hinge line and shorter wicks (0.12 exactly) for a small aircraft | lb09 |
 | `every`, `pipes`, `nz` in a bay, `every` in a gear row | fewer frames and pipes in the wells, for one short of triangles | qm88 |
 
 Before the merge of such a round: `bash tools/mixtrees.sh` copies every aircraft's own files from their trees over the shared code in a scratch
@@ -174,6 +175,28 @@ camera), the throat of a pipe has one clean edge, the pipes in a wheel well foll
 
 Two pairs of wings: the front one is `paint.WING`, the rear one `paint.STAB` with its `stabHinge` (the painter treats it as a second wing). A wing
 that is one mover is outlined as it lies at `sweep: 0`, and carries its tips, lamps and mist with it (`{ on: 'wing', at }`).
+
+## Nothing dark is thinner than a dot (round 16)
+
+The game draws ONE sample a dot (no multisampling; FXAA afterwards). A slit, a slat or a step narrower than a dot of the picture (3 to 5 cm from the
+chase camera) is there in one dot and gone in the next: a row of black and white dashes that crawls. Until round 16 every hinge line was one.
+**So thin dark lines are paint, never triangles**: paint is filtered as it shrinks.
+
+- A piece says where its lines lie on the sheet in `userData.gaps = [{ uv: [[u, v], ...], w: metres, kind }]`; `K.merge` keeps them, `index.js` gathers them all into
+  `paint.gaps` (with `paint.k` applied) and the painter strokes each as one soft dark line with a hollow. `kind`: `hinge` `end` (round a control surface), `slat`
+  (louvres), `edge` (round a shut panel), `joint`.
+- `K.inked(lines)` is a piece with lines and no triangles: `dark.push(K.inked([...]))`. `K.rimLine(rows, uv)` the line round a panel, `K.sawn(...)` one with saw teeth
+  before and behind (every weapon bay has it). Two lines nearer than 8 cm run into one black square.
+- `flyingSurface`: the moving piece has a round nose about its own hinge line, flush with the skin, in the paint of the line itself, so no slit opens however
+  it turns; its ends reach 2 mm into the wing; the pieces of a wing are cut across at the same places (`cols`). `dark` comes back empty. `halfFoil` the same.
+- Whatever lies ON the skin (an air brake, `F.door`, a slat, a wheel door) goes 2 to 6 mm INTO it at its edges and stands a centimetre proud in the middle.
+  `lift` given to `F.door` or `F.plate`: an aircraft short of triangles; the panel stands 7 mm proud instead and saves some 60 of them.
+- `node tools/dashes.mjs [ids|all] [view] [w] [h] [input] [out.png]` counts the dashes in clay and names the parts, two seconds an aircraft; `node tools/crawl.mjs
+  x.png ids` does it with the real paint and counts what flips in a twentieth of a second (minutes: it paints). `SRC=<another tree>/src` before the first.
+
+**Wings that fold on the deck**: `flight.fold` is 1 at the start of the catapult's film and comes down before the shuttle takes up (`SPREAD` in `src/deck.js`; `size.folds`
+says who folds), and goes up when he has stopped on the wire. What rides a folding wing turns with it: missiles too (`turnNow`).
+**Work for a step of its own**: `LATER` in the kit; a body's light is worked out that way.
 
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
@@ -203,7 +226,7 @@ Nose along -Z, right wing along +X, up +Y, metres, the aircraft's middle near th
 the paint sheet must lie inside x -7.2 to 7.2 and z -10.5 to 10.5 (so: span at most 14.4 m, length at most 21 m),
 and a fin inside z 3.4 to 9.2 and at most 3.1 m tall (`uvTop`, `uvBottom`, `uvTail` in the kit are the sheet's layout). A
 pitot or aerial drawn dark may poke out. At most **32,000 triangles** for the player's own aircraft with its undercarriage
-and bays (now 25,300 to 31,900; the ST-44, with 320 left, and the SF-26, with 50, are nearest). `build({ far: true })` gives a cheap one of about 600
+and bays (now 24,500 to 31,900; the QM-88, the ST-44 and the SF-26, with 140 to 200 left, are nearest). `build({ far: true })` gives a cheap one of about 600
 with the same names, and a friend is thinned to **2,500** from the plain shape (`K.GRADE.plain`: `src/friend-shape.js`).
 Leave out small parts nobody sees from there while `far` or `K.GRADE.plain` is set, and `bays` always then.
 
