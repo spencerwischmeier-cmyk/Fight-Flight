@@ -235,7 +235,7 @@ const io = {
   },
   objective(o) {
     put('goal', ui.goal, o.text);
-    put('count', ui.count, o.left != null ? clock(o.left) : o.far != null ? km(o.far) : o.total ? `${o.done}/${o.total}` : '');
+    put('count', ui.count, o.left != null ? clock(o.left) : o.far != null ? (o.far > 0 ? km(o.far) : '') : o.total ? `${o.done}/${o.total}` : '');
     told = { text: o.text, done: o.done, total: o.total, at: marks };       // at: the places worth pointing at (see mark)
     mark(); tell();
   },
@@ -557,6 +557,7 @@ function lowTick(dt) {
 // Height and how sure they are, on the readout: written when the ten metres, or the twentieth, change.
 function radarLine(y, sure, above, live) {
   const m = Math.round(Math.min(y, 9990) / 10) * 10, lvl = Math.round(sure * 20);
+  above = above && live;          // (red only while there is a radar left to be seen by: not all the way home)
   if (m !== shown.high) { shown.high = m; ui.lowHigh.textContent = `${m} m`; }
   if (above !== shown.above) { shown.above = above; ui.low.classList.toggle('late', above); }
   if (live !== shown.live) { shown.live = live; ui.lowBar.hidden = ui.lowWord.hidden = !live; }

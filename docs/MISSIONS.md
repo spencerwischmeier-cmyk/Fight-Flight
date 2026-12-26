@@ -147,7 +147,7 @@ turns to dawn over 45 s. A low run with walls (`low`, `gorge`), as Needle's Eye.
   Flint and Tinder are two voices of their own (`SPEAKERS`); what they call out goes by `pair:hunt`, `pair:swap`, `pair:alone` (`pairLine`).
 - A part with no `via` has its own `at` to begin again from after being shot down.
 - The headland hides the station from the way in: it is taken from above, or from the head of the Sound. Stand-ins (in a mix with the station, the pilots and the weapons of round 13): 2:20 to 3:40 for the sharp one, 3:30 to 4:20 the fair, 4:40 to 5:40 the slow.
-- `node tools/missionfrosttest.node.mjs [level] [flights] [show]`.
+- `node tools/missionfrosttest.node.mjs [level] [flights] [show]`. In the browser `missionfrosttest.chrome.mjs [prefix] [lost]` flies the same mission on the real page, film, trap, debrief and all: it takes `requestAnimationFrame` away from the browser, steps the game forty to the second and draws only the frames it takes pictures of, so a busy machine makes it slow but not wrong (`window.__t` there: copy it for other missions). `lost`: only the lost screen with its five buttons, at three sizes.
 
 ## Coming home (round 12)
 
@@ -638,7 +638,7 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Long Shadows | 10,304 1:35 BASS / 10,440 1:43 AASS / 8,792 2:19 BBBA | 12,760 1:50 BSSS / 12,610 2:10 AASS / 11,804 2:46 BBAA | 15,713 2:02 AASS / 14,813 2:27 BAAA / 14,545 3:19 BBAS |
 | Slow Freight | 13,635 3:24 AASS / 13,416 3:24 BAAA / 12,202 3:24 CCBB | 16,548 3:24 BASS / 12,600 3:24 BBBA / 11,440 3:24 CBBB | 20,450 3:24 AASS / 16,355 3:24 AAAA / 12,970 3:24 CB-- |
 | Low Tide | 4,712 2:02 AAAA / 4,867 1:40 SSSS / 1,056 1:40 CCCC | 5,890 2:02 SSSS / 5,590 2:03 AAAA / 0 2:08 CCCC | 7,288 2:08 SSSS / 6,928 2:10 AAA- / 0 2:21 CC-- |
-| Nightwharf | 9,646 4:22 BBAA / 10,118 5:54 AASS / 9,101 7:32 BBBB | 11,688 4:43 AAAS / 10,868 7:53 BAAA / 7,128 11:42 BBBB | 15,138 5:56 AASS / 8,530 9:55 CBBA / 7,870 13:19 CB-- |
+| Nightwharf (round 14, its parts a quarter lighter) | 9,782 to 10,000 3:51 AA / 9,272 to 10,115 5:36 BS / 8,694 to 8,912 7:45 BB | 12,200 4:22 ASSSA / 11,342 7:00 BAAAS / 8,322 10:09 BBBAB | 13,500 to 14,798 4:35 AA / 11,480 to 14,930 7:20 SA / 11,638 12:06 A- |
 | Needle's Eye | 4,930 1:09 SSSS / 3,011 1:30 CBBB / 3,709 1:48 AAAA | 3,686 1:32 BBBB / 3,578 1:37 BBBB / 1,834 2:51 CCCB | 4,543 1:34 BBBB / 1,838 2:17 CCCC / 0 3:10 C--- |
 | Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |
