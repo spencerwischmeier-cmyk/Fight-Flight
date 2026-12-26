@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { AIR_GLSL } from './air.js';
 import { wantSmoke } from './smoke-picture.js';
+import { wantBoil } from './boil-picture.js';
 import { FIRELIGHT, FIRELIGHT_PARS } from './fire-light.js';
 
 // Shared by every shader here: is there cloud between the camera and a point this far away?
@@ -71,16 +72,16 @@ export class Sprites {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
-    this.aPos = new Float32Array(max * 4); this.aCol = new Float32Array(max * 4); this.aMisc = new Float32Array(max * 4); this.floor = 0; this.aDir = new Float32Array(max * 3); this.streaks = 0;
+    this.aPos = new Float32Array(max * 4); this.aCol = new Float32Array(max * 4); this.aMisc = new Float32Array(max * 4); this.floor = this.gx = this.gz = 0; this.aLay = new Float32Array(max * 2); this.lays = 0; this.aDir = new Float32Array(max * 3); this.streaks = 0;
     const attr = (arr, n) => new THREE.InstancedBufferAttribute(arr, n).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('aPos', attr(this.aPos, 4)); g.setAttribute('aCol', attr(this.aCol, 4)); g.setAttribute('aMisc', attr(this.aMisc, 4)); g.setAttribute('aDir', attr(this.aDir, 3));
+    g.setAttribute('aPos', attr(this.aPos, 4)); g.setAttribute('aCol', attr(this.aCol, 4)); g.setAttribute('aMisc', attr(this.aMisc, 4)); g.setAttribute('aDir', attr(this.aDir, 3)); g.setAttribute('aLay', attr(this.aLay, 2));
     g.instanceCount = 0;
     this.material = new THREE.ShaderMaterial({
-      uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
+      uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uBoil: wantBoil(), uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       // what a puff is, by `rag`: 0 a clean glow; up to 1 old soft smoke, or a flame if it glows; 2 hard rolling smoke (with fire in it if it glows); 3 the same as dust, the colour of earth;
       // 4 a jet of water; 5 soft smoke whatever it does. `seed`: which lump (its whole part) and how it is turned (the rest: let that creep and it rolls).
       vertexShader: /* glsl */`
-        attribute vec4 aPos, aCol, aMisc; attribute vec3 aDir;
+        attribute vec4 aPos, aCol, aMisc; attribute vec3 aDir; attribute vec2 aLay;
         uniform vec3 uSunView, uHaze; uniform float uHazeB;
         varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow; varying vec3 vFire, vWay;
         ${AIR_GLSL}${FIRELIGHT_PARS}
@@ -98,10 +99,10 @@ export class Sprites {
           mat2 R = mat2(c, -s, s, c);          // (from the puff's own axes to the lump's)
           vUv = position.xy; vQ = R * position.xy; vec2 sun = R * vec2(dot(uSunView.xy, x), dot(uSunView.xy, y)); vUp = R * vec2(dot(up, x), dot(up, y));
           vQ.x *= flip; sun.x *= flip; vUp.x *= flip; vSun = vec3(sun, uSunView.z);
-          vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0;
+          vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0; if (rag > 1.5 && rag < 2.5) vCell.w = -fract(rag) * 2.0;
           vCol = aCol; vHow = vec4(aMisc.z, dist, fract(aMisc.x * 0.37), 1.0);
           // (what would hang below the water, or the ground it stands on, fades out there: the sea is painted, and the land cut it off along a ruled line)
-          float high = aPos.y - aMisc.w + dot(viewMatrix[1].xyz, vec3(off, 0.0)); vHow.w = high / aPos.w;
+          vec3 out1 = vec3(off, 0.0); float high = aPos.y - aMisc.w + dot(viewMatrix[1].xyz, out1) - aLay.x * dot(viewMatrix[0].xyz, out1) - aLay.y * dot(viewMatrix[2].xyz, out1); vHow.w = high / aPos.w;          // (and along the slope of a hillside: aLay)
           vLeft = airLeft(uHazeB * dist * airShare(cameraPosition.y, aPos.y), dist);
           // (the fires round it: what falls on this corner of its face, and from where, in the lump's own axes as the sun's is)
           vFire = vec3(0.0); vWay = vec3(0.0);
@@ -109,7 +110,7 @@ export class Sprites {
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uNoise, uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; uniform float uFireK;
+        uniform sampler2D uNoise, uPuffs, uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; uniform float uFireK;
         varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow; varying vec3 vFire, vWay;
         ${FAR_PARS}
         void main() {
@@ -119,6 +120,7 @@ export class Sprites {
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07;
           vec4 t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
+          vec2 qx = dFdx(vQ), qy = dFdy(vQ); float fine = vCell.z > 2.5 ? 0.0 : 1.0 - smoothstep(0.006, 0.014, length(qx) + length(qy));
           float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.35 + 0.65 * uFireK, uFireK * uFireK) * uFireK;          // (held back most in what would make it cream: with the eye wide open orange went to white)
           if (vCell.z > 2.5 && vCell.z < 3.5) {          // a flame: white-hot low in the middle, red where it is thin
             float T = clamp(m * 1.15 - 0.12 + (n.x - 0.5) * 0.35, 0.0, 1.2) * smoothstep(0.02, 0.5, t.a);
@@ -126,14 +128,16 @@ export class Sprites {
           } else {
             // the less there is of it, the more of it is holes: it goes in rags, and not all at once like a slide
             // (and it goes soft: what is left of a rolling lump has become an old one)
-            float gone = 1.0 - vCol.a; if (vCell.z < 1.5 && gone > 0.35) { t = mix(t, texture2D(uPuffs, (vCell.xy + vec2(0.0, 1.0) + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25), 0.85 * smoothstep(0.35, 0.85, gone)); m = t.b; }
+            float gone = max(1.0 - vCol.a, -vCell.w * 0.8), dust = max(vCell.w, 0.0); if (vCell.z < 1.5 && gone > 0.35) { t = mix(t, texture2D(uPuffs, (vCell.xy + vec2(0.0, 1.0) + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25), 0.85 * smoothstep(0.35, 0.85, gone)); m = t.b; }
+            // (close by a lump of 256 points is a blur: there it has the face of the great columns, bulges of a metre or two)
+            if (fine > 0.0) { vec4 B = textureGrad(uBoil, vec2(q.x, -q.y) * 0.62 + vCell.x * 0.31 + vHow.z, qx * 0.62, qy * 0.62); m = max(m + (B.b - 0.5) * 0.55 * fine, 0.02); t.rg += (B.rg - 0.50196) * 0.62 * fine; t.a = clamp(t.a + (B.a - 0.46) * 0.5 * fine * smoothstep(0.0, 0.2, t.a) * (1.0 - t.a), 0.0, 1.0); }
             float field = t.a * mix(1.0, 0.40 + 0.95 * n.y * (0.55 + 0.9 * m), min(1.0, gone * 1.5)), edge = gone * 0.52; a = smoothstep(edge, edge + (vCell.z < 1.5 ? 0.36 + 0.5 * gone : 0.75), field) * (0.4 + 0.6 * vCol.a) * smoothstep(-0.05, 0.30, vHow.w);
             if (a < 0.004 && vCol.r < 0.01) discard;          // (nothing to see, and the cloud need not be asked)
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim
             float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * (0.9 + 1.7 * min(vHow.x, 1.0)) * (1.0 - t.a * 0.95) * (1.0 - 0.6 * a) + 0.09 * min(vHow.x, 1.0), sky = m * 1.35 + 0.42 * dot(lean, vUp);
-            col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m)
-              + vFire * (1.0 + 0.46 * (1.0 - uFireK) * (1.0 / max(vHow.x, 0.05) - 1.0)) * (max(m * 0.8 + dot(lean, vWay.xy) * 1.2 + 0.4 * vWay.z * t.a, 0.0) + max(-vWay.z, 0.0) * 0.9 * (1.0 - t.a * 0.9)));          // (after dark soot gives back more of a fire than it truly does: black smoke beside a fire at night was a hole in the picture)
+            col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), dust) * (1.0 + 3.6 * smoothstep(0.68, 0.50, uFireK) * smoothstep(0.42, 0.06, vHow.x)) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m)
+              + vFire * (1.0 + 0.10 * (1.0 - uFireK) * (1.0 / max(vHow.x, 0.05) - 1.0)) * (max(m * 0.8 + dot(lean, vWay.xy) * 1.2 + 0.4 * vWay.z * t.a, 0.0) + max(-vWay.z, 0.0) * 0.9 * (1.0 - t.a * 0.9)));          // (after dark soot gives back more of a fire than it truly does: black smoke beside a fire at night was a hole in the picture)
             if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               float k = clamp(vCol.r / 15.0, 0.0, 1.0), open = 1.0 - smoothstep(0.14, 0.52, m), T = clamp(k * 1.05 + (open - 0.5) * 0.95 + (n.x - 0.5) * 0.6 + 0.10 * min(1.0, k * 6.0) - 0.12, 0.0, 1.12);
               glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.7, 3.8)) * 1.15 * fireK * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45));
@@ -149,7 +153,7 @@ export class Sprites {
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
-  begin() { this.count = 0; this.streaks = 0; this.floor = 0; }
+  begin() { this.count = 0; this.streaks = 0; this.lays = 0; this.floor = this.gx = this.gz = 0; }
   // Who is looking: so that whoever has many puffs to lay out can ask what is in the picture first (`seen`: a ball, its middle and how far it reaches), and leave out
   // smoke that would be less than two points across in a picture `tall` points high (`least`, times the distance). Without a camera everything is.
   // (Asked before `add` and not inside it: a bigger `add` is no longer folded into its callers, and every number handed to it is made into an object: 18 KB a frame.)
@@ -170,6 +174,7 @@ export class Sprites {
     this.aCol[i * 4] = r; this.aCol[i * 4 + 1] = g; this.aCol[i * 4 + 2] = b; this.aCol[i * 4 + 3] = smoke;
     this.aMisc[i * 4] = seed; this.aMisc[i * 4 + 1] = rag; this.aMisc[i * 4 + 2] = shade; this.aMisc[i * 4 + 3] = this.floor;
     if (this.aDir[i * 3] !== 0 || this.aDir[i * 3 + 1] !== 0 || this.aDir[i * 3 + 2] !== 0) { this.aDir[i * 3] = this.aDir[i * 3 + 1] = this.aDir[i * 3 + 2] = 0; this.streaks++; }
+    if (this.aLay[i * 2] !== this.gx || this.aLay[i * 2 + 1] !== this.gz) { this.aLay[i * 2] = this.gx; this.aLay[i * 2 + 1] = this.gz; this.lays++; }          // (gx, gz: how the ground slopes there; level when nobody says)
   }
   // The puff just added becomes a streak: (x, y, z) is half of it, in metres, along the way it is going.
   streak(x, y, z) {
@@ -183,6 +188,7 @@ export class Sprites {
     if (!this.count) return;
     for (const a of [g.attributes.aPos, g.attributes.aCol, g.attributes.aMisc]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.count * a.itemSize); }      // (only what is there is sent)
     g.attributes.aPos.needsUpdate = g.attributes.aCol.needsUpdate = g.attributes.aMisc.needsUpdate = true;
+    if (this.lays) { const d = g.attributes.aLay; d.clearUpdateRanges(); d.addUpdateRange(0, this.count * 2); d.needsUpdate = true; }
     if (this.streaks) { const d = g.attributes.aDir; d.clearUpdateRanges(); d.addUpdateRange(0, this.count * d.itemSize); d.needsUpdate = true; }          // (sent only while there are streaks, or one has just gone)
   }
 }

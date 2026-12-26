@@ -9,28 +9,11 @@ import * as THREE from 'three';
 import { FAR_PARS, lights } from './effects.js';
 import { AIR_GLSL } from './air.js';
 import { FIRELIGHT_PARS } from './fire-light.js';
-import { inSlices } from './picture-slices.js';
+import { wantBoil } from './boil-picture.js';
 
 export const BODIES = 24;
-const SEG = 26, FILE = 'art/boil.webp', N = 512, IN = 20;          // (IN: numbers a body)
-export const BOIL = { value: null };
+const SEG = 26, IN = 20;          // (IN: numbers a body)
 const _q = new THREE.Vector3();
-function picture(data, n) {
-  const t = new THREE.DataTexture(data, n, n);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true;
-  return t;
-}
-export function putBoil(rgba) { const old = BOIL.value; BOIL.value = picture(rgba, N); old?.dispose(); }
-let asked = false;
-export function wantBoil() {
-  if (!BOIL.value) {          // (until it has come: soft round swellings)
-    const n = 32, d = new Uint8Array(n * n * 4), w = Math.PI * 4 / n;
-    for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) { const a = x * w + 0.9 * Math.sin(y * w), b = y * w; d[o] = 128 + 40 * Math.cos(a); d[o + 1] = 128 - 40 * Math.cos(b); d[o + 2] = 128 + 26 * Math.sin(a) * Math.sin(b); d[o + 3] = 118 + 60 * Math.sin(a) * Math.sin(b); }
-    BOIL.value = picture(d, n);
-  }
-  if (asked || typeof document === 'undefined' || typeof Image === 'undefined') return BOIL;
-  asked = true; const im = new Image(); im.decoding = 'async'; im.fetchPriority = 'low'; im.src = FILE; inSlices(im, N, putBoil); return BOIL;
-}
 
 export class Bodies {
   constructor(far, noise) {
@@ -115,10 +98,10 @@ export class Bodies {
     if (this.count >= BODIES || age > burns + every || much < 0.03) return;
     // (from over its head, or under it, a strip shows its edge: there some old puffs of smoke stand in for it, and it draws back)
     const cx = wx * every * 1.3, cz = wz * every * 1.3, ax = S.ex - x - cx * 0.4, ay = S.ey - y - H * 0.65, az = S.ez - z - cz * 0.4, q = (cx * ax + H * ay + cz * az) ** 2 / ((cx * cx + H * H + cz * cz) * (ax * ax + ay * ay + az * az) + 1), end = Math.min(1, (q - 0.70) * 5);
-    if (end > 0.03) { S.floor = floor; for (let j = 0; j < 5; j++) {
+    if (end > 0.03) { S.floor = floor; S.gx = gx; S.gz = gz; for (let j = 0; j < 5; j++) {
       const u = 0.12 + 0.17 * j, t = u * every; if (t > age || age - t > burns) continue; const b = t * (0.55 + 1.05 * u), size = w0 + w1 * Math.pow(u, 0.72); _q.set(x + wx * b, y + H * (1 - Math.pow(1 - u, 1.55)), z + wz * b);
       const near = Math.min(1, (Math.hypot(_q.x - S.ex, _q.y - S.ey, _q.z - S.ez) / size - 1.2) * 0.7); if (near > 0.05) S.add(_q, size, 0, 0, 0, end * near * much * 0.85 * Math.pow(1 - u, 0.6), j + 0.3 + 0.2 * u + seed * 4, 2, 0.07 + 0.12 * u);
-    } S.floor = 0; }
+    } S.floor = S.gx = S.gz = 0; }
     const R = this.rows, d = (x - S.ex) ** 2 + (z - S.ez) ** 2; let i = this.count++; const r = R[i], v = r.v;          // (the furthest first)
     v[0] = x; v[1] = y; v[2] = z; v[3] = seed; v[4] = age; v[5] = burns; v[6] = every; v[7] = H; v[8] = w0; v[9] = w1; v[10] = pale; v[11] = hot; v[12] = wx; v[13] = wz; v[14] = much; v[15] = k; v[16] = floor; v[17] = gx; v[18] = gz; r.far = d;
     while (i > 0 && R[i - 1].far < d) { R[i] = R[i - 1]; i--; } R[i] = r;
