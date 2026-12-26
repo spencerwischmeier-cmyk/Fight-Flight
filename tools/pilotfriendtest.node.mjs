@@ -23,7 +23,7 @@ const dt = 1 / 60;
 { // calls for help, and a player who turns to whoever is called
   let calls = 0, thanks = 0, secs = 0, stuck = 0;
   for (let k = 0; k < 14; k++) {
-    seed(300 + k * 7); const F = setup(k % 2 ? 'easy' : 'normal', [20000, 3200, 20000]), c = F.combat; c.spawnFriends(k % 3 ? 1 : 2, { aircraft: 'sf26' }); c.spawn(5, { kind: 'fighter' });
+    seed(300 + k * 7); const F = setup(k % 2 ? 'easy' : 'normal', [20000, 3200, 20000]), c = F.combat; c._friendKind('sf26'); seed(900 + k); c.spawnFriends(k % 3 ? 1 : 2, { aircraft: 'sf26' }); seed(950 + k); c.spawn(5, { kind: 'fighter' });          // (dice thrown afresh: every mesh and paint made takes some for its name, and one more of them was another fight)
     for (let i = 0; i < 90 * 60 && c.alive > 0; i++) {
       const H = c.help; if (H.f && c.target !== H.e) { c.target = H.e; c.lock = 0; c.locked = false; c.picked = true; }
       pilot(F, k < 8 ? 'fight' : 'cruise'); if (c.player.damage > 60) c.player.damage = 0; step(F); secs += dt; if (H.f && !/^ON EMBER/.test(H.e.k.tag)) stuck++;

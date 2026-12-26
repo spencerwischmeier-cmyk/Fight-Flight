@@ -48,9 +48,9 @@ export class Tape {
   get length() { return this.n > 1 ? this.T[this.at(this.n - 1)] - this.T[this.at(0)] : 0; }
 
   _kind(e) {
-    for (let i = 0; i < this.kinds.length; i++) { const k = this.kinds[i]; if (k.kind === e.kind && k.k === e.k && k.aircraft === e.aircraft && k.mesh === e.mesh) return i; }
+    for (let i = 0; i < this.kinds.length; i++) { const k = this.kinds[i]; if (k.kind === e.kind && k.k === e.k && k.aircraft === e.aircraft && k.mesh === e.mesh && k.craft === e.craft && k.tint === e.tint) return i; }
     if (this.kinds.length > 254) return 0;
-    this.kinds.push({ kind: e.kind, k: e.k, size: e.size, aircraft: e.aircraft, mesh: e.mesh, anchors: e.anchors, base: e.base ?? 0 });      // (one small thing for each kind of aircraft met, a handful a flight)
+    this.kinds.push({ kind: e.kind, k: e.k, size: e.size, aircraft: e.aircraft, mesh: e.mesh, anchors: e.anchors, craft: e.craft, tint: e.tint, base: e.base ?? 0 });      // (one small thing for each kind of aircraft met, a handful a flight)
     return this.kinds.length - 1;
   }
   // every frame of a flight, after the fight has moved on

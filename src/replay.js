@@ -327,7 +327,7 @@ export class Reel {
       if (!K) continue;
       if (mem.kind !== kind) {
         C._trailsOff(e); mem.kind = kind;
-        e.kind = K.kind; e.k = K.k; e.size = K.size; e.maxHp = 1; e.hitT = 0; e.orbit = s; e.jammed = false; e.sway = null; if (K.aircraft) { e.aircraft = K.aircraft; e.mesh = K.mesh; e.anchors = K.anchors; e.flashT = 0; }
+        e.kind = K.kind; e.k = K.k; e.size = K.size; e.maxHp = 1; e.hitT = 0; e.orbit = s; e.jammed = false; e.sway = null; if (K.aircraft) { e.aircraft = K.aircraft; e.mesh = K.mesh; e.anchors = K.anchors; e.flashT = 0; } e.craft = K.craft ?? null; e.tint = K.tint ?? null; if (!e.craft && !K.aircraft) e.anchors = null;          // (foes: an enemy in one of the player's own kinds of aircraft)
       }
       const o1 = (i1 * JETS + s) * 3, o2 = (i2 * JETS + s) * 3, span = Math.max(1e-3, t2 - t1), lim = (1100 * span + 60) ** 2;
       const same = B[b2] && B[b2 + 1] === kind && far2(J, o1, o2) < lim;

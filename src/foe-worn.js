@@ -1,0 +1,111 @@
+// What weather and use do to steel, concrete, earth and cloth: the paint of the small ships (src/ships.js) and of the ground sites
+// (src/sites.js), one shader for both. As with the aircraft (src/foe-paint.js) nothing is loaded: it reads the game's own noise,
+// in the thing's own metres, and lets each detail go as a pixel grows to cover it.
+//
+// A corner carries `aNook`: how open to the sky it is (the dark in the corners between things), and what it is made of:
+//   0 painted steel   1 a camouflage net, with holes   2 earth thrown up (+0.45 at its outer edge, where it frays into the grass)
+//   3 concrete (+0.45 at its edge: dirt creeps in)   4 a row of windows   5 a stack of boxes, corrugated   6 a ship's side   7 a deck   8 ice   9 a rail
+import * as THREE from 'three';
+import { withFar } from './effects.js';
+import { crevices, PAINT_NORMAL } from './foe-paint.js';
+
+// ship: 1 for what floats: it gives back as much of a high sun as the great ships and the aircraft do (`uDay`, src/effects.js), and is not twice as pale as they are
+export function wornMaterial(far, noise = null, ship = 0) {
+  const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    base(sh); sh.uniforms.uGrit = { value: noise ?? GREY }; sh.uniforms.uTame = far?.uDay ?? { value: new THREE.Vector2(1, 1) }; sh.uniforms.uShip = { value: ship };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aNook; attribute float aHurt; varying vec3 vBody, vSide, vPaint; varying vec2 vNook; varying float vHurt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = position; vSide = normal; vPaint = color.rgb; vNook = aNook; vHurt = aHurt;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vBody, vSide, vPaint; varying vec2 vNook; varying float vHurt; uniform sampler2D uGrit; uniform vec2 uTame; uniform float uShip; float swells = 0.0, sheen = 0.0, glass = 0.0;
+        float seam(float d, float w, float px) { float h = max(w, px * 1.2); return w / h * (1.0 - smoothstep(h * 0.45, h * 0.95, abs(d))); }
+        float mote(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+        float near0(float x, float every) { return (0.5 - abs(fract(x / every) - 0.5)) * every; }      // (metres to the nearest of lines so far apart)`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec3 coat = diffuseColor.rgb / max(vPaint, vec3(0.004)); float snowy = smoothstep(1.15, 1.6, coat.b), charred = min(coat.g, 1.0);      // (a site's one colour: whitewash and snow in the north, soot once it is wrecked)
+          float px = max(length(dFdx(vBody)), length(dFdy(vBody))), kind = floor(vNook.y + 0.5), part = max(vNook.y - kind, 0.0) / 0.45, y = vBody.y;
+          vec3 n = normalize(vSide), col = diffuseColor.rgb; bool flat0 = abs(n.y) > 0.6; vec2 on = flat0 ? vBody.xz : abs(n.x) > abs(n.z) ? vBody.zy : vBody.xy;
+          vec4 a = texture2D(uGrit, on * 0.031 + kind * 0.31), b = texture2D(uGrit, on * 0.19 + 0.4); float fine = clamp(1.5 - px * 3.0, 0.0, 1.0);
+          if (kind > 5.5 && kind < 6.5) {      // her side: plates, weeping rust, slime at the water, the plating dished between its frames
+            vec4 run = texture2D(uGrit, vec2(on.x * 0.071, y * 0.006 + 0.1)), thin = texture2D(uGrit, vec2(on.x * 0.31, y * 0.017)); vec2 cell = vec2(floor(on.x / 11.0 + 0.5 * mod(floor(y / 2.7), 2.0)), floor(y / 2.7));
+            float h = mote(cell + sign(vBody.x) * 13.0), low = 1.0 - smoothstep(0.4, 3.4 + (run.r - 0.5) * 4.0, y), weep = smoothstep(0.52, 0.70, run.g * 0.6 + thin.r * 0.45) * smoothstep(-2.0, 7.0, y);
+            col *= (0.88 + 0.2 * h) * (0.80 + 0.42 * a.r); if (h > 0.86) col = mix(col, col * 1.22 + 0.012, 0.7);
+            col = mix(col, vec3(0.135, 0.058, 0.027) * (0.7 + 0.6 * thin.g), 0.72 * weep); col = mix(col, vec3(0.045, 0.042, 0.026), 0.55 * low);
+            col = mix(col, vec3(0.42, 0.42, 0.40), 0.20 * smoothstep(0.5, 0.75, thin.b) * low);          // (salt)
+            float s = max(seam(near0(on.x, 11.0), 0.07, px), seam(near0(y, 2.7), 0.06, px)); col *= 1.0 - 0.28 * s;
+            swells = fine * 0.028 * cos(on.x * 2.6) * (0.4 + 0.6 * h) * (0.6 + 0.4 * cos(y * 2.3)); sheen = -0.22 * low - 0.1 * h;
+          } else if (kind > 8.5) {      // a rail: three wires and a post every two metres, and nothing between them
+            float up = clamp((vPaint.r - 0.301) * 100.0, 0.0, 1.0) * 1.15, w = max(0.055, px * 0.55), q = min(min(abs(up - 1.1), abs(up - 0.72)), abs(up - 0.36)); if (px > 0.55 || (q > w && near0(on.x, 2.0) > w)) discard;
+            col = vec3(0.30) * (0.7 + 0.5 * a.r);
+          } else if (kind > 7.5) {      // ice: as it is
+            col *= 0.94 + 0.12 * a.r;
+          } else if (kind > 6.5) {      // a deck: trodden, stained, spotted with rust
+            float path = 1.0 - smoothstep(0.8, 1.7, abs(abs(vBody.x) - 4.4) + (b.r - 0.5) * 1.6), rust = smoothstep(0.53, 0.66, a.g * 0.5 + b.g * 0.5);
+            col *= 0.72 + 0.52 * a.r; col *= 1.0 - 0.22 * path; col = mix(col, vec3(0.13, 0.06, 0.032), 0.55 * rust); col *= 1.0 - 0.4 * smoothstep(0.55, 0.7, b.r) * smoothstep(0.45, 0.6, a.r); col *= 1.0 - 0.22 * max(seam(near0(on.y, 6.0), 0.08, px), seam(near0(on.x, 2.4), 0.05, px));
+            sheen = -0.35 * smoothstep(0.5, 0.64, a.r);
+          } else if (kind > 4.5) {      // boxes: ribs, the gaps between tiers, sun-bleached, rusty at the corners, a pale maker's panel on some
+            float tier = (y - 11.6) / 2.6; vec2 cell = vec2(floor(on.x / 10.5 + 0.21), floor(tier)); float h = mote(cell + floor(vBody.x)), rib = sin(on.x * 21.0) * clamp(1.4 - px * 9.0, 0.0, 1.0);
+            col = mix(col, vec3(dot(col, vec3(0.33))), 0.12 + 0.3 * h) * (0.74 + 0.5 * a.g); if (!flat0) { col *= 1.0 + 0.16 * rib; swells = rib * 0.012; col *= 1.0 - 0.75 * seam(near0(y - 11.6, 2.6), 0.16, px);
+              if (h > 0.55) { vec2 q = vec2(fract(on.x / 10.5 + 0.21) - 0.5, fract(tier) - 0.5); col = mix(col, vec3(0.42, 0.42, 0.40), 0.55 * step(abs(q.x + 0.1), 0.24 * h) * step(abs(q.y), 0.17)); } }
+            else col *= 1.0 - 0.6 * max(seam(near0(vBody.x + 1.32, 2.64), 0.14, px), 0.0);
+            col = mix(col, vec3(0.13, 0.06, 0.03), 0.7 * smoothstep(0.56, 0.68, b.r * 0.6 + texture2D(uGrit, vec2(on.x * 0.4, y * 0.05)).g * 0.42));
+          } else if (kind > 3.5) {      // windows: panes, each its own shade, the sky in them
+            float q = on.x / 1.35, pane = mote(vec2(floor(q), floor(y / 2.9))), bar0 = seam(near0(on.x, 1.35), 0.17, px); glass = (1.0 - bar0); col = mix(mix(vec3(0.012, 0.017, 0.022), vec3(0.05, 0.052, 0.045), step(0.72, pane)), vec3(0.34), bar0);
+          } else if (kind > 2.5) {      // concrete: stained, cracked, tracked over; earth blown in from the edges
+            vec4 c = texture2D(uGrit, on * 0.067 + 0.17); float crack = (1.0 - smoothstep(0.0, 0.05 + px * 0.4, c.b)) * clamp(1.3 - px * 5.0, 0.0, 1.0), oil = smoothstep(0.54, 0.68, b.g * 0.55 + a.g * 0.5) , tyre = smoothstep(0.45, 0.75, texture2D(uGrit, vec2(on.x * 0.9, on.y * 0.03)).r) * (1.0 - smoothstep(0.35, 0.6, abs(abs(on.x) - 1.9)));
+            float dirt = smoothstep(0.62, 0.98, part * 0.95 + (a.r - 0.5) * 1.1 + (b.r - 0.5) * 0.5);
+            col *= 0.50 + 0.42 * a.g; col *= 1.0 - 0.35 * crack; col *= 1.0 - 0.45 * oil; col *= 1.0 - 0.35 * tyre; col = mix(col, vec3(0.125, 0.10, 0.06) * (0.7 + 0.6 * b.r), dirt * 0.92 * (1.0 - snowy)); col = mix(col, vec3(0.50, 0.53, 0.58), snowy * smoothstep(0.35, 0.6, part * 0.4 + a.r * 0.8)); sheen = -0.18 * oil;
+          } else if (kind > 1.5) {      // earth
+            float edge = part + (b.r - 0.5) * 0.8 + (a.g - 0.5) * 0.7; if (part > 0.02 && edge > 0.74) discard;
+            float rut = (1.0 - smoothstep(0.16, 0.42 + px, abs(abs(vBody.x + 1.6 * sin(vBody.z * 0.06)) - 1.55))) * step(0.0, vBody.z);
+            col = mix(vec3(0.115, 0.088, 0.052), vec3(0.19, 0.155, 0.10), smoothstep(0.3, 0.7, a.r * 0.6 + b.g * 0.4)); col = mix(col, mix(vec3(0.105, 0.112, 0.045), vec3(0.062, 0.078, 0.028), b.r), smoothstep(0.50, 0.62, a.g * 0.5 + part * 0.75 + (b.g - 0.5) * 0.5)); col *= 1.0 - 0.45 * rut; col = mix(col, vec3(0.50, 0.53, 0.58) * (0.85 + 0.3 * b.r), snowy * (0.92 - 0.4 * rut)) * charred;
+            swells = clamp(1.4 - px * 2.0, 0.0, 1.0) * (b.r * 0.16 + a.g * 0.3);
+          } else if (kind > 0.5) {      // a net: scraps of cloth on string, two colours of them, light through the holes
+            vec4 c = texture2D(uGrit, on * 0.37 + 0.23), d = texture2D(uGrit, vBody.xz * 0.05 + 0.6); float hole = clamp(1.25 - px * 2.4, 0.0, 1.0); if (c.g < 0.30 + 0.165 * hole && hole > 0.05) discard;
+            col = mix(vec3(0.05, 0.062, 0.028), vec3(0.135, 0.118, 0.062), smoothstep(0.46, 0.54, d.r)); col *= 0.62 + 0.8 * c.r; col = mix(col, vec3(0.42, 0.44, 0.46) * (0.6 + 0.8 * c.r), snowy) * charred; swells = c.r * 0.25 * hole; sheen = 0.15;
+          } else {      // painted steel: chipped, streaked with rain, dusty toward the ground
+            vec4 run = texture2D(uGrit, vec2(on.x * 0.29, flat0 ? on.y * 0.1 : y * 0.028)); float olive = step(vPaint.r * 1.02, vPaint.g) * step(vPaint.b * 1.2, vPaint.g), patch0 = smoothstep(0.48, 0.52, texture2D(uGrit, vBody.xz * 0.045 + vec2(y * 0.05, 0.2)).r);
+            col = mix(col, vec3(0.145, 0.125, 0.075), olive * patch0 * 0.8); col *= 0.74 + 0.50 * a.r; col *= 1.0 - 0.38 * smoothstep(0.5, 0.75, run.g); float chip = smoothstep(0.62, 0.71, b.r * 0.62 + run.r * 0.42) * smoothstep(0.03, 0.07, vPaint.g); col = mix(col, vec3(0.12, 0.06, 0.034), chip * 0.55);
+            col *= 1.0 - 0.3 * max(seam(near0(on.x, 2.4), 0.03, px), seam(near0(on.y, 1.9), 0.03, px)) * fine; col = mix(col, vec3(0.40, 0.42, 0.44) * (0.75 + 0.4 * run.r), snowy * smoothstep(0.40, 0.52, a.g * 0.5 + b.r * 0.35 + 0.10 + 0.15 * n.y) * smoothstep(0.02, 0.05, vPaint.g)); sheen = -0.12 * run.r; swells = fine * 0.008 * cos(on.x * 2.6) * cos(on.y * 3.3);
+          }
+          col *= vNook.x;
+          // burnt: black where she was hit and up from there, paint gone brown at its edge
+          if (vHurt > 0.01) { float d = length((vBody - vec3(0.0, 9.0, 6.0)) * vec3(0.5, 0.9, 0.045)) + (a.r - 0.5) * 3.2 + (b.g - 0.5) * 1.4, k = 1.0 - smoothstep(vHurt * 5.0 - 1.4, vHurt * 5.0, d); col = mix(col * mix(vec3(1.0), vec3(0.72, 0.58, 0.46), smoothstep(0.0, 0.4, k)), vec3(0.012, 0.011, 0.010), smoothstep(0.25, 0.9, k)); glass *= 1.0 - k; sheen = mix(sheen, 0.15, k); }
+          diffuseColor.rgb = col * mix(1.0, 0.5 * (uTame.x + uTame.y), uShip);
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(roughnessFactor + sheen, 0.2, 1.0), 0.12, glass);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.55, glass);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PAINT_NORMAL)
+      // (the sea is painted, not built: what of a hull is under it is not drawn, and the water washes up and down her side)
+      .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
+  };
+  mat.customProgramCacheKey = () => 'far-ship';
+  return mat;
+}
+const GREY = new THREE.DataTexture(new Uint8Array([128, 128, 60, 128]), 1, 1); GREY.needsUpdate = true;
+
+// What each corner is made of: `of(face)` says it for a flat piece { n: normal, c: colour, x0, x1, y0, y1, z0, z1 } unless the shape brought it
+// along (kin). The dark in the corners is worked out later, a shape a frame (`openUp`): five milliseconds each.
+export function madeOf(geo, kin, of = null) {
+  const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color, n = P.count, A = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { A[i * 2] = 1; if (kin) A[i * 2 + 1] = kin[i]; }
+  const I = geo.index, m = I ? I.count : n, vert = k => (I ? I.getX(k) : k);          // (the ships share corners within a plate, the sites none at all)
+  if (of) for (let t = 0; t < m; t += 3) {
+    const v = vert(t), f = { n: [N.getX(v), N.getY(v), N.getZ(v)], c: [C.getX(v), C.getY(v), C.getZ(v)], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
+    for (let q = t; q < t + 3; q++) { const k = vert(q); f.x0 = Math.min(f.x0, P.getX(k)); f.x1 = Math.max(f.x1, P.getX(k)); f.y0 = Math.min(f.y0, P.getY(k)); f.y1 = Math.max(f.y1, P.getY(k)); f.z0 = Math.min(f.z0, P.getZ(k)); f.z1 = Math.max(f.z1, P.getZ(k)); }
+    const w = of(f); for (let k = t; k < t + 3; k++) A[vert(k) * 2 + 1] = w;
+  }
+  // (cloth and earth are shaded round: their corners share one normal, but not over a fold as sharp as a ridge)
+  const round = new Map(), key = i => `${P.getX(i).toFixed(2)},${P.getY(i).toFixed(2)},${P.getZ(i).toFixed(2)}`;
+  for (let i = 0; i < n; i++) if (A[i * 2 + 1] >= 0.5 && A[i * 2 + 1] < 2.5) { const k = key(i), l = round.get(k); if (l) l.push(i); else round.set(k, [i]); }
+  if (round.size) { const M = N.array.slice(); for (const l of round.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (M[i * 3] * M[j * 3] + M[i * 3 + 1] * M[j * 3 + 1] + M[i * 3 + 2] * M[j * 3 + 2] > 0.1) { x += M[j * 3]; y += M[j * 3 + 1]; z += M[j * 3 + 2]; } const d = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / d, y / d, z / d); } }
+  geo.setAttribute('aNook', new THREE.BufferAttribute(A, 2)); geo.userData.nook = true;
+  return geo;
+}
+export function openUp(geo, size = 0.3) {
+  geo.userData.nook = false; const A = geo.attributes.aNook, n = A.count, idx = geo.index ? geo.index.array : Uint32Array.from({ length: n }, (_, i) => i);
+  const open = crevices(geo.attributes.position.array, geo.attributes.normal.array, idx, size); for (let i = 0; i < n; i++) A.array[i * 2] = open[i]; A.needsUpdate = true;
+}

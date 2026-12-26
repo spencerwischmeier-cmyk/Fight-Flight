@@ -8,17 +8,18 @@ import { SHIP, GATE_SWING, MOUTH, buildDock, buildGate, buildNest, buildBridge }
 export const NEAR = { dock: 2300, bridge: 1700, nest: 1500 }, FAR = 15000;
 export const BEAMS = 4, BEAM = { long: 1000, wide: 46 };
 
-export function worksMaterial(far, life, lights) {
+// (snow: 1 for what stands in a snowfield, which lights it from below and from the side)
+export function worksMaterial(far, life, lights, snow = 0) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.05 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uLife = life; sh.uniforms.uLights = lights;
+    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSnowfield = { value: snow };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aTag; uniform float uLife[3]; varying vec2 vTag; varying float vHall; varying vec3 vAt; varying vec3 vFace;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vTag = vec2(uLife[int(aTag.x + 0.5)], aTag.y); vHall = step(0.5, aTag.x) * smoothstep(-6.0, 14.0, position.z) * (0.75 + 0.02 * position.y); vAt = position; vFace = abs(normal);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec2 vTag; varying float vHall; varying vec3 vAt; varying vec3 vFace; uniform float uLights;
+        varying vec2 vTag; varying float vHall; varying vec3 vAt; varying vec3 vFace; uniform float uLights, uSnowfield; uniform vec3 uSmoke;
         float hash3(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float lumps(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
@@ -63,7 +64,7 @@ export function worksMaterial(far, life, lights) {
       // (rock is faceted, whatever the mesh's smooth normals say)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (vTag.y < -0.5 && vTag.y > -1.5) normal = normalize(mix(normal, normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), 0.6) + (lumps(vFarWorld * 0.55) - 0.5) * 0.45);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * max(vTag.y, 0.0) * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0)\n          + diffuseColor.rgb * vec3(3.1, 2.2, 1.25) * vHall * uLights * clamp(vTag.x, 0.0, 1.0);          // (the hall is lit from its own roof, whatever the sky)')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += diffuseColor.rgb * uSmoke * uSnowfield * 0.7 * (1.0 - 0.95 * vFace.y) + vColor.rgb * max(vTag.y, 0.0) * uLights * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0)\n          + diffuseColor.rgb * vec3(3.1, 2.2, 1.25) * vHall * uLights * clamp(vTag.x, 0.0, 1.0);          // (the hall is lit from its own roof, whatever the sky)')
       // (the sea is painted, not built: what is under it is not drawn)
       .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };

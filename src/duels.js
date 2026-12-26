@@ -40,7 +40,7 @@ const PATIENCE = { easy: 1.35, normal: 1, hard: 0.75 };
 const SLOW = 300;          // the slowest an enemy missile flies (EMSL.slow in combat.js), m/s
 const TOLL = { gunRange: 1000, gunEvery: 0.15, gunHit: 4, gunSpeed: 850, gunSpread: 0.026 };
 const GUN = { burst: 0.8, gunRange: 1000, gunEvery: 0.12, gunHit: 3, gunSpeed: 900, gunSpread: 0.02 };
-const SKIN = [0.42, 0.54, 0.7];                // (the friendly paint the far-off shapes are baked in: his own is laid over it)
+const SKIN = [0.265, 0.31, 0.37];                // (the friendly paint the far-off shapes are baked in: his own is laid over it)
 const _p = new THREE.Vector3(), _col = new THREE.Color();
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 

@@ -550,7 +550,7 @@ A friendly aircraft carrier, 300 m, its deck 76 m across at 19 m, on `game.carri
   whitecaps (`foamLight`, once a frame), so it is dim into a low sun. `shipWake(far, half breadth, length, stem z, how far astern)` gives any ship one: call `.sail(x, z, heading, speed)` every frame (the Ironwake, the Hollowtide).
   `fleetWake(far)` holds up to six in one draw call: the convoys' small ships (`src/ships.js`, sizes in `WAKES`; a new kind of ship needs a line there). **It bends**: `Course` keeps a ship's heading at every 24 m of her way and
   `bendWake` lays the mesh along it (0.02 ms for six ships); the arms of the swell are drawn together inside a tight turn. One shader program for all, built on the title screen. Check: `node tools/waketest.node.mjs`.
-- **The small ships** (`src/ships-shape.js`; drawn and sunk by `src/ships.js`): escort 942 triangles, cargo ship 1,708, flat plates with the paint in the corners, in the instanced meshes they always had. The length, beam, deck and the two rings
+- **The small ships** (`src/ships-shape.js`; drawn and sunk by `src/ships.js`): escort 1,010 triangles, cargo ship 1,776 (with their rails, round 16), flat plates with the paint in the corners, in the instanced meshes they always had. The length, beam, deck and the two rings
   the escort's guns stand on must stay: the fight aims from them. The carrier's two escorts are the same shape, tinted blue. Pictures without a browser: `with: "./shipsin.mjs", fight: 1` and a `does` that spawns and sails them.
 - **Near and far**: DECK's close-up thins out from 1,090 m and is put away at 1,460; from 1,210 m the plain squadron and tractors stand under it again, in the same places (`PARKED` follows his). At 2,400 m the full hull gives way to the
   far one, which has the mast's arms, gun platforms and stern openings, so that it is not seen. Pictures on the real page from anywhere: `node tools/shipeye.chrome.mjs [names]`.
@@ -586,3 +586,28 @@ It leaves a lane of broken ice (120 floes in one draw call, 90 seconds each). Ch
 `node tools/sceneryview.mjs shots/x.png '[{"with":"./shipsin.mjs", ...}]'`: the real sea, land and sky with the fight's own meshes and shaders in it, four pictures in five seconds, no queue. In each view: `ship` places the
 Morrow; `does` (JavaScript with `C` the fight, `G` the game) runs before, `then` (also `cam`, `t`) after she is laid out; `"fight":1` with `"then":"C.laid=99;C.prepare(cam)"` draws everything in the fight, not only her;
 `lights` 0 or 1. Missing against the browser: shadows, the sky mirrored in shiny paint, glow; the light in the shade is bluer than in the game.
+
+## Round 16: skins that look photographed (`src/foe-paint.js`, `src/foe-worn.js`)
+
+Everything here is worked out in the shader from the game's own noise (`world.noise`, uniform `uGrit`, also on `jet.far.uGrit`) and from what each corner knows. No picture is loaded, no draw call is added.
+
+- **What a corner of a close aircraft knows** (`finish` in `src/enemy-shapes.js`): `aSkin` = on a hull the cosine and sine of the way round and the radius there, on a wing the share of the chord, the metres out and
+  the chord; then the sort (0 hull, 1 wing, 2 inside a jet pipe) + 8 x the number of the missile it belongs to. `aNook` = how open to the sky it is (1 to 0.3), and what it is painted with: 1 the main paint, 0 other
+  paint, -1 glass, -2 bare metal. That last number travels as the fourth number of a colour (`METAL`, `GLASS`, `PAINT[k].top`): **a new colour array for glass or metal needs it**.
+- **`LOOKS`** (`foe-paint.js`) holds each kind's two camouflage colours, the size of a patch, where the pilot's head is (`seat`: half the distance between two, y, z, sill) and where the canopy's bow crosses. `PAINT[k].top` is the middle of the two
+  colours, so the far shape, the pieces of a broken one and the close one are the same tone. A new kind needs a line there.
+- **The cockpit is not modelled**: `cabin()` follows the eye's ray through the glass and finds a helmet, shoulders, a seat, the coaming, or the way out through the other side.
+- **Missiles on rails**: `hung()` in `enemy-shapes.js`; four on a fighter and an ace, `anchors.rails` says where. `nextRail(e, out)` (`foe-look.js`) gives where the next one leaves and counts `e.shots`; a missile that is gone is folded away in the vertex shader
+  (`aStick.w`: whole part how many are left, after the point the heat of the pipes).
+- **Borrowed aircraft** (`BORROWED`, `borrow` in `foe-look.js`): in free flight the leading pair of a wave of four or more flies CD-33s or GW-34s in dark paint, two waves in three, from the second. Only if the title screen had the time to build them (main.js, `ahead`), never built in
+  a fight. The replay knows them, and named aces too, by `craft` and `tint` (`tape.js`, `replay.js`).
+- **Friends and named aces close up** (`src/friend-shape.js`) wear the same skin (sort 3: seams laid from above and from the side, since a thinned shape no longer knows its parts).
+- **Crevices** (`crevices` in `foe-paint.js`): the shape is laid out in cells and each corner looks out in fourteen directions: 2 to 8 ms a shape, one shape a frame after the start (`nooks`, `Fleet.open`, `Outposts.open`), at once for one about to be drawn.
+- **Small ships and ground sites** (`foe-worn.js`): one shader for both. The second number of `aNook` says what a corner is made of: 0 painted steel, 1 net, 2 earth (+0.45 where it frays into the grass), 3 concrete (+0.45 at its edge), 4 windows, 5 boxes, 6 a ship's side, 7 a deck, 8 ice, 9 a rail (thin sheets along the deck's edge, `rails` in `ships-shape.js`; the wires and posts are drawn, the rest let through).
+  Ships are sorted by where a face is (`steel`, `boxes` in `src/ships.js`); sites say it as they are built (`this.kind` in `Build`, `src/sites.js`; also new there: `net`, `berm`, `man`). `aHurt`: how much of a ship is burnt, from its armour. A site's tint over 1.15 in blue is snow.
+- **The Nightwharf, the Ironwake, the Hollowtide** (`fortressMaterial`): faded plates, rust (oil in the air), stained decks, dished plating. Not the carrier.
+- **`PAINT_NORMAL`** leans the light by a height (`swells`, metres). It must never see a step of nothing: two points of the picture on one place gave black specks close up, which is why it is guarded.
+- **Pictures**: `node tools/foeeye.mjs shots/x.png 'fighter,ace:front,heavy@dusk,foe-gw34,friend-sv21,escort,escort:sun,gun,missile:above,cruiser,fortress:below' 1 640 360` (no browser, five seconds); on the real page `tools/foereal.chrome.mjs [names]`. Checks: `node tools/foestest.node.mjs`.
+- **Small ships are as bright as the great ones**: `wornMaterial(far, noise, 1)` gives back less of a high sun (`uDay`). The carrier's two escorts wear the same paint (`wornEscort`).
+- **Farwatch**: its domes are in the works' paint now, and the snowfield lights it from below and the side (`worksMaterial(..., 1)`, uniform `uSnowfield`).
+- **Tests that throw dice**: three.js takes four of `Math.random` for the name of every mesh, paint and shape, so one more of them is another fight. Seed again after the fight is built.

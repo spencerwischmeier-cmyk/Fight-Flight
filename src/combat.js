@@ -32,7 +32,7 @@ import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
-import { dressFoes, answer } from './foe-look.js';               // (and an enemy)
+import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -70,10 +70,10 @@ const AGILE = 1;                // every jet's turn is multiplied by this (to ke
 const SLOW = [120, 85];         // below 205 m/s (for a fighter) a jet's turn falls away, to half of it at 162: [where it would be nothing, the span]
 const DROP = 0.24, KICK = 60;   // a missile falls clear of its rail for this long before its motor lights; the push the motor gives as it does (m/s)
 // what each kind's pieces are painted (its own top colour, a little scorched)
-const BIT_PAINT = { fighter: [0.42, 0.39, 0.32], ace: [0.3, 0.07, 0.06], heavy: [0.24, 0.29, 0.37], drone: [0.55, 0.58, 0.63], jammer: [0.3, 0.36, 0.3], gunship: [0.4, 0.3, 0.2], player: [0.5, 0.52, 0.55], friend: [0.42, 0.54, 0.7] };
+const BIT_PAINT = { fighter: [0.14, 0.135, 0.11], ace: [0.1, 0.035, 0.035], heavy: [0.13, 0.155, 0.2], drone: [0.3, 0.32, 0.35], jammer: [0.14, 0.17, 0.135], gunship: [0.2, 0.165, 0.115], player: [0.5, 0.52, 0.55], friend: [0.25, 0.29, 0.35] };
 // A friend flies as a fighter does, with a little more armour; its one plain paint, by the part of the aircraft
 const FRIEND = { ...KINDS.fighter, id: 'friend', name: 'Friend', many: 'friends', tag: '', armour: 140, score: 0 };
-const FRIEND_PAINT = { skin: [0.33, 0.42, 0.55], dark: [0.15, 0.18, 0.22], canopy: [0.04, 0.06, 0.09], frame: [0.2, 0.24, 0.3], pilot: [0.3, 0.3, 0.26], seat: [0.1, 0.1, 0.1], nozzles: [0.13, 0.13, 0.14], bores: [0.02, 0.02, 0.02], lights: [1, 1, 1] };
+const FRIEND_PAINT = { skin: [0.205, 0.24, 0.29], dark: [0.15, 0.18, 0.22], canopy: [0.04, 0.06, 0.09], frame: [0.2, 0.24, 0.3], pilot: [0.3, 0.3, 0.26], seat: [0.1, 0.1, 0.1], nozzles: [0.13, 0.13, 0.14], bores: [0.02, 0.02, 0.02], lights: [1, 1, 1] };
 const FRIEND_NAMES = ['Ember Two', 'Ember Three', 'Ember Four', 'Ember Five'];
 // One aircraft's far-off shape (buildAircraft(id, { far: true })) as a single geometry in the friendly paint: the
 // fixed parts as they are, each moving surface set down on its hinge with nothing turned.
@@ -200,7 +200,7 @@ class Craft {
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
     // what the looks keep on it (hits.js, foe-look.js, foe-moving.js, fortress.js): here from the start, so that every craft has one shape
-    this.sway = null; this.turrets = null; this.droop = 0; this.shedT = 0; this.discAt = 0; this.laid = false;
+    this.sway = null; this.shots = 0; this.turrets = null; this.droop = 0; this.shedT = 0; this.discAt = 0; this.laid = false;
     Object.assign(this, own);
   }
 }
@@ -285,7 +285,7 @@ export class Combat {
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
     this.parts = Array.from({ length: 300 }, () => new Puff()); this.partAt = 0;
 
-    const far = jet.far, paint = jet.paint;
+    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise };          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
     // Each kind of enemy has a shape of its own (src/enemy-shapes.js), in true metres, with its paint in the
     // shape's own colours: one instanced mesh for the close shape and one for the far-off one, a kind. A mesh
     // with nothing in it is not drawn at all. The one colour a jet is free to be anything: a flash when it is
@@ -298,7 +298,7 @@ export class Combat {
       m.count = 0; m.frustumCulled = false; m.visible = false;
       return m;
     };
-    this.foeMesh = {}; this.mslMesh = {};
+    this.foeMesh = {}; this.mslMesh = {}; this.borrowed = BORROWED;
     for (const kind of ENEMY_KINDS) this.foeMesh[kind] = { close: many(buildEnemyShape(kind, false, true), MAX_ENEMIES), far: many(buildEnemyShape(kind, true), MAX_ENEMIES) };
     this.standIns = Object.keys(STAND_IN).filter(kind => !ENEMY_KINDS.includes(kind));          // (kinds with no shape of their own yet: a plainer one, tinted)
     for (const kind of this.standIns) this.foeMesh[kind] = { close: many(buildEnemyShape(shapeOf(kind), false), 4), far: many(buildEnemyShape(shapeOf(kind), true), 4) };
@@ -325,8 +325,8 @@ export class Combat {
     this.beamMesh = new BeamMesh();
     this.ends = new Ends(this, far); this.scars = new Scars(this, far, world.noise);
     this.chutes = new Chutes(far); this.thrown = null;          // the crews that got out (chutes.js); the piece _throw threw last
-    this.fleet = new Fleet(far);
-    this.outposts = new Outposts(far);
+    this.fleet = new Fleet(far, world.noise);
+    this.outposts = new Outposts(far, world.noise);
     // the enemy's missiles at the player (see FAIR in weapon-data.js): who is locking on to the player now, or null;
     // when anybody may next launch; before when no missile may arrive
     this.threat = null; this.restAt = 0; this.clearAt = 0; this.hitFrom = new THREE.Vector3(); this.effort = 0; this.pullDir = new THREE.Vector3(); this.wasFwd = new THREE.Vector3(); this.wayV = new THREE.Vector3(); this.wayA = new THREE.Vector3();
@@ -348,7 +348,7 @@ export class Combat {
     this.greatFoes(behind('great'));          // foes: end foes
     // end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
-    dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
+    dressFoes(this.foeMesh, far, world.noise); dressMoving(this.movingParts, far, world.noise);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh, this.beamMesh.mesh, ...this.chutes.meshes, ...this.ends.meshes, this.scars.mesh);
   }
@@ -607,7 +607,7 @@ export class Combat {
       e.pipe = -1; e.wound = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.pack = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
       e.trick = k.id === 'ace' ? opts.trick ?? TRICKS[(this.aceN = (this.aceN ?? 0) + 1) % TRICKS.length] : '';
       e.wing = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';          // (a named ace's own things: duels.js)
-      e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
+      e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; e.shots = 0; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
       e.mv = ''; e.twist = 0; e.mvWait = 2 + Math.random() * 4; e.jammed = false; e.huntT = 0; e.hunt = opts.hunt ?? null; e.see = true; e.seeT = 0;
       if (k.jink > 0) { if (last) { e.mate = last; last.mate = e; last = null; } else last = e; }
       this._trailsOff(e); e.fall = 0; e.pull = 0; e.aoa = 0; e.burn = 0; e.hitT = 0;
@@ -638,6 +638,7 @@ export class Combat {
       e.vel.copy(e.fwd).multiplyScalar(e.speed);
       if (opts.route && k.brain === 'dogfight') startRoute(this, e, opts.route, i);          // (down a gorge: routes.js)
       attitude(e.fwd, 0, e.right, e.quat);
+      if (k.id === 'fighter' && this.enabled && n > 3 && i < 2) borrow(this, e);          // foes: (free flight: now and then the leading pair flies something else) end foes
       box?.push(e);
     }
     if (box) boxUp(box);          // (bombers sent together fly close: big-foes.js)
@@ -1141,7 +1142,7 @@ export class Combat {
         if (!Q) { this.threat = null; e.fired = true; }
         e.cooldown = (5.5 + Math.random() * 5.5) * k.fire * L.fire;          // (round 9: sooner than the old 7 to 14 s, now that every shot can be answered)
         // (a missile sent after a friend is not the player's business: no warning, no "evaded")
-        this._offRail(this._launch(_c.copy(e.pos).addScaledVector(UP, -0.9), e.fwd, e.speed + 40, Q ?? PLAYER_TARGET, false, !!Q), DROP * 0.7);
+        this._offRail(this._launch(nextRail(e, _c), e.fwd, e.speed + 40, Q ?? PLAYER_TARGET, false, !!Q), DROP * 0.7);
       }
     }
     // do not wander off, stay inside the sky, and stay clear of the land (looked for a few seconds ahead)
@@ -2645,6 +2646,7 @@ export class Combat {
       if (this.standIns.length && this.standIns.includes(e.kind)) { const T = e.k.tint; c[i * 3] *= T[0]; c[i * 3 + 1] *= T[1]; c[i * 3 + 2] *= T[2]; }
     }
     // friends: each from its own aircraft's far-off shape, in the friendly paint (hit, sooted and scorched as an enemy is)
+    if (!this.nooked) this.nooked = !nooks(this.foeMesh, this.movingParts) && !this.fleet.open() && !this.outposts.open();          // foes: (the dark crevices of the close shapes, one a frame) end foes
     this.friendMids.work();          // fortress: (friends close up: src/friend-shape.js) end fortress
     for (const f of this.friends) {
       if (!(f.alive || f.fall > 0) || !f.mesh || f.hulk) continue;
