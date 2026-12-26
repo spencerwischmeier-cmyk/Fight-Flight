@@ -23,8 +23,8 @@ check('the stand-in has all that the fight asks for', !missing.length, missing.j
 C.greatFoes(m); check('handed over twice, they are not made twice', C.enemies.filter(e => e.fort).length === n0 + 15);
 C.setEnabled(false); const s = C.spawnCruiser({ x: 0, z: -6000, heading: 90, radio: false }); try { for (let i = 0; i < 120; i++) step(F); } catch (e) { threw = String(e.stack).slice(0, 300); }
 check('the cruiser sails', s?.up && C.cruiser.parts.length === 7 && !threw, threw);
-// the airfield's crew
-const { makeCrew } = await import('../src/base-crew.js'), crew = makeCrew(); let waits = 0; const jobs = crew.jobs.slice();
-while (jobs.length && waits < 400) { const j = jobs.shift(); if (j() === 'wait') { waits++; jobs.unshift(j); await new Promise(r => setTimeout(r, 1)); } }
-check('the crew waits for the parked aircraft and then has them', !jobs.length && crew.jets.sf26.B.pos.length > 1000 && crew.jets.vg31.B.pos.length > 1000, `${waits} waits`);
+// the airfield's crew: what is known of the parked aircraft at once, and their shapes when they have come
+const { JETS } = await import('../src/base-yard-small.js'), blank = JETS.sf26.data === 'AAAAAA==' && JETS.sf26.low < 0;
+await wantBehind('parked'); const { makeCrew } = await import('../src/base-crew.js'), crew = makeCrew(); for (const j of crew.jobs) j();
+check('the parked aircraft are known at once and have their shapes later', blank && JETS.sf26.data.length > 1000 && Object.values(crew.jets).every(j => (j.B ?? { pos: [] }).pos.length > 1000));
 say(fails ? `${fails} checks FAILED` : 'all checks passed'); P.exit(fails ? 1 : 0);

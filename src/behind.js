@@ -1,12 +1,12 @@
 // Scripts the title can stand there without: fetched once it is up, or when somebody asks for them, not before the first picture.
 //
-//   behind(name)      the module if it is here, else null: it is asked for, so ask again later (a list of jobs says 'wait': makeSome in scenery.js)
+//   behind(name)      the module if it is here, else null: it is asked for, so ask again later (makeSome in scenery.js does)
 //   wantBehind(name)  ask for it: a promise of the module (null if it never came, after four tries)
 //
 // In Node (the tests) nothing is waited for: the module is read there and then. tools/preload.mjs reads the list below: what is on it is left out of the
 // page's own list and put on the one of what is kept for playing with no signal. (Each is written out: whatever packs the game into one file has to see them.)
 const FROM = {
-  parked: () => import('./base-yard-jets.js'),          // the parked aircraft of the airfield, 72 KB of numbers
+  parked: () => import('./base-yard-jets.js'),          // the parked aircraft's shapes, 72 KB and more of numbers (all else about them: base-yard-small.js)
   great: () => import('./great-foes.js'),               // the cruiser, the submarine, the yard in the gorge, the station in the snow, the icebreakers: 80 KB
 };
 const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js' };

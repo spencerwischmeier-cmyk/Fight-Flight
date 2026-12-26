@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { scripts, listed, shapeFiles } from './preload.mjs';
+import { scripts, listed, shapeFiles, smallJets } from './preload.mjs';
 import { slim } from './slimthree.mjs';
 const root = path.resolve(import.meta.dirname, '..'); let fails = 0;
 const check = (name, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
@@ -12,6 +12,7 @@ check('every script on the list exists', have.every(f => fs.existsSync(path.join
 // (a new script that is not on the list still loads, a little later: that is said, and is a failure only when it is many)
 if (missing.length || extra.length) console.log(`note: run node tools/preload.mjs (not on the list: ${missing.join(' ') || 'none'}; no longer needed: ${extra.join(' ') || 'none'})`);
 check('the list is up to date, or nearly', missing.length + extra.length <= 8, `${have.length} scripts`);
+check('the parked aircraft without their long numbers are those of base-yard-jets.js (tools/preload.mjs writes them)', fs.readFileSync(path.join(root, 'src/base-yard-small.js'), 'utf8') === await smallJets());
 { const own = shapeFiles(need), kept = JSON.parse(fs.readFileSync(path.join(root, 'src/aircraft/shapes.json'), 'utf8')), off = own.filter(f => !kept.includes(f));
   if (off.length) console.log(`note: run node tools/preload.mjs (aircraft files that would not be kept for playing with no signal: ${off.join(' ')})`);
   check('no aircraft\'s own shape is fetched at the start', !need.some(f => own.includes(f)), `${own.length} files, as they are wanted`);

@@ -83,7 +83,7 @@ DRAWCOUNT
 ## What comes behind the title (round 16)
 
 `src/behind.js`: scripts the title can stand there without, 130 KB as sent: the parked aircraft's numbers (`base-yard-jets.js`, 70) and the great enemies (`great-foes.js` and what it brings, 60: the cruiser, the submarine, the yard in the gorge, the
-station, the icebreakers). 1,798 KB before, 1,668 now. `behind(name)` gives the module or null (and asks for it), `wantBehind(name)` a promise. A list of jobs made a piece a frame may answer `'wait'` (`makeSome` in `scenery.js`).
+station, the icebreakers). 1,798 KB before, 1,668 now. `behind(name)` gives the module or null (and asks for it), `wantBehind(name)` a promise. The parked aircraft are known without their long numbers from the start (`base-yard-small.js`, which `tools/preload.mjs` writes: run it after `parkedjets.mjs`); the airfield's crew is begun once those are here (`makeSome` in `scenery.js`).
 `Absent` stands in for a great enemy in `combat.js` until `main.js` hands the module to `combat.greatFoes()`, before the missions are set up: whatever new thing the fight asks of one of the five, give `Absent` it too
 (`tools/behindtest.node.mjs` says when it is missing). Whoever needs only a number of theirs takes it from a small file (`hideout-gates.js`), not from them, or they are back on the title's list. To add one: a line in `FROM` and in `FILE`, then `node tools/preload.mjs`.
 
