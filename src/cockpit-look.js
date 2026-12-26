@@ -231,7 +231,7 @@ export function makeHood(U) {
           col += uSunCol * texture2D(uProbe, vec2(0.5)).r * (glint * 0.1 * exp(-off * 6.0) + 0.004 * exp(-off * 10.0) * here) * smoothstep(0.01, 0.05, off);
         }
         // the screens' faint image overhead
-        if (uGlowing > 0.02 && r.z < -0.05) {
+        if (uGlowing > 0.07 && r.z < -0.05) {      // (not by day)
           float t = (uPanelZ - vAt.z) / r.z;
           if (t > 0.0) { h = vAt + r * t; float see = 0.0;
             for (int i = 0; i < 3; i++) { vec4 b = uBox[i]; vec2 e = min(h.xy - b.xz, b.yw - h.xy); see += smoothstep(0.0, 0.035, min(e.x, e.y)); }
@@ -246,8 +246,8 @@ export function makeHood(U) {
           vec2 e = vec2(q.x * 4.2, q.y * 27.0 - 0.6) / size; float far = length(e), bead = on * smoothstep(1.0, 0.72, far);
           float run = on * smoothstep(0.13 * size, 0.0, abs(q.x)) * smoothstep(0.5 * size, 0.0, q.y) * step(0.0, q.y);
           // (a drop is a small lens: the sky stands on its head in it, bright at its foot, dark at its top and round its rim)
-          vec3 lens = uSkySeat * mix(1.0, 0.16, smoothstep(-0.55, 0.45, e.y)) * (1.0 - 0.6 * smoothstep(0.55, 1.0, far));
-          col = mix(col, lens, bead * 0.55) + uSkySeat * run * 0.10; a = max(a, max(bead * 0.55, run * 0.12));
+          vec3 lens = uSkySeat * mix(1.08, 0.34, smoothstep(-0.55, 0.45, e.y)) * (1.0 - 0.35 * smoothstep(0.55, 1.0, far));
+          col = mix(col, lens, bead * 0.42) + uSkySeat * run * 0.10; a = max(a, max(bead * 0.42, run * 0.12));
           if (c > 0.55) col += uSunCol * texture2D(uProbe, vec2(0.5)).r * (bead + 0.35 * run) * 0.05 * (c - 0.55) * (c - 0.55);      // (and toward the sun they are lit through)
         }
         gl_FragColor = vec4(col, a);
