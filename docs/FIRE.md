@@ -32,18 +32,32 @@ under what is added next (0, the sea, unless somebody says): what would hang bel
 ground once and each of its puffs keeps the answer (`p.floor`, `floorNow` in `src/combat.js`); `scars.fire` sets it from the height it burns at.
 The light comes in two parts, `uSmokeSun` and `uSmokeSky` (`src/jet.js` sets both each frame), `uFireK` holds fire back at dusk and night (the eye is open wider: it came out cream), and the air lies in front of puffs and trails as it does on everything else.
 
+## Light from fires (`src/fire-light.js`)
+
+Each frame the six strongest fires, as the eye sees them (standing fires, falling wrecks, blasts, flares, motors), go to the shaders of puffs and trails in `FIRELIGHT` (`uFireAt`, `uFireHue`);
+the light is added up at the corners of a puff and laid on its bulges from the side it comes from. Fires within 24 m are one; each light is less by what the first one left out would have given, so none
+pops. Whoever burns says so with `combat.fireLight.burn(x, y, z, strength, soft)` between `begin` and `finish` (both in `combat.prepare`); everything drawn by `scars.fire` does already. After dark the strongest
+that stands is lent to `src/moment.js` (LIGHT's), which lays it on sea (up to 3 km off), land and aircraft; it fades out before it comes up in another place. Not done: cloud bottoms over a standing fire (a cost at every step through the clouds).
+
+## Columns that stand for minutes (`src/columns.js`)
+
+`combat.scars.columns.add(where, k, burns)`: a leaning column, `k` 1 some 700 m high, that goes on for `burns` seconds and then drifts off, foot first. Wrecks on land (130 s), destroyed sites (120 s, depots 210) and sunk ships have one by themselves.
+At most 6, 14 puffs each close by, 5 far off, all from the clock. The flames at the foot are `scars.fire`'s.
+
 ## Trails
 
 - `Ribbons` (`src/effects.js`): missiles, flares, wrecks, pieces, hurt aircraft. `run` is how many metres have been laid, so the bulges stay where they were left; seen
-  end-on they are drawn longer by powers of two (`much`), or they were pressed flat into feathers.
+  end-on they are drawn longer by powers of two (`much`), or they were pressed flat into feathers. They wander by metres laid, not by the clock (`way`, in `feed`), and the shader winds them from side
+  to side inside their width, thick and thin, and lets them come apart in lengths (`late`, `apart`). Both were wanted: with the clock alone a fast missile's trail was a ruled line.
 - `Trail` (`src/jet.js`): the player's own. With `rope` 0.75 or 0.875 it is drawn from the ropes (engine smoke; contrail and spray); with none it is a thread (wingtips).
 
 ## The burner (`src/plume.js`)
 
-Blue at the root, faint diamonds, orange where it mixes with the air, torn at the tail. `uGain`: half by day (set in `src/jet.js`, and for the others in `combat.prepare`).
+Blue at the root, faint diamonds, orange where it mixes with the air, torn at the tail. `uGain`: half by day (set in `src/jet.js`, and for the others in `combat.prepare`). `uNoon` (0 night, 1 full day): by day the orange
+is all but gone (over blue sky it was a pink sausage) and what is left is a short pale root, a breath of rings and the shaking air (`uHeat`, `src/jet.js`); by night it is a third longer. The mist over the wings (`makeVapour`, `src/jet.js`) has its bulges from the smoke picture too.
 
 ## Looking at it
 
-`node tools/firelab.mjs shots/x.jpg [burst back dusk night sea land trail chase falls hurt flares burner own]`: the real fight in plain Node, drawn with the
+`node tools/firelab.mjs shots/x.jpg [burst back dusk night lit depot column sea land fires rounds trail launch chase falls hurt flares burner own mist]`: the real fight in plain Node, drawn with the
 real shaders by the machine's graphics library. No browser, no queue, seconds a sheet. Sky and sea are plain, aircraft are left out, and the exposure is a guess: colour and
 brightness are judged in the game (`tools/fireshots.mjs` for `tools/shot.mjs`). `node tools/firetest.node.mjs` checks shaders, picture and numbers; `node tools/weaponfill.node.mjs [folder]` says how much of the screen smoke fills.

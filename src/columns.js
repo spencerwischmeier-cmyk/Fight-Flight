@@ -30,12 +30,12 @@ export class Columns {
       const e = E[i]; if (!e.site || e.fort || !e.wreck || !(e.sink > 0)) continue;
       const big = !!e.k.chain; _p.copy(e.pos); _p.y += 3 - (e.k.aim ?? 0); this.add(_p, big ? 1 : 0.55, big ? 210 : 120, now - Math.max(0, e.k.burn - e.sink));
     }
-    const W = this.C.ribbons.wind;
+    const W = this.C.ribbons.wind, spare = this.C.world?.spare ?? 0;          // (spare: 1 or 2 where the phone asks for less work)
     for (let i = 0; i < COLUMNS; i++) {
       const c = this.items[i]; if (!c.on) continue;
       const k = c.k, age = now - c.born, every = 74 * Math.sqrt(k), H = 720 * k; if (age > c.burns + every || age < -1) { c.on = false; continue; }
       const dx = c.pos.x - S.ex, dz = c.pos.z - S.ez, d = Math.sqrt(dx * dx + dz * dz); if (d > 30000 || !S.seen(_p.set(c.pos.x + W.x * every * 0.7, c.pos.y + H * 0.5, c.pos.z + W.z * every * 0.7), H)) continue;
-      const n = d < 3500 ? 14 : d < 8000 ? 9 : 5; S.floor = c.pos.y - 4;
+      const n = d < 3500 ? 14 - 2 * spare : d < 8000 ? 9 - spare : 5; S.floor = c.pos.y - 4;
       for (let j = 0; j < n; j++) {
         const turn = age / every + j / n, u = fract(turn), t = u * every, from = age - t;          // (from: when this puff left the fire)
         if (from < 0 || from > c.burns) continue;

@@ -63,7 +63,7 @@ export class Scars {
 
   // land: the height of the ground there (0 or less: the sea). size: metres from its middle to its edge. fire: 0 (none, and no
   // oil either) to 1. life: how long it stays (s).
-  add(pos, land, size, fire = 1, life = fire > 0 ? 62 : 14) {
+  add(pos, land, size, fire = 1, life = fire > 0 ? (land > 0 && fire >= 0.8 && size > 11 ? 130 : 62) : 14) {
     const C = this.C, now = C.now, G = C.ground; let s = null, least = 1e9;
     for (const x of this.items) { const left = x.on ? x.life - (now - x.born) + x.fire * 20 : -1; if (left < least) { least = left; s = x; } }
     if (fire <= 0 && least > 25) return null;          // (a ring of foam does not put a fire out)
@@ -102,6 +102,7 @@ export class Scars {
   fire(S, x, y, z, k, r, hot, age, seed, tall, cam, now, going = null, only = 0, tongues = 3) {
     const W = this.C.ribbons.wind, d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
     if (hot > 0 && d < 9000 && only !== 1) this.C.fireLight?.burn(x + W.x * 0.5 * k, y + 7 * k, z + W.z * 0.5 * k, LIGHT * k * k * hot * (tongues > 3 ? 1.6 : 1) * (0.84 + 0.1 * Math.sin(now * 11 + seed * 40) + 0.06 * Math.sin(now * 27 + seed * 9)), 70 * k * k);          // (the light it throws, in the picture or out of it: src/fire-light.js)
+    if (d > 14000 && d < 32000 && hot > 0 && only !== 1) S.add(_a.set(x, y + 6 * k, z), d * 0.0015, 7 * hot, 2.6 * hot, 0.4 * hot, 0, 0, 0);          // (further off a spark on the horizon, by night the only thing to see there)
     if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
     S.floor = Math.max(0, y - 0.7);          // (nothing of it hangs below what it stands on)
     const near = d < 3500, flames = only === 1 ? 0 : near ? tongues : 1, puffs = only === 2 ? 0 : near ? 6 : d < 8000 ? 4 : 3, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);

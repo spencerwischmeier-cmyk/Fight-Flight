@@ -107,7 +107,7 @@ export class Sprites {
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07;
           vec4 t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
-          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, uFireK, uFireK * uFireK) * uFireK;          // (held back most in what would make it cream: with the eye wide open orange went to white)
+          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.35 + 0.65 * uFireK, uFireK * uFireK) * uFireK;          // (held back most in what would make it cream: with the eye wide open orange went to white)
           if (vCell.z > 2.5 && vCell.z < 3.5) {          // a flame: white-hot low in the middle, red where it is thin
             float T = clamp(m * 1.15 - 0.12 + (n.x - 0.5) * 0.35, 0.0, 1.2) * smoothstep(0.02, 0.5, t.a);
             glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.4, 3.6)) * 1.15 * fireK; a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5)); { float foot = smoothstep(-0.95, -0.55, vHow.w); glow *= foot; a *= foot; }
