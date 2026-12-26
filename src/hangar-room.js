@@ -4,7 +4,8 @@
 // colour of the game's own sky. The hall is looked at once with a round camera from where the aircraft stands: the polished paint, the
 // glass and the floor mirror that picture, so everything stands in one light.
 //
-// What it costs: eight draw calls and 60,000 triangles, no light and no pass; about 20 MB on the card while the hangar is open, given back when it shuts.
+// What it costs: seven draw calls (four more than the painted wall it stands in for) and 53,000 triangles, no light and no pass; some 620 sums and 8 looks a point of the picture, a third of
+// a low flight's; about 24 MB on the card while the hangar is open, given back when it shuts.
 // The clouds, the sea and the land are not to be seen behind the walls. Run by hangar-works.js: `frame()` each drawn frame of the showroom, `leave()` after.
 import * as THREE from 'three';
 import { HALL, LAMPS, WINDOWS, shell, furnish, chocks } from './hangar-room-shape.js';
