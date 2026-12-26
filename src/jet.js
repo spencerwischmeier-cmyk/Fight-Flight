@@ -164,12 +164,11 @@ float remap(float x, float a, float b, float c, float d) { return c + (x - a) / 
 void main() {
   // how much sun reaches the jet, and how thick the air is at the camera
   float od = 0.0, s = 40.0, t = 0.0;
-  // (twenty short strides, not nine long ones: one look in a wisp two kilometres off counted for a thousand metres of cloud, and the aircraft went dark in full sun. It is one pixel)
-  for (int i = 0; i < 20; i++) {
+  for (int i = 0; i < 9; i++) {
     vec3 q = uJetPos + uSunDir * (t + s * 0.5);
     vec4 w = weatherAt(q.xz);
     if (w.r > 0.004) od += cloudDensity(q, w, 1.0, false) * s;
-    t += s; s *= 1.17;
+    t += s; s *= 1.6;
   }
   float sunIn = exp(-od * SIGMA * 0.5), low = CLOUD_BASE + LOOK.x, below = low - uJetPos.y;
   // Under the clouds the land and the sea take their shadow from the map alone (LAND_VERT in scenery.js), and nine long strides can step right over a cloud: at noon the runway
