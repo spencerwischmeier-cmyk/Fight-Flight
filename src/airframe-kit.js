@@ -998,14 +998,16 @@ export function launcher({ x, y, z0, z1, w = 0.052, h = 0.058, uv, uvOn = uv }) 
   const paint = (px, py, pz) => (py > y ? uvOn : uv)(px, pz), at = (u, v, [z, k, q]) => [x + u * w * q, y - h + (v + 1) * h * k, z], out = [];
   for (const [i, f] of FACES.entries()) for (const s of i ? [1, -1] : [1]) {
     const p = f[0], q = f.at(-1), d = [s * -(q[1] - p[1]) * h, (q[0] - p[0]) * w, 0], look = i ? [s * Math.abs(d[0]), d[1], 0] : [0, 1, 0];
-    out.push(surface(LONG.map(l => f.map(([u, v]) => at(s * u, v, l))), paint, i === 5 ? [0, -1, 0] : i === 3 ? [s, 0, 0] : look));
+    const g = surface(LONG.map(l => f.map(([u, v]) => at(s * u, v, l))), paint, i === 5 ? [0, -1, 0] : i === 3 ? [s, 0, 0] : look); out.push(g);
+    // (a bevel is lit as a round edge, from the back's light to the side's, and the groove as the side it is cut in: two centimetres of light of their own were dashes from the chase camera)
+    if (i === 1 || i === 3) { const N = g.attributes.normal, C = f.length; for (let j = 0; j < N.count; j++) i === 1 && j % C === 0 ? N.setXYZ(j, 0, 1, 0) : N.setXYZ(j, s, 0, 0); }
   }
   // its two ends, and the two saddles it is bolted by: plates round its back and sides, proud by the thickness of a sheet
   const round = l => FACES.flatMap(f => f.slice(1)).map(([u, v]) => at(u, v, l)), whole = l => { const r = round(l); return [r, r.map(p => [2 * x - p[0], p[1], p[2]])]; };
   out.push(surface(whole(LONG[0]), paint, [0, 0, -1]), surface(whole(LONG[4]), paint, [0, 0, 1]));
   for (const [a, b] of [[m, m + 0.2], [z1 - 0.42, z1 - 0.3]]) {
     const g = 0.006, belt = z => [[1, -0.3], [1, 0.58], [0.6, 1], [-0.6, 1], [-1, 0.58], [-1, -0.3]].map(([u, v]) => [x + u * w + Math.sign(u) * g, y + v * h + (v > 0.9 ? g : 0), z]), lip = z => belt(z).map(p => [x + (p[0] - x) * 0.9, y + (p[1] - y) * 0.9, z]);
-    out.push(surface([belt(a), belt(b)], paint, null, [x, y, (a + b) / 2]), surface([lip(a), belt(a)], paint, [0, 0, -1]), surface([belt(b), lip(b)], paint, [0, 0, 1]));
+    const plate = surface([belt(a), belt(b)], paint, null, [x, y, (a + b) / 2]); out.push(plate, litAs(surface([lip(a), belt(a)], paint, [0, 0, -1]), plate), litAs(surface([lip(b), belt(b)], paint, [0, 0, 1]), plate));
   }
   const foot = y - h - 0.0015, strip = (a, b, half, down) => surface([[[x - half, foot - down, a], [x + half, foot - down, a]], [[x - half, foot - down, b], [x + half, foot - down, b]]], DARK_UV, [0, -1, 0]);
   return [...out, strip(z0 + 0.2, z1 - 0.1, w * 0.26, 0)];
