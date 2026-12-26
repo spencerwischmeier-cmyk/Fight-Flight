@@ -30,6 +30,9 @@ By day one over the sea throws its shadow (kind 5 in the shader of `scars.js`; k
 Soot gives back up to five times as much after dark (`night` in both shaders), and about twice as much under a storm or at dusk: the eye is wide open, and with what it gives back by day it was a hole in the stars.
 `scars.place(...)`: a great place that burns on (the hideout's dock, a dome of the station, the fortress): flames and one body of smoke, laid out by its own `glow`; for one that flies the wind is less its speed and the floor far down.
 
+What stands behind one is hidden by it (`src/smoke-cover.js`, `uncovered`): each corner of a trail or a puff asks the three great ones nearest the eye (over 120 m high). The player's own trails do not ask.
+`run` (the last number of `place` and `add`): how fast the smoke of something that flies is drawn out; it must stay the same from frame to frame, or the bulges slide.
+
 ## Puffs (`Sprites` in `src/effects.js`)
 
 `S.add(where, size, r, g, b, how much it covers, seed, rag, shade)`. `rag` says what it is:
