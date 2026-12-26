@@ -131,6 +131,38 @@ body with a hard joint; the leading edges bare or a shade darker, as in the refe
 For LIGHT: pipes are near black even at noon and lose all their shape; seen from below at noon the belly is nearly black, where the
 sea would throw light up at it.
 
+## The second ten (round 15)
+
+`lb09` Sundew (tiny), `nf12` Lantern (two nacelles on the wing), `cd33` Larkspur (canard delta), `gw34` Riptide (inverted gull), `bx27`
+Halyard (two pairs of wings joined at the tips), `pa60` Nettle (two rings of blades), `sj50` Slipjib (one askew wing), `sv21` Foxglove
+(breathes through its back), `qm88` Palisade (four engines), `hd90` Stormglass (hypersonic dart). Each is won by a medal (`prize`).
+
+**Three files an aircraft, and no shared line touched**: `src/airframe-<id>.js` (numbers, medal), `src/aircraft/<id>.js` (the shape) and
+`src/aircraft/fit-<id>.js`: one row each of the shared tables, or null: `gear` (SETS in gear.js; `node tools/geartest.node.mjs <id>` prints
+the `fold` to keep), `cockpit` (SPECS in cockpits.js), `hook` (HOOKS), `tank` (TANKS), `plan` (PLAN in tools/hurtspots.mjs), `hurt`
+(HURT_SPOTS; `node tools/hurtspots.mjs <id>` prints it). `src/aircraft/fits.js` lists the ten, and each table's file takes its rows with
+`addFits(TABLE, 'gear')`. The checks go through `IDS` in `tools/ids.mjs`: `node tools/geartest.node.mjs cd33` or `ID=cd33,bx27 node tools/...`
+for some, nothing for all that are built.
+
+What the shared code learnt for them (a shape gives these; everything has a default, so older shapes say nothing):
+
+| Where | What | For |
+| --- | --- | --- |
+| a drive `turn: 1` / `turn: -1` | a ring of blades: radians, round and round, idling on the ground and fast in flight (`RING` in jet-mount.js); no `max` | pa60 |
+| materials `blade`, `blur` | `src/aircraft/rings.js`: the blades fade as they go faster and a see-through ring comes instead; `bladeRing(...)` makes both | pa60 |
+| `anchors.flameless`, `anchors.slots` | no fire behind it; the hot air shakes beside `slots` ([x, y, z, which way]) | pa60 |
+| `anchors.flameWide`, `flameFlat` | a number, or one a flame: how wide (1 is 0.66 m in radius), how tall against that | qm88, hd90, sv21 |
+| `sweepAt: [from, to]` beside `anchors` | metres a second at which `sweep` is 0 and 1; without it the swing wing's rule (45 to 80 per cent of its top speed) | sj50, hd90 |
+| `anchors.mist: [{ wing, y, rise, on }]` | the wings a hard pull's mist lies on, one a pair: outline from above, height at the root, climb a metre outward, the mover it rides | bx27, gw34, sj50 |
+| `anchors.stores: ['short', ...]` | what hangs on each rail | lb09 |
+| `paint.k` | painted k times its size on the sheet, all else in metres (`src/aircraft/sheet.js`) | lb09 |
+| `paint.reach` | how far out it goes where that is more than the sheet's 7.2 m (the shape squeezes its own uv) | qm88 |
+| a gear row's `wheels: 4, base: 0.95` | two pairs on a beam; each pair turns on its own axle (`mainTyreR`, `mainTyreAftR`) | qm88 |
+| a drive on `gear` with `stays: true` | a belly fin that folds for landing: drawn with the wheels up too, and the legs are measured with it folded | qm88 |
+
+Two pairs of wings: the front one is `paint.WING`, the rear one `paint.STAB` with its `stabHinge` (the painter treats it as a second wing). A wing
+that is one mover is outlined as it lies at `sweep: 0`, and carries its tips, lamps and mist with it (`{ on: 'wing', at }`).
+
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
 The owner once said a canopy "looks warped". So nothing here is bent two ways: the front pane is dead flat, and each quarter pane is part of
