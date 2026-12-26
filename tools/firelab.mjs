@@ -53,7 +53,7 @@ function picture(name, hour, cam, meshes) {
   for (const [m, blend] of meshes) draw(m, cam, blend);
   const f = path.join(dir, `pic${names.length}.raw`); orders.push(`save ${f}`); names.push([name, f, K.exp]);
 }
-const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] ??= { value: v3() }).value.set(x, y, z); s('uSmoke', ...K.a.map((a, i) => a * 3.2 + K.e[i] * 0.085)); s('uSmokeSun', ...K.e.map(x => x * 0.105)); s('uSmokeSky', ...K.a.map(x => x * 3.2)); s('uHaze', ...K.low); far.uFireK = { value: 0.55 + 0.45 * Math.min(1, (0.3 * K.e[0] + 0.6 * K.e[1] + 0.1 * K.e[2]) / 13) }; far.uHazeB = { value: 1.2e-5 }; far.uVeilRes = { value: new THREE.Vector2(W, H) }; far.uCloudTex = { value: null }; far.uCloudDist = { value: null }; return far; };
+const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] ??= { value: v3() }).value.set(x, y, z); s('uSmoke', ...K.a.map((a, i) => a * 3.2 + K.e[i] * 0.085)); s('uSmokeSun', ...K.e.map(x => x * 0.105)); s('uSmokeSky', ...K.a.map(x => x * 3.2)); s('uHaze', ...K.low); far.uFireK = { value: 0.48 + 0.52 * Math.min(1, (0.3 * K.e[0] + 0.6 * K.e[1] + 0.1 * K.e[2]) / 13) }; far.uHazeB = { value: 1.2e-5 }; far.uVeilRes = { value: new THREE.Vector2(W, H) }; far.uCloudTex = { value: null }; far.uCloudDist = { value: null }; return far; };
 // One fight, watched from `eye` toward what `begin` gives back (a place, or a function that says where it is now); `at`: the seconds at which it is drawn.
 export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3 }) {
   seed(dice); const F = setup('normal', [0, y, 0]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
@@ -100,6 +100,15 @@ S.own = async () => {
     const t = new Trail(...a), cam = new THREE.PerspectiveCamera(52, W / H, 1, 60000), y = n === 'spray' ? 4 : 3000, K = HOURS[hour]; t.sun.set(...K.sun).normalize();
     for (let i = 0; i < 70; i++) t.push(v3(Math.sin(i * 0.05) * 2, y, 260 - i * 4.2), str);
     cam.position.set(eye[0], y + eye[1], eye[2]); cam.lookAt(0, y, -20); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); t.rebuild(cam.position); t.material.uniforms.uColor.value.set(...K.a.map((q, i) => q * 3.4 + K.e[i] * 0.13)).multiplyScalar(col / 2.2); picture(n, hour, cam, [[t.mesh, 1]]);
+  }
+};
+// the mist over the wings in a hard pull
+S.mist = async () => {
+  const { makeVapour, vapourGeometry } = await import('../src/jet.js'), wing = [[1.4, -4.2], [2.2, -1.6], [6.6, 2.4], [6.6, 4.0], [1.4, 4.6]];
+  for (const [n, hour, eye, amount, time] of [['mist', 'noon', [0, 9, 15], 0.45, 1], ['mist hard', 'noon', [0, 9, 15], 0.9, 1], ['mist hard', 'noon', [0, 9, 15], 0.9, 1.1], ['mist low eye', 'back', [0, 3.2, 17], 0.9, 2], ['mist dusk', 'dusk', [9, 6, 11], 0.9, 3]]) {
+    const m = makeVapour(noise), K = HOURS[hour], cam = new THREE.PerspectiveCamera(48, W / H, 0.5, 60000); vapourGeometry(m.geometry, [{ wing, y: 0, rise: 0 }]); m.visible = true; m.position.set(0, 3000, 0);
+    m.material.uniforms.uAmount.value = amount; m.material.uniforms.uTime.value = time; m.material.uniforms.uColor.value.set(...K.a.map((q, i) => q * 3.2 + K.e[i] * 0.12));
+    cam.position.set(eye[0], 3000 + eye[1], eye[2]); cam.lookAt(0, 3000, 0); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); picture(n, hour, cam, [[m, 1]]);
   }
 };
 const want = process.argv.slice(3), out = process.argv[2] ?? 'shots/lab.jpg';
