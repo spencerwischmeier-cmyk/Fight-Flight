@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-const TMP = path.resolve(import.meta.dirname, '../shots/glsl'); fs.mkdirSync(TMP, { recursive: true });
+const TMP = path.resolve(import.meta.dirname, '../shots/glsl' + (process.env.LANE ?? '')); fs.mkdirSync(TMP, { recursive: true });
 const N = v => (Math.round(v * 1e4) / 1e4).toString(), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // (a PNG by hand: a stain is asked for thirty times, and starting another program for each is what took the time)
 function png(w, h, px) { const T = zlib.crc32 ?? (b => { let c = -1; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; }), raw = Buffer.alloc((w * 4 + 1) * h); for (let y = 0; y < h; y++) Buffer.from(px.buffer, px.byteOffset + y * w * 4, w * 4).copy(raw, y * (w * 4 + 1) + 1);
@@ -58,11 +58,12 @@ class Canvas {
 export function installPage() { globalThis.document = { createElement: () => new Canvas(), fonts: null }; }
 export async function sheetsOf(id, scheme = {}) {
   installPage();
-  const { buildAircraft } = await import('../src/aircraft/index.js'), { paintJet } = await import('../src/jet-paint.js'), M = await import('../src/jet-mount.js'), { paintById } = await import('../src/paint.js');
+  const { buildAircraft } = await import('../src/aircraft/index.js'), { paintJet, paintNozzle } = await import('../src/jet-paint.js'), M = await import('../src/jet-mount.js'), { paintById } = await import('../src/paint.js');
   const model = typeof id === 'string' ? buildAircraft(id) : id, s = typeof scheme === 'string' ? paintById(scheme) ?? {} : scheme;
   const mk = n => { const c = new Canvas(); c.width = c.height = n; return c; }, c = mk(2048), o = mk(1024), n = mk(2048);
   paintJet({}, s, c, { ...model.paint, gun: M.gunPlan(model), glass: M.glassPlan(model), gear: M.gearPlan(model) }, { o, n });
-  return { c: c.raw(), o: o.raw(), n: n.raw() };
+  const z = paintNozzle().image;
+  return { c: c.raw(), o: o.raw(), n: n.raw(), nozzle: { w: z.width, h: z.height, px: z.raw() } };
 }
 if (process.argv[1]?.endsWith('paintsvg.mjs')) {
   const [, , out = 'shots/sheet.png', id = 'sf26', paint = 'grey', x = 0, y = 0, w = 2048, h = 2048, which = 'c'] = process.argv, t0 = Date.now();

@@ -301,11 +301,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // ---- pieces of another material (`paint.zones`): laid over the coat with a hard joint round them, on all three sheets.
   // `from` is where the heat comes from ([x, z]; left out: the piece's aft end).
   const STUFF = {      // colour, roughness and metal
-    titanium: ['#a19b92', 'rgb(0,112,196)'], steel: ['#b2b4b5', 'rgb(0,84,220)'], carbon: ['#1c1e21', 'rgb(0,138,24)'], radome: [scheme.darker ?? '#596066', 'rgb(0,176,8)'],
-    tiles: ['#46474a', 'rgb(0,206,10)'], walk: ['#34373b', 'rgb(0,204,50)'], armour: [null, 'rgb(0,150,84)'], fill: [null, null],
+    titanium: ['#a19b92', 'rgb(0,112,196)'], steel: ['#b2b4b5', 'rgb(0,84,220)'], carbon: ['#25272a', 'rgb(0,164,16)'], radome: [scheme.darker ?? '#596066', 'rgb(0,176,8)'],
+    tiles: ['#46474a', 'rgb(0,206,10)'], walk: ['#45484b', 'rgb(0,226,14)'], armour: [null, 'rgb(0,150,84)'], fill: [null, null],
   };
   // heat on bare metal, from the hot end: grey-blue, violet, brown, straw, and then the metal's own grey
-  const HEAT = [[0, '66,68,80', 0.62], [0.18, '78,92,128', 0.46], [0.34, '108,84,110', 0.42], [0.52, '142,106,74', 0.42], [0.74, '170,146,102', 0.3], [1, '160,146,112', 0]];
+  const HEAT = [[0, '92,92,102', 0.5], [0.16, '92,106,140', 0.44], [0.32, '122,96,122', 0.4], [0.5, '158,118,82', 0.42], [0.74, '186,160,112', 0.32], [1, '170,156,122', 0]];
   const heat = (g, pts, from, reach, k = 1) => { const gr = g.createRadialGradient(from[0], from[1], 0, from[0], from[1], reach); for (const [t, c, a] of HEAT) gr.addColorStop(t, `rgba(${c},${(a * k).toFixed(3)})`); path(g, pts); g.fillStyle = gr; g.fill(); };
   const zone = (g, k, kind, pts, from = null, seed = 0, fin = false) => {
     const [paint, orm] = STUFF[kind] ?? [], col = kind === 'radome' && P.radomeTone === 'pale' ? '#a7a698' : paint, xs = pts.map(q => q[0]), zs = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), R = mulberry32(Math.abs(Math.round(x0 * 91 + z0 * 577 + seed * 13)) + 3);
@@ -618,7 +618,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (isTop) for (const { s, W, full, main } of wings) {
       if (!main) continue;
       const x0 = W[0][0] + s * 0.12, x1 = x0 + s * 0.62, z0 = W[0][1] + (W[4][1] - W[0][1]) * 0.24, z1 = W[0][1] + (W[4][1] - W[0][1]) * 0.78, way = [[x0, z0], [x1, z0 + 0.42], [x1, z1 - 0.1], [x0, z1]];
-      inside(g, full, () => { if (k !== 'b') { path(g, way); g.fillStyle = k === 'c' ? 'rgba(24,26,29,0.2)' : 'rgba(0,196,76,0.8)'; g.fill(); } else { path(g, way); g.fillStyle = 'rgb(128,120,128)'; g.fill(); }
+      inside(g, full, () => { if (k !== 'b') { path(g, way); g.fillStyle = k === 'c' ? 'rgba(38,40,43,0.2)' : 'rgba(0,224,24,0.85)'; g.fill(); } else { path(g, way); g.fillStyle = 'rgb(128,120,128)'; g.fill(); }
         if (k === 'c') { const R = mulberry32(83 + s); for (let i = 0; i < 9; i++) { const w = 0.1 + R() * 0.22; g.globalAlpha = 0.16; g.drawImage(sprite('stain', '150,147,140'), x0 + s * R() * 0.6 - w, z0 + R() * (z1 - z0) - w, w * 2, w * 3); } g.globalAlpha = 1; } });
     }
     // the materials the aircraft brings of its own
@@ -667,10 +667,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
       // soot: a smudge round each jet pipe and streaks trailing back from it, and a long stain behind the gun
       for (const [ex, ez] of P.soot) {
-        const gr = g.createRadialGradient(ex, ez, 0.1, ex, ez, 1.5);
-        gr.addColorStop(0, 'rgba(12,11,10,0.55)'); gr.addColorStop(1, 'rgba(12,11,10,0)');
-        g.fillStyle = gr; g.fillRect(ex - 1.5, ez - 1.9, 3, 3);
-        for (let i = 0; i < 7; i++) streak(g, ex + (Q() - 0.5) * 1.5, ez - 1.7 + Q() * 1.1, 1.1 + Q() * 1.8, 0.05 + Q() * 0.16, '10,9,8', 0.24);
+        // (round 16: the gas goes aft, so little of it lies ahead of the mouth: bare metal stays metal, and only the last hand's breadth is black)
+        const gr = g.createRadialGradient(ex, ez + 0.25, 0.1, ex, ez + 0.25, 0.95);
+        gr.addColorStop(0, 'rgba(16,15,14,0.42)'); gr.addColorStop(0.5, 'rgba(16,15,14,0.16)'); gr.addColorStop(1, 'rgba(16,15,14,0)');
+        g.fillStyle = gr; g.fillRect(ex - 1, ez - 0.75, 2, 2);
+        for (let i = 0; i < 7; i++) streak(g, ex + (Q() - 0.5) * 1.5, ez - 1.3 + Q() * 1.1, 0.8 + Q() * 1.5, 0.03 + Q() * 0.1, i % 3 ? '18,16,15' : '92,70,46', 0.13);
       }
       if (P.gun && isTop === !(P.gun[2] < 0)) {              // (on the view the skin there is painted from: gunPlan in jet-mount.js)
         const [gx, gz] = P.gun, f = Math.abs(P.gun[2] ?? 1), d = gx < 0 ? -f : f;
@@ -904,23 +905,37 @@ export function paintCanopy() {
   return t;
 }
 
-// The outside of a jet pipe: dark burnt metal in overlapping petals, each with a pale worn edge and a gap of shadow.
+// The outside of a jet pipe (round 16): heat-resisting steel, not soot. From the ring aft the metal's own grey, then what the heat drew on it:
+// straw, bronze, violet, blue; dull and dark only in the last hand's breadth before the lip, along the petals' edges and in thin streaks. The
+// colours are the metal's true ones (the material multiplies them by 1). Across the sheet lie two petals (a real plate is half of it wide, as the
+// shapes are cut); no gaps are painted, the shapes have real ones. Smooth cones take u 0.02 to 0.08 only, so nothing hard may stand there.
 export function paintNozzle() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-  const g = c.getContext('2d'), R = mulberry32(5);
-  const gr = g.createLinearGradient(0, 0, 0, 128);
-  gr.addColorStop(0, '#2f2c2a'); gr.addColorStop(0.5, '#262220'); gr.addColorStop(0.82, '#3a2f29'); gr.addColorStop(1, '#5d4a3a');
-  g.fillStyle = gr; g.fillRect(0, 0, 512, 128);
-  for (let i = 0; i < 8; i++) {
-    const x = i * 64;
-    g.fillStyle = `rgba(${R() < 0.5 ? '70,58,48' : '18,16,15'},${0.1 + R() * 0.16})`; g.fillRect(x, 0, 64, 128);      // each petal burnt its own shade
-    g.fillStyle = 'rgba(0,0,0,0.82)'; g.fillRect(x, 0, 5, 128);                                                       // the gap between two petals
-    g.fillStyle = 'rgba(214,188,160,0.2)'; g.fillRect(x + 5, 0, 3, 128);                                              // a worn edge
-    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 46, 0, 18, 128);                                                 // tucked under the next one
-    for (let j = 0; j < 7; j++) { g.fillStyle = `rgba(8,7,7,${0.08 + R() * 0.16})`; g.fillRect(x + 8 + R() * 44, R() * 100, 1 + R() * 3, 20 + R() * 60); }      // soot streaks
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), R = mulberry32(5), gr = g.createLinearGradient(0, 0, 0, H);
+  for (const [t, col] of [[0, '#8f8b86'], [0.3, '#99958f'], [0.46, '#9d978c'], [0.57, '#9c8d75'], [0.66, '#8c745e'], [0.745, '#7b6869'], [0.82, '#6b6d7a'], [0.90, '#656569'], [0.96, '#494441'], [1, '#2f2b29']]) gr.addColorStop(t, col);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // no two plates came to the same heat: each its own drift of the bands, up or down, and clouds of them that end nowhere
+  for (let i = 0; i < 46; i++) {
+    const hot = R(), y = H * (0.36 + 0.6 * hot), w = 26 + R() * 90, h = 14 + R() * 34, x = R() * W;
+    g.globalAlpha = 0.07 + R() * 0.15;
+    for (const o of [0, W, -W]) if (x + o > -w && x + o < W + w) g.drawImage(sprite('stain', hot < 0.3 ? '176,158,112' : hot < 0.55 ? (i % 2 ? '142,96,58' : '170,140,92') : hot < 0.8 ? (i % 3 ? '92,86,120' : '122,84,72') : (i % 2 ? '70,82,108' : '40,37,36')), x + o - w, y - h, w * 2, h * 2);
   }
-  g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, 36, 512, 2); g.fillRect(0, 0, 512, 3);                               // the ring the petals hinge on
+  g.globalAlpha = 1;
+  // drawn along by the gas: fine scratches, bright and dark, and a few thin streaks of soot from the lip forward
+  for (let i = 0; i < 90; i++) { const x = R() * W, y = H * (0.02 + R() * 0.8), l = 10 + R() * 60; g.fillStyle = i % 3 ? `rgba(24,21,20,${(0.05 + R() * 0.12).toFixed(3)})` : `rgba(226,216,200,${(0.04 + R() * 0.09).toFixed(3)})`; g.fillRect(x, y, 0.8 + R() * 1.6, l); }
+  for (let i = 0; i < 26; i++) { const x = R() * W, l = H * (0.08 + 0.3 * R() * R()), w = 2 + R() * 6; g.save(); g.translate(x, H); g.scale(1, -1); g.globalAlpha = 0.3 + 0.3 * R(); g.drawImage(sprite('run' + (i % 4), '20,18,17'), -w, 0, w * 2, l); g.restore(); }
+  g.globalAlpha = 1;
+  for (const x of [0, W / 2]) {
+    // the plate's two edges: rubbed bright, and a shadow of grease beside them; a stiffener pressed down its middle
+    g.fillStyle = 'rgba(16,14,13,0.5)'; g.fillRect(x, H * 0.4, 6, H); g.fillRect(x + W / 2 - 6, H * 0.4, 6, H);
+    g.fillStyle = 'rgba(222,210,190,0.2)'; g.fillRect(x + 7, H * 0.44, 2, H * 0.5); g.fillRect(x + W / 2 - 10, H * 0.44, 2, H * 0.5);
+    g.fillStyle = 'rgba(20,18,17,0.24)'; g.fillRect(x + 112, H * 0.48, 3, H * 0.44); g.fillRect(x + 141, H * 0.48, 3, H * 0.44); g.fillStyle = 'rgba(230,220,204,0.12)'; g.fillRect(x + 115, H * 0.48, 26, H * 0.44);
+    for (let i = 0; i < 4; i++) for (const q of [40, 76, 180, 216]) { g.fillStyle = 'rgba(22,19,18,0.55)'; g.fillRect(x + q, H * (0.475 + i * 0.022), 3, 3); }      // (rivets at the hinge)
+  }
+  // the ring ahead of the petals: a weld round it, spots of rust, and the dark joint the petals hinge on
+  g.fillStyle = 'rgba(30,27,25,0.35)'; g.fillRect(0, H * 0.13, W, 2); g.fillStyle = 'rgba(226,214,190,0.22)'; g.fillRect(0, H * 0.13 + 3, W, 2);
+  g.fillStyle = 'rgba(14,12,11,0.6)'; g.fillRect(0, H * 0.445, W, 5); g.fillRect(0, 0, W, 4);
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
+  t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4;
   return t;
 }

@@ -1,6 +1,7 @@
 // The holes and the soot together on the real shapes, and what a flight leaves on the paint, WITHOUT a browser or its queue: the
 // shapes as the game cuts them (wearHurt), the shader pieces of src/jet-hurt.js and src/jet-worn.js as the game has them, on
 // plain paint in a plain light. A second an aircraft.
+// (LANE=b before the command: a scratch folder of its own, so two can run at once.)
 // usage: node tools/skinview.mjs shots/x.png '[["sf26", {"hurt":100}, "spot 0"], ["dl9", {"salt":1}, "top"]]' [columns] [width] [height]
 //   what: room 1 (the showroom's own surroundings), gear 1 (wheels down, src/gear-look.js), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
 //   sheet 1 (the real paint sheets, painted without a browser by tools/paintsvg.mjs, under a sun and a sky; scheme "grey": a paint's id; sun [x, y, z]; dusk 1),
@@ -19,7 +20,7 @@ import { gradeFor } from '../src/grade.js';
 import { PALE_INDOORS } from '../src/jet-paint.js';
 import { makeNoise2D } from '../src/textures.js';
 import { sheetsOf } from './paintsvg.mjs';
-const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl'); fs.mkdirSync(dir, { recursive: true });
+const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl' + (process.env.LANE ?? '')); fs.mkdirSync(dir, { recursive: true });
 const [, , out = 'shots/skin.png', list = '[["sf26",{"hurt":100},"top"]]', COLS = '4', WW = '480', HH = '320'] = process.argv, S = 2, W = +WW * S, H = +HH * S, at = n => path.join(dir, n);
 const exe = at('skin'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslpaint.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
 if (cc.status !== 0) { console.log('no compiler or no graphics library here: skipped', cc.stderr?.slice(0, 300)); process.exit(0); }
@@ -39,9 +40,10 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
   wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt ?? 0));
   const U = new Hurt(); U.fit(hurtSpots(model)); U.show(hurt, 9, side);
   if (what.gear) poseMovers(model, body.movers, { gear: 1, brake: 0, flap: 0.6 }, {}); body.group.traverse(m => { m.layers.mask = 1; if (m.name === 'surfaces' || m.name === 'wheels') m.visible = false; });
-  body.group.updateMatrixWorld(true); const V = [], p = new THREE.Vector3(), n = new THREE.Vector3();
+  body.group.updateMatrixWorld(true); const V = [], p = new THREE.Vector3(), n = new THREE.Vector3(), pipes = model.anchors.flames ?? [];
   body.group.traverse(m => { if (!m.isMesh || !m.visible || (!what.gear && (m.material === mats.gear || m.material === mats.tyre))) return; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, ix = g.index, all = ix ? Math.min(ix.count, g.drawRange.count) : P.count, kind = m.material === mats.gear || m.material === mats.tyre ? 5 : m.material === mats.skin ? 0 : /canopy/.test(m.material.name) ? 2 : m.material === mats.nozzles ? 3 : 1;
-    for (let i = 0; i < all; i++) { const j = ix ? ix.getX(i) : i; p.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); n.fromBufferAttribute(N, j).transformDirection(m.matrixWorld); V.push(p.x, p.y, p.z, n.x, n.y, n.z, T ? T.getX(j) : 0, T ? T.getY(j) : 0, kind); } });
+    for (let i = 0; i < all; i++) { const j = ix ? ix.getX(i) : i; p.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); n.fromBufferAttribute(N, j).transformDirection(m.matrixWorld); let kd = kind; if (kind === 3) { let b = 1e9; for (const f of pipes) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < b) { b = d; kd = -(n.x * (p.x - f.x) + n.y * (p.y - f.y)) > 0 ? 4 : 3; } } }      // (4: the inside of a pipe)
+      V.push(p.x, p.y, p.z, n.x, n.y, n.z, T ? T.getX(j) : 0, T ? T.getY(j) : 0, kd); } });
   fs.writeFileSync(at('mesh.raw'), Buffer.from(new Float32Array(V).buffer));
   const L = model.size.box.max.z - model.size.box.min.z, mid = (model.size.box.max.z + model.size.box.min.z) / 2; let cam = { top: [[2.5, L * 0.72, mid + L * 0.38], [0, 0, mid], 48], belly: [[-L * 0.3, -L * 0.5, mid + L * 0.4], [0, 0, mid], 46], front: [[-L * 0.35, L * 0.2, mid - L * 0.75], [0, 0, mid], 44] }[where];
   if (!cam && where.startsWith('spot')) { const [, i, d = 3.2] = where.split(' '), s = HURT_SPOTS[id][+i], [x, nx] = [s.at[0] * side, s.n[0] * side]; cam = [[x + nx * d * 0.75 + Math.sign(x || 1) * d * 0.25, s.at[1] + s.n[1] * d * 0.75 + d * 0.1, s.at[2] + d * 0.75], [x, s.at[1], s.at[2] + d * 0.12], 42]; }
@@ -52,7 +54,8 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
     void main() { vHurtAt = p; vN = n; vNormalMapUv = u; vKind = k; gl_Position = mat4(${num(VP.elements)}) * vec4(p, 1.0); }`);
   const pars = HURT_PARS.replace(/uniform float uHurt;.*\n.*$/m, `const float uHurt = ${hurt.toFixed(3)}; const vec4 uWound[8] = vec4[8](${U.wounds.value.map(w => `vec4(${num([w.x, w.y, w.z, w.w])})`).join()});`)
     + WORN_PARS.replace(/uniform.*/s, `const vec4 uWorn = vec4(${num([0.3, what.salt ?? 0, what.oil ?? 0, what.frost ?? 0])}); const vec3 uNose = vec3(0.0, 0.0, -1.0); const float uSoak = ${(what.rain ?? 0).toFixed(3)};`);
-  if (what.sheet) { const k = id + (what.scheme ?? 'grey'); if (!painted[k]) { painted[k] = 1; const q = await sheetsOf(id, what.scheme ?? 'grey'); for (const n of ['c', 'o', 'n']) fs.writeFileSync(at(k + n + '.raw'), q[n]); } }
+  if (what.sheet) { const k = id + (what.scheme ?? 'grey'); if (!painted[k]) { painted[k] = 1; const q = await sheetsOf(id, what.scheme ?? 'grey'), z = q.nozzle; if (z) for (let y = 0; y < 100; y++) for (let x = 0; x < 512; x++) for (let i = 0; i < 4; i++) q.c[((1948 + y) * 2048 + x) * 4 + i] = z.px[(Math.floor(y * z.h / 100) * z.w + Math.floor(x * z.w / 512)) * 4 + i];      // (the pipes' own picture, in an empty corner of the colour sheet)
+    for (const n of ['c', 'o', 'n']) fs.writeFileSync(at(k + n + '.raw'), q[n]); } }
   const RAYS = what.sheet ? 20 : 96, skinOf = !what.sheet ? '' : `if (vKind < 0.5) { diffuseColor = texture2D(uMap, vNormalMapUv); vec4 q = texture2D(uOrm, vNormalMapUv); texelRoughness = q; roughnessFactor = q.g * ${(what.rough ?? 1).toFixed(3)}; metalnessFactor = min(1.0, q.b * ${(what.metal ?? 1).toFixed(3)}); float roughness = ${(what.rough ?? 1).toFixed(3)};
       ${piece('SKIN').replace('bool skinFin = vNormalMapUv.y > 0.751;', '').replace(/^vec2 skinAt.*$/m, '').replace(/^float skinPx.*$/m, '')} skinGrime0 = skinGrime; ${after('roughnessmap_fragment')} ${after('metalnessmap_fragment')}
       ${piece('SKIN_NORMAL').split('${WORN_LEAN}')[0].replace('{', '').replace('vec2 lean =', 'lean =').replace(', bay = ', '; vec2 bay = ')} vec3 a = dFdx(vHurtAt), b = dFdy(vHurtAt); vec2 e = dFdx(vNormalMapUv), f = dFdy(vNormalMapUv); vec3 p = cross(b, nonPerturbedNormal), r = cross(nonPerturbedNormal, a), T = p * e.x + r * f.x, B = p * e.y + r * f.y; float det = max(dot(T, T), dot(B, B)), k = det == 0.0 ? 0.0 : inversesqrt(det); laid = (T * lean.x + B * lean.y) * k * (gl_FrontFacing ? 1.0 : -1.0); lean = vec2(0.0); }`;
@@ -65,6 +68,7 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
       diffuseColor.rgb *= 1.0 - 0.34 * uSoak; roughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak);
       ${skinOf}
       if (vKind > 4.5) { ${GEAR} }
+      else if (vKind > 2.5 && ${what.sheet ? 'true' : 'false'}) { diffuseColor.rgb = texture2D(uMap, vec2(fract(vNormalMapUv.x) * 0.248 + 0.001, 0.9525 + 0.0465 * clamp(vNormalMapUv.y, 0.0, 1.0))).rgb * (vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * fract(sin(floor(vNormalMapUv.x * 2.0 + 0.02) * 12.99) * 437.58)); roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g, 0.36, 0.78); metalnessFactor = 0.92 * smoothstep(0.008, 0.07, diffuseColor.g); if (vKind > 3.5) diffuseColor.rgb *= 0.2; }
       else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; }
       else if (vNormalMapUv.x > 0.935 && vNormalMapUv.y > 0.952) diffuseColor.rgb = vec3(0.004);
       if (vKind < 0.5) { ${HURT}
