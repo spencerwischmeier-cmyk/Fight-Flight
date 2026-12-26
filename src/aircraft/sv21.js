@@ -43,14 +43,23 @@ const FACET = (u, h) => { const a = h * (1 - 0.30 * u), b = h * 2.05 * (1 - u), 
 const BELLY = [3.4, 0.9];
 const PLAIN = K.makeBody(KEYS, null, BELLY);
 const FLOOR = z => PLAIN.topY(z, 0) - 0.21;                                          // the trough's floor
+// What only the station decides, kept for the last few (a row of points asks for the same one again and again):
+//   t  how much of the trough the mouth lies in there is here; its sides come up between 0.62 and 0.96 m out
+//   d  the deck: sunk from inside the pipe to the tail's point, where it runs out level with the skin
+//   f  how far the nose's facets still hold
+const station = () => ({ z: NaN, c: null, t: 0, d: 0, f: 0, floor: 0, deck: 0 }), seen = [station(), station(), station(), station()]; let turn = 0, last = seen[0];
+const here = z => {
+  if (last.z === z) return last;
+  for (let i = 0; i < 4; i++) if (seen[i].z === z) return last = seen[i];
+  const h = last = seen[turn]; turn = (turn + 1) & 3; h.z = z; h.c = PLAIN.fus(z);
+  h.t = ramp(-3.0, -1.95, z) * (1 - ramp(0.2, 1.2, z)); h.d = ramp(1.6, 3.0, z); h.f = 1 - ramp(-4.2, -0.8, z);
+  h.floor = h.t ? FLOOR(z) : 0; h.deck = h.d ? DECK(z) : 0; return h;
+};
 const BODY = K.makeBody(KEYS, (z, x, u) => {
-  const ax = Math.abs(x), y = PLAIN.topY(z, x);
-  // the trough the mouth lies in: its sides come up between 0.62 and 0.95 m out
-  const t = ramp(-3.0, -1.95, z) * (1 - ramp(0.2, 1.2, z)) * (1 - ramp(0.62, 0.96, ax));
-  // the deck: sunk from inside the pipe to the tail's point, where it runs out level with the skin
-  const d = ramp(1.6, 3.0, z) * (1 - ramp(0.7, 0.8, ax));
-  const f = 1 - ramp(-4.2, -0.8, z), c = f && PLAIN.sec(z);
-  return (f ? (c.yc + FACET(u, c.yt - c.yc) - y) * f : 0) * (1 - t) + (t ? (FLOOR(z) - y) * t : 0) + (d ? Math.min(0, DECK(z) - y) * d : 0);
+  const h = here(z), ax = Math.abs(x), t = h.t && ax < 0.96 ? h.t * (1 - ramp(0.62, 0.96, ax)) : 0, d = h.d && ax < 0.8 ? h.d * (1 - ramp(0.7, 0.8, ax)) : 0;
+  if (!t && !d && !h.f) return 0;
+  const { c } = h, y = c.yc + (c.yt - c.yc) * Math.max(0, 1 - u ** c.a) ** c.b;
+  return (h.f ? (c.yc + FACET(u, c.yt - c.yc) - y) * h.f * (1 - t) : 0) + (t ? (h.floor - y) * t : 0) + (d ? Math.min(0, h.deck - y) * d : 0);
 }, BELLY);
 
 // ---- the glass: low, one piece
@@ -182,8 +191,8 @@ export function* steps({ far = false } = {}) {
     if (far) continue;
     // the long fairing on the shoulder that carries the tail's spindle
     skin.push(K.pod({ x: s * 1.0, y: 0.10, rx: 0.125, ry: 0.12, n: 12, phase: Math.PI / 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[3.5, 0.03], [3.9, 0.5], [4.5, 0.92], [5.3, 1], [5.9, 0.75], [6.25, 0.04]] }));
-    lights.push(F.bodyStrip(BODY, s, -6.9, -6.2, 0.8, 0.94));
-    { const row = x => [0.2, 0.235].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.6), row(5.3), [0, 1, 0])); }
+    lights.push(F.bodyStrip(BODY, s, -6.55, -5.95, 0.865, 0.915));
+    { const row = x => [0.25, 0.275].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.6), row(5.3), [0, 1, 0])); }
   }
 
   const p = slit(far);
@@ -196,7 +205,7 @@ export function* steps({ far = false } = {}) {
   yield;
   if (!far) {
     // the deck behind the slit: ceramic tiles
-    const t = tiles({ sweep: SWEEP, x1: 0.66, z0: 5.02, z1: 7.1, inside: (x, z) => z > 5.0 && Math.abs(x) < DECK_X(z), y: BODY.topY, uv: F.uvTop });
+    const t = tiles({ sweep: SWEEP, x1: 0.66, z0: 5.02, z1: 7.1, inside: (x, z) => z > 5.0 && Math.abs(x) < DECK_X(z), y: BODY.topY, uv: F.uvTop, pale: [0.3, 3.9] });
     skin.push(t.tops); dark.push(t.bed);
     yield;
     // the back of the glass ends in teeth
@@ -205,7 +214,7 @@ export function* steps({ far = false } = {}) {
     yield;
     for (const s of [1, -1]) {
       // warm air leaves through slanted slats on the cowl's shoulders, cool air through a smaller patch ahead of them
-      for (const [x0, x1, z, n, gap] of [[0.34, 0.62, 2.35, 7, 0.105], [0.30, 0.50, 0.55, 4, 0.085]]) { const g = slats({ x0: s * x0, x1: s * x1, z, n, gap, sweep: SWEEP, y: topY, rim: F.up }); dark.push(...g.dark); skin.push(...g.skin); }
+      for (const [x0, x1, z, n, gap] of [[0.34, 0.62, 2.35, 7, 0.105], [0.30, 0.50, 0.55, 4, 0.085]]) { const g = K.GRADE.plain ? slats({ x0: s * x0, x1: s * x1, z, n: 1, gap: 0, deep: n * gap - 0.05, sweep: SWEEP, y: topY }) : slats({ x0: s * x0, x1: s * x1, z, n, gap, sweep: SWEEP, y: topY, rim: F.up }); dark.push(...g.dark); skin.push(...g.skin); }
       // doors that stand a hair proud: two that blow in behind the lip, an equipment door on each cheek, two underneath and the engine's
       for (const [x0, x1, z0, z1, teeth, under] of [[0.09, 0.50, -1.0, -0.2, 2], [0.80, 1.0, -4.95, -4.2, 1], [0.16, 0.62, -3.75, -2.75, 2, 1], [0.17, 0.80, 4.55, 5.75, 3, 1]]) if (!K.GRADE.plain) skin.push(plateau({ x0: s * x0, x1: s * x1, z0, z1, teeth, sweep: SWEEP, y: under ? BODY.bottomY : topY, up: under ? -1 : 1, proud: 0.009, uv: under ? F.down : F.up }));
       // flush air-data ports on the nose instead of tubes standing out of it
@@ -221,6 +230,14 @@ export function* steps({ far = false } = {}) {
   if (!far) { skin.push(can.fairing); out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights); }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(p.shell), bores: p.bore, discs: [p.disc] });
 
+  // a small lamp that swings out of the belly with the wheels: a plate hinged at its rear edge, its glass on the inside
+  if (!far && !K.GRADE.plain) {
+    const z = -3.05, y = BODY.bottomY(z, 0), w = 0.085, plate = K.slab([-0.2, -0.1, 0].map(d => [-w, 0, w].map(x => [x, BODY.bottomY(z + d, x) - y - 0.004, d - (d < -0.15 ? 0.05 * (1 - Math.abs(x) / w) : 0)])), 0.014, F.down, [0, -1, 0]);
+    const ring = (r, h) => Array.from({ length: 13 }, (_, i) => { const a = 2 * Math.PI * i / 12; return [Math.cos(a) * r, h, -0.105 + Math.sin(a) * r]; });
+    const eye = [K.surface([ring(0.068, 0.012), ring(0.068, 0.034), ring(0.058, 0.034)], K.DARK_UV, null, [0, 0.015, -0.105]), K.surface([ring(0.058, 0.03), ring(0.03, 0.024), ring(0.002, 0.022)], () => [0.605, 0.975], [0, 1, 0])];
+    F.mover(out, 'lamp', K.merge([plate, ...eye]), [0, y, z], [1, 0, 0], { gear: -78 * DEG, max: 80 * DEG });
+  }
+
   const tipY = ROOT[1] + TIP_U * Math.tan(LIE);
   if (!far && !K.GRADE.plain) out.bays = BAYS;
   out.anchors = {
@@ -234,8 +251,9 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], ...BACK.slice(0, 5).reverse()],
     STAB: [[1.0, TLE], [ROOT[0] + TIP_U, TLE + TIP_U * SWEEP], [ROOT[0] + CUT_U, TLE + TCH + CUT_U * SWEEP], [1.0, TLE + TCH]], stabHinge: [[1.1, PIVOT_Z], [ROOT[0] + 1.6, PIVOT_Z]],
-    TAIL: null, soot: [[0, 5.4]], mark: { x: 4.35, z: 2.35, tx: 2.6, tz: 1.2 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
+    TAIL: null, soot: [[0, 8.8]], mark: { x: 4.35, z: 2.35, tx: 2.6, tz: 1.2 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
     // what each part is made of (docs/LOOK.md): tiles on the deck, matt edges that let radar in and not out, strips of tape along them
+    // (`soot` lies behind the tail on purpose: the painter would put a round pipe's bare ring and smudge there; the tiles bring their own scorch)
     finish: 'tiles', radome: false,
     zones: [
       { kind: 'tiles', on: 'top', from: [0, 5.3], mirror: false, pts: [[-0.64, 5.0], [0.64, 5.0], [0.64, 5.95], [0.03, 7.15], [-0.03, 7.15], [-0.64, 5.95]] },

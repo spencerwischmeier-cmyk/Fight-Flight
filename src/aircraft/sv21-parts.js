@@ -7,7 +7,7 @@ const { lerp } = K;
 // Ceramic tiles laid as diamonds over a deck: each stands `high` proud of a dark bed, with bevelled sides and a finger of
 // joint round it. `inside(x, z)` says where the deck is, `y(z, x)` its skin. Each takes its colour from one spot of the sheet
 // (its own place on the deck, nudged), so neighbours differ a little and the soot painted there darkens them together.
-export function tiles({ sweep, half = 0.088, x1, z0, z1, inside, y, uv, high = 0.012, joint = 0.0065 }) {
+export function tiles({ sweep, half = 0.088, x1, z0, z1, inside, y, uv, pale = null, high = 0.012, joint = 0.0065 }) {
   const long = half * sweep, pos = [], nor = [], uvs = [], idx = [], bed = [], bev = 0.008;
   const push = (p, n, t) => { pos.push(...p); nor.push(...n); uvs.push(...t); return pos.length / 3 - 1; };
   const rows = Math.ceil((z1 - z0) / long), cols = Math.ceil(x1 / half) + 1;
@@ -16,7 +16,7 @@ export function tiles({ sweep, half = 0.088, x1, z0, z1, inside, y, uv, high = 0
     const x = c * half, z = z0 + r * long, corner = k => [[x, z - long * k], [x + half * k, z], [x, z + long * k], [x - half * k, z]];
     if (!corner(0.98).every(([a, b]) => inside(a, b))) continue;
     // (no two lie at quite the same height: a hair up or down, as fitted by hand)
-    const odd = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1, h = high + (odd - 0.5) * 0.004, k0 = 1 - joint / half, k1 = k0 - bev / half, t = uv(x + (odd - 0.5) * 0.05, z + (odd * 7 % 1 - 0.5) * 0.06);
+    const odd = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1, h = high + (odd - 0.5) * 0.004, k0 = 1 - joint / half, k1 = k0 - bev / half, t = pale && odd > 0.88 ? uv(...pale) : uv(x + (odd - 0.5) * 0.05, z + (odd * 7 % 1 - 0.5) * 0.06);          // (one in eight is newer than the rest: `pale` is where the sheet has that grey)
     const top = corner(k1), low = corner(k0), e = 0.02, s = [-(y(z, x + e) - y(z, x - e)) / (2 * e), 1, -(y(z + e, x) - y(z - e, x)) / (2 * e)], l = Math.hypot(...s), n = s.map(v => v / l), T = d => [t[0] + d[0] * 0.0012, t[1] + d[1] * 0.0012];
     const a = top.map((p, i) => push([p[0], y(p[1], p[0]) + h, p[1]], n, T([[0, -1], [1, 0], [0, 1], [-1, 0]][i])));
     idx.push(a[0], a[2], a[1], a[0], a[3], a[2]);
