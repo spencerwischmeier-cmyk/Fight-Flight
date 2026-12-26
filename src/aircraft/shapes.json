@@ -33,5 +33,6 @@
  "src/aircraft/pa60-parts.js",
  "src/aircraft/sj50-body.js",
  "src/aircraft/sv21-parts.js",
+ "src/aircraft/throat.js",
  "src/aircraft/qm88-nacelle.js"
 ]
