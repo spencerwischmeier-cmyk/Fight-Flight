@@ -8,7 +8,7 @@
 import { builder } from './base.js';
 import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
 import { RIDES, SIZE } from './base-yard-rides.js';
-import { MADE, JETS } from './base-yard-jets.js';
+import { MADE, JETS } from './base-yard-small.js';
 import { bent, folk, pipe } from './base-crew-folk.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

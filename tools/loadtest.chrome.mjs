@@ -6,6 +6,7 @@
 // waves that came after the first pictures, half a minute of drawing without a graphics chip on a busy machine, and the test gave up).
 // (Until round 15 the browser was told to slow its network itself: with more than 200 scripts on the list it stopped dead, 41 of 235 came. The server does it now.
 // tools/loadscripts.chrome.mjs times the scripts alone, two copies side by side, in seconds.)
+// (Small, 320x180, since round 16: here a frame is drawn without a graphics chip, and at 667x375 the drawing was nearly all of the time to the title: 59 s, of which the main thread's own were 2.7.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/loadtest.chrome.mjs [folder of the game, this one unless said] [name] [title: stop at the title]
 import puppeteer from 'puppeteer-core';
 import http2 from 'node:http2';
@@ -40,7 +41,7 @@ process.on('uncaughtException', async e => { console.log('errors: 1', String(e).
 const page = await browser.newPage(); let errors = 0, lost = '';
 // (the page can be taken away from under the test, by a crash or by whoever closes the browser: say which, do not wait it out)
 page.on('error', e => { lost ||= 'the page crashed: ' + String(e).slice(0, 120); }); page.on('close', () => { lost ||= 'the page was closed'; }); browser.on('disconnected', () => { lost ||= 'the browser went away'; });
-await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await page.setViewport({ width: 320, height: 180, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
 page.on('console', m => { if (m.type() === 'error' && !/GPU stall|fallback to software|404|SSL|service ?worker/i.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
 if (process.env.JET) await page.evaluateOnNewDocument(id => { try { localStorage.setItem('sft-pilot', JSON.stringify({ credits: 0, owned: { jets: ['sf26', id], paints: ['grey'] }, selected: { jet: id, paint: 'grey' } })); } catch (e) { /* none */ } }, process.env.JET);      // (JET=dl9: a pilot who flies another aircraft than the first)
@@ -79,7 +80,7 @@ if (process.argv[4] === 'title') { console.log(`errors: ${errors}`); await brows
 await new Promise(r => setTimeout(r, 1500));
 const n0 = log.length, t0 = performance.now();
 await page.evaluate(() => document.getElementById('fly').click());
-await page.waitForFunction(() => window.__game?.started, { timeout: 60000 });
+await page.waitForFunction(() => window.__game?.started, { timeout: 130000 });
 const began = Math.round(performance.now() - t0); await new Promise(r => setTimeout(r, 12000));
 const after = log.slice(n0), kind = p => after.filter(r => r.url.includes(p));
 console.log(`  flight began ${began} ms after the tap; in the 12 s after it: ${sum(after)} (effects ${sum(kind('/sfx/'))}; voices ${sum(kind('/voice/'))}; music ${sum(kind('/music/'))}; scripts ${sum(kind('.js'))}); between title and tap ${sum(log.slice(title.length, n0))}`);

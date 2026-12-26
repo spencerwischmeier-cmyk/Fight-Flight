@@ -15,27 +15,30 @@
 // No page, no three.js: plain sums, checked in Node by tools/governortest.node.mjs. main.js puts the steps to work.
 
 // Every rung: `size` of the picture each way (1: as sharp as the setting allows), the clouds (`cloudScale`, `steps`,
-// `lightSteps`, `lightHold`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, a
-// rough guess at the chip's work beside step 0 (the texture reads of docs/SPEED.md's table, among the clouds).
+// `lightSteps`, `lightHold`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, the
+// chip's work beside step 0, counted (tools/pixelcost.mjs, RUNG=0 to 8; round 16): the mean of a fight among clouds and of flying low over land.
+// Among the clouds step 1 gives back 14 %, low over the land 2 to 3 %: there the ground is four fifths of a frame, and only the picture's size (step 3 on) helps.
+// What goes first (round 16, the same views drawn both ways: docs/SPEED.md): the clouds' own picture a quarter coarser each way is hardly seen and is the
+// largest saving there is; longer strides through them save less and change their shape. So they are marched in full down to step 1.
 // `spare` (round 13): how much of the small things is given up, 0 to 3, first of all: `world.spare`, and whoever draws
 // them asks there. The last wisps of old smoke and how much of it may lie over itself (combat.js), the shreds of cloud (cloud-wake.js),
 // how many trees and up to what height the near ones (trees.js), how often the passing of time is worked out (sky-hours.js).
 export const LADDER = [
   { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 1, spare: 0, cost: 1 },
-  { size: 1, cloudScale: 3, steps: 64, lightSteps: 4, lightHold: 1, stride: 1.25, shadowEvery: 2, spare: 1, cost: 0.91 },
-  { size: 1, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.4, shadowEvery: 2, spare: 2, cost: 0.8 },
-  { size: 0.91, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.55, shadowEvery: 2, spare: 2, cost: 0.66 },
-  { size: 0.82, cloudScale: 4, steps: 52, lightSteps: 4, lightHold: 1, stride: 1.65, shadowEvery: 2, spare: 2, cost: 0.54 },
-  { size: 0.74, cloudScale: 4, steps: 48, lightSteps: 3, lightHold: 1, stride: 1.8, shadowEvery: 2, spare: 3, cost: 0.43 },
-  { size: 0.66, cloudScale: 4, steps: 44, lightSteps: 3, lightHold: 1, stride: 1.9, shadowEvery: 3, spare: 3, cost: 0.34 },
-  { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, lightHold: 2, stride: 2, shadowEvery: 3, spare: 3, cost: 0.26 },
-  { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, lightHold: 2, stride: 2.2, shadowEvery: 3, spare: 3, cost: 0.19 },
+  { size: 1, cloudScale: 4, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 2, spare: 1, cost: 0.91 },
+  { size: 1, cloudScale: 4, steps: 60, lightSteps: 4, lightHold: 1, stride: 1.3, shadowEvery: 2, spare: 2, cost: 0.88 },
+  { size: 0.91, cloudScale: 4, steps: 56, lightSteps: 4, lightHold: 1, stride: 1.5, shadowEvery: 2, spare: 2, cost: 0.73 },
+  { size: 0.82, cloudScale: 4, steps: 52, lightSteps: 4, lightHold: 1, stride: 1.65, shadowEvery: 2, spare: 2, cost: 0.59 },
+  { size: 0.74, cloudScale: 4, steps: 48, lightSteps: 3, lightHold: 1, stride: 1.8, shadowEvery: 2, spare: 3, cost: 0.47 },
+  { size: 0.66, cloudScale: 4, steps: 44, lightSteps: 3, lightHold: 1, stride: 1.9, shadowEvery: 3, spare: 3, cost: 0.38 },
+  { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, lightHold: 2, stride: 2, shadowEvery: 3, spare: 3, cost: 0.29 },
+  { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, lightHold: 2, stride: 2.2, shadowEvery: 3, spare: 3, cost: 0.21 },
 ];
 // One rung above the top (step -1, round 15): everything of step 0 drawn half as fine again, for a phone with room to spare. An iPhone's screen has three points to
 // each of the page's, we draw two: at this step nearly two and a half. It cannot be seen beforehand whether there is room, so it is tried once, after a good while
 // without one late frame at step 0; where it fails, or fails later as the phone warms, it is left for ten minutes, and after the third time on this
 // phone for good (until "Picture" is chosen anew). Never in Low Power Mode. A phone that draws at full looks with little to spare never notices more than one short try.
-export const SHARPER = { ...LADDER[0], size: 1.22, cost: 1.45 };
+export const SHARPER = { ...LADDER[0], size: 1.22, cloudScale: 4, cost: 1.38 };      // (clouds are soft: theirs stays about as fine as at step 0, and a tenth of the frame is saved)
 export const rung = k => (k < 0 ? SHARPER : LADDER[k]);
 const SHARP_QUIET = 25000, SHARP_TRIES = 3;
 // Where each choice of "Picture" may move, and where it begins when nothing is remembered. "Best looking" gives way

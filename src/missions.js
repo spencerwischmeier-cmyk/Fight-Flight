@@ -12,7 +12,6 @@ import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, t
 import { Gates } from './mission-gates.js';
 import { Hunt } from './mission-fortress.js';
 import { FORT } from './fortress.js';
-import { KINDS as SHIPPARTS } from './cruiser.js';
 import { Stalk } from './mission-ironwake.js';
 import { Boat, BROKEN } from './mission-longarms.js';
 import { PAIR, pairLine, beat } from './mission-hardfrost.js';
@@ -1565,8 +1564,8 @@ export function install() {
   on('fortress:part', p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
   on('fortress:phase', p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });
   // the same for the Ironwake
-  on('cruiser:part', p => { if (!run || run.over || !run.mission.cruiser) return; hunt.part(p.kind); run.part(SHIPPARTS[p.kind]?.score ?? 0, p.by); });
-  on('cruiser:phase', p => { if (!run || run.over || !run.mission.cruiser || p.phase !== 'falling') return; run.part(SHIPPARTS.core.score, p.fortress?.by ?? null); });
+  on('cruiser:part', p => { if (!run || run.over || !run.mission.cruiser) return; hunt.part(p.kind); run.part(game.combat.cruiser.S.kinds[p.kind]?.score ?? 0, p.by); });
+  on('cruiser:phase', p => { if (!run || run.over || !run.mission.cruiser || p.phase !== 'falling') return; run.part(game.combat.cruiser.S.kinds.core.score, p.fortress?.by ?? null); });
   // and the submarine: what she does, and each of her missiles that gets through
   for (const what of ['up', 'dive', 'down']) on('sub:' + what, () => { if (run && !run.over) boat?.news(what); });
   on('sub:fire', (e, more) => { if (run && !run.over) boat?.news('fire', more); });

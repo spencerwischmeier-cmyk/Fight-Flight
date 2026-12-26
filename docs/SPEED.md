@@ -56,6 +56,64 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Where the frame goes now (round 16)
+
+Counted as `pixelcost` counts (looks at a picture / sums, a point of the whole picture), the start of rounds 15 and 16 and what the shared branches had by 21:05:
+
+| | start of 15 | start of 16 | 21:05 | of it, the dearest |
+|---|---|---|---|---|
+| fight, dusk, 900 m | 14.0 / 1,297 | 16.9 / 1,480 | | sky and sea 1,077, the last pass 358 |
+| an island in one look, noon | 14.4 / 1,387 | 17.4 / 1,589 | | sky and sea 1,020, the last pass 366, land 197 |
+| low over fields | 17.4 / 2,352 | 23.4 / 2,615 | 19.9 / 2,118 | land 2,088, then 1,583 |
+| on the runway | 23.4 / 2,606 | 27.1 / 2,668 | 24.0 / 2,409 | land 2,045, then 1,784 |
+| low over the sea | 14.9 / 1,309 | 17.2 / 1,409 | 16.9 / 1,140 | sea 1,051, then 781 |
+| a cloud point, among them (one for 16 of the picture at step 2, one for 9 at step 0) | 53 / 6,046 | 43 / 6,116 | 54 / 7,945 | the march |
+
+| Draws and triangles a frame, shadows included (`tools/drawcount.chrome.mjs`) | dusk | noon | low over fields | from the seat | fight | on the runway | on the way down |
+|---|---|---|---|---|---|---|---|
+| round 9 and 10 | 62 | 64; 77,000 | | 57; 77,000 | 64 | | |
+| start of round 16 | 51; 94,000 | 48; 87,000 | 51; 101,000 | 54; 96,000 | 52; 100,000 | 69; 299,000 | 68; 270,000 |
+
+- Round 10 cannot be counted that way (its copy has no viewer without a browser). Its whole shaders, every branch taken: clouds 1,251 sums, now 2,195; the last pass 855, now 746 with its table. By `framecost` (below) its sky
+  and sea took 6 looks a point, now 8.
+- **A sea of 1,051 sums became one of 781 with the same picture** by things worth knowing: one `log2` for a whole family of distances (the logarithm of a product is a sum), `x * x * x` for `pow(x, 3.0)`, and what hangs only on
+  uniforms worked out in the vertex shader. In the land: whatever is only wanted at dusk goes inside its `if`, and a function that gives nought most of the time says so in its first line.
+- **The twenty aircraft** (`tools/twentycost.node.mjs`): 10 to 15 draws and 16,100 (HD-90) to 26,100 (PA-60) triangles with the wheels up, 13 to 20 and 23,600 to 31,400 down, the first ten and the new ten alike; their moving parts take 4 to 7 millionths
+  of a second a frame to place (6 to 10 with the wheels down). 1.4 to 2.1 MB of shapes each.
+- **The land's script in flight**: over a flight round the whole country no frame's is over 1.5 ms (a profile of `roam`; its own clock counts the compiler's and the collector's threads too, and says 18).
+- Rubbish in the worst fight 42 KB a frame (25 in round 12): all of it numbers V8 puts in boxes (`_fly`, `bendWake`), which an iPhone's engine does not. No objects, lists or functions are made every frame there.
+
+## What comes behind the title (round 16)
+
+`src/behind.js`: scripts the title can stand there without, 130 KB as sent: the parked aircraft's numbers (`base-yard-jets.js`, 70) and the great enemies (`great-foes.js` and what it brings, 60: the cruiser, the submarine, the yard in the gorge, the
+station, the icebreakers). 1,798 KB before, 1,669 now (and BASE's new parked aircraft, 127 KB, are behind the title too). `behind(name)` gives the module or null (and asks for it), `wantBehind(name)` a promise. The parked aircraft are known without their long numbers from the start (`base-yard-small.js`, which `tools/preload.mjs` writes: run it after `parkedjets.mjs`); the airfield's crew is begun once those are here (`makeSome` in `scenery.js`).
+`Absent` stands in for a great enemy in `combat.js` until `main.js` hands the module to `combat.greatFoes()`, before the missions are set up: whatever new thing the fight asks of one of the five, give `Absent` it too
+(`tools/behindtest.node.mjs` says when it is missing). Whoever needs only a number of theirs takes it from a small file (`hideout-gates.js`), not from them, or they are back on the title's list. To add one: a line in `FROM` and in `FILE`, then `node tools/preload.mjs`.
+
+**Every shader is built for a count of lamps**, and a lamp in a hidden group is not counted. The cockpit's own lamp hung in the cockpit, which is hidden from behind: so from the first day the warm-up, which shows everything, built every shader for
+one lamp more than flying from behind has, and the right ones were built in the middle of a flight, as each thing was first seen, a jerk each. It hangs in the scene now (`Cockpit.hang`), dark but from the seat, and is never hidden. **A new lamp goes
+into the scene itself and stays there; put it out by its `intensity`, never by `visible`, its own or a parent's.** On a stand-in chip in Node, the aircraft and the fight alone: 104 shaders after the warm-up before, 61 now, and changing to the seat and back built three,
+now one (`tools/lightcounttest.node.mjs`, `tools/shadercounttest.node.mjs`). In the browser the whole game had 125 (round 9: 48); not counted there since.
+
+**They are ordered ahead**: the warm-up's one frame waited for every shader in turn. Now they are ordered first, some 3 ms a frame behind the title (`order` in `src/main.js`, three.js's own `compile`), the browser builds them beside the game, and the frame with everything in it comes when they are
+done, at most four seconds later; it still builds the three of the shadows. `?noorder=1` for the old way; `game.ordered` and `game.warm` say how it went. (In Chrome here ordering 143 things took 34 frames, the longest 0.24 s: this machine has no chip.)
+
+## The governor's steps (round 16)
+
+What each saving is worth and how much of it is seen, drawn without a browser (`skysoft`, the middle of a phone's picture, eight frames blended; the difference from step 0, of 255, dusk among the clouds and noon below them; the share is of a frame among clouds):
+
+| instead of step 0's clouds | difference | saves |
+|---|---|---|
+| their picture 1/16 of the points, not 1/9 | 1.9, 3.5 | 14 % |
+| the same, 1/25 | 2.2, 4.3 | 20 % |
+| and strides a quarter longer | 3.5, 5.2 | 3 % more |
+| and four looks at the light, not five | 2.0, 3.7 | under 1 % more |
+| step 1 as it was (1/9, strides 1.25, 64 steps, light held) | 4.5, 5.6 | 6 % |
+
+So the coarser picture goes first and the march is given up last: step 1 is 1/16 marched in full, and costs less than the old one and is nearer to step 0. The sharper step (-1) has the coarser clouds too: a tenth of its frame, and theirs are as fine as at step 0.
+In the game itself steps 1 and 2 differ from step 0 by 2.0 to 2.4 and 2.4 to 3.7 of 255 (dusk, noon, low over fields); side by side they cannot be told apart. Low over the land the first two steps give back only 3 %: the ground is four fifths of that frame, and what helps there is the
+picture's size, from step 3. `cost` in `LADDER` is counted now: the mean of a fight among clouds and low over fields.
+
 ## What a point of the picture costs (`tools/pixelcost.mjs`, round 15)
 
 `node tools/pixelcost.mjs [root=<another copy>] [views=sea,field] [with=start]`: no browser, no queue. It writes counting into every shader (`tools/glslcount.mjs`), runs them in the machine's software

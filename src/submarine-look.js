@@ -2,7 +2,7 @@
 // guns, doors and the missiles in its wells as instanced pieces; the cruiser's kind of wake; and a dark shape on the water
 // when it is under it. Seven draw calls at most near by, three from far off, two when it is under.
 import * as THREE from 'three';
-import { withFar } from './effects.js';
+import { veilMesh } from './foe-moving.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { shipWake } from './carrier-wake.js';
 import { buildEnemyShape } from './enemy-shapes.js';
@@ -10,15 +10,6 @@ import { PARTS, DOOR0, WELLS, WELL, hullSteps, buildSubHull, buildSubPiece, buil
 
 const GUNS = PARTS.filter(p => p.kind === 'turret');
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1), _v = new THREE.Vector3();
-
-// Thin things seen through: its shape under the water, and a helicopter's rotor (src/foe-moving.js). One material for both.
-let veil = null;
-export function veilMesh(geometry, n, far) {
-  veil ??= withFar(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), far);
-  const m = new THREE.InstancedMesh(geometry, veil, n); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
-  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 2;
-  return m;
-}
 
 export class SubMeshes {
   constructor(far, many) {

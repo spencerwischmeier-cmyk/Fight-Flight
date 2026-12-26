@@ -4,11 +4,20 @@
 // them out with the jets and starts a gunship's rounds from the barrels that are drawn.
 import * as THREE from 'three';
 import { GUNSHIP_TURRETS, DISC_AT, FANS_AT, ROTORS, buildMoving, buildRotor } from './enemy-shapes.js';
-import { veilMesh } from './submarine-look.js';
+import { withFar } from './effects.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const SLEW = 1.9, OUT = 2.5, REACH = 3800;          // how fast a turret turns (radians a second); its barrels' length for its size; past this from the player it goes for its other prey (m)
 const _q = new THREE.Quaternion(), _i = new THREE.Quaternion(), _t = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+
+// Thin things seen through: a helicopter's rotor, and the submarine's shape under the water (src/submarine-look.js). One material for both.
+let veil = null;
+export function veilMesh(geometry, n, far) {
+  veil ??= withFar(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), far);
+  const m = new THREE.InstancedMesh(geometry, veil, n); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 2;
+  return m;
+}
 
 export class MovingParts {
   constructor(many, far = {}) { this.rotor = veilMesh(buildRotor(), 24, far); this.turret = many(buildMoving('turret'), 16); this.disc = many(buildMoving('disc'), 4); this.fan = many(buildMoving('fan'), 16); }

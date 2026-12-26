@@ -29,6 +29,7 @@ import { installPlaces } from './places.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
+import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
@@ -1103,7 +1104,7 @@ export function install() {
   // what is still to be made there, a piece a frame, and more while they are short: `most` thousandths of a second (a piece is not begun after that)
   const makeSome = most => {
     const t0 = performance.now();
-    do { const f = (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length ? close.crew.tasks : around.tasks).shift(); if (!f) return; f(); } while (performance.now() - t0 < most);
+    do { const f = (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length && (behind('parked') || lost('parked')) ? close.crew.tasks : around.tasks).shift(); if (!f) return; f(); } while (performance.now() - t0 < most);      // (the crew once the parked aircraft's numbers are here: src/behind.js)
   };
   const seeField = camera => {
     if (!close) return;

@@ -24,12 +24,24 @@ export function scripts() {
 // The aircraft's own shapes are not on it: each is fetched when that aircraft is wanted (src/aircraft/shapes.js). Which files they are, with all they bring that
 // the list has not: src/aircraft/shapes.json, for the copy kept on the device (src/main.js hands it to the service worker once the title is up).
 export function shapeFiles(have = scripts()) {
-  const ids = [...fs.readFileSync(path.join(root, 'src/aircraft/shapes.js'), 'utf8').matchAll(/(\w+): \(\) => import\('\.\/\1\.js'\)/g)].map(m => m[1]), out = ids.map(id => `src/aircraft/${id}.js`);
+  const ids = [...fs.readFileSync(path.join(root, 'src/aircraft/shapes.js'), 'utf8').matchAll(/(\w+): \(\) => import\('\.\/\1\.js'\)/g)].map(m => m[1]), out = [...ids.map(id => `src/aircraft/${id}.js`), ...[...fs.readFileSync(path.join(root, 'src/behind.js'), 'utf8').matchAll(/(\w+): \(\) => import\('\.\/([^']+)'\)/g)].map(m => 'src/' + m[2])];      // (and what comes behind the title: src/behind.js)
   for (let i = 0; i < out.length; i++) for (const m of fs.readFileSync(path.join(root, out[i]), 'utf8').matchAll(/^(?:import|export)\s[^'"`;]*?from\s*['"](\.[^'"]+)['"]|^import\s*['"](\.[^'"]+)['"]/gm)) { const f = path.posix.join(path.posix.dirname(out[i]), m[1] ?? m[2]); if (!out.includes(f) && !have.includes(f)) out.push(f); }
   return out;
 }
 export const listed = () => [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map(m => m[1]);
+// The parked aircraft of the airfield: everything about them but their long numbers, which come behind the title (src/behind.js)
+export async function smallJets() {
+  const { MADE, JETS } = await import('../src/base-yard-jets.js'), small = Object.fromEntries(Object.entries(JETS).map(([id, { data, ...rest }]) => [id, rest]));
+  return `// Written by tools/preload.mjs from base-yard-jets.js: the parked aircraft without their shapes' long numbers. Those are \`data\` here too, but only
+// once behind('parked') is (scenery.js begins the airfield's crew no sooner); if they never come, an empty shape.
+import { behind } from './behind.js';
+export const MADE = ${JSON.stringify(MADE)};
+export const JETS = ${JSON.stringify(small)};
+for (const id in JETS) Object.defineProperty(JETS[id], 'data', { get: () => behind('parked')?.JETS[id].data ?? 'AAAAAA==' });
+`;
+}
 if (import.meta.filename === process.argv[1]) {
+  fs.writeFileSync(path.join(root, 'src/base-yard-small.js'), await smallJets());
   const all = scripts(), kb = f => Math.max(1, Math.round(zlib.gzipSync(fs.readFileSync(path.join(root, f))).length / 1024));
   const file = path.join(root, 'index.html'), html = fs.readFileSync(file, 'utf8');
   const made = html.replace(/(<!-- preload:[^>]*-->\n)[\s\S]*?(<!-- end of preload -->)/, (_, a, b) => a + all.map((f, i) => `<link rel="modulepreload" href="${f}" data-kb="${kb(f)}"${i < all.first ? '' : ' fetchpriority="low"'}>\n`).join('') + b);

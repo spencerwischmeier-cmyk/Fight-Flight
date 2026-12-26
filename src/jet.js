@@ -1626,7 +1626,7 @@ export class Jet {
     if (this.mirror) this.mirror.group.visible = camera.position.y > (this.floorY ?? pos.y - 2) + 0.4;      // (never seen from under the floor)
     this.group.visible = visible;
     const cut = inside || !!this.hoodUp;                     // (its canopy stands open in the showroom: src/hangar-hood.js)
-    this.cockpit.group.visible = cut;
+    this.cockpit.group.visible = cut; this.cockpit.hang?.(this.scene, cut);
     // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
     // panel, a helmet round the camera): the cockpit has its own inside, so they are hidden, on every aircraft
     for (const m of this.under) m.visible = !inside;

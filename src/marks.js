@@ -5,8 +5,7 @@
 // the hideout's gates: posts at the mouth, SHUT (and how many posts must go first) or OPEN and for how long.
 // All of it asks for room (hud.room) and is left out where there is none.
 import { on } from './game.js';
-import { MOUTH } from './hideout-shape.js';
-import { GATES } from './hideout.js';
+import { MOUTH, GATES } from './hideout-gates.js';
 import { AMBER, EDGE, LINE } from './glare.js';
 
 const INK = '#fff6e6', BLUE = '#7fc4ff', SMALL = '600 9px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';

@@ -11,7 +11,8 @@ import { Haptics } from './haptics.js';
 import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
-import { Governor, Beat, Pacer, SHARPER } from './governor.js';
+import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
+import { wantBehind } from './behind.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
@@ -34,7 +35,7 @@ const rest = Promise.all([
 const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
 late.catch(() => {});
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
-const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? m.allShapes() : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
+const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked'), wantBehind('great')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
 shapeSoon.catch(() => {});
 rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
 
@@ -225,6 +226,34 @@ function shadows() {
 // is ready before take-off. It runs once behind the title screen, and again as a flight begins if the scene has
 // gained or lost anything since, always just before a true frame is drawn over it, so it is never seen.
 // ?nowarm=1 turns it off, to measure against. game.warm says what the last one did.
+// Round 16: there are some 125 shaders now, 48 when this was first written, and that one frame waited for every one of them in turn. So behind the title they are
+// ordered first, a few a frame (`order`), the browser builds them beside the game, and the frame with everything in it is drawn when they are done (or after
+// four seconds). Whoever presses Fly before that has the one long frame, for what is still missing. ?noorder=1: all in the one frame, as it was.
+const NOORDER = params.has('noorder');
+let ordering = null;                          // { list, i, wait }: what wears a shader not yet ordered, how far along, and the frames spent waiting for the last ones
+function order() {                            // true while there is something to wait for
+  if (NOORDER || NOWARM || started || lost || !jet.scene) return false;
+  if (!ordering) {
+    ordering = { list: [], i: 0, wait: 0 }; const seen = new Set();
+    jet.scene.traverse(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {      // (one of each kind: what else there is wears the same shader)
+        const k = `${m.id} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
+        if (!seen.has(k)) { seen.add(k); ordering.list.push(o); break; }
+      }
+    });
+  }
+  const O = ordering, t = performance.now(); gov.pause(20);          // (these frames say nothing of what the chip can do)
+  if (O.i < O.list.length) {
+    renderer.setRenderTarget(world.hdr);      // (what it is drawn into is part of what a shader is built for)
+    try { do renderer.compile(O.list[O.i++], camera, jet.scene); while (O.i < O.list.length && performance.now() - t < 3); } catch (e) { console.warn('shaders ahead', e); O.i = O.list.length; }
+    renderer.setRenderTarget(null);
+    return true;
+  }
+  if (++O.wait < 240 && renderer.info.programs?.some(p => p.isReady && !p.isReady())) return true;
+  game.ordered = { of: O.list.length, waited: O.wait, programs: renderer.info.programs?.length ?? 0 }; ordering = null;
+  return false;
+}
 const NOWARM = params.has('nowarm');
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
@@ -644,7 +673,7 @@ function tick(now) {
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
   if (!still_) {
-    if (warmSoon > 0 && --warmSoon === 0) warmUp();      // (drawn over by the true frame below, in this same turn: never seen)
+    if (warmSoon > 0 && (warmSoon > 1 || started || !order()) && --warmSoon === 0) warmUp();      // (drawn over by the true frame below, in this same turn: never seen)
     skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
@@ -999,6 +1028,7 @@ async function boot() {
     await nextFrame(); await nextFrame();
   }
   await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
+  if (!STILL) await setUp('great enemies', async () => { const m = await wantBehind('great'); await nextFrame(); combat.greatFoes(m); await nextFrame(); });      // (in time for the title's warm-up, which builds their shaders)
   await setUp('missions', missions); await setUp('hangar', hangar);
   // Buttons a part added for the flying (controls.on.<name>) keep quiet while a menu has the controller or the
   // game is paused, like the fight's own: the D-pad moves the ring in a menu, it must not also change weapon.
@@ -1030,6 +1060,7 @@ function showTitle() {
   ui.start.classList.add('soon');
   $('campaign').hidden = $('hangar-open').hidden = false;
   warmSoon = 0; gov.pause(60);
+  wantBehind('great'); wantBehind('parked');  // (what comes behind the title: src/behind.js)
   resize();
   new ResizeObserver(() => { resizeSoon = true; }).observe(canvas);
   addEventListener('orientationchange', () => setTimeout(() => { resizeSoon = true; }, 250));
@@ -1078,6 +1109,7 @@ function installTestHook() {
       setSize(o.w ?? 960, o.h ?? 540);
       hud.resize();
       if (o.q && o.q !== world.qualityName) { world.setQuality(o.q); }
+      if (o.rung != null) world.setCost(rung(o.rung));          // (a step of the governor's, but for the picture's size: w and h)
       if (o.exp != null) post.final.u.uExposure.value = o.exp;
       if (o.tone != null) post.final.u.uTone.value = o.tone;
       if (o.bloom != null) post.final.u.uBloomStrength.value = o.bloom;

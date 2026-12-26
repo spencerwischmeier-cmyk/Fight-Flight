@@ -106,9 +106,7 @@ export class Hood {
     if (!!jet.hoodUp === up) return;
     jet.hoodUp = up;
     if (!C?.group) return;
-    // (its little lamp stays out of it: one light more would have every material on the aircraft built again; and the
-    // canopy seen from inside is not wanted from outside)
-    if (C.flood) C.flood.visible = !up;
+    // (the canopy seen from inside is not wanted from outside. Its little lamp hangs in the scene, dark but from the seat, and must not be hidden: one more or fewer would have every material built again)
     for (const m of C.group.children) if (m.material && m.material === C.glass) m.visible = !up;
     if (up) { C.fresh = true; try { C.update?.(game.flight, game.combat); } catch { /* its screens stay dark */ } }
   }

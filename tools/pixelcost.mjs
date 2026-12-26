@@ -61,7 +61,7 @@ const VIEWS = {
   dusksea: { sky: 'dusk', at: [30000, 30, 60000], heading: 20, pitch: -4 },
   storm: { sky: 'storm', at: [25600, 400, 38400], heading: 20, pitch: -8 },
 };
-const RUNG = LADDER[2];      // (the step of src/governor.js a phone starts at)
+const RUNG = LADDER[+(process.env.RUNG ?? 2)];      // (the step of src/governor.js a phone starts at; RUNG=0 to 8 for another)
 const CLOUDS = { 'clouds, among them': { sky: 'dusk', pos: [25600, 1500, 38400], hdg: 20, inside: 0.3, frames: 2, q: RUNG }, 'clouds, from below': { sky: 'noon', pos: [25600, 500, 38400], hdg: 20, pitch: 6, frames: 2, q: RUNG } };
 const want = (arg.views ?? 'fight,noon,low,field,sea,clouds').split(',');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pixelcost-')), bin = path.join(tmp, 'bin'); fs.mkdirSync(bin);
