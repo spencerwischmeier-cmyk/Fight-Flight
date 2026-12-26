@@ -215,8 +215,15 @@ export function* steps({ far = false } = {}) {
     for (const s of [1, -1]) {
       // warm air leaves through slanted slats on the cowl's shoulders, cool air through a smaller patch ahead of them
       for (const [x0, x1, z, n, gap] of [[0.34, 0.62, 2.35, 7, 0.105], [0.30, 0.50, 0.55, 4, 0.085]]) { const g = K.GRADE.plain ? slats({ x0: s * x0, x1: s * x1, z, n: 1, gap: 0, deep: n * gap - 0.05, sweep: SWEEP, y: topY }) : slats({ x0: s * x0, x1: s * x1, z, n, gap, sweep: SWEEP, y: topY, rim: F.up }); dark.push(...g.dark); skin.push(...g.skin); }
-      // doors that stand a hair proud: two that blow in behind the lip, an equipment door on each cheek, two underneath and the engine's
-      for (const [x0, x1, z0, z1, teeth, under] of [[0.09, 0.50, -1.0, -0.2, 2], [0.80, 1.0, -4.95, -4.2, 1], [0.16, 0.62, -3.75, -2.75, 2, 1], [0.17, 0.80, 4.55, 5.75, 3, 1]]) if (!K.GRADE.plain) skin.push(plateau({ x0: s * x0, x1: s * x1, z0, z1, teeth, sweep: SWEEP, y: under ? BODY.bottomY : topY, up: under ? -1 : 1, proud: 0.009, uv: under ? F.down : F.up }));
+      // doors that stand a hair proud: an equipment door on each cheek, two underneath and the engine's
+      for (const [x0, x1, z0, z1, teeth, under] of [[0.80, 1.0, -4.95, -4.2, 1], [0.16, 0.62, -3.75, -2.75, 2, 1], [0.17, 0.80, 4.55, 5.75, 3, 1]]) if (!K.GRADE.plain) skin.push(plateau({ x0: s * x0, x1: s * x1, z0, z1, teeth, sweep: SWEEP, y: under ? BODY.bottomY : topY, up: under ? -1 : 1, proud: 0.009, uv: under ? F.down : F.up }));
+      // the engine's extra mouths: two doors behind the lip that stand open, hinged at the back, while it flies slowly or stands on the runway
+      if (!K.GRADE.plain) {
+        const x0 = 0.09, x1 = 0.50, z0 = -1.0, z1 = -0.2, zh = z1 - (x1 - x0) / 4 * SWEEP - 0.01, a = [s * x0, topY(zh, x0), zh], b = [s * x1, topY(zh, x1), zh], g = plateau({ x0: s * x0, x1: s * x1, z0, z1, teeth: 2, sweep: SWEEP, y: topY, proud: 0.01, uv: F.up });
+        g.translate(-a[0], -a[1], -a[2]);
+        F.mover(out, s > 0 ? 'mouthR' : 'mouthL', g, a, [s * (b[0] - a[0]), s * (b[1] - a[1]), 0], { flap: 30 * DEG, max: 32 * DEG });
+        const xs = [0, 0.25, 0.5, 0.75, 1].map(t => lerp(x0 + 0.03, x1 - 0.03, t)); dark.push(K.surface([0, 0.5, 1].map(t => xs.map(x => { const z = lerp(z0 + 0.17, zh, t); return [s * x, topY(z, x) + 0.0035, z]; })), K.DARK_UV, [0, 1, 0]));
+      }
       // flush air-data ports on the nose instead of tubes standing out of it
       for (const [x, z] of [[0.13, -7.25], [0.30, -6.85]]) dark.push(diamond({ x: s * x, z, half: 0.02, sweep: 1, y: BODY.topY, uv: K.DARK_UV }));
     }
