@@ -12,6 +12,7 @@ import { fence, tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { aerial, scoop, vents } from './vents.js';
 import * as N from './qm88-nacelle.js';
+import * as PIPES from './pipes.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K, { ramp: smooth } = F;
 
@@ -81,12 +82,11 @@ function hanger(x, y, z) {
   return [K.surface(blade, (a, b, c) => under2(a, c), null, [x, y - 0.1, z + 1.1]), box, K.surface([0.2, 1.9].map(d => [-0.014, 0.014].map(w => [x + w, y - 0.3615, z + d])), DARK_UV, [0, -1, 0])];
 }
 
-// (the kit makes, for nine petals, a bracket each and a pull rod after every even one: which of the fourteen are rods)
-const pullRod = i => [1, 4, 7, 10, 13].includes(i);
+// The burnt ring standing off the pipe's wall behind the throat.
+const burntRing = (x, y) => K.surface([0.4, 0.362].map(r => Array.from({ length: 25 }, (_, i) => [x + Math.cos(Math.PI * i / 12) * r, y + Math.sin(Math.PI * i / 12) * r, 9.62])), (a, b, c, v, u) => [u * 7, lerp(0.8, 0.97, v)], [0, 0, 1]);
 
 // The inside of a pipe behind its throat, as the kit's own (fewer sides: the pipes are small).
 const throat = (x, y) => K.surface([[EXIT - 0.655, 0.385 * 0.84], [EXIT - 0.93, 0.404], [EXIT - 1.71, 0.404], [8.5, 0.396]].map(([z, r]) => Array.from({ length: 25 }, (_, i) => [x + Math.cos(Math.PI * i / 12) * r, y + Math.sin(Math.PI * i / 12) * r, z])), (a, b, c, v, u) => [u * 7, v], null, [x, y, 9.4], true);
-
 // The ring that holds the flame, in front of the wall that glows.
 const holder = (x, y) => K.surface([[0.302, 0], [0.277, 0.02], [0.252, 0]].map(([r, d]) => Array.from({ length: 17 }, (_, i) => [x + Math.cos(Math.PI * i / 8) * r, y + Math.sin(Math.PI * i / 8) * r, 8.74 + d])), DARK_UV, [0, 0, 1]);
 
@@ -101,10 +101,11 @@ export function* steps({ far = false } = {}) {
     if (!far) { const r = N.ramp({ sign: s, bodyW: z => BODY.fus(z).w }); skin.push(...r.skin); dark.push(...r.dark); }
     yield;
     for (const y of N.PIPE_Y) {
-      const nz = K.nozzle({ x: s * N.PIPE_X, y, start: 9.55, exit: EXIT, r0: 0.48, r1: 0.385, pipeEnd: 8.5, tail: N.END_Z - 0.02, petals: 9, n: far ? 8 : 17, far });
-      // (four pipes at the price of three: one burnt ring and one flame holder each, not two, and the links on every other petal left off)
-      const brackets = nz.shell.length - 14, last = nz.shell.length;
-      noz.push(...(far || plain ? nz.shell : nz.shell.filter((g, i) => i !== brackets - 1 && !(i >= last - 14 && pullRod(i - last + 14))))); bores.push(far ? nz.bore : throat(s * N.PIPE_X, y)); discs.push(nz.disc); dark.push(...(far ? nz.dark : [nz.dark[0], holder(s * N.PIPE_X, y), ...nz.dark.slice(3)]));
+      // (two rows of eight heavy plates; four pipes at the price of three: one burnt ring and one flame holder in each, not two)
+      const PIPE = { x: s * N.PIPE_X, y, start: 9.55, exit: EXIT, r0: 0.48, r1: 0.385, pipeEnd: 8.5, tail: N.END_Z - 0.02, petals: 9, n: far ? 8 : 17 }, kit = K.nozzle({ ...PIPE, far });
+      const nz = far || plain ? kit : PIPES.petalled?.(kit, { ...PIPE, kind: 'double', count: 8 }) ?? kit;
+      noz.push(...(far || plain ? nz.shell : [...nz.shell.filter(g => g.index.count !== 240), burntRing(s * N.PIPE_X, y)]));
+      bores.push(far ? nz.bore : throat(s * N.PIPE_X, y)); discs.push(nz.disc); dark.push(...(far ? nz.dark : [nz.dark[0], holder(s * N.PIPE_X, y), ...nz.dark.slice(3)]));
       yield;
     }
     // the wing: an inner piece with the flap, an outer one with the aileron
