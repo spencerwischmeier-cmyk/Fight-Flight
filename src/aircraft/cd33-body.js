@@ -63,7 +63,7 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   }
   // inside: a dark duct that bends inward to the engine and ends out of sight
   const m = far ? 6 : 20, ring = (dz, k, rise = 0) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m, p = q => Math.sign(q) * Math.abs(q) ** 0.3, x = M.x + p(Math.cos(a)) * M.w * k, y = M.y + p(Math.sin(a)) * M.h * k; return [sign * x, y + rise, z + dz + slant(x, y) * (dz < 0.6 ? 1 : 0.4)]; });
-  const duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [ring(0.33, 0.93), ring(0.52, 0.85, 0.025), ring(0.72, 0.72, 0.045), ring(0.86, 0.55, 0.05), ring(0.88, 0.02, 0.05)], DARK_UV, null, [sign * M.x, M.y, z + 0.8], true);
+  const duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [ring(0.33, 0.93), ring(0.52, 0.85, 0.025), ring(0.72, 0.72, 0.045), ring(0.86, 0.55, 0.05), ring(0.88, 0.02, 0.05)], DARK_UV, null, [sign * M.x, M.y, far ? z - 0.5 : z + 0.8], true);
   // how far out this skin (or the body behind it) stands at a place on its side: for what is fixed to it
   const cols = Array.from({ length: n + 1 }, (_, i) => [skinRow(1, 0.03)[i], ...back.map(r => r[i])]);
   const at = (c, zz) => { let j = 0; while (j < c.length - 2 && zz > c[j + 1][2]) j++; const a = c[j], b = c[j + 1], t = (zz - a[2]) / (b[2] - a[2]); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; };

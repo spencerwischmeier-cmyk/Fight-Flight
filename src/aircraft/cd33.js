@@ -22,7 +22,7 @@ const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 // ---- the body: a short round nose, then from the intakes back a square-shouldered box that carries the foreplanes and the wing
 const KEYS = [
   // z      w     yt     yb     yc     a    b
-  [-6.9, 0.03, -0.20, -0.25, -0.225, 2.0, 0.75],
+  [-6.9, 0.02, -0.205, -0.245, -0.225, 2.0, 0.75],
   [-6.62, 0.17, -0.06, -0.37, -0.21, 2.0, 0.70],
   [-6.1, 0.315, 0.11, -0.47, -0.17, 2.0, 0.74],
   [-5.2, 0.475, 0.29, -0.56, -0.12, 2.1, 0.80],
@@ -185,7 +185,9 @@ export function* steps({ far = false } = {}) {
     skin.push(K.fairing({ x: 0, z0: -0.35, z1: 1.05, rx: 0.19, ry: 0.085, skinY: topY, uv: uvTop, n: 12, rows: 12 }));
     skin.push(plate({ body: BODY, sign: 1, z0: -0.35, z1: 0.42, a0: 49, a1: 69, proud: 0.016, bevel: 0.022, across: 3, along: 3, uv: uvTop }));
     // the nose's own round tip: polished metal, with the pitot in the middle of it
-    skin.push(K.pod({ x: 0, y: -0.225, rx: 0.045, ry: 0.04, n: 7, stations: [[-6.945, 0.05], [-6.925, 0.55], [-6.885, 0.92], [-6.8, 1]], uvTop: () => [0.605, 0.975], uvBottom: () => [0.605, 0.975] }));
+    // (a friend's shape is thinned, and the thinning would eat its way back from an open end: his nose is closed with a plain point)
+    if (plain) skin.push(...[1, -1].map(f => { const w = BODY.fus(NOSE_Z).w, row = Array.from({ length: 27 }, (_, i) => { const x = -w * Math.cos(Math.PI * i / 26); return [x, (f > 0 ? topY : bottomY)(NOSE_Z, x), NOSE_Z]; }); return K.surface([row, row.map(() => [0, -0.225, NOSE_Z - 0.02])], f > 0 ? top : bottom, [0, 0, -1]); }));
+    else skin.push(K.pod({ x: 0, y: -0.225, rx: 0.045, ry: 0.04, n: 7, stations: [[-6.945, 0.05], [-6.925, 0.55], [-6.885, 0.92], [-6.8, 1]], uvTop: () => [0.605, 0.975], uvBottom: () => [0.605, 0.975] }));
     // the gun: a long low fairing under the left of the nose
     skin.push(K.fairing({ x: -0.41, z0: -4.7, z1: -2.6, rx: 0.105, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom, n: 8, rows: 10 }));
     if (!plain) {
@@ -199,9 +201,10 @@ export function* steps({ far = false } = {}) {
         dark.push(...L.holes({ nx: 6, ny: 3, r: 0.026, face: [0, -1, 0], at: (i, j) => { const x = s * (0.44 + j * 0.062), z = 1.72 + i * 0.066; return [x, bottomY(z, x) - 0.004, z]; } }));
       }
     }
-    // a heat-seeking eye ahead of the windscreen, a little to the right
+    if (!plain) {          // a heat-seeking eye ahead of the windscreen, a little to the right
     const ball = new THREE.SphereGeometry(0.072, 14, 9); ball.translate(0.13, topY(-5.86, 0.13) + 0.02, -5.86); dark.push(K.flat(ball));
     skin.push(K.fairing({ x: 0.13, z0: -5.86, z1: -5.42, rx: 0.078, ry: 0.058, skinY: topY, uv: uvTop, n: 8, rows: 6 }));
+    }
     dark.push(K.pitot([0, -0.225, -6.93], 0.34), ...K.probes(BODY, [-6.12, -5.9]), ...K.muzzle({ x: -0.41, y: bottomY(-4.45, -0.41) - 0.026, z: -4.52, r: 0.03, skinY: bottomY, up: -1 }),
       aerial('shark', 2.75, topY), K.blade(0, low(-3.9), -3.9, -1), K.blade(0, low(0.4), 0.4, -1));
   }
