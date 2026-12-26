@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
 import { Columns } from './columns.js';
-import { Bodies } from './smoke-body.js';
+import { Bodies, BODIES } from './smoke-body.js';
 
 export const MANY = 10;
 const LIGHT = 1700;          // (how strong the light of a fire of size 1 is, in the sun's own units a metre from it)
@@ -19,8 +19,9 @@ class Scar {
 export class Scars {
   constructor(C, far, noise) {
     this.C = C; this.columns = new Columns(C); this.bodies = new Bodies({ ...far, uSunDir: C.world?.shared?.uSunDir }, noise); this.items = Array.from({ length: MANY }, () => new Scar());
-    const g = new THREE.InstancedBufferGeometry(), attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
+    const g = new THREE.InstancedBufferGeometry(), attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array((MANY + BODIES) * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.sun = C.world?.shared?.uSunDir ?? { value: new THREE.Vector3(0.4, 0.8, 0.4) }; this.day = far.uFireK ?? { value: 1 };
     this.aAt = attr(4, 'aAt'); this.aHow = attr(4, 'aHow'); this.aUp = attr(2, 'aUp'); g.instanceCount = 0;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...far, uNoise: { value: noise } },
@@ -29,13 +30,18 @@ export class Scars {
         void main() {
           vec3 p = vec3(position.x, 0.0, position.z) * aAt.w;
           p.y = -(aUp.x * p.x + aUp.y * p.z) / sqrt(max(0.2, 1.0 - dot(aUp, aUp)));          // (laid along the slope)
+          if (aHow.x > 4.5) { float v = position.z * 0.5 + 0.5; vec2 l = aUp / max(length(aUp), 1.0); p = vec3(l.y, 0.0, -l.x) * (position.x * aAt.w * mix(0.22, 1.0, v)) + vec3(aUp.x, 0.0, aUp.y) * position.z; }          // (the shadow of a column: a wedge from its foot, half its length and which way in aUp)
           vUv = position.xz; vHow = aHow; vec4 mv = viewMatrix * vec4(aAt.xyz + p, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land, up to 2 the more it burns (0 to -1 at sea: how much oil; 3, 4: a ring that runs out, on land or sea), age (s), how much is left (1 to 0), seed
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land, up to 2 the more it burns (0 to -1 at sea: how much oil; 3, 4: a ring that runs out, on land or sea; 5: the shadow of a column, how dark, how far its smoke has drifted, seed), age (s), how much is left (1 to 0), seed
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
+          if (vHow.x > 4.5) {          // the shadow a column of smoke throws on the sea
+            float v = vUv.y * 0.5 + 0.5, k = texture2D(uNoise, vec2(vUv.x * 0.21 * mix(0.22, 1.0, v), v * 0.9) + vHow.w - vHow.z).r * 2.2 - 0.6;
+            gl_FragColor = vec4(0.0, 0.0, 0.0, vHow.y * (1.0 - smoothstep(0.30, 0.95, abs(vUv.x) + (k - 0.5) * 0.45)) * pow(1.0 - v, 0.6) * smoothstep(0.0, 0.05, v) * exp(-vDist * 0.00012) * (1.0 - cloudInFront(vDist))); return;
+          }
           if (r > 1.0) discard;
           float age = vHow.y, left = vHow.z, n = texture2D(uNoise, vUv * 0.31 + vHow.w).r, m = texture2D(uNoise, vUv * 1.1 - vHow.w * 1.7).g;
           vec3 col; float a;
@@ -95,6 +101,14 @@ export class Scars {
       if (age > s.life || age < -1) { s.on = false; continue; }
       A[n * 4] = s.pos.x; A[n * 4 + 1] = s.pos.y; A[n * 4 + 2] = s.pos.z; A[n * 4 + 3] = s.size;
       H[n * 4] = s.ring ? s.ring : s.land ? 1 + s.fire : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
+    }
+    // (by day a column over the sea throws its shadow on it: from the foot to where the shadow of its upper part falls. As they stood a frame ago; on land the ground is too rough for a flat patch)
+    const D = this.sun.value, B = this.bodies, dark = 0.6 * clamp((this.day.value - 0.7) * 5, 0, 1) * clamp((D.y - 0.2) * 5, 0, 1);
+    if (dark > 0.02) for (let i = 0; i < B.count; i++) {
+      const v = B.rows[i].v; if (v[16] > 2 || v[7] < 100 || v[4] > v[5]) continue;
+      const u = Math.min(0.85, v[4] / v[6]), t = u * v[6], b = t * (0.55 + 1.05 * u), h = v[7] * (1 - Math.pow(1 - u, 1.55)), lx = (v[12] * b - D.x / D.y * h) / 2, lz = (v[13] * b - D.z / D.y * h) / 2;
+      A[n * 4] = v[0] + lx; A[n * 4 + 1] = 1; A[n * 4 + 2] = v[2] + lz; A[n * 4 + 3] = (v[8] + v[9] * Math.pow(u, 0.72)) * 1.15;
+      H[n * 4] = 5; H[n * 4 + 1] = dark * v[14]; H[n * 4 + 2] = fract(now * 0.004); H[n * 4 + 3] = v[3]; U[n * 2] = lx; U[n * 2 + 1] = lz; n++;
     }
     this.warm = warm; const g = this.mesh.geometry; g.instanceCount = n; this.mesh.visible = n > 0 || warm;
     if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;

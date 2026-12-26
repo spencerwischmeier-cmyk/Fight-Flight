@@ -106,7 +106,7 @@ export function surfaceFires(S, C, cam, now, turn) {
       // (it goes under by one end first: `trim`; what is under water does not burn)
       const at = ALONG[j] * e.k.length, y = 9.5 * SHIP_SCALE - e.down + Math.sin(e.trim) * at + Math.sin(broken(e)) * Math.abs(at);
       if (y < 1.5) continue;
-      F.fire(S, e.pos.x + e.fwd.x * at, y, e.pos.z + e.fwd.z * at, (dying ? 2.5 : 1.5) * (j ? 0.8 : 1), dying ? 11 : 6, dying ? 1 : 0.55 + 0.4 * hurt, dying ? SINK - e.sink + 9 : 99, (i * 0.29 + j * 0.41) % 1, dying ? 1 : 0.6, cam, now, e.vel);
+      F.fire(S, e.pos.x + e.fwd.x * at, y, e.pos.z + e.fwd.z * at, (dying ? 2.5 : 1.5) * (j ? 0.8 : 1), dying ? 11 : 6, dying ? 1 : 0.55 + 0.4 * hurt, dying ? SINK - e.sink + 9 : 99 + now % 3000, (i * 0.29 + j * 0.41) % 1, dying ? 1 : 0.6, cam, now, e.vel);
     }
   }
 }
