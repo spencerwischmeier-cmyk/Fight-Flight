@@ -391,7 +391,7 @@ ${SEA_BED}#endif
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
 #endif
     wood = woodland(timber + RAGGED, h, steep, farm, busy);
-    if (farm > 0.01) {
+    if (farm > 0.01 && busy < 0.98) {
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
@@ -405,7 +405,7 @@ ${SEA_BED}#endif
     if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
 ${TOWN_GROUND}    }
     float road = 1e9;
-    if (metre < 24.0) for (int i = 0; i < ${SEGS}; i++) {
+    if (metre < 24.0 && town < 0.98) for (int i = 0; i < ${SEGS}; i++) {
       vec2 a = uRoads[i].xy, ab = uRoads[i].zw - a, q = vHome - a;
       vec2 d = q - ab * clamp(dot(q, ab) / max(dot(ab, ab), 1.0), 0.0, 1.0);
       road = min(road, dot(d, d));

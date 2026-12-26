@@ -31,7 +31,7 @@ export const TOWN_PAINT_2 = /* glsl */`
   } else if (hk == 4.0) {                                    // ---- roofs
     float rk = hz; vec2 cell1 = rk < 0.5 ? vec2(0.30, 0.22) : rk < 1.5 ? vec2(0.24, 0.33) : rk < 2.5 ? vec2(0.52, 0.34) : vec2(0.90, 2.4);
     float sag = 0.05 * sin(hp.x * 0.9 + hs * 40.0), row = floor((hp.y + sag) / cell1.y), colm = floor(hp.x / cell1.x + 0.5 * mod(row, 2.0)), one = TH(vec2(colm, row) + hs * 97.0), close1 = 1.0 - smoothstep(cell1.x * 0.5, cell1.x * 1.7, hpx);
-    float big1 = textureLod(uNoise, hp / 17.0 + hs * 7.0, log2(hpx * 15.0)).r, small1 = textureLod(uNoise, hp.yx / 4.3 + hs * 3.0, log2(hpx * 60.0)).g, run = textureLod(uNoise, vec2(hp.x / 3.7 + hs * 11.0, hp.y / 34.0), log2(hw.x * 69.0)).r;
+    float big1 = textureLod(uNoise, hp / 17.0 + hs * 7.0, log2(hpx * 15.0)).r, small1 = hpx < 0.6 ? textureLod(uNoise, hp.yx / 4.3 + hs * 3.0, log2(hpx * 60.0)).g : 0.5, run = textureLod(uNoise, vec2(hp.x / 3.7 + hs * 11.0, hp.y / 34.0), log2(hw.x * 69.0)).r;
     alb = vTint.rgb * (0.66 + 0.68 * big1) * (0.76 + 0.48 * run) * mix(1.0, (rk > 2.5 ? 0.90 : 0.66) + (rk > 2.5 ? 0.20 : rk > 0.5 ? 0.72 : 0.62) * one, close1);
     float mend = step(0.90, TH(floor(hp / vec2(2.1, 1.5) + hs * 5.0) + hs)); alb *= 1.0 + (rk < 0.5 ? 0.45 : 0.30) * mend * (1.0 - smoothstep(0.7, 2.2, hpx));      // (where some have been put new)
     float under = fract((hp.y + sag) / cell1.y); alb *= 1.0 - 0.50 * smoothstep(0.80, 0.97, under) * (1.0 - smoothstep(0.05, 0.16, hw.y)) * step(rk, 2.5);
@@ -39,7 +39,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     if (rk > 2.5) { float roll = hp.x * 25.1; Ng = normalize(Ng + 0.45 * cos(roll) * vec3(-Ng.z, 0.0, Ng.x) * (1.0 - smoothstep(0.04, 0.12, hw.x))); alb = mix(alb, vec3(0.15, 0.066, 0.032) * (0.7 + 0.6 * small1), 0.8 * smoothstep(0.50, 0.70, 0.6 * run + 0.4 * big1 + 0.10 * hs)); }
     else {                                                   // moss, and the pale rings of lichen
       float moss = smoothstep(0.50, 0.68, 0.55 * big1 + 0.45 * small1 + 0.09 * hs + 0.016 * hp.y);
-      alb = mix(alb, vec3(0.080, 0.084, 0.042) * (0.6 + 0.8 * small1), 0.52 * moss); alb = mix(alb, vec3(0.24, 0.235, 0.19), 0.45 * smoothstep(0.62, 0.74, textureLod(uNoise, hp / 2.1 + hs * 13.0, log2(hpx * 122.0)).b) * (1.0 - moss));
+      alb = mix(alb, vec3(0.080, 0.084, 0.042) * (0.6 + 0.8 * small1), 0.52 * moss); if (hpx < 0.4) alb = mix(alb, vec3(0.24, 0.235, 0.19), 0.45 * smoothstep(0.62, 0.74, textureLod(uNoise, hp / 2.1 + hs * 13.0, log2(hpx * 122.0)).b) * (1.0 - moss) * (1.0 - smoothstep(0.2, 0.4, hpx)));
     }
     alb = mix(alb, rk < 0.5 ? vec3(0.19, 0.185, 0.175) : alb * 1.2, clamp((0.17 - hp.y) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.3 / hw.y) * 0.8);      // (the ridge, bedded in mortar)
     if (rk < 2.5 && TH(vec2(hs, 3.1)) > 0.55) {              // a window let into the roof
@@ -50,7 +50,7 @@ export const TOWN_PAINT_2 = /* glsl */`
   } else if (hk == 2.0 || hk == 3.0 || hk == 9.0 || hk == 12.0 || hk == 13.0) {      // ---- walls
     float fl2 = vTint.a, front = step(19.5, fl2), shop = step(29.5, fl2), mk = hk == 9.0 ? 3.0 : hk == 12.0 ? hz : mod(fl2 + 0.5, 10.0) - 0.5; mk = floor(mk + 0.5);
     float wide = hk == 12.0 ? 9.0 : mod(hz, 1000.0) * 0.1, tall = hk == 12.0 ? 0.0 : floor(hz / 1000.0) * 0.1;
-    float soft = textureLod(uNoise, hp / vec2(9.0, 13.0) + hs * 7.0, log2(hpx * 28.0)).r, run = textureLod(uNoise, vec2(hp.x / 2.7 + hs * 13.0, hp.y / 41.0), log2(hw.x * 95.0)).r, grit = textureLod(uNoise, hp / 1.7 + hs * 5.0, log2(hpx * 150.0)).g;
+    float soft = textureLod(uNoise, hp / vec2(9.0, 13.0) + hs * 7.0, log2(hpx * 28.0)).r, run = textureLod(uNoise, vec2(hp.x / 2.7 + hs * 13.0, hp.y / 41.0), log2(hw.x * 95.0)).r, grit = hpx < 0.35 ? mix(textureLod(uNoise, hp / 1.7 + hs * 5.0, log2(hpx * 150.0)).g, 0.5, smoothstep(0.15, 0.35, hpx)) : 0.5;
     alb = vTint.rgb;
     if (mk == 1.0) {                                         // field stone, no two of a size
       float row = floor(hp.y / 0.31 + 0.25 * sin(hp.x * 1.3 + hs * 30.0)), len = 0.42 + 0.40 * TH(vec2(row, hs)), id = floor(hp.x / len + 7.0 * TH(vec2(row, hs + 0.3))), k = 1.0 - smoothstep(0.16, 0.50, hpx);
@@ -68,7 +68,10 @@ export const TOWN_PAINT_2 = /* glsl */`
     alb = mix(alb, vec3(0.05, 0.062, 0.028), 0.5 * smoothstep(0.9, 0.0, hp.y + 1.5 * (grit - 0.5)) * soft);
     if (tall > 0.0 && hk != 3.0) { float eave = smoothstep(0.65, 0.05, tall - hp.y); alb *= 1.0 - 0.45 * eave; }
     glow = 0.0;
-    if (hk != 12.0 && wide > 1.0) {
+    if (hk != 12.0 && wide > 1.0 && hpx > 1.2) {             // from afar: a grey of so much glass, and so much of it lit
+      float some = hk == 13.0 ? 0.16 : hk == 2.0 ? 0.155 : 0.06, lit1 = 0.12 + 0.62 * TH(vec2(hs, 12.9)); some *= step(0.0, hp.y) * step(hp.y, tall);
+      alb = mix(alb, vec3(0.03, 0.034, 0.04), some); gloss = 0.6 * some; townGlow = some * lit1 * (hk == 13.0 ? 0.6 : 1.7); townShine = mix(vec3(1.0, 0.58, 0.25), vec3(1.0, 0.80, 0.54), TH(vec2(hs, 1.1)));
+    } else if (hk != 12.0 && wide > 1.0) {
       // windows: so many bays to a wall, a floor every 2.75 metres; sashes, frames, sills, a door, a shop
       bool high1 = hk == 13.0; float rare = hk == 3.0 ? 0.62 : hk == 9.0 ? 0.58 : 0.07, storey = high1 ? 100.0 : 2.75, bays = max(1.0, floor(wide / (high1 ? 3.3 : hk == 2.0 ? 2.35 + 0.8 * TH(vec2(hs, 1.7)) : 3.9))), bp = wide / bays, ib = floor(hp.x / bp), fl = floor(max(hp.y, 0.0) / storey), fx = (fract(hp.x / bp) - 0.5) * bp, fy = hp.y - fl * storey;
       vec2 id = vec2(ib, fl) + floor(hs * 991.0) + (hk == 3.0 ? 40.0 : 0.0) + floor(Ng.x * 3.0 + 0.37) * 17.0; float h1 = TH(id), h2 = TH(id + 31.7), h3 = TH(id * 1.7 + 5.1);
@@ -142,14 +145,19 @@ export const TOWN_GROUND = /* glsl */`
       vec2 t = townUV(vHome); vec4 plan = townPlan(t, metre); float sd = plan.b * 16.0 - 6.0 + 0.5 * (fine - 0.5), e1 = max(metre, 0.08);
       vec2 plot = floor(vec2(t.x + 3.0 * mid, t.y) / vec2(9.5, 13.0)); float own1 = fract(sin(dot(plot, vec2(12.99, 78.23))) * 43758.5453), wear1 = textureLod(uNoise, p / 13.0, log2(max(metre, 0.05) * 20.0)).r;
       float street = clamp(0.5 - sd / e1, 0.0, 1.0), kerb = clamp((0.17 + 0.5 * e1 - abs(sd - 0.05)) / e1, 0.0, 1.0) * min(1.0, 0.34 / e1), walk = clamp(0.5 - (sd - 1.45) / e1, 0.0, 1.0);
-      vec3 grass = mix(vec3(0.050, 0.075, 0.024), vec3(0.105, 0.110, 0.045), smoothstep(0.35, 0.65, wear1)) * (0.55 + 0.9 * soil.g), bare1 = mix(vec3(0.165, 0.150, 0.125), vec3(0.095, 0.080, 0.062), smoothstep(0.4, 0.62, wear1)) * (0.6 + 0.8 * soil.g);
-      vec3 yard = mix(grass, bare1, clamp(step(0.62, own1) + smoothstep(0.52, 0.66, mid + 0.35 * tuft), 0.0, 1.0) * 0.85);
-      yard = mix(yard, vec3(0.20, 0.19, 0.17) * (0.7 + 0.5 * wear1), step(0.88, own1) * 0.8);
-      yard = mix(yard, mix(vec3(0.185, 0.176, 0.160), vec3(0.150, 0.135, 0.115), smoothstep(0.42, 0.60, wear1)) * (0.62 + 0.70 * soil.g), smoothstep(43.0, 40.0, t.y) * smoothstep(10.0, 18.0, t.y) * (0.94 - 0.8 * step(0.80, own1)));      // (between the front and the quay: gravel, trodden hard, a bed of grass here and there)
-      float patch1 = smoothstep(0.57, 0.60, textureLod(uNoise, p.yx / 47.0, log2(max(metre, 0.05) * 5.5)).b);      // (where the road has been dug up and laid again)
-      vec3 tar = vec3(0.088, 0.086, 0.084) * (0.62 + 0.72 * wear1) * mix(1.0, 0.62, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));
-      vec3 flags = vec3(0.200, 0.190, 0.172) * (0.66 + 0.62 * wear1);
-      vec3 laid = mix(mix(yard, flags, walk), tar, street); laid = mix(laid, vec3(0.27, 0.26, 0.24), kerb * 0.75);
+      vec3 yard = vec3(0.0), tar = vec3(0.0);
+      if (street < 0.99) {
+        vec3 grass = mix(vec3(0.050, 0.075, 0.024), vec3(0.105, 0.110, 0.045), smoothstep(0.35, 0.65, wear1)) * (0.55 + 0.9 * soil.g), bare1 = mix(vec3(0.165, 0.150, 0.125), vec3(0.095, 0.080, 0.062), smoothstep(0.4, 0.62, wear1)) * (0.6 + 0.8 * soil.g);
+        yard = mix(grass, bare1, clamp(step(0.62, own1) + smoothstep(0.52, 0.66, mid + 0.35 * tuft), 0.0, 1.0) * 0.85);
+        yard = mix(yard, vec3(0.20, 0.19, 0.17) * (0.7 + 0.5 * wear1), step(0.88, own1) * 0.8);
+        if (t.y < 44.0) yard = mix(yard, mix(vec3(0.185, 0.176, 0.160), vec3(0.150, 0.135, 0.115), smoothstep(0.42, 0.60, wear1)) * (0.62 + 0.70 * soil.g), smoothstep(43.0, 40.0, t.y) * smoothstep(10.0, 18.0, t.y) * (0.94 - 0.8 * step(0.80, own1)));      // (between the front and the quay: gravel, trodden hard, a bed of grass here and there)
+        yard = mix(yard, vec3(0.200, 0.190, 0.172) * (0.66 + 0.62 * wear1), walk);
+      }
+      if (street > 0.01) {
+        float patch1 = smoothstep(0.57, 0.60, textureLod(uNoise, p.yx / 47.0, log2(max(metre, 0.05) * 5.5)).b);      // (where the road has been dug up and laid again)
+        tar = vec3(0.088, 0.086, 0.084) * (0.62 + 0.72 * wear1) * mix(1.0, 0.62, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));
+      }
+      vec3 laid = mix(mix(yard, tar, street), vec3(0.27, 0.26, 0.24), kerb * 0.75);
       alb = mix(alb, laid * (0.85 + 0.3 * fine), max(town, street * step(1.0, h))); paved = 0.8 * max(town * 0.7, street);
       townSun = plan.r; townOpen = plan.g; townLamp = plan.a * (1.0 - smoothstep(4.0, 9.0, metre) * 0.4);
 `;
