@@ -41,7 +41,7 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => {
 }, [2.4, 0.66]);
 const { topY, bottomY } = BODY;
 
-const HEAD = [0, 0.80, -1.72], EYE = [0, 0.785, -2.02], BOW_Z = -2.29;
+const HEAD = [0, 0.80, -1.72], EYE = [0, 0.785, -2.02], BOW_Z = -2.32;
 const CAN = K.hood({ topY, z0: -3.2, z1: 0.35, crown: [-1.58, 1.04], wide: [-1.95, 0.43], end: [-0.93, 0.93, 0.35], lean: 17, bend: 0.8, blunt: 0.8, tail: 0.24 });
 
 // ---- the wing: it droops 8 degrees; the inner two thirds carry the flap and the droop, the outer third folds and carries the aileron
@@ -67,12 +67,13 @@ function wholeFin({ at, sign, high, single, far, pivot }) {
   return g;
 }
 
+const SEAT_R = 0.474;          // the round opening at the body's end, in which the petals stand
 const BRAKE = { x0: -0.27, x1: 0.27, z0: 1.25, z1: 2.05 }, MOUTH = { centre: [0.5, 0.5], half: [0.27, 0.3], square: 0.86, lean: 0.03, rakeFrom: [0.5, 0.5], rake: [0.55, -0.35] };
 const LUG_Z = 0.72, GUN = [-0.735, -0.115, -2.95];
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, up = F.up, down = F.down;
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.45 } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: SEAT_R } });
   yield;
   const dark = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
@@ -117,7 +118,7 @@ export function* steps({ far = false } = {}) {
     // two rails a side, close in, their pylons short
     for (const x of RAILS) { const z = 0.52 * (LE(x) + TE(x)); skin.push(...hanger({ x: s * x, z0: z - 0.78, z1: z + 0.72, y: railY(x), low: zz => wingLow(zz, x) })); }
     for (const x of [1.55, 2.02]) skin.push(K.fairing({ x: s * x, z0: TE(x) - 1.0, z1: TE(x) - 0.47, rx: 0.035, ry: 0.045, skinY: wingLow, up: -1, uv: F.uvBottom, n: 6, rows: 6 }));      // the flap's two jacks
-    lights.push(F.bodyStrip(BODY, s, -3.55, -3.1, 0.72, 0.88));
+    lights.push(F.bodyStrip(BODY, s, -3.42, -3.12, 0.8, 0.875));
   }
 
   // the upright fin
@@ -128,9 +129,11 @@ export function* steps({ far = false } = {}) {
   yield;
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 2.86, exit: EXIT_Z, r0: 0.465, r1: 0.365, pipeEnd: 2.25, petals: 13, n: far ? 8 : 26, far });
   dark.push(...nz.dark);
+  // the dark sleeve between the skin's end and the petals: they draw in when the throttle is shut, and daylight would show round them
+  if (!far) { const ring = (r, z) => Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; }); dark.push(K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(SEAT_R - 0.004, TAIL_Z - 0.14), ring(0.44, 3.3)], K.DARK_UV, null, [0, ENGINE_Y, 3.5], true)); }
 
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.019, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.02, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {
@@ -176,10 +179,9 @@ export function* steps({ far = false } = {}) {
     finish: 'smooth', radome: -3.76,
     zones: [
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.72, 3.16], [0.72, 3.16], [0.6, TAIL_Z + 0.03], [-0.6, TAIL_Z + 0.03]] },
-      { kind: 'walk', on: 'top', pts: [[0.8, -0.1], [1.02, -0.02], [1.02, 1.1], [0.8, 1.1]] },
       { kind: 'steel', on: 'both', mirror: false, pts: [[GUN[0] - 0.09, GUN[2] - 0.02], [GUN[0] + 0.09, GUN[2] - 0.02], [GUN[0] + 0.09, GUN[2] + 0.13], [GUN[0] - 0.09, GUN[2] + 0.13]] },
     ],
-    vents: [...[1, -1].flatMap(s => [[s * 0.52, 1.74, 'top', 0.16], [s * 0.3, 2.08, 'top', 0.07]]), [0, LUG_Z + 0.3, 'top', 0.2], [0.12, 2.12, 'bottom', 0.05], [-0.3, -0.33, 'bottom', 0.04]],
+    vents: [...[1, -1].flatMap(s => [[s * 0.3, 2.08, 'top', 0.07]]), [0.12, 2.12, 'bottom', 0.05], [-0.3, -0.33, 'bottom', 0.04]],
     more: [
       { pts: [[FOLD, LE(FOLD)], [FOLD, TE(FOLD)]], mirror: true }, { pts: [[FOLD - 0.1, LE(FOLD - 0.1)], [FOLD - 0.1, TE(FOLD)]], mirror: true },          // the fold, and the rib inside it
       { pts: [[FLAP.a, TE(1.14) - 0.5], [FLAP.b, TE(2.04) - 0.5]], mirror: true }, { pts: [[AILERON.a, TE(2.15) - 0.36], [AILERON.b, TE(2.54) - 0.36]], mirror: true },
