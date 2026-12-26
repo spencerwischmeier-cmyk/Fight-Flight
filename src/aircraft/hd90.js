@@ -91,7 +91,13 @@ export function* steps({ far = false } = {}) {
 
   // ---- the skin: top and belly to the elevons' hinge, then the middle on to the pipes' frame
   const M = far ? 6 : plain ? 14 : 32, across = z => Array.from({ length: M + 1 }, (_, c) => { const t = 2 * c / M - 1; return wide(z) * Math.sign(t) * (0.45 * Math.abs(t) + 0.55 * Math.sin(Math.abs(t) * Math.PI / 2)); });
-  for (const [f, up, uv] of [[topY, 1, top], [bottomY, -1, bottom]]) { skin.push(sheet(rings.map(z => across(z).map(x => [x, f(z, x), z])), up, uv)); yield; }
+  skin.push(sheet(rings.map(z => across(z).map(x => [x, topY(z, x), z])), 1, top));
+  yield;
+  // (the belly: whole as far as the mouth, and behind it only what is seen outside the trunk, or it would stand in the pipes)
+  const cut = far ? -1.3 : plain ? 1.3 : 1.3, mouthOn = rings.filter(z => z >= cut - 1e-6);
+  skin.push(sheet(rings.filter(z => z <= cut + 1e-6).map(z => across(z).map(x => [x, bottomY(z, x), z])), -1, bottom));
+  for (const s of [1, -1]) skin.push(sheet(mouthOn.map(z => Array.from({ length: M / 4 + 1 | 0 }, (_, c) => { const x = s * lerp(wide(z), sideX(z) - 0.12, c / (M / 4 | 0)); return [x, bottomY(z, x), z]; })), -1, bottom));
+  yield;
   // (the very point: a small round lip between the two sheets)
   if (!far) { const z = NOSE_Z, f = [0.98, 0.5, 0, -0.5, -0.98].map(t => t * wide(z)); skin.push(K.surface([f.map(x => [x, topY(z, x), z]), f.map(x => [x * 0.9, edgeY(z), z - 0.022]), f.map(x => [x, bottomY(z, x), z])], top, [0, 0, -1])); }
   const aft = far ? 2 : 8, wideAft = far ? 4 : plain ? 10 : 22;
@@ -116,7 +122,7 @@ export function* steps({ far = false } = {}) {
       const px = !far && j < 2 ? Math.sign(k) * X * lerp(Math.abs(k), 1, ramp(4.5, 7, z)) : x, back = 1 - ramp(-1.2, 0.9, z);
       const up = clamp((y - floorY(z)) / (roof - floorY(z)), 0, 1);
       if (r === 0) y += 0.012 * (1 - up);
-      return [px, j < 2 && !far ? Math.min(y, bottomY(z - SWEPT * up * back, px) - (j ? 0.03 : -0.004)) : y, z - SWEPT * up * back];
+      return [px, j < 2 && !far ? (j ? Math.min(y, bottomY(z - SWEPT * up * back, px) - 0.03) : bottomY(z - SWEPT * up * back, px) + 0.05) : y, z - SWEPT * up * back];
     }));
     skin.push(K.surface(rows, bottom, [0, -1, 0]));
     if (!far) {
@@ -177,9 +183,10 @@ export function* steps({ far = false } = {}) {
       for (let i = 0; i < 3; i++) { const z = 7.0 + i * 0.5, x = lerp(HX, OUT, 0.35 + 0.28 * i), te = lerp(tipTE(0), tipTE(1), 0.35 + 0.28 * i); tips.push(K.flat(K.rod([s * x, hy(z), te - 0.02], [s * x, hy(z) - 0.01, te + 0.22], 0.008, 3))); }
       mover('tip' + side, tips, [s * a[0], a[1], a[2]], [0, b[1] - a[1], b[2] - a[2]], { sweep: -s * 60 * DEG, max: 62 * DEG });
       // its hinge: a barrel in links along the body's side, that the blade turns round
-      const N = plain ? 1 : 9;
+      const N = plain ? 1 : 9, pin = z => Array.from({ length: 7 }, (_, j) => { const q = Math.PI * j / 3, r = edgeT(z) * 0.8; return [s * HX + Math.cos(q) * r, hy(z) + Math.sin(q) * r, z]; });
+      dark.push(K.surface([HZ0 - 0.12, 5, HZ1].map(pin), DARK_UV, null, [s * HX, hy(5), 5]));      // (the pin through it: no sky between the links)
       for (let i = 0; i < N; i++) { const z0 = lerp(HZ0 + 0.02, HZ1, i / N) + 0.012, z1 = lerp(HZ0 + 0.02, HZ1, (i + 1) / N) - 0.012, ring = (z, k) => Array.from({ length: 9 }, (_, j) => { const q = Math.PI * 2 * j / 8, r = (edgeT(z) + 0.007) * k; return [s * HX + Math.cos(q) * r, hy(z) + Math.sin(q) * r, z]; });
-        skin.push(K.surface([...(i ? [] : [ring(z0 - 0.035, 0.02)]), ring(z0, 0.86), ring(z0 + 0.012, 1), ring(z1 - 0.012, 1), ring(z1, 0.86), ...(i === N - 1 ? [ring(z1 + 0.004, 0.02)] : [])], (x, y, z) => uvTop(s * (HX - 0.03), z), null, [s * HX, hy((z0 + z1) / 2), (z0 + z1) / 2])); }
+        skin.push(K.surface([...(i ? [] : [ring(z0 - 0.06, 0.3)]), ring(z0, 0.86), ring(z0 + 0.012, 1), ring(z1 - 0.012, 1), ring(z1, 0.86), ...(i === N - 1 ? [ring(z1 + 0.004, 0.02)] : [])], (x, y, z) => uvTop(s * (HX - 0.03), z), null, [s * HX, hy((z0 + z1) / 2), (z0 + z1) / 2])); }
     }
     yield;
 
@@ -196,7 +203,7 @@ export function* steps({ far = false } = {}) {
     else {
       mover('elevon' + side, ele, [xa, mid(xa), hz], [xb - xa, mid(xb) - mid(xa), 0].map(v => v * s), { pitch: -17 * DEG, roll: -14 * DEG * s, flap: 7 * DEG, max: 30 * DEG });
       // the body's end behind which it turns: hollow and dark, with a lip of skin over it
-      const wallAt = (z, q) => xs.map(x => [x, mid(x) + q * half(x) * 0.97, z]);
+      const wallAt = (z, q) => xs.map(x => [x, mid(x) + q * half(x) * 0.995, z]);
       dark.push(K.surface([wallAt(EZ + 0.012, 1), wallAt(EZ - 0.26, 0.9), wallAt(EZ - 0.26, -0.9), wallAt(EZ + 0.012, -1)], DARK_UV, [0, 0, 1]));
       // the beam that carries the tip's hinge on past the elevon
       const beam = up => [EZ - 0.02, 7.7, 8.3, HZ1].map(z => [xb + s * 0.012, s * HX].map(x => { const q = (z - EZ) / (HZ1 - EZ); return [x, lerp(up > 0 ? topY(EZ, x) : bottomY(EZ, x), edgeY(z) + up * edgeT(z), clamp(q, 0, 1)), z]; }));
@@ -224,7 +231,7 @@ export function* steps({ far = false } = {}) {
     const laps = plain ? 3 : 10, zz = i => lerp(-8.75, HZ0 - 0.02, (i / laps) ** 0.9);
     for (let i = 0; i < laps; i++) {
       const a = zz(i) + 0.008, b = zz(i + 1) - 0.008, n = plain ? 3 : 4, band = z => 0.1 + 0.1 * ramp(-9, -3, z);
-      for (const up of [1, -1]) skin.push(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = r % n === 0 ? lerp(a, b, r / n) : lerp(a + 0.02, b - 0.02, (r - 1) / (n - 2)), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.5, 1].map(k => { const x = w - band(z) * k; return [s * x, f(z, x) + up * (k === 1 || r % n === 0 ? -0.001 : 0.008), z]; }); }), up > 0 ? top : bottom, [0, up, 0]));
+      for (const up of [1, -1]) skin.push(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = r % n === 0 ? lerp(a, b, r / n) : lerp(a + 0.02, b - 0.02, (r - 1) / (n - 2)), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.07, 0.5, 1].map(k => { const x = w - band(z) * k; return [s * x, f(z, x) + up * (k === 1 || !k || r % n === 0 ? -0.001 : 0.008), z]; }); }), up > 0 ? top : bottom, [0, up, 0]));
     }
     // lamps: a strip on the body's side ahead of the wing, and one on the tip that turns down with it
     lights.push(K.strip([[2.05, -0.6], [2.17, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [[2.12, -0.6], [2.24, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [0, 1, 0]));
