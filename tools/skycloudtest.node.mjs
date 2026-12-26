@@ -29,6 +29,7 @@ const solid = new Function('n', 'w', 'h', 'hr', 'lod', 'L', 'billow', `
 const eaten = CLOUD_FIELD.match(/float eaten\(float hr\) { return mix\(([\d.]+), ([\d.]+), uDrift\.z\); }/), firm = CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift\.z\)\)/);
 check('the shader still says these things in the words this check reads', !!eaten && !!firm);
 
+check('the sky the game starts under has its own kind of cloud before anybody has asked for a sky', world.cloudBillow === duskFrom(atmo).cloud.billow && world.cloudBillow > 0);
 const skies = { dusk: duskFrom(atmo), ...SKIES }, noise = { data: world.noise.image.data, N: world.noise.image.width };
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 for (const [name, p] of Object.entries(skies)) {

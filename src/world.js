@@ -6,6 +6,7 @@ import { MOMENT } from './moment.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
+import { DUSK_CLOUD } from './sky.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
 // `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
@@ -88,7 +89,7 @@ export class World {
       uMurk: { value: new THREE.Vector4(0, 0, 0, 0) },      // falling snow (setMurk)
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
-    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
+    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0; this.cloudBillow = DUSK_CLOUD.billow;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
       ...this.shared, ...this.field, ...MOMENT,

@@ -24,6 +24,9 @@
 //   bow        a rainbow opposite the sun, and how strong (left out: none). Costs a little arithmetic for each pixel of sky
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
 
+// Dusk's clouds. world.js begins with these numbers: the game starts under dusk without setSky ever having been called for it
+export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85 };
+
 // 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
 // address's ?sunel= and the rest still work); everything else here is what used to be written into the shaders.
 export function duskFrom(atmo) {
@@ -35,7 +38,7 @@ export function duskFrom(atmo) {
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
     water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
-    cloud: { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85 },     // scattered and tall: the map the game was tuned with
+    cloud: DUSK_CLOUD,     // scattered and tall: the map the game was tuned with
     lamps: 0.7,
   };
 }
