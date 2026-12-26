@@ -77,6 +77,9 @@ varying vec2 vBase;          // metres along and across the runway
 #endif
 #ifdef TOWN
 varying vec2 vHome;          // the island's own metres
+varying float vRoad;         // how far the nearest road is from this corner (never more than it is): away from them no pixel asks (SMOOTH)
+uniform vec4 uRoads[${SEGS}], uRoadIn;
+uniform float uRoadK[${SEGS}];
 #endif
 #ifndef STRUCT
 varying vec2 vIsle;          // the same, for every island
@@ -147,6 +150,8 @@ void main() {
 #endif
 #ifdef TOWN
   vHome = position.xz;
+  { vec2 o = max(max(uRoadIn.xy - vHome, vHome - uRoadIn.zw), 0.0); vRoad = length(o);
+    if (vRoad == 0.0) { vRoad = 1e9; for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = vHome - uRoads[i].xy, d = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); vRoad = min(vRoad, dot(d, d)); } vRoad = sqrt(vRoad); } }
 #endif
 #ifndef STRUCT
   vIsle = position.xz;
@@ -230,6 +235,8 @@ ${ROCK_PARS}#endif
 #define RAGGED (0.045 * (cover.r - 0.42) + 0.10 * (mid - 0.5) + 0.05 * (fine - 0.5) - 0.030 * spur)
 #ifdef TOWN
 varying vec2 vHome;
+varying float vRoad;
+uniform float uRoadNear;             // (36 m, and as far as a point can lie from the corners of its triangle)
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres: where one begins, and how it runs
 uniform float uRoadK[${SEGS}];        // (one over the square of its length)
 uniform vec4 uRoadIn;                // the square they all lie in, and a little more
@@ -466,7 +473,7 @@ ${SEA_BED}#endif
     if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
 ${TOWN_GROUND}
     }
-    if (metre < 24.0 && all(greaterThan(vHome, uRoadIn.xy)) && all(lessThan(vHome, uRoadIn.zw))) {
+    if (vRoad < uRoadNear && metre < 24.0 && all(greaterThan(vHome, uRoadIn.xy)) && all(lessThan(vHome, uRoadIn.zw))) {
     float road = 1e9;
     for (int i = 0; i < ${SEGS}; i++) {
       vec2 ab = uRoads[i].zw, q = vHome - uRoads[i].xy, d = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0);
@@ -936,6 +943,7 @@ export function install() {
     return { uTown: { value: new THREE.Vector4(t.x - isl.x, t.z - isl.z, f.ax, f.az) },
       uRoads: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return new THREE.Vector4(s[0] - isl.x, s[1] - isl.z, s[2] - s[0], s[3] - s[1]); }) },
       uRoadK: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return 1 / Math.max(1, (s[2] - s[0]) ** 2 + (s[3] - s[1]) ** 2); }) },
+      uRoadNear: { value: 36.1 + 0.72 * 4 * isl.cell },       // (the coarsest mesh takes every fourth point of the grid)
       uRoadIn: { value: new THREE.Vector4(Math.min(...segs.flatMap(s => [s[0], s[2]])) - isl.x - 40, Math.min(...segs.flatMap(s => [s[1], s[3]])) - isl.z - 40, Math.max(...segs.flatMap(s => [s[0], s[2]])) - isl.x + 40, Math.max(...segs.flatMap(s => [s[1], s[3]])) - isl.z + 40) } };
   };
   // the country round the airfield (around.js): gullies in the hills, every tree, walls and stones
