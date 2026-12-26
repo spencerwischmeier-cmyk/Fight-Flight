@@ -21,6 +21,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint-coats.js` | the coat each aircraft leaves the factory in, and its friends' colours (round 17) |
 | `src/paint-marks.js` | number, badge, squadron touches, lettering on round flanks (round 16) |
+| `src/store-look.js` | the paint on the missiles that hang under the wings (round 18) |
 | `src/skin-glow.js` | what the lamps throw on the skin beside them (round 16) |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
 | `src/paint-patterns.js` | patterns, coloured edges and badges: drawn on any aircraft from its own outlines; `asPaint`, `mix`, `luma` |
@@ -193,6 +194,9 @@ sheets, painted once for all its schemes (`looks`, see below).
 - **Wet**: near-black paint is not darkened further, and a matt coat under water gives back the whole sky (`uSoak` in `withScorch`).
 - **Hinge lines** come and go (dashes of their own over a faint even line), and the strips in the gaps are no longer half metal: they stayed black beads.
 - **Flank numbers on all twenty**: `sidePlan` tries beside the glass last, at its front, then at its back; the kill marks (`makeStrip`, jet-tally.js) begin behind it or end before it.
+- **What hangs on the rails** (`src/store-look.js`, `withStore`): the shapes' clean white made a flat worn grey (`WORE` in jet.js takes near half of it), uneven, streaked and dirtier below, with smudges
+  of print from close by that turn to strokes nearer still. One look at the noise. The missiles in flight (enemy-shapes.js) keep their own white.
+- **Stencils** are a hand high at most (7 to 9 cm) and "NO STEP" stands on each wing before its own trailing edge and behind its own leading one (it stood at the first jet's places on all twenty).
 - `tools/paintsvg.mjs` (so `skinview` too) draws the holes on a sheet of their own; there a later layer does not close them, in a browser it does.
 
 ## Marks, heat, lines, lamps (round 16)
