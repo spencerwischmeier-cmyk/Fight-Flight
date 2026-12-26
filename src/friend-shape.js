@@ -11,7 +11,7 @@ import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
 import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { game } from './game.js';
-import { PAINT_VERT_PARS, PAINT_VERT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
+import { EYE_AT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
 
 export const MID = 400, MID_MOST = 2500;
@@ -185,7 +185,7 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
         attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; uniform float uRound;
         varying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; varying vec4 vSkin; varying vec2 vNook; varying vec3 vEye;
         vec3 aboutAxis(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; vPaint = color.rgb; vSkin = vec4(0.0, 0.0, 1.0, 3.0); vNook = vec2(1.0, 0.0); vEye = transpose(mat3(instanceMatrix)) * (cameraPosition - instanceMatrix[3].xyz); objectNormal = aboutAxis(objectNormal, aAxis, turned);')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; vPaint = color.rgb; vSkin = vec4(0.0, 0.0, 1.0, 3.0); vNook = vec2(1.0, 0.0); \n' + EYE_AT + '\n objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vFoe; varying float vSooty; uniform vec4 uMark; float glassy = 0.0, bare = 0.0, sootAt = 0.0; const float vHeat = 0.0;' + PAINT_PARS + FAR_SOOT_PARS)

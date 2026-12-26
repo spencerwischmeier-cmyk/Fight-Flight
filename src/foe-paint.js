@@ -35,13 +35,15 @@ function grey() { if (!_grey) { _grey = new THREE.DataTexture(new Uint8Array([12
 
 export const PAINT_VERT_PARS = /* glsl */`
 attribute vec4 aSkin; attribute vec2 aNook; varying vec4 vSkin; varying vec2 vNook; varying vec3 vEye;`;
-export const PAINT_VERT = /* glsl */`
-vSkin = vec4(aSkin.xyz, mod(aSkin.w, 8.0)); vNook = aNook;
+// (the eye in the aircraft's own metres, for one of many and for one by itself)
+export const EYE_AT = /* glsl */`
 #ifdef USE_INSTANCING
-vEye = transpose(mat3(instanceMatrix)) * (cameraPosition - instanceMatrix[3].xyz);      // (the eye in the aircraft's own metres)
+vEye = transpose(mat3(instanceMatrix)) * (cameraPosition - instanceMatrix[3].xyz);
 #else
-vEye = cameraPosition;
+vEye = transpose(mat3(modelMatrix)) * (cameraPosition - modelMatrix[3].xyz);
 #endif`;
+export const PAINT_VERT = /* glsl */`
+vSkin = vec4(aSkin.xyz, mod(aSkin.w, 8.0)); vNook = aNook;` + EYE_AT;
 
 export const PAINT_PARS = /* glsl */`
 varying vec4 vSkin; varying vec2 vNook; varying vec3 vEye; uniform sampler2D uGrit; uniform vec4 uCamoA, uCamoB, uSeat;
