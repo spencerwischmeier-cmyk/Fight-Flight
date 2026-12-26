@@ -251,7 +251,8 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     else if (large1 > 0.0 && uPlain < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
     tuft += 0.42 * (soil.g - 0.5);
   }
-  vec2 bump = vec2(fine - 0.5 + 0.35 * (cover.g - toSun.g), mid - 0.5);
+  float dryK = smoothstep(-0.4, 1.2, h); tuft *= dryK;       // (no tussocks on the bed of the sea)
+  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g);
 #endif
 #ifdef STRUCT
   vec3 alb = vec3(0.0); float rocky = 0.0, wood = 0.0, lift = 0.0, beach = 1.0;
@@ -350,7 +351,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
 #ifdef NORTH
   alb = mix(alb, mix(vec3(0.030, 0.055, 0.060), vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
 #else
-  alb = mix(alb, mix(vec3(0.2, 0.62, 0.58), vec3(0.075, 0.17, 0.155) * (0.5 + mid), max(uBare, 0.92 * (1.0 - beach))), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
+  alb = mix(alb, mix(mix(vec3(0.2, 0.62, 0.58), vec3(0.085, 0.215, 0.185), 0.8 * smoothstep(0.53, 0.60, mid + 0.45 * (fine - 0.5) + 0.25 * (big - 0.5))), vec3(0.075, 0.17, 0.155) * (0.5 + mid), max(uBare, 0.92 * (1.0 - beach))), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
 #endif
   float paved = 0.0;
 #ifdef TOWN
