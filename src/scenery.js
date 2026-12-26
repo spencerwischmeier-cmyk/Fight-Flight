@@ -374,8 +374,8 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
       float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
       crop *= (0.86 + 0.28 * mid) * (1.0 + 0.7 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
-      float hedge = (1.0 - smoothstep(2.4, 2.4 + 1.2 * metre + 1.0, min(e.x, e.y))) * min(1.0, 5.0 / metre);
-      alb = mix(alb, mix(crop, vec3(0.03, 0.05, 0.018), hedge), farm * (1.0 - busy));
+      float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
+      alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge), farm * (1.0 - busy));
     }
     if (town > 0.01) {
       vec2 t = townUV(vHome);
