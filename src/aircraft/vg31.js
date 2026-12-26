@@ -40,7 +40,7 @@ const NOSE_Z = -10.3, TAIL_Z = 8.6, ENGINE_X = 0.78, ENGINE_Y = -0.05, EXIT = 9.
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.2 * ramp(-4.2, -2.3, z) * (1 - ramp(-0.5, 3.2, z)) * gauss(x / 0.5) * keep          // the spine behind the canopy
-    + 0.12 * ramp(3.0, 6.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep;                // a swell over each engine
+    + 0.23 * ramp(1.4, 6.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.45) * keep;                // a shoulder over each engine, a hollow at the fin's foot (round 17)
 }, [3.2, 0.6]);
 const { topY, bottomY } = BODY;
 

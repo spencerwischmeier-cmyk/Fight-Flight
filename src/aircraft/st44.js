@@ -39,7 +39,7 @@ const NOSE_Z = -9.6, TAIL_Z = 8.2, ENGINE_X = 0.86, ENGINE_Y = -0.02, EXIT = 9.6
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.14 * ramp(-4.0, -2.3, z) * (1 - ramp(-0.5, 2.5, z)) * gauss(x / 0.5) * keep               // the spine behind the canopy
-    + 0.1 * ramp(1.5, 4.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep;                      // a swell over each engine
+    + (0.21 * ramp(0.4, 4.6, z) * gauss((Math.abs(x) - ENGINE_X) / 0.46) - 0.13 * ramp(1.8, 5.4, z) * gauss(x / 0.36)) * keep;      // a shoulder over each engine and a hollow between (round 17: it had the back of a loaf)
 }, [4, 0.5]);          // (a flat belly with round corners: the heavy one is a box)
 const { topY, bottomY } = BODY;
 
