@@ -17,7 +17,11 @@ import { Hours, lateOf, keyOf } from './sky-hours.js';
 import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { LIGHT, GLOW } from './aurora.js';
-import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
+import { TOWNS, PAD, SEGS, STACK, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments } from './town.js';
+import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from './town-lamps.js';
+import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
+import { TownMesh, noTown } from './town-mesh.js';
+import { frontOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
@@ -49,6 +53,10 @@ varying vec3 vWorld, vNormal, vShade;
 uniform float uTime;
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
 varying vec4 vTint;
+#if !defined(CLOSE) && !defined(STONY)
+attribute vec4 aHouse;       // a town's own metres on each face, and what it is made of (town-near.js; whatever has no such list is 0, 0, 0, 1)
+varying vec4 vHouse;
+#endif
 #ifdef CLOSE
 uniform vec4 uFieldAt;       // the airfield (base-near.js, base-crew.js): the middle of the runway, and the way it lies (cos, sin)
 uniform float uFieldY;
@@ -106,6 +114,19 @@ void main() {
   // built things are given in world metres; the world repeats, so each is drawn at its copy nearest the camera
   wp.xz = cameraPosition.xz + mod(wp.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   vTint = aTint;
+#if !defined(CLOSE) && !defined(STONY)
+  vHouse = aHouse;
+  if (aHouse.w > 5.0 && aHouse.w < 6.0) {                    // a tree in a town: its picture turned to the camera, leaning back for whoever looks down on it
+    vec3 in1 = normalize(wp.xyz - cameraPosition), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
+    float pic = floor(aTint.a), own = fract(aTint.a), tall = aHouse.z;
+    wp.xyz += right * (aHouse.x * tall * (pic == 3.0 ? 1.55 : 0.66) * (0.88 + 0.3 * own) + aHouse.y * aHouse.y * tall * 0.010 * sin(uTime * 1.3 + own * 40.0)) + up * aHouse.y * tall;
+    vHouse.z = (pic + 0.5 + aHouse.x * (own < 0.5 ? 0.97 : -0.97)) / 8.0;
+  } else if (aHouse.w > 8.0 && aHouse.w < 9.0) {             // the shadow of a house out in the fields: the walls away from the sun, laid down along the ground (its slope there is aHouse.xy)
+    float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
+    vec2 run = dot(normal.xz, from) > 0.0 ? vec2(0.0) : -from * min(high * flat1 / max(uSunDir.y, 0.01), 32.0);
+    wp.xz += run; wp.y += dot(aHouse.xy, run) - step(0.01, high); vHouse.z = 0.60 * smoothstep(0.05, 0.20, uSunDir.y);
+  }
+#endif
 #ifdef CLOSE
   if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; wp.xyz += k * vec3(0.5, 0.35, 0.5) * sin(uTime * vec3(2.3, 3.1, 1.9) - k * 4.0 + position.x); }      // a windsock, a flag (not plating or netting, which are further down the scale)
 #endif
@@ -147,6 +168,8 @@ uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky;
 uniform float uTime, uFade, uBare, uAmbK, uSunK, uFill;
 varying vec3 vWorld, vNormal, vShade;
 ${MOMENT_PARS}${SNOW_LIGHT}
+#if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
+${TOWN_PAINT_PARS}#endif
 #ifdef STRUCT
 uniform float uLamps;        // how brightly windows glow under this sky
 varying vec4 vTint;
@@ -190,6 +213,10 @@ float cliffAt(vec2 at, float lod) { return textureLod(uCliff, at, lod).r - 0.5; 
 varying vec2 vHome;
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres
 ${COUNTRY_GLSL}
+${TOWN_MAP_PARS}
+#ifndef BASE
+uniform float uLamps;
+#endif
 #endif
 #ifdef NORTH
 varying float vIce;
@@ -359,6 +386,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
 ${SEA_BED}#endif
   float paved = 0.0;
 #ifdef TOWN
+  float townSun = 1.0, townOpen = 1.0, townLamp = 0.0;      // (what the town's own map says of sun, sky and street lamps here: town-paint.js)
   // the country round the harbour town (town.js): woods, a patchwork of fields, the town's own ground, and the roads.
   // As on the airfield, each is how much of the pixel it covers, so it fades with distance instead of sparkling
   vec2 homeW = fwidth(vHome);
@@ -381,12 +409,8 @@ ${SEA_BED}#endif
       float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
       alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge), farm * (1.0 - busy));
     }
-    if (town > 0.01) {
-      vec2 t = townUV(vHome);
-      float street = max(1.0 - smoothstep(3.2, 3.2 + metre, abs(mod(t.y - 73.0 + 15.5, 31.0) - 15.5)), 1.0 - smoothstep(3.0, 3.0 + metre, abs(mod(t.x + 1000.0, 88.0) - 88.0 * step(44.0, mod(t.x + 1000.0, 88.0)))));
-      vec3 yard = mix(vec3(0.062, 0.080, 0.030), vec3(0.170, 0.155, 0.130), smoothstep(0.44, 0.56, mid + 0.35 * tuft)) * (0.55 + 0.9 * soil.g);
-      alb = mix(alb, mix(yard, vec3(0.105, 0.10, 0.098), street * min(1.0, 6.5 / metre) * (1.0 - smoothstep(205.0, 280.0, t.y)) * (1.0 - smoothstep(225.0, 262.0, abs(t.x)))) * (0.85 + 0.3 * fine), town);
-      paved = 0.8 * town;
+    if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
+${TOWN_GROUND}
     }
     float road = 1e9;
     if (metre < 24.0) for (int i = 0; i < ${SEGS}; i++) {
@@ -397,6 +421,7 @@ ${SEA_BED}#endif
     road = sqrt(road) + (mid - 0.5) * 3.0;
     float lane = (1.0 - smoothstep(4.2, 4.6 + metre, road)) * min(1.0, 9.0 / metre) * step(1.0, h);
     float verge = (1.0 - smoothstep(6.0, 11.0 + metre, road)) * min(1.0, 14.0 / metre) * step(1.0, h);
+    { vec2 t1 = abs(townUV(vHome) - vec2(0.0, 175.0)); float inside1 = 1.0 - smoothstep(-20.0, 0.0, max(t1.x - 330.0, t1.y - 175.0)); lane *= 1.0 - inside1; verge *= 1.0 - inside1; }      // (in the town the road is one of its streets)
     alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
     alb = mix(alb, vec3(0.095, 0.094, 0.094), lane);
     paved = max(paved, 0.8 * lane);
@@ -446,7 +471,7 @@ ${GROUND_MAIN}
 #ifdef STONY
 ${AROUND_STONE}#endif
 #if !defined(CLOSE) && !defined(STONY)
-${TOWN_WEAR}#endif
+${TOWN_PAINT}${TOWN_WEAR}${TOWN_PAINT_2}#endif
 #ifdef CLOSE
   // base-yard-kit.js says what each number is made of. A face's own two directions, in metres: along it level, and up it.
 ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0.4, vShade.y);
@@ -532,6 +557,9 @@ ${WEAR_ROOMS}#else
 #endif
     }
   }
+#if !defined(CLOSE) && !defined(STONY)
+  glow += townGlow * 6.0;
+#endif
 #endif
 
   // light: the low sun where the hills and clouds let it through, the sky above, and the glow of whichever
@@ -556,6 +584,9 @@ ${WEAR_ROOMS}#else
 #ifdef BASE
   sun *= yard.x * (1.0 + unevenness * 1.4); open *= yard.y * (1.0 + unevenness * 0.35);
 ${AROUND_OPEN}#endif
+#if defined(TOWN) || (defined(STRUCT) && !defined(CLOSE) && !defined(STONY))
+  sun *= townSun; open *= townOpen;
+#endif
 #ifdef CLOSE
 ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), indoors);      // (inside a shed what light there is comes in at the door)
 #endif
@@ -596,6 +627,9 @@ ${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (code == 1.0) col += vec
   }
 #endif
   vec3 shine = vec3(1.0, 0.7, 0.38);
+#if !defined(CLOSE) && !defined(STONY)
+  if (hk > 1.5) shine = townShine;
+${TOWN_LIGHT}#endif
 #ifdef CLOSE
   if (code > 0.2 && code < 1.1) shine = vTint.rgb * 1.25;    // (lamps on vehicles, wands: their own colour)
 #endif
@@ -606,6 +640,9 @@ ${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (code == 1.0) col += vec
 ${GROUND_LIGHT}
 #endif
 
+#if defined(TOWN) && !defined(STRUCT)
+  if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.20);      // (pools of light under the street lamps)
+#endif
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
   float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
@@ -708,10 +745,12 @@ uniform vec2 uVeilRes, uAlong;  // (uAlong: which way the airfield's runway lies
 varying vec3 vCol;
 varying vec4 vGlass;             // the glass: its radius in the point, the point's size in pixels, which way its glow leans
 varying float vClose;
+varying vec2 vSoft;              // what kind of light it is (0 a lamp, 1 its gleam on the water, 2 the glow of a whole town in the air), and how narrow a gleam
 void main() {
   vec3 p = position;             // world metres; the world repeats, so each lamp is drawn at its copy nearest the camera
   p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
-  vec4 mv = viewMatrix * vec4(p, 1.0);
+  vSoft = vec2(0.0);
+${LAMP_SOFT}  vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float dist = length(mv.xyz);
   // (its glow is in the eye, not on the ground: drawn a little nearer than it stands, or the ground would cut the glow's lower half away)
@@ -722,7 +761,7 @@ void main() {
   // (the glow is made in the lens, so a long lens does not swell it as it swells the glass: only a little, or the lamps along a runway were a row of balls)
   float scale = projectionMatrix[1][1] * uVeilRes.y * 0.5 / max(gl_Position.w, 1.0), n = fract(sin(dot(floor(position.xz), vec2(0.1271, 0.3117))) * 43758.5453);
   float px = aLamp.x * mix(2.4, 0.62, vClose) * scale * pow(max(projectionMatrix[1][1] / 2.1, 1.0), -0.72), glass = 0.075 * sqrt(aLamp.x) * scale;
-  float least = uVeilRes.y / 170.0;
+  float least = uVeilRes.y / 190.0;
   px = max(px, 2.4 * glass);
   gl_PointSize = clamp(px, least, uVeilRes.y / 14.0);
   vGlass = vec4(clamp(2.0 * glass / gl_PointSize, 2.2 / gl_PointSize, 0.8), gl_PointSize, cos(n * 40.0), sin(n * 40.0));
@@ -735,7 +774,7 @@ void main() {
   vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
   // (some have been wiped this week and some have not: dimmer, and yellower with it)
   vCol *= mix(vec3(0.50, 0.44, 0.33), vec3(1.1), smoothstep(0.0, 0.75, n));
-  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
+${LAMP_FAR}  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
   vec3 to = cameraPosition - p; float flat2 = max(length(to.xz), 1.0), along = dot(to.xz, uAlong) / flat2;
   if (aLamp.z >= 20.0) vCol *= 0.05 + 1.9 * smoothstep(0.35, 0.99, -along); else if (aLamp.z >= 10.0) vCol *= 0.26 + 0.34 * smoothstep(0.30, 0.90, abs(along)) + 0.95 * smoothstep(0.86, 0.997, abs(along));
   if (aLamp.y < 0.0) vCol *= (0.02 + 2.2 * smoothstep(0.5, 0.95, -along)) * mix(vec3(1.0, 0.07, 0.04), vec3(1.0), smoothstep(-0.03, 0.03, degrees(atan(to.y, flat2)) + aLamp.y));
@@ -747,19 +786,20 @@ uniform float uCloudLow;
 varying vec3 vCol;
 varying vec4 vGlass;
 varying float vClose;
+varying vec2 vSoft;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
   float d2 = dot(c, c), a = max(1.0 - d2, 0.0), d = sqrt(d2), r = d / vGlass.x;
   // the glass, hard and small; round it what the lens and the damp air make of so bright a point: steep, and not the same to every side
   vec2 q = vec2(c.x * vGlass.z + c.y * vGlass.w, c.y * vGlass.z - c.x * vGlass.w) / max(d, 1e-3);
-  float uneven = 1.0 + 0.45 * (q.x * q.x - q.y * q.y) + 0.35 * q.x * (q.x * q.x - 3.0 * q.y * q.y);
+  float uneven = 1.0 + (0.45 * (q.x * q.x - q.y * q.y) + 0.35 * q.x * (q.x * q.x - 3.0 * q.y * q.y)) * smoothstep(10.0, 34.0, vGlass.y);      // (a small one is only a soft dot, or it looks like an asterisk)
   float core = clamp((1.0 - r) * vGlass.x * vGlass.y * 0.5 + 0.5, 0.0, 1.0), halo = a * a * uneven / (1.0 + 1.3 * r * r);
   core *= mix(1.0, 0.045 + 1.1 * exp(-7.0 * dot(c - vec2(0.05, -0.1) * vGlass.x, c - vec2(0.05, -0.1) * vGlass.x) / (vGlass.x * vGlass.x)), smoothstep(3.0, 9.0, vGlass.x * vGlass.y));      // (large in the lens one sees into it: the wire burns, the glass round it only glows)
   float pure = 1.0 - min(vCol.r, min(vCol.g, vCol.b)) / max(max(vCol.r, max(vCol.g, vCol.b)), 1e-4);      // (a coloured glass lets less through, and must not burn out to white)
   // cloud between the camera and the ground hides a lamp as it hides the land
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
-  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * halo) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) * mix(1.0, cl.a, above), 1.0);
+${LAMP_SOFT_FRAG}  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * halo) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) * mix(1.0, cl.a, above), 1.0);
 }`;
 // a sky's `lamps` (0 to 1) as the brightness the lamps are drawn with
 const skyLamps = k => 7 * (k ?? 0);
@@ -788,6 +828,7 @@ export function install() {
   const towns = TOWNS.map(t => ({ ...t, isl: islands.find(s => s.name === t.island) })).filter(t => t.isl);
   for (const t of towns) {
     const mid = spotOf(t, 0, PAD.mid), f = frameOf(t);
+    t.map = noTown().uTownMap;
     levelPad(t.isl, mid.x - t.isl.x, mid.z - t.isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt);
   }
   if (big && params?.get('worn') !== '0') wear(big);           // (and then what rain and rivers have made of the largest island: finer heights, valleys, bays; land-worn.js)
@@ -812,6 +853,7 @@ export function install() {
   const yardMap = new Uint8Array(YARD.w * YARD.h * 2).fill(255), yardTex = new THREE.DataTexture(yardMap, YARD.w, YARD.h, THREE.RGFormat);
   yardTex.magFilter = yardTex.minFilter = THREE.LinearFilter; yardTex.needsUpdate = true;
   // what the land's shader (and the trees') needs to know of an island's town and roads
+  const townOf = isl => { const t = towns.find(t => t.isl === isl); return t ? { uLamps: lamps, uTownMap: t.map } : {}; };
   const countryOf = isl => {
     const t = towns.find(t => t.isl === isl);
     if (!t) return {};
@@ -832,7 +874,7 @@ export function install() {
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, uFade: fade, uBare: { value: BARE[isl.kind] ?? 0 },
         ...(paved ? { ...GROUND, ...around.u, uLamps: lamps, uYard: { value: yardTex }, uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
-        ...countryOf(isl), ...pictures.uniforms(isl) },
+        ...countryOf(isl), ...townOf(isl), ...pictures.uniforms(isl) },
       defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}), ...(isl.kind === 'gorge' ? { GORGE: 1 } : {}), ...(isl.kind === 'north' ? { NORTH: 1 } : {}) },
       vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -1038,6 +1080,7 @@ export function install() {
     lampList.push(...townLamps(t, ground));
   }
   if (frost) lampList.push(...northLamps());
+  lampList.push(...gleams(lampList, (x, z) => heightAt(islands, x, z)), ...towns.map(townGlow), ...(field ? [townGlow({ x: spot.x, z: spot.z, height: spot.height, wide: 420 })] : []));      // (their light on the water, and in the air over each place: town-lamps.js)
   // the hills' shadow on each built thing is the shadow on the ground it stands on
   const shadeBuilt = sh => {
     if (!built) return;
@@ -1051,7 +1094,7 @@ export function install() {
     builtShade.needsUpdate = true;
   };
   const builtLook = () => ({
-    uniforms: { ...shared, uFade: { value: 1 }, uBare: { value: 0 }, uLamps: lamps },
+    uniforms: { ...shared, uFade: { value: 1 }, uBare: { value: 0 }, uLamps: lamps, ...noTown(around?.uPics) },
     defines: { STRUCT: 1 }, vertexShader: LAND_VERT, fragmentShader: LAND_FRAG, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -1133,24 +1176,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // one of the two is drawn (neither when the town is behind the camera or lost in the haze)
   const townMat = new THREE.ShaderMaterial(builtLook());
   if (around) { around.stones.material = new THREE.ShaderMaterial({ ...builtLook(), defines: { STRUCT: 1, STONY: 1 } }); around.onReady = () => { const sh = items.map(i => i.shade); around.shade(sh[islands.indexOf(big)].lit); shadeThing(around, sh); }; }
-  for (const t of towns) {
-    const f = frameOf(t);
-    t.meshes = [false, true].map(far => {
-      const b = builder();
-      b.at(t.x, t.z, 0, f.ax, f.az);
-      buildTown(b, t, t.ground, far);
-      const g = new THREE.BufferGeometry(), n = b.pos.length / 3;
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.nor), 3));
-      g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
-      g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true));
-      g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-      const m = new THREE.Mesh(g, townMat);
-      m.name = t.name + (far ? ' far' : ''); m.frustumCulled = false; m.visible = false;
-      jet.scene.add(m);
-      return m;
-    });
-  }
+  for (const t of towns) { t.mesh = new TownMesh({ t, scene: jet.scene, look: builtLook, sun: () => atmo.sunDir, shade: m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade)) }); t.map.value = t.mesh.tex; }
   // the rocks at the foot of the cliffs (crags.js): one mesh an island in the same material, drawn from within 5 km of its shore
   const crags = islands.filter(s => CRAGS[s.kind]).map(isl => {
     const b = builder(), g = new THREE.BufferGeometry(), kind = CRAGS[isl.kind];
@@ -1172,7 +1198,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       s.needsUpdate = true;
     }
   }
-  const shadeTowns = (sh, only) => { for (const t of only ? [only] : [...towns, ...crags, ...(around ? [around] : [])]) shadeThing(t, sh); };
+  const shadeTowns = (sh, only) => { for (const t of only ? [only] : [...towns, ...crags, ...(around ? [around] : [])]) { shadeThing(t, sh); t.mesh?.moved?.(); } };
   shadeTowns(shades);
   const wrap = d => d - 65536 * Math.round(d / 65536), look3 = new THREE.Vector3();
   const seeTowns = camera => {
@@ -1180,9 +1206,9 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     camera.getWorldDirection(look3);
     for (const t of towns) {
       const x = wrap(t.x - c.x), y = -c.y, z = wrap(t.z - c.z), d = Math.hypot(x, y, z);
-      // in the picture, give or take the 700 m the town (and 1,300 m its farms) reaches?
-      const ahead = x * look3.x + y * look3.y + z * look3.z, seen = d < 24000 && (d < 1500 || ahead + 1300 > (d - 1300) / wide);
-      t.meshes[0].visible = seen && d < FAR; t.meshes[1].visible = seen && d >= FAR;
+      // in the picture, give or take the 700 m the town (and 2,200 m its farms and the hamlet) reaches?
+      const ahead = x * look3.x + y * look3.y + z * look3.z, seen = d < 24000 && (d < 2400 || ahead + 2200 > (d - 2200) / wide);
+      t.mesh.see(d, seen, game.started ? 1 : 4, world.qualityName === 'smooth');
     }
     for (const r of crags) {
       const x = wrap(r.isl.x - c.x), z = wrap(r.isl.z - c.z), d = Math.hypot(x, z), R = r.isl.radius;
@@ -1214,7 +1240,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   }
 
   // boats, birds, whales, smoke, cars and beams (life.js)
-  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => t.roads),
+  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, frontOf(t)]),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
     chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }) });
 
@@ -1547,6 +1573,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     // the harbour towns: { name, island, x, z (the middle of the waterfront), y, inland (the way inland, radians) }
     towns: towns.map(t => ({ name: t.name, island: t.island, x: t.x, z: t.z, y: t.height, inland: t.inland })),
     trees, life,
+    finishTowns: near => { for (const t of towns) t.mesh.finish(near); for (let k = 0; k < 400 && trees?.wanting; k++) trees.wanting(); },      // (all of them at once, for pictures and tests)
     // the gorge on Cleftmoor: a list of points down its middle, sea to sea: { x, z, width (of the water), floor (its height), heading };
     // with .arms (the same lists), .arches { x, z, top, under, gap, heading } and .falls (gorge.js, publish). Null without islands
     gorge,

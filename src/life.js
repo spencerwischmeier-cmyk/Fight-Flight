@@ -21,10 +21,17 @@ export const MOVERS = [
   { x: 29300, z: 41800, ax: 900, az: 500, b: 500, at: 0.1, speed: 2.4, kind: 'whale' }, { x: 29330, z: 41840, ax: 900, az: 500, b: 500, at: 0.105, speed: 2.4, kind: 'whale' }, { x: 29260, z: 41850, ax: 900, az: 500, b: 500, at: 0.094, speed: 2.4, kind: 'whale' },
   boat(58300, 15900, 520, 200, 300, 0.35), boat(54300, 9300, 180, 560, 300, 0.7),                      // off Hoarfell, clear of the ice
   { x: 55900, z: 16600, ax: 700, az: 400, b: 420, at: 0.4, speed: 2.4, kind: 'whale' }, { x: 55935, z: 16640, ax: 700, az: 400, b: 420, at: 0.406, speed: 2.4, kind: 'whale' },
+  { x: 29800, z: 32900, ax: 2300, az: -2500, b: 850, at: 0.12, speed: 7.2, kind: 'coaster' },            // a small container ship, past Harrow and out again
+  { x: 32450, z: 32000, ax: 70, az: 40, b: 55, at: 0.3, speed: 0.05, kind: 'tanker' },                    // at anchor off Harrow Quay, swinging with the tide
+  { x: 21500, z: 14700, ax: 60, az: 50, b: 55, at: 0.8, speed: 0.05, kind: 'tanker' },                    // and one off Stonewake
+  boat(33650, 31650, 130, 90, 90, 0.4, 2.2), boat(31900, 31500, 160, 260, 150, 0.9, 2.6),                  // working the ground off the harbour mouth
 ];
+// The wind mills on the shoulder of the hill behind Harrow Quay: old ones, thirty metres to the hub
+export const MILLS = [[35060, 30330], [35190, 30395], [35330, 30440], [35475, 30500], [35600, 30590]];
+const BIG = { ferry: 0.9, coaster: 1, tanker: 1 };        // how little a sea moves them
 // Birds: how many, and whose (a boat's number in MOVERS), or over which cliff
 export const FLOCKS = [{ of: 1, n: 14 }, { of: 4, n: 12 }, { of: 6, n: 12 }, { of: 8, n: 16 }, { of: 10, n: 10 },
-  { x: 26250, z: 11510, y: 250, n: 18 }, { x: 19700, z: 46900, y: 200, n: 14 }, { x: 53230, z: 42900, y: 330, n: 16 }, { x: 31534, z: 23575, y: 130, n: 16 }, { x: 58240, z: 12180, y: 220, n: 14 }];
+  { x: 26250, z: 11510, y: 250, n: 18 }, { x: 19700, z: 46900, y: 200, n: 14 }, { x: 53230, z: 42900, y: 330, n: 16 }, { x: 31534, z: 23575, y: 130, n: 16 }, { x: 58240, z: 12180, y: 220, n: 14 }, { x: 34060, z: 30650, y: 82, n: 20, quay: true }, { x: 23340, z: 12990, y: 82, n: 12, quay: true }];      // (the last two are the harbours' own)
 
 const PATH = /* glsl */`
 attribute vec4 aPath, aMove;      // the ellipse: its middle and one half axis; the other's length, where on it, turns a second, what it is
@@ -35,6 +42,9 @@ uniform vec2 uSunAz;
 uniform vec3 uShip;                // the carrier (src/carrier.js): where it is, and how wide a berth everybody gives it (0: there is none)
 varying vec4 vCol;
 varying vec3 vAir;
+#ifdef SOLID
+varying vec3 vAlb, vOwn, vSort;    // its colour before light; its own metres; what paint (0 none, 1 a ship, 2 containers), how high its side is, its number
+#endif
 const vec2 WIND = vec2(${WIND});
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
@@ -70,14 +80,16 @@ float sunAt(vec2 to) {
 void gone() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); vAir = vec3(0.0); }
 `;
 // kinds of solid thing: 0 a boat, 1 a bird, 2 a whale
-export const SOLID_VERT = PATH + /* glsl */`
+export const SOLID_VERT = '#define SOLID\n' + PATH + /* glsl */`
 attribute vec4 aTint, aBird;     // colour, and how it glows after dark; a bird's own circle: radius, height, its number, the side its wing is on
+// (a ship: how little the sea moves it, how high its side is, its number, 1. A mill: 1 for what turns, the ground's height, where in its turn, the hub's height. A car: seconds to drive its length of road, the share of cars, which side)
 void main() {
-  gone();
+  gone(); vAlb = vec3(0.0); vOwn = position; vSort = vec3(0.0);
   float kind = aMove.w;
-  vec2 at, way; along(0.0, at, way);
+  vec2 at, way;
+  if (kind > 3.5) { at = near(aPath.xy); way = kind > 4.5 ? normalize(aPath.zw) : -WIND / length(WIND); } else along(0.0, at, way);
   float off = length(vec3(at, cameraPosition.y));
-  if (off > (kind == 1.0 ? 2200.0 : 14000.0)) return;
+  if (off > (kind == 1.0 ? 2200.0 : kind > 4.5 ? 3000.0 : kind < 0.5 ? 14000.0 + 10000.0 * aBird.x : 14000.0)) return;
   vec3 p = position, n = normal; vec3 to;
   float dusky = 1.0;
   if (kind == 1.0) {
@@ -94,13 +106,20 @@ void main() {
     float beat = sin(uTime * (7.0 + 5.0 * fright) + seed * 60.0) * max(smoothstep(-0.35, 0.35, sin(uTime * 0.6 + seed * 31.0)), fright);
     p.y += abs(p.z) * (0.18 + 0.75 * beat); p *= big * (1.0 - smoothstep(1100.0, 1500.0, d));
     n = vec3(0.0, 1.0, 0.0);
+  } else if (kind > 4.5) {                                   // a car on its length of road (the same one whose lamps are seen after dark: SOFT_VERT, kind 12)
+    float turn = uTime / aBird.x - aMove.z, id = floor(turn), f = turn - id;
+    if (fract(sin(id * 12.9898 + aBird.z * 71.0) * 43758.5453) > aBird.y) return;
+    vec2 q = at + aPath.zw * f + vec2(-way.y, way.x) * 1.5; to = vec3(q.x, mix(aMove.x, aMove.y, f) + 0.05 - cameraPosition.y, q.y); vSort = vec3(3.0, fract(id * 0.618 + aBird.z * 0.31), 0.0);
+  } else if (kind > 3.5) {                                   // a mill, its face to the wind
+    to = vec3(at.x, aBird.y - cameraPosition.y, at.y);
+    if (aBird.x > 0.5) { float a = uTime * (1.55 + 0.25 * fract(aBird.z * 7.1)) + aBird.z * 6.28, c = cos(a), s = sin(a); p.yz = vec2(p.y * c - p.z * s, p.y * s + p.z * c); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c); p.y += aBird.w; }
   } else {
-    to = vec3(at.x, -cameraPosition.y, at.y);
-    float t = uTime + aMove.y * 90.0;
+    to = vec3(at.x, -cameraPosition.y, at.y); if (kind < 0.5) vSort = vec3(aBird.w, aBird.y, aBird.z);
+    float t = uTime + aMove.y * 90.0, easy = 1.0 - 0.9 * aBird.x;
     if (kind == 2.0) {                                       // up for a few breaths, then a long dive
       float turn = fract(t / 47.0), up = smoothstep(0.0, 0.05, turn) * (1.0 - smoothstep(0.30, 0.36, turn));
       p.y += 1.1 * sin(turn * 90.0) * up - 5.0 * (1.0 - up) - p.x * 0.10 * cos(turn * 90.0);
-    } else { p.y += 0.25 * sin(t * 0.9) + p.x * 0.012 * sin(t * 0.8 + 1.0) * step(length(aPath.zw), 3000.0); p.y += p.z * 0.05 * sin(t * 1.1) * step(length(aPath.zw), 3000.0); }
+    } else { p.y += easy * (0.25 * sin(t * 0.9) + p.x * 0.012 * sin(t * 0.8 + 1.0) * (1.0 - aBird.x)); p.y += p.z * 0.05 * easy * easy * sin(t * 1.1); }
   }
   vec3 fwd = vec3(way.x, 0.0, way.y), side = vec3(-way.y, 0.0, way.x);
   p = p * here - vec3(0.0, 4.0 - 4.0 * here, 0.0);
@@ -109,18 +128,38 @@ void main() {
   float dist = length(to), up = N.y * 0.5 + 0.5; vec3 k = hazeTo(to, dist);
   vec3 amb = (uAmbSky * (0.35 + 0.65 * up) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.5 + 0.5 * up)) * uAmbK;
   float sun = max(dot(N, uSunDir), 0.0); if (kind == 1.0) sun = 0.55;                        // (light comes through a wing)
-  vec3 col = aTint.rgb * (uSunLow * uSunK * sun * sunAt(to.xz) * 0.3183 + amb) + aTint.a * uLamps * vec3(1.0, 0.72, 0.4) * 0.12;
-  vCol = vec4(col * k + vAir, 1.0);
+  vAlb = aTint.rgb;
+  vCol = vec4((uSunLow * uSunK * sun * sunAt(to.xz) * 0.3183 + amb) * k, 1.0); vAir += aTint.a * uLamps * vec3(1.0, 0.72, 0.4) * 0.12 * k;
   gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + to, 1.0);
 }`;
 export const SOLID_FRAG = /* glsl */`
-uniform sampler2D uCloudTex;
+uniform sampler2D uCloudTex, uNoise;
 uniform vec2 uVeilRes;
 uniform float uCloudLow;
 varying vec4 vCol;
-varying vec3 vAir;
+varying vec3 vAir, vAlb, vOwn, vSort;
+float dice(vec2 a) { return fract(sin(dot(a, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
-  vec3 col = vCol.rgb;
+  vec3 alb = vAlb;
+  if (vSort.x > 0.5) {
+    float px = max(length(fwidth(vOwn)), 0.01), seed = floor(vSort.z * 64.0 + 0.5);
+    if (vSort.x > 2.5) { float c = floor(vSort.y * 7.0); if (alb.r > 0.3) alb = c < 2.0 ? vec3(0.55) : c < 3.0 ? vec3(0.05) : c < 4.0 ? vec3(0.32, 0.035, 0.03) : c < 5.0 ? vec3(0.04, 0.09, 0.22) : c < 6.0 ? vec3(0.22, 0.23, 0.25) : vec3(0.06, 0.15, 0.13); }
+    else {
+      // a ship's side: red below, weed at the water, a white line, plates that do not quite match, and rust run down from every scupper
+      float high = vSort.y, big = smoothstep(2.5, 6.0, high), run = texture2D(uNoise, vec2((vOwn.x + vOwn.z * 0.7) / mix(3.1, 23.0, big) + seed * 0.37, vOwn.y / mix(22.0, 90.0, big))).r, soft = texture2D(uNoise, vec2(vOwn.x + vOwn.z, vOwn.y + vOwn.z * 0.3) / mix(6.0, 41.0, big) + seed * 0.19).g;
+      if (vSort.x > 1.5 && vOwn.y > high - 0.4) {            // boxes, each its own colour
+        vec3 q = floor(vec3((vOwn.x + 39.6) / 13.0, (vOwn.y - high - 0.05) / 2.6, (vOwn.z + 0.06) / 2.45)); float c = dice(q.xy + q.z * 7.3 + seed), e = min(abs(fract((vOwn.y - high) / 2.6) - 0.5), abs(fract(vOwn.z / 2.45) - 0.5));
+        alb *= c < 0.24 ? vec3(0.62, 0.13, 0.09) : c < 0.42 ? vec3(0.09, 0.24, 0.48) : c < 0.56 ? vec3(0.13, 0.36, 0.25) : c < 0.70 ? vec3(0.72, 0.36, 0.09) : c < 0.86 ? vec3(0.66, 0.66, 0.62) : vec3(0.22, 0.23, 0.25);
+        alb *= (0.70 + 0.5 * soft) * (1.0 - 0.5 * smoothstep(0.46, 0.49, e) * step(px, 0.6)) * (0.85 + 0.15 * step(0.5, fract(vOwn.x * 1.8)) * step(px, 0.25) + 0.08 * step(0.25, px));
+      } else {
+        alb *= (0.70 + 0.56 * soft) * (0.94 + 0.12 * dice(floor(vec2(vOwn.x / mix(2.0, 9.0, big), vOwn.y / mix(1.0, 2.4, big))) + seed));
+        float side = 1.0 - smoothstep(high - 0.1, high + 0.3, vOwn.y); alb = mix(alb, vec3(0.16, 0.066, 0.032), smoothstep(0.55, 0.70, run + 0.05 * side) * mix(0.35, 0.75, side));
+        float red = mix(0.40, 1.7, big), w = max(fwidth(vOwn.y), 0.01); alb = mix(alb, vec3(0.44, 0.44, 0.41), clamp((0.05 + 0.10 * big - abs(vOwn.y - red - 0.08)) / w + 0.5, 0.0, 1.0) * min(1.0, (0.1 + 0.2 * big) / w));
+        alb = mix(alb, vec3(0.15, 0.04, 0.03) * (0.5 + soft), clamp((red - vOwn.y) / w + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.022, 0.030, 0.017), 0.85 * smoothstep(0.30 + 0.4 * big, 0.0, vOwn.y + 0.5 * (soft - 0.5)));
+      }
+    }
+  }
+  vec3 col = alb * vCol.rgb + vAir;
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);
@@ -164,7 +203,7 @@ void main() {
     vec2 at = mix(q0, q1, f) + vec2(-d.y, d.x) * 2.2;
     to = vec3(at.x, mix(aMove.x, aMove.y, f) + 1.2 - cameraPosition.y, at.y);
     float dist = length(to); if (dist > 9000.0) return;
-    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(1.6 + 1.6 * max(toward, 0.0), 1.5 * px);
+    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(0.6 + 0.7 * max(toward, 0.0), 1.5 * px);
     vec3 fw = to / dist, r = normalize(vec3(-fw.z, 0.0, fw.x)), u = cross(r, fw);
     to += (r * position.x + u * position.y) * size;
     solid = 0.0; a = 1.0;
@@ -237,23 +276,55 @@ function shape() {
   };
   return { pos, nor, tint, tri, quad, box, hull };
 }
-const HULLS = [[0.05, 0.12, 0.24], [0.34, 0.06, 0.04], [0.05, 0.20, 0.16], [0.50, 0.49, 0.45]], WHITE = [0.62, 0.62, 0.59], WOOD = [0.27, 0.20, 0.13], DARK = [0.08, 0.085, 0.09];
+const HULLS = [[0.05, 0.12, 0.24], [0.34, 0.06, 0.04], [0.05, 0.20, 0.16], [0.50, 0.49, 0.45]], WHITE = [0.62, 0.62, 0.59], WOOD = [0.27, 0.20, 0.13], DARK = [0.08, 0.085, 0.09], GLASS = [0.025, 0.03, 0.034];
 export const SHAPES = {
+  // three kinds of fishing boat: wheelhouse forward and gallows at the stern, wheelhouse aft and a mast before it, a small open one
   boat(k) {
-    const s = shape(); s.hull(8.5, 2.7, 1.9, 1.5, HULLS[k % 4], WOOD);
-    s.box(-1.0, 3.2, 1.4, 4.3, -1.5, 1.5, WHITE, 0, DARK); s.box(3.21, 3.24, 2.9, 3.8, -1.3, 1.3, DARK, 1.4);          // the wheelhouse and its window, lit after dark
-    s.box(-5.6, -5.3, 1.5, 7.2, -0.14, 0.14, DARK); s.tri([-5.5, 6.9, 0], [-8.6, 4.6, 0], [-5.5, 6.4, 0], DARK); s.tri([-5.5, 6.4, 0], [-8.6, 4.6, 0], [-5.5, 6.9, 0], DARK);   // mast and gallows
-    s.box(-4.6, -2.2, 1.4, 2.1, -1.2, 1.2, [0.42, 0.20, 0.06]);                                                         // the net
-    return s;
+    const s = shape(), sort = k % 3, OCHRE = [0.42, 0.22, 0.05], net = k % 2 ? [0.05, 0.14, 0.10] : [0.30, 0.13, 0.04];
+    if (sort === 2) {
+      s.hull(5.2, 1.75, 1.25, 0.9, HULLS[k % 4], WOOD); s.box(0.6, 2.4, 0.9, 2.9, -0.85, 0.85, WHITE, 0, DARK); s.box(2.41, 2.44, 1.9, 2.6, -0.7, 0.7, DARK, 1.2); for (const z of [-0.88, 0.88]) s.box(0.9, 2.1, 1.9, 2.5, z - 0.01, z + 0.01, DARK, 0.7);
+      s.box(1.2, 1.3, 2.9, 5.2, -0.05, 0.05, DARK); s.box(-3.6, -2.2, 0.8, 1.5, -0.9, 0.3, [0.08, 0.20, 0.38]); s.box(-2.0, -0.9, 0.8, 1.3, -0.2, 1.0, net); s.high = 1.2; return s;
+    }
+    const fore = sort === 0, x0 = fore ? 0.8 : -6.2, x1 = x0 + 4.0, m = fore ? -5.6 : 0.4;
+    s.hull(9.2, 2.9, 2.0, 1.6, HULLS[k % 4], WOOD);
+    s.box(x0, x1, 1.5, 3.5, -1.75, 1.75, WHITE, 0, [0.40, 0.41, 0.40]); s.box(x0 + 0.5, x1 - 0.2, 3.5, 5.4, -1.45, 1.45, WHITE, 0, DARK);
+    s.box(x1 - 0.19, x1 - 0.16, 4.2, 5.0, -1.3, 1.3, DARK, 1.4); for (const z of [-1.47, 1.47]) { s.box(x0 + 0.9, x1 - 0.5, 4.2, 5.0, z - 0.01, z + 0.01, DARK, 1.0); s.box(x0 + 0.5, x0 + 1.1, 2.3, 2.8, z * 1.2 - 0.01, z * 1.2 + 0.01, DARK, 0.8); }
+    s.box(x0 + 0.7, x0 + 0.85, 5.4, 8.6, -0.07, 0.07, DARK); s.box(x0 + 0.5, x0 + 1.1, 6.6, 6.75, -0.8, 0.8, WHITE);      // the mast and its radar
+    for (const z of [-1.5, 1.5]) s.box(m - 0.12, m + 0.12, 1.5, 5.4, z - 0.12, z + 0.12, OCHRE); s.box(m - 0.12, m + 0.12, 5.3, 5.6, -1.62, 1.62, OCHRE); s.box(m - 0.1, m + 0.1, 5.5, 8.2, -0.1, 0.1, OCHRE);
+    s.tri([m, 8.0, 0], [m + (fore ? -3 : 5), 2.6, 0.1], [m, 7.6, 0], DARK); s.tri([m, 8.0, 0], [m, 7.6, 0], [m + (fore ? -3 : 5), 2.6, -0.1], DARK);
+    s.box(m + 0.7, m + 2.3, 1.5, 2.5, -1.2, 1.2, net); s.box(m + 2.7, m + 3.6, 1.5, 2.1, -0.9, 0.2, [0.06, 0.18, 0.36], 0); s.box(m + 2.7, m + 3.6, 1.5, 2.3, 0.4, 1.3, [0.42, 0.33, 0.06]); s.high = 2.1; return s;
   },
   ferry() {
-    const s = shape(); s.hull(43, 8.2, 6.5, 2.4, [0.07, 0.10, 0.17], [0.30, 0.31, 0.30]);
-    s.box(-37, 27, 5.4, 9.6, -7.4, 7.4, WHITE, 0.5); s.box(-31, 21, 9.6, 12.8, -6.6, 6.6, WHITE, 0.6); s.box(8, 20, 12.8, 16.2, -7.0, 7.0, WHITE, 0.3, DARK); s.box(20.1, 20.3, 13.8, 15.4, -6.6, 6.6, DARK, 1.0);
-    for (const [a, b, y, z] of [[-35, 25, 7.3, 7.5], [-29, 19, 10.6, 6.7]]) s.box(a, b, y, y + 1.1, -z, z, DARK, 2.2);         // rows of windows
-    s.box(-24, -16, 12.8, 20.5, -2.4, 2.4, [0.46, 0.08, 0.05], 0, DARK); s.box(11, 11.8, 16.2, 23, -0.4, 0.4, WHITE);
-    for (const z of [-6.9, 6.9]) s.box(-12, 4, 12.9, 14.2, z - 0.9, z + 0.9, [0.55, 0.24, 0.05]);                       // lifeboats
-    return s;
+    const s = shape(); s.hull(43, 8.2, 6.5, 2.4, [0.045, 0.060, 0.090], [0.20, 0.24, 0.22]);
+    s.box(-37, 27, 5.4, 9.6, -7.4, 7.4, WHITE, 0); s.box(-31, 21, 9.6, 12.8, -6.6, 6.6, WHITE, 0, [0.24, 0.30, 0.27]); s.box(8, 20, 12.8, 16.2, -7.0, 7.0, WHITE, 0, [0.5, 0.5, 0.48]); s.box(20.1, 20.3, 13.8, 15.4, -6.6, 6.6, DARK, 1.0);
+    for (const [a, b, y, z] of [[-35, 25, 7.3, 7.5], [-29, 19, 10.6, 6.7]]) for (let x = a; x < b - 1; x += 5.2) s.box(x, x + 3.9, y, y + 1.1, -z, z, DARK, 2.0);         // rows of windows, by the cabin
+    s.box(-24, -16, 12.8, 20.5, -2.4, 2.4, [0.46, 0.08, 0.05], 0, DARK); s.box(-23.9, -16.1, 17.4, 18.9, -2.5, 2.5, [0.5, 0.5, 0.48]); s.box(11, 11.8, 16.2, 23, -0.4, 0.4, WHITE); s.box(10.9, 11.9, 19.4, 19.7, -2.4, 2.4, WHITE);
+    for (const z of [-6.9, 6.9]) for (const x of [-14, -4]) { s.box(x, x + 7, 13.6, 15.0, z - 0.95, z + 0.95, [0.55, 0.20, 0.04], 0, [0.6, 0.6, 0.58]); }                       // lifeboats
+    for (const x of [-35, -30, 23]) s.box(x, x + 2, 9.6, 10.6, -4, 4, [0.5, 0.5, 0.48]); s.high = 6.4; return s;
   },
+  coaster() {
+    const s = shape(), CREAM = [0.55, 0.54, 0.49]; s.hull(59, 9.2, 5.6, 3.4, [0.040, 0.058, 0.090], [0.20, 0.09, 0.07]);
+    s.box(-56, -45, 5.0, 16.5, -7.6, 7.6, CREAM, 0, [0.25, 0.32, 0.28]); s.box(-55, -46.4, 16.5, 19.4, -9.0, 9.0, CREAM, 0, [0.45, 0.45, 0.43]); s.box(-46.38, -46.3, 17.4, 18.9, -8.7, 8.7, DARK, 0.9);
+    for (const y of [7.6, 10.4, 13.2]) for (let z = -6; z < 6; z += 3) s.box(-44.98, -44.9, y, y + 1.0, z, z + 1.3, DARK, z % 2 ? 2.2 : 0); for (const y of [7.6, 10.4, 13.2]) for (const z of [-7.62, 7.62]) s.box(-54, -47, y, y + 0.9, z - 0.01, z + 0.01, DARK, 1.2);
+    s.box(-56, -51.5, 16.5, 24, -1.9, 1.9, [0.42, 0.07, 0.05], 0, DARK); s.box(-49, -48.4, 19.4, 26, -0.25, 0.25, WHITE); s.box(-49.2, -48.2, 23, 23.3, -2.2, 2.2, WHITE);
+    s.box(48, 48.6, 7, 18, -0.3, 0.3, WHITE); s.box(-41, 46, 5.0, 6.4, -8.0, 8.0, [0.15, 0.10, 0.09]); s.box(-57.5, -56.2, 9, 11, -1.4, 1.4, [0.55, 0.20, 0.04]);
+    s.high = 5.8; return s;
+  },
+  // what she carries, painted a box at a time by the shader
+  boxes() { const s = shape(); let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 7; k++) for (const [z0, z1] of [[-7.35, -2.45], [-2.45, 2.45], [2.45, 7.35]]) { const n = Math.floor(0.7 + rnd() * 3.6); if (n) s.box(-39.3 + k * 13, -39.3 + k * 13 + 12.2, 6.4, 6.4 + 2.6 * n, z0, z1 - 0.12, [0.72, 0.72, 0.72]); } s.high = 6.4; return s; },
+  tanker() {
+    const s = shape(), PIPE = [0.30, 0.31, 0.30]; s.hull(88, 14.5, 9.5, 3.6, [0.055, 0.06, 0.07], [0.22, 0.075, 0.055]);
+    s.box(-82, -66, 9.0, 23, -12, 12, WHITE, 0, [0.25, 0.32, 0.28]); s.box(-80, -68, 23, 26.5, -14.4, 14.4, WHITE, 0, [0.45, 0.45, 0.43]); s.box(-67.98, -67.9, 24.1, 25.8, -14, 14, DARK, 0.9);
+    for (const y of [11.6, 14.6, 17.6, 20.6]) for (let z = -10.5; z < 10; z += 3.5) s.box(-65.98, -65.9, y, y + 1.1, z, z + 1.4, DARK, (y + z) % 3 > 1 ? 2.2 : 0);
+    s.box(-86, -79, 12, 31, -3.4, 3.4, [0.05, 0.10, 0.20], 0, DARK); s.box(-74, -73, 26.5, 36, -0.4, 0.4, WHITE); s.box(-74.5, -72.5, 32, 32.4, -3, 3, WHITE);
+    for (const z of [-2.2, -0.7, 0.8, 2.3]) s.box(-64, 66, 9.9, 10.5, z - 0.25, z + 0.25, PIPE); for (let x = -56; x < 70; x += 18) s.box(x, x + 0.6, 9.2, 10.6, -12, 12, [0.26, 0.10, 0.08]);
+    s.box(-2, 3, 9.2, 11.6, -12.5, 12.5, PIPE); s.box(0, 1.2, 9.2, 21, -0.6, 0.6, [0.42, 0.25, 0.06]); s.box(0, 1.0, 20, 21, 0, 13, [0.42, 0.25, 0.06]); s.box(76, 76.8, 12, 25, -0.4, 0.4, WHITE);
+    s.box(-87.4, -80.6, 14, 16.4, 5.2, 8.2, [0.55, 0.20, 0.04]); s.high = 9.6; return s;
+  },
+  // a mill: its tower, the box on top, and what turns
+  tower() { const s = shape(), c = [0.62, 0.62, 0.60]; for (let k = 0; k < 6; k++) { const a = k * 1.0472, b = a + 1.0472, P = (t, r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; s.quad(P(b, 1.15, -2), P(a, 1.15, -2), P(a, 0.68, 29.4), P(b, 0.68, 29.4), c); } s.box(-3.4, 1.5, 29.2, 31.2, -0.95, 0.95, c, 0, [0.55, 0.55, 0.53]); s.box(-3.0, -2.6, 31.2, 31.6, -0.2, 0.2, [0.5, 0.03, 0.02], 1.5); return s; },
+  rotor() { const s = shape(), c = [0.62, 0.62, 0.60]; for (let k = 0; k < 3; k++) { const a = k * 2.0944, P = (r, w, x) => [x + 1.9, Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w]; s.quad(P(0, -0.4, 0.2), P(0, 0.4, -0.1), P(3, 1.05, -0.15), P(3, -0.6, 0.25), c); s.quad(P(3, -0.6, 0.25), P(3, 1.05, -0.15), P(14.2, 0.36, 0), P(14.2, -0.26, 0.05), c); } s.box(1.4, 2.6, -0.6, 0.6, -0.6, 0.6, c); return s; },
+  car() { const s = shape(), c = [0.5, 0.5, 0.5]; s.box(-2.0, 2.1, 0.25, 0.85, -0.86, 0.86, c, 0); s.quad([0.9, 0.85, -0.8], [0.9, 0.85, 0.8], [0.2, 1.42, 0.64], [0.2, 1.42, -0.64], GLASS); s.quad([-1.7, 0.85, 0.8], [-1.7, 0.85, -0.8], [-1.2, 1.42, -0.64], [-1.2, 1.42, 0.64], GLASS); for (const z of [-1, 1]) { const q = [[-1.7, 0.85, z * 0.8], [0.9, 0.85, z * 0.8], [0.2, 1.42, z * 0.64], [-1.2, 1.42, z * 0.64]]; if (z > 0) s.quad(q[1], q[0], q[3], q[2], GLASS); else s.quad(...q, GLASS); } s.quad([-1.2, 1.42, -0.64], [0.2, 1.42, -0.64], [0.2, 1.42, 0.64], [-1.2, 1.42, 0.64], c); return s; },
   whale() {
     const s = shape(), c = [0.045, 0.055, 0.065], X = [-7.5, -3, 1.5, 6], W = [0.25, 1.3, 1.6, 0.35], H = [0.1, 1.15, 1.35, 0.25];
     for (let i = 0; i < 3; i++) for (const z of [-1, 1]) {
@@ -279,10 +350,15 @@ export function moverAt(m, time, ship = null) {
 }
 const turns = m => m.speed / (6.2831853 * Math.hypot(m.ax, m.az));      // turns a second, from metres a second on the long side
 
-export function solidArrays() {
+export function solidArrays({ heightAt = () => 0, roads = [] } = {}) {
   const A = { position: [], normal: [], aTint: [], aPath: [], aMove: [], aBird: [] };
   const add = (s, path, move, bird) => { A.position.push(...s.pos); A.normal.push(...s.nor); A.aTint.push(...s.tint); for (let i = 0; i < s.pos.length / 3; i++) { A.aPath.push(...path); A.aMove.push(...move); A.aBird.push(...bird); } };
-  MOVERS.forEach((m, k) => add(SHAPES[m.kind](k), [m.x, m.z, m.ax, m.az], [m.b, m.at, turns(m), m.kind === 'whale' ? 2 : 0], [0, 0, 0, 0]));
+  MOVERS.forEach((m, k) => {
+    const path = [m.x, m.z, m.ax, m.az], move = [m.b, m.at, turns(m), m.kind === 'whale' ? 2 : 0], s = SHAPES[m.kind](k), own = sort => m.kind === 'whale' ? [0, 0, 0, 0] : [BIG[m.kind] ?? 0, s.high, (k * 0.618) % 1, sort];
+    add(s, path, move, own(1)); if (m.kind === 'coaster') { const b = SHAPES.boxes(); add(b, path, move, [1, b.high, (k * 0.618) % 1, 2]); }
+  });
+  MILLS.forEach(([x, z], k) => { const y = heightAt(x, z), at = [x, z, 1, 0], move = [0, 0, 0, 4]; add(SHAPES.tower(), at, move, [0, y, 0, 30.2]); add(SHAPES.rotor(), at, move, [1, y, (k * 0.382) % 1, 30.2]); });
+  for (const c of carLengths(roads, heightAt)) add(SHAPES.car(), [c.x, c.z, c.dx, c.dz], [c.y0, c.y1, c.at, 5], [Math.hypot(c.dx, c.dz) / 17, 0.34, c.way, 0]);
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (const f of FLOCKS) {
     const m = f.of != null ? MOVERS[f.of] : { x: f.x, z: f.z, ax: 60, az: 0, b: 40, at: 0, speed: 1 };
@@ -310,10 +386,10 @@ export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], c
   const A = { position: [], aPath: [], aMove: [], aSoft: [] };
   const quad = (y0, y1, path, move, soft, x0 = -1, x1 = 1) => { for (const p of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]) { A.position.push(p[0], p[1], 0); A.aPath.push(...path); A.aMove.push(...move); A.aSoft.push(...soft); } };
   for (const m of MOVERS) {
-    if (m.kind === 'whale') continue;
-    const big = m.kind === 'ferry', n = big ? 8 : 4, path = [m.x, m.z, m.ax, m.az], move = [m.b, m.at, turns(m), 10];
+    if (m.kind === 'whale' || m.kind === 'tanker') continue;
+    const big = m.kind === 'ferry' || m.kind === 'coaster', n = big ? 8 : 4, path = [m.x, m.z, m.ax, m.az], move = [m.b, m.at, turns(m), 10];
     for (let i = 0; i < n; i++) quad(i / n, (i + 1) / n, path, move, big ? [900, 9, 62, 0.8] : [150, 2.4, 19, 0.7]);
-    if (big) for (let i = 0; i < 8; i++) quad(-1, 1, path, [m.b, m.at, turns(m), 11], [19, i / 8, 4.5, 5]);
+    if (big) for (let i = 0; i < 8; i++) quad(-1, 1, path, [m.b, m.at, turns(m), 11], [m.kind === 'ferry' ? 19 : 23, i / 8, 4.5, 5]);
   }
   for (const c of chimneys) for (let i = 0; i < 9; i++) quad(-1, 1, [c.x, c.z, 1, 0], [0, 0, 0, 11], [c.y, i / 9 + c.x % 1, c.size, 7]);
   for (const c of carLengths(roads, heightAt)) quad(-1, 1, [c.x, c.z, c.dx, c.dz], [c.y0, c.y1, c.at, 12], [Math.hypot(c.dx, c.dz) / 17, 0.34, c.way, 0]);
@@ -331,7 +407,7 @@ export class Life {
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...shared, uLamps: lamps, uShip: this.ship }, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...more }));
       m.name = name; m.frustumCulled = false; scene.add(m); return m;
     };
-    this.solid = mesh(solidArrays(), SOLID_VERT, SOLID_FRAG, 'boats and birds', { blendDst: THREE.ZeroFactor, side: THREE.DoubleSide });
+    this.solid = mesh(solidArrays({ heightAt, roads }), SOLID_VERT, SOLID_FRAG, 'boats and birds', { blendDst: THREE.ZeroFactor, side: THREE.DoubleSide });
     this.soft = mesh(softArrays({ heightAt, roads, lighthouses, chimneys }), SOFT_VERT, SOFT_FRAG, 'wakes, smoke and beams', { blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, transparent: true, depthWrite: false });
     this.triangles = (this.solid.geometry.attributes.position.count + this.soft.geometry.attributes.position.count) / 3;
   }

@@ -381,24 +381,38 @@ only changes the light on the meshes instead of building them again.
 - The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too. Under 0 it is the other way round: a heap is filled in at its foot (noon, -0.45), so it sits on one flat base.
 - A free flight starts in open air: no tower stands within 2.7 km of its first 6 km (check it if the towers' noise is changed).
 
-## The harbour towns, fields, roads and woods (round 9)
+## Towns (round 16: made anew)
 
-`game.scenery.towns` is `[{ name, island, x, z, y, inland }]`: Harrow Quay (34149, 30523) and Stonewake Harbour
-(23411, 12886); x, z the middle of the waterfront, `inland` the way inland (radians). Scenery only: nothing can be hit. The ground
-under each is levelled at 6 m when the game starts. Nothing stands more than 42 m above what is under it.
+`game.scenery.towns` is `[{ name, island, x, z, y, inland }]`: Harrow Quay (34149, 30523) and Stonewake Harbour (23411, 12886); x, z the middle of the waterfront, `inland` the way inland
+(radians). Scenery only: nothing can be hit. The ground under each is levelled at 6 m at the start; nothing stands more than 47 m above what is under it (`tools/scenerytowntest.node.mjs`).
 
 | | Draw calls | Triangles |
 | --- | --- | --- |
-| A town within 3,200 m | 1 | 4,388 (Harrow Quay), 3,962 (Stonewake Harbour) |
-| A town further off, to 24 km | 1 | 1,080, 996 |
+| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 40,000 (Harrow Quay), 36,100 (Stonewake Harbour) |
+| A town further off, to 24 km | 1 | 8,300, 5,800 |
+| Boats, ships, birds, mills, cars (one draw), wakes, smoke, lamps of cars, beams (one draw) | 2 | 7,500 |
+| Every lamp with its gleam on the water, and the glow over each place | 1 | points |
 | Trees, within reach of Harrow or Stonewake and below 2,600 m | 1 | 14,900 ("Smoothest" 8,900) |
 
-- `src/town.js`: where everything stands and its shapes (`buildTown`, near and far), the lamps, and `COUNTRY_GLSL`, the
-  rules for where fields, woods and streets are. The land's shader paints by those rules and `src/trees.js` plants by them, so
-  change them there and both follow.
-- A face whose glow (the fourth number of `aTint`) is over 2 has windows drawn on it, about half of them lit after dark.
-- Roads are up to 14 straight lengths an island (`TOWNS[].roads`), found once by a search for the gentlest way.
-- The trees cost no JavaScript as the jet moves: an instance is a place in a grid pushed out ahead of the camera, and its vertex shader asks a small
+- `src/town.js`: where the towns are, the quay with piers, cranes and tanks (`buildQuay`), the roads, `COUNTRY_GLSL` (the rules for where fields and woods are; `src/trees.js` plants by them) and `TOWN_WEAR` (what time has done to the quays and to
+  anything built that has no list of its own; the quay's road, bays and rails are painted there).
+- `src/town-plan.js`: **where everything stands**, from one random number a town: `streetsOf` (seven streets along the hill, seven lanes across, the road out), `planTown` (houses in terraces beside them, yards, walls, sheds, washing, cars, trees,
+  farms, the hamlet). A grid of 1.25 m squares keeps count of what is taken. u metres along the shore, v inland. Plain sums, no graphics.
+- **The map** (`mapJobs`, `shadowJobs`; 528 x 368, four bytes, 1 MB with its smaller copies, one a town): r how much sun and g how much sky reach the ground past the houses, b how far the nearest street is (metres: -6 to 10), a the light of the
+  street lamps. The ground's shader paints streets, kerbs, pavements, yards and shadows from it (`TOWN_GROUND`), the houses darken at the foot by it. r and g are worked out again when the sun moves (`TownMesh.moved`), 24 things a frame.
+- `src/town-near.js`: **the shapes**. `townShapes(builder, town)` gives `hall()` (walls and a ridged roof), `box`, `blob`, `face`; every corner has a fourth list, `aHouse` (metres along a face, metres up it or down a roof, a number for the
+  kind, the kind plus this house's own fraction): the kinds are listed at the top. `townJobs` is the work in pieces, near or far; `townCasts` what throws shadows. Add a building in `waterfront`, a kind of clutter in `clutter`.
+- `src/town-paint.js`: **the paint**, inside the land's shader where it draws what is built (no programme of its own): slate, tiles, stone slabs and tin; render, field stone, brick, boards; windows by the bay and the floor with frames, curtains, a door,
+  shops; cars, hulls, nets, containers, glass that mirrors the sky. Round `vHouse.w` and `.z` (`hs`, `hz`) before throwing dice with them, or every pixel falls differently. A tree in a town is one of around.js's pictures, turned by the vertex shader.
+  Kind 8 is the shadow of a house in the fields, outside the map: its walls laid along the ground, away from the sun, by the vertex shader (`shadowOf`). Windows: `litShare` of a house's are lit, each goes on or off by itself every three and a half minutes.
+- `src/town-mesh.js`: `TownMesh` puts it on the chip. Nothing at the start: plan, far mesh and map a piece a frame on the title screen, the near mesh when somebody comes within 9 km (about 65 pieces, one a frame).
+  `game.scenery.finishTowns()` does all of it at once (pictures, tests).
+- `src/town-lamps.js`: **lamps from afar**. Every lamp has a rank; the further off, the fewer are drawn (`share`), the more unequal, the yellower, and they twinkle. A lamp's third number under nought means a gleam on the water (its height), -500 the
+  glow over a whole place. `gleams()` makes a gleam for every lamp within 55 m of water. The shaders themselves are `LAMP_VERT`, `LAMP_FRAG` in scenery.js (the airfield's lamps are in the same draw).
+- `src/life.js`: whoever moves. Beside the fishing boats and the ferry: a container ship past Harrow, tankers at anchor off both harbours, five wind mills behind Harrow Quay (`MILLS`), cars by day on the roads. A shape's `high` is where its side ends: below it
+  SOLID_FRAG paints red lead, a white line, plates, weed and rust; `vSort` 2 is containers, each its own colour.
+- Roads are up to 14 straight lengths an island (`TOWNS[].roads`, and `lanes`, which have no traffic).
+- The trees of the woods cost no JavaScript as the jet moves: an instance is a place in a grid pushed out ahead of the camera, and its vertex shader asks a small
   texture of the island's heights where the ground is. That texture is made again after a change of sky (3 to 8 ms here, one island a frame).
 
 ## The airfield on Harrow

@@ -2,6 +2,8 @@
 // its shapes as plain lists of numbers. Nothing here touches the graphics chip (tools/scenerytowntest.node.mjs runs it
 // in plain Node); scenery.js turns the lists into meshes, using the builder and the land shader the airfield uses.
 //
+// (What the towns themselves are made of: town-plan.js says where every house stands, town-near.js shapes it, town-paint.js paints it, town-mesh.js
+// puts it on the graphics chip, town-lamps.js lights it. Here: where the towns are, their quays, the roads and the country round them.)
 // A town is laid out from the middle of its waterfront: u metres along the shore, v metres inland (the sea is at -v).
 // What is built is geometry; the fields, streets, roads and the dark of the woods are painted by the land's own shader
 // (COUNTRY_GLSL), so they cannot flicker against the ground and fade properly with distance. The trees are one set of
@@ -12,7 +14,8 @@
 // roads out of it: found once by a search over the islands' heights and written down here (the islands never change).
 export const TOWNS = [
   { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-205, -95, 120], tanks: 5,
-    roads: [[[34260, 30400], [34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]] },
+    roads: [[[34260, 30400], [34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
+    lanes: [[[35550, 31460], [35566, 31540]]], hamlet: { road: [35372, 31460, 35712, 31460], jetty: [35566, 31536, 35574, 31618] } },      // (a lane is a road without traffic; the hamlet lies along the road to the airfield)
   { island: 'Stonewake', name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-120, 90], tanks: 3,
     roads: [[[23560, 12790], [23625, 12713], [24080, 13010]], [[23560, 12790], [23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
 ];
@@ -25,20 +28,13 @@ export const frameOf = t => ({ ax: Math.sin(t.inland), az: -Math.cos(t.inland) }
 export const spotOf = (t, u, v) => { const f = frameOf(t); return { x: t.x + f.ax * u - f.az * v, z: t.z + f.az * u + f.ax * v }; };
 export function roadSegments(t) {                                            // [x0, z0, x1, z1] in world metres
   const out = [];
-  for (const r of t.roads) for (let i = 1; i < r.length; i++) out.push([...r[i - 1], ...r[i]]);
+  for (const r of [...t.roads, ...(t.lanes ?? [])]) for (let i = 1; i < r.length; i++) out.push([...r[i - 1], ...r[i]]);
   return out;
 }
 
-function mulberry(a) {
-  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-const PLASTER = [[0.56, 0.52, 0.44], [0.62, 0.60, 0.55], [0.50, 0.42, 0.31], [0.55, 0.45, 0.38], [0.42, 0.44, 0.45], [0.60, 0.55, 0.42]];
-const TILES = [[0.30, 0.12, 0.07], [0.26, 0.13, 0.09], [0.34, 0.16, 0.09], [0.13, 0.14, 0.16], [0.22, 0.15, 0.12]];
-const CARGO = [[0.35, 0.07, 0.05], [0.06, 0.16, 0.30], [0.08, 0.24, 0.16], [0.42, 0.24, 0.05], [0.40, 0.40, 0.38]];
-const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.50, 0.22, 0.05], SHED = [0.30, 0.34, 0.36], SHEDTOP = [0.24, 0.26, 0.27];
+const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.50, 0.22, 0.05], SHED = [0.30, 0.34, 0.36];
 const QUAYSIDE = [0.235, 0.226, 0.208];      // (concrete that has stood forty years by the sea)
-const TANK = [0.58, 0.59, 0.57], WHITE = [0.62, 0.62, 0.6], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14], HULL = [[0.05, 0.09, 0.16], [0.30, 0.06, 0.05], [0.10, 0.12, 0.13]];
-const PANES = 2.4;                 // a face with this glow has windows drawn on it, some of them lit after dark (scenery.js)
+const TANK = [0.58, 0.59, 0.57], WHITE = [0.62, 0.62, 0.6], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14];
 
 // A house (or a shed, or a whole row of houses): walls and a ridged roof, the ridge along its longer side.
 // `rough` leaves out the ends of the roof's shape and the windows, for the far version.
@@ -58,8 +54,7 @@ export function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
 }
 
 // A dockside crane: four legs on the quay, a portal, a tall frame and a long arm out over the water. 38 m at the top.
-function crane(B, u, v, y, far) {
-  if (far) { B.box(u, v, y, y + 26, 3, 16, CRANE).box(u, v - 22, y + 26, y + 29, 3, 74, CRANE).box(u, v + 4, y + 29, y + 36, 2, 2, CRANE); return; }
+function crane(B, u, v, y) {
   for (const du of [-7, 7]) for (const dv of [-8, 8]) B.box(u + du, v + dv, y, y + 24, 1.3, 1.3, CRANE, 0, false);
   for (const dv of [-8, 8]) B.box(u, v + dv, y + 12, y + 13.4, 15, 1.2, CRANE);
   for (const du of [-7, 7]) B.box(u + du, v, y + 23, y + 24.6, 1.4, 17, CRANE);
@@ -70,12 +65,11 @@ function crane(B, u, v, y, far) {
   B.solid(u, y + 30, v - 6); B.face([[u - 0.3, y + 36, v - 6], [u + 0.3, y + 36, v - 6], [u + 0.3, y + 26.8, v - 52], [u - 0.3, y + 26.8, v - 52]], STEEL);      // the stay
 }
 
-// Everything built in a town, into a builder set to its frame. `far` gives the version for beyond FAR metres: the
-// same outlines in about a sixth of the triangles. `ground(u, v)` is the height of the ground above the sea.
-export const FAR = 3200;
-export function buildTown(B, t, ground, far = false) {
-  const rnd = mulberry(t.seed * 7907), y = t.height, q = QUAY, pick = l => l[Math.floor(rnd() * l.length)];
-  // the quay, two piers and a breakwater of rough stone
+// The quay with its piers and breakwater, the cranes, the power house's chimney and the fuel tanks, into a builder set to the town's frame.
+// All the rest of a town is town-plan.js (where) and town-near.js (what). `far` gives the tanks fewer sides.
+export function buildQuay(B, t, far = false) {
+  B.at(t.x, t.z, 0, Math.sin(t.inland), -Math.cos(t.inland));
+  const y = t.height, q = QUAY;
   // (their tops are slabs with tar between them, rails, a painted edge: TOWN_WEAR; it needs to know which way the shore runs)
   const paved = -(10 + ((t.inland % 6.2832) + 6.2832) % 6.2832), top = (a, b, c, d, h) => B.face([[a, h, c], [b, h, c], [b, h, d], [a, h, d]], QUAYSIDE, paved);
   B.box(0, (q.front + q.back) / 2, -9, y + 0.4, q.half * 2, q.back - q.front, QUAYSIDE, 0, false); top(-q.half, q.half, q.front, q.back, y + 0.4);
@@ -88,67 +82,13 @@ export function buildTown(B, t, ground, far = false) {
     B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, -9), at(1, w, -9), at(1, 4, top), at(1, -4, top)], ROCK);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
-  for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4, far);
-  // boxes of cargo stacked on the quay, and the sheds behind them
-  for (let k = 0; k < (far ? 9 : 34); k++) {
-    const u = -q.half + 30 + rnd() * (q.half * 2 - 60), v = q.front + 34 + Math.floor(rnd() * 3) * 9;
-    B.box(u, v, y, y + 0.4 + 2.6 * (1 + Math.floor(rnd() * (far ? 2 : 3))), far ? 26 : 12.2, far ? 9 : 2.5, pick(CARGO));
-  }
-  for (let k = 0; k < 6; k++) { const u = -232 + k * 78; if (far) B.box(u, q.back - 16, y, y + 11, 62, 24, SHEDTOP); else house(B, u, q.back - 16, y, 62, 24, 8.5, 4, SHED, SHEDTOP, k % 2 ? 0.12 : 0); }
-  // the power house and its chimney: life.js has the smoke
-  B.box(STACK.u, STACK.v, y, y + 10, 30, 22, [0.24, 0.14, 0.10], far ? 0 : PANES).drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 8, [0.30, 0.17, 0.12]);
-  // fuel tanks at one end
+  for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4);
+  B.drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 10, [0.24, 0.11, 0.07]);
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;
-    if (far) B.drum(u, v, y - 3, y + 12, 12, 12, 6, TANK); else B.drum(u, v, y - 3, y + 11, 12, 12, 12, TANK).drum(u, v, y + 11, y + 13, 12, 0, 12, WHITE);
-  }
-  // the streets: rows of houses facing the sea, higher ones near the water, thinning out up the hill
-  const rows = 9;
-  for (let r = 0; r < rows; r++) {
-    const v = 58 + r * 31, half = 262 - r * 9 - Math.max(0, r - 6) * 30;
-    for (let u = -half; u < half - (r < 3 ? 60 : 0);) {
-      const w = far ? 40 + rnd() * 16 : 9 + rnd() * 8, d = 9 + rnd() * 3, skip = Math.abs(((u + w / 2 + 1000) % 88) - 44) > 38 || rnd() < 0.05 + 0.055 * Math.max(0, r - 4);
-      if (!skip) {
-        const floors = r < 3 ? 2 + Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 2), g = Math.max(ground(u + w / 2, v), 3);
-        if (far) B.box(u + w / 2, v, g - 4, g + 3 * floors + 2.4, w, d + 2, pick(TILES)); else house(B, u + w / 2, v + (rnd() - 0.5) * 5, g, w, d, 3 * floors + 0.6, 2.6 + rnd() * 1.6, pick(PLASTER), pick(TILES), PANES);
-      }
-      u += w + (far ? 9 : rnd() < 0.55 ? 0.6 : 3 + rnd() * 6);
-    }
-  }
-  // a clock tower over the square
-  { const u = -8, v = 44, g = y; B.box(u, v, g - 2, g + 21, 6.5, 6.5, PLASTER[1], far ? 0 : 0.1).drum(u, v, g + 21, g + 30, 5.2, 0, 4, TILES[0]); }
-  // boats at the piers
-  for (let k = 0; k < (far ? 4 : 11); k++) {
-    const pier = k % 2 ? -150 : 40, sideU = k % 4 < 2 ? 15 : -15, v = q.front - 16 - (k >> 1) * 21, h = pick(HULL), L = 15;
-    B.box(pier + sideU, v, -0.6, 1.7, 4.6, L, h); if (!far) B.box(pier + sideU, v + 2.5, 1.7, 4.2, 3, 4.5, WHITE, 0.3).box(pier + sideU, v - 1, 1.7, 8, 0.3, 0.3, STEEL, 0, false);
-  }
-  // farms out in the fields
-  for (let k = 0; k < 13; k++) {
-    const a = -1.25 + 2.5 * k / 12, R = 470 + rnd() * 640, u = Math.sin(a) * R, v = 150 + Math.cos(a) * R * 0.8, g = ground(u, v);
-    if (g < 7 || g > 190) continue;
-    house(B, u, v, g, 15, 8, 5, 3, pick(PLASTER), pick(TILES), far ? 0 : PANES);
-    if (!far) house(B, u + 19, v + 7, g, 9, 20, 6, 3.4, [0.22, 0.14, 0.09], TILES[3], 0);
+    if (far) B.drum(u, v, y - 3, y + 12, 12, 12, 8, TANK); else B.drum(u, v, y - 3, y + 11, 12, 12, 16, TANK).drum(u, v, y + 11, y + 13, 12, 0, 16, WHITE);
   }
   return B;
-}
-
-// The town's lamps, in base.js's form: [x, y, z, r, g, b, size, seconds between flashes, where in the cycle].
-export function townLamps(t, ground) {
-  const out = [], y = t.height, rnd = mulberry(t.seed * 31 + 7), AMBER = [1, 0.62, 0.28], WARM = [1, 0.80, 0.52], RED1 = [1, 0.12, 0.08], GREEN = [0.2, 1, 0.45];
-  const put = (u, v, h, c, size, period = 0, phase = 0) => { const p = spotOf(t, u, v); out.push([p.x, h, p.z, c[0], c[1], c[2], size, period, phase]); };
-  for (let u = -260; u <= 260; u += 65) put(u, QUAY.front + 6, y + 9, AMBER, 4);
-  for (let r = 0; r < 8; r++) for (let u = -240 + r * 14 + rnd() * 20; u < 240 - r * 14; u += 62) { const v = 73 + r * 31; put(u, v, Math.max(ground(u, v), 3) + 6, rnd() < 0.7 ? AMBER : WARM, 2.3); }
-  for (const u of t.cranes) put(u, QUAY.front + 10, y + 37.5, RED1, 3, 2.2, u * 0.013);
-  for (const u of [-150, 40]) put(u, QUAY.front - 143, y + 3, WARM, 2.6);
-  put(QUAY.half - 60, QUAY.front - 290, 14.5, GREEN, 4.5, 3, 0.2); put(-QUAY.half + 4, QUAY.front, y + 7, RED1, 4, 3, 0.7);      // the harbour mouth
-  // a string of lamps along the first of the road out, one every 110 m
-  const road = t.roads[0]; let left = 60;
-  for (let i = 1; i < road.length && i < 6; i++) {
-    const [x0, z0] = road[i - 1], [x1, z1] = road[i], L = Math.hypot(x1 - x0, z1 - z0);
-    for (; left < L; left += 110) { const x = x0 + (x1 - x0) * left / L, z = z0 + (z1 - z0) * left / L; out.push([x, Math.max(ground.world(x, z), 0) + 6, z, ...AMBER, 2, 0, 0]); }
-    left -= L;
-  }
-  return out;
 }
 
 // ---- the country, for the land's shader and the trees' (both must agree, or trees would stand in the plough).
@@ -164,6 +104,19 @@ export const TOWN_WEAR = `
     alb = mix(alb, vec3(0.055, 0.053, 0.050), 0.75 * smoothstep(0.57, 0.70, stain + 0.4 * (spill - 0.5)));      // (oil, and tar laid over the worst of it)
     alb *= 1.0 - 0.6 * clamp((0.10 + 0.5 * seenT - min(e.x, e.y)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.20 / max(seenT, 0.05));
     alb = mix(alb, vec3(0.10, 0.075, 0.055), 0.6 * clamp((0.35 + 0.5 * seenT - abs(abs(mod(on.y + 6.0, 34.0) - 17.0) - 8.0)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.7 / max(seenT, 0.05)));
+    alb *= 0.80;
+    {                                                        // the harbour road along it, bays for cars, the lanes for the lorries, the cranes' rails; all of it worn half away
+      vec2 d1 = mod(p - uTownAt.xy + 32768.0, 65536.0) - 32768.0, q1 = vec2(dot(d1, uTownAt.zw), dot(d1, vec2(-uTownAt.w, uTownAt.z))); float w2 = max(seenT * 0.6, 0.02), worn1 = smoothstep(0.30, 0.62, spill + 0.3 * (stain - 0.5));
+#define LINE1(x, half1) (clamp((half1 - abs(x)) / w2 + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / w2))
+      if (q1.y > -96.0) {
+        float road1 = clamp((4.0 - abs(q1.y + 14.0)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.074, 0.073, 0.072) * (0.55 + 0.9 * stain) * (0.8 + 0.4 * spill), road1);
+        alb = mix(alb, vec3(0.105, 0.10, 0.094) * (0.6 + 0.8 * spill), smoothstep(0.50, 0.56, textureLod(uNoise, q1 / 210.0 + 0.23, log2(max(seenT, 0.05) * 1.3)).b) * 0.85 * (1.0 - road1));      // (laid with tar where the concrete had gone)
+        float white1 = LINE1(q1.y + 10.2, 0.07) + LINE1(q1.y + 17.8, 0.07) + LINE1(q1.y + 14.0, 0.06) * step(0.5, fract(q1.x / 7.0)) + LINE1(mod(q1.x + 1.4, 2.75) - 1.37, 0.05) * step(abs(q1.y + 22.0), 2.6) * step(abs(q1.x + 6.0), 46.0);
+        float yellow1 = LINE1(q1.y + 70.5, 0.09) + LINE1(q1.y + 40.5, 0.09) + LINE1(mod(q1.x + 20.0, 40.0) - 20.0, 0.08) * step(abs(q1.y + 55.5), 15.0);
+        alb = mix(alb, vec3(0.42, 0.41, 0.38), clamp(white1, 0.0, 1.0) * worn1 * 0.8); alb = mix(alb, vec3(0.40, 0.27, 0.05), clamp(yellow1, 0.0, 1.0) * worn1 * 0.7);
+        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10), 0.0, 1.0));
+      }
+    }
     glow = 0.0;
   } else if (Ng.y < 0.3) {                                   // a wall: rain has run down it, damp has climbed it, weed grows where the tide reaches
     vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4); float along1 = dot(p, w1), run = textureLod(uNoise, vec2(along1 / 13.0, vWorld.y / 90.0), log2(max(seenT, 0.05) * 20.0)).r;
