@@ -1217,7 +1217,7 @@ export class Jet {
     // `thrust`) closes its own, so the pipes are left alone there.
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
     // (also left alone with more than four pipes: each bit of pipe is drawn in toward the nearest of four)
-    this.pinch = at.length && at.length <= 4 && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
+    this.pinch = at.length && at.length <= 4 && !model.anchors.flameless && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
     const L = model.anchors.lights ?? {}, lp = this.lamps.geometry.attributes.position, lo = this.lamps.geometry.attributes.aOn;
     [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { lo.setX(i, p ? 1 : 0); if (p) lp.setXYZ(i, p.x * 1.01, p.y + (i === 3 ? 0.06 : 0), p.z); });
     lp.needsUpdate = lo.needsUpdate = true;

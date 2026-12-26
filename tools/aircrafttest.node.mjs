@@ -56,7 +56,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   check(`${t} movers have names of their own`, names.size === m.movers.length && m.movers.every(v => !(v.name in m.parts)));
   for (const v of m.movers) {
     check(`${t} ${v.name} has a hinge`, v.origin?.isVector3 && v.axis?.isVector3 && Math.abs(v.axis.length() - 1) < 1e-6 && finite(v.origin.toArray()));
-    check(`${t} ${v.name} is turned by something the pilot does`, Object.keys(v.by).length > 0 && Object.keys(v.by).every(k => DRIVE_INPUTS.includes(k)) && v.max > 0 && (v.by.turn ? v.max === Infinity && Object.keys(v.by).length === 1 : v.max <= Math.PI / 2), JSON.stringify(v.by));
+    check(`${t} ${v.name} is turned by something the pilot does`, Object.keys(v.by).length > 0 && Object.keys(v.by).every(k => DRIVE_INPUTS.includes(k)) && v.max > 0 && (v.by.turn ? v.max === Infinity && Object.keys(v.by).length === 1 : v.max <= (v.by.fold ? 2.7 : Math.PI / 2)), JSON.stringify(v.by));
     check(`${t} ${v.name} rides a mover that exists, if it rides one`, v.parent === null || (names.has(v.parent) && v.parent !== v.name));
     const pair = v.name.endsWith('R') ? v.name.slice(0, -1) + 'L' : v.name.endsWith('L') ? v.name.slice(0, -1) + 'R' : null;
     if (pair) check(`${t} ${v.name} has its other side`, names.has(pair));
