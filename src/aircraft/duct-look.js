@@ -12,7 +12,7 @@ export const DUCT = /* glsl */`
     float deep = vDuct.y, turn = (vDuct.x - 2.0) / 0.98, px = max(fwidth(deep), 1e-4), py = max(fwidth(turn), 1e-4); vec3 c;
     if (deep < 1.0) {
       float rows = min(min(abs(deep - 0.16), abs(deep - 0.40)), abs(deep - 0.72)), seam = max(clamp((0.006 - rows) / px + 0.5, 0.0, 1.0) * min(1.0, 0.012 / px), clamp((0.0022 - abs(fract(turn * 4.0 + 0.3) - 0.5) * 0.25) / py + 0.5, 0.0, 1.0) * min(1.0, 0.0044 / py));
-      float streak = 0.82 + 0.10 * sin(turn * 43.0 + 2.6 * sin(turn * 17.0)) + 0.08 * sin(turn * 131.0 + deep * 3.0);
+      float streak = 0.86 + 0.055 * sin(turn * 43.0 + 2.6 * sin(turn * 17.0)) + 0.03 * sin(turn * 131.0 + deep * 3.0);      // (half of what it was in round 18: on a flat wall it was a ladder)
       c = mix(uTone, vec3(0.60, 0.61, 0.60), smoothstep(-px, px, deep - 0.045)) * streak * (1.0 - 0.45 * seam) * (0.62 * exp(-4.4 * deep) + 0.012);      // (the light dies away inside)
       metalnessFactor = 0.0; roughnessFactor = 0.45;
     } else {
