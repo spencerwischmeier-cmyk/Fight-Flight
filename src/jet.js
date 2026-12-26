@@ -1143,6 +1143,15 @@ export class Jet {
     this.studioEnv = env; this.stage = stage;
   }
   // fit the showroom to the aircraft on show: the floor's height, the pool of shadow, and its reflection in the floor
+  // the pool of shadow takes the aircraft's own outline as soon as that is worked out (src/nooks.js); until then it is a round one
+  _pool(fresh) {
+    const S = this.stage, b = this.nooks.at?.ground, m = S.pool.material; if (!fresh && this.poolOf === b) return;
+    S.round ??= m.alphaMap; this.poolOf = b; if (m.alphaMap !== S.round) m.alphaMap.dispose(); m.alphaMap = S.round; if (!b) return;
+    const px = new Uint8Array(b.gx * b.gz * 4); for (let k = 0; k < b.gz; k++) for (let i = 0; i < b.gx; i++) px.fill(255 - b.px[k * b.gx + i], 4 * ((b.gz - 1 - k) * b.gx + i), 4 * ((b.gz - 1 - k) * b.gx + i) + 4);
+    const t = m.alphaMap = new THREE.DataTexture(px, b.gx, b.gz); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    S.pool.position.z = b.z0 + b.long / 2; S.pool.scale.set(2 * b.X, 1, b.long); m.opacity = 0.95;
+  }
+
   _park() {
     if (this.mirror) { this.group.remove(this.mirror.group); this.mirror = null; }
     if (!this.studio || !this.stage) return;
@@ -1166,6 +1175,7 @@ export class Jet {
     S.pool.position.set(0, 0.03, box ? (box.min.z + box.max.z) / 2 : 0);
     S.pool.scale.set(span * 1.25, 1, long * 1.2);
     S.pool.material.opacity = G.length >= 3 ? 0.7 : 0.62;      // (a little darker under an aircraft that stands close to the floor)
+    this._pool(true);
     this._s.makeRotationX(this.tilt).setPosition(0, a, 0); this._si.copy(this._s).invert();
     // a patch of shadow under each wheel
     S.wheels.count = 0;
@@ -1315,7 +1325,7 @@ export class Jet {
     this.mats.blur.visible = false;
     this.inputs.fresh = this.showIn.fresh = true;           // the moving parts start where they should be, not from zero
     if (this.stores?.build) this._hang();
-    this._park(); this.nooks.fit(model);                      // (the shade in its corners: worked out over the next frames, see render)
+    this.nooks.fit(model); this._park();                      // (the shade in its corners: worked out over the next frames, see render)
   }
 
   // Change the jet's shape to another airframe (an id from airframes.js; anything unknown gives the first jet).
@@ -1653,7 +1663,7 @@ export class Jet {
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
     // (the shade where its parts meet: worked out in slices after a change of aircraft, all at once for a still; and where it lies now)
     if (this.nooks.job) this.nooks.work(game.params?.has?.('still') ? Infinity : game.started ? 2 : 4);
-    this.nooks.follow(this.group);
+    this.nooks.follow(this.group); if (studio && this.stage) this._pool();
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
       if (this.scene.environment !== this.studioEnv) { this.skyEnv = this.scene.environment; this.scene.environment = this.studioEnv; }
