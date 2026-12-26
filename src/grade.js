@@ -36,7 +36,7 @@ export const GRADES = {
   dawn: { cloudy: 0.24, day: [1, 0.9], air: 7e-5, meter: 0.18, low: [1.10, 1.02, 1.1, 0.03, 0.2, 1.05], exposure: 0.77, black: 0.034, power: 0.96, s: [1, 0.8], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.005, 1.008, 0.985], bloom: 0.064, from: [1.5, 5] },
   noon: { under: 0.10, cloudy: 0.26, air: 3.6e-5, meter: 0.40, low: [0.97, 1, 0.8, 0.02], exposure: 0.59, black: 0.058, power: 1.05, s: [1, 0.95], sat: 0.96, shade: [0.985, 1, 1.01], light: [1.01, 1, 0.985], from: [2, 6], day: [0.61, 0.50], others: 0.8, snow: [0.84, 1.06, 1.24, 0, 0.9] },
   overcast: { under: 0.28, air: 6.5e-5, meter: 0.44, exposure: 0.55, black: 0.066, power: 1.03, s: [1, 0.95], sat: 0.94, grain: 0.017, from: [1.5, 5], day: [1, 0.80], others: 0.7, snow: [1.05, 0.95, 1, 0.1, 1] },
-  night: { cloudy: 0.15, air: 5e-5, meter: 0.08, low: [1.0, 1.0, 0.8, 0], exposure: 0.54, black: 0.020, power: 0.97, s: [0.75, 0.4], sat: 0.70, grain: 0.022, others: 1 },
+  night: { cloudy: 0.15, air: 5e-5, meter: 0.08, low: [1.12, 0.98, 0.65, 0], exposure: 0.54, black: 0.020, power: 0.97, s: [0.75, 0.4], sat: 0.70, grain: 0.022, others: 1 },
   // Sea mist at dawn: a white floor with the sun on it. Its hollows have to be seen or it is a sheet of paper: contrast in the light,
   // a cool shade against the cream, and a glow that waits for the sun itself
   mist: { air: 7e-5, meter: 0.52, low: [1.1, 0.97, 0.5, 0.02], exposure: 0.50, black: 0.050, power: 1.02, s: [1, 0.95], sat: 0.84, shade: [0.96, 0.985, 1.05], light: [0.99, 1, 1.025], bloom: 0.066, from: [1.8, 6], day: [1, 0.95], others: 0.7, facing: 0.16 },
