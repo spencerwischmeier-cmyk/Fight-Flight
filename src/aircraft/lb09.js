@@ -142,7 +142,7 @@ export function* steps({ far = false } = {}) {
   dark.push(...nz.dark);
   // the dark sleeve between the skin's end and the petals: they draw in when the throttle is shut, and daylight would show round them
   if (!far) { const ring = (r, z) => Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; });
-    nz.bore = K.merge([nz.bore, K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(SEAT_R - 0.004, TAIL_Z - 0.14), ring(0.44, 3.3)], (x, y, z, v, u) => [u * 7, lerp(0.9, 0.97, v)], null, [0, ENGINE_Y, 3.5], true)]); }
+    skin.push(K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(SEAT_R - 0.004, TAIL_Z - 0.14), ring(0.46, 3.32)], K.DARK_UV, null, [0, ENGINE_Y, 3.5], true)); }
 
   yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.02, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
