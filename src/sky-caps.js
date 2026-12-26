@@ -77,9 +77,9 @@ void main() {
   float body = smoothstep(0.95, 0.05, r * 0.95 + (n - 0.5) * 2.6 + (m - 0.5) * 1.7 + 0.2 * max(-q.y, 0.0)) * (1.0 - smoothstep(0.62, 1.0, r));      // (mostly noise: with less of it they were a fleet of saucers)
   float a = vC.z * body * (1.0 - cloudInFront(vDist));
   if (a < 0.003) discard;
-  // (lit as a round thing is, its lumps by the noise; bright through its thin edge when the sun is behind it)
-  vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = saturate(0.45 + 0.6 * dot(nrm, vSun)), rim = pow(saturate(-vSun.z), 6.0) * (1.0 - body);
-  vec3 c = uAmbTop * (1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) + uSunE * (0.018 + 0.105 * day * day + 0.25 * rim);
+  // (lit as a round thing is, its lumps by the noise; a little light through its thin parts when the sun is behind it: with more, each was a ring)
+  vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = saturate(0.45 + 0.6 * dot(nrm, vSun)), thin = pow(saturate(-vSun.z), 5.0) * (1.0 - 0.7 * body);
+  vec3 c = uAmbTop * (1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) + uSunE * (0.018 + 0.105 * day * day + 0.035 * thin);
   vec3 rd = normalize(vPos - cameraPosition), left = airLeft(uHazeB * vDist * airShare(cameraPosition.y, vPos.y), vDist);
   gl_FragColor = vec4(mix(hazeColor(rd), c, left) * a, a);
 }`;
