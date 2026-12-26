@@ -69,7 +69,10 @@ Counted as `pixelcost` counts (looks at a picture / sums, a point of the whole p
 | low over the sea | 14.9 / 1,309 | 17.2 / 1,409 | 16.9 / 1,140 | sea 1,051, then 781 |
 | a cloud point, among them (one for 16 of the picture at step 2, one for 9 at step 0) | 53 / 6,046 | 43 / 6,116 | 54 / 7,945 | the march |
 
-DRAWCOUNT
+| Draws and triangles a frame, shadows included (`tools/drawcount.chrome.mjs`) | dusk | noon | low over fields | from the seat | fight | on the runway | on the way down |
+|---|---|---|---|---|---|---|---|
+| round 9 and 10 | 62 | 64; 77,000 | | 57; 77,000 | 64 | | |
+| start of round 16 | 51; 94,000 | 48; 87,000 | 51; 101,000 | 54; 96,000 | 52; 100,000 | 69; 299,000 | 68; 270,000 |
 
 - Round 10 cannot be counted that way (its copy has no viewer without a browser). Its whole shaders, every branch taken: clouds 1,251 sums, now 2,195; the last pass 855, now 746 with its table. By `framecost` (below) its sky
   and sea took 6 looks a point, now 8.
@@ -83,12 +86,17 @@ DRAWCOUNT
 ## What comes behind the title (round 16)
 
 `src/behind.js`: scripts the title can stand there without, 130 KB as sent: the parked aircraft's numbers (`base-yard-jets.js`, 70) and the great enemies (`great-foes.js` and what it brings, 60: the cruiser, the submarine, the yard in the gorge, the
-station, the icebreakers). 1,798 KB before, 1,668 now. `behind(name)` gives the module or null (and asks for it), `wantBehind(name)` a promise. The parked aircraft are known without their long numbers from the start (`base-yard-small.js`, which `tools/preload.mjs` writes: run it after `parkedjets.mjs`); the airfield's crew is begun once those are here (`makeSome` in `scenery.js`).
+station, the icebreakers). 1,798 KB before, 1,669 now (and BASE's new parked aircraft, 127 KB, are behind the title too). `behind(name)` gives the module or null (and asks for it), `wantBehind(name)` a promise. The parked aircraft are known without their long numbers from the start (`base-yard-small.js`, which `tools/preload.mjs` writes: run it after `parkedjets.mjs`); the airfield's crew is begun once those are here (`makeSome` in `scenery.js`).
 `Absent` stands in for a great enemy in `combat.js` until `main.js` hands the module to `combat.greatFoes()`, before the missions are set up: whatever new thing the fight asks of one of the five, give `Absent` it too
 (`tools/behindtest.node.mjs` says when it is missing). Whoever needs only a number of theirs takes it from a small file (`hideout-gates.js`), not from them, or they are back on the title's list. To add one: a line in `FROM` and in `FILE`, then `node tools/preload.mjs`.
 
-**The shaders** are 125 now (48 in round 9). The warm-up's one frame, out of sight, waited for every one of them in turn, a stop of a second or more behind the title. They are ordered first now, for some 3 ms a frame (`order` in `src/main.js`,
-three.js's own `compile`), the browser builds them beside the game, and the frame with everything in it comes when they are done, at most four seconds later. `?noorder=1` for the old way; `game.ordered` and `game.warm` say how it went.
+**Every shader is built for a count of lamps**, and a lamp in a hidden group is not counted. The cockpit's own lamp hung in the cockpit, which is hidden from behind: so from the first day the warm-up, which shows everything, built every shader for
+one lamp more than flying from behind has, and the right ones were built in the middle of a flight, as each thing was first seen, a jerk each. It hangs in the scene now (`Cockpit.hang`), dark but from the seat, and is never hidden. **A new lamp goes
+into the scene itself and stays there; put it out by its `intensity`, never by `visible`, its own or a parent's.** On a stand-in chip in Node, the aircraft and the fight alone: 104 shaders after the warm-up before, 61 now, and changing to the seat and back built three,
+now one (`tools/lightcounttest.node.mjs`, `tools/shadercounttest.node.mjs`). In the browser the whole game had 125 (round 9: 48); not counted there since.
+
+**They are ordered ahead**: the warm-up's one frame waited for every shader in turn. Now they are ordered first, some 3 ms a frame behind the title (`order` in `src/main.js`, three.js's own `compile`), the browser builds them beside the game, and the frame with everything in it comes when they are
+done, at most four seconds later; it still builds the three of the shadows. `?noorder=1` for the old way; `game.ordered` and `game.warm` say how it went. (In Chrome here ordering 143 things took 34 frames, the longest 0.24 s: this machine has no chip.)
 
 ## The governor's steps (round 16)
 
