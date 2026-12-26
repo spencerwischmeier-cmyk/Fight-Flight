@@ -6,7 +6,7 @@ import { performance as real } from 'node:perf_hooks';
 import { preprocess } from './glslcount.mjs';
 export const root = path.resolve(process.env.GAME ?? path.resolve(import.meta.dirname, '..'));      // (GAME: another copy of the game)
 
-// ---- the clock: `now` moves only when a frame is asked for
+// ---- the clock: `now` moves when a frame is asked for, and within one by the processor's own time (work that stops when its few milliseconds are up must see them go by)
 export const clock = { now: 1000, frames: [], timers: [], n: 1 };
 const setT = (f, ms = 0, ...a) => { const id = clock.n++; clock.timers.push({ id, at: clock.now + (+ms || 0), f: () => f(...a) }); return id; }, clearT = id => { clock.timers = clock.timers.filter(t => t.id !== id); };
 
@@ -94,7 +94,7 @@ export function openPage(address = 'http://localhost/index.html?nosw=1', saved =
     Image: class extends El { constructor() { super('img'); this.naturalWidth = this.naturalHeight = this.width = this.height = 1024; this.complete = false; } set src(v) { this._src = v; setT(() => { this.complete = true; this.dispatchEvent({ type: 'load' }); }, 300); } get src() { return this._src; } decode() { return new Promise(r => setT(r, 320)); } },
     Audio: class extends El { constructor() { super('audio'); this.paused = true; this.volume = 1; this.currentTime = 0; } },
     fetch: async u => { const f = path.join(root, decodeURIComponent(new URL(u, address).pathname)); if (!fs.existsSync(f)) return { ok: false, status: 404, headers: { get: () => null } }; const b = fs.readFileSync(f); return { ok: true, status: 200, headers: { get: () => null }, json: async () => JSON.parse(b), text: async () => b.toString(), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length), blob: async () => ({}) }; } })) set(k, v);
-  Object.defineProperty(G, 'performance', { value: { now: () => clock.now + 0, mark() {}, measure() {}, getEntriesByType: () => [], timeOrigin: 0 }, configurable: true, writable: true });
+  Object.defineProperty(G, 'performance', { value: { now: () => clock.now + (clock.began ? Math.min(cpu() - clock.began, 1e4) : 0), mark() {}, measure() {}, getEntriesByType: () => [], timeOrigin: 0 }, configurable: true, writable: true });
   return { doc, store };
 }
 export const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (the processor's own time: other programs' turns are not in it)
@@ -102,8 +102,8 @@ export const cpu = () => { const c = process.cpuUsage(); return (c.user + c.syst
 export const slow = [];      // (SLOW=<file>: when each frame began and ended, for laying beside a --cpu-prof of the run)
 if (process.env.SLOW) process.on('exit', () => fs.writeFileSync(process.env.SLOW, JSON.stringify(slow)));
 export async function frame(ms = 1000 / 60) {
-  clock.now += ms; const t = cpu(), h0 = process.env.SLOW ? Number(process.hrtime.bigint() / 1000n) : 0;
+  clock.now += ms; const t = clock.began = cpu(), h0 = process.env.SLOW ? Number(process.hrtime.bigint() / 1000n) : 0;
   for (const d of clock.timers.filter(x => x.at <= clock.now)) { clearT(d.id); d.f(); }
   for (const f of clock.frames.splice(0)) f(clock.now);
-  const took = cpu() - t; if (process.env.SLOW) slow.push([asked.mark ?? '', asked.at ?? 0, took, h0, Number(process.hrtime.bigint() / 1000n)]); await new Promise(r => setImmediate(r)); return took;
+  const took = cpu() - t; clock.began = 0; if (process.env.SLOW) slow.push([asked.mark ?? '', asked.at ?? 0, took, h0, Number(process.hrtime.bigint() / 1000n)]); await new Promise(r => setImmediate(r)); return took;
 }
