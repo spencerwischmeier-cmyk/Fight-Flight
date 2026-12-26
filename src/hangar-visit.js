@@ -23,13 +23,13 @@ const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const VISITS = [
   { sky: 'dusk', shots: [
     { kind: 'sea', y: 120, v: 165, look: [21, 11], nose: 38, el: [4, 1.5], part: 0.34, far: 2.6 },
-    { kind: 'deck', look: 62, side: [40, 27], part: 0.44, high: [1.5, 2.6] },
+    { kind: 'deck', look: 62, side: [42, 32], part: 0.44, high: [1.5, 2.6] },
     { kind: 'coast', y: 230, v: 150, look: 60, nose: 62, el: [1, 3], part: 0.27, far: 2.3 }] },
   { sky: 'rainbow', shots: [
     { kind: 'apron', look: 5, along: [16, 5], part: 0.42, high: [1.2, 2] },
     { kind: 'coast', y: 200, v: 150, look: 130, nose: 60, el: [2.5, 0.8], part: 0.28, far: 2.3 }] },
   { sky: 'dawn', shots: [
-    { kind: 'deck', look: 70, side: [26, 42], part: 0.46, high: [2.4, 1.5] },
+    { kind: 'deck', look: 70, side: [31, 43], part: 0.46, high: [2.4, 1.5] },
     { kind: 'coast', y: 900, v: 170, look: 70, nose: 44, el: [1, 3], part: 0.28, far: 2.3 }] },
   { sky: 'noon', shots: [
     { kind: 'coast', out: 3700, y: 170, v: 160, look: 115, nose: 64, el: [2.5, 1], part: 0.29, far: 2.3 },
@@ -216,7 +216,7 @@ export function installVisit({ up = () => false, veil = null } = {}) {
   });
 
   // another sky chosen in Settings while the title is up: the visit that has it, from its first picture
-  on('sky:home', name => { if (game.started) return; const v = VISITS.find(x => x.sky === name); mySky = null; if (v) { visit = v; shot = -1; order(); if (phase !== 'wait') { if (now) giveUp(); phase = 'cut'; } } else { if (now) giveUp(); phase = 'off'; dark = 1; paint(); } });
+  on('sky:home', name => { if (game.started) return; const v = VISITS.find(x => x.sky === name); mySky = null; if (v) { visit = v; shot = -1; berthed = null; order(); if (phase !== 'wait') { if (now) giveUp(); phase = 'cut'; } } else { if (now) giveUp(); phase = 'off'; dark = 1; paint(); } });
   // back from a flight: straight to the next picture, no dip (the whole screen has just changed)
   on('end', () => { if (phase === 'off') return; order(); if (phase !== 'wait') phase = 'cut'; dark = 1; paint(); });
 
@@ -230,7 +230,7 @@ export function installVisit({ up = () => false, veil = null } = {}) {
       mySky = null;
     },
     // (for pictures and tests: show visit v's picture s now, `at` seconds into it)
-    show(v, s = 0, at = 0) { visit = VISITS[v % VISITS.length]; shot = s - 1; if (now) { giveUp(); shot = s - 1; } dark = 1; phase = 'cut'; order(); if (at) { step(0.001); for (let q = 0; q < at; q += 0.05) { t += 0.05; pose(0.05); } } return now?.s ?? null; },
+    show(v, s = 0, at = 0) { if (visit !== VISITS[v % VISITS.length]) berthed = null; visit = VISITS[v % VISITS.length]; shot = s - 1; if (now) { giveUp(); shot = s - 1; } dark = 1; phase = 'cut'; order(); if (at) { step(0.001); for (let q = 0; q < at; q += 0.05) { t += 0.05; pose(0.05); } } return now?.s ?? null; },
     get on() { return !!now; }, get fresh() { return !!now && t === 0; }, get phase() { return phase; }, get now() { return now; }, get visit() { return visit; }, get t() { return t; },
   };
 }
