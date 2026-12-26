@@ -862,13 +862,12 @@ function withSlits(m) {
   const veiled = m.onBeforeCompile;
   m.userData.tone = { value: new THREE.Color(0x7c8186) };
   m.onBeforeCompile = sh => {
-    veiled(sh);
+    veiled(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - 0.8 * slit; roughnessFactor = mix(roughnessFactor, 0.7, slit);');      // (round 18: it kept the dark metal's own half-metal, and stayed a black bead)
     sh.uniforms.uTone = m.userData.tone;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSlit; varying float vSlit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlit = aSlit;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vSlit; uniform vec3 uTone; float slit;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - 0.8 * slit; roughnessFactor = mix(roughnessFactor, 0.7, slit);');      // (round 18: it kept the dark metal's own half-metal, and stayed a black bead)
+      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
   };
   m.customProgramCacheKey = () => 'veil-slits';
   return m;
