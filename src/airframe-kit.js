@@ -576,7 +576,7 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
     return { shell: [surface([ring(start, r0), ring(exit, r1)], uvRing, null, C0)], bore: surface([ring(exit, r1 - 0.03), ring(start + 0.3 * L, r1)], uvBore, null, C0, true), disc, dark: [] };
   }
   // (round 17: where it leaves the body a sloped collar, not a groove: a step of four centimetres with a dark floor was a black dashed line all round it from the chase camera)
-  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.12), ring(tail - 0.03, r0 + collar - 0.002), ring(tail + 0.004, r0 + collar), ring(tail + 0.05, r0 + 0.002)];
+  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.12), ring(tail - 0.004, r0 - 0.045), ring(tail + 0.003, r0 + collar), ring(tail + 0.05, r0 + 0.002)];
   const shell = [surface([...head, ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.06), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
   const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022, links = [];
   for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short

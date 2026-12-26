@@ -146,7 +146,7 @@ export function* steps({ far = false } = {}) {
     // what lies on the nacelle: the spill doors, engine doors above and below, a hydraulics door, a scoop, louvres
     if (small) {
       const sp = N.spill({ sign: s }); skin.push(...sp.skin); dark.push(...sp.dark);
-      for (const [z0, z1, y0, y1] of [[4.55, 5.95, -0.05, 0.86], [6.03, 7.0, 0.3, 0.86], [2.5, 3.2, 0.1, 0.62], [-0.55, 0.75, -0.02, 0.8], [1.0, 1.55, 0.2, 0.7]]) skin.push(N.wallDoor({ sign: s, z0, z1, y0, y1 }));
+      for (const [z0, z1, y0, y1] of [[4.55, 5.95, -0.05, 0.78], [6.03, 7.0, 0.3, 0.76], [2.5, 3.2, 0.1, 0.62], [-0.55, 0.75, -0.02, 0.74], [1.0, 1.55, 0.2, 0.7]]) skin.push(N.wallDoor({ sign: s, z0, z1, y0, y1 }));
       for (const [z0, z1] of [[4.7, 6.25], [6.33, 7.9]]) skin.push(N.flatDoor({ sign: s, z0, z1, x0: 1.12, x1: 2.14, up: -1 }));
       skin.push(N.flatDoor({ sign: s, z0: 0.1, z1: 1.3, x0: 1.42, x1: 2.1 }), N.flatDoor({ sign: s, z0: 7.0, z1: 8.7, x0: 1.02, x1: 1.4 }));
       const sc = scoop({ x: s * 1.62, z: 2.35, long: 0.75, wide: 0.13, high: 0.13, skinY: (z, x) => N.topOf(z, Math.abs(x)), uv: (x, y, z) => uvTop(x, z), n: 6 }); skin.push(...sc.skin); dark.push(...sc.dark);

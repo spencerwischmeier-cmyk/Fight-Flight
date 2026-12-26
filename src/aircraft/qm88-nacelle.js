@@ -9,17 +9,17 @@ import * as K from '../airframe-kit.js';
 
 const { lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
 export const APRON_Z = 9.0, END_Z = 9.72, LIP_Z = -3.55, PIPE_X = 1.62, PIPE_Y = [0.47, -0.53];
-// z, middle x, middle y, half-width, half-height, corner radius
+// z, middle x, middle y, half-width, half-height, corner radius (round 17: broad round shoulders, and drawn in more toward the pipes: it was a crate)
 const KEYS = [
-  [-3.6, 1.84, -0.12, 0.57, 0.98, 0.09],
-  [-2.6, 1.84, -0.11, 0.62, 1.03, 0.13],
-  [-1.0, 1.79, -0.07, 0.69, 1.09, 0.19],
-  [1.4, 1.73, -0.05, 0.725, 1.125, 0.22],
-  [3.4, 1.695, -0.03, 0.755, 1.165, 0.25],
-  [5.6, 1.665, -0.03, 0.79, 1.225, 0.27],          // (fuller where the engines are, and drawn in again to the apron)
-  [7.4, 1.64, -0.03, 0.755, 1.2, 0.23],
-  [9.0, 1.62, -0.03, 0.69, 1.13, 0.18],
-  [9.72, 1.62, -0.03, 0.62, 1.06, 0.13],
+  [-3.6, 1.84, -0.12, 0.57, 0.98, 0.1],
+  [-2.6, 1.84, -0.11, 0.62, 1.03, 0.17],
+  [-1.0, 1.79, -0.07, 0.69, 1.09, 0.27],
+  [1.4, 1.73, -0.05, 0.725, 1.125, 0.33],
+  [3.4, 1.695, -0.03, 0.765, 1.175, 0.37],
+  [5.6, 1.665, -0.03, 0.805, 1.245, 0.4],          // (fuller where the engines are, and drawn in again to the apron)
+  [7.4, 1.64, -0.03, 0.76, 1.2, 0.4],
+  [9.0, 1.62, -0.03, 0.68, 1.12, 0.36],
+  [9.72, 1.62, -0.03, 0.6, 1.045, 0.32],
 ];
 const smooth = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
 let lastZ = NaN, last = null;
@@ -76,9 +76,9 @@ export function nacelle({ sign, far }) {
   // the apron: bare metal round the pipes, burnt by them. It takes the painter's hot patch (paint.soot) on all four sides.
   const hot = up => (x, y, z) => { const s = sec(APRON_Z), a = Math.abs(x) - s.cx, side = Math.abs(a) > s.hw * 0.86, k = side ? clamp((y - s.cy) / s.hh, -1, 1) * 0.55 : clamp(a / s.hw, -1, 1) * 0.55; return (up ? uvTop : uvBottom)(sign * (PIPE_X + k), clamp(z, 8.98, 9.66)); };
   // (a finger's step down from the painted skin, then three laps of it, each a hair lower than the one before)
-  const laps = []; for (const [i, z] of [9.0, 9.24, 9.48].entries()) laps.push(R(z - 0.006, 0.006 + i * 0.003), R(z + 0.006, 0.016 + i * 0.003));
-  skin.push(...halves([...laps, R(9.7, 0.022), R(END_Z, 0.034)], hot, mid(9.3)));
-  skin.push(K.surface(all([R(APRON_Z), R(APRON_Z + 0.002, 0.03)]), DARK_UV, [0, 0, 1]));
+  // (round 17: the laps are lines for the painter: their edges, each thinner than a dot, were three dashed rings)
+  skin.push(...halves([R(APRON_Z - 0.01, 0.003), R(9.3, 0.01), R(9.62, 0.016), R(9.7, 0.024), R(END_Z, 0.04)], hot, mid(9.3)));
+  dark.push(K.inked([9.0, 9.24, 9.48].flatMap(z => [uvTop, uvBottom].map(uv => ({ uv: [-0.55, 0.55].map(k => uv(sign * (PIPE_X + k), z + 0.006)), w: 0.016, kind: 'joint' })))));
   // its back wall: hot metal, a lip's depth inside, dark toward the pipes that come through it
   skin.push(...halves([R(END_Z, 0.034), R(END_Z - 0.03, 0.05), R(END_Z - 0.05, 0.12)], hot, null, 0, [0, 0, 1]));
   // (it runs up to the two pipes and no further: one square a pipe, cut to the pipe's round, so that looking up a pipe nothing stands in it)

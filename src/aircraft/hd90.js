@@ -39,9 +39,10 @@ const edgeT = curve([[-9.9, 0.012], [-4, 0.016], [0, 0.026], [2.6, 0.05], [5.5, 
 const backY = curve([[-9.9, -0.64], [-8.8, -0.42], [-7.5, -0.18], [-6, 0.045], [-4.2, 0.33], [-2, 0.56], [0.5, 0.7], [3, 0.74], [5.5, 0.68], [7.5, 0.52], [9.1, 0.26]]);
 const keelY = curve([[-9.9, -0.68], [-8.5, -0.73], [-6.5, -0.79], [-4, -0.88], [-1.5, -0.93], [2, -0.95], [9.1, -0.8]]);
 const deckY = curve([[6.6, 0.44], [7.6, 0.34], [9.1, 0.16]]);                                                      // the flat roof of the pipes' frame
+// (round 17: a spine behind the hood and a shoulder over each engine: from the side and in a low sun its back was one flat iron)
 const topY = (z, x) => {
   const w = wide(z), xh = Math.min(1, Math.abs(x) / w), e = edgeY(z) + edgeT(z), p = Math.pow(1 - xh * xh, 1.5);
-  const y = e + (backY(z) - e) * p + (0.085 * ramp(-0.5, 3.5, z) * gauss((Math.abs(x) - 1.02) / 0.5) + 0.1 * ramp(-3.6, -1.2, z) * (1 - ramp(1.5, 7.5, z)) * gauss(x / 0.4)) * p;
+  const y = e + (backY(z) - e) * p + (0.19 * ramp(-1.2, 3.8, z) * gauss((Math.abs(x) - 1.02) / 0.46) + 0.21 * ramp(-3.4, -0.6, z) * (1 - ramp(2.5, 7.6, z)) * gauss(x / 0.36)) * p;
   const k = ramp(7.2, 8.8, z);
   return k ? lerp(y, deckY(z) - 0.09 * clamp((Math.abs(x) - 1.9) / 0.2, 0, 1) ** 2, k) : y;
 };
@@ -76,7 +77,7 @@ const PIPE_X = 1.03, PIPE_Y = -0.35, FIRE_X = [0.54, 1.52];
 
 // ---- the tips, that hang on the side of the body
 const tipLE = d => lerp(HZ0, 6.35, d), tipTE = d => lerp(HZ1, 8.45, d);
-const FIN = { x: 1.62, z0: 5.05, z1: 8.45, tz0: 7.05, tz1: 8.62, high: 1.3, lean: 27 * DEG };
+const FIN = { x: 1.62, z0: 5.05, z1: 8.45, tz0: 7.32, tz1: 8.86, high: 1.72, lean: 25 * DEG };
 
 // ---- the cockpit
 const HEAD_Z = -4.25;
@@ -199,7 +200,7 @@ export function* steps({ far = false } = {}) {
 
     // ---- the fin: short, thick and leaning out, with a rudder
     const fy = topY(FIN.z1 - 1.2, FIN.x) - 0.1, sn = Math.sin(FIN.lean), cs = Math.cos(FIN.lean), at = v => { const f = v / FIN.high, r = Math.max(0, (f - 0.9) / 0.1) ** 2 * 0.3, le = lerp(FIN.z0, FIN.tz0, f) + r, te = lerp(FIN.z1, FIN.tz1, f), x = s * (FIN.x + sn * v), y = fy + cs * v; return { le: [x, y, le], te: [x, y, te], t: (te - le) * 0.052, s: v }; };
-    const fin = K.flyingSurface({ at, spans: far ? [0, FIN.high] : [0, 0.4, 1.17, 1.24, 1.28, FIN.high], cut: { a: 0.3, b: 1.12, frac: st => 1 - 0.62 / K.chordOf(st) }, normal: [s * cs, -sn, 0], far, K: far ? 2 : 12, uvUp: (x, y, z) => K.uvTail(z, (y - fy) / cs, s > 0, false), uvDown: (x, y, z) => K.uvTail(z, (y - fy) / cs, s < 0, true) });
+    const fin = K.flyingSurface({ at, spans: far ? [0, FIN.high] : [0, 0.4, 1.1, FIN.high - 0.13, FIN.high - 0.06, FIN.high - 0.02, FIN.high], cut: { a: 0.3, b: 1.44, frac: st => 1 - 0.62 / K.chordOf(st) }, normal: [s * cs, -sn, 0], far, K: far ? 2 : 12, uvUp: (x, y, z) => K.uvTail(z, (y - fy) / cs, s > 0, false), uvDown: (x, y, z) => K.uvTail(z, (y - fy) / cs, s < 0, true) });
     skin.push(...fin.fixed);
     if (fin.moving) { out['rudder' + side] = fin.moving; hinges['rudder' + side] = fin.hinge; dark.push(...fin.dark); const a = fin.hinge.axis; if (a.y < 0) a.negate(); drives['rudder' + side] = { yaw: 24 * DEG, max: 26 * DEG }; }
     yield;
@@ -308,7 +309,7 @@ export function* steps({ far = false } = {}) {
     },
     fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.2, -5.7], ...WING, [1.2, 8.78]], STAB: null,
     TAIL: [[FIN.z0, 0], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, 0]], tailFull: [[FIN.z0 - 0.3, -0.1], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, -0.1]],
-    finMark: { x: 7.2, y: 0.42, sx: 6.3, sy: 0.2, rx: 7.72, ry: 0.99 },
+    finMark: { x: 7.25, y: 0.5, sx: 6.35, sy: 0.22, rx: 7.95, ry: 1.3 },
     soot: [[PIPE_X, END], [-PIPE_X, END]], mark: { x: 2.66, z: 4.7, tx: 2.66, tz: 6.1 },
     well: CAN.well(HEAD_Z - 0.33 - 0.88, -3.35, 0.03, 8),
     tally: { from: -4.75, to: -2.05, at: z => { const x = -lerp(0.5, 0.62, (z + 4.75) / 2.7); return [x, topY(z, x)]; } },          // (kill marks: along the lid behind the panes, src/jet-tally.js)

@@ -18,10 +18,10 @@ import * as P from './nf12-parts.js';
 const { DEG, lerp } = K;
 
 // ---- the design
-const JOINT = -5.65, NOSE_Z = -6.9, TAIL_Z = 6.36;
-// the body is round: [z, radius, middle]. Ahead of the joint the radar's nose, a blunt egg.
-const LINE = [[JOINT, 0.665, -0.12], [-4.8, 0.745, -0.07], [-3.6, 0.805, -0.02], [-2.2, 0.835, 0], [-0.2, 0.835, 0], [1.4, 0.79, 0.01], [2.9, 0.685, 0.05], [4.3, 0.525, 0.13], [5.5, 0.35, 0.215], [TAIL_Z, 0.2, 0.27]];
-const EGG = [0, 0.02, 0.06, 0.13, 0.24, 0.4, 0.6, 0.8].map(t => [lerp(NOSE_Z, JOINT, t), Math.max(0.02, 0.665 * Math.pow(2 * t - t * t, 0.54) * (1 - 0.09 * (1 - t) * t)), lerp(-0.2, -0.12, t)]);
+const JOINT = -5.65, NOSE_Z = -7.42, TAIL_Z = 6.36;
+// the body is round: [z, radius, middle]. Ahead of the joint the radar's nose (round 17: longer and finer, and the body behind the wing drawn in: it was an egg on a sausage).
+const LINE = [[JOINT, 0.665, -0.12], [-4.8, 0.745, -0.07], [-3.6, 0.805, -0.02], [-2.2, 0.83, 0], [-0.6, 0.8, 0.005], [1.0, 0.725, 0.03], [2.6, 0.605, 0.085], [4.1, 0.455, 0.155], [5.4, 0.3, 0.23], [TAIL_Z, 0.18, 0.275]];
+const EGG = [0, 0.02, 0.06, 0.13, 0.24, 0.4, 0.6, 0.8].map(t => [lerp(NOSE_Z, JOINT, t), Math.max(0.02, 0.665 * Math.pow(2 * t - t * t, P.BLUNT / 2) * (1 - 0.09 * (1 - t) * t)), lerp(-0.2, -0.12, t)]);
 const BODY = K.makeBody([...EGG, ...LINE].map(([z, r, y]) => [z, r, y + r * 1.07, y - r * 1.03, y, 2, 0.5]),
   // (a low spine from the hood to the foot of the fin)
   (z, x, xh) => 0.1 * F.ramp(-2.3, -0.6, z) * (1 - F.ramp(4.2, 6.0, z)) * F.gauss(x / 0.26) * (1 - Math.pow(xh, 5)), [2, 0.5]);
@@ -46,10 +46,10 @@ const NAC = { x: 2.42, y: 0.36, lip: -3.36, tail: 1.86, line: [[-3.3, 0.43], [-3
 const PIPE = { y: NAC.y, start: 1.6, exit: 2.72, r0: 0.374, r1: 0.29 };
 // the fin: tall and round, its foot run forward along the spine; the tailplane goes through it half way up
 const FIN_Y = 0.5, MID = 1.42, TOP = 3.02;
-const finAt = () => tipped(F.finSections(1, [0, FIN_Y], 0, [[-0.3, 3.42, 6.36, 0.07], [0, 3.52, 6.42, 0.07], [0.46, 4.02, 6.5, 0.085], [TOP, 4.82, 6.5, 0.075]]), TOP, { run: 0.62, lead: 0.78, trail: 0.36 });
+const finAt = () => tipped(F.finSections(1, [0, FIN_Y], 0, [[-0.3, 3.2, 6.36, 0.07], [0, 3.34, 6.42, 0.07], [0.46, 3.98, 6.5, 0.085], [TOP, 5.2, 6.62, 0.075]]), TOP, { run: 0.5, lead: 0.6, trail: 0.24 });
 const RUDDER = { a: 1.6, b: 2.38, frac: () => 0.62 }, RUDDER2 = { a: 0.26, b: 1.24, frac: () => 0.64 };
 const STAB_Y = FIN_Y + MID, STAB_X = 2.3;
-const stabAt = sign => F.sections(sign, [[0.02, 4.72, 6.32, STAB_Y, 0.085], [STAB_X, 5.02, 6.12, STAB_Y + 0.05, 0.075]]);
+const stabAt = sign => F.sections(sign, [[0.02, 4.86, 6.4, STAB_Y, 0.085], [STAB_X, 5.34, 6.3, STAB_Y + 0.05, 0.075]]);
 const ELEVATOR = { a: 0.3, b: 2.12, frac: () => 0.62 };
 const BRAKE = { z0: 2.35, z1: 3.35, arc: 30 * DEG };
 const RAILS = [3.55, 4.75], GUNS = [0.38, 0.555], GUN_Z = -5.22;
@@ -103,7 +103,7 @@ export function* steps({ far = false } = {}) {
     yield;
     // ---- the tailplane, through the fin half way up, an elevator on each half and a round plate on its end
     const st = stabAt(s), t = F.wingPanel({ sign: s, at: st, far, spans: [0.02, 1.2, STAB_X], k: 10, cut: ELEVATOR });
-    skin.push(...t.fixed, P.endPlate({ x: s * STAB_X, y: STAB_Y + 0.06, z: 5.62, sign: s, far }));
+    skin.push(...t.fixed, P.endPlate({ x: s * STAB_X, y: STAB_Y + 0.06, z: 5.86, sign: s, far }));
     if (t.moving) { dark.push(...t.dark, ...P.slits(st, ELEVATOR)); F.mover(out, 'elevator' + side, t.moving, t.hinge.origin, t.hinge.axis, { pitch: -22 * DEG, max: 26 * DEG }); }
     if (far) continue;
     // ---- an air-brake door on the flank behind the wing, hinged at its front edge
@@ -119,7 +119,7 @@ export function* steps({ far = false } = {}) {
   // ---- the fin, its rudder in two pieces, above the tailplane and below it
   const FIN = finAt();
   const low = F.fin({ at: FIN, far, single: true, spans: far ? [-0.3, 0.42, MID] : [-0.3, 0, 0.42, 1.0, MID], cut: RUDDER2 });
-  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, TOP - 0.5, ...tipSpans(TOP, 0.62)].sort((a, b) => a - b), wicks: 1, cut: RUDDER });
+  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, TOP - 0.5, ...tipSpans(TOP, 0.5)].sort((a, b) => a - b), wicks: 1, cut: RUDDER });
   skin.push(...low.fixed, ...top.fixed);
   if (!far) {
     dark.push(...low.dark, ...top.dark, ...P.slits(FIN, RUDDER, FIN.normal), ...P.slits(FIN, RUDDER2, FIN.normal));
@@ -136,11 +136,11 @@ export function* steps({ far = false } = {}) {
   }
   yield;
 
-  const can = pane({ hood: CAN, hoops: far ? [] : [-3.08, -2.95, -2.2], bow: 0.055, hoop: 0.03, post: 0.032, solid: 0.014, rail: 0.07, uvSkin: F.uvTop, thrift: true, far });
+  const can = pane({ hood: CAN, hoops: far ? [] : [-3.015, -2.2], bow: 0.055, hoop: 0.05, post: 0.032, solid: 0.014, rail: 0.07, uvSkin: F.uvTop, thrift: true, far });
   yield;
   if (!far) {
     const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
-    skin.push(can.fairing, ...P.greenhouse(CAN, [[-4.456, 0.043, 0.024], [-3.08, 0.033, 0.02], [-2.95, 0.033, 0.02], [-2.2, 0.033, 0.02], [CAN.zE, 0.034, 0.02]], -4.38, -1.66));
+    skin.push(can.fairing, ...P.greenhouse(CAN, [[-4.456, 0.06, 0.024], [-3.015, 0.095, 0.022], [-2.2, 0.052, 0.022], [CAN.zE, 0.05, 0.022]], -4.38, -1.66));
     dark.push(K.pitot([-5.45, wingAt(1)(5.45).le[1], wingAt(1)(5.45).le[2] + 0.02], 0.72), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-2.9, 0), -2.9, -1), K.blade(0, BODY.bottomY(2.2, 0), 2.2, -1));
     out.frame = can.frame;
     out.pilot = K.merge([c.pilot, c2.pilot]);
@@ -162,11 +162,11 @@ export function* steps({ far = false } = {}) {
   const WING = [[0.8, lz(0.8)], [TIP_X - 0.1, lz(TIP_X)], [TIP_X - 0.1, tz(TIP_X)], [4.06, tz(4.06)], [0.8, tz(0.8)]];
   out.anchors.mist = [{ wing: WING, y: wingY(0.8) + 0.2, rise: 0.066 }];          // (vapour lies on the wing, under the nacelles' tops)
   const NAC_AT = P.NAC_SHEET.at;
-  const TAIL = [[3.99, 0.42], [4.77, 3.04], [6.53, 3.04], [6.53, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]], ring = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]);
+  const TAIL = [[3.94, 0.42], [5.17, 3.04], [6.65, 3.04], [6.53, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]], ring = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]);
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
-    STAB: [[0.12, 4.74], [2.26, 5.02], [2.26, 6.12], [0.12, 6.3]], stabHinge: [[0.3, 5.72], [2.12, 5.7]],
-    TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 4.9, y: 0.66, sx: 4.55, sy: 0.2, rx: 5.42, ry: 2.1 },
+    STAB: [[0.12, 4.88], [2.26, 5.34], [2.26, 6.3], [0.12, 6.39]], stabHinge: [[0.3, 5.83], [2.12, 5.92]],
+    TAIL, tailFull: [[3.18, -0.3], [3.32, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 4.9, y: 0.66, sx: 4.55, sy: 0.2, rx: 5.42, ry: 2.1 },
     soot: [NAC_AT(0, 1.8), NAC_AT(0, 1.8).map((v, i) => (i ? v : -v))], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.045, 12),
     finish: 'riveted', radome: JOINT, radomeTone: 'pale',
     zones: [
