@@ -399,7 +399,7 @@ void main() {
     // (and it streams by: a tunnel of threads drawn out eight times their length along the way we fly, uRush the metres flown. One read more, in here alone)
     vec2 aside2 = vec2(dot(rd, uCamRight) / dot(uCamRight, uCamRight), dot(rd, uCamUp) / dot(uCamUp, uCamUp)) * vec2(length(uCamRight), length(uCamUp)); float ahead1 = dot(rd, uCamFwd), off1 = length(aside2);
     float threads = textureLod(uShape, vec3(aside2 / max(off1, 0.03) * 55.0, (min(55.0 * ahead1 / max(off1, 0.03), 900.0) + uRush) * 0.12) * (SHAPE_SCALE * 20.0), 0.0).b;
-    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.04, 0.22, off1) * clamp(1.1 * (threads - 0.70), -0.14, 0.14)); T = max(T, gap);
+    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.09, 0.50, off1) * clamp(1.1 * (threads - 0.70), -0.14, 0.14)); T = max(T, gap);
     S += uSunE * low3b * (within * (0.010 + 0.05 * thin) * hgPhase(mu, 0.72) * (0.35 + 0.65 * max(open, 0.0)));      // (brighter toward the sun, most where it thins)
   }
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)

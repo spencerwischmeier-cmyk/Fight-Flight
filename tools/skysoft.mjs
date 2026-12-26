@@ -2,7 +2,7 @@
 // for word into a small program (tools/skysoft.h knows the GLSL they use) and draws staged views, a few seconds each.
 // No land, no aircraft, no bloom (tools/skyscene.mjs puts these clouds behind the land and the sprites of cloud and rain: `dump`, with `blend`, keeps the clouds' picture for it). Also counts texture reads a pixel, the fairest measure of a pass's cost there is here.
 // usage: node tools/skysoft.mjs '<json array of views>' [another copy of shaders.js, to draw the same with]
-//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6; first: the number of the first, for another throw of the grain), q ('smooth', or a rung of the governor's ladder), t (seconds), still (0 to 1: how much the view holds still, World._still), blend (1: through the game's own blending pass, as after a cut and so many frames; move: [x, y, z] metres the camera goes, and spin: degrees it turns, each of those frames; keep: [3, 8, 15]: those frames too, as out-3.png and so on), inside (0 to 1: start in the nearest cloud at least so thick), cloud (over the preset's), look (over the preset),
+//   a view: { out, sky, pos: [x, y, z], hdg, pitch (degrees), fov, w, h, frames (blended: 6; first: the number of the first, for another throw of the grain), q ('smooth', or a rung of the governor's ladder), t (seconds), still (0 to 1: how much the view holds still, World._still), blend (1: through the game's own blending pass, as after a cut and so many frames; move: [x, y, z] metres the camera goes, and spin: degrees it turns, each of those frames; keep: [3, 8, 15]: those frames too, as out-3.png and so on), inside (0 to 1: start in the nearest cloud at least so thick), rush (metres flown: the threads inside one), cloud (over the preset's), look (over the preset),
 //     turn: { to, k (0 to 1), long (seconds: 40), way (degrees: where the player was heading when it began), start: [x, z] } one sky on its way to another (no rain drawn) }
 import fs from 'node:fs';
 import path from 'node:path';
@@ -138,6 +138,7 @@ for (const v of views) {
     while (r < 30000 && world.cloudAt(c.x, c.y, c.z) < v.inside) { r += 20; a += 0.4; c.x = v.pos[0] + Math.cos(a) * r; c.z = v.pos[2] + Math.sin(a) * r; }
   }
   cam.rotation.set((v.pitch ?? 0) * D, -(v.hdg ?? 0) * D, 0, 'YXZ'); cam.updateProjectionMatrix();
+  world.cloudPass.u.uRush.value = v.rush ?? 0;      // (metres flown, for the threads inside a cloud)
   world.height = h; world.width = 0; world.old = null; world.cloudsOn = false; world.accum = [{}, {}]; world.backdrop = { parent: 1 };
   if (v.q) world.setCost(typeof v.q === 'string' ? QUALITY[v.q] : v.q);
   for (const k in v.moment ?? {}) { MOMENT[k].value.fromArray(v.moment[k]); if (v.near && /uMo[AB]$/.test(k)) for (const c of 'xyz') MOMENT[k].value[c] += cam.position[c]; }      // (`moment`: fires and lightning, src/moment.js: { uMoA: [x, y, z, size], uMoAc: [r, g, b], ... }; `near: 1` counts the places from the camera)
