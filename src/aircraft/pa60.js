@@ -143,7 +143,7 @@ export function* steps({ far = false } = {}) {
     if (fine) { out['blur' + n] = at0(R['blur' + n], HUB[n] + 0.05); out.materials['blur' + n] = 'blur'; }          // (the see-through disc that stands in for the blades once they go too fast to be seen)
   }
   yield;
-  const tail = tailCone({ far }); noz.push(...tail.shell); dark.push(...tail.dark);
+  const tail = tailCone({ far }); skin.push(...tail.skin); noz.push(...tail.shell); dark.push(...tail.dark);
 
   yield;
   const can = pane({ hood: CAN, bow: 0.06, hoop: 0.044, post: 0.034, thrift: true, uvSkin: F.uvTop, far });
@@ -179,6 +179,10 @@ export function* steps({ far = false } = {}) {
       { kind: 'titanium', on: 'both', pts: [[0.44, 3.2], [1.0, 3.2], [1.0, 4.46], [0.44, 4.46]], from: [0.72, 3.8] },
       { kind: 'soot', on: 'both', pts: [[0.4, 3.6], [1.0, 3.6], [1.0, 4.46], [0.4, 4.46]], from: [0.72, 3.75] },
       { kind: 'soot', on: 'bottom', mirror: false, pts: [[0.02, -6.7], [0.5, -6.7], [0.62, -4.9], [-0.04, -4.9]], from: [0.25, -6.7] },
+      // (the drums, unrolled behind the body: a sheet of steel each; the front lap of the tail cone, and what the bearings weep back over the rest of it)
+      { kind: 'steel', on: 'both', mirror: false, pts: [[-0.86, 4.5], [0.86, 4.5], [0.86, 5.435], [-0.86, 5.435]] }, { kind: 'steel', on: 'both', mirror: false, pts: [[-0.86, 5.435], [0.86, 5.435], [0.86, 6.325], [-0.86, 6.325]] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.86, 6.325], [0.86, 6.325], [0.86, 6.561], [-0.86, 6.561]], from: [0, 5.6] },
+      { kind: 'soot', on: 'both', mirror: false, pts: [[-0.86, 6.3], [0.86, 6.3], [0.86, 7.12], [-0.86, 7.12]], from: [0, 6.36] },
       { kind: 'walk', on: 'top', pts: [[1.12, -0.35], [1.95, -0.3], [1.95, 1.2], [1.12, 1.2]] },
     ],
     soot: [[0.66, 3.5], [-0.66, 3.5]], mark: { x: 4.75, z: 0.62, tx: 4.75, tz: 0.7 }, well: CAN.well(-4.98, -3.1, 0.02, 8),

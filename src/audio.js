@@ -55,7 +55,7 @@ export const ENGINES = {
   howl: { loop: 0.92, hz: 820, db: 8, q: 1.6, whine: 0.9, high: 0.9, flutter: [0.16, 31], level: 0.84, light: [[0, 0.9, 1], [0.08, 0.96, 0.8]] },      // two old ones made for speed
   sing: { loop: 1.06, hz: 1500, db: 6, q: 1.1, whine: 2.2, high: 1.15, flutter: [0, 20], level: 0.82, light: [[0, 1.16, 1]] },                          // a single small one: high and thin
   rasp: { loop: 0.98, hz: 1150, db: 6, q: 1.3, whine: 2.4, high: 0.75, flutter: [0.28, 43], level: 1, light: [[0, 0.88, 0.8], [0.24, 1.1, 0.5]] },  // an early turbojet: rough, and it coughs
-  propfan: { loop: 0.86, hz: 300, db: 5, q: 0.9, whine: 0.35, high: 0.7, flutter: [0.2, 13], level: 0.7, light: [[0, 0.8, 0.5]] },                     // two rings of curved blades: what is heard is their hum (_fan), the engine only behind it
+  propfan: { dry: true, loop: 0.86, hz: 300, db: 5, q: 0.9, whine: 0.35, high: 0.7, flutter: [0.2, 13], level: 0.7, light: [[0, 0.8, 0.5]] },                     // two rings of curved blades: what is heard is their hum (_fan), the engine only behind it (dry: nothing burns behind it, so no burner is heard and little of a jet's roar)
   whistle: { loop: 1.1, hz: 2900, db: 9, q: 2.2, whine: 5, high: 1.3, flutter: [0, 20], level: 0.84, light: [[0, 1.24, 0.6], [0.04, 1.3, 0.5]] },     // nozzles that move: the turbine sings over its own roar
 };
 export function characterOf(a, more) {
@@ -445,13 +445,13 @@ export class Sound {
     this.settle = lerp(this.settle ?? 1, boost > 0.5 ? 0.62 : 1, boost > 0.5 ? 0.025 : 0.08);
     const roar = this.settle * (1 - 0.3 * past);
     set(E.roarF.frequency, (260 + 520 * rpm + 420 * boost) * Math.sqrt(V.pitch));
-    set(E.roar.gain, on * (0.35 + 0.75 * rpm) * V.body * roar * (inside ? 0.5 : nose ? 0.6 : 0.8));
+    set(E.roar.gain, on * (this.kind.dry ? 0.4 : 1) * (0.35 + 0.75 * rpm) * V.body * roar * (inside ? 0.5 : nose ? 0.6 : 0.8));
     // the air: a hiss that rises with speed, drops to a moan and swells as the nose is hauled away from the way the
     // jet is going, and tears when the airframe is being wrung (the air brake out in it roars too, the more the faster)
     set(E.rushF.frequency, (800 + 2200 * v) * (1 - 0.45 * slide)); set(E.rushF.Q, 0.45 + 1.6 * slide);
     set(E.rush.gain, (s.started ? 1 : 0.45) * far0.loud * (0.08 + 0.5 * v * v + 0.4 * buffet + 0.9 * slide * v + 0.45 * Math.max(f.low ?? 0, this.chatter.gorgeT > 0 ? 0.8 * v : 0) + 0.5 * (f.brake ?? 0) * v) * (nose ? 1.3 : 1) * (s.dead ? 0.5 : 1));
     set(E.burnF.frequency, (360 + 300 * boost) * V.pitch);
-    set(E.burn.gain, on * boost * spool * 0.26 * V.rough * roar, boost ? 0.09 : 0.03);
+    set(E.burn.gain, on * (this.kind.dry ? 0 : boost) * spool * 0.26 * V.rough * roar, boost ? 0.09 : 0.03);
     const w = (1700 + 2300 * rpm) * V.pitch;
     set(E.o1.frequency, w * far0.bend); set(E.o2.frequency, w * V.beat * far0.bend);
     set(E.whine.gain, on * (inside ? 0.1 * Math.min(V.whine, 2.6) : 0.04 * V.whine) * (0.55 + 0.45 * rpm) * (1 + 1.6 * far0.front));      // (from the seat the prototype's song would be all there is)
@@ -491,7 +491,7 @@ export class Sound {
       this._loop(L.inside, fly * (inside ? 0.8 : 0) * (0.65 + 0.35 * rpm) * lv, rate, t);
       if (C?.far) set(C.far.frequency, far0.dull);
       this._loop(L.outside, fly * away * (inside ? 0 : nose ? 0.4 : 0.8) * (0.45 + 0.55 * rpm) * (1 - 0.35 * past) * lv, rate * far0.bend, t);
-      this._loop(L.burner, fly * away * spool * spool * (inside ? 0.9 : 0.75) * roar * lv, K.loop * clamp(0.98 + 0.04 * spool, 0.92, 1.08) * this.own * far0.bend, t);
+      this._loop(L.burner, (K.dry ? 0 : fly) * away * spool * spool * (inside ? 0.9 : 0.75) * roar * lv, K.loop * clamp(0.98 + 0.04 * spool, 0.92, 1.08) * this.own * far0.bend, t);
       this._loop(L.wind, fly * clamp(v * v, 0, 1) * (inside ? 0.9 : nose ? 1 : 0.55), 0.96 + 0.07 * Math.min(1, v), t);
       // The weather: rain drumming (loudest on the canopy, from the seat), and the storm's wind, swelling with its
       // gusts. And a flying fortress: felt from nine kilometres off, everything up close. (Shot down, the rain goes on.)
@@ -1305,12 +1305,12 @@ export class Sound {
     if (this.clock >= this.lookAt) { this.lookAt = this.clock + 0.33; this._score(s); }
 
     // the afterburner lighting: a thump as the fuel catches, under the rush of it
-    if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && (this.cool.burner ?? 0) <= this.clock) {
+    if (f.boost > 0.5 && this.prevBoost <= 0.5 && !dead && !this.kind.dry && (this.cool.burner ?? 0) <= this.clock) {
       this.cool.burner = this.clock + 2;
       this.play('burner', { gain: 0.9 });
       for (const [after, rate, loud] of this.kind.light) this.play('burnerLight', { gain: loud, rate, delay: after });
     }
-    if (f.boost <= 0.5 && this.prevBoost > 0.5 && !dead && (this.cool.burnerOut ?? 0) <= this.clock) { this.cool.burnerOut = this.clock + 1.2; this._burnerOut(); }
+    if (f.boost <= 0.5 && this.prevBoost > 0.5 && !dead && !this.kind.dry && (this.cool.burnerOut ?? 0) <= this.clock) { this.cool.burnerOut = this.clock + 1.2; this._burnerOut(); }
     this.prevBoost = f.boost;
     // the weapon bay's doors: the clunk as they open into the air, and a smaller one as they shut
     const bay = s.bay ?? f.bay ?? 0;

@@ -15,13 +15,13 @@ export default {
   hook: { z: 4.0, len: 1.6 }, tank: null, // where it is torn: the wings' long skins, the end plate, the shoulder over the engine
   plan: { wing1: [1, 0.6, 0.38], hole: [-0.4, 2.7], panel: [0.36, -0.1], edge: ['flapL', 0.5], wing2: [-1, 0.26, 0.42], door: [-0.24, 4.1], petal: [0, 60], tip: ['elevonR', 0.55] },
   hurt: [
-    {at: [2.602, 0.052, -0.25], n: [-0.031, 1, -0.002], r: 0.3, stage: 1, kind: 'through'},
+    {at: [2.602, 0.068, -0.321], n: [-0.028, 1, -0.001], r: 0.3, stage: 1, kind: 'through'},
     {at: [-0.4, 0.392, 2.7], n: [-0.909, 0.368, -0.197], r: 0.26, stage: 1, kind: 'hole'},
     {at: [0.36, 0.434, -0.1], n: [0.822, 0.57, 0.013], r: 0.42, stage: 2, kind: 'panel'},
-    {at: [-2.487, 0.015, 0.411], n: [0.1, 0.99, 0.099], r: 0.5, stage: 2, kind: 'bite', on: 'flapL'},
+    {at: [-2.487, 0.015, 0.551], n: [0.095, 0.99, 0.105], r: 0.5, stage: 2, kind: 'bite', on: 'flapL'},
     {at: [0.209, 0.393, 6.73], n: [0.514, 0.839, 0.181], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [0, 0.03, 6.85]},
-    {at: [2.221, 1.735, 4.286], n: [0.175, 0.98, 0.099], r: 0.5, stage: 3, kind: 'bite', on: 'elevonR'},
-    {at: [-1.502, 0.015, -0.977], n: [0.049, 0.999, 0.023], r: 0.35, stage: 3, kind: 'through'},
+    {at: [2.221, 1.735, 4.326], n: [0.179, 0.978, 0.104], r: 0.5, stage: 3, kind: 'bite', on: 'elevonR'},
+    {at: [-1.502, 0.035, -0.999], n: [0.046, 0.999, 0.024], r: 0.46, stage: 3, kind: 'through'},
     {at: [-0.24, -0.496, 4.1], n: [-0.316, -0.949, -0.01], r: 0.46, stage: 3, kind: 'door'},
   ],
 };
