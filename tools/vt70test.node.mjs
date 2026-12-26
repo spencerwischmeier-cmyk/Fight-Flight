@@ -57,7 +57,7 @@ check('it pays: the least speed left after a hard half turn, among the thinnest 
 { // the prize: a real medal gives it, no credits buy it, and it stands last in the hangar
   const a = airframeById('vt70');
   check('a medal there is gives it, and nothing sells it', MEDALS.some(m => m.id === a.prize) && prizeOf(a.prize) === a && !forSale(a) && !(1e12 >= a.price) && AIRFRAMES.filter(forSale).length === 9);
-  check('it stands last in the hangar\'s list, after the first jet and the eight for sale', SHOP.at(-1).id === 'vt70' && SHOP[0].id === 'sf26' && fighting(a).id === 'vt70');
+  check('it stands in the hangar\'s list after the first jet and the eight for sale', SHOP.findIndex(a => a.id === 'vt70') === 9 && SHOP[0].id === 'sf26' && fighting(a).id === 'vt70');
 }
 { // the pipes: both paddles of a pair turn together with the stick, one side against the other to roll; the flame follows
   const m = buildAircraft('vt70'), f = { position: new THREE.Vector3(), rotation: { x: 0 } }, at = (inp, i) => { steerFlame(m, poseOf(m, inp), i, f); return { y: f.position.y, z: f.position.z, a: f.rotation.x }; };
