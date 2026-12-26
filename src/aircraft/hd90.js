@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { flatScreen, pane } from './panes.js';
-import { aerial } from './vents.js';
+import { aerial, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
 const gauss = x => Math.exp(-x * x);
@@ -31,7 +31,7 @@ function curve(p) {
 const NOSE_Z = -9.9, TAIL_Z = 8.3, END = 9.1, LIP = 9.22;            // the nose, where the pipes begin, where the skin ends, where the frame ends
 const HX = 3.2, HZ0 = 2.6, HZ1 = 8.7, OUT = 4.2;                      // the tips' hinge line, and how far out they reach
 const CX = 2.1, EZ = 7.2;                                             // outboard of CX the body stops at EZ and the elevons begin
-const wide = z => (z < HZ0 ? HX * Math.pow(Math.max(0.006, (z - NOSE_Z + 0.04) / (HZ0 - NOSE_Z + 0.04)), 0.9) : HX);
+const wide = z => (z < HZ0 ? HX * Math.pow(Math.max(0.003, (z - NOSE_Z + 0.04) / (HZ0 - NOSE_Z + 0.04)), 0.77) : HX);
 const edgeY = curve([[-9.9, -0.56], [-7.5, -0.42], [-5, -0.31], [-2, -0.22], [2.6, -0.14], [9.1, -0.1]]);        // the plane of the edges
 const edgeT = curve([[-9.9, 0.012], [-4, 0.016], [0, 0.026], [2.6, 0.05], [5.5, 0.1], [9.1, 0.15]]);             // half as thick as the edge is
 const backY = curve([[-9.9, -0.535], [-8.8, -0.33], [-7.5, -0.12], [-6, 0.08], [-4.2, 0.33], [-2, 0.56], [0.5, 0.7], [3, 0.74], [5.5, 0.68], [7.5, 0.52], [9.1, 0.26]]);
@@ -40,7 +40,8 @@ const deckY = curve([[6.6, 0.44], [7.6, 0.34], [9.1, 0.16]]);                   
 const topY = (z, x) => {
   const w = wide(z), xh = Math.min(1, Math.abs(x) / w), e = edgeY(z) + edgeT(z), p = Math.pow(1 - xh * xh, 1.5);
   const y = e + (backY(z) - e) * p + (0.085 * ramp(-0.5, 3.5, z) * gauss((Math.abs(x) - 1.02) / 0.5) + 0.1 * ramp(-3.6, -1.2, z) * (1 - ramp(1.5, 7.5, z)) * gauss(x / 0.4)) * p;
-  return lerp(y, deckY(z), ramp(7.2, 9.0, z));
+  const k = ramp(7.2, 8.8, z);
+  return k ? lerp(y, deckY(z) - 0.09 * clamp((Math.abs(x) - 1.9) / 0.2, 0, 1) ** 2, k) : y;
 };
 const bottomY = (z, x) => { const w = wide(z), xh = Math.min(1, Math.abs(x) / w), e = edgeY(z) - edgeT(z), k = 0.05; return e + (keelY(z) - e) * (1 - (Math.sqrt(xh * xh + k * k) - k) / (Math.sqrt(1 + k * k) - k)); };
 const fus = z => ({ w: wide(z), yc: edgeY(z), yt: backY(z), yb: keelY(z) });
@@ -77,8 +78,8 @@ const FIN = { x: 1.62, z0: 5.05, z1: 8.45, tz0: 7.05, tz1: 8.62, high: 1.3, lean
 
 // ---- the cockpit
 const HEAD_Z = -4.25;
-const CAN = flatScreen(K.hood({ topY, z0: -6.15, z1: -0.9, crown: [-4.15, 0.87], wide: [-4.45, 0.45], end: [-3.1, 0.79, 0.38], lean: 34, bend: 0.95, blunt: 0.8, tail: 0.4 }), { bowZ: -4.92, zF: -5.8, low: 0.09, high: 0.36, split: true });
-const HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z];
+const CAN = flatScreen(K.hood({ topY, z0: -6.15, z1: -0.9, crown: [-4.15, 0.79], wide: [-4.45, 0.45], end: [-3.1, 0.72, 0.38], lean: 34, bend: 0.95, blunt: 0.8, tail: 0.4 }), { bowZ: -4.92, zF: -5.8, low: 0.09, high: 0.36, split: true });
+const HEAD = [0, topY(HEAD_Z, 0) + 0.17, HEAD_Z];
 
 const RINGS = [-9.9, -9.84, -9.7, -9.45, -9.1, -8.7, -8.2, -7.7, -7.2, -6.7, -6.2, -5.7, -5.2, -4.7, -4.2, -3.6, -3, -2.4, -1.8, -1.2, -0.6, 0, 0.65, 1.3, 1.95, 2.6, 3.3, 4, 4.7, 5.4, 6, 6.6, 7.2];
 
@@ -96,9 +97,9 @@ export function* steps({ far = false } = {}) {
   for (const s of [1, -1]) {
     // the edge itself: a rounded bead from the nose to the tip's hinge, never a ruled line
     const edge = rings.filter(z => z <= HZ0 + 1e-6);
-    if (!far) skin.push(K.surface(edge.map(z => { const w = wide(z), y = edgeY(z), t = edgeT(z); return [1, 0.6, 0, -0.6, -1].map(k => [s * (w + t * 0.9 * Math.sqrt(1 - k * k)), y + k * t, z]); }), top, [s, 0, 0]));
+    if (!far) dark.push(K.surface(edge.map(z => { const w = wide(z), y = edgeY(z), t = edgeT(z); return [1, 0.6, 0, -0.6, -1].map(k => [s * (w + t * 0.9 * Math.sqrt(1 - k * k)), y + k * t, z]); }), DARK_UV, [s, 0, 0]));
     // the side of the middle part, behind the elevon's hinge, and the step down to the elevon
-    skin.push(K.surface(Array.from({ length: aft + 1 }, (_, i) => { const z = lerp(EZ, END, i / aft); return [1, 0.5, 0].map(k => [s * CX, lerp(floorY(z), topY(z, CX), k), z]); }), (x, y, z) => uvTop(x + s * 0.02, z), [s, 0, 0]));
+    skin.push(K.surface(Array.from({ length: aft + 1 }, (_, i) => { const z = lerp(EZ, END, i / aft); return [1, 0.5, 0].map(k => [s * CX, lerp(bottomY(z, CX) - 0.04, topY(z, CX), k), z]); }), (x, y, z) => uvTop(x + s * 0.02, z), [s, 0, 0]));
   }
   // under the frame: the trunk's floor goes on to the end (the trunk below joins it)
   yield;
@@ -109,7 +110,7 @@ export function* steps({ far = false } = {}) {
       const X = sideX(z), x = clamp(k, -1, 1) * X, j = Math.min(c, n - 1 - c), roof = bottomY(z, X) + 0.02;
       // up the wall: flared into the belly, plain wall, the turn into the floor
       let y = far ? (j === 0 ? roof : floorY(z)) : j === 0 ? roof - 0.02 : j === 1 ? roof - 0.045 : j < 5 ? lerp(roof - 0.09, floorY(z) + 0.13, (j - 2) / 2) : trunkY(z, x);
-      const px = !far && j < 2 && z < EZ ? Math.sign(k) * X * Math.abs(k) : x, back = 1 - ramp(-1.2, 0.9, z);
+      const px = !far && j < 2 ? Math.sign(k) * X * lerp(Math.abs(k), 1, ramp(4.5, 7, z)) : x, back = 1 - ramp(-1.2, 0.9, z);
       const up = clamp((y - floorY(z)) / (roof - floorY(z)), 0, 1);
       if (r === 0) y += 0.012 * (1 - up);
       return [px, j < 2 && !far ? Math.min(y, bottomY(z - SWEPT * up * back, px) - (j ? 0.03 : -0.004)) : y, z - SWEPT * up * back];
@@ -135,18 +136,19 @@ export function* steps({ far = false } = {}) {
   if (far) noz.push(...block(plan(END, LIP, 1, -CX, CX, 1, () => 0.13), plan(END, LIP, 1, -CX, CX, 1, () => -0.9), top, bottom));
   else {
     const uvM = (x, y, z) => [x * 1.1 + 4, clamp(0.62 + (z - TAIL_Z) * 0.38, 0.4, 0.98)], hot = (x, y, z) => [x * 1.1 + 4, 0.97];
-    const box = (a, b, c, d, z) => [[a, c, z], [b, c, z], [b, d, z], [a, d, z], [a, c, z]], T = deckY(END) - 0.004, B = floorY(END) + 0.004, wall = (r, uv, e) => r[0].slice(1).map((_, i) => K.surface(r.map(q => [q[i], q[i + 1]]), uv, e(i)));
+    // (the frame is cut off at a slant: its floor stands a foot further back than its roof)
+    const T = deckY(END) - 0.004, B = floorY(END) + 0.004, slant = y => 0.3 * (T - y) / (T - B), box = (a, b, c, d, z, k = 1) => [[a, c], [b, c], [b, d], [a, d], [a, c]].map(([x, y]) => [x, y, z + k * slant(y)]), wall = (r, uv, e) => r[0].slice(1).map((_, i) => K.surface(r.map(q => [q[i], q[i + 1]]), uv, e(i)));
     const outs = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]], o = i => outs[(i + 3) % 4];
-    noz.push(...wall([box(-CX, CX, B, T, END - 0.02), box(-CX - 0.012, CX + 0.012, B - 0.012, T + 0.012, END + 0.004), box(-CX, CX, B + 0.012, T - 0.012, LIP)], uvM, o));
+    noz.push(...wall([box(-CX, CX, B, T, END - 0.02, 0), box(-CX - 0.012, CX + 0.012, B - 0.012, T + 0.012, END + 0.004, 0), box(-CX + 0.045, CX - 0.045, B + 0.035, T - 0.03, LIP)], uvM, o));
     for (const s of [1, -1]) {
       const x0 = s * PIPE_X - HALF, x1 = s * PIPE_X + HALF, y0 = PIPE_Y - TALL, y1 = PIPE_Y + TALL, inw = i => o(i).map(v => -v);
       // the rim's flat face, from the frame's edge in to the pipe's mouth
       const X0 = s > 0 ? 0 : -CX, X1 = s > 0 ? CX : 0;
-      noz.push(...wall([box(X0, X1, B + 0.012, T - 0.012, LIP), box(x0, x1, y0, y1, LIP - 0.03)], hot, () => [0, 0, 1]));
-      bores.push(...wall([box(x0, x1, y0, y1, LIP - 0.03), box(x0 - 0.02, x1 + 0.02, y0 - 0.05, y1 + 0.02, 8.3), box(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, 7.4), box(x0, x1, y0, y1, DEEP)], (x, y, z) => [x * 1.4 + y, clamp((LIP - z) / 3, 0, 1)], inw));
+      noz.push(...wall([box(X0 && X0 + 0.045, X1 && X1 - 0.045, B + 0.035, T - 0.03, LIP), box(x0, x1, y0, y1, LIP - 0.03)], hot, () => [0, 0, 1]));
+      bores.push(...wall([box(x0, x1, y0, y1, LIP - 0.03), box(x0 - 0.02, x1 + 0.02, y0 - 0.05, y1 + 0.02, 8.3, 0), box(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, 7.4, 0), box(x0, x1, y0, y1, DEEP, 0)], (x, y, z) => [x * 1.4 + y, clamp((LIP - z) / 3, 0, 1)], inw));
       const disc = new THREE.PlaneGeometry(2 * HALF, 2 * TALL); disc.translate(s * PIPE_X, PIPE_Y, DEEP + 0.01); discs.push(disc);
       // two vanes: thin at the back, rounded in front; behind them the flame holder's bars
-      for (const k of [-1, 1]) { const x = s * PIPE_X + k * HALF / 3, v = (w, z) => [[x - w, y0, z], [x - w, y1, z]], u = (w, z) => [[x + w, y0, z], [x + w, y1, z]];
+      for (const k of [-1, 1]) { const x = s * PIPE_X + k * HALF / 3, v = (w, z, q = -1) => [[x + q * w, y0, z + (z > 8.6 ? slant(y0) : 0)], [x + q * w, y1, z + (z > 8.6 ? slant(y1) : 0)]], u = (w, z) => v(w, z, 1);
         for (const [f, e] of [[v, -1], [u, 1]]) noz.push(K.surface([f(0.004, TAIL_Z + 0.02), f(0.04, TAIL_Z + 0.12), f(0.034, LIP - 0.2), f(0.012, LIP - 0.045)], uvM, [e, 0, 0]));
         noz.push(K.surface([v(0.012, LIP - 0.045), u(0.012, LIP - 0.045)], hot, [0, 0, 1])); }
       for (const k of [-0.5, 0.5]) dark.push(K.surface([[x0, x1].map(x => [x, PIPE_Y + k * TALL - 0.03, 6.8]), [x0, x1].map(x => [x, PIPE_Y + k * TALL + 0.03, 6.8])], DARK_UV, [0, 0, 1]));
@@ -154,8 +156,8 @@ export function* steps({ far = false } = {}) {
       yield;
     }
     // the frame's lower lip: one flap as wide as both pipes, for pitch; in full burner it opens a little
-    const fy = B - 0.004, fl = (z, x) => fy + 0.012 - (z - LIP) * 0.02;
-    mover('bodyFlap', block(plan(LIP - 0.06, 9.6, 4, -1.98, 1.98, 6, fl), plan(LIP - 0.06, 9.6, 4, -1.98, 1.98, 6, (z, x) => fl(z, x) - lerp(0.06, 0.022, (z - LIP) / 0.4)), top, bottom, { in: top }), [0, fy - 0.02, LIP - 0.06], [1, 0, 0], { pitch: -14 * DEG, thrust: 5 * DEG, max: 20 * DEG });
+    const fy = B - 0.02, fl = (z, x) => fy + 0.012 - (z - LIP) * 0.02;
+    mover('bodyFlap', block(plan(LIP + 0.1, 9.6, 3, -2.0, 2.0, 6, fl), plan(LIP + 0.1, 9.6, 3, -2.0, 2.0, 6, (z, x) => fl(z, x) - lerp(0.075, 0.02, (z - LIP - 0.1) / 0.28)), top, bottom, { in: top }), [0, fy - 0.02, LIP + 0.1], [1, 0, 0], { pitch: -14 * DEG, thrust: 5 * DEG, max: 20 * DEG });
   }
   yield;
 
@@ -173,12 +175,12 @@ export function* steps({ far = false } = {}) {
       // its hinge: a barrel in links along the body's side, that the blade turns round
       const N = plain ? 1 : 9;
       for (let i = 0; i < N; i++) { const z0 = lerp(HZ0 + 0.02, HZ1, i / N) + 0.012, z1 = lerp(HZ0 + 0.02, HZ1, (i + 1) / N) - 0.012, ring = (z, k) => Array.from({ length: 9 }, (_, j) => { const q = Math.PI * 2 * j / 8, r = (edgeT(z) + 0.007) * k; return [s * HX + Math.cos(q) * r, hy(z) + Math.sin(q) * r, z]; });
-        skin.push(K.surface([ring(z0, 0.86), ring(z0 + 0.012, 1), ring(z1 - 0.012, 1), ring(z1, 0.86)], (x, y, z) => uvTop(s * (HX - 0.03), z), null, [s * HX, hy((z0 + z1) / 2), (z0 + z1) / 2])); }
+        skin.push(K.surface([ring(z0, 0.86), ring(z0 + 0.012, 1), ring(z1 - 0.012, 1), ring(z1, 0.86), ...(i === N - 1 ? [ring(z1 + 0.004, 0.02)] : [])], (x, y, z) => uvTop(s * (HX - 0.03), z), null, [s * HX, hy((z0 + z1) / 2), (z0 + z1) / 2])); }
     }
     yield;
 
     // ---- the elevon: as thick as the body where it hinges, its front rolled round the hinge, a blunt edge behind
-    const xa = s * (CX + 0.02), xb = s * (HX - 0.17), J = far ? 1 : 5, back = far ? HZ1 : 8.78, hz = EZ + 0.24;
+    const xa = s * (CX + 0.02), xb = s * (HX - 0.17), J = far ? 1 : 5, back = far ? HZ1 : 8.78, hz = EZ + 0.03;
     const mid = x => (topY(EZ, x) + bottomY(EZ, x)) / 2, half = x => (topY(EZ, x) - bottomY(EZ, x)) / 2, teY = edgeY(back) - 0.03;
     const face = (up, x) => { const m = mid(x), h = half(x), row = [];
       if (!far) for (const q of [0, 22, 45, 68]) row.push([x, m + up * Math.sin(q * DEG) * h * 0.985, hz - Math.cos(q * DEG) * 0.215]);
@@ -191,8 +193,10 @@ export function* steps({ far = false } = {}) {
       mover('elevon' + side, ele, [xa, mid(xa), hz], [xb - xa, mid(xb) - mid(xa), 0].map(v => v * s), { pitch: -17 * DEG, roll: -14 * DEG * s, flap: 7 * DEG, max: 30 * DEG });
       // the body's end behind which it turns: hollow and dark, with a lip of skin over it
       const wallAt = (z, q) => xs.map(x => [x, mid(x) + q * half(x) * 0.97, z]);
-      dark.push(K.surface([wallAt(EZ + 0.012, 1), wallAt(EZ - 0.12, 0.6), wallAt(EZ - 0.12, -0.6), wallAt(EZ + 0.012, -1)], DARK_UV, [0, 0, 1]));
-      skin.push(K.surface([topY, bottomY].map(f => [xb, s * HX].map(x => [x, f(EZ, x), EZ])), top, [0, 0, 1]));
+      dark.push(K.surface([wallAt(EZ + 0.012, 1), wallAt(EZ - 0.26, 0.9), wallAt(EZ - 0.26, -0.9), wallAt(EZ + 0.012, -1)], DARK_UV, [0, 0, 1]));
+      // the beam that carries the tip's hinge on past the elevon
+      const beam = up => [EZ - 0.02, 7.7, 8.3, HZ1].map(z => [xb + s * 0.012, s * HX].map(x => { const q = (z - EZ) / (HZ1 - EZ); return [x, lerp(up > 0 ? topY(EZ, x) : bottomY(EZ, x), edgeY(z) + up * edgeT(z), clamp(q, 0, 1)), z]; }));
+      skin.push(...block(beam(1), beam(-1), top, bottom, { in: top, fore: null }));
       for (const x of [2.4, 2.75]) { const f = (z, y) => bottomY(Math.min(z, EZ), s * x); skin.push(K.fairing({ x: s * x, z0: 5.9, z1: 7.35, rx: 0.045, ry: 0.07, skinY: f, up: -1, uv: uvBottom, n: 5, rows: 6 })); }
     }
     yield;
@@ -204,6 +208,7 @@ export function* steps({ far = false } = {}) {
     if (fin.moving) { out['rudder' + side] = fin.moving; hinges['rudder' + side] = fin.hinge; dark.push(...fin.dark); const a = fin.hinge.axis; if (a.y < 0) a.negate(); drives['rudder' + side] = { yaw: 24 * DEG, max: 26 * DEG }; }
     yield;
     if (far) continue;
+    skin.push(...K.fillet({ body: BODY, at, normal: [s * cs, -sn, 0], from: 0.02, r: 0.16, out: 0.18, to: 0.27, K: plain ? 6 : 12, M: 3, uvUp: top, uvDown: top }));
 
     // ---- the air brake: a petal on the back either side of the spine
     { const [x0, x1] = s > 0 ? [0.42, 1.2] : [-1.2, -0.42], b = K.airbrake({ x0, x1, z0: 2.7, z1: 4.35, skinY: topY, up: 1, uv: uvTop }); out['brake' + side] = b.moving; hinges['brake' + side] = b.hinge; dark.push(b.well); drives['brake' + side] = { brake: 52 * DEG, max: 55 * DEG }; }
@@ -215,23 +220,43 @@ export function* steps({ far = false } = {}) {
     const laps = plain ? 3 : 10, zz = i => lerp(-8.75, HZ0 - 0.02, (i / laps) ** 0.9);
     for (let i = 0; i < laps; i++) {
       const a = zz(i) + 0.008, b = zz(i + 1) - 0.008, n = plain ? 1 : 3, band = z => 0.1 + 0.1 * ramp(-9, -3, z);
-      for (const up of [1, -1]) dark.push(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = lerp(a, b, r / n), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.5, 1].map(k => { const x = w - band(z) * k, e = k === 0 ? edgeT(z) * 0.9 : 0; return [s * (x + e), (k === 0 ? edgeY(z) + up * 0.003 : f(z, x) + up * 0.006), z]; }); }), DARK_UV, [0, up, 0]));
+      for (const up of [1, -1]) dark.push(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = lerp(a, b, r / n), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.5, 1].map(k => { const x = w - band(z) * k; return [s * x, f(z, x) + up * (k === 1 ? 0.001 : 0.007), z]; }); }), DARK_UV, [0, up, 0]));
     }
     // lamps: a strip on the body's side ahead of the wing, and one on the tip that turns down with it
     lights.push(K.strip([[2.05, -0.6], [2.17, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [[2.12, -0.6], [2.24, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [0, 1, 0]));
     yield;
   }
 
+  // ---- the hot end's roof: long beads pressed into the plates over the pipes, so that they can swell without buckling
+  if (!far && !plain) for (const s of [1, -1]) {
+    for (let i = 0; i < 7; i++) {
+      const x = s * (0.16 + i * 0.205), z0 = 6.35 + 0.05 * Math.abs(i - 3), z1 = 8.72, zs = [z0, z0 + 0.09, 6.9, 7.4, 7.9, 8.3, z1 - 0.09, z1], E = zs.length - 1;
+      skin.push(K.surface(zs.map((z, r) => [-0.05, -0.022, 0.022, 0.05].map((d, c) => [x + d, topY(z, x + d) + (r % E && c % 3 ? 0.016 : -0.002), z])), top, [0, 1, 0]));
+    }
+    yield;
+    // slats that let the air of the pipes' jacket out, and straps over the joints across the back
+    dark.push(...vents({ x0: s > 0 ? 1.42 : -1.95, x1: s > 0 ? 1.95 : -1.42, z: 3.2, n: 7, gap: 0.13, deep: 0.05, rake: -s * 0.16, skinY: topY }));
+    for (const [z, a, b] of [[6.12, 0.1, 1.5], [1.75, 0.55, 2.4], [-1.55, 0.5, 1.75]]) skin.push(K.surface([-0.045, -0.035, 0.035, 0.045].map((d, r) => Array.from({ length: 7 }, (_, c) => { const x = s * lerp(a, b, c / 6), q = z + d + 0.12 * c / 6; return [x, topY(q, x) + (r % 3 && c % 6 ? 0.01 : -0.002), q]; })), top, [0, 1, 0]));
+    yield;
+  }
+
   // ---- the nose: a cap of the same carbon, its edge cut like a saw's
   if (!far) {
-    const cap = [-9.9, -9.8, -9.6, -9.3, -8.95], N = 12;
-    for (const up of [1, -1]) dark.push(K.surface(cap.map((z, r) => Array.from({ length: N + 1 }, (_, c) => { const t = 2 * c / N - 1, zz = z + (r === cap.length - 1 ? 0.16 * (c % 2) : 0), x = t * wide(zz); return [x * 1.02, (up > 0 ? topY : bottomY)(zz, x) + up * 0.006, zz]; })), DARK_UV, [0, up, 0]));
+    const cap = [-9.9, -9.8, -9.6, -9.3, -8.95], N = 16;
+    for (const up of [1, -1]) dark.push(K.surface(cap.map((z, r) => Array.from({ length: N + 1 }, (_, c) => { const t = 2 * c / N - 1, zz = z + (r === cap.length - 1 ? 0.1 * (c % 2) : 0), x = t * wide(zz); return [x * 1.02, (up > 0 ? topY : bottomY)(zz, x) + up * 0.006, zz]; })), DARK_UV, [0, up, 0]));
   }
   yield;
   const can = pane({ hood: CAN, bow: 0.04, slant: 0.3, uvSkin: uvTop, far });
   yield;
   const c = K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
+  // behind the two panes the hood is a lid of the body's own skin: glass that size would not last a minute at this speed
+  if (!far) {
+    const A = plain ? 8 : 16, zs = plain ? [-4.84, -4.1, -3.13] : [-4.84, -4.6, -4.3, -4, -3.7, -3.4, -3.13], zEnd = (z, a) => z - 0.27 * Math.sin(a) * ramp(-4, -3.13, z);
+    const lidRow = (z, l) => Array.from({ length: A + 1 }, (_, c) => { const a = Math.PI * c / A, q = zEnd(z, a), p = CAN.point(q, a), n = CAN.normal(q, a, p), m = Math.hypot(n[0], n[1]) || 1, e = c === 0 || c === A ? -0.004 : l; return [p[0] + n[0] / m * e, p[1] + n[1] / m * e, q]; });
+    skin.push(K.surface([lidRow(-4.848, -0.002), ...zs.map(z => lidRow(z, 0.014)), lidRow(-3.122, -0.002)], (x, y, z) => { const w = CAN.at(z).w; return uvTop((x < 0 ? -1 : 1) * (w + 0.14 + 0.12 * (1 - Math.min(1, Math.abs(x) / w))), z); }, [0, 1, 0]));
+    for (const s of [1, -1]) dark.push(K.surface([-4.7, -4.3, -3.9, -3.55].map(z => [0.62, 0.6].map(k => { const p = CAN.point(z, Math.PI / 2 + s * k), n = CAN.normal(z, Math.PI / 2 + s * k, p); return [p[0] + n[0] * 0.019, p[1] + n[1] * 0.019, z]; })), DARK_UV, [0, 1, 0]));      // (the two seams it opens along)
+  }
   if (!far) {
     // the visor: a plate ahead of the panes that lies in the back when it is slow and lifts its rear edge when it is fast
     const v = K.airbrake({ x0: -0.36, x1: 0.36, z0: -7.0, z1: -6.12, skinY: topY, up: 1, thick: 0.02, uv: uvTop, nx: 4, nz: 5 });
