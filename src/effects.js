@@ -88,7 +88,7 @@ export class Sprites {
           vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0;
           vCol = aCol; vHow = vec4(aMisc.z, dist, fract(aMisc.x * 0.37), 1.0);
           // (the sea is painted: what would hang below it fades out at the water)
-          float high = aPos.y + dot(viewMatrix[1].xyz, vec3(off, 0.0)); if (kind > 0.5) vHow.w = smoothstep(-0.05, 0.30, high / aPos.w);
+          float high = aPos.y + dot(viewMatrix[1].xyz, vec3(off, 0.0)); vHow.w = high / aPos.w;
           vLeft = airLeft(uHazeB * dist * airShare(cameraPosition.y, aPos.y), dist);
           gl_Position = projectionMatrix * mv;
         }`,
@@ -99,7 +99,7 @@ export class Sprites {
         void main() {
           float r = length(vUv);
           if (r > 1.0) discard;
-          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * exp(-r * r * 5.0) * (1.0 - r * r) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)); return; }
+          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)); return; }
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07;
           vec4 t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
@@ -109,15 +109,15 @@ export class Sprites {
             glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.2, 3.2)) * 1.25; a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5));
           } else {
             // the less there is of it, the more of it is holes: it goes in rags, and not all at once like a slide
-            float gone = 1.0 - vCol.a, field = t.a * (0.62 + 0.75 * n.y); a = smoothstep(gone * 0.74, gone * 0.74 + (vCell.z < 1.5 ? 0.34 : 0.62), field) * (0.35 + 0.65 * vCol.a) * vHow.w;
+            float gone = 1.0 - vCol.a, field = t.a * mix(1.0, 0.40 + 0.95 * n.y * (0.55 + 0.9 * m), min(1.0, gone * 1.5)), edge = gone * 0.52; a = smoothstep(edge, edge + (vCell.z < 1.5 ? 0.36 + 0.5 * gone : 0.75), field) * (0.4 + 0.6 * vCol.a) * smoothstep(-0.05, 0.30, vHow.w);
             if (a < 0.004 && vCol.r < 0.01) discard;          // (nothing to see, and the cloud need not be asked)
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim
-            float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * 1.1 * a * (1.0 - t.a * 0.92) * (1.0 - 0.6 * a), sky = m * 1.35 + 0.42 * dot(lean, vUp);
-            col = vHow.x * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m));
+            float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * 2.6 * (1.0 - t.a * 0.95) * (1.0 - 0.6 * a), sky = m * 1.35 + 0.42 * dot(lean, vUp);
+            col = vHow.x * (0.62 + 0.38 * smoothstep(0.1, 0.6, vHow.x)) * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m));
             if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
-              float k = clamp(vCol.r / 15.0, 0.0, 1.0), open = 1.0 - smoothstep(0.14, 0.52, m), T = clamp(k * 1.45 + (open - 0.55) * (1.25 - 0.55 * k) + (n.x - 0.5) * 0.55 - 0.30, 0.0, 1.15);
-              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.5, 3.6)) * 1.35 * smoothstep(0.05, 0.6, t.a) * vHow.w; a = max(a, min(1.0, glow.r * 0.45));
+              float k = clamp(vCol.r / 15.0, 0.0, 1.0), open = 1.0 - smoothstep(0.14, 0.52, m), T = clamp(k * 1.05 + (open - 0.5) * 0.95 + (n.x - 0.5) * 0.6 + 0.10 * min(1.0, k * 6.0) - 0.12, 0.0, 1.12);
+              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.5, 3.6)) * 1.35 * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45));
             }
           }
           gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + glow * vLeft, a) * (1.0 - cloudInFront(vHow.y));          // (fire hides what is behind it: a red rim over blue sky came out pink)
@@ -193,18 +193,27 @@ export class Ribbons {
       fragmentShader: /* glsl */`
         uniform sampler2D uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist; varying vec3 vLeft;
         ${FAR_PARS}
+        // The rope in that row, as long as it is wide however it is seen: end-on, up one's own missile's trail, its bulges were pressed flat into feathers, so there
+        // they are drawn longer by powers of two, one going over into the next
+        vec4 rope(float at, float row, vec2 gx, vec2 gy, float much) {
+          float L = floor(much), f = smoothstep(0.25, 0.75, much - L), k = exp2(-L); vec2 p = vec2(at * k, row);
+          vec4 t = f < 1.0 ? textureGrad(uPuffs, p, gx * vec2(k, 1.0), gy * vec2(k, 1.0)) : vec4(0.0);
+          if (f > 0.0) t = mix(t, textureGrad(uPuffs, vec2(p.x * 0.5 + 0.31 * L, row), gx * vec2(k * 0.5, 1.0), gy * vec2(k * 0.5, 1.0)), f);
+          return t;
+        }
         void main() {
           if (vMisc.y < 0.003) discard;
           // two ropes of smoke out of the picture (src/smoke-picture.js): fresh, and what it has become when it is old. How far along: in lengths of the picture
           float u = vMisc.x * 2.0 - 1.0, v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), px = fwidth(u);
-          vec4 t = mix(texture2D(uPuffs, vec2(vMisc.z, 0.75 + v * 0.125)), texture2D(uPuffs, vec2(vMisc.z * 0.71 + 0.37, 0.875 + v * 0.125)), old);
+          vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(log2(max(length(vec2(dx.x, dy.x)) / max(length(vec2(dx.y, dy.y)), 1e-6), 1.0)), 0.0, 5.0);
+          vec4 t = vec4(0.0); if (old < 0.99) t = rope(vMisc.z, 0.75 + v * 0.125, dx, dy, much); if (old > 0.01) t = mix(t, rope(vMisc.z * 0.71 + 0.37, 0.875 + v * 0.125, dx * vec2(0.71, 1.0), dy * vec2(0.71, 1.0), much), old);
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
-          float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5, a = vMisc.y * smoothstep(gone, gone + 0.55, t.a);
+          float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5, a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
           // lit as the round thing it stands for, bulge by bulge; and with the sun behind it the thin edges shine
           vec2 lean = (t.rg - 0.50196) * 2.0; float back = max(-vAge.z, 0.0);
-          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * vAge.z * t.a, 0.0) + back * back * 1.1 * (1.0 - t.a * 0.9);
-          vec3 col = vMisc.w * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15);
+          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * vAge.z * t.a, 0.0) + back * back * 1.8 * (1.0 - t.a * 0.95);
+          vec3 col = vMisc.w * (0.62 + 0.38 * smoothstep(0.1, 0.6, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15);
           gl_FragColor = vec4(mix(uHaze, col, vLeft), a * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,

@@ -521,8 +521,8 @@ export class Ends {
     const w = big(e), end = e.end, k = 0.8 + 0.2 * Math.sin(now * 29 + e.orbit), flick = Math.floor(now * 17) * 0.61 + e.orbit, out = end === 'skip' && e.endN >= 10 ? Math.max(0, 1 - (e.endN >= 20 ? 0.4 + e.endT / 6 : 0.4)) : 1;
     if (out <= 0) return;
     this.burnsAt(e, _a);
-    S.add(_a, Math.max((end === 'dive' ? 5 : 3.8) * w * k, d * 0.002), 13 * out, 5 * out, 0.8 * out, 0.6, 1 + (now * 0.8 + e.orbit) % 0.95, 2, 0.1);
-    if (end === 'dive' || !end) S.add(e.pos, 4.4 * w * k, 9, 3.2, 0.4, 0.6, 2 + (now * 0.7 + e.orbit) % 0.95, 2, 0.1);
+    S.add(_a, Math.max((end === 'dive' ? 5 : 3.8) * w * k, d * 0.002), 9 * out, 3.6 * out, 0.6 * out, 0.7, 1 + (now * 0.8 + e.orbit) % 0.95, 2, 0.1);
+    if (end === 'dive' || !end) S.add(e.pos, 4.4 * w * k, 7, 2.5, 0.35, 0.7, 2 + (now * 0.7 + e.orbit) % 0.95, 2, 0.1);
     if (d < 4500) {          // the flame drawn out behind it: longer the faster it goes
       // (two long tongues, where five round puffs were: hot at the root, dull and sooty at the end. Red never without its yellow: that came out pink.)
       const l = -Math.min(1, e.speed / 200) * w / (e.vel.length() || 1), beat = Math.sin(now * 37 + e.orbit);
@@ -540,7 +540,7 @@ export class Ends {
         if (!p.alive || !p.loose || !p.fire) continue;
         _a.copy(h.shape.hot[i]).sub(h.shape.mids[i]).applyQuaternion(p.quat).add(p.pos);
         const d = _a.distanceTo(cam), f = Math.max(0.45, 1 - p.age / 16), l = -h.w / (p.vel.length() || 1);
-        S.add(_a, Math.max((2.8 + 0.5 * Math.sin(now * 31 + p.seed)) * h.w, d * 0.0015), 13 * f, 5 * f, 0.7 * f, 0.55, Math.floor(p.seed) + (now * 1.1 + p.seed) % 0.95, 2, 0.1);
+        S.add(_a, Math.max((2.8 + 0.5 * Math.sin(now * 31 + p.seed)) * h.w, d * 0.0015), 9 * f, 3.6 * f, 0.5 * f, 0.65, Math.floor(p.seed) + (now * 1.1 + p.seed) % 0.95, 2, 0.1);
         if (d < 4000) { _a.addScaledVector(p.vel, l * 3.4); S.add(_a, (2.3 + 0.4 * Math.sin(now * 37 + p.seed)) * h.w, 8 * f, 2.7 * f, 0.3 * f, 0.6, p.seed + Math.floor(now * 16) * 0.61 + 1, 1, 0.1); S.streak(p.vel.x * l * 3, p.vel.y * l * 3, p.vel.z * l * 3); }
       }
     }

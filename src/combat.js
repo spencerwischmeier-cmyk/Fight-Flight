@@ -2498,11 +2498,11 @@ export class Combat {
     this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k);
     this._spawn('glare', pos, 0, 0, 0, 0.3, 60 * k, 95 * k);
     for (let i = 0, n = Math.round(6 * some); i < n; i++) {          // (six lumps where there were seven round puffs: each is a whole cloud of bulges now)
-      const p = this._spawn('boil', pos, rnd(34), rnd(26) + 13, rnd(34), 1.7 + Math.random() * 1.2, 7 * k, (19 + Math.random() * 9) * k);
-      if (p) p.pos.add(_x.set(rnd(7 * k), rnd(7 * k), rnd(7 * k)));
+      const p = this._spawn('boil', pos, rnd(46), rnd(34) + 13, rnd(46), 1.7 + Math.random() * 1.2, 6 * k, (i % 3 ? 11 + Math.random() * 9 : 24 + Math.random() * 6) * k);
+      if (p) p.pos.add(_x.set(rnd(9 * k), rnd(9 * k), rnd(9 * k)));
     }
     for (let i = 0, n = Math.round(5 * some * soot); i < n; i++) {
-      const p = this._spawn('soot', pos, rnd(17), rnd(12) + 9, rnd(17), i < 2 && !few ? 13 + Math.random() * 6 : 4.6 + Math.random() * 3, 9 * k, (30 + Math.random() * 12) * k);          // (two of them hang there after the rest has gone, thinner and thinner)
+      const p = this._spawn('soot', pos, rnd(30), rnd(22) + 9, rnd(30), i < 2 && !few ? 13 + Math.random() * 6 : 4.6 + Math.random() * 3, 9 * k, (i % 2 ? 19 + Math.random() * 9 : 32 + Math.random() * 10) * k);          // (two of them hang there after the rest has gone, thinner and thinner)
       if (p) p.pos.add(_x.set(rnd(10 * k), rnd(10 * k), rnd(10 * k)));
     }
     for (let i = 0, n = Math.round(13 * some); i < n; i++) {          // (some fast and brief, some slower and longer)
@@ -2524,10 +2524,10 @@ export class Combat {
     const far = pos.distanceToSquared(this.player.pos) > 49e6, n = far ? 6 : 11, turn = Math.random() * 6;
     for (let i = 0; i < n; i++) {
       const a = turn + i / n * Math.PI * 2, v = (62 + Math.random() * 30) * Math.sqrt(k);
-      this._spawn(sea ? 'foam' : 'dust', pos, Math.cos(a) * v, 3 + Math.random() * 4, Math.sin(a) * v, sea ? 1.9 + Math.random() * 0.6 : 3.4 + Math.random() * 1.6, 8 * k, (sea ? 20 : 32) * k);
+      this._spawn(sea ? 'foam' : 'dust', pos, Math.cos(a) * v * (sea ? 0.55 + 0.5 * Math.random() : 1), 3 + Math.random() * 4, Math.sin(a) * v * (sea ? 0.55 + 0.5 * Math.random() : 1), sea ? 2.1 + Math.random() * 1.2 : 3.4 + Math.random() * 1.6, 8 * k, (sea ? 24 + Math.random() * 12 : 32) * k);
     }
     for (let i = 0, c = far ? 3 : 5; i < c; i++) {
-      if (sea) this._spawn('spout', pos, rnd(9), (34 + i * 13) * Math.sqrt(k), rnd(9), 2.3 + i * 0.3, 9 * k, (22 - i * 2.4) * k);
+      if (sea) this._spawn('spout', pos, rnd(11), (30 + i * 11) * Math.sqrt(k), rnd(11), 2.3 + i * 0.35, 11 * k, (33 - i * 3.2) * k);
       else this._spawn('soot', pos, rnd(8), (36 + i * 32) * Math.sqrt(k), rnd(8), 5 + Math.random() * 2.5, 9 * k, (24 + i * 5) * k);
     }
     if (!far && !sea) for (let i = 0; i < 8; i++) { const a = Math.random() * 6.3, v = 25 + Math.random() * 45; this._spawn('clod', pos, Math.cos(a) * v, 35 + Math.random() * 50, Math.sin(a) * v, 1.6 + Math.random(), 1.6 * k, 1 * k); }
@@ -2727,24 +2727,24 @@ export class Combat {
       else if (p.kind === 'smoke') { sm = 0.7 * Math.min(1, t * 5) * Math.pow(1 - t, 1.1); sh = 0.36; rag = 2; }
       else if (p.kind === 'flak') { sm = 0.95 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9); sh = 0.1; rag = 2; const h = Math.max(0, 1 - p.age * 5); r = 13 * h; g = 5.5 * h; b = 1.2 * h; }
       else if (p.kind === 'boil') {
-        // hot for the first two fifths, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
-        const h = Math.pow(Math.max(0, 1 - t / 0.42), 1.6), ember = Math.max(0, 1 - t / 0.75) * 0.5;
-        r = 15 * h + 1.1 * ember; g = 4.4 * h * h + 3.1 * h + 0.42 * ember; b = 1.7 * h * h * h; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.085 + 0.06 * t; rag = 2;
+        // hot for the first half, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
+        const h = Math.pow(Math.max(0, 1 - t / 0.56), 1.25), ember = Math.max(0, 1 - t / 0.8) * 0.7;
+        r = 15 * h + 1.1 * ember; g = 4.4 * h * h + 3.1 * h + 0.42 * ember; b = 1.7 * h * h * h; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.08 + 0.05 * t; rag = 2;
       }
       else if (p.kind === 'soot') {          // (lit from inside while the fire beside it burns)
         const h = Math.max(0, 1 - p.age * 1.4); r = 5 * h * h; g = 1.7 * h * h; b = 0.3 * h * h;
         sm = (p.life > 10 ? 0.86 * Math.pow(1 - t, 1.5) : 0.95 * Math.pow(1 - t, 0.85)) * Math.min(1, p.age * 2.2); sd = turned(p.seed, p.age * 0.016); sh = 0.085 + 0.13 * Math.min(1, p.age / 9); rag = 2;
       }
-      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; w = size * 0.7; r = 5 * k; g = 2.4 * k; b = 0.75 * k; rag = 0; }
+      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; r = 7 * k; g = 3.3 * k; b = 1.0 * k; rag = 0; sh = 2; }          // (sh 2: a light that falls off from its middle, not a disc)
       else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + now * 1.7; rag = 0.6; sh = 0.14; }
       else if (p.kind === 'bit') {
         const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0024);          // (only the middle of a glow is bright: this is about a pixel)
-        r = 40 * k; g = 19 * k; b = 4.5 * k; rag = 0;
+        r = 30 * k; g = 12.5 * k * (1 - 0.4 * t); b = 2.6 * k * (1 - t); rag = 0;          // (white-hot, then orange)
       }
       else if (p.kind === 'glint') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0013); r = 44 * k; g = 27 * k * (1 - 0.3 * t); b = 10 * k * (1 - t); rag = 0; }
       else if (p.kind === 'dust') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); sd = turned(p.seed, p.age * 0.03); sh = 0.42; rag = 3; }
-      else if (p.kind === 'foam') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); rag = 5; }
-      else if (p.kind === 'spout') { sm = 0.96 * Math.min(1, t * 9) * Math.pow(1 - t, 0.45); rag = 4; }
+      else if (p.kind === 'foam') { sm = 0.62 * Math.min(1, t * 9) * Math.pow(1 - t, 1.0); sh = 0.9; rag = 5; }
+      else if (p.kind === 'spout') { sm = 0.94 * Math.min(1, t * 9) * Math.pow(1 - t, 0.7); sh = 0.92; rag = 4; }
       else if (p.kind === 'clod') { sm = 0.95 * (1 - t * t * t); rag = 3; sh = 0.14; }
       else if (p.kind === 'puff' || p.kind === 'wake') { sm = 0.4 * Math.min(1, t * 8) * Math.pow(1 - t, 1.1); rag = 5; }
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 38 * k; g = 26 * k; b = 12 * k; rag = 0; }
