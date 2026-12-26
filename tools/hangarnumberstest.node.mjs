@@ -141,43 +141,57 @@ for (const a of AIRFRAMES) {
 // ---- nine characters: the table against what the owner was told, as the aircraft fly
 if (!only) {
   const ids = AIRFRAMES.map(a => a.id), by = id => airframeById(id);
+  // Round 15: twenty of them. The nine a pilot can have for credits are held to their old characters among themselves (`shop`, with the free
+  // one); the eleven that are won (`won`) may go past them at one thing each, never at everything.
+  const shop = ids.filter(id => !by(id).prize), won = ids.filter(id => by(id).prize);
+  const first = (key, sign = 1, of = shop) => of.reduce((b, id) => (sign * flown[id][key] > sign * flown[b][key] ? id : b), of[0]);
+  const firstOf = (fn, sign = 1, of = shop) => of.reduce((b, id) => (sign * fn(by(id)) > sign * fn(by(b)) ? id : b), of[0]);
   const best = (key, sign = 1) => ids.reduce((b, id) => (sign * flown[id][key] > sign * flown[b][key] ? id : b), ids[0]);
   const bestOf = (fn, sign = 1) => ids.reduce((b, id) => (sign * fn(by(id)) > sign * fn(by(b)) ? id : b), ids[0]);
   const alone = (id, key, sign = 1, by = 1.02) => ids.every(o => o === id || sign * flown[id][key] > sign * flown[o][key] * (sign > 0 ? by : 1 / by));
+  const clear = (id, key) => shop.every(o => o === id || flown[id][key] > flown[o][key] * 1.02);      // (first among those for sale, by enough to feel)
   const list = key => ids.slice().sort((p, q) => flown[q][key] - flown[p][key]).map(id => `${id} ${Math.round(flown[id][key])}`).join(', ');
   check('nine aircraft or more, each with its own name and kind', AIRFRAMES.length >= 9 && new Set(AIRFRAMES.map(a => a.name)).size === AIRFRAMES.length && new Set(AIRFRAMES.map(a => a.kind)).size === AIRFRAMES.length);
-  check('the swing-wing interceptor (vg31) is the fastest, clearly', best('top') === 'vg31' && alone('vg31', 'top'), list('top'));
+  check('the swing-wing interceptor (vg31) is the fastest that can be bought, clearly, and the dart (hd90) the fastest of all', first('top') === 'vg31' && clear('vg31', 'top') && best('top') === 'hd90' && alone('hd90', 'top'), list('top'));
   check('the forward-swept fighter (fs17) turns tightest, clearly', best('turn3') === 'fs17' && alone('fs17', 'turn3') && best('turn15') === 'fs17', list('turn3'));
-  check('the flying-wing striker (bw52) carries the most and turns widest', bestOf(a => a.missiles) === 'bw52' && bestOf(a => a.special ?? 1) === 'bw52' && best('turn3', -1) === 'bw52' && best('turn15', -1) === 'bw52', `${by('bw52').missiles} missiles, specials x${by('bw52').special}; ${list('turn3')}`);
+  check('the flying-wing striker (bw52) carries the most of all, and turns widest of those for sale', bestOf(a => a.missiles) === 'bw52' && bestOf(a => a.special ?? 1) === 'bw52' && first('turn3', -1) === 'bw52' && first('turn15', -1) === 'bw52', `${by('bw52').missiles} missiles, specials x${by('bw52').special}; ${list('turn3')}`);
   const strike = a => (a.gun ?? 1) * (a.special ?? 1);      // gun and special rounds are what sink ships and break ground targets
-  check('the straight-wing attack jet (aj8) is the slowest, the toughest and the best against ships and ground targets', best('top', -1) === 'aj8' && bestOf(a => a.armour) === 'aj8' && bestOf(a => a.gun ?? 1) === 'aj8' && bestOf(strike) === 'aj8'
-    && ids.every(o => o === 'aj8' || by('aj8').armour >= by(o).armour * 1.1), `armour ${by('aj8').armour}, gun x${by('aj8').gun}, specials x${by('aj8').special}`);
+  check('the straight-wing attack jet (aj8) is the slowest for sale, the toughest and the best against ships and ground targets of all', first('top', -1) === 'aj8' && bestOf(a => a.armour) === 'aj8' && bestOf(a => a.gun ?? 1) === 'aj8' && bestOf(strike) === 'aj8'
+    && shop.every(o => o === 'aj8' || by('aj8').armour >= by(o).armour * 1.1), `armour ${by('aj8').armour}, gun x${by('aj8').gun}, specials x${by('aj8').special}`);
   check('the early swept-wing jet (cj3) is the cheapest to buy and simple: one engine, nothing extreme', SHOP.find(a => a.price > 0).id === 'cj3' && by('cj3').engines === 1 && by('cj3').price <= SHOP.find(a => a.price > 0 && a.id !== 'cj3').price * 0.7
     && ['top', 'thrust', 'turn', 'roll'].every(k => by('cj3').fly[k] >= 0.8 && by('cj3').fly[k] <= 1.1), `${by('cj3').price} credits`);
-  check('the twin-boom fighter (tb12) is the lightest and rolls quickest, clearly', best('roll') === 'tb12' && alone('tb12', 'roll') && bestOf(a => a.fly.mass ?? 1, -1) === 'tb12', list('roll'));
+  check('the twin-boom fighter (tb12) is the lightest for sale and rolls quickest of those, clearly; only the microfighter (lb09) is lighter and quicker', first('roll') === 'tb12' && clear('tb12', 'roll') && firstOf(a => a.fly.mass ?? 1, -1) === 'tb12'
+    && ids.filter(o => flown[o].roll > flown.tb12.roll || (by(o).fly.mass ?? 1) < by('tb12').fly.mass).join() === 'lb09', list('roll'));
   check('the first jet is the all-rounder: no number below the standard', Object.values(by('sf26').fly).every(v => v === 1) && by('sf26').armour === 1 && by('sf26').price === 0);
   // (not one of the owner's six, so held loosely: how weight is felt is the flying part's to decide)
-  check('the delta (dl9) is quick off the mark: among the three quickest, and quicker than the first jet', ids.filter(o => flown[o].gain > flown.dl9.gain).length <= 2 && flown.dl9.gain > flown.sf26.gain, list('gain'));
-  check('the big striker (st44) is the fast heavy: second for speed, second for armour', ids.filter(o => flown[o].top > flown.st44.top).join() === 'vg31' && ids.filter(o => by(o).armour > by('st44').armour).join() === 'aj8');
+  check('the delta (dl9) is quick off the mark: among the three quickest for sale, and quicker than the first jet', shop.filter(o => flown[o].gain > flown.dl9.gain).length <= 2 && flown.dl9.gain > flown.sf26.gain, list('gain'));
+  check('the big striker (st44) is the fast heavy: second for speed, second for armour, of those for sale', shop.filter(o => flown[o].top > flown.st44.top).join() === 'vg31' && shop.filter(o => by(o).armour > by('st44').armour).join() === 'aj8');
 
   // each is worth owning: none is out-done on every count by another that costs no more
   const counts = a => [flown[a.id].top, flown[a.id].gain, flown[a.id].turn3, flown[a.id].roll, a.armour, a.missiles, a.special ?? 1, a.gun ?? 1];
   const beaten = AIRFRAMES.filter(a => AIRFRAMES.some(b => b !== a && b.price <= a.price && counts(b).every((v, i) => v >= counts(a)[i]))).map(a => a.id);
   check('each is worth owning: none is matched or beaten on every count by one that costs no more', beaten.length === 0, beaten.join());
-  // and each is the best of the nine at something a player can feel or count
+  const over = won.flatMap(p => shop.filter(q => counts(by(p)).every((v, i) => v >= counts(by(q))[i])).map(q => `${p} over ${q}`));
+  check('none that is won makes one that is paid for useless: each gives something away to every one of them', over.length === 0, over.join(', '));
+  // and each is the best at something a player can feel or count: those for sale among themselves, those that are won among all twenty
   const tops = {};
   const crown = (what, id) => { (tops[id] ??= []).push(what); };
-  crown('speed', best('top')); crown('getting up to speed', best('gain')); crown('turning', best('turn3')); crown('rolling', best('roll'));
-  crown('armour', bestOf(a => a.armour)); crown('missiles', bestOf(a => a.missiles)); crown('gun', bestOf(a => a.gun ?? 1)); crown('price', SHOP.find(a => a.price > 0).id);
-  crown('turning and rolling together', bestOf(a => Math.min(flown[a.id].turn3 / flown.sf26.turn3, flown[a.id].roll / flown.sf26.roll)));
-  crown('the smallest circle', best('circle', -1)); crown('having no weak point', 'sf26'); crown('speed with armour', bestOf(a => Math.min(flown[a.id].top / flown.sf26.top, a.armour)));
+  const J = flown.sf26, both = a => Math.min(flown[a.id].turn3 / J.turn3, flown[a.id].roll / J.roll), laden = a => Math.min(a.armour, a.missiles / 60, a.special ?? 1), wide = a => a.fly.top / (a.fly.stall ?? 1);
+  const even = a => counts(a).filter((v, i) => v >= counts(by('sf26'))[i] * 0.985).length;      // (how many of the eight are as good as the first jet's)
+  for (const [of, more] of [[shop, ', for sale'], [ids, '']]) {
+    crown('speed' + more, first('top', 1, of)); crown('getting up to speed' + more, first('gain', 1, of)); crown('turning' + more, first('turn3', 1, of)); crown('rolling' + more, first('roll', 1, of));
+    crown('armour' + more, firstOf(a => a.armour, 1, of)); crown('missiles' + more, firstOf(a => a.missiles, 1, of)); crown('speed with armour' + more, firstOf(a => Math.min(flown[a.id].top / J.top, a.armour), 1, of));
+  }
+  crown('price', SHOP.find(a => a.price > 0).id); crown('having no weak point', 'sf26'); crown('the smallest circle', best('circle', -1));
+  crown('being hard to see', bestOf(a => a.quiet ?? 1)); crown('seeing far', bestOf(a => a.eyes ?? 1)); crown('turning and rolling together', bestOf(both)); crown('keeping its speed in a turn', bestOf(a => a.fly.grip ?? 1));
+  crown('armour with a load', bestOf(laden)); crown('being fast and slow', bestOf(wide)); crown('flying slowly', bestOf(a => a.fly.stall ?? 1, -1)); crown('giving the least away', bestOf(a => (a.id === 'sf26' ? 0 : even(a))));
   check('each is the best at something', ids.every(id => tops[id]?.length), ids.map(id => `${id}: ${tops[id]?.join(' and ') ?? 'NOTHING'}`).join('; '));
   // spread: the nine are far enough apart to feel different
   const spread = key => Math.max(...ids.map(id => flown[id][key])) / Math.min(...ids.map(id => flown[id][key]));
   check('the nine are far enough apart to feel different in speed, turn and roll', spread('top') > 1.3 && spread('turn3') > 1.3 && spread('roll') > 1.4, `fastest to slowest x${spread('top').toFixed(2)}, turn x${spread('turn3').toFixed(2)}, roll x${spread('roll').toFixed(2)}`);
   // the numbers are inside what the flying takes (it counts anything outside 0.5 to 2 as 1), and the words agree
   const inside = AIRFRAMES.filter(a => !Object.entries(a.fly).every(([k, v]) => ['top', 'thrust', 'turn', 'roll', 'mass', 'stall', 'grip'].includes(k) ? v >= 0.5 && v <= 2 : k === 'vector' && v >= 0 && v <= 1)
-    || !(a.armour >= 0.5 && a.armour <= 2) || !(a.missiles >= 20 && a.missiles <= 120) || !((a.special ?? 1) >= 0.5 && (a.special ?? 1) <= 2) || !((a.gun ?? 1) >= 0.5 && (a.gun ?? 1) <= 2) || ![1, 2].includes(a.engines ?? 2));
+    || !(a.armour >= 0.5 && a.armour <= 2) || !(a.missiles >= 20 && a.missiles <= 120) || !((a.special ?? 1) >= 0.5 && (a.special ?? 1) <= 2) || !((a.gun ?? 1) >= 0.5 && (a.gun ?? 1) <= 2) || ![1, 2, 4].includes(a.engines ?? 2) || !((a.quiet ?? 1) >= 1 && (a.quiet ?? 1) <= 1.6) || !((a.eyes ?? 1) >= 1 && (a.eyes ?? 1) <= 1.6));
   check('every number is inside what the flying and the fight take', inside.length === 0, inside.map(a => a.id).join());
   check('the hangar has five bars and a few plain words for every aircraft', AIRFRAMES.every(a => bars(a).length === 5 && handling(a).length && carries(a).length && fighting(a).fly === a.fly));
   // what a bar says must be what the aircraft does: a longer Speed bar is a faster aircraft, and so on
@@ -218,7 +232,14 @@ if (!only) {
   check('none is unflyable: the thinnest skin still takes three missiles (two on Hard, never one)', AIRFRAMES.every(a => F(a.id).hits >= 3 && F(a.id).hard >= 2 && F(a.id).easy >= F(a.id).hits), AIRFRAMES.map(a => `${a.id} ${F(a.id).easy}/${F(a.id).hits}/${F(a.id).hard}`).join(' '));
   const most = key => AIRFRAMES.filter(a => a.id !== 'bw52').every(a => key(F('bw52')) > key(F(a.id)));
   check('the flying wing really carries the most: more missiles and more rounds of every special than any other, in whole salvos', most(f => f.missiles) && Object.keys(SPECIALS).every(id => most(f => f.sp[id])), line);
-  check('the attack jet has the biggest gun, the early jet a good one, the flying wing the weakest', AIRFRAMES.every(a => a.id === 'aj8' || F('aj8').gun < F(a.id).gun) && F('cj3').gun <= F('sf26').gun - 2 && AIRFRAMES.every(a => a.id === 'bw52' || F('bw52').gun > F(a.id).gun), line);
+  check('the attack jet has the biggest gun, the early jet a good one, none a weaker one than the flying wing', AIRFRAMES.every(a => a.id === 'aj8' || F('aj8').gun < F(a.id).gun) && F('cj3').gun <= F('sf26').gun - 2 && AIRFRAMES.every(a => F('bw52').gun >= F(a.id).gun), line);
+  // the two numbers of round 15, in the fight's own rules: a quiet aircraft is locked on to that much slower, sharp eyes lock that much further out
+  {
+    const plain = fighting(AIRFRAMES[0]), fair = a => { c.setUpgrades(null, a); return { ...c.fair }; }, F0 = fair(plain), Q = fair({ ...plain, quiet: 1.4 }), again = fair(plain);
+    check('hard to see: only the time an enemy must hold its lock is longer, and only while that aircraft is flown', Math.abs(Q.lock / F0.lock - 1.4) < 1e-9 && ['flight', 'gap', 'after', 'rest', 'window', 'shake', 'flare', 'flareBack'].every(k => Q[k] === F0[k]) && again.lock === F0.lock, `${F0.lock} s, ${Q.lock.toFixed(2)} s`);
+    const up = c.setUpgrades(null, fighting(airframeById('nf12')));
+    check('sharp eyes reach the fight', up.eyes === airframeById('nf12').eyes && up.eyes > 1 && c.setUpgrades(null, plain).eyes === 1);
+  }
   check('the hangar counts special rounds as the fight does', AIRFRAMES.every(a => Object.values(SPECIALS).every(W => rounds(a, W) === F(a.id).sp[W.id])));
   const same = AIRFRAMES.flatMap((a, i) => AIRFRAMES.slice(i + 1).filter(b => JSON.stringify({ ...F(a.id), mark: 0 }) === JSON.stringify({ ...F(b.id), mark: 0 })).map(b => `${a.id}=${b.id}`));
   check('none is pointless in the fight: no two aircraft fight with the same numbers', same.length === 0, same.join());

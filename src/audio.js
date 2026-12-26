@@ -55,6 +55,7 @@ export const ENGINES = {
   howl: { loop: 0.92, hz: 820, db: 8, q: 1.6, whine: 0.9, high: 0.9, flutter: [0.16, 31], level: 0.84, light: [[0, 0.9, 1], [0.08, 0.96, 0.8]] },      // two old ones made for speed
   sing: { loop: 1.06, hz: 1500, db: 6, q: 1.1, whine: 2.2, high: 1.15, flutter: [0, 20], level: 0.82, light: [[0, 1.16, 1]] },                          // a single small one: high and thin
   rasp: { loop: 0.98, hz: 1150, db: 6, q: 1.3, whine: 2.4, high: 0.75, flutter: [0.28, 43], level: 1, light: [[0, 0.88, 0.8], [0.24, 1.1, 0.5]] },  // an early turbojet: rough, and it coughs
+  propfan: { loop: 0.86, hz: 300, db: 5, q: 0.9, whine: 0.35, high: 0.7, flutter: [0.2, 13], level: 0.7, light: [[0, 0.8, 0.5]] },                     // two rings of curved blades: what is heard is their hum (_fan), the engine only behind it
   whistle: { loop: 1.1, hz: 2900, db: 9, q: 2.2, whine: 5, high: 1.3, flutter: [0, 20], level: 0.84, light: [[0, 1.24, 0.6], [0.04, 1.3, 0.5]] },     // nozzles that move: the turbine sings over its own roar
 };
 export function characterOf(a, more) {
@@ -102,11 +103,16 @@ function earlyJet(a, more) {
   const year = [a?.year, a?.age, a?.since].find(v => typeof v === 'number' && v > 1900);
   return !!(more?.old ?? a?.old ?? (year ? year < 1962 : /early|vintage|veteran|classic|first[- ]gen|turbojet/i.test(words)));
 }
+// (round 15: blades, and four engines, have recordings of their own once those are in src/sounds.js; until then the nearest kind)
+const recorded = (key, or) => (SFX[key]?.files?.length ? key : or);
 export function insideLoopFor(a, more) {
+  if (a?.voice === 'propfan') return recorded('propfanLoop', 'engineSmallLoop');
   return earlyJet(a, more) ? 'engineOldLoop' : a?.engines === 1 ? 'engineSmallLoop' : 'engineLoop';
 }
 // ...and which is heard from outside, in the chase views (round 7): the same three kinds, recorded from behind
 export function outsideLoopFor(a, more) {
+  if (a?.voice === 'propfan') return recorded('propfanOutLoop', 'engineSmallOutLoop');
+  if (a?.engines === 4) return recorded('quadOutLoop', 'engineOutLoop');
   return earlyJet(a, more) ? 'engineOldOutLoop' : a?.engines === 1 ? 'engineSmallOutLoop' : 'engineOutLoop';
 }
 
@@ -359,6 +365,17 @@ export class Sound {
     return out;
   }
 
+  // The hum of two rings of blades turning against each other (round 15): three rough low tones, two of them a hair apart, so that
+  // together they swell and sink six or seven times a second, and the second ring's a fourth under them. Made the first time an
+  // aircraft with blades is flown and let go when another is: nobody else pays for it. Three oscillators, five nodes.
+  _fan() {
+    const c = this.ctx, F = this.eng.fan = { f: this._filter('lowpass', 900, 0.7), g: this._gain(0), o: [], q: [1, 1.043, 0.75] };
+    F.f.connect(F.g); F.g.connect(this.bus.engine);
+    for (const k of [0, 1, 2]) { const o = c.createOscillator(), g = this._gain(k === 2 ? 0.5 : 0.8); o.type = 'sawtooth'; o.connect(g); g.connect(F.f); o.start(); F.o.push(o); }
+    return F;
+  }
+  _fanStop() { const F = this.eng.fan; if (!F) return; this.eng.fan = null; for (const o of F.o) try { o.stop(); } catch { /* it had not begun */ } F.g.disconnect?.(); }
+
   // The engine's voice: every aircraft has its own. `a` is what the hangar publishes about the aircraft being flown
   // (game.progress.airframe: `engines` 1 or 2, and `fly` with its thrust and mass). A light aircraft with one small
   // engine sings high and thin; a heavy one with two big engines sits lower, with more roar under it and a harder
@@ -438,6 +455,12 @@ export class Sound {
     const w = (1700 + 2300 * rpm) * V.pitch;
     set(E.o1.frequency, w * far0.bend); set(E.o2.frequency, w * V.beat * far0.bend);
     set(E.whine.gain, on * (inside ? 0.1 * Math.min(V.whine, 2.6) : 0.04 * V.whine) * (0.55 + 0.45 * rpm) * (1 + 1.6 * far0.front));      // (from the seat the prototype's song would be all there is)
+    // (blades: how fast they go round is the throttle, a step up in the burner's place, and higher in front of them than behind)
+    if (this.kindName === 'propfan') {
+      const F = E.fan ?? this._fan(), hz = (84 + 62 * rpm + 14 * boost) * far0.bend;
+      for (let i = 0; i < 3; i++) set(F.o[i].frequency, hz * F.q[i], 0.14);
+      set(F.f.frequency, (500 + 700 * rpm + 500 * boost) * (inside ? 0.7 : 1)); set(F.g.gain, on * (0.4 + 0.6 * rpm) * (1 + 0.2 * boost) * (inside ? 0.075 : nose ? 0.06 : 0.085) * (1 - 0.35 * past) * (this.loopOutside === 'propfanOutLoop' ? 0.45 : 1));      // (with the recording there, it only gives it the throttle's rise and fall)
+    } else if (E.fan) this._fanStop();
     // (the same rumble stands in for the wheels on concrete until there is a recording: flight.wheels, 0 to 1, how much weight is on them)
     if (!(f.gear > 0)) this.rolling = 0;
     const wheels = clamp(Math.max(f.wheels ?? 0, this.rolling ?? 0), 0, 1) * clamp(v * 5, 0, 1);

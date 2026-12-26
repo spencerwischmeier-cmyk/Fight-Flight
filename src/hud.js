@@ -551,7 +551,7 @@ export class Hud {
             this._text('LOCK', p.x, this.faint(p.x, p.y - s - 9, 14, 6) ? p.y + s + 22 : p.y - s - 9);          // (under the distance where the warning's words are over the box)
           } else if (game.lock > 0) {
             g.beginPath(); g.arc(p.x, p.y, s + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.lock); this._stroke();
-          } else if (dist < (game.aim?.range ?? MSL.range)) {
+          } else if (dist < (game.aim?.range ?? MSL.range) * (game.up?.eyes ?? 1)) {
             g.globalAlpha = 0.5; g.beginPath(); g.arc(p.x, p.y, s + 8, 0, 7); this._stroke(); g.globalAlpha = 1;
           }
         }

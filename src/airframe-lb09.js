@@ -7,7 +7,7 @@ import standIn from './airframe-dl9.js';
 export default {
   id: 'lb09', name: 'LB-09 Sundew', short: 'Sundew', kind: 'Microfighter', price: Infinity, prize: 'graduate', serial: 'LB 09-006',
   about: 'The smallest jet there is. Rolls like a leaf, breaks like one.',
-  fly: { top: 0.88, thrust: 1, turn: 1.15, roll: 1.45, mass: 0.68, stall: 0.74, grip: 0.84 }, armour: 0.6, missiles: 28,
+  fly: { top: 0.88, thrust: 1, turn: 1.15, roll: 1.45, mass: 0.68, stall: 0.74, grip: 0.84 }, armour: 0.7, missiles: 28,
   special: 0.6, gun: 0.9, engines: 1, era: 'modern',
   spec: standIn.spec,
 };

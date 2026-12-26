@@ -196,7 +196,7 @@ export function install() {
     // And the aircraft itself (game.progress.airframe): its armour, the missiles it carries, how much its special
     // weapons and its gun are worth, how many engines. The fight fits these itself, once, and marks combat.up.airframe.
     const a = game.progress?.airframe;
-    combat.setUpgrades(game.progress?.upgrades ?? null, a ? { id: a.id, armour: a.armour ?? 1, missiles: a.missiles ?? 60, special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 1 } : null);
+    combat.setUpgrades(game.progress?.upgrades ?? null, a ? { id: a.id, armour: a.armour ?? 1, missiles: a.missiles ?? 60, special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 1, quiet: a.quiet ?? 1, eyes: a.eyes ?? 1 } : null);
     fitSwap();
     met.clear();
     // free flight has things on the islands to attack, and Sundial says so once the first wave has been met

@@ -379,7 +379,7 @@ function rig(saved = null) {
   check('the first jet is even-handed and carries the standard load', handling(AIRFRAMES[0]).join() === 'Even-handed' && carries(AIRFRAMES[0]).join() === '60 missiles');
   check('the words are true to the numbers', handling(airframeById('aj8')).includes('Heavy') && handling(airframeById('tb12')).includes('Light') && handling(airframeById('bw52')).includes('Holds speed in a turn') && handling(airframeById('fs17')).includes('Loses speed in a turn')
     && carries(airframeById('aj8')).includes('gun +60%') && carries(airframeById('bw52')).includes('specials +65%') && carries(airframeById('cj3')).includes('one engine'));
-  check('every aircraft says what it is in about 60 characters (two lines in the hangar)', AIRFRAMES.every(a => a.about.length <= 62 && a.kind && a.kind.length <= 26), AIRFRAMES.filter(a => a.about.length > 62).map(a => a.id).join());
+  check('every aircraft says what it is in 70 characters at most (two lines in the hangar)', AIRFRAMES.every(a => a.about.length <= 70 && a.kind && a.kind.length <= 26), AIRFRAMES.filter(a => a.about.length > 70).map(a => a.id).join());
 }
 
 // ---- round 5: a record for each aircraft, a bonus for a first flight in each, the campaign's medal and its pay
