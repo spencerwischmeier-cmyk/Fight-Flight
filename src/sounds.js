@@ -138,6 +138,9 @@ export const SFX = {
   wingFold: { gain: 0.6, files: ["wingfold-1"] },
   buoyBell: { gain: 0.5, files: ["buoybell-1"] },
   squallHit: { gain: 0.6, files: ["squallhit-1"] },
+  shipBreak: { gain: 0.7, files: ["shipbreak-1"] },
+  towerFall: { gain: 0.65, files: ["towerfall-1"] },
+  bowSlam: { gain: 0.55, files: ["bowslam-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
