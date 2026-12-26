@@ -41,7 +41,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
   float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0;
   if (h < 2.0 + wide) {
     float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
-    vec4 bits = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), log2(metres * 11.1)); float torn = bits.r, broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
+    vec4 bits = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), log2(metres * 11.1)); float torn = mix(bits.r, 0.55 * fine + 0.45 * mid, smoothstep(0.25, 0.8, metres)), broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
     broken *= mix(1.0, 0.18 + 0.95 * smoothstep(0.40, 0.60, 0.5 * mid + 0.3 * fine + 0.2 * torn + 0.06 * sin(uTime * 0.55 + mid * 50.0)), smoothstep(0.10, 0.30, steep));          // (against a cliff it comes and goes along the rock: no ruled white line)
     foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
     // breakers: lines of white that rise where the water is about four metres deep and roll up the beach, one every eleven seconds or so,
