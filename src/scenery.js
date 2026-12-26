@@ -450,9 +450,11 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   alb *= (1.0 + (0.14 + 0.26 * level1) * (fine - 0.5)) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
   // what stands up out of the ground: bushes and boulders in the open, in some places more than others, and the tops of the woods
   // (from close by they were flat discs, and there trees.js has stones and bushes that stand)
+  if (max(cover.a, toSun.a) > 0.04) {      // (nowhere else is there any)
   float bare = max(smoothstep(0.22, 0.75, metres), uPlain) * (1.0 - rocky) * (1.0 - sandy) * smoothstep(0.40, 0.60, mid + 0.5 * (big - 0.5) + 0.2 * damp), bush = smoothstep(0.10, 0.45, cover.a) * bare * (1.0 - 0.65 * smoothstep(1.0, 3.0, metres));
   lift = (cover.a - toSun.a) * bare * 1.5;
   alb = mix(alb, mix(vec3(0.045, 0.062, 0.022), rock * 0.9, step(0.55, fract(big * 37.0))), bush);
+  }
   }
 #endif
 #ifdef GORGE
@@ -607,7 +609,7 @@ ${TOWN_GROUND}
     // (seen along the ground, as far as trees stand on it, the painted crowns were drawn out into brush strokes between them: there it is shade, with little in it)
     float flat9 = (1.0 - smoothstep(0.45, 0.85, abs(dot(rd, Ng)))) * (1.0 - smoothstep(650.0, 1000.0, dist)) * (1.0 - uPlain), crownC = mix(cover.r, 0.30, 0.8 * flat9); crown = mix(crown, 0.34, 0.8 * flat9); crownSun = mix(crownSun, 0.34, 0.8 * flat9);
     float kind = smoothstep(0.40, 0.60, heathN + 0.4 * (cover.r - 0.42) - 0.10 * damp);
-    vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind) * vec3(0.82, 0.92, 1.12); leaf = mix(leaf, vec3(0.040, 0.050, 0.026), 0.7 * flat9);
+    vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind) * vec3(0.82, 0.92, 1.12); leaf = mix(leaf, vec3(0.040, 0.050, 0.026) * mix(1.7, 1.0, smoothstep(0.04, 0.25, uSunDir.y)), 0.7 * flat9);
     alb = mix(alb, leaf * mix(0.22 + 1.85 * crownC, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * mix(fine, 0.5, 0.6 * flat9)), wood);
     lift = mix(lift, (mix(1.6 * (cover.r - toSun.r), 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun)) * (1.0 - 0.8 * flat9), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
     // (and from low down, among the trees that stand there, not the crowns but the floor under them: needles, moss, old leaves)
