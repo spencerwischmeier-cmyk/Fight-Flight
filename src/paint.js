@@ -44,8 +44,14 @@ const BAND_A = [[0, -4.6], [7.3, 2.6], [7.3, 4.4], [0, -2.8]], BAND_B = [[0, -2.
 
 export const PAINTS = [
   {
-    id: 'grey', name: 'Line grey', price: 0, plain: true,
-    about: 'The grey it left the factory in.',
+    // (each aircraft's own coat, src/paint-coats.js: `paintFor('grey', jet)` gives it, and the jet works it out itself whatever it is handed)
+    id: 'grey', name: 'Factory', price: 0, factory: true,
+    about: 'The coat it left the factory in.',
+    swatch: ['#888d92', '#6f757b', '#a9aeb1'],
+  },
+  {
+    id: 'plain', name: 'Plain grey', price: 0, plain: true,
+    about: 'One grey for all of them.',
     swatch: ['#888d92', '#6f757b', '#a9aeb1'],
   },
   {

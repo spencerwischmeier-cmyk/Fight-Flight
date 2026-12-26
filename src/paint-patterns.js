@@ -23,19 +23,19 @@ export function asPaint(c) {
 
 // ---- small dice and a smooth random field, the same every time
 function dice(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const cell = (i, j, s) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 69069) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-function field(x, y, s) {
+export const cell = (i, j, s) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 69069) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+export function field(x, y, s) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
   return (cell(i, j, s) * (1 - a) + cell(i + 1, j, s) * a) * (1 - b) + (cell(i, j + 1, s) * (1 - a) + cell(i + 1, j + 1, s) * a) * b;
 }
-const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const path = (g, pts, close = true) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (close) g.closePath(); };
 const BOX = { top: [-7.2, -10.5, 14.4, 21], bottom: [-7.2, -10.5, 14.4, 21], fin: [3.4, -0.25, 5.8, 3.35] };
 
 // A colour laid on through a small mask: `fn(x, y)` says how much of it there is (0 to 1) at each cell of `size` metres.
 // Stretched smoothly the edge is as soft as a spray gun's (about two cells); not smoothed, it is squares of cloth.
-function spray(g, where, size, col, fn, soft = true) {
+export function spray(g, where, size, col, fn, soft = true) {
   const [x0, y0, w, h] = BOX[where], n = Math.ceil(w / size), m = Math.ceil(h / size), c = document.createElement('canvas');
   c.width = n; c.height = m;
   const q = c.getContext('2d'), im = q.createImageData(n, m), d = im.data, [r, gr, b] = parts(col);
@@ -49,7 +49,7 @@ function spray(g, where, size, col, fn, soft = true) {
 }
 
 // The measures every pattern needs, whatever the aircraft: how far out the wing goes, where its root is, and so on.
-function sizes(P) {
+export function sizes(P) {
   const W = P.WING, T = P.TAIL, span = Math.max(...W.map(p => Math.abs(p[0])));
   const out = { span, nose: P.NOSE_Z, tail: P.TAIL_Z, root: W[0][1], back: W[4][1], sweep: (W[1][1] - W[0][1]) / Math.max(0.5, Math.abs(W[1][0] - W[0][0])) };
   if (T) { const z = T.map(p => p[0]), y = T.map(p => p[1]); out.fin = { z0: Math.min(...z), z1: Math.max(...z), top: Math.max(...y), lean: (T[1][0] - T[0][0]) / Math.max(0.5, T[1][1] - T[0][1]) }; }

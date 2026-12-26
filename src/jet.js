@@ -14,6 +14,8 @@ import { Worn, coldAt, WORN_PARS, WORN_LEAN, WORN } from './jet-worn.js';
 import { Tally } from './jet-tally.js';
 import { gunPlan, gearPlan } from './jet-mount.js';
 import { sidePlan } from './paint-marks.js';
+import { PAINTS } from './paint.js';
+import { coatFor } from './paint-coats.js';
 import { SkinGlow, GLOW_PARS, GLOW } from './skin-glow.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor, overSnow, overGround } from './grade.js';
@@ -863,10 +865,10 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
 // opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips), gear ('made-up')
 export async function lookPreview(id, opts = {}) {
-  const { paintById } = await import('./paint.js'); await wantShape(id);
+  const { paintFor } = await import('./paint-own.js'); await wantShape(id);
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
   const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
-  const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
+  const scheme = typeof opts.paint === 'string' ? paintFor(opts.paint, id) : opts.paint ?? {};
   const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model), side: sidePlan(model) }));
   // (no cloud and no showroom floor in the viewer, but the slits between the nozzles' plates ask where they are in the world)
   const plain = m => { m.onBeforeCompile = sh => {
@@ -1374,6 +1376,7 @@ export class Jet {
   //   in primer until it is ready. At start-up, for a still picture (the test rig) and when flying
   //   begins it is painted at once (paintNow).
   setPaint(scheme) {
+    if (scheme?.id === 'grey') scheme = coatFor(this.model.id, PAINTS[0]);      // (the factory's: this aircraft's own, whichever one it was asked for)
     if (!scheme || (scheme.id === this.paintId && (scheme.code ?? '') === (this.scheme?.code ?? ''))) return;      // (`code`: what is in a slot of the player's own paint, src/paint-own.js)
     const before = this.skin.map;
     this.scheme = scheme; this.paintId = scheme.id;

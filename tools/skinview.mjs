@@ -21,6 +21,7 @@ import { gradeFor } from '../src/grade.js';
 import { PALE_INDOORS } from '../src/jet-paint.js';
 import { makeNoise2D } from '../src/textures.js';
 import { sheetsOf } from './paintsvg.mjs';
+import { paintFor } from '../src/paint-own.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl' + (process.env.LANE ?? '')); fs.mkdirSync(dir, { recursive: true });
 const [, , out = 'shots/skin.png', list = '[["sf26",{"hurt":100},"top"]]', COLS = '4', WW = '480', HH = '320'] = process.argv, S = 2, W = +WW * S, H = +HH * S, at = n => path.join(dir, n);
 const exe = at('skin'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslpaint.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
@@ -36,6 +37,7 @@ const JET = fs.readFileSync(path.join(root, 'src/jet.js'), 'utf8'), piece = n =>
 const OUTSIDE = `vec3 d = normalize(way); float h = d.y; vec3 sky = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42)), sea = mix(uSeaC, uHorizon * 0.8, pow(1.0 - clamp(-h, 0.0, 1.0), 7.0)); return mix(sea, sky, smoothstep(-0.02, 0.02, h));`;
 const num = v => v.map(n => (+n).toFixed(5)).join(), files = [];
 for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
+  if (what.sheet) { const s = paintFor(what.scheme ?? 'grey', id); what.rough ??= s.rough ?? 1; what.metal ??= s.metal ?? 1; what.shine ??= s.shine ?? 1; }      // (a paint's own finish)
   const model = buildAircraft(id), M = n => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; }, mats = Object.fromEntries(['skin', 'dark', 'canopy', 'canopyFramed', 'nozzles', 'bores', 'frame', 'seat', 'pilot', 'lights', 'gear', 'tyre'].map(n => [n, M(n)]));
   const body = mountAircraft(model, mats), side = what.side === -1 ? -1 : 1, hurt = (what.hurt ?? 0) / 100;
   wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt ?? 0));

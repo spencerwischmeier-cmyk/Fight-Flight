@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './textures.js';
 import { drawPattern, drawEdges, drawBadge } from './paint-patterns.js';
+import { coatLayers } from './paint-coats.js';
 import { dressOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, badgeOnFin, fits } from './paint-marks.js';
 import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './jet-shape.js';
 
@@ -110,6 +111,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       if (later) later.push(step); else while (step());
     }
   };
+  const whole = it => { while (!it.next().done); };
   const run = fn => { if (later) later.push(() => { fn(); }); else fn(); };
   const PX = 14.4 / (S * 0.5);                    // one pixel of the colour sheet, in metres
   const path = (g, pts, close = true) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (close) g.closePath(); };
@@ -351,7 +353,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
 
   // The scheme's own colours: a different coat for the underside or the fins, then its flat shapes, laid over
   // the base coat before the weathering and the panel lines go on. The plain grey has none.
-  const livery = (g, where) => {
+  const livery = function* (g, where) {
     if (wearOnly) return;
     if (where === 'bottom' && scheme.under) { g.fillStyle = scheme.under; g.fillRect(-7.4, -10.7, 14.8, 21.8); }
     if (where === 'fin' && scheme.fin) { g.fillStyle = scheme.fin; g.fillRect(3.2, -0.2, 6.2, 3.5); }
@@ -361,11 +363,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       path(g, f.pts); g.fill();
       if (where !== 'fin' && f.mirror !== false) { path(g, mirror(f.pts)); g.fill(); }
     }
+    if (scheme.layers) yield* coatLayers(g, where, scheme, P);      // (an aircraft's own coat, paint-coats.js)
     if (scheme.pattern) drawPattern(g, where, scheme, P);
     if (scheme.edge) drawEdges(g, where, scheme, P);
-    if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, dress.fin, P.TAIL, P.tailFull, !scheme.plain);
-    if (touches && where !== 'fin' && dress.tip) tipTouch(g, dress.tip, P.WING, P.wingFull);
-    if (hot) { g.fillStyle = 'rgba(16,17,20,0.4)'; if (where === 'fin') g.fillRect(3.2, -0.2, 6.2, 3.5); else g.fillRect(-7.4, -10.7, 14.8, 21.8); }      // (a coated alloy is dark under any colour)
+    if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, scheme.touch ? [dress.fin[0], scheme.touch] : dress.fin, P.TAIL, P.tailFull, !scheme.plain && !scheme.coat);
+    if (touches && where !== 'fin' && dress.tip) tipTouch(g, scheme.touch ? [dress.tip[0], scheme.touch] : dress.tip, P.WING, P.wingFull);
+    if (hot && !scheme.coat) { g.fillStyle = 'rgba(16,17,20,0.4)'; if (where === 'fin') g.fillRect(3.2, -0.2, 6.2, 3.5); else g.fillRect(-7.4, -10.7, 14.8, 21.8); }      // (a coated alloy is dark under any colour)
   };
 
   // (an aircraft whose outlines are missing or wrong gets what can be painted, never an error: see `safe` below)
@@ -527,7 +530,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
     };
 
-    if (k === 'c') livery(g, isTop ? 'top' : 'bottom');
+    if (k === 'c') yield* livery(g, isTop ? 'top' : 'bottom');
     if (k === 'b') { rivets = true; try { seams(); } finally { rivets = false; } }
     // ---- tone: bands of panels along the body, strips out along each wing, each a little different
     { const R = mulberry32(11 + side);
@@ -744,8 +747,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (coatOnly) {
     const g = layers[0].g, on = (region, fn) => safe(region, () => { const [a, d, e, f, clip] = REG[region](S); g.save(); try { g.beginPath(); g.rect(...clip); g.clip(); g.setTransform(a, 0, 0, d, e, f); fn(); } finally { g.restore(); } });
     const fins = !!(P.TAIL && P.tailFull);
-    on('top', () => livery(g, 'top')); on('bottom', () => livery(g, 'bottom'));
-    if (fins) for (const r of ['tailOut', 'tailIn', 'tailFlip']) on(r, () => livery(g, 'fin'));
+    on('top', () => whole(livery(g, 'top'))); on('bottom', () => whole(livery(g, 'bottom')));
+    if (fins) for (const r of ['tailOut', 'tailIn', 'tailFlip']) on(r, () => whole(livery(g, 'fin')));
     if (scheme.wear) g.drawImage(scheme.wear, 0, 0);      // (not there yet for the first second in the shop: flat colours until it is dry)
     on('top', () => wingMarks(g, true)); on('bottom', () => wingMarks(g, false));
     if (fins && P.finMark) { on('tailOut', () => finLetters(g, false)); on('tailFlip', () => finLetters(g, true)); }
@@ -768,7 +771,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       line(g, k, [[3, 2.05], [9.6, 2.05]], 0.014);
       if (rivets && thin) { g.lineCap = 'round'; g.setLineDash([0.001, 0.036]); g.lineWidth = 0.011; g.strokeStyle = 'rgb(134,130,134)'; for (let i = 1; i < 6; i++) { const f = i / 6; path(g, [[T[0][0] + (T[3][0] - T[0][0]) * f, T[0][1]], [T[1][0] + (T[2][0] - T[1][0]) * f, T[1][1]]], false); g.stroke(); } for (let y = 0.4; y < 3; y += 0.38) { path(g, [[3, y], [9.6, y]], false); g.stroke(); } g.setLineDash([]); g.lineCap = 'butt'; }
     });
-    if (k === 'c') livery(g, 'fin');
+    if (k === 'c') whole(livery(g, 'fin'));
     if (k === 'b') { rivets = true; try { seams(); } finally { rivets = false; } }
     { const R = mulberry32(11 + seed);
       inside(g, full, () => { for (const [a, b] of [[-0.5, 1.15], [1.15, 2.05], [2.05, 3.6]]) tone(g, k, R, [[3, a], [9.6, a], [9.6, b], [3, b]]); }); }

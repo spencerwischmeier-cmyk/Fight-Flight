@@ -58,8 +58,8 @@ class Canvas {
 export function installPage() { globalThis.document = { createElement: () => new Canvas(), fonts: null }; }
 export async function sheetsOf(id, scheme = {}) {
   installPage();
-  const { buildAircraft } = await import('../src/aircraft/index.js'), { paintJet, paintNozzle } = await import('../src/jet-paint.js'), M = await import('../src/jet-mount.js'), { paintById } = await import('../src/paint.js');
-  const model = typeof id === 'string' ? buildAircraft(id) : id, s = typeof scheme === 'string' ? paintById(scheme) ?? {} : scheme;
+  const { buildAircraft } = await import('../src/aircraft/index.js'), { paintJet, paintNozzle } = await import('../src/jet-paint.js'), M = await import('../src/jet-mount.js'), { paintFor } = await import('../src/paint-own.js');
+  const model = typeof id === 'string' ? buildAircraft(id) : id, s = typeof scheme === 'string' ? paintFor(scheme, model.id) : scheme;
   const mk = n => { const c = new Canvas(); c.width = c.height = n; return c; }, c = mk(2048), o = mk(1024), n = mk(2048);
   const { outlinesOnSheet } = await import('../src/aircraft/sheet.js'), { sidePlan } = await import('../src/paint-marks.js');
   paintJet({}, s, c, outlinesOnSheet({ ...model.paint, gun: M.gunPlan(model), glass: M.glassPlan(model), gear: M.gearPlan(model), side: sidePlan(model) }), { o, n });
