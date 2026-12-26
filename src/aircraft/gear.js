@@ -186,9 +186,10 @@ function wheelHoles(feet, r, w) {
   const pos = [], nor = [], uv = [], idx = [], h = w / 2;
   for (const c of feet) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
     const n = pos.length / 3;
-    for (const [at, half] of OPENING) { const a = k * FIFTH + half / at; pos.push(c[0] + s * (h * (0.5 + 0.1 * (at - 0.27) / 0.256) + 0.004), c[1] + r + r * at * Math.cos(a), c[2] + r * at * Math.sin(a)); nor.push(s, 0, 0); uv.push(0.985, 0.985); }
+    for (const [at, half] of OPENING) { const a = k * FIFTH + half / at; pos.push(c[0] + s * (h * (0.5 + 0.1 * (at - 0.27) / 0.256) + 0.004), c[1] + r + r * at * Math.cos(a), c[2] + r * at * Math.sin(a)); nor.push(s, 0, 0); uv.push(8.45, 0.48086); }
     idx.push(...(s > 0 ? [n, n + 1, n + 2, n, n + 2, n + 3] : [n, n + 2, n + 1, n, n + 3, n + 2]));
   }
+  // (painted as the black of a groove in the tyre: gear-look.js, PIECE.tyre)
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   return g;

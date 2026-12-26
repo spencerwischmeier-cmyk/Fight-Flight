@@ -70,7 +70,7 @@ export const GEAR = /* glsl */`
     else if (pKind > 3.5) {      // a wheel: cap, nine bolts, a web with holes, the rim; black dust of the brakes, thickest at the rim's foot
       float v = pAlong * 9.0, f = min(v, 9.0 - v), p9 = pPx.y * 9.0, turn = fract(pRound * 9.0) - 0.5, tw = pPx.x * 9.0;
       float web = smoothstep(2.05, 2.05 + max(0.1, p9), f) * (1.0 - smoothstep(2.9, 2.9 + max(0.1, p9), f));
-      float hole = clamp((0.30 - length(vec2(turn * 1.15, (f - 2.5) * 0.62))) / max(tw, 0.02) + 0.5, 0.0, 1.0) * web;
+      float hole = 0.0;      // (the web's openings are shapes of their own, which turn with the wheel: wheelHoles in aircraft/gear.js)
       float bolt = clamp((0.16 - length(vec2(turn * 0.75, (f - 1.55) * 0.55))) / max(tw, 0.02) + 0.5, 0.0, 1.0);
       c = mix(enamel * 0.92, vec3(0.30, 0.30, 0.31), bolt); metal = 0.6 * bolt;
       soil = 0.22 + 0.5 * smoothstep(1.6, 3.0, f) * (0.5 + 0.7 * cloud) + 0.25 * grease;
