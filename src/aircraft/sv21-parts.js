@@ -13,8 +13,8 @@ export function sawFrame({ hood, edge, teeth = 9, deep = 0.13, band = 0.05, uv }
   });
   const tip = i => band + (i & 1 ? deep : 0), up = [0, 1, 0];
   return {
-    skin: K.surface([line(() => -0.05, 0.013), line(() => band * 0.6, 0.015), line(tip, 0.0135)], uv, up),
-    seal: K.surface([line(tip, 0.0135), line(i => tip(i) + 0.014, 0.004)], K.DARK_UV, up),
+    skin: K.surface([line(() => -0.09, 0.009), line(() => -0.046, 0.0195), line(() => band * 0.6, 0.021), line(tip, 0.0165)], uv, up),
+    seal: K.surface([line(tip, 0.0165), line(i => tip(i) + 0.014, 0.004)], K.DARK_UV, up),
   };
 }
 
