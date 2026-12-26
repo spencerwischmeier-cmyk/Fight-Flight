@@ -66,7 +66,7 @@ export const AROUND_GROUND = `
     // under the trees that stand there: a brown floor with a little green, instead of the tops of a wood seen from above
     if (wood > 0.0) {
       float floor1 = wood * uAround * (1.0 - smoothstep(350.0, 1300.0, dist));
-      alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft) * mix(1.0, 0.45, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - 0.85 * floor1;
+      alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft) * mix(1.0, 0.58, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - 0.85 * floor1;
     }
     // blades and pebbles, from low down
     if (metres < 0.3) {
