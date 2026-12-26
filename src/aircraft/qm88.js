@@ -109,10 +109,10 @@ export function* steps({ far = false } = {}) {
       yield;
     }
     // the wing: an inner piece with the flap, an outer one with the aileron
-    const at = wingAt(s), w1 = K.flyingSurface({ at, far, K: far ? 2 : 12, normal: [0, 1, 0], uvUp: up, uvDown: down, spans: far ? [ROOT, 3.3, SPLIT] : [ROOT, 3.3, 4.4, SPLIT], cut: FLAP });
+    const at = wingAt(s), w1 = K.flyingSurface({ at, far, K: far ? 2 : 12, normal: [0, 1, 0], uvUp: up, uvDown: down, spans: far ? [ROOT, 3.3, SPLIT] : [ROOT, 3.3, 4.4, SPLIT + 0.01], cut: FLAP });
     skin.push(...w1.fixed);
     yield;
-    const w2 = K.flyingSurface({ at, far, K: far ? 2 : 12, normal: [0, 1, 0], uvUp: up, uvDown: down, spans: far ? [SPLIT, TIP] : [SPLIT, 6.6, ...tipSpans(TIP, 0.42, false)], cut: AIL, wicks: 3 });
+    const w2 = K.flyingSurface({ at, far, K: far ? 2 : 12, normal: [0, 1, 0], uvUp: up, uvDown: down, spans: far ? [SPLIT, TIP] : [SPLIT - 0.01, 6.6, ...tipSpans(TIP, 0.42, false)], cut: AIL, wicks: 3 });
     skin.push(...w2.fixed);
     if (w1.moving) for (const [name, w, drive] of [['flap', w1, { flap: 30 * DEG, roll: -s * 5 * DEG, max: 36 * DEG }], ['aileron', w2, { roll: -s * 22 * DEG, flap: 8 * DEG, max: 30 * DEG }]]) {
       if (s < 0) w.hinge.axis.negate();                      // (a positive angle puts the back edge down on both sides)
@@ -194,6 +194,7 @@ export function* steps({ far = false } = {}) {
     flames: [1, -1].flatMap(s => N.PIPE_Y.map(y => [s * N.PIPE_X, y, EXIT - 0.12])), flameWide: 0.51 / 0.66,
     wingtipR: [TIP - 0.05, tipY, tipZ], wingtipL: [-TIP + 0.05, tipY, tipZ],
     lights: { right: [TIP - 0.12, tipY, LE(TIP) + 0.05], left: [-TIP + 0.12, tipY, LE(TIP) + 0.05], tail: [0, 0.08, TAIL_Z + 0.02], beacon: [0, topY(0.2, 0) + 0.05, 0.2] },
+    mist: [{ wing, y: WING_Y + 0.02, rise: RISE }],          // (its outline in true metres: paint.WING below is drawn in at the tip to fit the sheet)
     gun: [-0.62, bottomY(-8.2, -0.62) - 0.03, -8.4],
     rails: [...[...RAILS].reverse().flatMap(x => { const z = LE(x) + 0.55; return [1, -1].map(s => [s * x, under(z + 0.9, x) - 0.38, z]); }), ...BAYS.map(b => { const x = (b.x0 + b.x1) / 2, z = b.z0 + 1.42; return { at: [x, 0.25, z], bay: true, leave: [x, -1.75, z - 0.3] }; })],
   };
@@ -221,8 +222,9 @@ export function* steps({ far = false } = {}) {
       ...[[1.1, 4.5, 2.3, 6.1], [1.1, 6.4, 2.28, 7.9], [1.9, 2.62, 2.32, 3.3], [1.9, 3.42, 2.32, 4.15], [1.5, 1.15, 1.95, 1.62], [2.05, 1.1, 2.38, 2.2], [1.1, -0.5, 1.45, 0.5], [2.05, -0.45, 2.36, 0.15], [2.05, 0.3, 2.36, 0.78], [1.48, 8.2, 1.95, 8.75], [1.45, -0.55, 1.95, -0.2]].map(([a, b, c, d]) => ({ pts: [[a, b], [c, b], [c, d], [a, d]], closed: true, mirror: true })),
       // the spine and the roof of the tunnel
       { pts: [[0.47, -2.4], [0.47, 8.6]], mirror: true }, { pts: [[0.8, -2.2], [0.8, 8.8]], mirror: true },
-      ...[-2.4, -0.9, 0.6, 4.1, 5.6, 7.1, 8.6].map(z => ({ pts: [[-0.8, z], [0.8, z]] })),
+      ...[-2.4, -0.9, 0.6, 4.1, 5.6, 7.1, 8.6, 9.3].map(z => ({ pts: [[-0.8, z], [0.8, z]] })),
       { pts: [[-0.44, 1.3], [0.44, 1.3], [0.44, 3.3], [-0.44, 3.3]], closed: true },
+      { pts: [[0.2, 8.62], [0.2, 9.95]], mirror: true }, { pts: [[0.32, 8.75], [0.7, 8.75], [0.7, 9.2], [0.32, 9.2]], closed: true, mirror: true }, { pts: [[-0.84, 9.86], [0.84, 9.86]] },
       { pts: [[0.12, -0.6], [0.4, -0.6], [0.4, 0.2], [0.12, 0.2]], closed: true, mirror: true },
       // the nose: the radar's joint, avionics doors either side, the refuelling door ahead of the windscreen
       ...[-9.12, -8.0, -4.75, -3.6].map(z => ({ pts: [[-BODY.fus(z).w, z], [BODY.fus(z).w, z]] })),
