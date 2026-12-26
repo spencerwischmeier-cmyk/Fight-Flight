@@ -140,7 +140,7 @@ export const TOWN_WEAR = `
     alb = mix(alb, vec3(0.075, 0.072, 0.067), 0.55 * smoothstep(0.55, 0.78, stain + 0.4 * (spill - 0.5)));      // (oil, and tar laid over the worst of it)
     alb *= 1.0 - 0.6 * clamp((0.10 + 0.5 * seenT - min(e.x, e.y)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.20 / max(seenT, 0.05));
     alb = mix(alb, vec3(0.10, 0.075, 0.055), 0.6 * clamp((0.35 + 0.5 * seenT - abs(abs(mod(on.y + 6.0, 34.0) - 17.0) - 8.0)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.7 / max(seenT, 0.05)));
-    alb *= 0.80;
+    alb *= 0.70;
     {                                                        // the harbour road along it, bays for cars, the lanes for the lorries, the cranes' rails; all of it worn half away
       vec2 d1 = mod(p - uTownAt.xy + 32768.0, 65536.0) - 32768.0, q1 = vec2(dot(d1, uTownAt.zw), dot(d1, vec2(-uTownAt.w, uTownAt.z))); float w2 = max(seenT * 0.6, 0.02), worn1 = smoothstep(0.30, 0.62, spill + 0.3 * (stain - 0.5));
 #define LINE1(x, half1) (clamp((half1 - abs(x)) / w2 + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / w2))
