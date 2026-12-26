@@ -524,7 +524,7 @@ export function roughRock(n = 64) {
   } }
   for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) {
     const h = hi[y * n + x], dx = hi[y * n + (x + 1) % n] - hi[y * n + (x + n - 1) % n], dy = hi[((y + 1) % n) * n + x] - hi[((y + n - 1) % n) * n + x], c = v => Math.min(255, Math.max(0, Math.round(v)));
-    out[o] = c(128 - 90 * dx); out[o + 1] = c(128 - 90 * dy); out[o + 2] = c(128 + 62 * h); out[o + 3] = c(26 + 70 * Math.max(0, dy));
+    out[o] = c(128 - 200 * dx); out[o + 1] = c(128 - 200 * dy); out[o + 2] = c(121 + 115 * h + 90 * dy); out[o + 3] = c(26 + 70 * Math.max(0, dy));
   }
   return out;
 }
