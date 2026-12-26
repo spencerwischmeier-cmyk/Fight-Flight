@@ -37,6 +37,7 @@
  "src/aircraft/sv21-parts.js",
  "src/aircraft/throat.js",
  "src/aircraft/qm88-nacelle.js",
+ "src/aircraft/hd90-tail.js",
  "src/hideout.js",
  "src/cruiser.js",
  "src/submarine.js",
