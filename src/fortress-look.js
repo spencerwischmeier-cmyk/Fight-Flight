@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { PAINT_NORMAL } from './foe-paint.js';
+import { wornMaterial, wear } from './foe-worn.js';
 import { PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
 import { DECK as FLAT } from './carrier-shape.js';
 
@@ -94,11 +95,15 @@ export const SHIP_SIDE = `
 // at sea: 1 for a ship of the sea (src/cruiser-look.js): planked decks and a red foot instead of the Nightwharf's stripes, and
 // nothing drawn under the water; 2 for the carrier (src/carrier.js): that, and a flight deck with all that is painted on it.
 // One shader for all of them.
+// life.wounds: where it was hit (its own metres, how wide): burnt into the plating there (see `wound`).
+export const WOUNDS = 6;
+export const noWounds = () => ({ value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) });
 export function fortressMaterial(far, life, lights, atSea = 0) {
+  const wounds = atSea < 2 ? life.wounds ??= noWounds() : noWounds();          // (the carrier keeps none)
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.22 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea };
+    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; sh.uniforms.uWound = wounds;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 aTag; uniform float uLife[${PART_SLOTS}]; varying vec2 vTag; varying vec3 vShip; varying vec3 vFace;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -106,7 +111,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);')
+      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
@@ -145,6 +150,10 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             diffuseColor.rgb *= 0.72 + 0.50 * a.r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.06, 0.94), smoothstep(0.45, 0.6, b.g));
             diffuseColor.rgb = mix(diffuseColor.rgb, ran * (0.7 + 0.6 * e.g), wall * run2 * mix(0.42, 0.62, uSea));
             float spill = smoothstep(0.54, 0.68, a.g * 0.5 + b.r * 0.5) * (1.0 - wall); diffuseColor.rgb = mix(diffuseColor.rgb, ran, 0.42 * spill); weather = wall * run2 * 0.2 - 0.25 * spill - 0.2 * (a.g - 0.5);
+            // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
+            if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;
+              vec3 q = (vShip - uWound[i].xyz) / w; vec3 s = uSea > 0.5 ? vec3(q.x, q.y > 0.0 ? q.y * 0.45 : q.y, q.z) : vec3(q.xy, q.z > 0.0 ? q.z * 0.32 : q.z); float rag = (b.r - 0.5) * 1.5 + (g.g - 0.5) * 1.1, soot = 1.0 - smoothstep(0.7, 2.3, length(s) + rag * 0.7 + (e.g - 0.5) * 1.2), d = length(q) + rag, hole = 1.0 - smoothstep(0.62, 0.70 + pm, d), lip = (1.0 - smoothstep(0.75, 1.05 + pm, d)) * (1.0 - hole);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.014, 0.013), soot * 0.92); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.165, 0.145), lip * 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004), hole); weather = mix(weather, 0.3, soot); deckGlow += vec3(0.9, 0.19, 0.02) * hole * smoothstep(0.56, 0.72, g.r) * 0.5; } }
             swells = clamp(1.5 - pm * 1.6, 0.0, 1.0) * 0.035 * wall * cos(on.x * 2.3) * (0.5 + 0.5 * cos(on.y * 1.85)) * (0.4 + 0.6 * plate);
           }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
@@ -170,7 +179,7 @@ export class FortressMeshes {
     this.near = [one(0, false), one(1, false)]; this.simple = [one(0, true), one(1, true)];
     this.house = many(buildFortressPiece('house'), TURRETS.length); this.barrels = many(buildFortressPiece('barrels'), TURRETS.length);
     this.dish = many(buildFortressPiece('dish'), 1); this.leaf = many(buildFortressPiece('leaf'), 2);
-    this.pieces = [this.house, this.barrels, this.dish, this.leaf];
+    this.pieces = [this.house, this.barrels, this.dish, this.leaf]; const worn = wornMaterial(far, far?.uGrit?.value, 1); for (const m of this.pieces) wear(m, worn);          // (their steel as worn as the hull's: src/foe-worn.js)
     this.all = [...this.near, ...this.simple, ...this.pieces];
   }
   // warm: left in the picture, empty of anything to see, for the first frames, so its shader is built on the title screen

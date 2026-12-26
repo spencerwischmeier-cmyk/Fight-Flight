@@ -10,11 +10,17 @@
 // title screen, one kind a frame). A broken jet is one call to draw and no more triangles than it had whole: the four parts are
 // one shape, and each corner is moved by the matrix of the part it belongs to. At most HULKS of them at once; after that the
 // ends that keep an aircraft whole are used. What stays behind on the sea and the land: scars.js.
+// Round 17: the broken one wears the paint of the whole one (src/foe-look.js), so nothing changes in the moment it breaks. Two more parts: a fin of its
+// own, and an engine (made here: nobody sees it until it flies out). Each corner knows how far it is from where its part tears off (`aTear`, metres; -1 inside
+// the break, -2 a strip of bent skin at its rim): the edge is eaten away along a ragged line, black and bright with torn metal, and glows; inside are frames
+// and dark. Nothing of that shows on a part that is still in its place.
 import * as THREE from 'three';
 import { ENEMY_KINDS, buildEnemyShape, enemyAnchors } from './enemy-shapes.js';
 import { withFar } from './effects.js';
+import { foeMaterial, badgeOf } from './foe-look.js';
+import { dimNook } from './enemy-shapes.js';
 
-export const HULKS = 6, PARTS = 4, NOSE = 0, RIGHT = 1, LEFT = 2, TAIL = 3;
+export const HULKS = 6, PARTS = 6, NOSE = 0, RIGHT = 1, LEFT = 2, TAIL = 3, FIN = 4, ENGINE = 5;
 export const ENDS = ['', 'dive', 'roll', 'wing', 'parts', 'ball', 'skip'];
 const G0 = 9.81, CLIFF = 18, SEA_LOW = 320;          // below this over the sea it may come down on the water in one piece (m)
 const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6, heli: 1.7, lifter: 1.6 };          // where the body snaps (m behind the middle)
@@ -54,10 +60,12 @@ export function chooseEnd(o, r = Math.random()) {
 
 // ---------------------------------------------------------------- the enemy's shape, cut in four
 const shapes = {}, uncut = {};
-const wholeShape = kind => (uncut[kind] ??= buildEnemyShape(kind, false, false));          // (half the work of a cut: on the title screen it has a frame to itself)
-export function cutShape(kind) {
+// (close: the shape the fight draws it with near by. Where that is all of it, and somebody has looked into its corners already, it is taken as it is: nothing is built twice)
+const TURNING = { gunship: 1, jammer: 1 };          // (what turns by itself on these is not in it)
+const wholeShape = (kind, close = null) => uncut[kind] ??= close?.userData.nook === false && !TURNING[kind] ? { g: close } : { g: dimmed(buildEnemyShape(kind, false, false)), own: true }, dimmed = g => { dimNook(g); return g; };          // (half the work of a cut: on the title screen it has a frame to itself)
+export function cutShape(kind, close = null) {
   if (shapes[kind]) return shapes[kind];
-  const g = wholeShape(kind), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index?.array, n = P.count, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), PA = P.array, NA = N.array, CA = C.array;
+  const { g, own: mine } = wholeShape(kind, close), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index?.array, n = P.count, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), PA = P.array, NA = N.array, CA = C.array, SA = g.attributes.aSkin.array, KA = g.attributes.aNook.array;
   // the closed parts it was built from: corners that share a triangle or a place belong together
   const up = new Int32Array(n), seen = new Map(), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
   for (let i = 0; i < n; i++) up[i] = i;
@@ -68,27 +76,30 @@ export function cutShape(kind) {
     const r = find(i); let c = comp.get(r); if (!c) comp.set(r, c = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], part: -1 });
     for (let d = 0; d < 3; d++) { const v = PA[i * 3 + d]; if (v < c.lo[d]) c.lo[d] = v; if (v > c.hi[d]) c.hi[d] = v; }
   }
-  const zm = CUT[kind] ?? 0.8, all = [...comp.values()], mid = (c, d) => (c.lo[d] + c.hi[d]) / 2, root = [0, 0, 0], half = [0, 0, 0];
+  const zm = CUT[kind] ?? 0.8, all = [...comp.values()], mid = (c, d) => (c.lo[d] + c.hi[d]) / 2, root = [0, 0, 0], half = [0, 0, 0], wings = [];
   for (const [part, s] of [[RIGHT, 1], [LEFT, -1]]) {
     const own = all.filter(c => (s > 0 ? c.lo[0] > -0.06 : c.hi[0] < 0.06) && Math.abs(mid(c, 0)) > 0.4), wing = own.reduce((a, c) => (c.hi[0] - c.lo[0] > a.hi[0] - a.lo[0] ? c : a));
-    wing.part = part; root[part] = s > 0 ? wing.lo[0] : wing.hi[0]; half[part] = wing.hi[0] - wing.lo[0];
+    wings[part] = wing; wing.part = part; root[part] = s > 0 ? wing.lo[0] : wing.hi[0]; half[part] = wing.hi[0] - wing.lo[0];
     // what hangs on it goes with it (pipes, tip pods), and what hangs on that (a gunship's boom, and the tail on the boom)
     const on = own.filter(c => c !== wing && Math.abs(mid(c, 0) - root[part]) > half[part] * 0.17 && mid(c, 2) > wing.lo[2] - 0.5 && mid(c, 2) < wing.hi[2]);
     for (let k = 0; k < on.length; k++) { on[k].part = part; for (const c of own) if (c.part < 0 && !on.includes(c) && [0, 1, 2].every(d => c.lo[d] <= on[k].hi[d] && c.hi[d] >= on[k].lo[d]) && Math.abs(mid(c, 0)) > half[part] * 0.17) on.push(c); }
   }
+  // its fin, or one of the two: the tallest thing behind the break that is thin and stands up
+  let fin = null; for (const c of all) { const tall = c.hi[1] - c.lo[1]; if (c.part < 0 && tall > 0.9 && c.hi[0] - c.lo[0] < tall * 0.75 && mid(c, 2) > zm && c.hi[2] - c.lo[2] < tall * 3 && (!fin || tall > fin.hi[1] - fin.lo[1] + 0.01)) fin = c; }
+  if (fin) fin.part = FIN;
   for (const c of all) if (c.part < 0 && (c.lo[0] > -0.06 && mid(c, 0) > 0.4 || c.hi[0] < 0.06 && mid(c, 0) < -0.4)) c.part = mid(c, 2) < zm ? NOSE : TAIL;
   // (whatever is left lies across the middle: it is cut through, along a ragged line)
   const cutAt = (x, y) => zm + 0.35 * y + 0.4 * Math.sin(x * 5.1 + y * 3.7) + 0.25 * Math.sin(y * 9.3 - x * 2.2);
   const of = new Int8Array(n), behind = new Float32Array(n);          // each corner's part, if its piece has one; and if not, how far behind the cut it is
   for (let i = 0; i < n; i++) { of[i] = comp.get(find(i)).part; if (of[i] < 0) behind[i] = PA[i * 3 + 2] - cutAt(PA[i * 3], PA[i * 3 + 1]); }
-  const pos = [], nor = [], col = [], part = [], idx = [], made = new Int32Array(n * PARTS).fill(-1), loops = new Map();
+  const pos = [], nor = [], col = [], part = [], idx = [], made = new Int32Array(n * PARTS).fill(-1), loops = new Map(), skin = [], nook = [], tear = [];
   const put = (p, x, y, z, nx, ny, nz, r, gr, b) => {
-    // (soot where it tore: along the cut, and at the root of a wing)
-    const near = p === RIGHT || p === LEFT ? Math.abs(x - root[p]) / (half[p] * 0.22) : Math.abs(z - cutAt(x, y)) / (1.1 * Math.sqrt(Math.abs(CUT[kind] ?? 1) + 0.6)), k = 0.22 + 0.78 * clamp(near, 0, 1);
-    pos.push(x, y, z); nor.push(nx, ny, nz); col.push(r * k, gr * k, b * k); part.push(p); return part.length - 1;
+    // (how far from where it tears: along the cut, at the root of a wing or a fin)
+    tear.push(p === RIGHT || p === LEFT ? Math.abs(x - root[p]) : p === FIN ? y - fin.lo[1] - 0.12 : Math.abs(z - cutAt(x, y)));
+    pos.push(x, y, z); nor.push(nx, ny, nz); col.push(r, gr, b); part.push(p); return part.length - 1;
   };
-  const whole = (p, i) => { const k = p * n + i, o = i * 3; if (made[k] < 0) made[k] = put(p, PA[o], PA[o + 1], PA[o + 2], NA[o], NA[o + 1], NA[o + 2], CA[o], CA[o + 1], CA[o + 2]); return made[k]; };
-  const mixed = (p, a, b, f) => { const x = a * 3, y = b * 3, l = (A, d) => A[x + d] + (A[y + d] - A[x + d]) * f; return put(p, l(PA, 0), l(PA, 1), l(PA, 2), l(NA, 0), l(NA, 1), l(NA, 2), l(CA, 0), l(CA, 1), l(CA, 2)); };
+  const whole = (p, i) => { const k = p * n + i, o = i * 3; if (made[k] < 0) made[k] = put(p, PA[o], PA[o + 1], PA[o + 2], NA[o], NA[o + 1], NA[o + 2], CA[o], CA[o + 1], CA[o + 2]) + 0 * skin.push(SA[i * 4], SA[i * 4 + 1], SA[i * 4 + 2], SA[i * 4 + 3]) * nook.push(KA[i * 2], KA[i * 2 + 1]); return made[k]; };
+  const mixed = (p, a, b, f) => { const x = a * 3, y = b * 3, l = (A, d) => A[x + d] + (A[y + d] - A[x + d]) * f; for (let d = 0; d < 4; d++) skin.push(d === 3 ? SA[a * 4 + 3] : SA[a * 4 + d] + (SA[b * 4 + d] - SA[a * 4 + d]) * f); for (let d = 0; d < 2; d++) nook.push(d ? KA[a * 2 + 1] : KA[a * 2] + (KA[b * 2] - KA[a * 2]) * f); return put(p, l(PA, 0), l(PA, 1), l(PA, 2), l(NA, 0), l(NA, 1), l(NA, 2), l(CA, 0), l(CA, 1), l(CA, 2)); };
   for (let t = 0; t < T; t++) {
     const i0 = at(t * 3), i1 = at(t * 3 + 1), i2 = at(t * 3 + 2), own = of[i0];
     const s0 = own >= 0 ? 0 : behind[i0], s1 = own >= 0 ? 0 : behind[i1], s2 = own >= 0 ? 0 : behind[i2], one = own >= 0 ? own : s0 >= 0 && s1 >= 0 && s2 >= 0 ? TAIL : s0 < 0 && s1 < 0 && s2 < 0 ? NOSE : -1;
@@ -105,31 +116,57 @@ export function cutShape(kind) {
       if (edge.length === 2) { const out = edge.find(x => x >= 0), back = -1 - edge.find(x => x < 0), key = p * n + find(i0); (loops.get(key) ?? loops.set(key, { p, e: [] }).get(key)).e.push(back, out); }
     }
   }
-  const S = finish(pos, nor, col, part, idx, loops, root, zm);
-  g.dispose(); delete uncut[kind];
+  // the stump of each wing: its root once more, on the body, seen only when that wing has gone (`aTear` below -9: ten and how far out)
+  for (const w of [RIGHT, LEFT]) for (let t = 0; t < T; t++) {
+    const v = [at(t * 3), at(t * 3 + 1), at(t * 3 + 2)], out = i => Math.abs(PA[i * 3] - root[w]); if (comp.get(find(v[0])) !== wings[w] || Math.min(...v.map(out)) > 1.2) continue;
+    idx.push(...v.map(i => { const k = whole(TAIL, i); tear[k] = -10 - out(i); return k; }));
+  }
+  { const A = enemyAnchors(kind); if (A.nozzles?.length) engine(A.nozzles[0], A.nozzleRadius ?? 0.4, { pos, nor, col, part, idx, skin, nook, tear }); }
+  const S = finish(pos, nor, col, part, idx, loops, root, zm, { skin, nook, tear });
+  if (fin) S.hot[FIN].set(mid(fin, 0), fin.lo[1], mid(fin, 2));
+  S.badge = badgeOf(g); if (mine) g.dispose(); delete uncut[kind];
   return (shapes[kind] = S);
 }
-// (both ways of cutting end here)
-function finish(pos, nor, col, part, idx, loops, root, zm) {
+// An engine out of its aircraft: the fan at the front, casings, belts, the pipe; lying where it lay, its mouth at `at`. Bare metal, scorched.
+function engine(at, r, o) {
+  const R = Math.max(0.3, r * 0.92), n = 9, rings = [[-6.2, 0.10], [-5.8, 0.94], [-6.0, 1.0], [-4.6, 1.0], [-4.5, 0.8], [-3.2, 0.72], [-3.1, 0.92], [-2.3, 0.9], [-0.2, 0.86], [0, 0.98], [0, 0.94], [-0.9, 0.5]], first = o.part.length;
+  for (let k = 0; k < rings.length; k++) for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), [z, q] = rings[k], deep = k < 2 || k > 9, w = deep ? 0.04 : [0.2, 0.17, 0.09, 0.13, 0.22][(k + (i % 3 === 0 ? 2 : 0)) % 5];
+    o.pos.push(at.x + c * q * R, at.y + s * q * R, at.z + z * R); o.nor.push(k === 0 ? 0 : c * 0.95, k === 0 ? 0 : s * 0.95, deep ? (k < 2 ? -1 : 1) : 0.2); o.col.push(w, w * 0.92, w * 0.84); o.part.push(ENGINE); o.skin.push(c, s, q * R, deep ? 2 : 3); o.nook.push(k === 11 ? 0.3 : deep ? 0.7 : 1, deep ? -2 : 0);          // (deep: the blades of the fan, the back of the pipe)
+    o.tear.push(50);
+  }
+  for (let k = 0; k < rings.length - 1; k++) if (k !== 1 && k !== 9) for (let i = 0; i < n; i++) { const a = first + k * (n + 1) + i, b = a + n + 1; o.idx.push(a, b, a + 1, a + 1, b, b + 1); }
+}
+// (both ways of cutting end here; skins: what the paint knows of each corner, for the enemy's own kinds)
+function finish(pos, nor, col, part, idx, loops, root, zm, skins = null) {
+  const tears = skins ? null : pos.reduce((o, v, i) => { if (i % 3 === 0) { const p = part[i / 3]; o.push(p === RIGHT || p === LEFT ? Math.abs(v - root[p]) : Math.abs(pos[i + 2] - zm)); } return o; }, []);
   // a cut end is closed with a burnt hollow: a cone sunk into the part, so it is a broken tube and not a shell with nothing in it
   for (const { p, e } of loops.values()) {
     let x = 0, y = 0, z = 0; for (const i of e) { x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; }
     const m = e.length, wing = p === RIGHT || p === LEFT, d = p === NOSE ? 1 : -1, w = wing ? -Math.sign(root[p]) : 0, hub = part.length;
-    pos.push(x / m - w * 0.4, y / m, z / m - (wing ? 0 : d * 0.7)); nor.push(w, 0, wing ? 0 : d); col.push(0.05, 0.022, 0.01); part.push(p);
-    for (let k = 0; k < m; k += 2) { const a = part.length; for (const i of [e[k], e[k + 1]]) { pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); nor.push(w, 0, wing ? 0 : d); col.push(0.02, 0.018, 0.016); part.push(p); } idx.push(a, a + 1, hub); }
+    // (let in by half a metre, so that the torn edge of the skin stands out round it)
+    const more = (px, py, pz, nx, ny, nz, c, t) => { pos.push(px, py, pz); nor.push(nx, ny, nz); col.push(c[0], c[1], c[2]); part.push(p); if (skins) { skins.skin.push(nx, ny, 0.5, 0); skins.nook.push(0.6, 0); } (skins ? skins.tear : tears).push(t); }, X = x / m, Y = y / m, Z = z / m, nz = wing ? 0 : d;
+    more(X - w * 1.1, Y, Z - nz * 1.3, w, 0, nz, [0.05, 0.022, 0.01], -1);
+    for (let k = 0; k < m; k += 2) {
+      const a = part.length, E = [e[k], e[k + 1]].map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]); for (const q of E) more(q[0] + (X - q[0]) * 0.05 - w * 0.5, q[1] + (Y - q[1]) * 0.05, q[2] - nz * 0.5, w, 0, nz, [0.02, 0.018, 0.016], -1); idx.push(a, a + 1, hub);
+      if (!skins || (k * 7 + p * 5) % 4 < 2) continue;          // (strips of skin and the ends of stringers, bent out of it: on every second side)
+      const b = part.length, h = ((k * 37 + p * 11) % 10) / 10, out = [E[0][0] - X, E[0][1] - Y], l = Math.hypot(...out) || 1, far = 0.35 + 0.6 * h, bend = (h * 1.7 % 1 - 0.35) * 0.5, u = 0.15 + 0.3 * h, v = u + 0.16 + 0.3 * (1 - h);
+      const on = f => [0, 1, 2].map(j => E[0][j] + (E[1][j] - E[0][j]) * f), A0 = on(u), A1 = on(v), n0 = [out[0] / l, out[1] / l, 0]; for (const q of [A0, A1]) more(q[0] - w * 0.3, q[1], q[2] - nz * 0.3, ...n0, [0.13, 0.125, 0.115], -2); more(A0[0] + n0[0] * bend + w * far, A0[1] + n0[1] * bend, A0[2] + nz * far, ...n0, [0.16, 0.15, 0.13], -2); idx.push(b, b + 1, b + 2);
+    }
   }
   const geo = new THREE.BufferGeometry(), wide = new Float32Array(part.length); wide.set(part);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('aPart', new THREE.BufferAttribute(wide, 1)); geo.setIndex(idx);
+  geo.setAttribute('aTear', new THREE.Float32BufferAttribute(skins ? skins.tear : tears, 1)); if (skins) { geo.setAttribute('aSkin', new THREE.Float32BufferAttribute(skins.skin, 4)); geo.setAttribute('aNook', new THREE.Float32BufferAttribute(skins.nook, 2)); }
   // the middle of each part (what it tumbles about), how big it is, and where it burns
-  const mids = [], reach = [], hot = [];
+  const mids = [], reach = [], hot = [], has = Array.from({ length: PARTS }, (_, p) => part.includes(p));
   for (let p = 0; p < PARTS; p++) {
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; if (!has[p]) { mids.push(new THREE.Vector3()); reach.push(0); hot.push(new THREE.Vector3()); continue; }
     for (let i = 0; i < part.length; i++) if (part[i] === p) for (let d = 0; d < 3; d++) { const v = pos[i * 3 + d]; if (v < lo[d]) lo[d] = v; if (v > hi[d]) hi[d] = v; }
     mids.push(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)); reach.push(Math.max(hi[0] - lo[0], hi[2] - lo[2]) / 2);
-    hot.push(p === NOSE || p === TAIL ? new THREE.Vector3(0, 0.2, zm) : new THREE.Vector3(root[p] * 1.1, mids[p].y, mids[p].z));
+    hot.push(p === NOSE || p === TAIL ? new THREE.Vector3(0, 0.2, zm) : p > TAIL ? mids[p].clone() : new THREE.Vector3(root[p] * 1.1, mids[p].y, mids[p].z));
   }
-  return { geometry: geo, mids, reach, hot, tris: idx.length / 3 };
+  return { geometry: geo, mids, reach, hot, has, tris: idx.length / 3 };
 }
 // An aircraft of the player's own kinds, as a friend or a named ace flies it: its far-off shape is not built of closed parts, so it is cut by planes. What
 // sticks out past the root of the wing, and hangs together with the wing or lies along it, goes with the wing; tails and noseplanes stay on the body.
@@ -190,7 +227,7 @@ function* cuttingCraft(g) {
 // For the viewer: a broken jet with its parts pulled `gap` metres apart (modelshot, shapeview: src/ends.js:buildBroken).
 export function buildBroken(kind = 'fighter', gap = 2) {
   const S = kind.attributes ? cutCraft(kind) : cutShape(kind), g = S.geometry.clone(), P = g.attributes.position, A = g.attributes.aPart;
-  for (let i = 0; i < P.count; i++) { const p = A.getX(i); P.setXYZ(i, P.getX(i) + (p === RIGHT ? gap : p === LEFT ? -gap : 0), P.getY(i), P.getZ(i) + (p === NOSE ? -gap : p === TAIL ? gap : 0)); }
+  for (let i = 0; i < P.count; i++) { const p = A.getX(i); P.setXYZ(i, P.getX(i) + (p === RIGHT ? gap : p === LEFT ? -gap : 0), P.getY(i), P.getZ(i) + (p === NOSE ? -gap : p === TAIL || p === FIN ? gap : p === ENGINE ? gap * 3 : 0)); }
   return g;
 }
 
@@ -205,39 +242,85 @@ class Hulk {
   constructor() { this.on = false; this.kind = 'fighter'; this.shape = null; this.of = null; this.r = this.g = this.b = 1; this.w = 1; this.since = 0; this.pieces = Array.from({ length: PARTS }, () => new Piece()); }
 }
 
+// Where a part tore off: eaten away along a ragged line, soot, bright edges, and heat in them; the inside of the skin with its frames; the hollow of the break.
+const EYE_WHOLE = 'vEye = transpose(mat3(modelMatrix)) * (cameraPosition - modelMatrix[3].xyz);', TEAR = /* glsl */`
+{
+  vec3 w = vTear.xyz; vec4 r1 = texture2D(uGrit, w.xz * 0.23 + w.y * 0.31), r2 = texture2D(uGrit, vec2(w.z * 0.71 + w.x * 0.9, w.y * 0.83 + w.x * 0.27)); float wide = max(length(dFdx(w)), length(dFdy(w)));
+  float ring = smoothstep(0.36, 0.44, abs(fract(w.z / 0.62) - 0.5)), rib = smoothstep(0.38, 0.45, abs(fract((atan(w.y, w.x) + w.x * 0.4) * 2.6) - 0.5)); vec3 bones = mix(vec3(0.018, 0.017, 0.013), vec3(0.085, 0.082, 0.055), max(ring, rib * 0.7) * clamp(1.4 - wide * 5.0, 0.0, 1.0)) * (0.5 + r2.r);
+  float tear = vTear.w; if (tear < -60.0) { tear += 100.0; if (w.z < uCut + 0.4 * sin(w.x * 5.1)) discard; }          // (a stump on a tail that has lost its nose ends where the tail does)
+  if (tear < 40.0) {
+    if (tear < -1.5 && tear > -9.0) diffuseColor.rgb = vec3(0.10, 0.095, 0.085) * (0.4 + r2.r);
+    else if (tear < 0.0 && tear > -9.0) { diffuseColor.rgb = bones * 0.8; totalEmissiveRadiance += vec3(1.5, 0.30, 0.025) * smoothstep(0.56, 0.72, r1.g * 0.5 + r2.g * 0.5) * 0.5; }
+    else {
+      float eaten = clamp((r1.r * 0.55 + r2.g * 0.65 - 0.33) * 2.4, 0.0, 0.95), in0 = tear < 0.0 ? 11.0 - eaten + tear : tear - eaten; if (in0 < 0.0) discard;
+      float burnt = 1.0 - smoothstep(0.0, 2.1, in0 + (r1.g - 0.5) * 2.4), edge = 1.0 - smoothstep(0.015, 0.05 + wide, in0);
+      if (!gl_FrontFacing) diffuseColor.rgb = bones; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.013, 0.012, 0.011), burnt * 0.9); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.32, 0.30), edge * 0.55);
+      totalEmissiveRadiance += vec3(1.7, 0.36, 0.03) * (1.0 - smoothstep(0.01, 0.13, in0)) * smoothstep(0.50, 0.70, r1.b * 0.4 + r2.r * 0.6) * 0.55;
+    }
+  }
+}`;
+// A scrap of skin for the fight's small pieces (combat.js, `bits`; its Shards draw them): a thin plate bent and torn all round, its stringers still on the inside, that side dull primer.
+// As the plain one it takes the place of it is a metre each way about its middle, wide at -X; its scale upward is how much it is bent, not how thick.
+export function scrapGeometry() {
+  const pos = [], col = [], nx = 4, nz = 3, j = (i, k) => (Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1 + 1) % 1 - 0.5, at = (i, k, y = 0) => {
+    const u = i / nx, v = k / nz, rim = i === 0 || i === nx || k === 0 || k === nz ? 1 : 0.35, wide = 1 - 0.55 * u, x = u - 0.5 + j(i, k + 9) * 0.2 * rim, z = (v - 0.5) * wide + 0.08 * u + j(i + 5, k) * 0.2 * rim; return [x, 0.075 * Math.cos(z * 3.4) + 0.05 * x * z * 4 + j(i + 2, k + 3) * 0.035 * rim + y, z]; };
+  const tri = (a, b, c, ca, cb, cc) => { pos.push(...a, ...b, ...c); for (const q of [ca, cb, cc]) col.push(q[0], q[1], q[2]); }, soot = (i, k, m) => { const e = i === 0 || i === nx || k === 0 || k === nz ? 0.3 + 0.5 * (j(i + 3, k + 1) + 0.5) : 0.95 + 0.2 * j(i, k); return [m[0] * e, m[1] * e, m[2] * e]; };
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    if (i === nx - 1 && k === 0) continue;          // (a corner gone)
+    const q = [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]], T = q.map(([a, b]) => at(a, b)), U = q.map(([a, b]) => at(a, b, -0.004)), c = q.map(([a, b]) => soot(a, b, [1, 1, 1])), d = q.map(([a, b]) => soot(a, b, [0.62, 0.66, 0.42]));
+    tri(T[0], T[1], T[2], c[0], c[1], c[2]); tri(T[0], T[2], T[3], c[0], c[2], c[3]); tri(U[0], U[2], U[1], d[0], d[2], d[1]); tri(U[0], U[3], U[2], d[0], d[3], d[2]);
+  }
+  for (const k of [1, 2]) for (let i = 0; i < nx - 1; i++) { const a = at(i, k), b = at(i + 1, k), l = v => [v[0], v[1] - 0.035, v[2]], c = [0.5, 0.52, 0.36]; tri(a, l(a), l(b), c, c, c); tri(a, l(b), b, c, c, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+// (friends and named aces, whose cut shape knows nothing of its paint: plates, seams and grime laid on from above, as on the whole ones: src/friend-shape.js)
+const PLATES = /* glsl */`
+{
+  vec2 on = vTear.xz / vec2(1.05, 1.3); on.x += 0.5 * mod(floor(on.y), 2.0); float px = max(length(dFdx(vTear.xyz)), length(dFdy(vTear.xyz))), show = clamp(1.4 - px * 7.0, 0.0, 1.0); vec2 off = (0.5 - abs(fract(on) - 0.5)) * vec2(1.05, 1.3); vec4 g = texture2D(uGrit, vTear.xz * vec2(0.33, 0.06) + 0.2), h = texture2D(uGrit, vTear.xz * 0.19);
+  diffuseColor.rgb *= (0.90 + 0.2 * fract(sin(dot(floor(on), vec2(12.9898, 78.233))) * 43758.5453)) * (0.72 + 0.34 * g.g + 0.24 * h.r) * (1.0 - 0.36 * show * (1.0 - smoothstep(0.012, 0.03 + px, min(off.x, off.y))));
+}`;
+let _grey = null; const grey = () => { if (!_grey) { _grey = new THREE.DataTexture(new Uint8Array([128, 128, 60, 128]), 1, 1); _grey.needsUpdate = true; } return _grey; };
+
 export class Ends {
   constructor(C, far) {
     this.C = C; this.hulks = Array.from({ length: HULKS }, () => new Hulk()); this.last = ''; this.force = ''; this.mesh = {}; this.made = 0; this.soon = []; this.far = far;
     this.struck = new THREE.Vector3(); this.struckAt = -1;          // where the last round or missile went off, and when: says which side the damage is on
-    for (const kind of ENEMY_KINDS) this.mesh[kind] = this._mesh(far);
-    this.meshes = Object.values(this.mesh);
+    for (const kind of ENEMY_KINDS) this.mesh[kind] = this._mesh(far, kind);
+    this.plain = this._mesh(far); this.meshes = [...Object.values(this.mesh), this.plain];          // (the last is never used: friends and named aces wear another shader, and it is built with the rest on the title screen)
   }
-  _mesh(far) {
-    const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.25, side: THREE.DoubleSide }), far), first = mat.onBeforeCompile;
-    const at = Array.from({ length: HULKS * PARTS }, () => new THREE.Matrix4()), tint = new Float32Array(HULKS * 3).fill(1);
+  _mesh(far, kind = null) {
+    const noise = far?.uGrit?.value ?? null, mat = kind ? foeMaterial(far, [0, 0, 0.001], [0, 0, 1, 99], kind, noise) : withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.25 }), far), first = mat.onBeforeCompile; mat.side = THREE.DoubleSide;
+    const at = Array.from({ length: HULKS * PARTS }, () => new THREE.Matrix4()), tint = new Float32Array(HULKS * 3).fill(1), badge = new THREE.Vector3(0, 0, 0.001);
     mat.onBeforeCompile = sh => {
       first(sh);
-      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint };
+      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint }; sh.uniforms.uCut = { value: CUT[kind] ?? 0.8 }; if (kind) sh.uniforms.uBadge = { value: badge }; else sh.uniforms.uGrit = { value: noise ?? grey() };
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform vec3 uTint[${HULKS}]; attribute float aPart;`)
-        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; objectNormal = mat3(partAt) * objectNormal;`)
+        .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform vec3 uTint[${HULKS}]; attribute float aPart, aTear; varying vec4 vTear;`)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; float loose = partAt[0].w; objectNormal = mat3(partAt) * objectNormal;`)
         .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= uTint[gl_InstanceID];')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = (partAt * vec4(position, 1.0)).xyz;');
+        .replace(EYE_WHOLE, 'vEye = transpose(mat3(partAt)) * (cameraPosition - partAt[3].xyz);')
+        // (the bottom row of a part's matrix says whether it has torn off: until then what is inside the break is folded away)
+        .replace('#include <project_vertex>', `bool stump = aTear < -9.0; vTear = vec4(position, stump ? aTear - 100.0 * loose : loose > 0.5 ? aTear : 50.0); if (stump ? (position.x > 0.0 ? partAt[1].w : partAt[2].w) < 0.5 : loose < 0.5 && aTear < 0.0) transformed = vec3(0.0);
+          transformed = (partAt * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec4 vTear; uniform float uCut;' + (kind ? '' : ' uniform sampler2D uGrit;'))
+        .replace('#include <alphamap_fragment>', (kind ? '' : PLATES) + TEAR + '\n#include <alphamap_fragment>')
       // (the sea is painted, not built: what is under it is not drawn, as with the ships)
-      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
+        .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
     };
-    mat.customProgramCacheKey = () => 'far-hulk';
+    mat.customProgramCacheKey = () => (kind ? 'far-hulk-foe' : 'far-hulk');
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(9, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(3, 1)); g.instanceCount = 0;
-    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; m.at = at; m.tint = tint; m.cut = false;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(9, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(3, 1)); g.setAttribute('aTear', new THREE.Float32BufferAttribute(3, 1)); g.instanceCount = 0;
+    if (kind) { g.setAttribute('aSkin', new THREE.Float32BufferAttribute(12, 4)); g.setAttribute('aNook', new THREE.Float32BufferAttribute(6, 2)); g.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(HULKS * 4), 4).setUsage(THREE.DynamicDrawUsage)); }
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; m.at = at; m.tint = tint; m.badge = badge; m.cut = false;
     return m;
   }
   // The shape of a kind, cut and put on its mesh.
   _ready(kind) {
     const m = this.mesh[kind];
     if (!m) return null;
-    const S = m.whole ? (m.shape ??= cutCraft(m.whole)) : cutShape(kind);
-    if (!m.cut) { m.cut = true; const g = m.geometry; for (const k of ['position', 'normal', 'color', 'aPart']) g.setAttribute(k, S.geometry.attributes[k]); g.setIndex(S.geometry.index); }
+    const S = m.whole ? (m.shape ??= cutCraft(m.whole)) : cutShape(kind, this.C.foeMesh?.[kind]?.close.geometry);
+    if (!m.cut) { m.cut = true; const g = m.geometry; for (const k in S.geometry.attributes) g.setAttribute(k, S.geometry.attributes[k]); if (S.badge) m.badge.set(...S.badge); g.setIndex(S.geometry.index); }
     return S;
   }
   // An aircraft of the player's own kinds is about to fly with or against him (combat.js, _friendKind): F: { id, mesh }. Its broken shape is made in a frame of its own, soon after.
@@ -260,9 +343,9 @@ export class Ends {
     if (!this.can(e)) return null;
     let h = null; for (const x of this.hulks) if (!x.on) { h = x; break; }
     if (!h) return null;
-    const key = this._key(e), T = e.craft ? e.tint : null, k = 0.8;          // (its own paint, sooty where it tore: at six tenths of it every wreck was a black cut-out)
-    h.shape = this._ready(key); h.on = true; h.kind = key; h.of = e; h.w = big(e); h.since = this.C.now; h.r = k * (T?.[0] ?? 1); h.g = k * (T?.[1] ?? 1); h.b = k * (T?.[2] ?? 1); e.hulk = h;
-    for (const p of h.pieces) { p.alive = true; p.loose = false; p.ribbon = -1; p.fire = false; p.age = 0; }
+    const key = this._key(e), T = e.craft ? e.tint : null, k = e.craft || e.friend ? 0.8 : 1;          // (its own paint, sooty where it tore: at six tenths of it every wreck was a black cut-out)
+    h.shape = this._ready(key); h.on = true; h.kind = key; h.of = e; h.w = big(e); h.since = this.C.now; h.shots = e.shots ?? 0; h.r = k * (T?.[0] ?? 1); h.g = k * (T?.[1] ?? 1); h.b = k * (T?.[2] ?? 1); e.hulk = h;
+    for (const [i, p] of h.pieces.entries()) { p.alive = h.shape.has[i]; p.loose = false; p.ribbon = -1; p.fire = false; p.age = 0; }
     return h;
   }
   // One part comes away: thrown outward by `push` m/s, tumbling. smoke: does it drag a trail; fire: does it burn.
@@ -272,13 +355,13 @@ export class Ends {
     p.loose = true; p.age = 0; p.seed = Math.random() * 7; p.quat.copy(e.quat);
     p.pos.copy(h.shape.mids[i]).applyQuaternion(e.quat).add(e.pos);
     _a.copy(h.shape.mids[i]).setY(0).normalize().applyQuaternion(e.quat);
-    const wing = i === RIGHT || i === LEFT;
+    const wing = i === RIGHT || i === LEFT, small = i > TAIL; if (i === FIN) _a.set(rnd(0.6), 1, 0.3).applyQuaternion(e.quat); else if (i === ENGINE) _a.set(rnd(0.5), -0.3, 0.8).applyQuaternion(e.quat);
     p.vel.copy(e.vel).multiplyScalar((wing ? 0.72 : i === NOSE ? 1 : 0.88) + rnd(0.05)).addScaledVector(_a, push * (0.7 + Math.random() * 0.6)); p.vel.y += push * (0.2 + 0.7 * Math.random()); p.vel.x += rnd(5); p.vel.z += rnd(5);
     // a wing goes over and over along its span; the nose and the tail go end over end, slower the bigger they are
     if (wing) p.axis.set(1, rnd(0.35), rnd(0.35)); else p.axis.set(i === NOSE ? -1 : 1, rnd(0.6), rnd(0.8));
-    p.axis.normalize().applyQuaternion(e.quat); p.rate = (wing ? 3.4 + Math.random() * 3 : 1.3 + Math.random() * 1.8) / Math.sqrt(w) * (Math.random() < 0.5 && wing ? -1 : 1);
-    p.drag = wing ? 0.24 : i === NOSE ? 0.11 : 0.15; p.fire = fire;
-    p.ribbon = smoke ? C.trails.open(fire ? 4.6 : 3, 0.6 * w, (fire ? 9 : 4.5) * w, 0.72, fire ? 0.13 : 0.3) : -1;
+    p.axis.normalize().applyQuaternion(e.quat); p.rate = (wing || small ? 3.4 + Math.random() * 3 : 1.3 + Math.random() * 1.8) / Math.sqrt(w) * (Math.random() < 0.5 && wing ? -1 : 1);
+    p.drag = wing ? 0.24 : i === FIN ? 0.4 : i === ENGINE ? 0.05 : i === NOSE ? 0.11 : 0.15; p.fire = fire;
+    p.ribbon = smoke ? C.trails.open(fire ? 4.6 : 3, (small ? 0.35 : 0.6) * w, (small ? 3.4 : fire ? 9 : 4.5) * w, 0.72, fire ? 0.13 : 0.3) : -1;
     return p;
   }
   // All that is still on it comes away, and the aircraft itself is no more.
@@ -286,14 +369,15 @@ export class Ends {
     const h = e.hulk;
     if (!h) return;
     const cold = Math.random() < 0.5 ? LEFT : RIGHT;          // (one wing burns, the other only smokes; all: out of a fireball, whatever is left)
-    for (let i = 0; i < PARTS; i++) this.loosen(h, i, push, true, all || (i !== cold && i !== NOSE));
+    for (let i = 0; i < PARTS; i++) if (i < FIN || i === ENGINE || Math.random() < 0.5) this.loosen(h, i, i > TAIL ? push * 1.5 : push, i !== FIN, i !== FIN && (all || (i !== cold && i !== NOSE)));          // (the fin goes by itself, or down with the tail)
     this.letGo(e);
   }
   // The aircraft gives up its place: what is still fixed to it goes on by itself.
   letGo(e) {
     const h = e.hulk;
     if (!h) return;
-    for (let i = 0; i < PARTS; i++) if (h.pieces[i].alive && !h.pieces[i].loose) this.loosen(h, i, 8, i === TAIL, i === TAIL);
+    for (let i = 0; i < FIN; i++) if (h.pieces[i].alive && !h.pieces[i].loose) this.loosen(h, i, 8, i === TAIL, i === TAIL);
+    if (!h.pieces[ENGINE].loose) this._gone(h.pieces[ENGINE]);          // (nobody has seen it)
     h.of = null; e.hulk = null;
   }
 
@@ -320,6 +404,7 @@ export class Ends {
     if (far) e.fall = Math.min(e.fall, 3);          // (nobody is near enough to see it all the way down)
     if (end === 'wing') { const h = this.take(e), i = lost(e); if (h) { this.loosen(h, i, 20, true, false); C.explode(_b.copy(h.shape.hot[i]).applyQuaternion(e.quat).add(e.pos), 0.55 * w); return true; } }
     else if (end === 'skip') this.take(e);
+    else if ((end === 'dive' || end === 'roll') && o.cut && this.up < HULKS - 2 && e.kind !== 'heli' && e.kind !== 'lifter' && e.pos.distanceToSquared(C.player.pos) < 9e6 && Math.random() < 0.75) { const h = this.take(e); if (h) this.loosen(h, h.shape.has[FIN] && Math.random() < 0.6 ? FIN : ENGINE, 17, true, true); }          // (what the hit tears off it is a part of this very aircraft)
     return end === 'ball';          // (its own is bigger, and comes at once)
   }
   // A big one hit hard, and still flying (combat.js, _hitEnemy): the engine nearest to the blow goes, once. Its pipe is dark from then on, and the fire and
@@ -378,7 +463,7 @@ export class Ends {
     C.explode(e.pos, (ball ? 1.7 : 0.95) * w); C.emit('breakup', e, false);
     if (h) {
       // (a fireball leaves two of the four; a break-up all of them, and fewer scraps with them)
-      if (ball) { const a = Math.random() < 0.5 ? NOSE : TAIL, b = Math.random() < 0.5 ? RIGHT : LEFT; for (let i = 0; i < PARTS; i++) if (i !== a && i !== b && !h.pieces[i].loose) this._gone(h.pieces[i]); }
+      if (ball) { const a = Math.random() < 0.5 ? NOSE : TAIL, b = Math.random() < 0.5 ? RIGHT : LEFT; for (let i = 0; i < PARTS; i++) if (i !== a && i !== b && i !== ENGINE && !h.pieces[i].loose) this._gone(h.pieces[i]); }
       this.apart(e, ball ? 34 : 15, ball);
       for (let i = 2; i < (ball ? n : Math.min(n, 4)); i++) C._throw(e, i, false);
     } else for (let i = 0; i < n; i++) C._throw(e, i, false);
@@ -466,7 +551,7 @@ export class Ends {
       for (let i = 0; i < PARTS; i++) {
         const p = h.pieces[i];
         if (!p.alive) continue;
-        if (!p.loose) { left++; continue; }
+        if (!p.loose) { if (i === FIN && !h.of && !h.pieces[TAIL].alive) this._gone(p); else if (i !== ENGINE || h.of) left++; continue; }          // (a fin still on its tail goes with it)
         p.age += dt; p.vel.y -= G0 * 1.35 * dt; p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.pos.addScaledVector(p.vel, dt);
         p.quat.premultiply(_q.setFromAxisAngle(p.axis, p.rate * dt));
         const land = G && p.pos.y < 1500 ? Math.max(0, G(p.pos.x, p.pos.z)) : 0;
@@ -499,22 +584,23 @@ export class Ends {
       const h = this.hulks[k];
       if (!h.on) continue;
       const m = this.mesh[h.kind], n = m.geometry.instanceCount++;
-      m.tint[n * 3] = h.r; m.tint[n * 3 + 1] = h.g; m.tint[n * 3 + 2] = h.b;
+      m.tint[n * 3] = h.r; m.tint[n * 3 + 1] = h.g; m.tint[n * 3 + 2] = h.b; const K = m.geometry.attributes.aStick; if (K) { K.array[n * 4 + 2] = 0.85; K.array[n * 4 + 3] = Math.max(0, 4 - h.shots); K.needsUpdate = true; }
       for (let i = 0; i < PARTS; i++) {
         const p = h.pieces[i], M = m.at[n * PARTS + i];
-        if (!p.alive || (!p.loose && !h.of)) { M.makeScale(0, 0, 0); continue; }
-        const from = p.loose ? p : h.of;
-        if (p.loose) { _a.copy(h.shape.mids[i]).applyQuaternion(p.quat); _b.subVectors(p.pos, _a); } else _b.copy(from.pos);
-        const s = p.loose && p.age > 33 ? 34 - p.age : 1;
-        M.compose(_b, from.quat, s < 1 ? _c.setScalar(Math.max(0.01, s)) : _one);
+        const T = h.pieces[TAIL], rides = i === FIN && !p.loose && T.loose;
+        if (!p.alive || (i === ENGINE && !p.loose) || (!p.loose && !h.of && !rides) || (rides && !T.alive)) { M.makeScale(0, 0, 0); continue; }
+        const from = p.loose ? p : rides ? T : h.of;
+        if (p.loose || rides) { _a.copy(h.shape.mids[rides ? TAIL : i]).applyQuaternion(from.quat); _b.subVectors(from.pos, _a); } else _b.copy(from.pos);
+        const s = from.age > 33 ? 34 - from.age : 1;
+        M.compose(_b, from.quat, s < 1 ? _c.setScalar(Math.max(0.01, s)) : _one); M.elements[3] = p.loose || (i === NOSE || i === TAIL ? h.pieces[NOSE].loose || T.loose : false) ? 1 : 0; if (i === TAIL) { M.elements[7] = h.pieces[RIGHT].loose || !h.pieces[RIGHT].alive ? 1 : 0; M.elements[11] = h.pieces[LEFT].loose || !h.pieces[LEFT].alive ? 1 : 0; }
       }
     }
-    for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && m === this.meshes[0]);
+    for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && (m === this.meshes[0] || m === this.plain));
     if (!warm && this.soon.length && laid % 2) {          // (one that is waited for: a millisecond or so every second frame)
       const m = this.mesh[this.soon[0]], x = m.shape ? null : (m.run ??= cuttingCraft(m.whole)).next();
       if (!x || x.done) { if (x) m.shape = x.value; m.run = null; this._ready(this.soon.shift()); }
     }
-    if (!warm && this.made < ENEMY_KINDS.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind); } else { this._ready(kind); this.made++; } }
+    if (!warm && this.made < ENEMY_KINDS.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind, this.C.foeMesh?.[kind]?.close.geometry); } else { this._ready(kind); this.made++; } }
   }
   // The fire on one that is falling (combat.js, _drawJets), d metres from the camera.
   burns(S, e, d, now) {

@@ -69,6 +69,7 @@ export const NIGHTWHARF = { name: NAME, news: 'fortress', parts: PARTS, core: CO
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _l = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _pipe = new THREE.Vector3().setScalar(PIPE);
 
+const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _wm = new THREE.Matrix4();
 export class Fortress {
   // slots: the entries of combat.enemies that are this ship's parts, in the order of PARTS. many: combat's maker of instanced meshes
   constructor(combat, far, many, slots, S = NIGHTWHARF) {
@@ -120,7 +121,7 @@ export class Fortress {
     this.silent = o.radio === false; this.said = 0;
     this.hot = !o.calm; this.drones = !!o.drones; this.droneT = 25; this.flakT = 2; this.crewT = 0; this.open = 0; this.dish = 0; this.age = 0; this.smokeT = 0; this.pops = [];
     this.phase = 'armoured'; this.last.set(1e6, 0, 0); this.hurtT = 0;
-    this.look.life.value.fill(1); this.burning.length = 0;
+    this.look.life.value.fill(1); this.burning.length = 0; this.wounds = 0; for (const w of this.look.life.wounds?.value ?? []) w.set(0, 0, 0, 0);
     this._place();
     for (const e of this.slots) {
       const k = this.S.kinds[e.fort.kind];
@@ -166,6 +167,14 @@ export class Fortress {
     }
   }
   // a part's place in the world (its own middle, or any point of the ship's), on the half that carries it
+  // A missile or a rocket has struck part `e` of it (`at`: where in the world it went off): the mark is burnt into the plating there and stays. The last six are kept; a second blow
+  // close to an old one makes that one wider.
+  wound(e, at, how) {
+    const W = this.look.life.wounds?.value; if (!W || !e.fort?.at) return;
+    _w.copy(at).applyMatrix4(_wm.copy(this.halves[e.fort.half ?? 0]).invert()); _w2.fromArray(e.fort.at); const far = _w.sub(_w2).length(); if (far > 7) _w.multiplyScalar(7 / far); _w.add(_w2);
+    const size = how === 'rocket' ? 2.6 : 4.4; for (const w of W) if (w.w > 0 && _w.distanceToSquared(w) < 36) { w.w = Math.min(8, w.w + size * 0.35); return; }
+    W[this.wounds++ % W.length].set(_w.x, _w.y, _w.z, size * (0.85 + Math.random() * 0.4));
+  }
   world(at, out, half = at[2] < BREAK ? 0 : 1) { return out.set(at[0], at[1], at[2]).applyMatrix4(this.halves[half]); }
   _ride(e) { this.world(e.fort.at, e.pos, e.fort.half); e.vel.copy(this.vel); e.fwd.copy(this.fwd); e.quat.copy(this.quat); e.dist = e.pos.distanceTo(this.C.player.pos); }
 

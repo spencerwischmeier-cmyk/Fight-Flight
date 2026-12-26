@@ -24,6 +24,9 @@ function hull(S, side, stripe, under, deck, high) {
 // The rail along the edge of her deck, both sides and across the stern: thin sheets seen from either side, on which the paint
 // (src/foe-worn.js) draws the wires and posts. How high one is on it is in its colour, which nothing else has.
 export const RAIL = [0.301, 0.302, 0.303];
+// Where a ship breaks in two (z), and the two torn ends that are seen then: inside her, out of sight, as long as she is whole. Told by their colour.
+export const BACK = { escort: -4, cargo: 2 }, TORN = 0.0061;
+function torn(z, w, top, wide) { const P = new Piece(), c = [TORN, TORN, wide ? 0.012 : 0.002]; for (const s of [1, -1]) P.quad([-w * s, top, z - s * 0.02], [-w * s, -3.4, z - s * 0.02], [w * s, -3.4, z - s * 0.02], [w * s, top, z - s * 0.02], c); return P; }
 function rails(S) {
   const P = new Piece(), sheet = (a, b) => { const up = v => [v[0], v[1] + 1.15, v[2]]; for (const [p, q] of [[a, b], [b, a]]) { P.quad(p, q, up(q), up(p), RAIL); const n = P.c.length; for (let i = 6; i > 0; i--) P.c[n - i] += 0.01; } };
   for (let i = 0; i < S.length - 1; i++) { const a = S[i], b = S[i + 1]; for (const s of [1, -1]) sheet([s * (a[1] - 0.12), a[2], a[0]], [s * (b[1] - 0.12), b[2], b[0]]); }
@@ -38,7 +41,7 @@ function finish(list) {
 // guns: with her two guns laid fore and aft (the carrier's escorts; in the fight they are pieces of their own that turn: TURRETS in src/ships.js)
 export function escortShape(guns = false) {
   const o = [], put = (...a) => o.push(block(...a));
-  const S = [[-66, 0.35, 10.7, -61.8, 0.25], [-60, 3, 9.8, -57, 1.7], [-52, 5.4, 8.9, -50, 3.6], [-45, 6.6, 8.3, -43, 5], [-30, 7.35, 8.2, -30, 6.4], [-8, 7.5, 8.2, -8, 7], [32, 7.5, 8.2, 32, 7], [52, 7, 8.2, 52, 6.5], [66, 6.2, 8.2, 65, 5.4]]; o.push(hull(S, GREY, DARK, RED, DECK, 1.7), rails(S));
+  const S = [[-66, 0.35, 10.7, -61.8, 0.25], [-60, 3, 9.8, -57, 1.7], [-52, 5.4, 8.9, -50, 3.6], [-45, 6.6, 8.3, -43, 5], [-30, 7.35, 8.2, -30, 6.4], [-8, 7.5, 8.2, -8, 7], [-4, 7.5, 8.2, -4, 7], [32, 7.5, 8.2, 32, 7], [52, 7, 8.2, 52, 6.5], [66, 6.2, 8.2, 65, 5.4]]; o.push(hull(S, GREY, DARK, RED, DECK, 1.7), rails(S)); if (!guns) o.push(torn(BACK.escort, 7.45, 8.15, false));
   // forward: the launcher's lids let into the deck, a breakwater, anchors
   put(0, 8.2, -33, 8.6, 1, 8.4, LEAD, 0.97); for (const x of [-2.6, 0, 2.6]) for (const z of [-35.4, -33, -30.6]) put(x, 9.2, z, 2.1, 0.12, 1.9, GREY);
   for (const s of [1, -1]) { put(s * 2.6, 8.5, -50.6, 5, 1, 0.4, GREY, 1); put(s * 4.5, 6.2, -55.4, 0.8, 1.8, 1.5, DARK); }
@@ -64,7 +67,7 @@ export function escortShape(guns = false) {
 
 export function cargoShape() {
   const o = [], put = (...a) => o.push(block(...a));
-  const S = [[-85, 0.6, 13.8, -80.5, 0.4], [-78, 5.6, 12.9, -75.4, 3.4], [-67, 9.4, 12.2, -65.6, 7.2], [-66.9, 9.4, 10.5, -65.5, 7.2], [-50, 10.8, 10.5, -50, 9.7], [-28, 11, 10.5, -28, 10.4], [48, 11, 10.5, 48, 10.4], [74, 10.6, 10.5, 72, 8.8], [85, 9, 10.5, 81, 6]]; o.push(hull(S, BLACK, RED, RED, PLATE, 3.1), rails(S));
+  const S = [[-85, 0.6, 13.8, -80.5, 0.4], [-78, 5.6, 12.9, -75.4, 3.4], [-67, 9.4, 12.2, -65.6, 7.2], [-66.9, 9.4, 10.5, -65.5, 7.2], [-50, 10.8, 10.5, -50, 9.7], [-28, 11, 10.5, -28, 10.4], [2, 11, 10.5, 2, 10.4], [48, 11, 10.5, 48, 10.4], [74, 10.6, 10.5, 72, 8.8], [85, 9, 10.5, 81, 6]]; o.push(hull(S, BLACK, RED, RED, PLATE, 3.1), rails(S), torn(BACK.cargo, 10.9, 10.45, true));
   // the forecastle: winches, a mast with its lamp; hatches down the deck, a walkway each side
   put(0, 12.4, -71.6, 0.8, 11.5, 0.8, BUFF, 0.55); put(0, 21, -71.6, 3, 0.3, 0.4, BUFF); put(0, 24, -71.6, 0.5, 0.6, 0.5, CREAM); for (const s of [1, -1]) { put(s * 3.4, 12.5, -73, 2, 1.3, 1.8, LEAD, 0.8); put(s * 6.4, 9.4, -76.6, 0.9, 2.2, 1.7, DARK); }
   // the boxes: five bays, two lengths to a bay, seven across, no two stacks alike; the outermost ones show each tier by itself

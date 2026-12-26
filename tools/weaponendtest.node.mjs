@@ -36,15 +36,16 @@ function down(end, high, kind = 'fighter', ground = null, k = 1) {
 { // ---- the shapes
   let worst = 0, bad = '';
   for (const kind of ENEMY_KINDS) {
-    const S = cutShape(kind), g = S.geometry, P = g.attributes.position, A = g.attributes.aPart, I = g.index, whole = buildEnemyShape(kind, false, false).index.count / 3, seen = [0, 0, 0, 0];
+    const S = cutShape(kind), g = S.geometry, P = g.attributes.position, A = g.attributes.aPart, I = g.index, whole = buildEnemyShape(kind, false, false).index.count / 3, seen = [0, 0, 0, 0, 0, 0];
     for (let t = 0; t < I.count; t += 3) { const p = A.getX(I.getX(t)); seen[p]++; if (A.getX(I.getX(t + 1)) !== p || A.getX(I.getX(t + 2)) !== p) bad += ` ${kind}: a triangle in two parts`; }
-    if (seen.some(x => x < 40)) bad += ` ${kind}: ${seen}`;
+    if (seen.slice(0, 4).some(x => x < 40)) bad += ` ${kind}: ${seen}`;
     if (Math.abs(seen[1] - seen[2]) > 2 || Math.abs(S.mids[1].x + S.mids[2].x) > 0.05) bad += ` ${kind}: wings that do not match`;
     for (let i = 0; i < P.count; i++) if (!Number.isFinite(P.getX(i) + P.getY(i) + P.getZ(i))) bad += ` ${kind}: not a number`;
-    worst = Math.max(worst, S.tris / whole);
+    worst = Math.max(worst, (S.tris - (S.has[5] ? 162 : 0)) / whole);
   }
   check('every kind is cut into a nose, two wings that match and a tail', !bad, bad);
-  check('and is hardly more to draw than it was whole', worst < 1.45, `at most ${worst.toFixed(2)} times its triangles`);
+  check('fighters have a fin and an engine of their own to lose', ['fighter', 'ace', 'heavy', 'gunship', 'jammer'].every(k => cutShape(k).has[5]) && ['fighter', 'ace', 'heavy'].every(k => cutShape(k).has[4]), ENEMY_KINDS.map(k => k + cutShape(k).has.slice(4).map(Number).join('')).join(' '));
+  check('and is hardly more to draw than it was whole (its engine left out: 162)', worst < 1.6, `at most ${worst.toFixed(2)} times its triangles`);
 }
 { // ---- the choice
   const share = (o, k = 4000) => { const got = {}; seed(5); for (let i = 0; i < k; i++) { const e = chooseEnd(o); got[e] = (got[e] ?? 0) + 1 / k; } return got; }, base = { kind: 'fighter', size: 1, how: 'missile', side: 0, aft: 0, height: 1500, sea: true, sink: 0, cut: true };

@@ -40,8 +40,8 @@ export function buildFloe() {
 const FLOES = 120, STEP = 9, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 export class Breakers {
   constructor(combat) {
-    this.C = combat; const F = combat.fleet, skin = F.mesh.cargo.material, one = n => { const m = new THREE.InstancedMesh(new THREE.BufferGeometry(), skin, n); m.count = 0; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return m; };
-    this.ship = F.mesh.breaker = one(MAX_SHIPS); this.floe = one(FLOES); this.list = Array.from({ length: FLOES }, () => ({ on: false, x: 0, z: 0, vx: 0, vz: 0, t: 0, size: 1, a: 0, s: 0 })); this.next = 0; this.any = false;
+    this.C = combat; const F = combat.fleet, one = (n, cast) => { const m = new THREE.InstancedMesh(new THREE.BufferGeometry(), F.skin(0, cast), n); m.count = 0; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return m; };
+    this.ship = F.mesh.breaker = one(MAX_SHIPS, [[0, -5, 10.5, 26], [0, 14, 7, 31]]); this.floe = one(FLOES); this.list = Array.from({ length: FLOES }, () => ({ on: false, x: 0, z: 0, vx: 0, vz: 0, t: 0, size: 1, a: 0, s: 0 })); this.next = 0; this.any = false;
   }
   get meshes() { return [this.ship, this.floe]; }
   build() { if (this.built) return; this.built = true; const floe = buildFloe();

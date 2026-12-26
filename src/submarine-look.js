@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { veilMesh } from './foe-moving.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { shipWake } from './carrier-wake.js';
+import { wornMaterial, wear } from './foe-worn.js';
 import { buildEnemyShape } from './enemy-shapes.js';
 import { PARTS, DOOR0, WELLS, WELL, hullSteps, buildSubHull, buildSubPiece, buildShade } from './submarine-shape.js';
 
@@ -19,6 +20,7 @@ export class SubMeshes {
     const one = () => { const m = new THREE.Mesh(speck, this.mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; };
     this.whole = one(); this.fore = one(); this.aft = one(); this.simple = one();
     this.gun = many(speck, 2); this.leaf = many(speck, 6); this.bird = many(speck, 3); this.pieces = [this.gun, this.leaf, this.bird];
+    this.worn = wornMaterial(far, far?.uGrit?.value, 1);
     this.shade = veilMesh(buildShade(), 1, far);          // (its real shape from the start: four colours a corner is a shader of its own, built on the title screen)
      this.wake = shipWake(far, 11.6, 180, -90, 620);
     this.all = [this.whole, this.fore, this.aft, this.simple, ...this.pieces, this.shade, this.wake]; this.built = false;
@@ -27,7 +29,7 @@ export class SubMeshes {
     if (this.built) return;
     const g = yield* hullSteps(), half = (from, n) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.setDrawRange(from, n); h.boundingSphere = g.boundingSphere; return h; };
     this.whole.geometry = g; this.fore.geometry = half(0, g.cut); this.aft.geometry = half(g.cut, g.index.count - g.cut);          // (three meshes, one shape in memory)
-    yield; this.simple.geometry = buildSubHull(true); this.gun.geometry = buildSubPiece('gun'); this.leaf.geometry = buildSubPiece('leaf');
+    yield; this.simple.geometry = buildSubHull(true); wear(this.gun, this.worn, buildSubPiece('gun')); wear(this.leaf, this.worn, buildSubPiece('leaf'));
     this.bird.geometry = buildEnemyShape('winged'); this.built = true;
   }
   build() { for (const _ of this.ahead()) void _; }

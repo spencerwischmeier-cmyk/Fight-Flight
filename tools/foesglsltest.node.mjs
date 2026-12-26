@@ -52,5 +52,5 @@ for (const o of all) for (const mat of [o.material].flat()) {
 }
 const r = spawnSync(exe, args, { encoding: 'utf8', env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }); process.stdout.write(r.stdout + r.stderr.split('\n').filter(l => l && !/MESA|libEGL/.test(l)).join('\n'));
 // (ships share one shader, wakes another: known by what is in them)
-const text = args.filter((_, i) => i % 3 === 2).map(f => fs.readFileSync(f, 'utf8')); for (const [what, word] of [['the ships\' sides', 'pxs'], ['the wake', 'uPace'], ['the roads in the snow', 'cleat']]) { const ok = text.some(t => t.includes(word)); console.log(ok ? 'PASS' : 'FAIL', `${what}: looked at`); if (!ok) process.exitCode = 1; }
+const text = args.filter((_, i) => i % 3 === 2).map(f => fs.readFileSync(f, 'utf8')); for (const [what, word] of [['the ships\' sides', 'pxs'], ['the wake', 'uPace'], ['the roads in the snow', 'cleat'], ['where an aircraft tore', 'bones'], ['where a ship broke', 'rag']]) { const ok = text.some(t => t.includes(word)); console.log(ok ? 'PASS' : 'FAIL', `${what}: looked at`); if (!ok) process.exitCode = 1; }
 process.exit(r.status === 2 ? 0 : r.status || process.exitCode || 0);

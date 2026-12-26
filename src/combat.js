@@ -9,7 +9,7 @@ import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh }
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
 import { steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, cookOff, surfaceFires } from './hits-surface.js';
 import { Chutes, getsOut } from './chutes.js';
-import { Ends } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
+import { Ends, scrapGeometry } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
 import { Scars } from './scars.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
@@ -290,7 +290,7 @@ export class Combat {
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
     this.parts = Array.from({ length: 300 }, () => new Puff()); this.partAt = 0;
 
-    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise };          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
+    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uSunTo ??= world.shared?.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
     // Each kind of enemy has a shape of its own (src/enemy-shapes.js), in true metres, with its paint in the
     // shape's own colours: one instanced mesh for the close shape and one for the far-off one, a kind. A mesh
     // with nothing in it is not drawn at all. The one colour a jet is free to be anything: a flash when it is
@@ -319,7 +319,7 @@ export class Combat {
     // (the hangar's check asks that the enemy's paint is never the sheet the player's jet was repainted on. The
     // enemy has no sheet at all now; this stands where the old mesh stood so that check still has its answer.)
     this.enemyMesh = { material: { map: paint.map }, count: 0 };
-    this.shards = new Shards(MAX_BITS, far);
+    this.shards = new Shards(MAX_BITS, far); this.shards.mesh.geometry = scrapGeometry();          // (foes: bent, torn plates, not slabs)
     this.sprites = new Sprites(500, far, world.noise);
     this.ribbons = new Ribbons(30, 96, far, world.noise);
     this.trails = new Ribbons(36, 48, far, world.noise);       // the enemy jets' own: damage smoke, wingtip vapour, the smoke of wrecks and pieces
@@ -1953,6 +1953,7 @@ export class Combat {
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp > 0 && !e.ship && how !== 'beam') { burst(this, e, 0.8); scrap(this, e, e.pos, 1.6); }          // (it lives, and leaves some of itself behind)
     else if (e.ship && !e.fort && how !== 'beam') steelHit(this, e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);
+    else if (e.fort && how !== 'beam' && how !== 'gun') e.own?.wound?.(e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);          // (foes: a great ship keeps the mark)
     if (e.hp > 0 && e.pipe < 0 && e.size >= 1.6 && !e.ship && !e.fort && !e.wing && !e.craft && e.hp < e.maxHp * 0.53) { this.ends.engineOut(e); if (!by) this.toast('Hit: one engine out', 'good'); }
     else if (e.hp > 0 && !by) this.toast('Hit', 'good');
     if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.emit('enemyHit', e); }
@@ -1996,7 +1997,7 @@ export class Combat {
     }
     if (e.ship) {
       // a ship does not vanish: it burns, rolls over and goes down (see _sinking)
-      e.sink = SINK; e.smokeT = 0; e.pops = 5; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
+      e.sink = SINK; e.smokeT = 0; e.pops = 5; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.65 ? -1 : 1;
       this.groundBlast(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2, true);
       if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
@@ -2158,7 +2159,7 @@ export class Combat {
       while (this.ground && this.ground(x, z) > 0 && tries++ < 12) { x -= e.fwd.x * 600; z -= e.fwd.z * 600; }
       if (tries > 12) continue;
       Object.assign(e, {
-        alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, down: 0, list: 0, trim: 0, sink: 0,
+        alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, hitA: 0, hitB: 0, down: 0, list: 0, trim: 0, sink: 0,
         state: 'sail', timer: 0, gunT: 0, gunH: null, gunV: 0.08, mark: null, flakT: 1 + Math.random() * 2, landT: 0, veer: 0, cooldown: 4 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0,
         hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm,
         course: h, aim: h, cruise: d.speed ?? k.speed, lead: null, ax: 0, az: 0, see: true, seeT: 0, wreck: false, arrived: false, reach: 0,
@@ -2453,9 +2454,18 @@ export class Combat {
     e.sink = Math.max(0, e.sink - dt);
     // (round 12: it lies there burning for the first third of its time, leaning a little further over, and only then goes down)
     const past = SINK - e.sink, k = e.k, t = clamp((past - SINK / 3) / (SINK * 2 / 3), 0, 1), lean = clamp(past / SINK * 1.5, 0, 1);          // t: 0 while it burns, 1 when it is gone
-    e.down = (t * t * 36 + 1.6 * lean) * SHIP_SCALE; e.list = e.side * (0.16 * lean + 0.5 * t); e.trim = e.bank * (0.03 * lean + 0.17 * t);
+    // (round 17: half of them break in two, the others stand on one end, oftener the bow: ships.js, breaks. The same signs in the replay tell it which)
+    if (e.hp > 0 && e.list) { e.side = Math.sign(e.list); e.bank = Math.sign(e.trim) || 1; }          // (the replay's: it has written down how she lies, not why)
+    const two = e.side * e.bank > 0 && e.kind !== 'breaker';
+    e.down = (t * t * 45 + 1.6 * lean) * SHIP_SCALE; e.list = e.side * (0.16 * lean + (two ? 0.3 : 0.45) * t); e.trim = e.bank * (two ? 0.02 * lean + 0.03 * t : 0.05 * lean + 0.3 * t * (2 - t));
+    if (two && e.hp <= 0 && past >= SINK / 3 && past - dt < SINK / 3) { _c.copy(e.pos).setY(7); this.explode(_c, 1.7); for (let i = 0; i < 5; i++) this._spawn('spout', _c, rnd(24), 30 + 6 * i, rnd(24), 2.2, 6, 20); }          // (her back goes)
     e.speed *= Math.exp(-dt * 0.35);
     e.pos.x += e.fwd.x * e.speed * dt; e.pos.z += e.fwd.z * e.speed * dt;
+    // the sea closes over her: it boils white along the end that is going under, and where she has broken
+    if (t > 0.05 && dt > 0 && (e.smokeT -= dt) <= 0 && e.pos.distanceToSquared(this.player.pos) < 36e6) {
+      e.smokeT = 0.22; const end = (two ? 0 : e.trim < 0 ? 1 : -1) * k.length * (0.44 - 0.6 * t * (two ? 0 : 1)); _c.copy(e.pos).addScaledVector(e.fwd, end + rnd(k.length * (0.05 + 0.1 * t))); _c.y = 2; _c.x += e.fwd.z * rnd(16); _c.z -= e.fwd.x * rnd(16);
+      this._spawn('foam', _c, rnd(5), 5 + 4 * t, rnd(5), 2 + Math.random(), 6, 19 + 8 * t); if (Math.random() < 0.3) this._spawn('spout', _c, rnd(3), 13 + 14 * t, rnd(3), 1.5, 3, 9);
+    }
     if (e.sink <= 0 && dt > 0) this.scars.add(e.pos, 0, 60, 1, 50);          // (oil, and what floats of it, burning)
     // what is stowed below goes up: five more blasts along the hull while it burns, each on its own side
     if (e.pops > 0 && (e.timer -= dt) <= 0) {
@@ -2491,7 +2501,7 @@ export class Combat {
     return !!this.plume;
   }
 
-  _fire(power, seed) { const f = this.fireNow ??= { power: 0, reach: 1, seed: 0 }; f.power = power; f.reach = Math.min(1, power * 1.6); f.seed = (seed * 0.159) % 1; return f; }
+  _fire(power, seed) { const f = this.fireNow ??= { power: 0, reach: 1, seed: 0 }; f.power = power; f.length = (0.55 + 0.45 * power) * (this.plumeDay ? 0.68 : 1); f.reach = Math.min(1, power * 1.6); f.seed = (seed * 0.159) % 1; return f; }
 
   // An explosion, k times the usual size. In order: a white flash and a wide warm glare, gone in a quarter of a
   // second; a fireball that rolls and climbs, white to orange to dull red, and turns to black smoke as it cools (one
@@ -2689,8 +2699,8 @@ export class Combat {
         if (e.pipe >= 0 && nz === A.nozzles[e.pipe]) continue;          // (that one is out)
         placeOf(nz, e.quat, e.pos, _a);
         // (close up a cruising engine is a dull glow down the pipe, not a sun: the full brightness is for the far-off spark)
-        const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1);
-        S.add(_a, Math.max(R * (1.5 + 1.3 * b), d * 0.0016), (5 * dim + 9 * b) * behind, (1.9 * dim + 5 * b) * behind, (0.45 * dim + 3.2 * b) * behind, 0, 0, 0);
+        const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1), hot = b * (dusk ? 1 : 0.7 * dim - 0.05), wide = dusk ? 1.3 : 1.2 * dim - 0.36;          // (by day, close up, the fire in the pipe and not a ball of light round it)
+        S.add(_a, Math.max(R * (1.5 + wide * b), d * 0.0016), (5 * dim + 9 * hot) * behind, (1.9 * dim + 5.4 * hot) * behind, (0.45 * dim + 3 * hot) * behind, 0, 0, 0);
         // (a better flame, if somebody has given one: see setPlume. It takes the place of the three puffs.)
         if (b >= 0.02 && this.plume && d < this.plumeReach && this.plume.add(_m.compose(_a, e.quat, _s.setScalar(R)), this._fire(b, e.orbit)) !== false) continue;
         if (b < 0.06) continue;
@@ -2827,7 +2837,8 @@ export class Combat {
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
     // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
-    this.plume?.begin(now, dusk ? 1 : 0.6);
+    // (foes: against a noon sky a burner is a short pale spear with its bright knots; the long orange sheath is for dusk and night: by day, laid over blue, it came out pink)
+    if (this.plume) { this.plume.begin(now, dusk ? 1 : 0.5); this.plumeDay = !dusk; const K = this.plume.mesh.material.uniforms?.uKind?.value, N = this.plumeNight ??= K?.clone(); if (K) { if (dusk) K.copy(N); else K.set(1.35, 0.06, 0, 0.38); } }
     this._drawJets(S, cam, now, dusk);
     this.ends.glow(S, cam, now); this.scars.glow(S, cam, now); surfaceFires(S, this, cam, now, 1);
     for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.35, Math.floor(b.seed) + (now * 1.3 + b.seed) % 0.95, 2, 0.12); }
