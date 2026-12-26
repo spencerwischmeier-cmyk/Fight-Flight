@@ -193,7 +193,7 @@ export function* steps({ far = false } = {}) {
   const TAIL = [[T[1][1] + 0.25, STUB], [T[2][1], TAIL_S], [T[2][2], TAIL_S], [T[1][2] + 0.08, STUB]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.6, -2.25], ...WING, [0.6, 3.2]],
-    STAB: null, TAIL, tailFull: [[T[0][1], -0.2], ...TAIL, [T[0][2], -0.2]], finMark: { x: 6.2, y: 1.35, sx: 5.9, sy: 0.62, rx: 6.9, ry: 2.2 },
+    STAB: null, TAIL, tailFull: [[T[0][1], -0.2], ...TAIL, [T[0][2], -0.2]], finMark: { x: 6.2, y: 1.35, sx: 5.9, sy: 0.62, rx: 6.62, ry: 2.15 },
     soot: [[0, 6.8]], mark: { x: 4.45, z: 1.7, tx: 4.45, tz: 1.75 }, well: CAN.well(-5.3, -3.2, 0.02, 8),
     // what each part of the skin is (docs/LOOK.md): thick plates and big bolts; a matt nose; anti-slip black on the wings' roots; the burnt tail
     finish: 'armoured', radome: -6.72,
