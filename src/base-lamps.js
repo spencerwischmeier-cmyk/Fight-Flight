@@ -72,14 +72,14 @@ const GRASS_VERT = /* glsl */`
 attribute vec3 aBlade;       // which way round the tuft, how far up the blade (0 to 1), which edge of it
 attribute vec4 aTuft;        // where in its box, the box's size, a number of its own
 uniform vec3 uCam, uSunDir, uSunLow, uAmbSky, uSunHere;
-uniform vec4 uJetAt, uJetWay;
+uniform vec4 uJetAt, uJetWay, uAim;      // (uAim: how far before the lens the picture's lower edge meets the ground, and the way it looks)
 uniform vec2 uOpen;
 uniform float uTime, uSunK, uAmbK, uFill, uPix, uGale, uWetGround;
 varying vec3 vCol;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wave(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1.0, 0.0)), f.x), mix(dice(i + vec2(0.0, 1.0)), dice(i + 1.0), f.x), f.y); }
 void main() {
-  float box = aTuft.z, n = aTuft.w; vec2 c = uCam.xz, p = c + mod(aTuft.xy * box - c + 0.5 * box, box) - 0.5 * box;
+  float box = aTuft.z, n = aTuft.w; vec2 c = uCam.xz + uAim.xy + uAim.zw * box, p = c + mod(aTuft.xy * box - c + 0.5 * box, box) - 0.5 * box;
   float ax = abs(p.x), ay = abs(p.y), patchy = wave(p / 9.0), k = fract(n * 37.0 + aBlade.x * 5.13), dist = length(vec3(p.x, 0.0, p.y) - uCam);
   // how tall: cut short along the runway, left standing at the edges of the paving and beyond the mower; none on the paving or round the sheds
   float off = max(ay - 27.0, ax - 524.0), taxi = max(abs(p.y + 62.0) - 8.0, ax - 470.0), hem = min(off, taxi);
@@ -87,11 +87,12 @@ void main() {
   hem = min(hem, max(abs(p.x + 30.0) - 222.0, max(p.y + 68.0, -152.0 - p.y)));
   { float s = p.x > 25.0 && p.x < 513.0 ? abs(mod(p.x - 25.0, 122.0) - 61.0) : 1000.0; hem = min(hem, max(s - mix(8.3, 11.6, smoothstep(73.0, 84.0, p.y)), max(20.0 - p.y, p.y - 113.0))); hem = min(hem, max(abs(p.x - 95.5) - 11.3, abs(p.y + 155.0) - 7.5)); }      // (the shelters' own concrete across the runway, the fire station's: base-yard.js)
   { vec2 d = abs(p + vec2(0.0, 58.5)) - vec2(555.0, 118.5); hem = min(hem, min(abs(length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 45.0) - 2.4, abs(p.x + 630.0) - 3.6)); }      // (the track round the field, the road before its end)
-  float mown = step(ax, 560.0) * step(ay, 88.0), high = mix(0.30 + 0.45 * patchy, 0.050 + 0.055 * patchy, mown);
+  float mown = step(ax, 560.0) * step(ay, 88.0), high = mix(0.30 + 0.45 * patchy, 0.085 + 0.080 * patchy, mown);
   high = max(high, (0.14 + 0.32 * smoothstep(0.40, 0.75, patchy)) * (1.0 - smoothstep(2.0, 6.0, hem)));
   float weed = step(0.95, fract(n * 91.7)); high *= mix(1.0, mix(1.6, 2.2, mown), weed);
   float grows = step(0.12, hem) * step(mix(0.62, 0.0, smoothstep(0.3, 3.4, hem + 2.5 * (patchy - 0.5))), n) * step(ax, 655.0) * step(ay, 180.0) * step(0.0, max(max(ax - 330.0, p.y + 66.0), -215.0 - p.y)) * step(0.22, wave(p / 3.1 + 40.0) + 0.12);
-  grows *= max(1.0 - mown, step(box, 100.0));                // (from the widest box cut grass is too small to see)
+  float stray = step(0.68, fract(n * 91.7));                 // (from the widest box cut grass is too small to see: only what the mower left)
+  if (box > 100.0) { grows *= max(1.0 - mown, stray); high = max(high, mown * (0.15 + 0.15 * patchy)); }
   float edge = 1.0 - smoothstep(0.34 * box, 0.49 * box, length(p - c));
   if (grows * edge < 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)
   high *= grows * edge * (0.6 + 0.7 * k) * smoothstep(0.5, 1.7, dist);      // (none right before the lens)
@@ -115,13 +116,14 @@ void main() {
   vec3 rd = normalize(wp.xyz - cameraPosition), face = normalize(vec3(out2.x, 0.55, out2.y));
   vec3 N = normalize(mat3(modelMatrix) * face); float sunny = dot(N, uSunDir);
   float through = pow(max(dot(rd, uSunDir), 0.0), 3.0);      // against the light a blade glows
-  vec3 lit = uSunLow * uSunK * uOpen.x * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + 0.16) * 0.3183 * mix(0.5, 1.0, t);
+  vec3 lit = uSunLow * uSunK * uOpen.x * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + 0.30) * 0.3183 * mix(0.5, 1.0, t);
   vec3 amb = (uAmbSky * 0.8 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.8) * uAmbK * uOpen.y * (1.0 + 1.7 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z)));      // (late in the day it stands against the bright west: base-ground.js, late)
   vCol = alb * (lit * mix(vec3(1.0), vec3(1.25, 1.25, 0.7), through) + amb) * mix(0.60, 1.0, t) * (1.0 - 0.25 * uWetGround);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 const GRASS_FRAG = /* glsl */`varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 1.0); }`;
 
+const LOOK = new THREE.Vector3();
 function grassShape() {
   const g = new THREE.InstancedBufferGeometry(), blade = [], idx = [], n = GRASS.blades;
   for (let b = 0; b < n; b++) { const o = b * 5, a = b / n; blade.push(a, 0, -1, a, 0, 1, a, 0.6, -1, a, 0.6, 1, a, 1, 0); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
@@ -146,7 +148,7 @@ export class FieldGround {
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); g.setDrawRange(0, Infinity);
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = 0; this.ready = true; this.shade(this.lit, this.open);
     });
-    this.u = { uCam: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill'].map(k => [k, shared[k]])),
+    this.u = { uCam: { value: new THREE.Vector3() }, uAim: { value: new THREE.Vector4() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill'].map(k => [k, shared[k]])),
       uSunHere: GROUND.uSunHere, uJetAt: GROUND.uJetAt, uJetWay: GROUND.uJetWay, uWetGround: GROUND.uWetGround };
     this.grass = new THREE.Mesh(grassShape(), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: GRASS_VERT, fragmentShader: GRASS_FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.grass.name = 'grass'; this.tufts = this.grass.geometry.instanceCount; this.grass.frustumCulled = false; this.grass.visible = false; this.grass.rotation.y = -field.heading; scene.add(this.grass);
@@ -163,6 +165,9 @@ export class FieldGround {
     if (!this.grass.visible) return;
     this.grass.geometry.instanceCount = Math.round(this.tufts * (1 - 0.22 * spare));
     this.grass.position.set(c.x + x, F.height, c.z + z); this.u.uCam.value.set(u, up, v);
+    // the boxes lie before the lens, not round it: from where the picture's lower edge meets the ground (six metres on through a long lens at a man's knee)
+    camera.getWorldDirection(LOOK); const l = Math.hypot(LOOK.x, LOOK.z), low = Math.asin(-LOOK.y) + camera.fov * Math.PI / 360, foot = l < 0.3 ? 0 : Math.min(45, up / Math.tan(Math.max(0.02, low))) * Math.min(1, l * 1.2), k = l < 0.3 ? 0 : 0.36 * l;
+    const du = (LOOK.x * F.ax + LOOK.z * F.az) / (l || 1), dv = (LOOK.z * F.ax - LOOK.x * F.az) / (l || 1); this.u.uAim.value.set(du * Math.max(0, foot), dv * Math.max(0, foot), du * k, dv * k);
     this.u.uPix.value = 2 * Math.tan(camera.fov * Math.PI / 360) / 780; this.u.uGale.value = sky === 'storm' ? 1.5 : sky === 'mist' || sky === 'dawn' ? 0.35 : 0.7;
   }
 }

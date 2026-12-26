@@ -160,6 +160,13 @@ export const GROUND_MAIN = /* glsl */`
       vec3 turf = mix(mix(vec3(0.150, 0.132, 0.066), vec3(0.082, 0.094, 0.042), clamp(patchy * 1.8 - 0.4 + 0.8 * (big - 0.5), 0.0, 1.0)), mix(vec3(0.072, 0.092, 0.035), vec3(0.098, 0.116, 0.046), strip), mown);
       float straw = smoothstep(0.42, 0.66, patchy + 0.6 * (mid - 0.5) + 0.25 * (grain - 0.5));                                      // (burnt dry in drifts)
       turf = mix(turf, vec3(0.158, 0.128, 0.068), 0.60 * straw);
+      // no field is one kind of grass: pale bents, dark clover where it is damp, sorrel gone red beyond the mower; and the way the grass cutter and the patrol always take
+      float kin = textureLod(uNoise, b / 143.0 + 0.17, lod + 0.9).r, kin2 = textureLod(uNoise, b.yx / 41.0 + 0.5, lod + 2.7).g;
+      turf *= mix(vec3(0.76, 0.90, 0.80), vec3(1.24, 1.10, 0.98), smoothstep(0.34, 0.66, kin + 0.3 * (kin2 - 0.5)));
+      turf = mix(turf, vec3(0.046, 0.070, 0.030), 0.62 * smoothstep(0.55, 0.68, kin2 + 0.5 * (0.5 - kin) - 0.12 * straw));
+      turf = mix(turf, vec3(0.152, 0.098, 0.060), 0.55 * (1.0 - mown) * smoothstep(0.52, 0.68, kin2 + 0.6 * (kin - 0.5)));
+      { float way3 = ay - 33.4 - 1.1 * (patchy - 0.5), beat = max(band(abs(way3), 0.92, 0.17 + 0.2 * abs(ragged), w.y), 0.5 * band(abs(ay - 71.0 + 1.8 * (patchy - 0.5)), 1.1, 0.22, w.y)) * step(ax, 548.0) * smoothstep(0.30, 0.55, grain + 0.25 * (kin2 - 0.5));
+        turf = mix(turf, vec3(0.128, 0.116, 0.066) * (0.6 + 0.5 * blades), 0.62 * beat); }
       float tile = 2.0 * blades;
       if (uFine > 0.5) {
         // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
@@ -324,6 +331,12 @@ export const GROUND_MAIN = /* glsl */`
 // After the light: what the ground gives back of the sky, the sun and the lamps, dry and wet.
 export const GROUND_LIGHT = /* glsl */`
   // (grass stands up: however low the sun, its blades catch it, and against the light they glow)
+  if (blade > 0.0) {
+    // looked along, one sees tips only: paler, dry; and the wind goes over it in long waves that bend them to the light
+    float along2 = 1.0 - max(-rd.y, 0.0), seed2 = textureLod(uNoise, (vBase - uTime * vec2(9.0, 4.0)) / vec2(83.0, 47.0), max(log2(max(baseW.x, baseW.y)) + 1.9, 0.0)).g;
+    along2 *= along2; along2 *= along2;
+    col *= 1.0 + blade * uFine * (0.42 * (seed2 - 0.5) * (1.0 - 0.6 * uWetGround) + along2 * vec3(0.20, 0.10, -0.08));
+  }
   if (blade > 0.0) col += alb * sunE * sun * blade * 0.3183 * (0.14 + 0.55 * pow(max(dot(rd, uSunDir), 0.0), 3.0)) * mix(1.0, 0.3, max(uSunDir.y, 0.0));
   if (sheen + pool + water > 0.0) {
     float down = max(-rd.y, 0.0), graze6 = pow(1.0 - down, 6.0);
