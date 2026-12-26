@@ -3,6 +3,7 @@
 // The LOOK bot's eye in the REAL game (full quality, no test hook): the paint on the runway and in the air, from any place about the aircraft.
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/flylook.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet of pictures, 640 wide each
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
+//   (W=720 H=400 in the environment: a smaller window; first: frames drawn before the first picture, 90)
 //   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, high (metres up), room 1 (the hangar's showroom, its own camera; put these first), wait (frames drawn first, 14)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -21,7 +22,7 @@ let errors = 0; const files = [], t0 = Date.now();
 const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...files, '-tile', cols + 'x', '-geometry', '640x+2+2', out]);
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: 844, height: 460, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await browser.newPage(); await page.setViewport({ width: +(process.env.W ?? 844), height: +(process.env.H ?? 460), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
@@ -46,17 +47,18 @@ try {
     await page.evaluate(async (s, was, scheme) => {
       const G = window.__game; window.S = s.room ? {} : s;
       if (s.sky !== was.sky) { G.scenery.setHomeSky(s.sky); }
+      if (s.jet && s.jet !== was.jet) G.jet.setAirframe(s.jet, scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet)) ?? undefined);      // (before the film begins: its wheels are measured then)
       if (s.film && was.film !== s.film && !s.room) { if (!G.takeoff.on) { if (s.ship) G.takeoff.ship = true; else G.takeoff.ship = false; G.begin({ mode: 'free' }); } }
       if (s.sky !== was.sky) G.scenery.setSky(s.sky);
       if (!s.film && !s.room && G.takeoff.on) { G.takeoff.skip?.(); }
       if (!s.film && !s.room && was.film !== 0) { G.flight.pos.y = s.high ?? 900; G.flight._sync?.(); }
-      const paint = scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet ?? 'sf26')); if (s.jet !== was.jet) G.jet.setAirframe(s.jet ?? 'sf26', paint || undefined); if (!s.room && was.room) G.hangar.close({ snap: true }); if (s.room && !was.room) { G.hangar.open({ snap: true }); await new Promise(r => setTimeout(r, 400)); } if (paint) G.jet.setPaint(paint);
+      const paint = scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet ?? 'sf26')); if (!s.room && was.room) G.hangar.close({ snap: true }); if (s.room && !was.room) { G.hangar.open({ snap: true }); await new Promise(r => setTimeout(r, 400)); } if (paint) G.jet.setPaint(paint);
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
       if (s.view) { G.rig.mode = s.view; G.rig.started = false; } if (s.speed) { G.flight.speed = s.speed; G.flight.vel?.setLength?.(s.speed); if (G.jet.inputs) G.jet.inputs.fresh = true; }
       if (s.land && !G.landing.on) { G.landing.offer({ why: 'free' }); G.landing.begin(); } if (s.land && G.landing.run) Object.assign(G.landing.run, s.land);
       G.jet.paintNow(); if (s.film && !s.room) window.film(s.film);
     }, s, was, scheme);
-    await draw(was.film === undefined ? 90 : s.wait); 
+    await draw(was.film === undefined ? (s.first ?? 90) : s.wait); 
     const f = `/tmp/flylook-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
     console.log(s.name, ((Date.now() - t0) / 1000).toFixed(1), 's', JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, rain: G.scenery.rain }; })));
   }

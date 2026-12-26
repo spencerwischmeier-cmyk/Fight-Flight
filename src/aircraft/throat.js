@@ -7,7 +7,7 @@
 //   T.zones                                for `paint.zones`
 export function throat({ x, z, long = 1.7 }) {
   const W = 0.65, box = (a, b) => [[x - W, z + a], [x + W, z + a], [x + W, z + b], [x - W, z + b]];
-  // (the painter's soot starts dense at `from` and thins away aft, streak by streak: several, each reaching less far)
-  const zones = [1, 0.86, 0.74, 0.62, 0.5, 0.4, 0.3].map((reach, i) => ({ kind: 'soot', on: 'top', mirror: false, from: [x + (i % 3 - 1) * 0.16, z], pts: box(0, long * reach) }));
+  // (the painter's soot is dense where it starts and thins away aft, streak by streak: so it starts in several places, each of them in the last one's dark)
+  const zones = [0, 0, 0, 0.12, 0.25, 0.45, 0.7, 1.0].map((d, i) => ({ kind: 'soot', on: 'top', mirror: false, from: [x + (i % 3 - 1) * 0.14, z + d + 0.1], pts: box(0, long) }));
   return { zones, uv: (d, across = 0.5) => { const t = d < 0 ? 0 : d > 1 ? 1 : d, q = across < 0 ? 0 : across > 1 ? 1 : across; return [0.25 + (x + (q - 0.5) * 0.7) * (0.5 / 14.4), (z + long * (0.98 - 0.93 * t) + 10.5) * (0.74 / 21)]; } };
 }
