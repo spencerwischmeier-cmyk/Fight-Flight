@@ -24,8 +24,8 @@ export const TOWN_PAINT = /* glsl */`
   }
   if (hk > 1.5 || vTint.a < -9.0) {
     vec2 d = mod(vWorld.xz + Ng.xz * 1.6 - uTownAt.xy + 32768.0, 65536.0) - 32768.0;
-    vec4 plan = townPlan(vec2(dot(d, uTownAt.zw), dot(d, vec2(-uTownAt.w, uTownAt.z))), hpx);
     float up1 = hk < 1.5 ? 0.0 : hk < 3.5 || hk > 8.5 && hk < 9.5 || hk > 11.5 && hk < 13.5 || hk > 14.5 ? smoothstep(0.4, 4.2, hp.y) : hk > 5.5 && hk < 7.5 ? 0.0 : 1.0;
+    vec4 plan = up1 < 0.995 ? townPlan(vec2(dot(d, uTownAt.zw), dot(d, vec2(-uTownAt.w, uTownAt.z))), hpx) : vec4(1.0, 1.0, 1.0, 0.0);      // (whatever stands high up is not in it)
     townSun = mix(plan.r, 1.0, up1); townOpen = mix(plan.g, 1.0, min(1.0, up1 * 1.2)); townLamp = plan.a * (1.0 - 0.85 * up1) * (hk == 4.0 || hk == 14.0 ? 0.0 : 1.0);
     townSun *= mix(1.0, 0.72, smoothstep(0.12, 0.50, uSunDir.y));      // (a high sun full on a whole town bleached it: walls are not as clean, nor roofs as smooth, as their colours are)
   }      // (hs and hz are rounded: from corner to corner they come out a hair apart, and every dice thrown with them would fall anew at each pixel)

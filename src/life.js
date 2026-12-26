@@ -14,7 +14,7 @@ const WIND = [0.92, 0.39];                    // the way the clouds drift, too (
 // second along the long side, and what it is
 const boat = (x, z, ax, az, b, at, speed = 3.6) => ({ x, z, ax, az, b, at, speed, kind: 'boat' });
 export const MOVERS = [
-  { x: 28136, z: 22165, ax: 5055, az: 9162, b: 350, at: 0.02, speed: 11, kind: 'ferry' },            // Harrow Quay to Stonewake Harbour, from one harbour mouth to the other (it has just cast off when the game is opened)
+  { x: 28136, z: 22165, ax: 5055, az: 9162, b: 350, at: 0.045, speed: 11, kind: 'ferry' },            // Harrow Quay to Stonewake Harbour, from one harbour mouth to the other (it has just cast off when the game is opened)
   boat(33350, 31250, 300, 420, 260, 0.10), boat(32150, 30500, -260, 520, 300, 0.55), boat(34500, 32300, 520, 160, 240, 0.8, 3),    // off Harrow Quay
   boat(22500, 13800, 300, 300, 260, 0.3), boat(21900, 12600, -150, 480, 280, 0.7),                    // off Stonewake Harbour
   boat(23000, 33300, 480, 260, 320, 0.2), boat(19300, 33700, 500, 120, 300, 0.6),                     // round the atoll's reef, where the fish are
@@ -55,6 +55,7 @@ vec3 skyLut(vec3 d) {
   return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
 }
 vec2 near(vec2 p) { return mod(p - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; }      // (from the camera, by the world's nearest copy)
+float brisk = 1.0;                 // how fast it went there, as a share of its best
 float here = 1.0;                  // (nothing left of a boat that the carrier runs down)
 // where a mover is, back metres behind itself along its own track, and the way it heads
 void along(float back, out vec2 at, out vec2 way) {
@@ -62,7 +63,7 @@ void along(float back, out vec2 at, out vec2 way) {
   vec2 A = aPath.zw, B = vec2(-A.y, A.x) / a * b;
   float pace = length(-A * sin(t) + B * cos(t));
   t -= back / max(pace, 60.0);
-  at = near(aPath.xy) + A * cos(t) + B * sin(t);
+  at = near(aPath.xy) + A * cos(t) + B * sin(t); brisk = length(-A * sin(t) + B * cos(t)) / a;
   way = normalize(-A * sin(t) + B * cos(t));
   if (uShip.z > 0.0 && a > 100.0) {                          // round the carrier: the nearer the track goes to it, the further out it is bent (one that would go right through it is not there)
     vec2 d = at - near(uShip.xy); float l = max(length(d), 1.0), out2 = sqrt(l * l + uShip.z * uShip.z); d /= l; here = smoothstep(220.0, 420.0, l);
@@ -189,7 +190,7 @@ void main() {
     if (length(at) > 9000.0) return;
     vec2 side = vec2(-way.y, way.x);
     to = vec3(at + side * position.x * mix(aSoft.y, aSoft.z, position.y), 0.35).xzy; vWet = to.xz + cameraPosition.xz; to.y -= cameraPosition.y;
-    a = aSoft.w * here * (1.0 - smoothstep(6000.0, 9000.0, length(to)));
+    a = aSoft.w * here * smoothstep(0.10, 0.42, brisk) * (1.0 - smoothstep(6000.0, 9000.0, length(to)));
     col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.05 + 0.25 * max(uSunDir.y, 0.0))) * 0.85; col *= 1.2 / (1.0 + 0.8 * col.g);          // (held back in full sun, as all white water is: src/sea-light.js)
   } else if (kind == 11.0) {
     // smoke: a string of puffs that rise, lean and spread. aSoft: height of the chimney, its number in the string (0 to 1), size, speed of the wind on it
@@ -201,8 +202,8 @@ void main() {
     to.y = aSoft.x + size * 0.4 + aSoft.z * 5.5 * pow(age, 0.6) - cameraPosition.y;
     to.xz += vec2(sin(aSoft.y * 47.0), cos(aSoft.y * 31.0)) * size * 0.5 * age;
     vec3 f = normalize(to), r = normalize(vec3(-f.z, 0.0, f.x)), u = cross(r, f);
-    to += (r * position.x + u * position.y) * size;
-    a = mix(0.27, 0.30, house1) * here * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
+    vec3 off = (r * position.x + u * position.y) * size, lee = normalize(vec3(WIND.x, 0.12, WIND.y)); to += off + lee * dot(off, lee) * 1.5 * (1.0 - house1);      // (drawn out down the wind, so one runs into the next)
+    a = mix(0.21, 0.30, house1) * here * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
     col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.10 + 0.10 * max(dot(f, uSunDir), 0.0))) * 0.55;
   } else if (kind == 12.0) {
     // a car: aPath is one length of road (from, to), aMove the heights of its ends and its place in the road, aSoft: seconds to drive it, share of cars, side
