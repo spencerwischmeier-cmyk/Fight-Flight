@@ -171,7 +171,9 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
     lo[0].push([x, yb, z]); lo[1].push([x, clamp(cy - d, yb, yt), z]);
     hi[0].push([x, clamp(cy + d, yb, yt), z]); hi[1].push([x, yt, z]);
   }
-  g.push(surface(lo, DARK_UV, [0, 0, 1]), surface(hi, DARK_UV, [0, 0, 1]));
+  // (round 15: round its pipes the end wall is scorched metal, not black: a black crescent over each pipe looked like a hole in the aircraft)
+  const wall = pipes ? () => [0.855, 0.975] : DARK_UV;
+  g.push(surface(lo, wall, [0, 0, 1]), surface(hi, wall, [0, 0, 1]));
   return g;
 }
 
