@@ -70,6 +70,7 @@ export const WEAR = /* glsl */`
       }
       // what lies flat holds soot, puddle rings and moss
       float ring2 = smoothstep(0.045, 0.0, abs(blotch - 0.52)) + smoothstep(0.03, 0.0, abs(blotch - 0.60));
+      alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * 0.55 * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
       alb *= 1.0 - up2 * step(0.6, high) * (0.12 + 0.30 * smoothstep(0.30, 0.72, blotch) + 0.06 * ring2 + 0.35 * (spots - 0.5));
     }
 #endif

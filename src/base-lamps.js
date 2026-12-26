@@ -7,11 +7,11 @@ import { kit } from './base-yard-kit.js';
 import { FIELD, builder, SLOPE_LAMPS, approachBars } from './base.js';
 import { GROUND } from './base-ground.js';
 
-const IRON = [0.30, 0.31, 0.32], YELLOW = [0.62, 0.42, 0.03], ORANGE = [0.55, 0.15, 0.025], COLLAR = [0.36, 0.345, 0.31], DARK = [0.03, 0.03, 0.034], LENS = [0.9, 0.85, 0.75], GLOSS = -0.35, PANE = -1;
+const IRON = [0.30, 0.31, 0.32], YELLOW = [0.62, 0.42, 0.03], ORANGE = [0.55, 0.15, 0.025], COLLAR = [0.200, 0.192, 0.172], DARK = [0.03, 0.03, 0.034], LENS = [0.9, 0.85, 0.75], GLOSS = -0.35, PANE = -1;
 
 // one lamp on its stalk, 0.46 m tall: a collar of concrete let into the ground, a stem made to snap, the housing, the glass (126 triangles)
 function lamp(K, u, v, glass) {
-  K.turn(u, v, [[0.30, 0], [0.28, 0.04], [0, 0.045]], 7, COLLAR).turn(u, v, [[0.12, 0.04], [0.034, 0.08], [0.030, 0.19], [0.05, 0.20]], 5, YELLOW, GLOSS);
+  K.turn(u, v, [[0.25, 0], [0.235, 0.022], [0, 0.026]], 7, COLLAR).turn(u, v, [[0.10, 0.022], [0.034, 0.07], [0.030, 0.19], [0.05, 0.20]], 5, YELLOW, GLOSS);
   K.turn(u, v, [[0.05, 0.20], [0.095, 0.27], [0.105, 0.33], [0.082, 0.335]], 7, IRON, GLOSS).turn(u, v, [[0.080, 0.33], [0.082, 0.39], [0.055, 0.44], [0, 0.46]], 7, glass, 0.9);
 }
 // and as many more as are wanted, each a copy of the first moved to its place (worked out one by one they took a tenth of a second)
@@ -74,6 +74,7 @@ attribute vec4 aTuft;        // where in its box, the box's size, a number of it
 uniform vec3 uCam, uSunDir, uSunLow, uAmbSky, uSunHere;
 uniform vec4 uJetAt, uJetWay, uAim;      // (uAim: how far before the lens the picture's lower edge meets the ground, and the way it looks)
 uniform vec2 uOpen;
+uniform sampler2D uWeather; uniform vec3 uDrift; uniform float uShadeLow;      // (the clouds' shadows, as the land has them: LAND_VERT)
 uniform float uTime, uSunK, uAmbK, uFill, uPix, uGale, uWetGround;
 varying vec3 vCol;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -116,7 +117,9 @@ void main() {
   vec3 rd = normalize(wp.xyz - cameraPosition), face = normalize(vec3(out2.x, 0.55, out2.y));
   vec3 N = normalize(mat3(modelMatrix) * face); float sunny = dot(N, uSunDir);
   float through = pow(max(dot(rd, uSunDir), 0.0), 3.0);      // against the light a blade glows
-  vec3 lit = uSunLow * uSunK * uOpen.x * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + mix(0.08, 0.30, smoothstep(0.10, 0.45, uSunHere.z))) * 0.3183 * mix(0.5, 1.0, t);
+  vec2 az = wp.xz - uDrift.xy + uSunDir.xz / max(uSunDir.y, 0.0244) * (uShadeLow + 300.0); vec2 wb = textureLod(uWeather, (az + uSunDir.xz / max(uSunDir.y, 0.0244) * 1500.0) / 65536.0, 0.0).rg;
+  float past = (1.0 - 0.9 * textureLod(uWeather, az / 65536.0, 0.0).r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g));
+  vec3 lit = uSunLow * uSunK * uOpen.x * past * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + mix(0.08, 0.30, smoothstep(0.10, 0.45, uSunHere.z))) * 0.3183 * mix(0.5, 1.0, t);
   vec3 amb = (uAmbSky * 0.8 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.8) * uAmbK * uOpen.y * (1.0 + 1.7 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z)));      // (late in the day it stands against the bright west: base-ground.js, late)
   { vec3 c = uSunLow / max(dot(uSunLow, vec3(0.3333)), 1e-4); amb = mix(amb, dot(amb, vec3(0.3, 0.6, 0.1)) * mix(vec3(1.0), c, 0.13), 0.75 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z))); }      // (and has its colour, as the ground does)
   vCol = alb * (lit * mix(vec3(1.0), vec3(1.25, 1.25, 0.7), through) + amb) * mix(0.60, 1.0, t) * (1.0 - 0.25 * uWetGround);
@@ -149,7 +152,7 @@ export class FieldGround {
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); g.setDrawRange(0, Infinity);
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = 0; this.ready = true; this.shade(this.lit, this.open);
     });
-    this.u = { uCam: { value: new THREE.Vector3() }, uAim: { value: new THREE.Vector4() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill'].map(k => [k, shared[k]])),
+    this.u = { uCam: { value: new THREE.Vector3() }, uAim: { value: new THREE.Vector4() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill', 'uWeather', 'uDrift', 'uShadeLow'].map(k => [k, shared[k]])),
       uSunHere: GROUND.uSunHere, uJetAt: GROUND.uJetAt, uJetWay: GROUND.uJetWay, uWetGround: GROUND.uWetGround };
     this.grass = new THREE.Mesh(grassShape(), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: GRASS_VERT, fragmentShader: GRASS_FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.grass.name = 'grass'; this.tufts = this.grass.geometry.instanceCount; this.grass.frustumCulled = false; this.grass.visible = false; this.grass.rotation.y = -field.heading; scene.add(this.grass);
