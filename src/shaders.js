@@ -659,11 +659,13 @@ vec3 sky(vec3 rd) {
     float sheet = smoothstep(uVeil.x, uVeil.y, patches), m = sheet * smoothstep(uVeil.z, uVeil.w, wisps * 0.72 + fine * 0.42);
     // the grain of ice falling through the wind: threads drawn out one way, only where there is sheet to draw them in
     if (uHigh.x > 0.0) m *= 0.45 + 1.1 * smoothstep(0.30, 0.72, fine);
+    // (half way from a storm's thick sheet to a clear sky's threads the gaps are thin, not open: else it was a tiger's skin)
+    m = mix(m, sheet * 0.85, 0.75 * smoothstep(0.42, 0.62, uVeilLook.a) * smoothstep(0.935, 0.89, uVeilLook.a));
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
     if (uHigh.z > 0.0 && sheet > 0.0) {
       vec4 k = texture(uNoise, q / 7000.0);
       vec2 row = 0.5 + 0.5 * sin(vec2(q.x / 185.0 + region.g * 50.0 + k.r * 8.0, q.y / 270.0 + region.r * 40.0 + k.b * 6.0));
-      m = mix(m, sheet * smoothstep(0.40, 0.74, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet: while a storm cleared into dawn it was a tiger's skin)
+      m = mix(m, sheet * smoothstep(0.40, 0.74, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
