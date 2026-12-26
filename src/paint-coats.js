@@ -237,15 +237,15 @@ export function* coatLayers(g, where, scheme, P) {
 // ---- friends of a kind wear the same coat (the shapes they are drawn from carry a colour a corner, no sheet)
 // Light as the shapes want it (not a screen's numbers), a little darker than the tin, as wear leaves it; bare metal darker still: it shows the sky.
 const lin = (c, k) => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2 * k), OLD = [0.265, 0.31, 0.37], friends = new Map();
-// { at(x, y, z, up, out), gain }: the coat's colour at a corner of the skin (up: 0 looks down, 1 up), and what the old paint was over this one, so that an
+// { at(x, y, z, up, out), gain }: the coat's colour at a corner of the skin (up: 0 looks down, 1 up; what stands well above the middle, fins, is painted as the top is), and what the old paint was over this one, so that an
 // enemy ace's own colour (src/duels.js, laid over the friendly paint) comes out as it did. Null: the first jet's grey, as the shapes have it.
 export function friendCoat(jet) {
   if (friends.has(jet)) return friends.get(jet);
   const c = COATS[jet]; let out = null;
   if (c) {
-    const k = c.metal > 1.3 ? 0.56 : 0.86, main = c.layers.find(l => l.kind === 'patches' && !(l.a < 0.8)) ?? c.layers.find(l => l.kind === 'pattern'), back = c.layers.find(l => l.kind === 'back');
-    const top = lin(c.base, k), low = lin(c.under ?? c.base, k), two = lin(main ? main.col ?? main.b : back ? back.col : c.base, k), q = main?.seed ?? 1, mean = top.map((v, i) => v * (main ? 0.6 : 1) + two[i] * (main ? 0.4 : 0));
-    out = { gain: mean.map((v, i) => OLD[i] / v), at(x, y, z, up, o) { const m = main ? step(0.4, 0.62, field(x / 3 + 40, z / 3.6 + y * 0.3 + 40, q)) : back ? step(0.75, 0.3, Math.abs(x)) : 0; for (let i = 0; i < 3; i++) o[i] = low[i] + (top[i] + (two[i] - top[i]) * m - low[i]) * up; return o; } };
+    const k = c.metal > 1.3 ? 0.56 : 0.86, main = c.layers.find(l => l.kind === 'patches' && !(l.a < 0.8)) ?? c.layers.find(l => l.kind === 'pattern'), back = c.layers.find(l => l.kind === 'back'), sun = c.layers.find(l => l.kind === 'fade');
+    const top = lin(sun ? mix(c.base, sun.col, sun.a * 0.55) : c.base, k), low = lin(c.under ?? c.base, k), two = lin(main ? main.col ?? main.b : back ? back.col : c.base, k), q = main?.seed ?? 1, mean = top.map((v, i) => v * (main ? 0.6 : 1) + two[i] * (main ? 0.4 : 0));
+    out = { gain: mean.map((v, i) => OLD[i] / v), at(x, y, z, up, o) { up = Math.max(up, Math.min(1, (y - 0.35) / 0.4)); const m = main ? step(0.4, 0.62, field(x / 3 + 40, z / 3.6 + y * 0.3 + 40, q)) : back ? step(0.75, 0.3, Math.abs(x)) : 0; for (let i = 0; i < 3; i++) o[i] = low[i] + (top[i] + (two[i] - top[i]) * m - low[i]) * up; return o; } };
   }
   friends.set(jet, out); return out;
 }
