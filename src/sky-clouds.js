@@ -76,7 +76,7 @@ function* heaps(cov, top, N, spec, nz) {
   const G = 6, A = 26, B = 88;
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {                                // the great ones, some 11 km apart, where it is busy
     const x = (i + 0.15 + 0.7 * at(i, j, 201)) * W / G, z = (j + 0.15 + 0.7 * at(i, j, 202)) * W / G, k = busy(x, z) + 0.16 * (at(i, j, 203) - 0.5);
-    if (k < 0.5) continue; const big = smooth(0.5, 0.62, k) * (0.6 + 0.4 * at(i, j, 204)), size = 1300 + 2300 * big;
+    if (k < 0.47) continue; const big = smooth(0.47, 0.60, k) * (0.6 + 0.4 * at(i, j, 204)), size = 1300 + 2300 * big;
     heap(x, z, size, low + (high - low) * (0.42 + 0.58 * big), i + 300, j);
     for (let m = 0; m < 7; m++) { const f = 6.2832 * at(i, j, 210 + m), d = size * (1.05 + 0.5 * at(i, j, 220 + m)); heap(x + Math.cos(f) * d, z + Math.sin(f) * d * 0.8, 260 + 420 * at(i, j, 230 + m), low * (0.7 + 1.3 * at(i, j, 240 + m)), i + 400 + m * 7, j); }
     if (i % 2) yield;
@@ -86,7 +86,7 @@ function* heaps(cov, top, N, spec, nz) {
     const s = at(i, j, 304) ** 2; heap(x, z, 520 + 800 * s, low + (high - low) * (0.10 + 0.24 * s * at(i, j, 305)), i + 500, j); if (i === 12) yield;
   }
   for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {                                // and the fields: small ones, most of them very small, every fourth going to rags
-    const x = (i + at(i, j, 401)) * W / B, z = (j + at(i, j, 402)) * W / B; if (at(i, j, 403) > 0.75 * smooth(0.38, 0.54, busy(x, z)) * (0.12 + 0.88 * smooth(0.35, 0.85, row(x, z)))) continue;
+    const x = (i + at(i, j, 401)) * W / B, z = (j + at(i, j, 402)) * W / B; if (at(i, j, 403) > 0.8 * smooth(0.41, 0.54, busy(x, z)) * (0.12 + 0.88 * smooth(0.35, 0.85, row(x, z)))) continue;
     const s = at(i, j, 404) ** 2.2, r = 210 + 430 * s, old = at(i, j, 405) < 0.26;
     if (old) dome(x, z, r * 2.0, r * 0.8, 0.045 + 0.03 * s, 0.42, 0.9); else { dome(x, z, r * 1.25, r, 0.045 + 0.055 * s, 0.9, 0.6); if (s > 0.1) dome(x + r * 0.35 * (at(i, j, 406) * 2 - 1), z + r * 0.3 * (at(i, j, 407) * 2 - 1), r * 0.6, r * 0.55, 0.06 + 0.10 * s, 0.93, 0.4); }
     if (i === 40 && j % 6 === 5) yield;
@@ -250,7 +250,7 @@ export function* cloudSteps(spec, dusk, noise) {
       const i = y * N + x, k = (spec.cover ?? 0.9) * smooth(lo, hi, c[i]);
       if (spec.wakes) { const e = wake(spec.wakes, (x + 0.5) * 65536 / N, (y + 0.5) * 65536 / N); cov[i] = k; top[i] = t0 + (t1 - t0) * Math.min(1, e[2] < 1 ? swell(nz, e[0], e[1]) : tile[(y & H - 1) * H + (x & H - 1)]) * smooth(0, 0.6, k); continue; }
       cov[i] = spec.ragged > 0 ? k * (1 - 0.5 * tile[(y & H - 1) * H + (x & H - 1)]) : k;
-      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * (spec.congest ? 1 + spec.congest * smooth(0.55, 0.75, nz(0, x / N * 3 + 0.13, y / N * 3 + 0.71)) : 1) * (spec.kind === 'puffs' ? k * (0.35 + 1.1 * smooth(0.30, 0.70, nz(1, x / N * 7 + 0.4, y / N * 7 + 0.1))) : Math.sqrt(k)));      // (a heap is a dome: low at its rim)
+      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * (spec.congest ? 1 + spec.congest * smooth(0.55, 0.75, nz(0, x / N * 3 + 0.13, y / N * 3 + 0.71)) : 1) * (spec.kind === 'puffs' ? k * (0.35 + 1.1 * smooth(0.30, 0.70, nz(1, x / N * 7 + 0.4, y / N * 7 + 0.1))) : Math.sqrt(k)) * (form ? 1.12 - 0.42 * tile[(y & H - 1) * H + (x & H - 1)] : 1));      // (a heap is a dome: low at its rim)
     }
     if (spec.kind === 'storm') {
       // the towers: lumps about 8 km apart, ragged at the edge, their hearts solid to the top (and none within 2 km of
