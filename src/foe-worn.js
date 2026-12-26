@@ -110,7 +110,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           if (vHurt.x > 0.01 && uShip < 0.5) {
             float r = length(vBody.xz), way = atan(vBody.x, vBody.z), ray = texture2D(uGrit, vec2(way * 0.9, r * 0.012)).g, k = vHurt.x * (1.0 - smoothstep(0.35, 1.0, r / 17.0 + (0.5 - ray) * 1.5 + (0.5 - a.r) * 0.6));
             if (kind > 0.5 && kind < 1.5 && vHurt.x > 0.55 && b.g < 0.66) discard;
-            col = mix(col, vec3(0.017, 0.015, 0.013) * (0.6 + b.r), min(1.0, k * 1.15)); col = mix(col, vec3(0.17, 0.165, 0.16), 0.55 * k * smoothstep(0.52, 0.66, b.r * 0.55 + a.g * 0.45) * smoothstep(0.2, 0.8, n.y)); col = mix(col, vec3(0.15, 0.062, 0.03), 0.36 * k * smoothstep(0.42, 0.78, b.g * 0.6 + a.r * 0.4) * step(kind, 0.5)); sheen = mix(sheen, 0.12, k);
+            col = mix(col, vec3(0.017, 0.015, 0.013) * (0.6 + b.r), min(1.0, k * 1.15)); col = mix(col, vec3(0.17, 0.165, 0.16), 0.55 * k * smoothstep(0.52, 0.66, b.r * 0.55 + a.g * 0.45) * smoothstep(0.2, 0.8, n.y)); col = mix(col, vec3(0.15, 0.062, 0.03), 0.36 * k * smoothstep(0.42, 0.78, b.g * 0.6 + a.r * 0.4) * step(kind, 0.5)); sheen = mix(sheen, 0.12, k); totalEmissiveRadiance += vec3(1.5, 0.30, 0.028) * vHurt.z * k * smoothstep(0.55, 0.72, b.g * 0.45 + texture2D(uGrit, on * 0.61).r * 0.55) * (1.0 - smoothstep(6.0, 13.0, r));          // (embers, while it burns)
           }
           // where a missile went in: a hole with its edge torn outward, black round it and up her side, something burning inside
           if (uShip > 0.5 && kind < 7.5) for (int i = 0; i < 2; i++) { float h = i == 0 ? vHurt.z : vHurt.w; if (h == 0.0) continue;

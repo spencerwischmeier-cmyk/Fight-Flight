@@ -285,7 +285,7 @@ export class Outposts {
     // What is left of a wrecked site (round 17): its huts and cabins crumple where they stand, everything on it burns black from the middle out, and what stood up falls:
     // the radar's tower over on its side with the dish still on it, the launcher's tubes off their ring, the gun's barrels down. (The first two seconds of the fire: `sink` runs down from k.burn.)
     const past = e.alive ? 0 : Math.max(0, (e.k?.burn ?? 0) - (e.sink || 0)), f = Math.min(1, past / 1.9), fell = f * f * (e.kind === 'radar' ? 1.44 : 1), H = m.geometry.attributes.aHurt;
-    H.array[i * 4] = (e.alive ? 0.5 * Math.min(1, Math.max(0, 1 - e.hp / e.maxHp || 0)) : 0.55 + 0.45 * Math.min(1, past / 1.2)) + (fell && e.kind === 'radar' ? 2 * (200 + Math.round(fell * 100)) : 0); H.needsUpdate = true;
+    H.array[i * 4] = (e.alive ? 0.5 * Math.min(1, Math.max(0, 1 - e.hp / e.maxHp || 0)) : 0.55 + 0.45 * Math.min(1, past / 1.2)) + (fell && e.kind === 'radar' ? 2 * (200 + Math.round(fell * 100)) : 0); H.array[i * 4 + 2] = e.alive ? 0 : 0.12 + 0.88 * Math.min(1, (e.sink || 0) / 6); H.needsUpdate = true;
     m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base, e.pos.z), _q, _s.set(SITE_SCALE, SITE_SCALE, SITE_SCALE)));
     const top = this.top[e.kind];
     if (!top || top.count >= MAX_SITES) return;
