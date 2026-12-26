@@ -206,7 +206,8 @@ float cliffAt(vec2 at, float lod) { return textureLod(uCliff, at, lod).r - 0.5; 
 #ifdef TOWN
 varying vec2 vHome;
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres
-${COUNTRY_GLSL}${TOWN_MAP_PARS}
+${COUNTRY_GLSL}
+${TOWN_MAP_PARS}
 #ifndef BASE
 uniform float uLamps;
 #endif
@@ -391,7 +392,7 @@ ${SEA_BED}#endif
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
 #endif
     wood = woodland(timber + RAGGED, h, steep, farm, busy);
-    if (farm > 0.01 && busy < 0.98) {
+    if (farm > 0.01) {
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
@@ -405,7 +406,7 @@ ${SEA_BED}#endif
     if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
 ${TOWN_GROUND}    }
     float road = 1e9;
-    if (metre < 24.0 && town < 0.98) for (int i = 0; i < ${SEGS}; i++) {
+    if (metre < 24.0) for (int i = 0; i < ${SEGS}; i++) {
       vec2 a = uRoads[i].xy, ab = uRoads[i].zw - a, q = vHome - a;
       vec2 d = q - ab * clamp(dot(q, ab) / max(dot(ab, ab), 1.0), 0.0, 1.0);
       road = min(road, dot(d, d));
@@ -843,11 +844,12 @@ export function install() {
   const yardMap = new Uint8Array(YARD.w * YARD.h * 2).fill(255), yardTex = new THREE.DataTexture(yardMap, YARD.w, YARD.h, THREE.RGFormat);
   yardTex.magFilter = yardTex.minFilter = THREE.LinearFilter; yardTex.needsUpdate = true;
   // what the land's shader (and the trees') needs to know of an island's town and roads
+  const townOf = isl => { const t = towns.find(t => t.isl === isl); return t ? { uLamps: lamps, uTownMap: t.map } : {}; };
   const countryOf = isl => {
     const t = towns.find(t => t.isl === isl);
     if (!t) return {};
     const f = frameOf(t), segs = roadSegments(t).slice(0, SEGS);
-    return { uTown: { value: new THREE.Vector4(t.x - isl.x, t.z - isl.z, f.ax, f.az) }, uLamps: lamps, uTownMap: t.map,
+    return { uTown: { value: new THREE.Vector4(t.x - isl.x, t.z - isl.z, f.ax, f.az) },
       uRoads: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return new THREE.Vector4(s[0] - isl.x, s[1] - isl.z, s[2] - isl.x, s[3] - isl.z); }) } };
   };
   // the country round the airfield (around.js): gullies in the hills, every tree, walls and stones
@@ -863,7 +865,7 @@ export function install() {
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, uFade: fade, uBare: { value: BARE[isl.kind] ?? 0 },
         ...(paved ? { ...GROUND, ...around.u, uLamps: lamps, uYard: { value: yardTex }, uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
-        ...countryOf(isl), ...pictures.uniforms(isl) },
+        ...countryOf(isl), ...townOf(isl), ...pictures.uniforms(isl) },
       defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}), ...(isl.kind === 'gorge' ? { GORGE: 1 } : {}), ...(isl.kind === 'north' ? { NORTH: 1 } : {}) },
       vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
