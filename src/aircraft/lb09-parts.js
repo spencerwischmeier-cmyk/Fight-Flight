@@ -88,10 +88,11 @@ export function noseCap({ z, long, body, uv, plain }) {
   const f = body.fus(z), n = plain ? 5 : 14, made = [];
   for (const h of [1, -1]) {
     // (its first ring lies a finger behind and just under the skin: no crack where the two meet)
-    const nor = [], grid = (plain ? [1, 0.6, 0.02] : [1.001, 1, 0.88, 0.72, 0.52, 0.3, 0.1, 0.01]).map(k => Array.from({ length: n + 1 }, (_, i) => {
+    const nor = [], grid = (plain ? [1, 0.6, 0.02] : [1.001, 1, 0.88, 0.72, 0.52, 0.3, 0.1, 0.002]).map(k => Array.from({ length: n + 1 }, (_, i) => {
       const a = h * Math.PI * i / n, x = f.w * Math.cos(a), y = h > 0 ? body.topY(z, x) : body.bottomY(z, x), m = K.bodyNormal(body, z, a, h > 0); nor.push([m[0] * k, m[1] * k, m[2] * k - (1 - k)]);
-      if (k > 1) return [x * 0.99, f.yc + (y - f.yc) * 0.99, z + 0.02];
-      return [x * k, f.yc + (y - f.yc) * k, z - long * (1 - k * k)]; }));
+      if (k > 1) { const b = body.fus(z + 0.01), X = b.w * Math.cos(a), Y = h > 0 ? body.topY(z + 0.01, X) : body.bottomY(z + 0.01, X); return [X * 0.998, b.yc + (Y - b.yc) * 0.998, z + 0.01]; }
+      const o = k * (1 + 0.014 * k);
+      return [x * o, f.yc + (y - f.yc) * o, z - long * (1 - k * k)]; }));
     const g = K.surface(grid, uv[h > 0 ? 0 : 1], [0, 0, -1]), N = g.attributes.normal; nor.forEach((m, i) => { const l = Math.hypot(...m); N.setXYZ(i, m[0] / l, m[1] / l, m[2] / l); }); made.push(g);
   }
   return K.merge(made);

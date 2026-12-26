@@ -25,6 +25,9 @@ const EGG = [0, 0.02, 0.06, 0.13, 0.24, 0.4, 0.6, 0.8].map(t => [lerp(NOSE_Z, JO
 const BODY = K.makeBody([...EGG, ...LINE].map(([z, r, y]) => [z, r, y + r * 1.07, y - r * 1.03, y, 2, 0.5]),
   // (a low spine from the hood to the foot of the fin)
   (z, x, xh) => 0.1 * F.ramp(-2.3, -0.6, z) * (1 - F.ramp(4.2, 6.0, z)) * F.gauss(x / 0.26) * (1 - Math.pow(xh, 5)), [2, 0.5]);
+// (its paint is taken partly along the skin and not only from above: on flanks as round as these one dot of the sheet was drawn out into a streak)
+const along = (x, z) => { const w = BODY.fus(z).w, s = K.clamp(x / w, -1, 1); return w * (0.42 * s + 0.58 * Math.asin(s) * 2 / Math.PI); };
+const SKIN = { uvUp: (x, y, z) => F.uvTop(along(x, z), z), uvDown: (x, y, z) => F.uvBottom(along(x, z), z) };
 // The hood: low glass over two seats, an upright windscreen with one flat pane as thick as a book, hoops and rails behind it.
 const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.7, z1: 0.3, crown: [-3.29, 1.5], wide: [-3.7, 0.52], end: [-1.62, 1.21, 0.42], lean: 21, bend: 0.92, blunt: 0.95, tail: 0.27 }), { bowZ: -4.5, zF: -5.2, low: 0.17, high: 0.185 });
 const EYE = [0, 1.13, -4.03], HEAD = [0, 1.15, -3.72], HEAD2 = [0, 1.12, -2.38];
@@ -48,7 +51,7 @@ const RAILS = [3.55, 4.75], GUNS = [0.38, 0.555], GUN_Z = -5.22;
 
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
-  const skin = K.fuselage(!fine ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 28, cols: far ? 9 : 25, capCols: 9, bias: fine ? 1 : 1.3, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const skin = K.fuselage(!fine ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 28, cols: far ? 9 : 25, capCols: 9, bias: fine ? 1 : 1.3, uvTop: (x, z) => F.uvTop(along(x, z), z), uvBottom: (x, z) => F.uvBottom(along(x, z), z) });
   const dark = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
   yield;
   if (!far) {
@@ -57,7 +60,7 @@ export function* steps({ far = false } = {}) {
     if (fine) { skin.push(...P.radome({ z0: NOSE_Z, z1: JOINT, r: 0.665, y0: -0.2, y1: -0.12 })); dark.push(P.joint(BODY, JOINT)); }
     skin.push(P.tailCone(BODY, TAIL_Z));
     yield;
-    if (fine) for (const z of [JOINT + 0.03, -1.2, 1.55, 3.55, 5.0]) { skin.push(P.lap(BODY, z, z > -5 ? 1 : -1)); yield; }
+    if (fine) for (const z of [JOINT + 0.03, -1.2, 1.55, 3.55, 5.0]) { skin.push(P.lap(BODY, z, z > -5 ? 1 : -1, 22, SKIN)); yield; }
   }
   yield;
 
@@ -149,20 +152,24 @@ export function* steps({ far = false } = {}) {
   const lz = x => lerp(-1.78, -0.98, (x - 0.4) / (TIP_X - 0.4)), tz = x => lerp(1.62, 0.42, (x - 0.4) / (TIP_X - 0.4)), hz = (x, f = 0.75) => lerp(lz(x), tz(x), f);
   const WING = [[0.8, lz(0.8)], [TIP_X - 0.1, lz(TIP_X)], [TIP_X - 0.1, tz(TIP_X)], [4.06, tz(4.06)], [0.8, tz(0.8)]];
   out.anchors.mist = [{ wing: WING, y: wingY(0.8) + 0.2, rise: 0.066 }];          // (vapour lies on the wing, under the nacelles' tops)
+  const NAC_AT = P.NAC_SHEET.at;
   const TAIL = [[3.99, 0.42], [4.77, 3.04], [6.53, 3.04], [6.53, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]], ring = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]);
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
     STAB: [[0.12, 4.74], [2.26, 5.02], [2.26, 6.12], [0.12, 6.3]], stabHinge: [[0.3, 5.72], [2.12, 5.7]],
     TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 4.9, y: 0.66, sx: 4.55, sy: 0.2, rx: 5.42, ry: 2.1 },
-    soot: [[NAC.x, 1.75], [-NAC.x, 1.75]], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.045, 12),
+    soot: [NAC_AT(0, 1.8), NAC_AT(0, 1.8).map((v, i) => (i ? v : -v))], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.1, 12).map(([x, z]) => [along(x, z), z]),
     finish: 'riveted', radome: JOINT, radomeTone: 'pale',
     zones: [
       { kind: 'soot', on: 'bottom', pts: around(0.44, 0.14, GUN_Z - 0.1, -3.2), from: [0.44, GUN_Z - 0.1] },               // the cannon's smoke along the belly
+      { kind: 'titanium', on: 'both', pts: [NAC_AT(-93, 1.17), NAC_AT(93, 1.17), NAC_AT(93, 1.9), NAC_AT(-93, 1.9)], from: NAC_AT(0, 2.1) },          // the nacelle's last bay, bare and burnt all round
     ],
-    vents: [[NAC.x, 0.2, 'bottom', 0.22], [NAC.x + 0.12, 0.9, 'bottom', 0.14], [NAC.x, -0.6, 'top', 0.1], [0.2, 2.0, 'bottom', 0.1], [-0.24, 0.6, 'bottom', 0.08]],      // (oil from the engines' drains)
+    vents: [[...NAC_AT(0, 0.2), 'bottom', 0.22], [...NAC_AT(14, 0.75), 'bottom', 0.14], [...NAC_AT(-30, -0.2), 'top', 0.1], [0.2, 2.0, 'bottom', 0.1], [-0.24, 0.6, 'bottom', 0.08]],      // (oil from the engines' drains)
     more: [
-      // (the nacelle: its laps and the door on its back; no line along its flanks, where the sheet is drawn out into ovals)
-      ...[-2.15, 0.62].map(z => ({ pts: [[NAC.x - 0.52, z], [NAC.x + 0.52, z]], mirror: true })), { pts: around(NAC.x, 0.2, -2.05, -0.5), closed: true, mirror: true },
+      // the nacelle, on its own piece of the sheet: two long cowl doors that meet along the top (and along the bottom), hinged at the shoulders, their latches; frames; a panel and a filler
+      ...[-2.72, -2.15, -0.42, 0.62].map((z, i) => ({ pts: [NAC_AT(-90, z), NAC_AT(90, z)], mirror: true, width: i ? 0.022 : 0.016 })),
+      { pts: [NAC_AT(0, -2.15), NAC_AT(0, -0.42)], mirror: true }, ...[-64, 64].map(d => ({ pts: [NAC_AT(d, -2.15), NAC_AT(d, -0.42)], mirror: true })), ...[-1.95, -1.5, -1.05, -0.6].map(z => ({ pts: [NAC_AT(-5, z), NAC_AT(5, z)], mirror: true, width: 0.03 })),
+      { pts: [NAC_AT(18, -0.28), NAC_AT(58, -0.28), NAC_AT(58, 0.22), NAC_AT(18, 0.22)], closed: true, mirror: true, width: 0.014 }, { pts: ring(...NAC_AT(-46, 0.12), 0.075), closed: true, mirror: true, width: 0.014 },
       { pts: [[FLAP.a, hz(FLAP.a)], [FLAP.b, hz(FLAP.b)]], mirror: true }, { pts: [[FLAP2.a, hz(FLAP2.a)], [FLAP2.b, hz(FLAP2.b)]], mirror: true },
       { pts: [[AILERON.a, hz(AILERON.a, 0.73)], [AILERON.b, hz(AILERON.b, 0.73)]], mirror: true },
       { pts: [[-0.7, JOINT], [0.7, JOINT]], mirror: false, width: 0.03 },
