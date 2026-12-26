@@ -45,7 +45,7 @@ export class Bodies {
           // (its head: what left first rolls out wide)
           float head = exp(-pow((tau - 0.10 * aTime.z) / (0.09 * aTime.z), 2.0));
           float w = (aSize.x * (0.55 + 0.45 * smoothstep(0.0, 0.05, u)) + aSize.y * pow(u, 0.72)) * (1.0 + 0.15 * sin(ph * 2.1) + 0.11 * sin(ph * 4.7 + 1.3) + 0.45 * head);
-          p += side * position.x * w; vDist = length(cameraPosition - p);
+          float run = length(p - aFoot.xyz); p += side * position.x * w; vDist = length(cameraPosition - p);
           // how the picture lies on it: it goes up with the smoke, and is taken twice as large each time the smoke has grown to twice the width
           float V0 = aTime.w * 1.55 / aTime.z, rate = V0 / (3.4 * (aSize.x + 0.12 * aSize.y)), M = V / rate;
           vAt = vec4(position.x, position.x * w / M, tau * rate, clamp(log2(3.4 * w * max(f, 0.3) / M), 0.0, 6.0));
@@ -53,7 +53,7 @@ export class Bodies {
           float near = clamp((vDist / w - 0.8) * 0.8, 0.0, 1.0);          // (flown through, it thins out before it fills the picture)
           vHow = vec4(aGo.z * over * near * smoothstep(0.08, 0.40, f), u, aSize.z, left);
           float high = p.y - (aLay.x + dot(aLay.yz, p.xz - aFoot.xz));
-          vEnd = vec4(high / (0.35 * w), aSize.w * exp(-(p.y - aFoot.y) / (9.0 * aGo.w)), aFoot.w, 0.45 + 0.55 * f);
+          vEnd = vec4(high / (0.35 * w), aSize.w * exp(-run / (9.0 * aGo.w)), aFoot.w, 0.45 + 0.55 * f);
           vSun = vec3(dot(uSunDir, side), dot(uSunDir, along), dot(uSunDir, face)); vUp = vec3(side.y, along.y, face.y);
           vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist);
           vFire = vec3(0.0); vWay = vec3(0.0); if (uFireHue[0].r > 0.0) { vec3 q; vFire = fireOn(p + to * w * 0.4, q); vWay = vec3(dot(q, side), dot(q, along), dot(q, face)); }

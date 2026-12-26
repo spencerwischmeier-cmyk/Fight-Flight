@@ -146,7 +146,6 @@ export class Station {
   }
   _smoke(dt) {
     if (this.dist > 7000 || (this.smokeT = (this.smokeT ?? 0) - dt) > 0) return; this.smokeT = 0.22; const C = this.C;
-    for (const d of this.domes) if (d.lost && d.t < 150) { this.world([d.p.x + rnd(6), d.p.y + 5, d.p.z + rnd(6)], _c); C._spawn('soot', _c, rnd(3) + 3, 10 + rnd(3), rnd(3), 3.4 + Math.random() * 1.6, 8, 34); if (d.t < 30) C._spawn('boil', _c, rnd(3), 9, rnd(3), 1.1, 6, 15); }
     if (this.power?.e.alive && this.dist < 3500 && (this.puffN = (this.puffN ?? 0) + 1) % 3 === 0) { this.world([this.power.p.x - 1, this.power.p.y + 10.5, this.power.p.z + 1.8], _c); C._spawn('smoke', _c, 3, 3, 1, 2.6, 1.6, 8); }
   }
   // ---- what is hard
@@ -172,7 +171,7 @@ export class Station {
   }
   glow(S, cam, now) {
     if (!this.on) return; const d = this.pos.distanceTo(cam); if (d > 9000) return; const z = Math.max(0.7, d * 0.001);
-    for (const q of this.domes) if (q.lost && q.t < 90) S.add(this.world([q.p.x, q.p.y + 5, q.p.z], _a), 13 + 2 * Math.sin(now * 17 + q.n), 9, 2.6, 0.4, 0.35, Math.floor(now * 13), 1, 0.16); else if (!q.lost && this.darkT < 0 && (now * 0.6 + q.n * 0.5) % 1 < 0.5) S.add(this.world([q.p.x, q.p.y + DOME.y + DOME.r + 0.6, q.p.z], _a), z, 8, 0.7, 0.4, 0, 0, 0);
+    for (const q of this.domes) if (q.lost) { if (q.t < 170) { const W = this.C.ribbons.wind; this.C.scars.place(S, this.world([q.p.x, q.p.y + 4, q.p.z], _a), 1.7, 9, clamp((90 - q.t) / 25, 0, 1), 0.2 + 0.31 * q.n % 1, q.t, 150, 20, 230, 10, 58, W.x * 0.9, W.z * 0.9, _a.y - 6, cam, now); } } else if (!q.lost && this.darkT < 0 && (now * 0.6 + q.n * 0.5) % 1 < 0.5) S.add(this.world([q.p.x, q.p.y + DOME.y + DOME.r + 0.6, q.p.z], _a), z, 8, 0.7, 0.4, 0, 0, 0);
     const M = this.mast; if (M && !this.tilt && this.darkT < 0) for (const y of [MAST + 0.6, LEVELS[1] + 1]) S.add(this.world([M.p.x, M.p.y + y, M.p.z], _a), z * 1.2, 9, 0.8, 0.45, 0, 0, 0);
   }
 }

@@ -105,6 +105,14 @@ const S = {
   burnt: () => fight('burnt ground', { at: [3, 100], y: 400, back: 60, low: -55, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 0.7, 130); c.scars.add(v3(45, 4, -500), 0.5, 9, 0, 130); return v3(12, 4, -500); } }),
   launch: () => { for (const hour of ['night', 'dusk']) fight('launch', { hour, at: [0.5, 1.0], back: 120, low: 10, begin: (F, c) => { c.ground = null; c._launch(v3(-160, 1500, -400), v3(1, 0.1, -0.3).normalize(), 330, null, true); return v3(60, 1530, -440); } }); },
   over: () => { for (const hour of ['night', 'noon']) fight('over it', { hour, z: 4000, at: [0.35, 1.0, 1.7], y: 400, back: 60, low: -10, begin: (F, c) => { c.ground = () => 4; const p = v3(0, 9, -500); c.groundBlast(p, 1.1, false); return v3(0, 24, -500); } }); },
+  // what burns on for long: the hideout's dock (the cliff left out), two domes of the station, the fortress on its way (their shapes left out)
+  places: () => {
+    for (const hour of ['noon', 'night']) {
+      fight('dock', { hour, z: 4000, at: [40], y: 400, back: 420, low: -40, begin: (F, c) => { const H = c.hideout; H.on = H.torn = true; H.dist = 500; H.downT = 40; H.L = { dock: { x: 0, z: -500, heading: 0 } }; H.update = () => {}; H.draw = () => {}; return v3(0, 110, -500); } });
+      fight('station', { hour, z: 4000, at: [40], y: 400, back: 380, low: -60, begin: (F, c) => { const H = c.station; H.on = true; H.pos.set(0, 0, -500); H.world = (p, o) => o.set(p[0], p[1], p[2] - 500); H.domes = [{ n: 0, lost: true, t: 40, p: { x: -60, y: 4, z: 0 }, e: {} }, { n: 1, lost: true, t: 120, p: { x: 80, y: 4, z: -30 }, e: {} }]; H.update = () => {}; H.draw = () => {}; return v3(0, 80, -500); } });
+      fight('fortress', { hour, z: 4000, at: [25], y: 1500, back: 700, low: 60, aside: 200, begin: (F, c) => { const H = c.fortress; H.send({ x: -2200, y: 1500, z: -500, heading: -90, radio: false, calm: true }); for (const i of [2, 5, 9, 12]) if (H.slots[i]) H.burning.push({ at: H.slots[i].fort.at, half: H.slots[i].fort.half, since: i }); return () => H.pos; } });
+    }
+  },
   ring: () => fight('ring', { z: 4000, at: [0.12, 0.25, 0.4, 0.6], y: 400, back: 360, low: -170, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.4, true); return v3(0, 10, -500); } }),
   sea: () => fight('into the sea', { z: 4000, at: [0.15, 0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
   land: () => fight('burning ground', { z: 4000, at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
