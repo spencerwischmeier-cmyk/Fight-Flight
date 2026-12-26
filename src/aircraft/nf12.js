@@ -136,7 +136,7 @@ export function* steps({ far = false } = {}) {
   }
   yield;
 
-  const can = pane({ hood: CAN, hoops: far ? [] : [-3.015, -2.2], bow: 0.055, hoop: 0.05, post: 0.032, solid: 0.014, rail: 0.07, uvSkin: F.uvTop, thrift: true, far });
+  const can = pane({ hood: CAN, hoops: far ? [] : [-3.015, -2.2], bow: 0.055, hoop: 0.043, post: 0.032, solid: 0.014, rail: 0.07, uvSkin: F.uvTop, thrift: true, far });
   yield;
   if (!far) {
     const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
