@@ -67,14 +67,17 @@ export function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
 }
 
 // A dockside crane: four legs on the quay, a portal, a tall frame and a long arm out over the water. 38 m at the top.
-function crane(B, u, v, y) {
+function crane(B, u, v, y, n = 0) {
+  const CRANE = [[0.31, 0.15, 0.058], [0.10, 0.17, 0.22], [0.31, 0.15, 0.058]][n % 3];      // (not all of one maker)
   for (const du of [-7, 7]) for (const dv of [-8, 8]) B.box(u + du, v + dv, y, y + 24, 1.3, 1.3, CRANE, 0, false);
   for (const dv of [-8, 8]) B.box(u, v + dv, y + 12, y + 13.4, 15, 1.2, CRANE);
   for (const du of [-7, 7]) B.box(u + du, v, y + 23, y + 24.6, 1.4, 17, CRANE);
   for (const du of [-3, 3]) B.box(u + du, v - 22, y + 25, y + 26.8, 0.9, 74, CRANE);         // the arm: 59 m out from the legs' middle
   B.box(u, v - 59, y + 25, y + 26.6, 7, 1, CRANE).box(u, v + 10, y + 24.6, y + 29.5, 9, 8, SHED, 0);
   B.box(u, v - 6, y + 26.8, y + 36, 1.2, 1.2, CRANE).box(u, v - 3, y + 34.6, y + 36, 1, 7, CRANE);
-  B.box(u, v - 26, y + 21.6, y + 25, 3.2, 3.4, WHITE, 0.5);                                   // the driver's cab
+  const out = u > 100 ? -27 : -12, low = u > 100 ? 13 + (n * 5) % 7 : 7;                      // (the cab runs out along the arm with what hangs under it: over the ship, or over the quay)
+  B.box(u, v + out - 4, y + 21.6, y + 25, 3.2, 3.4, WHITE, 0.5).box(u, v + out, y + low, y + low + 2.6, 12.2, 2.44, n % 2 ? [0.05, 0.14, 0.24] : [0.33, 0.33, 0.31]).box(u, v + out, y + low + 2.7, y + low + 3.3, 12, 1.4, [0.40, 0.27, 0.05]);
+  for (const e of [-4.5, 4.5]) B.face([[u + e - 0.06, y + low + 3.3, v + out], [u + e + 0.06, y + low + 3.3, v + out], [u + e * 0.5 + 0.06, y + 25, v + out], [u + e * 0.5 - 0.06, y + 25, v + out]], STEEL);
   B.solid(u, y + 30, v - 6); B.face([[u - 0.3, y + 36, v - 6], [u + 0.3, y + 36, v - 6], [u + 0.3, y + 26.8, v - 52], [u - 0.3, y + 26.8, v - 52]], STEEL);      // the stay
 }
 
@@ -95,7 +98,7 @@ export function buildQuay(B, t, far = false) {
     B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, foot), at(1, w, foot), at(1, 4, top), at(1, -4, top)], ROCK, -50);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
-  for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4);
+  t.cranes.forEach((u, n) => crane(B, u, q.front + 16, y + 0.4, n));
   B.drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 10, [0.24, 0.11, 0.07]);
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;
@@ -118,7 +121,7 @@ export const TOWN_WEAR = `
     vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4), on = vec2(dot(p, w1), vWorld.y * 1.45) / 1.6, ci = floor(on), cf = fract(on), who = vec2(0.5); float d1 = 9.0, d2 = 9.0, near1 = 1.0 - smoothstep(1.0, 3.0, seenT);
     if (near1 > 0.0) for (int k = 0; k < 9; k++) { vec2 o = vec2(float(k % 3) - 1.0, float(k / 3) - 1.0), at1 = mod(ci + o, 997.0), h = fract(sin(vec2(dot(at1, vec2(12.71, 31.17)), dot(at1, vec2(26.95, 18.33)))) * 4375.85); float q = length(o + h - cf); if (q < d1) { d2 = d1; d1 = q; who = h; } else d2 = min(d2, q); }
     float grit = textureLod(uNoise, on / 3.1, log2(max(seenT, 0.03) * 52.0)).g; alb *= 0.75 + 0.6 * grit;
-    alb = mix(alb, alb * (0.62 + 0.75 * who.x) * (1.20 - 0.75 * d1) * (1.0 - 0.72 * smoothstep(0.34 + 0.3 * (grit - 0.5), 0.0, d2 - d1)), near1); Ng = normalize(Ng + vec3(who.x - 0.5, 0.4 * (cf.y - 0.5), who.y - 0.5) * 1.3 * near1);
+    alb = mix(alb, alb * (0.55 + 0.85 * who.x) * (1.25 - 0.80 * d1) * (0.80 + 0.45 * smoothstep(0.7, 0.1, cf.y - 0.4 * who.y)) * (1.0 - 0.55 * smoothstep(0.16 + 0.22 * who.y + 0.4 * (grit - 0.5), 0.0, d2 - d1)), near1); Ng = normalize(Ng + vec3(who.x - 0.5, 0.4 * (cf.y - 0.5), who.y - 0.5) * 1.3 * near1);
     alb = mix(alb, vec3(0.022, 0.028, 0.014), 0.85 * smoothstep(1.7, 0.5, vWorld.y + 0.9 * (who.y - 0.5))); glow = 0.0;
   } else if (glow < -20.0) {                                 // the wall of a quay: cast in lengths and lifts, lime run out of its joints, rust under the rings, weed as high as the tide goes
     vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4); vec2 on = vec2(dot(p, w1), vWorld.y); float lod = max(seenT, 0.03);
@@ -144,11 +147,13 @@ export const TOWN_WEAR = `
         float road1 = clamp((4.0 - abs(q1.y + 14.0)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.074, 0.073, 0.072) * (0.55 + 0.9 * stain) * (0.8 + 0.4 * spill), road1);
         float yard1 = step(q1.x, -185.0) + step(95.0, q1.x), berth1 = yard1 * step(q1.y, -36.0);      // (the crane yards at both ends; between them the old harbour, paved with setts and patched)
         alb = mix(alb, vec3(0.135, 0.128, 0.118) * (0.7 + 0.6 * spill), smoothstep(0.46, 0.60, textureLod(uNoise, q1 / 150.0 + 0.23, log2(max(seenT, 0.05) * 1.8)).b) * 0.7 * (1.0 - road1));      // (laid with tar where the concrete had gone)
+        { vec2 lie1 = (q1 + vec2(7.0, 9.0)) / vec2(47.0, 31.0); lie1.x += 0.37 * floor(lie1.y); float laid1 = fract(sin(dot(floor(lie1), vec2(12.99, 78.23))) * 437.5453), tyre1 = textureLod(uNoise, vec2(q1.x / 130.0, q1.y / 9.0) + 0.1, log2(max(seenT, 0.05) * 9.0)).g;      // (laid anew a piece at a time over forty years, and where the lorries go)
+          alb = mix(alb, laid1 < 0.42 ? vec3(0.088, 0.085, 0.080) * (0.6 + 0.8 * spill) : laid1 < 0.62 ? vec3(0.165, 0.145, 0.115) * (0.6 + 0.8 * stain) : alb * (0.80 + 0.5 * laid1), (0.45 + 0.4 * yard1) * (1.0 - road1)); alb *= 1.0 - 0.24 * smoothstep(0.52, 0.72, tyre1) * smoothstep(0.4, 0.6, stain) * step(q1.y, -8.0); }
         if (yard1 < 0.5) { vec2 st = q1 / vec2(0.22, 0.14); st.x += 0.5 * mod(floor(st.y), 2.0); alb = mix(alb, vec3(0.150, 0.140, 0.126) * mix(1.0, 0.62 + 0.76 * fract(sin(dot(mod(floor(st), 997.0), vec2(12.99, 78.23))) * 437.5453), 1.0 - smoothstep(0.08, 0.30, seenT)) * (0.62 + 0.76 * spill), 0.8 * smoothstep(-19.0, -22.0, q1.y) * smoothstep(0.62, 0.50, stain)); }
         float white1 = LINE1(q1.y + 10.2, 0.07) + LINE1(q1.y + 17.8, 0.07) + LINE1(q1.y + 14.0, 0.06) * step(0.5, fract(q1.x / 7.0)) + LINE1(mod(q1.x + 1.4, 2.75) - 1.37, 0.05) * step(abs(q1.y + 22.0), 2.6) * step(abs(q1.x + 6.0), 46.0);
         float yellow1 = (LINE1(q1.y + 70.5, 0.09) + LINE1(q1.y + 40.5, 0.09) + LINE1(mod(q1.x + 20.0, 40.0) - 20.0, 0.08) * step(abs(q1.y + 55.5), 15.0)) * berth1;
         alb = mix(alb, vec3(0.42, 0.41, 0.38), clamp(white1, 0.0, 1.0) * worn1 * 0.8); alb = mix(alb, vec3(0.40, 0.27, 0.05), clamp(yellow1, 0.0, 1.0) * worn1 * 0.7);
-        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10), 0.0, 1.0) * berth1);
+        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10) + LINE1(abs(q1.y + 39.2) - 0.75, 0.08), 0.0, 1.0) * berth1);
       }
     }
     glow = 0.0;
