@@ -508,6 +508,7 @@ export class Around {
   }
   // the photograph of rock: only its light and dark, 512 x 512 in one channel. Without it (or until it is here) rock is what the noise makes of it.
   _photo(tex) {
+    if (this.rocked) return; this.rocked = true;           // (every island's rock is made of it, so scenery.js asks for it early)
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
     const im = new Image(); im.onerror = () => {};
     im.onload = () => { try { const c = document.createElement('canvas'), N = 512; c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N); this.cliff(greyOf(x.getImageData(0, 0, N, N).data), N, tex); } catch { /* (a page that may not read its own pictures) */ } };

@@ -838,7 +838,7 @@ export function install() {
   const around = field ? new Around({ scene: jet.scene, isl: big, layout: field, heightAt: (x, z) => heightAt(islands, x, z), noise: world.noise, shared, builder }) : null;
   const pictures = new LandPictures();
   if (around) shared.uCliff = around.u.uCliff; else { const t = new THREE.DataTexture(Uint8Array.of(128, 128, 128, 255), 1, 1); t.needsUpdate = true; shared.uCliff = { value: t }; }      // (the photograph of rock is every island's now)
-  shared.uSoil = pictures.soil;
+  shared.uSoil = pictures.soil; pictures.also = () => around?._photo();
   const BARE = { mountain: 0, cliffs: 0.08, atoll: 0, stacks: 0.8, rocks: 1, gorge: 0 };
   const items = islands.map((isl, k) => {
     const fade = { value: 1 };
@@ -1208,6 +1208,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const trees = towns.length ? new Trees({ scene: jet.scene, shared, pics: around?.uPics, homes: towns.map(t => ({ isl: t.isl, lie: pictures.of.get(t.isl.name)?.u, uTown: countryOf(t.isl).uTown.value,
     shade: () => items.find(it => it.isl === t.isl).shade, fine: !!t.isl.worn, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
     .concat(cleft ? [{ isl: cleft.isl, lie: pictures.of.get(cleft.isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : []) }) : null;
+
+  if (trees && around) trees.wanting = () => around.tasks.shift()?.();      // (somebody has flown to a wood before its trees were painted: a little a frame)
 
   if (lampList.length) {
     const n = lampList.length, lp = new Float32Array(n * 3), lc = new Float32Array(n * 3), ll = new Float32Array(n * 3);

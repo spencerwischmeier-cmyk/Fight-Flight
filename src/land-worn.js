@@ -58,7 +58,7 @@ export class LandPictures {
   want(name) {
     const it = this.of.get(name);
     if (!it || it.asked || this.busy || typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
-    it.asked = true; this._fetch(fileOf(name), PICTURES[name], d => { this.put(name, d); if (!this.dug) { this.dug = true; this._fetch('art/soil.webp', 512, d => this.ground(d)); } });
+    it.asked = true; this._fetch(fileOf(name), PICTURES[name], d => { this.put(name, d); if (!this.dug) { this.dug = true; this._fetch('art/soil.webp', 512, d => this.ground(d)); this.also?.(); } });
   }
   _fetch(file, n, then) {
     const im = new Image(), w = n * 2; this.busy = true; im.onerror = () => { this.busy = false; };

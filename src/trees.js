@@ -161,7 +161,8 @@ export class Trees {
     }
     // (made ready ahead of being needed: at most one a frame, about a millisecond)
     for (const h of this.homes) if (h.stale) { const old = h.tex; h.tex = groundTexture(h.isl, h.shade?.().lit, h.fine ? 1 : this.step); h.stale = false; old?.dispose(); if (this.now === h) this.now = null; break; }
-    this.mesh.visible = !!(home && home.tex && this.u.uPics.value?.image?.width > 1);
+    const painted = this.u.uPics.value?.image?.width > 1; if (home && !painted) this.wanting?.();
+    this.mesh.visible = !!(home && home.tex && painted);
     if (this.inside && home?.field) this.mesh.visible = false;
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
