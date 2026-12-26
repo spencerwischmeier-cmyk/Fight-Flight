@@ -7,7 +7,7 @@
 export default {
   // short thick main legs under the knuckles of the bent wing, folding in to the deep belly; a tall two-wheeled nose leg
   gear: { sit: 2.24, nose: { z: -4.9, r: 0.26, w: 0.17, wheels: 2, tube: 0.085 }, main: { x: 2.2, from: 1.9, z: 1.35, r: 0.38, w: 0.27, tube: 0.1 }, seg: 24,
-    fold: { nose: [0.4, 0, 0, 88], main: [0.26, 270, 0, 108] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.26, 285, 12, 108] } },
   // a deck aircraft of the middle years: a round scope and one screen among big dials, stout frames, a centre stick
   cockpit: { age: 'older', tint: [0.082, 0.098, 0.104], pz: 0.75, over: 0.055, lip: 16.5, sill: 0.12, stick: 'centre', scope: true,
     screens: { radar: [-0.082, 0.082, 0.02, 0.184], status: [0.12, 0.25, 0.02, 0.15] },
