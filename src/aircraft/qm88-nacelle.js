@@ -98,12 +98,15 @@ export function nacelle({ sign, far }) {
 // The ramp: a wedge ahead of the mouth's inner wall, its front edge raked, its outer face turning the air in three
 // plates; a dark slot between it and the nose.
 export function ramp({ sign, bodyW }) {
-  const s = sec(-3.3), x0 = s.cx - s.hw, y0 = s.cy - s.hh, y1 = s.cy + s.hh, skin = [], dark = [], hs = [0, 0.04, 0.35, 0.65, 0.96, 1];
+  const s = sec(-3.3), x0 = s.cx - s.hw, y0 = s.cy - s.hh, y1 = s.cy + s.hh, skin = [], dark = [];
   const front = h => -5.15 + h * 0.5, zs = [0, 0.02, 0.3, 0.31, 0.62, 0.63, 1], X = t => x0 + 0.012 + 0.27 * t ** 1.15;
-  const at = (t, h, x) => [sign * x, lerp(y0 + 0.02, y1 - 0.02, h), lerp(front(h), -2.7, t)], uv = (x, y, z) => uvBottom(sign * (0.15 + 0.4 * (y - y0)), z);
-  const face = zs.map(t => hs.map(h => at(t, h, X(t) - (h === 0 || h === 1 ? 0.012 : 0) - (t === 0.3 || t === 0.62 ? 0.008 : 0)))), back = [0, 1].map(t => hs.map(h => at(t, h, x0 - 0.012)));
-  skin.push(K.surface(face, uv, [sign, 0, 0]), K.surface(back, DARK_UV, [-sign, 0, 0]), K.surface([face[0], back[0]], uv, [0, 0, -1]));
-  for (const k of [0, hs.length - 1]) skin.push(K.surface([face.map(r => r[k]), zs.map(t => at(t, hs[k], x0 - 0.012))], uv, [0, k ? 1 : -1, 0]));
+  const at = (t, h, x) => [sign * x, lerp(y0 + 0.02, y1 - 0.02, h), lerp(front(h), -2.7, t)];
+  // (its upper half wears the colours of the back and its lower half those of the belly, like the walls behind it)
+  for (const [hs, up] of [[[0, 0.04, 0.5], false], [[0.5, 0.96, 1], true]]) {
+    const uv = (x, y, z) => (up ? uvTop : uvBottom)(-sign * (2.3 - (up ? y1 - y : y - y0)), z), e = up ? 2 : 0;
+    const face = zs.map(t => hs.map(h => at(t, h, X(t) - (h === 0 || h === 1 ? 0.012 : 0) - (t === 0.3 || t === 0.62 ? 0.008 : 0)))), back = [0, 1].map(t => hs.map(h => at(t, h, x0 - 0.012)));
+    skin.push(K.surface(face, uv, [sign, 0, 0]), K.surface(back, DARK_UV, [-sign, 0, 0]), K.surface([face[0], back[0]], uv, [0, 0, -1]), K.surface([face.map(r => r[e]), zs.map(t => at(t, hs[e], x0 - 0.012))], uv, [0, up ? 1 : -1, 0]));
+  }
   dark.push(...[0.305, 0.625].map(t => K.surface([t - 0.004, t + 0.004].map(q => [0.03, 0.97].map(h => at(q, h, X(t) + 0.003))), DARK_UV, [sign, 0, 0])));
   // rows of bleed holes on the middle plate
   for (const t of [0.38, 0.44, 0.5, 0.56]) dark.push(K.surface([t, t + 0.012].map(q => [0.08, 0.92].map(h => at(q, h, X(q) + 0.004))), DARK_UV, [sign, 0, 0]));
