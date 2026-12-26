@@ -74,11 +74,11 @@ const BOW_Z = -5.42, EYE = [0, 0.735, -5.02], HEAD = [0, 0.755, -4.67];
 
 // ---- the cowl over the mouth, the engine and the slit: a hood of skin on the body's back
 const LIP_Z = -1.72, TEETH = 0.68, LIP_X = 1.02, CROWN = curve([[-1.8, 0.888], [-1.0, 0.908], [0.2, 0.90], [2.0, 0.80], [3.4, 0.665], [4.7, 0.52]]);
-const COWL_X = curve([[-1.8, LIP_X], [-0.6, 1.13], [1.6, 1.16], [3.4, 1.0], [4.7, 0.80]]);
+const COWL_X = curve([[-1.8, LIP_X], [-0.6, 1.13], [1.6, 1.16], [3.4, 1.0], [4.7, 0.88]]);
 const THROAT = throat({ x: 4.3, z: -8.4 });      // (beside the nose, where the sheet is empty)
 const lipZ = x => LIP_Z + tooth(x, TEETH), cowlEnd = x => SLIT.hinge + 0.02 + 0.5 * tooth(x, TEETH / 2);
 function cowlY(z, x) {
-  const u = Math.min(1, Math.abs(x) / COWL_X(z)), box = Math.max(1 - ramp(-1.8, -0.3, z), ramp(3.4, 4.7, z)), n = lerp(2.3, 5, box), m = lerp(1.9, 0.75, box);
+  const u = Math.min(1, Math.abs(x) / COWL_X(z)), box = Math.max(1 - ramp(-1.8, -0.3, z), ramp(3.4, 4.7, z)), n = lerp(2.3, 5, box) + 4 * ramp(3.5, 4.6, z), m = lerp(1.9, 0.75, box);
   const base = PLAIN.topY(z, x), edge = BODY.topY(z, COWL_X(z) * Math.sign(x || 1)), foot = lerp(base, edge, u * u);
   const y = foot + (CROWN(z) - PLAIN.topY(z, 0)) * (1 - u ** n) ** m;
   return u < 0.999 ? Math.max(y, BODY.topY(z, x) + 0.009) : edge - 0.03;          // (always a hair above the body's skin until the seam itself: no ragged line where they meet)
@@ -138,13 +138,13 @@ const MID = DECK(SLIT.disc) + 0.282, slitY = z => DECK(z) + SLIT.h + 0.008;
 function slit(far) {
   const n = far ? 8 : 32, { x: W, h: H, end, disc: Z } = SLIT, y = slitY(end), shell = [], dark = [], cheeks = [];
   const bore = K.surface(far ? [box(y, end - 0.1, W - 0.02, H, 0.3, n), box(MID, Z, 0.58, 0.27, 0.8, n)]
-    : [[4.88, W - 0.016, H + 0.006, 0.19], [4.7, W - 0.02, H + 0.012, 0.2], [4.2, W - 0.03, 0.19, 0.35], [3.7, 0.6, 0.24, 0.65], [Z, 0.58, 0.27, 0.8]].map(([z, w, h, q]) => box(DECK(z) + h + 0.012, z, w, h, q, n)), (px, py, pz, v, u) => [u * 7, v], null, [0, MID + 0.04, 4.2], true);
+    : [[4.88, W - 0.016, H + 0.006, 0.19], [4.7, W - 0.02, H + 0.006, 0.26], [4.2, W - 0.05, 0.175, 0.45], [3.7, 0.58, 0.24, 0.7], [Z, 0.58, 0.27, 0.8], [Z + 0.004, 0.3, 0.14, 1]].map(([z, w, h, q]) => box(DECK(z) + h + 0.012, z, w, h, q, n)), (px, py, pz, v, u) => [u * 7, v], null, [0, MID + 0.04, 4.2], true);
   const disc = new THREE.CircleGeometry(1, far ? 10 : 24); disc.scale(0.58, 0.27, 1); disc.translate(0, MID, Z + 0.01);
   if (far) shell.push(K.surface([box(y, 4.6, W + 0.04, H + 0.05, 0.4, n), box(y, end, W + 0.02, H + 0.02, 0.3, n)], burnt, null, [0, y, 4.9]));
   else {
     // a cheek each side carries the lid's hinge: its inner wall is bare metal, its outside the body's own skin run up to it, and it dies away along the deck
     for (const s of [1, -1]) {
-      const line = [[4.4, 0.405], [4.62, 0.39], [4.9, 0.365], [5.3, 0.30], [5.62, 0.15], [5.86, 0.03], [5.98, -0.01]], x = W + 0.004, foot = z => lerp(0.90, 0.82, ramp(4.4, 5.9, z)), top = ([z, h]) => DECK(z) + h;
+      const h0 = z => cowlY(z, W) - DECK(z), line = [[4.4, h0(4.4) - 0.03], [4.64, h0(4.64) - 0.012], [4.9, h0(4.66) - 0.012 + 0.1 * (0.3 - h0(4.66))], [5.3, 0.30], [5.62, 0.15], [5.86, 0.03], [5.98, -0.01]], x = W + 0.004, foot = z => lerp(0.90, 0.82, ramp(4.4, 5.9, z)), top = ([z, h]) => DECK(z) + h;
       shell.push(K.surface(line.map(q => [0, 0.5, 1].map(k => [s * x, lerp(DECK(q[0]) - 0.02, top(q), k), q[0]])), burnt, [-s, 0, 0]));
       const outer = K.surface(line.map(q => [0, 0.05, 0.14, 0.35, 0.6, 0.82, 1].map(k => { const px = lerp(x, foot(q[0]), k), y = BODY.topY(q[0], foot(q[0])), e = clamp((k - 0.1) / 0.9, 0, 1), up = 1 - e * e * (3 - 2 * e); return [s * px, k < 1 ? Math.max(BODY.topY(q[0], px) - 0.004, lerp(y, top(q), up)) : y - 0.003, q[0]]; })), F.up, [0, 1, 0]);
       { const N = outer.attributes.normal; line.forEach(([z], r) => { const b = K.bodyNormal(BODY, z, Math.acos(s * foot(z) / BODY.fus(z).w), true); N.setXYZ(r * 7 + 6, b[0], b[1], b[2]); }); }
@@ -162,8 +162,9 @@ function slit(far) {
 const LID_O = [0, 0.465, SLIT.hinge];
 function lid() {
   const xs = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map(k => k * (SLIT.x - 0.012)), W = 2 * (SLIT.x - 0.012) / 4, end = x => SLIT.end - 0.3 + 0.3 * (1 - tooth(x, W) / (SWEEP * W / 2)) - 0.02;
-  const y = z => lerp(0.505, slitY(5.3) + SLIT.h + 0.03, clamp((z - 4.62) / 0.7, 0, 1) ** 1.2);
-  const ts = [0, 0.04, 0.35, 0.7, 1], outer = ts.map(t => xs.map(x => { const z = lerp(4.58, end(x), t); return [x, y(z) - (t ? 0 : 0.03), z]; }));
+  // (at the hinge it has the cowl's own arch, at its teeth it is flat: no corner of it stands out over the shoulders)
+  const y = (z, x) => lerp(cowlY(4.6, x) - 0.012, slitY(5.3) + SLIT.h + 0.03, ramp(0, 1, clamp((z - 4.6) / 0.66, 0, 1)));
+  const ts = [0, 0.04, 0.35, 0.7, 1], outer = ts.map(t => xs.map(x => { const z = lerp(4.58, end(x), t); return [x, y(z, x) - (t ? 0 : 0.03), z]; }));
   const g = K.merge([K.slab(outer, 0.026, burnt, [0, 1, 0])]);
   g.translate(-LID_O[0], -LID_O[1], -LID_O[2]);
   return g;
