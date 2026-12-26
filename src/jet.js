@@ -560,7 +560,7 @@ diffuseColor.rgb *= 1.0 - 0.34 * uSoak;      // (wet paint is darker, and shines
 const SKIN_NORMAL = /* glsl */`
 {
   vec2 lean = skinN.xy * 2.0 - 1.0, bay = skinAt * vec2(2.78, 2.0), cell = floor(bay); bay = (bay - cell) * 3.14159265;
-  float swell = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5); swell = (swell * swell * 1.3 - 0.12) * 0.075 * (1.0 - smoothstep(0.05, 0.16, skinPx));
+  float swell = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5); swell = (swell * swell * 1.3 - 0.12) * 0.042 * (1.0 - smoothstep(0.05, 0.16, skinPx));
   vec2 si = sin(bay), sw = si * cos(bay) * si.yx * si.yx * swell;
   lean += skinFin ? sw.yx : sw;
 ${WORN_LEAN}

@@ -111,6 +111,8 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
 - (Round 10) The height sheet carries a second thing, the FINISH: green over red is bare metal, green under red is grime,
   a plain grey is neither. `normalFromHeight` writes it into the normal map's BLUE, and `SKIN` in `jet.js` works the
   third number of the normal out again. So this sheet is not for a plain three.js material. No sheet was added.
+- (Round 15) The painter's own check is `tools/lookpainttest.node.mjs` (every finish, every kind of piece, every aircraft). Painting time: compare with the last
+  version in the same run, never by itself (this machine is shared): what counts is the area of the soft pictures (20 million dots a set).
 - (Round 15) What gave the skins away was drawing: rivets as white dots, seams as raised ribs, stains with the round ends of a
   marker, one grey everywhere. So: nothing soft is drawn as an ellipse or a stroke any more, only as `sprite('stain' | 'run0'..'run3', 'r,g,b')`
   (little pictures made once, tinted); `streak` and `mottle` use them. Do not go back to round line caps.

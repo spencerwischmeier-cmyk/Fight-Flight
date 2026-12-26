@@ -302,7 +302,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // `from` is where the heat comes from ([x, z]; left out: the piece's aft end).
   const STUFF = {      // colour, roughness and metal
     titanium: ['#a19b92', 'rgb(0,112,196)'], steel: ['#b2b4b5', 'rgb(0,84,220)'], carbon: ['#1c1e21', 'rgb(0,138,24)'], radome: [scheme.darker ?? '#596066', 'rgb(0,176,8)'],
-    tiles: ['#46474a', 'rgb(0,206,10)'], walk: ['#2a2d31', 'rgb(0,226,10)'], armour: [null, 'rgb(0,150,84)'], fill: [null, null],
+    tiles: ['#46474a', 'rgb(0,206,10)'], walk: ['#34373b', 'rgb(0,204,50)'], armour: [null, 'rgb(0,150,84)'], fill: [null, null],
   };
   // heat on bare metal, from the hot end: grey-blue, violet, brown, straw, and then the metal's own grey
   const HEAT = [[0, '66,68,80', 0.62], [0.18, '78,92,128', 0.46], [0.34, '108,84,110', 0.42], [0.52, '142,106,74', 0.42], [0.74, '170,146,102', 0.3], [1, '160,146,112', 0]];
@@ -618,7 +618,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (isTop) for (const { s, W, full, main } of wings) {
       if (!main) continue;
       const x0 = W[0][0] + s * 0.12, x1 = x0 + s * 0.62, z0 = W[0][1] + (W[4][1] - W[0][1]) * 0.24, z1 = W[0][1] + (W[4][1] - W[0][1]) * 0.78, way = [[x0, z0], [x1, z0 + 0.42], [x1, z1 - 0.1], [x0, z1]];
-      inside(g, full, () => { if (k !== 'b') { path(g, way); g.fillStyle = k === 'c' ? 'rgba(24,26,29,0.27)' : 'rgba(0,214,30,0.92)'; g.fill(); } else { path(g, way); g.fillStyle = 'rgb(128,120,128)'; g.fill(); }
+      inside(g, full, () => { if (k !== 'b') { path(g, way); g.fillStyle = k === 'c' ? 'rgba(24,26,29,0.2)' : 'rgba(0,196,76,0.8)'; g.fill(); } else { path(g, way); g.fillStyle = 'rgb(128,120,128)'; g.fill(); }
         if (k === 'c') { const R = mulberry32(83 + s); for (let i = 0; i < 9; i++) { const w = 0.1 + R() * 0.22; g.globalAlpha = 0.16; g.drawImage(sprite('stain', '150,147,140'), x0 + s * R() * 0.6 - w, z0 + R() * (z1 - z0) - w, w * 2, w * 3); } g.globalAlpha = 1; } });
     }
     // the materials the aircraft brings of its own
