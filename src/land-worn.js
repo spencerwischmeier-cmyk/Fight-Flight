@@ -107,10 +107,10 @@ export const rockOf = (X, Y, DX, DY, facing) => /* glsl */`
     {
       // (it faces one way or the other, and the line between the two is torn: most of it costs one look and not two)
       vec2 nb = ${facing}; nb *= nb;
-      float k2 = smoothstep(0.44, 0.56, nb.x / max(nb.x + nb.y, 1e-4) + 0.55 * (mid - 0.5) + 0.40 * (fine - 0.5)), side = floor(big * 9.0);
+      float k2 = smoothstep(0.44, 0.56, nb.x / max(nb.x + nb.y, 1e-4) + 0.55 * (mid - 0.5) + 0.40 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.12 * (fine - 0.5));
       float dip = 0.36 * (fract(side * 0.618) - 0.5), up = vWorld.y + 9.0 * (mid - 0.5);                // (the beds dip, one way on this side of a fault and another on that)
       vec4 t = vec4(0.0);
-      if (Ng.y > 0.80 + 0.10 * (fine - 0.5)) { t = 0.8 * rockAt(vec2(${X}, ${Y}), far, side); cut = (${DX} * t.x + ${DY} * t.y) * 5.0; }      // (nearly level: from above)
+      if (Ng.y > 0.80 + 0.10 * (fine - 0.5)) { t = rockAt(vec2(${X}, ${Y}), far, side) * (1.0 + 0.5 * uBare); cut = (${DX} * t.x + ${DY} * t.y) * 5.0; }      // (nearly level: from above)
       else {
         if (k2 < 1.0) { vec4 u = rockAt(vec2(${X}, up + dip * ${X}), far, side) * (1.0 - k2); t += u; cut += (${DX} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }
         if (k2 > 0.0) { vec4 u = rockAt(vec2(${Y}, up + dip * ${Y}), far, side + 0.5) * k2; t += u; cut += (${DY} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }

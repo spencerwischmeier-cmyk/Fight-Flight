@@ -162,6 +162,12 @@ ${MOMENT_PARS}${SNOW_LIGHT}
 #ifdef STRUCT
 uniform float uLamps;        // how brightly windows glow under this sky
 varying vec4 vTint;
+#ifdef STONY
+uniform sampler2D uCliff;
+#define STONE_DUSK 0.65
+#else
+#define STONE_DUSK 0.42
+#endif
 #ifdef CLOSE
 varying vec3 vField;
 uniform sampler2D uSteel, uWall, uPlate;      // photographs: corrugated sheet, cast concrete, riveted plating (art/, by way of base-yard.js)
@@ -304,6 +310,8 @@ ${rockOf('vBase.x', 'vBase.y', 'vec3(uBaseAt.z, 0.0, uBaseAt.w)', 'vec3(-uBaseAt
 ${rockOf('p.x', 'p.y', 'vec3(1.0, 0.0, 0.0)', 'vec3(0.0, 0.0, 1.0)', 'Ng.xz')}
 #endif
     rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
+    // (as far up as the sea throws its spray it is dark: weed below, then black lichen)
+    if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)
     rock *= 1.0 - 0.38 * damp * smoothstep(0.35, 0.60, mid);
     { float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres); rocky = smoothstep(0.42 - soft, 0.42 + soft, rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep))); }      // (from near its edge is an edge)
@@ -350,7 +358,7 @@ ${rockOf('p.x', 'p.y', 'vec3(1.0, 0.0, 0.0)', 'vec3(0.0, 0.0, 1.0)', 'Ng.xz')}
   if (rocky > 0.01) {
     float bed = textureLod(uNoise, vec2((p.x - p.y) / 5200.0, (vWorld.y + (mid - 0.5) * 9.0) / 210.0), far + 0.3).r, stain = textureLod(uNoise, vec2((p.x + p.y) / 190.0, vWorld.y / 900.0), far + 0.4).g;
     vec3 sand = mix(vec3(0.24, 0.135, 0.08), vec3(0.46, 0.345, 0.225), smoothstep(0.36, 0.64, bed)) * (0.62 + 0.76 * strata) * (0.80 + 0.4 * fine) * clamp(1.0 + 1.9 * face, 0.12, 2.2);
-    sand *= mix(1.0, 0.55, smoothstep(0.50, 0.66, stain)) * (0.62 + 0.38 * smoothstep(0.0, 130.0, h));
+    sand *= mix(1.0, 0.55, smoothstep(0.50, 0.66, stain)) * (0.62 + 0.38 * smoothstep(0.0, 130.0, h)) * mix(0.38, 1.0, smoothstep(1.0, 12.0, h + 9.0 * (mid - 0.5)));
     alb = mix(alb, sand, rocky);
   }
   if (rocky < 0.99) wood = woodland(textureLod(uNoise, WOOD_AT(p), log2(metres * 0.171)).r + RAGGED, h, steep, 0.0, 0.0);
@@ -592,7 +600,7 @@ ${TOWN_WEAR}#endif
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vWorld.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
   float sun = vShade.x * vShade.z * clamp(1.0 + lift * (1.0 - paved), 0.15, 2.0), up = max(N.y, 0.0);
 #ifdef STRUCT
-  sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.42 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));      // (as on the land, below)
+  sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), STONE_DUSK * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));      // (as on the land, below)
   vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.4));
 #else
   float lowSun = 1.0 - smoothstep(0.04, 0.22, uSunDir.y), eased = 1.0 + mix(0.45 * (1.0 - vShade.x * woodShade), 0.55, lowSun);
@@ -1217,7 +1225,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     buildCrags(b, isl, findFeet(isl, kind.most), kind.stone);
     for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-    const m = new THREE.Mesh(g, townMat); m.name = isl.name + ' rocks'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
+    const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
     return { isl, meshes: [m] };
   });
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on

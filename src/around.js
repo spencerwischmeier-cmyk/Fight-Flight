@@ -130,8 +130,10 @@ export const AROUND_STONE = `
     alb *= (0.78 + 0.44 * mid) * mix(0.84, (0.60 + 0.80 * fract(sin(dot(floor(s), vec2(12.99, 78.23))) * 43758.5453)) * (1.0 - 0.72 * smoothstep(0.33, 0.48, max(f.x, f.y))), seen);
     glow = 0.0;
   } else if (glow < 0.1) {
-    float grain = textureLod(uCover, vec2(p.x + p.y, vWorld.y * 1.3 + 0.4 * p.x) / 21.0, log2(max(dist * 0.03, 1.0))).b - 0.505;
-    alb *= (1.0 + 2.2 * grain) * (0.75 + 0.5 * mid) * mix(0.45, 1.0, smoothstep(0.4, 1.6, vWorld.y));
+    // (the same rock as the cliff it fell from, with its own facets and cracks: land-worn.js)
+    vec4 rk = textureLod(uCliff, vec2(dot(p, along) + 0.37 * dot(p, vec2(-along.y, along.x)), vWorld.y + (Ng.y > 0.6 ? p.x : 0.0)) / 13.0, log2(max(dist * 0.055, 1.0))) - 0.50196;
+    Ng = normalize(Ng - (vec3(along.x, 0.0, along.y) * rk.x + vec3(0.0, rk.y, 0.0)) * 3.2);
+    alb *= clamp(1.0 + 1.9 * rk.b, 0.2, 2.0) * (0.75 + 0.5 * mid) * mix(0.34, 1.0, smoothstep(0.5, 4.5, vWorld.y + 3.0 * (fine - 0.5)));
     alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
     alb *= 1.0 + 1.5 * max(uSunDir.y, 0.0) * (1.0 - max(dot(Ng, uSunDir), 0.0)) * vShade.x;      // (what the sand throws back into its shaded side)
   }
