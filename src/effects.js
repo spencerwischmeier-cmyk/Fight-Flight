@@ -64,12 +64,12 @@ export class Sprites {
     g.instanceCount = 0;
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
-      // what a puff is, by `rag`: 0 a clean glow; up to 1 old soft smoke, or a flame if it glows; 2 to 3 hard rolling smoke (with fire in it if it glows);
+      // what a puff is, by `rag`: 0 a clean glow; up to 1 old soft smoke, or a flame if it glows; 2 hard rolling smoke (with fire in it if it glows); 3 the same as dust, the colour of earth;
       // 4 a jet of water; 5 soft smoke whatever it does. `seed`: which lump (its whole part) and how it is turned (the rest: let that creep and it rolls).
       vertexShader: /* glsl */`
         attribute vec4 aPos, aCol; attribute vec3 aMisc, aDir;
         uniform vec3 uSunView, uHaze; uniform float uHazeB;
-        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec3 vCell; varying vec4 vHow;
+        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow;
         ${AIR_GLSL}
         void main() {
           vec4 mv = viewMatrix * vec4(aPos.xyz, 1.0);
@@ -85,7 +85,7 @@ export class Sprites {
           mat2 R = mat2(c, -s, s, c);          // (from the puff's own axes to the lump's)
           vUv = position.xy; vQ = R * position.xy; vec2 sun = R * vec2(dot(uSunView.xy, x), dot(uSunView.xy, y)); vUp = R * vec2(dot(up, x), dot(up, y));
           vQ.x *= flip; sun.x *= flip; vUp.x *= flip; vSun = vec3(sun, uSunView.z);
-          vCell = kind < 2.5 ? vec3(mod(whole, 4.0), kind - 1.0, kind) : vec3(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind);
+          vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0;
           vCol = aCol; vHow = vec4(aMisc.z, dist, fract(aMisc.x * 0.37), 1.0);
           // (the sea is painted: what would hang below it fades out at the water)
           float high = aPos.y + dot(viewMatrix[1].xyz, vec3(off, 0.0)); if (kind > 0.5) vHow.w = smoothstep(-0.05, 0.30, high / aPos.w);
@@ -94,7 +94,7 @@ export class Sprites {
         }`,
       fragmentShader: /* glsl */`
         uniform sampler2D uNoise, uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze;
-        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec3 vCell; varying vec4 vHow;
+        varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow;
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
@@ -114,7 +114,7 @@ export class Sprites {
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim
             float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * 1.1 * a * (1.0 - t.a * 0.92) * (1.0 - 0.6 * a), sky = m * 1.35 + 0.42 * dot(lean, vUp);
-            col = vHow.x * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m));
+            col = vHow.x * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m));
             if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               float k = clamp(vCol.r / 15.0, 0.0, 1.0), open = 1.0 - smoothstep(0.14, 0.52, m), T = clamp(k * 1.45 + (open - 0.55) * (1.25 - 0.55 * k) + (n.x - 0.5) * 0.55 - 0.30, 0.0, 1.15);
               glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.5, 3.6)) * 1.35 * smoothstep(0.05, 0.6, t.a) * vHow.w; a = max(a, min(1.0, glow.r * 0.45));

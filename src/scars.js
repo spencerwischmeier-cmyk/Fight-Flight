@@ -110,7 +110,7 @@ export class Scars {
       const w = 7 * j + seed * 9;
       _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 4 * k + u * (0.45 + 0.55 * u) * 175 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
       const thin = d < 500 ? clamp((Math.hypot(_a.x - cam.x, _a.y - cam.y, _a.z - cam.z) / ((7 + 26 * u) * k) - 0.75) * 1.05, 0, 1) : 1; if (thin <= 0.02) continue;          // (as the fight's own puffs: combat.js, _drawParts)
-      S.add(_a, (7 + 26 * u) * k * (near ? 1 : 1.3), 0, 0, 0, 0.96 * Math.min(1, u * 12) * Math.pow(1 - u, 0.85) * Math.min(1, hot * 1.6) * thin, seed * 5 + j * 1.7 + now * 0.02, 0.9, 0.05 + 0.15 * u);
+      S.add(_a, (7 + 26 * u) * k * (near ? 1 : 1.3), 0, 0, 0, 0.97 * Math.min(1, u * 12) * Math.pow(1 - u, 0.75) * Math.min(1, hot * 1.6) * thin, Math.floor(seed * 5 + j * 1.7 + Math.floor(age / every + j / puffs) * 3) + 0.5 * fract(seed * 7 + j * 0.37) + 0.3 * u, 2, 0.075 + 0.12 * u);          // (the same lump all the way up, slowly turning over)
       const l = 0.62 / puffs; S.streak(wx * every * l, (0.45 + 1.1 * u) * 175 * tall * k * l, wz * every * l);          // (drawn out along the column, so that one runs into the next: round ones showed as a string of balls)
     }
   }

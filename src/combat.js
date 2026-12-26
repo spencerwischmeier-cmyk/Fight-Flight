@@ -223,6 +223,8 @@ class Missile {
     this.feltD = 1e9; this.seen = 0;          // the main loop's (how close it has come, for the rush of it) and the replay's
   }
 }
+// How a lump of smoke is turned: which it is stays the same (the seed's whole part) while it rolls round, `by` of a turn since it was born.
+const turned = (seed, by) => { const w = Math.floor(seed); return w + Math.min(0.98, (seed - w) * 0.5 + by); };
 // A puff, a flash, a spark or a flare: the same.
 class Puff {
   constructor() {
@@ -2495,12 +2497,12 @@ export class Combat {
     const few = k < 0.6 || pos.distanceToSquared(this.player.pos) > 36e6, some = few ? 0.55 : 1;
     this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k);
     this._spawn('glare', pos, 0, 0, 0, 0.3, 60 * k, 95 * k);
-    for (let i = 0, n = Math.round(7 * some); i < n; i++) {
-      const p = this._spawn('boil', pos, rnd(34), rnd(26) + 13, rnd(34), 1.5 + Math.random() * 1.1, 6 * k, (18 + Math.random() * 9) * k);
+    for (let i = 0, n = Math.round(6 * some); i < n; i++) {          // (six lumps where there were seven round puffs: each is a whole cloud of bulges now)
+      const p = this._spawn('boil', pos, rnd(34), rnd(26) + 13, rnd(34), 1.7 + Math.random() * 1.2, 7 * k, (19 + Math.random() * 9) * k);
       if (p) p.pos.add(_x.set(rnd(7 * k), rnd(7 * k), rnd(7 * k)));
     }
     for (let i = 0, n = Math.round(5 * some * soot); i < n; i++) {
-      const p = this._spawn('soot', pos, rnd(17), rnd(12) + 9, rnd(17), 4.2 + Math.random() * 2.8, 9 * k, (32 + Math.random() * 12) * k);
+      const p = this._spawn('soot', pos, rnd(17), rnd(12) + 9, rnd(17), i < 2 && !few ? 13 + Math.random() * 6 : 4.6 + Math.random() * 3, 9 * k, (30 + Math.random() * 12) * k);          // (two of them hang there after the rest has gone, thinner and thinner)
       if (p) p.pos.add(_x.set(rnd(10 * k), rnd(10 * k), rnd(10 * k)));
     }
     for (let i = 0, n = Math.round(13 * some); i < n; i++) {          // (some fast and brief, some slower and longer)
@@ -2699,8 +2701,8 @@ export class Combat {
       if (e.trailLv >= 2) {
         const w = clamp(e.size, 0.6, 1.8), hot = e.trailLv >= 3, k = hot ? 1 : 0.55 * (Math.sin(now * 13 + e.orbit * 5) > 0.1 ? 1 : 0.25);
         if (e.pipe >= 0) placeOf(A.nozzles[e.pipe], e.quat, e.pos, _a); else placeOf(A.nozzles[0], e.quat, e.pos, _a).lerp(e.pos, 0.45).addScaledVector(_y.set(0, 1, 0).applyQuaternion(e.quat), 0.5 * w);
-        S.add(_a, Math.max((hot ? 2.5 : 1.7) * w, d * 0.0014), 10 * k, 2.8 * k, 0.35 * k, 0.3 * k, flick, 1, 0.16);
-        if (hot && d < 3500) { _a.addScaledVector(e.fwd, -3.6 * w); S.add(_a, (1.9 + 0.35 * Math.sin(now * 37 + e.orbit)) * w, 8, 2.7, 0.3, 0.5, flick + 1, 1, 0.14); const l = 2.4 * w; S.streak(e.fwd.x * l, e.fwd.y * l, e.fwd.z * l); }
+        S.add(_a, Math.max((hot ? 2.5 : 1.7) * w, d * 0.0014), 10 * k, 2.8 * k, 0.35 * k, 0.4 * k, 2 + (now * 0.9 + e.orbit) % 0.95, 2, 0.12);
+        if (hot && d < 3500) { _a.addScaledVector(e.fwd, -3.6 * w); S.add(_a, (1.9 + 0.35 * Math.sin(now * 37 + e.orbit)) * w, 8, 2.7, 0.3, 0.5, flick + 1, 1, 0.14); const l = 2.4 * w; S.streak(-e.fwd.x * l, -e.fwd.y * l, -e.fwd.z * l); }
       }
     }
   }
@@ -2716,35 +2718,38 @@ export class Combat {
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
       if (!p.alive) continue;
-      const t = p.age / p.life, grow = p.kind === 'flash' ? t : 1 - (1 - t) * (1 - t), size = p.s0 + (p.s1 - p.s0) * grow;
+      const t = p.age / p.life, grow = p.kind === 'flash' ? t : p.kind === 'soot' ? (p.age < 1.6 ? 0.55 * p.age * (3.2 - p.age) / 2.56 : 0.55) + 0.45 * t : 1 - (1 - t) * (1 - t), size = p.s0 + (p.s1 - p.s0) * grow;
       const x = p.pos.x - ex, y = p.pos.y - ey, z = p.pos.z - ez, deep = x * fx + y * fy + z * fz, side = deep * wide + size * 1.6 + 30, far = x * x + y * y + z * z;
       if (side <= 0 || far - deep * deep > side * side) continue;
-      let w = size, r = 0, g = 0, b = 0, sm = 0, sd = p.seed, rag = 1, sh = 1;
+      let w = size, r = 0, g = 0, b = 0, sm = 0, sd = p.seed, rag = 1, sh = 1;          // (rag: what kind of puff, see Sprites in effects.js. 2: rolling smoke, with fire in it if it glows; 5: soft)
       if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); r = 34 * k; g = 25 * k; b = 12 * k; rag = 0; }
-      else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); r = 10 * k; g = 2.5 * k; b = 0.28 * k; sm = 0.75 * Math.min(1, t * 2.2) * (1 - t * t); sh = 0.16; }
-      else if (p.kind === 'smoke') { sm = 0.62 * Math.min(1, t * 5) * Math.pow(1 - t, 1.2); sh = 0.36; }
-      else if (p.kind === 'flak') { sm = 0.85 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); sh = 0.12; }
+      else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); r = 10 * k; g = 2.5 * k; b = 0.28 * k; sm = 0.8 * Math.min(1, t * 2.2) * (1 - t * t); sh = 0.13; rag = 2; }
+      else if (p.kind === 'smoke') { sm = 0.7 * Math.min(1, t * 5) * Math.pow(1 - t, 1.1); sh = 0.36; rag = 2; }
+      else if (p.kind === 'flak') { sm = 0.95 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9); sh = 0.1; rag = 2; const h = Math.max(0, 1 - p.age * 5); r = 13 * h; g = 5.5 * h; b = 1.2 * h; }
       else if (p.kind === 'boil') {
         // hot for the first two fifths, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
         const h = Math.pow(Math.max(0, 1 - t / 0.42), 1.6), ember = Math.max(0, 1 - t / 0.75) * 0.5;
-        r = 15 * h + 1.1 * ember; g = 4.4 * h * h + 3.1 * h + 0.42 * ember; b = 1.7 * h * h * h; sm = 0.92 * Math.min(1, 0.2 + t * 3.6) * Math.pow(1 - t, 0.8); sd = p.seed + p.age * 0.085; sh = 0.1 + 0.1 * t;
+        r = 15 * h + 1.1 * ember; g = 4.4 * h * h + 3.1 * h + 0.42 * ember; b = 1.7 * h * h * h; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.085 + 0.06 * t; rag = 2;
       }
-      else if (p.kind === 'soot') { sm = 0.84 * Math.min(1, t * 9) * Math.pow(1 - t, 1.05); sd = p.seed + p.age * 0.02; sh = 0.08 + 0.14 * t; }
-      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; r = 7 * k; g = 3.6 * k; b = 1.2 * k; rag = 0; }
-      else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + Math.floor(now * 19) * 0.3; rag = 0.6; sh = 0.14; }
+      else if (p.kind === 'soot') {          // (lit from inside while the fire beside it burns)
+        const h = Math.max(0, 1 - p.age * 1.4); r = 5 * h * h; g = 1.7 * h * h; b = 0.3 * h * h;
+        sm = (p.life > 10 ? 0.86 * Math.pow(1 - t, 1.5) : 0.95 * Math.pow(1 - t, 0.85)) * Math.min(1, p.age * 2.2); sd = turned(p.seed, p.age * 0.016); sh = 0.085 + 0.13 * Math.min(1, p.age / 9); rag = 2;
+      }
+      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; w = size * 0.7; r = 5 * k; g = 2.4 * k; b = 0.75 * k; rag = 0; }
+      else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + now * 1.7; rag = 0.6; sh = 0.14; }
       else if (p.kind === 'bit') {
         const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0024);          // (only the middle of a glow is bright: this is about a pixel)
         r = 40 * k; g = 19 * k; b = 4.5 * k; rag = 0;
       }
       else if (p.kind === 'glint') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0013); r = 44 * k; g = 27 * k * (1 - 0.3 * t); b = 10 * k * (1 - t); rag = 0; }
-      else if (p.kind === 'dust') { sm = 0.6 * Math.min(1, t * 9) * Math.pow(1 - t, 1.3); sd = p.seed + p.age * 0.03; sh = 0.36; }
-      else if (p.kind === 'foam') { sm = 0.75 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); }
-      else if (p.kind === 'spout') { sm = 0.96 * Math.min(1, t * 9) * Math.pow(1 - t, 0.45); sd = p.seed + p.age * 0.05; }
-      else if (p.kind === 'clod') { sm = 0.95 * (1 - t * t * t); rag = 0.7; sh = 0.1; }
-      else if (p.kind === 'puff' || p.kind === 'wake') { sm = 0.3 * Math.min(1, t * 8) * Math.pow(1 - t, 1.2); }
+      else if (p.kind === 'dust') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); sd = turned(p.seed, p.age * 0.03); sh = 0.42; rag = 3; }
+      else if (p.kind === 'foam') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); rag = 5; }
+      else if (p.kind === 'spout') { sm = 0.96 * Math.min(1, t * 9) * Math.pow(1 - t, 0.45); rag = 4; }
+      else if (p.kind === 'clod') { sm = 0.95 * (1 - t * t * t); rag = 3; sh = 0.14; }
+      else if (p.kind === 'puff' || p.kind === 'wake') { sm = 0.4 * Math.min(1, t * 8) * Math.pow(1 - t, 1.1); rag = 5; }
       else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 38 * k; g = 26 * k; b = 12 * k; rag = 0; }
       else if (p.kind === 'spark') { const k = 1 - t; r = 30 * k; g = 20 * k; b = 8 * k; rag = 0; }
-      else if (p.kind === 'wreck') { r = 14; g = 4.6; b = 0.8; sm = 0.3; sh = 0.2; }
+      else if (p.kind === 'wreck') { r = 14; g = 4.6; b = 0.8; sm = 0.5; sh = 0.12; rag = 2; sd = turned(p.seed, p.age * 0.9 % 0.95); }
       if (r < 0.5) {
         if (r + sm < 0.03 || size < deep * least) continue;          // (gone, but for its name; or smoke less than two points across)
       } else if (rag === 0 && r < 0.6 && far < size * size) continue;
@@ -2814,7 +2819,7 @@ export class Combat {
     this.plume?.begin(now, dusk ? 1 : 1.3);
     this._drawJets(S, cam, now, dusk);
     this.ends.glow(S, cam, now); this.scars.glow(S, cam, now); surfaceFires(S, this, cam, now, 1);
-    for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.25, b.seed + Math.floor(now * 15), 1, 0.16); }
+    for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.35, Math.floor(b.seed) + (now * 1.3 + b.seed) % 0.95, 2, 0.12); }
     for (let k = 0, M = this.missiles; k < M.length; k++) {
       const m = M[k];
       if (!m.alive || !m.lit) continue;          // (one still falling clear of its rail has not lit)
