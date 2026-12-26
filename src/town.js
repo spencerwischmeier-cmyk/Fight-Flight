@@ -154,6 +154,18 @@ export const TOWN_WEAR = `
         float white1 = LINE1(q1.y + 10.2, 0.07) + LINE1(q1.y + 17.8, 0.07) + LINE1(q1.y + 14.0, 0.06) * step(0.5, fract(q1.x / 7.0)) + LINE1(mod(q1.x + 1.4, 2.75) - 1.37, 0.05) * step(abs(q1.y + 22.0), 2.6) * step(abs(q1.x + 6.0), 46.0);
         float yellow1 = (LINE1(q1.y + 70.5, 0.09) + LINE1(q1.y + 40.5, 0.09) + LINE1(mod(q1.x + 20.0, 40.0) - 20.0, 0.08) * step(abs(q1.y + 55.5), 15.0)) * berth1;
         alb = mix(alb, vec3(0.42, 0.41, 0.38), clamp(white1, 0.0, 1.0) * worn1 * 0.8); alb = mix(alb, vec3(0.40, 0.27, 0.05), clamp(yellow1, 0.0, 1.0) * worn1 * 0.7);
+        if (q1.y > -9.6) {                                   // the wide floor between the warehouses: an old line let into setts behind them, bays painted for what waits, a gutter, what has dripped, where tyres have turned
+          float setts1 = clamp((1.7 - abs(q1.y - 18.6)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.105, 0.100, 0.092) * (0.6 + 0.8 * spill), 0.8 * setts1);
+          float bay2 = step(0.42, fract(sin(floor(q1.x / 39.0) * 12.9898 + 4.1) * 437.5453)), pale1 = (LINE1(mod(q1.x, 6.5) - 3.25, 0.08) * step(abs(q1.y - 5.0), 7.0) + (LINE1(q1.y - 12.0, 0.08) + LINE1(q1.y + 2.0, 0.08))) * bay2;
+          alb = mix(alb, vec3(0.40, 0.385, 0.33), clamp(pale1, 0.0, 1.0) * worn1 * 0.75);
+          alb = mix(alb, vec3(0.045, 0.036, 0.030), clamp(LINE1(abs(q1.y - 18.6) - 0.75, 0.09) + 0.7 * LINE1(q1.y + 8.9, 0.14), 0.0, 1.0));
+        }
+        if (seenT < 1.6) {
+          vec2 c1 = q1 / 5.2, i1 = floor(c1); float o1 = fract(sin(dot(mod(i1, 997.0), vec2(41.3, 17.9))) * 437.5453), o2 = fract(o1 * 57.3), r1 = 0.25 + 1.0 * o2 * o2, near2 = 1.0 - smoothstep(0.7, 1.6, seenT);
+          alb *= 1.0 - 0.62 * near2 * step(0.52, o1) * smoothstep(r1 + 0.35 + seenT, r1 - 0.25, length((c1 - i1 - 0.5) * 5.2 - 1.2 * (vec2(o2, fract(o1 * 91.7)) - 0.5) + 0.5 * (spill - 0.5)));
+          vec2 c2 = q1 / 31.0, i2 = floor(c2); float o3 = fract(sin(dot(mod(i2, 997.0), vec2(23.7, 61.1))) * 437.5453), turn1 = length((c2 - i2 - 0.5) * 31.0 - 14.0 * (vec2(fract(o3 * 13.1), fract(o3 * 71.7)) - 0.5)) - 6.0 - 3.0 * o3;
+          alb *= 1.0 - 0.34 * near2 * clamp(LINE1(turn1, 0.15) + LINE1(turn1 - 1.9, 0.15), 0.0, 1.0) * smoothstep(0.40, 0.62, stain + 0.3 * (o3 - 0.3));
+        }
         alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10) + LINE1(abs(q1.y + 39.2) - 0.75, 0.08), 0.0, 1.0) * berth1);
       }
     }

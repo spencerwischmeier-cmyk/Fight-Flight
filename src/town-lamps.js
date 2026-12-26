@@ -12,9 +12,10 @@ import { lampsAt } from './town-plan.js';
 const GLOW = 500;                               // (what is written in a lamp's third number, less than nothing, to say it is one of these)
 
 // before the point is placed: the gleam lies on the water between the lamp and the eye, where a mirror would show it
-export const LAMP_SOFT = /* glsl */`  float gleam = 0.0;
+export const LAMP_SOFT = /* glsl */`  float gleam = 0.0, footZ = 0.0;
   if (aLamp.z < -${GLOW - 1}.0) vSoft.x = 2.0;
   else if (aLamp.z < 0.0) {
+    footZ = (viewMatrix * vec4(p.x, 0.2, p.z, 1.0)).z;
     vec2 toEye = cameraPosition.xz - p.xz; float high = -aLamp.z, flat1 = max(length(toEye), 1.0), tall = max(cameraPosition.y, 1.0);
     float lean = tall / flat1, nearest = high / (lean + 0.26), furthest = min(high / max(lean - 0.20, 0.035), min(high * 11.0, flat1 * 0.4));      // (waves tilt the water some ten degrees either way: from here to there it can throw the light at the eye)
     p.xz += toEye / flat1 * mix(nearest, furthest, 0.45); p.y = 0.2;
@@ -33,8 +34,12 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
     float shake = smoothstep(1800.0, 9000.0, dist) * (0.30 + 0.25 * own);
     vCol *= 1.0 + shake * (sin(uTime * (5.3 + 6.0 * n) + n * 60.0) + sin(uTime * (8.9 - 4.0 * own) + own * 40.0)) * 0.72;
     if (share < rank) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    // from two kilometres in, a street's lamps part company: some are strong and some nearly spent, and the damp sea air makes a glow round each, as wide as it is strong
+    float air1 = smoothstep(2600.0, 1100.0, dist) * step(aLamp.z, 9.5) * step(-0.5, aLamp.y);
+    if (air1 > 0.01) { float was = gl_PointSize; gl_PointSize = min(was * (1.0 + air1 * (1.5 + 3.5 * own * own)), uVeilRes.y / 8.0); float g = max(gl_PointSize / was, 1.0); vGlass.xy *= vec2(1.0 / g, g); vSoft.y = g; vCol *= mix(1.0, 0.40 + 1.5 * own * own, air1 * step(aLamp.y, 0.0)); }
   } else if (vSoft.x < 1.5) {
     float tall1 = gleam * scale, size1 = clamp(tall1 * (0.75 + 0.6 * n), least * 1.6, uVeilRes.y / 6.0);
+    footZ = min(footZ, mv.z); gl_Position.z = (projectionMatrix[2][2] * footZ + projectionMatrix[3][2]) / -footZ * gl_Position.w;      // (as far off as the lamp's own foot: whatever land, quay or boat lies before that hides it, or it stood on the concrete like a post)
     gl_PointSize = size1; vSoft.y = clamp((0.11 + 0.07 * n) * -aLamp.z * scale / size1, 1.5 / size1, 0.5);
     float share = min(0.16 * pow(40.0 * scale / least, 1.15), 1.0);
     vCol *= (aLamp.y > 0.0 ? 0.20 : 0.16 + 0.34 * n * n) * smoothstep(n - 0.1, n + 0.1, share) * smoothstep(14000.0, 7000.0, dist) * clamp(30.0 * float(vSoft.y) + 0.35, 0.0, 1.0) * (0.75 + 0.25 * sin(uTime * (3.0 + 4.0 * n) + n * 50.0));
@@ -45,7 +50,11 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
     vClose = 0.0;
   }
 `;
-export const LAMP_SOFT_FRAG = /* glsl */`  if (vSoft.x > 1.5) { gl_FragColor = vec4(vCol * exp(-4.0 * d2) * a * mix(1.0, cl.a, above), 1.0); return; }      // (the glow of a whole place)
+export const LAMP_SOFT_FRAG = /* glsl */`  if (vSoft.x < 0.5 && vSoft.y > 0.5) {      // a lamp with the glow of damp air round it: the point itself as it was, in the middle of a larger, faint one
+    float a2 = max(1.0 - d2 * vSoft.y * vSoft.y, 0.0), halo2 = a2 * a2 * uneven / (1.0 + 1.3 * r * r);
+    gl_FragColor = vec4(vCol * (mix(a2 * a2, (1.5 * core + 0.16 * halo2) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) + 0.030 * a * (exp(-5.0 * d2) + 1.6 * exp(-26.0 * d2))) * mix(1.0, cl.a, above), 1.0); return;
+  }
+  if (vSoft.x > 1.5) { gl_FragColor = vec4(vCol * exp(-4.0 * d2) * a * mix(1.0, cl.a, above), 1.0); return; }      // (the glow of a whole place)
   if (vSoft.x > 0.5) {                                       // a gleam: a column on the water, broken across by the waves and wider toward the eye
     float w = vSoft.y * (0.62 + 0.16 * c.y + 0.22 * sin(c.y * 31.0 + vGlass.z * 20.0)), rows = sin(c.y * 21.0 + 3.0 * sin(c.y * 7.0 + vGlass.z * 9.0)), x = (c.x + 0.30 * w * sin(c.y * 13.0 + vGlass.w * 11.0) + 0.22 * w * sin(c.y * 29.0 + vGlass.z * 17.0)) / w;
     gl_FragColor = vec4(vCol * exp(-x * x) * (1.0 - smoothstep(-0.2, 1.0, c.y)) * smoothstep(-1.0, -0.75, c.y) * mix(1.0, 0.06 + 0.94 * smoothstep(-0.3, 0.7, rows + 0.5 * sin(c.y * 47.0 + vGlass.w * 30.0)), smoothstep(6.0, 18.0, vGlass.y)) * mix(1.0, cl.a, above), 1.0); return;

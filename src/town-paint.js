@@ -46,6 +46,7 @@ export const TOWN_PAINT_2 = /* glsl */`
       alb = mix(alb, vec3(0.080, 0.084, 0.042) * (0.6 + 0.8 * small1), 0.52 * moss); if (hpx < 0.4) alb = mix(alb, vec3(0.24, 0.235, 0.19), 0.45 * smoothstep(0.62, 0.74, textureLod(uNoise, hp / 2.1 + hs * 13.0, log2(hpx * 122.0)).b) * (1.0 - moss) * (1.0 - smoothstep(0.2, 0.4, hpx)));
     }
     alb = mix(alb, rk < 0.5 ? vec3(0.19, 0.185, 0.175) : alb * 1.2, clamp((0.17 - hp.y) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.3 / hw.y) * 0.8);      // (the ridge, bedded in mortar)
+    if (rk < 2.5) { float off1 = smoothstep(0.7, 2.8, hpx); alb = max(mix(vec3(dot(alb, vec3(0.30, 0.55, 0.15))), alb, 1.0 + 0.55 * off1), 0.0) * (1.0 + 0.26 * off1); }      // (small in the picture, slate, tile, moss and mortar run together into one grey-brown: each keeps its own colour)
     if (rk > 3.5) {                                          // snow, a foot deep: scoured thin by the wind along the ridge, slid off here and there, a dark edge under it at the eaves
       float bare = smoothstep(0.60, 0.70, 0.7 * big1 + 0.3 * small1 + 0.07 * smoothstep(1.6, 0.0, hp.y)); alb = mix(vTint.rgb * (0.86 + 0.22 * small1), vec3(0.085, 0.075, 0.068) * (0.7 + 0.6 * run), bare); Ng = normalize(Ng + vec3(big1 - 0.5, 0.0, small1 - 0.5) * 0.35);
     }
@@ -106,8 +107,8 @@ export const TOWN_PAINT_2 = /* glsl */`
         vec3 inside = mix(vec3(0.022, 0.026, 0.030), mix(vec3(0.34, 0.32, 0.28), vec3(0.20, 0.10, 0.08), step(0.8, h3)), 0.8 * hang);
         pane *= there; alb = mix(alb, mix(inside, frame, cut), pane); gloss = pane * (1.0 - cut) * 0.9;
         alb *= 1.0 - 0.30 * there * clamp(1.0 - abs(q.x) / (size1.x + 0.1), 0.0, 1.0) * smoothstep(-size1.y - 1.3, -size1.y - 0.15, q.y) * step(q.y, -size1.y - 0.15) * run * (1.0 - farK);      // (what has run down from the sill)
-        townGlow = pane * (1.0 - cut) * on1 * mix(0.24 + 0.85 * h1 * h1 * h1, 0.30, stair1) * mix(1.0, 0.45, hang) * (0.75 + 0.35 * q.y) * (high1 ? 0.35 : 1.0);
-        townShine = h3 > 0.95 ? vec3(0.42, 0.62, 1.0) : stair1 > 0.5 ? vec3(0.95, 0.92, 0.70) : mix(vec3(1.0, 0.45, 0.14), vec3(1.0, 0.72, 0.42), h2);
+        townGlow = pane * (1.0 - cut) * on1 * mix(0.17 + 1.05 * h1 * h1 * h1, 0.30, stair1) * mix(1.0, 0.45, hang) * (0.75 + 0.35 * q.y) * (high1 ? 0.35 : 1.0);
+        float warm1 = fract(h3 * 7.31 + hs); townShine = h3 > 0.95 ? vec3(0.42, 0.62, 1.0) : stair1 > 0.5 ? vec3(0.95, 0.92, 0.70) : warm1 < 0.14 ? vec3(1.0, 0.30, 0.085) : warm1 > 0.88 ? vec3(0.86, 0.93, 1.0) : mix(vec3(1.0, 0.43, 0.13), vec3(1.0, 0.74, 0.45), h2);      // (a red shade, a cold tube in a kitchen, and every lamp between)
       }
     }
     if (flood1 > 0.5 && townGlow < 0.03) { townGlow = 0.34 * smoothstep(-0.5, 1.5, hp.y) * exp(-max(hp.y, 0.0) / 8.0) * (0.55 + 0.45 * cos(hp.x * 1.5)) + 0.03 * smoothstep(26.0, 8.0, hp.y); townShine = alb * vec3(1.75, 1.18, 0.62); }
@@ -185,6 +186,7 @@ export const TOWN_GROUND = /* glsl */`
         float patch1 = smoothstep(0.57, 0.60, textureLod(uNoise, p.yx / 47.0, log2(max(metre, 0.05) * 5.5)).b);      // (where the road has been dug up and laid again)
         tar = vec3(0.088, 0.086, 0.084) * (0.62 + 0.72 * wear1) * mix(1.0, 0.62, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));
       }
+      { float off1 = smoothstep(1.2, 3.6, metre); tar *= 1.0 + 0.62 * off1; yard *= mix(vec3(1.0), vec3(0.80, 0.95, 0.72), off1 * smoothstep(40.0, 48.0, t.y)); }      // (from high up a street is a pale thread between dark gardens)
       vec3 laid = mix(mix(yard, tar, street), vec3(0.27, 0.26, 0.24), kerb * 0.75);
       float far1 = smoothstep(5.0, 9.4, sd + 3.0 * (mid - 0.5)) * smoothstep(44.0, 60.0, t.y) * (1.0 - step(length(max(abs(t - vec2(${FIELD.u}.0, ${FIELD.v}.0)) - vec2(${FIELD.w / 2}.0, ${FIELD.d / 2}.0), 0.0)), 1.0));      // (behind the last yards the hill's own grass begins, so the town has no ruled edge)
       alb = mix(alb, laid * (0.85 + 0.3 * fine), max(town * (1.0 - 0.9 * far1), street * step(1.0, h))); paved = 0.8 * max(town * 0.7, street);
