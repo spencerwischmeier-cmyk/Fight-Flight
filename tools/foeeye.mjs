@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const [out, list = 'fighter,ace,heavy,drone,jammer,gunship,winged,heli,lifter', away = '1.5', w = '640', h = '330', cols = '3', from = 'rear'] = process.argv.slice(2);
 const LONG = { fighter: 18, ace: 20, heavy: 44, drone: 11, jammer: 27, gunship: 36, transport: 36, winged: 7, heli: 17, lifter: 24 };
 const EYE = { rear: [0.42, 0.3, 0.86], side: [0.95, 0.12, 0.2], front: [0.5, 0.2, -0.85], above: [0.2, 0.92, 0.35], below: [0.35, -0.6, 0.7], sun: [-0.6, 0.25, 0.75] };
+const SITE = { gun: [25255, 13495, 241], missile: [25314, 11833, 400], radar: [25699, 12238, 403], fuel: [25814, 12103, 413] };
 const views = list.split(',').map(s => {
   const [a, sky = 'noon'] = s.split('@'), [kind, side = from] = a.split(':'), d = +away * (LONG[kind] ?? 17), e = EYE[side], c = [25600, 1200, 38400];
   // (friend-gw34, ace-gw34: one of the player's own aircraft as a friend flies it, or a named ace)
@@ -13,6 +14,13 @@ const views = list.split(',').map(s => {
       does: own[1] === 'friend' ? `C.friends.forEach(f => { f.alive = false; }); for (const q of C.enemies) q.alive = false; const [f] = C.spawnFriends(1, { aircraft: '${own[2]}' }); f.pos.set(${c}); f.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); f.hitT = -9; const M = C.friendMids, y = f.pos.clone(); M.mesh(f, f.aircraft, y); for (let k = 0; k < 9000 && M.job; k++) M.work(5);`
         : `C.friends.forEach(f => { f.alive = false; }); for (const q of C.enemies) q.alive = false; const f = C.spawnAce({ name: 'X', aircraft: '${own[2]}', paint: '#4a4c46' }); f.pos.set(${c}); f.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); f.hitT = -9; const M = C.friendMids; M.mesh(f, f.craft.id, f.pos); for (let k = 0; k < 9000 && M.job; k++) M.work(5);`,
       then: `C.laid = 99; C.prepare(cam);` }; }
+  // (escort, cargo: a ship under way; gun, missile, radar, fuel: a ground site near the base. `away` in ship's lengths, or in hundreds of metres)
+  if (kind === 'escort' || kind === 'cargo') { const D = +away * 260, s = [25600, 6, 38400];
+    return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: s.map((x, k) => x + e[k] * D), look: s, photos: 0, worn: 0, time: 30, does: `for (const e of C.enemies) e.alive = false; const [q] = C.spawnShips([{ kind: '${kind}', x: 25600, z: 38400, heading: 0, speed: 14 }]); globalThis.SHIP = q; if (${side === 'sun'}) { q.hp = q.maxHp * 0.25; q.list = 0.24; q.trim = -0.05; q.down = 3; }`,
+      then: `C.laid = 99; C.fleet.wake.count = 0; for (let k = 0; k < 40; k++) { SHIP.pos.z = 38400 + (39 - k) * 12; C.fleet.begin(); C.fleet.add(SHIP); C.fleet.finish(); } SHIP.pos.z = 38400; C.prepare(cam);` }; }
+  if (['gun', 'missile', 'radar', 'fuel'].includes(kind)) { const D = +away * 100, [x, z, h] = SITE[kind];
+    return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: [x + e[0] * D, h + 4 + e[1] * D, z + e[2] * D], look: [x, h + 4, z], photos: 0, worn: 1,
+      does: `for (const q of C.enemies) q.alive = false; C.ground = (x, z) => G.scenery.heightAt(x, z); C.spawnSites([{ kind: '${kind}', x: ${x}, z: ${z}, heading: 30 }]);`, then: `C.laid = 99; C.prepare(cam);` }; }
   return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: c.map((x, k) => x + e[k] * d), look: c, photos: 0, worn: 0,
     does: `for (const e of C.enemies) e.alive = false; const [e] = C.spawn(1, { kind: '${kind}' }); e.pos.set(${c}); e.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); e.sway = null; e.now = 0; e.hitT = -9; e.hp = e.maxHp; globalThis.FOE = e;`,
     then: `C.laid = 99; C.prepare(cam);` };

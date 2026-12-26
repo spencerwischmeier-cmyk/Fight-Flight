@@ -4,12 +4,14 @@
 // they stand, how the ground slopes there, where they point and whether they are still standing; this file only
 // draws them. Each stands on a slab tipped to the slope, with a deep footing, so nothing hangs in the air.
 import * as THREE from 'three';
-import { withFar } from './effects.js';
+import { wornMaterial, madeOf, openUp } from './foe-worn.js';
+import { hurtRoom } from './ships.js';
 import { MAX_SITES } from './weapon-data.js';
 
 export const SITE_SCALE = 1.5;          // drawn this much bigger than modelled, so they can be picked out from a jet
 
 const CONC = [0.29, 0.28, 0.25], EARTH = [0.2, 0.18, 0.12], BAG = [0.38, 0.33, 0.23], OLIVE = [0.17, 0.205, 0.12], LEAF = [0.115, 0.15, 0.085], SAND = [0.37, 0.32, 0.215], DARK = [0.05, 0.054, 0.06], TYRE = [0.03, 0.03, 0.032];
+const CLOTH = [0.13, 0.125, 0.085], SKIN = [0.36, 0.22, 0.15];
 const STEEL = [0.36, 0.38, 0.4], GREY = [0.24, 0.26, 0.27], WHITE = [0.5, 0.5, 0.465], RED = [0.34, 0.06, 0.035], RUST = [0.24, 0.13, 0.08], GLASS = [0.02, 0.03, 0.04], WARN = [0.62, 0.42, 0.05];
 
 // ---- round 14: machines, not slabs. Everything is put together from boxes, tubes and plates with their own normals
@@ -17,11 +19,11 @@ const STEEL = [0.36, 0.38, 0.4], GREY = [0.24, 0.26, 0.27], WHITE = [0.5, 0.5, 0
 // 80 m off has a shape in any light. Six to nine hundred triangles a site; the calls to draw are the same as before.
 const _g3 = new THREE.Vector3(), _h3 = new THREE.Vector3(), _k3 = new THREE.Vector3();
 class Build {
-  constructor() { this.pos = []; this.col = []; this.nor = []; }
+  constructor() { this.pos = []; this.col = []; this.nor = []; this.kin = []; this.kind = 0; }          // (kind: what it is made of, src/foe-worn.js: a number, or one for each corner)
   // one flat piece, corners anticlockwise from outside; lit: how light it is (a number, or one a corner)
   face(pts, col, lit = 1) {
     _g3.fromArray(pts[1]).sub(_k3.fromArray(pts[0])); _h3.fromArray(pts[2]).sub(_k3); _g3.cross(_h3).normalize();
-    for (let i = 1; i < pts.length - 1; i++) for (const j of [0, i, i + 1]) { const l = typeof lit === 'number' ? lit : lit[j]; this.pos.push(...pts[j]); this.nor.push(_g3.x, _g3.y, _g3.z); this.col.push(col[0] * l, col[1] * l, col[2] * l); }
+    for (let i = 1; i < pts.length - 1; i++) for (const j of [0, i, i + 1]) { const l = typeof lit === 'number' ? lit : lit[j]; this.pos.push(...pts[j]); this.nor.push(_g3.x, _g3.y, _g3.z); this.col.push(col[0] * l, col[1] * l, col[2] * l); this.kin.push(typeof this.kind === 'number' ? this.kind : this.kind(pts[j])); }
   }
   // a box standing on y: w, h, l; turn: radians round; in: how much its top is drawn in (a number, or [across, front, back]); lid: another colour on top
   box(x, y, z, w, h, l, col, turn = 0, tight = 0, lid = null, under = false) {
@@ -37,7 +39,7 @@ class Build {
     const u = _h3.fromArray(up).cross(_g3.fromArray(d)).normalize().toArray(), v = _h3.fromArray(d).cross(_g3.fromArray(u)).toArray(), ring = (p, r, k) => { const t = k / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [[p[0] + (u[0] * c + v[0] * s) * r, p[1] + (u[1] * c + v[1] * s) * r, p[2] + (u[2] * c + v[2] * s) * r], [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s]]; };
     for (let k = 0; k < n; k++) {
       const [p, pn] = ring(a, r0, k), [q, qn] = ring(a, r0, k + 1), [s, sn] = ring(b, r1, k), [t, tn] = ring(b, r1, k + 1);
-      for (const [c, m] of [[p, pn], [q, qn], [t, tn], [p, pn], [t, tn], [s, sn]]) { const l = 0.8 + 0.2 * m[1]; this.pos.push(...c); this.nor.push(...m); this.col.push(col[0] * l, col[1] * l, col[2] * l); }
+      for (const [c, m] of [[p, pn], [q, qn], [t, tn], [p, pn], [t, tn], [s, sn]]) { const l = 0.8 + 0.2 * m[1]; this.pos.push(...c); this.nor.push(...m); this.col.push(col[0] * l, col[1] * l, col[2] * l); this.kin.push(0); }
     }
     if (ends) this.face(Array.from({ length: n }, (_, k) => ring(b, r1, k)[0]), cap ?? col);
     if (ends > 1) this.face(Array.from({ length: n }, (_, k) => ring(a, r0, n - k)[0]), cap ?? col, 0.6);
@@ -46,21 +48,45 @@ class Build {
   bar(a, b, r, col) { return this.tube(a, b, r, r, col, r < 0.12 ? 3 : 4); }          // (a strut, a rail, a pipe)
   // the ground it stands on: a concrete pad in panels, no two quite alike, with its corners cut, and earth banked up against it
   pad(w, l, k = 0.2, col = CONC) {
-    const n = 4, a = w / 2, b = l / 2, top = 1.2, ring = (s, y) => [[-a + a * k, -b], [a - a * k, -b], [a, -b + b * k], [a, b - b * k], [a - a * k, b], [-a + a * k, b], [-a, b - b * k], [-a, -b + b * k]].map(([x, z]) => [x * s, y, z * s]);
+    const n = 4, a = w / 2, b = l / 2, top = 1.2, ring = (s, y, far = 0) => [[-a + a * k, -b], [a - a * k, -b], [a, -b + b * k], [a, b - b * k], [a - a * k, b], [-a + a * k, b], [-a, b - b * k], [-a, -b + b * k]].map(([x, z]) => { const r = far / Math.hypot(x, z); return [x * (s + r), y, z * (s + r)]; });
+    const edge = p => 3 + 0.45 * Math.min(1, Math.max(Math.abs(p[0]) / a, Math.abs(p[2]) / b) ** 2);
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       const x0 = -a + w * i / n, x1 = x0 + w / n, z0 = -b + l * j / n, z1 = z0 + l / n, lit = 0.88 + 0.2 * (((i * 7 + j * 13) % 5) / 4), ci = i === 0 ? -1 : i === n - 1 ? 1 : 0, cj = j === 0 ? -1 : j === n - 1 ? 1 : 0;
       let P = [[x0, top, z0], [x0, top, z1], [x1, top, z1], [x1, top, z0]];
-      if (ci && cj) P = P.flatMap(p => Math.abs(p[0]) > a - 0.01 && Math.abs(p[2]) > b - 0.01 ? ci === cj ? [[p[0] - ci * a * k, top, p[2]], [p[0], top, p[2] - cj * b * k]] : [[p[0], top, p[2] - cj * b * k], [p[0] - ci * a * k, top, p[2]]] : [p]);          // (its corner cut off)
-      this.face(P, col, lit);
+      if (ci && cj) P = P.flatMap(p => Math.abs(p[0]) > a - 0.01 && Math.abs(p[2]) > b - 0.01 ? ci === cj ? [[p[0] - ci * a * k, top, p[2]], [p[0], top, p[2] - cj * b * k]] : [[p[0], top, p[2] - cj * b * k], [p[0] - ci * a * k, top, p[2]]] : [p]);          // (a corner square loses its corner)
+      this.kind = edge; this.face(P, col, lit);
     }
-    const R = [ring(1, top), ring(1.01, 0.75), ring(1.3, -2.6), ring(1.34, -14)], C = [col, EARTH, EARTH];
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; this.face([R[r + 1][j], R[r + 1][i], R[r][i], R[r][j]], C[r], r ? 0.85 + 0.25 * ((i * 5) % 3) / 2 : 0.7); }
+    // (earth all round it, level with its edge and then falling away to fray into the grass; the deep footing under that, for a slope)
+    const R = [ring(1, top), ring(1, top - 0.1, 2.4), ring(1, 0.1, 5.5), ring(1, -1.5, 9.5), ring(1.12, -14, 5)], out = [0, 0.03, 0.2, 0.45, 0];
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, on = r === 3 ? [2, 4] : [r, r + 1], A = R[on[0]], B = R[on[1]]; this.kind = p => 2 + (r === 3 ? 0 : A.includes(p) ? out[r] : out[r + 1]); this.face([B[j], B[i], A[i], A[j]], EARTH, 1); }
+    this.kind = 0; return this;
+  }
+  // a camouflage net on poles: over(x, z) is how high what is under it stands; it hangs between the poles and is pegged out at its edge
+  net(x, z, w, l, h, turn = 0, seed = 1) {
+    const c = Math.cos(turn), s = Math.sin(turn), nx = 8, nz = 8, T0 = 1.2, poles = [[-0.55, -0.5], [0.5, -0.6], [0.62, 0.45], [-0.45, 0.6], [0.02, 0.0]].map(([u, v], i) => [u + 0.1 * Math.sin(seed * 7 + i * 5), v + 0.1 * Math.cos(seed * 5 + i * 3), 0.84 + 0.2 * Math.abs(Math.sin(seed + i * 2.3))]);
+    const at = (i, j) => { const u = i / nx * 2 - 1, v = j / nz * 2 - 1, m = Math.max(Math.abs(u), Math.abs(v)); let up = 0; for (const p of poles) up = Math.max(up, p[2] - 0.62 * Math.hypot(u - p[0], v - p[1]) ** 0.75); const e = Math.max(0, 1 - m) ** 0.45, wob = 1 + 0.10 * Math.sin(i * 2.1 + j * 1.3 + seed), a = u * w / 2 * (m > 0.99 ? wob : 1), b = v * l / 2 * (m > 0.99 ? wob : 1);
+      return [x + a * c + b * s, T0 + Math.max(0.02, h * Math.min(1, up) * e), z - a * s + b * c]; };
+    this.kind = 1; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; this.face([p[0], p[1], p[2]], LEAF); this.face([p[0], p[2], p[3]], LEAF); }
+    this.kind = 0; for (const p of poles) { const a = p[0] * w / 2, b = p[1] * l / 2, q = [x + a * c + b * s, z - a * s + b * c]; this.bar([q[0], T0, q[1]], [q[0], T0 + h * p[2] * 0.72, q[1]], 0.07, DARK); }
+    return this;
+  }
+  // earth pushed up into a wall, from angle a0 to a1 round (0, 0), as bulldozers leave it
+  berm(r, a0, a1, h, wide = 3.4) {
+    const n = Math.ceil((a1 - a0) / 0.24), at = (i, k) => { const a = a0 + (a1 - a0) * i / n, end = Math.min(1, i / 1.6, (n - i) / 1.6), j = 1 + 0.14 * Math.sin(i * 2.7) + 0.08 * Math.sin(i * 5.1), q = r * (1 + 0.03 * Math.sin(i * 1.9)) + [-wide * 0.8, -wide * 0.16, wide * 0.2, wide * 1.3][k] * j, y = [0, h, h * 0.94, -1.2][k] * (k === 3 ? 1 : end * j); return [Math.sin(a) * q, 1.15 + y, Math.cos(a) * q]; };
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { this.kind = p => 2 + (p[1] < 0.6 ? 0.3 : 0.01); this.face([at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)], EARTH, 1); }
+    this.kind = 0; return this;
+  }
+  // somebody who works there
+  man(x, z, turn = 0, y = 1.2, down = false) {
+    const c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => [x + u * c + v * s, z - u * s + v * c], put = (u, v, q, a, b, d, col) => { const [px, pz] = at(u, q); this.box(px, y + v, pz, a, b, d, col, turn, 0.03); }, low = down ? 0.45 : 0;
+    for (const k of [-1, 1]) { put(k * 0.12, 0, down && k > 0 ? 0.25 : 0, 0.17, 0.82 - low, 0.2, CLOTH); put(k * 0.29, 0.82 - low, down ? -0.2 : 0, 0.13, 0.58, down ? 0.4 : 0.16, CLOTH); }
+    put(0, 0.8 - low, 0, 0.46, 0.64, 0.27, CLOTH); put(0, 1.44 - low, 0, 0.21, 0.24, 0.23, SKIN); put(0, 1.58 - low, 0, 0.29, 0.16, 0.31, LEAF);
     return this;
   }
   done() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    return g;
+    return madeOf(g, this.kin);
   }
 }
 const T = 1.2;          // (the top of the pad)
@@ -84,6 +110,7 @@ const SHAPES = {
     o.box(6.7, T, 6.3, 4.4, 2.5, 5, SAND, 0, 0, LEAF); o.box(6.7, T + 2.5, 6.3, 4.9, 0.9, 5.5, LEAF, 0, [2.2, 0.1, 0.1]); o.box(4.6, T, 6.3, 0.25, 1.9, 1.5, DARK);
     for (const [x, z, a] of [[-7.6, 6.2, 0.2], [-7.4, 4.6, -0.1], [3.4, 8, 0.4]]) o.box(x, T, z, 1.9, 0.9, 1.1, LEAF, a, 0, OLIVE);
     o.box(-7.5, T + 0.9, 5.5, 1.9, 0.9, 1.1, OLIVE, 0.6);
+    o.berm(12.4, 0.5, 5.8, 2.3); o.net(6.7, 6.3, 8.6, 9, 4.6, 0, 1); o.man(-3.2, 5.2, 2.2); o.man(-5, 1.2, 1.2, T, true); o.man(-6.2, 6.9, 0.4);          // (a wall of earth round it but for the way in; a net over the hut; the crew)
     o.box(-7.4, T, -6.8, 1.6, 1.5, 1.6, GREY, 0.7, 0.2); o.bar([-7.4, T + 1.4, -6.8], [-7.4, 5.2, -6.8], 0.14, DARK); o.box(-7.4, 5, -6.8, 1.7, 0.7, 0.7, OLIVE, 0.7, 0, null, true);
     return o.done();
   },
@@ -104,6 +131,7 @@ const SHAPES = {
     o.bar([7.6, 4.5, 8.2], [7.6, 12, 8.2], 0.16, DARK); for (const y of [9.6, 11.2]) o.bar([6.3, y, 8.2], [8.9, y, 8.2], 0.09, DARK);
     o.bar([7.6, 8.6, 8.2], [4.6, T, 9.8], 0.05, DARK); o.bar([7.6, 8.6, 8.2], [9.9, T, 9.4], 0.05, DARK);
     o.bar([5.8, T + 0.12, 4], [2.3, T + 0.12, 3.4], 0.13, DARK);          // (the cable between them)
+    o.berm(14.6, 0.55, 5.75, 2.9); o.net(7.7, 4.6, 8, 11, 5.4, 0, 2); o.net(-7.2, 3.6, 7.4, 7, 3.4, 0.1, 4); o.man(3.8, 7.8, 0.6); o.man(4.4, 8.9, 3.4); o.man(-3.6, -4.6, 1.9);
     for (const [x, z, a] of [[-7.4, 5, 0.1], [-7.4, 3.2, -0.05]]) o.box(x, T, z, 5, 0.9, 1.2, LEAF, a, 0, OLIVE);
     return o.done();
   },
@@ -119,6 +147,7 @@ const SHAPES = {
     for (let i = 0; i < 4; i++) { const A = C[i], B = C[(i + 1) % 4]; o.bar([A[0] * 2.4, H + 1.4, A[1] * 2.4], [B[0] * 2.4, H + 1.4, B[1] * 2.4], 0.07, WARN); o.bar([A[0] * 2.4, H + 0.3, A[1] * 2.4], [A[0] * 2.4, H + 1.4, A[1] * 2.4], 0.07, WARN); }
     o.tube([0, H + 0.3, 0], [0, 15.6, 0], 0.95, 0.6, OLIVE, 10, 1);          // (the post it turns on; the dish is in TOPS)
     o.bar([-0.35, T, 3.4], [-0.35, H, 1.7], 0.07, DARK); o.bar([0.35, T, 3.4], [0.35, H, 1.7], 0.07, DARK);
+    o.net(6, 4.8, 7.4, 9.4, 5.2, 0, 3); o.man(1.6, 6.2, 0.9); o.man(-4, 3, 2.6); o.berm(12.6, 2.2, 4.9, 1.7);
     cabin(o, 6, 4.6, 3.6, 3, 6, SAND, 0.0); o.box(-6, T, 5.6, 2.6, 1.9, 4, OLIVE, 0.12, 0.12, LEAF); o.tube([-6, T + 1.9, 6.6], [-6, T + 3, 6.6], 0.18, 0.18, RUST, 5); o.tube([-6.4, T + 0.9, -5.4], [-3.4, T + 0.9, -5.4], 0.85, 0.85, WHITE, 10, 2);
     return o.done();
   },
@@ -137,6 +166,7 @@ const SHAPES = {
     for (const [x, z, w, l] of [[0, -11, 27, 0.7], [-13.6, 0, 0.7, 22], [0, 11, 27, 0.7]]) o.box(x, T, z, w, 1.3, l, CONC);          // (the bund: open toward the pumps)
     for (const y of [0.5, 1.2]) { o.tube([-8.2, T + y, 2.6], [10, T + y, 2.6], 0.28, 0.28, y > 1 ? RUST : STEEL, 6); }
     o.tube([10, T + 0.5, 2.6], [10, T + 0.5, 6], 0.28, 0.28, STEEL, 6); for (const x of [-8.2, 3.8]) { o.tube([x, T + 0.9, 1.4], [x, T + 0.9, 2.8], 0.4, 0.4, RED, 6); }
+    o.net(11.2, 7.6, 7.4, 7.6, 4.6, 0, 5); o.man(8, 8.6, 1.1); o.man(7.2, 9.6, 4.0); o.box(4.6, T, 8.2, 1.2, 1, 1.2, RUST, 0.3);
     o.box(11.2, T, 7.6, 4.2, 2.6, 4.4, SAND, 0, 0, LEAF); o.box(11.2, T + 2.6, 7.6, 4.8, 0.35, 5, LEAF); o.box(9.05, T, 7.6, 0.2, 2, 1.4, DARK); o.box(11.5, T, -6, 2.4, 0.9, 5.4, GREY, 0, 0.1); o.tube([11.5, T + 1.7, -8.4], [11.5, T + 1.7, -3.6], 0.95, 0.95, WHITE, 10, 2);
     return o.done();
   },
@@ -214,15 +244,15 @@ const _q2 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vec
 const _tip = new THREE.Quaternion(), _d = new THREE.Vector3();
 
 export class Outposts {
-  constructor(far) {
-    const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 }), far);
+  constructor(far, noise = null) {
+    const mat = wornMaterial(far, noise);          // (paint, concrete, earth and nets: src/foe-worn.js)
     this.mesh = {}; this.top = {};
     const many = shape => {
       const m = new THREE.InstancedMesh(shape, mat, MAX_SITES);
       // one colour a site, there from the start so the shader is built for it: a wreck is burnt black
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SITES * 3).fill(1), 3);
       m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      m.count = 0; m.frustumCulled = false; m.visible = false;
+      m.count = 0; m.frustumCulled = false; m.visible = false; hurtRoom(m);
       return m;
     };
     for (const kind in SHAPES) this.mesh[kind] = many(SHAPES[kind]());
@@ -231,12 +261,14 @@ export class Outposts {
   }
   get meshes() { return this.all; }
   begin() { for (const m of this.all) m.count = 0; }
+  open() { for (const m of this.all) if (m.geometry.userData.nook) { openUp(m.geometry); return true; } return false; }          // (the dark in the corners, a shape a frame: src/foe-worn.js)
   // One site for this frame. e: { kind, pos, base (the ground it stands on), heading, alive }, and if the fight
   // gives them: tiltX, tiltZ (the x and z of the ground's upward normal there: the slab is tipped to match), aimH
   // and aimV (where its moving part points: a heading, and radians up).
   add(e) {
     const m = this.mesh[e.kind];
     if (!m || m.count >= MAX_SITES) return;
+    if (m.geometry.userData.nook) openUp(m.geometry); if (this.top[e.kind]?.geometry.userData.nook) openUp(this.top[e.kind].geometry);
     const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.12, nx = e.tiltX || 0, nz = e.tiltZ || 0;
     c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t; if (e.tint && e.alive) c.set(e.tint, i * 3);          // (FOES: tint, a coat over its paint, [r, g, b]: white in the snow)
     const tipped = !!(nx || nz);

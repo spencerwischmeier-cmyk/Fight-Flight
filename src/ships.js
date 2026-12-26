@@ -2,10 +2,10 @@
 // for each class and one mesh for every wake. The fight (combat.js) moves the ships and says where they are;
 // this file only draws them.
 import * as THREE from 'three';
-import { withFar } from './effects.js';
 import { fleetWake } from './carrier-wake.js';
 import { escortShape, cargoShape } from './ships-shape.js';
 import { SHIP_SCALE } from './weapon-data.js';
+import { wornMaterial, madeOf, openUp } from './foe-worn.js';
 
 export const MAX_SHIPS = 6;
 // Each kind's wake: half her breadth and her length at the water, where her stem is (z), how far astern it is drawn (m, as drawn)
@@ -76,23 +76,26 @@ export function buildEscortPreview(yaw = 0.9, up = 0.3) {
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _big = new THREE.Vector3(SHIP_SCALE, SHIP_SCALE, SHIP_SCALE);
 const _t = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 
+// Room for how burnt each one is, and its one colour (white: the sites, which wear the same paint, have a colour each)
+export function hurtRoom(m) {
+  const n = m.instanceMatrix.count; m.geometry.setAttribute('aHurt', new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
+  m.instanceColor ??= new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
+}
+
 export class Fleet {
-  constructor(far) {
+  constructor(far, noise = null) {
     // (ships sit in the sea, which is painted, not built: the part of a hull below the water is simply not drawn)
-    const skin = () => {
-      const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile;
-      mat.onBeforeCompile = sh => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>'); };
-      mat.customProgramCacheKey = () => 'far-ship';
-      return mat;
-    };
+    // Their steel, rust, windows and boxes: src/foe-worn.js.
+    const skin = () => wornMaterial(far, noise), steel = f => (f.y0 > 1e8 ? 0 : f.y1 < 9 && f.y0 < 6 && f.x1 - f.x0 + f.z1 - f.z0 > 5 && Math.abs(f.n[1]) < 0.7 ? 6 : f.n[1] > 0.9 && f.z1 - f.z0 > 5 && f.y1 < 14 ? 7 : f.c[0] < 0.09 && f.c[2] > f.c[0] && Math.abs(f.n[1]) < 0.6 && f.y0 > 11 && f.y1 - f.y0 < 1.6 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0);
+    const boxes = f => (f.z0 > -71 && f.z1 < 52 && f.y0 > 11.3 && f.x1 - f.x0 < 3 ? 5 : f.y1 < 14 && f.y0 < 9 && f.z1 - f.z0 + f.x1 - f.x0 > 5 && Math.abs(f.n[1]) < 0.8 ? 6 : steel(f));
     this.mesh = {
-      escort: new THREE.InstancedMesh(buildEscortGeometry(), skin(), MAX_SHIPS),
-      cargo: new THREE.InstancedMesh(buildCargoGeometry(), skin(), MAX_SHIPS),
+      escort: new THREE.InstancedMesh(madeOf(buildEscortGeometry(), null, steel), skin(), MAX_SHIPS),
+      cargo: new THREE.InstancedMesh(madeOf(buildCargoGeometry(), null, boxes), skin(), MAX_SHIPS),
       // the escorts' gun mounts: two a ship, a house and a barrel each (the same skin as the hulls, so no new shader)
-      house: new THREE.InstancedMesh(buildTurretGeometry('house'), skin(), MAX_SHIPS * 2),
-      barrel: new THREE.InstancedMesh(buildTurretGeometry('barrel'), skin(), MAX_SHIPS * 2),
+      house: new THREE.InstancedMesh(madeOf(buildTurretGeometry('house')), skin(), MAX_SHIPS * 2),
+      barrel: new THREE.InstancedMesh(madeOf(buildTurretGeometry('barrel')), skin(), MAX_SHIPS * 2),
     };
-    for (const k in this.mesh) { const m = this.mesh[k]; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+    for (const k in this.mesh) { const m = this.mesh[k]; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); hurtRoom(m); }
 
     this.wake = fleetWake(far);          // (every wake in one mesh, with the big ships' own shader: src/carrier-wake.js)
   }
@@ -100,11 +103,15 @@ export class Fleet {
   // The meshes, for the scene.
   get meshes() { return [this.mesh.escort, this.mesh.cargo, this.mesh.house, this.mesh.barrel, this.wake]; }
 
+  // (the dark in her corners, a shape a frame: src/foe-worn.js; whoever is drawn before that is done at once)
+  open() { for (const k in this.mesh) { const g = this.mesh[k].geometry; if (g.userData.nook) { openUp(g, 0.5); return true; } } return false; }
   begin() { for (const k in this.mesh) this.mesh[k].count = 0; this.wake.begin(); }
   // One ship for this frame. e: { kind, k (its numbers), pos, fwd, heading, speed, down, list, trim, alive }.
   add(e) {
     const mesh = this.mesh[e.kind];
     if (!mesh || mesh.count >= MAX_SHIPS) return;
+    if (mesh.geometry.userData.nook) openUp(mesh.geometry, 0.5);
+    const H = mesh.geometry.attributes.aHurt; H.array[mesh.count] = e.alive === false ? 1 : e.maxHp > 0 ? Math.max(0, 0.72 - e.hp / e.maxHp) * 0.9 : 0; H.needsUpdate = true;          // (how much of her is burnt)
     _e.set(e.trim, e.heading, e.list);
     mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(e.pos.x, -e.down, e.pos.z), _q.setFromEuler(_e), _big));
     // an escort's gun mounts ride the hull (as it rolls and goes down too) and point where the fight says:

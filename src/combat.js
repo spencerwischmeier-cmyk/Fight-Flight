@@ -328,8 +328,8 @@ export class Combat {
     this.beamMesh = new BeamMesh();
     this.ends = new Ends(this, far); this.scars = new Scars(this, far, world.noise);
     this.chutes = new Chutes(far); this.thrown = null;          // the crews that got out (chutes.js); the piece _throw threw last
-    this.fleet = new Fleet(far);
-    this.outposts = new Outposts(far);
+    this.fleet = new Fleet(far, world.noise);
+    this.outposts = new Outposts(far, world.noise);
     // the enemy's missiles at the player (see FAIR in weapon-data.js): who is locking on to the player now, or null;
     // when anybody may next launch; before when no missile may arrive
     this.threat = null; this.restAt = 0; this.clearAt = 0; this.hitFrom = new THREE.Vector3(); this.effort = 0; this.pullDir = new THREE.Vector3(); this.wasFwd = new THREE.Vector3(); this.wayV = new THREE.Vector3(); this.wayA = new THREE.Vector3();
@@ -2646,7 +2646,7 @@ export class Combat {
       if (this.standIns.length && this.standIns.includes(e.kind)) { const T = e.k.tint; c[i * 3] *= T[0]; c[i * 3 + 1] *= T[1]; c[i * 3 + 2] *= T[2]; }
     }
     // friends: each from its own aircraft's far-off shape, in the friendly paint (hit, sooted and scorched as an enemy is)
-    if (!this.nooked) this.nooked = !nooks(this.foeMesh);          // foes: (the dark crevices of the close shapes, one a frame) end foes
+    if (!this.nooked) this.nooked = !nooks(this.foeMesh) && !this.fleet.open() && !this.outposts.open();          // foes: (the dark crevices of the close shapes, one a frame) end foes
     this.friendMids.work();          // fortress: (friends close up: src/friend-shape.js) end fortress
     for (const f of this.friends) {
       if (!(f.alive || f.fall > 0) || !f.mesh || f.hulk) continue;
