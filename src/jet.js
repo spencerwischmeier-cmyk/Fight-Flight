@@ -19,6 +19,7 @@ import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from 
 import { gradeFor, overSnow, overGround } from './grade.js';
 import { Moment } from './moment.js';
 import { GroundShade } from './ground-shade.js';
+import { Glory, Trace } from './glory.js';
 import { gradeBetween } from './sky-grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById, FIRST_JET } from './airframes.js';
@@ -69,6 +70,12 @@ const BELOW_LIGHT = /* glsl */`
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.
 const METAL_LIGHT = 'reflectedLight.indirectDiffuse += iblIrradiance * diffuseColor.rgb * (0.12 * metalnessFactor);\n';
+// The sun's shine on paint. Our paint is half metal (it has to show some of the sky), which gives it four times the shine of a real flat grey under a high sun: every
+// back that curved toward the sun was one white patch, brighter than the concrete it stood on. So paint gives half of it back and what is left is drawn together where it is
+// strong; bare metal keeps its glints. (tools/paintmeter.mjs does the sum: 198 of 255 on a shoulder toward the sun at noon, 172 now, with the concrete at 200.)
+const SUN_SHINE = /* glsl */`{ float bareK = smoothstep(0.58, 0.85, metalnessFactor); vec3 shone = reflectedLight.directSpecular;
+  reflectedLight.directSpecular = shone * mix(0.5 / (1.0 + 0.6 * dot(shone, vec3(0.2126, 0.7152, 0.0722))), 1.0, bareK); }
+`;
 // Where parts meet, the sky cannot get in (src/nooks.js: a small block of dots round the aircraft, one look for each pixel of it): the light from all
 // round is dimmed by how much of it is shut out on the side the skin faces, and the picture in the polish by how much is shut out the way it mirrors.
 // (One share in eight comes back: a corner is lit by its own two walls.)
@@ -129,7 +136,7 @@ function withVeil(mat, shared) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
       sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day; sh.uniforms.uNookK = { value: mat.userData.nook ?? 1 };      // (nook: how much of the shade in corners it takes)
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine, uNookK; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft, uNookStep; uniform mat3 uNookTurn; uniform sampler3D uNook; varying vec3 vNook;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + NOOK);
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + SUN_SHINE + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + NOOK);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
@@ -163,6 +170,15 @@ void main() {
     if (w.r > 0.004) od += cloudDensity(q, w, 1.0, false) * s;
     t += s; s *= 1.6;
   }
+  float sunIn = exp(-od * SIGMA * 0.5), low = CLOUD_BASE + LOOK.x, below = low - uJetPos.y;
+  // Under the clouds the land and the sea take their shadow from the map alone (LAND_VERT in scenery.js), and nine long strides can step right over a cloud: at noon the runway
+  // lay in a cloud's shade with an aircraft on it in full sun, a white cut-out. So below the clouds the aircraft is shaded by the very sum the ground under it is, and a
+  // shadow that slides over a field goes over the aircraft above it as well. (Not with the sun low: its light comes in under them.)
+  float same = smoothstep(0.0, 500.0, below) * smoothstep(0.10, 0.32, uSunDir.y);
+  if (same > 0.0) {
+    vec2 az = uSunDir.xz / uSunDir.y; vec4 wa = weatherAt(uJetPos.xz + az * (below + 300.0)), wb = weatherAt(uJetPos.xz + az * (below + 1800.0));
+    sunIn = mix(sunIn, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)), same);
+  }
   vec4 wc = weatherAt(uCamPos.xz);
   float dc = wc.r > 0.004 ? cloudDensity(uCamPos, wc, 0.0, true) : 0.0;
   // ...and how much cloud lies under the jet to light its belly: straight down, and the four sides out
@@ -187,7 +203,7 @@ void main() {
     }
     if (all > 0.0) iris = clamp(exp2(-0.34 * sum / all), 0.76, 1.36);
   }
-  fragColor = vec4(max(exp(-od * SIGMA * 0.5) * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 0.5 * iris);
+  fragColor = vec4(max(sunIn * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 0.5 * iris);
 }`;
 
 const AIR_NOW = [0, 0, 0], RIDGE = [0, 0, 0], OVER = [1.35, 1.55, 0.8];
@@ -940,6 +956,7 @@ export class Jet {
     this.far = {
       uCloudTex: this.shared.uCloudTex, uVeilRes: this.shared.uVeilRes, uCloudDist: { value: null },
       uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSun: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSky: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, uFireK: { value: 1 }, uHazeB: world.haze ?? { value: 0 }, uMurk: this.shared.uMurk ?? { value: new THREE.Vector4() },
+      ...(world.field?.uWeather ? { uFarMap: world.field.uWeather, uFarDrift: world.field.uDrift, uFarSun: world.shared.uSunDir, uFarLow: { value: 1400 }, uFarBelow: this.shared.uGround } : null),      // (clouds' shadows on them, light from below: withFar in effects.js)
     };
 
     const veil = m => withVeil(m, this.shared);
@@ -1729,7 +1746,7 @@ export class Jet {
     }
     this.shared.uCloudTex.value = world.cloudTexture;
     this.shared.uVeilRes.value.set(world.width, world.height);
-    this.far.uCloudDist.value = world.cloudRT.textures[1];
+    this.far.uCloudDist.value = world.cloudRT.textures[1]; if (this.far.uFarLow) this.far.uFarLow.value = 1400 + (world.cloudLift ?? 0);
     // (the colour of the air is the sky's at the horizon the way the camera looks, as it is for the land and the sea: src/air.js)
     const see = camera.matrixWorld.elements, air = this.atmo.sample?.(-see[8], 0.004, -see[10], AIR_NOW) ?? hz, late = 0.8 * (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.06, 0.24)), grey = 0.78 * (0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]), near = i => air[i] + (Math.min(air[i], (0.22 * a[i] + grey) * 2.2) - air[i]) * late;
     this.far.uHaze.value.set(near(0), near(1), near(2));      // (airColor, for something four kilometres off)
@@ -1777,7 +1794,10 @@ export class Jet {
     this.shared.uDeck.value.set(below(0), below(1), below(2)).multiplyScalar(0.62);
     // (snow sends up six times what green land does, and white: over it the belly is lit as over a cloud deck; drift ice, a third of that)
     const white = this.snowLit = (this.snowLit ?? 0) + ((this.snowUnder ?? 0) - (this.snowLit ?? 0)) * 0.05, green = Math.max(0, this.landLit - white);
-    this.shared.uGround.value.set(below(0) * (0.15 * green + 0.96 * white), below(1) * (0.15 * green + 1.01 * white), below(2) * (0.08 * green + 1.08 * white));
+    // (and what the sea sends up besides the colour of its water, which is in the surroundings already: the glitter, foam, and the lit air between: `under` in the grade.
+    // Without it every belly at noon was a black cut-out. More of it is air the higher one flies, as pale as the haze is)
+    const sea = (this.underNow ?? 0) * (1 - 0.8 * green - white) * (0.7 + 0.5 * Math.min(1, pos.y / 3000)), land = green;
+    this.shared.uGround.value.set(below(0) * (0.23 * land + 0.96 * white + 0.88 * sea), below(1) * (0.22 * land + 1.01 * white + 0.98 * sea), below(2) * (0.14 * land + 1.08 * white + 1.04 * sea));
     // (standing or rolling: concrete under it is twice as bright as grass, a deck a third; and right over the ground the jet takes the sun off what it sees)
     const off = this.floorUnder == null ? 1e9 : pos.y - this.floorUnder;
     if (!studio && off < 60) {
@@ -1791,7 +1811,7 @@ export class Jet {
     this.snowy = studio ? 0 : (this.snowy ?? 0) + THREE.MathUtils.clamp((this.snowNear ?? 0) - (this.snowy ?? 0), -0.01, 0.01);      // (the grade comes over in about two seconds at the most sudden)
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
-    const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
+    const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.underNow = grade.under ?? 0.06; this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
     // (over a runway or a deck: there at once when put down on it for a film, else over about two seconds)
     const low = studio || this.floorUnder == null ? 0 : (1 - THREE.MathUtils.smoothstep(pos.y - this.floorUnder, 15, 220)) * (this.floorUnder > (this.groundY ?? 0) + 5 ? 0.6 : 1);      // (a deck out at sea has no hill beside it: it needs less)
     this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
@@ -1824,6 +1844,8 @@ export class Jet {
       }
     }
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
+    (this.glory ??= new Glory(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.ridge < 0.01);      // its shadow on the cloud below it, and the rings round that
+    (this.trace ??= new Trace(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.hill < 0.5);      // ...and on open land and sea
     renderer.setRenderTarget(world.hdr);
     // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
     if (world.backdrop?.parent) renderer.autoClear = true; else renderer.clear(false, true, false);

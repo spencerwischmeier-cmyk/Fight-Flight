@@ -37,7 +37,7 @@ const gl = new Proxy(known, { get(t, k) { if (k in t) return t[k]; if (typeof k 
 for (const k of ['VERSION', 'SHADING_LANGUAGE_VERSION', 'SCISSOR_BOX', 'VIEWPORT', 'LINK_STATUS', 'FRAMEBUFFER_COMPLETE']) void gl[k];
 
 const { game } = await import('../src/game.js'), { Flight } = await import('../src/flight.js'), { Combat } = await import('../src/combat.js');
-const u = value => ({ value }), far = { uCloudTex: u(null), uCloudDist: u(null), uVeilRes: u(new THREE.Vector2(1, 1)), uHaze: u(new THREE.Color()), uSmoke: u(new THREE.Vector3()), uDay: u(new THREE.Vector2(1, 1)) }, fight = new THREE.Scene();
+const u = value => ({ value }), far = { uCloudTex: u(null), uCloudDist: u(null), uVeilRes: u(new THREE.Vector2(1, 1)), uHaze: u(new THREE.Color()), uSmoke: u(new THREE.Vector3()), uFarMap: u(null), uFarDrift: u(new THREE.Vector3()), uFarSun: u(new THREE.Vector3(0, 1, 0)), uFarLow: u(1400), uFarBelow: u(new THREE.Vector3()), uDay: u(new THREE.Vector2(1, 1)) }, fight = new THREE.Scene();
 const flight = new Flight({ pitch: 0 }), C = new Combat({ jet: { far, paint: { map: null, orm: null }, scene: fight }, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: u(new THREE.Vector3(0, 1, 0)) } }, flight }); Object.assign(game, { flight, combat: C });
 const real = new THREE.WebGLRenderer({ canvas: canvas(), context: gl }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), args = []; real.debug.checkShaderErrors = false;
 scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight()); const around = new THREE.DataTexture(new Uint8Array(4 * 768 * 1024), 768, 1024); around.mapping = THREE.CubeUVReflectionMapping; scene.environment = around;
