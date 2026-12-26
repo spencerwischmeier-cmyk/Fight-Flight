@@ -87,6 +87,7 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float bite = mix(0.76 + 0.44 * smoothstep(0.80, 0.25, w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
   // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
   float heap = min(w.r * mix(1.5, 1.12, big), 1.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hb) * smoothstep(1.0, 0.5, hr) * (0.6 + 0.4 * thin) * 1.25 - bite * (1.0 - bump);
+  heap -= max(up - h, 0.0) * 31.0;      // (below the underside: as many metres of clear air as there are up to it, so a ray strides across the hollows; cloudShare counts 160 m to one)
   return vec2(mix(x, heap, uDrift.z), mix(covH, 0.8, uDrift.z));
 }
 // The finishing of an edge: what the fine noise eats off it (dusk's old torn kind 0.3; off a heap most at its growing top, where it makes the hard small
@@ -203,7 +204,7 @@ float lightDown(vec3 p, vec4 w, float j) {
   float od = 110.0, t = 260.0 * j;      // (never quite nothing: a bright line ran round every thin edge)
   for (int i = 0; i < 2; i++) {
     vec3 q = p + uSunDir * t; vec4 m = weatherAt(q.xz);
-    od += m.r * smoothstep(-0.004, 0.05, m.g - (q.y - CLOUD_BASE - look.x) / CLOUD_THICK) * (i == 0 ? 500.0 : 1500.0); if (i == 0) aside = w.r - m.r; t = 1100.0 * j;
+    od += m.r * smoothstep(-0.004, 0.05, m.g - (q.y - CLOUD_BASE - look.x) / CLOUD_THICK) * (i == 0 ? 500.0 : 1500.0); if (i == 0) aside = w.r - m.r; if (look.w > 0.0) { od = od * 4.0 - 330.0; break; } t = 1100.0 * j;
   }
   return od * SIGMA * (look.x < -1000.0 ? 1.9 : 0.7) * (1.0 + look.y);
 }
