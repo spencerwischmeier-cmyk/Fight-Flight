@@ -40,7 +40,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
         float near0(float x, float every) { return (0.5 - abs(fract(x / every) - 0.5)) * every; }      // (metres to the nearest of lines so far apart)`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
-          vec3 coat = diffuseColor.rgb / max(vPaint, vec3(0.004)); float snowy = smoothstep(1.15, 1.6, coat.b), charred = min(coat.g, 1.0);      // (a site's one colour: whitewash and snow in the north, soot once it is wrecked)
+          vec3 coat = diffuseColor.rgb / max(vPaint, vec3(0.004)); float snowy = (1.0 - uShip) * smoothstep(1.15, 1.6, coat.b), charred = min(coat.g, 1.0);      // (a site's one colour: whitewash and snow in the north, soot once it is wrecked)
           float px = max(length(dFdx(vBody)), length(dFdy(vBody))), kind = floor(vNook.y + 0.5), part = max(vNook.y - kind, 0.0) / 0.45, y = vBody.y;
           vec3 n = normalize(vSide), col = diffuseColor.rgb; bool flat0 = abs(n.y) > 0.6; vec2 on = flat0 ? vBody.xz : abs(n.x) > abs(n.z) ? vBody.zy : vBody.xy;
           vec4 a = texture2D(uGrit, on * 0.031 + kind * 0.31), b = texture2D(uGrit, on * 0.19 + 0.4); float fine = clamp(1.5 - px * 3.0, 0.0, 1.0);
@@ -139,6 +139,10 @@ export function madeOf(geo, kin, of = null, falls = null, aft = null) {
   if (round.size) { const M = N.array.slice(); for (const l of round.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (M[i * 3] * M[j * 3] + M[i * 3 + 1] * M[j * 3 + 1] + M[i * 3 + 2] * M[j * 3 + 2] > 0.1) { x += M[j * 3]; y += M[j * 3 + 1]; z += M[j * 3 + 2]; } const d = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / d, y / d, z / d); } }
   geo.setAttribute('aNook', new THREE.BufferAttribute(A, 2)); geo.userData.nook = true;
   return geo;
+}
+// The turrets, dishes and doors of the great ships (instanced meshes from the fight's own maker): the same worn steel. `shape`: a new one to put on it.
+export function wear(m, mat, shape = m.geometry) {
+  m.geometry = madeOf(shape); m.geometry.setAttribute('aHurt', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 4), 4)); openUp(m.geometry, 0.35); m.material = mat; return m;
 }
 export function openUp(geo, size = 0.3) {
   geo.userData.nook = false; const A = geo.attributes.aNook, n = A.count, idx = geo.index ? geo.index.array : Uint32Array.from({ length: n }, (_, i) => i);

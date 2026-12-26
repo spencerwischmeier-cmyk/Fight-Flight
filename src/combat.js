@@ -1950,6 +1950,7 @@ export class Combat {
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp > 0 && !e.ship && how !== 'beam') { burst(this, e, 0.8); scrap(this, e, e.pos, 1.6); }          // (it lives, and leaves some of itself behind)
     else if (e.ship && !e.fort && how !== 'beam') steelHit(this, e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);
+    else if (e.fort && how !== 'beam' && how !== 'gun') e.own?.wound?.(e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);          // (foes: a great ship keeps the mark)
     if (e.hp > 0 && e.pipe < 0 && e.size >= 1.6 && !e.ship && !e.fort && !e.wing && !e.craft && e.hp < e.maxHp * 0.53) { this.ends.engineOut(e); if (!by) this.toast('Hit: one engine out', 'good'); }
     else if (e.hp > 0 && !by) this.toast('Hit', 'good');
     if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.emit('enemyHit', e); }

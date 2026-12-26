@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { beamMesh, layBeam } from './hideout-look.js';
 import { shipWake } from './carrier-wake.js';
+import { wornMaterial, wear } from './foe-worn.js';
 import { PARTS, CORE, cruiserSteps, buildCruiserHull, buildCruiserPiece } from './cruiser-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), RADAR = PARTS.find(p => p.kind === 'radar');
@@ -19,6 +20,7 @@ export class CruiserMeshes {
     const one = mat => { const m = new THREE.Mesh(speck, mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
     this.hull = one(this.mat); this.simple = one(this.mat);
     this.house = many(speck, 3); this.barrels = many(speck, 3); this.dish = many(speck, 1); this.leaf = many(speck, 2); this.pieces = [this.house, this.barrels, this.dish, this.leaf];
+    this.worn = wornMaterial(far, far?.uGrit?.value, 1);
     this.wake = shipWake(far, 19.2, 299, -148, 1300);
     this.beams = beamMesh(far, 2);
     this.all = [this.hull, this.simple, ...this.pieces, this.beams, this.wake]; this.built = false;
@@ -26,7 +28,7 @@ export class CruiserMeshes {
   *ahead() {
     if (this.built) return;
     this.hull.geometry = yield* cruiserSteps(); yield; this.simple.geometry = buildCruiserHull(true);
-    for (const k of ['house', 'barrels', 'dish', 'leaf']) this[k].geometry = buildCruiserPiece(k);
+    for (const k of ['house', 'barrels', 'dish', 'leaf']) { yield; wear(this[k], this.worn, buildCruiserPiece(k)); }
     this.built = true;
   }
   build() { for (const _ of this.ahead()) void _; }
