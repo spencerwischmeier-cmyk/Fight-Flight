@@ -14,7 +14,7 @@ const VIEWS = {
   convoy: ['noon', 'convoy', [420, 520, 900], [-100, 0, 60], 50], cargo: ['noon', 'convoy', [230, 34, 210], [0, 10, 40], 48],
   station: ['noon', 'station', [-150, 62, 190], [10, 6, 0], 46], domes: ['noon', 'station', [70, 16, 120], [0, 10, -10], 50],
   duskway: ['dusk', 'ship', [-30, 85, 1050], [0, 10, 100], 40], duskconvoy: ['dusk', 'convoy', [260, 160, 700], [-60, 0, 60], 50],
-  helis: ['dusk', 'helis', [38, -9, 62], [0, 0, 0], 48],
+  helis: ['noon', 'helis', [38, -9, 62], [0, 0, 0], 48],
 };
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); }); });
