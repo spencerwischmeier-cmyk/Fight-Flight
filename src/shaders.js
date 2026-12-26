@@ -240,7 +240,7 @@ void main() {
     }
     float lod = clamp(log2(dt / 80.0) - uShake.z, 0.0, 2.2);
     float turn = fract(jitter + 0.61803399 * float(i));        // a fresh, evenly spread number for each step of each pixel
-    vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, 1.0 - smoothstep(600.0, 2600.0, t));
+    vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, STEP_K < 0.03 ? 1.0 - smoothstep(600.0, 2600.0, t) : 0.0);
     float d = sd.y;
     if (sd.x * d > 0.0005) {
       // the stride that found this cloud was longer than a step inside it: halve back to where the cloud begins. Without
@@ -557,9 +557,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
 // behind it, wider, thinner and more broken with age, gone after 24 km. px: metres to a pixel out there.
 float trail(vec2 p, vec4 a, float px, float worn) {
   vec2 d = p - a.xy;
-  float back = -dot(d, a.zw), off = abs(dot(d, vec2(-a.w, a.z)));
+  float back = -dot(d, a.zw), off = dot(d, vec2(-a.w, a.z));
   if (back < 0.0 || back > 24000.0) return 0.0;
-  float age = back / 24000.0, wide = 20.0 + 380.0 * age * age + 210.0 * age * (worn - 0.35), w = max(wide, px);
+  float age = back / 24000.0; off = abs(off + (worn - 0.5) * 1400.0 * age * age);      // (the wind up there bends it as it ages)
+  float wide = 20.0 + 380.0 * age * age + 210.0 * age * (worn - 0.35), w = max(wide, px);
   return (1.0 - smoothstep(0.0, w, off)) * min(wide / w, 1.0) * smoothstep(90.0, 260.0, back) * (1.0 - age) * mix(1.0, smoothstep(0.30, 0.62, worn), smoothstep(0.1, 0.7, age))
     * (1.0 - smoothstep(24000.0, 31000.0, length(a.xy)));
 }

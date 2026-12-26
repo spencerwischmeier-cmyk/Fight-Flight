@@ -76,7 +76,7 @@ measured on a phone.
 
 - `billow` 0 is the old torn noise, used by no sky now. At 1 the **map gives the outline** (cover in `w.r`, height in `w.g`: a dome over a flat base) and the noise only
   **bites into it** (`bite`, more on the way up), in round bites whose sizes go with the size of the heap (`big`). The fine noise (`fine()`, `eaten()`) then cuts the hard small knobs at the edge, threads
-  at the foot; within 2.6 km one more read of it four times finer (`near`). So: outlines, sizes and heights belong in the maps (`sky-clouds.js`, `makeWeather`), edges in the shader.
+  at the foot; within 2.6 km one more read of it four times finer (`near`; the governor's first real step down, a stride of 1.4, drops it). So: outlines, sizes and heights belong in the maps (`sky-clouds.js`, `makeWeather`), edges in the shader.
 - The maps are domes: low at the rim, shoulders and turrets a kilometre across, `congest` for the few towers among many small heaps.
 - Light: the first look toward the sun reads the fine knobs too, so they shade one another; the look stops once it is dark (`od > 420`); `low3` reddens a low sun's light toward the foot of a tower; `toward` keeps the
   sides we see against the sun dark and thins the haze in front of them near by; the **silver lining** is added after the march (`open`), for a rim is narrower than a point of the picture.
