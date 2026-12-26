@@ -187,6 +187,7 @@ export const GROUND_MAIN = /* glsl */`
         tile = min(g, 2.0); turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
         float tuss = textureLod(uNoise, mat2(0.88, -0.47, 0.47, 0.88) * b / 21.0 + 0.6, lodG + 3.2).g; tuss = 0.5 + (tuss - 0.5) * (1.0 + 0.40 * clamp(lodG + 2.5, 0.0, 4.0));      // (from further off noise is an average of itself: it is given its strength back, or the field goes smooth) beyond the mower it stands in tussocks, with dark between them
         turf *= mix(mix(0.74, 1.14, smoothstep(0.30, 0.68, tuss + 0.7 * (grain - 0.5))), 0.66 + 0.68 * clamp(tuss, 0.0, 1.0), mown); turf = mix(turf, vec3(0.062, 0.066, 0.030) * (0.5 + g * 0.5), (1.0 - mown) * 0.6 * smoothstep(0.56, 0.68, patchy * 0.55 + tuss * 0.35 + grain * 0.12));
+        turf *= 1.0 + 0.62 * clamp(lodG + 4.0, 0.0, 3.2) * (grain - 0.5) * (0.6 + 0.8 * kin2);      // (and the same for the tufts of a hand's breadth: from the tower it was a carpet)
       } else turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
       // a track round the field, two ruts with grass between; the coast road, that crosses before its sea end; and a ditch along the mown strip
       vec2 rd2 = abs(b + vec2(0.0, 58.5)) - vec2(555.0, 118.5); float way1 = length(max(rd2, 0.0)) + min(max(rd2.x, rd2.y), 0.0) - 45.0 + 0.35 * ragged, road = band(b.x, -630.0, 3.1 + 0.5 * ragged, w.x), dirt = band(b.x, -630.0, 4.3 + 1.2 * ragged, w.x);
@@ -239,9 +240,9 @@ export const GROUND_MAIN = /* glsl */`
         if (slabs > 0.5 && W < 0.7) {
           float h3 = dice(id + 17.0);
           if (h3 > 0.74) {
-            vec2 c3 = fract(h3 * 97.0) < 0.6 ? at : at.yx * vec2(cell.x / cell.y, cell.y / cell.x); float s3 = h3 * 240.0, wob = 0.20 * sin(c3.y * 0.85 + s3) + 0.11 * sin(c3.y * 2.1 + s3 * 1.7) + 0.045 * sin(c3.y * 6.3 + s3 * 2.9) + 0.05 * (grain - 0.5);
+            vec2 c3 = fract(h3 * 97.0) < 0.6 ? at : at.yx * vec2(cell.x / cell.y, cell.y / cell.x); float s3 = h3 * 240.0, wob = (0.06 + 0.16 * fract(h3 * 131.0)) * sin(c3.y * (0.4 + 0.8 * fract(h3 * 29.0)) + s3) + 0.055 * sin(c3.y * 2.7 + s3 * 1.7) + 0.030 * sin(c3.y * 7.1 + s3 * 2.9) + 0.012 * sin(c3.y * 19.0 + s3) + 0.09 * (grain - 0.5);
             float d3 = abs(c3.x - cell.x * (0.22 + 0.56 * fract(h3 * 41.0)) - 3.4 * wob), wide3 = 0.030 + 0.045 * smoothstep(0.4, 0.7, blades);
-            pave = mix(pave, vec3(0.040, 0.039, 0.038) * (0.7 + 0.6 * grain), 0.85 * clamp((wide3 + 0.5 * W - d3) / W, 0.0, 1.0) * min(1.0, 2.0 * wide3 / W));
+            pave = mix(pave, vec3(0.040, 0.039, 0.038) * (0.7 + 0.6 * grain), 0.85 * clamp((wide3 + 0.5 * W - d3) / W, 0.0, 1.0) * min(1.0, 2.0 * wide3 / W) * step(c3.y, cell.y * (0.45 + fract(h3 * 53.0))));      // (half of them stop on the way)
           }
         }
         // where water stood last there is a pale rim, and inside it the dirt it brought
