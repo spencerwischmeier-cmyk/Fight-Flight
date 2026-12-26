@@ -17,6 +17,9 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/moment.js` | light from what happens: the burner, blasts, motors, flares, the gun, lightning (round 12); snow's own light (round 13) |
 | `src/ground-shade.js` | the jet standing and rolling: its shadow, the dark under it, its lamps and burner on runway and deck (round 13) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
+| `src/paint-marks.js` | number, badge, squadron touches, lettering on round flanks (round 16) |
+| `src/far-skin.js`, `src/foe-look.js` | the skin of enemies and friends (round 16) |
+| `src/skin-glow.js` | what the lamps throw on the skin beside them (round 16) |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
 | `src/paint-patterns.js` | patterns, coloured edges and badges: drawn on any aircraft from its own outlines; `asPaint`, `mix`, `luma` |
 | `src/paint-own.js` | the player's own designs: the tins, a design as a short string, what is saved (`paintshop`), `paintFor(id, jet)` |
@@ -153,6 +156,24 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
   jets borrow the plain sheet with their own shapes. The inner faces (`tailIn`) are not treated.
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
 sheets, painted once for all its schemes (`looks`, see below).
+
+## Marks, heat, lines, lamps (round 16)
+
+- **Marks** (`src/paint-marks.js`): `DRESS` gives each aircraft, by the two letters of its serial, its own hand: size and cut of the number (`solid slant
+  stencil shade thin`), the badge's size, what each wing wears, one touch on the fin (`tip band checks sash bars chevrons`) or wingtips, and the number on the nose's
+  flank. A new aircraft: add a line (the check fails until it has one). Touches are left off own designs and striped schemes (`touchy`). `fits` makes a number smaller until it stands inside its fin or wing.
+- **Lettering on a round flank**: `sidePlan(model)` measures the skin at two stations of the nose once (how far along the skin each step across the sheet goes), `drawFlank`
+  paints the letters in seven slices, each squeezed by as much as the skin will stretch it. Use it for anything that is to be read from the side.
+- **Pipes** (`paintNozzle`): the metal's true colours now (no multiplier): grey steel, straw, bronze, violet, blue, dark only at the lip and in streaks. The sheet is two petals
+  wide, no gaps painted (the shapes have them); smooth cones read u 0.02 to 0.08 only. `withPetals` gives each plate its own shade and makes soot matt, steel shine. The bare tail
+  ahead of the pipe keeps its colour: soot starts at the mouth, not two metres ahead of it.
+- **Hinge lines** (`paint.gaps`, JETS): `{ uv, w, kind }`, already in the sheet's own numbers: the last thing painted before the glass's floor. Where a shape gives them the painter's guesses are left out.
+- **Enemies and friends** (`src/far-skin.js`, `FAR_SKIN_PARS`): one piece for both: plates of all sizes (a grid with many joints missing: whole, it was a brick wall), faded fields, dirt
+  drawn back from the seams, rubbed leading edges, heat at the pipe (`uPipeZ`), and shine that differs from plate to plate. Fades by the size of a pixel. Two bars near an enemy's wingtips (`BARS`, a colour a kind).
+  See it: `node tools/farsootview.mjs shots/f.png '[["fighter",0],["friend sf26",0]]'`.
+- **Lamps on the skin** (`src/skin-glow.js`): strips, wingtips, tail and beacon throw a pool on the skin beside them, by up to eight places handed to the skin's shader each frame (camera coordinates). By day one question a pixel.
+- **Rain at arm's length**: beads between the threads (`WORN_LEAN`), only under 3.5 mm a pixel.
+- `LANE=b` before `tools/skinview.mjs` or `farsootview.mjs` gives a scratch folder of its own (two can run at once). skinview shows the pipes' own paint now. Check: `tools/lookmarkstest.node.mjs`.
 
 ## Your own paint (round 11)
 
