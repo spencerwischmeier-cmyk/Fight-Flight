@@ -465,6 +465,16 @@ function gunship(far) {
   }
   // the tailplane from boom to boom, high on the fins (two halves that lap at the middle)
   parts.push(...(far ? both([-0.04, 3.9], 0, [[0, 11.3, 13.7, 0.3], [bx + 0.1, 11.5, 13.9, 0.26]], C.top, C.bot, far) : moving(both([-0.04, 3.9], 0, [[0, 11.3, 13.7, 0.3], [bx + 0.1, 11.5, 13.9, 0.26]], C.top, C.bot, far), 0, 0.42)));
+  if (!far) {          // (round 18: the wing's saddle over the hull and under each engine, housings for its flaps, tanks and rocket drums on pylons, blisters for the wheels, a sighting dome, aerials)
+    parts.push(lens([[-5.6, 1.0, 0.25, 0.5, 1.65], [-3.6, 2.4, 0.55, 0.7, 1.60, 1.9], [-1.0, 3.1, 0.66, 0.75, 1.55, 1.8], [1.4, 2.7, 0.55, 0.7, 1.58, 1.8], [3.6, 1.1, 0.25, 0.5, 1.6]], 16, body, { nose: [0, 1.8, -6.8], tail: [0, 1.75, 5.4] }));
+    parts.push(pod(0, 2.08, 1.6, 4.4, 0.36, C.trim, 8, 1.3), pod(0, 2.0, -4.2, -2.2, 0.30, C.radome, 8, 1.2)); for (const z of [-0.4, 5.6]) parts.push(blade(0, z > 5 ? 1.75 : 2.15, 90, z, 0.55, 0.7, C.trim)); parts.push(blade(0, -1.9, -90, 4.4, 0.45, 0.6, C.trim));
+    for (const m of [1, -1]) {
+      parts.push(lens([[-4.6, 0.7, 0.3, 0.4, 1.75], [-3.0, 1.35, 0.75, 0.5, 1.78, 2], [0.4, 1.4, 0.75, 0.5, 1.80, 2], [2.4, 0.8, 0.4, 0.4, 1.80]], 10, body, { x: m * bx, nose: [m * bx, 1.75, -5.4], tail: [m * bx, 1.9, 4.0] }));
+      for (const [x, l] of [[9.0, 2.4], [11.6, 2.0], [14.0, 1.6]]) parts.push(pod(m * x, 1.33 + (x - 1.7) * 0.0175, 1.7 - l * 0.6, 1.7 + l * 0.42, 0.19, C.top, 6));
+      parts.push(pod(m * 8.7, 0.72, -5.4, 2.4, 0.42, C.bot, 10), pod(m * 11.0, 0.86, -3.6, 0.2, 0.33, C.armour, 9)); for (const x of [8.7, 11.0]) parts.push(small(panel([m * x, x < 9 ? 1.0 : 1.1], 90, [[0, -2.6, 0.2, 0.12], [0.5, -2.2, 0.6, 0.14]], C.trim, C.trim, true)));
+      parts.push(pod(m * 2.12, -0.05, -0.6, 5.4, 0.62, C.bot, 9, 0.7), blade(m * 0.7, 1.9, 75, -5.0, 0.5, 0.4, C.trim));
+    }
+  }
   const guns = [], G = (at, r, yaw, pitch) => { const g = turret(at, r, yaw, pitch, far, C.armour); parts.push(...g.parts.map(loose)); guns.push(g.muzzle); };
   for (const t of GUNSHIP_TURRETS) G(t.at, t.r, t.yaw, t.pitch);
   const tips = [tipOf(wo, 1, W), tipOf(wo, 1, W, -1)];
