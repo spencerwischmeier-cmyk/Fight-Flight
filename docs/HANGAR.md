@@ -52,6 +52,45 @@ Tests, all plain Node unless they say Chrome:
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
   `tools/hangarflytest.chrome.mjs` (a save that flies another aircraft).
 
+## Round 15: twenty aircraft, eleven of them won
+
+- **The Jets tab** is three groups (`#hg-jet-groups`: Yours, For sale, To win, each with how many) over one strip of pictures (`#hg-jet-tiles`, `.hg-strip`)
+  that slides sideways: his own first, then by price, then what is to be won, the easiest first (`sortStrip`, again only when something is bought or won). The one on
+  show has the whole width under it; its buttons (`Try it`, `Buy`, `Proving flight`, `Fly this one`) stand in the panel's foot beside Back, on that tab only (`onJets`).
+  With the ring: left and right along the strip, up to the groups, along them shows the first of each, Cross goes to its aircraft. `data-strip` (padnav.js) is the
+  rule that makes it easy: a strip is entered at the one on show. A finger flicks it; a tap brings a picture to the middle.
+- **The pictures** are outlines from above, traced from the real shapes: `src/hangar-outlines.js`, made by **`node tools/hangaroutlines.mjs write`. Run it again when a
+  shape has changed or a new one has come** (without `write` it says which would change). Nearly one scale for all, so a small aircraft looks small.
+- **How one is won and how far he has come**: `src/hangar-prizes.js`, pure (`wonHow(a)`, `howFar(a, record, game)` → `{ have, need, part, words, short, go }`). `go` is the way
+  straight to it ("Go and win it": its mission or the one that opens it, a rival, flight school, a proving flight, or free flight). The words are the medal's `how`.
+- **Winning one**: `record.fresh[id]` is 1 (won, not told) or 2 (told, not looked at; "New" on its picture). `progress.told(id)`, `.seen(id)`, `.fresh`. The title's card
+  (`#rise`) takes all of them at once: one has its outline, how, and "Fly it" beside it; several are a grid of pictures. Square opens the hangar on it. A visit that ended
+  before he was told: he is told in the next. The Hangar button opens on one not yet looked at; `darken` / `lightsUp` in hangar.js: a black sheet (`#hg-dark`) until it stands there
+  painted, then the lamps come on (CSS, 1.7 s, no light of the scene's). Sundial's line for each is `WON` there, key `won` and the id (`wonKey`).
+- **In the dark**: one still to be won wears `DARK` (hangar-prizes.js), and `dim()` in hangar-works.js turns the studio's own two lights to a low warm lamp from the side. No light more.
+- **Two new numbers**, 1 when left out: `quiet` (an enemy holds its lock that much longer before it may launch: only `lock` of `FAIR` changes, `get fair()` in combat.js) and `eyes` (his own
+  lock reaches that much further, and his missiles fly that much longer: `get reach()`). `engines` may be 4. `voice: 'propfan'`: `_fan()` in audio.js, a hum that beats six
+  times a second, its pitch the throttle; `propfanLoop`, `propfanOutLoop`, `quadOutLoop` are used once they are in sounds.js. `gifts(a)` says these in words on the page.
+- **Balance** (`hangarnumberstest`): the nine that cost credits keep their characters among themselves; each that is won is the best of all twenty at one thing (below), and none
+  matches a paid one on every count. The Sundew's armour is 0.7, not 0.6: two missiles must not down a new pilot.
+- `medals.js` has medals for the four missions after the campaign (`AFTER`): the Foxglove comes with Hard Frost's.
+- **To see the page without the game**: `flock -w 300 /tmp/chrome.lock node tools/hangarlayout.chrome.mjs shots/layout '{"kills":31,"credits":5200,"own":["cj3"]}'`: the real page and hangar.js over
+  stand-ins, three phone sizes, every aircraft measured for anything cut off. `tools/hangarsuitstest.node.mjs`: advice for a mission, and how each is won.
+
+| id | Name, kind | Won with | It is the best at | top | turn | roll | armour | missiles | also |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `vt70` | Wolfsbane, prototype | the Nightwharf | the smallest circle | 0.97 | 1.08 | 1.05 | 0.78 | 38 | nozzles that steer |
+| `lb09` | Sundew, microfighter | flight school | away and rolling | 0.88 | 1.15 | 1.45 | 0.7 | 28 | |
+| `nf12` | Lantern, night fighter | Midnight Hold | seeing far | 0.84 | 1 | 0.84 | 1 | 44 | eyes 1.4, gun 1.4 |
+| `cd33` | Larkspur, canard | 50 shot down | turn and roll together | 0.96 | 1.22 | 1.2 | 0.84 | 52 | |
+| `gw34` | Riptide, carrier | a landing on the carrier | giving the least away | 0.95 | 1.02 | 1 | 1.14 | 60 | |
+| `bx27` | Halyard, box wing | 10 landings | keeping speed in a turn | 0.94 | 1.12 | 0.88 | 0.95 | 64 | grip 1.34 |
+| `pa60` | Nettle, propfan | the submarine | flying slowly | 0.74 | 1.1 | 0.94 | 1.22 | 64 | gun 1.3, specials 1.4 |
+| `sj50` | Slipjib, oblique wing | gold on a proving flight | fast and slow | 1.12 | 0.98 | 0.92 | 0.82 | 48 | |
+| `sv21` | Foxglove, quiet | Hard Frost | being hard to see | 0.94 | 1.05 | 1 | 0.86 | 44 | quiet 1.4 |
+| `qm88` | Palisade, heavy | the campaign | armour with a load | 0.98 | 0.78 | 0.7 | 1.42 | 92 | four engines |
+| `hd90` | Stormglass, dart | all six rivals | speed | 1.34 | 0.76 | 0.8 | 0.8 | 40 | |
+
 ## Round 14
 
 - **The burner lights the hall**: `lightWall()` in `src/hangar-works.js` puts the fire's light into the painted wall's own shader (jet.js `makeStage`: a few sums a
@@ -232,12 +271,8 @@ missiles to down the cheap aircraft would make them unflyable for a new pilot.
   - Try it: `node tools/progresstest.node.mjs` (the entry is sound, the prices still keep the pace),
     `node tools/hangarnumberstest.node.mjs <id>` (it flies; the table still makes nine characters, each worth
     owning) and `node tools/hangartrytest.node.mjs` (it can be shown, tried, bought and chosen).
-- **Jets tab:** a list down the left (a row an aircraft: its short name, and its price, "Owned" or "Flying"),
-  which scrolls: nine rows of 44 px, four or five in view. Beside it, the one on show: name, kind, five bars, how
-  it handles and what it carries in words. The line about it (`about`) is in that column on a tall screen and under
-  the hangar's title on a short one (a phone on its side), where the column has no room: CSS decides
-  (`max-height:480px`), JS fills both. Under both: "Try it" and Buy for one not owned, "Fly this one" for one that
-  is. Moving the focus (D-pad) or a tap puts a row on show. Choosing the row
+- **Jets tab:** see "Round 15" above. The line about the aircraft (`about`, 70 characters at most) is in the details on a tall screen and under
+  the hangar's title on a short one (a phone on its side): CSS decides (`max-height:480px`), JS fills both. Moving the focus (D-pad) or a tap puts one on show. Choosing the one
   already on show (Cross, Enter, or a second tap) flies it if it is owned and moves to "Try it" if it is not.
   An aircraft looked at but not chosen goes back when the hangar closes or flying starts.
 - **An aircraft is built a step a frame (round 10, `src/ahead.js`).** Its shape, its wheels, its first mounting and its
