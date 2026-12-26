@@ -119,8 +119,10 @@ export function taxi(t, out = {}) {
 
 // ---- parked aircraft: read from base-yard-jets.js, with what hangs on them while they stand. SF-26s stand about in numbers (one shape drawn often);
 // of the others there is one each, all of them one mesh together: so two draw calls, however many kinds.
-const PAINT = { sf26: [0.215, 0.235, 0.255], pa60: [0.165, 0.180, 0.135], nf12: [0.335, 0.340, 0.345], qm88: [0.125, 0.135, 0.150], lb09: [0.300, 0.300, 0.270] };
+const PAINT = { sf26: [0.215, 0.235, 0.255], pa60: [0.165, 0.180, 0.135], nf12: [0.150, 0.168, 0.185], qm88: [0.125, 0.135, 0.150], lb09: [0.300, 0.300, 0.270] };
 export const ODD = Object.keys(JETS).filter(id => id !== 'sf26');
+// some wear a fin of another colour, so that it stands out from the concrete behind it (a pale one at dusk had the very colour of the apron and looked like glass)
+const FIN = { nf12: [0.060, 0.070, 0.085], pa60: [0.085, 0.095, 0.070], sf26: [0.120, 0.135, 0.150] };
 const OPENED = 'qm88';                                       // (the one in the second shed has panels off: a skin of -0.45, which the shader opens here and there)
 // how big one is: [half its length, half its span, how high its middle stands, how far its middle lies ahead of the point it turns on]
 export const bulk = id => { const J = JETS[id]; return [(J.long[0] - J.long[1]) / 2, J.span / 2, -J.low, (J.long[0] + J.long[1]) / 2]; };
@@ -139,7 +141,7 @@ function jetShape(id, B = builder(), row = 0) {
   const kind = i => MADE[D.getUint8(4 + i * 7 + 6)], pane = [];
   for (let i = 0; i < n; i++) {
     const what = kind(i), lid = what === 'canopy' || what === 'frame', x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; let c = C[what];
-    if (what === 'skin') { const under = N[i * 3 + 1] / l < -0.32 ? 1.22 : 1; c = c.map(q => q * under); if (x > nose && y > up - 0.6) c = [0.10, 0.105, 0.11]; }                           // paler below, a dark nose
+    if (what === 'skin') { const under = N[i * 3 + 1] / l < -0.32 ? 1.22 : 1; c = c.map(q => q * under); if (x > nose && y > up - 0.6) c = [0.10, 0.105, 0.11]; else if (FIN[id] && y > up + 1.05 && x < J.long[1] * 0.45 && Math.abs(N[i * 3 + 1]) < 0.6 * l) c = FIN[id]; }                           // paler below, a dark nose
     K.bone = row + (lid ? 1 : 0); K.raw([x - (lid ? hu : 0), y - (lid ? hy : 0), z], [N[i * 3] / l, N[i * 3 + 1] / l, N[i * 3 + 2] / l], c, S[what] ?? 0); K.mark();
   }
   for (let i = 0; i < m * 3; i += 3) (kind(I[i]) === 'canopy' ? pane : B.idx).push(first + I[i], first + I[i + 1], first + I[i + 2]);
