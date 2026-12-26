@@ -39,6 +39,17 @@ function findPlaces(map, least) {
   return out;
 }
 
+// ...and the squalls between: rain out of the deck itself, one to every other square of 5.5 km, broader and thinner than a tower's. With them there is weather whichever way one looks.
+export function squallPlaces(map) {
+  const n = 12, step = WORLD / n, d = map.data, out = [], h = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < n * n; i++) {
+    if (h(i, 1) > 0.55) continue;
+    const x = (i % n + 0.2 + 0.6 * h(i, 2)) * step, z = (Math.floor(i / n) + 0.2 + 0.6 * h(i, 3)) * step, at = ((Math.floor(z / WORLD * map.N) % map.N) * map.N + Math.floor(x / WORLD * map.N) % map.N) * 4;
+    if (!d || d[at] > 178) out.push({ x, z, r: 1200 + 1100 * h(i, 4), soft: 0.45 + 0.45 * h(i, 5) });
+  }
+  return out;
+}
+
 // How bright a strike is t seconds after it began: two strokes and gone in half a second (never more than two pulses,
 // and strikes are seconds apart, which keeps well inside what is safe for people whom flicker makes ill).
 export function flashAt(t) {
@@ -171,7 +182,7 @@ void main() {
   float dist = length(to);
   vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.46, vWall.x), uLight * mix(0.24, 0.30, vWall.x), smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
   // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
-  if (vWall.z > 1.5) { c = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.62, uLight * 0.42, 0.45 * vC.y); a *= 0.35 + 0.55 * vC.y; }
+  if (vWall.z > 1.5) { c = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.62, uLight * 0.42, 0.45 * vC.y); a *= 0.45 + 0.55 * vC.y; }
   else if (vWall.z > 0.5) { c = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; a *= 0.85; }      // (snow is as pale as the sky it comes out of)
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
@@ -286,7 +297,7 @@ export class Storm {
     this.showers = on || this.grey || this.night || !map ? [] : rainPlaces(map).filter(p => (p.x * 0.37 + p.z * 0.61) % 1000 < 550).map(p => ({ ...p, r: p.r * 0.9, d: 0, k: 1, fair: true })); this.rained = -9;
     if (this.showers.length) this.uLow.value = low;
     if (light) this.uLight.set(light[0], light[1], light[2]);
-    if (on) { this.places = rainPlaces(map); this.low = this.uLow.value = low; this.light = light; this.sorted = -9; }
+    if (on) { this.places = [...rainPlaces(map), ...squallPlaces(map)]; this.low = this.uLow.value = low; this.light = light; this.sorted = -9; }
     else { this.drops.visible = this.curtains.visible = this.bolt.visible = false; this.rain = this.wet = 0; this.gust.k = 0; if (this.grey) { this.low = this.uLow.value = low; this.sorted = -9; } }
   }
 
@@ -399,7 +410,7 @@ export class Storm {
   // besides, on its rainy side, each hanging at its own place along the line and going on with it.
   _place(c) {
     const list = this.nearby, f = this.front; list.length = 0;
-    if (this.on) for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) { p.k = this._here(p.x, p.z); p.snow = coldAt(p.x, p.z) > 0.5; if (p.k > 0.03) list.push(p); } }
+    if (this.on) for (const p of this.places) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); if (p.d < SEEN) { p.k = this._here(p.x, p.z) * (p.soft ?? 1); p.snow = coldAt(p.x, p.z) > 0.5; if (p.k > 0.03) list.push(p); } }
     if (this.grey || coldAt(c.x, c.z) > 0) for (const p of this.squalls) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); p.k = this.on ? this._here(p.x, p.z) : 0.9; if (p.d < SEEN && p.k > 0.03) list.push(p); }
     list.sort((a, b) => a.d - b.d);
     if (list.length > CURTAINS) list.length = CURTAINS;
@@ -418,7 +429,7 @@ export class Storm {
     this._hang(c, list);
   }
   _hang(c, list) {
-    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.wall ? -p.r : p.r, 0.80 * Math.min(1.12, p.k) + (p.snow ? 2 : p.fair ? 4 : 0)); }
+    for (let i = 0; i < list.length; i++) { const p = list[list.length - 1 - i]; this.at.setXYZW(i, c.x + near(p.x - c.x), c.z + near(p.z - c.z), p.wall ? -p.r : p.r, 0.96 * Math.min(1, p.k) + (p.snow ? 2 : p.fair ? 4 : 0)); }
     this.at.needsUpdate = true;
     this.curtains.geometry.instanceCount = list.length; this.curtains.visible = list.length > 0;
   }

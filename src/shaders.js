@@ -220,7 +220,7 @@ vec4 under(vec3 ro, vec3 rd, float low, float mu, float jitter, inout float off)
     vec3 p = ro + rd * t; float up = low - p.y, here = smoothstep(-30.0, 120.0, p.y) * (uUnder.x > 0.0 ? smoothstep(-60.0 - 0.016 * t, mix(420.0, 30.0, smoothstep(2500.0, 12000.0, t)), up) : smoothstep(-60.0, 100.0, up));      // (rain comes out of the deck itself: far off it hangs before the deck's last miles, and hides the line it would end in)
     if (here <= 0.0) continue;
     if (uUnder.x > 0.0) {                                                                    // (the wind leans it as it falls; looked for a little to either side, so that its edges are soft)
-      a = uUnder.x * here * (0.10 + 0.62 * smoothstep(0.10, 0.46, weatherAt(p.xz + vec2(0.45, 0.20) * up + vec2(-rd.z, rd.x) * (t * 0.10 * (fract(jitter + 0.7549 * float(i)) - 0.5))).g)); c = mix(0.36, 0.86, 1.0 - exp(-t / 15000.0));
+      a = uUnder.x * here * (0.16 + 0.60 * smoothstep(0.10, 0.46, weatherAt(p.xz + vec2(0.45, 0.20) * up + vec2(-rd.z, rd.x) * (t * 0.10 * (fract(jitter + 0.7549 * float(i)) - 0.5))).g)); c = mix(0.36, 0.86, 1.0 - exp(-t / 15000.0));
     } else {
       float lit = 1.0 - smoothstep(0.02, 0.62, weatherAt(p.xz + uSunDir.xz * (up / uSunDir.y) + vec2(-rd.z, rd.x) * (t * 0.07 * (fract(jitter + 0.7549 * float(i)) - 0.5))).r);
       a = 1.0 - exp(-shine * here * lit * lit * 0.42); c = 1.22;
