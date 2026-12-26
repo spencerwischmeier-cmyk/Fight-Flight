@@ -6,11 +6,10 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 const out = process.argv[2] ?? 'shots/decksheet.jpg', only = process.argv[3]?.split(','), W = +(process.env.W ?? 640), H = +(process.env.H ?? 300), root = path.resolve(import.meta.dirname, '..'); fs.mkdirSync('shots', { recursive: true });
-const VIEWS = [
-  ['cat1', 'noon', { film: 1.3 }], ['wings', 'noon', { at: [8, 24, -20], look: [24.5, 21, -34], fov: 50, wings: 5 }], ['tow', 'noon', { at: [-2, 22, 20], look: [12, 20.5, 44], fov: 45, tow: 46 }],
-  ['bow', 'noon', { at: [-34, 13, -245], look: [4, 16, -100], fov: 22 }], ['port', 'noon', { at: [-150, 22, 30], look: [0, 15, 10], fov: 60 }], ['shield', 'noon', { at: [1, 20.6, -41], look: [9.5, 20.6, -27], fov: 50 }],
-  ['film4', 'noon', { film: 6.0 }], ['quarter', 'dusk', { at: [-240, 30, 260], look: [0, 14, 40], fov: 35 }], ['approach', 'dusk', { trap: 'A.dist < 420' }],
-  ['nightseat', 'night', { trap: 'A.dist < 170', seat: 1 }], ['nightdeck', 'night', { at: [-14, 24, 30], look: [20, 22, 4], fov: 60 }], ['wire', 'night', { trap: 'A.phase === "roll" && A.caught && A.since > A.caught + 0.35', seat: 1 }],
+const VIEWS = [          // (the ones that matter most first: what is drawn when the time runs out still makes a sheet)
+  ['cat1', 'noon', { film: 1.3 }], ['tow', 'noon', { at: [-2, 22, 20], look: [12, 20.5, 44], fov: 45, tow: 46 }], ['bow', 'noon', { at: [-34, 13, -245], look: [4, 16, -100], fov: 22 }], ['film4', 'noon', { film: 6.0 }],
+  ['approach', 'dusk', { trap: 'A.dist < 420' }], ['nightseat', 'night', { trap: 'A.dist < 170', seat: 1 }], ['wire', 'night', { trap: 'A.phase === "roll" && A.caught && A.since > A.caught + 0.35', seat: 1 }], ['nightdeck', 'night', { at: [-14, 24, 30], look: [20, 22, 4], fov: 60 }],
+  ['port', 'noon', { at: [-150, 22, 30], look: [0, 15, 10], fov: 60 }], ['wings', 'noon', { at: [8, 24, -20], look: [24.5, 21, -34], fov: 50, wings: 5 }], ['shield', 'noon', { at: [1, 20.6, -41], look: [9.5, 20.6, -27], fov: 50 }], ['quarter', 'dusk', { at: [-240, 30, 260], look: [0, 14, 40], fov: 35 }],
 ];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); }); });
@@ -39,14 +38,14 @@ try {
   let sky = 'noon', first = true;
   for (const [name, s, v] of VIEWS) {
     if (only && !only.includes(name)) continue;
-    if (s !== sky) { await page.evaluate(s => { const G = window.__game; G.scenery.setHomeSky(s); G.scenery.setSky(s); }, sky = s); await draw(12); }
+    if (s !== sky) { await page.evaluate(s => { const G = window.__game; G.scenery.setHomeSky(s); G.scenery.setSky(s); }, sky = s); await draw(6); }
     const says = await page.evaluate(v => {
       const G = window.__game, K = G.carrier.close; window.__eye = v.at ? v : null; if (v.film) window.film(v.film); let r = '';
       if (v.trap) { if (G.takeoff.on) { window.film(99); } if (!G.landing.on) { G.landing.offer({ why: 'free', at: 'carrier' }); G.landing.begin(); } G.rig.mode = v.seat ? 'cockpit' : 'chase'; r = JSON.stringify(window.pilot(new Function('A', 'return ' + v.trap))); }
       if (v.tow) { const T = K.stage.tow; T.z = v.tow; T.want = v.tow > 40 ? 12 : 72; T.hold = 0; T.v = 1.3; } if (v.wings) K.wing0 = K.then - v.wings;
       let n = 0; while (K.job && n++ < 1e5) if (K.job.next().done) K.job = null; return r;
     }, v);
-    await draw(first ? 24 : 5); first = false; const f = `/tmp/decksheet-${files.length}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f);
+    await draw(first ? 16 : 4); first = false; const f = `/tmp/decksheet-${files.length}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f);
     console.log(name, at(), says, JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render; return { calls: i.calls, tris: i.triangles }; })));
   }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }

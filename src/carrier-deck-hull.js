@@ -97,6 +97,10 @@ void main() {
       c *= 1.0 - 0.80 * hole * clamp(2.2 - pw * 5.0, 0.0, 1.0) * (r > 0.70 ? 1.0 : 0.55 + 0.45 * smoothstep(0.2, 0.8, abs(fract(v / 0.17) - 0.5) * 2.0) * seen); c *= 1.0 - 0.30 * SOFT(abs(abs(x) - 1.85), 0.05) * seen; c *= 1.0 + (0.22 * SOFT(abs(v - 2.62), 0.07) - 0.35 * SOFT(abs(v - 2.45), 0.08)) * seen; c *= 1.0 - 0.45 * SOFT(v, 0.16);
     } else if (over_ > 0.15) { float x = abs(fract(p.z / 4.8) - 0.5) * 4.8; c *= 1.0 - over_ * (0.42 * SOFT(abs(x - 0.10), 0.09) + 0.30 * SOFT(-v, 0.35)); c *= 1.0 + 0.16 * over_ * SOFT(abs(x + 0.02), 0.06); }
   }
+  if (below > 0.5 && vCol.r > 0.3 && vCol.b < 0.05) {          // her boats: orange lids gone chalky, white below, a rubbing strake between, small dark windows, a hatch
+    float y = p.y - 9.9, k = p.z / 0.86, seen = clamp(1.4 - pw * 6.0, 0.0, 1.0); c = mix(c, vec3(0.42, 0.40, 0.37), 0.04 + 0.12 * a.g); c = mix(vec3(0.40, 0.40, 0.38) * (0.7 + 0.5 * a.r), c, smoothstep(-0.42 - pw, -0.42 + pw, y));
+    c *= 1.0 - 0.85 * SOFT(abs(y + 0.06), 0.06); vec2 g = abs(vec2((fract(k) - 0.5) * 0.86, y - 0.40)) - vec2(0.20, 0.10); c = mix(c, vec3(0.02, 0.024, 0.028), (1.0 - smoothstep(0.0, pw, max(g.x, g.y))) * seen); c *= 1.0 - 0.3 * SOFT(abs(fract(k * 0.5) - 0.5) * 1.72, 0.02) * seen;
+  }
   // ---- the openings: at the stern the engine shop's three and the mooring deck's two; along her sides where she takes on fuel and stores
   vec4 rm = vec4(0.0); if (below > 0.5 && level < 0.5) {
     vec3 way = -(V * uTurn); vec4 B = vec4(9e9); float deep = 4.0;
