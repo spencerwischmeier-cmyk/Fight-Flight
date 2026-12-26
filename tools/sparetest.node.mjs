@@ -10,7 +10,7 @@ const fill = l => l.reduce((a, q) => a + Math.min(1, (q.size / q.p.length()) ** 
 const old = Array.from({ length: 50 }, (_, i) => puff('smoke', i / 50, -400)), n = [0, 1, 2, 3].map(k => lay(old, k, ahead)), big = [0, 1, 2, 3].map(k => fill(n[k]) / fill(lay(old, 0, ahead)));
 check('the last wisps of old smoke go, more of them at each level', big[1] <= 1 && big[2] < big[1] && big[3] < big[2] && big[3] > 0.55, big.map(x => x.toFixed(2)).join(' '));
 check('...without a jump: each fades out rather than stops', n.every(l => Math.min(...l.map(q => q.sm)) < 0.03));
-const thick = Array.from({ length: 60 }, () => puff('soot', 0.4, -14)), f = [0, 1, 2, 3].map(k => fill(lay(thick, k, ahead)));
+const thick = Array.from({ length: 60 }, () => puff('soot', 0.75, -14)), f = [0, 1, 2, 3].map(k => fill(lay(thick, k, ahead)));
 check('sixty puffs over the whole picture: only so many are laid', f[0] < 45 && f[1] < f[0] && f[2] < f[1] && f[3] < f[2] && f[3] > 5, f.map(x => x.toFixed(0)).join(' ') + ' pictures, of ' + (60 * 0.62 | 0));
 check('smoke behind the eye does not count against what is ahead', lay([...Array.from({ length: 60 }, () => puff('soot', 0.4, 40)), puff('soot', 0.4, -40)], 3, ahead).at(-1).sm > 0.2);
 const fire = [puff('fire', 0.2), puff('flash', 0.2), puff('spark', 0.2), puff('flare', 0.2), puff('boil', 0.1), puff('ember', 0.3)];

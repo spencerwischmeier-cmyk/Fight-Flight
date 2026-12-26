@@ -250,8 +250,10 @@ const terr = await page.evaluate(async () => {
   G.sound.trace = [];
   G.flight.pos.set(isl.x - isl.radius * 3, 2500, isl.z); G.flight.heading = -Math.PI / 2; G.flight.pitch = 0; G.flight.bank = 0; G.flight._sync?.();
   await wait(6);
-  const high = seen, ground = S.heightAt(isl.x, isl.z);
-  G.flight.pos.set(isl.x, ground + 45, isl.z); G.flight._sync?.();
+  // (where the ground rises most before him: since round 15 the middle of the island is a summit, and behind it there is nothing to warn of)
+  let at = isl.x, best = -1; for (let x = isl.x - isl.radius; x < isl.x + isl.radius; x += 60) { const h = S.heightAt(x, isl.z), up = S.heightAt(x + 420, isl.z) - h; if (h > 5 && up > best) { best = up; at = x; } }
+  const high = seen, ground = S.heightAt(at, isl.z);
+  G.flight.pos.set(at, ground + 45, isl.z); G.flight._sync?.();
   await wait(10);
   return { island: isl.name, ground: Math.round(ground), high, low: seen, said: G.sound.trace.includes('say:bTerrain') };
 });
