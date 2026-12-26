@@ -79,6 +79,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 
   So the light's looks were the ugliest saving of all: the inside of a cloud went from mauve to orange as a phone took a step down, and back as it came up. They are five at every step now, the coarser picture comes first (1/25 from step 2) and the strides grow
   only from step 3 on, where the picture is smaller anyway. Step 2, where a phone begins, costs 0.84 of step 0 (0.88 before) and has the lumps of step 0 in its clouds.
+  In the real page (`tools/steps.chrome.mjs`, one minute): from step 0 to 8 the light in a cloud at dusk stays the same, and what is lost is fineness alone, seen from step 6 on.
 - **What is held on an iPhone** (`node --expose-gc tools/holds.node.mjs`, the real page in Node with a phone's screen: hangar along all twenty aircraft, five flights, and all of it again): on the chip 232 MB at the most (in the hangar, two aircraft's
   sheets of 85 MB among it), 160 to 170 in flight; the script's numbers and lists some 170 (80 of them large lists: the land's pictures unpacked 14, the clouds' maps of seven skies 21, their noise 8); sounds ready to play 36 at the most, by their own ceiling. Some 430 MB, less than half of what an iPhone
   allows, and **the second round leaves nothing more behind than the first** (shapes -0.5 MB, pictures 0, script +2). Not in it: what the browser itself keeps (shaders, the pictures as it decodes them).
