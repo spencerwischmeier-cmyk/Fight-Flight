@@ -9,7 +9,7 @@
 //   -3 to -4 cloth that moves in the wind, more toward -4.
 import { PLAN, MASTS, strokes } from './base.js';
 import { dressShed, fireStation, shelter, fenceJobs, clutter } from './base-yard.js';
-import { PARKED, STANDING } from './base-crew.js';
+import { PARKED, STANDING, bulk } from './base-crew.js';
 import { SIZE } from './base-yard-rides.js';
 
 export const NEAR = 2600;                                    // metres from the middle of the field within which this is drawn
@@ -178,7 +178,7 @@ export function nearJobs(B, field, ground, half) {
   }
   jobs.push(() => { fuelYard(K); for (const u of MASTS) mast(K, u); }, () => runwayside(K, F, ground));
   // the shadows of what base-crew.js puts there and does not move (in the map; small soft ones go with each thing)
-  for (const [, u, v, a, , inside] of PARKED) if (!inside) K.cast(u, v, 8.0, 1.1, 2.9, 1.1, a).cast(u - Math.cos(a) * 2.6, v - Math.sin(a) * 2.6, 2.4, 5.0, 2.4, 1.9, a).cast(u - Math.cos(a) * 6.6, v - Math.sin(a) * 6.6, 1.2, 1.7, 4.4, 1.8, a);
+  for (const [id, u, v, a, , inside] of PARKED) if (!inside) { const [l, w, y, m] = bulk(id), c = Math.cos(a), s = Math.sin(a), at = d => [u + c * (m + d), v + s * (m + d)]; K.cast(...at(0), l * 0.76, 1.1, y + 1.0, 1.1, a).cast(...at(-l * 0.24), l * 0.22, w * 0.75, y + 0.5, y, a).cast(...at(-l * 0.62), l * 0.11, w * 0.25, y + 2.5, y, a); }
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
   jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => clutter(K), ...fenceJobs(K));
   return { jobs, casts: K.casts };

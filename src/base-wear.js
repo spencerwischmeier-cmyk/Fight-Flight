@@ -96,7 +96,8 @@ export const WEAR_FLOOR = /* glsl */`
       vec3 look2 = vec3(dot(rd.xz, uFieldAt.zw), rd.y, dot(rd.xz, vec2(-uFieldAt.w, uFieldAt.z))), nm = vec3(dot(N.xz, uFieldAt.zw), N.y, dot(N.xz, vec2(-uFieldAt.w, uFieldAt.z)));
       float outward = vField.z > 0.0 ? -1.0 : 1.0;
       // daylight from the mouth falls on whatever faces it
-      col += alb * (uAmbSky * 2.2 + skyLut(normalize(vec3(-uFieldAt.w * outward, 0.12, uFieldAt.z * outward))) * 1.6 + uSunLow * uSunK * 0.018) * uAmbK * dayIn * (0.16 + 0.84 * max(nm.z * outward, 0.0) + 0.35 * max(nm.y, 0.0));
+      vec3 inSky = uAmbSky * 2.2 + skyLut(normalize(vec3(-uFieldAt.w * outward, 0.12, uFieldAt.z * outward))) * 1.6; inSky = mix(inSky, vec3(dot(inSky, vec3(0.25, 0.60, 0.15))), 0.6);      // (the eye takes the shade for white)
+      col += alb * (inSky + uSunLow * uSunK * 0.018) * uAmbK * dayIn * (0.16 + 0.84 * max(nm.z * outward, 0.0) + 0.35 * max(nm.y, 0.0));
       // and the painted floor, worn dull in ways, mirrors the mouth
       if (vField.y < 0.12 && Ng.y > 0.9) {
         vec3 r = vec3(look2.x, abs(look2.y), look2.z); float dull = 0.35 + 0.65 * smoothstep(0.36, 0.60, textureLod(uNoise, vField.xz / 13.0, log2(away * 20.0) ).r), tt = inward / max(r.z * outward, 1e-3); vec2 hit = vec2(vField.x - mouth.x + r.x * tt, r.y * tt);
@@ -116,4 +117,19 @@ export const WEAR_TOWER = /* glsl */`
         else if (code < -0.9 && code > -1.1 && vField.y < 18.0) { float flight = abs(fract(vField.y / 4.0 + 0.16 * cab.x) - 0.5); col += vec3(0.95, 0.80, 0.52) * uLamps * 0.17 * (0.35 + 0.65 * smoothstep(0.03, 0.05, flight)) * (0.6 + 0.4 * smoothstep(0.1, 0.9, fract(vField.y / 4.0))); }
       }
     }
+`;
+
+// An aircraft that is being worked on: some of its panels are off, and one sees ribs in yellow-green primer, pipes, looms and black boxes.
+export const WEAR_OPEN = /* glsl */`
+      if (code < -0.4 && vOwn.y > 1.2) {
+        float off2 = step(0.62, cast1(id + 21.0)) * smoothstep(0.035, 0.055, min(e.x, e.y)); vec2 s2 = fract(g) * vec2(1.35, 0.92);
+        if (off2 > 0.0) {
+          float rib = smoothstep(0.035, 0.02, abs(fract(s2.x / 0.45) - 0.5) * 0.45), hide = 1.0 - smoothstep(0.02, 0.12, ow); vec2 bx = floor(s2 / vec2(0.31, 0.24)); float bk = cast1(bx + id);
+          vec3 bay = vec3(0.105, 0.115, 0.040) * (0.35 + 0.9 * rib);
+          bay = mix(bay, bk < 0.75 ? vec3(0.018) : vec3(0.20, 0.20, 0.19), step(0.42, bk) * box2(fract(s2 / vec2(0.31, 0.24)), vec2(0.10, 0.14), vec2(0.90, 0.80)));
+          float pipe1 = abs(s2.y - 0.30 - 0.05 * sin(s2.x * 5.0 + id.x)), pipe2 = abs(s2.y - 0.66 + 0.03 * sin(s2.x * 9.0)), pipe3 = abs(s2.x - 0.95 + 0.10 * sin(s2.y * 7.0));
+          bay = mix(bay, vec3(0.42, 0.42, 0.40), smoothstep(0.018, 0.006, pipe1)); bay = mix(bay, vec3(0.42, 0.13, 0.02), smoothstep(0.013, 0.005, pipe2)); bay = mix(bay, vec3(0.03), smoothstep(0.024, 0.014, pipe3));
+          alb = mix(alb, mix(vec3(0.055, 0.058, 0.030), bay, hide), off2); gloss *= 1.0 - off2;
+        } else if (cast1(id + 21.0) > 0.62) alb = mix(alb, vec3(0.30, 0.31, 0.30), 1.0 - smoothstep(0.004, 0.02, ow));                                     // (the bare rim the panel sat on)
+      }
 `;

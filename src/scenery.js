@@ -31,7 +31,7 @@ import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } f
 import { buildNorth, northLamps } from './north-built.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -498,7 +498,7 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
       alb *= (0.90 + 0.18 * fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5)) * (0.86 + 0.26 * textureLod(uNoise, vec2(vOwn.x / 2.7, (vOwn.y + vOwn.z) / 1.3), log2(ow * 160.0)).r) * (1.0 - 0.62 * line);
       alb = mix(alb, vec3(0.13, 0.11, 0.085), 0.55 * (1.0 - smoothstep(0.25, 1.15, vField.y + 0.5 * (mid - 0.5))));
       gloss = 0.22;
-    } else if (code == 0.0) {                                // cloth and small parts: folds, wear
+${WEAR_OPEN}    } else if (code == 0.0) {                                // cloth and small parts: folds, wear
       float ow = max(length(fwidth(vOwn)), 0.001), f1 = textureLod(uNoise, vec2(vOwn.x + vOwn.z, vOwn.y * 0.45) / 0.9, log2(ow * 280.0)).r, f2 = textureLod(uNoise, vec2(vOwn.z - vOwn.x, vOwn.y * 0.6) / 0.31, log2(ow * 800.0)).r;
       alb *= 0.52 + 0.62 * f1 + 0.34 * f2; Ng = normalize(Ng + (vec3(f1, f2, f1 * f2 * 2.0) - 0.5) * 0.9 * (1.0 - smoothstep(0.004, 0.03, ow)));
     }
@@ -560,6 +560,9 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #endif
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
   vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * mix(0.46, 0.2, smoothstep(0.04, 0.22, uSunDir.y)) * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
+#ifdef CLOSE
+  amb = mix(amb, vec3(dot(amb, vec3(0.25, 0.60, 0.15))), 0.6 * indoors);
+#endif
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef NORTH
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
@@ -584,8 +587,7 @@ ${WEAR_LOOK_IN}  if (gloss > 0.0) {                                         // g
       if (uLamps > 0.05) col += alb * yardLight(vField, nf) * uLamps * 0.30;
       // (what lies flat takes the late light as the paving round it does: base-ground.js, late; or the forecourts were black patches on it)
       float late = max(1.0 - smoothstep(0.10, 0.45, uSunDir.y / max(length(uSunDir.xz), 0.05)), min(uLamps * 0.12, 0.7)) * smoothstep(0.5, 0.95, Ng.y) * vShade.y;
-      vec3 over = skyLut(normalize(vec3(rd.x, 0.45, rd.z)));
-      if (late > 0.0) col += late * ((skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))) * 0.55 + mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5) * 0.65) * (alb + 0.010) * 1.1 + skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))) * 0.06 * pow(1.0 - max(-rd.y, 0.0), 3.0));
+      if (late > 0.0) { vec3 over = skyLut(normalize(vec3(rd.x, 0.45, rd.z))); col += late * ((skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))) * 0.55 + mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5) * 0.65) * (alb + 0.010) * 1.1 + skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))) * 0.06 * pow(1.0 - max(-rd.y, 0.0), 3.0)); }
     }
     else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps);
 ${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (code == 1.0) col += vec3(0.55, 0.60, 0.56) * indoors;       // the strip lights burn by day too
