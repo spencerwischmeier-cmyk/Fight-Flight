@@ -1,7 +1,7 @@
 // Cloud that clings to the land: caps and torn banks along the highest ridges of the nearest island, rags of scud over its shoulders under a storm, and mist
 // lying in its valleys at first light. It forms on one side, slides over and is gone on the other, as such cloud does. How much of either a sky has: `caps` in sky.js.
 //
-// One draw call of at most 44 small soft quads (88 triangles; four texture reads for each of their pixels), none of it further than 30 km or while the hangar is
+// One draw call of at most 44 small soft quads (88 triangles; five texture reads for each of their pixels), none of it further than 30 km or while the hangar is
 // open. The places are looked for once for each island, a few rows a frame. storm.js makes one and calls update() once a frame. tools/skycapstest.node.mjs checks it.
 import * as THREE from 'three';
 import { game } from './game.js';
