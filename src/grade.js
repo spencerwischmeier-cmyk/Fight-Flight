@@ -45,7 +45,7 @@ export const GRADES = {
   storm: { under: 0.36, air: 9e-5, meter: 0.22, low: [1.12, 0.98, 0.8, 0], exposure: 0.53, black: 0.066, power: 0.92, s: [1, 0.9], sat: 0.80, grain: 0.02, day: [1, 1.08], others: 0.75 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   // (white balanced for its lamps, as a camera does it: at first the whole hall was brown)
-  studio: { exposure: 0.54, black: 0.012, s: [0.6, 0.55], sat: 0.96, shade: [0.96, 0.99, 1.06], light: [0.985, 1, 1.03], corner: 0.6, meter: 0 },
+  studio: { exposure: 0.66, black: 0.012, s: [0.6, 0.55], sat: 0.96, shade: [0.96, 0.99, 1.06], light: [0.985, 1, 1.03], corner: 0.68, meter: 0 },
 };
 for (const k in GRADES) GRADES[k] = { ...BASE, ...GRADES[k] };
 

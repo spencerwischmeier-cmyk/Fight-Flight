@@ -847,7 +847,7 @@ const SPRAY = { thin: 1.6, spread: 30, lead: 10, alpha: 0.10, rope: 0.875 }, FUR
 const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread, k.rope); t.lead = k.lead; return t; };
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
-const STUDIO_ENV = 1.0375;
+const STUDIO_ENV = 1.6375;
 const _turn = new THREE.Euler();
 
 // ---------------------------------------------------------------- stores
