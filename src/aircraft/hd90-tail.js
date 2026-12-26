@@ -1,8 +1,8 @@
-// The Stormglass's hot end: one wide mouth, rounded at its corners, and a hand inside it a row of six cells, each a pipe of its own that
-// narrows and opens again (round 16; before, six square holes in a flat plate). What says "deep" is made, not painted: the rim is a
+// The Stormglass's hot end: one wide mouth, rounded at its corners, and a hand inside it a row of four broad cells, each a pipe of its own
+// that narrows and opens again (round 16; before, six square holes in a flat plate). Four, for the pipes' shader and the fire know of four at most. What says "deep" is made, not painted: the rim is a
 // hand thick and rounded, the posts between the cells stand back from it, the floor before them is burnt plates that overlap, and the
 // cells are lined with bands that lap over each other, so that each band's edge catches the light and the next one a little less.
-//   hotEnd({ T, B, CX, END, LIP, Y0, plain })   ->  { skin, noz, dark, bores, discs, CELL_Z }     T, B: roof and floor of the body's end; CX: half its width
+//   hotEnd({ T, B, CX, END, LIP, Y0, plain })   ->  { skin, noz, dark, bores, discs, flames }     T, B: roof and floor of the body's end; CX: half its width
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 
@@ -14,9 +14,9 @@ function ring(x0, x1, y0, y1, r, at, m = 1, n = 2) {
   corner(x1 - r, y1 - r, 0); side(x1 - r, x0 + r, y1); corner(x0 + r, y1 - r, Math.PI / 2); corner(x0 + r, y0 + r, Math.PI); side(x0 + r, x1 - r, y0); corner(x1 - r, y0 + r, Math.PI * 1.5); out.push(out[0]);
   return out.map(([x, y]) => [x, y, at(x, y)]);
 }
-export const CELLS = 3, POST = 0.05;
+const CELLS = 2, POST = 0.05;
 export function hotEnd({ T, B, CX, END, LIP, plain }) {
-  const skin = [], noz = [], dark = [], bores = [], discs = [], lit = [], H = T - B;
+  const skin = [], noz = [], dark = [], bores = [], discs = [], flames = [], H = T - B;
   // the end is cut at a slant, floor behind roof, and each engine's half of the edge is bowed: no ruled line four metres long
   const slant = (x, y) => 0.27 * (T - y) / H + 0.075 * Math.sin(Math.PI * Math.min(1, Math.abs(x) / CX)) - 0.03;
   const M = plain ? 2 : 8, rim = (inset, z, k = 1) => ring(-CX + inset, CX - inset, B + inset, T - inset, Math.max(0.02, 0.1 - inset * 0.4), (x, y) => z + k * slant(x, y), M);
@@ -24,7 +24,7 @@ export function hotEnd({ T, B, CX, END, LIP, plain }) {
   // (plates of a hand and a half round the rim, with a gap between them: the pipes' picture has eight to its width)
   const plates = (v0, v1) => (x, y, z, v, u) => [u * 3.5, lerp(v0, v1, v)], smooth = v => (x, y) => [0.06 + 0.02 * Math.sin(x * 5 + y * 3), v];
   dark.push(K.surface([rim(0.03, END - 0.1, 0), rim(0.03, END + 0.02, 0)], DARK_UV, null, mid));
-  noz.push(K.surface([rim(0.03, END + 0.02, 0), rim(-0.006, END + 0.026, 0), rim(-0.01, LIP - 0.05), rim(0, LIP - 0.012)], plates(0.42, 0.93), null, mid));
+  noz.push(K.surface([rim(0.03, END + 0.02, 0), rim(-0.006, END + 0.026, 0), rim(-0.01, LIP - 0.05), rim(0, LIP - 0.012)], plates(0.44, 0.78), null, mid));
   noz.push(K.surface([rim(0, LIP - 0.012), rim(0.014, LIP), rim(0.034, LIP + 0.004), rim(0.054, LIP - 0.008), rim(0.064, LIP - 0.04)], smooth(0.985), [0, 0, 1]));
   // inside the rim: roof and cheeks run in to the row of cells, the roof coming down a little
   const F0 = B + 0.17, F1 = T - 0.12, SX = CX - 0.09, CELL_Z = 8.8, face = (x, y) => CELL_Z + 0.75 * slant(x, y);
@@ -52,9 +52,8 @@ export function hotEnd({ T, B, CX, END, LIP, plain }) {
     bores.push(K.surface([at(ax, ay, 0.075, de), at(0.9, 0.8, 0.08, 1.2), at(0.9, 0.8, 0.08, 1.74)], (a, b, z, v, u) => [u * 4, v], null, C, true));
     // what holds the fire: an upright bar and two across, and behind them the wall that glows
     const bx = hx * 0.9, by = (hy - 0.05) * 0.8, zb = CELL_Z + 0.08 - 1.5, bar = (x0, x1, y0, y1) => dark.push(K.surface([[y0, x0], [y1, x1]].map(([q]) => [x0, x1].map(p => [p, q, zb])), DARK_UV, [0, 0, 1]));
-    if (!plain) { bar(x - 0.016, x + 0.016, y - by, y + by); for (const q of [-0.42, 0.42]) bar(x - bx, x + bx, y + q * by - 0.014, y + q * by + 0.014); }
-    const disc = new THREE.PlaneGeometry(2 * bx, 2 * by); disc.translate(x, y, CELL_Z + 0.08 - 1.7); lit.push(disc);
-    if (k === CELLS - 1) discs.push(K.merge(lit.splice(0)));          // (one lit wall an engine, in three pieces)
+    if (!plain) { for (const q of [-0.36, 0.36]) bar(x + q * bx - 0.016, x + q * bx + 0.016, y - by, y + by); for (const q of [-0.42, 0.42]) bar(x - bx, x + bx, y + q * by - 0.014, y + q * by + 0.014); }
+    const disc = new THREE.PlaneGeometry(2 * bx, 2 * by); disc.translate(x, y, CELL_Z + 0.08 - 1.7); discs.push(disc); flames.push([x, y, LIP - 0.1]);
   }
-  return { skin, noz, dark, bores, discs, y, deep: CELL_Z + 0.08 - 1.7 };
+  return { skin, noz, dark, bores, discs, flames };
 }

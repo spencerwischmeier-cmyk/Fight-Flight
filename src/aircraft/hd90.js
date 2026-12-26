@@ -2,7 +2,7 @@
 // Everything about it comes from heat and speed. Seen from above one long arrowhead; from ahead a flat V: the belly is two
 // planes that meet in a shallow keel, the edges are knife sharp in front and a hand thick behind. The last metre of each
 // side hangs on a long hinge and turns down 60 degrees as it gets fast. A ramp intake as wide as the body lies under the
-// belly, its trunk runs back to one square frame with a row of six nozzles (three an engine), and the lower lip of that frame is a
+// belly, its trunk runs back to one wide mouth with a row of four lined cells in it (two an engine: hd90-tail.js), and the lower lip of that mouth is a
 // flap that helps to pitch. Two short fins lean outward on the back. The pilot sits under two flat three-cornered panes let
 // into the back, with a visor that rises ahead of them when it is fast. Nose and edges are laps of black carbon with a gap to grow in.
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
@@ -71,8 +71,8 @@ const sideX = curve([[-1.3, 1.86], [1, 2.0], [4, 2.04], [7, 2.08], [9.1, 2.08]])
 const MOUTH = -1.3, SWEPT = 1.35;              // the lower lip, and how far ahead of it the side walls start
 const trunkY = (z, x) => { const X = sideX(z), a = Math.abs(x); return a > X ? bottomY(z, x) : floorY(z) + 0.13 * Math.max(0, (a - X + 0.13) / 0.13) ** 2.2; };
 
-// ---- pipes: two, each a flat box three cells wide
-const PIPE_X = 1.0, PIPE_Y = -0.38, HALF = 0.92, TALL = 0.4, DEEP = 6.2;
+// ---- pipes: two engines, each blowing through two broad cells side by side
+const PIPE_X = 1.03, PIPE_Y = -0.35, FIRE_X = [0.54, 1.52];
 
 // ---- the tips, that hang on the side of the body
 const tipLE = d => lerp(HZ0, 6.35, d), tipTE = d => lerp(HZ1, 8.45, d);
@@ -87,7 +87,7 @@ const RINGS = [-9.9, -9.84, -9.7, -9.45, -9.1, -8.7, -8.2, -7.7, -7.2, -6.7, -6.
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, rings = far ? [-9.9, -9, -7, -4.5, -1.3, 2.6, 7.2] : plain ? RINGS.filter((_, i) => i % 2 === 0) : RINGS;
-  const skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, materials = {}, out = {};
+  const skin = [], dark = [], noz = [], bores = [], discs = [], flames = [], lights = [], hinges = {}, drives = {}, materials = {}, out = {};
   const mover = (name, pieces, origin, axis, drive) => { const m = K.swing(pieces, origin, axis); out[name] = m.moving; hinges[name] = m.hinge; drives[name] = drive; };
 
   // ---- the skin: top and belly to the elevons' hinge, then the middle on to the pipes' frame
@@ -145,9 +145,9 @@ export function* steps({ far = false } = {}) {
   // ---- the frame round the pipes: worn metal, sharp corners, a post between the engines and two vanes in each
   if (far) noz.push(...block(plan(END, LIP, 1, -CX, CX, 1, () => 0.13), plan(END, LIP, 1, -CX, CX, 1, () => -0.9), top, bottom));
   else {
-    // (round 16: a rim a hand thick, a row of six lined cells behind it: src/aircraft/hd90-tail.js)
+    // (round 16: a rim a hand thick, a row of four lined cells behind it: src/aircraft/hd90-tail.js)
     const T = deckY(END) - 0.004, B = floorY(END) + 0.004, hot = hotEnd({ T, B, CX, END, LIP, plain });
-    skin.push(...hot.skin); noz.push(...hot.noz); dark.push(...hot.dark); bores.push(...hot.bores); discs.push(...hot.discs);
+    skin.push(...hot.skin); noz.push(...hot.noz); dark.push(...hot.dark); bores.push(...hot.bores); discs.push(...hot.discs); flames.push(...hot.flames);
     yield;
     // the frame's lower lip: one flap as wide as both pipes, for pitch; in full burner it opens a little
     const fy = B - 0.002, F0 = LIP + 0.08, FC = plain ? 6 : 16, fl = t => fy + 0.014 - 0.02 * t, end = x => 9.84 + 0.07 * Math.sin(Math.PI * Math.min(1, Math.abs(x) / CX));
@@ -267,14 +267,14 @@ export function* steps({ far = false } = {}) {
   yield;
 
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark.length ? dark : [K.flat(K.rod([0, 0, 0], [0, 0, 0.1], 0.01, 3))]), canopy: can.glass, nozzles: K.merge(noz), discs, hinges, drives, materials });
-  if (far) { const w = [[-1.9, 0.02], [1.9, 0.02]].map(([x, y]) => [x, y, LIP + 0.004]), u = w.map(p => [p[0], -0.78, p[2]]); bores.push(K.surface([w, u], () => [0.5, 0.6], [0, 0, 1])); for (const s of [1, -1]) { const d = new THREE.PlaneGeometry(1.8, 0.7); d.translate(s * PIPE_X, PIPE_Y, LIP + 0.01); discs.push(d); } }
+  if (far) { const w = [[-1.9, 0.02], [1.9, 0.02]].map(([x, y]) => [x, y, LIP + 0.004]), u = w.map(p => [p[0], -0.78, p[2]]); bores.push(K.surface([w, u], () => [0.5, 0.6], [0, 0, 1])); for (const s of [1, -1]) { for (const x of FIRE_X) { const d = new THREE.PlaneGeometry(0.86, 0.6); d.translate(s * x, PIPE_Y, LIP + 0.01); discs.push(d); flames.push([s * x, PIPE_Y, LIP - 0.1]); } } }
   out.bores = K.merge(bores);
   if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: K.merge([c.seat, ...can.struts]), lights: K.merge(lights) });
 
   const tipAt = (s, d, z) => (far ? [s * lerp(HX, OUT, d), edgeY(z), z] : { on: s > 0 ? 'tipR' : 'tipL', at: [s * lerp(HX, OUT, d), edgeY(z), z] });
   out.anchors = {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, HEAD_Z - 0.33), head: new THREE.Vector3(...HEAD),
-    flames: [[PIPE_X, PIPE_Y, LIP - 0.1], [-PIPE_X, PIPE_Y, LIP - 0.1]], flameWide: 1.6, flameFlat: 0.43,
+    flames, flameWide: 0.72, flameFlat: 0.72,          // (a fire for each cell: side by side they are one broad flat one)
     wingtipR: tipAt(1, 1, 8.3), wingtipL: tipAt(-1, 1, 8.3),
     lights: { right: tipAt(1, 0.98, 6.6), left: tipAt(-1, 0.98, 6.6), tail: [0, deckY(END) - 0.02, END], beacon: [0, topY(1.6, 0) + 0.05, 1.6] },
     gun: [0.55, bottomY(-6.4, 0.55) + 0.05, -6.6],

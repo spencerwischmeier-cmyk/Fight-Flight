@@ -21,7 +21,7 @@ let errors = 0; const files = [], t0 = Date.now();
 const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...files, '-tile', cols + 'x', '-geometry', '640x+2+2', out]);
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: 844, height: 460, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await browser.newPage(); await page.setViewport({ width: +(process.env.W || 640), height: +(process.env.H || 350), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
@@ -34,7 +34,7 @@ try {
     const jetUp = G.jet.update, hold = f => { const s = window.S; if (s.speed && !F.on) { f.speed = s.speed; f.vel?.copy?.(f.forward).multiplyScalar(s.speed); } if (s.burn != null && !F.on) f.spool = f.boost = s.burn; };
     G.jet.update = function (dt, f) { hold(f); return jetUp.call(this, dt, f); };
     const told = G.jet.inputs.update; G.jet.inputs.update = function (dt, f) { const r = told.call(this, dt, f), s = window.S; if (r && s.stick) { r.pitch = s.stick[0]; r.roll = s.stick[1]; r.yaw = s.stick[2] ?? 0; } if (r && s.brake != null) r.brake = s.brake; return r; };
-    window.settle = n => { for (let i = 0; i < n; i++) G.jet.update(1 / 60, G.flight); };
+    window.settle = n => { for (let i = 0; i < n; i++) G.jet.update(1 / 60, G.flight); G.jet.shock = 0; };
     F.step = dt => film.call(F, Math.min(dt, 0.002));
     const place = (v, a) => v.set(...a).applyQuaternion(G.jet.group.quaternion).add(G.jet.group.position), b = new V();
     const put = () => { const s = window.S; if (!s.from || s.view) return; place(M.position, s.from); place(b, s.at ?? [0, 0, 0]); M.up.set(0, 1, 0); if (M.fov !== (s.fov ?? 45)) { M.fov = s.fov ?? 45; M.updateProjectionMatrix(); } M.lookAt(b); M.updateMatrixWorld(); };
@@ -61,7 +61,7 @@ try {
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
       G.jet.paintNow(); if (s.film && !s.room) window.film(s.film); if (s.view !== was.view) G.rig.mode = s.view ?? 'chase'; if (s.js) await new Function('G', s.js)(G); if (!s.film && !s.room) window.settle(150);
     }, s, was, scheme);
-    await draw(was.film === undefined || s.again ? 60 : s.wait); 
+    await draw(was.film === undefined || s.again ? (s.first ?? 40) : s.wait); 
     const f = `/tmp/flylook-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
     console.log(s.name, ((Date.now() - t0) / 1000).toFixed(1), 's', JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, wheels: G.takeoff.on ? +(G.flight.pos.y).toFixed(2) : undefined, speed: Math.round(G.flight.speed), rain: G.scenery.rain }; })));
   }
