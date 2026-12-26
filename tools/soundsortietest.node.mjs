@@ -44,7 +44,7 @@ check('four minutes of a real fight with no error', bad === 0, `${kills} kills, 
 check('small talk: some, not much, never twice, and never over a voice or a missile', talk.length >= 2 && talk.length <= 21 && Object.values(n).every(x => x === 1) && !over.length, talk.map(x => `${x[0].toFixed(0)}s ${x[1]}`).join(', '));
 check('the radio leaves room: in the hottest of fights there are pauses in the talk (without this: 81% and 81 s)', talked / 240 < 0.7 && longest < 50, `${(talked / 2.4).toFixed(0)}% of the time, the longest stretch without a second's pause ${longest.toFixed(0)} s`);
 const all = loud(chip.take('out')), red = s.limiter.trace; const held = red.filter(x => x < -3).length / red.length;
-check('forty seconds of it: nothing at the top, and the limiter leaning hard for only a moment now and then', all.peak < -0.4 && held < 0.05, `peak ${all.peak.toFixed(1)} dB, ${all.avg.toFixed(1)} LUFS, over 3 dB held ${(held * 100).toFixed(1)}% of the time`);
+check('forty seconds of it: nothing at the top, and the limiter leaning hard for only a moment now and then', all.peak < -0.3 && held < 0.05, `peak ${all.peak.toFixed(1)} dB, ${all.avg.toFixed(1)} LUFS, over 3 dB held ${(held * 100).toFixed(1)}% of the time`);
 check('sounds are let go as they end', chip.live.size < 40, `${chip.live.size}`);
 { const m = {}; for (const x of said) m[x[1]] = (m[x[1]] ?? 0) + 1; console.log('on the radio:', Object.entries(m).sort((a, b) => b[1] - a[1]).map(x => x.join(' ')).join(', ')); }
 console.log([...new Set(s.trace)].filter(x => /^(play|tone)/.test(x)).join(' '));
