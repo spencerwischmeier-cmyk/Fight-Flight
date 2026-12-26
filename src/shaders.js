@@ -169,7 +169,7 @@ uniform vec4 uFlash;           // lightning inside the cloud: where it is, and h
 const float MAX_DIST = 48000.0;       // (what is further is haze: the fade begins at three quarters of it)
 const float FOLD = 0.70;
 const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
-const float THROUGH = 0.45;          // (how much of the sun comes down through a cloud to its foot)
+#define THROUGH (look.z > 0.33 ? 0.45 : 0.24)      // (how much of the sun comes down through a cloud to its foot: a fair day's heaps are grey below, not white)
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
 #ifndef LIGHT_HOLD
 #define LIGHT_HOLD 0.0         // how many steps inside cloud share one look toward the sun, less one (world.setCost)
@@ -355,10 +355,10 @@ void main() {
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
       if (lowSun > 0.0 && h < 0.5) amb += footE * (exp(-h * 16.0) * smoothstep(0.35, 0.9, sd.z));
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
-      if (t < 2800.0) amb += near1 * exp(-t / 350.0);
+      if (t < 2800.0) amb += near1 * (exp(-t / 350.0) * (look.z > 0.33 ? 1.0 : 1.0 - 0.8 * smoothstep(40.0, 240.0, first < 0.0 ? t : first)));      // (inside one: seen from the clear air close below, a heap's foot was a white slab)
       // and the light that has wandered down through the whole cloud, by how much of it there is overhead (the map knows): a thin one's underside is pale, a tower's dark,
       // and from a rim inward it dims over hundreds of metres. Without this a base was one flat grey with a white line round it
-      float through = (1.0 - hr) * (1.0 - hr); amb += uSunE * (uSunDir.y * 0.055 * THROUGH * through / (1.0 + 24.0 * w.g * (1.0 + look.y) * (1.0 - hr) + 1.2 * look.z)); amb *= 1.0 - 0.38 * through * smoothstep(0.03, 0.34, w.g) * max(uDrift.z, look.z);
+      float through = (1.0 - hr) * (1.0 - hr); amb += uSunE * (uSunDir.y * 0.055 * THROUGH * through / (1.0 + 24.0 * w.g * (1.0 + look.y) * (1.0 - hr) + 1.2 * look.z)); amb *= 1.0 - 0.52 * through * smoothstep(0.0, 0.26, w.g) * smoothstep(0.15, 0.75, w.r) * max(uDrift.z, look.z);
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
       if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 + 0.56 * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.7); if (lowSun > 0.0) L *= exp(-low3 * (exp(-p.y / 1900.0) - 0.17)); L += amb;
