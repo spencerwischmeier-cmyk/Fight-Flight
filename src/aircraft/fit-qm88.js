@@ -18,12 +18,12 @@ const plan = { wing1: [1, 0.34, 0.42], hole: [-1.7, 3.6], panel: [1.55, 0.7], ed
 // (printed by `node tools/hurtspots.mjs qm88` from `plan`)
 const hurt = [
   {at: [4.022, -0.423, 2.473], n: [0.012, 1, 0.018], r: 0.3, stage: 1, kind: 'through'},
-  {at: [-1.7, 1.156, 3.6], n: [0, 1, -0.002], r: 0.26, stage: 1, kind: 'hole'},
-  {at: [1.55, 1.119, 0.7], n: [0, 0.999, -0.034], r: 0.42, stage: 2, kind: 'panel'},
+  {at: [-1.7, 1.141, 3.6], n: [0, 1, -0.027], r: 0.26, stage: 1, kind: 'hole'},
+  {at: [1.55, 1.072, 0.7], n: [0, 1, -0.021], r: 0.42, stage: 2, kind: 'panel'},
   {at: [-4.185, -0.583, 6.385], n: [0.002, 0.998, 0.064], r: 0.5, stage: 2, kind: 'bite', on: 'flapL'},
-  {at: [1.838, 0.847, 10.62], n: [0.425, 0.897, 0.12], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [1.62, 0.47, 10.74]},
+  {at: [1.825, 0.826, 10.62], n: [0.477, 0.861, 0.178], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [1.62, 0.47, 10.74]},
   {at: [-2.352, 3.94, 8.2], n: [-0.98, -0.2, 0.021], r: 0.45, stage: 3, kind: 'tip', long: 1.78},
   {at: [-4.899, -0.435, 2.591], n: [-0.014, 1, -0.003], r: 0.56, stage: 3, kind: 'through'},
-  {at: [-1.62, -1.231, 5.4], n: [0, -1, 0.002], r: 0.46, stage: 3, kind: 'door'},
+  {at: [-1.62, -1.256, 5.4], n: [0.001, -1, -0.013], r: 0.46, stage: 3, kind: 'door'},
 ];
 export default { gear, cockpit, hook, tank: null, plan, hurt, want: [['radar', 'attitude', 'status'], 4, true] };
