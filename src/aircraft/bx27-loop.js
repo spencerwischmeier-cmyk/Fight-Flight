@@ -58,10 +58,11 @@ export const HALF_F = (() => { let s = S1; while (lineAt(s)[2] < Math.PI / 4) s 
 export const flatX = (s, rear) => (rear ? (s >= S2 ? lineAt(s)[0] : LOOP.x2 + S2 - s) : (s <= S1 ? lineAt(s)[0] : LOOP.x1 + s - S1));
 
 // The end plate: the skin from s1 to s2, its light worked out from the line itself, not from the triangles (no facet shows).
-export function endPlate(sign, { far = false, K: chords = 14, rows = 20 } = {}) {
+export function endPlate(sign, { far = false, K: chords = 14, rows = 26 } = {}) {
   if (far) { rows = 5; chords = 2; } else if (K.GRADE.plain) rows = 8;
   const out = [], cs = Array.from({ length: chords + 1 }, (_, k) => 0.5 - 0.5 * Math.cos(Math.PI * k / chords)), e = 2e-3;
-  const S = Array.from({ length: rows + 1 }, (_, i) => lerp(S1, S2, i / rows));
+  // (its rows stand closer where it bends more: half by the way along it, half by how far it has turned)
+  const done = s => 0.4 * (s - S1) / BEND + 0.6 * (lineAt(s)[2] - RISE) / (Math.PI - FALL - RISE), S = Array.from({ length: rows + 1 }, (_, i) => { let a = S1, b = S2; if (!i || i === rows) return i ? S2 : S1; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (done(m) < i / rows) a = m; else b = m; } return a; });
   const normal = (s, c, face) => {
     if (c === 0) return [0, 0, -1].map((v, i) => { const p = station(s + e, sign).le, q = station(s - e, sign).le, d = p.map((w, k) => w - q[k]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2; return v - d[i] * (-d[2]) / l; });      // (the very nose looks forward, square to the edge)
     const ca = clamp(c, 0.004, 0.996), a = onLoop(s + e, ca, face, sign), b = onLoop(s - e, ca, face, sign), p = onLoop(s, ca + 0.003, face, sign), q = onLoop(s, ca - 0.003, face, sign);
