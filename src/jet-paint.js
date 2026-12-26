@@ -802,8 +802,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (P.gaps) for (const L of layers) run(() => safe('the hinge lines', () => {
     const g = L.g, n = L.n, R = mulberry32(77); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round'; g.lineCap = 'butt';
     for (const q of P.gaps) {
-      const a = q.uv[0], w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n * (P.k ?? 1) / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
-      if (L.k === 'c') { draw(w * 3.4, `rgba(14,15,17,${(0.10 + 0.07 * v).toFixed(3)})`); draw(w * 1.7, 'rgba(14,15,17,0.26)'); draw(w, `rgba(10,11,13,${(0.44 + 0.12 * v).toFixed(3)})`); }
+      const a = q.uv[0], slat = q.kind === 'slat', w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
+      if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.30)'); draw(w * 0.9, 'rgba(7,8,9,0.80)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
+      else if (L.k === 'c') { draw(w * 3.4, `rgba(14,15,17,${(0.10 + 0.07 * v).toFixed(3)})`); draw(w * 1.7, 'rgba(14,15,17,0.26)'); draw(w, `rgba(10,11,13,${(0.44 + 0.12 * v).toFixed(3)})`); }
       else if (L.k === 'o') draw(w * 1.6, 'rgba(0,196,36,0.8)');
       else { draw(w * 2.2, 'rgb(118,112,118)'); draw(w * 1.1, 'rgb(96,72,96)'); }
     }
