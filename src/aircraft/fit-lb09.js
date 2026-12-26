@@ -13,7 +13,7 @@ export default {
   cockpit: { age: 'small', tint: [0.072, 0.08, 0.074], pz: 0.7, over: 0.022, lip: 14, sill: 0.055, stick: 'side', oneScreen: true,
     screens: { radar: [-0.172, 0, 0.022, 0.192], attitude: [0, 0.172, 0.022, 0.192] },
     dials: [['speed', -0.232, 0.062, 0.036], ['height', 0.232, 0.062, 0.036], ['g', -0.226, 0.148, 0.03], ['power', 0.226, 0.148, 0.03], ['compass', 0, 0.262, 0.03]], glass: [13.2, -7, 10.5, 0.007] },
-  hook: { z: 2.2, len: 1.12 }, tank: null, plan: { wing1: [1, 0.3, 0.42], hole: [-0.5, 2.35], panel: [0.72, 0.25], edge: ['flapL', 0.5], wing2: [-1, 0.8, 0.36], door: [-0.4, 2.3], petal: [0, 60], tip: ['finL', 0.75] },
+  hook: { z: 2.2, len: 1.12, slot: 0.045 }, tank: null, plan: { wing1: [1, 0.3, 0.42], hole: [-0.5, 2.35], panel: [0.72, 0.25], edge: ['flapL', 0.5], wing2: [-1, 0.8, 0.36], door: [-0.4, 2.3], petal: [0, 60], tip: ['finL', 0.75] },
   // (its holes are smaller than on the others, as it is: tools/hurtspots.mjs lb09 gives the places)
   hurt: [
     { at: [1.592, -0.05, 0.968], n: [0.163, 0.987, 0], r: 0.2, stage: 1, kind: 'through' },
