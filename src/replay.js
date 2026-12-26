@@ -16,6 +16,7 @@ import { wheelSmoke, lookFrom } from './landing.js';
 import { deckWay, besideWires, aboard, OFFICERS } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
+import { shipThen, greatThen } from './foe-marks.js';          // foes: (holes, where and when they were struck)
 
 const DEG = Math.PI / 180, IQ = 1 / 32767;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -407,7 +408,7 @@ export class Reel {
       if (e.sink > 0 && dt > 0) { if (e.site) C._burning(e, dt); else C._sinking(e, dt); }
       const turn = Math.atan2(Math.sin(S[p + 3] - S[o + 3]), Math.cos(S[p + 3] - S[o + 3]));
       e.pos.set(at(0), at(1), at(2)).add(this.base); e.heading = S[o + 3] + turn * v; e.speed = at(4); e.down = at(6); e.list = at(7); e.trim = at(8); e.tiltX = S[o + 9]; e.tiltZ = S[o + 10];
-      e.fwd.set(-Math.sin(e.heading), 0, -Math.cos(e.heading)); e.vel.copy(e.fwd).multiplyScalar(e.speed);
+      e.fwd.set(-Math.sin(e.heading), 0, -Math.cos(e.heading)); e.vel.copy(e.fwd).multiplyScalar(e.speed); if (!e.site) shipThen(T, e, FOES + s, this.t);          // foes
     }
   }
   _fort() {
@@ -417,7 +418,7 @@ export class Reel {
     const v = G[b + 6] ? this.u : 0, at = k => G[a + k] + (G[b + k] - G[a + k]) * v;
     F.phase = phase === 1 ? 'armoured' : phase === 2 ? 'open' : 'falling';
     F.pos.set(at(0), at(1), at(2)).add(this.base); F.pitch = at(3); F.heading = G[a + 4] + Math.atan2(Math.sin(G[b + 4] - G[a + 4]), Math.cos(G[b + 4] - G[a + 4])) * v; F.bank = at(5); F.fallT = at(7); F.open = at(9);
-    F._place(); F.route.length = 0;
+    F._place(); F.route.length = 0; greatThen(T, F, this.t);          // foes
     const life = F.look?.life?.value;
     for (let s = 0; s < F.slots.length; s++) { const e = F.slots[s], on = !!(Math.floor(G[a + 8] / 2 ** s) & 1); e.alive = on; e.hp = e.maxHp = 1; if (life && s < life.length) life[s] = on || s === F.slots.length - 1 ? 1 : 0; F._ride(e); }
   }

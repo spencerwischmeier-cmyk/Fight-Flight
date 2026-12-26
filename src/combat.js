@@ -33,6 +33,7 @@ import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
 import { friendCoat } from './paint-coats.js';
+import { noteShip } from './foe-marks.js';
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
 import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
 // end fortress
@@ -2170,7 +2171,7 @@ export class Combat {
       if (g && Number.isFinite(g.x) && Number.isFinite(g.z)) { e.hasGoal = true; e.gx = g.x; e.gz = g.z; e.reach = g.reach > 0 ? g.reach : 400; }
       e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
       e.pos.set(x, k.deck, z); e.vel.copy(e.fwd).multiplyScalar(e.speed);
-      out.push(e); made[made.length - 1] = e;
+      out.push(e); made[made.length - 1] = e; noteShip(this, e);          // foes: (for the replay: she comes whole) end foes
     }
     // a ship told to follow another (follow: that ship's place in this list) keeps the station it was put down in:
     // so far astern of it and so far out to one side

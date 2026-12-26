@@ -13,6 +13,7 @@ import { NAME, PARTS, CORE, BREAK, HANGAR, LAMPS, PIPE, solid } from './fortress
 import { FortressMeshes } from './fortress-look.js';
 import { lamplit } from './searchlight.js';
 import { layFlak } from './gunfire.js';
+import { noteGreat } from './foe-marks.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -172,8 +173,8 @@ export class Fortress {
   wound(e, at, how) {
     const W = this.look.life.wounds?.value; if (!W || !e.fort?.at) return;
     _w.copy(at).applyMatrix4(_wm.copy(this.halves[e.fort.half ?? 0]).invert()); _w2.fromArray(e.fort.at); const far = _w.sub(_w2).length(); if (far > 7) _w.multiplyScalar(7 / far); _w.add(_w2);
-    const size = how === 'rocket' ? 2.6 : 4.4; for (const w of W) if (w.w > 0 && _w.distanceToSquared(w) < 36) { w.w = Math.min(8, w.w + size * 0.35); return; }
-    W[this.wounds++ % W.length].set(_w.x, _w.y, _w.z, size * (0.85 + Math.random() * 0.4));
+    const size = how === 'rocket' ? 2.6 : 4.4; for (const w of W) if (w.w > 0 && _w.distanceToSquared(w) < 36) { w.w = Math.min(8, w.w + size * 0.35); noteGreat(this, W.indexOf(w), w); return; }
+    const i = this.wounds++ % W.length; noteGreat(this, i, W[i].set(_w.x, _w.y, _w.z, size * (0.85 + Math.random() * 0.4)));
   }
   world(at, out, half = at[2] < BREAK ? 0 : 1) { return out.set(at[0], at[1], at[2]).applyMatrix4(this.halves[half]); }
   _ride(e) { this.world(e.fort.at, e.pos, e.fort.half); e.vel.copy(this.vel); e.fwd.copy(this.fwd); e.quat.copy(this.quat); e.dist = e.pos.distanceTo(this.C.player.pos); }
