@@ -45,6 +45,9 @@ export const TOWN_PAINT_2 = /* glsl */`
       alb = mix(alb, vec3(0.080, 0.084, 0.042) * (0.6 + 0.8 * small1), 0.52 * moss); if (hpx < 0.4) alb = mix(alb, vec3(0.24, 0.235, 0.19), 0.45 * smoothstep(0.62, 0.74, textureLod(uNoise, hp / 2.1 + hs * 13.0, log2(hpx * 122.0)).b) * (1.0 - moss) * (1.0 - smoothstep(0.2, 0.4, hpx)));
     }
     alb = mix(alb, rk < 0.5 ? vec3(0.19, 0.185, 0.175) : alb * 1.2, clamp((0.17 - hp.y) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.3 / hw.y) * 0.8);      // (the ridge, bedded in mortar)
+    if (rk > 3.5) {                                          // snow, a foot deep: scoured thin by the wind along the ridge, slid off here and there, a dark edge under it at the eaves
+      float bare = smoothstep(0.60, 0.70, 0.7 * big1 + 0.3 * small1 + 0.07 * smoothstep(1.6, 0.0, hp.y)); alb = mix(vTint.rgb * (0.86 + 0.22 * small1), vec3(0.085, 0.075, 0.068) * (0.7 + 0.6 * run), bare); Ng = normalize(Ng + vec3(big1 - 0.5, 0.0, small1 - 0.5) * 0.35);
+    }
     if (rk < 2.5 && TH(vec2(hs, 3.1)) > 0.55) {              // a window let into the roof
       vec2 q = hp - vec2(1.5 + 3.5 * TH(vec2(hs, 5.7)), 1.7); float in1 = TC(abs(q) - vec2(0.40, 0.58), hw), rim = TC(abs(q) - vec2(0.48, 0.66), hw);
       alb = mix(alb, vec3(0.06), rim); alb = mix(alb, vec3(0.03, 0.036, 0.042), in1); gloss = in1; townGlow = in1 * step(0.7, TH(vec2(hs, 8.3))) * 0.6;

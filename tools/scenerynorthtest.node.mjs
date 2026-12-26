@@ -59,7 +59,7 @@ check(D.idx.length / 3 < 2600 && D.pos.length > 900 && driftAt(0, 0, 40) === 0, 
 const B = builder(); buildNorth(B, (x, z) => heightAt(islands, x, z));
 const level = t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); let lo = 1e9, hi = -1e9; for (let u = -t.along; u <= t.along; u += 30) for (let v = t.mid - t.across; v <= t.mid + t.across; v += 20) { const h = at(t.x + c * v - s * u, t.z + s * v + c * u); lo = Math.min(lo, h); hi = Math.max(hi, h); } return [lo, hi]; };
 for (const t of [TOWN, STATION]) { const [lo, hi] = level(t); check(lo > t.height - 4 && hi < t.height + 5, `${t.name} stands on level ground (${lo.toFixed(1)} to ${hi.toFixed(1)} m)`); }
-check(B.idx.length / 3 < 3600 && northLamps().length < 60, `both together: ${B.idx.length / 3} triangles, ${northLamps().length} lamps`);
+check(B.idx.length / 3 < 3950 && northLamps().length < 60, `both together: ${B.idx.length / 3} triangles, ${northLamps().length} lamps`);
 
 // flown at its walls and its ice, from the middle of the Sound and from the open water
 const ground = (x, z) => heightAt(islands, x, z); let flown = 0, inside = 0, hops = 0;

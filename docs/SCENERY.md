@@ -439,6 +439,7 @@ only changes the light on the meshes instead of building them again.
   A quay's top has a glow of -10 less the way the shore runs, its walls -30: both are painted in `TOWN_WEAR`.
 - `src/town-villages.js`: **a few houses, a jetty and lamps on the islands that have no harbour** (`VILLAGES`: a place, a number, how many houses). `planVillage` finds the way to the water, level spots for the houses and the nearest shore for the jetty from the
   island's own heights. One mesh each, made when somebody comes within 15 km, shaded together with the rocks (`crags` in scenery.js).
+- Candle Bay on Hoarfell (`src/north-built.js`) is made of the same shapes since round 17: `b.own` is its `aHouse`, roof 4 is snow. By each lighthouse stand its keepers' houses and a platform of stone (`light: true` in `VILLAGES`).
 - `src/town.js`: where the towns are, the quay with piers, cranes and tanks (`buildQuay`), the roads, `COUNTRY_GLSL` (the rules for where fields and woods are; `src/trees.js` plants by them) and `TOWN_WEAR` (what time has done to the quays and to
   anything built that has no list of its own; the quay's road, bays and rails are painted there).
 - `src/town-plan.js`: **where everything stands**, from one random number a town: `streetsOf` (seven streets along the hill, seven lanes across, the road out), `planTown` (houses in terraces beside them, yards, walls, sheds, washing, cars, trees,
