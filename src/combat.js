@@ -51,7 +51,7 @@ const MAX_ENEMIES = 16, MAX_MISSILES = 30;      // room for a swarm of drones, a
 const FLOOR = 40;               // flight.js holds the jet this far above the sea or the land
 const FOE_HIT = 8;              // a ship's or a bomber's round within this of the jet has hit it (m)
 const SITE_SEEN = 9000;         // the target picker leaves out ground targets further off than this (m)
-const FAR_JET = 900;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
+const FAR_JET = 750;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
 const MAX_BITS = 64;            // pieces of broken aircraft in the air at once
 const COVER = 3500;             // "Cover me": a friend goes for an enemy jet this close to the player, behind or abeam
 const MAX_FRIENDS = 4;          // friendly aircraft in the sky at once

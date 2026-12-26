@@ -69,7 +69,7 @@ const live = list => list.filter(x => x.alive).length;
   M.heavy.close.getMatrixAt(0, m); s.setFromMatrixScale(m);
   check('drawn at true size: scale one, not e.size', Math.abs(s.x - 1) < 1e-5 && Math.abs(s.y - 1) < 1e-5 && Math.abs(s.z - 1) < 1e-5, s.toArray().map(v => v.toFixed(3)).join(' '));
   check('a mesh with nothing in it is not drawn', M.drone.close.visible === false && M.fighter.close.visible === true && c.shards.mesh.visible === false && c.trails.mesh.visible === false && c.ribbons.mesh.visible === false);
-  check('the far-off change comes at 900 m for a fighter and further for a heavy', c.farAt === 900 && c.farAt * KINDS.heavy.size > 1800);
+  check('the far-off change comes at 750 m for a fighter and further for a heavy', c.farAt === 750 && c.farAt * KINDS.heavy.size > 1500);
   const glows = c.sprites.count;
   F.world.shared.uSunDir.value.set(0.9, 0.1, 0.4).normalize(); F.draw();
   const lights = c.sprites.count - glows;

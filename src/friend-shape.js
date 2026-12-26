@@ -247,7 +247,7 @@ export class FriendMids {
   mesh(f, id, eye) {
     const d = f.pos.distanceTo(eye), K = this.kinds[id];
     if (!K) { if (d < ASK && K !== null && !this.job && id) this._begin(id); return null; }
-    if (!K.mesh || d > MID || !f.alive) return null;
+    if (!K.mesh || d > (f.craft && f.tint?.coat ? 950 : MID) || !f.alive) return null;          // (a named ace shows his colours from further off: there are never more than two)
     this._answer(f, K.mesh.geometry.attributes.aStick, K.mesh.count); this._coat(f.craft ? f.tint : null, K.mesh.geometry.attributes, K.mesh.count); ROUND.value = (this.C.now * 17) % (2 * Math.PI);
     return K.mesh;
   }

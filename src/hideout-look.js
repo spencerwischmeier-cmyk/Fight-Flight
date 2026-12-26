@@ -3,6 +3,7 @@
 // At most five draw calls near by and three from far off.
 import * as THREE from 'three';
 import { withFar, FAR_PARS } from './effects.js';
+import { CLOUD_OVER } from './foe-worn.js';
 import { SHIP, GATE_SWING, MOUTH, buildDock, buildGate, buildNest, buildBridge } from './hideout-shape.js';
 
 export const NEAR = { dock: 2300, bridge: 1700, nest: 1500 }, FAR = 15000;
@@ -13,6 +14,10 @@ export function worksMaterial(far, life, lights, snow = 0) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.05 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
+    // (under the clouds it is as dark as the land it stands on: src/foe-worn.js)
+    sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; if (far?.uFarMap) sh.vertexShader = '#define UNDER_CLOUD\n' + sh.vertexShader;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunTo; varying float vUnder;' + CLOUD_OVER).replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vUnder = cloudOver(vFarWorld.xz, uSunTo);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUnder;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= vUnder; reflectedLight.directSpecular *= vUnder;');
     sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSnowfield = { value: snow };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aTag; uniform float uLife[3]; varying vec2 vTag; varying float vHall; varying vec3 vAt; varying vec3 vFace;')
