@@ -133,7 +133,7 @@ function withVeil(mat, shared) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + VEIL_PARS + MIRROR_PARS)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + VEIL_LIGHT)
-      .replace('#include <dithering_fragment>', VEIL_MAIN + '\n#include <dithering_fragment>');
+      .replace('#include <dithering_fragment>', (mat.userData.near ? '' : VEIL_MAIN) + '\n#include <dithering_fragment>');      // (near: the inside of the cockpit, an arm's length off: no mist can stand in between)
     // three.js takes no notice of a material's own envMapIntensity when the surroundings come from the scene (only of
     // the scene's), so a matt paint, a tyre or the inside of a pipe shone like everything else. `shine` puts it back.
     if (mat.userData.shine) {

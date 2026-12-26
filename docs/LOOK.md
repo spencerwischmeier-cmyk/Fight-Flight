@@ -258,6 +258,8 @@ enemies, friends, the fortress. Ships and sites (0.05) are left as they were.
 
 ## Inside the cockpit (round 10: `src/cockpit-look.js`)
 
+(Since round 18 this is the SEAT bot's, and `docs/SEAT.md` is its guide: where the two differ, that one is right.)
+
 Positions are from the eye in the aircraft's axes; `lightSeat` turns the sun, the sky's up and the camera into them, only
 from the seat. Surfaces are told apart by their vertex colour: under about 0.04 and facing up is the coaming's cloth, 0.04 to
 0.23 is paint (worn, scuffed), above is metal or plastic: keep to that when painting new shapes. The real shadow map

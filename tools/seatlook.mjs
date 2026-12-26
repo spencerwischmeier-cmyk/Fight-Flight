@@ -1,21 +1,20 @@
-// The view from every seat in the real page, in one short run of headless Chrome (round 8): each aircraft's own
-// cockpit at dusk and at noon with the flight display on its plate, how far inside the plate's edges the tapes and
-// the heading sit (and where they sat before the display was fitted to the plate), the strength of the instrument
-// lighting, and the Settings sheet with a controller's Rumble row. The page's frames are stepped by hand.
-// usage: flock -w 300 /tmp/chrome.lock node tools/seatlook.mjs [ids, comma separated] [name] [skies]   -> shots/<name>-<sky>-<id>.jpg, shots/<name>-<sky>.jpg, one line of numbers
+// The view from the seat in the real page, in one short run of headless Chrome: any aircraft, sky, heading and look, each picture as the player has it
+// (flight display and all), on one sheet, with a line of numbers. The page's frames are stepped by hand. (Without a browser, any time: tools/seatlab.mjs.)
+// usage: timeout 280 node tools/seatlook.mjs shots/x.jpg '[{"id":"sj50","sky":"noon","hdg":60,"bank":20,"climb":2,"yaw":-30,"pitch":-15,"wet":1,"damage":70,"high":1800}]' [columns]     W=640 H=300 before it: the size of one picture
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { spawnSync } from 'child_process';
 fs.mkdirSync('shots', { recursive: true });
 const root = path.resolve(import.meta.dirname, '..'), threeDir = path.resolve(import.meta.dirname, '../node_modules/three/build');
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); });
 });
 await new Promise(r => server.listen(0, r));
-const ids = (process.argv[2] || 'sf26,dl9,st44,cj3,tb12,aj8,vg31,fs17,bw52').split(','), name = process.argv[3] ?? 'seat', skies = (process.argv[4] ?? 'dusk,noon').split(','), W = 844, H = 390;
+const [, , sheet = 'shots/seats.jpg', listText = '[{}]', cols = '2'] = process.argv, list = JSON.parse(listText), W = +(process.env.W ?? 640), H = +(process.env.H ?? 300);
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -57,48 +56,28 @@ await page.evaluateOnNewDocument(() => {
     return { gw: Math.round(gw), fs: H._fs, now: m(H._kx, H._ky), was: m(1, 1) };
   };
 });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const t0 = Date.now(), out = {};
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&takeoff=0&q=smooth`, { waitUntil: 'load' });
+const t0 = Date.now(), files = [], since = () => ((Date.now() - t0) / 1000).toFixed(1);
+const lay = () => files.length && spawnSync('montage', [...files, '-tile', cols + 'x', '-geometry', '+2+2', '-quality', '92', sheet]);
+process.on('SIGTERM', () => { lay(); browser.close(); process.exit(1); });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&takeoff=0${process.env.Q ? '&q=' + process.env.Q : ''}`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
-out.loadS = +((Date.now() - t0) / 1000).toFixed(1);
-await page.waitForFunction('window.__game.skiesAsked', { timeout: 30000 }).catch(() => {});
-// the Settings sheet from the title, a phone on its side: as it is, then with a controller's Rumble row (and the sky row and Full screen)
-const fit = () => page.evaluate(() => { const m = document.getElementById('menu'), s = m.querySelector('.sheet').getBoundingClientRect(), seen = e => e.getClientRects().length > 0, box = id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
-  return { h: innerHeight, sheet: [Math.round(s.top), Math.round(s.bottom)], scrolls: m.scrollHeight > m.clientHeight + 1, rows: [...m.querySelectorAll('.col')].map(c => [...c.querySelectorAll('.row')].filter(seen).length), rumble: box('row-rumble'), takeoff: box('row-takeoff'),
-    small: [...m.querySelectorAll('button')].filter(seen).filter(b => { const q = b.getBoundingClientRect(); return q.height < 43.5 || q.width < 43.5; }).length }; });
-await page.evaluate(() => document.getElementById('settings-open').click()); await sleep(250);
-out.settings = await fit();
-await page.evaluate(() => { for (const id of ['row-rumble', 'row-sky', 'fullscreen']) { const e = document.getElementById(id); e.dataset.was = e.hidden ? '1' : ''; e.hidden = false; } }); await sleep(150);
-out.settingsRumble = await fit();
-await page.screenshot({ path: `shots/${name}-settings.jpg`, type: 'jpeg', quality: 85 });
-await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(300);
-out.settingsRumble667 = await fit();
-await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(300);
-await page.evaluate(() => { for (const id of ['row-rumble', 'row-sky', 'fullscreen']) { const e = document.getElementById(id); e.hidden = e.dataset.was === '1'; } document.getElementById('resume').click(); });
-for (const sky of skies) {
-  out[sky] = {};
-  for (const id of ids) {
-    out[sky][id] = await page.evaluate((id, sky) => {
-      const G = window.__game, P = G.progress;
-      if (P && !P.owns('jet', id)) P.record.owned.jets.push(id);
-      P?.select('jet', id);
-      G.begin({ mode: 'free' });
-      G.combat.setEnabled?.(false);
-      const change = G.scenery?.sky !== sky; if (change) G.scenery?.setSky(sky);
-      G.rig.mode = 'cockpit';
-      const C = G.jet.cockpit, v0 = C.screens.map(s => s.tex.version);
-      window.__step(1, 16.7, 1);
-      const first = C.screens.map((s, i) => s.tex.version - v0[i]);       // (1 for every screen this cockpit shows: drawn on the first look)
-      window.__step(change ? 14 : 3, 16.7, 0); window.__step(5, 8, 5);
-      const H = G.hud;
-      return { jet: G.jet.airframe ?? G.jet.airframeId, kx: +H._kx.toFixed(3), ky: +H._ky.toFixed(3), sight: H.sight, lamp: +C.flood.intensity.toFixed(2), first, live: C.live, fit: window.__fitOf() };
-    }, id, sky);
-    await page.screenshot({ path: `shots/${name}-${sky}-${id}.jpg`, type: 'jpeg', quality: 88, clip: { x: 222, y: 30, width: 400, height: 360 } });
-    await page.evaluate(() => { window.__game.end(); window.__step(1, 16.7, 0); });
-  }
+console.log('loaded', since(), 's'); let sky = null;
+for (const [i, s] of list.entries()) {
+  const fresh = s.sky !== sky; sky = s.sky;
+  const said = await page.evaluate(async (s, fresh) => {
+    const G = window.__game, P = G.progress, id = s.id ?? 'sf26', D = Math.PI / 180, F = G.flight;
+    const here = (await import('/src/aircraft/index.js')); await here.wantShape(id);
+    if (P && !P.owns('jet', id)) P.record.owned.jets.push(id);
+    if (fresh) { G.scenery?.setHomeSky?.(s.sky ?? 'noon'); }
+    P?.select('jet', id); G.begin({ mode: 'free' }); G.combat.setEnabled?.(!!s.foes);
+    if (fresh) G.scenery?.setSky(s.sky ?? 'noon');
+    if (G.jet.airframe !== id) G.jet.setAirframe(id);
+    G.jet.paintNow?.(); G.rig.mode = 'cockpit';
+    const lie = () => { F.heading = (s.hdg ?? 0) * D; F.pitch = (s.climb ?? 1) * D; F.bank = (s.bank ?? 0) * D; F._sync?.(); G.rig.q?.copy(F.quat); G.rig.lookYaw = -(s.yaw ?? 0) * D; G.rig.lookPitch = (s.pitch ?? 0) * D; if (s.damage != null) G.combat.player.damage = s.damage; if (s.wet != null && G.scenery) try { G.scenery.wet = s.wet; } catch (e) {} };
+    F.pos.y = s.high ?? 1500; if (s.at) { F.pos.x = s.at[0]; F.pos.z = s.at[1]; } lie(); window.__step(fresh ? 10 : 3, 16.7, 0); for (let k = 0; k < (s.draw ?? 3); k++) { lie(); window.__step(1, 8, 1); }
+    const r = G.renderer.info.render; return JSON.stringify({ id: G.jet.airframe, lamp: +G.jet.cockpit.flood.intensity.toFixed(2), fit: window.__fitOf(), calls: r.calls, tris: r.triangles });
+  }, s, fresh);
+  const f = `/tmp/seatlook-${i}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(since(), s.sky ?? '', said); lay();
+  await page.evaluate(() => { window.__game.end(); window.__step(1, 16.7, 0); });
 }
-out.tookS = +((Date.now() - t0) / 1000).toFixed(1);
-console.log(JSON.stringify(out));
-console.log(`errors: ${errors}`);
-await browser.close(); server.close();
+console.log(`errors: ${errors}`); lay(); await browser.close(); server.close(); process.exit(errors ? 1 : 0);

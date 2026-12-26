@@ -114,10 +114,10 @@ check('a cockpit with pieces missing is put up without a fuss', cockpit.sight ==
     const v0 = cockpit.screens.map(s => s.tex.version);
     cockpit.update(flight, combat);
     const dv = cockpit.screens.map((s, i) => s.tex.version - v0[i]);
-    if (!dv.every((d, i) => d === (cockpit.live[i] ? 1 : 0))) late.push(`${id} ${dv.join('')} of ${cockpit.live.map(Number).join('')}`);
+    if (!dv.every((d, i) => d === (cockpit.live[i] && i !== 1 ? 1 : 0)) || Math.abs(cockpit.look.uTilt.value.y - Math.sin(flight.bank)) > 1e-6) late.push(`${id} ${dv.join('')} of ${cockpit.live.map(Number).join('')}`);
     cockpit.update(flight, combat);
   }
-  check('all the screens a cockpit shows are drawn on the first look after it goes up, in all nine', late.length === 0, late.join('; '));
+  check('all the screens a cockpit shows are drawn on the first look after it goes up, and the horizon, which is never sent, is told how the aircraft lies', late.length === 0, late.join('; '));
   // (round 10) the pictures sent to the chip over twenty seconds: straight, a hard turn, a hard roll, straight again
   {
     const { Flight } = await import('../src/flight.js'), f = new Flight({ pitch: 0 }), sent = () => cockpit.screens.reduce((a, s) => a + s.tex.version, 0), inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0 };

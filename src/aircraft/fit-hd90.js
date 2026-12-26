@@ -10,7 +10,7 @@ export default {
     fold: { nose: [0.26, 180, 0, 98], main: [0.4, 180, 0, 88] } },
   // the newest of them all: one sheet of glass, hardly any coaming under the two low panes, a side stick
   cockpit: { age: 'glass', tint: [0.052, 0.05, 0.05], pz: 0.76, over: 0.02, lip: 14, sill: 0.09, stick: 'side', oneScreen: true,
-    screens: { radar: [-0.28, -0.1, 0.02, 0.19], attitude: [-0.1, 0.1, 0.02, 0.19], status: [0.1, 0.28, 0.02, 0.19] },
+    screens: { radar: [-0.225, -0.078, 0.02, 0.172], attitude: [-0.078, 0.078, 0.02, 0.172], status: [0.078, 0.225, 0.02, 0.172] },      // (round 18: any wider and its outer quarters stood behind the side panels)
     dials: [['compass', 0, 0.29, 0.028]], glass: [13, -8, 11, 0.007] },
   hook: { z: 7.05, len: 1.8 },
   tank: null,

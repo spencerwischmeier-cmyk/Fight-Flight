@@ -235,7 +235,7 @@ frame of the last five seconds, and `game.perf.top` holds the five longest frame
 
 ## Round 6: each aircraft's own cockpit, recorded engines, friends, skies ahead
 
-**The view from the seat** (`src/cockpit.js`). On the news `'airframe'` main.js calls `jet.cockpit.fit(id, eye)`, which asks
+(Round 18: `docs/SEAT.md` is the guide to the cockpits now.) **The view from the seat** (`src/cockpit.js`). On the news `'airframe'` main.js calls `jet.cockpit.fit(id, eye)`, which asks
 `cockpitFor(id)` (`src/aircraft/index.js`; the contract is "The view from the seat" in `docs/AIRCRAFT.md`) and hands the
 answer to `setSeat(seat, eye)`:
 - `null`: the first jet's inside, carried to this eye, as before (`cockpit.first` holds those meshes; they are hidden otherwise).
@@ -344,7 +344,7 @@ gone). The play test's halves were not put on a stepped clock.
   each of the nine, how many px inside the plate's edges the boxes sit, now and as they were.
 - **All three screens are drawn on the first look after `setSeat`** (`Cockpit.fresh`), whatever their turn.
 - **Instrument lighting.** `Cockpit.light()` turns the one floodlight under the hood up as the sky dims: `FLOOD_DAY`
-  0.55 while the horizon's light is over 0.5 (noon, overcast), `FLOOD_DARK` 2.1 under 0.3 (dusk, dawn, night).
+  0.55 while the horizon's light is over 0.5 (noon, overcast), `FLOOD_DARK` 1.5 under 0.3 (dusk, dawn, night).
   It still reaches 1.15 m and no further. No new light, no new pass.
 - **A lever's grip** takes its size from the data: `gripSize(kind, length, grip)`; an aircraft may give `grip`
   (half its width, metres) with `stick` or `throttle`, else the lever's own length decides.
