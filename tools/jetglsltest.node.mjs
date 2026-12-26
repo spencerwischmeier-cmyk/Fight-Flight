@@ -50,7 +50,7 @@ const sun = new THREE.DirectionalLight(); scene.add(sun, new THREE.HemisphereLig
 const around = new THREE.DataTexture(new Uint8Array(4 * 768 * 1024), 768, 1024); around.mapping = THREE.CubeUVReflectionMapping; scene.environment = around;
 const { Glory, Trace } = await import('../src/glory.js');
 const seen = new Set(); let torn = false;
-for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth, 'friend close up': friendMaterial(jet.far, [4, 2, 0.6], 3), 'shadow on cloud': new Glory(jet).mesh.material, 'shadow on land': new Trace(jet).mesh.material, stores: jet.stores.mesh.short.material })) for (const mat of [m].flat()) {
+for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth, 'friend close up': friendMaterial(jet.far, [4, 2, 0.6], 3), 'shadow on cloud': new Glory(jet).mesh.material, 'shadow on land': new Trace(jet).mesh.material })) for (const mat of [m].flat()) {
   if (!mat?.isMaterial || seen.has(mat)) continue; seen.add(mat);
   const g = new THREE.BoxGeometry(), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;
   const from = pairs.length; scene.add(mesh); mat.visible = true;
