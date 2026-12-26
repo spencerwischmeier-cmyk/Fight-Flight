@@ -112,14 +112,32 @@ export function* steps({ far = false } = {}) {
     fus, NOSE_Z, TAIL_Z, WING: wing, wingFull: [[1.0, LE(1.0)], [CRANK_X, LE(CRANK_X)], [5.14, LE(5.14)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.75, TE(3.75)], [2.72, TE(2.72)], [1.66, TE(1.66)], [1.0, TE(1.0)]],
     STAB: null, TAIL, tailFull: [[FIN.le0 - 0.1, -0.1], ...TAIL, [FIN.te0, -0.1]], finMark: { x: 6.1, y: 1.3, sx: 5.85, sy: 0.55, rx: 6.6, ry: 1.95 },
     soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.9, z: 4.1, tx: 3.9, tz: 4.2 }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10),
-    finish: 'smooth', radome: -7.75,
+    // A racer's coat: thin, flush, and polished where the air wears it: one bright line from the nose's edge out along the wing and up the fins
+    finish: 'smooth', radome: -7.8,
+    zones: [
+      { kind: 'steel', on: 'both', pts: [...EDGE.map(z => [fus(z).w + 0.04, z]), ...EDGE.slice().reverse().map(z => [fus(z).w - 0.045, z])] },
+      { kind: 'steel', on: 'both', pts: [[1.45, LE(1.45) - 0.05], [CRANK_X, LE(CRANK_X) - 0.05], [5.14, LE(5.14) - 0.05], [TIP_X, LE(TIP_X)], [TIP_X - 0.02, LE(TIP_X) + 0.1], [5.1, LE(5.1) + 0.12], [CRANK_X - 0.02, LE(CRANK_X) + 0.14], [1.45, LE(1.45) + 0.2]] },
+      { kind: 'steel', on: 'fin', pts: [[FIN.le0 - 0.05, 0], [FIN.le1 - 0.05, FIN_H], [FIN.le1 + 0.13, FIN_H], [FIN.le0 + 0.14, 0]] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.33, 6.62], [-0.99, 6.3], [-0.66, 6.62], [-0.33, 6.3], [0, 6.62], [0.33, 6.3], [0.66, 6.62], [0.99, 6.3], [1.33, 6.62], [1.33, 8.4], [-1.33, 8.4]], from: [0, 8.3] },
+      { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -7.78], [0.12, -7.78], [0.46, -6.5], [0.5, -5.9], [-0.5, -5.9], [-0.46, -6.5]] },          // (matt black round the windscreen's foot, against glare)
+      { kind: 'walk', on: 'top', pts: [[1.42, -0.7], [1.68, -0.4], [1.68, 2.7], [1.42, 2.7]] },
+      { kind: 'soot', on: 'top', mirror: false, pts: [[-1.12, GUN.z - 0.1], [-0.88, GUN.z - 0.1], [-0.8, GUN.z + 1.5], [-1.2, GUN.z + 1.5]], from: [-1.0, GUN.z] },
+    ],
+    vents: [[0.68, 5.3, 'top', 0.3], [-0.68, 5.3, 'top', 0.3], [0.4, -1.1, 'top', 0.12], [-0.4, -1.1, 'top', 0.12], [0.62, 6.55, 'bottom', 0.2], [-0.62, 6.55, 'bottom', 0.2]],
     more: [
       ...[TAILFLAP, FLAP, AILERON].map(h => ({ pts: [[h.a, h.za], [h.b, h.zb]], mirror: true })), ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),
+      { pts: [[CRANK_X + 0.13, LE(CRANK_X + 0.13)], [CRANK_X + 0.13, TE(CRANK_X + 0.13)]], mirror: true },              // where the outer panel bolts on
       { pts: [[-BRAKE.x, BRAKE.z0], [BRAKE.x, BRAKE.z0], [BRAKE.x, BRAKE.z1], [-BRAKE.x, BRAKE.z1]], closed: true },
+      { pts: [[0.3, 3.35], [0.98, 3.35], [0.98, 6.2], [0.3, 6.2]], closed: true, mirror: true },                        // the engines' doors
+      { pts: [[1.9, 0.6], [2.6, 1.6], [2.6, 4.4], [1.9, 4.6]], closed: true, mirror: true },                            // the tank in the wing
+      { pts: [[0.5, -7.0], [0.72, -6.3], [0.62, -5.6], [0.5, -5.6]], closed: true, mirror: true },                      // the electronics beside the seat
+      { pts: [[0.55, -2.6], [1.15, -2.3], [1.15, -0.6], [0.55, -0.6]], closed: true, mirror: true },                    // the panel over the duct
+      { pts: [[-1.5, -2.45], [1.5, -2.45]] }, { pts: [[-1.72, 3.0], [1.72, 3.0]] },                                    // where the body's lengths are joined
     ],
   };
   return out;
 }
 const RAIL = { x: 3.5, z0: 2.35, z1: 5.2, drop: 0.24 }, BRAKE = { x: 0.36, z0: 0.9, z1: 2.7 }, BAY = { x0: -0.62, x1: 0.62, z0: -1.75, z1: 2.95, deep: 0.72 }, GUN = { x: 1.0, z: -3.3 };
+const EDGE = [-8.9, -8.4, -7.8, -7, -6.2, -5.4, -4.6, -3.8, -3, -2.4];          // (the body's own sharp edge, for the painter)
 // (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
 export const build = K.whole(steps);

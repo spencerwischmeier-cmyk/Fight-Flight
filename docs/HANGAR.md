@@ -86,7 +86,7 @@ Tests, all plain Node unless they say Chrome:
 | `gw34` | Riptide, carrier | a landing on the carrier | giving the least away | 0.95 | 1.02 | 1 | 1.14 | 60 | |
 | `bx27` | Halyard, box wing | 10 landings | keeping speed in a turn | 0.94 | 1.12 | 0.88 | 0.95 | 64 | grip 1.34 |
 | `pa60` | Nettle, propfan | the submarine | flying slowly | 0.74 | 1.1 | 0.94 | 1.22 | 64 | gun 1.3, specials 1.4 |
-| `sj50` | Slipjib, oblique wing | gold on a proving flight | fast and slow | 1.12 | 0.98 | 0.92 | 0.82 | 48 | |
+| `sj50` | Slipjib, record-breaking fighter | gold on a proving flight | fast and slow | 1.12 | 0.98 | 0.92 | 0.82 | 48 | |
 | `sv21` | Foxglove, quiet | Hard Frost | being hard to see | 0.94 | 1.05 | 1 | 0.86 | 44 | quiet 1.4 |
 | `qm88` | Palisade, heavy | the campaign | armour with a load | 0.98 | 0.78 | 0.7 | 1.42 | 92 | four engines |
 | `hd90` | Stormglass, dart | all six rivals | speed | 1.34 | 0.76 | 0.8 | 0.8 | 40 | |

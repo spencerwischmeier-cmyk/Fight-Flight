@@ -135,7 +135,7 @@ sea would throw light up at it.
 ## The second ten (round 15)
 
 `lb09` Sundew (tiny), `nf12` Lantern (two nacelles on the wing), `cd33` Larkspur (canard delta), `gw34` Riptide (inverted gull), `bx27`
-Halyard (two pairs of wings joined at the tips), `pa60` Nettle (two rings of blades), `sj50` Slipjib (one askew wing), `sv21` Foxglove
+Halyard (two pairs of wings joined at the tips), `pa60` Nettle (two rings of blades), `sj50` Slipjib (a cranked arrow, new in round 16: its body and the mouths that are the body are `sj50-body.js`), `sv21` Foxglove
 (breathes through its back), `qm88` Palisade (four engines), `hd90` Stormglass (hypersonic dart). Each is won by a medal (`prize`).
 
 **Three files an aircraft, and no shared line touched**: `src/airframe-<id>.js` (numbers, medal), `src/aircraft/<id>.js` (the shape) and
@@ -153,7 +153,7 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | materials `blade`, `blur` | `src/aircraft/rings.js`: the blades fade as they go faster and a see-through ring comes instead; `bladeRing(...)` makes both | pa60 |
 | `anchors.flameless`, `anchors.slots` | no fire behind it; the hot air shakes beside `slots` ([x, y, z, which way]) | pa60 |
 | `anchors.flameWide`, `flameFlat` | a number, or one a flame: how wide (1 is 0.66 m in radius), how tall against that | qm88, hd90, sv21 |
-| `sweepAt: [from, to]` beside `anchors` | metres a second at which `sweep` is 0 and 1; without it the swing wing's rule (45 to 80 per cent of its top speed) | sj50, hd90 |
+| `sweepAt: [from, to]` beside `anchors` | metres a second at which `sweep` is 0 and 1; without it the swing wing's rule (45 to 80 per cent of its top speed) | hd90 |
 | `anchors.mist: [{ wing, y, rise, on }]` | the wings a hard pull's mist lies on, one a pair: outline from above, height at the root, climb a metre outward, the mover it rides | bx27, gw34, sj50 |
 | `anchors.stores: ['short', ...]` | what hangs on each rail | lb09 |
 | `paint.k` | painted k times its size on the sheet, all else in metres (`src/aircraft/sheet.js`) | lb09 |
