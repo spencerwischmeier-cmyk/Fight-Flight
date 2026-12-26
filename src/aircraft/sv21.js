@@ -159,7 +159,7 @@ const seam = (x0, x1, z, wide = 0.3, aft = -1) => { const n = Math.max(2, Math.r
 const hatch = (x0, x1, z0, z1, wide = 0.3) => ({ pts: [...seam(x0, x1, z0, wide, -1), ...seam(x0, x1, z1, wide, 1).reverse()], closed: true });
 // a strip along a line of the wing, from `a` to `b` metres behind it
 const along = (line, x0, x1, a, b) => [[x0, line(x0) + a], [x1, line(x1) + a], [x1, line(x1) + b], [x0, line(x0) + b]];
-const chine = (z0, z1, a, b) => { const n = 7, at = (i, d) => { const z = lerp(z0, z1, i / n); return [Math.max(0.01, BODY.fus(z).w - d), z]; }; return [...Array.from({ length: n + 1 }, (_, i) => at(i, a)), ...Array.from({ length: n + 1 }, (_, i) => at(n - i, b))]; };
+const chine = (z0, z1, a, b) => { const n = 7, at = (i, d) => { const z = lerp(z0, z1 - d * 2 * SWEEP, i / n); return [Math.max(0.01, BODY.fus(z).w - d), z]; }; return [...Array.from({ length: n + 1 }, (_, i) => at(i, a)), ...Array.from({ length: n + 1 }, (_, i) => at(n - i, b))]; };
 const DECK_X = z => Math.min(0.63, BODY.fus(z).w * 0.93 - 0.05);
 
 export function* steps({ far = false } = {}) {
@@ -224,7 +224,7 @@ export function* steps({ far = false } = {}) {
     dark.push(diamond({ x: 0, z: -6.15, half: 0.235, sweep: SWEEP, y: BODY.bottomY, up: -1, lift: 0.004, uv: K.DARK_UV }));
     skin.push(diamond({ x: 0, z: -6.15, half: 0.2, sweep: SWEEP, y: BODY.bottomY, up: -1, lift: 0.009, uv: () => [0.915, 0.975] }));
     // the slot of the gun's shutter, on the right edge
-    dark.push(diamond({ x: 0.72, z: -5.75, half: 0.055, sweep: 3.2, y: BODY.topY, uv: K.DARK_UV }));
+    dark.push(diamond({ x: 0.70, z: -5.62, half: 0.034, sweep: 3.6, y: BODY.topY, uv: K.DARK_UV }));
     yield;
   }
   if (!far) { skin.push(can.fairing); out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights); }
