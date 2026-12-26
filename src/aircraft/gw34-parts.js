@@ -1,0 +1,130 @@
+// What only the GW-34 Riptide has (src/aircraft/gw34.js): its mouth, the joint its outer wings fold at, and the strong
+// fittings a deck asks for. Pieces come back ready for `skin` (painted from the sheet) and `dark`.
+import * as THREE from 'three';
+import * as K from '../airframe-kit.js';
+import * as F from './foes-kit.js';
+
+const { DEG, lerp, clamp } = K;
+// (flat patches in the corner of the paint sheet: bare metal, primer, red)
+export const METAL = [0.855, 0.975], PALE = [0.795, 0.975], RED = [0.735, 0.975];
+
+// ---- the mouth: one wide crescent wrapped under the chin, its corners turned up. The kit's intakes are straight rings;
+// this one is bent: every point goes up by `smile` x (its share of the half-width) squared. Its trunk IS the belly: from the
+// lip back to `melt` every point of the ring slides along its own line from the body's middle until it lies in the body's skin.
+//   rows   [z, grow, slant] from the back of the trunk forward, round the lip and a little way inside (as K.intake's `outer`)
+//   duct   the same, on inside, in the dark
+export function mouth({ body, y, half, smile, square = 0.62, rake = 0.55, rows, duct, uv, n = 40, probe = 5, melt = [-3.7, -0.3] }) {
+  const [hx, hy] = half, cy = -0.55;
+  const inBody = (x, py, z) => Math.abs(x) < body.sec(z).w && py > body.bottomY(z, x) && py < body.topY(z, x);
+  const skinFrom = (x, py, z) => {          // the body's skin on the line from its middle through this point
+    const l = Math.hypot(x, py - cy) || 1, dx = x / l, dy = (py - cy) / l; let a = 0.1, b = 2.6;
+    for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (inBody(dx * m, cy + dy * m, z)) a = m; else b = m; }
+    return [dx * a, cy + dy * a, a / l];
+  };
+  const at = (a, [z, g, slant], inside) => {
+    const ca = Math.cos(a), sa = Math.sin(a), ex = Math.sign(ca) * Math.abs(ca) ** square, ey = Math.sign(sa) * Math.abs(sa) ** square;
+    let x = ex * hx * g, py = y + ey * hy * g + smile * (x / hx) ** 2; const zz = z + slant * (1 - ey) * hy * rake;
+    if (inside) return [x, Math.min(py, body.bottomY(zz, x) - 0.015), zz];
+    const t = F.ramp(melt[0], melt[1], zz);
+    if (t) { const s = skinFrom(x, py, zz), k = Math.min(1, (1 - 0.014 / Math.hypot(s[0], s[1] - cy))); x = lerp(x, s[0] * k, t); py = lerp(py, cy + (s[1] - cy) * k, t); }
+    return [x, py, zz];
+  };
+  const ring = (k, inside = false) => Array.from({ length: n + 1 }, (_, c) => at(2 * Math.PI * c / n, k, inside));
+  const zm = (rows[0][0] + rows[rows.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2;
+  return {
+    skin: [K.surface(rows.map(k => ring(k)), (px, py, pz) => uv(px, pz), null, [0, y + smile * 0.3, zm], false, probe)],
+    dark: [K.surface(duct.map(k => ring(k, true)), K.DARK_UV, null, [0, y - hy * 0.3, zd], true)],
+  };
+}
+// The plate that keeps the slow air along the belly out of it: a thin sheet `gap` off the skin whose two ends come down onto it,
+// from `ahead` of the lip (z) back into the mouth, the dark slot behind it, and its row of bleed holes. `wide`: half its width.
+export function diverter({ body, z, wide, gap = 0.06, ahead = 0.2, back = 0.5, uv, n = 14 }) {
+  const put = (dz, k, off) => { const x = k * wide, zz = z + dz + (dz < 0 ? 0.1 * k * k : 0), a = -Math.acos(clamp(x / body.fus(zz).w, -1, 1)), m = K.bodyNormal(body, zz, a, false); return [x + m[0] * off, body.bottomY(zz, x) + m[1] * off, zz + m[2] * off]; };
+  const ks = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / n - 0.5) * Math.PI)), high = k => gap * Math.sqrt(Math.max(0, 1 - k ** 6));
+  const sheet = (zs, extra) => zs.map(dz => ks.map(k => put(dz, k, high(k) + extra))), paint = (px, py, pz) => uv(px, pz);
+  const outer = sheet([-ahead, 0, back], 0.012), inner = sheet([-ahead, 0, back], -0.004), holes = [];
+  for (let i = -6; i <= 6; i++) { const k = i / 8, q = [[-0.13, -0.012], [-0.13, 0.012], [-0.1, -0.012], [-0.1, 0.012]].map(([dz, d]) => put(dz, k + d, high(k) + 0.0145)); holes.push(K.surface([[q[0], q[1]], [q[2], q[3]]], K.DARK_UV, [0, -1, 0])); }
+  return {
+    skin: [K.surface(outer, paint, [0, -1, 0]), K.surface(inner, K.DARK_UV, [0, 1, 0]), K.surface([outer[0], inner[0]], paint, [0, 0, -1])],
+    dark: [K.surface([-ahead * 0.5, back].map(dz => ks.map(k => put(dz, k * 0.96, 0.006))), K.DARK_UV, [0, -1, 0]), ...holes],
+  };
+}
+
+// a plain cylinder between two points in one flat paint
+const pin = (p, q, r, paint, n = 8) => K.flat(K.rod(p, q, r, n), ...paint);
+const onTop = (st, c) => { const p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; };
+const under = (st, c) => { const p = K.mix3(st.le, st.te, c); return [p[0], p[1] - K.halfThick(st, c), p[2]]; };
+
+// ---- the joint an outer wing folds at. The two halves stop a hand's width apart: between them dark, and across it, above, the
+// hinge's knuckles on a long pin, below, the locking lugs; a red flag stands up beside each lock while it is not home (flush: a red tab).
+//   inner, outer    the stations of the two wing ends that face each other; tilt: how the wing climbs there
+export function foldJoint({ sign, inner, outer, tilt = 11 * DEG }) {
+  const skin = [], dark = [], cs = [0.2, 0.36, 0.52, 0.68], mid = (p, q, t = 0.5) => K.mix3(p, q, t);
+  // the dark inside of the gap: a wall a little lower than both skins, from the front to the back
+  const wall = [0.03, 0.12, 0.25, 0.4, 0.6, 0.8, 0.96].map(c => [onTop(inner, c), under(inner, c)]).map(([u, d]) => { const x = (inner.le[0] + outer.le[0]) / 2; return [[x, u[1] - 0.012, u[2]], [x, d[1] + 0.012, d[2]]]; });
+  const half = Math.abs(outer.le[0] - inner.le[0]) / 2 + 0.004;
+  for (const e of [0, 1]) {
+    const face = e ? -1 : 1, line = wall.map(w => w[e]);
+    dark.push(K.surface([line.map(p => [p[0] - half, p[1], p[2]]), line.map(p => [p[0] + half, p[1], p[2]])], K.DARK_UV, [0, face, 0]));
+  }
+  cs.forEach((c, i) => {
+    // the hinge above: three knuckles in a row on their pin, half sunk into the skins
+    const u = mid(onTop(inner, c), onTop(outer, c)), d = mid(under(inner, c), under(outer, c)), y = u[1] - 0.006, L = 0.15;
+    for (const [k, w, r] of [[-1, 0.09, 0.03], [0, 0.1, 0.036], [1, 0.09, 0.03]]) skin.push(pin([u[0], y, u[2] + k * L * 0.66 - w / 2], [u[0], y + 1e-4, u[2] + k * L * 0.66 + w / 2], r, k ? METAL : PALE, 6));
+    for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.11, 0.022, 0.2); g.rotateZ(sign * tilt); g.translate(u[0] + s * 0.085, y + 0.007 + s * sign * 0.085 * Math.tan(tilt), u[2]); skin.push(F.painted(g, F.up)); }
+    // the lock below: a square lug across the gap with its bolt
+    const g = new THREE.BoxGeometry(0.2, 0.04, 0.1); g.rotateZ(sign * tilt); g.translate(d[0], d[1] + 0.004, d[2]); skin.push(K.flat(g, ...METAL));
+    if (i % 2) return;
+    // the red tab that says whether it is locked, lying in its slot on the inner side
+    const at = onTop(inner, c + 0.07), t = new THREE.BoxGeometry(0.13, 0.014, 0.045); t.rotateZ(sign * tilt); t.translate(at[0] - sign * 0.12, at[1] + 0.005 - 0.12 * Math.tan(tilt), at[2]); skin.push(K.flat(t, ...RED));
+  });
+  return { skin, dark };
+}
+
+// ---- a row of small round-headed bolts along a line of points (strength made visible: they catch the light one by one)
+export function bolts(points, normal, r = 0.013) {
+  const out = [];
+  for (const p of points) { const g = new THREE.ConeGeometry(r, r * 0.7, 5, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...normal))); g.translate(p[0] + normal[0] * r * 0.3, p[1] + normal[1] * r * 0.3, p[2] + normal[2] * r * 0.3); out.push(K.flat(g, ...METAL)); }
+  return out;
+}
+
+// ---- the cone's flutes: the pipe's outer shell pressed into shallow waves, `count` round it, from nothing at the ring to
+// `deep` at the lip. Works on the finished pieces in place.
+export function flute(pieces, { x, y, z0, z1, count, deep }) {
+  for (const g of pieces) {
+    const P = g.attributes.position, was = g.attributes.normal.array.slice(); let hit = false;
+    for (let i = 0; i < P.count; i++) {
+      const dx = P.getX(i) - x, dy = P.getY(i) - y, t = clamp((P.getZ(i) - z0) / (z1 - z0), 0, 1); if (!t) continue;
+      const k = 1 - deep * t * (0.5 + 0.5 * Math.cos(Math.atan2(dy, dx) * count)) / Math.max(0.1, Math.hypot(dx, dy)); P.setXY(i, x + dx * k, y + dy * k); hit = true;
+    }
+    if (!hit) continue;
+    g.computeVertexNormals(); const N = g.attributes.normal.array; let dot = 0; for (let i = 0; i < N.length; i++) dot += N[i] * was[i];
+    if (dot < 0) for (let i = 0; i < N.length; i++) N[i] = -N[i];
+  }
+  return pieces;
+}
+
+// ---- a spar strap: a doubler of thick plate lying along a wing's upper skin from span s0 to s1 between the chord shares c0 and
+// c1, bevelled all round, with a row of bolts down each edge
+export function strap({ at, s0, s1, bend = null, c0, c1, high = 0.011, every = 0.28 }) {
+  const e = 0.03, ss = [s0, s0 + e, ...(bend ? [bend - 0.06, bend, bend + 0.06] : []), s1 - e, s1], S = ss.length - 1;
+  const on = (s, c, h) => { const st = at(s), p = onTop(st, c); return [p[0], p[1] + h, p[2]]; };
+  const rows = ss.map((s, i) => { const k = 0.02 / K.chordOf(at(s)); return [[c0, -0.004], [c0 + k, high], [c1 - k, high], [c1, -0.004]].map(([c, h]) => on(s, c, i && i < S ? h : -0.004)); });
+  const n = Math.round((s1 - s0) / every), pts = [];
+  for (let i = 0; i <= n; i++) { const s = lerp(s0 + 0.06, s1 - 0.06, i / n), k = 0.045 / K.chordOf(at(s)); pts.push(on(s, c0 + k, high), on(s, c1 - k, high)); }
+  return [K.surface(rows, F.up, [0, 1, 0]), ...bolts(pts, [0, 1, 0])];
+}
+
+// ---- a dark patch let into a body's skin between z0..z1 and the section angles a0..a1 (degrees: 0 the right flank, 90 the top):
+// a kick-in step, a vent, a drain
+export const patch = (body, z0, z1, a0, a1) => K.surface([z0, z1].map(z => [0, 0.5, 1].map(t => {
+  const a = lerp(a0, a1, t) * DEG, x = body.fus(z).w * Math.cos(a), y = Math.sin(a) >= 0 ? body.topY(z, x) : body.bottomY(z, x), n = K.bodyNormal(body, z, a);
+  return [x + n[0] * 0.006, y + n[1] * 0.006, z + n[2] * 0.006];
+})), K.DARK_UV, K.bodyNormal(body, (z0 + z1) / 2, (a0 + a1) / 2 * DEG));
+
+// ---- a tie-down ring hanging in its bracket under the skin at p
+export function ring(p) {
+  const t = new THREE.TorusGeometry(0.05, 0.011, 4, 8); t.rotateY(Math.PI / 2); t.translate(p[0], p[1] - 0.045, p[2]);
+  const g = new THREE.BoxGeometry(0.05, 0.05, 0.09); g.translate(p[0], p[1] + 0.005, p[2]);
+  return [K.flat(t, ...METAL), K.flat(g, ...PALE)];
+}
