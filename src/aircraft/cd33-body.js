@@ -1,0 +1,108 @@
+// The CD-33 Larkspur's body pieces that the kit has no maker for (round 15): the trunk whose skin runs from the intake's lip
+// into the body without a seam, the square back end that closes to a round one, and what is round the foreplane's pivot.
+import * as K from '../airframe-kit.js';
+
+const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
+const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+
+// How far out the body's side stands at height y.
+export function sideX(body, z, y) {
+  const f = body.fus(z), up = y >= f.yc; let a = 0, b = f.w;
+  for (let i = 0; i < 22; i++) { const m = (a + b) / 2, h = up ? body.topY(z, m) - y : y - body.bottomY(z, m); if (h > 0) a = m; else b = m; }
+  return (a + b) / 2;
+}
+
+// One intake: an upright letterbox standing off the body's side, `mouth` { x, y, w, h, r } its middle, half-sizes and corner
+// radius, `z` its foremost corner (above, next to the body), raked back downward and outward. Its outer skin begins as that
+// box and has become the body's own section at `to`: there is no scoop on a body, the trunk is the body.
+export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = false }) {
+  const n = far ? 8 : K.GRADE.plain ? 18 : 30;
+  // round the box from its upper inner corner over the top, down the outside and back under it (u 0 to 1)
+  const box = (u, k) => {
+    const w = M.w * k, h = M.h * k, r = Math.min(M.r, w * 0.9), top = 2 * w - r, arc = r * Math.PI / 2, side = 2 * h - 2 * r, L = 2 * top + 2 * arc + side;
+    let s = u * L;
+    if (s <= top) return [M.x - w + s, M.y + h];
+    if ((s -= top) <= arc) { const a = s / r; return [M.x + w - r + Math.sin(a) * r, M.y + h - r + Math.cos(a) * r]; }
+    if ((s -= arc) <= side) return [M.x + w, M.y + h - r - s];
+    if ((s -= side) <= arc) { const a = s / r; return [M.x + w - r + Math.cos(a) * r, M.y - h + r - Math.sin(a) * r]; }
+    return [M.x + w - r - (s - arc), M.y - h];
+  };
+  const slant = (x, y) => (x - (M.x - M.w)) * rake[0] + (M.y + M.h - y) * rake[1];
+  const skinRow = (k, dz) => Array.from({ length: n + 1 }, (_, i) => { const [x, y] = box(i / n, k); return [x, y, z + dz + slant(x, y)]; });
+  // the way round the body's own section that belongs to each point of the box: from the shoulder down the side to under the belly
+  const angle = u => lerp(66, -72, u) * DEG;
+  const on = (zz, a) => { const x = body.fus(zz).w * Math.cos(a); return [x, a >= 0 ? body.topY(zz, x) : body.bottomY(zz, x)]; };
+  const steps = far ? [0.5, 1] : [0.05, 0.13, 0.23, 0.34, 0.46, 0.58, 0.7, 0.82, 0.92, 1], back = steps.map(t => Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n, [bx, by] = box(u, 1), zz = lerp(z + slant(bx, by), to, t), [px, py] = on(to, angle(u)), e = smooth(t * (1 + 0.25 * (1 - u)));          // (the top joins the shoulder first: the foreplane turns beside it)
+    const lift = 0.006 * (1 - t);
+    return [lerp(bx, px, e) + lift, lerp(by, py, e), zz];
+  }));
+  const rows = [skinRow(0.93, 0.34), skinRow(0.94, 0.12), skinRow(0.955, 0.025), skinRow(0.975, 0), skinRow(0.99, 0.008), skinRow(1, 0.03), ...back];
+  // (both edges run on into the body, so that no crack shows along them)
+  const flip = p => [sign * p[0], p[1], p[2]];
+  // (at the lip roof and floor stop at the splitter plate; a hand further back they reach the body: that step is the wedge which turns the slow air aside)
+  const inward = rows.map((row, r) => {
+    const first = row[0], last = row[n]; if (r < 7) return [first, ...row, last, last].map(flip);
+    const reach = (p, dy) => { const q = p[1] + dy; return [Math.min(p[0] - 0.03, sideX(body, p[2], q) - 0.03), q, p[2]]; };
+    return [reach(first, -0.03), ...row, [last[0] - 0.05, last[1] + 0.004, last[2]], reach(last, 0.05)].map(flip);
+  });
+  const mid = [sign * (M.x - M.w), M.y, (z + to) / 2];
+  const uv = (x, y, zz) => (y > M.y ? uvTop : uvBottom)(x, zz), skin = K.surface((far ? inward.slice(3) : inward).reverse(), uv, null, mid, false, back.length);
+  // where it has become the body it looks the way the body looks
+  { const N = skin.attributes.normal, cols = n + 4; for (let c = 0; c < cols; c++) for (const [q, w] of [[1, 1], [2, 0.6], [3, 0.25]]) { const i = (q - 1) * cols + c, m = K.bodyNormal(body, lerp(to, z, (q - 1) * 0.1), angle(clamp((c - 1) / n, 0, 1))); const x = lerp(N.getX(i), sign * m[0], w), y = lerp(N.getY(i), m[1], w), zz = lerp(N.getZ(i), m[2], w), l = Math.hypot(x, y, zz) || 1; N.setXYZ(i, x / l, y / l, zz / l); } }
+  // inside: a dark duct that bends inward to the engine and ends out of sight
+  const m = far ? 6 : 20, ring = (dz, k, dx = 0) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m, p = q => Math.sign(q) * Math.abs(q) ** 0.3, x = M.x + p(Math.cos(a)) * M.w * k, y = M.y + p(Math.sin(a)) * M.h * k; return [sign * (x - dx), y, z + dz + slant(x, y) * (dz < 0.6 ? 1 : 0.4)]; });
+  const duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [ring(0.33, 0.93), ring(0.55, 0.9), ring(0.75, 0.8), ring(0.9, 0.62), ring(0.92, 0.02)], DARK_UV, null, [sign * M.x, M.y, z + 0.8], true);
+  if (far) return { skin: [skin], dark: [duct] };
+  // the plate that keeps the slow air off the mouth: it stands a hand's width off the body and reaches out ahead of the lip
+  const px = M.x - M.w, t = 0.012, hi = M.y + M.h, lo = M.y - M.h, ahead = 0.23, edge = (y, dz) => z + slant(px, y) + dz;
+  const face = (x, dz0, dz1) => [0, 0.06, 0.5, 0.94, 1].map((v, i) => { const y = lerp(lo + 0.01, hi - 0.01, v), cut = i === 0 || i === 4 ? 0.07 : 0; return [[x, y, edge(y, dz0 + cut)], [x, y, edge(y, 0.02)], [x, y, edge(y, dz1)]].map(flip); });
+  const front = f => f.map(r => r[0]), outF = face(px + t, -ahead, 0.34), inF = face(px - t, -ahead, 0.34), nose = front(face(px, -ahead - 0.012, 0));
+  const pale = (x, y, zz) => uvTop(x, zz), plate = [K.surface(outF, pale, [sign, 0, 0]), K.surface(inF, pale, [-sign, 0, 0]), K.surface([front(outF), nose, front(inF)], pale, [0, 0, -1])];
+  for (const e of [0, 4]) plate.push(K.surface([outF[e], inF[e]], pale, [0, e ? 1 : -1, 0]));
+  // the slot between plate and body, shut in the dark a forearm's length in; and the rows of holes that drink the last of it
+  const slot = K.surface([0, 1].map(v => { const y = lerp(lo, hi, v), zz = edge(y, 0.3); return [[sideX(body, zz, y) - 0.04, y, zz], [px, y, zz]].map(flip); }), DARK_UV, [0, 0, -1]);
+  const bleed = K.GRADE.plain ? [] : holes({ nx: 3, ny: 13, r: 0.011, face: [sign, 0, 0], at: (i, j) => { const y = lerp(lo + 0.09, hi - 0.09, (j + (i % 2) * 0.5) / 12.5); return [sign * (px + t + 0.002), y, edge(y, -0.13 + i * 0.042)]; } });
+  return { skin: [skin, ...plate], dark: [duct, slot, ...bleed] };
+}
+
+// The square-shouldered back end closing to a round one just over the pipe's ring: from the body's last section at `z0` to a
+// circle of radius r at z1.
+export function skirt({ body, y, r, z0, z1, n = 48, rows = 6 }) {
+  const start = z0 - 0.05, grid = [];
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows, z = lerp(start, z1, t), e = t * t * (3 - 2 * t), row = [];
+    for (let c = 0; c <= n; c++) {
+      const a = 2 * Math.PI * c / n, w = body.fus(start).w, ca = Math.cos(a), sa = Math.sin(a);
+      // (the section where a ray from the pipe's middle meets it: walked out until it is outside)
+      let lo = 0, hi = 1.6; for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2, x = m * ca, h = y + m * sa, inside = Math.abs(x) < w && h < body.topY(start, x) && h > body.bottomY(start, x); if (inside) lo = m; else hi = m; }
+      const R = lerp(lo + 0.004, r, e);
+      row.push([R * ca, y + R * sa, z]);
+    }
+    grid.push(row);
+  }
+  const inner = grid[rows].map(p => [p[0] * (1 - 0.03 / r), y + (p[1] - y) * (1 - 0.03 / r), p[2] - 0.004]);
+  const uv = (x, h, z) => (h > y ? uvTop : uvBottom)(x, z);
+  return { skin: [K.surface(grid, uv, null, [0, y, (z0 + z1) / 2])], dark: [K.surface([grid[rows], inner], DARK_UV, [0, 0, 1])] };
+}
+
+// A flat piece of ring lying on the body's side round a point (the foreplane's pivot): from radius r0 to r1, from angle a0 to a1
+// (0 is straight back, 90 up), `lift` off the skin.
+export function sideArc({ body, sign, z, y, r0, r1, a0, a1, lift = 0.004, n = 14, uv = DARK_UV, side = null }) {
+  const x = side ?? ((zz, yy) => sideX(body, zz, yy)), row = r => Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n) * DEG, zz = z + Math.cos(a) * r, yy = y + Math.sin(a) * r; return [sign * (x(zz, yy) + lift), yy, zz]; });
+  return K.surface([row(r0), row((r0 + r1) / 2), row(r1)], uv, [sign, 0, 0]);
+}
+
+// Rows of small round holes on a surface: `at(i, j)` gives [x, y, z] of each, `face` the way they look, r their size.
+export function holes({ at, face, nx, ny, r = 0.011 }) {
+  const out = [], up = Math.abs(face[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0];
+  const e1 = unit(cross(up, face)), e2 = cross(face, e1);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const p = at(i, j); if (!p) continue;
+    const q = k => { const a = Math.PI * (k + 0.5) / 3; return [0, 1, 2].map(d => p[d] + (e1[d] * Math.cos(a) + e2[d] * Math.sin(a)) * r); };
+    out.push(K.surface([[q(0), q(1), q(2)], [q(5), q(4), q(3)]], DARK_UV, face));
+  }
+  return out;
+}
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
