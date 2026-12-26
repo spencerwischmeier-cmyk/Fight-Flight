@@ -191,16 +191,16 @@ if (what !== 'go') {
         row.focus();                               // (as the D-pad would: the row is brought into view)
         const l = list.getBoundingClientRect(), r = row.getBoundingClientRect(), rows = [...list.querySelectorAll('button')];
         const wide = [...det.querySelectorAll('p, .hg-bars div')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.slice(0, 30));
-        const cut = rows.filter(b => [...b.children].some(c => c.scrollWidth > b.clientWidth - 12)).map(b => b.textContent);
-        return { rows: rows.length, low: rows.filter(b => b.getBoundingClientRect().height < 43.5).length, listScrolls: list.scrollHeight - list.clientHeight, inView: r.top >= l.top - 1 && r.bottom <= l.bottom + 1,
-          detailOver: det.scrollHeight - det.clientHeight, wide, cut, seen: Math.round(l.height / 48 * 10) / 10, detail: Math.round(det.getBoundingClientRect().width), on: window.__flight.game.jet.airframe ?? window.__flight.game.jet.airframeId };
+        const cut = rows.filter(b => [...b.children].some(c => c.scrollWidth > b.clientWidth)).map(b => b.textContent);
+        return { rows: rows.length, low: rows.filter(b => b.getBoundingClientRect().height < 43.5).length, listScrolls: list.scrollWidth - list.clientWidth, inView: r.top >= l.top - 1 && r.bottom <= l.bottom + 1,
+          detailOver: det.scrollHeight - det.clientHeight, wide, cut, seen: Math.round(l.width / 75 * 10) / 10, detail: Math.round(det.getBoundingClientRect().width), beside: r.left >= l.left - 1 && r.right <= l.right + 1, on: window.__flight.game.jet.airframe ?? window.__flight.game.jet.airframeId };
       }, jet);
       await page.evaluate((w, h) => window.__flight.still({ w, h, cam: 'orbit', orbit: 2.45 }), w, h);
       await page.screenshot({ path: `shots/hangar-${name}-jets-${jet}.png` });
-      check(`${name}: the Jets tab with the ${jet} on show: nine rows of 44 px in a list that scrolls, the row in view, nothing cut short, buttons at least 44 px`,
-        jt.small.length === 0 && jt.scrolls <= 0 && jt.clipped.length === 0 && !/CUT/.test(jt.tabs) && fit.rows >= 9 && fit.low === 0 && fit.listScrolls > 40 && fit.inView && fit.wide.length === 0 && fit.cut.length === 0 && fit.on === jet,
+      check(`${name}: the Jets tab with the ${jet} on show: twenty pictures in a strip that slides, this one in view, nothing cut short, buttons at least 44 px`,
+        jt.small.length === 0 && jt.scrolls <= 0 && jt.clipped.length === 0 && !/CUT/.test(jt.tabs) && fit.rows >= 9 && fit.beside && fit.low === 0 && fit.listScrolls > 40 && fit.inView && fit.wide.length === 0 && fit.cut.length === 0 && fit.on === jet,
         JSON.stringify({ ...fit, small: jt.small, clipped: jt.clipped, scrolls: jt.scrolls }));
-      check(`${name}: ...and everything about it shows without scrolling the details`, fit.detailOver <= 0 && fit.seen >= 3, `details ${fit.detailOver} px over, ${fit.seen} rows of the list in view, details ${fit.detail} px wide`);
+      check(`${name}: ...and everything about it shows without scrolling the details`, fit.detailOver <= 0 && fit.seen >= 3, `details ${fit.detailOver} px over, ${fit.seen} pictures of the strip in view, details ${fit.detail} px wide`);
       // round 5: this one against the one you fly, its record, and the way to the showroom, all clear of the panel
       const show = await page.evaluate(() => {
         const box = sel => { const e = document.querySelector(sel); const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), up: e.getClientRects().length > 0, text: e.textContent }; };

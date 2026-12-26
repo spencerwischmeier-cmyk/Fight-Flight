@@ -50,6 +50,10 @@ export const CAMPAIGN_PAY = 6000;
 // a medal that is counted; one without it is simply won or not.
 export const GROUPS = [['campaign', 'Campaign'], ['rivals', 'Rivals'], ['weapons', 'Weapons'], ['flying', 'Flying'], ['daily', 'Daily']];
 
+// The missions that open after the campaign, by id and name (src/mission-needle.js has them, but brings the whole north along: the record is read
+// before any of that is wanted. hangarsuitstest holds the two together).
+export const AFTER = [['needles-eye', 'Needle\'s Eye'], ['long-arms', 'Long Arms'], ['ironwake', 'Heavy Weather'], ['hard-frost', 'Hard Frost']];
+
 export const MEDALS = [
   { id: 'first-kill', group: 'weapons', so: r => [kills(r), 1], name: 'First kill', mark: '1', how: 'Shoot down an enemy jet.', test: r => kills(r) >= 1 },
   { id: 'ten-kills', group: 'weapons', so: r => [kills(r), 10], name: 'Ten down', mark: '10', how: 'Shoot down 10 enemy jets.', test: r => kills(r) >= 10 },
@@ -86,6 +90,8 @@ export const MEDALS = [
   { id: 'every-seat', group: 'flying', so: r => [seats(r), JETS.length], name: 'Every seat', mark: String(JETS.length), how: 'Fly a sortie in every aircraft. A test flight counts.', test: r => seats(r) === JETS.length },
   { id: 'every-kind', group: 'campaign', so: r => [kindsWon(r).length, MISSION_KINDS.length], name: 'All trades', mark: '◆', how: `Win a mission of every kind: ${MISSION_KINDS.join(', ')}.`, test: r => MISSION_KINDS.length > 0 && kindsWon(r).length === MISSION_KINDS.length },
   ...MISSIONS.map((m, i) => ({ id: `clear-${m.id}`, group: 'campaign', name: m.name, mark: roman(i + 1), how: `Clear the mission ${m.name}.`, test: r => cleared(r, m.id) })),
+  // (round 15: and for each of those that open after the campaign; Hard Frost brings the Foxglove)
+  ...AFTER.map(([id, name], i) => ({ id: `clear-${id}`, group: 'campaign', name, mark: roman(MISSIONS.length + i + 1), how: `Clear the mission ${name}.`, test: r => cleared(r, id) })),
   // proving flights: gold on one course, and gold on every course there is to fly
   { id: 'proving-gold', group: 'flying', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
   { id: 'proving-all', group: 'flying', so: r => [PROVING.filter(c => gold(r, c)).length, PROVING.length], name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },

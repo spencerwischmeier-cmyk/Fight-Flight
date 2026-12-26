@@ -1123,41 +1123,67 @@ body.m-words #toast{visibility:hidden}
 #hangar #hg-foot :is(#hg-book-open,#hg-each){letter-spacing:.04em;font-size:11px}
 #hangar #hg-foot:has(#hg-each:not([hidden])) #hg-back{flex:0 0 64px}
 #hg-back{flex:none}
-/* jets: a list down the left that scrolls (nine and more), the one on show beside it: what kind it is, five bars
-   (half way along is the first jet), then how it handles and what it carries in plain words; the buttons underneath */
-.hg-medals::-webkit-scrollbar,.hg-spread::-webkit-scrollbar,.hg-list::-webkit-scrollbar,.hg-detail::-webkit-scrollbar{display:none}
+/* jets (round 15, twenty of them): three groups along the top, under them one strip of pictures that slides, then the one on
+   show, the whole width of the panel; its buttons are at the panel's foot beside Back */
+.hg-medals::-webkit-scrollbar,.hg-spread::-webkit-scrollbar,.hg-strip::-webkit-scrollbar,.hg-detail::-webkit-scrollbar{display:none}
 #hg-jets{overflow:hidden}
-.hg-split{flex:1 1 auto;min-height:0;display:flex;gap:8px}
-.hg-list{flex:0 0 96px;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;margin:-5px 0 -5px -5px;padding:5px 3px 5px 5px}
+.hg-kinds{flex:none;display:flex;gap:6px}
+.hg-kinds button{flex:1 1 0;min-width:0;height:44px;margin:-7px 0 -6px;border-radius:10px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
+.hg-kinds button b{min-width:16px;padding:1px 4px;border-radius:8px;box-sizing:border-box;background:rgba(246,236,218,.14);font-size:10px;font-weight:600;letter-spacing:0;line-height:14px;text-align:center;font-variant-numeric:tabular-nums}
+.hg-kinds button[aria-pressed="true"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--amber);border-radius:10px 10px 0 0}
+.hg-kinds button[aria-pressed="true"] b{background:var(--amber);color:var(--night)}
+.hg-strip{position:relative;flex:none;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:-5px -12px;padding:5px 12px;-webkit-mask:linear-gradient(90deg,transparent 0,#000 14px calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent 0,#000 14px calc(100% - 14px),transparent)}
 /* a drag that begins on a button must still scroll its list (every button refuses touch gestures by default,
    and the aircraft list is nothing but buttons): inside the hangar's panel a finger may always pan */
 #hangar .sheet *{touch-action:pan-x pan-y}
-.hg-list button{position:relative;flex:none;height:44px;padding:0 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--glass);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left}
-.hg-list button span{font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
-.hg-list button b{font-size:9px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
-.hg-list button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
-.hg-list button[data-state="on"] b{color:var(--amber)}
-.hg-list button[data-state="on"]::after{content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
-.hg-list button[data-state="locked"] span{color:var(--ink-dim)}
+:is(.hg-strip,#rise-list) button{position:relative;flex:none;width:70px;height:66px;padding:3px 2px 4px;box-sizing:border-box;border-radius:10px;border:1.5px solid var(--line);background:linear-gradient(rgba(246,236,218,.09),rgba(246,236,218,.02));display:flex;flex-direction:column;align-items:center;justify-content:space-between;scroll-margin:0 40px}
+:is(.hg-strip,#rise-list) button[data-first]:not(:first-child){margin-left:13px}
+:is(.hg-strip,#rise-list) button[data-first]:not(:first-child)::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:1px;background:rgba(246,236,218,.28)}
+:is(.hg-strip,#rise-list) i{order:-1;flex:none;margin-top:-3px;width:50px;height:38px;background:linear-gradient(200deg,#fff6e6,#a9aeb2 60%,#6f7880)}
+:is(.hg-strip,#rise-list) span{font-size:10.5px;font-weight:600;line-height:11px;letter-spacing:.01em;white-space:nowrap}
+:is(.hg-strip,#rise-list) b{font-size:9px;font-weight:400;line-height:9px;letter-spacing:.06em;color:var(--ink-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.hg-strip,#rise-list) button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
+:is(.hg-strip,#rise-list) button[data-state="on"] b{color:var(--amber)}
+:is(.hg-strip,#rise-list) button[data-state="locked"] i{background:linear-gradient(200deg,#a7a8a4,#5d656d 60%,#454d56)}
+:is(.hg-strip,#rise-list) button[data-state="locked"] span{color:rgba(246,236,218,.82)}
+/* (one still to be won: near black, with the light along one side) */
+:is(.hg-strip,#rise-list) button[data-state="prize"]{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.2))}
+:is(.hg-strip,#rise-list) button[data-state="prize"] i{background:linear-gradient(193deg,#ffc47e 12%,#7c5a3b 34%,#2b2d33 58%)}
+:is(.hg-strip,#rise-list) button[data-state="prize"] span{color:rgba(246,236,218,.72)}:is(.hg-strip,#rise-list) button[data-state="prize"] b{color:var(--amber)}
+:is(.hg-strip,#rise-list) button[data-new]::after{content:"New";position:absolute;right:-3px;top:-4px;padding:0 5px;border-radius:7px;background:var(--amber);color:var(--night);font-size:9px;font-weight:700;line-height:14px}
+/* (the smallest phone held sideways: with how it is won on show there is no room for every line under it) */
+@media (max-height:480px){.hg-win:not([hidden])~.hg-traits:nth-last-child(2):not(.hg-gift),.hg-win:not([hidden])~.hg-gift:not([hidden])~.hg-traits{display:none}.hg-win{padding:4px 9px 5px}
+  .hg-detail .hg-traits{font-size:10.5px}.hg-detail .hg-traits i{letter-spacing:.04em}.hg-detail .hg-era .hg-kind,.hg-detail .hg-era span:last-child{letter-spacing:.03em}}
+@media (max-height:380px){.hg-strip button{height:63px}#hangar .hg-detail{gap:2px}#hangar .hg-bars{gap:1px 14px}.hg-detail .hg-traits{font-size:10px;letter-spacing:-.005em}.hg-detail .hg-traits i{font-size:8px}}
+/* how one is won, and how far he has come */
+.hg-win{flex:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:baseline;padding:5px 9px 6px;border-radius:9px;background:rgba(255,180,94,.13)}
+.hg-win[hidden]{display:none}
+.hg-win b{font-size:12.5px;font-weight:600;line-height:1.15}
+.hg-win span{font-size:11px;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hg-win i{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(246,236,218,.2)}
+.hg-win i[hidden]{display:none}
+.hg-win u{display:block;height:3px;border-radius:2px;width:var(--v,0%);background:var(--amber)}
+.hg-gift{color:var(--amber)!important}.hg-gift[hidden]{display:none}
 .hg-detail{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
-.hg-detail .hg-name{margin:0}
-.hg-kind{margin:0;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.hg-detail .hg-name{margin:0}.hg-detail .hg-name b{white-space:nowrap}.hg-detail .hg-name .hg-era{flex:0 1 auto;min-width:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 5px;height:12px;line-height:12px}      /* (its age drops out where there is no room for it) */
+.hg-name .hg-kind{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}.hg-detail .hg-era{letter-spacing:.08em;overflow:hidden;text-overflow:ellipsis}.hg-detail .hg-era span:last-child{font-size:9px;letter-spacing:.08em;color:var(--ink-dim)}
 .hg-traits{margin:0;font-size:11px;line-height:1.2;color:var(--ink)}
 .hg-traits i{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-right:2px}
-.hg-bars{flex:none;display:grid;grid-template-columns:1fr;gap:2px}
+.hg-bars{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 14px}
 .hg-bars div{display:flex;align-items:center;gap:6px;font-size:9px;line-height:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
 .hg-bars span{flex:0 0 44px;letter-spacing:.06em}
 .hg-bars em{flex:0 0 30px;font-style:normal;font-size:10px;letter-spacing:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-dim)}
 .hg-bars em[hidden]{display:none}
 .hg-bars div[data-by="more"] em{color:#8fd6a4}.hg-bars div[data-by="less"] em{color:#ff9a86}
-/* an aircraft that is a prize: how it is won stands where the price would */
-.hg-list button[data-state="prize"] span{color:var(--ink-dim)}.hg-list button[data-state="prize"] b{color:var(--amber)}
-#hangar #hg-jet-buy[data-prize="1"]{font-size:11px;letter-spacing:.02em;line-height:1.2;text-transform:none;white-space:normal;padding:0 8px;color:var(--ink)}
-#hangar .hg-two #hg-jet-try{flex:0 0 88px}
+/* the aircraft's buttons, at the foot of the panel beside Back */
+#hangar #hg-foot:has(:is(#hg-jet-try,#hg-jet-buy,#hg-jet-fly,#hg-jet-prove):not([hidden])) #hg-back{flex:0 0 58px;letter-spacing:.06em}
+#hangar #hg-foot :is(#hg-jet-try,#hg-jet-buy,#hg-jet-fly,#hg-jet-prove){letter-spacing:.04em;font-size:11px}
+#hangar .hg-two #hg-jet-try{flex:0 0 76px}
+#hangar[data-suit="1"] #hg-foot #hg-back{flex:1 1 0;letter-spacing:.02em;font-size:10px;line-height:1.1}
 /* (on a short screen, a phone on its side, the line about the aircraft is said under the hangar's title, beside the
    aircraft itself, so that everything else about it shows without scrolling) */
 .hg-title .hg-cap{display:none;margin-top:8px;max-width:min(40vw,290px);font-size:12px;line-height:1.3;letter-spacing:.01em;text-transform:none;color:var(--ink)}
-@media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}#hangar .hg-bars{gap:1px}#hangar .hg-bars div{line-height:9px}.hg-traits{line-height:1.15}}
+@media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}#hangar .hg-bars{gap:3px 14px}#hangar .hg-bars div{line-height:9px}.hg-traits{line-height:1.15}}
 /* the title's cards stand together in #cards: the sortie card, and beside it (over it on a tall screen) the card for a pilot
    who has risen or won an aircraft */
 #cards{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;align-items:flex-start;gap:10px;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
@@ -1165,6 +1191,21 @@ body.m-words #toast{visibility:hidden}
 @media (orientation:portrait){#cards{flex-direction:column;align-items:center}}
 #rise-card{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:300px;min-height:86px;padding:8px 18px 8px 14px;border-radius:14px;border:1px solid var(--amber);text-align:left;
   background:linear-gradient(115deg,rgba(120,66,20,.92),rgba(14,19,27,.9) 62%);animation:sortie .35s ease-out}
+#rise{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:8px;max-width:min(100%,560px)}#rise[hidden]{display:none}
+#rise-fly{pointer-events:auto;min-width:92px;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--amber);background:rgba(255,180,94,.9);color:var(--night);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+#rise-fly[hidden]{display:none}
+#rise-list{pointer-events:auto;flex:0 0 auto;display:grid;grid-template-columns:repeat(var(--n,5),70px);gap:5px;padding:8px;border-radius:14px;background:rgba(14,19,27,.86);border:1px solid var(--line)}
+#rise-list[hidden]{display:none}
+#rise[data-many="1"] #rise-card{min-height:52px;padding:6px 18px}#rise[data-many="1"] #rise-badge{display:none}
+@media (orientation:portrait){#rise-list{grid-template-columns:repeat(var(--m,4),70px)}}
+#rise-badge i{display:block;width:50px;height:38px;background:linear-gradient(200deg,#fff6e6,#ffcf94 55%,#a56a35)}
+#rise-badge:has(i){width:50px}
+#hangar-open[data-new]{position:relative}#hangar-open[data-new]::after{content:"";position:absolute;right:9px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--amber)}
+/* the lights come up on an aircraft that has just been won (behind the panel and the words) */
+#hg-dark{position:absolute;z-index:-1;inset:0;pointer-events:none;background:#020304;opacity:.95}
+#hg-dark[hidden]{display:none}
+#hg-dark[data-up="1"]{animation:hg-lights 1.7s linear both}
+@keyframes hg-lights{0%,9%{opacity:.95}10%{opacity:.62}13%{opacity:.9}22%{opacity:.88}24%{opacity:.45}27%{opacity:.74}38%{opacity:.7}40%{opacity:.3}100%{opacity:0}}
 #rise-badge{flex:none;width:46px;color:var(--amber);font-size:34px;line-height:1;text-align:center;animation:rise-badge .7s .15s cubic-bezier(.2,1.6,.4,1) both}
 #rise-badge svg,#ca-badge svg{display:block}
 @keyframes rise-badge{from{opacity:0;transform:scale(2.2)}}
@@ -1224,7 +1265,6 @@ body.m-words #toast{visibility:hidden}
 @media (orientation:portrait){
   #hangar{flex-direction:column;background:linear-gradient(rgba(10,15,22,.4),rgba(10,15,22,0) 26%,rgba(10,15,22,0) 50%,rgba(10,15,22,.6))}
   #hangar .sheet{width:100%;height:min(54%,420px)}
-  .hg-list{flex-basis:112px}
   #hg-look{left:auto;right:var(--gr);top:var(--gt);bottom:auto}
   #hg-jet-log{position:static;align-self:flex-start;max-width:none;margin:0 2px 6px}
   #hangar[data-closer="1"] .sheet{transform:translateY(calc(100% + var(--gb) + 24px))}
@@ -1300,6 +1340,7 @@ body.m-words #toast{visibility:hidden}
 @media (max-height:420px){.hg-rows{row-gap:0}.hg-rows p{line-height:1.18}.hg-rows p[data-kind="head"]{margin-top:2px}#hg-page .hg-about{line-height:1.2}}
 </style>
 <section id="hangar" hidden>
+  <div id="hg-dark" hidden></div>
   <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
   <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
   <button id="hg-look" aria-pressed="false">Look closer</button>
@@ -1318,18 +1359,18 @@ body.m-words #toast{visibility:hidden}
       <button class="wide hg-buy" id="hg-buy" hidden></button>
     </div>
     <div class="hg-body" id="hg-jets" hidden>
-      <div class="hg-split">
-        <div class="hg-list" id="hg-jet-tiles"></div>
-        <div class="hg-detail" id="hg-jet-detail">
-          <p class="hg-name"><b id="hg-jet-name"></b><i class="hg-era" id="hg-jet-era"></i></p>
-          <p class="hg-kind" id="hg-jet-kind"></p>
-          <p class="hg-about" id="hg-jet-about"></p>
-          <div class="hg-bars" id="hg-jet-bars"></div>
-          <p class="hg-traits"><i>Handling</i> <span id="hg-jet-handling"></span></p>
-          <p class="hg-traits"><i>Carries</i> <span id="hg-jet-carries"></span></p>
-        </div>
+      <!-- three groups (yours, for sale, to be won), and one strip of all the aircraft that slides under the thumb -->
+      <div class="hg-kinds" id="hg-jet-groups" data-strip></div>
+      <div class="hg-strip" id="hg-jet-tiles" data-strip></div>
+      <div class="hg-detail" id="hg-jet-detail">
+        <p class="hg-name"><b id="hg-jet-name"></b><i class="hg-era"><span class="hg-kind" id="hg-jet-kind"></span> <span id="hg-jet-era"></span></i></p>
+        <p class="hg-win" id="hg-jet-win" hidden><b id="hg-win-how"></b><span id="hg-win-far"></span><i><u id="hg-win-bar"></u></i></p>
+        <p class="hg-about" id="hg-jet-about"></p>
+        <div class="hg-bars" id="hg-jet-bars"></div>
+        <p class="hg-traits hg-gift" id="hg-jet-gift" hidden></p>
+        <p class="hg-traits"><i>Handling</i> <span id="hg-jet-handling"></span></p>
+        <p class="hg-traits"><i>Carries</i> <span id="hg-jet-carries"></span></p>
       </div>
-      <div class="hg-two"><button class="wide" id="hg-jet-try" hidden>Try it</button><button class="wide hg-buy" id="hg-jet-buy" hidden></button><button class="wide" id="hg-jet-prove" hidden>Proving flight</button><button class="wide hg-buy" id="hg-jet-fly" hidden>Fly this one</button></div>
     </div>
     <div class="hg-body" id="hg-upgrades" hidden>
       <div class="hg-tiles" id="hg-ups"></div>
@@ -1380,13 +1421,16 @@ body.m-words #toast{visibility:hidden}
       <p class="hg-about" id="hg-ask-text" aria-live="polite"></p>
       <div class="hg-two"><button class="wide" id="hg-no" data-back>Cancel</button><button class="wide hg-buy" id="hg-yes">Buy</button></div>
     </div>
-    <div class="hg-two" id="hg-foot"><button class="wide" id="hg-back" data-back>Back</button><button class="wide" id="hg-book-open" hidden>Logbook</button><button class="wide" id="hg-each" hidden>By aircraft</button><button class="wide hg-buy" id="hg-off" hidden>Take off</button></div>
+    <div class="hg-two" id="hg-foot"><button class="wide" id="hg-back" data-back>Back</button><button class="wide" id="hg-book-open" hidden>Logbook</button><button class="wide" id="hg-each" hidden>By aircraft</button><button class="wide" id="hg-jet-try" hidden>Try it</button><button class="wide hg-buy" id="hg-jet-buy" hidden></button><button class="wide" id="hg-jet-prove" hidden>Proving flight</button><button class="wide hg-buy" id="hg-jet-fly" hidden>Fly this one</button><button class="wide hg-buy" id="hg-off" hidden>Take off</button></div>
   </div>
 </section>
 <!-- (asides, not sections: they are notices on the title screen, and must not take the controller from it) -->
 <div id="cards">
 <aside id="rise" role="status" hidden>
   <button id="rise-card"><span id="rise-badge"></span><span><span class="so-head" id="rise-head">Promoted</span><b id="rise-name"></b><span id="rise-text"></span></span></button>
+  <!-- (an aircraft won: "Fly it" beside the card; several won at once: a picture of each, any one of them a press away) -->
+  <button id="rise-fly" hidden>Fly it</button>
+  <div id="rise-list" hidden></div>
 </aside>
 <aside id="sortie" hidden>
   <button id="sortie-card" aria-label="Sortie summary. Tap to close.">

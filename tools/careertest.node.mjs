@@ -50,7 +50,7 @@ check('an empty or damaged record is worth nothing, not a number that is not one
   check('it loads with its credits as they were', was === 100 && b.p.record.grade === null);
   const rose = b.p.promote(), g = b.p.standing;
   const due = GRADES.slice(1, g.grade + 1).reduce((n, x) => n + x.pay, 0);
-  check('it is given the grade its record is worth, with the pay of every grade on the way, told once', rose && g.grade >= 4 && g.grade <= 6 && b.p.credits === was + due && b.p.news.length === 1 && b.p.promote() === false, `${g.name}, +${due}`);
+  check('it is given the grade its record is worth, with the pay of every grade on the way, told once', rose && g.grade >= 4 && g.grade <= 6 && b.p.credits === was + due && b.p.news.filter(n => n.grade).length === 1 && b.p.promote() === false, `${g.name}, +${due}`);
   check('a grade that is not one is put right', read('{"grade":99}').grade === null && read('{"grade":-1}').grade === null && read('{"grade":"3"}').grade === null && read('{"grade":3}').grade === 3);
 }
 // ---- how long it takes: the pace the prices assume (four fighters and a wave's bonus every three minutes; a mission now and then)
@@ -91,7 +91,9 @@ check('an empty or damaged record is worth nothing, not a number that is not one
   const old = JSON.parse(b.saved); old.owned.jets = ['sf26'];
   const late = rig(JSON.stringify(old));
   check('a save that sank it before there was a prize has it waiting', late.p.owns('jet', prize.id) && late.p.news.filter(n => n.prize).length === 1);
-  check('and it is kept', rig(b.saved).p.owns('jet', prize.id) && rig(b.saved).p.news.length === 0);
+  check('and it is kept; if the visit ended before he was told, he is told in the next (round 15)', rig(b.saved).p.owns('jet', prize.id) && rig(b.saved).p.news.map(n => n.prize).join() === prize.id && rig(b.saved).p.fresh.join() === prize.id);
+  b.p.told(prize.id); const told = rig(b.saved).p; b.p.seen(prize.id); const seen = rig(b.saved).p;
+  check('...once told, never again; new until it has been looked at', told.news.length === 0 && told.fresh.join() === prize.id && seen.news.length === 0 && seen.fresh.length === 0 && seen.owns('jet', prize.id));
 }
 // ---- a paint scheme that was won
 {

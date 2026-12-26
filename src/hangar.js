@@ -18,7 +18,9 @@ import { makeShop } from './paint-shop.js';
 import { medalById } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } from './upgrades.js';
 import { ENGINE, AGILITY, BOOST } from './flight.js';
-import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, ERAS, eraOf } from './airframes.js';
+import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, gifts, forSale, prizeOf, ERAS, eraOf } from './airframes.js';
+import { OUTLINES } from './hangar-outlines.js';
+import { DARK, wonHow, howFar } from './hangar-prizes.js';
 import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
 import { installTitle } from './hangar-title.js';
@@ -32,31 +34,36 @@ import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or
 // for, `second` what one with the next most is.
 const loadOf = a => ((a.missiles ?? 60) / 60 + (a.special ?? 1)) / 2;
 const SHOWS = {
-  Speed: { of: a => a.fly.top, best: 'The fastest of them all', second: 'for speed' },
-  Power: { of: power, best: 'The quickest off the mark', second: 'off the mark' },
-  Turn: { of: a => a.fly.turn, best: 'Turns the tightest', second: 'in a turn' },
-  Roll: { of: a => a.fly.roll, best: 'Rolls the quickest', second: 'in a roll' },
-  Armour: { of: a => a.armour, best: 'Takes the most hits', second: 'for armour' },
-  Load: { of: loadOf, best: 'Carries the most', second: 'for load' },
+  Speed: { of: a => a.fly.top, best: 'The fastest of them all', buy: 'The fastest you can buy', second: 'for speed' },
+  Power: { of: power, best: 'The quickest off the mark', buy: 'The quickest away you can buy', second: 'off the mark' },
+  Turn: { of: a => a.fly.turn, best: 'Turns the tightest', buy: 'The tightest turn you can buy', second: 'in a turn' },
+  Roll: { of: a => a.fly.roll, best: 'Rolls the quickest', buy: 'The quickest roll you can buy', second: 'in a roll' },
+  Armour: { of: a => a.armour, best: 'Takes the most hits', buy: 'The toughest you can buy', second: 'for armour' },
+  Load: { of: loadOf, best: 'Carries the most', buy: 'The biggest load you can buy', second: 'for load' },
 };
 const allBars = a => [...bars(a), ['Load', Math.round(Math.min(1, Math.max(0.06, (loadOf(a) - 0.6) / 0.8)) * 100)]];
 const gap = (v, w) => { const d = Math.round((v / w - 1) * 100); return Math.abs(d) < 1 || !Number.isFinite(d) ? '' : `${d > 0 ? '+' : '\u2212'}${Math.abs(d)}%`; };
-// One line that says why anyone would want this one: what it has the most of, or what it comes second in.
+// What no bar shows and one of them has the most of (round 15): asked only of an aircraft that leads in none of the bars.
+const ALSO = [[a => a.quiet ?? 1, 'The hardest to see'], [a => a.eyes ?? 1, 'Sees the furthest'], [a => a.fly.grip ?? 1, 'Keeps its speed in a turn'], [a => a.fly.top / (a.fly.stall ?? 1), 'Fast, and slow when you want'], [a => 1 / (a.fly.stall ?? 1), 'Flies the slowest of them all'],
+  [a => Math.min(a.armour, a.missiles / 60, a.special ?? 1), 'A wall that shoots back'], [a => Math.min(a.fly.turn, a.fly.roll), 'Turns and rolls, both at once'], [a => (a.price === 0 ? 0 : Math.min(a.fly.top / 0.95, a.fly.turn, a.fly.roll, a.armour, a.missiles / 60, a.special ?? 1, a.gun ?? 1)), 'Gives away nothing but a little speed']];
+// One line that says why anyone would want this one: what it has the most of, of them all or of those with a price, or what it comes second in.
 export function bestAt(a) {
   if (a.fly?.vector) return 'Steers where others stall';
-  const place = f => AIRFRAMES.filter(b => b !== a && f(b) >= f(a)), all = Object.values(SHOWS);
+  const place = (f, of = AIRFRAMES) => of.filter(b => b !== a && f(b) >= f(a)), all = Object.values(SHOWS), sale = AIRFRAMES.filter(b => !b.prize);
   const first = all.find(m => !place(m.of).length);
   if (first) return first.best;
   if (a.price === 0) return 'No weak point';
   if (a.price === Math.min(...AIRFRAMES.filter(b => b.price > 0).map(b => b.price))) return 'The first one you can afford';
-  const next = all.map(m => [m, place(m.of)]).find(([, over]) => over.length === 1);
-  return next ? `Second only to the ${next[1][0].short} ${next[0].second}` : a.kind;
+  if (forSale(a)) {
+    const here = all.find(m => !place(m.of, sale).length);
+    if (here) return here.buy;
+    const next = all.map(m => [m, place(m.of, sale)]).find(([, over]) => over.length === 1);
+    return next ? `Second only to the ${next[1][0].short} ${next[0].second}` : a.kind;
+  }
+  return ALSO.find(([f]) => !place(f).length)?.[1] ?? a.kind;
 }
 // An aircraft that is a prize is not for sale (`prize`: the medal it comes with), and stands in the dark until it is won.
-const PRIZE_WORDS = { 'clear-nightwharf': ['Sink the Nightwharf to earn it', 'Sink the Nightwharf and it is yours.'] };
-const prizeWords = (a, short) => PRIZE_WORDS[a.prize]?.[short ? 1 : 0] ?? `${short ? 'It comes' : 'Comes'} with the medal ${medalById(a.prize)?.name ?? a.prize}${short ? '.' : ''}`;
-const DARK = { id: 'in-the-dark', name: 'In the dark', base: '#050608', surround: '#030405', line: 'rgba(0,0,0,0.9)', light: 'rgba(255,255,255,0.01)', dark: 'rgba(0,0,0,0.3)', darker: 'rgba(0,0,0,0.5)',
-  marks: { top: 'rgba(0,0,0,0)', stencil: 'rgba(0,0,0,0)' }, shine: 0.7, shapes: [], swatch: ['#050608', '#050608', '#050608'] };
+
 
 const FLY = { ENGINE, AGILITY, BOOST };        // the flying's own numbers, for the words about the engine and agility lines
 
@@ -78,6 +85,7 @@ export function install() {
 
   let clearAway = () => {};                  // closes the hangar screen, once there is one (set further down)
   on('begin', () => {
+    progress.seen(progress.flying.id);
     tried = null;                              // (the hangar opens on an aircraft just tried only straight after that flight)
     clearAway(); hideCard(); takeOff(); arm(); showPlate();
   });
@@ -120,7 +128,7 @@ export function install() {
     noticeTimer = 0;
     const m = earned.shift();
     if (!m) return;
-    const text = m.text ?? `Medal earned: ${m.name}` + (m.pay ? ` · +${num(m.pay)} credits` : '');
+    const text = m.text ?? `Medal earned: ${m.name}${m.jet ? `. The ${m.jet} is yours` : ''}` + (m.pay ? ` · +${num(m.pay)} credits` : '');
     tell(text, 'good');
     if (!m.again) {                            // the chime, and now and then a word from Sundial
       game.sound?.play?.('medal');
@@ -134,7 +142,7 @@ export function install() {
     }, 800);
     if (earned.length) noticeTimer = setTimeout(notice, 2100);
   };
-  on('medal', m => { earned.push({ name: m.name, pay: m.pay ?? 0, again: false }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
+  on('medal', m => { earned.push({ name: m.name, pay: m.pay ?? 0, jet: prizeOf(m.id)?.short ?? '', again: false }); if (!noticeTimer) noticeTimer = setTimeout(notice, 1900); });
 
   // ---- the jet and its paint: the chosen airframe and scheme go on at start-up
   openBook(game.store);                        // (the designs made in the paint shop)
@@ -169,6 +177,9 @@ export function install() {
     const head = $('fl-grade');
     if (head) say(head, `Ember One \u00b7 ${progress.standing.name}${progress.medals.campaign ? ' \u2605' : ''}`);
     if (flownEl.hidden !== up) flownEl.hidden = up;
+    // (an aircraft won and not yet looked at: a mark on the title's Hangar button)
+    const door = $('hangar-open'), n = progress.fresh.length > 0;
+    if (door?.toggleAttribute) door.toggleAttribute('data-new', n);
   }
   function showPlate() {
     if (!takeEl) return;
@@ -249,7 +260,7 @@ export function install() {
     if (card.jet) {
       // (and a first flight in an aircraft says what it paid)
       const first = s.first ? `First flight in the ${airframeById(s.jet)?.short ?? 'aircraft'}: +${num(PAY.firstFlight)}. ` : '';
-      if (a) say(card.jet, first + (a.prize ? `${a.name}. ${prizeWords(a, true)}` : progress.credits >= a.price ? `${a.name}: yours for ${num(a.price)} credits, in the hangar.` : `${a.name}: ${num(a.price - progress.credits)} credits more and it is yours.`));
+      if (a) say(card.jet, first + (a.prize ? `${a.name}. ${wonHow(a)} and it is yours.` : progress.credits >= a.price ? `${a.name}: yours for ${num(a.price)} credits, in the hangar.` : `${a.name}: ${num(a.price - progress.credits)} credits more and it is yours.`));
       else if (first) say(card.jet, first.trim());
       card.jet.hidden = !a && !first;
     }
@@ -281,7 +292,7 @@ export function install() {
     });
   }
 
-  career = installCareer({ progress, changed: plate, visit: id => { tried = null; open({ tab: 'jets', jet: id }); } });
+  career = installCareer({ progress, changed: plate, visit: id => { tried = null; open({ tab: 'jets', jet: id, won: true }); }, fly: id => { if (progress.select('jet', id)) { progress.seen(id); game.begin?.(); } } });
   installSettings();
   // ---- the hangar screen
   const el = $('hangar'), openBtn = $('hangar-open');
@@ -301,6 +312,7 @@ export function install() {
     wps: $('hg-wps'), wpName: $('hg-wp-name'), wpState: $('hg-wp-state'), wpAbout: $('hg-wp-about'), wpBuy: $('hg-wp-buy'),
     ask: $('hg-ask'), askName: $('hg-ask-name'), askCost: $('hg-ask-cost'), askText: $('hg-ask-text'), yes: $('hg-yes'), no: $('hg-no'),
     jets: $('hg-jet-tiles'), jetName: $('hg-jet-name'), jetKind: $('hg-jet-kind'), jetAbout: $('hg-jet-about'), jetBars: $('hg-jet-bars'), jetBuy: $('hg-jet-buy'), jetFly: $('hg-jet-fly'),
+    groups: $('hg-jet-groups'), win: $('hg-jet-win'), winHow: $('hg-win-how'), winFar: $('hg-win-far'), winBar: $('hg-win-bar'), jetGift: $('hg-jet-gift'),
     jetTry: $('hg-jet-try'), jetHandling: $('hg-jet-handling'), jetCarries: $('hg-jet-carries'), jetDetail: $('hg-jet-detail'), jetCap: $('hg-jet-cap'),
     jetTrade: $('hg-jet-trade'), jetLog: $('hg-jet-log'), jetFlown: $('hg-jet-flown'), jetProve: $('hg-jet-prove'), look: $('hg-look'),
     looks: $('hg-looks'), move: $('hg-move'), moved: $('hg-moved'), works: $('hg-works'), suit: $('hg-suit'), suitFor: $('hg-suit-for'), jetEra: $('hg-jet-era'), jetBest: $('hg-jet-best'), career: $('hg-career'), foot: $('hg-foot'), each: $('hg-each'), page: $('hg-page'), pageSeats: $('hg-page-seats'), pageName: $('hg-page-name'), pageState: $('hg-page-state'),
@@ -330,6 +342,7 @@ export function install() {
   function bring(id) { if (early(id, true)) { coming = null; putUp(id); } else coming = id; }
   function showJet(id, now = false) {
     const same = lookJet === id;
+    if (!same && progress.seen(lookJet)) lightsUp();      // (looked at, and left: no longer new)
     lookJet = id;
     coming = null;
     if (onShow() === id) rest = 0;             // (back on the one already on show: nothing to build)
@@ -339,10 +352,24 @@ export function install() {
     if (ui.jetDetail) ui.jetDetail.scrollTop = 0;
     render();
   }
-  // One row an aircraft, cheapest first, in a list that scrolls. Moving the focus down the list (the D-pad), or a
-  // tap, puts one on show. Choosing the one already on show (Cross, Enter, or a second tap) flies it if it is
-  // owned, and goes to "Try it" if it is not.
+  // One picture an aircraft, all in a strip that slides sideways: first his own, then what is for sale, the cheapest first, then what
+  // is still to be won, the easiest first. Moving the focus along it (the D-pad), or a tap, puts one on show. Choosing the one
+  // already on show (Cross, Enter, or a second tap) flies it if it is owned, and goes to "Try it" if it is not.
   let tapWas;                                  // what was on show as a finger came down on a row (undefined: no finger, so a key or the controller)
+  // An aircraft won and not yet looked at: the showroom is dark until it stands there whole and painted, then the lamps come on
+  // one after another. A black sheet behind the panel that fades, no light of the scene's own; it is gone in two seconds.
+  const darkEl = $('hg-dark');
+  let reveal = null, waited = 0;               // the aircraft the lights are waiting for; how long they have
+  function darken(id) { reveal = id; waited = 0; if (darkEl) { darkEl.removeAttribute('data-up'); darkEl.hidden = false; } }
+  function lightsUp(dt = null) {               // called each frame while it waits (dt), or to have done with it
+    if (dt === null) { reveal = null; if (darkEl) darkEl.hidden = true; return; }
+    if ((waited += dt) < 0.25 || (waited < 5 && (onShow() !== reveal || coming || rest > 0 || game.jet?.job))) return;
+    const a = airframeById(reveal);
+    reveal = null;
+    if (darkEl) darkEl.setAttribute('data-up', '1');
+    game.sound?.play?.('switch');
+    if (a) tell(`The ${a.name} is yours`, 'good');
+  }
   function chooseJet(a) {
     if (progress.owns('jet', a.id)) {
       const now = a.id !== progress.selected.jet && progress.select('jet', a.id);
@@ -354,21 +381,62 @@ export function install() {
   const jetTiles = !hasJets ? [] : SHOP.map(a => {
     const b = document.createElement('button');
     b.dataset.jet = a.id;
-    b.innerHTML = '<span></span><b></b>';
+    b.innerHTML = '<span></span><i></i><b></b>';
     b.firstChild.textContent = a.short;
-    // (the list scrolls: a row given the focus is brought into view)
-    b.addEventListener('focus', () => { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); showJet(a.id); });
+    const pic = b.children?.[1];
+    if (pic?.style && OUTLINES[a.id]) pic.style.setProperty('clip-path', `path(evenodd,"${OUTLINES[a.id]}")`);
+    // (the strip slides: one given the focus is brought to the middle, so that what lies either side of it shows)
+    b.addEventListener('focus', () => { if (tapWas === undefined || game.nav?.show) toMiddle(b); showJet(a.id); });      // (under a finger it must not move away before the finger is up: the click brings it)
     b.addEventListener('pointerdown', () => { tapWas = lookJet; });
     b.addEventListener('pointercancel', () => { tapWas = undefined; });      // (the finger went on to scroll the list: no tap)
     b.addEventListener('click', () => {
       const again = tapWas === undefined || tapWas === a.id;
       tapWas = undefined;
+      toMiddle(b, true);
       showJet(a.id, true);
       if (again) chooseJet(a);
     });
     ui.jets.appendChild(b);
     return b;
   });
+  function toMiddle(b, glide = false) {
+    const x = b.offsetLeft - (ui.jets.clientWidth - b.offsetWidth) / 2;
+    if (!(x === x) || (b.offsetLeft === 0 && !b.offsetWidth)) { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return; }
+    if (glide && ui.jets.scrollTo) ui.jets.scrollTo({ left: x, behavior: 'smooth' }); else ui.jets.scrollLeft = x;
+  }
+  // The three groups. A press, or the ring coming to one, brings the first of that group to the strip's near end and on show,
+  // unless the one on show is of that group already.
+  const kindOf = a => (progress.owns('jet', a.id) ? 'own' : a.prize ? 'win' : 'buy');
+  const KINDS = [['own', 'Yours'], ['buy', 'For sale'], ['win', 'To win']];
+  let sorted = '', order = [];                 // (order: the strip's, by id)
+  const inKind = kind => SHOP.filter(a => kindOf(a) === kind);
+  const kindBtns = !hasJets || !ui.groups ? [] : KINDS.map(([kind, words]) => {
+    const b = document.createElement('button');
+    b.dataset.kind = kind;
+    b.innerHTML = '<span></span><b></b>';
+    b.firstChild.textContent = words;
+    const go = now => {
+      const list = inKind(kind);
+      if (!list.length || list.some(a => a.id === lookJet)) return;
+      showJet(list[0].id, now);
+      const t = jetTiles.find(t => t.dataset.jet === list[0].id);
+      if (t && ui.jets.scrollTo && t.offsetWidth) ui.jets.scrollTo({ left: t.offsetLeft - 18, behavior: now ? 'smooth' : 'auto' });
+    };
+    b.addEventListener('focus', () => { if (game.nav?.show) go(false); });
+    b.addEventListener('click', () => { go(true); if (game.nav?.show) jetTiles.find(t => t.dataset.jet === lookJet)?.focus({ preventScroll: true }); });
+    ui.groups.appendChild(b);
+    return b;
+  });
+  // the strip in its order, and how many of each: only when something has been bought or won
+  function sortStrip() {
+    const by = KINDS.map(([k]) => inKind(k)), key = by.map(l => l.map(a => a.id).join()).join('/');
+    if (key === sorted) return;
+    sorted = key; order = by.flat().map(a => a.id);
+    const had = document.activeElement, tiles = by.flatMap(l => l.map((a, i) => { const t = jetTiles.find(t => t.dataset.jet === a.id); if (i) t.removeAttribute('data-first'); else t.setAttribute('data-first', ''); return t; }));
+    if (ui.jets.replaceChildren) ui.jets.replaceChildren(...tiles);
+    if (tiles.includes(had)) had.focus({ preventScroll: true });
+    kindBtns.forEach((b, i) => { say(b.lastChild, String(by[i].length)); if (b.hidden !== !by[i].length) b.hidden = !by[i].length; });
+  }
   const jetBars = !hasJets ? [] : allBars(AIRFRAMES[0]).map(([label]) => {
     const d = document.createElement('div'), s = document.createElement('span'), i = document.createElement('i'), f = document.createElement('b'), m = document.createElement('u'), e = document.createElement('em');
     s.textContent = label; m.hidden = true; e.hidden = true; i.append(f, m); d.append(s, i, e); ui.jetBars.appendChild(d);
@@ -574,13 +642,19 @@ export function install() {
     say(ui.credits, num(progress.credits));
     // jets
     if (hasJets) {
-      const flown = progress.selected.jet;
+      const flown = progress.selected.jet, m = game.missions;
+      // (the missions part makes its lists afresh each time it is asked: asked once here, for all of those to be won)
+      const now = { store: game.store, school: game.school, missions: m ? { open: m.open, prove: m.prove, list: m.list, extras: m.extras, proving: m.proving } : null };
+      sortStrip();
+      for (const b of kindBtns) mark(b, 'aria-pressed', String(b.dataset.kind === kindOf(airframeById(lookJet) ?? AIRFRAMES[0])));
       for (const b of jetTiles) {
-        const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id), won = a.prize && !have;
+        const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id), won = a.prize && !have, far = won ? howFar(a, progress.record, now) : null;
         mark(b, 'data-state', a.id === flown ? 'on' : have ? 'owned' : won ? 'prize' : 'locked');
         mark(b, 'aria-pressed', String(a.id === lookJet));
-        mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : won ? prizeWords(a) : num(a.price) + ' credits'}`);
-        say(b.lastChild, a.id === flown ? 'Flying' : have ? 'Owned' : won ? 'Prize' : num(a.price));
+        mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : won ? `${wonHow(a)} to win it. ${far.words}` : num(a.price) + ' credits'}`);
+        say(b.lastChild, a.id === flown ? 'Flying' : have ? 'Owned' : won ? far.short : num(a.price));
+        const fresh = progress.fresh.includes(a.id);
+        if (b.hasAttribute('data-new') !== fresh) { if (fresh) b.setAttribute('data-new', ''); else b.removeAttribute('data-new'); }
       }
       const a = airframeById(lookJet) ?? AIRFRAMES[0], have = progress.owns('jet', a.id);
       say(ui.jetName, a.name);
@@ -603,16 +677,29 @@ export function install() {
       tradeShown();
       if (ui.jetFlown) say(ui.jetFlown, flownWords(a));
       say(ui.jetHandling, handling(a).join(', ')); say(ui.jetCarries, carries(a).join(', '));
-      const won = !!a.prize && !have;
+      const gift = gifts(a);
+      if (ui.jetGift) { say(ui.jetGift, gift); if (ui.jetGift.hidden !== !gift) ui.jetGift.hidden = !gift; }
+      // (one still to be won: how, how far he has come, and a way straight to it where the price would be)
+      const won = !!a.prize && !have, far = won ? howFar(a, progress.record, now) : null;
+      if (ui.win) {
+        if (ui.win.hidden !== !won) ui.win.hidden = !won;
+        if (won) {
+          say(ui.winHow, wonHow(a)); say(ui.winFar, far.words);
+          const bar = ui.winBar.parentElement ?? null; if (bar && bar.hidden !== !far.need) bar.hidden = !far.need;
+          ui.winBar.style.setProperty('--v', `${Math.round(far.part * 100)}%`);
+        }
+      }
       mark(ui.jetBuy, 'data-prize', won ? '1' : '0');
-      if (won) { ui.jetBuy.hidden = false; ui.jetBuy.disabled = true; say(ui.jetBuy, prizeWords(a)); }      // (how it is won stands where the price would)
+      if (won) { ui.jetBuy.hidden = !far.go; ui.jetBuy.disabled = false; say(ui.jetBuy, far.go ? far.go.words : ''); }
       else offer(ui.jetBuy, have ? null : a.price, `Buy for ${num(a.price)}`);
-      if (ui.jetTry.hidden !== have) ui.jetTry.hidden = have;
+      const away = !onJets();
+      if (away) ui.jetBuy.hidden = true;
+      if (ui.jetTry.hidden !== (have || away)) ui.jetTry.hidden = have || away;
       offShown();
-      const canFly = have && a.id !== flown;
+      const canFly = have && a.id !== flown && !away;
       if (ui.jetFly.hidden !== !canFly) ui.jetFly.hidden = !canFly;
       // (a proving flight: a short course that shows what an aircraft of your own is for; the missions part flies it)
-      const canProve = have && typeof game.missions?.prove === 'function';
+      const canProve = have && !away && !suit && typeof game.missions?.prove === 'function';
       if (ui.jetProve && ui.jetProve.hidden !== !canProve) ui.jetProve.hidden = !canProve;
     }
     // paint
@@ -720,6 +807,8 @@ export function install() {
       say(name, a.short); say(price, t.id === progress.selected.jet ? 'Flown now' : t.own ? 'Yours' : a.price <= progress.credits ? `Yours for ${num(a.price)}` : `${num(a.price)} credits`); say(why, t.why);
     });
   }
+  // (an aircraft's buttons stand at the foot of the panel, beside Back: there on the Jets tab and nowhere else)
+  const onJets = () => tab === 'jets' && !asking && !page && !sheet;
   function offShown() {
     if (!ui.off || !ui.go) return;
     const hide = !!asking || !!page || !!sheet || tab === 'record' || !!suit || (tab === 'jets' && lookJet !== progress.selected.jet);      // (from a briefing the way out is back to it)
@@ -743,6 +832,7 @@ export function install() {
     if (ui.each) ui.each.hidden = a || pg || !hasPage || tab !== 'record';
     if (ui.log) ui.log.hidden = a || pg || !ui.book || tab !== 'record';
     offShown();
+    if (!onJets()) for (const b of [ui.jetTry, ui.jetBuy, ui.jetFly, ui.jetProve]) if (b && !b.hidden) b.hidden = true;
     for (const k in ui.bodies) ui.bodies[k].hidden = a || pg || k !== tab;
     if (ui.jetCap) ui.jetCap.hidden = a || tab !== 'jets';
     if (ui.career) ui.career.hidden = a || pg || tab !== 'record';
@@ -797,6 +887,19 @@ export function install() {
     let went = false;
     try { went = game.missions.prove() !== false && game.started; } catch (e) { console.error('The proving flight would not start:', e); }
     if (!went) { tell('No proving flight just now', 'info'); render(); }
+  }
+  // Straight to what wins an aircraft: its mission, the rivals, flight school, a proving flight, or free flight.
+  function goAndWin(a) {
+    const go = howFar(a, progress.record, game).go;
+    if (!go) return;
+    if (go.what === 'mission') toMissions(go.id);
+    else if (go.what === 'prove') prove(airframeById(progress.selected.jet));
+    else if (go.what === 'school') { game.begin?.(go.id ? { mode: 'school', from: go.id } : { mode: 'school' }); }
+    else if (go.what === 'ship' && game.takeoff) {      // (free flight off the carrier's deck, for this once: then she is out there to land on)
+      const t = game.takeoff, was = t.ship;
+      t.ship = true;
+      try { game.begin?.(); } finally { t.ship = was; }
+    } else game.begin?.();
   }
   // Leave for the missions: the hangar goes, the missions' own page takes its place (the title stays down in between).
   function toMissions(id) {
@@ -1162,8 +1265,11 @@ export function install() {
     // (straight after a test flight it opens on the aircraft that was tried, ready to be bought)
     const back = tried && !opts.tab && hasJets && !progress.owns('jet', tried) ? tried : null;
     tried = null;
-    const want = back ?? (opts.jet && airframeById(opts.jet) ? opts.jet : null);
+    // (or on what he has won and not yet looked at)
+    const fresh = !back && !opts.jet && !opts.tab && !suit && hasJets ? progress.fresh[0] ?? null : null;
+    const want = back ?? fresh ?? (opts.jet && airframeById(opts.jet) ? opts.jet : null);
     if (want) { lookJet = want; putUp(want); }
+    if (want && progress.fresh.includes(want)) darken(want); else lightsUp();
     if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
@@ -1171,7 +1277,7 @@ export function install() {
     level(true);
     studio(true);                              // parked under the lights (the drawing code's; nothing happens until it has them)
     game.sound?.setScene?.('hangar');
-    showTab(opts.tab ?? (back ? 'jets' : 'paint'));
+    showTab(opts.tab ?? (back || fresh ? 'jets' : 'paint'));
     render();
     measure();
     looksShown();
@@ -1185,6 +1291,7 @@ export function install() {
     if (!isOpen) { if (quiet) slide(0); return; }
     shop.close();
     lookCloser(false);
+    progress.seen(lookJet); lightsUp();
     isOpen = false; suit = null; move(null);                // (everything back at rest at once)
     drag.id = null; pinch.id = null; spin = 0; push = 0; asking = null; rest = 0; coming = null; page = null; sheet = null; free();
     el.hidden = true;
@@ -1260,7 +1367,8 @@ export function install() {
   if (hasJets) {
     ui.jetBuy.addEventListener('click', () => {
       const a = airframeById(lookJet);
-      if (!a || a.prize || progress.owns('jet', a.id) || a.price > progress.credits) { render(); return; }
+      if (a?.prize && !progress.owns('jet', a.id)) { goAndWin(a); return; }
+      if (!a || progress.owns('jet', a.id) || a.price > progress.credits) { render(); return; }
       ask({
         name: a.name, cost: a.price, text: `${a.kind}. ${a.about}\nIt becomes the aircraft you fly. Your upgrades and paint go with you.`,
         then: () => jetTiles.find(b => b.dataset.jet === a.id),
@@ -1368,6 +1476,7 @@ export function install() {
     const lk = closer && isOpen ? 1 : 0;
     if (view.look !== lk) { view.look += (lk - view.look) * Math.min(1, dt * 7); if (Math.abs(lk - view.look) < 0.004) view.look = lk; }
     if (!isOpen) return;
+    if (reveal) lightsUp(dt);
     let turn = spin, zoom = push, pad = false, moving = arrows.size > 0;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -1392,7 +1501,7 @@ export function install() {
     if (coming && early(coming, true)) { const id = coming; coming = null; if (id === lookJet) putUp(id); }
     // with nothing to do and the paint dry, the rows above and below are built in their own time
     quiet = rest > 0 || coming || moving || game.jet?.job ? 0 : quiet + dt;
-    if (quiet > 0.8 && hasJets && tab === 'jets') { const i = SHOP.findIndex(a => a.id === lookJet); for (const n of [SHOP[i + 1], SHOP[i - 1]]) if (i >= 0 && n) early(n.id, false); }
+    if (quiet > 0.8 && hasJets && tab === 'jets') { const i = order.indexOf(lookJet); for (const n of [order[i + 1], order[i - 1]]) if (i >= 0 && n) early(n, false); }
     if (zoom) nearer(zoom * dt * 1.1);
     if (turn) free();
     // say how the jet is turned with what is in the player's hands (the ring is out when a controller or the keyboard is in use)

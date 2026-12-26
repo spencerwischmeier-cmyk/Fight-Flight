@@ -3,7 +3,7 @@
 // record (progress.js) and the medals (medals.js). The two functions at the top have no page in them.
 import { game } from './game.js';
 import { MEDALS, GROUPS, nearTo, inOrder, nearest, newest } from './medals.js';
-import { airframeById } from './airframes.js';
+import { airframeById, prizeOf } from './airframes.js';
 import { KINDS, SHIPS, SITES, SPECIALS } from './weapon-data.js';
 
 const $ = id => document.getElementById(id);
@@ -56,6 +56,8 @@ export function facts(progress) {
   return { facts: out, kinds: words.length ? words.join(', ') + '.' : 'Nothing shot down yet.' };
 }
 
+// (a medal that brings an aircraft says which: round 15)
+const brings = m => { const a = prizeOf(m.id); return a ? ` It brings the ${a.short}.` : ''; };
 // One flight as a line: { day, what, jet, kills, time, how, good }. nameOf(id) names a mission.
 export function flightLine(f, nameOf = () => null, now) {
   const what = f.mode === 'proving' ? 'Proving flight' : f.mode === 'school' ? 'Flight school' : f.id === 'daily' ? 'Daily sortie' : f.mode === 'free' ? 'Free flight' : (f.id && nameOf(f.id)) || 'Mission';
@@ -86,7 +88,7 @@ export function makeRecord({ progress }) {
     b = document.createElement('button');
     b.dataset.medal = m.id;
     const badge = document.createElement('i'), words = document.createElement('span'), name = document.createElement('b'), how = document.createElement('em'), bar = document.createElement('u'), end = document.createElement('small');
-    badge.textContent = m.mark; name.textContent = m.name; how.textContent = m.how;
+    badge.textContent = m.mark; name.textContent = m.name; how.textContent = m.how + brings(m);
     words.append(name, how, bar); b.append(badge, words, end);
     b.parts = { bar, end };
     b.addEventListener('focus', () => b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }));      // (a button, so that the D-pad can walk down the list and bring each into view)
@@ -121,7 +123,7 @@ export function makeRecord({ progress }) {
       const bar = got || n.need < 2;
       if (b.parts.bar.hidden !== bar) b.parts.bar.hidden = bar;
       if (!bar) b.parts.bar.style.setProperty('--v', `${Math.round(n.part * 100)}%`);
-      mark(b, 'aria-label', `${m.name}: ${m.how} ${got ? 'Earned.' : n.need > 1 ? `${n.have} of ${n.need}.` : 'Not yet earned.'}`);
+      mark(b, 'aria-label', `${m.name}: ${m.how}${brings(m)} ${got ? 'Earned.' : n.need > 1 ? `${n.have} of ${n.need}.` : 'Not yet earned.'}`);
     }
     const ids = list.map(m => m.id).join();
     if (ids !== laid) { laid = ids; ui.list.replaceChildren?.(...list.map(line)); }

@@ -41,7 +41,7 @@ async function newPage(w, h) {
   // (round 11: wait for the game, not the clock: two frames drawn, and whatever aircraft is being built is whole)
   const settled = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForFunction('window.__game.hangar.waiting === null', { timeout: 20000, polling: 100 }).catch(() => {}); };
   // (a row of the list of aircraft may be scrolled out of sight: bring it into the list's window before the finger goes down)
-  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(300); await settled(); };
+  const tap = async sel => { if (sel.includes('data-jet=')) await page.$eval(sel, e => e.scrollIntoView({ block: 'nearest', inline: 'center' })); const b = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(300); await settled(); };
   const state = () => page.evaluate(() => {
     const g = window.__game, p = g.progress;
     return { open: !document.getElementById('hangar').hidden, start: !document.getElementById('start').hidden, flying: document.body.classList.contains('flying'), worn: g.jet.paintId, chosen: p.selected.paint,
@@ -108,7 +108,7 @@ async function newPage(w, h) {
     // the list of aircraft with the D-pad: down the list puts each on show, Cross flies one that is owned
     {
       const at = () => pad(() => { const g = window.__game; return { shown: g.jet.airframe ?? g.jet.airframeId, flown: g.progress.selected.jet, focus: document.activeElement?.dataset?.jet ?? document.activeElement?.id, top: g.flight.tune.top }; });
-      const inView = sel => pad(sel => { const r = document.querySelector(sel).getBoundingClientRect(), l = document.getElementById('hg-jet-tiles').getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; }, sel);
+      const inView = sel => pad(sel => { const r = document.querySelector(sel).getBoundingClientRect(), l = document.getElementById('hg-jet-tiles').getBoundingClientRect(); return r.left >= l.left - 1 && r.right <= l.right + 1; }, sel);
       // (round 6: a shape is built only when the ring has rested on its row: count what is built from here on, and
       // wait for the ring's rest before asking what is on show)
       await pad(() => { const j = window.__game.jet, was = j.setAirframe.bind(j); window.__built = 0; j.setAirframe = (...a) => { window.__built++; return was(...a); }; });

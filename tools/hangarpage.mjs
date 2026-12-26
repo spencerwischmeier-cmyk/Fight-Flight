@@ -14,6 +14,7 @@ export class Element {
     this.dataset = new Proxy({}, { get: (_, k) => (typeof k === 'string' ? el.attrs.get('data-' + dash(k)) : undefined), set: (_, k, x) => (el.attrs.set('data-' + dash(k), String(x)), true), has: (_, k) => el.attrs.has('data-' + dash(k)) });
     this.classList = { contains: c => el.classes().includes(c), add: c => { if (!el.classes().includes(c)) el.className = [...el.classes(), c].join(' '); }, remove: c => { el.className = el.classes().filter(x => x !== c).join(' '); }, toggle: (c, on) => el.classList[(on ?? !el.classList.contains(c)) ? 'add' : 'remove'](c) }; }
   get scrollTop() { return this.roll; } set scrollTop(v) { this.roll = Math.max(0, v); touch(); }
+  get scrollLeft() { return this.slide ?? 0; } set scrollLeft(v) { this.slide = v; touch(); }
   get id() { return this.attrs.get('id') ?? ''; } set id(v) { this.attrs.set('id', v); }
   get className() { return this.attrs.get('class') ?? ''; } set className(v) { this.attrs.set('class', v); }
   classes() { return this.className.split(/\s+/).filter(Boolean); }
@@ -45,7 +46,7 @@ export class Element {
   setPointerCapture() {}
 }
 const dash = k => k.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
-const SCROLLS = '.hg-list, .hg-medals';
+const SCROLLS = '.hg-medals';
 // (a selector is read once and kept: the walks ask the same few some millions of times)
 const read = new Map();
 const chain = one => one.trim().split(/\s+/).map(s => [...s.matchAll(/([.#]?)([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]/g)].map(m => (m[3] ? { attr: m[3], is: m[4] } : m[1] === '#' ? { attr: 'id', is: m[2] } : m[1] === '.' ? { cls: m[2] } : { tag: m[2].toUpperCase() })));
@@ -99,17 +100,19 @@ function lay() {
   const at = new Map(), seen = e => e.kids.filter(k => !k.hidden);
   const put = (e, x, y, w, h) => { at.set(e, { x, y, w, h }); return h; };
   // how high a thing is when nobody says: buttons 44 (48 for a tile), words by the line
-  const tall = e => (e.tagName === 'BUTTON' ? (e.closest('.hg-swatches, .hg-tiles') ? 48 : 44) : e.matches('.hg-about') ? 46 : e.matches('.hg-two, .seg, .hg-seats') ? 44 : e.matches('.hg-swatches, .hg-tiles') ? Math.ceil(seen(e).length / cols(e)) * 54 - 6 : e.matches('dl') ? 110 : e.tagName === 'P' ? 17 : 0);
+  const tall = e => (e.tagName === 'BUTTON' ? (e.closest('.hg-swatches, .hg-tiles') ? 48 : 44) : e.matches('.hg-about') ? 46 : e.matches('.hg-two, .seg, .hg-seats, .hg-kinds') ? 44 : e.matches('.hg-strip') ? 66 : e.matches('.hg-swatches, .hg-tiles') ? Math.ceil(seen(e).length / cols(e)) * 54 - 6 : e.matches('dl') ? 110 : e.tagName === 'P' ? 17 : 0);
   const cols = e => (e.matches('.hg-weapons') ? 3 : e.matches('.hg-swatches') ? 6 : 5);      // (six swatches to a row: paint-shop.js says so)
-  const flex = e => e.matches('.hg-body, .hg-split, .hg-medals, .hg-spread, .hg-rows');
+  const flex = e => e.matches('.hg-body, .hg-detail, .hg-medals, .hg-spread, .hg-rows');
   const place = (e, x, y, w, h) => {
     put(e, x, y, w, h);
     const k = seen(e);
     if (e.matches('.hg-two, .seg')) { const g = e.matches('.seg') ? 0 : 8, each = (w - g * (k.length - 1)) / k.length; k.forEach((b, i) => put(b, x + i * (each + g), y, each, h)); return; }
     if (e.matches('.hg-seats')) { const each = e.matches('.hg-groups') ? 58 : 88; k.forEach((b, i) => put(b, x + i * (each + 6), y, each, h)); return; }
     if (e.matches('.hg-swatches, .hg-tiles')) { const n = cols(e), each = (w - 6 * (n - 1)) / n; k.forEach((b, i) => put(b, x + (i % n) * (each + 6), y + Math.floor(i / n) * 54, each, 48)); return; }
-    if (e.matches('.hg-split')) { place(k[0], x, y, S.list - 8, h); place(k[1], x + S.list + 8, y, w - S.list - 8, h); return; }
-    if (e.matches(SCROLLS)) { const row = e.matches('.hg-list') ? 48 : 50; k.forEach((b, i) => put(b, x, y + i * row - e.scrollTop, w, row - 4)); at.get(e).full = k.length * row - 4; return; }
+    if (e.matches('.hg-kinds')) { const each = (w - 6 * (k.length - 1)) / k.length; k.forEach((b, i) => put(b, x + i * (each + 6), y, each, h)); return; }
+    // (the strip of aircraft: it slides sideways, and what is past its ends still has a place on the page)
+    if (e.matches('.hg-strip')) { e.slide = Math.max(0, Math.min(e.scrollLeft || 0, k.length * 75 - 5 + 13 * k.filter((b, i) => i && b.hasAttribute('data-first')).length - w)); let xx = x - e.scrollLeft; k.forEach((b, i) => { if (i && b.hasAttribute('data-first')) xx += 13; b.offsetLeft = xx + (e.scrollLeft || 0) - x; put(b, xx, y, 70, 66); xx += 75; }); return; }
+    if (e.matches(SCROLLS)) { const row = 50; k.forEach((b, i) => put(b, x, y + i * row - e.scrollTop, w, row - 4)); at.get(e).full = k.length * row - 4; return; }
     if (e.tagName === 'BUTTON' || e.matches('p, dl, .hg-detail, .hg-spread, .hg-rows')) return;
     // a column: the one that gives (a tab's body, the list in it) takes what the others leave
     const gap = 8, fixed = k.filter(c => !flex(c)).reduce((n, c) => n + tall(c), 0) + gap * Math.max(0, k.length - 1);

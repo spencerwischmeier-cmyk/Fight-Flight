@@ -172,3 +172,6 @@ nearest button is, before anything outside the block (`inRows()`).
   nothing to put back.
 - `tools/hangartest.chrome.mjs` measures all three groups at 844x390, 667x375 and 390x844 with every row showing: no scrolling, nothing
   under 44 px. The two-to-a-line rules for Rumble and Take-off now matter only to the pause menu.
+
+**`data-strip`** (round 15, `src/padnav.js`) on a row of which one is chosen (`aria-pressed="true"`): coming into it from outside, the ring lands on that one, whatever lies
+nearest. The hangar's groups and its strip of aircraft use it; any row of tabs may.

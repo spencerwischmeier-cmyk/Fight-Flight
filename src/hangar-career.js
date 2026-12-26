@@ -5,16 +5,22 @@
 import { game, on } from './game.js';
 import { insignia, GorgeRun } from './progress-career.js';
 import { airframeById } from './airframes.js';
+import { medalById } from './medals.js';
+import { OUTLINES } from './hangar-outlines.js';
+import { WON, wonHow, wonKey } from './hangar-prizes.js';
 import { VOICE } from './sounds.js';           // (only to ask whether a line has been recorded yet)
 
 const $ = id => document.getElementById(id);
 const num = n => Math.round(n).toLocaleString('en-US');
 const say = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
 
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven'];
+const picture = (el, id) => { if (el?.style && OUTLINES[id]) el.style.setProperty('clip-path', `path(evenodd,"${OUTLINES[id]}")`); };
+
 // `changed()` is called when a card goes up or comes down (the nameplate keeps out of its way); `visit(id)` opens the
-// hangar on an aircraft.
-export function installCareer({ progress, changed = () => {}, visit = () => {} }) {
-  const card = { el: $('rise'), btn: $('rise-card'), badge: $('rise-badge'), head: $('rise-head'), name: $('rise-name'), text: $('rise-text') };
+// hangar on an aircraft; `fly(id)` takes it up.
+export function installCareer({ progress, changed = () => {}, visit = () => {}, fly = () => {} }) {
+  const card = { el: $('rise'), btn: $('rise-card'), badge: $('rise-badge'), head: $('rise-head'), name: $('rise-name'), text: $('rise-text'), fly: $('rise-fly'), list: $('rise-list') };
   const rec = { el: $('hg-career'), badge: $('ca-badge'), name: $('ca-name'), bar: $('ca-bar'), next: $('ca-next') };
   let up = null, drawn = -1, wait = 0;         // the news whose card is up; the grade whose badge the Record tab shows; seconds until the next card may come
 
@@ -24,21 +30,40 @@ export function installCareer({ progress, changed = () => {}, visit = () => {} }
     const n = progress.news.shift();
     if (!n || !card.el) return;
     up = n;
-    const a = n.prize ? airframeById(n.prize) : null, s = progress.standing;
-    say(card.head, a ? 'Won, not bought' : 'Promoted');
-    say(card.name, a ? a.name : n.name);
-    say(card.text, a ? 'Yours to fly. Tap to see it in the hangar.' : `+${num(n.pay)} credits` + (s.next ? ` \u00b7 next: ${s.next.name.toLowerCase()}` : ' \u00b7 there is nothing above it'));
-    if (card.badge) card.badge.innerHTML = a ? '\u2605' : insignia(n.grade, 46);
-    card.el.hidden = false; round = true;
+    // (all the aircraft won since the last card are on this one: an old record may bring four at once)
+    const won = n.prize ? [n.prize, ...progress.news.filter(x => x.prize).map(x => x.prize)].map(airframeById).filter(Boolean) : [], a = won[0] ?? null, many = won.length > 1, s = progress.standing;
+    if (a) { up.won = won.map(x => x.id); progress.news = progress.news.filter(x => !x.prize); for (const x of won) progress.told?.(x.id); }
+    say(card.head, many ? 'Won, not bought' : a ? 'Won, not bought' : 'Promoted');
+    say(card.name, many ? `${COUNT[won.length] ?? won.length} aircraft are yours` : a ? a.name : n.name);
+    say(card.text, many ? 'Tap one to see it in the light' : a ? `${wonHow(a)}: done. ${seeing()}` : `+${num(n.pay)} credits` + (s.next ? ` \u00b7 next: ${s.next.name.toLowerCase()}` : ' \u00b7 there is nothing above it'));
+    if (card.badge) { card.badge.innerHTML = a ? '<i></i>' : insignia(n.grade, 46); if (a) picture(card.badge.children?.[0], a.id); }
+    card.el.setAttribute?.('data-many', many ? '1' : '0');
+    if (card.fly) card.fly.hidden = !a || many;
+    if (card.list) {
+      card.list.hidden = !many;
+      if (many) {
+        card.list.style.setProperty('--n', String(won.length > 5 ? Math.ceil(won.length / 2) : won.length)); card.list.style.setProperty('--m', String(Math.min(4, won.length > 4 ? Math.ceil(won.length / 2) : won.length)));
+        card.list.replaceChildren?.(...won.map(x => {
+          const b = document.createElement('button'); b.innerHTML = '<span></span><i></i><b></b>';
+          b.firstChild.textContent = x.short; b.lastChild.textContent = medalById(x.prize)?.name ?? 'Yours'; b.setAttribute('aria-label', `${x.name}: ${wonHow(x)}`); picture(b.children?.[1], x.id);
+          b.addEventListener('click', () => { hide(); game.sound?.click?.(); visit(x.id); });
+          return b;
+        }));
+      }
+    }
+    card.el.hidden = false; round = tri = true;
     changed();
-    const line = a ? 'prizeJet' : 'promoted';
-    if (VOICE[line]) game.sound?.say?.(line);
+    // (the word comes with the light, in the hangar, for one; for several it is said here, of the last: the hardest won)
+    const last = won.at(-1);
+    if (last) game.sound?.say?.(wonKey(last.id), { who: 'awacs', text: WON[last.id] ?? '', every: 5 }); else if (VOICE.promoted) game.sound?.say?.('promoted');
     if (game.sound?.sting) game.sound.sting('win'); else game.sound?.play?.('medal');
   }
+  const seeing = () => (game.nav?.show ? 'Square to see it in the light' : 'Tap to see it in the light');
   // (Circle puts it away, as it does the sortie card; Cross is the title screen's own)
   let round = true;                            // was it down last frame
-  function circle() {
-    try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) return !!gp.buttons[1]?.pressed; } catch (err) { /* blocked inside some embedded viewers */ }
+  let tri = true;                              // (and Square opens the hangar on what was won: the ring is the title's)
+  function circle(n = 1) {
+    try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) return !!gp.buttons[n]?.pressed; } catch (err) { /* blocked inside some embedded viewers */ }
     return false;
   }
   function hide() {
@@ -53,6 +78,7 @@ export function installCareer({ progress, changed = () => {}, visit = () => {} }
     game.sound?.click?.();
     if (was?.prize) visit(was.prize);
   });
+  card.fly?.addEventListener('click', () => { const was = hide(); game.sound?.click?.(); if (was?.prize) fly(was.prize); });
 
   // ---- the card on the Record tab: the badge, the grade, how far to the next
   function render() {
@@ -76,9 +102,10 @@ export function installCareer({ progress, changed = () => {}, visit = () => {} }
   on('frame', dt => {
     if (!game.started) {
       if (up) {                                // the title has given way to another screen (the hangar, the missions), or Circle: the card has been seen
-        const c = circle();
+        const c = circle(), t = circle(2), id = up.prize;
         if (!titleUp() || (c && !round)) hide();
-        round = c;
+        else if (id && t && !tri) { hide(); visit(id); }
+        round = c; tri = t;
       } else if (wait > 0) wait -= dt;
       else if (progress.news.length && titleUp()) show();
       return;

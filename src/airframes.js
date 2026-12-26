@@ -124,7 +124,13 @@ export function handling(a) {
 // What it carries, against the first jet: missiles as a number, specials and the gun as a share more or less.
 const share = (x, what) => { const p = Math.round((x - 1) * 100); return p ? `${what} ${p > 0 ? '+' : '\u2212'}${Math.abs(p)}%` : null; };
 export function carries(a) {
-  return [`${a.missiles} missiles`, share(a.special ?? 1, 'specials'), share(a.gun ?? 1, 'gun'), (a.engines ?? 2) === 1 ? 'one engine' : null].filter(Boolean);
+  return [`${a.missiles} missiles`, share(a.special ?? 1, 'specials'), share(a.gun ?? 1, 'gun'), (a.engines ?? 2) === 1 ? 'one engine' : a.engines === 4 ? 'four engines' : null].filter(Boolean);
+}
+// What it can do that no bar shows, in a line, or '' (round 15): hard to see, sees further, steers with its nozzles.
+export function gifts(a) {
+  const p = v => Math.round((v - 1) * 100);
+  return [a.quiet > 1 ? `Hard to see: missiles take ${p(a.quiet)}% longer to lock on to you` : null, a.eyes > 1 ? `Sharp radar: you lock on from ${p(a.eyes)}% further out` : null,
+    a.fly?.vector ? 'Nozzles that steer: it turns when it is slow' : null].filter(Boolean).join('. ');
 }
 
 // The rounds of a special weapon an aircraft really takes off with: whole salvos, rounded as the fight rounds them
@@ -158,8 +164,9 @@ export function trade(a, mine, most = 3) {
 
 // What the fight needs to know about the jet being flown: this is published as game.progress.airframe.
 // (special multiplies the rounds of every special weapon carried, gun the gun's damage, engines is 1 or 2: all
-// optional in an entry; era is always one of ERAS' three)
+// optional in an entry; era is always one of ERAS' three. Round 15: engines may be 4; quiet: an enemy's lock takes that
+// much longer; eyes: the player's own lock reaches that much further; voice: a sort of engine of its own, src/audio.js)
 export const fighting = a => ({
   id: a.id, name: a.name, kind: a.kind, armour: a.armour, missiles: a.missiles,
-  special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 2, fly: a.fly, era: eraOf(a),
+  special: a.special ?? 1, gun: a.gun ?? 1, engines: a.engines ?? 2, quiet: a.quiet ?? 1, eyes: a.eyes ?? 1, fly: a.fly, era: eraOf(a), ...(a.voice ? { voice: a.voice } : {}),
 });

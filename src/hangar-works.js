@@ -214,10 +214,25 @@ export function makeWorks(game) {
     jacks.visible = jacks.userData.ok;
     if (S?.wheels) S.wheels.visible = up < 0.35;
   }
+  // An aircraft still to be won stands in the dark (round 15): the big light over it is all but out, and the lamp from behind the tail comes
+  // round low to the side away from whoever looks, a little behind it, and draws its edges. The same two lights, no more.
+  let shy = false;
+  const SHY = [1, 0.8, 0.56];                  // a warm lamp left on at the end of the hall
+  function dim(j, cam) {
+    const want = j.paintId === 'in-the-dark';
+    if (!want) { if (shy) { shy = false; if (j.sun) j.sun.intensity = 1; if (j.burn) j.burn.color.setRGB(...COOL); } return; }
+    shy = true;
+    if (j.sun) j.sun.intensity = 0.09;
+    if (!j.burn || lit || !cam?.position) return;
+    v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
+    const at = Math.atan2(v.x, v.z) + 1.6;      // (from where it is looked at, a good way round: the light rakes along the side that shows)
+    j.burn.color.setRGB(...SHY); j.burn.intensity = 8000;
+    j.burn.position.set(Math.sin(at) * 21, 6, Math.cos(at) * 21).applyQuaternion(j.group.quaternion).add(j.group.position);
+  }
   // `cam`: where it is looked at from
   function frame(dt, cam) {
     const j = jet();
-    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); return; }
+    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); if (shy && j) { shy = false; if (j.sun) j.sun.intensity = 1; } return; }
     fresh();
     wall ??= lightWall(j.stage);
     for (const id of ['stick', 'burner']) if (on.has(id)) {
@@ -229,7 +244,7 @@ export function makeWorks(game) {
       for (const k in j.stores.mesh) j.stores.mesh[k].count = 0;
       const R = j.mirror?.stores; if (R) for (const k in R) R[k].count = 0;
     }
-    stand(j); burn(dt, j, cam);
+    stand(j); burn(dt, j, cam); dim(j, cam);
   }
   return { work, rest, frame, ready, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; } };
 }

@@ -5,20 +5,22 @@
 import { game, on } from './game.js';
 import { TWISTS, payFor } from './mission-daily.js';
 import { KINDS } from './mission-data.js';
+import { prizeOf } from './airframes.js';
 
 // What comes first: { what, id, words, small }, or null. Pure, but for reading what it is given:
 //   sorties: flights on the record; school: is there one, and what the store says of it ('', 'offered', 'begun', 'done');
 //   missions: game.missions (its list, its daily, its rivals)
+//   brings(medal): the aircraft that medal would win him, by name, or '' (round 15: the line under the button says so)
 //   left: where flight school was left, { id, name, n, of }, or null (never begun, done, or something else flown since). One who has cleared a mission is led to the next one
-export function firstFor({ sorties = 0, flown = false, school = null, missions = null, left = null } = {}) {
+export function firstFor({ sorties = 0, flown = false, school = null, missions = null, left = null, brings = () => '' } = {}) {
   if (left && school !== null && !missions?.list?.some(m => m.cleared)) return { what: 'school', id: left.id, words: left.n > 1 ? 'Go on with flight school' : 'Flight school', small: `Lesson ${left.n} of ${left.of} \u00b7 ${left.name}` };
   if (school !== null && !flown && sorties === 0 && (school === '' || school === 'offered')) return { what: 'school', id: null, words: 'Flight school', small: 'New here? Two minutes and you can fly' };
   const list = missions?.list ?? [], i = list.findIndex(m => m.unlocked && !m.cleared);
-  if (i >= 0) return { what: 'mission', id: list[i].id, words: `Next: ${list[i].name}`, small: [`Mission ${i + 1} of ${list.length}`, KINDS[list[i].kind] ?? null].filter(Boolean).join(' \u00b7 ') };
+  if (i >= 0) return { what: 'mission', id: list[i].id, words: `Next: ${list[i].name}`, small: [`Mission ${i + 1} of ${list.length}`, (x => (x ? `wins the ${x}` : KINDS[list[i].kind] ?? null))(brings(`clear-${list[i].id}`) || (list.every((m, k) => k === i || m.cleared) && brings('campaign')))].filter(Boolean).join(' \u00b7 ') };
   const d = missions?.daily;
   if (d && !d.today?.won) return { what: 'mission', id: 'daily', words: 'Daily sortie', small: [TWISTS[d.mission?.daily?.twist]?.tag, `first win pays ${payFor((d.streak ?? 0) + 1)}`].filter(Boolean).join(' \u00b7 ') };
   const duels = missions?.rivals?.list ?? [], k = duels.findIndex(m => m.unlocked !== false && !m.cleared);
-  if (k >= 0) return { what: 'mission', id: duels[k].id, words: `Duel: ${duels[k].name}`, small: `Rival ${k + 1} of ${duels.length}` };
+  if (k >= 0) return { what: 'mission', id: duels[k].id, words: `Duel: ${duels[k].name}`, small: `Rival ${k + 1} of ${duels.length}${duels.every((m, j) => j === k || m.cleared) && brings('rival-all') ? ` \u00b7 wins the ${brings('rival-all')}` : ''}` };
   return null;
 }
 
@@ -51,7 +53,7 @@ export function installTitle({ progress, toMission }) {
     if (start.hidden) return now;
     try {
       const g = game.store?.get?.bind(game.store);
-      now = firstFor({ sorties: progress.record.stats.sorties, flown: g?.('flown', '0') === '1', school: game.school ? g?.('school', '') || '' : null, missions: game.missions, left: leftAt() });
+      now = firstFor({ sorties: progress.record.stats.sorties, flown: g?.('flown', '0') === '1', school: game.school ? g?.('school', '') || '' : null, missions: game.missions, left: leftAt(), brings: medal => { const a = prizeOf(medal); return a && !progress.owns('jet', a.id) ? a.short : ''; } });
     } catch (e) { now = null; console.warn('The title does not know what comes next:', e?.message ?? e); }
     if (now) { put(words, now.words); put(small, now.small); }
     if (b.hidden !== !now) b.hidden = !now;
