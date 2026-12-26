@@ -485,7 +485,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float F = 0.02 + 0.98 * pow(1.0 - VH, 5.0);
   float glit = min(F * D * G / (4.0 * NV), 90.0) * uGlint;
   // ...and it is a crowd of single flashes, not a sheen: each small patch, about a pixel at any distance, has its own moment
-  float e = log2(max(mid * 1.3, 0.03)), e0 = floor(e);
+  float e = log2(max(mid * 1.05, 0.03)), e0 = floor(e);
   vec2 c0 = floor(P * exp2(-e0));
   if (glit > 0.004) {
     float many = mix(1.0, 6.0, smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g));
@@ -517,6 +517,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // What is left then is the sky's own light, deep blue going to violet)
   float dusk = 1.0 - smoothstep(0.02, 0.30, L.y);
   vec3 body = uWater * mix(vec3(1.0), vec3(1.50, 1.02, 0.84), dusk) * (uAmbSky * (2.6 + 1.7 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
+  // (no two miles of it are the same blue: greener where the plankton is, clearer beside it)
+  body *= vec3(1.0) + vec3(0.30, 0.62, 0.10) * clamp((wd.x - 0.5) * 1.6 + (lane.g - 0.5) * 1.1, -0.5, 0.6);
   body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - 1.3 * dot(slope, uSunAz) * (1.0 - 0.6 * g), 0.55, 1.6);          // (a gale fills it with air: paler)
   // light through the thin of a crest, green, when the sun is behind it
   float thin = smoothstep(0.1, 1.2, hgt) * saturate(0.2 + 2.4 * dot(slope, look)) * (1.0 - smoothstep(1.0, 4.0, lod.x));

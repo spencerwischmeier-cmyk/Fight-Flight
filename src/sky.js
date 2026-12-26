@@ -73,7 +73,7 @@ export const SKIES = {
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.8, ice: 0.35,
     veil: [0.49, 0.73, 0.38, 0.84], veilK: 0.40, veilTint: [1, 1, 1],
-    water: [0.004, 0.026, 0.050], glint: 0.5, sea: [1, 0],
+    water: [0.003, 0.021, 0.048], glint: 0.5, sea: [1, 0],
     cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
     // fair-weather heaps on one flat base, round-topped, in streets down the wind with clear lanes between: many small, a few big
     cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, ragged: -0.3, billow: 0.75, streets: 0.10, drift: 9, clear: 0.68, whole: 0.99, cover: 0.95, thick: [0.05, 0.30] },
