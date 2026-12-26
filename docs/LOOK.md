@@ -502,7 +502,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   Contrast in the light may never pass 1, or white turns back on itself.
 - **The belly over snow**: `uGround` gets six times what green land sends up, white; a third of that over drift ice. Player's paint only.
 - **The sun in the lens** (`Post.sunAt`, said each frame by `Jet.render`; `FINAL_VERT`, `glare` in `FINAL_FRAG`): the last pass's corners look twelve times at the
-  sun's disc in the finished picture, so cloud, a peak, the wing or the canopy's frame takes it away by itself. Half covered (`vGlare.a` near 1) the six rays flare up. No sun in
+  sun's disc in the finished picture, so cloud, a peak, the wing or the canopy's frame takes it away by itself. Half covered (`vGlare.a` near 1) the star flares up (round 18: another star). No sun in
   the picture: one comparison a pixel. `GLARE` in `post.js` is the strength of all of it (7.5 since round 15: at 13, with the camera open at dusk, it washed the aircraft out). Skies whose `disc` is under 100 (moon, cloud) have none.
 - **The iris** (`facing` in each grade): the exposure closes as the camera turns to the sun, 8% as a rule, 24% over mist.
 - **Mist toward the sun** (`sunward` in `CLOUDS_FRAG`, only where the cloud lies on the sea: `uCloudLook.x` under -1000): each lump is dimmer on our side, with a burning rim.
@@ -581,6 +581,21 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **The shadow on open land and sea** (`Trace`): under 1.4 km along the light, sun more than 7 degrees up, tilted with the ground, drawn a little toward the eye so that no hump comes through. Over runway and deck `ground-shade.js` has its own.
 - **The airfield at night**: `yardLight` in scenery.js is of hooded lamps now: nothing above them is lit, walls are brightest at their foot, roofs and the tower's top stand in moonlight.
 - **Grades**: `meter` measured anew on the lead's pictures of round 16 (noon 0.40, for land is darker than sea; overcast 0.44: it was held a fifth too dark, hence flat); overcast has more contrast in the light, mist and night less colour.
+
+## The lens and the sensor (round 18)
+
+- **The sun in the lens** (`glare` in `FINAL_FRAG`): the six ruled rays of round 13 are gone. It is mostly a veil now: hot close round the sun (a soft white-gold ball, as every overexposed sun is), thin over the whole
+  picture. A star only of a bare small sun in clear air or on an edge: fine uneven streaks (the noise picture read round a small circle) with six soft ones among them that widen outward, a tenth of the picture long.
+  `uSun.w` (`Post.sunAt`) says how clear the air is: a red sun is a sun behind haze. `vGlare.a` is the star: a cloud's or a ridge's EDGE over the disc makes it (the spread of the twelve looks), an evenly dimmed disc does not
+  (at dusk the haze alone had it at full strength all evening).
+- **Sharpening stays within bounds** (`smoothEdges`): it could push a dim point beside bright ones to pure black: specks in lamps, seams like rows of stitches, black outlines, salt and pepper in the sun's road.
+  It may not go beyond the point and its four neighbours now, and a point lighter or darker than all of them comes half of the way back. Toward the corners the sharpening turns into a little softness (`uCorner`: less corner light, more of it).
+- **Grain** only in the dark; in the light just enough to hide the steps of a smooth sky. **From the seat** the corners stay at 0.86: an eye, not a lens.
+- **Noon** was milky for two reasons: haze (`air` 4.6e-5 to 3.6e-5) and the grade (cream on the bright tones, colour at 0.90, hardly any contrast in the light). Contrast (`s`) may not pass 1 at either end, or dark turns back on itself: `lookgradetest`.
+  Mist is a cream white, no longer salmon; storm greyer with more black in it; night on the runway is not opened up any more, so its lamps are the light.
+- **`meter` without a browser**: `node tools/skymeter.mjs [skies]` draws each sky from five places and prints the middle of the logarithms beside the number in the grade.
+- `tools/sceneryview.mjs` and `tools/skyscene.mjs` draw the game's own glow now, the lens with it (`"glow":0` leaves it out, `"sharp":1` takes the sharpening too), and `"dump":"shots/lab/dusk-x"` saves the raw picture for `tools/gradelab.py`:
+  a whole grade can be tried on any place under any sky, clouds and all, with no browser.
 
 ## Pale paint in the showroom (round 14)
 
