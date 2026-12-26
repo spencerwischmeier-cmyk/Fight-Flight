@@ -267,7 +267,10 @@ export class Takeoff {
       along = P.half - FILM.inset;
       if (kind === 'grass') { along -= P.post; side = near === P.sheds ? P.sheds * 38 : -P.sheds * 47; high = 0.6; dy = 0.8; on = 4 - 3 * k; }      // (past him to the hangars and the tower; with the sun behind them, from their side out to the sea)
       else { along -= 62; side = P.sheds * 169.2; high = 24.6; on = 3; }      // (over the lamps on the mast before the tower)
-      fov = clamp(lensFor(big, Math.hypot(along - p.along, side, high - p.up), kind === 'grass' ? 0.38 : 0.4, aspect), 5, 62);
+      const reach = Math.hypot(along - p.along, side, high - p.up); fov = clamp(lensFor(kind === 'grass' ? Math.max(big, 11.5) : big, reach, kind === 'grass' ? 0.38 : 0.4, aspect), 5, 62);      // (from the grass a very small one is not followed any closer: the picture spun round)
+      if (kind === 'tower') {      // first the whole apron, those who stand on it before him and he beyond them; then the lens draws in on him
+        const open = (1 - smooth(0.35, 1.9, k)) * Math.max(0, Math.min(fov * (big < 12 ? 1.9 : 2.8), 42 * wide) - fov); dy -= reach * Math.tan(0.42 * open * DEG); fov += open;
+      }
     } else {
       // he climbs away from us, out over the sea, his legs folding: we hardly follow, and the end of the runway stays below him
       const from = P.alongAt(C[C.length - 1]);

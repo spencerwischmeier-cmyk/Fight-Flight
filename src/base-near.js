@@ -9,7 +9,7 @@
 //   -3 to -4 cloth that moves in the wind, more toward -4.
 import { PLAN, MASTS, strokes } from './base.js';
 import { dressShed, fireStation, shelter, fenceJobs, clutter } from './base-yard.js';
-import { PARKED, STANDING } from './base-crew.js';
+import { PARKED, STANDING, bulk } from './base-crew.js';
 import { SIZE } from './base-yard-rides.js';
 
 export const NEAR = 2600;                                    // metres from the middle of the field within which this is drawn
@@ -59,6 +59,7 @@ function shed(K, u, v, n, doors) {
   K.inside = 0.16;
   K.face([u, -9, v], [[u - 29, 0.04, b + 0.4], [u + 29, 0.04, b + 0.4], [u + 29, 0.04, f], [u - 29, 0.04, f]], [0.25, 0.25, 0.24], CAST);
   K.face([u, 5, b - 9], [[u - 27, 0, b + 0.45], [u + 27, 0, b + 0.45], [u + 27, 10.5, b + 0.45], [u - 27, 10.5, b + 0.45]], [0.33, 0.345, 0.32], SHEET);
+  for (let k = 1; k < 13; k++) { const [a, y] = ARCH[k], [c, z] = ARCH[k + 1]; for (const [w, low, m] of [[b + 0.45, 10.5, -9], [f - 0.62, HIGH, 9]]) if (Math.max(y, z) > low) K.face([u, 5, w + m], [[u + a, low, w], [u + c, low, w], [u + c, Math.max(low, z * 0.975), w], [u + a, Math.max(low, y * 0.975), w]], [0.30, 0.315, 0.29], SHEET); }      // (and the lining of both gables above it)
   for (const x of [-15, 0, 15]) for (const z of [-12, 1, 14]) K.box(u + x, v + z, 12.3, 12.5, 0.8, 7, LIT, 1, true);
   K.inside = 1;
   for (const x of [-12, -4, 4, 12]) K.box(u + x, v - 6, archAt(x) - 0.4, archAt(x) + 1.1, 1.6, 1.6, WHITE);                       // vents on the roof
@@ -178,7 +179,7 @@ export function nearJobs(B, field, ground, half) {
   }
   jobs.push(() => { fuelYard(K); for (const u of MASTS) mast(K, u); }, () => runwayside(K, F, ground));
   // the shadows of what base-crew.js puts there and does not move (in the map; small soft ones go with each thing)
-  for (const [, u, v, a, , inside] of PARKED) if (!inside) K.cast(u, v, 8.0, 1.1, 2.9, 1.1, a).cast(u - Math.cos(a) * 2.6, v - Math.sin(a) * 2.6, 2.4, 5.0, 2.4, 1.9, a).cast(u - Math.cos(a) * 6.6, v - Math.sin(a) * 6.6, 1.2, 1.7, 4.4, 1.8, a);
+  for (const [id, u, v, a, , inside] of PARKED) if (!inside) { const [l, w, y, m] = bulk(id), c = Math.cos(a), s = Math.sin(a), at = d => [u + c * (m + d), v + s * (m + d)]; K.cast(...at(0), l * 0.76, 1.1, y + 1.0, 1.1, a).cast(...at(-l * 0.24), l * 0.22, w * 0.75, y + 0.5, y, a).cast(...at(-l * 0.62), l * 0.11, w * 0.25, y + 2.5, y, a); }
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
   jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => clutter(K), ...fenceJobs(K));
   return { jobs, casts: K.casts };

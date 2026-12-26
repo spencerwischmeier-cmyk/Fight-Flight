@@ -3,7 +3,7 @@
 import { makeCrew, taxi, ROWS, PEOPLE, PARKED, STANDING } from '../src/base-crew.js';
 let failed = 0; const check = (ok, text) => { console.log((ok ? 'ok    ' : 'FAIL  ') + text); if (!ok) failed++; };
 const C = makeCrew(), took = C.jobs.map(j => { const t = process.cpuUsage(); j(); const d = process.cpuUsage(t); return (d.user + d.system) / 1000; });
-const lists = [['people and vehicles', C.life, 1], ['sf26', C.jets.sf26.B, C.jets.sf26.rows.length], ['vg31', C.jets.vg31.B, C.jets.vg31.rows.length]]; let sum = 0;
+const lists = [['people and vehicles', C.life, 1], ['sf26', C.jets.sf26.B, C.jets.sf26.rows.length / 2], ['the four others', C.jets.others.B, 1]]; let sum = 0;
 for (const [name, B, times] of lists) { const n = B.pos.length / 3, tri = B.idx.length / 3; sum += tri * times; check([...B.pos, ...B.nor, ...B.tint].every(Number.isFinite) && B.bone.length === n && B.tint.length === n * 4 && B.idx.every(i => i < n), `${name}: ${tri} triangles, ${n} corners, drawn ${times} time(s)`); }
 // people are made two or three times over (near, middling, far): what is drawn is what a camera picks, looked at from the places the films and the roll-out use
 { const all = new Uint32Array(C.life.idx), others = sum - all.length / 3; C.step(1, null); let most = 0; const says = [];

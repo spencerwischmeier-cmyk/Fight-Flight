@@ -72,7 +72,7 @@ export function fireStation(K) {
 // ---- a hardened shelter across the runway: a thick arch of cast concrete, steel doors standing open, a lamp inside. Its mouth is toward -v
 export function shelter(K, u, v, n, shut) {
   K.at(u, v, Math.PI); K.cast(u, v, 12, 15, 8.4);           // (turned, so that its mouth is at its own +v)
-  const N = 12, R = (r, h) => Array.from({ length: N + 1 }, (_, k) => { const t = Math.PI * (1 - k / N), c = Math.cos(t), s = Math.sin(t); return [r * Math.sign(c) * Math.abs(c) ** 0.7, h * s ** 0.8]; }), o = R(12.5, 8.6), i = R(10.6, 7.3);
+  const N = 20, R = (r, h) => Array.from({ length: N + 1 }, (_, k) => { const t = Math.PI * (1 - k / N), c = Math.cos(t), s = Math.sin(t); return [r * Math.sign(c) * Math.abs(c) ** 0.7, h * s ** 0.8]; }), o = R(12.5, 8.6), i = R(10.6, 7.3);
   for (let k = 0; k < N; k++) {
     const [a, b, c, d] = [o[k], o[k + 1], i[k], i[k + 1]]; K.inside = 1; K.face([0, 0, 0], [[a[0], a[1], -14], [b[0], b[1], -14], [b[0], b[1], 14], [a[0], a[1], 14]], [0.30, 0.295, 0.26], CAST).face([0, 3, 0], [[a[0], a[1], 14], [b[0], b[1], 14], [d[0], d[1], 14], [c[0], c[1], 14]], CONCRETE, CAST).face([0, 3, 0], [[a[0], a[1], -14], [b[0], b[1], -14], [b[0], 0, -14], [a[0], 0, -14]], CONCRETE, CAST);
     if (shut) continue;

@@ -107,7 +107,7 @@ export function installCrew({ scene, look, field, sun }) {
   const puffs = new THREE.Mesh(V, new THREE.ShaderMaterial({ uniforms: { ...Object.fromEntries(['uNoise', 'uAmbSky', 'uSunLow', 'uAmbK', 'uSunK', 'uLamps', 'uTime'].map(k => [k, shared[k]])), uFieldAt: own.uFieldAt, uFieldY: own.uFieldY }, vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG, depthWrite: false, transparent: true,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
   puffs.name = 'airfield vapour'; puffs.frustumCulled = false; puffs.visible = false; scene.add(puffs);
-  const tasks = [...C.jobs, () => { C.life.ready = pack(C.life); }, () => fill(life, C.life), ...Object.keys(jets).map(id => () => fill(jets[id], C.jets[id].B, C.jets[id].list.flatMap(q => [q.row, q.inside ? 1 : 0]))), () => { ready = true; loadPictures(); }];
+  const tasks = [...C.jobs, () => { C.life.ready = pack(C.life); }, () => fill(life, C.life), ...Object.keys(jets).map(id => () => fill(jets[id], C.jets[id].B, C.jets[id].rows)), () => { ready = true; loadPictures(); }];
   return {
     tasks,
     // the hills' shadow and the sky's share where they stand, 0 to 1, and where the sun is

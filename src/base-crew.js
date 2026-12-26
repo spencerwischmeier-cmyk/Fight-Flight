@@ -16,15 +16,15 @@ export const ROWS = 512;
 
 // ---- where they are
 // parked aircraft: [shape, u, v, which way the nose points (radians from +u toward +v), canopy open, inside a shed]
-export const PARKED = [['sf26', 26, -116, 1.15, 1], ['vg31', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['vg31', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['vg31', -120, -174, 1.5708, 1, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 452, 100, -1.5708, 0, 1], ['vg31', 330, 99, -1.5708, 1, 1], ['vg31', 462, -40, 1.5708, 0]];
+export const PARKED = [['sf26', 26, -116, 1.15, 1], ['pa60', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['sf26', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['nf12', 160, -101, 1.45, 0], ['qm88', -120, -174, 1.5708, 0, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 452, 100, -1.5708, 0, 1], ['lb09', 330, 99, -1.5708, 0, 1], ['sf26', 462, -40, 1.5708, 0]];
 // one more goes up and down the taxiway: see taxi()
 const TAXIES = 'sf26';
 // vehicles that stand: [what, u, v, turn, inside]
 export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
-  ['van', -262, -116, 1.4], ['bus', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9]];
+  ['van', -262, -116, 1.4], ['van', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9]];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
-export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['van', 10, 420, RING(-330, 178, -100, -80)], ['trolley', 0, 0, null, 4]];
+export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['bus', 8, 420, RING(-330, 143, -100, -80)], ['trolley', 0, 0, null, 4]];
 // people: [trade, u, v, facing, what they do, a number that sets them apart, inside]
 export const PEOPLE = [
   ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'wave', 3], ['white', -309, 56, -1.2, 'glasses', 4],
@@ -117,25 +117,38 @@ export function taxi(t, out = {}) {
   out.u = back ? TAXI.b - d : TAXI.a + d; out.v = TAXI.v; out.h = (back ? Math.PI : 0) + h; out.speed = run < ramp ? run / ramp : run > go - ramp ? (go - run) / ramp : 1; return out;
 }
 
-// ---- parked aircraft: read from base-yard-jets.js, with what hangs on them while they stand
-const PAINT = { sf26: { skin: [0.215, 0.235, 0.255], dark: [0.07, 0.075, 0.08] }, vg31: [0.20, 0.215, 0.20] };
-function jetShape(id) {
-  const J = JETS[id], b = Uint8Array.from(atob(J.data), c => c.charCodeAt(0)), D = new DataView(b.buffer), n = D.getUint16(0, true), m = D.getUint16(2, true), B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), up = -J.low;
-  const skin = id === 'sf26' ? PAINT.sf26.skin : PAINT.vg31, C = { skin, canopy: GLASS, frame: [0.10, 0.11, 0.12], dark: [0.075, 0.08, 0.085], nozzles: [0.085, 0.078, 0.072], bores: BLACK, seat: [0.05, 0.06, 0.05], gear: [0.55, 0.55, 0.53], tyre: BLACK }, S = { skin: GLOSS, canopy: CLEAR, dark: GLOSS };
-  K.at(); const [lo, hi] = J.hinge, hu = -hi[2], hy = lo[1] + up + 0.05;                       // the canopy turns about its rear edge
-  for (let i = 0; i < n; i++) {
-    const o = 4 + i * 10, what = MADE[D.getUint8(o + 9)], lid = what === 'canopy' || what === 'frame', x = -D.getInt16(o + 4, true) / 1000, y = D.getInt16(o + 2, true) / 1000 + up, z = D.getInt16(o, true) / 1000; let c = C[what];
-    if (what === 'skin') { const under = D.getInt8(o + 7) < -40 ? 1.22 : 1; c = c.map(q => q * under); if (x > 7.2 && y > up - 0.6) c = [0.10, 0.105, 0.11]; }                           // paler below, a dark nose
-    K.bone = lid ? 1 : 0; K.raw([x - (lid ? hu : 0), y - (lid ? hy : 0), z], [-D.getInt8(o + 8) / 127, D.getInt8(o + 7) / 127, D.getInt8(o + 6) / 127], c, S[what] ?? 0); K.mark();
+// ---- parked aircraft: read from base-yard-jets.js, with what hangs on them while they stand. SF-26s stand about in numbers (one shape drawn often);
+// of the others there is one each, all of them one mesh together: so two draw calls, however many kinds.
+const PAINT = { sf26: [0.215, 0.235, 0.255], pa60: [0.165, 0.180, 0.135], nf12: [0.335, 0.340, 0.345], qm88: [0.125, 0.135, 0.150], lb09: [0.300, 0.300, 0.270] };
+export const ODD = Object.keys(JETS).filter(id => id !== 'sf26');
+const OPENED = 'qm88';                                       // (the one in the second shed has panels off: a skin of -0.45, which the shader opens here and there)
+// how big one is: [half its length, half its span, how high its middle stands, how far its middle lies ahead of the point it turns on]
+export const bulk = id => { const J = JETS[id]; return [(J.long[0] - J.long[1]) / 2, J.span / 2, -J.low, (J.long[0] + J.long[1]) / 2]; };
+function jetShape(id, B = builder(), row = 0) {
+  const J = JETS[id], b = Uint8Array.from(atob(J.data), c => c.charCodeAt(0)), D = new DataView(b.buffer), n = D.getUint16(0, true), m = D.getUint16(2, true), K = B.kit ??= kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), up = -J.low, first = B.pos.length / 3;
+  const skin = PAINT[id], C = { skin, canopy: GLASS, frame: [0.10, 0.11, 0.12], dark: [0.075, 0.08, 0.085], nozzles: [0.085, 0.078, 0.072], bores: BLACK, seat: [0.05, 0.06, 0.05], gear: [0.55, 0.55, 0.53], tyre: BLACK }, S = { skin: id === OPENED ? -0.45 : GLOSS, canopy: CLEAR, dark: GLOSS };
+  K.at(); const [lo, hi] = J.hinge, hu = -hi[2], hy = lo[1] + up + 0.05, nose = J.long[0] - 0.18 * (J.long[0] - J.long[1]);                       // the canopy turns about its rear edge
+  // corners in the parked aircraft's own metres (u ahead, y up, v to the right), and their normals from the triangles that meet in them
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new Uint16Array(m * 3);
+  for (let i = 0; i < n; i++) { const o = 4 + i * 7; P[i * 3] = -D.getInt16(o + 4, true) / 1000; P[i * 3 + 1] = D.getInt16(o + 2, true) / 1000 + up; P[i * 3 + 2] = D.getInt16(o, true) / 1000; }
+  for (let i = 0; i < m * 3; i++) I[i] = D.getUint16(4 + n * 7 + i * 2, true);
+  for (let i = 0; i < m * 3; i += 3) {
+    const a = I[i] * 3, c = I[i + 1] * 3, d = I[i + 2] * 3, x = P[c] - P[a], y = P[c + 1] - P[a + 1], z = P[c + 2] - P[a + 2], p = P[d] - P[a], q = P[d + 1] - P[a + 1], r = P[d + 2] - P[a + 2], X = y * r - z * q, Y = z * p - x * r, Z = x * q - y * p;
+    for (const k of [a, c, d]) { N[k] += X; N[k + 1] += Y; N[k + 2] += Z; }
   }
-  const pane = []; for (let i = 0; i < m * 3; i += 3) { const t = [0, 2, 4].map(k => D.getUint16(4 + n * 10 + i * 2 + k, true)); (MADE[D.getUint8(4 + t[0] * 10 + 9)] === 'canopy' ? pane : B.idx).push(...t); }
+  const kind = i => MADE[D.getUint8(4 + i * 7 + 6)], pane = [];
+  for (let i = 0; i < n; i++) {
+    const what = kind(i), lid = what === 'canopy' || what === 'frame', x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; let c = C[what];
+    if (what === 'skin') { const under = N[i * 3 + 1] / l < -0.32 ? 1.22 : 1; c = c.map(q => q * under); if (x > nose && y > up - 0.6) c = [0.10, 0.105, 0.11]; }                           // paler below, a dark nose
+    K.bone = row + (lid ? 1 : 0); K.raw([x - (lid ? hu : 0), y - (lid ? hy : 0), z], [N[i * 3] / l, N[i * 3 + 1] / l, N[i * 3 + 2] / l], c, S[what] ?? 0); K.mark();
+  }
+  for (let i = 0; i < m * 3; i += 3) (kind(I[i]) === 'canopy' ? pane : B.idx).push(first + I[i], first + I[i + 1], first + I[i + 2]);
   // pins with ribbons on the legs, chocks, a cover on the probe: on a row of their own, since the one that taxies has none
-  K.bone = 2; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
-  for (const [u, z] of [[5.4, 0.16], [-1.35, -1.75], [-1.35, 1.75]]) ribbon(u, up - 0.35, z, 0.5);
-  K.log([9.0, up - 0.1, 0], [8.2, up - 0.1, 0], 0.05, 6, [0.62, 0.03, 0.02]); ribbon(8.6, up - 0.12, 0, 0.7);
-  for (const [u, z] of [[5.55, 0], [-1.45, -1.72], [-1.45, 1.72]]) for (const s of [-1, 1]) K.hull([[u + s * 0.58 - 0.1, 0], [u + s * 0.58 + 0.1, 0], [u + s * 0.58 - s * 0.05, 0.15]], 0.2, 0.02, [0.42, 0.29, 0.03], 0, z);
-  B.idx.push(...pane);                                       // (the clear glass last, over all that is seen through it)
-  return { B, hu, hy };
+  K.bone = row + 2; const ribbon = (u, y, v, l = 0.55) => K.face([u, y, v + 1], [[u, y, v], [u + 0.07, y, v], [u + 0.09, y - l, v + 0.02], [u + 0.02, y - l, v + 0.02]], [0.62, 0.03, 0.02], -3.05);
+  const legs = J.legs, front = Math.max(...legs.map(g => g[0])), at = side => { const g = legs.filter(g => (side ? g[0] < front - 1 && g[1] * side > 0 : g[0] > front - 1)), us = g.map(q => q[0]); return [Math.min(...us), Math.max(...us), g.reduce((s, q) => s + q[1], 0) / g.length]; };
+  for (const side of [0, -1, 1]) { const [u0, u1, z] = at(side), r = Math.min(0.58, 0.26 + 0.17 * up); ribbon(u1 - 0.3, up * 0.82, z + (side || 1) * 0.12, 0.5); for (const [u, s] of [[u0 - r, -1], [u1 + r, 1]]) K.hull([[u - 0.1, 0], [u + 0.1, 0], [u - s * 0.05, 0.15]], 0.2, 0.02, [0.42, 0.29, 0.03], 0, z); }
+  if (id === 'sf26') { K.log([9.0, up - 0.1, 0], [8.2, up - 0.1, 0], 0.05, 6, [0.62, 0.03, 0.02]); ribbon(8.6, up - 0.12, 0, 0.7); } else ribbon(nose, up * 0.95, 0.3, 0.7);
+  return { B, hu, hy, pane };
 }
 
 // ---- the whole of it. `field`: layoutBase()'s. Gives { jobs, life, jets, T, step }: jobs to be done one a frame, then the lists of numbers.
@@ -178,16 +191,22 @@ export function makeCrew() {
   };
   // parked aircraft: three rows each (the body, the canopy, the chocks and ribbons)
   const jets = {}, all = [...PARKED.map(p => ({ id: p[0], u: p[1], v: p[2], a: p[3], open: p[4], inside: p[5] })), { id: TAXIES, u: 0, v: TAXI.v, a: 0, open: 0, taxi: true }];
-  for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 3; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
-  const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (!q.taxi) T.copyWithin((q.row + 2) * 12, q.row * 12, q.row * 12 + 12); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
-  jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
+  const three = q => { q.row = next; next += 3; const [l, w, y, mid] = bulk(q.id); q.mid = mid; if (!q.inside) q.s = [cast(l * 0.75, 1.0, y + 0.7, 0.75), cast(l * 0.24, w * 0.69, y + 0.3, 0.5)]; };
+  const many = jets.sf26 = { list: all.filter(q => q.id === 'sf26') }, one = jets.others = { list: all.filter(q => q.id !== 'sf26'), B: builder() }, panes = [];
+  many.list.forEach(three); one.list.forEach(three);
+  jobs.push(() => { const J = jetShape('sf26'); many.B = J.B; J.B.idx.push(...J.pane); for (const q of many.list) Object.assign(q, { hu: J.hu, hy: J.hy }); });      // (the clear glass last, over all that is seen through it)
+  // (`rows`: where each drawing's rows begin, and whether it stands under a roof; those of the one mesh say that corner by corner)
+  one.list.forEach((q, i) => jobs.push(() => { const from = one.B.pos.length / 3, J = jetShape(q.id, one.B, q.row); Object.assign(q, { hu: J.hu, hy: J.hy }); panes.push(...J.pane); if (q.inside) for (let k = from; k < one.B.dim.length; k++) one.B.dim[k] = 0.16; if (i === one.list.length - 1) one.B.idx.push(...panes); }));
+  many.rows = many.list.flatMap(q => [q.row, q.inside ? 1 : 0]); one.rows = [0, 0];
+  const lidOf = q => hang(T, q.row + 1, q.row, q.hu, q.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q); if (!q.taxi) T.copyWithin((q.row + 2) * 12, q.row * 12, q.row * 12 + 12); if (q.s) { const m = q.mid - 0.4; Object.assign(q.s[0], { u: u + Math.cos(a) * m, v: v + Math.sin(a) * m, h: a }); Object.assign(q.s[1], { u: u + Math.cos(a) * (m - 1.8), v: v + Math.sin(a) * (m - 1.8), h: a }); } };
+  jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
   const step = (t, jet) => {
     if (jet && t > wasT) { if (t - wasT < 0.5) rolls += (Math.abs(jet.u - wasU) / (t - wasT) - rolls) * 0.2; else rolls = 0; } if (jet) wasU = jet.u; wasT = t;
     for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
-    for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, J, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); stand(T, lit, O.u, 0, O.v, O.h); }
+    for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); stand(T, lit, O.u, 0, O.v, O.h); }
     { const s = doorAt(t); DOOR.leaves.forEach(([a, b, rail], i) => stand(T, leaves[i], DOOR.u + a + (b - a) * s, 0, DOOR.v + 0.35 + rail * 0.42, 0)); stand(T, alarm, DOOR.u, s > 0.001 && s < 0.999 ? 11.5 : 11.05, DOOR.v, 0); }
     stand(T, radar, 63, 26.6, -178, t * 1.9); flock(t, jet);
     for (const p of people) {
