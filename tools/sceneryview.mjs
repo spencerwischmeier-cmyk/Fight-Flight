@@ -40,6 +40,12 @@ if (views[0].photos !== 0) {
 scene.add(world.makeBackdrop());
 // (the photograph of rock, which a page would load by itself)
 { const p = spawnSync('python3', ['-c', "import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert('RGBA').resize((512, 512), Image.LANCZOS).tobytes())", fileURLToPath(new URL('../art/cliff.webp', import.meta.url))], { maxBuffer: 4e6 }); if (p.stdout?.length === 1048576 && !process.env.NO_ART) { const { greyOf } = await import('../src/around.js'); game.scenery.around?.cliff(greyOf(p.stdout), 512); } }
+// (and what the rain has made of each island, src/land-worn.js: "worn":0 in the first view leaves it out)
+if (views[0].worn !== 0 && game.scenery.pictures) {
+  const { PICTURES, unpack } = await import('../src/land-worn.js');
+  { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL('../art/soil.webp', import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 1 << 20) game.scenery.pictures.ground(unpack(p.stdout, 512)); }
+  for (const [name, n] of Object.entries(PICTURES)) { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL(`../art/land-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 4 * n * n) game.scenery.pictures.put(name, unpack(p.stdout, n)); }
+}
 world.resize(W, H);
 
 const dir = `/tmp/sceneryview-${process.pid}/`; mkdirSync(dir, { recursive: true });
@@ -90,10 +96,11 @@ for (const v of views) {
     const m = o.material, g = o.geometry, attrs = {};
     for (const [k, b] of Object.entries(g.attributes)) attrs[k] = { file: put(b.array), kind: b.array.constructor.name, size: b.itemSize, norm: b.normalized, each: b.isInstancedBufferAttribute ? 1 : 0 };
     if (o.instanceMatrix) attrs.instanceMatrix = { file: put(o.instanceMatrix.array), kind: 'Float32Array', size: 16, norm: false, each: 1 };
+    if (!g.attributes.position) { console.log("(no shape yet: " + o.name + ")"); return; }
     const range = g.drawRange, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(all - range.start, range.count === Infinity ? all : range.count);
     const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 0;
     draws.push({ name: o.name, raw: !!m.isRawShaderMaterial, vert: m.vertexShader, frag: m.fragmentShader, defines: m.defines ?? {}, uniforms: uniforms(m.uniforms), attrs,
-      index: g.index ? { file: put(range.start ? g.index.array.subarray(range.start) : g.index.array), kind: g.index.array.constructor.name } : null, count: n, inst, points: !!o.isPoints, model: o.matrixWorld.toArray(),
+      index: g.index ? { file: put(range.start ? g.index.array.subarray(range.start) : g.index.usage === THREE.DynamicDrawUsage ? g.index.array.slice() : g.index.array), kind: g.index.array.constructor.name } : null, count: n, inst, points: !!o.isPoints, model: o.matrixWorld.toArray(),
       see: m.transparent, rank: o === world.backdrop ? 1 : m.blending > THREE.NormalBlending ? 2 : 0, order: o.renderOrder, depthWrite: m.depthWrite, both: m.side === THREE.DoubleSide, back: m.side === THREE.BackSide,
       blend: m.blending === THREE.CustomBlending ? [m.blendSrc, m.blendDst] : m.blending === THREE.AdditiveBlending ? [204, 201] : m.transparent ? [204, 205] : null });
   });

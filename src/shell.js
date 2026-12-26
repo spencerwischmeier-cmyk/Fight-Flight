@@ -105,7 +105,7 @@ export class Shell {
 }
 
 // The photographs (art/): most are fetched on the title and kept as they pass, but the deck's and the cliffs' only when somebody comes near them.
-export const ART = ['apron', 'cliff', 'corrugated', 'deck', 'grass', 'gravel', 'plating', 'runway', 'wall'].map(f => `art/${f}.webp`);
+export const ART = ['apron', 'cliff', 'corrugated', 'deck', 'grass', 'gravel', 'land-cleftmoor', 'land-harrow', 'land-hoarfell', 'land-kiln-head', 'land-stonewake', 'plating', 'runway', 'soil', 'wall'].map(f => `art/${f}.webp`);
 
 // The sounds kept for offline play, a lot at a time and never while somebody is flying: first what any flight needs, then the rest of the lines,
 // and of the music only the tracks that have been heard (all of it is forty megabytes; sw.js plays another of its kind in place of one not kept).

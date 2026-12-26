@@ -36,6 +36,7 @@ const PLASTER = [[0.56, 0.52, 0.44], [0.62, 0.60, 0.55], [0.50, 0.42, 0.31], [0.
 const TILES = [[0.30, 0.12, 0.07], [0.26, 0.13, 0.09], [0.34, 0.16, 0.09], [0.13, 0.14, 0.16], [0.22, 0.15, 0.12]];
 const CARGO = [[0.35, 0.07, 0.05], [0.06, 0.16, 0.30], [0.08, 0.24, 0.16], [0.42, 0.24, 0.05], [0.40, 0.40, 0.38]];
 const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.50, 0.22, 0.05], SHED = [0.30, 0.34, 0.36], SHEDTOP = [0.24, 0.26, 0.27];
+const QUAYSIDE = [0.235, 0.226, 0.208];      // (concrete that has stood forty years by the sea)
 const TANK = [0.58, 0.59, 0.57], WHITE = [0.62, 0.62, 0.6], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14], HULL = [[0.05, 0.09, 0.16], [0.30, 0.06, 0.05], [0.10, 0.12, 0.13]];
 const PANES = 2.4;                 // a face with this glow has windows drawn on it, some of them lit after dark (scenery.js)
 
@@ -75,8 +76,10 @@ export const FAR = 3200;
 export function buildTown(B, t, ground, far = false) {
   const rnd = mulberry(t.seed * 7907), y = t.height, q = QUAY, pick = l => l[Math.floor(rnd() * l.length)];
   // the quay, two piers and a breakwater of rough stone
-  B.box(0, (q.front + q.back) / 2, -9, y + 0.4, q.half * 2, q.back - q.front, CONCRETE);
-  for (const u of [-150, 40]) B.box(u, q.front - 72, -9, y - 1, 16, 146, CONCRETE);
+  // (their tops are slabs with tar between them, rails, a painted edge: TOWN_WEAR; it needs to know which way the shore runs)
+  const paved = -(10 + ((t.inland % 6.2832) + 6.2832) % 6.2832), top = (a, b, c, d, h) => B.face([[a, h, c], [b, h, c], [b, h, d], [a, h, d]], QUAYSIDE, paved);
+  B.box(0, (q.front + q.back) / 2, -9, y + 0.4, q.half * 2, q.back - q.front, QUAYSIDE, 0, false); top(-q.half, q.half, q.front, q.back, y + 0.4);
+  for (const u of [-150, 40]) { B.box(u, q.front - 72, -9, y - 1, 16, 146, QUAYSIDE, 0, false); top(u - 8, u + 8, q.front - 145, q.front + 1, y - 1); }
   for (const [u0, v0, u1, v1] of [[q.half - 8, q.front + 20, q.half + 40, q.front - 170], [q.half + 40, q.front - 170, q.half - 60, q.front - 290]]) {
     const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nz = (u1 - u0) / L, w = 11, top = 5;
     B.solid((u0 + u1) / 2, -4, (v0 + v1) / 2);
@@ -150,6 +153,27 @@ export function townLamps(t, ground) {
 
 // ---- the country, for the land's shader and the trees' (both must agree, or trees would stand in the plough).
 // f is metres along the shore and inland from the town (u, v), warped a little so no field is quite square.
+// What time has done to all of it, for the land's shader where it draws what is built (alb, p, mid, fine, big and glow are its own)
+export const TOWN_WEAR = `
+  float seenT = fwidth(vWorld.x) + fwidth(vWorld.z) + fwidth(vWorld.y);      // (about how many metres a pixel covers)
+  if (glow < -9.0) {                                         // a quay or a pier
+    float a = -glow - 10.0; vec2 on = vec2(dot(p, vec2(sin(a), -cos(a))), dot(p, vec2(cos(a), sin(a))));
+    vec2 slab = on / vec2(9.0, 7.0), id = floor(slab), e = (0.5 - abs(fract(slab) - 0.5)) * vec2(9.0, 7.0);
+    float own = fract(sin(dot(mod(id, 997.0), vec2(12.99, 78.23))) * 437.5453), stain = textureLod(uNoise, on / vec2(61.0, 47.0), log2(max(seenT, 0.05) * 5.0)).r, spill = textureLod(uNoise, on / 19.0 + 0.4, log2(max(seenT, 0.05) * 13.0)).g;
+    alb *= (0.74 + 0.40 * own) * (0.55 + 0.90 * stain) * (0.72 + 0.56 * spill);
+    alb = mix(alb, vec3(0.055, 0.053, 0.050), 0.75 * smoothstep(0.57, 0.70, stain + 0.4 * (spill - 0.5)));      // (oil, and tar laid over the worst of it)
+    alb *= 1.0 - 0.6 * clamp((0.10 + 0.5 * seenT - min(e.x, e.y)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.20 / max(seenT, 0.05));
+    alb = mix(alb, vec3(0.10, 0.075, 0.055), 0.6 * clamp((0.35 + 0.5 * seenT - abs(abs(mod(on.y + 6.0, 34.0) - 17.0) - 8.0)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.7 / max(seenT, 0.05)));
+    glow = 0.0;
+  } else if (Ng.y < 0.3) {                                   // a wall: rain has run down it, damp has climbed it, weed grows where the tide reaches
+    vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4); float along1 = dot(p, w1), run = textureLod(uNoise, vec2(along1 / 13.0, vWorld.y / 90.0), log2(max(seenT, 0.05) * 20.0)).r;
+    alb *= 0.62 + 0.72 * run;
+    alb = mix(alb, vec3(0.030, 0.036, 0.022), 0.85 * smoothstep(3.4, 0.6, vWorld.y + 1.4 * (run - 0.5)));
+  } else {                                                   // roofs: every one weathered its own way, courses of tiles from near by
+    float moss = textureLod(uNoise, p / 23.0, log2(max(seenT, 0.05) * 11.0)).r, rows1 = sin(vWorld.y * 14.0) * (1.0 - smoothstep(0.10, 0.35, seenT));
+    alb *= (0.62 + 0.70 * moss) * (1.0 + 0.16 * rows1 * step(Ng.y, 0.96)); alb = mix(alb, vec3(dot(alb, vec3(0.33))) * vec3(0.95, 1.0, 0.86), 0.35 * smoothstep(0.45, 0.65, moss));
+  }
+`;
 export const COUNTRY_GLSL = `
 uniform vec4 uTown;          // the middle of the waterfront in the island's own metres, and the way the shore runs (cos, sin)
 vec2 townUV(vec2 p) { vec2 d = p - uTown.xy; return vec2(dot(d, uTown.zw), dot(d, vec2(-uTown.w, uTown.z))); }

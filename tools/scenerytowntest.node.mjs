@@ -45,7 +45,7 @@ for (const [k, t] of TOWNS.entries()) {
   check(lamps.length > 60 && lamps.length < 200 && lamps.every(l => l.length === 9 && l.every(isFinite) && l[1] < 60 + over(l[0], l[2])), `${t.name}: lamps`, `${lamps.length}`);
 }
 const cells = treeCells();
-check(cells.length > 2500 && cells.length < 4000, 'the trees\' places', `${cells.length}, ${cells.length * 5} triangles at the very most`);
+check(cells.length > 5000 && cells.length * 2 < 19300, 'the trees\' places', `${cells.length}, ${cells.length * 2} triangles at the very most (19,300 until round 15)`);
 let t0 = performance.now(); const tex = groundTexture(big, null, 1), ms = performance.now() - t0;
 check(tex.image.data.length === (big.n + 1) ** 2 * 2, 'the ground, as the trees ask for it', `${(tex.image.data.byteLength / 1024).toFixed(0)} KB, ${ms.toFixed(1)} ms`);
 console.log(fails ? `${fails} checks FAILED` : 'all passed');

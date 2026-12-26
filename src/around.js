@@ -22,7 +22,7 @@ const mulberry = a => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imu
 // ---- for the land's shader (LAND_FRAG in scenery.js, only where BASE is set)
 // (the eye gets used to the dark: with the sun down the ground is given back some of what the sky sheds on it)
 // (air in the shadow of the hills does not glow: with the sun behind them only the sky lights what little haze there is before near land)
-const AIR = 'vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.5 * lit, smoothstep(1500.0, 6000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }\n';
+const AIR = 'vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.25 * lit, smoothstep(1800.0, 7000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }\n';
 const DUSKY = 'float dusky() { return 1.0 + 0.65 * uAround * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)); }\n';
 export const AROUND_PARS = `
 uniform sampler2D uRelief, uCliff;      // (above; and a photograph of layered rock, only its light and dark)
@@ -45,23 +45,7 @@ export const AROUND_LEAN = `
   }
   float hollow = (relief.b - 0.50196) * 2.0;                 // (-1 at the bottom of a gully, 1 on the back of a spur)
 `;
-// rock from a photograph: beds a few metres thick seen from afar, blocks and lichen close to
-export const AROUND_ROCK = `
-    if (uAround > 0.0) {
-      vec2 nb = vec2(dot(Ng.xz, uBaseAt.zw), dot(Ng.xz, vec2(-uBaseAt.w, uBaseAt.z))); nb *= nb;      // (which way it faces, by the runway's own directions: the hill lies along it)
-      float k2 = smoothstep(0.38, 0.62, nb.x / max(nb.x + nb.y, 1e-4)), up = vWorld.y * 1.2 + 0.10 * vBase.x + 0.06 * vBase.y + 7.0 * (mid - 0.5), l1 = far + 3.0, l2 = far + 5.0;
-      // (a look-up only where it counts: one way round on most faces, and the small one no further off than it can be told from grey)
-      float big1 = 0.0, small = 0.0;
-      if (k2 < 0.98) { big1 = (1.0 - k2) * cliffAt(vec2(vBase.x, up) / 64.0, l1); if (l2 < 6.5) small = (1.0 - k2) * cliffAt(vec2(vBase.x, up) / 15.0 + 0.2, l2); }
-      if (k2 > 0.02) { big1 += k2 * cliffAt(vec2(vBase.y, up) / 64.0 + 0.37, l1); if (l2 < 6.5) small += k2 * cliffAt(vec2(vBase.y, up) / 15.0 + 0.6, l2); }
-      // (and once more very large: walls and terraces of twenty metres, with grass along them)
-      float huge = cliffAt(vec2(mix(vBase.x, vBase.y, step(0.5, k2)) * 0.7, up * 1.1 + 14.0 * (big - 0.5)) / 270.0 + 0.13, far + 0.95);
-      vec3 stone = mix(vec3(0.120, 0.110, 0.098), vec3(0.232, 0.212, 0.184), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
-      stone *= clamp((1.0 + 1.9 * big1) * (1.0 + 1.5 * small) * (1.0 + 2.2 * huge), 0.10, 2.0);
-      rock = mix(rock, stone, uAround); face = mix(face, 0.25 * big1, uAround);
-      rocky = mix(rocky, smoothstep(0.28, 0.62, rocky + 0.65 * big1 + 0.9 * huge + 0.25 * small), uAround);      // (grass on the ledges)
-    }
-`;
+// (its rock is every island's now: rockOf in land-worn.js)
 // the open ground: drier on the spurs, wet and green in the gullies, stones washed down below the rock, the track that goes round the airfield
 export const AROUND_GROUND = `
   float ditch = 0.0;
@@ -524,6 +508,7 @@ export class Around {
   }
   // the photograph of rock: only its light and dark, 512 x 512 in one channel. Without it (or until it is here) rock is what the noise makes of it.
   _photo(tex) {
+    if (this.rocked) return; this.rocked = true;           // (every island's rock is made of it, so scenery.js asks for it early)
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
     const im = new Image(); im.onerror = () => {};
     im.onload = () => { try { const c = document.createElement('canvas'), N = 512; c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N); this.cliff(greyOf(x.getImageData(0, 0, N, N).data), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
