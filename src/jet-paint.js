@@ -584,10 +584,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     });
     yield;
     // ---- shading where parts meet: along the body's sides and the wing roots, and where each tailplane joins
-    shade(g, k, body, 0.62, 0.05, true);
+    const soft = saw ? 0.6 : 1;          // (a blended skin has no crease to be dark in)
+    shade(g, k, body, 0.62, 0.05 * soft, true);
     for (const { s, W, ST } of wings) {
       const root = outline.filter(p => p[1] > W[0][1] - 0.6 && p[1] < W[4][1] + 0.6).map(p => [s * p[0], p[1]]);
-      if (root.length > 1) shade(g, k, root, 1.0, isTop ? 0.055 : 0.085);
+      if (root.length > 1) shade(g, k, root, 1.0, (isTop ? 0.055 : 0.085) * soft);
       if (ST) shade(g, k, [ST[0], ST[3]], 0.6, 0.07);
     }
     if (k === 'c' && !isTop) { g.fillStyle = 'rgba(6,8,10,0.07)'; g.fillRect(-7.4, -10.7, 14.8, 21.8); }       // the belly sits in its own shade
