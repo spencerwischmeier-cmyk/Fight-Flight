@@ -167,12 +167,12 @@ export const GROUND_MAIN = /* glsl */`
       turf = mix(turf, vec3(0.152, 0.098, 0.060), 0.55 * (1.0 - mown) * smoothstep(0.52, 0.68, kin2 + 0.6 * (kin - 0.5)));
       { float way3 = ay - 33.4 - 1.1 * (patchy - 0.5), beat = max(band(abs(way3), 0.92, 0.17 + 0.2 * abs(ragged), w.y), 0.5 * band(abs(ay - 71.0 + 1.8 * (patchy - 0.5)), 1.1, 0.22, w.y)) * step(ax, 548.0) * smoothstep(0.30, 0.55, grain + 0.25 * (kin2 - 0.5));
         turf = mix(turf, vec3(0.128, 0.116, 0.066) * (0.6 + 0.5 * blades), 0.62 * beat); }
-      float tile = 2.0 * blades;
+      float tile = 2.0 * blades, tuft = clamp(0.5 + (blades - 0.5) * (1.0 + 0.55 * clamp(lodG + 5.5, 0.0, 5.0)), 0.0, 1.3);      // (from further off the noise is an average of itself: it is given its strength back, or the field goes smooth)
       if (uFine > 0.5) {
         // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
         float k = smoothstep(0.42, 0.58, grain), t0 = photo(uTurf, b, 0.333, 0.510), t1 = photo(uTurf, vec2(b.y, -b.x) + 0.7, 0.2217, 0.510);
         float g = mix(t0, t1, k); unevenness = (g - mix(photo(uTurf, b + toSun2, 0.333, 0.510), t1, k)) * 0.8;
-        turf *= mix(vec3(0.78, 1.10, 0.62), vec3(1.30, 1.04, 0.96), smoothstep(0.55, 1.7, g)) * (0.25 + 0.75 * g) * (0.62 + 0.76 * blades) * (0.8 + 0.4 * mid);
+        turf *= mix(vec3(0.78, 1.10, 0.62), vec3(1.30, 1.04, 0.96), smoothstep(0.55, 1.7, g)) * (0.25 + 0.75 * g) * (0.62 + 0.76 * tuft) * (0.8 + 0.4 * mid);
         tile = min(g, 2.0); turf = mix(turf, vec3(0.135, 0.105, 0.070) * (0.45 + 0.6 * g), smoothstep(0.66, 0.74, grain + 0.28 * (patchy - 0.5)) * 0.8);          // bare earth
         float tuss = textureLod(uNoise, b / 21.0 + 0.6, lod + 3.6).g;                                        // beyond the mower it stands in tussocks, with dark between them
         turf *= mix(mix(0.74, 1.14, smoothstep(0.30, 0.68, tuss + 0.7 * (grain - 0.5))), 1.0, mown); turf = mix(turf, vec3(0.062, 0.066, 0.030) * (0.5 + g * 0.5), (1.0 - mown) * 0.6 * smoothstep(0.56, 0.68, patchy * 0.55 + tuss * 0.35 + grain * 0.12));

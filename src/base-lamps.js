@@ -94,8 +94,8 @@ void main() {
   float stray = step(0.68, fract(n * 91.7));                 // (from the widest box cut grass is too small to see: only what the mower left)
   if (box > 100.0) { grows *= max(1.0 - mown, stray); high = max(high, mown * (0.15 + 0.15 * patchy)); }
   float edge = 1.0 - smoothstep(0.34 * box, 0.49 * box, length(p - c));
-  if (grows * edge < 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)
-  high *= grows * edge * (0.6 + 0.7 * k) * smoothstep(0.5, 1.7, dist);      // (none right before the lens)
+  if (grows * edge < 0.001 || uCam.y > 11.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)
+  high *= grows * edge * (0.6 + 0.7 * k) * smoothstep(0.5, 1.7, dist) * (1.0 - smoothstep(4.0, 11.0, uCam.y));      // (none right before the lens)
   high = min(high, dist * uPix * 90.0);                      // (nor a blade across the picture through a long lens: 90 of its points at most)
   float turn = aBlade.x * 6.2832 + n * 40.0, t = aBlade.y; vec2 out2 = vec2(cos(turn), sin(turn)), across = vec2(-out2.y, out2.x);
   // the wind goes over it in waves; a jet's breath lays it flat
@@ -118,6 +118,7 @@ void main() {
   float through = pow(max(dot(rd, uSunDir), 0.0), 3.0);      // against the light a blade glows
   vec3 lit = uSunLow * uSunK * uOpen.x * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + 0.30) * 0.3183 * mix(0.5, 1.0, t);
   vec3 amb = (uAmbSky * 0.8 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.8) * uAmbK * uOpen.y * (1.0 + 1.7 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z)));      // (late in the day it stands against the bright west: base-ground.js, late)
+  { vec3 c = uSunLow / max(dot(uSunLow, vec3(0.3333)), 1e-4); amb = mix(amb, dot(amb, vec3(0.3, 0.6, 0.1)) * mix(vec3(1.0), c, 0.28), 0.8 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z))); }      // (and has its colour, as the ground does)
   vCol = alb * (lit * mix(vec3(1.0), vec3(1.25, 1.25, 0.7), through) + amb) * mix(0.60, 1.0, t) * (1.0 - 0.25 * uWetGround);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
@@ -161,7 +162,7 @@ export class FieldGround {
   update(camera, x, z, near, smooth, sky, spare = 0) {       // (x, z: from the camera to the middle of the field; spare, 0 to 3: what the governor wants given up)
     this.lamps.visible = near && !!this.ready;
     const c = camera.position, F = this.field, u = -x * F.ax - z * F.az, v = -z * F.ax + x * F.az, up = c.y - F.height;
-    this.grass.visible = !smooth && near && up < 30 && Math.abs(u) < 720 && Math.abs(v) < 245;
+    this.grass.visible = !smooth && near && up < 11 && Math.abs(u) < 720 && Math.abs(v) < 245;
     if (!this.grass.visible) return;
     this.grass.geometry.instanceCount = Math.round(this.tufts * (1 - 0.22 * spare));
     this.grass.position.set(c.x + x, F.height, c.z + z); this.u.uCam.value.set(u, up, v);
