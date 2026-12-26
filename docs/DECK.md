@@ -20,7 +20,7 @@ is down) are drawn by the steel as rooms with a far wall, floor and lamp: `room(
 | helicopter | `carrier-heli.js` | keeps station off the starboard bow; part of the fittings' mesh (`aPlan.x` = 16), its blades turned in FIT_VERT; lamps in `close.glow` |
 | their shadows | `carrier-deck-look.js` SHADE_* | a soft shape a head |
 
-**Cost**: 5 draw calls (one less for the plain squadron, left out meanwhile), 79,000 triangles at most (53,400 of them the fittings; parked aircraft about 20,000 of that, the helicopter 920), from 1,460 m on two (hull, skin),
+**Cost**: 5 draw calls (one less for the plain squadron, left out meanwhile), 77,000 triangles at most (53,400 of them the fittings; parked aircraft about 20,000 of that, the helicopter 920), from 1,460 m on two (hull, skin),
 5.7 MB of texture (shadow sheet 2.7, photograph 3.0 at 768 x 768), about 0.03 ms of script a frame here. Skin: about 14 texture reads a pixel; steel: 7.
 
 - **What of the plain ship is left out**: the plates of the deck itself at every distance (`close.decked`, and `close.simply` for the far hull; the skin lies there alone, or the two would flicker). Close by `ship.squad` is hidden, and `ship.hull.geometry` is `close.bare`, the same corners without every face
