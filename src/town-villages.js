@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { builder } from './base.js';
 import { TOWNS, roadSegments, spotOf } from './town.js';
 import { random } from './town-plan.js';
-import { townShapes, oneHouse, shadowOf, tree, boat, cabin, HULLS } from './town-near.js';
+import { townShapes, oneHouse, shadowOf, tree, boat, cabin, track, wander, yardWall, HULLS } from './town-near.js';
 
 export const VILLAGES = [
   { name: 'Cleft Landing', island: 'Cleftmoor', x: 50420, z: 49050, seed: 31, houses: 11 },
@@ -28,7 +28,7 @@ export function planVillage(t, over) {
   let sx = 0, sz = 0;                                        // the way to the water: the middle of every way that is wet
   for (let k = 0; k < 24; k++) for (const r of [90, 140, 200]) if (over(t.x + r * Math.cos(k * 0.2618), t.z + r * Math.sin(k * 0.2618)) <= 0) { sx += Math.cos(k * 0.2618) / r; sz += Math.sin(k * 0.2618) / r; }
   t.inland = Math.atan2(-sz, -sx); t.height = 0;
-  const rnd = random(t.seed * 7919), g = (u, v) => { const p = spotOf(t, u, v); return over(p.x, p.z); }, P = { houses: [], sheds: [], trees: [], boats: [], lamps: [], jetty: null };
+  const rnd = random(t.seed * 7919), g = (u, v) => { const p = spotOf(t, u, v); return over(p.x, p.z); }, P = { houses: [], sheds: [], trees: [], boats: [], lamps: [], paths: [], walls: [], jetty: null, slip: null };
   t.ground = g;
   const roads = TOWNS.filter(q => q.island === t.island).flatMap(roadSegments), byRoad = (u, v) => { const p = spotOf(t, u, v); return roads.some(([a, b, c, d]) => { const x = c - a, z = d - b, k = Math.min(1, Math.max(0, ((p.x - a) * x + (p.z - b) * z) / (x * x + z * z))); return Math.hypot(p.x - a - x * k, p.z - b - z * k) < 11; }); };
   const free = (u, v, r) => !byRoad(u, v) && !(t.light && Math.hypot(u, v) < 15) && ![...P.houses, ...P.sheds].some(q => Math.hypot(q.u - u, q.v - v) < r + (q.w ?? 6) / 2);
@@ -49,7 +49,18 @@ export function planVillage(t, over) {
   if (best) {
     P.jetty = { u: best.u, a: best.v + 9, b: best.v - 48 };
     for (const [d, off, a, seed, k] of [[8, 3.2, 1.55, 0.3, 1], [22, -3.2, -1.6, 0.7, 2], [-9, 17, 1.0, 0.5, 5], [-3, -22, 1.4, 0.15, 3], [20, 20, 0.8, 0.85, 0]]) { const u = best.u + off, v = P.jetty.b + d; if (g(u, v) <= 0) P.boats.push({ u, v, a, seed, k }); }
+    const side = g(best.u + 14, best.v + 12) > g(best.u - 14, best.v + 12) ? -1 : 1, su = best.u + side * 13; let top = best.v; while (top < best.v + 26 && g(su, top) < 1.7) top += 2;
+    P.slip = { u: su, a: top + 3, b: Math.max(top - 22, best.v - 16) };      // (the slipway, and the boats drawn up at its head)
+    for (const [d, off, a, seed, k] of [[4, side * 5.6, 1.45, 0.2, 5], [9, side * 9.5, 1.7, 0.1, 3], [6, -side * 4.8, 1.6, 0.05, 1]]) if (g(su + off, top + d) > 1.2) P.boats.push({ u: su + off, v: top + d, a, seed, k, ashore: g(su + off, top + d) + 0.45 });
     P.lamps.push([best.u + 1.2, P.jetty.b + 1.5, 5.6], [best.u, P.jetty.a + 5, Math.max(g(best.u, P.jetty.a + 5), 1) + 5.5]);
+  }
+  // the paths: one from the head of the jetty, and from each door in turn to the nearest that is trodden already
+  const net = [P.jetty ? [P.jetty.u, P.jetty.a - 2] : [0, 0]]; if (P.slip) { const q = wander(net[0], [P.slip.u, P.slip.a], 5, 0.1, rnd); P.paths.push({ pts: q, half: 1.4 }); net.push(...q); }
+  for (const h of [...P.houses].sort((a, b) => Math.hypot(a.u - net[0][0], a.v - net[0][1]) - Math.hypot(b.u - net[0][0], b.v - net[0][1]))) {
+    const door = [h.u + h.s * (h.d / 2 + 0.8), h.v - h.c * (h.d / 2 + 0.8)], out = [door[0] + h.s * 4, door[1] - h.c * 4]; let near = net[0]; for (const q of net) if (Math.hypot(q[0] - out[0], q[1] - out[1]) < Math.hypot(near[0] - out[0], near[1] - out[1])) near = q;
+    if (Math.hypot(near[0] - out[0], near[1] - out[1]) > 260) continue;
+    const q = [door, ...wander(out, near, 7, 0.14, rnd)].filter(p => g(...p) > 0.6); P.paths.push({ pts: q, half: P.paths.length < 5 ? 1.3 : 0.7 }); net.push(...q);
+    const at = (x, z) => [h.u + x * h.c - z * h.s, h.v + x * h.s + z * h.c], w = h.w / 2 + 2 + rnd() * 5, z1 = h.d / 2 + 4 + rnd() * 8, seed = h.seed, kind = 1; if (rnd() < 0.75) P.walls.push({ a: at(-w, -h.d / 2), b: at(-w, z1), h: 0.9, kind, seed }, { a: at(-w, z1), b: at(w, z1 + rnd() * 3), h: 0.9, kind, seed });
   }
   P.houses.forEach((h, k) => { if (k % 3 === 0) { const u = h.u + h.w / 2 + 2.5, v = h.v - h.d / 2 - 2; P.lamps.push([u, v, Math.max(g(u, v), 1) + 5.4]); } });
   return (t.plan = P);
@@ -63,11 +74,15 @@ export function buildVillage(b, t) {
   for (const h of P.houses) { oneHouse(T, h, false); T.at(h.u, h.v, h.g, h.c, h.s); shadowOf(T, h, h.w, h.d, h.eaves + h.d / 4 * h.pitch, g); }
   for (const q of P.sheds) { T.at(q.u, q.v, q.g, q.c, q.s).hall({ w: q.w, d: q.d, eaves: 2.3, rise: 1.5, wall: q.seed < 0.4 ? [0.27, 0.075, 0.045] : TIMBER, kind: 3, tone: [0.20, 0.16, 0.14], roof: 3, seed: q.seed, windows: 9, ends: 9 }); shadowOf(T, q, q.w, q.d, 3, g); }
   for (const q of P.trees) tree(T, q, g(q[0], q[1]));
+  for (const q of P.paths) if (q.pts.length > 1) track(T, q.pts, q.half, g);
+  for (const q of P.walls) yardWall(T, q, g);
   if (P.jetty) {
     const { u, a, b: end } = P.jetty, L = a - end;
     T.at(u, (a + end) / 2, 0).box(0, 0, 1.5, 1.8, 2.6, L, PLANK, 9.2); T.at(u, end + 2.5, 0).box(0, 0, 1.5, 1.8, 7.5, 5, PLANK, 9.5);
     for (let d = 0; d <= L; d += 6.5) for (const e of [-1.1, 1.1]) T.at(u + e, end + d, 0).box(0, 0, -0.7, d < 5 ? 2.7 : 1.75, 0.26, 0.26, TIMBER, 1, 0, null);
-    for (const q of P.boats) { T.at(q.u, q.v, 0, Math.cos(q.a), Math.sin(q.a)); const l = 6 + 3 * q.seed; boat(T, l, l * 0.34, 1.0, 0.7, HULLS[q.k], q.seed); if (q.seed > 0.25) cabin(T, l * 0.12, 0.7, l * 0.24, l * 0.22, 1.7, q.seed); }
+    if (P.slip) { const { u: x, a: top, b: low } = P.slip, h = g(x, top) + 0.25, C = [0.27, 0.26, 0.235], W = 2.7; T.at(x, 0, 0).solid(0, -9, 0).face([[-W, h, top], [W, h, top], [W, -0.6, low], [-W, -0.6, low]], C, 0, [[0, 0], [5.4, 0], [5.4, 20], [0, 20]], 0, 12.4); for (const e of [-W, W]) T.solid(0, 0, (top + low) / 2).face([[e, h, top], [e, -0.6, low], [e, -0.7, low], [e, h - 2, top]], C, 0, [[0, 2], [20, 2], [20, 0], [0, 0]], 0, 12.4); }
+    for (const q of P.boats) if (q.ashore) { T.at(q.u, q.v, q.ashore, Math.cos(q.a), Math.sin(q.a)); boat(T, 4.6 + 2 * q.seed, 1.7, 0.5, 0.25, HULLS[q.k], q.seed, undefined, true); }
+    for (const q of P.boats) if (!q.ashore) { T.at(q.u, q.v, 0, Math.cos(q.a), Math.sin(q.a)); const l = 6 + 3 * q.seed; boat(T, l, l * 0.34, 1.0, 0.7, HULLS[q.k], q.seed); if (q.seed > 0.25) cabin(T, l * 0.12, 0.7, l * 0.24, l * 0.22, 1.7, q.seed); }
   }
   if (t.light) { const c = [[-5, -5], [5, -5], [5, 5], [-5, 5]].map(([a, b]) => g(a, b)), top = g(0, 0) + 0.45; T.at(0, 0, 0).box(0, 0, Math.min(...c) - 2, top, 10, 10, STONE, 12.4, 1, [0.30, 0.29, 0.27], 1); if (top - Math.min(...c) > 2) for (const e of [-1, 1]) T.box(e * 4.9, 0, top, top + 1, 0.12, 10, [0.5, 0.5, 0.48], 1).box(0, e * 4.9, top, top + 1, 10, 0.12, [0.5, 0.5, 0.48], 1); }      // (the tower's platform of stone: some stand on a slope)
   for (const [u, v, h] of P.lamps) T.at(u, v, 0).box(0, 0, P.jetty && v < P.jetty.a ? 1.5 : g(u, v) - 0.4, h, 0.13, 0.13, [0.20, 0.21, 0.22], 1, 0, null);

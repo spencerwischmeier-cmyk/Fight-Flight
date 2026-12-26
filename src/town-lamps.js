@@ -72,13 +72,13 @@ export const townGlow = t => [t.x + (t.inland != null ? 130 * Math.cos(t.inland)
 export function townLamps(t, ground) {
   const out = [], y = t.height, F = QUAY.front, RED = [1, 0.12, 0.08], GREEN = [0.2, 1, 0.45], WARM = [1, 0.80, 0.52];
   const put = (u, v, h, c, size, period = 0, phase = 0) => { const p = spotOf(t, u, v); out.push([p.x, h, p.z, c[0], c[1], c[2], size, period, phase]); };
-  for (const [u, v, h, k] of lampsAt(t)) { const c = k < 0.62 ? [1, 0.58 + 0.10 * k, 0.24 + 0.1 * k] : k < 0.9 ? [1, 0.82, 0.58] : [0.80, 0.92, 1]; put(u, v, (v < 22 ? y + 0.4 : Math.max(ground(u, v), 3)) + h - 0.1, c.map(x => x * (0.55 + 0.75 * ((k * 7.3) % 1))), h > 7 ? 3 : 1.9); }
+  for (const [u, v, h, k] of lampsAt(t)) { const c = k < 0.66 ? [1, 0.48 + 0.12 * k, 0.13 + 0.1 * k] : k < 0.92 ? [1, 0.72, 0.42] : [0.80, 0.92, 1]; put(u, v, (v < 22 ? y + 0.4 : Math.max(ground(u, v), 3)) + h - 0.1, c.map(x => x * (0.55 + 0.75 * ((k * 7.3) % 1))), h > 7 ? 3 : 1.9); }
   for (const u of t.cranes) put(u, F + 10, y + 37.5, RED, 3, 2.2, u * 0.013);
   for (const p of PIERS) for (let v = p.end + 2; v < QUAY.inner - 20; v += 46) put(p.u + p.half - 0.8, v, y + 4.4, WARM, 2.2);
   put(QUAY.half - 60, F - 290, 14.5, GREEN, 4.5, 3, 0.2); put(-QUAY.half + 4, F, y + 7, RED, 4, 3, 0.7);      // the harbour mouth
   if (t.hamlet) { const [x0, z0, x1, z1] = t.hamlet.jetty, [a, b, c, d] = t.hamlet.road; for (const [x, z, h] of [[x1, z1, 6], [x0, z0, 9], [a + (c - a) * 0.2, b + (d - b) * 0.2 + 5, 6], [a + (c - a) * 0.52, b + (d - b) * 0.52 - 5, 6], [a + (c - a) * 0.86, b + (d - b) * 0.86 + 5, 6]]) out.push([x, Math.max(ground.world(x, z), 0) + h, z, 1, 0.66, 0.32, 1.9, 0, 0]); }
   // along the first of the road out, one every hundred metres or so, and some of them dead
-  const road = t.roads[0]; let left = 230, n = 0;
+  const road = t.roads[0]; let left = 70, n = 0;
   for (let i = 1; i < road.length && i < 6; i++) {
     const [x0, z0] = road[i - 1], [x1, z1] = road[i], L = Math.hypot(x1 - x0, z1 - z0);
     for (; left < L; left += 95 + 13 * (n % 4)) { const x = x0 + (x1 - x0) * left / L, z = z0 + (z1 - z0) * left / L; if (n++ % 5 !== 3) out.push([x, Math.max(ground.world(x, z), 0) + 6, z, 1, 0.62, 0.28, 1.8, 0, 0]); }

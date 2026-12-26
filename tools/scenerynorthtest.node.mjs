@@ -59,7 +59,7 @@ check(D.idx.length / 3 < 2600 && D.pos.length > 900 && driftAt(0, 0, 40) === 0, 
 const B = builder(); buildNorth(B, (x, z) => heightAt(islands, x, z));
 const level = t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); let lo = 1e9, hi = -1e9; for (let u = -t.along; u <= t.along; u += 30) for (let v = t.mid - t.across; v <= t.mid + t.across; v += 20) { const h = at(t.x + c * v - s * u, t.z + s * v + c * u); lo = Math.min(lo, h); hi = Math.max(hi, h); } return [lo, hi]; };
 for (const t of [TOWN, STATION]) { const [lo, hi] = level(t); check(lo > t.height - 4 && hi < t.height + 5, `${t.name} stands on level ground (${lo.toFixed(1)} to ${hi.toFixed(1)} m)`); }
-check(B.idx.length / 3 < 3950 && northLamps().length < 60, `both together: ${B.idx.length / 3} triangles, ${northLamps().length} lamps`);
+check(B.idx.length / 3 < 6000 && northLamps().length < 60, `both together: ${B.idx.length / 3} triangles, ${northLamps().length} lamps`);
 
 // flown at its walls and its ice, from the middle of the Sound and from the open water
 const ground = (x, z) => heightAt(islands, x, z); let flown = 0, inside = 0, hops = 0;
@@ -105,7 +105,7 @@ check(placeAt(S, L[20].x, 200, L[20].z) === 'The Long Sound' && placeAt(S, N.x -
     }
     check(steep < 0.8 && !met && !wet, `${t.name}: ${t.pads.length} places for targets (${[...new Set(t.pads.map(p => p.what))].join(', ')}), level within ${steep.toFixed(2)} m, none with a house on it`);
   }
-  check(B.standFrom < B.idx.length && B.idx.length - B.standFrom < 1500, `the domes and the mast that a fight takes away are the last ${(B.idx.length - B.standFrom) / 3} triangles`);
+  check(B.standFrom < B.idx.length && B.idx.length - B.standFrom < 2400, `the domes and the mast that a fight takes away are the last ${(B.idx.length - B.standFrom) / 3} triangles`);
 }
 console.log(`for missions: mouth ${Math.round(G.mouth.x)}, ${Math.round(G.mouth.z)}; head ${Math.round(G.head.x)}, ${Math.round(G.head.z)}; town ${Math.round(G.town.x)}, ${Math.round(G.town.z)}; station ${Math.round(G.station.x)}, ${G.station.y}, ${Math.round(G.station.z)}`);
 console.log(bad ? `scenery north: ${bad} FAILED` : 'scenery north: all passed');

@@ -13,11 +13,11 @@
 // Where each town is (the shore's middle), which way is inland (radians, 0 along +X), the level it stands on, and the
 // roads out of it: found once by a search over the islands' heights and written down here (the islands never change).
 export const TOWNS = [
-  { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-232, 135, 222], tanks: 5,
-    roads: [[[34260, 30400], [34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
+  { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-232, 171, 211], tanks: 5,
+    roads: [[[34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
     lanes: [[[35550, 31460], [35566, 31540]]], hamlet: { road: [35372, 31460, 35712, 31460], jetty: [35566, 31536, 35574, 31618] } },      // (a lane is a road without traffic; the hamlet lies along the road to the airfield)
-  { island: 'Stonewake', name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 150], tanks: 3,
-    roads: [[[23560, 12790], [23625, 12713], [24080, 13010]], [[23560, 12790], [23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
+  { island: 'Stonewake', mirror: true, name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 198], tanks: 3,
+    roads: [[[23625, 12713], [24080, 13010]], [[23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
 ];
 export const PAD = { along: 310, across: 135, mid: 130, skirt: 170 };      // the ground levelled for a town: half sizes, and how far inland its middle is
 // the concrete along the water: from u -280 to 280, back at v 22; its front is at v -98 where the cranes are, and in the middle the old fishing harbour bites into it as far as v -50
@@ -45,7 +45,7 @@ export function roadSegments(t) {                                            // 
   return out;
 }
 
-const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.31, 0.15, 0.058], SHED = [0.30, 0.34, 0.36];
+const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], SHED = [0.30, 0.34, 0.36];
 const QUAYSIDE = [0.222, 0.210, 0.190];      // (concrete that has stood forty years by the sea)
 const TANK = [0.43, 0.435, 0.415], WHITE = [0.47, 0.475, 0.46], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14];
 
@@ -66,15 +66,19 @@ export function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
   }
 }
 
+export const CRANES = [[0.31, 0.15, 0.058], [0.10, 0.17, 0.22], [0.33, 0.21, 0.05]];      // (not all of one maker)
 // A dockside crane: four legs on the quay, a portal, a tall frame and a long arm out over the water. 38 m at the top.
-function crane(B, u, v, y) {
+function crane(B, u, v, y, n = 0) {
+  const CRANE = CRANES[n % 3];
   for (const du of [-7, 7]) for (const dv of [-8, 8]) B.box(u + du, v + dv, y, y + 24, 1.3, 1.3, CRANE, 0, false);
   for (const dv of [-8, 8]) B.box(u, v + dv, y + 12, y + 13.4, 15, 1.2, CRANE);
   for (const du of [-7, 7]) B.box(u + du, v, y + 23, y + 24.6, 1.4, 17, CRANE);
   for (const du of [-3, 3]) B.box(u + du, v - 22, y + 25, y + 26.8, 0.9, 74, CRANE);         // the arm: 59 m out from the legs' middle
   B.box(u, v - 59, y + 25, y + 26.6, 7, 1, CRANE).box(u, v + 10, y + 24.6, y + 29.5, 9, 8, SHED, 0);
   B.box(u, v - 6, y + 26.8, y + 36, 1.2, 1.2, CRANE).box(u, v - 3, y + 34.6, y + 36, 1, 7, CRANE);
-  B.box(u, v - 26, y + 21.6, y + 25, 3.2, 3.4, WHITE, 0.5);                                   // the driver's cab
+  const out = u > 100 ? -26 : -12, low = u > 100 ? 17 : 7;                      // (the cab runs out along the arm with what hangs under it; those over the ship are at work: town-near.js, `atWork`)
+  B.box(u, v + out - 4, y + 21.6, y + 25, 3.2, 3.4, WHITE, 0.5).box(u, v + out, y + low, y + low + 2.6, 12.2, 2.44, n % 2 ? [0.05, 0.14, 0.24] : [0.33, 0.33, 0.31]).box(u, v + out, y + low + 2.7, y + low + 3.3, 12, 1.4, [0.40, 0.27, 0.05]);
+  for (const e of [-4.5, 4.5]) B.face([[u + e - 0.06, y + low + 3.3, v + out], [u + e + 0.06, y + low + 3.3, v + out], [u + e * 0.5 + 0.06, y + 25, v + out], [u + e * 0.5 - 0.06, y + 25, v + out]], STEEL);
   B.solid(u, y + 30, v - 6); B.face([[u - 0.3, y + 36, v - 6], [u + 0.3, y + 36, v - 6], [u + 0.3, y + 26.8, v - 52], [u - 0.3, y + 26.8, v - 52]], STEEL);      // the stay
 }
 
@@ -95,7 +99,7 @@ export function buildQuay(B, t, far = false) {
     B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, foot), at(1, w, foot), at(1, 4, top), at(1, -4, top)], ROCK, -50);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
-  for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4);
+  if (far) t.cranes.forEach((u, n) => crane(B, u, q.front + 16, y + 0.4, n));      // (near by they are made of girders: town-near.js)
   B.drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 10, [0.24, 0.11, 0.07]);
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;
@@ -118,7 +122,7 @@ export const TOWN_WEAR = `
     vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4), on = vec2(dot(p, w1), vWorld.y * 1.45) / 1.6, ci = floor(on), cf = fract(on), who = vec2(0.5); float d1 = 9.0, d2 = 9.0, near1 = 1.0 - smoothstep(1.0, 3.0, seenT);
     if (near1 > 0.0) for (int k = 0; k < 9; k++) { vec2 o = vec2(float(k % 3) - 1.0, float(k / 3) - 1.0), at1 = mod(ci + o, 997.0), h = fract(sin(vec2(dot(at1, vec2(12.71, 31.17)), dot(at1, vec2(26.95, 18.33)))) * 4375.85); float q = length(o + h - cf); if (q < d1) { d2 = d1; d1 = q; who = h; } else d2 = min(d2, q); }
     float grit = textureLod(uNoise, on / 3.1, log2(max(seenT, 0.03) * 52.0)).g; alb *= 0.75 + 0.6 * grit;
-    alb = mix(alb, alb * (0.62 + 0.75 * who.x) * (1.20 - 0.75 * d1) * (1.0 - 0.72 * smoothstep(0.34 + 0.3 * (grit - 0.5), 0.0, d2 - d1)), near1); Ng = normalize(Ng + vec3(who.x - 0.5, 0.4 * (cf.y - 0.5), who.y - 0.5) * 1.3 * near1);
+    alb = mix(alb, alb * (0.55 + 0.85 * who.x) * (1.25 - 0.80 * d1) * (0.80 + 0.45 * smoothstep(0.7, 0.1, cf.y - 0.4 * who.y)) * (1.0 - 0.55 * smoothstep(0.16 + 0.22 * who.y + 0.4 * (grit - 0.5), 0.0, d2 - d1)), near1); Ng = normalize(Ng + vec3(who.x - 0.5, 0.4 * (cf.y - 0.5), who.y - 0.5) * 1.3 * near1);
     alb = mix(alb, vec3(0.022, 0.028, 0.014), 0.85 * smoothstep(1.7, 0.5, vWorld.y + 0.9 * (who.y - 0.5))); glow = 0.0;
   } else if (glow < -20.0) {                                 // the wall of a quay: cast in lengths and lifts, lime run out of its joints, rust under the rings, weed as high as the tide goes
     vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4); vec2 on = vec2(dot(p, w1), vWorld.y); float lod = max(seenT, 0.03);
@@ -136,7 +140,7 @@ export const TOWN_WEAR = `
     alb = mix(alb, vec3(0.075, 0.072, 0.067), 0.55 * smoothstep(0.55, 0.78, stain + 0.4 * (spill - 0.5)));      // (oil, and tar laid over the worst of it)
     alb *= 1.0 - 0.6 * clamp((0.10 + 0.5 * seenT - min(e.x, e.y)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.20 / max(seenT, 0.05));
     alb = mix(alb, vec3(0.10, 0.075, 0.055), 0.6 * clamp((0.35 + 0.5 * seenT - abs(abs(mod(on.y + 6.0, 34.0) - 17.0) - 8.0)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.7 / max(seenT, 0.05)));
-    alb *= 0.80;
+    alb *= 0.70;
     {                                                        // the harbour road along it, bays for cars, the lanes for the lorries, the cranes' rails; all of it worn half away
       vec2 d1 = mod(p - uTownAt.xy + 32768.0, 65536.0) - 32768.0, q1 = vec2(dot(d1, uTownAt.zw), dot(d1, vec2(-uTownAt.w, uTownAt.z))); float w2 = max(seenT * 0.6, 0.02), worn1 = smoothstep(0.30, 0.62, spill + 0.3 * (stain - 0.5));
 #define LINE1(x, half1) (clamp((half1 - abs(x)) / w2 + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / w2))
@@ -144,11 +148,13 @@ export const TOWN_WEAR = `
         float road1 = clamp((4.0 - abs(q1.y + 14.0)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.074, 0.073, 0.072) * (0.55 + 0.9 * stain) * (0.8 + 0.4 * spill), road1);
         float yard1 = step(q1.x, -185.0) + step(95.0, q1.x), berth1 = yard1 * step(q1.y, -36.0);      // (the crane yards at both ends; between them the old harbour, paved with setts and patched)
         alb = mix(alb, vec3(0.135, 0.128, 0.118) * (0.7 + 0.6 * spill), smoothstep(0.46, 0.60, textureLod(uNoise, q1 / 150.0 + 0.23, log2(max(seenT, 0.05) * 1.8)).b) * 0.7 * (1.0 - road1));      // (laid with tar where the concrete had gone)
+        { vec2 lie1 = (q1 + vec2(7.0, 9.0)) / vec2(47.0, 31.0); lie1.x += 0.37 * floor(lie1.y); float laid1 = fract(sin(dot(floor(lie1), vec2(12.99, 78.23))) * 437.5453), tyre1 = textureLod(uNoise, vec2(q1.x / 130.0, q1.y / 9.0) + 0.1, log2(max(seenT, 0.05) * 9.0)).g;      // (laid anew a piece at a time over forty years, and where the lorries go)
+          alb = mix(alb, laid1 < 0.42 ? vec3(0.088, 0.085, 0.080) * (0.6 + 0.8 * spill) : laid1 < 0.62 ? vec3(0.165, 0.145, 0.115) * (0.6 + 0.8 * stain) : alb * (0.80 + 0.5 * laid1), (0.45 + 0.4 * yard1) * (1.0 - road1)); alb *= 1.0 - 0.24 * smoothstep(0.52, 0.72, tyre1) * smoothstep(0.4, 0.6, stain) * step(q1.y, -8.0); }
         if (yard1 < 0.5) { vec2 st = q1 / vec2(0.22, 0.14); st.x += 0.5 * mod(floor(st.y), 2.0); alb = mix(alb, vec3(0.150, 0.140, 0.126) * mix(1.0, 0.62 + 0.76 * fract(sin(dot(mod(floor(st), 997.0), vec2(12.99, 78.23))) * 437.5453), 1.0 - smoothstep(0.08, 0.30, seenT)) * (0.62 + 0.76 * spill), 0.8 * smoothstep(-19.0, -22.0, q1.y) * smoothstep(0.62, 0.50, stain)); }
         float white1 = LINE1(q1.y + 10.2, 0.07) + LINE1(q1.y + 17.8, 0.07) + LINE1(q1.y + 14.0, 0.06) * step(0.5, fract(q1.x / 7.0)) + LINE1(mod(q1.x + 1.4, 2.75) - 1.37, 0.05) * step(abs(q1.y + 22.0), 2.6) * step(abs(q1.x + 6.0), 46.0);
         float yellow1 = (LINE1(q1.y + 70.5, 0.09) + LINE1(q1.y + 40.5, 0.09) + LINE1(mod(q1.x + 20.0, 40.0) - 20.0, 0.08) * step(abs(q1.y + 55.5), 15.0)) * berth1;
         alb = mix(alb, vec3(0.42, 0.41, 0.38), clamp(white1, 0.0, 1.0) * worn1 * 0.8); alb = mix(alb, vec3(0.40, 0.27, 0.05), clamp(yellow1, 0.0, 1.0) * worn1 * 0.7);
-        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10), 0.0, 1.0) * berth1);
+        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10) + LINE1(abs(q1.y + 39.2) - 0.75, 0.08), 0.0, 1.0) * berth1);
       }
     }
     glow = 0.0;
@@ -168,7 +174,7 @@ vec2 townUV(vec2 p) { vec2 d = p - uTown.xy; return vec2(dot(d, uTown.zw), dot(d
 float farmland(vec2 f, float h, float steep) {
   return (1.0 - smoothstep(950.0, 1500.0, length((f - vec2(0.0, 380.0)) * vec2(0.8, 1.0)))) * (1.0 - smoothstep(0.045, 0.10, steep)) * smoothstep(7.0, 11.0, h) * (1.0 - smoothstep(150.0, 210.0, h));
 }
-float inTown(vec2 f) { vec2 d = abs(f - vec2(0.0, 152.0)) - vec2(272.0, 162.0); return 1.0 - smoothstep(-6.0, 26.0, max(d.x, d.y)); }
+float inTown(vec2 f) { vec2 d = abs(f - vec2(-10.0, 146.0)) - vec2(262.0 - 0.30 * max(f.y - 170.0, 0.0) + 20.0 * sin(f.y * 0.043), 148.0 + 20.0 * sin(f.x * 0.027 + 1.0)); return 1.0 - smoothstep(-6.0, 22.0, max(d.x, d.y)); }      // (it frays: narrower up the hill, and in and out between the fields)
 // and to the woods: n is the tiling noise read at WOOD_AT(p) in world metres
 #define WOOD_AT(p) ((p) / 1500.0 + 0.27)
 float woodland(float n, float h, float steep, float farm, float town) {

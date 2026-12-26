@@ -12,33 +12,58 @@ export function random(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// the streets: { pts: [[u, v], ...] about 9 m apart, half (its width halved), rank (0 the front, 1 to 6 up the hill, 9 a lane, 20 the road out) }
+// The streets: { pts: [[u, v], ...] about 7 m apart, half (its width halved), rank (0 the front, 1 to 6 up the hill, 9 a lane, 20 the road out), sort
+// (what kind of houses stand along it: SORTS below) }. A town that grew: a crooked old middle round the church, a high street that climbs out of it, rows
+// all alike built for the harbour's people, later a loop of houses in gardens, and roads that run out among the fields. Corners for a smooth line each;
+// the other town is the same story told the other way round (`mirror`), with bends of its own.
+const LAID = [
+  ['f', 0, 4.2, [-258, 51], [-180, 46], [-60, 44], [60, 45], [170, 47], [236, 53]],
+  ['m', 1, 3.1, [24, 46], [20, 82], [31, 120], [27, 152], [47, 190], [41, 232], [60, 285], [92, 340]],
+  ['o', 2, 2.2, [-65, 45], [-59, 82], [-48, 118], [-33, 133], [-6, 138], [27, 152]],
+  ['m', 1, 2.7, [21, 83], [58, 76], [92, 86], [128, 79], [166, 91], [206, 80], [224, 52]],
+  ['o', 2, 2.3, [-59, 82], [-92, 91], [-126, 81], [-154, 84]],
+  ['o', 3, 1.8, [58, 46], [63, 77], [54, 104], [70, 127], [62, 151], [46, 178]],
+  ['o', 3, 1.8, [97, 46], [92, 86], [107, 112], [99, 141], [62, 151]],
+  ['o', 9, 1.7, [-99, 45], [-92, 91], [-106, 117], [-86, 141], [-61, 153]],
+  ['e', 3, 2.4, [-48, 118], [-63, 152], [-60, 185], [-76, 222], [-68, 268], [-90, 326]],
+  ['r', 4, 2.4, [-250, 77], [-200, 82], [-154, 84]], ['r', 4, 2.4, [-252, 114], [-200, 119], [-138, 122]], ['r', 5, 2.4, [-256, 151], [-200, 156], [-134, 159], [-102, 167], [-62, 160]],
+  ['v', 9, 2.2, [-250, 50], [-250, 77], [-253, 130], [-258, 182], [-248, 232], [-226, 260]], ['o', 9, 2.0, [-142, 45], [-153, 84], [-138, 122], [-133, 159], [-128, 196], [-106, 212], [-76, 222]],
+  ['v', 5, 2.5, [128, 79], [143, 112], [176, 131], [214, 130], [238, 150], [242, 182]],
+  ['v', 5, 2.5, [99, 141], [124, 158], [162, 168], [206, 163], [242, 182], [252, 216], [224, 247], [178, 252], [132, 240], [92, 222], [42, 216]],
+  ['v', 6, 2.4, [-68, 268], [-20, 277], [28, 272], [57, 280]],
+  ['e', 6, 2.8, [-68, 268], [-128, 259], [-176, 272], [-226, 260], [-312, 272]],
+  ['e', 6, 2.3, [59, 284], [110, 284], [160, 296], [214, 284], [286, 304]], ['e', 6, 2.2, [242, 182], [286, 175], [326, 192]],
+];
+export const FIELD = { u: -12, v: 234, w: 84, d: 50 };      // the school's playing field (town-paint.js mows it)
+function curve(P, step = 7) {                              // a smooth line through its corners
+  const out = [], at = i => P[Math.min(P.length - 1, Math.max(0, i))];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / step));
+    for (let k = 0; k < n; k++) { const t = k / n, f = q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t); out.push([f(0), f(1)]); }
+  }
+  out.push(P[P.length - 1].slice(0, 2)); return out;
+}
+const mirror = (t, u) => (t.mirror ? -24 - u : u);
 export function streetsOf(t) {
   if (t.streets) return t.streets;
-  const rnd = random(t.seed * 5113), out = [];
-  for (let r = 0; r < 7; r++) {
-    const v0 = 45 + r * 40, A = r ? 3 + 5 * rnd() : 2.5, L = 48 + 50 * rnd(), p = rnd() * 6.28, sag = r ? (rnd() - 0.4) * 0.00022 : 0;
-    const a = -268 + r * 10 + rnd() * 26 + Math.max(0, r - 4) * 30, b = 262 - r * 11 - rnd() * 30 - Math.max(0, r - 4) * 40, pts = [];
-    for (let u = a; u < b + 1; u += 9) pts.push([u, v0 + A * Math.sin(u / L + p) + 0.4 * A * Math.sin(u / 23 + p * 3) + sag * u * u]);
-    out.push({ pts, half: r === 0 ? 4.2 : r < 3 ? 3.1 : 2.6, rank: r });
-  }
-  for (let k = 0; k < 7; k++) {
-    const u0 = -226 + k * 74 + (rnd() - 0.5) * 24, lean = (rnd() - 0.5) * 0.36, p = rnd() * 6.28, top = [225, 262, 286, 262, 286, 262, 205][k] + 10 * rnd(), pts = [];
-    for (let v = 40; v < top; v += 9) pts.push([u0 + lean * (v - 40) + 4 * Math.sin(v / 31 + p), v]);
-    out.push({ pts, half: k % 3 === 1 ? 2.6 : 2.0, rank: 9 });
-  }
-  const f = frameOf(t), uv = (x, z) => [(x - t.x) * f.ax + (z - t.z) * f.az, (z - t.z) * f.ax - (x - t.x) * f.az];
+  const p1 = random(t.seed * 5113)() * 6.28, bend = (u, v) => { const k = Math.min(1, Math.max(0, (Math.hypot(u + 12, (v - 90) * 1.3) - 60) / 60)) * Math.min(1, Math.max(0, (v - 50) / 40)); return [u + 5 * k * Math.sin(v / 37 + p1), v + 6 * k * Math.sin(u / 47 + p1 * 2)]; };      // (one bending of the whole plan, so what meets still meets; none by the square and the front)
+  const out = LAID.map(([sort, rank, half, ...P]) => ({ pts: curve(P.map(([u, v]) => bend(mirror(t, u), v))), half, rank, sort }));
+  const f = frameOf(t), uv = (x, z) => [(x - t.x) * f.ax + (z - t.z) * f.az, (z - t.z) * f.ax - (x - t.x) * f.az], made = out.length;
   for (const [x0, z0, x1, z1] of roadSegments(t)) {        // the road out of the town, as far as the map goes
     const a = uv(x0, z0), b = uv(x1, z1), n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9));
-    if (Math.hypot(...a) < 700) out.push({ pts: Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]), half: 3.4, rank: 20 });
+    if (Math.hypot(...a) < 700) out.push({ pts: Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]), half: 3.4, rank: 20, sort: 'e' });
   }
-  // the road out begins at the nearest street, not in somebody's garden
-  const first = out.find(s => s.rank === 20), p = first?.pts[0];
-  if (p) { let best = null; for (const s of out) if (s.rank < 9) for (const q of s.pts) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!best || d < best.d) best = { d, q }; } if (best.d > 3) { const n = Math.ceil(best.d / 9); first.pts.unshift(...Array.from({ length: n }, (_, i) => [best.q[0] + (p[0] - best.q[0]) * i / n, best.q[1] + (p[1] - best.q[1]) * i / n])); } }
+  for (const r of t.roads) {                               // (each begins at the nearest street, not in somebody's garden)
+    const p = uv(...r[0]), first = out.slice(made).find(s => Math.hypot(s.pts[0][0] - p[0], s.pts[0][1] - p[1]) < 1); if (!first) continue;
+    let best = null; for (const s of out.slice(0, made)) for (const q of s.pts) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!best || d < best.d) best = { d, q }; }
+    if (best.d > 3 && best.d < 160) { const n = Math.ceil(best.d / 9); first.pts.unshift(...Array.from({ length: n }, (_, i) => [best.q[0] + (p[0] - best.q[0]) * i / n, best.q[1] + (p[1] - best.q[1]) * i / n])); }
+  }
   return (t.streets = out);
 }
 // the street along the front as a road for life.js's cars: a corner every fifty metres, in the world's own metres
 export function frontOf(t) { const s = streetsOf(t)[0], n = 10; return Array.from({ length: n + 1 }, (_, i) => { const p = along(s, lengthOf(s) * i / n), f = frameOf(t); return [t.x + f.ax * p.u - f.az * p.v, t.z + f.az * p.u + f.ax * p.v]; }); }
+// ... and up through the town: the high street to the fields, and the one that winds off to the right
+export const drivesOf = t => [frontOf(t), ...[[1, 6], [3, 4]].map(([k, n]) => { const s = streetsOf(t)[k], f = frameOf(t); return Array.from({ length: n + 1 }, (_, i) => { const p = along(s, lengthOf(s) * i / n); return [t.x + f.ax * p.u - f.az * p.v, t.z + f.az * p.u + f.ax * p.v]; }); })];
 // a place on a street: { u, v, tu, tv (the way it runs) } at so many metres along it
 const lengthOf = s => (s.long ??= s.pts.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - s.pts[i][0], p[1] - s.pts[i][1]), 0));
 function along(s, d) {
@@ -58,13 +83,24 @@ export function lampsAt(t) {
     for (let d = 6 + rnd() * 18; d < lengthOf(s); d += 27 + rnd() * 16, side = -side) { const p = along(s, d); out.push([p.u - p.tv * side * (s.half + 0.7), p.v + p.tu * side * (s.half + 0.7), s.rank === 0 ? 7.5 : 5.6, rnd()]); }
   }
   for (let u = -268; u <= 268; u += 44 + rnd() * 20) out.push([u, frontAt(u) + 5 + rnd() * 3, 9, rnd() * 0.8]);
+  for (const [u, k] of [[-256, 0.7], [-190, 0.2], [108, 0.75], [176, 0.3], [262, 0.7]]) out.push([u, -43.5, 17, k]);      // (masts in the crane yards: work goes on at night)
   return (t.lampsAt = out);
 }
 
 const WALLS = [[0.66, 0.65, 0.61], [0.66, 0.65, 0.61], [0.70, 0.69, 0.66], [0.62, 0.57, 0.46], [0.60, 0.47, 0.27], [0.36, 0.44, 0.48], [0.58, 0.40, 0.34], [0.42, 0.46, 0.36], [0.55, 0.53, 0.49], [0.40, 0.15, 0.10]];
-const STONE = [[0.30, 0.285, 0.26], [0.26, 0.25, 0.24], [0.36, 0.32, 0.26]], BRICK = [[0.33, 0.14, 0.09], [0.28, 0.13, 0.09]];
-const ROOFS = [[[0.125, 0.126, 0.130], [0.150, 0.145, 0.142], [0.105, 0.106, 0.110], [0.165, 0.150, 0.138]], [[0.33, 0.135, 0.075], [0.28, 0.115, 0.07], [0.37, 0.17, 0.10], [0.25, 0.13, 0.09]], [[0.20, 0.18, 0.15], [0.17, 0.165, 0.15]], [[0.25, 0.09, 0.06], [0.24, 0.27, 0.27], [0.13, 0.20, 0.17]]];      // slate, tiles, stone slabs, tin
-
+const STONE = [[0.30, 0.285, 0.26], [0.26, 0.25, 0.24], [0.36, 0.32, 0.26]], BRICK = [[0.33, 0.14, 0.09], [0.28, 0.13, 0.09], [0.24, 0.12, 0.09]];
+const ROOFS = [[[0.125, 0.126, 0.130], [0.150, 0.145, 0.142], [0.105, 0.106, 0.110], [0.165, 0.150, 0.138]], [[0.33, 0.135, 0.075], [0.28, 0.115, 0.07], [0.37, 0.17, 0.10], [0.25, 0.13, 0.09], [0.19, 0.105, 0.08], [0.21, 0.13, 0.10]], [[0.20, 0.18, 0.15], [0.17, 0.165, 0.15]], [[0.25, 0.09, 0.06], [0.24, 0.27, 0.27], [0.13, 0.20, 0.17]]];      // slate, tiles (new, and dark with age), stone slabs, tin
+// The kinds of building there are: f along the front, m the high street, o the old middle, r the rows, v houses in gardens, e the last ones among the fields. Each
+// [least, and how much more]: gap before a run, how many in a run, width, depth, set back; then the shares of one, two, three and four floors; how steep the roof, and
+// the shares of: gable to the street, hipped roof, slate, stone wall, brick wall, shop below; last how far each is turned and set out of line, and how alike a run is.
+const SORTS = {
+  f: { gap: [0.4, 1.6], run: [2, 5], wide: [7.4, 5.6], deep: [9, 3.5], back: [1.4, 0.3], floors: [0, 0.22, 0.50, 0.28], pitch: [0.72, 0.42], gable: 0.36, hip: 0.20, slate: 0.55, stone: 0.30, brick: 0.12, shop: 0.72, askew: 0.02, jog: 0.3, alike: 0.10 },
+  m: { gap: [0.4, 3], run: [2, 6], wide: [5.8, 4], deep: [7.6, 2.6], back: [0.5, 1.2], floors: [0.04, 0.58, 0.36, 0.02], pitch: [0.72, 0.4], gable: 0.20, hip: 0.10, slate: 0.55, stone: 0.28, brick: 0.12, shop: 0.36, askew: 0.04, jog: 0.7, alike: 0.18 },
+  o: { gap: [0.4, 2.6], run: [2, 7], wide: [4.7, 3.4], deep: [6.6, 2.6], back: [0.1, 0.9], floors: [0.24, 0.56, 0.20, 0], pitch: [0.86, 0.42], gable: 0.27, hip: 0.03, slate: 0.60, stone: 0.42, brick: 0.05, shop: 0.07, askew: 0.10, jog: 1.0, alike: 0.05 },
+  r: { gap: [2.6, 3], run: [7, 6], wide: [5.5, 0.5], deep: [7.4, 0.5], back: [1.0, 0.4], floors: [0, 1, 0, 0], pitch: [0.70, 0.12], gable: 0, hip: 0, slate: 0.55, stone: 0.10, brick: 0.60, shop: 0, askew: 0, jog: 0, alike: 1 },
+  v: { gap: [5, 9], run: [1, 1.3], wide: [8, 4.6], deep: [7.6, 2.6], back: [4, 4.5], floors: [0.45, 0.55, 0, 0], pitch: [0.52, 0.36], gable: 0.16, hip: 0.42, slate: 0.42, stone: 0.10, brick: 0.22, shop: 0, askew: 0.10, jog: 2.4, alike: 0.45 },
+  e: { gap: [11, 34], run: [1, 1.2], wide: [8, 5], deep: [6.8, 2.4], back: [3, 9], floors: [0.60, 0.40, 0, 0], pitch: [0.70, 0.36], gable: 0.22, hip: 0.12, slate: 0.55, stone: 0.34, brick: 0.08, shop: 0, askew: 0.40, jog: 5, alike: 0.3 },
+};
 // Everything that stands in a town. `ground(u, v)` is the height of the ground.
 export function planTown(t, ground) { for (const _ of planSteps(t, ground)); return t.plan; }
 // (the same a piece at a time: a street, then a rest)
@@ -76,7 +112,9 @@ export function* planSteps(t, ground) {
   const over = (u, v, w, d, c, s, f) => { for (let x = -w / 2 + 0.3; x <= w / 2; x += Math.min(1.2, w - 0.6)) for (let z = -d / 2 + 0.3; z <= d / 2; z += Math.min(1.2, d - 0.6)) if (f(cell(u + x * c - z * s, v + x * s + z * c))) return true; return false; };
   const free = (u, v, w, d, c, s) => !over(u, v, w, d, c, s, o => o < 0 || taken[o]), take = (u, v, w, d, c, s, k = 1) => over(u, v, w, d, c, s, o => { if (o >= 0) taken[o] = Math.max(taken[o], k); return false; });
   // the streets themselves, the quay, the square and the church's own ground are taken before anybody builds
-  for (const s of streets) for (let d = 0, L = lengthOf(s); d <= L; d += 1.2) { const p = along(s, d), r = s.half + 0.9; for (let k = -r; k <= r; k += 1.1) { const o = cell(p.u - p.tv * k, p.v + p.tu * k); if (o >= 0) taken[o] = 2; } }
+  yield;
+  for (const [k, s] of streets.entries()) for (let d = 0, L = lengthOf(s), _ = k % 7 === 6 ? yield : 0; d <= L; d += 1.2) { const p = along(s, d), r = s.half + 0.9; for (let k = -r; k <= r; k += 1.1) { const o = cell(p.u - p.tv * k, p.v + p.tu * k); if (o >= 0) taken[o] = 2; } }
+  yield;
   P.square = { u: -14, v: 66, w: 46, d: 24 }; P.church = { u: -12, v: 107, w: 44, d: 25 };
   take(P.square.u, P.square.v, P.square.w, P.square.d, 1, 0, 2); take(P.church.u, P.church.v, P.church.w, P.church.d, 1, 0, 2);
   for (let u = M.u; u < M.u + M.w * M.cell; u += 1.2) for (let v = M.v; v < 38; v += 1.2) { const o = cell(u, v); if (o >= 0) taken[o] = 2; }
@@ -85,48 +123,62 @@ export function* planSteps(t, ground) {
   P.tanks = TANKS;
   const steep = (u, v, r) => { const a = ground(u - r, v), b = ground(u + r, v), c = ground(u, v - r), d = ground(u, v + r); return Math.max(a, b, c, d) - Math.min(a, b, c, d); };
 
+  // what is larger than a house: { what, u, v, w, d, c, s, g } (town-near.js builds them), each with the ground it needs round it
+  P.big = [];
+  const large = (what, u, v, w, d, turn = 0, room = 3) => { u = mirror(t, u); if (t.mirror) turn = -turn; const c = Math.cos(turn), s1 = Math.sin(turn), g = [[0, 0], [-w / 2, 0], [w / 2, 0], [0, d / 2], [0, -d / 2]].map(([x, z]) => ground(u + x * c - z * s1, v + x * s1 + z * c)), lo = Math.min(...g); if (lo < 3 || Math.max(...g) - lo > 3.5 || !free(u, v, w, d, c, s1)) return; take(u, v, w + room, d + room, c, s1, 2); P.big.push({ what, u, v, w, d, c, s: s1, g: lo + 0.3, seed: 0.05 + 0.9 * rnd() }); };
+  large('hall', -49, 66, 15, 12, Math.PI / 2, 1); large('school', -10, 185, 50, 12, 0, 5);
+  take(FIELD.u, FIELD.v, FIELD.w + 4, FIELD.d + 4, 1, 0, 2);
+  large('flats', 156, 206, 30, 11, 0.12, 9); large('flats', 196, 211, 30, 11, -0.10, 9); large('flats', -166, 224, 34, 11, 0.2, 9); large('works', -213, 215, 36, 20, 0.12, 5); large('chapel', 118, 122, 9, 17, 0.3, 4);
+
+  yield;
+  const roll = (S, k) => S[k][0] + rnd() * S[k][1];
   for (const s of streets) {
     yield;
     if (s.rank === 20 && s !== streets.find(q => q.rank === 20)) continue;
-    const L = lengthOf(s);
+    const L = lengthOf(s), S = SORTS[s.sort];
     for (const side of [1, -1]) {
       if (s.rank === 0 && side < 0) continue;              // (the front has the quay before it)
-      let left = 0, style = null;
+      let left = 0, style = null, run = [];
+      const ended = () => { if (run.length > 1) { const a = run[0], b = run[run.length - 1]; a.far = { u: (a.u + b.u) / 2, v: (a.v + b.v) / 2, w: run.length * a.w, g: Math.min(a.g, b.g) }; for (const q of run.slice(1)) q.far = 0; } run = []; };      // (a row all alike is one long house from afar)
       for (let d = 1 + rnd() * 5; d < L - 4;) {
         if (left <= 0) {                                   // a new terrace, or a pair, or one alone
-          d += rnd() < 0.3 ? 0.8 : 2 + rnd() * (s.rank > 4 ? 14 : 6);
-          const grand = s.rank === 0, slate = rnd() < 0.62;
-          left = s.rank > 4 ? 1 + Math.floor(rnd() * 2.6) : rnd() < 0.2 ? 1 : 2 + Math.floor(rnd() * 6);
-          style = { deep: grand ? 9 + rnd() * 3 : 7 + rnd() * 2.6, back: grand ? 1.6 : left > 2 ? 0.9 + rnd() * 1.2 : 1 + rnd() * 3.5, floors: grand ? 2 + Math.floor(rnd() * 2) : rnd() < 0.45 ? 1 : 2, pitch: 0.62 + rnd() * 0.45, roof: slate ? 0 : rnd() < 0.8 ? 1 : 2, tone: pick(ROOFS[slate ? 0 : 1]), alike: rnd(), stone: rnd() < 0.24, wide: 5.6 + rnd() * 3.4, wall: pick(WALLS) };
+          ended(); d += roll(S, 'gap');
+          const slate = rnd() < S.slate; left = Math.floor(roll(S, 'run'));
+          style = { deep: roll(S, 'deep'), back: roll(S, 'back'), pitch: roll(S, 'pitch'), roof: slate ? (rnd() < 0.86 ? 0 : 2) : 1, tone: null, alike: rnd() < S.alike, wide: roll(S, 'wide'), wall: pick(WALLS), stone: rnd() < S.stone, brick: rnd() < S.brick, floors: 0, dim: 0.85 + 0.25 * rnd(), old: 0.72 + 0.5 * rnd(), stack: 0.02 + rnd() * 0.96 }; style.tone = pick(ROOFS[style.roof]);
         }
-        const w = style.wide * (0.88 + rnd() * 0.3) + (s.rank === 0 ? 1.5 : 0), p = along(s, d + w / 2), deep = style.deep + (style.alike > 0.6 ? 0 : (rnd() - 0.5) * 1.4);
+        const same = style.alike, row = s.sort === 'r', w = same ? style.wide : roll(S, 'wide'), p = along(s, d + w / 2), deep = style.deep + (same ? 0 : (rnd() - 0.5) * 1.2);
         // (its own frame: x along its front, z from the street to its back)
-        const c = p.tu * side, sn = p.tv * side, z = s.half + 1.1 + style.back + deep / 2, u = p.u - sn * z, v = p.v + c * z;
-        const g = v < 262 && u > -300 && u < 300 && ground(u, v) > 3 ? ground(u, v) : 0;
+        const turn = (rnd() - 0.5) * S.askew, ca = Math.cos(turn), sa = Math.sin(turn), c0 = p.tu * side, s0 = p.tv * side, c = c0 * ca - s0 * sa, sn = s0 * ca + c0 * sa, z = s.half + 1.1 + style.back + (rnd() < 0.5 ? rnd() * S.jog : 0) + deep / 2, u = p.u - s0 * z, v = p.v + c0 * z;
+        const g = v < 338 && u > -322 && u < 322 && ground(u, v) > 3 ? ground(u, v) : 0;
         left--; d += w;
-        if (!g || rnd() < 0.03 + 0.06 * Math.max(0, s.rank < 9 ? s.rank - 3 : 0) + (Math.abs(u) > 215 ? 0.18 : 0) || !free(u, v, w, deep, c, sn) || steep(u, v, 6) > 3.4) { left = Math.min(left, 0); d -= w * 0.6; continue; }
+        if (!g || !row && rnd() < 0.03 || !free(u, v, w, deep, c, sn) || steep(u, v, 6) > 3.4) { left = Math.min(left, 0); d -= w * 0.6; continue; }
         take(u, v, w, deep, c, sn);
-        const floors = style.floors + (style.alike < 0.35 && rnd() < 0.3 ? (rnd() < 0.5 && style.floors > 1 ? -1 : 1) : 0), half1 = floors === 1, gable = left === 0 && s.rank < 4 && rnd() < 0.16;      // (now and then the gable stands to the street)
-        const stone = style.stone || rnd() < 0.08, brick = !stone && rnd() < 0.10, roof = style.alike > 0.4 ? style.roof : rnd() < 0.6 ? 0 : 1, tone = style.alike > 0.4 ? style.tone : pick(ROOFS[roof]), wall = stone ? pick(STONE) : brick ? pick(BRICK) : style.alike > 0.75 ? style.wall : pick(WALLS), dim = 0.88 + rnd() * 0.2;
-        const H = { u, v, c, s: sn, g: Math.min(g, ground(u + 4, v), ground(u - 4, v), ground(u, v + 4), ground(u, v - 4)) + 0.15, w, d: deep, eaves: (half1 ? 3.3 : floors * 2.75 + 0.5) + rnd() * 0.5, pitch: style.pitch * (0.94 + rnd() * 0.12), wall: wall.map(x => x * dim), kind: stone ? 1 : brick ? 2 : 0, roof, tone: tone.map(x => x * (0.86 + rnd() * 0.3)), seed: 0.02 + rnd() * 0.96, floors, gable,
-          shop: s.rank === 0 ? rnd() < 0.7 : s.rank < 3 && rnd() < 0.08, dormers: half1 ? 1 + Math.floor(rnd() * 2.2) : rnd() < 0.3 ? 1 : 0, chimneys: rnd() < 0.12 ? 0 : rnd() < 0.6 ? 1 : 2, rank: s.rank, alone: style.alike < 0.35 };
+        const r1 = rnd(), F = S.floors, floors = same && style.floors ? style.floors : (style.floors = r1 < F[0] ? 1 : r1 < F[0] + F[1] ? 2 : r1 < F[0] + F[1] + F[2] ? 3 : 4), half1 = floors === 1;
+        const gable = !same && rnd() < S.gable, stone = same ? style.stone : rnd() < S.stone, brick = !stone && (same ? style.brick : rnd() < S.brick), roof = same || rnd() < 0.45 ? style.roof : rnd() < S.slate ? 0 : 1, tone = same ? style.tone : pick(ROOFS[roof]), wall = same && style.kept ? style.kept : (style.kept = stone ? pick(STONE) : brick ? pick(BRICK) : same ? style.wall : pick(WALLS)), dim = same ? style.dim : 0.80 + rnd() * 0.3, old = same ? style.old * (0.95 + 0.1 * rnd()) : 0.70 + rnd() * 0.55;
+        const hip = !gable && !row && rnd() < S.hip && w > deep * 0.8;
+        const H = { u, v, c, s: sn, g: Math.min(g, ground(u + 4, v), ground(u - 4, v), ground(u, v + 4), ground(u, v - 4)) + 0.15, w, d: deep, eaves: (half1 ? 3.0 : floors * 2.75 + 0.4) + (same ? 0.3 : rnd() * 0.7), pitch: style.pitch * (same ? 1 : 0.90 + rnd() * 0.2), wall: wall.map(x => x * dim), kind: stone ? 1 : brick ? 2 : 0, roof, tone: tone.map(x => x * old), seed: 0.02 + rnd() * 0.96, floors, gable, hip,
+          shop: rnd() < S.shop * (s.rank === 1 && Math.hypot(u + 12, v - 90) > 130 ? 0.15 : 1), dormers: row || hip ? 0 : half1 ? (rnd() < 0.7 ? 1 + Math.floor(rnd() * 2.2) : 0) : rnd() < 0.24 ? 1 + Math.floor(rnd() * w / 6) : 0, chimneys: row ? 1 : rnd() < 0.12 ? 0 : rnd() < 0.66 ? 1 : 2, rank: s.rank, alone: s.sort === 'v' || s.sort === 'e' };
+        if (row) { H.seed = Math.floor(style.stack * 100) / 100 + 0.0039 * (run.length + 1); const q = run[run.length - 1]; if (q) { q.shut = (q.shut ?? 0) | (side > 0 ? 2 : 1); H.shut = side > 0 ? 1 : 2; } run.push(H); }      // (shut: which of its ends stands against a neighbour's)
         P.houses.push(H);
         // what is behind it: a wing, a yard with its walls, a shed, washing, a tree
-        const at = (x, z1) => [u + x * c - z1 * sn, v + x * sn + z1 * c], yard = 5.5 + rnd() * 4, [yu, yv] = at(0, deep / 2 + yard / 2 + 0.3);
-        if (rnd() < 0.42) { const ww = w * (0.35 + rnd() * 0.25), wd = 2.6 + rnd() * 1.8, x = (rnd() < 0.5 ? -1 : 1) * (w - ww) / 2, [a, b] = at(x, deep / 2 + wd / 2 + 0.6); if (free(a, b, ww, wd - 1, c, sn)) { H.wing = { x, w: ww, d: wd, h: half1 ? 2.3 : 2.4 + rnd() * 2.2 }; take(a, b, ww, wd, c, sn); } }
+        const garden = H.alone, at = (x, z1) => [u + x * c - z1 * sn, v + x * sn + z1 * c], yard = garden ? 8 + rnd() * 7 : 4.6 + rnd() * 4, [yu, yv] = at(0, deep / 2 + yard / 2 + 0.3);
+        if (rnd() < (row ? 0.25 : 0.42)) { const ww = w * (0.35 + rnd() * 0.25), wd = 2.6 + rnd() * 1.8, x = (rnd() < 0.5 ? -1 : 1) * (w - ww) / 2, [a, b] = at(x, deep / 2 + wd / 2 + 0.6); if (free(a, b, ww, wd - 1, c, sn)) { H.wing = { x, w: ww, d: wd, h: half1 ? 2.3 : 2.4 + rnd() * 2.2 }; take(a, b, ww, wd, c, sn); } }
         if (free(yu, yv, w - 0.8, yard - 1, c, sn) || (H.wing && rnd() < 0.7)) {
-          const h = 1.1 + rnd() * 0.8, z0 = deep / 2, z1 = deep / 2 + yard, k = stone || rnd() < 0.6 ? 1 : rnd() < 0.5 ? 0 : 3;
-          P.walls.push({ a: at(-w / 2, z0), b: at(-w / 2, z1), h, kind: k, seed: H.seed }, { a: at(-w / 2, z1), b: at(w / 2, z1), h, kind: k, seed: H.seed }); if (left <= 0) P.walls.push({ a: at(w / 2, z0), b: at(w / 2, z1), h, kind: k, seed: H.seed });
+          const h = garden ? 1.3 + rnd() * 0.7 : 1.1 + rnd() * 0.8, z0 = deep / 2, z1 = deep / 2 + yard, k = garden ? (rnd() < 0.72 ? 4 : 3) : stone || rnd() < 0.6 ? 1 : rnd() < 0.5 ? 0 : 3, wide = garden ? w / 2 + 1.5 + rnd() * 2 : w / 2;
+          if (garden && rnd() < 0.7) P.walls.push({ a: at(-wide, z0 - 3), b: at(-wide, z1), h, kind: k, seed: H.seed }); else if (!garden && (!row || run.length % 3 === 1)) P.walls.push({ a: at(-w / 2, z0), b: at(-w / 2, z1), h, kind: k, seed: H.seed });
+          if (rnd() < 0.8) P.walls.push({ a: at(-wide, z1), b: at(wide, z1), h, kind: k, seed: H.seed }); if (left <= 0 && !garden) P.walls.push({ a: at(w / 2, z0), b: at(w / 2, z1), h, kind: k, seed: H.seed });
           const [su, sv] = at((rnd() < 0.5 ? -1 : 1) * (w / 2 - 1.5), z1 - 1.3);
-          if (rnd() < 0.42 && free(su, sv, 2.4, 1.9, c, sn)) { P.sheds.push({ u: su, v: sv, c, s: sn, w: 2 + rnd() * 1.2, d: 1.8 + rnd() * 0.6, h: 1.9 + rnd() * 0.4, tone: pick(ROOFS[3]).map(x => x * (0.7 + rnd() * 0.5)), seed: H.seed }); take(su, sv, 2.4, 1.9, c, sn); }
-          else if (rnd() < 0.30) P.lines.push({ a: at(-w / 2 + 0.6, z1 - 1), b: at(w / 2 - 0.6, z1 - 2 - rnd() * 2), seed: H.seed });
-          if (rnd() < 0.20) { const [a, b] = at((rnd() - 0.5) * (w - 3), z1 - 1.8); P.trees.push([a, b, 3.2 + rnd() * 3.4, rnd()]); }
+          if (rnd() < 0.36 && free(su, sv, 2.4, 1.9, c, sn)) { P.sheds.push({ u: su, v: sv, c, s: sn, w: 2 + rnd() * 1.2, d: 1.8 + rnd() * 0.6, h: 1.9 + rnd() * 0.4, tone: pick(ROOFS[3]).map(x => x * (0.7 + rnd() * 0.5)), seed: H.seed }); take(su, sv, 2.4, 1.9, c, sn); }
+          else if (rnd() < 0.22) P.lines.push({ a: at(-w / 2 + 0.6, z1 - 1), b: at(w / 2 - 0.6, z1 - 2 - rnd() * 2), seed: H.seed });
+          if (rnd() < (garden ? 0.75 : 0.20)) { const [a, b] = at((rnd() - 0.5) * (w - 3), z1 - 1.8); P.trees.push([a, b, 3.2 + rnd() * (garden ? 5 : 3.4), rnd()]); }
           take(yu, yv, w, yard, c, sn);
-        } else if (style.back > 2.4 && rnd() < 0.5) { const [a, b] = at((rnd() < 0.5 ? -1 : 1) * w * 0.42, -deep / 2 - 1.2); P.trees.push([a, b, 2.2 + rnd() * 1.6, rnd()]); }
+        }
+        if (garden || style.back > 2.4 && rnd() < 0.5) for (const e of [-1, 1]) if (rnd() < 0.5) { const [a, b] = at(e * (w / 2 + 1 + rnd()), -deep / 2 - 1 - rnd()); if (free(a, b, 1.2, 1.2, 1, 0)) P.trees.push([a, b, garden ? 2.2 + rnd() * 4.6 : 2.2 + rnd() * 1.6, rnd()]); }
       }
+      ended();
     }
     // cars left along one kerb and then the other
-    if (s.rank !== 9) for (let d = 5 + rnd() * 20, side = 1; d < L - 6; d += rnd() < 0.5 ? 5.4 + rnd() : 9 + rnd() * 34) {
+    if (s.rank !== 9 && s.half > 2) for (let d = 5 + rnd() * 20, side = 1; d < L - 6; d += rnd() < 0.5 ? 5.4 + rnd() : 9 + rnd() * 34) {
       if (rnd() < 0.2) side = -side;
       const p = along(s, d), k = side * (s.half - 1.05), u = p.u - p.tv * k, v = p.v + p.tu * k;
       if (s.rank === 20 && Math.hypot(u, v) > 300 || streets.some(q => q !== s && q.pts.some(m => Math.hypot(m[0] - u, m[1] - v) < q.half + 5.5))) continue;
@@ -135,10 +187,12 @@ export function* planSteps(t, ground) {
   }
   for (let k = 0; k < 11; k++) { const u = P.square.u - 19 + (k % 6) * 2.9 + (k > 5 ? 20 : 0), v = P.square.v + (k > 5 ? 7 : -5); if (rnd() < 0.75) P.cars.push({ u, v, c: (rnd() - 0.5) * 0.08, s: k % 2 ? 1 : -1, kind: rnd() < 0.1 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }); }      // (the square, where they stand side by side)
   for (const [x, z] of [[-19, -9], [-19, 8], [-6, 10.5], [8, 10], [19, -9], [20, 7], [13, 10.5]]) P.trees.push([P.church.u + x, P.church.v + z, 5.5 + rnd() * 3, rnd()]);
-  for (let u = -262; u < 226; u += 11 + rnd() * 9) if (Math.abs(u - P.square.u) > 27 && rnd() < 0.8) P.trees.push([u, 33 + rnd() * 3.5, 4.2 + rnd() * 3.4, rnd()]);      // (a row along the front, between the town and the quay)
+  for (let u = -254; u < 226; u += 8 + rnd() * 9) if (Math.abs(u - P.square.u) > 27 && rnd() < 0.86) P.trees.push([u, 33 + rnd() * 3.5, 4.2 + rnd() * 3.8, rnd()]);      // (a row along the front, between the town and the quay)
+  for (const k of [1, 17]) { const s = streets[k]; for (let d = k === 1 ? 150 : 8, side = 1; d < lengthOf(s) - 4; d += 7 + rnd() * 6, side = -side) { const p = along(s, d), z = side * (s.half + 1.9), u = p.u - p.tv * z, v = p.v + p.tu * z; if (free(u, v, 1.2, 1.2, 1, 0) && rnd() < 0.85) { P.trees.push([u, v, 5.5 + rnd() * 3, 0.1 + 0.55 * rnd()]); take(u, v, 2, 2, 1, 0); } } }      // (planted along the high street where it leaves the middle, and along the road to the fields)
+  for (let k = 0; k < 26; k++) { const side = k % 4, q = rnd() - 0.5, u = FIELD.u + (side < 2 ? q * FIELD.w : (side === 2 ? 1 : -1) * (FIELD.w / 2 + 3)), v = FIELD.v + (side < 2 ? (side ? 1 : -1) * (FIELD.d / 2 + 3) : q * FIELD.d); const o = cell(u, v); if (o >= 0 && !taken[o] || side === 1) P.trees.push([u, v, 5 + rnd() * 4.5, rnd()]); }      // (round the playing field)
   yield;
-  // trees between the houses wherever there is room behind them, thicker toward the hill
-  for (let k = 0; k < 640 && P.trees.length < 230; k++) { const u = -300 + rnd() * 600, v = 50 + Math.sqrt(rnd()) * 262, g = ground(u, v); if (g > 4 && free(u, v, 4, 4, 1, 0) && steep(u, v, 5) < 5) { P.trees.push([u, v, 3.5 + rnd() * 4.5, rnd()]); take(u, v, 3.4, 3.4, 1, 0); } }
+  // trees between the houses wherever there is room behind them, thicker toward the hill, in clumps
+  for (let k = 0; k < 1500 && P.trees.length < 440; k++) { if (k % 400 === 399) yield; const u = -315 + rnd() * 630, v = 50 + Math.sqrt(rnd()) * 288; if (Math.sin(u / 23 + 1) + Math.sin(v / 19) + Math.sin((u + v) / 41) < 1.6 * rnd() - 0.5) continue; const g = ground(u, v); if (g > 4 && free(u, v, 4, 4, 1, 0) && steep(u, v, 5) < 5) { P.trees.push([u, v, 3.2 + rnd() * 5.6, rnd()]); take(u, v, 3.0, 3.0, 1, 0); } }
   // farms out in the fields: a house, a barn, a wall round the yard, a tree against the wind
   P.farms = []; P.hamlet = [];
   if (t.hamlet) {                                          // a dozen houses along the road out, and their jetty
@@ -173,6 +227,7 @@ export function mapJobs(t, out) {                          // the last two, whic
   jobs.push(() => { const q = t.plan?.square; if (q) stamp(q.u, q.v, 34, (o, u, v) => { near[o] = Math.min(near[o], Math.max(Math.abs(u - q.u) - q.w / 2 + 1, Math.abs(v - q.v) - q.d / 2 + 1)); }); });
   jobs.push(() => { for (let o = 0; o < near.length; o++) out[o * 4 + 2] = Math.round(Math.min(1, Math.max(0, (near[o] + 6) / 16)) * 255); });
   jobs.push(() => { for (const [u, v, h, k] of lampsAt(t)) stamp(u, v, h * 2.6, (o, x, y) => { const e = ((x - u) ** 2 + (y - v) ** 2) / (h * h); out[o * 4 + 3] = Math.min(255, out[o * 4 + 3] + (120 + 90 * k) * Math.max(0, 1 / ((1 + e) * (1 + e)) - 0.016)); }); });
+  jobs.push(() => { for (const h of t.plan?.houses ?? []) if (h.shop) stamp(h.u + h.s * (h.d / 2 + 1.8), h.v - h.c * (h.d / 2 + 1.8), 9, (o, x, y) => { const e = ((x - h.u - h.s * (h.d / 2 + 1.8)) ** 2 + (y - h.v + h.c * (h.d / 2 + 1.8)) ** 2) / 14; out[o * 4 + 3] = Math.min(255, out[o * 4 + 3] + 75 * Math.max(0, 1 / ((1 + e) * (1 + e)) - 0.02)); }); });      // (and what falls out of the shop windows on the pavement)
   return jobs;
 }
 // the first two, for one place of the sun: `sun` is the way to it along u and v and the tangent of its height. casts: [u, v, half length, half

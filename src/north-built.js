@@ -1,27 +1,13 @@
 // What people have built on Hoarfell (north.js): Candle Bay, a harbour of red and yellow houses under the mountains near the
 // mouth of the Sound, and Farwatch, a station of domes, masts and huts on legs on a shelf that looks across at the glacier.
 // Plain lists of numbers for the towns' own material (scenery.js), 1 draw call for all of it. Nothing here can be hit.
-import { house, frameOf } from './town.js';
+import { frameOf } from './town.js';
 import { NORTH, TOWN, STATION, STATION_PADS } from './north.js';
-import { townShapes, oneHouse, boat, cabin, HULLS } from './town-near.js';
+import { townShapes, oneHouse, boat, cabin, track, wander, wire, shadowOf, HULLS } from './town-near.js';
 
 const RED = [0.38, 0.055, 0.04], YELLOW = [0.55, 0.36, 0.08], WHITE = [0.62, 0.63, 0.64], SNOW = [0.70, 0.75, 0.82], WOOD = [0.20, 0.15, 0.11], STEEL = [0.17, 0.18, 0.19], BLUE = [0.10, 0.20, 0.30], TARRED = [0.10, 0.075, 0.055], ORANGE = [0.52, 0.17, 0.03], GREY = [0.36, 0.37, 0.38], DARK = [0.05, 0.055, 0.06];
-const PANES = 2.4;                                          // (a face with this glow has windows: scenery.js)
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const placeOf = t => ({ x: NORTH.x + t.x, z: NORTH.z + t.z, inland: t.inland });
-// a ball standing on the ground: rings of `n` sides
-function ball(B, u, v, y, r, n, col) {
-  let y0 = y, r0 = r * 0.72;
-  for (const a of [-0.35, 0.15, 0.62, 1.06]) { const y1 = y + r * (0.7 + Math.sin(a)), r1 = r * Math.cos(a); B.drum(u, v, y0, y1, r0, r1, n, col); y0 = y1; r0 = r1; }
-  B.drum(u, v, y0, y + r * 1.7, r0, 0, n, col);
-}
-
-// a mast: three legs drawn together, arms across
-function mast(B, u, v, y, h, col) {
-  B.drum(u, v, y - 2, y + h, 2.3 * Math.min(1, h / 45), 0.5, 3, col);
-  for (const k of [0.55, 0.75, 0.92]) B.box(u, v, y + h * k, y + h * k + 0.5, 9 - 5 * k, 0.5, STEEL);
-}
-
 export function buildNorth(B, ground) {
   // ---- Candle Bay: u along the shore, v inland (the water at -v)
   {
@@ -44,26 +30,49 @@ export function buildNorth(B, ground) {
     back();
     for (const [u, v] of [[118, 26], [138, 30]]) B.drum(u, v, y - 3, y + 10, 8, 8, 20, GREY).drum(u, v, y + 10, y + 11.6, 8.1, 0, 20, SNOW);
   }
-  // ---- Farwatch
+  // ---- Farwatch: huts of insulated steel on legs, so that the snow blows through under them, and long drifts in the lee of whatever stands on the ground
   {
-    const t = placeOf(STATION), f = frameOf(t), y = STATION.height;
-    B.at(t.x, t.z, 0, f.ax, f.az);
-    for (const [u, v, h] of [[62, 142, 30], [-72, 148, 24]]) mast(B, u, v, y, h, STEEL);       // two short masts for the weather
-    for (const [u, v, w, c] of [[-70, 44, 46, ORANGE], [-8, 40, 58, ORANGE], [58, 46, 44, ORANGE], [-34, 74, 40, WHITE], [26, 78, 48, WHITE]]) {       // huts on legs, joined by a covered way
-      B.box(u, v, y + 2.6, y + 8.4, w, 11, c, PANES).box(u, v, y + 8.4, y + 9.1, w + 0.8, 11.8, SNOW);
-      for (const du of [-0.4, 0, 0.4]) for (const dv of [-4, 4]) B.box(u + du * w, v + dv, y - 2, y + 2.6, 1, 1, STEEL, 0, false);
-    }
-    B.box(-6, 60, y + 4, y + 7, 5, 24, GREY, 0).box(24, 42, y + 4, y + 7, 14, 4, GREY).box(-40, 42, y + 4, y + 7, 12, 4, GREY);
-    house(B, 118, 62, y, 30, 40, 9, 5, GREY, SNOW, 0.10);                                    // the shed for the tractors
-    for (let k = 0; k < 3; k++) B.drum(-126 + k * 15, 52, y - 2, y + 9, 5.5, 5.5, 9, ORANGE).drum(-126 + k * 15, 52, y + 9, y + 10.5, 5.5, 0, 9, SNOW);
-    B.drum(-20, 4, y - 6, y + 0.9, 17, 17, 14, STEEL).drum(-20, 4, y + 0.9, y + 1, 17, 0, 14, ORANGE).drum(-20, 4, y + 1, y + 1.2, 13, 0, 14, DARK);   // where a helicopter lands
-    B.drum(70, 104, y - 1, y + 7, 1.6, 1.2, 6, STEEL); B.drum(70, 104, y + 7, y + 11, 1, 9, 12, WHITE);        // a dish, looking up
+    const t = placeOf(STATION), y = STATION.height, rnd = mulberry(77), T = townShapes(B, t, B.own), CRAWLER = [0.42, 0.13, 0.025], PANEL = [0.50, 0.51, 0.50], TRODDEN = [0.17, 0.19, 0.225], flat = () => y + 0.15;
+    const legs = (w, d, h) => { for (let x = -w / 2 + 2; x <= w / 2 - 1.5; x += Math.max(6, (w - 4) / Math.round((w - 4) / 9))) for (const z of [-d / 2 + 1.2, d / 2 - 1.2]) T.box(x, z, -2, h, 0.42, 0.42, STEEL, 1, 0, null); };
+    const hut = (u, v, w, d, col, high, turn, more) => {     // one of them: walls in long panels, few and small windows, snow on its low roof, a stair at the end, vents
+      T.at(u, v, y, Math.cos(turn), Math.sin(turn)).hall({ low: 2.5, w, d, eaves: 2.5 + high, rise: 0.55, wall: col, kind: 3, tone: SNOW, roof: 4, seed: 0.05 + 0.9 * rnd(), over: 0.25, verge: 0.25, ...more });
+      T.solid(0, 9, 0).face([[-w / 2, 2.5, -d / 2], [w / 2, 2.5, -d / 2], [w / 2, 2.5, d / 2], [-w / 2, 2.5, d / 2]], DARK, 0, [[0, 0], [w, 0], [w, d], [0, d]], 0, 1); legs(w, d, 2.5);
+      shadowOf(T, { u, v, g: y, c: Math.cos(turn), s: Math.sin(turn) }, w, d, 2.5 + high, () => y);
+      T.solid(w / 2, 0, 9).face([[w / 2 + 0.1, 2.5, -1], [w / 2 + 1.3, 2.5, -1], [w / 2 + 1.3, 0, -5], [w / 2 + 0.1, 0, -5]], STEEL, 0, [[0, 0], [1, 0], [1, 5], [0, 5]], 0, 1).box(w / 2 + 0.7, -0.4, 2.3, 2.5, 1.4, 1.6, STEEL, 1);
+      for (let k = 0; k < 2; k++) T.box((rnd() - 0.5) * w * 0.8, (rnd() - 0.5) * 3, high + 2.6, high + 3.6 + rnd(), 0.7, 0.7, GREY, 1);
+    };
+    const drift = (u, v, L, high, wide, turn = 0.45) => T.at(u, v, y - 0.15, Math.cos(turn), Math.sin(turn)).blob(0, 0, 0, L, high, wide, SNOW.map(x => x * 1.05), 1, (u * 0.13 + 9) % 1);
+    // the station's middle: three long huts end to end, a little out of line, joined by covered ways, two of an older kind behind
+    hut(-66, 42, 40, 9.5, CRAWLER, 4.4, 0.03); hut(-10, 40, 52, 11, CRAWLER, 5.9, 0); hut(52, 44, 40, 9.5, [0.10, 0.17, 0.24], 4.4, -0.05); hut(-32, 76, 26, 8, PANEL, 3.4, 0.10); hut(22, 80, 30, 8, [0.12, 0.22, 0.17], 3.4, -0.06);
+    for (const [u, v, w, d] of [[-41, 41, 11, 3], [23.5, 42, 15, 3], [-20, 59, 3, 26], [14, 61, 3, 29]]) T.at(u, v, y).box(0, 0, 3, 5.6, w, d, GREY, 15.3, 0, SNOW, 4.7);
+    T.at(-10, 40, y + 8.7).box(9, 0, 0, 3.2, 6.5, 6.5, PANEL, 2.41, 65 + 1000 * 32, SNOW, 4.7);      // (the room on the roof from which they watch)
+    // the tractors' shed, one door up, and what stands before it
+    T.at(118, 62, y).hall({ w: 24, d: 36, eaves: 6.5, rise: 4.6, wall: [0.27, 0.30, 0.31], kind: 0, tone: SNOW, roof: 4, seed: 0.62, gable: true, windows: 15, ends: 15, over: 0.3 }).box(-5, -18.06, 0, 4.8, 6, 0.1, DARK, 1, 0, null).box(5, -18.06, 0, 4.8, 6, 0.1, [0.40, 0.13, 0.03], 15.4, 0, null); shadowOf(T, { u: 118, v: 62, g: y, c: 1, s: 0 }, 24, 36, 9, () => y); drift(134, 74, 16, 2.6, 7);
+    const crawler = (u, v, a, c) => { T.at(u, v, y, Math.cos(a), Math.sin(a)); for (const z of [-1.25, 1.25]) T.box(0, z, 0, 0.95, 5.2, 0.75, DARK, 1); T.box(-0.7, 0, 0.8, 1.7, 3.6, 2.3, c, 6.4).box(1.2, 0, 0.8, 2.7, 1.8, 2.2, c, 6.5).box(1.25, 0, 1.75, 2.45, 1.85, 2.24, [0.02, 0.026, 0.03], 14.5, 0, null); };
+    crawler(112, 36, 1.4, CRAWLER); crawler(121, 33, 1.7, CRAWLER); crawler(30, 18, 0.4, [0.38, 0.27, 0.04]); crawler(-64, 24, 2.9, CRAWLER);
+    for (let k = 0; k < 9; k++) if (k !== 4) { const q = { u: -93 + (k % 5) * 7.4 + rnd(), v: 17 + (k > 4 ? 9.5 : 0) + rnd(), g: y, c: 0.15, s: 0.99 }; T.at(q.u, q.v, y, q.c, q.s); shadowOf(T, q, 6.1, 2.44, 2.6, () => y); T.box(0, 0, 0, 2.6, 6.1, 2.44, [CRAWLER, [0.05, 0.13, 0.25], PANEL, [0.30, 0.055, 0.04]][k % 4], 15.05 + 0.1 * k, 0, SNOW, 4.7); }      // (stores, in the order they came ashore)
+    for (let k = 0; k < 4; k++) { T.at(22 - k * 6.4, 14.5 - k * 0.6, y, 0.98, 0.17).box(0, 0, 0.2, 0.7, 5, 2.2, WOOD, 9.4); if (k !== 2) T.box(0.2, 0, 0.7, 1.6 + 0.3 * k, 4, 1.9, k ? [0.12, 0.16, 0.13] : WOOD, 11.4); }      // sledges behind the yellow one
+    // fuel: three round tanks in the lee, a hand's breadth of snow on each
+    for (let k = 0; k < 3; k++) { T.at(-128 + k * 14.5, 56 + k * 1.5, y).lathe(0, 0, [[-2, 5.2], [7.6, 5.2]], 16, k === 1 ? CRAWLER : PANEL).lathe(0, 0, [[7.55, 5.35], [8.0, 4.9], [8.7, 0]], 16, SNOW); shadowOf(T, { u: -128 + k * 14.5, v: 56 + k * 1.5, g: y, c: 1, s: 0 }, 9, 9, 8, () => y); T.box(5.3, 0, 0, 7.8, 0.4, 0.6, STEEL, 1, 0, null); drift(-120 + k * 14.5, 63 + k, 9, 1.7, 4); }
+    // where a helicopter lands: a deck of boards on piles, its ring and letter half scoured away
+    T.at(-20, 0, y).lathe(0, 0, [[-3, 14.5], [1.1, 15.5]], 18, STEEL).lathe(0, 0, [[1.1, 15.5], [1.12, 0]], 18, [0.17, 0.175, 0.18], 9.4);
+    for (let k = 0; k < 18; k++) { const a = k / 18 * 6.28319, b = (k + 0.86) / 18 * 6.28319, P = (q, r1) => [r1 * Math.cos(q), 1.24, r1 * Math.sin(q)]; if (k % 7 !== 3) T.solid(0, -9, 0).face([P(a, 12.6), P(b, 12.6), P(b, 13.6), P(a, 13.6)], [0.40, 0.22, 0.05], 0, [[0, 0], [4, 0], [4, 1], [0, 1]], 0, 9.3); }
+    for (const [x, z, w, d] of [[-2.2, 0, 0.9, 6.4], [2.2, 0, 0.9, 6.4], [0, 0, 3.5, 0.9]]) T.solid(0, -9, 0).face([[x - w / 2, 1.24, z - d / 2], [x + w / 2, 1.24, z - d / 2], [x + w / 2, 1.24, z + d / 2], [x - w / 2, 1.24, z + d / 2]], [0.46, 0.46, 0.44], 0, [[0, 0], [w, 0], [w, d], [0, d]], 0, 9.6);
+    // a small ball for the link to the ships, two weather masts, the field of wires behind, and flags on canes to find the way in a storm
+    T.at(70, 106, y).lathe(0, 0, [[-1, 2.6], [2.4, 2.6]], 12, GREY).lathe(0, 0, [[2.4, 3.0], [4.2, 4.1], [6.4, 3.9], [8.2, 2.4], [9.0, 0]], 14, WHITE); drift(76, 111, 8, 1.4, 3.6);
+    const pole = (u, v, high, thick, stays, bands) => { T.at(u, v, y); const n = bands ? 6 : 2; for (let k = 0; k < n; k++) T.lathe(0, 0, [[high * k / n - (k ? 0 : 1), thick], [high * (k + 1) / n, thick * (k === n - 1 ? 0.7 : 1)]], 5, bands && k % 2 ? WHITE : bands ? ORANGE : STEEL); T.box(0, 0, high * 0.86, high * 0.86 + 0.25, 3.2, 0.2, STEEL, 1).box(0, 0, high * 0.7, high * 0.7 + 0.25, 0.2, 2.6, STEEL, 1); for (let k = 0; k < stays; k++) { const a = k * 2.094 + 0.3, R = high * 0.55; for (const at of high > 40 ? [0.95, 0.6] : [0.9]) wire(T, [0, high * at, 0], [R * Math.cos(a), 0.1, R * Math.sin(a)]); } };
+    pole(62, 142, 30, 0.35, 3); pole(-72, 148, 24, 0.35, 3);
+    for (let k = 0; k < 5; k++) { const u = -26 + k * 17, v = 108 + (k % 2) * 12; T.at(u, v, y).box(0, 0, -1, 9, 0.22, 0.22, WOOD, 1, 0, null); if (k) wire(T.at(0, 0, y), [u, 8.8, v], [u - 17, 8.8, 108 + ((k - 1) % 2) * 12]); }
+    for (let k = 0; k < 18; k++) { const u = -96 + k * 9.6, v = 27.5 + 2.5 * Math.sin(k * 0.6); T.at(u, v, y).solid(0, 0, 9).face([[-0.05, -0.5, 0], [0.05, -0.5, 0], [0.05, 2.1, 0], [-0.05, 2.1, 0]], WOOD, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 1); if (k % 2) T.solid(0, 0, 9).face([[0.05, 1.6, 0], [0.6, 1.65, 0.2], [0.6, 2.0, 0.2], [0.05, 2.1, 0]], ORANGE, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 11.4); }
+    // drifts in the lee of the huts and the stores, and where people and tractors go
+    for (const [u, v, L, h, w] of [[-52, 53, 17, 1.7, 5], [6, 53, 22, 2.0, 5.5], [66, 55, 16, 1.6, 4.6], [-22, 86, 12, 1.4, 4], [34, 90, 13, 1.4, 4], [-94, 34, 13, 1.8, 4.6], [30, 20, 6, 0.9, 2.6]]) drift(u, v, L, h, w);
+    for (const [pts, half] of [[[[-92, 13], [-40, 22], [22, 25], [76, 30], [92, 43], [112, 41]], 1.1], [[[92, 43], [88, 70], [94, 98]], 1.1], [[[-20, 16], [-12, 32]], 0.8], [[[-60, 32], [-86, 44], [-84, 82]], 0.9], [[[-4, 30], [2, 66], [6, 118]], 0.6]]) { const out = []; pts.forEach((p, i) => out.push(...(i ? wander(pts[i - 1], p, 6, 0.08, rnd).slice(1) : [p]))); track(T, out, half, flat, TRODDEN); }
     // last of all what stands on the level places of a fight's targets (STATION_PADS) while nobody fights here: two domes and the great
     // mast. scenery.js leaves everything from here on out of the picture when they are the enemy's (north.standIns(false)).
-    B.standFrom = B.idx.length;
+    B.pad(); B.standFrom = B.idx.length;
     for (const [what, u, v] of STATION_PADS) {
-      if (what === 'dome') { B.drum(u, v, y - 4, y + 5, 12, 11.4, 12, GREY, 0); ball(B, u, v, y + 4, 15, 12, WHITE); }
-      else if (what === 'mast') mast(B, u, v, y, 62, ORANGE);
+      if (what === 'dome') { T.at(u, v, y).lathe(0, 0, [[-4, 12.2], [5, 11.6]], 20, GREY, 15.4).lathe(0, 0, [[4.8, 11.9], [8.5, 14.3], [13, 15.4], [18, 14.8], [22.6, 12.2], [26, 8.0], [28.4, 0]], 22, [0.60, 0.61, 0.61], 1); shadowOf(T, { u, v, g: y, c: 1, s: 0 }, 21, 21, 25, () => y); drift(u + 12, v + 6, 14, 2.4, 7); }
+      else if (what === 'mast') pole(u, v, 62, 0.75, 3, true);
     }
   }
   B.pad();

@@ -22,7 +22,7 @@ import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from
 import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
-import { frontOf } from './town-plan.js';
+import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
@@ -55,6 +55,7 @@ uniform float uTime;
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
 varying vec4 vTint;
 #if !defined(CLOSE) && !defined(STONY)
+uniform vec4 uTownAt;         // (which way a town lies: for its cranes)
 attribute vec4 aHouse;       // a town's own metres on each face, and what it is made of (town-near.js; whatever has no such list is 0, 0, 0, 1)
 varying vec4 vHouse;
 #endif
@@ -139,6 +140,12 @@ void main() {
     float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
     vec2 run = dot(normal.xz, from) > 0.0 ? vec2(0.0) : -from * min(high * flat1 / max(uSunDir.y, 0.01), 32.0);
     wp.xz += run; wp.y += dot(aHouse.xy, run) - step(0.01, high); vHouse.z = 0.60 * smoothstep(0.05, 0.20, uSunDir.y);
+  } else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz = mix(wp.xyz, cameraPosition, 0.012);      // (a path lies on the ground: drawn a little nearer, in the same place of the picture, or a slope would hide it here and there)
+  else if (aHouse.w > 18.0 && aHouse.w < 19.0) {                              // what hangs from a crane at work: up out of the ship, along the arm, down on a lorry, and back without its box (town-near.js, atWork)
+    float t1 = fract(uTime / 78.0 + aHouse.w), ashore = smoothstep(0.17, 0.36, t1) - smoothstep(0.62, 0.82, t1), up1 = smoothstep(0.05, 0.17, t1) * (1.0 - smoothstep(0.36, 0.49, t1)) + smoothstep(0.52, 0.62, t1) * (1.0 - smoothstep(0.84, 0.97, t1));
+    wp.xz += vec2(-uTownAt.w, uTownAt.z) * ashore * 30.0; if (aHouse.z < 1.5) wp.y -= (1.0 - up1) * mix(12.0, 15.8, ashore);
+    if (aHouse.z < 0.5 && t1 > 0.505) wp.xyz = vec3(0.0, -9.0, 0.0);
+    vHouse.zw = vec2(0.0, aHouse.z < 0.5 ? 15.4 : 1.0);
   }
 #endif
 #ifdef CLOSE
@@ -295,9 +302,15 @@ void main() {
   // (looked up a little aslant, so a cliff face gets pattern down its height instead of vertical streaks; but only a little: with as much of the height in it as there
   // was, a slope of 45 degrees that faced that way undid the one with the other, and grass and rock there were combed out into fur. trees.js has the same sum)
   vec2 q = p + vWorld.y * vec2(0.30, 0.20);
+#if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
+  float mid = 0.5, big = 0.5, fine = 0.5; if (vHouse.w < 1.999 || floor(vHouse.w) == 6.0) { mid = texture2D(uNoise, q / 330.0).r; big = texture2D(uNoise, p / 2900.0).r; fine = texture2D(uNoise, q / 41.0).g; }      // (what a town is made of brings its own patterns, face by face: town-paint.js)
+#else
   float mid = texture2D(uNoise, q / 330.0).r;
+#endif
 #ifdef STRUCT
+#if defined(CLOSE) || defined(STONY)
   float big = texture2D(uNoise, p / 2900.0).r, fine = texture2D(uNoise, q / 41.0).g;
+#endif
 #else
   float metres = max(length(fwidth(p)), 0.02);              // (how much ground a pixel covers)
   { vec2 px1 = dFdx(p), px2 = dFdy(p); metres = mix(max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.26 * metres), metres, uPlain); }      // (seen level a pixel is long and narrow: from low down it would all be a blur)
@@ -816,6 +829,9 @@ ${GROUND_LIGHT}
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
   if (depth > 0.0) col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
 ${SEA_VEIL}
+#if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
+  alpha *= townThin;                                         // (a path over the grass has no edge: town-paint.js)
+#endif
 #ifdef CLOSE
   alpha *= net;
 #endif
@@ -1440,7 +1456,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   }
 
   // boats, birds, whales, smoke, cars and beams (life.js)
-  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, frontOf(t)]),
+  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
     chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))), towns });
 
