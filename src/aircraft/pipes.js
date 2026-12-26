@@ -41,7 +41,7 @@ export function petalled(nz, { x, y, start, exit, r0, r1, petals = 14, kind = 'f
       out.push(K.rounded(K.surface(grid, (px, py, pz, v, u) => [(i + 0.06 + u * 0.88) * 0.5 % 7, along(pz)], null, C0), rows + 1, x, y));
     }
   };
-  const rod = (a, f0, f1, up, r) => { const p = f => on(a, curve(f) + up, K.lerp(z0, exit, f)); const g = K.rod(p(f0), p(f1), r, 3), U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, 0.02, 0.2); out.push(g); };
+  const rod = (a, f0, f1, up, r) => { const p = f => on(a, curve(f) + up, K.lerp(z0, exit, f)); const g = K.rod(p(f0), p(f1), r, 3), U = g.attributes.uv, N = g.attributes.normal, c = Math.cos(a), q = Math.sin(a); for (let i = 0; i < U.count; i++) { U.setXY(i, 0.02, 0.2); N.setXYZ(i, c, q, 0); } out.push(g); };      // (lit as the plate it lies on: two centimetres thick, its own light and shade were a dotted line)
   if (kind === 'fluted') {
     // folds: broad round ridges with narrow valleys between them; none at the ring, all of `flute` at the end
     const m = plain ? 2 : 6, rows = plain ? [0, 1] : [0, 0.12, 0.34, 0.6, 0.82, 1], wave = c => 0.5 - Math.abs(Math.sin(c)) ** 0.62, seg = count * m;
