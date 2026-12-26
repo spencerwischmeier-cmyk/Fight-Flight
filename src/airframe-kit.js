@@ -391,11 +391,11 @@ function needed(list, more = []) {
   for (let i = 0; i < list.length - 1;) { let j = i + 1; while (j < list.length - 1 && list.slice(i + 1, j + 1).every(st => inLine(list[i], list[j + 1], st))) j++; keep.push(list[j]); i = j; }
   return keep;
 }
-export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0, gap = GAP, wick = 0.26 }) {      // (gap, wick: the slot round the control surface and a wick's length, for an aircraft half as big)
+export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0, gap = GAP, wick = 0.18 }) {      // (gap, wick: the slot round the control surface and a wick's length, for an aircraft half as big)
   const zero = () => 0, one = () => 1;
   // static wicks: short thin rods off the trailing edge, on the outer half (of the control surface, if one is cut)
   const rods = (s0, s1) => Array.from({ length: far ? 0 : wicks }, (_, i) => {
-    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, wick, 3), k = wick * 0.42;
+    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.008, wick, 3), k = wick * 0.42;
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * k, st.te[1] + d[1] * k, st.te[2] + d[2] * k);
     return flat(g);
   });
