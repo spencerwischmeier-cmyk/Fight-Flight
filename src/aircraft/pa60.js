@@ -57,10 +57,11 @@ const RAILS = [1.56, 3.22, 4.3, 5.4];
 
 // The paint sheet is a picture taken from above, and on a slab side all of its height is one line of that picture: streaks. So the outer three
 // tenths of the body's width on the sheet are laid out over the side and the corner it turns to, by the way there from the body's own edge.
+// (Not where the body narrows to the nose and the tail: the lines the painter runs along its edge came out in steps there.)
 function flank(g) {
   const P = g.attributes.position, U = g.attributes.uv;
   for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = BODY.sec(z), k = 0.7 * f.w, a = Math.abs(x); if (a <= k) continue;
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = BODY.sec(z), k = f.w * (1 - 0.3 * F.ramp(-5.7, -4.7, z) * (1 - F.ramp(2.2, 3.2, z))), a = Math.abs(x); if (a <= k || k > 0.99 * f.w) continue;
     const up = y >= f.yc, e = (up ? BODY.topY : BODY.bottomY)(z, k), t = Math.min(1, (f.w - a + Math.abs(y - f.yc)) / (f.w - k + Math.abs(e - f.yc) || 1)), [u, v] = (up ? F.uvTop : F.uvBottom)(Math.sign(x) * (f.w - (f.w - k) * t), z);
     U.setXY(i, u, v);
   }
