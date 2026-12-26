@@ -61,7 +61,7 @@ export function chooseEnd(o, r = Math.random()) {
 // ---------------------------------------------------------------- the enemy's shape, cut in four
 const shapes = {}, uncut = {};
 // (close: the shape the fight draws it with near by. Where that is all of it, and somebody has looked into its corners already, it is taken as it is: nothing is built twice)
-const TURNING = { gunship: 1, jammer: 1, transport: 1 };          // (what turns by itself on these is not in it)
+const TURNING = { gunship: 1, jammer: 1 };          // (what turns by itself on these is not in it)
 const wholeShape = (kind, close = null) => uncut[kind] ??= close?.userData.nook === false && !TURNING[kind] ? { g: close } : { g: dimmed(buildEnemyShape(kind, false, false)), own: true }, dimmed = g => { dimNook(g); return g; };          // (half the work of a cut: on the title screen it has a frame to itself)
 export function cutShape(kind, close = null) {
   if (shapes[kind]) return shapes[kind];

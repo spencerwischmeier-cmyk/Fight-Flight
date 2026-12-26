@@ -244,11 +244,18 @@ const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = ne
 const _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const _tip = new THREE.Quaternion(), _d = new THREE.Vector3();
 
+// what keeps the sun off what on each (drums and a wall of earth, `wornMaterial`)
+const SHADE = {
+  gun: [[[0, 0, 2.6, 6.4], [6.7, 6.3, 2.7, 4.7]], [12.4, 2.3, 0.5, 5.8]],
+  missile: [[[0, -5, 2.2, 4.2], [0, 0, 2.2, 5], [0, 4.4, 2.3, 7], [7.6, 5.2, 2.9, 4.6]], [14.6, 2.9, 0.55, 5.75]],
+  radar: [[[0, 0, 1.15, 15.5], [6, 4.6, 2.8, 4.6], [-6, 5.6, 1.9, 3.2]], [12.6, 1.7, 2.2, 4.9]],
+  fuel: [[[-8.2, -3.4, 5.2, 10], [3.8, -3.4, 5.2, 10], [-3, 6.6, 3.6, 8], [11.2, 7.6, 2.6, 4]], [0, 0, 0, 0]],
+};
 export class Outposts {
   constructor(far, noise = null) {
-    const mat = wornMaterial(far, noise);          // (paint, concrete, earth and nets: src/foe-worn.js)
+    const plain = wornMaterial(far, noise), skins = {}; for (const k in SHADE) skins[k] = wornMaterial(far, noise, 0, 0, [0, 1.2, 0], ...SHADE[k]);          // (paint, concrete, earth and nets: src/foe-worn.js; one shader, told for each kind what stands in the sun's way)
     this.mesh = {}; this.top = {};
-    const many = shape => {
+    const many = (shape, mat = plain) => {
       const m = new THREE.InstancedMesh(shape, mat, MAX_SITES);
       // one colour a site, there from the start so the shader is built for it: a wreck is burnt black
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SITES * 3).fill(1), 3);
@@ -256,7 +263,7 @@ export class Outposts {
       m.count = 0; m.frustumCulled = false; m.visible = false; hurtRoom(m);
       return m;
     };
-    for (const kind in SHAPES) this.mesh[kind] = many(SHAPES[kind]());
+    for (const kind in SHAPES) this.mesh[kind] = many(SHAPES[kind](), skins[kind]);
     for (const kind in TOPS) this.top[kind] = many(TOPS[kind]());
     this.all = [...Object.values(this.mesh), ...Object.values(this.top)];
   }

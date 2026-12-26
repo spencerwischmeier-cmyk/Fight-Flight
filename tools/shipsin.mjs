@@ -47,6 +47,10 @@ void main() {
   #include <emissivemap_fragment>
   normal = normalize(transpose(mat3(viewMatrix)) * normal); vec3 V = normalize(cameraPosition - vW), H = normalize(V + uSunTo), base = diffuseColor.rgb * (1.0 - uMetal), F0 = mix(vec3(0.04), diffuseColor.rgb, uMetal);
   float nl = max(dot(normal, uSunTo), 0.0), a = roughnessFactor * roughnessFactor, d = max(dot(normal, H), 0.0); d = d * d * (a * a - 1.0) + 1.0;
+  
+  #ifdef HAS_SHADE
+  nl *= sunlit;
+  #endif
   vec3 col = uGives.x * uSunIs * nl * (base / 3.14159 + F0 * a * a / (3.14159 * d * d) * 0.25);
   vec3 sky = mix(uDown, uUp, normal.y * 0.5 + 0.5), R = reflect(-V, normal); float fr = pow(1.0 - max(dot(normal, V), 0.0), 5.0);
   col += uGives.y * uEnv * (sky * base + mix(uDown, uUp, smoothstep(-0.2, 0.3, R.y)) * (F0 + (1.0 - F0) * fr * (1.0 - a) * 0.6) * (1.0 - 0.5 * a));
@@ -62,6 +66,7 @@ function drawn(m) {
   const sh = { uniforms: {}, vertexShader: VERT, fragmentShader: FRAG }; m.onBeforeCompile(sh);
   // (a broken aircraft, src/ends.js: its parts' places, a list there, come with each corner here)
   sh.vertexShader = sh.vertexShader.replace(/uniform mat4 uPart\[\d+\]; uniform vec3 uTint\[\d+\];/, 'attribute vec4 pA, pB, pC, pD; attribute vec3 pT;').replace(/uPart\[gl_InstanceID[^;]*\];/, 'mat4(pA, pB, pC, pD);').replace('uTint[gl_InstanceID]', 'pT');
+  if (sh.fragmentShader.includes('float sunlit')) sh.fragmentShader = '#define HAS_SHADE\n' + sh.fragmentShader; game.jet.far.uSunTo = light.uSunTo;
   for (const k of ['vertexShader', 'fragmentShader']) sh[k] = sh[k].replace(/#include <(\w+)>/g, (_, n) => REST[n] ?? '');
   const s = new THREE.ShaderMaterial({ uniforms: { ...sh.uniforms, ...light, uRough: { value: m.roughness ?? 1 }, uMetal: { value: m.metalness ?? 0 }, uEnv: { value: 1 }, uGives: m.metalness > 0.1 ? gives : whole, uPlain: { value: m.isMeshBasicMaterial ? 1 : 0 } }, vertexShader: sh.vertexShader, fragmentShader: sh.fragmentShader, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side });
   known.set(m, s); return s;

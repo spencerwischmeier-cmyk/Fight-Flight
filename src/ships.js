@@ -104,11 +104,11 @@ export class Fleet {
   constructor(far, noise = null) {
     // (ships sit in the sea, which is painted, not built: the part of a hull below the water is simply not drawn)
     // Their steel, rust, windows and boxes: src/foe-worn.js.
-    const skin = (z = 0) => wornMaterial(far, noise, 1, z, [0, 16.4, -11.6]);
+    const skin = (z = 0, cast = []) => wornMaterial(far, noise, 1, z, [0, 16.4, -11.6], cast);
     const boxes = f => (steel(f) > 8 ? steel(f) : f.z0 > -71 && f.z1 < 52 && f.y0 > 11.3 && f.x1 - f.x0 < 3 ? 5 : f.y1 < 14 && f.y0 < 9 && f.z1 - f.z0 + f.x1 - f.x0 > 5 && Math.abs(f.n[1]) < 0.8 ? 6 : steel(f));
     this.mesh = {
-      escort: new THREE.InstancedMesh(madeOf(buildEscortGeometry(), null, steel, mast, aft(BACK.escort)), skin(BACK.escort), MAX_SHIPS),
-      cargo: new THREE.InstancedMesh(madeOf(buildCargoGeometry(), null, boxes, null, aft(BACK.cargo)), skin(BACK.cargo), MAX_SHIPS),
+      escort: new THREE.InstancedMesh(madeOf(buildEscortGeometry(), null, steel, mast, aft(BACK.escort)), skin(BACK.escort, [[0, -18, 6.2, 18.5], [0, -11.6, 1.5, 27], [0, 7.8, 3.3, 19], [0, 25, 5.6, 12.6], [0, 35, 5.6, 12.6]]), MAX_SHIPS),
+      cargo: new THREE.InstancedMesh(madeOf(buildCargoGeometry(), null, boxes, null, aft(BACK.cargo)), skin(BACK.cargo, [[0, 66, 8.8, 26], [0, 76.4, 3.6, 28], [0, 38, 9.4, 18], [0, 14, 9.4, 21], [0, -34, 9.4, 18]]), MAX_SHIPS),
       // the escorts' gun mounts: two a ship, a house and a barrel each (the same skin as the hulls, so no new shader)
       house: new THREE.InstancedMesh(madeOf(buildTurretGeometry('house')), skin(), MAX_SHIPS * 2),
       barrel: new THREE.InstancedMesh(madeOf(buildTurretGeometry('barrel')), skin(), MAX_SHIPS * 2),

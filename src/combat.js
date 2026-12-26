@@ -287,7 +287,7 @@ export class Combat {
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
     this.parts = Array.from({ length: 300 }, () => new Puff()); this.partAt = 0;
 
-    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise };          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
+    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uSunTo ??= world.shared.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
     // Each kind of enemy has a shape of its own (src/enemy-shapes.js), in true metres, with its paint in the
     // shape's own colours: one instanced mesh for the close shape and one for the far-off one, a kind. A mesh
     // with nothing in it is not drawn at all. The one colour a jet is free to be anything: a flash when it is
@@ -2457,6 +2457,11 @@ export class Combat {
     if (two && past >= SINK / 3 && past - dt < SINK / 3) { _c.copy(e.pos).setY(7); this.explode(_c, 1.7); for (let i = 0; i < 5; i++) this._spawn('spout', _c, rnd(24), 30 + 6 * i, rnd(24), 2.2, 6, 20); }          // (her back goes)
     e.speed *= Math.exp(-dt * 0.35);
     e.pos.x += e.fwd.x * e.speed * dt; e.pos.z += e.fwd.z * e.speed * dt;
+    // the sea closes over her: it boils white along the end that is going under, and where she has broken
+    if (t > 0.05 && dt > 0 && (e.smokeT -= dt) <= 0 && e.pos.distanceToSquared(this.player.pos) < 36e6) {
+      e.smokeT = 0.22; const end = (two ? 0 : e.trim < 0 ? 1 : -1) * k.length * (0.44 - 0.6 * t * (two ? 0 : 1)); _c.copy(e.pos).addScaledVector(e.fwd, end + rnd(k.length * (0.05 + 0.1 * t))); _c.y = 2; _c.x += e.fwd.z * rnd(16); _c.z -= e.fwd.x * rnd(16);
+      this._spawn('foam', _c, rnd(5), 5 + 4 * t, rnd(5), 2 + Math.random(), 6, 19 + 8 * t); if (Math.random() < 0.3) this._spawn('spout', _c, rnd(3), 13 + 14 * t, rnd(3), 1.5, 3, 9);
+    }
     if (e.sink <= 0 && dt > 0) this.scars.add(e.pos, 0, 60, 1, 50);          // (oil, and what floats of it, burning)
     // what is stowed below goes up: five more blasts along the hull while it burns, each on its own side
     if (e.pops > 0 && (e.timer -= dt) <= 0) {
