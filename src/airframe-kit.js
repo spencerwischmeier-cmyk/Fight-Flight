@@ -906,12 +906,14 @@ export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRi
   const mid = [0, 0, 0];
   for (const g of [grid, low]) for (const row of g) for (const p of row) { mid[0] += p[0]; mid[1] += p[1]; mid[2] += p[2]; }
   for (let i = 0; i < 3; i++) mid[i] /= 2 * R * C;
-  const col = (g, k) => g.map(r => r[k]);
-  return merge([
-    surface(grid, uvFn, normal), surface(low, under, neg3(normal)),
-    surface([grid[0], low[0]], rim, null, mid), surface([grid[R - 1], low[R - 1]], rim, null, mid),
-    surface([col(grid, 0), col(low, 0)], rim, null, mid), surface([col(grid, C - 1), col(low, C - 1)], rim, null, mid),
-  ]);
+  // (its rim is lit as a rounded one, from the light of the upper side to that of the lower: with a light of its own, a line of a centimetre or three, it dashed: round 17)
+  const top = surface(grid, uvFn, normal), bot = surface(low, under, neg3(normal)), edge = at => {
+    const g = surface([at.map(([r, c]) => grid[r][c]), at.map(([r, c]) => low[r][c])], rim, null, mid), N = g.attributes.normal;
+    if (thick < 0.05) at.forEach(([r, c], k) => [top, bot].forEach((f, q) => { const M = f.attributes.normal, m = r * C + c; N.setXYZ(q * at.length + k, M.getX(m), M.getY(m), M.getZ(m)); }));
+    return g;
+  };
+  const across = r => grid[0].map((_, c) => [r, c]), along = c => grid.map((_, r) => [r, c]);
+  return merge([top, bot, edge(across(0)), edge(across(R - 1)), edge(along(0)), edge(along(C - 1))]);
 }
 
 // An air brake: a plate lying on a skin (`skinY(z, x)` is the skin's height; up = 1 on top of the aircraft, -1

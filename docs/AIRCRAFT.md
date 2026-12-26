@@ -199,6 +199,13 @@ chase camera) is there in one dot and gone in the next: a row of black and white
   it turns; its ends reach 2 mm into the wing; the pieces of a wing are cut across at the same places (`cols`). `dark` comes back empty. `halfFoil` the same.
 - Whatever lies ON the skin (an air brake, `F.door`, a slat, a wheel door) goes 2 to 6 mm INTO it at its edges and stands a centimetre proud in the middle.
   `lift` given to `F.door` or `F.plate`: an aircraft short of triangles; the panel stands 7 mm proud instead and saves some 60 of them.
+- **A step is lit as the sheet beside it** (round 17). The other half of the dashes was not dark paint but light: the turned-down edge of a petal, the centimetre round a
+  canopy's sill, the rear edge of a thin flap each had a light of its own, a line thinner than a dot. Give such an edge the normals of the sheet it belongs to: `K.rounded(petal, rows, x, y)`,
+  `K.litAs(step, sheet)`, `soft` in hd90.js. Close up the step still shows by its outline and its paint.
+- **A pipe begins at the skin's own edge**: `K.nozzle({ ..., tail, skin: K.edgeOf(BODY, TAIL_Z, x, y) })` raises its collar to wherever the skin ends, up to ten centimetres, angle by angle. Without
+  `skin` the collar stands four centimetres proud. Never a slot there: it was the black dashed ring round every pipe. The ring's rear edge is folded down under the petals' feet: no sky between them.
+- **Teeth of light on a smooth body** are a crease that wanders from one line of points to the next: let a line of points run in it (`crease` in `sheet`, sj50-body.js).
+- **`saw` on a weapon bay** (sv21): metres deep; the doors' own ends and the opening become one tooth to a door (`toothed` in gear.js; the corners it leaves are the piece `bayTeeth`, drawn with the bay).
 - `node tools/dashes.mjs [ids|all] [view] [w] [h] [input] [out.png]` counts the dashes in clay and names the parts, two seconds an aircraft; `node tools/crawl.mjs
   x.png ids` does it with the real paint and counts what flips in a twentieth of a second (minutes: it paints). `SRC=<another tree>/src` before the first.
 
