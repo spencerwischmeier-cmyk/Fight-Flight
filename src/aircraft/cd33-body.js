@@ -100,6 +100,9 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   return { skin: [skin, ...lining, ...plate], dark: [duct, slot, ...bleed], side };
 }
 
+// A wingtip's lamp: a small smooth glass on the tip's edge from z0 to z1 at (x, y), polished like bare steel.
+export const lampGlass = (x, y, z0, z1, r = 0.034) => K.pod({ x, y, rx: r, ry: r * 0.8, n: 6, stations: [[z0, 0.1], [lerp(z0, z1, 0.25), 0.8], [lerp(z0, z1, 0.6), 1], [z1, 0.35]], uvTop: () => [0.605, 0.975], uvBottom: () => [0.605, 0.975] });
+
 // The square-shouldered back end closing to a round one just over the pipe's ring: from the body's last section at `z0` to a
 // circle of radius r at z1.
 export function skirt({ body, y, r, z0, z1, n = 48, rows = 6 }) {
