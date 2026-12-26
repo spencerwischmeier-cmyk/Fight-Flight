@@ -658,7 +658,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
-    spec = uSunE * (sunVis * glit * (1.0 - g));
+    spec = uSunE * (max(1.11 * sunVis - 0.11, 0.0) * glit * (1.0 - g));          // (none at all under a closed deck)
   }
 
   // sky mirrored in the water, a little blurred upward by the roughness; and how much of a mirror it is, over the whole spread of slopes
