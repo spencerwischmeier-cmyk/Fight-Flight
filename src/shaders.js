@@ -79,7 +79,8 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.12, 0.40, 0.48), vec3(0.42, 0.33, 0.25), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)
   float bite = mix(0.76 + 0.44 * smoothstep(0.80, 0.25, w.r), 1.0, smoothstep(0.02, 0.55, hr)) * (1.0 - 1.5 * fill) + 2.0 * max(LOOK.w, 0.0) * (1.0 - smoothstep(0.0, 0.2, hr));
-  float heap = min(w.r * mix(1.5, 1.12, big), 1.0) * smoothstep(0.0, 0.035, hr) * smoothstep(1.0, 0.5, hr) * (0.6 + 0.4 * thin) * 1.25 - bite * (1.0 - bump);
+  // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
+  float heap = min(w.r * mix(1.5, 1.12, big), 1.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hr) * smoothstep(1.0, 0.5, hr) * (0.6 + 0.4 * thin) * 1.25 - bite * (1.0 - bump);
   return vec2(mix(x, heap, uDrift.z), mix(covH, 0.8, uDrift.z));
 }
 // The finishing of an edge: what the fine noise eats off it (dusk's old torn kind 0.3; off a heap most at its growing top, where it makes the hard small
@@ -324,12 +325,12 @@ void main() {
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
       float dim = od * (1.0 + 1.5 * sunward), sun = ph0 * exp(-dim) + (0.40 + 0.22 * toward) * ph1 * exp(-dim * 0.30) + 0.60 * ph2 * exp(-dim * (0.085 + 0.06 * toward));
       sun *= 1.0 - (FOLD * max(uDrift.z, 0.4) * (1.0 - 0.25 * lod) + 0.42 * sunward) * (1.0 - smoothstep(0.50, 0.84 - 0.06 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
-      // (a cloud's thin outer hundred metres have little in them to throw the light about: bright only toward the sun. All alike, every rim was a hard white line)
-      sun *= mix(1.0, 0.42 + 0.58 * smoothstep(0.10, 0.75, w.r), uDrift.z * (1.0 - 0.35 * toward));
       float hr = saturate(h / max(w.g, 0.04));
+      // (a cloud's thin outer hundred metres have little in them to throw the light about: bright only toward the sun. All alike, every rim was a hard white line)
+      sun *= mix(1.0, mix(0.30 + 0.25 * smoothstep(0.02, 0.30, hr), 1.0, smoothstep(0.10, 0.90, w.r)), uDrift.z * (1.0 - 0.25 * toward));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
-      amb *= 1.0 + 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY) * (smoothstep(0.50, 0.92, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
+      amb *= 1.0 + 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY) * (smoothstep(0.50 - 0.06 * uDrift.z, 0.92 - 0.06 * uDrift.z, sd.z) - 0.5) * (1.0 + 1.1 * uDrift.z * smoothstep(0.35, 0.0, hr));      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
       amb += uSunE * vec3(1.0, 0.52, 0.40) * (0.021 * lowSun * exp(-h * 16.0) * smoothstep(0.35, 0.9, sd.z));
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
