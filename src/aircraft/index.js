@@ -16,9 +16,10 @@ import { buildAirframeGeometry, airframeShape } from '../airframe-shape.js';
 import * as J from '../jet-shape.js';
 import { buildJetDetail } from '../jet-detail.js';
 import { SHAPES, shapeOf, shapeHere, wantShape } from './shapes.js';
+import { cockpitSteps } from './cockpits.js';
 import { gearSteps } from './gear.js';
 import { GRADE } from '../airframe-kit.js';
-import { buildCockpit, cockpitSteps } from './cockpits.js';
+import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
 // (an aircraft's own module is fetched when it is wanted: src/aircraft/shapes.js. A module that gives null is not built yet: its stand-in is shown)
