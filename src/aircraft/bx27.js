@@ -71,8 +71,10 @@ function twoTone(g, y, dz = 0) {
 
 // The soft join along both edges of an intake's trunk (the kit's cowlJoin, for a trunk that leans in).
 function cheekJoin(sign) {
-  const rows = CHEEK_BACK.toReversed(), n = rows.length - 1, { centre, half, square, lean, rakeFrom, rake } = CHEEK;
-  return [1, -1].flatMap(turn => K.fillet({
+  const whole = CHEEK_BACK.toReversed(), { centre, half, square, lean, rakeFrom, rake } = CHEEK, mid = z => { let i = 0; while (i < whole.length - 2 && z > whole[i + 1][0]) i++; return K.mix3(whole[i], whole[i + 1], (z - whole[i][0]) / (whole[i + 1][0] - whole[i][0])); };
+  // (the upper one begins behind the front wing, whose own soft join is ahead of it: the two cut through each other in a ragged line)
+  const lists = { 1: whole, [-1]: [mid(-0.78), mid(0.1), ...whole.filter(r => r[0] > 0.5)] };
+  return [1, -1].flatMap(turn => { const rows = lists[turn], n = rows.length - 1; return K.fillet({
     body: BODY, normal: [0, 1, 0], from: 0, limit: 2.6, faces: [1], r: 0.15, out: 0.13, M: 3, uvUp: turn > 0 ? F.down : F.up, own: rows.map((_, i) => i / n), lead: 0.25, trail: 0.12,
     away: J => { const [dx, dy] = leanIn(J[2]), x = J[0] - sign * (centre[0] + dx), y = J[1] - centre[1] - dy, l = Math.hypot(x, y) || 1; return [x / l, y / l, 0]; },
     skinAt: (t, c) => {
@@ -80,25 +82,26 @@ function cheekJoin(sign) {
       const ex = Math.sign(ca) * Math.abs(ca) ** square, ey = Math.sign(sa) * Math.abs(sa) ** square, x = centre[0] + ex * half[0] * grow + ey * lean, y = centre[1] + ey * half[1] * grow, zz = z + slant * ((x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1]), [dx, dy] = leanIn(zz);
       return [sign * (x + dx), y + dy, zz];
     },
-  }));
+  }); });
 }
 
 export function* steps({ far = false } = {}) {
   const plain = far || K.GRADE.plain;
   const skin = K.fuselage(BODY, { rings: far ? 10 : 50, cols: far ? 9 : 27, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.44 } });
+  if (!plain) { const tip = (r, z) => Array.from({ length: 9 }, (_, i) => { const a = Math.PI * i / 4; return [Math.cos(a) * r, -0.19 + Math.sin(a) * r, z]; }); skin.push(K.surface([tip(0.024, NOSE_Z + 0.012), tip(0.018, NOSE_Z - 0.006), tip(0.001, NOSE_Z - 0.013)], F.up, [0, 0, -1])); }          // (the very tip, closed)
   yield;
   const dark = [], noz = [], bores = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
 
   for (const s of [1, -1]) {
     yield;
-    const side = s > 0 ? 'R' : 'L', front = frontAt(s), rear = rearAt(s);
+    const side = s > 0 ? 'R' : 'L', straight = frontAt(s), front = far ? straight : Object.assign(K.rooted(straight, ...ROOT), { normal: straight.normal }), rear = rearAt(s);
     // the front wing, its flap (down with the stick back: it lifts the nose) and the slat along its leading edge
-    const f = F.wingPanel({ sign: s, at: front, normal: front.normal, far, spans: [0.5, 0.75, 1.2, 2.4, 3.3, LOOP.s1], cut: FRONT, wicks: 0 });
+    const f = F.wingPanel({ sign: s, at: front, normal: front.normal, far, spans: far ? [0.5, LOOP.s1] : [0.6, 0.69, 0.77, 0.85, 0.93, 1.02, 1.12, 1.22, 2.4, 3.3, LOOP.s1], cut: FRONT, wicks: 0 });
     skin.push(...f.fixed);
     if (f.moving) { raise(f.moving, front.normal); dark.push(...f.dark); F.mover(out, 'flap' + side, f.moving, f.hinge.origin, f.hinge.axis, { pitch: 11 * DEG, roll: -s * 13 * DEG, flap: 22 * DEG, max: 32 * DEG }); }
     yield;
-    if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(front, ...ROOT), normal: front.normal, from: 0.4, r: 0.2, out: 0.36, to: FRONT.a - 0.04, uvUp: F.up, uvDown: F.down }), ...K.rootBlade({ at: front, x0: ROOT[0], x1: ROOT[1], ahead: ROOT[2], uvUp: F.up, uvDown: F.down }));      // the soft join, and the leading edge run forward along the shoulder over the intake
+    if (!far) skin.push(...K.fillet({ body: BODY, at: front, normal: front.normal, from: 0.4, r: 0.17, out: 0.14, to: FRONT.a - 0.04, uvUp: F.up, uvDown: F.down }));      // the soft join (the leading edge itself runs forward along the shoulder, over the intake)
     if (f.moving) {
       const sl = F.slat({ sign: s, at: front, normal: front.normal, ...SLAT });
       F.mover(out, 'slat' + side, sl.geo, sl.origin, sl.axis, { flap: -16 * DEG, pitch: [0, -6 * DEG], max: 20 * DEG });
@@ -123,7 +126,9 @@ export function* steps({ far = false } = {}) {
     skin.push(twoTone(it.skin, z => CHEEK.centre[1] + 0.02 + leanIn(z)[1])); dark.push(it.inside);
     if (far) continue;
     skin.push(...cheekJoin(s));
-    { const sp = K.splitter({ ...CHEEK, sign: s, body: BODY, lip: LIP, gap: 0.055, ahead: 0.14, uv: F.uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
+    // the plate that keeps the slow air off the body out of the mouth: as tall as the mouth, raked with it, its lower corner round; and the dark slot behind it
+    { const sp = K.splitter({ ...CHEEK, sign: s, body: BODY, lip: LIP, gap: 0.05, ahead: 0.1, uv: F.uvBottom }); dark.push(...sp.dark); }
+    skin.push(K.slab(Array.from({ length: 8 }, (_, i) => { const v = i / 7, y = lerp(-0.118, -0.752, v), zf = LIP - 0.24 + 0.36 * v + 0.16 * Math.max(0, (v - 0.72) / 0.28) ** 2.4; return [0, 0.4, 1].map(u => [s * lerp(0.67, 0.68, u), y + 0.05 * u * (v - 0.35), lerp(zf, LIP + 0.5, u)]); }), 0.012, (px, py, pz) => F.uvBottom(px + s * (py + 0.4) * 0.5, pz), [s, 0, 0]));
     yield;
     // the weapon rails, under the front wing only
     for (const x of RAILS) { const st = front(x); skin.push(...F.rail(st.le[0], st.le[1] - RAIL_UP, st.le[2] - 0.42, st.le[2] + 1.25, 0.17)); }
