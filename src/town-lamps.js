@@ -16,7 +16,7 @@ export const LAMP_SOFT = /* glsl */`  float gleam = 0.0;
   if (aLamp.z < -${GLOW - 1}.0) vSoft.x = 2.0;
   else if (aLamp.z < 0.0) {
     vec2 toEye = cameraPosition.xz - p.xz; float high = -aLamp.z, flat1 = max(length(toEye), 1.0), tall = max(cameraPosition.y, 1.0);
-    float lean = tall / flat1, nearest = high / (lean + 0.26), furthest = min(high / max(lean - 0.20, 0.035), min(high * 16.0, flat1 * 0.4));      // (waves tilt the water some ten degrees either way: from here to there it can throw the light at the eye)
+    float lean = tall / flat1, nearest = high / (lean + 0.26), furthest = min(high / max(lean - 0.20, 0.035), min(high * 11.0, flat1 * 0.4));      // (waves tilt the water some ten degrees either way: from here to there it can throw the light at the eye)
     p.xz += toEye / flat1 * mix(nearest, furthest, 0.45); p.y = 0.2;
     gleam = (furthest - nearest) * lean / sqrt(1.0 + lean * lean); vSoft.x = 1.0;
   }
@@ -46,8 +46,8 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
 `;
 export const LAMP_SOFT_FRAG = /* glsl */`  if (vSoft.x > 1.5) { gl_FragColor = vec4(vCol * exp(-4.0 * d2) * a * mix(1.0, cl.a, above), 1.0); return; }      // (the glow of a whole place)
   if (vSoft.x > 0.5) {                                       // a gleam: a column on the water, broken across by the waves and wider toward the eye
-    float w = vSoft.y * (0.7 + 0.5 * c.y), rows = sin(c.y * 23.0 + 3.0 * sin(c.y * 7.0 + vGlass.z * 9.0)), x = (c.x + 0.4 * w * sin(c.y * 17.0 + vGlass.w * 11.0)) / w;
-    gl_FragColor = vec4(vCol * exp(-x * x) * a * mix(1.0, 0.35 + 0.65 * smoothstep(-0.5, 0.5, rows), smoothstep(6.0, 16.0, vGlass.y)) * mix(1.0, cl.a, above), 1.0); return;
+    float w = vSoft.y * (0.62 + 0.16 * c.y + 0.22 * sin(c.y * 31.0 + vGlass.z * 20.0)), rows = sin(c.y * 21.0 + 3.0 * sin(c.y * 7.0 + vGlass.z * 9.0)), x = (c.x + 0.7 * w * sin(c.y * 13.0 + vGlass.w * 11.0)) / w;
+    gl_FragColor = vec4(vCol * exp(-x * x) * (1.0 - smoothstep(-0.2, 1.0, c.y)) * smoothstep(-1.0, -0.75, c.y) * mix(1.0, 0.22 + 0.78 * smoothstep(-0.4, 0.6, rows), smoothstep(6.0, 16.0, vGlass.y)) * mix(1.0, cl.a, above), 1.0); return;
   }
 `;
 

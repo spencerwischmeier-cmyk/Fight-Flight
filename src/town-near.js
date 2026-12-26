@@ -182,7 +182,7 @@ function clutter(T, t, y) {
   // the breakwater's armour: boulders tipped along both its sides
   for (const [u0, v0, u1, v1] of [[QUAY.half - 2, F + 6, QUAY.half + 40, F - 170], [QUAY.half + 40, F - 170, QUAY.half - 56, F - 286]]) {
     const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nv = (u1 - u0) / L;
-    for (let d = 2; d < L; d += 3.4 + rnd() * 1.4) for (const e of [-1, 1]) { const k = 5.2 + rnd() * 4.6, r = 1.3 + rnd() * 1.5, g = 0.75 + rnd() * 0.5; T.at(u0 + (u1 - u0) * d / L + nx * k * e, v0 + (v1 - v0) * d / L + nv * k * e, 0, Math.cos(d), Math.sin(d)).blob(0, 5.4 - (k - 4) * 0.98, 0, r * 1.2, r * 0.8, r, [0.17 * g, 0.16 * g, 0.148 * g], 7.5, rnd()); }
+    for (let d = 2; d < L; d += 3.4 + rnd() * 1.4) for (const e of [-1, 1]) { const k = 4.9 + rnd() * 2.6, r = 1.5 + rnd() * 1.1, g = 0.75 + rnd() * 0.5; T.at(u0 + (u1 - u0) * d / L + nx * k * e, v0 + (v1 - v0) * d / L + nv * k * e, 0, Math.cos(d), Math.sin(d)).blob(0, 5.2 - (k - 4) * 1.7, 0, r * 1.2, r * 0.8, r, [0.17 * g, 0.16 * g, 0.148 * g], 7.5, rnd()); }
   }
   for (const [u, v, c] of [[-120, -48, 0.7], [-14, -52, 0.1], [120, -22, -0.8]]) T.at(u, v, y, c, Math.sqrt(1 - c * c)).box(0, 0, 0.25, 1.1, 2.2, 1.1, [0.42, 0.25, 0.03], 1).box(-0.2, 0, 1.1, 2.1, 1.1, 1.0, DARK, 1).box(1.3, 0, 0.1, 2.6, 0.12, 0.9, DARK, 1);      // fork lifts
 }
