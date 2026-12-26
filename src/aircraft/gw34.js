@@ -157,7 +157,7 @@ export function* steps({ far = false } = {}) {
   dark.push(...nz.dark);
   if (!far && !plain) flute(nz.shell, { x: 0, y: ENGINE_Y, z0: PIPE.start + 0.45, z1: PIPE.exit, count: PIPE.petals, deep: 0.05 });
   yield;
-  const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, thrift: true, uvSkin: F.uvTop, far });
+  const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {
@@ -171,7 +171,7 @@ export function* steps({ far = false } = {}) {
       const dump = { x: 0, y: 0.76, rx: 0.07, ry: 0.08, stations: [[4.9, 0.05], [5.6, 0.7], [6.6, 1], [7.36, 0.72]] };
       skin.push(K.pod({ ...dump, n: 8, uvTop: F.uvTop, uvBottom: F.uvTop })); dark.push(F.barrel(0, 0.76, 7.3, 7.5, 0.032, 8), F.barrel(0, 0.76, 7.355, 7.365, 0.05, 10));
       for (const [z, a] of [[-4.75, 178], [-4.35, 196], [-4.75, 212]]) dark.push(patch(BODY, z, z + 0.17, a, a + 5));
-      dark.push(...[0, 1, 2].flatMap(i => [patch(BODY, 0.95 + i * 0.13, 1.01 + i * 0.13, 70, 80), patch(BODY, 0.95 + i * 0.13, 1.01 + i * 0.13, 100, 110)]), aerial('puck', 1.9, topY));
+      dark.push(...[0, 1, 2].map(i => patch(BODY, 0.95 + i * 0.13, 1.01 + i * 0.13, 70, 80)), aerial('puck', 2.75, topY));          // (one side only: a pair of them with the aerial between looked back at you like a face)
     }
     out.frame = can.frame; out.seat = K.merge([c.seat, ...(can.struts ?? [])]); out.lights = K.merge(lights);
   }
