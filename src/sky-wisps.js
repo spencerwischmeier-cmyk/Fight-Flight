@@ -21,8 +21,8 @@ export function drawWisps() {
   };
   // one strand: from its head (x, y) round the hook (turn: how far, and to which side) and back along the wind, `long` metres; bend: how the tail curves; broad: a veil's are.
   // (the hook in dots; the tail, which only ever goes along, a column at a time: a fifth of the work)
-  const strand = (x, y, long, turn, tilt, bend, k, seed, broad = 1) => {
-    const hook = 700 + long * 0.055, veil = broad > 1; let gap = 1, next = 1, s = 0;
+  const strand = (x, y, long, turn, tilt, bend, k, seed, broad = 1, veil = false) => {
+    const hook = 700 + long * 0.055; let gap = 1, next = 1, s = 0;
     for (let i = 0; s < long; i++) {
       const f = s / long, way = tilt + turn * Math.exp(-s / hook) + bend * f, round = Math.abs(way) > 0.75;
       gap = next + (gap - next) * 0.78; if (i % 9 === 0) next = 0.40 + 0.95 * at(seed, i, 7);
@@ -39,11 +39,11 @@ export function drawWisps() {
     for (let m = 0; m < n; m++) {
       const v = (at(g, m, 11) * 2 - 1), hx = gx + (at(g, m, 12) - 0.5) * len * 0.8 + v * v * len * 0.35, hy = gy + v * wide, long = len * (0.35 + 0.85 * at(g, m, 13)), turn = side * (0.9 + 1.0 * at(g, m, 14));
       const own = tilt + (at(g, m, 15) - 0.5) * 0.10 + v * 0.07, fibres = 3 + Math.floor(4 * at(g, m, 16));
-      for (let q = 0; q < fibres; q++) strand(hx + (at(g * 40 + m, q, 21) - 0.5) * 1500, hy + (at(g * 40 + m, q, 22) - 0.5) * 900, long * (0.45 + 0.6 * at(g * 40 + m, q, 23)), turn * (0.75 + 0.4 * at(g * 40 + m, q, 24)), own + (at(g * 40 + m, q, 25) - 0.5) * 0.07, bend * (0.8 + 0.4 * at(g * 40 + m, q, 26)), k * (0.45 + 0.6 * at(g * 40 + m, q, 27)), g * 997 + m * 31 + q);
+      for (let q = 0; q < fibres; q++) strand(hx + (at(g * 40 + m, q, 21) - 0.5) * 3200, hy + (at(g * 40 + m, q, 22) - 0.5) * 1700, long * (0.45 + 0.6 * at(g * 40 + m, q, 23)), turn * (0.75 + 0.4 * at(g * 40 + m, q, 24)), own + (at(g * 40 + m, q, 25) - 0.5) * 0.07, bend * (0.8 + 0.4 * at(g * 40 + m, q, 26)), k * (0.15 + 1.1 * at(g * 40 + m, q, 27) ** 2) * (0.45 + 0.9 * at(g, m, 17)), g * 997 + m * 31 + q, 0.8 + 1.1 * at(g * 40 + m, q, 28) ** 2);      // (no two as strong or as broad, or they lie there like a comb)
     }
   }
   // and here and there only a veil: a few broad, faint, very long ones side by side, no hooks
-  for (let g = 0; g < 7; g++) for (let m = 0; m < 12; m++) strand((at(g, 1, 50) + 0.16 * at(g, m, 51)) * along, (at(g, 2, 50) + 0.13 * at(g, m, 52)) * across, 26000 + 30000 * at(g, m, 53), 0.1, (at(g, 3, 50) - 0.5) * 0.3 + (at(g, m, 54) - 0.5) * 0.08, 0.12, 0.05 + 0.05 * at(g, m, 55), g * 71 + m, 1.5 + 3 * at(g, m, 56));
+  for (let g = 0; g < 7; g++) for (let m = 0; m < 12; m++) strand((at(g, 1, 50) + 0.16 * at(g, m, 51)) * along, (at(g, 2, 50) + 0.13 * at(g, m, 52)) * across, 26000 + 30000 * at(g, m, 53), 0.1, (at(g, 3, 50) - 0.5) * 0.3 + (at(g, m, 54) - 0.5) * 0.08, 0.12, 0.05 + 0.05 * at(g, m, 55), g * 71 + m, 1.5 + 3 * at(g, m, 56), true);
   const data = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) data[i] = Math.round(255 * (1 - Math.exp(-1.25 * sum[i])));
   return data;
