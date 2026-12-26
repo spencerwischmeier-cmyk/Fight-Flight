@@ -359,7 +359,7 @@ export function treePictures() {
     const rnd = mulberry(401);
     for (const [cx, cy, a, b, tilt] of [[52, 168, 40, 36, 0.25], [98, 148, 22, 17, -0.2]]) for (let i = 0; i < 5200; i++) {
       const x = (rnd() * 2 - 1), y = (rnd() * 2 - 1), q = Math.abs(x + 0.18 * y) ** 2.6 + Math.abs(y - tilt * x) ** 2.4; if (q > 1) continue;
-      const facet = y > 0.35 + 0.3 * x ? 0.66 : x < -0.15 + 0.4 * y ? 0.50 : 0.33; dot(3, cx + x * a, Math.max(131, cy + y * b), 0.8 + 1.1 * rnd(), facet + 0.13 * (rnd() - 0.5) - 0.12 * Math.max(0, -y - 0.5) + 0.10 * Math.sin(x * 9 + y * 13));
+      const facet = y > 0.35 + 0.3 * x ? 0.66 : x < -0.15 + 0.4 * y ? 0.50 : 0.33; dot(3, cx + x * a, Math.max(131, cy + y * b), 0.8 + 1.1 * rnd(), facet + 0.13 * (rnd() - 0.5) - 0.12 * Math.max(0, -y - 0.5) + 0.05 * Math.sin(x * 5 + 2.1) * Math.sin(y * 4.3 + x * 2) + 0.03 * Math.sin(x * 17 - y * 11));
     }
     for (const x of [38, 50, 78, 86]) line(6, x, 131, x + (x < 60 ? 1 : -1), 158, 2.4, 2.8, 0.12);
     for (let i = 0; i < 2600; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()), x = 62 + Math.cos(a) * d * 33, y = 174 + Math.sin(a) * d * 20; dot(6, x, y, 1.2 + rnd(), 0.42 + 0.26 * Math.sin(a) * d + 0.14 * (rnd() - 0.5)); }

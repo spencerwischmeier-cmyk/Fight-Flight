@@ -69,6 +69,7 @@ void main() {
   vec2 w = uIsle + p, f = townUV(p);
   float busy = inTown(f);
   if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) return; busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
+  if (low && steep > 0.36 || abs(ground(p + vec2(9.0, 6.0)).r - g.r) > (low ? 8.0 : 14.0)) return;      // (at the foot of a wall the ground drawn and the ground asked for are not the same: nothing hangs in the air there)
   float farm = farmland(f, g.r, steep), graze = 0.0;
   // the hedges round the fields (LAND_FRAG in scenery.js, "hedge": the same sums): whatever stands nearest to one is moved into it, and the rest of a field is
   // bare but for sheep, where there is grass in it
@@ -79,6 +80,7 @@ void main() {
     vec2 c = f / vec2(178.0, 104.0); c.x += 0.37 * floor(c.y); vec2 id = floor(c), fr = fract(c), off = (fr - step(0.5, fr)) * vec2(178.0, 104.0), a = abs(off);
     float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
     if (min(a.x, a.y) < step2 * 0.62) {
+      if (g.r > 40.0 && fract(r.z * 7.0) > 0.12) return;      // (a dry wall runs here, and only a thorn bush leans on it now and then)
       if (fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)) < 0.18) return;
       vec2 go = a.x < a.y ? vec2(-off.x, 0.0) : vec2(0.0, -off.y); go += (r.xy - 0.5) * 1.6;
       p += go.x * uTown.zw + go.y * vec2(-uTown.w, uTown.z); w = uIsle + p; g = ground(p); hedge = true;
@@ -107,9 +109,9 @@ void main() {
       else if (own < 0.16) { kind = 7.0; top = 1.0; tall = 0.7 + 0.5 * own2; broad = 3.6; tint = vec3(0.090, 0.082, 0.070); }
       else { kind = 3.0; top = 1.0; tall = 0.5 + 1.6 * own2 * own2; broad = 1.12; tint = vec3(0.066, 0.058, 0.047); }
     } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep)) {      // boulders, more of them the higher and the steeper
-      if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.062, 0.054, 0.043), vec3(0.104, 0.092, 0.072), own2);
+      if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.066, 0.056, 0.042), vec3(0.104, 0.090, 0.068), own2);
     } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
-    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 1.7; tint = mix(vec3(0.092, 0.080, 0.036), vec3(0.052, 0.062, 0.024), own); }      // tussocks
+    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 2.3; tint = mix(vec3(0.118, 0.092, 0.042), vec3(0.066, 0.066, 0.027), smoothstep(0.45, 0.95, own)); }      // tussocks
     else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.35 + 0.4 * own2; broad = 2.2; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
   }
