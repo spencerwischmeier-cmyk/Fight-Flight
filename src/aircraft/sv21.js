@@ -207,7 +207,7 @@ export function* steps({ far = false } = {}) {
   yield;
   if (!far) {
     // the deck behind the slit: ceramic tiles
-    const t = tiles({ sweep: SWEEP, x1: 0.66, z0: 5.02, z1: 7.1, inside: (x, z) => z > 5.0 && Math.abs(x) < DECK_X(z), y: BODY.topY, uv: F.uvTop, pale: [4.6, LE(4.6) + 0.1] });
+    const t = tiles({ sweep: SWEEP, x1: 0.66, z0: 5.02, z1: 7.1, inside: (x, z) => z > 5.0 && Math.abs(x) < DECK_X(z), y: BODY.topY, uv: F.uvTop, other: [F.uvTop(4.6, LE(4.6) + 0.1), [0.795, 0.975]] });
     skin.push(t.tops); dark.push(t.bed);
     yield;
     // the back of the glass ends in teeth
@@ -261,11 +261,11 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], ...BACK.slice(0, 5).reverse()],
     STAB: [[1.0, TLE], [ROOT[0] + TIP_U, TLE + TIP_U * SWEEP], [ROOT[0] + CUT_U, TLE + TCH + CUT_U * SWEEP], [1.0, TLE + TCH]], stabHinge: [[1.1, PIVOT_Z], [ROOT[0] + 1.6, PIVOT_Z]],
     TAIL: null, soot: [[0, 8.8]], mark: { x: 4.35, z: 2.35, tx: 2.6, tz: 1.2 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
-    // what each part is made of (docs/LOOK.md): tiles on the deck, matt edges that let radar in and not out, strips of tape along them
+    // what each part is made of (docs/LOOK.md): soot in a fan over the deck (its tiles are real pieces that take the coat's grey), matt edges that let radar in and not out, strips of tape along them
     // (`soot` lies behind the tail on purpose: the painter would put a round pipe's bare ring and smudge there; the tiles bring their own scorch)
     finish: 'tiles', radome: false,
     zones: [
-      { kind: 'tiles', on: 'top', from: [0, 5.3], mirror: false, pts: [[-0.64, 5.0], [0.64, 5.0], [0.64, 5.95], [0.03, 7.15], [-0.03, 7.15], [-0.64, 5.95]] },
+      { kind: 'soot', on: 'top', from: [0, 5.1], mirror: false, pts: [[-0.66, 5.0], [0.66, 5.0], [0.66, 5.95], [0.03, 7.2], [-0.03, 7.2], [-0.66, 5.95]] }, { kind: 'soot', on: 'top', from: [0, 5.35], mirror: false, pts: [[-0.4, 5.1], [0.4, 5.1], [0.3, 6.6], [-0.3, 6.6]] },
       { kind: 'titanium', on: 'top', from: [0, 5.35], pts: [[0, 4.66], [0.9, 4.66], [0.86, 5.9], [0.66, 5.9], [0.66, 5.0], [0, 5.0]] },
       { kind: 'radome', on: 'both', pts: along(LE, 1.7, 6.12, 0, 0.2) }, { kind: 'radome', on: 'both', pts: chine(-7.85, -3.6, 0, 0.13) },
       { kind: 'fill', on: 'both', pts: along(LE, 1.75, 6.0, 0.2, 0.26) }, { kind: 'fill', on: 'both', pts: chine(-7.6, -3.6, 0.13, 0.17) },

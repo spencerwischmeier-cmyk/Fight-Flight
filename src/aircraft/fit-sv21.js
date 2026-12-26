@@ -12,7 +12,7 @@ export default {
   cockpit: { age: 'glass', tint: [0.042, 0.05, 0.05], pz: 0.76, over: 0.03, lip: 14, sill: 0.085, stick: 'side', oneScreen: true,
     screens: { radar: [-0.29, -0.115, 0.02, 0.165], attitude: [-0.115, 0.115, 0.02, 0.225], status: [0.115, 0.29, 0.02, 0.165] },
     dials: [['compass', 0, 0.305, 0.026]], glass: [13, -8, 11, 0.007] },
-  hook: { z: 4.75, len: 1.75 }, tank: null,
+  hook: { z: 4.35, len: 1.7 }, tank: null,
   plan: { wing1: [1, 0.35, 0.4], hole: [-0.6, 1.4], panel: [0.5, 0.4], edge: ['elevonL', 0.5], wing2: [-1, 0.42, 0.4], door: [-0.6, 4.3], petal: ['lid', 0.35], tip: ['tailL', 0.8] },
   hurt: [
     {at: [3.21, 0.026, 1.389], n: [0.046, 0.999, -0.008], r: 0.3, stage: 1, kind: 'through'},

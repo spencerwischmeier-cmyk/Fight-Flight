@@ -24,6 +24,8 @@ for (const x of [-0.45, -0.2, 0.2, 0.45]) check(`the slit is open at x ${x}`, hi
 for (const z of [5.4, 5.9, 6.5]) { const h = hits(skin, [0.02, 3, z], [0, -1, 0])[0]; check(`tiles under the fire at z ${z}`, h && h.point.y < F.y - 0.08 && h.point.y > F.y - 0.36, h?.point.y.toFixed(2)); }
 // it hides: no aerial, tube or rail stands out of the body anywhere ahead of the tails
 { const D = M.parts.dark.attributes.position; let far = 0; for (let i = 0; i < D.count; i++) if (D.getZ(i) < -7.95 || D.getY(i) > 1.1) far++; check('nothing stands out of it', far === 0, String(far)); }
+// nor does the hook, folded up in the thin tail, come through the deck over it
+{ const H = M.moverByName.hook, P = H?.geo.attributes.position; let out = 0; for (let i = 0; i < (P?.count ?? 0); i++) { const x = P.getX(i) + H.origin.x, y = P.getY(i) + H.origin.y, z = P.getZ(i) + H.origin.z, h = hits(skin, [x + 1e-4, 3, z], [0, -1, 0])[0]; if (h && y > h.point.y - 0.01) out++; } check('the hook lies under the deck', !!P && out === 0, `${out} corners`); }
 check('all four missiles ride inside', M.anchors.rails.length === 4 && (M.bays ?? M.anchors.bays ?? [1]).length > 0);
 console.log(`foxglove: ${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);
