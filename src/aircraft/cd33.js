@@ -154,7 +154,7 @@ export function* steps({ far = false } = {}) {
         lights.push(K.strip(row(1.6), row(1.67), n));
       }
       yield;
-      if (!plain) skin.push(lampGlass(s * (TIP_X - 0.012), wingY(TIP_X), LE(TIP_X) + 0.58, LE(TIP_X) + 0.86));
+      if (!plain) skin.push(lampGlass(s * (TIP_X + 0.016), wingY(TIP_X), LE(TIP_X) + 0.58, LE(TIP_X) + 0.86));
       // two pylons under each wing with their rails, and a fairing over each elevon's jack
       skin.push(...K.pylon({ x: s * 3.35, y: wingY(3.35) - 0.03, z0: 2.95, z1: 4.2, drop: 0.26, uv: uvBottom }), ...K.pylon({ x: s * 1.85, y: wingY(1.85) - 0.04, z0: 1.55, z1: 3.0, drop: 0.3, uv: uvBottom }));
       for (const [x, back] of [[1.72, 0.74], [3.62, 0.54]]) skin.push(K.fairing({ x: s * x, z0: TE(x) - back - 0.95, z1: TE(x) - back, rx: 0.055, ry: 0.075, skinY: wingSkin(-1), up: -1, uv: uvBottom, n: 6, rows: 6 }));
