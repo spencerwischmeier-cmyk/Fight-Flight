@@ -128,10 +128,10 @@ export const SFX = {
   propfanOutLoop: { gain: 0.6, files: ["propfanoutloop-1"], loop: true },
   quadOutLoop: { gain: 0.6, files: ["quadoutloop-1"], loop: true },
   catTrack: { gain: 0.7, files: ["cattrack-1"] },
-  catSteam: { gain: 0.7, files: ["catsteam-1", "catsteam-2"] },
   brakeSqueal: { gain: 0.4, files: ["brakesqueal-1"] },
   hookScrape: { gain: 0.6, files: ["hookscrape-1"] },
   propfanStart: { gain: 0.6, files: ["propfanstart-1"] },
+  catSteam: { gain: 0.7, files: ["catsteam-1", "catsteam-2"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1397,17 +1397,17 @@ export const VOICE = {
   wonHd90: { who: 'awacs', lines: [
     ["The Stormglass is yours. Tell me where you are going, and you will already have been.", "wonhd90-1a"],
   ] },
-  wonSj50: { who: 'awacs', lines: [
-    ["The Slipjib is yours. The wing is meant to do that, Ember One.", "wonsj50-1a"],
-  ] },
-  wonBx27: { who: 'awacs', lines: [
-    ["The Halyard is yours. Four wings, one pilot. Lean on it.", "wonbx27-1a"],
-  ] },
   wonPa60: { who: 'awacs', lines: [
     ["The Nettle is yours. Slow, low, and nobody will enjoy it but you.", "wonpa60-1a"],
   ] },
   wonNf12: { who: 'awacs', lines: [
     ["The Lantern is yours. Older than both of us, and it sees in the dark.", "wonnf12-1a"],
+  ] },
+  wonSj50: { who: 'awacs', lines: [
+    ["The Slipjib is yours. It was built to win, Ember One. Try to keep up.", "wonsj50-2a"],
+  ] },
+  wonBx27: { who: 'awacs', lines: [
+    ["The Halyard is yours. Put it in a turn, and leave it there. It will not mind.", "wonbx27-2a"],
   ] },
 };
 
