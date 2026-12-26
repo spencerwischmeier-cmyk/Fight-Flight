@@ -222,11 +222,11 @@ export function makeWorks(game) {
     const want = j.paintId === 'in-the-dark';
     if (!want) { if (shy) { shy = false; if (j.sun) j.sun.intensity = 1; if (j.burn) j.burn.color.setRGB(...COOL); } return; }
     shy = true;
-    if (j.sun) j.sun.intensity = 0.05;
+    if (j.sun) j.sun.intensity = 0.09;
     if (!j.burn || lit || !cam?.position) return;
     v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
-    const at = Math.atan2(v.x, v.z) + 2.2;      // (from where it is looked at, a good way round: the light rakes along the side that shows)
-    j.burn.color.setRGB(...SHY); j.burn.intensity = 3000;
+    const at = Math.atan2(v.x, v.z) + 1.8;      // (from where it is looked at, a good way round: the light rakes along the side that shows)
+    j.burn.color.setRGB(...SHY); j.burn.intensity = 6500;
     j.burn.position.set(Math.sin(at) * 21, 6, Math.cos(at) * 21).applyQuaternion(j.group.quaternion).add(j.group.position);
   }
   // `cam`: where it is looked at from
