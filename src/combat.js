@@ -2788,7 +2788,7 @@ export class Combat {
         // hot for the first half, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
         const h = Math.pow(Math.max(0, 1 - t / 0.56), 1.25), ember = Math.max(0, 1 - t / 0.8) * 0.7;
         const core = 26 * Math.exp(-p.age * 14);          // (white and yellow for a tenth of a second)
-        r = 14 * h + 1.1 * ember + core; g = 3.6 * h * h + 2.3 * h + 0.36 * ember + core * 0.72; b = 1.1 * h * h * h + core * 0.34; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, p.puff === 1 ? 0.4 : 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.065 + 0.055 * t; rag = 2 + 0.48 * clamp((t - (p.puff === 1 ? 0.6 : 0.35)) * 2, 0, 1);
+        r = 14 * h + 1.1 * ember + core; g = 3.6 * h * h + 2.3 * h + 0.36 * ember + core * 0.72; b = 1.1 * h * h * h + core * 0.34; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, p.puff === 1 ? 0.4 : 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.08 + 0.045 * t; rag = 2 + 0.48 * clamp((t - (p.puff === 1 ? 0.6 : 0.35)) * 2, 0, 1);
       }
       else if (p.kind === 'soot') {          // (lit from inside while the fire beside it burns)
         const h = Math.max(0, 1 - p.age * 1.4); r = 5 * h * h; g = 1.7 * h * h; b = 0.3 * h * h;
