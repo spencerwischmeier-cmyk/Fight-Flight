@@ -329,7 +329,8 @@ export function foil(sts, nrm, uvUp, uvDown, c0, c1, K, walls = {}) {
   for (const st of sts) {
     const a = [], b = [], f0 = c0(st), f1 = c1(st);
     const put = (c, h) => { const p = mix3(st.le, st.te, c); a.push([p[0] + nrm[0] * h, p[1] + nrm[1] * h, p[2] + nrm[2] * h]); b.push([p[0] - nrm[0] * h, p[1] - nrm[1] * h, p[2] - nrm[2] * h]); };
-    for (let k = 0; k <= K; k++) {
+    if (walls.cols) for (const c of [...walls.cols, f1]) put(c, halfThick(st, c));          // (cut across at the very places the pieces beside it are: the same edge)
+    else for (let k = 0; k <= K; k++) {
       const u = k / K, e = f0 > 0 ? u : f1 < 1 ? 1 - Math.cos(Math.PI * u / 2) : 0.5 - 0.5 * Math.cos(Math.PI * u);
       const c = lerp(f0, f1, e); put(c, halfThick(st, c));
     }
@@ -394,9 +395,10 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
   const over = LAP * 0.75, A = needed([...spans.filter(s => s < a - 0.01), a + over].map(at)), B = needed(third.map(at), [frac]), C = needed([b - over, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
+  const least = Math.min(...B.map(frac)) - 0.02, cols = Array.from({ length: K + 1 }, (_, k) => 0.5 - 0.5 * Math.cos(Math.PI * k / K)).filter(c => c < least);
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),          // (the walls beside it wear the paint of its end lines, dark there and skin ahead of the hinge: black, they showed as flecks wherever two pieces are cut at different places)
-    ...foil(B, normal, uvUp, uvDown, zero, st => frac(st) + 0.003 / chordOf(st), Math.max(3, K - 3), { back: 'dark' }),          // (3 mm over the front of the moving piece: no crack where the two edges are cut at different places)
+    ...foil(B, normal, uvUp, uvDown, zero, st => frac(st) + 0.003 / chordOf(st), K, { back: 'dark', cols }),          // (3 mm over the front of the moving piece: no crack where the two edges are cut at different places)
     ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: true, last: true }),
   ];
   const M = needed([a - LAP, third[1], third[2], b + LAP].map(at), [frac]);
