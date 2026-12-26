@@ -776,7 +776,9 @@ vec3 smoothEdges(vec2 uv) {
   vec3 sw = squash(uv + vec2(-1.0, 1.0) * px), se = squash(uv + vec2(1.0, 1.0) * px), m = squash(uv);
   float lnw = dot(nw, LUMA), lne = dot(ne, LUMA), lsw = dot(sw, LUMA), lse = dot(se, LUMA), lm = dot(m, LUMA);
   float lmin = min(lm, min(min(lnw, lne), min(lsw, lse))), lmax = max(lm, max(max(lnw, lne), max(lsw, lse)));
-  vec3 outc = clamp(m + uSharp * (m - 0.25 * (nw + ne + sw + se)), 0.0, 0.999);      // (a little sharper, from the same five looks)
+  // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
+  // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims)
+  vec3 outc = max(m + uSharp * (1.0 - lm) * (m - 0.25 * (nw + ne + sw + se)), 0.0);
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
     vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
     float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
@@ -786,7 +788,7 @@ vec3 smoothEdges(vec2 uv) {
     float lb = dot(b, LUMA);
     outc = (lb < lmin || lb > lmax) ? a : b;
   }
-  return outc / max(1.0 - dot(outc, LUMA), 1e-3) / uExposure;
+  return outc / max(1.0 - dot(outc, LUMA), 2e-3) / uExposure;
 }
 // The sun in the lens: a veil over the shade near it, six thin rays that flare up as it meets an edge, a few faint ghosts on the line
 // through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)

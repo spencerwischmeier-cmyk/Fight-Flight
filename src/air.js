@@ -26,7 +26,8 @@ vec3 airLeft(float haze, float dist) { return exp(-(haze + AIR_BLUE * dist)); }
 // The colour of that air: the horizon's in that direction. But with the sun low its red light lies over the far air and hardly reaches the
 // near (cloud and hills stand in its way): that is lit by the whole blue sky, so a hill five kilometres off at sunset is slate, not mustard
 vec3 airColor(vec3 horizon, vec3 ambSky, float dist, float sunY) {
-  return mix(min(horizon, ambSky * 2.4), horizon, max(smoothstep(1000.0, 30000.0, dist), smoothstep(0.10, 0.34, sunY)));
+  vec3 cool = min(horizon, mix(ambSky, vec3(dot(ambSky, vec3(0.2126, 0.7152, 0.0722))), 0.78) * 2.2);
+  return mix(cool, horizon, max(smoothstep(500.0, 25000.0, dist), smoothstep(0.06, 0.24, sunY)));
 }
 `;
 

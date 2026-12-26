@@ -916,7 +916,7 @@ export class Jet {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1024, 1024);
     Object.assign(this.sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 4, far: 80 });
-    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.035;
+    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.035; this.sun.shadow.radius = 1.8;
     this.scene.add(this.sun, this.sun.target);
 
     this.trails = [new Trail(56, 0.045, 0.85), new Trail(56, 0.045, 0.85)];      // (threads, not ropes)
@@ -1605,6 +1605,7 @@ export class Jet {
     if (sh.camera.right !== half) {
       Object.assign(sh.camera, { left: -half, right: half, top: half, bottom: -half });
       sh.camera.updateProjectionMatrix();
+      sh.radius = inside ? 1 : 1.8;                          // (a wing's shadow on the body has a soft edge of some ten centimetres, as the sun's own size gives it)
       sh.bias = inside ? -0.0003 : -0.0006; sh.normalBias = inside ? 0.006 : 0.035;
     }
     const focus = inside ? this._f.copy(this.eye).applyQuaternion(this.group.quaternion).add(pos) : pos;
@@ -1629,7 +1630,7 @@ export class Jet {
     this.shared.uVeilRes.value.set(world.width, world.height);
     this.far.uCloudDist.value = world.cloudRT.textures[1];
     // (the colour of the air is the sky's at the horizon the way the camera looks, as it is for the land and the sea: src/air.js)
-    const see = camera.matrixWorld.elements, air = this.atmo.sample?.(-see[8], 0.004, -see[10], AIR_NOW) ?? hz, late = 0.85 * (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.10, 0.34)), near = i => air[i] + (Math.min(air[i], a[i] * 2.4) - air[i]) * late;
+    const see = camera.matrixWorld.elements, air = this.atmo.sample?.(-see[8], 0.004, -see[10], AIR_NOW) ?? hz, late = 0.8 * (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.06, 0.24)), grey = 0.78 * (0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]), near = i => air[i] + (Math.min(air[i], (0.22 * a[i] + grey) * 2.2) - air[i]) * late;
     this.far.uHaze.value.set(near(0), near(1), near(2));      // (airColor, for something four kilometres off)
     this.far.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
     if (studio) {                                            // the key light: soft white, high off the nose to the right
