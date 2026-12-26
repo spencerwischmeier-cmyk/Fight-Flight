@@ -193,20 +193,26 @@ Dusk starts so low that it has less than a degree to go before it would be night
   and the storm have none: their clouds stand still and the noise blows through them.
 - The march's strides lengthen as its steps are used up (twice as long after 60), and in a gap inside a bank it strides by how far from cloud
   it is (`cloudShare` gives metres of clear air as a number below 0). With even strides the 80 ran out in the middle of a near bank, which looked cut off.
-- **The calm sea**: see "The calm sea, from the horizon to the feet" below.
+- **The sea**: see "The sea" below.
 
-## The calm sea, from the horizon to the feet (round 11)
+## The sea (round 15: made anew)
 
-`ocean()` in `src/shaders.js`. Three wave look-ups at unrelated scales and angles (tiles of 37, 89 and 510 m), the largest pushed about by a broad fourth,
-and close to (below 300 m or so) a fifth, ripples in tiles of 9 m. The broad one and one look at the tiling noise make the lanes of wind (`wind`, -1 slick to 1 ruffled).
+`src/ocean-waves.js` makes the shape of it (one 512 x 512 square, 1.4 MB with its smaller copies, about 0.16 s of processor time at the start), `ocean()` in `src/shaders.js` lays it out and lights it,
+`src/shore.js` is the shallows and the surf. `node tools/oceantest.node.mjs` holds the square against the numbers in the shader.
 
-- **No seam**: what a size of wave loses to distance is added to the roughness exactly. `kept` is the share of its slope the wave texture still has at each of its
-  smaller copies (measured: 1, .97, .88, .66, .44, .30, .08, .02), `all` the whole of each size's variance: 0.0625 x its steepness squared. Change a number in `steep` and
-  change its partner in `all` with it, or the sun's road will again be brighter on one side of some distance than on the other.
-- **The small waves are the steep ones** (0.42, 0.25, 0.115). The long ones used to be as steep, and where only they were left the road broke into hard rows. That was the seam.
-- The two smaller sizes are not looked up where nothing of them would be left, so from a height most of the sea takes five texture reads a pixel (it was seven); close to it takes eight.
-- Clouds dim 72% of the water's own sunlight, so their shadows show.
-- A sun below about 17 degrees hardly gets into the water (`low` in `ocean()`): its red light in green water made the near sea olive at dusk. What is left is the sky's own light, blue going to violet (round 12).
+- **The square**: some thousands of small waves added up by a Fourier transform, as much slope in every octave, most of them down the wind; then the water is drawn together at the crests, which makes
+  them sharp and the troughs flat. Where it would fold over, foam is born, left behind up the wind, torn and drawn into lace. r, g slope, b height, a foam (its root). The wind is the square's +x.
+- **Three sizes of the same square**: 22, 141 and 910 m (`KF`, `KB`, `KC`: whole squares in 65,536 m, keep them whole; `TILE` is their length). From high up a second look at the biggest, across the
+  first, hides the squares. `steep` is how steep each size runs: a breeze, and a gale (`uFront.z` up to 1). One sea with two sets of numbers, so along a front nothing is worked out twice any more.
+- **Slanted looks**: `waves()` hands the texture unit the true long, narrow shape of a pixel's patch (`textureGrad`, anisotropy 4). That is what keeps a crest crisp near the horizon where it used to be a smear.
+- **No seam**: what a size of wave loses to distance goes into the roughness `var`. `kept` is the share of its slope left in the smaller copies (measured by the test).
+- **Relief**: each size's height shifts the look at the next smaller one towards the eye (`up`), and close to the 141 m waves are looked up once more where they really stand. No march, no mesh.
+- **Hidden faces**: a slope that leans away from the eye is lifted to where it can just be seen (`lean`, `seen`). Without it such faces mirror the horizon as flat grey plates.
+- **Glitter**: the usual spread of facets, broken into flashes: each patch of about a pixel (`dice` of its place) has its own moment, on average as bright as the sheen was.
+- **Clouds in the water**: the clouds' own picture (`uClouds`) looked up where the mirrored ray leaves the view; nothing past its edge, nothing close under the eye.
+- **Foam**: `bare` is how much must have broken before foam shows (lower is more foam): a breeze, a gale. Farther off the 910 m square's own foam gives the specks, then only the average. Close to, `net` makes it a lace. A gale adds threads down the wind.
+- **Cost**: 8 to 8.5 texture reads a pixel close to (it was 8), 4 to 7 from a height, and about 3 more looks along slanting patches. `uFine` (1 to 0, from `world.spare`) gives away the second look, the slant and the lace.
+- Clouds dim 72% of the water's own sunlight, so their shadows show. A sun below about 17 degrees hardly gets into the water (`dusk` in `ocean()`): its red light in green water made the near sea olive.
 
 ## Seeing the sea and the land without a browser (round 11)
 
@@ -224,6 +230,8 @@ Edges (rock to grass, sand to grass, the rim of a wood) are moved by the same pa
 the clouds' only from above them: a hillside takes 7 or 8 reads a pixel where it took 9 or 10, a gorge wall 12 as before.
 
 The waterline is moved in and out by about eight metres along any gentle shore (`lean`), so the straight edges of the grid do not show.
+
+(Round 15: the water's side of the shore is `src/shore.js`: `SEA_BED`, pale sand with weed and coral heads and the moving net of light on it, two reads and only on shallows near enough to see; and `SURF`.)
 
 Surf: a white edge that breathes, and breakers that rise in about four metres of water and roll in, one every eleven seconds, each its own length along the shore. `src/crags.js`
 puts fallen rocks at the foot of every sheer shore: one mesh an island (at most 3,450 triangles), one draw call, within 4 km of its square, not on "Smoothest".
@@ -327,11 +335,7 @@ only changes the light on the meshes instead of building them again.
   darkening" setting (`game.rig.feel`), down to under half.
 - Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three
   draw calls and 1,572 triangles at most. Its sea takes six texture reads a pixel where the calm sea takes seven.
-- **Its sea** is `galeSea()` in `src/shaders.js`, used only when a preset's `sea` has a second number above 0; every other sky keeps
-  the old sea to the last digit. Three trains of swell (290, 181 and 127 m) are worked out, not looked up, each with its own sets
-  and bends; the chop is the wave texture at three unrelated scales and angles. All wave numbers are whole numbers of waves in 65,536 m,
-  so nothing jumps at the world's seam: keep them whole. What is smaller than a pixel turns into roughness or an average tone. Foam is
-  on crests higher than `BREAK_AT` (lower is more foam; now 3.6% of the surface) and `FOAM_MEAN` is its tone far off: change both together.
+- **Its sea** is the same `ocean()` with a gale's numbers (see "The sea"), when a preset's `sea` has a second number above 0.
 - The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too. Under 0 it is the other way round: a heap is filled in at its foot (noon, -0.45), so it sits on one flat base.
 - A free flight starts in open air: no tower stands within 2.7 km of its first 6 km (check it if the towers' noise is changed).
 
