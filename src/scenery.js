@@ -34,7 +34,7 @@ import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
-import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
+import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
 import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL, WEAR_STRIPS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
@@ -1242,7 +1242,8 @@ export function install() {
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
-    if (d < 11000) makeSome(game.started ? 2 : 4);
+    if (d < 11000 || !game.started && !jobs.length) makeSome(game.started ? 2 : 4);      // (behind the title from wherever it hangs, once the skies are done: else it was all made as one first flew home)
+    if (d >= 6000 && !game.started && close.ready && !close.yard.length && !jobs.length) { loadGround(); photoIn(world.renderer); }      // (its photographs too, last of all: sent in flight they were a long frame each)
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
 const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started; h.spare = world.spare ?? 0;
