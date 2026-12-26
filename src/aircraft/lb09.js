@@ -130,7 +130,8 @@ export function* steps({ far = false } = {}) {
     // two rails a side, close in, their pylons short
     for (const x of RAILS) { const z = 0.52 * (LE(x) + TE(x)); skin.push(...hanger({ x: s * x, z0: z - 0.78, z1: z + 0.72, y: railY(x), low: zz => wingLow(zz, x) })); }
     for (const x of [1.55, 2.02]) skin.push(K.fairing({ x: s * x, z0: TE(x) - 1.0, z1: TE(x) - 0.47, rx: 0.035, ry: 0.045, skinY: wingLow, up: -1, uv: F.uvBottom, n: 6, rows: 6 }));      // the flap's two jacks
-    lights.push(F.bodyStrip(BODY, s, -3.4, -3.1, 0.825, 0.875));
+    // (abreast of the seat, clear of the number on the nose)
+    lights.push(F.bodyStrip(BODY, s, -1.78, -1.46, 0.8, 0.85));
   }
 
   // the upright fin
