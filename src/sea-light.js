@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { game } from './game.js';
 import { HAZE_H, LOW, LOW_H } from './air.js';
+import { wantFoam } from './foam.js';
 
 const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
 const V = () => ({ value: new THREE.Vector3() });
@@ -18,6 +19,7 @@ export function seaUniforms() {
   return {
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
     uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
+    uFoam: wantFoam(),                                            // the picture of foam (foam.js)
     uShade: { value: new THREE.Vector2() },                       // from a place on the sea to the cloud that shades it, on the map of clouds
     uStand: { value: t }, uStandK: { value: 0 },                  // the skyline, and whether anything stands in it at all
   };
@@ -45,6 +47,7 @@ export class SeaLight {
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     u.uFoamA.value.copy(A).multiplyScalar(1.5); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
+    { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
     const y = Math.max(eye.y, 0);
     k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)

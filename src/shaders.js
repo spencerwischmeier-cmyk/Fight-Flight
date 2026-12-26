@@ -1,5 +1,6 @@
 // GLSL for the sky, sea, clouds and the final image.
 import { AIR_GLSL } from './air.js';
+import { FOAM_GLSL } from './foam.js';
 import { MOMENT_SEA, MOMENT_CLOUD } from './moment.js';      // (fires and lightning, on the sea and in the clouds)
 
 export const COMMON = /* glsl */`
@@ -427,7 +428,7 @@ out vec4 fragColor;
 uniform vec3 uSunE;            // sunlight at the camera's height
 uniform vec3 uSunEHigh;        // sunlight far above, for the cirrus
 uniform vec3 uAmbSky, uAmbZenith;
-uniform sampler2D uWave, uNoise, uClouds, uWeather;
+uniform sampler2D uWave, uNoise, uClouds, uWeather, uFoam;
 uniform float uTime, uPixelAngle, uSunDisc;
 // what a sky preset changes besides the light itself (sky.js); the values for 'dusk' are the ones this was tuned at
 uniform vec3 uWater;           // the colour that comes back up out of the sea
@@ -449,7 +450,7 @@ uniform vec3 uFront;           // the gale: z how much of one this is, 0 to 1, a
 const float INV_SEA = 1.0 / 65536.0;
 uniform float uHazeB;           // haze at sea level, per metre (4.6e-5; more where it snows, World.setMurk)
 uniform vec4 uMurk;            // falling snow round the camera: its colour, and how much light a metre of it takes (0: none)
-` + AIR_GLSL + MOMENT_SEA + /* glsl */`
+` + AIR_GLSL + MOMENT_SEA + FOAM_GLSL + /* glsl */`
 
 vec3 northern(vec3 d, float lod) {
   return textureLod(uNorth, vec2(atan(d.x, -d.z) * 0.15915494, sqrt(asin(clamp(d.y, 0.0, 1.0)) * 0.63661977)), lod).rgb * uNorthK;
@@ -529,7 +530,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   float swell = wc.z - 0.5, bare = mix(0.73 - 0.24 * wind, 0.33 - 0.06 * wind, g) - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
-  float foam = 0.0, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell);
+  float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
     // (and near by the wind's waves themselves, by one look more), which is what makes a crest cover the trough behind it as one flies over
@@ -558,10 +559,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
       float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(far + 2.93, 0.0)).g;
       foam = max(foam, g * 0.55 * smoothstep(0.53, 0.72, thread + 0.35 * (wb.a - 0.15) + 0.45 * bits + 0.25 * wf.a - 0.03));
     }
-    if (foam > 0.01 && lod.x < 3.5 && uFine > 0.2) {            // close to it is a lace of bubbles: threads round holes, closing up where it is fresh (looked up only where there is foam)
-      vec2 net = textureLod(uNoise, turned(Q + 1.6 * (wf.xy - 0.5), vec2(5011.0, 2213.0)), max(far + 4.39, 0.0)).bg;
-      float thread = 1.0 - smoothstep(0.02, 0.34, net.x + 0.35 * (net.y - 0.5)), near = 1.0 - smoothstep(1.2, 3.5, lod.x);
-      foam = mix(foam, smoothstep(0.50, 1.0, 1.15 * min(foam, 1.0) + 0.42 * thread + 0.5 * bits) * (0.55 + 0.45 * max(thread, foam)), near);
+    if (foam > 0.01 && lod.x < 5.0 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
+      vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.4, 0.0)); float near = 1.0 - smoothstep(2.0, 5.0, lod.x);
+      heap = 0.5 + near * (net.g - 0.5 + 1.1 * dot(slopeAlong(net.ba - 0.5, vec2(0.94418, 0.32944)), uSunDir.xz));
+      foam = mix(foam, foamCover(1.05 * foam, 0.8 * net.r + 0.2 * net.g + 0.2 * bits, 1.0) * (0.45 + 0.5 * min(foam, 1.0)), near);
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
@@ -646,7 +647,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 col = mix(body, skyR, Fs) + spec;
 
   // foam, lit as any white thing, thinner where it is old
-  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.78 + 0.15 * g + 0.6 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
+  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 + 0.15 * g + 0.76 * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
   if (g > 0.0) col = mix(col * (1.0 - 0.22 * gust), uFoamA * 0.40, 0.32 * squall) + uFoamA * (0.35 * splash);
 
