@@ -558,7 +558,14 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
 // `inner: false` leaves the inner petals out (a plain pipe, for eyelids). The game draws the last metre in toward the
 // middle at low thrust, inner petals and all (withPetals in src/jet.js), so they open as the afterburner lights.
 // Gives { shell: [...] (bare metal; first the ring, then `petals` outer petals), bore, disc, dark: [...] }.
-export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false }) {
+// A petal's light is the cone's own, right out to its turned-down edges (round 17): each edge had a light of its own, a line thinner than a dot of the
+// picture that broke up into dashes. The gap itself is in the pipes' paint, which grows soft with distance.
+export function rounded(g, rows, x, y) {
+  const P = g.attributes.position, N = g.attributes.normal, C = P.count / rows;
+  for (let r = 0; r < rows; r++) { const nz = N.getZ(r * C + (C >> 1)), k = Math.sqrt(Math.max(0, 1 - nz * nz)); for (let c = 0; c < C; c++) { const i = r * C + c, dx = P.getX(i) - x, dy = P.getY(i) - y, l = Math.hypot(dx, dy) || 1; N.setXYZ(i, dx / l * k, dy / l * k, nz); } }
+  return g;
+}
+export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false, collar = 0.04 }) {
   const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : n < 20 ? 28 : 36; if (!far) n = finer(n, 20, 1.7);
   const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
   const ring = (z, rad, m = n, turn = 0) => arc(z, rad, turn, turn + 2 * Math.PI, m);
@@ -568,13 +575,14 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
     const disc = new THREE.CircleGeometry(r1, n); disc.translate(x, y, start + 0.3 * L);
     return { shell: [surface([ring(start, r0), ring(exit, r1)], uvRing, null, C0)], bore: surface([ring(exit, r1 - 0.03), ring(start + 0.3 * L, r1)], uvBore, null, C0, true), disc, dark: [] };
   }
-  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.12), ring(tail - 0.03, r0 - 0.045), ring(tail + 0.012, r0 - 0.045), ring(tail + 0.02, r0)];
+  // (round 17: where it leaves the body a sloped collar, not a groove: a step of four centimetres with a dark floor was a black dashed line all round it from the chase camera)
+  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.12), ring(tail - 0.03, r0 + collar - 0.002), ring(tail + 0.004, r0 + collar), ring(tail + 0.05, r0 + 0.002)];
   const shell = [surface([...head, ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.06), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
   const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022, links = [];
   for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short
     const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.012;
     const plate = (z, r) => { if (GRADE.plain) return arc(z, r + lift, a0, a1, 2); const row = arc(z, r + lift, a0, a1, 4), foot = arc(z, r + lift - 0.02, a0, a1, 1); return [foot[0], ...row, foot[1]]; };      // (its two edges are turned down)
-    shell.push(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.03 : 0), rs[j])), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0));
+    shell.push(rounded(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.03 : 0), rs[j])), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0), zs.length, x, y));
     // its hinge: a bracket across the joint, and the link that pulls it, lying forward along the ring
     if (GRADE.plain) continue;
     const am = (a0 + a1) / 2, on = (z, r) => [x + Math.cos(am) * r, y + Math.sin(am) * r, z], wide = r0 * Math.PI / petals;
