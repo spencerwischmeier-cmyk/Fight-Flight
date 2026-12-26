@@ -59,11 +59,11 @@ export class SeaLight {
   gather() {
     const G = game.scenery; if (!G?.heightAt || !G.islands?.length) return false;
     this.queue ??= { list: [], i: 0, row: 0 };
-    const q = this.queue; let looks = 0;
+    const q = this.queue, most = game.params?.has?.('still') ? 1e9 : 1000; let looks = 0;          // (staged pictures have no title to hide behind: all at once)
     while (q.i < G.islands.length) {
       const s = G.islands[q.i], reach = Math.min(s.radius, (s.land ?? s.radius) + 300), big = reach > 2600 ? 256 : 90, n = Math.ceil(2 * reach / big), step = big / 4;
       for (; q.row < n; q.row++) {
-        if (looks > 1000) return false;
+        if (looks > most) return false;
         for (let c = 0; c < n; c++) {
           let top = 0, sum = 0;
           for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const h = G.heightAt(s.x - reach + (c * 4 + a + 0.5) * step, s.z - reach + (q.row * 4 + b + 0.5) * step); if (h > top) top = h; if (h > 1) sum++; }
