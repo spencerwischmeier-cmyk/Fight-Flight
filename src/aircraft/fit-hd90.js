@@ -7,7 +7,7 @@
 export default {
   // tall legs, for the trunk hangs low: twin nose wheels ahead of the ramp, mains out of the trunk's floor either side of the bay
   gear: { sit: 2.12, seg: 26, nose: { z: -5.5, r: 0.26, w: 0.16, wheels: 2 }, main: { x: 1.5, z: 3.7, r: 0.37, w: 0.24, tube: 0.085 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 180, 0, 88] } },
+    fold: { nose: [0.26, 180, 0, 98], main: [0.4, 180, 0, 88] } },
   // the newest of them all: one sheet of glass, hardly any coaming under the two low panes, a side stick
   cockpit: { age: 'glass', tint: [0.052, 0.05, 0.05], pz: 0.76, over: 0.02, lip: 14, sill: 0.09, stick: 'side', oneScreen: true,
     screens: { radar: [-0.28, -0.1, 0.02, 0.19], attitude: [-0.1, 0.1, 0.02, 0.19], status: [0.1, 0.28, 0.02, 0.19] },
