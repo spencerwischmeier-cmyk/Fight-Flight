@@ -1409,7 +1409,9 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const trees = towns.length ? new Trees({ scene: jet.scene, shared, pics: around?.uPics, homes: towns.map(t => ({ isl: t.isl, lie: pictures.of.get(t.isl.name)?.u, uTown: countryOf(t.isl).uTown.value, roads: countryOf(t.isl),
     shade: () => items.find(it => it.isl === t.isl).shade, fine: !!t.isl.worn, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
     .concat(cleft ? [{ isl: cleft.isl, lie: pictures.of.get(cleft.isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : [])
-    .concat(islands.filter(s => s.name === 'Kiln Head' && s.worn).map(isl => ({ isl, lie: pictures.of.get(isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => items.find(it => it.isl === isl).shade, field: null, fine: true }))) }) : null;
+    .concat(islands.filter(s => s.name === 'Kiln Head' && s.worn).map(isl => ({ isl, lie: pictures.of.get(isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => items.find(it => it.isl === isl).shade, field: null, fine: true })))
+    // (and the thorn on the atoll: it has no picture of its slopes, so level ones are lent it)
+    .concat(islands.filter(s => s.kind === 'atoll' && s.name === 'Lantern Atoll').map(isl => { const lie = pictures.uniforms(isl); return { isl, lie, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), reef: new THREE.Vector4(21815 - isl.x, 31320 - isl.z, 19530 - isl.x, 30940 - isl.z), shade: () => items.find(it => it.isl === isl).shade, field: null, fine: true }; })) }) : null;
 
   if (trees && around) trees.wanting = () => around.tasks.shift()?.();      // (somebody has flown to a wood before its trees were painted: a little a frame)
 

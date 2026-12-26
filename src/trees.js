@@ -32,7 +32,8 @@ uniform vec4 uMid;               // the middle of the two wide rings, likewise
 uniform vec2 uMid2;              // and of the close one
 uniform vec4 uRoads[${SEGS}];         // (as the land's shader has them)
 uniform float uRoadK[${SEGS}];
-uniform vec4 uField;             // the airfield, as the land's shader has it
+uniform vec4 uField;             // the airfield, as the land's shader has it (and on a reef the two places where people live: nothing stands within 85 metres of them)
+uniform float uReef;             // 1 on an atoll, whose highest ground is ten metres: thorn and trees the wind has bent, in thickets behind the beach
 uniform float uStood;            // 1 when the trees round it are drawn by around.js
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
@@ -67,7 +68,7 @@ void main() {
   vec4 g = ground(p);
   // (the close ring comes up out of the ground as one comes down to it, not all at once)
   if (low) size *= 1.0 - smoothstep(85.0, 125.0, cameraPosition.y - g.r);
-  if (size < 0.03 || g.r < (low ? 0.9 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
+  if (size < 0.03 || g.r < (low ? 0.9 : uReef > 0.5 ? 2.7 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
   vec4 worn = textureLod(uWorn, p * uWornAt + 0.5, 0.0); vec2 lie = (worn.rg - 0.50196) * 2.008; lie *= abs(lie) * 6.0;
   float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = worn.b < 0.215 ? -0.62 * smoothstep(0.62, 0.05, 10.0 * abs(worn.b - 0.1)) : (worn.b - 0.50196) * 2.0;      // (WORN_LEAN in land-worn.js)
   float bed = abs(worn.b - 0.1); if (bed < 0.009 && g.r > 4.0) return;      // (a burn runs here: LAND_FRAG, burn; and stones lie along it)
@@ -97,6 +98,7 @@ void main() {
   // outside the woods a few stand alone on the open hillsides and along the hedges
   // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
   float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24);
+  if (uReef > 0.5) { if (min(length(p - uField.xy), length(p - uField.zw)) < 85.0) return; alone = 0.85 * smoothstep(0.50, 0.57, textureLod(uNoise, w / 230.0 + 0.2, 0.0).r + 0.06 * (g.r - 4.5)); }
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
   bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
@@ -106,6 +108,7 @@ void main() {
   // (which picture: 0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir, 5 bent by the wind, 6 reeds and rough grass, 7 bramble; "top": the one over it, a boulder, a sheep, a log)
   float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.7 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.8 ? 2.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 2.0;
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
+  if (uReef > 0.5 && !low) { kind = own2 < 0.46 ? 5.0 : own2 < 0.82 ? 3.0 : 7.0; tall = (kind == 5.0 ? 3.6 + 3.4 * own : 1.5 + 1.4 * own) * size; }
   if (hedge) { kind = own2 < 0.55 ? 3.0 : own2 < 0.86 || low ? 7.0 : 2.0; tall = (kind == 2.0 ? 5.0 + 3.0 * own : (low ? 1.7 : 2.3) + 1.1 * own) * size; broad = low ? 2.3 : 2.9; }
   else if (graze > 0.5 && !low) { kind = 6.0; top = 1.0; tall = 1.75 * size; broad = 1.15; tint = vec3(0.185, 0.170, 0.142); sheep = true; }
   else if (low) {
@@ -205,7 +208,7 @@ export class Trees {
     this.count = wide.length; this.all = cells.length; g.instanceCount = this.count;      // (the close ring at the end of the list: drawn only from low down)
     this.u = { ...shared, uGround: { value: null }, uGrid: { value: new THREE.Vector4() }, uIsle: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() }, uMid2: { value: new THREE.Vector2() },
       uRoads: { value: Array.from({ length: SEGS }, () => new THREE.Vector4()) }, uRoadK: { value: new Array(SEGS).fill(1) },
-      uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() }, uStood: { value: 0 }, uWorn: { value: null }, uWornAt: { value: 1 }, uPics: pics ?? { value: null } };
+      uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() }, uStood: { value: 0 }, uReef: { value: 0 }, uWorn: { value: null }, uWornAt: { value: 1 }, uPics: pics ?? { value: null } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.mesh.name = 'trees'; this.mesh.frustumCulled = false; this.mesh.visible = false;
@@ -248,6 +251,6 @@ export class Trees {
   _wear(h) {
     if (!h?.tex) return;
     this.now = h; this.u.uGround.value = h.tex; this.u.uIsle.value.set(h.isl.x, h.isl.z); this.u.uTown.value.copy(h.uTown); if (h.roads) { this.u.uRoads.value = h.roads.uRoads.value; this.u.uRoadK.value = h.roads.uRoadK.value; } this.lie = h.lie;
-    this.u.uGrid.value.set(h.isl.radius, h.isl.cell, h.isl.n + 1, h.field ? 1 : 0); if (h.field) this.u.uField.value.copy(h.field);
+    this.u.uGrid.value.set(h.isl.radius, h.isl.cell, h.isl.n + 1, h.field ? 1 : 0); if (h.field) this.u.uField.value.copy(h.field); this.u.uReef.value = h.reef ? 1 : 0; if (h.reef) this.u.uField.value.copy(h.reef);
   }
 }
