@@ -84,6 +84,8 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
   allows, and **the second round leaves nothing more behind than the first** (shapes -0.5 MB, pictures 0, script +2). Not in it: what the browser itself keeps (shaders, the pictures as it decodes them).
 - **The hangar's first frame**: its hall's shaders were all built in it, some twice (every shader is built for a count of lamps, and the hall's look round itself, `_look`, has none). They are ordered behind the title (`_order` in `hangar-room.js`): 185 ms of script here in that
   frame, now 75. What is left are 13 MB of pictures, sent again at every visit because they are given back on leaving.
+- **What the title still brings after it has settled**: some 14 s in, five shaders with what is built late there (`order` takes them, a few a frame). Every picture the title has under one sky, seven minutes of it: nothing over 12 ms after the first minute, no memory. Whoever presses Fly before that
+  meets those five in his first frame.
 
 ## Round 17: the first seconds, and what is made in flight
 

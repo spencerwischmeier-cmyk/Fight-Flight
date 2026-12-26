@@ -221,12 +221,12 @@ export class HangarRoom {
       this.has = { light, sheet: small, grain, lit, marks: null };
       const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
       await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await rest(); this._build(); this.has.things = null; this.ok = true;
-      for (const m of [...this.group.children]) { await rest(); if (this.up || game.started) break; this._order(m); }
+      for (const m of this.group.children.filter(o => o !== this.chocks)) { await rest(); if (this.up || game.started) break; this._order(m); }
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
   }
   // Its seven shaders are ordered behind the title, one at a time, and the browser builds them beside the game (`order` in main.js says how): all of them in the frame the hangar first opened made it a long one.
-  // (Twice: for the hall as it is seen, and for its own look round, _look, where none of the scene's lamps burn: every shader is built for a count of lamps)
+  // (The chocks wear what the other things wear, and have no shape yet. Twice: for the hall as it is seen, and for its own look round, _look, where none of the scene's lamps burn: every shader is built for a count of lamps)
   _order(mesh) {
     const r = this.jet.renderer, to = game.world?.hdr; if (!r?.compile || !to || !game.camera) return; const was = r.getRenderTarget();
     try { r.setRenderTarget(to); r.compile(mesh, game.camera, this.jet.scene); if (!/mirror|dust/.test(mesh.name)) r.compile(mesh, game.camera); } catch (e) { console.warn('the hall ahead', e); } finally { r.setRenderTarget(was); }
