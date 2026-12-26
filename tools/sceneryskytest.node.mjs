@@ -64,8 +64,9 @@ check(cpuNow() - t < 20, `a sky already seen comes back in ${(cpuNow() - t).toFi
   const fs = await import('fs');
   const worldJs = fs.readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
   const names = [...BACKGROUND_FRAG.matchAll(/^uniform\s+\w+\s+([^;]+);/gm)].flatMap(m => m[1].split(',').map(n => n.trim()));
-  const { MOMENT } = await import('../src/moment.js');      // (LIGHT's own, handed over whole: `...MOMENT`)
-  const missing = names.filter(n => !new RegExp(`\\b${n}: \\{ value`).test(worldJs) && !(n in MOMENT && /\.\.\.this\.shared, \.\.\.MOMENT/.test(worldJs)));
+  const { MOMENT } = await import('../src/moment.js');      // (LIGHT's own, handed over whole: `...MOMENT`; and the sea's: `...seaUniforms()`)
+  const SEA = (await import('../src/sea-light.js')).seaUniforms();
+  const missing = names.filter(n => !new RegExp(`\\b${n}: \\{ value`).test(worldJs) && !(n in MOMENT && /\.\.\.this\.shared, \.\.\.MOMENT/.test(worldJs)) && !(n in SEA && /\.\.\.seaUniforms\(\)/.test(worldJs)));
   check(names.length >= 20 && missing.length === 0, `world.js gives the sea-and-sky shader all ${names.length} of its settings${missing.length ? ' except ' + missing.join(', ') : ''}`);
   const looks = ['disc', 'discSize', 'stars', 'veil', 'veilK', 'veilTint', 'water', 'glint', 'cloudSun', 'cloudAmb'].filter(k => !worldJs.includes('look.' + k));
   check(looks.length === 0, `world.js uses every part of a preset meant for it${looks.length ? ' except ' + looks.join(', ') : ''}`);

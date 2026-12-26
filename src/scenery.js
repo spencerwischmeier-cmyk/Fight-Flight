@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { leanMap } from './textures.js';
-import { SEA_BED, SURF } from './shore.js';          // (the water's side of a shore)
+import { SEA_BED, SEA_VEIL, SURF } from './shore.js';          // (the water's side of a shore)
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
 import { skyFade } from './sky-fade.js';
@@ -717,7 +717,7 @@ ${GROUND_LIGHT}
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
   float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
-  float alpha = h >= 0.0 ? 1.0 : exp(-depth / 6.0) * 0.90 * (1.0 - graze) * (1.0 - smoothstep(4.0, -float(${SEEN_DEPTH}), depth));
+${SEA_VEIL}
 #ifdef CLOSE
   alpha *= net;
 #endif

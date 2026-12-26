@@ -104,6 +104,7 @@ const gradeU = sky => { const g = gradeFor(sky), v = value => ({ value }); retur
 const views = JSON.parse(process.argv[2] ?? '[]');
 texFile.set('uShape', f3); texFile.set('uDetail', f1);
 { const wv = world.bgPass.u.uWave.value.image, nz = world.noise.image; texFile.set('uWave', save('wave', wv.width, wv.height, wv.data, wv.data instanceof Uint8Array ? 0 : 1, 2)); texFile.set('uNoise', save('noise', nz.width, nz.height, nz.data, 0, 2)); }
+texFile.set('uStand', save('stand', 1, 1, new Uint8Array(4), 0, 0));      // (no land in these pictures: nothing stands in the sea)
 for (const v of views) {
   const name = v.sky ?? 'noon', p = { ...presets[name], ...v.look, cloud: { ...presets[name].cloud, ...v.cloud } };
   atmo.use(v.look ? name + JSON.stringify(v.look) : name, p); world.applyAtmosphere(p);

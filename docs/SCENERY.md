@@ -213,10 +213,11 @@ Dusk starts so low that it has less than a degree to go before it would be night
   it is (`cloudShare` gives metres of clear air as a number below 0). With even strides the 80 ran out in the middle of a near bank, which looked cut off.
 - **The sea**: see "The sea" below.
 
-## The sea (round 15: made anew)
+## The sea (round 15: made anew; round 16: cheaper, and it takes what stands in it)
 
 `src/ocean-waves.js` makes the shape of it (one 512 x 512 square, 1.4 MB with its smaller copies, about 0.16 s of processor time at the start), `ocean()` in `src/shaders.js` lays it out and lights it,
-`src/shore.js` is the shallows and the surf. `node tools/oceantest.node.mjs` holds the square against the numbers in the shader.
+`src/shore.js` is the shallows and the surf, `src/sea-light.js` works out once a frame what is the same at every point (colours of water and foam, haze on the way down, where shadows fall) and the skyline.
+`node tools/oceantest.node.mjs` holds the square against the numbers in the shader. **A colour of the sea is changed in `sea-light.js` (`water`), not in the shader.**
 
 - **The square**: some thousands of small waves added up by a Fourier transform, as much slope in every octave, most of them down the wind; then the water is drawn together at the crests, which makes
   them sharp and the troughs flat. Where it would fold over, foam is born, left behind up the wind, torn and drawn into lace. r, g slope, b height, a foam (its root). The wind is the square's +x.
@@ -226,11 +227,19 @@ Dusk starts so low that it has less than a degree to go before it would be night
 - **No seam**: what a size of wave loses to distance goes into the roughness `var`. `kept` is the share of its slope left in the smaller copies (measured by the test).
 - **Relief**: each size's height shifts the look at the next smaller one towards the eye (`up`), and close to the 141 m waves are looked up once more where they really stand. No march, no mesh.
 - **Hidden faces**: a slope that leans away from the eye is lifted to where it can just be seen (`lean`, `seen`). Without it such faces mirror the horizon as flat grey plates.
-- **Glitter**: the usual spread of facets, broken into flashes: each patch of about a pixel (`dice` of its place) has its own moment, on average as bright as the sheen was.
+- **Glitter**: how far a point's slope is from the one that mirrors the sun (`miss`); beyond three spreads nothing more is worked out. Broken into flashes: each patch a little over a pixel (`dice` of its place) has its own moment, on
+  average as bright as the sheen was. (Patches of under a pixel flickered a third more at 250 m/s.)
+- **What stands in it**: `SeaLight.stand` keeps 512 directions round the camera (`uStand`, 512 x 1, half floats, 4 KB sent every sixth frame, 0.03 ms a frame): height and distance of the nearest land that way and of the tallest, ships and the carrier
+  too. From those the shader knows how steeply it stands over any bit of water: the mirrored sky turns dark there, and the sun's road stops where the island is higher than the sun. The land is a list of 3,750 blocks made in slices behind the title (`gather`).
+- **Groups**: the 141 m waves are two sheets that take turns along the lanes of wind (`turn`), which drift at half the waves' speed: crests rise, run and die. Both are looked up only where one gives way to the other. Ripples are pushed to and fro by the waves they ride on.
+- **A storm**: bands of rain (`squall`, where the lane noise runs through its zero) beat the ripples flat and hang grey over the water, with a dark gust along the edge; within 40 m or so splashes, within a few metres rings.
 - **Clouds in the water**: the clouds' own picture (`uClouds`) looked up where the mirrored ray leaves the view; nothing past its edge, nothing close under the eye.
 - **Foam**: `bare` is how much must have broken before foam shows (lower is more foam): a breeze, a gale. Farther off the 910 m square's own foam gives the specks, then only the average. Close to, `net` makes it a lace. A gale adds threads down the wind.
-- **Cost**: 8 to 8.5 texture reads a pixel close to (it was 8), 4 to 7 from a height, and about 3 more looks along slanting patches. `uFine` (1 to 0, from `world.spare`) gives away the second look, the slant and the lace.
-- Clouds dim 72% of the water's own sunlight, so their shadows show. A sun below about 17 degrees hardly gets into the water (`dusk` in `ocean()`): its red light in green water made the near sea olive.
+- **Cost** (`tools/pixelcost.mjs`, sums and looks a point of the picture, sky and sea): fight 1,077 / 7.6 before round 16, now 759 / 7.7; low over the sea 1,048 / 8.2, now 809 / 8.4; storm 1,107 / 6.8, now 860 / 7.3 (counted with land in reach, so with the skyline read; the tool by itself stops before the skyline is made and says 35 sums and one look less). About 3 more looks along slanting patches. `uFine` (1 to 0, from `world.spare`) gives away the second look, the slant and the lace.
+- Clouds dim 72% of the water's own sunlight, so their shadows show: one look at the clouds' map, 350 m over their foot, as wide as the cloud (`w.r` from 0.05 to 0.55) and darker under a tall one (`w.g`). A sun below about 17 degrees hardly gets into the water (`dusk` in `sea-light.js`): its red light in green water made the near sea olive.
+- **Foam's light** is `foamSun` (`sea-light.js`), for whitecaps and wakes alike: a low sun's share is taken two thirds of the way to white.
+- **Shallows** (`shore.js`): the bed is seen to 12 m (`SEEN_DEPTH` in `island-shape.js`), its edge drawn by noise (`SEA_VEIL`), not by the grid. Rocks and stacks fall away steeply below 9 m so that no flat floor is drawn.
+- **In motion**: `node tools/seamotion.mjs noon 600 -8 40` draws six frames a thirtieth of a second apart at 250 m/s and says, by distance, how much each bit of water flickers beyond its own movement.
 
 ## Seeing the sea and the land without a browser (round 11)
 

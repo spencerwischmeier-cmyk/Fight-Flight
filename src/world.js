@@ -3,6 +3,7 @@ import { lendTables } from './textures.js';
 import * as THREE from 'three';
 import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
 import { MOMENT } from './moment.js';
+import { SeaLight, seaUniforms } from './sea-light.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
@@ -107,7 +108,7 @@ export class World {
     this.still = 0; this.seen = 0;                         // how much the view holds still, 0 to 1, and how many frames the clouds' picture has in it (_still)
     this.old = null;                                       // the clouds of the last frame at another size (see _cloudTargets)
     this.bgPass = new Pass(BACKGROUND_FRAG, {
-      ...this.shared, ...MOMENT,
+      ...this.shared, ...MOMENT, ...seaUniforms(),
       uSunE: { value: new THREE.Vector3() }, uSunEHigh: { value: new THREE.Vector3() },
       uAmbSky: { value: new THREE.Vector3() }, uAmbZenith: { value: new THREE.Vector3() },
       uWave: { value: waves }, uNoise: { value: noise }, uClouds: { value: null }, uWeather: { value: this.weather.texture }, uDrift: this.field.uDrift,
@@ -119,6 +120,7 @@ export class World {
       uSoft: { value: 0 }, uFine: { value: 1 }, uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
     });
     this.haze = this.cloudPass.u.uHazeB = this.bgPass.u.uHazeB; this.air = this.haze.value; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
+    this.seaLight = new SeaLight(this);                    // what the sea's shader is told once a frame, and what stands in it (sea-light.js)
     this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
@@ -444,6 +446,7 @@ export class World {
       const t = this.glows[i], v = this.cloudPass.u[i ? 'uTownB' : 'uTownA'].value, c = this.shared.uCamPos.value;
       v.x = t[0] - 65536 * Math.round((t[0] - c.x) / 65536); v.y = t[1] - 65536 * Math.round((t[1] - c.z) / 65536);
     }
+    this.seaLight.update();
     this.cloudPass.u.uFrame.value = frame % 64;
 
     const next = 1 - this.accIdx;

@@ -54,6 +54,7 @@ template <class T, int n = N_<T>::n> I T gsmoothstep(float a, float b, T x) { T 
 template <class T, int n = N_<T>::n> I T gsmoothstep(T a, T b, T x) { T o; for (int i = 0; i < n; i++) o[i] = gsmoothstep((float)a[i], (float)b[i], (float)x[i]); return o; }
 template <class T, int n = N_<T>::n> I float dot(T a, T b) { float s = 0; for (int i = 0; i < n; i++) s += a[i] * b[i]; return s; }
 template <class T, int n = N_<T>::n> I float length(T a) { return __builtin_sqrtf(dot(a, a)); }
+I float inversesqrt(float a) { return 1.f / __builtin_sqrtf(a); }
 template <class T, int n = N_<T>::n> I T normalize(T a) { return a / length(a); }
 I vec3 cross(vec3 a, vec3 b) { return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 template <class T, int n = N_<T>::n> I T reflect(T i, T m) { return i - 2.f * dot(m, i) * m; }

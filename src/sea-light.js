@@ -1,0 +1,132 @@
+// What the sea's shader (ocean() in shaders.js) need not work out again at every point of the picture, worked out once a frame here:
+// the colours of the water and of foam in this light, how the air thickens on the way down, where the clouds' shadows fall; and the
+// skyline: for 512 directions round the camera, what stands in the sea that way, how high and how far off. From that one small picture
+// (one read a point) the water before an island, a ship or the carrier takes its dark mirror image, and the sun's road stops
+// where an island hides the sun.
+import * as THREE from 'three';
+import { game } from './game.js';
+import { HAZE_H, LOW, LOW_H } from './air.js';
+
+const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
+const V = () => ({ value: new THREE.Vector3() });
+const layer = (H, y) => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+export function seaUniforms() {
+  const t = new THREE.DataTexture(new Uint16Array(BINS * 4), BINS, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
+  return {
+    uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
+    uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
+    uShade: { value: new THREE.Vector2() },                       // from a place on the sea to the cloud that shades it, on the map of clouds
+    uStand: { value: t }, uStandK: { value: 0 },                  // the skyline, and whether anything stands in it at all
+  };
+}
+
+// The sun's share of foam's light. Foam is seen by the light of the whole sky round the sun, not by the red disc alone: a low sun's is taken two thirds of the way to white, or every wake and whitecap at dusk is pink.
+export function foamSun(out, E, k, sunY) {
+  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, w = 0.65 * (1 - ss(0.05, 0.45, sunY));
+  return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + (0.9 * y - E.z) * w).multiplyScalar(k);
+}
+
+export class SeaLight {
+  constructor(world) {
+    this.world = world; this.cells = null; this.queue = null; this.round = 0; this.any = false;
+    this.next = new Float32Array(BINS * 4); this.first = new Float32Array(BINS).fill(1e6); this.first2 = new Float32Array(BINS).fill(1e6);
+    this.eye = new THREE.Vector3(); this.az = new THREE.Vector2(1, 0);
+  }
+
+  // Once a frame, after the camera and the sunlight are known.
+  update() {
+    const w = this.world, u = w.bgPass.u, s = w.shared, L = s.uSunDir.value, E = u.uSunE.value, A = u.uAmbSky.value, water = u.uWater.value, k = u.uSeaK.value, eye = s.uCamPos.value;
+    const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.min(1, u.uFront.value.z), up = Math.max(L.y, 0);
+    // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
+    // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
+    this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
+    u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
+    u.uFoamA.value.copy(A).multiplyScalar(1.5); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
+    const y = Math.max(eye.y, 0);
+    k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
+    const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
+    u.uShade.value.set(L.x * c - u.uDrift.value.x, L.z * c - u.uDrift.value.y);
+    u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
+    u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
+    this.stand(u, eye);
+  }
+
+  // What comes back up of `amount` of this light (pale: how much of it haze and cloud have made white), into `out`. Mixed with a grey of its own brightness, a little green in a gale
+  // (and less of it by a day whose water is grey-green already: overcast).
+  water(out, light, own, amount, pale, dusk, gale) {
+    const e = (0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z) * pale * amount, k = (1 - pale) * amount, day = 1 - dusk;
+    const r = (light.x * k + e) * own.x * (1 + 0.50 * dusk), g = (light.y * k + e) * own.y * (1 + 0.02 * dusk), b = (light.z * k + e) * own.z * (1 - 0.16 * dusk);
+    const keep = Math.min(0.84, 0.54 - 0.02 * dusk + 0.30 * gale + 0.26 * day * (1 - ss(1.3, 1.9, own.z / own.y))), grey = (0.2126 * r + 0.7152 * g + 0.0722 * b) * (1 - keep);
+    out.set(r * keep + grey * (1.0 + 0.04 * day), g * keep + grey * (1.05 + 0.03 * day + 0.10 * gale), b * keep + grey * (1.25 + 0.15 * day - 0.30 * gale));
+  }
+
+  // The land as a list of blocks (x, z, half its width, height), from the islands' own heights: 256 m wide, 90 where things are small. Made in slices
+  // behind the title, about a thousand looks at the ground a frame.
+  gather() {
+    const G = game.scenery; if (!G?.heightAt || !G.islands?.length) return false;
+    this.queue ??= { list: [], i: 0, row: 0 };
+    const q = this.queue, most = game.params?.has?.('still') ? 1e9 : 1000; let looks = 0;          // (staged pictures have no title to hide behind: all at once)
+    while (q.i < G.islands.length) {
+      const s = G.islands[q.i], reach = Math.min(s.radius, (s.land ?? s.radius) + 300), big = reach > 2600 ? 256 : 90, n = Math.ceil(2 * reach / big), step = big / 4;
+      for (; q.row < n; q.row++) {
+        if (looks > most) return false;
+        for (let c = 0; c < n; c++) {
+          let top = 0, sum = 0;
+          for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const h = G.heightAt(s.x - reach + (c * 4 + a + 0.5) * step, s.z - reach + (q.row * 4 + b + 0.5) * step); if (h > top) top = h; if (h > 1) sum++; }
+          looks += 16;
+          if (sum > 1 && top > 4) q.list.push(s.x - reach + (c + 0.5) * big, s.z - reach + (q.row + 0.5) * big, big * 0.5 * Math.sqrt(sum / 16), top * (0.75 + 0.25 * sum / 16));
+        }
+      }
+      q.i++; q.row = 0;
+    }
+    this.cells = new Float32Array(q.list); this.queue = null;
+    return true;
+  }
+
+  block(x, z, half, h) {
+    const e = this.eye; let dx = x - e.x, dz = z - e.z; dx -= W * Math.round(dx / W); dz -= W * Math.round(dz / W);
+    const d2 = dx * dx + dz * dz; if (d2 > 7000 * h * h || d2 > 9e8) return;          // (what stands less than seven tenths of a degree high is lost in the waves, and hides no sun)
+    const d = Math.sqrt(d2), mid = (0.5 + Math.atan2(dx * this.az.y - dz * this.az.x, dx * this.az.x + dz * this.az.y) / TAU) * BINS - 0.5, wide = Math.min(half / Math.max(d, half) * BINS / TAU, BINS / 4), N = this.next;
+    for (let i = Math.ceil(mid - wide - 0.5), to = Math.floor(mid + wide + 0.5); i <= to; i++) {
+      const j = i & (BINS - 1), o = j * 4, near = h / Math.max(d - 0.93 * this.first[j], 60);
+      if (d < this.first2[j]) this.first2[j] = d;
+      // (two things a direction: what stands highest against the sky, and what stands highest seen from the water close before the first land)
+      if (h * N[o + 3] > N[o + 2] * d) { N[o + 2] = h; N[o + 3] = d; }
+      if (near * Math.max(N[o + 1] - 0.93 * this.first[j], 60) > N[o]) { N[o] = h; N[o + 1] = d; }
+    }
+  }
+
+  // One part in six of the skyline a frame; all of it when the camera has been cut to another place, or the old place's islands would stand in the new one's water.
+  stand(u, eye) {
+    if (!this.cells && !this.gather()) return;
+    if (this.eye.distanceToSquared(eye) > 4e5) { this.round = 0; this.first.fill(1e6); for (let i = 0; i < ROUNDS * 2; i++) this.part(u, eye); } else this.part(u, eye);
+  }
+
+  part(u, eye) {
+    const c = this.cells, n = c.length / 4, N = this.next;
+    if (this.round === 0) {
+      this.eye.copy(eye); this.az.copy(this.world.shared.uSunAz.value); const f = this.first; this.first = this.first2; this.first2 = f.fill(1e6);
+      for (let i = 0; i < N.length; i += 4) { N[i] = N[i + 2] = 0; N[i + 1] = N[i + 3] = 3e4; }
+      // (ships and the carrier: a row of blocks along each)
+      const C = game.carrier; if (C?.on && C.pos) this.ship(C.pos.x, C.pos.z, C.heading ?? 0, 165, 24, 21);
+      const all = game.combat?.enemies; if (all) for (let i = 0; i < all.length; i++) { const e = all[i]; if (e.ship && !e.site && e.alive && e.pos) this.ship(e.pos.x, e.pos.z, e.heading ?? 0, 65, 11, 15); }
+    }
+    for (let i = Math.floor(n * this.round / ROUNDS), to = Math.floor(n * (this.round + 1) / ROUNDS); i < to; i++) this.block(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]);
+    if (++this.round < ROUNDS) return;
+    this.round = 0;
+    // (written out a little blurred to either side, as rough water blurs it, each height counting its own distance: a place with nothing on it lowers the height only)
+    const d = u.uStand.value.image.data, half = THREE.DataUtils.toHalfFloat; let any = 0;
+    for (let i = 0; i < BINS; i++) for (let k = 0; k < 4; k += 2) {
+      let h = 0, far = 0;
+      for (let b = -3; b <= 3; b++) { const o = ((i + b) & (BINS - 1)) * 4 + k, v = N[o] * (4 - Math.abs(b)); h += v; far += v * N[o + 1]; }
+      const o = i * 4 + k; d[o] = half(h / 16); d[o + 1] = half(h > 0 ? far / h : 3e4); if (h > 0) any = 1;
+    }
+    if (any || this.any) u.uStand.value.needsUpdate = true;
+    this.any = !!any; u.uStandK.value = any;
+  }
+
+  ship(x, z, heading, half, wide, h) { const s = Math.sin(heading) * half / 3, c = Math.cos(heading) * half / 3; for (let i = -3; i <= 3; i++) this.block(x + s * i, z + c * i, wide, h); }
+}
