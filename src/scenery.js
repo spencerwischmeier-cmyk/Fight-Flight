@@ -162,11 +162,11 @@ uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky;
 uniform float uTime, uFade, uBare, uAmbK, uSunK, uFill;
 varying vec3 vWorld, vNormal, vShade;
 ${MOMENT_PARS}${SNOW_LIGHT}
+#if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
+${TOWN_PAINT_PARS}#endif
 #ifdef STRUCT
 uniform float uLamps;        // how brightly windows glow under this sky
 varying vec4 vTint;
-#if !defined(CLOSE) && !defined(STONY)
-${TOWN_PAINT_PARS}#endif
 #ifdef CLOSE
 varying vec3 vField;
 uniform sampler2D uSteel, uWall, uPlate;      // photographs: corrugated sheet, cast concrete, riveted plating (art/, by way of base-yard.js)
@@ -239,11 +239,7 @@ void main() {
   // the grid of heights is coarse; noise carries the detail between its points
   // (looked up a little aslant, so a cliff face gets pattern down its height instead of vertical streaks)
   vec2 q = p + vWorld.y * vec2(0.83, 0.55);
-#if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
-  float big = 0.5, mid = 0.5, fine = 0.5; if (vHouse.w < 1.5) { big = texture2D(uNoise, p / 2900.0).r; mid = texture2D(uNoise, q / 330.0).r; fine = texture2D(uNoise, q / 41.0).g; }      // (a town's faces have dirt of their own: town-paint.js)
-#else
   float big = texture2D(uNoise, p / 2900.0).r, mid = texture2D(uNoise, q / 330.0).r, fine = texture2D(uNoise, q / 41.0).g;
-#endif
   vec3 Ng = normalize(vNormal);
 #ifndef STRUCT
 ${WORN_LEAN}#endif
