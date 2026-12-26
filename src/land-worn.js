@@ -128,14 +128,16 @@ vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {      // ax, ay:
 `;
 export const ROCK = /* glsl */`
     {
-      // (it is laid along one of four level lines, whichever runs nearest to the way the face does, and the seam between two of them is torn: one look a size. With two lines to
+      // (it is laid along one of four level lines, whichever runs nearest to the way the face does, and the seam between two of them is torn, but narrow (torn wide, half a hillside was crumbs of both): one look a size. With two lines to
       // choose from, a slope that ran between them had the picture drawn out to twice its length and more. Asked of the mesh it is laid on, not of the finer lean of the ground)
-      float turn1 = floor(atan(vNormal.z, vNormal.x) * 1.2732395 + 0.5 + 0.9 * (mid - 0.5) + 0.7 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.12 * (fine - 0.5)) + 0.37 * turn1;
+      float turn1 = floor(atan(vNormal.z, vNormal.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5)), side = floor(big * 9.0 + 0.30 * (mid - 0.5) + 0.03 * (fine - 0.5)) + 0.37 * turn1;
       vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982));
       float dip = 0.36 * (fract(side * 0.618) - 0.5), x1 = dot(p, run), up = vWorld.y + dip * x1 + 22.0 * (vSlow.y - 0.5);      // (bent by a slow wave only: a quick one combs the picture into fur. The beds dip, one way on this side of a fault and another on that)
-      vec4 t;
-      if (vNormal.y > 0.71 + 0.10 * (fine - 0.5)) { t = rockAt(p, goX3.xz, goY3.xz, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
-      else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(x1, up), vec2(gx, goX3.y + dip * gx), vec2(gy, goY3.y + dip * gy), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
+      vec4 t; bool flat1 = vNormal.y > 0.71 + 0.05 * (mid - 0.5) + 0.012 * (fine - 0.5);
+      // (the chip looks things up four points at a time: where a seam runs between those four they must ask with one and the same shape, or black specks string along it)
+      bool seam = fwidth(side + (flat1 ? 31.0 : 0.0)) > 0.0; vec2 oneX = vec2(metres, 0.0), oneY = vec2(0.0, metres);
+      if (flat1) { t = rockAt(p, seam ? oneX : goX3.xz, seam ? oneY : goY3.xz, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
+      else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(x1, up), seam ? oneX : vec2(gx, goX3.y + dip * gx), seam ? oneY : vec2(gy, goY3.y + dip * gy), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
       ledge = max(t.a + 0.42, 0.0); { float whole = 0.55 + 0.9 * mid; t *= whole; cut *= whole; }          // (smooth slabs here, shattered there)
       face = t.b;
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));

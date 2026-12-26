@@ -906,7 +906,7 @@ vec3 smoothEdges(vec2 uv) {
     vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
     // (only what is an edge: there the four corners differ by sides. Where they differ anyhow it is the grain of rock, grass or leaves, and smoothed along a direction that
     // changes from point to point all of that was combed into fur, eight points long)
-    float edge = smoothstep(0.50, 0.90, 0.5 * length(dir) / (lmax - lmin));
+    float edge = smoothstep(0.62, 0.92, 0.5 * (abs(dir.x) + abs(dir.y)) / (lmax - lmin));      // (1 for a clean edge, level, upright or slanting; 0.7 for grain, more or less)
     float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
     dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), vec2(-8.0), vec2(8.0)) * px;
     vec3 a = 0.5 * (squash(uv + dir * (1.0 / 3.0 - 0.5)) + squash(uv + dir * (2.0 / 3.0 - 0.5)));
