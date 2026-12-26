@@ -277,7 +277,7 @@ Dusk starts so low that it has less than a degree to go before it would be night
 - **A ship's wake** (`WAKE_FRAG`): the boil behind the screws, lanes of old foam along her way, two ragged hems, a pale road. **Her bow wave** is a shape of its own, four points across (`bowWave` says how high and wide), glassy where it rises, breaking from the crest,
   its upper edge torn on the plating, heaps in it that she sails past. All of it lies at 0.25 m (`LIES`): at 1.2 m the black of her hull showed under it.
 - **The jet's wash** (`src/sea-wash.js`): a ribbon of 63 rows laid on the water under 78 m, strongest under 20; `jet.js` calls `jet.seaWash(dt, flight, wet)`, `sea-light.js` makes it. It takes the old furrow's place (no draw call more).
-- **Spindrift** (`drift` in `ocean()`): in a gale pale wisps driven down the wind off the crests, one look, only there.
+- **Spindrift** (`drift` in `ocean()`): in a gale pale wisps driven down the wind off the crests, one look, only there and only close to. Whatever has a small square (threads 34 m, wisps 11 m, the net 14 m, ripples 22 m) must fade before many squares lie side by side, or a storm seen from 100 m and up is hatched like cloth.
 - **Sheltered water** (round 18; `CALM` in `sea-light.js`: the two harbours, the atoll): only the nearest is given to the shader (`uCalm`, `uBed`). Small waves, no foam, a clearer mirror; the lagoon's pale floor with beds of weed and coral is painted there, no triangles.
 - **Squalls** (round 18): `rainOn` in `sea-light.js` draws the curtains that hang (`storm.nearby`) as soft spots into a map of 64 x 64 squares of 560 m round the eye (`uRain`), twice a second: under them the ripples are beaten flat and pale, along their edge gusts ruffle it dark.
 - **Black dots beside glints** were the sharpening of the last pass: a dark point between white ones is never made more than a quarter darker now (`0.75 * m` in FINAL_FRAG).
@@ -287,7 +287,8 @@ Dusk starts so low that it has less than a degree to go before it would be night
 - **Foam's light** is `foamSun` (`sea-light.js`), for whitecaps and wakes alike: a low sun's share is taken two thirds of the way to white.
 - **Shallows** (`shore.js`): the bed is sand coloured, the water over it makes it green and then blue (it takes the red out first, at the end of LAND_FRAG); bars of pale sand, troughs and belts of weed follow the depth (`bars`), so they lie along the shore; the bed is
   seen to 12 m (`SEEN_DEPTH` in `island-shape.js`), its edge drawn by noise (`SEA_VEIL`), not by the grid. Sand the waves have left is dark, with an edge that wanders (`left` in SURF). Rocks and stacks fall away steeply below 9 m so that no flat floor is drawn.
-  (Tried and dropped: rows of swell along the lines of equal depth. They show the grid's straight sides.)
+  Breakers (`SURF`) are rows at equal depth, so they bend round the points; `uFront` (the sea's own gale) sends them farther out and closes the gaps between them, a breeze has a third of it.
+  (Tried and dropped: shaded rows of swell along the lines of equal depth farther out. They show the grid's straight sides.)
 - **On the real page**: `W=640 H=300 timeout 280 node tools/sealook.chrome.mjs` draws one sheet, `shots/sea-real.jpg`. `STILL=1` before `sceneryview.mjs` or `deckview.mjs` works out the skyline (mirror images) at once.
 - **In motion**: `node tools/seamotion.mjs noon 600 -8 40` draws six frames a thirtieth of a second apart at 250 m/s and says, by distance, how much each bit of water flickers beyond its own movement.
 

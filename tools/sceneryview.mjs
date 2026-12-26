@@ -2,7 +2,7 @@
 // by the machine's software OpenGL (Mesa's llvmpipe, through tools/sceneryview.py). No clouds, aircraft, bloom or display:
 // for looking at water and ground. Works out a whole island's sky in Node, so the first picture takes about four seconds.
 //   node tools/sceneryview.mjs shots/x.png '[{"sky":"dusk","at":[25600,900,38400],"heading":20,"pitch":-8,"time":10}, ...]' [w] [h] [cols]
-// heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "set":{"uGlint":0}, "swap":[["old","new"]] (words of a fragment shader changed for that view, to look inside a sum), "without":["trees"].
+// heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "sharp":0 (without the last pass's sharpening), "set":{"uGlint":0}, "swap":[["old","new"]] (words of a fragment shader changed for that view, to look inside a sum), "without":["trees"].
 import * as THREE from 'three';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -118,7 +118,7 @@ for (const v of views) {
   Post.prototype.sunAt.call({ final: { u: sunU }, grade: G, open: G.exposure }, cam, atmo.sunDir, atmo.sunIrradiance(cam.position.y / 1000), world.bgPass.u.uSunDisc.value);
   frames.push({ grade: { uSun: sunU.uSun.value.toArray(), uSunGlare: v.glare === 0 ? [0, 0, 0, 0] : sunU.uSunGlare.value.toArray(), uExposure: [G.exposure * (v.iris ?? 1)], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [v.sharp ?? G.sharp] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
 }
-writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: process.env.SOFT ? FINAL_FRAG.replace('(nw + ne + sw + se)), 0.0)', '(nw + ne + sw + se)), 0.75 * m)') : FINAL_FRAG, finalVert: FINAL_VERT, frames }));
+writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, finalVert: FINAL_VERT, frames }));
 const r = spawnSync('python3', [fileURLToPath(new URL('./sceneryview.py', import.meta.url)), dir], { stdio: 'inherit' });
 rmSync(dir, { recursive: true, force: true });
 process.exit(r.status ?? 1);
