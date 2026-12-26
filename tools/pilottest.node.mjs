@@ -1,5 +1,6 @@
 // The pilot seen through the glass: the head turns the right way, stays under the canopy when it does, and the
 // material finds every line it means to change in three's own shader. Plain Node, no page.
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { buildAircraft } from '../src/aircraft/index.js';
 import { makeSuit, lookWhere, turnHead, REACH, KINDS } from '../src/pilot-suit.js';
@@ -34,7 +35,7 @@ ok(sh.vertexShader.indexOf('objectNormal = headTurn(') > sh.vertexShader.indexOf
 // the same turn as the shader makes, on the real shapes: does the helmet go through the glass?
 const headTurn = (p, up, side) => { const ca = Math.cos(up), sa = Math.sin(up), cb = Math.cos(side), sb = Math.sin(side), y = p.y * ca - p.z * sa, z = p.y * sa + p.z * ca; return new THREE.Vector3(p.x * cb - z * sb, y, p.x * sb + z * cb); };
 { const f = headTurn(new THREE.Vector3(0, 0, -1), 0.3, 0.4); ok(f.x > 0.3 && f.y > 0.2 && f.z < 0, 'the shader turns the nose of the helmet right and up for (+, +)'); }
-for (const id of ['sf26', 'vg31', 'bw52', 'tb12', 'dl9', 'st44', 'fs17', 'aj8', 'cj3', 'vt70']) {
+for (const id of THESE) {
   const M = buildAircraft(id), g = M.parts.pilot, P = g.attributes.position, N = g.attributes.neck, U = g.attributes.uv, H = M.parts.canopy.userData.hood;
   ok(N && N.count === P.count, `${id}: every corner knows its neck`);
   const made = new Set(); for (let i = 0; i < U.count; i++) made.add(Math.round(U.getX(i) * 10) / 10);

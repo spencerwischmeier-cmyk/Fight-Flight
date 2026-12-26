@@ -27,6 +27,14 @@
 //   bw52 Broadleaf   carries the most (missiles and specials), turns widest
 // and the tenth, which no credits buy (round 11):
 //   vt70 Wolfsbane   flies slowest and turns in the smallest circle; loses its speed, thin-skinned
+// and the second ten (round 15), each won with a medal and best at one thing:
+//   lb09 Sundew      the smallest: rolls quickest, breaks soonest       nf12 Lantern    early, radar that sees further, four cannon
+//   cd33 Larkspur    a nose that comes round first                      gw34 Riptide    the deck's own: calm when slow, sturdy
+//   bx27 Halyard     keeps its speed in a turn as no other              pa60 Nettle     slow, low, and carries more specials than any but one
+//   sj50 Slipjib     fast with its wing askew, slow with it straight    sv21 Foxglove   hard to lock on to
+//   qm88 Palisade    four engines, armour and missiles                  hd90 Stormglass the fastest of all
+//   quiet   how much longer an enemy's missile takes to lock on to it (left out, 1); eyes  how much further its own lock reaches (left out, 1)
+//   voice   'propfan': its engine is not a jet's (left out: by its era and size)
 // PRICES. Assumed: flying pays about 200 credits a minute (PACE below). No aircraft costs more than an hour of
 // that, the cheapest an eighth of an hour; docs/HANGAR.md ("What it all costs") has the whole sum.
 // The first jet's numbers are all exactly 1 (and 60 missiles), so it flies and fights as it always has.
@@ -39,6 +47,16 @@ import aj8 from './airframe-aj8.js';
 import cj3 from './airframe-cj3.js';
 import tb12 from './airframe-tb12.js';
 import vt70 from './airframe-vt70.js';
+import lb09 from './airframe-lb09.js';
+import nf12 from './airframe-nf12.js';
+import cd33 from './airframe-cd33.js';
+import gw34 from './airframe-gw34.js';
+import bx27 from './airframe-bx27.js';
+import pa60 from './airframe-pa60.js';
+import sj50 from './airframe-sj50.js';
+import sv21 from './airframe-sv21.js';
+import qm88 from './airframe-qm88.js';
+import hd90 from './airframe-hd90.js';
 
 export const FIRST_JET = 'sf26';
 
@@ -55,6 +73,7 @@ export const AIRFRAMES = [
   st44,
   cj3, tb12, aj8, vg31, fs17, bw52,      // (round 4: six more, cheapest first)
   vt70,                                  // (round 11: the prize for the last mission)
+  lb09, nf12, cd33, gw34, bx27, pa60, sj50, sv21, qm88, hd90,      // (round 15: ten more, each won with a medal, the easiest first)
 ];
 
 // An aircraft's age in the player's words (round 7). One that says none, or one not known, counts as modern.

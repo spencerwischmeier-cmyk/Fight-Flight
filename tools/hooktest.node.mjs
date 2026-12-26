@@ -1,5 +1,6 @@
 // The hook under every aircraft's tail, the bar on its nose leg and the leg that gives (src/aircraft/hook.js), in plain Node:
 //   node tools/hooktest.node.mjs
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, assembleAircraft } from '../src/aircraft/index.js';
@@ -13,7 +14,7 @@ const v = new THREE.Vector3();
 const corners = (group, names, f) => { group.updateMatrixWorld(true); group.traverse(o => { if (!o.isMesh || !names.includes(o.name)) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) f(v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld), o.name); }); };
 const volume = g => { const P = g.attributes.position, I = g.index, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let s = 0; for (let i = 0; i < I.count; i += 3) s += a.fromBufferAttribute(P, I.getX(i)).dot(b.fromBufferAttribute(P, I.getX(i + 1)).cross(c.fromBufferAttribute(P, I.getX(i + 2)))) / 6; return s; };
 
-for (const { id } of AIRFRAMES) {
+for (const { id } of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   const m = buildAircraft(id), h = m.moverByName.hook, t = id + ':';
   check(`${t} it has a hook, a nose foot, a wheel on it and a bar`, !!HOOKS[id] && h && ['noseFoot', 'noseTyre', 'launchBar'].every(n => m.moverByName[n]));
   if (!h) continue;

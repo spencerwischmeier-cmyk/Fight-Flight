@@ -4,6 +4,7 @@
 // player and nothing about the flying changes. One mesh drawn twice (one draw call, 2 x 380 triangles) while there is
 // anything of them to see, and nothing at all after that. Not in the showroom, not in a replay (they are long gone).
 import * as THREE from 'three';
+import { addFits } from './fits.js';
 import * as K from '../airframe-kit.js';
 
 // where they hang: metres out from the middle, how far back along the wing's chord the tank's middle is, how long it is
@@ -12,6 +13,7 @@ export const TANKS = {
   sf26: { x: 3.55, at: 0.3, long: 4.7 }, fs17: { x: 2.45, at: 0.3, long: 4.4 }, cj3: { x: 1.95, at: 0.35, long: 3.7 },
   dl9: { x: 2.65, at: 0.4, long: 4.2 }, st44: { x: 3.7, at: 0.35, long: 4.8 }, vt70: { x: 3.5, at: 0.4, long: 4.6 },
 };
+addFits(TANKS, 'tank');
 export const R = 0.29, DROP = 0.27, REACH = 6500, EARLIEST = 2.5;      // radius; pylon's height; metres; seconds from the start of the flying
 
 // One tank, 4.6 m long, nose along -Z, the ORIGIN AT THE TOP OF ITS PYLON (on the wing's skin, over the tank's middle).

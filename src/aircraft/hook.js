@@ -6,6 +6,7 @@
 //   launchBar on the nose leg's foot, up against the leg until the input `bar` (flight.bar) lets it down to the deck.
 //             `squat` (flight.squat) pushes the foot up its leg by SQUAT metres (the aircraft's nose comes down).
 import * as THREE from 'three';
+import { addFits } from './fits.js';
 import * as K from '../airframe-kit.js';
 
 // z: where its pivot is, len: pivot to claw (metres). The belly there must be plain skin: behind every bay and
@@ -14,6 +15,7 @@ export const HOOKS = {
   sf26: { z: 5.4, len: 1.8 }, vg31: { z: 5.4, len: 1.8 }, bw52: { z: 2.2, len: 1.5 }, tb12: { z: 0.85, len: 1.15 }, dl9: { z: 3.45, len: 1.5 },
   st44: { z: 5.2, len: 1.8 }, fs17: { z: 5.4, len: 1.8 }, aj8: { z: 4.5, len: 1.6 }, cj3: { z: 4.4, len: 1.6 }, vt70: { z: 5.45, len: 1.85 },
 };
+addFits(HOOKS, 'hook');
 export const SQUAT = 0.15;                  // how far the nose leg gives on the catapult, in metres
 export const OVER_DECK = 0.02;              // the claw's height over the deck with the wheels on it and the hook down
 const PALE = [0.795, 0.975], BLACK = [0.985, 0.985], METAL = [0.855, 0.975];      // (flat patches of the paint sheet)

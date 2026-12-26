@@ -10,6 +10,7 @@
 // What a phone on its side shows of it, looking ahead: 24 degrees up, 32 down, 49 to each side (upright: 46 down, 22
 // to each side). So the instruments live between the coaming's edge and 32 degrees down, and the hands just inside that.
 import * as THREE from 'three';
+import { addFits } from './fits.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -295,6 +296,7 @@ const SPECS = {
     dials: [['speed', -0.142, 0.066, 0.053], ['attitude', 0, 0.068, 0.056], ['height', 0.142, 0.066, 0.053], ['g', -0.142, 0.19, 0.048], ['compass', 0, 0.192, 0.048], ['power', 0.142, 0.19, 0.048]],
     glass: null },
 };
+addFits(SPECS, 'cockpit');
 export const COCKPIT_IDS = Object.keys(SPECS);
 
 export function buildCockpit(id, model) {

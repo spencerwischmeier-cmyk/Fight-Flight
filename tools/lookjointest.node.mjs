@@ -22,7 +22,7 @@ const warned = [];
 const warn = console.warn; console.warn = (...a) => { warned.push(a.join(' ')); };
 
 const { buildAircraft, poseOf } = await import('../src/aircraft/index.js');
-const { AIRFRAMES } = await import('../src/airframes.js');
+const { AIRFRAMES } = await import('../src/airframes.js'), { IDS: THESE } = await import('./ids.mjs');
 const { mountAircraft, Inputs, poseMovers, topSpeedOf, glassPlan, gunPlan } = await import('../src/jet-mount.js');
 const { paintJet, SHEET, normalFromHeight } = await import('../src/jet-paint.js');
 const { PAINTS } = await import('../src/paint.js');
@@ -77,7 +77,7 @@ function checkModel(model, label) {
 }
 
 // ---- every aircraft in the table
-for (const a of AIRFRAMES) {
+for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   const model = buildAircraft(a.id);
   checkModel(model, a.id);
   check(`${a.id}: a flame anchor an engine, two wingtips, an eye`, model.anchors.flames.length >= 1 && model.anchors.wingtips.length === 2 && model.anchors.eye?.isVector3);
@@ -210,7 +210,7 @@ const wing = {
   const { madeUpGear } = await import('../src/jet-mount.js');
   const { anchorNow } = await import('../src/aircraft/index.js');
   const mats = { skin: new THREE.MeshBasicMaterial(), gear: new THREE.MeshBasicMaterial(), tyre: new THREE.MeshBasicMaterial() };
-  for (const a of AIRFRAMES) {
+  for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     // (from round 6 every shape brings an undercarriage of its own; the made-up one is for a shape that has none)
     const base = buildAircraft(a.id), own = !!base.anchors.gear?.length, n = base.movers.length, model = own ? base : madeUpGear(base, 0.3);
     const body = mountAircraft(model, mats, null), legs = body.movers.filter(m => m.gearOnly), pose = {};
@@ -309,7 +309,7 @@ const wing = {
   const { matchFlank, showWicks } = await import('../src/jet-mount.js');
   const m = buildAircraft('cj3'), views = g => { let top = 0, low = 0; const u = g.attributes.uv; for (let i = 0; i < u.count; i++) if (u.getY(i) < 0.752) u.getX(i) < 0.5 ? top++ : low++; return [top, low]; };
   for (const v of m.movers.filter(q => /^brake/.test(q.name))) { const g = matchFlank(v.geo, v.origin, m.parts.skin), [t, l] = views(g); check(`cj3 ${v.name}: its upper half is of the top view, its lower of the underside, and the shape it was made from is not touched`, t > 0 && l > 0 && g !== v.geo && views(v.geo).includes(0) && matchFlank(v.geo, v.origin, m.parts.skin) === g, `${t} ${l}`); }
-  for (const a of AIRFRAMES) {
+  for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     const b = mountAircraft(buildAircraft(a.id), { skin: new THREE.MeshBasicMaterial(), dark: new THREE.MeshBasicMaterial(), gear: new THREE.MeshBasicMaterial(), tyre: new THREE.MeshBasicMaterial() }), n = b.wicks.reduce((t, g) => t + (g.index.count - g.userData.wicks) / 3, 0);
     showWicks(b.wicks, 0.9); const off = b.wicks.every(g => g.drawRange.count === g.userData.wicks); showWicks(b.wicks, 1.4); const still = b.wicks.every(g => g.drawRange.count === g.userData.wicks); showWicks(b.wicks, 3);
     check(`${a.id}: the wicks go off under a pixel and a bit, and come back close up`, n % 6 === 0 && n < 200 && off && still && b.wicks.every(g => g.drawRange.count === Infinity), n);

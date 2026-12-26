@@ -1,5 +1,6 @@
 // The friends' middle version (src/friend-shape.js) in plain Node: all nine thinned to 2,500 triangles without losing
 // their size or their skin, control surfaces that turn, and the fight choosing it inside 400 m and nowhere else.
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { middle, marksOf, MID, MID_MOST } from '../src/friend-shape.js';
 import { buildAircraft } from '../src/aircraft/index.js';
@@ -10,7 +11,7 @@ const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; consol
 const finish = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 const area = g => { const p = g.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let s = 0; for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); s += b.cross(c).length() / 2; } return s; };
 
-for (const id of ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52', 'vt70']) {
+for (const id of THESE) {
   const model = buildAircraft(id, { plain: true }), g = finish(middle(model)), n = g.attributes.position.count / 3, full = finish(middle(model, 1e9)), box = new THREE.Box3().setFromBufferAttribute(g.attributes.position), was = new THREE.Box3().setFromBufferAttribute(full.attributes.position);
   const off = Math.max(box.min.distanceTo(was.min), box.max.distanceTo(was.max)), kept = area(g) / area(full), D = g.attributes.aDrive, m = marksOf(model);
   let moves = 0; for (let i = 0; i < D.count; i++) if (Math.abs(D.getX(i)) + Math.abs(D.getY(i)) + Math.abs(D.getZ(i)) > 0.01) moves++;

@@ -2,6 +2,7 @@
 // in three.js's own shaders (a missed `replace` fails silently and the cockpit simply looks flat), the sun is turned
 // into the aircraft's axes, and the screens are told where they stand. Also the gaps round control surfaces
 // (evenWalls and markSlits in src/jet-mount.js) on every aircraft. A mistake INSIDE a shader is only seen in Chrome.
+import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { seatLook, seatSurface, behindGlass, makeHood, lightSeat, placeScreens } from '../src/cockpit-look.js';
 import { evenWalls, markSlits, ownFinStrip } from '../src/jet-mount.js';
@@ -30,7 +31,7 @@ check('the hood leaves the picture\'s alpha alone and hides nothing', (h => h.bl
   check('the screens light the cockpit at night, hardly at noon', U.uGlowing.value > 1 && (lightSeat(U, turn, s, [1, 1, 1], [1, 1, 1], 0, 0, 1, cam), U.uGlowing.value < 0.1)); }
 placeScreens(U, [[[-0.3, 1, -5], [-0.1, 1, -5], [-0.1, 1.2, -5], [-0.3, 1.2, -5]], null, undefined], { x: 0, y: 1.3, z: -4.2 });
 check('a screen is placed from the eye, and a missing one is nothing', near(U.uBox.value[0].x, -0.3) && near(U.uBox.value[0].z, -0.3) && near(U.uPanelZ.value, -0.8) && U.uBox.value[1].lengthSq() === 0 && U.uBox.value[2].lengthSq() === 0);
-for (const id of ['sf26', 'dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52', 'vt70']) {
+for (const id of THESE) {
   const m = buildAircraft(id), g = ownFinStrip(m.parts.skin), was = Float32Array.from(g.attributes.normal.array), fixed = evenWalls(g), turned = (m.movers ?? []).reduce((k, v) => k + (!v.material || v.material === 'skin' ? evenWalls(ownFinStrip(v.geo)) : 0), fixed), N = g.attributes.normal;
   // (an air brake is a plate on a steep flank: only its edges are walls, its face keeps its own light)
   for (const v of m.movers ?? []) if (/^brake/.test(v.name) && v.geo.index) check(`${id}: the air brake's face is left alone`, evenWalls(v.geo.clone()) < v.geo.attributes.position.count * 0.5);
