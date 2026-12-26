@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { game, on, emit } from './game.js';
 import { leanMap } from './textures.js';
+import { SEA_BED, SURF } from './shore.js';          // (the water's side of a shore)
 import { SEEN_DEPTH, buildIslands, shadeIsland, heightAt, landBetween, nearestCopy, findBase, levelPad, findHeadland } from './island-shape.js';
 import { SKIES, duskFrom } from './sky.js';
 import { skyFade } from './sky-fade.js';
@@ -307,8 +308,7 @@ ${AROUND_ROCK}#endif
 #ifdef NORTH
   alb = mix(alb, mix(vec3(0.030, 0.055, 0.060), vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
 #else
-  alb = mix(alb, mix(vec3(0.2, 0.62, 0.58), vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare), 0.85 * smoothstep(0.0, 1.2, depth));             // a pale sea bed through clear water
-#endif
+${SEA_BED}#endif
   float paved = 0.0;
 #ifdef TOWN
   // the country round the harbour town (town.js): woods, a patchwork of fields, the town's own ground, and the roads.
@@ -528,33 +528,7 @@ ${GROUND_LIGHT}
 
 #ifdef BASE
 ${AROUND_WET}#endif
-  // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
-#ifndef STRUCT
-  float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0;
-  if (h < 2.0 + wide) {
-    float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
-    float torn = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), log2(metres * 11.1)).r, broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
-    foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
-    // breakers: lines of white that rise where the water is about four metres deep and roll up the beach, one every eleven seconds or so,
-    // steep in front and dragging a torn sheet behind; each is its own length along the shore. Too small to see, only their average is left
-    if (depth > 0.0 && depth < 6.0) {
-      float roll = depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 1.1, set = floor(roll), f = fract(roll);
-      float here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.10) * smoothstep(5.2, 2.4, depth), seen = 1.0 - smoothstep(0.25, 0.9, px);
-      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px, f) * (0.35 + 1.1 * torn) + 0.42 * (1.0 - f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f));
-      foam = max(foam, here * mix(0.16, min(line * 1.5, 1.0), seen));
-    }
-    foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
-#ifdef NORTH
-    foam *= 0.55;                                           // (sheltered water)
-#endif
-    // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
-    vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
-    col = mix(col, 0.8 * (amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))), foam);
-    alpha = max(alpha, foam * 0.85);
-  }
-#endif
-
-  // haze: thick near the sea, thin up high
+${SURF}  // haze: thick near the sea, thin up high
   float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? HAZE_H * (exp(-h1 / HAZE_H) - exp(-h0 / HAZE_H)) / dh : exp(-h0 / HAZE_H);
   vec3 air = skyLut(normalize(vec3(rd.x, 0.004, rd.z)));

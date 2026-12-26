@@ -77,6 +77,14 @@ static vec4 smp(Tex *t, vec3 p, float l) { READS++; t->n++; l = gclamp(l, 0.f, (
 I vec4 textureLod(Tex *t, vec2 p, float l) { return smp(t, V3(p, 0), l); }
 I vec4 textureLod(Tex *t, vec3 p, float l) { return smp(t, p, l); }
 I vec4 texture(Tex *t, vec2 p) { return smp(t, V3(p, 0), 0); }
+// (a patch longer than it is wide, as a phone's texture unit reads it: up to four looks along its long side; counted as one read, the looks in TAPS)
+static long TAPS = 0, SLANT = 0;
+static vec4 textureGrad(Tex *t, vec2 p, vec2 a, vec2 b) {
+  float la = length(a) * t->w, lb = length(b) * t->w; vec2 way = la > lb ? a : b; float big = std::max(la, lb), small = std::max(std::min(la, lb), big / 4.f);
+  int n = std::max(1, (int)ceilf(big / std::max(small, 1e-6f) - .01f)); if (big <= 1) n = 1; vec4 v = V4(0); long r = READS, k = t->n;
+  for (int i = 0; i < n; i++) v += smp(t, V3(p + way * ((i + .5f) / n - .5f), 0), log2f(std::max(small, 1e-6f)));
+  READS = r + 1; t->n = k + 1; TAPS += n; SLANT++; return v / (float)n;
+}
 I vec2 textureSize(Tex *t, int l) { return V2(std::max(1, t->w >> l), std::max(1, t->h >> l)); }
 static void mips(Tex *t) {
   for (int l = 1; (std::max(t->w, std::max(t->h, t->d)) >> l) > 0; l++) {

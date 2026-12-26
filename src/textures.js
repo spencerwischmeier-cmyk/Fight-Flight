@@ -106,50 +106,7 @@ export function makeWeather(seed = 1337) {
   return { texture: tex, cov, top, N };
 }
 
-// Sea surface slopes. R, G = slope across and along (rms 0.25 once unpacked), B = height.
-export function makeWaves(seed = 7) {
-  const N = 256, rnd = mulberry32(seed), wind = 0.6;
-  const comps = [];
-  for (let i = 0; i < 56; i++) {
-    const k = 1 + Math.floor(Math.pow(rnd(), 1.5) * 34);
-    const ang = wind + (rnd() - 0.5) * 2.3;
-    let kx = Math.round(k * Math.cos(ang)), kz = Math.round(k * Math.sin(ang));
-    if (kx === 0 && kz === 0) kx = 1;
-    const kk = Math.hypot(kx, kz);
-    comps.push({ kx, kz, amp: Math.pow(kk, -1.3), ph: rnd() * Math.PI * 2 });
-  }
-  const H = new Float32Array(N * N), SX = new Float32Array(N * N), SZ = new Float32Array(N * N);
-  const cosT = new Float32Array(N), sinT = new Float32Array(N);
-  for (const c of comps) {
-    // cos(a + b) split so the inner loop has no trig calls
-    for (let x = 0; x < N; x++) { const a = 2 * Math.PI * c.kx * x / N + c.ph; cosT[x] = Math.cos(a); sinT[x] = Math.sin(a); }
-    for (let y = 0; y < N; y++) {
-      const b = 2 * Math.PI * c.kz * y / N, cb = Math.cos(b), sb = Math.sin(b), row = y * N;
-      for (let x = 0; x < N; x++) {
-        const co = cosT[x] * cb - sinT[x] * sb, si = sinT[x] * cb + cosT[x] * sb;
-        H[row + x] += c.amp * co;
-        SX[row + x] -= c.amp * c.kx * si;
-        SZ[row + x] -= c.amp * c.kz * si;
-      }
-    }
-  }
-  let s2 = 0, hmin = 1e9, hmax = -1e9;
-  for (let i = 0; i < N * N; i++) { s2 += SX[i] * SX[i] + SZ[i] * SZ[i]; hmin = Math.min(hmin, H[i]); hmax = Math.max(hmax, H[i]); }
-  const k = 0.25 / Math.sqrt(s2 / (2 * N * N));
-  const data = new Uint8Array(N * N * 4);
-  for (let i = 0; i < N * N; i++) {
-    data[i * 4] = Math.round(Math.min(1, Math.max(0, SX[i] * k * 0.5 + 0.5)) * 255);
-    data[i * 4 + 1] = Math.round(Math.min(1, Math.max(0, SZ[i] * k * 0.5 + 0.5)) * 255);
-    data[i * 4 + 2] = Math.round((H[i] - hmin) / (hmax - hmin) * 255);
-    data[i * 4 + 3] = 255;
-  }
-  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
-}
+export { makeWaves } from './ocean-waves.js';          // (the shape of the sea)
 
 // General-purpose soft noise: R, G = two unrelated cloudy fields, B = ridged, A = static.
 export function makeNoise2D(seed = 5) {
