@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { wornMaterial, madeOf, openUp } from './foe-worn.js';
 import { hurtRoom } from './ships.js';
 import { MAX_SITES } from './weapon-data.js';
+import { SiteGround } from './site-ground.js';
 
 export const SITE_SCALE = 1.5;          // drawn this much bigger than modelled, so they can be picked out from a jet
 
@@ -265,10 +266,10 @@ export class Outposts {
     };
     for (const kind in SHAPES) this.mesh[kind] = many(SHAPES[kind](), skins[kind]);
     for (const kind in TOPS) this.top[kind] = many(TOPS[kind]());
-    this.all = [...Object.values(this.mesh), ...Object.values(this.top)];
+    this.all = [...Object.values(this.mesh), ...Object.values(this.top)]; this.earth = new SiteGround(far, noise, SHADE, SITE_SCALE);          // (the track to it, the worn grass and the shade on the field)
   }
-  get meshes() { return this.all; }
-  begin() { for (const m of this.all) m.count = 0; }
+  get meshes() { return [...this.all, this.earth.mesh]; }
+  begin() { for (const m of this.all) m.count = 0; this.earth.begin(); }
   open() { for (const m of this.all) if (m.geometry.userData.nook) { openUp(m.geometry); return true; } return false; }          // (the dark in the corners, a shape a frame: src/foe-worn.js)
   // One site for this frame. e: { kind, pos, base (the ground it stands on), heading, alive }, and if the fight
   // gives them: tiltX, tiltZ (the x and z of the ground's upward normal there: the slab is tipped to match), aimH
@@ -277,7 +278,7 @@ export class Outposts {
     const m = this.mesh[e.kind];
     if (!m || m.count >= MAX_SITES) return;
     if (m.geometry.userData.nook) openUp(m.geometry); if (this.top[e.kind]?.geometry.userData.nook) openUp(this.top[e.kind].geometry);
-    const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.8, nx = e.tiltX || 0, nz = e.tiltZ || 0;
+    this.earth.add(e); const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.8, nx = e.tiltX || 0, nz = e.tiltZ || 0;
     c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t; if (e.tint) for (let k = 0; k < 3; k++) c[i * 3 + k] = e.tint[k] * (e.alive ? 1 : 0.7);          // (FOES: tint, a coat over its paint, [r, g, b]: white in the snow)
     const tipped = !!(nx || nz);
     _q.setFromEuler(_e.set(0, e.heading, 0));
@@ -285,11 +286,12 @@ export class Outposts {
     // What is left of a wrecked site (round 17): its huts and cabins crumple where they stand, everything on it burns black from the middle out, and what stood up falls:
     // the radar's tower over on its side with the dish still on it, the launcher's tubes off their ring, the gun's barrels down. (The first two seconds of the fire: `sink` runs down from k.burn.)
     const past = e.alive ? 0 : Math.max(0, (e.k?.burn ?? 0) - (e.sink || 0)), f = Math.min(1, past / 1.9), fell = f * f * (e.kind === 'radar' ? 1.44 : 1), H = m.geometry.attributes.aHurt;
-    H.array[i * 4] = (e.alive ? 0.5 * Math.min(1, Math.max(0, 1 - e.hp / e.maxHp || 0)) : 0.55 + 0.45 * Math.min(1, past / 1.2)) + (fell && e.kind === 'radar' ? 2 * (200 + Math.round(fell * 100)) : 0); H.array[i * 4 + 2] = e.alive ? 0 : 0.12 + 0.88 * Math.min(1, (e.sink || 0) / 6); H.needsUpdate = true;
+    H.array[i * 4] = (e.alive ? 0.5 * Math.min(1, Math.max(0, 1 - e.hp / e.maxHp || 0)) : 0.55 + 0.45 * Math.min(1, past / 1.2)) + (fell && e.kind === 'radar' ? 2 * (200 + Math.round(fell * 100)) : 0); H.array[i * 4 + 2] = e.alive ? 0 : 0.12 + 0.88 * Math.min(1, (e.sink || 0) / 6); H.array[i * 4 + 3] = this.earth.hill(e);          // (the last: how far a hill stands between it and the sun)
+    H.needsUpdate = true;
     m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base, e.pos.z), _q, _s.set(SITE_SCALE, SITE_SCALE, SITE_SCALE)));
     const top = this.top[e.kind];
     if (!top || top.count >= MAX_SITES) return;
-    const P = PIVOT[e.kind], B = top.geometry.attributes.aHurt; B.array[top.count * 4] = e.alive ? 0 : 0.54; B.needsUpdate = true; top.instanceColor.setXYZ(top.count, e.alive ? 1 : 0.5, e.alive ? 1 : 0.47, e.alive ? 1 : 0.44);
+    const P = PIVOT[e.kind], B = top.geometry.attributes.aHurt; B.array[top.count * 4] = e.alive ? 0 : 0.54; B.array[top.count * 4 + 3] = H.array[i * 4 + 3]; B.needsUpdate = true; top.instanceColor.setXYZ(top.count, e.alive ? 1 : 0.5, e.alive ? 1 : 0.47, e.alive ? 1 : 0.44);
     if (!e.alive) {
       if (e.kind === 'radar') { const y = P[1] - 1.2; _v.set(-Math.sin(fell) * y, 1.2 + Math.cos(fell) * y, 0); _q2.setFromEuler(_e.set(0.3, 0.6, 0)).premultiply(_q3.setFromAxisAngle(_d.set(0, 0, 1), fell)); }
       else if (e.kind === 'missile') { _v.set(P[0] + 3.6 * fell, P[1] - 1.7 * fell, P[2]); _q2.setFromEuler(_e.set((e.aimV || 0) * (1 - fell) + 0.1 * fell, (e.aimH ?? e.heading) - e.heading + 0.3 * fell, -1.35 * fell)); }
@@ -311,7 +313,8 @@ export class Outposts {
     if (tipped) _q2.premultiply(_tip);
     top.setMatrixAt(top.count++, _m.compose(_v, _q2, _s.setScalar(SITE_SCALE)));
   }
-  finish() {
+  finish(eye = null) {
+    this.earth.finish(eye);
     // (in the picture, empty, for the first few frames: the shader is built on the title screen, not at the first site)
     const warm = (this.laid = (this.laid ?? 0) + 1) < 6;
     for (const m of this.all) { m.visible = warm || m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }

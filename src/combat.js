@@ -2828,7 +2828,7 @@ export class Combat {
     this.fleet.finish();
     this.outposts.begin();
     for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e); }
-    this.outposts.finish();
+    this.outposts.finish(this.player.pos);
     this.beamMesh.draw(this.beam, this.special, eye, now, warm);
     this.fortress.draw(camera, now);          // fortress: end fortress
     this.cruiser.draw(camera); this.submarine.draw(camera); this.hideout.draw(camera); this.station.draw(camera); this.carrier.draw(camera, now, warm); this.breakers.draw(now);          // foes: end foes
