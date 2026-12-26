@@ -8,6 +8,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces, cd33-body.js its own ones.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import * as F from './foes-kit.js';
 import * as L from './cd33-body.js';
 import * as PIPES from './pipes.js';
 import { tipped, tipSpans } from './tips.js';
@@ -54,7 +55,7 @@ const panelAt = (sign, le) => x => { const st = { le: [sign * x, wingY(x), le(x)
 const innerAt = sign => panelAt(sign, LE_IN), outerAt = sign => tipped(panelAt(sign, LE_OUT), TIP_X, { run: 0.3, lead: 0.42, trail: 0.05, round: false });
 const wingAt = sign => x => (x < CRANK_X ? innerAt(sign) : outerAt(sign))(x);
 const wingSkin = up => (z, x) => { const st = wingAt(1)(Math.abs(x)); return st.le[1] + up * K.halfThick(st, clamp((z - st.le[2]) / (st.te[2] - st.le[2]), 0, 1)); };
-const INBOARD = { a: 1.22, b: 2.33, chord: 0.72 }, OUTBOARD = { a: 2.9, b: 3.98, chord: 0.52 };
+const INBOARD = { a: 1.22, b: 2.33, chord: 0.72 }, OUTBOARD = { a: 2.9, b: 3.98, chord: 0.52 }, SLAT = { a: CRANK_X + 0.05, b: 4.02, frac: 0.14, under: 0.07 };
 
 // ---- the foreplanes: high on the shoulders, thick at the root, turning whole about a pivot a little behind the middle
 const FORE = { x0: 1.15, x1: 2.86, y: 0.245, rise: 0.075, le0: -2.5, te0: -0.86, le1: -1.02, te1: -0.22, pivot: -1.55 };
@@ -96,6 +97,7 @@ export function* steps({ far = false } = {}) {
   const skin = K.fuselage(BODY, { rings: far ? 12 : 41, cols: far ? 9 : 27, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.5 } });
   yield;
   const plain = K.GRADE.plain, dark = [], lights = [], noz = [], hinges = {}, drives = {}, out = {}, Kc = far ? 2 : 12;
+  let slatLine = null;
   const mover = (name, geo, hinge, drive) => { out[name] = geo; hinges[name] = hinge; drives[name] = drive; };
   const keep = (name, part, drive) => { skin.push(...part.fixed); if (part.moving) { mover(name, part.moving, part.hinge, drive); dark.push(...part.dark); } };
 
@@ -115,6 +117,9 @@ export function* steps({ far = false } = {}) {
     keep('elevon' + side, outer, { pitch: -12 * DEG, roll: -20 * DEG * s, max: 28 * DEG });
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: innerAt(s), normal: [0, 1, 0], from: 0.6, r: 0.2, out: 0.3, to: INBOARD.a - 0.02, fine: 0.45, lead: 0.07, trail: 0.1, K: Kc, uvUp: top, uvDown: bottom }));
+
+    // the outer panel's leading edge droops for slow flight, and a little in a hard pull (a negative turn takes it forward and down)
+    if (!far) { const sl = F.slat({ sign: s, at: outerAt(s), ...SLAT }); mover('slat' + side, sl.geo, { origin: new THREE.Vector3(...sl.origin), axis: new THREE.Vector3(...sl.axis).normalize() }, { flap: -17 * DEG, pitch: [0, -5 * DEG], max: 19 * DEG }); slatLine = sl.line; }
 
     // the foreplane: its front edge comes UP to raise the nose (a positive turn); on the ground, with the wheels down, it hangs a little
     yield;
@@ -228,7 +233,7 @@ export function* steps({ far = false } = {}) {
     well: CAN.well(EYE_Z - 0.75, EYE_Z + 1.2, 0.045, 8),
     more: [
       { pts: [[1.2, LE_IN(1.2) + 0.42], [CRANK_X, LE_IN(CRANK_X) + 0.34]], mirror: true },                              // the leading edge's own hinge line, inside the crank
-      { pts: [[CRANK_X, LE_OUT(CRANK_X) + 0.34], [TIP_X - 0.32, LE_OUT(TIP_X - 0.32) + 0.24]], mirror: true },          // ...and outside it
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),                                                            // ...and the drooping one's rear edge outside it
       { pts: [[CRANK_X, LE_OUT(CRANK_X)], [CRANK_X, TE(CRANK_X)]], mirror: true },                                      // the joint where the outer panel bolts on
       { pts: [[INBOARD.a, TE(INBOARD.a) - INBOARD.chord], [INBOARD.b, TE(INBOARD.b) - INBOARD.chord]], mirror: true },
       { pts: [[OUTBOARD.a, TE(OUTBOARD.a) - OUTBOARD.chord], [OUTBOARD.b, TE(OUTBOARD.b) - OUTBOARD.chord]], mirror: true },

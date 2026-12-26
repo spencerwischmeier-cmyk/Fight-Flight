@@ -11,6 +11,7 @@ export default {
   cockpit: { age: 'glass', tint: [0.07, 0.077, 0.076], pz: 0.74, over: 0.03, lip: 14, sill: 0.08, stick: 'side',
     screens: { radar: [-0.098, 0.098, 0.022, 0.218], attitude: [-0.24, -0.132, 0.022, 0.13], status: [0.132, 0.24, 0.022, 0.13] },
     dials: [['power', -0.186, 0.182, 0.03], ['compass', 0.186, 0.182, 0.03]], glass: [13.2, -7, 11, 0.007] },
+  want: [['radar', 'attitude', 'status'], 2, true],          // (what cockpitstest expects to find in it)
   hook: { z: 3.2, len: 1.5 },
   tank: { x: 2.6, at: 0.4, long: 3.9 },
   plan: { wing1: [1, 0.36, 0.5], hole: [-0.6, 1.25], panel: [0.6, 1.2], edge: ['elevonL', 0.5], wing2: [-1, 0.4, 0.28], door: [-0.4, 4.1], petal: [0, 60] },
