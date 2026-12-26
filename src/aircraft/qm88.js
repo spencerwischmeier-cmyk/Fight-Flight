@@ -100,7 +100,7 @@ export function* steps({ far = false } = {}) {
     const side = s > 0 ? 'R' : 'L';
     // the nacelle, its two pipes, and the ramp ahead of its mouth
     const nc = N.nacelle({ sign: s, far }); skin.push(...nc.skin); dark.push(...nc.dark);
-    if (!far) { const r = N.ramp({ sign: s, bodyW: z => BODY.fus(z).w }); skin.push(...r.skin); dark.push(...r.dark); }
+    if (!far) { const r = N.ramp({ sign: s }); skin.push(...r.skin); dark.push(...r.dark); }
     yield;
     for (const y of N.PIPE_Y) {
       // (two rows of eight heavy plates; four pipes at the price of three: one burnt ring and one flame holder in each, not two)

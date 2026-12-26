@@ -101,7 +101,7 @@ export function nacelle({ sign, far }) {
 
 // The ramp: a wedge ahead of the mouth's inner wall, its front edge raked, its outer face turning the air in three
 // plates; a dark slot between it and the nose.
-export function ramp({ sign, bodyW }) {
+export function ramp({ sign }) {
   const s = sec(-3.3), x0 = s.cx - s.hw, y0 = s.cy - s.hh, y1 = s.cy + s.hh, skin = [], dark = [];
   // (round 19: a plate with a rounded front edge and round corners, its lower one drawn well up, thick as a hand and closed on all four sides: it was a card with a corner like a dagger's)
   const front = h => -5.1 + h * 0.5 + 0.42 * Math.max(0, 1 - h / 0.2) ** 2.2 + 0.2 * Math.max(0, (h - 0.88) / 0.12) ** 2, zs = [0, 0.012, 0.045, 0.3, 0.62, 1], X = t => x0 + 0.03 + 0.25 * t ** 1.15;
@@ -110,13 +110,12 @@ export function ramp({ sign, bodyW }) {
   for (const [hs, up] of [[[0, 0.012, 0.06, 0.2, 0.5], false], [[0.5, 0.88, 0.95, 0.988, 1], true]]) {
     const uv = (x, y, z) => (up ? uvTop : uvBottom)(-sign * (2.3 - (up ? y1 - y : y - y0)), z), e = up ? hs.length - 1 : 0, out = h => { const q = Math.min(h, 1 - h); return q === 0 ? 0.045 : q < 0.02 ? 0.014 : 0; }, off = t => (t === 0 ? 0.032 : t === 0.012 ? 0.012 : 0);
     const face = zs.map(t => hs.map(h => at(t, h, X(t) - Math.max(out(h) * (t > 0.7 ? 0.4 : 1), off(t))))), back = [0, 1].map(t => hs.map(h => at(t, h, x0 - 0.012)));
-    skin.push(K.surface(face, uv, [sign, 0, 0]), K.surface(back, DARK_UV, [-sign, 0, 0]), K.surface([face[0], back[0]], uv, [0, 0, -1]), K.surface([face.map(r => r[e]), zs.map(t => at(t, hs[e], x0 - 0.012))], uv, [0, up ? 1 : -1, 0]));
+    skin.push(K.surface(face, uv, [sign, 0, 0]), K.surface(back, uv, [-sign, 0, 0]), K.surface([face[0], back[0]], uv, [0, 0, -1]), K.surface([face.map(r => r[e]), zs.map(t => at(t, hs[e], x0 - 0.012))], uv, [0, up ? 1 : -1, 0]));
   }
   // (round 17: its joints and its rows of bleed holes are the painter's: strips of dark a finger wide were rows of white and black dashes from ahead)
   const flat = (t, h) => { const [x, y, z] = at(t, h, X(t)), up = h >= 0.5; return (up ? uvTop : uvBottom)(-sign * (2.3 - (up ? y1 - y : y - y0)), z); }, lines = (t, w, kind) => [[0.52, 0.95], [0.05, 0.48]].map(([a, b]) => ({ uv: [flat(t, a), flat(t, b)], w, kind }));
   if (!K.GRADE.plain) dark.push(K.inked([...[0.305, 0.625].flatMap(t => lines(t, 0.02, 'joint')), ...[0.38, 0.44, 0.5, 0.56].flatMap(t => lines(t, 0.026, 'slat'))]));
-  // struts across the slot, seen from above, and the slot's dark floor on the nose's side
-  dark.push(K.surface([-4.45, -3.9, -3.3, -2.6].map(z => [0.14, 0.5, 0.88].map(h => [sign * (bodyW(z) + 0.012), tall((z + 5.0) / 2.4, h), z])), DARK_UV, [sign, 0, 0]));
+  // (the slot behind it has no dark floor any more: as a flat plate it hung out under the ramp, a black sail from below; its shade is the light's own)
   return { skin, dark };
 }
 
