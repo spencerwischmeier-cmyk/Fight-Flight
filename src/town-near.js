@@ -60,7 +60,7 @@ export function townShapes(B, t) {
 const BALL = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
 
 // ---- one house
-function oneHouse(T, h, far) {
+export function oneHouse(T, h, far) {
   const { w, d, eaves, seed, tone, roof, gable } = h, D = gable ? w : d, rise = D / 2 * h.pitch, front = 20 + (h.shop ? 10 : 0);
   T.at(h.u, h.v, h.g, h.c, h.s);
   T.hall({ w, d, eaves, rise, wall: h.wall, kind: h.kind, roof, tone, seed, gable, front, verge: h.alone ? 0.2 : 0.05 });
@@ -104,7 +104,7 @@ function car(T, q, g) {
   T.face([[c, y1, -z1], [d, y1, -z1], [d, y1, z1], [c, y1, z1]], col, 0, [[0, 0.7], [1, 0.7], [1, 0.7], [0, 0.7]], 1, w);
 }
 // a tree is one of the painted pictures of around.js, turned to the camera by the vertex shader: four corners at its foot
-function tree(T, [u, v, tall, seed], g) {
+export function tree(T, [u, v, tall, seed], g) {
   const own = (seed * 57.3) % 1, kind = tall < 3 ? 3 : seed < 0.10 ? 1 : seed < 0.68 ? 2 : 5, k = 0.8 + 0.5 * own, col = kind === 1 ? [0.055, 0.070, 0.030] : kind === 3 ? [0.075, 0.080, 0.030] : own < 0.5 ? [0.066, 0.082, 0.028] : [0.092, 0.096, 0.034];
   T.at(u, v, g - 0.25).pad(); const B = T.B, o = B.pos.length / 3;
   for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { B.point([0, 0, 0], [0, 1, 0]); B.tint.push(col[0] * k, col[1] * k, col[2] * k, kind + 0.02 + own * 0.96); T.own.push(a, b, tall * (kind === 3 ? 1 : 1.15), 5.5); }
@@ -112,7 +112,7 @@ function tree(T, [u, v, tall, seed], g) {
 }
 
 // a shadow for a house that stands outside the map: four walls that the vertex shader lays along the ground. The frame is the house's own.
-function shadowOf(T, q, w, d, high, ground, x = 0, z = 0) {
+export function shadowOf(T, q, w, d, high, ground, x = 0, z = 0) {
   const G = (a, b) => ground(q.u + a * q.c - b * q.s, q.v + a * q.s + b * q.c), at = (a, b) => [a, G(a, b) - q.g + 0.35, b], f = T.f, gu = (ground(q.u + 6, q.v) - ground(q.u - 6, q.v)) / 12, gv = (ground(q.u, q.v + 6) - ground(q.u, q.v - 6)) / 12, gx = gu * f.ax - gv * f.az, gz = gu * f.az + gv * f.ax;
   T.solid(x, 1, z); const P = [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
   for (let k = 0; k < 4; k++) { const a = at(...P[k]), b = at(...P[(k + 1) % 4]), up = p => [p[0], p[1] + 1, p[2]], B = T.B; T.pad(); B.face([a, b, up(b), up(a)], [0, 0, 0], 0); T.own.push(gx, gz, 0, 8.5, gx, gz, 0, 8.5, gx, gz, high, 8.5, gx, gz, high, 8.5); }
@@ -194,7 +194,7 @@ function clutter(T, t, y) {
 }
 
 // ---- boats lying in the harbour, in their own frame: x ahead, z to the right
-const HULLS = [[0.035, 0.08, 0.17], [0.27, 0.045, 0.03], [0.04, 0.15, 0.12], [0.42, 0.41, 0.38], [0.05, 0.055, 0.06], [0.30, 0.17, 0.05]];
+export const HULLS = [[0.035, 0.08, 0.17], [0.27, 0.045, 0.03], [0.04, 0.15, 0.12], [0.42, 0.41, 0.38], [0.05, 0.055, 0.06], [0.30, 0.17, 0.05]];
 export function boat(T, L, W, free, sheer, col, seed, deck = [0.24, 0.17, 0.11], far = false) {
   const R = (far ? [[-0.5, 0.78, 0], [0.12, 1, 0.05], [0.5, 0.05, 1]] : [[-0.5, 0.80, 0.10], [-0.2, 1, 0], [0.12, 0.98, 0.10], [0.34, 0.66, 0.42], [0.5, 0.04, 1]]).map(([x, k, r]) => ({ x: x * L, y: free + sheer * r, d: W / 2 * k, b: W / 2 * k * 0.80 }));
   T.solid(0, 0, 0);
@@ -206,7 +206,7 @@ export function boat(T, L, W, free, sheer, col, seed, deck = [0.24, 0.17, 0.11],
   const s = R[0]; T.solid(0, 0.4, 0).face([[s.x, -0.7, -s.b], [s.x, -0.7, s.b], [s.x, s.y, s.d], [s.x, s.y, -s.d]], col, 0, [[0, -0.7], [W, -0.7], [W, s.y], [0, s.y]], Math.round(free * 10), 10 + seed);
   return T;
 }
-function cabin(T, x, y, l, w, h, seed, far) {               // a wheelhouse with a band of windows round it
+export function cabin(T, x, y, l, w, h, seed, far) {               // a wheelhouse with a band of windows round it
   T.box(x, 0, y, y + h, l, w, WHITE, 1, 0, [0.42, 0.43, 0.42], 1); if (!far) T.box(x + 0.02, 0, y + h * 0.52, y + h * 0.84, l + 0.06, w + 0.06, GLASS, 14 + seed, 1, null);
 }
 function trawler(T, k, seed, far) {
