@@ -149,7 +149,7 @@ function finish(pos, nor, col, part, idx, loops, root, zm, skins) {
     more(X - w * 1.1, Y, Z - nz * 1.3, w, 0, nz, [0.05, 0.022, 0.01], -1);
     for (let k = 0; k < m; k += 2) {
       const a = part.length, E = [e[k], e[k + 1]].map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]); for (const q of E) more(q[0] + (X - q[0]) * 0.05 - w * 0.5, q[1] + (Y - q[1]) * 0.05, q[2] - nz * 0.5, w, 0, nz, [0.02, 0.018, 0.016], -1); idx.push(a, a + 1, hub);
-      if ((k * 7 + p * 5) % 4 < 2) continue;          // (strips of skin and the ends of stringers, bent out of it: on every second side)
+      if (skins.shine ? (k * 3 + p) % 8 > 1 : (k * 7 + p * 5) % 4 < 2) continue;          // (strips of skin and the ends of stringers, bent out of it: on every second side, on every fourth of the finer ones)
       const b = part.length, h = ((k * 37 + p * 11) % 10) / 10, out = [E[0][0] - X, E[0][1] - Y], l = Math.hypot(...out) || 1, far = 0.35 + 0.6 * h, bend = (h * 1.7 % 1 - 0.35) * 0.5, u = 0.15 + 0.3 * h, v = u + 0.16 + 0.3 * (1 - h);
       const on = f => [0, 1, 2].map(j => E[0][j] + (E[1][j] - E[0][j]) * f), A0 = on(u), A1 = on(v), n0 = [out[0] / l, out[1] / l, 0]; for (const q of [A0, A1]) more(q[0] - w * 0.3, q[1], q[2] - nz * 0.3, ...n0, [0.13, 0.125, 0.115], -2); more(A0[0] + n0[0] * bend + w * far, A0[1] + n0[1] * bend, A0[2] + nz * far, ...n0, [0.16, 0.15, 0.13], -2); idx.push(b, b + 1, b + 2);
     }
@@ -335,7 +335,7 @@ export class Ends {
     const noise = far?.uGrit?.value ?? null, mat = kind ? foeMaterial(far, [0, 0, 0.001], [0, 0, 1, 99], kind, noise) : friendMaterial(far, ...as), first = mat.onBeforeCompile; mat.side = THREE.DoubleSide;
     mat.onBeforeCompile = sh => {
       first(sh);
-      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint }; sh.uniforms.uCut = { value: CUT[kind] ?? 0.8 }; if (kind) sh.uniforms.uBadge = { value: badge };
+      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint }; sh.uniforms.uCut = { value: CUT[kind] ?? 0.8 }; sh.uniforms.uStrips = { value: 0 }; if (kind) sh.uniforms.uBadge = { value: badge };
       sh.vertexShader = sh.vertexShader.replace(HINGES, 'attribute float aShine; const vec3 aHinge = vec3(0.0), aAxis = vec3(1.0, 0.0, 0.0);')          // (nothing on a wreck answers its stick)
         .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform vec3 uTint[${HULKS}]; attribute float aPart, aTear; varying vec4 vTear;`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; float loose = partAt[0].w;${kind ? '' : ' vec4 aDrive = vec4(0.0, 0.0, 0.0, aShine);'} objectNormal = mat3(partAt) * objectNormal;`)
@@ -391,7 +391,8 @@ export class Ends {
     let h = null; for (const x of this.hulks) if (!x.on) { h = x; break; }
     if (!h) return null;
     const key = this._key(e), T = e.craft ? e.tint : null, G = e.craft ? friendCoat(e.craft.id)?.gain : null;          // (its own paint, as in combat.js, _layJets)
-    h.shape = this._ready(key); h.on = true; h.kind = key; h.of = e; h.w = big(e); h.since = this.C.now; h.shots = e.shots ?? 0; h.r = (T?.[0] ?? 1) * (G?.[0] ?? 1); h.g = (T?.[1] ?? 1) * (G?.[1] ?? 1); h.b = (T?.[2] ?? 1) * (G?.[2] ?? 1); h.coat = T?.coat ? T : null; h.foe = !!e.craft; e.hulk = h;
+    h.shape = this._ready(key); h.on = true; h.kind = key; h.of = e; h.w = big(e); h.since = this.C.now; h.shots = e.shots ?? 0; h.r = (T?.[0] ?? 1) * (G?.[0] ?? 1); h.g = (T?.[1] ?? 1) * (G?.[1] ?? 1); h.b = (T?.[2] ?? 1) * (G?.[2] ?? 1); h.coat = T?.coat ? T : null; h.foe = !!e.craft; h.scar = e.sway?.scar || this.C.friendMids?.stick.get(e)?.scar || 1;          // (scar: the side it was burnt on)
+    e.hulk = h;
     for (const [i, p] of h.pieces.entries()) { p.alive = h.shape.has[i]; p.loose = false; p.ribbon = -1; p.fire = false; p.age = 0; }
     return h;
   }
@@ -631,7 +632,7 @@ export class Ends {
       const h = this.hulks[k];
       if (!h.on) continue;
       const m = this.mesh[h.kind], n = m.geometry.instanceCount++;
-      m.tint[n * 3] = h.r; m.tint[n * 3 + 1] = h.g; m.tint[n * 3 + 2] = h.b; const A = m.geometry.attributes, K = A.aStick; if (A.aCoat) { K.array[n * 4 + 3] = (h.foe ? 4 : 0) + 0.7; coatOn(h.coat, A, n); } else { K.array[n * 4 + 2] = 0.85; K.array[n * 4 + 3] = Math.max(0, 4 - h.shots); } K.needsUpdate = true;
+      m.tint[n * 3] = h.r; m.tint[n * 3 + 1] = h.g; m.tint[n * 3 + 2] = h.b; const A = m.geometry.attributes, K = A.aStick; if (A.aCoat) { K.array[n * 4 + 3] = (h.foe ? 4 : 0) + 0.45 * h.scar; coatOn(h.coat, A, n); } else { K.array[n * 4 + 2] = 0.85 * h.scar; K.array[n * 4 + 3] = Math.max(0, 4 - h.shots); } K.needsUpdate = true;
       for (let i = 0; i < PARTS; i++) {
         const p = h.pieces[i], M = m.at[n * PARTS + i];
         const T = h.pieces[TAIL], rides = i === FIN && !p.loose && T.loose;

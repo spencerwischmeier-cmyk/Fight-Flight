@@ -30,6 +30,6 @@ check(`all ${IDS.length} aircraft: five parts and an engine, all of the skin on 
   let frames = 0, most = 0; for (; frames < 900 && C.ends.rough.includes(key); frames++) { const t = performance.now(); draw(); most = Math.max(most, performance.now() - t); }
   check('once his close shape is made that is cut instead, a little a frame', m.shape.tris > rough && frames > 10, `${m.shape.tris} triangles, ${frames} steps, the longest ${most.toFixed(1)} ms`);
   C.ends.force = 'parts'; e.alive = false; C._fallStart(e, 'missile'); C.ends.take(e); C.ends.apart(e); draw(); const A = m.geometry.attributes;
-  check('and he breaks up in his own coat, as an enemy, sooty', m.visible && Math.abs(A.aCoat.array[3] - e.tint.coat[3]) < 1e-6 && A.aCoat.array[0] === Math.fround(e.tint.coat[0]) && A.aStick.array[3] > 4.5 && A.aStick.array[3] < 5);
+  check('and he breaks up in his own coat, as an enemy, sooty', m.visible && Math.abs(A.aCoat.array[3] - e.tint.coat[3]) < 1e-6 && A.aCoat.array[0] === Math.fround(e.tint.coat[0]) && Math.abs(Math.abs(A.aStick.array[3] - 4) - 0.45) < 0.01);
 }
 console.log(`${passed} passed, ${fails} failed`); process.exit(fails ? 1 : 0);
