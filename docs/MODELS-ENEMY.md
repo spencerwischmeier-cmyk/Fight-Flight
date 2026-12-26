@@ -633,13 +633,15 @@ Everything here is worked out in the shader from the game's own noise (`world.no
 - **Shade of one part on another** (`src/foe-shade.js`): each point of a close enemy, friend or ace looks toward the sun past at most eight thin sheets (wings, tails, fins) and five tubes (bodies, engines). `panel` and `hull` leave
   what they were built from on the part (`P.sheet`, `P.tube`), `castersOf` sorts them by size; for one of the player's kinds `castersOfCraft` reads `paint.wingFull`, `STAB`, `tailFull` and the heights off the shape. A part that is
   turned after it was built (`turned`) throws none; nor does anything made with `small()`. Not asked beyond half a metre a pixel, nor on what faces away from the sun, nor on a broken one (src/ends.js).
-- **Fighter, ace, bomber, drone** have a body that swells into the wing (`lens`), housings under the flaps and pods (`pod`), aerials (`blade`), a parachute housing under the fin, wing tips and keels; two weapons under the drone. Limits: ace 4,500, drone 2,200.
+- **Fighter, ace, bomber, drone, gunship and the convoy's transport** have a body that swells into the wing (`lens`), housings under the flaps and pods (`pod`), aerials (`blade`), a parachute housing under the fin, wing tips and keels; two weapons under the drone. Limits: ace 4,500, drone 2,200.
   Two rows of a `lens` far closer together than the next pair make its curve overshoot (corners facing the wrong way): space them evenly.
+- **Strip lamps** (`strips` in `LOOKS`, `STRIP`, `stripLamps`): dim green bars on flanks and fins of enemies and friends at dusk and night.
 - **Unit band** round the top of a fin: `flash` in `LOOKS`. **Vapour** over the wings of whoever pulls more than 0.4 within 1,100 m (`_drawJets` in combat.js, six puffs).
 - **Named aces' coats** (`src/foe-coats.js`, `LIVERY`): a second colour in a pattern nobody else has, drawn from where a point is on the aircraft, so it fits all twenty kinds. It rides on `e.tint` (`tint.coat`, `tint.nose`), so the replay has it.
   A new ace needs a line there; one without gets a pale back and fins. Seen: `node tools/foeeye.mjs shots/x.png 'foe-vg31-Tinder,foe-sf26-Pike'` with `SHAPES=` for kinds not on the title.
 - **Ground round a site** (`src/site-ground.js`): track, worn grass, the shade on the field; one mesh for all twelve places, one draw, one site laid a frame. `drawnHeight` gives the land as its triangles have it (needs `n` of an island in `game.scenery.islands`).
   Sites and small ships are under the clouds' shade now (`CLOUD_OVER` in `foe-worn.js`), sites behind their hills too (`SiteGround.hill`, the fourth number of `aHurt`).
+  Nothing in its shader may be called `uFill`: src/ground-shade.js finds the land by that name, and once found this.
   In `sceneryview` pictures look at ONE site a run: the tool sends a shape's corners once, and the second picture has the first one's ground.
 - **Boxes** (`src/spill.js`): 26 a ship, two ships remembered, 100 seconds; worked out from the clock and `sink`, `list`, `trim`.
 - **Holes in the replay** (`src/foe-marks.js`): written on the tape (`tape.holes`) by `struckAt`'s caller and `Fortress.wound`, shown by `shipThen`, `greatThen`. The cruiser and the submarine are not in the replay at all.
