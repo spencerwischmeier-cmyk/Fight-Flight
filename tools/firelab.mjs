@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import * as THREE from 'three';
 import { setup, step, seed } from './pilotwatch.node.mjs';
 import { makeNoise2D } from '../src/textures.js';
-import { SMOKE } from '../src/smoke-picture.js';
-import { heal } from '../src/boil-picture.js';
+import { SMOKE, wantSmoke } from '../src/smoke-picture.js';
+import { heal, wantBoil } from '../src/boil-picture.js';
 import { makePlume, setPlume, Burner } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
@@ -20,7 +20,9 @@ const put = (a, ext = 'bin') => { const f = path.join(dir, `${files++}.${ext}`);
 // pictures: the smoke's own out of art/smoke.webp (through python: Node reads no webp), the game's noise, clear air
 const raw = path.join(dir, 'smoke.raw'), un = spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/smoke.webp'), raw], { encoding: 'utf8' }); if (un.status) console.log(un.stderr);
 const raw2 = path.join(dir, 'boil.raw'); spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 512; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/boil.webp'), raw2]); fs.writeFileSync(raw2, heal(new Uint8Array(fs.readFileSync(raw2)), 512));
-const noise = makeNoise2D(); orders.push(`tex boil 512 512 ${raw2}`, `tex smoke 1024 1024 ${raw}`, `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
+// (LAB_WAIT=1: with what stands in for both until they have come)
+const wait = process.env.LAB_WAIT, pic = (name, n, file, t) => wait ? `tex ${name} ${t.image.width} ${t.image.height} ${put(t.image.data)}` : `tex ${name} ${n} ${n} ${file}`;
+const noise = makeNoise2D(); orders.push(pic('boil', 512, raw2, wantBoil().value), pic('smoke', 1024, raw, wantSmoke().value), `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
 const texNames = new Map();
 const vtop = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec2 uv;\n', ftop = '#version 300 es\n#define varying in\n#define texture2D texture\nprecision highp float; precision highp int;\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
 const nums = v => v.isVector3 ? [v.x, v.y, v.z] : v.isVector2 ? [v.x, v.y] : v.isVector4 ? [v.x, v.y, v.z, v.w] : typeof v === 'number' ? [v] : null;
@@ -56,7 +58,7 @@ function picture(name, hour, cam, meshes) {
   const K = HOURS[hour], e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360);
   orders.push('clear', `prog ${shade(BACK.v)} ${shade(BACK.f)}`, `attr position 3 0 ${put(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]))}`, `f R 3 ${e[0]} ${e[1]} ${e[2]}`, `f U 3 ${e[4]} ${e[5]} ${e[6]}`, `f F 3 ${-e[8]} ${-e[9]} ${-e[10]}`, `f S 3 ${v3(...K.sun).normalize().toArray().join(' ')}`, `f E 3 ${K.e.join(' ')}`, `f uTop 3 ${K.top.join(' ')}`, `f uLow 3 ${K.low.join(' ')}`, `f uSea 3 ${K.sea.join(' ')}`, `f T 2 ${t * cam.aspect} ${t}`, `index ${put(new Uint32Array([0, 1, 2]))}`, 'draw 0 3 1 0');
   for (const [m, blend] of meshes) draw(m, cam, blend);
-  const f = path.join(dir, `pic${names.length}.raw`); orders.push(`save ${f}`); names.push([name, f, K.exp]);
+  const f = path.join(dir, `pic${names.length}.raw`); orders.push(`save ${f}`); names.push([name, f, K.exp, hour]);
 }
 const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] ??= { value: v3() }).value.set(x, y, z); s('uSmoke', ...K.a.map((a, i) => a * 3.2 + K.e[i] * 0.085)); s('uSmokeSun', ...K.e.map(x => x * 0.105)); s('uSmokeSky', ...K.a.map(x => x * 3.2)); s('uHaze', ...K.low); far.uFireK = { value: 0.48 + 0.52 * Math.min(1, (0.3 * K.e[0] + 0.6 * K.e[1] + 0.1 * K.e[2]) / 13) }; far.uHazeB = { value: 1.2e-5 }; far.uVeilRes = { value: new THREE.Vector2(W, H) }; far.uCloudTex = { value: null }; far.uCloudDist = { value: null }; return far; };
 // One fight, watched from `eye` toward what `begin` gives back (a place, or a function that says where it is now); `at`: the seconds at which it is drawn.
@@ -91,6 +93,8 @@ const S = {
   clods: () => { for (const hour of ['night', 'noon']) fight('thrown up', { hour, z: 4000, at: [0.4, 1.1, 2.2], y: 400, back: 130, low: -10, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.3, false); return v3(0, 32, -500); } }); },
   shadow: () => { for (const [back, low] of [[1500, -400], [700, -250]]) fight('shadow', { at: [60], y: 1600, back, low, begin: (F, c) => { c.scars.add(v3(0, 0, -500), 0, 60, 1, 100); return v3(-100, 100, -500); } }); },
   great: () => { for (const [hour, at] of [['noon', [0.1, 0.4, 0.9, 1.6, 2.6, 4.5]], ['night', [0.9, 2]]]) fight('great', { hour, z: 4000, at, y: 400, back: 480, low: -20, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 2.1, false); return v3(0, 95, -500); } }); },
+  // the ball of burning fuel at a column's foot, as one flies up to it (round 19)
+  ball: () => { for (const [hour, at] of [['noon', [0.5, 1, 1.6, 2.2, 3, 4.2]], ['dusk', [1.6]], ['night', [0.5, 1.6, 3]]]) fight('ball', { hour, z: 4000, at, y: 400, back: 900, low: -60, fov: 26, begin: (F, c) => { const p = v3(0, 4, -500); c.scars.columns.add(v3(0, 4, -500), 1, 200, -60); c.groundBlast(p, 2.1, false); return v3(20, 120, -500); } }); },
   // a burst of the gun walking away over water, earth, stone and along a steel side
   rounds: () => { for (const [n, high, hit] of [['water', 2, (c, p) => waterRound(c, p.x, p.z, 1)], ['earth', 2, (c, p) => groundRound(c, p, 1)], ['stone', 300, (c, p) => groundRound(c, p, 1)], ['steel', 12, (c, p) => steelRound(c, p, 1)]]) for (const hour of n === 'water' || n === 'steel' ? ['noon', 'dusk'] : ['noon'])
     fight('rounds, ' + n, { hour, at: [1.0], y: high + 90, back: 95, low: -28, begin: (F, c) => v3(0, high + 8, -500), each: (F, c, i) => { if (i > 2 && i % 3 === 0 && i < 62) { const P = c.player.pos, was = P.clone(); P.set(0, high + 90, -350); hit(c, v3(Math.sin(i) * 3, high, -440 - i * 2.2)); P.copy(was); } } }); },
@@ -100,6 +104,20 @@ const S = {
   slick: () => { for (const hour of ['noon', 'dusk']) fight('slick', { hour, at: [1.5, 4, 10], y: 400, back: 95, low: -60, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0, 34, 1); return v3(0, 4, -500); } }); },
   burnt: () => fight('burnt ground', { at: [3, 100], y: 400, back: 60, low: -55, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 0.7, 130); c.scars.add(v3(45, 4, -500), 0.5, 9, 0, 130); return v3(12, 4, -500); } }),
   launch: () => { for (const hour of ['night', 'dusk']) fight('launch', { hour, at: [0.5, 1.0], back: 120, low: 10, begin: (F, c) => { c.ground = null; c._launch(v3(-160, 1500, -400), v3(1, 0.1, -0.3).normalize(), 330, null, true); return v3(60, 1530, -440); } }); },
+  over: () => { for (const hour of ['night', 'noon']) fight('over it', { hour, z: 4000, at: [0.35, 1.0, 1.7], y: 400, back: 60, low: -10, begin: (F, c) => { c.ground = () => 4; const p = v3(0, 9, -500); c.groundBlast(p, 1.1, false); return v3(0, 24, -500); } }); },
+  // what burns on for long: the hideout's dock (the cliff left out), two domes of the station, the fortress on its way (their shapes left out)
+  places: () => {
+    for (const hour of ['noon', 'night']) {
+      fight('dock', { hour, z: 4000, at: [40], y: 400, back: 420, low: -40, begin: (F, c) => { const H = c.hideout; H.on = H.torn = true; H.dist = 500; H.downT = 40; H.L = { dock: { x: 0, z: -500, heading: 0 } }; H.update = () => {}; H.draw = () => {}; return v3(0, 110, -500); } });
+      fight('station', { hour, z: 4000, at: [40], y: 400, back: 380, low: -60, begin: (F, c) => { const H = c.station; H.on = true; H.pos.set(0, 0, -500); H.world = (p, o) => o.set(p[0], p[1], p[2] - 500); H.domes = [{ n: 0, lost: true, t: 40, p: { x: -60, y: 4, z: 0 }, e: {} }, { n: 1, lost: true, t: 120, p: { x: 80, y: 4, z: -30 }, e: {} }]; H.update = () => {}; H.draw = () => {}; return v3(0, 80, -500); } });
+      fight('fortress', { hour, z: 4000, at: [25], y: 1500, back: 700, low: 60, aside: 200, begin: (F, c) => { const H = c.fortress; H.send({ x: -2200, y: 1500, z: -500, heading: -90, radio: false, calm: true }); for (const i of [2, 5, 9, 12]) if (H.slots[i]) H.burning.push({ at: H.slots[i].fort.at, half: H.slots[i].fort.half, since: i }); return () => H.pos; } });
+    }
+  },
+  // a ship that has been hit for the last time (her shape left out)
+  ship: () => { for (const [hour, at] of [['noon', [1, 3, 7, 14]], ['night', [3, 7]]]) fight('ship', { hour, z: 4000, at, y: 400, back: 700, low: -150, fov: 40, begin: (F, c) => { const s = c.spawnShips([{ kind: 'escort', x: 0, z: -500, heading: 65, calm: true }])[0]; c._hitEnemy(s, 99999, 'missile'); return v3(0, 60, -500); } }); },
+  // a missile that goes by behind a column, and a blast behind it; then the same in front of it (src/smoke-cover.js)
+  behind: () => { for (const z of [-1100, -200]) fight('behind ' + z, { hour: 'noon', z: 4000, at: [3, 4.2], y: 400, back: 900, low: -60, fov: 40, begin: (F, c) => { c.ground = null; c.scars.columns.add(v3(0, 4, -500), 1, 200, -90); c._launch(v3(-500, 170, z), v3(1, 0.05, 0).normalize(), 330, null, true); return v3(20, 190, -500); }, each: (F, c, i) => { if (i === 210) c.explode(v3(30, 230, z), 1.8); } }); },
+  ring: () => fight('ring', { z: 4000, at: [0.12, 0.25, 0.4, 0.6], y: 400, back: 360, low: -170, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.4, true); return v3(0, 10, -500); } }),
   sea: () => fight('into the sea', { z: 4000, at: [0.15, 0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
   land: () => fight('burning ground', { z: 4000, at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
   fires: () => { for (const hour of ['dusk', 'night', 'noon']) fight('fire', { hour, at: [6], y: 400, back: 90, low: -14, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); return v3(0, 22, -500); } }); },

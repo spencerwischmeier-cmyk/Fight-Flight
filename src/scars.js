@@ -47,8 +47,10 @@ export class Scars {
           vec3 col; float a;
           if (vHow.x > 2.5) {
             // the blow of a great blast running out over the water, or the ground: a thin bright lip of spray (or dust), and what it has ruffled behind it, gone in a second
-            float sea = step(3.5, vHow.x), front = 1.0 - pow(1.0 - min(age / 0.62, 1.0), 1.7), q = (r + (n - 0.5) * 0.05 + (m - 0.5) * 0.03) / (0.12 + 0.86 * front), lip = exp(-pow((q - 0.95) / (0.026 + 0.022 * front), 2.0)) * smoothstep(0.30, 0.62, n * 0.6 + m * 0.5), back = smoothstep(0.35, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
-            a = (lip * 0.70 + back * (0.04 + 0.40 * m * m)) * (1.0 - front * 0.88) * smoothstep(0.0, 0.35, left) * mix(0.55, 0.85, sea) * (1.0 - smoothstep(0.94, 1.0, r)); col = uSmoke * mix(vec3(0.34, 0.29, 0.23), vec3(0.80), sea);
+            // (round 19: torn into tongues, here broad and there gone, and further out one way than another: it was a hoop laid on the sea)
+            float sea = step(3.5, vHow.x), front = 1.0 - pow(1.0 - min(age / 0.62, 1.0), 1.7), N = clamp(n * 2.6 - 0.8, 0.0, 1.0), M = clamp(m * 2.6 - 0.8, 0.0, 1.0), ray = clamp(texture2D(uNoise, vUv / max(r, 0.01) * 0.46 + vHow.w * 2.3).r * 2.6 - 0.8, 0.0, 1.0);
+            float q = (r + (ray - 0.5) * 0.13 + (N - 0.5) * 0.06 + (M - 0.5) * 0.05) / (0.12 + 0.80 * front), wide = 0.030 + 0.075 * front * ray, lip = exp(-pow((q - 0.95) / (q > 0.95 ? 0.03 : wide * 1.6), 2.0)) * smoothstep(0.15, 0.75, ray * 0.55 + M * 0.5), back = smoothstep(0.30, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
+            a = (lip * 0.60 + back * (0.03 + 0.42 * M * M * (0.4 + 0.6 * N))) * (1.0 - front * 0.88) * smoothstep(0.0, 0.35, left) * mix(0.55, 0.85, sea) * (1.0 - smoothstep(0.90, 1.0, r)); col = uSmoke * mix(vec3(0.34, 0.29, 0.23), vec3(0.80), sea);
           } else if (vHow.x > 0.5) {
             // burnt black in the middle and grey with ash, soot thrown out further one way than another, earth in clods over it; embers in the cracks while it burns.
             // (Nothing in it a circle: a black pit in a pale rim with rays was the drawing of a crater)
@@ -61,10 +63,10 @@ export class Scars {
             float torn = clamp(n * 2.6 - 0.8, 0.0, 1.0), lace = clamp((texture2D(uNoise, vUv * 1.5 + vHow.w * 0.7 + (m - 0.5) * 0.3).g * 0.6 + texture2D(uNoise, vUv.yx * 3.1 - vHow.w).g * 0.4) * 2.6 - 0.8, 0.0, 1.0), turn = atan(vUv.y, vUv.x), tongue = 0.5 + 0.5 * sin(turn * 5.0 + vHow.w * 11.0 + torn * 4.0) * sin(turn * 3.0 - vHow.w * 5.0 + m * 6.0);
             float out1 = (0.22 + 0.56 * (1.0 - exp(-age * 0.45))) * (0.78 + 0.44 * tongue), q = r + (torn - 0.5) * 0.30;
             float ring = exp(-pow((q - out1) / (0.09 + 0.10 * tongue), 2.0)) * (0.35 + 0.75 * tongue), churn = 1.0 - smoothstep(out1 * 0.25, out1 * 1.05, q), thick = (ring * 0.7 + churn * 0.75) * exp(-age * 0.10);
-            float foam = smoothstep(-0.10, 0.62, thick - (0.10 + 0.50 * (1.0 - exp(-age * 0.16))) * (lace - 0.12)) * min(0.88, thick * 1.5 + 0.12) * (1.0 - smoothstep(0.8, 1.0, r)) * smoothstep(0.0, 0.12, left);
+            float foam = smoothstep(-0.08, 0.76, thick - (0.10 + 0.50 * (1.0 - exp(-age * 0.16))) * (lace - 0.12)) * min(0.88, thick * 1.5 + 0.12) * (1.0 - smoothstep(0.8, 1.0, r)) * smoothstep(0.0, 0.12, left);
             float wide = 0.72 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (torn - 0.5) * 0.22)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
             a = 1.0 - (1.0 - oil) * (1.0 - foam);
-            col = mix(vec3(0.013, 0.013, 0.015), uSmoke * (0.66 + 0.5 * m) + 0.03 + vec3(1.0, 0.42, 0.12) * (0.15 * -vHow.x * min(1.0, left * 5.0) / (r * r + 0.13)), foam / max(a, 1e-3));          // (and lit by what burns in the middle of it)
+            col = mix(vec3(0.013, 0.013, 0.015), uSmoke * (0.34 + 0.34 * clamp(m * 2.6 - 0.8, 0.0, 1.0) + 0.24 * lace) + 0.03 + vec3(1.0, 0.42, 0.12) * (0.15 * -vHow.x * min(1.0, left * 5.0) / (r * r + 0.13)), foam / max(a, 1e-3));          // (and lit by what burns in the middle of it)
           }
           gl_FragColor = vec4(col, a * (1.0 - cloudInFront(vDist)));
         }`,
@@ -126,6 +128,12 @@ export class Scars {
       this.fire(S, s.pos.x, s.pos.y, s.pos.z, Math.sqrt(s.size / 20) * (0.5 + 0.5 * hot), s.size * (s.land ? 0.16 : 0.3), hot, age, s.seed, s.land ? 1.25 : 0.9, cam, now);
     }
   }
+  // A great place that burns on (the hideout's dock, a dome of the station, the airborne fortress: round 19; they threw a puff every fifth of a second): flames, and one body of smoke.
+  // way: where its smoke goes (x, z, metres a second); H, every: how high it climbs in how many seconds; w0, w1: half its width at the foot, and what it gains; r: how wide the flames stand, 0 for none
+  place(S, p, k, r, hot, seed, age, burns, every, H, w0, w1, wx, wz, floor, cam, now, run = 0) {
+    const x = p.x, y = p.y, z = p.z; if (r > 0 && hot > 0) this.fire(S, x, y, z, k, r, hot, age + 1, seed, 1, cam, now, null, 2, 5);
+    if (S.seen(_a.set(x + wx * every * 0.7, y + H * 0.5, z + wz * every * 0.7), Math.hypot(H, wx * every * 1.6, wz * every * 1.6) * 0.5 + w0 + w1)) this.bodies.add(S, x, y + 1.5 * k, z, seed, age, burns, every, H, w0, w1, 0.066, 0.85 * hot, k, 1, wx, wz, floor, 0, 0, run);
+  }
   // One fire: tongues of flame within `r` metres, and a column of black smoke that leans off on the wind. Where each puff of it is
   // follows from how long it has been burning (age); k: how big; hot: 0 to 1; tall: the column's height; going: how fast what burns is moving,
   // if it is (its smoke is left behind). Fewer and larger puffs for a fire far off.
@@ -140,7 +148,7 @@ export class Scars {
     for (let j = 0; j < flames; j++) {
       const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = (r + 2 * k) * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot, big = tongues > 3 ? 1.35 + 0.5 * fract(j * 0.618) : 1;
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
-      S.add(_a, Math.max((3.4 + 2.6 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 11 * h, 4.3 * h, 0.7 * h, 0.35 * h, Math.floor(seed * 3 + j + beat) + 0.1, 1, 0.12); S.streak(wx * 0.2 * k, (1.0 + 2.6 * u) * k * big, wz * 0.2 * k);          // (a tongue, not a ball)
+      S.add(_a, Math.max((3.4 + 2.6 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 11 * h, 5.3 * h, 0.75 * h, 0.35 * h, Math.floor(seed * 3 + j + beat) + 0.1, 1, 0.12); S.streak(wx * 0.2 * k, (1.0 + 2.6 * u) * k * big, wz * 0.2 * k);          // (a tongue, not a ball)
     }
     // (after dark: sparks that go up with the smoke, winding, and are gone)
     if (flames && d < 1800 && this.day.value < 0.9) for (let j = 0; j < (tongues > 3 ? 12 : 7); j++) {

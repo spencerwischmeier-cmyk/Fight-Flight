@@ -128,8 +128,7 @@ export class Hideout {
     const C = this.C; this.downT += dt;
     if (this.pops > 0 && (this.popT -= dt) <= 0) { this.pops--; this.popT = 0.25 + Math.random() * 0.55; C.explode(this._world([rnd(18), 6 + Math.random() * 26, 60 - (9 - this.pops) * 8 + rnd(6)], _c), 1 + Math.random() * 1.4); }
     if (this.dist > 7000 || (this.smokeT = (this.smokeT ?? 0) - dt) > 0) return;
-    this.smokeT = 0.2; const f = this.L.dock.heading, fierce = this.downT < 45;
-    this._world([rnd(16), 24 + rnd(8), -2], _c); C._spawn('soot', _c, -Math.sin(f) * 9 + rnd(4), 17 + rnd(5), -Math.cos(f) * 9 + rnd(4), 3.6 + Math.random() * 2, 12, 58);
+    this.smokeT = 0.3; const fierce = this.downT < 45;          // (its smoke is one body: `glow`)
     if (fierce) { this._world([rnd(15), 8 + rnd(6), 14 + rnd(12)], _c); C._spawn('boil', _c, rnd(5), 12, rnd(5), 1.3, 9, 26); }
   }
   // ---- what is hard: the jet, and the player's rounds, against the dock and the bridge
@@ -198,7 +197,11 @@ export class Hideout {
   glow(S, cam, now) {
     if (!this.on || this.dist > 9000) return;
     const L = this.L;
-    if (this.torn) { this._world([0, 16, 10], _a); S.add(_a, 24 + 3 * Math.sin(now * 17), 9, 2.6, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); return; }
+    if (this.torn) {
+      const F = this.C.scars, W = this.C.ribbons.wind, f = L.dock.heading, hot = clamp(1.3 - this.downT / 90, 0.35, 1);
+      F.fire(S, this._world([0, 7, 9], _a).x, _a.y, _a.z, 2.6, 13, hot, this.downT + 1, 0.3, 1, cam, now, null, 2, 5);
+      F.place(S, this._world([0, 25, -4], _a), 2.4, 0, hot, 0.3, this.downT, 1e6, 32, 340, 15, 78, W.x * 0.7 - Math.sin(f) * 9, W.z * 0.7 - Math.cos(f) * 9, _a.y - 22, cam, now); return;          // (out under the top of the mouth, and up along the cliff)
+    }
     if (this.lit) for (let i = 0; i < 4; i++) { const A = this.lights.lamps[i]; if (A.out) continue; this._lamp(i, _a); const d = _b.subVectors(cam, _a).length(), face = clamp((-Math.sin(A.h) * _b.x - Math.cos(A.h) * _b.z) / Math.max(d, 1), 0, 1) ** 6; S.add(_a, 1.6 + 4.5 * face, 2.4 + 9 * face, 2.2 + 8.2 * face, 1.8 + 6.4 * face, 0, 0, 0); }
     const swing = this.going !== (this.gate >= 1) || (this.gate > 0 && !this.going);
     if (this._mine(this.ship) && (this.gate > 0 || swing) && (now * 1.6) % 1 < 0.45) for (const s of [1, -1]) S.add(this._world([s * 31, 38, -3], _a), Math.max(2.4, this.dist * 0.0016), 12, 1.6, 0.4, 0, 0, 0);
