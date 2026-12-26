@@ -12,7 +12,7 @@ import { flatScreen, pane } from './panes.js';
 import { aerial, scoop, vents } from './vents.js';
 import { door } from './ashwing.js';
 import * as PIPES from './pipes.js';
-import { mouth, diverter, foldJoint, strap, patch, ring, flute } from './gw34-parts.js';
+import { mouth, diverter, foldJoint, foldPin, strap, patch, ring, flute } from './gw34-parts.js';
 
 const { DEG, lerp } = K;
 
@@ -42,7 +42,7 @@ const CAN = flatScreen(K.hood({ topY, z0: -6.2, z1: -1.3, crown: [-4.02, 1.4], w
 const EYE = [0, 1.02, -4.31], HEAD = [0, 1.045, -3.96];
 
 // ---- the wing: [metres out, leading edge, trailing edge, height, thickness share]; the outer one a step ahead
-const FOLD = 3.3, GAP = 0.07, TIP = 5.8;
+const FOLD = 3.3, GAP = 0.07, TIP = 5.8, UP = 101 * DEG;          // (UP: how far the outer wings turn when it is parked: past upright, leaning in over the back)
 const INNER = [[0.6, -2.25, 3.2, -0.30, 0.070], [2.1, -0.78, 3.06, -0.674, 0.076], [FOLD, 0.0, 3.0, -0.441, 0.056]];
 const OUTER = [[FOLD + GAP, -0.16, 3.0, -0.427, 0.052], [TIP, 1.45, 3.24, 0.045, 0.042]];
 const innerAt = sign => F.sections(sign, INNER), outerAt = sign => tipped(F.sections(sign, OUTER), TIP, { run: 0.4, lead: 0.34, trail: 0.05 });
@@ -72,14 +72,18 @@ export function* steps({ far = false } = {}) {
   for (const s of [1, -1]) {
     yield;
     const side = s > 0 ? 'R' : 'L', inAt = innerAt(s), outAt = outerAt(s);
+    // the outer wing folds up on a deck (the input `fold`, never in flight): all that sits on it is gathered in `wing` and rides that
+    // one mover; its slat and its aileron turn on it. A friend's shape and the far one have it fixed.
+    const folds = !far && !plain, pin = foldPin({ inner: inAt(FOLD), outer: outAt(FOLD + GAP) }), wing = folds ? [] : skin, wingDark = folds ? wing : dark, outer = 'outer' + side;
+    const riding = (name, geo, o, axis, drive) => (folds ? F.mover(out, name + side, geo, [o.x - pin[0], o.y - pin[1], o.z - pin[2]], axis, { ...drive, parent: outer }) : F.mover(out, name + side, geo, o, axis, drive));
     // the inner wing in two panels (its two flaps have a hinge line each: the wing bends between them), then the outer one
     const parts = far
       ? [['', { at: wingAt(s), spans: [0.6, 2.1, TIP - 0.3, TIP] }]]
       : [['flapIn', { at: inAt, spans: [0.6, 1.0, 1.96, 2.1], cut: FLAP_IN }, { flap: 34 * DEG, max: 36 * DEG }], ['flapOut', { at: inAt, spans: [2.1, 2.16, 3.22, FOLD], cut: FLAP_OUT }, { flap: 34 * DEG, max: 36 * DEG }],
         ['aileron', { at: outAt, spans: [FOLD + GAP, 3.52, 4.4, ...tipSpans(TIP, 0.4)], cut: AILERON, wicks: 3, rootWall: true }, { roll: -s * 20 * DEG, flap: 14 * DEG, max: 30 * DEG }]];
     for (const [name, panel, drive] of parts) {
-      const w = F.wingPanel({ sign: s, far, ...panel }); skin.push(...w.fixed);
-      if (w.moving) { dark.push(...w.dark); F.mover(out, name + side, w.moving, w.hinge.origin, w.hinge.axis, drive); }
+      const w = F.wingPanel({ sign: s, far, ...panel }), over = name === 'aileron'; (over ? wing : skin).push(...w.fixed);
+      if (w.moving) { (over ? wingDark : dark).push(...w.dark); (over ? riding : (n, ...rest) => F.mover(out, n + side, ...rest))(name, w.moving, w.hinge.origin, w.hinge.axis, drive); }
       yield;
     }
     if (!far) {
@@ -87,7 +91,8 @@ export function* steps({ far = false } = {}) {
       yield;
       for (const [name, S, at] of [['slatIn', SLAT_IN, inAt], ['slatOut', SLAT_OUT, outAt]]) {
         const sl = F.slat({ sign: s, at, ...S });
-        F.mover(out, name + side, sl.geo, sl.origin, sl.axis, { flap: -18 * DEG, pitch: [0, -5 * DEG], max: 22 * DEG });
+        const drive = { flap: -18 * DEG, pitch: [0, -5 * DEG], max: 22 * DEG }, o = new THREE.Vector3(...sl.origin);
+        if (at === outAt) riding(name, sl.geo, o, sl.axis, drive); else F.mover(out, name + side, sl.geo, o, sl.axis, drive);
         if (s > 0) slatLines.push(sl.line);
       }
       yield;
@@ -95,8 +100,8 @@ export function* steps({ far = false } = {}) {
       { const rows = [0, 0.5, 1].map(t => [0, 0.5, 1].map(u => { const st = inAt(lerp(SPOILER.a, SPOILER.b, u)), c = lerp(SPOILER.c0, SPOILER.c1, t), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }));
         const o = rows[0][1], e = [rows[0][2][0] - rows[0][0][0], rows[0][2][1] - rows[0][0][1], rows[0][2][2] - rows[0][0][2]], d = F.door(rows, [0, 1, 0], F.up, o, { lift: 0.006, thick: 0.014 });
         dark.push(d.well); F.mover(out, 'spoiler' + side, d.panel, o, e.map(v => v * s), { roll: s > 0 ? [0, -32 * DEG] : [32 * DEG, 0], brake: -46 * DEG, max: 50 * DEG }); }
-      const j = foldJoint({ sign: s, inner: inAt(FOLD), outer: outAt(FOLD + GAP) });
-      skin.push(...j.skin); dark.push(...j.dark);
+      const j = foldJoint({ sign: s, inner: inAt(FOLD), outer: outAt(FOLD + GAP), folds });
+      skin.push(...j.skin); dark.push(...j.dark); wing.push(...j.outer);
       // the knuckle at the bend: a long blister above and below, where the leg is hung and the two spars meet
       const kn = inAt(2.1);
       skin.push(K.pod({ x: s * 2.04, y: kn.le[1], rx: 0.28, ry: 0.26, n: 8, phase: s > 0 ? 0.251 : 0.197, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
@@ -105,7 +110,7 @@ export function* steps({ far = false } = {}) {
         skin.push(...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.2, c1: 0.255 }), ...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.445, c1: 0.49 }));
         skin.push(...ring([s * 2.04, kn.le[1] - 0.255, 0.35]));
         // the jacks of flap and aileron in their fairings under the wing
-        for (const [x, at, back] of [[2.86, inAt, 0.86], [4.0, outAt, 0.68]]) { const z = at(x).te[2] - back; skin.push(K.fairing({ x: s * x, z0: z - 0.95, z1: z - 0.03, rx: 0.055, ry: 0.085, skinY: K.under(at), up: -1, uv: F.uvBottom, n: 6, rows: 6 })); }
+        for (const [x, at, back] of [[2.86, inAt, 0.86], [4.0, outAt, 0.68]]) { const z = at(x).te[2] - back; (at === outAt ? wing : skin).push(K.fairing({ x: s * x, z0: z - 0.95, z1: z - 0.03, rx: 0.055, ry: 0.085, skinY: K.under(at), up: -1, uv: F.uvBottom, n: 6, rows: 6 })); }
         // a gun in each wing's root: the sleeve in the leading edge, the barrel's end out of it
         skin.push(K.pod({ x: s * GUN[0], y: GUN[1], rx: 0.085, ry: 0.085, n: 8, stations: [[GUN[2] + 0.1, 0.72], [GUN[2] + 0.35, 1], [GUN[2] + 1.0, 0.9], [GUN[2] + 1.6, 0.05]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
         dark.push(F.barrel(s * GUN[0], GUN[1], GUN[2] - 0.12, GUN[2] + 0.2, 0.036, 8), F.barrel(s * GUN[0], GUN[1], GUN[2] + 0.09, GUN[2] + 0.12, 0.06, 10));
@@ -115,8 +120,9 @@ export function* steps({ far = false } = {}) {
         for (const [z0, z1] of [[3.3, 4.7], [4.76, 6.2]]) skin.push(...door({ sign: s, x0: 0.2, x1: 0.52, z0, z1, body: BODY, uv: F.uvBottom }));
         skin.push(K.fairing({ x: s * 0.13, z0: 4.8, z1: 6.85, rx: 0.03, ry: 0.055, skinY: bottomY, up: -1, uv: F.uvBottom, n: 4, rows: 6 }));
       }
-      skin.push(fence({ at: outAt, s: 5.16, to: 0.5, high: 0.12, uv: F.up }));
-      for (const x of RAILS) { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, z, z + 1.9)); }
+      wing.push(fence({ at: outAt, s: 5.16, to: 0.5, high: 0.12, uv: F.up }));
+      for (const x of RAILS) { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2); (x < FOLD ? skin : wing).push(...F.rail(s * x, st.le[1] - st.t * 0.4, z, z + 1.9)); }
+      if (folds) { const g = K.merge(wing); g.translate(-pin[0], -pin[1], -pin[2]); F.mover(out, outer, g, pin, [0, 0, s], { fold: UP, max: UP + 0.01 }); }
       yield;
     }
 
@@ -180,14 +186,14 @@ export function* steps({ far = false } = {}) {
   yield;
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
 
-  const tipZ = wingAt(1)(TIP - 0.1).te[2];
+  const tipZ = wingAt(1)(TIP - 0.1).te[2], ride = (side, at) => (out.hinges['outer' + side] ? { on: 'outer' + side, at } : at);
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, ENGINE_Y, PIPE.exit - 0.12]], flameWide: PIPE.r0 / 0.66,
-    wingtipR: [TIP, 0.045, tipZ - 0.15], wingtipL: [-TIP, 0.045, tipZ - 0.15],
-    lights: { right: [TIP + 0.02, 0.045, 2.2], left: [-TIP - 0.02, 0.045, 2.2], tail: [0, 0.76, 7.52], beacon: [0, topY(0.9, 0) + 0.05, 0.9] },
+    wingtipR: ride('R', [TIP, 0.045, tipZ - 0.15]), wingtipL: ride('L', [-TIP, 0.045, tipZ - 0.15]),
+    lights: { right: ride('R', [TIP + 0.02, 0.045, 2.2]), left: ride('L', [-TIP - 0.02, 0.045, 2.2]), tail: [0, 0.76, 7.52], beacon: [0, topY(0.9, 0) + 0.05, 0.9] },
     gun: [GUN[0], GUN[1], GUN[2] - 0.15],
     mist: [{ wing: [[1.1, -1.8], [2.1, -0.78], [2.1, 3.06], [1.1, 3.16]], y: -0.42, rise: -0.25 }, { wing: [[2.1, -0.78], [TIP, 1.45], [TIP, 3.24], [2.1, 3.06]], y: -0.674, rise: 0.194 }],
-    rails: RAILS.flatMap(x => { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2) + 0.95, y = st.le[1] - st.t * 0.4 - 0.306; return [[x, y, z], [-x, y, z]]; }).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])),
+    rails: RAILS.flatMap(x => { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2) + 0.95, y = st.le[1] - st.t * 0.4 - 0.306; return x > FOLD ? [ride('R', [x, y, z]), ride('L', [-x, y, z])] : [[x, y, z], [-x, y, z]]; }).sort((a, b) => Math.abs((b.at ?? b)[0]) - Math.abs((a.at ?? a)[0])),
   };
   const WING = [[1.05, -2.5], [TIP - 0.05, 1.42], [TIP - 0.05, 3.2], [2.1, 3.06], [1.0, 3.16]], T = TAIL_LIST;
   const TAIL = [[T[1][1] + 0.25, STUB], [T[2][1], TAIL_S], [T[2][2], TAIL_S], [T[1][2] + 0.08, STUB]];

@@ -6,7 +6,7 @@ import * as F from './foes-kit.js';
 
 const { DEG, lerp, clamp } = K;
 // (flat patches in the corner of the paint sheet: bare metal, primer, red)
-export const METAL = [0.855, 0.975], PALE = [0.795, 0.975], RED = [0.735, 0.975];
+export const METAL = [0.855, 0.975], PALE = [0.795, 0.975], RED = [0.735, 0.975], PRIMER = [0.795, 0.975], DARK = K.DARK_UV(0, 0, 0);
 
 // ---- the mouth: one wide crescent wrapped under the chin, its corners turned up. The kit's intakes are straight rings;
 // this one is bent: every point goes up by `smile` x (its share of the half-width) squared. Its trunk IS the belly: from the
@@ -57,9 +57,11 @@ const under = (st, c) => { const p = K.mix3(st.le, st.te, c); return [p[0], p[1]
 
 // ---- the joint an outer wing folds at. The two halves stop a hand's width apart: between them dark, and across it, above, the
 // hinge's knuckles on a long pin, below, the locking lugs; a red flag stands up beside each lock while it is not home (flush: a red tab).
-//   inner, outer    the stations of the two wing ends that face each other; tilt: how the wing climbs there
-export function foldJoint({ sign, inner, outer, tilt = 11 * DEG }) {
-  const skin = [], dark = [], cs = [0.2, 0.36, 0.52, 0.68], mid = (p, q, t = 0.5) => K.mix3(p, q, t);
+//   inner, outer    the stations of the two wing ends that face each other; tilt: how the wing climbs there; folds: it is to fold in earnest:
+//   then what goes up with the outer wing comes back as `outer`, and the two ends are made as the ribs they are, for they will be seen
+export const foldPin = ({ inner, outer }) => { const u = K.mix3(onTop(inner, 0.4), onTop(outer, 0.4), 0.5); return [u[0], u[1] - 0.004, u[2]]; };          // (the line it turns about: through the knuckles)
+export function foldJoint({ sign, inner, outer, folds = false, tilt = 11 * DEG }) {
+  const skin = [], dark = [], over = folds ? [] : skin, cs = [0.2, 0.36, 0.52, 0.68], mid = (p, q, t = 0.5) => K.mix3(p, q, t);
   // the dark inside of the gap: a wall a little lower than both skins, from the front to the back
   const wall = [0.03, 0.12, 0.25, 0.4, 0.6, 0.8, 0.96].map(c => [onTop(inner, c), under(inner, c)]).map(([u, d]) => { const x = (inner.le[0] + outer.le[0]) / 2; return [[x, u[1] - 0.012, u[2]], [x, d[1] + 0.012, d[2]]]; });
   const half = Math.abs(outer.le[0] - inner.le[0]) / 2 + 0.004;
@@ -71,14 +73,20 @@ export function foldJoint({ sign, inner, outer, tilt = 11 * DEG }) {
     // the hinge above: three knuckles in a row on their pin, half sunk into the skins
     const u = mid(onTop(inner, c), onTop(outer, c)), d = mid(under(inner, c), under(outer, c)), y = u[1] - 0.006, L = 0.15;
     for (const [k, w, r] of [[-1, 0.09, 0.03], [0, 0.1, 0.036], [1, 0.09, 0.03]]) skin.push(pin([u[0], y, u[2] + k * L * 0.66 - w / 2], [u[0], y + 1e-4, u[2] + k * L * 0.66 + w / 2], r, k ? METAL : PALE, 6));
-    for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.11, 0.022, 0.2); g.rotateZ(sign * tilt); g.translate(u[0] + s * 0.085, y + 0.007 + s * sign * 0.085 * Math.tan(tilt), u[2]); skin.push(F.painted(g, F.up)); }
+    for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.11, 0.022, 0.2); g.rotateZ(sign * tilt); g.translate(u[0] + s * 0.085, y + 0.007 + s * sign * 0.085 * Math.tan(tilt), u[2]); (s === sign ? over : skin).push(F.painted(g, F.up)); }
     // the lock below: a square lug across the gap with its bolt
-    const g = new THREE.BoxGeometry(0.2, 0.04, 0.1); g.rotateZ(sign * tilt); g.translate(d[0], d[1] + 0.004, d[2]); skin.push(K.flat(g, ...METAL));
+    const g = new THREE.BoxGeometry(0.2, 0.04, 0.1); g.rotateZ(sign * tilt); g.translate(d[0], d[1] + 0.004, d[2]); over.push(K.flat(g, ...METAL));
     if (i % 2) return;
     // the red tab that says whether it is locked, lying in its slot on the inner side
     const at = onTop(inner, c + 0.07), t = new THREE.BoxGeometry(0.13, 0.014, 0.045); t.rotateZ(sign * tilt); t.translate(at[0] - sign * 0.12, at[1] + 0.005 - 0.12 * Math.tan(tilt), at[2]); skin.push(K.flat(t, ...RED));
   });
-  return { skin, dark };
+  // the two ribs: primer, with the holes that lighten them and a spar's end at the front and the back
+  if (folds) for (const [st, face, to] of [[inner, sign, skin], [outer, -sign, over]]) {
+    const x = st.le[0] + face * 0.006, at = (c, k, off = 0) => { const u = onTop(st, c), d = under(st, c); return [x + face * off, lerp(d[1], u[1], k), u[2]]; };
+    to.push(K.flat(K.surface([0.05, 0.2, 0.45, 0.7, 0.9].map(c => [at(c, 0.1), at(c, 0.9)]), F.up, [face, 0, 0]), ...PRIMER));
+    for (const [a, b] of [[0.09, 0.17], [0.25, 0.34], [0.4, 0.5], [0.56, 0.65], [0.72, 0.82]]) to.push(K.flat(K.surface([a, b].map(c => [at(c, 0.28, 0.004), at(c, 0.72, 0.004)]), F.up, [face, 0, 0]), ...DARK));
+  }
+  return { skin, dark, outer: folds ? over : [] };
 }
 
 // ---- a row of small round-headed bolts along a line of points (strength made visible: they catch the light one by one)
