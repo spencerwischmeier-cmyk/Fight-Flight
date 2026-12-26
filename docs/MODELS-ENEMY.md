@@ -611,3 +611,18 @@ Everything here is worked out in the shader from the game's own noise (`world.no
 - **Small ships are as bright as the great ones**: `wornMaterial(far, noise, 1)` gives back less of a high sun (`uDay`). The carrier's two escorts wear the same paint (`wornEscort`).
 - **Farwatch**: its domes are in the works' paint now, and the snowfield lights it from below and the side (`worksMaterial(..., 1)`, uniform `uSnowfield`).
 - **Tests that throw dice**: three.js takes four of `Math.random` for the name of every mesh, paint and shape, so one more of them is another fight. Seed again after the fight is built.
+
+## Round 17: how they die, and what a hit leaves behind
+
+- **Broken aircraft** (`src/ends.js`): cut from the fight's own close shape and drawn with its own paint (`foeMaterial`), so nothing changes in the moment it breaks. Six parts now: nose, two wings, tail, the fin (`FIN`: the tallest thin thing behind the
+  break) and an engine (`ENGINE`, made by `engine()`; nobody sees it until it flies out). A fin that has not come off rides on the tail. `S.has[part]` says which a kind has. A `dive` or a `roll` near the player loses its fin or an engine at once (`start`).
+  `aTear` is how far a corner is from where its part tears off (metres; -1 the hollow inside, -2 bent strips at the rim); `TEAR` eats the edge away, blackens it, makes it glow and draws frames on the inside. The bottom row of a part's matrix (`elements[3]`) switches all that on.
+  Friends and named aces (`cutCraft`) have the torn edges but keep a plain coat and no fin or engine of their own. The small pieces (`bits`) are bent, torn plates (`scrapGeometry`), not slabs.
+- **Small ships** (`src/ships.js`): `aHurt` is four numbers an instance: how burnt + 2 x (200 + the mast's lean in hundredths), how far she has broken, and her last two hits (`struckAt`). `breaks(e)`: half of them break in two at `BACK` (`ships-shape.js`: a station of the hull stands
+  there, and two torn ends that nobody sees before), the others go down by the bow, seldom by the stern. It is worked out from `sink` and the signs of `list` and `trim` only, so the replay shows it too (not the hit marks). All the moving is done by `ruin()` in the shader (`foe-worn.js`).
+  Which half a face belongs to, and whether it is of the mast, is in the sign and size of `aNook.x`: keep to `openUp` when you change that number.
+- **Ground sites** (`src/sites.js`): wrecks are not squashed any more. `past` (seconds since) drives it: huts crumple, the net burns off, soot is thrown outward from the middle; the radar's tower falls with its dish (`o.tower = 100` marks what goes over), the launcher's tubes roll off, the gun's barrels drop.
+- **The sun's way** (`cast`, `ring` in `wornMaterial`; `SHADE` in `sites.js`): there are no shadow maps out there, so each point looks toward the sun past at most five upright drums and a wall of earth. Something tall added to a site or a ship needs a drum there.
+- **Great ships** (`fortress-look.js`): turrets, dishes and hatches wear the small ships' steel (`wear`); a missile leaves its mark where it struck (`Fortress.wound`, `uWound`, six at most, nothing asked before the first).
+- **Burners by day**: `combat.js`, `prepare`: short, pale, with knots; the orange sheath is for dusk and night (over blue it came out pink).
+- **Pictures**: `node tools/foedies.mjs shots/x.png 'cargo:13:two,escort:15:one,radar:2.5,hulk-ace:0.8@dusk,cruiser:5,fly-fighter:1'` (no browser, seconds); the same on the real page: `timeout 280 node tools/foereal.chrome.mjs [list]`.
