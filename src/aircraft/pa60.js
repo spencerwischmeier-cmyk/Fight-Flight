@@ -167,6 +167,7 @@ export function* steps({ far = false } = {}) {
     lights: { right: [TIP_X, wy(TIP_X), 1.95], left: [-TIP_X, wy(TIP_X), 1.95], tail: [POD_X, POD(1).y, 6.62], beacon: [0, BODY.topY(-0.4, 0) + 0.04, -0.4] },
     gun: [0.25, -0.86, -6.95],
     rails: RAILS.flatMap(x => { const r = rail(x); return [r, [-r[0], r[1], r[2]]]; }),
+    mist: [{ wing: [[0.95, -1.04], [POD_X, -0.78], [TIP_X, 1.6], [TIP_X, 2.44], [POD_X, 2.4], [0.95, 2.43]], y: WY - 0.1, rise: 0.07 }],          // (a hard pull's mist, one sheet that lies along the wing: it stood as high as the turned-up tips all the way in)
   };
   const WING = [[0.95, -1.04], [TIP_X - 0.1, 1.25], [TIP_X - 0.1, 2.46], [POD_X, 2.4], [0.95, 2.43]], TAIL = [[4.15, 0], [5.4, 2.1], [6.62, 2.1], [6.33, 0]];
   const H = (a, b, f) => [a, b].map(x => { const st = wingAt(1)(x); return [x, lerp(st.le[2], st.te[2], f)]; });
