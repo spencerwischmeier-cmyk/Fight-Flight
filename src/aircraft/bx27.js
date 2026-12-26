@@ -202,7 +202,7 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, z(0.3, 0)], ...WING, [0.3, z(0.3, 1)]],
     STAB, stabHinge: [[0.42, zr(E - 0.42, 0.72)], [LOOP.x2 - 0.1, zr(LOOP.s2 + 0.1, 0.7)]],
     TAIL, tailFull: [[3.33, -0.07], ...TAIL, [5.84, -0.07]], finMark: { x: 4.86, y: 0.8, sx: 4.8, sy: 0.3, rx: 4.08, ry: 0.44 },
-    soot: [[0, 5.75]], mark: { x: 2.3, z: -0.48, tx: 2.3, tz: -0.45 }, well: CAN.well(-4.85, -2.7, 0.055, 8),
+    soot: [[0, 6.1]], mark: { x: 2.3, z: -0.48, tx: 2.3, tz: -0.45 }, well: CAN.well(-4.85, -2.7, 0.055, 8),
     more: [{ pts: [[-BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z1], [-BRAKE.half, BRAKE.z1]], closed: true },
       { pts: across(LOOP.s1), mirror: true }, { pts: across(4.6), mirror: true }, { pts: across(5.6), mirror: true }, { pts: along(0.3, LOOP.s1, 5.9), mirror: true }, { pts: across(5.3, true), mirror: true }, { pts: across(6.0, true), mirror: true }, { pts: across(LOOP.s2, true), mirror: true },
       ...(slatLine ? [{ pts: slatLine, mirror: true }] : [])],
@@ -228,7 +228,7 @@ function pane(body, sign, z0, z1, a0, a1) {
 
 // The ring round the jet pipe: a short thick-lipped sleeve, open at both ends, on six thin struts.
 function ejector(plain) {
-  const n = plain ? 12 : 44, z0 = 5.99, z1 = 6.5, uv = (px, py, pz, v, u) => [u * 7, 0.2 + 0.24 * v], C = [0, ENGINE_Y, (z0 + z1) / 2];
+  const n = plain ? 12 : 44, z0 = 5.99, z1 = 6.5, uv = (px, py, pz, v, u) => [0.022 + 0.06 * Math.abs(((u * 12) % 1) * 2 - 1), 0.3 + 0.07 * v], C = [0, ENGINE_Y, (z0 + z1) / 2];
   const ring = (z, r) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; });
   if (plain) return [K.surface([ring(z0, 0.55), ring(z1, 0.52)], uv, null, C), K.surface([ring(z1, 0.52), ring(z1 - 0.02, 0.44)], uv, [0, 0, 1])];          // (a wingman's: thinned to a few triangles, two thin skins would tear)
   const list = [K.surface([ring(z0, 0.536), ring(z0 + 0.012, 0.556), ring(z0 + 0.05, 0.562), ring(z0 + 0.3, 0.553), ring(z1 - 0.02, 0.524), ring(z1, 0.514)], uv, null, C),
