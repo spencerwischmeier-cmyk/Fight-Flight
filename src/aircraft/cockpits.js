@@ -711,10 +711,9 @@ export function* cockpitSteps(id, model) {
       for (let i = 1; i < 6; i++) t.quad(I[i], O[i], O[i + 1], I[i + 1], mul(col, i < 3 ? 0.7 + i * 0.25 : 1.4), mul(col, i < 3 ? 0.95 + i * 0.25 : 1.4));
       t.k = KIND.metal; for (const v of [0.12, up * 0.62]) { const [yy, zz] = at(v); t.stud([(x + xo) / 2, yy, zz + 0.0125], [0, 0.2, 1], slim * 0.36, C.bolt); }
       t.box(Math.min(x - s * 0.014, xo + s * 0.01), Math.max(x - s * 0.014, xo + s * 0.01), yf - 0.004, yf + 0.012, z0 - 0.055, z0 + 0.05, mul(col, 0.8), mul(col, 0.3));      // its foot on the coaming
-      // the cut edge of the plate above the cheek, and along its top: it catches the light
-      const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.0014, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.0014, ya, za], [0.02, 0.045, 0.03], [0.03, 0.065, 0.045]);
     }
-    t.quad([-hx, y1 - 0.0014, z1], [hx, y1 - 0.0014, z1], [hx, y1, z1], [-hx, y1, z1], [0.03, 0.065, 0.045], [0.04, 0.08, 0.055]); t.k = 0;
+    // (the plate's cut edges are drawn with the plate itself, cockpit.js: slivers of geometry this thin flickered)
+    t.k = 0;
     // the housing: its face to the pilot just ahead of the coaming's edge, its top sloping up to the lens under the glass
     const bw = Math.min(hx * 0.48, 0.09), yb = coam(0, face) - 0.012, yt = -face * Math.tan(brow), zr = z0 + 0.03, yr = Math.min(-zr * Math.tan(brow + 0.35 * DEG), y0 - 0.012), c = 0.007;
     const sec = (y, z, w) => [[-w, yb - 0.02, z], [-w, y - c, z], [-w + c, y, z], [w - c, y, z], [w, y - c, z], [w, yb - 0.02, z]], fr = sec(yt, face, bw), bk = sec(yr, zr, bw * 0.92), body = mul(C.panel, 1.5);

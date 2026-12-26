@@ -4,7 +4,7 @@
 // (evenWalls and markSlits in src/jet-mount.js) on every aircraft. A mistake INSIDE a shader is only seen in Chrome.
 import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
-import { seatLook, seatSurface, behindGlass, makeHood, lightSeat, placeScreens } from '../src/cockpit-look.js';
+import { seatLook, seatSurface, behindGlass, glassPlate, makeHood, lightSeat, placeScreens } from '../src/cockpit-look.js';
 import { evenWalls, markSlits, ownFinStrip } from '../src/jet-mount.js';
 import { buildAircraft } from '../src/aircraft/index.js';
 let bad = 0, n = 0;
@@ -19,6 +19,9 @@ for (const dome of [false, true]) {
   const m = behindGlass(new THREE.MeshBasicMaterial({ map: new THREE.Texture() }), U, dome), sh = compile(m, 'basic');
   check('glass over a ' + (dome ? 'dial' : 'screen'), sh.vertexShader.includes('vPane =') && sh.fragmentShader.includes(dome ? 'fromMid' : '5 mm behind') && sh.fragmentShader.includes('uUpSeat) +') && !sh.fragmentShader.includes('#include <map_fragment>'));
 }
+{ const sh = compile(glassPlate(new THREE.MeshBasicMaterial({ transparent: true })), 'basic'); check('the head-up plate has its edges', sh.vertexShader.includes('vPlate = uv') && sh.fragmentShader.includes('mix(diffuseColor.a, 0.8, line)')); }
+{ const m = behindGlass(new THREE.MeshBasicMaterial({ map: new THREE.Texture() }), U, false, true), sh = compile(m, 'basic'), n = compile(behindGlass(new THREE.MeshBasicMaterial({ map: new THREE.Texture() }), U), 'basic');
+  check('the horizon is a branch of the same program, told by its own number', sh.fragmentShader === n.fragmentShader && sh.uniforms.uHorizon.value === 1 && n.uniforms.uHorizon.value === 0 && sh.uniforms.uTilt === U.uTilt && sh.fragmentShader.includes('vec3 seatHorizon')); }
 check('the two kinds of glass are two programs', behindGlass(new THREE.MeshBasicMaterial(), U, true).customProgramCacheKey() !== behindGlass(new THREE.MeshBasicMaterial(), U).customProgramCacheKey());
 check('the hood leaves the picture\'s alpha alone and hides nothing', (h => h.blendSrcAlpha === THREE.ZeroFactor && h.blendDstAlpha === THREE.OneFactor && !h.depthWrite && h.transparent)(makeHood(U)));
 { // the jet flies east (its nose, -z, turned to +x) with the sun dead ahead in the east: from the seat it is straight ahead

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z, EYE } from './jet-shape.js';
 import { game } from './game.js';
 import { cockpitFor } from './aircraft/index.js';
-import { seatLook, seatSurface, behindGlass, makeHood, placeScreens } from './cockpit-look.js';
+import { seatLook, seatSurface, behindGlass, glassPlate, makeHood, placeScreens } from './cockpit-look.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -390,7 +390,7 @@ export class Cockpit {
     for (const g of shapes.hood) add(g, cloth);
     const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), false);
     pane.renderOrder = 9;
-    this.paneMat = pane.material;
+    this.paneMat = glassPlate(pane.material);
     const lit = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r, g, b); return m; };
     add(shapes.edge, lit(0.5, 1.5, 0.95), false);
     add(shapes.lamps[0], lit(0.35, 1.7, 0.8), false);

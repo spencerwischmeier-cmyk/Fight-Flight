@@ -182,6 +182,20 @@ export function behindGlass(m, U, dome = false, horizon = false) {
   return m;
 }
 
+// The head-up plate: a tint, and its cut edges at the sides and along the top, a millimetre and a half of glass seen end on. Each dot of the picture takes as much
+// of the line as covers it, so it never breaks up or flickers however small the picture is.
+export function glassPlate(m) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlate;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlate = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlate;').replace('#include <opaque_fragment>', /* glsl */`
+      { vec2 e = vec2(min(vPlate.x, 1.0 - vPlate.x), 1.0 - vPlate.y), w = fwidth(vPlate) + 1e-6, on = clamp((min(e + 0.5 * w, vec2(0.0034, 0.0046)) - max(e - 0.5 * w, vec2(0.0))) / w, 0.0, 1.0);
+        float line = max(on.x * smoothstep(0.0, 0.5, vPlate.y), on.y); outgoingLight *= mix(vec3(1.0), vec3(1.5, 0.75, 0.95), line); diffuseColor.a = mix(diffuseColor.a, 0.8, line); }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'seat-plate';
+  return m;
+}
+
 // The canopy from inside, one draw over the view: everything is laid on thinly and most of the picture gets nothing.
 export function makeHood(U) {
   return new THREE.ShaderMaterial({

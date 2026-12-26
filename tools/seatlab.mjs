@@ -30,16 +30,18 @@ const ball = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), new THREE.Sha
 const D = Math.PI / 180, cam = new THREE.PerspectiveCamera(52, w / h, 0.04, 2000), names = [];
 const flight = { pos: new THREE.Vector3(), heading: 0, pitch: 0, bank: 0, speed: 230, g: 1.2, spool: 0.3, boost: 0, brake: 0, stickX: 0, stickY: 0, quat: new THREE.Quaternion() };
 let sky = null, tick = 0;
+const well = { uWell: { value: Array.from({ length: 40 }, () => new THREE.Vector2()) }, uWellN: { value: 0 }, uWellY: { value: 0 } }, skin = jet.mats.skin, dress = skin.onBeforeCompile;
+skin.onBeforeCompile = function (sh, r) { dress.call(this, sh, r); Object.assign(sh.uniforms, well); sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vWell; void main() { vWell = position;');
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vWell; uniform vec2 uWell[40]; uniform int uWellN; uniform float uWellY; void main() {
+    { bool on = false; for (int i = 0; i < uWellN; i++) { vec2 a = uWell[i], b = uWell[i == 0 ? uWellN - 1 : i - 1]; if ((a.y > vWell.z) != (b.y > vWell.z) && vWell.x < (b.x - a.x) * (vWell.z - a.y) / (b.y - a.y) + a.x) on = !on; } if (on && vWell.y > uWellY) discard; }`); };
 for (const [i, v] of views.entries()) {
   const id = v.id ?? 'sf26', want = v.sky ?? 'noon';
   if (sky !== want) { sky = want; game.scenery.sky = sky; if (params[sky]) atmo.use(sky, params[sky]); else atmo.update(); jet.scene.environmentIntensity = params[sky]?.env ?? 2.6; jet.skyChanged(params[sky]?.water, sky); }
   game.scenery.wet = v.wet ?? 0; atmo.sunIrradiance(3, sun);
   if (jet.airframe !== id) { jet.setAirframe(id); } if (jet.job) { const { runSteps } = await import('../src/jet.js'); let g = 0; while (jet.job && g++ < 1) { jet.job = null; } }
-  { // (the opening in the skin is cut by its paint, and there is no paint here: the triangles over it are left out instead)
-    const E = jet.eye, W = jet.model.paint?.well, inside = Array.isArray(W) && W.length > 2 ? (x, z) => { let on = false; for (let a = 0, b = W.length - 1; a < W.length; b = a++) if ((W[a][1] > z) !== (W[b][1] > z) && x < (W[b][0] - W[a][0]) * (z - W[a][1]) / (W[b][1] - W[a][1]) + W[a][0]) on = !on; return on; } : (x, z) => z - E.z > -0.85 && z - E.z < 0.73 && Math.abs(x) < 0.42;
-    jet.body.group.traverse(m => { const g = m.geometry; if (!m.isMesh || m.material !== jet.mats.skin || g.userData.cut) return; const P = g.attributes.position, I = g.index ? Array.from(g.index.array) : Array.from({ length: P.count }, (_, i) => i), out = [];
-      for (let i = 0; i < I.length; i += 3) { const x = (P.getX(I[i]) + P.getX(I[i + 1]) + P.getX(I[i + 2])) / 3, y = (P.getY(I[i]) + P.getY(I[i + 1]) + P.getY(I[i + 2])) / 3, z = (P.getZ(I[i]) + P.getZ(I[i + 1]) + P.getZ(I[i + 2])) / 3; if (!(y > E.y - 0.95 && inside(x, z))) out.push(I[i], I[i + 1], I[i + 2]); }
-      g.setIndex(out); g.userData.cut = true; }); }
+  { // (the opening in the skin is cut by its paint, and there is no paint here: it is cut by its outline instead)
+    const E = jet.eye, W = jet.model.paint?.well, P = Array.isArray(W) && W.length > 2 ? W : [[-0.42, E.z - 0.85], [0.42, E.z - 0.85], [0.42, E.z + 0.73], [-0.42, E.z + 0.73]];
+    well.uWell.value.forEach((v, k) => v.set(...P[Math.min(k, P.length - 1)])); well.uWellN.value = P.length; well.uWellY.value = E.y - 0.95; }
   flight.heading = -(v.heading ?? 0) * D; flight.pitch = (v.climb ?? 2) * D; flight.bank = (v.bank ?? 0) * D; flight.speed = v.speed ?? 230; flight.pos.set(0, v.height ?? 2600, 0); flight.stickX = v.stickX ?? 0; flight.stickY = v.stickY ?? 0;
   const q = flight.quat.setFromEuler(new THREE.Euler(flight.pitch, flight.heading, -flight.bank, 'YXZ')); jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
   jet.cockpit.fit(id, jet.eye); jet.cockpit.fresh = true;
