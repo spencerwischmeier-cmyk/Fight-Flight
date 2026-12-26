@@ -781,13 +781,13 @@ vec3 sky(vec3 rd) {
       wisps = hair.g; fine = hair.r; body = 0.5 * (region.r + region.g); strand = mix(strand, 0.5, 1.0 - thick);
       float there = smoothstep(uVeil.x - 0.12, uVeil.y - 0.10, patches), hairs = hair.r * 0.62 + hair.g * 0.38;
       sheet = mix(there, sheet, thick);
-      m = mix(ice * (0.10 + 0.90 * there) * clamp(0.66 + 2.2 * (hairs - 0.47), 0.2, 1.5) * 1.6 + there * there * (0.05 + 0.05 * hairs), m, thick);
+      m = mix(ice * (0.10 + 0.90 * there) * clamp(0.62 + 2.8 * (hairs - 0.47), 0.12, 1.5) * 1.45 + there * there * (0.05 + 0.05 * hairs), m, thick);
     }
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
     if (uHigh.z > 0.0 && sheet > 0.0) {
       vec4 k = texture(uNoise, wide / 7000.0);
-      vec2 row = 0.5 + 0.5 * sin(vec2(wide.x / 185.0 + region.g * 50.0 + k.r * 8.0, wide.y / 270.0 + region.r * 40.0 + k.b * 6.0));
-      m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
+      vec2 row = 0.5 + 0.5 * sin(vec2(wide.x / 185.0 + region.g * 50.0 + k.r * 13.0, wide.y / 270.0 + region.r * 40.0 + k.b * 11.0));
+      m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.72 + 0.17 * row.x + 0.15 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb; if (uVeilLook.a > 0.9) lit *= 1.0 + 1.3 * (body - 0.5) + 0.7 * (patches - 0.5) + 0.35 * (strand - 0.5);      // (a sheet that covers all has thick and thin places too)

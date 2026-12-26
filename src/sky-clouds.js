@@ -71,12 +71,12 @@ function builder(cov, top, N, nz) {
     put(-0.10 * size, 0, size * 0.80, wide, flat, 0.93, 0.6); put(0.45 * size, (at(a, b, 3) - 0.5) * wide, size * 0.55, wide * 0.6, flat * 0.9, 0.86, 0.75);
     if (far) put((at(a, b, 4) - 0.6) * size, (at(a, b, 5) < 0.5 ? -0.7 : 0.7) * wide, size * 0.42, wide * 0.5, flat * 0.8, 0.88, 0.7);
     for (let k = 0; k < heads; k++) {
-      const s = at(a, b, 10 + k), along = k ? -0.45 + 1.15 * (k - 0.6 * at(a, b, 30 + k)) / heads : -0.30 + 0.25 * at(a, b, 30), h = tall * (k ? (0.88 - 0.55 * Math.abs(along + 0.18)) * (0.38 + 0.62 * s) : 1);
+      const s = at(a, b, 10 + k), along = k ? -0.45 + 1.15 * (k - 0.6 * at(a, b, 30 + k)) / heads : -0.30 + 0.25 * at(a, b, 30), h = tall * (k ? 0.22 + 0.68 * s * (1 - 0.35 * Math.max(along, 0)) : 1);
       const u = along * size, w = (at(a, b, 50 + k) * 2 - 1) * (k ? 0.62 : 0.2) * wide, r = Math.min(size * 0.5, 150 + h * 5000 * (0.26 + 0.16 * at(a, b, 40 + k)));
       put(u, w, r, r * 0.88, h * 0.90, 0.95, 0.5);
-      if (size > 500) for (let m = 0; m < 5; m++) {      // (no two at one height, or together they were the flat crown of a hat)
+      if (size > 500) for (let m = 0; m < 5; m++) {      // (no two at one height, or together they were the flat crown of a hat; nor lower the further out, or they were a tent)
         const f = 6.2832 * (at(a, b, 70 + k * 5 + m) * 0.8 + m * 0.2), q = 0.45 + 0.65 * at(a, b, 190 + k * 5 + m), v = at(a, b, 130 + k * 5 + m), small = r * (0.26 + 0.24 * at(a, b, 250 + k * 5 + m));
-        put(u + Math.cos(f) * r * q, w + Math.sin(f) * r * q, small, small, m ? h * (1.02 - 0.62 * q) * (0.62 + 0.40 * v) : h, 0.95, 0.35);
+        put(u + Math.cos(f) * r * q, w + Math.sin(f) * r * q, small, small, m ? h * (0.34 + 0.62 * v) : h, 0.95, 0.35);
       }
     }
     if (far) for (let m = 0; m < 3; m++) put((0.72 + 0.30 * m) * size, (at(a, b, 330 + m) - 0.5) * wide * 1.2, size * (0.30 - 0.05 * m), size * 0.16, flat * (1.5 - 0.35 * m), 0.52 - 0.06 * m, 1.0);
