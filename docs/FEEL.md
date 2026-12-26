@@ -299,7 +299,7 @@ the aircraft's thrust over its mass is the push).
   the ground says is the sea's. `null` (no film) with no airfield, no wheels (`model.anchors.gear`), a runway
   under 700 m, or a roll that would run off the end.
 - `Takeoff` is the film: `start(o)`, `step(dt)` (main.js calls it IN PLACE of `flight.update()`), `look(camera,
-  aspect)` (its own camera after the rig's: two films in turn, `docs/REPLAY.md` has them; `onCut`
+  aspect)` (its own camera after the rig's: three films in turn, `docs/REPLAY.md` has them; `onCut`
   at each change), `skip()`, `finish(why)`, `onEnd`. The flight as it stood is kept on the film's first frame
   (`keep`: every number, switch and vector of the flight) and given back at the end (`giveBack`), then
   `flight.gear = 0`. While it runs main.js sends no `'tick'`, runs no fight, no knocks, no terrain warning and
