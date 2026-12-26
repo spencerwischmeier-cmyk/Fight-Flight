@@ -1,0 +1,47 @@
+// Draws meshes with the game's own shaders on the machine's graphics library (Mesa, software): no browser, no queue. Told what to do by tools/firelab.mjs.
+// usage: firedraw <list>      one order a line, words apart by spaces:
+//   size W H | tex NAME W H FILE (RGBA bytes) | clear | prog VERT FRAG | attr NAME SIZE DIVISOR FILE (floats) | index FILE COUNT (32 bit)
+//   f NAME N numbers.. | m NAME 16 numbers | mv NAME COUNT FILE | t NAME TEX | draw FIRST COUNT INSTANCES BLEND(0 none, 1 over, 2 premultiplied, 3 added) | save FILE (floats, RGBA)
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+// (what is needed of the headers, which this machine has not got)
+typedef void *EGLDisplay, *EGLContext, *EGLConfig; typedef int EGLint, GLint, GLsizei; typedef unsigned EGLenum, EGLBoolean, GLenum, GLuint, GLbitfield; typedef float GLfloat; typedef unsigned char GLboolean; typedef long GLsizeiptr;
+void *eglGetProcAddress(const char *); EGLBoolean eglInitialize(EGLDisplay, EGLint *, EGLint *), eglBindAPI(EGLenum), eglChooseConfig(EGLDisplay, const EGLint *, EGLConfig *, EGLint, EGLint *), eglMakeCurrent(EGLDisplay, void *, void *, EGLContext); EGLContext eglCreateContext(EGLDisplay, EGLConfig, EGLContext, const EGLint *);
+const unsigned char *glGetString(GLenum); GLuint glCreateProgram(void), glCreateShader(GLenum); GLenum glCheckFramebufferStatus(GLenum), glGetError(void); GLint glGetAttribLocation(GLuint, const char *), glGetUniformLocation(GLuint, const char *);
+void glGenVertexArrays(GLsizei, GLuint *), glBindVertexArray(GLuint), glGenFramebuffers(GLsizei, GLuint *), glBindFramebuffer(GLenum, GLuint), glGenTextures(GLsizei, GLuint *), glBindTexture(GLenum, GLuint), glTexStorage2D(GLenum, GLsizei, GLenum, GLsizei, GLsizei), glFramebufferTexture2D(GLenum, GLenum, GLenum, GLuint, GLint), glViewport(GLint, GLint, GLsizei, GLsizei),
+  glClearColor(GLfloat, GLfloat, GLfloat, GLfloat), glClear(GLbitfield), glActiveTexture(GLenum), glTexImage2D(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *), glTexParameteri(GLenum, GLenum, GLint), glGenerateMipmap(GLenum), glShaderSource(GLuint, GLsizei, const char *const *, const GLint *), glCompileShader(GLuint), glGetShaderiv(GLuint, GLenum, GLint *), glGetShaderInfoLog(GLuint, GLsizei, GLsizei *, char *),
+  glAttachShader(GLuint, GLuint), glLinkProgram(GLuint), glGetProgramiv(GLuint, GLenum, GLint *), glGetProgramInfoLog(GLuint, GLsizei, GLsizei *, char *), glUseProgram(GLuint), glDeleteBuffers(GLsizei, const GLuint *), glDisableVertexAttribArray(GLuint), glEnableVertexAttribArray(GLuint), glGenBuffers(GLsizei, GLuint *), glBindBuffer(GLenum, GLuint), glBufferData(GLenum, GLsizeiptr, const void *, GLenum), glVertexAttribPointer(GLuint, GLint, GLenum, GLboolean, GLsizei, const void *), glVertexAttribDivisor(GLuint, GLuint),
+  glUniform1fv(GLint, GLsizei, const GLfloat *), glUniform2fv(GLint, GLsizei, const GLfloat *), glUniform3fv(GLint, GLsizei, const GLfloat *), glUniform4fv(GLint, GLsizei, const GLfloat *), glUniform1i(GLint, GLint), glUniformMatrix4fv(GLint, GLsizei, GLboolean, const GLfloat *), glEnable(GLenum), glDisable(GLenum), glBlendFunc(GLenum, GLenum), glBlendFuncSeparate(GLenum, GLenum, GLenum, GLenum), glDrawElementsInstanced(GLenum, GLsizei, GLenum, const void *, GLsizei), glReadPixels(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *);
+enum { EGL_OPENGL_ES_API = 0x30A0, EGL_NONE = 0x3038, EGL_RENDERABLE_TYPE = 0x3040, GL_EXTENSIONS = 0x1F03, GL_FRAMEBUFFER = 0x8D40, GL_TEXTURE_2D = 0x0DE1, GL_RGBA16F = 0x881A, GL_COLOR_ATTACHMENT0 = 0x8CE0, GL_FRAMEBUFFER_COMPLETE = 0x8CD5, GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE0 = 0x84C0, GL_TEXTURE15 = 0x84CF, GL_RGBA8 = 0x8058, GL_RGBA = 0x1908, GL_UNSIGNED_BYTE = 0x1401, GL_TEXTURE_MIN_FILTER = 0x2801, GL_TEXTURE_MAG_FILTER = 0x2800,
+  GL_LINEAR_MIPMAP_LINEAR = 0x2703, GL_LINEAR = 0x2601, GL_FRAGMENT_SHADER = 0x8B30, GL_VERTEX_SHADER = 0x8B31, GL_COMPILE_STATUS = 0x8B81, GL_LINK_STATUS = 0x8B82, GL_ARRAY_BUFFER = 0x8892, GL_ELEMENT_ARRAY_BUFFER = 0x8893, GL_STATIC_DRAW = 0x88E4, GL_FLOAT = 0x1406, GL_BLEND = 0x0BE2, GL_SRC_ALPHA = 0x0302, GL_ONE_MINUS_SRC_ALPHA = 0x0303, GL_ONE = 1, GL_TRIANGLES = 4, GL_UNSIGNED_INT = 0x1405 };
+static char *rd(const char *f, long *n) { FILE *p = fopen(f, "rb"); if (!p) { printf("no %s\n", f); exit(3); } fseek(p, 0, 2); *n = ftell(p); rewind(p); char *b = malloc(*n + 1); if (fread(b, 1, *n, p) != (size_t)*n) exit(3); b[*n] = 0; fclose(p); return b; }
+static struct { char name[64]; GLuint id; } T[64]; static int nt;
+int main(int c, char **v) {
+  EGLDisplay (*get)(EGLenum, void *, const EGLint *) = (void *)eglGetProcAddress("eglGetPlatformDisplayEXT");
+  EGLDisplay d = get(0x31DD, 0, 0); EGLint a, b, n; if (c < 2 || !eglInitialize(d, &a, &b)) return 2;
+  eglBindAPI(EGL_OPENGL_ES_API); EGLint at[] = { 0x3098, 3, EGL_NONE }, ca[] = { EGL_RENDERABLE_TYPE, 0x40, EGL_NONE }; EGLConfig cfg = 0; eglChooseConfig(d, ca, &cfg, 1, &n);
+  EGLContext x = eglCreateContext(d, n ? cfg : 0, 0, at); if (!x || !eglMakeCurrent(d, 0, 0, x)) return 2;
+  glGetString(GL_EXTENSIONS); int W = 0, H = 0, unit = 0; GLuint p = 0, bufs[32], nb = 0, vao; glGenVertexArrays(1, &vao); glBindVertexArray(vao); long l; char *s = rd(v[1], &l), *save;
+  for (char *line = strtok_r(s, "\n", &save); line; line = strtok_r(0, "\n", &save)) {
+    char *w = strtok(line, " "); if (!w) continue;
+#define NEXT strtok(0, " ")
+#define NUM atof(NEXT)
+    if (!strcmp(w, "size")) { W = NUM; H = NUM; GLuint fb, t; glGenFramebuffers(1, &fb); glBindFramebuffer(GL_FRAMEBUFFER, fb); glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA16F, W, H); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0); if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) { printf("no float picture\n"); return 2; } glViewport(0, 0, W, H); }
+    else if (!strcmp(w, "clear")) { glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); }
+    else if (!strcmp(w, "tex")) { strncpy(T[nt].name, NEXT, 63); int tw = NUM, th = NUM; char *px = rd(NEXT, &l); glGenTextures(1, &T[nt].id); glActiveTexture(GL_TEXTURE15); glBindTexture(GL_TEXTURE_2D, T[nt++].id); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, tw, th, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glGenerateMipmap(GL_TEXTURE_2D); free(px); }
+    else if (!strcmp(w, "prog")) {
+      p = glCreateProgram(); for (int k = 0; k < 2; k++) { char *f = NEXT; const char *t = rd(f, &l); GLuint sh = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); glShaderSource(sh, 1, &t, 0); glCompileShader(sh); GLint ok; glGetShaderiv(sh, GL_COMPILE_STATUS, &ok); if (!ok) { char log[4000]; glGetShaderInfoLog(sh, 4000, 0, log); printf("%s: %s\n", f, log); return 1; } glAttachShader(p, sh); }
+      glLinkProgram(p); GLint ok; glGetProgramiv(p, GL_LINK_STATUS, &ok); if (!ok) { char log[4000]; glGetProgramInfoLog(p, 4000, 0, log); printf("link: %s\n", log); return 1; }
+      glUseProgram(p); unit = 0; glDeleteBuffers(nb, bufs); nb = 0; for (int i = 0; i < 16; i++) glDisableVertexAttribArray(i);
+    }
+    else if (!strcmp(w, "attr")) { char *name = NEXT; int size = NUM, div = NUM; char *f = rd(NEXT, &l); GLint i = glGetAttribLocation(p, name); if (i >= 0) { glGenBuffers(1, &bufs[nb]); glBindBuffer(GL_ARRAY_BUFFER, bufs[nb++]); glBufferData(GL_ARRAY_BUFFER, l, f, GL_STATIC_DRAW); for (int k = 0; k < (size > 4 ? 4 : 1); k++) { glEnableVertexAttribArray(i + k); glVertexAttribPointer(i + k, size > 4 ? 4 : size, GL_FLOAT, 0, size > 4 ? 64 : 0, (void *)(long)(k * 16)); glVertexAttribDivisor(i + k, div); } } free(f); }
+    else if (!strcmp(w, "index")) { char *f = rd(NEXT, &l); glGenBuffers(1, &bufs[nb]); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, bufs[nb++]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, l, f, GL_STATIC_DRAW); free(f); }
+    else if (!strcmp(w, "f")) { GLint i = glGetUniformLocation(p, NEXT); int k = NUM; float q[4]; for (int j = 0; j < k; j++) q[j] = NUM; if (i >= 0) { if (k == 1) glUniform1fv(i, 1, q); if (k == 2) glUniform2fv(i, 1, q); if (k == 3) glUniform3fv(i, 1, q); if (k == 4) glUniform4fv(i, 1, q); } }
+    else if (!strcmp(w, "m")) { GLint i = glGetUniformLocation(p, NEXT); float q[16]; for (int j = 0; j < 16; j++) q[j] = NUM; if (i >= 0) glUniformMatrix4fv(i, 1, 0, q); }
+    else if (!strcmp(w, "t")) { GLint i = glGetUniformLocation(p, NEXT); char *name = NEXT; for (int k = 0; k < nt; k++) if (!strcmp(T[k].name, name) && i >= 0) { glActiveTexture(GL_TEXTURE0 + unit); glBindTexture(GL_TEXTURE_2D, T[k].id); glUniform1i(i, unit++); } }
+    else if (!strcmp(w, "draw")) { int first = NUM, count = NUM, inst = NUM, bl = NUM; if (bl) glEnable(GL_BLEND); else glDisable(GL_BLEND); if (bl == 1) glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); if (bl == 2) glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); if (bl == 3) glBlendFunc(GL_SRC_ALPHA, GL_ONE); glDrawElementsInstanced(GL_TRIANGLES, count, GL_UNSIGNED_INT, (void *)(long)(first * 4), inst); GLenum e = glGetError(); if (e) printf("error %x\n", e); }
+    else if (!strcmp(w, "save")) { float *q = malloc((size_t)W * H * 16); glReadPixels(0, 0, W, H, GL_RGBA, GL_FLOAT, q); FILE *f = fopen(NEXT, "wb"); fwrite(q, 16, (size_t)W * H, f); fclose(f); free(q); }
+  }
+  return 0;
+}
