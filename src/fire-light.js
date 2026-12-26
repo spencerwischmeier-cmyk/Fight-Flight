@@ -58,7 +58,7 @@ export class FireLight {
   finish(C) {
     const now = C.now, P = C.parts, S = C.jet?.moment?.blasts;
     if (S) for (let i = 0; i < S.length; i++) {          // (the flash, then the fireball: as src/moment.js lights the sea with it)
-      const s = S[i], t = now - s.born, k = blastAt(t); if (k <= 0) continue;
+      const s = S[i], t = now - s.born; if (t < 0 || t > 2.6) continue; const k = blastAt(t) + 0.07 * Math.exp(-t / 0.8) * Math.min(1, (2.6 - t) * 2);          // (and the fire that rolls on in the smoke lights the lumps round it for two seconds more)
       const I = 26000 * s.k * s.k * k, hot = Math.max(0, 1 - t / 0.3); this.add(s.pos.x, s.pos.y, s.pos.z, 420 * s.k * s.k, I, I * (0.42 + 0.3 * hot), I * (0.14 + 0.24 * hot));
     }
     for (let i = 0; i < P.length; i++) {
