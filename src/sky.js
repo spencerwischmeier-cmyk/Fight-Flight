@@ -7,7 +7,7 @@
 //
 //   el, az     where the sun (or moon) stands: degrees above the horizon, and round from -Z toward +X
 //   E0         its strength; mie = how hazy the air is; ms = how much the sky lights itself
-//   dust       how far the low sky away from the sun is pulled toward dusty mauve
+//   dust       how far the low sky away from the sun is pulled toward a dusty colour, dustTo (mauve; at dawn peach)
 //   sat, tint  colourfulness of the finished sky, and a tint on top
 //   lift       brightens the sky toward the top (an overcast sky is as bright overhead as at the horizon)
 //   sunTint    tint and strength of the sunlight itself
@@ -36,7 +36,7 @@ export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 
 export function duskFrom(atmo) {
   return {
     el: atmo.sunElevation * 180 / Math.PI, az: atmo.sunAzimuth * 180 / Math.PI, E0: atmo.E0, mie: atmo.mieScale, ms: atmo.msStrength,
-    dust: atmo.dust, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
+    dust: atmo.dust, dustTo: atmo.dustTo, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.7, ice: 0, flakes: 0.6,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
@@ -79,7 +79,7 @@ export const SKIES = {
   // a high sun in clear air: blue sky, bright white cloud, deep blue water with glitter under the sun
   noon: {
     el: 40, az: 65, E0: 16, mie: 0.7, ms: 1.5,
-    dust: 0, sat: 1.05, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
+    dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 1.05, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.8, ice: 0.35,
     veil: [0.49, 0.73, 0.38, 0.84], veilK: 0.40, veilTint: [1, 1, 1],
@@ -93,7 +93,7 @@ export const SKIES = {
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
   overcast: {
     el: 38, az: 20, E0: 18, mie: 0.8, ms: 1.5,
-    dust: 0, sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
+    dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.78, 0.79, 0.82],
     water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0], under: [0, 1, 0], damp: 0.5,
@@ -106,7 +106,7 @@ export const SKIES = {
   // a high moon: stars, a dark sea with the moon's path across it, cloud tops silvered from above
   night: {
     el: 18, az: 44, E0: 1.6, mie: 1.0, ms: 1.5,
-    dust: 0, sat: 0.8, tint: [1.6, 2.0, 2.6], lift: 0, sunTint: [0.80, 0.90, 1.0],
+    dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 0.8, tint: [1.6, 2.0, 2.6], lift: 0, sunTint: [0.80, 0.90, 1.0],
     disc: 14, discSize: [0.0105, 0.0125], stars: 0.9,
     trails: 0.4, ice: 0.5,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.20, veilTint: [1, 1, 1],
@@ -122,7 +122,7 @@ export const SKIES = {
   // (storm.js draws the rain and the lightning). The horizon is left pale, so there is always a level to fly by
   storm: {
     el: 36, az: 20, E0: 15, mie: 0.9, ms: 1.5,
-    dust: 0, sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
+    dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.86, 0.90, 0.96],
     water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1], under: [1, 0, 0], damp: 1.4,
@@ -135,7 +135,7 @@ export const SKIES = {
   // far off, lit pink. None of them within 15 km of where a flight starts: room to fight in
   rainbow: {
     el: 5, az: 110, E0: 17, mie: 0.6, ms: 1.5,
-    dust: 0.5, sat: 1.02, tint: [1.02, 0.99, 1.04], lift: 0, sunTint: [1.06, 0.92, 0.98],
+    dust: 0.5, dustTo: [1.10, 0.93, 1.12], sat: 1.02, tint: [1.02, 0.99, 1.04], lift: 0, sunTint: [1.06, 0.92, 0.98],
     disc: 360, discSize: [0.0040, 0.0086], stars: 0, bow: 1,
     trails: 0.7, ice: 0,
     veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
