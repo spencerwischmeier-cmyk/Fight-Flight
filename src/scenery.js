@@ -21,6 +21,7 @@ import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
+import { AIR_GLSL } from './air.js';
 import { Life } from './life.js';
 import { installPlaces } from './places.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
@@ -180,7 +181,8 @@ varying float vIce;
 ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
 #endif
 
-uniform float uHazeB; const float HAZE_H = 1300.0;      // the sea's haze (shaders.js), so shore and water fade together
+uniform float uHazeB;      // the sea's haze, so shore and water fade together
+${AIR_GLSL}
 uniform float uCloudLow;                            // the bottom of this sky's clouds, in metres
 
 vec3 skyLut(vec3 d) {
@@ -555,13 +557,11 @@ ${AROUND_WET}#endif
 #endif
 
   // haze: thick near the sea, thin up high
-  float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
-  float thick = abs(dh) > 1.0 ? HAZE_H * (exp(-h1 / HAZE_H) - exp(-h0 / HAZE_H)) / dh : exp(-h0 / HAZE_H);
-  vec3 air = skyLut(normalize(vec3(rd.x, 0.004, rd.z)));
+  vec3 air = airColor(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), uAmbSky, dist, uSunDir.y);
 #ifdef BASE
   air = airBefore(air, dist, vShade.x);
 #endif
-  col = mix(air, col, exp(-uHazeB * dist * thick)
+  col = mix(air, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, vWorld.y), dist)
 #ifdef BASE
     * (1.0 - valley(dist, vWorld.y))
 #endif
@@ -1361,7 +1361,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const mirrorOf = name => {
     if (envFor.get(name) || !jet.skyChanged || change.k > 0) return;
     const now = sky, had = jet.scene.environment;
-    atmo.use(name, skies[name]); envFor.set(name, jet.skyChanged()); atmo.use(now, skies[now]); if (had) jet.scene.environment = had;
+    atmo.use(name, skies[name]); envFor.set(name, jet.skyChanged(skies[name].water)); atmo.use(now, skies[now]); if (had) jet.scene.environment = had;
     hours.again();
   };
   // The hills' shadows on one thing (an island, everything built, a town), k of the way to the sky's later hour

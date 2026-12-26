@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { buildCrags } from './crags.js';
 import { house } from './town.js';
 import { MOMENT_PARS } from './moment.js';
+import { AIR_GLSL } from './air.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
 export const SEEN = 3400;                                    // how near the trees and stones are drawn
@@ -378,9 +379,9 @@ attribute vec4 aLook;            // which picture (0 to 3), a number of its own,
 uniform sampler2D uWeather, uSkyLut;
 uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
-uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround, uTime;
+uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround, uTime, uHazeB;
 ${MOMENT_PARS}
-${AIR}${DUSKY}varying vec2 vPic;
+${AIR_GLSL}${AIR}${DUSKY}varying vec2 vPic;
 varying vec3 vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; haze; whether cloud may lie in front
 vec3 skyLut(vec3 d) {
@@ -410,9 +411,9 @@ void main() {
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
   vAmb *= 1.0 + 0.9 * bush;                                 // (low things have the bright ground all round them; without it they were black holes in the hill)
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
-  float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1, thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0), haze = exp(-4.6e-5 * dist * thick);
+  float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1; vec3 haze = airLeft(uHazeB * dist * airShare(h0, h1), dist);
   haze *= 1.0 - uAround * 0.30 * (1.0 - exp(-max(dist - 1200.0, 0.0) / 2400.0)) * exp(-h1 / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y));      // (valley() in around.js)
-  vAir = airBefore(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), dist, aLook.w / 255.0) * (1.0 - haze);
+  vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, aLook.w / 255.0) * (1.0 - haze);
   vAlb *= 3.1; vAmb *= haze; vSunE_ = sunE * haze;
   vRest = vec4(position.y, 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));
 }`.replace('varying vec3 vSide,', 'varying vec3 vSunE_;\nvarying vec3 vSide,');

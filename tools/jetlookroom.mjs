@@ -100,7 +100,7 @@ try {
     world.shared.uCamPos.value.copy(cam.position);
     bm.uniforms.uSkyLut.value = atmo.texture; bm.uniforms.uE.value.set(...world.sunAtCamera).multiplyScalar(p.disc ? 20 : 0);
     world.bgPass = { u: { uSunDisc: { value: p.disc > 100 ? 101 : 0 } } };
-    const a = atmo.ambSky, e = atmo.sunIrradiance(2.6), wt = p.water; bm.uniforms.uSea.value.set(wt[0] * (a[0] * 2.6 + e[0] * 0.14), wt[1] * (a[1] * 2.6 + e[1] * 0.14), wt[2] * (a[2] * 2.6 + e[2] * 0.14));
+    const a = atmo.ambSky, e = atmo.sunIrradiance(2.6), wt = p.water; const upS = Math.max(atmo.sunDir.y, 0), lowS = 1 - THREE.MathUtils.smoothstep(upS, 0.02, 0.30), seaS = (i, k) => wt[i] * k * (a[i] * (2.6 + 1.8 * lowS) + e[i] * (0.10 - 0.09 * lowS + 0.45 * upS)); bm.uniforms.uSea.value.set(seaS(0, 1 + 0.75 * lowS), seaS(1, 1 - 0.26 * lowS), seaS(2, 1 + 0.02 * lowS));      // (as makeEnvironment in jet.js)
     renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(back, cam);
     renderer.info.reset(); jet.render(renderer, cam, world, true, !!s.seat); const calls = renderer.info.render.calls;
     post.render(hdr, 1);

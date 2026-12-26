@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { COUNTRY_GLSL } from './town.js';
 import { MOMENT_PARS } from './moment.js';
+import { AIR_GLSL } from './air.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
@@ -43,7 +44,7 @@ varying vec3 vAir;
 varying vec2 vLeaf;
 ${COUNTRY_GLSL}
 // (as in around.js, AIR: air in the shadow of the hills does not glow, or a tree stands out orange before a dark slope)
-vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.5 * lit, smoothstep(1500.0, 6000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }
+${AIR_GLSL}vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.5 * lit, smoothstep(1500.0, 6000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -121,11 +122,10 @@ void main() {
   vec3 col = alb * (uSunLow * uSunK * max(dot(N, uSunDir) * 0.68 + 0.08, 0.0) * shade * 0.3183 + amb);
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(wp, N) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 to = wp - cameraPosition;
-  float dist = length(to), h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
-  float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  vHaze = exp(-uHazeB * dist * thick);
-  vAir = airBefore(skyLut(normalize(vec3(to.x / dist, 0.004, to.z / dist))), dist, g.g) * (1.0 - vHaze);
-  vCol = col * vHaze;
+  float dist = length(to);
+  vec3 left = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
+  vAir = airBefore(airColor(skyLut(normalize(vec3(to.x / dist, 0.004, to.z / dist))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - left);
+  vCol = col * left;
   vHaze = 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y);      // (from here on: how much of the cloud on the way may lie in front of it; none, on a hill above a sea mist)
 }`;
 const FRAG = /* glsl */`

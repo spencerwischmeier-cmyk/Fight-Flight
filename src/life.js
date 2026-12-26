@@ -5,6 +5,7 @@
 // water (tools/scenerylifetest.node.mjs); a ferry's is so thin that it runs from one harbour to the other and back.
 import * as THREE from 'three';
 import { game } from './game.js';
+import { AIR_GLSL } from './air.js';
 
 const WIND = [0.92, 0.39];                    // the way the clouds drift, too (world.js)
 // Whoever moves: the middle of its ellipse, one long half axis (x, z), the other half axis' length, where on it at the start (turns), metres a
@@ -57,11 +58,9 @@ void along(float back, out vec2 at, out vec2 way) {
     way = normalize(d * dot(way, d) * l / out2 + (way - d * dot(way, d)) * out2 / l);
   }
 }
-float hazeTo(vec3 to, float dist) {
-  float h0 = cameraPosition.y, h1 = max(h0 + to.y, 0.0), dh = h0 - h1;
-  float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  float k = exp(-uHazeB * dist * thick);
-  vAir = skyLut(normalize(vec3(to.x, 0.004 * dist, to.z))) * (1.0 - k);
+${AIR_GLSL}vec3 hazeTo(vec3 to, float dist) {
+  vec3 k = airLeft(uHazeB * dist * airShare(cameraPosition.y, cameraPosition.y + to.y), dist);
+  vAir = airColor(skyLut(normalize(vec3(to.x, 0.004 * dist, to.z))), uAmbSky, dist, uSunDir.y) * (1.0 - k);
   return k;
 }
 float sunAt(vec2 to) {
@@ -107,7 +106,7 @@ void main() {
   p = p * here - vec3(0.0, 4.0 - 4.0 * here, 0.0);
   to += fwd * p.x + vec3(0.0, p.y, 0.0) + side * p.z;
   vec3 N = normalize(fwd * n.x + vec3(0.0, n.y, 0.0) + side * n.z);
-  float dist = length(to), k = hazeTo(to, dist), up = N.y * 0.5 + 0.5;
+  float dist = length(to), up = N.y * 0.5 + 0.5; vec3 k = hazeTo(to, dist);
   vec3 amb = (uAmbSky * (0.35 + 0.65 * up) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.5 + 0.5 * up)) * uAmbK;
   float sun = max(dot(N, uSunDir), 0.0); if (kind == 1.0) sun = 0.55;                        // (light comes through a wing)
   vec3 col = aTint.rgb * (uSunLow * uSunK * sun * sunAt(to.xz) * 0.3183 + amb) + aTint.a * uLamps * vec3(1.0, 0.72, 0.4) * 0.12;
@@ -181,7 +180,7 @@ void main() {
     float face = max(dot(d, -normalize(root)), 0.0);          // much brighter when it swings toward the eye
     col = vec3(1.0, 0.90, 0.68) * uLamps * (0.20 + 0.7 * pow(face, 24.0)) * pow(1.0 - position.y, 1.5);
   }
-  float dist = length(to), k = hazeTo(to, dist);
+  float dist = length(to); vec3 k = hazeTo(to, dist);
   vCol = vec4(col * k + vAir * solid, a); vAir = vec3(solid);
   gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + to, 1.0);
 }`;

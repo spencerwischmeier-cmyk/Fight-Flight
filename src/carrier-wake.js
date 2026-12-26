@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { game } from './game.js';
 import { FAR_PARS } from './effects.js';
+import { AIR_GLSL } from './air.js';
 
 export const ROUND_RUN = 4096;          // metres after which the pattern repeats: uRun may be wrapped there and nobody sees it
 const ENTRY = 0.131, CUSP = 0.3535;     // how soon she reaches her full breadth (of her length); tan 19.47 degrees
@@ -43,7 +44,7 @@ void main() {
   vAt = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 export const WAKE_FRAG = /* glsl */`
-uniform vec3 uWhite, uHaze; varying vec4 vSea; varying vec4 vWay;
+uniform vec3 uWhite, uHaze; uniform float uHazeB; ${AIR_GLSL}varying vec4 vSea; varying vec4 vWay;
 #define uRun vWay.x
 #define uPace vWay.y
 #define uForce vWay.z
@@ -88,7 +89,7 @@ void main() {
   float veil = lift * abs(crest) * 0.26; col = mix(crest > 0.0 ? white * vec3(0.45, 0.55, 0.62) : vec3(0.0, 0.004, 0.01), col, a / max(a + veil, 0.001)); a = a + veil;
   float dist = length(vAt - cameraPosition);
   a *= smoothstep(-3.0, 0.5, s) * (1.0 - cloudInFront(dist)); if (a < 0.004) discard;
-  gl_FragColor = vec4(mix(uHaze, col, exp(-dist / 30000.0)), min(a, 1.0));
+  gl_FragColor = vec4(mix(uHaze, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, 0.0), dist)), min(a, 1.0));
 }`;
 // Foam is as white as the sea's own whitecaps (src/shaders.js): it lies flat, so a low sun hardly lights it. Asked once a frame.
 const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) };

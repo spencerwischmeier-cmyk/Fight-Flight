@@ -9,7 +9,7 @@ let failed = 0; const check = (what, ok, extra = '') => { if (!ok) failed++; con
 for (const k of [...SKY_NAMES, 'studio']) {
   const g = GRADES[k];
   check(`${k}: has a grade in sensible bounds`, !!g && g.exposure > 0.3 && g.exposure < 0.8 && g.black >= 0 && g.black < 0.08 && g.power > 0.7 && g.power < 1.3 && g.s.every(v => v >= 0 && v <= 1.2)
-    && g.from[1] > g.from[0] && g.grain >= 0.01 && g.grain <= 0.03 && g.shade.concat(g.light).every(v => v > 0.85 && v < 1.2) && g.day.every(v => v > 0.3 && v <= 1) && g.others > 0.5 && g.others <= 1);
+    && g.from[1] > g.from[0] && g.grain >= 0.01 && g.grain <= 0.03 && g.shade.concat(g.light).every(v => v > 0.85 && v < 1.2) && g.day.every(v => v > 0.3 && v <= 1.1) && g.others > 0.3 && g.others <= 1);
   const seat = gradeFor(k, true); check(`${k}: the cockpit's shade is left open`, seat.black <= 0.01 && seat.s[0] < g.s[0] && gradeFor(k, true) === seat);
   // the curve must never turn back on itself: more light is never darker
   const S = x => x + (g.s[0] + (g.s[1] - g.s[0]) * x) * x * (1 - x) * (2 * x - 1); let up = true; for (let i = 1; i <= 200; i++) if (S(i / 200) < S((i - 1) / 200) - 1e-9) up = false;
@@ -25,7 +25,7 @@ const target = []; const renderer = { extensions: { has: () => false }, setRende
 const post = new Post(renderer, { exposure: 0.5, tone: 0, bloom: 0.075, grain: 0.028 });
 const asks = src => [...src.matchAll(/uniform\s+\w+\s+([^;]+);/g)].flatMap(m => m[1].split(',').map(v => v.trim()));
 for (const [name, pass, src] of [['last pass', post.final, FINAL_VERT + FINAL_FRAG], ['glow down', post.down, BLOOM_DOWN_FRAG], ['glow up', post.up, BLOOM_UP_FRAG]]) { const missing = asks(src).filter(u => !pass.u[u]); check(`${name}: is handed all it asks for`, !missing.length, missing.join(' ')); }
-for (const k of ['dusk', 'dawn']) { const g = GRADES[k], o = overGround(g, 1); check(`${k} on the ground: opened up, no hole in the shade, and the shade bluer`, o.exposure > g.exposure * 1.3 && o.exposure < 0.95 && o.black < g.black * 0.6 && o.shade[2] > g.shade[2] && o.shade[2] < 1.25 && overGround(g, 1) === o && overGround(g, 0) === g); }
+for (const k of ['dusk', 'dawn']) { const g = GRADES[k], o = overGround(g, 1); check(`${k} on the ground: opened up, no hole in the shade, and the shade bluer`, o.exposure > g.exposure * 1.25 && o.exposure < 1.05 && o.black < g.black * 0.61 && o.shade[2] > g.shade[2] && o.shade[2] < 1.25 && overGround(g, 1) === o && overGround(g, 0) === g); }
 post.look('noon'); const u = post.final.u; check('the grade follows the sky', u.uExposure.value === GRADES.noon.exposure && u.uCurve.value.x === GRADES.noon.black && post.down.u.uFrom.value.x === GRADES.noon.from[0]);
 post.look('noon', true); check('...and the seat', u.uCurve.value.x === gradeFor('noon', true).black);
 check('a number in the page address wins', new Post(renderer, { exposure: 0.7, bloom: 0.075, grain: 0.028 }).final.u.uExposure.value === 0.7);

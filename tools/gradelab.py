@@ -54,7 +54,7 @@ def render(hdr, G, seed=1):
     c = (c * G['exposure']) @ TO2020.T @ INSET.T
     c = np.clip((np.log2(np.maximum(c, 1e-10)) + 12.47393) / 16.5, 0, 1)
     c = curve(c)
-    c = np.maximum(c - G['black'], 0) / (1 - G['black'])
+    c = c - G['black']; c = .5 * (c + np.sqrt(c * c + .0005)) / (1 - G['black'])      # (the soft foot, round 15)
     c = np.maximum(c, 0) ** G['power']
     l = (c @ L)[..., None]
     if any(G['s']): c = np.minimum(c, 1); c = c + (G['s'][0] + (G['s'][1] - G['s'][0]) * c) * c * (1 - c) * (2 * c - 1); l = (c @ L)[..., None]      # (an S round the middle: how strong in the shade, how strong in the light)

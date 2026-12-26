@@ -1,6 +1,7 @@
 // Things that glow, smoke and streak: sprites for fire and flares, ribbons for missile smoke,
 // lines for gun tracers. All of them check the cloud picture so they hide behind clouds properly.
 import * as THREE from 'three';
+import { AIR_GLSL } from './air.js';
 
 // Shared by every shader here: is there cloud between the camera and a point this far away?
 export const FAR_PARS = /* glsl */`
@@ -27,11 +28,11 @@ export function withFar(mat, far) {
         #endif
         vFarWorld = (modelMatrix * farPos).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFarWorld;\nuniform vec3 uHaze; uniform vec4 uMurk;\n' + FAR_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFarWorld;\nuniform vec3 uHaze; uniform float uHazeB;\n' + AIR_GLSL + FAR_PARS)
       .replace('#include <dithering_fragment>', `{
           float dist = length(vFarWorld - cameraPosition);
           vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
-          vec3 col = mix(uHaze, gl_FragColor.rgb, exp(-dist * (1.0 / 42000.0 + uMurk.w)));      // (uMurk: falling snow, World.setMurk)
+          vec3 col = mix(uHaze, gl_FragColor.rgb, airLeft(uHazeB * dist * airShare(cameraPosition.y, vFarWorld.y), dist));      // (src/air.js: as the sea and the land beside it)
           gl_FragColor.rgb = mix(col, cl.rgb / max(1.0 - cl.a, 0.2), cloudInFront(dist));
         }
         #include <dithering_fragment>`);

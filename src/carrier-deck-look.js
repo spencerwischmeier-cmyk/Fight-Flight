@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
 import { DECK } from './carrier-shape.js';
+import { AIR_GLSL } from './air.js';
 
 const f = x => Number(x).toFixed(4), K = 1 / Math.cos(DECK.angle), along = z => (DECK.run.z0 - z) * K;
 export const MASK = { x0: -46, z0: -154, w: 84, l: 308 };          // what the sheet of shadows covers, in metres
@@ -22,9 +23,9 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00
 // the sun's glint on something this rough, and how much of the sky it gives back at this slant
 float glint(vec3 N, vec3 V, float r) { vec3 H = normalize(V + uSunDir); float a = r * r, nh = max(dot(N, H), 0.0), d = nh * nh * (a * a - 1.0) + 1.0, nl = max(dot(N, uSunDir), 0.0), nv = max(dot(N, V), 0.05), k = a * 0.5; return a * a / (3.1416 * d * d) * nl / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)) * 0.05; }
 float slant(float nv, float r, float f0) { return f0 + (max(1.0 - r, f0) - f0) * pow(clamp(1.0 - nv, 0.0, 1.0), 5.0); }
-vec3 hazed(vec3 col) {
+uniform float uHazeB; ${AIR_GLSL}vec3 hazed(vec3 col) {
   float dist = length(vW - cameraPosition); vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
-  return mix(mix(uHaze, col, exp(-dist / 42000.0)), cl.rgb / max(1.0 - cl.a, 0.2), cloudInFront(dist));
+  return mix(mix(uHaze, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, vW.y), dist)), cl.rgb / max(1.0 - cl.a, 0.2), cloudInFront(dist));
 }
 // after dark: yellow floodlights along the island, a white one at the catapult, and the burner of whoever stands on it
 vec3 lamplight(vec3 p, vec3 N) {
@@ -280,6 +281,6 @@ export function deckUniforms(far, world, atmo) {
   const v = value => ({ value }), S = world?.shared ?? {};
   return {
     ...far, uSkyLut: S.uSkyLut ?? v(atmo?.texture ?? null), uSunDir: S.uSunDir ?? v(new THREE.Vector3(0, 1, 0)), uSunAz: S.uSunAz ?? v(new THREE.Vector2(1, 0)), uNoise: v(world?.noise ?? null), uMask: v(null), uPhoto: v(null), uHas: v(0),
-    uSunE: v(new THREE.Vector3(3, 2.6, 2)), uAmb: v(new THREE.Vector3(0.3, 0.4, 0.5)), uSunShip: v(new THREE.Vector3(0, 1, 0)), uTurn: v(new THREE.Matrix3()), uLights: v(1), uWet: v(0), uTime: v(0), uFire: v(0), uFireAt: v(new THREE.Vector3()), uFar: v(1300), uShuttle: v(0), uJet: v(new THREE.Vector4(0, 999, 0, 0)), uJetSize: v(new THREE.Vector3(16, 11, 0)), uHaze: far?.uHaze ?? v(new THREE.Vector3(0.4, 0.45, 0.5)),
+    uSunE: v(new THREE.Vector3(3, 2.6, 2)), uAmb: v(new THREE.Vector3(0.3, 0.4, 0.5)), uSunShip: v(new THREE.Vector3(0, 1, 0)), uTurn: v(new THREE.Matrix3()), uLights: v(1), uWet: v(0), uTime: v(0), uFire: v(0), uFireAt: v(new THREE.Vector3()), uFar: v(1300), uShuttle: v(0), uJet: v(new THREE.Vector4(0, 999, 0, 0)), uJetSize: v(new THREE.Vector3(16, 11, 0)), uHazeB: far?.uHazeB ?? v(0), uHaze: far?.uHaze ?? v(new THREE.Vector3(0.4, 0.45, 0.5)),
   };
 }
