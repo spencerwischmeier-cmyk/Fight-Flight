@@ -167,7 +167,7 @@ sheets, painted once for all its schemes (`looks`, see below).
   masks worked out only where there is skin; hard ones are paths. They fit themselves to the outlines, so a changed shape needs nothing. `on:` left out means top and fin.
 - **Paint is not metal.** The shared roughness sheet is half metal (that is what made all twenty look like brushed tin): coats say `metal` 0.16 to 0.3 and `rough` 1.2 to 1.8;
   only the Pennant, the Slipjib and the Stormglass go up. Whites stay under #c4c1b6 and blacks above #2b2c31, or the noon sun and the shade flatten them.
-- `touch`: the colour of the squadron's touch on fin and tips over this coat (the ones in `DRESS` are for grey), or false for none.
+- `touch`: the colour of the squadron's touch on fin and tips over this coat (the ones in `DRESS` are for grey), another touch altogether (`["band", "r,g,b"]`), or false for none.
 - **Friends** of a kind wear it too: `friendCoat(id).at(x, y, z, up, out)` colours the corners of their shapes (combat.js `friendShape`, friend-shape.js `middle`); `gain` keeps the colour of an
   enemy ace who flies one of these what it was.
 - See them all flat, in 20 seconds, no browser: `node tools/coatsheet.mjs shots/coats.png [ids] [columns]`. On the shape: `tools/skinview.mjs` with `"sheet":1` (it takes the coat's own finish

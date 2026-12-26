@@ -50,7 +50,8 @@ export const COATS = {
   },
   vg31: {
     about: 'High white over pearl grey. Made to be seen from below, too late.', swatch: ['#a9afb2', '#c0c3c1', '#3a3e43'], base: '#a9afb2', under: '#b9bcba', surround: '#2a2d31', line: 'rgba(38,42,48,0.6)', ...{ light: 'rgba(255,255,255,0.09)', dark: 'rgba(30,38,46,0.09)', darker: 'rgba(24,27,32,0.62)' }, rough: 0.95, metal: 0.3, shine: 1,
-    marks: inks('44,50,58', '60,66,72', 0.8), touch: '52,58,68',
+    marks: inks('44,50,58', '60,66,72', 0.8), touch: ['band', '52,58,68'],      // (its sash ran through the number)
+   
     layers: [{ kind: 'fade', col: '#c3c5bf', a: 0.4, seed: 5 }, { kind: 'patches', col: '#969da2', big: 2.6, long: 2, cut: 0.58, soft: 0.1, seed: 8, a: 0.55 }, { kind: 'belly', col: '#bcbfbd', at: 0.86, gap: 2.2, aft: false }, { kind: 'panels', cols: ['#b6babb', '#9aa1a6'], n: 9, seed: 3, a: 0.7, on: 'top fin bottom' }, { kind: 'glare', col: '#33373b' }, { kind: 'lead', col: '#8a9094', w: 0.13 }],
   },
   fs17: {
@@ -100,7 +101,7 @@ export const COATS = {
   },
   sj50: {
     about: 'Polished alloy, blackened along the back and wherever it cuts the air.', swatch: ['#a9adb0', '#33373c', '#7d8389'], base: '#a0a4a7', under: '#989da1', surround: '#1c1f22', line: 'rgba(30,33,38,0.6)', light: 'rgba(255,255,255,0.10)', dark: 'rgba(20,24,30,0.06)', darker: 'rgba(20,23,28,0.74)', rough: 0.58, metal: 1.7, shine: 1.08,
-    marks: inks('36,40,48', '36,40,48', 0.84), touch: '36,48,82',
+    marks: inks('36,40,48', '36,40,48', 0.84), touch: false,
     layers: [{ kind: 'sheets', a: 0.5, seed: 11, on: 'top bottom fin' }, { kind: 'back', col: '#2c3035', w: 0.42, soft: 0.13 }, { kind: 'lead', col: '#2c3035', w: 0.3, on: 'top bottom fin' }, { kind: 'tips', col: '#2c3035', w: 0.26, on: 'fin' }],
   },
   sv21: {

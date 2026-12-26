@@ -353,6 +353,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
 
   // The scheme's own colours: a different coat for the underside or the fins, then its flat shapes, laid over
   // the base coat before the weathering and the panel lines go on. The plain grey has none.
+  const touchOf = d => (Array.isArray(scheme.touch) ? scheme.touch : scheme.touch ? [d[0], scheme.touch] : d);      // (a coat's own colour for the touch, or its own touch altogether)
   const livery = function* (g, where) {
     if (wearOnly) return;
     if (where === 'bottom' && scheme.under) { g.fillStyle = scheme.under; g.fillRect(-7.4, -10.7, 14.8, 21.8); }
@@ -366,8 +367,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (scheme.layers) yield* coatLayers(g, where, scheme, P);      // (an aircraft's own coat, paint-coats.js)
     if (scheme.pattern) drawPattern(g, where, scheme, P);
     if (scheme.edge) drawEdges(g, where, scheme, P);
-    if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, scheme.touch ? [dress.fin[0], scheme.touch] : dress.fin, P.TAIL, P.tailFull, !scheme.plain && !scheme.coat);
-    if (touches && where !== 'fin' && dress.tip) tipTouch(g, scheme.touch ? [dress.tip[0], scheme.touch] : dress.tip, P.WING, P.wingFull);
+    if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, touchOf(dress.fin), P.TAIL, P.tailFull, !scheme.plain && !scheme.coat);
+    if (touches && where !== 'fin' && dress.tip) tipTouch(g, touchOf(dress.tip), P.WING, P.wingFull);
     if (hot && !scheme.coat) { g.fillStyle = 'rgba(16,17,20,0.4)'; if (where === 'fin') g.fillRect(3.2, -0.2, 6.2, 3.5); else g.fillRect(-7.4, -10.7, 14.8, 21.8); }      // (a coated alloy is dark under any colour)
   };
 
@@ -430,7 +431,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
     if (badge !== 'ring') { drawBadge(g, badge, at(FM.rx), FM.ry, 0.27, col, far ? -1 : 1, -1); return; }
     if (touches && (dress.ring === false || dress.wings.every(w => w === 'badge'))) return;      // (it is on both wings already, or a strip lies there)
-    const r = 0.2 * dress.badge, b = touches ? badgeOnFin(P.TAIL, FM, r * 1.1, size, dress.fin?.[0]) : { x: FM.rx, y: FM.ry }; if (!b) return;
+    const r = 0.2 * dress.badge, b = touches ? badgeOnFin(P.TAIL, FM, r * 1.1, size, dress.fin && touchOf(dress.fin)[0]) : { x: FM.rx, y: FM.ry }; if (!b) return;
     g.save(); g.translate(at(b.x), b.y); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, r, col); g.restore();
   };
   const finLetters = (g, far) => {
