@@ -65,7 +65,9 @@ void main() {
   float size = low ? 1.0 - smoothstep(${(RINGS[2].half * RINGS[2].step * 0.68).toFixed(1)}, ${(RINGS[2].half * RINGS[2].step * 0.98).toFixed(1)}, length(p - uMid2)) : aCell.z < 0.5 ? 1.0 - smoothstep(${(INNER - 75).toFixed(1)}, ${(INNER - 12).toFixed(1)}, d) : smoothstep(${(INNER - 85).toFixed(1)}, ${(INNER - 25).toFixed(1)}, d) * (1.0 - smoothstep(${(REACH * 0.76).toFixed(1)}, ${(REACH - 40).toFixed(1)}, d1));
   if (size < 0.03) return;
   vec4 g = ground(p);
-  if (g.r < (low ? 0.9 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
+  // (the close ring comes up out of the ground as one comes down to it, not all at once)
+  if (low) size *= 1.0 - smoothstep(85.0, 125.0, cameraPosition.y - g.r);
+  if (size < 0.03 || g.r < (low ? 0.9 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
   vec4 worn = textureLod(uWorn, p * uWornAt + 0.5, 0.0); vec2 lie = (worn.rg - 0.50196) * 2.008; lie *= abs(lie) * 6.0;
   float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = (worn.b - 0.50196) * 2.0;
   vec2 w = uIsle + p, f = townUV(p);

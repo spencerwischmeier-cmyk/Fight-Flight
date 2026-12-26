@@ -482,6 +482,12 @@ ${SEA_BED}#endif
       float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
       crop *= (0.86 + 0.28 * mid) * (1.0 + 1.1 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
+      // where the tractor goes, the same way every time: two ruts every 24 m through the crop, and once round along its edge
+      if (metre < 5.0 && (k < 0.3 || k > 0.55)) {
+        float over = k2 < 0.5 ? f.x : f.y, lane1 = abs(fract(over / 24.0) - 0.5) * 24.0, rut = abs(lane1 - 0.95), edge2 = abs(abs(min(e.x, e.y) - 7.0) - 0.95), w1 = 0.24 + 0.5 * metre;
+        float ruts = max(1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, rut), 1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, edge2));
+        crop *= 1.0 - 0.42 * ruts * min(1.0, 0.55 / metre + 0.12) * (1.0 - smoothstep(2.5, 5.0, metre)) * smoothstep(5.0, 7.0, min(e.x, e.y) + 1.5);
+      }
       float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
       // (up the hill, over some forty metres, the fields have dry walls instead: narrow, straighter, grey, dark along the foot of the side away from the light)
       float up1 = smoothstep(36.0, 44.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
@@ -535,13 +541,16 @@ ${TOWN_GROUND}
     if (nearK > 0.0) { vec2 c4 = cu * 1.2316 + 0.21; float l4 = log2(metres * 5.4); crown = mix(0.5, textureLod(uSoil, c4, l4).r, nearK); crownSun = mix(0.5, textureLod(uSoil, c4 + sunward * 1.7, l4).r, nearK); }
     vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = 0.42, clumpSun; if (metres > 0.8) clump = mix(0.42, textureLod(uCover, c3, l3).r, smoothstep(0.8, 1.6, metres)); clumpSun = clump; if (metres > 1.6 && metres < 14.0) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
     float kind = smoothstep(0.40, 0.60, heathN + 0.4 * (cover.r - 0.42) - 0.10 * damp);
-    vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind);
+    vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind) * vec3(0.82, 0.92, 1.12);
     alb = mix(alb, leaf * mix(0.22 + 1.85 * cover.r, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * fine), wood);
     lift = mix(lift, mix(1.6 * (cover.r - toSun.r), 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
     // (and from low down, among the trees that stand there, not the crowns but the floor under them: needles, moss, old leaves)
     float floor1 = wood * (1.0 - smoothstep(0.22, 0.70, metres)) * (1.0 - uPlain);
     if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.095, 0.058), vec3(0.098, 0.120, 0.048), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }
   }
+#endif
+#ifndef STRUCT
+  float burn = 0.0;
 #endif
 #ifdef BASE
 ${AROUND_GROUND}#endif
@@ -701,7 +710,8 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
-  if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.075, 0.090, 0.018) * sunE * (0.30 * (1.0 - 0.6 * lowSun) * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
+  if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.55 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
+  if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.050, 0.066, 0.020) * sunE * (0.30 * (1.0 - 0.6 * lowSun) * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
 #endif
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;      // (LIGHT: fires and lightning, src/moment.js)
 #ifdef STRUCT
