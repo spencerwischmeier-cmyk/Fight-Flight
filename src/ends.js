@@ -291,12 +291,12 @@ const HINGES = 'attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDri
   float ring = smoothstep(0.36, 0.44, abs(fract(w.z / 0.62) - 0.5)), rib = smoothstep(0.38, 0.45, abs(fract((atan(w.y, w.x) + w.x * 0.4) * 2.6) - 0.5)); vec3 bones = mix(vec3(0.018, 0.017, 0.013), vec3(0.085, 0.082, 0.055), max(ring, rib * 0.7) * clamp(1.4 - wide * 5.0, 0.0, 1.0)) * (0.5 + r2.r);
   float tear = vTear.w; if (tear < -60.0) { tear += 100.0; if (w.z < uCut + 0.4 * sin(w.x * 5.1)) discard; }          // (a stump on a tail that has lost its nose ends where the tail does)
   if (tear < 40.0) {
-    if (tear < -1.5 && tear > -9.0) diffuseColor.rgb = vec3(0.10, 0.095, 0.085) * (0.4 + r2.r);
+    if (tear < 0.0 && tear > -9.0) rawAt = 1.0; if (tear < -1.5 && tear > -9.0) diffuseColor.rgb = vec3(0.10, 0.095, 0.085) * (0.4 + r2.r);
     else if (tear < 0.0 && tear > -9.0) { diffuseColor.rgb = bones * 0.8; totalEmissiveRadiance += vec3(1.5, 0.30, 0.025) * smoothstep(0.56, 0.72, r1.g * 0.5 + r2.g * 0.5) * 0.5; }
     else {
       float eaten = clamp((r1.r * 0.55 + r2.g * 0.65 - 0.33) * 2.4, 0.0, 0.95), in0 = tear < 0.0 ? 11.0 - eaten + tear : tear - eaten; if (in0 < 0.0) discard;
       float burnt = 1.0 - smoothstep(0.0, 2.1, in0 + (r1.g - 0.5) * 2.4), edge = 1.0 - smoothstep(0.015, 0.05 + wide, in0);
-      if (!gl_FrontFacing) diffuseColor.rgb = bones; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.013, 0.012, 0.011), burnt * 0.9); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.32, 0.30), edge * 0.55);
+      rawAt = max(burnt * 0.9, gl_FrontFacing ? 0.0 : 1.0); if (!gl_FrontFacing) diffuseColor.rgb = bones; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.013, 0.012, 0.011), burnt * 0.9); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.32, 0.30), edge * 0.55);
       totalEmissiveRadiance += vec3(1.7, 0.36, 0.03) * (1.0 - smoothstep(0.01, 0.13, in0)) * smoothstep(0.50, 0.70, r1.b * 0.4 + r2.r * 0.6) * 0.55;
     }
   }
@@ -345,7 +345,8 @@ export class Ends {
         .replace('#include <project_vertex>', `bool stump = aTear < -9.0; vTear = vec4(position, stump ? aTear - 100.0 * loose : loose > 0.5 ? aTear : 50.0); if (stump ? (position.x > 0.0 ? partAt[1].w : partAt[2].w) < 0.5 : loose < 0.5 && aTear < 0.0) transformed = vec3(0.0);
           transformed = (partAt * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vTear; uniform float uCut;')
+        .replace('#include <common>', '#include <common>\nvarying vec4 vTear; uniform float uCut; float rawAt = 0.0;')
+        .replace('#include <normal_fragment_maps>', 'roughnessFactor = mix(roughnessFactor, 0.96, rawAt); metalnessFactor *= 1.0 - rawAt;\n#include <normal_fragment_maps>')          // (soot, primer and frames do not mirror the sky)
         .replace('#include <alphamap_fragment>', TEAR + '\n#include <alphamap_fragment>')
       // (the sea is painted, not built: what is under it is not drawn, as with the ships)
         .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');

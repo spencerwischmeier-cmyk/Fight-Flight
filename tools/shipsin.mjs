@@ -40,7 +40,7 @@ void main() {
   vec4 diffuseColor = vTinted; vec3 totalEmissiveRadiance = vec3(0.0);
   #include <color_fragment>
   #include <alphamap_fragment>
-  float roughnessFactor = uRough;
+  float roughnessFactor = uRough, metalnessFactor = uMetal;
   #include <roughnessmap_fragment>
   vec3 normal = normalize(mat3(viewMatrix) * normalize(vN)), vViewPosition = -(viewMatrix * vec4(vW, 1.0)).xyz;          // (in the camera's space, as Three has it)
   #include <normal_fragment_maps>
