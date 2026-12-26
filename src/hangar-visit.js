@@ -22,25 +22,25 @@ const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 // of the picture's width it fills; `far`: how many of its own lengths off the camera is.
 export const VISITS = [
   { sky: 'dusk', shots: [
-    { kind: 'sea', y: 120, v: 165, look: [34, 20], nose: 38, el: [5, 2.5], part: 0.36, far: 3 },
+    { kind: 'sea', y: 120, v: 165, look: [21, 11], nose: 38, el: [4, 1.5], part: 0.34, far: 2.6 },
     { kind: 'deck', look: 62, side: [40, 27], part: 0.44, high: [1.5, 2.6] },
-    { kind: 'coast', y: 330, v: 150, look: 60, nose: 62, el: [4, 7], part: 0.3, far: 3.4 }] },
+    { kind: 'coast', y: 230, v: 150, look: 60, nose: 62, el: [1, 3], part: 0.27, far: 2.3 }] },
   { sky: 'rainbow', shots: [
-    { kind: 'apron', look: 140, along: [17, 4], part: 0.46, high: [1.3, 2] },
-    { kind: 'coast', y: 240, v: 150, look: 130, nose: 60, el: [5, 3], part: 0.32, far: 3.2 }] },
+    { kind: 'apron', look: 5, along: [16, 5], part: 0.42, high: [1.2, 2] },
+    { kind: 'coast', y: 200, v: 150, look: 130, nose: 60, el: [2.5, 0.8], part: 0.28, far: 2.3 }] },
   { sky: 'dawn', shots: [
     { kind: 'deck', look: 70, side: [26, 42], part: 0.46, high: [2.4, 1.5] },
-    { kind: 'coast', y: 900, v: 170, look: 70, nose: 44, el: [3, 8], part: 0.32, far: 3.2 }] },
+    { kind: 'coast', y: 900, v: 170, look: 70, nose: 44, el: [1, 3], part: 0.28, far: 2.3 }] },
   { sky: 'noon', shots: [
-    { kind: 'coast', y: 210, v: 160, look: 115, nose: 64, el: [7, 4], part: 0.33, far: 3.2 },
-    { kind: 'apron', look: 120, along: [-15, -2], part: 0.46, high: [1.5, 2.2] },
-    { kind: 'sea', y: 60, v: 175, look: [70, 88], nose: 128, el: [4, 9], part: 0.38, far: 2.8 }] },
+    { kind: 'coast', out: 3700, y: 170, v: 160, look: 115, nose: 64, el: [2.5, 1], part: 0.29, far: 2.3 },
+    { kind: 'apron', look: 90, along: [15, 2], part: 0.42, high: [1.4, 2.2] },
+    { kind: 'sea', y: 60, v: 175, look: [70, 88], nose: 128, el: [2, 5], part: 0.36, far: 2.6 }] },
   { sky: 'mist', shots: [
-    { kind: 'coast', y: 940, v: 150, look: 60, nose: 40, el: [6, 3], part: 0.32, far: 3.4 },
-    { kind: 'sea', y: 1100, v: 165, look: [40, 58], nose: 140, el: [3, 6], part: 0.38, far: 2.8 }] },
+    { kind: 'coast', y: 940, v: 150, look: 60, nose: 40, el: [2.5, 0.8], part: 0.28, far: 2.4 },
+    { kind: 'sea', y: 1100, v: 165, look: [24, 40], nose: 140, el: [2, 4], part: 0.36, far: 2.6 }] },
   { sky: 'night', shots: [
-    { kind: 'apron', look: 90, along: [15, 3], part: 0.46, high: [1.4, 2.1] },
-    { kind: 'sea', y: 260, v: 160, look: [30, 18], nose: 42, el: [6, 3], part: 0.36, far: 3 }] },
+    { kind: 'apron', look: 60, along: [15, 3], part: 0.42, high: [1.3, 2.1] },
+    { kind: 'sea', y: 260, v: 160, look: [20, 9], nose: 42, el: [4, 2], part: 0.34, far: 2.6 }] },
 ];
 
 // Which way (a heading, as the flight counts them: 0 is -z, and it grows to the left) something lies in direction x, z.
@@ -56,7 +56,7 @@ export function clearWay(heightAt, x, z, h, far, low) {
   return true;
 }
 // Off the coast: from which side of the island one sees it with the sun `want` degrees off, and has room to fly along it.
-export function offshore(heightAt, mid, sunH, want, nose, y, run) {
+export function offshore(heightAt, mid, sunH, want, nose, y, run, out = 2500) {
   let best = null, score = Infinity;
   for (let i = 0; i < 32; i++) {
     const a = i / 32 * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a), look = wayOf(-dx, -dz), off = Math.abs(Math.abs(wrapPi(look - sunH)) - want * DEG);
@@ -64,7 +64,7 @@ export function offshore(heightAt, mid, sunH, want, nose, y, run) {
     for (let r = 1200; r <= 9000; r += 300) {
       const x = mid.x + dx * r, z = mid.z + dz * r;
       if (heightAt(x, z) > 0.3) continue;                    // (still land; the open sea is 0)
-      const x1 = x + dx * 700, z1 = z + dz * 700, side = [nose, -nose].find(n => clearWay(heightAt, x1, z1, look + n * DEG, run, y > 600 ? y - 250 : 0.5));
+      const x1 = x + dx * out, z1 = z + dz * out, side = [nose, -nose].find(n => clearWay(heightAt, x1, z1, look + n * DEG, run, y > 600 ? y - 250 : 0.5));
       if (side !== undefined) { best = { x: x1, z: z1, look, nose: side, r }; score = off + r / 60000; break; }
     }
   }
@@ -96,17 +96,17 @@ export function installVisit({ up = () => false, veil = null } = {}) {
   }
   function coast(s) {
     const H = S()?.heightAt, b = S()?.base, isle = S()?.islands?.find?.(i => i.name === b?.island) ?? b; if (!H || !isle) return null;
-    const at = offshore(H, isle, sunWay(), s.look, s.nose, s.y, s.v * SHOW + 800);
+    const at = offshore(H, isle, sunWay(), s.look, s.nose, s.y, s.v * SHOW + 800, s.out);
     return at && { ...flying(s, at.x, at.z, at.look, at.nose), to: -Math.sign(at.nose) * 14 * DEG };
   }
-  // On the apron between the two rows (round -80, -118 in the field's own metres), nose to the runway. The camera stands beyond the road the
-  // vehicles go round on (v -91) and short of the taxiway (v -70 and up): what drives past, drives past in front of it.
+  // On the apron, clear of those that are parked there (round -80, -106 in the field's own metres), turned toward the camera, which stands with its back to the
+  // sheds and looks out over the wet concrete, the runway and the sea: half the picture is sky. The vehicles' road (v -91 and v -146) goes by behind him and behind it.
   function apron(s) {
     const b = S()?.base, st = legs(); if (!b || !st) return null;
     const c = Math.cos(b.heading), q = Math.sin(b.heading), x0 = b.pos?.x ?? b.x, z0 = b.pos?.z ?? b.z, y = b.y ?? b.height ?? b.pos?.y;
     const at = (u, v) => ({ x: x0 + u * c - v * q, z: z0 + u * q + v * c }), dir = (u, v) => wayOf(u * c - v * q, u * q + v * c);
-    const U = -80, V = -118, me = at(U, V), a = [1, -1].map(k => dir(-k * s.along[0] * 1.6, -40)), side = nearer(a[0], a[1], sunWay(), s.look) === a[0] ? 1 : -1;
-    return { s, ...me, y: y + st.clear(st.sit), h: dir(Math.cos(1.25) * side, Math.sin(1.25)), pitch: st.sit, ground: y, stands: true, eye: k => at(U + side * 1.6 * mix(s.along[0], s.along[1], k), V + 39) };
+    const U = -80, V = -106, me = at(U, V), a = [1, -1].map(k => dir(-k * Math.abs(s.along[0]) * 1.3, 35)), side = nearer(a[0], a[1], sunWay(), s.look) === a[0] ? 1 : -1;
+    return { s, ...me, y: y + st.clear(st.sit), h: dir(-0.42 * side, -1), pitch: st.sit, ground: y, stands: true, eye: k => at(U + side * 1.3 * mix(s.along[0], s.along[1], k), V - 34) };
   }
   // On the Morrow's catapult, the ship lying still with the light where it is wanted: seen from the deck ahead of him, a little to port, her island behind
   function deck(s) {
