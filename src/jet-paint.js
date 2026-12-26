@@ -140,7 +140,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       // Fasteners. On a flush skin they are filled and painted over: a faint row of pinpricks, the paint gone from some lengths of it.
       // A riveted skin has domes that stand out, armour has bolts a hand apart, a hot skin two rows of countersunk ones, set off.
       const row = (dot, gap, out, col) => { g.lineCap = 'butt'; g.setLineDash([dot, gap]); path(g, pts, close); g.strokeStyle = col; g.lineWidth = out * 2 + dot; g.stroke(); g.setLineDash([]); path(g, pts, close); g.strokeStyle = BASE.b; g.lineWidth = out * 2 - dot; g.stroke(); };
-      if (plates) { if (main) row(0.026, 0.15 + 0.05 * kind, 0.055, f > 0.85 ? 'rgb(108,142,108)' : 'rgb(108,96,108)'); }
+      if (plates) { if (main) row(0.026, 0.15 + 0.05 * kind, 0.055, f > 0.85 ? 'rgb(108,124,108)' : 'rgb(108,96,108)'); }
       else if (thin) row(0.014, 0.03 + 0.008 * kind, 0.035, f > 0.95 ? 'rgb(137,166,137)' : 'rgb(137,133,137)');
       else if (hot) { row(0.012, 0.045, 0.06, 'rgb(119,104,119)'); g.lineDashOffset = 0.028; row(0.012, 0.045, 0.036, 'rgb(119,104,119)'); g.lineDashOffset = 0; }
       else if (f > 0.62) row(0.0085, 0.034 + 0.012 * kind, 0.034, f > 1.05 && main ? 'rgb(123,158,123)' : 'rgb(123,113,123)');
