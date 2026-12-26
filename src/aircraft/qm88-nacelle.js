@@ -155,7 +155,8 @@ export function spill({ sign, zs = [-2.35, -1.7, -1.05], long = 0.5, lift = 0.08
     const s = sec(z), x0 = s.cx - 0.4, x1 = s.cx + 0.4, at = (x, dz, h) => [sign * x, topOf(z + dz, x) + h, z + dz], front = [x0, x1].map(x => at(x, 0, 0.006)), back = [x0, x1].map(x => at(x, long, lift)), foot = [x0, x1].map(x => at(x, long, -0.004)), low = [x0, x1].map(x => at(x, 0, -0.004));
     skin.push(K.surface([front, back], uv, [0, 1, 0]), K.surface([back, back.map(p => [p[0], p[1] - 0.018, p[2]])], uv, [0, 0, 1]));
     for (const i of [0, 1]) skin.push(K.surface([[front[i], back[i]], [low[i], foot[i]]], uv, [i ? sign : -sign, 0, 0]));
-    dark.push(K.surface([back.map(p => [p[0], p[1] - 0.017, p[2] - 0.004]), foot.map(p => [p[0], p[1], p[2] - 0.004])], DARK_UV, [0, 0, 1]), K.surface([foot, [x0 + 0.03, x1 - 0.03].map(x => at(x, long + 0.13, 0.006))], DARK_UV, [0, 1, 0]));
+    dark.push(K.surface([back.map(p => [p[0], p[1] - 0.017, p[2] - 0.004]), foot.map(p => [p[0], p[1], p[2] - 0.004])], DARK_UV, [0, 0, 1]));
+    if (!K.GRADE.plain) dark.push(K.inked([{ uv: [x0 + 0.03, x1 - 0.03].map(x => uvTop(sign * x, z + long + 0.05)), w: 0.07, kind: 'slat' }]));          // (the shadow behind it is paint: a black plate a hand wide was dashes)
   }
   return { skin, dark };
 }

@@ -433,7 +433,8 @@ export function* gearSteps(id, shape) {
     const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
     const xm = (b.x0 + b.x1) / 2;
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
-      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: b.saw ? 4 : 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, open: 84 * DEG }), notch = b.saw ?? 0;
+      // (shut, it reaches a finger's width in under the skin round it: edge to edge, the well showed through the seam as a row of black beads)
+      const lap = 0.008, ends = b.saw ? 0 : lap, d = K.gearDoor({ x0: side === 'L' ? x0 - lap : x0, x1: side === 'L' ? x1 : x1 + lap, z0: b.z0 - ends, z1: b.z1 + ends, nx: b.saw ? 4 : 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, sunk: 0.003, open: 84 * DEG }), notch = b.saw ?? 0;
       if (notch) teeth.push(...toothed(d.moving, d.hinge.origin, { x0, x1, z0: b.z0, z1: b.z1, deep: notch, skinY: sk }));
       const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0 + notch, z1: b.z1 - notch, skinY: sk, edge, hinge: d.hinge.origin })]);
       if (side === 'L') ribbed.userData.gaps = K.sawn({ ...b, uv: K.uvBottom, ...(b.saw ? { teeth: 2, deep: b.saw } : { teeth: b.x1 - b.x0 > 0.8 ? 6 : 4 }), mid: true });      // (where the shut doors meet the skin, for the painter: saw teeth before and behind)
