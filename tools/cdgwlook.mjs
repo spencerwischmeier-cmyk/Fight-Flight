@@ -1,7 +1,7 @@
 // The CD-33's and the GW-34's bot's eye in the REAL game: the air, the runway, the ship's catapult and trap, and the pilot's seat, all in one run.
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/cdgwlook.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet, 640 wide each (CARRIER=1: begins on the ship)
 // a shot, all but the name optional and kept from the shot before unless said: name, sky, jet, from [x, y, z], at [x, y, z] (metres, the aircraft's own coordinates, nose toward -Z), fov,
-//   seat 1 (from the pilot's eye), pose {pitch, roll, flap, fold, ...} (held; not kept), damage, wait (frames drawn first, 10),
+//   seat 1 (from the pilot's eye), pose {pitch, roll, flap, fold, ...} (held; not kept), damage, wait (frames drawn first, 3: on a busy machine each takes a second or two),
 //   go: "deck" the catapult film, "land" the airfield's, both at `film` seconds; "air" flying at `high` metres; "trap" or "home" the landing on the ship or the airfield, until `until`: "in" (700 m), "low" (150 m), "touch", "rest"
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -19,10 +19,10 @@ let errors = 0; const files = [], t0 = Date.now(), at = () => ((Date.now() - t0)
 const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...files, '-tile', cols + 'x', '-geometry', '640x+2+2', out]);
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: 844, height: 460, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await browser.newPage(); await page.setViewport({ width: 720, height: 392, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1${process.env.CARRIER ? '&carrier=1' : ''}`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'smooth'}&nowarm=1&takeoff=1${process.env.CARRIER ? '&carrier=1' : ''}`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 });
   console.log('ready', at());
   const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
@@ -48,11 +48,12 @@ try {
   });
   let s = { sky: 'noon', go: process.env.CARRIER ? 'deck' : 'air', film: 1.2, high: 900 }, was = {};
   for (const next of JSON.parse(list)) {
-    s = { wait: 10, ...s, pose: null, seat: 0, damage: null, ...next };
+    s = { wait: 3, ...s, pose: null, seat: 0, damage: null, ...next };
     const say = await page.evaluate(async (s, was) => {
       const G = window.__game, F = G.takeoff, L = G.landing, UNTIL = { in: A => A.dist < 700, low: A => A.dist < 150, touch: A => A.phase === 'roll' && (A.caught ? A.since > A.caught + 0.12 : A.since > 0.5), rest: A => A.phase === 'roll' && (A.caught ? A.since > A.caught + 4 : A.since > 7) }; let say = {};
       window.S = s;
       if (s.sky !== was.sky) { G.scenery.setHomeSky(s.sky); }
+      if (s.jet !== was.jet) await (await import('./src/aircraft/shapes.js')).wantShape(s.jet);
       if (s.jet !== was.jet) G.jet.setAirframe(s.jet ?? 'sf26');
       const film = s.go === 'deck' || s.go === 'land', down = s.go === 'trap' || s.go === 'home';
       if (L.on && (!down || s.go !== was.go)) { window.pilot(() => false); await new Promise(r => setTimeout(r, 300)); }
@@ -67,7 +68,7 @@ try {
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
       G.jet.paintNow(); return say;
     }, s, was);
-    await draw(files.length ? s.wait : 60);
+    await draw(files.length ? s.wait : s.wait + 6);
     const f = `/tmp/cdgw-${String(files.length).padStart(2, '0')}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
     console.log(s.name, at(), JSON.stringify(say), JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, land: G.landing.on, jet: G.jet.model?.id }; })));
   }
