@@ -111,7 +111,7 @@ void main() {
     } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep)) {      // boulders, more of them the higher and the steeper
       if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.066, 0.056, 0.042), vec3(0.104, 0.090, 0.068), own2);
     } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
-    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 2.3; tint = mix(vec3(0.118, 0.092, 0.042), vec3(0.066, 0.066, 0.027), smoothstep(0.45, 0.95, own)); }      // tussocks
+    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 2.3; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks
     else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.35 + 0.4 * own2; broad = 2.2; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
   }
