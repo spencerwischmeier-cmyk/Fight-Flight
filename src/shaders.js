@@ -211,7 +211,7 @@ void main() {
   vec3 low3 = vec3(0.10, 0.75, 1.9) * smoothstep(0.24, 0.05, uSunDir.y), low3b = exp(-low3 * 0.15);
 
   vec3 S = vec3(0.0);
-  float T = 1.0, wsum = 0.0, dsum = 0.0;
+  float T = 1.0, wsum = 0.0, dsum = 0.0, fsum = 0.0, first = -1.0;
   float jitter = ign(gl_FragCoord.xy + uFrame * 5.588238);
   float t = tMin;
   float dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
@@ -258,9 +258,9 @@ void main() {
       float hr = saturate(h / max(w.g, 0.04));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
-      amb *= 1.0 + 0.6 * max(max(uDrift.z, 1.6 * look.z), DUSKY) * (smoothstep(0.55, 0.95, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
+      amb *= 1.0 + 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY) * (smoothstep(0.50, 0.92, sd.z) - 0.5);      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
-      amb += (uSunE * 0.022 + uAmbTop * 2.2) * (exp(-t / 350.0) * (1.0 - 0.6 * sunward));
+      amb += (uSunE * 0.026 + mix(uAmbTop, vec3(dot(uAmbTop, vec3(0.3, 0.5, 0.2))), 0.55) * 2.1) * (exp(-t / 350.0) * (1.0 - 0.6 * sunward));
       vec3 L = uSunE * sun * 1.7 * exp(-low3 * (exp(-p.y / 1900.0) - 0.17)) + amb;
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
@@ -274,7 +274,7 @@ void main() {
       if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
       float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * dt));
       float wgt = T * (1.0 - Tr);
-      S += wgt * L; wsum += wgt; dsum += wgt * t;
+      S += wgt * L; wsum += wgt; dsum += wgt * t; fsum += wgt * exp(-t * uHazeK); if (first < 0.0) first = t;
       T *= Tr;
       grow = 1.0; seek = back = 0.0;
       t += dt;
@@ -289,7 +289,7 @@ void main() {
   float dist = wsum > 1e-5 ? dsum / wsum : max(tMax, 20000.0);
   // inside a cloud there is only the grey a few metres off: let its thick and thin places go by as dark and light, and now and
   // then a thin one show what is behind it (one read of the noise, and only for a ray that begins in cloud)
-  float within = wsum > 1e-5 ? 1.0 - smoothstep(50.0, 170.0, dist) : 0.0;
+  float within = first >= 0.0 ? 1.0 - smoothstep(50.0, 170.0, first) : 0.0;      // (by where the ray first meets cloud: by the mean of all it met, a far cloud seen out of a near one glowed)
   if (within > 0.0) {
     vec4 n = textureLod(uShape, (ro + rd * 260.0) * SHAPE_SCALE + uWind, 0.0);
     float thin = smoothstep(0.48, 0.90, n.g * 0.35 + n.b * 0.30 + n.a * 0.35), gap = within * 0.45 * smoothstep(0.68, 1.0, thin);
@@ -297,7 +297,7 @@ void main() {
   }
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)
   S += uSunE * low3b * (max(open, 0.0) * T * (1.0 - T) * 4.0 * (1.0 - within) * (0.05 + 0.30 * smoothstep(0.75, 1.0, mu)) * smoothstep(0.55, 1.0, mu));
-  float fog = 1.0 - exp(-dist * uHazeK);
+  float fog = wsum > 1e-5 ? 1.0 - fsum / wsum : 0.0;
   S = mix(S, hazeColor(rd) * ((1.0 - T) * (1.0 - 0.5 * toward * smoothstep(0.30, 0.06, uSunDir.y))), fog);      // (toward a low sun the air before a cloud lies in the cloud's own shadow: it stands dark, with a burning rim)
   fragColor = vec4(S, T);
   fragDist = vec4(dist, 0.0, 0.0, 1.0);
