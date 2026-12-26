@@ -26,7 +26,7 @@ import { SKIES, duskFrom } from '/src/sky.js';
 import { Post } from '/src/post.js';
 import { Jet } from '/src/jet.js';
 import { game } from '/src/game.js';
-import { buildAircraft } from '/src/aircraft/index.js';
+import { buildAircraft, wantShape } from '/src/aircraft/index.js';
 import { paintById } from '/src/paint.js';
 import { prepareHurt } from '/src/aircraft/hurt.js';
 import { decode, schemeOf } from '/src/paint-own.js';
@@ -63,7 +63,8 @@ try {
   let works = null, mids = null; const foes = {}; let sky = 'dusk', time = 0; const envs = { dusk: jet.skyEnv };
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
-    if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
+    if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(undefined, want); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
+    await wantShape(s.jet ?? 'sf26');
     if (s.as) { const m = buildAircraft(s.jet ?? 'sf26'); m.paint = { ...m.paint, ...s.as }; }
     const scheme = (s.dark ? (await import('/src/hangar-prizes.js')).DARK : null) ?? paintById(s.paint ?? 'grey') ?? (/^[\\d.]+$/.test(s.paint) ? schemeOf(decode(s.paint)) : {}); const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
@@ -104,6 +105,7 @@ try {
     world.bgPass = { u: { uSunDisc: { value: p.disc > 100 ? 101 : 0 } } };
     const a = atmo.ambSky, e = atmo.sunIrradiance(2.6), wt = p.water; const upS = Math.max(atmo.sunDir.y, 0), lowS = 1 - THREE.MathUtils.smoothstep(upS, 0.02, 0.30), seaS = (i, k) => wt[i] * k * (a[i] * (2.6 + 1.8 * lowS) + e[i] * (0.10 - 0.09 * lowS + 0.45 * upS)); bm.uniforms.uSea.value.set(seaS(0, 1 + 0.75 * lowS), seaS(1, 1 - 0.26 * lowS), seaS(2, 1 + 0.02 * lowS));      // (as makeEnvironment in jet.js)
     renderer.setRenderTarget(hdr); renderer.clear(); renderer.render(back, cam);
+    jet.nooks.work(Infinity); if (s.nook === 0) jet.nooks._show(null); else jet.nooks._show(jet.nooks.known.find(b => b.model === jet.model) ?? null); jet.hill = jet.hillNow = s.ridge ?? 0; jet.hillIn = 1e9;      // (nook 0: without the shade in corners; ridge 1: the sun behind a hill)
     renderer.info.reset(); jet.render(renderer, cam, world, true, !!s.seat); const calls = renderer.info.render.calls;
     post.render(hdr, 1);
     const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption');

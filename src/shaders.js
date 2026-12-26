@@ -952,10 +952,10 @@ void main() {
   float glow = dot(c, LUMA); if (glow > 3.0) c *= (3.0 + (glow - 3.0) / (1.0 + (glow - 3.0) / 11.0)) / glow;
   c = tonemap(c);
   c = toDisplay(c);
-  // fine film grain, strongest in the mid tones
+  // fine grain, as a camera has it: most in the dark of the picture, little in the light, none in black itself (it hides the steps in a dim sky too)
   float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c += g * uGrain * (0.35 + 0.65 * (1.0 - abs(l * 2.0 - 1.0)));
+  c += g * uGrain * mix(1.25, 0.45, smoothstep(0.08, 0.7, l)) * smoothstep(-0.02, 0.05, l);
   fragColor = vec4(c, 1.0);
 }
 `;

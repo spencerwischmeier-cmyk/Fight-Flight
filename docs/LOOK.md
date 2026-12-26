@@ -15,6 +15,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/jet-mount.js` | `mountAircraft(model, materials, glow)`: parts by material, movers on their hinges. `Inputs`: the eased inputs. `poseMovers`. No page needed. |
 | `src/jet-paint.js` | `paintJet`: the three sheets. `normalFromHeight`. `paintCanopy`, `paintNozzle`. Only asks the page for canvases. |
 | `src/moment.js` | light from what happens: the burner, blasts, motors, flares, the gun, lightning (round 12); snow's own light (round 13) |
+| `src/nooks.js` | the shade where its parts meet, and under it on the ground (round 16) |
 | `src/ground-shade.js` | the jet standing and rolling: its shadow, the dark under it, its lamps and burner on runway and deck (round 13) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
 | `src/paint-marks.js` | number, badge, squadron touches, lettering on round flanks (round 16) |
@@ -528,6 +529,22 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - The jet's shadow on itself has a soft edge (`sun.shadow.radius` 1.8; 1 from the seat).
 - `tools/lightsheet.py` puts pictures on one sheet and prints how dark, middling and bright each is. A photograph taken in daylight has its middle at 90 to 150 of 255, its darkest hundredth at 15 to 40, its brightest at 200 to 245;
   at sunset 70 to 110, 10 to 30, 170 to 250.
+
+## Corners, clouds in the paint, the ridge (round 16)
+
+- **Corners** (`src/nooks.js`, `NOOK` in `jet.js`): how much of the sky can be seen from each place round the aircraft and from which side, worked out from its own shapes in a block of
+  dots 17 cm apart (`uNook`, a small 3D texture: a megabyte, one look for a pixel of the aircraft). It dims the light from all round and the picture in the polish (not the sun: that is the shadow map's), so fins
+  stand in a body, not on it, and the gaps round flaps are dark. `Jet._mount` calls `nooks.fit`, `render` gives it 4 ms a frame (2 in flight) until it is done; the last two aircraft are kept. A material's own
+  share: `userData.nook` (pipes 0.45, pilot 0.6, blades 0). Wheels, glass, stores and blades throw none, but take it. Look: `node tools/nookview.mjs shots/x.png 'sf26 qm88'` (no browser); check `tools/nookstest.node.mjs`.
+- **Under it as it stands**: the same work gives a picture of the shade on the ground in the aircraft's true outline (`nooks.at.ground`), which `ground-shade.js` lays there while it is on its wheels; above two metres the closed sums of round 13 take over. The showroom's pool of shadow is the same picture (`Jet._pool`).
+- **Clouds in the paint** (`makeEnvironment`, `cloudy` in each grade): the aircraft's surroundings were a bare blue sky, so all shade was navy. Now that share of it is heaps of cloud lit from the sun's side: white
+  light in the shade at noon, pink from across the sky at dusk, shapes in the canopy and the polish. Made once with each sky, nothing a frame. The sky's share of the light at noon (`day[1]`) went from 0.72 to 0.50 for it.
+- **The sun behind a hill, late** (`Jet._ridge`): the airfield at dusk lies under a hill all evening (the ridge stands 16 degrees up, the sun 1.4). The sun's light there is exchanged for the glow over the ridge: 23 degrees up, an eighth as strong, warm, with a wide
+  soft shadow (`uSoft`). So the aircraft on the runway has a warm side and a cool one. Under a high sun a hill's shade is as before.
+- **The wet ground's mirror** (`stood` in `SHADE_FRAG`): the aircraft's body, wings and tail stand dark in wet concrete and deck, by how wet the ground itself is (`uWetGround`, which outlasts the rain). Only when wet.
+- **Grain** sits in the dark of the picture now, hardly any in the light. Motion blur of the near ground is not free (four to eight more looks a pixel of a whole picture): there is none.
+- `tools/gradelab.py` knows the iris (`meter`) and the grade over a runway (names like `dusk-run`); `node tools/gradelab-from-game.mjs <name>` keeps the numbers of now under that name, to compare with later ones.
+  `tools/jetlookroom.mjs`: `nook` 0 leaves the shade in corners out, `ridge` 1 puts the sun behind a hill.
 
 ## Pale paint in the showroom (round 14)
 

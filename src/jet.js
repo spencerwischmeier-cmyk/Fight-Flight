@@ -32,6 +32,7 @@ import { PALE_INDOORS } from './jet-paint.js';
 import { wantSmoke } from './smoke-picture.js';
 import { Tanks } from './aircraft/tanks.js';
 import { Touch } from './aircraft/touch.js';
+import { Nooks } from './nooks.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
@@ -68,6 +69,14 @@ const BELOW_LIGHT = /* glsl */`
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.
 const METAL_LIGHT = 'reflectedLight.indirectDiffuse += iblIrradiance * diffuseColor.rgb * (0.12 * metalnessFactor);\n';
+// Where parts meet, the sky cannot get in (src/nooks.js: a small block of dots round the aircraft, one look for each pixel of it): the light from all
+// round is dimmed by how much of it is shut out on the side the skin faces, and the picture in the polish by how much is shut out the way it mirrors.
+// (One share in eight comes back: a corner is lit by its own two walls.)
+const NOOK = /* glsl */`
+{ vec3 nJ = uNookTurn * (vec4(normal, 0.0) * viewMatrix).xyz, rJ = uNookTurn * (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).xyz;
+  vec4 nk = texture(uNook, vNook + nJ * uNookStep); vec3 way = nk.rgb - 0.502;
+  reflectedLight.indirectDiffuse *= 1.0 - 0.88 * uNookK * (1.0 - clamp(nk.a + dot(way, nJ), 0.0, 1.0));
+  reflectedLight.indirectSpecular *= 1.0 - 0.94 * uNookK * (1.0 - clamp((nk.a + 1.5 * dot(way, rJ)) / (0.5 + 0.75 * max(dot(nJ, rJ), 0.0)), 0.0, 1.0)); }`;
 const VEIL_MAIN = /* glsl */`
 { // mist between the camera and this bit of the jet
   vec3 toFrag = vVeilWorld - cameraPosition;
@@ -100,11 +109,16 @@ function withVeil(mat, shared) {
     Object.assign(sh.uniforms, shared);
     if (!sh.uniforms.uFloorY) sh.uniforms.uFloorY = { value: 0 };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld; varying float vMirror; varying vec3 vRealView; uniform float uFloorY;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld, vNook; varying float vMirror; varying vec3 vRealView; uniform float uFloorY; uniform mat4 uNookAt;')
       .replace('#include <project_vertex>', `#include <project_vertex>
-        vVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #ifdef USE_INSTANCING
+          vVeilWorld = (modelMatrix * (instanceMatrix * vec4(transformed, 1.0))).xyz;      // (the missiles on their rails)
+        #else
+          vVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #endif
         vMirror = determinant(mat3(modelMatrix)) < 0.0 ? 1.0 : 0.0;
-        vRealView = (viewMatrix * vec4(vVeilWorld.x, 2.0 * uFloorY - vVeilWorld.y, vVeilWorld.z, 1.0)).xyz;`);
+        vec4 vRealAt = vec4(vVeilWorld.x, 2.0 * uFloorY - vVeilWorld.y, vVeilWorld.z, 1.0);
+        vRealView = (viewMatrix * vRealAt).xyz; vNook = (uNookAt * (vMirror > 0.5 ? vRealAt : vec4(vVeilWorld, 1.0))).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + VEIL_PARS + MIRROR_PARS)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + VEIL_LIGHT)
@@ -113,9 +127,9 @@ function withVeil(mat, shared) {
     // the scene's), so a matt paint, a tyre or the inside of a pipe shone like everything else. `shine` puts it back.
     if (mat.userData.shine) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
-      sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT);
+      sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day; sh.uniforms.uNookK = { value: mat.userData.nook ?? 1 };      // (nook: how much of the shade in corners it takes)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine, uNookK; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft, uNookStep; uniform mat3 uNookTurn; uniform sampler3D uNook; varying vec3 vNook;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + NOOK);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
@@ -176,7 +190,7 @@ void main() {
   fragColor = vec4(max(exp(-od * SIGMA * 0.5) * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 0.5 * iris);
 }`;
 
-const AIR_NOW = [0, 0, 0];
+const AIR_NOW = [0, 0, 0], RIDGE = [0, 0, 0], OVER = [1.35, 1.55, 0.8];
 // What blurs a sky into reflections for the chip. One, kept: a new one built its three shaders afresh each time, a
 // stall in mid flight at the first change to every sky.
 let pmremKept = null;
@@ -184,20 +198,25 @@ let skyBall = null;                          // (and the sky it is shown, for th
 const restBlur = it => { it._pingPongRenderTarget?.dispose(); };      // (its working picture, 6 MB, is not kept between times)
 const pmremFor = renderer => (pmremKept?.for === renderer ? pmremKept.it : (pmremKept = { for: renderer, it: new THREE.PMREMGenerator(renderer) }).it);
 
-// The sky as the jet's paint and canopy see it, for reflections.
-function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085]) {
+// The sky as the jet's paint and canopy see it, for reflections. `cloudy`: how much of it is cloud (src/grade.js). It used to be bare blue under every sky,
+// so whatever the sun did not reach was navy: in truth half the light in an aircraft's shade at noon comes from sunlit cloud all round it, white, and at sunset
+// from the pink ones across the sky. So there are heaps in it, lit from the sun's side, grey underneath: the paint's shade is grey with a little blue in
+// it, and what the polish and the canopy mirror has a shape.
+function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085], cloudy = 0.2) {
   const scene = new THREE.Scene();
   const a = atmo.ambSky, e = atmo.sunIrradiance(2.6);
   // the sea as it is really drawn (the light out of the water: `body` in ocean(), shaders.js), so that what lights the belly is what lies under it.
   // (It was a third of that at noon, and the belly black.)
   const up = Math.max(atmo.sunDir.y, 0), low = 1 - THREE.MathUtils.smoothstep(up, 0.02, 0.30), w = [water[0] * (1 + 0.75 * low), water[1] * (1 - 0.26 * low), water[2] * (1 + 0.02 * low)];
-  const sea = new THREE.Vector3(...w.map((v, i) => v * (a[i] * (2.6 + 1.8 * low) + e[i] * (0.10 - 0.09 * low + 0.45 * up))));
+  const sea = new THREE.Vector3(...w.map((v, i) => v * (a[i] * (2.6 + 1.8 * low) + e[i] * (0.10 - 0.09 * low + 0.45 * up)) * (1 + 1.9 * cloudy * (1 - low)) + 0.009 * e[i] * up));      // (and white in it: the glitter of a high sun, and the clouds it mirrors)
   const mat = skyBall ??= new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSea: { value: sea } },
+    uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSea: { value: sea }, uCloudy: { value: 0 }, uCloudSun: { value: new THREE.Vector3() }, uCloudAmb: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) } },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: /* glsl */`
-      uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uSea; varying vec3 vDir;
+      uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uSea, uCloudSun, uCloudAmb, uSunDir; uniform float uCloudy; varying vec3 vDir;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float lump(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
       vec3 skyLut(vec3 d) {
         float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
         vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -213,6 +232,11 @@ function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085]) {
           float graze = pow(1.0 + d.y, 6.0);
           c = mix(uSea + up * (0.03 + 0.5 * graze), hz, graze * 0.85);
         }
+        if (d.y > 0.0) {                                     // the heaps: on one level, so they crowd together toward the horizon and are gone in its haze
+          vec2 q = d.xz / (d.y + 0.16) * 1.7; float n = 0.55 * lump(q) + 0.28 * lump(q * 2.3 + 7.1) + 0.17 * lump(q * 5.1 + 3.7);
+          float there = smoothstep(0.0, 0.10, n - 0.70 + 0.62 * uCloudy) * step(0.001, uCloudy) * smoothstep(0.03, 0.16, d.y), front = 0.5 - 0.5 * dot(d, uSunDir);
+          c = mix(c, uCloudSun * mix(0.30, 1.0, front) * mix(1.0, 0.45, smoothstep(0.25, 0.9, d.y)) + uCloudAmb, 0.9 * there);
+        }
         // (a deep blue sky in paint with nothing but sky to reflect turned every shaded side navy: a grey aircraft's shade
         // is grey with a little blue in it, so only what is bluer than white is drawn back toward grey)
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -221,6 +245,7 @@ function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085]) {
       }`,
   });
   mat.uniforms.uSkyLut.value = atmo.texture; mat.uniforms.uSunAz.value = atmo.sunAz; mat.uniforms.uSea.value = sea;
+  { const u = mat.uniforms, k = 0.2546 * (0.15 + 0.35 * THREE.MathUtils.smoothstep(up, 0.05, 0.5)); u.uCloudy.value = cloudy; u.uSunDir.value.copy(atmo.sunDir); u.uCloudSun.value.set(e[0] * k, e[1] * k, e[2] * k); u.uCloudAmb.value.set(a[0], a[1], a[2]).multiplyScalar(2); }      // (measured off the game's own clouds: a low sun reaches them through a great deal of air and through each other)
   const ball = new THREE.SphereGeometry(50, 48, 24);
   scene.add(new THREE.Mesh(ball, mat));
   const pmrem = pmremFor(renderer);
@@ -809,18 +834,19 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
   withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
+  const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
     dark: withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))),
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
-    nozzles: withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals),
-    bores: withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals),
+    nozzles: some(withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals), 0.45),
+    bores: some(withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals), 0.45),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
-    pilot: makeSuit(own),
+    pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
     // the kill marks beside the cockpit: flat paint on a strip that lies on the skin (src/jet-tally.js)
@@ -829,7 +855,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     gear: withGear(own(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 }))),      // (dirt, grease, chrome, stripes: gear-look.js)
     tyre: withGear(own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.5 }))),
     // a pusher's blades, and the ring they are smeared into as they go faster (src/aircraft/rings.js)
-    blade: bladeMaterial(own, rings), blur: blurMaterial(own, rings),
+    blade: some(bladeMaterial(own, rings), 0), blur: some(blurMaterial(own, rings), 0),
   };
 }
 
@@ -908,7 +934,7 @@ export class Jet {
       { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneMinusConstantAlphaFactor, blendAlpha: 1 });      // (alpha is eased: the camera's iris)
     this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
     this.hill = 0; this.hillIn = 0;
-    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...world.field };
+    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...(this.nooks = new Nooks()).uniforms, ...world.field };
     this.clearSky = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clearSky.needsUpdate = true;      // "nothing between the jet and the light", for the showroom
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
@@ -1136,6 +1162,15 @@ export class Jet {
     this.studioEnv = env; this.stage = stage;
   }
   // fit the showroom to the aircraft on show: the floor's height, the pool of shadow, and its reflection in the floor
+  // the pool of shadow takes the aircraft's own outline as soon as that is worked out (src/nooks.js); until then it is a round one
+  _pool(fresh) {
+    const S = this.stage, b = this.nooks.at?.ground, m = S.pool.material; if (!fresh && this.poolOf === b) return;
+    S.round ??= m.alphaMap; this.poolOf = b; if (m.alphaMap !== S.round) m.alphaMap.dispose(); m.alphaMap = S.round; if (!b) return;
+    const px = new Uint8Array(b.gx * b.gz * 4); for (let k = 0; k < b.gz; k++) for (let i = 0; i < b.gx; i++) px.fill(255 - b.px[k * b.gx + i], 4 * ((b.gz - 1 - k) * b.gx + i), 4 * ((b.gz - 1 - k) * b.gx + i) + 4);
+    const t = m.alphaMap = new THREE.DataTexture(px, b.gx, b.gz); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    S.pool.position.z = b.z0 + b.long / 2; S.pool.scale.set(2 * b.X, 1, b.long); m.opacity = 0.82;      // (not more: the reflection has to show through it)
+  }
+
   _park() {
     if (this.mirror) { this.group.remove(this.mirror.group); this.mirror = null; }
     if (!this.studio || !this.stage) return;
@@ -1159,6 +1194,7 @@ export class Jet {
     S.pool.position.set(0, 0.03, box ? (box.min.z + box.max.z) / 2 : 0);
     S.pool.scale.set(span * 1.25, 1, long * 1.2);
     S.pool.material.opacity = G.length >= 3 ? 0.7 : 0.62;      // (a little darker under an aircraft that stands close to the floor)
+    this._pool(true);
     this._s.makeRotationX(this.tilt).setPosition(0, a, 0); this._si.copy(this._s).invert();
     // a patch of shadow under each wheel
     S.wheels.count = 0;
@@ -1309,7 +1345,7 @@ export class Jet {
     this.mats.blur.visible = false;
     this.inputs.fresh = this.showIn.fresh = true;           // the moving parts start where they should be, not from zero
     if (this.stores?.build) this._hang();
-    this._park();
+    this.nooks.fit(model); this._park();                      // (the shade in its corners: worked out over the next frames, see render)
   }
 
   // Change the jet's shape to another airframe (an id from airframes.js; anything unknown gives the first jet).
@@ -1582,8 +1618,8 @@ export class Jet {
   // The sky has changed (scenery.js, setSky): paint the jets' reflections again from the new one.
   // (in the showroom the studio's own reflections stay on; the sky's are kept for when it closes)
   // (`water`: the colour of that sky's sea, which lights the belly)
-  skyChanged(water = this.sky.water) {
-    this.skyEnv = makeEnvironment(this.renderer, this.atmo, water);
+  skyChanged(water = this.sky.water, name = game.scenery?.sky) {
+    this.skyEnv = makeEnvironment(this.renderer, this.atmo, water, gradeFor(name).cloudy);
     if (!this.studio) this.scene.environment = this.skyEnv;
     return this.skyEnv;
   }
@@ -1598,6 +1634,21 @@ export class Jet {
       const g = ground(p.x + sun.x * t, p.z + sun.z * t); if (g > 0.5) open = Math.min(open, 0.5 + (y - g) / (0.018 * t + 8));
     }
     return 1 - Math.max(0, open);
+  }
+
+  // The sun is low and stands behind a hill, as it does behind the airfield all evening. Its own light is gone from here, but over the ridge the sky
+  // round it burns on, and the clouds it still reaches: a great soft lamp a quarter of the way up the sky, some eighth of the sun's strength. That is
+  // what gives everything a warm side and a cool one at that hour; with nothing in its place the aircraft on the runway was one flat grey. So the
+  // light itself is exchanged (its place, its colour), shadow and glints with it; under a high sun a hill's shade is the sky's alone, as before (uHill in the probe).
+  _ridge(M, studio) {
+    if (--this.hillIn < 0) { this.hillIn = 14; this.hill = studio ? 0 : this._hill(this.group.position, this.atmo.sunDir); }
+    this.hillNow = (this.hillNow ?? this.hill) + (this.hill - (this.hillNow ?? this.hill)) * 0.12;
+    const S = this.atmo.sunDir, late = 1 - THREE.MathUtils.smoothstep(S.y, 0.08, 0.20), k = this.ridge = studio || M.struck > 0 ? 0 : this.hillNow * late;
+    this.probe.u.uHill.value = this.hillNow * (1 - late);
+    if (k < 0.01) return;
+    const flat = Math.hypot(S.x, S.z) || 1, sky = this.atmo.sample?.(S.x / flat * 0.96, 0.28, S.z / flat * 0.96, RIDGE) ?? this.atmo.ambHorizon;
+    for (let i = 0; i < 3; i++) M.light[i] += (0.10 * M.light[i] + OVER[i] * sky[i] - M.light[i]) * k;
+    M.sun.set(S.x / flat, S.y + (0.40 - S.y) * k, S.z / flat).normalize();
   }
 
   // The cold north (game.scenery.north): how near the camera is, for the grade (0 from 15 km out, 1 from 7; less from high up, where
@@ -1618,6 +1669,7 @@ export class Jet {
     // (the light the aircraft stand in this instant, and where it comes from: the sun's, or for a blink a stroke of lightning's)
     const now = performance.now(), M = this.moment;
     M.update({ jet: this, world, combat: game.combat, camera, burnAt: this._f.copy(this.burnAt).applyQuaternion(this.group.quaternion).add(pos), fire: this.burnNow, inside, dt: Math.min(0.1, (now - this.lastDraw) / 1000), feel: game.rig?.feel ?? 1, studio });
+    this._ridge(M, studio);
     const e = M.light, sunDir = M.sun;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     if (this.paintId === null && !this.job) this.setPaint(this.scheme ?? { id: 'grey', plain: true });
@@ -1629,6 +1681,9 @@ export class Jet {
     if (studio || !game.started) this.tally.refresh(game.progress?.record, this.model, this.scheme);
     this.tally.near(perMetre, inside);
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
+    // (the shade where its parts meet: worked out in slices after a change of aircraft, all at once for a still; and where it lies now)
+    if (this.nooks.job) this.nooks.work(game.params?.has?.('still') ? Infinity : game.started ? 2 : 4);
+    this.nooks.follow(this.group); if (studio && this.stage) this._pool();
     // (the scenery may have put a sky's reflections on while the showroom was open, or the other way about)
     if (studio) {
       if (this.scene.environment !== this.studioEnv) { this.skyEnv = this.scene.environment; this.scene.environment = this.studioEnv; }
@@ -1645,10 +1700,11 @@ export class Jet {
     this.skin.alphaTest = cut ? 0.5 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
     const sh = this.sun.shadow, half = inside ? 3 : 13;
-    if (sh.camera.right !== half) {
+    if (sh.camera.right !== half || this.ridgeWas !== this.ridge > 0.5) {
+      this.ridgeWas = this.ridge > 0.5;                      // (a wide soft lamp throws a wide soft shadow)
       Object.assign(sh.camera, { left: -half, right: half, top: half, bottom: -half });
       sh.camera.updateProjectionMatrix();
-      sh.radius = inside ? 1 : 1.8;                          // (a wing's shadow on the body has a soft edge of some ten centimetres, as the sun's own size gives it)
+      sh.radius = inside ? 1 : 1.8 + 3 * (this.ridge > 0.5);                          // (a wing's shadow on the body has a soft edge of some ten centimetres, as the sun's own size gives it)
       sh.bias = inside ? -0.0003 : -0.0006; sh.normalBias = inside ? 0.006 : 0.035;
     }
     const focus = inside ? this._f.copy(this.eye).applyQuaternion(this.group.quaternion).add(pos) : pos;
@@ -1658,8 +1714,7 @@ export class Jet {
       lightSeat(this.cockpit.look, this.group.quaternion, sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.wet ?? 0, this.time ?? 0, camera);
     }
     // (a hill in the way of the sun: the jet in its shadow is lit by the sky alone, as the land and the water beside it are. Asked four times a second)
-    if (--this.hillIn < 0) { this.hillIn = 14; this.hill = studio ? 0 : this._hill(pos, this.atmo.sunDir); }
-    this.probe.u.uHill.value += (this.hill - this.probe.u.uHill.value) * 0.12;
+    // (or, with the sun low, by what glows over the ridge as well: _ridge, above)
     this.probe.u.uJetPos.value.copy(pos); this.probe.u.uStruck.value = M.struck > 0 ? 1 : 0;
     this._meter(world, studio, inside);
     this.probe.render(renderer, this.probeRT);
