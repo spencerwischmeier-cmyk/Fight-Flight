@@ -44,13 +44,13 @@ export function mouth({ body, y, half, smile, square = 0.62, rake = 0.55, rows, 
 // The plate that keeps the slow air along the belly out of it: a thin sheet `gap` off the skin whose two ends come down onto it,
 // from `ahead` of the lip (z) back into the mouth, the dark slot behind it, and its row of bleed holes. `wide`: half its width.
 export function diverter({ body, z, wide, gap = 0.06, ahead = 0.2, back = 0.5, uv, n = 14 }) {
-  const put = (dz, k, off) => { const x = k * wide, zz = z + dz + (dz < 0 ? 0.1 * k * k : 0), a = -Math.acos(clamp(x / body.fus(zz).w, -1, 1)), m = K.bodyNormal(body, zz, a, false); return [x + m[0] * off, body.bottomY(zz, x) + m[1] * off, zz + m[2] * off]; };
+  const put = (dz, k, off) => { const x = k * wide, zz = z + dz + (dz < 0 ? 0.1 * k * k + 0.07 * k ** 8 : 0), a = -Math.acos(clamp(x / body.fus(zz).w, -1, 1)), m = K.bodyNormal(body, zz, a, false); return [x + m[0] * off, body.bottomY(zz, x) + m[1] * off, zz + m[2] * off]; };
   const ks = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / n - 0.5) * Math.PI)), high = k => gap * Math.sqrt(Math.max(0, 1 - k ** 6));
   const sheet = (zs, extra) => zs.map(dz => ks.map(k => put(dz, k, high(k) + extra))), paint = (px, py, pz) => uv(px, pz);
-  const outer = sheet([-ahead, 0, back], 0.012), inner = sheet([-ahead, 0, back], -0.004), holes = [];
+  const outer = sheet([-ahead, 0, back], 0.012), plate = K.surface(outer, paint, [0, -1, 0]), inner = sheet([-ahead, 0, back], -0.004), holes = [];
   for (let i = -6; i <= 6; i++) { const k = i / 8, q = [[-0.13, -0.012], [-0.13, 0.012], [-0.1, -0.012], [-0.1, 0.012]].map(([dz, d]) => put(dz, k + d, high(k) + 0.0145)); holes.push(K.surface([[q[0], q[1]], [q[2], q[3]]], K.DARK_UV, [0, -1, 0])); }
   return {
-    skin: [K.surface(outer, paint, [0, -1, 0]), K.surface(inner, K.DARK_UV, [0, 1, 0]), K.surface([outer[0], inner[0]], paint, [0, 0, -1])],
+    skin: [plate, K.surface(inner, K.DARK_UV, [0, 1, 0]), K.litAs(K.surface([inner[0], outer[0]], paint, [0, 0, -1]), plate)],          // (its edge lit as the plate: it was a white line with a horn at each end)
     dark: [K.surface([-ahead * 0.5, back].map(dz => ks.map(k => put(dz, k * 0.96, 0.006))), K.DARK_UV, [0, -1, 0]), ...holes],
   };
 }

@@ -548,7 +548,7 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
   const zs = [-ahead, 0, back], corner = GRADE.plain ? 0 : Math.min(0.08, ahead * 0.5), outer = grid(zs, gap + 0.012, undefined, corner), inner = grid(zs, gap - 0.008, undefined, corner), paint = (x, y, z) => uv(x, z), top = surface(outer, paint, face);
   return {
     skin: [top, surface(inner, DARK_UV, neg3(face)), litAs(surface([inner[0], outer[0]], paint, [0, 0, -1]), top)],          // (its edge, two centimetres of it, lit as the plate: with the sky's light on it, it was a white hair across the belly: round 19)
-    dark: [surface(grid([-ahead * 0.55, back, deep], 0.008, [0.94, 0.8, 0.55]), DARK_UV, face)],
+    dark: [surface(grid([-ahead * 0.25, back, deep], 0.008, [0.84, 0.76, 0.55]), DARK_UV, face)],
   };
 }
 
