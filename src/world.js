@@ -97,7 +97,7 @@ export class World {
       ...this.shared, ...this.field, ...MOMENT,
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
-      uFrame: { value: 0 }, uUnder: { value: new THREE.Vector2() }, uShaft: { value: 0 }, uLast: { value: null }, uGrain: { value: makeGrain() }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFrame: { value: 0 }, uRush: { value: 0 }, uUnder: { value: new THREE.Vector2() }, uShaft: { value: 0 }, uLast: { value: null }, uGrain: { value: makeGrain() }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
       uLookB: { value: new THREE.Vector4(0, 0, 0, 0) }, uSplit: { value: new THREE.Vector4(1, 0, 0, 0) }, uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
@@ -155,6 +155,7 @@ export class World {
   _still(time, frame) {
     const p = this.prev.uPrevPos.value, moved = p.distanceTo(this.shared.uCamPos.value), dt = time - (this.lastTime ?? time);
     if (!this.reset) this.still += (1 - ss(40, 110, dt > 1e-4 ? moved / dt : moved * 60) - this.still) * 0.08;
+    this.cloudPass.u.uRush.value = (this.cloudPass.u.uRush.value + Math.min(moved, 60)) % 2275.5556;      // (metres flown, for the threads that stream by inside a cloud; the noise repeats after so many)
     if (this.still < 0.02) this.still = 0; else if (this.still > 0.98) this.still = 1;
     const s = this.still, u = this.cloudPass.u, t = this.accumPass.u.uTexel.value, i = frame % 16, k = this.q.stride ?? 1;
     u.uShake.value.set(SHAKE[i][0] * t.x * s, SHAKE[i][1] * t.y * s, 0.9 * s);
@@ -359,12 +360,13 @@ export class World {
     const thin = 1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h), covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * thin;
     if (covH <= 0.001) return 0;
     const n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
-    const fill = L.cloudFill * (1 - ss(0.24, 0.42, h)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h) : 1);
+    const up = L.cloudRag > 0 ? Math.min(L.cloudRag * (1.9 * Math.max(0.95 - cov, 0) + 1.9 * Math.min(1, Math.max(0, 0.86 - 0.45 * n[1] - 0.30 * n[2] - 0.25 * n[3]))), 0.085) : 0, hh = hr - up / Math.max(top, 0.04);      // (hh: above the underside, which hangs in rolls and udders, as solid() in shaders.js has it)
+    const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
-    const xt = Math.min(1, Math.max(0, torn) + cov * (fill + Math.max(-L.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))) - 1 + covH;
+    const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
     const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.12 + 0.30 * big) + n[2] * (0.40 - 0.07 * big) + n[3] * (0.48 - 0.23 * big) - 0.68) * 2.7));
-    const foot = 0.76 + 0.44 * (1 - ss(0.25, 0.80, cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hr)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hr));
-    const xh = Math.min(cov * (1.5 - 0.38 * big), 1) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hr) * (1 - ss(0.5, 1, hr)) * (0.6 + 0.4 * thin) * 1.25 - bite * (1 - bump);
+    const foot = 0.76 + 0.44 * (1 - ss(0.25, 0.80, cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
+    const xh = Math.min(cov * (1.5 - 0.38 * big), 1) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (1 - ss(0.5, 1, hr)) * (0.6 + 0.4 * thin) * 1.25 - bite * (1 - bump);
     const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (0.8 - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 3.5 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }

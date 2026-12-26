@@ -7,8 +7,8 @@
 // same tiling noise the sea and land already use, so a new map costs a few hundredths of a second, once.
 //
 // Each sky's `cloud` block in sky.js:
-//   kind    'towers' (dusk's own map), 'few' (only the hearts of dusk's biggest clouds), 'puffs' (small separate
-//           heaps), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it),
+//   kind    'towers' (dusk's own map), 'few' (only the hearts of dusk's biggest clouds), 'heaps' (noon's families,
+//           laid one by one: heaps()), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it),
 //           'storm' (a deck with towers standing up out of it: `towers` [from, to] is the share of the sky without one
 //           and the share short of a full one, `tall` how high they go)
 //   open    ('few') [x, z, radius]: no cloud at all within so many metres of there
@@ -18,13 +18,13 @@
 //   lift    metres the whole layer is raised above its usual 1,400 m
 //   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
 //   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
-//   ragged  how deep (a share of 5,000 m) the underside of a filled layer hangs in lumps (0 or left out: flat); under 0: how much a heap is filled in at its foot (noon), so it sits on one flat base
+//   ragged  how deep (a share of 5,000 m) the underside of a filled layer hangs, in rolls (rolls()) and udders (0 or left out: flat)
 //   clear, whole   the share of the sky with no cloud at all, and the share that is less than fully covered
 //           (so clear 0.13 leaves rifts over an eighth of the sky; for 'few', from and to are levels of dusk's cover)
 //   cover   how solid the fullest cover is
 //   drift   metres a second the wind carries the whole map (left out: it stands still, and the noise blows through it)
 //   billow  1: round billows, cauliflower tops (0 or left out: dusk's torn, stringy lumps)
-//   congest ('puffs') how much taller than `thick` allows the heaps grow in the busiest places: a few towers among many small ones
+//   wakes   (mist) [[x, z, how broad], ...]: the islands that stand out of it and leave a lane and eddies in it, down the wind (wake())
 //   thick   [least, most] height of the cloud as a share of 5,000 m
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -38,6 +38,59 @@ function sampler(noise) {
     const c = (((y0 + 1) & M) * N + (x0 & M)) * 4 + ch, e = (((y0 + 1) & M) * N + ((x0 + 1) & M)) * 4 + ch;
     return ((d[a] * (1 - fx) + d[b] * fx) * (1 - fy) + (d[c] * (1 - fx) + d[e] * fx) * fy) / 255;
   };
+}
+
+// A fair sky's heaps, one by one (noon). Out of one noise and a threshold came clouds all of one size, like balls of wool on threads. A real sky has families:
+//   fields   of small ones, 300 to 900 m across, in rows down the wind, where the air is only just rising; every size, most of them small, some already going to rags
+//   middling heaps along the same rows, two or three heads on one base
+//   great    ones, 3 to 8 km of one flat base with towers of every height on it, the tallest inland of its middle, small ones round its feet
+// Between the fields the sky is empty. Each is a handful of domes laid into the map (the higher wins), their outlines pushed in and out by the noise; `scatter`: how many of the small ones, `great`: of the great.
+const at = (a, b, c) => { let h = Math.imul(a + 71, 374761393) ^ Math.imul(b + 13, 668265263) ^ Math.imul(c + 5, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); h = Math.imul(h ^ h >>> 16, 2246822519); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+function* heaps(cov, top, N, spec, nz) {
+  const M = N - 1, W = 65536, cell = W / N, [low, high] = spec.thick, WX = 12 / 13, WZ = 5 / 13;      // (the way the wind blows: 5 across and 12 along make whole rows round the world)
+  // one dome: its middle, half its length down the wind and half its breadth, its height, how solid, how torn its outline
+  const dome = (x, z, long, wide, tall, solid, torn) => {
+    const r = Math.max(long, wide) * 1.25, n = Math.ceil(r / cell), cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+      const gx = cx + i, gz = cz + j, dx = (gx + 0.5) * cell - x, dz = (gz + 0.5) * cell - z, a = (dx * WX + dz * WZ) / long, b = (dz * WX - dx * WZ) / wide;
+      let q = a * a + b * b; if (q > 1.6) continue;
+      const u = gx / N, v = gz / N; q = Math.sqrt(q) + torn * (nz(0, u * 9 + 0.3, v * 9 + 0.7) + nz(1, u * 23 + 0.8, v * 23 + 0.2) - 1);      // (bays and capes)
+      if (q >= 1) continue;
+      const o = (gz & M) * N + (gx & M), c = solid * smooth(1.05, 0.05, q), t = tall * Math.pow(1 - Math.max(q, 0) ** 2, 0.5);      // (solid only at its heart: the noise needs a wide soft rim to bite its knobs out of, or a heap is a loaf)
+      if (c > cov[o]) cov[o] = c; if (t > top[o]) top[o] = t;
+    }
+  };
+  // a heap of some size (half its length, metres): a base, and heads on it, each with smaller ones at its shoulders
+  const heap = (x, z, size, tall, a, b) => {
+    const flat = Math.min(tall * 0.42, 0.035 + size / 5000 * 0.10), wide = size * (0.55 + 0.35 * at(a, b, 1)), heads = Math.round(2 + size / 600 + 2 * at(a, b, 2));
+    dome(x, z, size, wide, flat, 0.93, 0.55);
+    for (let k = 0; k < heads; k++) {
+      const s = k ? at(a, b, 10 + k) : 1, u = (at(a, b, 30 + k) * 2 - 1) * (k ? 0.72 : 0.3) * size, w = (at(a, b, 50 + k) * 2 - 1) * (k ? 0.6 : 0.25) * wide, r = Math.min(size * 0.55, 170 + size * (0.13 + 0.26 * s)), h = tall * (k ? 0.30 + 0.62 * s * s : 1);
+      const hx = x + u * WX - w * WZ, hz = z + u * WZ + w * WX;
+      dome(hx, hz, r, r * 0.9, h, 0.95, 0.45);
+      if (size > 500) for (let m = 0; m < 4; m++) { const f = 6.2832 * (at(a, b, 70 + k * 5 + m) + m * 0.25); dome(hx + Math.cos(f) * r * 0.62, hz + Math.sin(f) * r * 0.62, r * 0.42, r * 0.42, h * (0.62 + 0.34 * at(a, b, 130 + k * 5 + m)), 0.95, 0.3); }
+    }
+  };
+  const [ox, oz] = spec.shift ?? [0, 0], busy = (x, z) => nz(0, x / W + 0.37 + ox, z / W + 0.61 + oz) * 0.55 + nz(0, x / W * 3 + 0.13 + ox, z / W * 3 + 0.71 + oz) * 0.45;      // (broad busy and empty places)
+  const row = (x, z) => 0.5 + 0.5 * Math.cos(6.2832 * (10 * x / W - 24 * z / W + (nz(0, x / W * 2 + 0.3, z / W * 2 + 0.8) - 0.5) * 2.4));                       // (rows 2.5 km apart, whole ones in the world)
+  const G = 6, A = 26, B = 88;
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {                                // the great ones, some 11 km apart, where it is busy
+    const x = (i + 0.15 + 0.7 * at(i, j, 201)) * W / G, z = (j + 0.15 + 0.7 * at(i, j, 202)) * W / G, k = busy(x, z) + 0.16 * (at(i, j, 203) - 0.5);
+    if (k < 0.47) continue; const big = smooth(0.47, 0.60, k) * (0.6 + 0.4 * at(i, j, 204)), size = 1300 + 2300 * big;
+    heap(x, z, size, low + (high - low) * (0.42 + 0.58 * big), i + 300, j);
+    for (let m = 0; m < 7; m++) { const f = 6.2832 * at(i, j, 210 + m), d = size * (1.05 + 0.5 * at(i, j, 220 + m)); heap(x + Math.cos(f) * d, z + Math.sin(f) * d * 0.8, 260 + 420 * at(i, j, 230 + m), low * (0.7 + 1.3 * at(i, j, 240 + m)), i + 400 + m * 7, j); }
+    if (i % 2) yield;
+  }
+  for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) {                                // middling ones along the rows
+    const x = (i + at(i, j, 301)) * W / A, z = (j + at(i, j, 302)) * W / A; if (at(i, j, 303) > 0.62 * smooth(0.43, 0.56, busy(x, z)) * smooth(0.45, 0.9, row(x, z))) continue;
+    const s = at(i, j, 304) ** 2; heap(x, z, 520 + 800 * s, low + (high - low) * (0.10 + 0.24 * s * at(i, j, 305)), i + 500, j); if (i === 12) yield;
+  }
+  for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {                                // and the fields: small ones, most of them very small, every fourth going to rags
+    const x = (i + at(i, j, 401)) * W / B, z = (j + at(i, j, 402)) * W / B; if (at(i, j, 403) > 0.8 * smooth(0.41, 0.54, busy(x, z)) * (0.12 + 0.88 * smooth(0.35, 0.85, row(x, z)))) continue;
+    const s = at(i, j, 404) ** 2.2, r = 210 + 430 * s, old = at(i, j, 405) < 0.26;
+    if (old) dome(x, z, r * 2.0, r * 0.8, 0.045 + 0.03 * s, 0.42, 0.9); else { dome(x, z, r * 1.25, r, 0.045 + 0.055 * s, 0.9, 0.6); if (s > 0.1) dome(x + r * 0.35 * (at(i, j, 406) * 2 - 1), z + r * 0.3 * (at(i, j, 407) * 2 - 1), r * 0.6, r * 0.55, 0.06 + 0.10 * s, 0.93, 0.4); }
+    if (i === 40 && j % 6 === 5) yield;
+  }
 }
 
 // A heap is about as broad as it is tall. Out of the noise alone came pillars with walls, which far off stood in the haze like tombstones, and lone specks as round as
@@ -109,6 +162,39 @@ function* packing(cov, top, N, bare = 0.003) {
   return data;
 }
 
+const torn = (nz, u, v) => 0.11 * (nz(0, u * 14 + 0.3, v * 14 + 0.7) - 0.5) + 0.07 * (nz(1, u * 30 + 0.8, v * 30 + 0.2) - 0.5);
+
+// The underside of a deck is no ceiling: long rolls lie across the wind, 1.6 km from one to the next, bent, broken off and run together, with lumps along them.
+// 0 is the belly of one, 1 the hollow between two (solid() in shaders.js hangs the underside by it, the light goes by it too).
+function rolls(nz, u, v) {
+  const bend = (nz(0, u * 4 + 0.4, v * 4 + 0.1) - 0.5) * 5 + (nz(1, u * 10 + 0.2, v * 10 + 0.5) - 0.5) * 2.2, wave = 0.5 + 0.5 * Math.cos(6.2832 * (16 * u + 38 * v + bend));
+  return Math.min(1, Math.max(0, Math.pow(wave, 1.6) * smooth(0.30, 0.62, nz(1, u * 6 + 0.7, v * 6 + 0.3)) * 1.15 + 0.9 * smooth(0.46, 0.80, nz(0, u * 20 + 0.1, v * 20 + 0.6)) - 0.08));
+}
+
+// Mist on the sea is a sea itself: long low swells stand in it across the wind, 900 m from crest to crest, here strong and there gone, small lumps on their backs.
+function swell(nz, u, v) {
+  const bend = (nz(0, u * 4 + 0.2, v * 4 + 0.9) - 0.5) * 4 + (nz(1, u * 14 + 0.6, v * 14 + 0.1) - 0.5) * 1.6, wave = 0.5 + 0.5 * Math.cos(6.2832 * (62 * u + 30 * v + bend));
+  return 0.68 * wave * (0.25 + 0.75 * smooth(0.32, 0.60, nz(1, u * 6 + 0.5, v * 6 + 0.2))) + 0.40 * smooth(0.30, 0.72, nz(0, u * 30 + 0.4, v * 30 + 0.8)) + 0.24 * smooth(0.35, 0.65, nz(1, u * 10, v * 10 + 0.4));
+}
+// What an island leaves in it: a lane of thin mist down the wind, and eddies that turn away from one side of it and the other by turns, as they do behind a post in a stream.
+// Gives where to look the noise up instead (it is wound round the eddies' hearts: that alone draws their arms), and how much mist is left.
+const wound = [0, 0, 1];
+function wake(list, x, z) {
+  let left = 1, near = false; const W = 65536;
+  for (const [ix, iz, r] of list) {
+    let dx = x - ix, dz = z - iz; dx -= W * Math.round(dx / W); dz -= W * Math.round(dz / W);
+    const s = (dx * 12 + dz * 5) / 13, c = (dz * 12 - dx * 5) / 13; if (s < -r || s > r * 9 || Math.abs(c) > r * 2.6) continue; near = true;
+    let a = s, b = c;
+    for (let m = 0; m < 5; m++) {
+      const side = m % 2 ? -1 : 1, es = r * (1.9 + 1.45 * m), ec = side * r * (0.55 + 0.05 * m), q = Math.hypot(a - es, b - ec) / (r * (0.80 + 0.06 * m)), t = side * 3.4 * Math.exp(-q * q * 1.6) * (1 - 0.12 * m);
+      if (q < 2.2) { const cs = Math.cos(t), sn = Math.sin(t), ka = a - es, kb = b - ec; a = es + ka * cs - kb * sn; b = ec + ka * sn + kb * cs; }
+    }
+    left *= 1 - 0.88 * Math.exp(-((b / (r * (0.42 + 0.02 * a / r))) ** 2)) * smooth(-0.2, 0.7, a / r) * (1 - smooth(4.5, 9, a / r));
+    x += ((a - s) * 12 - (b - c) * 5) / 13; z += ((a - s) * 5 + (b - c) * 12) / 13;
+  }
+  wound[0] = x / W; wound[1] = z / W; wound[2] = near ? Math.min(left, 0.999) : 1; return wound;
+}
+
 // The weather map for a sky. `dusk` is the map the world was built with ({ cov, top, N, data }), `noise` the
 // tiling noise as { data, N }. Returns { cov, top, N, data, share } (share: how much of the sky has any cloud).
 export const makeSkyClouds = (spec, dusk, noise) => whole(cloudSteps(spec, dusk, noise));
@@ -137,18 +223,18 @@ export function* cloudSteps(spec, dusk, noise) {
         if (c > cov[o]) { cov[o] = c; if (top[o] < 0.075) top[o] = 0.045 + 0.03 * c; }
       }
     }
-  } else {
+  } else if (spec.kind === 'heaps') yield* heaps(cov, top, N, spec, sampler(noise));
+  else {
     const nz = sampler(noise), c = new Float32Array(N * N), hist = new Uint32Array(1024);
+    // (rolls, swells and torn shores repeat after half the world, 33 km: a quarter of the sums)
+    const H = N / 2, form = spec.wakes ? swell : spec.ragged > 0 ? rolls : null, tile = form && new Float32Array(H * H), rim = form && new Float32Array(H * H), su = spec.shift?.[0] ?? 0, sv = spec.shift?.[1] ?? 0;
+    if (form) for (let y = 0; y < H; rest(y) && (yield), y++) for (let x = 0; x < H; x++) { const o = y * H + x, u = x / N, v = y / N; tile[o] = form(nz, u, v); rim[o] = torn(nz, u + su, v + sv); }
     for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {
-      const u = x / N + (spec.shift?.[0] ?? 0), v = y / N + (spec.shift?.[1] ?? 0);
+      const eddy = spec.wakes ? wake(spec.wakes, (x + 0.5) * 65536 / N, (y + 0.5) * 65536 / N) : null, u = (eddy ? eddy[0] : x / N) + (spec.shift?.[0] ?? 0), v = (eddy ? eddy[1] : y / N) + (spec.shift?.[1] ?? 0);
       const groups = nz(0, u * 3 + 0.13, v * 3 + 0.71);            // lumps about 5 km apart
       const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
-      let k;
-      if (spec.kind === 'puffs') {                                 // heaps 2 km apart, gathered in streets down the wind with clear lanes between (`streets`: how strictly)
-        k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3 + 0.24 * (nz(0, u * 14 + 0.3, v * 14 + 0.7) - 0.5) + 0.10 * (nz(1, u * 17 + 0.8, v * 17 + 0.2) - 0.5);      // (the last two: bays and capes a few hundred metres deep along their sides)
-        if (spec.streets) k += spec.streets * Math.cos(6.2832 * (5 * u - 12 * v + (nz(0, u * 2 + 0.3, v * 2 + 0.8) - 0.5) * 1.6));      // (5.0 km from one to the next, whole ones in the world so its seam does not show)
-      }
-      else k = groups * 0.45 + regions * 0.55;                     // 'sheet', 'deck' and 'storm'
+      let k = groups * 0.45 + regions * 0.55 + (form ? eddy && eddy[2] < 1 ? torn(nz, u, v) : rim[(y & H - 1) * H + (x & H - 1)] : 0);                     // 'sheet', 'deck' and 'storm' (the last two: the shores of a deck's rifts are torn)
+      if (eddy) k -= 0.30 * (1 - eddy[2]);
       c[y * N + x] = k;
       hist[Math.min(1023, Math.max(0, Math.floor(k * 1024)))]++;
     }
@@ -157,8 +243,9 @@ export function* cloudSteps(spec, dusk, noise) {
     const lo = level(spec.clear ?? 0.6), hi = Math.max(level(spec.whole ?? 0.9), lo + 0.004);
     for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {
       const i = y * N + x, k = (spec.cover ?? 0.9) * smooth(lo, hi, c[i]);
-      cov[i] = k;
-      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * (spec.congest ? 1 + spec.congest * smooth(0.55, 0.75, nz(0, x / N * 3 + 0.13, y / N * 3 + 0.71)) : 1) * (spec.kind === 'puffs' ? k * (0.35 + 1.1 * smooth(0.30, 0.70, nz(1, x / N * 7 + 0.4, y / N * 7 + 0.1))) : Math.sqrt(k)));      // (a heap is a dome: low at its rim)
+      if (spec.wakes) { const e = wake(spec.wakes, (x + 0.5) * 65536 / N, (y + 0.5) * 65536 / N); cov[i] = k; top[i] = t0 + (t1 - t0) * Math.min(1, e[2] < 1 ? swell(nz, e[0], e[1]) : tile[(y & H - 1) * H + (x & H - 1)]) * smooth(0, 0.6, k); continue; }
+      cov[i] = spec.ragged > 0 ? k * (1 - 0.5 * tile[(y & H - 1) * H + (x & H - 1)]) : k;
+      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * Math.sqrt(k) * (form ? 1.12 - 0.42 * tile[(y & H - 1) * H + (x & H - 1)] : 1));      // (a heap is a dome: low at its rim)
     }
     if (spec.kind === 'storm') {
       // the towers: lumps about 8 km apart, ragged at the edge, their hearts solid to the top (and none within 2 km of
@@ -176,7 +263,7 @@ export function* cloudSteps(spec, dusk, noise) {
       for (let i = 0; i < N * N; i++) if (wide[i] > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * wide[i]); top[i] = Math.max(top[i], tall[i]); }
     }
   }
-  if (spec.kind === 'few' || spec.kind === 'puffs') yield* settle(cov, top, N, sampler(noise), spec.kind === 'few' ? { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 } : {});
+  if (spec.kind === 'few') yield* settle(cov, top, N, sampler(noise), { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 });
   let any = 0;
   for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
   return { cov, top, N, data: yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003), share: any / (N * N) };
