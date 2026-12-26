@@ -145,7 +145,7 @@ uniform float uCeiling;        // the tallest cloud this sky has anywhere, in me
 uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, z, one over how far they reach, how strong (0: none)
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 ` + MOMENT_CLOUD + /* glsl */`
-const float MAX_DIST = 70000.0;
+const float MAX_DIST = 52000.0;       // (what is further is haze: the fade begins at three quarters of it)
 const float FOLD = 0.62;
 const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
