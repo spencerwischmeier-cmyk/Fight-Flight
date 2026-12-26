@@ -82,9 +82,9 @@ export function nacelle({ sign, far }) {
   skin.push(...halves([R(APRON_Z - 0.01, 0.003), R(9.3, 0.01), R(9.62, 0.016), R(9.7, 0.024), R(END_Z, 0.04)], hot, mid(9.3)));
   dark.push(K.inked([9.24].flatMap(z => [uvTop, uvBottom].map(uv => ({ uv: [-0.55, 0.55].map(k => uv(sign * (PIPE_X + k), z + 0.006)), w: 0.016, kind: 'joint' })))));
   // its back wall: hot metal, a lip's depth inside, dark toward the pipes that come through it
-  skin.push(...halves([R(END_Z, 0.034), R(END_Z - 0.03, 0.05), R(END_Z - 0.05, 0.12)], hot, null, 0, [0, 0, 1]));
+  skin.push(...halves([R(END_Z, 0.034), R(END_Z + 0.004, 0.06), R(END_Z + 0.004, 0.12)], hot, null, 0, [0, 0, 1]));
   // (it runs up to the two pipes and no further: one square a pipe, cut to the pipe's round, so that looking up a pipe nothing stands in it)
-  const e = sec(END_Z), w = e.hw - 0.1, h = e.hh - 0.1, M = 20, z = END_Z - 0.05;
+  const e = sec(END_Z), w = e.hw - 0.1, h = e.hh - 0.1, M = 20, z = END_Z + 0.004;
   // (how far from a pipe's middle to the wall's edge, which has the trunk's own round corners: a square one stood out through them, a ragged hat over each pipe: round 19)
   const q = e.rc - 0.1, round = (c, s, y) => { let a = 0.3, b = 1.4; for (let i = 0; i < 14; i++) { const r = (a + b) / 2, dx = Math.max(0, Math.abs(c * r) - w + q), dy = Math.max(0, Math.abs(y + s * r - e.cy) - h + q); if (Math.hypot(dx, dy) < q) a = r; else b = r; } return a; };
   for (const [i, y] of PIPE_Y.entries()) {
@@ -94,7 +94,7 @@ export function nacelle({ sign, far }) {
       const c = Math.cos(a), s = Math.sin(a), r = Math.max(0.47, Math.min(round(c, s, y), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
       edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.418), y + s * 0.418, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.535), y + s * 0.535, z + 0.012]);
     }
-    skin.push(K.surface([edge, hole], hot(!i), [0, 0, 1])); dark.push(K.surface([gap, hole.map(p => [p[0], p[1], z + 0.012])], DARK_UV, [0, 0, 1]));
+    skin.push(K.surface([edge, hole], hot(!i), [0, 0, 1]));
   }
   return out;
 }
@@ -150,16 +150,15 @@ export function flatDoor({ sign, z0, z1, x0, x1, up = 1, proud = 0.012, bevel = 
   const zs = [z0, z0 + bevel, z1 - bevel, z1], xs = [x0, x0 + bevel, x1 - bevel, x1], at = up > 0 ? topOf : botOf;
   return K.surface(zs.map((z, i) => xs.map((x, j) => [sign * x, at(z, x) + up * (i % 3 && j % 3 ? proud : -0.004), z])), (x, y, z) => (up > 0 ? uvTop : uvBottom)(x, z), [0, up, 0]);
 }
-// The three doors behind the lip that spill what the engines do not want: each hinged at its front and standing open at
-// the back, so that from behind one sees the dark under it.
-export function spill({ sign, zs = [-2.35, -1.7, -1.05], long = 0.5, lift = 0.085 }) {
+// The three doors behind the lip that spill what the engines do not want: each hinged at its front and standing two fingers open at
+// the back; the dark under it is the painter's. (Round 19: a hand open they stood like sheets of card, black slats from the chase camera.)
+export function spill({ sign, zs = [-2.35, -1.7, -1.05], long = 0.5, lift = 0.02 }) {
   const skin = [], dark = [], uv = (x, y, z) => uvTop(x, z);
   for (const z of zs) {
     const s = sec(z), x0 = s.cx - 0.4, x1 = s.cx + 0.4, at = (x, dz, h) => [sign * x, topOf(z + dz, x) + h, z + dz], front = [x0, x1].map(x => at(x, 0, 0.006)), back = [x0, x1].map(x => at(x, long, lift)), foot = [x0, x1].map(x => at(x, long, -0.004)), low = [x0, x1].map(x => at(x, 0, -0.004));
-    skin.push(K.surface([front, back], uv, [0, 1, 0]), K.surface([back, back.map(p => [p[0], p[1] - 0.018, p[2]])], uv, [0, 0, 1]));
+    const lid = K.surface([front, back], uv, [0, 1, 0]); skin.push(lid, K.litAs(K.surface([foot, back], uv, [0, 0, 1]), lid));
     for (const i of [0, 1]) skin.push(K.surface([[front[i], back[i]], [low[i], foot[i]]], uv, [i ? sign : -sign, 0, 0]));
-    dark.push(K.surface([back.map(p => [p[0], p[1] - 0.017, p[2] - 0.004]), foot.map(p => [p[0], p[1], p[2] - 0.004])], DARK_UV, [0, 0, 1]));
-    if (!K.GRADE.plain) dark.push(K.inked([{ uv: [x0 + 0.03, x1 - 0.03].map(x => uvTop(sign * x, z + long + 0.05)), w: 0.07, kind: 'slat' }]));          // (the shadow behind it is paint: a black plate a hand wide was dashes)
+    if (!K.GRADE.plain) dark.push(K.inked([{ uv: [x0 + 0.03, x1 - 0.03].map(x => uvTop(sign * x, z + long + 0.05)), w: 0.05, kind: 'slat' }]));          // (the shadow behind it is paint: a black plate a hand wide was dashes)
   }
   return { skin, dark };
 }
