@@ -9,8 +9,8 @@ import { HAZE_H, LOW, LOW_H } from './air.js';
 
 const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
 const V = () => ({ value: new THREE.Vector3() });
+const layer = (H, y) => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const luma = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
 
 export function seaUniforms() {
   const t = new THREE.DataTexture(new Uint16Array(BINS * 4), BINS, 1, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -36,22 +36,24 @@ export class SeaLight {
     const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.min(1, u.uFront.value.z), up = Math.max(L.y, 0);
     // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
-    const tint = [1 + 0.50 * dusk, 1 + 0.02 * dusk, 1 - 0.16 * dusk], day = 1 - dusk;
-    const put = (out, light, amount, pale) => {          // (pale: haze and cloud send white light down between the blue)
-      const e = (0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z) * pale, own = (1 - pale) * amount, wh = e * amount;
-      const c = [(light.x * own + wh) * water.x * tint[0], (light.y * own + wh) * water.y * tint[1], (light.z * own + wh) * water.z * tint[2]], y = luma(c), keep = 0.54 - 0.02 * dusk + 0.30 * gale, g = [1.0 + 0.04 * day, 1.05 + 0.03 * day + 0.10 * gale, 1.25 + 0.15 * day - 0.30 * gale];
-      out.value.set(y * g[0] * (1 - keep) + c[0] * keep, y * g[1] * (1 - keep) + c[1] * keep, y * g[2] * (1 - keep) + c[2] * keep);
-    };
-    put(u.uSeaA, A, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale)); put(u.uSeaB, E, 0.12 - 0.105 * dusk + 0.36 * up, 0);
+    this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     u.uFoamA.value.copy(A).multiplyScalar(1.5); u.uFoamB.value.copy(E).multiplyScalar(0.03 + 0.25 * up);
-    const y = Math.max(eye.y, 0), layer = H => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
-    k.set(dusk, u.uHazeB.value * (layer(HAZE_H) + LOW * layer(LOW_H)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
+    const y = Math.max(eye.y, 0);
+    k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
     u.uShade.value.set(L.x * c - u.uDrift.value.x, L.z * c - u.uDrift.value.y);
     u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
     u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
     this.stand(u, eye);
+  }
+
+  // What comes back up of `amount` of this light (pale: how much of it haze and cloud have made white), into `out`. Mixed with a grey of its own brightness, a little green in a gale.
+  water(out, light, own, amount, pale, dusk, gale) {
+    const e = (0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z) * pale * amount, k = (1 - pale) * amount, day = 1 - dusk;
+    const r = (light.x * k + e) * own.x * (1 + 0.50 * dusk), g = (light.y * k + e) * own.y * (1 + 0.02 * dusk), b = (light.z * k + e) * own.z * (1 - 0.16 * dusk);
+    const keep = 0.54 - 0.02 * dusk + 0.30 * gale, grey = (0.2126 * r + 0.7152 * g + 0.0722 * b) * (1 - keep);
+    out.set(r * keep + grey * (1.0 + 0.04 * day), g * keep + grey * (1.05 + 0.03 * day + 0.10 * gale), b * keep + grey * (1.25 + 0.15 * day - 0.30 * gale));
   }
 
   // The land as a list of blocks (x, z, half its width, height), from the islands' own heights: 256 m wide, 90 where things are small. Made in slices
@@ -99,7 +101,7 @@ export class SeaLight {
   part(u, eye) {
     const c = this.cells, n = c.length / 4, N = this.next;
     if (this.round === 0) {
-      this.eye.copy(eye); this.az.copy(this.world.shared.uSunAz.value); [this.first, this.first2] = [this.first2, this.first]; this.first2.fill(1e6);
+      this.eye.copy(eye); this.az.copy(this.world.shared.uSunAz.value); const f = this.first; this.first = this.first2; this.first2 = f.fill(1e6);
       for (let i = 0; i < N.length; i += 4) { N[i] = N[i + 2] = 0; N[i + 1] = N[i + 3] = 3e4; }
       // (ships and the carrier: a row of blocks along each)
       const C = game.carrier; if (C?.on && C.pos) this.ship(C.pos.x, C.pos.z, C.heading ?? 0, 165, 24, 21);

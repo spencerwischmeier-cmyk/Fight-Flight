@@ -217,7 +217,7 @@ Dusk starts so low that it has less than a degree to go before it would be night
 
 `src/ocean-waves.js` makes the shape of it (one 512 x 512 square, 1.4 MB with its smaller copies, about 0.16 s of processor time at the start), `ocean()` in `src/shaders.js` lays it out and lights it,
 `src/shore.js` is the shallows and the surf, `src/sea-light.js` works out once a frame what is the same at every point (colours of water and foam, haze on the way down, where shadows fall) and the skyline.
-`node tools/oceantest.node.mjs` holds the square against the numbers in the shader. **A colour of the sea is changed in `sea-light.js` (`put`), not in the shader.**
+`node tools/oceantest.node.mjs` holds the square against the numbers in the shader. **A colour of the sea is changed in `sea-light.js` (`water`), not in the shader.**
 
 - **The square**: some thousands of small waves added up by a Fourier transform, as much slope in every octave, most of them down the wind; then the water is drawn together at the crests, which makes
   them sharp and the troughs flat. Where it would fold over, foam is born, left behind up the wind, torn and drawn into lace. r, g slope, b height, a foam (its root). The wind is the square's +x.
