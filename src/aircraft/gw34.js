@@ -137,7 +137,7 @@ export function* steps({ far = false } = {}) {
       const nm = (() => { const m = K.bodyNormal(BODY, 4.8, lerp(BRAKE.a0, BRAKE.a1, 0.5)); return [m[0] * s, m[1], m[2]]; })(), p = rows[0][0], q = rows[0][5], mid = K.mix3(p, q, 0.5);
       const br = F.door(rows, nm, F.down, mid, { lift: 0.008, thick: 0.03 });
       dark.push(br.well); F.mover(out, 'brake' + side, br.panel, mid, [q[0] - p[0], q[1] - p[1], q[2] - p[2]], { brake: s * 52 * DEG, max: 56 * DEG });
-      lights.push(F.bodyStrip(BODY, s, -6.75, -5.95, 0.72, 0.9), F.finStrip(at, 2.05, 2.15, 1));
+      lights.push(F.bodyStrip(BODY, s, -6.6, -5.9, 0.78, 0.88), F.finStrip(at, 2.05, 2.15, 1));
     }
   }
 
