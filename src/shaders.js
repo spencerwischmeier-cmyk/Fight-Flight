@@ -731,13 +731,15 @@ vec3 ocean(vec3 ro, vec3 rd) {
 }
 
 // The line a far aircraft draws on the high sky, seen at p (metres from the camera on the plane it flies in). Sharp and white
-// behind it, wider, thinner and more broken with age, gone after 24 km. px: metres to a pixel out there.
-float trail(vec2 p, vec4 a, float px, float worn) {
+// behind it, wider, thinner and more broken with age, gone after 24 km. px: metres to a pixel out there, across the view and away from
+// the eye (much more, low over the horizon: measured across only, the line fell between the points there and came out as a row of dashes).
+float trail(vec2 p, vec4 a, vec2 px, float worn) {
   vec2 d = p - a.xy;
   float back = -dot(d, a.zw), off = dot(d, vec2(-a.w, a.z));
   if (back < 0.0 || back > 24000.0) return 0.0;
   float age = back / 24000.0; off = abs(off + (worn - 0.5) * 1400.0 * age * age);      // (the wind up there bends it as it ages)
-  float wide = 20.0 + 380.0 * age * age + 210.0 * age * (worn - 0.35), w = max(wide, px);
+  float n = dot(vec2(-a.w, a.z), p) / max(length(p), 1.0), foot = length(vec2(px.x * sqrt(max(1.0 - n * n, 0.0)), px.y * n));
+  float wide = 20.0 + 380.0 * age * age + 210.0 * age * (worn - 0.35), w = max(wide, foot);
   return (1.0 - smoothstep(0.0, w, off)) * min(wide / w, 1.0) * smoothstep(90.0, 260.0, back) * (1.0 - age) * mix(1.0, smoothstep(0.30, 0.62, worn), smoothstep(0.1, 0.7, age))
     * (1.0 - smoothstep(24000.0, 31000.0, length(a.xy)));
 }
@@ -794,7 +796,7 @@ vec3 sky(vec3 rd) {
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb; if (uVeilLook.a > 0.9) lit *= 1.0 + 1.3 * (body - 0.5) + 0.7 * (patches - 0.5) + 0.35 * (strand - 0.5);      // (a sheet that covers all has thick and thin places too)
     c = mix(c, lit, min(m * uVeilLook.a, 1.0) * fade);
     if (uHigh.x > 0.0) {
-      vec2 q2 = rd.xz * tc; float px = uPixelAngle * tc * 1.3;
+      vec2 q2 = rd.xz * tc, px = uPixelAngle * tc * vec2(1.3, 1.3 / max(rd.y, 0.04));
       float line = max(trail(q2, uTrailA, px, fine), trail(q2, uTrailB, px, wisps));
       c = mix(c, lit * 1.1, line * uHigh.x * smoothstep(0.03, 0.12, rd.y));
     }
