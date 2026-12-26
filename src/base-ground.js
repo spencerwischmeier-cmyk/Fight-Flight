@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { FIELD, FIELD_GLSL } from './base.js';
 import { YARD } from './base-near.js';
 import { stance } from './takeoff.js';
-import { GALE } from './base-crew-mesh.js';
+import { GALE, WET } from './base-crew-mesh.js';
 
 // the photographs: file, and the mean of its red channel, which is the grey dot that stands in for it
 const PHOTOS = { uConcrete: ['runway', 0.668], uAsphalt: ['apron', 0.395], uTurf: ['grass', 0.510], uGravel: ['gravel', 0.505] };
@@ -18,7 +18,7 @@ const dot = m => { const t = new THREE.DataTexture(new Uint8Array([Math.round(m 
 export const GROUND = {
   ...Object.fromEntries(Object.entries(PHOTOS).map(([k, [, m]]) => [k, { value: dot(m) }])),
   uFine: { value: 1 },                                       // 1: the photographs and all that is fine; 0: "Smoothest"
-  uWetGround: { value: 0 }, uRainHere: { value: 0 },         // how wet the paving is, and whether drops are falling, 0 to 1
+  uWetGround: WET, uRainHere: { value: 0 },         // how wet the paving is, and whether drops are falling, 0 to 1
   uHot: { value: 0 },                                        // how much the air shimmers over the far end
   uSunHere: { value: new THREE.Vector3(1, 0, 0.1) },         // the way to the sun in the field's own directions, and the tangent of its height
   uJetAt: { value: new THREE.Vector4(0, 0, 0, 0) },          // the jet over the field: u, v, wheels over the ground, and 1 when it is near at all
@@ -197,8 +197,8 @@ export const GROUND_MAIN = /* glsl */`
       turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.60, 0.10))), 0.13) * 0.95;      // (grass is greyer than one remembers it)
       if (uFine > 0.5 && W < 0.06 && ax < 620.0) {
         vec2 fc = b / 0.21, fi = floor(fc); float fh = dice(fi), drift = smoothstep(0.50, 0.66, kin + 0.5 * (patchy - 0.5) + 0.25 * (grain - 0.5)); vec2 fo = fract(fc) - 0.5 - 0.55 * (vec2(fract(fh * 57.0), fract(fh * 91.0)) - 0.5); vec2 fw = w / 0.21; float gold = step(0.80, fract(fh * 23.0)), fr = mix(0.055, 0.085, gold);
-        float bloom = clamp((fr - length(fo)) / max(0.7 * max(fw.x, fw.y), 0.02) + 0.5, 0.0, 1.0) * min(1.0, 2.6 * fr / max(fw.x, fw.y)) * step(1.0 - 0.30 * drift, fh) * (1.0 - smoothstep(0.03, 0.06, W));
-        turf = mix(turf, gold > 0.5 ? vec3(0.42, 0.29, 0.015) : vec3(0.46, 0.46, 0.42), 0.85 * bloom);
+        float bloom = clamp((fr - length(fo)) / max(0.7 * max(fw.x, fw.y), 0.02) + 0.5, 0.0, 1.0) * min(1.0, 2.6 * fr / max(fw.x, fw.y)) * step(1.0 - 0.30 * drift, fh) * (1.0 - smoothstep(0.02, 0.06, W));
+        turf = mix(turf, gold > 0.5 ? vec3(0.42, 0.29, 0.015) : vec3(0.46, 0.46, 0.42), (0.16 + 0.69 * smoothstep(0.10, 0.45, uSunHere.z)) * bloom);      // (they shut when the sun is low: open, they were gold sparks all over a dark lawn)
       }
       // where the shelters' ways and the runway's links meet the shoulder drivers cut the corner: two ruts in a bend, pressed down to the earth; and where a vehicle stands on the grass, how it came
       float rut7 = 0.0;
@@ -236,8 +236,8 @@ export const GROUND_MAIN = /* glsl */`
       // slabs of concrete, 7.5 m by 5.5, each poured on a day of its own; between the slabs a line of tar that has crept
       vec2 cell = vec2(7.5, 5.5), id = floor(b / cell), at = b - id * cell;
       float die = dice(id), day = dice(vec2(floor((id.x + floor(dice(vec2(id.y, 3.0)) * 6.0)) / 5.0), id.y + 40.0)), tone = mix(mix(day, die, 0.28), 0.5, smoothstep(3.0, 9.0, W)),      // (poured in lanes, five slabs or so a day: each its own colour looked like a chessboard)
-        creep = 0.020 + near * (0.030 * smoothstep(0.40, 0.75, grain) + 0.05 * ragged);
-      creep = max(creep, 0.008); float joint = max(band(min(at.x, cell.x - at.x), 0.0, creep, w.x), band(min(at.y, cell.y - at.y), 0.0, creep, w.y));
+        creep = 0.012 + near * (0.012 * smoothstep(0.40, 0.75, grain) + 0.014 * ragged);      // (a finger wide or two: at a hand and more it bulged like a snake through the low film)
+      creep = max(creep, 0.006); float joint = max(band(min(at.x, cell.x - at.x), 0.0, creep, w.x), band(min(at.y, cell.y - at.y), 0.0, creep, w.y));
       vec3 pave = mix(vec3(0.098, 0.095, 0.089), mix(vec3(0.232, 0.223, 0.203), vec3(0.200, 0.195, 0.184), run), slabs);
       float stone = 1.0, bold = 1.0;
       if (uFine > 0.5) {
@@ -246,13 +246,13 @@ export const GROUND_MAIN = /* glsl */`
         else if (slabs > 0.5) {
           vec2 at2 = vec2(b.y, b.x * (die < 0.5 ? 1.0 : -1.0)) + vec2(dice(id + 5.1), dice(id + 9.7)) * 3.0; vec2 kX = gX, kY = gY; float flip = die < 0.5 ? 1.0 : -1.0;
           gX = vec2(kX.y, kX.x * flip); gY = vec2(kY.y, kY.x * flip);
-          stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = 0.70 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
+          stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = mix(0.42, 0.70, run) * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
           gX = kX; gY = kY;
         } else {
           float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
           stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); unevenness = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
         }
-        stone = mix(stone, 1.0, even); bold = mix(1.0, stone, slabs > 0.5 ? 0.62 : 0.82);      // (brushed concrete, trodden for years: as bold as the photograph it was scratched plaster)
+        stone = mix(stone, 1.0, even); bold = mix(1.0, stone, slabs > 0.5 ? mix(0.38, 0.62, run) : 0.82);      // (brushed concrete, trodden for years: as bold as the photograph it was scratched plaster, on the forecourts most of all)
         pave *= (1.0 + 0.30 * ragged) * bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.77 + 0.44 * tone, slabs);
         // a slab in thirty broken out and laid again in tar or in new concrete; and rain has carried dirt along the joints
         float mend = step(0.965, dice(id + 31.0)) * slabs * step(0.35, at.x) * step(at.x, 7.1) * step(0.3, at.y) * step(at.y, 5.2) * (1.0 - smoothstep(1.0, 4.0, W));
@@ -264,16 +264,16 @@ export const GROUND_MAIN = /* glsl */`
           float h3 = dice(id + 17.0);
           if (h3 > 0.74) {
             vec2 c3 = fract(h3 * 97.0) < 0.6 ? at : at.yx * vec2(cell.x / cell.y, cell.y / cell.x); float s3 = h3 * 240.0, wob = (0.06 + 0.16 * fract(h3 * 131.0)) * sin(c3.y * (0.4 + 0.8 * fract(h3 * 29.0)) + s3) + 0.055 * sin(c3.y * 2.7 + s3 * 1.7) + 0.030 * sin(c3.y * 7.1 + s3 * 2.9) + 0.012 * sin(c3.y * 19.0 + s3) + 0.09 * (grain - 0.5);
-            float d3 = abs(c3.x - cell.x * (0.22 + 0.56 * fract(h3 * 41.0)) - 3.4 * wob), wide3 = 0.030 + 0.045 * smoothstep(0.4, 0.7, blades);
+            float d3 = abs(c3.x - cell.x * (0.22 + 0.56 * fract(h3 * 41.0)) - 3.4 * wob), wide3 = 0.020 + 0.026 * smoothstep(0.4, 0.7, blades);
             pave = mix(pave, vec3(0.040, 0.039, 0.038) * (0.7 + 0.6 * grain), 0.85 * clamp((wide3 + 0.5 * W - d3) / W, 0.0, 1.0) * min(1.0, 2.0 * wide3 / W) * step(c3.y, cell.y * (0.45 + fract(h3 * 53.0))));      // (half of them stop on the way)
           }
         }
         // where water stood last there is a pale rim, and inside it the dirt it brought
         { float bed = 0.62 * patchy + 0.38 * grain; pave *= 1.0 - 0.13 * smoothstep(0.560, 0.600, bed) + 0.13 * (1.0 - smoothstep(0.0, 0.009 + 0.006 * W, abs(bed - 0.572))) * (1.0 - smoothstep(0.3, 1.2, W)); }
-        // chipped corners along the joints show their pale stones
-        pave = mix(pave, vec3(0.30, 0.27, 0.235) * (0.4 + 0.6 * stone), near * slabs * smoothstep(0.72, 0.80, blades + 0.25 * hem) * smoothstep(0.35, 0.7, hem) * 0.8);
+        // chipped edges along the joints show their pale stones (within a hand of the joint: wider they were spilt paint)
+        pave = mix(pave, vec3(0.27, 0.25, 0.22) * (0.4 + 0.6 * stone), near * slabs * smoothstep(0.62, 0.86, blades + 0.25 * hem) * smoothstep(0.62, 0.86, hem) * 0.45);
       } else pave *= (0.72 + 0.56 * grain) * (0.80 + 0.40 * blades) * (0.86 + 0.28 * patchy) * mix(1.0, 0.86 + 0.28 * tone, slabs);
-      pave = mix(pave, vec3(0.034, 0.033, 0.032) * (0.6 + 0.8 * blades), 0.88 * joint * slabs);
+      pave = mix(pave, vec3(0.046, 0.045, 0.043) * (0.6 + 0.8 * blades), (0.62 + 0.26 * grain) * joint * slabs);
       // moss and small weeds in the joints where nobody drives: along the edges, by the sheds, down the shelters' ways
       if (uFine > 0.5 && slabs > 0.5 && W < 0.25) {
         float idle = run > 0.5 ? smoothstep(RUN.y - 3.5, RUN.y - 0.5, ay) : fore > 0.5 ? smoothstep(4.0, 7.0, abs(shelter)) : max(smoothstep(-139.0, -146.0, b.y), smoothstep(APRON.z - 14.0, APRON.z - 3.0, abs(b.x - APRON.x)));
@@ -376,7 +376,7 @@ export const GROUND_MAIN = /* glsl */`
       if (uFine > 0.5 && apron > 0.5 && b.y < -104.0) {
         vec2 p1 = (b - vec2(97.0, -140.0)) / vec2(9.0, 4.5), p2 = (b - vec2(-121.0, -141.5)) / vec2(12.0, 4.0), p3 = (b - vec2(-186.0, -120.5)) / vec2(6.0, 3.5), p4 = (b - vec2(43.0, -124.0)) / vec2(5.0, 3.0);
         float wash = max(max(exp(-dot(p1, p1)), exp(-dot(p2, p2))), max(exp(-dot(p3, p3)), exp(-dot(p4, p4))));
-        wetG = max(wetG, 0.85 * smoothstep(0.30, 0.62, wash + 0.7 * (patchy - 0.5) + 0.35 * (grain - 0.5)));
+        wetG = max(wetG, 0.74 * smoothstep(0.26, 0.92, wash + 0.6 * (patchy - 0.5) + 0.26 * (grain - 0.5) + 0.12 * (blades - 0.5)));      // (it dries from its edge inwards, in blotches: cut out sharp it was a shadow of nothing)
       }
       if (wetG > 0.003) {
         // water: a film over everything, standing in the hollows, along the joints and in the wheels' ways

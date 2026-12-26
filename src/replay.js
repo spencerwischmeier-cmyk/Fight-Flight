@@ -12,7 +12,7 @@ import { game, on } from './game.js';
 import { WORLD } from './textures.js';
 import { keep, giveBack } from './takeoff.js';
 import { Tape, listen, RATE, N, JETS, FOES, SHOTS, SURFACE, SF, PF, FF, RF, EV, HOW } from './tape.js';
-import { wheelSmoke, lookFrom } from './landing.js';
+import { wheelSmoke, tyreTrail, lookFrom } from './landing.js';
 import { deckWay, besideWires, aboard, OFFICERS } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
@@ -212,12 +212,17 @@ export class Reel {
   run() {
     const C = this.o.combat, dt = this.dt;
     C.now += dt;
-    this._events();
+    this._events(); this._tyres(dt);
     this._jets(dt); this._missiles(); this._surface(dt); this._fort(); this._boat();
     this._guns(dt); this._rounds(); this._beam(dt); this._crews(); this._course();
     C.tracers.update(dt); C._debris(dt); C._particles(dt); C.chutes?.update(C, dt);
     if (this.jumped && !this.snap) { this.jumped = false; this._clearTrails(); this.moment = null; this.until = this.t; }
     if (this.t >= this.until || (this.view === 'missile' && !this._shot())) this._pick(true);
+  }
+  // for a moment after they touch the runway the tyres burn on, as they did when he landed (landing.js)
+  _tyres(dt) {
+    const since = this.t - this.tape.touch, w = this.o.jet?.model?.anchors?.gear; if (!this.tape.touch || this.tape.trap || !(since >= 0 && since < 0.45) || !w?.length) return;
+    this.burn = (this.burn ?? 0) + dt; if (this.burn > 0.034) { this.burn = 0; tyreTrail(this.o.combat, this.o.flight, w, 1 - since / 0.45); }
   }
   _events() {
     const T = this.tape, C = this.o.combat, say = this.o.sound;

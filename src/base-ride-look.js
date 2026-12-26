@@ -137,7 +137,7 @@ export const WEAR_RIDE = /* glsl */`
           }
           glass5 = clamp(0.5 - d / ow, 0.0, 1.0); alb = mix(alb, trim, clamp(0.5 - (d - 0.03) / ow, 0.0, 1.0));
           if (glass5 > 0.0) {                                // dust on the panes, but where the wipers go
-            float swept = ahead * smoothstep(0.02, -0.02, length(vec2(mod(z + wide, wide) - 0.35 * wide, y - C5.z + 0.08)) - 0.85 * wide * 0.72), film = (0.05 + 0.12 * smoothstep(0.35, 0.8, n2 + 0.25 * run5) + 0.25 * smoothstep(0.10, 0.0, -d)) * (1.0 - 0.75 * swept);
+            float swept = ahead * smoothstep(0.02, -0.02, length(vec2(mod(z + wide, wide) - 0.35 * wide, y - C5.z + 0.08)) - 0.85 * wide * 0.72), film = (0.05 + 0.12 * smoothstep(0.35, 0.8, n2 + 0.25 * run5) + 0.25 * smoothstep(0.10, 0.0, -d)) * (1.0 - 0.75 * swept) * (1.0 - 0.8 * uWetGround);      // (rain washes them)
             alb = mix(alb, earth * 1.1, glass5 * film); ride = glass5 * (1.0 - film); rideK = k; rideAt = p; rideWay = normalize(vec3(dot(tw, rf5), rd.y, tw.x * rf5.y - tw.y * rf5.x)); gloss = mix(gloss, 1.0 - 0.6 * film, glass5);
           }
           dusty *= (1.0 - glass5) * (1.0 - 0.6 * lip5);

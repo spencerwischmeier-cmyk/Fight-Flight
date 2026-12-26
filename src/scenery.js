@@ -824,7 +824,7 @@ ${WEAR_LOOK_IN}  if (gloss > 0.0) {                                         // g
       if (late > 0.0) { vec3 over = skyLut(normalize(vec3(rd.x, 0.45, rd.z))); col += late * ((skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))) * 0.55 + mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5) * 0.65) * (alb + 0.010) * 1.1 + skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))) * 0.06 * pow(1.0 - max(-rd.y, 0.0), 3.0)); }
     }
     else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps) * ${WEAR_STRIPS};
-${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (code == 1.0) col += vec3(0.55, 0.60, 0.56) * indoors;       // the strip lights burn by day too
+${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (abs(code - 1.0) < 0.01) { col = mix(col, vec3(0.70, 0.76, 0.71), indoors); glow *= 1.0 - indoors; }       // the strip lights burn by day too, evenly
     if (code > 3.9) { col += glow * vec3(1.0, 0.42, 0.06) * 0.35; glow = 0.0; }
   }
 #endif
