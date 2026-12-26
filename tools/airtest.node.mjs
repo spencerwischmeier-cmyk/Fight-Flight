@@ -13,6 +13,6 @@ check('no step where the two heights are alike', flat < 2e-3, flat.toExponential
 check('higher up the air is clearer', airLeft(6e-5, 9000, 5000, 4000)[1] > airLeft(6e-5, 9000, 500, 200)[1]);
 check('the shaders have the same numbers', AIR_GLSL.includes(BLUE.map(v => v.toExponential(3)).join(', ')) && AIR_GLSL.includes('1300.0'));
 // whoever has a haze of its own again is out of step with the rest: only lamps and lightning, which are light and not things, may ask for the grey part alone
-const own = fs.readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'air.js').flatMap(f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').split('\n').map((l, i) => [f, i + 1, l])).filter(([f, , l]) => !l.includes('AIR_BLUE') && /mix\([^;]*exp\(-(uHazeB|dist)\s*[*/]|haze = exp\(-|vHaze = exp\(-/i.test(l));
+const own = fs.readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'air.js').flatMap(f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').split('\n').map((l, i) => [f, i + 1, l])).filter(([f, , l]) => !l.includes('0.45 * toward') && /mix\([^;]*exp\(-(uHazeB|dist)\s*[*/]|haze = exp\(-|vHaze = exp\(-/i.test(l));
 check('nobody has a haze of its own', own.length === 0, own.map(o => o[0] + ':' + o[1]).join(' '));
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
