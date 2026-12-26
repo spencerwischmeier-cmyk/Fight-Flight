@@ -120,7 +120,7 @@ function profile(P, U, I, z, k) {
   for (let i = 0; i < pts.length; i++) { if (i) { const dx = pts[i - 1][0] - pts[i][0], dy = pts[i][1] - pts[i - 1][1]; if (dy < dx * 0.62) { if (s > 0.12) break; line.length = 0; s = 0; } else s += Math.hypot(dx, dy); if (s > 1.4) break; } line.push([pts[i][0] * k, s * k]); }
   return line.length > 3 && s > 0.14 ? line : null;
 }
-// Where a number can stand on the nose's flank: a little ahead of the cockpit, behind the nose cone's joint. { z, d, a, b }: two stations
+// Where a number can stand on the nose's flank: ahead of the cockpit's glass, behind the nose cone's joint, or else behind the glass. { z, d, a, b }: two stations
 // (z - d, z + d) and the skin's outline at each, in the sheet's metres. Null where there is no such flank.
 export function sidePlan(model) {
   if (sides.has(model)) return sides.get(model);
@@ -128,11 +128,12 @@ export function sidePlan(model) {
   try {
     const g = model?.parts?.skin, A = g?.attributes, M = model.paint ?? {}, want = DRESS[String(M.serial ?? '').slice(0, 2)]?.nose, k = M.k ?? 1, eye = model.anchors?.eye;
     if (want && A?.uv && eye) {
-      const well = Array.isArray(M.well) && M.well.length ? Math.min(...M.well.map(p => p[1])) : eye.z - 1, joint = Number.isFinite(M.radome) ? M.radome : M.NOSE_Z + 1.6;
-      for (const z of [well + 0.1, well - 0.25, well + 0.5, well + 0.9]) {
-        const d = want * 0.55; if (z - d < joint + 0.1) continue;
-        const a = profile(A.position, A.uv, g.index, z - d, k), b = profile(A.position, A.uv, g.index, z + d, k); if (!a || !b) continue;
-        const room = Math.min(a[a.length - 1][1], b[b.length - 1][1]); if (room < want * k * 0.7) { if (!out || room > out.room) out = { z: z * k, d: d * k, a, b, room }; continue; }
+      // (the kill marks run along the left under the glass, src/jet-tally.js: the number keeps clear of them, ahead of the glass or, on a nose too short or too slim, behind it)
+      const c = model.parts.canopy, box = c && (c.boundingBox ?? (c.computeBoundingBox(), c.boundingBox)), z0 = box ? box.min.z : eye.z - 1.2, z1 = box ? box.max.z : eye.z + 1.6, joint = Number.isFinite(M.radome) ? M.radome : M.NOSE_Z + 1.3, d = want * 0.55;
+      for (const z of [z0 - d - 0.06, z0 - d - 0.3, z0 - d - 0.6, z1 + d + 0.25, z1 + d + 0.6, z1 + d + 1.0]) {
+        if (z - d < joint + 0.05) continue;
+        const a = profile(A.position, A.uv, g.index, z - d, k), b = profile(A.position, A.uv, g.index, z + d, k), slim = l => (l[0][0] - l[l.length - 1][0]) / l[l.length - 1][1]; if (!a || !b || slim(a) < 0.3 || slim(b) < 0.3) continue;      // (a wall that stands upright has next to no room on the sheet: letters there are a smear)
+        const room = Math.min(a[a.length - 1][1], b[b.length - 1][1]); if (room < want * k * 0.9) { if (!out || room > out.room * 1.15) out = { z: z * k, d: d * k, a, b, room }; continue; }
         out = { z: z * k, d: d * k, a, b, room }; break;
       }
       if (out) { out.size = Math.min(want * k, out.room * 0.86); if (out.size < 0.15) out = null; }

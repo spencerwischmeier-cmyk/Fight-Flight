@@ -163,6 +163,7 @@ sheets, painted once for all its schemes (`looks`, see below).
   stencil shade thin`), the badge's size, what each wing wears, one touch on the fin (`tip band checks sash bars chevrons`) or wingtips, and the number on the nose's
   flank. A new aircraft: add a line (the check fails until it has one). Touches are left off own designs and striped schemes (`touchy`). `fits` makes a number smaller until it stands inside its fin or wing.
 - **Lettering on a round flank**: `sidePlan(model)` measures the skin at two stations of the nose once (how far along the skin each step across the sheet goes), `drawFlank`
+  (ahead of the glass or, on a short nose, behind it: the left side under the glass belongs to the kill marks)
   paints the letters in seven slices, each squeezed by as much as the skin will stretch it. Use it for anything that is to be read from the side.
 - **Pipes** (`paintNozzle`): the metal's true colours now (no multiplier): grey steel, straw, bronze, violet, blue, dark only at the lip and in streaks. The sheet is two petals
   wide, no gaps painted (the shapes have them); smooth cones read u 0.02 to 0.08 only. `withPetals` gives each plate its own shade and makes soot matt, steel shine. The bare tail
