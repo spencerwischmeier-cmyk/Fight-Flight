@@ -10,6 +10,7 @@ import { FAR_PARS, lights } from './effects.js';
 import { AIR_GLSL } from './air.js';
 import { FIRELIGHT_PARS } from './fire-light.js';
 import { wantBoil } from './boil-picture.js';
+import { COVER, COVERS } from './smoke-cover.js';
 
 export const BODIES = 24;
 const SEG = 26, IN = 20;          // (IN: numbers a body)
@@ -106,7 +107,17 @@ export class Bodies {
     v[0] = x; v[1] = y; v[2] = z; v[3] = seed; v[4] = age; v[5] = burns; v[6] = every; v[7] = H; v[8] = w0; v[9] = w1; v[10] = pale; v[11] = hot; v[12] = wx; v[13] = wz; v[14] = much; v[15] = k; v[16] = floor; v[17] = gx; v[18] = gz; r.far = d;
     while (i > 0 && R[i - 1].far < d) { R[i] = R[i - 1]; i--; } R[i] = r;
   }
+  // The three great ones nearest the eye, for what stands behind them (src/smoke-cover.js)
+  cover() {
+    const A = COVER.uCovAt.value, G = COVER.uCovGo.value, W = COVER.uCovHow.value; let n = 0;
+    for (let i = this.count - 1; i >= 0 && n < COVERS; i--) {
+      const v = this.rows[i].v; if (v[7] < 120 || v[14] < 0.4) continue;
+      A[n].set(v[0], v[1], v[2], v[7]); G[n].set(v[12] * v[6], v[13] * v[6], v[8], v[9]); W[n++].set(Math.min(1, v[14]), (v[4] - v[5]) / v[6], v[4] / v[6], 0);
+    }
+    for (; n < COVERS; n++) W[n].x = 0;
+  }
   finish(warm) {
+    this.cover();
     const n = this.count, D = this.data; this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0 || !!warm; if (!n) return;
     for (let i = 0; i < n; i++) D.array.set(this.rows[i].v, i * IN);
     D.clearUpdateRanges(); D.addUpdateRange(0, n * IN); D.needsUpdate = true;

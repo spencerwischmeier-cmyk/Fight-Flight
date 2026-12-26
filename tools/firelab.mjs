@@ -115,6 +115,8 @@ const S = {
   },
   // a ship that has been hit for the last time (her shape left out)
   ship: () => { for (const [hour, at] of [['noon', [1, 3, 7, 14]], ['night', [3, 7]]]) fight('ship', { hour, z: 4000, at, y: 400, back: 700, low: -150, fov: 40, begin: (F, c) => { const s = c.spawnShips([{ kind: 'escort', x: 0, z: -500, heading: 65, calm: true }])[0]; c._hitEnemy(s, 99999, 'missile'); return v3(0, 60, -500); } }); },
+  // a missile that goes by behind a column, and a blast behind it; then the same in front of it (src/smoke-cover.js)
+  behind: () => { for (const z of [-1100, -200]) fight('behind ' + z, { hour: 'noon', z: 4000, at: [3, 4.2], y: 400, back: 900, low: -60, fov: 40, begin: (F, c) => { c.ground = null; c.scars.columns.add(v3(0, 4, -500), 1, 200, -90); c._launch(v3(-500, 170, z), v3(1, 0.05, 0).normalize(), 330, null, true); return v3(20, 190, -500); }, each: (F, c, i) => { if (i === 210) c.explode(v3(30, 230, z), 1.8); } }); },
   ring: () => fight('ring', { z: 4000, at: [0.12, 0.25, 0.4, 0.6], y: 400, back: 360, low: -170, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.4, true); return v3(0, 10, -500); } }),
   sea: () => fight('into the sea', { z: 4000, at: [0.15, 0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
   land: () => fight('burning ground', { z: 4000, at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
