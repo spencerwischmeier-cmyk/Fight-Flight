@@ -14,7 +14,7 @@ await import(root + '/src/main.js');
 const run = async (n, done) => { for (let i = 0; i < n; i++) { asked.at = ++at; asked.draws = asked.tris = 0; const ms = await frame(); (drawn[phase] ??= []).push([asked.draws, asked.tris]); if (ms > 12) list.push({ phase, frame: at, kind: 'long', what: `${ms.toFixed(0)} ms`, n: ms }); if (done?.()) return i; } return n; };
 const g = () => globalThis.__game, begin = p => { phase = asked.mark = p; at = 0; };
 await run(3000, () => doc.body.classList.contains('ready')); check('the title comes up', doc.body.classList.contains('ready') && !!g());
-begin('title'); await run(3000, () => g().warm); const w = JSON.stringify(g().warm), o = JSON.stringify(g().ordered); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(900);
+begin('title'); await run(3000, () => g().warm); const w = JSON.stringify(g().warm), o = JSON.stringify(g().ordered); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(1200);
 console.log(`title: ordered ${o}, warm-up ${w}, then ${JSON.stringify(g().warm)}; ${g().pictures?.sent} pictures sent ahead; ${g().renderer.info.programs.length} shaders, ${g().renderer.info.memory.textures} pictures`);
 check('the great enemies are the real ones', g().combat.cruiser?.constructor?.name === 'Cruiser');
 const fly = async name => { await run(SECS * 60); phase = 'after ' + name; g().end(); await run(120); };

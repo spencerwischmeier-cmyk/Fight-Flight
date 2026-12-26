@@ -288,6 +288,7 @@ function preparing() {                        // the shaders first, then the pic
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
 let warmedN = -1;                             // how many things the scene held when it was last warmed
+const warmed = new WeakSet();                 // and which they were
 // The skies. Changing to a sky nobody has asked for yet works its clouds, the hills' shadows and its table of colours
 // out on the spot: a stall of a second or more (round 5's longest frames). So every sky is asked for ahead, one sky
 // at a time, behind the title and behind the pause menu and never while flying: the scenery then does the work a
@@ -308,9 +309,10 @@ function warmUp() {
   const t = performance.now(), had = renderer.info.programs?.length ?? 0, real = renderer.render, scene = jet.scene;
   // (a flight that begins with nothing new in the scene since the last warm-up has nothing left to build: the
   // frame with everything in it is heavy to draw, so it is not drawn again for nothing)
-  let n = 0;
-  scene.traverse(() => { n++; });
-  if (n === warmedN) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
+  // (asked of the things themselves, not of their number: with one stand-in gone since, the numbers differed and the whole of it was drawn again in the first frame of a flight)
+  let n = 0, fresh = 0;
+  scene.traverse(o => { n++; if (!warmed.has(o)) { fresh++; warmed.add(o); } });
+  if (!fresh) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
   warmedN = n;
   renderer.render = function (sc, cam) {
     if (sc !== scene) return real.call(this, sc, cam);
@@ -337,8 +339,8 @@ function warmAgain() {
   if (allHere && !away) { let n = 0; jet.scene.traverse(() => { n++; }); if (n > Math.max(warmedN, orderedN)) { orderedN = n; ordering = null; newcomers = true; return; } }
   if (ahead.jobs.length || jet.job || away || !allHere) { counted = -1; return; }
   emit('ahead');
-  let n = 0; jet.scene.traverse(() => { n++; });
-  if (n > warmedN && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
+  let n = 0; jet.scene.traverse(o => { if (!warmed.has(o)) n++; });
+  if (n > 0 && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
 }
 
 // Changing the picture's size wipes it, so a change asked for mid-frame waits for the start of the next
