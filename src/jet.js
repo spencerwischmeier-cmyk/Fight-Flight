@@ -653,11 +653,13 @@ vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2
 float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt)));      // how many metres of skin a pixel covers
 float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b * 2.0, 0.0);
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
-float skinGrain = texture2D(uGrain, skinAt * vec2(1.9, 1.2)).a - 0.5;
-diffuseColor.rgb *= 1.0 + (skinSheen.r - 0.5) * 0.16 + skinGrain * 0.05;
-float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0;
+float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0, skinGrain = 0.0;
+diffuseColor.rgb *= 1.0 + (skinSheen.r - 0.5) * 0.16;
 if (skinNear > 0.0) {
+  // (the grain, dots of 2 mm, was read from any distance, and from the chase view its average is nothing: that look is saved there)
   float d256 = log2(max(skinPx * 256.0, 0.004));
+  skinGrain = (textureLod(uGrain, skinAt * vec2(1.9, 1.2), max(d256 + 0.7, 0.0)).a - 0.5) * skinNear;
+  diffuseColor.rgb *= 1.0 + skinGrain * 0.05;
   skinBrush = (textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5) * uCoat.w * skinNear;
   diffuseColor.rgb *= (1.0 - 0.42 * smoothstep(0.13, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
   if (uCoat.z > 0.01) {
