@@ -77,8 +77,12 @@ export function* steps({ far = false } = {}) {
     const cut = K.openings(body[1], [box(1), box(-1)]); cut.setIndex(new THREE.BufferAttribute(cut.index.array.slice(0, cut.userData.open.gear), 1)); cut.userData = {};
     body[1] = cut;
     for (const s of [1, -1]) {
-      const zs = [0, 0.05, 0.12, 0.5, 0.88, 0.95, 1].map(t => lerp(T.z0, T.z1, t)), deep = [0, 0.7, 1, 1, 1, 0.7, 0];
-      body.push(K.surface(zs.map((z, i) => Array.from({ length: 8 }, (_, c) => { const a = Math.PI * c / 7, x = s * T.x - Math.cos(a) * T.r; return [x, bottomY(z, x) + Math.sin(a) * T.r * 1.15 * deep[i], z]; })), F.down, [0, -1, 0]));
+      // (with a thin lip all round that lies on the skin outside the cut, so that no daylight comes through the joint)
+      const zs = [0, 0, 0.05, 0.12, 0.5, 0.88, 0.95, 1, 1].map((t, i) => lerp(T.z0, T.z1, t) + (i === 0 ? -0.014 : i === 8 ? 0.014 : 0)), deep = [0, 0, 0.7, 1, 1, 1, 0.7, 0, 0];
+      body.push(K.surface(zs.map((z, i) => Array.from({ length: 10 }, (_, q) => {
+        const lip = i === 0 || i === 8 || q === 0 || q === 9, a = Math.PI * clamp(q - 1, 0, 7) / 7, x = s * T.x - Math.cos(a) * T.r + (q === 0 ? -0.014 : q === 9 ? 0.014 : 0);
+        return [x, bottomY(z, x) + (lip ? -0.005 : Math.sin(a) * T.r * 1.15 * deep[i]), z];
+      })), F.down, [0, -1, 0]));
     }
   }
   const skin = [...body], W = [], Wdark = [];
