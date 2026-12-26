@@ -11,7 +11,8 @@ import { buildCrags } from './crags.js';
 import { house } from './town.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
-import { unpack, CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
+import { inSlices } from './picture-slices.js';
+import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
 export const SEEN = 3400;                                    // how near the trees and stones are drawn
@@ -533,9 +534,7 @@ export class Around {
   _photo(tex) {
     if (this.rocked) return; this.rocked = true;           // (every island's rock is made of it, so scenery.js asks for it early)
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
-    const im = new Image(); im.onerror = () => {};
-    im.onload = () => { try { const c = document.createElement('canvas'), N = 512, w = N * 2; c.width = c.height = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, w); this.cliff(unpack(x.getImageData(0, 0, w, w).data, N, 4), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
-    im.src = 'art/stone.webp';
+    const im = new Image(); im.src = 'art/stone.webp'; inSlices(im, 512, d => this.cliff(d, 512, tex));      // (a strip a frame: src/picture-slices.js)
   }
   cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); const t = this.u.uCliff.value = tex(d, N, N, THREE.RGBAFormat, true); t.anisotropy = 4; t.needsUpdate = true; }
   // the hills' shadow on every tree: `lit` is the island's own (a new sky, or the hour moving)
