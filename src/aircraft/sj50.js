@@ -188,6 +188,7 @@ export function* steps({ far = false } = {}) {
   skin.push(...f.fixed);
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
   skin.push(K.pod({ ...BULLET, n: far ? 5 : plain ? 8 : 16, uvTop: F.uvTop, uvBottom: F.uvTop }));
+  if (!far && !plain) skin.push(...K.fillet({ body: K.podBody(BULLET), at: finAt, normal: [1, 0, 0], from: 0, r: 0.1, out: 0.11, to: RUDDER.a - 0.03, K: 10, M: 3, uvUp: F.up, uvDown: F.up }));      // the soft join along the fin's foot
   if (!far) {
     // the rudder's two jacks, a slim blister on each face over the hinge, and the fuel vent under the fin's cap
     if (!plain) for (const n of [1, -1]) for (const h of [0.62, 1.55]) {
