@@ -74,6 +74,7 @@ export function fresh() {
     grade: 0,                                   // how far up from cadet (GRADES in progress-career.js); null in a save from before there were any
     proving: {},                                // by proving course: the best medal flown there in any aircraft ('bronze', 'silver', 'gold')
     // (round 12, all empty in a save from before; the version is unchanged)
+    fresh: {},                                  // (round 15) aircraft won and not yet looked at, by id: see read
     kinds: {}, used: {},                        // kills by what was shot down ('fighter', 'escort', ...) and by what did it ('gun', 'missile', a special's id)
     when: {},                                   // by medal id: the second it was earned (since 1970). One earned before this was kept is not in it
     log: [],                                    // the last ten flights, newest first: { at, jet, mode, id, won, rank, kills, time, pay, lost, landed }
@@ -134,6 +135,8 @@ export function read(text) {
   r.kinds = tally(d.kinds); r.used = tally(d.used);
   if (plainObject(d.when)) for (const m of MEDALS) if (r.medals[m.id] && count(d.when[m.id])) r.when[m.id] = Math.floor(d.when[m.id]);
   if (Array.isArray(d.log)) r.log = d.log.slice(0, KEPT).map(flight).filter(Boolean);
+  // (round 15: aircraft won and not yet looked at: 1, he has not even been told; 2, told, but it still stands in the hangar with "New" on it)
+  if (plainObject(d.fresh)) for (const id of r.owned.jets) if (d.fresh[id] === 1 || d.fresh[id] === 2) r.fresh[id] = d.fresh[id];
   return r;
 }
 
@@ -155,7 +158,13 @@ export class Progress {
     this.trial = null;              // the id of an aircraft being tried before buying (never saved), or null
     this.news = [];                 // what the title screen has still to tell: { grade, name, pay } or { prize: aircraft id }
     this._award(true);              // medals an older save already deserves, without the fanfare
+    // (won in a visit that ended before the title could say so: said now)
+    for (const id in this.record.fresh) if (this.record.fresh[id] === 1 && !this.news.some(n => n.prize === id)) this.news.push({ prize: id });
   }
+  // An aircraft that was won: he has been told of it (the title's card), and then he has seen it (the hangar, or he flew it).
+  told(id) { if (this.record.fresh[id] === 1) { this.record.fresh[id] = 2; this._store(); } }
+  seen(id) { if (this.record.fresh[id]) { delete this.record.fresh[id]; this._store(); return true; } return false; }
+  get fresh() { return Object.keys(this.record.fresh); }
 
   get credits() { return this.record.credits; }
   get stats() { return this.record.stats; }
@@ -475,14 +484,15 @@ export class Progress {
     // an aircraft that is a prize (`prize`: the medal that gives it) comes with its medal, to an older save too
     for (const a of AIRFRAMES) {
       if (!a.prize || !this.record.medals[a.prize] || this.owns('jet', a.id)) continue;
-      this.record.owned.jets.push(a.id); this.news.push({ prize: a.id });
+      this.record.owned.jets.push(a.id); this.record.fresh[a.id] = 1; this.news.push({ prize: a.id });
       if (!quiet) this._announce('prize', { id: a.id, name: a.name });
     }
   }
   _changed() {
     this._fold();
     this._award();
-    try { this._save(JSON.stringify(this.record)); } catch (e) { /* storage full or switched off: play on */ }
+    this._store();
     this._announce('progress:change', this.record);
   }
+  _store() { try { this._save(JSON.stringify(this.record)); } catch (e) { /* storage full or switched off: play on */ } }
 }
