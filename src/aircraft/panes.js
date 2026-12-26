@@ -56,9 +56,9 @@ export function flatScreen(H, { bowZ, zF, low, high, split = false }) {
 }
 
 // Its pieces, like the kit's canopy(): `glass`, `fairing` (body paint), `frame`, `struts` (kept out of the frame: they are
-// not drawn from the seat). `post`: half the width of a strut; `bridge` [z0, z1]: a band of body paint over the hood
+// not drawn from the seat). `post`: half the width of a strut; `seal`: how far up the glass the dark line round its foot reaches (narrower on gw34: the cockpit took a wide one for a hoop); `bridge` [z0, z1]: a band of body paint over the hood
 // between two seats; `solid`: how thick the bars stand off the glass; `thrift`: a quarter fewer triangles.
-export function pane({ hood: S, hoops = [], bow = 0.05, hoop = 0.035, slant = 0, post = 0.022, solid = 0.014, bridge = null, rail = 0.055, paintOut = 0.11, thrift = false, uvSkin, far = false }) {
+export function pane({ hood: S, hoops = [], bow = 0.05, hoop = 0.035, slant = 0, post = 0.022, solid = 0.014, bridge = null, rail = 0.055, seal = 0.082, paintOut = 0.11, thrift = false, uvSkin, far = false }) {
   const H = S.smooth, { z1, zE } = H, { bowZ, zF, low, high, split, strut, facing, arch, mid, footZ } = S.screen, fine = !GRADE.plain;
   if (far) return { glass: surface(Array.from({ length: 6 }, (_, r) => Array.from({ length: 5 }, (_, c) => H.point(lerp(H.z0, z1, r ? r / 5 : 0), Math.PI * c / 4))), (x, y, z, v, u) => [u, v], [0, 1, 0]), fairing: null, frame: null, struts: [] };
   const cols = fine ? thrift ? 25 : 31 : 21, along = z => clamp((z - S.z0) / (z1 - S.z0), 0, 1);
@@ -90,7 +90,7 @@ export function pane({ hood: S, hoops = [], bow = 0.05, hoop = 0.035, slant = 0,
   { const sit = (a, l) => (a < 1e-6 || a > Math.PI - 1e-6 ? -0.004 : l), up = (a, z, l) => { l = sit(a, l); const p = H.point(bowZ, a), n = H.normal(bowZ, a, p), m = Math.hypot(n[0], n[1]) || 1; return [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z]; }, off = (z, a, l) => { l = sit(a, l); const p = H.point(z, a), n = H.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1; return [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z]; };
     const zl = bowZ - bow - 0.012, rows = [arc.map(a => { const p = lipOf(a, zl); p[1] -= 0.004; return p; }), arc.map(a => { const p = lipOf(a, zl + 0.008), q = up(a, zl, 0); return [lerp(p[0], q[0], 0.35), lerp(p[1], q[1], 0.35) + 0.006, zl + 0.008]; }), arc.map(a => off(bowZ, a, solid)), arc.map(a => off(bowZ + bow, a, solid)), arc.map(a => off(bowZ + bow + 0.008, a, -0.004))];
     frame.push(surface(rows, DARK_UV, [0, 1, 0])); }
-  frame.push(...hoops.map(z => band(z, hoop, solid * 0.75)), band(zE, hoop, solid * 0.75, true));
+  frame.push(...hoops.map(z => band(z, hoop, solid * 0.75)), band(zE, hoop, solid * 0.75 + (slant ? 0.005 : 0), true));
   if (bridge) frame.push(...bridge.map(z => band(z, 0.022, 0.015)));
   // the struts between the panes, from the front pane's lower corner to the bow, and a post on the ridge of a split one
   const struts = [], bar = (line, half, tall, from = zF + 0.035) => {      // `line(z)`: the bar's middle, seen from above; it lies on whatever glass is beside it
@@ -114,7 +114,7 @@ export function pane({ hood: S, hoops = [], bow = 0.05, hoop = 0.035, slant = 0,
     const inTo = g => { const m = search(g, m => Math.hypot(m, glassAt(X - nx * m, z - nz * m) - y0)), x = X - nx * m, zz = z - nz * m; return [x, Math.max(glassAt(x, zz), H.topY(zz, x) - 0.004), zz]; };
     const body = g => { const m = search(g, m => Math.hypot(m, H.topY(z + nz * m, X + nx * m) - H.topY(z, X))), x = X + nx * m, zz = z + nz * m; return [x, H.topY(zz, x), zz]; };
     const thin = clamp((total[n] - total[j]) / (0.12 * total[n]), 0, 1), k = thin * (2 - thin), off = (p, l) => [p[0] + nx * l * 0.7, p[1] + l * 0.7, p[2] + nz * l * 0.7];
-    const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, 0.066, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
+    const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, seal, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
     strips[0].push([o0[0], o0[1] - 0.03, o0[2]]); strips[1].push([o1[0], o1[1] + 0.012 * k, o1[2]]); strips[2].push(off(g1, 0.012)); strips[3].push(off(g1, 0.007)); strips[4].push(off(g2, 0.004));
     paint.push([X + nx * paintOut, z + nz * paintOut]);
   }

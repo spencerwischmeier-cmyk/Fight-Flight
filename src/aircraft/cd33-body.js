@@ -88,11 +88,13 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   };
   if (far) return { skin: [skin], dark: [duct], side };
   // the plate that keeps the slow air off the mouth: it stands a hand's width off the body and reaches out ahead of the lip
-  const px = M.x - M.w, t = 0.012, hi = M.y + M.h, lo = M.y - M.h, ahead = 0.23, edge = (y, dz) => z + slant(px, y) + dz;
-  const face = (x, dz0, dz1) => [0, 0.06, 0.5, 0.94, 1].map((v, i) => { const y = lerp(lo + 0.01, hi - 0.01, v), cut = i === 0 || i === 4 ? 0.07 : 0; return [[x, y, edge(y, dz0 + cut)], [x, y, edge(y, 0.02)], [x, y, edge(y, dz1)]].map(flip); });
-  const front = f => f.map(r => r[0]), outF = face(px + t, -ahead, 0.34), inF = face(px - t, -ahead, 0.34), nose = front(face(px, -ahead - 0.012, 0));
+  // (round 19: its front corners are round and its edge as thick as a thumb: with the corners cut across it was a sheet of card)
+  const px = M.x - M.w, t = K.GRADE.plain ? 0.012 : 0.018, hi = M.y + M.h, lo = M.y - M.h, ahead = 0.23, edge = (y, dz) => z + slant(px, y) + dz, tall = hi - lo - 0.02, bend = 0.17;
+  const VS = K.GRADE.plain ? [0, 0.06, 0.5, 0.94, 1] : [0, 0.012, 0.05, 0.13, 0.5, 0.87, 0.95, 0.988, 1], cutAt = v => { const q = Math.min(1, Math.min(v, 1 - v) * tall / bend); return bend * (1 - Math.sqrt(1 - (1 - q) ** 2)); };
+  const face = (x, dz0, dz1) => VS.map(v => { const y = lerp(lo + 0.01, hi - 0.01, v); return [[x, y, edge(y, dz0 + cutAt(v))], [x, y, edge(y, 0.02)], [x, y, edge(y, dz1)]].map(flip); });
+  const front = f => f.map(r => r[0]), outF = face(px + t, -ahead, 0.34), inF = face(px - t, -ahead, 0.34), nose = front(face(px, -ahead - t, 0));
   const pale = (x, y, zz) => uvTop(x, zz), plate = [K.surface(outF, pale, [sign, 0, 0]), K.surface(inF, pale, [-sign, 0, 0]), K.surface([front(outF), nose, front(inF)], pale, [0, 0, -1])];
-  for (const e of [0, 4]) plate.push(K.surface([outF[e], inF[e]], pale, [0, e ? 1 : -1, 0]));
+  for (const e of [0, VS.length - 1]) plate.push(K.surface([outF[e], inF[e]], pale, [0, e ? 1 : -1, 0]));
   // the slot between plate and body, shut in the dark a forearm's length in; and the rows of holes that drink the last of it
   const slot = K.surface([0, 1].map(v => { const y = lerp(lo + 0.04, hi - 0.01, v), zz = edge(y, 0.3); return [[sideX(body, zz, y) - 0.04, y, zz], [px, y, zz]].map(flip); }), DARK_UV, [0, 0, -1]);
   const bleed = K.GRADE.plain ? [] : holes({ nx: 3, ny: 13, r: 0.011, face: [sign, 0, 0], at: (i, j) => { const y = lerp(lo + 0.09, hi - 0.09, (j + (i % 2) * 0.5) / 12.5); return [sign * (px + t + 0.002), y, edge(y, -0.13 + i * 0.042)]; } }).map(g => K.flat(g, 0.665, 0.975));          // (sooty, not black: from ahead rows of black dots glittered)

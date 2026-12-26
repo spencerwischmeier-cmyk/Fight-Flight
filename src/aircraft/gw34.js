@@ -167,7 +167,7 @@ export function* steps({ far = false } = {}) {
   dark.push(...nz.dark);
   if (!far && !plain && !fluted) flute(nz.shell, { x: 0, y: ENGINE_Y, z0: PIPE.start + 0.45, z1: PIPE.exit, count: PIPE.petals, deep: 0.05 });
   yield;
-  const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, uvSkin: F.uvTop, far });
+  const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, seal: 0.066, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {

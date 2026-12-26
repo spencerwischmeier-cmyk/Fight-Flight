@@ -391,11 +391,11 @@ function needed(list, more = []) {
   for (let i = 0; i < list.length - 1;) { let j = i + 1; while (j < list.length - 1 && list.slice(i + 1, j + 1).every(st => inLine(list[i], list[j + 1], st))) j++; keep.push(list[j]); i = j; }
   return keep;
 }
-export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0, gap = GAP, wick = 0.26 }) {      // (gap, wick: the slot round the control surface and a wick's length, for an aircraft half as big)
+export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0, gap = GAP, wick = 0.18 }) {      // (gap, wick: the slot round the control surface and a wick's length, for an aircraft half as big)
   const zero = () => 0, one = () => 1;
   // static wicks: short thin rods off the trailing edge, on the outer half (of the control surface, if one is cut)
   const rods = (s0, s1) => Array.from({ length: far ? 0 : wicks }, (_, i) => {
-    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.011, wick, 3), k = wick * 0.42;
+    const st = at(lerp(s0, s1, 0.5 + 0.45 * (wicks > 1 ? i / (wicks - 1) : 1))), d = dir3(st.le, st.te), g = new THREE.ConeGeometry(0.008, wick, 3), k = wick * 0.42;
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))); g.translate(st.te[0] + d[0] * k, st.te[1] + d[1] * k, st.te[2] + d[2] * k);
     return flat(g);
   });
@@ -537,18 +537,18 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
     if (Math.abs(p[0] - centre[0]) < half[0] * 0.95 && Math.abs(p[1] - centre[1]) < half[1] * 0.95) angles.push(a);
   }
   if (angles.length < 4) return { skin: [], dark: [] };
-  const a0 = angles[0], a1 = angles[angles.length - 1], over = Math.abs(Math.sin((a0 + a1) / 2)) > 0.5, grid = (zs, off, wide = [1, 1, 1]) => zs.map((dz, r) => Array.from({ length: n + 1 }, (_, k) => {
-    let a = lerp(a0, a1, 0.5 + (k / n - 0.5) * wide[r]);
+  const a0 = angles[0], a1 = angles[angles.length - 1], over = Math.abs(Math.sin((a0 + a1) / 2)) > 0.5, grid = (zs, off, wide = [1, 1, 1], round = 0) => zs.map((d, r) => Array.from({ length: n + 1 }, (_, k) => {
+    let a = lerp(a0, a1, 0.5 + (k / n - 0.5) * wide[r]); const dz = d + (r ? 0 : round * ([1, 0.18][Math.min(k, n - k)] ?? 0));          // (`round`: its two front corners, metres)
     // (above or below the body, keep to the same distance from the middle line as the body widens: the mouth does)
     if (over) { const x = body.fus(lip).w * Math.cos(a), w = body.fus(lipAt(sectionPoint(body, lip, a)) + dz).w; a = Math.sign(a) * Math.acos(clamp(x / w, -1, 1)); }
     const z = lipAt(sectionPoint(body, lip, a)) + dz, p = sectionPoint(body, z, a), m = bodyNormal(body, z, a);
     return [sign * (p[0] + m[0] * off), p[1] + m[1] * off, p[2] + m[2] * off];
   }));
   const face = bodyNormal(body, lip, (a0 + a1) / 2); face[0] *= sign;
-  const zs = [-ahead, 0, back], outer = grid(zs, gap + 0.012), inner = grid(zs, gap - 0.008), paint = (x, y, z) => uv(x, z);
+  const zs = [-ahead, 0, back], corner = GRADE.plain ? 0 : Math.min(0.08, ahead * 0.5), outer = grid(zs, gap + 0.012, undefined, corner), inner = grid(zs, gap - 0.008, undefined, corner), paint = (x, y, z) => uv(x, z), top = surface(outer, paint, face);
   return {
-    skin: [surface(outer, paint, face), surface(inner, DARK_UV, neg3(face)), surface([outer[0], inner[0]], paint, [0, 0, -1])],
-    dark: [surface(grid([-ahead * 0.55, back, deep], 0.008, [0.94, 0.8, 0.55]), DARK_UV, face)],
+    skin: [top, surface(inner, DARK_UV, neg3(face)), litAs(surface([inner[0], outer[0]], paint, [0, 0, -1]), top)],          // (its edge, two centimetres of it, lit as the plate: with the sky's light on it, it was a white hair across the belly: round 19)
+    dark: [surface(grid([-ahead * 0.25, back, deep], 0.008, [0.84, 0.76, 0.55]), DARK_UV, face)],
   };
 }
 
@@ -769,7 +769,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
     (x, y, z, v) => uvSkin(x, lerp(paintFrom ?? zE + (slant ? 0.04 : 0), z1, v ** 1.15)));        // (its paint starts behind the glass: under it the sheet is painted dark)
   // a hoop: a band standing LIFT off the glass, its two edges turned down onto it
   const LIFT = 0.01, over = Array.from({ length: turns + 1 }, (_, c) => Math.PI * c / turns);
-  const band = (z, half, lean) => onHood(H, [[-half - 0.008, -0.004], [-half, LIFT], [0, LIFT], [half, LIFT], [half + 0.008, -0.004]].map(([d, l]) => over.map(a => [(lean ? edge(z, a) : z) + d, a, l])), DARK_UV);
+  const band = (z, half, lean, up = lean && slant ? 0.015 : LIFT) => onHood(H, [[-half - 0.008, -0.004], [-half, up], [0, up], [half, up], [half + 0.008, -0.004]].map(([d, l]) => over.map(a => [(lean ? edge(z, a) : z) + d, a, l])), DARK_UV);      // (the last one lies on the fairing's lip, 8 mm up: 2 mm over it, the pale lip came through in a row of steps: round 19)
   const frame = [band(bowZ, bow), ...hoops.map(z => band(z, hoop)), band(zE, hoop, true)], paint = [];
   // Struts down an older windscreen from the bow to its foot, each at so many degrees either side of the crown. They
   // come back on their own, for a piece that is not drawn from the seat (`seat`): the cockpit draws `frame` again from
@@ -793,7 +793,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
     // how far in from the foot, seen from above, to have gone `g` metres up the glass
     const inTo = g => { let a = 0, b = g; const y0 = H.over(X * 0.9999, z); for (let j = 0; j < 9; j++) { const m = (a + b) / 2, [x, zz] = on(m); (Math.hypot(m, H.over(x, zz) - y0) < g ? a = m : b = m); } const [x, zz] = on(a); return [x, H.over(x, zz), zz]; };
     const thin = clamp((1 - f) / 0.16, 0, 1), k = thin * (2 - thin);              // (it runs out to nothing where the glass ends)
-    const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, 0.066, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
+    const g1 = inTo(lerp(0.02, 0.05, k)), g2 = inTo(lerp(0.036, 0.082, k)), o1 = body(lerp(0.004, rail, k)), o0 = body(lerp(0.006, rail + 0.008, k));
     // off the glass: outward and up
     const off = (p, l) => [p[0] + nx * l * 0.7, p[1] + l * 0.7, p[2] + nz * l * 0.7];
     strips[0].push([o0[0], o0[1] - 0.03, o0[2]]); strips[1].push([o1[0], o1[1] + 0.012 * k, o1[2]]); strips[2].push(off(g1, 0.012)); strips[3].push(off(g1, 0.007)); strips[4].push(off(g2, 0.004));
@@ -976,27 +976,41 @@ export function preTurn(geo, axis, angle) {
 }
 
 // A weapon pylon: a thin swept blade hanging `drop` metres under (x, y) from z0 to z1, with a launch rail on its
-// lower end (rail = how far the rail runs ahead of the blade; 0 for none). A list of pieces for the skin.
-export function pylon({ x, y, z0, z1, drop = 0.3, thick = 0.07, rail = 0.5, uv }) {
-  const at = s => ({ le: [x, y - s, z0 + s * 0.5], te: [x, y - s, z1 - s * 0.15], t: thick, s });
+// lower end (rail = how far the rail runs ahead of the blade; 0 for none; `sunk`: how deep under (x, y) the wing's own skin is). A list of pieces for the skin.
+export function pylon({ x, y, z0, z1, drop = 0.3, thick = 0.07, rail = 0.5, sunk = 0.05, n = 7, uv }) {
+  // (where it meets the wing it swells into it, a hand's breadth: a blade stood on a skin like a card: round 19)
+  const flare = s => (GRADE.plain ? 0 : Math.max(0, 1 - Math.max(0, s - sunk) / 0.075) ** 2.2);
+  const at = s => { const k = flare(s); return { le: [x, y - s, z0 + s * 0.5 - 0.015 * k], te: [x, y - s, z1 - s * 0.15 + 0.07 * k], t: thick * (1 + 1.5 * k), s }; };
   const paint = (px, py, pz) => uv(px, pz);
-  const out = foil([-0.06, drop * 0.5, drop].map(at), [1, 0, 0], paint, paint, () => 0, () => 1, 9, { last: true });
+  const out = foil((GRADE.plain ? [-0.06, drop * 0.5, drop] : [-0.03, sunk, sunk + 0.016, sunk + 0.036, sunk + 0.075, drop]).map(at), [1, 0, 0], paint, paint, () => 0, () => 1, GRADE.plain ? 9 : n, { last: true });
   if (rail) out.push(...launcher({ x, y: y - drop - 0.04, z0: z0 - rail, z1: z1 + 0.2, uv }));
   return out;
 }
-// A launch rail: a squared beam with a level underside, a raked nose, a stepped collar where it is bolted on, and a dark
+// A launch rail: a beam with a real section (flat back, bevels, a groove, a wider foot), a raked nose, two saddles it is bolted by, and a dark
 // slot along its foot that the missile's shoe runs in. (x, y) is the middle of its section, w and h half its width and
 // height. `uv` paints it; `uvOn`, if given, its upper half. A list of pieces for the skin.
-export function launcher({ x, y, z0, z1, w = 0.052, h = 0.058, uv, uvOn = uv, n = 16 }) {
+export function launcher({ x, y, z0, z1, w = 0.052, h = 0.058, uv, uvOn = uv }) {
   if (GRADE.plain) return [pod({ x, y, rx: w * 1.1, ry: h, n: 8, phase: Math.PI / 8, uvTop: uvOn, uvBottom: uv, stations: [[z0, 0.05], [z0 + 0.14, 1], [z1 - 0.16, 1], [z1, 0.05]] })];
-  const ring = (z, k, g = 0) => { const row = []; for (let c = 0; c <= n; c++) { const a = 2 * Math.PI * (c + 0.5) / n, ca = Math.cos(a), sa = Math.sin(a), s = v => Math.sign(v) * Math.pow(Math.abs(v), 0.42); row.push([x + s(ca) * (w * lerp(1, k, 0.5) + g), y - h * (1 - k) + s(sa) * (h * k + g), z]); } return row; };
-  const paint = (px, py, pz) => (py > y ? uvOn : uv)(px, pz), len = z1 - z0, m = z0 + len * 0.42, mid = [x, y, (z0 + z1) / 2];
-  const out = [
-    surface([ring(z0, 0.06), ring(z0 + 0.012, 0.34), ring(z0 + 0.09, 0.72), ring(z0 + 0.2, 1), ring(z1 - 0.12, 1), ring(z1 - 0.03, 0.86), ring(z1 - 0.001, 0.8), ring(z1, 0.03)], paint, null, mid),
-    surface([ring(m, 1), ring(m + 0.004, 1, 0.007), ring(m + 0.2, 1, 0.007), ring(m + 0.204, 1)], paint, null, [x, y, m + 0.1]),
-  ];
+  // (its section, right half, from the top round to the foot, in halves of its width and height: a flat back, bevels, straight sides, a groove, a wider foot, and
+  // the dark slot. Each face is a strip of its own, so its edges stay edges: as one skin it was a rounded bar: round 19)
+  const FACES = [[[-0.6, 1], [0.6, 1]], [[0.6, 1], [1, 0.58]], [[1, 0.58], [1, -0.32]], [[1, -0.32], [0.74, -0.46], [1.0, -0.62]], [[1.0, -0.62], [1.0, -0.9], [0.86, -1]], [[0.86, -1], [0.26, -1]]];
+  const LONG = [[z0, 0.16, 0.42], [z0 + 0.035, 0.42, 0.66], [z0 + 0.2, 1, 1], [z1 - 0.1, 1, 1], [z1, 0.8, 0.82]], len = z1 - z0, m = z0 + len * 0.42, mid = [x, y, (z0 + z1) / 2];
+  const paint = (px, py, pz) => (py > y ? uvOn : uv)(px, pz), at = (u, v, [z, k, q]) => [x + u * w * q, y - h + (v + 1) * h * k, z], out = [];
+  for (const [i, f] of FACES.entries()) for (const s of i ? [1, -1] : [1]) {
+    const p = f[0], q = f.at(-1), d = [s * -(q[1] - p[1]) * h, (q[0] - p[0]) * w, 0], look = i ? [s * Math.abs(d[0]), d[1], 0] : [0, 1, 0];
+    const g = surface(LONG.map(l => f.map(([u, v]) => at(s * u, v, l))), paint, i === 5 ? [0, -1, 0] : i === 3 ? [s, 0, 0] : look); out.push(g);
+    // (a bevel is lit as a round edge, from the back's light to the side's, and the groove as the side it is cut in: two centimetres of light of their own were dashes from the chase camera)
+    if (i === 1 || i === 3) { const N = g.attributes.normal, C = f.length; for (let j = 0; j < N.count; j++) i === 1 && j % C === 0 ? N.setXYZ(j, 0, 1, 0) : N.setXYZ(j, s, 0, 0); }
+  }
+  // its two ends, and the two saddles it is bolted by: plates round its back and sides, proud by the thickness of a sheet
+  const round = l => FACES.flatMap(f => f.slice(1)).map(([u, v]) => at(u, v, l)), whole = l => { const r = round(l); return [r, r.map(p => [2 * x - p[0], p[1], p[2]])]; };
+  out.push(surface(whole(LONG[0]), paint, [0, 0, -1]), surface(whole(LONG[4]), paint, [0, 0, 1]));
+  for (const [a, b] of [[m, m + 0.2], [z1 - 0.42, z1 - 0.3]]) {
+    const g = 0.006, belt = z => [[1, -0.3], [1, 0.58], [0.6, 1], [-0.6, 1], [-1, 0.58], [-1, -0.3]].map(([u, v]) => [x + u * w + Math.sign(u) * g, y + v * h + (v > 0.9 ? g : 0), z]), lip = z => belt(z).map(p => [x + (p[0] - x) * 0.9, y + (p[1] - y) * 0.9, z]);
+    const plate = surface([belt(a), belt(b)], paint, null, [x, y, (a + b) / 2]); out.push(plate, litAs(surface([lip(a), belt(a)], paint, [0, 0, -1]), plate), litAs(surface([lip(b), belt(b)], paint, [0, 0, 1]), plate));
+  }
   const foot = y - h - 0.0015, strip = (a, b, half, down) => surface([[[x - half, foot - down, a], [x + half, foot - down, a]], [[x - half, foot - down, b], [x + half, foot - down, b]]], DARK_UV, [0, -1, 0]);
-  return [...out, strip(z0 + 0.22, m - 0.02, 0.013, 0), strip(m + 0.22, z1 - 0.14, 0.013, 0)];
+  return [...out, strip(z0 + 0.2, z1 - 0.1, w * 0.26, 0)];
 }
 
 // Flatten pieces toward the height y (ky under 1) and widen them about x (kx): a round jet pipe becomes a flat
@@ -1374,7 +1388,9 @@ export const under = at => (z, x) => { const st = at(Math.abs(x)), c = clamp((z 
 export const tracks = ({ sign, at, xs, hinge, long = 1.1, rx = 0.055, ry = 0.085, uv }) => xs.map(x => { const st = at(x), z = lerp(st.le[2], st.te[2], hinge(st)); return fairing({ x: sign * x, z0: z - long, z1: z - 0.015, rx, ry, skinY: under(at), up: -1, uv, n: 5, rows: 6 }); });
 // A gun's muzzle in a blister or a flank: a short tube, and the burnt trough the shots leave ahead of it on the skin.
 export function muzzle({ x, y, z, r = 0.04, skinY, up = 1, trough = 0.55 }) {
-  const tube = new THREE.CylinderGeometry(r, r, 0.4, 8); tube.rotateX(Math.PI / 2); tube.translate(x, y, z + 0.12);
-  const rows = [0, 0.5, 1].map(t => { const zz = z + 0.04 - trough * t, w = lerp(r * 1.5, r * 0.3, t * t); return [-1, 0, 1].map(k => [x + k * w, skinY(zz, x + k * w) + up * 0.007, zz]); });
+  const tube = new THREE.CylinderGeometry(r, r, 0.4, 7); tube.rotateX(Math.PI / 2); tube.translate(x, y, z + 0.12);
+  // (the scorched trough ahead of it stands a finger's width off the skin along the skin's own normal: a hair over a steep side it came and went in rags: round 19)
+  const on = (px, pz) => { const d = 0.02, h = skinY(pz, px), nx = -(skinY(pz, px + d) - skinY(pz, px - d)) / (2 * d), nz = -(skinY(pz + d, px) - skinY(pz - d, px)) / (2 * d), l = Math.hypot(nx, 1, nz), k = 0.012 * up / l; return [px + nx * k, h + k, pz + nz * k]; };
+  const rows = [0, 0.25, 0.5, 0.78, 1].map(t => { const zz = z + 0.04 - trough * t, w = r * lerp(1.35, 0.12, t ** 1.6) / Math.hypot(1, (skinY(zz, x + 0.02) - skinY(zz, x - 0.02)) / 0.04); return [-1, 0, 1].map(k => on(x + k * w, zz)); });
   return [flat(tube), surface(rows, DARK_UV, [0, up, 0])];
 }

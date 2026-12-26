@@ -146,10 +146,12 @@ export function greenhouse(hood, hoops, z0, z1) {
   // (their paint comes from the bare coat beside the nose, where the sheet has neither the cockpit's dark nor a seam or a rivet
   // that would run along a bar this thin as a row of dashes)
   const uv = (x, y, z) => F.uvTop((x < 0 ? -1 : 1) * (1.24 + 0.1 * Math.abs(x)), -3.6 + (z + 3.6) * 0.5);
-  const on = (z, a, l) => { const p = hood.point(z, a), n = hood.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1; return { p: [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z], n }; };
+  // (ahead of the bow the glass falls away into the windscreen; the bar over the bow keeps to the bow's own arch, or the dark casting came up through it in slashes: round 19)
+  const bz = hood.screen.bowZ, H = hood.smooth;
+  const on = (z, a, l) => { const y = Math.max(z, bz), p = H.point(y, a), n = H.normal(y, a, p), m = Math.hypot(n[0], n[1]) || 1; return { p: [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z], n }; };
   const sheet = grid => { const g = K.surface(grid.map(r => r.map(q => q.p)), uv, [0, 1, 0]), N = g.attributes.normal; grid.flat().forEach(({ n }, i) => N.setXYZ(i, n[0], n[1], n[2])); return g; };
   if (K.GRADE.plain) hoops = [hoops[0], hoops[1], hoops[3]].map(([z, w, l]) => [z, Math.max(w, 0.05), l + 0.008]);      // (thin ones would be thinned to shreds)
-  const C = K.GRADE.plain ? 16 : 18, made = hoops.map(([z, half, l]) => sheet([-half, half].map(d => Array.from({ length: C + 1 }, (_, c) => { const a = Math.PI * c / C; return on(z + d, a, l); }))));
+  const C = K.GRADE.plain ? 16 : 18, made = hoops.map(([z, half, l]) => sheet((K.GRADE.plain ? [[-half, l], [half, l]] : [[-half - 0.006, -0.002], [-half, l], [half, l], [half + 0.006, -0.002]]).map(([d, h]) => Array.from({ length: C + 1 }, (_, c) => { const a = Math.PI * c / C; return on(z + d, a, h); }))));      // (their edges are turned down onto the glass)
   if (K.GRADE.plain) return made;
   // (and over the two struts of the windscreen, from the flat pane's lower corners to the bow)
   const { strut, facing, zF, bowZ } = hood.screen;

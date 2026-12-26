@@ -176,7 +176,7 @@ export function* steps({ far = false } = {}) {
     duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);
-  if (!far) { const sp = K.splitter({ ahead: 0, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.95, 0.32], rakeFrom: [0, -0.68], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+  if (!far) { const sp = K.splitter({ ahead: 0.05, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.86, 0.32], rakeFrom: [0, -0.68], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
   // (round 16: its back and its great fin were bare) a run of cables down the spine under lids, ending ahead of the air brake; the rudder's three jacks a side; flares by the fin's foot
   if (!far && !K.GRADE.plain) {
@@ -207,7 +207,7 @@ export function* steps({ far = false } = {}) {
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 50 * DEG, max: 55 * DEG };
     if (!K.GRADE.plain) dark.push(brake.well);
     // a blade down the middle of the intake's mouth: one duct for each engine
-    skin.push(...K.pylon({ x: 0, y: -0.72, z0: -3.55, z1: -2.3, drop: 0.54, thick: 0.07, rail: 0, uv: uvBottom }));
+    skin.push(...K.pylon({ x: 0, y: -0.72, z0: -3.55, z1: -1.74, drop: 0.54, thick: 0.07, rail: 0, uv: uvBottom }));
     // the body closing between the jet pipes; a gun fairing low on the right of the nose; a sensor ball under it
     // the doors under each engine that it is taken out by, two a side, standing a finger's width proud
     if (!K.GRADE.plain) for (const s of [1, -1]) for (const [z0, z1] of [[4.75, 6.25], [6.3, 7.8]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -79, a1: -50, proud: 0.014, bevel: 0.025, across: 2, along: 2, uv: uvBottom }));
