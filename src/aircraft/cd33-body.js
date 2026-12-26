@@ -96,8 +96,8 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   for (const e of [0, 4]) plate.push(K.surface([outF[e], inF[e]], pale, [0, e ? 1 : -1, 0]));
   // the slot between plate and body, shut in the dark a forearm's length in; and the rows of holes that drink the last of it
   const slot = K.surface([0, 1].map(v => { const y = lerp(lo + 0.04, hi - 0.01, v), zz = edge(y, 0.3); return [[sideX(body, zz, y) - 0.04, y, zz], [px, y, zz]].map(flip); }), DARK_UV, [0, 0, -1]);
-  const bleed = K.GRADE.plain ? [] : holes({ nx: 3, ny: 13, r: 0.011, face: [sign, 0, 0], at: (i, j) => { const y = lerp(lo + 0.09, hi - 0.09, (j + (i % 2) * 0.5) / 12.5); return [sign * (px + t + 0.002), y, edge(y, -0.13 + i * 0.042)]; } });
-  return { skin: [skin, ...lining, ...plate], dark: [duct, slot, ...bleed], side };
+  const bleed = K.GRADE.plain ? [] : holes({ nx: 3, ny: 13, r: 0.011, face: [sign, 0, 0], at: (i, j) => { const y = lerp(lo + 0.09, hi - 0.09, (j + (i % 2) * 0.5) / 12.5); return [sign * (px + t + 0.002), y, edge(y, -0.13 + i * 0.042)]; } }).map(g => K.flat(g, 0.665, 0.975));          // (sooty, not black: from ahead rows of black dots glittered)
+  return { skin: [skin, ...lining, ...plate, ...bleed], dark: [duct, slot], side };
 }
 
 // A wingtip's lamp: a small smooth glass on the tip's edge from z0 to z1 at (x, y), polished like bare steel.

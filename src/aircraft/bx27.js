@@ -46,7 +46,7 @@ const AFT = B.blended({ base: [
 ] });
 const BODY = B.joined(FORE, AFT, -3.92, -3.1);          // (round 17: a longer way and more rings on it: the corner between trunk and cockpit was crumpled)
 const { topY, bottomY } = BODY;
-const RINGS = [-9.3, -9.23, -9.1, -8.9, -8.55, -8.1, -7.6, -7.0, -6.4, -5.8, -5.2, -4.6, -4.15, -3.92, -3.74, -3.58, -3.43, -3.28, -3.12, -2.9, -2.55, -2.1, -1.6, -1.0, -0.4, 0.3, 1.0, 1.7, 2.4, 3.1, 3.8, 4.5, 5.2, 5.8, 6.4, 6.9, 7.3, 7.6, 7.85], FAR_RINGS = [-9.3, -8.7, -7.6, -6.2, -4.8, -3.6, -3.12, -1.6, 0.8, 3.0, 5.2, 7.85];
+const RINGS = [-9.3, -9.23, -9.1, -8.9, -8.55, -8.1, -7.6, -7.0, -6.4, -5.8, -5.2, -4.6, -4.15, -3.92, -3.74, -3.58, -3.43, -3.28, -3.12, -2.7, -2.2, -1.6, -1.0, -0.4, 0.3, 1.0, 1.7, 2.4, 3.1, 3.8, 4.5, 5.2, 5.8, 6.4, 6.9, 7.3, 7.6, 7.85], FAR_RINGS = [-9.3, -8.7, -7.6, -6.2, -4.8, -3.6, -3.12, -1.6, 0.8, 3.0, 5.2, 7.85];
 
 // ---- the intakes: upright, against the body behind a splitter, their frames cut at a slant with the roof leading
 const MOUTH = { x: 1.2, y: -0.235, w: 0.335, h: 0.565, square: 0.36, lean: 0.05 }, LIP = -4.8, RAKE = [0.5, 0.72], TRUNK_TO = -3.02;

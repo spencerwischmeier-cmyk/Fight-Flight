@@ -584,7 +584,10 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
   // the two was a black dashed line from the chase camera. `skin`: how far out the body's skin is at an angle, `edgeOf`)
   const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.1) : r0 + 0.04);
   const lip = tail === null ? ring(start, r0) : Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n, r = rim(a); return [x + Math.cos(a) * r, y + Math.sin(a) * r, tail + 0.001]; }), out = surface([lip, ...(tail === null ? [] : [ring(tail + 0.07, r0 + 0.003)]), ...back], uvRing, null, C0);
-  const shell = [tail === null ? out : merge([out, surface([ring(start, r0 - 0.12), ring(tail - 0.004, r0 - 0.045), lip], uvRing, null, C0)])];
+  // (its rear edge is folded down to the seal under the petals: between their feet one saw through to the sky, a white or a black fleck at every gap)
+  const fold = surface([[0.46, 0], [0.478, 0.036]].map(([f, d]) => ring(start + f * L, r0 * 0.982 - d)), uvRing, null, C0);
+  { const N = fold.attributes.normal; for (let i = 0; i < N.count; i++) { const a = 2 * Math.PI * (i % (n + 1)) / n; N.setXYZ(i, Math.cos(a), Math.sin(a), 0); } }          // (lit as the ring it hangs from)
+  const shell = [tail === null ? merge([out, fold]) : merge([out, fold, surface([ring(start, r0 - 0.12), ring(tail - 0.004, r0 - 0.045), lip], uvRing, null, C0)])];
   const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022, links = [];
   for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short
     const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.012;
@@ -741,6 +744,9 @@ function onHood(H, grid, uvFn, lift = 0) {
 // how many metres the crown of that last edge lies ahead of its feet; `bow` and `hoop` are half their widths. The
 // painter puts a dark surround round the cockpit: the fairing takes its paint from `paintFrom` on back, and the rail
 // from `paintOut` metres outside the foot.
+// A step of a centimetre at the edge of a sheet, lit as the sheet beside it (round 17): with a light of its own it was a line thinner than a dot, dashed, round
+// the foot of every canopy. `step` has two rows, the second of them the sheet's first.
+export const litAs = (step, sheet) => { const N = step.attributes.normal, M = sheet.attributes.normal, C = N.count / 2; for (let i = 0; i < N.count; i++) N.setXYZ(i, M.getX(i % C), M.getY(i % C), M.getZ(i % C)); return step; };
 export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoop = 0.035, slant = 0, rows = 20, cols = 21, back = 8, rail = 0.055, railN = 18, turns = 20, paintFrom = null, paintOut = 0.11, uvSkin, far = false }) {
   if (!far && !GRADE.plain) { rows = finer(rows, 10, 1.4); cols = 2 * Math.round((cols - 1) * 0.75) + 1; back = finer(back, 6, 1.4); railN = finer(railN, 10, 1.25); turns = finer(turns, 10, 1.25); }
   const { z0, z1, zE } = H, glassUV = (x, y, z, v, u) => [u, (z - z0) / (z1 - z0)];
@@ -792,7 +798,7 @@ export function canopy({ hood: H, bowZ, hoops = [], struts = [], bow = 0.04, hoo
   }
   // (the rail takes its paint from the skin just outside it: under the glass the sheet is painted dark)
   const railUV = (x, y, z, v, u) => uvSkin(...paint[Math.round(u * 2 * railN)]);
-  const skin = [surface([strips[0], strips[1]], railUV, [0, 1, 0]), surface([strips[1], strips[2]], railUV, [0, 1, 0])];
+  const top = surface([strips[1], strips[2]], railUV, [0, 1, 0]), skin = [litAs(surface([strips[0], strips[1]], railUV, [0, 1, 0]), top), top];
   frame.push(surface([strips[3], strips[4]], DARK_UV, [0, 1, 0]));
   glass.userData.hood = H;                         // (for tools/canopytest.node.mjs)
   return { glass, fairing: merge([fairing, ...skin]), frame: merge(frame), struts: extra };
