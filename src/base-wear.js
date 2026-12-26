@@ -155,4 +155,18 @@ export const WEAR_OPEN = /* glsl */`
       }
 `;
 
+// The windsocks (base-near.js: at u -396 and 404, v 62) stand as the wind blows: straight out in a storm, half down on most days, hanging in a mist;
+// they swing about their masts. In the vertex half, where a corner's -3 to -4 says how far down the sock it is.
+export const WEAR_SOCK_PARS = 'uniform float uGaleHere;';
+export const WEAR_SOCK = /* glsl */`
+#ifndef MOVES
+  if (aTint.a < -2.99 && aTint.a > -4.01 && vField.y > 3.5 && vField.z > 54.0 && vField.z < 70.0 && abs(vField.x) > 380.0) {
+    vec2 mast = vec2(vField.x < 0.0 ? -396.0 : 404.0, 62.0); float down = clamp(-3.0 - aTint.a, 0.0, 1.0), gust = uGaleHere * (0.86 + 0.20 * sin(uTime * 0.41 + mast.x) + 0.11 * sin(uTime * 1.13));
+    float hang = 1.35 * exp(-2.1 * gust * gust), veer = 0.5503 + 0.26 * sin(uTime * 0.23 + mast.x) + 0.08 * sin(uTime * 0.97), lat = dot(vField.xz - mast, vec2(-0.5227, 0.8525)), rise1 = vField.y - 6.1 + 0.9 * down * down;
+    vec2 way1 = vec2(cos(veer), sin(veer)), to1 = mast + way1 * (0.3 + 4.6 * down * cos(hang) + rise1 * sin(hang)) + vec2(-way1.y, way1.x) * lat - vField.xz;
+    wp.xz += vec2(uFieldAt.z * to1.x - uFieldAt.w * to1.y, uFieldAt.w * to1.x + uFieldAt.z * to1.y); wp.y += 6.1 - 4.6 * down * sin(hang) + rise1 * cos(hang) - vField.y;
+  }
+#endif
+`;
+
 export const WEAR_HILL = `(gloss > 0.5 ? hillIn(r) : 1.0)`;       // (scenery.js: what glass mirrors)
