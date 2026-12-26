@@ -449,6 +449,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
   float var = (0.0020 + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
   steep *= away;
+  // squalls: in a gale the rain comes in long bands (where the noise runs through its zero) that travel down the wind. In them it beats the ripples flat and
+  // the splashes hang over the water as a grey veil; along their edge the gust before the rain ruffles it dark
+  float squall = 0.0, gust = 0.0;
+  if (g > 0.0) { squall = g * (1.0 - smoothstep(0.05, 0.30, lane.b)); gust = g * saturate(1.0 - abs(lane.b - 0.38) * 9.0); steep.x *= 1.0 - 0.5 * squall; var *= 1.0 + 0.8 * squall + 0.5 * gust; }
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
   vec4 wc = waves(P + push, KC, 0.017, across, along);
   if (lod.z > 2.0) {                            // (from high up two of them cross, or one would see the squares)
@@ -497,6 +501,12 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
     float specks = 0.8 * smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
+  }
+  float splash = 0.0;
+  if (g > 0.3 && mid < 0.7) {                  // rain on it, close to: each drop leaps up white for an instant, and closer still leaves a ring
+    vec2 q = P * 2.6, i = floor(q); q -= i + 0.5;
+    splash = step(0.965 - 0.05 * squall, dice(i + floor(uTime * 11.0) * 7.0)) * (1.0 - smoothstep(0.08, 0.7, mid)) * (1.0 - smoothstep(0.02, 0.08, dot(q, q) - mid));
+    if (mid < 0.07) { vec2 at = P * 1.3, id = floor(at), f = at - id - 0.5; float age = fract(uTime * 1.3 + dice(id)), r = length(f) + 1e-3, b = (r - 0.5 * age) * 16.0; slope += f * (0.45 * (1.0 - age) * sin(b * 3.0) * exp(-b * b) / r * (1.0 - smoothstep(0.03, 0.07, mid))); }
   }
   hgt /= 0.5 + g;                                                                            // about -1 to 1: where in its wave this bit of water is
 
@@ -571,6 +581,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // foam, lit as any white thing, thinner where it is old
   if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.78 + 0.15 * g + 0.6 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
+
+  if (g > 0.0) col = mix(col * (1.0 - 0.22 * gust), uFoamA * 0.40, 0.32 * squall) + uFoamA * (0.35 * splash);
 
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), normalize(vec3(-slope.x, 1.0, -slope.y)), V, var, uWater);
 

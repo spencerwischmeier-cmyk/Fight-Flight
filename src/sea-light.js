@@ -33,16 +33,16 @@ export class SeaLight {
   // Once a frame, after the camera and the sunlight are known.
   update() {
     const w = this.world, u = w.bgPass.u, s = w.shared, L = s.uSunDir.value, E = u.uSunE.value, A = u.uAmbSky.value, water = u.uWater.value, k = u.uSeaK.value, eye = s.uCamPos.value;
-    const dusk = 1 - ss(0.02, 0.30, L.y), up = Math.max(L.y, 0);
+    const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.min(1, u.uFront.value.z), up = Math.max(L.y, 0);
     // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     const tint = [1 + 0.50 * dusk, 1 + 0.02 * dusk, 1 - 0.16 * dusk], day = 1 - dusk;
     const put = (out, light, amount, pale) => {          // (pale: haze and cloud send white light down between the blue)
       const e = (0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z) * pale, own = (1 - pale) * amount, wh = e * amount;
-      const c = [(light.x * own + wh) * water.x * tint[0], (light.y * own + wh) * water.y * tint[1], (light.z * own + wh) * water.z * tint[2]], y = luma(c), keep = 0.54 - 0.02 * dusk, g = [1.0 + 0.04 * day, 1.05 + 0.03 * day, 1.25 + 0.15 * day];
+      const c = [(light.x * own + wh) * water.x * tint[0], (light.y * own + wh) * water.y * tint[1], (light.z * own + wh) * water.z * tint[2]], y = luma(c), keep = 0.54 - 0.02 * dusk + 0.30 * gale, g = [1.0 + 0.04 * day, 1.05 + 0.03 * day + 0.10 * gale, 1.25 + 0.15 * day - 0.30 * gale];
       out.value.set(y * g[0] * (1 - keep) + c[0] * keep, y * g[1] * (1 - keep) + c[1] * keep, y * g[2] * (1 - keep) + c[2] * keep);
     };
-    put(u.uSeaA, A, 2.6 + 3.4 * dusk, 0.25 + 0.60 * dusk); put(u.uSeaB, E, 0.12 - 0.105 * dusk + 0.36 * up, 0);
+    put(u.uSeaA, A, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale)); put(u.uSeaB, E, 0.12 - 0.105 * dusk + 0.36 * up, 0);
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     u.uFoamA.value.copy(A).multiplyScalar(1.5); u.uFoamB.value.copy(E).multiplyScalar(0.03 + 0.25 * up);
     const y = Math.max(eye.y, 0), layer = H => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
