@@ -639,9 +639,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.07 && ahead > 0.1 && g < 1.0) {      // (under a storm all of it is one grey)
     float own = dice(c0 + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
-    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.6 * own, 0.35 * fract(own * 37.0) - 0.17), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
-    float edge = rim.x * rim.y * min(6.0 * Fs - 0.4, 0.55);
-    if (edge > 0.0) { vec4 c = textureLod(uClouds, at * 0.5 + 0.5, 0.0); skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
+    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.1 * own, 0.35 * fract(own * 37.0) - 0.17), two = sd * vec2(-1.1 * own - 0.35, 0.95), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
+    float edge = rim.x * rim.y * min(5.0 * Fs - 0.36, 0.52);
+    if (edge > 0.0) { vec4 c = 0.5 * (textureLod(uClouds, at * 0.5 + 0.5, 0.0) + textureLod(uClouds, min(at + two, 0.97) * 0.5 + 0.5, 0.0));          // (two looks, one higher: a rough patch mirrors a stretch of sky, not one point of it, and with one look the clouds lay in the water as scraps)
+      skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
   }
   // ...and so is what stands in the sea: dark, drawn down towards the eye, its edge as soft as the water is rough
   if (stands > 0.0) skyR = mix(skyR, uStandCol, 0.9 * smoothstep(-0.03 - 0.8 * sd, 0.03 + 0.8 * sd, stands * length(R.xz) - R.y));
