@@ -37,7 +37,7 @@ try {
   check('close by it is drawn in full, in eight draw calls at most', await until('window.__game.combat.fortress.near === true') && await page.evaluate(() => window.__game.combat.fortress.meshes.filter(m => m.visible).length <= 8), String(await page.evaluate(() => window.__game.combat.fortress.meshes.filter(m => m.visible).length)));
   check('its six engines burn with the shared plume', await until('window.__game.combat.plume?.mesh.count >= 6'), String(await page.evaluate(() => window.__game.combat.plume?.mesh.count)));
   await picture('fortress-near');
-  check('the friend alongside gets its close-up shape', await until('window.__game.combat.friendMids.kinds.tb12?.mesh?.count === 1'));
+  check('the friend alongside gets its close-up shape', await until('Object.values(window.__game.combat.friendMids.kinds).some(k => k?.mesh?.count === 1)'));
   await page.evaluate(() => { const c = window.__game.combat; for (const i of [2, 3, 6, 7, 9, 10, 11, 0, 8]) if (c.fortress.slots[i].alive) c._hitEnemy(c.fortress.slots[i], 9999); });
   check('enough shot away: the core opens', await until('window.__game.combat.fortress.phase === "open" && window.__game.combat.fortress.open > 0.7'));
   await picture('fortress-open');

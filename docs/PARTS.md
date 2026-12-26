@@ -379,6 +379,19 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 16 (Dec 25, late evening)
+
+- **The Slipjib (`sj50`) and the Halyard (`bx27`) are new designs** (the owner did not like the slanted wing and the box wing): `src/aircraft/sj50-body.js`, `bx27-body.js`.
+- **Hinge lines are paint** (`paint.gaps` in a shape, drawn by `src/jet-paint.js`); control surfaces close their own gap. Wings fold on the deck (`fold`: lb09, gw34). Each aircraft has marks of its own (`src/paint-marks.js`).
+- **Corner shade** on the player's aircraft from its own shape (`src/nooks.js`). Lamps throw pools on the skin (`src/skin-glow.js`).
+- **The hangar** is a real hall (`src/hangar-room*.js`; its light is baked: run `node tools/hangarbake.mjs` after changing the shape; `tools/hallview.mjs` draws it without a browser).
+- **Smoke and fire** come from one baked picture (`src/smoke-picture.js`, `art/smoke.webp`, `docs/FIRE.md`; `tools/firelab.mjs` draws without a browser).
+- **Enemies, ships and sites** wear `src/foe-paint.js` and `foe-worn.js`; two of the new aircraft fly for the other side in free flight. `tools/foereal.chrome.mjs`, `foeeye.mjs`.
+- **Towns** are planned streets (`src/town-*.js`); far lamps in `src/town-lamps.js`. **Land**: relief on all five large islands, rock with its own slopes (`art/rock.webp`), a close ring of tussocks and stones (`src/trees.js`).
+- **Sea**: what stands in it is mirrored and shades it (`src/sea-light.js`). **Sky**: clouds on the ridges (`src/sky-caps.js`), blue noise (`src/sky-grain.js`).
+- **Loading**: great enemies, parked aircraft and hideouts come once the title is up (`src/behind.js`); shaders are ordered ahead (`?noorder=1`: not). A new lamp must be in the scene from the start or every shader is built twice (`tools/lightcounttest.node.mjs`).
+- **Pictures in `art/`** are kept for good by phones: a changed one needs a new name, in `ART` (`src/shell.js`).
+
 ## Added in round 15 (Dec 25, evening)
 
 - **Ten more aircraft**, each won with a medal, never bought: `lb09 nf12 cd33 gw34 bx27 pa60 sj50 sv21 qm88 hd90` (`src/airframe-<id>.js`, `src/aircraft/<id>.js`, `src/aircraft/fit-<id>.js`; `docs/AIRCRAFT.md`, "The second ten"). Tools and shape tests take an id (`tools/ids.mjs`). An airframe may name its own proving course (`course`).
