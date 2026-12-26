@@ -328,7 +328,7 @@ export const GROUND_MAIN = /* glsl */`
         yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
         yellow += fore * band(shelter, 0.0, 0.12, w.x) * step(25.0, b.y);
         b = b7;
-        float thin7 = worn * (0.50 + 0.50 * smoothstep(0.36, 0.58, blades * 0.55 + patchy * 0.45)) * (1.0 - 0.55 * smoothstep(0.62, 0.72, grain));      // (yellow and red are painted once in ten years)
+        float thin7 = yellow <= 0.0 && apron <= 0.0 ? 0.0 : worn * (0.50 + 0.50 * smoothstep(0.36, 0.58, blades * 0.55 + patchy * 0.45)) * (1.0 - 0.55 * smoothstep(0.62, 0.72, grain));      // (yellow and red are painted once in ten years)
         if (uFine > 0.5 && apron > 0.5 && b.x > 14.0 && b.x < 144.0 && b.y > -118.0 && b.y < -86.0) {
           // the way each one rolls out of its stand and turns down the line: dark where tyres scrub round
           vec2 q3 = vec2(mod(b.x, 26.0), b.y + 102.0); float way4 = q3.y < 0.0 ? min(q3.x, 26.0 - q3.x) : min(abs(length(vec2(min(q3.x - 12.0, 0.0), q3.y)) - 12.0), q3.y < 1.0 ? 26.0 - q3.x : 99.0);
