@@ -1196,7 +1196,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       const x = wrap(t.x - c.x), y = -c.y, z = wrap(t.z - c.z), d = Math.hypot(x, y, z);
       // in the picture, give or take the 700 m the town (and 2,200 m its farms and the hamlet) reaches?
       const ahead = x * look3.x + y * look3.y + z * look3.z, seen = d < 24000 && (d < 2400 || ahead + 2200 > (d - 2200) / wide);
-      t.mesh.see(d, seen, game.started ? 1 : 4);
+      t.mesh.see(d, seen, game.started ? 1 : 4, world.qualityName === 'smooth');
     }
     for (const r of crags) {
       const x = wrap(r.isl.x - c.x), z = wrap(r.isl.z - c.z), d = Math.hypot(x, z), R = r.isl.radius;

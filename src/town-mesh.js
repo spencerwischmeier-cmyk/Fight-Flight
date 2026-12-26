@@ -44,10 +44,10 @@ export class TownMesh {
   }
   step() { const f = this.tasks.length ? this.tasks.shift() : this.dark.shift(); f?.(); return !!f; }
   // `d` metres off, `seen` in the picture; most: thousandths of a second for what is still to be made
-  see(d, seen, most) {
+  see(d, seen, most, smooth) {
     if (d < NEAR_SOON && !this.asked && this.ready) { this.asked = true; this._mesh(false); }
     if ((this.tasks.length || this.dark.length) && (d < 26000 || !this.ready)) { const t0 = performance.now(); while (this.step() && performance.now() - t0 < most); }
-    const near = d < FAR && this.nearReady; this.t.meshes[0].visible = seen && near; this.t.meshes[1].visible = seen && !near;
+    const near = d < (smooth ? 900 : FAR) && this.nearReady; this.t.meshes[0].visible = seen && near; this.t.meshes[1].visible = seen && !near;
   }
   finish(near = true) { for (;;) { while (this.step()); if (!near || this.asked) return; this.asked = true; this._mesh(false); } }
 }
