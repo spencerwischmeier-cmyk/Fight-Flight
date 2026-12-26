@@ -27,5 +27,5 @@ for (const isl of islands.filter(s => ['mountain', 'cliffs', 'gorge', 'north'].i
     heads: heads.filter(h => h[0] === isl.name && h[1]).map(h => ({ x: h[1].x - isl.x, z: h[1].z - isl.z })) });
 }
 writeFileSync(dir + 'list.json', JSON.stringify(list));
-const r = spawnSync('python3', [fileURLToPath(new URL('bakeland.py', import.meta.url)), dir, fileURLToPath(new URL('..', import.meta.url))], { stdio: 'inherit' });
+const r = spawnSync('python3', [fileURLToPath(new URL('bakeland.py', import.meta.url)), dir, fileURLToPath(new URL('..', import.meta.url))], { stdio: 'inherit', env: { ...process.env, NUMBA_CACHE_DIR: '/tmp/bakeland/cache' } });
 process.exit(r.status ?? 1);
