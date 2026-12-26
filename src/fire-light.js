@@ -23,10 +23,10 @@ vec3 fireOn(vec3 p, out vec3 way) {
     vec3 d = uFireAt[i].xyz - p; float l2 = dot(d, d) + uFireAt[i].w, k = uFireHue[i].r / l2;
     e += uFireHue[i] / l2; way += d * (k * inversesqrt(l2)); all += k;
   }
-  way /= all; return min(e, vec3(3.0, 1.8, 1.0));
+  way /= all; return min(e, vec3(3.6, 2.0, 1.1));
 }`;
 
-const SHOWN = 0.105 * 1.3 * 1.7;          // (from the sun's own units to the smoke's, as uSmokeSun has it; and more than the truth, or soot, which gives back a tenth, would not show it)
+const SHOWN = 0.105 * 1.3 * 2.1;          // (from the sun's own units to the smoke's, as uSmokeSun has it; and more than the truth, or soot, which gives back a tenth, would not show it)
 const NEAR = 24 * 24;          // (two fires this close are one)
 
 export class FireLight {

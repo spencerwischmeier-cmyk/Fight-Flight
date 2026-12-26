@@ -47,6 +47,8 @@ add('launchnight', 34, 'night', `if (n === 6) c._launch(at(3, -1.5, 2), f.forwar
 add('burnbacknight', 30, 'night', '', { boost: 1, boostIn: 1 }); add('burnsidenight', 30, 'night', '', { boost: 1, boostIn: 1, lookYaw: 70, lookPitch: 8 });
 add('overwreck', 60, 'night', mark(true) + ` f.pos.set(K.x, K.y + 34, K.z + 14);`, { lookYaw: 40, lookPitch: 14 });
 add('pullsea', 60, 'noon', 'f.pos.y = 300;', { pos: [25600, 300, 38400], y: 1, highG: true, g: 7, boost: 1, boostIn: 1 });
+// (the light a fire lays on sea and land, and a site's column, come up over the drawn frames: with one frame drawn there is none of either)
+for (const n of ['depotnight', 'depotdusk', 'shipnight', 'columnnoon', 'columndusk', 'columnfar', 'overwreck']) { S[n].skip -= 40; S[n].frames = 40; }
 const want = process.argv.slice(3);
 // (in the order they are asked for: a run that is cut off has the first of them)
 const named = want.length ? want.flatMap(w => Object.keys(S).filter(k => k === w || (w.endsWith('*') && k.startsWith(w.slice(0, -1))))) : Object.keys(S); console.log(JSON.stringify([...new Set(named)].map(k => S[k])));
