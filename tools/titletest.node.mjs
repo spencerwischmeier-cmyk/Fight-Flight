@@ -15,6 +15,12 @@ check('then the next mission of the campaign', firstFor({ sorties: 5, missions: 
 const all = camp(99);
 check('the campaign cleared: the daily sortie until it is won, then the next rival, then nothing', firstFor({ missions: { list: all, daily: day(false) } }).id === 'daily' && /pays 600/.test(say({ missions: { list: all, daily: day(false) } }))
   && firstFor({ missions: { list: all, daily: day(true), rivals: duels(1) } }).id === 'rival-1' && firstFor({ missions: { list: all, daily: day(true), rivals: duels(3) } }) === null && firstFor() === null, say({ missions: { list: all, daily: day(false) } }));
+// (round 15: a mission that wins him an aircraft says so)
+{
+  const brings = m => ({ 'clear-midnight-hold': 'Lantern', 'clear-nightwharf': 'Wolfsbane', campaign: 'Palisade', 'rival-all': 'Stormglass' })[m] ?? '';
+  const lines = MISSIONS.map((m, i) => firstFor({ sorties: 1, missions: { list: camp(i) }, brings }).small);
+  check('a mission that wins an aircraft says which, and still fits', lines.filter(l => /wins the /.test(l)).length === 2 && lines.every(l => l.length <= 40) && /wins the Lantern/.test(lines[MISSIONS.findIndex(m => m.id === 'midnight-hold')]), lines.filter(l => /wins/.test(l)).join(' | '));
+}
 check('every line fits the button', MISSIONS.every((m, i) => { const f = firstFor({ sorties: 1, missions: { list: camp(i) } }); return f.words.length <= 26 && f.small.length <= 40; }));
 const left = { id: 'gun', name: 'Gun', n: 6, of: 11 };
 check('flight school left half-way: go on with it, until a mission is cleared', say({ flown: true, sorties: 2, school: 'begun', left, missions: { list: camp(0) } }) === 'Go on with flight school | Lesson 6 of 11 · Gun'
