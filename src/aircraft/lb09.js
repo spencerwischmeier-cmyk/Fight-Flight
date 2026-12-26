@@ -7,7 +7,7 @@ import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { plate, scoop, vents } from './vents.js';
-import { cover, dome, foldJoint, gunPort, hanger, pegs } from './lb09-parts.js';
+import { cover, dome, foldJoint, gunPort, hanger, noseCap, pegs } from './lb09-parts.js';
 
 const { DEG, lerp, clamp } = K;
 
@@ -43,7 +43,7 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => {
 }, [2.4, 0.66]);
 const { topY, bottomY } = BODY;
 
-const HEAD = [0, 0.80, -1.72], EYE = [0, 0.785, -2.02], BOW_Z = -2.32;
+const HEAD = [0, 0.80, -1.72], EYE = [0, 0.785, -2.02], BOW_Z = -2.31;
 const CAN = K.hood({ topY, z0: -3.2, z1: 0.35, crown: [-1.58, 1.04], wide: [-1.95, 0.43], end: [-0.93, 0.93, 0.35], lean: 17, bend: 0.8, blunt: 0.8, tail: 0.24 });
 
 // ---- the wing: it droops 8 degrees; the inner two thirds carry the flap and the droop, the outer third folds and carries the aileron
@@ -120,7 +120,7 @@ export function* steps({ far = false } = {}) {
     // two rails a side, close in, their pylons short
     for (const x of RAILS) { const z = 0.52 * (LE(x) + TE(x)); skin.push(...hanger({ x: s * x, z0: z - 0.78, z1: z + 0.72, y: railY(x), low: zz => wingLow(zz, x) })); }
     for (const x of [1.55, 2.02]) skin.push(K.fairing({ x: s * x, z0: TE(x) - 1.0, z1: TE(x) - 0.47, rx: 0.035, ry: 0.045, skinY: wingLow, up: -1, uv: F.uvBottom, n: 6, rows: 6 }));      // the flap's two jacks
-    lights.push(F.bodyStrip(BODY, s, -3.42, -3.12, 0.8, 0.875));
+    lights.push(F.bodyStrip(BODY, s, -3.4, -3.1, 0.825, 0.875));
   }
 
   // the upright fin
@@ -156,7 +156,7 @@ export function* steps({ far = false } = {}) {
     }
     const gun = gunPort({ at: GUN });
     dark.push(...K.probes(BODY, [-3.72]), ...[1, -1].flatMap(s => vents({ x0: s * 0.44, x1: s * 0.6, z: 1.42, n: 5, gap: 0.062, deep: 0.021, rake: 0.07, skinY: topY })),
-      dome({ z: 1.36, r: 0.075, skinY: topY }), K.blade(0, bottomY(-2.0, 0), -2.0, -1), ...gun.dark); skin.push(...gun.skin);
+      K.blade(0, bottomY(-1.25, 0), -1.25, -1), ...gun.dark); skin.push(...gun.skin, dome({ z: 1.36, r: 0.07, skinY: topY, uv: up }), noseCap({ z: NOSE_Z, body: BODY, uv: up }));
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }
   yield;

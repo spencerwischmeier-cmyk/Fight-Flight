@@ -7,7 +7,7 @@ import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 
 const { lerp, DARK_UV } = K;
-const STEEL = [0.855, 0.975];          // (a flat patch of the paint sheet: bare metal)
+const STEEL = [0.605, 0.975];          // (a flat patch of the paint sheet: bare steel)
 
 // a short round bar from p to q with flat ends, in bare metal or in the skin's paint
 function bar(p, q, r, n = 8, uv = null) {
@@ -67,13 +67,18 @@ export function hanger({ x, z0, z1, y, low }) {
   return [side(1), side(-1), ...K.launcher({ x, y, w: 0.045, h: 0.052, z0, z1, uv: F.uvBottom })];
 }
 // A small smooth dome (a satellite aerial)
-export function dome({ z, r, skinY }) {
+export function dome({ z, r, skinY, uv }) {
   const ring = (q, h) => Array.from({ length: 15 }, (_, i) => { const a = Math.PI * 2 * i / 14, px = Math.cos(a) * q, pz = z + Math.sin(a) * q * 1.25; return [px, skinY(pz, px) + h, pz]; });
-  return K.surface([ring(r, -0.004), ring(r * 0.94, 0.012), ring(r * 0.6, 0.021), ring(0.003, 0.024)], DARK_UV, [0, 1, 0]);
+  return K.surface([ring(r, -0.004), ring(r * 0.94, 0.012), ring(r * 0.6, 0.021), ring(0.003, 0.024)], uv, [0, 1, 0]);
 }
 // The gun in the body's sharp edge: a slim blister along it, open in front, with the barrel's end standing in the mouth. { skin, dark }
 export function gunPort({ at: [x, y, z] }) {
   const pod = K.pod({ x, y, rx: 0.062, ry: 0.052, n: 12, stations: [[z, 0.66], [z + 0.03, 0.8], [z + 0.12, 0.96], [z + 0.3, 1], [z + 0.62, 0.62], [z + 0.86, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom });
   const ring = (r, zz) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * 2 * i / 12; return [x + Math.cos(a) * r * 1.19, y + Math.sin(a) * r, zz]; });
   return { skin: [pod], dark: [K.surface([ring(0.0345, z - 0.001), ring(0.028, z + 0.004), ring(0.002, z + 0.03)], DARK_UV, [0, 0, -1]), F.barrel(x, y, z - 0.035, z + 0.05, 0.0165, 10)] };
+}
+// The very tip of the nose: the body's sections begin as a small ring there, and this closes it, rounded.
+export function noseCap({ z, body, uv }) {
+  const f = body.fus(z), ring = (k, zz) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * 2 * i / 12, x = Math.cos(a) * f.w * 1.02; return [x * k, f.yc + ((Math.sin(a) > 0 ? body.topY(z, x / 1.02) : body.bottomY(z, x / 1.02)) - f.yc) * k * 1.04, zz]; });
+  return K.surface([ring(1, z + 0.004), ring(0.8, z - 0.006), ring(0.45, z - 0.011), ring(0.05, z - 0.013)], uv, [0, 0, -1]);
 }
