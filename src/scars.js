@@ -109,7 +109,7 @@ export class Scars {
     // (by day a column over the sea throws its shadow on it: from the foot to where the shadow of its upper part falls. As they stood a frame ago; on land the ground is too rough for a flat patch)
     const D = this.sun.value, B = this.bodies, dark = 0.6 * clamp((this.day.value - 0.7) * 5, 0, 1) * clamp((D.y - 0.2) * 5, 0, 1);
     if (dark > 0.02) for (let i = 0; i < B.count; i++) {
-      const v = B.rows[i].v; if (v[16] > 2 || v[7] < 100 || v[4] > v[5]) continue;
+      const v = B.rows[i].v; if (v[7] < 100 || v[4] > v[5] || (v[16] > 2 && (v[16] > 60 || (this.C.ground?.(v[0], v[2]) ?? 0) > 0))) continue;          // (a ship's fire burns on its deck: over the sea all the same)
       const u = Math.min(0.85, v[4] / v[6]), t = u * v[6], b = t * (0.55 + 1.05 * u), h = v[7] * (1 - Math.pow(1 - u, 1.55)), lx = (v[12] * b - D.x / D.y * h) / 2, lz = (v[13] * b - D.z / D.y * h) / 2;
       A[n * 4] = v[0] + lx; A[n * 4 + 1] = 1; A[n * 4 + 2] = v[2] + lz; A[n * 4 + 3] = (v[8] + v[9] * Math.pow(u, 0.72)) * 1.15;
       H[n * 4] = 5; H[n * 4 + 1] = dark * v[14]; H[n * 4 + 2] = fract(now * 0.004); H[n * 4 + 3] = v[3]; U[n * 2] = lx; U[n * 2 + 1] = lz; n++;
