@@ -203,7 +203,7 @@ void main() {
     vec2 at = mix(q0, q1, f) + vec2(-d.y, d.x) * 2.2;
     to = vec3(at.x, mix(aMove.x, aMove.y, f) + 1.2 - cameraPosition.y, at.y);
     float dist = length(to); if (dist > 9000.0) return;
-    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(1.6 + 1.6 * max(toward, 0.0), 1.5 * px);
+    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(0.6 + 0.7 * max(toward, 0.0), 1.5 * px);
     vec3 fw = to / dist, r = normalize(vec3(-fw.z, 0.0, fw.x)), u = cross(r, fw);
     to += (r * position.x + u * position.y) * size;
     solid = 0.0; a = 1.0;

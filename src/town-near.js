@@ -230,7 +230,7 @@ function boatThere(T, q, k, far) {
 
 // ---- everything, as a list of pieces of work. `quay` (town.js) builds the piers, cranes and tanks with the plain builder
 export function townJobs(B, T, t, ground, quay, far = false) {
-  const jobs = [], y = t.height + 0.4, wet = (u, v) => ground(u, v) <= 0;
+  const jobs = [], f = frameOf(t), y = t.height + 0.4, wet = (u, v) => ground(u, v) <= 0;
   jobs.push(() => { quay(B, t, far); T.pad(); }, () => { waterfront(T, t, y, far); }, () => stacks(T, t, y, far));
   if (!far) jobs.push(() => clutter(T, t, y));
   for (let k = 0; k < 400; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) oneHouse(T, h, far); });
@@ -247,6 +247,16 @@ export function townJobs(B, T, t, ground, quay, far = false) {
     for (let k = 0; k < 160; k += 40) jobs.push(() => { for (const q of t.plan.trees.slice(k, k + 40)) tree(T, q, ground(q[0], q[1])); });
     jobs.push(() => { for (const [u, v, h] of lampsAt(t)) T.at(u, v, Math.max(ground(u, v), v < 22 ? y : 3)).box(0, 0, -0.4, h, 0.13, 0.13, STEEL, 1, 0, null).box(0, 0.3, h, h + 0.14, 0.24, 0.8, STEEL, 1); });
   }
+  jobs.push(() => {                                         // the hamlet, and its jetty with the boats
+    for (const h of t.plan.hamlet) oneHouse(T, h, false);
+    if (!t.hamlet) return;
+    const [x0, z0, x1, z1] = t.hamlet.jetty, uv = (x, z) => [(x - t.x) * f.ax + (z - t.z) * f.az, (z - t.z) * f.ax - (x - t.x) * f.az], a = uv(x0, z0), b = uv(x1, z1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L, PLANK = [0.21, 0.175, 0.13];
+    const put = (d, off, y = 0, turn = 0) => { const ct = Math.cos(turn), st = Math.sin(turn); return T.at(a[0] + c * d - s * off, a[1] + s * d + c * off, y, c * ct - s * st, s * ct + c * st); };
+    put(L / 2, 0).box(0, 0, 1.9, 2.25, L, 3.0, PLANK, 9.2); put(L - 3, 0).box(0, 0, 1.9, 2.25, 6, 9, PLANK, 9.5);
+    for (let d = 6; d <= L; d += far ? 14 : 7) for (const e of [-1.3, 1.3]) put(d, e).box(0, 0, -4, d > L - 8 ? 3.1 : 2.2, 0.3, 0.3, TIMBER, 1, 0, null);
+    for (const [d, off, turn, seed, k] of [[L - 12, 3.4, 0.05, 0.3, 1], [L - 25, -3.3, 3.1, 0.7, 2], [L + 14, 16, 1.1, 0.5, 5], [L + 4, -24, 1.4, 0.15, 3], [L - 17, 21, 0.9, 0.85, 0]]) { put(d, off, 0, turn); const l = 6.5 + 3 * seed; boat(T, l, l * 0.34, 1.0, 0.7, HULLS[k], seed, undefined, far); if (seed > 0.25) cabin(T, l * 0.12, 0.7, l * 0.24, l * 0.22, 1.7, seed, far); }
+    for (const [d, off, k] of [[-13, -8, 0], [-14, -16, 1], [-12, 9, 2]]) { const u = a[0] + c * d - s * off, v = a[1] + s * d + c * off, g = ground(u, v); if (g > 1) T.at(u, v, g + 0.3, c, s).hall({ w: 7.5, d: 5.4, eaves: 2.6, rise: 2.2, wall: [[0.27, 0.075, 0.045], [0.12, 0.10, 0.085], [0.40, 0.25, 0.07]][k], kind: 3, tone: [0.22, 0.15, 0.12], roof: 3, seed: 0.2 + 0.3 * k, windows: 9, ends: 9 }); }
+  });
   jobs.push(() => { for (const q of t.plan.farms) {
     T.at(q.u, q.v, q.g, q.c, q.s).hall({ w: 13.5, d: 7.4, eaves: 5.2, rise: 3.6, wall: q.stone ? [0.30, 0.285, 0.26] : q.wall, kind: q.stone ? 1 : 0, tone: q.seed < 0.6 ? SLATE : [0.30, 0.13, 0.08], roof: q.seed < 0.6 ? 0 : 1, seed: q.seed, front: 20 });
     T.hall({ w: 9, d: 21, eaves: 4.6, rise: 3.8, wall: q.seed < 0.5 ? [0.26, 0.075, 0.045] : [0.29, 0.275, 0.25], kind: q.seed < 0.5 ? 3 : 1, tone: [0.24, 0.15, 0.12], roof: 3, seed: q.seed, gable: true, windows: q.seed < 0.5 ? 9 : 3, ends: q.seed < 0.5 ? 9 : 3, x: 19, z: 8 });

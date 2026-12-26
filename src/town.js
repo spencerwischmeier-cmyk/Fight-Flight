@@ -14,7 +14,8 @@
 // roads out of it: found once by a search over the islands' heights and written down here (the islands never change).
 export const TOWNS = [
   { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-205, -95, 120], tanks: 5,
-    roads: [[[34260, 30400], [34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]] },
+    roads: [[[34260, 30400], [34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
+    lanes: [[[35550, 31460], [35566, 31540]]], hamlet: { road: [35372, 31460, 35712, 31460], jetty: [35566, 31536, 35574, 31618] } },      // (a lane is a road without traffic; the hamlet lies along the road to the airfield)
   { island: 'Stonewake', name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-120, 90], tanks: 3,
     roads: [[[23560, 12790], [23625, 12713], [24080, 13010]], [[23560, 12790], [23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
 ];
@@ -27,7 +28,7 @@ export const frameOf = t => ({ ax: Math.sin(t.inland), az: -Math.cos(t.inland) }
 export const spotOf = (t, u, v) => { const f = frameOf(t); return { x: t.x + f.ax * u - f.az * v, z: t.z + f.az * u + f.ax * v }; };
 export function roadSegments(t) {                                            // [x0, z0, x1, z1] in world metres
   const out = [];
-  for (const r of t.roads) for (let i = 1; i < r.length; i++) out.push([...r[i - 1], ...r[i]]);
+  for (const r of [...t.roads, ...(t.lanes ?? [])]) for (let i = 1; i < r.length; i++) out.push([...r[i - 1], ...r[i]]);
   return out;
 }
 

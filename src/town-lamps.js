@@ -40,7 +40,7 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
     vClose = 0.0;
   } else {
     gl_PointSize = clamp(aLamp.x * scale, 1.0, uVeilRes.y / 7.0);
-    vCol = aCol * uLamps * 0.0105 * smoothstep(2500.0, 7000.0, dist) * exp(-uHazeB * dist * thick * 0.8) * (1.0 - smoothstep(27000.0, 31500.0, dist));
+    vCol = aCol * uLamps * 0.017 * smoothstep(2500.0, 7000.0, dist) * exp(-uHazeB * dist * thick * 0.8) * (1.0 - smoothstep(27000.0, 31500.0, dist));
     vClose = 0.0;
   }
 `;
@@ -75,6 +75,7 @@ export function townLamps(t, ground) {
   for (const u of t.cranes) put(u, F + 10, y + 37.5, RED, 3, 2.2, u * 0.013);
   for (const u of [-150, 40]) for (const v of [-143, -95, -48]) put(u + 6.5, F + v, y + 4, WARM, 2.2);
   put(QUAY.half - 60, F - 290, 14.5, GREEN, 4.5, 3, 0.2); put(-QUAY.half + 4, F, y + 7, RED, 4, 3, 0.7);      // the harbour mouth
+  if (t.hamlet) { const [x0, z0, x1, z1] = t.hamlet.jetty, [a, b, c, d] = t.hamlet.road; for (const [x, z, h] of [[x1, z1, 6], [x0, z0, 9], [a + (c - a) * 0.2, b + (d - b) * 0.2 + 5, 6], [a + (c - a) * 0.52, b + (d - b) * 0.52 - 5, 6], [a + (c - a) * 0.86, b + (d - b) * 0.86 + 5, 6]]) out.push([x, Math.max(ground.world(x, z), 0) + h, z, 1, 0.66, 0.32, 1.9, 0, 0]); }
   // along the first of the road out, one every hundred metres or so, and some of them dead
   const road = t.roads[0]; let left = 230, n = 0;
   for (let i = 1; i < road.length && i < 6; i++) {

@@ -1194,8 +1194,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     camera.getWorldDirection(look3);
     for (const t of towns) {
       const x = wrap(t.x - c.x), y = -c.y, z = wrap(t.z - c.z), d = Math.hypot(x, y, z);
-      // in the picture, give or take the 700 m the town (and 1,300 m its farms) reaches?
-      const ahead = x * look3.x + y * look3.y + z * look3.z, seen = d < 24000 && (d < 1500 || ahead + 1300 > (d - 1300) / wide);
+      // in the picture, give or take the 700 m the town (and 2,200 m its farms and the hamlet) reaches?
+      const ahead = x * look3.x + y * look3.y + z * look3.z, seen = d < 24000 && (d < 2400 || ahead + 2200 > (d - 2200) / wide);
       t.mesh.see(d, seen, game.started ? 1 : 4);
     }
     for (const r of crags) {

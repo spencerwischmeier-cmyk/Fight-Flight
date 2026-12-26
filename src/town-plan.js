@@ -137,7 +137,17 @@ export function* planSteps(t, ground) {
   // trees between the houses wherever there is room behind them, thicker toward the hill
   for (let k = 0; k < 420 && P.trees.length < 120; k++) { const u = -285 + rnd() * 560, v = 55 + Math.sqrt(rnd()) * 235, g = ground(u, v); if (g > 4 && free(u, v, 4, 4, 1, 0) && steep(u, v, 5) < 5) { P.trees.push([u, v, 3.5 + rnd() * 4.5, rnd()]); take(u, v, 3.4, 3.4, 1, 0); } }
   // farms out in the fields: a house, a barn, a wall round the yard, a tree against the wind
-  P.farms = [];
+  P.farms = []; P.hamlet = [];
+  if (t.hamlet) {                                          // a dozen houses along the road out, and their jetty
+    const f = frameOf(t), [x0, z0, x1, z1] = t.hamlet.road, L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L, uv = (x, z) => [(x - t.x) * f.ax + (z - t.z) * f.az, (z - t.z) * f.ax - (x - t.x) * f.az];
+    for (const side of [1, -1]) for (let d = 4 + rnd() * 14; d < L - 8;) {
+      const w = 8.5 + rnd() * 4, deep = 6.6 + rnd() * 1.6, back = 9.5 + rnd() * 7, a = Math.atan2(dz, dx) + (rnd() - 0.5) * 0.5 + (side < 0 ? Math.PI : 0), x = x0 + dx * (d + w / 2) - dz * side * back, z = z0 + dz * (d + w / 2) + dx * side * back, [u, v] = uv(x, z), ca = Math.cos(a), sa = Math.sin(a), c = ca * f.ax + sa * f.az, s = sa * f.ax - ca * f.az;
+      d += w + (rnd() < 0.3 ? 0.4 : 7 + rnd() * 26); const g = [[-5, -4], [5, -4], [5, 4], [-5, 4], [0, 0]].map(([p, q]) => ground(u + p, v + q));
+      if (Math.min(...g) < 3 || Math.max(...g) - Math.min(...g) > 4 || side > 0 && Math.abs(x - t.hamlet.jetty[0] + 12) < 15) continue;
+      const stone = rnd() < 0.4; P.hamlet.push({ u, v, c, s, g: Math.min(...g) + 0.4, w, d: deep, eaves: rnd() < 0.6 ? 3.4 : 5.6, pitch: 0.75 + rnd() * 0.3, wall: stone ? pick(STONE) : pick(WALLS.slice(0, 6)), kind: stone ? 1 : 0, roof: rnd() < 0.7 ? 0 : 1, tone: rnd() < 0.7 ? pick(ROOFS[0]) : pick(ROOFS[1]), seed: 0.02 + rnd() * 0.96, floors: 1, gable: false, shop: false, dormers: rnd() < 0.5 ? 2 : 0, chimneys: 1 + Math.floor(rnd() * 1.6), alone: true });
+      const yard = rnd() * 6.28; P.trees.push([u + 9 * Math.cos(yard), v + 9 * Math.sin(yard), 4 + rnd() * 4, rnd()]);
+    }
+  }
   for (let k = 0; k < 13; k++) { const a = -1.25 + 2.5 * k / 12, R = 470 + rnd() * 640, u = Math.sin(a) * R, v = 150 + Math.cos(a) * R * 0.8, g = ground(u, v), th = rnd() * 6.28; if (g < 7 || g > 190) continue; P.farms.push({ u, v, g, c: Math.cos(th), s: Math.sin(th), seed: 0.02 + rnd() * 0.96, wall: pick(WALLS), stone: rnd() < 0.4 }); }
   t.plan = P;
 }
