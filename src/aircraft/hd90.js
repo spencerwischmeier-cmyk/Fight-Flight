@@ -78,7 +78,7 @@ const FIN = { x: 1.62, z0: 5.05, z1: 8.45, tz0: 7.05, tz1: 8.62, high: 1.3, lean
 
 // ---- the cockpit
 const HEAD_Z = -4.25;
-const CAN = flatScreen(K.hood({ topY, z0: -6.15, z1: -0.9, crown: [-4.15, 0.79], wide: [-4.45, 0.45], end: [-3.1, 0.72, 0.38], lean: 34, bend: 0.95, blunt: 0.8, tail: 0.4 }), { bowZ: -4.92, zF: -5.8, low: 0.09, high: 0.36, split: true });
+const CAN = flatScreen(K.hood({ topY, z0: -6.15, z1: -0.9, crown: [-4.15, 0.79], wide: [-4.45, 0.45], end: [-3.1, 0.655, 0.37], lean: 34, bend: 0.95, blunt: 0.8, tail: 0.4 }), { bowZ: -4.92, zF: -5.8, low: 0.09, high: 0.36, split: true });
 const HEAD = [0, topY(HEAD_Z, 0) + 0.17, HEAD_Z];
 
 const RINGS = [-9.9, -9.84, -9.7, -9.45, -9.1, -8.7, -8.2, -7.7, -7.2, -6.7, -6.2, -5.7, -5.2, -4.7, -4.2, -3.6, -3, -2.4, -1.8, -1.2, -0.6, 0, 0.65, 1.3, 1.95, 2.6, 3.3, 4, 4.7, 5.4, 6, 6.6, 7.2];
