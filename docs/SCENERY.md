@@ -290,6 +290,7 @@ the mesh faces, and the seam between two is torn by noise: one look a size; rock
 **Dusk**: the last red of the sun turned stone to brick, so with a low sun `sunE` is drawn 40 to 65% toward a warm grey of the same brightness (land, towns, rocks, trees; not sea or aircraft). Shaded land is given back light at noon too (`eased`).
 
 `art/soil.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
+(Round 17: the same number of looks, about 8% more sums low down; `uEase`, from the governor, spares a look and a half and some 150 sums at its second step. No picture was added to the shader: an iPhone allows 16 and Harrow's ground reads 15.)
 **What it costs** (`tools/pixelcost.mjs`): what changes slowly is asked for at the corners of the mesh (`vSlow`: two broad waves of noise; `vAir`, `vSkyA/B/C`: the sky's table), roads only inside the square they lie in. Low over Harrow 7.2 looks a point of the picture (10.9 after round 15, 7.4 before it), from the airfield 10.4 (13.5, 11.8).
 A wood throws a shadow on the open ground beside it (`beside`) and its crowns glow against the sun (`crownLight`). With a low sun shaded land everywhere gets up to 1.55 times the sky's light (`eased`).
 
@@ -304,7 +305,7 @@ green fields (the same sums as the land's shader has for its fields: change both
 
 **Why rock and grass looked combed into fur, and what cured it (round 17).** Four things, each enough to bring it back: the noise was asked aslant with as much of the height as of the ground (`q`: on a slope of
 45 degrees one undid the other); a face was laid along one of two lines, asked of the picture of the slopes and not of the mesh (drawn out to four times its length where they disagreed); a pixel seen along the ground is long
-and thin and was asked with one size for both ways (now `textureGrad` with `goX`, `goY` and four-fold filtering); and the last pass's edge smoother (`smoothEdges` in shaders.js) drew every grain out along its own direction. `laid`: small patterns lie on the slope, not above it.
+and thin and was asked with one size for both ways (now `textureGrad` with `goX`, `goY` and four-fold filtering); and the last pass's edge smoother (`smoothEdges` in shaders.js) drew every grain out along its own direction. `laid`: small patterns lie on the slope, not above it. Where a seam between two ways of laying the rock runs through four neighbouring points they must ask with one shape (`seam`), or black specks string along it.
 
 **One light (round 17).** `CLOUD_SUN` in land-worn.js is how much sun comes past the clouds: one look, the sea's own sum, for land, trees and everything built (`vShade.z`). `DAY_SHADE` greys the shade by day and adds the light of the sunlit ground before a slope. Trees on
 a slope turned from the sun are darker (`turned`), and their greens have the blue of the photograph (`LEAF`). Hills' shadows: `shadeIsland` also gives `edge`, by how much the sun clears the hills; the shader draws the edge where that is nought, moved by the lie of the ground (`hillSun`).
