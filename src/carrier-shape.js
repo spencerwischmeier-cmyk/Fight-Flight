@@ -31,10 +31,17 @@ const at = (R, z, i) => { let k = 0; while (k < R.length - 2 && z > R[k + 1][0])
 export const portAt = z => at(EDGE, z, 1), starAt = z => at(EDGE, z, 2);
 const beamAt = z => (z < -141 ? 0.5 : at(HULL, z, 1));
 
+// Her side under the deck's edge, from there down to the hull: [how far out, how high], both sides alike. Where the deck reaches far out over the
+// water the gallery's wall hangs down from its edge, and from the foot of that a hollow curve runs in under it; at the bow it is all one flare.
+export function section(e, b, foot, z, n) {
+  const over = Math.max(0, e - b), far = Math.min(1, Math.max(0, (over - 5) / 9)) * Math.min(1, Math.max(0, (z + 118) / 30)), wall = 0.25 + 2.9 * far, x1 = e - 0.1 * wall, y0 = DECK.y - 1.9, y1 = y0 - wall, cx = b + (0.30 - 0.20 * far) * (x1 - b), cy = y1 - (0.42 - 0.14 * far) * (y1 - foot), out = [[e, y0], [x1, y1]];
+  for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; out.push([u * u * x1 + 2 * u * t * cx + t * t * b, u * u * y1 + 2 * u * t * cy + t * t * foot]); } return out;
+}
+const footAt = z => at(EDGE, z, 3);
 // How high the deck is under a point of the ship's own space, or null past its edge
 export function deckAt(x, z) { return z < -150 || z > 150 || x < portAt(z) || x > starAt(z) ? null : DECK.y; }
 
-const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], FLARE = [0.4, 0.425, 0.44], LEAD = [0.105, 0.112, 0.12], TAR = [0.098, 0.102, 0.106], WHITE = [0.62, 0.62, 0.58], YELLOW = [0.62, 0.42, 0.04];
+const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], FLARE = [0.27, 0.292, 0.305], LEAD = [0.105, 0.112, 0.12], TAR = [0.098, 0.102, 0.106], WHITE = [0.62, 0.62, 0.58], YELLOW = [0.62, 0.42, 0.04];
 // The island, from the deck up: [x, foot, z, width, height, length, paint, how much narrower the top is]. Drawn and solid alike.
 const BLOCKS = [
   [26.7, 19, 27, 10, 6.6, 46, GREY, 0.97], [26.7, 25.6, 21.5, 9, 5, 31, PALE, 0.97], [26.2, 30.6, 15, 9.4, 1, 17, LEAD, 1.03], [26.2, 31.6, 15, 9, 4.2, 16, PALE, 1.08], [26.7, 35.8, 17, 7, 4.6, 11, GREY, 0.92], [26.7, 40.4, 15.6, 4.2, 3.2, 6, PALE, 0.9],
@@ -60,7 +67,8 @@ export function solid(x, y, z, pad = 0) {
   const p = portAt(z), s = starAt(z), b = beamAt(z);
   if (y > 17) return x > p - pad && x < s + pad;
   if (y < 9) return Math.abs(x) < b + pad || (Math.abs(y - LIFT.y) < 1 + pad && x > 0 && x < LIFT.x1 + pad && z > LIFT.z0 - pad && z < LIFT.z1 + pad);
-  const t = (y - 9) / 8; return x > -b + (p + b) * t - pad && x < b + (s - b) * t + pad;
+  const foot = footAt(z), out = e => { const S = section(e, b, foot, z, 4); for (let i = 1; i < S.length; i++) if (y >= S[i][1]) { const [xa, ya] = S[i - 1], [xb, yb] = S[i]; return xb + (xa - xb) * Math.min(1, (y - yb) / (ya - yb)); } return b; };
+  return x > -out(-p) - pad && x < out(s) + pad;
 }
 
 // ---------------------------------------------------------------- building it
@@ -85,12 +93,24 @@ export function* carrierSteps(far = false) {
       const [za, pa, sa] = S[i], [zb, pb, sb] = S[i + 1], [ha, ya] = foot(i), [hb, yb] = foot(i + 1), E = Y - 1.9;
       P.quad([pb, Y, zb], [sb, Y, zb], [sa, Y, za], [pa, Y, za], TAR);
       P.quad([sa, Y, za], [sb, Y, zb], [sb, E, zb], [sa, E, za], LEAD); P.quad([pa, E, za], [pb, E, zb], [pb, Y, zb], [pa, Y, za], LEAD);
-      P.quad([sa, E, za], [sb, E, zb], [hb, yb, zb], [ha, ya, za], FLARE); P.quad([-ha, ya, za], [-hb, yb, zb], [pb, E, zb], [pa, E, za], FLARE);          // (it faces the water, and gets little light: paler paint, or it is a black band)
     }
-    const [zf, pf, sf] = S[0], [zr, pr, sr] = S[S.length - 1], [hf, yf] = foot(0), [hr, yr] = foot(S.length - 1);
-    P.quad([pf, Y, zf], [sf, Y, zf], [sf, Y - 1.9, zf], [pf, Y - 1.9, zf], LEAD); P.quad([pf, Y - 1.9, zf], [sf, Y - 1.9, zf], [hf, yf, zf], [-hf, yf, zf], GREY);
-    P.quad([sr, Y, zr], [pr, Y, zr], [pr, Y - 1.9, zr], [sr, Y - 1.9, zr], LEAD); P.quad([sr, Y - 1.9, zr], [pr, Y - 1.9, zr], [-hr, yr, zr], [hr, yr, zr], GREY);
-    P.quad([0.5, 13, -150], [-0.5, 13, -150], [-0.7, 1, -141], [0.7, 1, -141], GREY); for (const s of [1, -1]) P.quad(...(s > 0 ? [[0.5, 13, -150], [0.7, -4, -140.5], [4, 9, -132], [3, 9.2, -140]] : [[-3, 9.2, -140], [-4, 9, -132], [-0.7, -4, -140.5], [-0.5, 13, -150]]), GREY);
+    // the side under the edge: the gallery's wall, then the hollow under it, each a skin of its own so that the knuckle between them stays sharp
+    const rows = []; for (let i = 0; i < S.length - 1; i++) { const n = far ? 1 : Math.max(1, Math.round((S[i + 1][0] - S[i][0]) / 9)); for (let k = 0; k < n; k++) rows.push(S[i][0] + (S[i + 1][0] - S[i][0]) * k / n); } rows.push(S[S.length - 1][0]);
+    for (const q of [1, -1]) {
+      const W = new Piece(), H = new Piece(), n = far ? 1 : 4;
+      rows.forEach((z, r) => {
+        const e = q * at(EDGE, z, q > 0 ? 2 : 1), sec = section(e, beamAt(z) + 0.15, footAt(z), z, n), put = (T, x, y, c) => { T.p.push(q * x, y, z); T.c.push(...c); return T.p.length / 3 - 1; };
+        const o = H.p.length / 3; put(W, ...sec[0], PALE); put(W, ...sec[1], PALE); for (let k = 1; k < sec.length; k++) put(H, ...sec[k], FLARE);
+        if (r) { const w = r * 2, m = sec.length - 1, f4 = (T, a, b, c, d) => (q > 0 ? T.i.push(a, b, c, a, c, d) : T.i.push(a, c, b, a, d, c)); f4(W, w - 2, w, w + 1, w - 1); for (let k = 0; k < m - 1; k++) f4(H, o - m + k, o + k, o + k + 1, o - m + k + 1); }
+      });
+      put(W); put(H);
+    }
+    const [zf, pf, sf] = S[0], [zr, pr, sr] = S[S.length - 1], ends = (z, q) => { const [a, b] = [1, 2].map(i => section(Math.abs(at(EDGE, z, i)), beamAt(z) + 0.15, footAt(z), z, far ? 1 : 4)); for (let k = 1; k < a.length; k++) { const [u, v] = [b[k - 1], b[k]], [m, w] = [a[k - 1], a[k]]; q > 0 ? P.quad([u[0], u[1], z], [-m[0], m[1], z], [-w[0], w[1], z], [v[0], v[1], z], GREY) : P.quad([-m[0], m[1], z], [u[0], u[1], z], [v[0], v[1], z], [-w[0], w[1], z], GREY); } };
+    P.quad([pf, Y, zf], [sf, Y, zf], [sf, Y - 1.9, zf], [pf, Y - 1.9, zf], LEAD); ends(zf, -1);
+    P.quad([sr, Y, zr], [pr, Y, zr], [pr, Y - 1.9, zr], [sr, Y - 1.9, zr], LEAD); ends(zr, 1);
+    // the stem: from the foot of the flare in to one sharp edge that runs down and aft into the water
+    const cut = (far ? [-150, -141, -132] : [-150, -148, -146.5, -143, -141, -137, -132]).map(z => [[beamAt(z) + 0.15, footAt(z), z], z < -141 ? [0.22, 13 - 12 * (z + 150) / 9, z] : [beamAt(z) * 0.85, z < -140 ? 1 : -4, z]]);
+    for (let i = 1; i < cut.length; i++) { const [a, b] = cut[i - 1], [c, d] = cut[i], m = p => [-p[0], p[1], p[2]]; P.quad(a, c, d, b, GREY); P.quad(m(b), m(d), m(c), m(a), GREY); if (a[2] < -141) P.quad(m(b), b, d, m(d), GREY); }
     put(P);
   }
   yield;
@@ -139,18 +159,18 @@ export function* carrierSteps(far = false) {
       s > 0 ? W.quad([e, y, q], [b, y, q], [a, y, z], [e, y, z], DARK) : W.quad([b, y, q], [e, y, q], [e, y, z], [a, y, z], DARK);
       W.quad(...(s > 0 ? [[a, y + 0.1, z], [b, y + 0.1, q], [b, y - 0.5, q], [a, y - 0.5, z]] : [[a, y - 0.5, z], [b, y - 0.5, q], [b, y + 0.1, q], [a, y + 0.1, z]]), LEAD);
       W.quad([a, y - 0.5, z], [b, y - 0.5, q], [f - s * 0.5, y - 0.5, q], [e - s * 0.5, y - 0.5, z], LEAD);
-      put(bar([s * (beamAt(z) + (Math.abs(e) - beamAt(z)) * 0.3), 11.2, z + 0.2], [e + s * 1.1, y - 0.5, z + 0.2], 0.13, LEAD)); put(bar([e + s * 1.25, y, z + 0.2], [e + s * 1.25, y + 1.05, z + 0.2], 0.045, LEAD));          // (what carries the walkway, and a stanchion)
+      put(bar([e - s * 0.05, y - 1.5, z + 0.2], [e + s * 1.1, y - 0.5, z + 0.2], 0.09, LEAD)); put(bar([e + s * 1.25, y, z + 0.2], [e + s * 1.25, y + 1.05, z + 0.2], 0.045, LEAD));          // (what carries the walkway, and a stanchion)
       if (Math.round(z / 7.1) % 2) lamp.push(block(e - s * 0.35, Y, z, 0.34, 0.16, 0.34, COLD));
       if (Math.round(z / 7.1) % 3 === 0) for (const k of [0, 1.5, 3]) put(block(e + s * 1.75, Y - 2.6, z + 1 + k, 0.9, 0.9, 1.25, CREAM, 0.8));
     }
     put(W); put(lamp, 2.2);
     for (const [x, z, s] of [[starAt(-88) + 1.6, -88, 1], [portAt(-92) - 1.6, -92, -1], [starAt(124) + 1.6, 124, 1], [portAt(126) - 1.8, 126, -1]]) {          // the ship's own guns, laid fore and aft
-      put(block(x, Y - 4.4, z, 6.4, 1.2, 8, GREY, 1)); put(block(x - s * 1.5, Y - 9, z, 2.4, 4.6, 5, GREY, 1)); put(drum(x + s * 0.4, Y - 3.2, z, 1.6, 1.4, 1.1, LEAD, 10)); put(block(x + s * 0.4, Y - 2.1, z, 1.5, 1.7, 2, WHITE, 0.7)); put(block(x + s * 0.4, Y - 1.5, z - 2.2, 0.26, 0.26, 2.8, DARK));
+      put(block(x, Y - 4.4, z, 6.4, 1.2, 8, GREY, 1)); for (const q of [-2.6, 2.6]) put(bar([x - s * 3.4, Y - 8.4, z + q], [x + s * 1.6, Y - 4.4, z + q], 0.28, GREY)); put(block(x - s * 1.7, Y - 6.2, z, 2.6, 1.8, 6.4, GREY, 1)); put(drum(x + s * 0.4, Y - 3.2, z, 1.6, 1.4, 1.1, LEAD, 10)); put(block(x + s * 0.4, Y - 2.1, z, 1.5, 1.7, 2, WHITE, 0.7)); put(block(x + s * 0.4, Y - 1.5, z - 2.2, 0.26, 0.26, 2.8, DARK));
     }
     // aerials leaning out over the water, nets under the walkway at the catapult, white domes on brackets, boats in the side
     for (const [z, d] of [[-128, 1], [-112, 1], [-72, 1], [-52, 1], [96, 1], [110, 1], [-108, -1], [-30, -1], [-6, -1], [70, -1], [104, -1], [138, -1]]) { const x = d > 0 ? starAt(z) : portAt(z); put(lean(x + d * 1.4, Y - 1.4, z, 0.34, 7.5, 0.34, d * 4.6, 0, 0.35, WHITE)); }
     for (const [z, d] of [[-20, 1], [104, 1], [-48, -1], [88, -1]]) { const x = (d > 0 ? starAt(z) : portAt(z)) + d * 2, D = drum(x, Y - 1.6, z, 1.15, 1.15, 1.1, CREAM, 10); put(D); put(drum(x, Y - 0.5, z, 1.15, 0.4, 0.8, CREAM, 10)); put(block(x - d * 0.6, Y - 3.4, z, 2.6, 1.8, 2, LEAD)); }
-    for (const z of [-30, -12, 36]) { const x = 26.4, y = 12.6; put(hull([[z - 5.4, 0.5, 0.5, 0.6, y], [z - 3, 1.5, 0.8, 1.3, y], [z + 3, 1.5, 0.8, 1.3, y], [z + 5, 1, 0.7, 1, y]], 8, [0.5, 0.17, 0.03], false, { x })); for (const q of [-3.4, 3.4]) put(block(x, 13.4, z + q, 0.3, 4, 0.3, LEAD)); }
+    for (const z of [-30, -12, 36]) { const x = 27.4, y = 9.9; put(hull([[z - 5.4, 0.5, 0.5, 0.6, y], [z - 3, 1.5, 0.8, 1.3, y], [z + 3, 1.5, 0.8, 1.3, y], [z + 5, 1, 0.7, 1, y]], 8, [0.5, 0.17, 0.03], false, { x })); for (const q of [-3.4, 3.4]) put(block(x, 10.9, z + q, 0.24, 2.6, 0.24, LEAD)); }
     // the ball: a frame of lamps on its own platform, port side (its lamps are lights: src/carrier.js)
     const B = DECK.ball; put(block(B.x - 1, Y, B.z, 3.4, 0.3, 4, LEAD)); put(block(B.x, Y, B.z - 0.3, 0.8, 3.4, 0.7, DARK)); put(block(B.x, B.y - 0.1, B.z - 0.2, 7, 0.35, 0.4, DARK));
   }
@@ -165,8 +185,7 @@ export function* carrierSteps(far = false) {
     // bombs and missiles on their trolleys in the lee of the island, wheel chocks and hoses, a row of fire bottles at its foot
     for (let k = 0; k < 6; k++) { const x = 19.2 + (k % 2) * 1.6, z = -2.5 - Math.floor(k / 2) * 0 + (k > 3 ? 62 : k > 1 ? 56.6 : 0) + (k % 2) * 0.6; put(block(x, Y + 0.15, z, 1, 0.3, 3, YELLOW)); for (const q of [-0.26, 0.26]) put(block(x + q, Y + 0.45, z, 0.34, 0.34, 3.2, k % 3 ? WHITE : [0.16, 0.19, 0.12], 0.8)); }
     for (let k = 0; k < 7; k++) put(block(21.2, Y, 12 + k * 1.1, 0.4, 1.2, 0.4, [0.42, 0.03, 0.02], 0.7));
-    const Q = new Piece(); for (const x of [-9, 0, 9]) Q.quad([x + 3.4, 15.6, 150.14], [x - 3.4, 15.6, 150.14], [x - 3.2, 10.4, 150.14], [x + 3.2, 10.4, 150.14], DARK); put(Q); { const G = new Piece(); G.quad([1.9, 14.8, 150.2], [-1.9, 14.8, 150.2], [-1.9, 14.2, 150.2], [1.9, 14.2, 150.2], WARM); put(G, 1.2); }
-    const F = new Piece(), z = -57.9; F.quad([-37, 16, z], [-26, 16, z], [-26, 14.4, z], [-37, 14.4, z], DARK); put(F);
+    { const Q = new Piece(); for (const x of [-9, 0, 9]) Q.quad([x + 3.4, 15.6, 150.04], [x - 3.4, 15.6, 150.04], [x - 3.4, 10.4, 150.04], [x + 3.4, 10.4, 150.04], DARK); put(Q); } { const G = new Piece(); G.quad([1.9, 14.8, 150.2], [-1.9, 14.8, 150.2], [-1.9, 14.2, 150.2], [1.9, 14.2, 150.2], WARM); put(G, 1.2); }
   }
   yield;
   // (what is left out when DECK's close-up is drawn comes last: userData.plain is where to stop then)

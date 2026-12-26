@@ -56,7 +56,9 @@ export class DeckClose {
       const beam = out - near < 0.02 && out > 20.5 && lo > 26 && hi - lo > 0.13 && hi - lo < 0.17 && col[a[i] * 3] < 0.05;          // (a black beam for the rail of each gallery: mine have rails)
       if (!over && !raft && !pane && !beam) keep.push(a[i], a[i + 1], a[i + 2]);
     }
-    const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new a.constructor(keep), 1)); b.boundingSphere = g.boundingSphere; this.whole = g; this.bare = b;
+    // (and without the deck's own plates, which are my skin's at every distance: two sheets a finger apart would flicker from two kilometres off)
+    const topless = (g, list) => { const p = g.attributes.position.array, to = []; for (let i = 0; i < list.length; i += 3) { const y = [0, 1, 2].map(k => p[list[i + k] * 3 + 1]); if (!(Math.min(...y) > Y - 0.02 && Math.max(...y) < Y + 0.1)) to.push(list[i], list[i + 1], list[i + 2]); } const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new list.constructor(to), 1)); b.boundingSphere = g.boundingSphere; return b; };
+    this.whole = g; this.bare = topless(g, new a.constructor(keep)); this.decked = topless(g, a); const s = this.ship.simple?.geometry; if (s?.index) { this.simple = s; this.simply = topless(s, s.index.array); }
   }
 
   // ---------------------------------------------------------------- the shadows
@@ -92,16 +94,18 @@ export class DeckClose {
     const old = this.u.uMask.value, t = new THREE.DataTexture(both, SW, SL, THREE.RGFormat, THREE.UnsignedByteType); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.u.uMask.value = t; old?.dispose?.();
   }
 
+  _wear(m) { this.ship.hull.material = m; if (this.ship.simple) this.ship.simple.material = m; }
   // ---------------------------------------------------------------- every frame, after the ship itself has been laid out
   draw(camera, now, d) {
     const S = this.ship;
-    // (nobody made it ahead of time: a few thousandths of a second a frame, from four kilometres off)
-    if (S.on && !this.ready && !this.plain && d < 4000) { this.making ??= this.steps(); const t0 = clock(); try { while (clock() - t0 < 4) if (this.making.next().done) break; } catch (e) { console.error('No close deck:', e); this.making = [][Symbol.iterator](); } }
-    const show = S.on && this.ready && !this.plain && d < REACH + 160;
-    if (!show) { if (this.on) { this.on = false; for (const m of this.shown) m.visible = false; if (this.whole && S.hull.geometry === this.bare) S.hull.geometry = this.whole; if (this.paint) S.hull.material = this.paint; } this.shake = 0; return; }
-    if (!this.on) { this.on = true; if (this.bare) S.hull.geometry = this.bare; this.paint = S.hull.material; S.hull.material = this.steel; }
-    const dt = clamp(now - this.then, 0, 0.1), u = this.u; this.then = now; S.squad.visible = false;
-    for (const m of this.shown) { m.visible = true; m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
+    // (nobody made it ahead of time: a few thousandths of a second a frame, from nine kilometres off)
+    if (S.on && !this.ready && !this.plain && d < 9000) { this.making ??= this.steps(); const t0 = clock(); try { while (clock() - t0 < 4) if (this.making.next().done) break; } catch (e) { console.error('No close deck:', e); this.making = [][Symbol.iterator](); } }
+    // Her steel and the skin of her deck are the same from the wire to the horizon; what stands on the deck is drawn within REACH
+    const show = S.on && this.ready && !this.plain, close = show && d < REACH + 160;
+    if (!show) { if (this.on) { this.on = this.near = false; for (const m of this.shown) m.visible = false; if (this.whole) { S.hull.geometry = this.whole; if (this.simple) S.simple.geometry = this.simple; } if (this.paint) this._wear(this.paint); } this.shake = 0; return; }
+    if (!this.on) { this.on = true; this.paint = S.hull.material; this._wear(this.steel); if (this.bare) S.hull.geometry = close ? this.bare : this.decked; if (this.simply) S.simple.geometry = this.simply; }
+    const dt = clamp(now - this.then, 0, 0.1), u = this.u; this.then = now; this.near = close; if (close) S.squad.visible = false;
+    for (const m of this.shown) { m.visible = close || m === this.skin; if (m.visible) m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
     // ---- the light there is
     const jet = game.jet, world = game.world, atmo = jet?.atmo ?? game.atmo, amb = atmo?.ambSky, sun = u.uSunDir.value;
     if (jet?.sun && !jet.studio) u.uSunE.value.set(jet.sun.color.r, jet.sun.color.g, jet.sun.color.b).multiplyScalar(jet.sun.intensity ?? 1);
@@ -113,7 +117,7 @@ export class DeckClose {
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
     if (!this.job && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
     if (this.job) { const t0 = clock(); try { while (clock() - t0 < 3) if (this.job.next().done) { this.job = null; break; } } catch (e) { console.error(e); this.job = null; } }
-    this._moments(now, dt); this.beat = (this.beat ?? 0) + 1; if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage, S.toShip(camera.position, _b));          // (from further off a third as often does)
+    this._moments(now, dt); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage, S.toShip(camera.position, _b));          // (from further off a third as often does)
   }
   // What the catapult and the wires are doing, read from the film and the landing (nothing here is kept by them for my sake)
   _moments(now, dt) {
@@ -134,7 +138,7 @@ export class DeckClose {
 
   // Steam, smoke and spray, as sprites in the fight's one mesh of them: `S.add(where, size, r, g, b, how much it covers, seed, ragged, shade)`
   glow(S, cam, now) {
-    if (!this.on) return; const ship = this.ship, d = cam.distanceTo(ship.pos), G = this.stage, wind = 9 + ship.speed; if (d > 1100) return;
+    if (!this.near) return; const ship = this.ship, d = cam.distanceTo(ship.pos), G = this.stage, wind = 9 + ship.speed; if (d > 1100) return;
     // (a puff keeps clear of the plates, or they cut it off in a straight line; and steam and spray let a low sun through: whoever looks toward it sees them burn at the edge of white)
     const e = this.u.uSunE.value, su = this.u.uSunDir.value, _p = this._at ??= [0, 0, 0];
     const puff = (x, y, z, size, a, seed, shade = 1.2) => { _p[0] = x; _p[1] = Math.abs(z) > 146 || y < Y - 1 ? y : Math.max(y, Y + size * 0.86); _p[2] = z; const w = ship.toWorld(_p, _b), dx = w.x - cam.x, dy = w.y - cam.y, dz = w.z - cam.z, c = Math.max(0, (dx * su.x + dy * su.y + dz * su.z) / (Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.01)), g = shade > 1 ? a * (0.010 + 0.16 * c ** 8) * clamp(1.25 - su.y * 1.6, 0.25, 1) : 0; S.add(w, size, e.x * g, e.y * g, e.z * g, a, seed, 1, shade); };

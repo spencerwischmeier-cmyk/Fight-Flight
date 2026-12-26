@@ -52,7 +52,6 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545
 float boxd(vec2 p, vec2 b) { vec2 d = abs(p) - b; return max(d.x, d.y); }
 void main() {
   vec2 p = vShip.xz; vec3 toEye = cameraPosition - vW; float dist = length(toEye); vec3 V = toEye / dist;
-  if (uFar > 0.0 && dist > uFar * (0.84 + 0.16 * ign(gl_FragCoord.xy))) discard;          // (it gives way to the plain deck under it a speckle at a time)
   vec2 rel = p - vec2(${f(DECK.run.x0)}, ${f(DECK.run.z0)}), sc = vec2(${f(Math.sin(DECK.angle))}, ${f(Math.cos(DECK.angle))});
   float u = -dot(rel, sc), v = rel.x * sc.y - rel.y * sc.x, av = abs(v);
   float wx = fwidth(p.x) + 1e-4, wz = fwidth(p.y) + 1e-4, wu = fwidth(u) + 1e-4, wv = fwidth(v) + 1e-4, px = max(wx, wz);
