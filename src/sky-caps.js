@@ -126,7 +126,7 @@ export class Caps {
   _scud(eye, cut, dt) {
     const w = this.world, L = w.field?.uCloudLook?.value, un = w.cloudPass?.u?.uUnder?.value, low = 1400 + (L?.x ?? 0);
     const want = L && un && L.z > 0.33 && low > 700 && eye.y < low + 150 ? Math.min(1, un.x + 0.35 * un.y) * Math.min(1, (low + 150 - eye.y) / 150) : 0, u = this.u.uScud;
-    this.u.uGrey.value = un ? Math.min(1, un.x + un.y) * (1 - 0.5 * Math.min(1, Math.max(0, (eye.y - low + 200) / 900))) : 0;      // (seen from over the deck they lie in its shade)
+    this.u.uGrey.value = un ? Math.min(1, 0.55 * un.x + un.y) * (1 - 0.5 * Math.min(1, Math.max(0, (eye.y - low + 200) / 900))) : 0;      // (seen from over the deck they lie in its shade)
     u.value = cut ? want : u.value + Math.max(-dt, Math.min(dt, want - u.value));
     if (u.value < 0.01) { this.scud = 0; this.square = null; return; }
     const id = Math.floor(eye.x / SQUARE) * 4096 + Math.floor(eye.z / SQUARE) + low * 1e-5; if (id === this.square) return;
