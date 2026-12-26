@@ -14,6 +14,8 @@
 //   disc       brightness of the disc; discSize its inner and outer edge; stars their brightness
 //   veil       the high cloud sheet: [patches from, to, wisps from, to], veilK how solid, veilTint its colour
 //   water      the colour that comes back up out of the sea; glint the strength of the sun's glitter on it
+//   damp       how much sooner than elsewhere its far clouds are lost in the haze (0: no sooner); a deck stood out dark to its last mile, and ended in a ruled line
+//   under      [rain in far veils below the towers, the sun in shafts through the rifts], as seen from under a deck (0 to 1; under() in shaders.js)
 //   sea        [how high it is running (1 is the usual breeze), how much of it is breaking into white caps (0 to 1)]
 //   cloudSun, cloudAmb   strength of sunlight and skylight on the clouds
 //   landSun, landAmb     the same on the islands
@@ -89,7 +91,7 @@ export const SKIES = {
     dust: 0, sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.56, 0.57, 0.60],
-    water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0],
+    water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0], under: [0, 1], damp: 0.5,
     cloudSun: 3.2, cloudAmb: 0.38, landSun: 1, landAmb: 1.1, env: 2.6,
     // one low grey layer from horizon to horizon, heaped on top, with rifts in it
     cloud: { kind: 'deck', lift: 0, dense: 1, fill: 0.34, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.10, 0.25] },
@@ -116,7 +118,7 @@ export const SKIES = {
     dust: 0, sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.53, 0.58],
-    water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1],
+    water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1], under: [1, 0], damp: 1.4,
     cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
     cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, billow: 1, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
     lamps: 0.9,

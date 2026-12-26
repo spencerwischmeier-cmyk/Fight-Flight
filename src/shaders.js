@@ -194,6 +194,30 @@ vec2 layer(vec3 ro, vec3 rd, float lift, float tall) {
   return vec2(max(min(ta, tb), 0.0), min(max(ta, tb), MAX_DIST));
 }
 
+// What hangs in the air under a deck, for a camera under it too: rain below the towers, in dark leaning veils that hide the line of the horizon here and there, and
+// the sun coming down in shafts through the rifts, light on the haze. Four upright sheets round the camera, each further off, and one look at the map for each: only
+// under a sky that has either ('under' in sky.js). (Looks spread evenly along each ray drew level bars, spread unevenly a cloud of grain.) Both are veils: a light with no
+// substance left bright outlines where the background sharpens the clouds' rims. Gives the veil's light, how much it leaves of what is behind, and how far off it hangs.
+uniform vec2 uUnder;
+vec4 under(vec3 ro, vec3 rd, float low, float mu, float jitter, inout float off) {
+  float T = 1.0, sum = 0.0, light = 0.0, flat1 = 1.0 / max(length(rd.xz), 0.05), shine = uUnder.y * (0.35 + 5.0 * hgPhase(mu, 0.6)), out1 = uUnder.x > 0.0 ? 2600.0 : 1500.0;
+  off = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float t = out1 * flat1 + 260.0 * (jitter - 0.5), a = 0.0, c = 1.0; out1 *= 2.2;
+    vec3 p = ro + rd * t; float up = low - p.y, here = smoothstep(-30.0, 120.0, p.y) * smoothstep(-60.0, 100.0, up);
+    if (here <= 0.0) continue;
+    if (uUnder.x > 0.0) {                                                                    // (the wind leans it as it falls)
+      a = uUnder.x * here * 0.62 * smoothstep(0.10, 0.34, weatherAt(p.xz + vec2(0.45, 0.20) * up).g); c = mix(0.34, 0.80, 1.0 - exp(-t / 24000.0));
+    } else {
+      float lit = 1.0 - smoothstep(0.02, 0.62, weatherAt(p.xz + uSunDir.xz * (up / uSunDir.y)).r);
+      a = 1.0 - exp(-shine * here * lit * lit * 0.42); c = 1.22;
+    }
+    float g = T * a; T *= 1.0 - a; sum += g; off += g * t; light += g * c;
+  }
+  off = sum > 1e-4 ? off / sum : 40000.0;
+  return vec4(sum > 1e-4 ? hazeColor(rd) * light : vec3(0.0), T);
+}
+
 void main() {
   vec3 ro = uCamPos, rd = viewRay(vUv + uShake.xy);
   look = uCloudLook;
@@ -203,10 +227,11 @@ void main() {
     if (edge > 0.0) { next = layer(ro, rd, uLookB.x, uSplit.w); next.x = max(next.x, edge); span.y = min(span.y, edge); }
     if (span.y <= span.x) { span = next; next.y = -1.0; look = uLookB; }
   }
-  float low = CLOUD_BASE + look.x, tMin = span.x, tMax = span.y;
-  if (tMax <= tMin) { fragColor = vec4(0.0, 0.0, 0.0, 1.0); fragDist = vec4(40000.0, 0.0, 0.0, 1.0); return; }
+  float low = CLOUD_BASE + look.x, tMin = span.x, tMax = span.y, mu = dot(rd, uSunDir), jitter = fract(textureLod(uGrain, gl_FragCoord.xy / 64.0, 0.0).r + uFrame * 0.61803399);
+  vec4 air = vec4(0.0, 0.0, 0.0, 1.0); float airOff = 40000.0;
+  if (uUnder.x + uUnder.y > 0.0 && ro.y < low) air = under(ro, rd, low, mu, jitter, airOff);
+  if (tMax <= tMin) { fragColor = air; fragDist = vec4(airOff, 0.0, 0.0, 1.0); return; }
 
-  float mu = dot(rd, uSunDir);
   float ph0 = min(mix(hgPhase(mu, -0.25), hgPhase(mu, 0.80), 0.62), 1.5);      // (held back right before the sun: one lucky ray was a spark)
   float ph1 = mix(hgPhase(mu, -0.12), hgPhase(mu, 0.40), 0.62);
   float ph2 = mix(hgPhase(mu, -0.06), hgPhase(mu, 0.20), 0.62);
@@ -220,7 +245,6 @@ void main() {
 
   vec3 S = vec3(0.0);
   float T = 1.0, wsum = 0.0, dsum = 0.0, fsum = 0.0, first = -1.0;
-  float jitter = fract(textureLod(uGrain, gl_FragCoord.xy / 64.0, 0.0).r + uFrame * 0.61803399);
   float t = tMin;
   float dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX);
   // Two ways to go (on): in clear air a ray strides and looks where it lands; in cloud it goes stretch by stretch, looking at an uneven place inside each, and a
@@ -324,8 +348,8 @@ void main() {
   S += uSunE * low3b * (max(open, 0.0) * T * (1.0 - T) * 4.0 * (1.0 - within) * (0.04 + 0.15 * smoothstep(0.80, 1.0, mu)) * smoothstep(0.55, 1.0, mu) * exp(-dist / 11000.0));
   vec3 fog = wsum > 1e-5 ? 1.0 - fsum / wsum * exp(-AIR_BLUE * dist) : vec3(0.0);      // (and the blue of the air itself: src/air.js)
   S = mix(S, skyLut(normalize(vec3(rd.x, max(rd.y, 0.0) * 0.85 + 0.004, rd.z))) * ((1.0 - T) * (1.0 - 0.45 * toward * smoothstep(0.30, 0.06, uSunDir.y) * exp(-dist / 15000.0))), fog);      // (toward a low sun the air before a cloud lies in the cloud's own shadow: it stands dark, with a burning rim. And the haze is the sky's own colour behind the cloud: with the horizon's, the far ones shone brighter than the sky they stood before)
-  fragColor = vec4(S, T);
-  fragDist = vec4(dist, 0.0, 0.0, 1.0);
+  fragColor = vec4(air.rgb + S * air.a, T * air.a);
+  fragDist = vec4(mix(dist, airOff, (1.0 - air.a) / max(1.0 - T * air.a, 0.02)), 0.0, 0.0, 1.0);
 }
 `;
 
