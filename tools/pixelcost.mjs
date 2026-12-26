@@ -109,14 +109,19 @@ const A = await count(arg.root ?? path.resolve(here, '..')), START = path.join(h
 if (arg.with === 'start') arg.with = START;
 const B = arg.with ? (arg.with.endsWith('.json') ? JSON.parse(fs.readFileSync(arg.with, 'utf8')) : await count(arg.with)) : null;
 if (arg.json) fs.writeFileSync(arg.json, JSON.stringify(A));
+// (an island drawn in pieces, "Harrow 16", "Harrow far parts", counts as one)
+for (const set of [A, B ?? {}]) for (const v of Object.values(set)) {
+  const by = {}; for (const [n, r] of Object.entries(v.rows)) { const k = n.replace(/ (\d+|far parts)$/, ''), q = by[k]; if (!q || r.error || q.error) by[k] = { ...r }; else { for (const x of ['points', 'sums', 'looks', 'looks3', 'draws']) q[x] += r[x]; q.worst = Math.max(q.worst, r.worst); } } v.rows = by;
+}
 const f = (x, w, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '').padStart(w);
 for (const [view, a] of Object.entries(A)) {
   const b = B?.[view]; let L = 0, M = 0, L2 = 0, M2 = 0;
   console.log(`\n${view.padEnd(30)} share   looks    sums   worst | of the picture: looks    sums${b ? '  | before: looks    sums' : ''}`);
+  if (b?.all) for (const q of Object.values(b.rows)) if (!q.error) { L2 += (q.looks + q.looks3) / b.all; M2 += q.sums / b.all; }
   const rows = Object.entries(a.rows).sort((x, y) => (y[1].sums ?? 0) - (x[1].sums ?? 0));
   for (const [n, r] of rows) {
     if (r.error) { console.log(`  ${n}: not counted (${r.error})`); continue; }
-    const all = a.all || r.points, l = r.looks + r.looks3, q = b?.rows?.[n], qa = b?.all || q?.points; L += l / all; M += r.sums / all; if (q && !q.error) { L2 += (q.looks + q.looks3) / qa; M2 += q.sums / qa; }
+    const all = a.all || r.points, l = r.looks + r.looks3, q = b?.rows?.[n], qa = b?.all || q?.points; L += l / all; M += r.sums / all;
     if (arg.only && !n.includes(arg.only) || (!arg.only && r.sums / all < 1)) continue;
     console.log(`  ${n.slice(0, 28).padEnd(28)}${f(r.points / all, 6, 2)}${f(l / r.points, 8)}${f(r.sums / r.points, 8, 0)}${f(r.worst || NaN, 8, 0)} |${f(l / all, 22, 2)}${f(r.sums / all, 8, 0)}${q && !q.error ? `  |${f((q.looks + q.looks3) / qa, 15, 2)}${f(q.sums / qa, 8, 0)}` : b ? '  | new' : ''}   most: ${Math.round(r.most?.[0])} sums, ${(r.most?.[1] ?? 0) + (r.most?.[2] ?? 0)} looks`);
   }
