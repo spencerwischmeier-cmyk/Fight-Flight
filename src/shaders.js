@@ -295,8 +295,8 @@ void main() {
   float on = 0.0; t += rd.y < 0.0 || tMin <= 0.0 ? 0.0 : dt * jitter * 0.5;
   float grow = 1.0, od = -1.0, held = 0.0, seek = 0.0, back = 0.0, odFar = 0.0, farT = -1.0, open = -1.0;
   for (int i = 0; i < STEPS; i++) {
-    if (t >= tMax || T < 0.02) {
-      if (T < 0.02 || next.y <= next.x) break;
+    if (t >= tMax || T < 0.035) {
+      if (T < 0.035 || next.y <= next.x) break;
       t = next.x + clamp(next.x * STEP_K, STEP_MIN, STEP_MAX) * jitter; tMax = next.y; next.y = -1.0; look = uLookB; low = CLOUD_BASE + look.x;
       grow = 1.0; od = farT = -1.0; held = seek = back = on = 0.0;
       continue;
@@ -384,7 +384,7 @@ void main() {
       grow = min(grow * 1.4, 2.2);
     }
   }
-  T = max(0.0, (T - 0.02) / 0.98);            // the march stops just short of opaque; finish the job
+  T = max(0.0, (T - 0.035) / 0.965);            // the march stops just short of opaque; finish the job
   float dist = wsum > 1e-5 ? dsum / wsum : max(tMax, 20000.0);
   // inside a cloud there is only the grey a few metres off: let its thick and thin places go by as dark and light, and now and
   // then a thin one show what is behind it (one read of the noise, and only for a ray that begins in cloud)
@@ -395,7 +395,7 @@ void main() {
     // (and it streams by: a tunnel of threads drawn out eight times their length along the way we fly, uRush the metres flown. One read more, in here alone)
     vec2 aside2 = vec2(dot(rd, uCamRight) / dot(uCamRight, uCamRight), dot(rd, uCamUp) / dot(uCamUp, uCamUp)) * vec2(length(uCamRight), length(uCamUp)); float ahead1 = dot(rd, uCamFwd), off1 = length(aside2);
     float threads = textureLod(uShape, vec3(aside2 / max(off1, 0.03) * 55.0, (min(55.0 * ahead1 / max(off1, 0.03), 900.0) + uRush) * 0.12) * (SHAPE_SCALE * 20.0), 0.0).b;
-    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.04, 0.22, off1) * clamp(1.5 * (threads - 0.70), -0.20, 0.20)); T = max(T, gap);
+    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.04, 0.22, off1) * clamp(1.1 * (threads - 0.70), -0.14, 0.14)); T = max(T, gap);
     S += uSunE * low3b * (within * (0.010 + 0.05 * thin) * hgPhase(mu, 0.72) * (0.35 + 0.65 * max(open, 0.0)));      // (brighter toward the sun, most where it thins)
   }
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)

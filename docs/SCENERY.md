@@ -78,7 +78,7 @@ measured on a phone.
   **bites into it** (`bite`, more on the way up), in round bites whose sizes go with the size of the heap (`big`). The fine noise (`fine()`, `eaten()`) then cuts the hard small knobs at the edge, threads
   at the foot; within 1.9 km one more read of it four times finer (`near`; the governor's first real step down, a stride of 1.4, drops it). So: outlines, sizes and heights belong in the maps (`sky-clouds.js`, `makeWeather`), edges in the shader.
 - The game **starts** under dusk without `setSky` or `setClouds` being called: whatever dusk's `cloud` block says must also be what `World`'s constructor begins with (`DUSK_CLOUD` in `sky.js`). Look at a page's very first sky, not only at one changed to.
-- The maps are domes: low at the rim, shoulders and turrets a kilometre across, `congest` for the few towers among many small heaps.
+- The maps are domes: low at the rim, shoulders and turrets a kilometre across.
 - Light: the first look toward the sun reads the fine knobs too, so they shade one another; the look stops once it is dark (`od > 420`); `low3` reddens a low sun's light toward the foot of a tower; `toward` keeps the
   sides we see against the sun dark and thins the haze in front of them near by; the **silver lining** is added after the march (`open`), for a rim is narrower than a point of the picture.
 - Haze is summed step by step (`fsum`) and grows faster than distance, so far clouds sink into it. By the mean distance alone a far cloud seen out of the edge of a near one glowed. `within` goes by the first cloud met.
@@ -99,6 +99,9 @@ measured on a phone.
 - **The mist is a sea**: `swell()` heaps its top in swells 900 m apart; troughs keep a blue shade. **Wakes** (`wakes` in `sky.js`: [x, z, how broad] of the islands that stand out of it; `wake()`): a lane of thin mist down the wind and eddies turning off it by turns.
   The noise is looked up wound round the eddies' hearts, that alone draws their arms.
 - **Inside a cloud**: threads stream by, drawn out eight times their length along the way we fly (`threads`, `uRush`: metres flown), and it is brighter toward the sun. One look more, in there alone.
+- **The high sheet over storm and overcast** (`veilTint`) is paler than the deck, so a rift is light, not a dark hole; thick and thin places in it, and no hard spot where the sun is.
+- Cost (`pixelcost.mjs views=clouds`, a cloud point, round 17's and now): among dusk's clouds 63.4 looks and 8,274 sums, 58.1 and 7,925; under noon 9.1 and 1,112, 11.9 and 1,492 (there is more cloud to look at). The march ends at 3.5 % left instead of 2.
+- Changes of sky: a number that is under 0 in one sky and over 0 in the other (`ragged` was) is nothing halfway: a front had a flat, ruled underside.
 - `rolls`, `swell` and `torn` are worked out for a quarter of the map and laid four times (`tile`, `rim`): whole even numbers only in them, or a seam shows.
 
 ## Weather one can see coming, and cheaper decks (round 17)
@@ -106,7 +109,7 @@ measured on a phone.
 - **See all of it without a browser**: `node tools/skyscene.mjs shots/x.png '[{"sky":"storm","pos":[25600,900,38400],"hdg":0,"pitch":3}]' 640 300 3`: skysoft's clouds behind sceneryview's land, with ridge cloud, scud and
   rain on top; `turn: { to, k, way }` for a front. About ten seconds a picture. (`dump` in skysoft keeps the clouds' picture for it.) Judge here first: only bloom, the jet and the display are missing.
 - **The high sheet** (`sky()` in `shaders.js`): gauze (lumps 7 km across, no edge), locks in it, hairs in those, each pushed aside by the one before. The old one was one stretched noise with a threshold: a comb.
-- **Heaps are as broad as they are tall** (`settle` in `sky-clouds.js`, for 'puffs' and 'few'): a top may stand only as high as there is cloud for 2 km round it, and what stands alone thins to shreds. Before: pillars, tombstones, balloons.
+- **Heaps are as broad as they are tall** (`settle` in `sky-clouds.js`, for 'few' and the storm's towers): a top may stand only as high as there is cloud for 2 km round it, and what stands alone thins to shreds. Before: pillars, tombstones, balloons.
 - **Feet** (`solid()` and its twin in `world.js`): bitten as deep as the tops near a rim, and hollows and udders in the base (`0.74 - n.b`). Rims seen from below are dimmer.
 - **Light under a deck** (`lightDown`, `below`): two looks at the map instead of ten and more at map and noise, for any ray from under a deck, inside the mist (from its top down, a few rays more with each metre), and for
   far cloud (7 to 12 km) under a high sun (`plain`). It is also the handsomer light: thin places glow. A pixel's looks: storm 28.7 to 22.5, overcast 20.9 to 18.3, inside the mist 65 to 42 and 67 to 26.
