@@ -14,7 +14,7 @@ ids.forEach((name, n) => {
   const m = buildAircraft(id), P = outlinesOnSheet({ ...m.paint, glass: glassPlan(m) }), s = paintFor(paint, id), ox = (n % N) * CW, oy = Math.floor(n / N) * CH, body = [];
   if (P.NOSE_Z === undefined) return;
   for (let i = 0; i <= 50; i++) { const z = P.NOSE_Z + (P.TAIL_Z - P.NOSE_Z) * i / 50; body.push([P.fus(z).w, z]); }
-  const lay = where => { g.fillStyle = where === 'bottom' ? s.under ?? s.base ?? '#888d92' : s.base ?? '#888d92'; g.fillRect(-9, -12, 24, 26); if (s.pattern) drawPattern(g, where, s, P); if (s.layers) for (const _ of coatLayers(g, where, s, P)); };
+  const lay = where => { g.fillStyle = where === 'bottom' ? s.under ?? s.base ?? '#888d92' : s.base ?? '#888d92'; g.fillRect(-9, -12, 24, 26); if (s.pattern) drawPattern(g, where, s, P); for (const _ of coatLayers(g, where, s, P)); };
   for (const [where, x] of [['top', 7], ['bottom', 18]]) { g.save(); g.setTransform(K * 0.8, 0, 0, K * 0.8, ox + x * K, oy + 11 * K); path(wind([...body, ...flip(body).reverse()]), true); for (const f of [P.wingFull ?? P.WING, P.STAB]) if (f) { path(wind(f)); path(wind(flip(f))); } g.clip(); lay(where); g.restore(); }
   if (P.TAIL) { g.save(); g.setTransform(K * 0.8, 0, 0, -K * 0.8, ox + 17 * K, oy + 20.4 * K); path(P.tailFull ?? P.TAIL, true); g.clip(); lay('fin'); g.restore(); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.font = '14px Arial'; g.fillStyle = '#fff'; g.fillText(name, ox + 24, oy + 14);

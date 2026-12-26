@@ -136,6 +136,8 @@ const path = (g, pts, close = true) => { g.beginPath(); pts.forEach((p, i) => (i
 const CELL = 0.08, flip = l => l.map(p => [-p[0], p[1]]);
 const glassAt = P => { let z = Infinity, l = P.glass; if (l) for (let i = 1; i < l.length; i += 2) if (l[i] < z) z = l[i]; return Number.isFinite(z) ? z : P.NOSE_Z + (P.TAIL_Z - P.NOSE_Z) * 0.17; };
 
+// What the weather does to a scheme that says nothing of it: a rival's, won (src/rival-paints.js). Its layers, or null for one that wants none.
+export const weatherOf = s => s.layers ?? (/^rival-/.test(s.id ?? '') && s.base ? [{ kind: 'fade', col: mix(s.base, '#b8b4a8', 0.4), a: 0.26, seed: 51 }, { kind: 'dust', col: mix(s.base, '#b8b4a8', 0.55), a: 0.14, seed: 52 }] : null);
 // How much of a `patches` layer lies at u metres across and v metres along: 0 to 1.
 export function cloudAt(L, u, v) {
   const kx = 1 / L.big, kz = 1 / (L.big * (L.long ?? 1)), q = L.seed ?? 1, wu = field(u * 0.55 + 61, v * 0.5 + 17, q + 5) - 0.5, wv = field(u * 0.5 + 23, v * 0.55 + 88, q + 6) - 0.5;
@@ -144,6 +146,7 @@ export function cloudAt(L, u, v) {
 }
 // Lays a coat's layers on one region of the colour sheet, one a turn (the painter may stop between them for this frame).
 export function* coatLayers(g, where, scheme, P) {
+  const layers = weatherOf(scheme); if (!layers) return;
   const S = sizes(P), fin = where === 'fin', W = P.WING, F = S.fin ?? { z0: 4, z1: 9, top: 2.7, lean: 0.8 }, half = z => { const w = P.fus(z)?.w; return Number.isFinite(w) ? Math.max(0.05, w) : 0.05; };
   // (the wing and tailplane outlines, both sides; on the fin its own)
   const forms = fin ? (P.TAIL ? [{ full: P.tailFull ?? P.TAIL, lead: [P.TAIL[0], P.TAIL[1]] }] : []) : [[P.wingFull ?? W, [W[0], W[1]]], ...(P.STAB ? [[P.STAB, [P.STAB[0], P.STAB[1]]]] : [])].flatMap(([full, lead]) => [{ full, lead }, { full: flip(full), lead: flip(lead) }]);
@@ -170,7 +173,7 @@ export function* coatLayers(g, where, scheme, P) {
   const round = (wide, col) => { g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = col; g.lineWidth = wide * 2; for (const l of rim()) { path(g, l, fin); g.stroke(); } };
   // a line drawn inside an outline: along its leading edge, or all round it
   const within = (full, pts, wide, col, close) => { g.save(); path(g, full); g.clip(); path(g, pts, close); g.lineJoin = 'miter'; g.strokeStyle = col; g.lineWidth = wide * 2; g.stroke(); g.restore(); };
-  for (const L of scheme.layers) {
+  for (const L of layers) {
     if (!(L.on ?? 'top fin').includes(where)) continue;
     const a = L.a ?? 1, q = L.seed ?? 1;
     if (L.kind === 'patches') {
