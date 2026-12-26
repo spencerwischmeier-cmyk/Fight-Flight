@@ -11,6 +11,7 @@ import { makeNoise2D } from '../src/textures.js';
 import { SMOKE } from '../src/smoke-picture.js';
 import { makePlume, setPlume, Burner } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
+import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab'), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 const exe = path.join(dir, 'firedraw'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/firedraw.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' }); if (cc.status) { console.log('no graphics library here: skipped', cc.stderr?.slice(0, 200)); process.exit(0); }
 const orders = [`size ${W} ${H}`]; let files = 0;
@@ -76,6 +77,9 @@ const S = {
   // light on smoke: a second blast beside the smoke of a first; a burning depot under an old column; a missile's own trail
   lit: () => { for (const hour of ['dusk', 'night', 'noon']) fight('two', { hour, at: [3.12, 3.35, 3.9], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.2); return p; }, each: (F, c, i) => { if (i === 185) c.explode(v3(62, 1520, -400), 1.2); } }); },
   column: () => { for (const [hour, back, at] of [['noon', 1500, [20, 60, 119]], ['dusk', 1500, [60]], ['night', 900, [60]], ['noon', 9000, [90]]]) fight('column ' + back, { hour, at, y: 400, back, low: back > 5000 ? -300 : -120, fov: back > 5000 ? 20 : 52, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); c.scars.columns.add(v3(0, 4, -500), 1, 90);  return v3(120, 280, -500); }, each: (F, c, i) => { const s = c.scars.items[0]; if (s.on) { s.life = 300; s.size = 60; } } }); },
+  // a burst of the gun walking away over water, earth, stone and along a steel side
+  rounds: () => { for (const [n, high, hit] of [['water', 2, (c, p) => waterRound(c, p.x, p.z, 1)], ['earth', 2, (c, p) => groundRound(c, p, 1)], ['stone', 300, (c, p) => groundRound(c, p, 1)], ['steel', 12, (c, p) => steelRound(c, p, 1)]]) for (const hour of n === 'water' || n === 'steel' ? ['noon', 'dusk'] : ['noon'])
+    fight('rounds, ' + n, { hour, at: [1.0], y: high + 90, back: 95, low: -28, begin: (F, c) => v3(0, high + 8, -500), each: (F, c, i) => { if (i > 2 && i % 3 === 0 && i < 62) { const P = c.player.pos, was = P.clone(); P.set(0, high + 90, -350); hit(c, v3(Math.sin(i) * 3, high, -440 - i * 2.2)); P.copy(was); } } }); },
   launch: () => { for (const hour of ['night', 'dusk']) fight('launch', { hour, at: [0.5, 1.0], back: 120, low: 10, begin: (F, c) => { c.ground = null; c._launch(v3(-160, 1500, -400), v3(1, 0.1, -0.3).normalize(), 330, null, true); return v3(60, 1530, -440); } }); },
   sea: () => fight('into the sea', { at: [0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
   land: () => fight('burning ground', { at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),

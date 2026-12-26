@@ -38,7 +38,7 @@ export function steelRound(C, pos, k) {
   const n = C.strikeN = (C.strikeN ?? 0) + 1;
   _b.subVectors(C.player.pos, pos).normalize().multiplyScalar(30); _b.y += 16;
   C._spawn('flash', pos, 0, 0, 0, 0.07, 1.8 * k, 7 * k); sparks(C, pos, _b, 4, 46, 1.7 * k);
-  if (n % 2) C._spawn('puff', pos, _b.x * 0.2, 7, _b.z * 0.2, 0.7, 1.2, 7 * k);
+  if (n % 2) C._spawn('smoke', pos, _b.x * 0.2, 7, _b.z * 0.2, 0.75, 1.0, 5.5 * k);          // (grey: burnt paint and rust, not steam)
   if (n % 5 === 0) plate(C, pos, _b.x + rnd(16), 18 + Math.random() * 20, _b.z + rnd(16), 0.8 * k);
 }
 // A gun round into the land: a spurt of earth; on a steep place, or high up where it is bare, stone: paler, and it sparks.
@@ -46,7 +46,8 @@ export function groundRound(C, pos, k) {
   const G = C.ground, n = C.strikeN = (C.strikeN ?? 0) + 1;
   if (near2(C, pos) > 16e6) { if (n % 2) C._spawn('dust', pos, rnd(3), 12, rnd(3), 1.1, 1.4 * k, 8 * k); return; }
   const stone = pos.y > 260 || (G && Math.abs(G(pos.x + 5, pos.z) - G(pos.x - 5, pos.z)) + Math.abs(G(pos.x, pos.z + 5) - G(pos.x, pos.z - 5)) > 9);
-  C._spawn('dust', pos, rnd(3), 15 + Math.random() * 12, rnd(3), 0.9 + Math.random() * 0.5, 0.9 * k, 7 * k);
+  // (stone goes to grey powder, in a hard little burst; earth to a brown spurt that hangs)
+  C._spawn(stone ? 'smoke' : 'dust', pos, rnd(3), 15 + Math.random() * 12, rnd(3), 0.9 + Math.random() * 0.5, 0.9 * k, (stone ? 5.5 : 7) * k);
   if (stone) { sparks(C, pos, null, 2, 30, 1.2 * k); if (n % 2) C._spawn('clod', pos, rnd(16), 16 + Math.random() * 16, rnd(16), 0.8, 0.45 * k, 0.3 * k); }
   else C._spawn('clod', pos, rnd(9), 20 + Math.random() * 18, rnd(9), 0.9, 0.7 * k, 0.4 * k);
 }
@@ -54,8 +55,9 @@ export function groundRound(C, pos, k) {
 export function waterRound(C, x, z, k) {
   _a.set(x, 2.2, z);
   if (near2(C, _a) > 25e6) return;
-  C._spawn('spout', _a, rnd(2), 17 + Math.random() * 9, rnd(2), 0.95, 0.8 * k, 2.6 * k); C.strikeN = (C.strikeN ?? 0) + 1;
-  if (C.strikeN % 3 === 0) C._spawn('foam', _a, rnd(6), 3, rnd(6), 0.9, 1 * k, 5 * k);
+  // (a white spire as high as a house, and round its foot the spray it was thrown out of)
+  C._spawn('spout', _a, rnd(2), 19 + Math.random() * 11, rnd(2), 1.15, 0.9 * k, (3.0 + Math.random() * 1.2) * k); C.strikeN = (C.strikeN ?? 0) + 1;
+  if (C.strikeN % 2 === 0) C._spawn('foam', _a, rnd(5), 3, rnd(5), 1.1, 1 * k, 5.5 * k);
 }
 // A missile or a rocket into the sea: a white column that goes up, hangs and falls back, and a ring of foam.
 export function waterColumn(C, pos, k) {
