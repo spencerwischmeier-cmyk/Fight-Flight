@@ -49,6 +49,8 @@ export const joint = (body, z) => K.merge(sleeve(body, [[z - 0.018, 0.006], [z +
 // A lapped seam: the edge of one sheet lies over the next, 7 mm proud, and its end is a line of shadow (in the skin's paint it caught the sun and glittered from afar).
 // `way` 1: the sheet ahead lies on top (its edge looks aft), -1: the one behind does (its edge looks forward).
 export function lap(body, z, way = 1, n = 22, uv = {}) {
+  // (given to the painter as a soft line, `K.inked`: an edge of triangles this thin broke up into dashes from the chase camera; only the slope is a shape)
+  if (K.inked) { const { w, yc } = body.fus(z), x = body.cx ?? 0; return K.merge([...sleeve(body, [[z - 0.14 * way, 0.0005], [z, 0.005]].sort((a, b) => a[0] - b[0]), { n, ...uv }), K.inked([uv.uvUp ?? F.up, uv.uvDown ?? F.down].map(f => ({ uv: [1, -1].map(k => f(x + k * w, yc, z + 0.004 * way)), w: 0.014, kind: 'joint' })))]); }
   const back = [0, 0, way], slope = [[z - 0.14 * way, 0.0005], [z, 0.007]], edge = [[z, 0.007, back], [z + 0.002 * way, -0.002, back]], along = l => l.sort((a, b) => a[0] - b[0]);
   return K.merge([...sleeve(body, along(slope), { n, ...uv }), ...sleeve(body, along(edge), { n, uvUp: K.DARK_UV, uvDown: K.DARK_UV })]);
 }

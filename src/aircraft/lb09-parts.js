@@ -16,19 +16,22 @@ function bar(p, q, r, n = 8, uv = null) {
   return g;
 }
 
+// (half the gap between the two pieces of the wing: a hair where the painter can draw the line, K.inked, else wide enough to be seen)
+export const FOLD_GAP = plain => (K.inked && !plain ? 0.0015 : 0.008);
 export function foldJoint({ sign, at, x, normal, plain }) {
   const st = at(x), skin = [], dark = [], outer = [], on = (c, side, h) => { const p = K.mix3(st.le, st.te, c), t = K.halfThick(st, c) * side + h; return [p[0] + normal[0] * t, p[1] + normal[1] * t, p[2] + normal[2] * t]; };
   // the dark of the gap, a little inside both skins
   const line = Array.from({ length: 9 }, (_, i) => 0.015 + 0.955 * i / 8), gap = side => [-0.007, 0.007].map(o => line.map(c => { const p = on(c, side, -side * 0.004); return [p[0] + o, p[1], p[2]]; }));
   dark.push(K.surface(gap(1), DARK_UV, normal), K.surface(gap(-1), DARK_UV, normal.map(v => -v)));
   if (plain) return { skin, dark, outer };
+  if (K.inked) dark.push(K.inked([F.up, F.down].map(uv => ({ uv: [line[0], line.at(-1)].map(c => uv(...K.mix3(st.le, st.te, c))), w: 0.016, kind: 'end' }))));
   // the hinge: a row of knuckles let into the upper skin, every other one on the outer wing
   for (let i = 0; i < 6; i++) { const c = 0.13 + i * 0.09, a = on(c, 1, 0.001), b = on(c + 0.076, 1, 0.001), o = (i % 2 ? 1 : -1) * 0.004 * sign; (i % 2 ? outer : skin).push(bar([a[0] + o, a[1], a[2]], [b[0] + o, b[1], b[2]], 0.0135, 7, F.up)); }
   // two locking pins underneath: a round cover either side of the seam, with the pin's head in it
   for (const c of [0.2, 0.55]) for (const o of [-0.045, 0.045]) { const p = on(c, -1, -0.004); (o > 0 ? outer : skin).push(bar([p[0] + sign * o, p[1] + 0.012, p[2]], [p[0] + sign * o - normal[0] * 0.012, p[1] - 0.008, p[2]], 0.022, 9, F.down)); }
   // what the fold uncovers: on each end wall a dark hollow, and on the inner one the two steel pins the wing locks on
   for (const [list, side] of [[skin, 1], [outer, -1]]) {
-    const wx = x - side * 0.0072, end = at(wx), cs = [0.1, 0.2, 0.34, 0.5, 0.66, 0.78], edge = k => cs.map(c => { const p = K.mix3(end.le, end.te, c), t = K.halfThick(end, c) * 0.68 * k; return [p[0] + sign * side * 0.0006, p[1] + t, p[2]]; });
+    const wx = x - side * (FOLD_GAP(plain) - 0.0008), end = at(wx), cs = [0.1, 0.2, 0.34, 0.5, 0.66, 0.78], edge = k => cs.map(c => { const p = K.mix3(end.le, end.te, c), t = K.halfThick(end, c) * 0.68 * k; return [p[0] + sign * side * 0.0006, p[1] + t, p[2]]; });
     list.push(K.surface([edge(1), edge(-1)], DARK_UV, [sign * side, 0, 0]));
   }
   for (const c of [0.2, 0.55]) { const p = K.mix3(st.le, st.te, c); skin.push(bar([p[0] - sign * 0.05, p[1], p[2]], [p[0] + sign * 0.005, p[1] + 1e-4, p[2]], 0.016, 8)); }

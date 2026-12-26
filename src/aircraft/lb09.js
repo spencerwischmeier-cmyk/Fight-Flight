@@ -8,7 +8,7 @@ import * as F from './foes-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { plate, scoop, vents } from './vents.js';
 import * as PIPES from './pipes.js';
-import { cover, dome, foldJoint, gunPort, hanger, noseCap, pegs, trunk } from './lb09-parts.js';
+import { cover, dome, FOLD_GAP, foldJoint, gunPort, hanger, noseCap, pegs, trunk } from './lb09-parts.js';
 
 const { DEG, lerp, clamp } = K;
 
@@ -86,10 +86,10 @@ export function* steps({ far = false } = {}) {
 
   for (const s of [1, -1]) {
     yield;
-    const side = s > 0 ? 'R' : 'L', at = wingAt(s), n = WING_N(s);
+    const side = s > 0 ? 'R' : 'L', at = wingAt(s), n = WING_N(s), gap = FOLD_GAP(plain);
     // the wing: inside the fold and outside it, two pieces with a finger's width between them
-    const inner = F.wingPanel({ sign: s, gap: 0.013, wick: 0.12, at, far, normal: n, spans: far ? [0.7, 1.1, FOLD] : [0.7, 0.9, 1.1, 1.5, FOLD - 0.008], cut: FLAP });
-    const outer = far ? null : F.wingPanel({ sign: s, gap: 0.013, wick: 0.12, at, far, normal: n, rootWall: true, wicks: 2, spans: [FOLD + 0.008, 2.4, ...tipSpans(TIP, 0.2)], cut: AILERON });
+    const inner = F.wingPanel({ sign: s, gap: 0.013, wick: 0.12, at, far, normal: n, spans: far ? [0.7, 1.1, FOLD] : [0.7, 0.9, 1.1, 1.5, FOLD - gap], cut: FLAP });
+    const outer = far ? null : F.wingPanel({ sign: s, gap: 0.013, wick: 0.12, at, far, normal: n, rootWall: true, wicks: 2, spans: [FOLD + gap, 2.4, ...tipSpans(TIP, 0.2)], cut: AILERON });
     const folds = outer && !plain, hinge = foldHinge(s, at), joint = far ? null : foldJoint({ sign: s, at, x: FOLD, normal: n, plain });
     skin.push(...inner.fixed, ...(outer ? folds ? [] : outer.fixed : F.wingPanel({ sign: s, at, far, normal: n, spans: [FOLD, TIP] }).fixed), ...(joint?.skin ?? []));
     dark.push(...(joint?.dark ?? []));
