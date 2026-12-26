@@ -3,6 +3,7 @@
 // this file only draws them.
 import * as THREE from 'three';
 import { fleetWake } from './carrier-wake.js';
+import { Spill } from './spill.js';
 import { escortShape, cargoShape, BACK, TORN } from './ships-shape.js';
 import { SHIP_SCALE, SINK } from './weapon-data.js';
 import { wornMaterial, madeOf, openUp } from './foe-worn.js';
@@ -115,11 +116,12 @@ export class Fleet {
     };
     for (const k in this.mesh) { const m = this.mesh[k]; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); hurtRoom(m); }
 
+    this.spill = new Spill(skin());          // (what a cargo ship loses as she goes down: src/spill.js)
     this.wake = fleetWake(far);          // (every wake in one mesh, with the big ships' own shader: src/carrier-wake.js)
   }
 
   // The meshes, for the scene.
-  get meshes() { return [this.mesh.escort, this.mesh.cargo, this.mesh.house, this.mesh.barrel, this.wake]; }
+  get meshes() { return [this.mesh.escort, this.mesh.cargo, this.mesh.house, this.mesh.barrel, this.spill.mesh, this.wake]; }
 
   // (the dark in her corners, a shape a frame: src/foe-worn.js; whoever is drawn before that is done at once)
   open() { for (const k in this.mesh) { const g = this.mesh[k].geometry; if (g.userData.nook) { openUp(g, 0.5); return true; } } return false; }
@@ -148,7 +150,8 @@ export class Fleet {
     }
     if (e.speed > 0.85 && WAKES[e.kind]) this.wake.add(e, e.pos.x, e.pos.z, e.heading, e.speed, WAKES[e.kind]);          // (a ship that is hit and slows leaves less and less of one: it fades, and is not switched off)
   }
-  finish() {
+  finish(C = null) {
+    if (C) this.spill.draw(C);
     for (const k in this.mesh) { const m = this.mesh[k]; m.instanceMatrix.needsUpdate = true; if (k === 'house' || k === 'barrel') m.visible = m.count > 0; }
     this.wake.finish();
   }

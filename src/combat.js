@@ -392,7 +392,7 @@ export class Combat {
     this.wave = 0; this.waveTimer = 3;
   }
   // Clear away the pieces of broken aircraft.
-  _sweep() { this.chutes.clear(); this.ends.clear(); this.scars.clear(); for (const b of this.bits) if (b.alive) { b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1; } }
+  _sweep() { this.fleet.spill.clear(); this.chutes.clear(); this.ends.clear(); this.scars.clear(); for (const b of this.bits) if (b.alive) { b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1; } }
   // A jet's smoke and wingtip trails, let go (what is in the air fades out by itself).
   _trailsOff(e) { const T = this.trails; T.close(e.trail); T.close(e.vapL); T.close(e.vapR); e.trail = e.vapL = e.vapR = -1; e.trailLv = 0; }
 
@@ -2824,8 +2824,8 @@ export class Combat {
     }
     B.finish(warm); this.chutes.draw(now, warm); this.ends.draw(warm, this.laid); this.scars.draw(now, warm);
     this.fleet.begin();
-    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) this.fleet.add(e); }
-    this.fleet.finish();
+    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) { this.fleet.add(e); this.fleet.spill.see(e, this.now); } }
+    this.fleet.finish(this);
     this.outposts.begin();
     for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e); }
     this.outposts.finish(this.player.pos);
