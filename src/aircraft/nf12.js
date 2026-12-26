@@ -26,20 +26,20 @@ const BODY = K.makeBody([...EGG, ...LINE].map(([z, r, y]) => [z, r, y + r * 1.07
   // (a low spine from the hood to the foot of the fin)
   (z, x, xh) => 0.1 * F.ramp(-2.3, -0.6, z) * (1 - F.ramp(4.2, 6.0, z)) * F.gauss(x / 0.26) * (1 - Math.pow(xh, 5)), [2, 0.5]);
 // The hood: low glass over two seats, an upright windscreen with one flat pane as thick as a book, hoops and rails behind it.
-const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.55, z1: 0.3, crown: [-3.35, 1.47], wide: [-3.7, 0.52], end: [-1.62, 1.31, 0.42], lean: 21, bend: 0.92, blunt: 0.95, tail: 0.27 }), { bowZ: -4.5, zF: -5.2, low: 0.17, high: 0.185 });
-const EYE = [0, 1.15, -4.03], HEAD = [0, 1.17, -3.72], HEAD2 = [0, 1.12, -2.38];
+const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.7, z1: 0.3, crown: [-3.29, 1.48], wide: [-3.7, 0.52], end: [-1.62, 1.21, 0.42], lean: 21, bend: 0.92, blunt: 0.95, tail: 0.27 }), { bowZ: -4.5, zF: -5.2, low: 0.17, high: 0.185 });
+const EYE = [0, 1.13, -4.03], HEAD = [0, 1.15, -3.72], HEAD2 = [0, 1.12, -2.38];
 
 const wingY = x => -0.36 + (x - 0.5) * 0.066, TIP_X = 7.08;
-const wingAt = sign => tipped(F.sections(sign, [[0.4, -1.78, 1.62, wingY(0.4), 0.135], [TIP_X, -0.98, 0.42, wingY(TIP_X), 0.1]]), TIP_X, { run: 0.62, lead: 0.62, trail: 0.42 });
-const FLAP = { a: 0.98, b: 1.86, frac: () => 0.72 }, FLAP2 = { a: 2.98, b: 4.0, frac: () => 0.72 };
+const wingAt = sign => tipped(F.sections(sign, [[0.4, -1.78, 1.62, wingY(0.4), 0.158], [TIP_X, -0.98, 0.42, wingY(TIP_X), 0.1]]), TIP_X, { run: 0.62, lead: 0.62, trail: 0.42 });
+const FLAP = { a: 0.98, b: 1.86, frac: () => 0.75 }, FLAP2 = { a: 2.98, b: 4.0, frac: () => 0.75 };
 const AILERON = { a: 4.12, b: 6.36, frac: () => 0.73 };
 // The nacelle, a pod of its own: [z, radius] from the lip to where the steel pipe comes out of it.
-const NAC = { x: 2.42, y: 0.36, lip: -3.36, tail: 1.86, line: [[-3.3, 0.43], [-3.12, 0.475], [-2.6, 0.515], [-1.7, 0.535], [-0.7, 0.53], [0.3, 0.505], [1.2, 0.455], [1.86, 0.405]] };
+const NAC = { x: 2.42, y: 0.36, lip: -3.36, tail: 1.86, line: [[-3.3, 0.43], [-3.12, 0.478], [-2.65, 0.535], [-1.95, 0.565], [-1.1, 0.555], [-0.2, 0.515], [0.7, 0.465], [1.35, 0.43], [1.86, 0.405]] };
 const PIPE = { y: NAC.y, start: 1.6, exit: 2.72, r0: 0.39, r1: 0.295 };
 // the fin: tall and round, its foot run forward along the spine; the tailplane goes through it half way up
-const FIN_Y = 0.5, MID = 1.32, TOP = 2.72;
-const finAt = () => tipped(F.finSections(1, [0, FIN_Y], 0, [[-0.3, 3.35, 6.36, 0.07], [0, 3.5, 6.42, 0.07], [0.42, 4.12, 6.5, 0.085], [TOP, 4.98, 6.42, 0.075]]), TOP, { run: 0.72, lead: 0.72, trail: 0.4 });
-const RUDDER = { a: 1.56, b: 1.98, frac: () => 0.62 }, RUDDER2 = { a: 0.3, b: 1.1, frac: () => 0.64 };
+const FIN_Y = 0.5, MID = 1.42, TOP = 3.02;
+const finAt = () => tipped(F.finSections(1, [0, FIN_Y], 0, [[-0.3, 3.42, 6.36, 0.07], [0, 3.52, 6.42, 0.07], [0.46, 4.02, 6.5, 0.085], [TOP, 4.82, 6.5, 0.075]]), TOP, { run: 0.86, lead: 0.86, trail: 0.46 });
+const RUDDER = { a: 1.66, b: 2.14, frac: () => 0.62 }, RUDDER2 = { a: 0.3, b: 1.2, frac: () => 0.64 };
 const STAB_Y = FIN_Y + MID, STAB_X = 2.3;
 const stabAt = sign => F.sections(sign, [[0.02, 4.72, 6.32, STAB_Y, 0.085], [STAB_X, 5.02, 6.12, STAB_Y + 0.05, 0.075]]);
 const ELEVATOR = { a: 0.3, b: 2.12, frac: () => 0.62 };
@@ -48,7 +48,7 @@ const RAILS = [3.55, 4.75], GUNS = [0.24, 0.47], GUN_Z = -5.22;
 
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
-  const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 40, cols: far ? 9 : 27, capCols: 9, bias: 1, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 31, cols: far ? 9 : 25, capCols: 9, bias: 1, uvTop: F.uvTop, uvBottom: F.uvBottom });
   const dark = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
   if (!far) {
     // the radar's nose, in a piece of its own, a finger narrower than the skin that laps over it: a hard joint all round
@@ -87,7 +87,7 @@ export function* steps({ far = false } = {}) {
       if (fine) { const sc = scoop({ x: cx, z: -1.15, long: 0.6, wide: 0.085, high: 0.085, skinY: pod.topY, uv: F.up }); skin.push(...sc.skin); dark.push(...sc.dark); }
     }
     yield;
-    const pipe = { ...PIPE, x: cx }, nk = K.nozzle({ ...pipe, pipeEnd: 1.0, tail: NAC.tail, n: far ? 8 : 26, inner: false, far }), nz = far ? nk : plainPipe(nk, { ...pipe, laps: [0.3, 0.66], n: 36 });
+    const pipe = { ...PIPE, x: cx }, nk = K.nozzle({ ...pipe, pipeEnd: 1.0, tail: NAC.tail, n: far ? 8 : 20, inner: false, far }), nz = far ? nk : plainPipe(nk, { ...pipe, laps: [0.3, 0.66], n: 32 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     yield;
     // ---- the tailplane, through the fin half way up, an elevator on each half and a round plate on its end
@@ -101,14 +101,14 @@ export function* steps({ far = false } = {}) {
     // two cannon low on this side of the nose, the three aerials of the wingtip, the rails
     for (const x of GUNS) dark.push(...K.muzzle({ x: s * x, y: BODY.bottomY(GUN_Z, x) + 0.012, z: GUN_Z - 0.05, r: 0.034, skinY: BODY.bottomY, up: -1, trough: 0.36 }));
     dark.push(...P.rake(at, s, [5.9, 6.18, 6.46]));
-    for (const x of RAILS) { const q = at(x); skin.push(...F.rail(s * x, q.le[1] - q.t * 0.42, q.le[2] + 0.1, q.le[2] + 1.75)); }
+    for (const x of RAILS) { const q = at(x); skin.push(...P.rail(s * x, q.le[1] - q.t * 0.42, q.le[2] + 0.1, q.le[2] + 1.75)); }
     yield;
   }
 
   // ---- the fin, its rudder in two pieces, above the tailplane and below it
   const FIN = finAt();
   const low = F.fin({ at: FIN, far, single: true, spans: far ? [-0.3, 0.42, MID] : [-0.3, 0, 0.42, 1.0, MID], cut: RUDDER2 });
-  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.3, TOP] : [MID, ...tipSpans(TOP, 0.72)], wicks: 1, cut: RUDDER });
+  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, ...tipSpans(TOP, 0.86)], wicks: 1, cut: RUDDER });
   skin.push(...low.fixed, ...top.fixed);
   if (!far) {
     dark.push(...low.dark, ...top.dark);
@@ -117,7 +117,7 @@ export function* steps({ far = false } = {}) {
     yield;
     skin.push(...K.fillet({ body: BODY, at: FIN, normal: FIN.normal, from: -0.3, r: 0.16, out: 0.24, to: RUDDER2.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));
     // the bullet where fin and tailplane cross
-    skin.push(K.pod({ x: 0, y: STAB_Y, rx: 0.125, ry: 0.135, n: 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.2, 0.05], [4.36, 0.5], [4.7, 0.92], [5.2, 1], [6.0, 0.86], [6.45, 0.5], [6.66, 0.05]] }));
+    skin.push(K.pod({ x: 0, y: STAB_Y, rx: 0.125, ry: 0.135, n: 7, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.2, 0.05], [4.36, 0.5], [4.7, 0.92], [5.2, 1], [6.0, 0.86], [6.45, 0.5], [6.66, 0.05]] }));
   }
   yield;
 
@@ -143,13 +143,13 @@ export function* steps({ far = false } = {}) {
     rails: RAILS.flatMap(x => { const [y, z] = under(x); return [[x, y, z], [-x, y, z]]; }),
   };
   // ---- what the painter goes by
-  const lz = x => lerp(-1.78, -0.98, (x - 0.4) / (TIP_X - 0.4)), tz = x => lerp(1.62, 0.42, (x - 0.4) / (TIP_X - 0.4)), hz = (x, f = 0.72) => lerp(lz(x), tz(x), f);
+  const lz = x => lerp(-1.78, -0.98, (x - 0.4) / (TIP_X - 0.4)), tz = x => lerp(1.62, 0.42, (x - 0.4) / (TIP_X - 0.4)), hz = (x, f = 0.75) => lerp(lz(x), tz(x), f);
   const WING = [[0.8, lz(0.8)], [TIP_X - 0.1, lz(TIP_X)], [TIP_X - 0.1, tz(TIP_X)], [4.06, tz(4.06)], [0.8, tz(0.8)]];
-  const TAIL = [[4.1, 0.42], [4.98, 2.62], [6.42, 2.62], [6.48, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]];
+  const TAIL = [[4.0, 0.42], [4.8, 2.9], [6.48, 2.9], [6.48, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
     STAB: [[0.12, 4.74], [2.26, 5.02], [2.26, 6.12], [0.12, 6.3]], stabHinge: [[0.3, 5.72], [2.12, 5.7]],
-    TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 5.42, y: 0.62, sx: 4.6, sy: 0.16, rx: 5.5, ry: 2.02 },
+    TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 5.42, y: 0.62, sx: 4.6, sy: 0.16, rx: 5.42, ry: 2.1 },
     soot: [[NAC.x, 1.75], [-NAC.x, 1.75]], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.045, 12),
     finish: 'riveted', radome: JOINT, radomeTone: 'pale',
     zones: [
@@ -160,7 +160,7 @@ export function* steps({ far = false } = {}) {
     vents: [[NAC.x, 0.2, 'bottom', 0.22], [NAC.x + 0.12, 0.9, 'bottom', 0.14], [NAC.x, -0.6, 'top', 0.1], [0.2, 2.0, 'bottom', 0.1], [-0.24, 0.6, 'bottom', 0.08]],      // (oil from the engines' drains)
     more: [
       { pts: around(NAC.x, 0.5, NAC.lip + 0.16, NAC.tail), closed: true, mirror: true },                                    // the nacelle, its laps and the doors on its back
-      ...[-2.2, -0.35, 1.0].map(z => ({ pts: [[NAC.x - 0.52, z], [NAC.x + 0.52, z]], mirror: true })), { pts: around(NAC.x, 0.2, -2.05, -0.5), closed: true, mirror: true },
+      ...[-2.15, 0.62].map(z => ({ pts: [[NAC.x - 0.52, z], [NAC.x + 0.52, z]], mirror: true })), { pts: around(NAC.x, 0.2, -2.05, -0.5), closed: true, mirror: true },
       { pts: [[FLAP.a, hz(FLAP.a)], [FLAP.b, hz(FLAP.b)]], mirror: true }, { pts: [[FLAP2.a, hz(FLAP2.a)], [FLAP2.b, hz(FLAP2.b)]], mirror: true },
       { pts: [[AILERON.a, hz(AILERON.a, 0.73)], [AILERON.b, hz(AILERON.b, 0.73)]], mirror: true },
       { pts: [[-0.7, JOINT], [0.7, JOINT]], mirror: false, width: 0.03 },
