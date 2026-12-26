@@ -702,8 +702,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     const fx = !isTop, small = stencil(isTop, 'rgba(206,211,215,0.82)');
     if (!wearOnly) wingMarks(g, isTop);
     for (const s of [1, -1]) {
-      text(g, 'NO STEP', s * 3.0, 5.25, 0.13, { flipX: fx, rot: s * 0.28, col: small });
-      text(g, 'NO STEP', s * 1.9, -1.0, 0.12, { flipX: fx, col: small });
+      // (round 18: a hand high, no more, and on each wing where its own edges run: before the trailing edge, behind the leading one. They stood at the first jet's places on all twenty)
+      const W = P.WING, own = P.well !== undefined, on = (t, back) => { const x = Math.abs(W[0][0]) + (Math.abs(W[1][0]) - Math.abs(W[0][0])) * t, l = back ? [W[4], W[3], W[2]] : [W[0], W[1]]; for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1], x0 = Math.abs(a[0]), x1 = Math.abs(b[0]); if (x >= Math.min(x0, x1) - 1e-6 && x <= Math.max(x0, x1) + 1e-6 && Math.abs(x1 - x0) > 0.05) { const k = (b[1] - a[1]) / (x1 - x0); return [x, a[1] + (x - x0) * k, k]; } } return null; };
+      const back = own ? on(0.34, true) : [3.0, 5.4, 0.287], fore = own ? on(0.46, false) : [1.9, -1.15, 0];
+      if (back) text(g, 'NO STEP', s * back[0], back[1] - 0.15, 0.09, { flipX: fx, rot: s * Math.atan(back[2]), col: small });
+      if (fore) text(g, 'NO STEP', s * fore[0], fore[1] + (own ? 0.26 : 0.15), 0.085, { flipX: fx, rot: s * Math.atan(fore[2]), col: small });
       // fuel and service points
       for (const [px, z] of s > 0 ? [[2.55, 1.2], [0.78, -3.3]] : [[1.25, 4.3], [2.55, 1.2]]) {
         // (one that falls near the body's outline is moved in toward the middle: out there the sheet is stretched
@@ -714,7 +717,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     if (isTop && P.well === undefined) {
       // (on the right, where it reads the right way up; the left side of the cockpit has the kill marks: jet-tally.js)
-      text(g, 'RESCUE', 0.86, -5.1, 0.12, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
+      text(g, 'RESCUE', 0.86, -5.1, 0.1, { rot: -Math.PI / 2, col: 'rgba(214,190,96,0.85)' });
       g.fillStyle = 'rgba(214,190,96,0.85)'; path(g, [[0.72, -5.65], [0.92, -5.53], [0.92, -5.77]]); g.fill();
     }
     // the small print: a line or two of real words at each service point (at ten metres the larger ones can be read)
@@ -722,9 +725,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     for (let i = 0; i < 34; i++) {
       const big = i % 9 === 0, code = i % 3 === 1, z = -8 + D() * 15.5, onWing = i % 3 === 2, x = onWing ? (D() < 0.5 ? -1 : 1) * (2.2 + D() * 3) : (D() * 2 - 1) * halfAt(z) * 0.44;      // (kept off the flanks, where the sheet is stretched)
       if (onWing && !within(x, z)) continue;
-      const col = !big && D() < 0.45 ? 'rgba(16,18,22,0.75)' : stencil(isTop, 'rgba(214,218,221,0.74)'), size = big ? 0.095 : 0.042 + 0.012 * D(); g.globalAlpha = big ? 0.7 : 0.55;
+      const col = !big && D() < 0.45 ? 'rgba(16,18,22,0.75)' : stencil(isTop, 'rgba(214,218,221,0.74)'), size = big ? 0.075 : 0.04 + 0.012 * D(); g.globalAlpha = big ? 0.7 : 0.55;
       for (let r = 0; r < (big || code ? 1 : 1 + Math.floor(D() * 3)); r++) text(g, big ? pick(LOUD) : code ? `${100 + Math.floor(D() * 800)}-${10 + Math.floor(D() * 80)}` : pick(QUIET), x, z + r * size * 1.15, size, { flipX: fx, col, align: 'left' });
-      if (big && i % 2) { g.strokeStyle = col; g.lineWidth = 0.01; g.strokeRect(x - (fx ? 0.5 : 0.04), z - 0.08, 0.54, 0.16); }
+      if (big && i % 2) { g.strokeStyle = col; g.lineWidth = 0.01; g.strokeRect(x - (fx ? 0.41 : 0.04), z - 0.065, 0.45, 0.13); }
       if (!big && !code && D() < 0.4) { g.strokeStyle = g.fillStyle = col; g.lineWidth = 0.009; path(g, [[x, z - 0.06], [x, z - 0.17]], false); g.stroke(); path(g, [[x - 0.018, z - 0.15], [x + 0.018, z - 0.15], [x, z - 0.2]]); g.fill(); }      // (an arrow to what it means)
       g.globalAlpha = 1;
     }
