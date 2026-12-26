@@ -379,6 +379,18 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 15 (Dec 25, evening)
+
+- **Ten more aircraft**, each won with a medal, never bought: `lb09 nf12 cd33 gw34 bx27 pa60 sj50 sv21 qm88 hd90` (`src/airframe-<id>.js`, `src/aircraft/<id>.js`, `src/aircraft/fit-<id>.js`; `docs/AIRCRAFT.md`, "The second ten"). Tools and shape tests take an id (`tools/ids.mjs`). An airframe may name its own proving course (`course`).
+- **Shapes are fetched when they are wanted** (`src/aircraft/shapes.js`, `shapes.json`, written by `tools/preload.mjs`): `buildAircraft(id)` cannot wait; ask `shapeHere(id)` or `await wantShape(id)` first.
+- **Drives** `turn` (propfans: `src/aircraft/rings.js`), `sweepAt`, `fold`; `anchors.flameless`, `slots`, `mist`, `flameWide`, `flameFlat`.
+- **Paint** knows materials: `paint.finish`, `zones`, `vents`, `wings`, `radome` (`docs/LOOK.md`); `tools/paintsvg.mjs` paints without a browser.
+- **One air** for everything (`src/air.js`: `airShare`, `airLeft`, `airColor`; `airtest` fails if anybody has a haze of its own). The camera opens and closes slowly (`meter` in `src/grade.js`). The tone curve comes from a table (`src/tone-table.js`).
+- **The sea**: `src/ocean-waves.js` (waves added up once at the start), `src/shore.js` (sea bed, surf). **Clouds** have new shapes; the blending pass remembers sharply (its clearness may never pass 1).
+- **Land**: Harrow is worn by water (`src/land-worn.js`, baked by `tools/bakeland.mjs`); photographs `art/land-*.webp`, `art/soil.webp`.
+- **Hangar**: `src/hangar-prizes.js` (what is won, how far), `src/hangar-outlines.js` (run `node tools/hangaroutlines.mjs write` after a shape changes); `data-strip` in `src/padnav.js`: left and right run along it.
+- **Settings, "Show frame rate"**: pause shows e.g. `98.6% on time, step 1, 1688x780`. `tools/pixelcost.mjs` counts what a shader costs.
+
 ## Added in round 14 (Dec 25, the last of that run)
 
 - **Two take-off films** that take turns (`src/takeoff.js`; `tools/filmlook.mjs` shows both under any sky, `filmviews.mjs` without a browser). A landing's words stand over the runway's end; nothing of the display stays on a film (`index.html`, tests `filmstest`, `signlook.chrome`).
