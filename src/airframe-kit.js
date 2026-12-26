@@ -537,17 +537,17 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
     if (Math.abs(p[0] - centre[0]) < half[0] * 0.95 && Math.abs(p[1] - centre[1]) < half[1] * 0.95) angles.push(a);
   }
   if (angles.length < 4) return { skin: [], dark: [] };
-  const a0 = angles[0], a1 = angles[angles.length - 1], over = Math.abs(Math.sin((a0 + a1) / 2)) > 0.5, grid = (zs, off, wide = [1, 1, 1]) => zs.map((dz, r) => Array.from({ length: n + 1 }, (_, k) => {
-    let a = lerp(a0, a1, 0.5 + (k / n - 0.5) * wide[r]);
+  const a0 = angles[0], a1 = angles[angles.length - 1], over = Math.abs(Math.sin((a0 + a1) / 2)) > 0.5, grid = (zs, off, wide = [1, 1, 1], round = 0) => zs.map((d, r) => Array.from({ length: n + 1 }, (_, k) => {
+    let a = lerp(a0, a1, 0.5 + (k / n - 0.5) * wide[r]); const dz = d + (r ? 0 : round * ([1, 0.18][Math.min(k, n - k)] ?? 0));          // (`round`: its two front corners, metres)
     // (above or below the body, keep to the same distance from the middle line as the body widens: the mouth does)
     if (over) { const x = body.fus(lip).w * Math.cos(a), w = body.fus(lipAt(sectionPoint(body, lip, a)) + dz).w; a = Math.sign(a) * Math.acos(clamp(x / w, -1, 1)); }
     const z = lipAt(sectionPoint(body, lip, a)) + dz, p = sectionPoint(body, z, a), m = bodyNormal(body, z, a);
     return [sign * (p[0] + m[0] * off), p[1] + m[1] * off, p[2] + m[2] * off];
   }));
   const face = bodyNormal(body, lip, (a0 + a1) / 2); face[0] *= sign;
-  const zs = [-ahead, 0, back], outer = grid(zs, gap + 0.012), inner = grid(zs, gap - 0.008), paint = (x, y, z) => uv(x, z);
+  const zs = [-ahead, 0, back], corner = GRADE.plain ? 0 : Math.min(0.08, ahead * 0.5), outer = grid(zs, gap + 0.012, undefined, corner), inner = grid(zs, gap - 0.008, undefined, corner), paint = (x, y, z) => uv(x, z), top = surface(outer, paint, face);
   return {
-    skin: [surface(outer, paint, face), surface(inner, DARK_UV, neg3(face)), surface([outer[0], inner[0]], paint, [0, 0, -1])],
+    skin: [top, surface(inner, DARK_UV, neg3(face)), litAs(surface([inner[0], outer[0]], paint, [0, 0, -1]), top)],          // (its edge, two centimetres of it, lit as the plate: with the sky's light on it, it was a white hair across the belly: round 19)
     dark: [surface(grid([-ahead * 0.55, back, deep], 0.008, [0.94, 0.8, 0.55]), DARK_UV, face)],
   };
 }
