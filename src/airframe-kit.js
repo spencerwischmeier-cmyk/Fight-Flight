@@ -584,17 +584,17 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
   }
   // (round 17: where it leaves the body a sloped collar that begins at the skin's own edge, not a groove: a dark crescent a few centimetres wide between
   // the two was a black dashed line from the chase camera. `skin`: how far out the body's skin is at an angle, `edgeOf`)
-  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.1) : r0 + 0.04);
+  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.17) : r0 + 0.04);
   const lip = tail === null ? ring(start, r0) : Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n, r = rim(a); return [x + Math.cos(a) * r, y + Math.sin(a) * r, tail + 0.001]; }), out = surface([lip, ...(tail === null ? [] : [ring(tail + 0.07, r0 + 0.003)]), ...back], uvRing, null, C0);
   // (its rear edge is folded down to the seal under the petals: between their feet one saw through to the sky, a white or a black fleck at every gap)
   const fold = surface([[0.46, 0], [0.478, 0.036]].map(([f, d]) => ring(start + f * L, r0 * 0.982 - d)), uvRing, null, C0);
   { const N = fold.attributes.normal; for (let i = 0; i < N.count; i++) { const a = 2 * Math.PI * (i % (n + 1)) / n; N.setXYZ(i, Math.cos(a), Math.sin(a), 0); } }          // (lit as the ring it hangs from)
   const shell = [tail === null ? merge([out, fold]) : merge([out, fold, surface([ring(start, r0 - 0.12), ring(tail - 0.004, r0 - 0.045), lip], uvRing, null, C0)])];
-  const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022, links = [];
-  for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short
+  const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = -0.004, links = [];
+  for (let i = 0; i < petals; i++) {      // each petal is its own plate and laps a hair over the next (a slit between them was a row of dots: the line there is paint); every other one ends a finger short (three centimetres were black beads round the rim: round 18)
     const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.012;
     const plate = (z, r) => { if (GRADE.plain) return arc(z, r + lift, a0, a1, 2); const row = arc(z, r + lift, a0, a1, 4), foot = arc(z, r + lift - 0.02, a0, a1, 1); return [foot[0], ...row, foot[1]]; };      // (its two edges are turned down)
-    shell.push(rounded(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.03 : 0), rs[j])), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0), zs.length, x, y));
+    shell.push(rounded(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.01 : 0), rs[j])), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0), zs.length, x, y));
     // its hinge: a bracket across the joint, and the link that pulls it, lying forward along the ring
     if (GRADE.plain) continue;
     const am = (a0 + a1) / 2, on = (z, r) => [x + Math.cos(am) * r, y + Math.sin(am) * r, z], wide = r0 * Math.PI / petals;
