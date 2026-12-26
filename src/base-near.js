@@ -8,7 +8,7 @@
 //   0 to 1 plain, and how much it glows after dark; 2.4 a wall with windows; -0.35 glossy paint; -1 glass; -2 ribbed sheet metal;
 //   -3 to -4 cloth that moves in the wind, more toward -4.
 import { PLAN, MASTS, strokes } from './base.js';
-import { dressShed, fireStation, shelter, fenceJobs, clutter } from './base-yard.js';
+import { dressShed, fireStation, shelter, round, betweenSheds, fenceJobs, clutter } from './base-yard.js';
 import { PARKED, STANDING, bulk } from './base-crew.js';
 import { SIZE } from './base-yard-rides.js';
 
@@ -59,6 +59,7 @@ function shed(K, u, v, n, doors) {
   K.inside = 0.16;
   K.face([u, -9, v], [[u - 29, 0.04, b + 0.4], [u + 29, 0.04, b + 0.4], [u + 29, 0.04, f], [u - 29, 0.04, f]], [0.25, 0.25, 0.24], CAST);
   K.face([u, 5, b - 9], [[u - 27, 0, b + 0.45], [u + 27, 0, b + 0.45], [u + 27, 10.5, b + 0.45], [u - 27, 10.5, b + 0.45]], [0.33, 0.345, 0.32], SHEET);
+  for (const s of [-1, 1]) K.face([u, 5, b - 9], [[u + s * 27, 0, b + 0.45], [u + s * 29.6, 0, b + 0.45], [u + s * 29.4, 5, b + 0.45], [u + s * 27, 10.5, b + 0.45]], [0.33, 0.345, 0.32], SHEET);      // (and out to the lining on both sides: the sky showed through there)
   for (let k = 1; k < 13; k++) { const [a, y] = ARCH[k], [c, z] = ARCH[k + 1]; for (const [w, low, m] of [[b + 0.45, 10.5, -9], [f - 0.62, HIGH, 9]]) if (Math.max(y, z) > low) K.face([u, 5, w + m], [[u + a, low, w], [u + c, low, w], [u + c, Math.max(low, z * 0.975), w], [u + a, Math.max(low, y * 0.975), w]], [0.30, 0.315, 0.29], SHEET); }      // (and the lining of both gables above it)
   for (const x of [-15, 0, 15]) for (const z of [-12, 1, 14]) K.box(u + x, v + z, 12.3, 12.5, 0.8, 7, LIT, 1, true);
   K.inside = 1;
@@ -119,7 +120,7 @@ function tank(K, u, v, k) {
   K.turn(u, v, [[10.84, 7.5], [10.84, 8.1]], 28, k === 1 ? [0.05, 0.10, 0.22] : [0.26, 0.04, 0.03], GLOSS);
   for (const y of [2.4, 4.8]) K.turn(u, v, [[10.8, y], [10.9, y + 0.05], [10.8, y + 0.1]], 28, [0.45, 0.45, 0.44]);
   railing(K, ring(u, v, 10.6, 14), 10.1, 1);
-  for (let i = 0; i < 20; i++) { const t = 0.5 + i * 0.075, r = 11.5; K.box(u + Math.cos(t) * r, v + Math.sin(t) * r, 0.4 + i * 0.49, 0.5 + i * 0.49, 0.95, 0.95, STEEL, 0, true); }                // stairs that wind up its side
+  for (let i = 0; i < 15; i++) { const t = 0.5 + i * 0.1, r = 11.5; K.box(u + Math.cos(t) * r, v + Math.sin(t) * r, 0.4 + i * 0.66, 0.5 + i * 0.66, 1.15, 1.15, STEEL, 0, true); }                // stairs that wind up its side
   K.box(u, v, 11.6, 12, 1, 1, STEEL);
 }
 function fuelYard(K) {
@@ -143,14 +144,14 @@ function mast(K, u) {
   for (const x of [-2.1, -1.05, 0, 1.05, 2.1]) K.box(u + x, v + 0.3, 17.8, 18.5, 0.8, 0.4, STEEL).face([u + x, 18, v - 3], [[u + x - 0.34, 17.85, v + 0.52], [u + x + 0.34, 17.85, v + 0.52], [u + x + 0.34, 18.42, v + 0.52], [u + x - 0.34, 18.42, v + 0.52]], LIT, 1);
 }
 
-// ---- along the runway: the lamps on their stalks, signs, windsocks, the hut of the landing beam
+// ---- along the runway: the lamps on their stalks, signs (sheet metal behind, black or yellow before), windsocks, the hut of the landing beam
 function runwayside(K, field, ground, L) {
   K.at();
   // (the lamps themselves, the red and white boxes and the approach's masts are in base-lamps.js)
   for (let k = 1; k <= 6; k++) for (const s of [-1, 1]) {    // how much runway is left, in hundreds of metres
-    const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.box(0, 0, 0.4, 2.0, 2.2, 0.16, BLACK, 0.02).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
+    const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.face([0, 1.2, -1], [[-1.06, 0.44, 0.09], [1.06, 0.44, 0.09], [1.06, 1.96, 0.09], [-1.06, 1.96, 0.09]], [0.030, 0.031, 0.033], 0.02).box(0, 0, 0.4, 2.0, 2.2, 0.16, [0.205, 0.21, 0.212]).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
   }
-  for (const u of [-462, 0, 462]) for (const s of [-1, 1]) { K.at(u + s * 13, -34, 0); K.box(0, 0, 0.35, 1.25, 2.6, 0.2, s < 0 ? YELLOW : BLACK, s < 0 ? 0.3 : 0.05).box(-1, 0, 0, 0.35, 0.1, 0.1, STEEL).box(1, 0, 0, 0.35, 0.1, 0.1, STEEL); K.figure(s < 0 ? 1 : 2, -0.4, 0.8, 0.12, 0.6, s < 0 ? BLACK : YELLOW, s < 0 ? 0 : 0.4); }
+  for (const u of [-462, 0, 462]) for (const s of [-1, 1]) { K.at(u + s * 13, -34, 0); K.box(0, 0, 0.35, 1.25, 2.6, 0.2, [0.205, 0.21, 0.212]).box(-1, 0, 0, 0.35, 0.1, 0.1, STEEL).box(1, 0, 0, 0.35, 0.1, 0.1, STEEL); K.face([0, 0.8, -1], [[-1.26, 0.39, 0.11], [1.26, 0.39, 0.11], [1.26, 1.21, 0.11], [-1.26, 1.21, 0.11]], s < 0 ? YELLOW : [0.030, 0.031, 0.033], s < 0 ? 0.3 : 0.05); K.figure(s < 0 ? 1 : 2, -0.4, 0.8, 0.12, 0.6, s < 0 ? BLACK : YELLOW, s < 0 ? 0 : 0.4); }
   for (const [u, v] of [[-396, 62], [404, 62]]) {            // windsocks
     K.at(u, v, 0.55); K.cast(u, v, 0.4, 0.4, 5); K.turn(0, 0, [[0.09, 0], [0.06, 6.4]], 6, WHITE).box(0, 0, 0, 0.3, 1.2, 1.2, CONCRETE); K.box(0, 0, 6.3, 6.36, 1.0, 1.0, STEEL);
     for (let k = 0; k < 5; k++) {
@@ -181,7 +182,7 @@ export function nearJobs(B, field, ground, half) {
   // the shadows of what base-crew.js puts there and does not move (in the map; small soft ones go with each thing)
   for (const [id, u, v, a, , inside] of PARKED) if (!inside) { const [l, w, y, m] = bulk(id), c = Math.cos(a), s = Math.sin(a), at = d => [u + c * (m + d), v + s * (m + d)]; K.cast(...at(0), l * 0.76, 1.1, y + 1.0, 1.1, a).cast(...at(-l * 0.24), l * 0.22, w * 0.75, y + 0.5, y, a).cast(...at(-l * 0.62), l * 0.11, w * 0.25, y + 2.5, y, a); }
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
-  jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => clutter(K), ...fenceJobs(K));
+  jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => [86, 208, 330, 452].forEach((u, k) => round(K, u, 98, k)), () => betweenSheds(K), () => clutter(K), ...fenceJobs(K));
   return { jobs, casts: K.casts };
 }
 

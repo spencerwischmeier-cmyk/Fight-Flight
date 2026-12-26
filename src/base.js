@@ -200,6 +200,7 @@ export function fieldLamps(L, ground) {
   for (let u = -450; u <= 450; u += 75) put(u, FIELD.taxiV - FIELD.taxiW - 2, y0 + 0.4, BLUE, 2.0);
   for (const u of MASTS) put(u, -151.2, y0 + 18.2, SODIUM, 5.5);
   put(-396, 62, y0 + 6.7, REDL, 1.6); put(404, 62, y0 + 6.7, REDL, 1.6); put(-317, 66, y0 + 14.4, REDL, 2.2);      // the windsocks, the landing beam's mast
+  [86, 208, 330, 452].forEach((u, k) => put(u + (k % 2 ? -14.2 : 14.2), 82.4, y0 + 5.45, SODIUM, 2.2)); for (const u of [58, 76]) put(u, -156.8, y0 + 3.8, SODIUM, 1.5);      // (the posts beside the shelters and along the path: base-yard.js)
   for (const p of PLAN) {
     if (p.kind === 'hangar') { put(p.u - 18, p.v + 24.2, y0 + 11.7, SODIUM, 3); put(p.u + 18, p.v + 24.2, y0 + 11.7, SODIUM, 3); }
     else if (p.kind === 'tower') { put(p.u - 1, p.v - 3.4, y0 + 31.7, REDL, 3.6, 1.6, 0); put(p.u + 4.2, p.v + 1.5, y0 + 27.9, GREEN, 3, 4, 0.3); }

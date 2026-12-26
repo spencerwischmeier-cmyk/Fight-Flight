@@ -44,6 +44,13 @@ vec3 roomSeen(vec2 f, vec3 d, vec2 id, float lamp, vec3 day) {
 
 export const WEAR = /* glsl */`
 #ifndef MOVES
+    if (code < -0.9 && code > -1.1 && abs(Ng.y) < 0.5) {     // window glass: every pane hangs a little out of true, behind some a blind is half down, and all of it is dusty at the foot and the edges
+      vec2 pg = vec2(on.x / 1.15, vField.y / 1.45), pf = fract(pg), pi2 = floor(pg); float h4 = cast1(pi2 + 2.0), h5 = cast1(pi2 + 9.0), near4 = 1.0 - smoothstep(0.15, 0.6, away), dust4 = textureLod(uNoise, on / 1.9, log2(max(away, 0.002) * 135.0)).g;
+      float bar4 = near4 * (1.0 - smoothstep(0.02, 0.03 + away, min(min(pf.x, 1.0 - pf.x) * 1.15, min(pf.y, 1.0 - pf.y) * 1.45))), blind4 = step(0.62, h4) * step(1.0 - 0.75 * h5, pf.y) * near4;
+      alb = mix(alb, vec3(0.30, 0.285, 0.245) * (0.8 + 0.2 * sin(vField.y * 80.0) * smoothstep(0.03, 0.01, away)), 0.75 * blind4);
+      alb = mix(alb, vec3(0.20, 0.185, 0.155), 0.30 * near4 * smoothstep(0.35, 0.8, dust4 + 0.35 * (1.0 - pf.y) + 0.2 * h5)); alb = mix(alb, vec3(0.13, 0.135, 0.135), bar4); gloss = (1.0 - 0.45 * blind4) * (1.0 - bar4);
+      Ng = normalize(Ng + near4 * (vec3(h4 - 0.5, (h5 - 0.5) * 1.6, cast1(pi2 + 5.0) - 0.5) * 0.09 + (dust4 - 0.5) * 0.03));
+    }
     if (away < 0.7 && code > -5.4 && (code > -0.9 || code < -1.6) && (code < -4.5 || code > -2.6) && (indoors < 0.5 || code > 2.9 && code < 3.4 && vField.z > 0.0)) {
       float up2 = smoothstep(0.55, 0.85, Ng.y), side = 1.0 - smoothstep(0.45, 0.8, abs(Ng.y)), lw = log2(away) + 8.0, high = vField.y;
       // rain runs down in ways of its own: narrow and long ones, wide faint ones; soot and earth wash off ledges with it
@@ -70,7 +77,7 @@ export const WEAR = /* glsl */`
       }
       // what lies flat holds soot, puddle rings and moss
       float ring2 = smoothstep(0.045, 0.0, abs(blotch - 0.52)) + smoothstep(0.03, 0.0, abs(blotch - 0.60));
-      alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * 0.55 * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
+      alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * mix(0.55, 0.14, indoors) * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
       alb *= 1.0 - up2 * step(0.6, high) * (0.12 + 0.30 * smoothstep(0.30, 0.72, blotch) + 0.06 * ring2 + 0.35 * (spots - 0.5));
     }
 #endif
@@ -104,13 +111,18 @@ export const WEAR_FLOOR = /* glsl */`
       float outward = vField.z > 0.0 ? -1.0 : 1.0;
       // daylight from the mouth falls on whatever faces it
       vec3 inSky = uAmbSky * 2.2 + skyLut(normalize(vec3(-uFieldAt.w * outward, 0.12, uFieldAt.z * outward))) * 1.6; inSky = mix(inSky, vec3(dot(inSky, vec3(0.25, 0.60, 0.15))), 0.6);      // (the eye takes the shade for white)
-      col += alb * (inSky + uSunLow * uSunK * 0.018) * uAmbK * dayIn * (0.16 + 0.84 * max(nm.z * outward, 0.0) + 0.35 * max(nm.y, 0.0));
-      // and the painted floor, worn dull in ways, mirrors the mouth
+      col += alb * (inSky + uSunLow * uSunK * 0.018) * uAmbK * dayIn * (0.16 + 0.84 * max(nm.z * outward, 0.0) + 0.50 * max(nm.y, 0.0));
+      // and the floor: concrete rolled dull, a little polish left on it, that gives back the mouth as a pale grey sheen (the eye takes that light for white, whatever the sky's blue)
       if (vField.y < 0.12 && Ng.y > 0.9) {
-        vec3 r = vec3(look2.x, abs(look2.y), look2.z); float dull = 0.35 + 0.65 * smoothstep(0.36, 0.60, textureLod(uNoise, vField.xz / 13.0, log2(away * 20.0) ).r), tt = inward / max(r.z * outward, 1e-3); vec2 hit = vec2(vField.x - mouth.x + r.x * tt, r.y * tt);
-        float into = step(0.0, r.z * outward) * smoothstep(mouth.z + 1.2, mouth.z - 1.2, abs(hit.x)) * smoothstep(mouth.w + 0.8, mouth.w - 1.0, hit.y);
-        col += into * dull * (0.045 + 0.60 * pow(1.0 - r.y, 5.0)) * mix(skyLut(normalize(vec3(uFieldAt.z * r.x - uFieldAt.w * r.z, r.y + 0.03, uFieldAt.w * r.x + uFieldAt.z * r.z))), vec3(0.10, 0.11, 0.07) * (0.1 + uSunK), smoothstep(0.10, 0.02, r.y));
-        col *= 0.80 + 0.4 * textureLod(uNoise, vField.xz / 5.0 + 0.3, log2(away * 51.0)).g;
+        vec3 r = vec3(look2.x, abs(look2.y), look2.z); float fw = max(length(dFdx(vField.xz)), length(dFdy(vField.xz))), tt = inward / max(r.z * outward, 1e-3), wear2 = textureLod(uNoise, vField.xz / 7.3 + 0.21, log2(fw * 35.0)).g, spots2 = textureLod(uNoise, vField.xz / 1.9 + 0.4, log2(fw * 135.0)).g;
+        vec2 hit = vec2(vField.x - mouth.x + r.x * tt, r.y * tt); float blur = 0.9 + 0.16 * inward;
+        float into = step(0.0, r.z * outward) * smoothstep(mouth.z + blur, mouth.z - blur, abs(hit.x)) * smoothstep(mouth.w + blur, mouth.w - blur, hit.y), cx = abs(vField.x - mouth.x);
+        // tyres have drawn dark ways in and out, oil has dripped where one always stands, and a saw has cut it into bays
+        float ways = (exp(-(cx - 2.0) * (cx - 2.0) / 0.115) + 0.7 * exp(-cx * cx / 0.078)) * (0.35 + 0.65 * smoothstep(0.38, 0.62, wear2)), drip = smoothstep(0.66, 0.78, spots2 + 0.14 * exp(-dot(vec2(cx, inward - 15.0), vec2(cx, inward - 15.0)) / 22.0));
+        vec2 bay = abs(fract(vec2(vField.x - mouth.x, inward) / 5.25) - 0.5) * 5.25; float cut = clamp((0.012 + fw * 0.5 - (2.625 - max(bay.x, bay.y))) / fw, 0.0, 1.0) * min(1.0, 0.024 / fw);
+        col *= (0.93 + 0.15 * wear2) * (0.95 + 0.11 * spots2) * (1.0 - 0.30 * ways) * (1.0 - 0.45 * drip) * (1.0 - 0.5 * cut);
+        vec3 out2 = skyLut(normalize(vec3(uFieldAt.z * r.x - uFieldAt.w * r.z, r.y + 0.06, uFieldAt.w * r.x + uFieldAt.z * r.z))); out2 = mix(out2, vec3(dot(out2, vec3(0.25, 0.60, 0.15))), 0.85);
+        col += into * (0.70 + 0.28 * smoothstep(0.30, 0.62, wear2) + 0.35 * ways) * (0.78 + 0.40 * spots2) * (0.018 + 0.42 * pow(1.0 - r.y, 5.0)) * mix(out2, vec3(0.10, 0.105, 0.085) * (0.1 + uSunK), smoothstep(0.16, 0.05, r.y));
       }
     }
 `;
@@ -148,6 +160,20 @@ export const WEAR_OPEN = /* glsl */`
           alb = mix(alb, mix(vec3(0.040, 0.041, 0.030), bay, hide), off2); gloss *= 1.0 - off2;
         } else if (cast1(id + 21.0) > 0.84) alb = mix(alb, vec3(0.30, 0.31, 0.30), 1.0 - smoothstep(0.004, 0.02, ow));                                     // (the bare rim the panel sat on)
       }
+`;
+
+// The windsocks (base-near.js: at u -396 and 404, v 62) stand as the wind blows: straight out in a storm, half down on most days, hanging in a mist;
+// they swing about their masts. In the vertex half, where a corner's -3 to -4 says how far down the sock it is.
+export const WEAR_SOCK_PARS = 'uniform float uGaleHere;';
+export const WEAR_SOCK = /* glsl */`
+#ifndef MOVES
+  if (aTint.a < -2.99 && aTint.a > -4.01 && vField.y > 3.5 && vField.z > 54.0 && vField.z < 70.0 && abs(vField.x) > 380.0) {
+    vec2 mast = vec2(vField.x < 0.0 ? -396.0 : 404.0, 62.0); float down = clamp(-3.0 - aTint.a, 0.0, 1.0), gust = uGaleHere * (0.86 + 0.20 * sin(uTime * 0.41 + mast.x) + 0.11 * sin(uTime * 1.13));
+    float hang = 1.35 * exp(-2.1 * gust * gust), veer = 0.5503 + 0.26 * sin(uTime * 0.23 + mast.x) + 0.08 * sin(uTime * 0.97), lat = dot(vField.xz - mast, vec2(-0.5227, 0.8525)), rise1 = vField.y - 6.1 + 0.9 * down * down;
+    vec2 way1 = vec2(cos(veer), sin(veer)), to1 = mast + way1 * (0.3 + 4.6 * down * cos(hang) + rise1 * sin(hang)) + vec2(-way1.y, way1.x) * lat - vField.xz;
+    wp.xz += vec2(uFieldAt.z * to1.x - uFieldAt.w * to1.y, uFieldAt.w * to1.x + uFieldAt.z * to1.y); wp.y += 6.1 - 4.6 * down * sin(hang) + rise1 * cos(hang) - vField.y;
+  }
+#endif
 `;
 
 export const WEAR_HILL = `(gloss > 0.5 ? hillIn(r) : 1.0)`;       // (scenery.js: what glass mirrors)

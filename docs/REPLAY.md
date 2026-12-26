@@ -50,11 +50,13 @@ Both ways follow her if she moves; while a film or a landing is on she lies stil
 
 ## The take-off film's cameras (`Takeoff.look`, `plan().films`, round 14)
 The film itself is in `docs/FEEL.md`. Its cameras stand low with long lenses (`lensFor`: what fills how much of the picture's width) and are held by a hand (half a hundredth of the picture,
-slowly; the ground shakes them a little as the burners light). Two films take turns (`Takeoff.take`); `films[k].kinds` are the pictures, `films[k].cuts` when each gives way:
+slowly; the ground shakes them a little as the burners light). Three films take turns (`Takeoff.take`); `films[k].kinds` are the pictures, `films[k].cuts` when each gives way:
 - **Film 1** (the first one shown): `side`, across to him from ahead on the hangars' side, the open shelter with its lamps and the sea's sky behind; `burn`, low behind him with sheds, tower and tanks beyond; `door`, from the back wall of the
   third shelter (u 330), over the wing of the aircraft that lives there: he crosses the doorway; `grass`, from the grass at v 47 as he leaves the ground, turning past tanks and tower to the sheds (with the sun behind them, from their side at v -38, out to the sea); `away`.
 - **Film 0**: `nose`, close and low ahead of him; `burn`; `tower`, first the whole apron with those who stand on it, then the lens draws in on him: the whole run and the lift from the gallery's height, over the lamps on the mast, shelters and shore behind; `away`: he climbs out over the sea, the runway's end staying in the picture.
 `door` is picked from the shelter's two corners by which shows him longer, and left out when he is off the ground before he gets there (`vt70`). In the grass, keep out of the way of the marker boards (v 52, every 143 m) and the shelters' concrete (u 86, 208, 330, 452).
+- **Film 2** (round 17): `wheel`, on one knee beside the main wheel as the brakes come off, he rolls by close enough to touch; `haze`, straight down the runway through a very long lens that does not move, 165 m beyond where he lifts, everything trembling (`Takeoff.haze`, more with a high sun; `src/jet.js` hands it to the last pass's `uHeat` for the whole picture); `under`, he comes off the runway and goes over the camera; `away`.
+
 Look at them without a browser: `node tools/sceneryview.mjs shots/x.png "$(node tools/filmviews.mjs 1 noon,dusk 1,3.4,5.9,7.3,8.2,9.8)"`; on the real page: `node tools/filmlook.mjs x noon best noon/1/5.9,dusk/0/7.4` (sky/film/second).
 The tests hold every corner of every aircraft inside every picture but `door`, sideways and upright.
 

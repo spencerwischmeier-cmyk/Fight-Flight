@@ -36,7 +36,7 @@ import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL, WEAR_STRIPS } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -59,7 +59,7 @@ varying vec4 vHouse;
 #endif
 #ifdef CLOSE
 uniform vec4 uFieldAt;       // the airfield (base-near.js, base-crew.js): the middle of the runway, and the way it lies (cos, sin)
-uniform float uFieldY;
+uniform float uFieldY; ${WEAR_SOCK_PARS}
 varying vec3 vField;         // metres along the runway, up, across it
 #ifdef MOVES
 uniform highp sampler2D uBones;      // three rows of a matrix for each thing that moves by itself, or part of one
@@ -138,7 +138,7 @@ void main() {
   }
 #endif
 #ifdef CLOSE
-  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; wp.xyz += k * vec3(0.5, 0.35, 0.5) * sin(uTime * vec3(2.3, 3.1, 1.9) - k * 4.0 + position.x); }      // a windsock, a flag (not plating or netting, which are further down the scale)
+${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; wp.xyz += k * vec3(0.5, 0.35, 0.5) * sin(uTime * vec3(2.3, 3.1, 1.9) - k * 4.0 + position.x); }      // a windsock, a flag (not plating or netting, which are further down the scale)
 #endif
 #endif
 #ifdef BASE
@@ -1200,7 +1200,7 @@ export function install() {
     m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; m.renderOrder = 0.5; jet.scene.add(m);
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
     close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false, crew: installCrew({ scene: jet.scene, look: builtLook, field, sun: () => atmo.sunDir }) };      // (crew: people, vehicles, parked aircraft: base-crew.js)
-    close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
+    close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared: { ...shared, uLamps: lamps } }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
     let nor, col, pos;                                        // (into the graphics chip's lists, in three parts)
     close.tasks.push(() => {
       const n = b.pos.length / 3; nor = new Int8Array(n * 4);      // (four bytes a normal, the last unused: graphics chips want them in fours)

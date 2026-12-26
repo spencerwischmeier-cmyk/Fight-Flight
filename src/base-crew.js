@@ -21,7 +21,7 @@ export const PARKED = [['sf26', 26, -116, 1.15, 1], ['pa60', 52, -116, 1.15, 0],
 const TAXIES = 'sf26';
 // vehicles that stand: [what, u, v, turn, inside]
 export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
-  ['van', -262, -116, 1.4], ['van', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9]];
+  ['van', -262, -116, 1.4], ['van', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9], ['van', 189.5, 76, 1.9]];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['bus', 8, 420, RING(-330, 143, -100, -80)], ['trolley', 0, 0, null, 4]];
@@ -119,8 +119,10 @@ export function taxi(t, out = {}) {
 
 // ---- parked aircraft: read from base-yard-jets.js, with what hangs on them while they stand. SF-26s stand about in numbers (one shape drawn often);
 // of the others there is one each, all of them one mesh together: so two draw calls, however many kinds.
-const PAINT = { sf26: [0.215, 0.235, 0.255], pa60: [0.165, 0.180, 0.135], nf12: [0.335, 0.340, 0.345], qm88: [0.125, 0.135, 0.150], lb09: [0.300, 0.300, 0.270] };
+const PAINT = { sf26: [0.142, 0.160, 0.182], pa60: [0.098, 0.112, 0.074], nf12: [0.150, 0.168, 0.185], qm88: [0.125, 0.135, 0.150], lb09: [0.300, 0.300, 0.270] };
 export const ODD = Object.keys(JETS).filter(id => id !== 'sf26');
+// some wear a fin of another colour, so that it stands out from the concrete behind it (a pale one at dusk had the very colour of the apron and looked like glass)
+const FIN = { nf12: [0.060, 0.070, 0.085], pa60: [0.062, 0.070, 0.050], sf26: [0.092, 0.105, 0.120] };
 const OPENED = 'qm88';                                       // (the one in the second shed has panels off: a skin of -0.45, which the shader opens here and there)
 // how big one is: [half its length, half its span, how high its middle stands, how far its middle lies ahead of the point it turns on]
 export const bulk = id => { const J = JETS[id]; return [(J.long[0] - J.long[1]) / 2, J.span / 2, -J.low, (J.long[0] + J.long[1]) / 2]; };
@@ -139,7 +141,7 @@ function jetShape(id, B = builder(), row = 0) {
   const kind = i => MADE[D.getUint8(4 + i * 7 + 6)], pane = [];
   for (let i = 0; i < n; i++) {
     const what = kind(i), lid = what === 'canopy' || what === 'frame', x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; let c = C[what];
-    if (what === 'skin') { const under = N[i * 3 + 1] / l < -0.32 ? 1.22 : 1; c = c.map(q => q * under); if (x > nose && y > up - 0.6) c = [0.10, 0.105, 0.11]; }                           // paler below, a dark nose
+    if (what === 'skin') { const under = N[i * 3 + 1] / l < -0.32 ? 1.22 : 1; c = c.map(q => q * under); if (x > nose && y > up - 0.6) c = [0.10, 0.105, 0.11]; else if (FIN[id] && y > up + 1.05 && x < J.long[1] * 0.45 && Math.abs(N[i * 3 + 1]) < 0.6 * l) c = FIN[id]; }                           // paler below, a dark nose
     K.bone = row + (lid ? 1 : 0); K.raw([x - (lid ? hu : 0), y - (lid ? hy : 0), z], [N[i * 3] / l, N[i * 3 + 1] / l, N[i * 3 + 2] / l], c, S[what] ?? 0); K.mark();
   }
   for (let i = 0; i < m * 3; i += 3) (kind(I[i]) === 'canopy' ? pane : B.idx).push(first + I[i], first + I[i + 1], first + I[i + 2]);
@@ -179,14 +181,17 @@ export function makeCrew() {
   // the radar on the tower's roof, turning; and its aerial's foot (the tower stands at 62, -178)
   const radar = next++; jobs.push(() => { K.bone = radar; K.block(0, 0, 0.2, 0.42, 0.5, 0.5, STEEL).bar([0, 0.4, -1.9], [0, 0.4, 1.9], 0.1, STEEL); for (let k = -8; k <= 8; k++) K.bar([0.32 - 0.3 * (1 - (k / 8) ** 2), 0.42, k * 0.235], [0.55 - 0.3 * (1 - (k / 8) ** 2), 1.25, k * 0.235], 0.035, [0.5, 0.12, 0.05]); for (const y of [0, 0.5, 1]) for (let k = -8; k < 8; k++) { const q = j => [0.32 + 0.23 * y - 0.3 * (1 - (j / 8) ** 2), 0.42 + 0.83 * y, j * 0.235]; K.bar(q(k), q(k + 1), 0.05, [0.5, 0.12, 0.05]); } K.bar([0, 0.42, 0], [0.95, 0.75, 0], 0.05, STEEL).block(0.98, 0, 0.66, 0.84, 0.14, 0.3, STEEL); });
   // a flock on the grass by the runway's sea end that goes up as an aircraft comes: a body and two wings each
-  const birds = Array.from({ length: 14 }, (_, i) => ({ row: next + i * 3, u: -392 + 26 * Math.sin(i * 2.4) + i, v: 62 + 14 * Math.cos(i * 3.9), k: i * 1.31 })); next += birds.length * 3; let lift = 0, before = 0;
-  jobs.push(() => { const c = [0.30, 0.31, 0.32], w = [0.16, 0.165, 0.175]; for (const b of birds) { K.bone = b.row; K.tube([[0.02, 0.02, 0.02], [0.07, 0.17, 0.07], [0.13, 0.12, 0.055, 0.03], [0.2, 0.03, 0.03, 0.14], [0.22, 0.01, 0.01, 0.16]], 5, c); for (const s of [1, 2]) { const q = s === 1 ? -1 : 1; K.bone = b.row + s; K.face([0, -1, 0], [[0.1, 0, 0], [-0.1, 0, 0], [-0.09, 0, q * 0.25], [0.09, 0.0, q * 0.25]], w).face([0, -1, 0], [[0.09, 0, q * 0.25], [-0.09, 0, q * 0.25], [-0.12, 0, q * 0.52]], w); } } });
+  // (and a smaller one between the runway and the taxiway, that the take-off film rolls past; each goes round over ground where nobody flies)
+  const FLOCKS = [{ u: -392, v: 62, n: 14, wide: 26, deep: 14, cu: -430, cv: 118, reach: 620, lift: 0 }, { u: 168, v: -41, n: 11, wide: 21, deep: 4.5, cu: 96, cv: -78, reach: 150, lift: 0 }];
+  const birds = FLOCKS.flatMap((F, f) => Array.from({ length: F.n }, (_, i) => ({ row: next + (f ? FLOCKS[0].n * 3 : 0) + i * 3, F, u: F.u + F.wide * Math.sin(i * 2.4) + i, v: F.v + F.deep * Math.cos(i * 3.9), k: i * 1.31 + f * 0.7 }))); next += birds.length * 3; let before = 0;
+  jobs.push(() => { const c = [0.30, 0.31, 0.32], w = [0.16, 0.165, 0.175]; for (const b of birds) { K.bone = b.row; K.tube([[0.02, 0.02, 0.02], [0.08, 0.17, 0.07], [0.15, 0.09, 0.05, 0.05], [0.22, 0.015, 0.015, 0.16]], 4, c); for (const s of [1, 2]) { const q = s === 1 ? -1 : 1; K.bone = b.row + s; K.face([0, -1, 0], [[0.1, 0, 0], [-0.1, 0, 0], [-0.09, 0, q * 0.25], [0.09, 0.0, q * 0.25]], w).face([0, -1, 0], [[0.09, 0, q * 0.25], [-0.09, 0, q * 0.25], [-0.12, 0, q * 0.52]], w); } } });
   const flock = (t, jet) => {
-    const dt = clamp(t - before, 0, 0.1), near = jet && jet.y < 160 && Math.hypot(jet.u + 392, jet.v - 62) < 620; before = t; lift = clamp(lift + (near ? dt * 0.3 : -dt * 0.045), 0, 1);
+    const dt = clamp(t - before, 0, 0.1), P2 = jet && jet.y < 160; before = t;
+    for (const F of FLOCKS) F.lift = clamp(F.lift + (P2 && Math.hypot(jet.u - F.u, jet.v - F.v) < F.reach ? dt * (F.reach < 200 ? 0.55 : 0.3) : -dt * 0.045), 0, 1);
     for (const b of birds) {
-      const up = smooth(0, 1, clamp(lift * 1.35 - 0.025 * (b.k % 7), 0, 1)), a = b.k + t * (0.42 + 0.02 * (b.k % 3)), r = 34 + 9 * Math.sin(b.k * 5 + t * 0.3), au = -430 + Math.cos(a) * r * 1.5, av = 118 + Math.sin(a) * r, ay = 26 + 6 * Math.sin(b.k * 3 + t * 0.5);
-      const flap = up > 0.004 ? 0.25 + 0.75 * Math.sin(t * 13 + b.k * 7) : -1.25, h = up > 0.004 ? a + Math.PI / 2 : b.k * 2 + 0.6 * Math.sin(t * 0.2 + b.k); stand(T, b.row, b.u + (au - b.u) * up, ay * up, b.v + (av - b.v) * up, h, up > 0.01 ? 0.1 : -0.25 * Math.max(0, Math.sin(t * 0.9 + b.k * 4)), 0);
-      hang(T, b.row + 1, b.row, 0, 0.14, -0.05, 0, 0, -flap); hang(T, b.row + 2, b.row, 0, 0.14, 0.05, 0, 0, flap);
+      const up = smooth(0, 1, clamp(b.F.lift * 1.35 - 0.025 * (b.k % 7), 0, 1)), a = b.k + t * (0.42 + 0.02 * (b.k % 3)), r = (34 + 9 * Math.sin(b.k * 5 + t * 0.3)) * (b.F.reach < 200 ? 0.72 : 1), au = b.F.cu + Math.cos(a) * r * 1.5, av = b.F.cv + Math.sin(a) * r, ay = 26 + 6 * Math.sin(b.k * 3 + t * 0.5);
+      const flap = up > 0.004 ? 0.25 + 0.75 * Math.sin(t * 13 + b.k * 7) : 0.10, h = up > 0.004 ? a + Math.PI / 2 : b.k * 2 + 0.6 * Math.sin(t * 0.2 + b.k); stand(T, b.row, b.u + (au - b.u) * up, ay * up, b.v + (av - b.v) * up, h, up > 0.01 ? 0.1 : -0.25 * Math.max(0, Math.sin(t * 0.9 + b.k * 4)), 0);
+      const shut = 1.42 * (1 - Math.min(1, up * 12)); hang(T, b.row + 1, b.row, 0.05 * shut, 0.165, -0.05, -shut, 0, -flap); hang(T, b.row + 2, b.row, 0.05 * shut, 0.165, 0.05, shut, 0, flap);      // (on the ground its wings lie back along it)
     }
   };
   // parked aircraft: three rows each (the body, the canopy, the chocks and ribbons)
