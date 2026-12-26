@@ -152,7 +152,13 @@ export function* steps({ far = false } = {}) {
     const top = ring(D.r, D.y, N), low = top.map((_, i) => foot(i)), M = plain ? 3 : 7;
     const saddle = Array.from({ length: M + 1 }, (_, r) => { const t = (r / M) ** 1.25; return top.map((p, i) => { const q = low[i], x = lerp(p[0], q[0], t), z = lerp(p[2], q[2], t); return [x, topY(z, x) + (D.y - topY(p[2], p[0]) + 0.006) * Math.pow(1 - t, 2.6) - 0.006, z]; }); });
     const sad = K.surface(saddle, F.up, null, [0, 0, PZ]), SN = sad.attributes.normal, e = 2e-3;
-    low.forEach(([x, , z], i) => { const nx = -(topY(z, x + e) - topY(z, x - e)) / (2 * e), nz = -(topY(z + e, x) - topY(z - e, x)) / (2 * e), l = Math.hypot(nx, 1, nz); SN.setXYZ(M * (N + 1) + i, nx / l, 1 / l, nz / l); });      // (its foot takes the light the back has there)
+    // (toward its foot it takes the light the back has there: all of it by the line where it goes under the skin)
+    const SP = sad.attributes.position;
+    for (let i = 0; i <= N; i++) { const gone = 1 - Math.pow(0.006 / (D.y - topY(top[i][2], top[i][0]) + 0.006), 1 / 2.6); for (let r = 1; r <= M; r++) {
+      const w = ramp(gone * 0.45, gone * 0.97, (r / M) ** 1.25), k = r * (N + 1) + i; if (!w) continue;
+      const x = SP.getX(k), z = SP.getZ(k), nx = -(topY(z, x + e) - topY(z, x - e)) / (2 * e), nz = -(topY(z + e, x) - topY(z - e, x)) / (2 * e), l = Math.hypot(nx, 1, nz), v = [[SN.getX(k), nx / l], [SN.getY(k), 1 / l], [SN.getZ(k), nz / l]].map(q => lerp(q[0], q[1], w)), m = Math.hypot(...v);
+      SN.setXYZ(k, v[0] / m, v[1] / m, v[2] / m);
+    } }
     skin.push(sad);
     // the polished ring (bare steel on the paint sheet), the dark gap with the brush seal in it, and the bearing's flat
     const steel = () => [0.605, 0.975];
@@ -212,6 +218,8 @@ export function* steps({ far = false } = {}) {
       ...[1, -1].flatMap(s => vents({ x0: s * 0.62, x1: s * 0.8, z: -1.3, n: 3, gap: 0.17, deep: 0.035, skinY: topY })),
       ...[1, -1].flatMap(s => vents({ x0: s * 0.34, x1: s * 0.5, z: 5.25, n: 5, gap: 0.09, deep: 0.03, skinY: topY })),
       aerial('shark', -1.55, topY), K.blade(0, bottomY(-2.2, 0), -2.2, -1));
+    // the two rails the hood slides back on, let into the back behind it
+    if (!plain) for (const s of [1, -1]) { const e = q => [-2.34, -2.2, -2.05, -1.9, -1.75, -1.6, -1.45, -1.3].map(z => [s * q, topY(z, q), z]); dark.push(K.strip(e(0.385), e(0.402), [0, 1, 0], K.DARK_UV, 0.014)); }
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]);
   }
   // the nose boom, banded red and pale as on an aircraft that is flown to be measured, with two little vanes that feel the air
