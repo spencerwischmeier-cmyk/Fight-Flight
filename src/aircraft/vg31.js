@@ -12,6 +12,7 @@ import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 import { petalled } from './pipes.js';
 import { aerial, plate, vents } from './vents.js';
+import { boss, conduit, dispenser } from './trim.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -176,6 +177,13 @@ export function* steps({ far = false } = {}) {
   });
   skin.push(it.skin); dark.push(it.inside);
   if (!far) { const sp = K.splitter({ ahead: 0, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.95, 0.32], rakeFrom: [0, -0.68], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+
+  // (round 16: its back and its great fin were bare) a run of cables down the spine under lids, ending ahead of the air brake; the rudder's three jacks a side; flares by the fin's foot
+  if (!far && !K.GRADE.plain) {
+    const run = conduit({ z0: -1.35, z1: 1.55, wide: 0.17, high: 0.045, skinY: topY, uv: (x, y, z) => uvTop(x, z), every: 0.62 }); skin.push(run.skin);
+    dark.push(run.ink, dispenser({ x: 0.42, z: 5.75, nz: 8 }), dispenser({ x: -0.585, z: 5.75, nz: 8 }));
+    for (const sv of [0.8, 1.55, 2.3]) for (const f of [1, -1]) { const st = finAt(sv), L = K.chordOf(st), c1 = 1 - lerp(0.95, 0.6, sv / FIN_H) / L; skin.push(boss({ at: finAt, s: sv, c0: c1 - 0.6 / L, c1: c1 - 0.01 / L, normal: [1, 0, 0], side: f, wide: 0.06, high: 0.042, uv: (x, y, z) => uvTail(z, y - FIN_Y, f > 0, false) })); }
+  }
 
   // a bullet on top of the fin's rear edge: the aerial that listens for radar behind, with the tail lamp in its end
   if (!far) skin.push(K.pod({ x: 0, y: FIN_Y + FIN_H - 0.09, rx: 0.055, ry: 0.065, n: 8, stations: [[8.3, 0.05], [8.55, 0.8], [8.95, 1], [9.3, 0.95], [9.42, 0.6]], uvTop, uvBottom: uvTop }));

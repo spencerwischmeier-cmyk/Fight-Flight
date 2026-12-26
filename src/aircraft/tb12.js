@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { aerial, scoop, vents } from './vents.js';
+import { petalled } from './pipes.js';
+import { boss, conduit, dispenser } from './trim.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -98,6 +100,13 @@ export function* steps({ far = false } = {}) {
     // opposite ways: stick back lifts both trailing edges (the tail is pushed down), yaw right swings both right.
     yield;
     if (!far) skin.push(...K.fillet({ body: K.podBody(BOOM(s)), at: finAt(s), normal: finNormal(s), from: 0, r: 0.1, out: 0.18, to: RUDDERVATOR.a - 0.02, K: Kc, M: 3, uvUp: top, uvDown: top }));
+    // (round 16) the cables' run along the boom with its lids, the jacks of the tail and the aileron under blisters, flares in the boom's flank
+    if (!far && !K.GRADE.plain) {
+      const run = conduit({ x: s * BOOM_X, z0: 0.55, z1: 2.75, wide: 0.075, high: 0.03, skinY: K.podBody(BOOM(s)).topY, uv: (x, y, z) => uvTop(x, z), every: 0.5 }), fv = (x, y, z) => uvTail(z, (y - FIN_Y) / Math.cos(LEAN), s > 0, false);
+      skin.push(run.skin); dark.push(run.ink, dispenser({ x: s > 0 ? 0.24 : -0.405, z: 0.35, nz: 6 }));
+      for (const sv of [0.75, 1.7]) { const st = finAt(s)(sv), c1 = 1 - lerp(0.7, 0.46, sv / FIN_L) / K.chordOf(st); skin.push(boss({ at: finAt(s), s: sv, c0: c1 - 0.36 / K.chordOf(st), c1: c1 - 0.01, normal: finNormal(s), wide: 0.045, high: 0.034, uv: fv })); }
+      const st = wingAt(s)(3.65); skin.push(boss({ at: wingAt(s), s: 3.65, c0: 0.73 - 0.45 / K.chordOf(st), c1: 0.73, normal: [0, 1, 0], wide: 0.055, high: 0.03, uv: top }));
+    }
     keep('ruddervator' + side, fin, { pitch: 20 * DEG * s, yaw: 15 * DEG, max: 28 * DEG });
 
     // a scoop on each shoulder of the pod, rounder than a box, sinking back into the body
@@ -139,7 +148,7 @@ export function* steps({ far = false } = {}) {
   }
 
   yield;
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, pipeEnd: 0.95, petals: 9, tail: TAIL_Z, n: far ? 8 : 24, far });
+  const PIPE = { x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, petals: 9 }, nk = K.nozzle({ ...PIPE, pipeEnd: 0.95, tail: TAIL_Z, n: far ? 8 : 24, far }), nz = far ? nk : petalled(nk, { ...PIPE, kind: 'double', count: 10 });      // (two rows of plates: it had the first jet's)
   dark.push(...nz.dark);
   const shell = nz.shell, materials = {};      // (its petals open and shut with the thrust in the pipe's own material: withPetals in src/jet.js)
   yield;

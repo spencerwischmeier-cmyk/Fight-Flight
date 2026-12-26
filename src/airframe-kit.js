@@ -393,11 +393,11 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   });
   if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
-  const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
+  const over = LAP * 0.75, A = needed([...spans.filter(s => s < a - 0.01), a + over].map(at)), B = needed(third.map(at), [frac]), C = needed([b - over, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
-    ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: 'dark' }),
+    ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),          // (the walls beside it wear the paint of its end lines, dark there and skin ahead of the hinge: black, they showed as flecks wherever two pieces are cut at different places)
     ...foil(B, normal, uvUp, uvDown, zero, st => frac(st) + 0.003 / chordOf(st), Math.max(3, K - 3), { back: 'dark' }),          // (3 mm over the front of the moving piece: no crack where the two edges are cut at different places)
-    ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: 'dark', last: true }),
+    ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: true, last: true }),
   ];
   const M = needed([a - LAP, third[1], third[2], b + LAP].map(at), [frac]);
   const moving = merge([...foil(M, normal, uvUp, uvDown, frac, one, 6, { nose: true, first: true, last: true }), ...rods(a, b)]);
