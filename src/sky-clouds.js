@@ -137,7 +137,7 @@ export function* cloudSteps(spec, dusk, noise) {
     for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {
       const i = y * N + x, k = (spec.cover ?? 0.9) * smooth(lo, hi, c[i]);
       cov[i] = k;
-      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * (spec.kind === 'puffs' ? k : Math.sqrt(k)));      // (a heap is a dome: low at its rim)
+      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * (spec.kind === 'puffs' ? k * (0.35 + 1.1 * smooth(0.30, 0.70, nz(1, x / N * 7 + 0.4, y / N * 7 + 0.1))) : Math.sqrt(k)));      // (a heap is a dome: low at its rim)
     }
     if (spec.kind === 'storm') {
       // the towers: lumps about 8 km apart, ragged at the edge, their hearts solid to the top (and none within 2 km of
