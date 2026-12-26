@@ -85,7 +85,7 @@ const strakeAt = s => tipped(v => {
 }, STRAKE.h, { run: 0.12, lead: 0.16, trail: 0.04 });
 
 // ---- the cockpit
-const HEAD_Z = -4.02, BOW_Z = -4.78, EYE_Z = HEAD_Z - 0.33;
+const HEAD_Z = -4.02, BOW_Z = -4.72, EYE_Z = HEAD_Z - 0.33;
 const CAN = K.hood({ topY, z0: -5.62, z1: -1.3, crown: [-3.72, 0.98], wide: [-4.0, 0.425], end: [-2.78, 0.86, 0.35], lean: 25, bend: 0.8, blunt: 0.75, tail: 0.3 });
 const HEAD = [0, topY(HEAD_Z, 0) + 0.235, HEAD_Z];
 
@@ -125,7 +125,7 @@ export function* steps({ far = false } = {}) {
       // where it turns: the shoe on the body's side, a finger's width of dark, the shaft; and the bare metal its root's two ends have rubbed
       const root = foreAt(s)(0), shoe = L.shoe({ sign: s, st: { ...root, le: [root.le[0], root.le[1], root.le[2] + 0.1], te: [root.te[0], root.te[1], root.te[2] - 0.12] }, x1: FORE.x0 - 0.018, grow: 0.03, side: it.side });
       skin.push(...shoe.skin); dark.push(...shoe.dark);
-      if (!plain) for (const [r0, r1, a, b] of [[0.59, 0.606, -25, 5], [0.62, 0.65, -20, 7], [0.662, 0.67, -27, 3], [0.88, 0.9, 174, 199], [0.915, 0.923, 177, 196]]) noz.push(L.sideArc({ body: BODY, sign: s, z: FORE.pivot, y: FORE.y, r0, r1, a0: a, a1: b, side: it.side, uv: () => [0.4, 0.12] }));
+      if (!plain) for (const [r0, r1, a, b] of [[0.59, 0.606, -25, 5], [0.62, 0.65, -20, 7], [0.662, 0.67, -27, 3], [0.88, 0.9, 174, 199], [0.915, 0.923, 177, 196]]) skin.push(L.sideArc({ body: BODY, sign: s, z: FORE.pivot, y: FORE.y, r0, r1, a0: a, a1: b, side: it.side, uv: () => [0.605, 0.975] }));
     }
 
     // the fin, its rudder and the bulge it stands on (a positive angle swings the rudder's trailing edge to the RIGHT)
