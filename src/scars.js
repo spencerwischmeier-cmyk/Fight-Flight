@@ -63,10 +63,10 @@ export class Scars {
             float torn = clamp(n * 2.6 - 0.8, 0.0, 1.0), lace = clamp((texture2D(uNoise, vUv * 1.5 + vHow.w * 0.7 + (m - 0.5) * 0.3).g * 0.6 + texture2D(uNoise, vUv.yx * 3.1 - vHow.w).g * 0.4) * 2.6 - 0.8, 0.0, 1.0), turn = atan(vUv.y, vUv.x), tongue = 0.5 + 0.5 * sin(turn * 5.0 + vHow.w * 11.0 + torn * 4.0) * sin(turn * 3.0 - vHow.w * 5.0 + m * 6.0);
             float out1 = (0.22 + 0.56 * (1.0 - exp(-age * 0.45))) * (0.78 + 0.44 * tongue), q = r + (torn - 0.5) * 0.30;
             float ring = exp(-pow((q - out1) / (0.09 + 0.10 * tongue), 2.0)) * (0.35 + 0.75 * tongue), churn = 1.0 - smoothstep(out1 * 0.25, out1 * 1.05, q), thick = (ring * 0.7 + churn * 0.75) * exp(-age * 0.10);
-            float foam = smoothstep(-0.10, 0.62, thick - (0.10 + 0.50 * (1.0 - exp(-age * 0.16))) * (lace - 0.12)) * min(0.88, thick * 1.5 + 0.12) * (1.0 - smoothstep(0.8, 1.0, r)) * smoothstep(0.0, 0.12, left);
+            float foam = smoothstep(-0.08, 0.76, thick - (0.10 + 0.50 * (1.0 - exp(-age * 0.16))) * (lace - 0.12)) * min(0.88, thick * 1.5 + 0.12) * (1.0 - smoothstep(0.8, 1.0, r)) * smoothstep(0.0, 0.12, left);
             float wide = 0.72 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (torn - 0.5) * 0.22)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
             a = 1.0 - (1.0 - oil) * (1.0 - foam);
-            col = mix(vec3(0.013, 0.013, 0.015), uSmoke * (0.66 + 0.5 * m) + 0.03 + vec3(1.0, 0.42, 0.12) * (0.15 * -vHow.x * min(1.0, left * 5.0) / (r * r + 0.13)), foam / max(a, 1e-3));          // (and lit by what burns in the middle of it)
+            col = mix(vec3(0.013, 0.013, 0.015), uSmoke * (0.34 + 0.34 * clamp(m * 2.6 - 0.8, 0.0, 1.0) + 0.24 * lace) + 0.03 + vec3(1.0, 0.42, 0.12) * (0.15 * -vHow.x * min(1.0, left * 5.0) / (r * r + 0.13)), foam / max(a, 1e-3));          // (and lit by what burns in the middle of it)
           }
           gl_FragColor = vec4(col, a * (1.0 - cloudInFront(vDist)));
         }`,
