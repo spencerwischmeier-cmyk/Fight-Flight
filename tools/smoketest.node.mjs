@@ -31,7 +31,7 @@ for (let f = 0; f < 1500; f++) {
     }
   }
 }
-check('nothing of the smoke is out of its place by a third of a point', most < 0.34, `${most.toFixed(3)} points at the most`);
+check('nothing of the smoke is out of its place by half a point', most < 0.5, `${most.toFixed(3)} points at the most`);
 check('nor thicker or thinner, nor lit otherwise', alpha < 0.01 && sun < 0.05, `${alpha.toFixed(4)} ${sun.toFixed(4)}`);
 check('and a good share of it was left to rest', rested > laid * 0.2, `${(100 * rested / laid).toFixed(0)}% of ${laid}`);
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);

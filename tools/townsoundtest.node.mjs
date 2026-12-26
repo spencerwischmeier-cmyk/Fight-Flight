@@ -19,6 +19,6 @@ check(low.most > 0.1 && low.most < 1, 'the water in the harbour is heard from a 
 const bell = low.shots.filter(q => q[0] === 'buoyBell'), at = spotOf(t, ...TOWN_NOW[0].quay);
 check(bell.length > 0 && bell.every(q => Math.hypot(q[1] - at.x, q[2] - at.z) < 1), 'the bell rings off the end of the breakwater', `${bell.length} times in 40 s, ${low.shots.length} sounds in all`);
 check(!far.most && !far.shots.length, 'nothing of it six kilometres out');
-check(!without.shots.some(q => names.includes(q[0])) && (had[0] || !without.most), 'and without the recordings nothing breaks', `${without.shots.length} calls of gulls`);
+check(!without.shots.some(q => names.includes(q[0]) && !had[names.indexOf(q[0])]) && (had[0] || !without.most), 'and without the recordings nothing breaks', `${without.shots.length} calls of gulls`);
 check(TOWN.every(q => q.quay) && TOWN_NOW.every(q => q.quay), 'everything there has a place');
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);

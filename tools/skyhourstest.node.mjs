@@ -31,7 +31,7 @@ for (const name in LATE) {
 G.setSky('dusk'); emit('begin'); for (let i = 0; i < 600; i++) frame(); const half = H.k; for (let i = 0; i < 50; i++) world.render(cam, t, 0);
 check(`a pause holds it (${half.toFixed(2)} of the way after five minutes)`, Math.abs(half - 0.5) < 0.02 && H.k === half);
 const el = now().el; G.setSky('noon'); frame(); check('noon stands still', H.k === 0 && atmo.sunElevation * 57.2958 > 39.9); G.setSky('dusk'); check('back under a sky after photo mode: the hour it was', Math.abs(now().el - el) < 0.01);
-DT = 0.1; whole = true; const before = now(); G.changeSky('storm', 20); let worst = 0, was = before; for (let i = 0; i < 150 && G.change.k < 0.05; i++) { frame(); const n = now(); worst = Math.max(worst, jump(was, n).lut, Math.abs(n.el - was.el) / 10); was = n; }
+DT = 0.1; whole = true; const before = now(); G.changeSky('storm', 20); let worst = 0, was = before; for (let i = 0; i < 260 && G.change.k < 0.05; i++) { frame(); const n = now(); worst = Math.max(worst, jump(was, n).lut, Math.abs(n.el - was.el) / 10); was = n; }
 check(`a change of weather begins at the hour it is (${(worst * 100).toFixed(1)}% at most in a frame)`, G.change.k > 0.02 && worst < 0.03);
 for (let i = 0; i < 400; i++) frame(); check('and ends in its own sky', G.sky === 'storm' && !G.change.to && H.k === 0);
 DT = 0.5; whole = false; G.setSky('dawn'); for (let i = 0; i < 200; i++) frame(); const k = H.k; emit('end'); game.started = false; check(`a flight that ends puts the sky back (from ${k.toFixed(2)})`, k > 0.05 && H.k === 0 && G.sky === G.homeSky && now().el < 1.5);

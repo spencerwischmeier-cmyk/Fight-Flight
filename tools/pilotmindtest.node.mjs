@@ -13,7 +13,7 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
   const at = [];
   for (const left of [1, 0.6, 0.45, 0.2]) {
     let v = 0, w = 0, n = 0;
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 14; k++) {
       seed(60 + k); const F = setup('normal'), c = F.combat, [e] = c.spawn(1, { distance: 3000, hold: 99 });
       const was = Math.random; if (left < 1) { Math.random = () => 0.99; wound(c, e, left); c.update(dt, F.inp, F.now); Math.random = was; }          // (0.99: he fights on)
       let y = Math.atan2(e.fwd.z, e.fwd.x);
@@ -77,7 +77,7 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
   check('chased near a cloud, he makes for it, and it hides him', tries > 3 && into > 100 && hid > 60, `${tries} times, ${(into / 60).toFixed(0)} s inside, hidden ${(hid / 60).toFixed(0)} s`);
 }
 { // 6. out of the sun, when there is one
-  let n = 0, up = 0, seen = 0; for (let k = 0; k < 6; k++) { seed(150 + k); const F = setup('normal'), c = F.combat; c.sunny = k < 5; c.spawn(4, { distance: 4500 }); fly(F, 60); const s = news(F, 'enemy:sun'); if (k < 5) n += s.length; else seen = s.length; for (const e of c.enemies) if (e.gate === 6) up++; }
+  let n = 0, up = 0, seen = 0; for (let k = 0; k < 14; k++) { seed(150 + k); const F = setup('normal'), c = F.combat; c.sunny = k < 5; c.spawn(4, { distance: 4500 }); fly(F, 60); const s = news(F, 'enemy:sun'); if (k < 5) n += s.length; else seen = s.length; for (const e of c.enemies) if (e.gate === 6) up++; }
   check('some come down out of the sun, and only when there is one', n >= 4 && seen === 0, `${n} times in five minutes`);
 }
 { // 7. bombers in their box
