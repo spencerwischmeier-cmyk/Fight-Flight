@@ -77,7 +77,7 @@ export const WEAR = /* glsl */`
       }
       // what lies flat holds soot, puddle rings and moss
       float ring2 = smoothstep(0.045, 0.0, abs(blotch - 0.52)) + smoothstep(0.03, 0.0, abs(blotch - 0.60));
-      alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * 0.55 * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
+      alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * mix(0.55, 0.14, indoors) * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
       alb *= 1.0 - up2 * step(0.6, high) * (0.12 + 0.30 * smoothstep(0.30, 0.72, blotch) + 0.06 * ring2 + 0.35 * (spots - 0.5));
     }
 #endif
@@ -118,7 +118,7 @@ export const WEAR_FLOOR = /* glsl */`
         vec2 hit = vec2(vField.x - mouth.x + r.x * tt, r.y * tt); float blur = 0.9 + 0.16 * inward;
         float into = step(0.0, r.z * outward) * smoothstep(mouth.z + blur, mouth.z - blur, abs(hit.x)) * smoothstep(mouth.w + blur, mouth.w - blur, hit.y), cx = abs(vField.x - mouth.x);
         // tyres have drawn dark ways in and out, oil has dripped where one always stands, and a saw has cut it into bays
-        float ways = (exp(-(cx - 2.0) * (cx - 2.0) / 0.115) + 0.7 * exp(-cx * cx / 0.078)) * (0.35 + 0.65 * smoothstep(0.38, 0.62, wear2)), drip = smoothstep(0.60, 0.74, spots2 + 0.22 * exp(-dot(vec2(cx, inward - 15.0), vec2(cx, inward - 15.0)) / 22.0));
+        float ways = (exp(-(cx - 2.0) * (cx - 2.0) / 0.115) + 0.7 * exp(-cx * cx / 0.078)) * (0.35 + 0.65 * smoothstep(0.38, 0.62, wear2)), drip = smoothstep(0.66, 0.78, spots2 + 0.14 * exp(-dot(vec2(cx, inward - 15.0), vec2(cx, inward - 15.0)) / 22.0));
         vec2 bay = abs(fract(vec2(vField.x - mouth.x, inward) / 5.25) - 0.5) * 5.25; float cut = clamp((0.012 + fw * 0.5 - (2.625 - max(bay.x, bay.y))) / fw, 0.0, 1.0) * min(1.0, 0.024 / fw);
         col *= (0.93 + 0.15 * wear2) * (0.95 + 0.11 * spots2) * (1.0 - 0.30 * ways) * (1.0 - 0.45 * drip) * (1.0 - 0.5 * cut);
         vec3 out2 = skyLut(normalize(vec3(uFieldAt.z * r.x - uFieldAt.w * r.z, r.y + 0.06, uFieldAt.w * r.x + uFieldAt.z * r.z))); out2 = mix(out2, vec3(dot(out2, vec3(0.25, 0.60, 0.15))), 0.85);
