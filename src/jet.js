@@ -563,7 +563,7 @@ export class Trail {
     g.setIndex(idx);
     this.material = new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Vector3(1, 1, 1) }, ...(rope ? { uPuffs: wantSmoke() } : {}) },
-      vertexShader: rope ? 'attribute vec4 aMisc; varying vec4 vMisc; void main() { vMisc = aMisc; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' : 'attribute vec4 aMisc; varying vec2 vMisc; void main() { vMisc = aMisc.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: rope ? 'attribute vec4 aMisc; varying vec4 vMisc; void main() { vMisc = aMisc; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' : 'attribute vec4 aMisc; varying vec3 vMisc; void main() { vMisc = aMisc.xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       // (lumps of smoke, each with its bright side to the sun; far off, where it is a thread, an even one)
       fragmentShader: rope ? `uniform sampler2D uPuffs; uniform vec3 uColor; varying vec4 vMisc;
         void main() {
@@ -571,7 +571,13 @@ export class Trail {
           t = mix(t, vec4(0.502, 0.502 + u * 0.26, 0.46, 0.8 * (1.0 - u * u)), smoothstep(0.35, 1.1, fwidth(u)));
           float lit = 0.12 + 0.72 * max(t.b + (t.g - 0.502) * 2.0 * vMisc.w, 0.0), a = min(1.0, vMisc.y * 1.35) * smoothstep(0.02, 0.62, t.a);
           gl_FragColor = vec4(uColor * lit, a);
-        }` : 'uniform vec3 uColor; varying vec2 vMisc; void main() { float soft = sin(3.14159 * vMisc.x); gl_FragColor = vec4(uColor, vMisc.y * soft * soft); }',
+        }` : `uniform vec3 uColor; varying vec3 vMisc;
+        // (a wingtip's thread: a bright core that wavers in a thin veil, stronger here and weaker there. It was a white wedge cut with a ruler)
+        void main() {
+          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, far = smoothstep(0.25, 0.9, fwidth(u)), d = u - 0.20 * sin(z * 1.9 + 1.3 * sin(z * 0.67)) * (1.0 - far), v = 1.0 - u * u;
+          float a = mix(exp(-d * d * 13.0) * 0.85 + 0.26 * v * v, 0.75 * v, far) * (0.74 + 0.26 * sin(z * 0.83 + 2.0 * sin(z * 0.29)));
+          gl_FragColor = vec4(uColor, vMisc.y * a * v);
+        }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, this.material);
@@ -598,7 +604,7 @@ export class Trail {
       this.pos[o] = px + this._s.x * w; this.pos[o + 1] = py + this._s.y * w; this.pos[o + 2] = pz + this._s.z * w;
       this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
       const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, this.fall) * Math.min(1, i / this.lead) : 0;
-      const m = i * 8, M = this.misc, along = this.rope ? this.run[j] / (4 + 9 * this.spread) : 0, side = this.rope ? -(this._s.x * this.sun.x + this._s.y * this.sun.y + this._s.z * this.sun.z) / l : 0;
+      const m = i * 8, M = this.misc, along = this.rope ? this.run[j] / (4 + 9 * this.spread) : this.run[j] / 6, side = this.rope ? -(this._s.x * this.sun.x + this._s.y * this.sun.y + this._s.z * this.sun.z) / l : 0;
       M[m] = 0; M[m + 4] = 1; M[m + 1] = M[m + 5] = alpha; M[m + 2] = M[m + 6] = along; M[m + 3] = M[m + 7] = side;
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
