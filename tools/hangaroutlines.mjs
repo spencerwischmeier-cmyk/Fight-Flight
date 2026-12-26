@@ -3,6 +3,7 @@
 // right), all to nearly one scale so that a small one looks small. RUN IT AGAIN AFTER A SHAPE HAS CHANGED OR A NEW ONE HAS COME.
 // usage: node tools/hangaroutlines.mjs          (says which would change)
 //        node tools/hangaroutlines.mjs write    (writes them)
+//        node tools/hangaroutlines.mjs check    (fails if any is out of date)
 import fs from 'node:fs';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, poseOf } from '../src/aircraft/index.js';
@@ -73,4 +74,6 @@ if (process.argv[1]?.endsWith('hangaroutlines.mjs')) {
   const file = new URL('../src/hangar-outlines.js', import.meta.url), was = fs.existsSync(file) ? (await import(file)).OUTLINES : {}, now = {};
   for (const a of AIRFRAMES) { now[a.id] = outline(a.id); console.log(a.id, now[a.id].length, 'characters', now[a.id] === was[a.id] ? '' : was[a.id] ? 'CHANGED' : 'NEW'); }
   if (process.argv[2] === 'write') fs.writeFileSync(file, `// Every aircraft's outline from above, nose to the right, as a CSS path ${W} by ${H} pixels. Made by tools/hangaroutlines.mjs from the\n// real shapes: do not edit it, run that again (\`node tools/hangaroutlines.mjs write\`) when a shape changes.\nexport const OUTLINES = {\n${AIRFRAMES.map(a => `  ${a.id}: '${now[a.id]}',`).join('\n')}\n};\n`);
+  const old = AIRFRAMES.filter(a => now[a.id] !== was[a.id]).map(a => a.id);
+  if (process.argv[2] === 'check') { console.log(old.length ? `FAIL out of date: ${old.join()}: run node tools/hangaroutlines.mjs write` : 'all passed'); process.exit(old.length ? 1 : 0); }
 }
