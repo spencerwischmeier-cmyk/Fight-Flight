@@ -142,7 +142,7 @@ export function* steps({ far = false } = {}) {
     const pipe = { x: s * ENGINE_X, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, petals: PIPE.petals }, kit = K.nozzle({ ...pipe, pipeEnd: PIPE.end, tail: TAIL_Z, n: far ? 8 : 24, far }), nz = far ? kit : petalled(kit, { ...pipe, kind: 'double', count: 12 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (!far) {
-      lights.push(F.bodyStrip(BODY, s, -7.0, -6.4, 0.84, 0.92, 0.02), F.finStrip(finAt(s), 2.2, 2.3));
+      lights.push(F.bodyStrip(BODY, s, -6.95, -6.5, 0.86, 0.925, 0.018), F.finStrip(finAt(s), 2.2, 2.3));
       // over each jack that moves a surface, a slim fairing under the wing
       skin.push(...K.tracks({ sign: s, at: wingAt(s), xs: plain ? [3.1] : [2.3, 3.35], hinge: st => 1 - ELEVON.chord(st.s) / K.chordOf(st), long: 1.05, rx: 0.06, ry: 0.085, uv: uvBottom }));
       if (!plain) {

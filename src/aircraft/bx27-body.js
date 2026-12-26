@@ -93,13 +93,13 @@ export function cowl({ body, sign, mouth: M, lip, rake, to, uv, n = 40, rows = 9
     skin.push(ring.map(p => { const z = lerp(lipZ(p) + 0.05, to, u); return put(p, lerp(1, u > 0 ? onBody(p, z) : 1, s), z); }));
   }
   const thin = 0.016;          // the frame's edge: a few centimetres round, not a knife
-  if (!far) for (const [dz, k] of [[0.018, -0.002], [0, -0.35 * thin], [0.006, -1.2 * thin], [0.05, -2 * thin], [0.3, -2.6 * thin]]) skin.push(ring.map(p => { const l = Math.min(1, 0.4 / Math.hypot(p[0], p[1])) ; return put(p, 1 + k * 2.2 * l, lipZ(p) + dz); }));
+  if (!far) for (const [dz, k] of [[0.018, -0.002], [0, -0.35 * thin], [0.006, -1.2 * thin], [0.05, -2 * thin], [0.15, -2.4 * thin]]) skin.push(ring.map(p => { const l = Math.min(1, 0.4 / Math.hypot(p[0], p[1])) ; return put(p, 1 + k * 2.2 * l, lipZ(p) + dz); }));
   const g = K.surface(skin, (x, y, z) => uv(x, z), null, [sign * M.x, M.y, (lip + to) / 2], false, rows + 1), N = g.attributes.normal;
   // the last row lies on the body and takes its light from it
   if (!far && !K.GRADE.plain) ring.forEach((p, c) => {
     const k = onBody(p, to), x = M.x + p[0] * k, y = M.y + p[1] * k, w = body.sec(to).w; if (k * Math.hypot(p[0], p[1]) > Math.hypot(p[0], p[1]) + 0.235) return;
     const a = Math.acos(clamp(x / w, -1, 1)) * (y >= body.sec(to).yc ? 1 : -1), m = K.bodyNormal(body, to, a, y >= body.sec(to).yc); N.setXYZ(c, sign * m[0], m[1], m[2]);
   });
-  const duct = (far ? [[0.02, 0.95, 1], [0.1, 0.03, 1]] : [[0.29, 0.93, 1], [0.55, 0.9, 0.7], [0.8, 0.8, 0.3], [0.95, 0.62, 0], [0.98, 0.03, 0]]).map(([dz, k, tilt]) => ring.map(p => put(p, k, lip + dz + (lipZ(p) - lip) * tilt)));
+  const duct = (far ? [[0.02, 0.95, 1], [0.1, 0.03, 1]] : [[0.14, 0.945, 1], [0.3, 0.92, 1], [0.55, 0.9, 0.7], [0.8, 0.8, 0.3], [0.95, 0.62, 0], [0.98, 0.03, 0]]).map(([dz, k, tilt]) => ring.map(p => put(p, k, lip + dz + (lipZ(p) - lip) * tilt)));
   return { skin: g, inside: K.surface(duct, K.DARK_UV, null, [sign * M.x, M.y, lip + 0.6], true) };
 }
