@@ -45,7 +45,7 @@ export function petalled(nz, { x, y, start, exit, r0, r1, petals = 14, kind = 'f
   if (kind === 'fluted') {
     // folds: broad round ridges with narrow valleys between them; none at the ring, all of `flute` at the end
     const m = plain ? 2 : 6, rows = plain ? [0, 1] : [0, 0.12, 0.34, 0.6, 0.82, 1], wave = c => 0.5 - Math.abs(Math.sin(c)) ** 0.62, seg = count * m;
-    const ring = f => Array.from({ length: seg + 1 }, (_, i) => { const c = Math.PI * i / m, k = f * f * (3 - 2 * f); return on(TAU * i / seg, (curve(f) + 0.006) * (1 - flute * 2 * k * wave(c)), K.lerp(z0 - 0.01, exit, f) - 0.03 * k * wave(c)); });
+    const ring = f => Array.from({ length: seg + 1 }, (_, i) => { const c = Math.PI * i / m, k = f * f * (3 - 2 * f); return on(TAU * i / seg, (curve(f) + 0.006) * (1 - flute * 2 * k * wave(c)), K.lerp(z0 - 0.01, exit, f) - 0.03 * k * (0.5 + wave(c))); });
     out.push(K.surface(rows.map(f => ring(f)), (px, py, pz, v, u) => [sooty(u, count), K.lerp(0.36, 0.72, v)], null, C0));
   } else if (kind === 'double') {
     plates(count, { f1: 0.42, up: 0.016, wide: 0.93, rows: 2, end: u => 0.03 * (2 * u - 1) ** 2, lift: u => 0.006 * (1 - (2 * u - 1) ** 2) });
