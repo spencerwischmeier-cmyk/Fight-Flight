@@ -35,7 +35,7 @@ edges bright and prints a few pale marks on keys; over 1.5 it is a mirror's face
 `makeHood`: the line of sight is thrown back by the curve of the glass; it finds the sky, the sea, the tub or the pilot's helmet, and a twelfth of that is laid over the view. Dust sits low along the frame. Then the scratches
 round the sun, the screens' image after dark, and rain. Straight ahead it throws back the black coaming, which is nothing: nothing is ever laid over the target.
 It covers the whole view, so it is the dearest thing here for what it shows: round 19 moved what changes slowly to the glass's corners (dust's light, the tub's and the helmet's colour, where rain runs) and made soft
-edges straight ramps: 631 to 418 sums with every branch taken, about 290 to 130 by day in the dry. The line of sight and its reflection stay with each point. Count before and after any change (`tools/glslcount.mjs`, `counted`).
+edges straight ramps: 631 to 418 sums with every branch taken, 263 to 135 by day in the dry. The line of sight and its reflection stay with each point. Count before and after any change (`tools/glslcount.mjs`, `counted`).
 
 ## Instruments
 
