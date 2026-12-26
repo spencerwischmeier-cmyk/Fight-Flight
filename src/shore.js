@@ -11,7 +11,7 @@ export const SEA_BED = /* glsl */`#ifndef STRUCT
     // (what the waves have made of it follows the shore: bars of pale sand with darker troughs between, and the weed in belts along them, broken by the noise)
     float bars = sin(depth * 2.0 + (big - 0.5) * 18.0 + (mid - 0.5) * 7.0) * smoothstep(0.6, 2.0, depth);
     float weed = smoothstep(0.50, 0.60, 0.55 * mid + 0.45 * big + 0.25 * (fine - 0.5) - 0.055 * bars) * smoothstep(0.7, 2.2, depth), heads = smoothstep(0.55, 0.66, fine + 1.0 * (mid - 0.52) + 0.6 * (big - 0.5)) * smoothstep(0.5, 1.4, depth);
-    vec3 bed = mix(mix(vec3(0.21, 0.50, 0.46), vec3(0.34, 0.62, 0.50), 0.5 + 0.5 * bars) * (0.86 + 0.28 * fine), vec3(0.055, 0.15, 0.125), max(0.80 * weed, 0.62 * heads));
+    vec3 bed = mix(mix(vec3(0.24, 0.48, 0.43), vec3(0.38, 0.59, 0.48), 0.5 + 0.5 * bars) * (0.86 + 0.28 * fine), vec3(0.055, 0.15, 0.125), max(0.80 * weed, 0.62 * heads));
     bed = mix(bed, vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare);
     float clear = smoothstep(0.15, 1.0, depth) * smoothstep(6.0, 2.0, depth) * (1.0 - smoothstep(0.35, 1.4, metres));
     if (clear > 0.0) {
