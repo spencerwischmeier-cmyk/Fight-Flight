@@ -62,8 +62,10 @@ void main() {
   vec2 p = (cell + 0.5 + (r.xy - 0.5) * 0.9) * step2;              // where this tree stands, in the island's own metres
   if (max(abs(p.x), abs(p.y)) > uGrid.x - 2.0 * uGrid.y) return;
   float d = length(p - uMid.xy), d1 = length(p - uMid.zw);
-  // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods
-  float size = low ? 1.0 - smoothstep(${(RINGS[2].half * RINGS[2].step * 0.68).toFixed(1)}, ${(RINGS[2].half * RINGS[2].step * 0.98).toFixed(1)}, length(p - uMid2)) : aCell.z < 0.5 ? 1.0 - smoothstep(${(INNER - 75).toFixed(1)}, ${(INNER - 12).toFixed(1)}, d) : smoothstep(${(INNER - 85).toFixed(1)}, ${(INNER - 25).toFixed(1)}, d) * (1.0 - smoothstep(${(REACH * 0.76).toFixed(1)}, ${(REACH - 40).toFixed(1)}, d1));
+  // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods. Every tree and every stand at a distance of its own: all at one
+  // distance they came up out of the ground in a quarter of a second, a wave that ran through the wood ahead of the jet (tools/landfilm.mjs shows it as a white line)
+  float from1 = low ? 40.0 + 40.0 * r.y : ${(INNER - 192).toFixed(1)} + 118.0 * r.y * (2.0 - r.y);
+  float size = low ? 1.0 - smoothstep(from1, from1 + 33.0, length(p - uMid2)) : aCell.z < 0.5 ? 1.0 - smoothstep(from1, from1 + 62.0, d) : smoothstep(from1 - 8.0, from1 + 58.0, d) * (1.0 - smoothstep(${(REACH * 0.76).toFixed(1)}, ${(REACH - 40).toFixed(1)}, d1));
   if (size < 0.03) return;
   vec4 g = ground(p);
   // (the close ring comes up out of the ground as one comes down to it, not all at once)
