@@ -2,7 +2,7 @@
 // base-crew.js says where they stand and which of them drive). About 700 to 1,400 triangles each.
 import { wheel, wheels, railing, GLOSS, PANE, BEACON, STEEL, BLACK, GLASS, WHITE, YELLOW, ORANGE, RED, OLIVE, LIT } from './base-yard-kit.js';
 
-const RUBBER = [0.028, 0.028, 0.03], CHROME = [0.5, 0.5, 0.49], AMBER = [0.75, 0.3, 0.02], TAIL = [0.55, 0.02, 0.015], BLUE = [0.05, 0.09, 0.16], CREAM = [0.55, 0.53, 0.46], ENGINE = [0.150, 0.020, 0.015], ENGINE2 = [0.175, 0.026, 0.019];      // (ENGINE: fire red as ten summers and the hangar's dust leave it; bright red looked like a toy)
+const RUBBER = [0.028, 0.028, 0.03], CHROME = [0.5, 0.5, 0.49], AMBER = [0.75, 0.3, 0.02], TAIL = [0.55, 0.02, 0.015], BLUE = [0.05, 0.09, 0.16], CREAM = [0.55, 0.53, 0.46], CHALK = [0.47, 0.455, 0.42], CARGLASS = [0.045, 0.053, 0.055], ENGINE = [0.150, 0.020, 0.015], ENGINE2 = [0.175, 0.026, 0.019];      // (ENGINE: fire red as ten summers and the hangar's dust leave it; bright red looked like a toy)
 // head lamps, tail lamps, a number plate, mirrors on arms
 const front = (K, u, y, w, r = 0.12) => { for (const s of [-1, 1]) K.log([u - 0.04, y, s * w], [u + 0.03, y, s * w], r, 10, CHROME, GLOSS, LIT).face([u - 1, y, s * w], [[u + 0.035, y - r * 0.7, s * w - r * 0.7], [u + 0.035, y - r * 0.7, s * w + r * 0.7], [u + 0.035, y + r * 0.7, s * w + r * 0.7], [u + 0.035, y + r * 0.7, s * w - r * 0.7]], LIT, 0.9).box(u - 0.02, s * (w + 0.22), y - 0.05, y + 0.07, 0.06, 0.12, AMBER, 0.2); };
 const back = (K, u, y, w) => { for (const s of [-1, 1]) K.box(u, s * w, y - 0.06, y + 0.06, 0.05, 0.2, TAIL, 0.7).box(u, s * (w - 0.22), y - 0.05, y + 0.05, 0.05, 0.12, AMBER, 0.15); K.box(u, 0, y - 0.05, y + 0.08, 0.03, 0.46, WHITE); };
@@ -10,7 +10,7 @@ const mirrors = (K, u, y, w) => { for (const s of [-1, 1]) K.bar([u, y - 0.2, s 
 const beacon = (K, u, y, v, phase) => K.turn(u, v, [[0.1, y], [0.1, y + 0.05]], 8, BLACK).turn(u, v, [[0.075, y + 0.05], [0.08, y + 0.17], [0.05, y + 0.22], [0, y + 0.23]], 8, [0.9, 0.36, 0.02], BEACON + phase);
 const guard = (K, u, v, r, w) => { for (let k = 0; k < 6; k++) { const a = 0.35 + k * 0.41, b = a + 0.41, R = r * 1.17, p = t => [u + Math.cos(t) * R, r + Math.sin(t) * R]; const [x0, y0] = p(a), [x1, y1] = p(b); K.face([u, r, v], [[x0, y0, v - w / 2], [x1, y1, v - w / 2], [x1, y1, v + w / 2], [x0, y0, v + w / 2]], RUBBER); } };
 const stripes = (K, u, y0, y1, w, n = 8) => { for (let k = 0; k < n; k++) { const a = -w + k * 2 * w / n, b = a + 2 * w / n, s = (y1 - y0) * 0.6; K.face([u + 9, 0, 0].map((x, i) => (i ? 0 : u + (u < 0 ? 1 : -1))), [[u, y0, a], [u, y0, b], [u, y1, Math.min(w, b + s)], [u, y1, Math.min(w, a + s)]], k % 2 ? [0.6, 0.05, 0.03] : WHITE); } };
-const glassQuad = (K, a, b, c, d, m) => K.face(m, [a, b, c, d], GLASS, PANE);
+const glassQuad = (K, a, b, c, d, m) => K.face(m, [a, b, c, d], CARGLASS, PANE);
 // a lorry's cab: slanted screen, side windows, door lines, grille, bumper, steps
 const cab = (K, u, w, col, y0 = 0.75, top = 2.75, long = 1.9) => {
   const f = u + long / 2, b = u - long / 2, s = f - 0.34;
@@ -90,7 +90,7 @@ export const RIDES = {
     wheels(K, [[0.9, -0.66], [0.9, 0.66], [-0.9, -0.66], [-0.9, 0.66]], 0.3, 0.18);
   },
   pickup(K) {
-    K.hull([[-2.5, 0.5], [2.4, 0.5], [2.5, 0.65], [2.45, 1.1], [1.1, 1.2], [0.6, 1.78], [-0.55, 1.78], [-0.72, 1.2], [-2.5, 1.2]], 0.9, 0.07, WHITE, GLOSS).box(-1.65, 0, 1.0, 1.22, 1.5, 1.5, BLACK); glassQuad(K, [1.09, 1.24, -0.74], [1.09, 1.24, 0.74], [0.66, 1.74, 0.7], [0.66, 1.74, -0.7], [0, 1, 0]);
+    K.hull([[-2.5, 0.5], [2.4, 0.5], [2.5, 0.65], [2.45, 1.1], [1.1, 1.2], [0.6, 1.78], [-0.55, 1.78], [-0.72, 1.2], [-2.5, 1.2]], 0.9, 0.07, CHALK, GLOSS).box(-1.65, 0, 1.0, 1.22, 1.5, 1.5, BLACK); glassQuad(K, [1.09, 1.24, -0.74], [1.09, 1.24, 0.74], [0.66, 1.74, 0.7], [0.66, 1.74, -0.7], [0, 1, 0]);
     for (const s of [-1, 1]) { glassQuad(K, [-0.55, 1.26, s * 0.912], [0.92, 1.26, s * 0.912], [0.58, 1.7, s * 0.912], [-0.45, 1.7, s * 0.912], [0, 1, 0]); for (const x of [-1.6, 1.55]) guard(K, x, s * 0.82, 0.38, 0.24); K.box(0.2, s * 0.905, 0.6, 1.2, 0.02, 0.02, BLACK).box(-0.2, s * 0.9, 0.72, 0.9, 3.4, 0.04, [0.75, 0.42, 0.02]); }
     K.bar([0, 1.84, -0.6], [0, 1.84, 0.6], 0.12, [0.9, 0.36, 0.02], BEACON + 0.55).block(2.46, 0, 0.45, 0.7, 0.2, 1.8, BLACK); front(K, 2.45, 0.92, 0.66, 0.1); back(K, -2.52, 0.95, 0.75); mirrors(K, 0.75, 1.35, 0.9); wheels(K, [[1.55, -0.8], [1.55, 0.8], [-1.6, -0.8], [-1.6, 0.8]], 0.38, 0.24, STEEL);
   },

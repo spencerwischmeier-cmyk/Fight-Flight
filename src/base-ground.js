@@ -23,6 +23,7 @@ export const GROUND = {
   uSunHere: { value: new THREE.Vector3(1, 0, 0.1) },         // the way to the sun in the field's own directions, and the tangent of its height
   uJetAt: { value: new THREE.Vector4(0, 0, 0, 0) },          // the jet over the field: u, v, wheels over the ground, and 1 when it is near at all
   uJetWay: { value: new THREE.Vector4(1, 0, 8, 5.5) },       // which way its nose points (cos, sin), half its length, half its span
+  uTouch: { value: new THREE.Vector4(0, 0, 1, 0) },          // where his main wheels last met the runway: u, v, which way he ran (1 or -1), half the way between them (0: nowhere yet)
   uJetLamp: { value: 0 },                                    // its landing light
 };
 let asked = false; const arrived = [];
@@ -68,6 +69,8 @@ export function stepGround({ time, sky, rain, field, sun, flight, smooth, render
     if (up < 160 && Math.abs(u) < 900 && Math.abs(v) < 300 && flight.quat) {
       NOSE.set(0, 0, -1).applyQuaternion(flight.quat); const l = Math.hypot(NOSE.x, NOSE.z) || 1;
       J.set(u, v, Math.max(0, up), 1); G.uJetWay.value.set((NOSE.x * field.ax + NOSE.z * field.az) / l, (NOSE.z * field.ax - NOSE.x * field.az) / l, (size?.length ?? 16) / 2, (size?.span ?? 11) / 2);
+      // (the rubber he leaves where they touch: from having been clear of it to standing on it, and fast)
+      if (up > 0.6) aloft = true; else if (up < 0.22 && aloft && gear?.length) { aloft = false; if (flight.speed > 25) { let half = 0; for (const w of gear) half = Math.max(half, Math.abs(w.x ?? w[0])); G.uTouch.value.set(u, v, Math.sign(G.uJetWay.value.x) || 1, half); } }
       // on a wet runway the wheels throw it up behind them
       spray += dt * 34;
       if (spray >= 1) { spray = 0; if (up < 0.35 && flight.speed > 22 && G.uWetGround.value > 0.3 && Math.abs(v) < 27 && gear) wetWheels(combat, flight, gear, Math.min(1, flight.speed / 75) * G.uWetGround.value); }
@@ -75,7 +78,7 @@ export function stepGround({ time, sky, rain, field, sun, flight, smooth, render
     }
   }
 }
-const NOSE = new THREE.Vector3(), AT = new THREE.Vector3(); let spray = 0, stood = null, stands = null;
+const NOSE = new THREE.Vector3(), AT = new THREE.Vector3(); let spray = 0, aloft = false, stood = null, stands = null;
 function clearOf(gear, pitch) {                              // how high the jet's middle is over its wheels (takeoff.js)
   if (!gear?.length) return 2.1;
   if (gear !== stood) { stood = gear; try { stands = stance(gear); } catch (e) { stands = null; } }
@@ -95,7 +98,7 @@ ${FIELD_GLSL}
 uniform sampler2D uConcrete, uAsphalt, uTurf, uGravel;
 uniform float uFine, uWetGround, uRainHere, uHot, uJetLamp;
 uniform vec3 uSunHere;
-uniform vec4 uJetAt, uJetWay;
+uniform vec4 uJetAt, uJetWay, uTouch;
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
 float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
 float sqr1(float x) { return x * x; }      // (pow() of something under 0 is not a number on some phones)
@@ -277,6 +280,9 @@ export const GROUND_MAIN = /* glsl */`
         // (the rubber lies over the paint, and paint still shows through it)
         float black = clamp(rub * (0.18 + 1.25 * smoothstep(0.30, 0.68, smear) + 0.75 * smoothstep(0.45, 0.62, thin)), 0.0, 0.90);
         pave = mix(pave, vec3(0.024, 0.024, 0.026) * (0.7 + 0.3 * stone), run * black); polish = run * black;      // (and rubber takes a shine)
+        if (uTouch.w > 0.0 && W < 0.8) {                     // the two black marks that he has just made himself
+          float on6 = (b.x - uTouch.x) * uTouch.z, scuff = smoothstep(-0.3, 0.7, on6) * exp(-max(on6, 0.0) / 15.0) * band(abs(abs(b.y - uTouch.y) - uTouch.w), 0.0, 0.14, w.y); pave = mix(pave, vec3(0.018), run * scuff * (0.62 + 0.30 * smoothstep(0.35, 0.6, blades)));
+        }
       }
       if (run < 1.0 && ax > RUN.x && ay < RUN.y) {
         // before the runway begins, on the tar: yellow arrows that say this is not to be landed on, half gone
