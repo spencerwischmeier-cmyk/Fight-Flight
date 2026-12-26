@@ -161,10 +161,10 @@ export const TOWN_WEAR = `
           alb = mix(alb, vec3(0.045, 0.036, 0.030), clamp(LINE1(abs(q1.y - 18.6) - 0.75, 0.09) + 0.7 * LINE1(q1.y + 8.9, 0.14), 0.0, 1.0));
         }
         if (seenT < 1.6) {
-          vec2 c1 = q1 / 5.2, i1 = floor(c1); float o1 = fract(sin(dot(mod(i1, 997.0), vec2(41.3, 17.9))) * 437.5453), o2 = fract(o1 * 57.3), r1 = 0.25 + 1.0 * o2 * o2, near2 = 1.0 - smoothstep(0.7, 1.6, seenT);
-          alb *= 1.0 - 0.62 * near2 * step(0.52, o1) * smoothstep(r1 + 0.35 + seenT, r1 - 0.25, length((c1 - i1 - 0.5) * 5.2 - 1.2 * (vec2(o2, fract(o1 * 91.7)) - 0.5) + 0.5 * (spill - 0.5)));
-          vec2 c2 = q1 / 31.0, i2 = floor(c2); float o3 = fract(sin(dot(mod(i2, 997.0), vec2(23.7, 61.1))) * 437.5453), turn1 = length((c2 - i2 - 0.5) * 31.0 - 14.0 * (vec2(fract(o3 * 13.1), fract(o3 * 71.7)) - 0.5)) - 6.0 - 3.0 * o3;
-          alb *= 1.0 - 0.34 * near2 * clamp(LINE1(turn1, 0.15) + LINE1(turn1 - 1.9, 0.15), 0.0, 1.0) * smoothstep(0.40, 0.62, stain + 0.3 * (o3 - 0.3));
+          vec2 c1 = q1 / 5.2, i1 = floor(c1); float o1 = fract(sin(dot(mod(i1, 997.0), vec2(41.3, 17.9))) * 437.5453), o2 = fract(o1 * 57.3), r1 = 0.15 + 1.1 * o2 * o2 * o2, near2 = 1.0 - smoothstep(0.7, 1.6, seenT);
+          alb *= 1.0 - (0.14 + 0.34 * fract(o1 * 31.3)) * near2 * step(0.74, o1) * smoothstep(r1 + 0.35 + seenT, r1 - 0.25, length((c1 - i1 - 0.5) * 5.2 - 1.2 * (vec2(o2, fract(o1 * 91.7)) - 0.5) + 0.5 * (spill - 0.5)));
+          vec2 c2 = q1 / 31.0, i2 = floor(c2); float o3 = fract(sin(dot(mod(i2, 997.0), vec2(23.7, 61.1))) * 437.5453); vec2 v3 = (c2 - i2 - 0.5) * 31.0 - 14.0 * (vec2(fract(o3 * 13.1), fract(o3 * 71.7)) - 0.5); float turn1 = length(v3) - 6.0 - 3.0 * o3; near2 *= smoothstep(-0.1, 0.6, dot(v3, vec2(cos(o3 * 50.0), sin(o3 * 50.0))) / (length(v3) + 0.1)) * step(0.35, o3);
+          alb *= 1.0 - 0.26 * near2 * clamp(LINE1(turn1, 0.15) + LINE1(turn1 - 1.9, 0.15), 0.0, 1.0) * smoothstep(0.40, 0.62, stain + 0.3 * (o3 - 0.3));
         }
         alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10) + LINE1(abs(q1.y + 39.2) - 0.75, 0.08), 0.0, 1.0) * berth1);
       }

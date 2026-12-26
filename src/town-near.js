@@ -8,7 +8,7 @@
 // 7 a heap of net, 9 boards, 10 a boat's side, 11 cloth, 12 a rough wall, 13 tall church windows, 14 glass, 15 a container,
 // 17 a path (no edges), 18 what hangs from a crane at work (it moves), 19 painted steel (with a number a girder of that height, with -1 a wire).
 import { QUAY, PIERS, STACK, CRANES, spotOf, frameOf, frontAt } from './town.js';
-import { planSteps, random, lampsAt, streetsOf, MAP } from './town-plan.js';
+import { planSteps, random, lampsAt, peopleOf, streetsOf, MAP } from './town-plan.js';
 
 export const FAR = 1900;
 const SLATE = [0.125, 0.126, 0.130], WHITE = [0.68, 0.67, 0.64], TIMBER = [0.16, 0.115, 0.08], DARK = [0.03, 0.033, 0.036], GLASS = [0.02, 0.026, 0.03], STEEL = [0.20, 0.21, 0.22], POT = [0.34, 0.15, 0.08], SHED_GREY = [0.33, 0.36, 0.37];
@@ -61,17 +61,17 @@ export function townShapes(B, t, own = []) {
       return T;
     },
     // something round, shaded round: twelve corners, twenty faces, pushed about so that no two are alike
-    blob(x, y, z, rx, ry, rz, col, w, seed) {
+    blob(x, y, z, rx, ry, rz, col, w, seed, faces = HEAP) {
       pad();
       const o = B.pos.length / 3, g = 1.618, V = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]], q = 1 / Math.hypot(1, g);
       for (const [k, p] of V.entries()) { const e = 0.82 + 0.36 * ((seed * 977 + k * 0.618) % 1), n = p.map(a => a * q); B.point([x + n[0] * rx * e, y + n[1] * ry * e, z + n[2] * rz * e], n); B.tint.push(col[0], col[1], col[2], 0); own.push(n[0] * rx + x, n[1] * ry, Math.max(rx, ry), w); }
-      for (const [a, b, c] of BALL) B.idx.push(o + a, o + b, o + c);
+      for (const [a, b, c] of faces) B.idx.push(o + a, o + b, o + c);
       return T;
     },
   };
   return T;
 }
-const BALL = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+const BALL = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]], HEAP = BALL.filter(f => !f.includes(2) && !f.includes(3));      // (HEAP: without the eight faces it lies on)
 
 // ---- one house
 export function oneHouse(T, h, far) {
@@ -252,7 +252,15 @@ function atWork(T, t, y) {
     T.at(u, QUAY.front + 20, y).box(0, 0, 1.15, 3.7, 12.2, 2.44, col, 15.4).box(0.4, 0, 0.35, 1.1, 13.4, 1.7, DARK).box(8.4, 0, 0.4, 3.2, 2.1, 2.4, [0.33, 0.33, 0.32], 6.4, 2);      // (the lorry it is set down on)
   });
 }
-function clutter(T, t, y) {
+const TRAILER = k => [-127 + k * 4.3, 5.5];
+const COATS = [[0.045, 0.05, 0.07], [0.05, 0.05, 0.05], [0.12, 0.10, 0.075], [0.06, 0.085, 0.14], [0.25, 0.05, 0.045], [0.30, 0.29, 0.27], [0.10, 0.13, 0.09], [0.36, 0.25, 0.06]];
+// somebody: legs, a coat, a head, fifteen faces in all; no more is ever seen of them from the air
+function person(T, u, v, g, turn, seed, sort) {
+  const coat = sort ? [[0.62, 0.20, 0.03], [0.50, 0.56, 0.05]][Math.floor(seed * 2)] : COATS[Math.floor(seed * 8)], legs = sort ? [0.05, 0.06, 0.10] : seed * 53 % 1 < 0.5 ? [0.04, 0.05, 0.085] : [0.07, 0.06, 0.05], hair = sort ? [0.50, 0.50, 0.47] : seed * 17 % 1 < 0.5 ? [0.10, 0.065, 0.04] : [0.30, 0.20, 0.14], tall = 0.90 + 0.14 * (seed * 29 % 1);
+  T.at(u, v, g, Math.cos(turn), Math.sin(turn)); const P = (k, r, h) => [r * Math.cos(k * 2.0944), h * tall, r * 0.72 * Math.sin(k * 2.0944)], ab = [[0, 0], [0.4, 0], [0.4, 0.7], [0, 0.7]];
+  for (let k = 0; k < 3; k++) T.solid(0, 1, 0).face([P(k, 0.17, 0), P(k + 1, 0.17, 0), P(k + 1, 0.20, 0.82), P(k, 0.20, 0.82)], legs, 0, ab, 0, 11.5).face([P(k, 0.29, 0.76), P(k + 1, 0.29, 0.76), P(k + 1, 0.23, 1.47), P(k, 0.23, 1.47)], coat, 0, ab, 0, 11.5).face([P(k, 0.17, 1.44), P(k + 1, 0.17, 1.44), [0, 1.84 * tall, 0]], hair, 0, ab.slice(0, 3), 0, 11.5);
+}
+function clutter(T, t, y, ground) {
   const rnd = random(t.seed * 613), F = QUAY.front, pick = l => l[Math.floor(rnd() * l.length)];
   for (let u = -272; u < 275; u += 17 + rnd() * 3) T.at(u, frontAt(u) + 1.1, y).box(0, 0, 0, 0.55, 0.46, 0.46, [0.06, 0.06, 0.062], 1);
   for (let u = -277; u < 278; u += 5.6) T.at(u, frontAt(u) - 0.12, 0).solid(0, 3, 3).face([[-0.2, -2, 0], [0.2, -2, 0], [0.2, y + 0.15, 0], [-0.2, y + 0.15, 0]], TIMBER, 0, [[0, 0], [0.4, 0], [0.4, 8], [0, 8]], 3, 9.3);
@@ -271,17 +279,21 @@ function clutter(T, t, y) {
   for (const [u, v, a, h, b, c] of [[-201, -50, 8.5, 5.4, 7.5, [0.42, 0.41, 0.39]], [-203, -68, 7, 4.4, 8, [0.045, 0.044, 0.046]], [-200, -86, 6, 3.4, 6, [0.24, 0.17, 0.10]], [262, -47, 7, 4, 8, [0.045, 0.044, 0.046]]]) T.at(u, v, y, 0.8, 0.6).blob(0, 0, 0, a, h, b, c, 7.3, 0.31 + a * 0.01);      // (salt for the fish, coal, sand, tipped in heaps)
   for (let k = 0; k < 9; k++) T.at(k < 6 ? 166 + k * 10.6 : -276 + (k - 6) * 10.6, -39.2, y).box(0, 0, 0.9, 2.5 + (k * 7) % 3 * 0.5, 9.6, 2.7, [[0.16, 0.075, 0.05], [0.12, 0.12, 0.12], [0.19, 0.14, 0.09]][(k * 5) % 3], 15.1 + 0.09 * k).box(0, 0, 0.1, 0.9, 7.4, 1.8, DARK, 1, 0, null);      // (goods wagons on the harbour line)
   // between the warehouses: timber in stacks, coils and drums, boxes waiting for a ship, and a hut for whoever looks after them
-  for (const [a, b] of [[-206, -192], [-136, -64], [-24, 6], [30, 50], [96, 112], [164, 196]]) for (let u = a + 2; u < b; u += 6 + rnd() * 8) {
+  for (const [a, b] of [[-206, -192], [-101, -64], [-24, 6], [30, 50], [96, 112], [164, 196]]) for (let u = a + 2; u < b; u += 6 + rnd() * 8) {
     const v = -5 + rnd() * 22, k = rnd(), c = rnd() < 0.7 ? 1 : 0.2, s = Math.sqrt(1 - c * c); T.at(u, v, y, c, s);
     if (k < 0.34) { const n = 1 + Math.floor(rnd() * 3); for (let i = 0; i < n; i++) T.box(rnd() * 0.3, i * 1.5, 0.1, 0.8 + rnd() * 1.3, 5.4, 1.2, clampAdd([0.27, 0.20, 0.12], 0.7 + rnd() * 0.6), 9.3 + rnd() * 0.5); }
     else if (k < 0.52) T.box(0, 0, 0.03, 2.6, 12.2, 2.44, clampAdd(CARGO[Math.floor(rnd() * 6)], 0.7 + rnd() * 0.5), 15.02 + rnd() * 0.9);
     else if (k < 0.80) car(T, { u, v, c, s, kind: rnd() < 0.4 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }, y);
     else T.box(0, 0, 0, 1.0, 2.6, 1.3, pick(CRATE), 15.4).box(1.7, 0.3, 0, 0.6, 1.1, 1.1, TIMBER, 9.4);
   }
-  for (let k = 0; k < 12; k++) {                            // the market, on the open ground before the front: awnings of every colour, tables under them
-    if (rnd() < 0.2) continue; const u = -72 + (k % 6) * 4.3 + rnd() * 0.5, v = k > 5 ? 31.5 : 25.5, c = pick([[0.50, 0.49, 0.46], [0.36, 0.05, 0.04], [0.05, 0.13, 0.30], [0.05, 0.20, 0.13], [0.44, 0.30, 0.06]]), s = k > 5 ? -1 : 1;
-    T.at(u, v, y - 0.35, s, 0).solid(0, 0, 0).face([[-1.7, 2.7, -1.3], [1.7, 2.7, -1.3], [1.7, 2.1, 1.4], [-1.7, 2.1, 1.4]], c, 0, [[0, 0], [3.4, 0], [3.4, 2.8], [0, 2.8]], 0, 11.5).solid(0, 2, 0).face([[-1.7, 2.1, 1.4], [1.7, 2.1, 1.4], [1.7, 1.8, 1.42], [-1.7, 1.8, 1.42]], c, 0, [[0, 0], [3.4, 0], [3.4, 0.3], [0, 0.3]], 0, 11.5);
+  for (const q of t.plan.stalls) {                          // the market in the square: two rows of awnings of every colour, tables under them
+    const c = clampAdd(pick([[0.44, 0.42, 0.36], [0.44, 0.42, 0.36], [0.34, 0.30, 0.22], [0.27, 0.06, 0.05], [0.07, 0.12, 0.22], [0.08, 0.17, 0.12], [0.33, 0.24, 0.08]]), 0.75 + 0.35 * q.seed);
+    T.at(q.u, q.v, ground(q.u, q.v) + 0.03, q.s, (q.seed - 0.5) * 0.06).solid(0, 0, 0).face([[-1.7, 2.7, -1.3], [1.7, 2.7, -1.3], [1.7, 2.1, 1.4], [-1.7, 2.1, 1.4]], c, 0, [[0, 0], [3.4, 0], [3.4, 2.8], [0, 2.8]], 0, 11.5).solid(0, 2, 0).face([[-1.7, 2.1, 1.4], [1.7, 2.1, 1.4], [1.7, 1.8, 1.42], [-1.7, 1.8, 1.42]], c, 0, [[0, 0], [3.4, 0], [3.4, 0.3], [0, 0.3]], 0, 11.5);
     T.box(0, 0.6, 0.5, 0.95, 3.0, 0.9, pick(CRATE), 15.4); T.box(1.6, 1.3, 0, 2.1, 0.07, 0.07, STEEL, 1, 0, null);
+  }
+  for (const [u, v, turn, sort] of peopleOf(t)) person(T, u, v, v < -99 ? y - 1 : v < 22 ? y : ground(u, v) + 0.03, turn, rnd(), sort);
+  for (let k = 0; k < 5; k++) {                            // trailers left side by side in the widest gap between the warehouses, two with their tractors
+    T.at(...TRAILER(k), y, 0.03 * (rnd() - 0.5), 1).box(0, 0, 1.0, 3.7, 11.4, 2.5, clampAdd(pick([[0.5, 0.5, 0.48], [0.10, 0.17, 0.28], [0.40, 0.12, 0.05], [0.42, 0.42, 0.40]]), 0.9), 15.3).box(-2, 0, 0.1, 1.0, 5.4, 1.9, DARK, 1, 0, null); if (k % 3 === 1) T.box(6.9, 0, 0.4, 3.0, 2.0, 2.3, pick(PAINTS), 6.4, 2);
   }
   for (const p of PIERS) {                                  // and out on the piers: rings, creels, nets, boxes, a hut where each begins
     const top = y - 1; for (let v = p.end + 6; v < QUAY.inner; v += 26) for (const e of [-1, 1]) T.at(p.u + e * (p.half - 0.5), v, top).box(0, 0, 0, 0.5, 0.42, 0.42, [0.06, 0.06, 0.062], 1);
@@ -372,7 +384,7 @@ function boatThere(T, q, k, far) {
 export function townJobs(B, T, t, ground, quay, far = false) {
   const jobs = [], f = frameOf(t), y = t.height + 0.4, wet = (u, v) => ground(u, v) <= 0;
   jobs.push(() => { quay(B, t, far); T.pad(); }, () => { waterfront(T, t, y, far); }, () => stacks(T, t, y, far));
-  if (!far) jobs.push(() => { clutter(T, t, y); atWork(T, t, y); });
+  if (!far) jobs.push(() => { clutter(T, t, y, ground); atWork(T, t, y); });
   for (let k = 0; k < t.plan.houses.length; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) if (!far || h.far !== 0) oneHouse(T, far && h.far ? { ...h, ...h.far } : h, far); });
   jobs.push(() => { for (const q of t.plan.big) bigOne(T, q, far); });
   jobs.push(() => church(T, t.plan, ground(t.plan.church.u, t.plan.church.v), far));
@@ -428,6 +440,8 @@ export function townCasts(t) {
   for (const [u, v, a, b, h] of [...(t.front ?? []), ...(t.boxes ?? [])]) out.push([u, v, a, b, h, 0, 1, 0]);
   for (const [u, v, tall, seed] of P.trees) { const r = tall * (0.36 + 0.14 * seed) * 0.8; out.push([u, v, r, r, tall * 0.9, tall * 0.25, 0.8, 0.6]); }
   for (const q of P.walls) { const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]); out.push([(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, L / 2, 0.35, q.h, 0, (q.b[0] - q.a[0]) / L, (q.b[1] - q.a[1]) / L, 1]); }
+  for (const q of P.stalls) out.push([q.u, q.v, 1.7, 1.35, 2.4, 1.6, 1, 0, 1]);
+  for (let k = 0; k < 5; k++) out.push([...TRAILER(k), 1.25, 5.7, 3.7, 0, 1, 0]);
   for (const q of P.cars) out.push([q.u, q.v, 2.0, 0.85, 1.1, 0, q.c, q.s, 1]);
   const c = P.church; out.push([c.u + 4, c.v, 12, 4.8, 9, 0, 1, 0], [c.u + 4, c.v, 12, 2, 13, 0, 1, 0], [c.u - 11, c.v, 3.1, 3.1, 18, 0, 1, 0], [c.u - 11, c.v, 2.2, 2.2, 25, 18, 1, 0]);
   for (const [u, v] of P.tanks) out.push([u, v, 10.5, 10.5, 12, 0, 1, 0]);
