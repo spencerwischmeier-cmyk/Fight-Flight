@@ -119,7 +119,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float h = (p.y - CLOUD_BASE - LOOK.x) / CLOUD_THICK;
   float hr = h / max(w.g, 0.04);
   if (h <= 0.0) return vec3(0.0);
-  if (hr >= 1.0) return vec3(0.0, (max(w.g, 0.04) - h) * CLOUD_THICK * 0.6, 0.0);      // (over this column's own top: about as far as down to it)
+  if (hr >= 1.0) return vec3(0.0, (max(w.g, 0.04) - h) * CLOUD_THICK * 1.1, 0.0);      // (over this column's own top: about as far as down to it)
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
   vec2 at = solid(n, w, h, hr, lod);
   float soft = SOFT_K * lod, x = at.x;
