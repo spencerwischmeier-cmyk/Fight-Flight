@@ -74,6 +74,16 @@ function along(s, d) {
   }
 }
 // the street lamps: [u, v, height, kind], one about every 34 m, first on this side and then on that (kind: 0 to 1, how warm)
+// Whoever is about: [u, v, which way they look, sort (0 the town, 1 at work on the quay, in a jacket one can see)]. In twos and threes, on the pavement of the
+// high street and along the front, before the stalls, at the ships.
+export function peopleOf(t) {
+  if (t.people) return t.people;
+  const rnd = random(t.seed * 1291), out = [], some = (u, v, n, sort, wide = 1.1) => { for (let k = 0; k < n; k++) out.push([u + (rnd() - 0.5) * wide * n, v + (rnd() - 0.5) * wide * 0.8, rnd() * 6.283, sort]); };
+  for (const [k, count, to] of [[1, 17, 190], [0, 6, 1e4]]) { const s = streetsOf(t)[k], L = Math.min(lengthOf(s), to); for (let i = 0; i < count; i++) { const p = along(s, L * rnd()), z = (rnd() < 0.5 ? 1 : -1) * (s.half + 0.9); some(p.u - p.tv * z, p.v + p.tu * z, 1 + Math.floor(rnd() * 2.3), 0); } }
+  for (const q of t.plan.stalls) { out.push([q.u + (q.seed - 0.5), q.v - q.s * 0.7, 0, 0]); some(q.u + (rnd() - 0.5) * 2, q.v + q.s * (2.1 + rnd() * 0.6), Math.floor(rnd() * 2.7), 0, 1.0); }
+  for (const [u, v, n] of [[-110, -42, 2], [-84, -43, 1], [-62, -44, 2], [-112, -4, 2], [6, -18, 1], [40, -43, 2], [186, -70, 2], [206, -62, 1], [-222, -64, 2], [-150, -120, 1], [40, -150, 2], [60, 0, 1]]) some(u, v, n, 1, 1.6);
+  return (t.people = out);
+}
 export function lampsAt(t) {
   if (t.lampsAt) return t.lampsAt;
   const rnd = random(t.seed * 977 + 3), out = [];
@@ -185,7 +195,8 @@ export function* planSteps(t, ground) {
       const turn = rnd() < 0.5 ? 1 : -1, wry = (rnd() - 0.5) * 0.07; P.cars.push({ u, v, c: (p.tu - p.tv * wry) * turn, s: (p.tv + p.tu * wry) * turn, kind: rnd() < 0.14 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() });
     }
   }
-  for (let k = 0; k < 11; k++) { const u = P.square.u - 19 + (k % 6) * 2.9 + (k > 5 ? 20 : 0), v = P.square.v + (k > 5 ? 7 : -5); if (rnd() < 0.75) P.cars.push({ u, v, c: (rnd() - 0.5) * 0.08, s: k % 2 ? 1 : -1, kind: rnd() < 0.1 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }); }      // (the square, where they stand side by side)
+  for (let k = 0; k < 11; k++) { const u = P.square.u - 19 + (k % 6) * 2.9 + (k > 5 ? 20 : 0), v = P.square.v + (k > 5 ? 7 : -5); if (rnd() < 0.75) { const q = { u, v, c: (rnd() - 0.5) * 0.08, s: k % 2 ? 1 : -1, kind: rnd() < 0.1 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }; if (k > 5) P.cars.push(q); } }      // (the square, where they stand side by side: on one side of it, the other is the market's)
+  { const own = random(t.seed * 733); P.stalls = []; for (let k = 0; k < 18; k++) if (own() < 0.84) P.stalls.push({ u: P.square.u - 19.5 + (k % 9) * 4.5 + own() * 0.5, v: P.square.v + (k > 8 ? -1.2 : -7.4) + own() * 0.4, s: k > 8 ? -1 : 1, seed: own() }); }
   for (const [x, z] of [[-19, -9], [-19, 8], [-6, 10.5], [8, 10], [19, -9], [20, 7], [13, 10.5]]) P.trees.push([P.church.u + x, P.church.v + z, 5.5 + rnd() * 3, rnd()]);
   for (let u = -254; u < 226; u += 8 + rnd() * 9) if (Math.abs(u - P.square.u) > 27 && rnd() < 0.86) P.trees.push([u, 33 + rnd() * 3.5, 4.2 + rnd() * 3.8, rnd()]);      // (a row along the front, between the town and the quay)
   for (const k of [1, 17]) { const s = streets[k]; for (let d = k === 1 ? 150 : 8, side = 1; d < lengthOf(s) - 4; d += 7 + rnd() * 6, side = -side) { const p = along(s, d), z = side * (s.half + 1.9), u = p.u - p.tv * z, v = p.v + p.tu * z; if (free(u, v, 1.2, 1.2, 1, 0) && rnd() < 0.85) { P.trees.push([u, v, 5.5 + rnd() * 3, 0.1 + 0.55 * rnd()]); take(u, v, 2, 2, 1, 0); } } }      // (planted along the high street where it leaves the middle, and along the road to the fields)

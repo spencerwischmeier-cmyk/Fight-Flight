@@ -41,7 +41,7 @@ export function buildNorth(B, ground) {
       T.solid(w / 2, 0, 9).face([[w / 2 + 0.1, 2.5, -1], [w / 2 + 1.3, 2.5, -1], [w / 2 + 1.3, 0, -5], [w / 2 + 0.1, 0, -5]], STEEL, 0, [[0, 0], [1, 0], [1, 5], [0, 5]], 0, 1).box(w / 2 + 0.7, -0.4, 2.3, 2.5, 1.4, 1.6, STEEL, 1);
       for (let k = 0; k < 2; k++) T.box((rnd() - 0.5) * w * 0.8, (rnd() - 0.5) * 3, high + 2.6, high + 3.6 + rnd(), 0.7, 0.7, GREY, 1);
     };
-    const drift = (u, v, L, high, wide, turn = 0.45) => T.at(u, v, y - 0.15, Math.cos(turn), Math.sin(turn)).blob(0, 0, 0, L, high, wide, SNOW.map(x => x * 1.05), 1, (u * 0.13 + 9) % 1);
+    const drift = (u, v, L, high, wide, turn = 0.45) => T.at(u, v, y - 0.15, Math.cos(turn), Math.sin(turn)).blob(0, 0, 0, L, high * 0.62, wide, SNOW.map(x => x * 0.98), 1, (u * 0.13 + 9) % 1);
     // the station's middle: three long huts end to end, a little out of line, joined by covered ways, two of an older kind behind
     hut(-66, 42, 40, 9.5, CRAWLER, 4.4, 0.03); hut(-10, 40, 52, 11, CRAWLER, 5.9, 0); hut(52, 44, 40, 9.5, [0.10, 0.17, 0.24], 4.4, -0.05); hut(-32, 76, 26, 8, PANEL, 3.4, 0.10); hut(22, 80, 30, 8, [0.12, 0.22, 0.17], 3.4, -0.06);
     for (const [u, v, w, d] of [[-41, 41, 11, 3], [23.5, 42, 15, 3], [-20, 59, 3, 26], [14, 61, 3, 29]]) T.at(u, v, y).box(0, 0, 3, 5.6, w, d, GREY, 15.3, 0, SNOW, 4.7);
