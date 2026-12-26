@@ -138,6 +138,11 @@ export class Scars {
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
       S.add(_a, Math.max((3.4 + 2.6 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 11 * h, 4.3 * h, 0.7 * h, 0.35 * h, Math.floor(seed * 3 + j + beat) + 0.1, 1, 0.12); S.streak(wx * 0.2 * k, (1.0 + 2.6 * u) * k * big, wz * 0.2 * k);          // (a tongue, not a ball)
     }
+    // (after dark: sparks that go up with the smoke, winding, and are gone)
+    if (flames && d < 1800 && this.day.value < 0.9) for (let j = 0; j < (tongues > 3 ? 12 : 7); j++) {
+      const beat = now * (0.20 + 0.05 * fract(j * 0.37)) + j * 0.618 + seed, u = fract(beat), a = j * 2.4 + Math.floor(beat) * 1.7 + u * 3, o = (r * 0.5 + 9 * u * k) * (0.4 + 0.6 * fract(j * 0.73)), t = u * 4.5, up = 26 * k, h = hot * (1 - u) * (0.6 + 0.4 * Math.sin(now * 19 + j * 5));
+      _a.set(x + wx * t + Math.cos(a) * o, y + (6 + 72 * u) * k, z + wz * t + Math.sin(a) * o); S.add(_a, Math.max(0.16 * k, d * 0.0011), 16 * h, 5.5 * h, 0.8 * h, 0, 0, 0); S.streak((wx - Math.sin(a) * 4) * 0.03, up * 0.03, (wz + Math.cos(a) * 4) * 0.03);
+    }
     // (its smoke: one body, src/smoke-body.js; none of its own where a column stands for minutes already)
     if (only !== 2 && !(tall > 1.05 && this.columns.at(x, z))) this.bodies.add(S, x, y + 2 * k, z, fract(seed * 1.7), age, 1e6, 9, 175 * tall * k, 6.5 * k, 38 * k, 0.055, 0.8 * hot, k, Math.min(1, hot * 1.6), wx, wz, y - 0.7);
     S.floor = 0;

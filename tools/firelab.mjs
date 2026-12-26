@@ -63,7 +63,7 @@ const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] 
 export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3, z = 0 }) {
   seed(dice); const F = setup('normal', [0, y, z]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
   for (const m of [c.sprites, c.ribbons, c.trails, c.scars, c.scars.bodies]) { m.mesh.material.uniforms = { ...m.mesh.material.uniforms, ...far, uNoise: { value: noise } }; }
-  c.lights = hour !== 'noon'; const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 60000), p = v3(); let where = null, k = 0;
+  c.lights = hour !== 'noon'; c.scars.day = far.uFireK; const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 60000), p = v3(); let where = null, k = 0;
   for (let i = 0; k < at.length && i < 60 * 120; i++) {
     if (i === 2) where = begin(F, c, F.flight); each?.(F, c, i); c.player.invuln = 9; step(F);
     if (i < 2 || i < at[k] * 60) continue;
@@ -88,6 +88,7 @@ const S = {
   many: () => { for (let i = 0; i < 12; i++) fight('many', { at: [47 + i * 3], y: 1600, back: 1300, low: [-60, 200, -500][i % 3], fov: 40, begin: (F, c) => { c.scars.columns.add(v3(i * 137, 4, -500 - i * 71), 1, 200); return v3(i * 137 + 150, 330, -500 - i * 71); } }); },
   clods: () => { for (const hour of ['night', 'noon']) fight('thrown up', { hour, z: 4000, at: [0.4, 1.1, 2.2], y: 400, back: 130, low: -10, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.3, false); return v3(0, 32, -500); } }); },
   shadow: () => { for (const [back, low] of [[1500, -400], [700, -250]]) fight('shadow', { at: [60], y: 1600, back, low, begin: (F, c) => { c.scars.add(v3(0, 0, -500), 0, 60, 1, 100); return v3(-100, 100, -500); } }); },
+  great: () => { for (const [hour, at] of [['noon', [0.1, 0.4, 0.9, 1.6, 2.6, 4.5]], ['night', [0.9, 2]]]) fight('great', { hour, z: 4000, at, y: 400, back: 480, low: -20, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 2.1, false); return v3(0, 95, -500); } }); },
   // a burst of the gun walking away over water, earth, stone and along a steel side
   rounds: () => { for (const [n, high, hit] of [['water', 2, (c, p) => waterRound(c, p.x, p.z, 1)], ['earth', 2, (c, p) => groundRound(c, p, 1)], ['stone', 300, (c, p) => groundRound(c, p, 1)], ['steel', 12, (c, p) => steelRound(c, p, 1)]]) for (const hour of n === 'water' || n === 'steel' ? ['noon', 'dusk'] : ['noon'])
     fight('rounds, ' + n, { hour, at: [1.0], y: high + 90, back: 95, low: -28, begin: (F, c) => v3(0, high + 8, -500), each: (F, c, i) => { if (i > 2 && i % 3 === 0 && i < 62) { const P = c.player.pos, was = P.clone(); P.set(0, high + 90, -350); hit(c, v3(Math.sin(i) * 3, high, -440 - i * 2.2)); P.copy(was); } } }); },
