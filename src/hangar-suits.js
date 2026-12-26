@@ -6,16 +6,17 @@ import { AIRFRAMES, power, forSale } from './airframes.js';
 const guns = a => a.gun ?? 1, load = a => (a.missiles ?? 60) / 60, special = a => a.special ?? 1;
 // What each kind of mission asks for: the thing itself, and what helps beside it (a smaller part of the score)
 const ASKS = {
-  armour: { is: a => a.armour, score: a => a.armour * (load(a) * special(a)) ** 0.2 * guns(a) ** 0.15 },
-  turn: { is: a => a.fly.turn, score: a => a.fly.turn * (a.fly.roll * power(a)) ** 0.25 },
+  armour: { is: a => a.armour, score: a => a.armour * (load(a) * special(a)) ** 0.2 * guns(a) ** 0.15 * (a.quiet ?? 1) ** 0.3 },
+  turn: { is: a => a.fly.turn, score: a => a.fly.turn * (a.fly.roll * power(a)) ** 0.25 * (a.armour * load(a)) ** 0.2 },
   speed: { is: a => a.fly.top, score: a => a.fly.top * power(a) ** 0.1 },
-  missiles: { is: a => load(a), score: a => (load(a) * special(a)) ** 0.6 * a.armour ** 0.4 },
+  missiles: { is: a => load(a), score: a => (load(a) * special(a)) ** 0.6 * a.armour ** 0.4 * (a.eyes ?? 1) ** 0.3 },
 };
 export const asksFor = m => (m?.suits?.by in ASKS ? m.suits.by : 'turn');      // (a duel says nothing: turning wins it)
 const percent = r => Math.round(Math.abs(r - 1) * 100);
 // Why this one, against the one flown now (`top`: nothing suits the mission better)
 export function whyFor(by, a, mine, top = false) {
   if (a.id === mine.id) return top ? 'You fly it now. None suits it better' : 'You fly it now. The best you have for this';
+  if (by === 'missiles' && a.missiles === mine.missiles) return `As many missiles as your ${mine.short}${a.armour > mine.armour * 1.04 ? ', and it takes more hits' : ''}`;
   if (by === 'missiles') return `${a.missiles} missiles; your ${mine.short} has ${mine.missiles}`;
   const r = ASKS[by].is(a) / ASKS[by].is(mine), d = percent(r), than = `than your ${mine.short}`;
   if (d < 2) return `As good as your ${mine.short} for this`;

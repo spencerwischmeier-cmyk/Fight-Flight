@@ -357,6 +357,7 @@ export class Combat {
   get ships() { return this.enemies.filter(e => e.ship && !e.site && e.alive); }
   get sitesAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.site && !e.fort) n++; return n; }    // ground targets standing
   get sites() { return this.enemies.filter(e => e.site && !e.fort && e.alive); }
+  get reach() { return this.up?.eyes ?? 1; }      // how much further out this aircraft locks on than the first jet (its `eyes`)
   // (an aircraft that is hard to see, `up.quiet`, is locked on to that much slower: the one number of the rules it changes)
   get fair() {
     const F = FAIR[this.level.id] ?? FAIR.normal, q = this.up?.quiet ?? 1;
@@ -1398,7 +1399,7 @@ export class Combat {
     // (the bomb and the beam find their own: nothing to lock)
     // a lock needs the target in front, in range, and not hidden by cloud; how far and how wide is up to the
     // weapon the fire control is set to (unguided rockets do not lock at all)
-    const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? A.range * this.up.eyes : 0;
+    const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? A.range * this.reach : 0;
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
     this.targetHidden = near && !t.bright && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
@@ -1421,7 +1422,7 @@ export class Combat {
         if (!e.alive) continue;
         _a.subVectors(e.pos, P.pos);
         const d = _a.length(), cos = _a.dot(P.fwd) / Math.max(d, 1);
-        if (d > W.range * this.up.eyes || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
+        if (d > W.range * this.reach || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
         if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.hidden(P.pos, this._top(e)); }       // cloud is looked for four times a second, not every frame
         if (e.spHid || hiddenByJam(this, e, d, e.spLock >= 1)) continue;
         e.spScore = Math.acos(clamp(cos, -1, 1)) + d / 30000 - (e === this.target ? 1 : 0) - (e.spLock >= 1 ? 0.2 : 0);
@@ -1492,7 +1493,7 @@ export class Combat {
       if (this.locked && this.target?.alive) S.salvo.push(this.target);          // the chosen target leads the salvo
       for (const e of this.enemies) if (e.alive && e.spLock >= 1 && e !== this.target && S.salvo.length < most) S.salvo.push(e);
       if (!S.salvo.length) {
-        const far = this.target?.alive && this.target.dist > W.range * this.up.eyes;
+        const far = this.target?.alive && this.target.dist > W.range * this.reach;
         this.toast(far ? 'Out of range' : 'No lock', 'info');
         if (far) this.emit('range', W.id);
         return false;
@@ -1537,7 +1538,7 @@ export class Combat {
       if (W.lock === 'ground') { bombAway(this, W); continue; }
       const t = S.salvo[i] ?? null;
       const m = this._offRail(this._launch(this._rail(side * (3.4 - (i >> 1) * 1.3), -0.75, 0.6, W.id, W.reload), P.fwd, P.speed + 60, t && t.alive ? t : null, true));
-      if (m) { m.max = W.speed; m.turn = W.turn; m.seek = Math.cos(W.seek); m.life = W.life * this.up.eyes; m.fuse = W.fuse; m.dmg = W.damage; m.shape = W.shape ?? 'short'; }
+      if (m) { m.max = W.speed; m.turn = W.turn; m.seek = Math.cos(W.seek); m.life = W.life * this.reach; m.fuse = W.fuse; m.dmg = W.damage; m.shape = W.shape ?? 'short'; }
     }
     if (S.burst <= 0) {
       S.salvo.length = 0;
@@ -1702,7 +1703,7 @@ export class Combat {
     const m = this.missiles.find(x => !x.alive);
     if (!m) return null;
     const k = mine ? MSL : EMSL;
-    Object.assign(m, { alive: true, speed, target, mine, max: k.speed, turn: k.turn * (mine ? 1 : this.level.missile), seek: Math.cos(k.seek), life: k.life * (mine ? this.up?.eyes ?? 1 : 1), fuse: k.fuse, age: 0, prev: 1e9, spoof: false, dmg: mine ? MSL.damage : 0, prox: 0, shape: 'short', drop: 0, sink: 0, lit: true });
+    Object.assign(m, { alive: true, speed, target, mine, max: k.speed, turn: k.turn * (mine ? 1 : this.level.missile), seek: Math.cos(k.seek), life: k.life * (mine ? this.reach : 1), fuse: k.fuse, age: 0, prev: 1e9, spoof: false, dmg: mine ? MSL.damage : 0, prox: 0, shape: 'short', drop: 0, sink: 0, lit: true });
     m.pos.copy(pos); m.dir.copy(dir).normalize();
     if (target === PLAYER_TARGET) {          // when it is due, when its fuse is armed, and nothing yet done to shake it off
       const F = this.fair, d = _t.subVectors(this.player.pos, pos).length(), rec = this.player.vel.dot(_t) / Math.max(d, 1);

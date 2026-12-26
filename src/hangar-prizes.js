@@ -21,6 +21,7 @@ export function wonHow(a) {
   if (!m) return 'Win its medal';
   return m.id === 'clear-nightwharf' ? 'Sink the Nightwharf' : m.how.split('. ')[0].replace(/\.$/, '').replace(/^Clear the mission /, 'Clear ');
 }
+const SINKS = { 'sub-down': 'long-arms' };      // (a thing there is only one of, and the mission it is in: src/mission-longarms.js)
 const NONE = { have: 0, need: 0, part: 0, words: 'Not yet', short: 'To win', go: { what: 'fly', words: 'Go and win it' } };
 // { have, need (0: not counted), part (0 to 1), words ("31 of 50"), short ("31/50"), go: { what, id, words } or null }
 export function howFar(a, record, game = {}) {
@@ -32,8 +33,9 @@ export function howFar(a, record, game = {}) {
     const next = list.find(q => q.unlocked && !q.cleared);
     return { ...out, go: m.id === 'rival-all' ? (can ? on('mission') : null) : m.id === 'campaign' ? (can ? on('mission', next?.id ?? null) : null) : on('fly') };
   }
-  if (m.id.startsWith('clear-')) {
-    const id = m.id.slice(6), i = list.findIndex(q => q.id === id), before = i < 0 ? 0 : list.slice(0, i).filter(q => !q.cleared).length, open = i >= 0 && !!list[i].unlocked;
+  if (m.id.startsWith('clear-') || SINKS[m.id]) {
+    // (one of the extras opens when the whole campaign is cleared: all of that stands before it)
+    const id = SINKS[m.id] ?? m.id.slice(6), row = [...list, ...(game.missions?.extras ?? [])].find(q => q.id === id), at = list.indexOf(row), i = row ? (at < 0 ? list.length : at) : -1, before = i < 0 ? 0 : list.slice(0, i).filter(q => !q.cleared).length, open = !!row?.unlocked;
     // (a mission not open yet: how many stand before it, and the way is to the next of them)
     const left = open || !before ? 'Open to you now' : before === 1 ? 'One mission before it' : `${before} missions before it`;
     return { ...NONE, need: i > 0 ? i + 1 : 0, have: i > 0 ? i - before : 0, part: i > 0 ? (i - before) / (i + 1) : 0, words: i < 0 ? 'Not yet' : left, short: open ? 'Open now' : 'To win', go: can ? on('mission', open ? id : list.find(q => q.unlocked && !q.cleared)?.id ?? null) : null };
