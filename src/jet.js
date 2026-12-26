@@ -820,6 +820,9 @@ export async function lookPreview(id, opts = {}) {
   const glow = makeGlow();
   const body = mountAircraft(model, mats, glow);
   poseMovers(model, body.movers, opts.input ?? {}, {});
+  // (the viewer draws what is hidden as well: the shut doors over the wheels stood out as red lines, and a ring nobody has blurred as a black disc)
+  for (const m of body.movers) if (!m.mesh.visible) m.mesh.removeFromParent();
+  if (!opts.fast) for (const m of [...body.group.children]) if (m.material === mats.blur) m.removeFromParent();
   if (body.mesh.canopy) body.mesh.canopy.renderOrder = 1;
   // (no flames here: the viewer bakes every piece's place into its shape, which a plume cannot take. See them with
   // tools/jetlookroom.mjs, in the game's own light.)

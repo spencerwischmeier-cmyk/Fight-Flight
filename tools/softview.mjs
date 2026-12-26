@@ -29,7 +29,7 @@ function draw(model, pose, from, at, fov, glass) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = y / h, i = (y * w + x) * 3; img[i] = 0.42 + 0.2 * t; img[i + 1] = 0.55 + 0.12 * t; img[i + 2] = 0.72 + 0.04 * t; }
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.1, 500); cam.position.copy(from); cam.lookAt(at); cam.updateMatrixWorld();
   const vp = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse), made = {};
-  const parts = Object.entries(model.parts).map(([name, geo]) => ({ name, geo, kind: name, m: new THREE.Matrix4() }));
+  const parts = Object.entries(model.parts).filter(([name]) => model.materials?.[name] !== 'blur').map(([name, geo]) => ({ name, geo, kind: name, m: new THREE.Matrix4() }));
   for (const v of model.movers) {
     if (Object.keys(v.by).every(k => ['gear', 'squat', 'press', 'dip', 'spin', 'spinN'].includes(k)) && !input.gear) continue;
     if ((v.name === 'hook' && !input.hook) || (v.name === 'launchBar' && !input.bar)) continue;
