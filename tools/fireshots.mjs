@@ -26,8 +26,8 @@ add('ship', 420, 'noon', toSea('escort', 0.6, `if (n === 10) c._hitEnemy(K.s, 99
 add('depot', 190, 'dusk', toLand('fuel', `if (n === 10) c._hitEnemy(K.s, 9999, 'missile');`));
 // a missile's trail: away from the wing, and from the side seconds later
 add('launch', 34, 'noon', `if (n === 6) c._launch(at(3, -1.5, 2), f.forward.clone(), 320, null, true);`, { pos: [25600, 1800, 38400] });
-const trail = `const K = window.__k12; if (!n) { f.pos.y = 1500; K.p = at(0, 0, 300); K.r = f.right.clone(); } f.pos.copy(K.p).addScaledVector(f.forward, -300); f.pos.y = K.p.y - 30; if (n === 1) { const q = K.p.clone().addScaledVector(K.r, -900); K.m = c._launch(q, K.r.clone().add({ x: 0, y: 0.12, z: 0 }), 380, null, true); }`;
-add('trail2', 130, 'noon', trail); add('trail6', 380, 'noon', trail); add('traildusk', 200, 'dusk', trail);
+const trail = `const K = window.__k12; if (!n) { f.pos.y = 1500; K.p = at(0, 0, 300); K.r = f.right.clone(); } f.pos.copy(K.p).addScaledVector(f.forward, -300); f.pos.y = K.p.y - 30; if (n === 1) { const q = K.p.clone().addScaledVector(K.r, -520); K.m = c._launch(q, K.r.clone().add({ x: 0, y: 0.03, z: 0 }), 380, null, true); }`;
+add('trail2', 95, 'noon', trail); add('trail6', 380, 'noon', trail); add('traildusk', 200, 'dusk', trail);
 add('flares', 70, 'dusk', `if (n === 20) c.flare();`);
 add('guns', 30, 'dusk', '', { gun: true });
 // the burner

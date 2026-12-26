@@ -109,15 +109,17 @@ export class Sprites {
             glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.2, 3.2)) * 1.25; a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5));
           } else {
             // the less there is of it, the more of it is holes: it goes in rags, and not all at once like a slide
-            float gone = 1.0 - vCol.a, field = t.a * mix(1.0, 0.40 + 0.95 * n.y * (0.55 + 0.9 * m), min(1.0, gone * 1.5)), edge = gone * 0.52; a = smoothstep(edge, edge + (vCell.z < 1.5 ? 0.36 + 0.5 * gone : 0.75), field) * (0.4 + 0.6 * vCol.a) * smoothstep(-0.05, 0.30, vHow.w);
+            // (and it goes soft: what is left of a rolling lump has become an old one)
+            float gone = 1.0 - vCol.a; if (vCell.z < 1.5 && gone > 0.35) { t = mix(t, texture2D(uPuffs, (vCell.xy + vec2(0.0, 1.0) + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25), 0.85 * smoothstep(0.35, 0.85, gone)); m = t.b; }
+            float field = t.a * mix(1.0, 0.40 + 0.95 * n.y * (0.55 + 0.9 * m), min(1.0, gone * 1.5)), edge = gone * 0.52; a = smoothstep(edge, edge + (vCell.z < 1.5 ? 0.36 + 0.5 * gone : 0.75), field) * (0.4 + 0.6 * vCol.a) * smoothstep(-0.05, 0.30, vHow.w);
             if (a < 0.004 && vCol.r < 0.01) discard;          // (nothing to see, and the cloud need not be asked)
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim
-            float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * 2.6 * (1.0 - t.a * 0.95) * (1.0 - 0.6 * a), sky = m * 1.35 + 0.42 * dot(lean, vUp);
-            col = vHow.x * (0.62 + 0.38 * smoothstep(0.1, 0.6, vHow.x)) * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m));
+            float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * 2.6 * (1.0 - t.a * 0.95) * (1.0 - 0.6 * a) + 0.09 * min(vHow.x, 1.0), sky = m * 1.35 + 0.42 * dot(lean, vUp);
+            col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.82, 0.62), vCell.w) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m));
             if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               float k = clamp(vCol.r / 15.0, 0.0, 1.0), open = 1.0 - smoothstep(0.14, 0.52, m), T = clamp(k * 1.05 + (open - 0.5) * 0.95 + (n.x - 0.5) * 0.6 + 0.10 * min(1.0, k * 6.0) - 0.12, 0.0, 1.12);
-              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.5, 3.6)) * 1.35 * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45));
+              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.7, 3.8)) * 1.15 * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45));
             }
           }
           gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + glow * vLeft, a) * (1.0 - cloudInFront(vHow.y));          // (fire hides what is behind it: a red rim over blue sky came out pink)
@@ -212,8 +214,8 @@ export class Ribbons {
           if (a < 0.003) discard;
           // lit as the round thing it stands for, bulge by bulge; and with the sun behind it the thin edges shine
           vec2 lean = (t.rg - 0.50196) * 2.0; float back = max(-vAge.z, 0.0);
-          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * vAge.z * t.a, 0.0) + back * back * 1.8 * (1.0 - t.a * 0.95);
-          vec3 col = vMisc.w * (0.62 + 0.38 * smoothstep(0.1, 0.6, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15);
+          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * vAge.z * t.a, 0.0) + back * back * 1.8 * (1.0 - t.a * 0.95) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
+          vec3 col = vMisc.w * (0.8 + 0.2 * smoothstep(0.1, 0.6, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15);
           gl_FragColor = vec4(mix(uHaze, col, vLeft), a * (1.0 - cloudInFront(vDist)));
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
