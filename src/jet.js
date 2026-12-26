@@ -1031,7 +1031,7 @@ export class Jet {
     // (a showroom that cannot be built is left out: the hangar still opens, on the aircraft as it flies)
     if (on) { try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } if (!this.stage) return; }
     this.studio = on;
-    if (!on) { this.floorY = null; this.tilt = 0; if (!this.job) this._thin(1); }      // (the hangar is shut: only what is worn is kept)
+    if (!on) { this.floorY = null; this.tilt = 0; if (!this.job) this._thin(1); } this.shut = !on && !!this.job;      // (the hangar is shut: only what is worn is kept)
     this.stage.group.visible = on;
     // the studio's reflections in place of the sky's (the sky's, and how strong the scenery wants them, are kept)
     if (on) { this.skyEnv = this.scene.environment; this.skyShine = this.scene.environmentIntensity; }
@@ -1328,7 +1328,7 @@ export class Jet {
     for (const t of job.fresh) this._send(t);
     this.coats.set(job.key, job.coat); this.looks.set(job.id, job.look);
     this._wear(job.coat, job.look); this.wornBy = job.id;
-    this._thin(this.studio ? KEEP : 1, job.id, job.coat);      // (the hangar may have been shut while it was being painted: then only what is worn is kept)
+    this._thin(this.shut ? 1 : KEEP, job.id, job.coat); this.shut = false;      // (the hangar may have been shut while it was being painted: then only what is worn is kept)
   }
   // Give back painted sheets, the oldest first, until no more than `n` aircraft's are left, and as many colour sheets; what aircraft `id` needs
   // and the colour sheet `worn` stay in any case. In flight one set is kept, 48 MB: nobody changes aircraft in the air.
