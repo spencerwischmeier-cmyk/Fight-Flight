@@ -471,7 +471,7 @@ null with `?islands=0`.
   level ground from the numbers in `src/base.js` (`FIELD`), so it cannot flicker against the ground and fades
   properly with distance. The buildings and the lighthouses are one mesh (`built`, about 800 triangles) drawn with
   the land's shader, so haze, cloud and every sky treat them as land. Every lamp is one set of points (`lamps`,
-  168): white down both sides of the runway, green at the sea end, red at the far end, flashing approach
+  176): white down both sides of the runway, green at the sea end, red at the far end, flashing approach
   lights toward the sea, blue along the taxiway, red on the tower, dome and tanks. Two draw calls in all.
 - `game.scenery.lighthouses` is `[{ island, x, y, z }]`: one on a headland of Harrow, Stonewake, Lantern Atoll and
   Kiln Head, each with a slow flash that shows from far off at night. `game.scenery.lamps` is how many lamps there are.
@@ -516,7 +516,7 @@ null with `?islands=0`.
 - The ways from the runway to the four shelters are part of this ground too (`fore`), and what stands there and lies flat (roofs, the gate road) takes the same `late` light in scenery.js.
 - To look at it: `node tools/sceneryview.mjs shots/x.png '[{"sky":"noon","field":[-250,2.1,27],"to":[-120,1,6],"fov":45,"run":70,"jet":[-300,2.3,0]}]'` (`field`, `to`, `jet` in the field's own metres, u, up, v; `run` in the first view lets the close field be built). `tools/groundtest.node.mjs` has the budget; `tools/fieldlook.mjs noon` flies a landing at full quality on the real page (written in round 13, not run yet).
 - **Shadows on the ground** round the buildings: a map of 512 x 136 in two channels (0.14 MB), sun and sky, worked out from boxes (`K.cast`) in 16 small goes when the sky changes or the hour moves.
-- **Lamps** close to are a small bright glass in a faint halo (`vClose` in `LAMP_VERT`), far off what they were. 168 on the field. The glass has its true size through any lens (`vGlass`);
+- **Lamps** close to are a small bright glass in a faint halo (`vClose` in `LAMP_VERT`), far off what they were. 176 on the field. The glass has its true size through any lens (`vGlass`);
   the glow round it does not swell with a long lens (the power of -0.72 there), is steep and a little lopsided, stronger along the runway than from the side; one lamp is cleaner than the next (`n`), and a coloured one is held back so that it does not burn out to white. Their glow is drawn a little nearer than they stand, or the ground would cut it in half.
 - From its ground the full-grown trees stand further out (`Trees.update`, `out`), at the field's edge, where they can be seen; and seen level (camera less than 30 to 170 m above it) a far clump is one tall tree instead of a wide one, which looked like a hill.
 

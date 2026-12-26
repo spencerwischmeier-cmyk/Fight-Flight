@@ -386,6 +386,9 @@ export const GROUND_MAIN = /* glsl */`
       // and the lamps light the ground they stand on: along the runway, under the masts of the apron, before the sheds
       vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 141.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
       pool += (0.34 * exp(-dot(e, e) / 14.0) + 1.1 * exp(-dot(e, e) / 0.9)) * clamp(1.0 + 1.3 * unevenness, 0.3, 1.9) * step(ax, RUN.x + 10.0) + step(abs(b.x + 40.0), 240.0) * mix(0.3, 1.0, yard.y) * 1.35 / pow(1.0 + dot(m, m) / 290.0, 1.6) + step(abs(b.x + 120.0), 120.0) * 0.6 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
+      if (b.y > 58.0 && b.y < 116.0 && b.x > 25.0 && b.x < 513.0) {      // and by each shelter the one on its post
+        float n6 = (b.x - 25.0) / 122.0; vec2 o6 = vec2(fract(n6) * 122.0 - 61.0 - (mod(floor(n6), 2.0) < 0.5 ? 14.2 : -14.2), b.y - 82.4); pool += 0.75 * exp(-dot(o6, o6) / 60.0);
+      }
     }
     unevenness = clamp(unevenness, -0.8, 1.0);
   }
