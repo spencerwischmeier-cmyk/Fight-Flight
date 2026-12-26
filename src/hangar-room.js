@@ -273,7 +273,7 @@ export class HangarRoom {
     set(U.uDay, i => 0.5 * hue(h, lum, i, 1) + 0.5 * hue(g, side, i, 0.9), this.k); set(U.uSkyLow, i => hue(g, side, i, 1.15), this.k * 1.1); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.75);
     set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), this.k * 1.8); U.uNight.value = night; this.hour = lum;
   }
-  lampsAt(inner, outer = inner) { this.inner = inner; this.outer = outer; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.0 * inner); U.uOuter.value.set(...COOL).multiplyScalar(0.9 * outer); }
+  lampsAt(inner, outer = inner) { this.inner = inner; this.outer = outer; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.5 * inner); U.uOuter.value.set(...COOL).multiplyScalar(0.52 * outer); }      // (round 17: more over the aircraft, less along the walls: it stands in a pool of light and the hall falls away round it)
   // the hall seen all round from where the aircraft stands: once with the lamps lit, once with them out, kept while the hangar is open
   _look(dark) {
     const j = this.jet, U = this.U, key = dark ? 'dark' : 'lit'; let e = this.env[key];
