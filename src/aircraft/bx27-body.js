@@ -4,6 +4,7 @@
 //   skinOf(...)      its skin between two stations, with the light of the true curve; endWall(...) closes it round the pipes
 //   cowl(...)        an intake whose trunk starts as the mouth's own frame and ends as the body's own shoulder: no edge between them
 import * as K from '../airframe-kit.js';
+import { ductUV } from './duct-look.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom } = K;
 
@@ -101,5 +102,5 @@ export function cowl({ body, sign, mouth: M, lip, rake, to, uv, n = 40, rows = 9
     const a = Math.acos(clamp(x / w, -1, 1)) * (y >= body.sec(to).yc ? 1 : -1), m = K.bodyNormal(body, to, a, y >= body.sec(to).yc); N.setXYZ(c, sign * m[0], m[1], m[2]);
   });
   const duct = (far ? [[0.02, 0.95, 1], [0.1, 0.03, 1]] : [[0.14, 0.945, 1], [0.3, 0.92, 1], [0.55, 0.9, 0.7], [0.8, 0.8, 0.3], [0.95, 0.62, 0], [0.98, 0.03, 0]]).map(([dz, k, tilt]) => ring.map(p => put(p, k, lip + dz + (lipZ(p) - lip) * tilt)));
-  return { skin: g, inside: K.surface(duct, K.DARK_UV, null, [sign * M.x, M.y, lip + 0.6], true) };
+  return { skin: g, inside: K.surface(duct, ductUV(duct.map(r => r.reduce((a, p) => a + p[2], 0) / r.length)), null, [sign * M.x, M.y, lip + 0.6], true) };
 }

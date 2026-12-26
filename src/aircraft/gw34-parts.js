@@ -2,6 +2,7 @@
 // fittings a deck asks for. Pieces come back ready for `skin` (painted from the sheet) and `dark`.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { ductUV } from './duct-look.js';
 import * as F from './foes-kit.js';
 
 const { DEG, lerp, clamp } = K;
@@ -34,10 +35,10 @@ export function mouth({ body, y, half, smile, square = 0.62, rake = 0.55, rows, 
     return [x, py, zz];
   };
   const ring = (k, inside = false) => angles.map(a => at(a, k, inside));          // (the lip is as thick below, where the mouth is low, as at its sides)
-  const zm = (rows[0][0] + rows[rows.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2, lit = duct.length > 3 ? 3 : 0;          // (the duct's first two lengths are dark lining that takes the light, and only then is it black)
+  const zm = (rows[0][0] + rows[rows.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2;
   return {
-    skin: [K.surface(rows.map(k => ring(k)), (px, py, pz) => uv(px, pz), null, [0, y + smile * 0.3, zm], false, probe), ...(lit ? [K.surface(duct.slice(0, lit).map(k => ring(k, true)), () => [0.665, 0.975], null, [0, y - hy * 0.3, (duct[0][0] + duct[lit - 1][0]) / 2], true)] : [])],
-    dark: [K.surface(duct.slice(lit ? lit - 1 : 0).map(k => ring(k, true)), K.DARK_UV, null, [0, y - hy * 0.3, zd], true)],
+    skin: [K.surface(rows.map(k => ring(k)), (px, py, pz) => uv(px, pz), null, [0, y + smile * 0.3, zm], false, probe)],
+    dark: [K.surface(duct.map(k => ring(k, true)), duct.length > 3 ? ductUV(duct.map(k => k[0])) : K.DARK_UV, null, [0, y - hy * 0.3, zd], true)],
   };
 }
 // The plate that keeps the slow air along the belly out of it: a thin sheet `gap` off the skin whose two ends come down onto it,

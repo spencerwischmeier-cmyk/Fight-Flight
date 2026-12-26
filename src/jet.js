@@ -31,6 +31,7 @@ import { withMoves, places, placeJoints } from './jet-join.js';
 import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
+import { DUCT } from './aircraft/duct-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { wantSmoke } from './smoke-picture.js';
 import { Tanks } from './aircraft/tanks.js';
@@ -840,9 +841,10 @@ function withSlits(m) {
   m.onBeforeCompile = sh => {
     veiled(sh);
     sh.uniforms.uTone = m.userData.tone;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSlit; varying float vSlit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlit = aSlit;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSlit; varying float vSlit; varying vec2 vDuct;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlit = aSlit; vDuct = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vSlit; uniform vec3 uTone; float slit;')
+      .replace('#include <common>', '#include <common>\nvarying float vSlit; varying vec2 vDuct; uniform vec3 uTone; float slit;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + DUCT)      // (down an intake: aircraft/duct-look.js)
       .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
   };
   m.customProgramCacheKey = () => 'veil-slits';

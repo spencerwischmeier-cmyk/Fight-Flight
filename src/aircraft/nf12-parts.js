@@ -2,6 +2,7 @@
 // by hand, the round plates on the tailplane, the wingtip aerials and the bars of its greenhouse. Used by nf12.js only.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { ductUV } from './duct-look.js';
 import * as F from './foes-kit.js';
 
 const { lerp, DEG } = K;
@@ -87,7 +88,7 @@ export function nacelle({ x, y, lip, tail, line, far, fine }) {
   skin.push(g);
   dark.push(K.surface([ring(tail - 0.003, line.at(-1)[1] - 0.004, m), ring(tail - 0.003, line.at(-1)[1] - 0.09, m)], K.DARK_UV, [0, 0, 1]));      // (the shadow gap the steel pipe comes out of)
   // inside: the duct, and in it the starter's bullet on four struts before the dark
-  dark.push(K.surface([ring(z0 + 0.115, R0 - 0.1, m), ring(z0 + 0.5, R0 - 0.09, m), ring(z0 + 1.0, R0 - 0.15, m), ring(z0 + 1.02, 0.01, m)], K.DARK_UV, null, [x, y, z0 + 0.4], true));
+  dark.push(K.surface([ring(z0 + 0.115, R0 - 0.1, m), ring(z0 + 0.5, R0 - 0.09, m), ring(z0 + 1.0, R0 - 0.15, m), ring(z0 + 1.02, 0.01, m)], ductUV([0.115, 0.5, 1.0, 1.02]), null, [x, y, z0 + 0.4], true));
   const bz = z0 + 0.34, b = new THREE.SphereGeometry(1, fine ? 12 : 8, fine ? 5 : 3, 0, 2 * Math.PI, 0, Math.PI / 2); b.rotateX(-Math.PI / 2); b.scale(0.135, 0.135, 0.27); b.translate(x, y, bz + 0.1);
   skin.push(F.painted(b, STEEL));
   if (fine) for (let i = 0; i < 4; i++) { const a = (45 + 90 * i) * DEG, c = Math.cos(a), s = Math.sin(a), v = new THREE.BoxGeometry(0.24, 0.02, 0.16); v.rotateZ(a); v.translate(x + c * 0.225, y + s * 0.225, bz + 0.14); skin.push(F.painted(v, STEEL)); }

@@ -14,6 +14,7 @@ import { buildAircraft } from '../src/aircraft/index.js';
 import { wearHurt, hurtStage, HURT_SPOTS } from '../src/aircraft/hurt.js';
 import { mountAircraft, poseMovers } from '../src/jet-mount.js';
 import { GEAR_PARS, GEAR } from '../src/gear-look.js';
+import { DUCT } from '../src/aircraft/duct-look.js';
 import { HURT_PARS, HURT, HURT_ROUGH, HURT_METAL, Hurt, hurtSpots } from '../src/jet-hurt.js';
 import { GLOW_PARS, GLOW, SkinGlow } from '../src/skin-glow.js';
 import { WORN_PARS, WORN_LEAN, WORN } from '../src/jet-worn.js';
@@ -74,7 +75,7 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
       ${skinOf}
       if (vKind > 4.5) { ${GEAR} }
       else if (vKind > 2.5 && ${what.sheet ? 'true' : 'false'}) { diffuseColor.rgb = texture2D(uMap, vec2(0.501 + fract(vNormalMapUv.x) * 0.248, 0.8115 + 0.0465 * clamp(vNormalMapUv.y, 0.0, 1.0))).rgb * (vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * fract(sin(floor(vNormalMapUv.x * 2.0 + 0.02) * 12.99) * 437.58)); roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g, 0.36, 0.78); metalnessFactor = 0.7 * smoothstep(0.008, 0.07, diffuseColor.g); if (vKind > 3.5) diffuseColor.rgb *= 0.2; }
-      else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; }
+      else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; if (vKind < 1.5) { ${DUCT.replaceAll('vDuct', 'vNormalMapUv').replaceAll('uTone', 'vec3(0.32, 0.34, 0.36)')} } }
       else if (vNormalMapUv.x > 0.935 && vNormalMapUv.y > 0.952) diffuseColor.rgb = vec3(0.004);
       if (vKind < 0.5) { ${HURT}
         if (vNormalMapUv.y > 0.952 && vNormalMapUv.x > 0.832 && vNormalMapUv.x < 0.878) diffuseColor.rgb = vec3(0.31, 0.30, 0.25);      // (withRibs)

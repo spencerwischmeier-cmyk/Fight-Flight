@@ -5,6 +5,7 @@
 //   FORE        the body ahead of them (and on inside them): the same back, a keel of its own underneath
 //   shell(...)  its skin, with the light of the curve itself and not of the triangles; the mouths' lips, plates and ducts
 import * as K from '../airframe-kit.js';
+import { wallUV } from './duct-look.js';
 import { sections } from './foes-kit.js';
 
 const { DEG, lerp, clamp } = K;
@@ -113,7 +114,7 @@ function mouths(edge, { skin, dark, plain, uv }) {
     const line = edge.filter(p => p[0] * s > 0.3), nrm = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
     const roll = (t, dz) => line.map(([x, y, z], i) => [x + nrm[i][0] * t, Math.min(y + nrm[i][1] * t, at(z).yc - 0.012), z + dz]);
     skin.push(K.surface(plain ? [line, roll(0.02, -0.01), roll(0.04, 0.3)] : [line, roll(0.006, -0.011), roll(0.018, -0.013), roll(0.03, 0.004), roll(0.038, 0.09), roll(0.045, 0.4)], up, [0, 1, 0]));
-    dark.push(K.surface([roll(0.045, 0.4), roll(0.09, 1.2), roll(0.16, 2.2)], K.DARK_UV, [0, 1, 0]), K.surface([roll(0.08, 1.7), line.map(([x, , z]) => [x * 0.94, at(LIP).yc + 0.02, z + 1.7])], K.DARK_UV, [0, 0, -1]));
+    dark.push(K.surface([roll(0.045, 0.4), roll(0.09, 1.2), roll(0.16, 2.2)], plain ? K.DARK_UV : wallUV(0.06, 1), [0, 1, 0]), K.surface([roll(0.08, 1.7), line.map(([x, , z]) => [x * 0.94, at(LIP).yc + 0.02, z + 1.7])], plain ? K.DARK_UV : wallUV(0.8, 0.95), [0, 0, -1]));
   }
   // the plates: laid along the keel's side from just under the edge to just over the trunk's floor, evenly by the way walked
   const o = at(LIP), walk = [[0.9 * o.w, 0]]; for (let i = 1; i <= 90; i++) { const x = lerp(0.9, 0.2, i / 90) * o.w, q = walk[i - 1]; if (o.yc - keelY(LIP, x) > o.trunk - 0.075) break; walk.push([x, q[1] + Math.hypot(x - q[0], keelY(LIP, x) - keelY(LIP, q[0]))]); }
@@ -126,7 +127,7 @@ function mouths(edge, { skin, dark, plain, uv }) {
     });
     const face = [s * 0.8, -0.6, 0];
     skin.push(K.surface([row(-0.16, SLOT + 0.004, 0.05), row(0, SLOT + 0.012), row(0.35, SLOT + 0.012)], up, face), K.surface([row(-0.16, SLOT + 0.004, 0.05), row(-0.155, SLOT - 0.006, 0.05), row(0.1, SLOT - 0.008)], K.DARK_UV, [-face[0], 0.6, 0]));
-    dark.push(K.surface([row(0.35, SLOT + 0.012), row(1.0, SLOT + 0.012)], K.DARK_UV, face), K.surface([row(-0.06, 0.006, 0.05), row(0.5, 0.006)], K.DARK_UV, face));
+    dark.push(K.surface([row(0.35, SLOT + 0.012), row(1.0, SLOT + 0.012)], plain ? K.DARK_UV : wallUV(0.06, 0.45), face), K.surface([row(-0.06, 0.006, 0.05), row(0.5, 0.006)], K.DARK_UV, face));
   }
 }
 // the end wall round the pipes

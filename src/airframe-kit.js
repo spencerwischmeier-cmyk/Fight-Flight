@@ -16,6 +16,7 @@
 //   assemble              every piece put together on its hinges, for looking at or as the pattern for drawing
 import * as THREE from 'three';
 import { PIECE, tag, tagTube, tagWheel } from './gear-look.js';
+import { ductUV } from './aircraft/duct-look.js';
 
 export const DEG = Math.PI / 180;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -451,17 +452,17 @@ export function pod({ x, y, rx, ry, stations, n = 12, phase = 0, uvTop, uvBottom
 // An air intake: a squared-off ring (centre, half-sizes, how square, how much it leans) drawn at stations
 // [z, grow, slant]. `outer` runs from the back of the cowl forward, round the lip and a little way inside (painted
 // skin; the first `probe` rows are the outside). `duct` carries on inside in the dark and should end with a tiny
-// ring to close it. `belly(z, x)` keeps the duct's roof just under the body's own skin. `join` ({ body, inner, r })
+// ring to close it (its last two are round: the engine's face, src/aircraft/duct-look.js). `belly(z, x)` keeps the duct's roof just under the body's own skin. `join` ({ body, inner, r })
 // adds the soft join between cowl and body: see cowlJoin.
 export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4, join = null }) {
   n = finer(n, 20, 1.6);
-  const ring = ([z, grow, slant], roof) => {
-    const row = [];
+  const ring = ([z, grow, slant], roof, round = false) => {
+    const row = [], fan = Math.min(half[0], half[1]);
     for (let c = 0; c <= n; c++) {
       const a = 2 * Math.PI * c / n, ca = Math.cos(a), sa = Math.sin(a);
       const ex = Math.sign(ca) * Math.pow(Math.abs(ca), square), ey = Math.sign(sa) * Math.pow(Math.abs(sa), square);
-      const x = centre[0] + ex * half[0] * grow + ey * lean;
-      let y = centre[1] + ey * half[1] * grow;
+      const x = centre[0] + (round ? ca * fan : ex * half[0]) * grow + ey * lean;
+      let y = centre[1] + (round ? sa * fan : ey * half[1]) * grow;
       const zz = z + slant * ((x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1]);
       if (roof && belly) y = Math.min(y, belly(zz, x) - 0.015);
       row.push([sign * x, y, zz]);
@@ -472,7 +473,7 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
   const cowl = surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe);
   return {
     skin: join ? merge([cowl, ...cowlJoin({ sign, centre, half, square, lean, rakeFrom, rake, outer, uv: (x, y, z) => uv(x, z), ...join })]) : cowl,
-    inside: surface(duct.map(k => ring(k, true)), DARK_UV, null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
+    inside: surface(duct.map((k, i) => ring(k, true, duct.length > 3 && i > duct.length - 3)), ductUV(duct.map(k => k[0])), null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
   };
 }
 
