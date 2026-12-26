@@ -9,6 +9,7 @@ import { buildIslands, findBase, findHeadland, levelPad } from '../src/island-sh
 import { FIELD, layoutBase } from '../src/base.js';
 import { TOWNS, PAD, frameOf, spotOf, roadSegments } from '../src/town.js';
 import { RELIEF } from '../src/around.js';
+import { placesOn, gorgeLines } from './landplaces.mjs';
 
 const only = process.argv.slice(2), dir = '/tmp/bakeland/', islands = buildIslands(); mkdirSync(dir, { recursive: true });
 const big = islands.find(s => s.name === 'Harrow'), heads = islands.filter(s => ['mountain', 'cliffs'].includes(s.kind)).map(s => [s.name, findHeadland(s, 8)]);
@@ -24,6 +25,7 @@ for (const isl of islands.filter(s => ['mountain', 'cliffs', 'gorge', 'north'].i
     field: isl === big ? { x: spot.x - big.x, z: spot.z - big.z, ax: field.ax, az: field.az, ...RELIEF } : null,
     towns: TOWNS.filter(t => t.island === isl.name).map(t => ({ x: t.x - isl.x, z: t.z - isl.z })),
     roads: TOWNS.filter(t => t.island === isl.name).flatMap(roadSegments).map(s => [s[0] - isl.x, s[1] - isl.z, s[2] - isl.x, s[3] - isl.z]),
+    places: placesOn(isl).map(([x, z]) => ({ x, z })), gorge: gorgeLines(isl),
     heads: heads.filter(h => h[0] === isl.name && h[1]).map(h => ({ x: h[1].x - isl.x, z: h[1].z - isl.z })) });
 }
 writeFileSync(dir + 'list.json', JSON.stringify(list));
