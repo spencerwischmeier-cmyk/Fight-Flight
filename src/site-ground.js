@@ -55,6 +55,7 @@ void main() {
   }
   // (the land's own sums for level ground, src/scenery.js: sun and sky)
   vec3 S = uSunLow * (uSunK * max(dot(normalize(vUp), uSunDir), 0.0) * 0.3183 * vSunAt), A = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK + 1e-4;
+  earth *= mix(0.55, 1.0, smoothstep(0.01, 0.16, dot(S, vec3(0.3333))));      // (by night and in deep shade bare earth stands out less: it is no paler than the grass)
   float left = dot((S * dim + A) / (S + A), vec3(0.3333)); vec3 air = airLeft(uHazeB * vFar * airShare(cameraPosition.y, vFarWorld.y), vFar);
   float see = (1.0 - cloudInFront(vFar)) * (1.0 - smoothstep(${(REACH * 0.6).toFixed(1)}, ${REACH.toFixed(1)}, vFar)); cover *= see; left = mix(1.0, left, see * air.g);
   gl_FragColor = vec4(mix(uHaze, earth * (S * dim + A), air) * cover, 1.0 - (1.0 - cover) * left);
