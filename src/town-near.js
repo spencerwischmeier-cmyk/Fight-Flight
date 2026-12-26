@@ -258,7 +258,7 @@ export function townJobs(B, T, t, ground, quay, far = false) {
   for (let k = 0; k < 400; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) oneHouse(T, h, far); });
   jobs.push(() => church(T, t.plan, ground(t.plan.church.u, t.plan.church.v), far));
   jobs.push(() => { t.moored ??= moored(t, wet); if (far) t.moored.forEach((q, k) => boatThere(T, q, k, true)); });
-  if (far) jobs.push(() => { for (const q of t.plan.trees) if (q[2] > 3.4) tree(T, q, ground(q[0], q[1])); });
+  if (far) jobs.push(() => { for (const q of t.plan.trees) if (q[2] > 4.6) tree(T, q, ground(q[0], q[1])); });
   if (!far) {
     for (let k = 0; k < 80; k += 10) jobs.push(() => t.moored.slice(k, k + 10).forEach((q, i) => boatThere(T, q, k + i, false)));
     for (let k = 0; k < 600; k += 90) jobs.push(() => { for (const q of t.plan.walls.slice(k, k + 90)) yardWall(T, q, ground); });

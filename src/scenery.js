@@ -713,7 +713,7 @@ ${GROUND_LIGHT}
 #endif
 
 #if defined(TOWN) && !defined(STRUCT)
-  if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.20);      // (pools of light under the street lamps)
+  if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.36);      // (pools of light under the street lamps)
 #endif
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)

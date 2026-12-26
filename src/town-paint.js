@@ -110,7 +110,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     if (pic1.g < mix(0.40, 0.28, smoothstep(300.0, 1200.0, dist))) discard;
     vec3 in2 = normalize(vec3(rd.x, 0.0, rd.z) + 1e-5); float l = pic1.r;
     Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.8 + (l - 0.4) * 0.5) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.75);
-    alb = vTint.rgb * 2.2 * (0.35 + 1.5 * l); townSun = (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vHouse.y)); townOpen = (0.22 + 1.15 * l) * mix(0.45, 1.0, smoothstep(0.0, 0.6, vHouse.y)); glow = 0.0;
+    alb = vTint.rgb * 2.2 * (0.35 + 1.5 * l); townSun = (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vHouse.y)) * mix(0.38, 1.0, smoothstep(0.02, 0.32, uSunDir.y)); townOpen = (0.22 + 1.15 * l) * mix(0.45, 1.0, smoothstep(0.0, 0.6, vHouse.y)); glow = 0.0;
   } else if (hk == 6.0) {                                    // ---- cars
     alb = vTint.rgb * (0.88 + 0.2 * fine); gloss = 0.35; float L = hz * 0.1;
     if (L > 2.5 && Ng.y < 0.5) {
@@ -142,7 +142,7 @@ export const TOWN_LIGHT = /* glsl */`
     vec3 n1 = dot(Ng, rd) > 0.0 ? -Ng : Ng, r = reflect(rd, n1); float f = gloss * (0.05 + 0.95 * pow(max(1.0 - abs(dot(n1, rd)), 0.0), 5.0));
     col = mix(col, skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.35, 1.0, smoothstep(-0.05, 0.15, r.y)), f) + min(f * 6.0, 1.0) * sunE * sun * 0.35 * pow(max(dot(r, uSunDir), 0.0), 240.0);
   }
-  if (uLamps > 0.05 && townLamp > 0.004) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.20 * (0.45 + 0.55 * max(Ng.y, 0.0)));
+  if (uLamps > 0.05 && townLamp > 0.004) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.34 * (0.45 + 0.55 * max(Ng.y, 0.0)));
 `;
 // ---- the ground of a town, where the land's shader paints it (t: metres along the shore and inland)
 export const TOWN_GROUND = /* glsl */`

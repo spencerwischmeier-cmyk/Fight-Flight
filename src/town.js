@@ -85,8 +85,8 @@ export function buildQuay(B, t, far = false) {
   const y = t.height, q = QUAY;
   // (their tops are slabs with tar between them, rails, a painted edge: TOWN_WEAR; it needs to know which way the shore runs)
   const paved = -(10 + ((t.inland % 6.2832) + 6.2832) % 6.2832), top = (a, b, c, d, h) => B.face([[a, h, c], [b, h, c], [b, h, d], [a, h, d]], QUAYSIDE, paved);
-  for (const [a, b, c, d] of [[-q.half, q.half, q.inner, q.back], [-q.half, q.basin[0], q.front, q.inner], [q.basin[1], q.half, q.front, q.inner]]) { B.box((a + b) / 2, (c + d) / 2, -0.7, y + 0.4, b - a, d - c, QUAYSIDE, 0, false); top(a, b, c, d, y + 0.4); }
-  for (const p of PIERS) { B.box(p.u, (p.end + q.inner) / 2, -0.7, y - 0.6, p.half * 2, q.inner - p.end, QUAYSIDE, 0, false); top(p.u - p.half, p.u + p.half, p.end, q.inner + 0.5, y - 0.6); }
+  for (const [a, b, c, d] of [[-q.half, q.half, q.inner, q.back], [-q.half, q.basin[0], q.front, q.inner], [q.basin[1], q.half, q.front, q.inner]]) { B.box((a + b) / 2, (c + d) / 2, -0.7, y + 0.4, b - a, d - c, QUAYSIDE, -30, false); top(a, b, c, d, y + 0.4); }
+  for (const p of PIERS) { B.box(p.u, (p.end + q.inner) / 2, -0.7, y - 0.6, p.half * 2, q.inner - p.end, QUAYSIDE, -30, false); top(p.u - p.half, p.u + p.half, p.end, q.inner + 0.5, y - 0.6); }
   for (const [u0, v0, u1, v1] of [[q.half - 8, q.front + 20, q.half + 40, q.front - 170], [q.half + 40, q.front - 170, q.half - 60, q.front - 290]]) {
     const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nz = (u1 - u0) / L, w = 6.9, foot = -0.7, top = 5;      // (nothing goes deeper than the troughs of the waves: the sea is drawn behind what is built)
     B.solid((u0 + u1) / 2, -4, (v0 + v1) / 2);
@@ -109,7 +109,15 @@ export function buildQuay(B, t, far = false) {
 // What time has done to all of it, for the land's shader where it draws what is built (alb, p, mid, fine, big and glow are its own)
 export const TOWN_WEAR = `
   float seenT = fwidth(vWorld.x) + fwidth(vWorld.z) + fwidth(vWorld.y);      // (about how many metres a pixel covers)
-  if (glow < -9.0) {                                         // a quay or a pier
+  if (glow < -20.0) {                                        // the wall of a quay: cast in lengths and lifts, lime run out of its joints, rust under the rings, weed as high as the tide goes
+    vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4); vec2 on = vec2(dot(p, w1), vWorld.y); float lod = max(seenT, 0.03);
+    float run = textureLod(uNoise, vec2(on.x / 7.0, on.y / 60.0), log2(lod * 37.0)).r, soft = textureLod(uNoise, on / vec2(23.0, 11.0) + 0.3, log2(lod * 23.0)).g, grit = textureLod(uNoise, on / 2.7 + 0.7, log2(lod * 95.0)).b, own = fract(sin(dot(floor(on / vec2(9.2, 2.3) + 0.35), vec2(12.99, 78.23))) * 437.5453);
+    alb *= (0.70 + 0.34 * own) * (0.66 + 0.68 * run) * (0.82 + 0.36 * grit);
+    vec2 e = (0.5 - abs(fract(on / vec2(9.2, 2.3) + 0.35) - 0.5)) * vec2(9.2, 2.3); float joint = clamp((0.035 + 0.5 * lod - min(e.x, e.y)) / lod, 0.0, 1.0) * min(1.0, 0.07 / lod);
+    alb = mix(alb, vec3(0.30, 0.29, 0.265), 0.45 * smoothstep(0.58, 0.74, run + 0.12 * soft)); alb = mix(alb, vec3(0.15, 0.075, 0.040), 0.55 * smoothstep(0.60, 0.72, textureLod(uNoise, vec2(on.x / 5.0 + 0.5, on.y / 70.0), log2(lod * 51.0)).g)); alb *= 1.0 - 0.6 * joint;
+    float tide = on.y - 1.7 - 2.6 * (soft - 0.5) - 0.9 * (grit - 0.5); alb = mix(alb, alb * vec3(0.50, 0.49, 0.45), smoothstep(1.5, 0.1, tide)); alb = mix(alb, mix(vec3(0.020, 0.028, 0.013), vec3(0.055, 0.062, 0.022), grit), 0.92 * smoothstep(0.25 + lod, -0.25 - lod, tide));
+    glow = 0.0;
+  } else if (glow < -9.0) {                                  // a quay or a pier
     float a = -glow - 10.0; vec2 on = vec2(dot(p, vec2(sin(a), -cos(a))), dot(p, vec2(cos(a), sin(a))));
     vec2 slab = on / vec2(9.0, 7.0), id = floor(slab), e = (0.5 - abs(fract(slab) - 0.5)) * vec2(9.0, 7.0);
     float own = fract(sin(dot(mod(id, 997.0), vec2(12.99, 78.23))) * 437.5453), stain = textureLod(uNoise, on / vec2(61.0, 47.0), log2(max(seenT, 0.05) * 5.0)).r, spill = textureLod(uNoise, on / 19.0 + 0.4, log2(max(seenT, 0.05) * 13.0)).g;

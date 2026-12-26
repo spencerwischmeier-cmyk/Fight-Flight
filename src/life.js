@@ -209,10 +209,10 @@ void main() {
     float turn = uTime / aSoft.x - aMove.z, id = floor(turn), f = turn - id;      // the same car goes on from one length to the next
     if (fract(sin(id * 12.9898 + aSoft.z * 71.0) * 43758.5453) > aSoft.y) return;
     vec2 q0 = near(aPath.xy), q1 = q0 + aPath.zw, d = normalize(aPath.zw);
-    vec2 at = mix(q0, q1, f) + vec2(-d.y, d.x) * 2.2;
-    to = vec3(at.x, mix(aMove.x, aMove.y, f) + 1.2 - cameraPosition.y, at.y);
+    vec2 at = mix(q0, q1, f) + vec2(-d.y, d.x) * 1.5; at += d * (dot(d, -at) > 0.0 ? 2.5 : -2.4);      // (the lamps at whichever end is seen)
+    to = vec3(at.x, mix(aMove.x, aMove.y, f) + 0.8 - cameraPosition.y, at.y);
     float dist = length(to); if (dist > 9000.0) return;
-    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(0.6 + 0.7 * max(toward, 0.0), 1.5 * px);
+    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(0.7 + 0.6 * max(toward, 0.0), 1.5 * px); vWet.x = 1.0 - smoothstep(90.0, 260.0, dist);
     vec3 fw = to / dist, r = normalize(vec3(-fw.z, 0.0, fw.x)), u = cross(r, fw);
     to += (r * position.x + u * position.y) * size;
     solid = 0.0; a = 1.0;
@@ -237,7 +237,7 @@ void main() {
     to += across * position.x * (1.6 + 0.022 * s);
     solid = 0.0; a = 1.0;
     float face = max(dot(d, -normalize(root)), 0.0);          // much brighter when it swings toward the eye
-    col = vec3(1.0, 0.90, 0.68) * uLamps * (0.20 + 0.7 * pow(face, 24.0)) * pow(1.0 - position.y, 1.5);
+    col = vec3(1.0, 0.90, 0.68) * uLamps * (0.17 + 0.7 * pow(face, 24.0)) * pow(1.0 - position.y, 1.3) * pow(1.6 / (1.6 + 0.022 * s), 0.75);      // (the same light, spread ever wider)
   }
   float dist = length(to); vec3 k = hazeTo(to, dist);
   vCol = vec4(col * k + vAir * solid, a); vAir = vec3(solid);
@@ -260,9 +260,9 @@ void main() {
     float want = min(max(mid, 1.15 * arm), 1.0);
     a *= smoothstep(0.95 - want, 1.30 - 0.75 * want, 0.36 * net + 0.75 * fine) * (0.60 + 0.40 * want) + 0.24 * mid;
   } else if (vAt.z < 11.5) { float r = dot(vAt.xy, vAt.xy); a *= max(1.0 - r, 0.0) * smoothstep(0.25, 0.7, texture2D(uNoise, vAt.xy * 0.11 + vCol.a * 0.7).r + 0.25 * (1.0 - r)); }
-  else if (vAt.z < 12.5) { a *= max(1.0 - dot(vAt.xy, vAt.xy), 0.0); a *= a; }
+  else if (vAt.z < 12.5) { vec2 q = mix(vAt.xy, vec2(abs(vAt.x) - 0.52, vAt.y) * 2.3, vWet.x); a *= max(1.0 - dot(q, q), 0.0); a *= a; }      // (two lamps from near by, one light from afar)
   else if (vAt.z > 13.5) a *= (1.0 - x * x) * smoothstep(0.0, 0.16, y) * (1.0 - y) * (1.0 - y);
-  else a *= (1.0 - x) * (1.0 - x);
+  else a *= (1.0 - x) * (1.0 - x) * (0.45 + 1.1 * texture2D(uNoise, vec2(y * 1.7 + vAt.x * 0.02, uTime * 0.013)).r);      // (haze is never even)
   vec3 col = vCol.rgb * a;
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb * a * vAir.r, above); }
