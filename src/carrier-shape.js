@@ -26,18 +26,23 @@ const LIFT = { x0: 21.5, x1: 36, z0: 62, z1: 84, y: 8.8 };              // the l
 const EDGE = [
   [-150, -13, 14.5, 13], [-146.5, -16.5, 17.5, 11], [-140, -18, 18.5, 9], [-104, -19.5, 21, 9], [-66, -20.5, 27, 9], [-59.5, -41, 28.5, 9], [-40, -42, 33, 9], [-8, -42.5, 34, 9], [44, -41.5, 34, 9],
   [LIFT.z0, -37, 34, 9], [LIFT.z0 + 0.05, -37, LIFT.x0, 9], [LIFT.z1, -31, LIFT.x0, 9], [LIFT.z1 + 0.05, -31, 33.5, 9], [116, -25, 32, 9], [140, -22, 27, 9], [150, -20.5, 24, 9]];
-const HULL = [[-141, 0.8, 3.6, 9, 5.8, 2.4], [-132, 4, 3.6, 10, 5.8, 3.4], [-112, 9.5, 3.6, 11, 5.8, 6], [-84, 15, 3.6, 12, 5.8, 9], [-46, 18.6, 3.6, 12, 5.8, 12], [60, 19.2, 3.6, 12, 5.8, 12], [112, 17.8, 3.6, 12, 5.8, 12], [140, 16, 3.6, 9, 5.8, 10], [149.6, 15, 3.6, 7, 5.8, 8]];
 const at = (R, z, i) => { let k = 0; while (k < R.length - 2 && z > R[k + 1][0]) k++; const a = R[k], b = R[k + 1], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0]))); return a[i] + (b[i] - a[i]) * t; };
 export const portAt = z => at(EDGE, z, 1), starAt = z => at(EDGE, z, 2);
-const beamAt = z => (z < -141 ? 0.5 : at(HULL, z, 1));
 
-// Her side under the deck's edge, from there down to the hull: [how far out, how high], both sides alike. Where the deck reaches far out over the
-// water the gallery's wall hangs down from its edge, and from the foot of that a hollow curve runs in under it; at the bow it is all one flare.
-export function section(e, b, foot, z, n) {
-  const over = Math.max(0, e - b), far = Math.min(1, Math.max(0, (over - 5) / 9)) * Math.min(1, Math.max(0, (z + 118) / 30)), wall = 0.25 + 2.9 * far, x1 = e - 0.1 * wall, y0 = DECK.y - 1.9, y1 = y0 - wall, cx = b + (0.30 - 0.20 * far) * (x1 - b), cy = y1 - (0.42 - 0.14 * far) * (y1 - foot), out = [[e, y0], [x1, y1]];
-  for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; out.push([u * u * x1 + 2 * u * t * cx + t * t * b, u * u * y1 + 2 * u * t * cy + t * t * foot]); } return out;
+// Her side under the deck's edge is one skin, from the keel's shadow to the gallery (round 17). At the water she is a knife that widens slowly
+// (`water`: how broad she is d metres aft of the stem); above it a hollow flare opens out to the deck. At the bow the flare begins at the
+// water and is rounded in plan, less and less the higher one looks, so that it ends in the straight front of the deck; amidships the side
+// stands upright to 9 m and runs out from there to the foot of the gallery's wall.
+const TOP = DECK.y - 1.9, ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+export const stemAt = y => -141 - 9 * Math.max(0, y / TOP) ** 1.25;
+export const water = (d, z = d - 141) => 0.2 + 19 * (1 - Math.exp(-(Math.max(0, d / 60) ** 1.25))) * (1 - 0.20 * Math.max(0, (z - 60) / 90) ** 2);
+const wallAt = (z, e) => 0.25 + 2.9 * Math.min(1, Math.max(0, (e - 19.2 - 5) / 9)) * ease(-118, -88, z);          // how far the gallery's wall hangs down
+// How far out her side stands at z and at height y; q: 1 starboard, -1 port
+export function sideAt(z, y, q) {
+  const d = z - stemAt(y), w = water(d, z); if (y <= 1.5) return w;
+  const e = q * at(EDGE, z, q > 0 ? 2 : 1), wall = wallAt(z, e), far = ease(-124, -58, z), y0 = mix(1.5, 9, far), t = Math.min(1, Math.max(0, (y - y0) / (TOP - wall - y0)));
+  const R = 20 * (1 - t) ** 0.7 * (1 - far) + 0.01, m = Math.min(1, Math.max(0, d / R)); return w + Math.max(0, e - 0.1 * wall - w) * t ** mix(2.5, 1.8, far) * Math.sqrt(m * (2 - m));
 }
-const footAt = z => at(EDGE, z, 3);
 // How high the deck is under a point of the ship's own space, or null past its edge
 export function deckAt(x, z) { return z < -150 || z > 150 || x < portAt(z) || x > starAt(z) ? null : DECK.y; }
 
@@ -64,11 +69,9 @@ export function solid(x, y, z, pad = 0) {
     if (y < 33 + pad && Math.hypot(x - ROUND.x, z - ROUND.z) < ROUND.r + pad) return true;
     return y > 40 && Math.abs(x - 26.7) < 1.2 + pad * 0.8 && Math.abs(z - MAST.z - (y - 43) * 0.18) < 1.4 + pad * 0.8;
   }
-  const p = portAt(z), s = starAt(z), b = beamAt(z);
-  if (y > 17) return x > p - pad && x < s + pad;
-  if (y < 9) return Math.abs(x) < b + pad || (Math.abs(y - LIFT.y) < 1 + pad && x > 0 && x < LIFT.x1 + pad && z > LIFT.z0 - pad && z < LIFT.z1 + pad);
-  const foot = footAt(z), out = e => { const S = section(e, b, foot, z, 4); for (let i = 1; i < S.length; i++) if (y >= S[i][1]) { const [xa, ya] = S[i - 1], [xb, yb] = S[i]; return xb + (xa - xb) * Math.min(1, (y - yb) / (ya - yb)); } return b; };
-  return x > -out(-p) - pad && x < out(s) + pad;
+  if (y > TOP) return x > portAt(z) - pad && x < starAt(z) + pad;
+  if (z < stemAt(y) - pad) return false; if (Math.abs(y - LIFT.y) < 1 + pad && x > 0 && x < LIFT.x1 + pad && z > LIFT.z0 - pad && z < LIFT.z1 + pad) return true;
+  const zz = Math.max(z, stemAt(y) + 0.1); return x > -sideAt(zz, y, -1) - pad && x < sideAt(zz, y, 1) + pad;
 }
 
 // ---------------------------------------------------------------- building it
@@ -86,31 +89,39 @@ export function buildCarrierHull(far = false) { const it = carrierSteps(far); le
 // In steps, for building it while somebody flies: no one frame carries it all. What it returns is the shape.
 export function* carrierSteps(far = false) {
   const out = [], plain = [], put = (P, glow = 0) => { for (const q of [P].flat()) out.push(tag(q, 0, glow)); }, Y = DECK.y;
-  put(hull(rowsOf(HULL, far, 3), far ? 10 : 22, GREY, far));
   { // the deck, its edge and the flare of the sides down to the hull: one skin through the outline's stations
-    const P = new Piece(), S = EDGE, foot = i => [beamAt(S[i][0]) + 0.15, S[i][3]];
+    const P = new Piece(), S = EDGE;
     for (let i = 0; i < S.length - 1; i++) {
-      const [za, pa, sa] = S[i], [zb, pb, sb] = S[i + 1], [ha, ya] = foot(i), [hb, yb] = foot(i + 1), E = Y - 1.9;
+      const [za, pa, sa] = S[i], [zb, pb, sb] = S[i + 1], E = Y - 1.9;
       P.quad([pb, Y, zb], [sb, Y, zb], [sa, Y, za], [pa, Y, za], TAR);
       P.quad([sa, Y, za], [sb, Y, zb], [sb, E, zb], [sa, E, za], LEAD); P.quad([pa, E, za], [pb, E, zb], [pb, Y, zb], [pa, Y, za], LEAD);
     }
-    // the side under the edge: the gallery's wall, then the hollow under it, each a skin of its own so that the knuckle between them stays sharp
-    const rows = []; for (let i = 0; i < S.length - 1; i++) { const n = far ? 1 : Math.max(1, Math.round((S[i + 1][0] - S[i][0]) / 9)); for (let k = 0; k < n; k++) rows.push(S[i][0] + (S[i + 1][0] - S[i][0]) * k / n); } rows.push(S[S.length - 1][0]);
+    // the side under the edge (sideAt): columns from the stem aft, close together where she is a knife, each from under the water up to the gallery's wall.
+    // Forward of -80 a column leans with the stem: it stands the same share of the way back from it at every height
+    const cols = (far ? [0, 0.15, 5, 24] : [0, 0.12, 0.6, 1.6, 3.2, 5.4, 8.2, 12, 17, 23, 30, 38, 47, 57]).map(d => d - 150);
+    { const Z = [-82, ...S.map(r => r[0]).filter(z => z > -82)]; Z.forEach((z, i) => { const n = !i ? 0 : far ? 1 : Math.max(1, Math.round((z - Z[i - 1]) / 13)); if (!i) cols.push(z); for (let k = 1; k <= n; k++) cols.push(Z[i - 1] + (z - Z[i - 1]) * k / n); }); }
+    const ends = {}, lean = (s, y) => (s >= -82 ? s : stemAt(y) + (s + 150) / 68 * (-82 - stemAt(y)));
     for (const q of [1, -1]) {
-      const W = new Piece(), H = new Piece(), n = far ? 1 : 4;
-      rows.forEach((z, r) => {
-        const e = q * at(EDGE, z, q > 0 ? 2 : 1), sec = section(e, beamAt(z) + 0.15, footAt(z), z, n), put = (T, x, y, c) => { T.p.push(q * x, y, z); T.c.push(...c); return T.p.length / 3 - 1; };
-        const o = H.p.length / 3; put(W, ...sec[0], PALE); put(W, ...sec[1], PALE); for (let k = 1; k < sec.length; k++) put(H, ...sec[k], FLARE);
-        if (r) { const w = r * 2, m = sec.length - 1, f4 = (T, a, b, c, d) => (q > 0 ? T.i.push(a, b, c, a, c, d) : T.i.push(a, c, b, a, d, c)); f4(W, w - 2, w, w + 1, w - 1); for (let k = 0; k < m - 1; k++) f4(H, o - m + k, o + k, o + k + 1, o - m + k + 1); }
+      let W = new Piece(), H = new Piece(), then = -999; const top = [];
+      const over = (T, a, b, c, d) => (q > 0 ? T.i.push(a, b, c, a, c, d) : T.i.push(a, c, b, a, d, c));
+      cols.forEach((s, r) => {
+        const e = q * at(EDGE, s, q > 0 ? 2 : 1), wall = wallAt(s, e), y1 = TOP - wall, low = far ? [-3, 6] : [-3, 0.4, 3.2, 6.2, 9], n = far ? 2 : 7, ys = [...low, ...Array.from({ length: n }, (_, k) => 9 + (y1 - 9) * (k + 1) / n)];
+        const front = s === -150, ring = ys.map(y => { const z = lean(s, y); return [front ? 0 : sideAt(z, y, q), y, z]; }), m = ring.length;
+        if (s - then < 0.2 && s > 0) { put(W); put(H); const F = new Piece(), a = top[top.length - 1]; for (let k = 1; k < m; k++) { const [u, v, w, x] = [a[k - 1], a[k], ring[k], ring[k - 1]].map(p => [q * p[0], p[1], p[2]]); (q > 0) === (x[0] * q < u[0] * q) ? F.quad(u, x, w, v, FLARE) : F.quad(v, w, x, u, FLARE); } put(F); W = new Piece(); H = new Piece(); then = -999; }          // (a step in the outline, at the lift: a face of its own)
+        const o = H.p.length / 3; for (const p of ring) { H.p.push(q * p[0], p[1], p[2]); H.c.push(...(p[1] > 9 ? FLARE : GREY)); }
+        const w = W.p.length / 3, z = lean(s, TOP); W.p.push(q * (front ? 0 : e), TOP, z, q * ring[m - 1][0], y1, z); W.c.push(...PALE, ...PALE);
+        if (then > -999) { over(W, w - 2, w, w + 1, w - 1); for (let k = 0; k < m - 1; k++) over(H, o - m + k + 1, o + k + 1, o + k, o - m + k); }
+        then = s; top.push(ring);
       });
       put(W); put(H);
+      ends[q] = top;
     }
-    const [zf, pf, sf] = S[0], [zr, pr, sr] = S[S.length - 1], ends = (z, q) => { const [a, b] = [1, 2].map(i => section(Math.abs(at(EDGE, z, i)), beamAt(z) + 0.15, footAt(z), z, far ? 1 : 4)); for (let k = 1; k < a.length; k++) { const [u, v] = [b[k - 1], b[k]], [m, w] = [a[k - 1], a[k]]; q > 0 ? P.quad([u[0], u[1], z], [-m[0], m[1], z], [-w[0], w[1], z], [v[0], v[1], z], GREY) : P.quad([-m[0], m[1], z], [u[0], u[1], z], [v[0], v[1], z], [-w[0], w[1], z], GREY); } };
-    P.quad([pf, Y, zf], [sf, Y, zf], [sf, Y - 1.9, zf], [pf, Y - 1.9, zf], LEAD); ends(zf, -1);
-    P.quad([sr, Y, zr], [pr, Y, zr], [pr, Y - 1.9, zr], [sr, Y - 1.9, zr], LEAD); ends(zr, 1);
-    // the stem: from the foot of the flare in to one sharp edge that runs down and aft into the water
-    const cut = (far ? [-150, -141, -132] : [-150, -148, -146.5, -143, -141, -137, -132]).map(z => [[beamAt(z) + 0.15, footAt(z), z], z < -141 ? [0.22, 13 - 12 * (z + 150) / 9, z] : [beamAt(z) * 0.85, z < -140 ? 1 : -4, z]]);
-    for (let i = 1; i < cut.length; i++) { const [a, b] = cut[i - 1], [c, d] = cut[i], m = p => [-p[0], p[1], p[2]]; P.quad(a, c, d, b, GREY); P.quad(m(b), m(d), m(c), m(a), GREY); if (a[2] < -141) P.quad(m(b), b, d, m(d), GREY); }
+    // the front of the deck and the stern: flat from side to side
+    const [zf, pf, sf] = S[0], [zr, pr, sr] = S[S.length - 1];
+    P.quad([pf, Y, zf], [sf, Y, zf], [sf, Y - 1.9, zf], [pf, Y - 1.9, zf], LEAD);
+    P.quad([sr, Y, zr], [pr, Y, zr], [pr, Y - 1.9, zr], [sr, Y - 1.9, zr], LEAD);
+    { const [c, d] = [1, -1].map(q => ends[q][ends[q].length - 1]), T = [[sr, TOP, zr], [-pr, TOP, zr]];
+      for (let k = 1; k <= c.length; k++) { const u = c[k] ?? T[0], v = d[k] ?? T[1]; P.quad([-d[k - 1][0], d[k - 1][1], zr], [c[k - 1][0], c[k - 1][1], zr], [u[0], u[1], zr], [-v[0], v[1], zr], GREY); } }
     put(P);
   }
   yield;
@@ -128,7 +139,7 @@ export function* carrierSteps(far = false) {
   yield;
   if (far) {          // the squadron as dark slivers, and its lit side
     for (const [x, z, turn, dy] of PARKED) { const own = [0.150, 0.162, 0.172], P = block(0, 0, 0, 2.6, 2.4, 17, own, 0.4), W = block(0, 0.8, 2.5, 11, 0.5, 6, own, 0.7), a = turn * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); for (const q of [P, W]) { for (let i = 0; i < q.p.length; i += 3) { const u = q.p[i], v = q.p[i + 2]; q.p[i] = x + u * c + v * s; q.p[i + 1] += Y + dy + 0.7; q.p[i + 2] = z - u * s + v * c; } put(q); } }
-    const P = new Piece(); for (const s of [1, -1]) { face(P, s, 26.7 + s * 5.05, 22.6, 23.2, 8, 46, WARM); face(P, s, s * 19.4, 6.5, 6.9, -92, 128, [0.13, 0.085, 0.035]); } put(P, 0.6);
+    const P = new Piece(); for (const s of [1, -1]) { face(P, s, 26.7 + s * 5.05, 22.6, 23.2, 8, 46, WARM); face(P, s, s * 19.25, 6.5, 6.9, 10, 84, [0.13, 0.085, 0.035]); } put(P, 0.6);
     // (and what would be missed as the full hull gives way to this one: the mast's arms, legs and head, the gun platforms, the openings at the stern)
     for (const [y, w] of [[49, 11], [53.5, 7.5], [57.5, 4.5]]) put(block(26.7, y - 0.2, MAST.z + (y - 43) * 0.18, w, 1, 0.9, LEAD)); put(block(26.7, 40.4, 20.6, 6.4, 6, 2.6, LEAD, 0.55)); put(block(26.7, 45.4, MAST.z + 1, 4.6, 1.3, 4, LEAD));
     for (const [z, q] of [[-88, 1], [-92, -1], [124, 1], [126, -1]]) { const x = q > 0 ? starAt(z) + 1.6 : portAt(z) - 1.7; put(block(x, Y - 5.6, z, 6, 2.4, 8, LEAD, 1, GREY)); put(block(x, Y - 3.2, z, 2, 2.4, 2.4, WHITE, 0.7)); }
@@ -181,7 +192,9 @@ export function* carrierSteps(far = false) {
     put(block(19.6, Y, 53.6, 3, 2.2, 6, YELLOW, 0.95, YELLOW)); put(block(19.6, Y + 2.2, 55, 2.4, 1.8, 2.2, LEAD, 0.85)); { const C = block(19.6, Y + 4, 54, 0.7, 0.7, 11, YELLOW, 1); for (let i = 0; i < C.p.length; i += 3) C.p[i + 1] += (C.p[i + 2] - 59.5) * -0.24; put(C); }
     const JACKET = [[0.5, 0.36, 0.02], [0.05, 0.26, 0.07], [0.42, 0.035, 0.03], [0.05, 0.08, 0.34], [0.5, 0.5, 0.48], [0.2, 0.09, 0.03]];
     [[15.4, -51], [15.8, -48.8], [2.6, -52], [17.2, -58], [16.8, -36], [19, -26], [20, -10], [18.6, 2], [18.9, 14], [19.3, 47], [17.8, 60], [18.6, 90], [17, 108], [15.6, 122], [-36.5, 24], [-36, 27.4], [-34.6, 22.8], [-29.8, 66], [-3.6, -108], [-3, -91]].forEach(([x, z], i) => { put(block(x, Y, z, 0.42, 0.85, 0.34, [0.03, 0.035, 0.06], 1.1)); put(block(x, Y + 0.85, z, 0.58, 0.66, 0.36, JACKET[i % 6], 0.86)); put(block(x, Y + 1.5, z, 0.3, 0.32, 0.32, JACKET[i % 6], 0.8)); });
-    const P = new Piece(); for (const s of [1, -1]) { for (let z = -92; z < 128; z += 5.4) { if ((Math.round(z * 3) % 7) < 2) continue; face(P, s, s * (beamAt(z) + 0.07), 6.5, 7.2, z, z + 0.9, WARM); } put(block(s * (beamAt(-126) + 0.6), 8.6, -126, 1.4, 3.2, 2.6, DARK, 0.7)); put(block(s * 19.3, 3.6, 8, 0.7, 0.7, 130, LEAD)); } put(P, 1);
+    const P = new Piece(); for (const s of [1, -1]) { for (let z = -92; z < 128; z += 5.4) { if ((Math.round(z * 3) % 7) < 2) continue; const x = sideAt(z + 0.45, 6.8, s) + 0.07; face(P, s, s * x, 6.5, 7.2, z, z + 0.9, WARM); } 
+      // (a rubbing strake; the anchors are among the fittings: src/carrier-deck-shape.js)
+      for (let z = -30; z < 84; z += 19) { const b = z + 19; put(bar([s * sideAt(z, 3.8, s), 3.8, z], [s * sideAt(b, 3.8, s), 3.8, b], 0.28, LEAD)); } } put(P, 1);
     // bombs and missiles on their trolleys in the lee of the island, wheel chocks and hoses, a row of fire bottles at its foot
     for (let k = 0; k < 6; k++) { const x = 19.2 + (k % 2) * 1.6, z = -2.5 - Math.floor(k / 2) * 0 + (k > 3 ? 62 : k > 1 ? 56.6 : 0) + (k % 2) * 0.6; put(block(x, Y + 0.15, z, 1, 0.3, 3, YELLOW)); for (const q of [-0.26, 0.26]) put(block(x + q, Y + 0.45, z, 0.34, 0.34, 3.2, k % 3 ? WHITE : [0.16, 0.19, 0.12], 0.8)); }
     for (let k = 0; k < 7; k++) put(block(21.2, Y, 12 + k * 1.1, 0.4, 1.2, 0.4, [0.42, 0.03, 0.02], 0.7));
@@ -196,7 +209,15 @@ export function* carrierSteps(far = false) {
 export function buildCarrierPiece(what) {
   const o = [];
   if (what === 'dish') { for (let k = -3; k <= 3; k++) o.push(block(k * 1.5, -1 + Math.abs(k) * 0.18, -0.09 * k * k, 1.4, 2.7 - Math.abs(k) * 0.36, 0.26, k % 2 ? CREAM : PALE)); o.push(block(0, 0.1, 0.6, 9, 0.35, 0.45, STEEL), block(0, -1.6, 0.4, 0.8, 1.8, 0.8, METAL), block(0, 0.1, -2.2, 0.3, 0.3, 2.8, DARK)); }
-  else if (what === 'shield') { o.push(block(0, 0, 0, 3.5, 4.2, 0.24, LEAD, 1, YELLOW)); for (const s of [-1, 0, 1]) o.push(block(s * 1.2, 0.2, 0.24, 0.2, 3.6, 0.16, STEEL)); }
+  else if (what === 'shield') {          // a panel of the shield. Toward the engines: cooled plates in three rows, burnt black and brown where the flame strikes and bleached in the middle of it; behind: its frame and the arms that lift it
+    const F = new Piece(), n = 6, m = 5, X = i => -1.75 + 3.5 * i / n, H = j => 0.02 + 4.0 * j / m, r = (i, j) => (Math.sin(i * 12.9 + j * 78.2) * 437.5 % 1 + 1) % 1;
+    const at = (i, j) => { const x = X(i), y = H(j), hot = Math.exp(-((x / 1.5) ** 2) - ((y - 1.9) / 1.15) ** 2), pale = Math.exp(-((x / 0.8) ** 2) - ((y - 1.8) / 0.6) ** 2), g = (0.115 + 0.05 * (r(i, j) - 0.5)) * (1 - 0.95 * Math.min(1, hot * 1.25)) + 0.012 * pale; return [g * (1.02 + 0.22 * hot), g * (1 + 0.03 * hot), g * (1.02 - 0.16 * hot)]; };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const o = F.p.length / 3, seam = 0.045; for (const [a, b] of [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]]) { F.p.push(X(a), H(b) + (b === j ? seam : 0), -0.12); F.c.push(...at(a, b)); } F.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    o.push(block(0, 0, 0.02, 3.5, 4.02, 0.2, [0.045, 0.046, 0.048], 1), F);
+    o.push(block(0, 4.0, 0, 3.5, 0.11, 0.24, [0.20, 0.145, 0.045], 1)); for (const x of [-0.875, 0.875]) o.push(block(x, 3.99, 0, 0.7, 0.13, 0.26, [0.035, 0.035, 0.034], 1));          // (its upper edge, striped, the yellow gone brown)
+    for (const s of [-1, 0, 1]) o.push(block(s * 1.25, 0.2, 0.22, 0.16, 3.6, 0.22, GREY)); o.push(block(0, 1.9, 0.2, 3.4, 0.2, 0.18, GREY));
+    for (const s of [-0.62, 0.62]) o.push(bar([s, 2.4, 0.2], [s, 0.3, 1.5], 0.11, STEEL));
+  }
   else o.push(block(0, -0.04, -0.5, 0.09, 0.08, 1, METAL));
   for (const P of o) tag(P); const g = merge(o); g.deleteAttribute('aTag');
   return g;

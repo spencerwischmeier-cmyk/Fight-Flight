@@ -182,7 +182,7 @@ export class Carrier {
     if (d < 2600 && this.speed > 5) {
       const dip = 0.55 + 0.45 * Math.sin(now * 0.62); for (let i = 0; i < 10; i++) {
         const q = (now * 0.62 + i * 0.1) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 7.1);
-        S.add(this.toWorld([s * (2.2 + q * (7 + 5 * w)), 1.2 + (4 * q * (1 - q)) * (2.4 + 3 * w * dip), -139 + q * (20 + 14 * w)], _a), 1.3 + q * 4.2, 0, 0, 0, Math.sin(q * Math.PI) * (0.12 + 0.26 * dip) * w, i, 1, 1.3);
+        S.add(this.toWorld([s * (1.0 + q * (5 + 3.5 * w)), 0.9 + (4 * q * (1 - q)) * (1.6 + 2.4 * w * dip), -140.5 + q * (19 + 14 * w)], _a), 0.8 + q * 2.3, 0, 0, 0, Math.sin(q * Math.PI) * (0.10 + 0.22 * dip) * w, i, 1, 1.05); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q));
       }
     }
     const t = now - this.steam;

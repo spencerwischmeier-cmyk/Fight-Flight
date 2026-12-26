@@ -14,7 +14,7 @@ import { FOAM_GLSL, wantFoam } from './foam.js';
 
 export const ROUND_RUN = 4096;          // metres after which the pattern repeats: uRun may be wrapped there and nobody sees it
 const ENTRY = 0.131, CUSP = 0.3535;     // how soon she reaches her full breadth (of her length); tan 19.47 degrees
-const breadth = (s, b, L) => b * (1 - Math.exp(-Math.max(0, s) / (ENTRY * L)));
+const breadth = (s, b, L) => b * (1 - Math.exp(-(b > 15 ? (Math.max(0, s) / (0.206 * L)) ** 1.25 : Math.max(0, s) / (ENTRY * L))));          // (the Morrow's bow is the finer one: `water` in carrier-shape.js)
 
 const LIES = 0.25;          // how high over the sea's level the foam is drawn (the sea has no depth, only her plates do)
 // Her bow wave s metres behind the stem: how high, how wide. It stands highest a little behind the stem, and is thrown farther out as it falls
@@ -66,7 +66,7 @@ uniform vec3 uWhite, uHaze, uSunW; uniform float uHazeB; uniform sampler2D uFoam
  varying float vSheet; varying vec3 vAt; varying vec2 vSide;
 ${FAR_PARS}${FOAM_GLSL}
 void main() {
-  float x = abs(vSea.x), s = vSea.y, b = vSea.z, L = vSea.w, aft = s - L, h = b * (1.0 - exp(-max(s, 0.0) / (${ENTRY} * L))), side = x - h, t = s / L, up = (vSheet - 1.0) / 3.0;
+  float x = abs(vSea.x), s = vSea.y, b = vSea.z, L = vSea.w, aft = s - L, h = b * (1.0 - exp(-(b > 15.0 ? pow(max(s, 0.0) / (0.206 * L), 1.25) : max(s, 0.0) / (${ENTRY} * L)))), side = x - h, t = s / L, up = (vSheet - 1.0) / 3.0;
   // the foam's picture is laid on the water she sails out of, at three sizes: itself (14 m), five times as large and across it, which gathers it into patches and
   // leaves others bare, and drawn out long along her way. (Every number of it is a whole number of squares in the ${ROUND_RUN} m the way comes round in)
   vec2 q = vec2(vSea.x, s - uRun); if (vSheet > 0.0) q = vec2((h + up * (3.0 + 0.3 * b)) * 0.8 - 0.45 * s, q.y * 2.0);          // (thrown outward: drawn out that way)

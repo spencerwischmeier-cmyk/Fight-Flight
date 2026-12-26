@@ -1,4 +1,4 @@
-# The carrier (DECK bot, rounds 13, 14 and 16)
+# The carrier (DECK bot, rounds 13, 14, 16 and 17)
 
 `src/carrier.js` sails her, `src/carrier-shape.js` and `carrier-island.js` are her shape (all three are DECK's since round 16; the wake is OCEAN's).
 `src/carrier-deck.js` (class `DeckClose`, reached as `game.carrier.close`) draws her finely, never on "Smoothest": **her steel and the paint of her deck at every
@@ -6,9 +6,11 @@ distance**, wire to horizon (so there is one look and no change on the way in), 
 The ship makes one, builds it (`ahead()` goes on into `close.steps()`), and calls `close.draw()` and `close.glow()` at the end of its own. If a flight begins on
 a ship nobody built ahead, the deck is made 4 ms a frame from 9 km off; until then, and on "Smoothest", she wears `src/fortress-look.js`.
 
-**Under the deck's edge** `section()` in `carrier-shape.js` says how her side runs: the edge, the gallery's wall, a hollow curve in to the hull (one flare at the bow).
-The shape, `solid()` and the ends are made from it. **Openings in her side** (three at the stern, two below them, three on each side, the hangar behind the lift that
-is down) are drawn by the steel as rooms with a far wall, floor and lamp: `room()` in `carrier-deck-hull.js`; to add one, add its box there.
+**Her hull is one skin** (round 17): `sideAt(z, y, q)` in `carrier-shape.js` says how far out her side stands at any place and height, `water(d)` how broad she is at the waterline d metres
+aft of the stem, `stemAt(y)` where the stem is. The shape, `solid()`, the anchors, the belt and the lamps in her side are all made from it. At the bow a knife with a hollow flare, rounded in
+plan; amidships upright to 9 m, then out to the gallery's wall. `breadth()` in `carrier-wake.js` (OCEAN's) and `h` in its shader are the same sum as `water`: change them together.
+In the steel, one way of measuring (`q`) runs over the whole bow: two would show a seam where they meet. **Openings in her side** (three at the stern, two below them, three on each side, the hangar behind the lift that
+is down; since round 17 five on each side and the hangar's port door aft) are drawn by the steel as rooms with a far wall, floor and lamp: `room()` in `carrier-deck-hull.js`; to add one, add its box there.
 
 | part | file | what |
 |---|---|---|
@@ -19,6 +21,13 @@ is down) are drawn by the steel as rooms with a far wall, floor and lamp: `room(
 | parked aircraft | `carrier-deck-shape.js` `STAND`, `WHO`, `SQUADRONS` | thirteen of five kinds (sf26, gw34, vg31, nf12, lb09): the far-off shape cut and folded at `fold`, wheels where `STAND` says, round pipes with red covers, a squadron's colours on the fins (`WHO`: kind, squadron). A new kind: one line in `STAND` and its id in `KINDS` |
 | helicopter | `carrier-heli.js` | keeps station off the starboard bow; part of the fittings' mesh (`aPlan.x` = 16), its blades turned in FIT_VERT; lamps in `close.glow` |
 | their shadows | `carrier-deck-look.js` SHADE_* | a soft shape a head |
+
+**What moves without a draw call of its own** (round 17): in the fittings a corner 1,000 m up belongs to the aircraft under tow and its tug (`TOWED`), 2,000 m up to the wings that open and fold
+(`WINGS`, on `HERE[OPENS]`); FIT_VERT puts them where `uTow` (x, z, heading, the wings' angle), `uWingAt` and `uHinge` say. `_life()` in `carrier-deck.js` moves them, on the way from the lift (z 72)
+forward (z 12) in a lane between the landing run and the island; it goes back abreast of the lift when somebody comes in and stands still while he runs out. The wings open as he stands on the
+catapult (sound `wingFold`). `heliAt()` in `carrier-heli.js` flies the helicopter along her side, on her quarter while somebody lands (sound `heliFar`, heard at `HELI_AT`).
+People: `'tow'` and `'drive'` have their places reckoned from the towed aircraft, `'walk'` goes to a second place and back (x1, z1, seconds ahead). The towed aircraft's shadow is one more of the people's shadows.
+After dark: points of light along the run and the foul line, wands in the directors' hands (`WANDS`), pools of the island's floodlights on the deck (`base * lamp * 3.2`).
 
 **Cost**: 5 draw calls (one less for the plain squadron, left out meanwhile), 77,000 triangles at most (53,400 of them the fittings; parked aircraft about 20,000 of that, the helicopter 920), from 1,460 m on two (hull, skin),
 5.7 MB of texture (shadow sheet 2.7, photograph 3.0 at 768 x 768), about 0.03 ms of script a frame here. Skin: about 14 texture reads a pixel; steel: 7.
@@ -33,5 +42,5 @@ is down) are drawn by the steel as rooms with a far wall, floor and lamp: `room(
 - **`aCol.a`** says what a corner is (list at the top of FIT_VERT); 201 to 249 are thin bars, kept a pixel wide and left out when far thinner.
 - A new person: a line in `PEOPLE`; keep off the run (13.4 m either side), 6.9 m off the catapult, and out of the cameras' way (`/home/claude/run/cameras.md`).
 
-Tools: `node tools/deckview.mjs shots/x.png '[{"at":[2,19.7,-62],"look":[9,21,-46],"fov":40,"stand":2,"sky":"dusk"}]'` draws it without a browser (hull in `close.steel`, the wake, any distance; needs `/tmp/deckphoto.bin`,
+Tools: `node tools/decksheet.chrome.mjs [out] [names]`: one sheet of twelve pictures from the real page in one run. `node tools/deckview.mjs shots/x.png '[{"at":[2,19.7,-62],"look":[9,21,-46],"fov":40,"stand":2,"sky":"dusk"}]'` draws it without a browser (hull in `close.steel`, the wake, any distance; needs `/tmp/deckphoto.bin`,
 the photograph as linear RGBA bytes, or goes without). `node tools/deckclosetest.node.mjs` checks cost, clearances, shadows, shaders. `tools/deckclose.chrome.mjs [cat,trap,wire] [sky] [quality]` is the real page.
