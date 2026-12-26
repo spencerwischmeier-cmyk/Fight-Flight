@@ -208,6 +208,7 @@ export function* steps({ far = false } = {}) {
     zones: [
       { kind: 'walk', on: 'top', pts: [[1.2, -1.25], [1.74, -0.7], [1.74, 1.95], [1.2, 1.95]] },
       { kind: 'titanium', on: 'both', mirror: false, from: [0, 7.4], pts: [[-0.86, 6.02], [0.86, 6.02], [0.8, 6.95], [-0.8, 6.95]] },
+      { kind: 'steel', on: 'bottom', mirror: false, pts: [[-0.07, 5.1], [0.07, 5.1], [0.07, 6.7], [-0.07, 6.7]] },          // (where the hook's shank has rubbed the paint off between its guides)
       { kind: 'soot', on: 'bottom', mirror: false, from: [0, 4.9], pts: [[-0.16, 4.9], [0.16, 4.9], [0.55, 6.9], [-0.55, 6.9]] },
       { kind: 'soot', on: 'both', from: [GUN[0], GUN[2]], pts: [[1.2, -2.3], [1.52, -2.1], [1.85, 0.3], [1.2, 0.3]] },
     ],
