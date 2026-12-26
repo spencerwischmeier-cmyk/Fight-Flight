@@ -179,7 +179,7 @@ export function install() {
     if (flownEl.hidden !== up) flownEl.hidden = up;
     // (an aircraft won and not yet looked at: a mark on the title's Hangar button)
     const door = $('hangar-open'), n = progress.fresh.length > 0;
-    if (door && door.hasAttribute?.('data-new') !== n) { if (n) door.setAttribute('data-new', ''); else door.removeAttribute('data-new'); }
+    if (door?.toggleAttribute) door.toggleAttribute('data-new', n);
   }
   function showPlate() {
     if (!takeEl) return;
