@@ -12,7 +12,7 @@
 // with a hole torn in it (src/aircraft/hurt.js): that is taken out and drawn by itself until it is whole again (`apart`).
 import * as THREE from 'three';
 
-export const MOST = 24;                             // places a material has room for; pieces beyond that stay on their own
+export const MOST = 28;                             // places a material has room for; pieces beyond that stay on their own
 const PARS = `\nattribute float aMove; uniform mat4 uMoves[${MOST}];`;
 const TURN = '\nif (aMove > 0.5) transformed = (uMoves[int(aMove + 0.5) - 1] * vec4(transformed, 1.0)).xyz;';
 

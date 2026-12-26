@@ -39,10 +39,10 @@ for (const { id } of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   check(`${t} the nose wheel stands where it did, and slides straight up its leg`, Math.abs(s0.b.min.y - ground) < 0.006 && Math.abs(up - SQUAT) < 0.006 && aside < 0.05, `${up.toFixed(3)} up, ${aside.toFixed(3)} aside`);
   check(`${t} the bar reaches out ahead of the wheel, just over the deck`, s1.c.min.z < s1.b.min.z - 0.12 && s1.c.min.y - s1.b.min.y > 0.01 && s1.c.min.y - s1.b.min.y < 0.09, `${(s1.b.min.z - s1.c.min.z).toFixed(2)} ahead, ${(s1.c.min.y - s1.b.min.y).toFixed(3)} over`);
   check(`${t} and lies clear of the deck when it is up`, s0.c.min.y - ground > 0.18, `${(s0.c.min.y - ground).toFixed(2)}`);
-  // leaning on the nose, every wheel is still on the deck
+  // leaning on the nose, every wheel is still on the deck (a beam with two pairs tips with the aircraft: its tyres take up a centimetre)
   const l = assembleAircraft(id, { input: { gear: 1, squat: 1 } }); leanOnNose(l, m.anchors.gear, 1);
   let nose = Infinity, main = Infinity; corners(l, ['noseTyre', 'mainTyreR'], (p, w) => { if (w === 'noseTyre') nose = Math.min(nose, p.y); else main = Math.min(main, p.y); });
-  check(`${t} on the catapult all its wheels stay on the deck`, Math.abs(nose - ground) < 0.012 && Math.abs(main - ground) < 0.012, `${(nose - ground).toFixed(3)} ${(main - ground).toFixed(3)}`);
+  check(`${t} on the catapult all its wheels stay on the deck`, Math.abs(nose - ground) < 0.012 && Math.abs(main - ground) < (m.anchors.gear.length > 6 ? 0.02 : 0.012), `${(nose - ground).toFixed(3)} ${(main - ground).toFixed(3)}`);
   // not drawn until wanted
   const body = mountAircraft(m, { skin: new THREE.MeshBasicMaterial() }, null), seen = (w, i) => { poseMovers(m, body.movers, i, {}); return body.movers.find(x => x.name === w).mesh.visible; };
   check(`${t} neither is drawn until it is wanted`, !seen('hook', {}) && !seen('hook', { gear: 1 }) && seen('hook', { hook: 0.1 }) && !seen('launchBar', { gear: 1 }) && seen('launchBar', { gear: 1, bar: 0.1 }));

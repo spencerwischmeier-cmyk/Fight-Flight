@@ -10,7 +10,7 @@ import { withMoves, places, MOST } from '../src/jet-join.js';
 let bad = 0; const check = (what, ok, more = '') => { if (!ok) bad++; if (!ok) console.log('FAIL', what, more); };
 const mat = () => new THREE.MeshBasicMaterial(), shown = m => m.visible && m.layers.mask === 1;
 const area = g => { const I = g.index.array, P = g.attributes.position, end = Math.min(I.length, g.drawRange.count); let n = 0; for (let i = 0; i < end; i += 3) if (I[i] !== I[i + 1]) n++; return n; };
-const won = [], kinds = () => { const legs = places(), M = { skin: withMoves(mat()), gear: withMoves(mat(), legs), tyre: withMoves(mat(), legs), dark: mat(), nozzles: mat(), lights: mat(), frame: withMoves(mat(), legs) }; return M; };
+const won = [], kinds = () => { const legs = places(), M = { skin: withMoves(mat()), gear: withMoves(mat(), legs), tyre: withMoves(mat(), legs), dark: mat(), blade: withMoves(mat()), blur: mat(), nozzles: mat(), lights: mat(), frame: withMoves(mat(), legs) }; return M; };
 const ALL = { gear: 1, bay: 1 }, POSES = [ALL, { roll: 1, pitch: -1, yaw: 0.6, flap: 1, brake: 1, thrust: 0.5, sweep: 0.7, gear: 0.4, bay: 0.4 }, { roll: -0.7, pitch: 1, yaw: -1, sweep: 1, gear: 1, bay: 1 }];
 for (const id of Object.keys(HURT_SPOTS)) {
   const M = buildAircraft(id), mats = kinds(), skin = mats.skin, body = mountAircraft(M, mats, null), joints = body.movers.joints ?? [], v = new THREE.Vector3(), w = new THREE.Vector3(), nm = new THREE.Matrix3();

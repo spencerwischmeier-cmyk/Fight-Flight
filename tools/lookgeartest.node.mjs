@@ -16,7 +16,7 @@ for (const id of ids) {
   check(`${id}: every corner names its piece`, wrong === 0, wrong); check(`${id}: no triangle belongs to two pieces`, mixed === 0, mixed);
   check(`${id}: the tyres are tyres and nothing else`, [...seen.tyre].join() === String(PIECE.tyre));
   for (const k of ['frame', 'tube', 'chrome', 'arm', 'hub', 'wall']) check(`${id}: has ${k}`, seen.gear.has(PIECE[k]));
-  check(`${id}: its legs are drawn together`, m.movers.filter(v => v.material === 'gear' || v.material === 'tyre').length <= 26);
+  check(`${id}: its legs are drawn together`, m.movers.filter(v => v.material === 'gear' || v.material === 'tyre').length <= 30);      // (MOST in jet-join.js, and two on their own)
   const on = gearPlan(m); check(`${id}: the belly knows where the wheels are`, on.length >= 3 && on.every(p => p.every(Number.isFinite)));
 }
 check('the shader sets colour, roughness and metal', /diffuseColor\.rgb = mix/.test(GEAR) && /roughnessFactor =/.test(GEAR) && /metalnessFactor =/.test(GEAR) && /varying vec2 vPiece/.test(GEAR_PARS));

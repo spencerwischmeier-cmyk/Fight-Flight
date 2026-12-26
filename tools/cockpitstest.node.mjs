@@ -21,7 +21,7 @@ const WANT = {
   st44: [['radar', 'status'], 5, true], vg31: [['radar', 'status'], 5, true], aj8: [['radar'], 5, true],
   dl9: [['radar', 'status'], 0, true], tb12: [['radar'], 4, true], cj3: [[], 6, false],
   vt70: [['radar', 'attitude', 'status'], 0, true],
-  sv21: [['radar', 'attitude', 'status'], 0, true], lb09: [['radar', 'attitude'], 5, true], sj50: [['radar'], 6, true],
+  sv21: [['radar', 'attitude', 'status'], 0, true], lb09: [['radar', 'attitude'], 5, true], sj50: [['radar'], 6, true], pa60: [['radar'], 6, true], nf12: [['radar'], 6, false],
 };
 check('there is a cockpit for each aircraft and for nothing else', THESE.every(id => COCKPIT_IDS.includes(id)) && COCKPIT_IDS.every(id => AIRFRAMES.some(a => a.id === id)), COCKPIT_IDS.join(' '));
 check('an aircraft nobody knows gets none', buildCockpit('nonesuch', buildAircraft('sf26')) === null && buildCockpit('sf26', null) === null);
