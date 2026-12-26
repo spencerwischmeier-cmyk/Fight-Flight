@@ -174,7 +174,7 @@ function lid() {
   // (at the hinge it has the cowl's own arch, at its teeth it is flat: no corner of it stands out over the shoulders)
   const y = (z, x) => lerp(cowlY(4.6, x) - 0.012, slitY(5.3) + SLIT.h + 0.03, ramp(0, 1, clamp((z - 4.6) / 0.66, 0, 1)));
   const ts = [0, 0.04, 0.35, 0.7, 1], outer = ts.map(t => xs.map(x => { const z = lerp(4.58, end(x), t); return [x, y(z, x) - (t ? 0 : 0.03), z]; }));
-  const g = K.merge([K.slab(outer, 0.026, burnt, [0, 1, 0])]);
+  const straw = (x, y, z) => [0.06 + 0.38 * Math.abs((x * 0.9) % 1), clamp(0.32 + 0.34 * (z - 4.58) / 0.74, 0.02, 0.7)], g = K.merge([K.slab(outer, 0.026, straw, [0, 1, 0])]);          // (round 17: straw and bronze, not the black of a pipe's very lip: from the chase camera it was a hole in the back)
   g.translate(-LID_O[0], -LID_O[1], -LID_O[2]);
   return g;
 }

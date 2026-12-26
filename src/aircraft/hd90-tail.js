@@ -23,8 +23,8 @@ export function hotEnd({ T, B, CX, END, LIP, plain }) {
   const mid = [0, (T + B) / 2, END];
   // (plates of a hand and a half round the rim, with a gap between them: the pipes' picture has eight to its width)
   const plates = (v0, v1) => (x, y, z, v, u) => [u * 3.5, lerp(v0, v1, v)], smooth = v => (x, y) => [0.06 + 0.02 * Math.sin(x * 5 + y * 3), v];
-  dark.push(K.surface([rim(0.03, END - 0.1, 0), rim(0.03, END + 0.02, 0)], DARK_UV, null, mid));
-  noz.push(K.surface([rim(0.03, END + 0.02, 0), rim(-0.006, END + 0.026, 0), rim(-0.01, LIP - 0.05), rim(0, LIP - 0.012)], plates(0.44, 0.78), null, mid));
+  // (round 17: it laps a finger over the end of the skin; there was a slot of shadow between them, a black dashed line along the back)
+  noz.push(K.surface([rim(0.002, END - 0.03, 0), rim(-0.012, END - 0.012, 0), rim(-0.012, LIP - 0.05), rim(0, LIP - 0.012)], plates(0.44, 0.78), null, mid));
   noz.push(K.surface([rim(0, LIP - 0.012), rim(0.014, LIP), rim(0.034, LIP + 0.004), rim(0.054, LIP - 0.008), rim(0.064, LIP - 0.04)], smooth(0.985), [0, 0, 1]));
   // inside the rim: roof and cheeks run in to the row of cells, the roof coming down a little
   const F0 = B + 0.17, F1 = T - 0.12, SX = CX - 0.09, CELL_Z = 8.8, face = (x, y) => CELL_Z + 0.75 * slant(x, y);

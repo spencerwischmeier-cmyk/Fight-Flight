@@ -58,10 +58,12 @@ function sheet(rows, up, uv) {
   }
   return g;
 }
+// (`soft`: a thin plate's rear edge, a centimetre high, wears the light of its upper side: with its own it was a dashed line)
+const soft = (g, on) => { if (on) { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0); } return g; };
 // a closed block between an upper and a lower grid of the same size (rows run aft, columns run outward)
 function block(up, lo, uvUp, uvDown, wall = {}) {
   const R = up.length - 1, C = up[0].length - 1, col = (g, c) => g.map(r => r[c]), s = Math.sign(up[0][C][0] - up[0][0][0]) || 1;
-  return [K.surface(up, uvUp, [0, 1, 0]), K.surface(lo, uvDown, [0, -1, 0]), K.surface([up[R], lo[R]], wall.aft ?? uvUp, [0, 0, 1]), ...(wall.fore === null ? [] : [K.surface([up[0], lo[0]], wall.fore ?? uvUp, [0, 0, -1])]),
+  return [K.surface(up, uvUp, [0, 1, 0]), K.surface(lo, uvDown, [0, -1, 0]), soft(K.surface([up[R], lo[R]], wall.aft ?? uvUp, [0, 0, 1]), wall.soft), ...(wall.fore === null ? [] : [K.surface([up[0], lo[0]], wall.fore ?? uvUp, [0, 0, -1])]),
     K.surface([col(up, 0), col(lo, 0)], wall.in ?? DARK_UV, [-s, 0, 0]), K.surface([col(up, C), col(lo, C)], wall.out ?? uvUp, [s, 0, 0])];
 }
 const plan = (z0, z1, n, x0, x1, m, y) => Array.from({ length: n + 1 }, (_, i) => { const z = lerp(z0, z1, i / n); return Array.from({ length: m + 1 }, (_, j) => { const x = lerp(x0, x1, j / m); return [x, y(z, x), z]; }); });
@@ -153,7 +155,7 @@ export function* steps({ far = false } = {}) {
     // the frame's lower lip: one flap as wide as both pipes, for pitch; in full burner it opens a little
     const fy = B - 0.002, F0 = LIP + 0.08, FC = plain ? 6 : 16, fl = t => fy + 0.014 - 0.02 * t, end = x => 9.84 + 0.07 * Math.sin(Math.PI * Math.min(1, Math.abs(x) / CX));
     const plate = up => (plain ? [0, 1] : [0, 0.12, 0.5, 0.93, 1]).map(t => Array.from({ length: FC + 1 }, (_, c) => { const x = lerp(-2.0, 2.0, c / FC), r = t > 0.95 ? 0.4 : 1; return [x, fl(t) - lerp(0.044, 0.016, t) * (1 - up * r) , lerp(F0, end(x), t)]; }));
-    mover('bodyFlap', block(plate(1), plate(-1), (x, y, z) => uvTop(x, z - 0.62), bottom, { in: top }), [0, fy - 0.02, F0], [1, 0, 0], { pitch: -14 * DEG, thrust: 5 * DEG, max: 20 * DEG });
+    mover('bodyFlap', block(plate(1), plate(-1), (x, y, z) => uvTop(x, z - 0.62), bottom, { in: top, soft: true }), [0, fy - 0.02, F0], [1, 0, 0], { pitch: -14 * DEG, thrust: 5 * DEG, max: 20 * DEG });
   }
   yield;
 
