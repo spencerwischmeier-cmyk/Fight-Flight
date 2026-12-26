@@ -37,6 +37,8 @@ try {
   };
   await take('noon clouds', { sky: 'noon', pos: [25600, 1500, 38400], hdg: 20, pitch: 2 }); await take('low over land', { sky: 'noon', pos: [34800, 330, 31600], hdg: 20, pitch: -5 }); await take('noon sea', { sky: 'noon', pos: [30000, 40, 60000], hdg: 40, pitch: 0 });
   await take('dusk', { sky: 'dusk', pos: [25600, 900, 38400], hdg: 20, pitch: -4, boost: 1 }); await take('dusk clouds', { sky: 'dusk', pos: [25600, 1500, 38400], hdg: 60, pitch: 3 }); await take('from the seat', { sky: 'dusk', cam: 'cockpit', pos: [25600, 900, 38400], hdg: 20, pitch: 0 });
+  await page.evaluate(() => { const g = __flight.game; try { g.carrier.place({ x: 25600, z: 60000, heading: 0, speed: 12 }); } catch (e) { console.warn('ahead: no ship: ' + e); } });
+  await take('ship by night', { sky: 'night', pos: [25600 + 420, 95, 60000 + 520], hdg: -40, pitch: -6 });
   await take('storm', { sky: 'storm', pos: [25600, 400, 38400], hdg: 20, pitch: 2 }); await take('mist', { sky: 'mist', pos: [30500, 900, 33500], hdg: 48, pitch: -6 }); await take('night', { sky: 'night', pos: [34800, 500, 34800], hdg: 0, pitch: -6 });
 } catch (e) { errors++; say('stopped: ' + String(e).slice(0, 300)); }
 await bye();
