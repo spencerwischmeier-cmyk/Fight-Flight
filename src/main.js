@@ -255,6 +255,26 @@ function order() {                            // true while there is something t
   game.ordered = { of: O.list.length, waited: O.wait, programs: renderer.info.programs?.length ?? 0 }; ordering = null;
   return false;
 }
+// The first picture of all: some fifty shaders stand in it, and drawn as it came it waited for each in its turn, with the start's words frozen on the screen. They are ordered too, those of the
+// full-screen passes (the clouds' is the longest of all) while the other scripts are still coming, those of the scene just before the title goes up, and it goes up once they are built
+// (or after three seconds; at once where a browser cannot say, as it was). Round 19.
+function orderPasses(...list) { if (!NOORDER) for (const p of list) if (p?.scene) try { renderer.compile(p.scene, p.camera); } catch (e) { console.warn('shaders ahead', e); } }
+function orderFirst() {                       // (nothing, or a promise while there is something to wait for)
+  if (NOORDER || lost) return null;
+  const seen = new Set(), t = performance.now(); let n = 0;
+  jet.cockpit?.hang?.(jet.scene, false);      // (the seat's lamp: it joins the scene as it is first drawn, and every shader is built for a count of lamps)
+  combat.prepare(camera);                     // (what of the fight is to be seen: as in draw(), where it is done again)
+  renderer.setRenderTarget(world.hdr);
+  try {
+    jet.scene.traverseVisible(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+      const k = `${[].concat(o.material).map(m => m.id)} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
+      if (!seen.has(k)) { seen.add(k); n++; renderer.compile(o, camera, jet.scene); }
+    });
+  } catch (e) { console.warn('shaders ahead', e); } finally { renderer.setRenderTarget(null); }
+  const F = game.orderedFirst = { of: n, waited: 0, programs: renderer.info.programs?.length ?? 0, ms: 0 }, busy = () => performance.now() - t < 3000 && !lost && renderer.info.programs?.some(p => p.isReady && !p.isReady());
+  return busy() ? (async () => { do { F.waited++; await nextFrame(); } while (busy()); F.ms = Math.round(performance.now() - t); })() : null;
+}
 const NOWARM = params.has('nowarm');
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
 let allOrdered = false;
@@ -308,10 +328,14 @@ function warmUp() {
 
 // What comes into the scene behind the title or a briefing (a friend's shape, the cruiser, the parked aircraft) used to be warmed as the flight began: its shaders in the first
 // frame of it, one after another. Now the same is done there and then, once whatever is being built is finished and has stood for two seconds; the flight then finds nothing left to do.
-let recount = 60, counted = -1, rewarmed = 0;
+// (Its shaders do not wait that long: they are ordered within a second of its coming, or whoever presses Fly in the first quarter of a minute meets them in the first frame.)
+let recount = 60, counted = -1, rewarmed = 0, orderedN = 0, newcomers = false;
 function warmAgain() {
+  const away = jet.studio || game.hangar?.isOpen;      // (in the hangar other lamps burn: nothing is ordered under those)
+  if (newcomers && !away) { newcomers = order(); return; }
   if (--recount > 0 || replay?.on) return; recount = 60;
-  if (ahead.jobs.length || jet.job || jet.studio || game.hangar?.isOpen || !allHere) { counted = -1; return; }
+  if (allHere && !away) { let n = 0; jet.scene.traverse(() => { n++; }); if (n > Math.max(warmedN, orderedN)) { orderedN = n; ordering = null; newcomers = true; return; } }
+  if (ahead.jobs.length || jet.job || away || !allHere) { counted = -1; return; }
   emit('ahead');
   let n = 0; jet.scene.traverse(() => { n++; });
   if (n > warmedN && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
@@ -912,6 +936,7 @@ async function boot() {
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
   clear.needsUpdate = true;
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise, table: params.get('table') !== '0' });
+  orderPasses(world.cloudPass, world.accumPass, post.down, post.up, post.final, post.table?.pass);
   step('Rolling out the jets…', 0.45);
   await rest;                    // (the other scripts: on any but a slow connection they have long been here)
   await shapeSoon;
@@ -921,6 +946,7 @@ async function boot() {
   jet = new Jet(renderer, world, atmo, chosen('jet'));
   jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
+  orderPasses(jet.probe, { scene: world.backdrop, camera });
   renderer.setOpaqueSort(solidFirst);
   post.final.u.uProbe.value = jet.probeRT.texture;
   combat = new Combat({ jet, world, flight });
@@ -1055,7 +1081,7 @@ async function boot() {
     // the title, at once, with the pilot's own aircraft on it; the missions and the hangar are set up behind it
     try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); }
     fitAircraft();
-    showTitle();
+    await showTitle();
     await nextFrame(); await nextFrame();
   }
   await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
@@ -1086,7 +1112,7 @@ async function boot() {
 // The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and
 // `body.ready`) its buttons are pale, and a press on one is kept and carried out when they are.
 let allHere = false, early = null;
-function showTitle() {
+async function showTitle() {
   ui.start.addEventListener('click', e => { if (allHere) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest?.('button'); if (b) early = b; }, true);
   ui.start.classList.add('soon');
   $('campaign').hidden = $('hangar-open').hidden = false;
@@ -1098,6 +1124,7 @@ function showTitle() {
   flight.update(0.016, idle);
   jet.update(0.016, flight);
   rig.update(0.016, flight, idle, world.width / world.height);
+  const building = orderFirst(); if (building) await building;
   draw();
   ui.status.hidden = true;
   ui.start.hidden = false;
