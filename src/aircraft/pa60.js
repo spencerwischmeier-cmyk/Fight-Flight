@@ -55,9 +55,21 @@ const FORE = [0.95, -0.13, -5.05], foreAt = s => tipped(F.sections(s, [[0.55, -5
 const EAR = { c: [0.64, 0.92], half: [0.35, 0.34], lip: -1.55 };
 const RAILS = [1.56, 3.22, 4.3, 5.4];
 
+// The paint sheet is a picture taken from above, and on a slab side all of its height is one line of that picture: streaks. So the outer three
+// tenths of the body's width on the sheet are laid out over the side and the corner it turns to, by the way there from the body's own edge.
+function flank(g) {
+  const P = g.attributes.position, U = g.attributes.uv;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = BODY.sec(z), k = 0.7 * f.w, a = Math.abs(x); if (a <= k) continue;
+    const up = y >= f.yc, e = (up ? BODY.topY : BODY.bottomY)(z, k), t = Math.min(1, (f.w - a + Math.abs(y - f.yc)) / (f.w - k + Math.abs(e - f.yc) || 1)), [u, v] = (up ? F.uvTop : F.uvBottom)(Math.sign(x) * (f.w - (f.w - k) * t), z);
+    U.setXY(i, u, v);
+  }
+}
+
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
   const skin = K.fuselage(BODY, { rings: far ? 10 : 36, cols: far ? 9 : 21, capCols: far ? 9 : 29, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  if (fine) skin.forEach(flank);
   yield;
   const dark = [], noz = [], lights = [], metal = [], out = { hinges: {}, drives: {}, materials: {} };
   // a flap that slides back as it goes down: its hinge lies under the wing, where the end of the track is
