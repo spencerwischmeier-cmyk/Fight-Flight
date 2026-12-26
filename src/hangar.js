@@ -361,12 +361,16 @@ export function install() {
   // one after another. A black sheet behind the panel that fades, no light of the scene's own; it is gone in two seconds.
   const darkEl = $('hg-dark');
   let reveal = null, waited = 0;               // the aircraft the lights are waiting for; how long they have
-  function darken(id) { reveal = id; waited = 0; works.lampsSoon?.(); if (darkEl) { darkEl.removeAttribute('data-up'); darkEl.hidden = false; } }
+  // ...and until they are on, and a moment after, it has the screen to itself: the panel comes back by itself, or at a touch
+  const ALONE = 2.8; let alone = 0;
+  function bare(on, s = 0) { alone = on ? s : 0; if (on) el.setAttribute('data-reveal', '1'); else el.removeAttribute('data-reveal'); }
+  el.addEventListener('pointerdown', () => { if (alone > 0) bare(false); });
+  function darken(id) { bare(true, 9); reveal = id; waited = 0; works.lampsSoon?.(); if (darkEl) { darkEl.removeAttribute('data-up'); darkEl.hidden = false; } }
   function lightsUp(dt = null) {               // called each frame while it waits (dt), or to have done with it
-    if (dt === null) { reveal = null; if (darkEl) darkEl.hidden = true; return; }
+    if (dt === null) { reveal = null; bare(false); if (darkEl) darkEl.hidden = true; return; }
     if ((waited += dt) < 0.25 || (waited < 5 && (onShow() !== reveal || coming || rest > 0 || game.jet?.job))) return;
     const a = airframeById(reveal);
-    reveal = null;
+    reveal = null; bare(true, ALONE);
     const hall = works.lampsUp?.();            // (the hall's own lamps strike, the rows along the walls first; without the hall the black sheet fades)
     if (darkEl) { if (hall) darkEl.hidden = true; else darkEl.setAttribute('data-up', '1'); }
     if (!game.sound?.play?.('lampStrike')) game.sound?.play?.('switch');
@@ -1507,7 +1511,7 @@ export function install() {
     const lk = closer && isOpen ? 1 : 0;
     if (view.look !== lk) { view.look += (lk - view.look) * Math.min(1, dt * 7); if (Math.abs(lk - view.look) < 0.004) view.look = lk; }
     if (!isOpen) return;
-    if (reveal) lightsUp(dt);
+    if (reveal) lightsUp(dt); else if (alone > 0 && (alone -= dt) <= 0) bare(false);
     let turn = spin, zoom = push, pad = false, moving = arrows.size > 0;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];

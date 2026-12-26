@@ -1241,6 +1241,10 @@ body.m-words #toast{visibility:hidden}
   font-size:11px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
 #hg-look[aria-pressed="true"]{border-color:var(--amber)}
 #hangar .sheet,.hg-title,#hg-jet-log{transition:transform .28s ease,opacity .28s ease}
+/* one just won: it has the screen to itself until the lamps are on (hangar.js, `bare`) */
+#hangar[data-reveal="1"] :is(.sheet,#hg-look,#hg-jet-log){opacity:0;pointer-events:none}
+#hangar[data-reveal="1"] .hg-title>:not(.hg-note){visibility:hidden}
+#hangar[data-reveal="1"] .hg-title .hg-note{font-family:var(--display);font-size:24px;letter-spacing:.05em;max-width:none;white-space:nowrap}
 #hangar[data-closer="1"]{background:none}
 #hangar[data-closer="1"] .sheet{transform:translateX(calc(100% + var(--gr) + 24px));opacity:0;pointer-events:none}
 #hangar[data-closer="1"] .hg-title,#hangar[data-closer="1"] #hg-jet-log{opacity:0}
