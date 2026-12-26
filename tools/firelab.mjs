@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { setup, step, seed } from './pilotwatch.node.mjs';
 import { makeNoise2D } from '../src/textures.js';
 import { SMOKE } from '../src/smoke-picture.js';
+import { heal } from '../src/boil-picture.js';
 import { makePlume, setPlume, Burner } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
@@ -18,7 +19,8 @@ const orders = [`size ${W} ${H}`]; let files = 0;
 const put = (a, ext = 'bin') => { const f = path.join(dir, `${files++}.${ext}`); fs.writeFileSync(f, typeof a === 'string' ? a : new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); return f; };
 // pictures: the smoke's own out of art/smoke.webp (through python: Node reads no webp), the game's noise, clear air
 const raw = path.join(dir, 'smoke.raw'), un = spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/smoke.webp'), raw], { encoding: 'utf8' }); if (un.status) console.log(un.stderr);
-const noise = makeNoise2D(); orders.push(`tex smoke 1024 1024 ${raw}`, `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
+const raw2 = path.join(dir, 'boil.raw'); spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 512; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/boil.webp'), raw2]); fs.writeFileSync(raw2, heal(new Uint8Array(fs.readFileSync(raw2)), 512));
+const noise = makeNoise2D(); orders.push(`tex boil 512 512 ${raw2}`, `tex smoke 1024 1024 ${raw}`, `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
 const texNames = new Map();
 const vtop = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec2 uv;\n', ftop = '#version 300 es\n#define varying in\n#define texture2D texture\nprecision highp float; precision highp int;\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
 const nums = v => v.isVector3 ? [v.x, v.y, v.z] : v.isVector2 ? [v.x, v.y] : v.isVector4 ? [v.x, v.y, v.z, v.w] : typeof v === 'number' ? [v] : null;
@@ -27,24 +29,26 @@ function draw(mesh, cam, blend) {
   const g = mesh.geometry, m = mesh.material, inst = g.isInstancedBufferGeometry ? g.instanceCount : mesh.isInstancedMesh ? mesh.count : 1; if (!mesh.visible || !inst) return;
   const defs = Object.entries(m.defines ?? {}).map(([k, v]) => `#define ${k} ${v}\n`).join('') + (mesh.isInstancedMesh ? '#define USE_INSTANCING\nin mat4 instanceMatrix;\n' : '');
   orders.push(`prog ${shade(vtop + defs + m.vertexShader)} ${shade(ftop + (m.defines?.MANY != null ? '#define MANY\n' : '') + m.fragmentShader)}`);
-  for (const [k, a] of Object.entries(g.attributes)) orders.push(`attr ${k} ${a.itemSize} ${a.isInstancedBufferAttribute ? 1 : 0} ${put(Float32Array.from(a.array))}`);
+  for (const [k, a] of Object.entries(g.attributes)) if (a.isInterleavedBufferAttribute) { const I = a.data, n = I.count, o = new Float32Array(n * a.itemSize); for (let i = 0; i < n; i++) for (let j = 0; j < a.itemSize; j++) o[i * a.itemSize + j] = I.array[i * I.stride + a.offset + j]; orders.push(`attr ${k} ${a.itemSize} ${I.isInstancedInterleavedBuffer ? 1 : 0} ${put(o)}`); } else orders.push(`attr ${k} ${a.itemSize} ${a.isInstancedBufferAttribute ? 1 : 0} ${put(Float32Array.from(a.array))}`);
   if (mesh.isInstancedMesh) orders.push(`attr instanceMatrix 16 1 ${put(Float32Array.from(mesh.instanceMatrix.array))}`);
   mesh.updateMatrixWorld(); const M = (k, x) => orders.push(`m ${k} ${x.elements.join(' ')}`);
   M('modelMatrix', mesh.matrixWorld); M('viewMatrix', cam.matrixWorldInverse); M('projectionMatrix', cam.projectionMatrix); M('modelViewMatrix', new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse, mesh.matrixWorld)); orders.push(`f cameraPosition 3 ${cam.position.toArray().join(' ')}`);
   for (const [k, u] of Object.entries(m.uniforms)) {
     if (Array.isArray(u.value)) { u.value.forEach((v, i) => { const q = nums(v); orders.push(`f ${k}[${i}] ${q.length} ${q.join(' ')}`); }); continue; }
     const v = u.value, q = v == null ? null : nums(v);
-    if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
+    if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uBoil') orders.push('t uBoil boil'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
     else if (k === 'uNoise') { if (v === noise || !v?.image) orders.push('t uNoise noise'); else { if (!texNames.has(v)) { texNames.set(v, 'x' + texNames.size); orders.splice(1, 0, `tex ${texNames.get(v)} ${v.image.width} ${v.image.height} ${put(v.image.data)}`); } orders.push(`t uNoise ${texNames.get(v)}`); } } else if (k === 'uProbe') orders.push('t uProbe clear');
   }
   const idx = g.index, r = g.drawRange, n = Math.min(r.count, idx.count); orders.push(`index ${put(Uint32Array.from(idx.array))}`, `draw 0 ${n} ${inst} ${blend}`);
 }
 // the hours: sun (where, how strong), the sky's light on things, the sky overhead and at the horizon, the sea, how the picture is exposed
 const HOURS = {
-  noon: { sun: [0.45, 0.72, 0.35], e: [19, 18, 16], a: [0.10, 0.14, 0.21], top: [0.10, 0.22, 0.50], low: [0.55, 0.68, 0.82], sea: [0.03, 0.07, 0.11], exp: 0.95 },
-  back: { sun: [-0.3, 0.42, -0.85], e: [19, 18, 16], a: [0.10, 0.14, 0.21], top: [0.10, 0.22, 0.50], low: [0.75, 0.82, 0.88], sea: [0.04, 0.08, 0.12], exp: 0.95 },
-  dusk: { sun: [-0.75, 0.09, -0.5], e: [9, 4.2, 1.5], a: [0.045, 0.05, 0.075], top: [0.05, 0.08, 0.17], low: [0.62, 0.36, 0.20], sea: [0.02, 0.025, 0.04], exp: 1.5 },
-  night: { sun: [0.4, 0.5, -0.5], e: [0.10, 0.13, 0.18], a: [0.002, 0.003, 0.006], top: [0.002, 0.004, 0.010], low: [0.008, 0.012, 0.022], sea: [0.001, 0.002, 0.003], exp: 3.2 },
+  // (round 18: the game's own numbers, out of src/atmosphere.js; the exposure so that the sky at the horizon comes out as in its pictures)
+  noon: { sun: [0.69, 0.64, 0.32], e: [14.8, 13.2, 11.1], a: [0.163, 0.238, 0.437], top: [0.06, 0.14, 0.36], low: [0.9, 1.27, 1.44], sea: [0.04, 0.09, 0.15], exp: 0.57 },
+  back: { sun: [-0.3, 0.42, -0.85], e: [14.8, 13.2, 11.1], a: [0.163, 0.238, 0.437], top: [0.06, 0.14, 0.36], low: [1.2, 1.4, 1.5], sea: [0.05, 0.10, 0.16], exp: 0.57 },
+  dusk: { sun: [-0.75, 0.09, -0.5], e: [7.74, 3.71, 1.11], a: [0.058, 0.085, 0.175], top: [0.036, 0.058, 0.13], low: [0.95, 0.60, 0.40], sea: [0.03, 0.035, 0.06], exp: 0.9 },
+  storm: { sun: [0.277, 0.588, 0.76], e: [0.44, 0.42, 0.41], a: [0.127, 0.148, 0.19], top: [0.10, 0.12, 0.155], low: [0.66, 0.74, 0.83], sea: [0.03, 0.045, 0.06], exp: 0.7 },
+  night: { sun: [0.66, 0.31, -0.68], e: [1.08, 0.96, 0.75], a: [0.0154, 0.033, 0.086], top: [0.010, 0.023, 0.064], low: [0.10, 0.17, 0.25], sea: [0.008, 0.016, 0.03], exp: +(process.env.LAB_NIGHT ?? 0.42) },
 };
 const BACK = { v: '#version 300 es\nin vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', f: '#version 300 es\nprecision highp float; in vec2 vP; out vec4 o; uniform vec3 R, U, F, S, uTop, uLow, uSea, E; uniform vec2 T; void main() { vec3 d = normalize(F + R * vP.x * T.x + U * vP.y * T.y); vec3 c = mix(uLow, uTop, pow(clamp(d.y, 0.0, 1.0), 0.45)) + E * 0.006 * pow(max(dot(d, S), 0.0), 12.0); if (d.y < 0.0) c = mix(uLow * 0.8, uSea, smoothstep(0.0, 0.12, -d.y)); o = vec4(c, 1.0); }' };
 const names = [], v3 = (...a) => new THREE.Vector3(...a);
@@ -56,27 +60,37 @@ function picture(name, hour, cam, meshes) {
 }
 const lit = (far, hour) => { const K = HOURS[hour], s = (u, x, y, z) => (far[u] ??= { value: v3() }).value.set(x, y, z); s('uSmoke', ...K.a.map((a, i) => a * 3.2 + K.e[i] * 0.085)); s('uSmokeSun', ...K.e.map(x => x * 0.105)); s('uSmokeSky', ...K.a.map(x => x * 3.2)); s('uHaze', ...K.low); far.uFireK = { value: 0.48 + 0.52 * Math.min(1, (0.3 * K.e[0] + 0.6 * K.e[1] + 0.1 * K.e[2]) / 13) }; far.uHazeB = { value: 1.2e-5 }; far.uVeilRes = { value: new THREE.Vector2(W, H) }; far.uCloudTex = { value: null }; far.uCloudDist = { value: null }; return far; };
 // One fight, watched from `eye` toward what `begin` gives back (a place, or a function that says where it is now); `at`: the seconds at which it is drawn.
-export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3 }) {
-  seed(dice); const F = setup('normal', [0, y, 0]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
-  for (const m of [c.sprites, c.ribbons, c.trails, c.scars]) { m.mesh.material.uniforms = { ...m.mesh.material.uniforms, ...far, uNoise: { value: noise } }; }
-  c.lights = hour !== 'noon'; const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 60000), p = v3(); let where = null, k = 0;
+// (z: where the player begins. The world is a ring, and at 0 it has gone round by the third frame: a blast by the camera is six kilometres and more from him, and small)
+export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low = 8, aside = 0, fov = 52, begin, each, dice = 3, z = 0 }) {
+  seed(dice); const F = setup('normal', [0, y, z]), c = F.combat, far = lit({}, hour); c.world.shared.uSunDir.value.set(...HOURS[hour].sun).normalize();
+  for (const m of [c.sprites, c.ribbons, c.trails, c.scars, c.scars.bodies]) { m.mesh.material.uniforms = { ...m.mesh.material.uniforms, ...far, uNoise: { value: noise } }; }
+  c.lights = hour !== 'noon'; c.scars.day = far.uFireK; const cam = new THREE.PerspectiveCamera(fov, W / H, 1, 60000), p = v3(); let where = null, k = 0;
   for (let i = 0; k < at.length && i < 60 * 120; i++) {
     if (i === 2) where = begin(F, c, F.flight); each?.(F, c, i); c.player.invuln = 9; step(F);
     if (i < 2 || i < at[k] * 60) continue;
     p.copy(typeof where === 'function' ? where() : where); cam.position.set(p.x + aside, Math.max(6, p.y - low), p.z + back); cam.lookAt(p.x, p.y, p.z); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     // (laid out from a place one frame before as well: trails out of the picture rest)
     for (let j = 0; j < 12; j++) { if (process.env.LAB_DARK) c.jet.moment = null; else (c.jet.moment ??= new Moment()).gather(c, cam.position); c.prepare(cam); }
-    picture(`${name} ${at[k]}s`, hour, cam, [[c.scars.mesh, 1], [c.ribbons.mesh, 1], [c.trails.mesh, 1], [c.sprites.mesh, 2], [c.tracers.mesh, 3]]); k++;
+    picture(`${name} ${at[k]}s`, hour, cam, [[c.scars.mesh, 1], [c.scars.bodies.mesh, 2], [c.ribbons.mesh, 1], [c.trails.mesh, 1], [c.sprites.mesh, 2], [c.tracers.mesh, 3]]); k++;
   }
 }
 const S = {
-  burst: () => fight('burst', { at: [0.1, 0.3, 0.7, 1.5, 3, 6], begin: (F, c, f) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
-  back: () => fight('against the sun', { hour: 'back', at: [0.3, 1.5, 3.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
-  dusk: () => fight('dusk', { hour: 'dusk', at: [0.2, 0.7, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
-  night: () => fight('night', { hour: 'night', at: [0.2, 0.8, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  burst: () => fight('burst', { z: 4000, at: [0.05, 0.12, 0.3, 0.7, 1.5, 3, 6], begin: (F, c, f) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  back: () => fight('against the sun', { z: 4000, hour: 'back', at: [0.3, 1.5, 3.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  dusk: () => fight('dusk', { z: 4000, hour: 'dusk', at: [0.2, 0.7, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  night: () => fight('night', { z: 4000, hour: 'night', at: [0.2, 0.8, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
   // light on smoke: a second blast beside the smoke of a first; a burning depot under an old column; a missile's own trail
   lit: () => { for (const hour of ['dusk', 'night', 'noon']) fight('two', { hour, at: [3.12, 3.35, 3.9], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.2); return p; }, each: (F, c, i) => { if (i === 185) c.explode(v3(62, 1520, -400), 1.2); } }); },
   column: () => { for (const [hour, back, at] of [['noon', 1500, [20, 60, 119]], ['dusk', 1500, [60]], ['night', 900, [60]], ['noon', 9000, [90]]]) fight('column ' + back, { hour, at, y: 400, back, low: back > 5000 ? -300 : -120, fov: back > 5000 ? 20 : 52, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); c.scars.columns.add(v3(0, 4, -500), 1, 90);  return v3(120, 280, -500); }, each: (F, c, i) => { const s = c.scars.items[0]; if (s.on) { s.life = 300; s.size = 60; } } }); },
+  // the same close by, over it and from under it, and the depot as the game has it
+  body: () => { for (const [n, hour, back, low, aside, up, at] of [['close', 'noon', 420, -60, 0, 170, 60], ['far side', 'back', 420, -60, 0, 170, 60], ['above', 'noon', 300, -900, 0, 100, 60], ['end-on', 'noon', 900, -1200, 1100, 300, 60], ['foot', 'dusk', 230, -30, 60, 60, 60], ['foot', 'night', 230, -30, 60, 60, 60], ['moon', 'night', 900, 40, 0, 300, 60]])
+    fight('body, ' + n, { hour, at: [at], y: 1600, back, low, aside, begin: (F, c) => { c.scars.columns.add(v3(0, 4, -500), 1, 90); return v3(20, up, -500); }, each: (F, c, i) => { const D = c.scars; if (!D.told) { D.told = 1; const g = D.glow.bind(D); D.glow = (S, cam, now) => { g(S, cam, now); D.fire(S, 0, 4, -500, 2.1, 21, 1, now + 40, 0.37, 1.1, cam, now, null, 0, 7); }; } } }); },
+  near: () => { for (const [hour, back, low, up] of [['noon', 130, -6, 40], ['dusk', 130, -6, 40], ['night', 130, -6, 40], ['noon', 60, 0, 90]]) fight('near', { hour, at: [40], y: 1600, back, low, begin: (F, c) => { c.scars.columns.add(v3(0, 4, -500), 1, 90); return v3(20, up, -500); }, each: (F, c, i) => { const D = c.scars; if (!D.told) { D.told = 1; const g = D.glow.bind(D); D.glow = (S, cam, now) => { g(S, cam, now); D.fire(S, 0, 4, -500, 2.1, 21, 1, now + 40, 0.37, 1.1, cam, now, null, 0, 7); }; } if (i === 2360) c.groundBlast(v3(30, 5, -480), 1.3, false); } }); },
+  storm: () => { fight('storm, column', { hour: 'storm', at: [60], y: 1600, back: 700, low: -60, begin: (F, c) => { c.scars.columns.add(v3(0, 4, -500), 1, 90); return v3(60, 230, -500); } }); fight('storm, blast', { hour: 'storm', z: 4000, at: [0.5, 1.5], back: 260, begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }); },
+  many: () => { for (let i = 0; i < 12; i++) fight('many', { at: [47 + i * 3], y: 1600, back: 1300, low: [-60, 200, -500][i % 3], fov: 40, begin: (F, c) => { c.scars.columns.add(v3(i * 137, 4, -500 - i * 71), 1, 200); return v3(i * 137 + 150, 330, -500 - i * 71); } }); },
+  clods: () => { for (const hour of ['night', 'noon']) fight('thrown up', { hour, z: 4000, at: [0.4, 1.1, 2.2], y: 400, back: 130, low: -10, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.3, false); return v3(0, 32, -500); } }); },
+  shadow: () => { for (const [back, low] of [[1500, -400], [700, -250]]) fight('shadow', { at: [60], y: 1600, back, low, begin: (F, c) => { c.scars.add(v3(0, 0, -500), 0, 60, 1, 100); return v3(-100, 100, -500); } }); },
+  great: () => { for (const [hour, at] of [['noon', [0.1, 0.4, 0.9, 1.6, 2.6, 4.5]], ['night', [0.9, 2]]]) fight('great', { hour, z: 4000, at, y: 400, back: 480, low: -20, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 2.1, false); return v3(0, 95, -500); } }); },
   // a burst of the gun walking away over water, earth, stone and along a steel side
   rounds: () => { for (const [n, high, hit] of [['water', 2, (c, p) => waterRound(c, p.x, p.z, 1)], ['earth', 2, (c, p) => groundRound(c, p, 1)], ['stone', 300, (c, p) => groundRound(c, p, 1)], ['steel', 12, (c, p) => steelRound(c, p, 1)]]) for (const hour of n === 'water' || n === 'steel' ? ['noon', 'dusk'] : ['noon'])
     fight('rounds, ' + n, { hour, at: [1.0], y: high + 90, back: 95, low: -28, begin: (F, c) => v3(0, high + 8, -500), each: (F, c, i) => { if (i > 2 && i % 3 === 0 && i < 62) { const P = c.player.pos, was = P.clone(); P.set(0, high + 90, -350); hit(c, v3(Math.sin(i) * 3, high, -440 - i * 2.2)); P.copy(was); } } }); },
@@ -86,8 +100,8 @@ const S = {
   slick: () => { for (const hour of ['noon', 'dusk']) fight('slick', { hour, at: [1.5, 4, 10], y: 400, back: 95, low: -60, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0, 34, 1); return v3(0, 4, -500); } }); },
   burnt: () => fight('burnt ground', { at: [3, 100], y: 400, back: 60, low: -55, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 0.7, 130); c.scars.add(v3(45, 4, -500), 0.5, 9, 0, 130); return v3(12, 4, -500); } }),
   launch: () => { for (const hour of ['night', 'dusk']) fight('launch', { hour, at: [0.5, 1.0], back: 120, low: 10, begin: (F, c) => { c.ground = null; c._launch(v3(-160, 1500, -400), v3(1, 0.1, -0.3).normalize(), 330, null, true); return v3(60, 1530, -440); } }); },
-  sea: () => fight('into the sea', { at: [0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
-  land: () => fight('burning ground', { at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
+  sea: () => fight('into the sea', { z: 4000, at: [0.15, 0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
+  land: () => fight('burning ground', { z: 4000, at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
   fires: () => { for (const hour of ['dusk', 'night', 'noon']) fight('fire', { hour, at: [6], y: 400, back: 90, low: -14, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); return v3(0, 22, -500); } }); },
   trail: () => { for (const [n, h, t] of [['trail', 'noon', [0.8, 2.5, 5, 8]], ['trail against the sun', 'back', [3]], ['trail at dusk', 'dusk', [2.5]]]) fight(n, { hour: h, at: t, back: 260, low: 40, begin: (F, c) => { c.ground = null; c._launch(v3(-700, 1500, -400), v3(1, 0.1, 0).normalize(), 330, null, true); return v3(0, 1530, -400); } }); },
   chase: () => fight('own missile', { at: [0.5, 1.2, 2.5], back: 14, low: -3, begin: (F, c, f) => { const p = f.pos, d = f.forward.clone(); c._launch(p.clone().addScaledVector(f.right, 3), d, 320, null, true); return () => f.pos.clone(); } }),

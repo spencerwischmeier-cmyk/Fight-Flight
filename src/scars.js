@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
 import { Columns } from './columns.js';
+import { Bodies, BODIES } from './smoke-body.js';
 
 export const MANY = 10;
 const LIGHT = 1700;          // (how strong the light of a fire of size 1 is, in the sun's own units a metre from it)
@@ -13,13 +14,14 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), fract = x => x - Math.fl
 const _a = new THREE.Vector3();
 
 class Scar {
-  constructor() { this.on = false; this.land = false; this.pos = new THREE.Vector3(); this.nx = 0; this.nz = 0; this.size = 10; this.born = 0; this.life = 60; this.fire = 0; this.seed = 0; }
+  constructor() { this.on = false; this.ring = 0; this.land = false; this.pos = new THREE.Vector3(); this.nx = 0; this.nz = 0; this.size = 10; this.born = 0; this.life = 60; this.fire = 0; this.seed = 0; }
 }
 export class Scars {
   constructor(C, far, noise) {
-    this.C = C; this.columns = new Columns(C); this.items = Array.from({ length: MANY }, () => new Scar());
-    const g = new THREE.InstancedBufferGeometry(), attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
+    this.C = C; this.columns = new Columns(C); this.bodies = new Bodies({ ...far, uSunDir: C.world?.shared?.uSunDir }, noise); this.items = Array.from({ length: MANY }, () => new Scar());
+    const g = new THREE.InstancedBufferGeometry(), attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array((MANY + BODIES) * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.sun = C.world?.shared?.uSunDir ?? { value: new THREE.Vector3(0.4, 0.8, 0.4) }; this.day = far.uFireK ?? { value: 1 };
     this.aAt = attr(4, 'aAt'); this.aHow = attr(4, 'aHow'); this.aUp = attr(2, 'aUp'); g.instanceCount = 0;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...far, uNoise: { value: noise } },
@@ -28,17 +30,26 @@ export class Scars {
         void main() {
           vec3 p = vec3(position.x, 0.0, position.z) * aAt.w;
           p.y = -(aUp.x * p.x + aUp.y * p.z) / sqrt(max(0.2, 1.0 - dot(aUp, aUp)));          // (laid along the slope)
+          if (aHow.x > 4.5) { float v = position.z * 0.5 + 0.5; vec2 l = aUp / max(length(aUp), 1.0); p = vec3(l.y, 0.0, -l.x) * (position.x * aAt.w * mix(0.22, 1.0, v)) + vec3(aUp.x, 0.0, aUp.y) * position.z; }          // (the shadow of a column: a wedge from its foot, half its length and which way in aUp)
           vUv = position.xz; vHow = aHow; vec4 mv = viewMatrix * vec4(aAt.xyz + p, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land, up to 2 the more it burns (0 to -1 at sea: how much oil), age (s), how much is left (1 to 0), seed
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land, up to 2 the more it burns (0 to -1 at sea: how much oil; 3, 4: a ring that runs out, on land or sea; 5: the shadow of a column, how dark, how far its smoke has drifted, seed), age (s), how much is left (1 to 0), seed
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
+          if (vHow.x > 4.5) {          // the shadow a column of smoke throws on the sea
+            float v = vUv.y * 0.5 + 0.5, k = texture2D(uNoise, vec2(vUv.x * 0.21 * mix(0.22, 1.0, v), v * 0.9) + vHow.w - vHow.z).r * 2.2 - 0.6;
+            gl_FragColor = vec4(0.0, 0.0, 0.0, vHow.y * (1.0 - smoothstep(0.30, 0.95, abs(vUv.x) + (k - 0.5) * 0.45)) * pow(1.0 - v, 0.6) * smoothstep(0.0, 0.05, v) * exp(-vDist * 0.00012) * (1.0 - cloudInFront(vDist))); return;
+          }
           if (r > 1.0) discard;
           float age = vHow.y, left = vHow.z, n = texture2D(uNoise, vUv * 0.31 + vHow.w).r, m = texture2D(uNoise, vUv * 1.1 - vHow.w * 1.7).g;
           vec3 col; float a;
-          if (vHow.x > 0.5) {
+          if (vHow.x > 2.5) {
+            // the blow of a great blast running out over the water, or the ground: a thin bright lip of spray (or dust), and what it has ruffled behind it, gone in a second
+            float sea = step(3.5, vHow.x), front = 1.0 - pow(1.0 - min(age / 0.62, 1.0), 1.7), q = (r + (n - 0.5) * 0.05 + (m - 0.5) * 0.03) / (0.12 + 0.86 * front), lip = exp(-pow((q - 0.95) / (0.026 + 0.022 * front), 2.0)) * smoothstep(0.30, 0.62, n * 0.6 + m * 0.5), back = smoothstep(0.35, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
+            a = (lip * 0.70 + back * (0.04 + 0.40 * m * m)) * (1.0 - front * 0.88) * smoothstep(0.0, 0.35, left) * mix(0.55, 0.85, sea) * (1.0 - smoothstep(0.94, 1.0, r)); col = uSmoke * mix(vec3(0.34, 0.29, 0.23), vec3(0.80), sea);
+          } else if (vHow.x > 0.5) {
             // burnt black in the middle and grey with ash, soot thrown out further one way than another, earth in clods over it; embers in the cracks while it burns.
             // (Nothing in it a circle: a black pit in a pale rim with rays was the drawing of a crater)
             float torn = clamp(n * 2.6 - 0.8, 0.0, 1.0), fine = clamp((texture2D(uNoise, vUv * 2.7 + vHow.w).g * 0.6 + m * 0.4) * 2.6 - 0.8, 0.0, 1.0), turn = atan(vUv.y, vUv.x), reach = 0.62 + 0.30 * sin(turn * 2.0 + vHow.w * 9.0 + torn * 3.0) * sin(turn * 3.0 - vHow.w * 4.0);
@@ -71,11 +82,19 @@ export class Scars {
     const C = this.C, now = C.now, G = C.ground; let s = null, least = 1e9;
     for (const x of this.items) { const left = x.on ? x.life - (now - x.born) + x.fire * 20 : -1; if (left < least) { least = left; s = x; } }
     if (fire <= 0 && least > 25) return null;          // (a ring of foam does not put a fire out)
-    s.on = true; s.land = land > 0; s.pos.set(pos.x, Math.max(0, land) + (land > 0 ? 0.7 : 1), pos.z); s.size = size; s.fire = fire; s.life = life; s.born = now; s.seed = Math.random();
+    s.on = true; s.ring = 0; s.land = land > 0; s.pos.set(pos.x, Math.max(0, land) + (land > 0 ? 0.7 : 1), pos.z); s.size = size; s.fire = fire; s.life = life; s.born = now; s.seed = Math.random();
     s.nx = s.nz = 0;
     if (fire >= 0.8 && (s.land ? size > 11 : size > 45)) this.columns.add(s.pos, s.land ? 0.42 : 0.7, s.land ? 130 : life);          // (and its smoke, for minutes: src/columns.js)
     if (s.land && G) { const r = 6, dx = (G(pos.x + r, pos.z) - G(pos.x - r, pos.z)) / (2 * r), dz = (G(pos.x, pos.z + r) - G(pos.x, pos.z - r)) / (2 * r), l = Math.hypot(dx, 1, dz); s.nx = clamp(-dx / l, -0.6, 0.6); s.nz = clamp(-dz / l, -0.6, 0.6); }
     return s;
+  }
+  // The ring that runs out from a great blast close over the water or the ground. It takes a free place or none.
+  ring(pos, land, size) {
+    if (!this.items.some(x => !x.on)) return;
+    if (land > 0) size *= 0.6;
+    const s = this.add(pos, land, size, 0, 0.9), G = this.C.ground; if (!s) return; s.ring = land > 0 ? 3 : 4;
+    // (it is a flat patch: where the ground is not as flat as that, or the coast is near, there is none)
+    if (G) for (let i = 0; i < 6; i++) { const a = i * 1.047, x = Math.cos(a) * size * 0.75, z = Math.sin(a) * size * 0.75, y = Math.max(0, G(pos.x + x, pos.z + z)), up = Math.sqrt(Math.max(0.2, 1 - s.nx * s.nx - s.nz * s.nz)); if (Math.abs(y - Math.max(0, land) + (s.nx * x + s.nz * z) / up) > 5) { s.on = false; return; } }
   }
   draw(now, warm) {
     let n = 0; const A = this.aAt, H = this.aHow, U = this.aUp;
@@ -85,13 +104,21 @@ export class Scars {
       const age = now - s.born;
       if (age > s.life || age < -1) { s.on = false; continue; }
       A[n * 4] = s.pos.x; A[n * 4 + 1] = s.pos.y; A[n * 4 + 2] = s.pos.z; A[n * 4 + 3] = s.size;
-      H[n * 4] = s.land ? 1 + s.fire : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
+      H[n * 4] = s.ring ? s.ring : s.land ? 1 + s.fire : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
     }
-    const g = this.mesh.geometry; g.instanceCount = n; this.mesh.visible = n > 0 || warm;
+    // (by day a column over the sea throws its shadow on it: from the foot to where the shadow of its upper part falls. As they stood a frame ago; on land the ground is too rough for a flat patch)
+    const D = this.sun.value, B = this.bodies, dark = 0.6 * clamp((this.day.value - 0.7) * 5, 0, 1) * clamp((D.y - 0.2) * 5, 0, 1);
+    if (dark > 0.02) for (let i = 0; i < B.count; i++) {
+      const v = B.rows[i].v; if (v[7] < 100 || v[4] > v[5] || (v[16] > 2 && (v[16] > 60 || (this.C.ground?.(v[0], v[2]) ?? 0) > 0))) continue;          // (a ship's fire burns on its deck: over the sea all the same)
+      const u = Math.min(0.85, v[4] / v[6]), t = u * v[6], b = t * (0.55 + 1.05 * u), h = v[7] * (1 - Math.pow(1 - u, 1.55)), lx = (v[12] * b - D.x / D.y * h) / 2, lz = (v[13] * b - D.z / D.y * h) / 2;
+      A[n * 4] = v[0] + lx; A[n * 4 + 1] = 1; A[n * 4 + 2] = v[2] + lz; A[n * 4 + 3] = (v[8] + v[9] * Math.pow(u, 0.72)) * 1.15;
+      H[n * 4] = 5; H[n * 4 + 1] = dark * v[14]; H[n * 4 + 2] = fract(now * 0.004); H[n * 4 + 3] = v[3]; U[n * 2] = lx; U[n * 2 + 1] = lz; n++;
+    }
+    this.warm = warm; const g = this.mesh.geometry; g.instanceCount = n; this.mesh.visible = n > 0 || warm;
     if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;
   }
   glow(S, cam, now) {
-    this.columns.draw(S, now);          // (first: they stand behind everything)
+    this.bodies.begin(); this.columns.draw(S, now, this.bodies);          // (combat.prepare sends them off, `bodies.finish`, when all that burns has been asked)
     for (let i = 0; i < MANY; i++) {
       const s = this.items[i];
       if (!s.on || s.fire <= 0) continue;
@@ -109,29 +136,19 @@ export class Scars {
     if (d > 14000 && d < 32000 && hot > 0 && only !== 1) S.add(_a.set(x, y + 6 * k, z), d * 0.0015, 7 * hot, 2.6 * hot, 0.4 * hot, 0, 0, 0);          // (further off a spark on the horizon, by night the only thing to see there)
     if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
     S.floor = Math.max(0, y - 0.7);          // (nothing of it hangs below what it stands on)
-    const near = d < 3500, flames = only === 1 ? 0 : near ? tongues : 1, puffs = only === 2 ? 0 : near ? 6 : d < 8000 ? 4 : 3, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
+    const near = d < 3500, flames = only === 1 ? 0 : near ? tongues : 1, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
     for (let j = 0; j < flames; j++) {
       const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = (r + 2 * k) * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot, big = tongues > 3 ? 1.35 + 0.5 * fract(j * 0.618) : 1;
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
       S.add(_a, Math.max((3.4 + 2.6 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 11 * h, 4.3 * h, 0.7 * h, 0.35 * h, Math.floor(seed * 3 + j + beat) + 0.1, 1, 0.12); S.streak(wx * 0.2 * k, (1.0 + 2.6 * u) * k * big, wz * 0.2 * k);          // (a tongue, not a ball)
     }
-    // (and what they stand in: a low, rolling body of fire, which goes over into the smoke. The tongues alone were a row of candles)
-    for (let j = 0; j < (flames && near ? 2 : 0); j++) {
-      const u = fract(now * 0.55 + j * 0.5 + seed), h = Math.min(1, u * 5) * (1 - u) * hot;
-      _a.set(x + (j - 0.5) * r * 0.7 + wx * u * 0.5, y + (1.5 + u * 8) * k, z + (0.5 - j) * r * 0.4 + wz * u * 0.5);
-      S.add(_a, (3.5 + 5.5 * u) * k, 10 * h, 4 * h, 0.65 * h, Math.min(1, u * 5) * (1 - u * u) * 0.95, Math.floor(now * 0.55 + j * 0.5 + seed) * 3 + j + 0.4 * u, 2, 0.08);
+    // (after dark: sparks that go up with the smoke, winding, and are gone)
+    if (flames && d < 1800 && this.day.value < 0.9) for (let j = 0; j < (tongues > 3 ? 12 : 7); j++) {
+      const beat = now * (0.20 + 0.05 * fract(j * 0.37)) + j * 0.618 + seed, u = fract(beat), a = j * 2.4 + Math.floor(beat) * 1.7 + u * 3, o = (r * 0.5 + 9 * u * k) * (0.4 + 0.6 * fract(j * 0.73)), t = u * 4.5, up = 26 * k, h = hot * (1 - u) * (0.6 + 0.4 * Math.sin(now * 19 + j * 5));
+      _a.set(x + wx * t + Math.cos(a) * o, y + (6 + 72 * u) * k, z + wz * t + Math.sin(a) * o); S.add(_a, Math.max(0.16 * k, d * 0.0011), 16 * h, 5.5 * h, 0.8 * h, 0, 0, 0); S.streak((wx - Math.sin(a) * 4) * 0.03, up * 0.03, (wz + Math.cos(a) * 4) * 0.03);
     }
-    const every = 9;          // (seconds a puff takes from the fire to nothing)
-    for (let j = 0; j < puffs; j++) {
-      const u = fract(age / every + j / puffs), t = u * every;
-      if (t > age) continue;          // (the column has not got that high yet)
-      const w = 7 * j + seed * 9;
-      _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 4 * k + u * (0.45 + 0.55 * u) * 175 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
-      const thin = d < 500 ? clamp((Math.hypot(_a.x - cam.x, _a.y - cam.y, _a.z - cam.z) / ((7 + 26 * u) * k) - 0.75) * 1.05, 0, 1) : 1; if (thin <= 0.02) continue;          // (as the fight's own puffs: combat.js, _drawParts)
-      const low = Math.max(0, 1 - u * 4.5) * hot, lit = 5 * low * low;          // (the foot of the column is lit by what burns under it)
-      S.add(_a, (8 + 30 * u) * k * (near ? 1 : 1.3), lit, lit * 0.36, lit * 0.06, 0.97 * Math.min(1, u * 12) * Math.pow(1 - u, 0.75) * Math.min(1, hot * 1.6) * thin, Math.floor(seed * 5 + j * 1.7 + Math.floor(age / every + j / puffs) * 3) + 0.5 * fract(seed * 7 + j * 0.37) + 0.3 * u, 2, 0.085 + 0.14 * u);          // (the same lump all the way up, slowly turning over)
-      const l = 0.40 / puffs; S.streak(wx * every * l, (0.45 + 1.1 * u) * 175 * tall * k * l, wz * every * l);          // (drawn out along the column, so that one runs into the next: round ones showed as a string of balls)
-    }
+    // (its smoke: one body, src/smoke-body.js; none of its own where a column stands for minutes already)
+    if (only !== 2 && !(tall > 1.05 && this.columns.at(x, z))) this.bodies.add(S, x, y + 2 * k, z, fract(seed * 1.7), age, 1e6, 9, 175 * tall * k, 6.5 * k, 38 * k, 0.066, 0.8 * hot, k, Math.min(1, hot * 1.6), wx, wz, y - 0.7);
     S.floor = 0;
   }
 }

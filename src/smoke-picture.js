@@ -8,6 +8,7 @@
 // Until it has come (and if it never does) the same places hold plain round balls.
 import * as THREE from 'three';
 import { inSlices } from './picture-slices.js';
+import { heal } from './boil-picture.js';
 
 const N = 1024, FILE = 'art/smoke.webp';
 export const SMOKE = { value: null };          // (one uniform for every shader that uses it: when the picture lands they all have it)
@@ -31,7 +32,7 @@ export function unpackSmoke(grey, stride = 1) {
   for (let p = 0; p < 4; p++) { let a = ((p >> 1) * N * w + (p & 1) * N) * stride, o = p; for (let y = 0; y < N; y++, a += N * stride) for (let x = 0; x < N; x++, a += stride, o += 4) out[o] = grey[a]; }
   return out;
 }
-export function putSmoke(rgba) { const old = SMOKE.value; SMOKE.value = picture(rgba, N); old?.dispose(); }
+export function putSmoke(rgba) { heal(rgba, N, 768); const old = SMOKE.value; SMOKE.value = picture(rgba, N); old?.dispose(); }
 let asked = false;
 export function wantSmoke() {
   SMOKE.value ??= balls();
