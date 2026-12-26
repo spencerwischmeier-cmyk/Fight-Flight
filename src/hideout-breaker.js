@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { game } from './game.js';
 import { SHIPS, SHIP_SCALE } from './weapon-data.js';
-import { part, finish, MAX_SHIPS } from './ships.js';
+import { part, finish, MAX_SHIPS, hurtRoom } from './ships.js';
+import { madeOf } from './foe-worn.js';
 
 export const BREAKER = SHIPS.breaker = {
   ...SHIPS.escort, id: 'breaker', name: 'Icebreaker', many: 'icebreakers', tag: 'ICEBREAKER', armour: 420, score: 500, speed: 7, turn: 1.6 * Math.PI / 180, length: 122 * SHIP_SCALE, beam: 24 * SHIP_SCALE, deck: 11 * SHIP_SCALE,
@@ -43,7 +44,10 @@ export class Breakers {
     this.ship = F.mesh.breaker = one(MAX_SHIPS); this.floe = one(FLOES); this.list = Array.from({ length: FLOES }, () => ({ on: false, x: 0, z: 0, vx: 0, vz: 0, t: 0, size: 1, a: 0, s: 0 })); this.next = 0; this.any = false;
   }
   get meshes() { return [this.ship, this.floe]; }
-  build() { if (this.built) return; this.built = true; this.ship.geometry = buildBreaker(); this.floe.geometry = buildFloe(); }
+  build() { if (this.built) return; this.built = true; const floe = buildFloe();
+    // (her side, her deck, her windows; the floes are ice, which nothing wears: src/foe-worn.js)
+    this.ship.geometry = madeOf(buildBreaker(), null, f => (Math.abs(f.n[1]) < 0.7 && f.y0 < 3 && f.z1 - f.z0 + f.x1 - f.x0 > 5 ? 6 : f.n[1] > 0.9 && f.y1 < 15 && f.z1 - f.z0 > 5 ? 7 : f.c[0] < 0.09 && Math.abs(f.n[1]) < 0.6 && f.y1 - f.y0 < 1.8 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0));
+    this.floe.geometry = madeOf(floe, new Array(floe.attributes.position.count).fill(8)); this.floe.geometry.userData.nook = false; hurtRoom(this.ship); hurtRoom(this.floe); }
   // Is this the water of the cold north? (within 26 km of the mouth of the Long Sound: a convoy there has an icebreaker for its escort)
   cold(x, z) { const M = game.scenery?.north?.mouth; if (!M) return false; const W = 65536, w = d => d - Math.round(d / W) * W; return Math.hypot(w(x - M.x), w(z - M.z)) < 26000; }
   clear() { for (const f of this.list) f.on = false; this.any = false; this.floe.count = 0; this.floe.visible = this.ship.visible = false; }

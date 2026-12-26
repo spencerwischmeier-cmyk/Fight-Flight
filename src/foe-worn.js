@@ -4,7 +4,7 @@
 //
 // A corner carries `aNook`: how open to the sky it is (the dark in the corners between things), and what it is made of:
 //   0 painted steel   1 a camouflage net, with holes   2 earth thrown up (+0.45 at its outer edge, where it frays into the grass)
-//   3 concrete (+0.45 at its edge: dirt creeps in)   4 a row of windows   5 a stack of boxes, corrugated   6 a ship's side   7 a deck
+//   3 concrete (+0.45 at its edge: dirt creeps in)   4 a row of windows   5 a stack of boxes, corrugated   6 a ship's side   7 a deck   8 ice
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { crevices, PAINT_NORMAL } from './foe-paint.js';
@@ -36,6 +36,8 @@ export function wornMaterial(far, noise = null) {
             col = mix(col, vec3(0.42, 0.42, 0.40), 0.20 * smoothstep(0.5, 0.75, thin.b) * low);          // (salt)
             float s = max(seam(near0(on.x, 11.0), 0.07, px), seam(near0(y, 2.7), 0.06, px)); col *= 1.0 - 0.28 * s;
             swells = fine * 0.028 * cos(on.x * 2.6) * (0.4 + 0.6 * h) * (0.6 + 0.4 * cos(y * 2.3)); sheen = -0.22 * low - 0.1 * h;
+          } else if (kind > 7.5) {      // ice: as it is
+            col *= 0.94 + 0.12 * a.r;
           } else if (kind > 6.5) {      // a deck: trodden, stained, spotted with rust
             float path = 1.0 - smoothstep(0.8, 1.7, abs(abs(vBody.x) - 4.4) + (b.r - 0.5) * 1.6), rust = smoothstep(0.53, 0.66, a.g * 0.5 + b.g * 0.5);
             col *= 0.72 + 0.52 * a.r; col *= 1.0 - 0.22 * path; col = mix(col, vec3(0.13, 0.06, 0.032), 0.55 * rust); col *= 1.0 - 0.4 * smoothstep(0.55, 0.7, b.r) * smoothstep(0.45, 0.6, a.r); col *= 1.0 - 0.22 * max(seam(near0(on.y, 6.0), 0.08, px), seam(near0(on.x, 2.4), 0.05, px));

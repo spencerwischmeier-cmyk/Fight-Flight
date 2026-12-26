@@ -63,7 +63,7 @@ class Build {
   }
   // a camouflage net on poles: over(x, z) is how high what is under it stands; it hangs between the poles and is pegged out at its edge
   net(x, z, w, l, h, turn = 0, seed = 1) {
-    const c = Math.cos(turn), s = Math.sin(turn), nx = 8, nz = 8, T0 = 1.2, poles = [[-0.55, -0.5], [0.5, -0.6], [0.62, 0.45], [-0.45, 0.6], [0.02, 0.0]].map(([u, v], i) => [u + 0.1 * Math.sin(seed * 7 + i * 5), v + 0.1 * Math.cos(seed * 5 + i * 3), 0.84 + 0.2 * Math.abs(Math.sin(seed + i * 2.3))]);
+    const c = Math.cos(turn), s = Math.sin(turn), nx = 7, nz = 6, T0 = 1.2, poles = [[-0.55, -0.5], [0.5, -0.6], [0.62, 0.45], [-0.45, 0.6], [0.02, 0.0]].map(([u, v], i) => [u + 0.1 * Math.sin(seed * 7 + i * 5), v + 0.1 * Math.cos(seed * 5 + i * 3), 0.84 + 0.2 * Math.abs(Math.sin(seed + i * 2.3))]);
     const at = (i, j) => { const u = i / nx * 2 - 1, v = j / nz * 2 - 1, m = Math.max(Math.abs(u), Math.abs(v)); let up = 0; for (const p of poles) up = Math.max(up, p[2] - 0.62 * Math.hypot(u - p[0], v - p[1]) ** 0.75); const e = Math.max(0, 1 - m) ** 0.45, wob = 1 + 0.10 * Math.sin(i * 2.1 + j * 1.3 + seed), a = u * w / 2 * (m > 0.99 ? wob : 1), b = v * l / 2 * (m > 0.99 ? wob : 1);
       return [x + a * c + b * s, T0 + Math.max(0.02, h * Math.min(1, up) * e), z - a * s + b * c]; };
     this.kind = 1; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; this.face([p[0], p[1], p[2]], LEAF); this.face([p[0], p[2], p[3]], LEAF); }
@@ -72,15 +72,15 @@ class Build {
   }
   // earth pushed up into a wall, from angle a0 to a1 round (0, 0), as bulldozers leave it
   berm(r, a0, a1, h, wide = 3.4) {
-    const n = Math.ceil((a1 - a0) / 0.24), at = (i, k) => { const a = a0 + (a1 - a0) * i / n, end = Math.min(1, i / 1.6, (n - i) / 1.6), j = 1 + 0.14 * Math.sin(i * 2.7) + 0.08 * Math.sin(i * 5.1), q = r * (1 + 0.03 * Math.sin(i * 1.9)) + [-wide * 0.8, -wide * 0.16, wide * 0.2, wide * 1.3][k] * j, y = [0, h, h * 0.94, -1.2][k] * (k === 3 ? 1 : end * j); return [Math.sin(a) * q, 1.15 + y, Math.cos(a) * q]; };
+    const n = Math.ceil((a1 - a0) / 0.3), at = (i, k) => { const a = a0 + (a1 - a0) * i / n, end = Math.min(1, i / 1.6, (n - i) / 1.6), j = 1 + 0.14 * Math.sin(i * 2.7) + 0.08 * Math.sin(i * 5.1), q = r * (1 + 0.03 * Math.sin(i * 1.9)) + [-wide * 0.8, -wide * 0.16, wide * 0.2, wide * 1.3][k] * j, y = [0, h, h * 0.94, -1.2][k] * (k === 3 ? 1 : end * j); return [Math.sin(a) * q, 1.15 + y, Math.cos(a) * q]; };
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { this.kind = p => 2 + (p[1] < 0.6 ? 0.3 : 0.01); this.face([at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)], EARTH, 1); }
     this.kind = 0; return this;
   }
   // somebody who works there
   man(x, z, turn = 0, y = 1.2, down = false) {
     const c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => [x + u * c + v * s, z - u * s + v * c], put = (u, v, q, a, b, d, col) => { const [px, pz] = at(u, q); this.box(px, y + v, pz, a, b, d, col, turn, 0.03); }, low = down ? 0.45 : 0;
-    for (const k of [-1, 1]) { put(k * 0.12, 0, down && k > 0 ? 0.25 : 0, 0.17, 0.82 - low, 0.2, CLOTH); put(k * 0.29, 0.82 - low, down ? -0.2 : 0, 0.13, 0.58, down ? 0.4 : 0.16, CLOTH); }
-    put(0, 0.8 - low, 0, 0.46, 0.64, 0.27, CLOTH); put(0, 1.44 - low, 0, 0.21, 0.24, 0.23, SKIN); put(0, 1.58 - low, 0, 0.29, 0.16, 0.31, LEAF);
+    for (const k of [-1, 1]) put(k * 0.12, 0, down && k > 0 ? 0.25 : k * 0.06, 0.17, 0.82 - low, 0.2, CLOTH);
+    put(0, 0.8 - low, 0, 0.6, 0.64, 0.27, CLOTH); put(0, 1.42 - low, 0, 0.22, 0.34, 0.25, SKIN); put(0, 1.58 - low, 0, 0.3, 0.17, 0.32, LEAF);
     return this;
   }
   done() {
