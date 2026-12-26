@@ -37,7 +37,7 @@ export class Station {
     this.C = combat; this.on = false; this.body = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.quat = new THREE.Quaternion(); this.pos = new THREE.Vector3(); this.was = new THREE.Vector3(1e6, 0, 0); this.sites = []; this.domes = []; this.posts = []; this.life = { value: new Float32Array([1, 1, 1]) }; this.lights = { value: 1 }; this.dist = 1e9; this.hurtT = 0;
     // (the Underquay's own material and the fight's plain paint: no shader of its own. Specks until it is wanted.)
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
-    const mat = worksMaterial(far, this.life, this.lights), one = () => { const m = new THREE.InstancedMesh(speck, mat, 1); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3); m.frustumCulled = false; m.visible = false; return m; };
+    const mat = worksMaterial(far, this.life, this.lights, 1), one = () => { const m = new THREE.InstancedMesh(speck, mat, 1); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3); m.frustumCulled = false; m.visible = false; return m; };
     this.near = one(); this.simple = one(); this.shell = many(speck, 1); this.mastMesh = many(speck, 1); this.stay = many(speck, 9);
     this.meshes = [this.near, this.simple, this.shell, this.mastMesh, this.stay];
     for (const m of this.meshes) { m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.setMatrixAt(0, _m.identity()); m.count = 1; }
@@ -57,7 +57,8 @@ export class Station {
     const L = this._plan(o); if (!L || this.built === L.key) return;
     const near = buildStation(L.pads, false, L.ground); yield; const far = buildStation(L.pads, true), mast = buildMast(), stay = buildStay(); yield;
     const domes = L.pads.filter(p => p.what === 'dome'), shell = buildShells(domes); yield;
-    this.near.geometry = near; this.simple.geometry = far; this.mastMesh.geometry = mast; this.stay.geometry = stay; this.shell.geometry = shell; this.rest = { p: shell.attributes.position.array.slice(), n: shell.attributes.normal.array.slice() };
+    this.near.geometry = near; this.simple.geometry = far; this.mastMesh.geometry = mast; this.stay.geometry = stay; shell.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(shell.attributes.position.count * 2), 2)); this.shell.geometry = shell; this.shell.material = this.near.material; this.shell.instanceColor.array.fill(0.62); this.shell.instanceColor.needsUpdate = true;          // (the works' own paint, which the snow lights: round 16)
+    this.rest = { p: shell.attributes.position.array.slice(), n: shell.attributes.normal.array.slice() };
     this.panels = shell.panels.map(p => ({ ...p, off: new THREE.Vector3(), v: new THREE.Vector3(), axis: new THREE.Vector3(), spin: 0, turn: 0, wait: -1, down: false })); this.built = L.key;
   }
 
@@ -167,7 +168,7 @@ export class Station {
     this.near.visible = on && near; this.simple.visible = on && !near; this.shell.visible = on; this.mastMesh.visible = on && !!M; this.stay.visible = on && near && !!M && !this.tilt;
     if (!on) return; for (const m of this.meshes) if (m.visible) m.matrixWorld.copy(this.body);
     if (M && (this.tilt !== this.laid)) { this.laid = this.tilt; this.mastMesh.setMatrixAt(0, _m.compose(_a.set(M.x, M.y, M.z), _q.setFromAxisAngle(_v.set(-Math.sin(this.way ?? 0), 0, -Math.cos(this.way ?? 0)), this.tilt), _s.set(1, 1, 1))); this.mastMesh.instanceMatrix.needsUpdate = true; }
-    const hit = this.domes.some(q => q.e.alive && this.C.now < q.e.hitT); if (hit !== this.flash) { this.flash = hit; this.shell.instanceColor.array.fill(hit ? 1.5 : 1); this.shell.instanceColor.needsUpdate = true; }
+    const hit = this.domes.some(q => q.e.alive && this.C.now < q.e.hitT); if (hit !== this.flash) { this.flash = hit; this.shell.instanceColor.array.fill(hit ? 1.4 : 0.62); this.shell.instanceColor.needsUpdate = true; }
   }
   glow(S, cam, now) {
     if (!this.on) return; const d = this.pos.distanceTo(cam); if (d > 9000) return; const z = Math.max(0.7, d * 0.001);

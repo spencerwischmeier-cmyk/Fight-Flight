@@ -69,7 +69,7 @@ export function wornMaterial(far, noise = null, ship = 0) {
           } else {      // painted steel: chipped, streaked with rain, dusty toward the ground
             vec4 run = texture2D(uGrit, vec2(on.x * 0.29, flat0 ? on.y * 0.1 : y * 0.028)); float olive = step(vPaint.r * 1.02, vPaint.g) * step(vPaint.b * 1.2, vPaint.g), patch0 = smoothstep(0.48, 0.52, texture2D(uGrit, vBody.xz * 0.045 + vec2(y * 0.05, 0.2)).r);
             col = mix(col, vec3(0.145, 0.125, 0.075), olive * patch0 * 0.8); col *= 0.74 + 0.50 * a.r; col *= 1.0 - 0.38 * smoothstep(0.5, 0.75, run.g); float chip = smoothstep(0.62, 0.71, b.r * 0.62 + run.r * 0.42) * smoothstep(0.03, 0.07, vPaint.g); col = mix(col, vec3(0.12, 0.06, 0.034), chip * 0.55);
-            col *= 1.0 - 0.3 * max(seam(near0(on.x, 2.4), 0.03, px), seam(near0(on.y, 1.9), 0.03, px)) * fine; sheen = -0.12 * run.r; swells = fine * 0.008 * cos(on.x * 2.6) * cos(on.y * 3.3);
+            col *= 1.0 - 0.3 * max(seam(near0(on.x, 2.4), 0.03, px), seam(near0(on.y, 1.9), 0.03, px)) * fine; col = mix(col, vec3(0.40, 0.42, 0.44) * (0.75 + 0.4 * run.r), snowy * smoothstep(0.40, 0.52, a.g * 0.5 + b.r * 0.35 + 0.10 + 0.15 * n.y) * smoothstep(0.02, 0.05, vPaint.g)); sheen = -0.12 * run.r; swells = fine * 0.008 * cos(on.x * 2.6) * cos(on.y * 3.3);
           }
           col *= vNook.x;
           // burnt: black where she was hit and up from there, paint gone brown at its edge
