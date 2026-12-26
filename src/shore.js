@@ -39,7 +39,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
   }
   // the sand the last waves ran up over and left: dark, with an edge to it that wanders along the beach
   if (h > -0.6 && h < 1.6) { float left = 0.62 + 0.9 * (mid - 0.5) + 0.5 * (fine - 0.5) + 0.10 * sin(uTime * 0.21 + big * 30.0), soft = 0.05 + 0.5 * fwidth(vWorld.y); col *= 1.0 - 0.40 * smoothstep(left + soft, left - soft, h) * smoothstep(-0.6, 0.0, h); }
-  float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0;
+  float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0, heap = 1.0;
   if (h < 2.0 + wide) {
     float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
     vec4 bits = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), log2(metres * 11.1)); float torn = mix(bits.r, 0.55 * fine + 0.45 * mid, smoothstep(0.25, 0.8, metres)), broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
@@ -50,16 +50,18 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     // (in a gale they break farther out, and everywhere)
     float gale = 0.32 + 0.68 * clamp(uFront.z + dot(vWorld.xz - cameraPosition.xz, uFront.xy), 0.0, 1.0);
     if (depth > 0.0 && depth < 6.0 + 4.0 * gale) {
-      float roll = depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 2.6 + (fine - 0.5) * 0.55 + (torn - 0.5) * 0.30,          // (enough of the noise that the straight sides of the island's grid do not show in the lines)
-         set = floor(roll), f = fract(roll);
+      float roll = 0.09 + depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 2.6 + (fine - 0.5) * 0.55 + (torn - 0.5) * 0.30,          // (enough of the noise that the straight sides of the island's grid do not show in the lines)
+         set = floor(roll), f = fract(roll) - 0.09;          // (under 0: the face of the wave, ahead of its crest)
       float here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.11 + 0.07 * gale + 0.5 * (mid - 0.5)) * smoothstep(5.2 + 4.3 * gale, 2.4 + 2.6 * gale, depth) * mix(0.30, 1.0, smoothstep(0.008, 0.035, lean)), seen = 1.0 - smoothstep(0.25, 0.9, px);
-      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px + 0.35 * (1.0 - smoothstep(0.005, 0.03, lean)), f) * (0.35 + 1.1 * torn) + (0.42 + 0.45 * gale) * (1.0 - f) * smoothstep(0.0, 0.25, f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f) + 0.06 * gale);
+      float face = smoothstep(-0.09, -0.015, f) * smoothstep(0.05, 0.0, f), back = smoothstep(0.02, 0.10, f) * smoothstep(0.42, 0.10, f); f = max(f, 0.0);
+      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px + 0.35 * (1.0 - smoothstep(0.005, 0.03, lean)), f) * (0.35 + 1.1 * torn) + (0.50 + 0.37 * gale) * (1.0 - f) * smoothstep(0.0, 0.25, f) * smoothstep(0.47, 0.66, torn + 0.10 * (1.0 - f) + 0.06 * gale);
       foam = max(foam, here * mix(0.16, min(line * 1.9, 1.0), seen));
+      col *= 1.0 + here * seen * (0.10 * back - 0.38 * face);          // (the steep face stands dark before the white: it is what makes a wave of a stripe)
     }
     // seen from close by it is a net: threads of foam round holes of dark water, closing up where it is thick
     if (foam > 0.02 && metres < 1.2) {
       float net = 1.0 - smoothstep(0.03, 0.36, textureLod(uNoise, p.yx / 9.7 + 0.05 * bits.rg, max(log2(metres * 26.4), 0.0)).b), thick = min(foam, 1.0);
-      foam = mix(foam, thick * smoothstep(0.12, 0.70, 1.15 * thick + 0.50 * net + 0.4 * (bits.g - 0.5) - 0.12), 1.0 - smoothstep(0.4, 1.2, metres));
+      foam = mix(foam, thick * smoothstep(0.12, 0.70, 1.15 * thick + 0.50 * net + 0.4 * (bits.g - 0.5) - 0.12), 1.0 - smoothstep(0.4, 1.2, metres)); heap = 0.80 + 0.34 * net;
     }
     foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
 #ifdef NORTH
@@ -67,7 +69,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
 #endif
     // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
     vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
-    vec3 white = amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0)); white *= 1.35 / (1.0 + 0.45 * dot(white, vec3(0.2126, 0.7152, 0.0722))) * (0.72 + 0.56 * bits.g);      // (held back in full sun, as all white water is: sea-light.js)
+    vec3 white = amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0)); white *= 1.35 / (1.0 + 0.45 * dot(white, vec3(0.2126, 0.7152, 0.0722))) * (0.72 + 0.56 * bits.g) * heap;      // (held back in full sun, as all white water is: sea-light.js)
     col = mix(col, white, foam);
     alpha = max(alpha, foam * 0.85);
   }

@@ -572,9 +572,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
   vec4 wc = waves(P + push, KC, 0.017, across, along);
-  if (lod.z > 2.0) {                            // (from high up two of them cross, or one would see the squares)
+  if (lod.z > 2.5) {                            // (from high up two of them cross, or one would see the squares)
     vec4 w2 = waves(P - push.yx, K2, 0.019, across, along);
-    float two = min(0.5 * lod.z - 1.0, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
+    float two = min(0.6 * lod.z - 1.5, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
     w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
     wc.xyz = mix(wc.xyz - 0.5, w2.xyz, two) * whole + 0.5; wc.w = max(wc.w, w2.w * two * 2.0);
   }
