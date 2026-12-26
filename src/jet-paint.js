@@ -138,7 +138,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       // A riveted skin has domes that stand out, armour has bolts a hand apart, a hot skin two rows of countersunk ones, set off.
       const row = (dot, gap, out, col) => { g.lineCap = 'butt'; g.setLineDash([dot, gap]); path(g, pts, close); g.strokeStyle = col; g.lineWidth = out * 2 + dot; g.stroke(); g.setLineDash([]); path(g, pts, close); g.strokeStyle = BASE.b; g.lineWidth = out * 2 - dot; g.stroke(); };
       if (plates) { if (main) row(0.026, 0.15 + 0.05 * kind, 0.055, f > 0.85 ? 'rgb(108,142,108)' : 'rgb(108,96,108)'); }
-      else if (thin) row(0.014, 0.03 + 0.008 * kind, 0.035, f > 0.95 ? 'rgb(142,176,142)' : 'rgb(142,138,142)');
+      else if (thin) row(0.014, 0.03 + 0.008 * kind, 0.035, f > 0.95 ? 'rgb(137,166,137)' : 'rgb(137,133,137)');
       else if (hot) { row(0.012, 0.045, 0.06, 'rgb(119,104,119)'); g.lineDashOffset = 0.028; row(0.012, 0.045, 0.036, 'rgb(119,104,119)'); g.lineDashOffset = 0; }
       else if (f > 0.62) row(0.0085, 0.034 + 0.012 * kind, 0.034, f > 1.05 && main ? 'rgb(123,158,123)' : 'rgb(123,113,123)');
       return;
@@ -300,11 +300,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   // ---- pieces of another material (`paint.zones`): laid over the coat with a hard joint round them, on all three sheets.
   // `from` is where the heat comes from ([x, z]; left out: the piece's aft end).
   const STUFF = {      // colour, roughness and metal
-    titanium: ['#77736d', 'rgb(0,116,184)'], steel: ['#96999b', 'rgb(0,84,214)'], carbon: ['#1c1e21', 'rgb(0,138,24)'], radome: [scheme.darker ?? '#596066', 'rgb(0,176,8)'],
+    titanium: ['#a19b92', 'rgb(0,112,196)'], steel: ['#b2b4b5', 'rgb(0,84,220)'], carbon: ['#1c1e21', 'rgb(0,138,24)'], radome: [scheme.darker ?? '#596066', 'rgb(0,176,8)'],
     tiles: ['#46474a', 'rgb(0,206,10)'], walk: ['#2a2d31', 'rgb(0,226,10)'], armour: [null, 'rgb(0,150,84)'], fill: [null, null],
   };
   // heat on bare metal, from the hot end: grey-blue, violet, brown, straw, and then the metal's own grey
-  const HEAT = [[0, '54,58,72', 0.6], [0.18, '64,76,106', 0.44], [0.34, '92,70,94', 0.38], [0.52, '122,90,64', 0.36], [0.74, '146,126,90', 0.24], [1, '150,136,104', 0]];
+  const HEAT = [[0, '66,68,80', 0.62], [0.18, '78,92,128', 0.46], [0.34, '108,84,110', 0.42], [0.52, '142,106,74', 0.42], [0.74, '170,146,102', 0.3], [1, '160,146,112', 0]];
   const heat = (g, pts, from, reach, k = 1) => { const gr = g.createRadialGradient(from[0], from[1], 0, from[0], from[1], reach); for (const [t, c, a] of HEAT) gr.addColorStop(t, `rgba(${c},${(a * k).toFixed(3)})`); path(g, pts); g.fillStyle = gr; g.fill(); };
   const zone = (g, k, kind, pts, from = null, seed = 0, fin = false) => {
     const [paint, orm] = STUFF[kind] ?? [], col = kind === 'radome' && P.radomeTone === 'pale' ? '#a7a698' : paint, xs = pts.map(q => q[0]), zs = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), R = mulberry32(Math.abs(Math.round(x0 * 91 + z0 * 577 + seed * 13)) + 3);
@@ -500,7 +500,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         if (ST && P.stabHinge) inside(g, ST, () => line(g, k, [[s * P.stabHinge[0][0], P.stabHinge[0][1]], [s * P.stabHinge[1][0], P.stabHinge[1][1]]], 0.016));
       }
       // (a riveted skin shows every frame and stringer it is fastened to; armour and hot metal only their own joints)
-      if (rivets && thin) { g.lineCap = 'round'; g.setLineDash([0.001, 0.036]); g.lineWidth = 0.011; g.strokeStyle = 'rgb(138,134,138)';
+      if (rivets && thin) { g.lineCap = 'round'; g.setLineDash([0.001, 0.036]); g.lineWidth = 0.011; g.strokeStyle = 'rgb(134,130,134)';
         inside(g, body, () => { for (let z = P.NOSE_Z + 1.4; z < P.TAIL_Z; z += 0.5) { path(g, [[-1.6, z], [1.6, z]], false); g.stroke(); } for (let x = -1.35; x < 1.5; x += 0.3) { path(g, [[x, P.NOSE_Z + 1], [x, P.TAIL_Z]], false); g.stroke(); } });
         for (const { s, W, full } of wings) { const c = centre(W); inside(g, full, () => { for (let i = 1; i < 6; i++) { const f = i / 6, a = [W[0][0] + (W[4][0] - W[0][0]) * f, W[0][1] + (W[4][1] - W[0][1]) * f], b = [W[1][0] + (W[2][0] - W[1][0]) * f, W[1][1] + (W[2][1] - W[1][1]) * f]; path(g, [a, b], false); g.stroke(); } for (let x = 0.5; x < 7.2; x += 0.42) { path(g, [[s * x, -11], [s * x, 11]], false); g.stroke(); } }); }
         g.setLineDash([]); g.lineCap = 'butt'; }
@@ -685,7 +685,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         // (one that falls near the body's outline is moved in toward the middle: out there the sheet is stretched
         // down a steep flank and a small ring comes out as a tall red mark)
         const hw = halfAt(z), x = px < hw * 1.3 ? Math.min(px, hw * 0.5) : px;
-        g.strokeStyle = 'rgba(158,50,42,0.72)'; g.lineWidth = 0.016; g.beginPath(); g.arc(s * x, z, 0.06, 0, 7); g.stroke(); g.fillStyle = 'rgba(16,17,19,0.35)'; g.beginPath(); g.arc(s * x, z, 0.03, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(142,50,43,0.55)'; g.lineWidth = 0.01; g.beginPath(); g.arc(s * x, z, 0.052, 0, 7); g.stroke(); g.fillStyle = 'rgba(16,17,19,0.14)'; g.beginPath(); g.arc(s * x, z, 0.044, 0, 7); g.fill(); g.strokeStyle = 'rgba(16,17,19,0.5)'; g.lineWidth = 0.008; path(g, [[s * x - 0.03, z], [s * x + 0.03, z]], false); g.stroke();      // (a filler cap with its slot)
       }
     }
     if (isTop && P.well === undefined) {
@@ -706,9 +706,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     // the red triangles by the cockpit: a seat with a rocket under it
     if (isTop) for (const s of [1, -1]) {
-      const z = zf(-1.75), x = s * halfAt(z) * 0.42;
-      g.strokeStyle = 'rgba(140,44,37,0.8)'; g.lineWidth = 0.026; path(g, [[x - 0.07, z + 0.06], [x + 0.07, z + 0.06], [x, z - 0.07]], true); g.stroke();
-      text(g, 'DANGER', x, z + 0.15, 0.085, { col: 'rgba(140,44,37,0.75)' });
+      const z = zf(-1.75), x = s * halfAt(z) * 0.36, q = Math.min(1, 0.35 + 0.5 * halfAt(z));      // (smaller on a narrow body, whose flanks stretch it)
+      g.strokeStyle = 'rgba(140,44,37,0.75)'; g.lineWidth = 0.02 * q; path(g, [[x - 0.06 * q, z + 0.05 * q], [x + 0.06 * q, z + 0.05 * q], [x, z - 0.06 * q]], true); g.stroke();
+      text(g, 'DANGER', x, z + 0.12 * q, 0.065 * q, { col: 'rgba(140,44,37,0.7)' });
     }
   };
   // a painting step that fails leaves a gap in the paint, never a jet that cannot be drawn
@@ -747,7 +747,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       line(g, k, [[4.2, 0.2], [8.2, 0.2]], 0.014);
       line(g, k, [[3, 1.15], [9.6, 1.15]], 0.014);
       line(g, k, [[3, 2.05], [9.6, 2.05]], 0.014);
-      if (rivets && thin) { g.lineCap = 'round'; g.setLineDash([0.001, 0.036]); g.lineWidth = 0.011; g.strokeStyle = 'rgb(138,134,138)'; for (let i = 1; i < 6; i++) { const f = i / 6; path(g, [[T[0][0] + (T[3][0] - T[0][0]) * f, T[0][1]], [T[1][0] + (T[2][0] - T[1][0]) * f, T[1][1]]], false); g.stroke(); } for (let y = 0.4; y < 3; y += 0.38) { path(g, [[3, y], [9.6, y]], false); g.stroke(); } g.setLineDash([]); g.lineCap = 'butt'; }
+      if (rivets && thin) { g.lineCap = 'round'; g.setLineDash([0.001, 0.036]); g.lineWidth = 0.011; g.strokeStyle = 'rgb(134,130,134)'; for (let i = 1; i < 6; i++) { const f = i / 6; path(g, [[T[0][0] + (T[3][0] - T[0][0]) * f, T[0][1]], [T[1][0] + (T[2][0] - T[1][0]) * f, T[1][1]]], false); g.stroke(); } for (let y = 0.4; y < 3; y += 0.38) { path(g, [[3, y], [9.6, y]], false); g.stroke(); } g.setLineDash([]); g.lineCap = 'butt'; }
     });
     if (k === 'c') livery(g, 'fin');
     if (k === 'b') { rivets = true; try { seams(); } finally { rivets = false; } }
