@@ -558,7 +558,7 @@ ${TOWN_GROUND}
     // (how fast it changes says how far the line is, and tells it from the rim of the 40 m, where b runs through 0.1 again but five times as fast)
     vec2 wu = vIsle * uWornAt + 0.5; float e1 = 1.0 / float(textureSize(uWorn, 0).x), wb = textureLod(uWorn, wu, 0.0).b, sway = 0.030 * (fine - 0.5);
     float fast = length(vec2(textureLod(uWorn, wu + vec2(e1, 0.0), 0.0).b, textureLod(uWorn, wu + vec2(0.0, e1), 0.0).b) - wb) * uWornAt / e1, off1 = abs(wb - 0.1 + sway) / max(fast, 0.0016);
-    float thread = mix(1.9, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 1.3 * mid), core = (1.0 - smoothstep(thread, thread + 0.5 + 0.7 * metres, off1)) * min(1.0, 2.6 * thread / metres) * (1.0 - smoothstep(0.0045, 0.0070, fast)) * smoothstep(2.0, 4.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);
+    float thread = mix(1.9, 1.0, smoothstep(30.0, 450.0, h)) * (0.60 + 0.8 * mid), core = (1.0 - smoothstep(thread, thread + 0.5 + 0.7 * metres, off1)) * min(1.0, 2.6 * thread / metres) * (1.0 - smoothstep(0.0045, 0.0070, fast)) * smoothstep(2.0, 4.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);
 #ifdef TOWN
     core *= 1.0 - inTown(townUV(vHome));
 #endif
