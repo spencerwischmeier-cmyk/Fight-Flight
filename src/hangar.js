@@ -383,7 +383,7 @@ export function install() {
     const pic = b.children?.[1];
     if (pic?.style && OUTLINES[a.id]) pic.style.setProperty('clip-path', `path(evenodd,"${OUTLINES[a.id]}")`);
     // (the strip slides: one given the focus is brought to the middle, so that what lies either side of it shows)
-    b.addEventListener('focus', () => { toMiddle(b); showJet(a.id); });
+    b.addEventListener('focus', () => { if (tapWas === undefined) toMiddle(b); showJet(a.id); });      // (under a finger it must not move away before the finger is up: the click brings it)
     b.addEventListener('pointerdown', () => { tapWas = lookJet; });
     b.addEventListener('pointercancel', () => { tapWas = undefined; });      // (the finger went on to scroll the list: no tap)
     b.addEventListener('click', () => {
