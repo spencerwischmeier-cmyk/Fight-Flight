@@ -9,10 +9,10 @@
 import * as THREE from 'three';
 
 // num: the number's size (1 is what all had); cut: solid, slant, stencil, shade (a dark one under it), thin; badge: the badge's size; wings: what the
-// top of the wings wears, left and right ('badge', 'num', null; the underside the other way round); fin / tip: a touch and its colour; nose: height in metres
+// top of the wings wears, left and right ('badge', 'num', null; the underside the other way round); fin / tip: a touch and its colour; nose: height in metres; ring false: no badge on the fin (a formation strip lies there)
 const BRICK = '118,52,44', SLATE = '46,58,74', NAVY = '40,54,88', OCHRE = '156,122,62', MOSS = '66,76,56', INK = '32,35,40', PALE = '206,210,212', RUST = '134,78,48', TEAL = '48,86,92';
 export const DRESS = {
-  SF: { num: 1, cut: 'solid', badge: 1, wings: ['badge', 'num'], fin: ['band', SLATE], nose: 0.30 },
+  SF: { num: 1, cut: 'solid', badge: 1, wings: ['badge', 'num'], fin: ['band', SLATE], ring: false, nose: 0.30 },
   VG: { num: 1.12, cut: 'slant', badge: 1.25, wings: ['badge', 'badge'], fin: ['sash', INK], nose: 0.32 },
   BW: { num: 1.5, cut: 'thin', badge: 1.2, wings: ['num', 'badge'], tip: ['bars', INK] },
   ST: { num: 0.95, cut: 'stencil', badge: 0.95, wings: ['badge', 'num'], fin: ['tip', NAVY], nose: 0.36 },
@@ -24,7 +24,7 @@ export const DRESS = {
   VT: { num: 1.2, cut: 'thin', badge: 1.35, wings: ['badge', null], tip: ['band', SLATE], nose: 0.26 },
   LB: { num: 0.9, cut: 'solid', badge: 0.8, wings: ['badge', 'num'], fin: ['band', BRICK], nose: 0.34 },
   NF: { num: 1.3, cut: 'shade', badge: 1.3, wings: ['badge', 'badge'], fin: ['checks', INK], tip: ['band', BRICK], nose: 0.50 },
-  CD: { num: 0.8, cut: 'slant', badge: 0.85, wings: ['num', 'badge'], fin: ['sash', TEAL], nose: 0.24 },
+  CD: { num: 0.8, cut: 'slant', badge: 0.85, wings: ['num', 'badge'], fin: ['sash', TEAL], ring: false, nose: 0.24 },
   GW: { num: 1.15, cut: 'stencil', badge: 1.1, wings: ['badge', 'num'], fin: ['chevrons', RUST], nose: 0.42 },
   BX: { num: 0.8, cut: 'thin', badge: 0.7, wings: ['badge', 'num'], fin: ['tip', INK], nose: 0.24 },
   PA: { num: 1.0, cut: 'stencil', badge: 1.0, wings: ['num', 'badge'], fin: ['bars', OCHRE], nose: 0.44 },
