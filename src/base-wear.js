@@ -105,12 +105,17 @@ export const WEAR_FLOOR = /* glsl */`
       // daylight from the mouth falls on whatever faces it
       vec3 inSky = uAmbSky * 2.2 + skyLut(normalize(vec3(-uFieldAt.w * outward, 0.12, uFieldAt.z * outward))) * 1.6; inSky = mix(inSky, vec3(dot(inSky, vec3(0.25, 0.60, 0.15))), 0.6);      // (the eye takes the shade for white)
       col += alb * (inSky + uSunLow * uSunK * 0.018) * uAmbK * dayIn * (0.16 + 0.84 * max(nm.z * outward, 0.0) + 0.35 * max(nm.y, 0.0));
-      // and the painted floor, worn dull in ways, mirrors the mouth
+      // and the floor: concrete rolled dull, a little polish left on it, that gives back the mouth as a pale grey sheen (the eye takes that light for white, whatever the sky's blue)
       if (vField.y < 0.12 && Ng.y > 0.9) {
-        vec3 r = vec3(look2.x, abs(look2.y), look2.z); float dull = 0.35 + 0.65 * smoothstep(0.36, 0.60, textureLod(uNoise, vField.xz / 13.0, log2(away * 20.0) ).r), tt = inward / max(r.z * outward, 1e-3); vec2 hit = vec2(vField.x - mouth.x + r.x * tt, r.y * tt);
-        float into = step(0.0, r.z * outward) * smoothstep(mouth.z + 1.2, mouth.z - 1.2, abs(hit.x)) * smoothstep(mouth.w + 0.8, mouth.w - 1.0, hit.y);
-        col += into * dull * (0.045 + 0.60 * pow(1.0 - r.y, 5.0)) * mix(skyLut(normalize(vec3(uFieldAt.z * r.x - uFieldAt.w * r.z, r.y + 0.03, uFieldAt.w * r.x + uFieldAt.z * r.z))), vec3(0.10, 0.11, 0.07) * (0.1 + uSunK), smoothstep(0.10, 0.02, r.y));
-        col *= 0.80 + 0.4 * textureLod(uNoise, vField.xz / 5.0 + 0.3, log2(away * 51.0)).g;
+        vec3 r = vec3(look2.x, abs(look2.y), look2.z); float fw = max(length(dFdx(vField.xz)), length(dFdy(vField.xz))), tt = inward / max(r.z * outward, 1e-3), wear2 = textureLod(uNoise, vField.xz / 7.3 + 0.21, log2(fw * 35.0)).g, spots2 = textureLod(uNoise, vField.xz / 1.9 + 0.4, log2(fw * 135.0)).g;
+        vec2 hit = vec2(vField.x - mouth.x + r.x * tt, r.y * tt); float blur = 0.9 + 0.16 * inward;
+        float into = step(0.0, r.z * outward) * smoothstep(mouth.z + blur, mouth.z - blur, abs(hit.x)) * smoothstep(mouth.w + blur, mouth.w - blur, hit.y), cx = abs(vField.x - mouth.x);
+        // tyres have drawn dark ways in and out, oil has dripped where one always stands, and a saw has cut it into bays
+        float ways = (exp(-(cx - 2.0) * (cx - 2.0) / 0.115) + 0.7 * exp(-cx * cx / 0.078)) * (0.35 + 0.65 * smoothstep(0.38, 0.62, wear2)), drip = smoothstep(0.60, 0.74, spots2 + 0.22 * exp(-dot(vec2(cx, inward - 15.0), vec2(cx, inward - 15.0)) / 22.0));
+        vec2 bay = abs(fract(vec2(vField.x - mouth.x, inward) / 5.25) - 0.5) * 5.25; float cut = clamp((0.012 + fw * 0.5 - (2.625 - max(bay.x, bay.y))) / fw, 0.0, 1.0) * min(1.0, 0.024 / fw);
+        col *= (0.86 + 0.30 * wear2) * (0.90 + 0.22 * spots2) * (1.0 - 0.30 * ways) * (1.0 - 0.45 * drip) * (1.0 - 0.5 * cut);
+        vec3 out2 = skyLut(normalize(vec3(uFieldAt.z * r.x - uFieldAt.w * r.z, r.y + 0.06, uFieldAt.w * r.x + uFieldAt.z * r.z))); out2 = mix(out2, vec3(dot(out2, vec3(0.25, 0.60, 0.15))), 0.85);
+        col += into * (0.45 + 0.55 * smoothstep(0.30, 0.62, wear2) + 0.35 * ways) * (0.55 + 0.75 * spots2) * (0.018 + 0.42 * pow(1.0 - r.y, 5.0)) * mix(out2, vec3(0.10, 0.105, 0.085) * (0.1 + uSunK), smoothstep(0.16, 0.05, r.y));
       }
     }
 `;

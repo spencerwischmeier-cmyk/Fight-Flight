@@ -96,6 +96,7 @@ uniform vec3 uSunHere;
 uniform vec4 uJetAt, uJetWay;
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
 float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
+float sqr1(float x) { return x * x; }      // (pow() of something under 0 is not a number on some phones)
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 gX = vec2(0.0), gY = vec2(0.0);      // how far the field's metres move from one pixel to the next
 // a photograph of the ground, one tile to 1 / s metres, turned a quarter when q is 1; what it says is how much lighter or darker than its own mean
@@ -298,7 +299,7 @@ export const GROUND_MAIN = /* glsl */`
         float low = 0.62 * patchy + 0.38 * grain + 0.05 * (1.0 - smoothstep(0.0, 0.9, abs(ay - 2.7))) * run + 0.05 * joint - 0.03 * (stone - 1.0) * near;
         puddle = smoothstep(0.0, 0.035 + 0.02 * W, low - mix(0.60, 0.512, uWetGround)) * run2; water = run2 * max(puddle, smoothstep(0.15, 0.75, uWetGround + 0.6 * (grain - 0.5)));
         // wheels have pressed it aside: two ways down the runway and the taxiway, thinner water in them and a lip along each
-        float lane = run > 0.0 ? ay - 2.7 : abs(b.y - TAXI.x) - 2.3, press = (run + taxi) * uFine * exp(-pow(lane + 0.5 * (patchy - 0.5), 2.0) / 0.045) * (0.45 + 0.55 * smoothstep(0.35, 0.6, grain));
+        float lane = run > 0.0 ? ay - 2.7 : abs(b.y - TAXI.x) - 2.3, press = (run + taxi) * uFine * exp(-sqr1(lane + 0.5 * (patchy - 0.5)) / 0.045) * (0.45 + 0.55 * smoothstep(0.35, 0.6, grain));
         water *= 1.0 - 0.42 * min(press, 1.0); puddle *= 1.0 - 0.55 * min(press, 1.0);
         alb *= mix(1.0, 0.50, water);
         if (uRainHere > 0.01 && W < 0.12) ripple = rings(b, uTime) * uRainHere * puddle * (1.0 - smoothstep(0.03, 0.12, W));
@@ -324,7 +325,7 @@ export const GROUND_MAIN = /* glsl */`
           float own = 0.85 * band(abs(j.y), 1.55, 0.17, W) * step(j.x, -1.0) * exp(j.x / 55.0) * (0.7 + 0.6 * grain); own = min(own, 1.0);
           alb *= 1.0 + 0.7 * own * water; water *= 1.0 - own; puddle *= 1.0 - own;
         }
-        pool += uJetLamp * 2.2 * exp(-pow((j.x - 38.0 - 5.0 * hi) / (26.0 + 2.0 * hi), 2.0) - pow(j.y / (3.0 + 0.16 * max(j.x, 0.0)), 2.0)) * step(0.0, j.x) / (1.0 + 0.05 * hi);
+        pool += uJetLamp * 2.2 * exp(-sqr1((j.x - 38.0 - 5.0 * hi) / (26.0 + 2.0 * hi)) - sqr1(j.y / (3.0 + 0.16 * max(j.x, 0.0)))) * step(0.0, j.x) / (1.0 + 0.05 * hi);
       }
     }
     // seen along its surface all paving shines a little: the bright sky low down in it

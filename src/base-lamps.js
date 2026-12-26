@@ -75,7 +75,7 @@ uniform vec3 uCam, uSunDir, uSunLow, uAmbSky, uSunHere;
 uniform vec4 uJetAt, uJetWay, uAim;      // (uAim: how far before the lens the picture's lower edge meets the ground, and the way it looks)
 uniform vec2 uOpen;
 uniform sampler2D uWeather; uniform vec3 uDrift; uniform float uShadeLow;      // (the clouds' shadows, as the land has them: LAND_VERT)
-uniform float uTime, uSunK, uAmbK, uFill, uPix, uGale, uWetGround;
+uniform float uTime, uSunK, uAmbK, uFill, uPix, uGale, uWetGround, uLamps;
 varying vec3 vCol;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wave(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1.0, 0.0)), f.x), mix(dice(i + vec2(0.0, 1.0)), dice(i + 1.0), f.x), f.y); }
@@ -90,7 +90,7 @@ void main() {
   { vec2 d = abs(p + vec2(0.0, 58.5)) - vec2(555.0, 118.5); hem = min(hem, min(abs(length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 45.0) - 2.4, abs(p.x + 630.0) - 3.6)); }      // (the track round the field, the road before its end)
   float mown = step(ax, 560.0) * step(ay, 88.0), high = mix(0.30 + 0.45 * patchy, 0.085 + 0.080 * patchy, mown);
   high = max(high, (0.14 + 0.32 * smoothstep(0.40, 0.75, patchy)) * (1.0 - smoothstep(2.0, 6.0, hem)));
-  float weed = step(0.95, fract(n * 91.7)); high *= mix(1.0, mix(1.6, 2.2, mown), weed);
+  float weed = step(0.965, fract(n * 91.7)); high *= mix(1.0, mix(1.5, 1.7, mown), weed);
   float grows = step(0.12, hem) * step(mix(0.62, 0.0, smoothstep(0.3, 3.4, hem + 2.5 * (patchy - 0.5))), n) * step(ax, 655.0) * step(ay, 180.0) * step(0.0, max(max(ax - 330.0, p.y + 66.0), -215.0 - p.y)) * step(0.22, wave(p / 3.1 + 40.0) + 0.12);
   float stray = step(0.68, fract(n * 91.7));                 // (from the widest box cut grass is too small to see: only what the mower left)
   if (box > 100.0) { grows *= max(1.0 - mown, stray); high = max(high, mown * (0.15 + 0.15 * patchy)); }
@@ -114,6 +114,8 @@ void main() {
   vec3 green = mix(vec3(0.120, 0.165, 0.048), vec3(0.205, 0.220, 0.085), k), straw = vec3(0.420, 0.340, 0.175);
   vec3 alb = mix(green, straw, clamp(smoothstep(0.35, 0.9, patchy) * 0.7 + 0.45 * t * t - 0.1 + 0.5 * weed, 0.0, 1.0) * mix(1.0, 0.6, mown));
   float bloom = step(0.62, wave(p / 11.0 + 9.0)) * step(0.86, fract(n * 53.3)) * step(0.7, k); alb = mix(alb, fract(n * 11.0) < 0.55 ? vec3(0.62, 0.60, 0.54) : vec3(0.60, 0.42, 0.03), bloom * step(0.9, t));
+  // further off, and after dark, a blade must not stand out from the field it grows in: it takes the colour that the ground there has (base-ground.js, turf)
+  { float same = max(smoothstep(6.0, 34.0, dist) * 0.75, clamp(uLamps * 0.16, 0.0, 0.92)); vec3 field = mix(vec3(0.096, 0.108, 0.046), vec3(0.150, 0.128, 0.066), clamp(patchy * 1.3 - 0.35, 0.0, 1.0)) * mix(0.75, 1.35, k); alb = mix(alb, field * mix(0.7, 1.3, t), same); }
   vec3 rd = normalize(wp.xyz - cameraPosition), face = normalize(vec3(out2.x, 0.55, out2.y));
   vec3 N = normalize(mat3(modelMatrix) * face); float sunny = dot(N, uSunDir);
   float through = pow(max(dot(rd, uSunDir), 0.0), 3.0);      // against the light a blade glows
@@ -152,7 +154,7 @@ export class FieldGround {
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); g.setDrawRange(0, Infinity);
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = 0; this.ready = true; this.shade(this.lit, this.open);
     });
-    this.u = { uCam: { value: new THREE.Vector3() }, uAim: { value: new THREE.Vector4() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill', 'uWeather', 'uDrift', 'uShadeLow'].map(k => [k, shared[k]])),
+    this.u = { uCam: { value: new THREE.Vector3() }, uAim: { value: new THREE.Vector4() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill', 'uWeather', 'uDrift', 'uShadeLow', 'uLamps'].map(k => [k, shared[k]])),
       uSunHere: GROUND.uSunHere, uJetAt: GROUND.uJetAt, uJetWay: GROUND.uJetWay, uWetGround: GROUND.uWetGround };
     this.grass = new THREE.Mesh(grassShape(), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: GRASS_VERT, fragmentShader: GRASS_FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.grass.name = 'grass'; this.tufts = this.grass.geometry.instanceCount; this.grass.frustumCulled = false; this.grass.visible = false; this.grass.rotation.y = -field.heading; scene.add(this.grass);

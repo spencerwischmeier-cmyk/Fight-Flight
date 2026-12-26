@@ -1198,7 +1198,7 @@ export function install() {
     m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; m.renderOrder = 0.5; jet.scene.add(m);
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
     close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false, crew: installCrew({ scene: jet.scene, look: builtLook, field, sun: () => atmo.sunDir }) };      // (crew: people, vehicles, parked aircraft: base-crew.js)
-    close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
+    close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared: { ...shared, uLamps: lamps } }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
     let nor, col, pos;                                        // (into the graphics chip's lists, in three parts)
     close.tasks.push(() => {
       const n = b.pos.length / 3; nor = new Int8Array(n * 4);      // (four bytes a normal, the last unused: graphics chips want them in fours)
