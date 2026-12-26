@@ -16,7 +16,7 @@ const clampAdd = (c, k) => c.map(x => x * k);
 export function townShapes(B, t) {
   const own = [], f = frameOf(t), pad = () => { for (let n = B.pos.length / 3 - own.length / 4; n > 0; n--) own.push(0, 0, 0, 1); };
   const T = {
-    own, pad, B, f,
+    own, pad, B, f, lit: 0,                                // (lit: what a box's sides carry for glow: 5 for lamps at its foot)
     // a frame of one's own: the middle at (u, v), g metres up, turned by (c, s) from the way the shore runs
     at(u, v, g = 0, c = 1, s = 0) { const p = spotOf(t, u, v); B.at(p.x, p.z, g, f.ax * c - f.az * s, f.az * c + f.ax * s); return T; },
     solid(x, y, z) { B.solid(x, y, z); return T; },
@@ -27,8 +27,8 @@ export function townShapes(B, t) {
     box(x, z, y0, y1, sx, sz, col, w = 1, c = 0, topCol = col, topW = w) {
       const a = x - sx / 2, b = x + sx / 2, m = z - sz / 2, n = z + sz / 2, L = q => [[0, 0], [q, 0], [q, y1 - y0], [0, y1 - y0]];
       T.solid(x, (y0 + y1) / 2, z);
-      T.face([[a, y0, m], [b, y0, m], [b, y1, m], [a, y1, m]], col, 0, L(sx), c, w).face([[a, y0, n], [b, y0, n], [b, y1, n], [a, y1, n]], col, 0, L(sx), c, w);
-      T.face([[a, y0, m], [a, y0, n], [a, y1, n], [a, y1, m]], col, 0, L(sz), c, w).face([[b, y0, m], [b, y0, n], [b, y1, n], [b, y1, m]], col, 0, L(sz), c, w);
+      T.face([[a, y0, m], [b, y0, m], [b, y1, m], [a, y1, m]], col, T.lit, L(sx), c, w).face([[a, y0, n], [b, y0, n], [b, y1, n], [a, y1, n]], col, T.lit, L(sx), c, w);
+      T.face([[a, y0, m], [a, y0, n], [a, y1, n], [a, y1, m]], col, T.lit, L(sz), c, w).face([[b, y0, m], [b, y0, n], [b, y1, n], [b, y1, m]], col, T.lit, L(sz), c, w);
       return topCol ? T.face([[a, y1, m], [b, y1, m], [b, y1, n], [a, y1, n]], topCol, 0, [[0, 0], [sx, 0], [sx, sz], [0, sz]], c, topW) : T;
     },
     // walls and a ridged roof over a rectangle, middle (0, 0) of the frame. Ridge along x, or along z with `gable`. `windows` is the kind of the long walls, `ends` of the gables
@@ -94,7 +94,7 @@ function bigOne(T, q, far) {
   const { w, d, seed } = q, SAND = [0.46, 0.38, 0.27], LIME = [0.64, 0.62, 0.57], BRICK = [0.30, 0.135, 0.09], put = o => T.hall({ seed, ...o });
   T.at(q.u, q.v, q.g, q.c, q.s);
   if (q.what === 'hall') {                                 // the town hall: two tall floors of sandstone, a hipped roof, a small lantern with a clock
-    put({ w, d, eaves: 10.2, rise: 4.2, wall: SAND, kind: 1, tone: SLATE, windows: 2, ends: 2, front: 20, hip: true, over: 0.5 }).box(0, 0, 12.6, 16.6, 2.6, 2.6, LIME, 1, 0, null);
+    put({ w, d, eaves: 10.2, rise: 4.2, wall: SAND, kind: 6, tone: SLATE, windows: 2, ends: 2, front: 20, hip: true, over: 0.5 }).box(0, 0, 12.6, 16.6, 2.6, 2.6, LIME, 1, 0, null);
     for (const z of [-1.7, 1.7]) T.solid(0, 14, 0).face([[-1.7, 16.5, z], [1.7, 16.5, z], [0, 19.6, 0]], [0.16, 0.30, 0.25], 0, [[0, 2], [2, 2], [1, 0]], 3, 4.6).face([[z, 16.5, -1.7], [z, 16.5, 1.7], [0, 19.6, 0]], [0.16, 0.30, 0.25], 0, [[0, 2], [2, 2], [1, 0]], 3, 4.6);
     if (!far) T.solid(0, 15, 0).face([[-0.9, 14.1, -1.33], [0.9, 14.1, -1.33], [0.9, 15.9, -1.33], [-0.9, 15.9, -1.33]], [0.05, 0.05, 0.055], 0, [[-1, -1], [1, -1], [1, 1], [-1, 1]], 5, 14.5);
   } else if (q.what === 'school') {                        // the school: a long brick house of two floors, a gable at each end, the low hall behind
@@ -147,9 +147,9 @@ export function shadowOf(T, q, w, d, high, ground, x = 0, z = 0) {
 // ---- the church on its square: white walls and tall windows, a square tower, and on it a timber lantern with a copper cap, green with age
 function church(T, P, g, far) {
   const { u, v } = P.church, COPPER = [0.16, 0.30, 0.25], LIME = [0.68, 0.665, 0.62];
-  T.at(u + 4, v, g).hall({ w: 24, d: 9.6, eaves: 7.2, rise: 7.0, wall: LIME, tone: SLATE, seed: 0.37, windows: 13, ends: 3, over: 0.4, verge: 0.3 });
-  T.hall({ w: 6, d: 5, eaves: 5, rise: 3.4, wall: LIME, tone: SLATE, seed: 0.41, windows: 13, ends: 3, x: 14.6 }).hall({ w: 3.4, d: 4.4, eaves: 3.1, rise: 2.2, wall: LIME, tone: SLATE, seed: 0.44, windows: 3, ends: 3, x: 2, z: -6.4, gable: true });
-  T.at(u - 11, v, g).box(0, 0, -2, 17.5, 6.2, 6.2, LIME, 13.3, 2).box(0, 0, 17.5, 18.1, 7.0, 7.0, [0.40, 0.385, 0.35], 1);
+  T.at(u + 4, v, g).hall({ w: 24, d: 9.6, eaves: 7.2, rise: 7.0, wall: LIME, kind: 5, tone: SLATE, seed: 0.37, windows: 13, ends: 3, over: 0.4, verge: 0.3 });
+  T.hall({ w: 6, d: 5, eaves: 5, rise: 3.4, wall: LIME, kind: 5, tone: SLATE, seed: 0.41, windows: 13, ends: 3, x: 14.6 }).hall({ w: 3.4, d: 4.4, eaves: 3.1, rise: 2.2, wall: LIME, kind: 5, tone: SLATE, seed: 0.44, windows: 3, ends: 3, x: 2, z: -6.4, gable: true });
+  T.lit = 5; T.at(u - 11, v, g).box(0, 0, -2, 17.5, 6.2, 6.2, LIME, 13.3, 2); T.lit = 0; T.box(0, 0, 17.5, 18.1, 7.0, 7.0, [0.40, 0.385, 0.35], 1);
   const n = far ? 4 : 8, ring = (y0, y1, r0, r1, col, w) => { T.solid(0, (y0 + y1) / 2, 0); for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * 6.2832, b = (k + 1.5) / n * 6.2832, c = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)], L = 2 * r0 * Math.sin(Math.PI / n); T.face([[c[0] * r0, y0, c[1] * r0], [c[2] * r0, y0, c[3] * r0], [c[2] * r1, y1, c[3] * r1], [c[0] * r1, y1, c[1] * r1]], col, 0, [[0, 0], [L, 0], [L, y1 - y0], [0, y1 - y0]], 3, w); } };
   ring(18.1, 22.6, 2.5, 2.4, [0.24, 0.28, 0.27], 9.4); ring(22.6, 24.4, 3.0, 2.0, COPPER, 4.6); ring(24.4, 26.6, 2.0, 0.5, COPPER, 4.6); ring(26.6, 31, 0.32, 0.03, COPPER, 1);
   if (far) return;

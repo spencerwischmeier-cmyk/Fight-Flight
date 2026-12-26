@@ -6,7 +6,7 @@ export const TOWN_MAP_PARS = /* glsl */`
 uniform sampler2D uTownMap;      // round the houses (town-plan.js): how much sun and sky reach the ground, how far the nearest street is, the light of the street lamps
 #define TOWN_AT(t) (((t) - vec2(${MAP.u}.0, ${MAP.v}.0)) / vec2(${(MAP.w * MAP.cell).toFixed(1)}, ${(MAP.h * MAP.cell).toFixed(1)}))
 vec4 townPlan(vec2 t, float metre) { vec2 m = TOWN_AT(t); return m.x > 0.0 && m.x < 1.0 && m.y > 0.0 && m.y < 1.0 ? textureLod(uTownMap, m, log2(max(metre, 1.25) / 1.25)) : vec4(1.0, 1.0, 1.0, 0.0); }
-const vec3 LAMPLIGHT = vec3(1.0, 0.62, 0.30);
+const vec3 LAMPLIGHT = vec3(2.9, 1.50, 0.56);
 `;
 export const TOWN_PAINT_PARS = TOWN_MAP_PARS + /* glsl */`
 uniform sampler2D uPics;         // pictures of trees (around.js): r light and dark, g where there is tree
@@ -55,7 +55,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     }
     glow = 0.0;
   } else if (hk == 2.0 || hk == 3.0 || hk == 9.0 || hk == 12.0 || hk == 13.0) {      // ---- walls
-    float fl2 = vTint.a, front = step(19.5, fl2), shop = step(29.5, fl2), mk = hk == 9.0 ? 3.0 : hk == 12.0 ? hz : mod(fl2 + 0.5, 10.0) - 0.5; mk = floor(mk + 0.5);
+    float fl2 = vTint.a, front = step(19.5, fl2), shop = step(29.5, fl2), mk = hk == 9.0 ? 3.0 : hk == 12.0 ? hz : mod(fl2 + 0.5, 10.0) - 0.5; mk = floor(mk + 0.5); float flood1 = step(4.5, mk); if (mk == 6.0) mk = 1.0;      // (5 and 6: render and stone with lamps set at its foot after dark)
     float wide = hk == 12.0 ? 9.0 : mod(hz, 1000.0) * 0.1, tall = hk == 12.0 ? 0.0 : floor(hz / 1000.0) * 0.1;
     float soft = textureLod(uNoise, hp / vec2(9.0, 13.0) + hs * 7.0, log2(hpx * 28.0)).r, run = textureLod(uNoise, vec2(hp.x / 2.7 + hs * 13.0, hp.y / 41.0), log2(hw.x * 95.0)).r, grit = hpx < 0.35 ? mix(textureLod(uNoise, hp / 1.7 + hs * 5.0, log2(hpx * 150.0)).g, 0.5, smoothstep(0.15, 0.35, hpx)) : 0.5;
     alb = vTint.rgb;
@@ -75,10 +75,10 @@ export const TOWN_PAINT_2 = /* glsl */`
     alb = mix(alb, vec3(0.07, 0.080, 0.042), 0.42 * smoothstep(0.7, 0.0, hp.y + 1.5 * (grit - 0.5)) * soft);
     if (tall > 0.0 && hk != 3.0) { float eave = smoothstep(0.65, 0.05, tall - hp.y); alb *= 1.0 - 0.45 * eave; }
     glow = 0.0;
-    float litFar = pow(TH(vec2(hs, 12.9 + floor(Ng.x * 3.0 + 0.37))), 3.5) * 0.9;      // (of a house too far off for its windows: most show next to nothing, a few are bright)
+    float litFar = pow(TH(vec2(hs, 12.9 + floor(Ng.x * 3.0 + 0.37))), 2.4) * 0.95;      // (of a house too far off for its windows: most show next to nothing, a few are bright)
     if (hk != 12.0 && wide > 1.0 && hpx > 2.2) {             // from afar: a grey of so much glass, and so much of it lit
       float some = hk == 13.0 ? 0.16 : hk == 2.0 ? 0.155 : 0.06, lit1 = litFar; some *= step(0.0, hp.y) * step(hp.y, tall);
-      alb = mix(alb, vec3(0.03, 0.034, 0.04), some); gloss = 0.6 * some; townGlow = some * lit1 * (hk == 13.0 ? 0.15 : 0.75); townShine = mix(vec3(1.0, 0.58, 0.25), vec3(1.0, 0.80, 0.54), TH(vec2(hs, 1.1)));
+      alb = mix(alb, vec3(0.03, 0.034, 0.04), some); gloss = 0.6 * some; townGlow = some * lit1 * (hk == 13.0 ? 0.15 : 0.75); townShine = mix(vec3(1.0, 0.48, 0.16), vec3(1.0, 0.72, 0.42), TH(vec2(hs, 1.1)));
     } else if (hk != 12.0 && wide > 1.0) {
       // windows: so many bays to a wall, a floor every 2.75 metres; sashes, frames, sills, a door, a shop
       bool high1 = hk == 13.0; float rare = hk == 3.0 ? 0.62 : hk == 9.0 ? 0.58 : 0.07, storey = high1 ? 100.0 : 2.75, bays = max(1.0, floor(wide / (high1 ? 3.3 : hk == 2.0 ? 2.35 + 0.8 * TH(vec2(hs, 1.7)) : 3.9))), bp = wide / bays, ib = floor(hp.x / bp), fl = floor(max(hp.y, 0.0) / storey), fx = (fract(hp.x / bp) - 0.5) * bp, fy = hp.y - fl * storey;
@@ -89,13 +89,14 @@ export const TOWN_PAINT_2 = /* glsl */`
       float farK = smoothstep(1.0, 2.2, hpx), pane = mix(TC(abs(q) - size1 + arch, hw), 4.0 * size1.x * size1.y / (bp * (high1 ? max(tall, 1.0) : storey)), farK), rim = mix(TC(abs(q) - size1 - 0.11 + arch, hw), 0.0, farK), sill = TC(abs(q - vec2(0.0, -size1.y - 0.13)) - vec2(size1.x + 0.14, 0.05), hw) * (1.0 - farK);
       there = mix(there, (1.0 - rare) * step(hp.y, tall), farK * (high1 ? 0.0 : 1.0));
       vec3 frame = TH(vec2(hs, 2.2)) < 0.72 ? vec3(0.62, 0.62, 0.60) : TH(vec2(hs, 7.7)) < 0.5 ? vec3(0.07, 0.10, 0.09) : vec3(0.10, 0.09, 0.08);
-      float litShare = 0.05 + 0.55 * TH(vec2(hs, 12.9)) * TH(vec2(hs, 12.9)), when = floor(uTime / 210.0 + h3), on1 = step(fract(TH(id + when * 3.7) + h2), litShare); on1 = mix(on1, litFar, farK);
+      float litShare = (0.09 + 0.66 * TH(vec2(hs, 12.9)) * TH(vec2(hs, 12.9))) * (fl < 0.5 ? 1.35 : 0.85), when = floor(uTime / 210.0 + h3), on1 = step(fract(TH(id + when * 3.7) + h2), litShare); on1 = mix(on1, litFar, farK);      // (more of them downstairs, where people sit)
+      float stair1 = step(28.0, wide) * step(11.5, tall) * step(abs(mod(ib, 6.0) - 2.0), 0.5) * (1.0 - farK); on1 = max(on1, stair1);      // (and the stairs of a block of flats all night, one above the other)
       if (shop > 0.5 && fl < 0.5) {                          // a shop: glass from the knee to the lintel, a board with its name over it
         vec2 s1 = vec2(fx, fy - 1.42); float glass1 = mix(TC(abs(s1) - vec2(bp * 0.5 - 0.16, 0.86), hw), 0.5, farK) * step(0.0, hp.y), board = clamp((0.26 - abs(fy - 2.58)) / hw.y + 0.5, 0.0, 1.0);
         vec3 paint = mix(mix(vec3(0.04, 0.10, 0.09), vec3(0.24, 0.035, 0.03), step(0.33, hs)), vec3(0.05, 0.07, 0.16), step(0.66, hs));
         alb = mix(alb, paint * (0.8 + 0.4 * grit), step(fy, 2.85) * step(0.0, hp.y)); alb = mix(alb, paint * 1.6, board * 0.6);
         float letters = board * step(0.45, TH(vec2(floor(hp.x / 0.21), hs))) * step(abs(fract(hp.x / wide) - 0.5), 0.3) * step(abs(fy - 2.58), 0.13) * (1.0 - smoothstep(0.08, 0.25, hpx)); alb = mix(alb, vec3(0.50, 0.44, 0.30), letters);
-        alb = mix(alb, mix(vec3(0.05, 0.05, 0.05), vec3(0.20, 0.15, 0.11), step(0.5, TH(floor(hp * vec2(2.2, 2.6)) + hs)) * (1.0 - smoothstep(0.15, 0.5, hpx))), glass1); gloss = glass1; townGlow = glass1 * mix(0.03, 0.34, step(0.45, TH(vec2(hs, 21.0)))) * (0.45 + 0.75 * TH(floor(hp * vec2(1.1, 1.6)) + hs) * (1.0 - farK) + 0.4 * farK) * (0.6 + 0.4 * fy); townShine = vec3(1.0, 0.78, 0.50);
+        alb = mix(alb, mix(vec3(0.05, 0.05, 0.05), vec3(0.20, 0.15, 0.11), step(0.5, TH(floor(hp * vec2(2.2, 2.6)) + hs)) * (1.0 - smoothstep(0.15, 0.5, hpx))), glass1); gloss = glass1; townGlow = glass1 * mix(0.04, 0.36, step(0.26, TH(vec2(hs, 21.0)))) * (0.45 + 0.75 * TH(floor(hp * vec2(1.1, 1.6)) + hs) * (1.0 - farK) + 0.4 * farK) * (0.6 + 0.4 * fy); townShine = mix(vec3(1.0, 0.62, 0.28), vec3(1.0, 0.84, 0.62), TH(vec2(hs, 23.0)));
       } else if (isDoor > 0.5 && hk == 2.0) {
         vec2 q2 = vec2(fx, fy - 1.03); float door = TC(abs(q2) - vec2(0.46, 1.03), hw), jamb = TC(abs(q2) - vec2(0.60, 1.17), hw), light1 = TC(abs(vec2(fx, fy - 1.86)) - vec2(0.36, 0.13), hw); h1 = TH(vec2(hs, 14.4));
         alb = mix(alb, frame, jamb); alb = mix(alb, h1 < 0.25 ? vec3(0.22, 0.025, 0.02) : h1 < 0.5 ? vec3(0.02, 0.07, 0.05) : h1 < 0.75 ? vec3(0.03, 0.055, 0.14) : vec3(0.05, 0.045, 0.04), door); alb = mix(alb, vec3(0.03), light1); townGlow = light1 * 0.9 * step(0.4, h2);
@@ -105,10 +106,11 @@ export const TOWN_PAINT_2 = /* glsl */`
         vec3 inside = mix(vec3(0.022, 0.026, 0.030), mix(vec3(0.34, 0.32, 0.28), vec3(0.20, 0.10, 0.08), step(0.8, h3)), 0.8 * hang);
         pane *= there; alb = mix(alb, mix(inside, frame, cut), pane); gloss = pane * (1.0 - cut) * 0.9;
         alb *= 1.0 - 0.30 * there * clamp(1.0 - abs(q.x) / (size1.x + 0.1), 0.0, 1.0) * smoothstep(-size1.y - 1.3, -size1.y - 0.15, q.y) * step(q.y, -size1.y - 0.15) * run * (1.0 - farK);      // (what has run down from the sill)
-        townGlow = pane * (1.0 - cut) * on1 * (0.22 + 1.25 * h1 * h1 * h1) * mix(1.0, 0.45, hang) * (0.75 + 0.35 * q.y) * (high1 ? 0.35 : 1.0);
-        townShine = h3 > 0.93 ? vec3(0.42, 0.62, 1.0) : mix(vec3(1.0, 0.58, 0.25), vec3(1.0, 0.80, 0.54), h2);
+        townGlow = pane * (1.0 - cut) * on1 * mix(0.24 + 0.85 * h1 * h1 * h1, 0.30, stair1) * mix(1.0, 0.45, hang) * (0.75 + 0.35 * q.y) * (high1 ? 0.35 : 1.0);
+        townShine = h3 > 0.95 ? vec3(0.42, 0.62, 1.0) : stair1 > 0.5 ? vec3(0.95, 0.92, 0.70) : mix(vec3(1.0, 0.45, 0.14), vec3(1.0, 0.72, 0.42), h2);
       }
     }
+    if (flood1 > 0.5 && townGlow < 0.03) { townGlow = 0.34 * smoothstep(-0.5, 1.5, hp.y) * exp(-max(hp.y, 0.0) / 8.0) * (0.55 + 0.45 * cos(hp.x * 1.5)) + 0.03 * smoothstep(26.0, 8.0, hp.y); townShine = alb * vec3(1.75, 1.18, 0.62); }
   } else if (hk == 5.0) {                                    // ---- a tree: the picture, lit as if it were round (as around.js and trees.js do)
     float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec2 pic1 = texture2D(uPics, vec2(vHouse.z, vHouse.y * mix(0.985, 0.49, bush) + 0.004)).rg;
     if (pic1.g < mix(0.40, 0.28, smoothstep(300.0, 1200.0, dist))) discard;

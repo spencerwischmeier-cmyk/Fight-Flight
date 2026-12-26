@@ -81,6 +81,7 @@ export function lampsAt(t) {
     for (let d = 6 + rnd() * 18; d < lengthOf(s); d += 27 + rnd() * 16, side = -side) { const p = along(s, d); out.push([p.u - p.tv * side * (s.half + 0.7), p.v + p.tu * side * (s.half + 0.7), s.rank === 0 ? 7.5 : 5.6, rnd()]); }
   }
   for (let u = -268; u <= 268; u += 44 + rnd() * 20) out.push([u, frontAt(u) + 5 + rnd() * 3, 9, rnd() * 0.8]);
+  for (const [u, k] of [[-256, 0.7], [-190, 0.2], [108, 0.75], [176, 0.3], [262, 0.7]]) out.push([u, -43.5, 17, k]);      // (masts in the crane yards: work goes on at night)
   return (t.lampsAt = out);
 }
 
@@ -123,7 +124,7 @@ export function* planSteps(t, ground) {
   const large = (what, u, v, w, d, turn = 0, room = 3) => { u = mirror(t, u); if (t.mirror) turn = -turn; const c = Math.cos(turn), s1 = Math.sin(turn), g = [[0, 0], [-w / 2, 0], [w / 2, 0], [0, d / 2], [0, -d / 2]].map(([x, z]) => ground(u + x * c - z * s1, v + x * s1 + z * c)), lo = Math.min(...g); if (lo < 3 || Math.max(...g) - lo > 3.5 || !free(u, v, w, d, c, s1)) return; take(u, v, w + room, d + room, c, s1, 2); P.big.push({ what, u, v, w, d, c, s: s1, g: lo + 0.3, seed: 0.05 + 0.9 * rnd() }); };
   large('hall', -49, 66, 15, 12, Math.PI / 2, 1); large('school', -10, 185, 50, 12, 0, 5);
   take(FIELD.u, FIELD.v, FIELD.w + 4, FIELD.d + 4, 1, 0, 2);
-  large('flats', 156, 206, 30, 11, 0.12, 9); large('flats', 196, 211, 30, 11, -0.10, 9); large('flats', -166, 224, 34, 11, 0.2, 9); large('works', -196, 208, 44, 22, 0.1, 8); large('chapel', 118, 122, 9, 17, 0.3, 4);
+  large('flats', 156, 206, 30, 11, 0.12, 9); large('flats', 196, 211, 30, 11, -0.10, 9); large('flats', -166, 224, 34, 11, 0.2, 9); large('works', -213, 215, 36, 20, 0.12, 5); large('chapel', 118, 122, 9, 17, 0.3, 4);
 
   const roll = (S, k) => S[k][0] + rnd() * S[k][1];
   for (const s of streets) {
@@ -221,6 +222,7 @@ export function mapJobs(t, out) {                          // the last two, whic
   jobs.push(() => { const q = t.plan?.square; if (q) stamp(q.u, q.v, 34, (o, u, v) => { near[o] = Math.min(near[o], Math.max(Math.abs(u - q.u) - q.w / 2 + 1, Math.abs(v - q.v) - q.d / 2 + 1)); }); });
   jobs.push(() => { for (let o = 0; o < near.length; o++) out[o * 4 + 2] = Math.round(Math.min(1, Math.max(0, (near[o] + 6) / 16)) * 255); });
   jobs.push(() => { for (const [u, v, h, k] of lampsAt(t)) stamp(u, v, h * 2.6, (o, x, y) => { const e = ((x - u) ** 2 + (y - v) ** 2) / (h * h); out[o * 4 + 3] = Math.min(255, out[o * 4 + 3] + (120 + 90 * k) * Math.max(0, 1 / ((1 + e) * (1 + e)) - 0.016)); }); });
+  jobs.push(() => { for (const h of t.plan?.houses ?? []) if (h.shop) stamp(h.u + h.s * (h.d / 2 + 1.8), h.v - h.c * (h.d / 2 + 1.8), 9, (o, x, y) => { const e = ((x - h.u - h.s * (h.d / 2 + 1.8)) ** 2 + (y - h.v + h.c * (h.d / 2 + 1.8)) ** 2) / 14; out[o * 4 + 3] = Math.min(255, out[o * 4 + 3] + 75 * Math.max(0, 1 / ((1 + e) * (1 + e)) - 0.02)); }); });      // (and what falls out of the shop windows on the pavement)
   return jobs;
 }
 // the first two, for one place of the sun: `sun` is the way to it along u and v and the tangent of its height. casts: [u, v, half length, half
