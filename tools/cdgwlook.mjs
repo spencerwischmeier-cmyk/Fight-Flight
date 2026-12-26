@@ -64,6 +64,7 @@ try {
       else { if (F.on) F.skip?.(); if (s.go === 'air' && was.go !== 'air') { G.flight.pos.y = s.high; G.flight._sync?.(); }
         if (down && s.go !== was.go) { L.offer({ why: 'free', at: s.go === 'trap' ? 'carrier' : 'land' }); L.begin(); }
         if (L.on) say = window.pilot(UNTIL[s.until ?? 'low']); }
+      if (G.jet.model?.id !== s.jet) { G.jet.setAirframe(s.jet); G.jet.update(1 / 60, G.flight); }          // (the game puts the player's own aircraft back when a landing or a flight begins)
       G.rig.mode = s.seat ? 'cockpit' : 'chase';
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
       G.jet.paintNow(); return say;
