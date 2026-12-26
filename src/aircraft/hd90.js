@@ -202,12 +202,12 @@ export function* steps({ far = false } = {}) {
 
     // ---- the fin: short, thick and leaning out, with a rudder
     const fy = topY(FIN.z1 - 1.2, FIN.x) - 0.1, sn = Math.sin(FIN.lean), cs = Math.cos(FIN.lean), at = v => { const f = v / FIN.high, r = Math.max(0, (f - 0.9) / 0.1) ** 2 * 0.3, le = lerp(FIN.z0, FIN.tz0, f) + r, te = lerp(FIN.z1, FIN.tz1, f), x = s * (FIN.x + sn * v), y = fy + cs * v; return { le: [x, y, le], te: [x, y, te], t: (te - le) * 0.052, s: v }; };
-    const fin = K.flyingSurface({ at, spans: far ? [0, FIN.high] : [0, 0.4, 1.1, FIN.high - 0.13, FIN.high - 0.06, FIN.high - 0.02, FIN.high], cut: { a: 0.3, b: 1.44, frac: st => 1 - 0.62 / K.chordOf(st) }, normal: [s * cs, -sn, 0], far, K: far ? 2 : 12, uvUp: (x, y, z) => K.uvTail(z, (y - fy) / cs, s > 0, false), uvDown: (x, y, z) => K.uvTail(z, (y - fy) / cs, s < 0, true) });
+    const fin = K.flyingSurface({ at, spans: far ? [0, FIN.high] : [-0.26, 0.4, 1.1, FIN.high - 0.13, FIN.high - 0.06, FIN.high - 0.02, FIN.high], cut: { a: 0.3, b: 1.44, frac: st => 1 - 0.62 / K.chordOf(st) }, normal: [s * cs, -sn, 0], far, K: far ? 2 : 12, uvUp: (x, y, z) => K.uvTail(z, (y - fy) / cs, s > 0, false), uvDown: (x, y, z) => K.uvTail(z, (y - fy) / cs, s < 0, true) });
     skin.push(...fin.fixed);
     if (fin.moving) { out['rudder' + side] = fin.moving; hinges['rudder' + side] = fin.hinge; dark.push(...fin.dark); const a = fin.hinge.axis; if (a.y < 0) a.negate(); drives['rudder' + side] = { yaw: 24 * DEG, max: 26 * DEG }; }
     yield;
     if (far) continue;
-    skin.push(...K.fillet({ body: BODY, at, normal: [s * cs, -sn, 0], from: 0.02, r: 0.16, out: 0.18, to: 0.27, K: plain ? 6 : 12, M: 3, uvUp: top, uvDown: top }));
+    skin.push(...K.fillet({ body: BODY, at, normal: [s * cs, -sn, 0], from: -0.24, r: 0.16, out: 0.18, to: 0.27, K: plain ? 6 : 12, M: 3, uvUp: top, uvDown: top }));
 
     // ---- the air brake: a petal on the back either side of the spine
     { const [x0, x1] = s > 0 ? [0.42, 1.2] : [-1.2, -0.42], b = K.airbrake({ x0, x1, z0: 2.7, z1: 4.35, skinY: topY, up: 1, uv: uvTop }); out['brake' + side] = b.moving; hinges['brake' + side] = b.hinge; dark.push(b.well); drives['brake' + side] = { brake: 52 * DEG, max: 55 * DEG }; }
