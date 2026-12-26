@@ -138,7 +138,7 @@ export function* steps({ far = false } = {}) {
   // ---- the frame round the pipes: worn metal, sharp corners, a post between the engines and two vanes in each
   if (far) noz.push(...block(plan(END, LIP, 1, -CX, CX, 1, () => 0.13), plan(END, LIP, 1, -CX, CX, 1, () => -0.9), top, bottom));
   else {
-    const uvM = (x, y, z) => [x * 1.1 + 4, clamp(0.62 + (z - TAIL_Z) * 0.38, 0.4, 0.98)], hot = (x, y, z) => [x * 1.1 + 4, 0.97];
+    const uvM = (x, y, z) => [0.055 + x * 0.012, clamp(0.62 + (z - TAIL_Z) * 0.38, 0.4, 0.98)], hot = (x, y, z) => [0.055 + x * 0.012, 0.97];      // (one petal's width of the pipes' picture, drawn out over the whole frame: smears and no slits)
     // (the frame is cut off at a slant: its floor stands a foot further back than its roof)
     const T = deckY(END) - 0.004, B = floorY(END) + 0.004, slant = y => 0.3 * (T - y) / (T - B), box = (a, b, c, d, z, k = 1) => [[a, c], [b, c], [b, d], [a, d], [a, c]].map(([x, y]) => [x, y, z + k * slant(y)]), wall = (r, uv, e) => r[0].slice(1).map((_, i) => K.surface(r.map(q => [q[i], q[i + 1]]), uv, e(i)));
     const outs = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]], o = i => outs[(i + 3) % 4];
@@ -149,7 +149,7 @@ export function* steps({ far = false } = {}) {
       const X0 = s > 0 ? 0 : -CX, X1 = s > 0 ? CX : 0;
       noz.push(...wall([box(X0 && X0 + 0.045, X1 && X1 - 0.045, B + 0.035, T - 0.03, LIP), box(x0, x1, y0, y1, LIP - 0.03)], hot, () => [0, 0, 1]));
       bores.push(...wall([box(x0, x1, y0, y1, LIP - 0.03), box(x0 - 0.02, x1 + 0.02, y0 - 0.05, y1 + 0.02, 8.3, 0), box(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, 7.4, 0), box(x0, x1, y0, y1, DEEP, 0)], (x, y, z) => [x * 1.4 + y, clamp((LIP - z) / 3, 0, 1)], inw));
-      for (const z of [8.5, 8.76, 9.02]) noz.push(K.surface([[z, 0.003], [z + 0.2, 0.024], [z + 0.206, 0.003]].map(([q, h]) => [x0 + 0.01, x1 - 0.01].map(x => [x, y0 + h, q])), (x, y, z) => [x * 1.1 + 4, 0.45], [0, 1, 0]));      // (its floor is plates that overlap)
+      for (const z of [8.5, 8.76, 9.02]) noz.push(K.surface([[z, 0.003], [z + 0.2, 0.024], [z + 0.206, 0.003]].map(([q, h]) => [x0 + 0.01, x1 - 0.01].map(x => [x, y0 + h, q])), (x, y, z) => [0.055 + x * 0.012, 0.45], [0, 1, 0]));      // (its floor is plates that overlap)
       const disc = new THREE.PlaneGeometry(2 * HALF, 2 * TALL); disc.translate(s * PIPE_X, PIPE_Y, DEEP + 0.01); discs.push(disc);
       // two vanes: thin at the back, rounded in front; behind them the flame holder's bars
       for (const k of [-1, 1]) { const x = s * PIPE_X + k * HALF / 3, v = (w, z, q = -1) => [[x + q * w, y0, z + (z > 8.6 ? slant(y0) : 0)], [x + q * w, y1, z + (z > 8.6 ? slant(y1) : 0)]], u = (w, z) => v(w, z, 1);
@@ -307,8 +307,8 @@ export function* steps({ far = false } = {}) {
     vents: [[1.68, 4.05, 'top', 0.5], [0.95, -7.2, 'bottom', 0.12], [1.1, 7.0, 'bottom', 0.3]],
     fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.2, -5.7], ...WING, [1.2, 8.78]], STAB: null,
     TAIL: [[FIN.z0, 0], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, 0]], tailFull: [[FIN.z0 - 0.3, -0.1], [FIN.tz0, u], [FIN.tz1, u], [FIN.z1, -0.1]],
-    finMark: { x: 7.7, y: 0.75, sx: 7.6, sy: 0.3, rx: 7.6, ry: 1.0 },
-    soot: [[PIPE_X, END], [-PIPE_X, END]], mark: { x: 2.35, z: 4.6, tx: 2.35, tz: 6.2 },
+    finMark: { x: 7.2, y: 0.42, sx: 6.3, sy: 0.2, rx: 7.72, ry: 0.99 },
+    soot: [[PIPE_X, END], [-PIPE_X, END]], mark: { x: 2.66, z: 4.7, tx: 2.66, tz: 6.1 },
     well: CAN.well(HEAD_Z - 0.33 - 0.88, -3.35, 0.03, 8),
     more: [
       { pts: [[HX, HZ0], [HX, HZ1]], mirror: true }, { pts: [[CX, EZ], [HX, EZ]], mirror: true }, { pts: [[CX, EZ], [CX, END]], mirror: true },
