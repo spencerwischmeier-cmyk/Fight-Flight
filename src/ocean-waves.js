@@ -44,7 +44,7 @@ export function waveField(seed = 11) {
     if (kx === 0 && kz <= 0) continue;
     const k = Math.hypot(kx, kz); if (k > TOP || k < 2) continue;
     // as much slope in every octave, rounded off at both ends; long waves keep together, short ones run every way
-    const along = kx / k, tight = 1.2 + 7 / (1 + (k / 9) ** 1.5);
+    const along = kx / k, tight = 1.0 + 3.2 / (1 + (k / 9) ** 1.5);
     const size = k ** -2.08 * Math.exp(-0.5 * (3.4 / k) ** 4 - (k / 92) ** 4) * Math.sqrt(along ** tight + 0.05);
     const g = Math.sqrt(-2 * Math.log(1 - rnd())) * size, ph = rnd() * TAU, cr = g * Math.cos(ph) / 2, ci = g * Math.sin(ph) / 2;
     power += (g * k * TAU) ** 2 / 4;

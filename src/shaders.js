@@ -394,7 +394,7 @@ float stars(vec3 rd) {
 // jumps at its seam; the sizes and angles share no common multiple, and the broadest pushes the others about, so no tile shows.
 const vec2 KF = vec2(2957.0, -363.0), KB = vec2(381.0, 266.0), KC = vec2(70.0, 17.0);
 const vec3 TILE = vec3(22.0, 141.0, 910.0);
-const float TALL = 0.0410;           // a square's height from 0 to 1 of b, in squares, at the full steepness (makeWaves: tall)
+const float TALL = 0.0428;           // a square's height from 0 to 1 of b, in squares, at the full steepness (makeWaves: tall)
 vec2 turned(vec2 p, vec2 k) { return vec2(dot(p, k), dot(p, vec2(-k.y, k.x))) * INV_SEA; }      // texture coordinates turned to lie along k
 vec2 slopeAlong(vec4 w, vec2 k) { vec2 s = w.xy * 2.0 - 1.0, d = normalize(k); return s.x * d + s.y * vec2(-d.y, d.x); }
 // (seen slantwise a pixel's patch of sea is long and narrow: across and along are its two sides, in metres, and the texture is averaged over just that)
@@ -517,7 +517,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // (a sun low on the horizon glances off and hardly gets in: its red light in green water is what made the near sea olive at dusk.
   // What is left then is the sky's own light, deep blue going to violet)
   float dusk = 1.0 - smoothstep(0.02, 0.30, L.y);
-  vec3 body = uWater * mix(vec3(1.0), vec3(1.50, 1.02, 0.84), dusk) * (uAmbSky * (2.6 + 1.7 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
+  vec3 body = uWater * mix(vec3(1.0), vec3(1.50, 1.02, 0.84), dusk) * (uAmbSky * (2.6 + 3.4 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
   // (no two miles of it are the same blue: greener where the plankton is, clearer beside it)
   body *= vec3(1.0) + vec3(0.30, 0.62, 0.10) * clamp((wd.x - 0.5) * 1.6 + (lane.g - 0.5) * 1.1, -0.5, 0.6);
   body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - 1.3 * dot(slope, uSunAz) * (1.0 - 0.6 * g), 0.55, 1.6);          // (a gale fills it with air: paler)
