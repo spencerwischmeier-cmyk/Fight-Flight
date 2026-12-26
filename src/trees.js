@@ -62,8 +62,10 @@ void main() {
   vec2 p = (cell + 0.5 + (r.xy - 0.5) * 0.9) * step2;              // where this tree stands, in the island's own metres
   if (max(abs(p.x), abs(p.y)) > uGrid.x - 2.0 * uGrid.y) return;
   float d = length(p - uMid.xy), d1 = length(p - uMid.zw);
-  // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods
-  float size = low ? 1.0 - smoothstep(${(RINGS[2].half * RINGS[2].step * 0.68).toFixed(1)}, ${(RINGS[2].half * RINGS[2].step * 0.98).toFixed(1)}, length(p - uMid2)) : aCell.z < 0.5 ? 1.0 - smoothstep(${(INNER - 75).toFixed(1)}, ${(INNER - 12).toFixed(1)}, d) : smoothstep(${(INNER - 85).toFixed(1)}, ${(INNER - 25).toFixed(1)}, d) * (1.0 - smoothstep(${(REACH * 0.76).toFixed(1)}, ${(REACH - 40).toFixed(1)}, d1));
+  // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods. Every tree and every stand at a distance of its own: all at one
+  // distance they came up out of the ground in a quarter of a second, a wave that ran through the wood ahead of the jet (tools/landfilm.mjs shows it as a white line)
+  float from1 = low ? 40.0 + 40.0 * r.y : ${(INNER - 192).toFixed(1)} + 118.0 * r.y * (2.0 - r.y);
+  float size = low ? 1.0 - smoothstep(from1, from1 + 33.0, length(p - uMid2)) : aCell.z < 0.5 ? 1.0 - smoothstep(from1, from1 + 62.0, d) : smoothstep(from1 - 8.0, from1 + 58.0, d) * (1.0 - smoothstep(${(REACH * 0.76).toFixed(1)}, ${(REACH - 40).toFixed(1)}, d1));
   if (size < 0.03) return;
   vec4 g = ground(p);
   // (the close ring comes up out of the ground as one comes down to it, not all at once)
@@ -152,11 +154,11 @@ void main() {
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
   // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
   float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
-  vAlb = leafKind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : leafKind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own2) : leafKind < 2.5 ? mix(vec3(0.052, 0.070, 0.024), vec3(0.100, 0.100, 0.034), own2 * own2)
-    : leafKind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : leafKind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own2);
+  vAlb = leafKind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : leafKind < 1.5 ? mix(vec3(0.040, 0.057, 0.023), vec3(0.060, 0.076, 0.027), own2) : leafKind < 2.5 ? mix(vec3(0.045, 0.068, 0.022), vec3(0.078, 0.090, 0.028), own2 * own2)
+    : leafKind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : leafKind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.046, 0.068, 0.023), vec3(0.078, 0.092, 0.032), own2);
   if (tint.r > 0.0) vAlb = tint; else { if (kind == 7.0) vAlb = mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2); vAlb *= ${LEAF}; }
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush && !stand ? 1.9 : 1.0) * (1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush && !stand ? 1.9 : 1.0) * (1.0 + 0.85 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
   vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);

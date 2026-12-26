@@ -475,7 +475,7 @@ void main() {
   vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.66;
   float open = (0.22 + 1.15 * l) * mix(0.50, 1.0, smoothstep(0.0, 0.6, vRest.x));
-  vec3 col = vAlb * (0.35 + 1.5 * l) * 0.72 * (vSunE_ * sun + vAmb * open) + vAir;
+  vec3 col = vAlb * (0.12 + 2.05 * l) * 0.72 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);
@@ -513,12 +513,28 @@ varying vec2 vPic;
 varying float vDark;
 void main() { gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).g)), 1.0); }`;
 
+// What rock is made of until its picture (art/crag.webp) has come, or if it never does: a small rough one worked out here in a few milliseconds, with the same four numbers in it
+// (land-worn.js, ROCK_PARS). One grey point stood here, and in the first seconds of a page every cliff was a smooth grey slab.
+export function roughRock(n = 64) {
+  const out = new Uint8Array(n * n * 4), hi = new Float32Array(n * n), at = new Int32Array(n), to = new Int32Array(n), part = new Float32Array(n);
+  for (const [m, k] of [[4, 1], [8, 0.55], [16, 0.32], [32, 0.2]]) {
+    const g = new Float32Array(m * m); for (let i = 0; i < m * m; i++) { const h = Math.sin(i * 127.1 + m * 74.7) * 43758.5453; g[i] = h - Math.floor(h) - 0.5; }
+    // (lumps with steps between them, not waves: stone breaks)
+    for (let x = 0; x < n; x++) { const u = x * m / n, i = Math.floor(u), t = Math.min(1, Math.max(0, (u - i - 0.28) / 0.44)); at[x] = i; to[x] = (i + 1) % m; part[x] = t * t * (3 - 2 * t); }
+    for (let y = 0, o = 0; y < n; y++) { const r = at[y] * m, r1 = to[y] * m, b = part[y]; for (let x = 0; x < n; x++, o++) { const i = at[x], i1 = to[x], a = part[x]; hi[o] += k * ((g[r + i] * (1 - a) + g[r + i1] * a) * (1 - b) + (g[r1 + i] * (1 - a) + g[r1 + i1] * a) * b); } }
+  }
+  for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) {
+    const h = hi[y * n + x], dx = hi[y * n + (x + 1) % n] - hi[y * n + (x + n - 1) % n], dy = hi[((y + 1) % n) * n + x] - hi[((y + n - 1) % n) * n + x], c = v => (v < 0 ? 0 : v > 255 ? 255 : v + 0.5);
+    out[o] = c(128 - 200 * dx); out[o + 1] = c(128 - 200 * dy); out[o + 2] = c(121 + 115 * h + 90 * dy); out[o + 3] = c(26 + 70 * Math.max(0, dy));
+  }
+  return out;
+}
 // All of it together, for scenery.js. `shared`: the land's own uniforms; `look()`: the towns' material
 export class Around {
   constructor({ scene, isl, layout, heightAt, noise, shared, builder, material }) {
     this.isl = isl; this.L = layout; this.ready = false; this.lit = null; this.share = 0;
     const tex = (d, w, h, f, wrap) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; };
-    const grey = () => tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat, true);
+    const grey = () => tex(roughRock(), 64, 64, THREE.RGBAFormat, true);
     this.u = { uRelief: { value: tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat) }, uCliff: { value: grey() }, uAround: { value: 0 } };
     const pics = treePictures(), plan = aroundPlan(isl, layout, heightAt, noise.image.data, noise.image.width), b = builder();
     this.uPics = { value: tex(new Uint8Array(2), 1, 1, THREE.RGFormat) }; this.uFade = { value: 1 };
