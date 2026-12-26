@@ -552,7 +552,7 @@ export class Around {
   _photo(tex) {
     if (this.rocked) return; this.rocked = true;           // (every island's rock is made of it, so scenery.js asks for it early)
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
-    const im = new Image(); im.src = 'art/stone.webp'; inSlices(im, 512, d => this.cliff(d, 512, tex));      // (a strip a frame: src/picture-slices.js)
+    const im = new Image(); im.src = 'art/crag.webp'; inSlices(im, 512, d => this.cliff(d, 512, tex));      // (a strip a frame: src/picture-slices.js)
   }
   cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); const t = this.u.uCliff.value = tex(d, N, N, THREE.RGBAFormat, true); t.anisotropy = 4; t.needsUpdate = true; }
   // the hills' shadow on every tree: `lit` is the island's own (a new sky, or the hour moving)

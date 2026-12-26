@@ -116,7 +116,7 @@ vec3 dayShade(vec3 amb, vec3 sunE, float up, float open, float past) {
 `;
 // Leaves and needles: what the photograph of a wood from above has of blue (0.6 of its green) and of red, which the painted greens had not: they came out lime in the sun.
 export const LEAF = 'vec3(0.66, 0.76, 0.96)';
-// Rock (art/stone.webp, made by tools/bakerock.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
+// Rock (art/crag.webp, made by tools/bakecrag.py): facets, joints and ledges with their own slopes, so that the sun and the sky light every one of them for
 // itself. r how it leans along the face, g how it leans up it, b light and dark, a ledges. Laid 380 metres across from anywhere, 61 from nearer and 9.7 from
 // close by, along whichever way the face runs; each size turned another way (round 17: with the beds of all three level, rock seen from 60 m was a smear of streaks). X, Y: the two level directions, DX, DY: the same as arrows in the world; facing: the face's own, in them
 export const ROCK_PARS = /* glsl */`
