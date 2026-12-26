@@ -50,8 +50,9 @@ class Pieces {
   face(a, b, c, d, lo, hi = lo) { const n = this.uv.length; this.quad(a, b, c, d, lo, hi); if (this.uv.length - n === 12) for (let i = 0; i < 12; i++) this.uv[n + i] = CORNERS[i]; }
   box(x0, x1, y0, y1, z0, z1, top, bottom = top) {
     const A = [x0, y0, z0], B = [x1, y0, z0], C = [x1, y1, z0], D = [x0, y1, z0], F = [x0, y0, z1], G = [x1, y0, z1], H = [x1, y1, z1], I = [x0, y1, z1];
-    this.face(B, A, D, C, bottom, top); this.face(F, G, H, I, bottom, top); this.face(A, F, I, D, bottom, top); this.face(G, B, C, H, bottom, top);
-    this.face(D, I, H, C, top); this.face(A, B, G, F, bottom);
+    // (no underside to what is under the eye, no far side to what is ahead of it: nobody ever sees those)
+    if (this.at || z0 > -0.05) this.face(B, A, D, C, bottom, top); this.face(F, G, H, I, bottom, top); this.face(A, F, I, D, bottom, top); this.face(G, B, C, H, bottom, top);
+    this.face(D, I, H, C, top); if (y1 > -0.05) this.face(A, B, G, F, bottom);
   }
   // a smooth sheet through rows of points (`loop`: each row closes on itself). col: a colour, or (r, c) => colour;
   // kind: a number, or c => number for each strip between two columns
@@ -136,17 +137,17 @@ function hand(t, s, R, elbow) {
   // four fingers, the first the highest: from the knuckle on the palm's side, round the front, to a tip on the far side
   for (let i = 0; i < 4; i++) {
     const y = 0.031 - i * 0.0205, f = 0.0102 - (i === 3 ? 0.0014 : 0), q = R + f * 0.85, a0 = [18, 14, 16, 22][i], path = [];
-    for (let j = 0; j <= 4; j++) { const a = (a0 + j * (i === 3 ? 42 : 49)) * DEG, w = j === 0 ? q + 0.007 : q; path.push(k(Math.cos(a) * w, y - j * 0.0012, -Math.sin(a) * w)); }
-    t.tube(path, j => j === 4 ? f * 0.72 : j === 1 || j === 3 ? f * 1.08 : f, 5, seam(i % 2 ? GLOVE : mul(GLOVE, 1.1)), [0, 1, 0], 2);
+    for (let j = 0; j <= 5; j++) { const a = (a0 + Math.min(j, 4.16) * (i === 3 ? 42 : 49)) * DEG, w = j === 0 ? q + 0.007 : q; path.push(k(Math.cos(a) * w, y - j * 0.0012, -Math.sin(a) * w)); }
+    t.tube(path, j => j === 5 ? f * 0.36 : j === 4 ? f * 0.84 : j === 1 || j === 3 ? f * 1.08 : f, 6, seam(i % 2 ? GLOVE : mul(GLOVE, 1.1)), [0, 1, 0], 2);
   }
   // the back of the hand, from inside the cuff over the bend of the wrist to the knuckles
   const w = k(R + 0.024, -0.012, 0.074), e = k(elbow[0], elbow[1], elbow[2]), on = u => [lerp(w[0], e[0], u), lerp(w[1], e[1], u), lerp(w[2], e[2], u)];
   t.tube([on(0.1), on(0.02), k(R + 0.023, -0.004, 0.054), k(R + 0.02, 0, 0.03), k(R + 0.013, 0.001, 0.004), k(R + 0.006, 0.001, -0.012)], i => [[0.028, 0.027], [0.03, 0.025], [0.035, 0.021], [0.043, 0.019], [0.043, 0.015], [0.037, 0.008]][i], 8, (r, j) => mul(GLOVE, j < 2 || j > 6 ? 1.15 : 0.8), [0, 1, 0], 2);
-  t.tube([k(R + 0.016, 0.014, 0.05), k(R * 0.6, 0.036, 0.034), k(-R * 0.2, 0.047, 0.018), k(-R * 0.8, 0.05, -0.002)], i => [0.0145, 0.0135, 0.0115, 0.0085][i], 6, (r, j) => mul(PALM, 0.8 + 0.1 * r), [0, 1, 0], 2);      // the thumb, its leather side
+  t.tube([k(R + 0.016, 0.014, 0.05), k(R * 0.6, 0.036, 0.034), k(-R * 0.2, 0.047, 0.018), k(-R * 0.8, 0.05, -0.002), k(-R * 0.95, 0.0502, -0.007)], i => [0.0145, 0.0135, 0.0115, 0.0092, 0.004][i], 7, (r, j) => mul(PALM, 0.8 + 0.1 * r), [0, 1, 0], 2);      // the thumb, its leather side
   // the glove's cuff, a strap round it, and the sleeve back toward the elbow
-  t.tube([on(0.03), on(0.05), on(0.12), on(0.22)], i => [0.028, 0.0325, 0.035, 0.037][i], 8, (r) => mul(r === 1 ? PALM : GLOVE, r === 3 ? 0.7 : 1));
+  t.tube([on(0.03), on(0.05), on(0.12), on(0.22)], i => [0.028, 0.0325, 0.035, 0.037][i], 7, (r) => mul(r === 1 ? PALM : GLOVE, r === 3 ? 0.7 : 1));
   // (cloth pushed up toward the elbow: folds that never go straight round, close together at the wrist and wide above it)
-  const F = [0.19, 0.205, 0.225, 0.25, 0.27, 0.3, 0.325, 0.36, 0.39, 0.44, 0.48, 0.54, 0.6, 0.7, 0.82, 1], N = 11, rows = F.map((u, r) => { const c = on(u), T = unit(sub(on(1), on(0))), S = unit(cross(T, [0, 1, 0])), U = cross(S, T), R0 = 0.034 + 0.018 * Math.pow((u - 0.19) / 0.81, 0.6);
+  const F = [0.19, 0.21, 0.235, 0.265, 0.3, 0.34, 0.39, 0.45, 0.53, 0.66, 1], N = 9, rows = F.map((u, r) => { const c = on(u), T = unit(sub(on(1), on(0))), S = unit(cross(T, [0, 1, 0])), U = cross(S, T), R0 = 0.034 + 0.018 * Math.pow((u - 0.19) / 0.81, 0.6);
     return Array.from({ length: N }, (_, j) => { const a = j / N * Math.PI * 2, slip = 0.014 * Math.sin(a + r * 1.9) * Math.min(1, r * 0.4), q = R0 + (r === 0 ? 0 : (r % 2 ? 0.0052 : -0.0034) * (0.55 + 0.45 * Math.sin(a * 2 + r * 2.3))); return [0, 1, 2].map(k => c[k] + T[k] * slip + U[k] * Math.cos(a) * q + S[k] * Math.sin(a) * q); }); });
   t.grid(rows, (r, j) => mul(SLEEVE, (r % 2 ? 1.18 : 0.62) * (0.92 + 0.12 * Math.sin(j * 1.7 + r))), { loop: true });
   t.k = was;
@@ -281,8 +282,8 @@ const SPECS = {
     dials: [['attitude', 0, 0.068, 0.058], ['compass', 0, 0.178, 0.036], ['speed', -0.215, 0.208, 0.031], ['height', 0.215, 0.208, 0.031], ['g', -0.13, 0.208, 0.031], ['power', 0.13, 0.208, 0.031]],
     glass: [13.2, -8, 10, 0.028] },
   vg31: { age: 'older', tint: [0.07, 0.115, 0.1], pz: 0.76, over: 0.06, lip: 15, sill: 0.12, stick: 'centre', scope: true,
-    screens: { radar: [-0.08, 0.08, 0.02, 0.18], status: [0.115, 0.235, 0.02, 0.14] },
-    dials: [['speed', -0.265, 0.062, 0.045], ['attitude', -0.153, 0.062, 0.046], ['height', -0.265, 0.17, 0.045], ['compass', -0.153, 0.17, 0.044], ['g', 0.292, 0.05, 0.033], ['power', 0.292, 0.134, 0.033]],
+    screens: { radar: [-0.08, 0.08, 0.02, 0.18], status: [0.105, 0.215, 0.02, 0.13] },
+    dials: [['speed', -0.247, 0.06, 0.04], ['attitude', -0.15, 0.062, 0.043], ['height', -0.243, 0.16, 0.04], ['compass', -0.147, 0.164, 0.041], ['g', 0.258, 0.052, 0.029], ['power', 0.254, 0.126, 0.029]],
     glass: [13.2, -7.5, 10, 0.028] },
   // rugged and tall: armoured sills, a big glass, dials and one screen, a heavy stick
   aj8: { age: 'rugged', tint: [0.085, 0.09, 0.066], pz: 0.76, over: 0.06, lip: 15.5, sill: 0.14, stick: 'heavy', armour: true,
@@ -475,7 +476,10 @@ export function* cockpitSteps(id, model) {
     if (hoops.some(h => Math.abs(h.z - zr) < 0.15)) return;
     const by = sill(zr).y;
     for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i) - E.z - zr) < 0.003) { const q = [P.getX(i) * 0.95, by + (P.getY(i) - E.y - by) * 0.95]; if (!pts.some(p => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 0.004)) pts.push(q); }
-    if (pts.length >= 4) bow(pts, zr, 0.008, 0.018, zWant < 0 ? 20 : zWant > 0.3 ? 8 : 12, false);
+    if (pts.length < 4) return;
+    // (the glass is flat between its corners there; a hoop is a bent tube: its line is eased three times over, or it is a polygon against the sky)
+    let line = spline(ordered(pts), 24).map(p => [p[0], p[1]]); for (let k = 0; k < 3; k++) line = line.map((p, i) => (i && i < 24 ? [0, 1].map(j => (line[i - 1][j] + 2 * p[j] + line[i + 1][j]) / 4) : p));
+    bow(line, zr, 0.008, 0.018, zWant < 0 ? 28 : zWant > 0.3 ? 8 : 12, false);
   };
   if (early) { hoop(-0.2); hoop(0.38); hoop(0.9);
     // the hood's spine overhead, from the first hoop back: a finger wide
@@ -700,9 +704,9 @@ export function* cockpitSteps(id, model) {
       t.k = KIND.metal; for (const v of [0.12, up * 0.62]) { const [yy, zz] = at(v); t.stud([(x + xo) / 2, yy, zz + 0.02 - v * 0.012], [0, 0.2, 1], slim * 0.36, C.bolt); }
       t.box(Math.min(x - s * 0.014, xo + s * 0.01), Math.max(x - s * 0.014, xo + s * 0.01), yf - 0.004, yf + 0.012, z0 - 0.055, z0 + 0.05, mul(col, 0.8), mul(col, 0.3));      // its foot on the coaming
       // the cut edge of the plate above the cheek, and along its top: it catches the light
-      const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.002, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.002, ya, za], [0.02, 0.07, 0.04], [0.03, 0.10, 0.06]);
+      const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.002, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.002, ya, za], [0.02, 0.045, 0.03], [0.03, 0.065, 0.045]);
     }
-    t.quad([-hx, y1 - 0.002, z1], [hx, y1 - 0.002, z1], [hx, y1, z1], [-hx, y1, z1], [0.03, 0.10, 0.06], [0.04, 0.12, 0.07]); t.k = 0;
+    t.quad([-hx, y1 - 0.002, z1], [hx, y1 - 0.002, z1], [hx, y1, z1], [-hx, y1, z1], [0.03, 0.065, 0.045], [0.04, 0.08, 0.055]); t.k = 0;
     // the housing: its face to the pilot just ahead of the coaming's edge, its top sloping up to the lens under the glass
     const bw = Math.min(hx * 0.48, 0.09), yb = coam(0, face) - 0.012, yt = -face * Math.tan(brow), zr = z0 + 0.03, yr = Math.min(-zr * Math.tan(brow + 0.35 * DEG), y0 - 0.012), c = 0.007;
     const sec = (y, z, w) => [[-w, yb - 0.02, z], [-w, y - c, z], [-w + c, y, z], [w - c, y, z], [w, y - c, z], [w, yb - 0.02, z]], fr = sec(yt, face, bw), bk = sec(yr, zr, bw * 0.92), body = mul(C.panel, 1.5);

@@ -112,7 +112,7 @@ export function seatSurface(m, U) {
             vec3 d = vec3((b.x + b.y) * 0.5, (b.z + b.w) * 0.5, uPanelZ) - vSeatAt; float l2 = dot(d, d) + 0.004, l = sqrt(l2);
             near += uGlowTint * max(0.0, dot(sN, d) / l) * max(0.0, -d.z / l) * (b.y - b.x) * (b.w - b.z) / l2;
           }
-          reflectedLight.indirectDiffuse += near * uGlowing * 1.7 * (diffuseColor.rgb + 0.02);
+          reflectedLight.indirectDiffuse += near * uGlowing * 2.4 * (diffuseColor.rgb + 0.02);
           #ifdef JET_PROBE
             float sSunny = jetProbe.r;
           #else
@@ -145,7 +145,7 @@ vec3 seatHorizon(vec2 at) {
   c = mix(c, vec3(0.80, 0.92, 0.85), ink);
   // the little fixed aeroplane
   vec2 q = vec2(abs(p.x), p.y); float w = min(length(vec2(q.x - clamp(q.x, 12.0, 30.0), q.y)), abs(q.x + q.y * -1.0 - 12.0) * 0.7071 + 90.0 * (step(12.6, q.x) + step(q.x, 5.6))), t = max(abs(p.x) - (47.5 - p.y) * 0.55, max(p.y - 47.5, 41.5 - p.y));
-  w = min(w - 1.2, min(length(p) - 1.7, t)); return mix(c, vec3(1.0, 0.55, 0.145), smoothstep(0.5 * dot1, -0.5 * dot1, w));
+  w = min(w - 1.6, min(length(p) - 1.7, t)); return mix(c, vec3(1.0, 0.55, 0.145), smoothstep(0.5 * dot1, -0.5 * dot1, w));
 }`;
 export function behindGlass(m, U, dome = false, horizon = false) {
   const own = { uHorizon: { value: horizon ? 1 : 0 } };
@@ -225,13 +225,15 @@ export function makeHood(U) {
         }
         // rain is torn into thin runs that crawl back along the glass, each with a small bright bead at its head
         if (uWet > 0.01) {
-          vec2 g = vec2(atan(vAt.x, vAt.y + 0.7) * 30.0, vAt.z * 3.4); g.x += (texture2D(uGrain, vec2(vAt.z * 0.9, floor(g.x) * 0.13)).r - 0.5) * 1.6;      // (none runs quite straight)
+          vec2 g = vec2(atan(vAt.x, vAt.y + 0.7) * 46.0, vAt.z * 4.6); g.x += (texture2D(uGrain, vec2(vAt.z * 0.9, floor(g.x) * 0.13)).r - 0.5) * 1.6;      // (none runs quite straight)
           float lane = floor(g.x), pace = hash(vec2(lane, 3.0)); g.y -= uSeatTime * (1.4 + 3.4 * pace) + pace * 17.0;
           float row = floor(g.y); vec2 k = vec2(hash(vec2(lane, row)), hash(vec2(row, lane + 9.0))), q = vec2(fract(g.x) - 0.35 - 0.3 * k.x, 0.93 - fract(g.y));
           float on = step(1.0 - 0.6 * uWet, k.y), size = 0.42 + 0.45 * k.x;
-          float bead = on * smoothstep(1.0, 0.6, length(vec2(q.x * 4.6, q.y * 24.0 - 0.6) / size));
-          float run = on * smoothstep(0.16 * size, 0.02, abs(q.x)) * smoothstep(0.55 * size, 0.0, q.y) * step(0.0, q.y);
-          col = mix(col, uSkySeat * (q.y * 24.0 < 0.7 ? 1.15 : 0.3), bead * 0.5) + uSkySeat * run * 0.16; a = max(a, max(bead * 0.5, run * 0.16));
+          vec2 e = vec2(q.x * 4.2, q.y * 27.0 - 0.6) / size; float far = length(e), bead = on * smoothstep(1.0, 0.72, far);
+          float run = on * smoothstep(0.13 * size, 0.0, abs(q.x)) * smoothstep(0.5 * size, 0.0, q.y) * step(0.0, q.y);
+          // (a drop is a small lens: the sky stands on its head in it, bright at its foot, dark at its top and round its rim)
+          vec3 lens = uSkySeat * mix(1.0, 0.16, smoothstep(-0.55, 0.45, e.y)) * (1.0 - 0.6 * smoothstep(0.55, 1.0, far));
+          col = mix(col, lens, bead * 0.55) + uSkySeat * run * 0.10; a = max(a, max(bead * 0.55, run * 0.12));
           if (c > 0.55) col += uSunCol * texture2D(uProbe, vec2(0.5)).r * (bead + 0.35 * run) * 0.05 * (c - 0.55) * (c - 0.55);      // (and toward the sun they are lit through)
         }
         gl_FragColor = vec4(col, a);

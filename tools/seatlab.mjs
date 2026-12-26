@@ -44,7 +44,7 @@ for (const [i, v] of views.entries()) {
   const q = flight.quat.setFromEuler(new THREE.Euler(flight.pitch, flight.heading, -flight.bank, 'YXZ')); jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
   jet.cockpit.fit(id, jet.eye); jet.cockpit.fresh = true;
   const foe = (x, z) => ({ alive: true, pos: new THREE.Vector3(x, 2600, z) }), foes = [foe(1800, -3600), foe(-2500, -5200), foe(900, 2800)];
-  for (const s of jet.cockpit.screens) s.g.clearRect?.();
+  jet.cockpit.screens.forEach((s, i) => { if (i !== 1) s.g.clearRect?.(); });
   jet.cockpit.update(flight, { enemies: foes, target: foes[0], missiles: [], friends: [], player: { ammo: 6, flares: 12, damage: v.damage ?? 0 }, now: 0, special: { left: 4 } });
   cam.fov = v.fov ?? 58; cam.updateProjectionMatrix(); const e = jet.eye.clone(); if (v.eye) e.add(new THREE.Vector3(...v.eye)); cam.position.copy(e.applyQuaternion(q).add(flight.pos)); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((v.pitch ?? -5) * D, -(v.yaw ?? 0) * D, 0, 'YXZ'))); cam.updateMatrixWorld(true);
   ball.position.copy(cam.position); ball.material.uniforms.uSkyLut.value = atmo.texture; ball.material.uniforms.uSunAz.value = atmo.sunAz; ball.material.uniforms.uE.value.fromArray(sun); world.shared.uCamPos.value.copy(cam.position);
