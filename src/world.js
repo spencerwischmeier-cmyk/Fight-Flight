@@ -15,7 +15,7 @@ import { makeGrain } from './sky-grain.js';
 // from every second), and its steps are `stride` times as long as at best. These two are the plain settings; the governor (src/governor.js) has a finer ladder of its own.
 export const QUALITY = {
   best:   { cloudScale: 3, steps: 80, lightSteps: 5, stride: 1 },
-  smooth: { cloudScale: 4, steps: 56, lightSteps: 4, stride: 1.55 },
+  smooth: { cloudScale: 4, steps: 56, lightSteps: 5, lightHold: 1, stride: 1.55 },      // (five looks at the light, always: with fewer the inside of a cloud has another colour)
 };
 // The march's numbers are read from a uniform, not built into the shader: changing them in flight then costs nothing,
 // where a new define meant a new shader and a stall of a tenth of a second or more. (shaders.js is written with names.)
