@@ -164,9 +164,10 @@ export class Carrier {
     }
     if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
     // The close deck (src/carrier-deck.js) has a finer one of much of this. What stands on it thins out from 1,090 m to 1,300 and is put away at
-    // 1,460: before it is gone the plain squadron, tractors and rafts are back in the same places. Her steel and the deck's paint are its own at every distance.
+    // 1,460: before it is gone the plain tractors and rafts are back in the same places. Her steel and the deck's paint are its own at every distance.
     this.close.draw(camera, now, d); const K = this.close, fine = K.on && d < 1210;
-    if (near && K.on) { this.squad.visible = !fine; if (K.bare) this.hull.geometry = fine ? K.bare : K.decked; }
+    if (K.on) this.squad.visible = K.parked?.visible && K.ready ? d > 2150 : !fine && d < 5000;          // (the right kinds, folded as they stand, to 2,600 m; then the plain ones as dots on her deck: 7,700 triangles where there is little else)
+    if (near && K.on) { if (K.bare) this.hull.geometry = fine ? K.bare : K.decked; }
   }
   // Its lamps, the ball and the catapult's steam, as sprites in the fight's one mesh of them
   glow(S, cam, now) {

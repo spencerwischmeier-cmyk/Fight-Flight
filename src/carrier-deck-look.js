@@ -181,7 +181,7 @@ void main() {
 // ---------------------------------------------------------------- what stands on it
 // aCol: the colour (square roots, a byte each) and what it is: 0 matt, 1 gloss, 2 glass, 3 lit after dark, 4 tyre, 5 net, 6 the shuttle, 7 bare steel, 100 to 200 cloth, more toward its loose end
 export const FIT_VERT = /* glsl */`
-attribute vec4 aCol; attribute vec2 aPlan; varying vec3 vShip, vW, vN, vCol; varying vec2 vPlan; varying float vKind, vThin; uniform float uTime, uShuttle; uniform vec2 uVeilRes, uHinge; uniform vec4 uTow, uWingAt, uHeli;
+attribute vec4 aCol; attribute vec2 aPlan; varying vec3 vShip, vW, vN, vCol; varying vec2 vPlan; varying float vKind, vThin; uniform float uTime, uShuttle, uWet, uLights; uniform vec2 uVeilRes, uHinge; uniform vec4 uTow, uWingAt, uHeli;
 #ifdef CREW
 attribute vec4 aLimb, iAt, iPose, iArms; attribute vec3 iTone, iLegs;
 vec2 turn2(vec2 a, float t) { float c = cos(t), s = sin(t); return vec2(a.x * c - a.y * s, a.x * s + a.y * c); }
@@ -211,7 +211,13 @@ void main() {
 #else
   if (vKind > 99.5 && vKind < 200.5) { float k = (vKind - 100.0) * 0.01, a = uTime * 9.0 - p.z * 2.6 + p.y; p.x += k * (0.28 * sin(a) + 0.1 * sin(a * 2.3)); p.y += 0.09 * k * sin(a * 0.7); n = normalize(n + vec3(0.0, 0.0, 0.7 * k * cos(a))); }
   if (vKind > 5.5 && vKind < 6.5) p.z += uShuttle;
-  if (p.y > 500.0) {          // what is under tow, and the wings that open and fold (src/carrier-deck-shape.js: TOWED, WINGS)
+  if (p.y > 2900.0) {          // gulls that hang in the wind off her stern: each its own lazy round, a few beats, then a glide; none by night, in a storm, or where they would be a speck
+    float id = floor((p.y - 2996.0) * 0.125), t = uTime * (0.10 + 0.03 * fract(id * 0.37)) + id * 1.7, beat = uTime * (5.0 + 2.0 * fract(id * 0.61)) + id * 2.1, go = smoothstep(-0.2, 0.5, sin(uTime * 0.31 + id * 1.3)); p.y -= 3000.0 + 8.0 * id;
+    float a = 0.16 + go * 0.55 * sin(beat), bank = 0.45 * cos(t * 1.9 + id), yaw = -0.6 * cos(t * 1.9 + id), w = abs(p.x); p.y += w * a - max(w - 0.4, 0.0) * (0.35 + 0.5 * a + 0.4 * go * cos(beat)); n.x -= sign(p.x) * a;
+    float c = cos(bank), s = sin(bank); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); c = cos(yaw); s = sin(yaw); p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s);
+    vec3 at = vec3(17.0 * sin(t * 1.9 + id) + 12.0 * sin(t * 0.7 + id * 2.3), 13.0 + 7.0 * sin(t * 1.3 + id * 0.9) + 0.25 * go * sin(beat - 1.2), 176.0 + 3.0 * id + 14.0 * sin(t * 1.1 + id * 1.9)); float away = length((modelMatrix * vec4(at, 1.0)).xyz - cameraPosition);
+    p = at + p * (1.0 - smoothstep(620.0, 700.0, away)) * step(uWet, 0.4) * step(uLights, 0.9);
+  } else if (p.y > 500.0) {          // what is under tow, and the wings that open and fold (src/carrier-deck-shape.js: TOWED, WINGS)
     vec4 at; if (p.y > 1500.0) { float sd = sign(p.x), c = cos(uTow.w), s = sin(uTow.w); vec2 h = vec2(p.x * sd, p.y - 2000.0) - uHinge; p.xy = vec2(sd * (uHinge.x + h.x * c - h.y * s), uHinge.y + h.x * s + h.y * c); n.xy = vec2(sd * (n.x * sd * c - n.y * s), n.x * sd * s + n.y * c); at = uWingAt; } else { p.y -= 1000.0; at = vec4(uTow.x, 0.0, uTow.y, uTow.z); }
     float c = cos(at.w), s = sin(at.w); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + at.xyz; n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
   }

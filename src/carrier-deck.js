@@ -17,7 +17,7 @@ import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
 
 const WANDS = PEOPLE.map((p, i) => (['director', 'beckon'].includes(p[4]) || (p[4] === 'tow' && p[0] === 'yellow') ? i : -1)).filter(i => i >= 0);
-const REACH = 1300, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
+const REACH = 1300, PLANES = 2600, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), clock = () => performance.now();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), S_AT = new THREE.Vector3();
 
@@ -30,7 +30,9 @@ export class DeckClose {
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
     this.skin = mesh(new THREE.BufferGeometry(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(new THREE.BufferGeometry(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
     this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = this.crew.close.renderOrder = -3;
-    this.shown = [this.fit, this.crew.close, this.crew.mesh, this.skin, this.crew.shade]; this.steel = mat(HULL_VERT, HULL_FRAG);          // (steel: what the ship's own hull wears meanwhile)
+    // (the parked aircraft, the one under tow and the helicopter are the last of the fittings' faces: a mesh of their own over the same corners, for they are seen from twice as far)
+    this.parked = mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { ...this.u, uFar: { value: PLANES } }, vertexShader: FIT_VERT, fragmentShader: FIT_FRAG, side: THREE.DoubleSide }), 'deck aircraft', -2);
+    this.shown = [this.fit, this.parked, this.crew.close, this.crew.mesh, this.skin, this.crew.shade]; this.steel = mat(HULL_VERT, HULL_FRAG);          // (steel: what the ship's own hull wears meanwhile)
     // (a speck in the same steel, never shown: the warm-up of src/main.js draws all that the scene holds once, out of sight, or the paint would be compiled as she comes near)
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); this.meshes = [...this.shown, mesh(speck, this.steel, 'deck steel', 0)];
   }
@@ -38,7 +40,7 @@ export class DeckClose {
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
   *steps() {
     if (this.ready || this.plain) return;
-    const g = yield* deckSteps(); if (this.ready) return; this.fit.geometry = g; yield;
+    const g = yield* deckSteps(); if (this.ready) return; this.fit.geometry = g; { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); this.parked.geometry = p; } yield;
     this.skin.geometry = deckSheet(); this.crew.build(); yield; this._bare(); { const W = wings(); this.u.uWingAt.value.set(W.x, W.y, W.z, W.yaw); this.u.uHinge.value.set(W.fold, W.hinge); } this.ready = true; this.photo();
   }
   // The photograph of the deck's coat; the deck looks right before it comes, and if it never does.
@@ -107,7 +109,7 @@ export class DeckClose {
     if (!show) { if (this.on) { this.on = this.near = false; for (const m of this.shown) m.visible = false; if (this.whole) { S.hull.geometry = this.whole; if (this.simple) S.simple.geometry = this.simple; } if (this.paint) this._wear(this.paint); } this.shake = 0; return; }
     if (!this.on) { this.on = true; this.paint = S.hull.material; this._wear(this.steel); if (this.bare) S.hull.geometry = close ? this.bare : this.decked; if (this.simply) S.simple.geometry = this.simply; }
     const dt = clamp(now - this.then, 0, 0.1), u = this.u; this.then = now; this.near = close; if (close) S.squad.visible = false;
-    for (const m of this.shown) { m.visible = close || m === this.skin; if (m.visible) m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
+    for (const m of this.shown) { m.visible = close || m === this.skin || (m === this.parked && d < PLANES + 160); if (m.visible) m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
     // ---- the light there is
     const jet = game.jet, world = game.world, atmo = jet?.atmo ?? game.atmo, amb = atmo?.ambSky, sun = u.uSunDir.value;
     if (jet?.sun && !jet.studio) u.uSunE.value.set(jet.sun.color.r, jet.sun.color.g, jet.sun.color.b).multiplyScalar(jet.sun.intensity ?? 1);

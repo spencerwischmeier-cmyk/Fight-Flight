@@ -9,7 +9,7 @@ import { madeOf } from './foe-worn.js';
 const U = 1 / 1.5;          // (a metre of ours as modelled: people, doors, rails)
 const HULL = [0.285, 0.31, 0.33], HOUSE = [0.33, 0.355, 0.372], PALE = [0.44, 0.46, 0.465], TOP = [0.16, 0.172, 0.182], DECK = [0.135, 0.146, 0.155], LEAD = [0.17, 0.18, 0.19], DARK = [0.036, 0.04, 0.046], BLACK = [0.028, 0.03, 0.034], WHITE = [0.62, 0.62, 0.59];
 const ORANGE = [0.55, 0.15, 0.03], RAIL = [0.301, 0.302, 0.303], RED = [0.5, 0.04, 0.03], BLUE = [0.05, 0.1, 0.3], YELLOW = [0.6, 0.42, 0.05];
-const STEEL = 0, PANES = 4, SIDE = 6, FLOOR = 7, WIRES = 9;
+const STEEL = 0, PANES = 4, SIDE = 6.4, FLOOR = 7, WIRES = 9;
 export const STEM = -62.04, STERN = 63.4, REST = 8.2, AFT = 5.7, STEP = 43;          // where stem and stern are at the water; how high her deck lies, and abaft the hangar
 // what stands on her and keeps the sun off the rest: [x, z, how wide, how high its top]
 export const CASTS = [[0, -16.5, 6, 17.2], [0, -11.8, 1.7, 27], [0, 4.5, 2.7, 18.4], [0, 20.5, 2.7, 17.8], [0, 36, 6.4, 14.2]];
@@ -151,7 +151,7 @@ export function friendShape(fine = false) {
     const p = P.p, i = P.i, keep = []; for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3], x = (p[b + 1] - p[a + 1]) * (p[c + 2] - p[a + 2]) - (p[b + 2] - p[a + 2]) * (p[c + 1] - p[a + 1]), y = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]), z = (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[b + 1] - p[a + 1]) * (p[c] - p[a]), l = Math.hypot(x, y, z); if (l > 1e-6 && (y > -0.985 * l || P.i.length < 13)) keep.push(i[t], i[t + 1], i[t + 2]); }
     P.i = keep;
   }
-  const g = merge(list), n = g.attributes.position.count, kin = new Uint8Array(n), N = g.attributes.normal.array; g.deleteAttribute('aTag');
+  const g = merge(list), n = g.attributes.position.count, kin = new Float32Array(n), N = g.attributes.normal.array; g.deleteAttribute('aTag');
   let at = 0; for (const P of list) { const k = P.p.length / 3; kin.fill(P.kind, at, at + k); if (P.n) N.set(P.n, at * 3); at += k; }
   return madeOf(g, kin);
 }
