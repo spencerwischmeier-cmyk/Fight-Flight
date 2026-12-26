@@ -1,5 +1,6 @@
 // GLSL for the sky, sea, clouds and the final image.
 import { AIR_GLSL } from './air.js';
+import { FOAM_GLSL } from './foam.js';
 import { MOMENT_SEA, MOMENT_CLOUD } from './moment.js';      // (fires and lightning, on the sea and in the clouds)
 
 export const COMMON = /* glsl */`
@@ -427,7 +428,7 @@ out vec4 fragColor;
 uniform vec3 uSunE;            // sunlight at the camera's height
 uniform vec3 uSunEHigh;        // sunlight far above, for the cirrus
 uniform vec3 uAmbSky, uAmbZenith;
-uniform sampler2D uWave, uNoise, uClouds, uWeather;
+uniform sampler2D uWave, uNoise, uClouds, uWeather, uFoam;
 uniform float uTime, uPixelAngle, uSunDisc;
 // what a sky preset changes besides the light itself (sky.js); the values for 'dusk' are the ones this was tuned at
 uniform vec3 uWater;           // the colour that comes back up out of the sea
@@ -449,7 +450,7 @@ uniform vec3 uFront;           // the gale: z how much of one this is, 0 to 1, a
 const float INV_SEA = 1.0 / 65536.0;
 uniform float uHazeB;           // haze at sea level, per metre (4.6e-5; more where it snows, World.setMurk)
 uniform vec4 uMurk;            // falling snow round the camera: its colour, and how much light a metre of it takes (0: none)
-` + AIR_GLSL + MOMENT_SEA + /* glsl */`
+` + AIR_GLSL + MOMENT_SEA + FOAM_GLSL + /* glsl */`
 
 vec3 northern(vec3 d, float lod) {
   return textureLod(uNorth, vec2(atan(d.x, -d.z) * 0.15915494, sqrt(asin(clamp(d.y, 0.0, 1.0)) * 0.63661977)), lod).rgb * uNorthK;
@@ -529,7 +530,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   float swell = wc.z - 0.5, bare = mix(0.73 - 0.24 * wind, 0.33 - 0.06 * wind, g) - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
-  float foam = 0.0, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell);
+  float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
     // (and near by the wind's waves themselves, by one look more), which is what makes a crest cover the trough behind it as one flies over
@@ -539,7 +540,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float turn = smoothstep(0.44, 0.56, lane.g + 0.25 * (lane.r - 0.5));
     if (turn >= 1.0) B += vec2(4711.0, 1903.0);
     wb = waves(B, KB, 0.036, across, along);
-    if (lod.y < 1.0 && uFine > 0.9) wb = waves(B + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along);
+    if (lod.y < 1.0 && uFine > 0.9 && g < 0.9) wb = waves(B + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along);
     if (turn > 0.0 && turn < 1.0) {
       vec4 w2 = waves(B + vec2(4711.0, 1903.0) + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along); float two = min(turn, 1.0 - turn);
       wb.xyz = 0.5 + mix(wb.xyz - 0.5, w2.xyz - 0.5, turn) * (1.0 + two * (1.2 - 0.74 * two)); wb.w = max(wb.w * (1.0 - turn), w2.w * turn);
@@ -558,21 +559,29 @@ vec3 ocean(vec3 ro, vec3 rd) {
       float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(far + 2.93, 0.0)).g;
       foam = max(foam, g * 0.55 * smoothstep(0.53, 0.72, thread + 0.35 * (wb.a - 0.15) + 0.45 * bits + 0.25 * wf.a - 0.03));
     }
-    if (foam > 0.01 && lod.x < 3.5 && uFine > 0.2) {            // close to it is a lace of bubbles: threads round holes, closing up where it is fresh (looked up only where there is foam)
-      vec2 net = textureLod(uNoise, turned(Q + 1.6 * (wf.xy - 0.5), vec2(5011.0, 2213.0)), max(far + 4.39, 0.0)).bg;
-      float thread = 1.0 - smoothstep(0.02, 0.34, net.x + 0.35 * (net.y - 0.5)), near = 1.0 - smoothstep(1.2, 3.5, lod.x);
-      foam = mix(foam, smoothstep(0.50, 1.0, 1.15 * min(foam, 1.0) + 0.42 * thread + 0.5 * bits) * (0.55 + 0.45 * max(thread, foam)), near);
+    if (foam > 0.01 && lod.x < 5.0 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
+      vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.4, 0.0)); float near = 1.0 - smoothstep(2.0, 5.0, lod.x);
+      heap = 0.5 + near * (net.g - 0.5 + 1.1 * dot(slopeAlong(net.ba - 0.5, vec2(0.94418, 0.32944)), uSunDir.xz));
+      foam = mix(foam, foamCover((1.2 - 0.42 * g) * foam, 0.8 * net.r + 0.2 * net.g + (0.2 + 0.5 * g) * bits, 1.0) * mix(0.45 + 0.5 * min(foam, 1.0), 0.35 + 0.45 * foam * foam + 0.25 * net.g, g) + 0.22 * g * foam * (0.4 + net.r), near);          // (in a gale a froth lies round the thick of it)
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
     float specks = 0.8 * smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
+    if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
   }
   float splash = 0.0;
   if (g > 0.3 && mid < 0.7) {                  // rain on it, close to: each drop leaps up white for an instant, and closer still leaves a ring
     vec2 q = P * 2.6, i = floor(q); q -= i + 0.5;
-    splash = step(0.965 - 0.05 * squall, dice(i + floor(uTime * 11.0) * 7.0)) * (1.0 - smoothstep(0.08, 0.7, mid)) * (1.0 - smoothstep(0.02, 0.08, dot(q, q) - mid));
+    splash = step(0.965 - 0.05 * squall, dice(i + floor(uTime * 11.0) * 7.0)) * (1.0 - smoothstep(0.08, 0.7, mid)) * (1.0 - smoothstep(0.01, 0.05, dot(q, q) - 0.5 * mid)) * dice(i + 5.0 + floor(uTime * 11.0));
     if (mid < 0.07) { vec2 at = P * 1.3, id = floor(at), f = at - id - 0.5; float age = fract(uTime * 1.3 + dice(id)), r = length(f) + 1e-3, b = (r - 0.5 * age) * 16.0; slope += f * (0.45 * (1.0 - age) * sin(b * 3.0) * exp(-b * b) / r * (1.0 - smoothstep(0.03, 0.07, mid))); }
+  }
+  // spindrift: the wind takes the tops off the crests and drives them over the water in long pale wisps, thickest where it is high and downwind of what broke
+  float drift = 0.0;
+  if (g > 0.2 && far < 5.0) {
+    vec2 w = vec2(dot(P, DB), dot(P, vec2(-DB.y, DB.x))); w.y += 9.0 * (wb.y - 0.5);
+    float wisp = dot(textureLod(uNoise, vec2(w.x / 82.0 - uTime * 0.23, w.y / 11.0), max(far + 3.2, 0.0)).rg, vec2(0.45, 0.55));
+    drift = g * smoothstep(0.46, 0.80, wisp + 0.35 * (wb.a - 0.2) + 0.25 * (wb.z - 0.5) + 0.12 * swell + 0.10 * gust) * (1.0 - smoothstep(2.5, 5.0, far));
   }
   hgt /= 0.5 + g;                                                                            // about -1 to 1: where in its wave this bit of water is
 
@@ -608,7 +617,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float glit = min(F * exp(-off) / (25.13 * var * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
     // ...and it is a crowd of single flashes, not a sheen: each small patch, about a pixel at any distance, has its own moment
     if (glit > 0.004) {
-      float many = 1.0 + 3.6 * smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g);
+      float many = 1.0 + 5.6 * smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g);
       vec2 f = abs(2.0 * fract(vec2(dice(c0), dice(floor(P * exp2(-e0 - 1.0)))) + uTime * 0.55) - 1.0);
       f = pow(f, vec2(many - 1.0));
       glit = min(glit * many * mix(f.x, f.y, e - e0), 90.0);
@@ -630,9 +639,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.07 && ahead > 0.1 && g < 1.0) {      // (under a storm all of it is one grey)
     float own = dice(c0 + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
-    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.6 * own, 0.35 * fract(own * 37.0) - 0.17), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
-    float edge = rim.x * rim.y * min(6.0 * Fs - 0.4, 0.55);
-    if (edge > 0.0) { vec4 c = textureLod(uClouds, at * 0.5 + 0.5, 0.0); skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
+    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.1 * own, 0.35 * fract(own * 37.0) - 0.17), two = sd * vec2(-1.1 * own - 0.35, 0.95), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
+    float edge = rim.x * rim.y * min(5.0 * Fs - 0.36, 0.52);
+    if (edge > 0.0) { vec4 c = 0.5 * (textureLod(uClouds, at * 0.5 + 0.5, 0.0) + textureLod(uClouds, min(at + two, 0.97) * 0.5 + 0.5, 0.0));          // (two looks, one higher: a rough patch mirrors a stretch of sky, not one point of it, and with one look the clouds lay in the water as scraps)
+      skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
   }
   // ...and so is what stands in the sea: dark, drawn down towards the eye, its edge as soft as the water is rough
   if (stands > 0.0) skyR = mix(skyR, uStandCol, 0.9 * smoothstep(-0.03 - 0.8 * sd, 0.03 + 0.8 * sd, stands * length(R.xz) - R.y));
@@ -646,9 +656,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 col = mix(body, skyR, Fs) + spec;
 
   // foam, lit as any white thing, thinner where it is old
-  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.78 + 0.15 * g + 0.6 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
+  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 - 0.08 * g + (0.76 + 0.50 * g) * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
   if (g > 0.0) col = mix(col * (1.0 - 0.22 * gust), uFoamA * 0.40, 0.32 * squall) + uFoamA * (0.35 * splash);
+  if (drift > 0.0) col = mix(col, uFoamA * 0.72, 0.62 * drift);
 
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), normalize(vec3(-slope.x, 1.0, -slope.y)), V, var, uWater);
 

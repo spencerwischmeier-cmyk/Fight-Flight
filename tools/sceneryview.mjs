@@ -26,7 +26,7 @@ const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale:
 const world = new World(renderer, atmo, { clouds: false, shapeSize: 8 });
 const scene = new THREE.Scene();
 const flight = { pos: new THREE.Vector3(25600, 900, 38400), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };
-Object.assign(game, { world, atmo, flight, params: new URLSearchParams(''), jet: { scene, studio: false, far: { uCloudTex: { value: null }, uVeilRes: { value: new THREE.Vector2(W, H) }, uCloudDist: { value: null } } } });
+Object.assign(game, { world, atmo, flight, params: new URLSearchParams(process.env.STILL ? 'still=1' : ''), jet: { scene, studio: false, far: { uCloudTex: { value: null }, uVeilRes: { value: new THREE.Vector2(W, H) }, uCloudDist: { value: null } } } });
 scenery.install();
 // the photographs of the airfield's ground (src/base-ground.js), which a browser would fetch: unpacked by Python here ("photos":0 in the first view leaves them out)
 if (views[0].photos !== 0) {
@@ -47,6 +47,8 @@ if (views[0].worn !== 0 && game.scenery.pictures) {
   for (const [name, n] of Object.entries(PICTURES)) { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL(`../art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 4 * n * n) game.scenery.pictures.put(name, unpack(p.stdout, n)); }
 }
 world.resize(W, H);
+// (the picture of foam, which a page would load by itself)
+{ const { putFoam } = await import('../src/foam.js'), p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL('../art/foam.webp', import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 1 << 20) putFoam(p.stdout); }
 
 const dir = `/tmp/sceneryview-${process.pid}/`; mkdirSync(dir, { recursive: true });
 let files = 0; const known = new Map();

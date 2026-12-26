@@ -109,6 +109,7 @@ const views = JSON.parse(process.argv[2] ?? '[]');
 texFile.set('uShape', f3); texFile.set('uDetail', f1);
 { const wv = world.bgPass.u.uWave.value.image, nz = world.noise.image; texFile.set('uWave', save('wave', wv.width, wv.height, wv.data, wv.data instanceof Uint8Array ? 0 : 1, 2)); texFile.set('uNoise', save('noise', nz.width, nz.height, nz.data, 0, 2)); }
 texFile.set('uStand', save('stand', 1, 1, new Uint8Array(4), 0, 0));      // (no land in these pictures: nothing stands in the sea)
+{ const { putFoam, FOAM } = await import('../src/foam.js'), p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', path.join(root, 'art/foam.webp')], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 1 << 20) putFoam(p.stdout); const f = FOAM.value.image; texFile.set('uFoam', save('foam', f.width, f.height, f.data, 0, 2)); }
 { const g = world.cloudPass.u.uGrain?.value.image; if (g) texFile.set('uGrain', save('grain', g.width, g.height, Uint8Array.from({ length: g.data.length * 4 }, (_, i) => g.data[i >> 2]), 0, 2)); }
 for (const v of views) {
   const name = v.sky ?? 'noon', p = { ...presets[name], ...v.look, cloud: { ...presets[name].cloud, ...v.cloud } };

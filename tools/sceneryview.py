@@ -55,6 +55,7 @@ def program(vert, frag, defines, raw):
     for i in range(n.value):
         name = C.create_string_buffer(200); size, typ = I(), U(); gl.glGetActiveUniform(p, i, 200, None, C.byref(size), C.byref(typ), name)
         nm = name.value.decode(); us[nm.replace('[0]', '')] = (gl.glGetUniformLocation(p, name.value), typ.value, size.value)
+    if os.environ.get('SAMPLERS'): print('samplers', sum(1 for v in us.values() if v[1] in (0x8B5E, 0x8B5F, 0x8B60, 0x8B62)), ' '.join(k for k, v in us.items() if v[1] in (0x8B5E, 0x8B5F, 0x8B60, 0x8B62)))
     progs[key] = (p, us); return progs[key]
 
 texs, bufs = {}, {}

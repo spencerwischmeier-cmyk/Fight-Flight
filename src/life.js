@@ -7,6 +7,7 @@ import { TOWNS, QUAY, PIERS, frontAt, spotOf } from './town.js';
 import * as THREE from 'three';
 import { game } from './game.js';
 import { AIR_GLSL } from './air.js';
+import { FOAM_GLSL, wantFoam } from './foam.js';
 
 const WIND = [0.92, 0.39];                    // the way the clouds drift, too (world.js)
 // Whoever moves: the middle of its ellipse, one long half axis (x, z), the other half axis' length, where on it at the start (turns), metres a
@@ -189,7 +190,7 @@ void main() {
     vec2 side = vec2(-way.y, way.x);
     to = vec3(at + side * position.x * mix(aSoft.y, aSoft.z, position.y), 0.35).xzy; vWet = to.xz + cameraPosition.xz; to.y -= cameraPosition.y;
     a = aSoft.w * here * (1.0 - smoothstep(6000.0, 9000.0, length(to)));
-    col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.05 + 0.25 * max(uSunDir.y, 0.0))) * 0.85;
+    col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.05 + 0.25 * max(uSunDir.y, 0.0))) * 0.85; col *= 1.2 / (1.0 + 0.8 * col.g);          // (held back in full sun, as all white water is: src/sea-light.js)
   } else if (kind == 11.0) {
     // smoke: a string of puffs that rise, lean and spread. aSoft: height of the chimney, its number in the string (0 to 1), size, speed of the wind on it
     vec2 at, way; along(0.0, at, way);
@@ -244,21 +245,23 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + to, 1.0);
 }`;
 export const SOFT_FRAG = /* glsl */`
-uniform sampler2D uCloudTex, uNoise;
+uniform sampler2D uCloudTex, uNoise, uFoam;
 uniform vec2 uVeilRes;
 uniform float uCloudLow, uTime;
 varying vec4 vCol;
 varying vec3 vAir, vAt;
 varying vec2 vWet;
+${FOAM_GLSL}
 void main() {
   float a = vCol.a, x = abs(vAt.x), y = vAt.y;
   if (vAt.z < 10.5) {
     // churned water down the middle, whole at the stern and soon a lace that comes apart; and the two arms of the bow wave, broken into lengths
-    float n = texture2D(uNoise, vWet / 41.0).r, net = 1.0 - smoothstep(0.02, 0.36, texture2D(uNoise, vWet / 23.0).b), fine = texture2D(uNoise, vWet.yx / 7.0).g;
+    vec2 wx = dFdx(vWet), wy = dFdy(vWet); float px = sqrt(length(wx) * length(wy)) + 0.2 * max(length(wx), length(wy)), sharp = clamp(1.4 - 0.5 * px, 0.0, 1.0);
+    float n = mix(0.5, texture2D(uNoise, vWet / 41.0).r, clamp(1.4 - px * 0.35, 0.0, 1.0)); vec4 net = texture2D(uFoam, vWet / 13.7);
     x += (n - 0.5) * 0.5 * smoothstep(0.02, 0.4, y); float left = 1.0 - y;
-    float mid = (1.0 - smoothstep(0.05, 0.42, x)) * left * (0.70 + 0.60 * exp(-6.0 * y)), arm = smoothstep(0.56, 0.84, x) * (1.0 - smoothstep(0.88, 1.0, x)) * pow(left, 1.8) * smoothstep(0.0, 0.05, y) * smoothstep(0.42, 0.60, n);
-    float want = min(max(mid, 1.15 * arm), 1.0);
-    a *= smoothstep(0.95 - want, 1.30 - 0.75 * want, 0.36 * net + 0.75 * fine) * (0.60 + 0.40 * want) + 0.24 * mid;
+    float mid = (1.0 - smoothstep(0.05, 0.42, x)) * left * (0.70 + 0.60 * exp(-6.0 * y)), arm = smoothstep(0.56, 0.84, x) * (1.0 - smoothstep(0.88, 1.0, x)) * pow(left, 1.8) * smoothstep(0.0, 0.05, y) * (0.25 + 0.75 * smoothstep(0.42, 0.60, n));
+    float want = min(max(0.95 * mid, 0.75 * arm), 1.0);          // (src/foam.js: from far off, where a pixel holds many holes of the net, an even pale line and no beads)
+    a *= foamCover(want, net.r, sharp) * (0.50 + 0.50 * want) * (0.75 + 0.5 * net.g) + 0.22 * mid;
   } else if (vAt.z < 11.5) { float r = dot(vAt.xy, vAt.xy); a *= max(1.0 - r, 0.0) * smoothstep(0.25, 0.7, texture2D(uNoise, vAt.xy * 0.11 + vCol.a * 0.7).r + 0.25 * (1.0 - r)); }
   else if (vAt.z < 12.5) { vec2 q = mix(vAt.xy, vec2(abs(vAt.x) - 0.52, vAt.y) * 2.3, vWet.x); a *= max(1.0 - dot(q, q), 0.0); a *= a; }      // (two lamps from near by, one light from afar)
   else if (vAt.z > 13.5) a *= (1.0 - x * x) * smoothstep(0.0, 0.16, y) * (1.0 - y) * (1.0 - y);
@@ -443,7 +446,7 @@ export class Life {
     const mesh = (arrays, vert, frag, name, more) => {
       const g = new THREE.BufferGeometry();
       for (const [k, a] of Object.entries(arrays)) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), SIZE[k] ?? 4));
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...shared, uLamps: lamps, uShip: this.ship }, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...more }));
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...shared, uLamps: lamps, uShip: this.ship, uFoam: wantFoam() }, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...more }));
       m.name = name; m.frustumCulled = false; scene.add(m); return m;
     };
     this.solid = mesh(solidArrays({ heightAt, roads }), SOLID_VERT, SOLID_FRAG, 'boats and birds', { blendDst: THREE.ZeroFactor, side: THREE.DoubleSide });
