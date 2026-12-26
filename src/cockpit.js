@@ -479,7 +479,7 @@ export class Cockpit {
     }
     // the glass overhead: the aircraft's own canopy, from inside
     if (this.canopy?.isBufferGeometry) { const h = put(this.canopy, this.glass); h.renderOrder = 8; h.userData.kept = true; }
-    this._screensAt(seat);
+    this._screensAt(seat); this.look.uSeatWorn.value = seat.worn ?? 0.3;
     // the three live screens, each on the quad it was given
     const S = seat.screens ?? {}, dials = seat.dials ?? [];
     [S.radar, S.attitude, S.status].forEach((q, i) => { if (q) put(quad(q), this.mats.screens[i]); });
