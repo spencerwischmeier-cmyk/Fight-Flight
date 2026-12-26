@@ -169,8 +169,8 @@ export function* detailSteps(opts = {}) {
       skin.push(...fillet({ body: BODY, at: x => wingStation(s, x), normal: [0, 1, 0], from: 1.6, r: 0.34, out: 0.42, to: FLAPERON.a - 0.1, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) }));
       skin.push(...fillet({ K: 14, M: 3, body: BODY, at: h => finStation(s, h), normal: finNormal(s), from: -0.62, r: 0.2, out: 0.24, to: RUDDER.a - 0.03, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvTop(x, z) }));
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
-      const boom = { x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, stations: [[4.9, 0.03], [5.7, 0.5], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
-      skin.push(pod({ ...boom, n: 9, uvTop, uvBottom }), ...podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
+      const boom = { x: s * 1.95, y: 0.07, rx: 0.35, ry: 0.22, stations: [[4.6, 0.03], [5.6, 0.55], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
+      skin.push(pod({ ...boom, n: 9, uvTop, uvBottom }), ...podJoin({ ...boom, M: 2, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
       skin.push(...launcher({ x: s * 6.615, y: -0.124, w: 0.088, h: 0.09, z0: 2.15, z1: 5.12, uv: uvBottom, uvOn: uvTop }));
     }
     // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
@@ -185,7 +185,7 @@ export function* detailSteps(opts = {}) {
     if (!far) { const sp = splitter({ ...mouth, body: BODY, lip: -3.2, uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
     skin.push(it.skin); dark.push(it.inside);
     yield;
-    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, skin: edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 26, far });
+    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, skin: edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 24, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }
