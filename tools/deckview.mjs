@@ -78,7 +78,7 @@ for (const v of views) {
     hullMesh.geometry = off < 1210 ? close.bare : off < 2400 ? close.decked : close.simply; scene.updateMatrixWorld(true); close.draw(cam, t, off); let n = 0, tt = performance.now(); while (close.job && n++ < 3000) close.draw(cam, t, off); if (n) console.log('shadows in', n, 'frames,', Math.round(performance.now() - tt), 'ms');
     G0.uWet.value = v.wet ?? 0; if (photo && v.photo !== 0) { G0.uPhoto.value = photo; G0.uHas.value = 1; } else G0.uHas.value = 0;
     if (v.hide) for (const m of close.meshes) if (v.hide === 1 || m.name === v.hide) m.visible = false;          // (what one of them costs: the milliseconds with it and without)
-    puffs.count = 0; const add = puffs.add.bind(puffs); puffs.begin?.(cam); close.glow({ add }, cam.position, t); puffs.end?.(); puffs.finish?.(); puffs.flush?.(); const pg = (puffs.mesh ?? puffs).geometry; if (pg) pg.instanceCount = puffs.count;
+    puffs.count = 0; const add = puffs.add.bind(puffs); puffs.begin?.(cam); close.glow({ add, streak: puffs.streak?.bind(puffs) }, cam.position, t); puffs.end?.(); puffs.finish?.(); puffs.flush?.(); const pg = (puffs.mesh ?? puffs).geometry; if (pg) pg.instanceCount = puffs.count;
   }
   const draws = [];
   scene.updateMatrixWorld(true); for (const m of close.meshes) m.matrixWorld.copy(ship.body);

@@ -69,7 +69,7 @@ export class Kit {
 // The friends' far-off shape, cut at the hinge of its wings and folded there; the rest (legs, wheels, stores, a canopy's bow, covers in
 // the intakes, a boarding ladder, chains) is added by hand. Made once into a list and laid down as often as there are aircraft.
 const PAINT = { skin: [0.150, 0.162, 0.172], dark: [0.07, 0.075, 0.08], canopy: PANE, nozzles: [0.085, 0.078, 0.07], bores: BLACK };
-const PALER = [0.205, 0.214, 0.218], NOSE = [0.118, 0.124, 0.128], CAP = [1, 0, 0], BAND = [0, 1, 0];          // (CAP and BAND: the tops of the fins, in the colours of the squadron: SQUADRONS)
+const PALER = [0.168, 0.176, 0.181], NOSE = [0.118, 0.124, 0.128], CAP = [1, 0, 0], BAND = [0, 1, 0];          // (CAP and BAND: the tops of the fins, in the colours of the squadron: SQUADRONS)
 // colours of three squadrons: the tops of the fins, and the band under them. Only the first aircraft of each wears them bright
 const SQUADRONS = [[[0.028, 0.032, 0.040], [0.30, 0.31, 0.31]], [[0.035, 0.075, 0.135], [0.125, 0.135, 0.145]], [[0.42, 0.15, 0.02], [0.40, 0.40, 0.38]]];
 // How each kind stands: its middle over the deck, where its wings fold and how high the skin over the hinge is (turned about anything else the wing comes away from its stub), the nose wheel (z; one or two), the main wheels (x, z), a rail under the wing [x, how far down, z]
