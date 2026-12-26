@@ -5,9 +5,9 @@ import * as K from '../airframe-kit.js';
 const { lerp } = K;
 
 // Ceramic tiles laid as diamonds over a deck: each stands `high` proud of a dark bed, with bevelled sides and a finger of
-// joint round it. `inside(x, z)` says where the deck is, `y(z, x)` its skin. Each takes its colour from one spot of the sheet
-// (its own place on the deck, nudged), so neighbours differ a little and the soot painted there darkens them together.
-export function tiles({ sweep, half = 0.088, x1, z0, z1, inside, y, uv, other = [], high = 0.012, joint = 0.0065 }) {
+// joint round it. `inside(x, z)` says where the deck is, `y(z, x)` its skin. Each wears the
+// paint of its own place on the deck, soot and all; a few, put in later, take one flat spot of the sheet (`other`).
+export function tiles({ sweep, half = 0.115, x1, z0, z1, inside, y, uv, other = [], high = 0.012, joint = 0.008 }) {
   const long = half * sweep, pos = [], nor = [], uvs = [], idx = [], bed = [], bev = 0.008;
   const push = (p, n, t) => { pos.push(...p); nor.push(...n); uvs.push(...t); return pos.length / 3 - 1; };
   const rows = Math.ceil((z1 - z0) / long), cols = Math.ceil(x1 / half) + 1;
@@ -16,12 +16,13 @@ export function tiles({ sweep, half = 0.088, x1, z0, z1, inside, y, uv, other = 
     const x = c * half, z = z0 + r * long, corner = k => [[x, z - long * k], [x + half * k, z], [x, z + long * k], [x - half * k, z]];
     if (!corner(0.98).every(([a, b]) => inside(a, b))) continue;
     // (no two lie at quite the same height: a hair up or down, as fitted by hand)
-    const odd = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1, h = high + (odd - 0.5) * 0.004, k0 = 1 - joint / half, k1 = k0 - bev / half, t = other[Math.floor(odd * 14)] ?? uv(x + (odd - 0.5) * 0.05, z + (odd * 7 % 1 - 0.5) * 0.06);          // (`other`: spots of the sheet for the ones put in later: one in fourteen takes each)
-    const top = corner(k1), low = corner(k0), e = 0.02, s = [-(y(z, x + e) - y(z, x - e)) / (2 * e), 1, -(y(z + e, x) - y(z - e, x)) / (2 * e)], l = Math.hypot(...s), n = s.map(v => v / l), T = d => [t[0] + d[0] * 0.0003, t[1] + d[1] * 0.0003];
-    const a = top.map((p, i) => push([p[0], y(p[1], p[0]) + h, p[1]], n, T([[0, -1], [1, 0], [0, 1], [-1, 0]][i])));
+    const odd = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1, h = high + (odd - 0.5) * 0.004, k0 = 1 - joint / half, k1 = k0 - bev / half, mark = other[Math.floor(odd * 20)], t = mark ?? uv(x, z);          // (`other`: spots of the sheet for the ones put in later: one in twenty takes each)
+    const top = corner(k1), low = corner(k0), e = 0.02, s = [-(y(z, x + e) - y(z, x - e)) / (2 * e), 1, -(y(z + e, x) - y(z - e, x)) / (2 * e)], l = Math.hypot(...s), n = s.map(v => v / l), T = (p, i) => (mark ? [t[0] + (i & 1) * 2e-4, t[1] + (i >> 1) * 2e-4] : uv(p[0], p[1]));
+    const a = top.map((p, i) => push([p[0], y(p[1], p[0]) + h, p[1]], n, T(p, i)));
     idx.push(a[0], a[2], a[1], a[0], a[3], a[2]);
     for (let i = 0; i < 4; i++) {          // its four bevelled sides
-      const j = (i + 1) % 4, mx = (top[i][0] + top[j][0]) / 2 - x, mz = (top[i][1] + top[j][1]) / 2 - z, m = Math.hypot(mx, mz), q = [mx / m * 0.7, 0.71, mz / m * 0.7];
+      const j = (i + 1) % 4, mx = (top[i][0] + top[j][0]) / 2 - x, mz = (top[i][1] + top[j][1]) / 2 - z, m = Math.hypot(mx, mz), q = [mx / m * 0.35, 0.937, mz / m * 0.35];          // (rounded, not sharp: a steep bevel this thin would glitter from the chase camera)
+     
       const v = [push([top[i][0], y(top[i][1], top[i][0]) + h, top[i][1]], q, t), push([top[j][0], y(top[j][1], top[j][0]) + h, top[j][1]], q, t), push([low[j][0], y(low[j][1], low[j][0]) + 0.002, low[j][1]], q, t), push([low[i][0], y(low[i][1], low[i][0]) + 0.002, low[i][1]], q, t)];
       idx.push(v[0], v[1], v[2], v[0], v[2], v[3]);
     }

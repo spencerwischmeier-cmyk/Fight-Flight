@@ -266,6 +266,7 @@ export function* steps({ far = false } = {}) {
     finish: 'tiles', radome: false,
     zones: [
       { kind: 'soot', on: 'top', from: [0, 5.1], mirror: false, pts: [[-0.66, 5.0], [0.66, 5.0], [0.66, 5.95], [0.03, 7.2], [-0.03, 7.2], [-0.66, 5.95]] }, { kind: 'soot', on: 'top', from: [0, 5.35], mirror: false, pts: [[-0.4, 5.1], [0.4, 5.1], [0.3, 6.6], [-0.3, 6.6]] },
+      { kind: 'soot', on: 'top', from: [0.22, 5.2], pts: [[0.0, 5.1], [0.62, 5.1], [0.62, 6.2], [0.1, 6.9]] }, { kind: 'soot', on: 'top', from: [0, 5.2], mirror: false, pts: [[-0.55, 5.1], [0.55, 5.1], [0.5, 6.0], [-0.5, 6.0]] },
       { kind: 'titanium', on: 'top', from: [0, 5.35], pts: [[0, 4.66], [0.9, 4.66], [0.86, 5.9], [0.66, 5.9], [0.66, 5.0], [0, 5.0]] },
       { kind: 'radome', on: 'both', pts: along(LE, 1.7, 6.12, 0, 0.2) }, { kind: 'radome', on: 'both', pts: chine(-7.85, -3.6, 0, 0.13) },
       { kind: 'fill', on: 'both', pts: along(LE, 1.75, 6.0, 0.2, 0.26) }, { kind: 'fill', on: 'both', pts: chine(-7.6, -3.6, 0.13, 0.17) },
