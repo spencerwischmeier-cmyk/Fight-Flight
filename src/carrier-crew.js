@@ -8,23 +8,40 @@ import { Kit } from './carrier-deck-shape.js';
 
 const Y = DECK.y, DEG = Math.PI / 180, CLOTHES = 250;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-export const JERSEY = { yellow: [0.50, 0.33, 0.025], green: [0.045, 0.165, 0.06], blue: [0.03, 0.065, 0.21], purple: [0.13, 0.04, 0.18], red: [0.32, 0.03, 0.022], brown: [0.125, 0.068, 0.034], white: [0.42, 0.42, 0.39] };
+export const JERSEY = { yellow: [0.50, 0.33, 0.025], green: [0.055, 0.215, 0.085], blue: [0.035, 0.09, 0.30], purple: [0.18, 0.055, 0.25], red: [0.40, 0.042, 0.030], brown: [0.19, 0.105, 0.055], white: [0.52, 0.52, 0.49] };
 
-// One of them, standing, front toward -z: 1.8 m with boots and helmet on.
-export function crewShape() {
-  const K = new Kit(), TROUSERS = [0.028, 0.032, 0.05], BOOT = [0.02, 0.018, 0.016], GLOVE = [0.09, 0.075, 0.05], SKIN = [0.32, 0.19, 0.13], VEST = [0.6, 0.6, 0.6], ONE = [1, 1, 1];
+// One of them, standing, front toward -z: 1.8 m with boots and helmet on. `far`: the same man in a fifth of the faces.
+export function crewShape(far = false) {
+  const K = new Kit(), TROUSERS = [0.050, 0.055, 0.069], BOOT = [0.024, 0.02, 0.017], GLOVE = [0.13, 0.11, 0.075], SKIN = [0.36, 0.215, 0.145], VEST = [0.62, 0.62, 0.62], ONE = [1, 1, 1], TAPE = [1.9, 1.9, 1.8], BLACK = [0.03, 0.03, 0.032];
   const part = (limb, low, side) => { K.tag = [limb, low, side, 0]; return K; }, oval = (P, col, kind, n, flat = 0.66) => {          // a limb or body: rings [y, breadth, forward] one over another, oval
+    if (far) n = Math.max(4, Math.ceil(n * 0.45));
     for (let k = 0; k < P.length - 1; k++) { const [y0, r0, z0 = 0] = P[k], [y1, r1, z1 = 0] = P[k + 1]; let last = null; for (let i = 0; i <= n; i++) { const t = i / n * 6.2832, c = Math.cos(t), s = Math.sin(t), ny = (r0 - r1) / (Math.hypot(y1 - y0, r0 - r1) || 1), nn = [c * 0.9, ny, -s], e = [K.corner([c * r0, y0, z0 - s * r0 * flat], nn, col, kind), K.corner([c * r1, y1, z1 - s * r1 * flat], nn, col, kind)]; if (last) K.idx.push(last[0], e[0], e[1], last[0], e[1], last[1]); last = e; } }
   };
-  part(0, 0, 0); oval([[0.84, 0.165], [0.98, 0.175], [1.2, 0.185], [1.38, 0.215], [1.46, 0.20], [1.52, 0.085]], ONE, CLOTHES, 8); oval([[1.04, 0.19], [1.12, 0.215], [1.36, 0.225], [1.49, 0.14]], VEST, CLOTHES, 8, 0.86); oval([[1.2, 0.222], [1.245, 0.224]], [1.9, 1.9, 1.8], CLOTHES, 8, 0.9); oval([[0.84, 0.172], [0.9, 0.176]], [0.03, 0.03, 0.03], 0, 8, 0.7);          // (a jersey, and the float coat over it)
-  K.box(0, 1.16, 0.19, 0.24, 0.24, 0.07, [0.62, 0.62, 0.6], 0); K.box(0.1, 1.18, -0.2, 0.1, 0.13, 0.05, [0.5, 0.5, 0.5], CLOTHES);
-  for (const s of [-1, 1]) {
-    part(s < 0 ? 1 : 2, 0, s); K.at(s * 0.235, 0, 0, 0); oval([[1.12, 0.056], [1.3, 0.066], [1.45, 0.078], [1.505, 0.04]], ONE, CLOTHES, 5, 1); part(s < 0 ? 1 : 2, 1, s); oval([[0.86, 0.042], [1.0, 0.052], [1.14, 0.057]], ONE, CLOTHES, 5, 1); oval([[0.72, 0.03, -0.01], [0.8, 0.05, -0.01], [0.88, 0.044]], GLOVE, 0, 4, 0.8);
-    part(s < 0 ? 3 : 4, 0, s); K.at(s * 0.1, 0, 0, 0); oval([[0.45, 0.078], [0.7, 0.098], [0.93, 0.115]], TROUSERS, 0, 5, 1); part(s < 0 ? 3 : 4, 1, s); oval([[0.1, 0.07], [0.3, 0.075], [0.48, 0.08]], TROUSERS, 0, 5, 1); K.box(0, 0, -0.045, 0.11, 0.13, 0.28, BOOT, 0, 0.8);
+  if (far) {
+    part(0, 0, 0); oval([[0.80, 0.16], [0.97, 0.182]], TROUSERS, 0, 10, 0.74); oval([[0.95, 0.19], [1.40, 0.225], [1.53, 0.09]], ONE, CLOTHES, 10, 0.72); oval([[1.06, 0.20], [1.36, 0.232], [1.5, 0.13]], VEST, CLOTHES, 10, 0.88); K.box(0, 1.14, 0.2, 0.26, 0.27, 0.08, [0.5, 0.5, 0.48], 0);
+    for (const s of [-1, 1]) {
+      part(s < 0 ? 1 : 2, 0, s); K.at(s * 0.235, 0, 0, 0); oval([[1.12, 0.062], [1.49, 0.08]], ONE, CLOTHES, 8, 1); part(s < 0 ? 1 : 2, 1, s); oval([[0.72, 0.035], [0.87, 0.045]], GLOVE, 0, 8, 1); oval([[0.87, 0.05], [1.15, 0.06]], ONE, CLOTHES, 8, 1);
+      part(s < 0 ? 3 : 4, 0, s); K.at(s * 0.1, 0, 0, 0); oval([[0.45, 0.088], [0.93, 0.12]], TROUSERS, 0, 8, 1); part(s < 0 ? 3 : 4, 1, s); oval([[0.1, 0.08], [0.48, 0.09]], TROUSERS, 0, 8, 1); K.box(0, 0, -0.045, 0.11, 0.13, 0.28, BOOT, 0, 0.8);
+    }
+    K.at(); part(5, 0, 0); oval([[1.48, 0.06], [1.6, 0.085]], SKIN, 0, 8, 1.1); oval([[1.58, 0.115], [1.70, 0.128], [1.80, 0.10], [1.85, 0.01]], ONE, CLOTHES, 12, 1.14); K.box(0, 1.64, -0.125, 0.2, 0.08, 0.06, BLACK, 0, 0.94);
+    return K.done();
   }
-  K.at(); part(5, 0, 0); oval([[1.46, 0.055], [1.56, 0.075], [1.66, 0.085], [1.72, 0.085]], SKIN, 0, 6, 1.1);
-  oval([[1.58, 0.112, 0.012], [1.68, 0.125, 0.008], [1.77, 0.118, 0.005], [1.83, 0.075], [1.852, 0.001]], ONE, CLOTHES, 8, 1.16);          // helmet, ear cups, goggles
-  for (const s of [-1, 1]) K.box(s * 0.118, 1.565, 0.01, 0.05, 0.12, 0.1, [0.03, 0.03, 0.03], 0, 0.8); K.box(0, 1.645, -0.128, 0.19, 0.075, 0.05, [0.03, 0.035, 0.04], 2, 0.94);
+  // a jersey, creased where he bends; over it the float coat, rolls of it one over another, its collar, its bands of tape, pouches; a pack behind
+  part(0, 0, 0); oval([[0.80, 0.158], [0.90, 0.176], [0.985, 0.182]], TROUSERS, 0, 10, 0.74); oval([[0.95, 0.186], [1.0, 0.195], [1.06, 0.18], [1.2, 0.19], [1.4, 0.218], [1.47, 0.19], [1.53, 0.075]], ONE, CLOTHES, 10, 0.7);
+  oval([[1.05, 0.172], [1.07, 0.206], [1.12, 0.216], [1.165, 0.203], [1.21, 0.222], [1.27, 0.226], [1.315, 0.211], [1.36, 0.229], [1.43, 0.222], [1.49, 0.165], [1.515, 0.09]], VEST, CLOTHES, 10, 0.88); oval([[1.225, 0.229], [1.262, 0.231]], TAPE, CLOTHES, 10, 0.90); oval([[1.485, 0.115], [1.515, 0.135], [1.555, 0.118], [1.56, 0.09]], [0.5, 0.5, 0.5], CLOTHES, 10, 0.95);
+  for (const s of [-1, 1]) { K.face([[s * 0.075 - 0.02, 1.275, -0.207], [s * 0.075 - 0.02, 1.43, -0.200], [s * 0.075 + 0.02, 1.43, -0.200], [s * 0.075 + 0.02, 1.275, -0.207]], TAPE, CLOTHES); K.box(s * 0.105, 1.085, -0.205, 0.095, 0.115, 0.055, [0.44, 0.44, 0.44], CLOTHES, 0.88); }
+  K.box(0, 1.13, 0.195, 0.25, 0.27, 0.085, [0.5, 0.5, 0.48], 0, 0.86).box(0, 1.2, 0.245, 0.14, 0.09, 0.02, [0.12, 0.12, 0.12], 0).box(0.02, 1.33, -0.2, 0.012, 0.13, 0.014, BLACK, 0); oval([[0.985, 0.194], [1.03, 0.192]], BLACK, 0, 10, 0.72);
+  for (const s of [-1, 1]) {
+    // an arm: the shoulder rounded over, the sleeve in folds at the elbow, a glove with its cuff, fingers and a thumb
+    part(s < 0 ? 1 : 2, 0, s); K.at(s * 0.235, 0, 0, 0); oval([[1.11, 0.060], [1.16, 0.069], [1.22, 0.064], [1.32, 0.074], [1.42, 0.083], [1.475, 0.071], [1.515, 0.025]], ONE, CLOTHES, 6, 1);
+    part(s < 0 ? 1 : 2, 1, s); oval([[0.875, 0.045], [0.92, 0.055], [1.0, 0.053], [1.07, 0.062], [1.14, 0.063], [1.165, 0.04]], ONE, CLOTHES, 6, 1); oval([[0.70, 0.026, -0.022], [0.745, 0.043, -0.018], [0.80, 0.049, -0.008], [0.845, 0.04], [0.90, 0.055]], GLOVE, 0, 5, 0.62); K.box(-s * 0.035, 0.755, -0.045, 0.024, 0.075, 0.03, GLOVE, 0, 0.8);
+    // a leg: trousers that bag at the knee and over the boot, a pocket on the thigh; boots with a heel and a toe
+    part(s < 0 ? 3 : 4, 0, s); K.at(s * 0.1, 0, 0, 0); oval([[0.44, 0.080], [0.50, 0.094], [0.56, 0.088], [0.72, 0.106], [0.86, 0.118], [0.95, 0.105]], TROUSERS, 0, 7, 1.04); K.box(s * 0.094, 0.62, 0, 0.035, 0.16, 0.13, [0.042, 0.046, 0.058], 0, 0.9);
+    part(s < 0 ? 3 : 4, 1, s); oval([[0.115, 0.066], [0.15, 0.088], [0.21, 0.080], [0.34, 0.086], [0.43, 0.092], [0.49, 0.084]], TROUSERS, 0, 7, 1.06); oval([[0.03, 0.054, 0.02], [0.17, 0.052, 0.012]], BOOT, 0, 6, 1.25); K.box(0, 0, -0.035, 0.108, 0.03, 0.30, [0.012, 0.012, 0.012], 0, 1).box(0, 0.03, -0.095, 0.10, 0.072, 0.165, BOOT, 0, 0.72);
+  }
+  K.at(); part(5, 0, 0); oval([[1.46, 0.055, 0.01], [1.545, 0.058, 0.005], [1.575, 0.072, -0.012], [1.635, 0.088, -0.006], [1.72, 0.09]], SKIN, 0, 8, 1.12); K.box(0, 1.60, -0.108, 0.026, 0.045, 0.03, SKIN, 0, 0.6);
+  oval([[1.60, 0.104, 0.022], [1.64, 0.120, 0.014], [1.70, 0.126, 0.008], [1.76, 0.120, 0.006], [1.81, 0.094, 0.006], [1.84, 0.055, 0.006], [1.85, 0.001, 0.006]], ONE, CLOTHES, 10, 1.14); oval([[1.695, 0.129, 0.008], [1.728, 0.128, 0.007]], BLACK, 0, 10, 1.14); K.box(0, 1.775, 0.125, 0.09, 0.03, 0.02, TAPE, CLOTHES);
+  for (const s of [-1, 1]) { K.box(s * 0.116, 1.555, 0.012, 0.062, 0.125, 0.10, [0.05, 0.05, 0.052], 0, 0.72); K.bar([s * 0.10, 1.57, -0.02], [s * 0.012, 1.52, -0.085], 0.006, BLACK, 0, 3); } K.box(0, 1.65, -0.132, 0.185, 0.072, 0.05, BLACK, 0, 0.92).box(0, 1.660, -0.142, 0.158, 0.052, 0.036, [0.10, 0.065, 0.02], 2, 0.94);          // cups, a microphone, goggles in their frame
   return K.done();
 }
 
@@ -42,24 +59,35 @@ export const PEOPLE = [
   ['brown', -31.2, 37.8, -100, 'work'], ['blue', -30.0, 45.2, 60, 'watch'], ['red', -29.6, 42.8, -60, 'work'], ['brown', -6.0, -112.0, 200, 'work'], ['green', -5.2, -96.0, 130, 'watch'], ['blue', -4.6, -88.4, 60, 'talk'], ['green', -3.7, -88.0, -110, 'talk'],
 ];
 
-// The figures' numbers, laid out afresh every frame (54 of them: about a twentieth of a millisecond)
+// The figures' numbers, laid out afresh every frame (54 of them: about a twentieth of a millisecond). The nine nearest the camera
+// are drawn with folds and fingers, the rest as the same man in a fifth of the faces; the shadows are one list of all.
+const NEAR = 9, NEAR_M = 60, KEYS = ['at', 'pose', 'arms', 'legs', 'tone'];
 export class Crew {
   constructor(material, shade) {
-    const n = PEOPLE.length, g = new THREE.InstancedBufferGeometry(); this.n = n; this.g = g; g.instanceCount = 0;
-    const attr = (k, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-    this.at = attr('iAt', 4); this.pose = attr('iPose', 4); this.arms = attr('iArms', 4); this.legs = attr('iLegs', 3); this.tone = attr('iTone', 3);
-    PEOPLE.forEach(([who], i) => { const c = JERSEY[who], k = 0.82 + 0.3 * ((i * 0.618) % 1); this.tone.setXYZ(i, c[0] * k, c[1] * k, c[2] * k); });
-    this.mesh = new THREE.Mesh(g, material); this.mesh.name = 'deck crew'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false;
-    const s = new THREE.InstancedBufferGeometry(); s.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1]), 3)); s.setIndex([0, 1, 2, 0, 2, 3]); s.setAttribute('iAt', this.at); s.setAttribute('iPose', this.pose); s.instanceCount = n;
+    const n = PEOPLE.length; this.n = n; this.off = new Float32Array(n); this.best = new Float32Array(NEAR); 
+    const set = (count, name) => {
+      const g = new THREE.InstancedBufferGeometry(), o = { g, n: 0 }; g.instanceCount = 0; const attr = (k, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(count * w), w); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
+      o.at = attr('iAt', 4); o.pose = attr('iPose', 4); o.arms = attr('iArms', 4); o.legs = attr('iLegs', 3); o.tone = attr('iTone', 3);
+      o.mesh = new THREE.Mesh(g, material); o.mesh.name = name; o.mesh.frustumCulled = false; o.mesh.visible = false; o.mesh.matrixAutoUpdate = o.mesh.matrixWorldAutoUpdate = false; return o;
+    };
+    this.near = set(NEAR, 'deck crew near'); this.rest = set(n, 'deck crew'); this.mesh = this.rest.mesh; this.close = this.near.mesh; this.g = this.rest.g;
+    this.hue = PEOPLE.map(([who], i) => { const c = JERSEY[who], k = 0.82 + 0.3 * ((i * 0.618) % 1); return c.map(x => x * k); });
+    const s = new THREE.InstancedBufferGeometry(), attr = (k, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); s.setAttribute(k, a); return a; }; s.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1]), 3)); s.setIndex([0, 1, 2, 0, 2, 3]); this.at = attr('iAt', 4); this.pose = attr('iPose', 4); s.instanceCount = n;
     this.shade = new THREE.Mesh(s, shade); this.shade.name = 'crew shadows'; this.shade.frustumCulled = false; this.shade.visible = false; this.shade.renderOrder = -0.5; this.shade.matrixAutoUpdate = this.shade.matrixWorldAutoUpdate = false;
   }
-  build() { const s = crewShape(); for (const k of ['position', 'normal', 'aCol', 'aLimb']) this.g.setAttribute(k, s.attributes[k]); this.g.setIndex(s.index); this.g.instanceCount = this.n; this.mesh.triangles = s.index.count / 3 * this.n; }
+  build() { for (const [o, far, most] of [[this.near, false, NEAR], [this.rest, true, this.n]]) { const s = crewShape(far); for (const k of ['position', 'normal', 'aCol', 'aLimb']) o.g.setAttribute(k, s.attributes[k]); o.g.setIndex(s.index); o.mesh.triangles = s.index.count / 3 * most; } this.triangles = this.close.triangles + this.mesh.triangles * (this.n - NEAR) / this.n; }
+  // How far off (squared) the ninth nearest of them stands: up to there they are drawn in full
+  _reach(eye) {
+    const { off, best } = this; if (!eye) { off.fill(1e9); return -1; } best.fill(NEAR_M * NEAR_M);
+    for (let i = 0; i < this.n; i++) { const P = PEOPLE[i], d = off[i] = (P[1] - eye.x) ** 2 + (P[2] - eye.z) ** 2 + (Y - eye.y) ** 2; if (d < best[NEAR - 1]) { let k = NEAR - 1; while (k > 0 && best[k - 1] > d) { best[k] = best[k - 1]; k--; } best[k] = d; } }
+    return best[NEAR - 1];
+  }
   // `stage`: { shot, stand (somebody is on the catapult), jet: [x, z] in the ship's metres, trap (seconds since the wire), free (seconds since it let go), coming (metres off, or Infinity) }
-  update(now, stage) {
-    const T = stage.shot, on = stage.stand;
+  update(now, stage, eye = null) {
+    const T = stage.shot, on = stage.stand, A = this.near, F = this.rest; A.n = F.n = 0; const m2 = this._reach(eye);
     for (let i = 0; i < this.n; i++) {
       const [, x0, z0, look, what, x1, z1, when] = PEOPLE[i], q = i * 1.7, slow = Math.sin(now * 0.5 + q), nod = Math.sin(now * 1.9 + q);
-      let x = x0, z = z0, yaw = -look * DEG, lean = 0.10, down = 0, head = 0.25 * slow, la = 0.1, lb = 0.25, ra = 0.1, rb = 0.25, ll = 0.06, rl = -0.06, knee = 0;
+      let x = x0, z = z0, yaw = -look * DEG, lean = 0.10, down = 0, head = 0.25 * slow, la = 0.06, lb = 0.42, ra = 0.02, rb = 0.36, ll = 0.05 + 0.09 * Math.sin(q * 2.1), rl = -0.05 - 0.07 * Math.cos(q * 1.3), knee = 0.10 * Math.sin(q * 3.7);
       const face = (tx, tz) => Math.atan2(-(tx - x), -(tz - z));
       // everybody leans into the wind that comes over the bow: forward if he looks that way, back if he looks aft
       lean = 0.03 + 0.10 * Math.cos(yaw);
@@ -80,8 +108,11 @@ export class Crew {
       } else if (what === 'paddles') { const near = stage.coming < 1500; ra = 0.62; rb = 1.95; la = near && i % 2 ? 2.8 : 0.35; lb = near && i % 2 ? 0.1 : 1.3; head = 0.1 * slow; if (stage.trap >= 0 && stage.trap < 6 && stage.jet) yaw = face(...stage.jet); }
       else if (what === 'beckon') { if (stage.trap > 0.5 && stage.trap < 14 && stage.jet) { yaw = face(...stage.jet); const w = Math.sin(now * 3.1); if (stage.free < 0) { la = ra = 2.6; lb = rb = 0.1; } else { la = ra = 1.7; lb = 0.8 + 0.7 * w; rb = 0.8 + 0.7 * w; } } else { la = ra = 0.4; lb = rb = 1.6; } }
       else if (what === 'hook') { const t = stage.trap > 0 ? stage.trap - 3.0 : -1; if (t > 0 && t < 12) { if (!run(x0, z0, x1, z1, t, 2.6)) { if (t < 5.2) { yaw = face(stopX, stopZ); ra = 2.4; rb = 0.5 * Math.sin(now * 8); lean = 0.3; } else run(x1, z1, x0, z0, t - 5.2, 3); } } else down = 1; }
-      this.at.setXYZW(i, x, Y + (what === 'paddles' || (x < L && z > 90 && z < 98) ? -0.35 : 0), z, yaw); this.pose.setXYZW(i, lean, down, head, q); this.arms.setXYZW(i, la, lb, ra, rb); this.legs.setXYZ(i, ll, rl, knee);
+      const y = Y + (what === 'paddles' || (x < L && z > 90 && z < 98) ? -0.35 : 0), c = this.hue[i], O = A.n < NEAR && this.off[i] <= m2 ? A : F, k = O.n++;
+      this.at.setXYZW(i, x, y, z, yaw); this.pose.setXYZW(i, lean, down, head, q);
+      O.at.setXYZW(k, x, y, z, yaw); O.pose.setXYZW(k, lean, down, head, q); O.arms.setXYZW(k, la, lb, ra, rb); O.legs.setXYZ(k, ll, rl, knee); O.tone.setXYZ(k, c[0], c[1], c[2]);
     }
-    this.at.needsUpdate = this.pose.needsUpdate = this.arms.needsUpdate = this.legs.needsUpdate = true;
+    this.at.needsUpdate = this.pose.needsUpdate = true;
+    for (const O of [A, F]) { O.g.instanceCount = O.n; O.mesh.visible = O.mesh.visible && O.n > 0; if (O.n) for (const k of KEYS) O[k].needsUpdate = true; }
   }
 }

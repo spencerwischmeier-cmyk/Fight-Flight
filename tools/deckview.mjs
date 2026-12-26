@@ -15,7 +15,7 @@ globalThis.document ??= { addEventListener() {}, querySelector: () => null, getE
 const { game } = await import('../src/game.js');
 const { Atmosphere } = await import('../src/atmosphere.js');
 const { World } = await import('../src/world.js');
-const { FINAL_FRAG } = await import('../src/shaders.js');
+const { FINAL_FRAG, FINAL_VERT } = await import('../src/shaders.js');
 const { gradeFor } = await import('../src/grade.js');
 const scenery = await import('../src/scenery.js');
 
@@ -34,7 +34,7 @@ const farU = { uCloudTex: { value: null }, uVeilRes: { value: new THREE.Vector2(
 game.jet.sun = null; const close = new DeckClose(ship, farU); { const t = performance.now(); for (const _ of close.steps()) void _; console.log('built in', Math.round(performance.now() - t), 'ms;', close.meshes.map(m => m.name + ' ' + (m.triangles ?? m.geometry.index.count / 3)).join(', ')); }
 scene.add(...close.meshes);
 const recol = g => { const n = g.attributes.position.count, c = new Uint8Array(n * 4), C = g.attributes.color.array, T = g.attributes.aTag?.array; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) c[i * 4 + k] = 255 * Math.sqrt(Math.min(1, C[i * 3 + k])); c[i * 4 + 3] = T && T[i * 2 + 1] > 0.3 ? 3 : 0; } const o = new THREE.BufferGeometry(); o.setAttribute('position', g.attributes.position); o.setAttribute('normal', g.attributes.normal); o.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); o.setIndex(g.index); return o; };
-const hullMesh = new THREE.Mesh(recol(close.bare), close.fit.material), shields = [-1, 0, 1].map(k => { const m = new THREE.Mesh(recol(buildCarrierPiece('shield')), close.fit.material); m.position.set(DECK.cat.x + k * 3.62, DECK.y - 0.1, DECK.shieldZ); return m; }), group = new THREE.Group(); group.add(hullMesh, ...shields); scene.add(group); for (const m of group.children) m.frustumCulled = false;
+const hullMesh = new THREE.Mesh(close.bare, close.steel), shields = [-1, 0, 1].map(k => { const m = new THREE.Mesh(recol(buildCarrierPiece('shield')), close.fit.material); m.position.set(DECK.cat.x + k * 3.62, DECK.y - 0.1, DECK.shieldZ); return m; }), group = new THREE.Group(); group.add(hullMesh, ...shields); scene.add(group); for (const m of group.children) m.frustumCulled = false;
 for (const m of shields) { m.updateMatrix(); const g = m.geometry.clone(); g.rotateX(52 * Math.PI / 180); g.applyMatrix4(m.matrix); m.geometry = g; m.position.set(0, 0, 0); }
 const J = new Kit(); for (const _ of aircraft(J, outline('sf26', 0), 0, 0, 0, 0, 5)) void _; const jetMesh = new THREE.Mesh(J.done(), close.fit.material); jetMesh.frustumCulled = false; group.add(jetMesh);
 const puffs = new Sprites(400, farU, world.noise); scene.add(puffs.mesh ?? new THREE.Mesh(puffs.geometry, puffs.material)); const photo = existsSync('/tmp/deckphoto.bin') ? new THREE.DataTexture(new Uint8Array(readFileSync('/tmp/deckphoto.bin')), 1024, 1024) : null; if (photo) { photo.wrapS = photo.wrapT = THREE.RepeatWrapping; photo.generateMipmaps = true; photo.magFilter = THREE.LinearFilter; }
@@ -106,7 +106,7 @@ for (const v of views) {
   const G = gradeFor(v.sky ?? 'dusk');
   frames.push({ grade: { uExposure: [G.exposure], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [0] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
 }
-writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, frames }));
+writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, finalVert: FINAL_VERT, frames }));
 const r = spawnSync('python3', [fileURLToPath(new URL('./sceneryview.py', import.meta.url)), dir], { stdio: 'inherit' });
 rmSync(dir, { recursive: true, force: true });
 process.exit(r.status ?? 1);

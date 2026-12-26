@@ -378,7 +378,18 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Sound**: `game.sound.places` (`src/place-sound.js`; `places.from(name, pos, { gone })`), `src/conductor.js` and `music-map.js` (after new music: `node tools/musicmap.mjs write`).
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
-- **Recorded in round 13 and not wired yet**: effects `canopyMotor`, `deckHorn`, loop `truckLoop`.
+
+## Added in round 14 (Dec 25, the last of that run)
+
+- **Two take-off films** that take turns (`src/takeoff.js`; `tools/filmlook.mjs` shows both under any sky, `filmviews.mjs` without a browser). A landing's words stand over the runway's end; nothing of the display stays on a film (`index.html`, tests `filmstest`, `signlook.chrome`).
+- **Touch-down** (`src/aircraft/touch.js`): `jet.touch`; inputs `bar`, `press`, `dip`, `spin`; `flight.bar` is the launch bar's own. Legs, wheels and wells are painted by `src/gear-look.js`: a new piece needs `tag`, `tagTube` or `tagWheel`.
+- **Clouds from the ground** are drawn finer while the camera is slow (`World._still`).
+- **The airfield's people** come in three makes by distance (`src/base-crew-folk.js`); `world.spare` thins people, grass, trees and the photographs seen slantwise (`lookLess`).
+- **Free flight's ground targets** stand in eight fixed places (`FREE_SITES` in `src/arsenal.js`), none on the home island.
+- **Flak** counts with the guns (`layFlak` in `src/gunfire.js`); news `flak:open`. After a hit nothing lands for 4 s.
+- **Ships**: `src/ships-shape.js`, wakes that bend (`src/carrier-wake.js`); `tools/shipeye.chrome.mjs` shows any of them. The carrier's hull close to: `src/carrier-deck-hull.js`.
+- **Sound**: the sheds' echo (`ECHO` in `src/place-sound.js`), vehicles heard where they drive; `tools/placelab.mjs`.
+- **Hangar**: "Go on with flight school"; `data-rows` for uneven rows of buttons (`src/padnav.js`).
 
 ## Sound (src/audio.js, reached as `game.sound`)
 
