@@ -96,6 +96,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         const g = L.g;
         try {
           if (!it) {
+            seamsOf = [];
             const [a, d, e, f, clip] = REG[region](L.n);
             g.save(); g.beginPath(); g.rect(...clip); g.clip(); g.setTransform(a, 0, 0, d, e, f);
             it = fn(g, L.k) ?? {};
@@ -293,6 +294,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   };
   // a stain dragged back by the airflow, fading as it goes
   const streak = (g, x, z, len, w, rgb, a, dx = 0) => {
+    if (!(len > 0.01)) return;
     g.save(); g.transform(1, 0, dx / len, 1, x, z); g.globalAlpha = Math.min(1, a * 1.5); g.drawImage(sprite('run' + Math.floor(Math.abs(x * 37.7 + z * 91.3) % 4), rgb), -w, 0, w * 2, len); g.restore();
   };
   // ---- pieces of another material (`paint.zones`): laid over the coat with a hard joint round them, on all three sheets.
@@ -306,9 +308,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const heat = (g, pts, from, reach, k = 1) => { const gr = g.createRadialGradient(from[0], from[1], 0, from[0], from[1], reach); for (const [t, c, a] of HEAT) gr.addColorStop(t, `rgba(${c},${(a * k).toFixed(3)})`); path(g, pts); g.fillStyle = gr; g.fill(); };
   const zone = (g, k, kind, pts, from = null, seed = 0, fin = false) => {
     const [paint, orm] = STUFF[kind] ?? [], col = kind === 'radome' && P.radomeTone === 'pale' ? '#a7a698' : paint, xs = pts.map(q => q[0]), zs = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), R = mulberry32(Math.abs(Math.round(x0 * 91 + z0 * 577 + seed * 13)) + 3);
-    const at = from ?? (fin ? [x1, (z0 + z1) / 2] : [(x0 + x1) / 2, z1]), far = Math.max(0.3, ...pts.map(q => Math.hypot(q[0] - at[0], q[1] - at[1])));
+    const at = from ?? (fin ? [x1, (z0 + z1) / 2] : [(x0 + x1) / 2, kind === 'soot' ? z0 : z1]), far = Math.max(0.3, ...pts.map(q => Math.hypot(q[0] - at[0], q[1] - at[1])));
     if (kind === 'soot') { if (k === 'c') inside(g, pts, () => { for (let i = 0; i < 26; i++) { const w = 0.1 + R() * 0.3; streak(g, at[0] + (R() - 0.5) * (x1 - x0) * 0.5, at[1] - 0.1, (z1 - at[1]) * (0.35 + R() * 0.75), w, '9,8,8', 0.2, (R() - 0.5) * (x1 - x0) * 0.7); } }); return; }
-    if (k === 'c' && col) { path(g, pts); g.fillStyle = col; g.globalAlpha = kind === 'walk' ? 0.72 : 1; g.fill(); g.globalAlpha = 1; }
+    if (k === 'c' && col) { path(g, pts); g.fillStyle = col; g.globalAlpha = kind === 'walk' ? 0.42 : 1; g.fill(); g.globalAlpha = 1; }
     if (k === 'o' && orm) { path(g, pts); g.fillStyle = orm; g.fill(); }
     if (k === 'b') { path(g, pts); g.fillStyle = kind === 'walk' ? 'rgb(128,118,128)' : BASE.b; g.fill(); }      // (no fasteners of the coat's show through)
     inside(g, pts, () => {
@@ -316,9 +318,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         // tiles a hand across, in bond; replaced ones paler; each a little higher or lower than the next; scorched in a fan
         const d = Math.max(0.13, Math.sqrt((x1 - x0) * (z1 - z0) / 900));
         for (let r = 0, z = z0; z < z1; z += d, r++) for (let x = x0 - (r % 2) * d / 2; x < x1; x += d) {
-          const t = R(), u = R(), e = 0.006;
-          if (k === 'c') { g.fillStyle = t < 0.035 ? 'rgba(140,137,128,0.34)' : t < 0.55 ? `rgba(0,0,0,${(0.02 + 0.13 * u).toFixed(3)})` : `rgba(190,188,180,${(0.045 * u).toFixed(3)})`; g.fillRect(x + e, z + e, d - 2 * e, d - 2 * e); }
-          else if (k === 'b') { const h = Math.round(128 + (u - 0.5) * 5); g.fillStyle = 'rgb(104,84,104)'; g.fillRect(x, z, d, d); g.fillStyle = `rgb(${h},${h},${128 + Math.round(t * 60)})`; g.fillRect(x + e, z + e, d - 2 * e, d - 2 * e); }
+          const t = R(), u = R(), e = 0.0045;
+          if (k === 'c') { g.fillStyle = t < 0.035 ? 'rgba(140,137,128,0.22)' : t < 0.55 ? `rgba(0,0,0,${(0.02 + 0.13 * u).toFixed(3)})` : `rgba(190,188,180,${(0.045 * u).toFixed(3)})`; g.fillRect(x + e, z + e, d - 2 * e, d - 2 * e); }
+          else if (k === 'b') { const h = Math.round(128 + (u - 0.5) * 5); g.fillStyle = 'rgb(115,100,115)'; g.fillRect(x, z, d, d); g.fillStyle = `rgb(${h},${h},${128 + Math.round(t * 60)})`; g.fillRect(x + e, z + e, d - 2 * e, d - 2 * e); }
         }
         if (k === 'c') { const gr = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], far); gr.addColorStop(0, 'rgba(150,138,120,0.35)'); gr.addColorStop(0.25, 'rgba(20,17,15,0.45)'); gr.addColorStop(1, 'rgba(12,11,10,0)'); g.fillStyle = gr; g.fillRect(x0, z0, x1 - x0, z1 - z0); }
       } else if (kind === 'titanium' || kind === 'steel') {
@@ -341,7 +343,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     if (k === 'b') { path(g, pts); g.lineWidth = PX * 1.4; g.strokeStyle = 'rgb(102,62,102)'; g.stroke(); }
   };
   // hot alloy: the leading edges straw, violet and blue in bands, a hand's breadth each, never quite straight
-  const heatEdges = (g, wings) => { for (const { W, full } of wings) inside(g, full, () => { const c = centre(W), R = mulberry32(19); for (const [d, w, col, a] of [[0.05, 0.16, '34,36,48', 0.45], [0.2, 0.16, '62,82,132', 0.32], [0.36, 0.2, '102,68,108', 0.28], [0.56, 0.24, '140,96,54', 0.24], [0.82, 0.34, '164,140,92', 0.14]]) { const [p, q] = offset(W[0], W[1], d, c); for (let i = 0; i < 18; i++) { const t = (i + R()) / 18, r = w * (0.8 + 0.5 * R()), l = Math.hypot(q[0] - p[0], q[1] - p[1]) / 18; g.save(); g.translate(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.globalAlpha = a * 1.5; g.drawImage(sprite('stain', col), -l * 1.5, -r, l * 3, r * 2); g.restore(); } } }); };
+  const heatEdges = (g, wings) => { for (const { W, full } of wings) inside(g, full, () => { const c = centre(W), R = mulberry32(19); for (const [d, w, col, a] of [[0.05, 0.16, '34,36,48', 0.45], [0.2, 0.16, '62,82,132', 0.32], [0.36, 0.2, '102,68,108', 0.28], [0.56, 0.24, '140,96,54', 0.24], [0.82, 0.34, '164,140,92', 0.14]]) { const [p, q] = offset(W[0], W[1], d, c); for (let i = 0; i < 18; i++) { const t = (i + R()) / 18, r = w * (0.8 + 0.5 * R()), l = Math.hypot(q[0] - p[0], q[1] - p[1]) / 18; g.save(); g.translate(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); g.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); g.globalAlpha = a; g.drawImage(sprite('stain', col), -l * 1.5, -r, l * 3, r * 2); g.restore(); } } }); };
   const LOUD = ['NO STEP', 'FUEL', 'HOIST', 'NO PUSH', 'GROUND', 'JACK PAD', 'LIFT HERE', 'OXYGEN'];
   const QUIET = ['TURN TO CLOSE', 'DRAIN DAILY', 'HYD OIL ONLY', 'CHECK SEAL', 'PRESS TO TEST', 'LATCH BOTH ENDS', 'VENT', 'DO NOT PAINT', '24 V DC', 'EARTH HERE', 'TORQUE 40', 'SEE CARD 7'];
 
@@ -494,6 +496,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
           }
           if (!rivets) for (let i = 0; i < 11; i++) { const t = S2(), l = i % 3 ? [fl[0], [W[3][0] * 0.97 + c[0] * 0.03, fl[1][1] + 0.12]] : le; stains.push([l[0][0] + (l[1][0] - l[0][0]) * t, l[0][1] + (l[1][1] - l[0][1]) * t, 0.3 + 0.5 * S2()]); }
         });
+        if (ST) inside(g, ST, () => { for (const t of [0.3, 0.78]) line(g, k, [[ST[0][0] + (ST[1][0] - ST[0][0]) * t, ST[0][1] + (ST[1][1] - ST[0][1]) * t], [ST[3][0] + (ST[2][0] - ST[3][0]) * t, ST[3][1] + (ST[2][1] - ST[3][1]) * t]], 0.018); });
         if (ST && P.stabHinge) inside(g, ST, () => line(g, k, [[s * P.stabHinge[0][0], P.stabHinge[0][1]], [s * P.stabHinge[1][0], P.stabHinge[1][1]]], 0.016));
       }
       // (a riveted skin shows every frame and stringer it is fastened to; armour and hot metal only their own joints)
@@ -540,8 +543,9 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       if (main) { const c = centre(W), le = offset(W[0], W[1], 0.62, c), fl = offset(W[4], W[3], 1.12, c), x = s * rib[3], on = (a, b) => [x, a[1] + (b[1] - a[1]) * (x - a[0]) / ((b[0] - a[0]) || 1)]; inside(g, full, () => fill(g, k, [le[0], on(le[0], le[1]), on(fl[0], [W[3][0] * 0.97 + c[0] * 0.03, fl[1][1] + 0.12]), fl[0]], DARK, 0.55)); }
       band(g, k, full, main ? (s > 0 ? wingEdge : mirror(wingEdge)) : [W[0], W[1], W[2]], main ? 0.26 : 0.16, LIGHT);
       if (!ST) continue;
-      fill(g, k, inset(ST, 0.56, s * 0.1, 0), DARK, 0.7);
-      band(g, k, ST, s > 0 ? stabEdge : mirror(stabEdge), 0.3, LIGHT);
+      { const R = mulberry32(17 + side), at = t => [[ST[0][0] + (ST[1][0] - ST[0][0]) * t, ST[0][1] + (ST[1][1] - ST[0][1]) * t], [ST[3][0] + (ST[2][0] - ST[3][0]) * t, ST[3][1] + (ST[2][1] - ST[3][1]) * t]], a = at(0.3), b = at(0.78);      // (three panels out along it, the middle one the darker)
+        fill(g, k, [a[0], b[0], b[1], a[1]], DARK, 0.4); inside(g, ST, () => { tone(g, k, R, [ST[0], a[0], a[1], ST[3]], 0.9); tone(g, k, R, [b[0], ST[1], ST[2], b[1]], 0.9); }); }
+      band(g, k, ST, s > 0 ? stabEdge : mirror(stabEdge), 0.16, LIGHT);
     }
     if (saw) band(g, k, body, body, 0.18, LIGHT);
     inside(g, body, () => {
@@ -646,7 +650,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
       if (isTop) { // years of sun on whatever faces up; and hands along the cockpit's sills
         for (let i = 0; i < 16; i++) { const z = P.NOSE_Z + 2 + (P.TAIL_Z - P.NOSE_Z - 2) * (i + Q()) / 16, x = (Q() - 0.5) * (i % 2 ? 1.2 : 8), w = 0.8 + Q() * 1.2, h = 1.2 + Q() * 1.6; g.globalAlpha = 0.075; g.drawImage(sprite('stain', '232,232,226'), x - w, z - h, w * 2, h * 2); }
-        const zw = well ? well.map(q => q[1]) : null; if (zw) { const a = Math.min(...zw), b = Math.max(...zw); for (let i = 0; i < 22; i++) { const z = a + (b - a) * Q() * 1.15, x = (Q() < 0.5 ? -1 : 1) * halfAt(z) * (0.62 + 0.3 * Q()), w = 0.05 + 0.12 * Q(); g.globalAlpha = 0.10 + 0.12 * Q(); g.drawImage(sprite('stain', i % 5 ? '24,21,18' : '196,192,184'), x - w, z - w * 1.6, w * 2, w * 3.2); } }
+        const zw = well ? well.map(q => q[1]) : null; if (zw) { const a = Math.min(...zw), b = Math.max(...zw); for (let i = 0; i < 22; i++) { const z = a + (b - a) * Q() * 1.15, x = (Q() < 0.5 ? -1 : 1) * halfAt(z) * (0.62 + 0.3 * Q()), w = 0.05 + 0.12 * Q(); g.globalAlpha = 0.06 + 0.08 * Q(); g.drawImage(sprite('stain', i % 5 ? '24,21,18' : '196,192,184'), x - w, z - w * 1.6, w * 2, w * 3.2); } }
         g.globalAlpha = 1;
       }
       // what the wheels throw up and their wells let go: pale runway dust in a fan behind each tyre, thin red-brown hydraulic oil from the well
