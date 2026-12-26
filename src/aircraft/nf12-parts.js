@@ -38,7 +38,8 @@ export function radome({ z0, z1, r, y0, y1, up = 1.07, down = 1.03 }) {
       for (let c = 0; c <= n; c++) { const a = h * Math.PI * c / n, m = [Math.cos(a), Math.sin(a) / k, -g], l = Math.hypot(...m); row.push([w * Math.cos(a), y + w * k * Math.sin(a), z0 + L * t]); nor.push(m.map(v => v / l)); }
       grid.push(row);
     }
-    const s = K.surface(grid, h > 0 ? F.up : F.down, [0, h, 0]), N = s.attributes.normal; nor.forEach((m, i) => N.setXYZ(i, m[0], m[1], m[2])); made.push(s);
+    // (its paint is taken a little inside its outline: a flank so steep would draw one dot of the sheet's edge out into a streak)
+    const s = K.surface(grid, h > 0 ? (x, y, z) => F.uvTop(x * 0.84, z) : (x, y, z) => F.uvBottom(x * 0.84, z), [0, h, 0]), N = s.attributes.normal; nor.forEach((m, i) => N.setXYZ(i, m[0], m[1], m[2])); made.push(s);
   }
   return made;
 }
@@ -112,6 +113,12 @@ export function rail(x, y, z0, z1, drop = 0.24) {
   const L = z1 - z0;
   return [...K.pylon({ x, y: y + 0.05, z0: z0 + L * 0.2, z1: z0 + L * 0.9, drop: drop + 0.05, thick: 0.075, rail: 0, uv: F.uvBottom }), ...K.launcher({ x, y: y - drop, w: 0.056, h: 0.066, z0, z1, uv: F.uvBottom, n: 8 })];
 }
+
+// ---- the slits at the two ends of a control surface: a dark strip in each, so that no sky is seen through it (`at`, `cut` as for the surface)
+export const slits = (at, { a, b, frac }, normal = [0, 1, 0]) => K.GRADE.plain ? [] : [[a - 0.006, a + 0.03], [b - 0.03, b + 0.006]].flatMap(pair => {
+  const rows = pair.map(s => { const st = at(s), f = frac(st); return [f, 0.985].map(c => K.mix3(st.le, st.te, c)); });
+  return [K.surface(rows, K.DARK_UV, normal), K.surface(rows, K.DARK_UV, normal.map(v => -v))];
+});
 
 // ---- three short aerials on a wingtip's leading edge: a rod forward and a cross piece on its end, each.
 export function rake(at, sign, xs) {

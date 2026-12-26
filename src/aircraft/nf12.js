@@ -73,7 +73,7 @@ export function* steps({ far = false } = {}) {
       skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.7, 1.25, 0.32), normal: [0, 1, 0], from: 0.4, r: 0.26, out: 0.26, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));
       skin.push(...K.rootBlade({ at, x0: 0.7, x1: 1.25, ahead: 0.32, uvUp: F.up, uvDown: F.down }));
       yield;
-      dark.push(...inner.dark, ...mid.dark, ...outer.dark);
+      dark.push(...inner.dark, ...mid.dark, ...outer.dark, ...[FLAP, FLAP2, AILERON].flatMap(c => P.slits(at, c)));
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 34 * DEG, max: 38 * DEG });
       F.mover(out, 'flapOuter' + side, mid.moving, mid.hinge.origin, mid.hinge.axis, { flap: 34 * DEG, max: 38 * DEG });
       F.mover(out, 'aileron' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { roll: -s * 20 * DEG, max: 25 * DEG });
@@ -96,7 +96,7 @@ export function* steps({ far = false } = {}) {
     // ---- the tailplane, through the fin half way up, an elevator on each half and a round plate on its end
     const st = stabAt(s), t = F.wingPanel({ sign: s, at: st, far, spans: [0.02, 1.2, STAB_X], k: 10, cut: ELEVATOR });
     skin.push(...t.fixed, P.endPlate({ x: s * STAB_X, y: STAB_Y + 0.06, z: 5.62, sign: s, far }));
-    if (t.moving) { dark.push(...t.dark); F.mover(out, 'elevator' + side, t.moving, t.hinge.origin, t.hinge.axis, { pitch: -22 * DEG, max: 26 * DEG }); }
+    if (t.moving) { dark.push(...t.dark, ...P.slits(st, ELEVATOR)); F.mover(out, 'elevator' + side, t.moving, t.hinge.origin, t.hinge.axis, { pitch: -22 * DEG, max: 26 * DEG }); }
     if (far) continue;
     // ---- an air-brake door on the flank behind the wing, hinged at its front edge
     const d = P.flankDoor({ body: BODY, sign: s, ...BRAKE });
@@ -114,7 +114,7 @@ export function* steps({ far = false } = {}) {
   const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, TOP - 0.5, ...tipSpans(TOP, 0.62)].sort((a, b) => a - b), wicks: 1, cut: RUDDER });
   skin.push(...low.fixed, ...top.fixed);
   if (!far) {
-    dark.push(...low.dark, ...top.dark);
+    dark.push(...low.dark, ...top.dark, ...P.slits(FIN, RUDDER, FIN.normal), ...P.slits(FIN, RUDDER2, FIN.normal));
     F.mover(out, 'rudderLow', low.moving, low.hinge.origin, low.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG });
     F.mover(out, 'rudder', top.moving, top.hinge.origin, top.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG });
     yield;
@@ -148,17 +148,15 @@ export function* steps({ far = false } = {}) {
   // ---- what the painter goes by
   const lz = x => lerp(-1.78, -0.98, (x - 0.4) / (TIP_X - 0.4)), tz = x => lerp(1.62, 0.42, (x - 0.4) / (TIP_X - 0.4)), hz = (x, f = 0.75) => lerp(lz(x), tz(x), f);
   const WING = [[0.8, lz(0.8)], [TIP_X - 0.1, lz(TIP_X)], [TIP_X - 0.1, tz(TIP_X)], [4.06, tz(4.06)], [0.8, tz(0.8)]];
-  const TAIL = [[4.0, 0.42], [4.8, 2.9], [6.48, 2.9], [6.48, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]], ring = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]);
+  const TAIL = [[3.99, 0.42], [4.77, 3.04], [6.53, 3.04], [6.53, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]], ring = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]);
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
     STAB: [[0.12, 4.74], [2.26, 5.02], [2.26, 6.12], [0.12, 6.3]], stabHinge: [[0.3, 5.72], [2.12, 5.7]],
-    TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 5.42, y: 0.62, sx: 4.6, sy: 0.16, rx: 5.42, ry: 2.1 },
+    TAIL, tailFull: [[3.4, -0.3], [3.5, 0], ...TAIL, [6.4, -0.3]], finMark: { x: 4.9, y: 0.66, sx: 4.55, sy: 0.2, rx: 5.42, ry: 2.1 },
     soot: [[NAC.x, 1.75], [-NAC.x, 1.75]], mark: { x: 5.2, z: -0.45, tx: 5.2, tz: -0.4 }, well: CAN.well(-5.02, -1.9, 0.045, 12),
     finish: 'riveted', radome: JOINT, radomeTone: 'pale',
     zones: [
-      { kind: 'steel', on: 'bottom', pts: around(0.467, 0.17, GUN_Z - 0.3, GUN_Z + 0.02) },                                  // a plate of bare steel round the muzzles
-      { kind: 'soot', on: 'bottom', pts: around(0.467, 0.22, GUN_Z - 0.1, -3.4), from: [0.467, GUN_Z - 0.1] },               // the cannon's smoke along the belly
-      { kind: 'walk', on: 'top', pts: [[0.95, -1.15], [1.42, -1.1], [1.42, 0.5], [0.95, 0.5]] },
+      { kind: 'soot', on: 'bottom', pts: around(0.44, 0.14, GUN_Z - 0.1, -3.2), from: [0.44, GUN_Z - 0.1] },               // the cannon's smoke along the belly
     ],
     vents: [[NAC.x, 0.2, 'bottom', 0.22], [NAC.x + 0.12, 0.9, 'bottom', 0.14], [NAC.x, -0.6, 'top', 0.1], [0.2, 2.0, 'bottom', 0.1], [-0.24, 0.6, 'bottom', 0.08]],      // (oil from the engines' drains)
     more: [
