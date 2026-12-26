@@ -398,7 +398,7 @@ export function townJobs(B, T, t, ground, quay, far = false) {
   });
   if (!far) jobs.push(() => {                               // the cart tracks from the farms down to the nearest street
     const rnd = random(t.seed * 311), ends = streetsOf(t).flatMap(s => (s.rank > 3 ? s.pts : []));
-    for (const q of t.plan.farms) { let best = null; for (const p of ends) { const d = Math.hypot(p[0] - q.u, p[1] - q.v); if (!best || d < best.d) best = { d, p }; } if (best.d < 620) track(T, wander([q.u, q.v], best.p, 13, 0.16, rnd), 1.5, ground, undefined, q.seed); }
+    for (const q of t.plan.farms) { let best = null; for (const p of ends) { const d = Math.hypot(p[0] - q.u, p[1] - q.v); if (!best || d < best.d) best = { d, p }; } if (best.d < 460) track(T, wander([q.u, q.v], best.p, 11, 0.34, rnd), 1.7, ground, undefined, q.seed); }
   });
   jobs.push(() => { for (const q of t.plan.farms) {
     // each building on its own ground: where that falls away too steeply there is none

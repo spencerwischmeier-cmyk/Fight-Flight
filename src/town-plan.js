@@ -112,7 +112,9 @@ export function* planSteps(t, ground) {
   const over = (u, v, w, d, c, s, f) => { for (let x = -w / 2 + 0.3; x <= w / 2; x += Math.min(1.2, w - 0.6)) for (let z = -d / 2 + 0.3; z <= d / 2; z += Math.min(1.2, d - 0.6)) if (f(cell(u + x * c - z * s, v + x * s + z * c))) return true; return false; };
   const free = (u, v, w, d, c, s) => !over(u, v, w, d, c, s, o => o < 0 || taken[o]), take = (u, v, w, d, c, s, k = 1) => over(u, v, w, d, c, s, o => { if (o >= 0) taken[o] = Math.max(taken[o], k); return false; });
   // the streets themselves, the quay, the square and the church's own ground are taken before anybody builds
-  for (const s of streets) for (let d = 0, L = lengthOf(s); d <= L; d += 1.2) { const p = along(s, d), r = s.half + 0.9; for (let k = -r; k <= r; k += 1.1) { const o = cell(p.u - p.tv * k, p.v + p.tu * k); if (o >= 0) taken[o] = 2; } }
+  yield;
+  for (const [k, s] of streets.entries()) for (let d = 0, L = lengthOf(s), _ = k % 7 === 6 ? yield : 0; d <= L; d += 1.2) { const p = along(s, d), r = s.half + 0.9; for (let k = -r; k <= r; k += 1.1) { const o = cell(p.u - p.tv * k, p.v + p.tu * k); if (o >= 0) taken[o] = 2; } }
+  yield;
   P.square = { u: -14, v: 66, w: 46, d: 24 }; P.church = { u: -12, v: 107, w: 44, d: 25 };
   take(P.square.u, P.square.v, P.square.w, P.square.d, 1, 0, 2); take(P.church.u, P.church.v, P.church.w, P.church.d, 1, 0, 2);
   for (let u = M.u; u < M.u + M.w * M.cell; u += 1.2) for (let v = M.v; v < 38; v += 1.2) { const o = cell(u, v); if (o >= 0) taken[o] = 2; }
@@ -128,6 +130,7 @@ export function* planSteps(t, ground) {
   take(FIELD.u, FIELD.v, FIELD.w + 4, FIELD.d + 4, 1, 0, 2);
   large('flats', 156, 206, 30, 11, 0.12, 9); large('flats', 196, 211, 30, 11, -0.10, 9); large('flats', -166, 224, 34, 11, 0.2, 9); large('works', -213, 215, 36, 20, 0.12, 5); large('chapel', 118, 122, 9, 17, 0.3, 4);
 
+  yield;
   const roll = (S, k) => S[k][0] + rnd() * S[k][1];
   for (const s of streets) {
     yield;
@@ -189,7 +192,7 @@ export function* planSteps(t, ground) {
   for (let k = 0; k < 26; k++) { const side = k % 4, q = rnd() - 0.5, u = FIELD.u + (side < 2 ? q * FIELD.w : (side === 2 ? 1 : -1) * (FIELD.w / 2 + 3)), v = FIELD.v + (side < 2 ? (side ? 1 : -1) * (FIELD.d / 2 + 3) : q * FIELD.d); const o = cell(u, v); if (o >= 0 && !taken[o] || side === 1) P.trees.push([u, v, 5 + rnd() * 4.5, rnd()]); }      // (round the playing field)
   yield;
   // trees between the houses wherever there is room behind them, thicker toward the hill, in clumps
-  for (let k = 0; k < 1500 && P.trees.length < 440; k++) { const u = -315 + rnd() * 630, v = 50 + Math.sqrt(rnd()) * 288; if (Math.sin(u / 23 + 1) + Math.sin(v / 19) + Math.sin((u + v) / 41) < 1.6 * rnd() - 0.5) continue; const g = ground(u, v); if (g > 4 && free(u, v, 4, 4, 1, 0) && steep(u, v, 5) < 5) { P.trees.push([u, v, 3.2 + rnd() * 5.6, rnd()]); take(u, v, 3.0, 3.0, 1, 0); } }
+  for (let k = 0; k < 1500 && P.trees.length < 440; k++) { if (k % 400 === 399) yield; const u = -315 + rnd() * 630, v = 50 + Math.sqrt(rnd()) * 288; if (Math.sin(u / 23 + 1) + Math.sin(v / 19) + Math.sin((u + v) / 41) < 1.6 * rnd() - 0.5) continue; const g = ground(u, v); if (g > 4 && free(u, v, 4, 4, 1, 0) && steep(u, v, 5) < 5) { P.trees.push([u, v, 3.2 + rnd() * 5.6, rnd()]); take(u, v, 3.0, 3.0, 1, 0); } }
   // farms out in the fields: a house, a barn, a wall round the yard, a tree against the wind
   P.farms = []; P.hamlet = [];
   if (t.hamlet) {                                          // a dozen houses along the road out, and their jetty

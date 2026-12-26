@@ -464,9 +464,9 @@ only changes the light on the meshes instead of building them again.
 
 | | Draw calls | Triangles |
 | --- | --- | --- |
-| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 43,200 (Harrow Quay), 39,300 (Stonewake Harbour) |
-| A town further off, to 24 km | 1 | 9,250, 6,650 |
-| A village within 13 km and in the picture | 1 | 900 to 1,350 |
+| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 41,200 (Harrow Quay), 37,700 (Stonewake Harbour) |
+| A town further off, to 24 km | 1 | 9,350, 7,350 |
+| A village within 13 km and in the picture | 1 | 1,100 to 1,600 |
 | Boats, ships, birds, mills, cars, people, flags (one draw), wakes, smoke, lamps of cars and their light on the road, beams (one draw) | 2 | 8,800 |
 | Every lamp with its gleam on the water, and the glow over each place | 1 | points |
 | Trees, within reach of Harrow or Stonewake and below 2,600 m | 1 | 14,900 ("Smoothest" 8,900) |
@@ -479,8 +479,16 @@ only changes the light on the meshes instead of building them again.
 - Candle Bay on Hoarfell (`src/north-built.js`) is made of the same shapes since round 17: `b.own` is its `aHouse`, roof 4 is snow. By each lighthouse stand its keepers' houses and a platform of stone (`light: true` in `VILLAGES`).
 - `src/town.js`: where the towns are, the quay with piers, cranes and tanks (`buildQuay`), the roads, `COUNTRY_GLSL` (the rules for where fields and woods are; `src/trees.js` plants by them) and `TOWN_WEAR` (what time has done to the quays and to
   anything built that has no list of its own; the quay's road, bays and rails are painted there).
-- `src/town-plan.js`: **where everything stands**, from one random number a town: `streetsOf` (seven streets along the hill, seven lanes across, the road out), `planTown` (houses in terraces beside them, yards, walls, sheds, washing, cars, trees,
-  farms, the hamlet). A grid of 1.25 m squares keeps count of what is taken. u metres along the shore, v inland. Plain sums, no graphics.
+- `src/town-plan.js`: **where everything stands** (laid out anew in round 18). `LAID` is the street plan by hand, a few corners a street, made smooth by `curve` and bent as a whole from the town's number; Stonewake is its mirror image (`mirror` in `TOWNS`), so whatever is
+  placed by hand goes through `mirror(t, u)`. Every street has a sort, and `SORTS` says what is built along it: f the front (three and four floors, gables, shops), m the high street, o the crooked middle round the church, r rows all alike (their shared walls
+  are left out: `shut`; from afar a row is one long house: `far`), v houses in gardens with hedges, e the last ones among the fields. `large()` sets down the town hall, the school with its playing field (`FIELD`, mown in town-paint.js), flats, a joinery and a chapel
+  before any house (`bigOne` in town-near.js shapes them). A grid of 1.25 m squares keeps count of what is taken. `drivesOf` are the streets cars use. u metres along the shore, v inland. Plain sums, no graphics.
+- **The harbour at work** (round 18): `BERTH` is where the container ship lies; the cranes over her (`gantry`, `atWork` in town-near.js: girders are paint, kind 19) carry boxes ashore in the vertex shader (kind 18, a round of 78 s, nothing on the processor). The quay is
+  painted as laid in pieces (`lie1` in `TOWN_WEAR`).
+- **Night** (round 18): `LAMPLIGHT` is what a street lamp throws; shops light the pavement (last job of `mapJobs`); a wall with kind 5 or 6 (render, stone) has lamps at its foot: the church and the town hall; stairs of the flats burn all night.
+- **Paths** (round 18): `track(T, points, half, ground, colour)` lays a strip over the ground, `wander` finds its way; kind 17 has no edge (`townThin`, the one line in scenery.js that multiplies `alpha`). In the villages from door to door and down to the slipway, from the farms to
+  the nearest street, and in the snow at Farwatch.
+- **Farwatch** (`src/north-built.js`, round 18): huts on legs, shed, crawlers, sledges, tanks, landing place; `lathe` (town-near.js) turns round things with a smooth shade. What stands on `STATION_PADS` comes after `standFrom`, nothing else may touch those circles (`scenerynorthtest`).
 - **The map** (`mapJobs`, `shadowJobs`; 528 x 368, four bytes, 1 MB with its smaller copies, one a town): r how much sun and g how much sky reach the ground past the houses, b how far the nearest street is (metres: -6 to 10), a the light of the
   street lamps. The ground's shader paints streets, kerbs, pavements, yards and shadows from it (`TOWN_GROUND`), the houses darken at the foot by it. r and g are worked out again when the sun moves (`TownMesh.moved`), 24 things a frame.
 - `src/town-near.js`: **the shapes**. `townShapes(builder, town)` gives `hall()` (walls and a ridged roof), `box`, `blob`, `face`; every corner has a fourth list, `aHouse` (metres along a face, metres up it or down a roof, a number for the
