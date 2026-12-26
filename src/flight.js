@@ -488,7 +488,8 @@ export function sizeScale(size, first) {
   const ok = v => typeof v === 'number' && v > 1 && v < 200;
   if (!size || !first || !ok(size.span) || !ok(size.length) || !ok(first.span) || !ok(first.length)) return 1;
   const k = Math.sqrt((size.span / first.span) * (size.length / first.length));
-  return clamp(1 + (k - 1) * 0.75, 0.6, 1.5);
+  const f = 1 + (k - 1) * 0.75;
+  return clamp(f < 0.7 ? f - (0.7 - f) * 0.3 : f, 0.5, 1.5);          // (round 16: the smallest, the Sundew, was lost in the picture: a little nearer still)
 }
 // The first jet's own size, for when it has not been seen on screen to measure (src/jet-shape.js: nose to tail, tip to tip).
 export const FIRST_SIZE = { span: 13.4, length: 18.7, height: 4.6 };
