@@ -644,7 +644,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y * (1.0 - 0.8 * calm), off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
   float e = far + 1.2 - 1.3 * low, e0 = floor(e);
-  if (off < 9.0) {
+  if (off < 9.0 && g < 1.0) {          // (under a storm's deck there is no sun to mirror)
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
     float glit = min(F * exp(-off) / (25.13 * fine * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
     // ...and it is a crowd of single flashes, not a sheen: threads and points of light that open, run together and go out, about a pixel wide at any distance (uGlints: how far
@@ -657,7 +657,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
-    spec = uSunE * (sunVis * glit);
+    spec = uSunE * (sunVis * glit * (1.0 - g));
   }
 
   // sky mirrored in the water, a little blurred upward by the roughness; and how much of a mirror it is, over the whole spread of slopes
