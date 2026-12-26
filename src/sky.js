@@ -51,7 +51,7 @@ export const SKIES = {
   // the sun just up on the other side: clearer, cooler air, gold on the clouds and pink away from the sun
   dawn: {
     el: 5, az: 200, E0: 13, mie: 0.9, ms: 1.5,
-    dust: 0.75, dustTo: [1.36, 0.925, 0.83], sat: 1.1, tint: [1.03, 0.985, 1.03], lift: 0, sunTint: [1, 1.02, 0.91],      // (a clean band low down, yellow toward the sun, pink away from it: with mauve in both it was a dull grey-lilac morning)
+    dust: 0.6, dustTo: [1.33, 0.93, 0.87], sat: 1.1, tint: [1.03, 0.985, 1.03], lift: 0, sunTint: [1, 1.02, 0.91],      // (a clean band low down, yellow toward the sun, pink away from it: with mauve in both it was a dull grey-lilac morning)
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.75, ice: 0.6, flakes: 0.9,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.06, 0.94, 0.94],
