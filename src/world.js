@@ -96,7 +96,7 @@ export class World {
       ...this.shared, ...this.field, ...MOMENT,
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
-      uFrame: { value: 0 }, uUnder: { value: new THREE.Vector2() }, uShaft: { value: 1 }, uLast: { value: null }, uGrain: { value: makeGrain() }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFrame: { value: 0 }, uUnder: { value: new THREE.Vector2() }, uShaft: { value: 0 }, uLast: { value: null }, uGrain: { value: makeGrain() }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
       uLookB: { value: new THREE.Vector4(0, 0, 0, 0) }, uSplit: { value: new THREE.Vector4(1, 0, 0, 0) }, uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };

@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
       acc::uReset = f == 0; acc::uEven = fmaxf(.5f - .25f * still, 1.f / (f + 1)); acc::uFresh = fmaxf(1.f / (f + 1), .08f - .025f * still);
       for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { acc::vUv = V2((x + .5f) / cw, (y + .5f) / ch); acc::main(); ct.mip[0][(size_t)y * cw + x] = acc::fragColor; } old.mip[0] = ct.mip[0];
       if (keep[f + 1]) { long r = READS; back::uCamPos = cloud::uCamPos; back::uCamRight = cloud::uCamRight; back::uCamUp = cloud::uCamUp; back::uCamFwd = cloud::uCamFwd; std::vector<unsigned char> img; shoot(img); put(out + "." + std::to_string(f + 1) + ".ppm", img); READS = r; } } }
-  auto t1 = std::clock(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; if (getenv("GRAINS")) printf("grain %.2f ", cloud::uGrain->n / px - 1); READS = 0;
+  auto t1 = std::clock(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; READS = 0;
   // (what the blending pass does to a pixel's grain once a few dozen frames are in it, near enough: a light 3 x 3 blur)
   if (!blend) { auto m = ct.mip[0]; for (int y = 1; y < ch - 1; y++) for (int x = 1; x < cw - 1; x++) { vec4 s = V4(0); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += m[(size_t)(y + j) * cw + x + i] * (float)((2 - abs((float)i)) * (2 - abs((float)j))); ct.mip[0][(size_t)y * cw + x] = m[(size_t)y * cw + x] * (.5f + .25f * still) + s / 16.f * (.5f - .25f * still); } }
   Tex nt; if (back::uNorthK > 0.f) {
@@ -141,7 +141,7 @@ for (const v of views) {
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
   fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run still 1 ${v.still ?? 0}`, `run blend 1 ${v.blend ? 1 : 0}`, `run shafts 1 ${world.shafts ?? 0}`, `run move 3 ${(v.move ?? [0, 0, 0]).join(' ')}`, `run spin 1 ${v.spin ?? 0}`, ...(v.keep ?? []).map(k => `run keep 1 ${k}`), `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),
     `run expo 1 ${grade.exposure * (1 - (grade.facing ?? 0) * (p.disc > 100 ? THREE.MathUtils.smoothstep(new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).dot(atmo.sunDir), 0.45, 0.95) : 0))}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
-  const r = spawnSync(exe, [job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status) console.log('stopped', r.status, r.signal);
+  const r = spawnSync(exe, [job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status || r.signal) console.log('stopped', r.status, r.signal);
   const png = (from, to) => spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', from, to]);
   png(ppm, out); for (const k of v.keep ?? []) if (fs.existsSync(`${ppm}.${k}.ppm`)) png(`${ppm}.${k}.ppm`, out.replace(/\.\w+$/, `-${k}$&`));
 }

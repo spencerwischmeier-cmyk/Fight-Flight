@@ -162,13 +162,15 @@ const float LIGHT_REACH = 20.0;          // how far the near light samples go, i
 
 // (j is this pixel's own place in the step; w the map at p, near enough for the first look too; far off, where the steps are
 // long anyway, one fewer does; off moves the looks about within one cell of the noise, against a weave on low-lit cloud)
+// (what the map says stands at q, whatever hole the noise has there: one lucky look through such a hole lit a patch deep in a tower's dark side)
+float atLeast(vec3 q, vec4 w) { float h = (q.y - CLOUD_BASE - look.x) / (CLOUD_THICK * max(w.g, 0.04)); return 0.30 * uDrift.z * smoothstep(0.45, 0.90, w.r) * smoothstep(0.0, 0.10, h) * smoothstep(0.80, 0.50, h) * (1.0 + look.y); }
 float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   float od = 0.0, s = 50.0 * scale, t = 0.0;
   for (int i = 0; i < LIGHT_STEPS; i++) {
     if (i >= max(LIGHT_STEPS - (scale > 3.2 ? 2 : 1), 2)) break;
     vec3 q = p + off + uSunDir * (t + s * j);
     if (i > 0) w = weatherAt(q.xz);
-    if (w.r > 0.01) od += cloudDensity(q, w, i == 0 ? lod : min(lod + 1.0, 2.2), i == 0 && scale < 2.6) * s;      // (the first look sees the fine knobs too: they shade one another)
+    if (w.r > 0.01) od += (i == 0 ? cloudDensity(q, w, lod, scale < 2.6) : max(cloudDensity(q, w, min(lod + 1.0, 2.2), false), atLeast(q, w))) * s;      // (the first look sees the fine knobs too: they shade one another)
     if (od > 420.0) break;            // (as dark as it gets: what is further on changes nothing)
     t += s; s *= 2.3;
   }
@@ -181,8 +183,8 @@ float lightFar(vec3 p, float t, float j) {
   float od = 0.0;
   vec3 q1 = p + uSunDir * (t + 700.0 * (1.0 + j)), q2 = p + uSunDir * (t + 2800.0 * (1.0 + j));
   vec4 w1 = weatherAt(q1.xz), w2 = weatherAt(q2.xz);
-  if (w1.r > 0.01) od += cloudDensity(q1, w1, 2.6, false) * 1400.0;
-  if (w2.r > 0.01) od += cloudDensity(q2, w2, 2.8, false) * 2400.0;
+  if (w1.r > 0.01) od += max(cloudDensity(q1, w1, 2.6, false), atLeast(q1, w1)) * 1400.0;
+  if (w2.r > 0.01) od += max(cloudDensity(q2, w2, 2.8, false), atLeast(q2, w2)) * 2400.0;
   return od * SIGMA;
 }
 
@@ -206,8 +208,8 @@ vec4 under(vec3 ro, vec3 rd, float low, float mu, float jitter, inout float off)
     float t = out1 * flat1 + 260.0 * (jitter - 0.5), a = 0.0, c = 1.0; out1 *= 2.2;
     vec3 p = ro + rd * t; float up = low - p.y, here = smoothstep(-30.0, 120.0, p.y) * smoothstep(-60.0, 100.0, up);
     if (here <= 0.0) continue;
-    if (uUnder.x > 0.0) {                                                                    // (the wind leans it as it falls)
-      a = uUnder.x * here * 0.62 * smoothstep(0.10, 0.34, weatherAt(p.xz + vec2(0.45, 0.20) * up).g); c = mix(0.34, 0.80, 1.0 - exp(-t / 24000.0));
+    if (uUnder.x > 0.0) {                                                                    // (the wind leans it as it falls; looked for a little to either side, so that its edges are soft)
+      a = uUnder.x * here * 0.55 * smoothstep(0.08, 0.60, weatherAt(p.xz + vec2(0.45, 0.20) * up + vec2(-rd.z, rd.x) * (t * 0.06 * (fract(jitter + 0.7549 * float(i)) - 0.5))).g) * smoothstep(-60.0, 420.0, up); c = mix(0.36, 0.92, 1.0 - exp(-t / 18000.0));
     } else {
       float lit = 1.0 - smoothstep(0.02, 0.62, weatherAt(p.xz + uSunDir.xz * (up / uSunDir.y)).r);
       a = 1.0 - exp(-shine * here * lit * lit * 0.42); c = 1.22;
@@ -272,7 +274,7 @@ void main() {
       grow = 1.0; od = farT = -1.0; held = seek = back = on = 0.0;
       continue;
     }
-    dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
+    dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0) * (look.x < -1000.0 ? 1.35 : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
     vec3 p = ro + rd * (t + on * len * turn);
     vec4 w = weatherAt(p.xz);
@@ -289,7 +291,7 @@ void main() {
       t += on * len * turn + s; seek = max(dt, s - sure); back = on = 0.0;
       continue;
     }
-    float lod = clamp(log2(dt / 80.0) - uShake.z, 0.0, 2.2);
+    float lod = clamp(log2(dt / 80.0) - uShake.z, 0.0, 2.2 + 1.0 * smoothstep(14000.0, 26000.0, t));      // (the farthest coarser still: round shapes in the haze, where finer ones stood like a wood)
     vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, STEP_K < 0.03 && look.x > -1000.0 ? 1.0 - smoothstep(500.0, 1900.0, t) : 0.0);
     float d = sd.y;
     if (sd.x * d > 0.0005) {
