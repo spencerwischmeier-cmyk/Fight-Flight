@@ -2557,7 +2557,7 @@ export class Combat {
     // (a great one, a depot's last or a ship's: burning fuel, a ball that rolls up on its own heat for three or four seconds and goes black from the outside in)
     if (!far && k >= 1.9) for (let i = 0; i < 8; i++) {
       const a = turn + i * 0.9, out = i ? 19 : 0, p = this._spawn('boil', pos, Math.cos(a) * out, i < 5 ? 98 + Math.random() * 26 : 20 + 24 * (i - 5), Math.sin(a) * out, 4.6 + Math.random() * 2.2, 7 * k, (i ? (i < 5 ? 21 : 14) : 27) * k);
-      if (p) { p.puff = 1; p.pos.add(_x.set(Math.cos(a) * 5 * k, 3 * k, Math.sin(a) * 5 * k)); }
+      if (p) { p.puff = 1; p.down = i > 4; p.pos.add(_x.set(Math.cos(a) * 5 * k, 3 * k, Math.sin(a) * 5 * k)); }          // (down: the foot it is drawn up out of: long, or they were three balls on a string)
     }
     if (!far && !sea) this._fingers(pos, k, 6, true);          // (and the earth itself, thrown up in dark spikes)
     if (!far && !sea) for (let i = 0; i < 9; i++) { const a = Math.random() * 6.3, v = 25 + Math.random() * 45; this._spawn('clod', pos, Math.cos(a) * v, 35 + Math.random() * 50, Math.sin(a) * v, 1.6 + Math.random(), 1.6 * k, 1 * k); }
@@ -2788,11 +2788,11 @@ export class Combat {
         // hot for the first half, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
         const h = Math.pow(Math.max(0, 1 - t / 0.56), 1.25), ember = Math.max(0, 1 - t / 0.8) * 0.7;
         const core = 26 * Math.exp(-p.age * 14);          // (white and yellow for a tenth of a second)
-        r = 14 * h + 1.1 * ember + core; g = 3.6 * h * h + 2.3 * h + 0.36 * ember + core * 0.72; b = 1.1 * h * h * h + core * 0.34; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, p.puff === 1 ? 0.4 : 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.10 + 0.05 * t; rag = 2 + 0.48 * clamp((t - (p.puff === 1 ? 0.6 : 0.35)) * 2, 0, 1);
+        r = 14 * h + 1.1 * ember + core; g = 3.6 * h * h + 2.3 * h + 0.36 * ember + core * 0.72; b = 1.1 * h * h * h + core * 0.34; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, p.puff === 1 ? 0.4 : 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.065 + 0.055 * t; rag = 2 + 0.48 * clamp((t - (p.puff === 1 ? 0.6 : 0.35)) * 2, 0, 1);
       }
       else if (p.kind === 'soot') {          // (lit from inside while the fire beside it burns)
         const h = Math.max(0, 1 - p.age * 1.4); r = 5 * h * h; g = 1.7 * h * h; b = 0.3 * h * h;
-        sm = (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = 0.105 + 0.13 * Math.min(1, p.age / 9); rag = 2 + 0.48 * Math.min(1, p.age / 5);          // (rag, past 2: how old and soft it has gone)
+        sm = (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = 0.078 + 0.12 * Math.min(1, p.age / 9); rag = 2 + 0.48 * Math.min(1, p.age / 5);          // (rag, past 2: how old and soft it has gone)
       }
       else if (p.kind === 'finger') {
         const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = (p.down ? 0.96 : 0.86) * Math.min(1, p.age * 14) * Math.pow(1 - t, p.down ? 0.7 : 1.1); sh = p.down ? 0.085 : 0.10; rag = p.down ? 4.4 : 4.1;
@@ -2832,6 +2832,7 @@ export class Combat {
       if (p.kind === 'finger') { S.add(_g.set(p.pos.x - p.rx * 0.5, p.pos.y - p.ry * 0.5, p.pos.z - p.rz * 0.5), w, r, g, b, sm, sd, rag, sh); S.streak(p.rx * 0.5, p.ry * 0.5, p.rz * 0.5); continue; }
       S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
       if (p.kind === 'clod') { const a = p.age * (5 + p.seed) + p.seed * 9, l = size * 0.55; S.streak(Math.cos(a) * l, Math.sin(a) * l, Math.sin(a * 0.7) * l * 0.6); }          // (a piece that tumbles, now long and now short: round ones were black discs before the stars)
+      else if (p.kind === 'boil') { if (p.down) S.streak(0, w * 0.55, 0); }
       else if (p.kind === 'dust') S.streak(p.vel.x * 0.16, p.vel.y * 0.16, p.vel.z * 0.16);          // (thrown out along the ground)
       else if (p.kind === 'bit') S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       else if (p.kind === 'wake') S.streak(p.rx, p.ry, p.rz);
