@@ -289,10 +289,10 @@ export function* steps({ far = false } = {}) {
       { kind: 'titanium', on: 'top', from: [0, 5.35], pts: [[0.66, 4.66], [0.9, 4.66], [0.86, 5.9], [0.66, 5.9]] },
       ...THROAT.zones,
       // (one strip all the way: a strip that stopped short ended on the flank in an arrow's head)
-      { kind: 'radome', on: 'both', pts: rim(0, 0.125) }, { kind: 'fill', on: 'both', pts: rim(0.125, 0.16) },
-      { kind: 'radome', on: 'top', pts: [[0, LIP_Z - 0.02], ...[0.34, 0.68, 1.02].map(x => [x, lipZ(x) - 0.02]), ...[1.02, 0.68, 0.34, 0].map(x => [x, lipZ(x) + 0.13])] },
+      { kind: 'radome', on: 'both', pts: rim(0, 0.085) },
+      { kind: 'radome', on: 'top', pts: [[0, LIP_Z - 0.02], ...[0.34, 0.68, 1.02].map(x => [x, lipZ(x) - 0.02]), ...[1.02, 0.68, 0.34, 0].map(x => [x, lipZ(x) + 0.09])] },
       { kind: 'fill', on: 'both', pts: along(x => TE(x), 3.95, 5.45, -0.58, -0.53) },
-      { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.17) }, { kind: 'fill', on: 'both', pts: along(TAIL_LE, 1.12, 3.0, 0.17, 0.22) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_LE(x) + TCH, 1.3, 2.45, -0.2, -0.155) },
+      { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.13) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_LE(x) + TCH, 1.3, 2.45, -0.2, -0.155) },
     ],
     more: [
       { ...hatch(0.05, 1.12, -2.5, 1.95, 0.36), mirror: true },                                            // the bay doors (underneath) and the panels over them
