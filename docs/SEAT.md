@@ -22,7 +22,8 @@ What the pilot sees around them, on all twenty. Four files:
 
 Every corner carries a `kind` (`KIND`: paint 0, coaming 1, metal 2, rubber 3, glass 4, cloth 5, screen plastic 6, lamp 7), and `seatSurface` gives each its own shine, wear and weave from it. The old
 rule (told by how light the colour is) only holds for a shape without kinds. `uv` is not a picture's place: from -1 to 1 it runs across a face of a box or a key (`face`, not `quad`), and the shader rubs its
-edges bright and prints a few pale marks on keys; over 1.5 it is a mirror's face, whose picture (sky, sea, a leaning horizon, the sun) is worked out there. Keep new pieces to those.
+edges bright and prints a few pale marks on keys; over 1.5 it is a mirror's face, whose picture (sky, sea, a leaning horizon, the sun) is worked out there. Keep new pieces to those. A pale placard drawn with `face` gets dark letters, a key pale ones.
+- `uSeatWorn` (round 19; `worn` in what `buildCockpit` returns, from the row's `age`, or `worn` in the row itself): 1 chipped down to the primer and rubbed, 0 clean. Wall plates are black with white lines in the old, pale with dark ones in the new.
 
 - The pilot's helmet and shoulders (three balls round the eye) take the sun off the panel; the frame does it through the real shadow map.
 - Red and amber lamps are warnings and stay dark: `src/hurt-show.js` lights them. Green ones and the pale placards glow after dark (`uGlowing`).
@@ -33,6 +34,8 @@ edges bright and prints a few pale marks on keys; over 1.5 it is a mirror's face
 
 `makeHood`: the line of sight is thrown back by the curve of the glass; it finds the sky, the sea, the tub or the pilot's helmet, and a twelfth of that is laid over the view. Dust sits low along the frame. Then the scratches
 round the sun, the screens' image after dark, and rain. Straight ahead it throws back the black coaming, which is nothing: nothing is ever laid over the target.
+It covers the whole view, so it is the dearest thing here for what it shows: round 19 moved what changes slowly to the glass's corners (dust's light, the tub's and the helmet's colour, where rain runs) and made soft
+edges straight ramps: 631 to 418 sums with every branch taken, about 290 to 130 by day in the dry. The line of sight and its reflection stay with each point. Count before and after any change (`tools/glslcount.mjs`, `counted`).
 
 ## Instruments
 
@@ -41,9 +44,17 @@ round the sun, the screens' image after dark, and rain. Straight ahead it throws
 - The radar screen has the heading and a mark for north; the status screen's bar is the engine (its mark: full power without the burner).
 - After moving anything, look for what hides an instrument from the eye: `tools/cockpitstest.node.mjs`.
 
-## Shapes: what round 18 learned
+## Mirrors
+
+What a mirror shows is worked out in the shader (sky, sea, sun, a leaning horizon) and, since round 19, in front of it stands this aircraft's own back, wings and fins: `tail` in `cockpits.js` looks down each mirror's columns for how
+high the skin stands there and makes one low strip of it. Shader and `tail` use the same domed glass (0.16 outward, 0.7 wide, 0.17 high, 0.03 down): change both or neither.
+
+## Shapes: what rounds 18 and 19 learned
 
 - The windscreen's bow is the longest line in the picture: its points lie closest at the crown (`spline`) and its line is eased, or it is a polygon against the sky.
 - `box` leaves out the underside of what is under the eye and the far side of what is ahead of it. A cockpit with its levers, hands and legs stays under 6,800 triangles (`cockpitstest`).
 - Thin bright lines flicker: the head-up plate's cut edges are in its shader (`glassPlate`), covered by share. Do the same for any other line under two millimetres.
 - Lab pictures show the aircraft in primer (pale sills): the game's own paint is not there.
+- Where the windscreen's foot stands as high as the coaming (QM-88), `flatEnd` draws the coaming's ends down to the sills; anything else that reaches the rim there must stay under it (`foot`, `cap`, the first shelf piece).
+- An instrument low in the middle lowers the stick (`low`), or the hand hides it. The sleeves end in elbows of the tub's own upper arms.
+- 6,900 triangles with levers, hands, arms and legs is the limit now.

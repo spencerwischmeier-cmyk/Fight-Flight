@@ -24,7 +24,7 @@ export function seatLook(grain, probe, day) {
     uDaySeat: day ?? { value: new THREE.Vector2(1, 1) },      // how much of the sun and the sky the paint gives back (the jet's own: less at noon)
     uGlowTint: v3(0.16, 0.62, 0.38),      // the colour of what glows on the panel: green screens, or the warm lamps of round dials
     uGlowing: { value: 0.1 },             // how much of the screens' light is seen on other things: hardly any by day
-    uWorn: { value: 0.5 },                // how old the inside is: 1 chipped and rubbed, 0 clean
+    uSeatWorn: { value: 0.5 },                // how old the inside is: 1 chipped and rubbed, 0 clean
     uWet: { value: 0 }, uSeatTime: { value: 0 },
     uTilt: v3(1, 0, 0),                   // the artificial horizon: the bank's cosine and sine, the pitch in degrees
     uSeatView: { value: new THREE.Matrix3() },       // from the aircraft's axes to the camera's
@@ -47,7 +47,7 @@ export function seatSurface(m, U) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + AT)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeatAt = position - uSeatEye; vSeatN = normal; vSeatK = vec3(uv, kind);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>' + PARS + '\nvarying vec3 vSeatAt, vSeatN, vSeatK; uniform vec2 uDaySeat; uniform float uWorn;\n#define MADE_OF(n) step(abs(vSeatK.z - n), 0.5)')
+      .replace('#include <common>', '#include <common>' + PARS + '\nvarying vec3 vSeatAt, vSeatN, vSeatK; uniform vec2 uDaySeat; uniform float uSeatWorn;\n#define MADE_OF(n) step(abs(vSeatK.z - n), 0.5)')
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         vec3 sN = normalize(vSeatN) * (gl_FrontFacing ? 1.0 : -1.0), sA = abs(sN);
         vec2 sAt = sA.y > max(sA.x, sA.z) ? vSeatAt.xz : sA.x > sA.z ? vSeatAt.zy : vSeatAt.xy;
@@ -60,17 +60,17 @@ export function seatSurface(m, U) {
         float sRim = (1.0 - smoothstep(0.0, max(0.0011, sPx * 1.3), min(sSide.x, sSide.y) * sPx)) * clamp(0.0016 / sPx, 0.4, 1.0) * step(vSeatK.x, 1.5);
         // rubbed through to the metal: where the broad cloud and the fine one both run high, on edges, and down the ridge of a casting where hands and helmets pass
         float sRidge = sMetal * smoothstep(0.80, 0.97, -dot(sN, normalize(vSeatAt)));
-        float sChip = sPaint * step(0.03, sTone) * clamp((sWide.r * 0.8 + sFine.b * 0.42 - 0.86 + 0.16 * uWorn) * 14.0, 0.0, 1.0);      // (its first half is the primer's edge)
+        float sChip = sPaint * step(0.03, sTone) * clamp((sWide.r * 0.8 + sFine.b * 0.42 - 0.86 + 0.19 * uSeatWorn) * 14.0, 0.0, 1.0);      // (its first half is the primer's edge)
         float sBare = max(clamp(sChip * 2.0 - 1.0, 0.0, 1.0), max((sPaint + sMetal) * sRim * smoothstep(0.40, 0.62, sWide.g * 0.6 + sFine.r * 0.5), 0.8 * sRidge * smoothstep(0.62, 0.80, sWide.g * 0.35 + sFine.b * 0.5 + sLong.g * 0.35)));
         // and scuffed by boots and buckles, in long thin lines
         float sScuff = (sPaint * step(0.03, sTone) + 0.8 * sMetal + 0.5 * sPlastic) * smoothstep(0.075, 0.0, sLong.b) * smoothstep(0.46, 0.66, sWide.g) * (1.0 - sSoft);
         // woven: canvas over the coaming, a finer cloth on the pilot; both blur to plain cloth where a dot is wider than a thread
         vec2 sWeave = sAt * (sHood > 0.5 ? 2700.0 : 3500.0); float sThread = sSoft * (1.0 - smoothstep(0.00035, 0.0011, sPx)), sKnit = sin(sWeave.x) * sin(sWeave.y);
         float sFold = sGlove * (sLong.r * 0.65 + sLong.g * 0.5 - 0.55);      // (creases)
-        diffuseColor.rgb *= mix(1.0 + (sFine.r - 0.5) * 0.5 + (sWide.g - 0.5) * (0.4 + 0.8 * uWorn), 0.62 + 0.76 * sFine.a, sCloth) * (1.0 + 0.3 * sThread * sKnit + 1.5 * sFold) * (1.0 + 0.55 * sRim * (1.0 - sLamp));
+        diffuseColor.rgb *= mix(1.0 + (sFine.r - 0.5) * 0.5 + (sWide.g - 0.5) * (0.4 + 0.8 * uSeatWorn), 0.62 + 0.76 * sFine.a, sCloth) * (1.0 + 0.3 * sThread * sKnit + 1.5 * sFold) * (1.0 + 0.55 * sRim * (1.0 - sLamp));
         diffuseColor.rgb *= 1.0 - 0.42 * sHood - 0.12 * sRubber;                                            // (a coaming is blacker than anything else in the picture, or the windscreen shows it)
         diffuseColor.rgb *= 1.0 - 0.68 * sLamp;                                                              // (an unlit lamp is dark glass with a little colour in it)
-        diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.115, 0.118, 0.062), min(sChip * 1.5, 0.75)), vec3(0.2, 0.2, 0.195), sBare * 0.7 + sScuff * (0.12 + 0.33 * uWorn));
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.115, 0.118, 0.062), min(sChip * 1.5, 0.75)), vec3(0.2, 0.2, 0.195), sBare * 0.7 + sScuff * (0.12 + 0.33 * uSeatWorn));
         // three or four letters' worth of pale print on a key's face: too small to be read, and missed when it is not there
         vec2 sPer = fwidth(vSeatK.xy); float sPlate = sPaint * step(0.17, sTone), sPrint = (sPlastic + sPlate) * step(1e-5, min(sPer.x, sPer.y)) * (1.0 - smoothstep(0.12, 0.26, sPer.y)) * (1.0 - smoothstep(0.13, 0.13 + 2.0 * sPer.y, abs(vSeatK.y - 0.05))) * (1.0 - smoothstep(0.5, 0.5 + 2.0 * sPer.x, abs(vSeatK.x))) * step(0.28, fract(vSeatK.x * 3.3 + 0.2));
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.34, 0.34, 0.31), vec3(0.02), sPlate), sPrint * 0.75);      // (dark letters on a pale placard)
@@ -79,9 +79,9 @@ export function seatSurface(m, U) {
         // the pilot is in the light's way: a helmet and two shoulders between the sun and the panel, soft at the edge as the sun is wide
         float sMirror = step(1.5, vSeatK.x); diffuseColor.rgb *= 1.0 - sMirror;
         float sClear = 1.0;
-        if (uSunSeat.y > -0.1 && uSunCol.r > 1.5) for (int i = 0; i < 3; i++) {      // (not by moonlight: nobody would see it)
-          vec3 c = (i == 0 ? vec3(0.0, 0.02, 0.14) : i == 1 ? vec3(-0.13, -0.36, 0.20) : vec3(0.13, -0.36, 0.20)) - vSeatAt; float t = dot(c, uSunSeat), r = i == 0 ? 0.145 : 0.17;
-          sClear *= mix(1.0, smoothstep(r - 0.012 - 0.02 * t, r + 0.012 + 0.02 * t, length(c - uSunSeat * t)), step(0.12, t) * (1.0 - sGlove));
+        if (uSunSeat.y > -0.1 && uSunCol.r > 1.5) for (int i = 0; i < 2; i++) {      // (not by moonlight: nobody would see it. Of the two shoulders only the one on this point's way to the sun)
+          vec3 c = (i == 0 ? vec3(0.0, 0.02, 0.14) : vec3(vSeatAt.x + uSunSeat.x * 0.45 > 0.0 ? 0.13 : -0.13, -0.36, 0.20)) - vSeatAt; float t = dot(c, uSunSeat), r = i == 0 ? 0.145 : 0.17;
+          if (t > 0.12) sClear *= 1.0 - (1.0 - sGlove) * clamp((r - length(c - uSunSeat * t)) / (0.018 + 0.03 * t) + 0.5, 0.0, 1.0);
         }`)
       .replace('#include <roughnessmap_fragment>', /* glsl */`#include <roughnessmap_fragment>
         roughnessFactor = roughnessFactor * (0.72 + 0.4 * sFine.g) * sPaint + sMetal * (0.40 + 0.3 * sFine.g) + sRubber * (0.66 + 0.25 * sWide.g) + sLens * 0.12 + sPlastic * (0.44 + 0.34 * sWide.r) + sLamp * 0.3;
@@ -105,7 +105,7 @@ export function seatSurface(m, U) {
           reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, vec3(dot(reflectedLight.indirectDiffuse, vec3(0.2126, 0.7152, 0.0722))), 0.45);      // (under a blue sky the whole inside was blue: half of what comes in has been round the tub first)
           reflectedLight.indirectDiffuse *= open * uDaySeat.y; reflectedLight.indirectSpecular *= open * (1.0 - 0.7 * sLens); reflectedLight.directDiffuse *= uDaySeat.x; reflectedLight.directSpecular *= uDaySeat.x;
           // cloth has a nap: it catches the light along its edge, warm toward the sun
-          float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+          float graze = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); graze *= graze * graze;
           reflectedLight.indirectSpecular += graze * (uSkySeat * (0.02 * sCloth + 0.035 * sGlove + 0.10 * (sMetal + 0.6 * sRubber) * open) + (sCloth + 0.7 * sGlove) * uSunCol * 0.0011 * max(uSunSeat.y + 0.15, 0.0));
           // the screens light what is near them and behind them
           vec3 near = vec3(0.0);

@@ -345,7 +345,7 @@ export function* cockpitSteps(id, model) {
     const za = zs[i], zc = zs[i + 1], ra = rim(za), rc = rim(zc), wa = xw(za), wc = xw(zc), la = i || flatEnd < 0.02 ? ra.m * wa + LIFT : Math.min(ra.m, coam(wa, za) / wa) * wa - 0.02, lc = rc.m * wc + LIFT;
     for (const s of [1, -1]) {
       t.quad([s * wa, floor, za], [s * wc, floor, zc], [s * wc, lc - 0.03, zc], [s * wa, la - 0.03, za], deep, mul(wall, shade(la)));
-      t.k = KIND.metal; t.quad([s * wa, la - 0.03, za], [s * wc, lc - 0.03, zc], [s * wc, lc, zc], [s * wa, la, za], C.worn, mul(C.worn, i % 2 ? 0.8 : 1.1));     // the rail along the wall's top, rubbed bare
+      t.k = KIND.metal; t.quad([s * wa, la - 0.03, za], [s * wc, lc - 0.03, zc], [s * wc, lc, zc], [s * wa, la, za], mul(C.worn, 0.9), C.worn);     // the rail along the wall's top, rubbed bare
       t.k = KIND.rubber; t.quad([s * wa, la, za], [s * wc, lc, zc], [s * rc.x, rc.y, zc], [s * ra.x, ra.y, za], C.cloth); t.k = 0;
       if (S.armour) { // a slab of armour inside each sill
         t.quad([s * (wa - 0.035), la - 0.2, za], [s * (wc - 0.035), lc - 0.2, zc], [s * (wc - 0.035), lc - 0.012, zc], [s * (wa - 0.035), la - 0.012, za], mul(wall, 0.5), mul(wall, 1.25));
@@ -428,9 +428,9 @@ export function* cockpitSteps(id, model) {
       const a = line[Math.max(0, i - 1)], b = line[Math.min(n, i + 1)], T = unit([b[0] - a[0], b[1] - a[1], 0]), inX = -T[1], inY = T[0], g = 1.55 - 0.55 * smooth(0.05, 0.75, (p[1] - low) / (top - low));      // (the points go round from the right foot to the left: in is to the left of the way we go)
       return P.map(([d, q]) => [p[0] + inX * d * deepIn * g, p[1] + inY * d * deepIn * g, z + q * w * g]);
     });
-    const tone = fancy ? [0.16, 0.3, 0.9, 1.3, 0.9, 0.3, 0.16] : [0.6, 1.2, 0.6], base = fancy ? mul(mix(wall, [0.1, 0.102, 0.104], 0.45), 1.35) : mul(wall, 0.55);
+    const tone = fancy ? [0.3, 0.36, 0.9, 1.3, 0.9, 0.36, 0.3] : [0.6, 1.2, 0.6], base = fancy ? mul(mix(wall, [0.1, 0.102, 0.104], 0.45), 1.35) : mul(wall, 0.55);
     t.grid(rows, (r, c) => mul(base, tone[c]), { kind: fancy ? c => c < 1 || c > 4 ? KIND.rubber : KIND.metal : KIND.metal });
-    if (fancy) { t.k = KIND.metal; for (let i = 2; i < n - 1; i += 2) { const p = rows[i][3]; if (Math.abs(p[0]) < -p[2] * 0.2) continue; const q = rows[i][0], o = rows[i][6], m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2, (q[2] + o[2]) / 2]; t.stud(p, unit(sub(p, m)), 0.0042, C.bolt, 5); } t.k = 0; }
+    if (fancy) { t.k = KIND.metal; for (let i = 2; i < n - 1; i += 2) { const p = rows[i][3]; if (Math.abs(p[0]) < -p[2] * 0.2) continue; const q = rows[i][0], o = rows[i][6], m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2, (q[2] + o[2]) / 2]; t.stud(p, unit(sub(p, m)), 0.0042, C.bolt, 4); } t.k = 0; }
     return rows;
   };
   if (F?.attributes?.position) {
@@ -670,13 +670,15 @@ export function* cockpitSteps(id, model) {
     // What the right-hand mirror finds behind (the left one is the same turned over): in each of its columns, how high the aircraft stands in it, -1 at its foot
     // to 1 at its top. The same slightly domed glass as `sMirror` in src/cockpit-look.js: keep the two alike, or its horizon and its tail do not belong together.
     const tail = (mx, my, mz) => {
-      const n = 20, top = new Float32Array(n + 1).fill(-1), P = model.parts.skin.attributes.position, I = model.parts.skin.index, count = I ? I.count : P.count, u = [0, 0, 0], v = [0, 0, 0];
+      const n = 48, top = new Float32Array(n + 1).fill(-1), P = model.parts.skin.attributes.position, I = model.parts.skin.index, count = I ? I.count : P.count, u = [0, 0, 0], v = [0, 0, 0];
       for (let i = 0; i < count; i += 3) {
         let near = false; for (let j = 0; j < 3; j++) { const a = I ? I.getX(i + j) : i + j, d = P.getZ(a) - E.z - mz; if (d < 2.4) { near = true; break; } u[j] = (((P.getX(a) - E.x - mx) / d - 0.16) / 0.7 + 0.5) * n; v[j] = ((P.getY(a) - E.y - my) / d + 0.03) / 0.17; }
         if (near || Math.max(u[0], u[1], u[2]) < 0 || Math.min(u[0], u[1], u[2]) > n) continue;
         for (let j = 0; j < 3; j++) { const k = (j + 1) % 3, [a, b] = u[j] < u[k] ? [j, k] : [k, j]; for (let c = Math.max(0, Math.round(u[a])); c <= Math.min(n, Math.round(u[b])); c++) top[c] = Math.max(top[c], u[b] - u[a] < 0.5 ? Math.max(v[a], v[b]) : lerp(v[a], v[b], clamp((c - u[a]) / (u[b] - u[a]), 0, 1))); }
       }
-      return top;
+      // (only the corners that matter are kept: a straight run of them is one strip)
+      const keep = [0]; const run = (a, b) => { let far = 0, at = -1; for (let i = a + 1; i < b; i++) { const e = Math.abs(top[i] - lerp(top[a], top[b], (i - a) / (b - a))); if (e > far) { far = e; at = i; } } if (far > 0.05 && b - a > 1) { run(a, at); keep.push(at); run(at, b); } }; run(0, n); keep.push(n);
+      return keep.map(i => [i / n, clamp(top[i], -1, 1)]);
     };
     if (z < -0.24) for (const s of [1, -1]) {
       const cx = (x0 + x1) / 2, hw = (x1 - x0) / 2, out = Array.from({ length: 12 }, (_, i) => { const a = (i + 0.5) / 12 * Math.PI * 2, k = 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 5) + Math.pow(Math.abs(Math.sin(a)), 5), 0.2); return [Math.cos(a) * k, Math.sin(a) * k]; });
@@ -686,9 +688,9 @@ export function* cockpitSteps(id, model) {
       t.k = KIND.glass; const sea = [0.03, 0.05, 0.065], near = [0.09, 0.13, 0.16], pale = [0.36, 0.38, 0.38], sky = [0.27, 0.34, 0.42], up = [0.1, 0.17, 0.27];
       strip(0, 0.14, sea, mix(sea, near, 0.35)); strip(0.14, 0.42, mix(sea, near, 0.35), near); strip(0.42, 0.5, pale, pale); strip(0.5, 0.86, sky, mix(sky, up, 0.75)); strip(0.86, 1, mix(sky, up, 0.75), up);
       // this aircraft's own back, wings and fins behind the seat, as that mirror finds them (`outline`): every one shows its own tail
-      t.k = KIND.paint; const O = tail(cx, y, z), n = O.length - 1, sky0 = [0, 0.75, 0.66], px = i => s * (cx + (i / n - 0.5) * 2 * hw * 0.96), py = v => Y(clamp((v + 1) / 2, 0.03, 0.96)), za = z + 0.0056;
-      for (let i = 0; i < n; i++) { const a = O[i], b = O[i + 1]; if (Math.max(a, b) < -0.94) continue;
-        const A = [px(i), py(-1), za], B = [px(i + 1), py(-1), za], Q = [px(i + 1), py(b), za], P = [px(i), py(a), za], lo = [0.05, 0.053, 0.058], hi = v => mul([0.15, 0.155, 0.165], 0.8 + 0.5 * clamp(v + 0.5, 0, 1));
+      t.k = KIND.paint; const O = tail(cx, y, z), n = O.length - 1, sky0 = [0, 0.75, 0.66], px = i => s * (cx + (O[i][0] - 0.5) * 2 * hw * 0.96), py = v => Y(clamp((v + 1) / 2, 0.03, 0.96)), za = z + 0.0056;
+      for (let i = 0; i < n; i++) { const a = O[i][1], b = O[i + 1][1]; if (Math.max(a, b) < -0.94) continue;
+        const A = [px(i), py(-1), za], B = [px(i + 1), py(-1), za], Q = [px(i + 1), py(b), za], P = [px(i), py(a), za], lo = [0.09, 0.093, 0.098], hi = v => mul([0.2, 0.205, 0.215], 0.75 + 0.5 * clamp(v + 0.5, 0, 1));
         if (s > 0) { t.tri(A, B, Q, lo, lo, hi(b), sky0); t.tri(A, Q, P, lo, hi(b), hi(a), sky0); } else { t.tri(B, A, P, lo, lo, hi(a), sky0); t.tri(B, P, Q, lo, hi(a), hi(b), sky0); } }
       // the arm: from whichever edge is nearer the bow, across to the bow at that height as the pilot sees it, with a ball at the mirror's end
       if (edge !== null) {
