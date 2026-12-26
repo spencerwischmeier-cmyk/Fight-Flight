@@ -92,31 +92,31 @@ for (const a of AIRFRAMES) {
     film.look(cam, 844 / 390);
     if (cam.position.y < P.ground + 0.5) camLow++;
     cam.getWorldDirection(fwd); dir.copy(B.pos).sub(cam.position).normalize();
-    if (fwd.dot(dir) < 0.97 && P.films[1].kinds[film.shot] !== 'door') camOff++;
+    if (fwd.dot(dir) < 0.97 && !['door', 'wheel'].includes(P.films[1].kinds[film.shot])) camOff++;
   }
   check(`${t} it plays out by itself, every picture of it shown, the aircraft on the runway`, ended === 'end' && cuts === P.films[1].kinds.length && moved && Math.abs(frames * dt - P.end) < 0.1, `${ended} ${cuts} ${frames}`);
   check(`${t} the flight's legs: down through the film, up before it ends, up after`, seen[0] === 1 && seen[1] < 0.02 && seen[2] === 0 && B.gear === 0 && gearCalls === 1, `${seen.join()} calls ${gearCalls}`);
   { // (round 13) every picture of it, held sideways and upright and in both takes: the aircraft whole, neither a speck nor a wall, and the camera turning calmly
     const sun = new THREE.Vector3(0.6, 0.2, 0.75).normalize(), q = new THREE.Vector3(), d0 = new THREE.Vector3(), d1 = new THREE.Vector3(), up = new Takeoff(), E = mk(), bad = [];
-    for (const take of [0, 1]) for (const asp of [844 / 390, 390 / 844]) {
-      const c = new THREE.PerspectiveCamera(60, asp, 0.5, 60000), wide = P.films[take ? 0 : 1].kinds.map(() => []); let last = -1, spin = 0, out = 0, gone = 0, seenBy = 0;
+    for (const take of [0, 1, 2]) for (const asp of [844 / 390, 390 / 844]) {
+      const c = new THREE.PerspectiveCamera(60, asp, 0.5, 60000), wide = P.films[(take + 1) % 3].kinds.map(() => []); let last = -1, spin = 0, out = 0, gone = 0, seenBy = 0;
       up.take = take; up.start({ flight: E, base, heightAt: seaSide, wheels: W, size: m.size, sun });
       for (let n = 0; up.on && n < 2000; n++) {
         up.step(dt); if (!up.on) break;
         up.look(c, asp); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.getWorldDirection(d1);
         if (up.shot === last) spin = Math.max(spin, d0.angleTo(d1) / dt / (c.fov * DEG)); last = up.shot; d0.copy(d1);
-        const doorway = P.films[up.take % 2].kinds[up.shot] === 'door';      // (there he crosses the picture, in at one side and out at the other)
+        const doorway = P.films[up.take % 3].kinds[up.shot] === 'door', wheel = P.films[up.take % 3].kinds[up.shot] === 'wheel';      // (there he crosses the picture, in at one side and out at the other; and from beside the wheel one never sees all of him)
         if (doorway) { q.copy(E.pos).project(c); seenBy++; if (Math.abs(q.x) > 1 || Math.abs(q.y) > 0.6) gone++; }
         let x0 = 9, x1 = -9;
         for (const [a, s] of [[-0.5, 0], [0.5, 0], [0.25, -0.5], [0.25, 0.5]]) {
           q.copy(E.pos).addScaledVector(E.forward, -a * m.size.length).addScaledVector(d1.set(1, 0, 0).applyQuaternion(E.quat), s * m.size.span).project(c);
-          if (!doorway && (Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || q.z > 1)) out++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
+          if (!doorway && !wheel && (Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || q.z > 1)) out++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
         }
-        c.getWorldDirection(d0); wide[up.shot].push((x1 - x0) / 2);
+        c.getWorldDirection(d0); wide[up.shot].push(wheel ? 0.5 : (x1 - x0) / 2);
       }
       const span = wide.map(w => [Math.min(...w), Math.max(...w)]);
       if (out || gone > 0.2 * seenBy || spin > 7 || span.some(([a, b]) => a < 0.038 || b > 1)) bad.push(`take ${take} aspect ${asp.toFixed(2)}: ${out} corners out, ${gone} of ${seenBy} out of the doorway, turning ${spin.toFixed(1)} pictures a second, ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`);
-      else { console.log(`      ${a.id} ${P.films[up.take % 2].kinds} ${P.films[up.take % 2].cuts.map(x => x.toFixed(1))} take ${take} ${asp.toFixed(2)}: turning at most ${spin.toFixed(1)} pictures a second; widths ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`); }
+      else { console.log(`      ${a.id} ${P.films[up.take % 3].kinds} ${P.films[up.take % 3].cuts.map(x => x.toFixed(1))} take ${take} ${asp.toFixed(2)}: turning at most ${spin.toFixed(1)} pictures a second; widths ${span.map(v => v.map(x => x.toFixed(2)).join('-')).join(' ')}`); }
     }
     check(`${t} every picture holds the whole aircraft, sideways and upright, from the grass and from the tower`, !bad.length, bad.join(' | '));
   }

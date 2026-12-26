@@ -1,6 +1,6 @@
 // The take-off film on the real page at full quality (takeofflook.mjs flies on "Smoothest"), field or ship: pictures shots/film-<name>-<seconds>.jpg.
 //   node tools/filmlook.mjs <name> [sky] [quality] [seconds,seconds,...] [aircraft] [frames drawn before each picture] [ship]
-// A second may be written sky/film/second (dusk/1/6.2: film 0 or 1 of the two that take turns): both films under several skies in one run.
+// A second may be written sky/film/second (dusk/1/6.2: film 0, 1 or 2 of the three that take turns): both films under several skies in one run.
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';

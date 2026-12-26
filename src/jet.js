@@ -1823,6 +1823,7 @@ export class Jet {
         if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + 0.010 * this.burner.power + 0.005 * still);
       }
     }
+    if (heat && game.takeoff?.haze > 0) heat.set(0.5, 0.45, 0.75, game.takeoff.haze);      // (a long lens down the runway: all of the picture trembles, src/takeoff.js)
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
     renderer.setRenderTarget(world.hdr);
     // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
