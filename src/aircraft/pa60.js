@@ -51,7 +51,7 @@ const finAt = s => tipped(F.finSections(s, [POD_X, FIN_Y], CANT, [[-0.2, 3.9, 6.
 const RUDDER = { a: 0.42, b: 1.9, frac: () => 0.66 };
 const keelAt = s => tipped(F.finSections(s, [POD_X, FIN_Y - 0.08], 176 * DEG, [[-0.1, 4.75, 6.25, 0.07], [0.72, 5.45, 6.3, 0.06]]), 0.72, { run: 0.2, lead: 0.2, trail: 0.05 });
 // ---- the foreplanes, turning whole
-const FORE = [0.95, -0.13, -5.05], foreAt = s => tipped(F.sections(s, [[0.55, -5.55, -4.52, -0.13, 0.075], [2.12, -5.0, -4.42, -0.06, 0.07]]), 2.12, { run: 0.22, lead: 0.24, trail: 0.05 });
+const FORE = [0.95, -0.13, -5.05], foreAt = s => tipped(F.sections(s, [[0.55, -5.6, -4.5, -0.13, 0.075], [2.12, -4.82, -4.3, -0.06, 0.07]]), 2.12, { run: 0.22, lead: 0.24, trail: 0.05 });
 const EAR = { c: [0.64, 0.92], half: [0.35, 0.34], lip: -1.55 };
 const RAILS = [1.56, 3.22, 4.3, 5.4];
 
@@ -172,7 +172,7 @@ export function* steps({ far = false } = {}) {
   const H = (a, b, f) => [a, b].map(x => { const st = wingAt(1)(x); return [x, lerp(st.le[2], st.te[2], f)]; });
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -1.12], ...WING, [0.3, 2.44]],
-    STAB: [[0.72, -5.5], [2.1, -4.98], [2.1, -4.42], [0.72, -4.5]], stabHinge: [[0.8, FORE[2]], [2.05, FORE[2] + 0.25]],
+    STAB: [[0.72, -5.52], [2.1, -4.82], [2.1, -4.3], [0.72, -4.48]], stabHinge: [[0.8, FORE[2]], [2.05, FORE[2] + 0.42]],
     TAIL, tailFull: [[3.95, -0.2], ...TAIL, [6.3, -0.2]], finMark: { x: 5.4, y: 1.05, sx: 5.2, sy: 0.5, rx: 5.75, ry: 1.82 },
     // (what the painter lays over the coat: armour, heat-tinted metal round the slots and what they blow over it, the walkway beside the cockpit, the gun's soot)
     finish: 'armoured', zones: [
