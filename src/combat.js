@@ -2731,7 +2731,7 @@ export class Combat {
       const x = p.pos.x - ex, y = p.pos.y - ey, z = p.pos.z - ez, deep = x * fx + y * fy + z * fz, side = deep * wide + size * 1.6 + 30, far = x * x + y * y + z * z;
       if (side <= 0 || far - deep * deep > side * side) continue;
       let w = size, r = 0, g = 0, b = 0, sm = 0, sd = p.seed, rag = 1, sh = 1;          // (rag: what kind of puff, see Sprites in effects.js. 2: rolling smoke, with fire in it if it glows; 5: soft)
-      if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); r = 34 * k; g = 25 * k; b = 12 * k; rag = 0; }
+      if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); r = 34 * k; g = 25 * k; b = 12 * k; rag = 0; sh = 1.4; }          // (sh over 1.2: held back after dark, when the eye is open wide: it was a white disc)
       else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); r = 10 * k; g = 2.5 * k; b = 0.28 * k; sm = 0.8 * Math.min(1, t * 2.2) * (1 - t * t); sh = 0.13; rag = 2; }
       else if (p.kind === 'smoke') { sm = 0.7 * Math.min(1, t * 5) * Math.pow(1 - t, 1.1); sh = 0.36; rag = 2; }
       else if (p.kind === 'flak') { sm = 0.95 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9); sh = 0.1; rag = 2; const h = Math.max(0, 1 - p.age * 5); r = 13 * h; g = 5.5 * h; b = 1.2 * h; }
