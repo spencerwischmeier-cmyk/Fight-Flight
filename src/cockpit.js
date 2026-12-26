@@ -415,7 +415,7 @@ export class Cockpit {
     // (it sits below the sills and does not fade with distance inside its short reach, so nothing close to it glares)
     this.flood = new THREE.PointLight(new THREE.Color(0.72, 1, 0.86), 0, 1.15, 0);
     this.flood.position.set(0, 0.38, -5.5);
-    this.group.add(this.flood);
+    this.flood.matrixAutoUpdate = false;      // (its place is told in the cockpit's own metres, but it hangs in the scene: `hang`)
     // the canopy seen from inside: clear when looked straight through, a sheen where the glass curves away, and the rest
     // of what glass does to the light (src/cockpit-look.js)
     this.glass = makeHood(this.look);
@@ -557,6 +557,14 @@ export class Cockpit {
     if (eye) this.group.position.copy(eye).sub(EYE); else this.group.position.set(0, 0, 0);
   }
 
+  // The floodlight hangs in the scene itself, not in the cockpit, which is hidden from outside: a hidden lamp is not counted, and every shader is built for a count of
+  // lamps. (Until round 16 it was in the cockpit: the warm-up, which shows everything, built them all for one lamp more than flying from behind has, and the right ones
+  // were built in the middle of a fight, as each thing was first seen.) Called every frame.
+  hang(scene, on) {
+    const F = this.flood; if (F.parent !== scene) scene.add(F);
+    if (!on) return;
+    this.group.updateWorldMatrix(true, false); F.matrix.makeTranslation(F.position.x, F.position.y, F.position.z).premultiply(this.group.matrixWorld); F.matrixWorldNeedsUpdate = true;
+  }
   // Called every frame: the floodlight is only lit in the cockpit view (it stays in the scene either way,
   // so switching views never changes how many lights the shaders are built for), and the
   // rest of the light in here is worked out by lightSeat in src/cockpit-look.js (jet.js calls it from the seat).
