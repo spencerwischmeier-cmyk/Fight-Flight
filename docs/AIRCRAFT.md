@@ -165,8 +165,8 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | `gap`, `wick` in `flyingSurface` and its kin | a finer slot and shorter wicks (0.12 exactly) for a small aircraft | lb09 |
 | `every`, `pipes`, `nz` in a bay, `every` in a gear row | fewer frames and pipes in the wells, for one short of triangles | qm88 |
 
-Before the merge of such a round: `shots/mix.sh` idea (this bot's, not kept): copy every aircraft's own files over the shared code in a scratch
-folder and run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
+Before the merge of such a round: `bash tools/mixtrees.sh` copies every aircraft's own files from their trees over the shared code in a scratch
+folder, `shots/mix`; run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
 hard pull) without a browser; `node tools/ringstest.node.mjs` proves the table above on made-up shapes.
 
 Two pairs of wings: the front one is `paint.WING`, the rear one `paint.STAB` with its `stabHinge` (the painter treats it as a second wing). A wing
