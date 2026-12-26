@@ -300,7 +300,7 @@ export function* steps({ far = false } = {}) {
     zones: [
       { kind: 'tiles', on: 'top', from: [0, 5.05], mirror: false, pts: deckLine(0.09) },
       // (the scorch: densest where the fire comes out, in a fan that runs on over the tail's point)
-      ...[[0, 1.0], [0.3, 0.9], [-0.3, 0.9], [0, 0.62], [0.12, 0.45]].map(([x, reach]) => ({ kind: 'soot', on: 'top', from: [x, 4.8], mirror: false, pts: deckLine(0.02).map(([a, z]) => [a, Math.min(z, 4.8 + 2.4 * reach)]) })),
+      ...[[0, 1.0], [0.3, 0.8], [-0.3, 0.8]].map(([x, reach]) => ({ kind: 'soot', on: 'top', from: [x, 4.8], mirror: false, pts: deckLine(0.02).map(([a, z]) => [a, Math.min(z, 4.8 + 2.4 * reach)]) })),
       { kind: 'titanium', on: 'top', from: [0, 5.35], pts: [[0.66, 4.66], [0.9, 4.66], [0.86, 5.9], [0.66, 5.9]] },
       ...THROAT.zones,
       // (one strip all the way: a strip that stopped short ended on the flank in an arrow's head)
