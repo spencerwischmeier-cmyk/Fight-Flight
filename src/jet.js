@@ -76,7 +76,7 @@ const BELOW_LIGHT = /* glsl */`
 // nothing of that (they are the open sky's), so an aircraft in a cloud was a dark cut-out before white. Here they give way, by as much as the cloud hides of them, to the
 // cloud's own picture: its colour, taken toward the side the skin faces. Only while the camera stands in cloud (the probe's green); at any other time one comparison.
 const IN_CLOUD = share => /* glsl */`
-{ float soup = jetProbe.g * uVeilOn;
+{ float soup = min(2.2 * jetProbe.g, 1.0) * uVeilOn;      // (thin mist too: how much it hides is in its own picture)
   if (soup > 0.01) {
     vec4 cloudL = 0.5 * (textureLod(uCloudTex, vec2(0.5) + 0.40 * normal.xy, 0.0) + textureLod(uCloudTex, vec2(0.5) - 0.16 * normal.yx, 0.0)); vec3 light = cloudL.rgb * soup; float open = mix(1.0, cloudL.a, soup);
     ${share}
