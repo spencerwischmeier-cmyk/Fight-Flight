@@ -119,7 +119,7 @@ export function* steps({ far = false } = {}) {
     yield;
     const ear = K.intake({
       join: far ? null : { body: BODY, inner: 214, r: 0.2 }, sign: s, centre: EAR.c, half: EAR.half, square: 0.86, lean: 0, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, n: far ? 8 : 20, probe: far ? 0 : 5,
-      outer: far ? [[3.2, 0.03, 0], [1.2, 0.95, 0], [EAR.lip, 0.98, 1]] : [[3.1, 0.12, 0], [2.4, 0.46, 0], [1.4, 0.77, 0], [0.2, 0.98, 0], [-0.9, 1.05, 0.5], [-1.42, 1.01, 1], [-1.53, 0.975, 1], [EAR.lip - 0.01, 0.93, 1], [-1.52, 0.885, 1], [-1.3, 0.86, 0.9]],
+      outer: far ? [[3.2, 0.03, 0], [1.2, 0.95, 0], [EAR.lip, 0.98, 1]] : [[2.2, 0.52, 0], [1.4, 0.77, 0], [0.2, 0.98, 0], [-0.9, 1.05, 0.5], [-1.42, 1.01, 1], [-1.53, 0.975, 1], [EAR.lip - 0.01, 0.93, 1], [-1.52, 0.885, 1], [-1.3, 0.86, 0.9]],
       duct: far ? [[EAR.lip + 0.02, 0.93, 1], [EAR.lip + 0.1, 0.03, 1]] : [[-1.3, 0.86, 0.9], [-0.8, 0.82, 0.5], [-0.2, 0.7, 0.2], [0.2, 0.55, 0], [0.3, 0.03, 0]],
     });
     // (going back, the trunk leans in and down until the back has swallowed it: run on straight it came out through the shoulder in a thin dart)

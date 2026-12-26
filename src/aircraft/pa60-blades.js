@@ -59,7 +59,7 @@ function drum(z, long, n) {
   return unrolled(line.map(([d, R]) => [z + d, R]), n, [0, HUB.y, z]);
 }
 export function* rings({ far = false } = {}) {
-  const n = far ? 8 : K.GRADE.plain ? 14 : 32, still = [...drum(HUB.A, 0.88, n), ...drum(HUB.B, 0.86, n)];
+  const n = far ? 8 : K.GRADE.plain ? 14 : 28, still = [...drum(HUB.A, 0.88, n), ...drum(HUB.B, 0.86, n)];
   if (far) return { still: [...still, ...[HUB.A, HUB.B].flatMap(z => [0, 1, 2, 3].map(i => { const a = i * Math.PI / 4, w = 0.16, x = Math.cos(a), y = Math.sin(a); return K.surface([[-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z - w]), [-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z + w])], K.DARK_UV, [-y, x, 0]); }))] };
   yield;
   const bladesA = yield* blades(8, 1);
