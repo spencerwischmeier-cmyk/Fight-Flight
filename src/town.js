@@ -88,11 +88,11 @@ export function buildQuay(B, t, far = false) {
   for (const [a, b, c, d] of [[-q.half, q.half, q.inner, q.back], [-q.half, q.basin[0], q.front, q.inner], [q.basin[1], q.half, q.front, q.inner]]) { B.box((a + b) / 2, (c + d) / 2, -0.7, y + 0.4, b - a, d - c, QUAYSIDE, -30, false); top(a, b, c, d, y + 0.4); }
   for (const p of PIERS) { B.box(p.u, (p.end + q.inner) / 2, -0.7, y - 0.6, p.half * 2, q.inner - p.end, QUAYSIDE, -30, false); top(p.u - p.half, p.u + p.half, p.end, q.inner + 0.5, y - 0.6); }
   for (const [u0, v0, u1, v1] of [[q.half - 8, q.front + 20, q.half + 40, q.front - 170], [q.half + 40, q.front - 170, q.half - 60, q.front - 290]]) {
-    const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nz = (u1 - u0) / L, w = 6.9, foot = -0.7, top = 5;      // (nothing goes deeper than the troughs of the waves: the sea is drawn behind what is built)
+    const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nz = (u1 - u0) / L, w = 10, foot = -0.7, top = 5;      // (nothing goes deeper than the troughs of the waves: the sea is drawn behind what is built)
     B.solid((u0 + u1) / 2, -4, (v0 + v1) / 2);
     const at = (s, k, h) => [s ? u1 + nx * k : u0 + nx * k, h, s ? v1 + nz * k : v0 + nz * k];
-    B.face([at(0, -w, foot), at(1, -w, foot), at(1, -4, top), at(0, -4, top)], ROCK); B.face([at(0, w, foot), at(1, w, foot), at(1, 4, top), at(0, 4, top)], ROCK);
-    B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, foot), at(1, w, foot), at(1, 4, top), at(1, -4, top)], ROCK);
+    B.face([at(0, -w, foot), at(1, -w, foot), at(1, -4, top), at(0, -4, top)], ROCK, -50); B.face([at(0, w, foot), at(1, w, foot), at(1, 4, top), at(0, 4, top)], ROCK, -50);
+    B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, foot), at(1, w, foot), at(1, 4, top), at(1, -4, top)], ROCK, -50);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
   for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4);
@@ -114,7 +114,13 @@ export function buildQuay(B, t, far = false) {
 // What time has done to all of it, for the land's shader where it draws what is built (alb, p, mid, fine, big and glow are its own)
 export const TOWN_WEAR = `
   float seenT = fwidth(vWorld.x) + fwidth(vWorld.z) + fwidth(vWorld.y);      // (about how many metres a pixel covers)
-  if (glow < -20.0) {                                        // the wall of a quay: cast in lengths and lifts, lime run out of its joints, rust under the rings, weed as high as the tide goes
+  if (glow < -40.0) {                                        // the side of a breakwater: broken stone tipped anyhow, dark between, weed on the lowest
+    vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4), on = vec2(dot(p, w1), vWorld.y * 1.45) / 1.6, ci = floor(on), cf = fract(on), who = vec2(0.5); float d1 = 9.0, d2 = 9.0, near1 = 1.0 - smoothstep(1.0, 3.0, seenT);
+    if (near1 > 0.0) for (int k = 0; k < 9; k++) { vec2 o = vec2(float(k % 3) - 1.0, float(k / 3) - 1.0), at1 = mod(ci + o, 997.0), h = fract(sin(vec2(dot(at1, vec2(12.71, 31.17)), dot(at1, vec2(26.95, 18.33)))) * 4375.85); float q = length(o + h - cf); if (q < d1) { d2 = d1; d1 = q; who = h; } else d2 = min(d2, q); }
+    float grit = textureLod(uNoise, on / 3.1, log2(max(seenT, 0.03) * 52.0)).g; alb *= 0.75 + 0.6 * grit;
+    alb = mix(alb, alb * (0.62 + 0.75 * who.x) * (1.20 - 0.75 * d1) * (1.0 - 0.72 * smoothstep(0.34 + 0.3 * (grit - 0.5), 0.0, d2 - d1)), near1); Ng = normalize(Ng + vec3(who.x - 0.5, 0.4 * (cf.y - 0.5), who.y - 0.5) * 1.3 * near1);
+    alb = mix(alb, vec3(0.022, 0.028, 0.014), 0.85 * smoothstep(1.7, 0.5, vWorld.y + 0.9 * (who.y - 0.5))); glow = 0.0;
+  } else if (glow < -20.0) {                                 // the wall of a quay: cast in lengths and lifts, lime run out of its joints, rust under the rings, weed as high as the tide goes
     vec2 w1 = normalize(vec2(-Ng.z, Ng.x) + 1e-4); vec2 on = vec2(dot(p, w1), vWorld.y); float lod = max(seenT, 0.03);
     float run = textureLod(uNoise, vec2(on.x / 7.0, on.y / 60.0), log2(lod * 37.0)).r, soft = textureLod(uNoise, on / vec2(23.0, 11.0) + 0.3, log2(lod * 23.0)).g, grit = textureLod(uNoise, on / 2.7 + 0.7, log2(lod * 95.0)).b, own = fract(sin(dot(floor(on / vec2(9.2, 2.3) + 0.35), vec2(12.99, 78.23))) * 437.5453);
     alb *= (0.70 + 0.34 * own) * (0.66 + 0.68 * run) * (0.82 + 0.36 * grit);
