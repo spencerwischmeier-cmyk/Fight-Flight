@@ -58,8 +58,9 @@ function builder(cov, top, N, nz) {
       let q = a * a + b * b; if (q > 1.6) continue;
       const u = gx / N, v = gz / N; q = Math.sqrt(q) + torn * (nz(0, u * 9 + 0.3, v * 9 + 0.7) + nz(1, u * 23 + 0.8, v * 23 + 0.2) - 1);      // (bays and capes)
       if (q >= 1) continue;
-      const o = (gz & M) * N + (gx & M), c = solid * smooth(1.05, 0.05, q), t = tall * Math.pow(1 - Math.max(q, 0) ** 2, 0.5);      // (solid only at its heart: the noise needs a wide soft rim to bite its knobs out of, or a heap is a loaf)
+      const o = (gz & M) * N + (gx & M), c = solid * smooth(1.05, tall > 0.12 ? 0.34 : 0.05, q); let t = tall * Math.pow(1 - Math.max(q, 0) ** (tall > 0.12 ? 3 : 2), tall > 0.12 ? 0.42 : 0.5);      // (solid only at its heart: the noise needs a wide soft rim to bite its knobs out of, or a heap is a loaf. A tower is firmer: solid at its heart alone it was a tent)
       if (c < 0.10) continue;      // (thinner than that the noise leaves nothing of it, and every ray that passed looked for it there)
+      if (tall > 0.12) t *= 0.55 + 0.55 * smooth(0.36, 0.60, nz(0, u * 13 + 0.4, v * 13 + 0.9));      // (clefts between its heads: a great one was one loaf with a rough skin)
       if (c > cov[o]) cov[o] = c; if (t > top[o]) top[o] = t;
     }
   };
