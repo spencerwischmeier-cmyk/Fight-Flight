@@ -81,7 +81,7 @@ const S = {
   burner: () => {
     for (const [n, hour, eye, power] of [['burner', 'noon', [0, 1.6, 15], 1], ['burner', 'dusk', [0, 1.6, 15], 1], ['burner', 'noon', [11, 1, 3.5], 1], ['burner', 'dusk', [11, 1, 3.5], 1], ['burner', 'night', [6, 1.5, 11], 1], ['cruise', 'dusk', [0, 1.6, 15], 0.3]]) {
       const cam = new THREE.PerspectiveCamera(40, W / H, 0.5, 60000), out = []; cam.position.set(eye[0], 3000 + eye[1], eye[2]); cam.lookAt(0, 3000, eye[0] ? 3.5 : 0); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-      for (const s of [-1, 1]) { const m = makePlume({ kind: 'big' }), b = new Burner().update(0, power, 3000, 0.9); setPlume(m, b, 3.3 + s * 0.4, new THREE.Vector2(), s * 0.29 + 0.5); m.material.uniforms.uGain.value = hour === 'noon' ? 1.3 : 1; m.position.set(s * 0.62, 3000, 0); m.scale.setScalar(0.5); m.updateMatrixWorld(); out.push([m, 2]); }
+      for (const s of [-1, 1]) { const m = makePlume({ kind: 'big' }), b = new Burner().update(0, power, 3000, 0.9); setPlume(m, b, 3.3 + s * 0.4, new THREE.Vector2(), s * 0.29 + 0.5); m.material.uniforms.uGain.value = hour === 'noon' ? 0.6 : hour === 'dusk' ? 1 : 0.8; m.position.set(s * 0.62, 3000, 0); m.scale.setScalar(0.5); m.updateMatrixWorld(); out.push([m, 2]); }
       picture(`${n} ${hour}`, hour, cam, out);
     }
   },

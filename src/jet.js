@@ -1718,7 +1718,8 @@ export class Jet {
     this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = (world.qualityName === 'smooth' ? 7 : 10) - (this.model.anchors.flames.length > 2 ? 3 : 0);                     // (fewer steps through the fire where the phone asks for less work)
-    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = 1.12 - 0.17 * Math.min(1, dark * 1.4); u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
+    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
+      u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
     this.lamps.material.uniforms.uScale.value = world.height ?? 400;

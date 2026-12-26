@@ -187,16 +187,16 @@ export class Ribbons {
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, ...lights(far), uNoise: { value: noise } },
       vertexShader: /* glsl */`
-        attribute vec4 aMisc, aAge; varying vec4 vMisc, vAge; varying float vDist; varying vec3 vLeft; uniform float uHazeB;
+        attribute vec4 aMisc, aAge; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft; uniform float uHazeB;
         ${AIR_GLSL}
-        void main() { vMisc = aMisc; vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, position.y), vDist); gl_Position = projectionMatrix * mv; }`,
+        void main() { vMisc = aMisc; vMuch = floor(aMisc.x * 0.5) / 64.0; vMisc.x = mod(aMisc.x, 2.0); vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, position.y), vDist); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist; varying vec3 vLeft;
+        uniform sampler2D uPuffs; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft;
         ${FAR_PARS}
         // The rope in that row, as long as it is wide however it is seen: end-on, up one's own missile's trail, its bulges were pressed flat into feathers, so there
         // they are drawn longer by powers of two, one going over into the next
         vec4 rope(float at, float row, vec2 gx, vec2 gy, float much) {
-          float L = floor(much), f = smoothstep(0.25, 0.75, much - L), k = exp2(-L); vec2 p = vec2(at * k, row);
+          float L = floor(much), f = much - L, k = exp2(-L); vec2 p = vec2(at * k, row);
           vec4 t = f < 1.0 ? textureGrad(uPuffs, p, gx * vec2(k, 1.0), gy * vec2(k, 1.0)) : vec4(0.0);
           if (f > 0.0) t = mix(t, textureGrad(uPuffs, vec2(p.x * 0.5 + 0.31 * L, row), gx * vec2(k * 0.5, 1.0), gy * vec2(k * 0.5, 1.0)), f);
           return t;
@@ -205,7 +205,7 @@ export class Ribbons {
           if (vMisc.y < 0.003) discard;
           // two ropes of smoke out of the picture (src/smoke-picture.js): fresh, and what it has become when it is old. How far along: in lengths of the picture
           float u = vMisc.x * 2.0 - 1.0, v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), px = fwidth(u);
-          vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(log2(max(length(vec2(dx.x, dy.x)) / max(length(vec2(dx.y, dy.y)), 1e-6), 1.0)), 0.0, 5.0);
+          vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(mix(vMuch, log2(max(length(vec2(dx.x, dy.x)) / max(length(vec2(dx.y, dy.y)), 1e-6), 1.0)), 0.15), 0.0, 5.0);          // (as the lengths say, and a little as the picture says: that alone jumps from length to length)
           vec4 t = vec4(0.0); if (old < 0.99) t = rope(vMisc.z, 0.75 + v * 0.125, dx, dy, much); if (old > 0.01) t = mix(t, rope(vMisc.z * 0.71 + 0.37, 0.875 + v * 0.125, dx * vec2(0.71, 1.0), dy * vec2(0.71, 1.0), much), old);
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
           float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5, a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
@@ -286,7 +286,7 @@ export class Ribbons {
         if (out || (!r.open && r.rest < 3)) { r.rest--; continue; }
       }
       const P = r.pts, B = r.born, U = r.run, per = 1 / (6 + 9 * r.w1), W = r.way, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
-      let any = false, i = 0, near = 1e9, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      let any = false, i = 0, near = 1e9, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, qx = 0, qy = 0, qz = 0;
       // (only as far as there is smoke: the first point past the end, or past its time, is laid down with no width,
       // and so are any beyond it left from a longer trail. What is not there costs nothing to work out or to draw.)
       for (; i < N; i++) {
@@ -317,9 +317,11 @@ export class Ribbons {
         }
         const dx = ax * w, dy = ay * w, dz = az * w;
         pos[o] = px + dx; pos[o + 1] = py + dy; pos[o + 2] = pz + dz; pos[o + 3] = px - dx; pos[o + 4] = py - dy; pos[o + 5] = pz - dz;
-        misc[m] = 0; misc[m + 1] = alpha; misc[m + 2] = along; misc[m + 3] = shade; misc[m + 4] = 1; misc[m + 5] = alpha; misc[m + 6] = along; misc[m + 7] = shade;
+        // (how much shorter it looks than it is, in doublings: the shader draws its bulges so much longer; it rides along with the side in one number)
+        const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1, dx0 = i > 0 ? px - qx : tx, dy0 = i > 0 ? py - qy : ty, dz0 = i > 0 ? pz - qz : tz, ox = dy0 * cz - dz0 * cy, oy = dz0 * cx - dx0 * cz, oz = dx0 * cy - dy0 * cx, flat = 16 * w * l * per * cd * Math.sqrt((dx0 * dx0 + dy0 * dy0 + dz0 * dz0) / (ox * ox + oy * oy + oz * oz + 1e-6)), much = flat > 1 ? Math.round(Math.min(5, Math.log2(flat)) * 64) * 2 : 0; qx = px; qy = py; qz = pz;
+        misc[m] = much; misc[m + 1] = alpha; misc[m + 2] = along; misc[m + 3] = shade; misc[m + 4] = much + 1; misc[m + 5] = alpha; misc[m + 6] = along; misc[m + 7] = shade;
         const sa = -(ax * sx + ay * sy + az * sz) / l, sc = (cx * sx + cy * sy + cz * sz) / (cd || 1);
-        const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; ages[m] = ages[m + 4] = age; ages[m + 1] = ages[m + 5] = sa; ages[m + 2] = ages[m + 6] = sc; ages[m + 3] = ages[m + 7] = (tx * sx + ty * sy + tz * sz) / tl;          // (across runs from the side named first to the other)
+        ages[m] = ages[m + 4] = age; ages[m + 1] = ages[m + 5] = sa; ages[m + 2] = ages[m + 6] = sc; ages[m + 3] = ages[m + 7] = (tx * sx + ty * sy + tz * sz) / tl;          // (across runs from the side named first to the other)
         if (!end) continue;
         i++;
         for (let n = i, e = Math.min(N, r.wrote ?? N); n < e; n++) {
