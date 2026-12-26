@@ -105,7 +105,8 @@ export class Governor {
   }
 
   // A frame of flying took `ms`. True when the step has changed.
-  frame(ms) {
+  // `flying`: false on the title and in the hangar, whose pictures cost less: the sharpest step is only ever tried where it has to hold
+  frame(ms, flying = true) {
     this.clock += ms; this.since += ms;
     if (this.skip > 0) { this.skip--; if ((this.skipMs += ms) > SETTLE_MS) this.skip = 0; return false; }
     if (this.saved !== this.step && this.since > 8000) { this.saved = this.step; this.set?.('gov-' + this.mode, String(this.step)); }
@@ -142,7 +143,7 @@ export class Governor {
       return this._go(this.step + (load > 2.4 ? 3 : load > 1.55 ? 2 : 1));
     }
     this.quiet = late / n <= 0.05 ? this.quiet + took : 0;
-    this.clean = late === 0 ? this.clean + took : 0;
+    this.clean = late === 0 && flying ? this.clean + took : 0;
     if (this.quiet > 1500) this.fromMs = 0;
     if (this.trial > 0 && (this.trial -= took) <= 0) { if (this.step >= 0) this.fails[this.step] = 0; this.wait = QUIET; }
     if (this.quiet < this.wait || this.trial > 0) return false;

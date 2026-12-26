@@ -289,7 +289,7 @@ function watch(ms, drew) {
   if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
   if (paused) { perf.acc = perf.n = perf.worst = 0; return; }
   if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
-  if (governing && gov.frame(ms)) takeStep();
+  if (governing && gov.frame(ms, started)) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
   if (started && ms < 1000) { sortie.n++; sortie.by[gov.step + 1] += ms; if (ms > gov.pace * 1.4) sortie.late++; }
   if (perf.acc < 1000) return;
