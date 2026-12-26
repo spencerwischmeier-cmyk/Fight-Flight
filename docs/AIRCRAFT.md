@@ -232,7 +232,7 @@ corner's `uv`, which their materials do not need, says WHERE it is, and the shad
 **Black dots round the pipes** came from three things, all gone: the boat tail fell away from the skin before the skin had ended, so the body's end wall looked out over it
 (its second row now stands just behind that end, level); the collar stopped ten centimetres out where the skin lay further; every other petal ended three centimetres short, with
 slits between. `node tools/dashes.mjs sf26 '-3.2,1.95,11.99;0,0.3,6.5;40' 1280 600 '{}' x.png` is the view that shows such things: 13 m, not the chase camera's 24.
-`MOVE=0.4 node tools/dashes.mjs all` counts only what flips from one frame to the next (2,696 for all twenty before the round, 2,650 after; about half of all dashes; most are outlines).
+`MOVE=0.4 node tools/dashes.mjs all` counts only what flips from one frame to the next (2,696 for all twenty before the round, 2,600 after; about half of all dashes; most are outlines).
 A shut bay door reaches 8 mm in under the skin. A wing man's wing pieces reach 2 cm into one another (`over` in `flyingSurface`): the thinning opened white slits of sky.
 
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
