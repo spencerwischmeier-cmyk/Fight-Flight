@@ -80,7 +80,7 @@ export function* steps({ far = false } = {}) {
     if (!far) {
       skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.9, 1.5, 0.7), normal: [0, 1, 0], from: 0.5, r: 0.26, out: 0.3, to: FLAP_IN.a - 0.02, K: 11, M: 3, uvUp: F.up, uvDown: F.down }), ...K.rootBlade({ at, x0: 0.9, x1: 1.5, ahead: 0.7, uvUp: F.up, uvDown: F.down }));
       skin.push(...K.fillet({ body: podIs, at, normal: [0, 1, 0], from: POD_X, r: 0.12, out: 0.18, to: FLAP_OUT.a - 0.02, K: 10, M: 2, uvUp: F.up, uvDown: F.down }));
-      skin.push(...K.tracks({ sign: s, at, xs: [1.3, 1.82, 3.0, 4.1], hinge: () => 0.8, long: 1.15, rx: 0.05, ry: 0.13, uv: F.uvBottom }));
+      if (fine) skin.push(...K.tracks({ sign: s, at, xs: [1.3, 1.82, 3.0, 4.1], hinge: () => 0.8, long: 1.15, rx: 0.05, ry: 0.13, uv: F.uvBottom }));
     }
     yield;
     const fin = F.fin({ sign: s, at: finAt(s), far, spans: [far ? -0.2 : 0.02, 0.3, ...tipSpans(FIN_TOP, 0.34)], cut: RUDDER, wicks: 2 });
@@ -101,12 +101,12 @@ export function* steps({ far = false } = {}) {
     });
     skin.push(ear.skin); dark.push(ear.inside);
     yield;
-    const slot = sideSlot({ body: BODY, sign: s, far }); skin.push(...slot.skin); noz.push(...slot.lip); dark.push(...slot.dark);
+    const slot = sideSlot({ body: BODY, sign: s, far }); skin.push(...slot.skin, ...slot.lip); dark.push(...slot.dark);
     if (far) continue;
     const sp = K.splitter({ body: BODY, lip: EAR.lip, sign: s, centre: EAR.c, half: EAR.half, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, gap: 0.05, ahead: 0.12 }); skin.push(...sp.skin); dark.push(...sp.dark);
     for (const x of RAILS) { const st = at(x), y = st.le[1] - st.t * 0.42, z = st.le[2]; skin.push(...K.pylon({ x: s * x, y: y + 0.05, z0: z + 0.35, z1: z + 1.6, drop: 0.32, thick: 0.08, rail: 0, uv: F.uvBottom }), ...K.launcher({ x: s * x, y: y - 0.27, w: 0.056, h: 0.066, z0: z + 0.02, z1: z + 1.75, n: 8, uv: F.uvBottom })); }
     yield;
-    { const a = armour({ body: BODY, sign: s, uv: F.down, belly: BELLY }); skin.push(...a.skin); dark.push(...a.dark); }
+    if (fine) { const a = armour({ body: BODY, sign: s, uv: F.down, belly: BELLY }); skin.push(...a.skin); dark.push(...a.dark); }
     lights.push(F.bodyStrip(BODY, s, -6.2, -5.75, 0.45, 0.72), F.finStrip(finAt(s), 1.55, 1.63, 1));
     if (fine) {
       const sc = scoop({ x: s * POD_X, z: 2.9, long: 0.6, wide: 0.09, high: 0.1, skinY: podIs.topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);          // cooling air for the wheel's brakes
@@ -133,12 +133,12 @@ export function* steps({ far = false } = {}) {
   const tail = tailCone({ far }); noz.push(...tail.shell); dark.push(...tail.dark);
 
   yield;
-  const can = pane({ hood: CAN, bow: 0.06, hoop: 0.044, post: 0.034, solid: 0.02, thrift: true, uvSkin: F.uvTop, far });
+  const can = pane({ hood: CAN, bow: 0.06, hoop: 0.044, post: 0.034, thrift: true, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {
     skin.push(can.fairing);
-    const e = eyeBall({ body: BODY }); skin.push(...e.skin); dark.push(...e.dark);
+    if (fine) { const e = eyeBall({ body: BODY }); skin.push(...e.skin); dark.push(...e.dark); }
     const g = gunPack({ body: BODY }); skin.push(...g.skin); dark.push(...g.dark);
     dark.push(...K.probes(BODY, [-6.45, -6.2]), K.pitot([-5.7, wy(5.7), 0.5], 0.8), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-1.6, 0), -1.6, -1), K.blade(0, BODY.bottomY(0.9, 0), 0.9, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]); out.lights = K.merge(lights);

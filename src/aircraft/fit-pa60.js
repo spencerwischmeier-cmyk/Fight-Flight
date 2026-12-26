@@ -8,6 +8,6 @@ export default {
   // main wheels in the pods under the wing, folding back into the booms; tall legs, to keep the blades off the ground
   gear: { sit: 2.15, seg: 24, nose: { z: -4.6, r: 0.27, w: 0.19, fork: true, tube: 0.08 }, main: { x: 2.38, z: 1.1, r: 0.35, w: 0.24, fork: true, fold: 'aft', tube: 0.085, edge: 0.04 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 345, -12, 108] } },
-  hook: { z: 1.6, len: 1.9 },
+  hook: { z: 1.5, len: 2.1 },
   cockpit: null, tank: null, plan: null, hurt: null,
 };

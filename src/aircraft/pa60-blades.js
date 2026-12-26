@@ -9,16 +9,16 @@ import * as K from '../airframe-kit.js';
 const { DEG, lerp } = K;
 export const HUB = { y: 0.5, r: 0.5, A: 4.98, B: 5.88, tip: 1.96 };
 
-const RS = [0, 0.13, 0.31, 0.5, 0.68, 0.83, 0.93, 0.98, 1], US = [0, 0.05, 0.25, 0.62, 1];
+const FINE = { rs: [0, 0.13, 0.31, 0.5, 0.68, 0.83, 0.93, 0.98, 1], us: [0, 0.05, 0.25, 0.62, 1] }, PLAIN = { rs: [0, 0.35, 0.7, 1], us: [0, 1] };          // (a friend's shape is thinned to 2,500 triangles)
 // along the blade (t 0 at the drum, 1 at the tip): its chord, metres; the chord's angle to the plane the ring turns in; how far its middle has
 // gone back along the chord; its thickness against the chord
 const chordAt = t => 0.43 * Math.sqrt(Math.max(0.02, 1 - ((t - 0.45) / 0.565) ** 2)), pitchAt = t => (78 - 44 * t + 13 * t * t) * DEG;
 const leanAt = t => -0.085 * Math.sin(Math.PI * Math.min(1, t ** 0.8)) + 0.36 * t ** 3, thickAt = t => 0.036 + 0.13 * Math.exp(-6 * t);
 
 // one blade standing straight up from the hub, `dir` the way its ring turns (+1: from +X toward +Y); rows of points round the section
-function bladeRows(dir) {
-  const loop = [...US.slice(1).reverse().map(u => [u, 1]), [0, 0], ...US.slice(1).map(u => [u, -1])];
-  return RS.map(t => {
+function bladeRows(dir, { rs, us }) {
+  const loop = [...us.slice(1).reverse().map(u => [u, 1]), [0, 0], ...us.slice(1).map(u => [u, -1])];
+  return rs.map(t => {
     const r = lerp(HUB.r - 0.02, HUB.tip, t), c = chordAt(t), b = pitchAt(t), back = leanAt(t), th = thickAt(t) * c;
     // along the chord, front to back: against the turn and to the rear; its face: the way the air is thrown
     const ch = [dir * Math.cos(b), Math.sin(b)], nr = [-Math.sin(b) * dir, Math.cos(b)];
@@ -31,8 +31,8 @@ function bladeRows(dir) {
 // one ring of them as the material `blade` wants it: u 0 at the front edge to 1 at the back one, v 0 at the drum to 1 at the tip. Round the
 // foot of each a collar it can twist in.
 function* blades(count, dir) {
-  const rows = bladeRows(dir), C = rows[0].length, mid = US.length - 1, r = HUB.r;
-  const one = [K.surface(rows, (x, y, z, v, c) => [US[Math.abs(Math.round(c * (C - 1)) - mid)], RS[Math.round(v * (RS.length - 1))]], null, rows[3].reduce((a, p) => a.map((q, i) => q + p[i] / C), [0, 0, 0]))];
+  const by = K.GRADE.plain ? PLAIN : FINE, { rs, us } = by, rows = bladeRows(dir, by), C = rows[0].length, mid = us.length - 1, r = HUB.r, half = rows[rows.length >> 1];
+  const one = [K.surface(rows, (x, y, z, v, c) => [us[Math.abs(Math.round(c * (C - 1)) - mid)], rs[Math.round(v * (rs.length - 1))]], null, half.reduce((a, p) => a.map((q, i) => q + p[i] / C), [0, 0, 0]))];
   if (!K.GRADE.plain) {
     const ring = (R, up) => Array.from({ length: 13 }, (_, c) => { const q = 2 * Math.PI * c / 12, b = Math.cos(q) * R / r; return [Math.sin(b) * (r + up), Math.cos(b) * (r + up), Math.sin(q) * R * 1.12]; });
     one.push(K.surface([ring(0.18, -0.006), ring(0.165, 0.02), ring(0.1, 0.07)], () => [0.5, 0.01], [0, 1, 0]));

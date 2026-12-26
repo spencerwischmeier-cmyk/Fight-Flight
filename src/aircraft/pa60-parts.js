@@ -6,7 +6,7 @@ import { HUB } from './pa60-blades.js';
 const { lerp } = K;
 
 // A flat slot in the flank, looking back and a little outward: a long blister that grows out of the slab side and is cut off square,
-// with a bare burnt lip and two vanes across its mouth. { skin, lip (in the pipes' metal), dark }
+// with a bare burnt lip and two vanes across its mouth. { skin, lip (burnt metal), dark }
 const SLOT = { y: 0.46, high: 0.34, z0: 1.6, z1: 3.9, wide: 0.11 };
 export function sideSlot({ body, sign, far = false }) {
   const n = far ? 6 : K.GRADE.plain ? 10 : 18, out = z => body.fus(z).w, C = z => out(z) - 0.02 + 0.075 * F.ramp(SLOT.z0, SLOT.z1, z);
@@ -17,12 +17,12 @@ export function sideSlot({ body, sign, far = false }) {
   });
   const mid = [sign * 0.78, SLOT.y, 3.0], uv = (x, y, z) => (y > SLOT.y ? F.uvTop : F.uvBottom)(x, z);
   const skin = [K.surface([ring(SLOT.z0, 0.3, 0.4), ring(2.1, 0.62, 0.62), ring(2.6, 0.88, 0.86), ring(3.1, 1, 0.97), ring(3.62, 1.03, 1.02)], uv, null, mid)];
-  const heat = (x, y, z, v, u) => [0.03 + 0.04 * Math.abs(((u * 5) % 1) * 2 - 1), lerp(0.5, 0.92, v)];
+  const heat = () => [0.855, 0.975];          // the burnt metal on the paint sheet
   const lip = [K.surface([ring(3.6, 0.99, 0.97), ring(3.625, 1.045, 1.06), ring(SLOT.z1 - 0.02, 1.02, 1.03, -0.05), ring(SLOT.z1, 0.985, 0.95, -0.05), ring(SLOT.z1 - 0.02, 0.94, 0.82, -0.05), ring(3.5, 0.92, 0.78)], heat, null, mid, false, 3)];
   const dark = [K.surface([ring(3.5, 0.92, 0.78), ring(3.3, 0.88, 0.7), ring(3.25, 0.03, 0.03)], K.DARK_UV, null, mid, true)];
   if (!far && !K.GRADE.plain) for (const k of [-0.36, 0, 0.36]) {          // the vanes that turn the air back along the body
     const y = SLOT.y + k * SLOT.high * 1.0, x0 = 0.775 - SLOT.wide * 0.86, x1 = 0.775 + SLOT.wide * 0.86;
-    for (const f of [1, -1]) lip.push(K.surface([3.5, SLOT.z1 - 0.05].map((z, i) => [x0, x1].map((x, j) => [sign * x, y + f * 0.006 - i * 0.012, z - j * 0.05 * i])), () => [0.05, 0.9], [0, f, 0]));
+    for (const f of [1, -1]) lip.push(K.surface([3.5, SLOT.z1 - 0.05].map((z, i) => [x0, x1].map((x, j) => [sign * x, y + f * 0.006 - i * 0.012, z - j * 0.05 * i])), heat, [0, f, 0]));
   }
   return { skin, lip, dark };
 }
@@ -39,7 +39,6 @@ export function armour({ body, sign, uv, belly }) {
   PLATES.forEach(([z0, z1, y0, y1], i) => {
     const t = 0.028 + 0.006 * (i % 2), zs = [z0, z0 + BEVEL, z0 + CUT, z1 - CUT, z1 - BEVEL, z1], cut = z => Math.max(0, CUT - Math.min(z - z0, z1 - z));
     skin.push(K.surface(zs.map((z, r) => { const a = y0 + cut(z), b = y1 - cut(z), e = r && r < zs.length - 1 ? t : -0.006; return [[a, -0.006], [a + BEVEL, e], [(a + b) / 2, e], [b - BEVEL, e], [b, -0.006]].map(([y, h]) => on(z, y, h)); }), uv, [sign, 0, 0]));
-    if (K.GRADE.plain) return;
     const bolt = (z, y) => { const r = 0.013; dark.push(K.surface([[on(z - r, y, t + 0.003), on(z, y + r, t + 0.003)], [on(z, y - r, t + 0.003), on(z + r, y, t + 0.003)]], K.DARK_UV, [sign, 0, 0])); };
     for (const k of [0.14, 0.5, 0.86]) for (const y of [y0 + 0.08, y1 - 0.08]) bolt(lerp(z0, z1, k), y);
     if (y1 - y0 > 0.5) for (const z of [z0 + 0.07, z1 - 0.07]) bolt(z, (y0 + y1) / 2);
