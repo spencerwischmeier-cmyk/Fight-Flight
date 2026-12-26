@@ -401,7 +401,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
       green = mix(green, mix(vec3(0.104, 0.099, 0.078), vec3(0.176, 0.162, 0.140), smoothstep(150.0, 600.0, h)) * (0.55 + 0.9 * fine) * (1.0 + 1.0 * tuft) * (0.12 + 1.76 * soil.b), 0.85 * scree);
     }
     // a stream in the bed of the larger gullies: dark water between pale stones
-    if (worn.b < 0.20 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), 0.60 * smoothstep(0.20, 0.07, worn.b) * smoothstep(2.0, 6.0, h));
+    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), 0.75 * smoothstep(0.070, 0.018, abs(worn.b - 0.1) + 0.05 * (fine - 0.5)) * smoothstep(2.0, 6.0, h));
   }
 #endif
   vec3 alb = mix(mix(green, rock, rocky), vec3(0.44, 0.375, 0.275) * (1.0 + 0.5 * tuft) * (0.86 + 0.28 * mid), sandy);
@@ -550,7 +550,27 @@ ${TOWN_GROUND}
   }
 #endif
 #ifndef STRUCT
+  // a burn, where the baker found that enough water comes together (tools/bakeburns.mjs: worn.b is 0.1 on its middle line and changes by 0.1 in 40 m to either side):
+  // peat-dark, mirroring the sky, and white where the hill is steep enough for it to fall
   float burn = 0.0;
+#ifndef NORTH
+  if (abs(worn.b - 0.1) < 0.016 + 0.005 * metres && uWornK > 0.0 && metres < 9.0 && h > 2.0 && !onField) {
+    // (how fast it changes says how far the line is, and tells it from the rim of the 40 m, where b runs through 0.1 again but five times as fast)
+    vec2 wu = vIsle * uWornAt + 0.5; float e1 = 1.0 / float(textureSize(uWorn, 0).x), wb = textureLod(uWorn, wu, 0.0).b;
+    float fast = length(vec2(textureLod(uWorn, wu + vec2(e1, 0.0), 0.0).b, textureLod(uWorn, wu + vec2(0.0, e1), 0.0).b) - wb) * uWornAt / e1, off1 = abs(wb - 0.1) / max(fast, 0.0016);
+    float thread = mix(2.6, 1.1, smoothstep(30.0, 450.0, h)) * (0.55 + 0.9 * fine), core = (1.0 - smoothstep(thread, thread + 0.5 + 0.7 * metres, off1)) * min(1.0, 2.6 * thread / metres) * (1.0 - smoothstep(0.0045, 0.0070, fast)) * smoothstep(2.0, 4.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);
+#ifdef TOWN
+    core *= 1.0 - inTown(townUV(vHome));
+#endif
+#ifdef BASE
+    core *= smoothstep(0.90, 1.10, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0)));
+#endif
+    if (core > 0.0) {
+      float fall = textureLod(uNoise, vec2((laid.x + laid.y * 0.2) / 7.0, vWorld.y / 60.0 + 0.12 * uTime), log2(metres * 36.0)).g, white = smoothstep(0.05, 0.26, steep) * smoothstep(0.42, 0.58, fall + 0.18 * smoothstep(0.10, 0.40, steep));
+      alb = mix(alb, mix(vec3(0.026, 0.028, 0.022), vec3(0.50, 0.53, 0.54), white), 0.92 * core); burn = core * (1.0 - white); rocky *= 1.0 - core; wood *= 1.0 - core; lift *= 1.0 - core;
+    }
+  }
+#endif
 #endif
 #ifdef BASE
 ${AROUND_GROUND}#endif

@@ -70,6 +70,7 @@ void main() {
   if (size < 0.03 || g.r < (low ? 0.9 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
   vec4 worn = textureLod(uWorn, p * uWornAt + 0.5, 0.0); vec2 lie = (worn.rg - 0.50196) * 2.008; lie *= abs(lie) * 6.0;
   float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = (worn.b - 0.50196) * 2.0;
+  float bed = abs(worn.b - 0.1); if (bed < 0.009 && g.r > 4.0) return;      // (a burn runs here: LAND_FRAG, burn; and stones lie along it)
   vec2 w = uIsle + p, f = townUV(p);
   float busy = inTown(f);
   if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) return; busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
@@ -112,7 +113,7 @@ void main() {
       if (g.r > 3.6 && own < 0.75) { kind = 6.0; tall = 0.5 + 0.5 * own2; tint = vec3(0.105, 0.092, 0.044); }
       else if (own < 0.16) { kind = 7.0; top = 1.0; tall = 0.7 + 0.5 * own2; broad = 3.6; tint = vec3(0.090, 0.082, 0.070); }
       else { kind = 3.0; top = 1.0; tall = 0.5 + 1.6 * own2 * own2; broad = 1.12; tint = vec3(0.066, 0.058, 0.047); }
-    } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep)) {      // boulders, more of them the higher and the steeper
+    } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep) + 0.6 * smoothstep(0.035, 0.015, bed)) {      // boulders, more of them the higher and the steeper
       if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.066, 0.056, 0.042), vec3(0.104, 0.090, 0.068), own2);
     } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
     else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 2.3; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks

@@ -2,7 +2,7 @@
 // the reading. Two things come of it:
 //   the heights of Harrow's grid, every 30 m where the shape in island-shape.js has 60 (land-worn-data.js, laid over the shape by `wear`);
 //   a picture for each larger island (art/worn-*.webp, `LandPictures`), which the land's shader reads once a pixel: r, g the slope of the ground
-//   as it is every 9 to 15 metres, b hollow or spur (0 the bed of a stream, 1 the back of a ridge), a how much of the sky the ground there sees.
+//   as it is every 9 to 15 metres, b hollow or spur (0.1 the middle of a burn, 1 the back of a ridge), a how much of the sky the ground there sees.
 import * as THREE from 'three';
 import { WORN } from './land-worn-data.js';
 
@@ -36,7 +36,7 @@ export function wear(isl) {
 }
 
 export const PICTURES = { Harrow: 768, Stonewake: 448, 'Kiln Head': 384, Cleftmoor: 640, Hoarfell: 640 };      // texels along a side
-const fileOf = name => `art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;
+export const fileOf = name => `art/${name === 'Kiln Head' || name === 'Hoarfell' ? 'worn' : 'burn'}-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;      // (burn: with the lines of its burns in it, tools/bakeburns.mjs)
 // (the four are laid side by side in one grey picture, two by two: a photograph's way of packing keeps grey sharp and blurs colour)
 export function unpack(grey, n, stride = 1) {
   const out = new Uint8Array(n * n * 4), w = n * 2;
