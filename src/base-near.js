@@ -148,9 +148,9 @@ function runwayside(K, field, ground, L) {
   K.at();
   // (the lamps themselves, the red and white boxes and the approach's masts are in base-lamps.js)
   for (let k = 1; k <= 6; k++) for (const s of [-1, 1]) {    // how much runway is left, in hundreds of metres
-    const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.box(0, 0, 0.4, 2.0, 2.2, 0.16, BLACK, 0.02).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
+    const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.box(0, 0, 0.4, 2.0, 2.2, 0.16, [0.050, 0.052, 0.054], 0.02).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
   }
-  for (const u of [-462, 0, 462]) for (const s of [-1, 1]) { K.at(u + s * 13, -34, 0); K.box(0, 0, 0.35, 1.25, 2.6, 0.2, s < 0 ? YELLOW : BLACK, s < 0 ? 0.3 : 0.05).box(-1, 0, 0, 0.35, 0.1, 0.1, STEEL).box(1, 0, 0, 0.35, 0.1, 0.1, STEEL); K.figure(s < 0 ? 1 : 2, -0.4, 0.8, 0.12, 0.6, s < 0 ? BLACK : YELLOW, s < 0 ? 0 : 0.4); }
+  for (const u of [-462, 0, 462]) for (const s of [-1, 1]) { K.at(u + s * 13, -34, 0); K.box(0, 0, 0.35, 1.25, 2.6, 0.2, s < 0 ? YELLOW : [0.045, 0.047, 0.049], s < 0 ? 0.3 : 0.05).box(-1, 0, 0, 0.35, 0.1, 0.1, STEEL).box(1, 0, 0, 0.35, 0.1, 0.1, STEEL); K.figure(s < 0 ? 1 : 2, -0.4, 0.8, 0.12, 0.6, s < 0 ? BLACK : YELLOW, s < 0 ? 0 : 0.4); }
   for (const [u, v] of [[-396, 62], [404, 62]]) {            // windsocks
     K.at(u, v, 0.55); K.cast(u, v, 0.4, 0.4, 5); K.turn(0, 0, [[0.09, 0], [0.06, 6.4]], 6, WHITE).box(0, 0, 0, 0.3, 1.2, 1.2, CONCRETE); K.box(0, 0, 6.3, 6.36, 1.0, 1.0, STEEL);
     for (let k = 0; k < 5; k++) {

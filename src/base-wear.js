@@ -44,6 +44,13 @@ vec3 roomSeen(vec2 f, vec3 d, vec2 id, float lamp, vec3 day) {
 
 export const WEAR = /* glsl */`
 #ifndef MOVES
+    if (code < -0.9 && code > -1.1 && abs(Ng.y) < 0.5) {     // window glass: every pane hangs a little out of true, behind some a blind is half down, and all of it is dusty at the foot and the edges
+      vec2 pg = vec2(on.x / 1.15, vField.y / 1.45), pf = fract(pg), pi2 = floor(pg); float h4 = cast1(pi2 + 2.0), h5 = cast1(pi2 + 9.0), near4 = 1.0 - smoothstep(0.15, 0.6, away), dust4 = textureLod(uNoise, on / 1.9, log2(max(away, 0.002) * 135.0)).g;
+      float bar4 = near4 * (1.0 - smoothstep(0.02, 0.03 + away, min(min(pf.x, 1.0 - pf.x) * 1.15, min(pf.y, 1.0 - pf.y) * 1.45))), blind4 = step(0.62, h4) * step(1.0 - 0.75 * h5, pf.y) * near4;
+      alb = mix(alb, vec3(0.30, 0.285, 0.245) * (0.8 + 0.2 * sin(vField.y * 80.0) * smoothstep(0.03, 0.01, away)), 0.75 * blind4);
+      alb = mix(alb, vec3(0.20, 0.185, 0.155), 0.30 * near4 * smoothstep(0.35, 0.8, dust4 + 0.35 * (1.0 - pf.y) + 0.2 * h5)); alb = mix(alb, vec3(0.13, 0.135, 0.135), bar4); gloss = (1.0 - 0.45 * blind4) * (1.0 - bar4);
+      Ng = normalize(Ng + near4 * (vec3(h4 - 0.5, (h5 - 0.5) * 1.6, cast1(pi2 + 5.0) - 0.5) * 0.09 + (dust4 - 0.5) * 0.03));
+    }
     if (away < 0.7 && code > -5.4 && (code > -0.9 || code < -1.6) && (code < -4.5 || code > -2.6) && (indoors < 0.5 || code > 2.9 && code < 3.4 && vField.z > 0.0)) {
       float up2 = smoothstep(0.55, 0.85, Ng.y), side = 1.0 - smoothstep(0.45, 0.8, abs(Ng.y)), lw = log2(away) + 8.0, high = vField.y;
       // rain runs down in ways of its own: narrow and long ones, wide faint ones; soot and earth wash off ledges with it

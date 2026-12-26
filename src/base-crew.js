@@ -190,8 +190,8 @@ export function makeCrew() {
     for (const F of FLOCKS) F.lift = clamp(F.lift + (P2 && Math.hypot(jet.u - F.u, jet.v - F.v) < F.reach ? dt * (F.reach < 200 ? 0.55 : 0.3) : -dt * 0.045), 0, 1);
     for (const b of birds) {
       const up = smooth(0, 1, clamp(b.F.lift * 1.35 - 0.025 * (b.k % 7), 0, 1)), a = b.k + t * (0.42 + 0.02 * (b.k % 3)), r = (34 + 9 * Math.sin(b.k * 5 + t * 0.3)) * (b.F.reach < 200 ? 0.72 : 1), au = b.F.cu + Math.cos(a) * r * 1.5, av = b.F.cv + Math.sin(a) * r, ay = 26 + 6 * Math.sin(b.k * 3 + t * 0.5);
-      const flap = up > 0.004 ? 0.25 + 0.75 * Math.sin(t * 13 + b.k * 7) : 1.42, h = up > 0.004 ? a + Math.PI / 2 : b.k * 2 + 0.6 * Math.sin(t * 0.2 + b.k); stand(T, b.row, b.u + (au - b.u) * up, ay * up, b.v + (av - b.v) * up, h, up > 0.01 ? 0.1 : -0.25 * Math.max(0, Math.sin(t * 0.9 + b.k * 4)), 0);
-      hang(T, b.row + 1, b.row, 0, 0.14, -0.05, 0, 0, -flap); hang(T, b.row + 2, b.row, 0, 0.14, 0.05, 0, 0, flap);
+      const flap = up > 0.004 ? 0.25 + 0.75 * Math.sin(t * 13 + b.k * 7) : 0.10, h = up > 0.004 ? a + Math.PI / 2 : b.k * 2 + 0.6 * Math.sin(t * 0.2 + b.k); stand(T, b.row, b.u + (au - b.u) * up, ay * up, b.v + (av - b.v) * up, h, up > 0.01 ? 0.1 : -0.25 * Math.max(0, Math.sin(t * 0.9 + b.k * 4)), 0);
+      const shut = 1.42 * (1 - Math.min(1, up * 12)); hang(T, b.row + 1, b.row, 0.05 * shut, 0.165, -0.05, -shut, 0, -flap); hang(T, b.row + 2, b.row, 0.05 * shut, 0.165, 0.05, shut, 0, flap);      // (on the ground its wings lie back along it)
     }
   };
   // parked aircraft: three rows each (the body, the canopy, the chocks and ribbons)

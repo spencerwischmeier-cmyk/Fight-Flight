@@ -103,7 +103,7 @@ export function round(K, u, v, k) {
   if (k === 1) { for (const q of [0, 1, 2]) K.block(x(-14.6), 13 - q * 2.3, 0, 0.85, 0.55, 2.0, CONCRETE, CAST, 0.08); tyres(K, x(14.5), 8.2, 4); drum(K, x(14.6), 9.3, [0.05, 0.10, 0.18]); }
   if (k === 2) { pallet(K, x(14.7), 8.0, 1.0); pallet(K, x(14.8), 9.7, 0.5); reel(K, x(20.4), 4.9, 0.7); }
   if (k === 3) { for (let j = 0; j < 5; j++) K.log([x(13.6), 0.10 + 0.17 * (j % 2), 6 + 0.09 * j], [x(14.9), 0.10 + 0.17 * (j % 2), 10.5 + 0.09 * j], 0.075, 6, ZINC); drum(K, x(14.4), 5.2, DULL); drum(K, x(15.05), 5.4, [0.05, 0.10, 0.18]); }
-  for (const z of [17.2, 21, 25]) K.turn(-11.9, z, [[0.07, 0], [0.07, 0.8], [0, 0.84]], 6, WHITE).turn(11.9, z, [[0.07, 0], [0.07, 0.8], [0, 0.84]], 6, WHITE);
+  for (const z of [18, 24]) K.turn(-11.9, z, [[0.07, 0], [0.07, 0.8], [0, 0.84]], 6, WHITE).turn(11.9, z, [[0.07, 0], [0.07, 0.8], [0, 0.84]], 6, WHITE);
   K.at();
 }
 // between the sheds and behind them: a yard that is used
@@ -140,6 +140,11 @@ export function clutter(K) {
   for (const [u, v] of [[29.5, -119.5], [55.5, -110], [107, -112.5]]) chest(K, u, v);
   for (const [u, v, h] of [[-157, -150, 1.1], [-155, -150.4, 0.8], [-78, -150, 1.2], [76, -161, 1.0], [78, -161.4, 0.7], [120, -178, 1.1], [15, -162, 0.9]]) pallet(K, u, v, h);
   for (const [u, v] of [[-161, -150], [-160.2, -150.8], [-162, -151.2], [-80.6, -150.4], [-81.4, -150], [73, -160], [73.8, -160.6]]) drum(K, u, v, (u * 7 | 0) % 2 ? DULL : [0.05, 0.1, 0.18]);
+  // cables on the concrete, from the carts that give power to the aircraft they feed, and a hose left lying: flat black lines that nobody has pulled straight
+  for (const [a, b, bow] of [[[70, -113.6], [56, -113.2], 1.6], [[-204.6, -129.4], [-198.5, -121.5], -1.3], [[128, -122], [122.5, -114], 1.1], [[101, -138.5], [90, -126], 2.4]]) {
+    const n = 11, at = t => { const w = Math.sin(t * Math.PI) * bow + 0.22 * Math.sin(t * 19 + a[0]) * Math.sin(t * Math.PI), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [a[0] + dx * t - dz / l * w, a[1] + dz * t + dx / l * w]; };
+    for (let k = 0; k < n; k++) { const p = at(k / n), q = at((k + 1) / n), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, x = -(q[1] - p[1]) / l * 0.06, z = (q[0] - p[0]) / l * 0.06; K.face([p[0], -9, p[1]], [[p[0] - x, 0.05, p[1] - z], [p[0] + x, 0.05, p[1] + z], [q[0] + x, 0.05, q[1] + z], [q[0] - x, 0.05, q[1] - z]], BLACK); }
+  }
   // walls of cast concrete at the end of the line of aircraft: tall slabs with a splayed foot, no two quite in line
   for (let k = 0; k < 7; k++) { const u = 164 + k * 3.05, v = -116 + 0.09 * Math.sin(k * 5), h = 3.6 + 0.04 * Math.cos(k * 3); K.hull([[u - 1.48, 0], [u + 1.48, 0], [u + 1.48, h], [u - 1.48, h]], 0.18, 0.05, CONCRETE, CAST, v); K.hull([[u - 1.48, 0], [u + 1.48, 0], [u + 1.48, 0.5], [u - 1.48, 0.5]], 0.85, 0.3, CONCRETE, CAST, v); K.turn(u, v, [[0.05, h], [0.05, h + 0.14]], 5, STEEL); } K.cast(173, -116, 11, 0.5, 3.6);
   // two boxes of steel (containers) by the fuel yard, one with its door ajar, and a skip
