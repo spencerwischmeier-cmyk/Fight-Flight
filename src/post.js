@@ -70,7 +70,7 @@ export class Post {
     if (sun === 0 || v.z > -0.1) return;
     const P = camera.projectionMatrix.elements, x = 0.5 - 0.5 * P[0] * v.x / v.z, y = 0.5 - 0.5 * P[5] * v.y / v.z;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    u.uSun.value.set(x, y, 0.0052 * 0.5 * P[5] / -v.z, 0);
+    u.uSun.value.set(x, y, 0.0042 * 0.5 * P[5] / -v.z, 0.22 + 0.78 * THREE.MathUtils.smoothstep(e[2] / Math.max(e[0], 1e-3), 0.15, 0.6));      // (a red sun is a sun behind haze: hardly a star)
     const l = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2], white = 0.35 * l, k = sun * GLARE * 0.65 / Math.max(l, 1) * Math.min(1, l / 4);      // (as strong at noon as at dusk, and a third of the way to white)
     g.set((e[0] + white) * k, (e[1] + white) * k, (e[2] + white) * k, l * disc * 0.5);
   }

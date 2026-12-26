@@ -1,5 +1,5 @@
 // The whole sky with land, without a browser: the clouds as tools/skysoft.mjs draws them, put behind the island, the ridge clouds, the scud and the rain curtains that
-// tools/sceneryview.mjs draws with the machine's own software OpenGL. No aircraft, bloom or display. Six pictures of 640 x 300 take about a minute.
+// tools/sceneryview.mjs draws with the machine's own software OpenGL. No aircraft or display (sceneryview's `glare`, `glow`, `sharp`, `dump`, `iris` are handed on). Six pictures of 640 x 300 take about a minute.
 //   node tools/skyscene.mjs shots/x.png '[{"sky":"storm","pos":[25600,900,38400],"hdg":0,"pitch":4}, ...]' [w] [h] [cols]       (hdg: 0 looks toward -Z, 90 toward +X; t: seconds)
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -8,7 +8,7 @@ if (import.meta.main ?? process.argv[1] === import.meta.filename) {
   const [out, list, w = '640', h = '300', cols = '3'] = process.argv.slice(2), views = JSON.parse(list), here = import.meta.dirname, dir = path.join(here, '../shots');
   const soft = views.map((v, i) => ({ frames: 8, scale: 3, ...v, fov: v.fov ?? 52, w: +w, h: +h, blend: 1, dump: `${dir}/scene-${i}.clouds`, out: `${dir}/scene-${i}.png` }));
   const a = spawnSync('node', [path.join(here, 'skysoft.mjs'), JSON.stringify(soft)], { encoding: 'utf8' }); if (a.status) console.log(a.stdout, a.stderr);
-  const with1 = import.meta.filename, sc = views.map((v, i) => ({ sky: v.sky, at: v.pos, heading: v.hdg ?? 0, pitch: v.pitch ?? 0, fov: v.fov ?? 52, time: v.t ?? 10, with: with1, clouds: `${dir}/scene-${i}.clouds`, towns: 0, photos: 0, worn: v.worn ?? 1, bare: v.bare, turn: v.turn }));
+  const with1 = import.meta.filename, sc = views.map((v, i) => ({ sky: v.sky, at: v.pos, heading: v.hdg ?? 0, pitch: v.pitch ?? 0, fov: v.fov ?? 52, time: v.t ?? 10, with: with1, clouds: `${dir}/scene-${i}.clouds`, towns: 0, photos: 0, worn: v.worn ?? 1, bare: v.bare, turn: v.turn, glare: v.glare, glow: v.glow, sharp: v.sharp, dump: v.dump, iris: v.iris }));
   const b = spawnSync('node', [path.join(here, 'sceneryview.mjs'), out, JSON.stringify(sc), w, h, cols], { encoding: 'utf8' }); console.log(b.stdout.split('\n').map(l => l.slice(0, 200)).join('\n'), b.stderr.slice(0, 2000));
   for (let i = 0; i < views.length; i++) for (const e of ['clouds', 'png']) fs.rmSync(`${dir}/scene-${i}.${e}`, { force: true });
   process.exit(b.status ?? 1);
