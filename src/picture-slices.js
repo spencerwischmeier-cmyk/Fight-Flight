@@ -22,3 +22,13 @@ export function inSlices(im, n, done, failed = () => {}) {
   } catch (e) { failed(e); } });      // (a page that may not read its own pictures)
   if (im.decode) im.decode().then(begin, () => { if (im.complete && im.naturalWidth > 0) begin(); else failed(); }); else { im.onload = begin; im.onerror = failed; }
 }
+// The same in one go, for whoever has the numbers already and nobody waiting. (It stands here and not in land-worn.js, whose 320 KB of heights would come along with it.)
+// (the four are laid side by side in one grey picture, two by two: a photograph's way of packing keeps grey sharp and blurs colour)
+export function unpack(grey, n, stride = 1) {
+  const out = new Uint8Array(n * n * 4), w = n * 2;
+  for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) {
+    const a = (y * w + x) * stride, b = ((y + n) * w + x) * stride;
+    out[o] = grey[a]; out[o + 1] = grey[a + n * stride]; out[o + 2] = grey[b]; out[o + 3] = grey[b + n * stride];
+  }
+  return out;
+}
