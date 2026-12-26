@@ -170,6 +170,14 @@ export const WEAR_OPEN = /* glsl */`
       }
 `;
 
+// Cloth and small parts: folds that catch the light on one side and hold the dark on the other, worn pale where they rub (faces and hands are 0.001 and have none).
+export const WEAR_CLOTH = /* glsl */`
+      float ow = max(length(fwidth(vOwn)), 0.001), near6 = 1.0 - smoothstep(0.006, 0.040, ow); vec2 q6 = vec2(vOwn.x + 0.8 * vOwn.z + 0.35 * vOwn.y, vOwn.y * 0.8 - 0.25 * vOwn.x) / 1.35, r6 = vec2(vOwn.z - vOwn.x, vOwn.y * 0.6) / 0.31;
+      float l6 = log2(ow * 190.0), f1 = textureLod(uNoise, q6, l6).r, f2 = textureLod(uNoise, r6, log2(ow * 800.0)).r;
+      if (near6 > 0.0) { vec2 g6 = vec2(textureLod(uNoise, q6 + vec2(0.011, 0.0), l6).r, textureLod(uNoise, q6 + vec2(0.0, 0.011), l6).r) - f1; Ng = normalize(Ng + near6 * (clamp(g6.x * 7.0, -0.55, 0.55) * lie + clamp(g6.y * 7.0, -0.55, 0.55) * rise)); alb *= 1.0 - 0.30 * near6 * smoothstep(0.05, 0.0, abs(f1 - 0.47)); }
+      alb *= 0.56 + 0.58 * f1 + 0.30 * f2;
+`;
+
 // The windsocks (base-near.js: at u -396 and 404, v 62) stand as the wind blows: straight out in a storm, half down on most days, hanging in a mist;
 // they swing about their masts. In the vertex half, where a corner's -3 to -4 says how far down the sock it is.
 export const WEAR_SOCK_PARS = 'uniform float uGaleHere;';

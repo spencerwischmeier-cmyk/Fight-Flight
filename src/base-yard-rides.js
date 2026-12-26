@@ -7,7 +7,7 @@ import { strokes } from './base.js';
 import { RIDE, KINDS, body, rideWheel } from './base-ride-look.js';
 
 const RUBBER = [0.028, 0.028, 0.03], CHROME = [0.42, 0.42, 0.41], AMBER = [0.55, 0.22, 0.015], TAIL = [0.40, 0.018, 0.013], ENGINE = [0.150, 0.020, 0.015];      // (ENGINE: fire red as ten summers and the hangar's dust leave it; bright red looked like a toy)
-const GLOSS = RIDE(), OLIVE = [0.088, 0.096, 0.060], YELLOW = [0.40, 0.255, 0.030], SAND = [0.30, 0.265, 0.195], SLATE = [0.075, 0.092, 0.115], MOSS = [0.095, 0.108, 0.080], PUTTY = [0.36, 0.35, 0.32], INK = [0.030, 0.030, 0.032];
+const GLOSS = RIDE(), OLIVE = [0.088, 0.096, 0.060], YELLOW = [0.37, 0.210, 0.012], SAND = [0.30, 0.265, 0.195], SLATE = [0.075, 0.092, 0.115], MOSS = [0.095, 0.108, 0.080], PUTTY = [0.36, 0.35, 0.32], INK = [0.030, 0.030, 0.032];
 // head lamps, tail lamps, a number plate, mirrors on arms
 const front = (K, u, y, w, r = 0.12) => { for (const s of [-1, 1]) K.log([u - 0.04, y, s * w], [u + 0.03, y, s * w], r, 10, CHROME, GLOSS, LIT).face([u - 1, y, s * w], [[u + 0.035, y - r * 0.7, s * w - r * 0.7], [u + 0.035, y - r * 0.7, s * w + r * 0.7], [u + 0.035, y + r * 0.7, s * w + r * 0.7], [u + 0.035, y + r * 0.7, s * w - r * 0.7]], LIT, 0.9); };
 const back = (K, u, y, w) => { for (const s of [-1, 1]) K.box(u, s * w, y - 0.06, y + 0.06, 0.05, 0.2, TAIL, 0.7).box(u, s * (w - 0.22), y - 0.05, y + 0.05, 0.05, 0.12, AMBER, 0.15); K.box(u, 0, y - 0.05, y + 0.08, 0.03, 0.46, PUTTY); };
@@ -54,7 +54,7 @@ export const RIDES = {
     K.block(5.33, 0, 0.62, 0.96, 0.3, 2.62, PUTTY, GLOSS, 0.06).box(5.485, 0, 0.72, 0.84, 0.02, 2.3, ENGINE); stripes(K, -5.13, 0.95, 1.5, 0.98, 10); K.block(-5.1, 0, 0.56, 0.72, 0.18, 2.4, INK, 0, 0.04).block(-2.6, 0, 3.02, 3.36, 3.2, 1.8, STEEL);
     for (const s of [-0.9, -0.55]) K.bar([-4.6, 3.55, s], [1.8, 3.55, s], 0.06, CHROME); for (let x = -4.4; x < 1.8; x += 0.45) K.bar([x, 3.55, -0.9], [x, 3.55, -0.55], 0.04, CHROME); for (const x of [-4.3, 1.5]) K.bar([x, 3.02, -0.72], [x, 3.55, -0.72], 0.05, STEEL);
     K.log([1.0, 3.2, 0.7], [2.7, 3.2, 0.7], 0.14, 8, [0.30, 0.27, 0.20]).turn(4.0, 0, [[0.28, 3.16], [0.24, 3.45], [0.1, 3.6]], 10, STEEL).log([3.8, 3.62, 0], [5.0, 3.80, 0], 0.09, 8, ENGINE, GLOSS, BLACK).log([4.95, 3.79, 0], [5.15, 3.82, 0], 0.115, 8, INK, 0, BLACK);
-    for (const s of [-1, 1]) { K.block(4.25, s * 0.85, 3.17, 3.32, 0.26, 0.66, [0.025, 0.07, 0.30], 0.35).box(4.0, s * 1.24, 0.5, 0.56, 0.9, 0.16, STEEL, 0, true).bar([3.12, 1.4, s * 1.33], [3.12, 2.6, s * 1.33], 0.03, CHROME); } mirrors(K, 4.9, 2.35, 1.24, 0.28); K.box(5.3, 0, 0.60, 0.64, 0.28, 2.2, STEEL);
+    for (const s of [-1, 1]) { K.block(4.25, s * 0.85, 3.17, 3.32, 0.26, 0.66, [0.025, 0.07, 0.30], 0.35).box(4.86, s * 1.20, 0.48, 0.53, 0.42, 0.2, STEEL, 0, true).bar([3.12, 1.4, s * 1.33], [3.12, 2.6, s * 1.33], 0.03, CHROME); } mirrors(K, 4.9, 2.35, 1.24, 0.28); K.box(5.3, 0, 0.60, 0.64, 0.28, 2.2, STEEL);
     onWheels(K, o, four('fire', 1.10), 0.64, 0.42, 0.9);
   },
 

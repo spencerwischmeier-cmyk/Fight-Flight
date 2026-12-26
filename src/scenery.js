@@ -37,7 +37,7 @@ import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -655,9 +655,7 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
       alb = mix(alb, vec3(0.13, 0.11, 0.085), 0.55 * (1.0 - smoothstep(0.25, 1.15, vField.y + 0.5 * (mid - 0.5))));
       gloss = 0.22;
 ${WEAR_OPEN}    } else if (code == 0.0) {                                // cloth and small parts: folds, wear
-      float ow = max(length(fwidth(vOwn)), 0.001), f1 = textureLod(uNoise, vec2(vOwn.x + vOwn.z, vOwn.y * 0.45) / 0.9, log2(ow * 280.0)).r, f2 = textureLod(uNoise, vec2(vOwn.z - vOwn.x, vOwn.y * 0.6) / 0.31, log2(ow * 800.0)).r;
-      alb *= 0.52 + 0.62 * f1 + 0.34 * f2; Ng = normalize(Ng + (vec3(f1, f2, f1 * f2 * 2.0) - 0.5) * 0.9 * (1.0 - smoothstep(0.004, 0.03, ow)));
-    }
+${WEAR_CLOTH}    }
 #endif
 #endif
 #ifdef CLOSE
