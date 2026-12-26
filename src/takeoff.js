@@ -219,7 +219,7 @@ export class Takeoff {
       const p = this.plan.at(this.t, this.now);
       pose(fl, this.plan, p);
       if (this.plan.ship) {
-        fl.squat = p.squat; fl.accel = p.accel; fl.hook = 0; fl.buffet = p.phase === 'roll' ? 0.45 : 0;
+        fl.squat = fl.bar = p.squat; fl.accel = p.accel; fl.hook = 0; fl.buffet = p.phase === 'roll' ? 0.45 : 0;
         if (p.shot !== this.shot) { this.shot = p.shot; this.view = this.plan.view(p.shot); this.onCut?.(p.shot); }
         this.onStep?.(this, dt);
       }

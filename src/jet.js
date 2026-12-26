@@ -24,7 +24,7 @@ import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
 import { withMoves, places, placeJoints } from './jet-join.js';
 import { Tanks } from './aircraft/tanks.js';
-import { leanOnNose } from './aircraft/hook.js';
+import { Touch } from './aircraft/touch.js';
 import { mountAircraft, Inputs, poseMovers, madeUpGear, dropShape, glassPlan, showWicks } from './jet-mount.js';
 
 // The aircraft drawn first, whose plain grey sheet the enemy jets borrow. Nothing below knows any other aircraft
@@ -674,7 +674,7 @@ function makeStage() {
 }
 // everything at rest: what turns the moving parts of a parked aircraft
 // (and the undercarriage down: a parked aircraft stands on its wheels)
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0 };          // (the weapon bay stands open, so its missiles are seen)
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 // One point of colour, of finish and of level skin: what an aircraft wears while its own sheets are being painted.
@@ -926,7 +926,7 @@ export class Jet {
     this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
     this.time = 0;
     this.scheme = null;
-    this.inputs = new Inputs(); this.pose = {};
+    this.inputs = new Inputs(); this.pose = {}; this.touch = new Touch();      // (touch: the legs as the wheels meet the ground)
     // the showroom's moving parts on show (see show): what is asked for, and the same easing as in flight
     this.shown = null; this.showIn = new Inputs(); this.pose2 = {};
     this.worn = [];                             // the aircraft whose shapes are on the graphics card, oldest first (see _mount)
@@ -1217,7 +1217,7 @@ export class Jet {
       // (the lead, at the round 7 merge: a leg now rides a bush that rides a hinge pin, so the lamp rides what the
       // nose wheel rides; its place is found with the gear down, half-way down the leg and a hand ahead of it, and
       // carried back through the whole chain of hinges to where it lies stowed)
-      const carrier = (t => (t.by?.squat && model.moverByName[t.parent]) || t)(tyres.reduce((a, m) => (m.rest.z < a.rest.z ? m : a))), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
+      const carrier = (t => { while (t.by && !t.by.gear && model.moverByName[t.parent]) t = model.moverByName[t.parent]; return t; })(tyres.reduce((a, m) => (m.rest.z < a.rest.z ? m : a))), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
       const foot = new THREE.Vector3(); let n = 0;
       for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
       foot.multiplyScalar(1 / n);
@@ -1379,8 +1379,9 @@ export class Jet {
     const film = !!game.takeoff?.on;
     if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
+    if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film); else if (this.touch.busy) this.touch.rest();
     poseMovers(this.model, this.movers, input, this.pose);
-    if (!studio && input.squat > 0.001) leanOnNose(this.group, this.model.anchors.gear, input.squat);      // (on the catapult)
+    if (!studio && input.gear > 0.001) { const T = this.touch; T.lean(this.group, this.model.anchors.gear, input.squat); T.brakes(this.group, this.model, input.press, this.dark); T.sparks(dt, flight, this.group, this.model); }      // (on the catapult, and at touch-down)
     turnHead(this.mats.pilot, dt, studio ? null : flight, game.combat?.target);      // (the pilot looks at the chosen enemy, or into the turn)
     if (studio && this.mirror) poseMovers(this.model, this.mirror.movers, input, this.pose2);      // (the reflection moves with it)
     this._stores(dt); this.tanks.update(dt, studio, flight, !(flight.gear > 0.001));

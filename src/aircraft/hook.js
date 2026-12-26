@@ -3,8 +3,8 @@
 //   hook      a banded shank on a pivot in the belly, driven by the input `hook` (flight.hook: 0 up, 1 trailing). Up, it
 //             lies inside the skin over a dark slot and is not drawn at all; down, its claw is just off the deck with
 //             the aircraft on its wheels, and so hangs half a metre under them with the nose up on the way in.
-//   launchBar on the nose leg's foot, up against the leg until the input `squat` (flight.squat) lets it down
-//             to the deck; the same input pushes the foot up its leg by SQUAT metres (the aircraft's nose comes down).
+//   launchBar on the nose leg's foot, up against the leg until the input `bar` (flight.bar) lets it down to the deck.
+//             `squat` (flight.squat) pushes the foot up its leg by SQUAT metres (the aircraft's nose comes down).
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 

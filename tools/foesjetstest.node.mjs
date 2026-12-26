@@ -94,7 +94,7 @@ for (const id of Object.keys(WANT)) {
   const W = WANT[id], m = buildAircraft(id), t = `${id}:`, entry = AIRFRAMES.find(a => a.id === id);
   check(`${t} has a shape of its own`, m.source === 'module', m.source);
   // (the undercarriage, src/aircraft/gear.js, is counted apart: tools/geartest.node.mjs and the 20,000 top in aircrafttest)
-  const gearOnly = v => Object.keys(v.by).length === 1 && ('gear' in v.by || 'squat' in v.by), own = m.triangles - m.movers.filter(gearOnly).reduce((n, v) => n + v.geo.index.count / 3, 0);
+  const gearOnly = v => Object.keys(v.by).every(k => ['gear', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN'].includes(k)), own = m.triangles - m.movers.filter(gearOnly).reduce((n, v) => n + v.geo.index.count / 3, 0);
   check(`${t} stays inside the 27,000 triangles it may fly with`, own <= 27000, `${own}`);
   check(`${t} has as many jet pipes as the table has engines`, m.discs.length === W.engines && entry.engines === W.engines);
   for (const [name, where] of W.pitch) {

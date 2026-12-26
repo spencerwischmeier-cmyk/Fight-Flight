@@ -14,6 +14,21 @@ and `node tools/modeljetstest.node.mjs` (the five: every mover a closed solid fa
 moving its surface the right way, the wing's sweep, the far-off versions), `node tools/geartest.node.mjs` (all
 nine standing on their wheels).
 
+## Round 14: the wheels meet the ground
+
+**The legs give** (`src/aircraft/touch.js`, `jet.touch`): in the air every leg hangs 0.11 m longer than it stands (`HANG`); near the ground it takes
+that up, so the tyres never go into the runway; as they meet it (news `landing:wheels`, or `touch.hit(k, front)`, which the replay calls) the leg goes in up to
+0.18 m on a spring and comes back in about a second, and the whole body sinks and rises with it. Braking puts weight on the nose leg, and he rocks back
+as he stops. It goes by `game.landing.run` (its `h`) or the take-off film; in flight, wheels up, it returns at once.
+- Inputs, written by `touch` after the easing: `press` and `dip` (metres the main legs and the nose leg have gone in, below 0 longer), `spin` and `spinN`
+  (radians). Movers: every leg is `...Leg` (barrel), `...Foot` (piston, link, axle, hubs), `...Tyre`; the foot slides as the nose foot did in round 13.
+- **The wheels turn**: five dark openings a hub face are part of the black tyre's shape (20 triangles a wheel); a fifth of a turn looks the same again. They spin up
+  over about a tenth of a second and are never shown faster than 24 rad/s, or they would seem to run backward.
+- **Brakes**: `touch.heat` gathers what the brakes take out of him; from about a third they glow dull red inside the main hubs, in the dark only (one draw call,
+  only then). **Sparks**: a hook that missed the wires throws them until he is off the deck (`bit` pieces of `combat`).
+- The launch bar has an input of its own, `bar` (`flight.bar`, set by the take-off film): `squat` alone pulls the nose down, as in the wire.
+- Test: `tools/touchtest.node.mjs` lands all ten and measures every tyre against the ground. Places in `src/jet-join.js`: 23 of 24 are taken with the wheels down.
+
 ## Round 13: the ship's deck, and which side was hit
 
 **The hook** (`src/aircraft/hook.js`, table `HOOKS`: where its pivot is and how long it is): a banded shank in a dark slot under the tail, driven by
@@ -25,7 +40,7 @@ leg. A mover can only turn, so they turn by a hair about a hinge 40 m away. `lau
 keeps `flight` level and does nothing about it. A new aircraft needs a line in `HOOKS`; without one it has no hook and its nose leg does not give.
 - Cost: 188 to 224 triangles an aircraft (the SF-26 paid with 26-sided wheels, was 30). In flight nothing; hook down one draw call; on the ground one more.
 - `m.only` in `src/jet-mount.js`: a mover drawn only while its own input is above 0. Test: `tools/hooktest.node.mjs`. See it: `'{"hook":1,"gear":1}'`,
-  `'{"squat":1,"gear":1}'` in softview.
+  `'{"squat":1,"bar":1,"gear":1}'` in softview.
 
 **Damage by side**: `jet.hurtSide` is 1 (the table as it stands: first hole in the right wing) or -1 (all of it mirrored: `mirrored(spot)`), chosen in
 `showHurt` when the first hole opens: from the missile's way (`combat.hitFrom`), else from where the nearest enemy is. It stays until the aircraft is
