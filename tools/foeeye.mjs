@@ -15,8 +15,8 @@ const views = list.split(',').map(s => {
         : `C.friends.forEach(f => { f.alive = false; }); for (const q of C.enemies) q.alive = false; const f = C.spawnAce({ name: 'X', aircraft: '${own[2]}', paint: '#4a4c46' }); f.pos.set(${c}); f.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); f.hitT = -9; const M = C.friendMids; M.mesh(f, f.craft.id, f.pos); for (let k = 0; k < 9000 && M.job; k++) M.work(5);`,
       then: `C.laid = 99; C.prepare(cam);` }; }
   // (escort, cargo: a ship under way; gun, missile, radar, fuel: a ground site near the base. `away` in ship's lengths, or in hundreds of metres)
-  if (kind === 'escort' || kind === 'cargo') { const D = +away * 260, s = [25600, 6, 38400];
-    return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: s.map((x, k) => x + e[k] * D), look: s, photos: 0, worn: 0, time: 30, does: `for (const e of C.enemies) e.alive = false; const [q] = C.spawnShips([{ kind: '${kind}', x: 25600, z: 38400, heading: 0, speed: 14 }]); globalThis.SHIP = q; if (${side === 'sun'}) { q.hp = q.maxHp * 0.25; q.list = 0.24; q.trim = -0.05; q.down = 3; }`,
+  if (kind === 'escort' || kind === 'cargo' || kind === 'breaker') { const D = +away * 260, s = [25600, 6, 38400];
+    return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: s.map((x, k) => x + e[k] * D), look: s, photos: 0, worn: 0, time: 30, does: `for (const e of C.enemies) e.alive = false; const [q] = C.spawnShips([{ kind: '${kind}', x: 25600, z: 38400, heading: 0, speed: 14 }]); globalThis.SHIP = q; C.breakers.build(); if (${side === 'sun'}) { q.hp = q.maxHp * 0.25; q.list = 0.24; q.trim = -0.05; q.down = 3; }`,
       then: `C.laid = 99; C.fleet.wake.count = 0; for (let k = 0; k < 40; k++) { SHIP.pos.z = 38400 + (39 - k) * 12; C.fleet.begin(); C.fleet.add(SHIP); C.fleet.finish(); } SHIP.pos.z = 38400; C.prepare(cam);` }; }
   // (cruiser, submarine, fortress: the great ships. `away`: in hundreds of metres)
   if (['cruiser', 'submarine', 'fortress'].includes(kind)) { const D = +away * 260, s = [25600, kind === 'fortress' ? 2500 : 8, 38400];

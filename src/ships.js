@@ -111,7 +111,8 @@ export class Fleet {
     const mesh = this.mesh[e.kind];
     if (!mesh || mesh.count >= MAX_SHIPS) return;
     if (mesh.geometry.userData.nook) openUp(mesh.geometry, 0.5);
-    const H = mesh.geometry.attributes.aHurt; H.array[mesh.count] = e.alive === false ? 1 : e.maxHp > 0 ? Math.min(1, Math.max(0, 0.75 - e.hp / e.maxHp) * 1.3) : 0; H.needsUpdate = true;          // (how much of her is burnt)
+    const H = mesh.geometry.attributes.aHurt; if (!H) return;          // (an icebreaker nobody has built yet)
+    H.array[mesh.count] = e.alive === false ? 1 : e.maxHp > 0 ? Math.min(1, Math.max(0, 0.75 - e.hp / e.maxHp) * 1.3) : 0; H.needsUpdate = true;          // (how much of her is burnt)
     _e.set(e.trim, e.heading, e.list);
     mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(e.pos.x, -e.down, e.pos.z), _q.setFromEuler(_e), _big));
     // an escort's gun mounts ride the hull (as it rolls and goes down too) and point where the fight says:
