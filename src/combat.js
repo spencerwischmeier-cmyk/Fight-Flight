@@ -2156,7 +2156,7 @@ export class Combat {
       while (this.ground && this.ground(x, z) > 0 && tries++ < 12) { x -= e.fwd.x * 600; z -= e.fwd.z * 600; }
       if (tries > 12) continue;
       Object.assign(e, {
-        alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, down: 0, list: 0, trim: 0, sink: 0,
+        alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: d.speed ?? k.speed, hitA: 0, hitB: 0, down: 0, list: 0, trim: 0, sink: 0,
         state: 'sail', timer: 0, gunT: 0, gunH: null, gunV: 0.08, mark: null, flakT: 1 + Math.random() * 2, landT: 0, veer: 0, cooldown: 4 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0,
         hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm,
         course: h, aim: h, cruise: d.speed ?? k.speed, lead: null, ax: 0, az: 0, see: true, seeT: 0, wreck: false, arrived: false, reach: 0,
