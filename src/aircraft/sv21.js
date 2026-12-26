@@ -221,6 +221,11 @@ export function* steps({ far = false } = {}) {
     // the long fairing on the shoulder that carries the tail's spindle
     skin.push(K.pod({ x: s * 1.0, y: 0.085, rx: 0.205, ry: 0.135, n: 12, phase: Math.PI / 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[2.6, 0.03], [3.2, 0.42], [3.9, 0.78], [4.6, 0.97], [5.3, 1], [5.9, 0.72], [6.4, 0.04]] }));
     lights.push(F.bodyStrip(BODY, s, -6.55, -5.95, 0.865, 0.915));
+    // the wingtip lamp's glass, flush in the front edge and wrapped round it: red on the left, clear on the right until the sheet has a green
+    if (!K.GRADE.plain) {
+      const wrap = (x0, x1, deep, lift) => [[-1, 1], [-1, 0.4], [-1, 0.1], [1, 0], [1, 0.1], [1, 0.4], [1, 1]].map(([f, k]) => [x0, (x0 + x1) / 2, x1].map(x => { const st = at(x), c = deep * k / K.chordOf(st), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + f * (K.halfThick(st, c) + lift), p[2] - lift * (1 - k)]; }));
+      skin.push(K.surface(wrap(5.80, 6.06, 0.115, 0.005), () => (s < 0 ? [0.735, 0.975] : [0.605, 0.975]), null, [s * 5.93, WING_Y, LE(5.93) + 0.3]));
+    }
     { const row = x => [0.25, 0.275].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.6), row(5.3), [0, 1, 0])); }
   }
 
