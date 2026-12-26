@@ -43,4 +43,13 @@ for (const isl of B.islands) {
   const head = ['cliffs'].includes(isl.kind) && findHeadland(was, 8); if (head) check(Math.abs(A.at(head.x, head.z) - B.at(head.x, head.z)) < 1.5, '  its lighthouse stands as high as it did');
   for (const t of TOWNS) if (t.island === isl.name) { off = 0; for (let u = -300; u <= 300; u += 20) for (let v = -90; v <= 300; v += 20) { const p = spotOf(t, u, v); off = Math.max(off, Math.abs(A.at(p.x, p.z) - B.at(p.x, p.z))); } for (const [x0, z0, x1, z1] of roadSegments(t)) for (let k = 0; k <= 1; k += 0.1) off = Math.max(off, Math.abs(A.at(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k) - B.at(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k)) - 2); check(off < 1, `  ${t.name} and its road lie where they lay (off by ${off.toFixed(2)} m)`); }
 }
+// (round 18) the sheet of tree pictures grew: whoever reads it must know how many stand in it, or every tree is a slice of two
+{
+  const { PICS, treePictures } = await import('../src/around.js'), src = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), n = `${PICS.many}.0`;
+  const by = [[/side \* 0\.97\) \/ ([\d.]+)/g, 'trees.js', 1], [/\* 0\.97\) \/ ([\d.]+)/g, 'around.js', 2], [/vPic\.x \* ([\d.]+)/g, 'around.js', 1], [/0\.97 : -0\.97\)\) \/ ([\d.]+)/g, 'scenery.js', 1]];
+  check(PICS.w === PICS.one * PICS.many && by.every(([re, f, k]) => { const m = [...src(f).matchAll(re)]; return m.length === k && m.every(x => x[1] === n); }), `whoever reads the sheet of tree pictures knows that there are ${PICS.many} in it`);
+  const p = treePictures(); p.jobs.forEach(j => j()); let bare = 0; for (let k = 0; k < PICS.many; k++) { let c = 0; for (let y = 0; y < PICS.h; y++) for (let x = 0; x < PICS.one; x++) c += p.data[(y * PICS.w + k * PICS.one + x) * 2 + 1] > 0; if (c < 2500) bare++; } check(bare === 0, 'and each of them is painted');
+  // and what is written within 40 m of a burn is not read as a hollow (it was: dark bars 80 m wide across the fields)
+  check(/worn\.b < 0\.215/.test(src('land-worn.js')) && /worn\.b < 0\.215/.test(src('trees.js')), 'the strip beside a burn is not taken for a deep hollow, by the land or by its trees');
+}
 console.log(fails ? `${fails} checks FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
