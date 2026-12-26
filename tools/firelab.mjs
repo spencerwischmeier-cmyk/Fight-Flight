@@ -86,8 +86,17 @@ const S = {
     }
   },
 };
+// the player's own: the white trail high up, a hurt engine's smoke, spray off the sea
+S.own = async () => {
+  const { Trail } = await import('../src/jet.js');
+  for (const [n, a, col, str, eye, hour] of [['contrail', [64, 0.5, 3.4, 0.875], 2.2, 0.5, [6, 6, 40], 'noon'], ['contrail aside', [64, 0.5, 3.4, 0.875], 2.2, 0.5, [70, 5, 90], 'back'], ['black smoke', [48, 0.5, 7.5, 0.75], 0.05, 1, [30, 8, 50], 'noon'], ['spray', [48, 1.6, 22, 0.875], 2.4, 0.34, [8, 6, 34], 'noon'], ['wingtip', [56, 0.045, 0.85, 0], 2.2, 0.7, [8, 6, 34], 'noon']]) {
+    const t = new Trail(...a), cam = new THREE.PerspectiveCamera(52, W / H, 1, 60000), y = n === 'spray' ? 4 : 3000, K = HOURS[hour]; t.sun.set(...K.sun).normalize();
+    for (let i = 0; i < 70; i++) t.push(v3(Math.sin(i * 0.05) * 2, y, 260 - i * 4.2), str);
+    cam.position.set(eye[0], y + eye[1], eye[2]); cam.lookAt(0, y, -20); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); t.rebuild(cam.position); t.material.uniforms.uColor.value.set(...K.a.map((q, i) => q * 3.4 + K.e[i] * 0.13)).multiplyScalar(col / 2.2); picture(n, hour, cam, [[t.mesh, 1]]);
+  }
+};
 const want = process.argv.slice(3), out = process.argv[2] ?? 'shots/lab.jpg';
-for (const k in S) if (!want.length || want.includes(k)) S[k]();
+for (const k in S) if (!want.length || want.includes(k)) await S[k]();
 fs.writeFileSync(path.join(dir, 'list'), orders.join('\n')); const t0 = Date.now(), run = spawnSync(exe, [path.join(dir, 'list')], { encoding: 'utf8' }); console.log(run.stdout.trim(), run.status, `${names.length} pictures, ${Date.now() - t0} ms`);
 fs.writeFileSync(path.join(dir, 'names.json'), JSON.stringify(names));
 const py = spawnSync('python3', [path.join(root, 'tools/firelab.py'), dir, String(W), String(H), String(process.env.LAB_COLS ?? Math.min(4, Math.max(2, Math.ceil(Math.sqrt(names.length))))), out], { encoding: 'utf8' }); console.log(py.stdout.trim(), py.stderr.slice(-600));
