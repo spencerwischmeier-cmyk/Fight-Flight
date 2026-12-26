@@ -451,6 +451,11 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
   float specks = smoothstep(bare + 0.10, bare + 0.36, wc.a + 0.35 * (wd.z - 0.5)), mean = mix(0.006 * (1.0 + wind), 0.09, g) * (1.0 + 1.6 * (wc.z - 0.5));
+  if (foam > 0.01 && lod.x < 3.5) {              // close to it is a lace of bubbles: threads round holes, closing up where it is fresh (looked up only where there is foam)
+    vec2 net = textureLod(uNoise, turned(Q + 1.6 * (wf.xy - 0.5), vec2(5011.0, 2213.0)), max(log2(mid * 21.0), 0.0)).bg;
+    float thread = 1.0 - smoothstep(0.02, 0.34, net.x + 0.35 * (net.y - 0.5)), near = 1.0 - smoothstep(1.2, 3.5, lod.x);
+    foam = mix(foam, smoothstep(0.50, 1.0, 1.15 * min(foam, 1.0) + 0.42 * thread + 0.5 * (wf.z - 0.5)) * (0.55 + 0.45 * max(thread, foam)), near);
+  }
   foam = mix(foam, mix(0.5 * mean + 0.8 * specks, mean, smoothstep(3.0, 5.0, lod.z)), smoothstep(2.8, 4.8, lod.y));
 
   // a face turned away from the eye is hidden behind its own crest: what is seen is only what leans this way
@@ -480,7 +485,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float glit = min(F * D * G / (4.0 * NV), 90.0) * uGlint;
   // ...and it is a crowd of single flashes, not a sheen: each small patch, about a pixel at any distance, has its own moment
   if (glit > 0.004) {
-    float e = log2(max(mid * 1.3, 0.03)), e0 = floor(e), many = mix(1.0, 6.0, smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)));
+    float e = log2(max(mid * 1.3, 0.03)), e0 = floor(e), many = mix(1.0, 6.0, smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g));
     vec2 c0 = floor(P * exp2(-e0)), c1 = floor(P * exp2(-e0 - 1.0));
     float f0 = abs(2.0 * fract(dice(c0) + uTime * 0.55) - 1.0), f1 = abs(2.0 * fract(dice(c1) + uTime * 0.55) - 1.0);
     glit *= many * mix(pow(f0, many - 1.0), pow(f1, many - 1.0), e - e0);
@@ -500,7 +505,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // (a sun low on the horizon glances off and hardly gets in: its red light in green water is what made the near sea olive at dusk.
   // What is left then is the sky's own light, deep blue going to violet)
   float dusk = 1.0 - smoothstep(0.02, 0.30, L.y);
-  vec3 body = uWater * mix(vec3(1.0), vec3(1.55, 0.88, 0.90), dusk) * (uAmbSky * (2.6 + 1.0 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
+  vec3 body = uWater * mix(vec3(1.0), vec3(1.50, 1.02, 0.84), dusk) * (uAmbSky * (2.6 + 1.7 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
   body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - 1.3 * dot(slope, uSunAz) * (1.0 - 0.6 * g), 0.55, 1.6);          // (a gale fills it with air: paler)
   // light through the thin of a crest, green, when the sun is behind it
   float thin = smoothstep(0.1, 1.2, hgt) * saturate(0.2 + 2.4 * dot(slope, look)) * (1.0 - smoothstep(1.0, 4.0, lod.x));
@@ -510,7 +515,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // foam, lit as any white thing, thinner where it is old
   vec3 foamCol = (uAmbSky * 1.5 + uSunE * sunVis * (0.03 + 0.25 * max(L.y, 0.0))) * (0.80 + 0.15 * g + 0.5 * (wf.z - 0.5));
-  col = mix(col, foamCol, min(foam, 1.0) * clamp(0.80 + 1.3 * (wf.z - 0.5) + 0.35 * wf.a, 0.25, 0.95));
+  col = mix(col, foamCol, min(foam, 1.0) * clamp(0.86 + 0.8 * (wf.z - 0.5), 0.3, 0.95));
 
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), N, V, var, uWater);
 
