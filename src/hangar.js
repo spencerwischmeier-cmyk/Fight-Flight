@@ -25,7 +25,7 @@ import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
 import { installTitle } from './hangar-title.js';
 import { twoFor } from './hangar-suits.js';
-import { makeWorks, WORKS, workById } from './hangar-works.js';
+import { makeWorks, WORKS, workById, wordsOf } from './hangar-works.js';
 import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or an effect has been recorded yet)
 
 // What the bars on the Jets tab stand for, in the numbers the flying and the fight use, so the figure at the end of
@@ -366,7 +366,8 @@ export function install() {
     if ((waited += dt) < 0.25 || (waited < 5 && (onShow() !== reveal || coming || rest > 0 || game.jet?.job))) return;
     const a = airframeById(reveal);
     reveal = null;
-    if (darkEl) darkEl.setAttribute('data-up', '1');
+    const hall = works.lampsUp?.();            // (the hall's own lamps strike, the rows along the walls first; without the hall the black sheet fades)
+    if (darkEl) { if (hall) darkEl.hidden = true; else darkEl.setAttribute('data-up', '1'); }
     game.sound?.play?.('switch');
     if (a) tell(`The ${a.name} is yours`, 'good');
   }
@@ -1067,6 +1068,7 @@ export function install() {
   // out a row of what this aircraft has to work: canopy, gear, weapon bay, flaps, brake, wings, stick, burner, weapons.
   // Each is on until pressed again (stick and burner end by themselves); the line over the row says what was done last.
   const works = makeWorks(game);
+  setTimeout(() => works.fetchHall(), 7000);      // (once the title has settled: the hall is ready before he presses "Hangar")
   let parts = false, saidWork = null, seenWork = 0, seenModel = null;      // parts: the row is out
   let hand = false;                            // the view has been turned or pinched by hand since "Look closer"
   const canMove = () => typeof game.jet?.show === 'function';
@@ -1110,7 +1112,7 @@ export function install() {
     seenModel = game.jet?.model ?? null;
     if (ui.move) { if (ui.move.hidden !== !can.length) ui.move.hidden = !can.length; mark(ui.move, 'aria-pressed', String(parts)); }
     if (ui.works) { const away = hide || !parts || !can.length; if (ui.works.hidden !== away) ui.works.hidden = away; }
-    for (const b of workBtns) { const no = !can.includes(b.dataset.work); if (b.hidden !== no) b.hidden = no; }
+    for (const b of workBtns) { const no = !can.includes(b.dataset.work); if (b.hidden !== no) b.hidden = no; if (!no) say(b, wordsOf(workById(b.dataset.work), seenModel).name); }
   }
   function measure() {
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1;

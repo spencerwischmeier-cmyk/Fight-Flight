@@ -8,23 +8,26 @@ import { Burner, setPlume } from './plume.js';
 import { SFX } from './sounds.js';
 
 // id, the word on its button, what the line over the row says while it is on and as it goes off, and the noise it makes (`until`: another in its place while that recording is still on its way).
-// `ask`: what the aircraft's movers are given. `by`: only for an aircraft with a mover that input turns. `runs`: seconds, then it ends by itself.
+// `own`: other words where a thing works another way (`wordsOf`). `ask`: what the aircraft's movers are given. `by`: only for an aircraft with a mover that input turns. `runs`: seconds, then it ends by itself.
 export const WORKS = [
   { id: 'hood', name: 'Canopy', on: 'Canopy open', off: 'Canopy shut', sound: 'canopyMotor', until: 'gearDown' },
   { id: 'gear', name: 'Gear', on: 'Gear up, on jacks', off: 'Standing on its wheels', by: 'gear', ask: { jacks: 1 }, sound: 'gearUp' },
   { id: 'bay', name: 'Bay', on: 'Weapon bay shut', off: 'Weapon bay open', by: 'bay', ask: { bay: -1 }, sound: 'bayDoor' },
   { id: 'flap', name: 'Flaps', on: 'Flaps and slats out', off: 'Flaps and slats in', by: 'flap', ask: { flap: 1 }, sound: 'gearDown' },
   { id: 'brake', name: 'Brake', on: 'Air brake out', off: 'Air brake in', by: 'brake', ask: { brake: 1 }, sound: 'brakeOut' },
-  { id: 'sweep', name: 'Wings', on: 'Wings swept', off: 'Wings spread', by: 'sweep', ask: { sweep: 1 }, sound: 'gearDown' },
+  { id: 'sweep', name: 'Wings', on: 'Wings swept', off: 'Wings spread', by: 'sweep', ask: { sweep: 1 }, sound: 'gearDown',
+    own: { sj50: { name: 'Wing', on: 'Wing askew', off: 'Wing square across' }, hd90: { name: 'Tips', on: 'Wingtips down', off: 'Wingtips level' } } },
+  { id: 'fold', name: 'Fold', on: 'Wings folded, to fit in a bay', off: 'Wings spread', by: 'fold', ask: { fold: 1 }, sound: 'gearDown' },
   { id: 'stick', name: 'Stick', on: 'Stick and pedals, all the way round', off: 'Stick in the middle', runs: 6, sound: 'switch' },
   { id: 'burner', name: 'Burner', on: 'Afterburner', off: 'Engines off', runs: 2.2, ask: { thrust: 1 }, sound: 'burnerLight', last: 'burnerOff' },
   { id: 'rails', name: 'Weapons', on: 'Weapons off', off: 'Weapons on', sound: 'switch' },
 ];
 export const workById = id => WORKS.find(w => w.id === id);
+export const wordsOf = (w, model) => ({ ...w, ...w?.own?.[model?.id] });
 // What an aircraft has to work: by its own movers, so a new one needs nothing said here.
 export function worksOf(model) {
   const driven = by => !!model?.movers?.some?.(m => m?.by && by in m.by);
-  return WORKS.filter(w => (w.by ? driven(w.by) : w.id === 'hood' ? Hood.fits(model) : w.id === 'burner' ? !!model?.anchors?.flames?.length : w.id === 'rails' ? !!model?.anchors?.rails?.length : true)).map(w => w.id);
+  return WORKS.filter(w => (w.by ? driven(w.by) : w.id === 'hood' ? Hood.fits(model) : w.id === 'burner' ? !!model?.anchors?.flames?.length && !model.anchors.flameless : w.id === 'rails' ? !!model?.anchors?.rails?.length : true)).map(w => w.id);
 }
 // The stick's round: back and forward, over to each side, then the pedals; `t` runs 0 to 1. Written into `out`.
 export function stickAt(t, out) {
@@ -110,7 +113,7 @@ export function makeWorks(game) {
   const on = new Set(), left = {}, sent = {}, stick = { pitch: 0, roll: 0, yaw: 0 }, fire = new Burner(), still = new THREE.Vector3(), v = new THREE.Vector3();
   let hood = null, jacks = null, jackFor = null, lit = false, dark = 0, shown = null, changes = 0;
   const turn = new THREE.Quaternion(); let side = 0;
-  let wall = null, twins = [], twinsIn = null;      // the wall's light; the flames once more in the polished floor, and the reflection they are in
+  let wall = null, room = null, twins = [], twinsIn = null;      // the wall's light; the flames once more in the polished floor, and the reflection they are in
   const jet = () => game.jet, able = () => typeof jet()?.show === 'function';
   const play = (name, until) => { try { if (name && !game.sound?.play?.(name) && until) game.sound?.play?.(until); } catch { /* the show goes on without it */ } };
   // the row is out: the recordings heard nowhere else are fetched before the first press
@@ -128,9 +131,9 @@ export function makeWorks(game) {
   function work(id, want) {
     const w = workById(id);
     if (!w || !able() || !worksOf(jet().model).includes(id)) return null;
-    fresh();
+    fresh(); const say = wordsOf(w, jet().model);
     const now = want ?? !on.has(id);
-    if (now === on.has(id)) return now ? w.on : w.off;
+    if (now === on.has(id)) return now ? say.on : say.off;
     if (now) on.add(id); else on.delete(id);
     changes++;
     if (w.runs) left[id] = now ? w.runs : 0;
@@ -138,7 +141,7 @@ export function makeWorks(game) {
     if (id === 'burner') fire.fresh = false;          // (it lights and dies in its own time, even the first time)
     play(now || !w.last ? w.sound : w.last, w.until);
     tell();
-    return now ? w.on : w.off;
+    return now ? say.on : say.off;
   }
   // everything back as it was. `atOnce`: no easing (the hangar has shut, another aircraft is on show)
   function rest(atOnce = false) {
@@ -150,11 +153,17 @@ export function makeWorks(game) {
     if (atOnce) { hood?.drop(); quench(); if (jacks) jacks.visible = false; if (jet()?.stage?.wheels) jet().stage.wheels.visible = true; }
     return had;
   }
+  // The hall round the aircraft (src/hangar-room.js, its light and its photographs: some 400 KB the title does not wait for): asked for a few seconds after the
+  // start, or when the hangar opens before that; until it is here, or if it never comes, the plain painted wall stands.
+  let asked = null;
+  function fetchHall() { const j = jet(); if (asked || !j?.renderer || typeof Image === 'undefined') return asked; return asked = import('./hangar-room.js').then(m => new m.HangarRoom(j).load()).then(r => { if (r.ok) room = r; return r; }).catch(e => { console.warn('No hall:', e?.message ?? e); }); }
+  // (the fire's light on the hall, or on the plain painted wall while the hall is not there)
+  function blaze(r, g, b, z) { if (room?.up) room.fire(r, g, b, 0, 1.7, z); else wall?.set(r, g, b, z); }
   function quench() {
     const j = jet();
     fire.lit = false; fire.reach = fire.flash = fire.puff = fire.power = fire.heat = 0; dark = 0;
     if (lit && j?.burn && j.studio) { j.burn.distance = 0; j.burn.decay = 2; j.burn.color.setRGB(...COOL); }
-    wall?.set(0, 0, 0, wall.w); for (const t of twins) t.visible = false;
+    blaze(0, 0, 0, 8); for (const t of twins) t.visible = false;
     lit = false;
   }
   // the flames in the floor: the same shapes and materials, turned over with the rest of the reflection
@@ -181,7 +190,7 @@ export function makeWorks(game) {
     });
     mirrored(j);
     const h = fire.heat * fire.heat, glow = fire.power * fire.reach, live = glow * (0.92 + 0.08 * Math.sin(j.time * 23 + 2 * Math.sin(j.time * 9.1))) + fire.flash * fire.flash;
-    wall?.set(FIRE[0] * live, FIRE[1] * live, FIRE[2] * live, j.burnAt.z + 1.4);
+    blaze(FIRE[0] * live, FIRE[1] * live, FIRE[2] * live, j.burnAt.z + 1.4);
     j.glow?.color?.setRGB(0.02 + 9.5 * h * (0.35 + 0.65 * fire.heat), 0.01 + 4.6 * h * h, 2.3 * h * h * h);
     j.petals?.uHot?.value.set(fire.heat + 0.12 * want, glow + 2 * fire.flash * fire.flash);
     const L = j.burn;
@@ -219,22 +228,26 @@ export function makeWorks(game) {
   let shy = false;
   const SHY = [1, 0.8, 0.56];                  // a warm lamp left on at the end of the hall
   function dim(j, cam) {
-    const want = j.paintId === 'in-the-dark';
-    if (!want) { if (shy) { shy = false; if (j.sun) j.sun.intensity = 1; if (j.burn) j.burn.color.setRGB(...COOL); } return; }
+    const want = j.paintId === 'in-the-dark', up = room?.up; if (up) room.light(want);
+    if (!want) {                                 // (the big light over it comes on with the hall's own lamps)
+      if (j.sun) j.sun.intensity = up ? 0.05 + 0.95 * Math.min(1, room.inner) : 1; if (up && j.burn && !lit) j.burn.intensity *= 0.1 + 0.9 * Math.min(1, room.outer);
+      if (shy) { shy = false; if (j.burn) j.burn.color.setRGB(...COOL); if (!lit) blaze(0, 0, 0, 8); } return;
+    }
     shy = true;
-    if (j.sun) j.sun.intensity = 0.09;
+    if (j.sun) j.sun.intensity = up ? 0.05 : 0.09;
     if (!j.burn || lit || !cam?.position) return;
     v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
     const at = Math.atan2(v.x, v.z) + 1.6;      // (from where it is looked at, a good way round: the light rakes along the side that shows)
+    if (up) room.fire(SHY[0] * 0.9, SHY[1] * 0.9, SHY[2] * 0.9, Math.sin(at) * 17, 3.2, Math.cos(at) * 17);
     j.burn.color.setRGB(...SHY); j.burn.intensity = 8000;
     j.burn.position.set(Math.sin(at) * 21, 6, Math.cos(at) * 21).applyQuaternion(j.group.quaternion).add(j.group.position);
   }
   // `cam`: where it is looked at from
   function frame(dt, cam) {
     const j = jet();
-    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); if (shy && j) { shy = false; if (j.sun) j.sun.intensity = 1; } return; }
+    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); if (shy && j) { shy = false; if (j.sun) j.sun.intensity = 1; } if (room?.up) { room.leave(); if (j?.sun) j.sun.intensity = 1; } return; }
     fresh();
-    wall ??= lightWall(j.stage);
+    wall ??= lightWall(j.stage); if (!room) fetchHall(); else if (room.ok) { room.frame(dt || 0, game.renderer?.domElement?.height); if (room.struck) { room.struck = false; play('switch'); } }
     for (const id of ['stick', 'burner']) if (on.has(id)) {
       left[id] -= Math.min(dt, 0.1);
       if (left[id] <= 0) work(id, false); else if (id === 'stick') tell();
@@ -246,5 +259,5 @@ export function makeWorks(game) {
     }
     stand(j); burn(dt, j, cam); dim(j, cam);
   }
-  return { work, rest, frame, ready, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; } };
+  return { work, rest, frame, ready, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; }, get room() { return room; }, fetchHall, lampsUp: () => room?.up && room.light(false, true) };
 }
