@@ -14,6 +14,8 @@ import { Worn, coldAt, WORN_PARS, WORN_LEAN, WORN } from './jet-worn.js';
 import { Tally } from './jet-tally.js';
 import { gunPlan, gearPlan } from './jet-mount.js';
 import { sidePlan } from './paint-marks.js';
+import { PAINTS } from './paint.js';
+import { coatFor } from './paint-coats.js';
 import { SkinGlow, GLOW_PARS, GLOW } from './skin-glow.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor, overSnow, overGround } from './grade.js';
@@ -641,7 +643,7 @@ vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinGrain = texture2D(uGrain, skinAt * vec2(1.9, 1.2)).a - 0.5;
 diffuseColor.rgb *= 1.0 + (skinSheen.r - 0.5) * 0.16 + skinGrain * 0.05;
 diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
-diffuseColor.rgb *= 1.0 - 0.34 * uSoak;      // (wet paint is darker, and shines: see the roughness below)`;
+diffuseColor.rgb *= 1.0 - 0.24 * uSoak;      // (wet paint is darker, and shines: see the roughness below)`;
 const SKIN_NORMAL = /* glsl */`
 {
   vec2 lean = skinN.xy * 2.0 - 1.0, bay = skinAt * vec2(2.78, 2.0), cell = floor(bay); bay = (bay - cell) * 3.14159265;
@@ -652,10 +654,14 @@ ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
 ${WORN}
 }`;
+const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6);';
 function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow()) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
+    // (paint: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black in its own shade
+    // and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is let through to it for the most part.)
+    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY);
     sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
@@ -879,10 +885,10 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
 // opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips), gear ('made-up')
 export async function lookPreview(id, opts = {}) {
-  const { paintById } = await import('./paint.js'); await wantShape(id);
+  const { paintFor } = await import('./paint-own.js'); await wantShape(id);
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
   const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
-  const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
+  const scheme = typeof opts.paint === 'string' ? paintFor(opts.paint, id) : opts.paint ?? {};
   const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model), side: sidePlan(model) }));
   // (no cloud and no showroom floor in the viewer, but the slits between the nozzles' plates ask where they are in the world)
   const plain = m => { m.onBeforeCompile = sh => {
@@ -1391,6 +1397,7 @@ export class Jet {
   //   in primer until it is ready. At start-up, for a still picture (the test rig) and when flying
   //   begins it is painted at once (paintNow).
   setPaint(scheme) {
+    if (scheme?.id === 'grey') scheme = coatFor(this.model.id, PAINTS[0]);      // (the factory's: this aircraft's own, whichever one it was asked for)
     if (!scheme || (scheme.id === this.paintId && (scheme.code ?? '') === (this.scheme?.code ?? ''))) return;      // (`code`: what is in a slot of the player's own paint, src/paint-own.js)
     const before = this.skin.map;
     this.scheme = scheme; this.paintId = scheme.id;

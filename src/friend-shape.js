@@ -11,6 +11,7 @@ import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
 import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { game } from './game.js';
+import { friendCoat } from './paint-coats.js';
 import { EYE_AT, PAINT_PARS, PAINT_COLOR, PAINT_NORMAL, paintUniforms } from './foe-paint.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
 
@@ -143,7 +144,7 @@ export function* middle(model, most = MID_MOST) {
     yield* add(geo, m.material === 'blade' ? 'dark' : m.material, at, g);
   }
   yield;
-  const S = yield* thin(pos, tri, mat, most), nt = S.mat.length;
+  const S = yield* thin(pos, tri, mat, most), nt = S.mat.length, coat = friendCoat(model.id), own3 = [0, 0, 0];
   yield;
   // each corner's normal: the faces round it that lie within the crease angle of this one
   const N = new Float32Array(nt * 3), round = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -160,7 +161,7 @@ export function* middle(model, most = MID_MOST) {
     b.normalize();
     for (let q = 0; q < 3; q++) P[i * 3 + q] = S.pos[v * 3 + q];
     b.toArray(O, i * 3);
-    const f = Math.min(1, Math.max(0, (b.y + 0.3) / 0.55)); for (let q = 0; q < 3; q++) C[i * 3 + q] = paint[1][q] + (paint[0][q] - paint[1][q]) * f;
+    const f = Math.min(1, Math.max(0, (b.y + 0.3) / 0.55)); if (coat && paint === PAINT.skin) { coat.at(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], f, own3); for (let q = 0; q < 3; q++) C[i * 3 + q] = own3[q]; } else for (let q = 0; q < 3; q++) C[i * 3 + q] = paint[1][q] + (paint[0][q] - paint[1][q]) * f;          // (the coat of its kind: paint-coats.js)
     if (g) { g.hinge.toArray(H, i * 3); g.axis.toArray(A, i * 3); D[i * 4] = g.drive[0]; D[i * 4 + 1] = g.drive[1]; D[i * 4 + 2] = g.drive[2]; } else A[i * 3] = 1;
     D[i * 4 + 3] = g?.turn ? (g.turn > 0 ? 2 : 3) : paint[2];          // (a pusher's blades say which way they go in the place of their shine: they have none)
   }

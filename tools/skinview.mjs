@@ -21,6 +21,7 @@ import { gradeFor } from '../src/grade.js';
 import { PALE_INDOORS } from '../src/jet-paint.js';
 import { makeNoise2D } from '../src/textures.js';
 import { sheetsOf } from './paintsvg.mjs';
+import { paintFor } from '../src/paint-own.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/glsl' + (process.env.LANE ?? '')); fs.mkdirSync(dir, { recursive: true });
 const [, , out = 'shots/skin.png', list = '[["sf26",{"hurt":100},"top"]]', COLS = '4', WW = '480', HH = '320'] = process.argv, S = 2, W = +WW * S, H = +HH * S, at = n => path.join(dir, n);
 const exe = at('skin'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/glslpaint.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' });
@@ -36,6 +37,7 @@ const JET = fs.readFileSync(path.join(root, 'src/jet.js'), 'utf8'), piece = n =>
 const OUTSIDE = `vec3 d = normalize(way); float h = d.y; vec3 sky = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42)), sea = mix(uSeaC, uHorizon * 0.8, pow(1.0 - clamp(-h, 0.0, 1.0), 7.0)); return mix(sea, sky, smoothstep(-0.02, 0.02, h));`;
 const num = v => v.map(n => (+n).toFixed(5)).join(), files = [];
 for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
+  if (what.sheet) { const s = paintFor(what.scheme ?? 'grey', id); what.rough ??= s.rough ?? 1; what.metal ??= s.metal ?? 1; what.shine ??= s.shine ?? 1; }      // (a paint's own finish)
   const model = buildAircraft(id), M = n => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; }, mats = Object.fromEntries(['skin', 'dark', 'canopy', 'canopyFramed', 'nozzles', 'bores', 'frame', 'seat', 'pilot', 'lights', 'gear', 'tyre'].map(n => [n, M(n)]));
   const body = mountAircraft(model, mats), side = what.side === -1 ? -1 : 1, hurt = (what.hurt ?? 0) / 100;
   wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt ?? 0));
@@ -86,7 +88,7 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
           df += room((T * cos(a) + B * sin(a)) * sqrt(u) + N * sqrt(1.0 - u)); }
         sp /= max(w, 0.01); df /= ${RAYS}.0; vec4 q = roughnessFactor * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float a4 = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; vec2 ab = vec2(-1.04, 1.04) * a4 + q.zw;
         vec3 K = normalize(vec3(${what.sheet && !what.room ? (what.sun ?? [-0.55, 0.62, 0.35]).map(x => (+x).toFixed(3)).join() : '-0.5, 0.86, -0.3'})), Hk = normalize(K + eye), lit = vec3(${what.sheet && !what.room ? (what.night ? '1.6, 1.9, 2.4' : what.dusk ? '7.0, 3.3, 1.3' : '6.6, 6.2, 5.6') : '2.3, 2.2, 2.1'}) * max(dot(N, K), 0.0); float nh = max(dot(N, Hk), 0.0), dd = nh * nh * (al * al - 1.0) + 1.0, G = al * al / (3.1416 * dd * dd) * 0.25 / max(nv * 0.5 + 0.2, 0.2);
-        c = D * (lit / 3.1416 + df * ${(1.0375 * (what.shine ?? 1)).toFixed(3)}) + (F * ab.x + ab.y) * sp * ${(1.0375 * (what.shine ?? 1)).toFixed(3)} + F * G * lit; c *= ${what.sheet && !what.room ? (what.night ? '1.3' : '1.15') : '0.5'}; ${what.night ? `if (vKind < 0.5) { vec3 totalEmissiveRadiance = vec3(0.0), normal = N, vViewPosition = vec3(${num(cam[0])}) - vHurtAt; ${GLOW} c += totalEmissiveRadiance * 1.3; }` : ''} }` : ''}
+        c = D * (lit / 3.1416 + df * ${(1.0375 * Math.max(1, what.shine ?? 1)).toFixed(3)}) + (F * ab.x + ab.y) * sp * ${(1.0375 * (what.shine ?? 1)).toFixed(3)} + F * G * lit; c *= ${what.sheet && !what.room ? (what.night ? '1.3' : '1.15') : '0.5'}; ${what.night ? `if (vKind < 0.5) { vec3 totalEmissiveRadiance = vec3(0.0), normal = N, vViewPosition = vec3(${num(cam[0])}) - vHurtAt; ${GLOW} c += totalEmissiveRadiance * 1.3; }` : ''} }` : ''}
       ${what.room || what.sheet ? 'o = vec4(tonemap(c), 1.0);' : 'o = vec4(pow(c / (c + 0.75) * 1.35, vec3(1.0 / 2.2)), 1.0);'} }`);
   const r = spawnSync(exe, [at('m.vert'), at('m.frag'), W, H, at('noise.raw'), at('m.raw'), at('mesh.raw'), ...(what.sheet ? ['c', 'o', 'n'].map(n => at(id + (what.scheme ?? 'grey') + n + '.raw')) : [])], { encoding: 'utf8' }); if (r.status !== 0) { console.log(r.stdout || r.stderr || r.signal); process.exit(1); }
   const f = at(`m${k}.png`); spawnSync('convert', ['-size', `${W}x${H}`, '-depth', '8', 'rgba:' + at('m.raw'), '-alpha', 'off', '-flip', '-resize', '50%', '-pointsize', '13', '-fill', 'white', '-annotate', '+6+15', `${id} ${where} ${JSON.stringify(what).replace(/["{}]/g, '')}`, f]); files.push(f);

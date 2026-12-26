@@ -19,6 +19,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/ground-shade.js` | the jet standing and rolling: its shadow, the dark under it, its lamps and burner on runway and deck (round 13) |
 | `src/glory.js` | the aircraft's shadow on the cloud below it with its faint rings (`Glory`), and running over open land and sea (`Trace`) (round 17) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
+| `src/paint-coats.js` | the coat each aircraft leaves the factory in, and its friends' colours (round 17) |
 | `src/paint-marks.js` | number, badge, squadron touches, lettering on round flanks (round 16) |
 | `src/skin-glow.js` | what the lamps throw on the skin beside them (round 16) |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
@@ -157,6 +158,26 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
   jets borrow the plain sheet with their own shapes. The inner faces (`tailIn`) are not treated.
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
 sheets, painted once for all its schemes (`looks`, see below).
+
+## A coat of its own for every aircraft (round 17: `src/paint-coats.js`)
+
+- The default paint (`grey`, now called "Factory", `factory: true`) is a different scheme on each aircraft: `COATS[id]`. `paintFor('grey', id)` gives it whole;
+  `jet.setPaint` swaps whatever `grey` it is handed for the one that belongs to the aircraft it is wearing. The first jet has none: the painter's own grey. The old
+  grey on any of them is the free paint `plain`. The scheme carries `code: 'coat-<id>'` (the sheets are kept by it) and `coat: id`.
+- **A coat** is a scheme with `layers` (all kinds are listed at the top of the file), laid by `coatLayers` between the base colour and the wear, one a turn. Soft ones are little
+  masks worked out only where there is skin; hard ones are paths. They fit themselves to the outlines, so a changed shape needs nothing. `on:` left out means top and fin.
+- **Paint is not metal.** The shared roughness sheet is half metal (that is what made all twenty look like brushed tin): coats say `metal` 0.16 to 0.3 and `rough` 1.2 to 1.8;
+  only the Pennant, the Slipjib and the Stormglass go up. Whites stay under #c4c1b6 (at noon that is 224 of 255 toward the sun, concrete 203) and a
+  dark coat's base above #3f4048: at #33312f the shaded side came out at 1 of 255 (worked out with LIGHT's `tools/paintmeter.mjs`, its sums fed with the coat's colour, rough, metal and shine).
+- **Matt paint and the sky** (`PAINT_SKY` in `withScorch`, only the skin has it): `shine` below 1 used to take the sky's light as well as its picture, so matt coats went black in the
+  shade; now the light stays, and most of what a sky's grade holds back of it (`day[1]`) is let through to paint. Wet paint darkens by 24% (was 34). Indoors near-black paint is lifted
+  up to 1.65 times and pale paint held back (`PALE_INDOORS`); true black stays.
+- The shop's paints may have `layers` too: laid over their pattern, as weather (fade, dust, changed panels). "Storm front" is a `twotone` pattern now: its flat pieces were cut for the first jet only.
+- `touch`: the colour of the squadron's touch on fin and tips over this coat (the ones in `DRESS` are for grey), another touch altogether (`["band", "r,g,b"]`), or false for none.
+- **Friends** of a kind wear it too: `friendCoat(id).at(x, y, z, up, out)` colours the corners of their shapes (combat.js `friendShape`, friend-shape.js `middle`); `gain` keeps the colour of an
+  enemy ace who flies one of these what it was.
+- See them all flat, in 20 seconds, no browser: `node tools/coatsheet.mjs shots/coats.png [ids] [columns]`. On the shape: `tools/skinview.mjs` with `"sheet":1` (it takes the coat's own finish
+  now). Check: `tools/lookcoatstest.node.mjs` (it also says when two coats have come too close).
 
 ## Marks, heat, lines, lamps (round 16)
 

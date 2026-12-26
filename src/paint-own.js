@@ -2,6 +2,7 @@
 // (paint-shop.js is the hangar's side). Three slots, 'own1' to 'own3', are ordinary schemes in paint.js; what is in a
 // slot is kept for each aircraft. An aircraft whose slot was never touched wears the design last made in that slot.
 import { PAINTS, paintById } from './paint.js';
+import { coatFor } from './paint-coats.js';
 import { PATTERNS, EDGES, BADGES, asPaint, mix, luma, rgba } from './paint-patterns.js';
 
 // Colours as they come out of a tin: nothing louder than old signal paint. NEVER reorder: a design keeps the number.
@@ -79,4 +80,4 @@ export function schemeOf(d, slot = 0) {
 }
 export const ownScheme = (slot, jet) => schemeOf(design(slot, jet), slot);
 // The scheme that goes on aircraft `jet` when the paint chosen is `id`.
-export const paintFor = (id, jet) => { const p = paintById(id) ?? PAINTS[0]; return p.own === undefined ? p : ownScheme(p.own, jet); };
+export const paintFor = (id, jet) => { const p = paintById(id) ?? PAINTS[0]; return p.factory ? coatFor(jet, p) : p.own === undefined ? p : ownScheme(p.own, jet); };

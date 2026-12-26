@@ -36,7 +36,8 @@ export const DRESS = {
 const PLAIN = { num: 1, cut: 'solid', badge: 1, wings: ['badge', 'num'], nose: 0 };
 export const dressOf = P => DRESS[String(P?.serial ?? '').slice(0, 2)] ?? PLAIN;
 // (touches are for the plain coats only, see above)
-export const touchy = s => !(s.code || s.pattern || s.edge || s.number || (s.badge && s.badge !== 'ring') || s.shapes?.length);
+// (a factory coat, paint-coats.js, says itself in what colour, or that it wants none)
+export const touchy = s => (s.coat ? s.touch !== false : !(s.code || s.pattern || s.edge || s.number || (s.badge && s.badge !== 'ring') || s.shapes?.length || s.layers));
 
 const FONT = '700 100px "Arial Narrow", "Helvetica Neue", Arial, sans-serif', THIN = '400 100px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 // The number itself, 100 high, round the middle of where the canvas stands.

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './textures.js';
 import { drawPattern, drawEdges, drawBadge } from './paint-patterns.js';
+import { coatLayers } from './paint-coats.js';
 import { dressOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, badgeOnFin, fits } from './paint-marks.js';
 import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './jet-shape.js';
 
@@ -110,6 +111,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       if (later) later.push(step); else while (step());
     }
   };
+  const whole = it => { while (!it.next().done); };
   const run = fn => { if (later) later.push(() => { fn(); }); else fn(); };
   const PX = 14.4 / (S * 0.5);                    // one pixel of the colour sheet, in metres
   const path = (g, pts, close = true) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (close) g.closePath(); };
@@ -351,7 +353,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
 
   // The scheme's own colours: a different coat for the underside or the fins, then its flat shapes, laid over
   // the base coat before the weathering and the panel lines go on. The plain grey has none.
-  const livery = (g, where) => {
+  const touchOf = d => (Array.isArray(scheme.touch) ? scheme.touch : scheme.touch ? [d[0], scheme.touch] : d);      // (a coat's own colour for the touch, or its own touch altogether)
+  const livery = function* (g, where) {
     if (wearOnly) return;
     if (where === 'bottom' && scheme.under) { g.fillStyle = scheme.under; g.fillRect(-7.4, -10.7, 14.8, 21.8); }
     if (where === 'fin' && scheme.fin) { g.fillStyle = scheme.fin; g.fillRect(3.2, -0.2, 6.2, 3.5); }
@@ -362,10 +365,11 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       if (where !== 'fin' && f.mirror !== false) { path(g, mirror(f.pts)); g.fill(); }
     }
     if (scheme.pattern) drawPattern(g, where, scheme, P);
+    yield* coatLayers(g, where, scheme, P);      // (an aircraft's own coat, paint-coats.js; on a paint from the shop what the weather has done to it)
     if (scheme.edge) drawEdges(g, where, scheme, P);
-    if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, dress.fin, P.TAIL, P.tailFull, !scheme.plain);
-    if (touches && where !== 'fin' && dress.tip) tipTouch(g, dress.tip, P.WING, P.wingFull);
-    if (hot) { g.fillStyle = 'rgba(16,17,20,0.4)'; if (where === 'fin') g.fillRect(3.2, -0.2, 6.2, 3.5); else g.fillRect(-7.4, -10.7, 14.8, 21.8); }      // (a coated alloy is dark under any colour)
+    if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, touchOf(dress.fin), P.TAIL, P.tailFull, !scheme.plain && !scheme.coat);
+    if (touches && where !== 'fin' && dress.tip) tipTouch(g, touchOf(dress.tip), P.WING, P.wingFull);
+    if (hot && !scheme.coat) { g.fillStyle = 'rgba(16,17,20,0.4)'; if (where === 'fin') g.fillRect(3.2, -0.2, 6.2, 3.5); else g.fillRect(-7.4, -10.7, 14.8, 21.8); }      // (a coated alloy is dark under any colour)
   };
 
   // (an aircraft whose outlines are missing or wrong gets what can be painted, never an error: see `safe` below)
@@ -427,7 +431,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
     if (badge !== 'ring') { drawBadge(g, badge, at(FM.rx), FM.ry, 0.27, col, far ? -1 : 1, -1); return; }
     if (touches && (dress.ring === false || dress.wings.every(w => w === 'badge'))) return;      // (it is on both wings already, or a strip lies there)
-    const r = 0.2 * dress.badge, b = touches ? badgeOnFin(P.TAIL, FM, r * 1.1, size, dress.fin?.[0]) : { x: FM.rx, y: FM.ry }; if (!b) return;
+    const r = 0.2 * dress.badge, b = touches ? badgeOnFin(P.TAIL, FM, r * 1.1, size, dress.fin && touchOf(dress.fin)[0]) : { x: FM.rx, y: FM.ry }; if (!b) return;
     g.save(); g.translate(at(b.x), b.y); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, r, col); g.restore();
   };
   const finLetters = (g, far) => {
@@ -527,7 +531,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       }
     };
 
-    if (k === 'c') livery(g, isTop ? 'top' : 'bottom');
+    if (k === 'c') yield* livery(g, isTop ? 'top' : 'bottom');
     if (k === 'b') { rivets = true; try { seams(); } finally { rivets = false; } }
     // ---- tone: bands of panels along the body, strips out along each wing, each a little different
     { const R = mulberry32(11 + side);
@@ -744,8 +748,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (coatOnly) {
     const g = layers[0].g, on = (region, fn) => safe(region, () => { const [a, d, e, f, clip] = REG[region](S); g.save(); try { g.beginPath(); g.rect(...clip); g.clip(); g.setTransform(a, 0, 0, d, e, f); fn(); } finally { g.restore(); } });
     const fins = !!(P.TAIL && P.tailFull);
-    on('top', () => livery(g, 'top')); on('bottom', () => livery(g, 'bottom'));
-    if (fins) for (const r of ['tailOut', 'tailIn', 'tailFlip']) on(r, () => livery(g, 'fin'));
+    on('top', () => whole(livery(g, 'top'))); on('bottom', () => whole(livery(g, 'bottom')));
+    if (fins) for (const r of ['tailOut', 'tailIn', 'tailFlip']) on(r, () => whole(livery(g, 'fin')));
     if (scheme.wear) g.drawImage(scheme.wear, 0, 0);      // (not there yet for the first second in the shop: flat colours until it is dry)
     on('top', () => wingMarks(g, true)); on('bottom', () => wingMarks(g, false));
     if (fins && P.finMark) { on('tailOut', () => finLetters(g, false)); on('tailFlip', () => finLetters(g, true)); }
@@ -768,7 +772,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
       line(g, k, [[3, 2.05], [9.6, 2.05]], 0.014);
       if (rivets && thin) { g.lineCap = 'round'; g.setLineDash([0.001, 0.036]); g.lineWidth = 0.011; g.strokeStyle = 'rgb(134,130,134)'; for (let i = 1; i < 6; i++) { const f = i / 6; path(g, [[T[0][0] + (T[3][0] - T[0][0]) * f, T[0][1]], [T[1][0] + (T[2][0] - T[1][0]) * f, T[1][1]]], false); g.stroke(); } for (let y = 0.4; y < 3; y += 0.38) { path(g, [[3, y], [9.6, y]], false); g.stroke(); } g.setLineDash([]); g.lineCap = 'butt'; }
     });
-    if (k === 'c') livery(g, 'fin');
+    if (k === 'c') whole(livery(g, 'fin'));
     if (k === 'b') { rivets = true; try { seams(); } finally { rivets = false; } }
     { const R = mulberry32(11 + seed);
       inside(g, full, () => { for (const [a, b] of [[-0.5, 1.15], [1.15, 2.05], [2.05, 3.6]]) tone(g, k, R, [[3, a], [9.6, a], [9.6, b], [3, b]]); }); }
@@ -913,7 +917,8 @@ export function runSteps(job, ms = 5) {
 // photographer closes the iris for a white car; here only the pale paint itself gives back less, the paler the more, and nothing dark or mid grey changes.
 // (uVeilOn is 0 in the showroom alone: out of doors this is one comparison a pixel)
 export const PALE_INDOORS = /* glsl */`
-if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale; }
+if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale;
+  else diffuseColor.rgb *= 1.0 + 0.65 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.05, 0.13, pale)); }      // (and the near blacks are lifted, as a photographer opens up for a dark aircraft in a hall; true black, a duct or a well, stays black)
 `;
 export function finishSkin(skin, scheme) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; }
 
