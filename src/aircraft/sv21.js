@@ -111,7 +111,7 @@ const FLAP = { a: 1.62, b: 2.48, frac: st => 1 - 0.62 / K.chordOf(st) }, ELEVON 
 const LIE = 35 * DEG, ROOT = [0.99, 0.13], U = Math.cos(LIE), TLE = 4.05, TCH = 1.95, TIP_U = 2.25, CUT_U = TIP_U - TCH / 2 / SWEEP;
 const TAILS = [[0.05, TLE + 0.3, TLE + TCH + 0.02], [0.3, TLE + 0.3 * SWEEP, TLE + TCH + 0.3 * SWEEP], [CUT_U, TLE + CUT_U * SWEEP, TLE + TCH + CUT_U * SWEEP], [TIP_U, TLE + TIP_U * SWEEP, TLE + TIP_U * SWEEP + 0.05]];
 const tailAt = sign => { const at = F.finSections(sign, ROOT, Math.PI / 2 - LIE, TAILS.map(([u, a, b], i) => [u / U, a, b, [0.072, 0.07, 0.055, 0.055][i]])); return at; };
-const PIVOT_Z = TLE + 1.35;
+const PIVOT_Z = TLE + 1.35, TAIL_LE = x => TLE + (x - ROOT[0]) * SWEEP;
 
 // two weapon bays side by side under the duct, one long and one short missile in each
 const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.12, x1: s > 0 ? 1.12 : -0.05, z0: -2.5, z1: 1.95, deep: 0.62, saw: 0.28 }));
@@ -205,7 +205,7 @@ export function* steps({ far = false } = {}) {
   yield;
   if (!far) {
     // the deck behind the slit: ceramic tiles
-    const t = tiles({ sweep: SWEEP, x1: 0.66, z0: 5.02, z1: 7.1, inside: (x, z) => z > 5.0 && Math.abs(x) < DECK_X(z), y: BODY.topY, uv: F.uvTop, pale: [0.3, 3.9] });
+    const t = tiles({ sweep: SWEEP, x1: 0.66, z0: 5.02, z1: 7.1, inside: (x, z) => z > 5.0 && Math.abs(x) < DECK_X(z), y: BODY.topY, uv: F.uvTop, pale: [4.6, LE(4.6) + 0.1] });
     skin.push(t.tops); dark.push(t.bed);
     yield;
     // the back of the glass ends in teeth
@@ -262,6 +262,7 @@ export function* steps({ far = false } = {}) {
       { kind: 'fill', on: 'both', pts: along(LE, 1.75, 6.0, 0.2, 0.26) }, { kind: 'fill', on: 'both', pts: chine(-7.6, -3.6, 0.13, 0.17) },
       { kind: 'fill', on: 'top', pts: [[0, LIP_Z - 0.10], ...[0.28, 0.56, 0.84].map(x => [x, lipZ(x) - 0.10]), ...[0.84, 0.56, 0.28, 0].map(x => [x, lipZ(x) - 0.16])] },
       { kind: 'fill', on: 'both', pts: along(x => TE(x), 3.95, 5.45, -0.58, -0.53) },
+      { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.17) }, { kind: 'fill', on: 'both', pts: along(TAIL_LE, 1.12, 3.0, 0.17, 0.22) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_LE(x) + TCH, 1.3, 2.45, -0.2, -0.155) },
     ],
     more: [
       { pts: seam(-0.86, 0.86, -2.2, 0.43), mirror: false },                                              // ahead of the mouth
