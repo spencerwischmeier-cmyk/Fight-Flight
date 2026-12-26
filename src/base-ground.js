@@ -197,8 +197,8 @@ export const GROUND_MAIN = /* glsl */`
       turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.60, 0.10))), 0.13) * 0.95;      // (grass is greyer than one remembers it)
       if (uFine > 0.5 && W < 0.06 && ax < 620.0) {
         vec2 fc = b / 0.21, fi = floor(fc); float fh = dice(fi), drift = smoothstep(0.50, 0.66, kin + 0.5 * (patchy - 0.5) + 0.25 * (grain - 0.5)); vec2 fo = fract(fc) - 0.5 - 0.55 * (vec2(fract(fh * 57.0), fract(fh * 91.0)) - 0.5); vec2 fw = w / 0.21; float gold = step(0.80, fract(fh * 23.0)), fr = mix(0.055, 0.085, gold);
-        float bloom = clamp((fr - length(fo)) / max(0.7 * max(fw.x, fw.y), 0.02) + 0.5, 0.0, 1.0) * min(1.0, 2.6 * fr / max(fw.x, fw.y)) * step(1.0 - 0.30 * drift, fh) * (1.0 - smoothstep(0.03, 0.06, W));
-        turf = mix(turf, gold > 0.5 ? vec3(0.42, 0.29, 0.015) : vec3(0.46, 0.46, 0.42), 0.85 * bloom);
+        float bloom = clamp((fr - length(fo)) / max(0.7 * max(fw.x, fw.y), 0.02) + 0.5, 0.0, 1.0) * min(1.0, 2.6 * fr / max(fw.x, fw.y)) * step(1.0 - 0.30 * drift, fh) * (1.0 - smoothstep(0.02, 0.06, W));
+        turf = mix(turf, gold > 0.5 ? vec3(0.42, 0.29, 0.015) : vec3(0.46, 0.46, 0.42), (0.16 + 0.69 * smoothstep(0.10, 0.45, uSunHere.z)) * bloom);      // (they shut when the sun is low: open, they were gold sparks all over a dark lawn)
       }
       // where the shelters' ways and the runway's links meet the shoulder drivers cut the corner: two ruts in a bend, pressed down to the earth; and where a vehicle stands on the grass, how it came
       float rut7 = 0.0;
