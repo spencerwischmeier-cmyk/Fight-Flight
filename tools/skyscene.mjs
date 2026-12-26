@@ -1,0 +1,31 @@
+// The whole sky with land, without a browser: the clouds as tools/skysoft.mjs draws them, put behind the island, the ridge clouds, the scud and the rain curtains that
+// tools/sceneryview.mjs draws with the machine's own software OpenGL. No aircraft, bloom or display. Six pictures of 640 x 300 take about a minute.
+//   node tools/skyscene.mjs shots/x.png '[{"sky":"storm","pos":[25600,900,38400],"hdg":0,"pitch":4}, ...]' [w] [h] [cols]       (hdg: 0 looks toward -Z, 90 toward +X; t: seconds)
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import fs from 'node:fs';
+if (import.meta.main ?? process.argv[1] === import.meta.filename) {
+  const [out, list, w = '640', h = '300', cols = '3'] = process.argv.slice(2), views = JSON.parse(list), here = import.meta.dirname, dir = path.join(here, '../shots');
+  const soft = views.map((v, i) => ({ frames: 8, scale: 3, ...v, fov: v.fov ?? 52, w: +w, h: +h, blend: 1, dump: `${dir}/scene-${i}.clouds`, out: `${dir}/scene-${i}.png` }));
+  const a = spawnSync('node', [path.join(here, 'skysoft.mjs'), JSON.stringify(soft)], { encoding: 'utf8' }); if (a.status) console.log(a.stdout, a.stderr);
+  const with1 = import.meta.filename, sc = views.map((v, i) => ({ sky: v.sky, at: v.pos, heading: v.hdg ?? 0, pitch: v.pitch ?? 0, fov: v.fov ?? 52, time: v.t ?? 10, with: with1, clouds: `${dir}/scene-${i}.clouds`, towns: 0, photos: 0, worn: v.worn ?? 1, bare: v.bare }));
+  const b = spawnSync('node', [path.join(here, 'sceneryview.mjs'), out, JSON.stringify(sc), w, h, cols], { encoding: 'utf8' }); console.log(b.stdout.split('\n').map(l => l.slice(0, 200)).join('\n'), b.stderr.slice(0, 2000));
+  for (let i = 0; i < views.length; i++) for (const e of ['clouds', 'png']) fs.rmSync(`${dir}/scene-${i}.${e}`, { force: true });
+  process.exit(b.status ?? 1);
+}
+// called by sceneryview for each view: the clouds' picture and its distances, and storm.js as the game would have it there
+let storm = null;
+const THREE = await import('three'), { game } = await import('../src/game.js'), { Storm } = await import('../src/storm.js'), { SKIES, duskFrom } = await import('../src/sky.js');
+export default ({ scene, world, atmo, cam, v, time }) => {
+  const b = fs.readFileSync(v.clouds), w = b.readInt32LE(0), h = b.readInt32LE(4), n = w * h * 4, f = new Float32Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + n * 8));
+  const tex = a => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
+  const far = game.jet.far; far.uCloudTex.value = world.bgPass.u.uClouds.value = tex(f.slice(0, n)); far.uCloudDist.value = tex(f.slice(n));
+  const p = { ...(v.sky === 'dusk' ? duskFrom(atmo) : SKIES[v.sky]) }, low = 1400 + (p.cloud?.lift ?? 0), light = atmo.ambSky.map(x => x * 1.5);
+  if (!storm) {
+    const shared = { uSkyLut: world.shared.uSkyLut, uSunDir: world.shared.uSunDir, uSunAz: world.shared.uSunAz, uNoise: { value: world.noise }, uTime: { value: 0 }, uHazeB: world.haze, uCloudTex: far.uCloudTex, uCloudDist: far.uCloudDist, uVeilRes: far.uVeilRes };
+    storm = new Storm({ scene, shared, world, heightAt: game.scenery.heightAt, tell() {}, thunder() {} }); storm.shared = shared;
+  }
+  for (const o of scene.children) if (['cloud on the hills', 'rain curtains', 'rain', 'lightning'].includes(o.name) && ![storm.caps.mesh, storm.curtains, storm.drops, storm.bolt].includes(o)) o.visible = false, o.material = new THREE.MeshBasicMaterial();
+  storm.set(v.sky === 'storm', world.weather, low, light, { night: v.sky === 'night', grey: v.sky === 'overcast', lamps: p.lamps }); storm.caps.last = -9; storm.shared.uTime.value = time;
+  storm.update(cam, time); if (v.bare) for (const m of [storm.caps.mesh, storm.curtains]) m.visible = false; storm.drops.visible = false;
+};

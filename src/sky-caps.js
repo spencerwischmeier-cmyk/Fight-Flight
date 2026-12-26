@@ -45,10 +45,10 @@ export function capPlaces(h, half) {
 export function scudPlaces(x, z, low, cov) {
   const out = [], ci = Math.floor(x / SQUARE), cj = Math.floor(z / SQUARE), h = (i, j, k) => { const v = Math.sin(((i % 28) + 28) % 28 * 127.1 + ((j % 28) + 28) % 28 * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
   for (let j = cj - 5; j <= cj + 5; j++) for (let i = ci - 5; i <= ci + 5; i++) {
-    if (h(i, j, 0) > 0.46) continue;
+    if (h(i, j, 0) > 0.52) continue;
     const px = (i + 0.15 + 0.7 * h(i, j, 1)) * SQUARE, pz = (j + 0.15 + 0.7 * h(i, j, 2)) * SQUARE, d = Math.hypot(px - x, pz - z);
     if (d > REACH || cov(px, pz) < 0.45) continue;
-    const odd = h(i, j, 3), size = 420 + 620 * h(i, j, 4) * h(i, j, 5); out.push({ x: px, z: pz, y: low + 30 - 130 * odd, size, odd, d });
+    const odd = h(i, j, 3), size = 620 + 900 * h(i, j, 4) * h(i, j, 5); out.push({ x: px, z: pz, y: low + 75 - 95 * odd, size, odd, d });      // (its upper half is in the deck)
   }
   out.sort((a, b) => a.d - b.d); if (out.length > SCUD) out.length = SCUD;
   return out.reverse();
@@ -97,7 +97,7 @@ void main() {
   // (lit as a round thing is, its lumps by the noise; a little light through its thin parts when the sun is behind it: with more, each was a ring)
   vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = saturate(0.45 + 0.6 * dot(nrm, vSun)), thin = pow(saturate(-vSun.z), 5.0) * (1.0 - 0.7 * body);
   vec3 c = uAmbTop * (1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) + uSunE * (0.018 + 0.105 * day * day + 0.035 * thin);
-  if (vLow > 1.5) c = uAmbTop * (0.62 + 0.30 * (m - 0.5) - 0.22 * q.y);      // (in the deck's shade: a little paler toward its foot, where the light from the sea reaches it)
+  if (vLow > 1.5) c = uAmbTop * (0.95 + 0.7 * (m - 0.5) - 0.30 * q.y), a *= 0.85;      // (in the deck's shade: a little paler toward its foot, where the light from the sea reaches it)
   vec3 rd = normalize(vPos - cameraPosition), left = airLeft(uHazeB * vDist * airShare(cameraPosition.y, vPos.y), vDist);
   gl_FragColor = vec4(mix(hazeColor(rd), c, left) * a, a);
 }`;
