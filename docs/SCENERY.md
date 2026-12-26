@@ -95,11 +95,13 @@ measured on a phone.
 - **Heaps are as broad as they are tall** (`settle` in `sky-clouds.js`, for 'puffs' and 'few'): a top may stand only as high as there is cloud for 2 km round it, and what stands alone thins to shreds. Before: pillars, tombstones, balloons.
 - **Feet** (`solid()` and its twin in `world.js`): bitten as deep as the tops near a rim, and hollows and udders in the base (`0.74 - n.b`). Rims seen from below are dimmer.
 - **Light under a deck** (`lightDown`, `below`): two looks at the map instead of ten and more at map and noise, for any ray from under a deck, inside the mist (from its top down, a few rays more with each metre), and for
-  far cloud (7 to 12 km) under a high sun (`plain`). It is also the handsomer light: thin places glow. A pixel's looks: storm 28.7 to 22.5, overcast 20.9 to 18.3, inside the mist 66 to 42 and 71 to 28.
+  far cloud (7 to 12 km) under a high sun (`plain`). It is also the handsomer light: thin places glow. A pixel's looks: storm 28.7 to 22.5, overcast 20.9 to 18.3, inside the mist 65 to 42 and 67 to 26.
 - **The storm's horizon**: the far deck goes pale into rain-filled air (`murk`), rain comes out of the deck itself (`under()`), and three things hang before the line: the towers' curtains (wider and higher the further off), `squallPlaces`
   (`storm.js`: rain out of the deck, one to every other 5.5 km square) and **scud** (`scudPlaces` in `sky-caps.js`: scraps standing in the world, one to every other 2.3 km square within 10 km, in the ridge clouds' own draw call).
   Rain is a smear from afar: broad folds, hardly a thread. An overcast has a third of the scud.
-- **Showers** under fair skies (`Storm._showers`): grey veils under at most four of the tallest clouds within 21 km. None falls on the jet.
+- **Showers** under fair skies (`Storm._showers`): grey veils under at most four of the tallest clouds within 21 km. None falls on the jet. (Which: `set()`, 7 km apart at the least.)
+- A front's wall of rain (`WALL`) is dark and smooth now; the storm's towers go through `settle` as well. Ridge cloud takes the air's own pale grey under a grey sky (`uGrey`).
+- Mean of 24 views in eight skies: 20.5 looks a cloud pixel before, 16.8 now (same maps for both); the high sheet costs one look more a pixel of sky.
 
 ## Clouds in motion, on the hills and with the light behind them (round 16)
 
