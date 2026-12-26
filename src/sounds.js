@@ -111,7 +111,6 @@ export const SFX = {
   truckLoop: { gain: 0.5, files: ["truckloop-1"], loop: true },
   tugLoop: { gain: 0.5, files: ["tugloop-1"], loop: true },
   pumpLoop: { gain: 0.4, files: ["pumploop-1"], loop: true },
-  catSteam: { gain: 0.7, files: ["catsteam-1", "catsteam-2"] },
   wireBack: { gain: 0.65, files: ["wireback-1"] },
   shipHorn: { gain: 0.7, files: ["shiphorn-1"] },
   domefall: { gain: 0.9, files: ["domefall-1"] },
@@ -125,6 +124,14 @@ export const SFX = {
   deckHorn: { gain: 0.6, files: ["deckhorn-1"] },
   truckBy: { gain: 0.5, files: ["truckby-1", "truckby-2"] },
   farJet: { gain: 0.5, files: ["farjet-1", "farjet-2"] },
+  propfanLoop: { gain: 0.5, files: ["propfanloop-1"], loop: true },
+  propfanOutLoop: { gain: 0.6, files: ["propfanoutloop-1"], loop: true },
+  quadOutLoop: { gain: 0.6, files: ["quadoutloop-1"], loop: true },
+  catTrack: { gain: 0.7, files: ["cattrack-1"] },
+  catSteam: { gain: 0.7, files: ["catsteam-1", "catsteam-2"] },
+  brakeSqueal: { gain: 0.4, files: ["brakesqueal-1"] },
+  hookScrape: { gain: 0.6, files: ["hookscrape-1"] },
+  propfanStart: { gain: 0.6, files: ["propfanstart-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1368,6 +1375,39 @@ export const VOICE = {
   ] },
   stEnemy: { who: 'enemy', lines: [
     ["The roof is coming in! Get out! Get out!", "stenemy-1a"],
+  ] },
+  flakOpen: { who: 'jet', lines: [
+    ["Flak. Keep turning.", "flakopen-1a"],
+  ] },
+  wonQm88: { who: 'awacs', lines: [
+    ["The Palisade is yours. Four engines, Ember One. Do try to be gentle.", "wonqm88-1a"],
+  ] },
+  wonSv21: { who: 'awacs', lines: [
+    ["The Foxglove is yours. I lost it on my own screen twice this morning.", "wonsv21-1a"],
+  ] },
+  wonCd33: { who: 'awacs', lines: [
+    ["The Larkspur is yours. Look at something, and it is already pointing there.", "woncd33-1a"],
+  ] },
+  wonGw34: { who: 'awacs', lines: [
+    ["The Riptide is yours, Ember One. The deck crew asked for you by name.", "wongw34-1a"],
+  ] },
+  wonLb09: { who: 'awacs', lines: [
+    ["The Sundew is yours, Ember One. Mind you do not lose it in the grass.", "wonlb09-1a"],
+  ] },
+  wonHd90: { who: 'awacs', lines: [
+    ["The Stormglass is yours. Tell me where you are going, and you will already have been.", "wonhd90-1a"],
+  ] },
+  wonSj50: { who: 'awacs', lines: [
+    ["The Slipjib is yours. The wing is meant to do that, Ember One.", "wonsj50-1a"],
+  ] },
+  wonBx27: { who: 'awacs', lines: [
+    ["The Halyard is yours. Four wings, one pilot. Lean on it.", "wonbx27-1a"],
+  ] },
+  wonPa60: { who: 'awacs', lines: [
+    ["The Nettle is yours. Slow, low, and nobody will enjoy it but you.", "wonpa60-1a"],
+  ] },
+  wonNf12: { who: 'awacs', lines: [
+    ["The Lantern is yours. Older than both of us, and it sees in the dark.", "wonnf12-1a"],
   ] },
 };
 

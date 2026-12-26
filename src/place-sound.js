@@ -56,7 +56,7 @@ export const ANSWERS = {
   ship: {
     // (the shuttle has the nose leg: the crew call it, and two short blasts of the horn warn the deck before his burner lights, 1.15 s after it: CAT in deck.js)
     hooked: [['deckShout', null, 0.05, { at: [4, 20.5, -40], ref: 160 }], ['deckHorn', null, 0.5, { at: [26, 40, 20], ref: 260, cut: 0.34 }], ['deckHorn', null, 0.98, { at: [26, 40, 20], ref: 260, cut: 0.42 }]],
-    shot: [['catSteam', null, 1.9, { at: [9, 19.5, -120], ref: 260 }]],                         // (the piston stops in its water, and steam comes up through the slot)
+    shot: [['catSteam', null, 1.9, { at: [9, 19.5, -120], ref: 260 }], ['catTrack', null, 2.4, { at: [9, 19.5, -40], ref: 260 }]], // (the piston stops in its water, and steam comes up through the slot)
     wire: [['wireBack', ['deckClunk', 0.5, 0.8], 3.2, { at: [-8, 19.5, 84], ref: 200 }]],       // (the wire lets go and is hauled in along the deck)
     home: [['deckCheer', null, 2.2, { at: [14, 20.5, 20], ref: 220 }], ['shipHorn', null, 4.5, { at: [26, 50, 30], ref: 700 }]],
   },

@@ -28,7 +28,7 @@ const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made lay
 // What sounds.js says of each clip is kept; these bring the clips to their places against each other (times its gain).
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
-  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8, tannoy: 1.7, tannoyGo: 1.8, tannoyHome: 2, crewShout: 1.3, crewCheer: 1.2, toolDrop: 1.4, truckBy: 1.6, flagRope: 3.2, farJet: 2.6, gullsNear: 1.3, domefall: 1.6, chainDrag: 2.4, catSteam: 2, wireBack: 1.1, deckShout: 1.1, shipHorn: 1.2 };
+  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8, tannoy: 1.7, tannoyGo: 1.8, tannoyHome: 2, crewShout: 1.3, crewCheer: 1.2, toolDrop: 1.4, truckBy: 1.6, flagRope: 3.2, farJet: 2.6, gullsNear: 1.3, domefall: 1.6, chainDrag: 2.4, catSteam: 2, catTrack: 2, wireBack: 1.1, deckShout: 1.1, shipHorn: 1.2 };
 const FROM = {};      // seconds of a recording to leave out in front, where the bang is wanted now and the recording takes its time (none at present: the seat was made again)
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const ECHOED = new Set(['burner', 'burnerLight', 'gun', 'sonicBoom']);
@@ -1167,6 +1167,7 @@ export class Sound {
       }
       case 'landing:touch': if (a?.landed !== false) this.places.tell('home'); break;      // (down, and rolled to a stop: src/place-sound.js answers)
       case 'engine:out': this.say('engineout', { who: 'awacs', text: "He's lost an engine. Finish him.", pri: 2, every: 45, wait: 0.8, ttl: 3 }); break;      // (src/ends.js)
+      case 'flak:open': this.say('flakOpen', { pri: 4, every: 60, ttl: 2 }); break;       // shells that burst near (src/gunfire.js)
       case 'guns:open': this.say('bGuns', { pri: 5, every: 12, ttl: 1.5 }); break;      // an enemy's guns after a quiet while (src/gunfire.js)
       case 'landing:wheels': this.rolling = a > 0 ? (b ? 1 : 0.7) : 0; break;      // a: how hard they came down, under 0 for a bounce; b: the nose wheel
       case 'enemyFlare': this.play('flare', { pos: a, gain: 0.7, ref: 350 }); break;
