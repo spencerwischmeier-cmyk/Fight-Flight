@@ -73,7 +73,7 @@ const { buildFriendMid } = await import('../src/friend-shape.js');
 function friend(id) { const m = mods.now.buildAircraft(id, { plain: true }), g = buildFriendMid(id); g.setIndex([...Array(g.attributes.position.count).keys()]); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return { ...m, parts: { store: g }, movers: [] }; }
 const rows = Math.ceil(ids.length / cols), TW = W * cols, TH = H * rows, png = Buffer.alloc((TW * 3 + 1) * TH);
 ids.forEach((key, i) => {
-  const [id, old] = key.split(':'), M = mods[old === 'old' ? 'old' : 'now'], model = old === 'friend' ? friend(id) : M.buildAircraft(id), pose = M.poseOf(model, input), k = LONG[id] / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
+  const [id, old] = key.split(':'), M = mods[old === 'old' ? 'old' : 'now'], model = old === 'friend' ? friend(id) : M.buildAircraft(id), pose = M.poseOf(model, input), k = (LONG[id] ?? Math.max(model.size.length, model.size.span)) / 18, c = model.size.box.getCenter(new THREE.Vector3()), hd = model.anchors.head;
   if (input.hurt) wearHurt({ hurtSide: input.side ?? 1, model, mesh: Object.fromEntries(Object.entries(model.parts).map(([n, geometry]) => [n, { geometry }])), movers: model.movers.map(m => ({ name: m.name, mesh: { geometry: m.geo } })) }, input.hurt);
   let V = VIEWS[view], free = !V && view !== 'canopy' && view !== 'glass';
   if (input.spot !== undefined) { const s = HURT_SPOTS[id][input.spot], o = input.off ?? 3; free = true; V = [[s.at[0] + s.n[0] * o * 0.8 + Math.sign(s.at[0]) * 0.3 * o, s.at[1] + s.n[1] * o * 0.8 + 0.1 * o, s.at[2] + o * 0.6], s.at, 30]; }

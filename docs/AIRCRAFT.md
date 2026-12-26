@@ -14,7 +14,7 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/boattail.js` | `boatTail(...)`: the body closing to a flat edge between two jet pipes | JETS |
 | `src/aircraft/panes.js` | `flatScreen(hood, ...)`, `pane(...)`: windscreens of flat panes (round 13) | JETS |
 | `src/aircraft/tips.js` | `tipped(at, end, ...)`, `tipSpans(...)`: the ends of wings, tailplanes and fins; `fence(...)` | JETS |
-| `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals | JETS |
+| `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals; `petalled(nz, { ...PIPE, kind })`: four other ends (round 15): `feathers` `double` `fluted` `broad` | JETS |
 | `src/aircraft/vents.js` | `vents(...)` (louvres; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels), `aerial(...)` | JETS |
 | `src/aircraft/ashwing.js` | the first jet's tips and belly (round 14): `finTip`, `stabTip`, `underside(...)`; `door(...)`, an engine's door of 32 triangles, for any belly | JETS |
 | `src/aircraft/eyelids.js` | the CJ-3's two eyelids, the ring they close on and their hinges | JETS |
@@ -120,8 +120,8 @@ Mended in round 14:
 32. The one blade aerial on every back: now a low shark's fin (`dl9 vg31`), a flat puck (`fs17 st44`), a tall mast (`tb12`); `aerial(...)` in `vents.js`.
 
 Still there, worst first (looked at again beside the reference sheet, from ahead, behind, above, below and at 60 m):
-1. The petals of `sf26 vg31 fs17 dl9` still look alike; white ceramic inside one of them (a matter of paint) would help. Petals with saw-tooth ends were tried on
-   the FS-17: ragged from behind, taken out.
+1. (Done in round 15: the VG-31 has two rows of plates, the FS-17 twenty narrow ones, the DL-9 nine broad ribbed ones; only the SF-26 keeps the kit's.) White ceramic
+   inside one of them, a matter of paint, would help still. Petals with saw-tooth ends were tried on the FS-17: ragged from behind, taken out.
 2. The FS-17's and the SF-26's fin tops are painted as if they were straight; the outlines the painter gets (`TAIL`, `STAB`) still have the old corners.
 3. The struts of the flat windscreens are not seen from the seat (`src/aircraft/cockpits.js`, FOES): two thin bars would be right.
 

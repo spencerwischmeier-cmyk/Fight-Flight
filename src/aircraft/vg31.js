@@ -10,6 +10,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
+import { petalled } from './pipes.js';
 import { aerial, plate, vents } from './vents.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
@@ -149,7 +150,7 @@ export function* steps({ far = false } = {}) {
     drives['stab' + side] = { pitch: -18 * DEG, roll: -7 * DEG * s, max: 24 * DEG };
 
     yield;
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, pipeEnd: 7.4, tail: TAIL_Z, petals: 10, n: far ? 8 : 28, far });
+    const PIPE = { x: s * ENGINE_X, y: ENGINE_Y, start: 8.3, exit: EXIT, r0: 0.62, r1: 0.47, petals: 10 }, nk = K.nozzle({ ...PIPE, pipeEnd: 7.4, tail: TAIL_Z, n: far ? 8 : 28, far }), nz = far ? nk : petalled(nk, { ...PIPE, kind: 'double', count: 11 });      // (two rows of plates: pipes.js)
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     // a fin under each engine
