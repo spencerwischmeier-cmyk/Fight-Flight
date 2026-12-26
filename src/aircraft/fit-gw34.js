@@ -4,4 +4,17 @@
 //   hook     as a row of HOOKS in hook.js        tank   as a row of TANKS in tanks.js (null: carries none)
 //   plan     where it is to be torn when hit: as a row of PLAN in tools/hurtspots.mjs
 //   hurt     as a row of HURT_SPOTS in hurt-spots.js (`node tools/hurtspots.mjs gw34` prints it)
-export default { gear: null, cockpit: null, hook: null, tank: null, plan: null, hurt: null };
+export default {
+  // short thick main legs under the knuckles of the bent wing, folding in to the deep belly; a tall two-wheeled nose leg
+  gear: { sit: 2.24, nose: { z: -4.9, r: 0.26, w: 0.17, wheels: 2, tube: 0.085 }, main: { x: 2.2, from: 1.9, z: 1.35, r: 0.38, w: 0.27, tube: 0.1 }, seg: 24,
+    fold: { nose: [0.4, 0, 0, 88], main: [0.26, 285, 0, 108] } },
+  // a deck aircraft of the middle years: a round scope and one screen among big dials, stout frames, a centre stick
+  cockpit: { age: 'older', tint: [0.082, 0.098, 0.104], pz: 0.75, over: 0.055, lip: 15, sill: 0.12, stick: 'centre', scope: true,
+    screens: { radar: [-0.082, 0.082, 0.02, 0.184], status: [0.12, 0.25, 0.02, 0.15] },
+    dials: [['speed', -0.265, 0.062, 0.046], ['attitude', -0.152, 0.066, 0.05], ['height', -0.265, 0.17, 0.045], ['compass', -0.152, 0.178, 0.042], ['g', 0.305, 0.05, 0.032], ['power', 0.29, 0.19, 0.034]],
+    glass: [14.5, -8, 11, 0.02] },
+  hook: { z: 4.95, len: 1.8 },
+  tank: { x: 2.72, at: 0.35, long: 4.2 },
+  plan: { wing1: [1, 0.42, 0.4], hole: [-0.7, 2.8], panel: [0.55, 0.6], edge: ['flapOutL', 0.5], wing2: [-1, 0.62, 0.42], door: [-0.6, 3.4], petal: [0, 60], tip: ['tailL', 0.72] },
+  hurt: null,
+};

@@ -32,9 +32,9 @@ const KEYS = [
   [6.9, 0.75, 0.69, -0.71, 0.00, 2.0, 0.75],
 ];
 const NOSE_Z = -7.7, TAIL_Z = 6.9, ENGINE_Y = 0, PIPE = { start: 6.62, exit: 7.7, r0: 0.67, r1: 0.48, petals: 16 };
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.2 * F.ramp(-3.4, -1.7, z) * (1 - F.ramp(0.6, 5.4, z)) * F.gauss(x / 0.5) * (1 - Math.pow(xh, 5)));
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.2 * F.ramp(-3.4, -1.7, z) * (1 - F.ramp(0.6, 5.4, z)) * F.gauss(x / 0.5) * (1 - Math.pow(xh, 5)), [3.0, 0.57]);
 const { topY, bottomY } = BODY;
-const CAN = flatScreen(K.hood({ topY, z0: -6.05, z1: -1.3, crown: [-4.05, 1.37], wide: [-4.45, 0.55], end: [-2.95, 1.21, 0.45], lean: 18, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -4.86, zF: -5.66, low: 0.2, high: 0.2 });
+const CAN = flatScreen(K.hood({ topY, z0: -6.1, z1: -1.3, crown: [-4.0, 1.38], wide: [-4.42, 0.505], end: [-2.95, 1.23, 0.42], lean: 20, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -4.9, zF: -5.72, low: 0.18, high: 0.18 });
 const EYE = [0, 1.05, -4.32], HEAD = [0, 1.07, -3.97];
 
 // ---- the wing: [metres out, leading edge, trailing edge, height, thickness share]; the outer one a step ahead
@@ -93,7 +93,7 @@ export function* steps({ far = false } = {}) {
       skin.push(...j.skin); dark.push(...j.dark);
       // the knuckle at the bend: a long blister above and below, where the leg is hung and the two spars meet
       const kn = inAt(2.1);
-      skin.push(K.pod({ x: s * 2.1, y: kn.le[1] - 0.03, rx: 0.2, ry: 0.2, n: 12, stations: [[-0.72, 0.04], [-0.3, 0.6], [0.4, 0.95], [1.2, 1], [2.2, 0.8], [3.2, 0.42], [3.55, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
+      skin.push(K.pod({ x: s * 2.04, y: kn.le[1] + 0.0, rx: 0.28, ry: 0.26, n: 14, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
       skin.push(fence({ at: outAt, s: 4.42, to: 0.5, high: 0.12, uv: F.up }));
       for (const x of RAILS) { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, z, z + 1.9)); }
       yield;
@@ -134,7 +134,7 @@ export function* steps({ far = false } = {}) {
   const nz = K.nozzle({ x: 0, y: ENGINE_Y, ...PIPE, pipeEnd: 5.7, tail: TAIL_Z, n: far ? 8 : 28, far });
   dark.push(...nz.dark);
   yield;
-  const can = pane({ hood: CAN, bow: 0.05, hoop: 0.044, post: 0.026, uvSkin: F.uvTop, far });
+  const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {
