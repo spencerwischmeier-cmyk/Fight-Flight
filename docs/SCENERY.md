@@ -85,7 +85,7 @@ measured on a phone.
 - **Crisp in flight**: the blending pass reads the last picture along a Catmull-Rom curve (`remembered()` in `CLOUD_ACCUM_FRAG`, five reads for one, of the small picture; the four corner looks at the new frame went to pay for them, and the memory is a little longer against the grain that let through). Read in straight lines every turn of the camera blurred it a little, and a
   cloud was as soft as wool in play and only sharp in stills. `tools/skysoft.mjs` shows it: `blend: 1` with `move` (metres a frame) and `spin` (degrees a frame).
 - Tried and dropped: shafts of light through gaps by reading the map along the ray (six reads a pixel, hardly to be seen).
-- Reads a cloud pixel, the mean of fifteen views (ground, among, above, into and away from the sun; every sky): 24.0 before, about 21.5 now ("smooth": 17.8 against 18.1).
+- Reads a cloud pixel, the mean of sixteen views (ground, among, above, into and away from the sun; every sky), round 14's tree and this one: 23.9 and 21.7 ("smooth": 19.2 and 17.6). Noon and the mist cost a little more than they did, dusk and storm a good deal less.
 
 ## How the clouds are drawn without squares (round 9)
 
