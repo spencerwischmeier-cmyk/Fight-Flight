@@ -14,7 +14,7 @@ const cockpit = { age: 'glass', tint: [0.074, 0.086, 0.08], pz: 0.8, over: 0.08,
   screens: { radar: [-0.345, -0.13, 0.022, 0.237], status: [0.13, 0.345, 0.022, 0.237], attitude: [-0.07, 0.07, 0.018, 0.158] },
   dials: [['power', -0.093, 0.2, 0.0265], ['power', -0.031, 0.2, 0.0265], ['power', 0.031, 0.2, 0.0265], ['power', 0.093, 0.2, 0.0265]], glass: [13.5, -8, 11, 0.012] };
 const hook = { z: 6.42, len: 2.5 };          // (behind the bays, in the tunnel's roof)
-const plan = { wing1: [1, 0.34, 0.42], hole: [-1.7, 3.6], panel: [1.55, 0.7], edge: ['flapL', 0.5], wing2: [-1, 0.4545, 0.36], door: [-1.62, 5.4], petal: [0, 60] };
+const plan = { wing1: [1, 0.34, 0.42], hole: [-1.7, 3.6], panel: [1.55, 0.7], edge: ['flapL', 0.5], wing2: [-1, 0.524, 0.36], door: [-1.62, 5.4], petal: [0, 60] };
 // (printed by `node tools/hurtspots.mjs qm88` from `plan`)
 const hurt = [
   {at: [4.022, -0.423, 2.473], n: [0.012, 1, 0.018], r: 0.3, stage: 1, kind: 'through'},
@@ -23,7 +23,7 @@ const hurt = [
   {at: [-4.185, -0.583, 6.385], n: [0.002, 0.998, 0.064], r: 0.5, stage: 2, kind: 'bite', on: 'flapL'},
   {at: [1.838, 0.847, 10.62], n: [0.425, 0.897, 0.12], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [1.62, 0.47, 10.74]},
   {at: [-2.352, 3.94, 8.2], n: [-0.98, -0.2, 0.021], r: 0.45, stage: 3, kind: 'tip', long: 1.78},
-  {at: [-4.568, -0.431, 2.391], n: [-0.018, 1, -0.002], r: 0.56, stage: 3, kind: 'through'},
+  {at: [-4.899, -0.435, 2.591], n: [-0.014, 1, -0.003], r: 0.56, stage: 3, kind: 'through'},
   {at: [-1.62, -1.231, 5.4], n: [0, -1, 0.002], r: 0.46, stage: 3, kind: 'door'},
 ];
 export default { gear, cockpit, hook, tank: null, plan, hurt, want: [['radar', 'attitude', 'status'], 4, true] };

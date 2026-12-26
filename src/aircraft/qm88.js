@@ -49,7 +49,7 @@ const BODY = { ...MADE, bottomY: (z, x) => { const f = MADE.sec(z), xh = Math.mi
 const { topY, bottomY } = BODY;
 
 // ---- the crew of two side by side under one wide hood: two flat panes meeting on a post, and a frame down the middle
-const CAN = flatScreen(K.hood({ topY, z0: -8.6, z1: -2.2, crown: [-5.7, 1.50], wide: [-5.95, 0.84], end: [-4.3, 1.31, 0.71], lean: 27, bend: 0.95, blunt: 0.6, tail: 0.5 }), { bowZ: -6.83, zF: -7.66, low: 0.44, high: 0.52, split: true });
+const CAN = flatScreen(K.hood({ topY, z0: -8.6, z1: -2.2, crown: [-5.7, 1.50], wide: [-5.95, 0.84], end: [-4.3, 1.31, 0.71], lean: 27, bend: 0.95, blunt: 0.6, tail: 0.5 }), { bowZ: -6.80, zF: -7.66, low: 0.44, high: 0.52, split: true });
 const HEAD_Z = -5.85, HEADS = [0.34, -0.34].map(x => [x, 1.02, HEAD_Z]);
 
 // ---- the wing: low on the nacelles' sides, thick at the root, its front edge kinked, its back edge swept forward
