@@ -25,10 +25,9 @@ export function buildTank() {
   const line = [[0.0, L], [0.33, L - 0.3], [0.72, L - 0.95], [0.93, 1.0], [1, 0.45], [1, -0.75], [0.94, -1.1], [0.78, -L + 0.8], [0.5, -L + 0.4], [0.2, -L + 0.1], [0.0, -L]].map(([r, z]) => new THREE.Vector2(r * R, -z));
   const body = new THREE.LatheGeometry(line, 14).rotateX(-Math.PI / 2).translate(0, y, 0);
   const tint = (geo, f) => { const P = geo.attributes.position, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) C.set(f(P.getX(i), P.getY(i), P.getZ(i)), i * 3); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); return geo; };
-  // (pale grey, a darker nose cap, the seam where its two halves join)
+  // (grey, a darker nose cap; its joints are its paint's: store-look.js)
   for (const g of [body]) list.push(tint(g, (px, py, pz) => (pz < -L + 0.4 ? [0.37, 0.385, 0.40] : [0.41, 0.43, 0.45])));
-  list.push(tint(new THREE.CylinderGeometry(R * 1.012, R * 1.012, 0.05, 14, 1, true).rotateX(Math.PI / 2).translate(0, y, -0.1), () => [0.31, 0.325, 0.34]));
-  for (const g of K.pylon({ x: 0, y: 0, z0: -0.95, z1: 0.75, drop: DROP + 0.05, thick: 0.05, rail: 0, uv })) list.push(tint(g, () => [0.36, 0.38, 0.40]));
+  for (const g of K.pylon({ x: 0, y: 0, z0: -0.95, z1: 0.75, drop: DROP + 0.05, thick: 0.05, rail: 0, sunk: 0.015, n: 5, uv })) list.push(tint(g, () => [0.36, 0.38, 0.40]));
   // two flat fins and an upright one under the tail
   const fin = a => { const c = Math.cos(a), s = Math.sin(a), p = (r, z) => [c * r, y + s * r, z]; return K.slab([[p(0.05, L - 0.95), p(0.46, L - 0.5)], [p(0.05, L - 0.12), p(0.46, L - 0.02)]], 0.014, uv, [-s, c, 0]); };
   for (const a of [0, Math.PI, -Math.PI / 2]) for (const g of [fin(a)].flat()) list.push(tint(g, () => [0.36, 0.38, 0.40]));

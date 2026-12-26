@@ -976,27 +976,39 @@ export function preTurn(geo, axis, angle) {
 }
 
 // A weapon pylon: a thin swept blade hanging `drop` metres under (x, y) from z0 to z1, with a launch rail on its
-// lower end (rail = how far the rail runs ahead of the blade; 0 for none). A list of pieces for the skin.
-export function pylon({ x, y, z0, z1, drop = 0.3, thick = 0.07, rail = 0.5, uv }) {
-  const at = s => ({ le: [x, y - s, z0 + s * 0.5], te: [x, y - s, z1 - s * 0.15], t: thick, s });
+// lower end (rail = how far the rail runs ahead of the blade; 0 for none; `sunk`: how deep under (x, y) the wing's own skin is). A list of pieces for the skin.
+export function pylon({ x, y, z0, z1, drop = 0.3, thick = 0.07, rail = 0.5, sunk = 0.05, n = 7, uv }) {
+  // (where it meets the wing it swells into it, a hand's breadth: a blade stood on a skin like a card: round 19)
+  const flare = s => (GRADE.plain ? 0 : Math.max(0, 1 - Math.max(0, s - sunk) / 0.075) ** 2.2);
+  const at = s => { const k = flare(s); return { le: [x, y - s, z0 + s * 0.5 - 0.015 * k], te: [x, y - s, z1 - s * 0.15 + 0.07 * k], t: thick * (1 + 1.5 * k), s }; };
   const paint = (px, py, pz) => uv(px, pz);
-  const out = foil([-0.06, drop * 0.5, drop].map(at), [1, 0, 0], paint, paint, () => 0, () => 1, 9, { last: true });
+  const out = foil((GRADE.plain ? [-0.06, drop * 0.5, drop] : [-0.03, sunk, sunk + 0.016, sunk + 0.036, sunk + 0.075, drop]).map(at), [1, 0, 0], paint, paint, () => 0, () => 1, GRADE.plain ? 9 : n, { last: true });
   if (rail) out.push(...launcher({ x, y: y - drop - 0.04, z0: z0 - rail, z1: z1 + 0.2, uv }));
   return out;
 }
-// A launch rail: a squared beam with a level underside, a raked nose, a stepped collar where it is bolted on, and a dark
+// A launch rail: a beam with a real section (flat back, bevels, a groove, a wider foot), a raked nose, two saddles it is bolted by, and a dark
 // slot along its foot that the missile's shoe runs in. (x, y) is the middle of its section, w and h half its width and
 // height. `uv` paints it; `uvOn`, if given, its upper half. A list of pieces for the skin.
-export function launcher({ x, y, z0, z1, w = 0.052, h = 0.058, uv, uvOn = uv, n = 16 }) {
+export function launcher({ x, y, z0, z1, w = 0.052, h = 0.058, uv, uvOn = uv }) {
   if (GRADE.plain) return [pod({ x, y, rx: w * 1.1, ry: h, n: 8, phase: Math.PI / 8, uvTop: uvOn, uvBottom: uv, stations: [[z0, 0.05], [z0 + 0.14, 1], [z1 - 0.16, 1], [z1, 0.05]] })];
-  const ring = (z, k, g = 0) => { const row = []; for (let c = 0; c <= n; c++) { const a = 2 * Math.PI * (c + 0.5) / n, ca = Math.cos(a), sa = Math.sin(a), s = v => Math.sign(v) * Math.pow(Math.abs(v), 0.42); row.push([x + s(ca) * (w * lerp(1, k, 0.5) + g), y - h * (1 - k) + s(sa) * (h * k + g), z]); } return row; };
-  const paint = (px, py, pz) => (py > y ? uvOn : uv)(px, pz), len = z1 - z0, m = z0 + len * 0.42, mid = [x, y, (z0 + z1) / 2];
-  const out = [
-    surface([ring(z0, 0.06), ring(z0 + 0.012, 0.34), ring(z0 + 0.09, 0.72), ring(z0 + 0.2, 1), ring(z1 - 0.12, 1), ring(z1 - 0.03, 0.86), ring(z1 - 0.001, 0.8), ring(z1, 0.03)], paint, null, mid),
-    surface([ring(m, 1), ring(m + 0.004, 1, 0.007), ring(m + 0.2, 1, 0.007), ring(m + 0.204, 1)], paint, null, [x, y, m + 0.1]),
-  ];
+  // (its section, right half, from the top round to the foot, in halves of its width and height: a flat back, bevels, straight sides, a groove, a wider foot, and
+  // the dark slot. Each face is a strip of its own, so its edges stay edges: as one skin it was a rounded bar: round 19)
+  const FACES = [[[-0.6, 1], [0.6, 1]], [[0.6, 1], [1, 0.58]], [[1, 0.58], [1, -0.32]], [[1, -0.32], [0.74, -0.46], [1.0, -0.62]], [[1.0, -0.62], [1.0, -0.9], [0.86, -1]], [[0.86, -1], [0.26, -1]]];
+  const LONG = [[z0, 0.16, 0.42], [z0 + 0.035, 0.42, 0.66], [z0 + 0.2, 1, 1], [z1 - 0.1, 1, 1], [z1, 0.8, 0.82]], len = z1 - z0, m = z0 + len * 0.42, mid = [x, y, (z0 + z1) / 2];
+  const paint = (px, py, pz) => (py > y ? uvOn : uv)(px, pz), at = (u, v, [z, k, q]) => [x + u * w * q, y - h + (v + 1) * h * k, z], out = [];
+  for (const [i, f] of FACES.entries()) for (const s of i ? [1, -1] : [1]) {
+    const p = f[0], q = f.at(-1), d = [s * -(q[1] - p[1]) * h, (q[0] - p[0]) * w, 0], look = i ? [s * Math.abs(d[0]), d[1], 0] : [0, 1, 0];
+    out.push(surface(LONG.map(l => f.map(([u, v]) => at(s * u, v, l))), paint, i === 5 ? [0, -1, 0] : i === 3 ? [s, 0, 0] : look));
+  }
+  // its two ends, and the two saddles it is bolted by: plates round its back and sides, proud by the thickness of a sheet
+  const round = l => FACES.flatMap(f => f.slice(1)).map(([u, v]) => at(u, v, l)), whole = l => { const r = round(l); return [r, r.map(p => [2 * x - p[0], p[1], p[2]])]; };
+  out.push(surface(whole(LONG[0]), paint, [0, 0, -1]), surface(whole(LONG[4]), paint, [0, 0, 1]));
+  for (const [a, b] of [[m, m + 0.2], [z1 - 0.42, z1 - 0.3]]) {
+    const g = 0.006, belt = z => [[1, -0.3], [1, 0.58], [0.6, 1], [-0.6, 1], [-1, 0.58], [-1, -0.3]].map(([u, v]) => [x + u * w + Math.sign(u) * g, y + v * h + (v > 0.9 ? g : 0), z]), lip = z => belt(z).map(p => [x + (p[0] - x) * 0.9, y + (p[1] - y) * 0.9, z]);
+    out.push(surface([belt(a), belt(b)], paint, null, [x, y, (a + b) / 2]), surface([lip(a), belt(a)], paint, [0, 0, -1]), surface([belt(b), lip(b)], paint, [0, 0, 1]));
+  }
   const foot = y - h - 0.0015, strip = (a, b, half, down) => surface([[[x - half, foot - down, a], [x + half, foot - down, a]], [[x - half, foot - down, b], [x + half, foot - down, b]]], DARK_UV, [0, -1, 0]);
-  return [...out, strip(z0 + 0.22, m - 0.02, 0.013, 0), strip(m + 0.22, z1 - 0.14, 0.013, 0)];
+  return [...out, strip(z0 + 0.2, z1 - 0.1, w * 0.26, 0)];
 }
 
 // Flatten pieces toward the height y (ky under 1) and widen them about x (kx): a round jet pipe becomes a flat
