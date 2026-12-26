@@ -45,5 +45,11 @@ for (const way of [1, -1]) {
   const U = g.attributes.uv, a = K.uvTop(1.92, -3.2), b = K.uvBottom(-1.92, 4.8); ok(near(U.getX(0), a[0]) && near(U.getY(0), a[1]) && near(U.getX(1), b[0]) && near(U.getY(1), b[1]) && near(U.getX(2), 0.9), 'its skin lies 1.6 times as large on the sheet, once; flat patches stay');
   const P = { k: 1.6, fus: z => ({ w: 1 - z * 0.1 }), NOSE_Z: -4, TAIL_Z: 4, WING: [[1, 0], [2, 1], [1, 2]], mark: { x: 1, z: 2 }, more: [{ pts: [[1, 1]], w: 0.02 }], gun: [0.5, -2, -0.4] }, Q = outlinesOnSheet(P);
   ok(near(Q.WING[1][0], 3.2) && near(Q.fus(1.6).w, 0.9 * 1.6) && near(Q.mark.z, 3.2) && Q.gun[2] === -0.4 && Q.more[0].w === 0.02 && outlinesOnSheet(Q) === Q && P.WING[1][0] === 2, 'and so do its outlines, once, and the aircraft\'s own stay in metres'); }
+// ---- a wing that is all one piece, with a flap on it, at a friend's speed: both go round together
+{ const { carried, cruisePose } = await import('../src/aircraft/index.js'), box = new THREE.BoxGeometry(12, 0.1, 1), flap = new THREE.BoxGeometry(2, 0.05, 0.4), V = (...a) => new THREE.Vector3(...a);
+  const wing = { name: 'wing', geo: box, by: { sweep: -1 }, max: 1.2, axis: V(0, 1, 0), rest: V(0, 1, 0), parent: null }, fl = { name: 'flapR', geo: flap, by: { flap: 0.4 }, max: 1, axis: V(1, 0, 0), rest: V(4, 1, 0.5), parent: 'wing' };
+  const M = { sweepAt: [180, 420], movers: [wing, fl], moverByName: { wing, flapR: fl } }, pose = cruisePose(M), middle = r => { r.geo.computeBoundingBox(); return r.geo.boundingBox.getCenter(V()).add(r.at); };
+  const c = middle(carried(M, fl, pose)), a = pose.wing, w = V(4, 0, 0.5).applyAxisAngle(V(0, 1, 0), a).add(V(0, 1, 0));
+  ok(a < -0.2 && a > -0.5 && c.distanceTo(w) < 1e-6 && carried({ ...M, sweepAt: null }, fl, cruisePose({ ...M, sweepAt: null })).geo === flap, 'a friend\'s askew wing carries its flap; an ordinary one is left as it is', `${a.toFixed(2)} ${c.distanceTo(w).toFixed(3)}`); }
 console.log(`rings and the rest: ${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);
