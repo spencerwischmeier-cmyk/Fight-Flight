@@ -16,7 +16,7 @@ const world = new World(nothing, atmo, {}), dusk = { cov: world.weather.cov, top
 // (a stand-in for the noise, which the graphics chip makes: any smooth thing with the same middle and swing will do)
 const N = world.shapeN; { const d = world.shapeData, w = 2 * Math.PI / N; for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i += 4) for (let k = 0; k < 4; k++) { const f = [3, 4, 8, 16][k]; d[i + k] = 255 * (0.71 + 0.12 * (Math.sin(f * w * x + k) + Math.sin(f * w * y + 2 * k) * Math.cos(f * w * z))); } }
 
-const words = CLOUD_FIELD.match(/float fillAt[^\n]*\n[\s\S]*?float footAt[^\n]*\n/)[0] + CLOUD_FIELD.match(/vec2 solid\([\s\S]*?\n}\n/)[0];
+const words = CLOUD_FIELD.match(/float fillAt[^\n]*\n/)[0] + CLOUD_FIELD.match(/vec2 solid\([\s\S]*?\n}\n/)[0];
 const js = words.replace(/\/\/[^\n]*/g, '').replace(/(?:float|vec2) (\w+)\(([^)]*)\) {/g, (_, n, a) => `function ${n}(${a.replace(/(?:float|vec\d) /g, '')}) {`).replace(/\bfloat /g, 'let ')
   .replace(/n\.gba/g, '[n[1], n[2], n[3]]').replace(/\bn\.([rgba])/g, (_, c) => `n[${'rgba'.indexOf(c)}]`).replace(/\bw\.([rg])/g, (_, c) => `w[${'rg'.indexOf(c)}]`).replace(/LOOK\.([xyzw])/g, (_, c) => `L[${'xyzw'.indexOf(c)}]`)
   .replace(/uDrift\.z/g, 'billow').replace(/vec[23]\(/g, 'list(');

@@ -7,8 +7,8 @@
 // same tiling noise the sea and land already use, so a new map costs a few hundredths of a second, once.
 //
 // Each sky's `cloud` block in sky.js:
-//   kind    'towers' (dusk's own map), 'few' (only the hearts of dusk's biggest clouds), 'puffs' (small separate
-//           heaps), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it),
+//   kind    'towers' (dusk's own map), 'few' (only the hearts of dusk's biggest clouds), 'heaps' (noon's families,
+//           laid one by one: heaps()), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it),
 //           'storm' (a deck with towers standing up out of it: `towers` [from, to] is the share of the sky without one
 //           and the share short of a full one, `tall` how high they go)
 //   open    ('few') [x, z, radius]: no cloud at all within so many metres of there
@@ -18,13 +18,13 @@
 //   lift    metres the whole layer is raised above its usual 1,400 m
 //   dense   how solid the cloud is (1 as at dusk; 0.5 lets light through)
 //   fill    how far a covered column is filled in between its lumps (a deck is 0.4 or so; 0 leaves heaps)
-//   ragged  how deep (a share of 5,000 m) the underside of a filled layer hangs in lumps (0 or left out: flat); under 0: how much a heap is filled in at its foot (noon), so it sits on one flat base
+//   ragged  how deep (a share of 5,000 m) the underside of a filled layer hangs, in rolls (rolls()) and udders (0 or left out: flat)
 //   clear, whole   the share of the sky with no cloud at all, and the share that is less than fully covered
 //           (so clear 0.13 leaves rifts over an eighth of the sky; for 'few', from and to are levels of dusk's cover)
 //   cover   how solid the fullest cover is
 //   drift   metres a second the wind carries the whole map (left out: it stands still, and the noise blows through it)
 //   billow  1: round billows, cauliflower tops (0 or left out: dusk's torn, stringy lumps)
-//   congest ('puffs') how much taller than `thick` allows the heaps grow in the busiest places: a few towers among many small ones
+//   wakes   (mist) [[x, z, how broad], ...]: the islands that stand out of it and leave a lane and eddies in it, down the wind (wake())
 //   thick   [least, most] height of the cloud as a share of 5,000 m
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -233,12 +233,7 @@ export function* cloudSteps(spec, dusk, noise) {
       const eddy = spec.wakes ? wake(spec.wakes, (x + 0.5) * 65536 / N, (y + 0.5) * 65536 / N) : null, u = (eddy ? eddy[0] : x / N) + (spec.shift?.[0] ?? 0), v = (eddy ? eddy[1] : y / N) + (spec.shift?.[1] ?? 0);
       const groups = nz(0, u * 3 + 0.13, v * 3 + 0.71);            // lumps about 5 km apart
       const regions = nz(0, u + 0.37, v + 0.61);                   // broad busy and empty areas
-      let k;
-      if (spec.kind === 'puffs') {                                 // heaps 2 km apart, gathered in streets down the wind with clear lanes between (`streets`: how strictly)
-        k = nz(1, u * 4 + 0.55, v * 4 + 0.19) * 0.72 + groups * 0.28 + (regions - 0.5) * 0.3 + 0.24 * (nz(0, u * 14 + 0.3, v * 14 + 0.7) - 0.5) + 0.10 * (nz(1, u * 17 + 0.8, v * 17 + 0.2) - 0.5);      // (the last two: bays and capes a few hundred metres deep along their sides)
-        if (spec.streets) k += spec.streets * Math.cos(6.2832 * (5 * u - 12 * v + (nz(0, u * 2 + 0.3, v * 2 + 0.8) - 0.5) * 1.6));      // (5.0 km from one to the next, whole ones in the world so its seam does not show)
-      }
-      else k = groups * 0.45 + regions * 0.55 + (form ? eddy && eddy[2] < 1 ? torn(nz, u, v) : rim[(y & H - 1) * H + (x & H - 1)] : 0);                     // 'sheet', 'deck' and 'storm' (the last two: the shores of a deck's rifts are torn)
+      let k = groups * 0.45 + regions * 0.55 + (form ? eddy && eddy[2] < 1 ? torn(nz, u, v) : rim[(y & H - 1) * H + (x & H - 1)] : 0);                     // 'sheet', 'deck' and 'storm' (the last two: the shores of a deck's rifts are torn)
       if (eddy) k -= 0.30 * (1 - eddy[2]);
       c[y * N + x] = k;
       hist[Math.min(1023, Math.max(0, Math.floor(k * 1024)))]++;
@@ -250,7 +245,7 @@ export function* cloudSteps(spec, dusk, noise) {
       const i = y * N + x, k = (spec.cover ?? 0.9) * smooth(lo, hi, c[i]);
       if (spec.wakes) { const e = wake(spec.wakes, (x + 0.5) * 65536 / N, (y + 0.5) * 65536 / N); cov[i] = k; top[i] = t0 + (t1 - t0) * Math.min(1, e[2] < 1 ? swell(nz, e[0], e[1]) : tile[(y & H - 1) * H + (x & H - 1)]) * smooth(0, 0.6, k); continue; }
       cov[i] = spec.ragged > 0 ? k * (1 - 0.5 * tile[(y & H - 1) * H + (x & H - 1)]) : k;
-      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * (spec.congest ? 1 + spec.congest * smooth(0.55, 0.75, nz(0, x / N * 3 + 0.13, y / N * 3 + 0.71)) : 1) * (spec.kind === 'puffs' ? k * (0.35 + 1.1 * smooth(0.30, 0.70, nz(1, x / N * 7 + 0.4, y / N * 7 + 0.1))) : Math.sqrt(k)) * (form ? 1.12 - 0.42 * tile[(y & H - 1) * H + (x & H - 1)] : 1));      // (a heap is a dome: low at its rim)
+      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * Math.sqrt(k) * (form ? 1.12 - 0.42 * tile[(y & H - 1) * H + (x & H - 1)] : 1));      // (a heap is a dome: low at its rim)
     }
     if (spec.kind === 'storm') {
       // the towers: lumps about 8 km apart, ragged at the edge, their hearts solid to the top (and none within 2 km of
@@ -268,7 +263,7 @@ export function* cloudSteps(spec, dusk, noise) {
       for (let i = 0; i < N * N; i++) if (wide[i] > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * wide[i]); top[i] = Math.max(top[i], tall[i]); }
     }
   }
-  if (spec.kind === 'few' || spec.kind === 'puffs') yield* settle(cov, top, N, sampler(noise), spec.kind === 'few' ? { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 } : {});
+  if (spec.kind === 'few') yield* settle(cov, top, N, sampler(noise), { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 });
   let any = 0;
   for (let i = 0; i < N * N; i++) if (cov[i] > 0.003) any++;
   return { cov, top, N, data: yield* packing(cov, top, N, (spec.billow ?? 0) > 0.84 && (spec.fill ?? 0) < 0.31 ? 0.03 : 0.003), share: any / (N * N) };

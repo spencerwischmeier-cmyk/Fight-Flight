@@ -63,8 +63,6 @@ const float SOFT_K = 0.06;           // how much of the noise's swing is lost fo
 // how far a covered column is filled in at this height: not in a tower's upper part, and (w) not right at the bottom, so a
 // storm's deck hangs in lumps instead of ending in a ruled line
 float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOOK.w > 0.0 ? smoothstep(0.0, LOOK.w, h) : 1.0); }
-// (w under 0: how much a heap is filled in at its foot, so a fair-weather cloud sits on one flat base instead of on legs with a hollow between)
-float footAt(float hr) { return max(-LOOK.w, 0.0) * (1.0 - smoothstep(0.05, 0.45, hr)); }
 // (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
 #define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
 vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
@@ -84,7 +82,7 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   if (uDrift.z < 1.0) {      // (a sky all of heaps has nothing of the torn kind)
   covH = w.r * smoothstep(0.0, 0.06, hr) * smoothstep(1.0, 0.3, hr) * thin;
   float torn = (remap(n.r, n.g * 0.625 + n.b * 0.25 + n.a * 0.125 - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9;       // (this noise sits in a narrow band; stretch it to 0..1)
-  x = min(max(torn, 0.0) + (LOOK.w < 0.0 ? fill + footAt(hr) : fill) * w.r, 1.0) - 1.0 + covH;
+  x = min(max(torn, 0.0) + fill * w.r, 1.0) - 1.0 + covH;
   }
   float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.12, 0.40, 0.48), vec3(0.42, 0.33, 0.25), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)

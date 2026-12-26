@@ -363,7 +363,7 @@ export class World {
     const up = L.cloudRag > 0 ? Math.min(L.cloudRag * (1.9 * Math.max(0.95 - cov, 0) + 1.9 * Math.min(1, Math.max(0, 0.86 - 0.45 * n[1] - 0.30 * n[2] - 0.25 * n[3]))), 0.085) : 0, hh = hr - up / Math.max(top, 0.04);      // (hh: above the underside, which hangs in rolls and udders, as solid() in shaders.js has it)
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
-    const xt = Math.min(1, Math.max(0, torn) + cov * (fill + Math.max(-L.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))) - 1 + covH;
+    const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
     const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.12 + 0.30 * big) + n[2] * (0.40 - 0.07 * big) + n[3] * (0.48 - 0.23 * big) - 0.68) * 2.7));
     const foot = 0.76 + 0.44 * (1 - ss(0.25, 0.80, cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
     const xh = Math.min(cov * (1.5 - 0.38 * big), 1) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (1 - ss(0.5, 1, hr)) * (0.6 + 0.4 * thin) * 1.25 - bite * (1 - bump);

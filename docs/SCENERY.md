@@ -60,7 +60,7 @@ comes back to the last digit. The camera's exposure is not touched. Checks: `nod
 every sky, with pictures in `shots/`).
 
 A sky's clouds are a `cloud` block in `src/sky.js`: `kind` ('towers' is dusk's own map, 'few' keeps only the hearts
-of dusk's biggest clouds, 'puffs', 'sheet' and 'deck' are built from the tiling noise), `clear` and `whole` (the
+of dusk's biggest clouds, 'heaps' lays them one by one, 'sheet' and 'deck' are built from the tiling noise), `clear` and `whole` (the
 share of the sky with no cloud, and the share short of full cover), `thick`, `lift` (metres above 1,400), `dense`
 and `fill`. The layer is still drawn between 1,400 m and 6,400 m only, so a lifted cloud must fit under 6,400 m.
 `tools/scenerybasetest.node.mjs` checks every sky's cover and that `cloudAt` agrees with the map.
