@@ -60,7 +60,7 @@ export function seatSurface(m, U) {
         float sRim = (1.0 - smoothstep(0.0, max(0.0011, sPx * 1.3), min(sSide.x, sSide.y) * sPx)) * clamp(0.0016 / sPx, 0.4, 1.0) * step(vSeatK.x, 1.5);
         // rubbed through to the metal: where the broad cloud and the fine one both run high, on edges, and down the ridge of a casting where hands and helmets pass
         float sRidge = sMetal * smoothstep(0.80, 0.97, -dot(sN, normalize(vSeatAt)));
-        float sChip = sPaint * step(0.03, sTone) * clamp((sWide.r * 0.8 + sFine.b * 0.42 - 0.86 + 0.19 * uSeatWorn) * 14.0, 0.0, 1.0);      // (its first half is the primer's edge)
+        float sChip = sPaint * step(0.03, sTone) * clamp((sWide.r * 0.8 + sFine.b * 0.42 - 0.85 + 0.21 * uSeatWorn) * 14.0, 0.0, 1.0);      // (its first half is the primer's edge)
         float sBare = max(clamp(sChip * 2.0 - 1.0, 0.0, 1.0), max((sPaint + sMetal) * sRim * smoothstep(0.40, 0.62, sWide.g * 0.6 + sFine.r * 0.5), 0.8 * sRidge * smoothstep(0.62, 0.80, sWide.g * 0.35 + sFine.b * 0.5 + sLong.g * 0.35)));
         // and scuffed by boots and buckles, in long thin lines
         float sScuff = (sPaint * step(0.03, sTone) + 0.8 * sMetal + 0.5 * sPlastic) * smoothstep(0.075, 0.0, sLong.b) * smoothstep(0.46, 0.66, sWide.g) * (1.0 - sSoft);
