@@ -557,7 +557,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 steep = mix(vec3(0.36, 0.30, 0.085), vec3(0.50, 0.52, 0.27), g) * vec3(1.0 + 0.38 * wind, (0.62 + 0.76 * lane.g) * (1.0 + 0.2 * wind), 0.35 + 1.3 * wd.z) * uSea;
   // sheltered water: behind a breakwater or inside a reef the waves are small and none break, and over a floor of sand it is pale
   float calm = 0.0, floorK = 0.0;
-  if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = length(q) * uCalm.z; if (r < 1.1) { calm = uCalm.w * (1.0 - smoothstep(0.80, 1.08, r)); steep *= 1.0 - calm; floorK = min(uCalm.w * 1.82, 1.0) * (1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5))); } }
+  if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = length(q) * uCalm.z; if (r < 1.1) { calm = uCalm.w * (1.0 - smoothstep(0.55, 1.10, r + 0.7 * (lane.r - 0.5) + 0.12 * wind)); steep *= 1.0 - calm; floorK = min(uCalm.w * 1.82, 1.0) * (1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5))); } }
   steep.z += (0.075 - 0.03 * g) * uSea * clamp(lod.y * 0.4167 - 1.0833, 0.0, 1.0);          // (far off the biggest square carries the wind's waves too: it holds waves of 8 m and up)
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
   float var = (0.0020 - 0.0012 * calm + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
