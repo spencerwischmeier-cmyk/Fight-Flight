@@ -1307,7 +1307,7 @@ export class Combat {
     const w = clamp(e.size, 0.6, 1.8), T = this.trails;
     this._trailsOff(e);
     const own = this.ends.start(e, how);
-    if (e.fall > 0.2) { e.trail = T.open(6, 1.1 * w, 13 * w, 0.8, 0.14); e.trailLv = 3; }
+    if (e.fall > 0.2) { e.trail = T.open(6.5, 1.3 * w, 13 * w, 0.95, 0.09); e.trailLv = 3; }
     if (e.friend || (e.end !== 'ball' && e.end !== 'skip' && getsOut(e))) this.chutes.send(e, 0.35 + Math.random() * 0.5);          // (its crew may get out: chutes.js)
     if (e.end !== 'skip') this._throw(e, e.k.pieces - 1, false);          // the hit tears a piece off it straight away
     return own;
@@ -2776,7 +2776,7 @@ export class Combat {
       }
       else if (p.kind === 'soot') {          // (lit from inside while the fire beside it burns)
         const h = Math.max(0, 1 - p.age * 1.4); r = 5 * h * h; g = 1.7 * h * h; b = 0.3 * h * h;
-        sm = (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = 0.085 + 0.14 * Math.min(1, p.age / 9); rag = 2 + 0.48 * Math.min(1, p.age / 3.2);          // (rag, past 2: how old and soft it has gone)
+        sm = (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = 0.085 + 0.14 * Math.min(1, p.age / 9); rag = 2 + 0.48 * Math.min(1, p.age / 5);          // (rag, past 2: how old and soft it has gone)
       }
       else if (p.kind === 'finger') {
         const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = (p.down ? 0.96 : 0.86) * Math.min(1, p.age * 14) * Math.pow(1 - t, p.down ? 0.7 : 1.1); sh = p.down ? 0.085 : 0.10; rag = p.down ? 4.4 : 4.1;
