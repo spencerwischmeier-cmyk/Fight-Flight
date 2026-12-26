@@ -755,7 +755,7 @@ vec3 sky(vec3 rd) {
       m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
-    vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
+    vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb; if (uVeilLook.a > 0.9) lit *= 1.0 + 1.3 * (body - 0.5) + 0.7 * (patches - 0.5) + 0.35 * (strand - 0.5);      // (a sheet that covers all has thick and thin places too)
     c = mix(c, lit, min(m * uVeilLook.a, 1.0) * fade);
     if (uHigh.x > 0.0) {
       vec2 q2 = rd.xz * tc; float px = uPixelAngle * tc * 1.3;
@@ -772,7 +772,7 @@ vec3 sky(vec3 rd) {
   }
 
   // glow close around the sun
-  c += uSunE * (0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965));
+  c += uSunE * (uSunDisc > 0.5 ? 0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965) : 0.006 * hgPhase(mu, 0.93));      // (behind a storm's sheet no spot, only a paler place)
 
   // the sun itself
   float ang = length(cross(rd, uSunDir));
