@@ -193,7 +193,7 @@ export const GROUND_MAIN = /* glsl */`
         turf *= 1.0 + 0.62 * clamp(lodG + 4.0, 0.0, 3.2) * (grain - 0.5) * (0.6 + 0.8 * kin2);      // (and the same for the tufts of a hand's breadth: from the tower it was a carpet)
       } else turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
       // hollows where the damp stays: darker, longer, and after rain a skin of water between the stems. And small flowers in drifts, that the mower goes over
-      { float bowl = smoothstep(0.60, 0.70, kin2 * 0.7 + patchy * 0.3 + 0.10 * (grain - 0.5)); turf *= mix(vec3(1.0), vec3(0.62, 0.78, 0.66), 0.75 * bowl); wetHollow = bowl * smoothstep(0.50, 0.62, grain) * uWetGround; }
+      { float bowl = kin2 > 0.60 || patchy > 0.75 ? smoothstep(0.60, 0.70, kin2 * 0.7 + patchy * 0.3 + 0.10 * (grain - 0.5)) : 0.0; if (bowl > 0.0) { turf *= mix(vec3(1.0), vec3(0.62, 0.78, 0.66), 0.75 * bowl); wetHollow = bowl * smoothstep(0.50, 0.62, grain) * uWetGround; } }
       turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.60, 0.10))), 0.13) * 0.95;      // (grass is greyer than one remembers it)
       if (uFine > 0.5 && W < 0.06 && ax < 620.0) {
         vec2 fc = b / 0.21, fi = floor(fc); float fh = dice(fi), drift = smoothstep(0.50, 0.66, kin + 0.5 * (patchy - 0.5) + 0.25 * (grain - 0.5)); vec2 fo = fract(fc) - 0.5 - 0.55 * (vec2(fract(fh * 57.0), fract(fh * 91.0)) - 0.5); vec2 fw = w / 0.21; float gold = step(0.80, fract(fh * 23.0)), fr = mix(0.055, 0.085, gold);
@@ -206,11 +206,11 @@ export const GROUND_MAIN = /* glsl */`
         vec2 q7 = b.y > 0.0 ? vec2(abs(shelter) - 8.0, b.y - RUN.y - 5.0) : vec2(min(min(abs(b.x - LINKS.x), abs(b.x - LINKS.y)), abs(b.x - LINKS.z)) - 8.0, min(-b.y - RUN.y - 5.0, b.y - TAXI.x - TAXI.y));
         float w7 = w.x + w.y;
         if (min(q7.x, q7.y) > 0.0 && max(q7.x, q7.y) < 13.0) { float r7 = 13.0 - length(q7 - 13.0); rut7 = (band(r7, -0.75 + 0.3 * ragged, 0.20 + 0.10 * grain, w7) + band(r7, -2.45 + 0.3 * ragged, 0.20 + 0.10 * grain, w7)) * smoothstep(0.30, 0.55, dice(floor(vec2(b.x / 61.0, b.y / 40.0))) * 0.6 + 0.6 * patchy); }
-        for (int i = 0; i < 3; i++) {                        // (base-crew.js, STANDING: u, v and its turn)
+        if (b.y > 34.0 && b.y < 100.0 && b.x > 166.0 && b.x < 382.0) for (int i = 0; i < 3; i++) {      // (base-crew.js, STANDING: u, v and its turn)
           vec3 V = i == 0 ? vec3(312.0, 74.0, 2.3) : i == 1 ? vec3(356.0, 46.0, -1.9) : vec3(189.5, 76.0, 1.9); vec2 to7 = b - V.xy; if (dot(to7, to7) > 460.0) continue; float c7 = cos(V.z), s7 = sin(V.z), back7 = -dot(to7, vec2(c7, s7)), lat7 = dot(to7, vec2(-s7, c7)) + 0.0045 * back7 * back7 * (i == 1 ? -1.0 : 1.0);
           rut7 = max(rut7, band(abs(lat7), 0.82, 0.15 + 0.06 * grain, w7) * smoothstep(-2.6, -1.2, back7) * smoothstep(21.0, 12.0, back7) * 0.85);
         }
-        rut7 *= 0.45 + 0.75 * smoothstep(0.30, 0.55, blades); turf = mix(turf, vec3(0.118, 0.096, 0.066) * (0.45 + 0.4 * tile) * (1.0 - 0.35 * uWetGround), 0.85 * min(rut7, 1.0)); wetHollow = max(wetHollow, 0.8 * rut7 * uWetGround * smoothstep(0.45, 0.6, grain));
+        if (rut7 > 0.0) { rut7 *= 0.45 + 0.75 * smoothstep(0.30, 0.55, blades); turf = mix(turf, vec3(0.118, 0.096, 0.066) * (0.45 + 0.4 * tile) * (1.0 - 0.35 * uWetGround), 0.85 * min(rut7, 1.0)); wetHollow = max(wetHollow, 0.8 * rut7 * uWetGround * smoothstep(0.45, 0.6, grain)); }
       }
       // a track round the field, two ruts with grass between; the coast road, that crosses before its sea end; and a ditch along the mown strip
       vec2 rd2 = abs(b + vec2(0.0, 58.5)) - vec2(555.0, 118.5); float way1 = length(max(rd2, 0.0)) + min(max(rd2.x, rd2.y), 0.0) - 45.0 + 0.35 * ragged, road = band(b.x, -630.0, 3.1 + 0.5 * ragged, w.x), dirt = band(b.x, -630.0, 4.3 + 1.2 * ragged, w.x);
