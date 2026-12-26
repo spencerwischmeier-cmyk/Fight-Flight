@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { PAINT_NORMAL } from './foe-paint.js';
-import { wornMaterial, wear } from './foe-worn.js';
+import { wornMaterial, wear, FITTINGS } from './foe-worn.js';
 import { PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
 import { DECK as FLAT } from './carrier-shape.js';
 
@@ -111,7 +111,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);`)
+      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);\n${FITTINGS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
@@ -160,12 +160,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             }
             if (uSea > 0.5 && vFarWorld.y < 2.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.44, 0.45), min(0.8, 0.15 + 1.4 * smoothstep(0.40, 0.62, a.g)) * (1.0 - smoothstep(0.1, 0.35 + 1.5 * b.r * e.r + pm, vFarWorld.y - 0.8 * b.g)));          // (the wash against her, wherever the sea meets her: afloat, heeling, going under)
             if (wall > 0.5 && pm < 0.45 && vShip.y > (uSea > 0.5 ? 14.8 : 9.6) && (uSea > 0.5 || (vShip.z < 40.0 && abs(vShip.x) < 14.0))) {          // (what hangs on the walls of a warship: runs of pipe, ladders, louvres, lockers, each with its bit of shade: round 19)
-              float bay2 = floor(on.x / 4.6), h2 = fract(sin(bay2 * 41.3 + floor(on.y / 9.7) * 17.9 + vFace.z * 5.0) * 913.7), x2 = (fract(on.x / 4.6) - 0.5) * 4.6 + (h2 - 0.5) * 1.6, y2 = fract(on.y / 3.4) * 3.4, soft3 = 1.0 - smoothstep(0.2, 0.45, pm), dark3 = 0.0, light3 = 0.0;
-              if (h2 > 0.62) { float w2 = min(abs(x2), abs(x2 - 0.42)); light3 = 1.0 - smoothstep(0.07, 0.10 + pm, w2); dark3 = (1.0 - smoothstep(0.12, 0.26 + pm, abs(x2 - 0.62))) * 0.8; }
-              else if (h2 > 0.44) { float w2 = abs(abs(x2) - 0.27); light3 = max(1.0 - smoothstep(0.03, 0.05 + pm, w2), step(abs(x2), 0.27) * (1.0 - smoothstep(0.03, 0.05 + pm, abs(fract(on.y / 0.42) - 0.5) * 0.42))); dark3 = step(abs(x2), 0.3) * 0.22; }
-              else if (h2 > 0.24) { vec2 q2 = abs(vec2(x2, y2 - 1.9)) - vec2(0.62, 0.42); float in3 = 1.0 - smoothstep(-pm, pm, max(q2.x, q2.y)); dark3 = in3 * (0.55 + 0.3 * step(0.5, fract(y2 / 0.17)) * step(pm, 0.09)); light3 = (1.0 - smoothstep(0.05, 0.07 + pm, abs(max(q2.x, q2.y)))) * 0.6; }
-              else if (h2 > 0.10) { vec2 q2 = abs(vec2(x2, y2 - 1.0)) - vec2(0.40, 0.95); float d2 = max(q2.x, q2.y); dark3 = (1.0 - smoothstep(0.02, 0.05 + pm, abs(d2))) * 0.9 + (1.0 - smoothstep(-pm, pm, d2)) * 0.22; }
-              diffuseColor.rgb *= 1.0 + soft3 * (0.30 * light3 - 0.62 * dark3 * (1.0 - light3)); weather -= 0.1 * light3 * soft3;
+              vec2 fit = fittings(on, vFace.z * 5.0, 4.6, pm) * (1.0 - smoothstep(0.2, 0.45, pm)); diffuseColor.rgb *= 1.0 + 0.30 * fit.x - 0.62 * fit.y * (1.0 - fit.x); weather -= 0.1 * fit.x;
             }
             // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
             if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;

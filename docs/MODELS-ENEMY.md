@@ -657,3 +657,4 @@ Everything here is worked out in the shader from the game's own noise (`world.no
 - **Jammer, heli, lifter**: 4,872, 3,514 and 3,400 triangles close up; saddles, flap housings, bays, masts and hubs, aerials, pods (`lens`, `pod`, `blade`).
 - **Cruiser and submarine**: the foot of the side (`vShip.y < 7`) is faded red, weed, wet and salt, with no ruled line; windows on all three great ones are dark glass by day.
 - **Pictures**: `node tools/foedies.mjs shots/x.png 'hulk-Mortar:0.5:wing,hulk-Pike:0.8@dusk,submarine:0:bow'` (`SHAPES=sf26` before it for aces).
+- **Pipes, ladders, louvres and doors** on the walls of every warship: `FITTINGS` (`src/foe-worn.js`), drawn within 300 m or so only; the wash where the sea meets a hull goes by the height over the sea, so it follows one that heels or goes under.

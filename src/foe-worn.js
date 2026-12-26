@@ -28,6 +28,16 @@ float cloudOver(vec2 at, vec3 sun) { return 1.0; }
 // cast: what stands on it and keeps the sun off the rest, as upright drums [x, z, how wide (radius), how high its top is], five at most; ring: a wall of earth round it
 // [radius, height, from, to (angles)]. No shadow is drawn anywhere: each point looks toward the sun and asks whether one of these is in the way (`sunlit`).
 export const CASTS = 5;
+// What hangs on the walls of a warship (round 19): runs of pipe, ladders, louvres, doors, each `bay` metres its own, or nothing. x: what catches the light, y: what lies in shade.
+export const FITTINGS = /* glsl */`
+vec2 fittings(vec2 on, float salt, float bay, float px) {
+  float h = fract(sin(floor(on.x / bay) * 41.3 + floor(on.y / 9.7) * 17.9 + salt) * 913.7), x = (fract(on.x / bay) - 0.5) * bay + (h - 0.5) * 1.4, y = fract(on.y / 3.4) * 3.4; vec2 f = vec2(0.0);
+  if (h > 0.62) { f.x = 1.0 - smoothstep(0.07, 0.10 + px, min(abs(x), abs(x - 0.42))); f.y = (1.0 - smoothstep(0.12, 0.26 + px, abs(x - 0.62))) * 0.8; }
+  else if (h > 0.44) { f.x = max(1.0 - smoothstep(0.03, 0.05 + px, abs(abs(x) - 0.27)), step(abs(x), 0.27) * (1.0 - smoothstep(0.03, 0.05 + px, abs(fract(on.y / 0.42) - 0.5) * 0.42))); f.y = step(abs(x), 0.3) * 0.22; }
+  else if (h > 0.24) { vec2 q = abs(vec2(x, y - 1.9)) - vec2(0.62, 0.42); float d = max(q.x, q.y); f.y = (1.0 - smoothstep(-px, px, d)) * (0.55 + 0.3 * step(0.5, fract(y / 0.17)) * step(px, 0.09)); f.x = (1.0 - smoothstep(0.05, 0.07 + px, abs(d))) * 0.6; }
+  else if (h > 0.10) { vec2 q = abs(vec2(x, y - 1.0)) - vec2(0.40, 0.95); float d = max(q.x, q.y); f.y = (1.0 - smoothstep(0.02, 0.05 + px, abs(d))) * 0.9 + (1.0 - smoothstep(-px, px, d)) * 0.22; }
+  return f;
+}`;
 export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1.2, 0], cast = [], ring = [0, 0, 0, 0]) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile, under = !!far?.uFarMap;
   mat.onBeforeCompile = sh => {
@@ -54,6 +64,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vBody, vSide, vPaint; varying vec2 vNook; flat varying vec4 vHurt; uniform sampler2D uGrit; uniform vec2 uTame; uniform float uShip; uniform vec4 uCast[${CASTS}], uRing; varying vec3 vSunTo; varying float vSunAt; float sunlit = 1.0, swells = 0.0, sheen = 0.0, glass = 0.0;
+        ${FITTINGS}
         float seam(float d, float w, float px) { float h = max(w, px * 1.2); return w / h * (1.0 - smoothstep(h * 0.45, h * 0.95, abs(d))); }
         float mote(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
         float near0(float x, float every) { return (0.5 - abs(fract(x / every) - 0.5)) * every; }      // (metres to the nearest of lines so far apart)`)
@@ -112,6 +123,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           } else {      // painted steel: chipped, streaked with rain, dusty toward the ground
             vec4 run = texture2D(uGrit, vec2(on.x * 0.29, flat0 ? on.y * 0.1 : y * 0.028)); float olive = step(vPaint.r * 1.02, vPaint.g) * step(vPaint.b * 1.2, vPaint.g), patch0 = smoothstep(0.48, 0.52, texture2D(uGrit, vBody.xz * 0.045 + vec2(y * 0.05, 0.2)).r);
             col = mix(col, vec3(0.145, 0.125, 0.075), olive * patch0 * 0.8); col *= 0.74 + 0.50 * a.r; col *= 1.0 - 0.38 * smoothstep(0.5, 0.75, run.g); float chip = smoothstep(0.62, 0.71, b.r * 0.62 + run.r * 0.42) * smoothstep(0.03, 0.07, vPaint.g); col = mix(col, vec3(0.12, 0.06, 0.034), chip * 0.55);
+            if (uShip > 0.5 && !flat0 && px < 0.32 && vPaint.g > 0.03) { vec2 fit = fittings(vec2(on.x, y - 8.3), sign(vBody.x) + n.z * 5.0, 3.1, px) * (1.0 - smoothstep(0.14, 0.32, px)); col *= 1.0 + 0.30 * fit.x - 0.60 * fit.y * (1.0 - fit.x); }
             col *= 1.0 - 0.3 * max(seam(near0(on.x, 2.4), 0.03, px), seam(near0(on.y, 1.9), 0.03, px)) * fine; col = mix(col, vec3(0.40, 0.42, 0.44) * (0.75 + 0.4 * run.r), snowy * smoothstep(0.40, 0.52, a.g * 0.5 + b.r * 0.35 + 0.10 + 0.15 * n.y) * smoothstep(0.02, 0.05, vPaint.g)); sheen = -0.12 * run.r; swells = fine * 0.008 * cos(on.x * 2.6) * cos(on.y * 3.3);
           }
           col *= vNook.x;
