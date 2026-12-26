@@ -331,6 +331,8 @@ export function* cockpitSteps(id, model) {
     const r = rim(z), k = clamp((z + pz) / (front + pz), 0, 1), mid = Math.max(lerp(lipY, tip, Math.pow(k, 0.85)), r.y), u = Math.min(1, Math.abs(x) / r.x);
     return over(lerp(r.y, mid, Math.pow(1 - Math.pow(u, 8), 0.62)), x, z);
   };
+  // (where the windscreen's foot stands as high as the coaming, the QM-88's, its ends would stick out into the air: there they are drawn down to the sills instead)
+  const flatEnd = Math.max(0, 0.1 - (coam(0, -pz) - coam(rim(-pz).x, -pz))), fall = x => flatEnd > 0.02 ? 1.5 * flatEnd * Math.pow(smooth(0.68, 1.04, Math.abs(x) / rim(-pz).x), 1.4) : 0;
   const deck = (x, z) => { const r = rim(z), k = Math.abs(x) / r.x; return over(r.y + 0.03 * (1 - k * k), x, z); };
   const shade = y => 0.35 + 0.65 * smooth(floor, -0.35, y);          // darker toward the floor
   // a slanted panel's own frame: where it starts, which way is right and which is up on it
@@ -340,7 +342,7 @@ export function* cockpitSteps(id, model) {
   // ---- walls, the shelf behind each wall's top, the floor
   const N = 9, zs = Array.from({ length: N + 1 }, (_, i) => lerp(-pz, zb, i / N));
   for (let i = 0; i < N; i++) {
-    const za = zs[i], zc = zs[i + 1], ra = rim(za), rc = rim(zc), wa = xw(za), wc = xw(zc), la = ra.m * wa + LIFT, lc = rc.m * wc + LIFT;
+    const za = zs[i], zc = zs[i + 1], ra = rim(za), rc = rim(zc), wa = xw(za), wc = xw(zc), la = i || flatEnd < 0.02 ? ra.m * wa + LIFT : Math.min(ra.m, coam(wa, za) / wa) * wa - 0.02, lc = rc.m * wc + LIFT;
     for (const s of [1, -1]) {
       t.quad([s * wa, floor, za], [s * wc, floor, zc], [s * wc, lc - 0.03, zc], [s * wa, la - 0.03, za], deep, mul(wall, shade(la)));
       t.k = KIND.metal; t.quad([s * wa, la - 0.03, za], [s * wc, lc - 0.03, zc], [s * wc, lc, zc], [s * wa, la, za], C.worn, mul(C.worn, i % 2 ? 0.8 : 1.1));     // the rail along the wall's top, rubbed bare
@@ -354,7 +356,8 @@ export function* cockpitSteps(id, model) {
     t.quad([-wa, floor, za], [wa, floor, za], [wc, floor, zc], [-wc, floor, zc], mul(wall, 0.22));
     if (i > 3 && i % 2) for (const s of [1, -1]) {     // a rib up each wall, as a pressed skin has; a pale placard (no words) by it
       t.box(Math.min(s * wa, s * (wa - 0.014)), Math.max(s * wa, s * (wa - 0.014)), -0.6, la - 0.04, za - 0.007, za + 0.007, mul(wall, 1.25), mul(wall, 0.5));
-      const x = s * (wa - 0.003), y = la - 0.12; t.quad([x, y, za + 0.02], [x, y, za + 0.075], [x, y + 0.03, za + 0.075], [x, y + 0.03, za + 0.02], mul(C.white, 0.55));
+      const x = s * (wa - 0.003), y = la - 0.12; t.quad([x, y, za + 0.02], [x, y, za + 0.075], [x, y + 0.03, za + 0.075], [x, y + 0.03, za + 0.02], modern ? mul(C.white, 0.5) : mul(C.black, 1.6));
+      for (let k = 0; k < 4; k++) { const yk = y + 0.005 + k * 0.006, e = za + [0.052, 0.068, 0.061, 0.07][k], xk = x - s * 0.0006; t.quad([xk, yk, za + 0.026], [xk, yk, e], [xk, yk + 0.0022, e], [xk, yk + 0.0022, za + 0.026], modern ? C.black : mul(C.white, 0.8)); }
     }
   }
   { // the canopy's locking handle on the left wall, striped; a red pull under the right rail (on the early jet, the hood's winding wheel)
@@ -376,11 +379,12 @@ export function* cockpitSteps(id, model) {
     }
     for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
       const xa = s * lerp(w, r.x, i / 3), xc = s * lerp(w, r.x, (i + 1) / 3);
-      t.quad([xa, r.m * Math.abs(xa) + LIFT, z], [xc, r.m * Math.abs(xc) + LIFT, z], [xc, Math.max(topAt(xc), r.m * Math.abs(xc) + LIFT), z], [xa, topAt(xa), z], col, hi);
+      const foot = x => under && flatEnd > 0.02 ? Math.min(r.m * Math.abs(x) + LIFT, topAt(x) - 0.03) : r.m * Math.abs(x) + LIFT;
+      t.quad([xa, foot(xa), z], [xc, foot(xc), z], [xc, Math.max(topAt(xc), foot(xc)), z], [xa, topAt(xa), z], col, hi);
     }
   };
   across(-pz, x => coam(x, -pz), C.panel, true);
-  across(zb, x => deck(x, zb), mul(wall, 0.7));
+  across(zb, x => deck(x, zb), mul(wall, 0.7), false, 8);
   yield;
   // ---- the coaming ahead of the panel, and the deck behind the seat: smooth sheets, closer rows of points at their shoulders
   const sheet = (zA, zB, R, K, at, col, bend) => t.grid(Array.from({ length: R + 1 }, (_, r) => { const z = lerp(zA, zB, r / R), x = rim(z).x; return Array.from({ length: K + 1 }, (_, c) => { const v = c / K * 2 - 1, u = bend ? Math.sin(v * Math.PI / 2) : v; return [u * x, at(u * x, z), z]; }); }), (r) => typeof col === 'function' ? col(r / R) : col);
@@ -393,7 +397,7 @@ export function* cockpitSteps(id, model) {
     const roll = [[-0.6, 0.1], [0.15, 0.02], [0.72, -0.32], [1, -1], [0.72, -1.7], [0, -2], [-1, -1.9]];       // round the edge: [toward the pilot, up], in rolls
     rows.push(Array.from({ length: K + 1 }, (_, c) => { const x = Math.sin((c / K * 2 - 1) * Math.PI / 2) * X; return [x, coam(x, -pz), -pz]; }));
     const lump = (x, k) => (0.0015 * Math.sin(x * 21 + 1 + k) + 0.0011 * Math.sin(x * 47 + 2.6 * k)) * smooth(X, X * 0.8, Math.abs(x));      // (padding under cloth: never one ruled line)
-    for (const [f, u] of roll) rows.push(rows[0].map(p => [p[0], p[1] + u * ROLL + lump(p[0], 0), lipZ + sweep(p[0]) - ROLL + f * ROLL + 1.6 * lump(p[0], 1)]));
+    for (const [f, u] of roll) rows.push(rows[0].map(p => [p[0], p[1] + u * ROLL + lump(p[0], 0) - fall(p[0]), lipZ + sweep(p[0]) - ROLL + f * ROLL + 1.6 * lump(p[0], 1)]));
     t.k = KIND.coaming; for (const s of [1, -1]) for (let i = 0; i < 5; i++) {      // two seams where the pieces of its cover meet, from the edge to the windscreen's foot
       const x = q => s * (0.2 - 0.05 * q), z = q => lerp(-pz, lerp(-pz, front, 0.8), q), a = i / 5, b = (i + 1) / 5, p = (q, o) => [x(q) + o, coam(x(q) + o, z(q)) + 0.0011, z(q)];
       t.quad(p(a, -0.0016), p(a, 0.0016), p(b, 0.0016), p(b, -0.0016), C.black); t.quad(p(a, 0.0045), p(a, 0.0062), p(b, 0.0062), p(b, 0.0045), mul(C.cloth, 3)); }
@@ -403,7 +407,7 @@ export function* cockpitSteps(id, model) {
     t.k = KIND.cloth;
     const n = early ? 28 : 40, w = X * 0.78;
     for (let i = 0; i < n; i++) {  // (thread: two short lines to a stitch, on the part of the roll that faces the pilot)
-      const x = lerp(-w, w, (i + 0.5) / n), y = coam(x, -pz) + lump(x, 0), z = lipZ + sweep(x) - ROLL + 1.6 * lump(x, 1), h = w / n * 0.62, at = (f, u) => [y + u * ROLL, z + f * ROLL + 0.0012];
+      const x = lerp(-w, w, (i + 0.5) / n), y = coam(x, -pz) + lump(x, 0) - fall(x), z = lipZ + sweep(x) - ROLL + 1.6 * lump(x, 1), h = w / n * 0.62, at = (f, u) => [y + u * ROLL, z + f * ROLL + 0.0012];
       const [ya, za] = at(0.8, -0.46), [yc, zc] = at(0.72, -0.28), tilt = early ? 0.0015 : 0;
       t.quad([x - h, ya, za], [x + h, ya + tilt, za], [x + h, yc + tilt, zc], [x - h, yc, zc], C.thread);
     } }
@@ -424,9 +428,9 @@ export function* cockpitSteps(id, model) {
       const a = line[Math.max(0, i - 1)], b = line[Math.min(n, i + 1)], T = unit([b[0] - a[0], b[1] - a[1], 0]), inX = -T[1], inY = T[0], g = 1.55 - 0.55 * smooth(0.05, 0.75, (p[1] - low) / (top - low));      // (the points go round from the right foot to the left: in is to the left of the way we go)
       return P.map(([d, q]) => [p[0] + inX * d * deepIn * g, p[1] + inY * d * deepIn * g, z + q * w * g]);
     });
-    const tone = fancy ? [0.16, 0.3, 0.9, 1.3, 0.9, 0.3, 0.16] : [0.6, 1.2, 0.6], base = mul(wall, fancy ? 0.8 : 0.55);
+    const tone = fancy ? [0.16, 0.3, 0.9, 1.3, 0.9, 0.3, 0.16] : [0.6, 1.2, 0.6], base = fancy ? mul(mix(wall, [0.1, 0.102, 0.104], 0.45), 1.35) : mul(wall, 0.55);
     t.grid(rows, (r, c) => mul(base, tone[c]), { kind: fancy ? c => c < 1 || c > 4 ? KIND.rubber : KIND.metal : KIND.metal });
-    if (fancy) { t.k = KIND.metal; for (let i = 2; i < n - 1; i += 2) { const p = rows[i][3]; if (Math.abs(p[0]) < -p[2] * 0.2) continue; const q = rows[i][0], o = rows[i][6], m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2, (q[2] + o[2]) / 2]; t.stud(p, unit(sub(p, m)), 0.0036, mul(C.bolt, 0.8), 4); } t.k = 0; }
+    if (fancy) { t.k = KIND.metal; for (let i = 2; i < n - 1; i += 2) { const p = rows[i][3]; if (Math.abs(p[0]) < -p[2] * 0.2) continue; const q = rows[i][0], o = rows[i][6], m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2, (q[2] + o[2]) / 2]; t.stud(p, unit(sub(p, m)), 0.0042, C.bolt, 5); } t.k = 0; }
     return rows;
   };
   if (F?.attributes?.position) {
@@ -551,7 +555,7 @@ export function* cockpitSteps(id, model) {
       const x = lerp(-w, w, i / (n - 1)), hot = i === n - 2;
       if (modern) { t.k = KIND.screen; t.key(x, y, 0.0085, 0.0075, zf, zp + 0.008, hot ? mul(C.red, 0.7) : i % 4 === 1 ? mul(C.white, 0.42) : mul(C.sw, 0.26)); }
       else { t.k = KIND.metal; t.stud([x, y, zf], [0, 0, 1], 0.0075, mul(C.sw, 0.6), 5, 0.3); t.tube([[x, y, zf], [x, y + (i % 3 ? 0.008 : -0.008), zp + 0.018]], j => j ? 0.0044 : 0.0027, 4, C.sw, [0, 1, 0], 2); if (hot) { t.k = 0; t.box(x - 0.01, x + 0.01, y - 0.004, y + 0.016, zp + 0.016, zp + 0.022, C.red, mul(C.red, 0.5)); } }
-      t.k = 0; t.quad([x - 0.011, y + 0.0125, zf], [x + 0.011, y + 0.0125, zf], [x + 0.011, y + 0.017, zf], [x - 0.011, y + 0.017, zf], mul(C.white, hot ? 0.9 : 0.45));
+      t.k = 0; t.face([x - 0.011, y + 0.0125, zf], [x + 0.011, y + 0.0125, zf], [x + 0.011, y + 0.017, zf], [x - 0.011, y + 0.017, zf], mul(C.white, hot ? 0.9 : 0.45));
     }
     for (const q of [y - 0.02, -0.64]) t.quad([-xw(-pz), q, zf], [xw(-pz), q, zf], [xw(-pz), q + 0.0025, zf], [-xw(-pz), q + 0.0025, zf], C.black);
     for (const s of [1, -1]) { t.k = KIND.metal; for (const q of [seeY - 0.012, y - 0.008, y - 0.034, -0.625]) t.stud([s * (Math.min(xi(-pz), wide) - 0.008), q, zf], [0, 0, 1], 0.0036, C.bolt); t.k = 0; }
@@ -580,7 +584,7 @@ export function* cockpitSteps(id, model) {
   const top = (s, u) => [s * lerp(wF, wR, u), lerp(yF, yR, u), lerp(zF, zR, u)];
   for (const s of [1, -1]) {
     const a = top(s, 0), b = top(s, 1), H = 0.24, dn = unit([-s * 0.14, -1, 0.3]), al = [a[0] + dn[0] * H, a[1] + dn[1] * H, a[2] + dn[2] * H], bl = [b[0] + dn[0] * H, b[1] + dn[1] * H, b[2] + dn[2] * H], face = mul(C.panel, 1.15), n = 6;
-    const cap = (p, k) => { const r = rim(p[2]); return [s * Math.min(sill(p[2]).w - 0.012, r.x), Math.max(r.y - 0.004, p[1] - 0.09), p[2]]; };      // its top falls outward to the rim
+    const cap = (p, k) => { const r = rim(p[2]); return [s * Math.min(sill(p[2]).w - 0.012, r.x), Math.min(Math.max(r.y - 0.004, p[1] - 0.09), flatEnd > 0.02 ? p[1] : 9), p[2]]; };      // its top falls outward to the rim
     for (let i = 0; i < n; i++) {
       const p = lerp3(a, b, i / n), q = lerp3(a, b, (i + 1) / n), pl = lerp3(al, bl, i / n), ql = lerp3(al, bl, (i + 1) / n), dim = 0.45 + 0.55 * smooth(0, 0.5, i / n), di2 = 0.45 + 0.55 * smooth(0, 0.5, (i + 1) / n);
       t.tri(pl, ql, q, mul(face, dim * 0.6), mul(face, di2 * 0.6), mul(face, di2)); t.tri(pl, q, p, mul(face, dim * 0.6), mul(face, di2), mul(face, dim));
@@ -596,7 +600,7 @@ export function* cockpitSteps(id, model) {
       else if (r === 2) { t.k = KIND.rubber; t.knob(X(u), y, 0.0125, 0, 0.018, mul(C.sw, 0.3)); }
       else if (modern) { t.k = KIND.screen; t.key(X(u), y, 0.011, 0.009, 0, 0.007, i === 2 ? mul(C.white, 0.42) : mul(C.sw, 0.28)); }
       else { t.k = KIND.metal; t.stud([X(u), y, 0], [0, 0, 1], 0.009, mul(C.sw, 0.6), 5, 0.3); t.tube([[X(u), y, 0], [X(u), y + (i % 2 ? 0.01 : -0.01), 0.024]], j => j ? 0.0052 : 0.0031, 4, i === 3 ? C.yellow : C.sw, [0, 1, 0], 2); }
-      t.k = 0; if (r) t.quad([X(u) - 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.021, 0.001], [X(u) - 0.013, y + 0.021, 0.001], mul(C.white, 0.5));
+      t.k = 0; if (r) t.face([X(u) - 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.0165, 0.001], [X(u) + 0.013, y + 0.021, 0.001], [X(u) - 0.013, y + 0.021, 0.001], mul(C.white, 0.5));
     }
     if (s < 0) { // the undercarriage handle: a lever with a wheel on its end
       t.k = KIND.metal; t.box(X(0.52) - 0.016, X(0.52) + 0.016, -0.165, -0.07, 0, 0.003, C.black); t.tube([[X(0.52), -0.15, 0.004], [X(0.52), -0.1, 0.036]], 0.0045, 6, C.worn);
@@ -622,7 +626,7 @@ export function* cockpitSteps(id, model) {
   // the pilot's own legs (seen looking down, and at the foot of an upright phone): thighs on the seat, boots on the pedals, a board with a card strapped to the right one
   for (const s of [1, -1]) {
     const w = clamp(cw - 0.2, 0.118, 0.17), P = [[0.09, -0.70, 0.14], [w * 0.9, -0.672, -0.04], [w * 0.98, -0.628, -0.22], [w, -0.598, -0.36], [w, -0.602, -0.43], [w, -0.66, -0.475], [w * 1.02, -0.77, -0.515], [w * 1.04, -0.865, -0.55]], R = [0.082, 0.079, 0.07, 0.0625, 0.06, 0.054, 0.052, 0.046];
-    t.k = KIND.cloth; t.tube(P.map(p => [s * p[0], p[1], p[2]]), i => R[i], 8, (q, j) => mul(SLEEVE, (q % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * Math.sin(j * 2.1 + q))), [0, 0.2, -1]);
+    t.k = KIND.cloth; t.tube(P.map(p => [s * p[0], p[1], p[2]]), i => R[i], 7, (q, j) => mul(SLEEVE, (q % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * Math.sin(j * 2.1 + q))), [0, 0.2, -1]);
     t.k = KIND.rubber; t.tube([[s * w * 1.03, -0.80, -0.53], [s * w * 1.04, -0.875, -0.555], [s * w * 1.06, -0.90, -0.64], [s * w * 1.1, -0.905, -0.71]], i => [0.055, 0.052, 0.043, 0.026][i], 7, C.black, [0, 0.4, -1], 2);
     if (s > 0) { t.at = frameAt([w * 0.97, -0.558, -0.235], [1, 0, 0], [0, 0.2, -1]); t.k = KIND.screen; t.box(-0.052, 0.052, -0.075, 0.075, -0.012, 0.004, mul(C.bezel, 0.8), mul(C.bezel, 0.4)); t.k = KIND.paint; t.quad([-0.044, -0.066, 0.0046], [0.044, -0.066, 0.0046], [0.044, 0.056, 0.0046], [-0.044, 0.056, 0.0046], mul(C.white, 0.9)); for (let i = 0; i < 6; i++) t.quad([-0.036, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.041 - i * 0.016, 0.005], [-0.036, 0.041 - i * 0.016, 0.005], mul(C.white, 0.3)); t.at = null; }
     t.k = 0;
@@ -646,7 +650,7 @@ export function* cockpitSteps(id, model) {
   } else { // a tall narrow seat: a head box between two posts that would break the canopy
     slope(0.19, 0.18, -0.78, -0.32, 0.2, 0.28, mul(seatCol, 1.3)); slope(0.18, 0.085, -0.32, -0.13, 0.21, 0.29, mul(seatCol, 1.3)); slope(0.056, 0.044, -0.13, 0.075, 0.265, 0.34, mul(seatCol, 1.8));
     t.box(-0.03, 0.03, -0.09, 0.03, 0.262, 0.27, mul(seatCol, 2.6), mul(seatCol, 1.7));                              // the pad on its face
-    for (const s of [1, -1]) t.box(s * 0.078 - 0.005, s * 0.078 + 0.005, -0.14, 0.1, 0.3, 0.315, C.worn, mul(C.worn, 0.5));
+    for (const s of [1, -1]) { t.k = KIND.metal; t.tube([[s * 0.078, -0.14, 0.31], [s * 0.078, 0.04, 0.31], [s * 0.074, 0.1, 0.318]], 0.0075, 6, mul(C.worn, 0.45), [0, 0, 1], 2); t.k = 0; }
   }
 
   yield;
@@ -663,6 +667,17 @@ export function* cockpitSteps(id, model) {
       for (let i = 0; i < a.length - 1; i++) { const [p, q] = [a[i], a[i + 1]]; if ((p[1] - e) * (q[1] - e) <= 0 && p[1] !== q[1]) edge = Math.max(edge ?? 0, lerp(p[0], q[0], (e - p[1]) / (q[1] - p[1])) * -z); } }
     // (moved along to stand a finger from the bow, on whichever side of it there is room)
     if (edge !== null && edge > x1 + 0.02) { const m = Math.min(edge - 0.02 - x1, 0.03); x0 += m; x1 += m; } else if (edge !== null && edge < x0 - 0.02) { const m = Math.min(x0 - edge - 0.02, x0 + z * Math.tan(25.6 * DEG)); if (m > 0) { x0 -= m; x1 -= m; } }
+    // What the right-hand mirror finds behind (the left one is the same turned over): in each of its columns, how high the aircraft stands in it, -1 at its foot
+    // to 1 at its top. The same slightly domed glass as `sMirror` in src/cockpit-look.js: keep the two alike, or its horizon and its tail do not belong together.
+    const tail = (mx, my, mz) => {
+      const n = 20, top = new Float32Array(n + 1).fill(-1), P = model.parts.skin.attributes.position, I = model.parts.skin.index, count = I ? I.count : P.count, u = [0, 0, 0], v = [0, 0, 0];
+      for (let i = 0; i < count; i += 3) {
+        let near = false; for (let j = 0; j < 3; j++) { const a = I ? I.getX(i + j) : i + j, d = P.getZ(a) - E.z - mz; if (d < 2.4) { near = true; break; } u[j] = (((P.getX(a) - E.x - mx) / d - 0.16) / 0.7 + 0.5) * n; v[j] = ((P.getY(a) - E.y - my) / d + 0.03) / 0.17; }
+        if (near || Math.max(u[0], u[1], u[2]) < 0 || Math.min(u[0], u[1], u[2]) > n) continue;
+        for (let j = 0; j < 3; j++) { const k = (j + 1) % 3, [a, b] = u[j] < u[k] ? [j, k] : [k, j]; for (let c = Math.max(0, Math.round(u[a])); c <= Math.min(n, Math.round(u[b])); c++) top[c] = Math.max(top[c], u[b] - u[a] < 0.5 ? Math.max(v[a], v[b]) : lerp(v[a], v[b], clamp((c - u[a]) / (u[b] - u[a]), 0, 1))); }
+      }
+      return top;
+    };
     if (z < -0.24) for (const s of [1, -1]) {
       const cx = (x0 + x1) / 2, hw = (x1 - x0) / 2, out = Array.from({ length: 12 }, (_, i) => { const a = (i + 0.5) / 12 * Math.PI * 2, k = 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 5) + Math.pow(Math.abs(Math.sin(a)), 5), 0.2); return [Math.cos(a) * k, Math.sin(a) * k]; });
       const loop = (g, dz) => out.map(([u, v]) => [s * cx + u * (hw + g), y + v * (high + g), z + dz]);
@@ -670,7 +685,11 @@ export function* cockpitSteps(id, model) {
       const Y = v => y - high + 2 * high * v, W = v => (v < 0.02 || v > 0.98 ? 0.86 : v < 0.2 || v > 0.8 ? 0.985 : 1) * (hw - 0.0005), strip = (v0, v1, lo, hi) => { const at = t.uv.length; t.quad([s * cx - W(v0), Y(v0), z + 0.0045], [s * cx + W(v0), Y(v0), z + 0.0045], [s * cx + W(v1), Y(v1), z + 0.0045], [s * cx - W(v1), Y(v1), z + 0.0045], lo, hi); [[v0, -1], [v0, 1], [v1, 1], [v0, -1], [v1, 1], [v1, -1]].forEach(([v, u], i) => { t.uv[at + i * 2] = 2.5 + 0.5 * u; t.uv[at + i * 2 + 1] = 2 * v - 1; }); };      // (`uv` over 2 says: a mirror, and where on it. What it shows is worked out in src/cockpit-look.js; the colours here are for anything that draws it without)
       t.k = KIND.glass; const sea = [0.03, 0.05, 0.065], near = [0.09, 0.13, 0.16], pale = [0.36, 0.38, 0.38], sky = [0.27, 0.34, 0.42], up = [0.1, 0.17, 0.27];
       strip(0, 0.14, sea, mix(sea, near, 0.35)); strip(0.14, 0.42, mix(sea, near, 0.35), near); strip(0.42, 0.5, pale, pale); strip(0.5, 0.86, sky, mix(sky, up, 0.75)); strip(0.86, 1, mix(sky, up, 0.75), up);
-      const f = s * (x0 + (x1 - x0) * 0.2), w = hw * 0.09; t.quad([f - w * 1.7, Y(0.08), z + 0.0056], [f + w * 1.7, Y(0.08), z + 0.0056], [f + w * 0.4, Y(0.74), z + 0.0056], [f - w * 0.8, Y(0.74), z + 0.0056], [0.05, 0.055, 0.06], [0.12, 0.13, 0.14]);      // (a fin, close to the inner edge: each mirror looks back past the tail)
+      // this aircraft's own back, wings and fins behind the seat, as that mirror finds them (`outline`): every one shows its own tail
+      t.k = KIND.paint; const O = tail(cx, y, z), n = O.length - 1, sky0 = [0, 0.75, 0.66], px = i => s * (cx + (i / n - 0.5) * 2 * hw * 0.96), py = v => Y(clamp((v + 1) / 2, 0.03, 0.96)), za = z + 0.0056;
+      for (let i = 0; i < n; i++) { const a = O[i], b = O[i + 1]; if (Math.max(a, b) < -0.94) continue;
+        const A = [px(i), py(-1), za], B = [px(i + 1), py(-1), za], Q = [px(i + 1), py(b), za], P = [px(i), py(a), za], lo = [0.05, 0.053, 0.058], hi = v => mul([0.15, 0.155, 0.165], 0.8 + 0.5 * clamp(v + 0.5, 0, 1));
+        if (s > 0) { t.tri(A, B, Q, lo, lo, hi(b), sky0); t.tri(A, Q, P, lo, hi(b), hi(a), sky0); } else { t.tri(B, A, P, lo, lo, hi(a), sky0); t.tri(B, P, Q, lo, hi(a), hi(b), sky0); } }
       // the arm: from whichever edge is nearer the bow, across to the bow at that height as the pilot sees it, with a ball at the mirror's end
       if (edge !== null) {
         t.k = KIND.metal; const inner = Math.abs(edge - x0) < Math.abs(edge - x1), from = inner ? x0 : x1, b = front1.z / z;
@@ -750,7 +769,18 @@ export function* cockpitSteps(id, model) {
   const tl = onQuarter(-1, 0.52, 0.016, 0.052), throttle = lever('throttle', [tl[0], tl[1] - 0.14, tl[2] + 0.02], tl, [0.32, 0.85, -0.32], -1, [-0.26, -0.6, -0.17]);
   let stick;
   if (S.stick === 'side') { const p = onQuarter(1, 0.52, 0.012, 0.06); stick = lever('stick', [p[0], p[1] - 0.12, p[2] + 0.01], p, [-0.18, 0.95, -0.22], 1, [0.26, -0.6, -0.17]); }
-  else stick = lever('stick', [0, floor + 0.02, -0.5], [0, S.stick === 'heavy' ? -0.37 : -0.385, -0.53], [-0.08, 0.95, -0.2], 1, [0.21, -0.63, -0.15]);
+  else { // (held lower and nearer where there is an instrument low in the middle, or the hand hides it)
+    const low = S.dials.some(([, x, d]) => Math.abs(x) < 0.1 && d > 0.13 && (seeY - d) / -pz < 0.66);
+    stick = lever('stick', [0, floor + 0.02, -0.5], [0, low ? -0.428 : S.stick === 'heavy' ? -0.37 : -0.385, low ? -0.475 : -0.53], [-0.08, 0.95, -0.2], 1, [0.21, -0.63, -0.15]);
+  }
 
-  return { id, tub: t.build(), screens, dials, glass, stick, throttle, warn };
+  // the upper arms, from the shoulders down to the elbows where the sleeves end (seen looking down to the side)
+  t.k = KIND.cloth; for (const [s, e] of [[-1, [0.26, -0.6, -0.17]], [1, S.stick === 'side' ? [0.26, -0.6, -0.17] : [0.21, -0.63, -0.15]]]) {
+    const P = [[0.16, -0.2, 0.27], [0.222, -0.34, 0.12], [lerp(0.235, e[0], 0.5), -0.48, -0.01], [e[0] + 0.002, e[1] + 0.02, e[2] + 0.03], [e[0] - 0.003, e[1] - 0.026, e[2] - 0.028]];
+    t.tube(P.map(p => [s * p[0], p[1], p[2]]), i => [0.05, 0.058, 0.054, 0.058, 0.03][i], 7, (r, j) => mul(SLEEVE, (r % 2 ? 1.12 : 0.72) * (0.9 + 0.2 * Math.sin(j * 1.9 + r))), [0, 0.3, -1], 2);
+  }
+  t.k = 0;
+
+  // (`worn`: how old its inside looks, for src/cockpit-look.js: chipped down to the primer in the old ones, clean in the new)
+  return { id, tub: t.build(), screens, dials, glass, stick, throttle, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
 }
