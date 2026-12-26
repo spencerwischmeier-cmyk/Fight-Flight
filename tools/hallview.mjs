@@ -86,6 +86,7 @@ for i in range(N):
   c=np.nan_to_num(np.clip(a[i],0,60)); g=np.clip(c-1.0,0,8)
   im=[Image.fromarray((g[...,k]*31).astype(np.uint8)).resize((W//4,H//4),Image.BILINEAR).filter(ImageFilter.GaussianBlur(5)).resize((W,H),Image.BILINEAR) for k in range(3)]
   c=c+0.10/31*np.stack([np.asarray(q,np.float32) for q in im],-1)
-  t=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); o.paste(Image.fromarray((np.clip(t,0,1)**(1/2.2)*255).astype(np.uint8)),((i%C)*W,(i//C)*H)); print(i,'middle light',np.round(np.median(a[i].reshape(-1,3),0),3))
+  t=1-np.exp(-0.86*np.maximum(c,0)**1.5);      # (fitted to the game's own last pass and its grade for the showroom)
+  t=t; o.paste(Image.fromarray((np.clip(t,0,1)**(1/2.2)*255).astype(np.uint8)),((i%C)*W,(i//C)*H)); print(i,'middle light',np.round(np.median(a[i].reshape(-1,3),0),3))
 o.save('${out}',quality=88)
 `], { stdio: ['ignore', 'inherit', 'inherit'] });

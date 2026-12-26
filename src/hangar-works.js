@@ -230,16 +230,16 @@ export function makeWorks(game) {
   function dim(j, cam) {
     const want = j.paintId === 'in-the-dark', up = room?.up; if (up) room.light(want);
     if (!want) {                                 // (the big light over it comes on with the hall's own lamps)
-      if (j.sun) j.sun.intensity = up ? 0.05 + 0.95 * Math.min(1, room.inner) : 1; if (up && j.burn && !lit) j.burn.intensity *= 0.1 + 0.9 * Math.min(1, room.outer);
+      if (j.sun) j.sun.intensity = up ? 0.05 + 0.95 * Math.min(1, room.inner) : 1; if (up && j.burn && !lit) j.burn.intensity *= 0.45 * Math.min(1, room.outer);
       if (shy) { shy = false; if (j.burn) j.burn.color.setRGB(...COOL); if (!lit) blaze(0, 0, 0, 8); } return;
     }
     shy = true;
-    if (j.sun) j.sun.intensity = up ? 0.05 : 0.09;
+    if (j.sun) j.sun.intensity = up ? 0.2 : 0.09;
     if (!j.burn || lit || !cam?.position) return;
     v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
     const at = Math.atan2(v.x, v.z) + 1.6;      // (from where it is looked at, a good way round: the light rakes along the side that shows)
-    if (up) room.fire(SHY[0] * 0.9, SHY[1] * 0.9, SHY[2] * 0.9, Math.sin(at) * 17, 3.2, Math.cos(at) * 17);
-    j.burn.color.setRGB(...SHY); j.burn.intensity = 8000;
+    if (up) room.fire(SHY[0] * 4, SHY[1] * 4, SHY[2] * 4, Math.sin(at + 1) * 16, 3.4, Math.cos(at + 1) * 16);      // (in the hall it stands behind the aircraft, a little aside: it is seen against the floor that lamp lights)
+    j.burn.color.setRGB(...SHY); j.burn.intensity = up ? 17000 : 8000;
     j.burn.position.set(Math.sin(at) * 21, 6, Math.cos(at) * 21).applyQuaternion(j.group.quaternion).add(j.group.position);
   }
   // `cam`: where it is looked at from
