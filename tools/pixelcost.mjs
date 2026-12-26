@@ -4,6 +4,7 @@
 // The columns: `share` how much of the picture it colours (1.00: all of it; more where it lies over itself), `looks` and `sums` for each point it colours, `worst` the sums of its dearest
 // points, `of the picture` its looks and sums spread over the whole picture: that column is what a frame pays, and it is what must not grow.
 // `most` is the shader with every branch taken. The clouds are counted per point of THEIR picture, a ninth or a sixteenth of the points: divide.
+//   node tools/pixelcost.mjs [root=...] dear=FINAL_FRAG [from=src/shaders.js]     the dearest statements of one shader, each once (a function is listed once, however often it is called)
 //   node tools/pixelcost.mjs file=<shader.frag> ...     only `most`, for any finished fragment shader (tools/jetglsltest.node.mjs leaves the aircraft's in shots/jetglsl)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,6 +32,13 @@ const arg = {}; const files = [];
 for (const a of process.argv.slice(2)) { const m = /^(\w+)=(.*)$/.exec(a); if (m?.[1] === 'file') files.push(m[2]); else if (m) arg[m[1]] = m[2]; else files.push(a); }
 if (files.length) {
   for (const f of files) try { const r = counted(preprocess(fs.readFileSync(f, 'utf8')).text, { cost: () => '' }); console.log(`${path.basename(f).padEnd(34)} most: ${String(Math.round(r.most[0])).padStart(6)} sums, ${r.most[1]} looks${r.most[2] ? `, ${r.most[2]} in 3D or round the sky` : ''}${r.unknown.length ? '   (not known: ' + r.unknown.join(' ') + ')' : ''}`); } catch (e) { console.log(f, e.message); }
+  process.exit(0);
+}
+
+if (arg.dear) {
+  const m = await import(path.resolve(arg.root ?? path.resolve(here, '..'), arg.from ?? 'src/shaders.js')), r = counted(preprocess(m[arg.dear]).text, { cost: () => '' });
+  console.log(`${arg.dear}, every branch taken: ${Math.round(r.most[0])} sums, ${r.most[1] + r.most[2]} looks`);
+  for (const l of r.list.sort((a, b) => b.sums + b.looks * 30 - a.sums - a.looks * 30).slice(0, +(arg.n ?? 24))) console.log(`${String(l.sums).padStart(5)} sums ${String(l.looks).padStart(3)} looks  ${l.in}: ${l.text.slice(0, 190)}`);
   process.exit(0);
 }
 

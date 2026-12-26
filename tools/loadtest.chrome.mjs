@@ -40,6 +40,7 @@ page.on('error', e => { lost ||= 'the page crashed: ' + String(e).slice(0, 120);
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
 page.on('console', m => { if (m.type() === 'error' && !/GPU stall|fallback to software|404|SSL|service ?worker/i.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
+if (process.env.JET) await page.evaluateOnNewDocument(id => { try { localStorage.setItem('sft-pilot', JSON.stringify({ credits: 0, owned: { jets: ['sf26', id], paints: ['grey'] }, selected: { jet: id, paint: 'grey' } })); } catch (e) { /* none */ } }, process.env.JET);      // (JET=dl9: a pilot who flies another aircraft than the first)
 await page.evaluateOnNewDocument(() => {
   window.__marks = []; const at = s => window.__marks.push([Math.round(performance.now()), s]);
   new MutationObserver(() => { const s = document.getElementById('status'); if (s) { const x = (s.dataset.at ?? '') + (s.firstChild?.textContent ?? '') ; if (x !== window.__was) { window.__was = x; at(x.slice(0, 40)); } } if (document.body?.classList.contains('ready') && !window.__ready) { window.__ready = performance.now(); at('title'); } }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
@@ -80,6 +81,7 @@ await page.waitForFunction(() => window.__game?.started, { timeout: 60000 });
 const began = Math.round(performance.now() - t0); await new Promise(r => setTimeout(r, 12000));
 const after = log.slice(n0), kind = p => after.filter(r => r.url.includes(p));
 console.log(`  flight began ${began} ms after the tap; in the 12 s after it: ${sum(after)} (effects ${sum(kind('/sfx/'))}; voices ${sum(kind('/voice/'))}; music ${sum(kind('/music/'))}; scripts ${sum(kind('.js'))}); between title and tap ${sum(log.slice(title.length, n0))}`);
+console.log(`  aircraft's own shapes: before the title ${title.filter(r => /src\/aircraft\/[a-z]+\d+\.js/.test(r.url)).map(r => r.url.split('/').pop()).join(' ') || 'none'}; after the tap ${after.filter(r => /src\/aircraft\//.test(r.url)).map(r => r.url.split('/').pop()).join(' ') || 'none'}; flown: ${await page.evaluate(() => window.__game?.jet?.airframeId)}`);
 fs.writeFileSync(path.join(here, `shots/load-${name}.json`), JSON.stringify({ seen, title, after, by, files }));
 if (seen.ready > 60000) errors++;
 console.log(`errors: ${errors}`);
