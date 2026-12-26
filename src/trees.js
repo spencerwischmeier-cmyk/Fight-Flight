@@ -91,7 +91,7 @@ void main() {
   vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own2) : kind < 2.5 ? mix(vec3(0.052, 0.070, 0.024), vec3(0.100, 0.100, 0.034), own2 * own2)
     : kind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own2);
   vSunE = uSunLow * uSunK * shade * 0.3183;
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush ? 1.9 : 1.0);
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush ? 1.9 : 1.0) * (1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0), haze = exp(-uHazeB * dist * thick);

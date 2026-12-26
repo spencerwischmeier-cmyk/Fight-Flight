@@ -542,6 +542,12 @@ ${TOWN_WEAR}#endif
   float open = mix(0.5, 1.0, vShade.y);
 #ifndef STRUCT
   open *= mix(1.0, 0.36 + 0.64 * worn.a, uWornK); sun *= woodShade;
+  // (the eye gets used to the dark: with a low sun the shaded land is given back some of what the sky sheds on it, as round the airfield, around.js)
+  float eased = 1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y));
+#ifdef BASE
+  eased = mix(1.0, eased, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - uAround));
+#endif
+  open *= eased;
 #endif
 #ifdef BASE
   sun *= yard.x * (1.0 + unevenness * 1.4); open *= yard.y * (1.0 + unevenness * 0.35);
