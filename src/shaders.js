@@ -489,7 +489,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float e = log2(max(mid * 1.05, 0.03)), e0 = floor(e);
   vec2 c0 = floor(P * exp2(-e0));
   if (glit > 0.004) {
-    float many = mix(1.0, 6.0, smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g));
+    float many = mix(1.0, 4.6, smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g));
     vec2 c1 = floor(P * exp2(-e0 - 1.0));
     float f0 = abs(2.0 * fract(dice(c0) + uTime * 0.55) - 1.0), f1 = abs(2.0 * fract(dice(c1) + uTime * 0.55) - 1.0);
     glit = min(glit * many * mix(pow(f0, many - 1.0), pow(f1, many - 1.0), e - e0), 90.0);
