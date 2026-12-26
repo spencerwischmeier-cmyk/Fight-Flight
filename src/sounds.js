@@ -132,6 +132,12 @@ export const SFX = {
   hookScrape: { gain: 0.6, files: ["hookscrape-1"] },
   propfanStart: { gain: 0.6, files: ["propfanstart-1"] },
   catSteam: { gain: 0.7, files: ["catsteam-1", "catsteam-2"] },
+  heliFar: { gain: 0.5, files: ["helifar-1"], loop: true },
+  harbourLoop: { gain: 0.45, files: ["harbourloop-1"], loop: true },
+  lampStrike: { gain: 0.6, files: ["lampstrike-1"] },
+  wingFold: { gain: 0.6, files: ["wingfold-1"] },
+  buoyBell: { gain: 0.5, files: ["buoybell-1"] },
+  squallHit: { gain: 0.6, files: ["squallhit-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
