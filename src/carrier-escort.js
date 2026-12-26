@@ -64,9 +64,11 @@ const edge = (z, y = null) => { const t = topAt(z), h = y ?? (z > STEP ? AFT : t
 function onSide(Y, s, z0, z1, y0, y1, col, kind = STEEL, off = 0.04) { const q = (z, y) => [s * (beam(z, y / topAt(z)) + off), y, z], a = q(z0, y0), b = q(z1, y0), c = q(z1, y1), d = q(z0, y1); return s > 0 ? Y.sheet(d, c, b, a, col, kind) : Y.sheet(a, b, c, d, col, kind); }
 // numbers of straight strokes: which of seven each has (top, upper left, upper right, middle, lower left, lower right, foot)
 const STROKES = { 4: '0111010', 7: '1010010' };
-function number(Y, s, text, z, y, h) {
-  const w = h * 0.56, t = h * 0.17, n = text.length; for (let i = 0; i < n; i++) { const at = z + (s > 0 ? i : n - 1 - i) * (w + t * 1.5) * -1 + (s > 0 ? (n - 1) * (w + t * 1.5) : 0), S = STROKES[text[s > 0 ? n - 1 - i : i]], bar = (a, b, c, d) => onSide(Y, s, at + (s > 0 ? w - b : a), at + (s > 0 ? w - a : b), y + c, y + d, WHITE, STEEL, 0.06);
-    if (+S[0]) bar(0, w, h - t, h); if (+S[1]) bar(0, t, h / 2, h); if (+S[2]) bar(w - t, w, h / 2, h); if (+S[3]) bar(0, w, h / 2 - t / 2, h / 2 + t / 2); if (+S[4]) bar(0, t, 0, h / 2); if (+S[5]) bar(w - t, w, 0, h / 2); if (+S[6]) bar(0, w, 0, t); }
+function number(Y, s, text, z, y, h) {          // (read from the left, which is aft to starboard and forward to port)
+  const w = h * 0.56, t = h * 0.17, n = text.length; for (let i = 0; i < n; i++) {
+    const at = z + (s > 0 ? n - 1 - i : i) * (w + t * 1.5), S = STROKES[text[i]], bar = (a, b, c, d) => onSide(Y, s, at + (s > 0 ? w - b : a), at + (s > 0 ? w - a : b), y + c, y + d, WHITE, STEEL, 0.06);
+    if (+S[0]) bar(0, w, h - t, h); if (+S[1]) bar(0, t, h / 2, h); if (+S[2]) bar(w - t, w, h / 2, h); if (+S[3]) bar(0, w, h / 2 - t / 2, h / 2 + t / 2); if (+S[4]) bar(0, t, 0, h / 2); if (+S[5]) bar(w - t, w, 0, h / 2); if (+S[6]) bar(0, w, 0, t);
+  }
 }
 // an eight-sided face of radar, flat on a wall that leans: its middle, the way the wall looks (level: x, z), how far it leans back
 function face(Y, x, y, z, nx, nz, lean, r, col = PALE) {
@@ -84,13 +86,14 @@ function helicopter(Y, y, z, fine) {          // on her deck, its nose to the ha
   Y.box(0, y, z + 4.4, 0.16, 1.7, 0.4, DARK); if (fine) for (const x of [-0.75, -0.25, 0.25, 0.75]) Y.box(x, y + 3.25 - Math.abs(x) * 0.25, z + 2.6, 0.2, 0.06, 5.8, DARK);
 }
 
-function parts(fine) {
-  const Y = new Yard(fine), side = f => { f(1); f(-1); }; hull(Y, fine);
+function* parts(fine) {
+  const Y = new Yard(fine), side = f => { f(1); f(-1); }; hull(Y, fine); yield;
   // ---- before the bridge: bulwark, breakwater, gun, the lids of her missiles
   { const zs = fine ? [-66.4, -64, -61, -57.5, -53.5] : [-66.4, -61, -53.5], h = i => (i === zs.length - 1 ? 0 : 0.8); for (let i = 0; i < zs.length - 1; i++) side(s => { const a = zs[i], b = zs[i + 1], q = (z, k) => [s * (edge(z) + 0.05 * k), topAt(z) + k * h(z === a ? i : i + 1), z - (z < -66 ? 0.3 * k : 0)]; Y.sheet(q(a, 0), q(b, 0), q(b, 1), q(a, 1), HULL, STEEL, true); }); }
   side(s => { Y.sheet([0, topAt(-51), -51.5], [s * 4.7, topAt(-48), -47.6], [s * 4.7, topAt(-48) + 0.85, -47.8], [0, topAt(-51) + 1, -51.8], HULL, STEEL, true); Y.box(s * 1.5, topAt(-57), -57, 0.7, 0.55, 0.8, LEAD, 0.8); onSide(Y, s, -59.3, -57.9, 7.3, 8.8, DARK); });
   Y.prism(cut(2.3, -44.6, -38.6, 1.2, 0.6), REST - 0.05, cut(1.5, -43.2, -39.4, 0.9, 0.4), REST + 2.5, HOUSE, TOP); Y.drum(0, REST - 0.1, -41.5, 2.7, 2.6, 0.35, LEAD, fine ? 14 : 8); Y.box(0, REST + 1.35, -47.6, 0.34, 0.34, 7.4, HOUSE); Y.box(0, REST + 1.28, -44.6, 0.62, 0.52, 1.6, LEAD);
   Y.box(0, REST - 0.1, -33, 8.6, 0.5, 7.4, HOUSE, 0.99, LEAD); if (fine) for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) Y.sheet([-3.85 + i * 0.98 + (i > 3 ? 0.12 : -0.12), REST + 0.46, -35.9 + k * 1.62], [-3.85 + i * 0.98 + (i > 3 ? 0.12 : -0.12), REST + 0.46, -34.6 + k * 1.62], [-3.03 + i * 0.98 + (i > 3 ? 0.12 : -0.12), REST + 0.46, -34.6 + k * 1.62], [-3.03 + i * 0.98 + (i > 3 ? 0.12 : -0.12), REST + 0.46, -35.9 + k * 1.62], [0.24, 0.255, 0.265]);
+  yield;
   // ---- the bridge: two storeys of flat faces leaning in, windows all round the upper one, a radar on every slanting corner
   Y.prism(cut(6.95, -28, -5, 4.2, 2.6), REST - 0.1, cut(6.3, -26.9, -5.6, 3.95, 2.45), 13.2, HOUSE, TOP); closeIn(Y, 0, REST, -29.6, -1);
   const f = cut(6.05, -26.1, -7.4, 3.7, 2.3), h = cut(5.35, -24.9, -8, 3.4, 2.1); Y.prism(f, 13.2, h, 17.3, HOUSE, TOP);
@@ -100,9 +103,11 @@ function parts(fine) {
     Y.box(s * 6.4, 14.55, -18.4, 2.1, 0.22, 3, TOP); Y.box(s * 7.35, 14.75, -18.4, 0.12, 0.75, 3, HOUSE); Y.box(s * 6.6, 14.75, -19.9, 1.6, 0.75, 0.12, HOUSE);
     Y.drum(s * 3.6, 17.3, -9.8, 0.4, 0.4, 0.7, LEAD, 6); Y.drum(s * 3.6, 18, -9.8, 1.05, 1.05, 0.7, WHITE, 10); Y.drum(s * 3.6, 18.7, -9.8, 1.05, 0.45, 0.75, WHITE, 10); });
   Y.box(0, 17.3, -21.6, 1.7, 1, 1.7, HOUSE, 0.8); Y.drum(0, 18.3, -21.6, 0.95, 0.95, 0.5, PALE, 8); Y.box(0, 18.5, -22.5, 1.5, 1.2, 0.3, PALE); Y.box(0, 17.25, -17.2, 6.4, 0.9, 5, HOUSE, 0.86, TOP);
+  yield;
   // ---- the mast: a tower of plates, platforms, arms, a turning radar, a pole over all
   Y.prism(cut(2.5, -15.2, -8.2, 1, 1), 17.2, cut(1.05, -13.2, -10.6, 0.4, 0.4), 26.2, HOUSE, TOP); side(s => { Y.box(s * 1.75, 21.2, -11.9, 1.2, 1.7, 1.7, PALE, 0.9); Y.box(s * 3.1, 24, -11.9, 5, 0.18, 0.26, LEAD); Y.box(s * 2.2, 25.7, -11.9, 3.2, 0.14, 0.2, LEAD); if (!fine) return; Y.box(s * 4.8, 24.1, -11.9, 0.13, 1.5, 0.13, DARK); Y.box(s * 2.9, 24.1, -11.9, 0.42, 0.62, 0.42, WHITE, 0.7); Y.box(s * 3.7, 25.8, -11.9, 0.12, 1.1, 0.12, DARK); });
   Y.box(0, 21.6, -14.3, 1.9, 1.5, 0.5, PALE); Y.box(0, 23, -11.9, 3.7, 0.2, 3.8, LEAD); Y.box(0, 26.2, -11.9, 3, 0.2, 3, LEAD); Y.drum(0, 26.4, -11.9, 0.95, 0.95, 0.8, WHITE, 10); Y.drum(0, 27.2, -11.9, 0.95, 0.3, 0.6, WHITE, 10); Y.box(0, 27.7, -11.9, 0.26, 5.6, 0.26, DARK, 0.4); Y.box(0, 23.2, -14, 3.4, 0.5, 0.36, PALE); Y.box(0, 30.4, -11.9, 1.5, 0.09, 0.09, DARK);
+  yield;
   // ---- amidships: a narrow house between the boats, two funnels, the launchers between them
   Y.prism(cut(4.3, -5.4, 10.4, 0.3), REST - 0.1, cut(4.1, -5.4, 10.2, 0.3), 11.5, HOUSE, TOP); Y.prism(cut(6.95, 10.4, 29.5, 0.4), REST - 0.1, cut(6.55, 10.6, 29.5, 0.4), 11.5, HOUSE, TOP);
   for (const [z, y] of [[4.5, 17.2], [20.5, 16.6]]) {
@@ -112,6 +117,7 @@ function parts(fine) {
     Y.prism(cut(0.85, -1.6, 4.6, 0.75, 0.2).map(p => [p[0] + s * 5.9, p[1]]), 9.1, cut(1.02, -2.1, 4.8, 0.9, 0.2).map(p => [p[0] + s * 5.9, p[1]]), 9.9, ORANGE, LEAD); if (fine) Y.box(s * 5.9, 9.8, 2.4, 0.9, 0.75, 1, LEAD, 0.8); if (fine) for (const z of [-0.6, 3.4]) Y.box(s * 5.9, REST, z, 1.5, 0.95, 0.22, LEAD); Y.box(s * 5, REST, 5.6, 0.4, 3.2, 0.4, HOUSE); Y.box(s * 5.8, 11.2, 5.2, 1.9, 0.24, 0.3, HOUSE); Y.box(s * 5, REST, -2.8, 0.4, 3.2, 0.4, HOUSE); Y.box(s * 5.8, 11.2, -2.4, 1.9, 0.24, 0.3, HOUSE);
     for (let k = 0; k < (fine ? 5 : 2); k++) Y.box(s * 6.1, 11.5, 11.6 + k * (fine ? 1.15 : 2.6), 0.62, 0.6, fine ? 0.95 : 2, WHITE, 0.86); });
   if (fine) side(s => { for (let k = 0; k < 2; k++) for (const u of [0, 0.75]) { const z = 11.6 + k * 0.85, a = [s * 0.5, 11.9 + u, z], b = [s * 4.2, 13.1 + u, z], w = 0.34, P = new Piece(); for (const [p, q] of [[[0, -w], [w, 0]], [[w, 0], [0, w]], [[0, w], [-w, 0]], [[-w, 0], [0, -w]]]) { const v = (e, [dy, dz]) => [e[0], e[1] + dy, e[2] + dz]; s > 0 ? P.quad(v(a, p), v(b, p), v(b, q), v(a, q), PALE) : P.quad(v(a, q), v(b, q), v(b, p), v(a, p), PALE); } const e = [[0, -w], [w, 0], [0, w], [-w, 0]].map(([dy, dz]) => [b[0], b[1] + dy, b[2] + dz]); s > 0 ? P.quad(e[3], e[2], e[1], e[0], DARK) : P.quad(...e, DARK); Y.add(P); } Y.box(s * 2.2, 11.4, 12, 0.3, 1.1, 1.6, LEAD); });
+  yield;
   // the after mast with the long radar; the hangar, its two doors, the box of missiles let into its roof
   Y.box(0, 11.4, 26.4, 1.6, 6.4, 1.8, HOUSE, 0.45); Y.box(0, 17.8, 26.4, 0.6, 0.7, 0.6, DARK); Y.box(0, 18.3, 26.2, 6.6, 1.5, 0.35, PALE, 0.92); Y.box(0, 17.2, 26.4, 4.4, 0.14, 0.2, LEAD);
   Y.prism(cut(6.95, 29.4, STEP, 0.4, 0.05), REST - 0.1, cut(6.3, 29.6, STEP, 0.4, 0.05), 14.2, HOUSE, TOP); { const w = edge(STEP); Y.sheet([-w, AFT, STEP], [w, AFT, STEP], [w, REST, STEP], [-w, REST, STEP], HOUSE); }
@@ -120,7 +126,7 @@ function parts(fine) {
   helicopter(Y, AFT, 51.4, fine);
   Y.box(0, AFT, 65.4, 0.11, 3.4, 0.11, DARK); Y.box(0, topAt(-65), -65.4, 0.1, 2.6, 0.1, DARK);
   side(s => { number(Y, s, '47', -52.5, 5.1, 2.5); onSide(Y, s, 17.6, 19, 3.6, 5.3, [0.09, 0.098, 0.105]); onSide(Y, s, 32, 37, 4.2, 5, DARK); onSide(Y, s, -9.4, -8, 3.4, 5.1, [0.09, 0.098, 0.105]); });
-  if (!fine) return Y;
+  if (!fine) return Y; yield;
 
   // ---- what is seen from close by only
   // rails along the edge of her decks (the paint draws their wires and posts); nets round the flight deck; its marks
@@ -129,6 +135,7 @@ function parts(fine) {
   side(s => { rail2(s, -5, 2); rail2(s, 2, 10.2); rail([s * 6.2, -26], [s * 6.2, -6], 13.2); rail([s * 6.4, 10.8], [s * 6.4, 29.4], 11.5); rail([s * 6.15, 30], [s * 6.15, 42.6], 14.2); rail([s * 5, -23.6], [s * 5, -8.4], 17.3); for (let z = 44; z < 60; z += 5.2) { const w = edge(z), v = edge(z + 5); Y.sheet([s * w, AFT, z], [s * v, AFT, z + 5], [s * (v + 1.1), AFT + 0.12, z + 5], [s * (w + 1.1), AFT + 0.12, z], [0.075, 0.08, 0.085], STEEL, true); } }); rail([-6.1, 42.7], [6.1, 42.7], 14.2); rail([-1.7, -10.1], [1.7, -10.1], 23.2); rail([-1.7, -13.7], [1.7, -13.7], 23.2);
   const line = (x0, z0, x1, z1, w, col = WHITE) => { const l = Math.hypot(x1 - x0, z1 - z0), a = (z1 - z0) / l * w / 2, b = -(x1 - x0) / l * w / 2, y = AFT + 0.05; Y.sheet([x0 - a, y, z0 - b], [x1 - a, y, z1 - b], [x1 + a, y, z1 + b], [x0 + a, y, z0 + b], col, STEEL, true); };
   for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2, b = (k + 1) / 20 * Math.PI * 2; line(Math.cos(a) * 4.4, 53 + Math.sin(a) * 4.4, Math.cos(b) * 4.4, 53 + Math.sin(b) * 4.4, 0.28); } line(0, 43.6, 0, 48.6, 0.22, YELLOW); line(0, 57.4, 0, 65, 0.22); line(-5.6, 58.6, 5.6, 58.6, 0.22); side(s => line(s * 5.7, 44, s * 5.6, 64.6, 0.22));
+  yield;
   // doors, lockers, pipes and louvres on the houses, ladders, hoses, a cable's drums, lamps
   side(s => { for (const [z, y, w] of [[-20, REST, 6.92], [-9, REST, 6.92], [14, REST, 6.92], [26, REST, 6.92], [33, REST, 6.92]]) { Y.box(s * (w - 0.02), y + 0.25, z, 0.12, 1.32, 0.6, LEAD); Y.box(s * w, y + 0.95, z, 0.16, 0.3, 0.3, DARK); }
     for (const [z, y, x, h1, l, c] of [[-14, 11.2, 6.56, 1.1, 1.8, LEAD], [18, 9, 6.86, 1.3, 2.2, LEAD], [21.6, 9, 6.86, 1.3, 2.2, LEAD], [38, 9.4, 6.74, 1.5, 2.6, LEAD], [-11.6, 9, 6.85, 0.5, 0.5, RED], [29.2, 9, 6.88, 0.5, 0.5, RED], [-23.4, 15.2, 5.3, 0.6, 0.4, LEAD]]) Y.box(s * x, y, z, 0.14, h1, l, c);
@@ -136,40 +143,41 @@ function parts(fine) {
     for (const z of [-55, -46, 45.5, 63.8]) Y.box(s * (edge(z) - 0.7), z > STEP ? AFT : topAt(z), z, 0.36, 0.42, 0.9, DARK, 0.8); Y.box(s * 3.9, 13.1, -25.3, 0.7, 1, 0.7, HOUSE, 0.8); Y.drum(s * 5.4, 13.2, -24.2, 0.25, 0.25, 0.9, LEAD, 6); Y.box(s * 5.4, 14.1, -24.4, 0.2, 0.2, 1.5, DARK);
     // whips that lean out, stays to the mast
     for (const [x, y, z, h1] of [[5.6, 17.3, -9, 6], [6, 11.5, 28.6, 7], [5.8, 14.2, 30.4, 6]]) { const P = new Piece(), w = 0.06; P.quad([s * x - w, y, z], [s * x + w, y, z], [s * (x + 1.4) + w * 0.6, y + h1, z + 0.5], [s * (x + 1.4) - w * 0.6, y + h1, z + 0.5], LEAD); P.quad([s * (x + 1.4) - w * 0.6, y + h1, z + 0.5], [s * (x + 1.4) + w * 0.6, y + h1, z + 0.5], [s * x + w, y, z], [s * x - w, y, z], LEAD); Y.add(P); } });
-  // signal flags on her port halyard, her own flag at the after mast: plain bands, nobody's
+  // signal flags on her port halyard, the Morrow's own flag at the after mast
   [RED, YELLOW, BLUE, WHITE, RED].forEach((c, k) => { const y = 23 - k * 0.95, x = -4.4 - k * 0.12; Y.sheet([x, y, -11.8], [x, y - 0.75, -11.8], [x - 0.12, y - 0.8, -10.8], [x - 0.1, y - 0.05, -10.8], c, STEEL, true); });
-  for (let k = 0; k < 4; k++) { const q = i => [0.22 * Math.sin(i * 1.9), 15.8 - i * 0.12, 27.4 + i * 0.62]; const a = q(k), b = q(k + 1); for (const [u, w, c] of [[0, 0.5, BLUE], [0.5, 1, WHITE], [1, 1.5, BLUE]]) Y.sheet([a[0], a[1] - u, a[2]], [a[0], a[1] - w, a[2]], [b[0], b[1] - w, b[2]], [b[0], b[1] - u, b[2]], c, STEEL, true); }
+  for (let k = 0; k < 4; k++) { const q = i => [0.22 * Math.sin(i * 1.9), 15.8 - i * 0.12, 27.4 + i * 0.62]; const a = q(k), b = q(k + 1); for (const [u, w, c] of [[0, 0.66, [0.6, 0.3, 0.02]], [0.66, 0.84, WHITE], [0.84, 1.5, [0.02, 0.045, 0.16]]]) Y.sheet([a[0], a[1] - u, a[2]], [a[0], a[1] - w, a[2]], [b[0], b[1] - w, b[2]], [b[0], b[1] - u, b[2]], c, STEEL, true); }
   // people: on the bridge's wing, by the boats, on the forecastle, round the helicopter
   for (const [x, y, z, c, t] of [[7, 14.77, -18.6, BLUE], [-7, 14.77, -18, BLUE], [-6.6, 14.77, -19, BLUE], [4.9, REST, 0.4, ORANGE, 1], [-5, REST, 7.4, BLUE], [1.9, topAt(-54), -54, ORANGE, 1], [-1.2, topAt(-55), -55.2, BLUE], [2.4, AFT, 47.2, YELLOW, 1], [-2.6, AFT, 49, BLUE, 1], [-2.2, AFT, 53.4, RED, 1], [3.6, AFT, 45, BLUE, 1], [-4.9, AFT, 44.6, BLUE], [2.6, 11.5, 28, BLUE], [-3.2, REST, -37.2, BLUE]]) person(Y, x, y, z, c, t);
   return Y;
 }
 
-// One mesh of it: place, colour, normal, and `kin`, what each corner is made of
-export function friendShape(fine = false) {
-  const list = parts(fine).list;
-  for (const P of list) {          // (without the undersides nobody sees, and the halves of faces that come to a point)
+// One mesh of it: place, colour, normal, and `kin`, what each corner is made of. A step at a time (it may be made while somebody flies), or all at once
+export function friendShape(fine = false) { const it = friendSteps(fine); let q = it.next(); while (!q.done) q = it.next(); return q.value; }
+export function* friendSteps(fine = false) {
+  const list = (yield* parts(fine)).list; let n0 = 0;
+  for (const P of list) { if (++n0 % 90 === 0) yield;          // (without the undersides nobody sees, and the halves of faces that come to a point)
     const p = P.p, i = P.i, keep = []; for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3], x = (p[b + 1] - p[a + 1]) * (p[c + 2] - p[a + 2]) - (p[b + 2] - p[a + 2]) * (p[c + 1] - p[a + 1]), y = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]), z = (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[b + 1] - p[a + 1]) * (p[c] - p[a]), l = Math.hypot(x, y, z); if (l > 1e-6 && (y > -0.985 * l || P.i.length < 13)) keep.push(i[t], i[t + 1], i[t + 2]); }
     P.i = keep;
   }
-  const g = merge(list), n = g.attributes.position.count, kin = new Float32Array(n), N = g.attributes.normal.array; g.deleteAttribute('aTag');
+  yield; const g = merge(list), n = g.attributes.position.count, kin = new Float32Array(n), N = g.attributes.normal.array; g.deleteAttribute('aTag');
   let at = 0; for (const P of list) { const k = P.p.length / 3; kin.fill(P.kind, at, at + k); if (P.n) N.set(P.n, at * 3); at += k; }
-  return madeOf(g, kin);
+  yield; return madeOf(g, kin);
 }
 // How open each corner is to the sky (the dark in the corners between things): what `crevices` in src/foe-paint.js does, but a slice at a time, for this is
 // worked out while somebody looks at a title. Blocks of `size` metres are marked full where there is plate; then each corner looks about it.
 const LOOK = []; for (const [y, n] of [[0.94, 1], [0.6, 6], [0.12, 6], [-0.5, 4]]) for (let k = 0; k < n; k++) { const a = (k + y) / n * Math.PI * 2, r = Math.sqrt(1 - y * y); LOOK.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
 export function* shade(geo, size = 0.5) {
-  const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, idx = geo.index.array, A = geo.attributes.aNook, nx = 38, ny = 74, nz = 288, full = new Uint8Array(nx * ny * nz);
+  const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, idx = geo.index.array, A = geo.attributes.aNook, nx = 38, ny = 74, nz = 288, full = new Uint8Array(nx * ny * nz); let done = 0;
   const cell = (x, y, z) => { const a = (x / size + nx / 2) | 0, b = (y / size + 2) | 0, c = (z / size + nz / 2) | 0; return a < 0 || b < 0 || c < 0 || a >= nx || b >= ny || c >= nz ? -1 : c * nx * ny + b * nx + a; };
   for (let t = 0; t < idx.length; t += 3) {
     const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, m = Math.ceil(Math.max(Math.hypot(pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]), Math.hypot(pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]), Math.hypot(pos[c] - pos[b], pos[c + 1] - pos[b + 1], pos[c + 2] - pos[b + 2])) / size * 1.2);
     for (let i = 0; i <= m; i++) for (let j = 0; i + j <= m; j++) { const u = i / (m || 1), v = j / (m || 1), w = 1 - u - v, q = cell(pos[a] * w + pos[b] * u + pos[c] * v, pos[a + 1] * w + pos[b + 1] * u + pos[c + 1] * v, pos[a + 2] * w + pos[b + 2] * u + pos[c + 2] * v); if (q >= 0) full[q] = 1; }
-    if (t % 1800 === 0) yield;
+    done += m * m / 2 + 20; if (done > 9000) { done = 0; yield; }
   }
   for (let i = 0; i < A.count; i++) {
     const o = i * 3, x = nor[o], y = nor[o + 1], z = nor[o + 2]; let open = 0, all = 0;
     for (const d of LOOK) { const f = d[0] * x + d[1] * y + d[2] * z; if (f < 0.15) continue; all += f; let s = 1; for (let r = 2; r <= 8; r += r < 4 ? 1 : 2) { const q = cell(pos[o] + (x * 0.9 + d[0] * r) * size, pos[o + 1] + (y * 0.9 + d[1] * r) * size, pos[o + 2] + (z * 0.9 + d[2] * r) * size); if (q < 0) break; if (full[q]) { s = r < 3 ? 0.1 : r / 11; break; } } open += f * s; }
-    A.array[i * 2] = all ? 0.32 + 0.68 * open / all : 1; if (i % 700 === 699) yield;
+    A.array[i * 2] = all ? 0.32 + 0.68 * open / all : 1; if (i % 250 === 249) yield;
   }
   geo.userData.nook = false; A.needsUpdate = true;
 }

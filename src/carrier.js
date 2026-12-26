@@ -12,7 +12,7 @@ import { game } from './game.js';
 import { buildWake, wakeMaterial, force, foamLight, ROUND_RUN } from './carrier-wake.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { hurtRoom } from './ships.js';
-import { friendShape, shade, CASTS } from './carrier-escort.js';
+import { friendSteps, shade, CASTS } from './carrier-escort.js';
 import { DeckClose } from './carrier-deck.js';
 import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
@@ -49,13 +49,13 @@ export class Carrier {
     if (this.built) { yield* this.close.steps(); yield* this._finer(); return; }
     const hull = yield* carrierSteps(); yield; const far = buildCarrierHull(true);
     const pieces = ['dish', 'shield', 'wire'].map(buildCarrierPiece); yield;
-    const squad = this._squadron(); yield; const guard = friendShape(); yield; yield* shade(guard); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
+    const squad = this._squadron(); yield; const guard = yield* friendSteps(); yield; yield* shade(guard); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
     if (this.built) return;          // (somebody could not wait, and built it at once)
     this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = this.guards[0] = guard; if (this.C?.fleet) { hurtRoom(this.guard); this.guard.material = this.C.fleet.skin(0, CASTS); } this.built = true; yield* this.close.steps(); yield* this._finer();
   }
   // her escorts as they are seen from under 1,400 m (src/carrier-escort.js): made last, and only where the deck is made finely too
   *_finer() {
-    if (this.guards[1] || this.close.plain || !this.C?.fleet) return; const g = friendShape(true); yield; yield* shade(g); if (this.guards[1]) return;
+    if (!this.built || this.guards[1] || this.close.plain || !this.C?.fleet) return; const g = yield* friendSteps(true); yield; yield* shade(g); if (this.guards[1]) return;
     g.setAttribute('aHurt', this.guard.geometry.attributes.aHurt); g.boundingSphere ?? g.computeBoundingSphere(); this.guards[1] = g;
   }
   build() { if (!this.built) for (const _ of this.ahead()) if (this.built) break; }          // (what is only seen from close by goes on being made while it is sailed: src/carrier-deck.js)
@@ -159,8 +159,10 @@ export class Carrier {
     this.wake.material.uniforms.uWay.value[0].set(this.run, this.speed, force(this.speed)); foamLight();
     this.squad.visible = near; this.panel.visible = this.rope.visible = small; this.guard.visible = this.dish.visible = true;
     for (const m of this.pieces) if (m.visible) m.matrixWorld.copy(this.body);
-    if (this.guards[1]) {          // (an escort near the eye wears her finer shape: 4,500 triangles for 2,400)
-      this.toShip(camera.position, _b); let by = 1e9; for (const [x, z] of ESCORTS) by = Math.min(by, Math.hypot(_b.x - x, _b.y, _b.z - z)); const fine = by < (this.guard.geometry === this.guards[1] ? 1450 : 1350) ? 1 : 0; if (this.guard.geometry !== this.guards[fine]) this.guard.geometry = this.guards[fine];
+    if (this.close.on) {          // (an escort near the eye wears her finer shape: 4,000 triangles for 1,700)
+      this.toShip(camera.position, _b); let by = 1e9; for (const [x, z] of ESCORTS) by = Math.min(by, Math.hypot(_b.x - x, _b.y, _b.z - z));
+      if (!this.guards[1] && this.close.ready && by < 4000) { this.finer ??= this._finer(); const t0 = performance.now(); while (performance.now() - t0 < 2) if (this.finer.next().done) break; }          // (nobody has made it ahead of time)
+      const fine = by < (this.guard.geometry === this.guards[1] ? 1450 : 1350) && this.guards[1] ? 1 : 0; if (this.guard.geometry !== this.guards[fine]) this.guard.geometry = this.guards[fine];
     }
     if (this.wake) { this.wake.visible = this.speed > 1.5; if (this.wake.visible) this.wake.matrixWorld.copy(this.body); }
     // The close deck (src/carrier-deck.js) has a finer one of much of this. What stands on it thins out from 1,090 m to 1,300 and is put away at
@@ -198,10 +200,10 @@ export class Carrier {
         S.add(this.toWorld([s * (1.0 + q * (5 + 3.5 * w)), 0.9 + (4 * q * (1 - q)) * (1.6 + 2.4 * w * dip), -140.5 + q * (19 + 14 * w)], _a), 0.8 + q * 2.3, 0, 0, 0, Math.sin(q * Math.PI) * (0.10 + 0.22 * dip) * w, i, 1, 1.05); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q));
       }
     }
-    for (const [x, zz, k] of ESCORTS) if (this.speed > 5 && Math.hypot(_b.x - x, _b.y, _b.z - zz) < 1500) {          // (the escorts are livelier: they put their noses in more often)
-      const dip = 0.5 + 0.5 * Math.sin(now * 0.9 + x); for (let i = 0; i < PLUMES; i++) {
-        const q = (now * 0.8 + i / PLUMES) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 5.3);
-        S.add(this.toWorld([x + s * (0.8 + q * (4 + 3 * w)), 0.7 + 4 * q * (1 - q) * (1.1 + 2.2 * w * dip), zz + (-61.5 + q * (11 + 8 * w)) * k], _a), 0.6 + q * 1.8, 0, 0, 0, Math.sin(q * Math.PI) * (0.08 + 0.22 * dip) * w, i, 1, 1.05); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q));
+    if (this.close.on && this.speed > 5) for (const [x, zz, k] of ESCORTS) if (Math.hypot(_b.x - x, _b.y, _b.z - zz) < 1500) {          // (the escorts are livelier: they put their noses in more often. Soft light laid over the sea, as in src/carrier-deck.js)
+      const dip = 0.5 + 0.5 * Math.sin(now * 0.9 + x), A = this.close.u.uAmb.value, e = this.close.u.uSunE.value; for (let i = 0; i < PLUMES; i++) {
+        const q = (now * 0.8 + i / PLUMES) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 5.3), a = Math.sin(q * Math.PI) * (0.06 + 0.24 * dip) * w;
+        S.add(this.toWorld([x + s * (0.8 + q * (4 + 3 * w)), 0.9 + 4 * q * (1 - q) * (1.1 + 2.6 * w * dip), zz + (-61.5 + q * (11 + 8 * w)) * k], _a), 0.9 + q * 2.6, (A.x * 0.75 + e.x * 0.08) * a, (A.y * 0.75 + e.y * 0.08) * a, (A.z * 0.75 + e.z * 0.08) * a, 0, 0, 0); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q));
       }
     }
     const t = now - this.steam;
