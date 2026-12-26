@@ -83,8 +83,46 @@ export function gunPort({ at: [x, y, z] }) {
   const ring = (r, zz) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * 2 * i / 12; return [x + Math.cos(a) * r * 1.19, y + Math.sin(a) * r, zz]; });
   return { skin: [pod], dark: [K.surface([ring(0.0345, z - 0.001), ring(0.028, z + 0.004), ring(0.002, z + 0.03)], DARK_UV, [0, 0, -1]), F.barrel(x, y, z - 0.035, z + 0.05, 0.0165, 10)] };
 }
-// The very tip of the nose: the body's sections begin as a small ring there, and this closes it, rounded.
-export function noseCap({ z, body, uv }) {
-  const f = body.fus(z), ring = (k, zz) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * 2 * i / 12, x = Math.cos(a) * f.w * 1.02; return [x * k, f.yc + ((Math.sin(a) > 0 ? body.topY(z, x / 1.02) : body.bottomY(z, x / 1.02)) - f.yc) * k * 1.04, zz]; });
-  return K.surface([ring(1, z + 0.004), ring(0.8, z - 0.006), ring(0.45, z - 0.011), ring(0.05, z - 0.013)], uv, [0, 0, -1]);
+// The tip of the nose, from the section at z on: a blunt round end `long` metres deep, closed (a body's own rings end in a point there, pinched like a pea pod).
+export function noseCap({ z, long, body, uv, plain }) {
+  const f = body.fus(z), n = plain ? 5 : 14, made = [];
+  for (const h of [1, -1]) {
+    // (its first ring lies a finger behind and just under the skin: no crack where the two meet)
+    const nor = [], grid = (plain ? [1, 0.6, 0.02] : [1.001, 1, 0.88, 0.72, 0.52, 0.3, 0.1, 0.01]).map(k => Array.from({ length: n + 1 }, (_, i) => {
+      const a = h * Math.PI * i / n, x = f.w * Math.cos(a), y = h > 0 ? body.topY(z, x) : body.bottomY(z, x), m = K.bodyNormal(body, z, a, h > 0); nor.push([m[0] * k, m[1] * k, m[2] * k - (1 - k)]);
+      if (k > 1) return [x * 0.99, f.yc + (y - f.yc) * 0.99, z + 0.02];
+      return [x * k, f.yc + (y - f.yc) * k, z - long * (1 - k * k)]; }));
+    const g = K.surface(grid, uv[h > 0 ? 0 : 1], [0, 0, -1]), N = g.attributes.normal; nor.forEach((m, i) => { const l = Math.hypot(...m); N.setXYZ(i, m[0] / l, m[1] / l, m[2] / l); }); made.push(g);
+  }
+  return K.merge(made);
+}
+// The trunk behind each mouth (round 16; it was a pod laid on the back, with a point behind and a crease all round): the mouth's own outline
+// carried aft while it sinks into the body, the two run together like clay, so it has no end and no edge. Its front edge stands in the
+// mouth's lip. `mouth`: { centre, half, square, rakeFrom, rake } as the intake has them, `lip` its z, `z1` where nothing is left of it.
+export function trunk({ body, sign, mouth: { centre: [cx, cy], half: [hx, hy], square, rakeFrom, rake }, lip, z1, uv, plain }) {
+  const p = 2 / square, sink = z => 0.56 * F.ramp(-0.62, z1, z), slim = z => 1 - 0.12 * F.ramp(-0.2, z1, z);
+  // the outline over the body: the mouth's upper half, and outside it a steep wall down; `soft` metres of clay in the corner
+  const roof = (z, x) => { const X = Math.abs(x - cx) / (hx * slim(z)), m = cy - sink(z); return X < 1 ? m + hy * Math.pow(1 - Math.pow(X, p), 1 / p) : m - (X - 1) * hx * 9; };
+  const y = (z, x) => { const a = body.topY(z, x), b = roof(z, x), soft = 0.03 + 0.15 * F.ramp(lip + 0.1, 0.5, z), h = Math.max(0, soft - Math.abs(a - b)) / soft; return Math.max(a, b) + h * h * soft * 0.25; };
+  const xs = plain ? [0.14, 0.235, 0.3, 0.5, 0.7, 0.775, 0.86, 1.0] : [0.1, 0.17, 0.215, 0.232, 0.25, 0.29, 0.36, 0.45, 0.54, 0.62, 0.68, 0.72, 0.745, 0.763, 0.785, 0.82, 0.87, 0.93, 0.99], ts = plain ? [0, 0.1, 0.3, 0.6, 1] : [0, 0.03, 0.08, 0.15, 0.23, 0.32, 0.42, 0.53, 0.65, 0.78, 0.9, 1];
+  // (at the lip the wall follows the mouth's own lower half in, to where that goes into the body)
+  const ringZ = (x, h) => lip + 0.045 + (x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - h) * rake[1], low = q => { const X = cx + hx * Math.pow(Math.cos(q), square), h = cy - hy * Math.pow(Math.sin(q), square); return [X, h, ringZ(X, h)]; };
+  let q = 0; while (q < 1.5) { const [X, h, z] = low(q); if (body.topY(z, X) >= h) break; q += 0.02; }
+  const wall = xs.findIndex(x => x > cx + hx - 0.02), foot = low(q), n = xs.length - 1;
+  const start = i => { const k = (i - wall) / 2, x = Math.max(cx - hx, xs[i]); if (i < wall) return [xs[i], null, ringZ(x, Math.max(cy, roof(lip, x)))]; if (k <= 1) return low(q * k); const X = lerp(foot[0], xs[n], (i - wall - 2) / (n - wall - 2)); return [X, body.topY(foot[2], X), foot[2]]; };
+  // (the paint is taken along the skin, not from above: a wall this steep would draw one dot of the sheet out into a streak)
+  const grid = [], nor = [], paint = [];
+  for (const t of ts) {
+    const row = [], long = [0];
+    xs.forEach((x, i) => {
+      const at = start(i), z = lerp(at[2], z1, t), px = t ? x : at[0], h = t ? y(z, x) : at[1] ?? y(z, x), e = 0.004;
+      const side = !t && i >= wall && i <= wall + 1, f = !t && i > wall ? body.topY : y, a = q * (i - wall) / 2;
+      nor.push(side ? [sign * Math.cos(a), 0.15 - Math.sin(a), 0] : [-sign * (f(z, px + e) - f(z, px - e)) / (2 * e), 1, -(f(z + e, px) - f(z - e, px)) / (2 * e)]);
+      row.push([sign * px, h - (i === 0 || i === xs.length - 1 || t === 1 ? 0.003 : 0), z]); if (i) long.push(long[i - 1] + Math.hypot(x - xs[i - 1], h - row[i - 1][1]));
+    });
+    grid.push(row); paint.push(long.map(l => sign * lerp(xs[0], xs.at(-1), l / long.at(-1))));
+  }
+  const g = K.surface(grid, (x, _, z, r, c) => uv(paint[Math.round(r * (ts.length - 1))][Math.round(c * (xs.length - 1))], 0, z), [0, 1, 0]), N = g.attributes.normal;
+  nor.forEach((n, i) => { const l = Math.hypot(...n); N.setXYZ(i, n[0] / l, n[1] / l, n[2] / l); });
+  return g;
 }

@@ -8,7 +8,7 @@ import * as F from './foes-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { plate, scoop, vents } from './vents.js';
 import * as PIPES from './pipes.js';
-import { cover, dome, foldJoint, gunPort, hanger, noseCap, pegs } from './lb09-parts.js';
+import { cover, dome, foldJoint, gunPort, hanger, noseCap, pegs, trunk } from './lb09-parts.js';
 
 const { DEG, lerp, clamp } = K;
 
@@ -20,10 +20,10 @@ const finUV = (z, s, flip, inner) => F.uvTail(z * SHEET, s * SHEET, flip, inner)
 // ---- the design
 const KEYS = [
   // z      w     yt     yb     yc     a    b
-  [-4.28, 0.015, -0.135, -0.165, -0.15, 2.0, 0.60],
-  [-4.255, 0.10, -0.095, -0.205, -0.15, 2.0, 0.66],
-  [-4.18, 0.20, -0.04, -0.262, -0.149, 1.95, 0.78],
-  [-4.04, 0.325, 0.025, -0.325, -0.146, 1.9, 0.92],
+  [-4.28, 0.022, -0.128, -0.172, -0.15, 2.0, 0.5],
+  [-4.255, 0.092, -0.082, -0.218, -0.15, 2.0, 0.5],
+  [-4.18, 0.185, -0.026, -0.272, -0.149, 2.0, 0.52],
+  [-4.04, 0.315, 0.032, -0.33, -0.146, 1.95, 0.68],
   [-3.8, 0.465, 0.105, -0.395, -0.14, 1.9, 1.02],
   [-3.45, 0.61, 0.20, -0.48, -0.13, 1.9, 1.08],
   [-2.8, 0.76, 0.31, -0.57, -0.11, 1.9, 1.10],
@@ -36,7 +36,7 @@ const KEYS = [
   [3.0, 0.68, 0.505, -0.535, -0.01, 2.15, 0.70],
   [3.6, 0.535, 0.50, -0.50, 0.00, 2.05, 0.60],
 ];
-const NOSE_Z = -4.28, TAIL_Z = 3.6, ENGINE_Y = 0, EXIT_Z = 3.93, LIP_Z = -0.86;
+const NOSE_Z = -4.28, TIP_Z = -4.205, TAIL_Z = 3.6, ENGINE_Y = 0, EXIT_Z = 3.93, LIP_Z = -0.86;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 4), on = F.ramp(-0.92, 0.05, z), off = 1 - F.ramp(0.7, 3.3, z);
   return (0.36 * on * off * F.gauss((Math.abs(x) - 0.47) / 0.3)                                // the two trunks behind the mouths
@@ -78,7 +78,7 @@ const LUG_Z = 0.72, GUN = [-0.735, -0.115, -2.95];
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, up = F.up, down = F.down;
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: SEAT_R } });
+  const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: TIP_Z }, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: SEAT_R } });
   if (!far) for (const g of skin.slice(2)) K.flat(g);          // (the body's closed end shows only as a finger's width round the petals: in shadow, black)
   yield;
   const dark = [], lights = [], out = { hinges: {}, drives: {} };
@@ -119,11 +119,12 @@ export function* steps({ far = false } = {}) {
     // the half-moon mouth over the pilot's shoulder: its trunk is the hump of the body behind it
     yield;
     const it = K.intake({
-      ...MOUTH, sign: s, uv: F.uvTop, n: far ? 6 : 26, probe: far ? 0 : 5, join: far ? null : { body: BODY, inner: 235, r: 0.09 },
-      outer: far ? [[LIP_Z + 0.05, 1.0, 1], [0.8, 0.5, 0]] : [[1.05, 0.2, 0], [0.75, 0.52, 0], [0.4, 0.78, 0], [0.0, 0.95, 0.2], [-0.45, 1.02, 0.65], [LIP_Z + 0.07, 1.01, 1], [LIP_Z + 0.015, 0.985, 1], [LIP_Z, 0.95, 1], [LIP_Z + 0.025, 0.91, 1], [LIP_Z + 0.14, 0.885, 0.95]],
+      ...MOUTH, sign: s, uv: F.uvTop, n: far ? 6 : 26, probe: far ? 0 : 2,
+      outer: far ? [[LIP_Z + 0.05, 1.0, 1], [0.8, 0.5, 0]] : [[LIP_Z + 0.16, 0.975, 1], [LIP_Z + 0.06, 0.998, 1], [LIP_Z + 0.015, 0.985, 1], [LIP_Z, 0.95, 1], [LIP_Z + 0.025, 0.91, 1], [LIP_Z + 0.14, 0.885, 0.95]],
       duct: far ? [[LIP_Z + 0.06, 0.95, 1], [LIP_Z + 0.1, 0.03, 1]] : [[LIP_Z + 0.14, 0.885, 0.95], [-0.4, 0.84, 0.5], [0.0, 0.7, 0.2], [0.25, 0.55, 0], [0.3, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
+    if (!far) skin.push(trunk({ body: BODY, sign: s, mouth: MOUTH, lip: LIP_Z, z1: 2.1, uv: up, plain }));
     yield;
     if (far) continue;
     // two rails a side, close in, their pylons short
@@ -167,7 +168,7 @@ export function* steps({ far = false } = {}) {
     }
     const gun = gunPort({ at: GUN });
     dark.push(...K.probes(BODY, [-3.72]), ...[1, -1].flatMap(s => vents({ x0: s * 0.44, x1: s * 0.6, z: 1.42, n: 5, gap: 0.062, deep: 0.021, rake: 0.07, skinY: topY })),
-      K.blade(0, bottomY(-1.25, 0), -1.25, -1), ...gun.dark); skin.push(...gun.skin, dome({ z: 1.36, r: 0.07, skinY: topY, uv: up }), noseCap({ z: NOSE_Z, body: BODY, uv: up }));
+      K.blade(0, bottomY(-1.25, 0), -1.25, -1), ...gun.dark); skin.push(...gun.skin, dome({ z: 1.36, r: 0.07, skinY: topY, uv: up }), noseCap({ z: TIP_Z, long: TIP_Z - NOSE_Z, body: BODY, uv: [up, down], plain }));
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }
   yield;
@@ -200,6 +201,8 @@ export function* steps({ far = false } = {}) {
       { pts: [[FLAP.a, TE(1.14) - 0.5], [FLAP.b, TE(2.04) - 0.5]], mirror: true }, { pts: [[AILERON.a, TE(2.15) - 0.36], [AILERON.b, TE(2.54) - 0.36]], mirror: true },
       { pts: [[BRAKE.x0, BRAKE.z0], [BRAKE.x1, BRAKE.z0], [BRAKE.x1, BRAKE.z1], [BRAKE.x0, BRAKE.z1]], closed: true },
       { pts: [[-0.2, LUG_Z - 0.34], [0.2, LUG_Z - 0.34], [0.2, LUG_Z + 0.3], [-0.2, LUG_Z + 0.3]], closed: true },                                             // round the carrying lug
+      // the radome's six lightning strips, from the joint nearly to the tip
+      ...[0.075, 0.19, 0.29].map(x => ({ pts: [[x * 0.42, -4.17], [x, -3.84]], mirror: true, width: 0.012 })),
       ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),
     ],
   };
