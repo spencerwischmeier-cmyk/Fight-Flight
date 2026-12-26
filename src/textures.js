@@ -61,8 +61,8 @@ export function makeWeather(seed = 1337) {
       cov[i] = c;
       if (c === 0) { top[i] = 0.24; continue; }          // (no cloud here: how tall it would be is asked by nobody, and was a third of the work)
       const tall = C.fbm(u, v, 5, 3, 0.5) * 0.5 + 0.5;
-      const ragged = smoothstep(0.28, 0.74, D.fbm(u, v, 32, 3, 0.55) * 0.5 + 0.5);      // (shoulders and turrets, about a kilometre across)
-      top[i] = Math.min(1, 0.07 + 1.14 * Math.pow(c, 0.95) * (0.42 + 0.58 * smoothstep(0.25, 0.75, tall)) * (0.48 + 0.72 * ragged));
+      const ragged = smoothstep(0.28, 0.74, D.fbm(u, v, 22, 3, 0.5) * 0.5 + 0.5);      // (shoulders and turrets, about a kilometre across)
+      top[i] = Math.min(1, 0.07 + 1.14 * Math.pow(c, 0.95) * (0.42 + 0.58 * smoothstep(0.25, 0.75, tall)) * (0.60 + 0.54 * ragged));
     }
   }
   // Distance to the nearest covered texel (chamfer, wrapped), so rays can jump across clear air.
