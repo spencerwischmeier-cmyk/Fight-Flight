@@ -789,7 +789,7 @@ const KEEP = 2;      // (the lead, at the round 5 merge: 3 sets were 144 MB on t
 const SPRAY_TOP = 78, SPRAY_FULL = 44;
 // The two ribbons of a wake: how wide each starts (half its width, metres), how much wider it gets, over how many
 // points its head fades in, and how opaque it is at its strongest. Thin and soft on purpose (see the constructor).
-const SPRAY = { thin: 1.6, spread: 22, lead: 10, alpha: 0.34, rope: 0.875 }, FURROW = { thin: 1.2, spread: 7, lead: 10, alpha: 0.3 };
+const SPRAY = { thin: 1.6, spread: 30, lead: 10, alpha: 0.10, rope: 0.875 }, FURROW = { thin: 1.2, spread: 7, lead: 10, alpha: 0.3 };
 const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread, k.rope); t.lead = k.lead; return t; };
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).

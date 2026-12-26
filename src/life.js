@@ -190,7 +190,7 @@ void main() {
     vec2 side = vec2(-way.y, way.x);
     to = vec3(at + side * position.x * mix(aSoft.y, aSoft.z, position.y), 0.35).xzy; vWet = to.xz + cameraPosition.xz; to.y -= cameraPosition.y;
     a = aSoft.w * here * (1.0 - smoothstep(6000.0, 9000.0, length(to)));
-    col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.05 + 0.25 * max(uSunDir.y, 0.0))) * 0.85; col *= 1.2 / (1.0 + 0.8 * col.g);          // (held back in full sun, as all white water is: src/sea-light.js)
+    col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.05 + 0.25 * max(uSunDir.y, 0.0))) * 0.85; col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 0.4); col *= 1.2 / (1.0 + 0.8 * col.g);          // (held back in full sun and half its colour gone, as all white water is: src/sea-light.js)
   } else if (kind == 11.0) {
     // smoke: a string of puffs that rise, lean and spread. aSoft: height of the chimney, its number in the string (0 to 1), size, speed of the wind on it
     vec2 at, way; along(0.0, at, way);

@@ -1,4 +1,4 @@
-// What all white water is drawn from: art/foam.webp, made by tools/bakefoam.py. 230 KB to fetch, 1.4 MB on the card; one uniform for every shader
+// What all white water is drawn from: art/foam-2.webp, made by tools/bakefoam.py. 230 KB to fetch, 1.4 MB on the card; one uniform for every shader
 // that uses it (wakes, bow waves, whitecaps, surf). A square of it is 14 m or so of sea, seamless. A point of it says
 //   r  the net: how soon old foam covers this point as there gets to be more of it. All its values are equally common, so foam wherever
 //      r > 1 - want lies on just `want` of the water: a whole sheet, then a sheet with holes, then threads round dark holes, then specks
@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { inSlices, unpack } from './picture-slices.js';
 
-const N = 512, FILE = 'art/foam.webp';
+const N = 512, FILE = 'art/foam-2.webp';
 const picture = (d, n) => {
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 };

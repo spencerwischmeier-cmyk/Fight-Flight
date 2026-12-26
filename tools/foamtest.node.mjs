@@ -1,4 +1,4 @@
-// The picture of foam (art/foam.webp, src/foam.js) and what is drawn from it: that the net covers just as much as it is asked to, that it is seamless, and that the
+// The picture of foam (art/foam-2.webp, src/foam.js) and what is drawn from it: that the net covers just as much as it is asked to, that it is seamless, and that the
 // jet's wash (src/sea-wash.js) lies where the jet has been.   node tools/foamtest.node.mjs
 import * as THREE from 'three';
 import { spawnSync } from 'node:child_process';
@@ -7,8 +7,8 @@ import { ART } from '../src/shell.js';
 import { unpack } from '../src/land-worn.js';
 import { SeaWash } from '../src/sea-wash.js';
 let bad = 0; const check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); }, N = 512;
-const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', path.join(import.meta.dirname, '../art/foam.webp')], { maxBuffer: 1 << 23 }).stdout;
-check('the picture is there, four pages of 512 points, and kept for playing with no signal', p.length === N * N * 4 && ART.includes('art/foam.webp'));
+const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', path.join(import.meta.dirname, '../art/foam-2.webp')], { maxBuffer: 1 << 23 }).stdout;
+check('the picture is there, four pages of 512 points, and kept for playing with no signal', p.length === N * N * 4 && ART.includes('art/foam-2.webp'));
 const d = unpack(p, N), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // (foamCover in foam.js, sharp 1)
 const cover = w => { let s = 0; for (let i = 0; i < d.length; i += 4) s += ss(-0.10, 0.14, d[i] / 255 - 1 + w * 1.08); return s / (N * N); }, all = [0.1, 0.3, 0.5, 0.7, 0.9].map(w => [w, cover(w)]);

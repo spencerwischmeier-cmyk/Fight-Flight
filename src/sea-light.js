@@ -11,14 +11,29 @@ import { SeaWash } from './sea-wash.js';
 import { WHITE, SUN, foamLight } from './carrier-wake.js';
 
 const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
+// Water that lies sheltered: inside the two harbours' breakwaters and the atoll's reef. x, z, how far it reaches, how much of its waves it has lost, how much longer than wide,
+// whether one sees its floor, and from how far off it is told apart at all. (Only the nearest is given to the shader; no two reach as far as each other.)
+export const CALM = [{ x: 34026, z: 30669, r: 185, less: 0.80, long: 1, floor: 0, from: 5000 }, { x: 23242, z: 12976, r: 185, less: 0.80, long: 1, floor: 0, from: 5000 }, { x: 20700, z: 31300, r: 1080, less: 0.55, long: 1.18, floor: 1, from: 8300 }];
 const V = () => ({ value: new THREE.Vector3() });
 const layer = (H, y) => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// Chance, one throw a point and colour, soft in between: each flash of the glitter takes its moment from it (64 KB).
+function glints(n = 128) {
+  const d = new Uint8Array(n * n * 4); let x = 77777; for (let i = 0; i < d.length; i++) { x = (Math.imul(x, 1664525) + 1013904223) | 0; d[i] = (x >>> 24); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+}
+
+const RN = 64, RSTEP = 560;          // the map of rain round the eye: so many squares, metres to one
+function rainMap() { const t = new THREE.DataTexture(new Uint8Array(RN * RN), RN, RN, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
 
 export function seaUniforms() {
   const t = new THREE.DataTexture(new Uint16Array(BINS * 4), BINS, 1, THREE.RGBAFormat, THREE.HalfFloatType);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
   return {
+    uGlints: { value: glints() }, uSeaL: { value: new THREE.Vector2(0.02, 0) },      // the glitter's own dice; how much its strongest flashes are drawn together, and how rough the water is below what one sees
+    uRain: { value: rainMap() }, uRainAt: { value: new THREE.Vector4() },             // where the storm's curtains stand on the sea (rainOn)
+    uCalm: { value: new THREE.Vector4() }, uBed: { value: new THREE.Vector4() },      // the sheltered water nearest the eye (CALM)
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
     uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
     uFoam: wantFoam(),                                            // the picture of foam (foam.js)
@@ -32,6 +47,9 @@ export function foamSun(out, E, k, sunY) {
   const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, hi = ss(0.05, 0.45, sunY), w = 0.80;
   return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + ((0.9 + 0.1 * hi) * y - E.z) * w).multiplyScalar(k);
 }
+
+// The sky's share of it: half of its colour, or every wake under a red evening is a red line on blue water.
+export function grey(v) { const y = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z; return v.set(v.x + (0.98 * y - v.x) * 0.5, v.y + (y - v.y) * 0.5, v.z + (1.05 * y - v.z) * 0.5); }
 
 export class SeaLight {
   constructor(world) {
@@ -48,18 +66,47 @@ export class SeaLight {
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
-    u.uFoamA.value.copy(A).multiplyScalar(1.5); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
+    grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
+    u.uSeaL.value.set(0.02 + 0.45 * (1 - dusk), 0.008 * (1 - dusk) * (1 - gale));
     const y = Math.max(eye.y, 0);
     k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
     u.uShade.value.set(L.x * c - u.uDrift.value.x, L.z * c - u.uDrift.value.y);
     u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
     u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
+    this.shelter(u, eye, A, E, up, dusk);
+    this.rainOn(u, eye);
     this.stand(u, eye);
     // what the jet does to the water it skims (sea-wash.js): jet.js says each frame where it is and how much it wets
     const J = game.jet; if (J?.scene?.add && J.far && !this.wash) { const W = this.wash = new SeaWash(WHITE, SUN); J.scene.add(W.mesh); J.seaWash = (dt, f, wet) => J.studio ? (W.left = 0, W.mesh.visible = false) : W.update(dt, f.pos, f.forward, wet * (0.30 + 0.70 * ss(46, 19, f.pos.y)), f.shift); }
     if (this.wash?.mesh.visible) { if (J.studio) this.wash.mesh.visible = false; else foamLight(); }
+  }
+
+  // The curtains that hang (storm.nearby: x, z, how wide, how thick), drawn as soft spots into the small map. Twice a second at the most, and only while there are any.
+  rainOn(u, eye) {
+    const S = game.scenery?.storm, list = S?.curtains?.visible ? S.nearby : null, at = u.uRainAt.value, now = u.uTime?.value ?? 0;
+    if (!list?.length || (list[0].fair && list[0].d > 8000)) { at.w = 0; return; }          // (one fair-weather shower far off is not worth a look at every point of the sea)
+    if (at.w && Math.abs(now - this.rained) < 0.5) return;
+    this.rained = now; const d = u.uRain.value.image.data.fill(0), cx = Math.round(eye.x / RSTEP) * RSTEP, cz = Math.round(eye.z / RSTEP) * RSTEP, low = S.uLow?.value ?? 0;          // (the wind has carried it along on its way down)
+    at.set(cx, cz, 1 / (RN * RSTEP), 1);
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i], R = 1.25 * p.r / RSTEP; if (p.snow) continue; let x = p.x - cx + 0.32 * low, z = p.z - cz + 0.14 * low; x = (x - W * Math.round(x / W)) / RSTEP + RN / 2 - 0.5; z = (z - W * Math.round(z / W)) / RSTEP + RN / 2 - 0.5;
+      for (let b = Math.max(1, Math.ceil(z - R)); b <= Math.min(RN - 2, z + R); b++) for (let a = Math.max(1, Math.ceil(x - R)); a <= Math.min(RN - 2, x + R); a++) {
+        const q = ((a - x) ** 2 + (b - z) ** 2) / (R * R); if (q < 1) { const v = 255 * (p.fair ? 0.6 : Math.min(1, 0.35 + 0.65 * (p.k ?? 1))) * (1 - q) * (1 - q * 0.3), o = b * RN + a; if (v > d[o]) d[o] = v; }
+      }
+    }
+    u.uRain.value.needsUpdate = true;
+  }
+
+  shelter(u, eye, A, E, up, dusk) {
+    const c = u.uCalm.value, b = u.uBed.value; c.w = 0; let clear = 1;          // (clear: how far from the last one, so that when one takes another's place neither shows)
+    for (let i = 0; i < CALM.length; i++) {
+      const p = CALM[i], dx = p.x - eye.x, dz = p.z - eye.z, x = p.x - W * Math.round(dx / W), z = p.z - W * Math.round(dz / W), d = Math.hypot(x - eye.x, z - eye.z), from = p.from + 2 * p.floor * Math.max(eye.y, 0);
+      if (d > from) { clear = Math.min(clear, ss(from, 1.3 * from, d)); continue; }
+      const k = (1 - ss(0.7 * from, from, d)) * clear, lit = p.floor; c.set(x, z, 1 / p.r, p.less * k);
+      b.set((A.x * 0.5 + E.x * 0.30 * up) * 0.075 * lit, (A.y * 0.5 + E.y * 0.30 * up) * 0.30 * lit, (A.z * 0.5 + E.z * 0.30 * up) * 0.29 * lit, p.long); return;
+    }
   }
 
   // What comes back up of `amount` of this light (pale: how much of it haze and cloud have made white), into `out`. Mixed with a grey of its own brightness, a little green in a gale
@@ -67,8 +114,9 @@ export class SeaLight {
   water(out, light, own, amount, pale, dusk, gale) {
     const e = (0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z) * pale * amount, k = (1 - pale) * amount, day = 1 - dusk;
     const r = (light.x * k + e) * own.x * (1 + 0.50 * dusk), g = (light.y * k + e) * own.y * (1 + 0.02 * dusk), b = (light.z * k + e) * own.z * (1 - 0.16 * dusk);
+    const dull = day * (1 - gale) * (1 - ss(1.3, 1.9, own.z / own.y));          // (under a grey sky the light comes from everywhere and all of it gets in: grey-green, never black)
     const keep = Math.min(0.84, 0.54 - 0.02 * dusk + 0.30 * gale + 0.26 * day * (1 - ss(1.3, 1.9, own.z / own.y))), grey = (0.2126 * r + 0.7152 * g + 0.0722 * b) * (1 - keep);
-    out.set(r * keep + grey * (1.0 + 0.04 * day), g * keep + grey * (1.05 + 0.03 * day + 0.10 * gale), b * keep + grey * (1.25 + 0.15 * day - 0.30 * gale));
+    out.set(r * keep + grey * (1.0 + 0.04 * day), g * keep + grey * (1.05 + 0.03 * day + 0.10 * gale), b * keep + grey * (1.25 + 0.15 * day - 0.30 * gale)).multiplyScalar(1 + 1.1 * dull);
   }
 
   // The land as a list of blocks (x, z, half its width, height), from the islands' own heights: 256 m wide, 90 where things are small. Made in slices
