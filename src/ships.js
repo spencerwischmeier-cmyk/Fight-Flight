@@ -3,8 +3,8 @@
 // this file only draws them.
 import * as THREE from 'three';
 import { fleetWake } from './carrier-wake.js';
-import { escortShape, cargoShape } from './ships-shape.js';
-import { SHIP_SCALE } from './weapon-data.js';
+import { escortShape, cargoShape, BACK, TORN } from './ships-shape.js';
+import { SHIP_SCALE, SINK } from './weapon-data.js';
 import { wornMaterial, madeOf, openUp } from './foe-worn.js';
 
 export const MAX_SHIPS = 6;
@@ -76,26 +76,39 @@ export function buildEscortPreview(yaw = 0.9, up = 0.3) {
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _big = new THREE.Vector3(SHIP_SCALE, SHIP_SCALE, SHIP_SCALE);
 const _t = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 
-// Room for how burnt each one is, and its one colour (white: the sites, which wear the same paint, have a colour each)
+// How a ship that has been hit goes down (combat.js, _sinking), worked out from nothing but what the replay knows too: how long she has been at it
+// (`sink`), the side she leans to and the end that goes first. Two in four break in the middle: each half rises by its own end.
+export const breaks = e => (e.kind === 'cargo' || e.kind === 'escort') && e.list * e.trim > 0;
+export function broken(e) { if (e.alive || !(e.sink > 0) || !breaks(e)) return 0; const t = Math.min(1, Math.max(0, (SINK - e.sink) / SINK * 1.5 - 0.5)); return (e.kind === 'cargo' ? 0.37 : 0.46) * Math.min(1, t * 5) ** 2 * (0.35 + 0.65 * t); }
+// how far her mast has gone over (radians): it stands for some seconds, leans, and goes
+export function mastDown(e) { if (e.alive || !(e.sink > 0)) return 0; const t = Math.min(1, Math.max(0, (SINK - e.sink - 4.5) / 2.4)); return Math.sign(e.list || 1) * (1.28 * t * t * t + 0.05 * t); }
+// where she was hit, in one number (src/foe-worn.js): 200 + metres aft of her middle, less than nothing on her left side; the last two are kept
+export function struckAt(e, at) {
+  const dx = at.x - e.pos.x, dz = at.z - e.pos.z, side = dz * e.fwd.x - dx * e.fwd.z, aft = -(dx * e.fwd.x + dz * e.fwd.z) / SHIP_SCALE, L = (e.k.length ?? 200) / SHIP_SCALE * 0.4;
+  e.hitB = e.hitA; e.hitA = (side < 0 ? -1 : 1) * (200 + Math.min(L, Math.max(-L, aft)));
+}
+// Room for how burnt each one is, how broken and where hit (src/foe-worn.js), and its one colour (white: the sites, which wear the same paint, have a colour each)
 export function hurtRoom(m) {
-  const n = m.instanceMatrix.count; m.geometry.setAttribute('aHurt', new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
+  const n = m.instanceMatrix.count; m.geometry.setAttribute('aHurt', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
   m.instanceColor ??= new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
 }
 
 // What each face of a warship is (src/foe-worn.js): her side, a deck, a row of windows, or the rest of her
-const steel = f => (Math.abs(f.c[0] - f.c[1] + 0.001) < 0.0105 && Math.abs(f.c[2] - f.c[1] - 0.001) < 2e-4 && f.c[1] > 0.3015 && f.c[1] < 0.3125 ? 9 : f.y0 > 1e8 ? 0 : f.y1 < 9 && f.y0 < 6 && f.x1 - f.x0 + f.z1 - f.z0 > 5 && Math.abs(f.n[1]) < 0.7 ? 6 : f.n[1] > 0.9 && f.z1 - f.z0 > 5 && f.y1 < 14 ? 7 : f.c[0] < 0.09 && f.c[2] > f.c[0] && Math.abs(f.n[1]) < 0.6 && f.y0 > 11 && !(f.z0 > 3 && f.z1 < 13) && f.y1 - f.y0 < 1.6 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0);
+const steel = f => (Math.abs(f.c[0] - TORN) < 1e-5 ? 10 : Math.abs(f.c[0] - f.c[1] + 0.001) < 0.0105 && Math.abs(f.c[2] - f.c[1] - 0.001) < 2e-4 && f.c[1] > 0.3015 && f.c[1] < 0.3125 ? 9 : f.y0 > 1e8 ? 0 : f.y1 < 9 && f.y0 < 6 && f.x1 - f.x0 + f.z1 - f.z0 > 5 && Math.abs(f.n[1]) < 0.7 ? 6 : f.n[1] > 0.9 && f.z1 - f.z0 > 5 && f.y1 < 14 ? 7 : f.c[0] < 0.09 && f.c[2] > f.c[0] && Math.abs(f.n[1]) < 0.6 && f.y0 > 11 && !(f.z0 > 3 && f.z1 < 13) && f.y1 - f.y0 < 1.6 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0);
 // The same paint on an escort drawn elsewhere (the carrier's two: src/carrier.js); `mesh`: the instanced mesh she goes in
 export function wornEscort(geo, mesh, fleet) { mesh.geometry = madeOf(geo, null, steel); openUp(mesh.geometry, 0.5); hurtRoom(mesh); mesh.material = fleet.mesh.cargo.material; }
+
+const mast = f => f.y0 > 16.35 && f.z0 > -14.5 && f.z1 < -9, aft = z => f => f.n[2] < -0.99 && Math.abs(f.c[0] - TORN) < 1e-5 ? true : f.c[0] === f.c[1] && Math.abs(f.c[0] - TORN) < 1e-5 ? false : (f.z0 + f.z1) / 2 > z;
 
 export class Fleet {
   constructor(far, noise = null) {
     // (ships sit in the sea, which is painted, not built: the part of a hull below the water is simply not drawn)
     // Their steel, rust, windows and boxes: src/foe-worn.js.
-    const skin = () => wornMaterial(far, noise, 1);
-    const boxes = f => (steel(f) === 9 ? 9 : f.z0 > -71 && f.z1 < 52 && f.y0 > 11.3 && f.x1 - f.x0 < 3 ? 5 : f.y1 < 14 && f.y0 < 9 && f.z1 - f.z0 + f.x1 - f.x0 > 5 && Math.abs(f.n[1]) < 0.8 ? 6 : steel(f));
+    const skin = (z = 0) => wornMaterial(far, noise, 1, z, [0, 16.4, -11.6]);
+    const boxes = f => (steel(f) > 8 ? steel(f) : f.z0 > -71 && f.z1 < 52 && f.y0 > 11.3 && f.x1 - f.x0 < 3 ? 5 : f.y1 < 14 && f.y0 < 9 && f.z1 - f.z0 + f.x1 - f.x0 > 5 && Math.abs(f.n[1]) < 0.8 ? 6 : steel(f));
     this.mesh = {
-      escort: new THREE.InstancedMesh(madeOf(buildEscortGeometry(), null, steel), skin(), MAX_SHIPS),
-      cargo: new THREE.InstancedMesh(madeOf(buildCargoGeometry(), null, boxes), skin(), MAX_SHIPS),
+      escort: new THREE.InstancedMesh(madeOf(buildEscortGeometry(), null, steel, mast, aft(BACK.escort)), skin(BACK.escort), MAX_SHIPS),
+      cargo: new THREE.InstancedMesh(madeOf(buildCargoGeometry(), null, boxes, null, aft(BACK.cargo)), skin(BACK.cargo), MAX_SHIPS),
       // the escorts' gun mounts: two a ship, a house and a barrel each (the same skin as the hulls, so no new shader)
       house: new THREE.InstancedMesh(madeOf(buildTurretGeometry('house')), skin(), MAX_SHIPS * 2),
       barrel: new THREE.InstancedMesh(madeOf(buildTurretGeometry('barrel')), skin(), MAX_SHIPS * 2),
@@ -117,7 +130,9 @@ export class Fleet {
     if (!mesh || mesh.count >= MAX_SHIPS) return;
     if (mesh.geometry.userData.nook) openUp(mesh.geometry, 0.5);
     const H = mesh.geometry.attributes.aHurt; if (!H) return;          // (an icebreaker nobody has built yet)
-    H.array[mesh.count] = e.alive === false ? 1 : e.maxHp > 0 ? Math.min(1, Math.max(0, 0.75 - e.hp / e.maxHp) * 1.3) : 0; H.needsUpdate = true;          // (how much of her is burnt)
+    // (how much of her is burnt, how far the mast is over, how far she has broken, where she was hit)
+    const o = mesh.count * 4, over = mastDown(e), half = broken(e);
+    H.array[o] = (e.alive === false ? 1 : e.maxHp > 0 ? Math.min(1, Math.max(0, 0.75 - e.hp / e.maxHp) * 1.3) : 0) + (over ? 2 * (200 + Math.round(over * 100)) : 0); H.array[o + 1] = half; H.array[o + 2] = e.hitA || 0; H.array[o + 3] = e.hitB || 0; H.needsUpdate = true;
     _e.set(e.trim, e.heading, e.list);
     mesh.setMatrixAt(mesh.count++, _m.compose(_p.set(e.pos.x, -e.down, e.pos.z), _q.setFromEuler(_e), _big));
     // an escort's gun mounts ride the hull (as it rolls and goes down too) and point where the fight says:
@@ -125,6 +140,7 @@ export class Fleet {
     if (e.kind === 'escort') {
       const H = this.mesh.house, B = this.mesh.barrel;
       for (let i = 0; i < TURRETS.length && H.count < MAX_SHIPS * 2; i++) {
+        if (half > 0.1) break;          // (she has broken: her guns have gone over the side)
         const T = TURRETS[i], yaw = (e.gunH ? e.gunH[i] - e.heading : T.rest);
         H.setMatrixAt(H.count++, _m2.multiplyMatrices(_m, _t.compose(_p.set(T.x, T.y, T.z), _q.setFromEuler(_e.set(0, yaw, 0)), _one)));
         B.setMatrixAt(B.count++, _m2.multiplyMatrices(_m, _t.compose(_p.set(T.x, T.y + BARREL.up, T.z), _q.setFromEuler(_e.set(e.gunV ?? 0.08, yaw, 0)), _one)));

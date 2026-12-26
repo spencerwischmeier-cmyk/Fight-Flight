@@ -81,7 +81,7 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
     let on = o.visible; for (let q = o.parent; q; q = q.parent) on &&= q.visible; if (!on || (o.isInstancedMesh && !o.count)) continue;
     if (v.only ? !v.only.includes(o.name) : !(game.carrier.all.includes(o) || v.fight)) continue;
     const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry.clone(), drawn(o.material), 1) : new THREE.Mesh(o.geometry, drawn(o.material));
-    if (o.isInstancedMesh) { c.instanceMatrix = o.instanceMatrix; c.count = o.count; c.geometry.setAttribute('instanceColor', new THREE.InstancedBufferAttribute((o.instanceColor?.array ?? new Float32Array(o.count * 3).fill(1)).slice(), 3)); }
+    if (o.isInstancedMesh) { c.instanceMatrix = o.instanceMatrix.clone(); c.count = o.count; c.geometry.setAttribute('instanceColor', new THREE.InstancedBufferAttribute((o.instanceColor?.array ?? new Float32Array(o.count * 3).fill(1)).slice(), 3)); }
     c.name = o.name || 'ship'; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrix.copy(o.matrixWorld); c.matrixWorld.copy(o.matrixWorld); c.frustumCulled = false; c.renderOrder = o.renderOrder; c.userData.ship = true; scene.add(c);
   }
 }

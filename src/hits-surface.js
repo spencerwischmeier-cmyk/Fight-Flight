@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { SHIP_SCALE, SINK } from './weapon-data.js';
 import { sparks } from './hits.js';
+import { struckAt, broken } from './ships.js';
 
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _v = new THREE.Vector3();
@@ -25,6 +26,7 @@ export function plate(C, pos, vx, vy, vz, size, glow = false) {
 // A missile, a rocket or a bomb has hit a ship or a site (`at`: where it went off; dir: the way it was going).
 export function steelHit(C, e, at, how) {
   const k = how === 'rocket' ? 0.65 : 1, far = near2(C, e.pos) > 49e6;
+  if (e.ship && !e.site) struckAt(e, at === e.pos ? C.player.pos : at);          // (the hole stays: src/foe-worn.js)
   _a.copy(at); if (!e.site) { _a.lerp(e.pos, 0.55); _a.y = clamp(_a.y, 5, 16 * SHIP_SCALE); } else _a.lerp(e.pos, 0.6);          // (its fuse goes off a little short of the plating)
   _b.subVectors(C.player.pos, e.pos).normalize().multiplyScalar(26); _b.y += 24;          // (back the way it came from, and up)
   C._spawn('boil', _a, _b.x * 0.4, _b.y * 0.7, _b.z * 0.4, 1.3, 4 * k, 17 * k);
@@ -100,7 +102,7 @@ export function surfaceFires(S, C, cam, now, turn) {
     const dying = !e.alive && e.sink > 0, hurt = 1 - e.hp / e.maxHp, n = dying ? 3 : !e.alive ? 0 : hurt >= 0.75 ? 3 : hurt >= 0.5 ? 2 : hurt >= 0.28 ? 1 : 0;
     for (let j = 0; j < n; j++) {
       // (it goes under by one end first: `trim`; what is under water does not burn)
-      const at = ALONG[j] * e.k.length, y = 9.5 * SHIP_SCALE - e.down + Math.sin(e.trim) * at;
+      const at = ALONG[j] * e.k.length, y = 9.5 * SHIP_SCALE - e.down + Math.sin(e.trim) * at + Math.sin(broken(e)) * Math.abs(at);
       if (y < 1.5) continue;
       F.fire(S, e.pos.x + e.fwd.x * at, y, e.pos.z + e.fwd.z * at, (dying ? 2.5 : 1.5) * (j ? 0.8 : 1), dying ? 11 : 6, dying ? 1 : 0.55 + 0.4 * hurt, dying ? SINK - e.sink + 9 : 99, (i * 0.29 + j * 0.41) % 1, dying ? 1 : 0.6, cam, now, e.vel);
     }

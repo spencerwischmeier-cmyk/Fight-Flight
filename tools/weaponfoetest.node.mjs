@@ -290,7 +290,7 @@ const live = list => list.filter(x => x.alive).length;
     check('its rounds leave from the tipped gun', Math.abs(mz.distanceTo(pivot) - 14) < 1e-6);
   }
   c._hitEnemy(gun, 9999); F.step(0.1); F.draw();
-  check('a wrecked site has lost its gun', O.top.gun.count === 0 && O.mesh.gun.count === 1);
+  { const lay = O.top.gun.count === 1; if (lay) { gun.sink = Math.max(0, gun.k.burn - 3); F.draw(); O.top.gun.getMatrixAt(0, m); m.decompose(p, q, s); } check('a wrecked site has lost its gun: it lies there with its barrels down', lay && O.mesh.gun.count === 1 && new THREE.Vector3(0, 0, -1).applyQuaternion(q).dot(up) < 0); }
   const tris = siteTriangles();
   check('sites stay low-polygon with their moving parts counted in', Object.values(tris).every(t => t >= 400 && t <= 1650), JSON.stringify(tris));
 }

@@ -19,11 +19,11 @@ const STEEL = [0.36, 0.38, 0.4], GREY = [0.24, 0.26, 0.27], WHITE = [0.5, 0.5, 0
 // 80 m off has a shape in any light. Six to nine hundred triangles a site; the calls to draw are the same as before.
 const _g3 = new THREE.Vector3(), _h3 = new THREE.Vector3(), _k3 = new THREE.Vector3();
 class Build {
-  constructor() { this.pos = []; this.col = []; this.nor = []; this.kin = []; this.kind = 0; }          // (kind: what it is made of, src/foe-worn.js: a number, or one for each corner)
+  constructor() { this.pos = []; this.col = []; this.nor = []; this.kin = []; this.kind = 0; this.tower = 0; }          // (kind: what it is made of, src/foe-worn.js: a number, or one for each corner)
   // one flat piece, corners anticlockwise from outside; lit: how light it is (a number, or one a corner)
   face(pts, col, lit = 1) {
     _g3.fromArray(pts[1]).sub(_k3.fromArray(pts[0])); _h3.fromArray(pts[2]).sub(_k3); _g3.cross(_h3).normalize();
-    for (let i = 1; i < pts.length - 1; i++) for (const j of [0, i, i + 1]) { const l = typeof lit === 'number' ? lit : lit[j]; this.pos.push(...pts[j]); this.nor.push(_g3.x, _g3.y, _g3.z); this.col.push(col[0] * l, col[1] * l, col[2] * l); this.kin.push(typeof this.kind === 'number' ? this.kind : this.kind(pts[j])); }
+    for (let i = 1; i < pts.length - 1; i++) for (const j of [0, i, i + 1]) { const l = typeof lit === 'number' ? lit : lit[j]; this.pos.push(...pts[j]); this.nor.push(_g3.x, _g3.y, _g3.z); this.col.push(col[0] * l, col[1] * l, col[2] * l); this.kin.push((typeof this.kind === 'number' ? this.kind : this.kind(pts[j])) + this.tower); }
   }
   // a box standing on y: w, h, l; turn: radians round; in: how much its top is drawn in (a number, or [across, front, back]); lid: another colour on top
   box(x, y, z, w, h, l, col, turn = 0, tight = 0, lid = null, under = false) {
@@ -39,7 +39,7 @@ class Build {
     const u = _h3.fromArray(up).cross(_g3.fromArray(d)).normalize().toArray(), v = _h3.fromArray(d).cross(_g3.fromArray(u)).toArray(), ring = (p, r, k) => { const t = k / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [[p[0] + (u[0] * c + v[0] * s) * r, p[1] + (u[1] * c + v[1] * s) * r, p[2] + (u[2] * c + v[2] * s) * r], [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s]]; };
     for (let k = 0; k < n; k++) {
       const [p, pn] = ring(a, r0, k), [q, qn] = ring(a, r0, k + 1), [s, sn] = ring(b, r1, k), [t, tn] = ring(b, r1, k + 1);
-      for (const [c, m] of [[p, pn], [q, qn], [t, tn], [p, pn], [t, tn], [s, sn]]) { const l = 0.8 + 0.2 * m[1]; this.pos.push(...c); this.nor.push(...m); this.col.push(col[0] * l, col[1] * l, col[2] * l); this.kin.push(0); }
+      for (const [c, m] of [[p, pn], [q, qn], [t, tn], [p, pn], [t, tn], [s, sn]]) { const l = 0.8 + 0.2 * m[1]; this.pos.push(...c); this.nor.push(...m); this.col.push(col[0] * l, col[1] * l, col[2] * l); this.kin.push(this.tower); }
     }
     if (ends) this.face(Array.from({ length: n }, (_, k) => ring(b, r1, k)[0]), cap ?? col);
     if (ends > 1) this.face(Array.from({ length: n }, (_, k) => ring(a, r0, n - k)[0]), cap ?? col, 0.6);
@@ -138,6 +138,7 @@ const SHAPES = {
   // a lattice tower with a ladder and a railed platform, a cabin at its foot and the engine that feeds it
   radar() {
     const o = new Build().pad(18, 18), H = 13.6, half = y => 3.1 - (y - T) / (H - T) * 1.7, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], Y = [T, 5.4, 9.6, H];
+    o.tower = 100;          // (from here to the ladder: what goes over when it is hit, src/foe-worn.js)
     for (const [a, b] of C) { o.bar([a * half(T), T, b * half(T)], [a * half(H), H, b * half(H)], 0.24, STEEL); o.box(a * half(T), T, b * half(T), 1, 0.4, 1, CONC); }
     for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
       const A = C[i], B = C[(i + 1) % 4], p = half(Y[k]), q = half(Y[k + 1]), lo = c => [c[0] * p, Y[k], c[1] * p], hi = c => [c[0] * q, Y[k + 1], c[1] * q];
@@ -146,7 +147,7 @@ const SHAPES = {
     o.box(0, H, 0, 5, 0.3, 5, GREY, 0, 0, STEEL, true);
     for (let i = 0; i < 4; i++) { const A = C[i], B = C[(i + 1) % 4]; o.bar([A[0] * 2.4, H + 1.4, A[1] * 2.4], [B[0] * 2.4, H + 1.4, B[1] * 2.4], 0.07, WARN); o.bar([A[0] * 2.4, H + 0.3, A[1] * 2.4], [A[0] * 2.4, H + 1.4, A[1] * 2.4], 0.07, WARN); }
     o.tube([0, H + 0.3, 0], [0, 15.6, 0], 0.95, 0.6, OLIVE, 10, 1);          // (the post it turns on; the dish is in TOPS)
-    o.bar([-0.35, T, 3.4], [-0.35, H, 1.7], 0.07, DARK); o.bar([0.35, T, 3.4], [0.35, H, 1.7], 0.07, DARK);
+    o.bar([-0.35, T, 3.4], [-0.35, H, 1.7], 0.07, DARK); o.bar([0.35, T, 3.4], [0.35, H, 1.7], 0.07, DARK); o.tower = 0;
     o.net(6, 4.8, 7.4, 9.4, 5.2, 0, 3); o.man(1.6, 6.2, 0.9); o.man(-4, 3, 2.6); o.berm(12.6, 2.2, 4.9, 1.7);
     cabin(o, 6, 4.6, 3.6, 3, 6, SAND, 0.0); o.box(-6, T, 5.6, 2.6, 1.9, 4, OLIVE, 0.12, 0.12, LEAF); o.tube([-6, T + 1.9, 6.6], [-6, T + 3, 6.6], 0.18, 0.18, RUST, 5); o.tube([-6.4, T + 0.9, -5.4], [-3.4, T + 0.9, -5.4], 0.85, 0.85, WHITE, 10, 2);
     return o.done();
@@ -240,7 +241,7 @@ export const FREE_SITES = [
 ];
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
-const _q2 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _n = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const _tip = new THREE.Quaternion(), _d = new THREE.Vector3();
 
 export class Outposts {
@@ -269,16 +270,26 @@ export class Outposts {
     const m = this.mesh[e.kind];
     if (!m || m.count >= MAX_SITES) return;
     if (m.geometry.userData.nook) openUp(m.geometry); if (this.top[e.kind]?.geometry.userData.nook) openUp(this.top[e.kind].geometry);
-    const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.12, nx = e.tiltX || 0, nz = e.tiltZ || 0;
-    c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t; if (e.tint && e.alive) c.set(e.tint, i * 3);          // (FOES: tint, a coat over its paint, [r, g, b]: white in the snow)
+    const i = m.count++, c = m.instanceColor.array, t = e.alive ? 1 : 0.8, nx = e.tiltX || 0, nz = e.tiltZ || 0;
+    c[i * 3] = t; c[i * 3 + 1] = t; c[i * 3 + 2] = t; if (e.tint) for (let k = 0; k < 3; k++) c[i * 3 + k] = e.tint[k] * (e.alive ? 1 : 0.7);          // (FOES: tint, a coat over its paint, [r, g, b]: white in the snow)
     const tipped = !!(nx || nz);
     _q.setFromEuler(_e.set(0, e.heading, 0));
     if (tipped) _q.premultiply(_tip.setFromUnitVectors(UP, _n.set(nx, Math.sqrt(Math.max(0.01, 1 - nx * nx - nz * nz)), nz).normalize()));
-    // (what is left of a wrecked site is knocked half flat, and its gun, launcher or dish is gone)
-    m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base, e.pos.z), _q, _s.set(SITE_SCALE, e.alive ? SITE_SCALE : SITE_SCALE * 0.45, SITE_SCALE)));
+    // What is left of a wrecked site (round 17): its huts and cabins crumple where they stand, everything on it burns black from the middle out, and what stood up falls:
+    // the radar's tower over on its side with the dish still on it, the launcher's tubes off their ring, the gun's barrels down. (The first two seconds of the fire: `sink` runs down from k.burn.)
+    const past = e.alive ? 0 : Math.max(0, (e.k?.burn ?? 0) - (e.sink || 0)), f = Math.min(1, past / 1.9), fell = f * f * (e.kind === 'radar' ? 1.44 : 1), H = m.geometry.attributes.aHurt;
+    H.array[i * 4] = (e.alive ? 0.5 * Math.min(1, Math.max(0, 1 - e.hp / e.maxHp || 0)) : 0.55 + 0.45 * Math.min(1, past / 1.2)) + (fell && e.kind === 'radar' ? 2 * (200 + Math.round(fell * 100)) : 0); H.needsUpdate = true;
+    m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base, e.pos.z), _q, _s.set(SITE_SCALE, SITE_SCALE, SITE_SCALE)));
     const top = this.top[e.kind];
-    if (!top || !e.alive || top.count >= MAX_SITES) return;
-    const P = PIVOT[e.kind];
+    if (!top || top.count >= MAX_SITES) return;
+    const P = PIVOT[e.kind], B = top.geometry.attributes.aHurt; B.array[top.count * 4] = e.alive ? 0 : 0.54; B.needsUpdate = true; top.instanceColor.setXYZ(top.count, e.alive ? 1 : 0.5, e.alive ? 1 : 0.47, e.alive ? 1 : 0.44);
+    if (!e.alive) {
+      if (e.kind === 'radar') { const y = P[1] - 1.2; _v.set(-Math.sin(fell) * y, 1.2 + Math.cos(fell) * y, 0); _q2.setFromEuler(_e.set(0.3, 0.6, 0)).premultiply(_q3.setFromAxisAngle(_d.set(0, 0, 1), fell)); }
+      else if (e.kind === 'missile') { _v.set(P[0] + 3.6 * fell, P[1] - 1.7 * fell, P[2]); _q2.setFromEuler(_e.set((e.aimV || 0) * (1 - fell) + 0.1 * fell, (e.aimH ?? e.heading) - e.heading + 0.3 * fell, -1.35 * fell)); }
+      else { _v.set(P[0], P[1] - 0.7 * fell, P[2]); _q2.setFromEuler(_e.set((e.aimV || 0) * (1 - fell) - 0.3 * fell, (e.aimH ?? e.heading) - e.heading, 0.32 * fell)); }
+      top.setMatrixAt(top.count++, _m.compose(_v.multiplyScalar(SITE_SCALE).applyQuaternion(_q).add(_p), _q2.premultiply(_q), _s.setScalar(SITE_SCALE)));
+      return;
+    }
     _v.set(P[0], P[1], P[2]).multiplyScalar(SITE_SCALE).applyQuaternion(_q).add(_p);
     // Its moving part turns on the slab and is tipped with it: the mount goes round the slab's own upright, not the
     // world's. Where the fight says the barrels point (in the world) is worked back into the slab's frame, so on a

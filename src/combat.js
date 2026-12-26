@@ -1993,7 +1993,7 @@ export class Combat {
     }
     if (e.ship) {
       // a ship does not vanish: it burns, rolls over and goes down (see _sinking)
-      e.sink = SINK; e.smokeT = 0; e.pops = 5; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.5 ? -1 : 1;
+      e.sink = SINK; e.smokeT = 0; e.pops = 5; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.65 ? -1 : 1;
       this.groundBlast(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2, true);
       if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
@@ -2450,7 +2450,10 @@ export class Combat {
     e.sink = Math.max(0, e.sink - dt);
     // (round 12: it lies there burning for the first third of its time, leaning a little further over, and only then goes down)
     const past = SINK - e.sink, k = e.k, t = clamp((past - SINK / 3) / (SINK * 2 / 3), 0, 1), lean = clamp(past / SINK * 1.5, 0, 1);          // t: 0 while it burns, 1 when it is gone
-    e.down = (t * t * 36 + 1.6 * lean) * SHIP_SCALE; e.list = e.side * (0.16 * lean + 0.5 * t); e.trim = e.bank * (0.03 * lean + 0.17 * t);
+    // (round 17: half of them break in two, the others stand on one end, oftener the bow: ships.js, breaks. The same signs in the replay tell it which)
+    const two = e.side * e.bank > 0 && e.kind !== 'breaker';
+    e.down = (t * t * 45 + 1.6 * lean) * SHIP_SCALE; e.list = e.side * (0.16 * lean + (two ? 0.3 : 0.45) * t); e.trim = e.bank * (two ? 0.02 * lean + 0.03 * t : 0.05 * lean + 0.3 * t * (2 - t));
+    if (two && past >= SINK / 3 && past - dt < SINK / 3) { _c.copy(e.pos).setY(7); this.explode(_c, 1.7); for (let i = 0; i < 5; i++) this._spawn('spout', _c, rnd(24), 30 + 6 * i, rnd(24), 2.2, 6, 20); }          // (her back goes)
     e.speed *= Math.exp(-dt * 0.35);
     e.pos.x += e.fwd.x * e.speed * dt; e.pos.z += e.fwd.z * e.speed * dt;
     if (e.sink <= 0 && dt > 0) this.scars.add(e.pos, 0, 60, 1, 50);          // (oil, and what floats of it, burning)
