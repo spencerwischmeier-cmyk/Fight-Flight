@@ -43,6 +43,7 @@ scene.add(world.makeBackdrop());
 // (and what the rain has made of each island, src/land-worn.js: "worn":0 in the first view leaves it out)
 if (views[0].worn !== 0 && game.scenery.pictures) {
   const { PICTURES, unpack } = await import('../src/land-worn.js');
+  { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL('../art/soil.webp', import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 1 << 20) game.scenery.pictures.ground(unpack(p.stdout, 512)); }
   for (const [name, n] of Object.entries(PICTURES)) { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL(`../art/land-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 4 * n * n) game.scenery.pictures.put(name, unpack(p.stdout, n)); }
 }
 world.resize(W, H);
