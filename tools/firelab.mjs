@@ -10,6 +10,7 @@ import { setup, step, seed } from './pilotwatch.node.mjs';
 import { makeNoise2D } from '../src/textures.js';
 import { SMOKE } from '../src/smoke-picture.js';
 import { makePlume, setPlume, Burner } from '../src/plume.js';
+import { Moment } from '../src/moment.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab'), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 const exe = path.join(dir, 'firedraw'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/firedraw.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' }); if (cc.status) { console.log('no graphics library here: skipped', cc.stderr?.slice(0, 200)); process.exit(0); }
 const orders = [`size ${W} ${H}`]; let files = 0;
@@ -30,6 +31,7 @@ function draw(mesh, cam, blend) {
   mesh.updateMatrixWorld(); const M = (k, x) => orders.push(`m ${k} ${x.elements.join(' ')}`);
   M('modelMatrix', mesh.matrixWorld); M('viewMatrix', cam.matrixWorldInverse); M('projectionMatrix', cam.projectionMatrix); M('modelViewMatrix', new THREE.Matrix4().multiplyMatrices(cam.matrixWorldInverse, mesh.matrixWorld)); orders.push(`f cameraPosition 3 ${cam.position.toArray().join(' ')}`);
   for (const [k, u] of Object.entries(m.uniforms)) {
+    if (Array.isArray(u.value)) { u.value.forEach((v, i) => { const q = nums(v); orders.push(`f ${k}[${i}] ${q.length} ${q.join(' ')}`); }); continue; }
     const v = u.value, q = v == null ? null : nums(v);
     if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
     else if (k === 'uNoise') { if (v === noise || !v?.image) orders.push('t uNoise noise'); else { if (!texNames.has(v)) { texNames.set(v, 'x' + texNames.size); orders.splice(1, 0, `tex ${texNames.get(v)} ${v.image.width} ${v.image.height} ${put(v.image.data)}`); } orders.push(`t uNoise ${texNames.get(v)}`); } } else if (k === 'uProbe') orders.push('t uProbe clear');
@@ -62,7 +64,7 @@ export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low
     if (i < 2 || i < at[k] * 60) continue;
     p.copy(typeof where === 'function' ? where() : where); cam.position.set(p.x + aside, Math.max(6, p.y - low), p.z + back); cam.lookAt(p.x, p.y, p.z); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     // (laid out from a place one frame before as well: trails out of the picture rest)
-    for (let j = 0; j < 12; j++) c.prepare(cam);
+    for (let j = 0; j < 12; j++) { if (process.env.LAB_DARK) c.jet.moment = null; else (c.jet.moment ??= new Moment()).gather(c, cam.position); c.prepare(cam); }
     picture(`${name} ${at[k]}s`, hour, cam, [[c.scars.mesh, 1], [c.ribbons.mesh, 1], [c.trails.mesh, 1], [c.sprites.mesh, 2], [c.tracers.mesh, 3]]); k++;
   }
 }
@@ -71,6 +73,9 @@ const S = {
   back: () => fight('against the sun', { hour: 'back', at: [0.3, 1.5, 3.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
   dusk: () => fight('dusk', { hour: 'dusk', at: [0.2, 0.7, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
   night: () => fight('night', { hour: 'night', at: [0.2, 0.8, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  // light on smoke: a second blast beside the smoke of a first; a burning depot under an old column; a missile's own trail
+  lit: () => { for (const hour of ['dusk', 'night', 'noon']) fight('two', { hour, at: [3.12, 3.35, 3.9], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.2); return p; }, each: (F, c, i) => { if (i === 185) c.explode(v3(62, 1520, -400), 1.2); } }); },
+  launch: () => { for (const hour of ['night', 'dusk']) fight('launch', { hour, at: [0.5, 1.0], back: 120, low: 10, begin: (F, c) => { c.ground = null; c._launch(v3(-160, 1500, -400), v3(1, 0.1, -0.3).normalize(), 330, null, true); return v3(60, 1530, -440); } }); },
   sea: () => fight('into the sea', { at: [0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
   land: () => fight('burning ground', { at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
   fires: () => { for (const hour of ['dusk', 'night', 'noon']) fight('fire', { hour, at: [6], y: 400, back: 90, low: -14, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); return v3(0, 22, -500); } }); },

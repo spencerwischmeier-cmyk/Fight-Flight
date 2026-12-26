@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
 
 export const MANY = 10;
+const LIGHT = 1700;          // (how strong the light of a fire of size 1 is, in the sun's own units a metre from it)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), fract = x => x - Math.floor(x);
 const _a = new THREE.Vector3();
 
@@ -97,6 +98,7 @@ export class Scars {
   // only: 1 the smoke alone, 2 the flames alone; tongues: how many flames there are close by.
   fire(S, x, y, z, k, r, hot, age, seed, tall, cam, now, going = null, only = 0, tongues = 3) {
     const W = this.C.ribbons.wind, d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
+    if (hot > 0 && d < 9000 && only !== 1) this.C.fireLight?.burn(x + W.x * 0.5 * k, y + 7 * k, z + W.z * 0.5 * k, LIGHT * k * k * hot * (tongues > 3 ? 1.6 : 1) * (0.84 + 0.1 * Math.sin(now * 11 + seed * 40) + 0.06 * Math.sin(now * 27 + seed * 9)), 70 * k * k);          // (the light it throws, in the picture or out of it: src/fire-light.js)
     if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
     S.floor = Math.max(0, y - 0.7);          // (nothing of it hangs below what it stands on)
     const near = d < 3500, flames = only === 1 ? 0 : near ? tongues : 1, puffs = only === 2 ? 0 : near ? 6 : d < 8000 ? 4 : 3, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);

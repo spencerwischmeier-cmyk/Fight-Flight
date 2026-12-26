@@ -94,6 +94,7 @@ export class Moment {
       const t = now - s.born, k = blastAt(t); if (k <= 0) { if (t < 0) s.born = -9; continue; }
       const I = BLAST * s.k * s.k * k, hot = Math.max(0, 1 - t / 0.3); this._try(s.pos, 260 * s.k * s.k, I, I * (0.42 + 0.3 * hot), I * (0.14 + 0.24 * hot), eye);
     }
+    C.fireLight?.lend(this, eye);      // (FIRE, round 17: what stands and burns, after dark)
     for (let i = 0; P && i < P.length; i++) { const p = P[i]; if (p.alive && p.kind === 'flare') { const t = p.age / p.life, k = FLARE * (1 - t * t); this._try(p.pos, 6, k, k * 0.86, k * 0.62, eye); } }
     for (const m of C.missiles ?? []) if (m.alive && m.lit && m.shape !== 'bomb') {
       const t = now - (m.litAt ?? -9), k = MOTOR * (1 + 1.4 * Math.max(0, 1 - t / 0.25)); if (t < 0 || m.pos.distanceToSquared(eye) > 250000) continue;

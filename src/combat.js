@@ -11,6 +11,7 @@ import { steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, coo
 import { Chutes, getsOut } from './chutes.js';
 import { Ends } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
 import { Scars } from './scars.js';
+import { FireLight } from './fire-light.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
 import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
@@ -325,7 +326,7 @@ export class Combat {
     this.mine = { kind: 'player', k: KINDS.fighter, size: 1, pos: flight.pos, vel: this.player.vel, quat: flight.quat };
     this.tracers = new Tracers(96);            // the player's gun, and the ships' and bombers'
     this.beamMesh = new BeamMesh();
-    this.ends = new Ends(this, far); this.scars = new Scars(this, far, world.noise);
+    this.ends = new Ends(this, far); this.scars = new Scars(this, far, world.noise); this.fireLight = new FireLight();
     this.chutes = new Chutes(far); this.thrown = null;          // the crews that got out (chutes.js); the piece _throw threw last
     this.fleet = new Fleet(far, world.noise);
     this.outposts = new Outposts(far, world.noise);
@@ -2820,7 +2821,7 @@ export class Combat {
 
     const S = this.sprites;
     S.material.uniforms.uSunView.value.copy(this.world.shared.uSunDir.value).transformDirection(camera.matrixWorldInverse);
-    S.begin(); S.look(camera, this.world.height || 500);
+    S.begin(); S.look(camera, this.world.height || 500); this.fireLight.begin(camera.position);
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
     // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
@@ -2863,7 +2864,7 @@ export class Combat {
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
     this._drawParts(S, cam, now); surfaceFires(S, this, cam, now, 2);          // (a depot's flames last: they stand in front of the smoke of its own blasts)
-    S.finish();
+    S.finish(); this.fireLight.finish(this);
     if (this.plume) {
       this.plume.end();
       if (this.plumeNew > 0) { this.plumeNew--; this.plume.mesh.visible = true; }          // (drawn empty at first, so that its shader is built before it is needed)
