@@ -1,0 +1,314 @@
+// The hangar's hall (round 16): a steel shed a man could stand in, round the parked aircraft. Its shape is numbers (hangar-room-shape.js), its light
+// was followed through it beforehand (tools/hangarbake.mjs): three lights, each kept by itself, so that they can be switched and coloured apart:
+// the lamps over the aircraft, the lamps along the walls, and the day that comes in at the door and the high windows, which has the
+// colour of the game's own sky. The hall is looked at once with a round camera from where the aircraft stands: the polished paint, the
+// glass and the floor mirror that picture, so everything stands in one light.
+//
+// What it costs: seven draw calls (four more than the painted wall it stands in for) and 53,000 triangles, no light and no pass; some 620 sums and 8 looks a point of the picture, a third of
+// a low flight's; about 24 MB on the card while the hangar is open, given back when it shuts.
+// The clouds, the sea and the land are not to be seen behind the walls. Run by hangar-works.js: `frame()` each drawn frame of the showroom, `leave()` after.
+import * as THREE from 'three';
+import { HALL, LAMPS, WINDOWS, shell, furnish, chocks } from './hangar-room-shape.js';
+import { OUTLINES } from './hangar-outlines.js';
+
+const WARM = [1.0, 0.88, 0.72], COOL = [0.80, 0.92, 1.0];      // the glass of the lamps over the aircraft, and of the older ones along the walls
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ---- the shaders' common part: the three lights, the burner's fire, the thin haze in the air with the door's and the lamps' glow in it
+const COMMON = /* glsl */`
+uniform vec3 uInner, uOuter, uDay; uniform vec3 uFire, uFireAt; uniform mat4 uToStage; uniform sampler2D uGrain, uLight; uniform samplerCube uRoom; uniform float uTime;
+varying vec3 vAt;
+float grit(vec2 at) { float t = texture2D(uGrain, at).r; return t * t; }      // (0.15 in the middle)
+vec3 eyeAt() { return (uToStage * vec4(cameraPosition, 1.0)).xyz; }
+vec3 lamplight(vec3 l) { return uInner * l.r + uOuter * l.g + uDay * l.b; }
+vec3 firelight(vec3 p, vec3 n) { vec3 w = uFireAt - p; float r2 = dot(w, w); return uFire * (34.0 / (r2 + 9.0)) * (0.12 + 0.88 * max(dot(n, w) / sqrt(r2 + 0.01), 0.0)); }
+// (light scattered on the way by the air of the hall: in closed form for one bright place, the door)
+float glowOf(vec3 e, vec3 d, float far, vec3 at) { vec3 q = at - e; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, 0.5)); return (atan((far - b) / h) + atan(b / h)) / h; }
+vec3 hazed(vec3 c, vec3 e) { vec3 v = vAt - e; float far = length(v); v /= far;
+  c = mix(c, 0.055 * (uInner + uOuter) + 0.035 * uDay, 1.0 - exp(-far * 0.0042));
+  return c + uDay * (0.034 * glowOf(e, v, far, vec3(-0.7, 4.4, -${HALL.z.toFixed(1)}))) + uFire * (0.05 * glowOf(e, v, far, uFireAt)); }
+`;
+const VERT = /* glsl */`
+uniform mat4 uToStage; varying vec3 vAt;
+#define PLACE vec4 wide = modelMatrix * vec4(position, 1.0); vAt = position; gl_Position = projectionMatrix * viewMatrix * wide;
+`;
+
+// ---- walls, roof, door leaves
+const SHELL_V = VERT + /* glsl */`
+attribute vec4 aMet; varying vec2 vLit; varying vec4 vMet; varying vec3 vN;
+void main() { vLit = uv; vMet = aMet; vN = normal; PLACE }`;
+const SHELL_F = COMMON + /* glsl */`
+uniform sampler2D uSheet; varying vec2 vLit; varying vec4 vMet; varying vec3 vN;      // vMet: metres along and up the piece, what it is, how it is turned
+void main() {
+  vec3 l = texture2D(uLight, vLit).rgb; l *= l * 4.0;
+  vec2 m = vMet.xy; float kind = vMet.z; vec3 e = eyeAt(), alb;
+  vec3 s = texture2D(uSheet, (kind > 1.5 && kind < 2.5 ? m.yx : m) / 4.0 + vec2(vMet.w, 0.0)).rgb;
+  float big = grit(m / 27.0 + vMet.w), mid = grit(m / vec2(9.0, 5.3) + vMet.w * 3.0), fine = grit(m / 2.3);
+  float grey = dot(s, vec3(0.3, 0.6, 0.1));
+  if (kind < 1.5) {                                          // sheet wall over a painted plinth
+    alb = mix(vec3(grey), s, 0.75) * vec3(1.06, 1.02, 0.96) * (0.72 + 0.9 * big);
+    float y = vAt.y, edge = fwidth(y) + 0.004, plinth = 1.0 - smoothstep(2.32 - edge, 2.32 + edge, y);
+    vec3 conc = vec3(0.50, 0.50, 0.47) * (0.62 + 1.5 * fine * mid + 0.55 * big);
+    float paint = (1.0 - smoothstep(1.18 - edge, 1.18 + edge, y)) * smoothstep(0.10, 0.17, fine + 0.25 * mid);
+    conc = mix(conc, vec3(0.085, 0.135, 0.125) * (0.7 + 1.1 * fine), paint * 0.92);
+    conc *= 1.0 - 0.55 * smoothstep(0.75, 0.2, y) * (0.4 + big);                       // (scuffed and splashed near the floor)
+    alb = mix(alb * (1.0 - 0.35 * exp(-(y - 2.32) * 1.4) * step(2.32, y)), conc, plinth);
+    alb *= 1.0 - 0.4 * smoothstep(0.045, 0.0, abs(y - 2.36));
+  } else if (kind < 2.5) alb = vec3(grey) * vec3(0.92, 0.95, 1.0) * (0.62 + 0.9 * big) * (0.8 + 0.7 * mid);
+  else alb = mix(vec3(grey), s, 0.6) * vec3(0.70, 0.86, 0.98) * (0.55 + 1.1 * mid) * (1.0 - 0.45 * exp(-m.y * 1.1));
+  vec3 c = alb * (lamplight(l) + firelight(vAt, vN));
+  // the band of clear sheets high in the left wall: milky, ribbed, dirty at the edges, the bars dark against it
+  if (kind < 1.5 && vN.x > 0.5) {
+    vec2 w = vec2(vAt.z, vAt.y); float band = smoothstep(${WINDOWS.y[0].toFixed(2)}, ${(WINDOWS.y[0] + 0.05).toFixed(2)}, w.y) * smoothstep(${WINDOWS.y[1].toFixed(2)}, ${(WINDOWS.y[1] - 0.05).toFixed(2)}, w.y) * step(abs(w.x), ${WINDOWS.z[1].toFixed(1)});
+    float bar = smoothstep(0.03, 0.055, abs(fract(w.x / 1.75) - 0.5) * 1.75), rib = 0.86 + 0.14 * sin(w.x * 41.0) * (1.0 - smoothstep(0.02, 0.08, fwidth(w.x)));
+    c = mix(c, uDay * (0.55 + 1.6 * mid + 0.7 * big) * rib * (0.55 + 0.45 * smoothstep(0.0, 0.5, min(w.y - 7.4, 9.5 - w.y))), band * bar);
+  }
+  gl_FragColor = vec4(hazed(c, e), 1.0);
+}`;
+
+// ---- all that stands and hangs
+const THINGS_V = VERT + /* glsl */`
+attribute vec4 aCol; attribute vec3 aLit; attribute vec4 aGlow; uniform float uTall; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
+void main() { vCol = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a); vL = aLit * aLit * 4.0; vGlow = aGlow; vN = normal; PLACE
+  // (wires, rods and pipes thinner than a pixel: drawn as wide as one, and by so much fainter)
+  float half_ = aGlow.b * 0.06, px = gl_Position.w * 1.15 / (projectionMatrix[1][1] * uTall); vGlow.b = 1.0;
+  if (half_ > 0.0 && half_ < px) { vGlow.b = half_ / px; gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position + normal * (px - half_), 1.0)); } }`;
+const THINGS_F = COMMON + /* glsl */`
+uniform float uLampGlass; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
+void main() {
+  vec3 n = normalize(vN), e = eyeAt(), v = normalize(vAt - e), r = reflect(v, n);
+  float g = grit((vAt.xz * (0.4 + abs(n.y)) + vAt.yy * vec2(0.83, 0.61) + n.xz * 0.3) / 1.7), worn = grit((vAt.zy + vAt.x) / 6.1);
+  float slope = pow(1.0 - clamp(-dot(v, n), 0.0, 1.0), 5.0), gloss = vCol.a * (0.55 + 1.1 * worn);
+  vec3 c = vCol.rgb * (0.62 + 1.0 * g) * (0.8 + 0.5 * worn) * (lamplight(vL) + firelight(vAt, n));
+  c += textureLod(uRoom, r, 5.2 - 4.0 * gloss).rgb * (0.03 * gloss + 0.45 * gloss * slope) * min(1.0, dot(vL, vec3(1.6)) + 0.25);
+  c += vCol.rgb * ((vGlow.r * uInner + vGlow.g * uOuter) * uLampGlass + vGlow.a * vec3(1.9)); c = mix(0.045 * lamplight(vL) + 0.006 * (uInner + uDay), c, vGlow.b);
+  gl_FragColor = vec4(hazed(c, e), 1.0);
+}`;
+
+// ---- the floor. Drawn twice: first what a polished floor mirrors of the hall (the round picture, met where the ray meets the walls), then, over the
+// aircraft's own upside-down twin, the concrete itself with its paint, thin where it is polished, so that the twin shows through there.
+const FLOOR_V = VERT + 'varying vec2 vLit; void main() { vLit = uv; PLACE }';
+const FLOOR_MIRROR = COMMON + /* glsl */`
+void main() {
+  vec3 e = eyeAt(), v = normalize(vAt - e); float a = grit(vAt.xz / 5.0), b = grit(vAt.zx / 7.3 + 0.4);
+  vec3 r = normalize(vec3(v.x + 0.018 * (a - 0.13), -v.y, v.z + 0.018 * (b - 0.13)));
+  vec3 to = max((vec3(-${HALL.x}.0, 0.0, -${HALL.z}.0) - vAt) / r, (vec3(${HALL.x}.0, 13.0, ${HALL.z}.0) - vAt) / r); float d = min(min(to.x, to.y), to.z);
+  vec3 hit = vAt + r * d - vec3(0.0, 2.2, 0.0); float lod = max(0.6 + 1.9 * clamp(d / 24.0, 0.0, 1.0), log2(150.0 * length(fwidth(normalize(hit))) + 0.01));      // (far off a point of the picture covers many of the round one: taken from a smaller copy, or it glitters)
+  vec3 up = vec3(0.0, 0.10 * d, 0.0);                       // (a floor that is not quite smooth draws a light out toward whoever looks)
+  gl_FragColor = vec4(0.4 * textureLod(uRoom, hit, lod).rgb + 0.3 * textureLod(uRoom, hit + up, lod + 0.7).rgb + 0.3 * textureLod(uRoom, hit - up, lod + 0.7).rgb, 1.0);
+  gl_FragDepth = 0.9999998;                                 // (behind the aircraft's twin, and before the sky and the sea, which would else be drawn here for nothing)
+}`;
+const FLOOR_F = COMMON + /* glsl */`
+uniform sampler2D uMarks, uShade; uniform vec4 uShadeAt; varying vec2 vLit;
+float line(float d, float half_, float px) { return 1.0 - smoothstep(half_ - px, half_ + px, abs(d)); }
+void main() {
+  vec3 l = texture2D(uLight, vLit).rgb; l *= l * 4.0; vec2 m = vAt.xz; vec3 e = eyeAt(), v = vAt - e; float far = length(v), px = max(0.004, 0.75 * max(fwidth(m.x), fwidth(m.y)));
+  vec4 mk = texture2D(uMarks, m / vec2(${2 * HALL.x}.0, ${2 * HALL.z}.0) + 0.5);
+  float g1 = grit(m / 3.7), g2 = grit(vec2(0.8 * m.x + 0.6 * m.y, 0.8 * m.y - 0.6 * m.x) / 13.7), g3 = grit(m.yx / 1.13 + 0.37), g4 = grit(m / 41.0 + 0.2);
+  float wear = g1 * 0.5 + g2 * 0.35 + g3 * 0.25;                                       // (about 0.14 in the middle)
+  vec3 alb = vec3(0.168, 0.165, 0.156) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
+  // the slabs: poured six metres by five, each its own shade, the joints between them filled and dark
+  vec2 slab = m / vec2(6.2, 5.0) + vec2(0.5, 0.0), cell = floor(slab); alb *= 0.93 + 0.14 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
+  vec2 j = (abs(fract(slab) - 0.5) - 0.5) * vec2(6.2, 5.0); float joint = max(line(j.x, 0.008, px), line(j.y, 0.008, px)) * min(1.0, 0.012 / px); alb *= 1.0 - 0.75 * joint;
+  // paint: the line the nose wheel follows, the box it stands in, a stop, the walkway by the right wall and the crossing, each worn through in places
+  float hold = smoothstep(0.075, 0.12, wear) * (1.0 - 0.8 * mk.r);
+  float mid = line(m.x, 0.075, px) * step(m.y, 14.0); vec2 q = abs(m - vec2(0.0, 0.5)) - vec2(10.2, 13.4);
+  float box = max(line(q.x, 0.05, px) * step(q.y, 0.05), line(q.y, 0.05, px) * step(q.x, 0.05)); float stop = line(m.y + 5.6, 0.12, px) * step(abs(m.x), 0.9);
+  float walk = smoothstep(px, -px, abs(m.x - 23.3) - 1.0), rim = line(abs(m.x - 23.3) - 1.06, 0.05, px);
+  float hz = max(abs(m.x) - 6.6, abs(m.y + 31.6) - 0.8), hatch = smoothstep(px, -px, hz) * smoothstep(-px, px, abs(fract((m.x + m.y) * 0.8) - 0.5) / 0.8 - 0.31);
+  alb = mix(alb, vec3(0.075, 0.150, 0.110) * (0.7 + 1.6 * g1), walk * 0.9 * smoothstep(0.06, 0.13, wear));
+  alb = mix(alb, vec3(0.56, 0.36, 0.045) * (0.65 + 1.4 * g1), max(max(mid, stop), hatch) * hold * 0.93);
+  alb = mix(alb, vec3(0.60, 0.60, 0.57) * (0.65 + 1.4 * g1), max(box, rim) * hold * 0.9);
+  // years: rubber, oil that soaked in, dust trodden about
+  alb *= 1.0 - 0.72 * mk.r * (0.55 + 2.2 * g1); alb = mix(alb, vec3(0.34, 0.325, 0.30), 0.35 * mk.g * (0.4 + 2.0 * g2)); alb *= 1.0 - 0.55 * mk.b;
+  // the aircraft stands in the light of each row of lamps
+  vec2 su = (m - uShadeAt.xy) * uShadeAt.z + 0.5; vec3 sh = texture2D(uShade, su).rgb * step(max(abs(su.x - 0.5), abs(su.y - 0.5)), 0.499); vec3 dim_ = 1.0 - sh * vec3(0.84, 0.84, 0.7) * uShadeAt.w;
+  vec3 c = alb * (lamplight(l * dim_ * (1.0 - 0.35 * sh.b * uShadeAt.w)) + firelight(vAt, vec3(0.0, 1.0, 0.0)));
+  // how much it mirrors: more the lower one looks along it, less where it is dusty or scuffed, most where oil lies
+  float cosv = clamp(-v.y / far, 0.0, 1.0), polish = clamp(1.30 - 2.6 * g2 - 1.3 * g3 - 0.9 * mk.g, 0.10, 1.0) * (1.0 - 0.7 * joint) + 0.4 * mk.b;
+  float k = (0.085 + 0.66 * pow(1.0 - cosv, 3.4)) * polish;
+  vec3 air = hazed(vec3(0.0), e); c = c * (1.0 - k) + air * (1.0 - k);
+  gl_FragColor = vec4(c * exp(-far * 0.002), k);
+}`;
+
+// ---- outside the door: the apron in the weather of the game, far brighter than the hall by day, dark with a lamp or two at night
+const OUT_F = COMMON + /* glsl */`
+uniform vec3 uSkyLow, uSkyHigh, uGround; uniform float uNight;
+void main() {
+  vec3 e = eyeAt(), v = normalize(vAt - e), c; float az = v.x / max(-v.z, 0.05), h = v.y;
+  float land = 0.012 + 0.010 * sin(az * 9.0) + 0.006 * sin(az * 31.0 + 1.0) + 0.004 * sin(az * 83.0);
+  if (h > land) c = mix(uSkyLow, uSkyHigh, 1.0 - exp(-h * 3.2));
+  else if (h > -0.002) c = mix(uGround * 0.35, uSkyLow, 0.55);
+  else { vec2 p = e.xz + v.xz * ((e.y + 0.02) / max(-v.y, 1e-3)); float g = grit(p / 3.7) + grit(p / 17.0); c = mix(uGround * (0.55 + 1.7 * g), uSkyLow, 1.0 - exp(-length(p - e.xz) * 0.0016)); c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0)); }
+  c += uNight * vec3(1.0, 0.72, 0.42) * (6.0 * smoothstep(0.006, 0.0, length(vec2(az + 0.11, h - 0.028))) + 4.0 * smoothstep(0.005, 0.0, length(vec2(az - 0.16, h - 0.024))));
+  gl_FragColor = vec4(hazed(c, e), 1.0);
+}`;
+// ---- dust in the light of the door
+const DUST_V = VERT + /* glsl */`
+uniform float uTime, uTall; attribute vec4 aWay; varying float vK;
+void main() { vec3 p = position + vec3(sin(uTime * aWay.x + aWay.w) * 0.8, sin(uTime * aWay.y + aWay.w * 1.7) * 0.5, cos(uTime * aWay.z + aWay.w) * 0.9);
+  vAt = p; vec4 c = viewMatrix * modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * c; float near = max(-c.z, 0.4), size = uTall * 0.010 / near;
+  vK = min(1.0, size * size) * smoothstep(0.6, 2.0, near) * smoothstep(30.0, 8.0, near) * (0.55 + 0.45 * sin(uTime * 0.7 * aWay.y + aWay.w * 5.0)); gl_PointSize = clamp(size, 1.4, 5.0); }`;
+const DUST_F = COMMON + 'varying float vK; void main() { vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; float lit = 1.0 / (1.0 + 0.004 * dot(vAt - vec3(-0.7, 3.0, -34.0), vAt - vec3(-0.7, 3.0, -34.0))); gl_FragColor = vec4((uDay * lit * 0.5 + uInner * 0.05) * vK * (1.0 - d), 1.0); }';
+
+const dot1 = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// Years of use on the floor, painted once: red the dark of rubber and old oil, green dust and scuffs, blue what is still wet
+export function paintMarks(size = 1024) {
+  const c = canvas(size, size), g = c.getContext('2d'), kx = size / (2 * HALL.x), kz = size / (2 * HALL.z); let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  g.fillStyle = '#000'; g.fillRect(0, 0, size, size); g.translate(size / 2, size / 2); g.scale(kx, kz); g.globalCompositeOperation = 'lighter'; g.lineCap = 'butt';
+  const track = (pts, w, a) => { g.strokeStyle = `rgba(255,0,0,${a})`; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); g.bezierCurveTo(...pts.slice(2)); g.stroke(); };
+  for (let i = 0; i < 9; i++) { const o = (rnd() - 0.5) * 0.5, a = 0.03 + 0.075 * rnd(); for (const [x, w] of [[-1.9, 0.27], [1.9, 0.27], [0.12, 0.2], [-0.12, 0.2]]) track([x + o * 3, -35, x + o, -20, x + o * 0.4, -8, x + o * 0.3, Math.abs(x) > 1 ? 1.9 : -5.6], w, a); }
+  for (let i = 0; i < 16; i++) { const x = (rnd() - 0.5) * 44, z = (rnd() - 0.5) * 50, t = rnd() * 6.3, l = 5 + 14 * rnd(), s = 0.6 + rnd() * 0.25, a = 0.08 + 0.16 * rnd(), bx = Math.cos(t), bz = Math.sin(t), q = (rnd() - 0.5) * 9; for (const d of [-s, s]) track([x - bz * d, z + bx * d, x + bx * l * 0.4 - bz * d, z + bz * l * 0.4 + bx * d, x + bx * l * 0.7 - bz * (d + q), z + bz * l * 0.7 + bx * (d + q), x + bx * l - bz * (d + q * 1.7), z + bz * l + bx * (d + q * 1.7)], 0.16 + 0.08 * rnd(), a); }
+  const blot = (x, z, r, rgb, a) => { for (let i = 0; i < 7; i++) { const t = rnd() * 6.3, d = r * 0.7 * rnd(), q = r * (0.35 + 0.65 * rnd()), X = x + Math.cos(t) * d, Z = z + Math.sin(t) * d, f = g.createRadialGradient(X, Z, 0, X, Z, q); f.addColorStop(0, `rgba(${rgb},${a})`); f.addColorStop(0.65, `rgba(${rgb},${a * 0.8})`); f.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = f; g.fillRect(X - q, Z - q, 2 * q, 2 * q); } };
+  for (let i = 0; i < 34; i++) blot((rnd() - 0.5) * 50, (rnd() - 0.5) * 60, 0.12 + 0.5 * rnd() * rnd(), '255,0,0', 0.10 + 0.14 * rnd());
+  for (let i = 0; i < 16; i++) blot((rnd() - 0.5) * 5, -1 + rnd() * 9, 0.06 + 0.3 * rnd() * rnd(), '255,0,0', 0.16);      // (under the engines and the legs, where it drips)
+  for (const [x, z, r] of [[0.7, 4.3, 0.3], [-0.9, 2.6, 0.16], [16.2, 6.6, 0.4], [18.8, -25.4, 0.5], [-21, 24, 0.4], [26.6, 18, 0.5]]) { blot(x, z, r, '0,0,255', 0.16); blot(x, z, r * 1.5, '255,0,0', 0.1); }
+  for (let i = 0; i < 90; i++) blot((rnd() - 0.5) * 60, (rnd() - 0.5) * 68, 1 + 3.5 * rnd(), '0,255,0', 0.02 + 0.05 * rnd());
+  for (const s of [-1, 1]) for (let i = 0; i < 40; i++) blot(s * (29 + 2 * rnd()), (rnd() - 0.5) * 70, 0.8 + 1.4 * rnd(), '0,255,0', 0.07);      // (the broom never gets to the walls)
+  for (let i = 0; i < 260; i++) { const x = (rnd() - 0.5) * 50, z = (rnd() - 0.5) * 60, t = rnd() * 6.3, l = 0.3 + 1.6 * rnd(); g.strokeStyle = rnd() > 0.5 ? `rgba(255,0,0,${0.10 + 0.2 * rnd()})` : `rgba(0,255,0,${0.2 + 0.4 * rnd()})`; g.lineWidth = 0.06; g.beginPath(); g.moveTo(x, z); g.lineTo(x + Math.cos(t) * l, z + Math.sin(t) * l); g.stroke(); }
+  return c;
+}
+
+// The aircraft's own shadow on the floor, from its outline (hangar-outlines.js): for each lamp the outline is thrown down from it, and all of them are
+// summed by how much light each gives there: red for the row over it, green for those along the walls; blue: how much of the hall it hides from
+// the floor. 96 points a side, 30 metres; about six milliseconds, once an aircraft.
+export const SHADE = 96, SHADE_WIDE = 30;
+export function shadeOf(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x n, 1 under the aircraft (x to the right, z down)
+  const out = new Uint8Array(n * n * 4), k = n / wide, at = (x, z) => { const i = x * k + n / 2 - 0.5, j = z * k + n / 2 - 0.5, a = Math.floor(i), b = Math.floor(j); if (a < 0 || b < 0 || a >= n - 1 || b >= n - 1) return 0; const u = i - a, v = j - b, o = b * n + a; return (mask[o] * (1 - u) + mask[o + 1] * u) * (1 - v) + (mask[o + n] * (1 - u) + mask[o + n + 1] * u) * v; };
+  let wash = Float32Array.from(mask), t = new Float32Array(n * n);
+  for (let pass = 0; pass < 3; pass++) { const r = Math.round(1.05 * k); for (const [s, q] of [[1, n], [n, 1]]) { for (let a = 0; a < n; a++) { let sum = 0; const from = a * q; for (let i = 0; i <= r; i++) sum += wash[from + i * s]; for (let i = 0; i < n; i++) { t[from + i * s] = sum / (2 * r + 1); if (i + r + 1 < n) sum += wash[from + (i + r + 1) * s]; if (i - r >= 0) sum -= wash[from + (i - r) * s]; } } [wash, t] = [t, wash]; } }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / k - wide / 2, z = (j + 0.5) / k - wide / 2, got = [0, 0], all = [1e-9, 1e-9];
+    for (const L of LAMPS) { const dx = L.x - x, dz = L.z - z, r2 = dx * dx + dz * dz + L.y * L.y, w = Math.pow(L.y * L.y / r2, 2.3); all[L.bank] += w; if (w < 0.004) continue; got[L.bank] += w * (0.4 * at(x + dx * 0.11, z + dz * 0.11) + 0.35 * at(x + dx * 0.17, z + dz * 0.17) + 0.25 * at(x + dx * 0.24, z + dz * 0.24)); }
+    const o = (j * n + i) * 4; out[o] = 255 * got[0] / all[0]; out[o + 1] = 255 * got[1] / all[1]; out[o + 2] = 255 * Math.min(1, wash[j * n + i] * 1.15); out[o + 3] = 255;
+  }
+  return out;
+}
+function maskOf(id, box, a, b) {      // the outline (nose to the right in its picture) laid on the floor's own net, nose to -z; `a`: the middle of the net along z
+  const d = OUTLINES[id] ?? OUTLINES.dl9, xy = d.match(/-?\d*\.?\d+/g).map(Number); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < xy.length; i += 2) { x0 = Math.min(x0, xy[i]); x1 = Math.max(x1, xy[i]); y0 = Math.min(y0, xy[i + 1]); y1 = Math.max(y1, xy[i + 1]); }
+  const n = SHADE, k = n / SHADE_WIDE, c = canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.beginPath();
+  for (let i = 0; i < xy.length; i += 2) { const z = box.max.z - (xy[i] - x0) / (x1 - x0) * (box.max.z - box.min.z) - a, x = box.min.x + (xy[i + 1] - y0) / (y1 - y0) * (box.max.x - box.min.x); g.lineTo(x * k + n / 2, z * k + n / 2); }
+  g.closePath(); g.fill('evenodd'); const p = g.getImageData(0, 0, n, n).data, m = new Float32Array(n * n); for (let i = 0; i < n * n; i++) m[i] = p[i * 4 + 3] / 255; return m;
+}
+
+export class HangarRoom {
+  constructor(jet) {
+    this.jet = jet; this.group = new THREE.Group(); this.group.name = 'hall'; this.up = false; this.ok = false; this.inner = this.outer = 1; this.when = 9; this.dark = false; this.made = null; this.pictures = null; this.shadeFor = null; this.env = {}; this.t = 0;
+    const v3 = (a = [0, 0, 0]) => ({ value: new THREE.Vector3(...a) });
+    this.U = { uInner: v3(), uOuter: v3(), uDay: v3(), uFire: v3(), uFireAt: v3([0, 1.7, 8]), uToStage: { value: new THREE.Matrix4() }, uGrain: { value: null }, uLight: { value: null }, uSheet: { value: null }, uRoom: { value: null }, uMarks: { value: null }, uShade: { value: null }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SHADE_WIDE, 1) },
+      uTime: { value: 0 }, uTall: { value: 800 }, uLampGlass: { value: 9 }, uSkyLow: v3(), uSkyHigh: v3(), uGround: v3(), uNight: { value: 0 } };
+    this.none = dot1(34, 34, 34);
+  }
+  // a fire or a lamp somewhere in the hall: its colour times its strength, and where (the burner's behind the tail; the one lamp left on in the dark)
+  fire(r, g, b, x = 0, y = 1.7, z = 8) { this.U.uFire.value.set(r, g, b); this.U.uFireAt.value.set(x, y, z); }
+  // the pictures and the mesh's light: fetched once, when the page has nothing better to do; nothing goes on the card yet
+  load() {
+    return this.pictures ??= (async () => {
+      const get = f => new Promise((ok, no) => { const im = new Image(); im.onload = () => (im.decode ? im.decode().then(() => ok(im), () => ok(im)) : ok(im)); im.onerror = no; im.src = new URL(`../art/${f}.webp`, import.meta.url).href; });
+      const [light, sheet, grain, data] = await Promise.all([get('hangar-light'), get('corrugated'), get('apron'), import('./hangar-room-light.js')]);
+      const small = canvas(512, 512); small.getContext('2d').drawImage(sheet, 0, 0, 512, 512);
+      const raw = atob(data.LIGHT), lit = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) lit[i] = raw.charCodeAt(i);
+      this.has = { light, sheet: small, grain, lit, marks: null };
+      const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
+      await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await rest(); this._build(); this.has.things = null; this.ok = true; return this;
+    })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
+  }
+  _mat(vertexShader, fragmentShader, more = {}) { return new THREE.ShaderMaterial({ uniforms: this.U, vertexShader, fragmentShader, ...more }); }
+  _things(F, lit) {
+    const t = new THREE.BufferGeometry(), count = F.pos.length / 3;
+    t.setAttribute('position', new THREE.Float32BufferAttribute(F.pos, 3)); t.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(F.nor, v => Math.round(v * 127)), 3, true));
+    t.setAttribute('aCol', new THREE.BufferAttribute(Uint8Array.from(F.col), 4, true)); t.setAttribute('aGlow', new THREE.BufferAttribute(Uint8Array.from(F.glow), 4, true)); { const l = new Uint8Array(count * 3); l.set(lit.subarray(0, l.length)); t.setAttribute('aLit', new THREE.BufferAttribute(l, 3, true)); } t.setIndex(new THREE.BufferAttribute(Uint32Array.from(F.idx), 1));
+    return t;
+  }
+  _build() {
+    const S = shell(), W = S.width, H = S.height, pos = [], nor = [], uv = [], met = [], idx = [], G = this.group, len = a => Math.hypot(...a);
+    for (const p of S.pieces) {
+      const n = new THREE.Vector3(...p.u).cross(new THREE.Vector3(...p.v)).normalize(), o = pos.length / 3; p.n = n;
+      const quad = (P, N, V, M) => { for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(...p.o.map((v, i) => v + p.u[i] * a + p.v[i] * b)); N.push(n.x, n.y, n.z); V.push((p.at[0] + a * p.w) / W, 1 - (p.at[1] + b * p.h) / H); M?.push(a * len(p.u), b * len(p.v), p.kind, (o * 0.137) % 1); } };
+      if (p.kind) { quad(pos, nor, uv, met); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+      else { const P = [], N = [], V = []; quad(P, N, V); const g = this.floorGeo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex([0, 1, 2, 0, 2, 3]); }
+    }
+    const put = (geo, mat, name, order) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.renderOrder = order; m.frustumCulled = false; G.add(m); return m; };
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aMet', new THREE.Float32BufferAttribute(met, 4)); g.setIndex(idx);
+    const F = this.has.things ?? furnish(), count = F.pos.length / 3, t = this._things(F, this.has.lit); if (this.has.lit.length !== count * 3) console.warn('The hall has changed since its light was worked out: run tools/hangarbake.mjs');
+    const things = this._mat(THINGS_V, THINGS_F);
+    this.mirror = put(this.floorGeo, this._mat(FLOOR_V, FLOOR_MIRROR), 'hall-mirror', -30);
+    const all = put(t, things, 'hall-things', 10), eye = new THREE.Vector3(); all.onBeforeRender = (r, sc, cam) => { eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(this.U.uToStage.value); t.setDrawRange(0, eye.y > 8 ? F.low : Infinity); };      // (seen from above the roof: what hangs under it is left out)
+    this.chocks = put(new THREE.BufferGeometry(), things, 'hall-chocks', 10); this.walls = put(g, this._mat(SHELL_V, SHELL_F), 'hall-walls', 11);
+    const out = new THREE.BufferGeometry(); { const z = -HALL.z, f = z - 9; out.setAttribute('position', new THREE.Float32BufferAttribute([-120, 0, f, 120, 0, f, 120, 40, f, -120, 40, f, -12, 0, z, 12, 0, z, 120, 0, f, -120, 0, f], 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(24), 3)); out.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); }      // (a sheet across, and the ground up to the sill)
+     put(out, this._mat(VERT + 'void main() { PLACE }', OUT_F), 'hall-outside', 12);
+    this.floor = put(this.floorGeo, this._mat(FLOOR_V, FLOOR_F, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), 'hall-floor', -3);
+    { const n = 110, p = [], w = []; let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const z = -33 + 42 * r(); p.push(-0.7 + (r() - 0.5) * (12 + (z + 33) * 0.45), 0.4 + 6.5 * r(), z); w.push(0.05 + 0.1 * r(), 0.04 + 0.09 * r(), 0.05 + 0.1 * r(), 6.28 * r()); } const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); d.setAttribute('aWay', new THREE.Float32BufferAttribute(w, 4)); this.dust = new THREE.Points(d, this._mat(DUST_V, DUST_F, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.dust.frustumCulled = false; this.dust.renderOrder = 5; this.dust.name = 'hall-dust'; G.add(this.dust); }
+    this.made = true;
+  }
+  enter() {
+    const j = this.jet, S = j.stage; if (this.up || !this.ok || !S || !j.renderer) return this.up;
+    if (!this.made) this._build();
+    const U = this.U, tex = (im, set) => { const t = new THREE.Texture(im); Object.assign(t, set); t.needsUpdate = true; return t; }, tile = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 };
+    U.uLight.value = tex(this.has.light, { generateMipmaps: false, minFilter: THREE.LinearFilter }); U.uSheet.value = tex(this.has.sheet, { ...tile, colorSpace: THREE.SRGBColorSpace }); U.uGrain.value = tex(this.has.grain, { ...tile, format: THREE.RedFormat });
+    this.has.marks ??= paintMarks(768); U.uMarks.value = tex(this.has.marks, { minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, flipY: false });
+    U.uShade.value = this.none; this.shadeFor = null; S.group.add(this.group); this.group.visible = true;
+    for (const m of [S.wall, S.floor, S.pool]) m.visible = false;
+    this.was = j.studioEnv; this.up = true; this.lampsAt(this.dark ? 0 : 1); this.day(); this._look(this.dark);
+    return true;
+  }
+  // back to nothing on the card: the pictures, the hall's own mirror images and its mesh
+  leave() {
+    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; this.dark = false; this.when = 9; this.fire(0, 0, 0);
+    this.group.removeFromParent(); for (const m of [S.wall, S.floor, S.pool]) m.visible = true;
+    if (j.scene.environment && Object.values(this.env).some(e => e.env.texture === j.scene.environment)) j.scene.environment = this.was; j.studioEnv = this.was;
+    for (const k of ['uLight', 'uSheet', 'uGrain', 'uMarks', 'uShade']) { if (U[k].value !== this.none) U[k].value?.dispose(); U[k].value = null; } U.uRoom.value = null;
+    for (const k in this.env) { this.env[k].cube.dispose(); this.env[k].env.dispose(); } this.env = {};
+    for (const m of this.group.children) m.geometry.dispose();
+  }
+  // the colours of the hour outside (the air's own numbers), as the hall sees them: a room's eye is used to its lamps, so noon is a white blaze and night a dim blue
+  day() {
+    const A = this.jet.atmo, h = A?.ambHorizon ?? [0.5, 0.5, 0.6], s = A?.ambSky ?? h, U = this.U, sun = A?.sunIrradiance?.(0.05) ?? [0, 0, 0], d = A?.sunDir, up = clamp(d?.y ?? 0.3, 0, 1), flat = Math.hypot(d?.x ?? 0, d?.z ?? 1) || 1;
+    // (the door looks toward the low sun: its colours are those of that side of the sky)
+    let g = h; try { if (d && A.sample) g = A.sample(d.x / flat, 0.05, d.z / flat, [0, 0, 0]); } catch { g = h; }
+    const luma = c => 0.25 * c[0] + 0.65 * c[1] + 0.1 * c[2] || 1e-6, lum = luma(h), side = luma(g), glow = lum + 0.012 * (sun[0] + sun[1] + sun[2]) * up, k = 3.7 * glow / (glow + 0.55), night = clamp((0.17 - lum) / 0.08, 0, 1);
+    this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m);
+    set(U.uDay, i => 0.5 * hue(h, lum, i, 1) + 0.5 * hue(g, side, i, 0.9), this.k); set(U.uSkyLow, i => hue(g, side, i, 1.15), this.k * 1.1); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.75);
+    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), this.k * 1.8); U.uNight.value = night; this.hour = lum;
+  }
+  lampsAt(inner, outer = inner) { this.inner = inner; this.outer = outer; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.0 * inner); U.uOuter.value.set(...COOL).multiplyScalar(0.9 * outer); }
+  // the hall seen all round from where the aircraft stands: once with the lamps lit, once with them out, kept while the hangar is open
+  _look(dark) {
+    const j = this.jet, U = this.U, key = dark ? 'dark' : 'lit'; let e = this.env[key];
+    if (!e) {
+      const size = dark ? 128 : 256, cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.3, 200, cube), scene = new THREE.Scene(), home = this.group.parent, r = j.renderer, was = [this.inner, this.outer], rt = r.getRenderTarget(), auto = r.autoClear;
+      this.lampsAt(dark ? 0 : 1); U.uRoom.value = this.black ??= (() => { const f = new Uint8Array([6, 6, 7, 255]), t = new THREE.CubeTexture(Array.from({ length: 6 }, () => { const d = new THREE.DataTexture(f, 1, 1); d.needsUpdate = true; return d; })); t.needsUpdate = true; return t; })();
+      const keep = U.uToStage.value.clone(), glass = U.uLampGlass.value; U.uToStage.value.identity(); U.uLampGlass.value = 26; this.dust.visible = this.mirror.visible = false; const blend = this.floor.material.blending; this.floor.material.blending = THREE.NoBlending; this.floor.renderOrder = -10;
+      scene.add(this.group); eye.position.set(0, 2.2, 0); scene.add(eye); r.autoClear = true;
+      try { eye.update(r, scene); const P = new THREE.PMREMGenerator(r), env = P.fromCubemap(cube.texture); P.dispose(); e = this.env[key] = { cube, env }; }
+      finally { r.setRenderTarget(rt); r.autoClear = auto; home?.add(this.group); U.uToStage.value.copy(keep); U.uLampGlass.value = glass; this.dust.visible = this.mirror.visible = true; this.floor.material.blending = blend; this.floor.renderOrder = -3; this.lampsAt(...was); }
+    }
+    U.uRoom.value = e.cube.texture; j.studioEnv = e.env.texture; j.scene.environment = e.env.texture; this.sees = key;
+  }
+  // another aircraft on show: its own shadow
+  _shade() {
+    const j = this.jet, box = j.model?.size?.box; this.shadeFor = j.model; if (!box) return;
+    { const G = j.model.anchors?.gear ?? [], C = this.chocks; C.geometry.dispose(); C.visible = G.length >= 3; if (C.visible) { const S = j.stage.group, v = new THREE.Vector3(), F = chocks(G.map(p => { v.copy(p); S.updateMatrix(); v.applyMatrix4(S.matrix.clone().invert()); return [v.x, v.z]; })), n = F.pos.length / 3, l = new Uint8Array(n * 3); for (let i = 0; i < n; i++) { l[i * 3] = 120; l[i * 3 + 1] = 52; l[i * 3 + 2] = 34; } C.geometry = this._things(F, l); } }
+    try { const z = (box.min.z + box.max.z) / 2, data = shadeOf(maskOf(j.model.id, box, z)), t = new THREE.DataTexture(data, SHADE, SHADE); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; const old = this.U.uShade.value; this.U.uShade.value = t; if (old && old !== this.none) old.dispose(); this.U.uShadeAt.value.set(0, z, 1 / SHADE_WIDE, 1); } catch (e) { console.warn('No shadow under it:', e?.message ?? e); }
+  }
+  // The lamps come on one row after the other (`slow`: the moment an aircraft has been won), or go out
+  light(dark, slow = false) { if (dark === this.dark && !slow) return; this.dark = dark; this.when = 0; this.slow = slow && !dark; if (this.slow) this.lampsAt(0); }
+  frame(dt, tall) {
+    const j = this.jet; if (!this.up && !this.enter()) return false;
+    const U = this.U; this.t += dt; U.uTime.value = this.t % 3600; if (tall) U.uTall.value = tall;
+    if (this.shadeFor !== j.model) this._shade();
+    const lum = j.atmo?.ambHorizon ? 0.25 * j.atmo.ambHorizon[0] + 0.65 * j.atmo.ambHorizon[1] + 0.1 * j.atmo.ambHorizon[2] : this.hour; if (Math.abs(lum - this.hour) > 0.004 && (this.since = (this.since ?? 0) + dt) > 0.6) { this.since = 0; this.day(); for (const k in this.env) { this.env[k].cube.dispose(); this.env[k].env.dispose(); } this.env = {}; this.sees = null; }
+    // (a lamp of this kind strikes, sags and climbs: a flick, then up over most of a second)
+    if (this.when < 6) {
+      this.when += dt; const w = this.when, strike = t => (t < 0 ? 0 : t < 0.07 ? 0.7 : t < 0.14 ? 0.15 : Math.min(1, 0.45 + 0.55 * (1 - Math.exp(-(t - 0.14) * 4.2))));
+      if (this.dark) { const k = Math.exp(-w * 9); this.lampsAt(this.inner * k, this.outer * k); if (w > 0.6) { this.lampsAt(0); this.when = 9; } }
+      else if (this.slow) { if (w > 0.95 && w - dt <= 0.95) this.struck = true; this.lampsAt(strike(w - 0.95), strike(w - 0.2)); } else this.lampsAt(strike(w - 0.02), strike(w - 0.1));
+      if (w > 4.5 && !this.dark) { this.lampsAt(1); this.when = 9; }
+    }
+    const see = this.inner > 0.3 ? 'lit' : 'dark'; if (this.sees !== see) this._look(see === 'dark');
+    j.stage.group.updateWorldMatrix(true, false); U.uToStage.value.copy(j.stage.group.matrixWorld).invert();
+    return true;
+  }
+}

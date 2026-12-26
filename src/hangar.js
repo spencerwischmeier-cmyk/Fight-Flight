@@ -25,7 +25,7 @@ import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
 import { installTitle } from './hangar-title.js';
 import { twoFor } from './hangar-suits.js';
-import { makeWorks, WORKS, workById } from './hangar-works.js';
+import { makeWorks, WORKS, workById, wordsOf } from './hangar-works.js';
 import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or an effect has been recorded yet)
 
 // What the bars on the Jets tab stand for, in the numbers the flying and the fight use, so the figure at the end of
@@ -366,7 +366,8 @@ export function install() {
     if ((waited += dt) < 0.25 || (waited < 5 && (onShow() !== reveal || coming || rest > 0 || game.jet?.job))) return;
     const a = airframeById(reveal);
     reveal = null;
-    if (darkEl) darkEl.setAttribute('data-up', '1');
+    const hall = works.lampsUp?.();            // (the hall's own lamps strike, the rows along the walls first; without the hall the black sheet fades)
+    if (darkEl) { if (hall) darkEl.hidden = true; else darkEl.setAttribute('data-up', '1'); }
     game.sound?.play?.('switch');
     if (a) tell(`The ${a.name} is yours`, 'good');
   }
@@ -944,7 +945,7 @@ export function install() {
   // (aim: how far what the camera aims at is from the aircraft's middle, in metres, 0 at the middle; lift: how high
   // the rig itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with
   // no floor known)
-  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
+  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null, near: 0.1 };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
   const OFF_NOSE = 0.4;                        // radians off the nose the look at the wheels stands
   const ZOOM = 0.5, TILT = [-0.2, 1.25];       // how much of the way in a full pinch goes; how far under and over (radians)
   const ABOVE = 0.45, HIGH = 1.45;             // metres the camera keeps above the showroom's floor; the steepest look down (radians above level)
@@ -1067,6 +1068,7 @@ export function install() {
   // out a row of what this aircraft has to work: canopy, gear, weapon bay, flaps, brake, wings, stick, burner, weapons.
   // Each is on until pressed again (stick and burner end by themselves); the line over the row says what was done last.
   const works = makeWorks(game);
+  setTimeout(() => works.fetchHall(), 7000);      // (once the title has settled: the hall is ready before he presses "Hangar")
   let parts = false, saidWork = null, seenWork = 0, seenModel = null;      // parts: the row is out
   let hand = false;                            // the view has been turned or pinched by hand since "Look closer"
   const canMove = () => typeof game.jet?.show === 'function';
@@ -1110,10 +1112,13 @@ export function install() {
     seenModel = game.jet?.model ?? null;
     if (ui.move) { if (ui.move.hidden !== !can.length) ui.move.hidden = !can.length; mark(ui.move, 'aria-pressed', String(parts)); }
     if (ui.works) { const away = hide || !parts || !can.length; if (ui.works.hidden !== away) ui.works.hidden = away; }
-    for (const b of workBtns) { const no = !can.includes(b.dataset.work); if (b.hidden !== no) b.hidden = no; }
+    for (const b of workBtns) { const no = !can.includes(b.dataset.work); if (b.hidden !== no) b.hidden = no; if (!no) say(b, wordsOf(workById(b.dataset.work), seenModel).name); }
   }
+  let sized = '';                              // the screen's size when the panel was last measured
+  const sizeNow = () => `${innerWidth}x${innerHeight}`;
   function measure() {
-    const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1;
+    if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
+    const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
     if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + (card || r.top)) / 2 / H; }       // panel along the bottom
     else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; }                                // panel down the right-hand side
@@ -1169,11 +1174,19 @@ export function install() {
     }
     if (fix) {
       // how close: a measured look stands `off` metres from what it aims at, whatever the rig's own distance is
+      if (view.near !== view.closer) { view.zoom = (view.near + (view.closer + ZOOM - view.near) * view.zoom - view.closer) / ZOOM; view.near = view.closer; }      // (the same place, said in the looks' own measure)
       let z = fix.zoom;
       if (off > 0) z = clamp((1 - off / (cam.position.distanceTo(at) || 1) - view.closer - 0.08 * view.look) / ZOOM, -0.15, 1.5);
       view.zoom += (z - view.zoom) * e;
     }
-    cam.position.lerp(at, (view.closer + ZOOM * view.zoom + 0.08 * view.look) * k);
+    // (round 16: as near as the picture has room for it, and never so far off that the camera would stand in the hall's own walls)
+    let near = view.closer;
+    if (!fix && game.jet?.studio && game.jet.model?.size) {
+      const from = cam.position.distanceTo(at) || 1, S = game.jet.model.size;
+      near = Math.max(clamp(1 - Math.max(S.length, S.span) / 2 / (0.84 * hx) / from, near, 0.3), 1 - 27 / from);
+    }
+    if (!fix) view.near = Math.abs(near - view.near) < 1e-4 || k < 1 || !dt ? near : view.near + (near - view.near) * ease;
+    cam.position.lerp(at, (view.near + (view.closer + ZOOM - view.near) * view.zoom + 0.08 * view.look) * k);
     // how high the rig itself has the camera, and how low the showroom's floor lets it go: `jet.floorY` is the
     // floor's height against the aircraft's own middle (the drawing code's; with none known the old limit stands)
     arm3.copy(cam.position).sub(at);
@@ -1239,6 +1252,7 @@ export function install() {
     else {
       ui.panel.hidden = false; void ui.panel.offsetWidth;      // (back in the page before it slides back)
       (shown(lastIn) ? lastIn : ui.back).focus({ preventScroll: true });      // the ring goes back where it was in the panel
+      if (sized !== sizeNow()) setTimeout(() => { if (isOpen && !closer) measure(); }, 320);
     }
     mark(el, 'data-closer', closer ? '1' : '0');
     if (ui.look) {
