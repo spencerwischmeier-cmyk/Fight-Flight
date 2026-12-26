@@ -540,7 +540,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float turn = smoothstep(0.44, 0.56, lane.g + 0.25 * (lane.r - 0.5));
     if (turn >= 1.0) B += vec2(4711.0, 1903.0);
     wb = waves(B, KB, 0.036, across, along);
-    if (lod.y < 1.0 && uFine > 0.9) wb = waves(B + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along);
+    if (lod.y < 1.0 && uFine > 0.9 && g < 0.9) wb = waves(B + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along);
     if (turn > 0.0 && turn < 1.0) {
       vec4 w2 = waves(B + vec2(4711.0, 1903.0) + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along); float two = min(turn, 1.0 - turn);
       wb.xyz = 0.5 + mix(wb.xyz - 0.5, w2.xyz - 0.5, turn) * (1.0 + two * (1.2 - 0.74 * two)); wb.w = max(wb.w * (1.0 - turn), w2.w * turn);
@@ -562,7 +562,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     if (foam > 0.01 && lod.x < 5.0 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
       vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.4, 0.0)); float near = 1.0 - smoothstep(2.0, 5.0, lod.x);
       heap = 0.5 + near * (net.g - 0.5 + 1.1 * dot(slopeAlong(net.ba - 0.5, vec2(0.94418, 0.32944)), uSunDir.xz));
-      foam = mix(foam, foamCover(1.05 * foam, 0.8 * net.r + 0.2 * net.g + 0.2 * bits, 1.0) * (0.45 + 0.5 * min(foam, 1.0)), near);
+      foam = mix(foam, foamCover(1.2 * foam, 0.8 * net.r + 0.2 * net.g + 0.2 * bits, 1.0) * (0.45 + 0.5 * min(foam, 1.0)), near);
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)

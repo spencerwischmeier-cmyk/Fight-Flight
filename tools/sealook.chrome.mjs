@@ -11,9 +11,10 @@ const [only = '', quality = 'best', out = 'shots/sea-real.jpg'] = process.argv.s
 // name: [sky, what is there, from (metres off the ship's middle, or off the first of the convoy, the helicopters, the station), to, field of view]
 const VIEWS = {
   bow: ['noon', 'ship', [-60, 14, -190], [-10, 2, -110], 46], low: ['noon', 'world', [21000, 16, 47000], [21700, 0, 46300], 52], wake: ['noon', 'ship', [60, 30, 330], [0, 0, 150], 50],
-  coast: ['noon', 'world', [34800, 200, 31900], [35000, 0, 31300], 50], shallows: ['noon', 'world', [34900, 1500, 32500], [34000, 0, 31000], 50], high: ['noon', 'world', [21000, 900, 47000], [24000, 0, 45000], 52],
-  wash: ['noon', 'wash', [28, 9, 26], [-60, -14, -6], 52], convoy: ['noon', 'convoy', [230, 60, 260], [0, 0, 40], 48], island: ['noon', 'world', [30500, 60, 21500], [33000, 100, 25500], 52],
+  wash: ['noon', 'wash', [28, 9, 26], [-60, -14, -6], 52], coast: ['noon', 'world', [34800, 200, 31900], [35000, 0, 31300], 50], shallows: ['noon', 'world', [34900, 1500, 32500], [34000, 0, 31000], 50], high: ['noon', 'world', [21000, 900, 47000], [24000, 0, 45000], 52],
+  convoy: ['noon', 'convoy', [230, 60, 260], [0, 0, 40], 48],
   duskway: ['dusk', 'ship', [30, 75, 860], [-20, 0, 400], 50], duskbow: ['dusk', 'ship', [-26, 7, -185], [-6, 4, -130], 46], dusklow: ['dusk', 'world', [21000, 30, 47000], [21340, -60, 46060], 52],
+  island: ['noon', 'world', [30500, 60, 21500], [33000, 100, 25500], 52],
   storm: ['storm', 'world', [21000, 30, 47000], [21500, -120, 47860], 52], stormwake: ['storm', 'ship', [60, 30, 330], [0, 0, 150], 50],
 };
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
