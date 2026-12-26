@@ -113,6 +113,8 @@ const S = {
       fight('fortress', { hour, z: 4000, at: [25], y: 1500, back: 700, low: 60, aside: 200, begin: (F, c) => { const H = c.fortress; H.send({ x: -2200, y: 1500, z: -500, heading: -90, radio: false, calm: true }); for (const i of [2, 5, 9, 12]) if (H.slots[i]) H.burning.push({ at: H.slots[i].fort.at, half: H.slots[i].fort.half, since: i }); return () => H.pos; } });
     }
   },
+  // a ship that has been hit for the last time (her shape left out)
+  ship: () => { for (const [hour, at] of [['noon', [1, 3, 7, 14]], ['night', [3, 7]]]) fight('ship', { hour, z: 4000, at, y: 400, back: 700, low: -150, fov: 40, begin: (F, c) => { const s = c.spawnShips([{ kind: 'escort', x: 0, z: -500, heading: 65, calm: true }])[0]; c._hitEnemy(s, 99999, 'missile'); return v3(0, 60, -500); } }); },
   ring: () => fight('ring', { z: 4000, at: [0.12, 0.25, 0.4, 0.6], y: 400, back: 360, low: -170, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.4, true); return v3(0, 10, -500); } }),
   sea: () => fight('into the sea', { z: 4000, at: [0.15, 0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
   land: () => fight('burning ground', { z: 4000, at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
