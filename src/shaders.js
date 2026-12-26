@@ -634,7 +634,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 miss = H.xz / H.y + slope;
   float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y, off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
-  float e = far + 1.6 - 1.1 * low, e0 = floor(e);
+  float e = far + 1.2 - 1.3 * low, e0 = floor(e);
   if (off < 9.0) {
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
     float glit = min(F * exp(-off) / (25.13 * fine * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
