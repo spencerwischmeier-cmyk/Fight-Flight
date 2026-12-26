@@ -119,6 +119,10 @@ void main() {
     float pic = floor(aTint.a), own = fract(aTint.a), tall = aHouse.z;
     wp.xyz += right * (aHouse.x * tall * (pic == 3.0 ? 1.55 : 0.66) * (0.88 + 0.3 * own) + aHouse.y * aHouse.y * tall * 0.010 * sin(uTime * 1.3 + own * 40.0)) + up * aHouse.y * tall;
     vHouse.z = (pic + 0.5 + aHouse.x * (own < 0.5 ? 0.97 : -0.97)) / 8.0;
+  } else if (aHouse.w > 8.0 && aHouse.w < 9.0) {             // the shadow of a house out in the fields: the walls away from the sun, laid down along the ground (its slope there is aHouse.xy)
+    float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
+    vec2 run = dot(normal.xz, from) > 0.0 ? vec2(0.0) : -from * min(high * flat1 / max(uSunDir.y, 0.01), 32.0);
+    wp.xz += run; wp.y += dot(aHouse.xy, run) - step(0.01, high); vHouse.z = 0.60 * smoothstep(0.05, 0.20, uSunDir.y);
   }
 #endif
 #ifdef CLOSE

@@ -19,6 +19,9 @@ float TC(vec2 d, vec2 w) { vec2 c = clamp(0.5 - d / w, 0.0, 1.0); return c.x * c
 export const TOWN_PAINT = /* glsl */`
   float hk = floor(vHouse.w + 0.001), hs = floor((vHouse.w - hk) * 256.0 + 0.5) / 256.0, hz = floor(vHouse.z + 0.5), townGlow = 0.0, townSun = 1.0, townOpen = 1.0, townLamp = 0.0; vec3 townShine = vec3(1.0, 0.70, 0.38);
   vec2 hp = vHouse.xy, hw = max(fwidth(vHouse.xy), vec2(0.004)); float hpx = max(hw.x, hw.y);
+  if (hk == 8.0) {                                           // (the shadow of a house in the fields: it only takes light away)
+    gl_FragColor = vec4(vec3(0.0), vHouse.z * vShade.x * vShade.z * airLeft(uHazeB * dist * airShare(cameraPosition.y, vWorld.y), dist).g * (1.0 - smoothstep(2600.0, 3600.0, dist)) * (1.0 - step(uCloudLow, cameraPosition.y)) * uFade); return;
+  }
   if (hk > 1.5 || vTint.a < -9.0) {
     vec2 d = mod(vWorld.xz + Ng.xz * 1.6 - uTownAt.xy + 32768.0, 65536.0) - 32768.0;
     vec4 plan = townPlan(vec2(dot(d, uTownAt.zw), dot(d, vec2(-uTownAt.w, uTownAt.z))), hpx);
@@ -64,8 +67,8 @@ export const TOWN_PAINT_2 = /* glsl */`
       alb *= 1.0 - 0.65 * clamp((0.016 - abs(fract(hp.x / 0.19) - 0.5) * -0.19 - 0.095 + 0.016) / hw.x + 0.5, 0.0, 1.0) * min(1.0, 0.03 / hw.x) * k;
       alb = mix(alb, vec3(dot(alb, vec3(0.36))), 0.35 * soft);
     } else { alb *= 0.90 + 0.20 * grit; alb = mix(alb, alb * vec3(0.72, 0.68, 0.60), smoothstep(0.50, 0.72, soft)); }      // (render: patched, stained)
-    alb *= (0.74 + 0.52 * run) * mix(0.50, 1.0, smoothstep(-0.1, 1.1, hp.y + 1.3 * (soft - 0.5)));
-    alb = mix(alb, vec3(0.05, 0.062, 0.028), 0.5 * smoothstep(0.9, 0.0, hp.y + 1.5 * (grit - 0.5)) * soft);
+    alb *= (0.74 + 0.52 * run) * mix(0.66, 1.0, smoothstep(-0.1, 1.0, hp.y + 1.3 * (soft - 0.5)));
+    alb = mix(alb, vec3(0.07, 0.080, 0.042), 0.42 * smoothstep(0.7, 0.0, hp.y + 1.5 * (grit - 0.5)) * soft);
     if (tall > 0.0 && hk != 3.0) { float eave = smoothstep(0.65, 0.05, tall - hp.y); alb *= 1.0 - 0.45 * eave; }
     glow = 0.0;
     if (hk != 12.0 && wide > 1.0 && hpx > 1.2) {             // from afar: a grey of so much glass, and so much of it lit

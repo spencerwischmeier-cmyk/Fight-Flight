@@ -54,7 +54,7 @@ for (const [k, t] of TOWNS.entries()) {
     check(!bad && T.own.length === nv * 4 && b.tint.length === nv * 4 && b.idx.every(i => i < nv), `${t.name}${far ? ', far off' : ''}: a whole mesh`, `${tris} triangles, ${nv} corners, ${cpu.toFixed(0)} ms in pieces, the longest ${most.toFixed(1)}`);
     out.push(tris); if (!far) check(top < 47, `${t.name}: nothing stands taller than the jet can be held clear of`, `${top.toFixed(0)} m above what is under it`);
   }
-  check(out[0] < 42000 && out[1] < 8000, `${t.name}: near and far`, `${out.join(' and ')} triangles, changing at ${FAR} m`);
+  check(out[0] < 42000 && out[1] < 9000, `${t.name}: near and far`, `${out.join(' and ')} triangles, changing at ${FAR} m`);
   check(t.moored.length > 20 && t.moored.every(q => ground(q.u, q.v) <= 0), `${t.name}: its boats are afloat`, `${t.moored.length}`);
   // the map of shadows, streets and lamplight
   const map = new Uint8Array(MAP.w * MAP.h * 4); for (const j of mapJobs(t, map)) j(); for (const j of shadowJobs(map, townCasts(t), { u: 0.6, v: -0.8, tan: 1.1 })) j();

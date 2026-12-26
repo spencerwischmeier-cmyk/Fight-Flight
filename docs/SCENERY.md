@@ -388,8 +388,8 @@ only changes the light on the meshes instead of building them again.
 
 | | Draw calls | Triangles |
 | --- | --- | --- |
-| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 36,500 (Harrow Quay), 32,700 (Stonewake Harbour) |
-| A town further off, to 24 km | 1 | 7,400, 5,300 |
+| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 40,000 (Harrow Quay), 36,100 (Stonewake Harbour) |
+| A town further off, to 24 km | 1 | 8,300, 5,800 |
 | Boats, ships, birds, mills, cars (one draw), wakes, smoke, lamps of cars, beams (one draw) | 2 | 7,500 |
 | Every lamp with its gleam on the water, and the glow over each place | 1 | points |
 | Trees, within reach of Harrow or Stonewake and below 2,600 m | 1 | 14,900 ("Smoothest" 8,900) |
@@ -404,7 +404,7 @@ only changes the light on the meshes instead of building them again.
   kind, the kind plus this house's own fraction): the kinds are listed at the top. `townJobs` is the work in pieces, near or far; `townCasts` what throws shadows. Add a building in `waterfront`, a kind of clutter in `clutter`.
 - `src/town-paint.js`: **the paint**, inside the land's shader where it draws what is built (no programme of its own): slate, tiles, stone slabs and tin; render, field stone, brick, boards; windows by the bay and the floor with frames, curtains, a door,
   shops; cars, hulls, nets, containers, glass that mirrors the sky. Round `vHouse.w` and `.z` (`hs`, `hz`) before throwing dice with them, or every pixel falls differently. A tree in a town is one of around.js's pictures, turned by the vertex shader.
-  Windows: `litShare` of a house's are lit, each goes on or off by itself every three and a half minutes.
+  Kind 8 is the shadow of a house in the fields, outside the map: its walls laid along the ground, away from the sun, by the vertex shader (`shadowOf`). Windows: `litShare` of a house's are lit, each goes on or off by itself every three and a half minutes.
 - `src/town-mesh.js`: `TownMesh` puts it on the chip. Nothing at the start: plan, far mesh and map a piece a frame on the title screen, the near mesh when somebody comes within 9 km (about 65 pieces, one a frame).
   `game.scenery.finishTowns()` does all of it at once (pictures, tests).
 - `src/town-lamps.js`: **lamps from afar**. Every lamp has a rank; the further off, the fewer are drawn (`share`), the more unequal, the yellower, and they twinkle. A lamp's third number under nought means a gleam on the water (its height), -500 the

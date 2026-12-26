@@ -61,8 +61,7 @@ export function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
 }
 
 // A dockside crane: four legs on the quay, a portal, a tall frame and a long arm out over the water. 38 m at the top.
-function crane(B, u, v, y, far) {
-  if (far) { B.box(u, v, y, y + 26, 3, 16, CRANE).box(u, v - 22, y + 26, y + 29, 3, 74, CRANE).box(u, v + 4, y + 29, y + 36, 2, 2, CRANE); return; }
+function crane(B, u, v, y) {
   for (const du of [-7, 7]) for (const dv of [-8, 8]) B.box(u + du, v + dv, y, y + 24, 1.3, 1.3, CRANE, 0, false);
   for (const dv of [-8, 8]) B.box(u, v + dv, y + 12, y + 13.4, 15, 1.2, CRANE);
   for (const du of [-7, 7]) B.box(u + du, v, y + 23, y + 24.6, 1.4, 17, CRANE);
@@ -74,7 +73,7 @@ function crane(B, u, v, y, far) {
 }
 
 // The quay with its piers and breakwater, the cranes, the power house's chimney and the fuel tanks, into a builder set to the town's frame.
-// All the rest of a town is town-plan.js (where) and town-near.js (what). `far` gives simpler cranes.
+// All the rest of a town is town-plan.js (where) and town-near.js (what). `far` gives the tanks fewer sides.
 export function buildQuay(B, t, far = false) {
   B.at(t.x, t.z, 0, Math.sin(t.inland), -Math.cos(t.inland));
   const y = t.height, q = QUAY;
@@ -90,7 +89,7 @@ export function buildQuay(B, t, far = false) {
     B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, -9), at(1, w, -9), at(1, 4, top), at(1, -4, top)], ROCK);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
-  for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4, far);
+  for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4);
   B.drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 10, [0.24, 0.11, 0.07]);
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;

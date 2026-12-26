@@ -17,7 +17,7 @@ export function townShapes(B, t) {
   const own = [], f = frameOf(t), pad = () => { for (let n = B.pos.length / 3 - own.length / 4; n > 0; n--) own.push(0, 0, 0, 1); };
   let kindC = 0;
   const T = {
-    own, pad, B,
+    own, pad, B, f,
     // a frame of one's own: the middle at (u, v), g metres up, turned by (c, s) from the way the shore runs
     at(u, v, g = 0, c = 1, s = 0) { const p = spotOf(t, u, v); B.at(p.x, p.z, g, f.ax * c - f.az * s, f.az * c + f.ax * s); return T; },
     solid(x, y, z) { B.solid(x, y, z); return T; },
@@ -110,6 +110,13 @@ function tree(T, [u, v, tall, seed], g) {
   T.at(u, v, g - 0.25).pad(); const B = T.B, o = B.pos.length / 3;
   for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { B.point([0, 0, 0], [0, 1, 0]); B.tint.push(col[0] * k, col[1] * k, col[2] * k, kind + 0.02 + own * 0.96); T.own.push(a, b, tall * (kind === 3 ? 1 : 1.15), 5.5); }
   B.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+}
+
+// a shadow for a house that stands outside the map: four walls that the vertex shader lays along the ground. The frame is the house's own.
+function shadowOf(T, q, w, d, high, ground, x = 0, z = 0) {
+  const G = (a, b) => ground(q.u + a * q.c - b * q.s, q.v + a * q.s + b * q.c), at = (a, b) => [a, G(a, b) - q.g + 0.35, b], f = T.f, gu = (ground(q.u + 6, q.v) - ground(q.u - 6, q.v)) / 12, gv = (ground(q.u, q.v + 6) - ground(q.u, q.v - 6)) / 12, gx = gu * f.ax - gv * f.az, gz = gu * f.az + gv * f.ax;
+  T.solid(x, 1, z); const P = [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
+  for (let k = 0; k < 4; k++) { const a = at(...P[k]), b = at(...P[(k + 1) % 4]), up = p => [p[0], p[1] + 1, p[2]], B = T.B; T.pad(); B.face([a, b, up(b), up(a)], [0, 0, 0], 0); T.own.push(gx, gz, 0, 8.5, gx, gz, 0, 8.5, gx, gz, high, 8.5, gx, gz, high, 8.5); }
 }
 
 // ---- the church on its square: white walls and tall windows, a square tower, and on it a timber lantern with a copper cap, green with age
@@ -263,7 +270,7 @@ export function townJobs(B, T, t, ground, quay, far = false) {
     jobs.push(() => { for (const [u, v, h] of lampsAt(t)) T.at(u, v, Math.max(ground(u, v), v < 22 ? y : 3)).box(0, 0, -0.4, h, 0.13, 0.13, STEEL, 1, 0, null).box(0, 0.3, h, h + 0.14, 0.24, 0.8, STEEL, 1); });
   }
   jobs.push(() => {                                         // the hamlet, and its jetty with the boats
-    for (const h of t.plan.hamlet) oneHouse(T, h, false);
+    for (const h of t.plan.hamlet) { oneHouse(T, h, false); T.at(h.u, h.v, h.g, h.c, h.s); shadowOf(T, h, h.w, h.d, h.eaves + h.d / 4 * h.pitch, ground); }
     if (!t.hamlet) return;
     const [x0, z0, x1, z1] = t.hamlet.jetty, uv = (x, z) => [(x - t.x) * f.ax + (z - t.z) * f.az, (z - t.z) * f.ax - (x - t.x) * f.az], a = uv(x0, z0), b = uv(x1, z1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L, PLANK = [0.21, 0.175, 0.13];
     const put = (d, off, y = 0, turn = 0) => { const ct = Math.cos(turn), st = Math.sin(turn); return T.at(a[0] + c * d - s * off, a[1] + s * d + c * off, y, c * ct - s * st, s * ct + c * st); };
@@ -273,13 +280,19 @@ export function townJobs(B, T, t, ground, quay, far = false) {
     for (const [d, off, k] of [[-13, -8, 0], [-14, -16, 1], [-12, 9, 2]]) { const u = a[0] + c * d - s * off, v = a[1] + s * d + c * off, g = ground(u, v); if (g > 1) T.at(u, v, g + 0.3, c, s).hall({ w: 7.5, d: 5.4, eaves: 2.6, rise: 2.2, wall: [[0.27, 0.075, 0.045], [0.12, 0.10, 0.085], [0.40, 0.25, 0.07]][k], kind: 3, tone: [0.22, 0.15, 0.12], roof: 3, seed: 0.2 + 0.3 * k, windows: 9, ends: 9 }); }
   });
   jobs.push(() => { for (const q of t.plan.farms) {
-    T.at(q.u, q.v, q.g, q.c, q.s).hall({ w: 13.5, d: 7.4, eaves: 5.2, rise: 3.6, wall: q.stone ? [0.30, 0.285, 0.26] : q.wall, kind: q.stone ? 1 : 0, tone: q.seed < 0.6 ? SLATE : [0.30, 0.13, 0.08], roof: q.seed < 0.6 ? 0 : 1, seed: q.seed, front: 20 });
-    T.hall({ w: 9, d: 21, eaves: 4.6, rise: 3.8, wall: q.seed < 0.5 ? [0.26, 0.075, 0.045] : [0.29, 0.275, 0.25], kind: q.seed < 0.5 ? 3 : 1, tone: [0.24, 0.15, 0.12], roof: 3, seed: q.seed, gable: true, windows: q.seed < 0.5 ? 9 : 3, ends: q.seed < 0.5 ? 9 : 3, x: 19, z: 8 });
+    // each building on its own ground: where that falls away too steeply there is none
+    const G = (x, z) => ground(q.u + x * q.c - z * q.s, q.v + x * q.s + z * q.c), stand = (x, z, w, d) => { const g = [[0, 0], [-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([a, b]) => G(x + a, z + b)), lo = Math.min(...g); return Math.max(...g) - lo < 5.5 && lo > 3 ? { u: q.u + x * q.c - z * q.s, v: q.v + x * q.s + z * q.c, c: q.c, s: q.s, g: Math.max(...g) - 0.35 * (Math.max(...g) - lo) } : null; };
+    const put = (x, z, o, high) => { const p = stand(x, z, o.w, o.d); if (!p) return null; T.at(p.u, p.v, p.g, p.c, p.s).hall({ low: -5, seed: q.seed, ...o }); shadowOf(T, p, o.w, o.d, high, ground); return p; }, red = q.seed < 0.5;
+    const home = put(0, 0, { w: 13.5, d: 7.4, eaves: 5.2, rise: 3.6, wall: q.stone ? [0.30, 0.285, 0.26] : q.wall, kind: q.stone ? 1 : 0, tone: q.seed < 0.6 ? SLATE : [0.30, 0.13, 0.08], roof: q.seed < 0.6 ? 0 : 1, front: 20 }, 7);
+    if (home) T.at(home.u, home.v, home.g, home.c, home.s).box(5.9, 0, 7.6, 9.8, 0.62, 1.1, [0.27, 0.25, 0.23], 12.4, 1).box(-5.9, 0, 7.6, 9.8, 0.62, 1.1, [0.27, 0.25, 0.23], 12.4, 1);
+    put(20, 7, { w: 9, d: 19, eaves: 4.4, rise: 3.4, wall: red ? [0.24, 0.07, 0.045] : [0.29, 0.275, 0.25], kind: red ? 3 : 1, tone: [0.20, 0.15, 0.13], roof: 3, gable: true, windows: red ? 9 : 3, ends: red ? 9 : 3 }, 6);
+    put(-1, 18, { w: 13, d: 5, eaves: 2.8, rise: 1.6, wall: [0.29, 0.275, 0.25], kind: 1, tone: [0.24, 0.26, 0.26], roof: 3, windows: 3 }, 3.6);
     if (far) continue;
-    T.hall({ w: 13, d: 5, eaves: 2.8, rise: 1.6, wall: [0.29, 0.275, 0.25], kind: 1, tone: [0.24, 0.26, 0.26], roof: 3, seed: q.seed, windows: 3, x: 0, z: 19 }); T.box(5.9, 0, 7.6, 9.8, 0.62, 1.1, [0.27, 0.25, 0.23], 12.4, 1).box(-5.9, 0, 7.6, 9.8, 0.62, 1.1, [0.27, 0.25, 0.23], 12.4, 1);
-    const wall = (a, b, c, d) => { const G = (x, z) => ground(q.u + x * q.c - z * q.s, q.v + x * q.s + z * q.c), k = 0.2; T.solid(12, 0, 8); const g0 = G(a, b) - q.g, g1 = G(c, d) - q.g, L = Math.hypot(c - a, d - b), nx = -(d - b) / L * k, nz = (c - a) / L * k; for (const e of [-1, 1]) T.face([[a + nx * e, g0 - 1, b + nz * e], [c + nx * e, g1 - 1, d + nz * e], [c + nx * e, g1 + 1.2, d + nz * e], [a + nx * e, g0 + 1.2, b + nz * e]], [0.27, 0.255, 0.23], 0, [[0, -1], [L, -1], [L, 1.2], [0, 1.2]], 1, 12.4); T.solid(0, -20, 0).face([[a + nx, g0 + 1.2, b + nz], [c + nx, g1 + 1.2, d + nz], [c - nx, g1 + 1.2, d - nz], [a - nx, g0 + 1.2, b - nz]], [0.31, 0.295, 0.27], 0, [[0, 0], [L, 0], [L, 0.4], [0, 0.4]], 1, 12.4); };
+    T.at(q.u, q.v, q.g, q.c, q.s);
+    const wall = (a, b, c, d) => { const n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / 12)); for (let k = 0; k < n; k++) one(a + (c - a) * k / n, b + (d - b) * k / n, a + (c - a) * (k + 1) / n, b + (d - b) * (k + 1) / n); };
+    const one = (a, b, c, d) => { const k = 0.2, g0 = G(a, b) - q.g, g1 = G(c, d) - q.g, L = Math.hypot(c - a, d - b), nx = -(d - b) / L * k, nz = (c - a) / L * k; T.solid((a + c) / 2, 0, (b + d) / 2); for (const e of [-1, 1]) T.face([[a + nx * e, g0 - 1, b + nz * e], [c + nx * e, g1 - 1, d + nz * e], [c + nx * e, g1 + 1.2, d + nz * e], [a + nx * e, g0 + 1.2, b + nz * e]], [0.27, 0.255, 0.23], 0, [[0, -1], [L, -1], [L, 1.2], [0, 1.2]], 1, 12.4); T.solid(0, -20, 0).face([[a + nx, g0 + 1.2, b + nz], [c + nx, g1 + 1.2, d + nz], [c - nx, g1 + 1.2, d - nz], [a - nx, g0 + 1.2, b - nz]], [0.31, 0.295, 0.27], 0, [[0, 0], [L, 0], [L, 0.4], [0, 0.4]], 1, 12.4); };
     wall(-14, -10, 6, -11); wall(12, -11, 32, -9); wall(32, -9, 34, 26); wall(34, 26, -13, 29); wall(-13, 29, -14, -10);
-    for (const [x, z, h] of [[-12, 4, 8], [-11, 11, 7], [-12, 18, 9], [28, 24, 6]]) { const u = q.u + x * q.c - z * q.s, v = q.v + x * q.s + z * q.c; tree(T, [u, v, h, (q.seed + x * 0.17 + 9) % 1], ground(u, v)); }
+    for (const [x, z, h] of [[-12, 4, 8], [-11, 11, 7], [-12, 18, 9], [28, 24, 6]]) tree(T, [q.u + x * q.c - z * q.s, q.v + x * q.s + z * q.c, h, (q.seed + x * 0.17 + 9) % 1], G(x, z));
   } T.pad(); });
   return jobs;
 }
