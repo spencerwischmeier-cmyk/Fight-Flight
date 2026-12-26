@@ -87,7 +87,7 @@ const CLOUD_SKIN = IN_CLOUD(/* glsl */`float rim = 1.0 - clamp(dot(normal, geome
 // (the inside of the cockpit, src/cockpit-look.js: the deeper in the tub, the less; and a breath of white over all of it, from the glass and the eye)
 const CLOUD_SEAT = IN_CLOUD(/* glsl */`float tub = mix(0.22, 1.0, smoothstep(-1.0, -0.1, vSeatAt.y)) * mix(0.65, 1.0, smoothstep(-0.5, 0.5, sN.y));
     reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * (1.5 * tub) * diffuseColor.rgb;
-    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * (0.022 + 0.04 * tub * (1.0 - 0.7 * roughnessFactor)); if (sMirror > 0.5) totalEmissiveRadiance = totalEmissiveRadiance * open + light * 0.8;      // (and its mirrors show the same white)`);
+    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * (0.034 + 0.04 * tub * (1.0 - 0.7 * roughnessFactor)); if (sMirror > 0.5) totalEmissiveRadiance = totalEmissiveRadiance * open + light * 0.8;      // (and its mirrors show the same white)`);
 // Bare metal mirrors one spot of sky for each spot of itself, so a pipe seen against a low sun, with only the dark half of the
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.

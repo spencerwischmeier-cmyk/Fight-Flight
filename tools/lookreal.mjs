@@ -1,7 +1,7 @@
 // The LOOK bot's eye in the REAL game (full quality, no test hook): the paint on the runway and in the air, from any place about the aircraft.
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/lookreal.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet of pictures, 640 wide each
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
-//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, high (metres up), room 1 (the hangar's showroom, its own camera; put these first), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
+//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, high (metres up), seat 1 (from the seat; with from null), inside 0.4 (in the nearest cloud that thick), room 1 (the hangar's showroom, its own camera; put these first), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -49,6 +49,11 @@ try {
       if (!s.film && !s.room && G.takeoff.on) { G.takeoff.skip?.(); }
       if (!s.film && !s.room && was.film !== 0) { G.flight.pos.y = s.high ?? 900; G.flight._sync?.(); }
       if (s.put) { G.flight.pos.set(s.put[0], s.put[1], s.put[2]); G.flight.heading = s.put[3] * Math.PI / 180; G.flight.pitch = (s.put[4] ?? 0) * Math.PI / 180; G.flight.bank = (s.put[5] ?? 0) * Math.PI / 180; G.flight._sync?.(); }      // (find 400 (over cloud with the sun behind, its top 400 m off), put [x, metres up, z, heading, pitch, bank]: anywhere in the world)
+      if (s.inside) {      // (LIGHT, round 19: `inside` 0.4: from there out to the nearest place that lies in cloud that thick, and stays in it)
+        const q = G.flight.pos, x = q.x, z = q.z, f = G.flight.forward, thick = () => Math.min(...[-20, 40, 100, 170, 240].map(m => G.world.cloudAt(q.x + f.x * m, q.y + f.y * m, q.z + f.z * m)));
+        for (let r = 0, a = 0; r < 24000 && thick() < s.inside; r += 12) { a += 0.4; q.x = x + Math.cos(a) * r; q.z = z + Math.sin(a) * r; } G.flight._sync?.(); G.world.reset = true; console.log('in cloud', thick());
+      }
+      if (!s.film && !s.room) G.rig.mode = s.seat ? 'cockpit' : 'chase';      // (`seat` 1, with "from": null: the pilot's own view)
       if (s.find) {      // (over cloud, with the sun behind and the cloud's top `find` metres off along its light: for the aircraft's shadow and its rings, src/glory.js)
         const { cloudBehind } = await import('/src/glory.js'), W = G.world, S = G.jet.atmo.sunDir, q = G.flight.pos.clone(), low = 1400 + (W.cloudLift ?? 0); let best = 1e9, at = null;
         for (let i = 0; i < 2500 && best > 40; i++) { q.set((i % 50) * 500 + 9000, low + 500 + (i % 3) * 350, Math.floor(i / 50) * 500 + 20000); const d = cloudBehind(W, q, S), g = d ? Math.abs(d - s.find) : 1e9; if (g < best) { best = g; at = q.clone(); } }

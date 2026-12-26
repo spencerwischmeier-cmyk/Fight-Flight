@@ -41,7 +41,7 @@ export function duskFrom(atmo) {
     trails: 0.7, ice: 0, flakes: 0.6,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
     water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0], under: [0, 0, 1], damp: 0,
-    cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
+    cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1.25, env: 2.6,      // (land with the sun behind the hills has the whole sky to be lit by: it was as dark as at night)
     cloud: DUSK_CLOUD, caps: DUSK_CAPS,     // scattered and tall: the map the game was tuned with
     lamps: 0.7,
   };
