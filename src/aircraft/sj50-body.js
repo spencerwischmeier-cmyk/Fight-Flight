@@ -68,10 +68,13 @@ const AFT = { fus, topY, bottomY, noseZ: NOSE_Z, tailZ: TAIL_Z };
 const TRUNK = { ...AFT, bottomY: (z, x) => { const y = bottomY(z, x), k = 1 - ramp(-2.95, -1.8, z); if (!k) return y; const q = keelY(z, x) + 0.012 * clamp((at(z).yc - y) * 4, 0, 1); return lerp(y, Math.max(y, q), k * (1 - ramp(0.05, 0.13, q - y))); } };
 
 // ---- its skin. A sheet from rows of z (each point may lie further back by `back(x, y, r)`), lit by the curve
-function sheet(body, side, zs, cols, uv, back = null) {
+// (round 17: over the engines one line of points runs in the crease where a barrel meets the flat beside it: the crease crossed from line to line, and its light
+// was a row of teeth beside the fin)
+function sheet(body, side, zs, cols, uv, back = null, crease = false) {
+  const mark = Math.cos(Math.PI * 7 / 36), along = (k, z) => { const t = crease ? ramp(-1.1, 1.2, z) : 0; if (!t) return k; const u = lerp(mark, Math.min(0.955, (ENGINE.x + at(z).barrel) / at(z).w), t), q = Math.abs(k); return Math.sign(k) * (q <= mark ? q * u / mark : 1 - (1 - q) * (1 - u) / (1 - mark)); };
   const Y = side > 0 ? body.topY : body.bottomY, A = [];
   const rows = zs.map((z0, r) => Array.from({ length: cols }, (_, c) => {
-    const a = Math.PI * (1 - c / (cols - 1)), k = c * 2 === cols - 1 ? 0 : Math.cos(a); let z = z0, x = k * fus(z).w, y = Y(z, x);
+    const k = c * 2 === cols - 1 ? 0 : along(Math.cos(Math.PI * (1 - c / (cols - 1))), z0), a = Math.acos(k); let z = z0, x = k * fus(z).w, y = Y(z, x);
     if (back) for (let i = 0; i < 9; i++) { const n = z0 + back(x, y, r); if (Math.abs(n - z) < 1e-4) break; z = n; x = k * fus(z).w; y = Y(z, x); }
     A.push(side * a); return [x, y, z];
   }));
@@ -88,7 +91,7 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   if (far) return { skin: [sheet(AFT, 1, spread(NOSE_Z, TAIL_Z, 12), cols, uvTop), sheet(AFT, -1, spread(NOSE_Z, TAIL_Z, 12), cols, uvBottom), ...wall(9, null)], dark };
   // (closer rows where the wing's front edge comes out of the body's: there the two are one skin)
   skin.push(sheet(AFT, 1, [...spread(NOSE_Z, -2.7, plain ? 13 : 19, 1.15), ...(plain ? [] : spread(-2.7, -1.2, 9).slice(1))], cols, uvTop)); yield;
-  skin.push(sheet(AFT, 1, spread(plain ? -2.7 : -1.2, TAIL_Z, plain ? 17 : 22), cols, uvTop)); yield;
+  skin.push(sheet(AFT, 1, spread(plain ? -2.7 : -1.2, TAIL_Z, plain ? 17 : 22), cols, uvTop, null, !plain)); yield;
   skin.push(sheet(FORE, -1, spread(NOSE_Z, LIP + 1.05, plain ? 14 : 24, 1.1), plain ? 21 : 29, uvBottom)); yield;
   dark.push(sheet(FORE, -1, spread(LIP + 1.0, LIP + 2.9, 3), 21, uvBottom));
   for (const g of dark) { K.flat(g); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + 0.2 * clamp(at(P.getZ(i)).yc - P.getY(i), 0, 0.35)); }      // (a hand's width inside the skins that follow)
