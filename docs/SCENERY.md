@@ -259,7 +259,7 @@ ledges, woods that run up the gullies (`RAGGED`; the same sum is in `trees.js`: 
 (so the sun and the sky light every facet for itself: `cut`), b light and dark, a ledges (grass or snow lies there: `ledge`). Laid 380 m across from anywhere, 61 m from nearer, 9.7 m from close by. The face looks along x or along z and the line between the two is torn by noise, so most points ask once a size
 and not twice; nearly level rock is laid from above. Beds dip one way on this side of a fault and another on that (`side`). A dark band where the sea throws its spray. The fallen rocks at the foot of the cliffs (`crags.js`) are drawn with the same picture (`STONY`).
 
-**Dusk**: the last red of the sun turned stone to brick, so with a low sun `sunE` is drawn 40 to 65% toward a warm grey of the same brightness (land, towns, rocks; not trees, sea or aircraft). Shaded land is given back light at noon too (`eased`).
+**Dusk**: the last red of the sun turned stone to brick, so with a low sun `sunE` is drawn 40 to 65% toward a warm grey of the same brightness (land, towns, rocks, trees; not sea or aircraft). Shaded land is given back light at noon too (`eased`).
 
 `art/soil.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
 **What it costs** (`tools/pixelcost.mjs`): what changes slowly is asked for at the corners of the mesh (`vSlow`: two broad waves of noise; `vAir`, `vSkyA/B/C`: the sky's table), roads only inside the square they lie in. Low over Harrow 7.2 looks a point of the picture (10.9 after round 15, 7.4 before it), from the airfield 10.4 (13.5, 11.8).
