@@ -38,7 +38,7 @@ function plate(points, wide) {
 }
 
 // The hook: { moving, hinge, turn, bite, slot }. `skinY(x, z)` is the belly, `ground` where the wheels meet the deck.
-export function tailHook({ z, len, skinY, ground }) {
+export function tailHook({ z, len, skinY, ground, slot = 0.066 }) {
   const P = [0, skinY(0, z) + 0.06, z], T = [0, skinY(0, z + len) + 0.17, z + len], L = Math.hypot(T[1] - P[1], len), d = [0, (T[1] - P[1]) / L, len / L], n = [0, -d[2], d[1]];      // (d along the shank, n square to it, downward)
   const at = (a, b = 0) => [0, P[1] + d[1] * a + n[1] * b, P[2] + d[2] * a + n[2] * b], pieces = [];
   pieces.push(K.flat(K.rod([-0.1, P[1], P[2]], [0.1, P[1] + 1e-3, P[2]], 0.05, 6), ...METAL));
@@ -50,10 +50,10 @@ export function tailHook({ z, len, skinY, ground }) {
   const low = t => Math.min(...claw.map(([y, w]) => P[1] + (y - P[1]) * Math.cos(t) - (w - P[2]) * Math.sin(t)));
   let a = 0, b = 80 * K.DEG; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (low(m) > ground + OVER_DECK) a = m; else b = m; }
   const s = K.swing(pieces, P, [1, 0, 0]);
-  // the slot it lies in: a dark strip on the belly
-  const edge = x => Array.from({ length: 5 }, (_, i) => { const w = K.lerp(z - 0.08, z + len + 0.12, i / 4); return [x, skinY(x, w), w]; });
+  // the slot it lies in: a dark strip on the belly, `slot` metres either side of the middle, its ends drawn in round (it was a black ruler, and where the belly curves it dipped into the skin)
+  const edge = s => [0, 0.05, 0.34, 0.66, 0.95, 1].map((t, i) => { const w = K.lerp(z - 0.08, z + len + 0.12, t), x = s * slot * (i % 5 ? 1 : 0.4); return [x, skinY(x, w), w]; });
   const [y, w] = [claw[7][0] - P[1], claw[7][1] - P[2]], bite = [0, P[1] + y * Math.cos(a) - w * Math.sin(a), P[2] + y * Math.sin(a) + w * Math.cos(a)];      // (the claw's throat, down)
-  return { moving: s.moving, hinge: s.hinge, turn: a, bite, slot: K.strip(edge(-0.075), edge(0.075), [0, -1, 0], () => BLACK, 0.008) };
+  return { moving: s.moving, hinge: s.hinge, turn: a, bite, slot: K.strip(edge(-1), edge(1), [0, -1, 0], () => [0.665, 0.975], 0.012) };
 }
 
 // The bar on the nose leg's foot, built hanging DOWN to the deck: { pieces, pivot, up } (up: the angle about +X that lays it

@@ -38,8 +38,8 @@ export function radome({ z0, z1, r, y0, y1, up = 1.07, down = 1.03 }) {
       for (let c = 0; c <= n; c++) { const a = h * Math.PI * c / n, m = [Math.cos(a), Math.sin(a) / k, -g], l = Math.hypot(...m); row.push([w * Math.cos(a), y + w * k * Math.sin(a), z0 + L * t]); nor.push(m.map(v => v / l)); }
       grid.push(row);
     }
-    // (its paint is taken a little inside its outline: a flank so steep would draw one dot of the sheet's edge out into a streak)
-    const s = K.surface(grid, h > 0 ? (x, y, z) => F.uvTop(x * 0.84, z) : (x, y, z) => F.uvBottom(x * 0.84, z), [0, h, 0]), N = s.attributes.normal; nor.forEach((m, i) => N.setXYZ(i, m[0], m[1], m[2])); made.push(s);
+    // (its paint is taken a little inside its outline: a flank so steep would draw one dot of the sheet's edge out into a streak, and the painter's shade along the outline made a dark blot of the tip)
+    const in_ = z => z1 - (z1 - z) * 0.74, s = K.surface(grid, h > 0 ? (x, y, z) => F.uvTop(x * 0.74, in_(z)) : (x, y, z) => F.uvBottom(x * 0.74, in_(z)), [0, h, 0]), N = s.attributes.normal; nor.forEach((m, i) => N.setXYZ(i, m[0], m[1], m[2])); made.push(s);
   }
   return made;
 }
@@ -48,17 +48,28 @@ export const joint = (body, z) => K.merge(sleeve(body, [[z - 0.018, 0.006], [z +
 
 // A lapped seam: the edge of one sheet lies over the next, 7 mm proud, and its end is a line of shadow (in the skin's paint it caught the sun and glittered from afar).
 // `way` 1: the sheet ahead lies on top (its edge looks aft), -1: the one behind does (its edge looks forward).
-export function lap(body, z, way = 1, n = 22) {
+export function lap(body, z, way = 1, n = 22, uv = {}) {
+  // (given to the painter as a soft line, `K.inked`: an edge of triangles this thin broke up into dashes from the chase camera; only the slope is a shape)
+  if (K.inked) { const { w, yc } = body.fus(z), x = body.cx ?? 0; return K.merge([...sleeve(body, [[z - 0.14 * way, 0.0005], [z, 0.005]].sort((a, b) => a[0] - b[0]), { n, ...uv }), K.inked([uv.uvUp ?? F.up, uv.uvDown ?? F.down].map(f => ({ uv: [1, -1].map(k => f(x + k * w, yc, z + 0.004 * way)), w: 0.014, kind: 'joint' })))]); }
   const back = [0, 0, way], slope = [[z - 0.14 * way, 0.0005], [z, 0.007]], edge = [[z, 0.007, back], [z + 0.002 * way, -0.002, back]], along = l => l.sort((a, b) => a[0] - b[0]);
-  return K.merge([...sleeve(body, along(slope), { n }), ...sleeve(body, along(edge), { n, uvUp: K.DARK_UV, uvDown: K.DARK_UV })]);
+  return K.merge([...sleeve(body, along(slope), { n, ...uv }), ...sleeve(body, along(edge), { n, uvUp: K.DARK_UV, uvDown: K.DARK_UV })]);
 }
 
 // The end of the body: a small round cap with the tail lamp's glass in it.
 export function tailCone(body, z) {
   const f = body.fus(z), up = (f.yt - f.yb) / 2, y = (f.yt + f.yb) / 2, g = new THREE.SphereGeometry(1, K.GRADE.plain ? 6 : 14, K.GRADE.plain ? 2 : 5, 0, 2 * Math.PI, 0, Math.PI / 2);
-  g.rotateX(Math.PI / 2); g.scale(f.w, up, 0.17); g.translate(0, y, z - 0.004);
-  return F.painted(g, F.up);
+  g.rotateX(Math.PI / 2); g.scale(f.w * 1.03, up * 1.03, 0.265); g.translate(0, y, z - 0.018);          // (it laps over the end of the skin: no crack between the two)
+  if (K.GRADE.plain) return F.painted(g, F.up);
+  // (its lamp: a steel ring let into the end, and the glass standing out of it)
+  const turned = (rows, uv) => F.painted(K.surface(rows.map(([r, d]) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * i / 6; return [Math.cos(a) * r, y + Math.sin(a) * r, z + d]; })), uv, [0, 0, 1]), uv);
+  return K.merge([F.painted(g, F.up), turned([[0.085, 0.215], [0.078, 0.248], [0.062, 0.25]], STEEL), turned([[0.062, 0.24], [0.056, 0.275], [0.036, 0.298], [0.002, 0.306]], () => [0.915, 0.975])]);
 }
+
+// ---- a nacelle's paint (round 16): it stands over the wing, and seen from above it took the wing's own ribs, edge stripe and burnt patch.
+// Each half of it, the upper and the lower, is now unrolled onto the empty sheet ahead of the outer wing: `at(deg, z)` is the place on the
+// painter's sheet of a point `deg` degrees outboard of its top (or bottom) at the aircraft's own z.
+export const NAC_SHEET = { x: 5.2, z: -5.6, r: 0.55, at: (deg, z) => [5.2 + deg * DEG * 0.55, z - 5.6] };
+const nacUV = (cx, cy) => { const s = Math.sign(cx), t = (x, y) => s * (NAC_SHEET.x + NAC_SHEET.r * Math.atan2((x - cx) * s, Math.abs(y - cy) + 1e-6)); return { uvUp: (x, y, z) => F.uvTop(t(x, y), z + NAC_SHEET.z), uvDown: (x, y, z) => F.uvBottom(t(x, y), z + NAC_SHEET.z) }; };
 
 // ---- a nacelle: `line` is [z, radius] from just behind the lip to the end. Gives { skin, dark, body } (`body`: for fillets).
 export function nacelle({ x, y, lip, tail, line, far, fine }) {
@@ -67,7 +78,7 @@ export function nacelle({ x, y, lip, tail, line, far, fine }) {
   if (far) { const N = 6, ring = (z, r) => Array.from({ length: N + 1 }, (_, i) => { const a = 2 * Math.PI * i / N; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z]; });
     return { body, dark: [K.surface([ring(lip + 0.05, 0.38), ring(lip + 0.06, 0.01)], K.DARK_UV, [0, 0, -1])], skin: [K.surface([ring(lip, 0.4), ring(-1.7, 0.535), ring(tail, 0.4)], F.up, null, [x, y, -1])] }; }
   const n = fine ? 16 : 10, zs = fine ? [z0, -3.18, -3.0, -2.7, -2.3, -1.75, -1.1, -0.4, 0.3, 0.9, 1.4, tail - 0.012, tail] : [z0, -3.05, -2.4, -1.4, -0.2, 0.9, tail];
-  const skin = sleeve(body, zs.map((z, i) => [z, i === zs.length - 1 ? -0.006 : 0]), { n }), dark = [];
+  const uv = nacUV(x, y), skin = sleeve(body, zs.map((z, i) => [z, i === zs.length - 1 ? -0.006 : 0]), { n, ...uv }), dark = [];
   const ring = (z, r, m) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z]; }), m = 2 * n, R0 = line[0][1];
   // the lip, a ring of bare metal beaten over a former: round, and rolled well inside
   const L = [[z0 + 0.004, R0 + 0.004], [z0 - 0.03, R0 - 0.014], [lip, R0 - 0.048], [z0 - 0.036, R0 - 0.08], [z0 + 0.12, R0 - 0.1]];
@@ -79,12 +90,12 @@ export function nacelle({ x, y, lip, tail, line, far, fine }) {
   const bz = z0 + 0.34, b = new THREE.SphereGeometry(1, fine ? 12 : 8, fine ? 5 : 3, 0, 2 * Math.PI, 0, Math.PI / 2); b.rotateX(-Math.PI / 2); b.scale(0.135, 0.135, 0.27); b.translate(x, y, bz + 0.1);
   skin.push(F.painted(b, STEEL));
   if (fine) for (let i = 0; i < 4; i++) { const a = (45 + 90 * i) * DEG, c = Math.cos(a), s = Math.sin(a), v = new THREE.BoxGeometry(0.24, 0.02, 0.16); v.rotateZ(a); v.translate(x + c * 0.225, y + s * 0.225, bz + 0.14); skin.push(F.painted(v, STEEL)); }
-  if (fine) skin.push(...[-2.15, 0.62].map(z => lap(body, z, 1, n)));
+  if (fine) skin.push(...[-2.15, 0.62].map(z => lap(body, z, 1, n, uv)));
   return { skin, dark, body };
 }
 // The keel under it: a long narrow fairing that fills the wedge between the round nacelle and the wing's two edges.
 export function keel({ x, y, rx, ry, z0, z1 }) {
-  const at = [0, 0.03, 0.09, 0.2, 0.36, 0.55, 0.74, 0.88, 0.97, 1], thick = [0.05, 0.3, 0.55, 0.84, 0.99, 1, 0.9, 0.66, 0.3, 0.05], body = K.podBody({ x, y, rx, ry, stations: at.map((t, i) => [lerp(z0, z1, t), thick[i]]) });
+  const at = [0, 0.03, 0.09, 0.2, 0.36, 0.55, 0.74, 0.88, 0.97, 1], thick = [0.01, 0.3, 0.55, 0.84, 0.99, 1, 0.9, 0.66, 0.3, 0.01], body = K.podBody({ x, y, rx, ry, stations: at.map((t, i) => [lerp(z0, z1, t), thick[i]]) });
   return K.merge(sleeve(body, at.map(t => [lerp(z0, z1, t)]), { n: K.GRADE.plain ? 5 : 8 }));
 }
 
@@ -149,4 +160,15 @@ export function scopes([hx, hy, hz]) {
   if (K.GRADE.plain) return [];
   const hood = new THREE.CylinderGeometry(0.1, 0.075, 0.2, 10, 1, true); hood.rotateX(Math.PI / 2); hood.translate(hx, hy - 0.17, hz - 0.44);
   return [F.box(0.5, 0.3, 0.26, hx, hy - 0.26, hz - 0.67), K.flat(hood)];
+}
+// ---- a hinge in a small fairing: a fish of sheet metal through the surface, a little proud of it on both sides, over the hinge line. `across`: the way the surface is thick.
+export function bracket(st, { frac }, across) {
+  const f = frac(st), p = K.mix3(st.le, st.te, f), t = K.halfThick(st, f - 0.06) + 0.016, w = 0.017, flat_ = across[0] ? [t, w] : [w, t];
+  return K.pod({ x: p[0], y: p[1], rx: flat_[0], ry: flat_[1], n: 5, stations: [[p[2] - 0.2, 0.05], [p[2] - 0.1, 0.8], [p[2] - 0.01, 1], [p[2] + 0.1, 0.7], [p[2] + 0.2, 0.05]], uvTop: PALE, uvBottom: PALE });
+}
+// ---- the landing lamp in the wing's leading edge: a window bent round it, polished behind the glass, in a dark frame
+export function lamp(at, a, b) {
+  const row = (x, lift, c1) => { const st = at(x), out = []; for (const [side, c] of [[1, c1], [1, c1 * 0.4], [1, c1 * 0.08], [-1, c1 * 0.08], [-1, c1 * 0.4], [-1, c1]]) { const p = K.mix3(st.le, st.te, c); out.push([p[0], p[1] + side * (K.halfThick(st, c) + lift), p[2] - lift]); } return out; };
+  const st = at((a + b) / 2), front = [st.le[0], st.le[1], st.le[2] + 0.6];
+  return [K.surface([row(a - 0.018, 0.002, 0.082), row(b + 0.018, 0.002, 0.082)], K.DARK_UV, null, front), K.surface([row(a, 0.004, 0.072), row((a + b) / 2, 0.004, 0.072), row(b, 0.004, 0.072)], () => [0.605, 0.975], null, front)];
 }

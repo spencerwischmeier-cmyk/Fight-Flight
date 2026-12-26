@@ -465,7 +465,7 @@ export function* cockpitSteps(id, model) {
     if (hoops.some(h => Math.abs(h.z - zr) < 0.15)) return;
     const by = sill(zr).y;
     for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i) - E.z - zr) < 0.003) { const q = [P.getX(i) * 0.95, by + (P.getY(i) - E.y - by) * 0.95]; if (!pts.some(p => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 0.004)) pts.push(q); }
-    if (pts.length >= 4) bow(pts, zr, 0.008, 0.018, 12, false);
+    if (pts.length >= 4) bow(pts, zr, 0.008, 0.018, zWant < 0 ? 20 : zWant > 0.3 ? 8 : 12, false);
   };
   if (early) { hoop(-0.2); hoop(0.38); hoop(0.9);
     // the hood's spine overhead, from the first hoop back: a finger wide
