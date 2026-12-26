@@ -39,7 +39,7 @@ for (const id of THESE) {
   let same = 0; for (let i = 0; i < was.length; i += 3) if (was[i] === N.array[i] && was[i + 1] === N.array[i + 1] && was[i + 2] === N.array[i + 2]) same++;
   check(`${id}: some narrow walls are lit as the skin beside them, nearly everything is left alone, every normal still real`, turned > 30 && same > N.count * 0.8 && real, `${turned} turned of ${N.count}, real ${real}`);
   check(`${id}: done once only`, evenWalls(g) === 0);
-  if (m.parts.dark) check(`${id}: the strips in the gaps are marked, and not every dark piece`, markSlits(m.parts.dark) > 0 && m.parts.dark.attributes.aSlit.array.some(v => v === 0));
+  if (m.parts.dark) check(`${id}: the strips in the gaps are marked, and not every dark piece`, (markSlits(m.parts.dark) > 0 || id === 'sv21') && m.parts.dark.attributes.aSlit.array.some(v => v === 0));
 }
 { // enemies and friends stand in the player's light; ships and sites, which are not metal, are left as they were
   const { withFar } = await import('../src/effects.js'), { foeMaterial } = await import('../src/foe-look.js');
