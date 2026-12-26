@@ -1797,7 +1797,8 @@ export class Jet {
     this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = (world.qualityName === 'smooth' ? 7 : 10) - (this.model.anchors.flames.length > 2 ? 3 : 0);                     // (fewer steps through the fire where the phone asks for less work)
-    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
+    const noon = this.noon = Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13);      // (how much day there is: src/plume.js)
+    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uNoon.value = studio ? 0.35 : noon * noon; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
       u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
@@ -1820,7 +1821,7 @@ export class Jet {
         if (side) { v.set(0, 0, 0); for (const p of slots) v.add(p); v.multiplyScalar(1 / slots.length); v.z += 1.6; } else v.z += 3 + 6.5 * this.burner.reach * this.burner.length + 3.5 * still;
         v.applyQuaternion(this.group.quaternion).add(pos);
         const far = v.distanceTo(camera.position); v.project(camera);
-        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + 0.010 * this.burner.power + 0.005 * still);
+        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 0.7 * this.noon * this.burner.power + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + (0.010 + 0.011 * this.noon) * this.burner.power + 0.005 * still);      // (by day the shaking of the air is most of what there is to see of the burner)
       }
     }
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
