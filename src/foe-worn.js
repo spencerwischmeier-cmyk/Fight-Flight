@@ -105,7 +105,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           }
           col *= vNook.x;
           // burnt: black where the fire is and up from there, paint gone brown at its edge
-          if (vHurt.x > 0.01 && uShip > 0.5) { float d = length((vBody - vec3(0.0, 9.0, 6.0)) * vec3(0.4, y > 9.0 ? 0.28 : 0.9, 0.045)) + (a.r - 0.5) * 3.2 + (b.g - 0.5) * 1.4, k = 1.0 - smoothstep(vHurt.x * 5.0 - 1.4, vHurt.x * 5.0, d); col = mix(col * mix(vec3(1.0), vec3(0.72, 0.58, 0.46), smoothstep(0.0, 0.4, k)), vec3(0.012, 0.011, 0.010), smoothstep(0.25, 0.9, k)); glass *= 1.0 - k; sheen = mix(sheen, 0.15, k); }
+          if (vHurt.x > 0.01 && uShip > 0.5) { float d = length((vBody - vec3(0.0, 9.0, 6.0)) * vec3(0.4, y > 9.0 ? 0.28 : 0.9, 0.045)) + (a.r - 0.5) * 5.4 + (b.g - 0.5) * 2.2, k = 1.0 - smoothstep(vHurt.x * 4.4 - 1.5, vHurt.x * 4.4, d); col = mix(col * mix(vec3(1.0), vec3(0.72, 0.58, 0.46), smoothstep(0.0, 0.4, k)), vec3(0.012, 0.011, 0.010), smoothstep(0.25, 0.9, k)); glass *= 1.0 - k; sheen = mix(sheen, 0.15, k); }
           // a site that has burnt: blackest in the middle, thrown outward in streaks, pale ash on top of it; the net gone but for rags
           if (vHurt.x > 0.01 && uShip < 0.5) {
             float r = length(vBody.xz), way = atan(vBody.x, vBody.z), ray = texture2D(uGrit, vec2(way * 0.9, r * 0.012)).g, k = vHurt.x * (1.0 - smoothstep(0.35, 1.0, r / 17.0 + (0.5 - ray) * 1.5 + (0.5 - a.r) * 0.6));
@@ -114,9 +114,9 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           }
           // where a missile went in: a hole with its edge torn outward, black round it and up her side, something burning inside
           if (uShip > 0.5 && kind < 7.5) for (int i = 0; i < 2; i++) { float h = i == 0 ? vHurt.z : vHurt.w; if (h == 0.0) continue;
-            float side = sign(h), at = abs(h) - 200.0, away = max(0.0, 1.5 - vBody.x * side) * 3.0; vec2 q = vec2(vBody.z - at, y - 5.2); vec4 e = texture2D(uGrit, on * 0.47 + 0.13 * at); float rag = (e.r - 0.5) * 4.2 + (b.g - 0.5) * 3.4, d = length(q * vec2(0.62, 1.0)) + away + rag, soot = length(q * vec2(0.34, y > 5.2 ? 0.17 : 0.5)) + away * 0.5 + (a.r - 0.5) * 1.6 + (b.g - 0.5) * 0.8;
-            float hole = 1.0 - smoothstep(1.35, 1.5 + px, d), lip = (1.0 - smoothstep(1.6, 2.4 + px, d)) * (1.0 - hole) * smoothstep(0.44, 0.60, texture2D(uGrit, on * 0.33 + at * 0.7).g); col = mix(col, col * vec3(0.10, 0.085, 0.075), 1.0 - smoothstep(0.7, 2.6, soot)); col = mix(col, vec3(0.20, 0.17, 0.15), lip * 0.6); col = mix(col, vec3(0.004), hole);
-            swells += lip * 0.25; sheen = mix(sheen, 0.2, hole); glass *= 1.0 - hole; totalEmissiveRadiance += vec3(0.75, 0.15, 0.015) * hole * smoothstep(0.50, 0.66, e.g) * smoothstep(1.4, 0.2, d); }
+            float side = sign(h), at = abs(h) - 200.0, away = max(0.0, 1.5 - vBody.x * side) * 3.0; vec2 q = vec2(vBody.z - at, y - 5.2); vec4 e = texture2D(uGrit, on * 0.47 + 0.13 * at); float rag = (e.r - 0.5) * 1.5 + (b.g - 0.5) * 4.4 + (texture2D(uGrit, on * 0.09 + at).r - 0.5) * 2.4, d = length(q * vec2(0.62, 1.0)) + away + rag, soot = length(q * vec2(0.34, y > 5.2 ? 0.17 : 0.5)) + away * 0.5 + (a.r - 0.5) * 1.6 + (b.g - 0.5) * 0.8;
+            float hole = 1.0 - smoothstep(1.35, 1.5 + px, d), lip = (1.0 - smoothstep(1.6, 2.4 + px, d)) * (1.0 - hole) * smoothstep(0.40, 0.70, texture2D(uGrit, on * 0.12 + at * 0.7).r); col = mix(col, col * vec3(0.10, 0.085, 0.075), 1.0 - smoothstep(0.7, 2.6, soot)); col = mix(col, vec3(0.13, 0.11, 0.095), lip * 0.6); col = mix(col, vec3(0.004), hole);
+            swells *= 1.0 - lip; swells += lip * 0.05; sheen = mix(sheen, 0.2, max(hole, lip)); glass *= 1.0 - hole; totalEmissiveRadiance += vec3(0.70, 0.13, 0.012) * hole * smoothstep(0.46, 0.66, b.r * 0.7 + e.g * 0.3) * (1.0 - smoothstep(0.0, 1.3, d)); }
           // what stands between here and the sun
           if (uCast[0].z > 0.0) {
             float level = max(length(vSunTo.xz), 1e-3), rise = max(vSunTo.y, 0.0) / level, low0 = uShip < 0.5 && vHurt.x > 0.54 ? 0.45 : 1.0; vec2 to = vSunTo.xz / level, p = vBody.xz; bool ground0 = kind > 1.5 && kind < 3.5 || kind > 6.5;
