@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Pass } from './textures.js';
 import { drawOver } from './world.js';
 import { gradeFor } from './grade.js';
+import { cutTable, ToneTable } from './tone-table.js';
 import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG, FINAL_VERT } from './shaders.js';
 
 const LEVELS = 6;
@@ -29,7 +30,8 @@ export class Post {
     this.renderer = renderer;
     this.down = new Pass(BLOOM_DOWN_FRAG, { uTex: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 }, uFrom: { value: new THREE.Vector2(0.9, 2.6) } });
     this.up = new Pass(BLOOM_UP_FRAG, { uTex: { value: null }, uAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
-    this.final = new Pass(FINAL_FRAG, {
+    const cut = opts.table === false ? null : cutTable(FINAL_FRAG);      // (the tone curve and the grade from a table: src/tone-table.js)
+    this.final = new Pass(cut?.frag ?? FINAL_FRAG, {
       uHdr: { value: null }, uBloom: { value: null }, uProbe: { value: opts.probe ?? null }, uNoise: { value: opts.noise ?? null },
       uExposure: { value: 0.5 }, uTime: { value: 0 }, uTone: { value: 0 },                   // (uTone: no longer read; the test hook still knows it)
       uBloomStrength: { value: 0.075 }, uGrain: { value: 0.014 }, uStrain: { value: 0 },
@@ -38,6 +40,7 @@ export class Post {
       uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) },
       uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() },      // (the sun in the picture: Post.sunAt)
     }, { vertexShader: FINAL_VERT });
+    this.table = cut ? new ToneTable(cut, this.final.u) : null;
     this.downRT = []; this.upRT = [];
     this.format = smallFormat(renderer);
     // numbers from the page's address (?exp= ?bloom= ?grain=) win over the sky's own; main.js always passes its defaults
@@ -107,6 +110,7 @@ export class Post {
     }
     const f = this.final.u;
     f.uHdr.value = hdr.texture; f.uBloom.value = this.upRT[FINEST].texture; f.uTime.value = time;
+    this.table?.fresh(r);
     this.final.render(r, null);
   }
 }

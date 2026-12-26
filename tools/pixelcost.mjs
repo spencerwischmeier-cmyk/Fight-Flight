@@ -13,6 +13,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { counted, preprocess } from './glslcount.mjs';
 import { LADDER } from '../src/governor.js';
+import { cutTable } from '../src/tone-table.js';
 const me = import.meta.filename, here = import.meta.dirname;
 
 // a whole fragment shader, made to put out what it cost: sums, looks, looks in 3D pictures, and 1
@@ -26,7 +27,7 @@ function countingShader(text, only = null) {
   return { text: `${at}${early}precision highp float;\nlayout(location = 0) out highp vec4 _out; highp vec3 _c;\n${s}\nvoid main() { _c = vec3(0.0); _main(); _out = vec4(_c, 1.0); }\n`, most: r.most, unknown: r.unknown, list: r.list };
 }
 if (process.argv[2] === '--write') {
-  const all = JSON.parse(fs.readFileSync(0, 'utf8')).map(t => { try { return countingShader(t); } catch (e) { return { error: String(e.message).slice(0, 300) }; } });
+  const all = JSON.parse(fs.readFileSync(0, 'utf8')).map(t => { try { return countingShader(cutTable(t)?.frag ?? t); } catch (e) { return { error: String(e.message).slice(0, 300) }; } });
   fs.writeSync(1, JSON.stringify(all)); process.exit(0);
 }
 

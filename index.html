@@ -17,7 +17,7 @@
 <script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
 <script>try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26') document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `src/aircraft/${j}.js` })); } catch (e) { /* it comes a moment later */ }</script>
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
-<link rel="modulepreload" href="src/main.js" data-kb="28">
+<link rel="modulepreload" href="src/main.js" data-kb="29">
 <link rel="modulepreload" href="lib/three-0.187.0/three.module.js" data-kb="102">
 <link rel="modulepreload" href="src/atmosphere.js" data-kb="5">
 <link rel="modulepreload" href="src/world.js" data-kb="11">
@@ -30,7 +30,7 @@
 <link rel="modulepreload" href="src/sound-store.js" data-kb="4">
 <link rel="modulepreload" href="src/game.js" data-kb="1">
 <link rel="modulepreload" href="src/takeoff.js" data-kb="8">
-<link rel="modulepreload" href="src/governor.js" data-kb="4">
+<link rel="modulepreload" href="src/governor.js" data-kb="5">
 <link rel="modulepreload" href="lib/three-0.187.0/three.core.js" data-kb="127">
 <link rel="modulepreload" href="src/textures.js" data-kb="5">
 <link rel="modulepreload" href="src/moment.js" data-kb="5">
@@ -38,6 +38,7 @@
 <link rel="modulepreload" href="src/sky-front.js" data-kb="3">
 <link rel="modulepreload" href="src/aurora.js" data-kb="4">
 <link rel="modulepreload" href="src/grade.js" data-kb="2">
+<link rel="modulepreload" href="src/tone-table.js" data-kb="2">
 <link rel="modulepreload" href="src/sounds.js" data-kb="16">
 <link rel="modulepreload" href="src/mission-rivals.js" data-kb="5">
 <link rel="modulepreload" href="src/chatter.js" data-kb="3">
