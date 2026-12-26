@@ -554,14 +554,19 @@ export function install() {
   // (the player's three designs share one, the last: which of them it stands for changes, see render)
   const colours = (b, swatch) => { const now = swatch.join(); if (b.dataset.colours !== now) { b.dataset.colours = now; swatch.forEach((c, i) => b.style.setProperty('--' + 'abc'[i], c)); } };
   // "Factory coat": the words are those of the aircraft on show (the paint list has them for all twenty in one line)
-  const ownCoat = p => { if (p.id !== DEFAULT_PAINT) return p; const q = paintFor(p.id, onShow()); return { ...p, name: q?.name ?? p.name, about: q?.about ?? p.about }; };
-  const swatches = PAINTS.filter(p => !p.own).map(p => {
+  const ownCoat = p => { if (p.id !== DEFAULT_PAINT && p.id !== 'plain') return p; const q = paintFor(p.id, onShow()); return { ...p, name: q?.name ?? p.name, about: q?.about ?? p.about }; };
+  // The first swatch stands for two coats of the same price, nothing: the factory's, and plain grey for whoever wants the same on all of them. The
+  // button under the words changes one for the other, and the swatch shows which it is (a swatch more was a third row, too tall for a small phone).
+  const PLAIN = 'plain', isCoat = id => id === DEFAULT_PAINT || id === PLAIN;
+  let coat = look === PLAIN ? PLAIN : DEFAULT_PAINT;
+  const swatches = PAINTS.filter(p => !p.own && p.id !== PLAIN).map(p => {
     const b = document.createElement('button');
     b.dataset.paint = p.id;
+    if (p.id === DEFAULT_PAINT) b.dataset.coat = '';
     if (p.own === 0) { b.dataset.own = ''; b.textContent = 'Yours'; }
     b.style.setProperty('--a', p.swatch[0]); b.style.setProperty('--b', p.swatch[1]); b.style.setProperty('--c', p.swatch[2]);
     b.addEventListener('focus', () => preview(b.dataset.paint));            // moving the focus along the row tries each one on
-    b.addEventListener('click', () => { const id = b.dataset.paint; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); toBuy('paint', id, ui.buy, paintById(id)?.price); });
+    b.addEventListener('click', () => { const id = b.dataset.paint; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); toBuy('paint', id, ui.buy, paintById(id)?.price); if (b.dataset.coat !== undefined && game.nav?.show && shown(coatBtn)) coatBtn.focus({ preventScroll: true }); });      // (walking down to that button passes over the row below, and that would be the one looked at)
     ui.swatches.appendChild(b);
     return b;
   });
@@ -569,7 +574,10 @@ export function install() {
   let ownId = paintById(look)?.own !== undefined ? look : 'own1';
   const mixBtn = document.createElement('button');
   mixBtn.className = 'wide'; mixBtn.id = 'hg-mix'; mixBtn.textContent = 'Paint your own';
-  ui.bodies.paint.appendChild(mixBtn);
+  const coatBtn = document.createElement('button'), two = document.createElement('div');
+  coatBtn.className = 'wide'; coatBtn.id = 'hg-coat'; coatBtn.hidden = true; two.className = 'hg-two'; two.append(coatBtn, mixBtn);
+  coatBtn.addEventListener('click', () => { const id = look === PLAIN ? DEFAULT_PAINT : PLAIN; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); });
+  ui.bodies.paint.appendChild(two);
   const shop = makeShop({ game, sheet: ui.panel, before: ui.foot ?? null, jet: onShow, use: id => { look = ownId = id; progress.select('paint', id); },
     shut: () => { layout(); render(); if (isOpen) mixBtn.focus({ preventScroll: true }); } });
   mixBtn.addEventListener('click', () => shop.open(paintById(ownId).own));
@@ -709,9 +717,10 @@ export function install() {
     }
     // paint
     if (paintById(look)?.own !== undefined) { ownId = look; } else if (paintById(mine)?.own !== undefined) ownId = mine;
+    if (isCoat(look)) coat = look; else if (isCoat(mine)) coat = mine;
     for (const b of swatches) {
       if (b.dataset.own !== undefined) { mark(b, 'data-paint', ownId); colours(b, paintFor(ownId, onShow()).swatch); }
-      else if (b.dataset.paint === DEFAULT_PAINT) colours(b, paintFor(DEFAULT_PAINT, onShow()).swatch);      // (the coat it left the factory in: each aircraft has its own, src/paint-coats.js)
+      else if (b.dataset.coat !== undefined) { mark(b, 'data-paint', coat); colours(b, paintFor(coat, onShow()).swatch); }      // (the coat it left the factory in: each aircraft has its own, src/paint-coats.js)
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
       mark(b, 'data-state', p.id === mine ? 'on' : owned ? 'owned' : 'locked');
       mark(b, 'aria-pressed', String(p.id === look));
@@ -723,6 +732,9 @@ export function install() {
     say(ui.about, p.won && !owned ? `${p.about}\n${p.won}` : p.id === mine && game.jet?.tally?.shown ? `${p.about}\nYour kill marks are beside the cockpit, on the left.` : p.about);
     offer(ui.buy, owned || p.won ? null : p.price, `Buy for ${num(p.price)}`);
     if (mixBtn.hidden === owned) mixBtn.hidden = !owned;
+    const both = isCoat(look) && !!paintById(PLAIN); if (coatBtn.hidden === both) coatBtn.hidden = !both;
+    if (both) say(coatBtn, look === PLAIN ? 'Factory coat' : 'Plain grey');
+    say(mixBtn, both ? 'Your own' : 'Paint your own');
     // upgrades
     for (const b of upTiles) {
       const lv = progress.upgrades[b.dataset.up] ?? 0;

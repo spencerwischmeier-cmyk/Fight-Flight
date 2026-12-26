@@ -136,10 +136,10 @@ function rig(saved = null) {
   }));
   check('bad numbers are put back to nought', bad.credits === 0 && bad.stats.missileKills === 0 && bad.stats.gunKills === 3 && bad.stats.time === 0 && bad.stats.sorties === 0 && !('extra' in bad.stats));
   check('bad missions are dropped or mended', bad.missions.m1.rank === null && bad.missions.m1.score === 0 && !('m2' in bad.missions) && bad.missions.m3.rank === 'A' && bad.missions.m3.score === 1200);
-  check('unknown medals and paints are dropped', bad.medals['first-kill'] === 1 && !('no-such-medal' in bad.medals) && bad.owned.paints.join() === 'grey,storm,own1,own2,own3,night');
+  check('unknown medals and paints are dropped', bad.medals['first-kill'] === 1 && !('no-such-medal' in bad.medals) && bad.owned.paints.join() === [...FREE_PAINTS, 'night'].join());
   check('a chosen paint that is not owned falls back to grey', bad.selected.paint === 'grey' && bad.selected.jet === bad.owned.jets[0]);
   const half = read('{"credits": 750.9, "owned": null, "selected": "x", "stats": [], "medals": "many"}');
-  check('half a record keeps what it can', half.credits === 750 && half.owned.paints.join() === 'grey,storm,own1,own2,own3' && half.selected.paint === 'grey');
+  check('half a record keeps what it can', half.credits === 750 && half.owned.paints.join() === FREE_PAINTS.join() && half.selected.paint === 'grey');
   const thrower = new Progress({ load: () => { throw new Error('storage is off'); }, save: () => { throw new Error('storage is full'); } });
   thrower.begin(); thrower.kill(0, 'gun');
   check('storage that throws does not stop the game', thrower.credits === PAY.gun);
