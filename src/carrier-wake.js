@@ -6,6 +6,7 @@
 // Where a ship has turned, the water behind her still lies along her old course (Course below bends the mesh to it).
 // The same shader serves the fleet's small ships (fleetWake, for src/ships.js): all their wakes in one draw call.
 import * as THREE from 'three';
+import { foamSun } from './sea-light.js';
 import { game } from './game.js';
 import { FAR_PARS } from './effects.js';
 import { AIR_GLSL } from './air.js';
@@ -67,7 +68,7 @@ void main() {
     float wide = b * (0.97 + 0.3 * (1.0 - exp(-aft / (0.4 * L)))) + 0.034 * aft + (slow - 0.5) * (4.0 + 0.02 * aft), in_ = smoothstep(wide + 1.0 + 0.012 * aft, wide - 3.0 - 0.03 * aft, x);
     float old = exp(-aft / (2.3 * L)), boil = exp(-aft / (0.24 * L)); old *= 0.72 + 0.56 * smoothstep(0.3, 0.75, soft(vec2(q.x / 26.0, q.y / 70.0) + 9.0));          // (thick here, open there)
     want = in_ * (0.36 * old + 0.3 * boil + 0.11 * exp(-aft / (5.0 * L)));
-    { float w = 2.2 + 0.012 * aft, far_ = w / (w + 0.25 * px); want = max(want, (0.45 + 0.35 * far_) * exp(-pow((x - wide) / w * far_, 2.0)) * exp(-aft / (2.6 * L))); }                // its two edges, where the side's foam ends up
+    { float w = 2.2 + 0.012 * aft, far_ = w / (w + 0.25 * px); want = max(want, (0.45 + 0.35 * far_) * (0.48 + 0.85 * slow) * exp(-pow((x - wide) / w * far_, 2.0)) * exp(-aft / (2.6 * L))); }                // its two edges, where the side's foam ends up
     want = max(want, 0.5 * exp(-pow((x - b * 1.1 - 0.105 * s) / (3.0 + 0.05 * s), 2.0)) * exp(-t * 1.6));
     pale = in_ * (0.75 * exp(-aft / (3.2 * L)) + 0.2 * boil) * smoothstep(L * 7.5, L * 5.0, s);                        // air beaten into the water: a pale green road
   }
@@ -95,7 +96,7 @@ void main() {
 const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) };
 export function foamLight() {
   const u = game.world?.bgPass?.u; if (!u?.uSunE || !u.uAmbSky) return WHITE.value; const y = 0.03 + 0.25 * Math.max(0, u.uSunDir?.value.y ?? game.atmo?.sunDir?.y ?? 0.5);
-  return WHITE.value.copy(u.uAmbSky.value).multiplyScalar(1.5).addScaledVector(u.uSunE.value, y).multiplyScalar(0.76).addScalar(0.004);
+  return foamSun(WHITE.value, u.uSunE.value, y, u.uSunDir?.value.y ?? 0.5).addScaledVector(u.uAmbSky.value, 1.5).multiplyScalar(0.76).addScalar(0.004);
 }
 export function wakeMaterial(far) {
   return new THREE.ShaderMaterial({ uniforms: { ...far, uWhite: WHITE, uWay: { value: Array.from({ length: MOST }, () => new THREE.Vector3(0, 12, 1)) } }, vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });

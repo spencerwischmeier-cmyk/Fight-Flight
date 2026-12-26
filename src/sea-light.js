@@ -23,6 +23,12 @@ export function seaUniforms() {
   };
 }
 
+// The sun's share of foam's light. Foam is seen by the light of the whole sky round the sun, not by the red disc alone: a low sun's is taken two thirds of the way to white, or every wake and whitecap at dusk is pink.
+export function foamSun(out, E, k, sunY) {
+  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, w = 0.65 * (1 - ss(0.05, 0.45, sunY));
+  return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + (0.9 * y - E.z) * w).multiplyScalar(k);
+}
+
 export class SeaLight {
   constructor(world) {
     this.world = world; this.cells = null; this.queue = null; this.round = 0; this.any = false;
@@ -38,7 +44,7 @@ export class SeaLight {
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
-    u.uFoamA.value.copy(A).multiplyScalar(1.5); u.uFoamB.value.copy(E).multiplyScalar(0.03 + 0.25 * up);
+    u.uFoamA.value.copy(A).multiplyScalar(1.5); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     const y = Math.max(eye.y, 0);
     k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
