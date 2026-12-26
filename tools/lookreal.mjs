@@ -48,7 +48,12 @@ try {
       if (s.sky !== was.sky) G.scenery.setSky(s.sky);
       if (!s.film && !s.room && G.takeoff.on) { G.takeoff.skip?.(); }
       if (!s.film && !s.room && was.film !== 0) { G.flight.pos.y = s.high ?? 900; G.flight._sync?.(); }
-      if (s.put) { G.flight.pos.set(s.put[0], s.put[1], s.put[2]); G.flight.heading = s.put[3] * Math.PI / 180; G.flight.pitch = (s.put[4] ?? 0) * Math.PI / 180; G.flight.bank = (s.put[5] ?? 0) * Math.PI / 180; G.flight._sync?.(); }      // (put [x, metres up, z, heading, pitch, bank]: anywhere in the world)
+      if (s.put) { G.flight.pos.set(s.put[0], s.put[1], s.put[2]); G.flight.heading = s.put[3] * Math.PI / 180; G.flight.pitch = (s.put[4] ?? 0) * Math.PI / 180; G.flight.bank = (s.put[5] ?? 0) * Math.PI / 180; G.flight._sync?.(); }      // (find 400 (over cloud with the sun behind, its top 400 m off), put [x, metres up, z, heading, pitch, bank]: anywhere in the world)
+      if (s.find) {      // (over cloud, with the sun behind and the cloud's top `find` metres off along its light: for the aircraft's shadow and its rings, src/glory.js)
+        const { cloudBehind } = await import('/src/glory.js'), W = G.world, S = G.jet.atmo.sunDir, q = G.flight.pos.clone(), low = 1400 + (W.cloudLift ?? 0); let best = 1e9, at = null;
+        for (let i = 0; i < 2500 && best > 40; i++) { q.set((i % 50) * 500 + 9000, low + 500 + (i % 3) * 350, Math.floor(i / 50) * 500 + 20000); const d = cloudBehind(W, q, S), g = d ? Math.abs(d - s.find) : 1e9; if (g < best) { best = g; at = q.clone(); } }
+        console.log('found', best, at?.toArray().join(' ')); if (at) { G.flight.pos.copy(at); G.flight.heading = Math.atan2(S.x, S.z); G.flight.pitch = -Math.max(0, Math.asin(S.y) - 0.12); G.flight.bank = 0; G.flight._sync?.(); }
+      }
       const paint = scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet ?? 'sf26')); if (s.jet !== was.jet) G.jet.setAirframe(s.jet ?? 'sf26', paint || undefined); if (!s.room && was.room) G.hangar.close({ snap: true }); if (s.room && !was.room) { G.hangar.open({ snap: true }); await new Promise(r => setTimeout(r, 400)); } if (paint) G.jet.setPaint(paint);
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
       G.jet.paintNow(); if (s.film && !s.room) window.film(s.film);
