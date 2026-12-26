@@ -1,7 +1,7 @@
 """See bakeburns.mjs. python3 bakeburns.py <heights> <points a side> <metres apart> <picture in> <picture out> <a map to look at>"""
 import sys, heapq, numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, binary_dilation
 f, n, cell, src, out, look = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), *sys.argv[4:7]
 h = np.fromfile(f, np.float32).reshape(n, n).astype(float); im = np.asarray(Image.open(src).convert('L')).copy(); b = im[n:, :n] / 255.0
 z = gaussian_filter(h, 1.0) + 14 * gaussian_filter(b, 0.8)                 # (the beds the rain has cut, as the picture has them, lead the water)
@@ -33,6 +33,7 @@ for o in W[np.argsort(area[W])]:                                            # me
     d = np.hypot(qx, qy) * cell; s = np.where(ex * (Y - y0) - ey * (X - x0) >= 0, 1.0, -1.0) * d; P = sd[c0:c1, a0:a1]; new = d < np.abs(P); P[new] = s[new]
 has = np.abs(sd) < far
 b2 = np.where(has, 0.1 + 0.1 * np.clip(sd / far, -1, 1), np.maximum(b, 0.205))
+rim = binary_dilation(has & (sd < 0), np.ones((3, 3), bool), 2) & ~has; b2[rim] = np.maximum(b2[rim], 0.36)      # (on the side where b falls to nought it must climb out steeply, or the shader took the rim for a second burn)
 im[n:, :n] = np.clip(b2 * 255 + 0.5, 0, 255).astype(np.uint8); Image.fromarray(im).save(out, quality=93, method=6)
 g = np.clip(h / max(h.max(), 1), 0, 1) ** 0.6; M = np.stack([g * 0.8, g * 0.9, g * 0.7], -1); M[sea] = (0.1, 0.2, 0.4); M[np.abs(sd) < cell * 0.7] = (0.3, 0.8, 1); Image.fromarray((M * 255).astype(np.uint8)).save(look)
 print(out, 'burns', round(float(np.hypot(px[W] - px[to[W]], py[W] - py[to[W]]).sum() * cell / 1000), 1), 'km; the largest drains', round(float(area[W].max()), 2), 'sq km')

@@ -95,13 +95,14 @@ void main() {
   float n = textureLod(uNoise, WOOD_AT(w), 0.0).r - 0.030 * spur + 0.05 * (r.x - 0.5);      // (RAGGED in scenery.js)
   float wood = woodland(n, g.r, steep, farm, busy);
   // outside the woods a few stand alone on the open hillsides and along the hedges
-  float alone = (0.020 + 0.10 * max(-spur, 0.0)) * (1.0 - busy) * step(steep, 0.24);
+  // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
+  float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24);
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   if (!low && !hedge && !(graze > 0.5 && aCell.z < 0.5 && r.z < 0.045) && r.z > max(wood, alone)) return;
   bool lone = r.z > wood || wood < 0.4, sheep = false;
   float firs = smoothstep(0.40, 0.60, textureLod(uNoise, w / 870.0 + 0.37, 2.0).r);
   // (which picture: 0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir, 5 bent by the wind, 6 reeds and rough grass, 7 bramble; "top": the one over it, a boulder, a sheep, a log)
-  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.7 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.8 ? 2.0 : 5.0;
+  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.7 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.8 ? 2.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 2.0;
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
   if (hedge) { kind = own2 < 0.55 ? 3.0 : own2 < 0.86 || low ? 7.0 : 2.0; tall = (kind == 2.0 ? 5.0 + 3.0 * own : (low ? 1.7 : 2.3) + 1.1 * own) * size; broad = low ? 2.3 : 2.9; }
   else if (graze > 0.5 && !low) { kind = 6.0; top = 1.0; tall = 1.75 * size; broad = 1.15; tint = vec3(0.120, 0.106, 0.082); sheep = true; }
