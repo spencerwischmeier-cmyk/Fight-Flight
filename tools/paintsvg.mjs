@@ -18,7 +18,7 @@ class Grad { constructor(kind, a) { this.kind = kind; this.a = a; this.stops = [
     return this.kind === 'l' ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}">${s}</linearGradient>` : `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${a[3]}" cy="${a[4]}" r="${a[5]}">${s}</radialGradient>`; } }
 class Ctx {
   constructor(c) { this.canvas = c; this.reset(); }
-  reset() { this.out = []; this.stack = []; this.m = [1, 0, 0, 1, 0, 0]; this.d = ''; this.clipId = ''; this.last = null; this.dash = []; Object.assign(this, { strokeStyle: '#000', fillStyle: '#000', lineWidth: 1, globalAlpha: 1, lineDashOffset: 0, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', lineCap: 'butt', lineJoin: 'miter', globalCompositeOperation: 'source-over', filter: 'none' }); this.px = null; }
+  reset() { this.out = []; this.holes = null; this.defs = []; this.stack = []; this.m = [1, 0, 0, 1, 0, 0]; this.d = ''; this.clipId = ''; this.last = null; this.dash = []; Object.assign(this, { strokeStyle: '#000', fillStyle: '#000', lineWidth: 1, globalAlpha: 1, lineDashOffset: 0, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', lineCap: 'butt', lineJoin: 'miter', globalCompositeOperation: 'source-over', filter: 'none' }); this.px = null; }
   save() { const { m, clipId, dash, strokeStyle, fillStyle, lineWidth, globalAlpha, lineDashOffset, font, textAlign, textBaseline, lineCap, lineJoin, globalCompositeOperation } = this; this.stack.push({ m: [...m], clipId, dash, strokeStyle, fillStyle, lineWidth, globalAlpha, lineDashOffset, font, textAlign, textBaseline, lineCap, lineJoin, globalCompositeOperation }); }
   restore() { const o = this.stack.pop(); if (o) Object.assign(this, o); }
   setTransform(a, b, c, d, e, f) { this.m = [a, b, c, d, e, f]; }
@@ -30,13 +30,14 @@ class Ctx {
   arc(x, y, r, a, b) { this.ellipse(x, y, r, r, 0, a, b); }
   setLineDash(d) { this.dash = d; }
   createLinearGradient(...a) { return new Grad('l', a); } createRadialGradient(...a) { return new Grad('r', a); }
-  _put(s) { const key = this.clipId; if (this.last !== key) { if (this.last) this.out.push('</g>'); if (key) this.out.push(`<g clip-path="url(#${key})">`); this.last = key; } this.out.push(s); }
+  // (what is drawn as a hole, `destination-out`, goes on a sheet of its own, black on white: the alpha. What later covers a hole does not close it here, as it does in a browser)
+  _put(s) { const key = this.clipId; if (this._skip()) { if (this.canvas.width > 1024) (this.holes ??= []).push(key ? `<g clip-path="url(#${key})">${s}</g>` : s); return; } if (this.last !== key) { if (this.last) this.out.push('</g>'); if (key) this.out.push(`<g clip-path="url(#${key})">`); this.last = key; } this.out.push(s); }
   _paint(p) { if (!(p instanceof Grad)) return p; const id = 'g' + ++ids; this._put(p.svg(id)); return `url(#${id})`; }
   _c() { const o = this.globalCompositeOperation; return `transform="matrix(${this.m.map(N).join(' ')})"${this.globalAlpha < 1 ? ` opacity="${N(Math.max(0, this.globalAlpha))}"` : ''}${o === 'lighter' ? ' style="mix-blend-mode:screen"' : ''}`; }
   _skip() { return this.globalCompositeOperation.startsWith('destination'); }
-  fill() { if (this.d && !this._skip()) this._put(`<path d="${this.d}" fill="${this._paint(this.fillStyle)}" ${this._c()}/>`); }
-  stroke() { if (!this.d || this._skip()) return; const d = this.dash.length ? ` stroke-dasharray="${this.dash.map(N).join(' ')}" stroke-dashoffset="${N(this.lineDashOffset)}"` : ''; this._put(`<path d="${this.d}" fill="none" stroke="${this._paint(this.strokeStyle)}" stroke-width="${N(this.lineWidth)}" stroke-linecap="${this.lineCap}" stroke-linejoin="${this.lineJoin}"${d} ${this._c()}/>`); }
-  clip() { const id = 'c' + ++ids, d = this.d || 'M0 0'; if (this.last) { this.out.push('</g>'); this.last = null; } this.out.push(`<clipPath id="${id}"${this.clipId ? ` clip-path="url(#${this.clipId})"` : ''}><path d="${d}" transform="matrix(${this.m.map(N).join(' ')})"/></clipPath>`); this.clipId = id; this.last = null; }
+  fill() { if (this.d) this._put(`<path d="${this.d}" fill="${this._paint(this.fillStyle)}" ${this._c()}/>`); }
+  stroke() { if (!this.d) return; const d = this.dash.length ? ` stroke-dasharray="${this.dash.map(N).join(' ')}" stroke-dashoffset="${N(this.lineDashOffset)}"` : ''; this._put(`<path d="${this.d}" fill="none" stroke="${this._paint(this.strokeStyle)}" stroke-width="${N(this.lineWidth)}" stroke-linecap="${this.lineCap}" stroke-linejoin="${this.lineJoin}"${d} ${this._c()}/>`); }
+  clip() { const id = 'c' + ++ids, d = this.d || 'M0 0'; if (this.last) { this.out.push('</g>'); this.last = null; } const def = `<clipPath id="${id}"${this.clipId ? ` clip-path="url(#${this.clipId})"` : ''}><path d="${d}" transform="matrix(${this.m.map(N).join(' ')})"/></clipPath>`; this.out.push(def); this.defs.push(def); this.clipId = id; this.last = null; }
   fillRect(x, y, w, h) { const d = this.d; this.d = ''; this.rect(x, y, w, h); this.fill(); this.d = d; } strokeRect(x, y, w, h) { const d = this.d; this.d = ''; this.rect(x, y, w, h); this.stroke(); this.d = d; } clearRect() {}
   fillText(t, x, y) { const s = +(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 10), up = this.textBaseline === 'middle' ? s * 0.35 : 0; this._put(`<text x="${N(x)}" y="${N(y + up)}" font-family="Liberation Sans Narrow,DejaVu Sans Condensed,Arial" font-weight="700" font-size="${s}" text-anchor="${{ left: 'start', start: 'start', center: 'middle', right: 'end' }[this.textAlign]}" fill="${this._paint(this.fillStyle)}" ${this._c()}>${esc(t)}</text>`); }
   strokeText() {} measureText(t) { return { width: String(t).length * 5 }; }
@@ -49,8 +50,11 @@ class Canvas {
   constructor() { this._w = this._h = 8; this.style = {}; this.g = new Ctx(this); }
   get width() { return this._w; } set width(v) { this._w = v; if (v) this.g.reset(); } get height() { return this._h; } set height(v) { this._h = v; if (v) this.g.reset(); }
   getContext() { return this.g; }
-  raw() { const g = this.g; if (g.px) return g.px; const f = path.join(TMP, `sheet${++ids}`);
-    fs.writeFileSync(f + '.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${this._w}" height="${this._h}"><g style="isolation:isolate">${g.out.join('')}${g.last ? '</g>' : ''}</g></svg>`);
+  raw() { const g = this.g; if (g.px) return g.px; const px = this._draw(g.out.join('') + (g.last ? '</g>' : ''));
+    if (g.holes) { const a = this._draw(`<rect width="${this._w}" height="${this._h}" fill="#fff"/>` + g.defs.join('') + g.holes.join('').replace(/fill="(?!none)[^"]*"/g, m => m.includes('rgba') ? m : 'fill="#000"')); for (let i = 0; i < a.length; i += 4) px[i + 3] = a[i]; }
+    return px; }
+  _draw(body) { const f = path.join(TMP, `sheet${++ids}`);
+    fs.writeFileSync(f + '.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${this._w}" height="${this._h}"><g style="isolation:isolate">${body}</g></svg>`);
     let r = spawnSync('rsvg-convert', ['--unlimited', '-o', f + '.png', f + '.svg'], { encoding: 'utf8' }); if (r.status !== 0) throw Error(r.stderr?.slice(0, 400));
     r = spawnSync('convert', [f + '.png', '-depth', '8', 'rgba:-'], { maxBuffer: 1 << 28 }); fs.unlinkSync(f + '.svg'); fs.unlinkSync(f + '.png'); return new Uint8ClampedArray(r.stdout); }
   _uri() { const g = this.g; if (g.uri) return g.uri; if (!g.px && !g.out.length) return null; return g.uri = 'data:image/png;base64,' + png(this._w, this._h, this.raw()).toString('base64'); }

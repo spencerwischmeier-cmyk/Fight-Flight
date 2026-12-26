@@ -639,8 +639,14 @@ export class Trail {
 //   than the colour, so it is the light that finds it;
 // - each bay of thin skin swells a little between its frames, some more than others (it shows when the sun is low).
 const SKIN_PARS = /* glsl */`
-uniform sampler2D uGrain; uniform float uSoak;`;
+uniform sampler2D uGrain; uniform float uSoak;
+uniform vec4 uCoat;      // the coat's other finish: its roughness and its metal; how much its fasteners show, how much its brush marks (finishSkin, jet-paint.js)`;
+// (round 18) A coat has two finishes: satin and matt, bare metal and the paint on it. How much of the other one lies where is in the colour sheet's own
+// ALPHA, which was going to waste (1 the coat's own, 0.6 all the other: coatLayers in paint-coats.js).
+// And from nearer than some twelve metres what the sheet, 14 mm a dot, cannot hold: a hard core in each seam, rows of fasteners along the frames (some
+// painted over, some rubbed bright), the brush or the rolling mill's grain along the airflow. Further off none of it is worked out.
 const SKIN = /* glsl */`
+float skinOther = clamp((1.0 - diffuseColor.a) * 2.5, 0.0, 1.0);
 vec4 skinN = texture2D(normalMap, vNormalMapUv);
 bool skinFin = vNormalMapUv.y > 0.751;
 vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2(28.8, 28.4);      // (y runs along the airflow)
@@ -649,8 +655,23 @@ float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b *
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinGrain = texture2D(uGrain, skinAt * vec2(1.9, 1.2)).a - 0.5;
 diffuseColor.rgb *= 1.0 + (skinSheen.r - 0.5) * 0.16 + skinGrain * 0.05;
+float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0;
+if (skinNear > 0.0) {
+  float d256 = log2(max(skinPx * 256.0, 0.004));
+  skinBrush = (textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5) * uCoat.w * skinNear;
+  diffuseColor.rgb *= (1.0 - 0.42 * smoothstep(0.13, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
+  if (uCoat.z > 0.01) {
+    vec2 bayN = skinAt * vec2(2.78, 2.0), rib = floor(bayN + 0.5), cellN = floor(bayN), to = abs(bayN - rib) * vec2(0.36, 0.5), at = abs(fract(skinAt * 29.0) - 0.5) / 29.0;
+    // (each length of a frame has its own: none where the sheet is glued, dark with dirt or rubbed bright)
+    vec2 own = fract(sin(vec2(dot(vec2(rib.x, cellN.y), vec2(12.99, 78.23)), dot(vec2(cellN.x, rib.y), vec2(39.35, 11.14)))) * 43758.5);
+    vec2 far = vec2(length(vec2(to.x, at.y)), length(vec2(at.x, to.y))), e = vec2(0.0042 - 0.55 * skinPx, 0.0042 + 0.55 * skinPx);
+    vec2 head = (1.0 - smoothstep(e.x, e.y, far)) * step(0.45, own) * min(1.0, 0.0045 / skinPx) * uCoat.z * skinNear;
+    vec2 shade = mix(vec2(-0.42), vec2(0.30), step(0.86, own));
+    diffuseColor.rgb *= 1.0 + dot(head, shade);
+  }
+}
 diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
-diffuseColor.rgb *= 1.0 - 0.24 * uSoak;      // (wet paint is darker, and shines: see the roughness below)`;
+diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
 const SKIN_NORMAL = /* glsl */`
 {
   vec2 lean = skinN.xy * 2.0 - 1.0, bay = skinAt * vec2(2.78, 2.0), cell = floor(bay); bay = (bay - cell) * 3.14159265;
@@ -662,13 +683,14 @@ ${WORN_LEAN}
 ${WORN}
 }`;
 const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6);';
+const COAT0 = [0.5, 0.2, 0, 0.3];
 function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow()) {
-  const veiled = m.onBeforeCompile;
+  const veiled = m.onBeforeCompile, coat = m.userData.coat = { value: new THREE.Vector4(...COAT0) };
   m.onBeforeCompile = sh => {
-    veiled(sh);
+    veiled(sh); sh.uniforms.uCoat = coat;
     // (paint: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black in its own shade
     // and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is let through to it for the most part.)
-    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY);
+    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY).replace('reflectedLight.indirectSpecular *= uShine *', 'reflectedLight.indirectSpecular *= mix(uShine, max(uShine, 1.15), uSoak) *');      // (and a matt coat under water is no longer matt: it gives back the whole sky)
     sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
@@ -678,8 +700,8 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + GLOW)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL + PALE_INDOORS);
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, uCoat.y, skinOther) * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL + PALE_INDOORS);
   };
   m.customProgramCacheKey = () => 'veil-skin';
   return m;
@@ -843,7 +865,8 @@ function withSlits(m) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSlit; varying float vSlit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlit = aSlit;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vSlit; uniform vec3 uTone; float slit;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
+      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - 0.8 * slit; roughnessFactor = mix(roughnessFactor, 0.7, slit);');      // (round 18: it kept the dark metal's own half-metal, and stayed a black bead)
   };
   m.customProgramCacheKey = () => 'veil-slits';
   return m;
@@ -906,7 +929,7 @@ export async function lookPreview(id, opts = {}) {
   const hurt = new Hurt(opts.hurt ?? 0); hurt.fit(opts.spots ?? hurtSpots(model));
   const rings = ringUniforms(); rings.uFast.value = opts.fast ?? 0; rings.uRound.value = opts.input?.turn ?? 0;      // (`fast`: a pusher's blades, 0 to be counted, 1 a blur)
   const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() }, { value: opts.wet ?? 0 }, new Worn().set(opts.worn), rings);
-  finishSkin(mats.skin, scheme);
+  finishSkin(mats.skin, scheme, model.paint);
   // (that asks whether it stands in the showroom, which only the game's own veil says: out of doors, here)
   { const m = mats.skin, was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); if (!/uVeilOn;/.test(sh.fragmentShader)) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'const float uVeilOn = 1.0;\nvoid main() {'); }; }
   mats.lights.emissiveIntensity = 1.3 * (opts.dark ?? 0);
@@ -1408,8 +1431,9 @@ export class Jet {
     if (!scheme || (scheme.id === this.paintId && (scheme.code ?? '') === (this.scheme?.code ?? ''))) return;      // (`code`: what is in a slot of the player's own paint, src/paint-own.js)
     const before = this.skin.map;
     this.scheme = scheme; this.paintId = scheme.id;
-    finishSkin(this.skin, scheme);                        // a matt night scheme, a polished display one
-    this.mats.dark.userData.tone?.value.set(scheme.base ?? '#888d92').multiplyScalar(0.8);      // (see withSlits)
+    finishSkin(this.skin, scheme, this.model.paint);      // a matt night scheme, a polished display one
+    this.flown?.keep(scheme.dirt);
+    this.mats.dark.userData.tone?.value.set(scheme.base ?? '#888d92').multiplyScalar(0.62);      // (see withSlits)
     this._dropJob();
     const id = this.model.id, key = id + '|' + (scheme.code ?? scheme.id);
     const touch = (map, k) => { const v = map.get(k); if (v) { map.delete(k); map.set(k, v); } return v; };

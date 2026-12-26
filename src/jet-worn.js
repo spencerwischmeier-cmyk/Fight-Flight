@@ -58,11 +58,12 @@ const FROSTED = 45, THAWED = 14;
 // How much of each there is. `update` once a frame; three sums, nothing kept but numbers.
 export class Worn {
   constructor() { this.worn = { value: new THREE.Vector4() }; this.nose = { value: new THREE.Vector3(0, 0, 1) }; this.wash(); }
-  // as it leaves the hangar
-  wash() { this.salt = this.oil = this.frost = 0; this.worn.value.y = this.worn.value.z = this.worn.value.w = 0; }
+  // as it leaves the hangar: clean, but for what is in the paint for good (`dirt` of the coat, paint-coats.js; `keep`)
+  wash() { this.salt = this.oil = this.frost = 0; this._show(); }
+  keep(d) { this.old = d ?? null; this._show(); }
   // for the test rig and the viewer: { salt, oil, frost } at once
   set(o = {}) { for (const k of ['salt', 'oil', 'frost']) if (Number.isFinite(o[k])) this[k] = clamp(o[k]); this._show(); return this; }
-  _show() { const w = this.worn.value; w.y = this.salt; w.z = this.oil; w.w = this.frost; }
+  _show() { const w = this.worn.value, o = this.old; w.y = Math.max(this.salt, o?.salt ?? 0); w.z = Math.max(this.oil, o?.oil ?? 0); w.w = this.frost; }
   // low: metres over the sea or the ground; sea: is it water; rain, cloud: 0 to 1; cold: 0 to 1; mach
   update(dt, { low = 1e4, sea = true, rain = 0, cloud = 0, cold = 0, mach = 0.8 } = {}) {
     if (!(dt > 0) || dt > 0.25) return;                    // (a still picture is as it was set)

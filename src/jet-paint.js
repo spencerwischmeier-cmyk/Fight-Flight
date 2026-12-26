@@ -810,9 +810,14 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     for (const q of P.gaps) {
       const a = q.uv[0], slat = q.kind === 'slat', w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
       if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.30)'); draw(w * 0.9, 'rgba(7,8,9,0.80)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
-      else if (L.k === 'c') { draw(w * 3.2, `rgba(14,15,17,${(0.06 + 0.06 * v).toFixed(3)})`); draw(w * 1.7, 'rgba(14,15,17,0.20)'); draw(w, `rgba(12,13,15,${(0.32 + 0.12 * v).toFixed(3)})`); }
+      else if (L.k === 'c') {
+        // (round 18) in a photograph such a gap is a thin line that comes and goes: dark where dirt sits in it, hardly there where the light looks in. One black line
+        // from end to end read as drawn with a marker. So: a faint even line, and over it lengths of a darker one, no two alike.
+        draw(w * 3.4, `rgba(20,19,18,${(0.05 + 0.05 * v).toFixed(3)})`); draw(w * 1.5, 'rgba(16,17,19,0.17)'); draw(w * 0.8, `rgba(12,13,15,${(0.13 + 0.10 * v).toFixed(3)})`);
+        const m = n / (a[1] > 0.751 ? 17.5 : 28.6); for (const [wide, al, u] of [[0.9, 0.20, 0.7], [0.7, 0.17, 0.23]]) { g.setLineDash([(0.25 + R() * 0.9) * m * u, (0.12 + R() * 0.6) * m * u, (0.1 + R() * 0.4) * m * u, (0.2 + R() * 0.5) * m * u]); g.lineDashOffset = R() * m; draw(w * wide, `rgba(12,12,13,${al})`); } g.setLineDash([]);
+      }
       else if (L.k === 'o') draw(w * 1.6, 'rgba(0,196,36,0.8)');
-      else { draw(w * 2.2, 'rgb(118,112,118)'); draw(w * 1.1, 'rgb(96,72,96)'); }
+      else { draw(w * 2.2, 'rgb(120,114,120)'); draw(w * 0.9, 'rgb(98,64,98)'); }
     }
     g.restore();
   }));
@@ -920,7 +925,10 @@ export const PALE_INDOORS = /* glsl */`
 if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale;
   else diffuseColor.rgb *= 1.0 + 0.65 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.05, 0.13, pale)); }      // (and the near blacks are lifted, as a photographer opens up for a dark aircraft in a hall; true black, a duct or a well, stays black)
 `;
-export function finishSkin(skin, scheme) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; }
+// `other`: the coat's second finish [roughness, metal], laid where its layers say so (`m`, paint-coats.js); `brush`: how much its grain shows close by (SKIN in jet.js).
+const HEADS = { smooth: 0.3, plain: 0.8, riveted: 1, tiles: 0, hot: 0.6, armoured: 0.7 };
+export const coatOf = (scheme, P) => [scheme.other?.[0] ?? 0.62, scheme.other?.[1] ?? 0.12, HEADS[finishOf(P)], scheme.brush ?? 0.4];
+export function finishSkin(skin, scheme, P = null) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; const c = coatOf(scheme, P); skin.userData.coat?.value.set(...c); if (!P && skin.userData.coat) skin.userData.coat.value.z = skin.userData.heads ?? 0; else skin.userData.heads = c[2]; }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).
 export function paintCanopy() {
