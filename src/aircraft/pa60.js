@@ -88,7 +88,7 @@ export function* steps({ far = false } = {}) {
       F.mover(out, 'aileron' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { roll: -s * 20 * DEG, flap: 9 * DEG, max: 28 * DEG });
     }
     yield;
-    skin.push(K.pod({ ...pod, n: far ? 6 : 12, uvTop: F.uvTop, uvBottom: F.uvBottom }));
+    skin.push(K.pod({ ...pod, stations: far ? pod.stations.filter((_, i) => [0, 3, 5, 8, 11].includes(i)) : pod.stations, n: far ? 5 : 12, uvTop: F.uvTop, uvBottom: F.uvBottom }));
     if (!far) {
       skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.9, 1.5, 0.7), normal: [0, 1, 0], from: 0.5, r: 0.26, out: 0.3, to: FLAP_IN.a - 0.02, K: 11, M: 3, uvUp: F.up, uvDown: F.down }), ...K.rootBlade({ at, x0: 0.9, x1: 1.5, ahead: 0.7, uvUp: F.up, uvDown: F.down }));
       skin.push(...K.fillet({ body: podIs, at, normal: [0, 1, 0], from: POD_X, r: 0.12, out: 0.18, to: FLAP_OUT.a - 0.02, K: 10, M: 2, uvUp: F.up, uvDown: F.down }));
@@ -113,8 +113,8 @@ export function* steps({ far = false } = {}) {
     });
     skin.push(ear.skin); dark.push(ear.inside);
     yield;
-    const slot = sideSlot({ body: BODY, sign: s, far }); skin.push(...slot.skin, ...slot.lip); dark.push(...slot.dark);
     if (far) continue;
+    const slot = sideSlot({ body: BODY, sign: s }); skin.push(...slot.skin, ...slot.lip); dark.push(...slot.dark);
     const sp = K.splitter({ body: BODY, lip: EAR.lip, sign: s, centre: EAR.c, half: EAR.half, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, gap: 0.05, ahead: 0.12 }); skin.push(...sp.skin); dark.push(...sp.dark);
     for (const x of RAILS) { const st = at(x), y = st.le[1] - st.t * 0.42, z = st.le[2]; skin.push(...K.pylon({ x: s * x, y: y + 0.05, z0: z + 0.35, z1: z + 1.6, drop: 0.32, thick: 0.08, rail: 0, uv: F.uvBottom }), ...K.launcher({ x: s * x, y: y - 0.27, w: 0.056, h: 0.066, z0: z + 0.02, z1: z + 1.75, n: 8, uv: F.uvBottom })); }
     yield;

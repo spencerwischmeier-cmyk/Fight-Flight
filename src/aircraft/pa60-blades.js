@@ -52,11 +52,11 @@ function blur(dir) {
 const STEEL = () => [0.605, 0.975];          // the bare steel on the paint sheet (jet-paint.js)
 function drum(z, long, n) {
   const h = long / 2, r = HUB.r, band = d => (K.GRADE.plain ? [] : [[d - 0.014, r], [d - 0.008, r + 0.009], [d + 0.012, r]]);
-  const line = [[-h, r - 0.09], [-h, r - 0.016], [-h + 0.02, r], ...band(-h + 0.09), [h - 0.02, r], [h, r - 0.016], [h, r - 0.09]];
+  const line = n < 9 ? [[-h, r], [h, r]] : [[-h, r - 0.09], [-h, r - 0.016], [-h + 0.02, r], ...band(-h + 0.09), [h - 0.02, r], [h, r - 0.016], [h, r - 0.09]];
   return K.surface(line.map(([d, R]) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * R, HUB.y + Math.sin(a) * R, z + d]; })), STEEL, null, [0, HUB.y, z]);
 }
 export function* rings({ far = false } = {}) {
-  const n = far ? 8 : K.GRADE.plain ? 14 : 32, still = [drum(HUB.A, 0.88, n), drum(HUB.B, 0.86, n)];
+  const n = far ? 7 : K.GRADE.plain ? 14 : 32, still = [drum(HUB.A, 0.88, n), drum(HUB.B, 0.86, n)];
   if (far) return { still: [...still, ...[HUB.A, HUB.B].flatMap(z => [0, 1, 2, 3].map(i => { const a = i * Math.PI / 4, w = 0.16, x = Math.cos(a), y = Math.sin(a); return K.surface([[-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z - w]), [-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z + w])], K.DARK_UV, [-y, x, 0]); }))] };
   yield;
   const bladesA = yield* blades(8, 1);

@@ -8,8 +8,8 @@ const { lerp } = K;
 // A flat slot in the flank, looking back and a little outward: a long blister that grows out of the slab side and is cut off square,
 // with a bare burnt lip and two vanes across its mouth. { skin, lip (burnt metal), dark }
 const SLOT = { y: 0.46, high: 0.34, z0: 1.6, z1: 3.9, wide: 0.11 };
-export function sideSlot({ body, sign, far = false }) {
-  const n = far ? 6 : K.GRADE.plain ? 10 : 18, out = z => body.fus(z).w, C = z => out(z) - 0.02 + 0.075 * F.ramp(SLOT.z0, SLOT.z1, z);
+export function sideSlot({ body, sign }) {
+  const n = K.GRADE.plain ? 10 : 18, out = z => body.fus(z).w;
   // the body's half-width falls away toward the tail while the blister runs on straight
   const xAt = z => lerp(out(SLOT.z0) - 0.09, 0.775, F.ramp(SLOT.z0 - 0.4, SLOT.z1, z)) , ring = (z, k, w = 1, dz = 0) => Array.from({ length: n + 1 }, (_, c) => {
     const a = 2 * Math.PI * c / n, ca = Math.cos(a), sa = Math.sin(a), e = v => Math.sign(v) * Math.pow(Math.abs(v), 0.5);
@@ -20,7 +20,7 @@ export function sideSlot({ body, sign, far = false }) {
   const heat = () => [0.855, 0.975];          // the burnt metal on the paint sheet
   const lip = [K.surface([ring(3.6, 0.99, 0.97), ring(3.625, 1.045, 1.06), ring(SLOT.z1 - 0.02, 1.02, 1.03, -0.05), ring(SLOT.z1, 0.985, 0.95, -0.05), ring(SLOT.z1 - 0.02, 0.94, 0.82, -0.05), ring(3.5, 0.92, 0.78)], heat, null, mid, false, 3)];
   const dark = [K.surface([ring(3.5, 0.92, 0.78), ring(3.3, 0.88, 0.7), ring(3.25, 0.03, 0.03)], K.DARK_UV, null, mid, true)];
-  if (!far && !K.GRADE.plain) for (const k of [-0.36, 0, 0.36]) {          // the vanes that turn the air back along the body
+  if (!K.GRADE.plain) for (const k of [-0.36, 0, 0.36]) {          // the vanes that turn the air back along the body
     const y = SLOT.y + k * SLOT.high * 1.0, x0 = 0.775 - SLOT.wide * 0.86, x1 = 0.775 + SLOT.wide * 0.86;
     for (const f of [1, -1]) lip.push(K.surface([3.5, SLOT.z1 - 0.05].map((z, i) => [x0, x1].map((x, j) => [sign * x, y + f * 0.006 - i * 0.012, z - j * 0.05 * i])), heat, [0, f, 0]));
   }
