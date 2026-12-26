@@ -231,6 +231,6 @@ export function installVisit({ up = () => false, veil = null } = {}) {
     },
     // (for pictures and tests: show visit v's picture s now, `at` seconds into it)
     show(v, s = 0, at = 0) { visit = VISITS[v % VISITS.length]; shot = s - 1; if (now) { giveUp(); shot = s - 1; } dark = 1; phase = 'cut'; order(); if (at) { step(0.001); for (let q = 0; q < at; q += 0.05) { t += 0.05; pose(0.05); } } return now?.s ?? null; },
-    get on() { return !!now; }, get phase() { return phase; }, get now() { return now; }, get visit() { return visit; }, get t() { return t; },
+    get on() { return !!now; }, get fresh() { return !!now && t === 0; }, get phase() { return phase; }, get now() { return now; }, get visit() { return visit; }, get t() { return t; },
   };
 }

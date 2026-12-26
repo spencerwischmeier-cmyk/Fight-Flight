@@ -39,6 +39,10 @@ for (const id of ['sf26', 'lb09', 'qm88', 'bw52']) {
       const near = Math.min(...PARKED.filter(k => !k[5]).map(k => Math.hypot(k[1] - uu, k[2] - vv)), ...STANDING.filter(k => !k[4]).map(k => Math.hypot(k[1] - uu, k[2] - vv))); check(name + ': stands clear of the others, on the concrete', near > R + 10 && Math.abs(H(V.now.x, V.now.z) - V.now.ground) < 0.6, `u ${uu.toFixed(0)} v ${vv.toFixed(0)}, ${near.toFixed(0)} m; ground ${H(V.now.x, V.now.z).toFixed(1)}, ${V.now.ground}`); }
   }
 }
+// a phone held upright: still in the picture, and not lost in it
+{ const tall = new THREE.PerspectiveCamera(50, 390 / 844, 1, 80000), off = []; await wantShape('sf26'); jet.model = buildAircraft('sf26');
+  for (let v = 0; v < VISITS.length; v++) for (let s = 0; s < VISITS[v].shots.length; s++) { V.show(v, s); V.step(0.001); let big = 0; for (let t = 0; t < 33; t += 0.5) { V.step(0.1); emit('camera', tall, 0.1); for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { p.set(x * jet.model.size.span / 2, 0, z * jet.model.size.length / 2).applyQuaternion(flight.quat).add(flight.pos).project(tall); big = Math.max(big, Math.abs(p.x)); } } if (big > 0.98 || big < 0.25) off.push(`${VISITS[v].sky} ${s} ${big.toFixed(2)}`); }
+  check('held upright he is in every picture', !off.length, off.join(', ')); }
 // the pictures take turns, through the dark; the hangar takes the aircraft; a flight begins as it would have
 V.show(0, 0); let dips = 0, was = null, dark = false; for (let t = 0; t < 110; t += 0.05) { V.step(0.05); if (V.now?.s !== was) { was = V.now?.s; dips++; } if (!veil.hidden && +veil.style.opacity > 0.99) dark = true; }
 check('the pictures of a visit take turns, with a dip to dark between', dips === 4 && dark, `${dips}`);
