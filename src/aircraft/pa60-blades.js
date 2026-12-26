@@ -9,18 +9,17 @@ import * as K from '../airframe-kit.js';
 const { DEG, lerp } = K;
 export const HUB = { y: 0.5, r: 0.5, A: 4.98, B: 5.88, tip: 1.96 };
 
-const RS = [0, 0.12, 0.3, 0.5, 0.7, 0.86, 0.95, 1], US = [0, 0.06, 0.28, 0.64, 1];
-const curve = (list, t) => { let i = 0; while (i < list.length - 2 && t > list[i + 1][0]) i++; const [a, b] = [list[i], list[i + 1]], u = K.clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return lerp(a[1], b[1], u * u * (3 - 2 * u) * 0.5 + u * 0.5); };
-const CHORD = [[0, 0.27], [0.2, 0.35], [0.45, 0.42], [0.7, 0.4], [0.88, 0.31], [0.96, 0.2], [1, 0.07]];
-const PITCH = [[0, 78], [0.3, 66], [0.65, 55], [1, 47]];          // degrees of the chord from the plane the ring turns in
-const LEAN = [[0, 0], [0.3, -0.075], [0.55, -0.03], [0.8, 0.13], [1, 0.36]];          // how far its middle has gone back along the chord
-const THICK = [[0, 0.17], [0.15, 0.1], [0.5, 0.055], [1, 0.035]];
+const RS = [0, 0.13, 0.31, 0.5, 0.68, 0.83, 0.93, 0.98, 1], US = [0, 0.05, 0.25, 0.62, 1];
+// along the blade (t 0 at the drum, 1 at the tip): its chord, metres; the chord's angle to the plane the ring turns in; how far its middle has
+// gone back along the chord; its thickness against the chord
+const chordAt = t => 0.43 * Math.sqrt(Math.max(0.02, 1 - ((t - 0.45) / 0.565) ** 2)), pitchAt = t => (78 - 44 * t + 13 * t * t) * DEG;
+const leanAt = t => -0.085 * Math.sin(Math.PI * Math.min(1, t ** 0.8)) + 0.36 * t ** 3, thickAt = t => 0.036 + 0.13 * Math.exp(-6 * t);
 
 // one blade standing straight up from the hub, `dir` the way its ring turns (+1: from +X toward +Y); rows of points round the section
 function bladeRows(dir) {
   const loop = [...US.slice(1).reverse().map(u => [u, 1]), [0, 0], ...US.slice(1).map(u => [u, -1])];
   return RS.map(t => {
-    const r = lerp(HUB.r - 0.02, HUB.tip, t), c = curve(CHORD, t), b = curve(PITCH, t) * DEG, back = curve(LEAN, t), th = curve(THICK, t) * c;
+    const r = lerp(HUB.r - 0.02, HUB.tip, t), c = chordAt(t), b = pitchAt(t), back = leanAt(t), th = thickAt(t) * c;
     // along the chord, front to back: against the turn and to the rear; its face: the way the air is thrown
     const ch = [dir * Math.cos(b), Math.sin(b)], nr = [-Math.sin(b) * dir, Math.cos(b)];
     return loop.map(([u, side]) => {
@@ -35,8 +34,8 @@ function* blades(count, dir) {
   const rows = bladeRows(dir), C = rows[0].length, mid = US.length - 1, r = HUB.r;
   const one = [K.surface(rows, (x, y, z, v, c) => [US[Math.abs(Math.round(c * (C - 1)) - mid)], RS[Math.round(v * (RS.length - 1))]], null, rows[3].reduce((a, p) => a.map((q, i) => q + p[i] / C), [0, 0, 0]))];
   if (!K.GRADE.plain) {
-    const ring = (R, up) => Array.from({ length: 10 }, (_, c) => { const q = 2 * Math.PI * c / 9, b = Math.cos(q) * R / r; return [Math.sin(b) * (r + up), Math.cos(b) * (r + up), Math.sin(q) * R * 1.12]; });
-    one.push(K.surface([ring(0.185, -0.006), ring(0.172, 0.016), ring(0.13, 0.022), ring(0.092, 0.075)], () => [0.5, 0.01], [0, 1, 0]));
+    const ring = (R, up) => Array.from({ length: 13 }, (_, c) => { const q = 2 * Math.PI * c / 12, b = Math.cos(q) * R / r; return [Math.sin(b) * (r + up), Math.cos(b) * (r + up), Math.sin(q) * R * 1.12]; });
+    one.push(K.surface([ring(0.18, -0.006), ring(0.165, 0.02), ring(0.1, 0.07)], () => [0.5, 0.01], [0, 1, 0]));
   }
   const all = [], whole = K.merge(one);
   for (let i = 0; i < count; i++) { const g = whole.clone(); g.rotateZ(2 * Math.PI * i / count); all.push(g); if (i % 4 === 3) yield; }

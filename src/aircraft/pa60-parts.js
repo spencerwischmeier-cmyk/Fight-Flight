@@ -1,19 +1,18 @@
 // The Nettle's hard parts (round 15): the flat slots its hot air leaves by, its armour, its gun, the ring behind which the drums turn.
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { plate } from './vents.js';
 import { HUB } from './pa60-blades.js';
 
 const { lerp } = K;
 
 // A flat slot in the flank, looking back and a little outward: a long blister that grows out of the slab side and is cut off square,
 // with a bare burnt lip and two vanes across its mouth. { skin, lip (in the pipes' metal), dark }
-const SLOT = { y: 0.46, high: 0.27, z0: 1.75, z1: 3.86, wide: 0.115 };
+const SLOT = { y: 0.46, high: 0.34, z0: 1.6, z1: 3.9, wide: 0.11 };
 export function sideSlot({ body, sign, far = false }) {
   const n = far ? 6 : K.GRADE.plain ? 10 : 18, out = z => body.fus(z).w, C = z => out(z) - 0.02 + 0.075 * F.ramp(SLOT.z0, SLOT.z1, z);
   // the body's half-width falls away toward the tail while the blister runs on straight
   const xAt = z => lerp(out(SLOT.z0) - 0.09, 0.775, F.ramp(SLOT.z0 - 0.4, SLOT.z1, z)) , ring = (z, k, w = 1, dz = 0) => Array.from({ length: n + 1 }, (_, c) => {
-    const a = 2 * Math.PI * c / n, ca = Math.cos(a), sa = Math.sin(a), e = v => Math.sign(v) * Math.pow(Math.abs(v), 0.62);
+    const a = 2 * Math.PI * c / n, ca = Math.cos(a), sa = Math.sin(a), e = v => Math.sign(v) * Math.pow(Math.abs(v), 0.5);
     return [sign * (xAt(z) + e(ca) * SLOT.wide * k * w), SLOT.y + e(sa) * SLOT.high * k, z + dz * ca];
   });
   const mid = [sign * 0.78, SLOT.y, 3.0], uv = (x, y, z) => (y > SLOT.y ? F.uvTop : F.uvBottom)(x, z);
@@ -28,10 +27,25 @@ export function sideSlot({ body, sign, far = false }) {
   return { skin, lip, dark };
 }
 
-// The armour: thick plates bolted to the slab sides round the pilot and the gun's drum, each a separate slab with worn bevelled edges, and a
-// belly pan under them. `proud`: how far they stand off the skin.
-const PLATES = [[-6.0, -5.62, -50, -4, 0.02], [-5.58, -4.42, -58, 2, 0.032], [-4.38, -3.2, -58, 4, 0.032], [-3.16, -2.05, -58, 4, 0.028]];
-export const armour = ({ body, sign, uv }) => PLATES.map(([z0, z1, a0, a1, proud]) => plate({ body, sign, z0, z1, a0, a1, proud, bevel: 0.05, uv, across: 3, along: 1 }));
+// The armour: flat plates 3 cm thick bolted to the slab sides round the pilot, corners cut off, edges bevelled and worn. Each is
+// [front, back, foot, top] in metres; `flank(z, y)` finds the body's side at that height.
+const PLATES = [[-5.5, -4.5, -0.66, -0.3], [-4.44, -3.36, -0.66, 0.3], [-3.3, -2.3, -0.66, 0.4], [-2.24, -1.5, -0.62, 0.4]];
+const CUT = 0.11, BEVEL = 0.03;
+export function armour({ body, sign, uv, belly }) {
+  const flank = (z, y) => { const f = body.sec(z), up = y > f.yc, h = K.clamp(up ? (y - f.yc) / (f.yt - f.yc) : (f.yc - y) / (f.yc - f.yb), 0, 0.99), [a, b] = up ? [f.a, f.b] : belly; return f.w * Math.pow(1 - Math.pow(h, 1 / b), 1 / a); };
+  const facing = (z, y) => { const d = 0.02, x = flank(z, y), v = [1, -(flank(z, y + d) - x) / d, -(flank(z + d, y) - x) / d], l = Math.hypot(...v); return v.map(q => q / l); };
+  const on = (z, y, h) => { const n = facing(z, y); return [sign * (flank(z, y) + n[0] * h), y + n[1] * h, z + n[2] * h]; };
+  const skin = [], dark = [];
+  PLATES.forEach(([z0, z1, y0, y1], i) => {
+    const t = 0.028 + 0.006 * (i % 2), zs = [z0, z0 + BEVEL, z0 + CUT, z1 - CUT, z1 - BEVEL, z1], cut = z => Math.max(0, CUT - Math.min(z - z0, z1 - z));
+    skin.push(K.surface(zs.map((z, r) => { const a = y0 + cut(z), b = y1 - cut(z), e = r && r < zs.length - 1 ? t : -0.006; return [[a, -0.006], [a + BEVEL, e], [(a + b) / 2, e], [b - BEVEL, e], [b, -0.006]].map(([y, h]) => on(z, y, h)); }), uv, [sign, 0, 0]));
+    if (K.GRADE.plain) return;
+    const bolt = (z, y) => { const r = 0.013; dark.push(K.surface([[on(z - r, y, t + 0.003), on(z, y + r, t + 0.003)], [on(z, y - r, t + 0.003), on(z + r, y, t + 0.003)]], K.DARK_UV, [sign, 0, 0])); };
+    for (const k of [0.14, 0.5, 0.86]) for (const y of [y0 + 0.08, y1 - 0.08]) bolt(lerp(z0, z1, k), y);
+    if (y1 - y0 > 0.5) for (const z of [z0 + 0.07, z1 - 0.07]) bolt(z, (y0 + y1) / 2);
+  });
+  return { skin, dark };
+}
 
 // The gun: a long blister under the chin, right of the middle line, and six barrels in a ring in a clamp
 export function gunPack({ body }) {
@@ -41,15 +55,18 @@ export function gunPack({ body }) {
   return { skin, dark };
 }
 
+// The sighting ball under the chin, left of the middle line (the gun is on the right): a short collar, and a ball with a flat window of
+// gold-coated glass that looks ahead and down
+export function eyeBall() {
+  const x = -0.24, y = -0.79, z = -6.12, r = 0.135, n = 12, at = (a, b, R) => [x + Math.cos(a) * Math.cos(b) * R, y - Math.sin(b) * R, z + Math.sin(a) * Math.cos(b) * R], ring = (b, R) => Array.from({ length: n + 1 }, (_, i) => at(2 * Math.PI * i / n, b, R));
+  const cup = K.surface([[0.16, 1.28], [-0.02, 1.22], [-0.035, 1.02]].map(([dy, k]) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n; return [x + Math.cos(a) * r * k, y + dy, z + Math.sin(a) * r * k]; })), (px, py, pz) => F.uvBottom(px, pz), null, [x, y + 0.05, z]);
+  const ball = K.surface([0.1, 0.55, 1.0, 1.56].map(b => ring(b, r)), K.DARK_UV, null, [x, y, z]), d = [0, -0.42, -0.907], u = [0, 0.907, -0.42], c = [x + d[0] * r * 0.93, y + d[1] * r * 0.93, z + d[2] * r * 0.93];
+  const disc = (R, o) => Array.from({ length: 11 }, (_, i) => { const a = 2 * Math.PI * i / 10; return [c[0] + Math.cos(a) * R + d[0] * o, c[1] + u[1] * Math.sin(a) * R + d[1] * o, c[2] + u[2] * Math.sin(a) * R + d[2] * o]; });
+  return { skin: [cup, K.surface([disc(0.066, 0.012), disc(0.002, 0.012)], () => [0.915, 0.975], d)], dark: [ball, K.surface([disc(0.086, -0.02), disc(0.08, 0.014), disc(0.064, 0.014)], K.DARK_UV, d)] };
+}
+
 // The ring the body ends in: a turned steel band over the seam, and the dark slit the front drum turns behind
 export function collar({ z }) {
   const n = K.GRADE.plain ? 14 : 32, ring = (zz, r) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * r, HUB.y + Math.sin(a) * r, zz]; });
-  return [K.surface([[z - 0.22, 0.5], [z - 0.2, 0.546], [z - 0.02, 0.542], [z + 0.045, 0.522], [z + 0.05, 0.505], [z + 0.03, 0.4]].map(([a, r]) => ring(a, r)), (x, y, zz) => (y > HUB.y ? F.uvTop : F.uvBottom)(x, zz), null, [0, HUB.y, z - 0.1])];
-}
-
-// Rows of fasteners where the plates are bolted and the engine's doors shut: tiny dark squares, all in the one dark piece
-export function fasteners({ body, sign }) {
-  const out = [], dot = (z, a) => { const r = 0.011, w = body.fus(z).w, p = b => { const x = w * Math.cos(b[1]), y = Math.sin(b[1]) > 0 ? body.topY(b[0], x) : body.bottomY(b[0], x), n = K.bodyNormal(body, b[0], b[1]); return [sign * (x + n[0] * 0.036), y + n[1] * 0.036, b[0] + n[2] * 0.036]; }, da = r / w; const n = K.bodyNormal(body, z, a); out.push(K.surface([[p([z - r, a - da]), p([z - r, a + da])], [p([z + r, a - da]), p([z + r, a + da])]], K.DARK_UV, [sign * n[0], n[1], n[2]])); };
-  for (const [z0, z1, a0, a1] of PLATES.slice(1)) for (const t of [0.07, 0.36, 0.64, 0.93]) for (const a of [a0 + 7, a1 - 6]) dot(lerp(z0, z1, t), a * K.DEG);
-  return out;
+  return [K.surface([[z - 0.23, 0.5], [z - 0.215, 0.578], [z - 0.2, 0.584], [z - 0.02, 0.56], [z + 0.045, 0.528], [z + 0.05, 0.51], [z + 0.03, 0.4]].map(([a, r]) => ring(a, r)), (x, y, zz) => (y > HUB.y ? F.uvTop : F.uvBottom)(x, zz), null, [0, HUB.y, z - 0.1])];
 }
