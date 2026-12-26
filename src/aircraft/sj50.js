@@ -11,7 +11,7 @@ import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
 import { boatTail } from './boattail.js';
 import { door } from './ashwing.js';
-import { aerial, scoop, vents } from './vents.js';
+import { aerial, scoop } from './vents.js';
 import { BODY, ENGINE, FORE, LIP, NOSE_Z, TAIL_Z, WING, fus, shell, topY, bottomY, wingAt } from './sj50-body.js';
 
 const { DEG, lerp, clamp } = K;
@@ -29,8 +29,8 @@ const RUDDER = { a: 0.34, b: 2.2, frac: st => 1 - lerp(0.98, 0.5, st.s / FIN_H) 
 const PIPE = { y: ENGINE.y, start: 6.98, exit: 8.52, r0: 0.6, r1: 0.45, petals: 16 };
 
 // ---- the seat: one long low hood, gold, its bow as thin as a line
-const CAN = K.hood({ topY, z0: -7.45, z1: -1.7, crown: [-5.1, 1.1], wide: [-5.4, 0.465], end: [-3.6, 0.93, 0.36], lean: 25, bend: 0.95, blunt: 0.62, tail: 0.3 });
-const BOW_Z = -6.1, EYE_Z = -5.72, HEAD = [0, 0.83, -5.37];
+const CAN = K.hood({ topY, z0: -7.15, z1: -1.4, crown: [-4.8, 1.12], wide: [-5.1, 0.465], end: [-3.3, 0.95, 0.36], lean: 25, bend: 0.95, blunt: 0.62, tail: 0.3 });
+const BOW_Z = -5.8, EYE_Z = -5.42, HEAD = [0, 0.85, -5.07];
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, { skin, dark } = yield* shell({ far, plain, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: { r: 0.55 } });
@@ -70,13 +70,13 @@ export function* steps({ far = false } = {}) {
       // a slim rail under the outer panel
       skin.push(...F.rail(s * RAIL.x, under(3.6, RAIL.x), RAIL.z0, RAIL.z1, RAIL.drop));
       // light strips: along the nose under the hood's edge, and high on the outside of the fin
-      lights.push(F.bodyStrip(BODY, s, -6.9, -6.0, 0.87, 0.925), F.finStrip(at, 1.72, 1.8));
+      lights.push(F.bodyStrip(BODY, s, -6.7, -5.8, 0.87, 0.925), F.finStrip(at, 1.72, 1.8));
       if (!plain) {
         // the jacks of the flap and the aileron, slim as pencils under the wing
         for (const [x, h] of [[3.3, FLAP], [4.4, AILERON]]) skin.push(...K.tracks({ sign: s, at: w, xs: [x], hinge: h.frac, long: 0.85, rx: 0.036, ry: 0.055, uv: F.uvBottom }));
         // a flush scoop beside the spine for the generators' cooling air, gills over each engine, the engine's doors
         const sc = scoop({ x: s * 0.4, z: -1.75, long: 0.62, wide: 0.085, high: 0.07, skinY: topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
-        dark.push(...vents({ x0: s * 0.5, x1: s * 0.86, z: 4.7, n: 4, gap: 0.15, deep: 0.05, rake: 0.2, skinY: topY }));
+        for (const [q, z0, z1] of [[-0.13, 4.35, 5.25], [0, 4.5, 5.4], [0.13, 4.65, 5.55]]) dark.push(slot(s * (ENGINE.x + q), z0, z1, 0.018));
         for (const [z0, z1] of [[3.35, 4.95], [5.0, 6.5]]) skin.push(...door({ sign: s, x0: 0.3, x1: 0.98, z0, z1, body: BODY, uv: F.uvBottom, proud: 0.01 }));
       }
     }
@@ -91,7 +91,7 @@ export function* steps({ far = false } = {}) {
     F.mover(out, 'brake', b.moving, b.hinge.origin, b.hinge.axis, { brake: 48 * DEG, max: 54 * DEG }); if (!plain) dark.push(b.well);
   }
   yield;
-  if (!far) dark.push(...K.probes(BODY, [-8.15]), gunport(), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
+  if (!far) dark.push(...K.probes(BODY, [-8.45]), gunport(), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.026, slant: 0.2, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
@@ -116,32 +116,34 @@ export function* steps({ far = false } = {}) {
     STAB: null, TAIL, tailFull: [[FIN.le0 - 0.1, -0.1], ...TAIL, [FIN.te0, -0.1]], finMark: { x: 6.1, y: 1.3, sx: 5.85, sy: 0.55, rx: 6.6, ry: 1.95 },
     soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.9, z: 4.1, tx: 3.9, tz: 4.2 }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10),
     // A racer's coat: thin, flush, and polished where the air wears it: one bright line from the nose's edge out along the wing and up the fins
-    finish: 'smooth', radome: -7.8,
+    finish: 'smooth', radome: -8.0,
     zones: [
       { kind: 'steel', on: 'both', pts: [...EDGE.map(z => [fus(z).w + 0.04, z]), ...EDGE.slice().reverse().map(z => [fus(z).w - 0.045, z])] },
       { kind: 'steel', on: 'both', pts: [[1.45, LE(1.45) - 0.05], [CRANK_X, LE(CRANK_X) - 0.05], [5.14, LE(5.14) - 0.05], [TIP_X, LE(TIP_X)], [TIP_X - 0.02, LE(TIP_X) + 0.1], [5.1, LE(5.1) + 0.12], [CRANK_X - 0.02, LE(CRANK_X) + 0.14], [1.45, LE(1.45) + 0.2]] },
       { kind: 'steel', on: 'fin', pts: [[FIN.le0 - 0.05, 0], [FIN.le1 - 0.05, FIN_H], [FIN.le1 + 0.13, FIN_H], [FIN.le0 + 0.14, 0]] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.33, 6.62], [-0.99, 6.3], [-0.66, 6.62], [-0.33, 6.3], [0, 6.62], [0.33, 6.3], [0.66, 6.62], [0.99, 6.3], [1.33, 6.62], [1.33, 8.4], [-1.33, 8.4]], from: [0, 8.3] },
-      { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -7.78], [0.12, -7.78], [0.46, -6.5], [0.5, -5.9], [-0.5, -5.9], [-0.46, -6.5]] },          // (matt black round the windscreen's foot, against glare)
+      { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.14, -7.95], [0.14, -7.95], [0.46, -6.2], [0.5, -5.6], [-0.5, -5.6], [-0.46, -6.2]] },          // (matt black round the windscreen's foot, against glare)
       { kind: 'soot', on: 'top', mirror: false, pts: [[-1.05, GUN.z - 0.35], [-0.95, GUN.z - 0.35], [-0.92, GUN.z + 0.9], [-1.08, GUN.z + 0.9]], from: [-1.0, GUN.z - 0.35] },
     ],
-    vents: [[0.68, 5.3, 'top', 0.3], [-0.68, 5.3, 'top', 0.3], [0.4, -1.1, 'top', 0.12], [-0.4, -1.1, 'top', 0.12], [0.62, 6.55, 'bottom', 0.2], [-0.62, 6.55, 'bottom', 0.2]],
+    vents: [[0.68, 5.45, 'top', 0.28], [-0.68, 5.45, 'top', 0.28], [0.4, -1.1, 'top', 0.12], [-0.4, -1.1, 'top', 0.12], [0.62, 6.55, 'bottom', 0.2], [-0.62, 6.55, 'bottom', 0.2]],
     more: [
       ...[TAILFLAP, FLAP, AILERON].map(h => ({ pts: [[h.a, h.za], [h.b, h.zb]], mirror: true })), ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),
       { pts: [[CRANK_X + 0.13, LE(CRANK_X + 0.13)], [CRANK_X + 0.13, TE(CRANK_X + 0.13)]], mirror: true },              // where the outer panel bolts on
       { pts: [[-BRAKE.x, BRAKE.z0], [BRAKE.x, BRAKE.z0], [BRAKE.x, BRAKE.z1], [-BRAKE.x, BRAKE.z1]], closed: true },
       { pts: [[0.3, 3.35], [0.98, 3.35], [0.98, 6.2], [0.3, 6.2]], closed: true, mirror: true },                        // the engines' doors
       { pts: [[1.9, 0.6], [2.6, 1.6], [2.6, 4.4], [1.9, 4.6]], closed: true, mirror: true },                            // the tank in the wing
-      { pts: [[0.5, -7.0], [0.72, -6.3], [0.62, -5.6], [0.5, -5.6]], closed: true, mirror: true },                      // the electronics beside the seat
+      { pts: [[0.5, -6.7], [0.7, -6.1], [0.66, -5.3], [0.5, -5.3]], closed: true, mirror: true },                      // the electronics beside the seat
       { pts: [[0.55, -2.6], [1.15, -2.3], [1.15, -0.6], [0.55, -0.6]], closed: true, mirror: true },                    // the panel over the duct
       { pts: [[-1.5, -2.45], [1.5, -2.45]] }, { pts: [[-1.72, 3.0], [1.72, 3.0]] },                                    // where the body's lengths are joined
     ],
   };
   return out;
 }
+// a cooling slot that lies along the air over an engine, pointed at both ends: three a side, each a little behind the last
+const slot = (x, z0, z1, w) => K.surface([0, 0.12, 0.5, 0.88, 1].map((t, i) => [-1, 0, 1].map(k => { const px = x + k * w * (i % 4 ? 1 : 0.1), z = lerp(z0, z1, t); return [px, topY(z, px) + 0.009, z]; })), K.DARK_UV, [0, 1, 0]);
 // the gun fires through a slit in the shoulder, flush with it: pointed ahead, square behind
-const gunport = () => K.surface([[-0.42, 0.003], [-0.3, 0.016], [-0.05, 0.022], [0.12, 0.022]].map(([dz, w]) => [-w, 0, w].map(d => [-GUN.x + d, topY(GUN.z + dz, GUN.x - d) + 0.007, GUN.z + dz])), K.DARK_UV, [0, 1, 0]);
+const gunport = () => K.surface([[-0.46, 0.002], [-0.3, 0.011], [-0.05, 0.015], [0.14, 0.015]].map(([dz, w]) => [-w, 0, w].map(d => [-GUN.x + d, topY(GUN.z + dz, GUN.x - d) + 0.007, GUN.z + dz])), K.DARK_UV, [0, 1, 0]);
 const RAIL = { x: 3.5, z0: 2.35, z1: 5.2, drop: 0.24 }, BRAKE = { x: 0.36, z0: 0.9, z1: 2.7 }, BAY = { x0: -0.62, x1: 0.62, z0: -1.75, z1: 2.95, deep: 0.72 }, GUN = { x: 1.0, z: -3.3 };
-const EDGE = [-8.9, -8.4, -7.8, -7, -6.2, -5.4, -4.6, -3.8, -3, -2.4];          // (the body's own sharp edge, for the painter)
+const EDGE = [-9.3, -8.7, -7.8, -7, -6.2, -5.4, -4.6, -3.8, -3, -2.4];          // (the body's own sharp edge, for the painter)
 // (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
 export const build = K.whole(steps);

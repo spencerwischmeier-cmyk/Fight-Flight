@@ -14,7 +14,7 @@ const bell = u => (Math.abs(u) >= 1 ? 0 : (1 - u * u) ** 2);
 // half a round barrel in section: its height over its middle, u in radii; steeply down past its side
 const barrel = u => { u = Math.abs(u); return u < 1 ? Math.sqrt(1 - u * u) : -6 * (u - 1); };
 
-export const NOSE_Z = -9.1, TAIL_Z = 7.3, LIP = -3.75, ENGINE = { x: 0.66, y: 0.02 };
+export const NOSE_Z = -9.45, TAIL_Z = 7.3, LIP = -3.75, ENGINE = { x: 0.66, y: 0.02 };
 // ---- the wing's outline, [out, leading edge, trailing edge, height, thickness]: 69 degrees to the crank, 49 outside it; behind, a W whose strokes run
 // along the leading edges' own directions, its middle points the tail flaps beside the pipes
 export const WY = 0.13, WING = [
@@ -32,12 +32,12 @@ function track(p, soft = 0.45) {
   return z => { const s = soft * clamp(Math.min(z - z0, z1 - z) / (soft * 1.5), 0, 1); return s ? (raw(z - 1.5 * s) + 2 * raw(z - 0.75 * s) + 3 * raw(z) + 2 * raw(z + 0.75 * s) + raw(z + 1.5 * s)) / 9 : raw(z); };
 }
 const LINES = {
-  w: track([[NOSE_Z, 0.02], [-8.6, 0.2], [-7.6, 0.45], [-6.2, 0.68], [-4.8, 0.95], [-3.6, 1.27], [-2.2, 1.57], [-0.5, 1.73], [2, 1.78], [4.5, 1.72], [6.2, 1.56], [TAIL_Z, 1.36]]),      // the edge
-  yc: track([[NOSE_Z, -0.16], [-8.4, -0.12], [-7, -0.05], [-4, 0.08], [0, 0.14], [4, 0.12], [TAIL_Z, 0.06]]),
-  deck: track([[NOSE_Z, 0.018], [-8.4, 0.18], [-7, 0.38], [-5.6, 0.5], [-4, 0.55], [-1, 0.6], [3, 0.5], [6, 0.3], [TAIL_Z, 0.12]]),
+  w: track([[NOSE_Z, 0.02], [-8.9, 0.165], [-7.8, 0.415], [-6.3, 0.685], [-4.8, 0.95], [-3.6, 1.27], [-2.2, 1.57], [-0.5, 1.73], [2, 1.78], [4.5, 1.72], [6.2, 1.56], [TAIL_Z, 1.36]]),      // the edge
+  yc: track([[NOSE_Z, -0.18], [-8.7, -0.135], [-7, -0.05], [-4, 0.08], [0, 0.14], [4, 0.12], [TAIL_Z, 0.06]]),
+  deck: track([[NOSE_Z, 0.018], [-8.75, 0.165], [-7.3, 0.36], [-5.7, 0.5], [-4, 0.55], [-1, 0.6], [3, 0.5], [6, 0.3], [TAIL_Z, 0.12]]),
   spine: track([[-5.5, 0], [-3.6, 0.2], [-2, 0.26], [1, 0.16], [4.5, 0.02], [TAIL_Z, 0]]),
   barrel: track([[-3, 0.2], [-1, 0.42], [1.5, 0.58], [4, 0.66], [6, 0.665], [TAIL_Z, 0.635]]),
-  keel: track([[NOSE_Z, 0.018], [-8.4, 0.18], [-7, 0.38], [-5.4, 0.62], [LIP, 0.892], [-3.1, 0.908], [-2.6, 0.87], [-1.5, 0.85]]),          // how deep the forward body is under the edge
+  keel: track([[NOSE_Z, 0.018], [-8.75, 0.165], [-7.2, 0.37], [-5.4, 0.62], [LIP, 0.892], [-3.1, 0.908], [-2.6, 0.87], [-1.5, 0.85]]),          // how deep the forward body is under the edge
   trunk: track([[LIP - 0.6, 0.86], [-2.8, 0.905], [-1.5, 0.935], [0.5, 0.94], [3, 0.86], [5.5, 0.72], [TAIL_Z, 0.5]]),        // ...and the trunks
   lean: track([[LIP - 0.6, 0.34], [0, 0.55], [4, 0.6], [TAIL_Z, 0.5]]),                                      // how far in a trunk's side leans
 };
