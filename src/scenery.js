@@ -26,7 +26,7 @@ import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
 import { makeGround } from './ground.js';
-import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, rockOf } from './land-worn.js';
+import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, rockOf, CLOUD_SUN, DAY_SHADE } from './land-worn.js';
 import { AIR_GLSL } from './air.js';
 import { Life } from './life.js';
 import { installPlaces } from './places.js';
@@ -48,7 +48,7 @@ uniform sampler2D uWeather;
 uniform vec3 uDrift;
 uniform vec3 uSunDir;
 uniform float uShadeLow;         // how high the clouds are that throw shadows here, in metres
-varying vec3 vWorld, vNormal, vShade;
+${CLOUD_SUN}varying vec3 vWorld, vNormal, vShade;
 #ifdef STRUCT
 uniform float uTime;
 attribute vec4 aTint;        // a built thing: its colour, and how much the face glows after dark
@@ -162,9 +162,7 @@ void main() {
   vNormal = normal;
 #endif
   // cloud banks toward the sun dim the land the same way they dim the sea (see ocean() in shaders.js)
-  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  vec4 wa = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0), wb = texture2D(uWeather, (wp.xz - uDrift.xy + az * (uShadeLow + 1800.0)) / 65536.0);
-  vShade = vec3(aShade, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)));
+  vShade = vec3(aShade, cloudSun(wp.xz));
 #ifdef STRUCT
 #ifdef MANY
   if (aFrom.y > 0.5) vShade.xy = vec2(0.0, 0.16);
@@ -181,6 +179,22 @@ uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky;
 uniform float uTime, uFade, uBare, uAmbK, uSunK, uFill;
 varying vec3 vWorld, vNormal, vShade;
+#ifdef NORTH
+#define SHADE_GREY 0.20
+#else
+#define SHADE_GREY 0.58
+#endif
+${DAY_SHADE}// The hills' shadow. The grid of heights says by how much the sun clears the hills there (island-shape.js, edge), 30 metres from one point to the next; the shadow
+// ends where that is nought, moved by the lie of the ground (rough: a hollow is in shade first, a back last), so its edge is a torn line and not a ruled one
+vec3 shadeHere;
+void hillSun(float rough) {
+  shadeHere = vShade;
+#ifndef STRUCT
+  float tan1 = uSunDir.y / max(length(uSunDir.xz), 1e-3), soft = 0.5 * 0.006 / max(0.006, 0.2 * tan1);
+  shadeHere.x = clamp((vShade.x + rough * smoothstep(0.12, 0.40, uSunDir.y) - 0.5) / (2.0 * max(soft, 0.6 * fwidth(vShade.x))) + 0.5, 0.0, 1.0);
+#endif
+}
+#define vShade shadeHere
 ${MOMENT_PARS}${SNOW_LIGHT}
 #if defined(STRUCT) && !defined(CLOSE) && !defined(STONY)
 ${TOWN_PAINT_PARS}#endif
@@ -264,13 +278,20 @@ void main() {
   vec3 rd = toFrag / dist;
   vec2 p = vWorld.xz;
   // the grid of heights is coarse; noise carries the detail between its points
-  // (looked up a little aslant, so a cliff face gets pattern down its height instead of vertical streaks)
-  vec2 q = p + vWorld.y * vec2(0.83, 0.55);
-  float mid = texture2D(uNoise, q / 330.0).r, fine = texture2D(uNoise, q / 41.0).g;
+  // (looked up a little aslant, so a cliff face gets pattern down its height instead of vertical streaks; but only a little: with as much of the height in it as there
+  // was, a slope of 45 degrees that faced that way undid the one with the other, and grass and rock there were combed out into fur. trees.js has the same sum)
+  vec2 q = p + vWorld.y * vec2(0.30, 0.20);
+  float mid = texture2D(uNoise, q / 330.0).r;
 #ifdef STRUCT
-  float big = texture2D(uNoise, p / 2900.0).r;
+  float big = texture2D(uNoise, p / 2900.0).r, fine = texture2D(uNoise, q / 41.0).g;
 #else
-  float big = vSlow.x;
+  float metres = max(length(fwidth(p)), 0.02);              // (how much ground a pixel covers)
+  { vec2 px1 = dFdx(p), px2 = dFdy(p); metres = mix(max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.26 * metres), metres, uPlain); }      // (seen level a pixel is long and narrow: from low down it would all be a blur)
+  // the small patterns are laid from above on gentle ground and against the slope on steep ground, east or south, whichever it faces more: laid from above
+  // on a steep one, tufts and stones were drawn out down the hill
+  vec2 laid = p, sunLaid = uSunAz;
+  if (vNormal.y < 0.74) { bool east = abs(vNormal.x) > abs(vNormal.z); laid = vec2(east ? p.y : p.x, vWorld.y); sunLaid = vec2(east ? uSunAz.y : uSunAz.x, uSunDir.y); }
+  float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, log2(metres * 6.2)).g;
 #endif
   vec3 Ng = normalize(vNormal);
 #ifndef STRUCT
@@ -278,6 +299,11 @@ ${WORN_LEAN}#endif
 #ifdef BASE
 ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   float local = uAround * (1.0 - smoothstep(1300.0, 2100.0, length(vBase)));      // (the airfield's own country has colours of its own, around.js)
+#endif
+#ifdef STRUCT
+  hillSun(0.0);
+#else
+  hillSun(0.34 * (fine - 0.5) + 0.22 * (mid - 0.5) + 0.12 * spur);
 #endif
 #ifdef STRUCT
   float steep = 1.0 - Ng.y;
@@ -293,9 +319,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   // the ground close to (ground.js): treetops, tussocks, rock and bushes in one look, and a second one a step nearer the sun, so
   // that whatever stands up is lit on one side and dark on the other. Their smaller copies fade all of it to its own average
-  vec2 cu = vec2(p.x * 0.966 - p.y * 0.259, p.x * 0.259 + p.y * 0.966) / 117.0, sunward = vec2(uSunAz.x * 0.966 - uSunAz.y * 0.259, uSunAz.x * 0.259 + uSunAz.y * 0.966) * (1.7 / 117.0);
-  float metres = max(length(fwidth(p)), 0.02);              // (how much ground a pixel covers)
-  { vec2 px1 = dFdx(p), px2 = dFdy(p); metres = mix(max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.26 * metres), metres, uPlain); }      // (seen level a pixel is long and narrow: from low down it would all be a blur)
+  vec2 cu = vec2(laid.x * 0.966 - laid.y * 0.259, laid.x * 0.259 + laid.y * 0.966) / 117.0, sunward = vec2(sunLaid.x * 0.966 - sunLaid.y * 0.259, sunLaid.x * 0.259 + sunLaid.y * 0.966) * (1.7 / 117.0);
   vec4 cover = vec4(0.419, 0.469, 0.505, 0.0), toSun = cover;
 #ifdef BASE
   bool onField = abs(vBase.x) < 560.0 && abs(vBase.y) < 95.0;      // (runway, taxiway and mown grass: no wood, farm or road to ask about)
@@ -338,9 +362,9 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0), far + 2.3).r;      // uneven layers across a rock face
 #endif
 #ifdef BASE
-${rockOf('vBase.x', 'vBase.y', 'vec3(uBaseAt.z, 0.0, uBaseAt.w)', 'vec3(-uBaseAt.w, 0.0, uBaseAt.z)', 'vec2(dot(Ng.xz, uBaseAt.zw), dot(Ng.xz, vec2(-uBaseAt.w, uBaseAt.z)))')}
+${rockOf('vBase.x', 'vBase.y', 'vec3(uBaseAt.z, 0.0, uBaseAt.w)', 'vec3(-uBaseAt.w, 0.0, uBaseAt.z)', 'vec2(dot(vNormal.xz, uBaseAt.zw), dot(vNormal.xz, vec2(-uBaseAt.w, uBaseAt.z)))')}
 #else
-${rockOf('p.x', 'p.y', 'vec3(1.0, 0.0, 0.0)', 'vec3(0.0, 0.0, 1.0)', 'Ng.xz')}
+${rockOf('p.x', 'p.y', 'vec3(1.0, 0.0, 0.0)', 'vec3(0.0, 0.0, 1.0)', 'vNormal.xz')}
 #endif
     rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
     // (as far up as the sea throws its spray it is dark: weed below, then black lichen)
@@ -666,6 +690,10 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #ifdef CLOSE
   amb = mix(amb, vec3(dot(amb, vec3(0.25, 0.60, 0.15))) * mix(vec3(1.0), vec3(1.12, 1.0, 0.82), max(-N.y, 0.0)), max(0.6 * indoors, 0.7 * max(-N.y, 0.0)));      // (under a roof and under eaves the light comes back from the ground, not from the blue)
 #endif
+#ifdef CLOSE
+  if (indoors < 0.5)
+#endif
+  amb = dayShade(amb, sunE, up, open, vShade.z);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef NORTH
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
@@ -796,7 +824,7 @@ function landGeometry(isl, shade, step, part = [0, isl.n, 0, isl.n], skirt = 0) 
 // Only the light on it has changed (a new sky): the same mesh with new shadows.
 function reshade(g, shade) {
   const at = g.userData.from, s = g.attributes.aShade, a = s.array;
-  for (let v = 0; v < at.length; v++) { a[v * 2] = shade.lit[at[v]]; a[v * 2 + 1] = shade.open[at[v]]; }
+  for (let v = 0; v < at.length; v++) { a[v * 2] = (shade.edge ?? shade.lit)[at[v]]; a[v * 2 + 1] = shade.open[at[v]]; }
   s.needsUpdate = true;
 }
 
@@ -1552,11 +1580,12 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const between = { name: null, sh: [] }, bearers = [...towns, ...crags, ...(around ? [around] : [])];
   const shadePart = (i, name, k) => {
     const a = shadesOf(name), b = shadesOf(keyOf(name), null, late[name]);
-    if (between.name !== name) { between.name = name; between.sh = a.map(s => s && { lit: s.lit.slice(), open: s.open }); }
+    if (between.name !== name) { between.name = name; between.sh = a.map(s => s && { lit: s.lit.slice(), open: s.open, edge: s.edge.slice() }); }
     if (items[i]?.lazy) return;                             // (the north's are made when one comes near, for the hour it is then, and stay: in ten minutes at most 9 points in 100 of it change, dusk's 2)
     if (i < items.length) {
       const it = items[i], m = between.sh[i].lit, p = a[i].lit, q = b[i].lit;
       for (let v = 0; v < m.length; v++) m[v] = p[v] + (q[v] - p[v]) * k + 0.5;
+      { const e = between.sh[i].edge, p = a[i].edge, q = b[i].edge; for (let v = 0; v < e.length; v++) e[v] = p[v] + (q[v] - p[v]) * k + 0.5; }
       it.shade = between.sh[i];
       if (it.mesh.geometry.attributes.aShade) reshade(it.mesh.geometry, it.shade);
       if (it.parts?.every(q => q.bare)) it.soft = partTasks(it);      // (the gorge's parts one a frame, when somebody is near: see seeGorge)

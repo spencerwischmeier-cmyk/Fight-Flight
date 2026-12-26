@@ -222,9 +222,10 @@ export function landBetween(islands, a, b) {
 // (`from`, `to`, `into`: only those rows of it, into arrays from an earlier call, for spreading the work over a few frames; whole when `to` is past the last)
 export function shadeIsland(isl, sunX, sunZ, tanEl, from = 0, to = 1e9, into = null) {
   if (isl.grow) isl.grow();
-  const { n, cell, h } = isl, n1 = n + 1, { lit, open } = into ?? { lit: new Uint8Array(n1 * n1), open: new Uint8Array(n1 * n1) };
+  const { n, cell, h } = isl, n1 = n + 1, { lit, open } = into ?? { lit: new Uint8Array(n1 * n1), open: new Uint8Array(n1 * n1) }, edge = into ? (into.edge ??= new Uint8Array(n1 * n1)) : new Uint8Array(n1 * n1);
   const every = n > 200 ? 2 : 1;                          // (the gorge's fine grid is asked at every other point and the rest are filled in: a quarter of the work)
   const soft = 0.006;                                     // the sun is a disc, so the edge of a shadow is a little soft
+  const wide = Math.max(soft, 0.2 * tanEl);               // (`edge` is not whether the sun is seen but by how much it clears the hills, or misses: between two points of the grid that has a finer edge than yes and no have: hillSun in scenery.js)
   for (let j = from; j < Math.min(n1, to); j += every) for (let i = 0; i < n1; i += every) {
     const o = j * n1 + i, h0 = h[o];
     if (h0 < -9 && every === 1) continue;                                // too deep to be seen
@@ -237,7 +238,7 @@ export function shadeIsland(isl, sunX, sunZ, tanEl, from = 0, to = 1e9, into = n
       if (tan > horizon) horizon = tan;
       t += step; step *= 1.045;
     }
-    lit[o] = Math.round(255 * clamp((tanEl - horizon) / (2 * soft) + 0.5, 0, 1));
+    lit[o] = Math.round(255 * clamp((tanEl - horizon) / (2 * soft) + 0.5, 0, 1)); edge[o] = Math.round(255 * clamp((tanEl - horizon) / (2 * wide) + 0.5, 0, 1));
     let hidden = 0;
     for (let k = 0; k < 8; k++) {
       const dx = k < 3 ? -1 : k < 5 ? 0 : 1, dz = [-1, 0, 1, -1, 1, -1, 0, 1][k], len = dx && dz ? 1.414 : 1;
@@ -248,11 +249,11 @@ export function shadeIsland(isl, sunX, sunZ, tanEl, from = 0, to = 1e9, into = n
     }
     open[o] = Math.round(255 * clamp(1 - hidden / 16 * 1.7, 0.3, 1));
   }
-  if (every === 2 && to >= n1) for (const a of [lit, open]) {
+  if (every === 2 && to >= n1) for (const a of [lit, open, edge]) {
     for (let j = 0; j < n1; j += 2) for (let i = 1; i < n; i += 2) a[j * n1 + i] = (a[j * n1 + i - 1] + a[j * n1 + i + 1]) >> 1;
     for (let j = 1; j < n; j += 2) for (let i = 0; i < n1; i++) a[j * n1 + i] = (a[(j - 1) * n1 + i] + a[(j + 1) * n1 + i]) >> 1;
   }
-  return { lit, open };
+  return { lit, open, edge };
 }
 
 // A place for a base on an island: the most level stretch of low ground big enough for a short runway (about

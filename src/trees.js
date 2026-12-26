@@ -12,6 +12,7 @@ import { COUNTRY_GLSL, SEGS } from './town.js';
 import { STAND_FRAG } from './around.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
+import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
@@ -37,7 +38,8 @@ uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uHazeB;
 ${MOMENT_PARS}
-varying vec2 vPic;
+${CLOUD_SUN}#define SHADE_GREY 0.58
+${DAY_SHADE}varying vec2 vPic;
 varying vec3 vSide, vSun, vSunE, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; how far off; whether cloud may lie in front
 ${COUNTRY_GLSL}
@@ -75,7 +77,7 @@ void main() {
   // bare but for sheep, where there is grass in it
   bool hedge = false;
   if (farm > 0.5 && busy < 0.5 && aCell.z != 1.0) {
-    vec2 q = w + g.r * vec2(0.83, 0.55); float big = textureLod(uNoise, w / 2900.0, 1.0).r, mid = textureLod(uNoise, q / 330.0, 0.0).r, heath = textureLod(uNoise, q / 870.0 + 0.37, 0.0).r;
+    vec2 q = w + g.r * vec2(0.30, 0.20); float big = textureLod(uNoise, w / 2900.0, 1.0).r, mid = textureLod(uNoise, q / 330.0, 0.0).r, heath = textureLod(uNoise, q / 870.0 + 0.37, 0.0).r;
     f += (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heath) - 0.5) * vec2(46.0, 60.0);
     vec2 c = f / vec2(178.0, 104.0); c.x += 0.37 * floor(c.y); vec2 id = floor(c), fr = fract(c), off = (fr - step(0.5, fr)) * vec2(178.0, 104.0), a = abs(off);
     float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
@@ -116,7 +118,7 @@ void main() {
     tall *= size;
   }
   bool bush = kind == 3.0 || kind > 5.5;
-  if (sheep || top > 0.5) lie *= 0.0;
+  vec2 lean1 = lie; if (sheep || top > 0.5) lie *= 0.0;
   if (aCell.z == 1.0) tall *= bush ? 1.6 : 1.18;
   vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
   float dist = length(to);
@@ -129,13 +131,14 @@ void main() {
   vPic = vec2((kind + 0.5 + side * 0.97) / 8.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
-  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
+  // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
+  float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
   vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own2) : kind < 2.5 ? mix(vec3(0.052, 0.070, 0.024), vec3(0.100, 0.100, 0.034), own2 * own2)
     : kind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own2);
-  if (tint.r > 0.0) vAlb = tint; else if (kind == 7.0) vAlb = mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2);
+  if (tint.r > 0.0) vAlb = tint; else { if (kind == 7.0) vAlb = mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2); vAlb *= ${LEAF}; }
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush ? 1.9 : 1.0) * (1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
   vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - haze);

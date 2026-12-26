@@ -11,7 +11,7 @@ import { buildCrags } from './crags.js';
 import { house } from './town.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
-import { unpack } from './land-worn.js';
+import { unpack, CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
 export const SEEN = 3400;                                    // how near the trees and stones are drawn
@@ -382,7 +382,8 @@ uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround, uTime, uHazeB;
 ${MOMENT_PARS}
-${AIR_GLSL}${AIR}${DUSKY}varying vec2 vPic;
+${CLOUD_SUN}#define SHADE_GREY 0.58
+${DAY_SHADE}${AIR_GLSL}${AIR}${DUSKY}varying vec2 vPic;
 varying vec3 vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; haze; whether cloud may lie in front
 vec3 skyLut(vec3 d) {
@@ -404,12 +405,13 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vPic = vec2((kind + 0.5 + side * 0.97) / 8.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
-  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float shade = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
+  float past = cloudSun(foot.xz), shade = aLook.w / 255.0 * past;
   vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
   if (kind > 3.5) vAlb = kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own) : kind < 5.5 ? mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own) : kind < 6.5 ? mix(vec3(0.040, 0.054, 0.020), vec3(0.092, 0.078, 0.036), own) : mix(vec3(0.050, 0.068, 0.027), vec3(0.100, 0.082, 0.042), own);
+  vAlb *= ${LEAF};
   vec3 sunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
+  vAmb = dayShade(vAmb, sunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   vAmb *= 1.0 + 0.9 * bush;                                 // (low things have the bright ground all round them; without it they were black holes in the hill)
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;
   float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1; vec3 haze = airLeft(uHazeB * dist * airShare(h0, h1), dist);
@@ -448,14 +450,13 @@ uniform vec3 uDrift, uSunDir, uSunLow, uAmbSky;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround;
 varying vec2 vPic;
 varying float vDark;
-${DUSKY}
+${CLOUD_SUN}${DUSKY}
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vPic = vec2(0.0); vDark = 0.0;
   vec3 foot = aSpot.xyz; foot.xz = cameraPosition.xz + mod(foot.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   float dist = length(foot - cameraPosition), kind = floor(aLook.x + 0.5), bush = max(step(5.5, kind), step(abs(kind - 3.0), 0.5)), own = aLook.y / 255.0;
   float sunUp = max(uSunDir.y, 0.0), s = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * sunUp * 0.3183, a = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * dusky(), vec3(0.3, 0.6, 0.1));
-  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float lit = aLook.w / 255.0 * (1.0 - 0.9 * textureLod(uWeather, (foot.xz - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
+  float lit = aLook.w / 255.0 * cloudSun(foot.xz);
   vDark = s * lit / (s * lit + a) * (1.0 - smoothstep(600.0, 1000.0, dist)) * uFade;
   if (vDark < 0.02) return;
   float tall = aSpot.w * uFade, wide = tall * (bush > 0.5 ? 1.55 : 0.5) * aLook.z / 228.0;
@@ -530,7 +531,7 @@ export class Around {
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
     const im = new Image(); im.onerror = () => {};
     im.onload = () => { try { const c = document.createElement('canvas'), N = 512, w = N * 2; c.width = c.height = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, w); this.cliff(unpack(x.getImageData(0, 0, w, w).data, N, 4), N, tex); } catch { /* (a page that may not read its own pictures) */ } };
-    im.src = 'art/rock.webp';
+    im.src = 'art/stone.webp';
   }
   cliff(d, N, tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; }) { this.u.uCliff.value.dispose(); this.u.uCliff.value = tex(d, N, N, THREE.RGBAFormat, true); }
   // the hills' shadow on every tree: `lit` is the island's own (a new sky, or the hour moving)
