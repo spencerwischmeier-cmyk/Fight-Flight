@@ -27,10 +27,20 @@ function sleeve(body, rows, { n = 24, uvUp = F.up, uvDown = F.down } = {}) {
   return made;
 }
 
-// The radar's nose: rows close together at the tip, where it is blunt; its rear edge goes in under the skin's lap.
-export function radome(body, z0, z1) {
-  const R = K.GRADE.plain ? 6 : 11, L = z1 - z0;
-  return sleeve(body, Array.from({ length: R + 1 }, (_, i) => [z0 + L * Math.pow(i / R, 1.7) + (i ? 0 : 1e-4)]), { n: K.GRADE.plain ? 10 : 24 });
+// The radar's nose, a blunt egg turned on its own curve (the body's sections, laid straight from one to the next, end in a
+// point there): `r`, `y1` its radius and middle at the joint, `y0` its middle at the tip. Its rear edge lies under the skin's lap.
+export function radome({ z0, z1, r, y0, y1, up = 1.07, down = 1.03 }) {
+  const L = z1 - z0, R = K.GRADE.plain ? 5 : 10, n = K.GRADE.plain ? 10 : 24, wide = q => { const t = 1 - Math.cos(q); return r * Math.pow(Math.sin(q), 1.08) * (1 - 0.09 * (1 - t) * t); }, made = [];
+  for (const h of [1, -1]) {
+    const grid = [], nor = [], k = h > 0 ? up : down;
+    for (let i = 0; i <= R; i++) {
+      const q = Math.max(0.012, Math.PI / 2 * i / R), t = 1 - Math.cos(q), w = wide(q), e = 1e-3, qa = Math.max(0.004, q - e), qb = Math.min(Math.PI / 2, q + e), g = (wide(qb) - wide(qa)) / (L * (Math.cos(qa) - Math.cos(qb))), y = K.lerp(y0, y1, t), row = [];
+      for (let c = 0; c <= n; c++) { const a = h * Math.PI * c / n, m = [Math.cos(a), Math.sin(a) / k, -g], l = Math.hypot(...m); row.push([w * Math.cos(a), y + w * k * Math.sin(a), z0 + L * t]); nor.push(m.map(v => v / l)); }
+      grid.push(row);
+    }
+    const s = K.surface(grid, h > 0 ? F.up : F.down, [0, h, 0]), N = s.attributes.normal; nor.forEach((m, i) => N.setXYZ(i, m[0], m[1], m[2])); made.push(s);
+  }
+  return made;
 }
 // the dark crack at its joint
 export const joint = (body, z) => K.merge(sleeve(body, [[z - 0.018, 0.003], [z + 0.004, 0.003]], { n: K.GRADE.plain ? 10 : 24, uvUp: K.DARK_UV, uvDown: K.DARK_UV }));
@@ -73,11 +83,11 @@ export function nacelle({ x, y, lip, tail, line, far, fine }) {
 // The keel under it: a long narrow fairing that fills the wedge between the round nacelle and the wing's two edges.
 export function keel({ x, y, rx, ry, z0, z1 }) {
   const at = [0, 0.03, 0.09, 0.2, 0.36, 0.55, 0.74, 0.88, 0.97, 1], thick = [0.05, 0.3, 0.55, 0.84, 0.99, 1, 0.9, 0.66, 0.3, 0.05], body = K.podBody({ x, y, rx, ry, stations: at.map((t, i) => [lerp(z0, z1, t), thick[i]]) });
-  return K.merge(sleeve(body, at.map(t => [lerp(z0, z1, t)]), { n: K.GRADE.plain ? 5 : 9 }));
+  return K.merge(sleeve(body, at.map(t => [lerp(z0, z1, t)]), { n: K.GRADE.plain ? 5 : 8 }));
 }
 
 // ---- the round plate on the end of the tailplane: a lens of sheet metal, a little longer than high.
-export function endPlate({ x, y, z, sign, far = false, a = 0.5, b = 0.4 }) {
+export function endPlate({ x, y, z, sign, far = false, a = 0.42, b = 0.35 }) {
   const N = far ? 6 : K.GRADE.plain ? 10 : 24, R = far ? [0.01, 1] : [0.01, 0.55, 0.86, 0.97, 1], uv = (px, py, pz) => F.uvTop(sign * (2.36 + b + (py - y)), pz);      // (it takes its paint from the free sheet outside the tailplane)
   return K.merge([1, -1].map(q => K.surface(R.map(r => Array.from({ length: N + 1 }, (_, i) => { const t = 2 * Math.PI * i / N, e = 0.03 * Math.sqrt(Math.max(0, 1 - r ** 3)); return [x + q * (e + 0.0015), y + Math.sin(t) * r * b, z + Math.cos(t) * r * a * (1 + 0.1 * Math.cos(t))]; })), uv, [q, 0, 0])));
 }
@@ -103,12 +113,20 @@ export function rake(at, sign, xs) {
     return [K.flat(K.rod([X, y, z], [X, y + 1e-3, z - l], 0.011, 5)), K.flat(K.rod([X, y - 0.1, z - l + 0.02], [X, y + 0.1, z - l + 0.021], 0.008, 4))]; });
 }
 
-// ---- the long bars of the greenhouse: they lie on the hood from the bow to the end of the glass, two high and two low.
-export function greenhouse(hood, z0, z1) {
-  if (K.GRADE.plain) return [];
-  return [38, 74, 106, 142].map(deg => { const a = deg * DEG, half = 0.017, R = 14;
-    return K.surface(Array.from({ length: R + 1 }, (_, i) => { const z = lerp(z0, z1, i / R), w = half / Math.max(0.3, hood.at(z).w);
-      return [[-1.15, -0.002], [-0.8, 0.013], [0.8, 0.013], [1.15, -0.002]].map(([k, l]) => { const p = hood.point(z, a + k * w), n = hood.normal(z, a + k * w); return [p[0] + n[0] * l, p[1] + n[1] * l, p[2]]; }); }), K.DARK_UV, [0, 1, 0]); });
+// ---- the bars of the greenhouse, in the body's own paint, as its age had them: hoops over the glass at `hoops` ([z, half the width,
+// how high]) and four long ones from the pilot's shoulders back. They are skins that look outward only, so from the seat nothing of them is seen.
+export function greenhouse(hood, hoops, z0, z1) {
+  // (the paint beside the hood: under the glass itself the sheet is dark)
+  const uv = (x, y, z) => { const w = hood.at(z).w; return F.uvTop((x < 0 ? -1 : 1) * (w + 0.11 + 0.12 * (1 - Math.min(1, Math.abs(x) / w))), z); };
+  const on = (z, a, l) => { const p = hood.point(z, a), n = hood.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1; return { p: [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z], n }; };
+  const sheet = grid => { const g = K.surface(grid.map(r => r.map(q => q.p)), uv, [0, 1, 0]), N = g.attributes.normal; grid.flat().forEach(({ n }, i) => N.setXYZ(i, n[0], n[1], n[2])); return g; };
+  const C = K.GRADE.plain ? 16 : 18, made = hoops.map(([z, half, l]) => sheet([-half, half].map(d => Array.from({ length: C + 1 }, (_, c) => { const a = Math.PI * c / C; return on(z + d, a, l); }))));
+  if (K.GRADE.plain) return made;
+  // (and over the two struts of the windscreen, from the flat pane's lower corners to the bow)
+  const { strut, facing, zF, bowZ } = hood.screen;
+  for (const s of [1, -1]) made.push(sheet([0.05, 0.3, bowZ - zF - 0.07].map(d => [-0.027, 0.027].map(k => { const z = zF + d, x = s * strut(z) + k, n = facing(x, z, Math.abs(x) > strut(z)); return { p: [x + n[0] * 0.018, hood.over(x, z) + n[1] * 0.018, z], n }; }))));
+  for (const deg of [42, 76, 104, 138]) { const a = deg * DEG, R = 10; made.push(sheet(Array.from({ length: R + 1 }, (_, i) => { const z = lerp(z0, z1, i / R), w = 0.017 / Math.max(0.3, hood.at(z).w); return [-1.1, -0.8, 0.8, 1.1].map((k, j) => on(z, a + k * w, j % 3 ? 0.013 : -0.002)); }))); }
+  return made;
 }
 // ---- what stands before the second seat: the radar set, and the rubber hood its operator puts their face to.
 export function scopes([hx, hy, hz]) {

@@ -26,11 +26,11 @@ const BODY = K.makeBody([...EGG, ...LINE].map(([z, r, y]) => [z, r, y + r * 1.07
   // (a low spine from the hood to the foot of the fin)
   (z, x, xh) => 0.1 * F.ramp(-2.3, -0.6, z) * (1 - F.ramp(4.2, 6.0, z)) * F.gauss(x / 0.26) * (1 - Math.pow(xh, 5)), [2, 0.5]);
 // The hood: low glass over two seats, an upright windscreen with one flat pane as thick as a book, hoops and rails behind it.
-const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.7, z1: 0.3, crown: [-3.29, 1.48], wide: [-3.7, 0.52], end: [-1.62, 1.21, 0.42], lean: 21, bend: 0.92, blunt: 0.95, tail: 0.27 }), { bowZ: -4.5, zF: -5.2, low: 0.17, high: 0.185 });
+const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.7, z1: 0.3, crown: [-3.29, 1.5], wide: [-3.7, 0.52], end: [-1.62, 1.21, 0.42], lean: 21, bend: 0.92, blunt: 0.95, tail: 0.27 }), { bowZ: -4.5, zF: -5.2, low: 0.17, high: 0.185 });
 const EYE = [0, 1.13, -4.03], HEAD = [0, 1.15, -3.72], HEAD2 = [0, 1.12, -2.38];
 
 const wingY = x => -0.36 + (x - 0.5) * 0.066, TIP_X = 7.08;
-const wingAt = sign => tipped(F.sections(sign, [[0.4, -1.78, 1.62, wingY(0.4), 0.158], [TIP_X, -0.98, 0.42, wingY(TIP_X), 0.1]]), TIP_X, { run: 0.62, lead: 0.62, trail: 0.42 });
+const wingAt = sign => tipped(F.sections(sign, [[0.4, -1.78, 1.62, wingY(0.4), 0.145], [1.0, -1.708, 1.512, wingY(1.0), 0.158], [TIP_X, -0.98, 0.42, wingY(TIP_X), 0.1]]), TIP_X, { run: 0.62, lead: 0.62, trail: 0.42 });
 const FLAP = { a: 0.98, b: 1.86, frac: () => 0.75 }, FLAP2 = { a: 2.98, b: 4.0, frac: () => 0.75 };
 const AILERON = { a: 4.12, b: 6.36, frac: () => 0.73 };
 // The nacelle, a pod of its own: [z, radius] from the lip to where the steel pipe comes out of it.
@@ -38,8 +38,8 @@ const NAC = { x: 2.42, y: 0.36, lip: -3.36, tail: 1.86, line: [[-3.3, 0.43], [-3
 const PIPE = { y: NAC.y, start: 1.6, exit: 2.72, r0: 0.39, r1: 0.295 };
 // the fin: tall and round, its foot run forward along the spine; the tailplane goes through it half way up
 const FIN_Y = 0.5, MID = 1.42, TOP = 3.02;
-const finAt = () => tipped(F.finSections(1, [0, FIN_Y], 0, [[-0.3, 3.42, 6.36, 0.07], [0, 3.52, 6.42, 0.07], [0.46, 4.02, 6.5, 0.085], [TOP, 4.82, 6.5, 0.075]]), TOP, { run: 0.86, lead: 0.86, trail: 0.46 });
-const RUDDER = { a: 1.66, b: 2.14, frac: () => 0.62 }, RUDDER2 = { a: 0.3, b: 1.2, frac: () => 0.64 };
+const finAt = () => tipped(F.finSections(1, [0, FIN_Y], 0, [[-0.3, 3.42, 6.36, 0.07], [0, 3.52, 6.42, 0.07], [0.46, 4.02, 6.5, 0.085], [TOP, 4.82, 6.5, 0.075]]), TOP, { run: 0.62, lead: 0.78, trail: 0.36 });
+const RUDDER = { a: 1.6, b: 2.38, frac: () => 0.62 }, RUDDER2 = { a: 0.26, b: 1.24, frac: () => 0.64 };
 const STAB_Y = FIN_Y + MID, STAB_X = 2.3;
 const stabAt = sign => F.sections(sign, [[0.02, 4.72, 6.32, STAB_Y, 0.085], [STAB_X, 5.02, 6.12, STAB_Y + 0.05, 0.075]]);
 const ELEVATOR = { a: 0.3, b: 2.12, frac: () => 0.62 };
@@ -52,7 +52,7 @@ export function* steps({ far = false } = {}) {
   const dark = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
   if (!far) {
     // the radar's nose, in a piece of its own, a finger narrower than the skin that laps over it: a hard joint all round
-    skin.push(...P.radome(BODY, NOSE_Z, JOINT), P.tailCone(BODY, TAIL_Z));
+    skin.push(...P.radome({ z0: NOSE_Z, z1: JOINT, r: 0.665, y0: -0.2, y1: -0.12 }), P.tailCone(BODY, TAIL_Z));
     dark.push(P.joint(BODY, JOINT));
     if (fine) skin.push(...[JOINT + 0.03, -1.2, 1.55, 3.55, 5.0].map((z, i) => P.lap(BODY, z, i ? 1 : -1)));
   }
@@ -67,8 +67,8 @@ export function* steps({ far = false } = {}) {
     skin.push(...inner.fixed, ...mid.fixed, ...outer.fixed);
     yield;
     if (!far) {
-      skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.7, 1.3, 0.5), normal: [0, 1, 0], from: 0.4, r: 0.26, out: 0.26, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));
-      skin.push(...K.rootBlade({ at, x0: 0.7, x1: 1.3, ahead: 0.5, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.7, 1.25, 0.32), normal: [0, 1, 0], from: 0.4, r: 0.26, out: 0.26, to: FLAP.a - 0.02, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.rootBlade({ at, x0: 0.7, x1: 1.25, ahead: 0.32, uvUp: F.up, uvDown: F.down }));
       yield;
       dark.push(...inner.dark, ...mid.dark, ...outer.dark);
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 34 * DEG, max: 38 * DEG });
@@ -83,7 +83,7 @@ export function* steps({ far = false } = {}) {
       // (the corner where it stands on the wing, outboard and inboard, and the long keel that fills the wedge under it)
       skin.push(...K.fillet({ body: pod, at, normal: [0, 1, 0], faces: [1], from: NAC.x, r: 0.2, out: 0.2, to: FLAP2.a - 0.02, ...uv }));
       skin.push(...K.fillet({ body: pod, at: q => at(2 * NAC.x - q), normal: [0, 1, 0], faces: [1], from: NAC.x, r: 0.2, out: 0.2, to: 2 * NAC.x - FLAP.b - 0.02, ...uv }));
-      skin.push(P.keel({ x: cx, y: wingY(NAC.x) + 0.02, rx: 0.25, ry: 0.2, z0: -2.75, z1: 2.0 }));
+      skin.push(P.keel({ x: cx, y: wingY(NAC.x) + 0.02, rx: 0.25, ry: 0.2, z0: -1.6, z1: 2.05 }));
       if (fine) { const sc = scoop({ x: cx, z: -1.15, long: 0.6, wide: 0.085, high: 0.085, skinY: pod.topY, uv: F.up }); skin.push(...sc.skin); dark.push(...sc.dark); }
     }
     yield;
@@ -108,7 +108,7 @@ export function* steps({ far = false } = {}) {
   // ---- the fin, its rudder in two pieces, above the tailplane and below it
   const FIN = finAt();
   const low = F.fin({ at: FIN, far, single: true, spans: far ? [-0.3, 0.42, MID] : [-0.3, 0, 0.42, 1.0, MID], cut: RUDDER2 });
-  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, ...tipSpans(TOP, 0.86)], wicks: 1, cut: RUDDER });
+  const top = F.fin({ at: FIN, far, single: true, spans: far ? [MID, 2.4, TOP] : [MID, ...tipSpans(TOP, 0.62)], wicks: 1, cut: RUDDER });
   skin.push(...low.fixed, ...top.fixed);
   if (!far) {
     dark.push(...low.dark, ...top.dark);
@@ -121,22 +121,22 @@ export function* steps({ far = false } = {}) {
   }
   yield;
 
-  const can = pane({ hood: CAN, hoops: far ? [] : [-3.08, -2.95, -2.2], bow: 0.055, hoop: 0.03, post: 0.032, solid: 0.018, rail: 0.07, uvSkin: F.uvTop, thrift: true, far });
+  const can = pane({ hood: CAN, hoops: far ? [] : [-3.08, -2.95, -2.2], bow: 0.055, hoop: 0.03, post: 0.032, solid: 0.014, rail: 0.07, uvSkin: F.uvTop, thrift: true, far });
   yield;
   if (!far) {
     const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
-    skin.push(can.fairing);
-    dark.push(...K.probes(BODY, [-5.35], 0.86), K.pitot([-5.45, wingAt(1)(5.45).le[1], wingAt(1)(5.45).le[2] + 0.02], 0.72), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-2.9, 0), -2.9, -1), K.blade(0, BODY.bottomY(2.2, 0), 2.2, -1));
+    skin.push(can.fairing, ...P.greenhouse(CAN, [[-4.456, 0.042, 0.019], [-3.08, 0.028, 0.0125], [-2.95, 0.028, 0.0125], [-2.2, 0.028, 0.0125], [CAN.zE, 0.03, 0.0125]], -4.38, -1.66));
+    dark.push(K.pitot([-5.45, wingAt(1)(5.45).le[1], wingAt(1)(5.45).le[2] + 0.02], 0.72), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-2.9, 0), -2.9, -1), K.blade(0, BODY.bottomY(2.2, 0), 2.2, -1));
     out.frame = can.frame;
     out.pilot = K.merge([c.pilot, c2.pilot]);
-    out.seat = K.merge([c.seat, c2.seat, ...can.struts, ...P.greenhouse(CAN, -4.42, -1.66), ...P.scopes(HEAD2)]);
+    out.seat = K.merge([c.seat, c2.seat, ...can.struts, ...P.scopes(HEAD2)]);
   }
   yield;
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(noz), bores: K.merge(bores), discs });
 
   const tipY = wingY(TIP_X), under = x => { const q = wingAt(1)(x); return [q.le[1] - q.t * 0.42 - 0.305, q.le[2] + 0.92]; };
   out.anchors = {
-    eye: EYE, head: HEAD, flames: [1, -1].map(s => [s * NAC.x, PIPE.y, PIPE.exit - 0.1]), flameWide: 0.56,
+    eye: EYE, head: HEAD, flames: [1, -1].map(s => [s * NAC.x, PIPE.y, PIPE.exit - 0.1]), flameWide: 0.56, podded: NAC.tail,
     wingtipR: [TIP_X - 0.05, tipY, 0.0], wingtipL: [-TIP_X + 0.05, tipY, 0.0],
     lights: { right: [TIP_X, tipY, -0.3], left: [-TIP_X, tipY, -0.3], tail: [0, 0.27, TAIL_Z + 0.16], beacon: [0, BODY.topY(1.7, 0) + 0.04, 1.7] },
     gun: [GUNS[1], BODY.bottomY(GUN_Z, GUNS[1]), GUN_Z - 0.2],
