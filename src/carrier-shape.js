@@ -170,7 +170,7 @@ export function* carrierSteps(far = false) {
     // aerials leaning out over the water, nets under the walkway at the catapult, white domes on brackets, boats in the side
     for (const [z, d] of [[-128, 1], [-112, 1], [-72, 1], [-52, 1], [96, 1], [110, 1], [-108, -1], [-30, -1], [-6, -1], [70, -1], [104, -1], [138, -1]]) { const x = d > 0 ? starAt(z) : portAt(z); put(bar([x + d * 1.4, Y - 1.4, z], [x + d * 6, Y + 6.1, z], 0.085, WHITE, 0.03)); put(block(x + d * 1.4, Y - 1.8, z, 0.5, 0.7, 0.5, LEAD)); }
     for (const [z, d] of [[-20, 1], [104, 1], [-48, -1], [88, -1]]) { const x = (d > 0 ? starAt(z) : portAt(z)) + d * 2, D = drum(x, Y - 1.6, z, 1.15, 1.15, 1.1, CREAM, 10); put(D); put(drum(x, Y - 0.5, z, 1.15, 0.4, 0.8, CREAM, 10)); put(block(x - d * 0.6, Y - 3.4, z, 2.6, 1.8, 2, LEAD)); }
-    for (const z of [-30, -12, 36]) { const x = 27.4, y = 9.9; put(hull([[z - 5.4, 0.5, 0.5, 0.6, y], [z - 3, 1.5, 0.8, 1.3, y], [z + 3, 1.5, 0.8, 1.3, y], [z + 5, 1, 0.7, 1, y]], 8, [0.5, 0.17, 0.03], false, { x })); for (const q of [-3.4, 3.4]) put(block(x, 10.9, z + q, 0.24, 2.6, 0.24, LEAD)); }
+    for (const z of [-30, -12, 36]) { const x = 27.4, y = 9.9; put(hull([[z - 5.4, 0.5, 0.5, 0.6, y], [z - 3, 1.5, 0.8, 1.3, y], [z + 3, 1.5, 0.8, 1.3, y], [z + 5, 1, 0.7, 1, y]], 8, [0.36, 0.125, 0.032], false, { x })); for (const q of [-3.4, 3.4]) put(block(x, 10.9, z + q, 0.24, 2.6, 0.24, LEAD)); }
     // the ball: a frame of lamps on its own platform, port side (its lamps are lights: src/carrier.js)
     const B = DECK.ball; put(block(B.x - 1, Y, B.z, 3.4, 0.3, 4, LEAD)); put(block(B.x, Y, B.z - 0.3, 0.8, 3.4, 0.7, DARK)); put(block(B.x, B.y - 0.1, B.z - 0.2, 7, 0.35, 0.4, DARK));
   }

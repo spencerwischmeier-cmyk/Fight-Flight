@@ -91,11 +91,13 @@ void main() {
   // ---- the openings: at the stern the engine shop's three and the mooring deck's two; along her sides where she takes on fuel and stores
   vec4 rm = vec4(0.0); if (below > 0.5 && level < 0.5) {
     vec3 way = -(V * uTurn); vec4 B = vec4(9e9); float deep = 4.0;
-    if (n.z > 0.8 && p.z > 149.0) { B = p.y > 9.0 ? vec4(floor((p.x + 4.5) / 9.0) * 9.0 - 3.4, 10.4, floor((p.x + 4.5) / 9.0) * 9.0 + 3.4, 15.6) : vec4(p.x > 0.0 ? 7.0 : -13.4, 4.9, p.x > 0.0 ? 13.4 : -7.0, 7.4); deep = p.y > 9.0 ? 7.0 : 3.2; if (abs(p.x) > 13.6) B = vec4(9e9); rm = room(p.xy, B, vec3(way.xy, dot(way, -n)), deep, pw); }
+    bool bay = n.x > 0.8 && p.x > 21.5 && p.x < 21.95 && p.y > 9.3 && p.y < 16.5 && p.z > 63.0 && p.z < 83.0;          // (the hangar behind the lift that is down: its great door a third shut)
+    if (bay) { B = vec4(69.5, 9.4, 82.0, 16.4); deep = 11.0; rm = room(p.zy, B, vec3(way.zy, dot(way, -n)), deep, pw); if (rm.w > 0.0) rm.x *= 1.5; else { c = vec3(0.16, 0.172, 0.18) * (0.75 + 0.4 * a.g) * (1.0 - 0.5 * SOFT(abs(fract(p.z / 1.4) - 0.5) * 1.4, 0.05)); } }
+    else if (n.z > 0.8 && p.z > 149.0) { B = p.y > 9.0 ? vec4(floor((p.x + 4.5) / 9.0) * 9.0 - 3.4, 10.4, floor((p.x + 4.5) / 9.0) * 9.0 + 3.4, 15.6) : vec4(p.x > 0.0 ? 7.0 : -13.4, 4.9, p.x > 0.0 ? 13.4 : -7.0, 7.4); deep = p.y > 9.0 ? 7.0 : 3.2; if (abs(p.x) > 13.6) B = vec4(9e9); rm = room(p.xy, B, vec3(way.xy, dot(way, -n)), deep, pw); }
     else if (abs(n.x) > 0.5 && p.y < 9.2 && p.y > 4.0) { float s = step(0.0, p.x), k = p.z; B = s > 0.5 ? (k < -40.0 ? vec4(-66.0, 5.0, -55.0, 8.3) : k < 60.0 ? vec4(20.0, 5.0, 29.0, 8.3) : vec4(98.0, 4.8, 112.0, 8.0)) : (k < -50.0 ? vec4(-82.0, 5.0, -73.0, 8.3) : k < 45.0 ? vec4(-6.0, 5.0, 8.0, 8.3) : vec4(76.0, 4.8, 88.0, 8.0)); rm = room(p.zy, B, vec3(way.zy, dot(way, -n)), 3.6, pw); }
-    if (rm.w > 0.0) { vec2 h = p.z > 149.0 ? p.xy : p.zy; float rail = max(1.0 - smoothstep(0.02, 0.02 + pw, abs(abs(h.y - B.y - 0.75) - 0.32)), 1.0 - smoothstep(0.025, 0.025 + pw, abs(fract(h.x / 1.6) - 0.5) * 1.6)) * step(h.y, B.y + 1.1) * clamp(1.4 - pw * 8.0, 0.0, 1.0); rusty *= 1.0 - rm.w; c = mix(c, vec3(0.2), rm.w); rm.x = mix(rm.x, 0.16, rail); } }
+    if (rm.w > 0.0) { vec2 h = p.z > 149.0 ? p.xy : p.zy; float rail = max(1.0 - smoothstep(0.02, 0.02 + pw, abs(abs(h.y - B.y - 0.75) - 0.32)), 1.0 - smoothstep(0.025, 0.025 + pw, abs(fract(h.x / 1.6) - 0.5) * 1.6)) * step(h.y, B.y + 1.1) * clamp(1.4 - pw * 8.0, 0.0, 1.0) * (bay ? 0.0 : 1.0); rusty *= 1.0 - rm.w; c = mix(c, vec3(0.2), rm.w); rm.x = mix(rm.x, 0.16, rail); } }
   c = mix(c, vec3(0.006), mouth); c = mix(c, rust, clamp(rusty, 0.0, 0.88)); c = mix(c, vec3(0.012, 0.016, 0.018), glass);
-  float lit = vGlow > 0.05 ? 1.0 : 0.0; if (lit > 0.5) c = isle > 0.5 ? vec3(0.02, 0.026, 0.028) : vCol * 0.16;
+  float lit = vGlow > 0.05 && !(p.x > 21.5 && p.x < 21.95 && below > 0.5) ? 1.0 : 0.0; if (lit > 0.5) c = isle > 0.5 ? vec3(0.02, 0.026, 0.028) : vCol * 0.16;
   // ---- the light: what the deck and the galleries stand in the way of, then sun, sky, and what the sea throws up at her
   vec3 s = uSunShip; float lets = 1.0, open = 1.0;
   if (below > 0.5) {
