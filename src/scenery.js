@@ -18,6 +18,7 @@ import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { LIGHT, GLOW } from './aurora.js';
 import { TOWNS, PAD, SEGS, STACK, FAR, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments, buildTown, townLamps } from './town.js';
+import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow } from './town-lamps.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
 import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, keepOut, publish } from './gorge.js';
@@ -704,10 +705,12 @@ uniform vec2 uVeilRes, uAlong;  // (uAlong: which way the airfield's runway lies
 varying vec3 vCol;
 varying vec4 vGlass;             // the glass: its radius in the point, the point's size in pixels, which way its glow leans
 varying float vClose;
+varying vec2 vSoft;              // what kind of light it is (0 a lamp, 1 its gleam on the water, 2 the glow of a whole town in the air), and how narrow a gleam
 void main() {
   vec3 p = position;             // world metres; the world repeats, so each lamp is drawn at its copy nearest the camera
   p.xz = cameraPosition.xz + mod(p.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
-  vec4 mv = viewMatrix * vec4(p, 1.0);
+  vSoft = vec2(0.0);
+${LAMP_SOFT}  vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float dist = length(mv.xyz);
   // (its glow is in the eye, not on the ground: drawn a little nearer than it stands, or the ground would cut the glow's lower half away)
@@ -718,7 +721,7 @@ void main() {
   // (the glow is made in the lens, so a long lens does not swell it as it swells the glass: only a little, or the lamps along a runway were a row of balls)
   float scale = projectionMatrix[1][1] * uVeilRes.y * 0.5 / max(gl_Position.w, 1.0), n = fract(sin(dot(floor(position.xz), vec2(0.1271, 0.3117))) * 43758.5453);
   float px = aLamp.x * mix(2.4, 0.62, vClose) * scale * pow(max(projectionMatrix[1][1] / 2.1, 1.0), -0.72), glass = 0.075 * sqrt(aLamp.x) * scale;
-  float least = uVeilRes.y / 170.0;
+  float least = uVeilRes.y / 190.0;
   px = max(px, 2.4 * glass);
   gl_PointSize = clamp(px, least, uVeilRes.y / 14.0);
   vGlass = vec4(clamp(2.0 * glass / gl_PointSize, 2.2 / gl_PointSize, 0.8), gl_PointSize, cos(n * 40.0), sin(n * 40.0));
@@ -731,7 +734,7 @@ void main() {
   vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
   // (some have been wiped this week and some have not: dimmer, and yellower with it)
   vCol *= mix(vec3(0.50, 0.44, 0.33), vec3(1.1), smoothstep(0.0, 0.75, n));
-  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
+${LAMP_FAR}  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
   vec3 to = cameraPosition - p; float flat2 = max(length(to.xz), 1.0), along = dot(to.xz, uAlong) / flat2;
   if (aLamp.z >= 20.0) vCol *= 0.05 + 1.9 * smoothstep(0.35, 0.99, -along); else if (aLamp.z >= 10.0) vCol *= 0.26 + 0.34 * smoothstep(0.30, 0.90, abs(along)) + 0.95 * smoothstep(0.86, 0.997, abs(along));
   if (aLamp.y < 0.0) vCol *= (0.02 + 2.2 * smoothstep(0.5, 0.95, -along)) * mix(vec3(1.0, 0.07, 0.04), vec3(1.0), smoothstep(-0.03, 0.03, degrees(atan(to.y, flat2)) + aLamp.y));
@@ -743,6 +746,7 @@ uniform float uCloudLow;
 varying vec3 vCol;
 varying vec4 vGlass;
 varying float vClose;
+varying vec2 vSoft;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
   float d2 = dot(c, c), a = max(1.0 - d2, 0.0), d = sqrt(d2), r = d / vGlass.x;
@@ -755,7 +759,7 @@ void main() {
   // cloud between the camera and the ground hides a lamp as it hides the land
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
-  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * halo) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) * mix(1.0, cl.a, above), 1.0);
+${LAMP_SOFT_FRAG}  gl_FragColor = vec4(vCol * mix(a * a, (1.5 * core + 0.16 * halo) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) * mix(1.0, cl.a, above), 1.0);
 }`;
 // a sky's `lamps` (0 to 1) as the brightness the lamps are drawn with
 const skyLamps = k => 7 * (k ?? 0);
@@ -1034,6 +1038,7 @@ export function install() {
     lampList.push(...townLamps(t, ground));
   }
   if (frost) lampList.push(...northLamps());
+  lampList.push(...gleams(lampList, (x, z) => heightAt(islands, x, z)), ...towns.map(townGlow), ...(field ? [townGlow({ x: spot.x, z: spot.z, height: spot.height, wide: 420 })] : []));      // (their light on the water, and in the air over each place: town-lamps.js)
   // the hills' shadow on each built thing is the shadow on the ground it stands on
   const shadeBuilt = sh => {
     if (!built) return;
