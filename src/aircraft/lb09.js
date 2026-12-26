@@ -11,14 +11,9 @@ import { cover, dome, foldJoint, gunPort, hanger, pegs } from './lb09-parts.js';
 
 const { DEG, lerp, clamp } = K;
 
-// ---- the paint sheet is laid out for aircraft twice this size: everything here is painted SHEET times as large as it is, so
-// that a rivet has twice the dots. `onSheet` moves a finished piece's paint there; the outlines in `paint` are times SHEET too (paint.k says so)
-export const SHEET = 1.6;
-export function onSheet(geo, k = SHEET) {
-  const uv = geo?.attributes.uv; if (!uv) return geo;
-  for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); if (v < 0.745) { const c = u < 0.5 ? 0.25 : 0.75; uv.setXY(i, c + (u - c) * k, 0.37 + (v - 0.37) * k); } }
-  return geo;
-}
+// ---- the paint sheet is laid out for aircraft twice this size, so this one is painted SHEET times as large as it is and a rivet has twice
+// the dots: `paint.k` asks for it, src/aircraft/sheet.js does it; only the fins, which have a strip of their own, are laid out here
+const SHEET = 1.6;
 const finUV = (z, s, flip, inner) => F.uvTail(z * SHEET, s * SHEET, flip, inner);
 
 // ---- the design
@@ -46,7 +41,7 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => {
 }, [2.4, 0.66]);
 const { topY, bottomY } = BODY;
 
-const HEAD = [0, 0.80, -1.72], EYE = [0, 0.785, -2.02], BOW_Z = -2.42;
+const HEAD = [0, 0.80, -1.72], EYE = [0, 0.785, -2.02], BOW_Z = -2.29;
 const CAN = K.hood({ topY, z0: -3.2, z1: 0.35, crown: [-1.58, 1.04], wide: [-1.95, 0.43], end: [-0.93, 0.93, 0.35], lean: 17, bend: 0.8, blunt: 0.8, tail: 0.24 });
 
 // ---- the wing: it droops 8 degrees; the inner two thirds carry the flap and the droop, the outer third folds and carries the aileron
@@ -135,7 +130,7 @@ export function* steps({ far = false } = {}) {
   dark.push(...nz.dark);
 
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.024, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.019, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {
@@ -161,7 +156,6 @@ export function* steps({ far = false } = {}) {
   }
   yield;
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, pilot: c?.pilot, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
-  onSheet(out.skin); for (const name in out.hinges) onSheet(out[name]);
 
   const tipY = WY(TIP);
   out.anchors = {
@@ -171,20 +165,27 @@ export function* steps({ far = false } = {}) {
     gun: [GUN[0], GUN[1], GUN[2] - 0.03], stores: ['short', 'short', 'short', 'short'],
     rails: RAILS.flatMap(x => { const z = 0.52 * (LE(x) + TE(x)), y = railY(x) - 0.058; return [[x, y, z], [-x, y, z]]; }),
   };
-  // ---- for the painter: outlines in the sheet's metres (SHEET times the aircraft's own)
-  const k = SHEET, T = pts => pts.map(([a, b]) => [a * k, b * k]);
+  // ---- for the painter
   const WING = [[1.1, LE(1.1)], [TIP - 0.06, LE(TIP) + 0.2], [TIP - 0.06, TE(TIP) - 0.05], [FOLD, TE(FOLD)], [1.0, TE(1.0)]];
-  const TAIL = [[2.13, 0], [3.06, 1.04], [3.68, 1.08], [3.36, 0]], out2 = z => { const f = BODY.fus(z / k); return { ...f, w: f.w * k, yt: f.yt * k, yb: f.yb * k, yc: f.yc * k }; };
+  const TAIL = [[2.13, 0], [3.06, 1.04], [3.68, 1.08], [3.36, 0]];
   out.paint = {
-    k, fus: out2, NOSE_Z: NOSE_Z * k, TAIL_Z: TAIL_Z * k, WING: T(WING), wingFull: T([[0.7, LE(0.7)], ...WING, [0.7, TE(0.7)]]), STAB: null,
-    TAIL: T(TAIL), tailFull: T([[2.1, -0.1], ...TAIL, [3.36, -0.1]]), finMark: { x: 2.95 * k, y: 0.52 * k, sx: 2.75 * k, sy: 0.2 * k, rx: 3.25 * k, ry: 0.88 * k },
-    soot: T([[0, TAIL_Z]]), mark: { x: 1.62 * k, z: 1.02 * k, tx: 1.62 * k, tz: 1.05 * k }, well: T(CAN.well(-2.9, -1.35, 0.04, 8)),
+    k: SHEET, fus: BODY.fus, NOSE_Z, TAIL_Z, WING: WING, wingFull: [[0.7, LE(0.7)], ...WING, [0.7, TE(0.7)]], STAB: null,
+    TAIL: TAIL, tailFull: [[2.1, -0.1], ...TAIL, [3.36, -0.1]], finMark: { x: 2.95, y: 0.52, sx: 2.75, sy: 0.2, rx: 3.25, ry: 0.88 },
+    soot: [[0, TAIL_Z]], mark: { x: 1.62, z: 1.02, tx: 1.62, tz: 1.05 }, well: CAN.well(-2.9, -1.35, 0.04, 8),
+    // (what is not plain painted skin, and where the air that comes out leaves its stain: docs/LOOK.md)
+    finish: 'smooth', radome: -3.76,
+    zones: [
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.72, 3.16], [0.72, 3.16], [0.6, TAIL_Z + 0.03], [-0.6, TAIL_Z + 0.03]] },
+      { kind: 'walk', on: 'top', pts: [[0.8, -0.1], [1.02, -0.02], [1.02, 1.1], [0.8, 1.1]] },
+      { kind: 'steel', on: 'both', mirror: false, pts: [[GUN[0] - 0.09, GUN[2] - 0.02], [GUN[0] + 0.09, GUN[2] - 0.02], [GUN[0] + 0.09, GUN[2] + 0.13], [GUN[0] - 0.09, GUN[2] + 0.13]] },
+    ],
+    vents: [...[1, -1].flatMap(s => [[s * 0.52, 1.74, 'top', 0.16], [s * 0.3, 2.08, 'top', 0.07]]), [0, LUG_Z + 0.3, 'top', 0.2], [0.12, 2.12, 'bottom', 0.05], [-0.3, -0.33, 'bottom', 0.04]],
     more: [
-      { pts: T([[FOLD, LE(FOLD)], [FOLD, TE(FOLD)]]), mirror: true }, { pts: T([[FOLD - 0.1, LE(FOLD - 0.1)], [FOLD - 0.1, TE(FOLD)]]), mirror: true },          // the fold, and the rib inside it
-      { pts: T([[FLAP.a, TE(1.14) - 0.5], [FLAP.b, TE(2.04) - 0.5]]), mirror: true }, { pts: T([[AILERON.a, TE(2.15) - 0.36], [AILERON.b, TE(2.54) - 0.36]]), mirror: true },
-      { pts: T([[BRAKE.x0, BRAKE.z0], [BRAKE.x1, BRAKE.z0], [BRAKE.x1, BRAKE.z1], [BRAKE.x0, BRAKE.z1]]), closed: true },
-      { pts: T([[-0.2, LUG_Z - 0.34], [0.2, LUG_Z - 0.34], [0.2, LUG_Z + 0.3], [-0.2, LUG_Z + 0.3]]), closed: true },                                             // round the carrying lug
-      ...(slatLine ? [{ pts: T(slatLine), mirror: true }] : []),
+      { pts: [[FOLD, LE(FOLD)], [FOLD, TE(FOLD)]], mirror: true }, { pts: [[FOLD - 0.1, LE(FOLD - 0.1)], [FOLD - 0.1, TE(FOLD)]], mirror: true },          // the fold, and the rib inside it
+      { pts: [[FLAP.a, TE(1.14) - 0.5], [FLAP.b, TE(2.04) - 0.5]], mirror: true }, { pts: [[AILERON.a, TE(2.15) - 0.36], [AILERON.b, TE(2.54) - 0.36]], mirror: true },
+      { pts: [[BRAKE.x0, BRAKE.z0], [BRAKE.x1, BRAKE.z0], [BRAKE.x1, BRAKE.z1], [BRAKE.x0, BRAKE.z1]], closed: true },
+      { pts: [[-0.2, LUG_Z - 0.34], [0.2, LUG_Z - 0.34], [0.2, LUG_Z + 0.3], [-0.2, LUG_Z + 0.3]], closed: true },                                             // round the carrying lug
+      ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),
     ],
   };
   return out;
