@@ -5,6 +5,16 @@ import * as K from '../airframe-kit.js';
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
+// A grid whose paint comes from two places of the sheet: the line of points `cols` (one or two of them) stands there twice, once
+// for each, looking the same way, so that no triangle is stretched from one place to the other. `paint(k)` is what lies after k of those lines.
+function seamed(rows, cols, paint, ...rest) {
+  const wide = rows.map(r => r.flatMap((p, c) => (cols.includes(c) ? [p, p] : [p]))), C = wide[0].length, at = cols.map((c, k) => c + k);
+  const g = K.surface(wide, (x, y, z, v, u) => { const c = Math.round(u * (C - 1)); return paint(at.filter(a => c > a).length)(x, z); }, ...rest), N = g.attributes.normal;
+  for (let r = 0; r < rows.length; r++) for (const a of at) { const i = r * C + a, j = i + 1, n = unit([N.getX(i) + N.getX(j), N.getY(i) + N.getY(j), N.getZ(i) + N.getZ(j)]); N.setXYZ(i, ...n); N.setXYZ(j, ...n); }
+  const I = g.index.array, keep = []; for (let t = 0; t < I.length; t += 3) if (!at.some(a => [0, 1, 2].every(k => I[t + k] % C === a || I[t + k] % C === a + 1))) keep.push(I[t], I[t + 1], I[t + 2]);
+  g.setIndex(keep); return { g, C };
+}
+
 // How far out the body's side stands at height y.
 export function sideX(body, z, y) {
   const f = body.fus(z), up = y >= f.yc; let a = 0, b = f.w;
@@ -54,11 +64,13 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
     return [f.A, f.B, ...row, g.B, g.A].map(flip);
   });
   const mid = [sign * (M.x - M.w), M.y, (z + to) / 2];
-  const uv = (x, y, zz) => (y > M.y ? uvTop : uvBottom)(x, zz), skin = K.surface((far ? inward.slice(3) : inward).reverse(), uv, null, mid, false, back.length);
+  // (the belly's paint and the back's meet along the line that ends in the body's own edge: angle 0)
+  const low = Math.round(n * 66 / 138);
+  const { g: skin, C: wide } = seamed((far ? inward.slice(3) : inward).reverse(), [low + 2], k => (k ? uvBottom : uvTop), null, mid, false, back.length), own = c => (c > low + 2 ? c - 1 : c);
   // where it has become the body it looks the way the body looks
   {
-    const N = skin.attributes.normal, cols = n + 5, R = rows.length, turn = (i, m, w) => { const v = [lerp(N.getX(i), sign * m[0], w), lerp(N.getY(i), m[1], w), lerp(N.getZ(i), m[2], w)], l = Math.hypot(...v) || 1; N.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); };
-    for (let c = 0; c < cols; c++) for (const [q, w] of [[0, 1], [1, 0.6], [2, 0.25]]) turn(q * cols + c, K.bodyNormal(body, lerp(to, z, q * 0.1), angle(clamp((c - 2) / n, 0, 1))), w);
+    const N = skin.attributes.normal, cols = wide, R = rows.length, turn = (i, m, w) => { const v = [lerp(N.getX(i), sign * m[0], w), lerp(N.getY(i), m[1], w), lerp(N.getZ(i), m[2], w)], l = Math.hypot(...v) || 1; N.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); };
+    for (let c = 0; c < cols; c++) for (const [q, w] of [[0, 1], [1, 0.6], [2, 0.25]]) turn(q * cols + c, K.bodyNormal(body, lerp(to, z, q * 0.1), angle(clamp((own(c) - 2) / n, 0, 1))), w);
     for (let r = 7; r < R; r++) { turn((R - 1 - r) * cols, laid[r], 1); turn((R - 1 - r) * cols + 1, laid[r], 0.4); turn((R - r) * cols - 1, under[r], 1); turn((R - r) * cols - 2, under[r], 0.4); }
   }
   // inside: a dark duct that bends inward to the engine and ends out of sight
@@ -101,8 +113,8 @@ export function skirt({ body, y, r, z0, z1, n = 48, rows = 6 }) {
     grid.push(row);
   }
   const inner = grid[rows].map(p => [p[0] * (1 - 0.03 / r), y + (p[1] - y) * (1 - 0.03 / r), p[2] - 0.004]);
-  const uv = (x, h, z) => (h > y ? uvTop : uvBottom)(x, z);
-  return { skin: [K.surface(grid, uv, null, [0, y, (z0 + z1) / 2])], dark: [K.surface([grid[rows], inner], DARK_UV, [0, 0, 1])] };
+  const { g } = seamed(grid, [n / 2], k => (k ? uvBottom : uvTop), null, [0, y, (z0 + z1) / 2]);
+  return { skin: [g], dark: [K.surface([grid[rows], inner], DARK_UV, [0, 0, 1])] };
 }
 
 // A flat piece of ring lying on the body's side round a point (the foreplane's pivot): from radius r0 to r1, from angle a0 to a1

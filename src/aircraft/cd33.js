@@ -131,7 +131,7 @@ export function* steps({ far = false } = {}) {
       // where it turns: the shoe on the body's side, a finger's width of dark, the shaft; and the bare metal its root's two ends have rubbed
       const root = foreAt(s)(0), shoe = L.shoe({ sign: s, st: { ...root, le: [root.le[0], root.le[1], root.le[2] + 0.22], te: [root.te[0], root.te[1], root.te[2] - 0.12] }, x1: FORE.x0 - 0.018, grow: 0.014, side: it.side });
       skin.push(...shoe.skin); if (!plain) dark.push(...shoe.dark);
-      if (!plain) for (const [r0, r1, a, b] of [[0.59, 0.606, -25, 5], [0.62, 0.65, -20, 7], [0.662, 0.67, -27, 3], [0.88, 0.9, 174, 199], [0.915, 0.923, 177, 196]]) skin.push(L.sideArc({ body: BODY, sign: s, z: FORE.pivot, y: FORE.y, r0, r1, a0: a, a1: b, side: it.side, uv: () => [0.605, 0.975] }));
+      if (!plain) for (const [r0, r1, a, b] of [[0.59, 0.606, -25, 5], [0.62, 0.65, -20, 7], [0.662, 0.67, -27, 3], [0.88, 0.9, 184, 200], [0.915, 0.923, 186, 197]]) skin.push(L.sideArc({ body: BODY, sign: s, z: FORE.pivot, y: FORE.y, r0, r1, a0: a, a1: b, side: it.side, uv: () => [0.605, 0.975] }));
     }
 
     // the fin, its rudder and the bulge it stands on (a positive angle swings the rudder's trailing edge to the RIGHT)
@@ -150,7 +150,7 @@ export function* steps({ far = false } = {}) {
         const q = finAt(s)(FIN.h - 0.17), n = finNormal(s);
         skin.push(K.pod({ x: q.te[0], y: q.te[1], rx: 0.034, ry: 0.045, n: 8, stations: [[q.te[2] - 0.62, 0.05], [q.te[2] - 0.4, 0.75], [q.te[2] - 0.1, 1], [q.te[2] + 0.1, 0.85], [q.te[2] + 0.16, 0.3]], uvTop, uvBottom: uvTop }));
         const row = v => [0.2, 0.46].map(cf => { const st = finAt(s)(v), e = K.mix3(st.le, st.te, cf), h = K.halfThick(st, cf); return [e[0] + n[0] * h, e[1] + n[1] * h, e[2]]; });
-        lights.push(K.strip(row(1.45), row(1.53), n));
+        lights.push(K.strip(row(1.6), row(1.67), n));
       }
       yield;
       // two pylons under each wing with their rails, and a fairing over each elevon's jack
@@ -232,7 +232,7 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.6, LE(0.6)], [CRANK_X, LE_IN(CRANK_X)], ...WING.slice(1), [0.6, TE(0.6)]],
     STAB: [[FORE.x0, FORE.le0], [FORE.x1, FORE.le1], [FORE.x1, FORE.te1], [FORE.x0, FORE.te0]], stabHinge: [[FORE.x0, FORE.pivot], [FORE.x1, FORE.pivot + 0.6]],
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0]], tailFull: [[FIN.le0, -0.3], [FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0], [FIN.te0, -0.3]],
-    finMark: { x: 4.7, y: 0.75, sx: 4.6, sy: 0.32, rx: 5.1, ry: 1.3 }, soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.2, z: 3.1, tx: 3.2, tz: 3.2 },
+    finMark: { x: 4.58, y: 0.7, sx: 4.42, sy: 0.3, rx: 4.93, ry: 1.2 }, soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.2, z: 3.1, tx: 3.2, tz: 3.2 },
     well: CAN.well(EYE_Z - 0.75, EYE_Z + 1.2, 0.045, 8),
     more: [
       { pts: [[1.2, LE_IN(1.2) + 0.42], [CRANK_X, LE_IN(CRANK_X) + 0.34]], mirror: true },                              // the leading edge's own hinge line, inside the crank
@@ -249,7 +249,7 @@ export function* steps({ far = false } = {}) {
       { pts: [[-0.64, 5.05], [0.64, 5.05]] }, { pts: [[-1.05, -0.62], [1.05, -0.62]] }, { pts: [[-1.0, 1.95], [1.0, 1.95]] },      // where the body's lengths are joined
     ],
     // what the painter may use if it knows it: the nose cone's joint, other materials, and where vents leave their stains
-    finish: 'smooth', radome: -5.78, radomeTone: 'pale',
+    finish: 'smooth', radome: -5.78,
     zones: [
       { kind: 'titanium', on: 'both', pts: [[-0.75, TAIL_Z - 0.32], [0.75, TAIL_Z - 0.32], [0.75, SKIRT_Z + 0.02], [-0.75, SKIRT_Z + 0.02]], mirror: false },
       { kind: 'radome', on: 'fin', pts: [[4.86, FIN.h - 0.26], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [6.0, FIN.h - 0.26]] },
