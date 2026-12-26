@@ -1128,7 +1128,7 @@ body.m-words #toast{visibility:hidden}
 :is(.hg-strip,#rise-list) button{position:relative;flex:none;width:70px;height:66px;padding:3px 2px 4px;box-sizing:border-box;border-radius:10px;border:1.5px solid var(--line);background:linear-gradient(rgba(246,236,218,.09),rgba(246,236,218,.02));display:flex;flex-direction:column;align-items:center;justify-content:space-between;scroll-margin:0 40px}
 :is(.hg-strip,#rise-list) button[data-first]:not(:first-child){margin-left:13px}
 :is(.hg-strip,#rise-list) button[data-first]:not(:first-child)::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:1px;background:rgba(246,236,218,.28)}
-:is(.hg-strip,#rise-list) i{order:-1;flex:none;width:50px;height:38px;background:linear-gradient(200deg,#fff6e6,#a9aeb2 60%,#6f7880)}
+:is(.hg-strip,#rise-list) i{order:-1;flex:none;margin-top:-3px;width:50px;height:38px;background:linear-gradient(200deg,#fff6e6,#a9aeb2 60%,#6f7880)}
 :is(.hg-strip,#rise-list) span{font-size:10.5px;font-weight:600;line-height:11px;letter-spacing:.01em;white-space:nowrap}
 :is(.hg-strip,#rise-list) b{font-size:9px;font-weight:400;line-height:9px;letter-spacing:.06em;color:var(--ink-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 :is(.hg-strip,#rise-list) button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,180,94,.55)}
@@ -1154,7 +1154,7 @@ body.m-words #toast{visibility:hidden}
 .hg-win u{display:block;height:3px;border-radius:2px;width:var(--v,0%);background:var(--amber)}
 .hg-gift{color:var(--amber)!important}.hg-gift[hidden]{display:none}
 .hg-detail{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
-.hg-detail .hg-name{margin:0}.hg-detail .hg-name b{white-space:nowrap}.hg-detail .hg-name .hg-era{flex:0 1 auto;min-width:0}
+.hg-detail .hg-name{margin:0}.hg-detail .hg-name b{white-space:nowrap}.hg-detail .hg-name .hg-era{flex:0 1 auto;min-width:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 5px;height:12px;line-height:12px}      /* (its age drops out where there is no room for it) */
 .hg-name .hg-kind{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}.hg-detail .hg-era{letter-spacing:.08em;overflow:hidden;text-overflow:ellipsis}.hg-detail .hg-era span:last-child{font-size:9px;letter-spacing:.08em;color:var(--ink-dim)}
 .hg-traits{margin:0;font-size:11px;line-height:1.2;color:var(--ink)}
 .hg-traits i{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-right:2px}
