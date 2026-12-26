@@ -11,9 +11,9 @@ const { lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
 export const APRON_Z = 9.0, END_Z = 9.72, LIP_Z = -3.55, PIPE_X = 1.62, PIPE_Y = [0.47, -0.53];
 // z, middle x, middle y, half-width, half-height, corner radius (round 17: broad round shoulders, and drawn in more toward the pipes: it was a crate)
 const KEYS = [
-  [-3.6, 1.84, -0.12, 0.57, 0.98, 0.1],
-  [-2.6, 1.84, -0.11, 0.62, 1.03, 0.17],
-  [-1.0, 1.79, -0.07, 0.69, 1.09, 0.27],
+  [-3.6, 1.84, -0.12, 0.57, 0.98, 0.2],          // (round 19: rounder corners and a lip a hand thick: it was a box of thin sheet)
+  [-2.6, 1.84, -0.11, 0.62, 1.03, 0.24],
+  [-1.0, 1.79, -0.07, 0.69, 1.09, 0.3],
   [1.4, 1.73, -0.05, 0.725, 1.125, 0.33],
   [3.4, 1.695, -0.03, 0.765, 1.175, 0.37],
   [5.6, 1.665, -0.03, 0.805, 1.245, 0.4],          // (fuller where the engines are, and drawn in again to the apron)
@@ -62,7 +62,7 @@ function ring(sign, z, inset, slant, m, flats, half = 0) {
 }
 export function nacelle({ sign, far }) {
   const m = far || K.GRADE.plain ? 1 : 3, f = far ? 1 : 2, R = (z, inset = 0, slant = 0) => [z, inset, slant], all = l => l.map(a => ring(sign, ...a, m, f)), mid = z => [sign * sec(z).cx, sec(z).cy, z];
-  const body = far ? [R(APRON_Z), R(4.4), R(-1), R(LIP_Z, 0, 1)] : [...[9.0, 8.3, 7.2, 5.6, 3.6, 1.6, 0.1, -1.1].map(z => R(z)), R(-2.1, 0, 0.25), R(-2.75, 0, 0.62), R(-3.2, 0, 0.92), R(-3.42, 0, 1), R(-3.5, 0.008, 1), R(-3.555, 0.03, 1), R(-3.48, 0.055, 1), R(-3.0, 0.07, 0.9)];
+  const body = far ? [R(APRON_Z), R(4.4), R(-1), R(LIP_Z, 0, 1)] : [...[9.0, 8.3, 7.2, 5.6, 1.6, -1.1].map(z => R(z)), R(-2.1, 0, 0.25), R(-2.75, 0, 0.62), R(-3.2, 0, 0.92), R(-3.42, 0.006, 1), R(-3.515, 0.022, 1), R(-3.55, 0.05, 1), R(-3.505, 0.08, 1), R(-3.36, 0.098, 1), R(-3.0, 0.104, 0.9)];
   // (each half of it takes its own half of the sheet, so nothing is stretched across the seam halfway up the walls)
   const halves = (l, uv, c, probe = 0, expect = null) => [1, -1].map(h => K.surface(l.map(a => ring(sign, ...a, m, f, h)), uv(h > 0), expect, expect ? null : [c[0], c[1], c[2]], false, probe));
   // (the top with its two round corners takes the paint from above; the walls beside it their own)
@@ -71,7 +71,7 @@ export function nacelle({ sign, far }) {
   // (what closes the slot a ring leaves in the middle, for it is taller than wide)
   const lid = (z, inset, uv, n) => { const s = sec(z), w = s.hw - inset + 0.03, h = s.hh - inset + 0.03; return K.surface([-1, 1].map(b => [-1, 1].map(a => [sign * (s.cx + a * w), s.cy + b * h, z])), uv, n); };
   // the duct behind the lip, narrowing into the dark (no ring facing forward at its end: the sun from ahead made its rounded corners shine white)
-  dark.push(K.surface(all(far ? [R(LIP_Z + 0.03, 0.05, 1), R(LIP_Z + 0.06, 0.5, 1)] : [R(-3.0, 0.07, 0.9), R(-2.2, 0.1, 0.5), R(-1.2, 0.16, 0.1), R(0.1, 0.3, 0)]), far ? DARK_UV : (x, y, z, v, u) => [2 + 0.98 * u, [0, 0.26, 0.58, 0.99][Math.round(v * 3)]], null, mid(-1), true), lid(far ? LIP_Z + 0.5 : 0.09, far ? 0.08 : 0.29, DARK_UV, [0, 0, -1]));
+  dark.push(K.surface(all(far ? [R(LIP_Z + 0.03, 0.05, 1), R(LIP_Z + 0.06, 0.5, 1)] : [R(-3.0, 0.104, 0.9), R(-2.2, 0.12, 0.5), R(0.1, 0.3, 0)]), far ? DARK_UV : (x, y, z, v, u) => [2 + 0.98 * u, [0, 0.26, 0.99][Math.round(v * 2)]], null, mid(-1), true), lid(far ? LIP_Z + 0.5 : 0.09, far ? 0.08 : 0.29, DARK_UV, [0, 0, -1]));
   if (far) { dark.push(lid(APRON_Z, 0.03, DARK_UV, [0, 0, 1])); return out; }
   // (the two engines' faces, one over the other, a hair ahead of that lid)
   if (!K.GRADE.plain) { const s = sec(0.05), r = Math.min(s.hw - 0.27, (s.hh - 0.27) / 2 + 0.02); for (const q of [1, -1]) { const face = (k, z) => Array.from({ length: 13 }, (_, i) => [sign * s.cx + Math.cos(i * Math.PI / 6) * r * k, s.cy + q * (s.hh - 0.27) / 2 + Math.sin(i * Math.PI / 6) * r * k, z]); dark.push(K.surface([face(1, 0.06), face(0.02, 0.065)], (x, y, z, v, u) => [2 + 0.98 * u, 1.001 + 0.999 * v], [0, 0, -1])); } }
@@ -101,19 +101,20 @@ export function nacelle({ sign, far }) {
 // plates; a dark slot between it and the nose.
 export function ramp({ sign, bodyW }) {
   const s = sec(-3.3), x0 = s.cx - s.hw, y0 = s.cy - s.hh, y1 = s.cy + s.hh, skin = [], dark = [];
-  const front = h => -5.15 + h * 0.5, zs = [0, 0.02, 0.3, 0.31, 0.62, 0.63, 1], X = t => x0 + 0.012 + 0.27 * t ** 1.15;
-  const at = (t, h, x) => [sign * x, lerp(y0 + 0.02, y1 - 0.02, h), lerp(front(h), -2.7, t)];
+  // (round 19: a plate with a rounded front edge and round corners, its lower one drawn well up, thick as a hand and closed on all four sides: it was a card with a corner like a dagger's)
+  const front = h => -5.1 + h * 0.5 + 0.42 * Math.max(0, 1 - h / 0.2) ** 2.2 + 0.2 * Math.max(0, (h - 0.88) / 0.12) ** 2, zs = [0, 0.012, 0.045, 0.3, 0.62, 1], X = t => x0 + 0.03 + 0.25 * t ** 1.15;
+  const tall = (t, h) => { const k = Math.max(0, 1 - t / 0.62) ** 1.6; return lerp(y0 + 0.02 + 0.34 * k, y1 - 0.02 - 0.05 * k, h); }, at = (t, h, x) => [sign * x, tall(t, h), lerp(front(h), -2.7, t)];
   // (its upper half wears the colours of the back and its lower half those of the belly, like the walls behind it)
-  for (const [hs, up] of [[[0, 0.04, 0.5], false], [[0.5, 0.96, 1], true]]) {
-    const uv = (x, y, z) => (up ? uvTop : uvBottom)(-sign * (2.3 - (up ? y1 - y : y - y0)), z), e = up ? 2 : 0;
-    const face = zs.map(t => hs.map(h => at(t, h, X(t) - (h === 0 || h === 1 ? 0.012 : 0) - (t === 0.3 || t === 0.62 ? 0.008 : 0)))), back = [0, 1].map(t => hs.map(h => at(t, h, x0 - 0.012)));
+  for (const [hs, up] of [[[0, 0.012, 0.06, 0.2, 0.5], false], [[0.5, 0.88, 0.95, 0.988, 1], true]]) {
+    const uv = (x, y, z) => (up ? uvTop : uvBottom)(-sign * (2.3 - (up ? y1 - y : y - y0)), z), e = up ? hs.length - 1 : 0, out = h => { const q = Math.min(h, 1 - h); return q === 0 ? 0.045 : q < 0.02 ? 0.014 : 0; }, off = t => (t === 0 ? 0.032 : t === 0.012 ? 0.012 : 0);
+    const face = zs.map(t => hs.map(h => at(t, h, X(t) - Math.max(out(h) * (t > 0.7 ? 0.4 : 1), off(t))))), back = [0, 1].map(t => hs.map(h => at(t, h, x0 - 0.012)));
     skin.push(K.surface(face, uv, [sign, 0, 0]), K.surface(back, DARK_UV, [-sign, 0, 0]), K.surface([face[0], back[0]], uv, [0, 0, -1]), K.surface([face.map(r => r[e]), zs.map(t => at(t, hs[e], x0 - 0.012))], uv, [0, up ? 1 : -1, 0]));
   }
   // (round 17: its joints and its rows of bleed holes are the painter's: strips of dark a finger wide were rows of white and black dashes from ahead)
   const flat = (t, h) => { const [x, y, z] = at(t, h, X(t)), up = h >= 0.5; return (up ? uvTop : uvBottom)(-sign * (2.3 - (up ? y1 - y : y - y0)), z); }, lines = (t, w, kind) => [[0.52, 0.95], [0.05, 0.48]].map(([a, b]) => ({ uv: [flat(t, a), flat(t, b)], w, kind }));
   if (!K.GRADE.plain) dark.push(K.inked([...[0.305, 0.625].flatMap(t => lines(t, 0.02, 'joint')), ...[0.38, 0.44, 0.5, 0.56].flatMap(t => lines(t, 0.026, 'slat'))]));
   // struts across the slot, seen from above, and the slot's dark floor on the nose's side
-  dark.push(K.surface([-4.9, -4.2, -3.4, -2.6].map(z => [0.06, 0.5, 0.94].map(h => [sign * (bodyW(z) + 0.012), lerp(y0, y1, h), z])), DARK_UV, [sign, 0, 0]));
+  dark.push(K.surface([-4.45, -3.9, -3.3, -2.6].map(z => [0.14, 0.5, 0.88].map(h => [sign * (bodyW(z) + 0.012), tall((z + 5.0) / 2.4, h), z])), DARK_UV, [sign, 0, 0]));
   return { skin, dark };
 }
 

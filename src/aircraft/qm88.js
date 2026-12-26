@@ -76,10 +76,12 @@ const RAILS = [3.25, 4.35, 5.45, 6.5];
 const flank = (z, y, s, lift = 0) => { const f = BODY.sec(z), skinY = y > f.yc ? topY : bottomY, k = y > f.yc ? 1 : -1; let a = 0, b = f.w; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if ((skinY(z, m) - y) * k > 0) a = m; else b = m; } return [s * (a + lift), y, z]; };
 // A pylon and its rail in few triangles: there are eight. A blade with a sharp front, and a squared beam with a raked nose.
 function hanger(x, y, z) {
-  const blade = [0.06, -0.24].map((h, i) => [[0, 0.34 + i * 0.12], [0.036, 0.62 + i * 0.1], [0.036, 1.5], [0, 1.86 - i * 0.04], [-0.036, 1.5], [-0.036, 0.62 + i * 0.1], [0, 0.34 + i * 0.12]].map(([dx, dz]) => [x + dx, y + h, z + dz]));
-  const beam = (dz, w, a, b) => [[w, a], [w, b], [-w, b], [-w, a], [w, a]].map(([dx, dy]) => [x + dx, y + dy, z + dz]);
-  const box = K.surface([beam(0, 0.012, -0.262, -0.25), beam(0.16, 0.05, -0.36, -0.235), beam(1.94, 0.05, -0.36, -0.235), beam(2.0, 0.03, -0.34, -0.25), beam(2.0, 0.002, -0.3, -0.298)], (a, b, c) => under2(a, c), null, [x, y - 0.3, z + 1]);
-  return [K.surface(blade, (a, b, c) => under2(a, c), null, [x, y - 0.1, z + 1.1]), box, K.surface([0.2, 1.9].map(d => [-0.014, 0.014].map(w => [x + w, y - 0.3615, z + d])), DARK_UV, [0, -1, 0])];
+  const uv = (a, b, c) => under2(a, c), blade = [[0.015, 2.1, 0.05], [-0.045, 1, 0], [-0.25, 1, -0.02]].map(([h, k, o]) => [[0, 0.34 - (h < 0 ? h * 0.5 : 0) - o * 0.3], [0.036 * k, 0.62 - h * 0.4], [0.036 * k, 1.5], [0, 1.84 + o], [-0.036 * k, 1.5], [-0.036 * k, 0.62 - h * 0.4], [0, 0.34 - (h < 0 ? h * 0.5 : 0) - o * 0.3]].map(([dx, dz]) => [x + dx, y + h, z + dz]));
+  // (the beam's faces each a strip of its own: edges stay edges. How far along; how much of its height and of its width there is)
+  const T = -0.235, F = -0.36, along = [[0, 0.2, 0.4], [0.2, 1, 1], [1.92, 1, 1], [2.0, 0.8, 0.8]], at = (u, v, [d, k, q]) => [x + u * 0.05 * q, y + F + v * (T - F) * k, z + d];
+  const box = [[[[-0.6, 1], [0.6, 1]], [0, 1, 0]], ...[1, -1].flatMap(s => [[[[0.6 * s, 1], [s, 0.74]], [s, 1, 0]], [[[s, 0.74], [s, 0.26], [0.82 * s, 0.17], [s, 0]], [s, 0, 0]]]), [[[-1, 0], [1, 0]], [0, -1, 0]]].map(([f, n]) => K.surface(along.map(l => f.map(([u, v]) => at(u, v, l))), uv, n));
+  const end = l => K.surface([[at(-1, 0, l), at(1, 0, l)], [at(-0.6, 1, l), at(0.6, 1, l)]], uv, [0, 0, l[0] ? 1 : -1]);
+  return [K.surface(blade, uv, null, [x, y - 0.1, z + 1.1]), ...box, end(along[0]), end(along[3]), K.surface([0.2, 1.9].map(d => [-0.014, 0.014].map(w => [x + w, y - 0.3615, z + d])), DARK_UV, [0, -1, 0])];
 }
 
 // The burnt ring standing off the pipe's wall behind the throat.
