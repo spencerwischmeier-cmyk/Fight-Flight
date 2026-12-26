@@ -2829,7 +2829,10 @@ export class Combat {
       }
       if (sm > 0 && size > 3 && own > 0) { const near = Math.abs(deep - own); if (near < 11 && far - deep * deep < (size + ownSide) * (size + ownSide)) sm *= 0.3 + 0.7 * near / 11; }          // (it is a flat picture, and the own aircraft going through it was cut along a line: it thins out while he is in it)
       S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
-      if (p.kind === 'finger') { S.add(_g.set(p.pos.x - p.rx * 0.5, p.pos.y - p.ry * 0.5, p.pos.z - p.rz * 0.5), w, r, g, b, sm, sd, rag, sh); S.streak(p.rx * 0.5, p.ry * 0.5, p.rz * 0.5); continue; }
+      if (p.kind === 'finger') {          // (it leaves the ground behind, and what is drawn out thin lets the light through: from its beginning to its head for as long as it lived they were beams of a lamp)
+        const l = 0.5 * (1 - clamp((p.age - 0.22) * 0.9, 0, 0.62)), long = Math.sqrt(p.rx * p.rx + p.ry * p.ry + p.rz * p.rz) * l * 2; sm *= Math.min(1, 4.5 * w / (long + 1)); if (sm < 0.03 && r < 0.02) continue;
+        S.add(_g.set(p.pos.x - p.rx * l, p.pos.y - p.ry * l, p.pos.z - p.rz * l), w, r, g, b, sm, sd, rag, sh); S.streak(p.rx * l, p.ry * l, p.rz * l); continue;
+      }
       S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
       if (p.kind === 'clod') { const a = p.age * (5 + p.seed) + p.seed * 9, l = size * 0.55; S.streak(Math.cos(a) * l, Math.sin(a) * l, Math.sin(a * 0.7) * l * 0.6); }          // (a piece that tumbles, now long and now short: round ones were black discs before the stars)
       else if (p.kind === 'boil') { if (p.down) S.streak(0, w * 0.55, 0); }
