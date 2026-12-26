@@ -266,7 +266,10 @@ uniform float uLamps;
 #ifdef NORTH
 varying float vIce;
 #endif
-#ifdef GORGE
+#if !defined(TOWN) && !defined(NORTH) && !defined(GORGE) && !defined(STRUCT)
+#define WILD                         // (an island without a town: woods where it has a picture of its slopes, which of these only Kiln Head has)
+#endif
+#if defined(GORGE) || defined(WILD)
 #define uTown vec4(9e5, 9e5, 1.0, 0.0)
 ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
 #endif
@@ -434,7 +437,9 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     sand *= mix(1.0, 0.55, smoothstep(0.50, 0.66, stain)) * (0.62 + 0.38 * smoothstep(0.0, 130.0, h)) * mix(0.38, 1.0, smoothstep(1.0, 12.0, h + 9.0 * (mid - 0.5)));
     alb = mix(alb, sand, rocky);
   }
-  if (rocky < 0.99) wood = woodland(textureLod(uNoise, WOOD_AT(p), log2(metres * 0.171)).r + RAGGED, h, steep, 0.0, 0.0);
+#endif
+#if defined(GORGE) || defined(WILD)
+  if (rocky < 0.99 && uWornK > 0.0) wood = woodland(textureLod(uNoise, WOOD_AT(p), log2(metres * 0.171)).r + RAGGED, h, steep, 0.0, 0.0);
 #endif
 #ifdef NORTH
   // the cold north: snow wherever the ground is not too steep to hold it, dark wet stone where it is and along the water, a white
@@ -531,12 +536,12 @@ ${TOWN_GROUND}
 #endif
 #ifndef STRUCT
   float woodShade = 1.0, crownLight = 0.0;
-#if defined(TOWN) || defined(GORGE)
+#if defined(TOWN) || defined(GORGE) || defined(WILD)
   // a wood stands ten to twenty metres high: the open ground beside it, away from the sun, lies in its shadow
 #ifdef TOWN
   bool near1 = timber > 0.44;
 #else
-  const bool near1 = true;
+  bool near1 = uWornK > 0.0;
 #endif
   if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 7.0 - 6.0 * uEase) {
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
@@ -1392,7 +1397,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // the trees of the woods on the same islands (trees.js)
   const trees = towns.length ? new Trees({ scene: jet.scene, shared, pics: around?.uPics, homes: towns.map(t => ({ isl: t.isl, lie: pictures.of.get(t.isl.name)?.u, uTown: countryOf(t.isl).uTown.value, roads: countryOf(t.isl),
     shade: () => items.find(it => it.isl === t.isl).shade, fine: !!t.isl.worn, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
-    .concat(cleft ? [{ isl: cleft.isl, lie: pictures.of.get(cleft.isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : []) }) : null;
+    .concat(cleft ? [{ isl: cleft.isl, lie: pictures.of.get(cleft.isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : [])
+    .concat(islands.filter(s => s.name === 'Kiln Head' && s.worn).map(isl => ({ isl, lie: pictures.of.get(isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => items.find(it => it.isl === isl).shade, field: null, fine: true }))) }) : null;
 
   if (trees && around) trees.wanting = () => around.tasks.shift()?.();      // (somebody has flown to a wood before its trees were painted: a little a frame)
 
