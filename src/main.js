@@ -34,7 +34,7 @@ const rest = Promise.all([
 const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
 late.catch(() => {});
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
-const shapeSoon = import('./aircraft/shapes.js').then(m => m.wantShape(chosen('jet')));
+const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? m.allShapes() : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
 shapeSoon.catch(() => {});
 rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
 

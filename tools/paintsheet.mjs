@@ -22,7 +22,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/sheet`);
   const said = await page.evaluate(async (jet, list) => {
     const { paintJet, SHEET } = await import('/src/jet-paint.js'), { PAINTS, paintById } = await import('/src/paint.js');
-    const { decode, schemeOf } = await import('/src/paint-own.js'), { drawBadge, BADGES } = await import('/src/paint-patterns.js'), { buildAircraft } = await import('/src/aircraft/index.js');
+    const { decode, schemeOf } = await import('/src/paint-own.js'), { drawBadge, BADGES } = await import('/src/paint-patterns.js'), { buildAircraft, wantShape } = await import('/src/aircraft/index.js'); await wantShape(jet);
     const model = buildAircraft(jet), P = { ...model.paint, gun: model.anchors.gun ? [model.anchors.gun.x, model.anchors.gun.z] : null };
     const all = (list ?? PAINTS.filter(p => p.own === undefined).map(p => p.id).concat('3.2.19.1.1.7.2.1')).map(s => paintById(s) ?? schemeOf(decode(s)));
     const cols = 6, w = 300, h = 520, o = document.getElementById('o'), g = o.getContext('2d');

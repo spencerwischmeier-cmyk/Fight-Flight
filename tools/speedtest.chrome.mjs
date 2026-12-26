@@ -73,7 +73,7 @@ await page.evaluateOnNewDocument(() => {
   G.loud = () => { for (const k in G.kept) P[k] = G.kept[k]; };
 });
 const STALLS = name === 'stalls', t0 = Date.now();
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1${STALLS ? '' : '&nowarm=1'}&takeoff=0&gov=0${extra}`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1${STALLS ? '' : '&nowarm=1'}&takeoff=0&gov=0${extra}`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
 console.log(`start-up to the title: ${((Date.now() - t0) / 1000).toFixed(1)} s here`);
 

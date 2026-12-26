@@ -82,7 +82,7 @@ really went. `hot=<name>` says which statements they are, `dear=FINAL_FRAG` list
   the list in `index.html`), a friend's or a rival's behind the briefing, the hangar's as the ring comes to it. 77 KB of 1,770 with nine of them built; the ten new ones would have been as much again. A new aircraft: add its line to
   `FROM` in `shapes.js` and run `tools/preload.mjs`, which also writes `src/aircraft/shapes.json`, what is kept for playing with no signal.
   `buildAircraft(id)` cannot wait: call `shapeHere(id)` first, `await wantShape(id)`, or go through `src/ahead.js`; asked too soon it gives the first jet and says so in the console.
-  In Node nothing waits. `tools/shapestest.node.mjs` runs it as a browser would.
+  In Node nothing waits, `?still=1` (the picture rig) and `?shapes=1` fetch all of them first; a viewer page of your own does `await allShapes()`. `tools/shapestest.node.mjs` runs it as a browser would.
 - **Built in slices**: the cockpit too now (`cockpitSteps`): it was the longest single step.
 - **Kept**: a whole aircraft with its cockpit is 3.5 MB of numbers. The last six looked at are kept, one in flight (`trimBuilt` in `src/aircraft/index.js`, `Ahead.trim`).
 - **The scripts** are 1,700 KB as sent before the title, 1,276 with their comments out (`tools/publish.mjs`). The largest that could wait: the parked aircraft's numbers, `src/base-yard-jets.js`, 70 KB.
