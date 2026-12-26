@@ -78,7 +78,7 @@ export function townLamps(t, ground) {
   put(QUAY.half - 60, F - 290, 14.5, GREEN, 4.5, 3, 0.2); put(-QUAY.half + 4, F, y + 7, RED, 4, 3, 0.7);      // the harbour mouth
   if (t.hamlet) { const [x0, z0, x1, z1] = t.hamlet.jetty, [a, b, c, d] = t.hamlet.road; for (const [x, z, h] of [[x1, z1, 6], [x0, z0, 9], [a + (c - a) * 0.2, b + (d - b) * 0.2 + 5, 6], [a + (c - a) * 0.52, b + (d - b) * 0.52 - 5, 6], [a + (c - a) * 0.86, b + (d - b) * 0.86 + 5, 6]]) out.push([x, Math.max(ground.world(x, z), 0) + h, z, 1, 0.66, 0.32, 1.9, 0, 0]); }
   // along the first of the road out, one every hundred metres or so, and some of them dead
-  const road = t.roads[0]; let left = 230, n = 0;
+  const road = t.roads[0]; let left = 70, n = 0;
   for (let i = 1; i < road.length && i < 6; i++) {
     const [x0, z0] = road[i - 1], [x1, z1] = road[i], L = Math.hypot(x1 - x0, z1 - z0);
     for (; left < L; left += 95 + 13 * (n % 4)) { const x = x0 + (x1 - x0) * left / L, z = z0 + (z1 - z0) * left / L; if (n++ % 5 !== 3) out.push([x, Math.max(ground.world(x, z), 0) + 6, z, 1, 0.62, 0.28, 1.8, 0, 0]); }

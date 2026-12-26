@@ -14,10 +14,10 @@
 // roads out of it: found once by a search over the islands' heights and written down here (the islands never change).
 export const TOWNS = [
   { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-232, 135, 222], tanks: 5,
-    roads: [[[34260, 30400], [34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
+    roads: [[[34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
     lanes: [[[35550, 31460], [35566, 31540]]], hamlet: { road: [35372, 31460, 35712, 31460], jetty: [35566, 31536, 35574, 31618] } },      // (a lane is a road without traffic; the hamlet lies along the road to the airfield)
-  { island: 'Stonewake', name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 150], tanks: 3,
-    roads: [[[23560, 12790], [23625, 12713], [24080, 13010]], [[23560, 12790], [23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
+  { island: 'Stonewake', mirror: true, name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 150], tanks: 3,
+    roads: [[[23625, 12713], [24080, 13010]], [[23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
 ];
 export const PAD = { along: 310, across: 135, mid: 130, skirt: 170 };      // the ground levelled for a town: half sizes, and how far inland its middle is
 // the concrete along the water: from u -280 to 280, back at v 22; its front is at v -98 where the cranes are, and in the middle the old fishing harbour bites into it as far as v -50
@@ -168,7 +168,7 @@ vec2 townUV(vec2 p) { vec2 d = p - uTown.xy; return vec2(dot(d, uTown.zw), dot(d
 float farmland(vec2 f, float h, float steep) {
   return (1.0 - smoothstep(950.0, 1500.0, length((f - vec2(0.0, 380.0)) * vec2(0.8, 1.0)))) * (1.0 - smoothstep(0.045, 0.10, steep)) * smoothstep(7.0, 11.0, h) * (1.0 - smoothstep(150.0, 210.0, h));
 }
-float inTown(vec2 f) { vec2 d = abs(f - vec2(0.0, 152.0)) - vec2(272.0, 162.0); return 1.0 - smoothstep(-6.0, 26.0, max(d.x, d.y)); }
+float inTown(vec2 f) { vec2 d = abs(f - vec2(-10.0, 146.0)) - vec2(262.0 - 0.30 * max(f.y - 170.0, 0.0) + 20.0 * sin(f.y * 0.043), 148.0 + 20.0 * sin(f.x * 0.027 + 1.0)); return 1.0 - smoothstep(-6.0, 22.0, max(d.x, d.y)); }      // (it frays: narrower up the hill, and in and out between the fields)
 // and to the woods: n is the tiling noise read at WOOD_AT(p) in world metres
 #define WOOD_AT(p) ((p) / 1500.0 + 0.27)
 float woodland(float n, float h, float steep, float farm, float town) {

@@ -1,6 +1,6 @@
 // The paint of the harbour towns, for the land's shader (scenery.js, where it draws what is built and where it draws the ground).
 // Everything is drawn by how much of a pixel it covers, so it fades to its own average with distance instead of sparkling.
-import { MAP } from './town-plan.js';
+import { MAP, FIELD } from './town-plan.js';
 
 export const TOWN_MAP_PARS = /* glsl */`
 uniform sampler2D uTownMap;      // round the houses (town-plan.js): how much sun and sky reach the ground, how far the nearest street is, the light of the street lamps
@@ -159,6 +159,12 @@ export const TOWN_GROUND = /* glsl */`
         yard = mix(grass, bare1, clamp(0.7 * step(0.84, own1) + smoothstep(0.60, 0.78, mid + 0.35 * tuft), 0.0, 1.0) * 0.8);
         yard = mix(yard, vec3(0.20, 0.19, 0.17) * (0.7 + 0.5 * wear1), step(0.93, own1) * 0.7);
         if (t.y < 44.0) yard = mix(yard, mix(vec3(0.185, 0.176, 0.160), vec3(0.150, 0.135, 0.115), smoothstep(0.42, 0.60, wear1)) * (0.62 + 0.70 * soil.g), smoothstep(43.0, 40.0, t.y) * smoothstep(10.0, 18.0, t.y) * (0.90 - 0.85 * smoothstep(0.44, 0.52, textureLod(uNoise, p / 83.0 + 0.6, log2(max(metre, 0.05) * 3.0)).g)));      // (between the front and the quay: gravel, trodden hard, a bed of grass here and there)
+        vec2 pitch = abs(t - vec2(${FIELD.u}.0, ${FIELD.v}.0)); float play = clamp((0.5 * ${FIELD.w}.0 - pitch.x) / e1 + 0.5, 0.0, 1.0) * clamp((0.5 * ${FIELD.d}.0 - pitch.y) / e1 + 0.5, 0.0, 1.0);      // (the school's playing field: mown in lanes, worn before the goals, its lines gone over with lime)
+        if (play > 0.0) {
+          vec2 in1 = vec2(38.0, 22.0) - pitch; float box1 = max(pitch.x < 38.2 && pitch.y < 22.2 ? 1.0 : 0.0, 0.0), line1 = max(max(1.0 - abs(min(in1.x, in1.y)) / (0.07 + 0.5 * e1), 1.0 - pitch.x / (0.07 + 0.5 * e1)), max(1.0 - abs(length(t - vec2(${FIELD.u}.0, ${FIELD.v}.0)) - 6.0) / (0.07 + 0.5 * e1), 1.0 - abs(max(27.0 - pitch.x, pitch.y - 11.0)) / (0.07 + 0.5 * e1)));
+          vec3 mown = vec3(0.062, 0.098, 0.028) * (0.72 + 0.5 * wear1) * (1.0 + 0.13 * sign(sin(t.x * 0.58)) * (1.0 - smoothstep(3.0, 8.0, metre))); mown = mix(mown, vec3(0.150, 0.125, 0.085) * (0.7 + 0.6 * soil.g), 0.75 * smoothstep(0.55, 0.15, length((pitch - vec2(35.0, 0.0)) / vec2(9.0, 7.0)) + 0.6 * (wear1 - 0.5)));
+          yard = mix(yard, mix(mown, vec3(0.42, 0.43, 0.38), box1 * clamp(line1, 0.0, 1.0) * min(1.0, 0.16 / e1) * (0.5 + 0.5 * wear1)), play);
+        }
         yard = mix(yard, vec3(0.200, 0.190, 0.172) * (0.66 + 0.62 * wear1), walk);
       }
       if (street > 0.01) {
@@ -166,7 +172,7 @@ export const TOWN_GROUND = /* glsl */`
         tar = vec3(0.088, 0.086, 0.084) * (0.62 + 0.72 * wear1) * mix(1.0, 0.62, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));
       }
       vec3 laid = mix(mix(yard, tar, street), vec3(0.27, 0.26, 0.24), kerb * 0.75);
-      float far1 = smoothstep(5.0, 9.4, sd + 3.0 * (mid - 0.5)) * smoothstep(44.0, 60.0, t.y);      // (behind the last yards the hill's own grass begins, so the town has no ruled edge)
+      float far1 = smoothstep(5.0, 9.4, sd + 3.0 * (mid - 0.5)) * smoothstep(44.0, 60.0, t.y) * (1.0 - step(length(max(abs(t - vec2(${FIELD.u}.0, ${FIELD.v}.0)) - vec2(${FIELD.w / 2}.0, ${FIELD.d / 2}.0), 0.0)), 1.0));      // (behind the last yards the hill's own grass begins, so the town has no ruled edge)
       alb = mix(alb, laid * (0.85 + 0.3 * fine), max(town * (1.0 - 0.9 * far1), street * step(1.0, h))); paved = 0.8 * max(town * 0.7, street);
       townSun = plan.r; townOpen = plan.g; townLamp = plan.a * (1.0 - smoothstep(4.0, 9.0, metre) * 0.4);
 `;

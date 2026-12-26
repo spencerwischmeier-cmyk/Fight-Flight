@@ -32,18 +32,23 @@ export function townShapes(B, t) {
       return topCol ? T.face([[a, y1, m], [b, y1, m], [b, y1, n], [a, y1, n]], topCol, 0, [[0, 0], [sx, 0], [sx, sz], [0, sz]], c, topW) : T;
     },
     // walls and a ridged roof over a rectangle, middle (0, 0) of the frame. Ridge along x, or along z with `gable`. `windows` is the kind of the long walls, `ends` of the gables
-    hall({ w, d, eaves, rise, wall, kind = 0, roof = 0, tone = SLATE, seed = 0.5, gable = false, windows = 2, ends = 3, front = 0, over = 0.28, verge = 0.12, x = 0, z = 0, low = -3 }) {
+    hall({ w, d, eaves, rise, wall, kind = 0, roof = 0, tone = SLATE, seed = 0.5, gable = false, windows = 2, ends = 3, front = 0, over = 0.28, verge = 0.12, x = 0, z = 0, low = -3, hip = false, shut = 0 }) {
       const W = gable ? d : w, D = gable ? w : d, P = gable ? (a, y, b) => [x + b, y, z + a] : (a, y, b) => [x + a, y, z + b], c = L => Math.round(L * 10) + 1000 * Math.round(eaves * 10), S = Math.hypot(D / 2 + over, rise * (1 + over / (D / 2))), k = rise / (D / 2);
       T.solid(x, eaves / 2, z);
       for (const s of [-1, 1]) {
         const at = s < 0;                                  // (the side to the street)
         T.face([P(-W / 2, low, s * D / 2), P(W / 2, low, s * D / 2), P(W / 2, eaves, s * D / 2), P(-W / 2, eaves, s * D / 2)], wall, kind + (at && !gable ? front : 0), [[0, low], [W, low], [W, eaves], [0, eaves]], c(W), windows + seed);
-        const e = gable && at ? windows : ends;
+        const e = gable && at ? windows : ends; if (shut & (at ? 1 : 2)) continue;      // (shut: a neighbour's house stands against this end)
         T.face([P(s * W / 2, low, -D / 2), P(s * W / 2, low, D / 2), P(s * W / 2, eaves, D / 2), P(s * W / 2, eaves, -D / 2)], wall, kind + (gable && at ? front : 0), [[0, low], [D, low], [D, eaves], [0, eaves]], c(D), e + seed);
+        if (hip) continue;
         T.face([P(s * W / 2, eaves, -D / 2), P(s * W / 2, eaves, D / 2), P(s * W / 2, eaves + rise, 0)], wall, kind, [[0, eaves], [D, eaves], [D / 2, eaves + rise]], c(D) + 30000, 3 + seed);
       }
       T.solid(x, 0, z);
-      for (const s of [-1, 1]) T.face([P(-W / 2 - verge, eaves - over * k, s * (D / 2 + over)), P(W / 2 + verge, eaves - over * k, s * (D / 2 + over)), P(W / 2 + verge, eaves + rise, 0), P(-W / 2 - verge, eaves + rise, 0)], tone, 0, [[0, S], [W + 2 * verge, S], [W + 2 * verge, 0], [0, 0]], roof, 4 + seed);
+      const E = W / 2 + (hip ? over : verge), R = hip ? Math.max(0.2, W / 2 - D * 0.46) : E, y0 = eaves - over * k;      // (half the length of the eaves, and of the ridge)
+      for (const s of [-1, 1]) {
+        T.face([P(-E, y0, s * (D / 2 + over)), P(E, y0, s * (D / 2 + over)), P(R, eaves + rise, 0), P(-R, eaves + rise, 0)], tone, 0, [[0, S], [2 * E, S], [E + R, 0], [E - R, 0]], roof, 4 + seed);
+        if (hip) T.face([P(s * E, y0, -D / 2 - over), P(s * E, y0, D / 2 + over), P(s * R, eaves + rise, 0)], tone, 0, [[0, S], [D + 2 * over, S], [D / 2 + over, 0]], roof, 4 + seed);
+      }
       return T;
     },
     // something round, shaded round: twelve corners, twenty faces, pushed about so that no two are alike
@@ -63,12 +68,12 @@ const BALL = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 
 export function oneHouse(T, h, far) {
   const { w, d, eaves, seed, tone, roof, gable } = h, D = gable ? w : d, rise = D / 2 * h.pitch, front = 20 + (h.shop ? 10 : 0);
   T.at(h.u, h.v, h.g, h.c, h.s);
-  T.hall({ w, d, eaves, rise, wall: h.wall, kind: h.kind, roof, tone, seed, gable, front, verge: h.alone ? 0.2 : 0.05 });
+  T.hall({ w, d, eaves, rise, wall: h.wall, kind: h.kind, roof, tone, seed, gable, front, verge: h.alone ? 0.2 : 0.05, hip: h.hip, shut: far ? 0 : h.shut });
   if (far) return;
   const top = eaves + rise, brick = h.kind === 1 ? h.wall : seed < 0.5 ? [0.30, 0.15, 0.10] : clampAdd(h.wall, 0.8);
   for (let k = 0; k < h.chimneys; k++) {
-    const s = (k ^ (seed > 0.5 ? 1 : 0)) ? 1 : -1, x = gable ? 0 : s * (w / 2 - 0.5), z = gable ? s * (d / 2 - 0.5) : 0, y1 = top + 0.75 + 0.5 * ((seed * 7) % 1), a = gable ? 1.15 : 0.62, b = gable ? 0.62 : 1.15;
-    T.box(x, z, top - 1.1, y1, a, b, brick, 12 + seed, h.kind === 1 ? 1 : 2); T.box(x, z, y1, y1 + 0.34, a * 0.34 + 0.05, b * 0.72, POT, 1, 0, DARK);
+    const s = (k ^ (seed > 0.5 ? 1 : 0)) || h.shut ? 1 : -1, x = gable ? 0 : s * (h.hip ? Math.max(0.2, w / 2 - D * 0.46) : w / 2 - 0.5), z = gable ? s * (d / 2 - 0.5) : 0, y1 = top + 0.75 + 0.5 * ((seed * 7) % 1), a = gable ? 1.15 : 0.62, b = gable ? 0.62 : 1.15;
+    T.box(x, z, top - 1.1, y1, a, b, brick, 12 + seed, h.kind === 1 ? 1 : 2); T.box(x, z, y1, y1 + 0.34, a * 0.34 + 0.05, b * 0.72, POT, 1, 0, null);
   }
   if (!gable) for (let k = 0; k < h.dormers; k++) {
     const x = h.dormers === 1 ? (seed - 0.5) * w * 0.4 : (k - (h.dormers - 1) / 2) * w / h.dormers, H = 1.3, p = h.pitch, zf = -d / 2 + 0.35, y0 = eaves + 0.35 * p, yE = Math.min(y0 + H, top - 0.75), yR = Math.min(yE + 0.55, top - 0.1), zE = (yE - eaves) / p - d / 2, zR = (yR - eaves) / p - d / 2, q = 0.78;
@@ -84,9 +89,30 @@ export function oneHouse(T, h, far) {
     T.solid(x, -5, z0 - 2).face([[a - 0.1, y1, z0], [b + 0.1, y1, z0], [b + 0.1, wh - 0.06, z1 + 0.2], [a - 0.1, wh - 0.06, z1 + 0.2]], seed < 0.3 ? [0.25, 0.27, 0.27] : tone, 0, [[0, 0], [ww, 0], [ww, wd], [0, wd]], seed < 0.3 ? 3 : roof, 4 + seed);
   }
 }
+// ---- what is larger than a house (town-plan.js, `large`)
+function bigOne(T, q, far) {
+  const { w, d, seed } = q, SAND = [0.46, 0.38, 0.27], LIME = [0.64, 0.62, 0.57], BRICK = [0.30, 0.135, 0.09], put = o => T.hall({ seed, ...o });
+  T.at(q.u, q.v, q.g, q.c, q.s);
+  if (q.what === 'hall') {                                 // the town hall: two tall floors of sandstone, a hipped roof, a small lantern with a clock
+    put({ w, d, eaves: 10.2, rise: 4.2, wall: SAND, kind: 1, tone: SLATE, windows: 2, ends: 2, front: 20, hip: true, over: 0.5 }).box(0, 0, 12.6, 16.6, 2.6, 2.6, LIME, 1, 0, null);
+    for (const z of [-1.7, 1.7]) T.solid(0, 14, 0).face([[-1.7, 16.5, z], [1.7, 16.5, z], [0, 19.6, 0]], [0.16, 0.30, 0.25], 0, [[0, 2], [2, 2], [1, 0]], 3, 4.6).face([[z, 16.5, -1.7], [z, 16.5, 1.7], [0, 19.6, 0]], [0.16, 0.30, 0.25], 0, [[0, 2], [2, 2], [1, 0]], 3, 4.6);
+    if (!far) T.solid(0, 15, 0).face([[-0.9, 14.1, -1.33], [0.9, 14.1, -1.33], [0.9, 15.9, -1.33], [-0.9, 15.9, -1.33]], [0.05, 0.05, 0.055], 0, [[-1, -1], [1, -1], [1, 1], [-1, 1]], 5, 14.5);
+  } else if (q.what === 'school') {                        // the school: a long brick house of two floors, a gable at each end, the low hall behind
+    put({ w: w - 16, d: d - 2, eaves: 7.4, rise: 3.8, wall: BRICK, kind: 2, tone: SLATE, shut: 3, seed: 0.42, front: 20 });
+    for (const e of [-1, 1]) put({ w: 9, d: d + 2, eaves: 7.8, rise: 4.6, wall: BRICK, kind: 2, tone: SLATE, seed: 0.45 + 0.04 * e, gable: true, windows: 2, ends: 2, x: e * (w / 2 - 4.5) });
+    put({ w: 16, d: 8, eaves: 4.6, rise: 0.9, wall: LIME, tone: [0.27, 0.28, 0.28], roof: 3, windows: 13, ends: 3, x: -6, z: d / 2 + 3 });
+  } else if (q.what === 'flats') {                         // four floors of flats, forty years old: a flat roof with its parapet, the lift's hut on it
+    T.solid(0, 6, 0); const e = 11.6, W = [0.55, 0.53, 0.48].map(x => x * (0.86 + 0.3 * seed)), c = L => Math.round(L * 10) + 1000 * 116;
+    for (const s of [-1, 1]) T.face([[-w / 2, -3, s * d / 2], [w / 2, -3, s * d / 2], [w / 2, e + 0.8, s * d / 2], [-w / 2, e + 0.8, s * d / 2]], W, s < 0 ? 20 : 0, [[0, -3], [w, -3], [w, e + 0.8], [0, e + 0.8]], c(w), 2 + seed).face([[s * w / 2, -3, -d / 2], [s * w / 2, -3, d / 2], [s * w / 2, e + 0.8, d / 2], [s * w / 2, e + 0.8, -d / 2]], clampAdd(W, 0.92), 0, [[0, -3], [d, -3], [d, e + 0.8], [0, e + 0.8]], c(d), 3 + seed);
+    T.solid(0, 0, 0).face([[-w / 2, e + 0.4, -d / 2], [w / 2, e + 0.4, -d / 2], [w / 2, e + 0.4, d / 2], [-w / 2, e + 0.4, d / 2]], [0.17, 0.165, 0.155], 0, [[0, 0], [w, 0], [w, d], [0, d]], 0, 12 + seed).box(w * (seed - 0.5) * 0.4, 1, e, e + 2.9, 4.2, 3.6, clampAdd(W, 0.8), 1);
+    if (!far) for (const x of [-w / 4, w / 4]) for (let k = 1; k < 4; k++) T.box(x, -d / 2 - 0.7, k * 2.9 - 0.1, k * 2.9 + 0.95, 5.2, 1.4, clampAdd(W, k % 2 ? 0.72 : 0.80), 1);      // (balconies)
+  } else if (q.what === 'works') {                         // a joinery: three saw teeth of tin, brick to the shoulder
+    for (let k = 0; k < 3; k++) put({ w: w / 3 - 0.1, d, eaves: 5.2, rise: 2.6, wall: k === 1 ? clampAdd(BRICK, 0.85) : BRICK, kind: 2, tone: k === 2 ? [0.25, 0.12, 0.08] : [0.27, 0.28, 0.28], roof: 3, seed: seed * 0.9 + 0.02 * k, gable: true, windows: 13, ends: 3, x: (k - 1) * w / 3 });
+  } else put({ w, d, eaves: 5.6, rise: 6.4, wall: [0.29, 0.275, 0.25], kind: 1, tone: SLATE, gable: true, windows: 3, ends: 13 }).box(0, -d / 2 + 0.8, 11.0, 14.6, 1.3, 1.3, [0.29, 0.275, 0.25], 12.3, 1);      // the chapel up the hill, a bell in its gable
+}
 // a wall between two places, following the ground
 function yardWall(T, q, ground) {
-  const [u0, v0] = q.a, [u1, v1] = q.b, L = Math.hypot(u1 - u0, v1 - v0), g0 = ground(u0, v0), g1 = ground(u1, v1), c = (u1 - u0) / L, s = (v1 - v0) / L, k = q.kind === 3 ? 0.04 : 0.17, col = q.kind === 1 ? [0.27, 0.255, 0.23] : q.kind === 0 ? [0.56, 0.55, 0.51] : TIMBER, w = (q.kind === 3 ? 9 : 12) + q.seed;
+  const [u0, v0] = q.a, [u1, v1] = q.b, L = Math.hypot(u1 - u0, v1 - v0), g0 = ground(u0, v0), g1 = ground(u1, v1), c = (u1 - u0) / L, s = (v1 - v0) / L, k = q.kind === 3 ? 0.04 : q.kind === 4 ? 0.42 : 0.17, col = q.kind === 4 ? [0.040 + 0.03 * q.seed, 0.062, 0.022] : q.kind === 1 ? [0.27, 0.255, 0.23] : q.kind === 0 ? [0.56, 0.55, 0.51] : TIMBER, w = (q.kind === 3 ? 9 : 12) + q.seed;
   T.at((u0 + u1) / 2, (v0 + v1) / 2, 0, c, s).solid(0, (g0 + g1) / 2, 0);
   for (const e of [-k, k]) T.face([[-L / 2, g0 - 0.6, e], [L / 2, g1 - 0.6, e], [L / 2, g1 + q.h, e], [-L / 2, g0 + q.h, e]], col, 0, [[0, -0.6], [L, -0.6], [L, q.h], [0, q.h]], q.kind, w);
   T.solid(0, -9, 0).face([[-L / 2, g0 + q.h, -k], [L / 2, g1 + q.h, -k], [L / 2, g1 + q.h, k], [-L / 2, g0 + q.h, k]], clampAdd(col, 1.1), 0, [[0, 0], [L, 0], [L, 0.3], [0, 0.3]], q.kind, w);
@@ -276,20 +302,21 @@ export function townJobs(B, T, t, ground, quay, far = false) {
   const jobs = [], f = frameOf(t), y = t.height + 0.4, wet = (u, v) => ground(u, v) <= 0;
   jobs.push(() => { quay(B, t, far); T.pad(); }, () => { waterfront(T, t, y, far); }, () => stacks(T, t, y, far));
   if (!far) jobs.push(() => clutter(T, t, y));
-  for (let k = 0; k < 400; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) oneHouse(T, h, far); });
+  for (let k = 0; k < t.plan.houses.length; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) if (!far || h.far !== 0) oneHouse(T, far && h.far ? { ...h, ...h.far } : h, far); });
+  jobs.push(() => { for (const q of t.plan.big) bigOne(T, q, far); });
   jobs.push(() => church(T, t.plan, ground(t.plan.church.u, t.plan.church.v), far));
   jobs.push(() => { t.moored ??= moored(t, wet); if (far) t.moored.forEach((q, k) => boatThere(T, q, k, true)); });
   if (far) jobs.push(() => { for (const q of t.plan.trees) if (q[2] > 4.6) tree(T, q, ground(q[0], q[1])); });
   if (!far) {
     for (let k = 0; k < 80; k += 10) jobs.push(() => t.moored.slice(k, k + 10).forEach((q, i) => boatThere(T, q, k + i, false)));
-    for (let k = 0; k < 600; k += 90) jobs.push(() => { for (const q of t.plan.walls.slice(k, k + 90)) yardWall(T, q, ground); });
-    for (let k = 0; k < 200; k += 40) jobs.push(() => { for (const q of t.plan.cars.slice(k, k + 40)) car(T, q, ground(q.u, q.v) + 0.03); });
+    for (let k = 0; k < t.plan.walls.length; k += 90) jobs.push(() => { for (const q of t.plan.walls.slice(k, k + 90)) yardWall(T, q, ground); });
+    for (let k = 0; k < t.plan.cars.length; k += 40) jobs.push(() => { for (const q of t.plan.cars.slice(k, k + 40)) car(T, q, ground(q.u, q.v) + 0.03); });
     jobs.push(() => { for (const q of t.plan.sheds) T.at(q.u, q.v, ground(q.u, q.v), q.c, q.s).box(0, 0, -0.5, q.h, q.w, q.d, clampAdd(TIMBER, 0.7 + q.seed), 9 + q.seed, 0, null).solid(0, -9, 0).face([[-q.w / 2 - 0.1, q.h + 0.4, -q.d / 2 - 0.1], [q.w / 2 + 0.1, q.h + 0.4, -q.d / 2 - 0.1], [q.w / 2 + 0.1, q.h - 0.02, q.d / 2 + 0.1], [-q.w / 2 - 0.1, q.h - 0.02, q.d / 2 + 0.1]], q.tone, 0, [[0, 0], [q.w, 0], [q.w, q.d], [0, q.d]], 3, 4 + q.seed); });
     jobs.push(() => { const rnd = random(t.seed * 53); for (const q of t.plan.lines) {      // washing: sheets, shirts, a towel, on a line between two posts
       const [u0, v0] = q.a, [u1, v1] = q.b, L = Math.hypot(u1 - u0, v1 - v0), g = ground((u0 + u1) / 2, (v0 + v1) / 2); T.at((u0 + u1) / 2, (v0 + v1) / 2, g, (u1 - u0) / L, (v1 - v0) / L);
       for (let x = -L / 2 + 0.4; x < L / 2 - 0.6;) { const w = rnd() < 0.3 ? 1.5 : 0.4 + rnd() * 0.4, h = w > 1 ? 1.2 : 0.6 + rnd() * 0.4, lean = 0.10 + 0.3 * rnd(), c = rnd() < 0.55 ? [0.66, 0.66, 0.65] : [[0.06, 0.12, 0.28], [0.36, 0.06, 0.06], [0.40, 0.34, 0.10], [0.10, 0.10, 0.11], [0.36, 0.42, 0.48]][Math.floor(rnd() * 5)]; if (x + w < L / 2) T.solid(x, 1, -5).face([[x, 1.85, 0], [x + w, 1.85, 0], [x + w, 1.85 - h, lean], [x, 1.85 - h, lean]], c, 0, [[0, 0], [w, 0], [w, h], [0, h]], 0, 11.5); x += w + 0.12 + rnd() * 0.3; } } });
-    for (let k = 0; k < 280; k += 40) jobs.push(() => { for (const q of t.plan.trees.slice(k, k + 40)) tree(T, q, ground(q[0], q[1])); });
-    jobs.push(() => { for (const [u, v, h] of lampsAt(t)) T.at(u, v, Math.max(ground(u, v), v < 22 ? y : 3)).box(0, 0, -0.4, h, 0.13, 0.13, STEEL, 1, 0, null).box(0, 0.3, h, h + 0.14, 0.24, 0.8, STEEL, 1); });
+    for (let k = 0; k < t.plan.trees.length; k += 70) jobs.push(() => { for (const q of t.plan.trees.slice(k, k + 70)) tree(T, q, ground(q[0], q[1])); });
+    jobs.push(() => { for (const [u, v, h] of lampsAt(t)) T.at(u, v, Math.max(ground(u, v), v < 22 ? y : 3)).box(0, 0, -0.4, h, 0.13, 0.13, STEEL, 1, 0, null).solid(0, 0, 0).face([[-0.14, h, -0.1], [0.14, h, -0.1], [0.14, h + 0.1, 0.8], [-0.14, h + 0.1, 0.8]], STEEL, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 1); });
   }
   jobs.push(() => {                                         // the hamlet, and its jetty with the boats
     for (const h of t.plan.hamlet) { oneHouse(T, h, false); T.at(h.u, h.v, h.g, h.c, h.s); shadowOf(T, h, h.w, h.d, h.eaves + h.d / 4 * h.pitch, ground); }
@@ -322,6 +349,7 @@ export function townJobs(B, T, t, ground, quay, far = false) {
 export function townCasts(t) {
   const out = [], P = t.plan;
   for (const h of P.houses) { const D = h.gable ? h.w : h.d, r = D / 2 * h.pitch; out.push([h.u, h.v, h.w / 2, h.d / 2, h.eaves + r * 0.25, 0, h.c, h.s], h.gable ? [h.u, h.v, h.w / 5, h.d / 2, h.eaves + r * 0.85, 0, h.c, h.s] : [h.u, h.v, h.w / 2, h.d / 5, h.eaves + r * 0.85, 0, h.c, h.s]); }
+  for (const q of P.big) out.push([q.u, q.v, q.w / 2, q.d / 2, { hall: 12, school: 9.5, flats: 12.4, works: 6.6, chapel: 9 }[q.what], 0, q.c, q.s]);
   for (const [u, v, a, b, h] of [...(t.front ?? []), ...(t.boxes ?? [])]) out.push([u, v, a, b, h, 0, 1, 0]);
   for (const [u, v, tall, seed] of P.trees) { const r = tall * (0.36 + 0.14 * seed) * 0.8; out.push([u, v, r, r, tall * 0.9, tall * 0.25, 0.8, 0.6]); }
   for (const q of P.walls) { const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]); out.push([(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, L / 2, 0.35, q.h, 0, (q.b[0] - q.a[0]) / L, (q.b[1] - q.a[1]) / L, 1]); }
