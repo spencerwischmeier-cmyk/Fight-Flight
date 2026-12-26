@@ -35,13 +35,18 @@ for (const [i, v] of views.entries()) {
   if (sky !== want) { sky = want; game.scenery.sky = sky; if (params[sky]) atmo.use(sky, params[sky]); else atmo.update(); jet.skyChanged(undefined, sky); }
   game.scenery.wet = v.wet ?? 0; atmo.sunIrradiance(3, sun);
   if (jet.airframe !== id) { jet.setAirframe(id); } if (jet.job) { const { runSteps } = await import('../src/jet.js'); let g = 0; while (jet.job && g++ < 1) { jet.job = null; } }
+  { // (the opening in the skin is cut by its paint, and there is no paint here: the triangles over it are left out instead)
+    const E = jet.eye, W = jet.model.paint?.well, inside = Array.isArray(W) && W.length > 2 ? (x, z) => { let on = false; for (let a = 0, b = W.length - 1; a < W.length; b = a++) if ((W[a][1] > z) !== (W[b][1] > z) && x < (W[b][0] - W[a][0]) * (z - W[a][1]) / (W[b][1] - W[a][1]) + W[a][0]) on = !on; return on; } : (x, z) => z - E.z > -0.85 && z - E.z < 0.73 && Math.abs(x) < 0.42;
+    jet.body.group.traverse(m => { const g = m.geometry; if (!m.isMesh || m.material !== jet.mats.skin || g.userData.cut) return; const P = g.attributes.position, I = g.index ? Array.from(g.index.array) : Array.from({ length: P.count }, (_, i) => i), out = [];
+      for (let i = 0; i < I.length; i += 3) { const x = (P.getX(I[i]) + P.getX(I[i + 1]) + P.getX(I[i + 2])) / 3, y = (P.getY(I[i]) + P.getY(I[i + 1]) + P.getY(I[i + 2])) / 3, z = (P.getZ(I[i]) + P.getZ(I[i + 1]) + P.getZ(I[i + 2])) / 3; if (!(y > E.y - 0.95 && inside(x, z))) out.push(I[i], I[i + 1], I[i + 2]); }
+      g.setIndex(out); g.userData.cut = true; }); }
   flight.heading = (v.heading ?? 0) * D; flight.pitch = (v.climb ?? 2) * D; flight.bank = (v.bank ?? 0) * D; flight.speed = v.speed ?? 230; flight.pos.set(0, v.height ?? 2600, 0); flight.stickX = v.stickX ?? 0; flight.stickY = v.stickY ?? 0;
   const q = flight.quat.setFromEuler(new THREE.Euler(flight.pitch, -flight.heading, -flight.bank, 'YXZ')); jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
   jet.cockpit.fit(id, jet.eye); jet.cockpit.fresh = true;
   const foe = (x, z) => ({ alive: true, pos: new THREE.Vector3(x, 2600, z) }), foes = [foe(1800, -3600), foe(-2500, -5200), foe(900, 2800)];
   for (const s of jet.cockpit.screens) s.g.clearRect?.();
   jet.cockpit.update(flight, { enemies: foes, target: foes[0], missiles: [], friends: [], player: { ammo: 6, flares: 12, damage: v.damage ?? 0 }, now: 0, special: { left: 4 } });
-  cam.fov = v.fov ?? 52; cam.updateProjectionMatrix(); const e = jet.eye.clone(); if (v.eye) e.add(new THREE.Vector3(...v.eye)); cam.position.copy(e.applyQuaternion(q).add(flight.pos)); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((v.pitch ?? 0) * D, -(v.yaw ?? 0) * D, 0, 'YXZ'))); cam.updateMatrixWorld(true);
+  cam.fov = v.fov ?? 58; cam.updateProjectionMatrix(); const e = jet.eye.clone(); if (v.eye) e.add(new THREE.Vector3(...v.eye)); cam.position.copy(e.applyQuaternion(q).add(flight.pos)); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((v.pitch ?? -5) * D, -(v.yaw ?? 0) * D, 0, 'YXZ'))); cam.updateMatrixWorld(true);
   ball.position.copy(cam.position); ball.material.uniforms.uSkyLut.value = atmo.texture; ball.material.uniforms.uSunAz.value = atmo.sunAz; ball.material.uniforms.uE.value.fromArray(sun); world.shared.uCamPos.value.copy(cam.position);
   jet.time = v.t ?? 20; jet.shared.uVeilOn.value = 0; jet.cockpit.look.uProbe = jet.shared.uProbe; jet.shared.uProbe.value = plain;
   renderer.setRenderTarget(hdr); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, true);

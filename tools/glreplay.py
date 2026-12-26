@@ -52,8 +52,10 @@ def play(folder):
         return np.ascontiguousarray(m)
     ptr = lambda m: None if m is None else m.ctypes.data_as(C.c_void_p)
     G.glPixelStorei(0x0CF5, 1)
+    import time; spent = {}; timing = os.environ.get('TIMES')
     for op in ops:
         k, a = op[0], op[1:]
+        if timing and k.startswith('draw') and k != 'drawBuffers': G.glFinish(); t0 = time.time()
         if k == 'save':
             n, w, h = a; buf = np.zeros((h, w, 4), np.float32); G.glPixelStorei(0x0D05, 1); G.glReadPixels(0, 0, w, h, 0x1908, 0x1406, ptr(buf)); buf.astype(np.float16).tofile(f'{n}.hdr'); json.dump({'w': w, 'h': h}, open(f'{n}.json', 'w')); continue
         if k == 'program': real[a[0]] = program(a[1], a[2], a[3]); continue
@@ -97,6 +99,8 @@ def play(folder):
             f = getattr(G, 'gl' + k[0].upper() + k[1:], None)
             if f is None or any(isinstance(x, (dict, list, str)) for x in a): sys.stderr.write(f'left out: {k} {str(a)[:80]}\n'); continue
             f(*[int(x) for x in a])
+        if timing and k.startswith('draw') and k != 'drawBuffers': G.glFinish(); spent[prog] = spent.get(prog, 0) + time.time() - t0
         e = G.glGetError()
         if e and fail < 12: fail += 1; sys.stderr.write(f'GL error {e:#x} after {k} {str(a)[:140]} {why(prog) if k.startswith("draw") and fail < 3 else ""}\n')
+    if timing: names = {real[o[1]]: (__import__('re').findall(r'SHADER_NAME (\S*)', o[3]) + ['?'])[0] for o in ops if o[0] == 'program'}; print(sorted(((round(t, 2), names.get(p, p)) for p, t in spent.items()), reverse=True)[:12])
 (reflect if sys.argv[1] == 'reflect' else play)(sys.argv[2])

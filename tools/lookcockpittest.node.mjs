@@ -13,7 +13,7 @@ const near = (a, b) => Math.abs(a - b) < 1e-5;
 const U = seatLook(null);
 const compile = (m, lib) => { const sh = { uniforms: {}, vertexShader: THREE.ShaderLib[lib].vertexShader, fragmentShader: THREE.ShaderLib[lib].fragmentShader }; m.onBeforeCompile(sh); return sh; };
 { const sh = compile(seatSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), U), 'standard');
-  for (const [what, word, where] of [['place', 'vSeatAt = position', 'vertexShader'], ['colour', 'sCloth', 'fragmentShader'], ['roughness', '0.97, sCloth', 'fragmentShader'], ['metal', '0.7, sBare', 'fragmentShader'], ['grain in the normal', 'sFine.rgb - 0.5', 'fragmentShader'], ['screens\' light', 'near * uGlowing', 'fragmentShader']]) check('a lit surface gets its ' + what, sh[where].includes(word));
+  for (const [what, word, where] of [['place', 'vSeatAt = position', 'vertexShader'], ['colour', 'sCloth', 'fragmentShader'], ['what it is made of', 'vSeatK = vec3(uv, kind)', 'vertexShader'], ['lamps after dark', 'totalEmissiveRadiance += vColor', 'fragmentShader'], ['the pilot in the sun\'s way', 'directLight.color *= sClear', 'fragmentShader'], ['roughness', '0.97, sSoft', 'fragmentShader'], ['metal', '0.7, max(sBare', 'fragmentShader'], ['grain in the normal', 'sFine.rgb - 0.5', 'fragmentShader'], ['screens\' light', 'near * uGlowing', 'fragmentShader']]) check('a lit surface gets its ' + what, sh[where].includes(word));
   check('...and every number it reads', ['uGrain', 'uSunSeat', 'uBox', 'uPanelZ', 'uGlowing', 'uSeatEye', 'uDaySeat'].every(k => sh.uniforms[k] === U[k])); }
 for (const dome of [false, true]) {
   const m = behindGlass(new THREE.MeshBasicMaterial({ map: new THREE.Texture() }), U, dome), sh = compile(m, 'basic');
