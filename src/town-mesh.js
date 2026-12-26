@@ -27,10 +27,10 @@ export class TownMesh {
   }
   _mesh(far) {
     const t = this.t, b = builder(), T = townShapes(b, t), jobs = townJobs(b, T, t, t.ground, buildQuay, far), g = new THREE.BufferGeometry(), n = () => b.pos.length / 3; let nor;
-    jobs.push(() => { T.pad(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); nor = new Int8Array(n() * 4); for (let i = 0; i < n(); i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); },
-      () => { g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4)); g.setAttribute('aHouse', new THREE.BufferAttribute(new Float32Array(T.own), 4)); },
+    const floats = (k, list, size) => () => { g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(list), size)); list.length = 0; };
+    jobs.push(() => T.pad(), () => { nor = new Int8Array(n() * 4); for (let i = 0; i < n(); i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n() * 2), 2, true)); b.nor.length = 0; },
+      () => { g.setIndex(new THREE.BufferAttribute(n() > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); b.idx.length = 0; }, floats('aTint', b.tint, 4), floats('aHouse', T.own, 4), floats('position', b.pos, 3),
       () => {
-        g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n() * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n() > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
         const m = t.meshes[far ? 1 : 0]; m.geometry.dispose(); m.geometry = g; if (!far) this.nearReady = true; this.shade(m);
       });
     this.tasks.unshift(...jobs);
@@ -40,7 +40,7 @@ export class TownMesh {
     if (!this.ready) return;
     const f = frameOf(this.t), d = this.sun(), flat = Math.hypot(d.x, d.z) || 1, at = { u: (d.x * f.ax + d.z * f.az) / flat, v: (d.z * f.ax - d.x * f.az) / flat, tan: d.y / flat };
     if (this.was && Math.abs(this.was.u - at.u) + Math.abs(this.was.v - at.v) + Math.abs(this.was.tan - at.tan) < 0.012 || this.was && this.was.tan < 0.06 && at.tan < 0.06) return;
-    this.was = at; const next = this.map.slice(); this.dark = shadowJobs(next, this.casts ??= townCasts(this.t), at); this.dark.push(() => { this.map.set(next); this.tex.needsUpdate = true; });
+    this.was = at; const next = this.next ??= new Uint8Array(this.map.length); next.set(this.map); this.dark = shadowJobs(next, this.casts ??= townCasts(this.t), at); this.dark.push(() => { this.map.set(next); this.tex.needsUpdate = true; });
   }
   step() { const f = this.tasks.length ? this.tasks.shift() : this.dark.shift(); f?.(); return !!f; }
   // `d` metres off, `seen` in the picture; most: thousandths of a second for what is still to be made

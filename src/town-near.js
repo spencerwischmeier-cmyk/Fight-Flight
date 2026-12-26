@@ -231,7 +231,6 @@ function boatThere(T, q, k, far) {
 // ---- everything, as a list of pieces of work. `quay` (town.js) builds the piers, cranes and tanks with the plain builder
 export function townJobs(B, T, t, ground, quay, far = false) {
   const jobs = [], y = t.height + 0.4, wet = (u, v) => ground(u, v) <= 0;
-  const inLots = (list, n, f) => jobs.push(() => { const l = list(); for (let k = 0; k < l.length; k += n) jobs.splice(jobs.at, 0, () => { for (let i = k; i < Math.min(k + n, l.length); i++) f(l[i], i); }); });
   jobs.push(() => { quay(B, t, far); T.pad(); }, () => { waterfront(T, t, y, far); }, () => stacks(T, t, y, far));
   if (!far) jobs.push(() => clutter(T, t, y));
   for (let k = 0; k < 400; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) oneHouse(T, h, far); });
