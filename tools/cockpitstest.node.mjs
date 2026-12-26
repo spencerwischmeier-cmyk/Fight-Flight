@@ -153,7 +153,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   console.log(`${a.id.padEnd(5)} ${String(P.count / 3).padStart(5)} triangles ${ms.toFixed(0).padStart(4)} ms  screens: ${names.join(' ') || 'none'}  dials: ${dials.map(d => d.kind).join(' ') || 'none'}  glass: ${s.glass ? 'yes' : 'none'}  in the window: ${inWindow}`);
 }
 if (!only.length) {
-  check('only the Pennant (cj3) has no head-up glass: the sound tells the early jet by it', glassless.join() === 'cj3', glassless.join());
+  check('only the early jets (cj3, nf12) have no head-up glass: the sound tells them by it', glassless.every(id => id === 'cj3' || id === 'nf12'), glassless.join());
   const vals = [...signs.values()];
   check('no two cockpits are alike', new Set(vals).size === vals.length, vals.join('  '));
   { const f = cockpitFor('fs17').screens, r = f.radar, at = f.attitude, st = f.status; check('fs17: its three areas make one wide screen, edge to edge', Math.abs(r[1][0] - at[0][0]) < 1e-6 && Math.abs(at[1][0] - st[0][0]) < 1e-6 && r[0][1] === at[0][1] && at[2][1] === st[2][1]); }
