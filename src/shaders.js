@@ -562,7 +562,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // the clouds are mirrored too: the same picture of them that hangs in the sky, looked up where the mirrored ray leaves the view (nothing
   // where it leaves past the edge; and not where the water is no mirror, close under the eye)
   float ahead = dot(R, uCamFwd);
-  if (Fs > 0.07 && ahead > 0.1) {
+  if (Fs > 0.07 && ahead > 0.1 && g < 1.0) {      // (under a storm all of it is one grey)
     float own = dice(c0 + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
     vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.6 * own, 0.35 * fract(own * 37.0) - 0.17), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
     float edge = rim.x * rim.y * min(6.0 * Fs - 0.4, 0.55);
