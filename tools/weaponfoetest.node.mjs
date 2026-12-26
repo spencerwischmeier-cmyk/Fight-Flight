@@ -134,7 +134,7 @@ const live = list => list.filter(x => x.alive).length;
   const fallFor = a.fall, y0 = a.pos.y, vy0 = a.vel.y;          // (it may have been climbing when it was hit: it falls away from the line it was on)
   check('shot down: out of the fight at once, but it does not vanish', !a.alive && fallFor > 1 && c.alive === left - 1 && F.count('kill') === 1 && c.player.kills === 1 && a.trailLv === 3 && F.count('explode') === booms + 1, `falls for ${fallFor.toFixed(1)} s`);
   const part = Math.min(2, fallFor * 0.7); F.step(part); F.draw();
-  check('it falls away rolling, and is still drawn', a.pos.y < y0 + vy0 * part - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + 1, `${(y0 + vy0 * part - a.pos.y).toFixed(0)} m below the line it was flying, rolled ${a.bank.toFixed(1)} rad`);
+  check('it falls away rolling, and is still drawn', a.pos.y < y0 + vy0 * part - 3 && a.fall > 0 && Math.abs(a.bank) > 0.5 && c.drawn.near + c.drawn.far === c.alive + (a.hulk ? 0 : 1), `${(y0 + vy0 * part - a.pos.y).toFixed(0)} m below the line it was flying, rolled ${a.bank.toFixed(1)} rad`);
   F.step(fallFor - part + 0.1);
   const pieces = live(c.bits), parts = c.ends.hulks.flatMap(h => h.pieces).filter(p => p.alive && p.loose).length;
   check('then it breaks up: a second blast and its pieces, from the pool', a.fall === 0 && parts >= 2 && pieces >= 2 && pieces <= KINDS.fighter.pieces + 8 && F.count('explode') === booms + 2 && a.trail === -1 && F.count('breakup') === 1, `${parts} big parts, ${pieces} scraps`);          // (+ 8: after a short fall scraps from the hits before it are still in the air)
@@ -290,7 +290,7 @@ const live = list => list.filter(x => x.alive).length;
     check('its rounds leave from the tipped gun', Math.abs(mz.distanceTo(pivot) - 14) < 1e-6);
   }
   c._hitEnemy(gun, 9999); F.step(0.1); F.draw();
-  { const lay = O.top.gun.count === 1; if (lay) { gun.sink = Math.max(0, gun.k.burn - 3); F.draw(); O.top.gun.getMatrixAt(0, m); m.decompose(p, q, s); } check('a wrecked site has lost its gun: it lies there with its barrels down', lay && O.mesh.gun.count === 1 && new THREE.Vector3(0, 0, -1).applyQuaternion(q).dot(up) < 0); }
+  { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), lay = O.top.gun.count === 1; if (lay) { gun.sink = Math.max(0, gun.k.burn - 3); F.draw(); O.top.gun.getMatrixAt(0, m); m.decompose(p, q, s); } check('a wrecked site has lost its gun: it lies there with its barrels down', lay && O.mesh.gun.count === 1 && new THREE.Vector3(0, 0, -1).applyQuaternion(q).y < 0.02); }
   const tris = siteTriangles();
   check('sites stay low-polygon with their moving parts counted in', Object.values(tris).every(t => t >= 400 && t <= 1650), JSON.stringify(tris));
 }

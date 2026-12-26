@@ -9,7 +9,7 @@ import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh }
 import { hurtShows, burst, scrap, gunStrike, motorLights, corkscrew, rockAhead, rockBurst } from './hits.js';
 import { steelHit, steelRound, groundRound, waterRound, waterColumn, popsOf, cookOff, surfaceFires } from './hits-surface.js';
 import { Chutes, getsOut } from './chutes.js';
-import { Ends } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
+import { Ends, scrapGeometry } from './ends.js';          // how one that is shot down ends, and what that leaves on the sea and the land
 import { Scars } from './scars.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
@@ -316,7 +316,7 @@ export class Combat {
     // (the hangar's check asks that the enemy's paint is never the sheet the player's jet was repainted on. The
     // enemy has no sheet at all now; this stands where the old mesh stood so that check still has its answer.)
     this.enemyMesh = { material: { map: paint.map }, count: 0 };
-    this.shards = new Shards(MAX_BITS, far);
+    this.shards = new Shards(MAX_BITS, far); this.shards.mesh.geometry = scrapGeometry();          // (foes: bent, torn plates, not slabs)
     this.sprites = new Sprites(500, far, world.noise);
     this.ribbons = new Ribbons(30, 96, far, world.noise);
     this.trails = new Ribbons(36, 48, far, world.noise);       // the enemy jets' own: damage smoke, wingtip vapour, the smoke of wrecks and pieces
