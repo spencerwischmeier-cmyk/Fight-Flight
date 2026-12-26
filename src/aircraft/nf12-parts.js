@@ -29,8 +29,9 @@ function sleeve(body, rows, { n = 24, uvUp = F.up, uvDown = F.down } = {}) {
 
 // The radar's nose, a blunt egg turned on its own curve (the body's sections, laid straight from one to the next, end in a
 // point there): `r`, `y1` its radius and middle at the joint, `y0` its middle at the tip. Its rear edge lies under the skin's lap.
+export const BLUNT = 1.3;          // (how the nose rounds off: 1 an egg, 2 a cone; both the radome and the body's own sections go by it)
 export function radome({ z0, z1, r, y0, y1, up = 1.07, down = 1.03 }) {
-  const L = z1 - z0, R = K.GRADE.plain ? 5 : 10, n = K.GRADE.plain ? 10 : 24, wide = q => { const t = 1 - Math.cos(q); return r * Math.pow(Math.sin(q), 1.08) * (1 - 0.09 * (1 - t) * t); }, made = [];
+  const L = z1 - z0, R = K.GRADE.plain ? 5 : 10, n = K.GRADE.plain ? 10 : 24, wide = q => { const t = 1 - Math.cos(q); return r * Math.pow(Math.sin(q), BLUNT) * (1 - 0.09 * (1 - t) * t); }, made = [];
   for (const h of [1, -1]) {
     const grid = [], nor = [], k = h > 0 ? up : down;
     for (let i = 0; i <= R; i++) {
@@ -99,10 +100,10 @@ export function keel({ x, y, rx, ry, z0, z1 }) {
   return K.merge(sleeve(body, at.map(t => [lerp(z0, z1, t)]), { n: K.GRADE.plain ? 5 : 8 }));
 }
 
-// ---- the round plate on the end of the tailplane: a lens of sheet metal, a little longer than high.
-export function endPlate({ x, y, z, sign, far = false, a = 0.42, b = 0.35 }) {
-  const N = far ? 6 : K.GRADE.plain ? 8 : 24, R = far || K.GRADE.plain ? [0.01, 1] : [0.01, 0.55, 0.86, 0.97, 1], uv = (px, py, pz) => F.uvTop(sign * (2.36 + b + (py - y)), pz);      // (it takes its paint from the free sheet outside the tailplane)
-  return K.merge([1, -1].map(q => K.surface(R.map(r => Array.from({ length: N + 1 }, (_, i) => { const t = 2 * Math.PI * i / N, e = 0.03 * Math.sqrt(Math.max(0, 1 - r ** 3)); return [x + q * (e + 0.0015), y + Math.sin(t) * r * b, z + Math.cos(t) * r * a * (1 + 0.1 * Math.cos(t))]; })), uv, [q, 0, 0])));
+// ---- the plate on the end of the tailplane: a lens of sheet metal, a small fin of its own, higher than long and swept back (round 17: a round disc looked like a toy's).
+export function endPlate({ x, y, z, sign, far = false, a = 0.4, b = 0.5, sweep = 0.36 }) {
+  const N = far ? 6 : K.GRADE.plain ? 8 : 24, R = far || K.GRADE.plain ? [0.01, 1] : [0.01, 0.55, 0.86, 0.97, 1], uv = (px, py, pz) => F.uvTop(sign * (2.36 + (b + (py - y)) * 0.7), pz);      // (it takes its paint from the free sheet outside the tailplane)
+  return K.merge([1, -1].map(q => K.surface(R.map(r => Array.from({ length: N + 1 }, (_, i) => { const t = 2 * Math.PI * i / N, e = 0.03 * Math.sqrt(Math.max(0, 1 - r ** 3)); return [x + q * (e + 0.0015), y + Math.sin(t) * r * b, z + Math.cos(t) * r * a * (1 + 0.1 * Math.cos(t)) * (1 - 0.24 * Math.sin(t) * r) + sweep * Math.sin(t) * r * b]; })), uv, [q, 0, 0])));
 }
 
 // ---- one cannon: a small blister on the nose, beaten out of sheet, and the barrel's end standing out of it in a steel sleeve.
@@ -146,13 +147,13 @@ export function greenhouse(hood, hoops, z0, z1) {
   const uv = (x, y, z) => F.uvTop((x < 0 ? -1 : 1) * (1.24 + 0.1 * Math.abs(x)), -3.6 + (z + 3.6) * 0.5);
   const on = (z, a, l) => { const p = hood.point(z, a), n = hood.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1; return { p: [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z], n }; };
   const sheet = grid => { const g = K.surface(grid.map(r => r.map(q => q.p)), uv, [0, 1, 0]), N = g.attributes.normal; grid.flat().forEach(({ n }, i) => N.setXYZ(i, n[0], n[1], n[2])); return g; };
-  if (K.GRADE.plain) hoops = [hoops[0], [-3.015, 0.085, hoops[1][2]], hoops[3]].map(([z, w, l]) => [z, Math.max(w, 0.05), l + 0.008]);      // (thin ones would be thinned to shreds)
+  if (K.GRADE.plain) hoops = [hoops[0], hoops[1], hoops[3]].map(([z, w, l]) => [z, Math.max(w, 0.05), l + 0.008]);      // (thin ones would be thinned to shreds)
   const C = K.GRADE.plain ? 16 : 18, made = hoops.map(([z, half, l]) => sheet([-half, half].map(d => Array.from({ length: C + 1 }, (_, c) => { const a = Math.PI * c / C; return on(z + d, a, l); }))));
   if (K.GRADE.plain) return made;
   // (and over the two struts of the windscreen, from the flat pane's lower corners to the bow)
   const { strut, facing, zF, bowZ } = hood.screen;
-  for (const s of [1, -1]) made.push(sheet([0.05, 0.3, bowZ - zF - 0.07].map(d => [-0.027, 0.027].map(k => { const z = zF + d, x = s * strut(z) + k, n = facing(x, z, Math.abs(x) > strut(z)); return { p: [x + n[0] * 0.024, hood.over(x, z) + n[1] * 0.024, z], n }; }))));
-  for (const deg of [42, 76, 104, 138]) { const a = deg * DEG, R = 10; made.push(sheet(Array.from({ length: R + 1 }, (_, i) => { const z = lerp(z0, z1, i / R), w = 0.017 / Math.max(0.3, hood.at(z).w); return [-1.1, -0.8, 0.8, 1.1].map((k, j) => on(z, a + k * w, j % 3 ? 0.021 : -0.002)); }))); }
+  for (const s of [1, -1]) made.push(sheet([0.05, 0.3, bowZ - zF - 0.07].map(d => [-0.04, 0.04].map(k => { const z = zF + d, x = s * strut(z) + k, n = facing(x, z, Math.abs(x) > strut(z)); return { p: [x + n[0] * 0.024, hood.over(x, z) + n[1] * 0.024, z], n }; }))));
+  for (const deg of [44, 90, 136]) { const a = deg * DEG, R = 10; made.push(sheet(Array.from({ length: R + 1 }, (_, i) => { const z = lerp(z0, z1, i / R), w = 0.036 / Math.max(0.3, hood.at(z).w); return [-1.1, -0.8, 0.8, 1.1].map((k, j) => on(z, a + k * w, j % 3 ? 0.021 : -0.002)); }))); }
   return made;
 }
 // ---- what stands before the second seat: the radar set, and the rubber hood its operator puts their face to.

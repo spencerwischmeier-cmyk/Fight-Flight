@@ -38,7 +38,7 @@ export function petalled(nz, { x, y, start, exit, r0, r1, petals = 14, kind = 'f
       const row = j => { const f = K.lerp(f0, f1, j / rows), pts = []; for (let c = 0; c <= cols; c++) { const u = c / cols, a = mid + (u * 2 - 1) * h, r = (curve(f) + up + (lift?.(u, f) ?? 0)) * (flat ? Math.cos(h) / Math.cos((u * 2 - 1) * h) * 0.4 + 0.6 : 1); pts.push(on(a, r, K.lerp(z0, exit, f) - (j === rows ? end?.(u) ?? 0 : 0))); }
         if (bare) return pts; const q = (c, d) => { const p = pts[c], k = 1 - edge / Math.hypot(p[0] - x, p[1] - y); return [x + (p[0] - x) * k, y + (p[1] - y) * k, p[2] - d]; }; return [q(0, 0), ...pts, q(cols, 0)]; };      // (its edges are turned down)
       const grid = Array.from({ length: rows + 1 }, (_, j) => row(j));
-      out.push(K.surface(grid, (px, py, pz, v, u) => [(i + 0.06 + u * 0.88) * 0.5 % 7, along(pz)], null, C0));
+      out.push(K.rounded(K.surface(grid, (px, py, pz, v, u) => [(i + 0.06 + u * 0.88) * 0.5 % 7, along(pz)], null, C0), rows + 1, x, y));
     }
   };
   const rod = (a, f0, f1, up, r) => { const p = f => on(a, curve(f) + up, K.lerp(z0, exit, f)); const g = K.rod(p(f0), p(f1), r, 3), U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, 0.02, 0.2); out.push(g); };

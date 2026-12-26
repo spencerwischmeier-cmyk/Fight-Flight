@@ -148,7 +148,7 @@ export function* steps({ far = false } = {}) {
   }
 
   yield;
-  const PIPE = { x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, petals: 9 }, nk = K.nozzle({ ...PIPE, pipeEnd: 0.95, tail: TAIL_Z, n: far ? 8 : 24, far }), nz = far ? nk : petalled(nk, { ...PIPE, kind: 'double', count: 10 });      // (two rows of plates: it had the first jet's)
+  const PIPE = { x: 0, y: ENGINE_Y, start: 1.75, exit: EXIT, r0: 0.5, r1: 0.38, petals: 9 }, nk = K.nozzle({ ...PIPE, pipeEnd: 0.95, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, 0, ENGINE_Y), n: far ? 8 : 24, far }), nz = far ? nk : petalled(nk, { ...PIPE, kind: 'double', count: 10 });      // (two rows of plates: it had the first jet's)
   dark.push(...nz.dark);
   const shell = nz.shell, materials = {};      // (its petals open and shut with the thrust in the pipe's own material: withPetals in src/jet.js)
   yield;

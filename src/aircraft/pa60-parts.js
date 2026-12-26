@@ -44,7 +44,8 @@ export function armour({ body, sign, belly }) {
     const seam = body.sec((z0 + z1) / 2).yc, split = seam > y0 + 0.1 && seam < y1 - 0.1, flat = up => (x, y, z) => { const o = K.clamp(Math.abs(x) - 0.03 - (up ? 0.32 : 0.75) * Math.abs(y - seam), 0.02, 2) * sign; return (up ? F.uvTop : F.uvBottom)(o, z); };
     const half = (from, to, up) => skin.push(K.surface(zs.map((z, r) => { const a = y0 + cut(z), b = y1 - cut(z), e = r && r < zs.length - 1 ? t : -0.006; const col = [[a, -0.006], [a + BEVEL, e], [split ? seam : (a + b) / 2, e], [b - BEVEL, e], [b, -0.006]]; return col.slice(from, to).map(([y, h]) => on(z, y, h)); }), flat(up), [sign, 0, 0]));
     if (split) { half(0, 3, false); half(2, 5, true); } else half(0, 5, (y0 + y1) / 2 > seam);
-    const bolt = (z, y) => { const r = 0.013; dark.push(K.surface([[on(z - r, y, t + 0.003), on(z, y + r, t + 0.003)], [on(z, y - r, t + 0.003), on(z + r, y, t + 0.003)]], K.DARK_UV, [sign, 0, 0])); };
+    // (sooty steel, not black: from ahead rows of black dots glittered)
+    const bolt = (z, y) => { const r = 0.013; skin.push(K.surface([[on(z - r, y, t + 0.003), on(z, y + r, t + 0.003)], [on(z, y - r, t + 0.003), on(z + r, y, t + 0.003)]], () => [0.665, 0.975], [sign, 0, 0])); };
     for (const k of [0.14, 0.5, 0.86]) for (const y of [y0 + 0.08, y1 - 0.08]) bolt(lerp(z0, z1, k), y);
     if (y1 - y0 > 0.5) for (const z of [z0 + 0.07, z1 - 0.07]) bolt(z, (y0 + y1) / 2);
   });

@@ -79,7 +79,7 @@ const LUG_Z = 0.72, GUN = [-0.735, -0.115, -2.95];
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, up = F.up, down = F.down;
   const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: TIP_Z }, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: SEAT_R } });
-  if (!far) for (const g of skin.slice(2)) K.flat(g);          // (the body's closed end shows only as a finger's width round the petals: in shadow, black)
+  // (the body's closed end shows only as a finger's width round the petals: scorched steel, as on the others; black, it was a dashed ring from the chase camera: round 17)
   yield;
   const dark = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
@@ -143,9 +143,9 @@ export function* steps({ far = false } = {}) {
   const PIPE = { x: 0, y: ENGINE_Y, start: 2.86, exit: EXIT_Z, r0: 0.465, r1: 0.365, petals: 13 }, kits = K.nozzle({ ...PIPE, pipeEnd: 2.25, n: far ? 8 : 26, far });
   const nz = far ? kits : PIPES.petalled?.(kits, { ...PIPE, kind: 'broad' }) ?? kits;          // (nine broad ribbed plates: few, as on any small engine)
   dark.push(...nz.dark);
-  // the dark sleeve between the skin's end and the petals: they draw in when the throttle is shut, and daylight would show round them
+  // the sooty sleeve between the skin's end and the petals (round 17: a slope of scorched steel, not a black groove: it was a dashed ring from the chase camera): they draw in when the throttle is shut, and daylight would show round them
   if (!far) { const ring = (r, z) => Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; });
-    skin.push(K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(SEAT_R - 0.004, TAIL_Z - 0.14), ring(0.46, 3.32)], K.DARK_UV, null, [0, ENGINE_Y, 3.5], true)); }
+    skin.push(K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(0.474, TAIL_Z - 0.09), ring(0.46, 3.32)], () => [0.665, 0.975], null, [0, ENGINE_Y, 3.5], true)); }
 
   yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.02, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });

@@ -1504,6 +1504,8 @@ export class Jet {
     const film = !!game.takeoff?.on;
     if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
     if (film && !studio) this.inputs.foldNow(flight.fold);
+    // (its outer wings are heard on their way, down on the catapult and up after the wire: once each time they start)
+    { const f = flight.fold ?? 0, moves = !studio && !!this.model.size?.folds && f > 0.02 && f < 0.98; if (moves && !this.folding) game.sound?.play?.('wingFold', { pos: flight.pos, ref: 300 }); this.folding = moves; }
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film); else if (this.touch.busy) this.touch.rest();
     poseMovers(this.model, this.movers, input, this.pose);

@@ -61,6 +61,17 @@ const SETS = {
     fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 88] } },
 };
 addFits(SETS, 'gear');
+// The two ends of a shut door drawn in to one tooth each, `deep` metres from its tip to its sides (the door's mesh is changed in place; `at`: where its hinge is).
+// Gives the corners of skin that fill what the door no longer covers.
+function toothed(g, at, { x0, x1, z0, z1, deep, skinY }) {
+  const xm = (x0 + x1) / 2, half = (x1 - x0) / 2, back = x => deep * Math.min(1, Math.abs(x - xm) / half), P = g.attributes.position, U = g.attributes.uv;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i) + at.x, z = P.getZ(i) + at.z, way = z < z0 + 0.03 ? 1 : z > z1 - 0.03 ? -1 : 0; if (!way) continue;
+    const to = z + way * back(x); P.setZ(i, to - at.z); P.setY(i, P.getY(i) + skinY(x, to) - skinY(x, z)); if (U.getX(i) < 0.93 || U.getY(i) < 0.95) U.setY(i, U.getY(i) + (to - z) * 0.74 / 21);
+  }
+  return [[z0, 1], [z1, -1]].flatMap(([z, way]) => [-1, 1].map(s => K.surface([0, 0.5, 1].map(t => [0, 0.25, 0.5, 0.75, 1].map(k => { const x = xm + s * half * k, q = z + way * back(x) * t; return [x, skinY(x, q), q]; })), (x, y, q) => K.uvBottom(x, q), [0, -1, 0])));
+}
+
 export const GEAR_SETS = SETS;
 
 // the lowest the skin comes at (x, z): straight down through its triangles (null where there is no skin). The
@@ -409,20 +420,22 @@ export function* gearSteps(id, shape) {
   // from frame to frame, `pipes`, `nz`: how often a door is bent along its length; `every` in a gear row does the same for the wheel wells). The same cut and the
   // same well as over the wheels, under two long doors hinged on its outer edges and driven by `bay` (0 shut, 1 open:
   // Inputs in src/jet-mount.js opens it for a shot). Not drawn, and the skin whole, while it is shut and the wheels are up.
-  const inBay = [], bayRibs = [];
+  // (`saw`, round 17: both ends of the doors and of the opening are saw teeth so many metres deep, one tooth to a door, as on an aircraft that hides from radar)
+  const inBay = [], bayRibs = [], teeth = [];
   for (const [i, b] of (shape.bays ?? []).entries()) {
     if (i) yield;
     const sk = (x, z) => skinY(x, z, -b.deep), base = sk((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), roof = (x, z) => Math.max(sk(x, z) + 0.04, Math.min(base + b.deep, (G.high(x, z) ?? 9) - 0.06));
     const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
     const xm = (b.x0 + b.x1) / 2;
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
-      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, open: 84 * DEG });
-      const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0, z1: b.z1, skinY: sk, edge, hinge: d.hinge.origin })]);
-      if (side === 'L') ribbed.userData.gaps = K.sawn({ ...b, uv: K.uvBottom, teeth: b.x1 - b.x0 > 0.8 ? 6 : 4, mid: true });      // (where the shut doors meet the skin, for the painter: saw teeth before and behind)
+      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: b.saw ? 4 : 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, open: 84 * DEG }), notch = b.saw ?? 0;
+      if (notch) teeth.push(...toothed(d.moving, d.hinge.origin, { x0, x1, z0: b.z0, z1: b.z1, deep: notch, skinY: sk }));
+      const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0 + notch, z1: b.z1 - notch, skinY: sk, edge, hinge: d.hinge.origin })]);
+      if (side === 'L') ribbed.userData.gaps = K.sawn({ ...b, uv: K.uvBottom, ...(b.saw ? { teeth: 2, deep: b.saw } : { teeth: b.x1 - b.x0 > 0.8 ? 6 : 4 }), mid: true });      // (where the shut doors meet the skin, for the painter: saw teeth before and behind)
       mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
   }
-  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); }
+  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); if (teeth.length) mover('bayTeeth', K.merge(teeth), still(), { bay: 1e-5, max: 1e-4 }, null); }
   yield;
   out.skin = K.openings(shape.skin, holes);
   yield;

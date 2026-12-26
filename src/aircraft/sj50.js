@@ -62,7 +62,7 @@ export function* steps({ far = false } = {}) {
     yield;
 
     // ---- the pipe
-    const nk = K.nozzle({ x: s * ENGINE.x, ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, n: far ? 8 : 26, far }), nz = far ? nk : petalled(nk, { x: s * ENGINE.x, ...PIPE, kind: 'feathers', count: 18 });
+    const nk = K.nozzle({ x: s * ENGINE.x, ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE.x, PIPE.y), n: far ? 8 : 26, far }), nz = far ? nk : petalled(nk, { x: s * ENGINE.x, ...PIPE, kind: 'feathers', count: 18 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     yield;
 
@@ -92,7 +92,7 @@ export function* steps({ far = false } = {}) {
   }
   yield;
   if (!far) dark.push(...K.probes(BODY, [-8.45]), gunport(), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.026, slant: 0.2, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.026, slant: 0.2, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
@@ -140,7 +140,8 @@ export function* steps({ far = false } = {}) {
   return out;
 }
 // a cooling slot that lies along the air over an engine, pointed at both ends: three a side, each a little behind the last
-const slot = (x, z0, z1, w) => K.surface([0, 0.12, 0.5, 0.88, 1].map((t, i) => [-1, 0, 1].map(k => { const px = x + k * w * (i % 4 ? 1 : 0.1), z = lerp(z0, z1, t); return [px, topY(z, px) + 0.009, z]; })), K.DARK_UV, [0, 1, 0]);
+// (round 17: for the painter, not of triangles: three dark slits side by side broke up into dashes)
+const slot = (x, z0, z1, w) => (!K.GRADE.plain ? K.inked([{ uv: [F.uvTop(x, z0), F.uvTop(x, z1)], w: 2 * w, kind: 'slat' }]) : K.surface([0, 0.12, 0.5, 0.88, 1].map((t, i) => [-1, 0, 1].map(k => { const px = x + k * w * (i % 4 ? 1 : 0.1), z = lerp(z0, z1, t); return [px, topY(z, px) + 0.009, z]; })), K.DARK_UV, [0, 1, 0]));
 // the gun fires through a slit in the shoulder, flush with it: pointed ahead, square behind
 const gunport = () => K.surface([[-0.46, 0.002], [-0.3, 0.011], [-0.05, 0.015], [0.14, 0.015]].map(([dz, w]) => [-w, 0, w].map(d => [-GUN.x + d, topY(GUN.z + dz, GUN.x - d) + 0.007, GUN.z + dz])), K.DARK_UV, [0, 1, 0]);
 const RAIL = { x: 3.5, z0: 2.35, z1: 5.2, drop: 0.24 }, BRAKE = { x: 0.36, z0: 0.9, z1: 2.7 }, BAY = { x0: -0.62, x1: 0.62, z0: -1.75, z1: 2.95, deep: 0.72 }, GUN = { x: 1.0, z: -3.3 };

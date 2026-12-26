@@ -39,7 +39,7 @@ const NOSE_Z = -9.6, TAIL_Z = 8.2, ENGINE_X = 0.86, ENGINE_Y = -0.02, EXIT = 9.6
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
   return 0.14 * ramp(-4.0, -2.3, z) * (1 - ramp(-0.5, 2.5, z)) * gauss(x / 0.5) * keep               // the spine behind the canopy
-    + 0.1 * ramp(1.5, 4.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.55) * keep;                      // a swell over each engine
+    + (0.21 * ramp(0.4, 4.6, z) * gauss((Math.abs(x) - ENGINE_X) / 0.46) - 0.13 * ramp(1.8, 5.4, z) * gauss(x / 0.36)) * keep;      // a shoulder over each engine and a hollow between (round 17: it had the back of a loaf)
 }, [4, 0.5]);          // (a flat belly with round corners: the heavy one is a box)
 const { topY, bottomY } = BODY;
 
@@ -145,7 +145,7 @@ export function* steps({ far = false } = {}) {
     if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.3, 0.75], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     yield;
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.42, pipeEnd: 7.0, tail: TAIL_Z, petals: 12, n: far ? 8 : 26, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.42, pipeEnd: 7.0, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), petals: 12, n: far ? 8 : 24, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     if (!far) {

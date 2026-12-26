@@ -88,9 +88,9 @@ export function* steps({ far = false } = {}) {
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: u, normal: u.normal, from: -0.3, r: 0.12, K: 8, M: 3, uvUp: F.down, uvDown: F.down }));
     // a short boom along the body's edge that carries the tailplane's pivot back past the engines
-    if (!far) { const boom = { x: s * 1.6, y: STAB_Y + 0.02, rx: 0.23, ry: 0.16, stations: [[4.5, 0.04], [5.5, 0.45], [6.6, 0.9], [7.4, 1], [8.8, 1], [9.4, 0.5], [9.58, 0.04]] }; skin.push(K.pod({ ...boom, uvTop: F.uvTop, uvBottom: F.uvBottom }), ...K.podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? F.up : F.down)(x, y, z) })); }
+    if (!far) { const boom = { x: s * 1.56, y: STAB_Y + 0.1, rx: 0.25, ry: 0.2, stations: [[4.3, 0.04], [5.4, 0.6], [6.4, 0.93], [7.4, 1], [8.8, 1], [9.4, 0.5], [9.58, 0.04]] }; skin.push(K.pod({ ...boom, uvTop: F.uvTop, uvBottom: F.uvBottom }), ...K.podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? F.up : F.down)(x, y, z) })); }
     yield;
-    const PIPE = { x: s * ENGINE_X, y: ENGINE_Y, start: 8.0, exit: EXIT_Z, r0: 0.62, r1: 0.47 }, nk = K.nozzle({ ...PIPE, pipeEnd: 7.1, tail: TAIL_Z, n: far ? 8 : 28, far }), nz = far ? nk : petalled(nk, { ...PIPE, kind: 'feathers' });      // (twenty narrow plates with round ends: pipes.js)
+    const PIPE = { x: s * ENGINE_X, y: ENGINE_Y, start: 8.0, exit: EXIT_Z, r0: 0.62, r1: 0.47 }, nk = K.nozzle({ ...PIPE, pipeEnd: 7.1, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 28, far }), nz = far ? nk : petalled(nk, { ...PIPE, kind: 'feathers' });      // (twenty narrow plates with round ends: pipes.js)
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (far) continue;
     for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.4, st.le[2] - 0.35, st.le[2] + 1.5)); }

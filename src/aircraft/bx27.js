@@ -42,14 +42,14 @@ const AFT = B.blended({ base: [
 ], spine: [[-5.6, 0.47, 0.4], [-3.1, 0.47, 0.4], [-1.6, 0.46, 0.35], [0.8, 0.42, 0.2], [3.0, 0.36, 0.07], [5.2, 0.3, 0.02], [7.85, 0.3, 0.0]],          // (the spine behind the hood sinks into the back)
   tubes: [
   // the shoulders: low over the mouths, highest ahead of the fins, round where they become the pipes
-  { k: 0.34, kDown: 0.2, rows: [[-5.6, 1.1, -0.12, 0.42, 0.50, 0.5, 3.2, 3], [-3.1, 1.1, -0.12, 0.42, 0.52, 0.5, 3.2, 3], [-1.2, 1.02, -0.08, 0.50, 0.68, 0.6, 2.7, 3], [1.4, 0.93, -0.04, 0.60, 0.79, 0.7, 2.3, 2.6], [4.0, 0.84, -0.01, 0.68, 0.81, 0.72, 2.1, 2.2], [6.2, 0.8, ENGINE_Y, 0.71, 0.76, 0.71, 2, 2], [7.85, 0.8, ENGINE_Y, 0.675, 0.68, 0.675, 2, 2]] },
+  { k: 0.34, kDown: 0.2, rows: [[-5.6, 1.1, -0.14, 0.42, 0.45, 0.5, 3, 3], [-3.1, 1.1, -0.14, 0.42, 0.47, 0.5, 3, 3], [-1.2, 1.02, -0.08, 0.50, 0.65, 0.6, 2.6, 3], [1.4, 0.93, -0.04, 0.60, 0.79, 0.7, 2.3, 2.6], [4.0, 0.84, -0.01, 0.68, 0.81, 0.72, 2.1, 2.2], [6.2, 0.8, ENGINE_Y, 0.71, 0.76, 0.71, 2, 2], [7.85, 0.8, ENGINE_Y, 0.675, 0.68, 0.675, 2, 2]] },
 ] });
-const BODY = B.joined(FORE, AFT, -3.76, -3.12);
+const BODY = B.joined(FORE, AFT, -3.92, -3.1);          // (round 17: a longer way and more rings on it: the corner between trunk and cockpit was crumpled)
 const { topY, bottomY } = BODY;
-const RINGS = [-9.3, -9.23, -9.1, -8.9, -8.55, -8.1, -7.6, -7.0, -6.4, -5.8, -5.2, -4.6, -4.1, -3.75, -3.55, -3.35, -3.12, -2.7, -2.2, -1.6, -1.0, -0.4, 0.3, 1.0, 1.7, 2.4, 3.1, 3.8, 4.5, 5.2, 5.8, 6.4, 6.9, 7.3, 7.6, 7.85], FAR_RINGS = [-9.3, -8.7, -7.6, -6.2, -4.8, -3.6, -3.12, -1.6, 0.8, 3.0, 5.2, 7.85];
+const RINGS = [-9.3, -9.23, -9.1, -8.9, -8.55, -8.1, -7.6, -7.0, -6.4, -5.8, -5.2, -4.6, -4.15, -3.92, -3.74, -3.58, -3.43, -3.28, -3.12, -2.7, -2.2, -1.6, -1.0, -0.4, 0.3, 1.0, 1.7, 2.4, 3.1, 3.8, 4.5, 5.2, 5.8, 6.4, 6.9, 7.3, 7.6, 7.85], FAR_RINGS = [-9.3, -8.7, -7.6, -6.2, -4.8, -3.6, -3.12, -1.6, 0.8, 3.0, 5.2, 7.85];
 
 // ---- the intakes: upright, against the body behind a splitter, their frames cut at a slant with the roof leading
-const MOUTH = { x: 1.2, y: -0.2, w: 0.335, h: 0.6, square: 0.36, lean: 0.05 }, LIP = -4.8, RAKE = [0.5, 0.72], TRUNK_TO = -3.02;
+const MOUTH = { x: 1.2, y: -0.235, w: 0.335, h: 0.565, square: 0.36, lean: 0.05 }, LIP = -4.8, RAKE = [0.5, 0.72], TRUNK_TO = -3.02;
 
 // ---- the wing: from the body out in one S, and at the end down
 const ROOT_X = 1.2, TIP_X = 6.8;
@@ -139,7 +139,7 @@ export function* steps({ far = false } = {}) {
     if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(s), normal: finNormal(s), from: -0.3, r: 0.16, out: 0.2, to: RUDDER.a - 0.03, K: 11, M: 3, uvUp: top, uvDown: top }));
 
     yield;
-    const pipe = { x: s * ENGINE_X, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, petals: PIPE.petals }, kit = K.nozzle({ ...pipe, pipeEnd: PIPE.end, tail: TAIL_Z, n: far ? 8 : 24, far }), nz = far ? kit : petalled(kit, { ...pipe, kind: 'double', count: 12 });
+    const pipe = { x: s * ENGINE_X, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, petals: PIPE.petals }, kit = K.nozzle({ ...pipe, pipeEnd: PIPE.end, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 24, far }), nz = far ? kit : petalled(kit, { ...pipe, kind: 'double', count: 12 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (!far) {
       lights.push(F.bodyStrip(BODY, s, -6.95, -6.5, 0.86, 0.925, 0.018), F.finStrip(finAt(s), 2.2, 2.3));
@@ -150,7 +150,7 @@ export function* steps({ far = false } = {}) {
         // what the splitter has drunk leaves through slats on the trunk's roof; the engine bay breathes through a chevron on each shoulder
         dark.push(...vents({ x0: s * 0.98, x1: s * 1.3, z: -2.55, n: 4, gap: 0.1, deep: 0.04, rake: 0.08, skinY: topY }), ...vents({ x0: s * 0.62, x1: s * 1.0, z: 6.1, n: 5, gap: 0.13, deep: 0.05, rake: s * 0.16, skinY: topY }));
         // a scoop at the foot of each fin cools what the engine drives; the engine's doors underneath stand a finger proud
-        const sc = scoop({ x: s * 0.42, z: 5.15, long: 0.6, wide: 0.085, high: 0.09, skinY: topY, uv: uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
+        const sc = scoop({ x: s * 0.42, z: 5.15, long: 0.66, wide: 0.105, high: 0.05, skinY: topY, uv: uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
         for (const [z0, z1] of [[5.25, 6.35], [6.42, 7.5]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -78, a1: -42, proud: 0.013, bevel: 0.024, across: 2, along: 2, uv: uvBottom }));
         // the listening aerial on the fin's rear corner
         const q = finAt(s)(FIN.h - 0.42); skin.push(K.pod({ x: q.te[0], y: q.te[1], rx: 0.036, ry: 0.048, n: 7, stations: [[q.te[2] - 0.7, 0.05], [q.te[2] - 0.45, 0.75], [q.te[2] - 0.1, 1], [q.te[2] + 0.1, 0.85], [q.te[2] + 0.17, 0.3]], uvTop, uvBottom: uvTop }));

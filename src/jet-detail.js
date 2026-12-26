@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { boatTail } from './aircraft/boattail.js';
 import { finTip, stabTip, FIN_CUT, STAB_CUT, underside } from './aircraft/ashwing.js';
 import { dispenser } from './aircraft/trim.js';
-import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, edgeOf, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -95,10 +95,11 @@ function finStation(sign, s) {
 export const RUDDER = { a: 0.35, b: 2.3 };             // its lower and upper ends, metres up the fin
 function fin(sign, far) {
   const sx = Math.sin(TAIL_CANT) * sign, sy = Math.cos(TAIL_CANT);
-  const span = (x, y) => (x - sign * TAIL_ROOT[0]) * sx + (y - TAIL_ROOT[1]) * sy;
+  // (round 17: its foot goes deep enough to meet the falling back all along; the rear half stood a hand above the skin, with no fillet)
+  const span = (x, y) => Math.max(-0.3, (x - sign * TAIL_ROOT[0]) * sx + (y - TAIL_ROOT[1]) * sy);
   return flyingSurface({
     at: far ? s => finStation(sign, s) : finTip(s => finStation(sign, s)), far, wicks: 2, K: far ? 2 : 14, normal: finNormal(sign),
-    spans: far ? [-0.25, 2.75] : [-0.25, 0, 0.9, 1.8, FIN_CUT, 2.75],
+    spans: far ? [-0.25, 2.75] : [-0.62, 0, 0.9, 1.8, FIN_CUT, 2.75],
     cut: { ...RUDDER, frac: st => 1 - lerp(1.0, 0.62, st.s / 2.75) / chordOf(st) },
     // text reads left to right on both outer faces, so the right fin's sheet is mirrored
     uvUp: (x, y, z) => uvTail(z, span(x, y), sign > 0, false), uvDown: (x, y, z) => uvTail(z, span(x, y), sign < 0, true),
@@ -166,10 +167,10 @@ export function* detailSteps(opts = {}) {
     if (!far) {
       // where the wing and the fin grow out of the body: a soft join, in the body's own paint
       skin.push(...fillet({ body: BODY, at: x => wingStation(s, x), normal: [0, 1, 0], from: 1.6, r: 0.34, out: 0.42, to: FLAPERON.a - 0.1, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) }));
-      skin.push(...fillet({ K: 14, body: BODY, at: h => finStation(s, h), normal: finNormal(s), from: -0.25, r: 0.2, out: 0.24, to: RUDDER.a - 0.03, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvTop(x, z) }));
+      skin.push(...fillet({ K: 14, M: 3, body: BODY, at: h => finStation(s, h), normal: finNormal(s), from: -0.62, r: 0.2, out: 0.24, to: RUDDER.a - 0.03, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvTop(x, z) }));
       // short booms that carry the tailplanes past the engines, and a slim rail that finishes each raked wingtip
-      const boom = { x: s * 2.0, y: 0.02, rx: 0.34, ry: 0.2, stations: [[4.9, 0.03], [5.7, 0.5], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
-      skin.push(pod({ ...boom, n: 9, uvTop, uvBottom }), ...podJoin({ ...boom, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
+      const boom = { x: s * 1.95, y: 0.07, rx: 0.35, ry: 0.22, stations: [[4.6, 0.03], [5.6, 0.55], [6.7, 0.95], [7.4, 1], [8.4, 1], [9.3, 1], [9.75, 0.4], [9.86, 0.03]] };
+      skin.push(pod({ ...boom, n: 9, uvTop, uvBottom }), ...podJoin({ ...boom, M: 2, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
       skin.push(...launcher({ x: s * 6.615, y: -0.124, w: 0.088, h: 0.09, z0: 2.15, z1: 5.12, uv: uvBottom, uvOn: uvTop }));
     }
     // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
@@ -184,7 +185,7 @@ export function* detailSteps(opts = {}) {
     if (!far) { const sp = splitter({ ...mouth, body: BODY, lip: -3.2, uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
     skin.push(it.skin); dark.push(it.inside);
     yield;
-    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, n: far ? 8 : 28, far });
+    const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, skin: edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 24, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
   }

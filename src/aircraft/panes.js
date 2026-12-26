@@ -8,7 +8,7 @@
 // Behind the bow the kit's hood goes on untouched.
 //   const SCREEN = flatScreen(CAN, { bowZ, zF, low, high })      a hood again: at, over, point, normal, well
 //   const can = pane({ hood: SCREEN, hoops, bow, ... })          the pieces, as the kit's canopy() gives them
-import { DEG, DARK_UV, GRADE, clamp, lerp, merge, surface } from '../airframe-kit.js';
+import { DEG, DARK_UV, GRADE, clamp, lerp, litAs, merge, surface } from '../airframe-kit.js';
 
 // `bowZ` where the bow stands; `zF` where the front pane's lower corners stand on the nose; `low`, `high` its half-width
 // there and at the bow. `split`: a ridge down the middle.
@@ -119,7 +119,7 @@ export function pane({ hood: S, hoops = [], bow = 0.05, hoop = 0.035, slant = 0,
     paint.push([X + nx * paintOut, z + nz * paintOut]);
   }
   const railUV = (x, y, z, v, u) => uvSkin(...paint[Math.round(u * 2 * n)]);
-  skin.push(surface([strips[0], strips[1]], railUV, [0, 1, 0]), surface([strips[1], strips[2]], railUV, [0, 1, 0]));
+  const top = surface([strips[1], strips[2]], railUV, [0, 1, 0]); skin.push(litAs(surface([strips[0], strips[1]], railUV, [0, 1, 0]), top), top);
   frame.push(surface([strips[3], strips[4]], DARK_UV, [0, 1, 0]));
   glass.userData.hood = S;                         // (for tools/canopytest.node.mjs)
   return { glass, fairing: merge(skin), frame: merge(frame), struts };
