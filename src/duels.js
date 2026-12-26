@@ -21,6 +21,7 @@ import { KINDS } from './weapon-data.js';
 import { TRICKS } from './pilots.js';
 import { spawnPair } from './pairs.js';
 import { nearCloud, sunOf } from './cover.js';
+import { livery } from './foe-coats.js';          // foes: (each ace's second colour)
 
 export const PARTS = [1, 0.62, 0.27];          // the share of his armour at which each part begins
 export const ENDS = ['curtain', 'deck', 'headon'];
@@ -66,7 +67,7 @@ export function spawnAce(C, o = {}) {
   e.speed = 285 * e.k.speed; e.turn = 24.5 * Math.PI / 180 * e.k.turn;
   const F = C._friendKind(o.aircraft ?? 'sf26');
   if (F) { e.craft = F; e.anchors = F.anchors; e.aircraft = F.id; }
-  e.tint = tintOf(o.paint); e.alone = o.alone ?? '';
+  e.tint = livery(o.name, tintOf(o.paint)); e.alone = o.alone ?? '';
   C.emit('ace:phase', e, 1, trick);
   return e;
 }

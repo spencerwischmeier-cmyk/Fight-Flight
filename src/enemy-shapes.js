@@ -19,7 +19,7 @@ const DARK = [0.015, 0.015, 0.018], METAL = [0.13, 0.125, 0.12, -2], GLASS = [0.
 const PALE = [0.80, 0.80, 0.78];            // bare, worn metal: what a leading edge is rubbed down to
 const PAINT = {
   fighter: { top: [0.47, 0.44, 0.36], bot: [0.64, 0.63, 0.60], radome: [0.29, 0.28, 0.26], trim: [0.36, 0.34, 0.29] },
-  ace: { top: [0.20, 0.045, 0.045], bot: [0.19, 0.19, 0.20], radome: [0.06, 0.06, 0.065], trim: [0.62, 0.09, 0.07] },
+  ace: { top: [0.20, 0.045, 0.045], bot: [0.19, 0.19, 0.20], radome: [0.06, 0.06, 0.065], trim: [0.44, 0.055, 0.04] },
   heavy: { top: [0.25, 0.30, 0.39], bot: [0.50, 0.54, 0.60], radome: [0.16, 0.18, 0.22], trim: [0.20, 0.24, 0.31] },
   drone: { top: [0.60, 0.64, 0.70], bot: [0.76, 0.78, 0.82], radome: [0.20, 0.21, 0.23], trim: [0.42, 0.45, 0.50] },
   jammer: { top: [0.27, 0.33, 0.27], bot: [0.47, 0.51, 0.46], radome: [0.13, 0.14, 0.13], trim: [0.58, 0.55, 0.40], disc: [0.10, 0.11, 0.105] },
@@ -240,6 +240,12 @@ function hung(parts, at, kind, n, drop, col) {
   for (const P of missileParts(kind, true)) { for (let k = 0; k < P.p.length; k += 3) { P.p[k] += x; P.p[k + 1] += py; P.p[k + 2] += z; } P.store = n; P.s.forEach((v, k) => { if (k % 5 === 4) P.s[k] = 0; }); parts.push(P); }
 }
 const METAL_GREY = [0.17, 0.175, 0.18];
+// ---- round 18: what a real one has that ours went without, and what tells a hundred metres from a toy: a wing that grows out of the body, housings
+// under its flaps, aerials, pods. Small closed parts, close up only, that throw no shade of their own (foe-shade.js has enough with the large ones).
+const small = P => { P.tube = P.sheet = null; return P; };
+const lens = (rows, n, col, o = {}) => small(hull(rowsOf(rows, false, 2), n, col, false, o));          // (a flattened body along the root: the wing comes out of it with no corner)
+const pod = (x, y, z0, z1, r, col, n = 6, flat = 1) => { const l = z1 - z0; return small(hull(full([[z0 + l * 0.12, r * 0.55 * flat, r * 0.55, r * 0.55, y], [z0 + l * 0.38, r * flat, r, r, y], [z0 + l * 0.62, r * 0.9 * flat, r * 0.9, r * 0.9, y], [z0 + l * 0.86, r * 0.45 * flat, r * 0.45, r * 0.45, y]]), n, col, false, { x, nose: [x, y, z0], tail: [x, y, z1] })); };
+const blade = (x, y, up, z, tall, long, col) => small(panel([x, y], up, [[0, z, z + long, 0.035], [tall, z + long * 0.55, z + long * 0.95, 0.018]], col, col, true));
 
 // ---- the fighter, and the ace's mount (the same family: longer nose probe, tip pods, two fins underneath, 5% bigger)
 // Layout: one engine, a cranked delta wing with a notched trailing edge and no tailplane, small foreplanes high
@@ -267,6 +273,14 @@ function fighter(far, ace) {
     hung(parts, [2.15, -0.30, 3.1], 'long', 1, 0.34, C.top); hung(parts, [-2.15, -0.30, 3.1], 'long', 2, 0.34, C.top); hung(parts, [3.55, -0.30, 4.4], 'short', 3, 0.27, C.top); hung(parts, [-3.55, -0.30, 4.4], 'short', 4, 0.27, C.top);
     // the plates that stand off the body before the scoop, aerials on the back and under the nose, a probe
     parts.push(panel([0, 0.86], 90, [[0, 1.4, 2.1, 0.05], [0.34, 1.75, 2.15, 0.02]], C.trim, C.trim, true), panel([0, -0.62], -90, [[0, -4.7, -4.2, 0.04], [0.24, -4.45, -4.15, 0.02]], C.trim, C.trim, true));
+    parts.push(lens([[-4.1, 0.84, 0.10, 0.16, -0.02], [-2.4, 1.18, 0.26, 0.26, -0.04, 1.8], [0.5, 1.75, 0.42, 0.36, -0.06, 1.7], [4.0, 1.95, 0.42, 0.34, -0.08, 1.7], [6.2, 1.55, 0.32, 0.28, -0.04, 1.8], [7.7, 0.80, 0.20, 0.20, 0.04]], 14, body, { nose: [0, 0.0, -4.6], tail: [0, 0.06, 8.3] }));
+    // (the fin stands on a housing that ends over the pipe, with the brake parachute in it; a warning aerial near its top)
+    parts.push(lens([[1.0, 0.05, 0.06, 0.2, 0.86], [2.6, 0.17, 0.24, 0.3, 0.84], [6.2, 0.21, 0.27, 0.3, 0.76], [8.6, 0.17, 0.17, 0.2, 0.80], [9.3, 0.13, 0.13, 0.13, 0.80]], 9, C.top, { nose: [0, 0.86, 0.4], tail: [0, 0.80, 9.5] }), pod(0, ace ? 3.6 : 3.3, 7.6, 8.95, 0.06, C.top, 6));
+    for (const m of [1, -1]) {
+      for (const [x, z, l] of [[1.75, 6.35, 1.5], [3.0, 6.05, 1.25], [4.2, 5.6, 1.0]]) parts.push(pod(m * x, -0.08 - (x - 0.85) * 0.052 - 0.1, z - l * 0.6, z + l * 0.55, 0.09, C.top, 5));
+      if (!ace) parts.push(pod(m * 5.62, -0.33, 3.6, 6.35, 0.06, METAL_GREY, 5), small(panel([0.5, -0.46], -62, [[0, 5.0, 7.4, 0.06], [0.75, 6.2, 7.5, 0.03]], C.bot, C.bot, true, m)));
+      parts.push(blade(m * 0.16, 0.33, 90, -7.2, 0.18, 0.24, C.trim));
+    }
     if (!ace) parts.push(hull(full([[-10.9, 0.016, 0.016, 0.016, -0.10], [-9.5, 0.03, 0.03, 0.03, -0.10]]), 5, METAL_GREY, true, { nose: [0, -0.10, -11.0] }));
   }
   // one tall fin
@@ -312,6 +326,19 @@ function heavy(far) {
   parts.push(...(far ? both(to, 6, TP, C.top, C.bot, far) : moving(both(to, 6, TP, C.top, C.bot, far), 0, 0.42)));
   const Fn = [[0, 18.6, 20.4, 0.1], [1.5, 17.3, 21.0, 0.28], [5.0, 19.6, 21.6, 0.1]];
   parts.push(panel([tt[0], tt[1] - 1.5], 90, Fn, C.top, C.top, far, 1), panel([tt[0], tt[1] - 1.5], 90, Fn, C.top, C.top, far, -1));
+  if (!far) {          // (round 18: a saddle where the wing crosses the body, a bay under the belly, housings for the flaps, pylons, fences, pods, domes and aerials)
+    parts.push(lens([[-8.4, 1.0, 0.25, 0.5, 1.55], [-6.4, 2.3, 0.55, 0.7, 1.50, 1.8], [-3.0, 3.3, 0.72, 0.75, 1.42, 1.7], [0.8, 3.5, 0.66, 0.7, 1.40, 1.7], [3.4, 2.5, 0.50, 0.6, 1.46, 1.8], [5.6, 1.0, 0.25, 0.45, 1.6]], 18, body, { nose: [0, 1.7, -10.0], tail: [0, 1.75, 7.4] }));
+    parts.push(lens([[-11.5, 0.9, 0.3, 0.3, -1.55], [-9.0, 1.35, 0.3, 0.62, -1.55, 2.8], [-4.5, 1.38, 0.3, 0.64, -1.55, 2.8], [1.0, 1.38, 0.3, 0.64, -1.53, 2.8], [6.0, 1.35, 0.3, 0.60, -1.50, 2.8], [8.6, 0.8, 0.3, 0.3, -1.40]], 12, C.bot, { nose: [0, -1.5, -13.0], tail: [0, -1.2, 10.8] }));
+    parts.push(pod(0, 2.02, -14.6, -11.0, 0.42, C.radome, 9, 1.25), pod(0, 1.98, 7.5, 11.2, 0.34, C.trim, 8, 1.2), pod(0, -1.32, -17.9, -16.3, 0.46, C.radome, 9), small(hull(full([[-21.7, 0.05, 0.05, 0.05, 0.52], [-19.2, 0.08, 0.08, 0.08, 0.72]]), 6, METAL_GREY, true, { nose: [0, 0.52, -21.9] })));
+    for (const z of [-8.9, -1.0, 13.0]) parts.push(blade(0, z > 10 ? 1.95 : z < -5 ? 1.98 : 2.02, 90, z, 0.6, 0.75, C.trim)); for (const z of [-14.0, 9.6]) parts.push(blade(0, z > 0 ? -1.2 : -1.55, -90, z, 0.5, 0.6, C.trim));
+    for (const m of [1, -1]) {
+      const under = (x, d) => 1.45 - (x - 1.6) * 0.0524 - d;
+      for (const [x, z, l, r] of [[4.4, 3.2, 3.0, 0.2], [11.5, 4.5, 2.6, 0.17], [14.8, 5.7, 2.2, 0.14], [18.0, 6.9, 1.8, 0.11]]) parts.push(pod(m * x, under(x, 0.24), z - l * 0.62, z + l * 0.5, r * 1.25, C.top, 6));
+      for (const x of [7.3, 8.9]) parts.push(small(panel([m * x, 0.86], 90, [[0, -4.6, 2.0, 0.22], [0.42, -2.6, 2.6, 0.26]], C.trim, C.trim, true)));
+      for (const [x, z] of [[10.6, -0.9], [15.6, 1.9]]) parts.push(small(panel([m * x, under(x, -0.12)], 90, [[0, z, z + 2.6, 0.04], [0.34, z + 0.5, z + 2.5, 0.03]], C.trim, C.trim, true)));
+      parts.push(pod(m * 23.0, 0.33, 4.9, 9.3, 0.17, C.trim, 7));
+    }
+  }
   // the tail gun: two barrels
   if (!far) for (const x of [0.13, -0.13]) parts.push(hull(full([[21.0, 0.05, 0.05, 0.05, 1.12], [22.5, 0.045, 0.045, 0.045, 1.12]]), 6, METAL, false, { x }));
   const tips = [tipOf(wo, -3, W), tipOf(wo, -3, W, -1)];
@@ -329,6 +356,15 @@ function drone(far) {
   parts.push(hull(far ? full([E[0], E[2], E[3]]) : rowsOf(E, false, 2), far ? 5 : 10, body, far, { mouth: 0.6, nozzle: 0.5, bands: [[-99, C.trim], [1.2, body], [3.2, METAL]] }));
   const wo = [0.3, -0.1], W = [[0, -0.9, 0.7, 0.16], [5.9, -0.1, 0.75, 0.06]];
   parts.push(...(far ? both(wo, 2, W, C.top, C.bot, far) : moving(both(wo, 2, W, C.top, C.bot, far), 0.42, 0)));
+  if (!far) {          // (round 18: a wing grown out of the body, two weapons, a radar's blister, a keel, turned-up tips, aerials)
+    parts.push(lens([[-1.4, 0.40, 0.10, 0.12, -0.08], [-0.6, 0.72, 0.17, 0.17, -0.08, 1.8], [0.3, 0.80, 0.18, 0.17, -0.08, 1.8], [1.2, 0.40, 0.09, 0.12, -0.08]], 10, body, { nose: [0, -0.06, -1.9], tail: [0, -0.06, 2.1] }));
+    parts.push(lens([[-1.5, 0.22, 0.05, 0.12, -0.30], [-0.7, 0.32, 0.05, 0.19, -0.30], [0.4, 0.30, 0.05, 0.17, -0.30], [1.4, 0.18, 0.05, 0.08, -0.30]], 8, C.trim, { nose: [0, -0.3, -1.9], tail: [0, -0.3, 1.9] }));
+    parts.push(small(panel([0, -0.24], -90, [[0, 2.6, 4.3, 0.06], [0.62, 3.6, 4.5, 0.03]], C.trim, C.trim, true)), blade(0, 0.28, 90, -1.3, 0.26, 0.3, C.trim), blade(0, 0.42, 90, -3.0, 0.16, 0.22, C.trim));
+    for (const m of [1, -1]) {
+      const tip = tipOf([0.3, -0.1], 2, [[0, -0.9, 0.7, 0.16], [5.9, -0.1, 0.75, 0.06]], m); parts.push(small(panel([Math.abs(tip[0]) - 0.02, tip[1] - 0.01], 72, [[0, -0.1, 0.75, 0.05], [0.5, 0.42, 0.92, 0.02]], C.trim, C.trim, true, m)));
+      hung(parts, [m * 1.75, -0.10, 0.0], 'short', 0, 0.24, C.trim);
+    }
+  }
   const V = [[0, 3.3, 4.5, 0.08], [1.9, 4.2, 4.95, 0.04]];
   parts.push(panel([0.12, 0], -40, V, C.trim, C.trim, far, 1), panel([0.12, 0], -40, V, C.trim, C.trim, far, -1));
   if (!far) parts.push(hull(full([[-3.2, 0.14, 0.14, 0.14, -0.42], [-3.0, 0.21, 0.21, 0.21, -0.42], [-2.8, 0.14, 0.14, 0.14, -0.42]]), 8, DARK, false, { nose: [0, -0.42, -3.24], tail: [0, -0.42, -2.76] }));
@@ -537,7 +573,7 @@ export function buildRotor(blades = 5) {
 const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport, winged, heli, lifter };
 // (a mesh of each is made at the start and draws nothing until one is sent up; the transport flies for the friends' side)
 export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport', 'winged', 'heli', 'lifter'];
-export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4000, 300], heavy: [6000, 400], drone: [1500, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [1500, 150], heli: [4000, 450], lifter: [4500, 500] };      // triangles: close, far
+export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4500, 300], heavy: [6000, 400], drone: [2200, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [1500, 150], heli: [4000, 450], lifter: [4500, 500] };      // triangles: close, far
 
 // One merged mesh for a kind of enemy: far = false the close-up shape, true the far-off one.
 // bare: without the parts that turn by themselves (the gunship's turrets, the jammer's disc: buildMoving has those).
