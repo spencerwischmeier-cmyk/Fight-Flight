@@ -27,7 +27,10 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; say('[console error] ' + m.text().slice(0, 300)); } });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 }); say('ready');
-  const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  // (a few at a time: with a dozen others at work on the machine a hundred frames took longer than the browser waits for an answer, and round 18's one run was lost)
+  const draw = async n => { for (; n > 0 && gone() < LIMIT + 8000; n -= 4) await page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), Math.min(4, n)); };
+  // the airfield is made a piece a frame on the title screen: here its first half without drawing those frames (its people and vehicles are made as frames are drawn)
+  say('pieces made without drawing: ' + await page.evaluate(async () => { const { emit } = await import('/src/game.js'); const t = performance.now(); let k = 0; for (; k < 420 && performance.now() - t < 40000; k++) emit('frame', 0); return k; }).catch(e => String(e).slice(0, 120)));
   const shot = async (row, name) => { const p = path.join(dir, `${row}-${rows[row].length}.jpg`); await page.screenshot({ path: p, type: 'jpeg', quality: 88 }); rows[row].push(p); say(`${row} ${name}`); };
   await page.evaluate(sky => {
     const G = window.__game, F = G.takeoff, film = F.step, L = G.landing, step = L.step, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -49,7 +52,7 @@ try {
     G.scenery.setHomeSky(sky); for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
     G.begin({ mode: 'free' });
   }, FILM[1]);
-  await draw(112); say('airfield made');
+  { const stop = gone() + 80000; for (let k = 0; k < 112 && gone() < stop; k += 4) await draw(4); } say('airfield made');
   // the film
   await page.evaluate(n => { const F = window.__game.takeoff; F.take = n; }, FILM[0]); await see(560, 262); await draw(3);
   for (const t of FILM[2]) { if (!left()) break; await page.evaluate(t => window.film(t), t); await draw(3); await shot('film', t); }
