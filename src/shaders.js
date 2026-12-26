@@ -609,7 +609,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float glit = min(F * exp(-off) / (25.13 * var * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
     // ...and it is a crowd of single flashes, not a sheen: each small patch, about a pixel at any distance, has its own moment
     if (glit > 0.004) {
-      float many = 1.0 + 3.6 * smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g);
+      float many = 1.0 + 5.6 * smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g);
       vec2 f = abs(2.0 * fract(vec2(dice(c0), dice(floor(P * exp2(-e0 - 1.0)))) + uTime * 0.55) - 1.0);
       f = pow(f, vec2(many - 1.0));
       glit = min(glit * many * mix(f.x, f.y, e - e0), 90.0);
