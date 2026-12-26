@@ -116,11 +116,17 @@ export const WEAR_TOWER = /* glsl */`
         if (abs(cab.y) < 1.95 && code > -0.9 && code < 1.1) col += alb * vec3(1.0, 0.70, 0.40) * uLamps * (0.10 + 0.17 * max(-Ng.y, 0.0) * smoothstep(0.5, 5.5, length(cab.xz)) + 0.30 * max(Ng.y, 0.0) + 0.20 / (1.0 + 4.0 * cab.y * cab.y));
         else if (code < -0.9 && code > -1.1 && vField.y < 18.0) { float flight = abs(fract(vField.y / 4.0 + 0.16 * cab.x) - 0.5); col += vec3(0.95, 0.80, 0.52) * uLamps * 0.17 * (0.35 + 0.65 * smoothstep(0.03, 0.05, flight)) * (0.6 + 0.4 * smoothstep(0.1, 0.9, fract(vField.y / 4.0))); }
       }
+      // the panes high in the sheds' doors, with the strip lights burning behind them, dusty and not all alike
+      else if (code < -0.9 && code > -1.1 && abs(vField.z + 152.6) < 1.6 && abs(vField.y - 8.05) < 0.8) { float leaf = floor(vField.x / 6.0), dust = textureLod(uNoise, vField.xy / 3.1, log2(away * 82.0)).g; col += vec3(0.80, 0.86, 0.72) * uLamps * 0.085 * (0.35 + 0.65 * cast1(vec2(leaf, 2.0))) * (0.45 + 1.1 * dust) * (0.7 + 0.5 * smoothstep(7.4, 8.7, vField.y)) * step(0.05, abs(fract(vField.x / 1.15) - 0.5)); }
     }
 `;
 
-// An aircraft that is being worked on: some of its panels are off, and one sees ribs in yellow-green primer, pipes, looms and black boxes.
+// What moves about, and the aircraft that stand: wear on the paint. And one that is being worked on: some of its panels are off, and one sees ribs in yellow-green primer, pipes, looms and black boxes.
 export const WEAR_OPEN = /* glsl */`
+      if (ow < 0.04) {                                       // hands, boots and hoses wear it: dull patches, and chips down to the metal
+        float s3 = textureLod(uNoise, vec2(vOwn.x + 0.7 * vOwn.z, 1.3 * vOwn.y + 0.4 * vOwn.z) / 1.9, log2(ow * 134.0)).g, close3 = 1.0 - smoothstep(0.012, 0.04, ow);
+        alb *= mix(1.0, 0.78 + 0.44 * s3, close3); alb = mix(alb, vec3(0.15, 0.145, 0.14), 0.75 * close3 * smoothstep(0.71, 0.76, s3)); gloss *= 0.7 + 0.6 * s3;
+      }
       if (code < -0.4 && vOwn.y > 1.2) {
         float off2 = step(0.62, cast1(id + 21.0)) * smoothstep(0.035, 0.055, min(e.x, e.y)); vec2 s2 = fract(g) * vec2(1.35, 0.92);
         if (off2 > 0.0) {

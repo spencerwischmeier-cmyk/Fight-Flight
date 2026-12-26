@@ -265,7 +265,15 @@ export const GROUND_MAIN = /* glsl */`
         yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
         yellow += fore * band(shelter, 0.0, 0.12, w.x) * step(25.0, b.y);
         pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.85 * worn * min(yellow, 1.0));
-        pave = mix(pave, vec3(0.42, 0.04, 0.03), 0.8 * worn * apron * band(b.y, -141.0, 0.2, w.y) * step(b.x, 150.0));
+        pave = mix(pave, vec3(0.30, 0.034, 0.026) * (0.55 + 0.45 * min(stone, 1.3)), 0.92 * worn * apron * band(b.y, -141.0, 0.2, w.y) * step(b.x, 150.0));
+      }
+      if (uFine > 0.5 && W < 0.45 && apron > 0.5 && b.x > 0.0 && b.x < 156.0 && abs(b.y + 97.0) < 1.6) {
+        // the number of each stand, yellow on a black plate, to be read by who turns in from the taxiway
+        vec2 q = vec2(mod(b.x, 26.0) - 15.4, -97.0 - b.y); int m = int[7](0, 6, 91, 79, 102, 109, 125)[int(b.x / 26.0) + 1];
+        float plate = band(q.x, 0.0, 1.0, w.x) * band(q.y, 0.0, 1.35, w.y), up3 = band(q.x, 0.45, 0.13, w.x), dn = band(q.x, -0.45, 0.13, w.x), hi = band(q.y, 0.45, 0.5, w.y), lo2 = band(q.y, -0.45, 0.5, w.y), flat3 = band(q.x, 0.0, 0.55, w.x), dig = 0.0;
+        if ((m & 1) != 0) dig += flat3 * band(q.y, 0.9, 0.13, w.y); if ((m & 2) != 0) dig += up3 * hi; if ((m & 4) != 0) dig += up3 * lo2; if ((m & 8) != 0) dig += flat3 * band(q.y, -0.9, 0.13, w.y);
+        if ((m & 16) != 0) dig += dn * lo2; if ((m & 32) != 0) dig += dn * hi; if ((m & 64) != 0) dig += flat3 * band(q.y, 0.0, 0.13, w.y);
+        pave = mix(pave, mix(vec3(0.035), vec3(0.50, 0.33, 0.028), min(dig, 1.0)) * (0.55 + 0.45 * stone), 0.9 * worn * plate);
       }
       if (uFine > 0.5 && W < 0.45) {
         // iron let into it: a slotted drain along the shoulder, gratings end to end; round covers down the taxiway's side, square ones where aircraft are fuelled
@@ -277,8 +285,8 @@ export const GROUND_MAIN = /* glsl */`
         pave = mix(pave, vec3(0.115, 0.098, 0.082) * stud * (0.6 + 0.8 * grain), min(iron + gully, 1.0) * 0.9); pave *= 1.0 - 0.88 * min(gap + slots * gully, 1.0);
         // round each a collar of newer concrete; and hay from the last cutting blown over the tar
         pave = mix(pave, vec3(0.150, 0.143, 0.128) * (0.25 + 0.75 * stone) * (0.6 + 0.8 * grain), 0.55 * far * band(ay + 0.12 * ragged, RUN.y + 3.6, 0.30, w.y) * (1.0 - gully) * band(b.x, 0.0, RUN.x, w.x));
-        float blown = smoothstep(0.50, 0.68, blades + 0.35 * (patchy - 0.5) + 0.25 * (grain - 0.5)) * smoothstep(RUN.y - 1.0, RUN.y + 5.0, ay) * near;
-        pave = mix(pave, mix(vec3(0.19, 0.165, 0.075), vec3(0.105, 0.115, 0.045), step(0.5, grain)), 0.62 * blown * (1.0 - apron) * (1.0 - taxi) * (1.0 - smoothstep(0.05, 0.4, W)));
+        float blown = smoothstep(0.56, 0.74, blades + 0.45 * (patchy - 0.5) + 0.30 * (grain - 0.5)) * smoothstep(RUN.y + 1.0, RUN.y + 5.5, ay) * near * (1.0 - 0.85 * link);
+        pave = mix(pave, mix(vec3(0.19, 0.165, 0.075), vec3(0.105, 0.115, 0.045), step(0.5, grain)), 0.45 * blown * (1.0 - apron) * (1.0 - taxi) * (1.0 - smoothstep(0.05, 0.4, W)));
       }
       // weeds in the joints of the shoulder and in cracks where nobody rolls
       pave = mix(pave, vec3(0.060, 0.078, 0.026), 0.7 * near * smoothstep(0.62, 0.72, grain) * max(joint * slabs * smoothstep(12.0, 21.0, ay), (1.0 - slabs) * smoothstep(0.55, 0.30, stone) * 0.8));
