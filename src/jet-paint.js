@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './textures.js';
 import { drawPattern, drawEdges, drawBadge } from './paint-patterns.js';
-import { dressOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, fits } from './paint-marks.js';
+import { dressOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, badgeOnFin, fits } from './paint-marks.js';
 import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './jet-shape.js';
 
 // `scheme` is a paint scheme from paint.js; anything it leaves out comes out as the plain grey. Given `own`, a
@@ -423,11 +423,12 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   };
   const finMarks = (g, far, at) => {
     const FM = P.finMark, col = mark('fin', 'rgba(200,205,209,0.74)'), full = P.tailFull;
-    drawNumber(g, number, at(FM.x), FM.y, full ? fits(full, FM.x, FM.y, 0.66 * dress.num, 1.0, 0.8) : 0.66, dress.cut, col, far, true);
+    const size = full ? fits(full, FM.x, FM.y, 0.66 * dress.num, 1.0, 0.8) : 0.66; drawNumber(g, number, at(FM.x), FM.y, size, dress.cut, col, far, true);
     text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
     if (badge !== 'ring') { drawBadge(g, badge, at(FM.rx), FM.ry, 0.27, col, far ? -1 : 1, -1); return; }
     if (touches && dress.wings.every(w => w === 'badge')) return;      // (it is on both wings already)
-    g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2 * dress.badge, col); g.restore();
+    const r = 0.2 * dress.badge, b = touches ? badgeOnFin(P.TAIL, FM, r * 1.1, size, dress.fin?.[0]) : { x: FM.rx, y: FM.ry }; if (!b) return;
+    g.save(); g.translate(at(b.x), b.y); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, r, col); g.restore();
   };
   const finLetters = (g, far) => {
     const FM = P.finMark, full = P.tailFull;

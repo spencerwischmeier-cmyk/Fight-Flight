@@ -441,8 +441,8 @@ the sky's reflection follows the second half way. That is what made the noon whi
 - The "Shake and darkening" setting calms it (`feel`). Nothing goes dark between rounds of the gun: it is a flutter, not a strobe.
   From the seat it stands between the pilot and the panel, high on the gun's side, as if thrown back by the canopy (round 13: from over the panel
   it fell on the far side of all the pilot sees), and beats the burner, whose pool the pilot cannot see.
-- `METAL_LIGHT`: bare metal gives back a share of all the light round it, or a pipe against a low sun is a black hole. The petals' picture is lifted by
-  their material's colour (`burnt`). Friends' and enemies' reflections follow `far.uDay` too (`withFar`).
+- `METAL_LIGHT`: bare metal gives back a share of all the light round it, or a pipe against a low sun is a black hole.
+  Friends' and enemies' reflections follow `far.uDay` too (`withFar`).
 - Look: `tools/skysoft.mjs` views take `moment` and `near` (sea and cloud, no browser), `tools/jetlookroom.mjs` shots take `light` and `friend`.
   Check: `node tools/lightmomenttest.node.mjs`.
 

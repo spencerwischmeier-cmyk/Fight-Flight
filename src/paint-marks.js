@@ -78,6 +78,14 @@ export function finTouch(g, [kind, rgb], T, full, faint) {
   else if (kind === 'chevrons') for (let i = 0; i < 2; i++) { const y = at(0.90), d = front(y) + 0.14 + i * 0.26, q = H * 0.075; g.strokeStyle = i ? `rgba(${PALE},0.45)` : col(0.8); g.lineWidth = 0.075; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(d + q * 1.1, y - q); g.lineTo(d, y); g.lineTo(d + q * 1.1, y + q); g.stroke(); }
   g.restore();
 }
+// Where the badge stands on the fin when a touch is painted across its top: under it, or nowhere (null) if the number leaves no room. `size`: the number's.
+export function badgeOnFin(T, FM, r, size, kind) {
+  if (!T || !['tip', 'band', 'checks', 'chevrons'].includes(kind)) return { x: FM.rx, y: FM.ry };
+  const h0 = Math.min(...T.map(p => p[1])), H = Math.max(...T.map(p => p[1])) - h0, top = h0 + H * (kind === 'tip' ? 0.89 : kind === 'chevrons' ? 0.81 : 0.85) - 0.04;
+  if (FM.ry + r <= top) return { x: FM.rx, y: FM.ry };
+  const y = top - r, lean = (T[1][0] - T[0][0]) / ((T[1][1] - T[0][1]) || 1);
+  return y - r < FM.y + size * 0.4 ? null : { x: FM.rx - (FM.ry - y) * lean * 0.8, y };
+}
 // A touch near the wingtips (W: the wing's outline, [root front, tip front, tip back, ...]), square across the span.
 export function tipTouch(g, [kind, rgb], W, full) {
   const t = Math.abs(W[1][0]), r = Math.abs(W[0][0]), q = (t - r) * 0.045, z0 = Math.min(...W.map(p => p[1])) - 1, z1 = Math.max(...W.map(p => p[1])) + 1;
