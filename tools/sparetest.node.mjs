@@ -3,7 +3,7 @@ import * as THREE from 'three';
 globalThis.window ??= globalThis; globalThis.location ??= { search: '', href: 'http://x/' }; globalThis.document ??= { createElement: () => ({ getContext: () => null, style: {} }), getElementById: () => null, body: { classList: { contains: () => false } } };
 const { Combat } = await import('../src/combat.js');
 let fails = 0; const check = (name, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
-const lay = (parts, spare, way) => { const out = []; Combat.prototype._drawParts.call({ parts, world: { spare }, now: 1 }, { ex: 0, ey: 0, ez: 0, fx: 0, fy: 0, fz: -1, wide: 1.6, least: 0.0005, add: (p, size, r, g, b, sm) => out.push({ p, size, r, sm }), streak() {} }, new THREE.Vector3(0, 0, 0), 1, way); return out; };
+const lay = (parts, spare, way) => { const out = []; Combat.prototype._drawParts.call({ parts, world: { spare }, now: 1, player: { pos: new THREE.Vector3(0, 0, 1e5) } }, { ex: 0, ey: 0, ez: 0, fx: 0, fy: 0, fz: -1, wide: 1.6, least: 0.0005, add: (p, size, r, g, b, sm) => out.push({ p, size, r, sm }), streak() {} }, new THREE.Vector3(0, 0, 0), 1, way); return out; };
 const puff = (kind, t, z = -40, s = 12) => ({ alive: true, kind, age: t, life: 1, s0: 2, s1: s, seed: 0.3, pos: new THREE.Vector3(0, 0, z), vel: new THREE.Vector3(), rx: 0, ry: 0, rz: 0 });
 const ahead = new THREE.Matrix4().elements;      // (looking down -z)
 const fill = l => l.reduce((a, q) => a + Math.min(1, (q.size / q.p.length()) ** 2), 0);

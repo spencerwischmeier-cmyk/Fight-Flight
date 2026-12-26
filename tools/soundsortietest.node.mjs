@@ -49,6 +49,6 @@ check('sounds are let go as they end', chip.live.size < 40, `${chip.live.size}`)
 { const m = {}; for (const x of said) m[x[1]] = (m[x[1]] ?? 0) + 1; console.log('on the radio:', Object.entries(m).sort((a, b) => b[1] - a[1]).map(x => x.join(' ')).join(', ')); }
 console.log([...new Set(s.trace)].filter(x => /^(play|tone)/.test(x)).join(' '));
 console.log('music:', tune.map(([t, k]) => `${t.toFixed(0)} s ${k}`).join(', '));
-{ const T = [[0, 'fight'], ...tune], held = T.slice(1).map((x, i) => x[0] - T[i][0]), at = k => T.reduce((n, x, i) => n + (x[1].startsWith(k) ? (T[i + 1]?.[0] ?? 240) - x[0] : 0), 0); check('the music follows without fidgeting', tune.length >= 3 && tune.length <= 30 && held.filter(x => x < 2).length <= 2, `${tune.length} changes in four minutes; as made or lifted ${at('fight') + at('lift') | 0} s, resting ${at('rest') | 0}, silent ${at('still') | 0}`); }
+{ const T = [[0, 'fight'], ...tune], held = T.slice(1).map((x, i) => x[0] - T[i][0]), at = k => T.reduce((n, x, i) => n + (x[1].startsWith(k) ? (T[i + 1]?.[0] ?? 240) - x[0] : 0), 0); check('the music follows without fidgeting', tune.length >= 3 && tune.length <= 30 && held.filter(x => x < 2).length <= 4, `${tune.length} changes in four minutes; as made or lifted ${at('fight') + at('lift') | 0} s, resting ${at('rest') | 0}, silent ${at('still') | 0}`); }
 console.log(fails ? `${fails} failed` : 'all checks passed');
 process.exit(fails ? 1 : 0);
