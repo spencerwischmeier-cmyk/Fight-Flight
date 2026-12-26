@@ -427,8 +427,8 @@ only changes the light on the meshes instead of building them again.
 
 | | Draw calls | Triangles |
 | --- | --- | --- |
-| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 42,200 (Harrow Quay), 38,200 (Stonewake Harbour) |
-| A town further off, to 24 km | 1 | 9,300, 6,700 |
+| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 43,200 (Harrow Quay), 39,300 (Stonewake Harbour) |
+| A town further off, to 24 km | 1 | 9,250, 6,650 |
 | A village within 13 km and in the picture | 1 | 900 to 1,350 |
 | Boats, ships, birds, mills, cars, people, flags (one draw), wakes, smoke, lamps of cars and their light on the road, beams (one draw) | 2 | 8,800 |
 | Every lamp with its gleam on the water, and the glow over each place | 1 | points |
@@ -436,7 +436,7 @@ only changes the light on the meshes instead of building them again.
 
 - **The harbour** (round 17): `QUAY` has crane yards at both ends (front at v -98) and between them the old fishing harbour, a basin that reaches in to v -50; ask `frontAt(u)` where the edge is, and `PIERS` where the piers are. `dredge(isl, t)`, called right
   after the town's ground is levelled, digs the harbour 15 m deep: no beach before the quay, no surf behind the breakwater. **Nothing solid may reach further down than -0.7 m**: the sea is drawn behind what is built, so whatever is below it is seen through it.
-  A quay's top has a glow of -10 less the way the shore runs, its walls -30: both are painted in `TOWN_WEAR`.
+  A quay's top has a glow of -10 less the way the shore runs, its walls -30, the side of a breakwater -50: all painted in `TOWN_WEAR`. By day a town takes 72 in 100 of the sun (`townSun` in town-paint.js): a high sun full on it bleached it in the real page.
 - `src/town-villages.js`: **a few houses, a jetty and lamps on the islands that have no harbour** (`VILLAGES`: a place, a number, how many houses). `planVillage` finds the way to the water, level spots for the houses and the nearest shore for the jetty from the
   island's own heights. One mesh each, made when somebody comes within 15 km, shaded together with the rocks (`crags` in scenery.js).
 - Candle Bay on Hoarfell (`src/north-built.js`) is made of the same shapes since round 17: `b.own` is its `aHouse`, roof 4 is snow. By each lighthouse stand its keepers' houses and a platform of stone (`light: true` in `VILLAGES`).
