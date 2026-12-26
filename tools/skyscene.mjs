@@ -8,14 +8,14 @@ if (import.meta.main ?? process.argv[1] === import.meta.filename) {
   const [out, list, w = '640', h = '300', cols = '3'] = process.argv.slice(2), views = JSON.parse(list), here = import.meta.dirname, dir = path.join(here, '../shots');
   const soft = views.map((v, i) => ({ frames: 8, scale: 3, ...v, fov: v.fov ?? 52, w: +w, h: +h, blend: 1, dump: `${dir}/scene-${i}.clouds`, out: `${dir}/scene-${i}.png` }));
   const a = spawnSync('node', [path.join(here, 'skysoft.mjs'), JSON.stringify(soft)], { encoding: 'utf8' }); if (a.status) console.log(a.stdout, a.stderr);
-  const with1 = import.meta.filename, sc = views.map((v, i) => ({ sky: v.sky, at: v.pos, heading: v.hdg ?? 0, pitch: v.pitch ?? 0, fov: v.fov ?? 52, time: v.t ?? 10, with: with1, clouds: `${dir}/scene-${i}.clouds`, towns: 0, photos: 0, worn: v.worn ?? 1, bare: v.bare }));
+  const with1 = import.meta.filename, sc = views.map((v, i) => ({ sky: v.sky, at: v.pos, heading: v.hdg ?? 0, pitch: v.pitch ?? 0, fov: v.fov ?? 52, time: v.t ?? 10, with: with1, clouds: `${dir}/scene-${i}.clouds`, towns: 0, photos: 0, worn: v.worn ?? 1, bare: v.bare, turn: v.turn }));
   const b = spawnSync('node', [path.join(here, 'sceneryview.mjs'), out, JSON.stringify(sc), w, h, cols], { encoding: 'utf8' }); console.log(b.stdout.split('\n').map(l => l.slice(0, 200)).join('\n'), b.stderr.slice(0, 2000));
   for (let i = 0; i < views.length; i++) for (const e of ['clouds', 'png']) fs.rmSync(`${dir}/scene-${i}.${e}`, { force: true });
   process.exit(b.status ?? 1);
 }
 // called by sceneryview for each view: the clouds' picture and its distances, and storm.js as the game would have it there
 let storm = null;
-const THREE = await import('three'), { game } = await import('../src/game.js'), { Storm } = await import('../src/storm.js'), { SKIES, duskFrom } = await import('../src/sky.js');
+const THREE = await import('three'), { game } = await import('../src/game.js'), { Storm } = await import('../src/storm.js'), { SKIES, duskFrom } = await import('../src/sky.js'), { Front } = await import('../src/sky-front.js'), { makeSkyClouds } = await import('../src/sky-clouds.js');
 export default ({ scene, world, atmo, cam, v, time }) => {
   const b = fs.readFileSync(v.clouds), w = b.readInt32LE(0), h = b.readInt32LE(4), n = w * h * 4, f = new Float32Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + n * 8));
   const tex = a => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
@@ -27,5 +27,10 @@ export default ({ scene, world, atmo, cam, v, time }) => {
   }
   for (const o of scene.children) if (['cloud on the hills', 'rain curtains', 'rain', 'lightning'].includes(o.name) && ![storm.caps.mesh, storm.curtains, storm.drops, storm.bolt].includes(o)) o.visible = false, o.material = new THREE.MeshBasicMaterial();
   storm.set(v.sky === 'storm', world.weather, low, light, { night: v.sky === 'night', grey: v.sky === 'overcast', lamps: p.lamps }); storm.caps.last = -9; storm.shared.uTime.value = time;
+  // (`turn`, as skysoft has it: { to, k, way }. Clouds and rain as they stand then; the light on land and sea is still the old sky's)
+  if (v.turn) {
+    const w = (v.turn.way ?? v.heading) * Math.PI / 180, q = SKIES[v.turn.to], front = new Front(); front.begin(v.at[0], v.at[2], 0.5 - Math.sin(w), 0.225 + Math.cos(w), v.turn.long ?? 40); front.at(v.turn.k);
+    storm.set(v.turn.to === 'storm', makeSkyClouds(q.cloud, { cov: world.weather.cov, top: world.weather.top, N: world.weather.N, data: world.weather.texture.image.data }, { data: world.noise.image.data, N: world.noise.image.width }), 1400 + q.cloud.lift, light, {}); storm.front = front; storm.side = 1; storm.share = 1;
+  }
   storm.update(cam, time); if (v.bare) for (const m of [storm.caps.mesh, storm.curtains]) m.visible = false; storm.drops.visible = false;
 };
