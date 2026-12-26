@@ -106,7 +106,7 @@ export function installVisit({ up = () => false, veil = null } = {}) {
     const c = Math.cos(b.heading), q = Math.sin(b.heading), x0 = b.pos?.x ?? b.x, z0 = b.pos?.z ?? b.z, y = b.y ?? b.height ?? b.pos?.y;
     const at = (u, v, o = {}) => { o.x = x0 + u * c - v * q; o.z = z0 + u * q + v * c; return o; }, dir = (u, v) => wayOf(u * c - v * q, u * q + v * c);
     const U = -80, V = -106, me = at(U, V), a = [1, -1].map(k => dir(-k * Math.abs(s.along[0]) * 1.3, 35)), side = nearer(a[0], a[1], sunWay(), s.look) === a[0] ? 1 : -1;
-    return { s, ...me, y: y + st.clear(st.sit), h: dir(-0.42 * side, -1), pitch: st.sit, ground: y, stands: true, eye: (k, o) => at(U + side * 1.3 * mix(s.along[0], s.along[1], k), V - 34, o) };
+    return { s, ...me, y: y + st.clear(st.sit), h: dir(-0.15 * side, -1), pitch: st.sit, ground: y, stands: true, eye: (k, o) => at(U + side * 1.3 * mix(s.along[0], s.along[1], k), V - 34, o) };
   }
   // On the Morrow's catapult, the ship lying still with the light where it is wanted: seen from the deck ahead of him, a little to port, her island behind
   function deck(s) {

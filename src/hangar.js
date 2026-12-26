@@ -370,7 +370,7 @@ export function install() {
     if (dt === null) { reveal = null; bare(false); if (darkEl) darkEl.hidden = true; return; }
     if ((waited += dt) < 0.25 || (waited < 5 && (onShow() !== reveal || coming || rest > 0 || game.jet?.job))) return;
     const a = airframeById(reveal);
-    reveal = null; bare(true, ALONE);
+    reveal = null; bare(true, ALONE); view.zoom = 0.5;      // (seen from near by as the lamps strike, and slowly stepped back from: below)
     const hall = works.lampsUp?.();            // (the hall's own lamps strike, the rows along the walls first; without the hall the black sheet fades)
     if (darkEl) { if (hall) darkEl.hidden = true; else darkEl.setAttribute('data-up', '1'); }
     if (!game.sound?.play?.('lampStrike')) game.sound?.play?.('switch');
@@ -1511,7 +1511,7 @@ export function install() {
     const lk = closer && isOpen ? 1 : 0;
     if (view.look !== lk) { view.look += (lk - view.look) * Math.min(1, dt * 7); if (Math.abs(lk - view.look) < 0.004) view.look = lk; }
     if (!isOpen) return;
-    if (reveal) lightsUp(dt); else if (alone > 0 && (alone -= dt) <= 0) bare(false);
+    if (reveal) lightsUp(dt); else if (alone > 0) { if (pinch.id === null && drag.id === null) view.zoom *= Math.exp(-1.3 * dt); if ((alone -= dt) <= 0) bare(false); }
     let turn = spin, zoom = push, pad = false, moving = arrows.size > 0;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];

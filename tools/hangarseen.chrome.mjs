@@ -35,7 +35,8 @@ try {
   // the first aircraft: in the dark, then won; then the others in the dark, and in the light
   const ids = jets.split(' ').filter(Boolean), slow = `let s = document.createElement('style'); s.textContent = '#hangar .sheet,#hangar .hg-title,#hg-look,#toast{visibility:hidden!important}'; s.id = 'bare'; document.head.append(s)`;
   if (ids.length && !over()) {
-    await page.evaluate(() => window.__game.hangar.works.fetchHall()); await page.evaluate(slow);
+    await page.evaluate(async () => { await window.__game.hangar.works.fetchHall(); });      // (and nothing of it is handed back: it is the whole hall)
+    await page.evaluate(slow);
     const show = id => page.evaluate(async id => { const G = window.__game, H = G.hangar; if (!H.isOpen) H.open({ tab: 'jets', jet: id, snap: true }); else { const b = document.querySelector(`[data-jet="${id}"]`); b.click(); } for (let n = 0; n < 600 && (H.waiting || G.jet.airframe !== id); n++) { G.ahead.step(); await new Promise(r => setTimeout(r, 5)); } G.jet.paintNow?.(); G.rig.orbit = 2.35; }, id);
     const half = async (tag, frames, ids) => { for (const id of ids) { if (over()) return; try { await show(id); await draw(frames); await shoot('hall', `${tag}-${id}`); console.log(tag, id, secs(), await cost()); } catch (e) { console.log('no', tag, id, String(e).slice(0, 200)); } } };
     const own = list => page.evaluate(ids => { const P = window.__game.progress; for (const id of ids) if (!P.record.owned.jets.includes(id)) P.record.owned.jets.push(id); }, list), rest = ids.slice(1);
