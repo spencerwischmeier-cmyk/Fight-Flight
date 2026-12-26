@@ -246,13 +246,13 @@ export const GROUND_MAIN = /* glsl */`
         else if (slabs > 0.5) {
           vec2 at2 = vec2(b.y, b.x * (die < 0.5 ? 1.0 : -1.0)) + vec2(dice(id + 5.1), dice(id + 9.7)) * 3.0; vec2 kX = gX, kY = gY; float flip = die < 0.5 ? 1.0 : -1.0;
           gX = vec2(kX.y, kX.x * flip); gY = vec2(kY.y, kY.x * flip);
-          stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = 0.70 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
+          stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = mix(0.42, 0.70, run) * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
           gX = kX; gY = kY;
         } else {
           float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
           stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); unevenness = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
         }
-        stone = mix(stone, 1.0, even); bold = mix(1.0, stone, slabs > 0.5 ? 0.62 : 0.82);      // (brushed concrete, trodden for years: as bold as the photograph it was scratched plaster)
+        stone = mix(stone, 1.0, even); bold = mix(1.0, stone, slabs > 0.5 ? mix(0.38, 0.62, run) : 0.82);      // (brushed concrete, trodden for years: as bold as the photograph it was scratched plaster, on the forecourts most of all)
         pave *= (1.0 + 0.30 * ragged) * bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.77 + 0.44 * tone, slabs);
         // a slab in thirty broken out and laid again in tar or in new concrete; and rain has carried dirt along the joints
         float mend = step(0.965, dice(id + 31.0)) * slabs * step(0.35, at.x) * step(at.x, 7.1) * step(0.3, at.y) * step(at.y, 5.2) * (1.0 - smoothstep(1.0, 4.0, W));

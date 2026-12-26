@@ -8,11 +8,11 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 const LIMIT = +(process.argv[2] ?? 255) * 1000, began = Date.now(), gone = () => Date.now() - began, left = () => gone() < LIMIT;
-const FILM = [2, 'noon', [4.6, 5.1, 5.6, 6.1, 7.7, 8.2]];                                                    // which film, under which sky, seconds into it
+const FILM = [2, 'noon', [1, 2.6, 3.4, 4.5, 6.8, 7.6, 8.4, 9.6]];                                                    // which film, under which sky, seconds into it
 const LAND = [-0.1, 0.06, 0.2, 0.4, 0.8, 1.6, 3.6, 7.6];                                                      // seconds after the wheels touch (under 0: before)
 // [sky, stands at u, up, v, looks at u, up, v, how wide the lens]
-const STILLS = [['noon', -173, 1.8, -108, -183, 1.3, -117, 40], ['noon', 106.5, 1.7, -140, 101, 1.6, -148, 45], ['noon', 61, 1.5, -142.6, 64.2, 1.0, -146, 45], ['noon', 305, 1.8, 64, 312, 0.6, 74, 46],
-  ['noon', 196, 2.2, 29, 200, 0, 40, 55], ['noon', 29.8, 1.6, -104.6, 32, 1.35, -102, 28], ['noon', 74.3, 1.5, -109.4, 71, 0.9, -113, 40], ['night', 194, 0.6, 47, 164.6, 3.0, 6.6, 25], ['night', 84, 1.8, -134, 94, 1.7, -149, 45], ['rainbow', 72, 2.4, 24, 78, 0, 46, 50]];
+const STILLS = [['noon', 84, 3, -120, 100, 1, -150, 50], ['noon', 29.8, 1.6, -104.6, 32, 1.35, -102, 28], ['noon', -173, 1.8, -108, -183, 1.3, -117, 40], ['noon', 106.5, 1.7, -140, 101, 1.6, -148, 45],
+  ['storm', 61, 1.5, -142.6, 64.2, 1.0, -146, 45], ['storm', 196, 2.2, 29, 200, 0, 40, 55], ['night', 84, 1.8, -134, 94, 1.7, -149, 45], ['rainbow', 84, 3, -120, 100, 1, -150, 50]];
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/basereal'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => fs.readFile(path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)), (err, data) => {
@@ -73,5 +73,5 @@ from PIL import Image
 out, cols, *names = sys.argv[1:]; cols = int(cols); im = [Image.open(n).convert('RGB') for n in names]; w = max(i.width for i in im); h = max(i.height for i in im); s = Image.new('RGB', (cols * (w + 4), -(-len(im) // cols) * (h + 4)))
 for k, i in enumerate(im): s.paste(i, (k % cols * (w + 4), k // cols * (h + 4)))
 s.save(out, quality=88)`, out, String(cols), ...list], { stdio: 'inherit' });
-lay([...rows.film, ...rows.land], path.join(root, 'shots/base-motion.jpg'), 3); lay(rows.still, path.join(root, 'shots/base-stills.jpg'), 2);
+lay([...rows.film, ...rows.land], path.join(root, 'shots/base-motion.jpg'), 4); lay(rows.still, path.join(root, 'shots/base-stills.jpg'), 2);
 say(`${errors} page errors`); await browser.close(); server.close(); process.exit(errors ? 1 : 0);
