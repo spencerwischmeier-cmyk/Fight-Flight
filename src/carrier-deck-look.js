@@ -172,7 +172,7 @@ void main() {
   vec3 R = reflect(-V, N); R.y = abs(R.y); vec3 sky = skyLut(normalize(R + vec3(0.0, 0.35 * rough, 0.0)));
   vec3 col = base * (uSunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + 1.5 * uAmb * open) + sky * fr * open * (1.0 - 0.42 * rough) * (1.0 - 0.42 * pool) + uSunE * sun * glint(N, V, max(rough, 0.07)) * mix(0.5, 1.0, uWet);
   // lamps: what they light, themselves let into the deck, and their long reflections when it is wet
-  vec3 lamp = lamplight(vec3(p.x, ${f(DECK.y)}, p.y), N); col += base * lamp + lamp * fr * 0.12 * uWet;
+  vec3 lamp = lamplight(vec3(p.x, ${f(DECK.y)}, p.y), N); col += base * lamp * 3.2 + lamp * fr * (0.05 + 0.12 * uWet);
   float bulbs = BAR(length(vec2(v, mod(u + 6.0, 12.0) - 6.0)), 0.13, max(wu, wv)) + BAR(length(vec2(av - 12.6, mod(u, 12.0) - 6.0)), 0.11, max(wu, wv)), halo = exp(-length(vec2(av - 12.6, mod(u, 12.0) - 6.0)) * 1.6) + exp(-length(vec2(v, mod(u + 6.0, 12.0) - 6.0)) * 1.6);
   col += uLights * onRun * (vec3(3.4, 3.1, 2.4) * bulbs + base * vec3(1.5, 1.3, 1.0) * halo);
   gl_FragColor = vec4(hazed(col), 1.0);

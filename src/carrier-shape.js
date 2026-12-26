@@ -209,7 +209,15 @@ export function* carrierSteps(far = false) {
 export function buildCarrierPiece(what) {
   const o = [];
   if (what === 'dish') { for (let k = -3; k <= 3; k++) o.push(block(k * 1.5, -1 + Math.abs(k) * 0.18, -0.09 * k * k, 1.4, 2.7 - Math.abs(k) * 0.36, 0.26, k % 2 ? CREAM : PALE)); o.push(block(0, 0.1, 0.6, 9, 0.35, 0.45, STEEL), block(0, -1.6, 0.4, 0.8, 1.8, 0.8, METAL), block(0, 0.1, -2.2, 0.3, 0.3, 2.8, DARK)); }
-  else if (what === 'shield') { o.push(block(0, 0, 0, 3.5, 4.2, 0.24, LEAD, 1, YELLOW)); for (const s of [-1, 0, 1]) o.push(block(s * 1.2, 0.2, 0.24, 0.2, 3.6, 0.16, STEEL)); }
+  else if (what === 'shield') {          // a panel of the shield. Toward the engines: cooled plates in three rows, burnt black and brown where the flame strikes and bleached in the middle of it; behind: its frame and the arms that lift it
+    const F = new Piece(), n = 6, m = 5, X = i => -1.75 + 3.5 * i / n, H = j => 0.02 + 4.0 * j / m, r = (i, j) => (Math.sin(i * 12.9 + j * 78.2) * 437.5 % 1 + 1) % 1;
+    const at = (i, j) => { const x = X(i), y = H(j), hot = Math.exp(-((x / 1.5) ** 2) - ((y - 1.9) / 1.15) ** 2), pale = Math.exp(-((x / 0.8) ** 2) - ((y - 1.8) / 0.6) ** 2), g = (0.115 + 0.05 * (r(i, j) - 0.5)) * (1 - 0.95 * Math.min(1, hot * 1.25)) + 0.012 * pale; return [g * (1.02 + 0.22 * hot), g * (1 + 0.03 * hot), g * (1.02 - 0.16 * hot)]; };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const o = F.p.length / 3, seam = 0.045; for (const [a, b] of [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]]) { F.p.push(X(a), H(b) + (b === j ? seam : 0), -0.12); F.c.push(...at(a, b)); } F.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    o.push(block(0, 0, 0.02, 3.5, 4.02, 0.2, [0.045, 0.046, 0.048], 1), F);
+    o.push(block(0, 4.0, 0, 3.5, 0.2, 0.26, [0.36, 0.25, 0.04], 1)); for (const x of [-0.875, 0.875]) o.push(block(x, 3.99, 0, 0.8, 0.22, 0.28, [0.03, 0.03, 0.03], 1));          // (its upper edge, striped, the yellow gone brown)
+    for (const s of [-1, 0, 1]) o.push(block(s * 1.25, 0.2, 0.22, 0.16, 3.6, 0.22, GREY)); o.push(block(0, 1.9, 0.2, 3.4, 0.2, 0.18, GREY));
+    for (const s of [-0.62, 0.62]) o.push(bar([s, 2.4, 0.2], [s, 0.3, 1.5], 0.11, STEEL));
+  }
   else o.push(block(0, -0.04, -0.5, 0.09, 0.08, 1, METAL));
   for (const P of o) tag(P); const g = merge(o); g.deleteAttribute('aTag');
   return g;
