@@ -158,7 +158,7 @@ export class World {
     this.bgPass.u.uSoft.value = 0.75 * s;
     // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
     this.seen = this.reset ? 0 : this.seen + 1;
-    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), 0.1 - 0.04 * s); this.accumPass.u.uEven.value = Math.max(0.5 - 0.25 * s, 1 / (this.seen + 1));
+    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), 0.08 - 0.025 * s); this.accumPass.u.uEven.value = Math.max(0.5 - 0.25 * s, 1 / (this.seen + 1));
   }
 
   // The sky and the sea as one more thing in the game's one scene (main.js puts it there), drawn behind everything

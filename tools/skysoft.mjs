@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
     for (int f = 0; f < frames; f++) { cloud::uFrame = f + first; acc::uPrevPos = cloud::uCamPos; cloud::uCamPos = acc::uCamPos = home + move * (float)(f - frames + 1);
       const float turnBy = spin * (f - frames + 1); acc::uPrevRight = cloud::uCamRight; acc::uPrevUp = cloud::uCamUp; acc::uPrevFwd = cloud::uCamFwd; cloud::uCamRight = acc::uCamRight = turned(R0, turnBy); cloud::uCamUp = acc::uCamUp = turned(U0, turnBy); cloud::uCamFwd = acc::uCamFwd = turned(F0, turnBy); if (still > 0) cloud::uShake = V3((halton((f + first) % 16 + 1, 2) - .5f) / cw, (halton((f + first) % 16 + 1, 3) - .5f) / ch, .9f) * still;
       for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { size_t i = (size_t)y * cw + x; cloud::gl_FragCoord = V4(x + .5f, y + .5f, 0, 1); cloud::vUv = V2((x + .5f) / cw, (y + .5f) / ch); cloud::main(); cur.mip[0][i] = cloud::fragColor; far.mip[0][i] = cloud::fragDist; }
-      acc::uReset = f == 0; acc::uEven = fmaxf(.5f - .25f * still, 1.f / (f + 1)); acc::uFresh = fmaxf(1.f / (f + 1), .1f - .04f * still);
+      acc::uReset = f == 0; acc::uEven = fmaxf(.5f - .25f * still, 1.f / (f + 1)); acc::uFresh = fmaxf(1.f / (f + 1), .08f - .025f * still);
       for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { acc::vUv = V2((x + .5f) / cw, (y + .5f) / ch); acc::main(); ct.mip[0][(size_t)y * cw + x] = acc::fragColor; } old.mip[0] = ct.mip[0]; } }
   auto t1 = std::clock(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; READS = 0;
   // (what the blending pass does to a pixel's grain once a few dozen frames are in it, near enough: a light 3 x 3 blur)

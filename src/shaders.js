@@ -331,17 +331,15 @@ vec4 remembered(vec2 uv) {
   return max(s / (w12.x * w12.y + (w0.x + w3.x) * w12.y + w12.x * (w0.y + w3.y)), 0.0);
 }
 void main() {
-  // (the middle counts four times and the sides twice: an even count turned a lone bright pixel into a square)
+  // (the middle counts four times and its four neighbours twice; the corners paid for the sharper memory below)
   vec4 c = texture(uCurr, vUv), sum = c * 4.0, sq = c * c * 4.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    if (i == 0 && j == 0) continue;
-    vec4 t = texture(uCurr, vUv + vec2(float(i), float(j)) * uTexel);
-    float k = i == 0 || j == 0 ? 2.0 : 1.0;
-    sum += t * k; sq += t * t * k;
+  for (int i = 0; i < 4; i++) {
+    vec4 t = texture(uCurr, vUv + (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.0) : vec2(0.0, float(i) * 2.0 - 5.0)) * uTexel);
+    sum += t * 2.0; sq += t * t * 2.0;
   }
-  vec4 avg = sum / 16.0;
+  vec4 avg = sum / 12.0;
   // how much the neighbours disagree sets how far the remembered picture may differ from this frame
-  vec4 dev = sqrt(max(sq / 16.0 - avg * avg, 0.0)) * 2.0 + 0.004;
+  vec4 dev = sqrt(max(sq / 12.0 - avg * avg, 0.0)) * 2.0 + 0.004;
   // where was this bit of cloud on screen last frame?
   vec2 n = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
