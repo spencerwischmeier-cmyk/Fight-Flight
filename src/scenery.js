@@ -250,7 +250,11 @@ ${WORN_LEAN}#endif
 ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   float local = uAround * (1.0 - smoothstep(1300.0, 2100.0, length(vBase)));      // (the airfield's own country has colours of its own, around.js)
 #endif
+#ifdef STRUCT
   float steep = 1.0 - Ng.y;
+#else
+  float steep = 1.0 - min(Ng.y, vNormal.y + 0.15);          // (where the mesh is a wall there is no meadow, whatever the picture of the slopes says)
+#endif
   // a ragged waterline rather than a ruled one: moved in and out by some eight metres along a shore of any slope, so that the straight
   // edges of the grid do not show (but not on a cliff, where it would climb the rock)
   float lean = sqrt(max(1.0 - Ng.y * Ng.y, 0.0)) / max(Ng.y, 0.2);
@@ -592,7 +596,7 @@ ${TOWN_WEAR}#endif
 #ifdef STRUCT
   vec3 N = normalize(Ng + vec3(bump.x, 0.0, bump.y) * (0.25 + 0.45 * rocky) * (1.0 - 0.9 * paved));
 #else
-  vec3 N = normalize(Ng + vec3(bump.x, 0.0, bump.y) * (0.25 + 0.25 * rocky) * (1.0 - 0.9 * paved) - cut * (0.75 * rocky));
+  vec3 N = normalize(Ng + vec3(bump.x, 0.0, bump.y) * (0.25 + 0.25 * rocky) * (1.0 - 0.9 * paved) - cut * (0.62 * rocky));
 #endif
 #ifdef CLOSE
   N = normalize(N + ribs * vec3(-Ng.z, 0.0, Ng.x));
@@ -610,7 +614,8 @@ ${TOWN_WEAR}#endif
 #endif
   float open = mix(0.5, 1.0, vShade.y);
 #ifndef STRUCT
-  open = min(open, mix(1.0, 0.46 + 0.54 * worn.a, uWornK)); sun *= woodShade;      // (both say how much sky there is: the lesser, not the one times the other, or a ravine is black at noon)
+  open = min(open, mix(1.0, 0.46 + 0.54 * worn.a, uWornK)); sun *= woodShade * mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);      // (a face turned from the sun shades its own facets;
+  // of the two that say how much sky there is the lesser counts, not the one times the other, or a ravine is black at noon)
   // (the eye gets used to the dark: with a low sun the shaded land is given back some of what the sky sheds on it, as round the airfield, around.js)
 #ifdef BASE
   eased = mix(1.0, eased, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - uAround));
