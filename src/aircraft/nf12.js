@@ -50,11 +50,13 @@ export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
   const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 31, cols: far ? 9 : 25, capCols: 9, bias: 1, uvTop: F.uvTop, uvBottom: F.uvBottom });
   const dark = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
+  yield;
   if (!far) {
     // the radar's nose, in a piece of its own, a finger narrower than the skin that laps over it: a hard joint all round
     skin.push(...P.radome({ z0: NOSE_Z, z1: JOINT, r: 0.665, y0: -0.2, y1: -0.12 }), P.tailCone(BODY, TAIL_Z));
     dark.push(P.joint(BODY, JOINT));
-    if (fine) skin.push(...[JOINT + 0.03, -1.2, 1.55, 3.55, 5.0].map((z, i) => P.lap(BODY, z, i ? 1 : -1)));
+    yield;
+    if (fine) for (const z of [JOINT + 0.03, -1.2, 1.55, 3.55, 5.0]) { skin.push(P.lap(BODY, z, z > -5 ? 1 : -1)); yield; }
   }
   yield;
 
@@ -145,7 +147,7 @@ export function* steps({ far = false } = {}) {
   // ---- what the painter goes by
   const lz = x => lerp(-1.78, -0.98, (x - 0.4) / (TIP_X - 0.4)), tz = x => lerp(1.62, 0.42, (x - 0.4) / (TIP_X - 0.4)), hz = (x, f = 0.75) => lerp(lz(x), tz(x), f);
   const WING = [[0.8, lz(0.8)], [TIP_X - 0.1, lz(TIP_X)], [TIP_X - 0.1, tz(TIP_X)], [4.06, tz(4.06)], [0.8, tz(0.8)]];
-  const TAIL = [[4.0, 0.42], [4.8, 2.9], [6.48, 2.9], [6.48, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]];
+  const TAIL = [[4.0, 0.42], [4.8, 2.9], [6.48, 2.9], [6.48, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]], ring = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]);
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
     STAB: [[0.12, 4.74], [2.26, 5.02], [2.26, 6.12], [0.12, 6.3]], stabHinge: [[0.3, 5.72], [2.12, 5.7]],
@@ -164,6 +166,10 @@ export function* steps({ far = false } = {}) {
       { pts: [[FLAP.a, hz(FLAP.a)], [FLAP.b, hz(FLAP.b)]], mirror: true }, { pts: [[FLAP2.a, hz(FLAP2.a)], [FLAP2.b, hz(FLAP2.b)]], mirror: true },
       { pts: [[AILERON.a, hz(AILERON.a, 0.73)], [AILERON.b, hz(AILERON.b, 0.73)]], mirror: true },
       { pts: [[-0.7, JOINT], [0.7, JOINT]], mirror: false, width: 0.03 },
+      // hatches and tabs: gun bays beside the nose leg, the wing's fuel caps and hand holes, tabs on ailerons and elevators, the radio's door
+      { pts: around(0.52, 0.17, -5.02, -3.95), closed: true, mirror: true }, { pts: [[0.35, -4.5], [0.69, -4.5]], mirror: true }, { pts: around(0.3, 0.2, 1.7, 2.2), closed: true, mirror: true },
+      ...[[1.62, -0.7, 0.085], [3.3, -0.72, 0.085], [4.35, -0.6, 0.085], [3.75, 0.1, 0.06], [4.6, 0.0, 0.06], [5.4, -0.08, 0.06]].map(([x, z, r]) => ({ pts: ring(x, z, r), closed: true, mirror: true, width: 0.014 })),
+      { pts: [[4.45, tz(4.45)], [4.45, hz(4.45, 0.9)], [5.15, hz(5.15, 0.9)], [5.15, tz(5.15)]], mirror: true, width: 0.014 }, { pts: [[0.5, 6.28], [0.5, 6.12], [1.15, 6.08], [1.15, 6.22]], mirror: true, width: 0.014 },
     ],
   };
   return out;

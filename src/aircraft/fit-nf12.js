@@ -8,10 +8,10 @@ export default {
   // the mains hang from the wing behind the nacelles' keels and fold inward into it, a fork at the nose
   gear: { sit: 1.62, seg: 26, nose: { z: -4.35, r: 0.25, w: 0.17, fork: true, tube: 0.065 }, main: { x: 2.2, z: 0.02, r: 0.32, w: 0.16, tube: 0.065, fold: 'in' },
     fold: { nose: [0.26, 0, 0, 88], main: [0.26, 270, 0, 88] } },
-  // dials only, as its age had, and the radar's round scope low in the middle: no head-up glass
-  cockpit: { age: 'early', tint: [0.045, 0.05, 0.05], pz: 0.76, over: 0.05, lip: 15, sill: 0.13, stick: 'centre',
-    screens: {},
-    dials: [['speed', -0.15, 0.064, 0.05], ['attitude', 0, 0.072, 0.06], ['height', 0.15, 0.064, 0.05], ['g', -0.15, 0.182, 0.045], ['compass', 0, 0.2, 0.05], ['power', 0.15, 0.182, 0.045]],
+  // a dark panel of its age: the radar's round scope under a rubber hood in the middle, dials on both sides, no head-up glass
+  cockpit: { age: 'early', tint: [0.042, 0.047, 0.047], pz: 0.76, over: 0.05, lip: 15, sill: 0.13, stick: 'centre', scope: true,
+    screens: { radar: [-0.072, 0.072, 0.02, 0.164] },
+    dials: [['attitude', -0.142, 0.068, 0.054], ['compass', 0.142, 0.068, 0.054], ['speed', -0.252, 0.062, 0.044], ['height', 0.252, 0.062, 0.044], ['g', -0.205, 0.172, 0.043], ['power', 0.205, 0.172, 0.043]],
     glass: null },
   hook: { z: 3.3, len: 1.6 }, tank: null,
   plan: { wing1: [1, 0.55, 0.4], hole: [-0.45, 2.0], panel: [0.35, 0.9], edge: ['flapOuterL', 0.5], wing2: [-1, 0.82, 0.4], door: [-0.35, 3.0], petal: [0, 60] },
