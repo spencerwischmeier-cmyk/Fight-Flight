@@ -51,9 +51,17 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   // where it has become the body it looks the way the body looks
   { const N = skin.attributes.normal, cols = n + 4; for (let c = 0; c < cols; c++) for (const [q, w] of [[1, 1], [2, 0.6], [3, 0.25]]) { const i = (q - 1) * cols + c, m = K.bodyNormal(body, lerp(to, z, (q - 1) * 0.1), angle(clamp((c - 1) / n, 0, 1))); const x = lerp(N.getX(i), sign * m[0], w), y = lerp(N.getY(i), m[1], w), zz = lerp(N.getZ(i), m[2], w), l = Math.hypot(x, y, zz) || 1; N.setXYZ(i, x / l, y / l, zz / l); } }
   // inside: a dark duct that bends inward to the engine and ends out of sight
-  const m = far ? 6 : 20, ring = (dz, k, dx = 0) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m, p = q => Math.sign(q) * Math.abs(q) ** 0.3, x = M.x + p(Math.cos(a)) * M.w * k, y = M.y + p(Math.sin(a)) * M.h * k; return [sign * (x - dx), y, z + dz + slant(x, y) * (dz < 0.6 ? 1 : 0.4)]; });
-  const duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [ring(0.33, 0.93), ring(0.55, 0.9), ring(0.75, 0.8), ring(0.9, 0.62), ring(0.92, 0.02)], DARK_UV, null, [sign * M.x, M.y, z + 0.8], true);
-  if (far) return { skin: [skin], dark: [duct] };
+  const m = far ? 6 : 20, ring = (dz, k, rise = 0) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m, p = q => Math.sign(q) * Math.abs(q) ** 0.3, x = M.x + p(Math.cos(a)) * M.w * k, y = M.y + p(Math.sin(a)) * M.h * k; return [sign * x, y + rise, z + dz + slant(x, y) * (dz < 0.6 ? 1 : 0.4)]; });
+  const duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [ring(0.33, 0.93), ring(0.52, 0.85, 0.025), ring(0.72, 0.72, 0.045), ring(0.86, 0.55, 0.05), ring(0.88, 0.02, 0.05)], DARK_UV, null, [sign * M.x, M.y, z + 0.8], true);
+  // how far out this skin (or the body behind it) stands at a place on its side: for what is fixed to it
+  const cols = Array.from({ length: n + 1 }, (_, i) => [skinRow(1, 0.03)[i], ...back.map(r => r[i])]);
+  const at = (c, zz) => { let j = 0; while (j < c.length - 2 && zz > c[j + 1][2]) j++; const a = c[j], b = c[j + 1], t = (zz - a[2]) / (b[2] - a[2]); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; };
+  const side = (zz, y) => {
+    if (zz >= to) return sideX(body, zz, y);
+    let best = 0; for (let i = 0, p = at(cols[0], zz); i < n; i++) { const q = at(cols[i + 1], zz); if ((p[1] - y) * (q[1] - y) <= 0 && p[1] !== q[1]) best = Math.max(best, lerp(p[0], q[0], (y - p[1]) / (q[1] - p[1]))); p = q; }
+    return best || sideX(body, zz, y);
+  };
+  if (far) return { skin: [skin], dark: [duct], side };
   // the plate that keeps the slow air off the mouth: it stands a hand's width off the body and reaches out ahead of the lip
   const px = M.x - M.w, t = 0.012, hi = M.y + M.h, lo = M.y - M.h, ahead = 0.23, edge = (y, dz) => z + slant(px, y) + dz;
   const face = (x, dz0, dz1) => [0, 0.06, 0.5, 0.94, 1].map((v, i) => { const y = lerp(lo + 0.01, hi - 0.01, v), cut = i === 0 || i === 4 ? 0.07 : 0; return [[x, y, edge(y, dz0 + cut)], [x, y, edge(y, 0.02)], [x, y, edge(y, dz1)]].map(flip); });
@@ -61,9 +69,9 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   const pale = (x, y, zz) => uvTop(x, zz), plate = [K.surface(outF, pale, [sign, 0, 0]), K.surface(inF, pale, [-sign, 0, 0]), K.surface([front(outF), nose, front(inF)], pale, [0, 0, -1])];
   for (const e of [0, 4]) plate.push(K.surface([outF[e], inF[e]], pale, [0, e ? 1 : -1, 0]));
   // the slot between plate and body, shut in the dark a forearm's length in; and the rows of holes that drink the last of it
-  const slot = K.surface([0, 1].map(v => { const y = lerp(lo, hi, v), zz = edge(y, 0.3); return [[sideX(body, zz, y) - 0.04, y, zz], [px, y, zz]].map(flip); }), DARK_UV, [0, 0, -1]);
+  const slot = K.surface([0, 1].map(v => { const y = lerp(lo + 0.04, hi - 0.01, v), zz = edge(y, 0.3); return [[sideX(body, zz, y) - 0.04, y, zz], [px, y, zz]].map(flip); }), DARK_UV, [0, 0, -1]);
   const bleed = K.GRADE.plain ? [] : holes({ nx: 3, ny: 13, r: 0.011, face: [sign, 0, 0], at: (i, j) => { const y = lerp(lo + 0.09, hi - 0.09, (j + (i % 2) * 0.5) / 12.5); return [sign * (px + t + 0.002), y, edge(y, -0.13 + i * 0.042)]; } });
-  return { skin: [skin, ...plate], dark: [duct, slot, ...bleed] };
+  return { skin: [skin, ...plate], dark: [duct, slot, ...bleed], side };
 }
 
 // The square-shouldered back end closing to a round one just over the pipe's ring: from the body's last section at `z0` to a
@@ -106,3 +114,16 @@ export function holes({ at, face, nx, ny, r = 0.011 }) {
 }
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+
+// The fixed shoe the foreplane turns against: the foreplane's own root section, `grow` larger all round, standing out of the
+// body's side to a flat face at `x1`. Between it and the foreplane there is a finger's width of dark. `side(z, y)` is the skin.
+export function shoe({ sign, st, x1, grow = 0.035, side, K: k = 12 }) {
+  const cs = Array.from({ length: k + 1 }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * i / k)), L = K.chordOf(st), round = [];
+  for (const [f, list] of [[1, cs], [-1, cs.slice(0, -1).reverse().slice(0, -1)]]) for (const c of list) round.push([st.le[1] + f * (K.halfThick(st, c) + grow * Math.min(1, 6 * c, 9 * (1 - c) + 0.15)), lerp(st.le[2], st.te[2], c) + (c < 0.1 ? -grow * (1 - 10 * c) : 0)]);
+  round.push(round[0]);
+  const ring = (x, s, d = 0) => round.map(([y, z]) => { const yy = st.le[1] + (y - st.le[1]) * s, zz = z + d; return [sign * (x ?? Math.min(side(zz, yy) - 0.02, x1 - 0.03)), yy, zz]; }), mid = [sign * (x1 - 0.1), st.le[1], (st.le[2] + st.te[2]) / 2];
+  const outer = ring(x1 - 0.008, 1), face = ring(x1, 0.9);
+  const uv = (x, y, z) => uvTop(x, z);
+  return { skin: [K.surface([ring(null, 1.25), outer, face], uv, null, mid), K.surface([face, face.map(p => [p[0], st.le[1], p[2]])], uv, [sign, 0, 0])],
+    dark: [K.surface([ring(x1 + 0.004, 0.72), ring(x1 + 0.004, 0.72).map(p => [p[0], st.le[1], p[2]])], DARK_UV, [sign, 0, 0])] };
+}
