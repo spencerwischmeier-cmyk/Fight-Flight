@@ -58,7 +58,7 @@ export class SeaLight {
     u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
     this.stand(u, eye);
     // what the jet does to the water it skims (sea-wash.js): jet.js says each frame where it is and how much it wets
-    const J = game.jet; if (J?.scene?.add && J.far && !this.wash) { const W = this.wash = new SeaWash(WHITE, SUN); J.scene.add(W.mesh); J.seaWash = (dt, f, wet) => W.update(dt, f.pos, f.forward, wet * (0.30 + 0.70 * ss(46, 19, f.pos.y)), f.shift); }
+    const J = game.jet; if (J?.scene?.add && J.far && !this.wash) { const W = this.wash = new SeaWash(WHITE, SUN); J.scene.add(W.mesh); J.seaWash = (dt, f, wet) => J.studio ? (W.left = 0, W.mesh.visible = false) : W.update(dt, f.pos, f.forward, wet * (0.30 + 0.70 * ss(46, 19, f.pos.y)), f.shift); }
     if (this.wash?.mesh.visible) { if (J.studio) this.wash.mesh.visible = false; else foamLight(); }
   }
 
