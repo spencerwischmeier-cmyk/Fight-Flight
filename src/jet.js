@@ -1658,7 +1658,7 @@ export class Jet {
     this.smoke.mesh.visible = !studio && this.smokeT > 0;
     if (this.smoke.mesh.visible) {
       this.smoke.sun.copy(sunDir); this.smoke.rebuild(camera.position);
-      const k = 0.4 - 0.36 * this.sooty;                     // grey, then black
+      const k = 0.75 - 0.57 * this.sooty;                    // grey, then black
       this.smoke.material.uniforms.uColor.value.set((a[0] * 3.2 + e[0] * 0.085) * k, (a[1] * 3.2 + e[1] * 0.085) * k, (a[2] * 3.2 + e[2] * 0.085) * k);
     }
     this.shared.uCloudTex.value = world.cloudTexture;
