@@ -83,7 +83,9 @@ varying float vRoad;         // how far the nearest road is from this corner (ne
 uniform vec4 uRoads[${SEGS}], uRoadIn;
 uniform float uRoadK[${SEGS}];
 #endif
-#ifndef STRUCT
+varying float vHazeK;        // (how thick the haze is on the way here, a metre: it hangs on the height alone and changes slowly, so the corners say it. SMOOTH)
+uniform float uHazeB;
+${AIR_GLSL}#ifndef STRUCT
 varying vec2 vIsle;          // the same, for every island
 // what changes slowly is asked for at the corners of the mesh and not at every point: two broad waves of noise, the air's colour that way at the horizon, and
 // the sky's own just over it toward the sun, to the side and away from it (as a curve through the three: skyA + c * skyB + c * c * skyC)
@@ -184,6 +186,7 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #else
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 #endif
+  vHazeK = uHazeB * airShare(cameraPosition.y, wp.y);
 }`;
 
 export const LAND_FRAG = /* glsl */`
@@ -283,6 +286,7 @@ ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
 
 uniform vec3 uFront;       // the gale, as the sea has it (shore.js: the surf)
 uniform float uHazeB;      // the sea's haze, so shore and water fade together
+varying float vHazeK;
 ${AIR_GLSL}
 uniform float uCloudLow;                            // the bottom of this sky's clouds, in metres
 
@@ -845,7 +849,7 @@ ${SURF}  // haze: thick near the sea, thin up high
 #ifdef BASE
   air = airBefore(air, dist, vShade.x);
 #endif
-  col = mix(air, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, vWorld.y), dist)
+  col = mix(air, col, airLeft(vHazeK * dist, dist)
 #ifdef BASE
     * (1.0 - valley(dist, vWorld.y))
 #endif
