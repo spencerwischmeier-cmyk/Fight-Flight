@@ -448,7 +448,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **The belly over snow**: `uGround` gets six times what green land sends up, white; a third of that over drift ice. Player's paint only.
 - **The sun in the lens** (`Post.sunAt`, said each frame by `Jet.render`; `FINAL_VERT`, `glare` in `FINAL_FRAG`): the last pass's corners look twelve times at the
   sun's disc in the finished picture, so cloud, a peak, the wing or the canopy's frame takes it away by itself. Half covered (`vGlare.a` near 1) the six rays flare up. No sun in
-  the picture: one comparison a pixel. `GLARE` in `post.js` is the strength of all of it. Skies whose `disc` is under 100 (moon, cloud) have none.
+  the picture: one comparison a pixel. `GLARE` in `post.js` is the strength of all of it (7.5 since round 15: at 13, with the camera open at dusk, it washed the aircraft out). Skies whose `disc` is under 100 (moon, cloud) have none.
 - **The iris** (`facing` in each grade): the exposure closes as the camera turns to the sun, 8% as a rule, 24% over mist.
 - **Mist toward the sun** (`sunward` in `CLOUDS_FRAG`, only where the cloud lies on the sea: `uCloudLook.x` under -1000): each lump is dimmer on our side, with a burning rim.
 - **In a hill's shadow** (`Jet._hill`, four times a second; `uHill` in the probe): a peak between the jet and the sun takes the sun off its paint, glass and cockpit, as it
