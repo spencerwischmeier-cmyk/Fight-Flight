@@ -567,6 +567,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
     float specks = 0.8 * smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
+    if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
   }
   float splash = 0.0;
