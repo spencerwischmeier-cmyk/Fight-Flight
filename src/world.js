@@ -8,6 +8,7 @@ import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
 import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
+import { drawWisps, WISPS } from './sky-wisps.js';
 import { makeGrain } from './sky-grain.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
@@ -63,6 +64,12 @@ const near = d => d - 65536 * Math.round(d / 65536), blown = (drift, time, o) =>
   return o;
 };
 
+// (the high wisps' picture: sky-wisps.js. One byte a point)
+function wispMap() {
+  const t = new THREE.DataTexture(drawWisps(), WISPS.w, WISPS.h, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.anisotropy = 2; t.needsUpdate = true; return t;
+}
+
 export class World {
   constructor(renderer, atmo, opts = {}) {
     this.renderer = renderer;
@@ -112,7 +119,7 @@ export class World {
       ...this.shared, ...MOMENT, ...seaUniforms(),
       uSunE: { value: new THREE.Vector3() }, uSunEHigh: { value: new THREE.Vector3() },
       uAmbSky: { value: new THREE.Vector3() }, uAmbZenith: { value: new THREE.Vector3() },
-      uWave: { value: waves }, uNoise: { value: noise }, uClouds: { value: null }, uWeather: { value: this.weather.texture }, uDrift: this.field.uDrift,
+      uWave: { value: waves }, uNoise: { value: noise }, uWisps: { value: wispMap() }, uClouds: { value: null }, uWeather: { value: this.weather.texture }, uDrift: this.field.uDrift,
       uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },

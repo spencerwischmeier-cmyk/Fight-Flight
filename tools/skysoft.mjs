@@ -102,7 +102,7 @@ const save = (name, w, h, data, kind, edge) => { const f = path.join(dir, name +
 const cam = new THREE.PerspectiveCamera(), wrapU = (ns, u, names2) => names2.map(([t, n]) => {
   const v = u[n]?.value; if (v == null || n === 'uClouds' || n === 'uNorth' || n === 'uLast') return '';
   if (t.startsWith('sampler')) {      // (one it does not know, such as another part's small map: as it is if it is four bytes or floats a point, else blank)
-    if (!texFile.has(n)) { const i = v.image, whole = i?.data?.length === i?.width * i?.height * 4; texFile.set(n, whole ? save(n, i.width, i.height, i.data, i.data instanceof Uint8Array ? 0 : 1, 2) : save(n, 1, 1, new Uint8Array(4), 0, 2)); }
+    if (!texFile.has(n)) { const i = v.image, whole = i?.data?.length === i?.width * i?.height * 4; texFile.set(n, whole ? save(n, i.width, i.height, i.data, i.data instanceof Uint8Array ? 0 : 1, 2) : i?.data?.length === i?.width * i?.height ? save(n, i.width, i.height, Uint8Array.from({ length: i.data.length * 4 }, (_, k) => i.data[k >> 2]), 0, 2) : save(n, 1, 1, new Uint8Array(4), 0, 2)); }
     return `${ns} ${n} t ${texFile.get(n)}`;
   }
   const a = typeof v === 'number' ? [v] : v.toArray(); return `${ns} ${n} ${a.length} ${a.join(' ')}`;

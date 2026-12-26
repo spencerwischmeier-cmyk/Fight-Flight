@@ -90,11 +90,11 @@ function* heaps(cov, top, N, spec, nz) {
     if (i % 2) yield;
   }
   for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) {                                // middling ones along the rows
-    const x = (i + at(i, j, 301)) * W / A, z = (j + at(i, j, 302)) * W / A; if (at(i, j, 303) > 0.62 * smooth(0.43, 0.56, busy(x, z)) * smooth(0.45, 0.9, row(x, z))) continue;
+    const x = (i + at(i, j, 301)) * W / A, z = (j + at(i, j, 302)) * W / A; if (at(i, j, 303) > 0.58 * smooth(0.45, 0.56, busy(x, z)) * smooth(0.45, 0.9, row(x, z))) continue;
     const s = at(i, j, 304) ** 2; heap(x, z, 520 + 800 * s, low + (high - low) * (0.10 + 0.24 * s * at(i, j, 305)), i + 500, j); if (i === 12) yield;
   }
   for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {                                // and the fields: small ones, most of them very small, every fourth going to rags
-    const x = (i + at(i, j, 401)) * W / B, z = (j + at(i, j, 402)) * W / B; if (at(i, j, 403) > 0.8 * smooth(0.41, 0.54, busy(x, z)) * (0.12 + 0.88 * smooth(0.35, 0.85, row(x, z)))) continue;
+    const x = (i + at(i, j, 401)) * W / B, z = (j + at(i, j, 402)) * W / B; if (at(i, j, 403) > 0.86 * smooth(0.445, 0.545, busy(x, z)) * (0.06 + 0.94 * smooth(0.35, 0.85, row(x, z)))) continue;
     const s = at(i, j, 404) ** 2.2, r = 210 + 430 * s, old = at(i, j, 405) < 0.26;
     if (old) dome(x, z, r * 2.0, r * 0.8, 0.045 + 0.03 * s, 0.42, 0.9); else { dome(x, z, r * 1.25, r, 0.045 + 0.055 * s, 0.9, 0.6); if (s > 0.1) dome(x + r * 0.35 * (at(i, j, 406) * 2 - 1), z + r * 0.3 * (at(i, j, 407) * 2 - 1), r * 0.6, r * 0.55, 0.06 + 0.10 * s, 0.93, 0.4); }
     if (i === 40 && j % 6 === 5) yield;
