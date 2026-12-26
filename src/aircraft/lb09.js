@@ -110,7 +110,7 @@ export function* steps({ far = false } = {}) {
     }
     // the splayed fin, on a boss along the body's shoulder that carries its spindle
     yield;
-    const pod = { x: s * 0.68, y: 0.12, rx: 0.118, ry: 0.105, stations: [[1.1, 0.04], [1.5, 0.42], [2.1, 0.88], [2.75, 1], [3.3, 0.86], [3.62, 0.5], [3.74, 0.04]] };
+    const pod = { x: s * 0.68, y: 0.12, rx: 0.118, ry: 0.105, stations: [[1.1, 0.01], [1.5, 0.42], [2.1, 0.88], [2.75, 1], [3.3, 0.86], [3.62, 0.5], [3.71, 0.22], [3.74, 0.01]] };
     if (!far) skin.push(K.pod({ ...pod, uvTop: F.uvTop, uvBottom: F.uvBottom }), ...K.podJoin({ ...pod, body: BODY, inner: s > 0 ? 180 : 0, r: 0.09, uv: (x, y, z) => (y > 0.02 ? up : down)(x, y, z) }));
     const f = sideFin(s), pv = f(0.03), pivot = [pv.le[0], pv.le[1], SIDE_FIN.z];
     // (turned about its spindle the rear edge goes right with a positive angle: down on the right fin, up on the left one)

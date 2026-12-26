@@ -132,7 +132,7 @@ export function* steps({ far = false } = {}) {
     if (fine) for (const s of [1, -1]) for (const x of [0.62, 1.42]) skin.push(P.bracket(stabAt(s)(x), ELEVATOR, [0, 1, 0]));
     if (fine) skin.push(...P.lamp(wingAt(-1), 3.3, 3.62));
     // the bullet where fin and tailplane cross
-    skin.push(K.pod({ x: 0, y: STAB_Y, rx: 0.125, ry: 0.135, n: 7, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.2, 0.05], [4.36, 0.5], [4.7, 0.92], [5.2, 1], [6.0, 0.86], [6.45, 0.5], [6.66, 0.05]] }));
+    skin.push(K.pod({ x: 0, y: STAB_Y, rx: 0.125, ry: 0.135, n: 7, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.2, 0.01], [4.36, 0.5], [4.7, 0.92], [5.2, 1], [6.0, 0.86], [6.45, 0.5], [6.6, 0.22], [6.66, 0.01]] }));
   }
   yield;
 
@@ -153,7 +153,7 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: EYE, head: HEAD, flames: [1, -1].map(s => [s * NAC.x, PIPE.y, PIPE.exit - 0.1]), flameWide: 0.56, podded: NAC.tail,
     wingtipR: [TIP_X - 0.05, tipY, 0.0], wingtipL: [-TIP_X + 0.05, tipY, 0.0],
-    lights: { right: [TIP_X, tipY, -0.3], left: [-TIP_X, tipY, -0.3], tail: [0, 0.27, TAIL_Z + 0.16], beacon: [0, BODY.topY(1.7, 0) + 0.04, 1.7] },
+    lights: { right: [TIP_X, tipY, -0.3], left: [-TIP_X, tipY, -0.3], tail: [0, 0.27, TAIL_Z + 0.3], beacon: [0, BODY.topY(1.7, 0) + 0.04, 1.7] },
     gun: [GUNS[1], BODY.bottomY(GUN_Z, GUNS[1]) - 0.01, GUN_Z - 0.24],
     rails: RAILS.flatMap(x => { const [y, z] = under(x); return [[x, y, z], [-x, y, z]]; }),
   };

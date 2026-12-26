@@ -58,8 +58,11 @@ export function lap(body, z, way = 1, n = 22, uv = {}) {
 // The end of the body: a small round cap with the tail lamp's glass in it.
 export function tailCone(body, z) {
   const f = body.fus(z), up = (f.yt - f.yb) / 2, y = (f.yt + f.yb) / 2, g = new THREE.SphereGeometry(1, K.GRADE.plain ? 6 : 14, K.GRADE.plain ? 2 : 5, 0, 2 * Math.PI, 0, Math.PI / 2);
-  g.rotateX(Math.PI / 2); g.scale(f.w, up, 0.17); g.translate(0, y, z - 0.004);
-  return F.painted(g, F.up);
+  g.rotateX(Math.PI / 2); g.scale(f.w * 1.03, up * 1.03, 0.265); g.translate(0, y, z - 0.018);          // (it laps over the end of the skin: no crack between the two)
+  if (K.GRADE.plain) return F.painted(g, F.up);
+  // (its lamp: a steel ring let into the end, and the glass standing out of it)
+  const turned = (rows, uv) => F.painted(K.surface(rows.map(([r, d]) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * i / 6; return [Math.cos(a) * r, y + Math.sin(a) * r, z + d]; })), uv, [0, 0, 1]), uv);
+  return K.merge([F.painted(g, F.up), turned([[0.085, 0.215], [0.078, 0.248], [0.062, 0.25]], STEEL), turned([[0.062, 0.24], [0.056, 0.275], [0.036, 0.298], [0.002, 0.306]], () => [0.915, 0.975])]);
 }
 
 // ---- a nacelle's paint (round 16): it stands over the wing, and seen from above it took the wing's own ribs, edge stripe and burnt patch.
@@ -92,7 +95,7 @@ export function nacelle({ x, y, lip, tail, line, far, fine }) {
 }
 // The keel under it: a long narrow fairing that fills the wedge between the round nacelle and the wing's two edges.
 export function keel({ x, y, rx, ry, z0, z1 }) {
-  const at = [0, 0.03, 0.09, 0.2, 0.36, 0.55, 0.74, 0.88, 0.97, 1], thick = [0.05, 0.3, 0.55, 0.84, 0.99, 1, 0.9, 0.66, 0.3, 0.05], body = K.podBody({ x, y, rx, ry, stations: at.map((t, i) => [lerp(z0, z1, t), thick[i]]) });
+  const at = [0, 0.03, 0.09, 0.2, 0.36, 0.55, 0.74, 0.88, 0.97, 1], thick = [0.01, 0.3, 0.55, 0.84, 0.99, 1, 0.9, 0.66, 0.3, 0.01], body = K.podBody({ x, y, rx, ry, stations: at.map((t, i) => [lerp(z0, z1, t), thick[i]]) });
   return K.merge(sleeve(body, at.map(t => [lerp(z0, z1, t)]), { n: K.GRADE.plain ? 5 : 8 }));
 }
 
