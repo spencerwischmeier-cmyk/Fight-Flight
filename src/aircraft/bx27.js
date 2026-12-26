@@ -38,7 +38,7 @@ const BOW_Z = -4.3, EYE = [0, 0.66, -3.92], HEAD = [0, 0.68, -3.57];
 // the control surfaces: the hinge lines run square to nothing, each a steady share of its own wing
 const FRONT = { a: 1.32, b: 3.66, frac: st => 1 - lerp(0.4, 0.27, (st.s - 1.32) / 2.34) / K.chordOf(st) };
 const REAR = { a: 0.42, b: 3.72, frac: st => 1 - lerp(0.42, 0.27, (st.s - 0.42) / 3.3) / K.chordOf(st) };
-const SLAT = { a: 1.45, b: 3.8, frac: 0.15, under: 0.08, lift: 0.012, thick: 0.012 };
+const SLAT = { a: 1.45, b: 3.8, frac: 0.15, under: 0.08, lift: 0.007, thick: 0.006 };
 const ROOT = [0.6, 1.75, 0.95];          // the front wing's leading edge curves forward from here (metres out) to there
 // the fin: short and swept, standing on the spine, with the rear wing across its top under a slim fairing
 const FIN_Y = 0.57, FIN_TOP = LOOP.topY - FIN_Y;
@@ -96,7 +96,7 @@ export function* steps({ far = false } = {}) {
     // the front wing, its flap (down with the stick back: it lifts the nose) and the slat along its leading edge
     const f = F.wingPanel({ sign: s, at: front, normal: front.normal, far, spans: [0.5, 0.75, 1.2, 2.4, 3.3, LOOP.s1], cut: FRONT, wicks: 0 });
     skin.push(...f.fixed);
-    if (f.moving) { dark.push(...f.dark); F.mover(out, 'flap' + side, f.moving, f.hinge.origin, f.hinge.axis, { pitch: 11 * DEG, roll: -s * 13 * DEG, flap: 22 * DEG, max: 32 * DEG }); }
+    if (f.moving) { raise(f.moving, front.normal); dark.push(...f.dark); F.mover(out, 'flap' + side, f.moving, f.hinge.origin, f.hinge.axis, { pitch: 11 * DEG, roll: -s * 13 * DEG, flap: 22 * DEG, max: 32 * DEG }); }
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: K.rooted(front, ...ROOT), normal: front.normal, from: 0.4, r: 0.2, out: 0.36, to: FRONT.a - 0.04, uvUp: F.up, uvDown: F.down }), ...K.rootBlade({ at: front, x0: ROOT[0], x1: ROOT[1], ahead: ROOT[2], uvUp: F.up, uvDown: F.down }));      // the soft join, and the leading edge run forward along the shoulder over the intake
     if (f.moving) {
@@ -108,7 +108,7 @@ export function* steps({ far = false } = {}) {
     // the rear wing, and its surface that goes the other way
     const r = K.flyingSurface({ at: rear, normal: rear.normal, far, K: far ? 2 : 14, spans: [0.02, 0.42, 1.2, 2.4, 3.3, REAR_TIP], cut: REAR, wicks: 3, uvUp: rearUp, uvDown: rearDown }); if (r.hinge && s < 0) r.hinge.axis.negate();
     skin.push(...r.fixed);
-    if (r.moving) { dark.push(...r.dark); F.mover(out, 'elevon' + side, r.moving, r.hinge.origin, r.hinge.axis, { pitch: -14 * DEG, roll: -s * 11 * DEG, flap: 8 * DEG, max: 27 * DEG }); }
+    if (r.moving) { raise(r.moving, rear.normal); dark.push(...r.dark); F.mover(out, 'elevon' + side, r.moving, r.hinge.origin, r.hinge.axis, { pitch: -14 * DEG, roll: -s * 11 * DEG, flap: 8 * DEG, max: 27 * DEG }); }
     yield;
     skin.push(...endPlate(s, { far }));
     yield;
@@ -205,6 +205,9 @@ export function* steps({ far = false } = {}) {
   return out;
 }
 
+// Both wings are seen from behind at a grazing angle nearly all the time. There the dark wall ahead of a hinge, a third of a pixel high, broke up
+// into a row of dashes. So the round nose of each surface stands a few millimetres above the skin ahead of it: from behind it hides the wall, from above the gap is as it was.
+const raise = (g, n) => g.translate(n[0] * 0.01, n[1] * 0.01, 0);
 // Small upright blades in a row across a wing's upper face at the chord share `c`, each turned a little to the air, every other one the other way.
 function stirrers(at, sign, a, b, n, c) {
   return Array.from({ length: n }, (_, i) => {
