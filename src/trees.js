@@ -12,6 +12,7 @@ import { COUNTRY_GLSL, SEGS } from './town.js';
 import { STAND_FRAG } from './around.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
+import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
@@ -37,7 +38,8 @@ uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uHazeB;
 ${MOMENT_PARS}
-varying vec2 vPic;
+${CLOUD_SUN}#define SHADE_GREY 0.58
+${DAY_SHADE}varying vec2 vPic;
 varying vec3 vSide, vSun, vSunE, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; how far off; whether cloud may lie in front
 ${COUNTRY_GLSL}
@@ -63,9 +65,12 @@ void main() {
   float size = low ? 1.0 - smoothstep(${(RINGS[2].half * RINGS[2].step * 0.68).toFixed(1)}, ${(RINGS[2].half * RINGS[2].step * 0.98).toFixed(1)}, length(p - uMid2)) : aCell.z < 0.5 ? 1.0 - smoothstep(${(INNER - 75).toFixed(1)}, ${(INNER - 12).toFixed(1)}, d) : smoothstep(${(INNER - 85).toFixed(1)}, ${(INNER - 25).toFixed(1)}, d) * (1.0 - smoothstep(${(REACH * 0.76).toFixed(1)}, ${(REACH - 40).toFixed(1)}, d1));
   if (size < 0.03) return;
   vec4 g = ground(p);
-  if (g.r < (low ? 0.9 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
+  // (the close ring comes up out of the ground as one comes down to it, not all at once)
+  if (low) size *= 1.0 - smoothstep(85.0, 125.0, cameraPosition.y - g.r);
+  if (size < 0.03 || g.r < (low ? 0.9 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
   vec4 worn = textureLod(uWorn, p * uWornAt + 0.5, 0.0); vec2 lie = (worn.rg - 0.50196) * 2.008; lie *= abs(lie) * 6.0;
   float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = (worn.b - 0.50196) * 2.0;
+  float bed = abs(worn.b - 0.1); if (bed < 0.009 && g.r > 4.0) return;      // (a burn runs here: LAND_FRAG, burn; and stones lie along it)
   vec2 w = uIsle + p, f = townUV(p);
   float busy = inTown(f);
   if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) return; busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
@@ -75,7 +80,7 @@ void main() {
   // bare but for sheep, where there is grass in it
   bool hedge = false;
   if (farm > 0.5 && busy < 0.5 && aCell.z != 1.0) {
-    vec2 q = w + g.r * vec2(0.83, 0.55); float big = textureLod(uNoise, w / 2900.0, 1.0).r, mid = textureLod(uNoise, q / 330.0, 0.0).r, heath = textureLod(uNoise, q / 870.0 + 0.37, 0.0).r;
+    vec2 q = w + g.r * vec2(0.30, 0.20); float big = textureLod(uNoise, w / 2900.0, 1.0).r, mid = textureLod(uNoise, q / 330.0, 0.0).r, heath = textureLod(uNoise, q / 870.0 + 0.37, 0.0).r;
     f += (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heath) - 0.5) * vec2(46.0, 60.0);
     vec2 c = f / vec2(178.0, 104.0); c.x += 0.37 * floor(c.y); vec2 id = floor(c), fr = fract(c), off = (fr - step(0.5, fr)) * vec2(178.0, 104.0), a = abs(off);
     float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
@@ -90,13 +95,14 @@ void main() {
   float n = textureLod(uNoise, WOOD_AT(w), 0.0).r - 0.030 * spur + 0.05 * (r.x - 0.5);      // (RAGGED in scenery.js)
   float wood = woodland(n, g.r, steep, farm, busy);
   // outside the woods a few stand alone on the open hillsides and along the hedges
-  float alone = (0.020 + 0.10 * max(-spur, 0.0)) * (1.0 - busy) * step(steep, 0.24);
+  // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
+  float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24);
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   if (!low && !hedge && !(graze > 0.5 && aCell.z < 0.5 && r.z < 0.045) && r.z > max(wood, alone)) return;
   bool lone = r.z > wood || wood < 0.4, sheep = false;
   float firs = smoothstep(0.40, 0.60, textureLod(uNoise, w / 870.0 + 0.37, 2.0).r);
   // (which picture: 0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir, 5 bent by the wind, 6 reeds and rough grass, 7 bramble; "top": the one over it, a boulder, a sheep, a log)
-  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.7 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.8 ? 2.0 : 5.0;
+  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.7 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.8 ? 2.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 2.0;
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
   if (hedge) { kind = own2 < 0.55 ? 3.0 : own2 < 0.86 || low ? 7.0 : 2.0; tall = (kind == 2.0 ? 5.0 + 3.0 * own : (low ? 1.7 : 2.3) + 1.1 * own) * size; broad = low ? 2.3 : 2.9; }
   else if (graze > 0.5 && !low) { kind = 6.0; top = 1.0; tall = 1.75 * size; broad = 1.15; tint = vec3(0.120, 0.106, 0.082); sheep = true; }
@@ -108,15 +114,15 @@ void main() {
       if (g.r > 3.6 && own < 0.75) { kind = 6.0; tall = 0.5 + 0.5 * own2; tint = vec3(0.105, 0.092, 0.044); }
       else if (own < 0.16) { kind = 7.0; top = 1.0; tall = 0.7 + 0.5 * own2; broad = 3.6; tint = vec3(0.090, 0.082, 0.070); }
       else { kind = 3.0; top = 1.0; tall = 0.5 + 1.6 * own2 * own2; broad = 1.12; tint = vec3(0.066, 0.058, 0.047); }
-    } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep)) {      // boulders, more of them the higher and the steeper
-      if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.066, 0.056, 0.042), vec3(0.104, 0.090, 0.068), own2);
+    } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep) + 0.6 * smoothstep(0.035, 0.015, bed)) {      // boulders, more of them the higher and the steeper
+      if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.050, 0.044, 0.035), vec3(0.082, 0.073, 0.058), own2);
     } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
     else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 2.3; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks
     else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.35 + 0.4 * own2; broad = 2.2; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
   }
   bool bush = kind == 3.0 || kind > 5.5;
-  if (sheep || top > 0.5) lie *= 0.0;
+  vec2 lean1 = lie; if (sheep || top > 0.5) lie *= 0.0;
   if (aCell.z == 1.0) tall *= bush ? 1.6 : 1.18;
   vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
   float dist = length(to);
@@ -129,13 +135,14 @@ void main() {
   vPic = vec2((kind + 0.5 + side * 0.97) / 8.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
-  vec2 az = uSunDir.xz / max(uSunDir.y, 0.0244);
-  float shade = g.g * (1.0 - 0.9 * textureLod(uWeather, (w - uDrift.xy + az * (uShadeLow + 300.0)) / 65536.0, 0.0).r);
+  // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
+  float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
   vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own2) : kind < 2.5 ? mix(vec3(0.052, 0.070, 0.024), vec3(0.100, 0.100, 0.034), own2 * own2)
     : kind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own2);
-  if (tint.r > 0.0) vAlb = tint; else if (kind == 7.0) vAlb = mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2);
+  if (tint.r > 0.0) vAlb = tint; else { if (kind == 7.0) vAlb = mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2); vAlb *= ${LEAF}; }
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush ? 1.9 : 1.0) * (1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
   vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - haze);

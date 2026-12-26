@@ -303,19 +303,20 @@ sea, water cuts its bed the deeper the more of it there is, what is too steep sl
   placed by the old grid, and **nothing that people built, and no spot where a mission stands something, was moved**: `tools/landplaces.mjs` collects them (`FREE_SITES`, missions, proving courses, the day's strikes, Hoarfell's town and station, the gorge from wall to wall) for the baker and for
   `tools/landworntest.node.mjs`. A new ground target on one of these islands: add it there, or see that the test knows it, and bake that island again. Tests that call `buildIslands()` alone see the old shapes. Bays were cut only inward and nothing came up out of the sea, so boats keep their water.
   `?worn=0` leaves it out. **Run the baker again if an island's shape, a town, a road or the airfield changes.** Rock is hard here and rotten there (`soft` in bakeland.py: lumps, and beds that stand out as steps), or every steep face is cut into even flutes.
-- `art/worn-<island>.webp` for Harrow, Stonewake, Kiln Head, Cleftmoor and Hoarfell: r, g the slope of the ground every 9 to 15 m (squeezed: `WORN_LEAN` unsqueezes it), b hollow or spur (0 the bed of a stream), a how much sky it sees. Four grey
+- `art/worn-hoarfell.webp` and `art/burn-<island>.webp` (Harrow, Stonewake, Kiln Head, Cleftmoor: the same with burns in it, below): r, g the slope of the ground every 9 to 15 m (squeezed: `WORN_LEAN` unsqueezes it), b hollow or spur, a how much sky it sees. Four grey
   pictures side by side in the file, one RGBA texture on the chip (3.1 MB for Harrow, 5 MB with Stonewake and Kiln Head; the two far countries 2.2 MB each, fetched when they can be seen). The land's normal comes from it, not from the mesh, so it is the same at every grade of mesh.
 
 The land's shader then asks how the ground lies (`spur`, `damp`, `ridge`, `steep`) what grows there: deep green in the gullies, straw on the backs of ridges, heather in patches (`heathN`), scree under the steep places, stones and water in stream beds, grass on
 ledges, woods that run up the gullies (`RAGGED`; the same sum is in `trees.js`: change both). A shore is a beach or boulders (`beach`); fields over 40 m up have dry walls instead of hedges; sheep tracks run along grassy slopes (`tread`). A part of this is worked out only where its weight is not nought.
 
-**Rock** (`rockAt`, `rockOf`) is `art/rock.webp`, made by `python3 tools/bakerock.py` (half a minute; `tools/bakerock.py shots/rock.jpg <old photograph>` also draws it lit): facets, joints, beds and ledges, as four grey pictures side by side: r, g how the face leans along itself and up it
-(so the sun and the sky light every facet for itself: `cut`), b light and dark, a ledges (grass or snow lies there: `ledge`). Laid 380 m across from anywhere, 61 m from nearer, 9.7 m from close by. The face looks along x or along z and the line between the two is torn by noise, so most points ask once a size
-and not twice; nearly level rock is laid from above. Beds dip one way on this side of a fault and another on that (`side`). A dark band where the sea throws its spray. The fallen rocks at the foot of the cliffs (`crags.js`) are drawn with the same picture (`STONY`).
+**Rock** (`rockAt`, `ROCK`) is `art/stone.webp`, made by `python3 tools/bakerock.py` (half a minute; `tools/bakerock.py shots/rock.jpg <old photograph>` also draws it lit): facets, joints, beds and ledges, as four grey pictures side by side: r, g how the face leans along itself and up it
+(so the sun and the sky light every facet for itself: `cut`), b light and dark, a ledges (grass or snow lies there: `ledge`). Laid 380 m across from anywhere, 61 m from nearer, 9.7 m from close by. It is laid along one of four level lines (every 45 degrees), whichever runs nearest to the way
+the mesh faces, and the seam between two is torn by noise: one look a size; rock less steep than about 45 degrees is laid from above. Each size is turned another way. Beds dip one way on this side of a fault and another on that (`side`). A dark band where the sea throws its spray. The fallen rocks at the foot of the cliffs (`crags.js`) are drawn with the same picture (`STONY`).
 
 **Dusk**: the last red of the sun turned stone to brick, so with a low sun `sunE` is drawn 40 to 65% toward a warm grey of the same brightness (land, towns, rocks, trees; not sea or aircraft). Shaded land is given back light at noon too (`eased`).
 
 `art/soil.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
+(Round 17: the same number of looks, about 8% more sums low down; `uEase`, from the governor, spares a look and a half and some 150 sums at its second step. No picture was added to the shader: an iPhone allows 16 and Harrow's ground reads 15.)
 **What it costs** (`tools/pixelcost.mjs`): what changes slowly is asked for at the corners of the mesh (`vSlow`: two broad waves of noise; `vAir`, `vSkyA/B/C`: the sky's table), roads only inside the square they lie in. Low over Harrow 7.2 looks a point of the picture (10.9 after round 15, 7.4 before it), from the airfield 10.4 (13.5, 11.8).
 A wood throws a shadow on the open ground beside it (`beside`) and its crowns glow against the sun (`crownLight`). With a low sun shaded land everywhere gets up to 1.55 times the sky's light (`eased`).
 
@@ -328,11 +329,21 @@ green fields (the same sums as the land's shader has for its fields: change both
 
 **Towns**: `TOWN_WEAR` in `src/town.js`: slabs, tar, rails and oil on the quays (a face whose glow is under -9 is a quay; the rest of the number is the way the shore runs), rain and weed on walls, moss on roofs.
 
+**Why rock and grass looked combed into fur, and what cured it (round 17).** Four things, each enough to bring it back: the noise was asked aslant with as much of the height as of the ground (`q`: on a slope of
+45 degrees one undid the other); a face was laid along one of two lines, asked of the picture of the slopes and not of the mesh (drawn out to four times its length where they disagreed); a pixel seen along the ground is long
+and thin and was asked with one size for both ways (now `textureGrad` with `goX`, `goY` and four-fold filtering); and the last pass's edge smoother (`smoothEdges` in shaders.js) drew every grain out along its own direction. `laid`: small patterns lie on the slope, not above it. Where a seam between two ways of laying the rock runs through four neighbouring points they must ask with one shape (`seam`), or black specks string along it.
+
+**One light (round 17).** `CLOUD_SUN` in land-worn.js is how much sun comes past the clouds: one look, the sea's own sum, for land, trees and everything built (`vShade.z`). `DAY_SHADE` greys the shade by day and adds the light of the sunlit ground before a slope. Trees on
+a slope turned from the sun are darker (`turned`), and their greens have the blue of the photograph (`LEAF`). Hills' shadows: `shadeIsland` also gives `edge`, by how much the sun clears the hills; the shader draws the edge where that is nought, moved by the lie of the ground (`hillSun`).
+
+**Burns (round 17).** `node tools/bakeburns.mjs` (45 s) lets every point of Harrow, Stonewake, Kiln Head and Cleftmoor drain to the sea and writes the lines where more than 0.10 sq km comes together into the picture's b: 0.1 on the line, 0.1 more or less 40 m to either side (`art/burn-<island>.webp`; what it starts from
+is in `tools/land/`). The shader (`burn`) draws a thread of dark water there that mirrors the sky, white where the hill is steep, stones in its bed, rushes on its banks. 55 km of them on Harrow. No tree stands in one (`bed` in trees.js). Run it again after `bakeland.mjs`. Every island drawn without `NORTH` that has a picture must have been through it: in a picture without the lines the shader takes whatever runs through 0.1 for water.
+
 ## The ground close to (round 11)
 
 `src/ground.js` makes one 256 x 256 texture (`uCover`, about 0.35 MB with its smaller copies, 0.1 to 0.3 s at the start on the busy build machine): r treetops, g tussocks, b rock, a bushes
 and boulders. The land's shader reads it twice on gentle ground, the second time a step nearer the sun, which lights whatever stands up on one side; and twice on rock, once
-along x and once along z, up the face. Its smaller copies come out at each pattern's own average (0.419, 0.469, 0.505, 0.013: the numbers taken off in the shader), so it fades to flat colour and does not sparkle.
+along the face. Its smaller copies come out at each pattern's own average (0.419, 0.469, 0.505, 0.013: the numbers taken off in the shader), so it fades to flat colour and does not sparkle.
 Edges (rock to grass, sand to grass, the rim of a wood) are moved by the same pattern, so they break up tuft by tuft. Rock's look-ups are made only on rock, the surf's only near the water,
 the clouds' only from above them: a hillside takes 7 or 8 reads a pixel where it took 9 or 10, a gorge wall 12 as before.
 

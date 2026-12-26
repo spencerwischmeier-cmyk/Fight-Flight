@@ -2,7 +2,7 @@
 // by the machine's software OpenGL (Mesa's llvmpipe, through tools/sceneryview.py). No clouds, aircraft, bloom or display:
 // for looking at water and ground. Works out a whole island's sky in Node, so the first picture takes about four seconds.
 //   node tools/sceneryview.mjs shots/x.png '[{"sky":"dusk","at":[25600,900,38400],"heading":20,"pitch":-8,"time":10}, ...]' [w] [h] [cols]
-// heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "set":{"uGlint":0}.
+// heading in degrees, 0 looks toward -Z and 90 toward +X, as for the sun; or "look":[x,y,z]. Also "fov", "quality":"smooth", "set":{"uGlint":0}, "swap":[["old","new"]] (words of a fragment shader changed for that view, to look inside a sum), "without":["trees"].
 import * as THREE from 'three';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -39,12 +39,12 @@ if (views[0].photos !== 0) {
 }
 scene.add(world.makeBackdrop());
 // (the photograph of rock, which a page would load by itself)
-{ const p = spawnSync('python3', ['-c', "import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert('L').tobytes())", fileURLToPath(new URL('../art/rock.webp', import.meta.url))], { maxBuffer: 4e6 }); if (p.stdout?.length === 1048576 && !process.env.NO_ART) { const { unpack } = await import('../src/land-worn.js'); game.scenery.around?.cliff(unpack(p.stdout, 512), 512); } }
+{ const p = spawnSync('python3', ['-c', "import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert('L').tobytes())", fileURLToPath(new URL('../art/stone.webp', import.meta.url))], { maxBuffer: 4e6 }); if (p.stdout?.length === 1048576 && !process.env.NO_ART) { const { unpack } = await import('../src/land-worn.js'); game.scenery.around?.cliff(unpack(p.stdout, 512), 512); } }
 // (and what the rain has made of each island, src/land-worn.js: "worn":0 in the first view leaves it out)
 if (views[0].worn !== 0 && game.scenery.pictures) {
-  const { PICTURES, unpack } = await import('../src/land-worn.js');
+  const { PICTURES, unpack, fileOf } = await import('../src/land-worn.js');
   { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL('../art/soil.webp', import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 1 << 20) game.scenery.pictures.ground(unpack(p.stdout, 512)); }
-  for (const [name, n] of Object.entries(PICTURES)) { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL(`../art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 4 * n * n) game.scenery.pictures.put(name, unpack(p.stdout, n)); }
+  for (const [name, n] of Object.entries(PICTURES)) { const p = spawnSync('python3', ['-c', 'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("L").tobytes())', fileURLToPath(new URL('../' + fileOf(name), import.meta.url))], { maxBuffer: 1 << 23 }); if (p.stdout?.length === 4 * n * n) game.scenery.pictures.put(name, unpack(p.stdout, n)); }
 }
 world.resize(W, H);
 // (the picture of foam, which a page would load by itself)
@@ -91,7 +91,7 @@ for (const v of views) {
   scene.updateMatrixWorld(true);
   scene.traverseVisible(o => {
     if (!o.geometry || !o.material) return;
-    if (!o.material.isShaderMaterial) return;
+    if (!o.material.isShaderMaterial || v.without?.includes(o.name)) return;
     if (o.frustumCulled) {
       const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
@@ -103,7 +103,7 @@ for (const v of views) {
     if (!g.attributes.position) { console.log("(no shape yet: " + o.name + ")"); return; }
     const range = g.drawRange, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(all - range.start, range.count === Infinity ? all : range.count);
     const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 0;
-    draws.push({ name: o.name, raw: !!m.isRawShaderMaterial, vert: m.vertexShader, frag: m.fragmentShader, defines: m.defines ?? {}, uniforms: uniforms(m.uniforms), attrs,
+    draws.push({ name: o.name, raw: !!m.isRawShaderMaterial, vert: m.vertexShader, frag: (v.swap ?? []).reduce((s, [a, b]) => s.replaceAll(a, b), m.fragmentShader), defines: m.defines ?? {}, uniforms: uniforms(m.uniforms), attrs,
       index: g.index ? { file: put(range.start ? g.index.array.subarray(range.start) : g.index.usage === THREE.DynamicDrawUsage ? g.index.array.slice() : g.index.array), kind: g.index.array.constructor.name } : null, count: n, inst, points: !!o.isPoints, model: o.matrixWorld.toArray(),
       see: m.transparent, rank: o === world.backdrop ? 1 : m.blending > THREE.NormalBlending ? 2 : 0, order: o.renderOrder, depthWrite: m.depthWrite, both: m.side === THREE.DoubleSide, back: m.side === THREE.BackSide,
       blend: m.blending === THREE.CustomBlending ? [m.blendSrc, m.blendDst] : m.blending === THREE.AdditiveBlending ? [204, 201] : m.transparent ? [204, 205] : null });

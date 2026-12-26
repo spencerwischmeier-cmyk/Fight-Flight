@@ -2,10 +2,10 @@
 // the pictures the land's shader reads are there and the right size. Run tools/bakeland.mjs again if the first of these fail.
 // usage: node tools/landworntest.node.mjs
 import { existsSync, readFileSync } from 'node:fs';
-import { buildIslands, findBase, findHeadland, levelPad, heightAt, countTriangles } from '../src/island-shape.js';
+import { buildIslands, findBase, findHeadland, levelPad, heightAt, countTriangles, shadeIsland } from '../src/island-shape.js';
 import { FIELD, layoutBase } from '../src/base.js';
 import { TOWNS, PAD, frameOf, spotOf, roadSegments } from '../src/town.js';
-import { wear, unpack, PICTURES } from '../src/land-worn.js';
+import { wear, unpack, PICTURES, fileOf } from '../src/land-worn.js';
 import { placesOn, gorgeLines } from './landplaces.mjs';
 import { WORN } from '../src/land-worn-data.js';
 let fails = 0; const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
@@ -25,7 +25,12 @@ let more = 0, less = 0; for (let x = 31400; x < 41000; x += 40) for (let z = 236
 let peak = 0; for (const v of B.big.h) peak = Math.max(peak, v); check(peak > 1330 && peak <= 1385, `the summit is ${peak.toFixed(0)} m`);
 check(countTriangles(B.big, 2) < countTriangles(A.big, 1) * 1.05, `drawn from every other point it has ${countTriangles(B.big, 2)} triangles, before ${countTriangles(A.big, 1)}`);
 let steep = 0; for (let j = 0; j < 320; j++) for (let i = 0; i < 320; i++) steep = Math.max(steep, Math.abs(B.big.h[j * 321 + i] - B.big.h[j * 321 + i + 1])); check(steep < 130, `no step in the ground higher than ${steep.toFixed(0)} m in 30`);
-for (const [name, n] of Object.entries(PICTURES)) { const f = new URL(`../art/worn-${name.toLowerCase().replace(/\W+/g, '-')}.webp`, import.meta.url), b = existsSync(f) && readFileSync(f); check(b && (b.readUInt16LE(26) & 16383) === n * 2, `the picture of ${name}, ${n} squared (${b ? (b.length / 1024).toFixed(0) : 0} KB)`); }
+for (const [name, n] of Object.entries(PICTURES)) { const f = new URL('../' + fileOf(name), import.meta.url), b = existsSync(f) && readFileSync(f); check(b && (b.readUInt16LE(26) & 16383) === n * 2, `the picture of ${name}, ${n} squared (${b ? (b.length / 1024).toFixed(0) : 0} KB)`); }
+{ // the hills' shadow says by how much the sun clears them: more than half where it is seen, less where it is not
+  const sh = shadeIsland(B.big, 0.9, -0.42, Math.tan(40 * Math.PI / 180)); let wrong = 0, between = 0; for (let q = 0; q < sh.lit.length; q++) { if (sh.lit[q] === 255 && sh.edge[q] < 128 || sh.lit[q] === 0 && sh.edge[q] > 127 && B.big.h[q] > 0) wrong++; if (sh.edge[q] > 0 && sh.edge[q] < 255) between++; }
+  check(wrong === 0 && between > 2000, `the edge of the hills' shadow agrees with the shadow (${wrong} points do not) and is finer than it (${between} points between yes and no)`);
+}
+check(Object.keys(PICTURES).every(n => fileOf(n).includes(n === 'Hoarfell' ? 'worn' : 'burn')), 'every island but the north has its burns drawn into its picture');
 const u = unpack(Uint8Array.from({ length: 16 }, (_, i) => i), 2); check([...u].join() === '0,2,8,10,1,3,9,11,4,6,12,14,5,7,13,15', 'four pictures in one are taken apart');
 // the other four: nothing that stands on them, or is stood on them by a mission, has the ground taken from under it; no boat runs aground; the gorge is the gorge
 for (const isl of B.islands) {
