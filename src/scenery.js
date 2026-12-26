@@ -140,7 +140,7 @@ void main() {
     float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
     vec2 run = dot(normal.xz, from) > 0.0 ? vec2(0.0) : -from * min(high * flat1 / max(uSunDir.y, 0.01), 32.0);
     wp.xz += run; wp.y += dot(aHouse.xy, run) - step(0.01, high); vHouse.z = 0.60 * smoothstep(0.05, 0.20, uSunDir.y);
-  } else if (aHouse.w > 18.0) {                              // what hangs from a crane at work: up out of the ship, along the arm, down on a lorry, and back without its box (town-near.js, atWork)
+  } else if (aHouse.w > 18.0 && aHouse.w < 19.0) {                              // what hangs from a crane at work: up out of the ship, along the arm, down on a lorry, and back without its box (town-near.js, atWork)
     float t1 = fract(uTime / 78.0 + aHouse.w), ashore = smoothstep(0.17, 0.36, t1) - smoothstep(0.62, 0.82, t1), up1 = smoothstep(0.05, 0.17, t1) * (1.0 - smoothstep(0.36, 0.49, t1)) + smoothstep(0.52, 0.62, t1) * (1.0 - smoothstep(0.84, 0.97, t1));
     wp.xz += vec2(-uTownAt.w, uTownAt.z) * ashore * 30.0; if (aHouse.z < 1.5) wp.y -= (1.0 - up1) * mix(12.0, 15.8, ashore);
     if (aHouse.z < 0.5 && t1 > 0.505) wp.xyz = vec3(0.0, -9.0, 0.0);

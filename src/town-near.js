@@ -6,11 +6,11 @@
 // Every corner carries a fourth list, `own` (aHouse in the shader): metres along the face, metres up it (or down a roof), a number for the kind, and
 // the kind itself plus a fraction that is this house's own: 1 nothing special, 2 a wall with windows, 3 a wall without, 4 a roof, 5 leaves, 6 a car,
 // 7 a heap of net, 9 boards, 10 a boat's side, 11 cloth, 12 a rough wall, 13 tall church windows, 14 glass, 15 a container.
-import { QUAY, PIERS, STACK, spotOf, frameOf, frontAt } from './town.js';
+import { QUAY, PIERS, STACK, CRANES, spotOf, frameOf, frontAt } from './town.js';
 import { planSteps, random, lampsAt, streetsOf, MAP } from './town-plan.js';
 
 export const FAR = 1900;
-const SLATE = [0.125, 0.126, 0.130], WHITE = [0.68, 0.67, 0.64], TIMBER = [0.16, 0.115, 0.08], DARK = [0.03, 0.033, 0.036], GLASS = [0.02, 0.026, 0.03], STEEL = [0.20, 0.21, 0.22], POT = [0.34, 0.15, 0.08];
+const SLATE = [0.125, 0.126, 0.130], WHITE = [0.68, 0.67, 0.64], TIMBER = [0.16, 0.115, 0.08], DARK = [0.03, 0.033, 0.036], GLASS = [0.02, 0.026, 0.03], STEEL = [0.20, 0.21, 0.22], POT = [0.34, 0.15, 0.08], SHED_GREY = [0.33, 0.36, 0.37];
 const clampAdd = (c, k) => c.map(x => x * k);
 
 export function townShapes(B, t, own = []) {
@@ -224,7 +224,24 @@ function stacks(T, t, y, far) {                             // containers, in ro
 }
 // The cranes over the ship at work: cab, ropes and box go to and fro and up and down in the vertex shader (kind 18 in scenery.js: 0 the box itself, there only
 // on the way ashore, 1 what goes up and down with it, 2 what only goes along the arm; the fraction is where in its round this crane is)
+// a crane from near by: legs with braces between them, the arm two girders one can see through, its stays, the house with the winches, ladders, lamps under it
+function gantry(T, u, y, n) {
+  const C = CRANES[n % 3], D = clampAdd(C, 0.72), w = 19.05 + 0.3 * n, put = (...a) => T.box(...a);
+  T.at(u, QUAY.front + 16, y);
+  for (const x of [-7, 7]) {
+    for (const z of [-8, 8]) put(x, z, 1.4, 24, 1.1, 1.3, C, w, 0, null).box(x, z, 0, 1.4, 2.2, 3.6, D, w, 0);      // (each foot on its wheels)
+    put(x, 0, 23, 24.8, 1.2, 17.6, C, w).box(x, 0, 11.6, 12.8, 0.9, 15, C, w);
+    for (const [z0, y0, z1, y1] of [[-7.4, 12.8, 7.4, 23], [7.4, 1.6, -7.4, 11.6]]) T.solid(0, 12, 0).face([[x, y0 - 0.35, z0], [x, y1 - 0.35, z1], [x, y1 + 0.35, z1], [x, y0 + 0.35, z0]], C, 0, [[0, 0], [18, 0], [18, 0.7], [0, 0.7]], 0, w);
+  }
+  for (const z of [-8, 8]) put(0, z, 21.8, 23.4, 13.2, 1.0, C, w);
+  for (const x of [-2.6, 2.6]) { for (const e of [-0.45, 0.45]) T.solid(0, 25, -22).face([[x + e, 24.8, -59], [x + e, 24.8, 15], [x + e, 27.2, 15], [x + e, 27.2, -59]], C, 0, [[0, 0], [74, 0], [74, 2.4], [0, 2.4]], 24, w); T.solid(x, 0, 0).face([[x - 0.5, 27.2, -59], [x + 0.5, 27.2, -59], [x + 0.5, 27.2, 15], [x - 0.5, 27.2, 15]], C, 0, [[0, 0], [1, 0], [1, 74], [0, 74]], 0, w); T.solid(x, 40, 0).face([[x - 0.5, 24.8, -59], [x + 0.5, 24.8, -59], [x + 0.5, 24.8, 15], [x - 0.5, 24.8, 15]], D, 0, [[0, 0], [1, 0], [1, 74], [0, 74]], 0, w); }
+  for (let z = -58.5; z < 16; z += 14.6) put(0, z, 25, 25.8, 5, 0.6, z < -58 ? [0.40, 0.05, 0.03] : C, w, 0);
+  put(0, 9, 27.2, 31.4, 7.6, 9, SHED_GREY, 15.3, 0, [0.30, 0.31, 0.31], 15.3);
+  for (const x of [-2.6, 2.6]) { T.solid(x, 0, 60).face([[x - 0.4, 27, -8], [x + 0.4, 27, -8], [x * 0.5 + 0.3, 37, -5], [x * 0.5 - 0.3, 37, -5]], C, 0, [[0, 0], [0.8, 0], [0.8, 10], [0, 10]], 0, w).face([[x - 0.4, 27, 4], [x + 0.4, 27, 4], [x * 0.5 + 0.3, 37, -5], [x * 0.5 - 0.3, 37, -5]], C, 0, [[0, 0], [0.8, 0], [0.8, 13], [0, 13]], 0, w); for (const [z, h] of [[-56, 27.2], [-34, 27.2], [13, 27.2]]) T.solid(9, 30, 0).face([[x * 0.5, 36.9, -5], [x * 0.5, 36.6, -5], [x, h, z], [x, h + 0.28, z]], STEEL, 0, [[0, 0], [0, 1], [40, 1], [40, 0]], 0, 1); }
+  T.solid(0, 0, 8).face([[6.2, 0, -8.8], [6.8, 0, -8.8], [6.8, 24, -8.8], [6.2, 24, -8.8]], STEEL, 0, [[0, 0], [24, 0], [24, 0.6], [0, 0.6]].map(([a, b], k) => [[0, 0], [0, 0.6], [24, 0.6], [24, 0]][k]), 6, w);
+}
 function atWork(T, t, y) {
+  t.cranes.forEach((u, n) => gantry(T, u, y, n)); if (t.cranes[0] < 100) T.at(t.cranes[0], QUAY.front + 4, y).box(0, -4, 21.6, 24.8, 3.2, 3.4, WHITE, 1);
   t.cranes.forEach((u, n) => {
     if (u < 100) return;
     const w = 18.05 + 0.31 * n, v = QUAY.front - 10, low = 17, col = CARGO[(n * 2 + 1) % 6]; T.at(u, v, y).box(0, 0, low, low + 2.6, 12.25, 2.5, col, w, 0).box(0, 0, low + 2.7, low + 3.3, 12, 1.4, [0.40, 0.27, 0.05], w, 1).box(0, -4, 21.6, 25, 3.2, 3.4, WHITE, w, 2);

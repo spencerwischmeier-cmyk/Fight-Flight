@@ -140,6 +140,13 @@ export const TOWN_PAINT_2 = /* glsl */`
     float half1 = hz * 0.1, n1 = textureLod(uNoise, vWorld.xz / 9.0, log2(hpx * 28.0)).r, n2 = textureLod(uNoise, vWorld.zx / 2.6 + 0.3, log2(hpx * 98.0)).g, off1 = abs(hp.y);
     alb = vTint.rgb * (0.52 + 0.62 * n1 + 0.40 * n2); alb = mix(alb, vec3(0.062, 0.080, 0.030) * (0.6 + 0.8 * n2), 0.85 * step(1.2, half1) * smoothstep(0.42, 0.16, off1 + 0.5 * (n1 - 0.5)) * smoothstep(0.35, 0.55, n1 + 0.3 * n2));
     townThin = smoothstep(0.0, 0.35 + hpx, half1 - off1 + 1.5 * (n1 - 0.55) + 0.5 * (n2 - 0.5)) * min(1.0, 1.6 * half1 / max(hpx, 0.01)) * 0.92; glow = 0.0; townSun = townOpen = 1.0; if (townThin < 0.01) discard;
+  } else if (hk == 19.0) {                                   // ---- painted steel: seams, rust under them, dirt; with a number a girder of that height, open between its bars
+    float run = textureLod(uNoise, vec2(hp.x / 5.0 + hs * 17.0, hp.y / 23.0), log2(hw.x * 51.0)).r, soft = textureLod(uNoise, hp / 7.0 + hs * 3.0, log2(hpx * 37.0)).g; vec2 e = abs(fract(hp / 4.6 + 0.5) - 0.5) * 4.6;
+    alb = vTint.rgb * (0.66 + 0.42 * soft + 0.26 * run) * (1.0 - 0.35 * clamp((0.03 - min(e.x, e.y)) / hpx + 0.5, 0.0, 1.0) * min(1.0, 0.06 / hpx)); alb = mix(alb, vec3(0.13, 0.060, 0.032) * (0.7 + 0.6 * soft), 0.75 * smoothstep(0.55, 0.70, run + 0.12 * hs)); gloss = 0.12; glow = 0.0;
+    if (hz > 1.0) {                                          // (chords, posts and one slanting bar to each bay; from afar as much of it as there is steel)
+      float H = hz * 0.1, bay1 = abs(fract(hp.x / H) - 0.5) * H, slant = abs(abs(fract(hp.x / (2.0 * H)) - 0.5) * 2.0 * H - hp.y) * 0.707, bar = max(max(clamp((0.16 - min(hp.y, H - hp.y)) / hpx + 0.5, 0.0, 1.0), clamp((0.10 - (0.5 * H - bay1)) / hpx + 0.5, 0.0, 1.0)), clamp((0.10 - slant) / hpx + 0.5, 0.0, 1.0));
+      townThin = mix(bar, 0.42, smoothstep(0.25, 0.9, hpx)); if (townThin < 0.02) discard;
+    }
   } else {                                                   // ---- ribbed steel: containers, halls, plastic boxes
     float run = textureLod(uNoise, vec2(hp.x / 2.3 + hs * 17.0, hp.y / 29.0), log2(hw.x * 111.0)).r, soft = textureLod(uNoise, hp / 6.0 + hs * 3.0, log2(hpx * 43.0)).r, rib = hp.x * 22.4;
     alb = vTint.rgb * (0.72 + 0.34 * soft + 0.22 * run); Ng = normalize(Ng + 0.7 * cos(rib) * vec3(-Ng.z, 0.0, Ng.x) * (1.0 - smoothstep(0.04, 0.14, hw.x)) * step(abs(Ng.y), 0.5)); alb *= 1.0 - 0.28 * smoothstep(0.2, 1.0, sin(rib)) * (1.0 - smoothstep(0.05, 0.16, hw.x));

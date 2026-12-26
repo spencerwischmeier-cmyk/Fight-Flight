@@ -45,7 +45,7 @@ export function roadSegments(t) {                                            // 
   return out;
 }
 
-const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.31, 0.15, 0.058], SHED = [0.30, 0.34, 0.36];
+const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], SHED = [0.30, 0.34, 0.36];
 const QUAYSIDE = [0.222, 0.210, 0.190];      // (concrete that has stood forty years by the sea)
 const TANK = [0.43, 0.435, 0.415], WHITE = [0.47, 0.475, 0.46], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14];
 
@@ -66,9 +66,10 @@ export function house(B, u, v, y, w, d, h, roof, wall, tile, glow) {
   }
 }
 
+export const CRANES = [[0.31, 0.15, 0.058], [0.10, 0.17, 0.22], [0.33, 0.21, 0.05]];      // (not all of one maker)
 // A dockside crane: four legs on the quay, a portal, a tall frame and a long arm out over the water. 38 m at the top.
-function crane(B, u, v, y, n = 0, far = false) {
-  const CRANE = [[0.31, 0.15, 0.058], [0.10, 0.17, 0.22], [0.31, 0.15, 0.058]][n % 3];      // (not all of one maker)
+function crane(B, u, v, y, n = 0) {
+  const CRANE = CRANES[n % 3];
   for (const du of [-7, 7]) for (const dv of [-8, 8]) B.box(u + du, v + dv, y, y + 24, 1.3, 1.3, CRANE, 0, false);
   for (const dv of [-8, 8]) B.box(u, v + dv, y + 12, y + 13.4, 15, 1.2, CRANE);
   for (const du of [-7, 7]) B.box(u + du, v, y + 23, y + 24.6, 1.4, 17, CRANE);
@@ -76,7 +77,6 @@ function crane(B, u, v, y, n = 0, far = false) {
   B.box(u, v - 59, y + 25, y + 26.6, 7, 1, CRANE).box(u, v + 10, y + 24.6, y + 29.5, 9, 8, SHED, 0);
   B.box(u, v - 6, y + 26.8, y + 36, 1.2, 1.2, CRANE).box(u, v - 3, y + 34.6, y + 36, 1, 7, CRANE);
   const out = u > 100 ? -26 : -12, low = u > 100 ? 17 : 7;                      // (the cab runs out along the arm with what hangs under it; those over the ship are at work: town-near.js, `atWork`)
-  if (!far && u > 100) return;
   B.box(u, v + out - 4, y + 21.6, y + 25, 3.2, 3.4, WHITE, 0.5).box(u, v + out, y + low, y + low + 2.6, 12.2, 2.44, n % 2 ? [0.05, 0.14, 0.24] : [0.33, 0.33, 0.31]).box(u, v + out, y + low + 2.7, y + low + 3.3, 12, 1.4, [0.40, 0.27, 0.05]);
   for (const e of [-4.5, 4.5]) B.face([[u + e - 0.06, y + low + 3.3, v + out], [u + e + 0.06, y + low + 3.3, v + out], [u + e * 0.5 + 0.06, y + 25, v + out], [u + e * 0.5 - 0.06, y + 25, v + out]], STEEL);
   B.solid(u, y + 30, v - 6); B.face([[u - 0.3, y + 36, v - 6], [u + 0.3, y + 36, v - 6], [u + 0.3, y + 26.8, v - 52], [u - 0.3, y + 26.8, v - 52]], STEEL);      // the stay
@@ -99,7 +99,7 @@ export function buildQuay(B, t, far = false) {
     B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, foot), at(1, w, foot), at(1, 4, top), at(1, -4, top)], ROCK, -50);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
-  t.cranes.forEach((u, n) => crane(B, u, q.front + 16, y + 0.4, n, far));
+  if (far) t.cranes.forEach((u, n) => crane(B, u, q.front + 16, y + 0.4, n));      // (near by they are made of girders: town-near.js)
   B.drum(STACK.u + 6, STACK.v, y + 8, y + STACK.high, 2.4, 1.6, far ? 4 : 10, [0.24, 0.11, 0.07]);
   for (let k = 0; k < t.tanks; k++) {
     const u = q.half + 4 - (k % 2) * 30, v = q.back + 32 + Math.floor(k / 2) * 32;
