@@ -97,10 +97,11 @@ export class SeaLight {
   }
 
   shelter(u, eye, A, E, up, dusk) {
-    const c = u.uCalm.value, b = u.uBed.value; c.w = 0;
+    const c = u.uCalm.value, b = u.uBed.value; c.w = 0; let clear = 1;          // (clear: how far from the last one, so that when one takes another's place neither shows)
     for (let i = 0; i < CALM.length; i++) {
-      const p = CALM[i], dx = p.x - eye.x, dz = p.z - eye.z, x = p.x - W * Math.round(dx / W), z = p.z - W * Math.round(dz / W), d = Math.hypot(x - eye.x, z - eye.z); if (d > p.from) continue;
-      const k = 1 - ss(0.7 * p.from, p.from, d), lit = p.floor * k; c.set(x, z, 1 / p.r, p.less * k);
+      const p = CALM[i], dx = p.x - eye.x, dz = p.z - eye.z, x = p.x - W * Math.round(dx / W), z = p.z - W * Math.round(dz / W), d = Math.hypot(x - eye.x, z - eye.z), from = p.from + 2 * p.floor * Math.max(eye.y, 0);
+      if (d > from) { clear = Math.min(clear, ss(from, 1.3 * from, d)); continue; }
+      const k = (1 - ss(0.7 * from, from, d)) * clear, lit = p.floor; c.set(x, z, 1 / p.r, p.less * k);
       b.set((A.x * 0.5 + E.x * 0.30 * up) * 0.075 * lit, (A.y * 0.5 + E.y * 0.30 * up) * 0.30 * lit, (A.z * 0.5 + E.z * 0.30 * up) * 0.29 * lit, p.long); return;
     }
   }
