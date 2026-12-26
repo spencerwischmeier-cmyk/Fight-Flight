@@ -66,6 +66,10 @@ float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOO
 // (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
 #define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
 vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
+// The wind is stronger higher up, so every cloud leans down it, a third as far as it is tall: one side overhangs, the other lies back. (The map only knows
+// heights, and drew tents. A slice at one height is the map, moved: how far it is to the nearest cloud stays true. World.cloudAt leans them too)
+const vec2 LEAN = vec2(0.295, 0.123);
+vec2 leant(vec3 p) { return p.xz - LEAN * max(p.y - CLOUD_BASE - LOOK.x, 0.0); }
 
 // How deep inside a cloud a point is (x; under 0 is clear air) and what x is counted in (y), from the noise n and the map w. Two kinds, mixed by uDrift.z (billow in
 // sky.js). At 0 the noise alone decides, torn and stringy. At 1 a heap: the map gives its outline, a dome over a flat base, and the noise only
@@ -181,7 +185,7 @@ float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   for (int i = 0; i < LIGHT_STEPS; i++) {
     if (i >= max(LIGHT_STEPS - (scale > 3.2 ? 2 : 1), 2)) break;
     vec3 q = p + off + uSunDir * (t + s * j);
-    if (i > 0) w = weatherAt(q.xz);
+    if (i > 0) w = weatherAt(leant(q));
     if (w.r > 0.01) od += (i == 0 ? cloudDensity(q, w, lod, scale < 2.6) : notLess(cloudDensity(q, w, min(lod + 1.0, 2.2), false), q, w)) * s;      // (the first look sees the fine knobs too: they shade one another)
     if (od > 420.0) break;            // (as dark as it gets: what is further on changes nothing)
     t += s; s *= 2.3;
@@ -194,7 +198,7 @@ float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
 float lightFar(vec3 p, float t, float j) {
   float od = 0.0;
   vec3 q1 = p + uSunDir * (t + 700.0 * (1.0 + j)), q2 = p + uSunDir * (t + 2800.0 * (1.0 + j));
-  vec4 w1 = weatherAt(q1.xz), w2 = weatherAt(q2.xz);
+  vec4 w1 = weatherAt(leant(q1)), w2 = weatherAt(leant(q2));
   if (w1.r > 0.01) od += notLess(cloudDensity(q1, w1, 2.6, false), q1, w1) * 1400.0;
   if (w2.r > 0.01) od += notLess(cloudDensity(q2, w2, 2.8, false), q2, w2) * 2400.0;
   return od * SIGMA;
@@ -205,7 +209,7 @@ float aside;      // (how much less cloud there is a little way toward the light
 float lightDown(vec3 p, vec4 w, float j) {
   float od = 110.0, t = 260.0 * j;      // (never quite nothing: a bright line ran round every thin edge)
   for (int i = 0; i < 2; i++) {
-    vec3 q = p + uSunDir * t; vec4 m = weatherAt(q.xz);
+    vec3 q = p + uSunDir * t; vec4 m = weatherAt(leant(q));
     od += m.r * smoothstep(-0.004, 0.05, m.g - (q.y - CLOUD_BASE - look.x) / CLOUD_THICK) * (i == 0 ? 500.0 : 1500.0); if (i == 0) aside = w.r - m.r; if (look.w > 0.0) { od = od * 4.0 - 330.0; break; } t = 1100.0 * j;
   }
   return od * SIGMA * (look.x < -1000.0 ? 1.9 : 0.7) * (1.0 + look.y);
@@ -273,7 +277,7 @@ void main() {
   float ph0 = min(mix(hgPhase(mu, -0.25), hgPhase(mu, 0.80), 0.62), 1.5);      // (held back right before the sun: one lucky ray was a spark)
   float ph1 = mix(hgPhase(mu, -0.12), hgPhase(mu, 0.40), 0.62);
   float ph2 = mix(hgPhase(mu, -0.06), hgPhase(mu, 0.20), 0.62);
-  float hlen = max(length(rd.xz), 0.02), toward = smoothstep(0.2, 0.9, mu);        // (toward the sun we see the clouds' dark sides: less of the light that has wandered through)
+  float hlen = max(length(rd.xz - LEAN * rd.y), 0.02), toward = smoothstep(0.2, 0.9, mu);        // (toward the sun we see the clouds' dark sides: less of the light that has wandered through)
   // (LIGHT: a mist on the sea, seen toward a low sun, was a white floor: all of it glowed alike. Each lump keeps more of its light
   // from what is behind it, so the sides toward us are in shade and only their rims burn)
   float sunward = uCloudLook.x < -1000.0 ? smoothstep(0.35, 0.95, mu) : 0.0;
@@ -304,7 +308,7 @@ void main() {
     dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0) * (look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
     vec3 p = ro + rd * (t + on * len * turn);
-    vec4 w = weatherAt(p.xz);
+    vec4 w = weatherAt(leant(p));
     float h = (p.y - low) / CLOUD_THICK;
     bool over = h > w.a + 0.012;            // above every top nearby
     float bare = BARE;

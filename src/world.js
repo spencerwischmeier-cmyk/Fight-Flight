@@ -348,7 +348,7 @@ export class World {
     const h = (y - 1400 - L.cloudLift) / 5000;
     if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
-    const fx = (x - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
+    const fx = (x - 0.295 * h * 5000 - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - 0.123 * h * 5000 - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
     // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)
     const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;

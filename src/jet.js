@@ -96,7 +96,7 @@ const VEIL_MAIN = /* glsl */`
   float jv = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float od = 0.0;
   // (the weather map's dots are a hundred metres and more apart: one look at it does for the whole way from the camera to the jet)
-  vec4 w = weatherAt(mix(cameraPosition.xz, vVeilWorld.xz, 0.5));
+  vec4 w = weatherAt(leant(mix(cameraPosition, vVeilWorld, 0.5)));
   if (uVeilOn > 0.5 && w.r > 0.004) for (int i = 0; i < 3; i++) od += cloudDensity(cameraPosition + toFrag * ((float(i) + jv) / 3.0), w, 0.0, true);
   if (od > 0.0) {
     float tv = exp(-od / 3.0 * length(toFrag) * SIGMA);
@@ -172,7 +172,7 @@ void main() {
   float od = 0.0, s = 40.0, t = 0.0;
   for (int i = 0; i < 9; i++) {
     vec3 q = uJetPos + uSunDir * (t + s * 0.5);
-    vec4 w = weatherAt(q.xz);
+    vec4 w = weatherAt(leant(q));
     if (w.r > 0.004) od += cloudDensity(q, w, 1.0, false) * s;
     t += s; s *= 1.6;
   }
@@ -191,7 +191,7 @@ void main() {
   float deck = 0.0;
   for (int i = 0; i < 5; i++) {
     vec3 q = uJetPos + (i == 0 ? vec3(0.0) : i < 3 ? vec3(float(i) * 1400.0 - 2100.0, 0.0, 0.0) : vec3(0.0, 0.0, float(i) * 1400.0 - 4900.0));
-    vec4 w = weatherAt(q.xz); float under = 0.0;
+    vec4 w = weatherAt(leant(q)); float under = 0.0;
     if (w.r > 0.004) for (int k = 0; k < 4; k++) { q.y = uJetPos.y - 150.0 - 420.0 * float(k); if (q.y > 0.0) under += cloudDensity(q, w, 1.0, true) * 420.0; }
     deck += 0.2 * (1.0 - exp(-under * SIGMA * 0.25));
   }
