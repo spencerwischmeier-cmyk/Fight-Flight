@@ -1639,11 +1639,16 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // Work a sky out ahead of time, a little each frame, without changing to it: its clouds, the hills' shadows and
   // its table of colours. Ask when a briefing opens and the flight starts without a pause. True if the name is known.
   const jobs = [], asked = new Set(['dusk']);
+  // (whoever presses Fly while the other skies are still being worked out does not fly through that work: what this flight has no use for is put aside until it is over, or paused. SMOOTH)
+  const aside = []; let held = false;
+  const need = n => n === undefined || n === sky || n === home || turnsTo.has(n), push = (n, ...f) => { for (const j of f) { j.sky = n; jobs.push(j); } };
+  const hold = on => { held = on; if (!on) { jobs.push(...aside.splice(0)); return; } for (const j of jobs.splice(0)) (need(j.sky) ? jobs : aside).push(j); };
   // `mirrors`: what the aircraft reflect under it too (4 MB, and one longer frame): for a sky the weather is sure to turn to in this flight.
   const prepareSky = (name, mirrors) => {
     if (!skies[name]) return false;
     if (mirrors) turnsTo.add(name);
-    if (asked.has(name)) { if (mirrors) jobs.push(() => mirrorOf(name)); prepareLate(name); return true; }
+    if (aside.length) for (const j of aside.splice(0)) (j.sky === name ? jobs : aside).push(j);          // (it is wanted after all)
+    if (asked.has(name)) { if (mirrors) push(name, () => mirrorOf(name)); prepareLate(name); return true; }
     asked.add(name);
     let slices = null;                                    // (its clouds, a slice a frame: in one go they were a tenth of a second)
     const slice = () => {
@@ -1651,10 +1656,10 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       const r = (slices ??= cloudSteps(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })).next();
       if (r.done) cloudsFor.set(name, r.value); else jobs.unshift(slice);
     };
-    jobs.push(slice);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) jobs.push(() => shadesOf(name, k));
-    jobs.push(...atmo.pieces(name, skies[name]));
-    if (mirrors) jobs.push(() => mirrorOf(name));
+    push(name, slice);
+    for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, () => shadesOf(name, k));
+    push(name, ...atmo.pieces(name, skies[name]));
+    if (mirrors) push(name, () => mirrorOf(name));
     prepareLate(name);
     return true;
   };
@@ -1662,12 +1667,12 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const late = {}, prepareLate = name => {
     const key = keyOf(name); if (!late[name] || asked.has(key)) return;
     asked.add(key);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy) jobs.push(() => shadesOf(key, k, late[name]));
-    jobs.push(...atmo.pieces(key, late[name]));
+    for (let k = 0; k < islands.length; k++) if (!items[k].lazy) push(name, () => shadesOf(key, k, late[name]));
+    push(name, ...atmo.pieces(key, late[name]));
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   let idle = 0;
-  on('frame', () => { if (jobs.length) jobs.shift()(); else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); } });      // (the title screen has time for it)
+  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); if (jobs.length) jobs.shift()(); else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer);
