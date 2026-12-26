@@ -87,6 +87,20 @@ measured on a phone.
 - Tried and dropped: shafts of light through gaps by reading the map along the ray (six reads a pixel, hardly to be seen).
 - Reads a cloud pixel, the mean of sixteen views (ground, among, above, into and away from the sun; every sky), round 14's tree and this one: 23.9 and 21.7 ("smooth": 19.2 and 17.6). Noon and the mist cost a little more than they did, dusk and storm a good deal less.
 
+## Families, rolls and swells (round 18)
+
+- **Noon's heaps are laid one by one** (`heaps()` in `sky-clouds.js`, kind `'heaps'`): great ones 3 to 8 km long with towers on one flat base, middling ones and fields of small ones in rows down the wind, a quarter of them going to rags,
+  empty sky between. Each is a handful of domes (`dome()`), the higher wins. A dome is solid only at its heart: the noise needs a wide soft rim to bite knobs out of, or a heap is a loaf.
+- **The fine noise** is read 1.6 times finer than it was (`DETAIL_SCALE`) and with more contrast (`fine()`): knobs of 40 to 170 m. **Far off** the coarse noise is read 0.75 of a level finer for as long as nothing hides what is behind (`lod` in `CLOUDS_FRAG`): the
+  far tops are heads now, not eggs, for no more looks. Within 260 m of the eye the knobs fade to their average (`near` under 0): there a stride is as long as a knob, and they came out as a spray of dots.
+- **Under a deck** (`ragged` over 0: storm, overcast): the map's cover goes down to half in long rolls 1.6 km apart (`rolls()`), and `solid()` hangs the underside by it (`up`), and in udders by the noise it has read anyway. The light goes by both: `aside` in `lightDown` (is there less
+  cloud toward the light than here?) and the hollows let more through. No look more; one fewer at the map a lit step (`lightDown` stops after the first), and rays stride over the hollows (`up - h`). Twin in `cloudAt`.
+- **From above** a deck's hollows are dark and its heads pale (`deck`), and the air over it is half as thick from 3 km up.
+- **The mist is a sea**: `swell()` heaps its top in swells 900 m apart; troughs keep a blue shade. **Wakes** (`wakes` in `sky.js`: [x, z, how broad] of the islands that stand out of it; `wake()`): a lane of thin mist down the wind and eddies turning off it by turns.
+  The noise is looked up wound round the eddies' hearts, that alone draws their arms.
+- **Inside a cloud**: threads stream by, drawn out eight times their length along the way we fly (`threads`, `uRush`: metres flown), and it is brighter toward the sun. One look more, in there alone.
+- `rolls`, `swell` and `torn` are worked out for a quarter of the map and laid four times (`tile`, `rim`): whole even numbers only in them, or a seam shows.
+
 ## Weather one can see coming, and cheaper decks (round 17)
 
 - **See all of it without a browser**: `node tools/skyscene.mjs shots/x.png '[{"sky":"storm","pos":[25600,900,38400],"hdg":0,"pitch":3}]' 640 300 3`: skysoft's clouds behind sceneryview's land, with ridge cloud, scud and

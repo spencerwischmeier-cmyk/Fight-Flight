@@ -51,4 +51,21 @@ for (const [name, p] of Object.entries(skies)) {
   const share = inside / asked;
   check(`${name}: both see the same cloud (4,000 places, at most ${worst.toFixed(4)} apart), and a column that has cloud is ${(share * 100).toFixed(0)}% cloud`, worst < 0.02 && share > 0.2 && share < 0.98);
 }
+// noon's families: heaps of every size, and empty sky between them (each heap: squares of the map that touch and have cloud)
+{
+  const m = makeSkyClouds(SKIES.noon.cloud, dusk, noise), M = m.N, seen = new Uint8Array(M * M), sizes = [];
+  for (let i = 0; i < M * M; i++) if (!seen[i] && m.data[i * 4] > 25) {
+    const todo = [i]; seen[i] = 1; let n = 0;
+    while (todo.length) { const j = todo.pop(), x = j % M, y = (j - x) / M; n++; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = ((y + b) & M - 1) * M + ((x + a) & M - 1); if (!seen[k] && m.data[k * 4] > 25) seen[k] = 1, todo.push(k); } }
+    sizes.push(n);
+  }
+  const small = sizes.filter(n => n < 40).length, middling = sizes.filter(n => n >= 40 && n < 300).length, great = sizes.filter(n => n >= 300).length;
+  check(`noon has families: ${small} small heaps, ${middling} middling, ${great} great or grown together`, small > 300 && middling > 40 && great > 3 && great < 60 && small > middling * 2);
+}
+// no seam where a sky's map meets itself at the edge of the world, or where rolls and swells are laid again after half of it
+for (const name of ['noon', 'mist', 'overcast', 'storm']) {
+  const { data: d, N: M } = makeSkyClouds(SKIES[name].cloud, dusk, noise), step = x => { let s = 0; for (let y = 0; y < M; y++) for (const c of [0, 1]) s += Math.abs(d[(y * M + (x & M - 1)) * 4 + c] - d[(y * M + ((x - 1) & M - 1)) * 4 + c]); return s / M; };
+  let usual = 0; for (let x = 5; x < 105; x++) usual += step(x) / 100;
+  check(`${name}: no seam at the world's edge or its middle (${step(0).toFixed(1)} and ${step(M / 2).toFixed(1)} from one square to the next, usually ${usual.toFixed(1)})`, step(0) < usual * 1.8 && step(M / 2) < usual * 1.8);
+}
 console.log(bad ? `${bad} checks FAILED` : 'all passed');
