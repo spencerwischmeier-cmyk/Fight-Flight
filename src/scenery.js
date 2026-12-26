@@ -437,8 +437,8 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     }
     // the stones in the bed of a burn, where water has washed them bare (not on the rim 40 m from it, where b runs through the same numbers: see burn, below)
     // (a wide bed of them where it comes down steep; through fields and meadows it runs between its banks, and there was a grey road of stones 30 m wide)
-    float bedWide = mix(0.0055, 0.070, smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h));
-    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), 0.75 * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h));
+    float hilly = smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h), bedWide = mix(0.0055, 0.070, hilly);
+    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), (0.30 + 0.45 * hilly) * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h));
   }
 #endif
   vec3 alb = green; float lift = 0.0, wood = 0.0;
@@ -627,7 +627,7 @@ ${TOWN_GROUND}
     // (how fast it changes says how far the line is, and tells it from the rim of the 40 m, where b runs through 0.1 again but five times as fast)
     vec2 wu = vIsle * uWornAt + 0.5; float e1 = 1.0 / float(textureSize(uWorn, 0).x), wb = textureLod(uWorn, wu, 0.0).b, sway = 0.030 * (fine - 0.5);
     float fast = length(vec2(textureLod(uWorn, wu + vec2(e1, 0.0), 0.0).b, textureLod(uWorn, wu + vec2(0.0, e1), 0.0).b) - wb) * uWornAt / e1, off1 = abs(wb - 0.1 + sway) / max(fast, 0.0016);
-    float thread = mix(1.15, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 0.8 * mid + 0.9 * smoothstep(0.42, 0.62, fine)),      // (a pool here, a trickle between stones there)
+    float thread = mix(0.95, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 0.8 * mid + 0.9 * smoothstep(0.42, 0.62, fine)),      // (a pool here, a trickle between stones there)
       core = (1.0 - smoothstep(thread, thread + 0.3 + 0.5 * metres, off1)) * min(1.0, 2.2 * thread / metres) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(3.5, 7.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);      // (it sinks into the sand)
 #ifdef TOWN
     core *= 1.0 - inTown(townUV(vHome));
@@ -801,7 +801,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
   if (sandy > 0.0 && h < 1.1) burn = max(burn, 0.60 * sandy * smoothstep(1.1, 0.2, h) * step(-0.1, h));      // (wet sand mirrors the sky too)
-  if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.36 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
+  if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.27 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
   if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.050, 0.066, 0.020) * sunE * (0.30 * (1.0 - 0.6 * lowSun) * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
 #endif
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;      // (LIGHT: fires and lightning, src/moment.js)
