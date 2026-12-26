@@ -27,12 +27,14 @@ come the same places hold plain round balls.
 - `3` the same as dust, the colour of earth; `4` a jet of water; `5` soft smoke whatever it does
 
 `seed`: its whole part says which lump, the rest how it is turned. Let the rest creep and the lump rolls; let the whole part change and it jumps to
-another shape (`turned` in `src/combat.js` keeps them apart). Puffs stand by the world's up, not the picture's. What would hang under the sea fades out at the water.
-The light comes in two parts, `uSmokeSun` and `uSmokeSky` (`src/jet.js` sets both each frame), and the air lies in front of puffs and trails as it does on everything else.
+another shape (`turned` in `src/combat.js` keeps them apart). Puffs stand by the world's up, not the picture's. `S.floor` is how high the ground is
+under what is added next (0, the sea, unless somebody says): what would hang below it fades out there, or the land cuts the smoke along a ruled line. A blast asks the
+ground once and each of its puffs keeps the answer (`p.floor`, `floorNow` in `src/combat.js`); `scars.fire` sets it from the height it burns at.
+The light comes in two parts, `uSmokeSun` and `uSmokeSky` (`src/jet.js` sets both each frame), `uFireK` holds fire back at dusk and night (the eye is open wider: it came out cream), and the air lies in front of puffs and trails as it does on everything else.
 
 ## Trails
 
-- `Ribbons` (`src/effects.js`): missiles, wrecks, pieces, hurt aircraft. `run` is how many metres have been laid, so the bulges stay where they were left; seen
+- `Ribbons` (`src/effects.js`): missiles, flares, wrecks, pieces, hurt aircraft. `run` is how many metres have been laid, so the bulges stay where they were left; seen
   end-on they are drawn longer by powers of two (`much`), or they were pressed flat into feathers.
 - `Trail` (`src/jet.js`): the player's own. With `rope` 0.75 or 0.875 it is drawn from the ropes (engine smoke; contrail and spray); with none it is a thread (wingtips).
 
