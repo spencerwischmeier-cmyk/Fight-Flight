@@ -1388,7 +1388,9 @@ export const under = at => (z, x) => { const st = at(Math.abs(x)), c = clamp((z 
 export const tracks = ({ sign, at, xs, hinge, long = 1.1, rx = 0.055, ry = 0.085, uv }) => xs.map(x => { const st = at(x), z = lerp(st.le[2], st.te[2], hinge(st)); return fairing({ x: sign * x, z0: z - long, z1: z - 0.015, rx, ry, skinY: under(at), up: -1, uv, n: 5, rows: 6 }); });
 // A gun's muzzle in a blister or a flank: a short tube, and the burnt trough the shots leave ahead of it on the skin.
 export function muzzle({ x, y, z, r = 0.04, skinY, up = 1, trough = 0.55 }) {
-  const tube = new THREE.CylinderGeometry(r, r, 0.4, 8); tube.rotateX(Math.PI / 2); tube.translate(x, y, z + 0.12);
-  const rows = [0, 0.5, 1].map(t => { const zz = z + 0.04 - trough * t, w = lerp(r * 1.5, r * 0.3, t * t); return [-1, 0, 1].map(k => [x + k * w, skinY(zz, x + k * w) + up * 0.007, zz]); });
+  const tube = new THREE.CylinderGeometry(r, r, 0.4, 7); tube.rotateX(Math.PI / 2); tube.translate(x, y, z + 0.12);
+  // (the scorched trough ahead of it stands a finger's width off the skin along the skin's own normal: a hair over a steep side it came and went in rags: round 19)
+  const on = (px, pz) => { const d = 0.02, h = skinY(pz, px), nx = -(skinY(pz, px + d) - skinY(pz, px - d)) / (2 * d), nz = -(skinY(pz + d, px) - skinY(pz - d, px)) / (2 * d), l = Math.hypot(nx, 1, nz), k = 0.012 * up / l; return [px + nx * k, h + k, pz + nz * k]; };
+  const rows = [0, 0.25, 0.5, 0.78, 1].map(t => { const zz = z + 0.04 - trough * t, w = r * lerp(1.35, 0.12, t ** 1.6) / Math.hypot(1, (skinY(zz, x + 0.02) - skinY(zz, x - 0.02)) / 0.04); return [-1, 0, 1].map(k => on(x + k * w, zz)); });
   return [flat(tube), surface(rows, DARK_UV, [0, up, 0])];
 }
