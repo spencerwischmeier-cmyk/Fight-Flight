@@ -358,7 +358,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     tuft += 0.42 * (soil.g - 0.5) + 0.85 * small1 * (soil.g - 0.5);
   }
   float bedRim = fwidth(worn.b) / metres;
-  float dryK = smoothstep(-0.4, 1.2, h); tuft *= dryK;       // (no tussocks on the bed of the sea)
+  float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
   vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g);
 #endif
 #ifdef STRUCT
@@ -427,7 +427,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   // (what the last high water left on the sand: weed and sticks in a broken line)
   if (sandy > 0.01 && metres < 4.0) alb = mix(alb, vec3(0.058, 0.046, 0.030), 0.75 * sandy * (1.0 - smoothstep(0.10, 0.45, abs(h - 2.5 - 1.6 * (big - 0.5)))) * smoothstep(0.50, 0.62, fine + 0.7 * tuft) * (1.0 - smoothstep(1.5, 4.0, metres)));
   alb = mix(alb, vec3(0.105, 0.098, 0.088) * (0.60 + 0.8 * fine) * (1.0 + 1.4 * tuft) * (0.20 + 1.6 * soil.a), 0.92 * (low - sandy));      // (boulders and dark wet rock along the rest of the shore)
-  alb *= (0.80 + 0.40 * fine) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
+  alb *= (1.0 + (0.14 + 0.26 * level1) * (fine - 0.5)) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
   // what stands up out of the ground: bushes and boulders in the open, in some places more than others, and the tops of the woods
   // (from close by they were flat discs, and there trees.js has stones and bushes that stand)
   float bare = max(smoothstep(0.22, 0.75, metres), uPlain) * (1.0 - rocky) * (1.0 - sandy) * smoothstep(0.40, 0.60, mid + 0.5 * (big - 0.5) + 0.2 * damp), bush = smoothstep(0.10, 0.45, cover.a) * bare * (1.0 - 0.65 * smoothstep(1.0, 3.0, metres));
