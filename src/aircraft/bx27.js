@@ -99,7 +99,7 @@ export function* steps({ far = false } = {}) {
     // the front wing, its flap (down with the stick back: it lifts the nose) and the slat along its leading edge
     const f = F.wingPanel({ sign: s, at: front, normal: front.normal, far, spans: far ? [0.5, LOOP.s1] : [0.6, 0.69, 0.77, 0.85, 0.93, 1.02, 1.12, 1.22, 2.4, 3.3, LOOP.s1], cut: FRONT, wicks: 0 });
     skin.push(...f.fixed);
-    if (f.moving) { raise(f.moving, front.normal); dark.push(...f.dark); F.mover(out, 'flap' + side, f.moving, f.hinge.origin, f.hinge.axis, { pitch: 11 * DEG, roll: -s * 13 * DEG, flap: 22 * DEG, max: 32 * DEG }); }
+    if (f.moving) { raise(f.moving, front.normal); dark.push(...f.dark); F.mover(out, 'flap' + side, f.moving, f.hinge.origin, f.hinge.axis, { pitch: 8 * DEG, roll: -s * 18 * DEG, flap: 22 * DEG, max: 32 * DEG }); }
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: front, normal: front.normal, from: 0.4, r: 0.17, out: 0.14, to: FRONT.a - 0.04, uvUp: F.up, uvDown: F.down }));      // the soft join (the leading edge itself runs forward along the shoulder, over the intake)
     if (f.moving) {
@@ -111,7 +111,7 @@ export function* steps({ far = false } = {}) {
     // the rear wing, and its surface that goes the other way
     const r = K.flyingSurface({ at: rear, normal: rear.normal, far, K: far ? 2 : 14, spans: [0.02, 0.42, 1.2, 2.4, 3.3, REAR_TIP], cut: REAR, wicks: 3, uvUp: rearUp, uvDown: rearDown }); if (r.hinge && s < 0) r.hinge.axis.negate();
     skin.push(...r.fixed);
-    if (r.moving) { raise(r.moving, rear.normal); dark.push(...r.dark); F.mover(out, 'elevon' + side, r.moving, r.hinge.origin, r.hinge.axis, { pitch: -14 * DEG, roll: -s * 11 * DEG, flap: 8 * DEG, max: 27 * DEG }); }
+    if (r.moving) { raise(r.moving, rear.normal); dark.push(...r.dark); F.mover(out, 'elevon' + side, r.moving, r.hinge.origin, r.hinge.axis, { pitch: -25 * DEG, roll: -s * 21 * DEG, flap: 7 * DEG, max: 31 * DEG }); }
     yield;
     skin.push(...endPlate(s, { far }));
     yield;
