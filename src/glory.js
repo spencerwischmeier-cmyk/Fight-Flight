@@ -6,18 +6,22 @@
 // the edge is nine metres wide and nothing is left of the wings, and cloud lets light in under it.
 //
 // One square, drawn only while there is cloud there and the camera looks that way; where the cloud is, is asked of World.cloudAt eight times a second. One read a pixel.
-//   new Glory(jet), then update(camera, world, sun, seen) once a frame before the scene is drawn.
+// And the same shadow running over open land and sea as it flies low (`Trace`): until now the aircraft threw one on runway and deck only (src/ground-shade.js), and over fields
+// and water it hung in the picture with nothing to say how high. One more square, only under some 900 metres and with the sun well up.
+//   new Glory(jet), new Trace(jet), then update(camera, world, sun, seen) once a frame before the scene is drawn.
 import * as THREE from 'three';
+import { game } from './game.js';
 
 const FAR = 9000, VERT = /* glsl */`
 varying vec2 vAt; uniform float uHalf;
 void main() { vAt = position.xy * uHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const BAR = `// a bar from -a to a, w to each side, its edge b wide: narrower than its own edge it is only a faint one
+float bar(vec2 p, vec2 a, float w, float b) { float t = clamp(dot(p, a) / max(dot(a, a), 1e-3), -1.0, 1.0), d = max(length(p - a * t) - 0.5 * w, 0.0) / (0.5 * w + b); return w / (w + 0.55 * b) * exp(-1.6 * d * d); }
+`;
 const FRAG = /* glsl */`
 uniform sampler2D uCloudTex; uniform vec2 uVeilRes, uEye, uBody, uWing; uniform vec4 uHow;      // (uHow: metres from the eye to this plane, how soft the edge is, how strong the shadow, how strong the rings)
 varying vec2 vAt; uniform float uHalf;
-// a bar from -a to a, w to each side, its edge b wide: narrower than its own edge it is only a faint one
-float bar(vec2 p, vec2 a, float w, float b) { float t = clamp(dot(p, a) / max(dot(a, a), 1e-3), -1.0, 1.0), d = max(length(p - a * t) - 0.5 * w, 0.0) / (0.5 * w + b); return w / (w + 0.55 * b) * exp(-1.6 * d * d); }
-void main() {
+${BAR}void main() {
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
   float there = smoothstep(0.25, 0.92, 1.0 - cl.a), rim = 1.0 - smoothstep(0.72, 1.0, length(vAt) / uHalf);
   if (there * rim < 0.004) discard;
@@ -70,5 +74,46 @@ export class Glory {
     const air = Math.exp(-this.far / 7000) * this.k, plain = Math.max(0, 1 - this.far / 2400);      // (over a floor of mist at sunrise the place lies kilometres off: the rings are there all the same, the shadow long since gone)
     U.uHow.value.set(deep, 1.4 + 0.0055 * this.far, 0.66 * plain * this.k, 0.20 * air);
     _u.multiplyScalar(half); _v.multiplyScalar(half); m.matrix.makeBasis(_u, _v, _w.copy(sun)); m.matrix.setPosition(_p); m.matrixWorldNeedsUpdate = true; m.visible = true;
+  }
+}
+
+// ---- on open land and sea
+const TRACE = /* glsl */`
+uniform sampler2D uProbe; uniform vec2 uBody, uWing, uTail; uniform vec2 uHow; varying vec2 vAt; uniform float uHalf;      // (uHow: how soft the edge is, how much of the light there is the sun's)
+${BAR}
+void main() {
+  float shade = 1.0 - (1.0 - bar(vAt, uBody, 1.6, uHow.x)) * (1.0 - bar(vAt + uBody * 0.14, uWing, 2.6, uHow.x)) * (1.0 - bar(vAt + uBody * 0.86, uTail, 1.5, uHow.x));
+  shade *= uHow.y * texture2D(uProbe, vec2(0.5)).r * (1.0 - smoothstep(0.7, 1.0, length(vAt) / uHalf));      // (none in a cloud's shadow, which the probe knows)
+  if (shade < 0.004) discard;
+  gl_FragColor = vec4(vec3(1.0 - shade) + vec3(0.0, 0.03, 0.08) * shade, 1.0);      // (what is left is the sky's light: a little blue)
+}`;
+const _n = new THREE.Vector3();
+
+export class Trace {
+  constructor(jet) {
+    this.jet = jet; this.t = 0; const u = value => ({ value });
+    this.u = { uProbe: jet.shared.uProbe, uHalf: u(1), uBody: u(new THREE.Vector2()), uWing: u(new THREE.Vector2()), uTail: u(new THREE.Vector2()), uHow: u(new THREE.Vector2()) };
+    const m = this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ name: 'trace', uniforms: this.u, vertexShader: VERT, fragmentShader: TRACE, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+    m.name = 'the jet\'s shadow on land and sea'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = -7; jet.scene.add(m);
+  }
+
+  update(camera, world, sun, seen) {
+    const m = this.mesh, J = this.jet, at = J.group.position, ground = game.scenery?.heightAt; m.visible = false;
+    if (!seen || !ground || sun.y < 0.12 || at.y > 2600 || J.floorUnder != null) { this.t = 0; return; }
+    // where the ray meets the ground: followed from frame to frame, two looks a frame (all at once when it begins)
+    const h = (x, z) => Math.max(0, ground(x, z)), look = t => (at.y - h(at.x - sun.x * t, at.z - sun.z * t)) / sun.y; let t = this.t || (at.y - h(at.x, at.z)) / sun.y;
+    for (let i = this.t ? 2 : 8; i > 0; i--) t += (look(t) - t) * 0.7; this.t = t;
+    if (!(t > 8 && t < 1400)) { if (!(t > 8)) this.t = 0; return; }
+    const x = at.x - sun.x * t, z = at.z - sun.z * t, y = h(x, z), sea = y <= 0.05; if (sea) _n.set(0, 1, 0); else _n.set(h(x - 9, z) - h(x + 9, z), 18, h(x, z - 9) - h(x, z + 9)).normalize();
+    const face = _n.dot(sun); if (face < 0.12) return;
+    _p.set(x, y, z); _d.copy(_p).sub(camera.position); const far = _d.length(), e = camera.matrixWorld.elements; if (-(e[8] * _d.x + e[9] * _d.y + e[10] * _d.z) < 0.2 * far) return;      // (behind the camera or well to its side)
+    _u.crossVectors(Math.abs(_n.x) > 0.9 ? _w.set(0, 0, 1) : _w.set(1, 0, 0), _n).normalize(); _v.crossVectors(_n, _u);
+    const U = this.u, q = J.group.quaternion, tip = J.model?.anchors?.wingtips?.[0], span = Math.max(4, Math.abs(tip?.x ?? 6)), soft = 0.5 + 0.0047 * t, put = (o, a, b, c) => { _w.set(a, b, c).applyQuaternion(q).addScaledVector(sun, -_w.dot(_n) / face); o.set(_w.dot(_u), _w.dot(_v)); };
+    put(U.uBody.value, 0, 0, -8); put(U.uWing.value, span * 0.9, 0, 0); put(U.uTail.value, span * 0.42, 0, 0);
+    U.uHow.value.set(soft, (sea ? 0.34 : 0.70) * Math.exp(-far * 6e-5) * (1 - THREE.MathUtils.smoothstep(t, 700, 1400)) * THREE.MathUtils.smoothstep(sun.y, 0.12, 0.3));
+    // (drawn a little nearer to the eye than it lies, and smaller by as much: the same place in the picture, and no hump of the ground comes through it)
+    const near = 1 - Math.min(0.3, (3 + 0.012 * far) / far), half = U.uHalf.value = (Math.max(U.uBody.value.length(), U.uWing.value.length()) + 3 * soft + 2) / 0.7;
+    _p.copy(camera.position).addScaledVector(_d, near); _u.multiplyScalar(half * near); _v.multiplyScalar(half * near); m.matrix.makeBasis(_u, _v, _n); m.matrix.setPosition(_p); m.matrixWorldNeedsUpdate = true; m.visible = true;
   }
 }
