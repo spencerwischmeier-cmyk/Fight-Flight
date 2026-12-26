@@ -130,7 +130,9 @@ void main() {
 export const SOFT_VERT = PATH + /* glsl */`
 attribute vec4 aSoft;
 varying vec3 vAt;                 // across, along, and which kind
+varying vec2 vWet;                // a wake: where on the sea (its foam lies still in the water)
 void main() {
+  vWet = vec2(0.0);
   gone(); vAt = vec3(position.xy, aMove.w);
   float kind = aMove.w;
   vec3 to; float a = 0.0, solid = 1.0; vec3 col = vec3(0.0), grey = (uAmbSky * 1.5 + vec3(0.6, 0.7, 0.85) * uFill) * uAmbK;
@@ -139,7 +141,7 @@ void main() {
     along(back + aSoft.x * 0.02, at, way);
     if (length(at) > 9000.0) return;
     vec2 side = vec2(-way.y, way.x);
-    to = vec3(at + side * position.x * mix(aSoft.y, aSoft.z, position.y), 0.35).xzy; to.y -= cameraPosition.y;
+    to = vec3(at + side * position.x * mix(aSoft.y, aSoft.z, position.y), 0.35).xzy; vWet = to.xz + cameraPosition.xz; to.y -= cameraPosition.y;
     a = aSoft.w * here * (1.0 - smoothstep(6000.0, 9000.0, length(to)));
     col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.05 + 0.25 * max(uSunDir.y, 0.0))) * 0.85;
   } else if (kind == 11.0) {
@@ -191,13 +193,16 @@ uniform vec2 uVeilRes;
 uniform float uCloudLow, uTime;
 varying vec4 vCol;
 varying vec3 vAir, vAt;
+varying vec2 vWet;
 void main() {
   float a = vCol.a, x = abs(vAt.x), y = vAt.y;
   if (vAt.z < 10.5) {
-    // churned water down the middle, and the two arms of the bow wave spreading
-    float n = texture2D(uNoise, vec2(vAt.x * 0.31, y * 2.3 - uTime * 0.004)).r;
-    float mid = (1.0 - smoothstep(0.10, 0.34, x)) * pow(1.0 - y, 1.3), arm = smoothstep(0.62, 0.86, x) * (1.0 - smoothstep(0.88, 1.0, x)) * pow(1.0 - y, 1.8) * smoothstep(0.0, 0.05, y);
-    a *= clamp(mid * (0.35 + 1.3 * n) + arm * smoothstep(0.35, 0.6, n) * 0.8, 0.0, 1.0);
+    // churned water down the middle, whole at the stern and soon a lace that comes apart; and the two arms of the bow wave, broken into lengths
+    float n = texture2D(uNoise, vWet / 41.0).r, net = 1.0 - smoothstep(0.02, 0.36, texture2D(uNoise, vWet / 23.0).b), fine = texture2D(uNoise, vWet.yx / 7.0).g;
+    x += (n - 0.5) * 0.5 * smoothstep(0.02, 0.4, y); float left = 1.0 - y;
+    float mid = (1.0 - smoothstep(0.05, 0.42, x)) * left * (0.70 + 0.60 * exp(-6.0 * y)), arm = smoothstep(0.56, 0.84, x) * (1.0 - smoothstep(0.88, 1.0, x)) * pow(left, 1.8) * smoothstep(0.0, 0.05, y) * smoothstep(0.42, 0.60, n);
+    float want = min(max(mid, 1.15 * arm), 1.0);
+    a *= smoothstep(0.95 - want, 1.30 - 0.75 * want, 0.36 * net + 0.75 * fine) * (0.60 + 0.40 * want) + 0.24 * mid;
   } else if (vAt.z < 11.5) { float r = dot(vAt.xy, vAt.xy); a *= max(1.0 - r, 0.0) * smoothstep(0.25, 0.7, texture2D(uNoise, vAt.xy * 0.11 + vCol.a * 0.7).r + 0.25 * (1.0 - r)); }
   else if (vAt.z < 12.5) { a *= max(1.0 - dot(vAt.xy, vAt.xy), 0.0); a *= a; }
   else a *= (1.0 - x) * (1.0 - x);
