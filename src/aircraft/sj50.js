@@ -26,7 +26,7 @@ const CANT = 24 * DEG, FOOT = [1.41, 0.12], FIN_H = 2.55, FIN = { le0: 3.42, te0
 const finAt = sign => tipped(F.finSections(sign, FOOT, CANT, [[-0.1, FIN.le0 - 0.12, FIN.te0 - 0.02, 0.034], [0, FIN.le0, FIN.te0, 0.036], [FIN_H, FIN.le1, FIN.te1, 0.04]]), FIN_H, { run: 0.24, lead: 0.42, trail: 0.02, round: false });
 const RUDDER = { a: 0.34, b: 2.2, frac: st => 1 - lerp(0.98, 0.5, st.s / FIN_H) / K.chordOf(st) };
 
-const PIPE = { y: ENGINE.y, start: 6.98, exit: 8.52, r0: 0.6, r1: 0.45, petals: 16 };
+const PIPE = { y: ENGINE.y, start: 6.98, exit: 8.34, r0: 0.6, r1: 0.45, petals: 16 };
 
 // ---- the seat: one long low hood, gold, its bow as thin as a line
 const CAN = K.hood({ topY, z0: -7.15, z1: -1.4, crown: [-4.8, 1.12], wide: [-5.1, 0.465], end: [-3.3, 0.95, 0.36], lean: 25, bend: 0.95, blunt: 0.62, tail: 0.3 });
@@ -83,7 +83,7 @@ export function* steps({ far = false } = {}) {
   }
   yield;
   if (!far) {
-    const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0, r1: PIPE.r1, start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: 8.24, edge: 0.03, uvTop: F.uvTop, uvBottom: F.uvBottom });
+    const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0, r1: PIPE.r1, start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: 8.08, edge: 0.03, uvTop: F.uvTop, uvBottom: F.uvBottom });
     for (const i of [1, 2, 5, 6]) K.flat(tail[i], 0.665, 0.975);          // (its flanks beside the pipes: scorched plate)
     skin.push(...tail);
     // the air brake: a long plate in the hollow of the back between the barrels
@@ -105,7 +105,7 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: [0, HEAD[1] - 0.02, EYE_Z], head: HEAD, flames: [1, -1].map(s => [s * ENGINE.x, ENGINE.y, PIPE.exit - 0.12]), flameWide: PIPE.r0 / 0.66,
     wingtipR: [TIP_X, wingY(TIP_X), 4.85], wingtipL: [-TIP_X, wingY(TIP_X), 4.85],
-    lights: { right: [5.33, wingY(5.33), LE(5.33) + 0.06], left: [-5.33, wingY(5.33), LE(5.33) + 0.06], tail: [0, ENGINE.y, 8.27], beacon: [0, topY(-1.2, 0) + 0.05, -1.2] },
+    lights: { right: [5.33, wingY(5.33), LE(5.33) + 0.06], left: [-5.33, wingY(5.33), LE(5.33) + 0.06], tail: [0, ENGINE.y, 8.11], beacon: [0, topY(-1.2, 0) + 0.05, -1.2] },
     mist: [{ wing: [[1.3, LE(1.3)], [CRANK_X, LE(CRANK_X)], [5.2, LE(5.2)], [5.2, TE(5.2)], [1.3, 6.2]], y: wingY(1.3), rise: -0.013 }],
     gun: [-GUN.x, topY(GUN.z, GUN.x) + 0.01, GUN.z - 0.1],
     rails: [...[1, -1].map(s => [s * RAIL.x, under(3.6, RAIL.x) - RAIL.drop - 0.066, 2.6]), ...[1, -1].map(s => ({ at: [s * 0.29, -0.2, 0.62], bay: true, leave: [s * 0.29, -1.45, 0.2] }))],
@@ -121,7 +121,7 @@ export function* steps({ far = false } = {}) {
       { kind: 'steel', on: 'both', pts: [...EDGE.map(z => [fus(z).w + 0.04, z]), ...EDGE.slice().reverse().map(z => [fus(z).w - 0.045, z])] },
       { kind: 'steel', on: 'both', pts: [[1.45, LE(1.45) - 0.05], [CRANK_X, LE(CRANK_X) - 0.05], [5.14, LE(5.14) - 0.05], [TIP_X, LE(TIP_X)], [TIP_X - 0.02, LE(TIP_X) + 0.1], [5.1, LE(5.1) + 0.12], [CRANK_X - 0.02, LE(CRANK_X) + 0.14], [1.45, LE(1.45) + 0.2]] },
       { kind: 'steel', on: 'fin', pts: [[FIN.le0 - 0.05, 0], [FIN.le1 - 0.05, FIN_H], [FIN.le1 + 0.13, FIN_H], [FIN.le0 + 0.14, 0]] },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.33, 6.62], [-0.99, 6.3], [-0.66, 6.62], [-0.33, 6.3], [0, 6.62], [0.33, 6.3], [0.66, 6.62], [0.99, 6.3], [1.33, 6.62], [1.33, 8.4], [-1.33, 8.4]], from: [0, 8.3] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.33, 6.62], [-0.99, 6.3], [-0.66, 6.62], [-0.33, 6.3], [0, 6.62], [0.33, 6.3], [0.66, 6.62], [0.99, 6.3], [1.33, 6.62], [1.33, 8.3], [-1.33, 8.3]], from: [0, 8.2] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.14, -7.95], [0.14, -7.95], [0.46, -6.2], [0.5, -5.6], [-0.5, -5.6], [-0.46, -6.2]] },          // (matt black round the windscreen's foot, against glare)
       { kind: 'soot', on: 'top', mirror: false, pts: [[-1.05, GUN.z - 0.35], [-0.95, GUN.z - 0.35], [-0.92, GUN.z + 0.9], [-1.08, GUN.z + 0.9]], from: [-1.0, GUN.z - 0.35] },
     ],
