@@ -56,6 +56,38 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## What a point of the picture costs (`tools/pixelcost.mjs`, round 15)
+
+`node tools/pixelcost.mjs [root=<another copy>] [views=sea,field] [with=start]`: no browser, no queue. It writes counting into every shader (`tools/glslcount.mjs`), runs them in the machine's software
+OpenGL over real views, and says for each what a point took: `looks` at pictures and `sums` (single numbers multiplied, added, compared; a root or division four, a power nine), as branches and loops
+really went. `hot=<name>` says which statements they are, `dear=FINAL_FRAG` lists a shader's without running it, `file=<x.frag>` takes any finished shader. `with=start` is the start of round 15
+(`tools/pixelcost-start.json`): **the last two columns are what a frame pays and must not grow.** Moving things (wheels, smoke, the player's aircraft) are not in these views.
+
+| Start of round 15, a point of the picture | looks | sums | the dearest |
+|---|---|---|---|
+| fight, dusk, 900 m | 14.0 | 1,297 | sky and sea 671 sums, the last pass 610 |
+| an island in one look, noon | 14.4 | 1,387 | the same |
+| low over fields | 17.4 | 2,352 | land 1,925 a point it covers |
+| on the runway | 23.4 | 2,606 | land close to 2,543 and 17 looks |
+| low over the sea | 14.9 | 1,309 | sky and sea 699 |
+| clouds among them, a cloud point (one for 16 of the picture) | 53 | 6,046 | |
+
+- **The tone table** (`src/tone-table.js`): the tone curve and the grade were 260 of the last pass's 610 sums and give one answer for one colour. They are worked out for 32 x 32 x 32 colours when the
+  grade changes, and looked up: 351 sums and 2 looks more, a fifth of all the sums over the sea, a tenth on the field. It is cut out of `FINAL_FRAG`'s own words, so whatever is done between
+  `agxContrast` and `hash12` costs a frame nothing. `tools/tonetabletest.node.mjs` holds the two against each other (a point or two of 255); `?table=0` draws with the sums.
+
+## Twenty aircraft (round 15)
+
+- **Their shapes' scripts** are fetched when an aircraft is wanted (`src/aircraft/shapes.js`), not at the start: the pilot's own while the sky is made (the page asks for it at once: the small script above
+  the list in `index.html`), a friend's or a rival's behind the briefing, the hangar's as the ring comes to it. 77 KB of 1,770 with nine of them built; the ten new ones would have been as much again. A new aircraft: add its line to
+  `FROM` in `shapes.js` and run `tools/preload.mjs`, which also writes `src/aircraft/shapes.json`, what is kept for playing with no signal.
+  `buildAircraft(id)` cannot wait: call `shapeHere(id)` first, `await wantShape(id)`, or go through `src/ahead.js`; asked too soon it gives the first jet and says so in the console.
+  In Node nothing waits. `tools/shapestest.node.mjs` runs it as a browser would.
+- **Built in slices**: the cockpit too now (`cockpitSteps`): it was the longest single step.
+- **Kept**: a whole aircraft with its cockpit is 3.5 MB of numbers. The last six looked at are kept, one in flight (`trimBuilt` in `src/aircraft/index.js`, `Ahead.trim`).
+- **The scripts** are 1,700 KB as sent before the title, 1,276 with their comments out (`tools/publish.mjs`). The largest that could wait: the parked aircraft's numbers, `src/base-yard-jets.js`, 70 KB.
+- `tools/loadscripts.chrome.mjs <copy> <copy>` times the scripts' coming on a phone's network, two copies side by side, without waiting for any drawing. (`loadtest` stops dead since the list passed 200 scripts.)
+
 ## What rounds 11 and 12 cost a frame (`tools/framecost.chrome.mjs`, round 13)
 
 `node tools/framecost.chrome.mjs <folder> <folder> [out=shots/cost] [only=dusk,fight] [lean]` opens copies of the game side by side and draws the same five staged views turn
@@ -271,9 +303,14 @@ uniform (`World.setCost`).
 - **A screen of 100 beats a second or more** (`Pacer`): the loop draws on every second beat, an even 60. Before, a picture that took 10 ms was shown for one beat and the next for two.
   A 90 one is drawn on every beat.
 - **Kept** as `sft-gov-auto` (`-best`, `-smooth`) once a step has lasted 8 s; the next flight starts there.
-- Picture: **Auto** (steps 0 to 8, starts at 2) is the default. Best moves between 0 and 5, Smooth between 4 and 8.
+- **Step -1, "sharpest"** (round 15, `SHARPER`): step 0 drawn 1.22 times as fine each way, half as many points again. What is drawn, on an iPhone (its screen has three points to the page's one): 
+  844x390 as 1688x780 from step 0 to 2, 2059x951 at -1, 1536x710 at 3, down to 844x390 at 8 (932x430: 1832x845, 2236x1031 at -1). It is tried after 25 s at step 0 without one late frame; if it fails, or fails later
+  as the phone warms, it is shut for ten minutes, and after three failures for good on that phone (`sft-gov-sharp`) until Picture is chosen anew. Never in Low Power Mode. A photograph is always taken at this size.
+- **For the owner to tell us**: Settings, "Show frame rate" (or `?rate=1`): while flying `60 fps, longest 17 ms, 2059x951, sharpest`; in the pause menu, under the switch, the whole flight:
+  `98.6% on time, step 1, 1688x780` (the step it mostly flew at).
+- Picture: **Auto** (steps -1 to 8, starts at 2) is the default. Best moves between -1 and 5, Smooth between 4 and 8.
   A choice is kept as `sft-picture`. (The old `sft-quality` was written for everybody at every start-up, so only an old "smooth" counts.)
-- `?gov=0` holds step 0, `?gov=5` step 5, `?rate=1` shows the readout. `game.pace` has the same numbers.
+- `?gov=0` holds step 0, `?gov=5` step 5, `?gov=-1` the sharpest, `?rate=1` shows the readout. `game.pace` has the same numbers.
 - `Beat` (same file) evens out the clock the flying runs on: browsers give a frame's time in whole milliseconds.
 
 ## How the picture is put together (for whoever adds to it)
