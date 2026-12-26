@@ -184,7 +184,7 @@ export function wicksLast(geo) {
   for (let t = 0; t + 2 < n; t += 3) {
     const a = at(t), b = at(t + 1), c = at(t + 2);
     let rod = false;
-    if (U.getX(a) > 0.95 && U.getY(a) > 0.95) { const e = [d(a, b), d(b, c), d(c, a)].sort((x, y) => x - y); rod = is(e[0], 0.01905) ? is(e[1], e[2]) && e[2] > 0.08 && e[2] < 0.3 : is(e[0], 0.011) && is(e[1], 0.011) && is(e[2], 0.01905); }      // (its three sides, its three-cornered foot)
+    if (U.getX(a) > 0.95 && U.getY(a) > 0.95) { const e = [d(a, b), d(b, c), d(c, a)].sort((x, y) => x - y); rod = is(e[0], 0.01905) ? is(e[1], e[2]) && (is(e[2], 0.2602) || is(e[2], 0.1205)) : is(e[0], 0.011) && is(e[1], 0.011) && is(e[2], 0.01905); }      // (its three sides, long or `wick: 0.12`; its three-cornered foot)
     (rod ? rods : stay).push(a, b, c);
   }
   if (!rods.length) return 0;
