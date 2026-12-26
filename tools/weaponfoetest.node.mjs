@@ -115,8 +115,9 @@ const live = list => list.filter(x => x.alive).length;
   const F3 = fight(), far = F3.place('fighter', 0, 0, 7000, 180), near = F3.place('fighter', 0, 0, 1000), slow = F3.place('heavy', 400, 0, 7000, 180), small = F3.place('drone', -400, 0, 7000, 180);
   F3.step(1.2);
   check('the burner lights when it has speed to make up, and only on kinds that have one', far.burn > 0.8 && near.burn < 0.1 && slow.burn === 0 && small.burn === 0, `${far.burn.toFixed(2)} / ${near.burn.toFixed(2)}`);
-  near.burn = 1; F3.draw();
+  near.burn = 1; near.pull = 0; F3.draw();
   check('a lit burner close by is a glow in the pipe and a flame behind it', F3.combat.sprites.count === 3 + 4, `${F3.combat.sprites.count} glows`);
+  near.pull = 0.9; F3.draw(); check('and in a hard turn there is vapour over its wings', F3.combat.sprites.count === 3 + 4 + 6, `${F3.combat.sprites.count} glows`); near.pull = 0;
 }
 
 // ---------------------------------------------------------------- hit, shot down, breaking up
