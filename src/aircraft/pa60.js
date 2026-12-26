@@ -37,15 +37,15 @@ const KEYS = [
 ];
 const BELLY = [3.8, 0.33];          // how square the underside is (makeBody)
 const NOSE_Z = -7.04, TAIL_Z = 4.46;
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.1 * F.ramp(-1.4, 0.2, z) * (1 - F.ramp(2.6, 4.2, z)) * F.gauss(x / 0.24) * (1 - Math.pow(xh, 5)), BELLY);
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.23 * F.ramp(-1.15, 0.7, z) * (1 - F.ramp(1.9, 4.2, z)) * F.gauss(x / 0.37) * (1 - Math.pow(xh, 5)), BELLY);          // (a broad back that fills the valley between the two intakes' trunks: they lay on it like two pipes)
 const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.62, z1: -1.15, crown: [-3.86, 1.31], wide: [-4.2, 0.47], end: [-2.86, 1.16, 0.4], lean: 16, bend: 0.8, blunt: 0.95, tail: 0.34 }), { bowZ: -4.56, zF: -5.3, low: 0.2, high: 0.2 });
 const EYE = [0, 0.97, -4.1], HEAD = [0, 0.99, -3.76];
 
 // ---- the wing: thick, straight as far as the pods, then tapered and turned up
 const POD_X = 2.38, TIP_X = 6.5, WY = -0.08, UP = Math.tan(5 * DEG), wy = x => WY + Math.max(0, x - POD_X) * UP;
-const wingAt = s => tipped(F.sections(s, [[0.5, -0.95, 2.42, WY, 0.135], [POD_X, -0.82, 2.36, WY, 0.135], [TIP_X, 0.72, 2.02, wy(TIP_X), 0.1]]), TIP_X, { run: 0.4, lead: 0.5, trail: 0.2 });
+const wingAt = s => tipped(F.sections(s, [[0.5, -1.1, 2.44, WY, 0.135], [POD_X, -0.78, 2.4, WY, 0.135], [TIP_X, 1.3, 2.46, wy(TIP_X), 0.095]]), TIP_X, { run: 0.55, lead: 0.62, trail: 0.1 });          // (round 16: swept 27 degrees ahead of a nearly straight trailing edge; as a plank it looked slow)
 const FLAP_IN = { a: 1.14, b: 1.98, frac: () => 0.7 }, FLAP_OUT = { a: 2.8, b: 4.3, frac: () => 0.7 }, AILERON = { a: 4.42, b: 6.02, frac: () => 0.68 };
-const POD = s => ({ x: s * POD_X, y: -0.16, rx: 0.32, ry: 0.43, stations: [[-1.72, 0.04], [-1.68, 0.3], [-1.5, 0.58], [-0.95, 0.9], [0.1, 1], [1.7, 0.98], [2.8, 0.78], [3.9, 0.56], [5.4, 0.46], [6.2, 0.36], [6.56, 0.2], [6.64, 0.04]] });
+const POD = s => ({ x: s * POD_X, y: -0.16, rx: 0.32, ry: 0.43, stations: [[-2.12, 0.04], [-2.06, 0.2], [-1.78, 0.47], [-1.1, 0.82], [0.1, 1], [1.7, 0.98], [2.8, 0.78], [3.9, 0.56], [5.4, 0.46], [6.2, 0.36], [6.56, 0.2], [6.64, 0.04]] });
 const FIN_Y = -0.1, CANT = 5 * DEG, FIN_TOP = 2.3;
 const finAt = s => tipped(F.finSections(s, [POD_X, FIN_Y], CANT, [[-0.2, 3.9, 6.26, 0.075], [0, 4.1, 6.3, 0.075], [FIN_TOP, 5.52, 6.66, 0.062]]), FIN_TOP, { run: 0.36, lead: 0.36, trail: 0.1 });
 const RUDDER = { a: 0.42, b: 1.9, frac: () => 0.66 };
@@ -108,7 +108,7 @@ export function* steps({ far = false } = {}) {
     // an ear on each shoulder: a round mouth stood off the body, its trunk sinking into the back
     yield;
     const ear = K.intake({
-      join: far ? null : { body: BODY, inner: 214, r: 0.14 }, sign: s, centre: EAR.c, half: EAR.half, square: 0.86, lean: 0, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, n: far ? 8 : 20, probe: far ? 0 : 5,
+      join: far ? null : { body: BODY, inner: 214, r: 0.2 }, sign: s, centre: EAR.c, half: EAR.half, square: 0.86, lean: 0, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, n: far ? 8 : 20, probe: far ? 0 : 5,
       outer: far ? [[3.2, 0.03, 0], [1.2, 0.95, 0], [EAR.lip, 0.98, 1]] : [[3.1, 0.12, 0], [2.4, 0.46, 0], [1.4, 0.77, 0], [0.2, 0.98, 0], [-0.9, 1.05, 0.5], [-1.42, 1.01, 1], [-1.53, 0.975, 1], [EAR.lip - 0.01, 0.93, 1], [-1.52, 0.885, 1], [-1.3, 0.86, 0.9]],
       duct: far ? [[EAR.lip + 0.02, 0.93, 1], [EAR.lip + 0.1, 0.03, 1]] : [[-1.3, 0.86, 0.9], [-0.8, 0.82, 0.5], [-0.2, 0.7, 0.2], [0.2, 0.55, 0], [0.3, 0.03, 0]],
     });
@@ -117,7 +117,7 @@ export function* steps({ far = false } = {}) {
     if (far) continue;
     const slot = sideSlot({ body: BODY, sign: s }); skin.push(...slot.skin, ...slot.lip); dark.push(...slot.dark);
     const sp = K.splitter({ body: BODY, lip: EAR.lip, sign: s, centre: EAR.c, half: EAR.half, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, gap: 0.05, ahead: 0.12 }); skin.push(...sp.skin); dark.push(...sp.dark);
-    for (const x of RAILS) { const st = at(x), y = st.le[1] - st.t * 0.42, z = st.le[2]; skin.push(...K.pylon({ x: s * x, y: y + 0.05, z0: z + 0.35, z1: z + 1.6, drop: 0.32, thick: 0.08, rail: 0, uv: F.uvBottom }), ...K.launcher({ x: s * x, y: y - 0.27, w: 0.056, h: 0.066, z0: z + 0.02, z1: z + 1.75, n: 8, uv: F.uvBottom })); }
+    for (const x of RAILS) { const st = at(x), y = st.le[1] - st.t * 0.42, z = st.le[2]; skin.push(...K.pylon({ x: s * x, y: y + 0.05, z0: z + 0.35, z1: Math.min(z + 1.6, st.te[2] - 0.12), drop: 0.32, thick: 0.08, rail: 0, uv: F.uvBottom }), ...K.launcher({ x: s * x, y: y - 0.27, w: 0.056, h: 0.066, z0: z + 0.02, z1: Math.min(z + 1.75, st.te[2] + 0.04), n: 8, uv: F.uvBottom })); }
     yield;
     if (fine) { const a = armour({ body: BODY, sign: s, belly: BELLY }); skin.push(...a.skin); dark.push(...a.dark); }
     lights.push(F.bodyStrip(BODY, s, -6.2, -5.75, 0.45, 0.72), F.finStrip(finAt(s), 1.55, 1.63, 1));
@@ -153,7 +153,7 @@ export function* steps({ far = false } = {}) {
     skin.push(can.fairing);
     if (fine) { const e = eyeBall({ body: BODY }); skin.push(...e.skin); dark.push(...e.dark); }
     const g = gunPack({ body: BODY }); skin.push(...g.skin); dark.push(...g.dark);
-    dark.push(...K.probes(BODY, [-6.45, -6.2]), K.pitot([-5.7, wy(5.7), 0.5], 0.8), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-1.6, 0), -1.6, -1), K.blade(0, BODY.bottomY(0.9, 0), 0.9, -1));
+    dark.push(...K.probes(BODY, [-6.45, -6.2]), K.pitot([-5.7, wy(5.7), 0.92], 0.8), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-1.6, 0), -1.6, -1), K.blade(0, BODY.bottomY(0.9, 0), 0.9, -1));
     out.frame = can.frame; out.seat = K.merge([c.seat, ...can.struts]); out.lights = K.merge(lights);
   }
   yield;
@@ -163,15 +163,15 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, HUB.y, tail.exit - 0.05]], flameWide: 0.12, flameless: true,          // (nothing burns behind a propfan)
     slots: [1, -1].map(s => [s * 0.86, 0.46, 3.82, s]),                                                     // where the hot air leaves, and to which side
-    wingtipR: [TIP_X - 0.02, wy(TIP_X), 1.5], wingtipL: [-TIP_X + 0.02, wy(TIP_X), 1.5],
-    lights: { right: [TIP_X, wy(TIP_X), 1.3], left: [-TIP_X, wy(TIP_X), 1.3], tail: [POD_X, POD(1).y, 6.62], beacon: [0, BODY.topY(-0.4, 0) + 0.04, -0.4] },
+    wingtipR: [TIP_X - 0.02, wy(TIP_X), 2.2], wingtipL: [-TIP_X + 0.02, wy(TIP_X), 2.2],
+    lights: { right: [TIP_X, wy(TIP_X), 1.95], left: [-TIP_X, wy(TIP_X), 1.95], tail: [POD_X, POD(1).y, 6.62], beacon: [0, BODY.topY(-0.4, 0) + 0.04, -0.4] },
     gun: [0.25, -0.86, -6.95],
     rails: RAILS.flatMap(x => { const r = rail(x); return [r, [-r[0], r[1], r[2]]]; }),
   };
-  const WING = [[0.95, -0.92], [TIP_X - 0.1, 0.7], [TIP_X - 0.1, 2.02], [POD_X, 2.36], [0.95, 2.4]], TAIL = [[4.15, 0], [5.4, 2.1], [6.62, 2.1], [6.33, 0]];
+  const WING = [[0.95, -1.04], [TIP_X - 0.1, 1.25], [TIP_X - 0.1, 2.46], [POD_X, 2.4], [0.95, 2.43]], TAIL = [[4.15, 0], [5.4, 2.1], [6.62, 2.1], [6.33, 0]];
   const H = (a, b, f) => [a, b].map(x => { const st = wingAt(1)(x); return [x, lerp(st.le[2], st.te[2], f)]; });
   out.paint = {
-    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -0.96], ...WING, [0.3, 2.42]],
+    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -1.12], ...WING, [0.3, 2.44]],
     STAB: [[0.72, -5.5], [2.1, -4.98], [2.1, -4.42], [0.72, -4.5]], stabHinge: [[0.8, FORE[2]], [2.05, FORE[2] + 0.25]],
     TAIL, tailFull: [[3.95, -0.2], ...TAIL, [6.3, -0.2]], finMark: { x: 5.4, y: 1.05, sx: 5.2, sy: 0.5, rx: 5.75, ry: 1.82 },
     // (what the painter lays over the coat: armour, heat-tinted metal round the slots and what they blow over it, the walkway beside the cockpit, the gun's soot)
@@ -185,13 +185,13 @@ export function* steps({ far = false } = {}) {
       { kind: 'soot', on: 'both', mirror: false, pts: [[-0.86, 6.3], [0.86, 6.3], [0.86, 7.12], [-0.86, 7.12]], from: [0, 6.36] },
       { kind: 'walk', on: 'top', pts: [[1.12, -0.35], [1.95, -0.3], [1.95, 1.2], [1.12, 1.2]] },
     ],
-    soot: [[0.66, 3.5], [-0.66, 3.5]], mark: { x: 4.75, z: 0.62, tx: 4.75, tz: 0.7 }, well: CAN.well(-4.98, -3.1, 0.02, 8),
+    soot: [[0.66, 3.5], [-0.66, 3.5]], mark: { x: 4.55, z: 1.02, tx: 4.55, tz: 1.1 }, well: CAN.well(-4.98, -3.1, 0.02, 8),
     more: [
       { pts: H(FLAP_IN.a, FLAP_IN.b, 0.7), mirror: true }, { pts: H(FLAP_OUT.a, FLAP_OUT.b, 0.7), mirror: true }, { pts: H(AILERON.a, AILERON.b, 0.68), mirror: true },
-      { pts: [[POD_X - 0.27, -1.4], [POD_X + 0.27, -1.4], [POD_X + 0.28, 1.7], [POD_X + 0.16, 3.9], [POD_X + 0.12, 6.2], [POD_X - 0.12, 6.2], [POD_X - 0.16, 3.9], [POD_X - 0.28, 1.7]], closed: true, mirror: true },
+      { pts: [[POD_X - 0.27, -1.6], [POD_X + 0.27, -1.6], [POD_X + 0.28, 1.7], [POD_X + 0.16, 3.9], [POD_X + 0.12, 6.2], [POD_X - 0.12, 6.2], [POD_X - 0.16, 3.9], [POD_X - 0.28, 1.7]], closed: true, mirror: true },
       { pts: [[-0.3, 1.7], [0.3, 1.7], [0.3, 2.75], [-0.3, 2.75]], closed: true },
       { pts: [[0.3, EAR.lip], [0.95, EAR.lip], [0.95, 1.7], [0.66, 3.4], [0.36, 1.7]], closed: true, mirror: true },
-      { pts: [[3.0, 0.1], [6.2, 1.08]], mirror: true },
+      { pts: [[3.0, 0.2], [6.2, 1.62]], mirror: true },
     ],
   };
   return out;
