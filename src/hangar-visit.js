@@ -1,0 +1,236 @@
+// What stands behind the title: the aircraft he flies, somewhere worth looking at, and somewhere else each time he comes
+// (round 17). A visit has one sky and two or three pictures that take turns, half a minute each, with a short dip to dark
+// between them: low over the sea at dusk, the deck at dawn, the apron after rain, the coast at noon.
+//
+// It draws nothing of its own: it is the flight's own aircraft put somewhere (as the take-off film puts it, with the same
+// `keep` and `giveBack`), and the frame's own camera set down beside it. One sky a visit, because a change of sky is work:
+// it is made ready a step a frame behind the title, and only then comes the first dip. Before that, and wherever a picture
+// cannot be had (no ship yet, no airfield), the aircraft drifts along as it always did.
+//
+// main.js asks two things: `step(dt)` in place of the drift (true: the aircraft was moved here), and `leave(opts)` as a
+// flight begins: everything goes back, and free flight starts where and under the sky it would have started without this.
+import { game, on } from './game.js';
+import { keep, giveBack, stance, lensFor } from './takeoff.js';
+import { berth, launch } from './deck.js';
+
+const DEG = Math.PI / 180, SHOW = 34, DIP = 0.9, HOLD = 0.3;      // seconds a picture stays up; seconds to go dark, and to come back; how long it stays dark (the first frames somewhere new are long ones)
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// The visits, in turn. `look`: how far round from the sun the camera looks, in degrees, at the start and at the end (0: into the sun);
+// `nose`: where the aircraft points from there (0 flies away from us, 180 at us); `el`: how far above it the camera is; `part`: how much
+// of the picture's width it fills; `far`: how many of its own lengths off the camera is.
+export const VISITS = [
+  { sky: 'dusk', shots: [
+    { kind: 'sea', y: 120, v: 165, look: [34, 20], nose: 38, el: [5, 2.5], part: 0.36, far: 3 },
+    { kind: 'deck', look: 62, side: [40, 27], part: 0.44, high: [1.5, 2.6] },
+    { kind: 'coast', y: 330, v: 150, look: 60, nose: 62, el: [4, 7], part: 0.3, far: 3.4 }] },
+  { sky: 'rainbow', shots: [
+    { kind: 'apron', look: 140, along: [17, 4], part: 0.46, high: [1.3, 2] },
+    { kind: 'coast', y: 240, v: 150, look: 130, nose: 60, el: [5, 3], part: 0.32, far: 3.2 }] },
+  { sky: 'dawn', shots: [
+    { kind: 'deck', look: 70, side: [26, 42], part: 0.46, high: [2.4, 1.5] },
+    { kind: 'coast', y: 900, v: 170, look: 70, nose: 44, el: [3, 8], part: 0.32, far: 3.2 }] },
+  { sky: 'noon', shots: [
+    { kind: 'coast', y: 210, v: 160, look: 115, nose: 64, el: [7, 4], part: 0.33, far: 3.2 },
+    { kind: 'apron', look: 120, along: [-15, -2], part: 0.46, high: [1.5, 2.2] },
+    { kind: 'sea', y: 60, v: 175, look: [70, 88], nose: 128, el: [4, 9], part: 0.38, far: 2.8 }] },
+  { sky: 'mist', shots: [
+    { kind: 'coast', y: 940, v: 150, look: 60, nose: 40, el: [6, 3], part: 0.32, far: 3.4 },
+    { kind: 'sea', y: 1100, v: 165, look: [40, 58], nose: 140, el: [3, 6], part: 0.38, far: 2.8 }] },
+  { sky: 'night', shots: [
+    { kind: 'apron', look: 90, along: [15, 3], part: 0.46, high: [1.4, 2.1] },
+    { kind: 'sea', y: 260, v: 160, look: [30, 18], nose: 42, el: [6, 3], part: 0.36, far: 3 }] },
+];
+
+// Which way (a heading, as the flight counts them: 0 is -z, and it grows to the left) something lies in direction x, z.
+export const wayOf = (x, z) => Math.atan2(-x, -z);
+const way = (h, out) => { out.x = -Math.sin(h); out.z = -Math.cos(h); return out; };
+// Of two headings to look along, the one whose angle from the sun is nearer to what is wanted.
+export const nearer = (a, b, sunH, want) => (Math.abs(Math.abs(wrapPi(a - sunH)) - want * DEG) <= Math.abs(Math.abs(wrapPi(b - sunH)) - want * DEG) ? a : b);
+
+// Open water: nothing over `low` metres on the way from (x, z) along heading h for `far` metres, nor 400 m either side of it.
+export function clearWay(heightAt, x, z, h, far, low) {
+  const dx = -Math.sin(h), dz = -Math.cos(h);
+  for (let d = -400; d <= far; d += 200) for (const s of [-400, 0, 400]) if (heightAt(x + dx * d - dz * s, z + dz * d + dx * s) > low) return false;
+  return true;
+}
+// Off the coast: from which side of the island one sees it with the sun `want` degrees off, and has room to fly along it.
+export function offshore(heightAt, mid, sunH, want, nose, y, run) {
+  let best = null, score = Infinity;
+  for (let i = 0; i < 32; i++) {
+    const a = i / 32 * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a), look = wayOf(-dx, -dz), off = Math.abs(Math.abs(wrapPi(look - sunH)) - want * DEG);
+    if (off >= score) continue;
+    for (let r = 1200; r <= 9000; r += 300) {
+      const x = mid.x + dx * r, z = mid.z + dz * r;
+      if (heightAt(x, z) > 0.3) continue;                    // (still land; the open sea is 0)
+      const x1 = x + dx * 700, z1 = z + dz * 700, side = [nose, -nose].find(n => clearWay(heightAt, x1, z1, look + n * DEG, run, y > 600 ? y - 250 : 0.5));
+      if (side !== undefined) { best = { x: x1, z: z1, look, nose: side, r }; score = off + r / 60000; break; }
+    }
+  }
+  return best;
+}
+
+// `up()`: is something else standing where the title was (the hangar)? `veil`: the black sheet of the dips.
+export function installVisit({ up = () => false, veil = null } = {}) {
+  const P = game.params, asked = P?.get?.('visit'), store = game.store;
+  if (asked === '0' || P?.has?.('still') || (asked == null && globalThis.navigator?.webdriver)) return null;      // (a test that drives the page has the old, quiet title unless it asks)
+  const cam = { a: { x: 0, z: 0 }, x: 0, y: 0, z: 0 };
+  let n = 0; try { n = Math.max(0, Math.floor(+store?.get?.('visits', '0') || 0)); store?.set?.('visits', String(n + 1)); } catch { /* the same one each time, then */ }
+  if (asked != null && Number.isFinite(+asked)) n = Math.max(0, +asked - 1);
+  let visit = VISITS[n % VISITS.length], shot = -1, now = null, kept = null, t = 0, dark = 1, phase = 'wait', wait = 0, moved = false, mySky = null, ship = false, berthed = null;
+  const S = () => game.scenery, F = () => game.flight, model = () => game.jet?.model;
+  const sunWay = () => { const d = game.atmo?.sunDir; return d ? wayOf(d.x, d.z) : 0; };
+  const sizeOf = () => { const s = model()?.size; return { span: s?.span > 1 ? s.span : 11, length: s?.length > 1 ? s.length : 16, folds: s?.folds }; };
+  const legs = () => stance(model()?.anchors?.gear);
+
+  // ---- the pictures: each gives { x, y, z, heading, ... } to begin from, or null when it cannot be had
+  const flying = (s, x, z, look, nose) => ({ s, x, y: s.y, z, look, h: look + nose * DEG, nose, v: s.v, ground: null });
+  function sea(s) {
+    const H = S()?.heightAt, sun = sunWay(), p = kept.pos, low = s.y > 600 ? s.y - 250 : 0.5;
+    for (const r of [0, 6000, 12000]) for (let i = 0; i < (r ? 8 : 1); i++) for (const side of [1, -1]) {
+      const x = p.x + Math.cos(i * 0.785) * r, z = p.z + Math.sin(i * 0.785) * r, look = sun + side * s.look[0] * DEG, h = look + side * s.nose * DEG;
+      if (!H || clearWay(H, x, z, h, s.v * SHOW + 1500, low)) return { ...flying(s, x, z, look, side * s.nose), to: sun + side * s.look[1] * DEG - look };
+    }
+    return null;
+  }
+  function coast(s) {
+    const H = S()?.heightAt, b = S()?.base, isle = S()?.islands?.find?.(i => i.name === b?.island) ?? b; if (!H || !isle) return null;
+    const at = offshore(H, isle, sunWay(), s.look, s.nose, s.y, s.v * SHOW + 800);
+    return at && { ...flying(s, at.x, at.z, at.look, at.nose), to: -Math.sign(at.nose) * 14 * DEG };
+  }
+  // On the apron between the two rows (round -80, -118 in the field's own metres), nose to the runway. The camera stands beyond the road the
+  // vehicles go round on (v -91) and short of the taxiway (v -70 and up): what drives past, drives past in front of it.
+  function apron(s) {
+    const b = S()?.base, st = legs(); if (!b || !st) return null;
+    const c = Math.cos(b.heading), q = Math.sin(b.heading), x0 = b.pos?.x ?? b.x, z0 = b.pos?.z ?? b.z, y = b.y ?? b.height ?? b.pos?.y;
+    const at = (u, v) => ({ x: x0 + u * c - v * q, z: z0 + u * q + v * c }), dir = (u, v) => wayOf(u * c - v * q, u * q + v * c);
+    const U = -80, V = -118, me = at(U, V), a = [1, -1].map(k => dir(-k * s.along[0] * 1.6, -40)), side = nearer(a[0], a[1], sunWay(), s.look) === a[0] ? 1 : -1;
+    return { s, ...me, y: y + st.clear(st.sit), h: dir(Math.cos(1.25) * side, Math.sin(1.25)), pitch: st.sit, ground: y, stands: true, eye: k => at(U + side * 1.6 * mix(s.along[0], s.along[1], k), V + 39) };
+  }
+  // On the Morrow's catapult, the ship lying still with the light where it is wanted: seen from the deck ahead of him, a little to port, her island behind
+  function deck(s) {
+    const C = game.carrier, st = legs(); if (!C?.place || !st || !game.ahead?.ready?.('ship')) return null;
+    const look = sunWay() + s.look * DEG, h = look + Math.PI - 34 * DEG;                  // (he faces us, 34 degrees off)
+    if (!berthed) { const at = berth(kept.pos, h, S()?.heightAt, 5000); if (!at) return null; berthed = { ...at, heading: at.heading }; }
+    C.place({ x: berthed.x, z: berthed.z, heading: berthed.heading, speed: 0 }); ship = true;
+    const p = launch({ ship: C, wheels: model().anchors.gear, stall: F().stallSpeed, size: model().size })?.at(0, {}); if (!p) return null;
+    const ground = p.y - st.clear(p.pitch), L = sizeOf();
+    return { s, x: p.x, y: p.y, z: p.z, h: p.heading, pitch: p.pitch, ground, stands: true, fold: p.fold ?? 0, eye: k => { const a = p.heading + mix(s.side[0], s.side[1], k) * DEG, d = Math.max(27, L.length * 0.5 + 19); return { x: p.x - Math.sin(a) * d, z: p.z - Math.cos(a) * d }; } };
+  }
+  const MAKE = { sea, coast, apron, deck };
+
+  function cut() {                              // the next picture that can be had
+    const list = visit.shots;
+    if (kept === null) kept = keep(F());
+    for (let i = 1; i <= list.length; i++) {
+      const k = (shot + i) % list.length, s = list[k];
+      let p = null; try { p = MAKE[s.kind](s); } catch (e) { console.warn('The title has no ' + s.kind, e?.message ?? e); }
+      if (!p) continue;
+      if (ship && s.kind !== 'deck') { game.carrier?.remove?.(); ship = false; }
+      shot = k; now = p; t = 0;
+      const f = F(); f.shift?.set?.(0, 0, 0);
+      pose(0); f.gear = p.stands ? 1 : 0; game.jet?.inputs?.gearNow?.(f.gear);
+      if (game.world) game.world.reset = true;
+      return true;
+    }
+    now = null; return false;
+  }
+  function pose(dt) {
+    const f = F(), p = now;
+    if (!p.stands) {                            // flying: a long, shallow turn toward or away from us, and the air it goes through
+      const w = Math.sin(t * 0.11 + 0.6) * 0.011 * Math.sign(p.nose || 1);
+      p.h += w * dt; p.x -= Math.sin(p.h) * p.v * dt; p.z -= Math.cos(p.h) * p.v * dt;
+      f.pos.set(p.x, p.y + 1.6 * Math.sin(t * 0.31) + 0.5 * Math.sin(t * 0.83), p.z);
+      f.heading = p.h; f.pitch = 0.028 + 0.006 * Math.sin(t * 0.31 + 1.2); f.bank = -Math.atan(w * p.v / 9.8) + 0.012 * Math.sin(t * 0.57);
+    } else { f.pos.set(p.x, p.y, p.z); f.heading = p.h; f.pitch = p.pitch; f.bank = 0; }
+    f._sync?.();
+    f.speed = p.stands ? 0 : p.v; f.spool = p.stands ? 0 : 0.55; f.boost = 0; f.brake = 0; f.turn = 0; f.highG = 0; f.stickX = f.stickY = f.yawIn = 0;
+    f.buffet = f.strain = f.sonic = f.low = f.accel = f.gSide = 0; f.g = 1; f.supersonic = f.stalled = false; f.mach = f.speed / 340; f.fold = p.fold ?? 0; f.squat = f.bar = f.hook = 0;
+    f.agl = p.stands ? f.pos.y - p.ground : p.y;
+    f.shift?.set?.(0, 0, 0);
+  }
+  // Everything back as it was before the title borrowed it (a mission places the aircraft later, as it hears that the flight has begun).
+  function giveUp() {
+    if (kept) { giveBack(F(), kept); kept = null; game.jet?.inputs?.gearNow?.(F().gear ?? 0); if (game.world) game.world.reset = true; }
+    if (ship) { game.carrier?.remove?.(); ship = false; }
+    now = null; moved = false; shot--;         // (the same picture again when the title comes back: he had not finished looking)
+    if (shot < -1) shot = -1;
+  }
+  const paint = () => { if (!veil) return; const o = dark >= 1 ? 0 : 1 - dark, h = o <= 0; if (veil.hidden !== h) veil.hidden = h; if (!h) veil.style.opacity = o.toFixed(3); };
+
+  // the sky for this visit, made ready beforehand; the ship too, when one of its pictures is on her deck
+  function order() {
+    const s = S(); if (!s?.setSky) return false;
+    if (s.sky !== visit.sky) s.prepareSky?.(visit.sky);
+    if (visit.shots.some(x => x.kind === 'deck') && game.carrier?.ahead) game.ahead?.want?.('ship', () => game.carrier.ahead());
+    return true;
+  }
+  order();
+
+  function step(dt) {
+    moved = false;
+    if (game.started || !F()?.pos) return false;
+    if (up()) { if (now) giveUp(); phase = phase === 'wait' ? 'wait' : 'cut'; dark = 1; paint(); return false; }
+    dt = Math.min(dt, 0.1);
+    if (phase === 'wait') {                    // (the skies are worked out one after another behind the title: skiesAsked is said when the last has been asked for)
+      wait += dt;
+      const ready = document.body?.classList?.contains?.('ready') && (S()?.sky === visit.sky || game.skiesAsked || wait > 14);
+      if (wait < 2.2 || !ready) return false;
+      phase = 'out';
+    }
+    if (phase === 'out') { dark -= dt / DIP; if (dark <= 0) { dark = 0; phase = 'cut'; } }
+    else if (phase === 'in' && t >= HOLD) { dark += dt / DIP; if (dark >= 1) { dark = 1; phase = 'show'; } }
+    if (phase === 'cut') {
+      const s = S(); if (s?.setSky && s.sky !== visit.sky) { s.setSky(visit.sky); }
+      mySky = visit.sky;
+      if (!cut()) { phase = 'off'; dark = 1; paint(); return false; }
+      phase = dark >= 1 ? 'show' : 'in';
+      paint(); moved = true; return true;
+    }
+    if (!now) return false;
+    t += dt; pose(dt); moved = true;
+    if (phase === 'show' && t > SHOW - DIP && visit.shots.length > 1) phase = 'out';
+    paint();
+    return true;
+  }
+
+  // the camera, set down after the game's own has been placed (`'camera'` news)
+  on('camera', camera => {
+    if (!moved || !now || game.started) { if (veil && !veil.hidden) veil.hidden = true; return; }      // (a replay seen from the title, say: the picture is not this one's)
+    moved = false;
+    const f = F(), p = now, s = p.s, k = clamp(t / SHOW, 0, 1), L = sizeOf(), big = Math.max(L.span, L.length), aspect = Math.max(0.3, camera.aspect || 1.8);
+    let d;
+    if (p.stands) {
+      const e = p.eye(k); cam.x = e.x; cam.z = e.z; cam.y = p.ground + mix(s.high[0], s.high[1], k);
+      d = Math.hypot(cam.x - f.pos.x, cam.z - f.pos.z);
+    } else {
+      const a = way(p.look + (p.to ?? 0) * k, cam.a), el = mix(s.el[0], s.el[1], k) * DEG; d = big * s.far;
+      cam.x = f.pos.x - a.x * d * Math.cos(el); cam.z = f.pos.z - a.z * d * Math.cos(el); cam.y = Math.max(6, f.pos.y + d * Math.sin(el));
+    }
+    camera.position.set(cam.x, cam.y, cam.z); camera.up.set(0, 1, 0);
+    camera.lookAt(f.pos.x, f.pos.y + (p.stands ? 0.03 * big : 0), f.pos.z);
+    const fov = clamp(lensFor(big, d, s.part, Math.min(aspect, 2.2)), 9, 74);
+    camera.rotateX(-0.085 * fov * DEG);         // (the name stands over it and the buttons under it: he is a little above the middle)
+    camera.near = p.stands ? 0.3 : 1; camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  });
+
+  // another sky chosen in Settings while the title is up: the visit that has it, from its first picture
+  on('sky:home', name => { if (game.started) return; const v = VISITS.find(x => x.sky === name); mySky = null; if (v) { visit = v; shot = -1; order(); if (phase !== 'wait') { if (now) giveUp(); phase = 'cut'; } } else { if (now) giveUp(); phase = 'off'; dark = 1; paint(); } });
+  // back from a flight: straight to the next picture, no dip (the whole screen has just changed)
+  on('end', () => { if (phase === 'off') return; order(); if (phase !== 'wait') phase = 'cut'; dark = 1; paint(); });
+
+  return game.visit = {
+    step,
+    leave(o = {}) {
+      dark = 1; paint();
+      const had = !!kept; if (had) giveUp();
+      // (a mission and a proving flight have put up their own sky by now; everything else flies under his own)
+      const s = S(), m = o.mode ?? 'free'; if (mySky && s?.sky === mySky && s.homeSky && s.homeSky !== mySky && (m === 'free' || m === 'school')) s.setSky(s.homeSky);
+      mySky = null;
+    },
+    // (for pictures and tests: show visit v's picture s now, `at` seconds into it)
+    show(v, s = 0, at = 0) { visit = VISITS[v % VISITS.length]; shot = s - 1; if (now) { giveUp(); shot = s - 1; } dark = 1; phase = 'cut'; order(); if (at) { step(0.001); for (let q = 0; q < at; q += 0.05) { t += 0.05; pose(0.05); } } return now?.s ?? null; },
+    get on() { return !!now; }, get phase() { return phase; }, get now() { return now; }, get visit() { return visit; }, get t() { return t; },
+  };
+}

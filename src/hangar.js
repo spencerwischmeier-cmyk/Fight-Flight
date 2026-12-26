@@ -12,7 +12,7 @@ import { game, on, emit } from './game.js';
 import { PAY } from './progress.js';
 import { keepRecord } from './progress-keep.js';
 import { makeRecord } from './hangar-record.js';
-import { PAINTS, paintById } from './paint.js';
+import { PAINTS, DEFAULT_PAINT, paintById } from './paint.js';
 import { openBook, paintFor } from './paint-own.js';
 import { makeShop } from './paint-shop.js';
 import { medalById } from './medals.js';
@@ -24,6 +24,7 @@ import { DARK, wonHow, howFar } from './hangar-prizes.js';
 import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
 import { installTitle } from './hangar-title.js';
+import { installVisit } from './hangar-visit.js';
 import { twoFor } from './hangar-suits.js';
 import { makeWorks, WORKS, workById, wordsOf } from './hangar-works.js';
 import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or an effect has been recorded yet)
@@ -551,6 +552,9 @@ export function install() {
 
   // one button a scheme, showing its three main colours
   // (the player's three designs share one, the last: which of them it stands for changes, see render)
+  const colours = (b, swatch) => { const now = swatch.join(); if (b.dataset.colours !== now) { b.dataset.colours = now; swatch.forEach((c, i) => b.style.setProperty('--' + 'abc'[i], c)); } };
+  // "Factory coat": the words are those of the aircraft on show (the paint list has them for all twenty in one line)
+  const ownCoat = p => { if (p.id !== DEFAULT_PAINT) return p; const q = paintFor(p.id, onShow()); return { ...p, name: q?.name ?? p.name, about: q?.about ?? p.about }; };
   const swatches = PAINTS.filter(p => !p.own).map(p => {
     const b = document.createElement('button');
     b.dataset.paint = p.id;
@@ -706,13 +710,14 @@ export function install() {
     // paint
     if (paintById(look)?.own !== undefined) { ownId = look; } else if (paintById(mine)?.own !== undefined) ownId = mine;
     for (const b of swatches) {
-      if (b.dataset.own !== undefined) { mark(b, 'data-paint', ownId); paintFor(ownId, onShow()).swatch.forEach((c, i) => b.style.setProperty('--' + 'abc'[i], c)); }
+      if (b.dataset.own !== undefined) { mark(b, 'data-paint', ownId); colours(b, paintFor(ownId, onShow()).swatch); }
+      else if (b.dataset.paint === DEFAULT_PAINT) colours(b, paintFor(DEFAULT_PAINT, onShow()).swatch);      // (the coat it left the factory in: each aircraft has its own, src/paint-coats.js)
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
       mark(b, 'data-state', p.id === mine ? 'on' : owned ? 'owned' : 'locked');
       mark(b, 'aria-pressed', String(p.id === look));
       mark(b, 'aria-label', `${p.name}: ${p.id === mine ? 'in use' : owned ? 'owned' : p.won ? 'a prize' : num(p.price) + ' credits'}`);
     }
-    const p = paintById(look) ?? PAINTS[0], owned = progress.owns('paint', p.id);
+    const p = ownCoat(paintById(look) ?? PAINTS[0]), owned = progress.owns('paint', p.id);
     say(ui.name, p.name);
     say(ui.state, p.id === mine ? 'In use' : owned ? 'Owned' : p.won ? 'A prize' : `${num(p.price)} credits`);
     say(ui.about, p.won && !owned ? `${p.about}\n${p.won}` : p.id === mine && game.jet?.tally?.shown ? `${p.about}\nYour kill marks are beside the cockpit, on the left.` : p.about);
@@ -1527,6 +1532,7 @@ export function install() {
   });
 
   clearAway = () => shut(true);
+  installVisit({ up: () => isOpen, veil: $('visit-dark') });            // (what stands behind the title, another each time he comes)
   const title = installTitle({ progress, toMission: toMissions });      // (the title's one big button: what comes next)
   title?.render(); on('progress:change', () => title?.render());
   game.hangar = {

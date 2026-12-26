@@ -492,6 +492,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 .pad .padhint{display:block}
 .padhint b{font-weight:600;color:var(--amber)}
 </style>
+<i id="visit-dark" hidden></i>
 <section id="start" data-quick hidden>
   <h1>Fight <em>Flight</em></h1>
   <div class="how">
@@ -1272,6 +1273,9 @@ body.m-words #toast{visibility:hidden}
 @media (min-width:1000px) and (orientation:landscape){#hangar:not([data-closer="1"]) #hg-looks{right:auto;left:calc(var(--gl) + 140px)}}
 /* the title with one big button (src/hangar-title.js): what comes next for this pilot; then where to go; then the quiet ones */
 #start.led .note{display:none}
+/* the dip to dark between two pictures behind the title (src/hangar-visit.js): over the picture, under the name and the buttons */
+#visit-dark{position:fixed;inset:0;background:#05070a;pointer-events:none}
+#visit-dark[hidden]{display:none}
 .go.led{gap:8px 10px;max-width:760px}
 .go.led button{padding:0 16px;letter-spacing:.14em;text-indent:.14em}
 .go.led #go-first{order:0;min-width:236px;height:54px;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-color:var(--amber);background:rgba(255,180,94,.24);text-transform:none;letter-spacing:0;text-indent:0}
