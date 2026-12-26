@@ -7,7 +7,7 @@
 //   - legs and tyres are built standing down and stowed 88 degrees about their hinge, so `gear: 1` brings them down;
 //   - each bay has two doors cut to the skin that swing open beside the leg.
 import * as THREE from 'three';
-import { addFits } from './fits.js';
+import { addFits, FITS } from './fits.js';
 import * as K from '../airframe-kit.js';
 import { tagWall } from '../gear-look.js';
 import { HOOKS, SQUAT, tailHook, launchBar } from './hook.js';
@@ -327,7 +327,7 @@ export function* gearSteps(id, shape) {
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
-    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !!HOOKS[id], base: st.base,
+    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !!HOOKS[id], base: st.base, rings: !!sign && !FITS[id],          // (tie-down eyes: the second ten are short of triangles, or have their own)
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
     // The leg rides a bush that rides the hinge pin. Pin and bush each turn three quarters of the fold, and the
     // leg turns back on them until a third of the travel is done. The three together: the leg does not move until

@@ -1086,7 +1086,7 @@ export function wheel({ at, r, w, n = 16 }) {
 // `jack` is a point in the bay the retraction jack pushes from (or null); `seg` how many sides a wheel has.
 // Four wheels stand on a beam, two pairs one behind the other with `base` metres between their axles (a heavy aircraft).
 // Gives { leg, tyre, contacts }: everything metal, the rubber, and [x, y, z] on the ground under each wheel.
-export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16, foot2 = false, base = 0.95 }) {
+export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, link = 1, brace = null, lamp = false, jack = null, seg = 16, foot2 = false, base = 0.95, rings = false }) {
   const { tube: TUBE, chrome: CHROME, arm: ARM } = PIECE, Rod = (kind, p, q, r, n) => tagTube(rod(p, q, r, n), kind, n), Bar = (...a) => tag(bar(...a), ARM);      // (what each piece is painted as: gear-look.js)
   const C = [foot[0], foot[1] + r, foot[2]], metal = [], low = foot2 ? [] : metal, rubber = [], contacts = [];      // (foot2: what rides the piston apart, as `foot`)
   const fork = wheels === 1 && side === 0, hx = w / 2 + tube * 0.75 + 0.025;
@@ -1103,6 +1103,8 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
     const off = p => [p[0], p[1], p[2] + link * tube * 0.7], knee = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + link * reach];
     low.push(Bar(off(a), knee, tube * 1.15, 0.03), Bar(knee, off(b), tube * 1.15, 0.03));
   }
+  // (`rings`: the two eyes a chain is hooked into when it stands on a deck, one ahead of the outer tube and one behind it)
+  if (rings) for (const s of [-1, 1]) { const p = along(split - 0.12), e = new THREE.TorusGeometry(0.034, 0.009, 3, 8); e.rotateX(0.5 * s); e.rotateY(0.35 * side); e.translate(p[0], p[1] - 0.02, p[2] + s * (tube + 0.026)); metal.push(tag(e, ARM)); }
   if (brace) metal.push(Rod(ARM, along(split * 0.7), brace, tube * 0.42, 8), Rod(ARM, along(split * 0.7 - 0.05), along(split * 0.7 + 0.05), tube * 1.18, 10));
   if (jack) { const p = along(split * 0.36), q = mix3(jack, p, 0.55); metal.push(Rod(ARM, jack, q, tube * 0.46, 8), Rod(CHROME, q, p, tube * 0.26, 8)); }      // the jack: a barrel and its bright rod
   if (lamp) { const p = along(split * 0.45); metal.push(Rod(PIECE.lamp, [p[0], p[1], p[2] - tube * 0.8], [p[0], p[1] + 0.001, p[2] - tube * 0.8 - 0.07], 0.06, 12)); }
