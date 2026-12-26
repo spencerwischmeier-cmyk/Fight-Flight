@@ -1,0 +1,30 @@
+// Scripts the title can stand there without: fetched once it is up, or when somebody asks for them, not before the first picture.
+//
+//   behind(name)      the module if it is here, else null: it is asked for, so ask again later (a list of jobs says 'wait': makeSome in scenery.js)
+//   wantBehind(name)  ask for it: a promise of the module (null if it never came, after four tries)
+//
+// In Node (the tests) nothing is waited for: the module is read there and then. tools/preload.mjs reads the list below: what is on it is left out of the
+// page's own list and put on the one of what is kept for playing with no signal. (Each is written out: whatever packs the game into one file has to see them.)
+const FROM = {
+  parked: () => import('./base-yard-jets.js'),          // the parked aircraft of the airfield, 72 KB of numbers
+};
+const FILE = { parked: 'base-yard-jets.js' };
+const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
+const node = globalThis.process?.versions?.node ? globalThis.process.getBuiltinModule('node:module').createRequire(import.meta.url) : null;
+
+export function wantBehind(name) {
+  if (got.has(name)) return Promise.resolve(got.get(name));
+  if (!asked.has(name)) asked.set(name, (async () => {
+    // (a browser may remember that a script did not come, and never ask again under the same name: hence the number)
+    for (let n = 0; n < 4 && !got.has(name); n++) try { got.set(name, await (n ? import(new URL(`./${FILE[name]}?again=${n}`, import.meta.url).href) : FROM[name]())); } catch (e) { console.warn('behind', name, e); await later(600 * 3 ** n); }
+    if (!got.has(name)) got.set(name, null);
+    return got.get(name);
+  })());
+  return asked.get(name);
+}
+export function behind(name) {
+  if (!got.has(name)) { if (node) got.set(name, node('./' + FILE[name])); else wantBehind(name); }
+  return got.get(name) ?? null;
+}
+// it was asked for and will not come (no signal, and no copy of it kept): whoever waits goes on without
+export const lost = name => got.has(name) && !got.get(name);

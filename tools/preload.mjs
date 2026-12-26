@@ -24,7 +24,7 @@ export function scripts() {
 // The aircraft's own shapes are not on it: each is fetched when that aircraft is wanted (src/aircraft/shapes.js). Which files they are, with all they bring that
 // the list has not: src/aircraft/shapes.json, for the copy kept on the device (src/main.js hands it to the service worker once the title is up).
 export function shapeFiles(have = scripts()) {
-  const ids = [...fs.readFileSync(path.join(root, 'src/aircraft/shapes.js'), 'utf8').matchAll(/(\w+): \(\) => import\('\.\/\1\.js'\)/g)].map(m => m[1]), out = ids.map(id => `src/aircraft/${id}.js`);
+  const ids = [...fs.readFileSync(path.join(root, 'src/aircraft/shapes.js'), 'utf8').matchAll(/(\w+): \(\) => import\('\.\/\1\.js'\)/g)].map(m => m[1]), out = [...ids.map(id => `src/aircraft/${id}.js`), ...[...fs.readFileSync(path.join(root, 'src/behind.js'), 'utf8').matchAll(/(\w+): \(\) => import\('\.\/([^']+)'\)/g)].map(m => 'src/' + m[2])];      // (and what comes behind the title: src/behind.js)
   for (let i = 0; i < out.length; i++) for (const m of fs.readFileSync(path.join(root, out[i]), 'utf8').matchAll(/^(?:import|export)\s[^'"`;]*?from\s*['"](\.[^'"]+)['"]|^import\s*['"](\.[^'"]+)['"]/gm)) { const f = path.posix.join(path.posix.dirname(out[i]), m[1] ?? m[2]); if (!out.includes(f) && !have.includes(f)) out.push(f); }
   return out;
 }

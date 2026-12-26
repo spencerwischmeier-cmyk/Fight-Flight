@@ -1103,7 +1103,7 @@ export function install() {
   // what is still to be made there, a piece a frame, and more while they are short: `most` thousandths of a second (a piece is not begun after that)
   const makeSome = most => {
     const t0 = performance.now();
-    do { const f = (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length ? close.crew.tasks : around.tasks).shift(); if (!f) return; f(); } while (performance.now() - t0 < most);
+    do { const L = !close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length ? close.crew.tasks : around.tasks, f = L.shift(); if (!f) return; if (f() === 'wait') { L.unshift(f); return; } } while (performance.now() - t0 < most);      // ('wait': its numbers are still on the way, src/behind.js)
   };
   const seeField = camera => {
     if (!close) return;

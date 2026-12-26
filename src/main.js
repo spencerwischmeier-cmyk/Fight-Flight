@@ -12,6 +12,7 @@ import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Governor, Beat, Pacer, SHARPER } from './governor.js';
+import { wantBehind } from './behind.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
@@ -34,7 +35,7 @@ const rest = Promise.all([
 const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
 late.catch(() => {});
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
-const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? m.allShapes() : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
+const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
 shapeSoon.catch(() => {});
 rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
 
@@ -1030,6 +1031,7 @@ function showTitle() {
   ui.start.classList.add('soon');
   $('campaign').hidden = $('hangar-open').hidden = false;
   warmSoon = 0; gov.pause(60);
+  wantBehind('parked');                      // (what comes behind the title: src/behind.js)
   resize();
   new ResizeObserver(() => { resizeSoon = true; }).observe(canvas);
   addEventListener('orientationchange', () => setTimeout(() => { resizeSoon = true; }, 250));

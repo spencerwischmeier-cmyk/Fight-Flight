@@ -8,7 +8,7 @@
 import { builder } from './base.js';
 import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
 import { RIDES, SIZE } from './base-yard-rides.js';
-import { MADE, JETS } from './base-yard-jets.js';
+import { behind, lost } from './behind.js';          // (base-yard-jets.js, the parked aircraft's numbers: 72 KB, fetched behind the title)
 import { bent, folk, pipe } from './base-crew-folk.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -120,7 +120,7 @@ export function taxi(t, out = {}) {
 // ---- parked aircraft: read from base-yard-jets.js, with what hangs on them while they stand
 const PAINT = { sf26: { skin: [0.215, 0.235, 0.255], dark: [0.07, 0.075, 0.08] }, vg31: [0.20, 0.215, 0.20] };
 function jetShape(id) {
-  const J = JETS[id], b = Uint8Array.from(atob(J.data), c => c.charCodeAt(0)), D = new DataView(b.buffer), n = D.getUint16(0, true), m = D.getUint16(2, true), B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), up = -J.low;
+  const { MADE, JETS } = behind('parked'), J = JETS[id], b = Uint8Array.from(atob(J.data), c => c.charCodeAt(0)), D = new DataView(b.buffer), n = D.getUint16(0, true), m = D.getUint16(2, true), B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), up = -J.low;
   const skin = id === 'sf26' ? PAINT.sf26.skin : PAINT.vg31, C = { skin, canopy: GLASS, frame: [0.10, 0.11, 0.12], dark: [0.075, 0.08, 0.085], nozzles: [0.085, 0.078, 0.072], bores: BLACK, seat: [0.05, 0.06, 0.05], gear: [0.55, 0.55, 0.53], tyre: BLACK }, S = { skin: GLOSS, canopy: CLEAR, dark: GLOSS };
   K.at(); const [lo, hi] = J.hinge, hu = -hi[2], hy = lo[1] + up + 0.05;                       // the canopy turns about its rear edge
   for (let i = 0; i < n; i++) {
@@ -178,7 +178,7 @@ export function makeCrew() {
   };
   // parked aircraft: three rows each (the body, the canopy, the chocks and ribbons)
   const jets = {}, all = [...PARKED.map(p => ({ id: p[0], u: p[1], v: p[2], a: p[3], open: p[4], inside: p[5] })), { id: TAXIES, u: 0, v: TAXI.v, a: 0, open: 0, taxi: true }];
-  for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 3; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { Object.assign(J, jetShape(id)); }); }
+  for (const id of ['sf26', 'vg31']) { const J = jets[id] = { list: all.filter(q => q.id === id), rows: [] }; for (const q of J.list) { q.row = next; next += 3; J.rows.push(q.row); if (!q.inside) q.s = [cast(8, 1.0, 2.6, 0.75), cast(2.6, 4.6, 2.2, 0.5)]; } jobs.push(() => { if (!behind('parked')) { if (!lost('parked')) return 'wait'; Object.assign(J, { B: builder(), hu: 0, hy: 0 }); return; } Object.assign(J, jetShape(id)); }); }
   const lidOf = (q, J) => hang(T, q.row + 1, q.row, J.hu, J.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, J, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q, J); if (!q.taxi) T.copyWithin((q.row + 2) * 12, q.row * 12, q.row * 12 + 12); if (q.s) { Object.assign(q.s[0], { u, v, h: a }); Object.assign(q.s[1], { u: u - Math.cos(a) * 2.2, v: v - Math.sin(a) * 2.2, h: a }); } };
   jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, J, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);

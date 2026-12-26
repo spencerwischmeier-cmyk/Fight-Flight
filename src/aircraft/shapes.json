@@ -18,6 +18,7 @@
  "src/aircraft/sv21.js",
  "src/aircraft/qm88.js",
  "src/aircraft/hd90.js",
+ "src/base-yard-jets.js",
  "src/aircraft/foes-kit.js",
  "src/aircraft/vents.js",
  "src/aircraft/panes.js",
