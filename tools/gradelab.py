@@ -43,7 +43,7 @@ def display(c): return np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1
 
 OLD = dict(exposure=.5, bloom=.075, power=1.22, sat=1.22, grain=.028, corner=.62, black=0., shade=(1, 1, 1), light=(1, 1, 1), lo=.9, hi=2.6, weights=(1,) * 6, finest=0, sharp=0., s=(0., 0.))
 def render(hdr, G, seed=1):
-    G = {**OLD, **G}; h, w = hdr.shape[:2]
+    was = G; G = {**OLD, **G}; h, w = hdr.shape[:2]
     c = hdr
     if G['sharp']:
         s = c * G['exposure']; s = s / (1 + (s @ L)[..., None]); p = np.pad(s, ((1, 1), (1, 1), (0, 0)), 'edge')
@@ -53,7 +53,7 @@ def render(hdr, G, seed=1):
     c = c * (1 + (G['corner'] - 1) * smooth(.25, .78, q))
     if G.get('meter'):      # (the iris, round 15: PROBE_FRAG in jet.js, settled)
         t = [(1.5 - np.hypot((i + .5) / 5 - .5, ((j + .5) / 4 - .5) * 1.4), float(hdr[int((1 - (j + .5) / 4) * h), int((i + .5) / 5 * w)] @ L)) for j in range(4) for i in range(5)]
-        t = [(a, np.log2(np.clip(b / G['meter'], .05, 6))) for a, b in t if b > 1e-4]; iris = float(np.clip(2 ** (-.34 * sum(a * b for a, b in t) / max(sum(a for a, _ in t), 1e-6)), .76, 1.36)); c = c * iris; G['iris'] = iris
+        t = [(a, np.log2(np.clip(b / G['meter'], .05, 6))) for a, b in t if b > 1e-4]; iris = float(np.clip(2 ** (-.34 * sum(a * b for a, b in t) / max(sum(a for a, _ in t), 1e-6)), .76, 1.36)); c = c * iris; was['iris'] = iris
     c = c * G['exposure']; l = (c @ L)[..., None]; c = np.where(l > 3, c * (3 + (l - 3) / (1 + (l - 3) / 11)) / np.maximum(l, 1e-6), c)      # (the shoulder, round 15)
     c = c @ TO2020.T @ INSET.T
     c = np.clip((np.log2(np.maximum(c, 1e-10)) + 12.47393) / 16.5, 0, 1)

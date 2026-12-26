@@ -148,7 +148,7 @@ export class Nooks {
       }
       // (a little blur takes the marks of the single ways out of it, and it is never quite black: light comes back up from the ground beside it)
       for (let r = 0; r < 2; r++) { const was = px.slice(); for (let k = 1; k < gz - 1; k++) for (let i = 1; i < gx - 1; i++) { const o = k * gx + i; px[o] = (4 * was[o] + 2 * (was[o - 1] + was[o + 1] + was[o - gx] + was[o + gx]) + was[o - gx - 1] + was[o - gx + 1] + was[o + gx - 1] + was[o + gx + 1]) / 16; } }
-      for (let o = 0; o < px.length; o++) px[o] = 18 + px[o] * 0.93;
+      for (let o = 0; o < px.length; o++) px[o] = 36 + px[o] * 0.86;
       const t = new THREE.DataTexture(px, gx, gz, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
       ground = { texture: t, X, z0, long: z1 - z0, foot: Math.min(...G.map(q => q.y)), px, gx, gz };
     }

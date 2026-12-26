@@ -187,7 +187,7 @@ void main() {
   fragColor = vec4(max(exp(-od * SIGMA * 0.5) * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 0.5 * iris);
 }`;
 
-const AIR_NOW = [0, 0, 0], RIDGE = [0, 0, 0];
+const AIR_NOW = [0, 0, 0], RIDGE = [0, 0, 0], OVER = [1.35, 1.55, 0.8];
 // What blurs a sky into reflections for the chip. One, kept: a new one built its three shaders afresh each time, a
 // stall in mid flight at the first change to every sky.
 let pmremKept = null;
@@ -205,7 +205,7 @@ function makeEnvironment(renderer, atmo, water = [0.010, 0.060, 0.085], cloudy =
   // the sea as it is really drawn (the light out of the water: `body` in ocean(), shaders.js), so that what lights the belly is what lies under it.
   // (It was a third of that at noon, and the belly black.)
   const up = Math.max(atmo.sunDir.y, 0), low = 1 - THREE.MathUtils.smoothstep(up, 0.02, 0.30), w = [water[0] * (1 + 0.75 * low), water[1] * (1 - 0.26 * low), water[2] * (1 + 0.02 * low)];
-  const sea = new THREE.Vector3(...w.map((v, i) => v * (a[i] * (2.6 + 1.8 * low) + e[i] * (0.10 - 0.09 * low + 0.45 * up))));
+  const sea = new THREE.Vector3(...w.map((v, i) => v * (a[i] * (2.6 + 1.8 * low) + e[i] * (0.10 - 0.09 * low + 0.45 * up)) * (1 + 1.9 * cloudy * (1 - low)) + 0.009 * e[i] * up));      // (and white in it: the glitter of a high sun, and the clouds it mirrors)
   const mat = skyBall ??= new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
     uniforms: { uSkyLut: { value: atmo.texture }, uSunAz: { value: atmo.sunAz }, uSea: { value: sea }, uCloudy: { value: 0 }, uCloudSun: { value: new THREE.Vector3() }, uCloudAmb: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) } },
@@ -1617,7 +1617,7 @@ export class Jet {
     this.probe.u.uHill.value = this.hillNow * (1 - late);
     if (k < 0.01) return;
     const flat = Math.hypot(S.x, S.z) || 1, sky = this.atmo.sample?.(S.x / flat * 0.96, 0.28, S.z / flat * 0.96, RIDGE) ?? this.atmo.ambHorizon;
-    for (let i = 0; i < 3; i++) M.light[i] += (0.10 * M.light[i] + 1.2 * sky[i] - M.light[i]) * k;
+    for (let i = 0; i < 3; i++) M.light[i] += (0.10 * M.light[i] + OVER[i] * sky[i] - M.light[i]) * k;
     M.sun.set(S.x / flat, S.y + (0.40 - S.y) * k, S.z / flat).normalize();
   }
 
