@@ -935,7 +935,7 @@ export function paintCanopy() {
 export function paintNozzle() {
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), R = mulberry32(5), gr = g.createLinearGradient(0, 0, 0, H);
-  for (const [t, col] of [[0, '#8f8b86'], [0.3, '#99958f'], [0.46, '#9d978c'], [0.57, '#9c8d75'], [0.66, '#8c745e'], [0.745, '#7b6869'], [0.82, '#6b6d7a'], [0.90, '#656569'], [0.96, '#494441'], [1, '#2f2b29']]) gr.addColorStop(t, col);
+  for (const [t, col] of [[0, '#8f8b86'], [0.3, '#99958f'], [0.46, '#9d988f'], [0.57, '#9b907e'], [0.66, '#8d7a68'], [0.745, '#7a696a'], [0.82, '#6b6d7a'], [0.90, '#656569'], [0.96, '#494441'], [1, '#2f2b29']]) gr.addColorStop(t, col);
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // no two plates came to the same heat: each its own drift of the bands, up or down, and clouds of them that end nowhere
   for (let i = 0; i < 46; i++) {
