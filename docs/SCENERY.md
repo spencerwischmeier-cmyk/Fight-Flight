@@ -334,7 +334,7 @@ only changes the light on the meshes instead of building them again.
 - A stroke is two pulses in half a second and never more often than every 4.5 s; its brightness follows the "Shake and
   darkening" setting (`game.rig.feel`), down to under half.
 - Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three
-  draw calls and 1,572 triangles at most. Its sea takes six texture reads a pixel where the calm sea takes seven.
+  draw calls and 1,572 triangles at most. Its sea takes about seven texture reads a pixel.
 - **Its sea** is the same `ocean()` with a gale's numbers (see "The sea"), when a preset's `sea` has a second number above 0.
 - The deck's underside hangs in lumps: `ragged` in the preset's `cloud` block (a share of 5,000 m), read by `cloudAt` too. Under 0 it is the other way round: a heap is filled in at its foot (noon, -0.45), so it sits on one flat base.
 - A free flight starts in open air: no tower stands within 2.7 km of its first 6 km (check it if the towers' noise is changed).

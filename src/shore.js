@@ -21,6 +21,11 @@ export const SEA_BED = /* glsl */`#ifndef STRUCT
 
 export const SURF = /* glsl */`  // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
 #ifndef STRUCT
+  // the colour of the shallows is sunlight's: under cloud and at the day's ends they are a dull dark green, and the grey of the sky lies on them
+  if (depth > 0.0) {
+    const vec3 W = vec3(0.2126, 0.7152, 0.0722); float lit = dot(sunE, W) * sun * max(uSunDir.y, 0.0), day = lit / (lit + 0.5 * dot(amb, W) + 1e-4);
+    col = mix(dot(col, W) * vec3(0.34, 0.50, 0.50), col, 0.12 + 0.88 * smoothstep(0.25, 0.75, day));
+  }
   float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0;
   if (h < 2.0 + wide) {
     float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
