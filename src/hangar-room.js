@@ -125,7 +125,7 @@ void main() {
   vec3 c = alb * (lamplight(l * dim_ * (1.0 - 0.35 * sh.b * uShadeAt.w)) + firelight(vAt, vec3(0.0, 1.0, 0.0)));
   // how much it mirrors: more the lower one looks along it, less where it is dusty or scuffed, most where oil lies
   float cosv = clamp(-v.y / far, 0.0, 1.0), polish = clamp(1.30 - 2.6 * g2 - 1.3 * g3 - 0.9 * mk.g, 0.10, 1.0) * (1.0 - 0.7 * joint) + 0.4 * mk.b;
-  float k = (0.060 + 0.60 * pow(1.0 - cosv, 4.0)) * polish;
+  float k = (0.085 + 0.66 * pow(1.0 - cosv, 3.4)) * polish;
   vec3 air = hazed(vec3(0.0), e); c = c * (1.0 - k) + air * (1.0 - k);
   gl_FragColor = vec4(c * exp(-far * 0.002), k);
 }`;
@@ -270,7 +270,7 @@ export class HangarRoom {
     const luma = c => 0.25 * c[0] + 0.65 * c[1] + 0.1 * c[2] || 1e-6, lum = luma(h), side = luma(g), glow = lum + 0.012 * (sun[0] + sun[1] + sun[2]) * up, k = 3.7 * glow / (glow + 0.55), night = clamp((0.17 - lum) / 0.08, 0, 1);
     this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m);
     set(U.uDay, i => 0.5 * hue(h, lum, i, 1) + 0.5 * hue(g, side, i, 0.9), this.k); set(U.uSkyLow, i => hue(g, side, i, 1.15), this.k * 1.1); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.75);
-    U.uGround.value.set(0.3, 0.29, 0.27).multiply(U.uDay.value).multiplyScalar(1.3); U.uNight.value = night; this.hour = lum;
+    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), this.k * 1.8); U.uNight.value = night; this.hour = lum;
   }
   lampsAt(inner, outer = inner) { this.inner = inner; this.outer = outer; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.0 * inner); U.uOuter.value.set(...COOL).multiplyScalar(0.9 * outer); }
   // the hall seen all round from where the aircraft stands: once with the lamps lit, once with them out, kept while the hangar is open
