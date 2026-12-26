@@ -167,7 +167,8 @@ vec3 aged(vec3 hot, float x) { return mix(mix(hot, GOLD, min(1.0, slope(0.10, 0.
 // as they go; the noise makes them tremble.
 float diamonds(float z, float r, float x, float cell, vec2 n, out float wave) {
   float c = fract(z / cell + n.x * 0.14); wave = abs(c - 0.5) * 2.0;      // 0 at a diamond, 1 between two
-  return slope(0.0, 0.5 + 0.9 * x, 1.0 - r / (0.72 - 0.015 * z) - wave * (0.95 - 0.45 * x)) * (1.0 - 0.45 * x) * step(0.0, z) * (1.0 + n.y * 0.9);
+  float q = r / (0.33 + 0.10 * x);          // (soft lenses of light: with straight edges they were cut glass)
+  return exp(-q * q * 1.3 - wave * wave * (5.0 - 3.0 * x)) * (1.0 - 0.45 * x) * step(0.0, z) * (1.0 + n.y * 0.9);
 }
 vec2 torn(vec2 q, float w, float seed) {
   return vec2(texture2D(uNoise, vec2(q.x * 0.13 + w * 0.031 + seed, q.y * 0.13 + w * 0.019)).r,
@@ -212,14 +213,14 @@ void main() {
     body *= slope(x * 1.25 - 0.62, x * 1.25 - 0.12, n.x + 0.5 + 0.25 * (1.0 - rr));                  // the ragged tail
     float on = slope(head + 0.2, head - 1.6, z + n.x * 1.5);                                         // the plume reaching out
     body *= mix(1.0, 0.15 + 1.75 * (n.y + 0.5), 0.35 + 0.65 * slope(0.0, 0.6, x));                        // streaks in it, stronger as it goes
-    float fade = exp(-1.65 * x) * on;
-    float core = (0.42 * exp(-r * r / 0.30) * exp(-9.0 * x) + 0.75 * exp(-r * r / 0.05) * exp(-3.0 * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
+    float fade = exp(-2.3 * x) * on;
+    float core = (0.22 * exp(-r * r / 0.30) * exp(-9.0 * x) + 0.55 * exp(-r * r / 0.05) * exp(-3.0 * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
     float diamond = lengthwise * 0.30 * slope(0.75, 0.0, r) * exp(-0.52 * z / cell) * step(0.0, z) * on;
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
     float bz = (z - head * 0.80 + n.x * 2.0) / 1.7;
     float ball = uPuff * exp(-bz * bz) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
     vec3 old = aged(HOT, x);
-    vec3 glow = mix(mix(BLUE, VIOLET, slope(0.0, 0.22, x)) * (0.55 + 0.55 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.0 * uKind.w)
+    vec3 glow = mix(mix(BLUE, VIOLET, slope(0.0, 0.22, x)) * (0.34 + 0.36 * exp(-0.4 * s)), ORANGE, warm) * body * fade * (1.0 * uKind.w)
       + old * core * 2.4
       + old * diamond * uKind.x * 6.5
       + mix(ORANGE, GOLD, 0.45 + n.y) * 1.5 * ball
@@ -237,7 +238,7 @@ void main() {
     float r = length(p.xy + across * tc);
     vec2 n = torn(p.xy + across * tc, z - run, seed);
     float shine = diamonds(z, r, x, cell, n, wave) * exp(-0.50 * z / cell) * slope(head + 0.2, head - 1.6, z) * slope(len, len * 0.8, z);
-    light += aged(HOT, x) * shine * (1.0 - lengthwise) * uKind.x * 3.2 * min(1.0 / slant, 2.6) * mix(clear, 1.0, 0.6) * power * uGain;
+    light += aged(HOT, x) * shine * (1.0 - lengthwise) * uKind.x * 2.3 * min(1.0 / slant, 2.6) * mix(clear, 1.0, 0.6) * power * uGain;
   }
   // (never less than nothing, never a runaway: one bad pixel would spread through the whole glow)
   gl_FragColor = vec4(clamp(light, 0.0, 80.0), (1.0 - clear) * min(1.0, power * 1.4));
