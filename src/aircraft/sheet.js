@@ -21,7 +21,7 @@ export function outlinesOnSheet(P) {
   for (const n of LINES) if (Array.isArray(P[n])) Q[n] = pts(P[n]);
   for (const n of AT) if (P[n]) Q[n] = num(P[n]);
   for (const n of ['more', 'zones', 'wings']) if (Array.isArray(P[n])) Q[n] = P[n].map(shape);
-  if (P.gun) Q.gun = [P.gun[0] * k, P.gun[1] * k, P.gun[2]];      // (where, and which face)
+  if (P.gun) Q.gun = [P.gun[0] * k, P.gun[1] * k, P.gun[2], (P.gun[3] ?? P.gun[1]) * k];      // (where, and which face)
   if (P.glass) Q.glass = P.glass.map(v => v * k);
   if (Number.isFinite(P.radome)) Q.radome = P.radome * k;
   return Q;

@@ -712,14 +712,14 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         for (let i = 0; i < 7; i++) streak(g, ex + (Q() - 0.5) * 1.5, ez - 1.3 + Q() * 1.1, 0.8 + Q() * 1.5, 0.03 + Q() * 0.1, i % 3 ? '18,16,15' : '92,70,46', 0.13);
       }
       if (P.gun && isTop === !(P.gun[2] < 0)) {              // (on the view the skin there is painted from: gunPlan in jet-mount.js)
-        const [gx, gz] = P.gun, f = Math.abs(P.gun[2] ?? 1), d = gx < 0 ? -f : f;
+        const [gx, muzzle] = P.gun, gz = P.gun[3] ?? muzzle, f = Math.abs(P.gun[2] ?? 1), d = gx < 0 ? -f : f;
         // (round 19: the muzzle's own plate has been hot a hundred times: straw outside, brown, blue at the hole; the paint round it is gone in flecks)
         for (const [r, col, a] of [[0.34, '150,128,92', 0.30], [0.23, '104,76,62', 0.34], [0.15, '62,68,92', 0.42]]) { g.globalAlpha = a; g.drawImage(sprite('stain', col), gx - r * f, gz - r * 0.7, r * 2 * f, r * 2.6); }
         for (let i = 0; i < 16; i++) { const w = i * 2.4, r = 0.13 + 0.17 * ((i * 0.618) % 1), e = 0.006 + 0.012 * ((i * 0.377) % 1); g.globalAlpha = 0.5; g.fillStyle = i % 3 ? 'rgb(150,150,146)' : 'rgb(112,110,90)'; g.fillRect(gx + Math.cos(w) * r * f, gz + 0.1 + Math.sin(w) * r, e * f, e * 2.2); }
         g.globalAlpha = 1;
-        streak(g, gx, gz + 0.1, 2.9, 0.34 * f, '9,9,10', 0.24, d * 0.16); streak(g, gx, gz + 0.1, 1.6, 0.14 * f, '6,6,7', 0.42, d * 0.05);
+        streak(g, gx, gz - 0.05, 2.9, 0.34 * f, '14,13,12', 0.27, d * 0.16); streak(g, gx, gz - 0.05, 1.6, 0.15 * f, '8,8,8', 0.46, d * 0.05);
         for (let i = 0; i < 5; i++) streak(g, gx + (Q() - 0.5) * 0.24 * f, gz + 0.2 + Q() * 0.5, 1 + Q() * 2.2, 0.03 * f, '6,6,7', 0.2, d * 0.1);
-        g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06 * f; g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke();
+        g.strokeStyle = 'rgba(5,5,6,0.9)'; g.lineWidth = 0.06 * f; if (gz - muzzle < 0.2) { g.beginPath(); g.moveTo(gx, gz - 0.1); g.lineTo(gx, gz + 0.16); g.stroke(); }
       }
     }
     yield;
