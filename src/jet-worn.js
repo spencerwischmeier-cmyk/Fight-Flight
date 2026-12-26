@@ -15,14 +15,14 @@ export const WORN_LEAN = /* glsl */`
 float wornRun = 0.0;
 if (uSoak > 0.03) {
   // rain: threads of water a hand apart, each on a crooked way of its own, thick and thin places hurrying back along them
-  float q = skinAt.x * 7.4 + skinSheen.r * 2.2 + skinSheen.a * 0.12, f = fract(q) - 0.5, seen = 1.0 - smoothstep(0.022, 0.06, skinPx);
+  float q = skinAt.x * 7.4 + skinSheen.r * 2.2 + skinSheen.a * 0.12, f = fract(q) - 0.5, seen = 1.0 - smoothstep(0.007, 0.022, skinPx);      // (a thread under two pixels wide is a row of black dashes: from the chase camera the skin is simply wet)
   vec4 drop = texture2D(uGrain, vec2(floor(q) * 0.137, skinAt.y * 0.23 - uWorn.x));
   float wide = 0.07 + 0.36 * smoothstep(0.40, 0.72, drop.r) * uSoak, ridge = 1.0 - smoothstep(wide * 0.55, wide, abs(f));
   wornRun = ridge * smoothstep(0.52, 0.74, drop.g + 0.16 * uSoak) * seen * smoothstep(0.03, 0.3, uSoak);
-  float tilt = f / wide * wornRun * 0.30; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
+  float tilt = f / wide * wornRun * 0.17; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
 }`;
 export const WORN = /* glsl */`
-if (uSoak > 0.03) { diffuseColor.rgb *= 1.0 - 0.22 * wornRun; roughnessFactor = mix(roughnessFactor, 0.05, wornRun * 0.85); }
+if (uSoak > 0.03) { diffuseColor.rgb *= 1.0 - 0.13 * wornRun; roughnessFactor = mix(roughnessFactor, 0.05, wornRun * 0.85); }
 if (uWorn.z > 0.01) {
   // oil that crept out of the seams and was drawn back by the air: thin brown film, thicker in streaks, dust stuck in it
   float film = texelRoughness.r * uWorn.z * smoothstep(0.24, 0.62, skinSheen.g * 0.7 + skinSheen.r * 0.35 + skinGrain * 0.1);

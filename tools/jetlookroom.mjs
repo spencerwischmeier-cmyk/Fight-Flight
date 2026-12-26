@@ -4,7 +4,7 @@
 // a shot, all optional: jet "sf26", paint "grey" (an id, or an own design's code), sky "dusk" (dawn noon overcast night), from [x, y, z] and at
 //   [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov 50, hdg (degrees), boost 0..1, alt, speed,
 //   play [[seconds, boost], ...] (flown at 60 a second before the picture: a burner catching), turn [up, side]
-//   (radians a second while it plays), seat [yaw, pitch] (from the pilot's eye, looking that many degrees left and up),
+//   (radians a second while it plays), as { finish, zones, wings, vents, radome } (the paint's own words, src/jet-paint.js: laid over what the aircraft says), seat [yaw, pitch] (from the pilot's eye, looking that many degrees left and up),
 //   light { blast: [x, y, z, size, seconds old], motor: [x, y, z], gun: 1, bolt: [x, y, z, how bright] } (src/moment.js; the bolt's place
 //   is from the jet in the world's own directions), friend [x, y, z] (a friendly sf26 there), foe [kind, x, y, z] (an enemy there), soot -1..1 (how burnt those two are),
 //   g (pull: with play, the aircraft flies on and its vapour streams), shock 0..1 (the collar at the speed of sound), over "land", "snow" or
@@ -26,6 +26,7 @@ import { SKIES, duskFrom } from '/src/sky.js';
 import { Post } from '/src/post.js';
 import { Jet } from '/src/jet.js';
 import { game } from '/src/game.js';
+import { buildAircraft } from '/src/aircraft/index.js';
 import { paintById } from '/src/paint.js';
 import { prepareHurt } from '/src/aircraft/hurt.js';
 import { decode, schemeOf } from '/src/paint-own.js';
@@ -41,7 +42,7 @@ try {
   const hdr = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
   const vec = () => ({ value: new THREE.Vector3() });
   const none = new THREE.DataTexture(new Uint8Array(4), 1, 1), none3 = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = none3.needsUpdate = true;      // (no weather)
-  const world = { noise: makeNoise2D(), shared: { uSunDir: { value: atmo.sunDir }, uCamPos: vec() }, field: { uShape: { value: none3 }, uDetail: { value: none3 }, uWeather: { value: none }, uWind: vec(), uCloudLook: { value: new THREE.Vector4() } }, sunAtCamera: [1, 1, 1], cloudTexture: none, cloudRT: { textures: [null, null] }, width: W, height: H, hdr };
+  const world = { noise: makeNoise2D(), shared: { uSunDir: { value: atmo.sunDir }, uCamPos: vec(), uMurk: { value: new THREE.Vector4(0, 0, 0, 0) } }, field: { uShape: { value: none3 }, uDetail: { value: none3 }, uWeather: { value: none }, uWind: vec(), uCloudLook: { value: new THREE.Vector4() } }, sunAtCamera: [1, 1, 1], cloudTexture: none, cloudRT: { textures: [null, null] }, width: W, height: H, hdr };
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); clear.needsUpdate = true;
   const nd = new Uint8Array(128 * 128 * 4); for (let i = 0; i < 128 * 128; i++) { const x = i % 128, y = i >> 7, k = 6.2831853 / 128; nd[i * 4] = 128 + 60 * Math.sin(k * (3 * x + 5 * y)) + 60 * Math.sin(k * (7 * x - 4 * y)); nd[i * 4 + 1] = 128 + 60 * Math.sin(k * (4 * x - 3 * y) + 1) + 60 * Math.sin(k * (5 * x + 6 * y)); }
   const wavy = new THREE.DataTexture(nd, 128, 128); wavy.wrapS = wavy.wrapT = THREE.RepeatWrapping; wavy.magFilter = wavy.minFilter = THREE.LinearFilter; wavy.needsUpdate = true;      // (stands in for the game's noise)
@@ -63,6 +64,7 @@ try {
   for (const s of ${shotsArg}) {
     const want = s.sky ?? 'dusk', p = want === 'dusk' ? dusk : SKIES[want];
     if (want !== sky) { atmo.use(want, p); jet.scene.environment = envs[want] ??= jet.skyChanged(); jet.scene.environmentIntensity = p.env; sky = game.scenery.sky = want; }
+    if (s.as) { const m = buildAircraft(s.jet ?? 'sf26'); m.paint = { ...m.paint, ...s.as }; }
     const scheme = paintById(s.paint ?? 'grey') ?? (/^[\\d.]+$/.test(s.paint) ? schemeOf(decode(s.paint)) : {}); const p0 = performance.now(), wore = jet.airframe + jet.paintId; jet.setAirframe(s.jet ?? 'sf26', scheme); if (jet.scheme !== scheme) jet.setPaint(scheme); const took = wore !== jet.airframe + jet.paintId ? ' (put on in ' + Math.round(performance.now() - p0) + ' ms)' : '';
     if (jet.studio !== !!s.studio) jet.setStudio(!!s.studio);
     const L = s.light ?? {}, out = a => new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(flight.quat).add(flight.pos);
