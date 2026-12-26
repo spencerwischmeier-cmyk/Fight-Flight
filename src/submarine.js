@@ -251,13 +251,14 @@ export class Submarine extends Cruiser {
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 6)) * (this.lit ?? 1);
     if ((this.popT -= dt) <= 0 && k < 0.7) { this.popT = 0.4 + Math.random() * 0.6; this.world([rnd(6), 6 + Math.random() * 6, rnd(k < 0.3 ? 14 : 70)], _c); if (_c.y > 1) C.explode(_c, 1.1 + Math.random() * 1.5); }
     if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(6), 8, rnd(10)], _c, 0), 3); }
-    if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.1; this.world([rnd(14), 0, rnd(20 + 60 * k)], _c); _c.y = 2.4; C._spawn('spout', _c, rnd(5), 8 + 10 * k, rnd(5), 1.6 + Math.random(), 5, 18 + 14 * k); }
+    this._boil(dt, k);
     this._burn(dt); for (let i = this.burning.length - 1; i >= 0; i--) { const b = this.burning[i]; if (this.world(b.at, _c, b.half).y < 1) this.burning.splice(i, 1); }
     if (t < SINKS) return;
     this._air(); for (let i = 0; i < 16; i++) { this.world([rnd(20), 0, rnd(50)], _c); _c.y = 5; C._spawn('spout', _c, rnd(9), 18 + Math.random() * 26, rnd(9), 2.6 + Math.random() * 2, 10, 34 + Math.random() * 30); }
     this._over(); this.leans = null; this.list = 0;
   }
 
+  _boil(dt, k) { if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.1; this.world([rnd(14), 0, rnd(20 + 60 * k)], _c); _c.y = 2.4; this.C._spawn('spout', _c, rnd(5), 8 + 10 * k, rnd(5), 1.6 + Math.random(), 5, 18 + 14 * k); } }
   draw(camera) {
     if (!this.busy) { this.look.hide(); return; }
     const fall = this.phase === 'falling', y = this.pos.y; if (!fall) this.look.lights.value = this.lit = (this.C.lights ?? true) ? 1 : 0.35;

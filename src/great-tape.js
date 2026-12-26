@@ -1,0 +1,43 @@
+// The great ones in the replay (round 19): the flying fortress, the great cruiser, the submarine. One of them at a time is on the tape (src/tape.js: `F`, twelve looks a second, and `FW`, which
+// of them it is); here is how each is written down, and how it is put back (src/replay.js, each frame): where it was, what of it still stood, what burned, how far it had gone down. Nothing
+// of their own fighting runs in a replay: what they fired and what blew up is on the tape with everybody else's.
+import { Vector3 } from 'three';
+import { FF } from './tape.js';
+const _low = new Vector3();
+const all = C => [C.fortress, C.cruiser, C.submarine], PHASES = ['none', 'armoured', 'open', 'falling'], STATES = ['deep', 'rise', 'top', 'dive'], TWO = 2 * Math.PI, wrap = a => a - TWO * Math.round(a / TWO);
+
+export function greatNow(C, FW, i) { const L = all(C); for (let k = 0; k < 3; k++) if (L[k]?.phase && L[k].phase !== 'none') { FW[i] = k; return L[k]; } FW[i] = 0; return C.fortress; }
+// a part that has not been shot away (once its back is broken nothing on it is `alive`, though most of it is still there)
+export const stands = (F, e) => { const L = F.look?.life?.value; return L && e.fort?.tag != null ? L[e.fort.tag] > 0 : e.alive; };
+// (the submarine: what it is doing, for how long, how wet, and its missiles in their wells: gone, or how far up)
+export function subNow(F, G, o) { G[o] = Math.max(0, STATES.indexOf(F.st)); G[o + 1] = F.stT; G[o + 2] = F.wet; let b = 0; for (let k = 0; k < F.birds.length; k++) b += Math.round(Math.max(-1, Math.min(1, F.birds[k])) * 50 + 50) * 128 ** k; G[o + 3] = b; }
+
+export function noGreat(C, but = null) {
+  for (const F of all(C)) { if (!F?.burning || F === but) continue; F.phase = 'none'; F.burning.length = 0; if (F.pops) F.pops.length = 0; F.wasOn = -1; for (const e of F.slots) { e.alive = false; e.on = false; } }
+}
+// i, j: the looks before and after now; u: how far between them; base: which copy of the wrapped world; lens: where it is seen from
+export function greatThen(C, T, i, j, u, dt, base, lens) {
+  const G = T.F, a = i * FF, b = j * FF, phase = G[a + 6], who = T.FW[i], F = phase ? all(C)[who] : null;
+  for (const X of all(C)) if (X?.burning && X !== F && X.phase !== 'none') { noGreat(C, F); break; }
+  if (!F?.burning) return;
+  const v = G[b + 6] && T.FW[j] === who ? u : 0, at = k => G[a + k] + (G[b + k] - G[a + k]) * v, on = Math.floor(G[a + 8] + 0.5), sub = who === 2, turn = wrap(G[b + 4] - G[a + 4]) * v;
+  if (F.phase === 'none') F.wasOn = -1;
+  F.phase = PHASES[phase]; F.pos.set(at(0), at(1), at(2)).add(base); F.pitch = at(3); F.heading = G[a + 4] + turn; F.bank = at(5); F.fallT = G[b + 6] === phase ? at(7) : G[a + 7]; F.open = at(9);
+  if (v > 0) { const s = Math.max(1e-3, T.T[j] - T.T[i]); F.vel.set((G[b] - G[a]) / s, (G[b + 1] - G[a + 1]) / s, (G[b + 2] - G[a + 2]) / s); F.speed = Math.hypot(F.vel.x, F.vel.z); }
+  F.age += dt; F.dish += dt * 1.3; F.dist = F.pos.distanceTo(lens ?? C.player.pos); F.mark = null; F.route.length = 0; if (F.pops) F.pops.length = 0; if (F.lamps) F.lamps.burning = false;
+  if (sub) { F.st = STATES[G[a + 10]] ?? 'top'; F.stT = G[b + 10] === G[a + 10] ? at(11) : G[a + 11]; F.wet = G[a + 12]; for (let k = 0, n = G[a + 13]; k < F.birds.length; k++) { F.birds[k] = (Math.floor(n / 128 ** k) % 128) / 50 - 1; } }
+  F._place();
+  const L = F.look?.life?.value, core = F.S.core;
+  for (let s = 0; s < F.slots.length; s++) {
+    const e = F.slots[s], up = !!(Math.floor(on / 2 ** s) & 1); if (sub) F.left[e.fortI] = up; if (L && e.fort.tag != null) L[e.fort.tag] = up ? 1 : 0;
+    e.alive = up && F.up && (sub ? e.fort.kind !== 'door' || F.open > 0.45 : e.fortI !== core || phase === 2); e.hp = e.maxHp = 1; F._ride(e);
+  }
+  // what was shot away burns on (that which was lost before the film begins has burned for a while)
+  if (F.wasOn !== on) { const was = F.wasOn; F.wasOn = on; F.burning.length = 0; for (let s = 0; s < F.slots.length; s++) { const p = F.slots[s].fort; if (!(Math.floor(on / 2 ** s) & 1)) F.burning.push({ at: p.kind === 'engine' ? p.nozzle ?? p.at : p.at, half: p.half, since: was >= 0 && Math.floor(was / 2 ** s) & 1 ? F.age : F.age - 99 }); } }
+  if (!(dt > 0)) return;
+  if (phase === 3) {
+    if (F.look.lights) F.look.lights.value = Math.max(0, 1 - F.fallT / 7);
+    if (who) { F._boil(dt, Math.min(1, F.fallT / 26)); for (let k = F.burning.length - 1; k >= 0; k--) if (F.world(F.burning[k].at, _low, F.burning[k].half).y < 1) F.burning.splice(k, 1); }          // (what is under water is out)
+  } else if (sub) { if (F.st === 'deep') F._bubbles(dt); else F._white(dt); }
+  if (!sub || F.pos.y > -8) F._burn(dt);
+}
