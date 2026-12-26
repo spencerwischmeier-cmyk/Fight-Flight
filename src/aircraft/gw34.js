@@ -48,7 +48,7 @@ const OUTER = [[FOLD + GAP, -0.16, 3.0, -0.427, 0.052], [TIP, 1.45, 3.24, 0.045,
 const innerAt = sign => F.sections(sign, INNER), outerAt = sign => tipped(F.sections(sign, OUTER), TIP, { run: 0.4, lead: 0.34, trail: 0.05 });
 const wingAt = sign => { const a = innerAt(sign), b = outerAt(sign); return s => (s <= FOLD ? a(s) : b(s)); };
 const flapFrac = d => st => 1 - d / K.chordOf(st);
-const FLAP_IN = { a: 1.34, b: 2.02, frac: flapFrac(0.9) }, FLAP_OUT = { a: 2.18, b: 3.22, frac: flapFrac(0.86) }, AILERON = { a: 3.52, b: 5.34, frac: st => 1 - lerp(0.74, 0.5, (st.s - 3.52) / 1.82) / K.chordOf(st) };
+const FLAP_IN = { a: 1.34, b: 1.85, frac: flapFrac(0.9) }, FLAP_OUT = { a: 2.25, b: 3.22, frac: flapFrac(0.86) }, AILERON = { a: 3.52, b: 5.34, frac: st => 1 - lerp(0.74, 0.5, (st.s - 3.52) / 1.82) / K.chordOf(st) };
 const SLAT_IN = { a: 2.2, b: 3.2, frac: 0.13, under: 0.07, lift: 0.008, thick: 0.012 }, SLAT_OUT = { a: 3.46, b: 5.34, frac: 0.16, under: 0.08, lift: 0.008, thick: 0.012 };
 const SPOILER = { a: 2.24, b: 3.16, c0: 0.52, c1: 0.7 };
 
@@ -75,7 +75,7 @@ export function* steps({ far = false } = {}) {
     // the inner wing in two panels (its two flaps have a hinge line each: the wing bends between them), then the outer one
     const parts = far
       ? [['', { at: wingAt(s), spans: [0.6, 2.1, TIP - 0.3, TIP] }]]
-      : [['flapIn', { at: inAt, spans: [0.6, 1.0, 2.02, 2.1], cut: FLAP_IN }, { flap: 34 * DEG, max: 36 * DEG }], ['flapOut', { at: inAt, spans: [2.1, 2.18, 3.22, FOLD], cut: FLAP_OUT }, { flap: 34 * DEG, max: 36 * DEG }],
+      : [['flapIn', { at: inAt, spans: [0.6, 1.0, 1.96, 2.1], cut: FLAP_IN }, { flap: 34 * DEG, max: 36 * DEG }], ['flapOut', { at: inAt, spans: [2.1, 2.16, 3.22, FOLD], cut: FLAP_OUT }, { flap: 34 * DEG, max: 36 * DEG }],
         ['aileron', { at: outAt, spans: [FOLD + GAP, 3.52, 4.4, ...tipSpans(TIP, 0.4)], cut: AILERON, wicks: 3, rootWall: true }, { roll: -s * 20 * DEG, flap: 14 * DEG, max: 30 * DEG }]];
     for (const [name, panel, drive] of parts) {
       const w = F.wingPanel({ sign: s, far, ...panel }); skin.push(...w.fixed);
@@ -138,7 +138,7 @@ export function* steps({ far = false } = {}) {
       const nm = (() => { const m = K.bodyNormal(BODY, 4.8, lerp(BRAKE.a0, BRAKE.a1, 0.5)); return [m[0] * s, m[1], m[2]]; })(), p = rows[0][0], q = rows[0][5], mid = K.mix3(p, q, 0.5);
       const br = F.door(rows, nm, F.down, mid, { lift: 0.008, thick: 0.03 });
       dark.push(br.well); F.mover(out, 'brake' + side, br.panel, mid, [q[0] - p[0], q[1] - p[1], q[2] - p[2]], { brake: s * 52 * DEG, max: 56 * DEG });
-      lights.push(F.bodyStrip(BODY, s, -6.6, -5.9, 0.78, 0.88), F.finStrip(at, 2.05, 2.15, 1));
+      lights.push(F.bodyStrip(BODY, s, -6.6, -5.9, 0.78, 0.88), F.bodyStrip(BODY, s, 2.75, 3.6, 0.86, 0.93));          // (none on the tail: it turns, and the lights are one fixed piece)
     }
   }
 
