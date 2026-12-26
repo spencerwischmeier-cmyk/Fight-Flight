@@ -18,6 +18,7 @@ drawn; it finds a mistake in the JavaScript, not in a shader).
 | `src/nooks.js` | the shade where its parts meet, and under it on the ground (round 16) |
 | `src/ground-shade.js` | the jet standing and rolling: its shadow, the dark under it, its lamps and burner on runway and deck (round 13) |
 | `src/cockpit-look.js` | the light and materials inside the cockpit: `seatSurface`, `behindGlass`, `makeHood`; `lightSeat` once a frame, `placeScreens` when a seat goes up |
+| `src/paint-coats.js` | the coat each aircraft leaves the factory in, and its friends' colours (round 17) |
 | `src/paint-marks.js` | number, badge, squadron touches, lettering on round flanks (round 16) |
 | `src/skin-glow.js` | what the lamps throw on the skin beside them (round 16) |
 | `src/paint.js` | what a paint scheme is (ids and prices are read by the hangar: keep them) |
@@ -156,6 +157,21 @@ sheet (2048) that `normalFromHeight` turns into the normal map. Rules that make 
   jets borrow the plain sheet with their own shapes. The inner faces (`tailIn`) are not treated.
 The first jet uses the shared plain sheets (`jet.paint`); any other aircraft gets its own roughness and normal
 sheets, painted once for all its schemes (`looks`, see below).
+
+## A coat of its own for every aircraft (round 17: `src/paint-coats.js`)
+
+- The default paint (`grey`, now called "Factory", `factory: true`) is a different scheme on each aircraft: `COATS[id]`. `paintFor('grey', id)` gives it whole;
+  `jet.setPaint` swaps whatever `grey` it is handed for the one that belongs to the aircraft it is wearing. The first jet has none: the painter's own grey. The old
+  grey on any of them is the free paint `plain`. The scheme carries `code: 'coat-<id>'` (the sheets are kept by it) and `coat: id`.
+- **A coat** is a scheme with `layers` (all kinds are listed at the top of the file), laid by `coatLayers` between the base colour and the wear, one a turn. Soft ones are little
+  masks worked out only where there is skin; hard ones are paths. They fit themselves to the outlines, so a changed shape needs nothing. `on:` left out means top and fin.
+- **Paint is not metal.** The shared roughness sheet is half metal (that is what made all twenty look like brushed tin): coats say `metal` 0.16 to 0.3 and `rough` 1.2 to 1.8;
+  only the Pennant, the Slipjib and the Stormglass go up. Whites stay under #c4c1b6 and blacks above #2b2c31, or the noon sun and the shade flatten them.
+- `touch`: the colour of the squadron's touch on fin and tips over this coat (the ones in `DRESS` are for grey), or false for none.
+- **Friends** of a kind wear it too: `friendCoat(id).at(x, y, z, up, out)` colours the corners of their shapes (combat.js `friendShape`, friend-shape.js `middle`); `gain` keeps the colour of an
+  enemy ace who flies one of these what it was.
+- See them all flat, in 20 seconds, no browser: `node tools/coatsheet.mjs shots/coats.png [ids] [columns]`. On the shape: `tools/skinview.mjs` with `"sheet":1` (it takes the coat's own finish
+  now). Check: `tools/lookcoatstest.node.mjs` (it also says when two coats have come too close).
 
 ## Marks, heat, lines, lamps (round 16)
 
