@@ -76,13 +76,13 @@ measured on a phone.
 
 - `billow` 0 is the old torn noise, used by no sky now. At 1 the **map gives the outline** (cover in `w.r`, height in `w.g`: a dome over a flat base) and the noise only
   **bites into it** (`bite`, more on the way up), in round bites whose sizes go with the size of the heap (`big`). The fine noise (`fine()`, `eaten()`) then cuts the hard small knobs at the edge, threads
-  at the foot; within 2.6 km one more read of it four times finer (`near`; the governor's first real step down, a stride of 1.4, drops it). So: outlines, sizes and heights belong in the maps (`sky-clouds.js`, `makeWeather`), edges in the shader.
+  at the foot; within 1.9 km one more read of it four times finer (`near`; the governor's first real step down, a stride of 1.4, drops it). So: outlines, sizes and heights belong in the maps (`sky-clouds.js`, `makeWeather`), edges in the shader.
 - The maps are domes: low at the rim, shoulders and turrets a kilometre across, `congest` for the few towers among many small heaps.
 - Light: the first look toward the sun reads the fine knobs too, so they shade one another; the look stops once it is dark (`od > 420`); `low3` reddens a low sun's light toward the foot of a tower; `toward` keeps the
   sides we see against the sun dark and thins the haze in front of them near by; the **silver lining** is added after the march (`open`), for a rim is narrower than a point of the picture.
 - Haze is summed step by step (`fsum`) and grows faster than distance, so far clouds sink into it. By the mean distance alone a far cloud seen out of the edge of a near one glowed. `within` goes by the first cloud met.
 - Tried and dropped: shafts of light through gaps by reading the map along the ray (six reads a pixel, hardly to be seen).
-- Reads a cloud pixel, the mean of fifteen views (ground, among, above, into and away from the sun; every sky): 24.0 before, about 22 now ("smooth": 18).
+- Reads a cloud pixel, the mean of fifteen views (ground, among, above, into and away from the sun; every sky): 24.0 before, about 21.5 now ("smooth": 17.8 against 18.1).
 
 ## How the clouds are drawn without squares (round 9)
 
