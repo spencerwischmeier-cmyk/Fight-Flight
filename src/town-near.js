@@ -5,7 +5,8 @@
 //
 // Every corner carries a fourth list, `own` (aHouse in the shader): metres along the face, metres up it (or down a roof), a number for the kind, and
 // the kind itself plus a fraction that is this house's own: 1 nothing special, 2 a wall with windows, 3 a wall without, 4 a roof, 5 leaves, 6 a car,
-// 7 a heap of net, 9 boards, 10 a boat's side, 11 cloth, 12 a rough wall, 13 tall church windows, 14 glass, 15 a container.
+// 7 a heap of net, 9 boards, 10 a boat's side, 11 cloth, 12 a rough wall, 13 tall church windows, 14 glass, 15 a container,
+// 17 a path (no edges), 18 what hangs from a crane at work (it moves), 19 painted steel (with a number a girder of that height, with -1 a wire).
 import { QUAY, PIERS, STACK, CRANES, spotOf, frameOf, frontAt } from './town.js';
 import { planSteps, random, lampsAt, streetsOf, MAP } from './town-plan.js';
 
