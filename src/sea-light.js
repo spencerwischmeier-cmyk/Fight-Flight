@@ -90,8 +90,13 @@ export class SeaLight {
     }
   }
 
+  // One part in six of the skyline a frame; all of it when the camera has been cut to another place, or the old place's islands would stand in the new one's water.
   stand(u, eye) {
     if (!this.cells && !this.gather()) return;
+    if (this.eye.distanceToSquared(eye) > 4e5) { this.round = 0; this.first.fill(1e6); for (let i = 0; i < ROUNDS * 2; i++) this.part(u, eye); } else this.part(u, eye);
+  }
+
+  part(u, eye) {
     const c = this.cells, n = c.length / 4, N = this.next;
     if (this.round === 0) {
       this.eye.copy(eye); this.az.copy(this.world.shared.uSunAz.value); [this.first, this.first2] = [this.first2, this.first]; this.first2.fill(1e6);

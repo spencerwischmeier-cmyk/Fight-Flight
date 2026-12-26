@@ -525,7 +525,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 miss = H.xz / H.y + slope;
   float NV = max(dot(Ns, V), 0.03), off = dot(miss, miss) / (2.0 * var);
   vec3 spec = vec3(0.0);
-  float e = far + 0.07, e0 = floor(e);
+  float e = far + 0.80, e0 = floor(e);
   vec2 c0 = floor(P * exp2(-e0));
   if (off < 9.0) {
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
@@ -536,7 +536,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
       vec2 f = abs(2.0 * fract(vec2(dice(c0), dice(floor(P * exp2(-e0 - 1.0)))) + uTime * 0.55) - 1.0);
       f = pow(f, vec2(many - 1.0));
       glit = min(glit * many * mix(f.x, f.y, e - e0), 90.0);
-      if (stands > 0.0) glit *= 1.0 - smoothstep(-0.012, 0.012, stands - uSeaK.z) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
+      if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
     spec = uSunE * (sunVis * glit);
   }
