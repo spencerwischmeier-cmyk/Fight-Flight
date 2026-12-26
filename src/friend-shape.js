@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { FAR_SOOT_PARS, FAR_SOOT, scarOf, sootOf } from './jet-hurt.js';
+import { FAR_SKIN_PARS } from './far-skin.js';
 import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { game } from './game.js';
 import { buildEnemyShape, enemyAnchors, GLASS } from './enemy-shapes.js';
@@ -176,7 +177,7 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99]) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uRound = ROUND; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
+    sh.uniforms.uRound = ROUND; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) }; sh.uniforms.uPipeZ = { value: scar[3] };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aHinge; attribute vec3 aAxis; attribute vec4 aDrive; attribute vec4 aStick; uniform float uRound;
@@ -185,21 +186,20 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99]) {
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float blade = step(1.5, aDrive.w), turned = dot(aDrive.xyz, aStick.xyz) + blade * (5.0 - 2.0 * aDrive.w) * uRound; vBody = vec4(position, aDrive.w * (1.0 - blade)); vFoe = step(2.0, aStick.w); vSooty = aStick.w - 4.0 * vFoe; vSide = objectNormal; objectNormal = aboutAxis(objectNormal, aAxis, turned);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = aHinge + aboutAxis(transformed - aHinge, aAxis, turned);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying float vFoe; varying float vSooty; uniform vec4 uMark; float sootAt = 0.0;\n' + FAR_SOOT_PARS)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying float vFoe; varying float vSooty; uniform vec4 uMark; float sootAt = 0.0;\n' + FAR_SOOT_PARS + FAR_SKIN_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (vBody.w < 0.05) {
           // seams, a badge on each wing (an amber ring round a pale ember) and amber fin tips
           vec2 on = abs(vSide.y) > 0.5 ? vBody.xz : vBody.zy; on.x = abs(on.x);
-          vec2 cell = on / vec2(0.9, 1.4), edge = min(fract(cell), 1.0 - fract(cell)) * vec2(0.9, 1.4); float px = max(fwidth(on.x), fwidth(on.y));
-          diffuseColor.rgb *= 1.0 - 0.3 * clamp(1.0 - px * 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.006, 0.012 + px, min(edge.x, edge.y)));
+          float px = max(fwidth(on.x), fwidth(on.y)); farSkin(diffuseColor.rgb, vBody.xyz, vSide, on, px);      // (src/far-skin.js: plates, dirt, wear, heat)
           vec2 m = (vec2(abs(vBody.x), vBody.z) - uMark.xy) / uMark.z; float r = length(m), e = abs(m.x) * 1.5 + abs(m.y + 0.06), s = px / uMark.z;
           float ring = smoothstep(0.76 - s, 0.76 + s, r) * (1.0 - smoothstep(1.0 - s, 1.0 + s, r)), heart = 1.0 - smoothstep(0.52 - s, 0.52 + s, e);
           float up = step(0.6, vSide.y) * (1.0 - vFoe); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.34, 0.06), ring * up); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.72, 0.62), heart * up);
           if (abs(vSide.x) > 0.4 && vFoe < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.29, 0.05), smoothstep(uMark.w - 0.02, uMark.w + 0.02, vBody.y));
           float sooty = vSooty; ${FAR_SOOT}
         }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.09, vBody.w), 0.95, sootAt);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.85, vBody.w) * (1.0 - sootAt);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(mix(roughnessFactor + farSheen, 0.42, farMetal), 0.09, vBody.w), 0.95, sootAt);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.85, max(vBody.w, farMetal)) * (1.0 - sootAt);');
   };
   mat.customProgramCacheKey = () => 'far-friend';
   return mat;

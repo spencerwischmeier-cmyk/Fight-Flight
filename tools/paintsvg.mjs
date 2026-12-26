@@ -61,7 +61,8 @@ export async function sheetsOf(id, scheme = {}) {
   const { buildAircraft } = await import('../src/aircraft/index.js'), { paintJet, paintNozzle } = await import('../src/jet-paint.js'), M = await import('../src/jet-mount.js'), { paintById } = await import('../src/paint.js');
   const model = typeof id === 'string' ? buildAircraft(id) : id, s = typeof scheme === 'string' ? paintById(scheme) ?? {} : scheme;
   const mk = n => { const c = new Canvas(); c.width = c.height = n; return c; }, c = mk(2048), o = mk(1024), n = mk(2048);
-  paintJet({}, s, c, { ...model.paint, gun: M.gunPlan(model), glass: M.glassPlan(model), gear: M.gearPlan(model) }, { o, n });
+  const { outlinesOnSheet } = await import('../src/aircraft/sheet.js'), { sidePlan } = await import('../src/paint-marks.js');
+  paintJet({}, s, c, outlinesOnSheet({ ...model.paint, gun: M.gunPlan(model), glass: M.glassPlan(model), gear: M.gearPlan(model), side: sidePlan(model) }), { o, n });
   const z = paintNozzle().image;
   return { c: c.raw(), o: o.raw(), n: n.raw(), nozzle: { w: z.width, h: z.height, px: z.raw() } };
 }

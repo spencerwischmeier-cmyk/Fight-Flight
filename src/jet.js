@@ -13,6 +13,7 @@ import { Hurt, hurtSpots, HURT_PARS, HURT, HURT_ROUGH, HURT_METAL } from './jet-
 import { Worn, coldAt, WORN_PARS, WORN_LEAN, WORN } from './jet-worn.js';
 import { Tally } from './jet-tally.js';
 import { gunPlan, gearPlan } from './jet-mount.js';
+import { sidePlan } from './paint-marks.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
 import { gradeFor, overSnow, overGround } from './grade.js';
 import { Moment } from './moment.js';
@@ -824,7 +825,7 @@ export async function lookPreview(id, opts = {}) {
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
   const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
-  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) }));
+  const paint = paintJet({ capabilities: { getMaxAnisotropy: () => 8 } }, scheme, null, outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model), side: sidePlan(model) }));
   // (no cloud and no showroom floor in the viewer, but the slits between the nozzles' plates ask where they are in the world)
   const plain = m => { m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -1196,7 +1197,7 @@ export class Jet {
     this._keepShapes(model);
     this.mats.canopy = model.parts.frame ? this.glass.clear : this.glass.framed;
     if (this.cockpit) this.cockpit.canopy = model.parts.canopy;              // (the same glass from inside: put up with the seat)
-    this.outlines = outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model) });      // what the painter works from
+    this.outlines = outlinesOnSheet({ ...model.paint, gun: gunPlan(model), glass: glassPlan(model), gear: gearPlan(model), side: sidePlan(model) });      // what the painter works from
     const body = this.body = mountAircraft(model, this.mats, this.glow);
     this.group.add(body.group);
     body.group.add((this.tally ??= new Tally(this.mats.tally)).mesh);

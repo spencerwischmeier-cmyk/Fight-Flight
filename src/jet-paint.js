@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from './textures.js';
 import { drawPattern, drawEdges, drawBadge } from './paint-patterns.js';
+import { dressOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, fits } from './paint-marks.js';
 import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './jet-shape.js';
 
 // `scheme` is a paint scheme from paint.js; anything it leaves out comes out as the plain grey. Given `own`, a
@@ -362,6 +363,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     if (scheme.pattern) drawPattern(g, where, scheme, P);
     if (scheme.edge) drawEdges(g, where, scheme, P);
+    if (touches && where === 'fin' && dress.fin && P.TAIL && P.tailFull) finTouch(g, dress.fin, P.TAIL, P.tailFull, !scheme.plain);
+    if (touches && where !== 'fin' && dress.tip) tipTouch(g, dress.tip, P.WING, P.wingFull);
     if (hot) { g.fillStyle = 'rgba(16,17,20,0.4)'; if (where === 'fin') g.fillRect(3.2, -0.2, 6.2, 3.5); else g.fillRect(-7.4, -10.7, 14.8, 21.8); }      // (a coated alloy is dark under any colour)
   };
 
@@ -380,6 +383,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   if (!(P.mark && ['x', 'z', 'tx', 'tz'].every(k => Number.isFinite(P.mark[k])))) P.mark = null;
   if (!(P.finMark && ['x', 'y', 'sx', 'sy', 'rx', 'ry'].every(k => Number.isFinite(P.finMark[k])))) P.finMark = null;
   P.more = (Array.isArray(P.more) ? P.more : []).filter(m => good(m?.pts, 2));
+  P.gaps = Array.isArray(P.gaps) && P.gaps.length ? P.gaps.filter(q => good(q?.uv, 2)) : null;
   P.wings = (Array.isArray(P.wings) ? P.wings : []).filter(m => good(m?.pts, 4));
   P.zones = (Array.isArray(P.zones) ? P.zones : []).filter(m => m?.kind && good(m.pts, 3));
   P.vents = (Array.isArray(P.vents) ? P.vents : []).filter(v => Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1]));
@@ -405,19 +409,25 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const within = (x, z) => { x = Math.abs(x); let hit = false; for (let i = 0, W = P.WING, j = W.length - 1; i < W.length; j = i++) { const a = W[i], b = W[j]; if ((a[1] > z) !== (b[1] > z) && x < a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])) hit = !hit; } return hit; };
   // the badge on one wing and the number on the other; and what stands on the fin (`at` turns the strip round, see `fin`)
   const badge = scheme.badge ?? 'ring', number = scheme.number ?? '07';
+  const dress = dressOf(P), touches = touchy(scheme);      // (each aircraft's own hand: paint-marks.js)
   const wingMarks = (g, isTop) => {
-    const where = isTop ? 'top' : 'bottom';
-    if (!P.mark) return;
-    const x = isTop ? -P.mark.x : P.mark.x, col = mark(where, 'rgba(196,201,205,0.8)');
-    if (badge === 'ring') roundel(g, x, P.mark.z, 0.44, col); else drawBadge(g, badge, x, P.mark.z, 0.46, col, isTop ? 1 : -1);
-    text(g, number, isTop ? P.mark.tx : -P.mark.tx, P.mark.tz, 0.72, { flipX: !isTop, col: mark(where, 'rgba(196,201,205,0.62)') });
+    const where = isTop ? 'top' : 'bottom', col = mark(where, 'rgba(196,201,205,0.8)'), M = P.mark;
+    if (isTop) drawFlank(g, P.side, number, dress.cut, mark('top', 'rgba(204,208,211,0.72)'));
+    if (!M) return;
+    // (the underside wears them the other way round: seen from below each is again on the wing it is on from above)
+    dress.wings.forEach((what, i) => {
+      const s = (i ? 1 : -1) * (isTop ? 1 : -1), x = i ? M.tx : M.x, z = i ? M.tz : M.z;
+      if (what === 'badge') { const r = fits(wingFull, x, z, 0.44 * dress.badge, 2.1, 2.1); if (badge === 'ring') roundel(g, s * x, z, r, col); else drawBadge(g, badge, s * x, z, r * 1.05, col, isTop ? 1 : -1); }
+      else if (what === 'num') drawNumber(g, number, s * x, z, fits(wingFull, x, z, 0.72 * Math.max(0.8, dress.num), 1.0, 0.8), dress.cut, mark(where, 'rgba(196,201,205,0.62)'), !isTop);
+    });
   };
   const finMarks = (g, far, at) => {
-    const FM = P.finMark, col = mark('fin', 'rgba(200,205,209,0.74)');
-    text(g, number, at(FM.x), FM.y, 0.66, { flipY: true, flipX: far, col });
+    const FM = P.finMark, col = mark('fin', 'rgba(200,205,209,0.74)'), full = P.tailFull;
+    drawNumber(g, number, at(FM.x), FM.y, full ? fits(full, FM.x, FM.y, 0.66 * dress.num, 1.0, 0.8) : 0.66, dress.cut, col, far, true);
     text(g, P.serial ?? '', at(FM.sx), FM.sy, 0.15, { flipY: true, flipX: far, col });
     if (badge !== 'ring') { drawBadge(g, badge, at(FM.rx), FM.ry, 0.27, col, far ? -1 : 1, -1); return; }
-    g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2, col); g.restore();
+    if (touches && dress.wings.every(w => w === 'badge')) return;      // (it is on both wings already)
+    g.save(); g.translate(at(FM.rx), FM.ry); g.scale(1, -1); g.rotate(-Math.PI / 2); roundel(g, 0, 0, 0.2 * dress.badge, col); g.restore();
   };
   const finLetters = (g, far) => {
     const FM = P.finMark, full = P.tailFull;
@@ -491,7 +501,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         inside(g, full, () => {
           const le = offset(W[0], W[1], 0.62 * deep, c), fl = offset(W[4], W[3], 1.12 * deep, c), ai = offset(W[3], W[2], main ? 0.86 : 1.12 * deep, c);
           line(g, k, le, 0.022);                               // leading-edge flap
-          line(g, k, [fl[0], [W[3][0] * 0.97 + c[0] * 0.03, fl[1][1] + (main ? 0.12 : 0)], ai[1]], 0.024);   // flap and aileron hinge
+          if (!P.gaps) line(g, k, [fl[0], [W[3][0] * 0.97 + c[0] * 0.03, fl[1][1] + (main ? 0.12 : 0)], ai[1]], 0.024);   // flap and aileron hinge (where the shapes do not say: `gaps`)
           for (const x of ribs) line(g, k, [[s * x, -11], [s * x, 11]], 0.014);
           // one or two changed panels between two ribs, and the hinges weep
           const S2 = mulberry32(151 + side + (s > 0 ? 0 : 7));
@@ -502,7 +512,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
           if (!rivets) for (let i = 0; i < 11; i++) { const t = S2(), l = i % 3 ? [fl[0], [W[3][0] * 0.97 + c[0] * 0.03, fl[1][1] + 0.12]] : le; stains.push([l[0][0] + (l[1][0] - l[0][0]) * t, l[0][1] + (l[1][1] - l[0][1]) * t, 0.3 + 0.5 * S2()]); }
         });
         if (ST) inside(g, ST, () => { for (const t of [0.3, 0.78]) line(g, k, [[ST[0][0] + (ST[1][0] - ST[0][0]) * t, ST[0][1] + (ST[1][1] - ST[0][1]) * t], [ST[3][0] + (ST[2][0] - ST[3][0]) * t, ST[3][1] + (ST[2][1] - ST[3][1]) * t]], 0.018); });
-        if (ST && P.stabHinge) inside(g, ST, () => line(g, k, [[s * P.stabHinge[0][0], P.stabHinge[0][1]], [s * P.stabHinge[1][0], P.stabHinge[1][1]]], 0.016));
+        if (ST && P.stabHinge && !P.gaps) inside(g, ST, () => line(g, k, [[s * P.stabHinge[0][0], P.stabHinge[0][1]], [s * P.stabHinge[1][0], P.stabHinge[1][1]]], 0.016));
       }
       // (a riveted skin shows every frame and stringer it is fastened to; armour and hot metal only their own joints)
       if (rivets && thin) { g.lineCap = 'round'; g.setLineDash([0.001, 0.036]); g.lineWidth = 0.011; g.strokeStyle = 'rgb(134,130,134)';
@@ -748,7 +758,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const fin = (outer, far = false) => (g, k) => {
     const T = P.TAIL, c = centre(T), full = P.tailFull, seed = outer ? 600 : 700;
     const seams = () => inside(g, full, () => {
-      line(g, k, offset(T[3], T[2], 1.0, c), 0.022);               // rudder hinge
+      if (!P.gaps) line(g, k, offset(T[3], T[2], 1.0, c), 0.022);               // rudder hinge
       line(g, k, [[6.9, 0.32], [8.4, 0.32]], 0.018);
       line(g, k, [[7.5, 2.4], [8.8, 2.4]], 0.018);
       line(g, k, [[4.2, 0.2], [8.2, 0.2]], 0.014);
@@ -786,6 +796,19 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     safe('the inside of the fin', () => draw('tailIn', fin(false)));
     safe('the far face of the fin', () => draw('tailFlip', fin(true, true)));
   }
+
+  // Where the shapes' own moving pieces meet the skin (`gaps`, round 16; JETS): each one soft dark line, laid where the shape says it is (uv, the
+  // sheet's own). Paint is filtered as it shrinks and a real slit is not: that broke into black and white dashes. Close to, a hollow and a hard core.
+  if (P.gaps) for (const L of layers) run(() => safe('the hinge lines', () => {
+    const g = L.g, n = L.n, R = mulberry32(77); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round'; g.lineCap = 'butt';
+    for (const q of P.gaps) {
+      const a = q.uv[0], w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n * (P.k ?? 1) / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
+      if (L.k === 'c') { draw(w * 3.4, `rgba(14,15,17,${(0.10 + 0.07 * v).toFixed(3)})`); draw(w * 1.7, 'rgba(14,15,17,0.26)'); draw(w, `rgba(10,11,13,${(0.44 + 0.12 * v).toFixed(3)})`); }
+      else if (L.k === 'o') draw(w * 1.6, 'rgba(0,196,36,0.8)');
+      else { draw(w * 2.2, 'rgb(118,112,118)'); draw(w * 1.1, 'rgb(96,72,96)'); }
+    }
+    g.restore();
+  }));
 
   // The floor under the glass: the skin under the whole canopy (`P.glass`: its triangles seen from above, from
   // jet.js) is dark, so thin glass shows a dark cockpit with the pilot in it, not pale paint. It is not cut out.
