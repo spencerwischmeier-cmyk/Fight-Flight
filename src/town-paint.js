@@ -46,7 +46,7 @@ export const TOWN_PAINT_2 = /* glsl */`
       alb = mix(alb, vec3(0.080, 0.084, 0.042) * (0.6 + 0.8 * small1), 0.52 * moss); if (hpx < 0.4) alb = mix(alb, vec3(0.24, 0.235, 0.19), 0.45 * smoothstep(0.62, 0.74, textureLod(uNoise, hp / 2.1 + hs * 13.0, log2(hpx * 122.0)).b) * (1.0 - moss) * (1.0 - smoothstep(0.2, 0.4, hpx)));
     }
     alb = mix(alb, rk < 0.5 ? vec3(0.19, 0.185, 0.175) : alb * 1.2, clamp((0.17 - hp.y) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.3 / hw.y) * 0.8);      // (the ridge, bedded in mortar)
-    if (rk < 2.5) { float off1 = smoothstep(0.7, 2.8, hpx); alb = max(mix(vec3(dot(alb, vec3(0.30, 0.55, 0.15))), alb, 1.0 + 0.55 * off1), 0.0) * (1.0 + 0.26 * off1); }      // (small in the picture, slate, tile, moss and mortar run together into one grey-brown: each keeps its own colour)
+    if (rk < 2.5) { float off1 = smoothstep(1.0, 4.5, hpx); alb = max(mix(vec3(dot(alb, vec3(0.30, 0.55, 0.15))), alb, 1.0 + 0.50 * off1), 0.0) * (1.0 + 0.30 * off1); }      // (small in the picture, slate, tile, moss and mortar run together into one grey-brown: each keeps its own colour)
     if (rk > 3.5) {                                          // snow, a foot deep: scoured thin by the wind along the ridge, slid off here and there, a dark edge under it at the eaves
       float bare = smoothstep(0.60, 0.70, 0.7 * big1 + 0.3 * small1 + 0.07 * smoothstep(1.6, 0.0, hp.y)); alb = mix(vTint.rgb * (0.86 + 0.22 * small1), vec3(0.085, 0.075, 0.068) * (0.7 + 0.6 * run), bare); Ng = normalize(Ng + vec3(big1 - 0.5, 0.0, small1 - 0.5) * 0.35);
     }
