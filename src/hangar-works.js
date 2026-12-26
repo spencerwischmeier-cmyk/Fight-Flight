@@ -227,8 +227,18 @@ export function makeWorks(game) {
   // round low to the side away from whoever looks, a little behind it, and draws its edges. The same two lights, no more.
   let shy = false;
   const SHY = [1, 0.8, 0.56];                  // a warm lamp left on at the end of the hall
+  // Its twin in the polished floor is plain dark meanwhile: what one sees of it there is the belly, which no lamp reaches, and every rivet in it caught that one
+  // low lamp as a bright speck. And nobody sits in it yet: a pale helmet and suit were the brightest things in the hall. (`layers`: jet.js looks after `visible`.)
+  const INK = new THREE.MeshBasicMaterial({ color: 0x040404 }); let inked = null;
+  function ink(m, j) {
+    if (inked && inked.m !== m) { for (const [o, was] of inked.list) o.material = was; for (const o of inked.crew) o.layers.set(0); inked = null; }
+    if (!m || inked) return;
+    const list = [], crew = [...(j.under ?? [])].filter(o => o.material === j.mats?.pilot);
+    m.group?.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material) && !o.material.transparent && o.material.blending === THREE.NormalBlending) { list.push([o, o.material]); o.material = INK; } });
+    for (const o of crew) o.layers.disableAll(); inked = { m, list, crew };
+  }
   function dim(j, cam) {
-    const want = j.paintId === 'in-the-dark', up = room?.up; if (up) room.light(want);
+    const want = j.paintId === 'in-the-dark', up = room?.up; if (up) room.light(want); ink(want ? j.mirror : null, j);
     if (!want) {                                 // (the big light over it comes on with the hall's own lamps)
       if (j.sun) j.sun.intensity = up ? 0.05 + 0.95 * Math.min(1, room.inner) : 1; if (up && j.burn && !lit) j.burn.intensity *= 0.45 * Math.min(1, room.outer);
       if (shy) { shy = false; if (j.burn) j.burn.color.setRGB(...COOL); if (!lit) blaze(0, 0, 0, 8); } return;
@@ -245,10 +255,10 @@ export function makeWorks(game) {
   // `cam`: where it is looked at from
   function frame(dt, cam) {
     const j = jet();
-    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); if (shy && j) { shy = false; if (j.sun) j.sun.intensity = 1; } if (room?.up) { room.leave(); if (j?.sun) j.sun.intensity = 1; if (clear) { clear = false; game.world.cloudsOn = game.world.reset = true; } } return; }
+    if (!j?.studio || !j.model) { if (on.size || hood?.at || lit) rest(true); if (shy && j) { shy = false; ink(null, j); if (j.sun) j.sun.intensity = 1; } if (room?.up) { room.leave(); if (j?.sun) j.sun.intensity = 1; if (clear) { clear = false; game.world.cloudsOn = game.world.reset = true; } } return; }
     fresh();
     wall ??= lightWall(j.stage); if (!room) fetchHall(); else if (room.ok) { room.frame(dt || 0, game.renderer?.domElement?.height); if (room.up && game.world?.cloudsOn) { game.world.cloudsOn = false; clear = true; }      // (no cloud is seen from in here: the dearest pass of a frame is spared)
-      if (room.struck) { room.struck = false; play('switch'); } }
+      if (room.struck) { room.struck = false; play('lampStrike', 'switch'); } }
     for (const id of ['stick', 'burner']) if (on.has(id)) {
       left[id] -= Math.min(dt, 0.1);
       if (left[id] <= 0) work(id, false); else if (id === 'stick') tell();
@@ -260,5 +270,5 @@ export function makeWorks(game) {
     }
     stand(j); burn(dt, j, cam); dim(j, cam);
   }
-  return { work, rest, frame, ready, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; }, get room() { return room; }, fetchHall, lampsUp: () => room?.up && room.light(false, true) };
+  return { work, rest, frame, ready, isOn: id => on.has(id), get changes() { return changes; }, get on() { return [...on]; }, list: () => (able() ? worksOf(jet().model) : []), get hood() { return hood; }, get fire() { return fire; }, get jacks() { return jacks; }, get room() { return room; }, fetchHall, lampsSoon: () => { try { for (const f of SFX.lampStrike?.files ?? []) game.sound?.clips?.warm?.('sfx', f); } catch { /* the switch is heard */ } }, lampsUp: () => room?.up && room.light(false, true) };
 }

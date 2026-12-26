@@ -361,7 +361,7 @@ export function install() {
   // one after another. A black sheet behind the panel that fades, no light of the scene's own; it is gone in two seconds.
   const darkEl = $('hg-dark');
   let reveal = null, waited = 0;               // the aircraft the lights are waiting for; how long they have
-  function darken(id) { reveal = id; waited = 0; if (darkEl) { darkEl.removeAttribute('data-up'); darkEl.hidden = false; } }
+  function darken(id) { reveal = id; waited = 0; works.lampsSoon?.(); if (darkEl) { darkEl.removeAttribute('data-up'); darkEl.hidden = false; } }
   function lightsUp(dt = null) {               // called each frame while it waits (dt), or to have done with it
     if (dt === null) { reveal = null; if (darkEl) darkEl.hidden = true; return; }
     if ((waited += dt) < 0.25 || (waited < 5 && (onShow() !== reveal || coming || rest > 0 || game.jet?.job))) return;
@@ -369,7 +369,7 @@ export function install() {
     reveal = null;
     const hall = works.lampsUp?.();            // (the hall's own lamps strike, the rows along the walls first; without the hall the black sheet fades)
     if (darkEl) { if (hall) darkEl.hidden = true; else darkEl.setAttribute('data-up', '1'); }
-    game.sound?.play?.('switch');
+    if (!game.sound?.play?.('lampStrike')) game.sound?.play?.('switch');
     if (a) tell(`The ${a.name} is yours`, 'good');
   }
   function chooseJet(a) {

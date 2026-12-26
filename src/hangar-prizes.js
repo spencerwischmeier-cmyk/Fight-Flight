@@ -4,7 +4,7 @@
 import { medalById } from './medals.js';
 
 // What one still to be won wears in the showroom: near black, a little gloss for the one lamp to draw its edges with (src/hangar-works.js, dim).
-export const DARK = { id: 'in-the-dark', name: 'In the dark', base: '#0e1115', surround: '#090b0e', line: 'rgba(0,0,0,0.9)', light: 'rgba(255,255,255,0.01)', dark: 'rgba(0,0,0,0.3)', darker: 'rgba(0,0,0,0.5)',
+export const DARK = { id: 'in-the-dark', name: 'In the dark', base: '#1d2228', surround: '#101317', line: 'rgba(0,0,0,0.9)', light: 'rgba(255,255,255,0.02)', dark: 'rgba(0,0,0,0.3)', darker: 'rgba(0,0,0,0.5)',
   marks: { top: 'rgba(0,0,0,0)', stencil: 'rgba(0,0,0,0)' }, shine: 0.7, shapes: [], swatch: ['#050608', '#050608', '#050608'] };
 
 // What Sundial says as each is won (the lead's words; the key is 'won' and the aircraft's id). The Wolfsbane has had its own since round 11.
