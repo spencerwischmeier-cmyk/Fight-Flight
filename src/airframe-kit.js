@@ -530,7 +530,7 @@ export function splitter({ sign = 1, centre, half, rakeFrom, rake = [0.8, 0.5], 
 // middle at low thrust, inner petals and all (withPetals in src/jet.js), so they open as the afterburner lights.
 // Gives { shell: [...] (bare metal; first the ring, then `petals` outer petals), bore, disc, dark: [...] }.
 export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false }) {
-  const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : 40; if (!far) n = finer(n, 20, 1.7);
+  const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : 36; if (!far) n = finer(n, 20, 1.7);
   const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
   const ring = (z, rad, m = n, turn = 0) => arc(z, rad, turn, turn + 2 * Math.PI, m);
   const along = z => (z - start) / L;
@@ -563,6 +563,9 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
       shell.push(surface([row(lipZ - 0.004, lipR - 0.012), row(lerp(lipZ, throat.z, 0.5), lerp(lipR, throat.r, 0.62) - 0.008), row(throat.z, throat.r - 0.01)], (px, py, pz, v, u) => [(i + 0.12 + u * 0.76) / 8, lerp(0.99, 0.7, v)], null, C0, true));
     }
   }
+  // the throat: where the plates end there is one clean edge of as many sides as there are plates and seals (round 15; their ends made
+  // a torn line round the dark of every pipe)
+  if (inner && !GRADE.plain) { const m = petals * 2, t = Math.PI / m, z = throat.z + 0.014, r = throat.r - 0.024; shell.push(surface([ring(z, r, m, t), ring(z + 0.006, throat.r + 0.012, m, t)], (px, py, pz, v, u) => [u * 7, lerp(0.70, 0.76, v)], [0, 0, 1])); }
   // two burnt rings standing off the pipe's wall, one behind the other
   const wallAt = f => [lerp(throat.z, pipeEnd, f), duct];
   for (const f of [0.34, 0.62]) { const [z, r] = wallAt(f); shell.push(surface([ring(z, r - 0.004, fine), ring(z, r * 0.9, fine)], burnt, [0, 0, 1])); }

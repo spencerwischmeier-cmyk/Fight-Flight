@@ -41,7 +41,7 @@ export function petalled(nz, { x, y, start, exit, r0, r1, petals = 14, kind = 'f
       out.push(K.surface(grid, (px, py, pz, v, u) => [(i + 0.06 + u * 0.88) * 0.5 % 7, along(pz)], null, C0));
     }
   };
-  const rod = (a, f0, f1, up, r) => { const p = f => on(a, curve(f) + up, K.lerp(z0, exit, f)); const g = K.rod(p(f0), p(f1), r, 5), U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, 0.02, 0.2); out.push(g); };
+  const rod = (a, f0, f1, up, r) => { const p = f => on(a, curve(f) + up, K.lerp(z0, exit, f)); const g = K.rod(p(f0), p(f1), r, 3), U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, 0.02, 0.2); out.push(g); };
   if (kind === 'fluted') {
     // folds: broad round ridges with narrow valleys between them; none at the ring, all of `flute` at the end
     const m = plain ? 2 : 6, rows = plain ? [0, 1] : [0, 0.12, 0.34, 0.6, 0.82, 1], wave = c => 0.5 - Math.abs(Math.sin(c)) ** 0.62, seg = count * m;
@@ -50,7 +50,7 @@ export function petalled(nz, { x, y, start, exit, r0, r1, petals = 14, kind = 'f
   } else if (kind === 'double') {
     plates(count, { f1: 0.42, up: 0.016, wide: 0.93, rows: 2, end: u => 0.03 * (2 * u - 1) ** 2, lift: u => 0.006 * (1 - (2 * u - 1) ** 2) });
     plates(count, { f0: 0.3, up: -0.014, turn: 0.5, wide: 0.95, rows: 2, end: u => 0.045 * (2 * u - 1) ** 2 });
-    if (!plain) for (let i = 0; i < count; i++) rod(TAU * (i + 0.5) / count, 0.06, 0.36, 0.03, r0 * 0.012);
+    if (!plain) for (let i = 0; i < count; i++) rod(TAU * (i + 0.5) / count, 0.06, 0.36, 0.025, r0 * 0.012);
   } else if (kind === 'broad') plates(count, { wide: 0.95, cols: 8, flat: true, edge: 0.024, lift: (u, f) => (f > 0.05 && f < 0.98 ? 0.016 * Math.max(0, 1 - Math.abs(Math.abs(u - 0.5) - 0.25) * 9) : 0), end: u => 0.02 * Math.abs(2 * u - 1) });
   else {
     plates(count, { wide: 0.70, cols: 3, rows: 2, end: u => 0.05 * (2 * u - 1) ** 2, lift: u => 0.004 * (1 - (2 * u - 1) ** 2) });
