@@ -136,7 +136,7 @@ export const GROUND_MAIN = /* glsl */`
     vec2 b = vBase, w = baseW;
     float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
     float lodW = log2(W), lodG = mix(lod, lodW, 0.6), grain = textureLod(uNoise, b / 9.0, lodG + 4.8).g, patchy = textureLod(uNoise, b / 67.0 + 0.3, lod + 1.9).r;      // (lodG: between the pixel's middle size and its long side, so that nothing crawls at a low angle)
-    float ragged = near * (textureLod(uNoise, b / 2.7, lodW + 6.6).g - 0.5);      // (what makes an edge uneven is asked by the pixel's LONG side: by the short one a joint seen along its length turns into a saw)
+    float ragged = near > 0.001 ? near * (textureLod(uNoise, b / 2.7, lodW + 6.6).g - 0.5) : 0.0;      // (what makes an edge uneven is asked by the pixel's LONG side: by the short one a joint seen along its length turns into a saw)
     vec2 toSun2 = uSunHere.xy * max(0.012, min(W, 0.05));        // a step nearer the sun: what stands up there is lit, what lies behind it is not
     float run = band(b.x, 0.0, RUN.x, w.x) * band(b.y, 0.0, RUN.y, w.y);
     float taxi = band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y, w.y);
