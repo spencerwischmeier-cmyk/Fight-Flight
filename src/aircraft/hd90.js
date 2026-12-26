@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { flatScreen, pane } from './panes.js';
 import { aerial, vents } from './vents.js';
+import { door } from './ashwing.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
 const gauss = x => Math.exp(-x * x);
@@ -91,6 +92,8 @@ export function* steps({ far = false } = {}) {
   // ---- the skin: top and belly to the elevons' hinge, then the middle on to the pipes' frame
   const M = far ? 6 : plain ? 14 : 32, across = z => Array.from({ length: M + 1 }, (_, c) => { const t = 2 * c / M - 1; return wide(z) * Math.sign(t) * (0.45 * Math.abs(t) + 0.55 * Math.sin(Math.abs(t) * Math.PI / 2)); });
   for (const [f, up, uv] of [[topY, 1, top], [bottomY, -1, bottom]]) { skin.push(sheet(rings.map(z => across(z).map(x => [x, f(z, x), z])), up, uv)); yield; }
+  // (the very point: a small round lip between the two sheets)
+  if (!far) { const z = NOSE_Z, f = [0.98, 0.5, 0, -0.5, -0.98].map(t => t * wide(z)); skin.push(K.surface([f.map(x => [x, topY(z, x), z]), f.map(x => [x * 0.9, edgeY(z), z - 0.022]), f.map(x => [x, bottomY(z, x), z])], top, [0, 0, -1])); }
   const aft = far ? 2 : 8, wideAft = far ? 4 : plain ? 10 : 22;
   skin.push(sheet(plan(EZ, END, aft, -CX, CX, wideAft, topY), 1, top));
   yield;
@@ -146,6 +149,7 @@ export function* steps({ far = false } = {}) {
       const X0 = s > 0 ? 0 : -CX, X1 = s > 0 ? CX : 0;
       noz.push(...wall([box(X0 && X0 + 0.045, X1 && X1 - 0.045, B + 0.035, T - 0.03, LIP), box(x0, x1, y0, y1, LIP - 0.03)], hot, () => [0, 0, 1]));
       bores.push(...wall([box(x0, x1, y0, y1, LIP - 0.03), box(x0 - 0.02, x1 + 0.02, y0 - 0.05, y1 + 0.02, 8.3, 0), box(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, 7.4, 0), box(x0, x1, y0, y1, DEEP, 0)], (x, y, z) => [x * 1.4 + y, clamp((LIP - z) / 3, 0, 1)], inw));
+      for (const z of [8.5, 8.76, 9.02]) noz.push(K.surface([[z, 0.003], [z + 0.2, 0.024], [z + 0.206, 0.003]].map(([q, h]) => [x0 + 0.01, x1 - 0.01].map(x => [x, y0 + h, q])), uvM, [0, 1, 0]));      // (its floor is plates that overlap)
       const disc = new THREE.PlaneGeometry(2 * HALF, 2 * TALL); disc.translate(s * PIPE_X, PIPE_Y, DEEP + 0.01); discs.push(disc);
       // two vanes: thin at the back, rounded in front; behind them the flame holder's bars
       for (const k of [-1, 1]) { const x = s * PIPE_X + k * HALF / 3, v = (w, z, q = -1) => [[x + q * w, y0, z + (z > 8.6 ? slant(y0) : 0)], [x + q * w, y1, z + (z > 8.6 ? slant(y1) : 0)]], u = (w, z) => v(w, z, 1);
@@ -175,7 +179,7 @@ export function* steps({ far = false } = {}) {
       // its hinge: a barrel in links along the body's side, that the blade turns round
       const N = plain ? 1 : 9;
       for (let i = 0; i < N; i++) { const z0 = lerp(HZ0 + 0.02, HZ1, i / N) + 0.012, z1 = lerp(HZ0 + 0.02, HZ1, (i + 1) / N) - 0.012, ring = (z, k) => Array.from({ length: 9 }, (_, j) => { const q = Math.PI * 2 * j / 8, r = (edgeT(z) + 0.007) * k; return [s * HX + Math.cos(q) * r, hy(z) + Math.sin(q) * r, z]; });
-        skin.push(K.surface([ring(z0, 0.86), ring(z0 + 0.012, 1), ring(z1 - 0.012, 1), ring(z1, 0.86), ...(i === N - 1 ? [ring(z1 + 0.004, 0.02)] : [])], (x, y, z) => uvTop(s * (HX - 0.03), z), null, [s * HX, hy((z0 + z1) / 2), (z0 + z1) / 2])); }
+        skin.push(K.surface([...(i ? [] : [ring(z0 - 0.035, 0.02)]), ring(z0, 0.86), ring(z0 + 0.012, 1), ring(z1 - 0.012, 1), ring(z1, 0.86), ...(i === N - 1 ? [ring(z1 + 0.004, 0.02)] : [])], (x, y, z) => uvTop(s * (HX - 0.03), z), null, [s * HX, hy((z0 + z1) / 2), (z0 + z1) / 2])); }
     }
     yield;
 
@@ -234,6 +238,10 @@ export function* steps({ far = false } = {}) {
       skin.push(K.surface(zs.map((z, r) => [-0.05, -0.022, 0.022, 0.05].map((d, c) => [x + d, topY(z, x + d) + (r % E && c % 3 ? 0.016 : -0.002), z])), top, [0, 1, 0]));
     }
     yield;
+    // doors over the engines in the trunk's floor, slots that suck the slow air off the ramp, and slits in the hot end's sides
+    skin.push(...[door({ sign: s, x0: 0.34, x1: 1.72, z0: 7.0, z1: 8.0, body: { bottomY: trunkY }, uv: bottom })].flat());
+    dark.push(...vents({ x0: s > 0 ? 0.14 : -1.7, x1: s > 0 ? 1.7 : -0.14, z: -1.72, n: 2, gap: 0.09, deep: 0.03, skinY: bottomY, up: -1 }));
+    for (let i = 0; i < 6; i++) { const z = 7.75 + i * 0.13, y = -0.16 - i * 0.012; dark.push(K.surface([[s * (CX + 0.004), y, z], [s * (CX + 0.004), y - 0.2, z + 0.09]].map(([x, h, q]) => [[x, h, q], [x, h, q + 0.05]]), DARK_UV, [s, 0, 0])); }
     // slats that let the air of the pipes' jacket out, and straps over the joints across the back
     dark.push(...vents({ x0: s > 0 ? 1.42 : -1.95, x1: s > 0 ? 1.95 : -1.42, z: 3.2, n: 7, gap: 0.13, deep: 0.05, rake: -s * 0.16, skinY: topY }));
     for (const [z, a, b] of [[6.12, 0.1, 1.5], [1.75, 0.55, 2.4], [-1.55, 0.5, 1.75]]) skin.push(K.surface([-0.045, -0.035, 0.035, 0.045].map((d, r) => Array.from({ length: 7 }, (_, c) => { const x = s * lerp(a, b, c / 6), q = z + d + 0.12 * c / 6; return [x, topY(q, x) + (r % 3 && c % 6 ? 0.01 : -0.002), q]; })), top, [0, 1, 0]));
