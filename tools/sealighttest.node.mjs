@@ -7,7 +7,7 @@ const HILL = { x: 40000, z: 30000, r: 1500, h: 600 };
 game.scenery = { islands: [{ name: 'hill', x: HILL.x, z: HILL.z, radius: 2700, land: 1500 }], heightAt: (x, z) => Math.max(0, HILL.h * (1 - Math.hypot(x - HILL.x, z - HILL.z) / HILL.r)) };
 game.combat = { enemies: [] }; game.carrier = null;
 const sun = new THREE.Vector3(Math.cos(0.3) * 0.94, 0.34, Math.sin(0.3) * 0.94), world = {
-  bgPass: { u: { ...seaUniforms(), uSunE: V(10, 9, 8), uAmbSky: V(0.4, 0.6, 1), uWater: V(0.003, 0.021, 0.048), uFront: V(0, 0, 0), uHazeB: v(4.6e-5), uFine: v(1), uCloudLow: v(1400), uDrift: V(0, 0, 0) } },
+  bgPass: { u: { ...seaUniforms(), uSunE: V(10, 9, 8), uAmbSky: V(0.4, 0.6, 1), uWater: V(0.003, 0.021, 0.048), uFront: V(0, 0, 0), uHazeB: v(4.6e-5), uFine: v(1), uStars: v(0), uGlint: v(0.36), uCloudLow: v(1400), uDrift: V(0, 0, 0) } },
   shared: { uSunDir: v(sun), uSunAz: v(new THREE.Vector2(sun.x, sun.z).normalize()), uCamPos: V(34000, 100, 30000), uCamRight: V(1, 0, 0), uCamUp: V(0, 0.5, 0) },
 }, S = new SeaLight(world), u = world.bgPass.u, eye = world.shared.uCamPos.value, az = world.shared.uSunAz.value;
 // what the shader would read, looking from the camera toward (x, z)

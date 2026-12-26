@@ -69,7 +69,7 @@ export class SeaLight {
     grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
     const day = 1 - dusk, moon = u.uStars.value > 0.3 ? day : 0, k0 = u.uGlint.value;
-    u.uSeaL.value.set((0.02 + 0.75 * day + 0.65 * moon) * k0, (0.012 + 0.010 * moon) * day * (1 - gale));
+    u.uSeaL.value.set((0.02 + 3.0 * day - 1.6 * moon) * k0, (0.012 + 0.010 * moon) * day * (1 - gale));
     // (the moon's road is silver, not cream: the eye sees hardly any colour by so little light, and what it does see leans to blue. And it is a road of sparks on black water)
     { const G = u.uGlintE.value.copy(E).multiplyScalar(k0 * (1 + 0.1 * moon)), y = 0.2126 * G.x + 0.7152 * G.y + 0.0722 * G.z; if (moon) G.set(G.x + (0.90 * y - G.x) * 0.7 * moon, G.y + (y - G.y) * 0.7 * moon, G.z + (1.16 * y - G.z) * 0.7 * moon); }
     const y = Math.max(eye.y, 0);
