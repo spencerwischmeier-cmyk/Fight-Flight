@@ -197,7 +197,7 @@ float lightDown(vec3 p, vec4 w, float j) {
     vec3 q = p + uSunDir * t; vec4 m = weatherAt(q.xz);
     od += m.r * smoothstep(-0.004, 0.05, m.g - (q.y - CLOUD_BASE - look.x) / CLOUD_THICK) * (i == 0 ? 500.0 : 1500.0); t = 1100.0 * j;
   }
-  return od * SIGMA * 0.7 * (1.0 + look.y);
+  return od * SIGMA * (look.x < -1000.0 ? 1.9 : 0.7) * (1.0 + look.y);
 }
 
 // from where to where a ray is inside a layer (a lifted one starts higher up)
@@ -277,8 +277,9 @@ void main() {
   // Two ways to go (on): in clear air a ray strides and looks where it lands; in cloud it goes stretch by stretch, looking at an uneven place inside each, and a
   // stretch counts for no more than the part of it that lies in the layer. So all rays through a thin bank cross as much of it as they should, whatever
   // place they began at: with the whole march shifted by one uneven bit, thin mist was a wood of little fir trees until many frames had been blended.
-  bool below = look.z > 0.33 && ro.y < low;
-  float murk = uHazeK * (below ? 1.0 + 1.8 * uUnder.x : 1.0);      // (the air under a storm is full of rain: its far deck goes pale into it a few miles off, instead of standing dark to a ruled line)
+  // (and in the mist on the sea, from its top down, a few rays more with every metre: in there all is grey and the finer looks found nothing: 65 reads a pixel. And high sunlight on far cloud)
+  bool below = look.z > 0.33 && ro.y < (look.x < -1000.0 ? low + uCeiling * (0.15 + 0.65 * jitter) : low); float plain = uSunDir.y > 0.3 ? 7000.0 + 5000.0 * jitter : 1e9;
+  float murk = uHazeK * (ro.y < low ? 1.0 + 1.8 * uUnder.x : 1.0);      // (the air under a storm is full of rain: its far deck goes pale into it a few miles off, instead of standing dark to a ruled line)
   float on = 0.0; t += rd.y < 0.0 || tMin <= 0.0 ? 0.0 : dt * jitter * 0.5;
   float grow = 1.0, od = -1.0, held = 0.0, seek = 0.0, back = 0.0, odFar = 0.0, farT = -1.0, open = -1.0;
   for (int i = 0; i < STEPS; i++) {
@@ -288,7 +289,7 @@ void main() {
       grow = 1.0; od = farT = -1.0; held = seek = back = on = 0.0;
       continue;
     }
-    dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0) * (look.x < -1000.0 ? 1.35 : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
+    dt = clamp(t * STEP_K, STEP_MIN, STEP_MAX) * (1.0 + float(i) / 60.0) * (look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
     vec3 p = ro + rd * (t + on * len * turn);
     vec4 w = weatherAt(p.xz);
@@ -318,9 +319,9 @@ void main() {
       if (od < 0.0 || (held < 0.5 && T > 0.45)) {
         float scale = 1.0 + t / 5000.0;
         // (from under a deck: what light there is has come down through it, and the map alone knows how much of it lies that way. Two looks at the map in place of ten and more at map and noise)
-        if (below) { od = lightDown(p, w, 0.8 + 0.4 * turn) * (1.35 - 0.7 * sd.z); odFar = 0.0; held = LIGHT_HOLD; }
+        if (below || t > plain) { od = lightDown(p, w, 0.8 + 0.4 * turn) * (1.35 - 0.7 * sd.z); odFar = 0.0; held = LIGHT_HOLD; }
         else { od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0); held = LIGHT_HOLD; }
-        if (!below && t > farT && od < 21.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * uShake.z * 0.75); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
+        if (!below && t < plain && t > farT && od < 21.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * uShake.z * 0.75); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
         od += odFar;
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
       float dim = od * (1.0 + 1.5 * sunward), sun = ph0 * exp(-dim) + (0.40 + 0.22 * toward) * ph1 * exp(-dim * 0.30) + 0.60 * ph2 * exp(-dim * (0.085 + 0.06 * toward));
