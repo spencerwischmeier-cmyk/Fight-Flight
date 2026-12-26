@@ -54,18 +54,22 @@ Tests, all plain Node unless they say Chrome:
 
 ## Round 17: behind the title, factory coats
 
-- **What stands behind the title** is `src/hangar-visit.js`: the aircraft he flies, put somewhere worth looking at. `VISITS` is the list: one sky a visit (dusk, rainbow, dawn, noon,
-  mist, night, in turn: the store's `visits` counts them) and two or three pictures that take turns every 34 s with a dip to dark (`#visit-dark`). Kinds: `sea` (low over open water), `coast`
-  (along Harrow, the mountain behind; `offshore()` finds the side with the sun where it is wanted), `apron` (on the concrete at u -80, v -118; the camera beyond the vehicles' road), `deck` (on the
-  Morrow's catapult, the ship lying still). `look` is always degrees round from the sun: 0 looks into it, 180 has it behind the camera.
+- **What stands behind the title** is `src/hangar-visit.js`: the aircraft he flies, put somewhere worth looking at. `VISITS` is the list: one sky a visit (dusk, rainbow, dawn, noon, mist, night, in turn:
+  the store's `visits` counts them, and the second time round each begins with its second picture) and two to four pictures that take turns every 34 s with a dip to dark (`#visit-dark`). Kinds: `sea` (over
+  open water), `coast` (past an island, `isle`, Harrow when it does not say, `out` metres off its shore; `offshore()` finds the side with the sun where it is wanted; the camera goes round him so that the island
+  stays behind him), `apron` (on the concrete at u -80, v -106, turned to the camera, which has its back to the sheds and looks out to sea), `deck` (on the Morrow's catapult, the ship lying still).
+  `look` is always degrees round from the sun: 0 looks into it, 180 has it behind the camera.
+- **To try a picture without the game**: let the test's rig say where the camera is and hand that to `tools/sceneryview.mjs` (land and sea) or `tools/deckview.mjs`: ten pictures in half a minute.
 - It draws nothing itself. main.js calls `game.visit.step(dt)` in place of the title's drift (false: drift as before) and `game.visit.leave(opts)` first thing in `begin()`; the flight is kept and given
   back as the take-off film does it, and free flight begins under his own home sky. The camera is set down on the `'camera'` news. The hangar takes the aircraft back while it is open.
 - The first 2 to 14 seconds are the old drift: the visit's sky is made ready a step a frame first. A sky chosen in Settings picks the visit that has it; storm and overcast have none (the drift).
 - `?visit=3` in the address: the third visit; `?visit=0`: none. Off when a test drives the page unless it asks. `game.visit.show(v, picture, seconds)` for pictures.
-  Test: `tools/hangarvisittest.node.mjs` (every picture with four aircraft in the real scenery). Pictures: `tools/hangarseen.chrome.mjs`, one load of the page.
+  Test: `tools/hangarvisittest.node.mjs` (every picture with four aircraft in the real scenery). Pictures: `tools/hangarseen.chrome.mjs`, one load of the page: the title's pictures, then aircraft in the dark, won, and lit.
 - **Factory coat and plain grey** share the first swatch (13 swatches would be a third row, too tall for 667 x 375): `#hg-coat` under the words changes one for the other. `grey` in a save is
   the factory's coat, each aircraft's own (`paintFor('grey', jet)`: swatch, name, words); `plain` is the same grey on all of them.
 - **In the dark**: the twin in the floor is plain dark (`ink()` in hangar-works.js: rivets on the belly caught the one lamp as specks), nobody sits in it. `lampStrike` is the lamps' sound, `switch` until it is there.
+  One just won has the screen to itself (`bare()`, `data-reveal` on `#hangar`): the camera near, the lamps strike, it steps back, and the panel comes 2.8 s after them, or at a touch.
+- **The hall**: more light over the aircraft, less along the walls; "07" stencilled on the back wall and the one without windows (in the wall's own shader).
 
 ## Round 16: the hall
 
