@@ -78,7 +78,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
             float dirt = smoothstep(0.62, 0.98, part * 0.95 + (a.r - 0.5) * 1.1 + (b.r - 0.5) * 0.5);
             col *= 0.50 + 0.42 * a.g; col *= 1.0 - 0.35 * crack; col *= 1.0 - 0.45 * oil; col *= 1.0 - 0.35 * tyre; col = mix(col, vec3(0.125, 0.10, 0.06) * (0.7 + 0.6 * b.r), dirt * 0.92 * (1.0 - snowy)); col = mix(col, vec3(0.50, 0.53, 0.58), snowy * smoothstep(0.35, 0.6, part * 0.4 + a.r * 0.8)); sheen = -0.18 * oil;
           } else if (kind > 1.5) {      // earth
-            float edge = part + (b.r - 0.5) * 0.8 + (a.g - 0.5) * 0.7; if (part > 0.02 && edge > 0.74) discard;
+            float edge = part + (b.r - 0.5) * 0.8 + (a.g - 0.5) * 0.7; if (part > 0.02 && (edge > 0.74 || y + (b.r - 0.5) * 1.5 + (b.g - 0.5) * 1.1 + (a.g - 0.5) * 0.8 < 0.12)) discard;          // (it ends in tufts, not along the line where two flat faces meet)
             float rut = (1.0 - smoothstep(0.16, 0.42 + px, abs(abs(vBody.x + 1.6 * sin(vBody.z * 0.06)) - 1.55))) * step(0.0, vBody.z);
             // its outer face is turf and weeds down to the grass round it, the inner one raw: clods, gullies the rain has cut, stones showing, trodden pale where the crew go up and down
             float turn = atan(vBody.x, vBody.z) * 13.0, outer = smoothstep(-0.1, 0.45, dot(normalize(vBody.xz + vec2(1e-3)), n.xz) + n.y * 0.25 - 0.1); vec4 gully = texture2D(uGrit, vec2(turn * 0.21, y * 0.05 + 0.3)), clod = texture2D(uGrit, vBody.xz * 0.43 + y * 0.31), wide = texture2D(uGrit, vBody.xz * 0.012 + 0.7);
@@ -101,7 +101,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           if (vHurt.x > 0.01 && uShip < 0.5) {
             float r = length(vBody.xz), way = atan(vBody.x, vBody.z), ray = texture2D(uGrit, vec2(way * 0.9, r * 0.012)).g, k = vHurt.x * (1.0 - smoothstep(0.35, 1.0, r / 17.0 + (0.5 - ray) * 1.5 + (0.5 - a.r) * 0.6));
             if (kind > 0.5 && kind < 1.5 && vHurt.x > 0.55 && b.g < 0.66) discard;
-            col = mix(col, vec3(0.017, 0.015, 0.013) * (0.6 + b.r), min(1.0, k * 1.15)); col = mix(col, vec3(0.17, 0.165, 0.16), 0.55 * k * smoothstep(0.52, 0.66, b.r * 0.55 + a.g * 0.45) * smoothstep(0.2, 0.8, n.y)); col = mix(col, vec3(0.15, 0.062, 0.03), 0.5 * k * smoothstep(0.5, 0.62, b.g) * step(kind, 0.5)); sheen = mix(sheen, 0.12, k);
+            col = mix(col, vec3(0.017, 0.015, 0.013) * (0.6 + b.r), min(1.0, k * 1.15)); col = mix(col, vec3(0.17, 0.165, 0.16), 0.55 * k * smoothstep(0.52, 0.66, b.r * 0.55 + a.g * 0.45) * smoothstep(0.2, 0.8, n.y)); col = mix(col, vec3(0.15, 0.062, 0.03), 0.36 * k * smoothstep(0.42, 0.78, b.g * 0.6 + a.r * 0.4) * step(kind, 0.5)); sheen = mix(sheen, 0.12, k);
           }
           // where a missile went in: a hole with its edge torn outward, black round it and up her side, something burning inside
           if (uShip > 0.5 && kind < 7.5) for (int i = 0; i < 2; i++) { float h = i == 0 ? vHurt.z : vHurt.w; if (h == 0.0) continue;
