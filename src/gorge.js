@@ -5,6 +5,7 @@
 // the shadows and the mesh all agree. A grid of heights cannot hold a roof, so the arches are pieces of their own, drawn with
 // the land's shader and kept solid by keepOut(). Plain numbers, no graphics: tools/scenerygorgetest.node.mjs runs it in Node.
 
+import { AIR_GLSL } from './air.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -236,7 +237,7 @@ uniform sampler2D uSkyLut, uNoise, uCloudTex;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform float uTime, uFade, uFill, uAmbK, uSunK, uCloudLow, uHazeB;
-varying vec4 vAir;
+${AIR_GLSL}varying vec4 vAir;
 varying vec3 vWorld;
 void main() {
   vec3 to = vWorld - cameraPosition;
@@ -255,11 +256,9 @@ void main() {
   }
   float sun = 0.35 + 0.65 * smoothstep(0.0, 260.0, vWorld.y);
   vec3 col = white * (uAmbSky * 1.7 + vec3(0.8, 0.95, 1.15) * uFill * 0.55) * uAmbK + white * uSunLow * uSunK * 0.13 * sun * (0.3 + max(uSunDir.y, 0.0));
-  float h0 = cameraPosition.y, h1 = max(vWorld.y, 0.0), dh = h0 - h1;
-  float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   vec2 az = normalize(to.xz + 1e-4);
   float u = acos(clamp(dot(az, uSunAz), -1.0, 1.0)) * 0.31830989;
-  col = mix(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, col, exp(-uHazeB * dist * thick));
+  col = mix(airColor(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, uAmbSky, dist, uSunDir.y), col, airLeft(uHazeB * dist * airShare(cameraPosition.y, vWorld.y), dist));
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); a *= mix(1.0, cl.a, above); }
   gl_FragColor = vec4(col, a * uFade);

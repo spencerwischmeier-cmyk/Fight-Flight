@@ -1,4 +1,5 @@
 // GLSL for the sky, sea, clouds and the final image.
+import { AIR_GLSL } from './air.js';
 import { MOMENT_SEA, MOMENT_CLOUD } from './moment.js';      // (fires and lightning, on the sea and in the clouds)
 
 export const COMMON = /* glsl */`
@@ -139,7 +140,8 @@ layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pixel is
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
-uniform float uFrame, uHazeK;
+uniform float uFrame, uHazeK, uHazeB;      // (uHazeB: the haze at sea level, a metre: World.haze; uHazeK: the older number, not read any more)
+` + AIR_GLSL + /* glsl */`
 uniform vec3 uShake;           // a view that holds still (World._still): this frame's place inside the pixel (xy) and how much finer the noise is read (z)
 uniform float uCeiling;        // the tallest cloud this sky has anywhere, in metres above its lowest: no ray need look higher
 uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, z, one over how far they reach, how strong (0: none)
@@ -301,7 +303,7 @@ void main() {
   }
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)
   S += uSunE * low3b * (max(open, 0.0) * T * (1.0 - T) * 4.0 * (1.0 - within) * (0.04 + 0.15 * smoothstep(0.80, 1.0, mu)) * smoothstep(0.55, 1.0, mu) * exp(-dist / 11000.0));
-  float fog = wsum > 1e-5 ? 1.0 - fsum / wsum : 0.0;
+  vec3 fog = wsum > 1e-5 ? 1.0 - fsum / wsum * exp(-AIR_BLUE * dist) : vec3(0.0);      // (and the blue of the air itself: src/air.js)
   S = mix(S, skyLut(normalize(vec3(rd.x, max(rd.y, 0.0) * 0.85 + 0.004, rd.z))) * ((1.0 - T) * (1.0 - 0.45 * toward * smoothstep(0.30, 0.06, uSunDir.y) * exp(-dist / 15000.0))), fog);      // (toward a low sun the air before a cloud lies in the cloud's own shadow: it stands dark, with a burning rim. And the haze is the sky's own colour behind the cloud: with the horizon's, the far ones shone brighter than the sky they stood before)
   fragColor = vec4(S, T);
   fragDist = vec4(dist, 0.0, 0.0, 1.0);
@@ -381,8 +383,7 @@ uniform vec3 uFront;           // the gale: z how much of one this is, 0 to 1, a
 const float INV_SEA = 1.0 / 65536.0;
 uniform float uHazeB;           // haze at sea level, per metre (4.6e-5; more where it snows, World.setMurk)
 uniform vec4 uMurk;            // falling snow round the camera: its colour, and how much light a metre of it takes (0: none)
-const float HAZE_H = 1300.0;   // and how fast it thins with height
-` + MOMENT_SEA + /* glsl */`
+` + AIR_GLSL + MOMENT_SEA + /* glsl */`
 
 vec3 northern(vec3 d, float lod) {
   return textureLod(uNorth, vec2(atan(d.x, -d.z) * 0.15915494, sqrt(asin(clamp(d.y, 0.0, 1.0)) * 0.63661977)), lod).rgb * uNorthK;
@@ -552,8 +553,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), N, V, var, uWater);
 
   // haze thickens toward the horizon
-  float od = uHazeB * HAZE_H * (1.0 - exp(-ro.y / HAZE_H)) / low;
-  return mix(hazeColor(rd), col, exp(-od));
+  float od = uHazeB * airShare(ro.y, 0.0) * t;      // (src/air.js)
+  return mix(airColor(hazeColor(rd), uAmbSky, t, L.y), col, airLeft(od, t));
 }
 
 // The line a far aircraft draws on the high sky, seen at p (metres from the camera on the plane it flies in). Sharp and white
@@ -717,14 +718,15 @@ precision highp float;
 in vec3 position;
 out vec2 vUv;
 out vec4 vGlare;         // the light it throws about in the lens, times how much of it shows; and how much it stands on an edge (0 to 1)
-out float vInCloud;
+out float vInCloud, vIris;   // (how far the camera has opened for what it sees, 1 is not at all: the jet's probe measures it, PROBE_FRAG in jet.js)
 uniform sampler2D uHdr, uProbe;
 uniform vec2 uRes;
 uniform vec4 uSun;       // where the sun is on the screen, how big its disc is (in heights of the screen)
 uniform vec4 uSunGlare;  // its colour times the strength of the glare (0: none to be seen), and how bright its bare disc is in the picture
 void main() {
   vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0);
-  vInCloud = textureLod(uProbe, vec2(0.5), 0.0).g; vGlare = vec4(0.0);
+  vec4 probe = textureLod(uProbe, vec2(0.5), 0.0);
+  vInCloud = probe.g; vIris = probe.a > 0.2 && probe.a < 0.9 ? 2.0 * probe.a : 1.0; vGlare = vec4(0.0);
   if (uSunGlare.w > 0.0) {
     float seen = 0.0;
     for (int i = 0; i < 12; i++) {
@@ -742,6 +744,7 @@ precision highp float;
 in vec2 vUv;
 in vec4 vGlare;
 in float vInCloud;
+in float vIris;
 out vec4 fragColor;
 uniform sampler2D uHdr, uBloom, uNoise;
 uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat;
@@ -766,7 +769,9 @@ vec3 tonemap(vec3 color) {
   color = into * color;
   color = clamp((log2(max(color, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0);
   color = agxContrast(color);
-  color = min(pow(max(color - uCurve.x, 0.0) / (1.0 - uCurve.x), vec3(uCurve.y)), 1.0);
+  // (the black comes off with a soft foot, as film has: the darkest tones draw together and never all fall into one black)
+  color -= uCurve.x;
+  color = min(pow(0.5 * (color + sqrt(color * color + 0.0005)) / (1.0 - uCurve.x), vec3(uCurve.y)), 1.0);
   color += mix(uCurve.zzz, uCurve.www, color) * color * (1.0 - color) * (2.0 * color - 1.0);
   float l = dot(color, vec3(0.2126, 0.7152, 0.0722));
   color = (l + uSat * (color - l)) * mix(uShade, uLight, smoothstep(0.0, 0.75, l));
@@ -791,7 +796,9 @@ vec3 smoothEdges(vec2 uv) {
   vec3 sw = squash(uv + vec2(-1.0, 1.0) * px), se = squash(uv + vec2(1.0, 1.0) * px), m = squash(uv);
   float lnw = dot(nw, LUMA), lne = dot(ne, LUMA), lsw = dot(sw, LUMA), lse = dot(se, LUMA), lm = dot(m, LUMA);
   float lmin = min(lm, min(min(lnw, lne), min(lsw, lse))), lmax = max(lm, max(max(lnw, lne), max(lsw, lse)));
-  vec3 outc = clamp(m + uSharp * (m - 0.25 * (nw + ne + sw + se)), 0.0, 0.999);      // (a little sharper, from the same five looks)
+  // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
+  // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims)
+  vec3 outc = max(m + uSharp * (1.0 - lm) * (m - 0.25 * (nw + ne + sw + se)), 0.0);
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
     vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
     float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
@@ -801,7 +808,7 @@ vec3 smoothEdges(vec2 uv) {
     float lb = dot(b, LUMA);
     outc = (lb < lmin || lb > lmax) ? a : b;
   }
-  return outc / max(1.0 - dot(outc, LUMA), 1e-3) / uExposure;
+  return outc / max(1.0 - dot(outc, LUMA), 2e-3) / uExposure;
 }
 // The sun in the lens: a veil over the shade near it, six thin rays that flare up as it meets an edge, a few faint ghosts on the line
 // through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)
@@ -836,7 +843,11 @@ void main() {
   c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, length(q)));
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
   if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }
-  c = tonemap(c * uExposure);
+  c *= uExposure * vIris;
+  // the shoulder: what is very bright (the sun's road, a burner, cloud against the sun) is drawn together above 3 toward 14, in its own colour, so that it goes from gold to
+  // white by degrees and keeps some form. The curve after it knows nothing beyond 16: all of that was one white patch
+  float glow = dot(c, LUMA); if (glow > 3.0) c *= (3.0 + (glow - 3.0) / (1.0 + (glow - 3.0) / 11.0)) / glow;
+  c = tonemap(c);
   c = toDisplay(c);
   // fine film grain, strongest in the mid tones
   float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;

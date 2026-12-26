@@ -47,14 +47,15 @@ def render(hdr, G, seed=1):
     c = hdr
     if G['sharp']:
         s = c * G['exposure']; s = s / (1 + (s @ L)[..., None]); p = np.pad(s, ((1, 1), (1, 1), (0, 0)), 'edge')
-        s = np.clip(s + G['sharp'] * (s - (p[:-2, :-2] + p[2:, 2:] + p[:-2, 2:] + p[2:, :-2]) / 4), 0, .999); c = s / np.maximum(1 - (s @ L)[..., None], 1e-3) / G['exposure']
+        s = np.maximum(s + G['sharp'] * (1 - (s @ L)[..., None]) * (s - (p[:-2, :-2] + p[2:, 2:] + p[:-2, 2:] + p[2:, :-2]) / 4), 0); c = s / np.maximum(1 - (s @ L)[..., None], 2e-3) / G['exposure']
     c = c + bloom(hdr, G['lo'], G['hi'], G['weights'], G['finest']) * G['bloom']
     y, x = np.mgrid[0:h, 0:w]; q = np.hypot((x + .5) / w - .5, ((y + .5) / h - .5) * h / w)[..., None]
     c = c * (1 + (G['corner'] - 1) * smooth(.25, .78, q))
-    c = (c * G['exposure']) @ TO2020.T @ INSET.T
+    c = c * G['exposure']; l = (c @ L)[..., None]; c = np.where(l > 3, c * (3 + (l - 3) / (1 + (l - 3) / 11)) / np.maximum(l, 1e-6), c)      # (the shoulder, round 15)
+    c = c @ TO2020.T @ INSET.T
     c = np.clip((np.log2(np.maximum(c, 1e-10)) + 12.47393) / 16.5, 0, 1)
     c = curve(c)
-    c = np.maximum(c - G['black'], 0) / (1 - G['black'])
+    c = c - G['black']; c = .5 * (c + np.sqrt(c * c + .0005)) / (1 - G['black'])      # (the soft foot, round 15)
     c = np.maximum(c, 0) ** G['power']
     l = (c @ L)[..., None]
     if any(G['s']): c = np.minimum(c, 1); c = c + (G['s'][0] + (G['s'][1] - G['s'][0]) * c) * c * (1 - c) * (2 * c - 1); l = (c @ L)[..., None]      # (an S round the middle: how strong in the shade, how strong in the light)

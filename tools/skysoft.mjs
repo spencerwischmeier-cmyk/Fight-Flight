@@ -131,6 +131,7 @@ for (const v of views) {
   if (v.q) world.setCost(typeof v.q === 'string' ? QUALITY[v.q] : v.q);
   for (const k in v.moment ?? {}) { MOMENT[k].value.fromArray(v.moment[k]); if (v.near && /uMo[AB]$/.test(k)) for (const c of 'xyz') MOMENT[k].value[c] += cam.position[c]; }      // (`moment`: fires and lightning, src/moment.js: { uMoA: [x, y, z, size], uMoAc: [r, g, b], ... }; `near: 1` counts the places from the camera)
   world.still = v.still ?? 0; world.reset = true; world.aurora.built = true; world.aurora.pass.render = () => {};
+  world.setAir?.(v.air ?? grade.air ?? world.air);
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
   fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run still 1 ${v.still ?? 0}`, `run blend 1 ${v.blend ? 1 : 0}`, `run move 3 ${(v.move ?? [0, 0, 0]).join(' ')}`, `run spin 1 ${v.spin ?? 0}`, `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),

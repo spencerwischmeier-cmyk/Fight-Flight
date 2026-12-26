@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { COUNTRY_GLSL } from './town.js';
 import { STAND_FRAG } from './around.js';
 import { MOMENT_PARS } from './moment.js';
+import { AIR_GLSL } from './air.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
@@ -37,7 +38,7 @@ varying vec3 vSide, vSun, vSunE, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; how far off; whether cloud may lie in front
 ${COUNTRY_GLSL}
 // (as in around.js, AIR: air in the shadow of the hills does not glow, or a tree stands out orange before a dark slope)
-vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.25 * lit, smoothstep(1800.0, 7000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }
+${AIR_GLSL}vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.25 * lit, smoothstep(1800.0, 7000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -93,9 +94,8 @@ void main() {
   vSunE = uSunLow * uSunK * shade * 0.3183;
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush ? 1.9 : 1.0) * (1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
-  float h0 = cameraPosition.y, h1 = max(wp.y, 0.0), dh = h0 - h1;
-  float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0), haze = exp(-uHazeB * dist * thick);
-  vAir = airBefore(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), dist, g.g) * (1.0 - haze);
+  vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
+  vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - haze);
   vAlb *= 3.1; vAmb *= haze; vSunE *= haze;
   vRest = vec4(position.y, 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));      // (the last: a hill above a sea mist has none of it in front)
 }`;

@@ -461,7 +461,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **The belly over snow**: `uGround` gets six times what green land sends up, white; a third of that over drift ice. Player's paint only.
 - **The sun in the lens** (`Post.sunAt`, said each frame by `Jet.render`; `FINAL_VERT`, `glare` in `FINAL_FRAG`): the last pass's corners look twelve times at the
   sun's disc in the finished picture, so cloud, a peak, the wing or the canopy's frame takes it away by itself. Half covered (`vGlare.a` near 1) the six rays flare up. No sun in
-  the picture: one comparison a pixel. `GLARE` in `post.js` is the strength of all of it. Skies whose `disc` is under 100 (moon, cloud) have none.
+  the picture: one comparison a pixel. `GLARE` in `post.js` is the strength of all of it (7.5 since round 15: at 13, with the camera open at dusk, it washed the aircraft out). Skies whose `disc` is under 100 (moon, cloud) have none.
 - **The iris** (`facing` in each grade): the exposure closes as the camera turns to the sun, 8% as a rule, 24% over mist.
 - **Mist toward the sun** (`sunward` in `CLOUDS_FRAG`, only where the cloud lies on the sea: `uCloudLook.x` under -1000): each lump is dimmer on our side, with a burning rim.
 - **In a hill's shadow** (`Jet._hill`, four times a second; `uHill` in the probe): a peak between the jet and the sun takes the sun off its paint, glass and cockpit, as it
@@ -482,11 +482,33 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **One jet, one shadow** (`_hush`): RUNWAY's and DECK's shaders have a rough jet of their own. While this sheet is drawn theirs gets no size (`uJetWay.zw`) or is far off (`uJet.y`). From the seat theirs stays.
 - **The burner on concrete** (`src/moment.js`): the 45 times of the open sea shrink to 2 (day) to 11 (night) on the wheels, or the runway burns out white. `jet.floorUnder` is the height of flat ground, or null.
 - **The jet itself**: its belly and its polish take the light of concrete or deck (`uGround`); the edge lamps, 50 m apart, light it one after another as it rolls by after dark.
-- **The grade** (`low`, `overGround` in `src/grade.js`): over runway or deck the camera opens (round 14: by 1.85 at dusk, 1.7 at dawn, over the deck six tenths of that way), takes about half the black off and leaves the shade bluer: level concrete gets next to nothing of a low sun, and the shadow side of everything is lit by the sky alone.
+- **The grade** (`low`, `overGround` in `src/grade.js`): over runway or deck the camera opens (round 15: by 1.32 at dusk and dawn, whose own grade is open already; over the deck six tenths of that way), takes about half the black off and leaves the shade bluer: level concrete gets next to nothing of a low sun, and the shadow side of everything is lit by the sky alone.
 - Round 14: walls facing the glow take more than twice as much of it with the sun low (`facing` in `src/scenery.js`); the runway's edge lamps light who stands beside them (`yardLight`, same file: people, vehicles, signs); the landing lamp falls off with the cube of `dark`, so it is a pool at night and a trace at dusk.
 - The dark oblong beside the jet in `look13/landing-noon.jpg` is no shadow: it is a slab mended in tar (`mend` in `src/base-ground.js`, RUNWAY's).
 - **To see it without a browser**: a view with `"jet"` in `tools/sceneryview.mjs` (`tools/groundjet.mjs` says what it takes): the real sheets, a plain grey aircraft.
 - Checks: `tools/lightgroundtest.node.mjs` (where the sheet lies, field and deck), `glsltest`, `jetglsltest`.
+
+## One light, one air, the iris (round 15)
+
+- **The air** (`src/air.js`, `AIR_GLSL`): ONE formula for sea, land, trees, standing woods, boats, falls, drift ice, clouds, ships, wakes and every aircraft but the player's own.
+  What a thing keeps of its light is `airLeft(uHazeB * dist * airShare(cameraPosition.y, y), dist)`, red, green and blue apart: the grey haze (thick at the sea, gone by a few
+  thousand metres; `LOW`: spray close over the water) times the air's own blue (`BLUE`, the same at every height). What is put in its place is `(1 - that) * airColor(horizon, uAmbSky, dist, uSunDir.y)`: the sky's
+  colour at the horizon in that direction (`skyLut` at 0.004 up); with the sun low the near air is cooler than the horizon (it is lit by the whole sky), or hills at sunset are mustard.
+  Anything new that is far off: use these three and `uHazeB` (`world.haze`; for `jet.far` materials it is there already, with `uHaze` the horizon's colour the way the camera looks).
+- **How thick**: `air` in each grade (`src/grade.js`), handed on by `World.setAir`; snow adds to it (`setMurk`). 4.6e-5 at noon, 6.5e-5 at dusk, 9e-5 in a storm.
+- **The sun and the sky on the jet** (`day`): the land takes the whole sun and 2.6 times `ambSky`; the jet takes `day[0]` of the sun and `env * day[1]` of the sky. Until now that was
+  half and a third at noon; it is 0.68 and a half now. Friends and enemies stand in 0.8 of that (they had a third, and were black beside the player). Do not darken paint here: mix it darker.
+- **From below**: the sea in the jet's surroundings (`makeEnvironment`) is worked out as `ocean()` draws it, in that sky's own water colour (it was a third as bright: the black belly at noon).
+- **Noon's shade**: `ambSky` had six parts of blue to one of red under the high sun; `atmosphere.js` lets white from cloud and haze into it (to 2.7), so cloud shadow on land is no longer teal.
+- **The iris** (`meter` in each grade; `PROBE_FRAG`, `Jet._meter`): the jet's one-dot probe looks at twenty places of the LAST picture, and opens or closes the camera a third of the way toward this
+  sky's usual brightness (0.76 to 1.36). The dot's alpha holds it (halved) and is blended into what stood there: that is what makes it slow (0.7 s), with nothing read back. `FINAL_VERT` reads it as `vIris`.
+  No pass added. 0 in the showroom. A still draws it settled with `"frames":7,"dt":0.4`. A new sky: put the middle of its logarithms in `meter` (`gradelab` frames, `exp(mean(log(l)))`).
+- **The curve**: the black comes off with a soft foot, so nothing dark falls into one flat black; dusk, dawn and the rainbow evening are open by a third to a half more, noon has less contrast in the light, so
+  sunlit cloud keeps its form. **A fault mended**: the sharpening cut each colour off at 1 in its own scale, which took a gold or red light down to a sixtieth of its strength: the sun's disc, its
+  road on the sea and a burner's heart were duller than their rims.
+- The jet's shadow on itself has a soft edge (`sun.shadow.radius` 1.8; 1 from the seat).
+- `tools/lightsheet.py` puts pictures on one sheet and prints how dark, middling and bright each is. A photograph taken in daylight has its middle at 90 to 150 of 255, its darkest hundredth at 15 to 40, its brightest at 200 to 245;
+  at sunset 70 to 110, 10 to 30, 170 to 250.
 
 ## Pale paint in the showroom (round 14)
 

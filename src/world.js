@@ -118,7 +118,7 @@ export class World {
       uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector3(0, 0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
       uSoft: { value: 0 }, uFine: { value: 1 }, uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
     });
-    this.haze = this.bgPass.u.uHazeB; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
+    this.haze = this.cloudPass.u.uHazeB = this.bgPass.u.uHazeB; this.air = this.haze.value; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
     this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
@@ -296,8 +296,11 @@ export class World {
     if (!k && !this.murk) return;
     this.murk = k;
     const more = 1.5e-3 * k, here = more * Math.exp(-Math.max(0, y) / 1300), h = this.atmo.ambHorizon;
-    this.haze.value = 4.6e-5 + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = (this.clear ?? 1) / 42000 + 0.8 * here;
+    this.haze.value = this.air + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = (this.clear ?? 1) / 42000 + 0.8 * here;
   }
+
+  // How thick the haze of this sky is at sea level (`air` in src/grade.js; jet.js says it each frame): src/air.js.
+  setAir(b) { if (b === this.air) return; this.haze.value += b - this.air; this.air = b; }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
   // `near`: how much of it reaches the sea and the shore here (a storm beyond the horizon lights next to none).

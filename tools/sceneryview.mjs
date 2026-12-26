@@ -75,7 +75,7 @@ for (const v of views) {
   if (v.look) cam.lookAt(...v.look); else cam.lookAt(cam.position.x + Math.sin(y) * Math.cos(p), cam.position.y + Math.sin(p), cam.position.z - Math.cos(y) * Math.cos(p));
   cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   if (v.jet) (await import('./groundjet.mjs')).stage(v, { scene, game, atmo, world, cam });      // (an aircraft on the runway, with its shadow and lamps)
-  flight.pos.copy(cam.position);
+  flight.pos.copy(cam.position); world.setAir?.(v.air ?? gradeFor(v.sky ?? 'dusk').air ?? world.air);
   if (v.field) flight.pos.y += 900;
   if (v.jet) { flight.pos.set(...onField(v.jet)); flight.quat.setFromEuler(new THREE.Euler(0, -game.scenery.base.heading - Math.PI / 2, 0)); flight.gear = 1; }      // (the jet's shadow, without the jet: [u, up, v])
   const fly = (v.fly ?? 0) / 60, on = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), end = cam.position.clone();      // (`fly`: metres a second it goes ahead meanwhile)
@@ -112,7 +112,7 @@ for (const v of views) {
   const G = overGround(overSnow(gradeFor(v.sky ?? 'dusk'), v.snow ?? 0), v.low ?? (v.jet ? 1 : 0));      // ("snow": 1 is the grade over the cold north)
   const sunU = { uExposure: { value: G.exposure }, uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() } };      // (the sun in the lens)
   Post.prototype.sunAt.call({ final: { u: sunU }, grade: G, open: G.exposure }, cam, atmo.sunDir, atmo.sunIrradiance(cam.position.y / 1000), world.bgPass.u.uSunDisc.value);
-  frames.push({ grade: { uSun: sunU.uSun.value.toArray(), uSunGlare: v.glare === 0 ? [0, 0, 0, 0] : sunU.uSunGlare.value.toArray(), uExposure: [G.exposure], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [0] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
+  frames.push({ grade: { uSun: sunU.uSun.value.toArray(), uSunGlare: v.glare === 0 ? [0, 0, 0, 0] : sunU.uSunGlare.value.toArray(), uExposure: [G.exposure * (v.iris ?? 1)], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uCorner: [G.corner], uSharp: [0] }, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
 }
 writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, finalVert: FINAL_VERT, frames }));
 const r = spawnSync('python3', [fileURLToPath(new URL('./sceneryview.py', import.meta.url)), dir], { stdio: 'inherit' });

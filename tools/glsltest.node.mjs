@@ -35,9 +35,9 @@ const scene = new THREE.Scene(), shared = new Proxy({}, { get: (_, k) => u(null)
 new Storm({ scene, shared, world, heightAt: () => 0 });
 for (const m of scene.children) three(m.name, m.material);
 // one that is written inside its file with a few names filled in: the jet's one-pixel question about the clouds
-const { COUNTRY_GLSL } = await import('../src/town.js'), { COMMON, CLOUD_FIELD } = await import('../src/shaders.js'), { MOMENT_PARS } = await import('../src/moment.js');
+const { COUNTRY_GLSL } = await import('../src/town.js'), { COMMON, CLOUD_FIELD } = await import('../src/shaders.js'), { MOMENT_PARS } = await import('../src/moment.js'), { AIR_GLSL } = await import('../src/air.js');
 const text = f => fs.readFileSync(path.join(root, 'src', f), 'utf8'), tr = text('trees.js'), known = tr.match(/^const RINGS = .*\nconst REACH = .*$/m)?.[0] ?? '';
-const lit = (src, n) => new Function('COUNTRY_GLSL', 'COMMON', 'CLOUD_FIELD', 'MOMENT_PARS', known + '\nreturn `' + src.match(new RegExp('const ' + n + ' = (?:/\\* glsl \\*/)?`([\\s\\S]*?)`;'))[1] + '`')(COUNTRY_GLSL, COMMON, CLOUD_FIELD, MOMENT_PARS);
+const lit = (src, n) => new Function('COUNTRY_GLSL', 'COMMON', 'CLOUD_FIELD', 'MOMENT_PARS', 'AIR_GLSL', known + '\nreturn `' + src.match(new RegExp('const ' + n + ' = (?:/\\* glsl \\*/)?`([\\s\\S]*?)`;'))[1] + '`')(COUNTRY_GLSL, COMMON, CLOUD_FIELD, MOMENT_PARS, AIR_GLSL);
 for (const [n, f] of [['the jet\'s look at the clouds', () => put('the jet\'s look at the clouds', top + FS_VERT, top + lit(text('jet.js'), 'PROBE_FRAG'))]]) {
   try { f(); } catch (e) { console.log(`${n}: not looked at (${e.message})`); }
 }

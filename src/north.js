@@ -6,6 +6,7 @@
 // in the water between the grid's points, so bergAt() says how high each is, and heightAt counts them. Plain numbers and
 // shapes only: tools/scenerynorthtest.node.mjs runs all of it in Node. Everything is in the country's own metres from its middle.
 import { through, across } from './gorge.js';
+import { AIR_GLSL } from './air.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -238,7 +239,7 @@ uniform sampler2D uSkyLut, uNoise, uCloudTex, uFloes;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform float uFade, uFill, uAmbK, uSunK, uCloudLow, uHazeB;
-varying vec3 vWorld;
+${AIR_GLSL}varying vec3 vWorld;
 varying float vCover;
 // one size of plate: how much of the pixel it covers (x) and how near its edge (y)
 vec2 plates(vec2 uv, float want, float metres, float tile) {
@@ -257,10 +258,9 @@ void main() {
   vec3 alb = mix(vec3(0.26, 0.42, 0.47), vec3(0.53, 0.58, 0.64) * (0.86 + 0.28 * patches), rim);
   vec3 amb = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK;
   vec3 col = alb * (uSunLow * uSunK * max(uSunDir.y, 0.03) * 0.3183 + amb);
-  float h0 = max(cameraPosition.y, 1.0), thick = 1300.0 * (1.0 - exp(-h0 / 1300.0)) / h0;
   vec2 az = normalize(to.xz + 1e-4);
   float u = acos(clamp(dot(az, uSunAz), -1.0, 1.0)) * 0.31830989;
-  col = mix(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, col, exp(-uHazeB * dist * thick));
+  col = mix(airColor(texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, 0.045)).rgb, uAmbSky, dist, uSunDir.y), col, airLeft(uHazeB * dist * airShare(cameraPosition.y, 0.0), dist));
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); a *= mix(1.0, cl.a, above); }
   gl_FragColor = vec4(col, a * uFade * 0.96);

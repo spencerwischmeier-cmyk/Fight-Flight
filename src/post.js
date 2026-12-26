@@ -10,7 +10,7 @@ const LEVELS = 6;
 // The glow is put together again only as far as a quarter of the screen's size, not half: side by side nobody can tell, and it
 // saves the biggest of its eleven pictures (five reads for every fourth pixel of the screen, and the memory for it)
 const FINEST = 1;
-const GLARE = 13, at = new THREE.Vector3();
+const GLARE = 7.5, at = new THREE.Vector3();
 
 // The glow is blurred and laid on thinly, so it can be kept in half the memory (red, green and blue in four bytes a
 // pixel, no alpha) wherever the chip can draw into such a picture: half as much to write and to read back, eleven
