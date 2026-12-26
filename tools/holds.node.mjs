@@ -2,7 +2,7 @@
 // painted), flights and missions; after each the pictures, shapes and depth on the chip, and what of the script's own numbers is left once the rubbish is gone. What grows from one round to the next is a leak.
 // No browser, no queue; minutes. Its screen is an iPhone's (844 x 390, three points to one).
 // Also every shader that is built on the way, by where it was: in a flight there should be none.
-//   [GAME=<another copy>] node --expose-gc tools/holds.node.mjs [rounds, 2] [list]      WHO=1: who made the script's large lists of numbers that are still held at the end (slower)
+//   [GAME=<another copy>] node --expose-gc tools/holds.node.mjs [rounds, 2] [list] [visits: first all the title's pictures; `0 visits`: only those]      WHO=1: who made the script's large lists of numbers that are still held at the end (slower)
 process.env.SCREEN ??= '844x390'; process.env.DPR ??= '3';
 const big = []; if (process.env.WHO) for (const k of ['Float32Array', 'Uint8Array', 'Uint8ClampedArray', 'Uint16Array', 'Uint32Array', 'Int8Array', 'Int16Array', 'Float64Array']) {
   const Real = globalThis[k]; globalThis[k] = new Proxy(Real, { construct(T, a, N) { const o = Reflect.construct(T, a, N === globalThis[k] ? T : N); if (o.byteLength > 200000 && !(a[0] instanceof ArrayBuffer)) big.push([new WeakRef(o.buffer), o.byteLength, k, new Error().stack.split('\n').slice(2, 5).map(l => l.replace(/^.*\/((?:src|node_modules)\/[^)]*)\)?$/, '$1').trim()).join(' < ')]); return o; } });
@@ -24,6 +24,11 @@ await import(root + '/src/main.js');
 const g = () => globalThis.__game, run = async (n, done) => { for (let i = 0; i < n; i++) { await frame(); if (done?.()) return true; } return false; };
 await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(600);
 count('the title');
+if (process.argv.includes('visits')) {      // every picture the title has to show, one after another: what is built, sent and slow on the way
+  const seen = new Map(), slow = []; const doing = asked.log; asked.log = (k, w, n) => { doing(k, w, n); if (k === 'picture' && n > 1e6 || k === 'shape' && n > 4e5) slow.push(`${k} ${(n / 1048576).toFixed(1)} MB ${w}`); }; where = 'the title\'s pictures';
+  for (let i = 0; i < 24000; i++) { const ms = await frame(), v = g().visit, k = `${v?.sky ?? g().scenery?.sky ?? ''} ${v?.place ?? ''}`; if (!seen.has(k)) seen.set(k, [0, 0]); const q = seen.get(k); q[0]++; if (ms > q[1]) q[1] = ms; if (ms > 12) slow.push(`frame ${i} ${ms.toFixed(0)} ms (${k})`); }
+  console.log([...seen].map(([k, [n, m]]) => `${k}: ${n} frames, longest ${m.toFixed(0)} ms`).join('; ')); console.log(`${slow.length} heavy moments: ${slow.slice(0, 40).join('; ')}`); console.log('shaders:', built.filter(b => b[0] === where).map(b => b[1]).join('; ') || 'none'); count('the title, all its pictures seen'); if (ROUNDS === 0) process.exit(0);
+}
 for (let r = 1; r <= ROUNDS; r++) {
   where = `round ${r}: hangar`; g().hangar.open(); await run(20); let missed = 0;
   for (const id of JET_IDS) { const ok = await run(900, () => g().ahead.want('jet:' + id, () => A.aircraftAhead(id, g().jet), true)); if (!ok) { missed++; continue; } g().jet.setAirframe(id); g().jet.paintNow?.(); await run(12); if (id === JET_IDS[9]) count(`round ${r}: hangar, ten seen`); }
