@@ -68,14 +68,14 @@ vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WOR
 // How deep inside a cloud a point is (x; under 0 is clear air) and what x is counted in (y), from the noise n and the map w. Two kinds, mixed by uDrift.z (billow in
 // sky.js). At 0 the noise alone decides, torn and stringy. At 1 a heap: the map gives its outline, a dome over a flat base, and the noise only
 // bites into that, a little at the foot and more and more on the way up, in round bites whose sizes go with the size of the heap: a cauliflower.
-vec2 solid(vec4 n, vec4 w, float h, float hr) {
+vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float foot = smoothstep(0.0, 0.06, hr), fill = fillAt(h), thin = 1.0 - 1.1 * LOOK.z * smoothstep(0.19, 0.36, h);      // (a storm's towers are heaped, not solid, above their deck)
   float covH = w.r * foot * smoothstep(1.0, 0.3, hr) * thin;
   float torn = (remap(n.r, n.g * 0.625 + n.b * 0.25 + n.a * 0.125 - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9;       // (this noise sits in a narrow band; stretch it to 0..1)
   float x = min(max(torn, 0.0) + (fill + footAt(hr)) * w.r, 1.0) - 1.0 + covH;
-  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.12, 0.40, 0.48), vec3(0.42, 0.33, 0.25), big)) - 0.68) * 2.7);
+  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.12, 0.40, 0.48), vec3(0.42, 0.33, 0.25), big + 0.25 * lod)) - 0.68) * (2.7 + 0.7 * lod));      // (read coarser, the noise swings less: made up for)
   float bite = mix(0.60, 1.0, smoothstep(0.02, 0.55, hr)) * (1.0 - 1.5 * fill) + 2.0 * max(LOOK.w, 0.0) * (1.0 - smoothstep(0.0, 0.2, hr));
-  float heap = min(w.r * 1.5, 1.0) * smoothstep(0.0, 0.035, hr) * smoothstep(1.0, 0.5, hr) * thin * 1.25 - bite * (1.0 - bump);
+  float heap = min(w.r * mix(1.5, 1.12, big), 1.0) * smoothstep(0.0, 0.035, hr) * smoothstep(1.0, 0.5, hr) * thin * 1.25 - bite * (1.0 - bump);
   return vec2(mix(x, heap, uDrift.z), mix(covH, 0.8, uDrift.z));
 }
 // The finishing of an edge: what the fine noise eats off it (dusk's old torn kind 0.3; off a heap most at its growing top, where it makes the hard small
@@ -93,7 +93,7 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
   float hr = h / max(w.g, 0.04);                 // 0 at the base, 1 at the top of this column
   if (h <= 0.0 || hr >= 1.0) return 0.0;
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind, lod);
-  vec2 x = solid(n, w, h, hr);
+  vec2 x = solid(n, w, h, hr, lod);
   if (x.x <= 0.0) return 0.0;
   float d = min(x.x / x.y, 1.0);
   if (detail) d = remap(d, fine(p, n, hr, lod) * eaten(hr), 1.0, 0.0, 1.0);
@@ -112,7 +112,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float hr = h / max(w.g, 0.04);
   if (h <= 0.0 || hr >= 1.0) return vec3(0.0);
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
-  vec2 at = solid(n, w, h, hr);
+  vec2 at = solid(n, w, h, hr, lod);
   float soft = SOFT_K * lod, x = at.x;
   if (x <= -soft || w.r < 0.002) return vec3(0.0, 160.0 * min(x + soft, 0.0), 0.0);
   float share = soft > 0.001 ? smoothstep(-soft, soft, x) : 1.0;
@@ -254,7 +254,7 @@ void main() {
         od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0) + odFar; held = LIGHT_HOLD;
       } else { od += d * SIGMA * dt * 0.4; held -= 1.0; }
       float dim = od * (1.0 + 1.5 * sunward), sun = ph0 * exp(-dim) + 0.62 * ph1 * exp(-dim * 0.30) + 0.50 * ph2 * exp(-dim * (0.085 + 0.06 * toward));
-      sun *= 1.0 - (FOLD * max(uDrift.z, 0.4) + 0.42 * sunward) * (1.0 - smoothstep(0.50, 0.84 - 0.06 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
+      sun *= 1.0 - (FOLD * max(uDrift.z, 0.4) * (1.0 - 0.25 * lod) + 0.42 * sunward) * (1.0 - smoothstep(0.50, 0.84 - 0.06 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       float hr = saturate(h / max(w.g, 0.04));
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + uSunE * 0.005;
