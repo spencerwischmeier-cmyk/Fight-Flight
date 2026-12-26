@@ -436,7 +436,9 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
       green = mix(green, mix(vec3(0.104, 0.099, 0.078), vec3(0.176, 0.162, 0.140), smoothstep(150.0, 600.0, h)) * (0.55 + 0.9 * fine) * (1.0 + 1.0 * tuft) * (0.12 + 1.76 * soil.b), 0.85 * scree);
     }
     // the stones in the bed of a burn, where water has washed them bare (not on the rim 40 m from it, where b runs through the same numbers: see burn, below)
-    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), 0.75 * smoothstep(0.070, 0.018, abs(worn.b - 0.1) + 0.05 * (fine - 0.5)) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h));
+    // (a wide bed of them where it comes down steep; through fields and meadows it runs between its banks, and there was a grey road of stones 30 m wide)
+    float bedWide = mix(0.0055, 0.070, smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h));
+    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), 0.75 * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h));
   }
 #endif
   vec3 alb = green; float lift = 0.0, wood = 0.0;
@@ -477,8 +479,14 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     snow = max(snow, smoothstep(0.0, 0.05, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
     snow = max(snow, 0.75 * smoothstep(0.62, 0.72, strata + 0.35 * face + 0.5 * (mid - 0.5)) * (1.0 - smoothstep(0.45, 0.65, steep)));
     snow *= smoothstep(1.0, 10.0, h + 14.0 * (mid - 0.5));
-    vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * clamp(1.0 + 1.35 * crag, 0.2, 2.2) * (0.80 + 0.45 * heathN), white = vec3(0.555, 0.605, 0.675) * (0.74 + 0.52 * streak) * (0.90 + 0.20 * big);
-    alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * 1.5 * (cover.g - toSun.g);
+    // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue. And where it has gone over the open slopes
+    // it leaves a crust: low plates with a broken edge, a little darker where they have been cut away)
+    float blown = smoothstep(0.10, 0.55, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce);
+    snow *= 1.0 - 0.88 * blown * smoothstep(0.50, 0.57, 0.5 + 0.55 * (cover.b - 0.505) + 0.45 * (fine - 0.5) + 0.40 * (mid - 0.5) + 0.05 * spur);
+    float crust = 0.0; if (metres < 6.0) { crust = streak + 0.30 * (cover.g - 0.469) - 0.5; crust = (smoothstep(-0.02, 0.05, crust) - 0.5) * (1.0 - smoothstep(2.0, 6.0, metres)) * smoothstep(0.42, 0.56, mid + 0.35 * (big - 0.5)); }
+    vec3 stone = mix(vec3(0.060, 0.062, 0.070), vec3(0.165, 0.158, 0.155), mid) * (0.60 + 0.80 * strata) * clamp(1.0 + 1.35 * crag, 0.2, 2.2) * (0.80 + 0.45 * heathN), white = vec3(0.555, 0.605, 0.675) * (0.74 + 0.52 * streak) * (0.90 + 0.20 * big) * (1.0 + 0.16 * crust);
+    white *= mix(vec3(1.0), vec3(0.80, 0.90, 1.02), smoothstep(-0.05, -0.55, spur));      // (hollows see less of the sky's white and more of its blue)
+    alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * (1.5 * (cover.g - toSun.g) + 0.10 * crust);
     if (vIce > 0.01) {
       float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.30, -0.95)) / 47.0 + 1.5 * mid + 2.0 * big) - 0.5) * 2.0, wide = 0.06 + 0.16 * smoothstep(0.40, 0.60, fine);
       float crack = (1.0 - smoothstep(wide, wide + 0.10 + metres / 26.0, line)) * (1.0 - smoothstep(4.0, 20.0, metres)) * smoothstep(48.0, 62.0, h) * max(smoothstep(0.02, 0.06, steep), (1.0 - smoothstep(110.0, 330.0, h)) * smoothstep(0.40, 0.52, mid + 0.4 * (big - 0.5)));      // (it cracks where it steepens and as it nears its cliff)
@@ -561,6 +569,13 @@ ${TOWN_GROUND}
     alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
     alb = mix(alb, vec3(0.095, 0.094, 0.094), lane);
     paved = max(paved, 0.8 * lane);
+    // where a burn runs under it, a bridge: a low wall of stone along either side, a little longer than the water is wide, and the dark under the arch beyond it
+    if (abs(worn.b - 0.1) < 0.030 && uWornK > 0.0 && h > 2.5 && metre < 6.0) {
+      float span = (1.0 - smoothstep(0.018, 0.024, abs(worn.b - 0.1))) * smoothstep(0.018, 0.010, bedRim), wall5 = abs(road - 4.9), w5 = 0.42 + 0.5 * metre;
+      alb = mix(alb, vec3(0.028, 0.030, 0.024), 0.75 * span * (1.0 - smoothstep(0.004, 0.009, abs(worn.b - 0.1))) * smoothstep(4.6, 5.2, road) * (1.0 - smoothstep(6.4, 7.6 + metre, road)));
+      float stone5 = span * (1.0 - smoothstep(w5, w5 + 0.25 + 0.3 * metre, wall5)) * min(1.0, 1.1 / metre);
+      alb = mix(alb, vec3(0.235, 0.220, 0.195) * (0.45 + 1.1 * soil.b), 0.95 * stone5); paved = max(paved, stone5);
+    }
     } }
   }
 #endif
@@ -589,13 +604,15 @@ ${TOWN_GROUND}
     float nearK = 1.0 - smoothstep(1.6, 4.5, metres), crown = 0.5, crownSun = 0.5;
     if (nearK > 0.0) { vec2 c4 = cu * 1.2316 + 0.21; float l4 = log2(metres * 5.4); crown = mix(0.5, textureLod(uSoil, c4, l4).r, nearK); crownSun = mix(0.5, textureLod(uSoil, c4 + sunward * 1.7, l4).r, nearK); }
     vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = 0.42, clumpSun; if (metres > 0.8) clump = mix(0.42, textureLod(uCover, c3, l3).r, smoothstep(0.8, 1.6, metres)); clumpSun = clump; if (metres > 1.6 && metres < 14.0 - 12.0 * uEase) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
+    // (seen along the ground, as far as trees stand on it, the painted crowns were drawn out into brush strokes between them: there it is shade, with little in it)
+    float flat9 = (1.0 - smoothstep(0.45, 0.85, abs(dot(rd, Ng)))) * (1.0 - smoothstep(650.0, 1000.0, dist)) * (1.0 - uPlain), crownC = mix(cover.r, 0.30, 0.8 * flat9); crown = mix(crown, 0.34, 0.8 * flat9); crownSun = mix(crownSun, 0.34, 0.8 * flat9);
     float kind = smoothstep(0.40, 0.60, heathN + 0.4 * (cover.r - 0.42) - 0.10 * damp);
-    vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind) * vec3(0.82, 0.92, 1.12);
-    alb = mix(alb, leaf * mix(0.22 + 1.85 * cover.r, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * fine), wood);
-    lift = mix(lift, mix(1.6 * (cover.r - toSun.r), 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
+    vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind) * vec3(0.82, 0.92, 1.12); leaf = mix(leaf, vec3(0.040, 0.050, 0.026), 0.7 * flat9);
+    alb = mix(alb, leaf * mix(0.22 + 1.85 * crownC, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * mix(fine, 0.5, 0.6 * flat9)), wood);
+    lift = mix(lift, (mix(1.6 * (cover.r - toSun.r), 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun)) * (1.0 - 0.8 * flat9), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
     // (and from low down, among the trees that stand there, not the crowns but the floor under them: needles, moss, old leaves)
-    float floor1 = wood * (1.0 - smoothstep(0.22, 0.70, metres)) * (1.0 - uPlain);
-    if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.095, 0.058), vec3(0.098, 0.120, 0.048), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft) * mix(1.0, 0.45, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }      // (and what shows between the crowns from further off is their shade)
+    float floor1 = wood * (1.0 - smoothstep(0.22, 0.70, metres)) * (1.0 - uPlain) * (1.0 - 0.6 * flat9 * smoothstep(90.0, 200.0, dist));
+    if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.095, 0.058), vec3(0.098, 0.120, 0.048), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft * (1.0 - flat9)) * (1.0 - 0.45 * flat9 * wood) * mix(1.0, 0.45, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }      // (and what shows between the crowns from further off is their shade)
   }
 #endif
 #ifndef STRUCT
@@ -607,7 +624,8 @@ ${TOWN_GROUND}
     // (how fast it changes says how far the line is, and tells it from the rim of the 40 m, where b runs through 0.1 again but five times as fast)
     vec2 wu = vIsle * uWornAt + 0.5; float e1 = 1.0 / float(textureSize(uWorn, 0).x), wb = textureLod(uWorn, wu, 0.0).b, sway = 0.030 * (fine - 0.5);
     float fast = length(vec2(textureLod(uWorn, wu + vec2(e1, 0.0), 0.0).b, textureLod(uWorn, wu + vec2(0.0, e1), 0.0).b) - wb) * uWornAt / e1, off1 = abs(wb - 0.1 + sway) / max(fast, 0.0016);
-    float thread = mix(1.9, 1.0, smoothstep(30.0, 450.0, h)) * (0.60 + 0.8 * mid), core = (1.0 - smoothstep(thread, thread + 0.5 + 0.7 * metres, off1)) * min(1.0, 2.6 * thread / metres) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(3.5, 7.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);      // (it sinks into the sand)
+    float thread = mix(1.15, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 0.8 * mid + 0.9 * smoothstep(0.42, 0.62, fine)),      // (a pool here, a trickle between stones there)
+      core = (1.0 - smoothstep(thread, thread + 0.3 + 0.5 * metres, off1)) * min(1.0, 2.2 * thread / metres) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(3.5, 7.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);      // (it sinks into the sand)
 #ifdef TOWN
     core *= 1.0 - inTown(townUV(vHome));
 #endif
@@ -615,10 +633,10 @@ ${TOWN_GROUND}
     core *= smoothstep(0.90, 1.10, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0)));
 #endif
     // (rushes and willow along its banks where the ground is gentle)
-    alb = mix(alb, vec3(0.040, 0.054, 0.024) * (0.5 + 1.1 * fine) * (1.0 + 1.4 * tuft), 0.66 * smoothstep(0.38, 0.60, mid + 0.8 * (heathN - 0.5) + 0.10) * (1.0 - smoothstep(thread + 1.0, thread + 7.5, off1 + 9.0 * tuft)) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
+    alb = mix(alb, vec3(0.040, 0.054, 0.024) * (0.5 + 1.1 * fine) * (1.0 + 1.4 * tuft), 0.86 * smoothstep(0.34, 0.54, mid + 0.8 * (heathN - 0.5) + 0.10) * (1.0 - smoothstep(thread + 1.0, thread + 7.5, off1 + 9.0 * tuft + 7.0 * (fine - 0.5))) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
     if (core > 0.0) {
-      float fall = textureLod(uNoise, vNormal.y < 0.74 ? vec2(laid.x / 7.0, vWorld.y / 60.0 + 0.12 * uTime) : laid / 13.0 + 0.04 * uTime, log2(metres * 28.0)).g, white = smoothstep(0.05, 0.26, steep) * smoothstep(0.42, 0.58, fall + 0.18 * smoothstep(0.10, 0.40, steep));
-      alb = mix(alb, mix(vec3(0.036, 0.035, 0.026), vec3(0.50, 0.53, 0.54), white), 0.92 * core); burn = core * (1.0 - white); rocky *= 1.0 - core; wood *= 1.0 - core; lift *= 1.0 - core;
+      float fall = textureLod(uNoise, vNormal.y < 0.74 ? vec2(laid.x / 7.0, vWorld.y / 60.0 + 0.12 * uTime) : laid / 13.0 + 0.04 * uTime, log2(metres * 28.0)).g, white = smoothstep(0.05, 0.26, steep) * smoothstep(0.46, 0.64, fall + 0.16 * smoothstep(0.14, 0.45, steep) + 0.30 * (mid - 0.5)) * mix(1.0, 0.62, smoothstep(0.5, 3.0, metres));      // (from further off the dark pools and stones between the falls take their share of it: a white line down every hill was a road)
+      alb = mix(alb, mix(vec3(0.036, 0.035, 0.026), vec3(0.50, 0.53, 0.54), white), 0.92 * core); burn = core * (1.0 - white) * (1.0 - 0.75 * smoothstep(0.025, 0.11, steep)); rocky *= 1.0 - core; wood *= 1.0 - core; lift *= 1.0 - core;
     }
   }
 #endif
@@ -780,7 +798,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
   if (sandy > 0.0 && h < 1.1) burn = max(burn, 0.60 * sandy * smoothstep(1.1, 0.2, h) * step(-0.1, h));      // (wet sand mirrors the sky too)
-  if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.55 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
+  if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.36 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
   if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.050, 0.066, 0.020) * sunE * (0.30 * (1.0 - 0.6 * lowSun) * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
 #endif
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;      // (LIGHT: fires and lightning, src/moment.js)

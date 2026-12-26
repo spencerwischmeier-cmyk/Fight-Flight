@@ -513,12 +513,27 @@ varying vec2 vPic;
 varying float vDark;
 void main() { gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).g)), 1.0); }`;
 
+// What rock is made of until its picture (art/crag.webp) has come, or if it never does: a small rough one worked out here in a millisecond, with the same four numbers in it
+// (land-worn.js, ROCK_PARS). One grey point stood here, and in the first seconds of a page every cliff was a smooth grey slab.
+export function roughRock(n = 64) {
+  const out = new Uint8Array(n * n * 4), hi = new Float32Array(n * n), s = t => { t = Math.min(1, Math.max(0, (t - 0.28) / 0.44)); return t * t * (3 - 2 * t); };
+  for (const [m, k] of [[4, 1], [8, 0.55], [16, 0.32], [32, 0.2]]) { const g = Float32Array.from({ length: m * m }, (_, i) => { const h = Math.sin(i * 127.1 + m * 74.7) * 43758.5453; return h - Math.floor(h) - 0.5; }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    // (lumps with steps between them, not waves: stone breaks)
+    const u = x * m / n, v = y * m / n, i = Math.floor(u), j = Math.floor(v), a = s(u - i), b = s(v - j), i1 = (i + 1) % m, j1 = (j + 1) % m;
+    hi[y * n + x] += k * ((g[j * m + i] * (1 - a) + g[j * m + i1] * a) * (1 - b) + (g[j1 * m + i] * (1 - a) + g[j1 * m + i1] * a) * b);
+  } }
+  for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) {
+    const h = hi[y * n + x], dx = hi[y * n + (x + 1) % n] - hi[y * n + (x + n - 1) % n], dy = hi[((y + 1) % n) * n + x] - hi[((y + n - 1) % n) * n + x], c = v => Math.min(255, Math.max(0, Math.round(v)));
+    out[o] = c(128 - 90 * dx); out[o + 1] = c(128 - 90 * dy); out[o + 2] = c(128 + 62 * h); out[o + 3] = c(26 + 70 * Math.max(0, dy));
+  }
+  return out;
+}
 // All of it together, for scenery.js. `shared`: the land's own uniforms; `look()`: the towns' material
 export class Around {
   constructor({ scene, isl, layout, heightAt, noise, shared, builder, material }) {
     this.isl = isl; this.L = layout; this.ready = false; this.lit = null; this.share = 0;
     const tex = (d, w, h, f, wrap) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; };
-    const grey = () => tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat, true);
+    const grey = () => tex(roughRock(), 64, 64, THREE.RGBAFormat, true);
     this.u = { uRelief: { value: tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat) }, uCliff: { value: grey() }, uAround: { value: 0 } };
     const pics = treePictures(), plan = aroundPlan(isl, layout, heightAt, noise.image.data, noise.image.width), b = builder();
     this.uPics = { value: tex(new Uint8Array(2), 1, 1, THREE.RGFormat) }; this.uFade = { value: 1 };
