@@ -411,6 +411,7 @@ export function* gearSteps(id, shape) {
   // Inputs in src/jet-mount.js opens it for a shot). Not drawn, and the skin whole, while it is shut and the wheels are up.
   const inBay = [], bayRibs = [];
   for (const [i, b] of (shape.bays ?? []).entries()) {
+    if (i) yield;
     const sk = (x, z) => skinY(x, z, -b.deep), base = sk((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), roof = (x, z) => Math.max(sk(x, z) + 0.04, Math.min(base + b.deep, (G.high(x, z) ?? 9) - 0.06));
     const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
     const xm = (b.x0 + b.x1) / 2;
@@ -423,6 +424,7 @@ export function* gearSteps(id, shape) {
   if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); }
   yield;
   out.skin = K.openings(shape.skin, holes);
+  yield;
   // the hook under the tail, for a ship's deck (src/aircraft/hook.js), and the slot it lies in
   if (HOOKS[id]) {
     const h = tailHook({ ...HOOKS[id], skinY: (x, z) => skinY(x, z, -0.8), ground });

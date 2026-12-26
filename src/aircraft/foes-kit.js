@@ -109,8 +109,8 @@ export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [
       const q0 = prof[Math.max(0, k - 1)], q1 = prof[Math.min(prof.length - 1, k + 1)], ex = q1[0] - q0[0], ey = q1[1] - q0[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
       const put = h => { const u = p[0] + nx * h, v = p[1] + ny * h; return [st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]; };
       // (toward its two rear edges it runs out to nothing much, as a real one does: 26 mm of edge there was a row of dashes)
-      const w = Math.min(1, p[0] / (C * (p[1] < 0 || k > NOSE ? under : frac))), out = lerp(lift + thick, 0.006, w * w);
-      o.push(put(out)); i.push(put(Math.max(0.002, out - thick)));
+      const w = Math.min(1, p[0] / (C * (p[1] < 0 || k > NOSE ? under : frac))), out = lerp(lift + thick, -0.002, w * w);
+      o.push(put(out)); i.push(put(Math.max(0.002, out - thick) - 0.006 * w * w));
     });
     outer.push(o); inner.push(i);
     { const u = frac * C, v = -0.75 * frac * C; hinge.push([st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]); }
@@ -154,11 +154,16 @@ export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n =
 }
 
 // ---- panels that lie on the skin
-// A panel over a grid of points on the skin (rows of [x, y, z]): shut, its edges lie on the skin, its middle a centimetre proud;
+// A panel over a grid of points on the skin (rows of [x, y, z]): shut, its edges lie in the skin, its middle a centimetre proud;
 // `thick` deep along `nrm`, down into the body, closed all round, dark underneath. The line round it is the painter's.
 const rimmed = (rows, nrm, edge, mid) => rows.map((r, i) => r.map((p, j) => { const d = i === 0 || j === 0 || i === rows.length - 1 || j === r.length - 1 ? edge : mid; return [p[0] + nrm[0] * d, p[1] + nrm[1] * d, p[2] + nrm[2] * d]; }));
-export function plate(rows, nrm, uvFn, { thick = 0.03 } = {}) {
-  const out = rimmed(rows, nrm, 0.004, 0.011), inn = rimmed(rows, nrm, 0.004 - thick, 0.011 - thick);
+// (a line 3 cm inside the edge all round, so that the edge goes down into the skin there and not over half the panel)
+const hemmed = rows => { const between = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), k = (a, b) => Math.min(0.4, 0.03 / Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])), hem = (l, mix, far) => { const n = l.length - 1; return [l[0], mix(l[0], l[1], far(l[0], l[1])), ...l.slice(1, n), mix(l[n], l[n - 1], far(l[n], l[n - 1])), l[n]]; };
+  return hem(rows.map(r => hem(r, between, k)), (a, b, t) => a.map((p, i) => between(p, b[i], t)), (a, b) => k(a[1], b[1])); };
+// (`lift` given: an aircraft short of triangles. The panel keeps its own few points and stands a hair proud of the skin instead)
+export function plate(rows, nrm, uvFn, { lift = null, thick = 0.03 } = {}) {
+  const e = lift === null ? -0.004 : 0.007; if (lift === null) rows = hemmed(rows);
+  const out = rimmed(rows, nrm, e, 0.011), inn = rimmed(rows, nrm, e - thick, 0.011 - thick);
   const R = rows.length - 1, C = rows[0].length - 1, col = (g, c) => g.map(r => r[c]);
   const across = dir(rows[0][0], rows[0][C]), along = dir(rows[0][0], rows[R][0]);
   return [
@@ -168,11 +173,11 @@ export function plate(rows, nrm, uvFn, { thick = 0.03 } = {}) {
   ];
 }
 // The same panel as a moving piece built round `origin` (a point on its hinge line), and the dark well it leaves.
-export function door(rows, nrm, uvFn, origin, opts) {
+export function door(rows, nrm, uvFn, origin, opts = {}) {
   const g = K.merge(plate(rows, nrm, uvFn, opts));
   g.translate(-origin[0], -origin[1], -origin[2]);
   if (!K.GRADE.plain) g.userData.gaps = [K.rimLine(rows, uvFn)];
-  return { panel: g, well: K.surface(rimmed(rows, nrm, 0.002, 0.006), K.DARK_UV, nrm) };
+  return { panel: g, well: K.surface((opts.lift ?? null) === null ? rimmed(hemmed(rows), nrm, -0.006, 0.006) : rimmed(rows, nrm, 0.003, 0.006), K.DARK_UV, nrm) };
 }
 
 // ---- small hard parts

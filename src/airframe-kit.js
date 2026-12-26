@@ -396,7 +396,7 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   const A = needed([...spans.filter(s => s < a - 0.01), a].map(at)), B = needed(third.map(at), [frac]), C = needed([b, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: 'dark' }),
-    ...foil(B, normal, uvUp, uvDown, zero, frac, Math.max(3, K - 3), { back: 'dark' }),
+    ...foil(B, normal, uvUp, uvDown, zero, st => frac(st) + 0.003 / chordOf(st), Math.max(3, K - 3), { back: 'dark' }),          // (3 mm over the front of the moving piece: no crack where the two edges are cut at different places)
     ...foil(C, normal, uvUp, uvDown, zero, one, K, { first: 'dark', last: true }),
   ];
   const M = needed([a - LAP, third[1], third[2], b + LAP].map(at), [frac]);
@@ -890,11 +890,11 @@ export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRi
 // at hinge.origin; a POSITIVE angle about hinge.axis opens it into the airflow (drive it with `brake`). `well` is
 // the dark recess it leaves behind (add it to the dark pieces).
 export function airbrake({ x0, x1, z0, z1, skinY, up = 1, thick = 0.035, uv, nx = 4, nz = 6 }) {
-  // (shut, its edges come down to the skin and the line round it is paint: an edge standing 12 mm proud was a row of dashes)
+  // (shut, its edges go down into the skin and the line round it is paint: an edge standing 12 mm proud was a row of dashes)
   const at = (a, b, n, i) => { const e = 0.03 / Math.abs(b - a); return lerp(a, b, i === 0 ? 0 : i === n + 2 ? 1 : lerp(e, 1 - e, (i - 1) / n)); }, grid = [], well = [], line = [];
   for (let r = 0; r <= nz + 2; r++) {
     const z = at(z0, z1, nz, r), a = [], b = [], l = [];
-    for (let c = 0; c <= nx + 2; c++) { const x = at(x0, x1, nx, c), y = skinY(z, x), rim = r === 0 || c === 0 || r === nz + 2 || c === nx + 2; a.push([x, y + up * (rim ? 0.003 : 0.01), z]); b.push([x, y + up * (rim ? 0.001 : 0.005), z]); l.push([x, y, z]); }
+    for (let c = 0; c <= nx + 2; c++) { const x = at(x0, x1, nx, c), y = skinY(z, x), rim = r === 0 || c === 0 || r === nz + 2 || c === nx + 2; a.push([x, y + up * (rim ? -0.004 : 0.01), z]); b.push([x, y + up * (rim ? -0.006 : 0.005), z]); l.push([x, y, z]); }
     grid.push(a); well.push(b); line.push(l);
   }
   const xm = (x0 + x1) / 2, origin = new THREE.Vector3(xm, skinY(z0, xm), z0);
@@ -1262,8 +1262,8 @@ export function slat({ sign = 1, at, a, b, frac = 0.14, under = 0.07, normal = [
       const q0 = prof[Math.max(0, k - 1)], q1 = prof[Math.min(prof.length - 1, k + 1)], ex = q1[0] - q0[0], ey = q1[1] - q0[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
       const put = h => { const u = p[0] + nx * h, v = p[1] + ny * h; return [st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]; };
       // (toward its two rear edges it runs out to nothing much, as a real one does: 26 mm of edge there was a row of dashes)
-      const w = Math.min(1, p[0] / (C * (p[1] < 0 || k > NOSE ? under : frac))), out = lerp(lift + thick, 0.006, w * w);
-      o.push(put(out)); i.push(put(Math.max(0.002, out - thick)));
+      const w = Math.min(1, p[0] / (C * (p[1] < 0 || k > NOSE ? under : frac))), out = lerp(lift + thick, -0.002, w * w);
+      o.push(put(out)); i.push(put(Math.max(0.002, out - thick) - 0.006 * w * w));
     });
     outer.push(o); inner.push(i);
     { const u = frac * C, v = -0.75 * frac * C; hinge.push([st.le[0] + d[0] * u + normal[0] * v, st.le[1] + d[1] * u + normal[1] * v, st.le[2] + d[2] * u + normal[2] * v]); }
