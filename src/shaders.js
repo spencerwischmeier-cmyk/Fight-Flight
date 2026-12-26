@@ -973,18 +973,20 @@ float hash12(vec2 p) {
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // (a look at the picture on that scale, and how bright it is there, 0 to 1. The colour is left without the exposure: it was multiplied in at every look and divided out at the end)
 vec4 squash(vec2 uv) { vec3 c = texture(uHdr, uv).rgb; float l = uExposure * dot(c, LUMA), w = 1.0 / (1.0 + l); return vec4(c * w, l * w); }
+float lens;                // (how far from the middle of the picture, in its longer sides)
 vec3 smoothEdges(vec2 uv) {
   vec2 px = 1.0 / uRes; vec2 py = vec2(px.x, -px.y);
   vec4 nw = squash(uv - px), ne = squash(uv + py), sw = squash(uv - py), se = squash(uv + px), m = squash(uv); vec4 all4 = nw + ne + sw + se;
-  float lmin = min(m.w, min(min(nw.w, ne.w), min(sw.w, se.w))), lmax = max(m.w, max(max(nw.w, ne.w), max(sw.w, se.w)));
+  float lo = min(min(nw.w, ne.w), min(sw.w, se.w)), hi = max(max(nw.w, ne.w), max(sw.w, se.w)), lmin = min(m.w, lo), lmax = max(m.w, hi);
   // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
   // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims.
-  // And never more than a quarter darker than it was: a dark point between two glints went to black)
-  vec3 outc = max(m.rgb + uSharp * (1.0 - m.w) * (m.rgb - 0.25 * all4.rgb), 0.75 * m.rgb);
-  // (and never beyond what stands round it: no specks in lamps, no seams like a row of stitches, no salt on the sea. A point lighter or darker than all its neighbours comes half
-  // of the way back to them, as no lens is as sharp as one point; and as every lens is best in its middle, the corners are a little soft)
-  vec3 lo = min(min(nw.rgb, ne.rgb), min(sw.rgb, se.rgb)), hi = max(max(nw.rgb, ne.rgb), max(sw.rgb, se.rgb)); outc = clamp(outc, min(lo, m.rgb), max(hi, m.rgb));
-  outc = mix(0.5 * (outc + clamp(outc, lo, hi)), 0.25 * all4.rgb, 1.5 * (1.0 - uCorner) * smoothstep(0.28, 0.56, length(vLens)));
+  // And never more than a quarter darker than it was: a dark point between two glints went to black.
+  // And never beyond what stands round it: no specks in lamps, no seams like a row of stitches, no salt on the sea. A point lighter or darker than all its neighbours comes half
+  // of the way back to them, as no lens is as sharp as one point; and as every lens is best in its middle, the corners are a little soft.
+  // All of it is worked out on the brightness alone, one number, and then the colour goes that far away from its neighbours' mean, or toward it)
+  float d = m.w - 0.25 * all4.w, y = max(m.w + uSharp * (1.0 - m.w) * d, 0.75 * m.w); y = 0.5 * (clamp(y, lmin, lmax) + clamp(y, lo, hi)) - m.w;
+  float k = y / (abs(d) < 1e-5 ? 1e-5 : d), soft = 1.5 * (1.0 - uCorner) * smoothstep(0.28, 0.56, lens); k -= soft * (1.0 + k);
+  vec3 outc = max(m.rgb + k * (m.rgb - 0.25 * all4.rgb), 0.0);
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
     float d1 = nw.w - se.w, d2 = ne.w - sw.w; vec2 dir = vec2(-d1 - d2, d1 - d2); vec2 far = abs(dir);
     // (only what is an edge: there the four corners differ by sides. Where they differ anyhow it is the grain of rock, grass or leaves, and smoothed along a direction that
@@ -1018,7 +1020,7 @@ vec3 glare(vec2 uv, float wide) {
   return g * vGlare.rgb;
 }
 void main() {
-  float wide = uRes.x / uRes.y, shake = 0.0; vec2 at = vUv; bool warm = uHeat.z > 0.5;
+  lens = length(vLens); float wide = uRes.x / uRes.y, shake = 0.0; vec2 at = vUv; bool warm = uHeat.z > 0.5;
   // (behind a jet's pipes it races away; warm air over a runway, in the long lens of the take-off film, boils slowly in flat ripples: BASE)
   if (uHeat.w > 0.0) shake = uHeat.w * (warm ? exp(-5.0 * vHeat.y * vHeat.y) : 1.0 - dot(vHeat, vHeat));
   if (shake > 0.0) at += (texture(uNoise, warm ? vHeat * vec2(0.10, 0.44) + vec2(uTime * 0.03, -uTime * 0.21) : vHeat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * (warm ? vec2(0.55, 1.45) : vec2(1.0)) * shake;
@@ -1035,7 +1037,7 @@ void main() {
     c *= 1.0 + (n1 * 0.6 + n2 * 0.4 - 0.5) * 0.65 * inCloud * smoothstep(0.03, 0.45, r);
   }
   // corners fall off a little, like a real lens
-  c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, length(vLens)));
+  c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, lens));
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
   if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }
   c *= uExposure * vIris;
