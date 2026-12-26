@@ -380,11 +380,11 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
 ${SEA_BED}#endif
   float paved = 0.0;
 #ifdef TOWN
+  float townSun = 1.0, townOpen = 1.0, townLamp = 0.0;      // (what the town's own map says of sun, sky and street lamps here: town-paint.js)
   // the country round the harbour town (town.js): woods, a patchwork of fields, the town's own ground, and the roads.
   // As on the airfield, each is how much of the pixel it covers, so it fades with distance instead of sparkling
   vec2 homeW = fwidth(vHome);
   float metre = max(max(homeW.x, homeW.y), 0.05), timber = texture2D(uNoise, WOOD_AT(p)).r;
-  float townSun = 1.0, townOpen = 1.0, townLamp = 0.0;
   if (!onField) {
     vec2 f = townUV(vHome) + (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heathN) - 0.5) * vec2(46.0, 60.0);
     float farm = farmland(f, h, steep), town = inTown(townUV(vHome)), busy = town;
@@ -404,7 +404,8 @@ ${SEA_BED}#endif
       alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge), farm * (1.0 - busy));
     }
     if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
-${TOWN_GROUND}    }
+${TOWN_GROUND}
+    }
     float road = 1e9;
     if (metre < 24.0) for (int i = 0; i < ${SEGS}; i++) {
       vec2 a = uRoads[i].xy, ab = uRoads[i].zw - a, q = vHome - a;
