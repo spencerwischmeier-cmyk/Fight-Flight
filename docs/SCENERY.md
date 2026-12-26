@@ -230,7 +230,7 @@ sea, water cuts its bed the deeper the more of it there is, what is too steep sl
 The land's shader then asks how the ground lies (`spur`, `damp`, `ridge`, `steep`) what grows there: deep green in the gullies, straw on the backs of ridges, heather in patches (`heathN`), scree under the steep places, stones and water in stream beds, grass on
 ledges, woods that run up the gullies (`RAGGED`; the same sum is in `trees.js`: change both). A shore is a beach or boulders (`beach`). `rockOf` is the photograph of rock at three sizes for every island: beds that dip one way on this side of a fault and another on that (`dip`),
 upright joints in some places (`huge`). `art/soil.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
-A wood throws a shadow on the open ground beside it (`beside`) and its crowns glow against the sun (`crownLight`).
+A wood throws a shadow on the open ground beside it (`beside`) and its crowns glow against the sun (`crownLight`). With a low sun shaded land everywhere gets up to 1.55 times the sky's light (`eased`).
 
 **Drawing Harrow**: 25 parts like the gorge's, but two grades: every point within 1,300 m ("Smoothest" 260), all the rest one mesh from every other point (22,000 triangles; every fourth on "Smoothest"). `mount` and `seeHome` in scenery.js; made a part a frame behind the title.
 Near parts are drawn before far ones (`renderOrder`), the far ones nearest first. One to five draw calls where there was one. In software a picture full of land takes 15 to 35% longer than before.
