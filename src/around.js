@@ -294,7 +294,7 @@ export function aroundStones(B, isl, L, heightAt) {
 
 // ---- the pictures of the trees: 1024 x 256 in two channels, eight of them side by side (0 fir, 1 pine, 2 birch, 3 gorse, 4 an old fir with gaps, 5 a tree bent by the wind, 6 reeds, 7 bramble; 3, 6 and 7 fill the lower half only): how light each spot is, and how much of it is there.
 // Drawn as one draws a tree: from its back to its front, bough by bough, each a brush of short strokes.
-export const PICS = { w: 1152, h: 256, one: 128, many: 9 };
+export const PICS = { w: 1280, h: 256, one: 128, many: 10 };
 export function treePictures() {
   const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];
   const dot = (k, x, y, r, light, thin = 1) => {             // x, y in the picture's own dots, y from the ground up
@@ -390,6 +390,22 @@ export function treePictures() {
     }
   };
   jobs.push(thicket(0, 509, true), thicket(130, 613, false));
+  // and in the tenth, below and above, rock that stands out of a hillside: blocks one on the other, each lit on its top and dark under its edge, cracks between them, grass on the shelves (trees.js: outcrop)
+  const bluff = (y0, seed, tops) => () => {
+    const rnd = mulberry(seed), cells = Array.from({ length: 46 }, () => [4 + 120 * rnd(), 118 * rnd(), 0.5 + 0.8 * rnd() ** 2, 0.7 + 1.1 * rnd(), 0.22 + (rnd() - 0.5) * 0.35, rnd()]);      // (blocks: where, how broad and high, turned how much, how light)
+    const chip = Array.from({ length: 129 }, () => rnd()); for (let k = 0; k < 2; k++) for (let i = 1; i < 128; i++) chip[i] = (chip[i - 1] + chip[i] + chip[i + 1]) / 3;
+    const at = (x, y) => { let a = 1e9, b = 1e9, c = null, dy1 = 0, dx1 = 0; for (const q of cells) { let dx = x - q[0], dy = y - q[1]; [dx, dy] = [dx + dy * q[4], dy - dx * q[4]]; const d = Math.max(Math.abs(dx) * q[2], Math.abs(dy) * q[3], 0.62 * (Math.abs(dx) * q[2] + Math.abs(dy) * q[3])); if (d < a) { b = a; a = d; c = q; dx1 = dx; dy1 = dy; } else if (d < b) b = d; } return [c, b - a, dx1, dy1]; };
+    for (let x = 4; x < 124; x += 0.8) {
+      let top = 0; for (const [x0, w, hi] of tops) { const e = Math.abs(x - x0) / w; if (e < 1) top = Math.max(top, hi * (1 - e ** 3.2)); } top *= 0.86 + 0.28 * chip[Math.round(x)];
+      for (let y = 0; y < Math.min(top, 121); y += 0.8) {
+        const [c, seam, dx, dy] = at(x + 2.5 * Math.sin(y * 0.21 + seed), y + 2 * Math.sin(x * 0.17 + seed)), wear1 = rnd() - 0.5;
+        let l = 0.30 + 0.20 * c[5] + 0.010 * clamp(dy, -9, 14) - 0.006 * clamp(dx, -16, 16) + 0.12 * wear1;
+        if (seam < 1.0) l *= 0.62; else if (seam < 3.2) l += dy > 0 ? 0.12 : -0.08;
+        if (top - y < 4) l += 0.20; dot(9, x, y0 + y, 0.8, clamp(l * (0.60 + 0.40 * Math.min(1, y / 16)), 0.04, 0.95));
+      }
+    }
+  };
+  jobs.push(bluff(0, 701, [[50, 40, 84], [84, 34, 112], [24, 20, 44], [110, 14, 60]]), bluff(130, 733, [[60, 52, 62], [92, 30, 80], [28, 24, 44]]));
   // (the colour of the leaves carried out past their edge, or the smaller copies would be rimmed with black)
   jobs.push(() => { for (let k = 0; k < PICS.many; k++) { let s = 0, c = 0; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (data[o + 1]) { s += data[o]; c++; } } const m = s / Math.max(1, c) * 0.8; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (!data[o + 1]) data[o] = m; } } });
   return { data, jobs };
@@ -424,7 +440,7 @@ void main() {
   float sway = position.y * position.y * tall * (reed > 0.5 ? 0.06 : 0.011) * (sin(uTime * 1.3 + foot.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));      // (the wind goes through a wood in waves)
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vPic = vec2((kind + 0.5 + side * 0.97) / 9.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
+  vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
   float past = cloudSun(foot.xz), shade = aLook.w / 255.0 * past;
   vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
@@ -452,7 +468,7 @@ void main() {
   vec2 t = texture2D(uPics, vPic).rg;
   if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
-  { float k8 = floor(vPic.x * 9.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard; }
+  { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard; }
   float l = t.r;
   vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.66;
@@ -487,7 +503,7 @@ void main() {
   // (the ground may bend up in front of it: a little clear of it, more the further off it is seen)
   vec3 wp = vec3(foot.x + d.x, foot.y + 0.35 + 0.03 * aSpot.w + 0.12 + dist * 0.0012 + dot(aLean, d), foot.z + d.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vPic = vec2((kind + 0.5 + position.x * 0.97) / 9.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
+  vPic = vec2((kind + 0.5 + position.x * 0.97) / 10.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
 }`;
 export const SHADE_FRAG = /* glsl */`
 uniform sampler2D uPics;

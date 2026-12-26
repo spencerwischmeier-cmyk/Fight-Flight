@@ -98,7 +98,9 @@ void main() {
   // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
   float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24);
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
-  if (!low && !hedge && !(graze > 0.5 && aCell.z < 0.5 && r.z < 0.045) && r.z > max(wood, alone)) return;
+  // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
+  bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
+  if (!low && !hedge && !outcrop && !(graze > 0.5 && aCell.z < 0.5 && r.z < 0.045) && r.z > max(wood, alone)) return;
   bool lone = r.z > wood || wood < 0.4, sheep = false;
   float firs = smoothstep(0.40, 0.60, textureLod(uNoise, w / 870.0 + 0.37, 2.0).r);
   // (which picture: 0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir, 5 bent by the wind, 6 reeds and rough grass, 7 bramble; "top": the one over it, a boulder, a sheep, a log)
@@ -122,21 +124,25 @@ void main() {
     tall *= size;
   }
   // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)
-  bool stand = aCell.z == 1.0 && !lone && wood > 0.55; float leafKind = kind;
+  bool stand = aCell.z == 1.0 && !lone && wood > 0.55 && !outcrop; float leafKind = kind;
   if (stand) { top = own2 < 0.10 + 0.80 * firs ? 0.0 : 1.0; leafKind = top < 0.5 ? 0.0 : own < 0.5 ? 2.0 : 1.0; kind = 8.0; tall = (13.0 + 7.0 * own) * size * (0.70 + 0.30 * wood); broad = 0.98; }
+  if (outcrop) {
+    top = own2 < 0.55 ? 0.0 : 1.0; kind = 9.0; tall = (4.5 + 13.0 * own * r.x) * size; broad = 1.05 + 0.5 * r.y; float iron = textureLod(uNoise, w / 330.0, 0.0).r + 0.6 * (textureLod(uNoise, w / 2900.0, 1.0).r - 0.5);
+    tint = mix(vec3(0.062, 0.057, 0.051), vec3(0.116, 0.107, 0.094), clamp(0.5 + 1.5 * (iron - 0.5), 0.0, 1.0)); stand = true;
+  }
   bool bush = kind == 3.0 || kind > 5.5;
   vec2 lean1 = lie; if (sheep || top > 0.5 && !stand) lie *= 0.0;
   if (aCell.z == 1.0 && !stand) tall *= bush ? 1.6 : 1.18;
-  vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
+  vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : outcrop ? 3.0 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
   float dist = length(to);
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
   float wide = tall * (bush ? broad : 0.5 + 0.16 * step(1.5, kind) * step(kind, 2.5)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
   float sway = top > 0.5 ? 0.0 : position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
-  if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * position.x * wide;      // (its foot lies along the slope)
+  if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * (outcrop ? 0.55 : 1.0) * position.x * wide;      // (its foot lies along the slope)
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vPic = vec2((kind + 0.5 + side * 0.97) / 9.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top);
+  vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
   // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)

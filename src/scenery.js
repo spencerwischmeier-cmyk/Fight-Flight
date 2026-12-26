@@ -134,7 +134,7 @@ void main() {
     vec3 in1 = normalize(wp.xyz - cameraPosition), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
     float pic = floor(aTint.a), own = fract(aTint.a), tall = aHouse.z;
     wp.xyz += right * (aHouse.x * tall * (pic == 3.0 ? 1.55 : 0.66) * (0.88 + 0.3 * own) + aHouse.y * aHouse.y * tall * 0.010 * sin(uTime * 1.3 + own * 40.0)) + up * aHouse.y * tall;
-    vHouse.z = (pic + 0.5 + aHouse.x * (own < 0.5 ? 0.97 : -0.97)) / 9.0;
+    vHouse.z = (pic + 0.5 + aHouse.x * (own < 0.5 ? 0.97 : -0.97)) / 10.0;
   } else if (aHouse.w > 8.0 && aHouse.w < 9.0) {             // the shadow of a house out in the fields: the walls away from the sun, laid down along the ground (its slope there is aHouse.xy)
     float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
     vec2 run = dot(normal.xz, from) > 0.0 ? vec2(0.0) : -from * min(high * flat1 / max(uSunDir.y, 0.01), 32.0);
