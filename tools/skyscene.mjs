@@ -33,4 +33,5 @@ export default ({ scene, world, atmo, cam, v, time }) => {
     storm.set(v.turn.to === 'storm', makeSkyClouds(q.cloud, { cov: world.weather.cov, top: world.weather.top, N: world.weather.N, data: world.weather.texture.image.data }, { data: world.noise.image.data, N: world.noise.image.width }), 1400 + q.cloud.lift, light, {}); storm.front = front; storm.side = 1; storm.share = 1;
   }
   storm.update(cam, time); if (v.bare) for (const m of [storm.caps.mesh, storm.curtains]) m.visible = false; storm.drops.visible = false;
+  for (const m of [storm.caps.mesh, storm.curtains]) for (const k of ['aAt', 'aHow']) { const b = m.geometry.attributes[k]; if (b) b.array = b.array.slice(); }      // (sceneryview keeps a list it has seen once: a fresh copy for each view)
 };

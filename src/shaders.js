@@ -196,7 +196,7 @@ float lightFar(vec3 p, float t, float j) {
 
 // The way to the sun as the map has it: is there cloud at two places along it, and does it stand as high as the ray is by then?
 float lightDown(vec3 p, vec4 w, float j) {
-  float od = 0.0, t = 260.0 * j;
+  float od = 110.0, t = 260.0 * j;      // (never quite nothing: a bright line ran round every thin edge)
   for (int i = 0; i < 2; i++) {
     vec3 q = p + uSunDir * t; vec4 m = weatherAt(q.xz);
     od += m.r * smoothstep(-0.004, 0.05, m.g - (q.y - CLOUD_BASE - look.x) / CLOUD_THICK) * (i == 0 ? 500.0 : 1500.0); t = 1100.0 * j;
@@ -222,10 +222,10 @@ vec4 under(vec3 ro, vec3 rd, float low, float mu, float jitter, inout float off)
   off = 0.0;
   for (int i = 0; i < 4; i++) {
     float t = out1 * flat1 + 260.0 * (jitter - 0.5), a = 0.0, c = 1.0; out1 *= 2.2;
-    vec3 p = ro + rd * t; float up = low - p.y, here = smoothstep(-30.0, 120.0, p.y) * (uUnder.x > 0.0 ? smoothstep(-60.0 - 0.016 * t, mix(420.0, 30.0, smoothstep(2500.0, 12000.0, t)), up) : smoothstep(-60.0, 100.0, up));      // (rain comes out of the deck itself: far off it hangs before the deck's last miles, and hides the line it would end in)
+    vec3 p = ro + rd * t; float up = low - p.y, here = smoothstep(-30.0, uUnder.x > 0.0 ? mix(650.0, 120.0, smoothstep(2500.0, 12000.0, t)) : 120.0, p.y) * (uUnder.x > 0.0 ? smoothstep(-60.0 - 0.016 * t, mix(420.0, 30.0, smoothstep(2500.0, 12000.0, t)), up) : smoothstep(-60.0, 100.0, up));      // (rain comes out of the deck itself: far off it hangs before the deck's last miles, and hides the line it would end in)
     if (here <= 0.0) continue;
     if (uUnder.x > 0.0) {                                                                    // (the wind leans it as it falls; looked for a little to either side, so that its edges are soft)
-      a = uUnder.x * here * (0.16 + 0.60 * smoothstep(0.10, 0.46, weatherAt(p.xz + vec2(0.45, 0.20) * up + vec2(-rd.z, rd.x) * (t * 0.10 * (fract(jitter + 0.7549 * float(i)) - 0.5))).g)); c = mix(0.36, 0.86, 1.0 - exp(-t / 15000.0));
+      a = uUnder.x * here * mix(0.5, 1.0, smoothstep(2000.0, 8000.0, t)) * (0.16 + 0.60 * smoothstep(0.10, 0.46, weatherAt(p.xz + vec2(0.45, 0.20) * up + vec2(-rd.z, rd.x) * (t * 0.10 * (fract(jitter + 0.7549 * float(i)) - 0.5))).g)); c = mix(0.36, 0.86, 1.0 - exp(-t / 15000.0));
     } else {
       float lit = 1.0 - smoothstep(0.02, 0.62, weatherAt(p.xz + uSunDir.xz * (up / uSunDir.y) + vec2(-rd.z, rd.x) * (t * 0.07 * (fract(jitter + 0.7549 * float(i)) - 0.5))).r);
       a = 1.0 - exp(-shine * here * lit * lit * 0.42); c = 1.22;
