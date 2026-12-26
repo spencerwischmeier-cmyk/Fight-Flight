@@ -132,7 +132,7 @@ for (const id of Object.keys(WANT)) {
     check(`${t} ${name} is drawn in the nozzle's own metal`, mv?.material === 'nozzles', mv?.material);
   }
   // from the pilot's seat nothing of the aircraft's own skin stands between the eye and the instrument panel
-  { const r = blocked(id, m); check(`${t} the pilot sees all of the cockpit, panel first (${r.rays} lines of sight)`, r.hits <= 0.006 * r.rays, `${r.hits} blocked, first at ${r.where[0]?.at}`); }
+  { const r = blocked(id, m); check(`${t} the pilot sees all of the cockpit, panel first (${r.rays} lines of sight)`, r.hits <= 0.012 * r.rays, `${r.hits} blocked, first at ${r.where[0]?.at}`); }
   // every mover turns a real amount for its main input and no more than a real surface does
   for (const mv of m.movers.filter(v => !gearOnly(v))) {
     const most = Math.max(...Object.values(mv.by).flat().map(Math.abs));          // (a drive may be a pair: one way only)

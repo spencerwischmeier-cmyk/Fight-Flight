@@ -379,6 +379,16 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 19 (Dec 26, the last of the night)
+
+- **Clouds** lean down the wind (`cloudAt` too); dusk, dawn, rainbow and night have families like noon; the high wisps are drawn strand by strand (`src/sky-wisps.js`). **Inside a cloud** aircraft and cockpit are lit from all sides (`CLOUD_SKIN`, `CLOUD_SEAT` in `src/jet.js`: they read `vSeatAt`, `sN` and `sMirror` of `src/cockpit-look.js`).
+- **The carrier's escorts** are ships of their own (`src/carrier-escort.js`); rain wets the deck, spray comes over the bow in a gale; gulls astern.
+- **Fire** keeps its orange through the tone curve (the line before `color = into * color` in `tonemap()`); columns hide what is behind them (`src/smoke-cover.js`).
+- **Enemies**: aces' and friends' wrecks wear their own coats; the great cruiser and the submarine are in the replay (`src/great-tape.js`).
+- **Land**: trees come in one by one, burns are narrow dark water with bridges; a small rough stand-in until the rock's picture is there. `tools/landfilm.mjs` finds what shimmers in low flight, `tools/seamotion.mjs` the sea's flicker.
+- **Aircraft**: launch rails with a section, pylons that swell into the wing, a drop tank with its own paint, mirrors that show each aircraft's own back.
+- **Speed**: "Fly" pressed at once waits for nothing the title had left over; `tools/evening.node.mjs` plays an evening (missions lost, aircraft changed), `tools/lastlook.chrome.mjs` looks at the whole game in one browser run.
+
 ## Added in round 18 (Dec 26, before dawn)
 
 - **Cockpits** (`src/cockpit-look.js`, `docs/SEAT.md`): lit by what each thing is made of, all twenty; the artificial horizon is worked out on the chip. `tools/seatlab.mjs` draws the real cockpit without a browser (`glrecord.mjs`, `glreplay.py` under it work for any part); `tools/seatlook.mjs` the real page.
