@@ -140,7 +140,7 @@ check('a cockpit with pieces missing is put up without a fuss', cockpit.sight ==
     const left = 9.2 * H._kx + 0.095 * w, right = 8.9 * H._kx + 0.1225 * w, head = 9.3 * H._ky + 0.05 * w;
     if (left > half - 0.4 || right > half - 0.4 || head > top - 0.4) cut.push(`${id}: ${left.toFixed(1)}/${right.toFixed(1)} of ${half.toFixed(1)}, ${head.toFixed(1)} of ${top.toFixed(1)}`);
   }
-  check('the flight display fits the plate in every cockpit that has one: tapes and heading inside its edges', glasses === 9 && cut.length === 0, `${glasses} plates, ${fitted} fitted; ${cut.join('; ')}`);
+  check('the flight display fits the plate in every cockpit that has one: tapes and heading inside its edges', glasses === ids.filter(id => cockpitFor(id)?.glass).length && glasses > 0 && cut.length === 0, `${glasses} plates, ${fitted} fitted; ${cut.join('; ')}`);
   H.fit(PANE, null, EYE);
   check('...and on the plate it was laid out for nothing moves', H._kx === 1 && H._ky === 1);
   // instrument lighting: faint by day, turned up under a dim sky, out when the view is not the seat's

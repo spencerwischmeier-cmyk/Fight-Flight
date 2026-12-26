@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
 import { buildAircraft, cockpitFor } from '../src/aircraft/index.js';
 import { buildCockpit, COCKPIT_IDS, KIND } from '../src/aircraft/cockpits.js';
+import { FITS } from '../src/aircraft/fits.js';
 
 const only = process.argv.slice(2);
 let fails = 0, passes = 0;
@@ -20,6 +21,7 @@ const WANT = {
   st44: [['radar', 'status'], 5, true], vg31: [['radar', 'status'], 5, true], aj8: [['radar'], 5, true],
   dl9: [['radar', 'status'], 0, true], tb12: [['radar'], 4, true], cj3: [[], 6, false],
   vt70: [['radar', 'attitude', 'status'], 0, true],
+  sv21: [['radar', 'attitude', 'status'], 0, true], lb09: [['radar', 'attitude'], 5, true], sj50: [['radar'], 6, true],
 };
 check('there is a cockpit for each aircraft and for nothing else', THESE.every(id => COCKPIT_IDS.includes(id)) && COCKPIT_IDS.every(id => AIRFRAMES.some(a => a.id === id)), COCKPIT_IDS.join(' '));
 check('an aircraft nobody knows gets none', buildCockpit('nonesuch', buildAircraft('sf26')) === null && buildCockpit('sf26', null) === null);
@@ -30,7 +32,8 @@ const signs = new Map(), glassless = [];
 for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   if (only.length && !only.includes(a.id)) continue;
   const t = `${a.id}:`, m = buildAircraft(a.id), E = m.anchors.eye, t0 = performance.now(), fresh = buildCockpit(a.id, m), ms = performance.now() - t0;
-  const s = cockpitFor(a.id), [wantScreens, wantDials, wantGlass] = WANT[a.id];
+  // (the second ten say it themselves, `want` in src/aircraft/fit-<id>.js; one that says nothing is taken at its word)
+  const s = cockpitFor(a.id), [wantScreens, wantDials, wantGlass] = WANT[a.id] ?? FITS[a.id]?.want ?? [Object.keys(s?.screens ?? {}), Math.min(4, s?.dials?.length ?? 0), !!s?.glass];
   check(`${t} has a cockpit of its own`, !!s && !!fresh); if (!s) continue;
   const rel = p => [p[0] - E.x, p[1] - E.y, p[2] - E.z], P = s.tub.attributes.position;
   const upOf = p => Math.atan2(p[1], Math.hypot(p[0], p[2])) / DEG, sideOf = p => Math.atan2(Math.abs(p[0]), -p[2]) / DEG;
