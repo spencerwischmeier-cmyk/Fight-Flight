@@ -20,6 +20,7 @@
 //   env        how strongly the jets pick up the sky around them
 //   cloud      the clouds themselves: what kind, how high, how solid (sky-clouds.js says what each number does)
 //   trails, ice   how white the lines drawn by far aircraft are; how much ice the high sheet holds (a ring round the sun, sun dogs)
+//   flakes     how far the high sheet is broken into small round flakes in rows, a mackerel sky (left out: none)
 //   bow        a rainbow opposite the sun, and how strong (left out: none). Costs a little arithmetic for each pixel of sky
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
 
@@ -30,7 +31,7 @@ export function duskFrom(atmo) {
     el: atmo.sunElevation * 180 / Math.PI, az: atmo.sunAzimuth * 180 / Math.PI, E0: atmo.E0, mie: atmo.mieScale, ms: atmo.msStrength,
     dust: atmo.dust, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
-    trails: 0.7, ice: 0,
+    trails: 0.7, ice: 0, flakes: 0.6,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
     water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
@@ -45,7 +46,7 @@ export const SKIES = {
     el: 5, az: 200, E0: 13, mie: 0.9, ms: 1.5,
     dust: 0.8, sat: 1, tint: [1.03, 0.97, 1.08], lift: 0, sunTint: [1, 0.97, 0.94],
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
-    trails: 0.75, ice: 0.6,
+    trails: 0.75, ice: 0.6, flakes: 0.9,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
     water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,

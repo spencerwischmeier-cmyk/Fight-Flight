@@ -356,7 +356,7 @@ uniform vec4 uVeilLook;        // its tint, and how solid it is
 uniform vec2 uDisc;            // inner and outer edge of the sun's (or moon's) disc
 uniform float uStars;          // brightness of the stars; 0 by day
 uniform vec4 uTrailA, uTrailB; // two aircraft far overhead: where each is from the camera (x, z in metres), and the way it flies
-uniform vec2 uHigh;            // how white the lines are that those two draw, and how much ice there is up there (halo and sun dogs)
+uniform vec3 uHigh;            // how white the lines are that those two draw, how much ice there is up there (halo and sun dogs), and how far the sheet is broken into flakes
 uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform float uGlint;          // strength of the sun's glitter on the water
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
@@ -577,13 +577,20 @@ vec3 sky(vec3 rd) {
   if (rd.y > 0.012) {
     float tc = (10500.0 - uCamPos.y) / rd.y;
     vec2 p = uCamPos.xz + rd.xz * tc;
-    float patches = texture(uNoise, p / 131072.0 + vec2(0.13, 0.4)).r;
-    vec2 q = vec2(p.x + p.y, p.y - p.x);
-    float wisps = texture(uNoise, q / 32768.0 * vec2(1.0, 0.45)).g;
-    float fine = texture(uNoise, q / 8192.0 * vec2(1.0, 0.5) + 0.37).r;
-    float m = smoothstep(uVeil.x, uVeil.y, patches) * smoothstep(uVeil.z, uVeil.w, wisps * 0.72 + fine * 0.42);
+    vec2 region = textureLod(uNoise, p / 131072.0 + vec2(0.13, 0.4), 3.2).rg;      // (read coarse: a wide, slow bend)
+    float patches = region.r;
+    // threads of falling ice, ten times as long as wide, drawn out by the wind and bent where it is slower below: mares' tails, with a hook at the head
+    vec2 q = vec2(p.x + p.y, p.y - p.x) * 0.7071; q.y += (region.g - 0.5) * 24000.0;
+    float wisps = texture(uNoise, vec2(q.x / 52000.0, q.y / 13000.0)).g;
+    float fine = texture(uNoise, vec2(q.x / 15000.0 + wisps * 0.10, q.y / 3600.0 + wisps * 0.16) + 0.37).r;
+    float sheet = smoothstep(uVeil.x, uVeil.y, patches), m = sheet * smoothstep(uVeil.z, uVeil.w, wisps * 0.72 + fine * 0.42);
     // the grain of ice falling through the wind: threads drawn out one way, only where there is sheet to draw them in
-    if (uHigh.x > 0.0) m *= 0.62 + 0.85 * smoothstep(0.30, 0.72, fine);
+    if (uHigh.x > 0.0) m *= 0.45 + 1.1 * smoothstep(0.30, 0.72, fine);
+    // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
+    if (uHigh.z > 0.0 && sheet > 0.0) {
+      vec4 k = texture(uNoise, q / 7000.0);
+      m = mix(m, sheet * smoothstep(0.40, 0.66, k.g * 0.80 + 0.20 * (0.5 + 0.5 * sin(q.x / 190.0 + region.g * 50.0 + k.r * 9.0))), uHigh.z * smoothstep(0.44, 0.56, region.g));
+    }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;
     c = mix(c, lit, min(m * uVeilLook.a, 1.0) * fade);
