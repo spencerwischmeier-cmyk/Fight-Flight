@@ -54,7 +54,7 @@ add('pullsea', 60, 'noon', 'f.pos.y = 300;', { pos: [25600, 300, 38400], y: 1, h
 for (const n of ['depotnight', 'depotdusk', 'shipnight', 'columnnoon', 'columndusk', 'columnfar', 'overwreck']) { S[n].skip -= 40; S[n].frames = 40; }
 // (round 18: the blasts on land and sea early on, a ship on fire at noon with its shadow; FRAMES: how many of the last steps are drawn)
 add('land05', 24, 'noon', mark(true)); add('land12', 74, 'noon', mark(true)); add('sea05', 22, 'noon', mark(false)); add('shipnoon', 220, 'noon', toSea('escort', 0.6, hitSoon + `for (const x of c.scars.columns.items) if (x.on && !x.told) { x.told = 1; x.born -= 60; x.burns += 60; } ` + away(1000, 420)));
-for (const n of ['depotnight', 'depotdusk', 'shipnight', 'overwreck', 'columnnoon', 'columndusk', 'columnfar', 'shipnoon']) { const a = S[n].frames ?? 0, b = /night|over/.test(n) ? 14 : 6; S[n].skip += a - b; S[n].frames = b; }
+for (const n of ['depotnight', 'depotdusk', 'shipnight', 'overwreck', 'columnnoon', 'columndusk', 'columnfar', 'shipnoon']) { const a = S[n].frames ?? 0, b = /night|over/.test(n) ? 10 : 6; S[n].skip += a - b; S[n].frames = b; }
 // (round 19: the ring over the sea, a column twelve kilometres off beside the aircraft, the fortress on fire, a depot's ball at noon from close by)
 add('ring', 20, 'noon', `const K = window.__k12; if (n < 2) return; if (n === 2) { const p = at(0, 0, 420); K.x = p.x; K.z = p.z; } f.pos.set(K.x, 230, K.z).addScaledVector(f.forward, -430); if (n === 3) c.groundBlast({ x: K.x, y: 4, z: K.z, distanceToSquared: () => 0 }, 1.5, true);`, { lookPitch: -14 });
 add('columnaside', 120, 'noon', toLand('fuel', hitSoon + old + away(9000, 700) + ` f.pos.addScaledVector(f.right, -2300);`));
