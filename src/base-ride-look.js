@@ -158,6 +158,6 @@ export const RIDE_PEEK = 'float ride = 0.0, rideMan = 0.0; int rideK = 0; vec3 r
 export const RIDE_LOOK_IN = /* glsl */`
 #ifdef MOVES
   if (ride > 0.0) { vec3 far5 = rd.y > 0.0 ? skyLut(normalize(vec3(rd.x, rd.y + 0.03, rd.z))) * 0.8 * hillIn(rd) : amb * 0.16 + sunE * max(uSunDir.y, 0.0) * 0.06; col = mix(col, cabinSeen(rideK, rideAt, rideWay, rideMan, amb * 0.55 + sunE * sun * 0.02 + (rideK == 2 ? vec3(1.0, 0.86, 0.60) * uLamps * 0.13 * rideMan : vec3(0.0)), far5), ride); }
-  col += rideGlow * uLamps * 0.24;
+  col += rideGlow * uLamps * 0.24 * (0.18 + 0.82 * rideMan);      // (one that stands has its small lamps on at most)
 #endif
 `;
