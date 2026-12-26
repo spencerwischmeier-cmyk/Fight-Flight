@@ -1,0 +1,105 @@
+// What does each shader cost a point of the picture, today and with your change? Counts it for real, by running it: looks at a picture (texture reads) and sums (single numbers
+// multiplied, added, compared; a root or a division is four), as the branches and loops really went, in the machine's own software OpenGL. No browser, no queue, half a minute.
+//   node tools/pixelcost.mjs [root=<your worktree>] [views=fight,noon,low,field,sea,dusksea,storm,clouds] [only=<part of a name>] [with=start (what it was when round 15 began), or another copy of the game] [json=<file>]
+// The columns: `share` how much of the picture it colours (1.00: all of it; more where it lies over itself), `looks` and `sums` for each point it colours, `worst` the sums of its dearest
+// points, `of the picture` its looks and sums spread over the whole picture: that column is what a frame pays, and it is what must not grow.
+// `most` is the shader with every branch taken. The clouds are counted per point of THEIR picture, a ninth or a sixteenth of the points: divide.
+//   node tools/pixelcost.mjs file=<shader.frag> ...     only `most`, for any finished fragment shader (tools/jetglsltest.node.mjs leaves the aircraft's in shots/jetglsl)
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { counted, preprocess } from './glslcount.mjs';
+import { LADDER } from '../src/governor.js';
+const me = import.meta.filename, here = import.meta.dirname;
+
+// a whole fragment shader, made to put out what it cost: sums, looks, looks in 3D pictures, and 1
+function countingShader(text) {
+  const { heads, text: t } = preprocess(text), r = counted(t, { cost: (s, l, d) => `_c += vec3(${s}.0, ${l}.0, ${d}.0);` });
+  let s = r.text, outName = null;
+  s = s.replace(/^(layout[^;{]*?)?\bout ((?:highp|mediump|lowp) )?(vec4|vec3|float) (\w+) ;$/gm, (l, lay, _, ty, name) => { if (/location = [1-9]/.test(lay ?? '')) return `${ty} ${name} ;`; outName = name; return `${ty} ${name} ;`; });
+  s = s.replace(/\bvoid main \( (?:void )?\)/, 'void _main()');
+  const early = s.search(/^precision/m) >= 0 ? '' : 'precision highp float; precision highp int; precision highp sampler3D;\n', at = heads.join('\n') + '\n';
+  return { text: `${at}${early}precision highp float;\nlayout(location = 0) out highp vec4 _out; highp vec3 _c;\n${s}\nvoid main() { _c = vec3(0.0); _main(); _out = vec4(_c, 1.0); }\n`, most: r.most, unknown: r.unknown };
+}
+if (process.argv[2] === '--write') {
+  const all = JSON.parse(fs.readFileSync(0, 'utf8')).map(t => { try { return countingShader(t); } catch (e) { return { error: String(e.message).slice(0, 300) }; } });
+  fs.writeSync(1, JSON.stringify(all)); process.exit(0);
+}
+
+const arg = {}; const files = [];
+for (const a of process.argv.slice(2)) { const m = /^(\w+)=(.*)$/.exec(a); if (m?.[1] === 'file') files.push(m[2]); else if (m) arg[m[1]] = m[2]; else files.push(a); }
+if (files.length) {
+  for (const f of files) try { const r = counted(preprocess(fs.readFileSync(f, 'utf8')).text, { cost: () => '' }); console.log(`${path.basename(f).padEnd(34)} most: ${String(Math.round(r.most[0])).padStart(6)} sums, ${r.most[1]} looks${r.most[2] ? `, ${r.most[2]} in 3D or round the sky` : ''}${r.unknown.length ? '   (not known: ' + r.unknown.join(' ') + ')' : ''}`); } catch (e) { console.log(f, e.message); }
+  process.exit(0);
+}
+
+// where the player looks: over the islands in a fight, an island in one look at noon, low over a town and its fields, on the runway, low over the sea
+const VIEWS = {
+  fight: { sky: 'dusk', at: [25600, 900, 38400], heading: 20, pitch: -8 },
+  noon: { sky: 'noon', at: [30500, 1300, 33500], heading: 48, pitch: -10 },
+  field: { sky: 'noon', field: [-250, 2.1, 27], to: [-120, 1, 6], fov: 45, run: 900 },
+  low: { sky: 'noon', at: [34800, 0, 31600], above: 130, heading: 20, pitch: -6, run: 200 },
+  sea: { sky: 'noon', at: [30000, 30, 60000], heading: 40, pitch: -4 },
+  dusksea: { sky: 'dusk', at: [30000, 30, 60000], heading: 20, pitch: -4 },
+  storm: { sky: 'storm', at: [25600, 400, 38400], heading: 20, pitch: -8 },
+};
+const RUNG = LADDER[2];      // (the step of src/governor.js a phone starts at)
+const CLOUDS = { 'clouds, among them': { sky: 'dusk', pos: [25600, 1500, 38400], hdg: 20, inside: 0.3, frames: 2, q: RUNG }, 'clouds, from below': { sky: 'noon', pos: [25600, 500, 38400], hdg: 20, pitch: 6, frames: 2, q: RUNG } };
+const want = (arg.views ?? 'fight,noon,low,field,sea,clouds').split(',');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pixelcost-')), bin = path.join(tmp, 'bin'); fs.mkdirSync(bin);
+if (!process.env.KEEP) process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+const which = n => spawnSync('sh', ['-c', 'command -v ' + n], { encoding: 'utf8' }).stdout.trim();
+// (tools/sceneryview.mjs hands its scene to sceneryview.py through python3: while this runs, that one call comes here instead. So any copy's own viewer, with its own new things, is what is counted)
+fs.writeFileSync(path.join(bin, 'python3'), `#!/bin/sh\ncase "$1" in *sceneryview.py) exec ${which('python3')} ${path.join(here, 'pixelcost.py')} "$2" "$1" ${me};; esac\nexec ${which('python3')} "$@"\n`, { mode: 0o755 });
+fs.writeFileSync(path.join(bin, 'clang++'), `#!/bin/sh\nexec ${which('clang++')} -include ${path.join(tmp, 'count.h')} "$@"\n`, { mode: 0o755 });
+const env = { ...process.env, PATH: bin + ':' + process.env.PATH };
+
+async function count(root) {
+  root = path.resolve(root); const all = {};
+  const names = want.filter(n => VIEWS[n]), views = names.map(n => ({ ...VIEWS[n] }));
+  if (views.length) {
+    const r = spawnSync('node', [path.join(root, 'tools/sceneryview.mjs'), path.join(tmp, 'x.png'), JSON.stringify(views)], { encoding: 'utf8', env, cwd: root, maxBuffer: 1 << 26 });
+    const got = r.stdout.split('\n').filter(l => l.startsWith('PIXELS ')).map(l => JSON.parse(l.slice(7)));
+    if (got.length !== views.length) console.log(`(${got.length} of ${views.length} views counted)`, (r.stdout.replace(/^PIXELS.*$/gm, '') + r.stderr).slice(-1500));
+    got.forEach((g, i) => { all[names[i]] = { all: g.all, rows: g.rows }; });
+  }
+  if (want.includes('clouds')) {
+    // tools/skysoft.mjs takes any copy of shaders.js: it gets one whose passes count themselves
+    const S = await import(path.join(root, 'src/shaders.js') + '?' + Date.now()), over = [], tag = { CLOUDS_FRAG: 'the clouds', BACKGROUND_FRAG: 'sky and sea (under clouds)', CLOUD_ACCUM_FRAG: 'clouds blended' };
+    let head = '#include <cstdio>\nstruct Cost_ { const char *n; double s = 0, l = 0, d = 0, c = 0; Cost_(const char *q) : n(q) {} ~Cost_() { if (c > 0) printf("COST %s|%g|%g|%g|%g\\n", n, c, s, l, d); } };\n';
+    const most = {};
+    for (const [k, name] of Object.entries(tag)) {
+      const q = counted(preprocess(S[k]).text, { cost: (s, l, d) => `COST_${k}(${s}, ${l}, ${d});` }); most[name] = q.most;
+      over.push(`export const ${k} = ${JSON.stringify(q.text.replace(/\blayout \(/g, 'layout(').replace(/\bvoid main \( (?:void )?\) \{/, `void main() { ONCE_${k};`))};`);
+      head += `static Cost_ C_${k}("${name}");\n#define COST_${k}(a, b, c_) (C_${k}.s += a, C_${k}.l += b, C_${k}.d += c_)\n#define ONCE_${k} (C_${k}.c += 1)\n`;
+    }
+    fs.writeFileSync(path.join(tmp, 'count.h'), head); const copy = path.join(root, `src/shaders-counted-${process.pid}.js`);
+    try {
+      fs.writeFileSync(copy, `export * from './shaders.js';\n${over.join('\n')}\n`);
+      for (const [name, v] of Object.entries(CLOUDS)) {
+        const r = spawnSync('node', [path.join(root, 'tools/skysoft.mjs'), JSON.stringify([{ ...v, w: 422, h: 195, out: path.join(tmp, 'c.png') }]), copy], { encoding: 'utf8', env, cwd: root, maxBuffer: 1 << 26 }), rows = {};
+        for (const m of r.stdout.matchAll(/^COST (.*?)\|(.*?)\|(.*?)\|(.*?)\|(.*)$/gm)) rows[m[1]] = { points: +m[2], sums: +m[3], looks: +m[4], looks3: +m[5], worst: 0, draws: 1, most: most[m[1]] };
+        if (!Object.keys(rows).length) console.log(name, r.status, r.signal, (r.stdout + r.stderr).slice(-900)); all[name] = { all: 0, rows };
+      }
+    } finally { if (!process.env.KEEP) fs.rmSync(copy, { force: true }); }
+  }
+  return all;
+}
+const A = await count(arg.root ?? path.resolve(here, '..')), START = path.join(here, 'pixelcost-start.json');
+if (arg.with === 'start') arg.with = START;
+const B = arg.with ? (arg.with.endsWith('.json') ? JSON.parse(fs.readFileSync(arg.with, 'utf8')) : await count(arg.with)) : null;
+if (arg.json) fs.writeFileSync(arg.json, JSON.stringify(A));
+const f = (x, w, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '').padStart(w);
+for (const [view, a] of Object.entries(A)) {
+  const b = B?.[view]; let L = 0, M = 0, L2 = 0, M2 = 0;
+  console.log(`\n${view.padEnd(30)} share   looks    sums   worst | of the picture: looks    sums${b ? '  | before: looks    sums' : ''}`);
+  const rows = Object.entries(a.rows).sort((x, y) => (y[1].sums ?? 0) - (x[1].sums ?? 0));
+  for (const [n, r] of rows) {
+    if (r.error) { console.log(`  ${n}: not counted (${r.error})`); continue; }
+    const all = a.all || r.points, l = r.looks + r.looks3, q = b?.rows?.[n], qa = b?.all || q?.points; L += l / all; M += r.sums / all; if (q && !q.error) { L2 += (q.looks + q.looks3) / qa; M2 += q.sums / qa; }
+    if (arg.only && !n.includes(arg.only) || (!arg.only && r.sums / all < 1)) continue;
+    console.log(`  ${n.slice(0, 28).padEnd(28)}${f(r.points / all, 6, 2)}${f(l / r.points, 8)}${f(r.sums / r.points, 8, 0)}${f(r.worst || NaN, 8, 0)} |${f(l / all, 22, 2)}${f(r.sums / all, 8, 0)}${q && !q.error ? `  |${f((q.looks + q.looks3) / qa, 15, 2)}${f(q.sums / qa, 8, 0)}` : b ? '  | new' : ''}   most: ${Math.round(r.most?.[0])} sums, ${(r.most?.[1] ?? 0) + (r.most?.[2] ?? 0)} looks`);
+  }
+  if (a.all) console.log(`  ${'all of it'.padEnd(58)} |${f(L, 22, 2)}${f(M, 8, 0)}${b ? `  |${f(L2, 15, 2)}${f(M2, 8, 0)}` : ''}`);
+}
