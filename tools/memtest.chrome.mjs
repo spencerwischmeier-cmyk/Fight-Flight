@@ -1,13 +1,14 @@
 // What the page holds: every texture, picture to draw into and buffer on the graphics card, every canvas, the decoded sound
 // and the script's own numbers, counted by listening to the calls that make and give them back. At the title, in the hangar
 // after a walk along the aircraft, in a fight, and after each of several missions in a row (what grows there is a leak).
+// `all` as third word (round 15): along every aircraft there is, as the hangar brings them (built behind the picture, painted), and ten flights in ten of them.
 // The picture's own targets are counted at the small size flown here: docs/SPEED.md works them out for a phone.
 // usage: flock -w 300 /tmp/chrome.lock node tools/memtest.chrome.mjs [name for shots/mem-<name>.json] [seconds at most, 110]
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-const root = path.resolve(import.meta.dirname, '..'), name = process.argv[2] ?? 'now', T0 = performance.now(), limit = +(process.argv[3] ?? 110) * 1000, left = () => limit - (performance.now() - T0);
+const root = path.resolve(process.env.GAME ?? path.resolve(import.meta.dirname, '..')), ALL = process.argv[4] === 'all', name = process.argv[2] ?? 'now', T0 = performance.now(), limit = +(process.argv[3] ?? 110) * 1000, left = () => limit - (performance.now() - T0);
 fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
@@ -76,6 +77,25 @@ try {
   await count('title, just up');
   await wait('window.__game.skiesAsked && !(window.__game.ahead?.jobs?.length)', 25000);
   await count('title, settled');
+  if (ALL) {
+    const put = id => page.evaluate(id => new Promise(done => {      // as the hangar does it: built a step a frame, put on, painted
+      const g = window.__game, t = performance.now(); import('./src/ahead.js').then(A => { const go = () => { if (performance.now() - t > 15000) return done('not in 15 s'); if (!g.ahead.want('jet:' + id, () => A.aircraftAhead(id, g.jet), true)) return requestAnimationFrame(go); g.jet.setAirframe(id); g.jet.paintNow(); done(g.jet.airframeId === id ? '' : 'not put on'); }; go(); });
+    }), id);
+    const ids = await page.evaluate(() => import('./src/airframes.js').then(m => m.JET_IDS)), odd = [];
+    console.log('its own shape only:', await page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name.split('/').pop()).filter(n => /^[a-z]+\d+\.js$/.test(n)).join(' ') || 'none fetched'));
+    await page.evaluate(() => window.__game.hangar.open()); await rest(400);
+    for (const [i, id] of ids.entries()) { if (left() < 60000) { console.log(`     (time: ${i} of ${ids.length} aircraft)`); break; } const bad = await put(id); if (bad) odd.push(id + ' ' + bad); await rest(150); if ([3, 9, 19].includes(i)) await count(`hangar, ${i + 1} aircraft seen`); }
+    await page.evaluate(() => window.__game.hangar.close()); await rest(300);
+    await count('title, the hangar shut'); if (odd.length) { errors++; console.log('FAIL', odd.join('; ')); }
+    for (let i = 0; i < 10 && left() > 9000; i++) {
+      await put(ids[i * 2 % ids.length]);
+      await page.evaluate(() => { const g = window.__game; g.begin({ mode: 'free' }); g.combat.spawnFriends?.(2, {}); }); await rest(1500);
+      if (i === 0) await count('in the first flight');
+      await page.evaluate(() => window.__game.end()); await rest(200); if ([0, 4, 9].includes(i)) await count(`flight ${i + 1} over`);
+    }
+    const a = out.find(o => o.what === 'flight 1 over'), b = out.at(-1); if (a && b && a !== b) console.log(`from the first flight to "${b.what}": textures ${(b.textures - a.textures).toFixed(1)}, buffers ${(b.buffers - a.buffers).toFixed(1)}, canvases ${(b.canvas - a.canvas).toFixed(1)}, script and arrays ${(b.script + b.arrays - a.script - a.arrays).toFixed(1)}, sound ${(b.sound - a.sound).toFixed(1)} MB; shapes ${b.geometries - a.geometries}, things ${b.things - a.things}`);
+    console.log(`errors: ${errors}`); await bye(errors ? 1 : 0);
+  }
   // the hangar: along five aircraft, each painted
   await page.evaluate(() => { const g = window.__game; g.hangar.open(); });
   await rest(500);

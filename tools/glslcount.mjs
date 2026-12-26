@@ -93,7 +93,7 @@ export function counted(text, { cost }) {
   // ---- statements: the text again, with what each costs written before it
   const take = f => { const from = p, C0 = C, K0 = calls; C = [0, 0, 0]; calls = []; f(); const r = { text: T.slice(from, p).join(' '), c: C, calls }; C = C0; calls = K0; return r; };
   const list = [];      // every statement with what it costs once, for whoever looks for the dear ones
-  const line = r => { if (r.c.some(x => x)) list.push({ in: inFn, sums: r.c[0] * deep, looks: (r.c[1] + r.c[2]) * deep, text: r.text }); for (let i = 0; i < 3; i++) most[i] += r.c[i] * deep; for (const f of r.calls) { const m = fns.get(f).most; for (let i = 0; i < 3; i++) most[i] += m[i] * deep; } return r.c.some(x => x) ? cost(...r.c) + ' ' : ''; };
+  const line = r => { if (r.c.some(x => x)) list.push({ in: inFn, sums: r.c[0] * deep, looks: (r.c[1] + r.c[2]) * deep, text: r.text }); for (let i = 0; i < 3; i++) most[i] += r.c[i] * deep; for (const f of r.calls) { const m = fns.get(f).most; for (let i = 0; i < 3; i++) most[i] += m[i] * deep; } return r.c.some(x => x) ? cost(...r.c, list.length - 1) + ' ' : ''; };
   function declare() {      // after its qualifiers: `type a = x, b[3], c;`
     let t = next(); if (peek() === '[') { next(); if (peek() !== ']') expr(); eat(']'); t += '[]'; }
     for (;;) {

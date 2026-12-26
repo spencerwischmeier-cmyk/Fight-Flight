@@ -69,6 +69,19 @@ for n, fr in enumerate(S['frames']):
         q = rows.setdefault(d['name'] or '?', {'points': 0, 'sums': 0, 'looks': 0, 'looks3': 0, 'worst': 0, 'draws': 0, 'most': a['most']}); on = c[:, 3] > 0; q['draws'] += 1
         if 'error' in q or not on.any(): continue
         q['points'] += c[:, 3].sum(); q['sums'] += c[:, 0].sum(); q['looks'] += c[:, 1].sum(); q['looks3'] += c[:, 2].sum(); q['worst'] = max(q['worst'], float(np.percentile(c[on, 0] / c[on, 3], 95)))
+    if os.environ.get('HOT'):              # one shader's statements, each by itself
+        like, by = os.environ['HOT'], {}
+        for d in fr['draws']:
+            if like in (d['name'] or ''): by.setdefault(key(d), []).append(d)
+        for k, ds in sorted(by.items(), key=lambda q: -len(q[1]))[:3]:
+            r = subprocess.run(['node', mine, '--hot'], input=full(ds[0], inst(ds[0])), capture_output=True, text=True); R = json.loads(r.stdout); got = {}
+            for o in R['out']:
+                for d in ds:
+                    p, us = cprog(d['vert'], inst(d), d['raw'], (k, tuple(o['only'])), o['text']); gl.glBindFramebuffer(0x8D40, cnt); gl.glClearColor(0., 0., 0., 0.); gl.glClear(0x4000); gl.glEnable(0x0BE2); draw(d, p, us, V, Pm, fr); c = pixels(cnt).reshape(-1, 4).astype(np.float64)
+                    for j, i in enumerate(o['only']): got[i] = got.get(i, 0) + c[:, j].sum(); got[-1, i] = got.get((-1, i), 0) + c[:, 3].sum()
+            print(f"HOT {ds[0]['name']} in view {n}: its dearest statements, a point it colours (a look counts as 30 sums)")
+            top = sorted((i for i in got if isinstance(i, int)), key=lambda i: -got[i])
+            for i in top[:34]: l = R['list'][i]; print(f"HOT {got[i] / max(1, got[-1, i]):7.0f}  of {l['sums']:4.0f} sums {l['looks']} looks  {l['in']}: {l['text']}")
     gl.glDisable(0x8037)
     if gl.glGetError(): print('GL error')
     a = made['final']
