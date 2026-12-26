@@ -244,7 +244,7 @@ void main() {
   float low = CLOUD_BASE + look.x, tMin = span.x, tMax = span.y, mu = dot(rd, uSunDir), jitter = fract(textureLod(uGrain, gl_FragCoord.xy / 64.0, 0.0).r + uFrame * 0.61803399);
   vec4 air = vec4(0.0, 0.0, 0.0, 1.0); float airOff = 40000.0;
   if (uUnder.x + uUnder.y > 0.0 && ro.y < low) air = under(ro, rd, low, mu, jitter, airOff);
-  if (uShaft > 0.0) air = shaft(rd, mu, jitter);
+  if (uShaft > 0.0) { vec4 s = shaft(rd, mu, jitter); air = vec4(air.rgb + s.rgb * air.a, air.a * s.a); }      // (both at once only while one sky turns into another)
   if (tMax <= tMin) { fragColor = air; fragDist = vec4(airOff, 0.0, 0.0, 1.0); return; }
 
   float ph0 = min(mix(hgPhase(mu, -0.25), hgPhase(mu, 0.80), 0.62), 1.5);      // (held back right before the sun: one lucky ray was a spark)
@@ -663,7 +663,7 @@ vec3 sky(vec3 rd) {
     if (uHigh.z > 0.0 && sheet > 0.0) {
       vec4 k = texture(uNoise, q / 7000.0);
       vec2 row = 0.5 + 0.5 * sin(vec2(q.x / 185.0 + region.g * 50.0 + k.r * 8.0, q.y / 270.0 + region.r * 40.0 + k.b * 6.0));
-      m = mix(m, sheet * smoothstep(0.40, 0.74, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y), uHigh.z * smoothstep(0.44, 0.56, region.g));
+      m = mix(m, sheet * smoothstep(0.40, 0.74, k.g * 0.62 + 0.22 * row.x + 0.20 * row.y), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet: while a storm cleared into dawn it was a tiger's skin)
     }
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb;

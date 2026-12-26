@@ -17,7 +17,7 @@
 //   caps       cloud that clings to the hills: [along the ridges, lying in the valleys], 0 to 1 (sky-caps.js)
 //   damp       how much sooner than elsewhere its far clouds are lost in the haze (0: no sooner); a deck stood out dark to its last mile, and ended in a ruled line
 //   under      [rain in far veils below the towers, the sun in shafts through the rifts], as seen from under a deck, and how dark the shadows are that
-//              clouds throw into the haze toward a low sun (0 to 1; under() and shaft() in shaders.js; one of the first two and the third do not go together)
+//              clouds throw into the haze toward a low sun (0 to 1; under() and shaft() in shaders.js)
 //   sea        [how high it is running (1 is the usual breeze), how much of it is breaking into white caps (0 to 1)]
 //   cloudSun, cloudAmb   strength of sunlight and skylight on the clouds
 //   landSun, landAmb     the same on the islands
