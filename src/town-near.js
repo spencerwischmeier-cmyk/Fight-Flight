@@ -172,7 +172,7 @@ function stacks(T, t, y, far) {                             // containers, in ro
 function clutter(T, t, y) {
   const rnd = random(t.seed * 613), F = QUAY.front, pick = l => l[Math.floor(rnd() * l.length)];
   for (let u = -272; u < 275; u += 17 + rnd() * 3) T.at(u, frontAt(u) + 1.1, y).box(0, 0, 0, 0.55, 0.46, 0.46, [0.06, 0.06, 0.062], 1);
-  for (let u = -277; u < 278; u += 4.6) T.at(u, frontAt(u) - 0.12, 0).solid(0, 3, 3).face([[-0.2, -2, 0], [0.2, -2, 0], [0.2, y + 0.15, 0], [-0.2, y + 0.15, 0]], TIMBER, 0, [[0, 0], [0.4, 0], [0.4, 8], [0, 8]], 3, 9.3);
+  for (let u = -277; u < 278; u += 5.6) T.at(u, frontAt(u) - 0.12, 0).solid(0, 3, 3).face([[-0.2, -2, 0], [0.2, -2, 0], [0.2, y + 0.15, 0], [-0.2, y + 0.15, 0]], TIMBER, 0, [[0, 0], [0.4, 0], [0.4, 8], [0, 8]], 3, 9.3);
   { const [b0, b1] = QUAY.basin, E = QUAY.half; for (const [a, b] of [[-E, b0], [b0, b1], [b1, E]]) T.at((a + b) / 2, frontAt((a + b) / 2) + 0.4, y).box(0, 0, 0, 0.26, b - a - 4, 0.34, [0.34, 0.30, 0.10], 1); for (const u of [b0 - 0.4, b1 + 0.4]) T.at(u, (F + QUAY.inner) / 2, y).box(0, 0, 0, 0.26, 0.34, 46, [0.34, 0.30, 0.10], 1); }      // (the timber along the edge, once yellow)
   for (let k = 0; k < 29; k++) {                            // stacks of fish boxes, heaps of net, pots
     const u = -266 + k * 18.4 + rnd() * 9, v = frontAt(u) + 3 + rnd() * rnd() * (frontAt(u) === F ? 26 : 8), c = Math.cos(rnd() * 3), s = Math.sqrt(1 - c * c);
@@ -192,6 +192,11 @@ function clutter(T, t, y) {
     else if (k < 0.52) T.box(0, 0, 0.03, 2.6, 12.2, 2.44, clampAdd(CARGO[Math.floor(rnd() * 6)], 0.7 + rnd() * 0.5), 15.02 + rnd() * 0.9);
     else if (k < 0.80) car(T, { u, v, c, s, kind: rnd() < 0.4 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }, y);
     else T.box(0, 0, 0, 1.0, 2.6, 1.3, pick(CRATE), 15.4).box(1.7, 0.3, 0, 0.6, 1.1, 1.1, TIMBER, 9.4);
+  }
+  for (let k = 0; k < 12; k++) {                            // the market, on the open ground before the front: awnings of every colour, tables under them
+    if (rnd() < 0.2) continue; const u = -72 + (k % 6) * 4.3 + rnd() * 0.5, v = k > 5 ? 31.5 : 25.5, c = pick([[0.50, 0.49, 0.46], [0.36, 0.05, 0.04], [0.05, 0.13, 0.30], [0.05, 0.20, 0.13], [0.44, 0.30, 0.06]]), s = k > 5 ? -1 : 1;
+    T.at(u, v, y - 0.35, s, 0).solid(0, 0, 0).face([[-1.7, 2.7, -1.3], [1.7, 2.7, -1.3], [1.7, 2.1, 1.4], [-1.7, 2.1, 1.4]], c, 0, [[0, 0], [3.4, 0], [3.4, 2.8], [0, 2.8]], 0, 11.5).solid(0, 2, 0).face([[-1.7, 2.1, 1.4], [1.7, 2.1, 1.4], [1.7, 1.8, 1.42], [-1.7, 1.8, 1.42]], c, 0, [[0, 0], [3.4, 0], [3.4, 0.3], [0, 0.3]], 0, 11.5);
+    T.box(0, 0.6, 0.5, 0.95, 3.0, 0.9, pick(CRATE), 15.4); T.box(1.6, 1.3, 0, 2.1, 0.07, 0.07, STEEL, 1, 0, null);
   }
   for (const p of PIERS) {                                  // and out on the piers: rings, creels, nets, boxes, a hut where each begins
     const top = y - 1; for (let v = p.end + 6; v < QUAY.inner; v += 26) for (const e of [-1, 1]) T.at(p.u + e * (p.half - 0.5), v, top).box(0, 0, 0, 0.5, 0.42, 0.42, [0.06, 0.06, 0.062], 1);
