@@ -54,15 +54,14 @@ export function scudPlaces(x, z, low, cov) {
   return out.reverse();
 }
 
-const VERT = /* glsl */`
+const VERT = COMMON + AIR_GLSL + /* glsl */`
 attribute vec4 aAt; attribute vec3 aHow;      // where (the ground there) and how big; its own number, its kind (0 ridge, 1 valley, 2 scud under a deck)
-uniform float uTime, uOn, uScud;
+uniform float uTime, uOn, uScud, uHazeB;
 uniform vec2 uCaps;                           // how much of either kind this sky has
 varying vec4 vC;                              // across, up, how solid, its own number
-varying vec3 vPos, vSun; varying float vDist, vLow;
-uniform vec3 uSunDir;
+varying vec3 vSun, vAir, vLeft; varying float vDist, vLow;      // (the air before it and its colour: worked out at a puff's four corners, not for every point of it)
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vPos = vSun = vec3(0.0); vDist = 0.0; vLow = aHow.y;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vAir = vLeft = vSun = vec3(0.0); vDist = 0.0; vLow = aHow.y;
   float scud = step(1.5, aHow.y), valley = aHow.y * (1.0 - scud), k = scud > 0.5 ? uScud : uOn * mix(uCaps.x, uCaps.y, valley);
   if (k < 0.01 || aAt.w <= 0.0) return;
   float part = fract(uTime * mix(0.011, 0.004, valley) * (1.0 - 0.45 * scud) * (0.7 + 0.6 * aHow.x) + aHow.x * 7.3), life = smoothstep(0.0, 0.3, part) * smoothstep(1.0, 0.62, part);
@@ -75,33 +74,35 @@ void main() {
   if (a < 0.004 || -v.z < 10.0) return;
   vec2 up = normalize((mat3(viewMatrix) * vec3(0.0, 1.0, 0.0)).xy + vec2(0.0, 1e-3));      // (level with the horizon however the aircraft banks)
   v.xy += vec2(up.y, -up.x) * position.x * size + up * position.y * size * mix(0.42, 0.22, max(valley, scud * 0.8));
-  vPos = c + vec3(0.0, position.y * size * 0.4, 0.0); vDist = dist; vC = vec4(position.xy, a, aHow.x);
+  // (each corner's own way: the puff's middle and as far to either side as it reaches)
+  vec3 at = c + vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * (position.x * size) + vec3(0.0, position.y * size * 0.4, 0.0); vAir = hazeColor(normalize(at - cameraPosition)); vLeft = airLeft(uHazeB * dist * airShare(cameraPosition.y, at.y), dist);
+  if (scud > 0.5) vLeft *= exp(-dist / 22000.0);      // (the rain in the air under a deck: murk in CLOUDS_FRAG)
+  vDist = dist; vC = vec4(position.xy, a, aHow.x);
   vSun = vec3(dot((mat3(viewMatrix) * uSunDir).xy, vec2(up.y, -up.x)), dot((mat3(viewMatrix) * uSunDir).xy, up), dot(mat3(viewMatrix) * uSunDir, vec3(0.0, 0.0, 1.0)));
   // (drawn nearer than it is by half its size, at the same place in the picture: the ridge it lies on does not cut it off in a hard line)
   gl_Position = projectionMatrix * vec4(v.xyz * (1.0 - min(size * 0.55 / dist, 0.5)), 1.0);
 }`;
-const FRAG = COMMON + AIR_GLSL + FAR_PARS + /* glsl */`
+const FRAG = FAR_PARS + /* glsl */`
 uniform sampler2D uNoise;
 uniform vec3 uSunE, uAmbTop;
-uniform float uTime, uHazeB, uGrey;
+uniform float uTime, uGrey;
 varying vec4 vC;
-varying vec3 vPos, vSun; varying float vDist, vLow;
+varying vec3 vSun, vAir, vLeft; varying float vDist, vLow;
 void main() {
   vec2 q = vC.xy; float r = length(q);
   if (r > 1.0) discard;
   vec2 at = q * vec2(0.13, mix(0.075, 0.050, min(vLow, 1.0))) + vec2(vC.w * 7.31, vC.w * 3.17);
   float n = texture2D(uNoise, at - vec2(uTime * 0.0009, 0.0)).g, m = texture2D(uNoise, at * 3.3 + n * 0.16 - vec2(uTime * 0.0021, 0.0)).g;
   float body = smoothstep(0.95, 0.05, r * 0.95 + (n - 0.5) * 2.6 + (m - 0.5) * 1.7 + 0.2 * max(-q.y, 0.0)) * (1.0 - smoothstep(0.62, 1.0, r));      // (mostly noise: with less of it they were a fleet of saucers)
-  float a = vC.z * body * (vLow > 1.5 ? 1.0 : 1.0 - cloudInFront(vDist));      // (scud hangs under the deck: there is no cloud before it, and the deck's own distance is a ragged thing at its edge)
+  float a = vC.z * body; if (a < 0.003) discard;
+  if (vLow < 1.5) a *= 1.0 - cloudInFront(vDist);      // (scud hangs under the deck: there is no cloud before it, and the deck's own distance is a ragged thing at its edge)
   if (a < 0.003) discard;
   // (lit as a round thing is, its lumps by the noise; a little light through its thin parts when the sun is behind it: with more, each was a ring)
-  vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = saturate(0.45 + 0.6 * dot(nrm, vSun)), thin = pow(saturate(-vSun.z), 5.0) * (1.0 - 0.7 * body);
+  vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = clamp(0.45 + 0.6 * dot(nrm, vSun), 0.0, 1.0), thin = pow(clamp(-vSun.z, 0.0, 1.0), 5.0) * (1.0 - 0.7 * body);
   vec3 c = uAmbTop * (1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) + uSunE * (0.018 + 0.105 * day * day + 0.035 * thin);
   if (vLow > 1.5) c = mix(uAmbTop, vec3(dot(uAmbTop, vec3(0.3, 0.5, 0.2))), 0.4) * (0.72 + 0.55 * (m - 0.5) - 0.30 * q.y), a *= 0.85;      // (in the deck's shade: a little paler toward its foot, where the light from the sea reaches it)
-  else c = max(c, hazeColor(normalize(vPos - cameraPosition)) * (0.74 + 0.30 * (m - 0.5)) * uGrey);      // (under a grey sky cloud on a hill is as pale as the air behind it: lit by the little sun there is it was soot)
-  vec3 rd = normalize(vPos - cameraPosition), left = airLeft(uHazeB * vDist * airShare(cameraPosition.y, vPos.y), vDist);
-  if (vLow > 1.5) left *= exp(-vDist / 22000.0);      // (the rain in the air under a deck: murk in CLOUDS_FRAG)
-  gl_FragColor = vec4(mix(hazeColor(rd), c, left) * a, a);
+  else c = max(c, vAir * (0.74 + 0.30 * (m - 0.5)) * uGrey);      // (under a grey sky cloud on a hill is as pale as the air behind it: lit by the little sun there is it was soot)
+  gl_FragColor = vec4(mix(vAir, c, vLeft) * a, a);
 }`;
 
 export class Caps {
