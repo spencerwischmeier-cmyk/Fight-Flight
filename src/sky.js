@@ -20,8 +20,12 @@
 //   env        how strongly the jets pick up the sky around them
 //   cloud      the clouds themselves: what kind, how high, how solid (sky-clouds.js says what each number does)
 //   trails, ice   how white the lines drawn by far aircraft are; how much ice the high sheet holds (a ring round the sun, sun dogs)
+//   flakes     how far the high sheet is broken into small round flakes in rows, a mackerel sky (left out: none)
 //   bow        a rainbow opposite the sun, and how strong (left out: none). Costs a little arithmetic for each pixel of sky
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
+
+// Dusk's clouds. world.js begins with these numbers: the game starts under dusk without setSky ever having been called for it
+export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85 };
 
 // 'dusk' is the sky the game was tuned under. Its sun comes from the atmosphere as main.js built it (so the page
 // address's ?sunel= and the rest still work); everything else here is what used to be written into the shaders.
@@ -30,11 +34,11 @@ export function duskFrom(atmo) {
     el: atmo.sunElevation * 180 / Math.PI, az: atmo.sunAzimuth * 180 / Math.PI, E0: atmo.E0, mie: atmo.mieScale, ms: atmo.msStrength,
     dust: atmo.dust, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
-    trails: 0.7, ice: 0,
+    trails: 0.7, ice: 0, flakes: 0.6,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
     water: [0.010, 0.060, 0.085], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
-    cloud: { kind: 'towers', lift: 0, dense: 1, fill: 0 },     // scattered and tall: the map the game was tuned with
+    cloud: DUSK_CLOUD,     // scattered and tall: the map the game was tuned with
     lamps: 0.7,
   };
 }
@@ -45,12 +49,12 @@ export const SKIES = {
     el: 5, az: 200, E0: 13, mie: 0.9, ms: 1.5,
     dust: 0.8, sat: 1, tint: [1.03, 0.97, 1.08], lift: 0, sunTint: [1, 0.97, 0.94],
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
-    trails: 0.75, ice: 0.6,
+    trails: 0.75, ice: 0.6, flakes: 0.9,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
     water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0],
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     // thin broken sheets high up (4,000 m), letting the light through
-    cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
+    cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, billow: 0.5, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
     lamps: 0.45,
   },
   // first light on a still sea: mist lies on the water to about 220 m, gold where the sun reaches it, and the hilltops and
@@ -76,7 +80,7 @@ export const SKIES = {
     water: [0.003, 0.021, 0.048], glint: 0.36, sea: [1, 0],
     cloudSun: 1, cloudAmb: 0.85, landSun: 1, landAmb: 1, env: 1.8,
     // fair-weather heaps on one flat base, round-topped, in streets down the wind with clear lanes between: many small, a few big
-    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, ragged: -0.3, billow: 0.75, streets: 0.10, drift: 9, clear: 0.68, whole: 0.99, cover: 0.95, thick: [0.05, 0.30] },
+    cloud: { kind: 'puffs', lift: 0, dense: 1, fill: 0.3, ragged: -0.3, billow: 1, streets: 0.10, congest: 0.9, drift: 9, clear: 0.68, whole: 0.99, cover: 0.95, thick: [0.05, 0.30] },
     lamps: 0,
   },
   // a heavy grey sheet overhead with brighter breaks in it: flat light, no sun to be seen, a dark sea
@@ -102,7 +106,7 @@ export const SKIES = {
     cloudSun: 1.7, cloudAmb: 1.3, landSun: 1, landAmb: 2.1, env: 4.0,     // (the land lifted a little: it must read on a phone in daylight)
     // a few tall clouds, their edges silvered by the moon behind them, and a thin broken sheet over each harbour town, lit from below by its lamps;
     // none at all over the cold north, where the northern lights are (aurora.js)
-    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.3, from: 0.4, to: 0.85, open: [60480, 9980, 17000], thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0, billow: 0.9, from: 0.4, to: 0.85, open: [60480, 9980, 17000], thin: [[34149, 30523, 4200], [23411, 12886, 3600]], glow: 1 },
     lamps: 1,
   },
   // foul weather: a dark deck down at 950 m with towers standing in it, rain, lightning and a grey breaking sea
@@ -114,7 +118,7 @@ export const SKIES = {
     veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.53, 0.58],
     water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1],
     cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
-    cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
+    cloud: { kind: 'storm', lift: -450, dense: 1, fill: 0.45, billow: 1, ragged: 0.065, clear: 0.10, whole: 0.30, cover: 0.97, thick: [0.10, 0.17], towers: [0.78, 0.94], tall: 0.80 },
     lamps: 0.9,
   },
   // an evening after rain: washed air, a low sun on the right, and opposite it a rainbow standing before great towers
@@ -126,8 +130,8 @@ export const SKIES = {
     trails: 0.7, ice: 0,
     veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
     water: [0.008, 0.044, 0.070], glint: 0.9, sea: [1, 0],
-    cloudSun: 1.9, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
-    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.35, billow: 0.6, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
+    cloudSun: 2.4, cloudAmb: 0.9, landSun: 1.05, landAmb: 1, env: 2.3,
+    cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.2, billow: 0.9, from: 0.30, to: 0.70, open: [25600, 38400, 15000] },
     lamps: 0.45,
   },
 };

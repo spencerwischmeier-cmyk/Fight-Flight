@@ -24,6 +24,7 @@
 //   cover   how solid the fullest cover is
 //   drift   metres a second the wind carries the whole map (left out: it stands still, and the noise blows through it)
 //   billow  1: round billows, cauliflower tops (0 or left out: dusk's torn, stringy lumps)
+//   congest ('puffs') how much taller than `thick` allows the heaps grow in the busiest places: a few towers among many small ones
 //   thick   [least, most] height of the cloud as a share of 5,000 m
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -101,13 +102,16 @@ export function* cloudSteps(spec, dusk, noise) {
   const cov = new Float32Array(N * N), top = new Float32Array(N * N);
   const [t0, t1] = spec.thick ?? [0.1, 0.2], from = spec.from ?? 0.5, to = spec.to ?? 0.65;
   if (spec.kind === 'few') {
-    // only the hearts of dusk's biggest clouds are left standing, as tall as they were
+    // only the hearts of dusk's biggest clouds are left standing, nearly as tall as they were
     const [ox, oz, or] = spec.open ?? [0, 0, 0], cell = 65536 / N, far = d => Math.abs(d - 65536 * Math.round(d / 65536));
+    const nz = sampler(noise);
     for (let i = 0; i < N * N; i++) {
+      if (i % (N * 64) === N * 64 - 1) yield;
+      const x = i % N / N, y = Math.floor(i / N) / N, c = dusk.cov[i] < 0.02 ? 0 : dusk.cov[i] + 0.7 * (nz(0, x * 6 + 0.2, y * 6 + 0.9) - 0.5) + 0.35 * (nz(1, x * 9, y * 9 + 0.3) - 0.5);      // (bays and capes along their sides: a cut straight through left straight walls)
       const away = or ? smooth(or, or * 1.25, Math.hypot(far((i % N + 0.5) * cell - ox), far((Math.floor(i / N) + 0.5) * cell - oz))) : 1;
-      cov[i] = 0.9 * smooth(from, to, dusk.cov[i]) * away; top[i] = cov[i] > 0 ? dusk.top[i] : 0.04;
+      const k = smooth(from, to, c) * away;
+      cov[i] = 0.9 * k; top[i] = k > 0 ? 0.06 + (Math.max(dusk.top[i], 0.06) - 0.06) * Math.pow(k, 0.7) : 0.04;      // (domes again: cut out of dusk's as they stood they had walls)
     }
-    const nz = spec.thin ? sampler(noise) : null;
     for (const [tx, tz, r] of spec.thin ?? []) {
       const n = Math.ceil(r / cell), cx = Math.floor(tx / cell), cz = Math.floor(tz / cell);
       for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
@@ -137,7 +141,7 @@ export function* cloudSteps(spec, dusk, noise) {
     for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {
       const i = y * N + x, k = (spec.cover ?? 0.9) * smooth(lo, hi, c[i]);
       cov[i] = k;
-      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * Math.sqrt(k));
+      top[i] = Math.min(1, t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, x / N * 2 + 0.2, y / N * 2 + 0.7)) * (spec.congest ? 1 + spec.congest * smooth(0.55, 0.75, nz(0, x / N * 3 + 0.13, y / N * 3 + 0.71)) : 1) * (spec.kind === 'puffs' ? k * (0.35 + 1.1 * smooth(0.30, 0.70, nz(1, x / N * 7 + 0.4, y / N * 7 + 0.1))) : Math.sqrt(k)));      // (a heap is a dome: low at its rim)
     }
     if (spec.kind === 'storm') {
       // the towers: lumps about 8 km apart, ragged at the edge, their hearts solid to the top (and none within 2 km of
@@ -148,7 +152,7 @@ export function* cloudSteps(spec, dusk, noise) {
       const a = level(spec.towers[0]), b = Math.max(level(spec.towers[1]), a + 0.004);
       for (let i = 0; i < N * N; i++) {
         const k = smooth(a, b, c[i]);
-        if (k > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * Math.min(1, k * 2)); top[i] += (spec.tall - top[i]) * k * k * (1.5 - 0.5 * k); }      // (heaped up toward its heart, not a pillar)
+        if (k > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * Math.min(1, k * 2)); top[i] += (spec.tall * (0.62 + 0.5 * smooth(0.32, 0.68, nz(1, (i % N) / N * 5 + 0.7, Math.floor(i / N) / N * 5 + 0.2))) - top[i]) * k * k * (1.5 - 0.5 * k); }      // (heaped up toward its heart, not a pillar)
       }
     }
   }

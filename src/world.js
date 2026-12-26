@@ -6,6 +6,7 @@ import { MOMENT } from './moment.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
 import { MixedMap, TALL } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
+import { DUSK_CLOUD } from './sky.js';
 
 // What the clouds may cost: the picture is `cloudScale` times smaller each way than the screen's, a ray takes at most
 // `steps` steps, looks `lightSteps` times toward the sun from a step inside cloud (from every step, or with `lightHold` 1
@@ -88,7 +89,7 @@ export class World {
       uMurk: { value: new THREE.Vector4(0, 0, 0, 0) },      // falling snow (setMurk)
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
     };
-    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0;   // the same three numbers, for cloudAt() below
+    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0; this.cloudBillow = DUSK_CLOUD.billow;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
       ...this.shared, ...this.field, ...MOMENT,
@@ -114,7 +115,7 @@ export class World {
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
-      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector2(0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
+      uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector3(0, 0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
       uSoft: { value: 0 }, uFine: { value: 1 }, uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
     });
     this.haze = this.bgPass.u.uHazeB; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
@@ -157,7 +158,7 @@ export class World {
     this.bgPass.u.uSoft.value = 0.75 * s;
     // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
     this.seen = this.reset ? 0 : this.seen + 1;
-    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), 0.1 - 0.04 * s); this.accumPass.u.uEven.value = Math.max(0.5 - 0.25 * s, 1 / (this.seen + 1));
+    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), 0.08 - 0.025 * s); this.accumPass.u.uEven.value = Math.max(0.5 - 0.25 * s, 1 / (this.seen + 1));
   }
 
   // The sky and the sea as one more thing in the game's one scene (main.js puts it there), drawn behind everything
@@ -194,9 +195,11 @@ export class World {
       b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
       this.water = look.water; this.chilled = -1;
-      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0);
+      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb;
+      // (washed air after rain, or noon's, takes less of a far cloud than dusk's dust does)
+      this.clear = 0.6 + 0.4 * Math.min(look.mie ?? 1.6, 1.6) / 1.6; if (!this.murk) c.uHazeK.value = this.clear / 42000;
       if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
     }
     const e = a.sunIrradiance(3.4);
@@ -293,7 +296,7 @@ export class World {
     if (!k && !this.murk) return;
     this.murk = k;
     const more = 1.5e-3 * k, here = more * Math.exp(-Math.max(0, y) / 1300), h = this.atmo.ambHorizon;
-    this.haze.value = 4.6e-5 + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = 1 / 42000 + 0.8 * here;
+    this.haze.value = 4.6e-5 + more; this.field.uMurk.value.set(h[0], h[1], h[2], here); this.cloudPass.u.uHazeK.value = (this.clear ?? 1) / 42000 + 0.8 * here;
   }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
@@ -345,14 +348,18 @@ export class World {
     if (cov < 0.004) return 0;
     const hr = h / Math.max(a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11, 0.04);
     if (hr >= 1) return 0;
-    const covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * (1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h));
+    const S = 12 / 65536, wind = this.field.uWind.value, b = this.cloudBillow || 0, top = h / hr;
+    const thin = 1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h), covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * thin;
     if (covH <= 0.001) return 0;
-    const S = 12 / 65536, wind = this.field.uWind.value, n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z);
-    const fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
-    const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9, b = this.cloudBillow || 0;
-    const base = Math.min(1, Math.max(0, torn + (0.46 + (n[1] * 0.45 + n[2] * 0.27 + n[3] * 0.28 - 0.68) * 3.4 - torn) * b + cov * (L.cloudFill * (1 - ss(0.24, 0.42, h)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h) : 1) + Math.max(-L.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))));
-    const eaten = 0.15 - 0.11 * b, d = ((base - (1 - covH)) / covH - eaten) / (1 - eaten);        // (what the wisps eat off the edges)
-    return d <= 0 ? 0 : Math.min(1, d * (1 + 2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
+    const n = this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
+    const fill = L.cloudFill * (1 - ss(0.24, 0.42, h)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h) : 1);
+    const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
+    const xt = Math.min(1, Math.max(0, torn) + cov * (fill + Math.max(-L.cloudRag, 0) * (1 - ss(0.05, 0.45, hr)))) - 1 + covH;
+    const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.12 + 0.30 * big) + n[2] * (0.40 - 0.07 * big) + n[3] * (0.48 - 0.23 * big) - 0.68) * 2.7));
+    const bite = (0.76 + 0.24 * ss(0.02, 0.55, hr)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hr));
+    const xh = Math.min(cov * (1.5 - 0.38 * big), 1) * ss(0, 0.035, hr) * (1 - ss(0.5, 1, hr)) * (0.6 + 0.4 * thin) * 1.25 - bite * (1 - bump);
+    const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (0.8 - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
+    return d <= 0 ? 0 : Math.min(1, d * (1 + 3.5 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.

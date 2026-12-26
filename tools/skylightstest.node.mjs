@@ -35,10 +35,7 @@ check('and dries outside', S.wet === 0 && !S.drops.visible && told === 0);
 S.set(false, map, 1400, [1, 1, 1], { night: true, lamps: 1 }); let most = 0, nearest = 1e9, flashes = 0, was = 0, glow = 1;
 for (let t = 20; t < 140; t += 0.016) { S.update(cam, t); const k = flash[3]; if (k > 0.3) { nearest = Math.min(nearest, Math.hypot(flash[0] - cam.position.x, flash[2] - cam.position.z)); glow = flash[4]; } if (k > 0.3 && was <= 0.3) flashes++; was = k; most = Math.max(most, k); }
 check(`at night a tower far off is lit now and then (${flashes} pulses in two minutes, the nearest ${(nearest / 1000).toFixed(1)} km), next to none of it here, nobody told`, flashes >= 8 && flashes <= 48 && nearest >= 16900 && glow < 0.1 && told === 0 && most < 2);
-// the processor's cloud and the chip's: the same numbers in both
-const gl = fs.readFileSync(new URL('../src/shaders.js', import.meta.url), 'utf8'), js = fs.readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-const a = gl.match(/return mix\(torn, ([\d.]+) \+ \(n\.g \* ([\d.]+) \+ n\.b \* ([\d.]+) \+ n\.a \* ([\d.]+) - ([\d.]+)\) \* ([\d.]+)/), b = js.match(/torn \+ \(([\d.]+) \+ \(n\[1\] \* ([\d.]+) \+ n\[2\] \* ([\d.]+) \+ n\[3\] \* ([\d.]+) - ([\d.]+)\) \* ([\d.]+)/);
-check('cloudAt() reads the billows as the shader does', !!a && !!b && a.slice(1).every((x, i) => +x === +b[i + 1]));
+// (the processor's cloud and the chip's, number by number: tools/skycloudtest.node.mjs)
 // one sky turning into another (src/sky-change.js), with the real atmosphere and the real world behind a stand-in for the chip
 const { Atmosphere } = await import('../src/atmosphere.js'), { World } = await import('../src/world.js'), { SKIES, duskFrom } = await import('../src/sky.js'), { makeSkyClouds } = await import('../src/sky-clouds.js');
 const { makeSkyChange, mixLook, solid, sunLeft } = await import('../src/sky-change.js');

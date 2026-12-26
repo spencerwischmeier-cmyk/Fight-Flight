@@ -133,7 +133,7 @@ console.log('     cover by sky:', SKY_NAMES.map(n => `${n} ${(S[n] * 100).toFixe
 check(maps.dusk === dusk, 'dusk keeps the clouds the game was tuned with');
 check(S.overcast > 0.8 && full(maps.overcast) > 0.6 && S.overcast < 0.92, `overcast: a deck over ${(S.overcast * 100).toFixed(0)}% of the sky, with breaks`);
 check(S.night < S.dusk * 0.7 && S.night > 0.01, `night: few clouds (${(S.night * 100).toFixed(0)}% against dusk's ${(S.dusk * 100).toFixed(0)}%)`);
-check(S.noon > 0.12 && S.noon < 0.5 && tallest(maps.noon) <= 0.33, `noon: scattered heaps over ${(S.noon * 100).toFixed(0)}% of the sky, none taller than ${Math.round(tallest(maps.noon) * 5000)} m`);
+check(S.noon > 0.12 && S.noon < 0.5 && tallest(maps.noon) <= 0.56 && tallest(maps.noon) > 0.35, `noon: scattered heaps and a few towers over ${(S.noon * 100).toFixed(0)}% of the sky, none taller than ${Math.round(tallest(maps.noon) * 5000)} m`);
 check(SKIES.dawn.cloud.lift >= 2000 && tallest(maps.dawn) <= 0.13 && S.dawn > 0.2, `dawn: thin (${Math.round(tallest(maps.dawn) * 5000)} m at most) and high (from ${1400 + SKIES.dawn.cloud.lift} m)`);
 check(Math.max(...Object.values(ms)) < 1200, `a sky's clouds are worked out in ${Math.max(...Object.values(ms))} ms at most`);      // (about 100 ms alone; seven bots share this machine, and 422 ms was seen under load)
 const again = packWeather(dusk.cov, dusk.top, dusk.N);

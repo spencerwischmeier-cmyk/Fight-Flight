@@ -9,7 +9,7 @@
 | `dusk` | the sky the game starts under: a low red sun ahead of the start, long shadows (the default) | scattered and tall, from 1,400 m to 6,400 m, over a third of the sky | on |
 | `dawn` | a low gold sun on the opposite side, cooler and clearer, pink away from the sun | thin broken sheets high up, 4,000 to 4,600 m, half as solid | dim |
 | `mist` | first light on a still sea: mist lies on the water, gold toward the sun, hilltops and cliffs standing clear of it; sun dogs | one thin deck from 25 m to about 240 m, with rifts over a tenth of the sky; it hides whoever flies in it | on |
-| `noon` | a high sun to the right of the start heading, blue sky, deep blue water with glitter and lanes of wind | fair-weather heaps on one flat base at 1,400 m, round-topped, to at most 2,900 m, in streets 5 km apart, a quarter of the sky; they drift at 9 m/s and their shadows with them | off |
+| `noon` | a high sun to the right of the start heading, blue sky, deep blue water with glitter and lanes of wind | fair-weather heaps on one flat base at 1,400 m, round-topped, most under 2,500 m with a few towers to 4,000 m where the sky is busiest, in streets 5 km apart, a quarter of the sky; they drift at 9 m/s and their shadows with them | off |
 | `overcast` | flat grey light, no sun to be seen, a dark sea | one low grey deck, 1,400 m to about 2,600 m, heaped on top, with rifts over a seventh of the sky; drifts at 7 m/s | on |
 | `storm` | foul weather: a dark deck from 950 m to about 1,700 m, towers standing out of it to 4,000 m, rain, lightning, a grey breaking sea; the horizon stays pale to fly by | deck over nine tenths of the sky, towers over an eighth | nearly full |
 | `rainbow` | a high clear evening after rain: a low sun on the right, opposite it a rainbow (42 degrees round, a faint second one outside) | great towers far off, lit pink, none within 15 km of where a flight starts | dim |
@@ -69,6 +69,24 @@ Known limits: the moon is a plain disc; the jets' reflections of the sea use `sr
 dawn's sheets are faint from below; the overcast deck sits on Harrow's summit (1,380 m); nothing has been
 measured on a phone.
 
+## What a cloud is made of (round 15)
+
+`solid()` in `CLOUD_FIELD` (`src/shaders.js`) is the shape of every cloud, and `cloudAt()` in `src/world.js` says the same in JavaScript for the fight:
+`node tools/skycloudtest.node.mjs` turns the shader's own words into JavaScript and asks both about 4,000 places under every sky. Change one, change the other.
+
+- `billow` 0 is the old torn noise, used by no sky now. At 1 the **map gives the outline** (cover in `w.r`, height in `w.g`: a dome over a flat base) and the noise only
+  **bites into it** (`bite`, more on the way up), in round bites whose sizes go with the size of the heap (`big`). The fine noise (`fine()`, `eaten()`) then cuts the hard small knobs at the edge, threads
+  at the foot; within 1.9 km one more read of it four times finer (`near`; the governor's first real step down, a stride of 1.4, drops it). So: outlines, sizes and heights belong in the maps (`sky-clouds.js`, `makeWeather`), edges in the shader.
+- The game **starts** under dusk without `setSky` or `setClouds` being called: whatever dusk's `cloud` block says must also be what `World`'s constructor begins with (`DUSK_CLOUD` in `sky.js`). Look at a page's very first sky, not only at one changed to.
+- The maps are domes: low at the rim, shoulders and turrets a kilometre across, `congest` for the few towers among many small heaps.
+- Light: the first look toward the sun reads the fine knobs too, so they shade one another; the look stops once it is dark (`od > 420`); `low3` reddens a low sun's light toward the foot of a tower; `toward` keeps the
+  sides we see against the sun dark and thins the haze in front of them near by; the **silver lining** is added after the march (`open`), for a rim is narrower than a point of the picture.
+- Haze is summed step by step (`fsum`) and grows faster than distance, so far clouds sink into it. By the mean distance alone a far cloud seen out of the edge of a near one glowed. `within` goes by the first cloud met.
+- **Crisp in flight**: the blending pass reads the last picture along a Catmull-Rom curve (`remembered()` in `CLOUD_ACCUM_FRAG`, five reads for one, of the small picture; the four corner looks at the new frame went to pay for them, and the memory is a little longer against the grain that let through). Read in straight lines every turn of the camera blurred it a little, and a
+  cloud was as soft as wool in play and only sharp in stills. `tools/skysoft.mjs` shows it: `blend: 1` with `move` (metres a frame) and `spin` (degrees a frame).
+- Tried and dropped: shafts of light through gaps by reading the map along the ray (six reads a pixel, hardly to be seen).
+- Reads a cloud pixel, the mean of sixteen views (ground, among, above, into and away from the sun; every sky), round 14's tree and this one: 23.9 and 21.7 ("smooth": 19.2 and 17.6). Noon and the mist cost a little more than they did, dusk and storm a good deal less.
+
 ## How the clouds are drawn without squares (round 9)
 
 Far off, one step of the cloud march (`CLOUDS_FRAG` in `src/shaders.js`) is longer than the lumps it is looking for. Asking
@@ -105,6 +123,9 @@ the shaders as they stand with clang and draws a view in a few seconds, and coun
 `node tools/glsltest.node.mjs` compiles the sky's, the land's, the trees' and the storm's shaders with the machine's own graphics library, also without a browser.
 
 ## The high sky and the night (round 11)
+
+- Round 15: the high sheet is threads of falling ice ten times as long as wide, bent by a wide slow noise (`region`, read coarse: read fine it swirled like marble). `flakes` (dawn 0.9, dusk 0.6) breaks parts of it into rows of small
+  flakes, a mackerel sky: one read more where there is sheet.
 
 - `trails`, `ice`, `bow` in a preset (all may be left out): two aircraft far overhead that draw white lines (`world._overhead` says where they are, no
   texture read), a ring and sun dogs 22 degrees from the sun, a rainbow opposite it (`bow` 1). Arithmetic only, and only under a sky that asks.
@@ -184,10 +205,7 @@ Dusk starts so low that it has less than a degree to go before it would be night
 
 ## Billows, streets and drift (round 10)
 
-- `billow` (0 to 1) in a sky's `cloud` block turns the noise from dusk's torn lumps into round billows of three sizes (`lumps()` in
-  `src/shaders.js`, and the same sum in `cloudAt`): cauliflower tops for noon, no creases across the overcast deck. `streets` gathers 'puffs' in
-  lines down the wind. `fill` at 0.15 to 0.2 gives heaps their solid flat base; above 0.35 or so they turn into smooth blocks.
-  From 0.3 up a billowy cloud also has a firm edge (`firm`, `eaten`) and blue shade in its folds (`FOLD`).
+- `billow` (0 to 1) in a sky's `cloud` block: see "What a cloud is made of" above.
 - `drift` (metres a second) carries the whole weather map and the noise with it: the uniform `uDrift` (x, z in metres; its third number is
   `billow`). Whoever reads `uWeather` must take `uDrift.xy` off the place first; the sea, the land, the trees and `cloudAt` do. Dusk, dawn, night
   and the storm have none: their clouds stand still and the noise blows through them.
