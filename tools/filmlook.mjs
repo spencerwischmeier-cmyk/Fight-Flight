@@ -14,7 +14,7 @@ await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 200000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio'] });
 let errors = 0;
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await browser.newPage(); const SIZE = [+(process.env.W ?? 844), +(process.env.H ?? 390)], see = (width, height) => page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await see(210, 97);      // (small while everything is made: a slow machine draws that ten times as fast)
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${quality}&nowarm=1&takeoff=1${ship ? '&carrier=1' : ''}`, { waitUntil: 'load' });
@@ -31,6 +31,7 @@ try {
   await draw(4);
   for (let k = 0; k < 40; k++) { const left = await page.evaluate(() => { const K = window.__game.carrier?.close; if (K?.job) { const r = K.job.next(); if (r.done) K.job = null; } return document.body.className; }); if (k > 38) console.log(left); }
   await draw(110 - 0);      // (the airfield is made a piece a frame)
+  await see(...SIZE); await draw(3);
   let was = sky;
   for (const what of times.split(',')) {
     const [t, take, sk] = what.split('/').reverse();

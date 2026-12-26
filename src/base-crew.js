@@ -21,10 +21,10 @@ export const PARKED = [['sf26', 26, -116, 1.15, 1], ['pa60', 52, -116, 1.15, 0],
 const TAXIES = 'sf26';
 // vehicles that stand: [what, u, v, turn, inside]
 export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
-  ['van', -262, -116, 1.4], ['bus', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9]];
+  ['van', -262, -116, 1.4], ['van', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9]];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
-export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['van', 10, 420, RING(-330, 178, -100, -80)], ['trolley', 0, 0, null, 4]];
+export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['bus', 8, 420, RING(-330, 178, -100, -80)], ['trolley', 0, 0, null, 4]];
 // people: [trade, u, v, facing, what they do, a number that sets them apart, inside]
 export const PEOPLE = [
   ['yellow', 448, 27, -1.2, 'wands', 0], ['green', 455, 28.5, -1.4, 'thumb', 1], ['orange', 350, 40.5, -1.9, 'watch', 2], ['orange', 353.5, 38.5, -1.5, 'wave', 3], ['white', -309, 56, -1.2, 'glasses', 4],

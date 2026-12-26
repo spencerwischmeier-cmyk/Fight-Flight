@@ -584,7 +584,7 @@ ${WEAR_LOOK_IN}  if (gloss > 0.0) {                                         // g
     // the field's lamps on it, and inside the sheds the strip lights under the roof
     vec3 nf = vec3(dot(N.xz, uFieldAt.zw), N.y, dot(N.xz, vec2(-uFieldAt.w, uFieldAt.z)));
     if (indoors < 0.5) {
-      if (uLamps > 0.05) col += alb * yardLight(vField, nf) * uLamps * 0.30;
+      if (uLamps > 0.05) col += alb * yardLight(vField, nf) * uLamps * 0.36;
       // (what lies flat takes the late light as the paving round it does: base-ground.js, late; or the forecourts were black patches on it)
       float late = max(1.0 - smoothstep(0.10, 0.45, uSunDir.y / max(length(uSunDir.xz), 0.05)), min(uLamps * 0.12, 0.7)) * smoothstep(0.5, 0.95, Ng.y) * vShade.y;
       if (late > 0.0) { vec3 over = skyLut(normalize(vec3(rd.x, 0.45, rd.z))); col += late * ((skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))) * 0.55 + mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5) * 0.65) * (alb + 0.010) * 1.1 + skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))) * 0.06 * pow(1.0 - max(-rd.y, 0.0), 3.0)); }

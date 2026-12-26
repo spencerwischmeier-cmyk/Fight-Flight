@@ -113,7 +113,7 @@ export const WEAR_TOWER = /* glsl */`
     if (uLamps > 0.05) {
       vec3 cab = vField - vec3(62.0, 22.3, -178.0);
       if (abs(cab.x) < 6.2 && abs(cab.z) < 6.2) {
-        if (abs(cab.y) < 1.95 && code > -0.9 && code < 1.1) col += alb * vec3(1.0, 0.70, 0.40) * uLamps * (0.22 + 0.40 * max(-Ng.y, 0.0) + 0.55 * max(Ng.y, 0.0) + 0.25 / (1.0 + 3.0 * cab.y * cab.y));
+        if (abs(cab.y) < 1.95 && code > -0.9 && code < 1.1) col += alb * vec3(1.0, 0.70, 0.40) * uLamps * (0.10 + 0.17 * max(-Ng.y, 0.0) * smoothstep(0.5, 5.5, length(cab.xz)) + 0.30 * max(Ng.y, 0.0) + 0.20 / (1.0 + 4.0 * cab.y * cab.y));
         else if (code < -0.9 && code > -1.1 && vField.y < 18.0) { float flight = abs(fract(vField.y / 4.0 + 0.16 * cab.x) - 0.5); col += vec3(0.95, 0.80, 0.52) * uLamps * 0.17 * (0.35 + 0.65 * smoothstep(0.03, 0.05, flight)) * (0.6 + 0.4 * smoothstep(0.1, 0.9, fract(vField.y / 4.0))); }
       }
     }

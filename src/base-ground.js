@@ -131,7 +131,7 @@ export const GROUND_MAIN = /* glsl */`
   // how much of the pixel it covers, so from miles off the paint fades into a paler runway instead of sparkling.
   vec2 baseW = max(fwidth(vBase), vec2(0.004)), yard = vec2(1.0);        // metres to a pixel (asked outside the if: some phones need that)
   gX = dFdx(vBase); gY = dFdy(vBase);
-  float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, unevenness = 0.0, blade = 0.0; vec2 ripple = vec2(0.0);
+  float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, unevenness = 0.0, blade = 0.0, polish = 0.0; vec2 ripple = vec2(0.0);
   if (abs(vBase.x) < 760.0 && abs(vBase.y + 50.0) < 260.0) {
     vec2 b = vBase, w = baseW;
     float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
@@ -255,7 +255,7 @@ export const GROUND_MAIN = /* glsl */`
         b = b0; ay = abs(b.y);
         // (the rubber lies over the paint, and paint still shows through it)
         float black = clamp(rub * (0.18 + 1.25 * smoothstep(0.30, 0.68, smear) + 0.75 * smoothstep(0.45, 0.62, thin)), 0.0, 0.90);
-        pave = mix(pave, vec3(0.024, 0.024, 0.026) * (0.7 + 0.3 * stone), run * black);
+        pave = mix(pave, vec3(0.024, 0.024, 0.026) * (0.7 + 0.3 * stone), run * black); polish = run * black;      // (and rubber takes a shine)
       }
       if (run < 1.0) {
         // yellow paint: the taxiway's line and its edges, the lines that lead to each place on the apron, the red line nobody taxies past
@@ -318,11 +318,11 @@ export const GROUND_MAIN = /* glsl */`
       }
     }
     // seen along its surface all paving shines a little: the bright sky low down in it
-    sheen = mix(0.13 * blades + 0.03, 0.30 * (0.6 + 0.5 * grain) * clamp(1.0 + 1.6 * unevenness, 0.4, 1.8), run2) * kept * yard.y;
+    sheen = mix(0.13 * blades + 0.03, 0.30 * (0.6 + 0.5 * grain) * clamp(1.0 + 1.6 * unevenness, 0.4, 1.8) * (1.0 + 0.9 * polish), run2) * kept * yard.y;
     if (uLamps > 0.05) {
       // and the lamps light the ground they stand on: along the runway, under the masts of the apron, before the sheds
-      vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 134.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
-      pool += (0.34 * exp(-dot(e, e) / 14.0) + 1.1 * exp(-dot(e, e) / 0.9)) * clamp(1.0 + 1.3 * unevenness, 0.3, 1.9) * step(ax, RUN.x + 10.0) + step(abs(b.x + 120.0), 160.0) * (0.42 * exp(-dot(m, m) / 700.0) + step(b.x, 0.0) * 0.5 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0)) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
+      vec2 e = vec2(mod(b.x + 25.0, 50.0) - 25.0, ay - RUN.y - 2.0), m = vec2(mod(b.x + 40.0, 80.0) - 40.0, b.y + 141.0), d = vec2(mod(b.x + 80.0, 80.0) - 40.0, b.y + 146.0);
+      pool += (0.34 * exp(-dot(e, e) / 14.0) + 1.1 * exp(-dot(e, e) / 0.9)) * clamp(1.0 + 1.3 * unevenness, 0.3, 1.9) * step(ax, RUN.x + 10.0) + step(abs(b.x + 40.0), 240.0) * mix(0.3, 1.0, yard.y) * 1.35 / pow(1.0 + dot(m, m) / 290.0, 1.6) + step(abs(b.x + 120.0), 120.0) * 0.6 * exp(-d.x * d.x / 420.0 - abs(d.y) / 14.0) + 0.30 * exp(-dot(b - vec2(52.0, -160.0), b - vec2(52.0, -160.0)) / 500.0);
     }
     unevenness = clamp(unevenness, -0.8, 1.0);
   }
@@ -352,7 +352,7 @@ export const GROUND_LIGHT = /* glsl */`
     }
     // the low sun in the polish that wheels have given it
     vec3 mirror = vec3(rd.x, -rd.y, rd.z); float glare = max(dot(mirror, uSunDir), 0.0);
-    col += sunE * sun * paved * (0.010 + 0.16 * graze6) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
+    col += sunE * sun * paved * (0.010 + 0.16 * graze6) * (1.0 + 1.6 * polish) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
     col += alb * pool * lampE * 0.55;
     if (water > 0.0) {
       // wet: the sky upside down, sharp in a puddle and torn by the grain elsewhere; dark where the hill and the trees stand in it
