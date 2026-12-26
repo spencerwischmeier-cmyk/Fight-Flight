@@ -24,21 +24,21 @@ const finUV = (z, s, flip, inner) => F.uvTail(z * SHEET, s * SHEET, flip, inner)
 // ---- the design
 const KEYS = [
   // z      w     yt     yb     yc     a    b
-  [-4.28, 0.02, -0.14, -0.18, -0.16, 1.9, 0.90],
-  [-4.16, 0.17, -0.05, -0.27, -0.155, 1.9, 0.95],
-  [-3.85, 0.34, 0.07, -0.37, -0.145, 1.9, 1.00],
-  [-3.4, 0.50, 0.19, -0.47, -0.13, 1.9, 1.05],
-  [-2.8, 0.66, 0.31, -0.56, -0.11, 1.95, 1.05],
-  [-2.1, 0.80, 0.40, -0.63, -0.09, 2.05, 1.05],
-  [-1.3, 0.92, 0.45, -0.67, -0.07, 2.2, 1.05],
-  [-0.4, 1.00, 0.47, -0.69, -0.05, 2.3, 1.00],
-  [0.6, 1.02, 0.48, -0.68, -0.04, 2.3, 0.95],
-  [1.6, 0.97, 0.48, -0.64, -0.03, 2.3, 0.90],
-  [2.4, 0.86, 0.47, -0.58, -0.02, 2.3, 0.85],
-  [3.0, 0.72, 0.46, -0.52, -0.01, 2.3, 0.80],
-  [3.42, 0.60, 0.455, -0.475, 0.00, 2.3, 0.75],
+  [-4.28, 0.02, -0.13, -0.17, -0.15, 1.9, 0.80],
+  [-4.18, 0.24, -0.03, -0.28, -0.15, 1.9, 0.90],
+  [-3.9, 0.44, 0.09, -0.38, -0.14, 1.9, 1.00],
+  [-3.45, 0.61, 0.20, -0.48, -0.13, 1.9, 1.08],
+  [-2.8, 0.76, 0.31, -0.57, -0.11, 1.9, 1.10],
+  [-2.1, 0.87, 0.40, -0.64, -0.09, 1.95, 1.10],
+  [-1.3, 0.96, 0.45, -0.68, -0.07, 2.1, 1.08],
+  [-0.4, 1.02, 0.47, -0.70, -0.05, 2.2, 1.02],
+  [0.6, 1.03, 0.48, -0.69, -0.04, 2.3, 0.95],
+  [1.6, 0.97, 0.49, -0.65, -0.03, 2.3, 0.88],
+  [2.4, 0.84, 0.50, -0.59, -0.02, 2.25, 0.80],
+  [3.0, 0.68, 0.505, -0.535, -0.01, 2.15, 0.70],
+  [3.6, 0.535, 0.50, -0.50, 0.00, 2.05, 0.60],
 ];
-const NOSE_Z = -4.28, TAIL_Z = 3.42, ENGINE_Y = 0, EXIT_Z = 3.92, LIP_Z = -0.86;
+const NOSE_Z = -4.28, TAIL_Z = 3.6, ENGINE_Y = 0, EXIT_Z = 3.93, LIP_Z = -0.86;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 4), on = F.ramp(-0.92, 0.05, z), off = 1 - F.ramp(0.7, 3.3, z);
   return (0.27 * on * off * F.gauss((Math.abs(x) - 0.44) / 0.3)                                // the two trunks behind the mouths
@@ -52,7 +52,7 @@ const CAN = K.hood({ topY, z0: -3.2, z1: 0.35, crown: [-1.58, 1.04], wide: [-1.9
 // ---- the wing: it droops 8 degrees; the inner two thirds carry the flap and the droop, the outer third folds and carries the aileron
 const DROOP = Math.tan(8 * DEG), WY = x => 0.0 - (x - 0.8) * DROOP, FOLD = 2.1, TIP = 2.8;
 const LE = x => (x < 1.1 ? lerp(-1.25, -0.42, (x - 0.7) / 0.4) : -0.42 + (x - 1.1) * 0.84), TE = x => 2.3 - (x - 0.7) * 0.1;
-const wingAt = sign => tipped(F.sections(sign, [0.7, 0.9, 1.1, 2.8].map(x => [x, x === 0.9 ? -0.78 : LE(x), TE(x), WY(x), x < 1.05 ? 0.05 : 0.056])), TIP, { run: 0.34, lead: 0.4, trail: 0.1 });
+const wingAt = sign => tipped(F.sections(sign, [0.7, 0.9, 1.1, 2.8].map(x => [x, x === 0.9 ? -0.78 : LE(x), TE(x), WY(x), x < 1.05 ? 0.05 : 0.056])), TIP, { run: 0.2, lead: 0.2, trail: 0.06 });
 const WING_N = s => [s * Math.sin(8 * DEG), Math.cos(8 * DEG), 0];
 const FLAP = { a: 1.14, b: FOLD - 0.06, frac: st => 1 - 0.5 / K.chordOf(st) }, AILERON = { a: FOLD + 0.05, b: TIP - 0.26, frac: st => 1 - 0.36 / K.chordOf(st) };
 const SLAT = { a: 1.22, b: FOLD - 0.04, frac: 0.13, under: 0.07, lift: 0.006, thick: 0.008 };
@@ -60,12 +60,12 @@ const RAILS = [1.95, 1.4], wingLow = K.under(wingAt(1));
 
 // ---- the three fins. Each turns whole on a spindle that stands in a low boss on the body
 const TOP_FIN = { root: [0, 0.5], cant: 0, z: 2.78 }, SIDE_FIN = { root: [0.68, 0.2], cant: 40 * DEG, z: 2.76 };
-const fin = (sign, f, high) => tipped(F.finSections(sign, f.root, f.cant, [[-0.2, 1.9, 3.36, 0.05], [0, 2.08, 3.36, 0.06], [high, 3.14, 3.72, 0.05]]), high, { run: 0.24, lead: 0.26, trail: 0.05 });
+const fin = (sign, f, high) => tipped(F.finSections(sign, f.root, f.cant, [[-0.2, 1.9, 3.36, 0.05], [0, 2.08, 3.36, 0.06], [high, 3.14, 3.72, 0.05]]), high, { run: 0.16, lead: 0.15, trail: 0.05 });
 const HIGH_TOP = 1.12, HIGH_SIDE = 1.3;
 const topFin = () => fin(1, TOP_FIN, HIGH_TOP), sideFin = s => fin(s, SIDE_FIN, HIGH_SIDE);
 function wholeFin({ at, sign, high, single, far, pivot }) {
   const g = K.merge(K.flyingSurface({
-    at, spans: far ? [0.03, high] : [0.03, 0.4, 0.75, ...tipSpans(high, 0.24)], normal: at.normal, K: far ? 2 : 12, rootWall: true, wicks: 2,
+    at, spans: far ? [0.03, high] : [0.03, 0.4, 0.75, ...tipSpans(high, 0.16)], normal: at.normal, K: far ? 2 : 12, rootWall: true, wicks: 1,
     uvUp: (x, y, z) => finUV(z, Math.max(0, at.up(x, y)), sign > 0, false), uvDown: (x, y, z) => finUV(z, Math.max(0, at.up(x, y)), sign < 0, !single),
   }).fixed);
   g.translate(-pivot[0], -pivot[1], -pivot[2]);
@@ -77,7 +77,7 @@ const LUG_Z = 0.72, GUN = [-0.62, -0.1, -2.92];
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, up = F.up, down = F.down;
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.42 } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.45 } });
   yield;
   const dark = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
@@ -87,7 +87,7 @@ export function* steps({ far = false } = {}) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s), n = WING_N(s);
     // the wing: inside the fold and outside it, two pieces with a finger's width between them
     const inner = F.wingPanel({ sign: s, at, far, normal: n, spans: far ? [0.7, 1.1, FOLD] : [0.7, 0.9, 1.1, 1.5, FOLD - 0.008], cut: FLAP });
-    const outer = far ? null : F.wingPanel({ sign: s, at, far, normal: n, rootWall: true, wicks: 2, spans: [FOLD + 0.008, 2.4, ...tipSpans(TIP, 0.34)], cut: AILERON });
+    const outer = far ? null : F.wingPanel({ sign: s, at, far, normal: n, rootWall: true, wicks: 2, spans: [FOLD + 0.008, 2.4, ...tipSpans(TIP, 0.2)], cut: AILERON });
     skin.push(...inner.fixed, ...(outer?.fixed ?? F.wingPanel({ sign: s, at, far, normal: n, spans: [FOLD, TIP] }).fixed));
     if (inner.moving) { dark.push(...inner.dark, ...outer.dark);
       F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 26 * DEG, pitch: 7 * DEG, roll: -s * 9 * DEG, max: 34 * DEG });
@@ -131,7 +131,7 @@ export function* steps({ far = false } = {}) {
     F.mover(out, 'finTop', wholeFin({ at: f, sign: 1, high: HIGH_TOP, single: true, far, pivot }), pivot, [0, 1, 0], { yaw: 17 * DEG, max: 20 * DEG }); }
 
   yield;
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 3.0, exit: EXIT_Z, r0: 0.47, r1: 0.365, pipeEnd: 2.35, petals: 13, tail: TAIL_Z, n: far ? 8 : 26, far });
+  const nz = K.nozzle({ x: 0, y: ENGINE_Y, start: 2.86, exit: EXIT_Z, r0: 0.465, r1: 0.365, pipeEnd: 2.25, petals: 13, n: far ? 8 : 26, far });
   dark.push(...nz.dark);
 
   yield;
