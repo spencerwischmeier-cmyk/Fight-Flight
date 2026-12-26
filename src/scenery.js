@@ -339,7 +339,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   vec2 cu = vec2(laid.x * 0.966 - laid.y * 0.259, laid.x * 0.259 + laid.y * 0.966) / 117.0, sunward = vec2(sunLaid.x * 0.966 - sunLaid.y * 0.259, sunLaid.x * 0.259 + sunLaid.y * 0.966) * (1.7 / 117.0);
   vec4 cover = vec4(0.419, 0.469, 0.505, 0.0), toSun = cover;
 #ifdef BASE
-  bool onField = abs(vBase.x) < 600.0 && abs(vBase.y + 45.0) < 140.0 && steep < 0.1;      // (runway, taxiway, apron and the grass between: base-ground.js puts colours of its own over all of it. No wood, farm, road, heather or rock to ask about)
+  bool onField = inField && steep < 0.1;      // (runway, taxiway, apron and the grass between: base-ground.js puts colours of its own over all of it. No wood, farm, road, heather or rock to ask about)
 #else
   const bool onField = false;
 #endif
@@ -370,7 +370,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #ifdef BASE
   beach = max(beach, 1.0 - smoothstep(900.0, 1700.0, length(vBase)));
 #endif
-  float low = (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0)), sandy = low * beach;
+  float low = onField ? 0.0 : (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0)), sandy = low * beach;
   float damp = smoothstep(0.05, -0.65, spur);
   // beds, facets and ledges of rock, along whichever way the face runs, and up it (only where there is rock)
   vec3 rock = vec3(0.17, 0.158, 0.14), cut = vec3(0.0);
@@ -749,7 +749,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
-  burn = max(burn, 0.60 * sandy * smoothstep(1.1, 0.2, h) * step(-0.1, h));      // (wet sand mirrors the sky too)
+  if (sandy > 0.0 && h < 1.1) burn = max(burn, 0.60 * sandy * smoothstep(1.1, 0.2, h) * step(-0.1, h));      // (wet sand mirrors the sky too)
   if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.55 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
   if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.050, 0.066, 0.020) * sunE * (0.30 * (1.0 - 0.6 * lowSun) * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
 #endif
@@ -795,8 +795,7 @@ ${GROUND_LIGHT}
   if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.36);      // (pools of light under the street lamps)
 #endif
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
-  col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
-  float graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
+  if (depth > 0.0) col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
 ${SEA_VEIL}
 #ifdef CLOSE
   alpha *= net;
@@ -821,9 +820,11 @@ ${SURF}  // haze: thick near the sea, thin up high
   // cloud: seen from above the cloud base, all the cloud on this line of sight is in front of the land;
   // seen from below it, none is
   // (and a summit that stands up into a low cloud goes into it)
-  float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
-  above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);      // (a hilltop stands clear out of a mist that lies on the sea)
-  if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above; }
+  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
+    float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
+    above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);      // (a hilltop stands clear out of a mist that lies on the sea)
+    vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
+  }
   gl_FragColor = vec4(col, alpha * uFade);
 }`;
 

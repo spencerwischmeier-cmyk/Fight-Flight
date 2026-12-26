@@ -25,8 +25,9 @@ export const SEA_BED = /* glsl */`#ifndef STRUCT
 
 // How much of the bed is still seen: gone by twelve metres, and sooner where the water is cloudy or the bed falls into a hole. That is told by the noise, not by
 // the grid of the island's shape alone, whose straight sides would show as a ruled edge of the shallows.
-export const SEA_VEIL = /* glsl */`  float down = depth + smoothstep(1.0, 5.0, depth) * (9.0 * (mid - 0.5) + 6.0 * (fine - 0.5));
-  float alpha = h >= 0.0 ? 1.0 : exp(-max(down, 0.6 * depth) / 7.0) * 0.90 * (1.0 - graze) * (1.0 - smoothstep(4.5, -float(${SEEN_DEPTH}), depth));`;
+export const SEA_VEIL = /* glsl */`  float alpha = 1.0;      // (dry land asks nothing of all this)
+  if (h < 0.0) { float down = depth + smoothstep(1.0, 5.0, depth) * (9.0 * (mid - 0.5) + 6.0 * (fine - 0.5)), graze = pow(1.0 - max(-rd.y, 0.0), 5.0);
+    alpha = exp(-max(down, 0.6 * depth) / 7.0) * 0.90 * (1.0 - graze) * (1.0 - smoothstep(4.5, -float(${SEEN_DEPTH}), depth)); }`;
 
 export const SURF = /* glsl */`  // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
 #ifndef STRUCT

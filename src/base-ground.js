@@ -103,7 +103,7 @@ uniform float uFine, uWetGround, uRainHere, uHot, uJetLamp;
 uniform vec3 uSunHere;
 uniform vec4 uJetAt, uJetWay, uTouch;
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
-float band(float x, float c, float hw, float w) { return clamp((min(x + 0.5 * w, c + hw) - max(x - 0.5 * w, c - hw)) / w, 0.0, 1.0); }
+float band(float x, float c, float hw, float w) { float k = 1.0 / w; return clamp(min((hw - abs(x - c)) * k + 0.5, 2.0 * hw * k), 0.0, 1.0); }      // (asked two dozen times a point: the pixel's own width, its overlap and the stripe's width, the least of the three)
 float sqr1(float x) { return x * x; }      // (pow() of something under 0 is not a number on some phones)
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 gX = vec2(0.0), gY = vec2(0.0);      // how far the field's metres move from one pixel to the next
@@ -421,7 +421,7 @@ export const GROUND_LIGHT = /* glsl */`
     }
     // the low sun in the polish that wheels have given it
     vec3 mirror = vec3(rd.x, -rd.y, rd.z); float glare = max(dot(mirror, uSunDir), 0.0);
-    col += sunE * sun * paved * (0.010 + 0.16 * graze6) * (1.0 + 1.6 * polish) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
+    if (glare > 0.65) col += sunE * sun * paved * (0.010 + 0.16 * graze6) * (1.0 + 1.6 * polish) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
     col += alb * pool * lampE * 0.55;
     if (water > 0.0) {
       // wet: the sky upside down, sharp in a puddle and torn by the grain elsewhere; dark where the hill and the trees stand in it
