@@ -48,8 +48,9 @@ real.debug.checkShaderErrors = false;
 const sun = new THREE.DirectionalLight(); scene.add(sun, new THREE.HemisphereLight());
 // (the surroundings' light, as the game hands it over: the glass cannot be put together without it)
 const around = new THREE.DataTexture(new Uint8Array(4 * 768 * 1024), 768, 1024); around.mapping = THREE.CubeUVReflectionMapping; scene.environment = around;
+const { Glory } = await import('../src/glory.js');
 const seen = new Set(); let torn = false;
-for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth, 'friend close up': friendMaterial(jet.far, [4, 2, 0.6], 3) })) for (const mat of [m].flat()) {
+for (const [name, m] of Object.entries({ ...jet.mats, 'moving surfaces shadow': jet.mats.skin.moves.depth, 'friend close up': friendMaterial(jet.far, [4, 2, 0.6], 3), 'shadow on cloud': new Glory(jet).mesh.material })) for (const mat of [m].flat()) {
   if (!mat?.isMaterial || seen.has(mat)) continue; seen.add(mat);
   const g = new THREE.BoxGeometry(), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;
   const from = pairs.length; scene.add(mesh); mat.visible = true;

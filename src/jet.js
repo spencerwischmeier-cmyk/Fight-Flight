@@ -19,6 +19,7 @@ import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from 
 import { gradeFor, overSnow, overGround } from './grade.js';
 import { Moment } from './moment.js';
 import { GroundShade } from './ground-shade.js';
+import { Glory } from './glory.js';
 import { gradeBetween } from './sky-grade.js';
 import { makePlume, dressPlume, setPlume, Burner, engineOf } from './plume.js';
 import { airframeById, FIRST_JET } from './airframes.js';
@@ -1842,6 +1843,7 @@ export class Jet {
       }
     }
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
+    (this.glory ??= new Glory(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.ridge < 0.01);      // its shadow on the cloud below it, and the rings round that
     renderer.setRenderTarget(world.hdr);
     // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
     if (world.backdrop?.parent) renderer.autoClear = true; else renderer.clear(false, true, false);
