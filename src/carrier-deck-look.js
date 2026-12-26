@@ -98,19 +98,21 @@ void main() {
   // ---- the paint
   float worn = smoothstep(0.30, 0.52, 0.5 * fine + 0.5 * mid + 0.10 + 0.25 * tooth), white = 0.0, yellow = 0.0, red = 0.0;
   worn *= 1.0 - 0.55 * scuff; worn *= 0.45 + 0.55 * smoothstep(0.36, 0.56, 0.45 * nC.r + 0.35 * nB.b + 0.2 * nA.r + 0.10); float grime = (0.62 + 0.5 * mid) * (0.72 + 0.5 * nC.a) * (1.0 + 0.5 * tooth) * (1.0 - 0.35 * spill);
-  white = max(white, BAR(av - 12.6, 0.42, wv) * onRun);
-  white = max(white, BAR(v, 0.42, wv) * onRun * step(0.42, fract(u / 15.0)));
-  white = max(white, BAR(av - 4.6, 0.23, wv) * onRun);
+  // (laid by hand along a string: their edges wander by a finger or two, and where wheels turn or the coat has lifted there is little left of them)
+  float wob = 0.10 * (nC.g - 0.5) + 0.12 * (nB.r - 0.5), gone = smoothstep(0.50, 0.66, nB.b * 0.5 + nA.a * 0.3 + nC.b * 0.2);
+  white = max(white, BAR(av - 12.6 + wob, 0.42, wv) * onRun);
+  white = max(white, BAR(v + wob, 0.42, wv) * onRun * step(0.42, fract(u / 15.0)));
+  white = max(white, BAR(av - 4.6 + wob, 0.23, wv) * onRun);
   white = max(white, clamp((3.6 - abs(u - 9.0)) / wu + 0.5, 0.0, 1.0) * step(av, 11.4) * step(1.0, av) * BAR(fract(v / 1.9) * 1.9 - 0.95, 0.52, wv));
-  float foul = v - 16.2 - 0.09 * max(0.0, 40.0 - u), foulOn = onRun * clamp((196.0 - u) / wu, 0.0, 1.0), check = step(0.5, fract(u / 6.0));
+  float foul = v + wob - 16.2 - 0.09 * max(0.0, 40.0 - u), foulOn = onRun * clamp((196.0 - u) / wu, 0.0, 1.0), check = step(0.5, fract(u / 6.0));
   white = max(white, BAR(foul, 0.36, wv) * foulOn * check); red = max(red, BAR(foul, 0.36, wv) * foulOn * (1.0 - check));
   // yellow lines to steer by: from the run to the catapult's foot, along the island, and a bar where the nose wheel stands
   { float tx = 9.0 + 9.0 * smoothstep(-22.0, 34.0, p.y), on = step(-41.0, p.y) * step(p.y, 58.0); yellow = max(yellow, BAR((p.x - tx) * 0.98, 0.10, wx) * on * step(0.12, fract(p.y / 7.0))); yellow = max(yellow, BAR(p.x - 20.4, 0.16, wx) * step(p.y, 58.0) * step(-34.0, p.y)); }
   yellow = max(yellow, BAR(p.y + 49.3, 0.09, wz) * BAR(p.x - 9.0, 1.5, wx));
   float cz = clamp((-40.0 - p.y) / wz, 0.0, 1.0) * clamp((p.y + 147.0) / wz, 0.0, 1.0), c1 = p.x - ${f(DECK.cat.x)}, c2 = p.x + 8.0, cc = min(abs(c1), abs(c2));
-  white = max(white, cz * BAR(cc - 1.55, 0.10, wx));
+  white = max(white, cz * BAR(cc - 1.55 + 0.4 * wob, 0.10, wx));
   // where nobody may stand while it fires: a red and white line each side
-  { float g = BAR(abs(c1) - 7.0, 0.12, wx) * step(-113.0, p.y) * step(p.y, -48.0), k = step(0.5, fract(p.y / 3.0)); white = max(white, g * k); red = max(red, g * (1.0 - k)); }
+  { float g = BAR(abs(c1) - 7.0 + 0.6 * wob, 0.12, wx) * step(-113.0, p.y) * step(p.y, -48.0), k = step(0.5, fract(p.y / 3.0)); white = max(white, g * k); red = max(red, g * (1.0 - k)); }
   // numbered spots: a ring and a bar
   for (int i = 0; i < 6; i++) { vec2 c = i < 3 ? vec2(19.6, -37.0 + 15.0 * float(i)) : vec2(16.5, 102.0 + 14.0 * float(i - 3)); float r = length(p - c); white = max(white, BAR(r - 0.62, 0.07, px) + BAR(p.x - c.x, 0.06, wx) * step(abs(p.y - c.y), 0.34)); }
   // the ship's number, big, between the catapults at the bow, to be read on the way in
@@ -123,9 +125,9 @@ void main() {
   { vec2 hc = floor(p / vec2(8.3, 13.7)); float hh = hash(hc + 4.4); vec2 q = p - (hc + 0.25 + 0.5 * vec2(hash(hc + 1.0), hash(hc + 2.0))) * vec2(8.3, 13.7); float b = boxd(q, hh > 0.86 ? vec2(0.55, 0.8) : vec2(0.34)), has = step(0.62, hh) * (1.0 - inRun * step(av, 11.0)) * (1.0 - smoothstep(5.0, 1.0, abs(c1)) * step(p.y, -18.0));
     base = mix(base, vec3(0.085, 0.09, 0.095) * (0.8 + 0.5 * fine), has * clamp(-b / px, 0.0, 1.0) * 0.75); base *= 1.0 - 0.85 * has * BAR(b, 0.02, px); vec2 bolt = abs(abs(q) - (hh > 0.86 ? vec2(0.48, 0.73) : vec2(0.27))); base *= 1.0 - 0.6 * has * (1.0 - smoothstep(0.02, 0.03 + px, length(bolt))) * clamp(1.0 - px * 9.0, 0.0, 1.0); }
   // the paint goes on, thin and chipped, and the rubber over it
-  base = mix(base, vec3(0.42, 0.42, 0.395) * grime * (1.0 - 0.25 * trod * smoothstep(0.4, 0.6, broad)), clamp(white, 0.0, 1.0) * (0.22 + 0.72 * worn));
-  base = mix(base, vec3(0.50, 0.29, 0.025) * grime, clamp(yellow, 0.0, 1.0) * (0.22 + 0.72 * worn));
-  base = mix(base, vec3(0.25, 0.026, 0.018) * grime, clamp(red, 0.0, 1.0) * (0.22 + 0.72 * worn));
+  base = mix(base, vec3(0.42, 0.42, 0.395) * grime * (1.0 - 0.25 * trod * smoothstep(0.4, 0.6, broad)), clamp(white, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
+  base = mix(base, vec3(0.50, 0.29, 0.025) * grime, clamp(yellow, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
+  base = mix(base, vec3(0.25, 0.026, 0.018) * grime, clamp(red, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
   base *= 1.0 - 0.80 * rub; float rough = 0.80 - 0.18 * rub - 0.35 * shine;
   // ---- the catapults: steel plates down the track, grease worked into the coat beside them, the slot; heat has browned what lies behind
   float grease = cz * exp(-cc * cc / 3.4) * (0.55 + 0.6 * mid); base = mix(base, vec3(0.020, 0.0175, 0.014), clamp(grease * 0.8, 0.0, 0.9)); rough -= 0.22 * grease;
