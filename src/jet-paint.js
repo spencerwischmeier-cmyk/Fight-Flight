@@ -849,7 +849,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
         // (round 18) in a photograph such a gap is a thin line that comes and goes: dark where dirt sits in it, hardly there where the light looks in. One black line
         // from end to end read as drawn with a marker. So: a faint even line, and over it lengths of a darker one, no two alike.
         // (round 19) A shut door or hatch (`edge`) has no gap one could see into: a hair, dark in places. All of them were too black and too even from 8 m still.
-        const m = n / (a[1] > 0.751 ? 17.5 : 28.6), door = q.kind === 'edge', k = (door ? 0.5 : 0.8) * (0.65 + 0.7 * v);
+        const m = n / (a[1] > 0.751 ? 17.5 : 28.6), door = q.kind === 'edge', k = (door ? 0.5 : 0.64) * (0.65 + 0.7 * v);
         draw(w * 3.4, `rgba(20,19,18,${(0.045 * k).toFixed(3)})`); draw(w * (door ? 0.6 : 0.8), `rgba(14,15,17,${(0.26 * k).toFixed(3)})`);
         for (const [wide, al, u] of [[1.5, 0.12, 0.8], [0.75, 0.30, 0.55], [0.6, 0.24, 0.17]]) { g.setLineDash([(0.12 + R() * 0.7) * m * u, (0.2 + R() * 0.8) * m * u, (0.06 + R() * 0.3) * m * u, (0.3 + R() * 0.6) * m * u]); g.lineDashOffset = R() * m; draw(w * wide * (door ? 0.8 : 1), `rgba(12,12,13,${(al * k).toFixed(3)})`); } g.setLineDash([]);
       }
