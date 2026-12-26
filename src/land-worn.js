@@ -107,8 +107,8 @@ float cloudSun(vec2 at) {
 export const DAY_SHADE = /* glsl */`
 vec3 dayShade(vec3 amb, vec3 sunE, float up, float open, float past) {
   float day = smoothstep(0.08, 0.34, uSunDir.y);
-  amb = mix(amb, dot(amb, vec3(0.25, 0.60, 0.15)) * vec3(1.06, 1.0, 0.90), SHADE_GREY * day);
-  return amb + vec3(0.120, 0.106, 0.076) * sunE * (day * uSunDir.y * 0.3183 * (0.10 + 0.55 * (1.0 - up)) * (0.35 + 0.65 * past) * open);
+  amb = mix(amb, dot(amb, vec3(0.25, 0.60, 0.15)) * vec3(1.03, 1.0, 0.94), SHADE_GREY * day);
+  return amb + vec3(0.120, 0.106, 0.076) * sunE * (day * uSunDir.y * 0.3183 * (0.16 + 0.75 * (1.0 - up)) * (0.35 + 0.65 * past) * open);
 }
 `;
 // Leaves and needles: what the photograph of a wood from above has of blue (0.6 of its green) and of red, which the painted greens had not: they came out lime in the sun.

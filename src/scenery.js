@@ -556,15 +556,17 @@ ${TOWN_GROUND}
 #ifndef NORTH
   if (abs(worn.b - 0.1) < 0.016 + 0.005 * metres && uWornK > 0.0 && metres < 9.0 && h > 2.0 && !onField) {
     // (how fast it changes says how far the line is, and tells it from the rim of the 40 m, where b runs through 0.1 again but five times as fast)
-    vec2 wu = vIsle * uWornAt + 0.5; float e1 = 1.0 / float(textureSize(uWorn, 0).x), wb = textureLod(uWorn, wu, 0.0).b;
-    float fast = length(vec2(textureLod(uWorn, wu + vec2(e1, 0.0), 0.0).b, textureLod(uWorn, wu + vec2(0.0, e1), 0.0).b) - wb) * uWornAt / e1, off1 = abs(wb - 0.1) / max(fast, 0.0016);
-    float thread = mix(2.6, 1.1, smoothstep(30.0, 450.0, h)) * (0.55 + 0.9 * fine), core = (1.0 - smoothstep(thread, thread + 0.5 + 0.7 * metres, off1)) * min(1.0, 2.6 * thread / metres) * (1.0 - smoothstep(0.0045, 0.0070, fast)) * smoothstep(2.0, 4.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);
+    vec2 wu = vIsle * uWornAt + 0.5; float e1 = 1.0 / float(textureSize(uWorn, 0).x), wb = textureLod(uWorn, wu, 0.0).b, sway = 0.030 * (fine - 0.5);
+    float fast = length(vec2(textureLod(uWorn, wu + vec2(e1, 0.0), 0.0).b, textureLod(uWorn, wu + vec2(0.0, e1), 0.0).b) - wb) * uWornAt / e1, off1 = abs(wb - 0.1 + sway) / max(fast, 0.0016);
+    float thread = mix(1.9, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 1.3 * mid), core = (1.0 - smoothstep(thread, thread + 0.5 + 0.7 * metres, off1)) * min(1.0, 2.6 * thread / metres) * (1.0 - smoothstep(0.0045, 0.0070, fast)) * smoothstep(2.0, 4.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);
 #ifdef TOWN
     core *= 1.0 - inTown(townUV(vHome));
 #endif
 #ifdef BASE
     core *= smoothstep(0.90, 1.10, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0)));
 #endif
+    // (rushes and willow along its banks where the ground is gentle)
+    alb = mix(alb, vec3(0.040, 0.054, 0.024) * (0.5 + 1.1 * fine) * (1.0 + 1.4 * tuft), 0.62 * (1.0 - smoothstep(thread + 2.0, thread + 7.5, off1 + 9.0 * tuft)) * (1.0 - smoothstep(0.0045, 0.0070, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
     if (core > 0.0) {
       float fall = textureLod(uNoise, vec2((laid.x + laid.y * 0.2) / 7.0, vWorld.y / 60.0 + 0.12 * uTime), log2(metres * 36.0)).g, white = smoothstep(0.05, 0.26, steep) * smoothstep(0.42, 0.58, fall + 0.18 * smoothstep(0.10, 0.40, steep));
       alb = mix(alb, mix(vec3(0.026, 0.028, 0.022), vec3(0.50, 0.53, 0.54), white), 0.92 * core); burn = core * (1.0 - white); rocky *= 1.0 - core; wood *= 1.0 - core; lift *= 1.0 - core;
