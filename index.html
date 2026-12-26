@@ -512,7 +512,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
    rate, and in Settings a controller's Rumble with Take-off (every button still 44 px) */
 #menu .col.pairs{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
 #menu .pairs .row{grid-column:1/-1}
-#menu .pairs #row-rate span{line-height:1.05}#rate-said{margin-right:auto;font:400 11px/1.2 var(--body);letter-spacing:.03em;text-transform:none;white-space:nowrap;color:var(--ink-dim);font-variant-numeric:tabular-nums}#rate-said:empty{display:none}      /* (three short lines on the smallest phone, and no taller than its switch) */
+#menu .pairs #row-rate span{line-height:1.05}#rate-said{margin-right:auto;font:400 11px/1.2 var(--body);letter-spacing:.03em;text-transform:none;white-space:nowrap;color:var(--ink-dim);font-variant-numeric:tabular-nums}#rate-said:empty,#menu.settings #rate-said:not(:empty)~.padhint{display:none}      /* (three short lines on the smallest phone, and no taller than its switch) */
 #menu .pairs :is(#row-sky:not([hidden]),#row-sky:not([hidden])~#row-rate){gap:8px}
 #menu .pairs #row-sky:not([hidden]){grid-column:1}
 #menu .pairs #row-sky:not([hidden])~#row-rate{grid-column:2}
@@ -542,7 +542,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #howto ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5}
 #howto p{margin:0;font-size:12px;color:var(--ink-dim)}
 #resume{border-color:var(--amber);background:rgba(255,180,94,.16)}
-#menu h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#menu h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
 #menu.settings #restart,#menu.settings #quit,#menu.settings #help-open2,#menu.settings #photo-open{display:none}
 /* Settings, from the title: the same sheet in three groups, a tab each (src/hangar-settings.js marks the rows with their
    group, place and a few words). The two columns are taken apart, so the rows of a group fall into the sheet's own grid:
