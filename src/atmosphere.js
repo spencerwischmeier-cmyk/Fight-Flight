@@ -12,6 +12,7 @@ const HM = 1.2;               // Mie scale height, km
 const BETA_R = [5.802e-3, 13.558e-3, 33.1e-3];   // per km
 const BETA_O = [0.650e-3, 1.881e-3, 0.085e-3];   // ozone absorption, per km
 const MIE_G = 0.8;
+const MAUVE = [1.10, 0.93, 1.12];       // what the low sky away from the sun is pulled toward (a preset's `dustTo` may name another: at dawn that air is peach, not mauve)
 
 export const LUT_W = 128;     // azimuth away from the sun, 0..180 degrees
 export const LUT_H = 64;      // elevation 0..90 degrees, packed toward the horizon
@@ -52,6 +53,7 @@ export class Atmosphere {
     this.viewAltKm = opts.viewAltKm ?? 2.6;
     this.msStrength = opts.msStrength ?? 1.5;
     // A sky preset (sky.js) may grade the result; left like this, the sky is exactly as worked out.
+    this.dustTo = MAUVE;
     this.dust = opts.dust ?? 0.7;              // how far the low sky away from the sun is pulled toward dusty mauve
     this.skySat = 1;                           // colourfulness of the finished sky (0 is grey)
     this.skyTint = [1, 1, 1];                  // and a tint and strength on top
@@ -175,7 +177,7 @@ export class Atmosphere {
   // reads them (sea, clouds, jets, land) follows without being told.
   use(name, p) {
     this.sunElevation = p.el * PI / 180; this.sunAzimuth = p.az * PI / 180;
-    this.mieScale = p.mie; this.msStrength = p.ms; this.E0 = p.E0; this.dust = p.dust;
+    this.mieScale = p.mie; this.msStrength = p.ms; this.E0 = p.E0; this.dust = p.dust; this.dustTo = p.dustTo ?? MAUVE;
     this.skySat = p.sat; this.skyTint = p.tint; this.skyLift = p.lift; this.sunTint = p.sunTint;
     const k = this.kept.get(name);
     if (!k) {
@@ -203,7 +205,7 @@ export class Atmosphere {
   _aside(p) {
     const it = Object.create(this);
     it.texture = { image: {} }; it.sunDir = new THREE.Vector3(); it.sunAz = new THREE.Vector2(); it.lutData = new Float32Array(LUT_W * LUT_H * 4);
-    it.sunElevation = p.el * PI / 180; it.sunAzimuth = p.az * PI / 180; it.mieScale = p.mie; it.msStrength = p.ms; it.E0 = p.E0; it.dust = p.dust;
+    it.sunElevation = p.el * PI / 180; it.sunAzimuth = p.az * PI / 180; it.mieScale = p.mie; it.msStrength = p.ms; it.E0 = p.E0; it.dust = p.dust; it.dustTo = p.dustTo ?? MAUVE;
     it.skySat = p.sat; it.skyTint = p.tint; it.skyLift = p.lift; it.sunTint = p.sunTint;
     return it;
   }
@@ -235,7 +237,7 @@ export class Atmosphere {
         // Art direction: away from the sun the low sky is dustier and cooler than this simple model gives.
         const wAz = smooth(15, 100, a * 180 / PI), wEl = 1 - smooth(0, 22, e * 180 / PI), wgt = this.dust * wAz * wEl;
         const lum = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
-        out[0] += (lum * 1.10 - out[0]) * wgt; out[1] += (lum * 0.93 - out[1]) * wgt; out[2] += (lum * 1.12 - out[2]) * wgt;
+        const to = this.dustTo; out[0] += (lum * to[0] - out[0]) * wgt; out[1] += (lum * to[1] - out[1]) * wgt; out[2] += (lum * to[2] - out[2]) * wgt;
         if (graded) {
           const l2 = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
           for (let c = 0; c < 3; c++) out[c] = Math.max(0, l2 + (out[c] - l2) * sat) * tint[c] * (1 + lift * v);

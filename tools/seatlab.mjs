@@ -3,6 +3,7 @@
 // sea or cloud floor; no land. About three seconds a picture.
 // usage: node tools/seatlab.mjs shots/x.jpg '[{"id":"sj50","sky":"noon","yaw":0,"pitch":0,"heading":20,"bank":10,"climb":3,"wet":0,"fov":52}, ...]' [w] [h] [cols]
 //   yaw, pitch: where the pilot looks (degrees: right and up are plus); heading, bank, climb: how the aircraft lies (the sun stands at the sky's own place).
+//   "cloud": [r, g, b] stands in a cloud of that light (shots of tools/skysoft.mjs with `inside` and `dump` give it: noon 0.7 0.75 0.93, mist 1.0 0.67 0.6)
 //   "lab": 0 leaves the frame's grade out ; "eye": [x, y, z] metres added to the eye ; "damage", "speed", "height" feed the instruments
 import * as THREE from 'three'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { record, drawnCanvas } from './glrecord.mjs';
@@ -19,14 +20,15 @@ game.params ??= new URLSearchParams('still=1'); game.scenery = { sky: 'noon', we
 const first = views[0].id ?? 'sf26'; if (wantShape) for (const v of views) await wantShape(v.id ?? 'sf26');
 const jet = new Jet(renderer, world, atmo, first); jet.probe.render = () => {}; 
 const plain = new THREE.DataTexture(new Uint8Array([255, 128, 0, 255]), 1, 1); plain.needsUpdate = true;
-const ball = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uSkyLut: { value: null }, uSunAz: { value: null }, uSun: { value: atmo.sunDir }, uE: { value: new THREE.Vector3() }, uGrain: { value: noise } },
+const soup = new THREE.DataTexture(new Uint8Array([20, 255, 60, 255]), 1, 1); soup.needsUpdate = true; const cloudOf = c => { const t = new THREE.DataTexture(new Float32Array([...c, 0]), 1, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+const ball = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uSkyLut: { value: null }, uSunAz: { value: null }, uSun: { value: atmo.sunDir }, uE: { value: new THREE.Vector3() }, uGrain: { value: noise }, uSoup: { value: new THREE.Vector3() } },
   vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D uSkyLut, uGrain; uniform vec2 uSunAz; uniform vec3 uSun, uE; varying vec3 vDir;
+  fragmentShader: `uniform sampler2D uSkyLut, uGrain; uniform vec2 uSunAz; uniform vec3 uSun, uE, uSoup; varying vec3 vDir;
     vec3 lut(vec3 d) { float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977); vec2 h = d.xz / max(length(d.xz), 1e-5); float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989; return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb; }
     void main() { vec3 d = normalize(vDir), c = lut(vec3(d.x, max(d.y, 0.002), d.z)); float s = dot(d, uSun); c += uE * (smoothstep(0.99995, 0.99998, s) * 40.0 + 0.02 * pow(max(s, 0.0), 900.0));
       if (d.y < 0.0) { vec2 q = d.xz / -d.y; float n = texture2D(uGrain, q * 0.11).r * 0.6 + texture2D(uGrain, q * 0.5).g * 0.4; vec3 up = lut(normalize(vec3(d.x, -d.y + 0.06, d.z))); c = mix(vec3(0.010, 0.05, 0.075) * (uE * 0.35 * max(uSun.y, 0.05) + c * 1.5) + up * (0.03 + 0.25 * n * pow(1.0 + d.y, 4.0)), c, pow(1.0 + d.y, 9.0)); }
       else { vec2 q = d.xz / (d.y + 0.1); float n = texture2D(uGrain, q * 0.06).r * 0.55 + texture2D(uGrain, q * 0.21).g * 0.3 + texture2D(uGrain, q * 0.7).r * 0.15, k = smoothstep(0.5, 0.64, n) * smoothstep(0.02, 0.12, d.y); c = mix(c, uE * 0.1 * (0.6 + 0.6 * n) + c * 0.4, 0.8 * k); }
-      gl_FragColor = vec4(c, 1.0); }` })); ball.renderOrder = -1000; ball.frustumCulled = false; jet.scene.add(ball);
+      if (uSoup.g > 0.0) c = uSoup; gl_FragColor = vec4(c, 1.0); }` })); ball.renderOrder = -1000; ball.frustumCulled = false; jet.scene.add(ball);
 const D = Math.PI / 180, cam = new THREE.PerspectiveCamera(52, w / h, 0.04, 2000), names = [];
 const flight = { pos: new THREE.Vector3(), heading: 0, pitch: 0, bank: 0, speed: 230, g: 1.2, spool: 0.3, boost: 0, brake: 0, stickX: 0, stickY: 0, quat: new THREE.Quaternion() };
 let sky = null, tick = 0;
@@ -50,7 +52,8 @@ for (const [i, v] of views.entries()) {
   jet.cockpit.update(flight, { enemies: foes, target: foes[0], missiles: [], friends: [], player: { ammo: 6, flares: 12, damage: v.damage ?? 0 }, now: 0, special: { left: 4 } });
   cam.fov = v.fov ?? 58; cam.updateProjectionMatrix(); const e = jet.eye.clone(); if (v.eye) e.add(new THREE.Vector3(...v.eye)); cam.position.copy(e.applyQuaternion(q).add(flight.pos)); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((v.pitch ?? -5) * D, -(v.yaw ?? 0) * D, 0, 'YXZ'))); cam.updateMatrixWorld(true);
   ball.position.copy(cam.position); ball.material.uniforms.uSkyLut.value = atmo.texture; ball.material.uniforms.uSunAz.value = atmo.sunAz; ball.material.uniforms.uE.value.fromArray(sun); world.shared.uCamPos.value.copy(cam.position);
-  jet.time = v.t ?? 20; jet.shared.uVeilOn.value = 0; jet.cockpit.look.uProbe = jet.shared.uProbe; jet.shared.uProbe.value = plain;
+  jet.time = v.t ?? 20; jet.shared.uVeilOn.value = v.cloud ? 1 : 0; jet.cockpit.look.uProbe = jet.shared.uProbe; jet.shared.uProbe.value = v.cloud ? soup : plain;
+  world.cloudTexture = v.cloud ? cloudOf(v.cloud) : null; ball.material.uniforms.uSoup.value.set(...(v.cloud ?? [0, 0, 0]));
   renderer.setRenderTarget(hdr); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, true);
   jet.render(renderer, cam, world, true, true);
   if (!v.quiet) { const c = renderer.info.render; }

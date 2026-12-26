@@ -51,10 +51,10 @@ export const SKIES = {
   // the sun just up on the other side: clearer, cooler air, gold on the clouds and pink away from the sun
   dawn: {
     el: 5, az: 200, E0: 13, mie: 0.9, ms: 1.5,
-    dust: 0.8, sat: 1, tint: [1.03, 0.97, 1.08], lift: 0, sunTint: [1, 0.97, 0.94],
+    dust: 0.75, dustTo: [1.36, 0.925, 0.83], sat: 1.1, tint: [1.03, 0.985, 1.03], lift: 0, sunTint: [1, 1.02, 0.91],      // (a clean band low down, yellow toward the sun, pink away from it: with mauve in both it was a dull grey-lilac morning)
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.75, ice: 0.6, flakes: 0.9,
-    veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.05, 0.92, 0.98],
+    veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.06, 0.94, 0.94],
     water: [0.010, 0.056, 0.088], glint: 1, sea: [1, 0], under: [0, 0, 0.9], damp: 0,
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     // thin broken sheets high up (4,000 m), letting the light through
@@ -66,7 +66,7 @@ export const SKIES = {
   // cliffs stand up out of it into clean air. Whoever flies down into it is hidden
   mist: {
     el: 8, az: 205, E0: 14, mie: 0.75, ms: 1.5,
-    dust: 0.55, sat: 0.95, tint: [1.04, 1.0, 1.04], lift: 0, sunTint: [1, 0.96, 0.90],
+    dust: 0.55, dustTo: [1.26, 0.95, 0.88], sat: 1, tint: [1.03, 1.0, 1.02], lift: 0, sunTint: [1, 1.06, 0.93],      // (sunlit mist is cream, not salmon)
     disc: 320, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.8, ice: 1,
     veil: [0.55, 0.78, 0.42, 0.86], veilK: 0.30, veilTint: [1.04, 0.95, 0.98],
