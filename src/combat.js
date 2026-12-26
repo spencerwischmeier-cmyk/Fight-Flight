@@ -2696,7 +2696,7 @@ export class Combat {
         if (e.pipe >= 0 && nz === A.nozzles[e.pipe]) continue;          // (that one is out)
         placeOf(nz, e.quat, e.pos, _a);
         // (close up a cruising engine is a dull glow down the pipe, not a sun: the full brightness is for the far-off spark)
-        const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1), hot = b * (dusk ? 1 : 0.3 + 0.7 * dim), wide = dusk ? 1.3 : 0.5 + 0.8 * dim;          // (by day, close up, the fire in the pipe and not a ball of light round it)
+        const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1), hot = b * (dusk ? 1 : 0.7 * dim - 0.05), wide = dusk ? 1.3 : 1.2 * dim - 0.36;          // (by day, close up, the fire in the pipe and not a ball of light round it)
         S.add(_a, Math.max(R * (1.5 + wide * b), d * 0.0016), (5 * dim + 9 * hot) * behind, (1.9 * dim + 5.4 * hot) * behind, (0.45 * dim + 3 * hot) * behind, 0, 0, 0);
         // (a better flame, if somebody has given one: see setPlume. It takes the place of the three puffs.)
         if (b >= 0.02 && this.plume && d < this.plumeReach && this.plume.add(_m.compose(_a, e.quat, _s.setScalar(R)), this._fire(b, e.orbit)) !== false) continue;

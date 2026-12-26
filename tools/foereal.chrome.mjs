@@ -33,7 +33,7 @@ try {
       const f = G.flight; f.pos.set(v.at[0] * 2 - v.look[0], v.at[1] + 160, v.at[2] * 2 - v.look[2]); f._sync?.(); C.player.pos.copy(f.pos);
       new Function('C', 'G', 'THREE', v.does)(C, G, THREE); C.player.pos.copy(f.pos); window.__eye = v;
     };
-    document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar { visibility: hidden !important }</style>');
+    document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar, canvas ~ * { visibility: hidden !important }</style>');
   }, views[0].sky);
   let sky = views[0].sky, first = true;
   for (const v of views) {

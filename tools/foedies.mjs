@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const SITE = { gun: [25255, 13495, 241], missile: [25314, 11833, 400], radar: [25699, 12238, 403], fuel: [25814, 12103, 413] };
 // One of them: where the eye is and the JavaScript that sets it up (tools/foereal.chrome.mjs uses it on the real page, where its own fire and smoke stay in the picture).
-export function stage(s, real = false) {
+export function stage(s, real = false) { const v = staged(s, real); v.does = `for (const k of ['cruiser', 'submarine', 'fortress']) C[k].clear?.(); ` + v.does; return v; }
+function staged(s, real) {
   const [a, sky = 'noon'] = s.split('@'), [kind, secs = '1', how = 'two'] = a.split(':'), t = +secs;
   if (SITE[kind]) { const [x, z, y] = SITE[kind], D = +(process.env.D ?? 130), e = [0.42, 0.42, 0.8], fov = +(process.env.FOV ?? 40);
     return { with: './shipsin.mjs', fight: 1, sky, fov, at: [x + e[0] * D, y + 4 + e[1] * D, z + e[2] * D], look: [x, y + 6, z], photos: 0, worn: 1, does: `for (const q of C.enemies) { q.alive = false; q.sink = 0; q.wreck = false; q.fall = 0; } C.ground = (x, z) => G.scenery.heightAt(x, z); const [q] = C.spawnSites([{ kind: '${kind}', x: ${x}, z: ${z}, heading: 30 }]); ${t ? `q.alive = false; q.wreck = true; q.hp = 0; q.sink = Math.max(0, q.k.burn - ${t}); q.pops = 0;` : ''}${process.env.SNOW ? ' q.tint = [2.6, 2.7, 2.9];' : ''}`, then: 'C.laid = 99; C.prepare(cam);' }; }
