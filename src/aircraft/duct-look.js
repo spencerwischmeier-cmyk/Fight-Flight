@@ -4,7 +4,7 @@
 //   uv.x  2 to 2.98 round it (everything else that is dark has less)      uv.y  0 at its mouth to 1 at the engine, on to 2 at the middle of the engine's face
 export const ductUV = zs => { const n = zs.length - 1, a = zs[0], L = zs[n - 1] - a || 1; return (x, y, z, v, u) => { const r = Math.round(v * n); return [2 + 0.98 * u, r === n ? 2 : Math.min(1, Math.max(0, (zs[r] - a) / L))]; }; };
 // ...for a duct that ends open, with a wall of its own behind it (`from` and `to` of the way in its first and last row)
-export const wallUV = (from = 0, to = 1) => (x, y, z, v, u) => [2 + 0.98 * u, from + (to - from) * v];
+export const wallUV = (from = 0, to = 0.99) => (x, y, z, v, u) => [2 + 0.98 * u, from + (to - from) * v];
 
 // (sets diffuseColor.rgb, roughnessFactor, metalnessFactor; needs vDuct and uTone, the aircraft's own coat)
 export const DUCT = /* glsl */`

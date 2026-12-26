@@ -36,7 +36,8 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     let lo = Infinity, hi = -Infinity;
     for (let i = 0; i < U.array.length; i++) { lo = Math.min(lo, U.array[i]); hi = Math.max(hi, U.array[i]); }
     // (the jet pipes have a sheet of their own that repeats round the pipe; legs, wheels and wells have none, and keep what they are in it: src/gear-look.js, lookgeartest)
-    if (name !== 'nozzles' && name !== 'bores' && !/^(gear|tyre)$/.test(m.moverByName?.[name]?.material ?? '')) check(`${t} ${name} keeps its paint coordinates on the sheet`, lo >= -1e-6 && hi <= 1 + 1e-6, `${lo.toFixed(3)} to ${hi.toFixed(3)}`);
+    // (down an intake a dark piece's coordinates run from 2 to 3: what its shader paints there, src/aircraft/duct-look.js)
+    if (name !== 'nozzles' && name !== 'bores' && !/^(gear|tyre)$/.test(m.moverByName?.[name]?.material ?? '')) check(`${t} ${name} keeps its paint coordinates on the sheet`, lo >= -1e-6 && hi <= (name === 'dark' ? 3 : 1) + 1e-6, `${lo.toFixed(3)} to ${hi.toFixed(3)}`);
   }
   check(`${t} is within the triangle limit`, m.triangles <= LIMIT.triangles, `${m.triangles}`);
   const b = m.size.box;
