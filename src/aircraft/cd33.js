@@ -92,7 +92,7 @@ const HEAD = [0, topY(HEAD_Z, 0) + 0.235, HEAD_Z];
 const BRAKE = { x0: 0.34, x1: 0.68, z0: 2.05, z1: 3.35 }, PIPE = { start: 5.45, r0: 0.55, r1: 0.415, petals: 14, end: 4.6 };
 
 export function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 46, cols: far ? 9 : 27, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.5 } });
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 41, cols: far ? 9 : 27, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: 0.5 } });
   yield;
   const plain = K.GRADE.plain, dark = [], lights = [], noz = [], hinges = {}, drives = {}, out = {}, Kc = far ? 2 : 12;
   const mover = (name, geo, hinge, drive) => { out[name] = geo; hinges[name] = hinge; drives[name] = drive; };
@@ -123,7 +123,7 @@ export function* steps({ far = false } = {}) {
     mover('foreplane' + side, sw.moving, sw.hinge, { pitch: 16 * DEG, ...(plain ? null : { gear: -6 * DEG }), brake: -10 * DEG, max: 20 * DEG });          // (a friend's shape leaves out whatever turns with the wheels)
     if (!far) {
       // where it turns: the shoe on the body's side, a finger's width of dark, the shaft; and the bare metal its root's two ends have rubbed
-      const root = foreAt(s)(0), shoe = L.shoe({ sign: s, st: { ...root, le: [root.le[0], root.le[1], root.le[2] + 0.1], te: [root.te[0], root.te[1], root.te[2] - 0.12] }, x1: FORE.x0 - 0.018, grow: 0.03, side: it.side });
+      const root = foreAt(s)(0), shoe = L.shoe({ sign: s, st: { ...root, le: [root.le[0], root.le[1], root.le[2] + 0.22], te: [root.te[0], root.te[1], root.te[2] - 0.12] }, x1: FORE.x0 - 0.018, grow: 0.014, side: it.side });
       skin.push(...shoe.skin); if (!plain) dark.push(...shoe.dark);
       if (!plain) for (const [r0, r1, a, b] of [[0.59, 0.606, -25, 5], [0.62, 0.65, -20, 7], [0.662, 0.67, -27, 3], [0.88, 0.9, 174, 199], [0.915, 0.923, 177, 196]]) skin.push(L.sideArc({ body: BODY, sign: s, z: FORE.pivot, y: FORE.y, r0, r1, a0: a, a1: b, side: it.side, uv: () => [0.605, 0.975] }));
     }
@@ -177,6 +177,8 @@ export function* steps({ far = false } = {}) {
     // on the spine the satellite aerial's blister, and behind it a shark's fin; on the right shoulder only, the refuelling socket's cover
     skin.push(K.fairing({ x: 0, z0: -0.35, z1: 1.05, rx: 0.19, ry: 0.085, skinY: topY, uv: uvTop, n: 12, rows: 12 }));
     skin.push(plate({ body: BODY, sign: 1, z0: -0.35, z1: 0.42, a0: 49, a1: 69, proud: 0.016, bevel: 0.022, across: 3, along: 3, uv: uvTop }));
+    // the nose's own round tip: polished metal, with the pitot in the middle of it
+    skin.push(K.pod({ x: 0, y: -0.225, rx: 0.045, ry: 0.04, n: 7, stations: [[-6.945, 0.05], [-6.925, 0.55], [-6.885, 0.92], [-6.8, 1]], uvTop: () => [0.605, 0.975], uvBottom: () => [0.605, 0.975] }));
     // the gun: a long low fairing under the left of the nose
     skin.push(K.fairing({ x: -0.3, z0: -4.9, z1: -2.7, rx: 0.12, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom, n: 8, rows: 10 }));
     if (!plain) {
@@ -193,7 +195,7 @@ export function* steps({ far = false } = {}) {
     // a heat-seeking eye ahead of the windscreen, a little to the right
     const ball = new THREE.SphereGeometry(0.072, 14, 9); ball.translate(0.13, topY(-5.86, 0.13) + 0.02, -5.86); dark.push(K.flat(ball));
     skin.push(K.fairing({ x: 0.13, z0: -5.86, z1: -5.42, rx: 0.078, ry: 0.058, skinY: topY, uv: uvTop, n: 8, rows: 6 }));
-    dark.push(...K.probes(BODY, [-6.12, -5.9]), ...K.muzzle({ x: -0.3, y: bottomY(-4.65, -0.3) - 0.028, z: -4.72, r: 0.03, skinY: bottomY, up: -1 }),
+    dark.push(K.pitot([0, -0.225, -6.93], 0.34), ...K.probes(BODY, [-6.12, -5.9]), ...K.muzzle({ x: -0.3, y: bottomY(-4.65, -0.3) - 0.028, z: -4.72, r: 0.03, skinY: bottomY, up: -1 }),
       aerial('shark', 2.75, topY), K.blade(0, low(-3.9), -3.9, -1), K.blade(0, low(0.4), 0.4, -1));
   }
 

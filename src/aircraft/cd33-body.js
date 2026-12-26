@@ -16,7 +16,7 @@ export function sideX(body, z, y) {
 // radius, `z` its foremost corner (above, next to the body), raked back downward and outward. Its outer skin begins as that
 // box and has become the body's own section at `to`: there is no scoop on a body, the trunk is the body.
 export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = false }) {
-  const n = far ? 8 : K.GRADE.plain ? 18 : 30;
+  const n = far ? 8 : K.GRADE.plain ? 18 : 28;
   // round the box from its upper inner corner over the top, down the outside and back under it (u 0 to 1)
   const box = (u, k) => {
     const w = M.w * k, h = M.h * k, r = Math.min(M.r, w * 0.9), top = 2 * w - r, arc = r * Math.PI / 2, side = 2 * h - 2 * r, L = 2 * top + 2 * arc + side;
@@ -32,7 +32,7 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   // the way round the body's own section that belongs to each point of the box: from the shoulder down the side to under the belly
   const angle = u => lerp(66, -72, u) * DEG;
   const on = (zz, a) => { const x = body.fus(zz).w * Math.cos(a); return [x, a >= 0 ? body.topY(zz, x) : body.bottomY(zz, x)]; };
-  const steps = far ? [0.5, 1] : [0.05, 0.13, 0.23, 0.34, 0.46, 0.58, 0.7, 0.82, 0.92, 1], back = steps.map(t => Array.from({ length: n + 1 }, (_, i) => {
+  const steps = far ? [0.5, 1] : [0.05, 0.12, 0.19, 0.27, 0.35, 0.44, 0.53, 0.63, 0.73, 0.83, 0.92, 1], back = steps.map(t => Array.from({ length: n + 1 }, (_, i) => {
     const u = i / n, [bx, by] = box(u, 1), zz = lerp(z + slant(bx, by), to, t), [px, py] = on(to, angle(u)), e = smooth(t * (1 + 0.25 * (1 - u)));          // (the top joins the shoulder first: the foreplane turns beside it)
     const lift = 0.006 * (1 - t);
     return [lerp(bx, px, e) + lift, lerp(by, py, e), zz];
@@ -40,16 +40,27 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   const rows = [skinRow(0.93, 0.34), skinRow(0.94, 0.12), skinRow(0.955, 0.025), skinRow(0.975, 0), skinRow(0.99, 0.008), skinRow(1, 0.03), ...back];
   // (both edges run on into the body, so that no crack shows along them)
   const flip = p => [sign * p[0], p[1], p[2]];
-  // (at the lip roof and floor stop at the splitter plate; a hand further back they reach the body: that step is the wedge which turns the slow air aside)
+  // (at the lip roof and floor stop at the splitter plate; a hand further back they reach the body: that step is the wedge which
+  // turns the slow air aside. On top the skin runs up the body in a hollow curve and lies down on it, looking the way it looks)
+  const laid = [], foot = p => {
+    let best = 9, a = 0; for (let d = 14; d < 96; d += 2) { const q = on(p[2], d * DEG), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < best) { best = l; a = d; } }
+    const far = clamp(best * 0.8, 0.05, 0.13), q0 = on(p[2], a * DEG); let e = a, q = q0; while (Math.hypot(q[0] - q0[0], q[1] - q0[1]) < far && e < 100) q = on(p[2], ++e * DEG);
+    const m = K.bodyNormal(body, p[2], e * DEG), A = [q[0] + m[0] * 0.002, q[1] + m[1] * 0.002, p[2]];
+    return { m, A, B: [lerp((A[0] + p[0]) / 2, q0[0], 0.42), lerp((A[1] + p[1]) / 2, q0[1], 0.42), p[2]] };
+  };
   const inward = rows.map((row, r) => {
-    const first = row[0], last = row[n]; if (r < 7) return [first, ...row, last, last].map(flip);
-    const reach = (p, dy) => { const q = p[1] + dy; return [Math.min(p[0] - 0.03, sideX(body, p[2], q) - 0.03), q, p[2]]; };
-    return [reach(first, -0.03), ...row, [last[0] - 0.05, last[1] + 0.004, last[2]], reach(last, 0.05)].map(flip);
+    const first = row[0], last = row[n]; if (r < 7) return [first, first, ...row, last, last].map(flip);
+    const y = last[1] + 0.05, f = foot(first); laid[r] = f.m;
+    return [f.A, f.B, ...row, [last[0] - 0.05, last[1] + 0.004, last[2]], [Math.min(last[0] - 0.03, sideX(body, last[2], y) - 0.03), y, last[2]]].map(flip);
   });
   const mid = [sign * (M.x - M.w), M.y, (z + to) / 2];
   const uv = (x, y, zz) => (y > M.y ? uvTop : uvBottom)(x, zz), skin = K.surface((far ? inward.slice(3) : inward).reverse(), uv, null, mid, false, back.length);
   // where it has become the body it looks the way the body looks
-  { const N = skin.attributes.normal, cols = n + 4; for (let c = 0; c < cols; c++) for (const [q, w] of [[1, 1], [2, 0.6], [3, 0.25]]) { const i = (q - 1) * cols + c, m = K.bodyNormal(body, lerp(to, z, (q - 1) * 0.1), angle(clamp((c - 1) / n, 0, 1))); const x = lerp(N.getX(i), sign * m[0], w), y = lerp(N.getY(i), m[1], w), zz = lerp(N.getZ(i), m[2], w), l = Math.hypot(x, y, zz) || 1; N.setXYZ(i, x / l, y / l, zz / l); } }
+  {
+    const N = skin.attributes.normal, cols = n + 5, R = rows.length, turn = (i, m, w) => { const v = [lerp(N.getX(i), sign * m[0], w), lerp(N.getY(i), m[1], w), lerp(N.getZ(i), m[2], w)], l = Math.hypot(...v) || 1; N.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); };
+    for (let c = 0; c < cols; c++) for (const [q, w] of [[0, 1], [1, 0.6], [2, 0.25]]) turn(q * cols + c, K.bodyNormal(body, lerp(to, z, q * 0.1), angle(clamp((c - 2) / n, 0, 1))), w);
+    for (let r = 7; r < R; r++) { turn((R - 1 - r) * cols, laid[r], 1); turn((R - 1 - r) * cols + 1, laid[r], 0.4); }
+  }
   // inside: a dark duct that bends inward to the engine and ends out of sight
   const m = far ? 6 : 20, ring = (dz, k, rise = 0) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m, p = q => Math.sign(q) * Math.abs(q) ** 0.3, x = M.x + p(Math.cos(a)) * M.w * k, y = M.y + p(Math.sin(a)) * M.h * k; return [sign * x, y + rise, z + dz + slant(x, y) * (dz < 0.6 ? 1 : 0.4)]; });
   const duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [ring(0.33, 0.93), ring(0.52, 0.85, 0.025), ring(0.72, 0.72, 0.045), ring(0.86, 0.55, 0.05), ring(0.88, 0.02, 0.05)], DARK_UV, null, [sign * M.x, M.y, z + 0.8], true);
@@ -119,11 +130,11 @@ const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }
 // body's side to a flat face at `x1`. Between it and the foreplane there is a finger's width of dark. `side(z, y)` is the skin.
 export function shoe({ sign, st, x1, grow = 0.035, side, K: k = 12 }) {
   const cs = Array.from({ length: k + 1 }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * i / k)), L = K.chordOf(st), round = [];
-  for (const [f, list] of [[1, cs], [-1, cs.slice(0, -1).reverse().slice(0, -1)]]) for (const c of list) round.push([st.le[1] + f * (K.halfThick(st, c) + grow * Math.min(1, 6 * c, 9 * (1 - c) + 0.15)), lerp(st.le[2], st.te[2], c) + (c < 0.1 ? -grow * (1 - 10 * c) : 0)]);
+  for (const [f, list] of [[1, cs], [-1, cs.slice(0, -1).reverse().slice(0, -1)]]) for (const c of list) round.push([st.le[1] + f * (K.halfThick(st, c) + grow * Math.min(1, 0.3 + 5 * c, 9 * (1 - c) + 0.15)), lerp(st.le[2], st.te[2], c) + (c < 0.1 ? -grow * (1 - 10 * c) : 0)]);
   round.push(round[0]);
   const ring = (x, s, d = 0) => round.map(([y, z]) => { const yy = st.le[1] + (y - st.le[1]) * s, zz = z + d; return [sign * (x ?? Math.min(side(zz, yy) - 0.02, x1 - 0.03)), yy, zz]; }), mid = [sign * (x1 - 0.1), st.le[1], (st.le[2] + st.te[2]) / 2];
   const outer = ring(x1 - 0.008, 1), face = ring(x1, 0.9);
   const uv = (x, y, z) => uvTop(x, z);
-  return { skin: [K.surface([ring(null, 1.25), outer, face], uv, null, mid), K.surface([face, face.map(p => [p[0], st.le[1], p[2]])], uv, [sign, 0, 0])],
+  return { skin: [K.surface([ring(null, 1.18), outer, face], uv, null, mid), K.surface([face, face.map(p => [p[0], st.le[1], p[2]])], uv, [sign, 0, 0])],
     dark: [K.surface([ring(x1 + 0.004, 0.72), ring(x1 + 0.004, 0.72).map(p => [p[0], st.le[1], p[2]])], DARK_UV, [sign, 0, 0])] };
 }
