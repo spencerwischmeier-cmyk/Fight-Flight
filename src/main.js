@@ -650,6 +650,7 @@ function tick(now) {
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
     else if (started) { flight.gust = game.scenery?.gust ?? null; aimer.step(dt, flight, combat.enemies, combat.level.id, input.level); flight.update(dt, input); }
     else if (replay?.step(dt));                            // replay: the recording moves the jet end replay
+    else if (game.visit?.step(dt)) { if (game.visit.fresh) gov.pause(30); }      // (what stands behind the title: src/hangar-visit.js; the first frames of a new place are long ones)
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
       world.prev.uPrevPos.value.add(flight.shift);
@@ -762,6 +763,7 @@ function setPaused(v) {
 function begin(opts = {}) {
   if (started) return;
   setSettings(false);                        // (a flight started from somewhere else while the settings were up)
+  game.visit?.leave(opts);                   // (the aircraft back from wherever it stood behind the title)
   started = true;
   mode = opts.mode ?? 'free';
   gov.pause(40);

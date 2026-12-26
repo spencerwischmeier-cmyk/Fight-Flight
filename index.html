@@ -494,6 +494,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 .pad .padhint{display:block}
 .padhint b{font-weight:600;color:var(--amber)}
 </style>
+<i id="visit-dark" hidden></i>
 <section id="start" data-quick hidden>
   <h1>Fight <em>Flight</em></h1>
   <div class="how">
@@ -1106,6 +1107,7 @@ body.m-words #toast{visibility:hidden}
 @media (orientation:portrait){#hangar[data-book="1"] .sheet{height:auto;max-height:86%}.hg-spread{grid-template-columns:minmax(0,1fr);align-content:start}.hg-spread .hg-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hg-log{border-left:0;padding-left:0}}
 /* the foot of the panel: Back, and beside it "Take off", or on the Record tab the logbook and the aircraft */
 #hangar #hg-foot .wide{padding:0 4px;letter-spacing:.12em}
+#hangar #hg-paint .hg-two .wide{padding:0 4px;letter-spacing:.12em}      /* ("Factory coat" beside "Your own" on the smallest phone) */
 #hangar #hg-foot :is(#hg-book-open,#hg-each){letter-spacing:.04em;font-size:11px}
 #hangar #hg-foot:has(#hg-each:not([hidden])) #hg-back{flex:0 0 64px}
 #hg-back{flex:none}
@@ -1215,6 +1217,9 @@ body.m-words #toast{visibility:hidden}
 #flown i,#takeoff i{font-style:normal;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
 #flown b{font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.06em;line-height:1.1}
 #flown span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+/* where he is meanwhile (src/hangar-visit.js) */
+#flown em{font-style:normal;font-size:11px;letter-spacing:.03em;margin-top:3px;color:rgba(246,236,218,.86)}
+#flown em:empty{display:none}
 /* (held upright the game's name fills the top: the nameplate goes under it, in the middle) */
 @media (orientation:portrait){#flown{left:0;right:0;top:calc(var(--gt) + 62px);align-items:center}}
 /* the card at take-off is one slim line just under the game's notice line, clear of the gunsight */
@@ -1242,6 +1247,10 @@ body.m-words #toast{visibility:hidden}
   font-size:11px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
 #hg-look[aria-pressed="true"]{border-color:var(--amber)}
 #hangar .sheet,.hg-title,#hg-jet-log{transition:transform .28s ease,opacity .28s ease}
+/* one just won: it has the screen to itself until the lamps are on (hangar.js, `bare`) */
+#hangar[data-reveal="1"] :is(.sheet,#hg-look,#hg-jet-log){opacity:0;pointer-events:none}
+#hangar[data-reveal="1"] .hg-title>:not(.hg-note){visibility:hidden}
+#hangar[data-reveal="1"] .hg-title .hg-note{font-family:var(--display);font-size:24px;letter-spacing:.05em;max-width:none;white-space:nowrap}
 #hangar[data-closer="1"]{background:none}
 #hangar[data-closer="1"] .sheet{transform:translateX(calc(100% + var(--gr) + 24px));opacity:0;pointer-events:none}
 #hangar[data-closer="1"] .hg-title,#hangar[data-closer="1"] #hg-jet-log{opacity:0}
@@ -1274,6 +1283,9 @@ body.m-words #toast{visibility:hidden}
 @media (min-width:1000px) and (orientation:landscape){#hangar:not([data-closer="1"]) #hg-looks{right:auto;left:calc(var(--gl) + 140px)}}
 /* the title with one big button (src/hangar-title.js): what comes next for this pilot; then where to go; then the quiet ones */
 #start.led .note{display:none}
+/* the dip to dark between two pictures behind the title (src/hangar-visit.js): over the picture, under the name and the buttons */
+#visit-dark{position:fixed;inset:0;background:#05070a;pointer-events:none}
+#visit-dark[hidden]{display:none}
 .go.led{gap:8px 10px;max-width:760px}
 .go.led button{padding:0 16px;letter-spacing:.14em;text-indent:.14em}
 .go.led #go-first{order:0;min-width:236px;height:54px;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-color:var(--amber);background:rgba(255,180,94,.24);text-transform:none;letter-spacing:0;text-indent:0}
@@ -1430,7 +1442,7 @@ body.m-words #toast{visibility:hidden}
 </aside>
 </div>
 <!-- which aircraft is being flown: on the title screen (asides, so the controller stays with the title screen)... -->
-<aside id="flown" hidden><i id="fl-grade">Ember One</i><b id="fl-name"></b><span id="fl-kind"></span></aside>
+<aside id="flown" hidden><i id="fl-grade">Ember One</i><b id="fl-name"></b><span id="fl-kind"></span><em id="fl-place"></em></aside>
 <!-- ...and for a few seconds as a sortie starts -->
 <aside id="takeoff" hidden><div><i id="to-head">You fly</i><b id="to-name"></b><span id="to-kind"></span></div></aside>
 <!-- ==== end of zone: hangar ==== -->

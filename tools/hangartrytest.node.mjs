@@ -631,6 +631,7 @@ const fly = secs => { game.time += secs; };
   H.open({ tab: 'paint' }); H.close();      // (it would open on the aircraft last tried)
   H.open();
   check('the hangar opens on the first of them, dark until it stands there, then the lamps come on', up('hg-jets') && text('hg-jet-name') === airframeById('cd33').name && up('hg-dark') && 'data-new' in row('gw34').attrs && (emit('frame', 0.3), $('hg-dark').attrs['data-up'] === '1'));
+  { const h = $('hangar'), alone = () => h.attrs['data-reveal'] === '1', lit = alone(); for (let i = 0; i < 40; i++) emit('frame', 0.05); const still = alone(); for (let i = 0; i < 20; i++) emit('frame', 0.05); check('...with the screen to itself until they are on, and then the panel is back', lit && still && !alone()); }
   row('gw34').focus(); check('looked at, it is new no longer', p.fresh.join() === 'gw34'); H.close(); check('...nor the other', !p.fresh.length && !up('hg-dark'));
   p.select('jet', 'sf26');
   // it is won: at the end of the flight a card says so, and takes the pilot to it

@@ -12,7 +12,7 @@ import { game, on, emit } from './game.js';
 import { PAY } from './progress.js';
 import { keepRecord } from './progress-keep.js';
 import { makeRecord } from './hangar-record.js';
-import { PAINTS, paintById } from './paint.js';
+import { PAINTS, DEFAULT_PAINT, paintById } from './paint.js';
 import { openBook, paintFor } from './paint-own.js';
 import { makeShop } from './paint-shop.js';
 import { medalById } from './medals.js';
@@ -24,6 +24,7 @@ import { DARK, wonHow, howFar } from './hangar-prizes.js';
 import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
 import { installTitle } from './hangar-title.js';
+import { installVisit } from './hangar-visit.js';
 import { twoFor } from './hangar-suits.js';
 import { makeWorks, WORKS, workById, wordsOf } from './hangar-works.js';
 import { VOICE, SFX } from './sounds.js';      // (only to ask whether a line or an effect has been recorded yet)
@@ -360,18 +361,23 @@ export function install() {
   // one after another. A black sheet behind the panel that fades, no light of the scene's own; it is gone in two seconds.
   const darkEl = $('hg-dark');
   let reveal = null, waited = 0;               // the aircraft the lights are waiting for; how long they have
-  function darken(id) { reveal = id; waited = 0; if (darkEl) { darkEl.removeAttribute('data-up'); darkEl.hidden = false; } }
+  // ...and until they are on, and a moment after, it has the screen to itself: the panel comes back by itself, or at a touch
+  const ALONE = 2.8; let alone = 0;
+  function bare(on, s = 0) { alone = on ? s : 0; if (on) el.setAttribute('data-reveal', '1'); else el.removeAttribute('data-reveal'); }
+  el.addEventListener('pointerdown', () => { if (alone > 0) bare(false); });
+  function darken(id) { bare(true, 9); reveal = id; waited = 0; works.lampsSoon?.(); if (darkEl) { darkEl.removeAttribute('data-up'); darkEl.hidden = false; } }
   function lightsUp(dt = null) {               // called each frame while it waits (dt), or to have done with it
-    if (dt === null) { reveal = null; if (darkEl) darkEl.hidden = true; return; }
+    if (dt === null) { reveal = null; bare(false); if (darkEl) darkEl.hidden = true; return; }
     if ((waited += dt) < 0.25 || (waited < 5 && (onShow() !== reveal || coming || rest > 0 || game.jet?.job))) return;
     const a = airframeById(reveal);
-    reveal = null;
+    reveal = null; bare(true, ALONE); view.zoom = 0.5;      // (seen from near by as the lamps strike, and slowly stepped back from: below)
     const hall = works.lampsUp?.();            // (the hall's own lamps strike, the rows along the walls first; without the hall the black sheet fades)
     if (darkEl) { if (hall) darkEl.hidden = true; else darkEl.setAttribute('data-up', '1'); }
-    game.sound?.play?.('switch');
+    if (!game.sound?.play?.('lampStrike')) game.sound?.play?.('switch');
     if (a) tell(`The ${a.name} is yours`, 'good');
   }
   function chooseJet(a) {
+    if (alone > 0) { bare(false); return; }      // (pressed while it has the screen to itself: the panel first)
     if (progress.owns('jet', a.id)) {
       const now = a.id !== progress.selected.jet && progress.select('jet', a.id);
       if (now) tell(`You fly the ${a.name} now`, 'good');
@@ -551,13 +557,21 @@ export function install() {
 
   // one button a scheme, showing its three main colours
   // (the player's three designs share one, the last: which of them it stands for changes, see render)
-  const swatches = PAINTS.filter(p => !p.own).map(p => {
+  const colours = (b, swatch) => { const now = swatch.join(); if (b.dataset.colours !== now) { b.dataset.colours = now; swatch.forEach((c, i) => b.style.setProperty('--' + 'abc'[i], c)); } };
+  // "Factory coat": the words are those of the aircraft on show (the paint list has them for all twenty in one line)
+  const ownCoat = p => { if (p.id !== DEFAULT_PAINT && p.id !== 'plain') return p; const q = paintFor(p.id, onShow()); return { ...p, name: q?.name ?? p.name, about: q?.about ?? p.about }; };
+  // The first swatch stands for two coats of the same price, nothing: the factory's, and plain grey for whoever wants the same on all of them. The
+  // button under the words changes one for the other, and the swatch shows which it is (a swatch more was a third row, too tall for a small phone).
+  const PLAIN = 'plain', isCoat = id => id === DEFAULT_PAINT || id === PLAIN;
+  let coat = look === PLAIN ? PLAIN : DEFAULT_PAINT;
+  const swatches = PAINTS.filter(p => !p.own && p.id !== PLAIN).map(p => {
     const b = document.createElement('button');
     b.dataset.paint = p.id;
+    if (p.id === DEFAULT_PAINT) b.dataset.coat = '';
     if (p.own === 0) { b.dataset.own = ''; b.textContent = 'Yours'; }
     b.style.setProperty('--a', p.swatch[0]); b.style.setProperty('--b', p.swatch[1]); b.style.setProperty('--c', p.swatch[2]);
     b.addEventListener('focus', () => preview(b.dataset.paint));            // moving the focus along the row tries each one on
-    b.addEventListener('click', () => { const id = b.dataset.paint; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); toBuy('paint', id, ui.buy, paintById(id)?.price); });
+    b.addEventListener('click', () => { const id = b.dataset.paint; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); toBuy('paint', id, ui.buy, paintById(id)?.price); if (b.dataset.coat !== undefined && game.nav?.show && shown(coatBtn)) coatBtn.focus({ preventScroll: true }); });      // (walking down to that button passes over the row below, and that would be the one looked at)
     ui.swatches.appendChild(b);
     return b;
   });
@@ -565,7 +579,10 @@ export function install() {
   let ownId = paintById(look)?.own !== undefined ? look : 'own1';
   const mixBtn = document.createElement('button');
   mixBtn.className = 'wide'; mixBtn.id = 'hg-mix'; mixBtn.textContent = 'Paint your own';
-  ui.bodies.paint.appendChild(mixBtn);
+  const coatBtn = document.createElement('button'), two = document.createElement('div');
+  coatBtn.className = 'wide'; coatBtn.id = 'hg-coat'; coatBtn.hidden = true; two.className = 'hg-two'; two.append(coatBtn, mixBtn);
+  coatBtn.addEventListener('click', () => { const id = look === PLAIN ? DEFAULT_PAINT : PLAIN; preview(id); if (progress.owns('paint', id)) progress.select('paint', id); render(); });
+  ui.bodies.paint.appendChild(two);
   const shop = makeShop({ game, sheet: ui.panel, before: ui.foot ?? null, jet: onShow, use: id => { look = ownId = id; progress.select('paint', id); },
     shut: () => { layout(); render(); if (isOpen) mixBtn.focus({ preventScroll: true }); } });
   mixBtn.addEventListener('click', () => shop.open(paintById(ownId).own));
@@ -705,19 +722,24 @@ export function install() {
     }
     // paint
     if (paintById(look)?.own !== undefined) { ownId = look; } else if (paintById(mine)?.own !== undefined) ownId = mine;
+    if (isCoat(look)) coat = look; else if (isCoat(mine)) coat = mine;
     for (const b of swatches) {
-      if (b.dataset.own !== undefined) { mark(b, 'data-paint', ownId); paintFor(ownId, onShow()).swatch.forEach((c, i) => b.style.setProperty('--' + 'abc'[i], c)); }
+      if (b.dataset.own !== undefined) { mark(b, 'data-paint', ownId); colours(b, paintFor(ownId, onShow()).swatch); }
+      else if (b.dataset.coat !== undefined) { mark(b, 'data-paint', coat); colours(b, paintFor(coat, onShow()).swatch); }      // (the coat it left the factory in: each aircraft has its own, src/paint-coats.js)
       const p = paintById(b.dataset.paint), owned = progress.owns('paint', p.id);
       mark(b, 'data-state', p.id === mine ? 'on' : owned ? 'owned' : 'locked');
       mark(b, 'aria-pressed', String(p.id === look));
       mark(b, 'aria-label', `${p.name}: ${p.id === mine ? 'in use' : owned ? 'owned' : p.won ? 'a prize' : num(p.price) + ' credits'}`);
     }
-    const p = paintById(look) ?? PAINTS[0], owned = progress.owns('paint', p.id);
+    const p = ownCoat(paintById(look) ?? PAINTS[0]), owned = progress.owns('paint', p.id);
     say(ui.name, p.name);
     say(ui.state, p.id === mine ? 'In use' : owned ? 'Owned' : p.won ? 'A prize' : `${num(p.price)} credits`);
     say(ui.about, p.won && !owned ? `${p.about}\n${p.won}` : p.id === mine && game.jet?.tally?.shown ? `${p.about}\nYour kill marks are beside the cockpit, on the left.` : p.about);
     offer(ui.buy, owned || p.won ? null : p.price, `Buy for ${num(p.price)}`);
     if (mixBtn.hidden === owned) mixBtn.hidden = !owned;
+    const both = isCoat(look) && !!paintById(PLAIN); if (coatBtn.hidden === both) coatBtn.hidden = !both;
+    if (both) say(coatBtn, look === PLAIN ? 'Factory coat' : 'Plain grey');
+    say(mixBtn, both ? 'Your own' : 'Paint your own');
     // upgrades
     for (const b of upTiles) {
       const lv = progress.upgrades[b.dataset.up] ?? 0;
@@ -1284,6 +1306,7 @@ export function install() {
     const want = back ?? fresh ?? (opts.jet && airframeById(opts.jet) ? opts.jet : null);
     if (want) { lookJet = want; putUp(want); }
     if (want && progress.fresh.includes(want)) darken(want); else lightsUp();
+    if (game.rig && (reveal || game.visit?.on)) game.rig.orbit = 2.4;      // (his front quarter, on the lit side: the title's own camera no longer leads up to this one)
     if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
@@ -1490,7 +1513,7 @@ export function install() {
     const lk = closer && isOpen ? 1 : 0;
     if (view.look !== lk) { view.look += (lk - view.look) * Math.min(1, dt * 7); if (Math.abs(lk - view.look) < 0.004) view.look = lk; }
     if (!isOpen) return;
-    if (reveal) lightsUp(dt);
+    if (reveal) lightsUp(dt); else if (alone > 0) { if (pinch.id === null && drag.id === null) view.zoom *= Math.exp(-1.3 * dt); if ((alone -= dt) <= 0) bare(false); }
     let turn = spin, zoom = push, pad = false, moving = arrows.size > 0;
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -1527,6 +1550,7 @@ export function install() {
   });
 
   clearAway = () => shut(true);
+  installVisit({ up: () => isOpen, veil: $('visit-dark'), place: $('fl-place') });            // (what stands behind the title, another each time he comes)
   const title = installTitle({ progress, toMission: toMissions });      // (the title's one big button: what comes next)
   title?.render(); on('progress:change', () => title?.render());
   game.hangar = {

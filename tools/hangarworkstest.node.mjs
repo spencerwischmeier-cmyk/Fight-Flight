@@ -54,6 +54,12 @@ check('the stick goes all the way both ways, one thing at a time, and ends in th
   check('gear up it stands on jacks, and its weapons come off', W.jacks.visible && jet.asked.jacks === 1 && jet.stores.mesh.short.count === 0);
   jet.model = buildAircraft('cj3'); jet.showIn.now.gear = 1; W.work('flap'); run(0.05);
   check('another aircraft on show starts with everything at rest but what is asked of it', W.on.join() === 'flap' && !W.jacks.visible);
+  // still to be won: the twin in the floor plain dark, nobody in the seat; another one on show, and one that is his: all as it was
+  { const twin = () => { const g = new THREE.Group(), skin = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial()), lamp = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending })); g.add(skin, lamp); return { group: g, skin, was: skin.material, lamp, shine: lamp.material }; }, man = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial()), a = twin(), b = twin(), eye = { position: new THREE.Vector3(6, 3, -15) };
+    jet.mats = { pilot: man.material }; jet.under = [man]; jet.mirror = a; jet.paintId = 'in-the-dark'; W.frame(1 / 60, eye); const dark = a.skin.material !== a.was && a.lamp.material === a.shine && man.layers.mask === 0;
+    jet.mirror = b; W.frame(1 / 60, eye); const next = a.skin.material === a.was && b.skin.material !== b.was && man.layers.mask === 0; jet.paintId = 'grey'; W.frame(1 / 60, eye); const his = b.skin.material === b.was && man.layers.mask === 1;
+    jet.paintId = 'in-the-dark'; W.frame(1 / 60, eye); jet.studio = false; W.frame(1 / 60, eye); const shut = b.skin.material === b.was && man.layers.mask === 1; jet.studio = true; jet.paintId = 'grey'; jet.mirror = null;
+    check('one still to be won: its twin in the floor is plain dark and nobody sits in it, until it is his or the hangar shuts', dark && next && his && shut, [dark, next, his, shut].join()); }
   jet.studio = false; run(0.05);
   check('with the showroom shut nothing is left of it', !W.on.length && jet.asked === null);
 }
