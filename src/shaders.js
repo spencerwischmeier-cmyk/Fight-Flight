@@ -941,6 +941,9 @@ vec3 smoothEdges(vec2 uv) {
   // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
   // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims)
   vec3 outc = max(m + uSharp * (1.0 - lm) * (m - 0.25 * (nw + ne + sw + se)), 0.0);
+  // (but never beyond what stands round it, or a dim point beside bright ones went to pure black: specks in lamps, seams like a row of stitches, salt on the sea. And a point that is
+  // lighter or darker than all its neighbours comes half of the way back to them, as no lens is as sharp as one point)
+  vec3 lo = min(min(nw, ne), min(sw, se)), hi = max(max(nw, ne), max(sw, se)); outc = clamp(outc, min(lo, m), max(hi, m)); outc = 0.5 * (outc + clamp(outc, lo, hi));
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
     vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
     // (only what is an edge: there the four corners differ by sides. Where they differ anyhow it is the grain of rock, grass or leaves, and smoothed along a direction that
