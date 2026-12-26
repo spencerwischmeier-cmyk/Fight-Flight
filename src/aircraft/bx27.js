@@ -6,7 +6,7 @@
 // up, so the whole aircraft is lifted as well as turned. A slim body with a waist between the wings, two cheek intakes under the
 // front wing's roots, one plain round pipe with a cooling ring round it, one long clear hood.
 import * as K from '../airframe-kit.js';
-import { frontAt, rearAt, station, endPlate, onLoop, flatX, LOOP, REAR_TIP } from './bx27-loop.js';
+import { frontAt, rearAt, station, endPlate, onLoop, flatX, LOOP, REAR_TIP, REAR_Z, rearUp, rearDown } from './bx27-loop.js';
 import { plainPipe } from './pipes.js';
 import { aerial, scoop, vents } from './vents.js';
 import { door } from './ashwing.js';
@@ -54,13 +54,13 @@ const PIPE = { x: 0, y: ENGINE_Y, start: 5.62, exit: EXIT_Z, r0: 0.495, r1: 0.38
 
 // A skin that shows from above and from below: whole triangles above `y` take the upper paint, those below it the lower (a
 // line of triangles stretched between the two would smear one across the other).
-function twoTone(g, y) {
+function twoTone(g, y, dz = 0) {
   const P = g.attributes.position, N = g.attributes.normal, I = g.index.array, seen = new Map(), pos = [], nor = [], uv = [], idx = [];
   for (let t = 0; t < I.length; t += 3) {
     const top = (P.getY(I[t]) + P.getY(I[t + 1]) + P.getY(I[t + 2])) / 3 > (typeof y === 'function' ? y((P.getZ(I[t]) + P.getZ(I[t + 1]) + P.getZ(I[t + 2])) / 3) : y);
     for (let k = 0; k < 3; k++) {
       const v = I[t + k], key = v * 2 + (top ? 1 : 0);
-      if (!seen.has(key)) { seen.set(key, pos.length / 3); pos.push(P.getX(v), P.getY(v), P.getZ(v)); nor.push(N.getX(v), N.getY(v), N.getZ(v)); uv.push(...(top ? F.uvTop : F.uvBottom)(P.getX(v), P.getZ(v))); }
+      if (!seen.has(key)) { seen.set(key, pos.length / 3); pos.push(P.getX(v), P.getY(v), P.getZ(v)); nor.push(N.getX(v), N.getY(v), N.getZ(v)); uv.push(...(top ? F.uvTop : F.uvBottom)(P.getX(v), P.getZ(v) + dz)); }
       idx.push(seen.get(key));
     }
   }
@@ -106,7 +106,7 @@ export function* steps({ far = false } = {}) {
     }
     yield;
     // the rear wing, and its surface that goes the other way
-    const r = F.wingPanel({ sign: s, at: rear, normal: rear.normal, far, spans: [0.02, 0.42, 1.2, 2.4, 3.3, REAR_TIP], cut: REAR, wicks: 3 });
+    const r = K.flyingSurface({ at: rear, normal: rear.normal, far, K: far ? 2 : 14, spans: [0.02, 0.42, 1.2, 2.4, 3.3, REAR_TIP], cut: REAR, wicks: 3, uvUp: rearUp, uvDown: rearDown }); if (r.hinge && s < 0) r.hinge.axis.negate();
     skin.push(...r.fixed);
     if (r.moving) { dark.push(...r.dark); F.mover(out, 'elevon' + side, r.moving, r.hinge.origin, r.hinge.axis, { pitch: -14 * DEG, roll: -s * 11 * DEG, flap: 8 * DEG, max: 27 * DEG }); }
     yield;
@@ -129,9 +129,9 @@ export function* steps({ far = false } = {}) {
     for (const x of RAILS) { const st = front(x); skin.push(...F.rail(st.le[0], st.le[1] - RAIL_UP, st.le[2] - 0.42, st.le[2] + 1.25, 0.17)); }
     // over each hinge the jack that moves the surface, in its own slim fairing; and one at the rear wing's root on each side
     skin.push(...K.tracks({ sign: s, at: front, xs: plain ? [2.65] : [1.62, 2.65, 3.5], hinge: FRONT.frac, long: 0.62, rx: 0.036, ry: 0.052, uv: F.uvBottom }));
-    skin.push(...K.tracks({ sign: s, at: rear, xs: plain ? [2.0] : [0.85, 2.05, 3.3], hinge: REAR.frac, long: 0.62, rx: 0.036, ry: 0.05, uv: F.uvBottom }));
-    // a row of little blades ahead of each hinge that stir the air down onto the surface: the front wing's on top, the rear one's too
-    if (!plain) dark.push(...stirrers(front, s, 1.9, 3.75, 9, 0.44), ...stirrers(rear, s, 1.7, 3.75, 9, 0.46));
+    skin.push(...K.tracks({ sign: s, at: rear, xs: plain ? [2.0] : [0.85, 2.05, 3.3], hinge: REAR.frac, long: 0.62, rx: 0.036, ry: 0.05, uv: (x, z) => rearDown(x, 0, z) }));
+    // a row of little blades ahead of the front flap that stir the air down onto it
+    if (!plain) skin.push(...stirrers(front, s, 2.3, 3.6, 7, 0.44));
     // light strips: along the nose, and on the outside of each end plate
     lights.push(F.bodyStrip(BODY, s, -6.35, -5.75, 0.72, 0.88));
     lights.push(K.surface([5.08, 5.26, 5.44].map(p => [0.36, 0.45, 0.54].map(c => onLoop(p, c, -1, s, 0.006))), () => [0.5, 0.5], [s, 0, 0]));
@@ -144,11 +144,11 @@ export function* steps({ far = false } = {}) {
   if (!far) skin.push(...K.fillet({ body: BODY, at, normal: at.normal, from: -0.07, r: 0.2, out: 0.24, to: RUDDER.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
   yield;
-  skin.push(twoTone(K.pod({ ...TOP_POD, n: far ? 6 : 14, uvTop: F.uvTop, uvBottom: F.uvBottom }), TOP_POD.y));
+  skin.push(twoTone(K.pod({ ...TOP_POD, n: far ? 6 : 14, uvTop: F.uvTop, uvBottom: F.uvBottom }), TOP_POD.y, REAR_Z));
   if (!far) {
     const podAs = K.podBody(TOP_POD);
-    for (const s of [1, -1]) { const w = rearAt(s); skin.push(...K.fillet({ body: podAs, at: w, normal: w.normal, from: 0.03, r: 0.07, out: 0.2, to: REAR.a - 0.03, K: 12, uvUp: F.up, uvDown: F.down })); }
-    lights.push(F.finStrip(at, 0.86, 0.96, 1), F.finStrip(at, 0.86, 0.96, -1));
+    for (const s of [1, -1]) { const w = rearAt(s); skin.push(...K.fillet({ body: podAs, at: w, normal: w.normal, from: 0.03, r: 0.07, out: 0.2, to: REAR.a - 0.03, K: 12, uvUp: rearUp, uvDown: rearDown })); }
+    lights.push(F.finStrip(at, 1.15, 1.23, 1), F.finStrip(at, 1.15, 1.23, -1));
   }
   yield;
 
@@ -189,17 +189,17 @@ export function* steps({ far = false } = {}) {
     rails: RAILS.toReversed().flatMap(x => { const st = station(x), y = st.le[1] - RAIL_UP - 0.236, zr = st.le[2] + 0.42; return [[x, y, zr], [-x, y, zr]]; }),
   };
   const X = s => flatX(s), WING = [[0.66, z(0.66, 0)], [X(LOOP.s1), z(LOOP.s1, 0)], [X(LOOP.s1), z(LOOP.s1, 1)], [2.2, z(2.2, 1)], [0.66, z(0.66, 1)]];
-  const E = LOOP.end, STAB = [[0.13, z(E - 0.13, 0)], [LOOP.x2, z(LOOP.s2, 0)], [LOOP.x2, z(LOOP.s2, 1)], [0.13, z(E - 0.13, 1)]];
+  const E = LOOP.end, zr = (s, c) => z(s, c) + REAR_Z, STAB = [[0.13, zr(E - 0.13, 0)], [LOOP.x2, zr(LOOP.s2, 0)], [LOOP.x2, zr(LOOP.s2, 1)], [0.13, zr(E - 0.13, 1)]];          // (where the rear wing lies on the sheet)
   const TAIL = [[3.42, 0], [4.5, FIN_TOP - 0.02], [6.0, FIN_TOP - 0.02], [5.88, 0]];
   // on the end plate, unrolled: the joint where it is bolted on, two ribs and the spar
-  const across = (s, rear) => [[flatX(s, rear), z(s, 0.03)], [flatX(s, rear), z(s, 0.97)]], along = (c, a, b) => Array.from({ length: 6 }, (_, i) => { const s = lerp(a, b, i / 5); return [flatX(s), z(s, c)]; });
+  const across = (s, rear) => [0.03, 0.97].map(c => [flatX(s, rear), (rear ? zr : z)(s, c)]), along = (c, a, b) => Array.from({ length: 6 }, (_, i) => { const s = lerp(a, b, i / 5); return [flatX(s), z(s, c)]; });
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, z(0.3, 0)], ...WING, [0.3, z(0.3, 1)]],
-    STAB, stabHinge: [[0.42, z(E - 0.42, 0.72)], [LOOP.x2 - 0.1, z(LOOP.s2 + 0.1, 0.7)]],
-    TAIL, tailFull: [[3.33, -0.07], ...TAIL, [5.84, -0.07]], finMark: { x: 4.95, y: 0.72, sx: 4.55, sy: 0.3, rx: 5.0, ry: 1.05 },
+    STAB, stabHinge: [[0.42, zr(E - 0.42, 0.72)], [LOOP.x2 - 0.1, zr(LOOP.s2 + 0.1, 0.7)]],
+    TAIL, tailFull: [[3.33, -0.07], ...TAIL, [5.84, -0.07]], finMark: { x: 4.86, y: 0.8, sx: 4.8, sy: 0.3, rx: 4.08, ry: 0.44 },
     soot: [[0, 5.75]], mark: { x: 2.5, z: 0.05, tx: 2.5, tz: 0.1 }, well: CAN.well(-4.85, -2.7, 0.055, 8),
     more: [{ pts: [[-BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z0], [BRAKE.half, BRAKE.z1], [-BRAKE.half, BRAKE.z1]], closed: true },
-      { pts: across(LOOP.s1), mirror: true }, { pts: across(4.6), mirror: true }, { pts: across(5.6), mirror: true }, { pts: along(0.3, LOOP.s1, 5.9), mirror: true }, { pts: across(6.1, true), mirror: true },
+      { pts: across(LOOP.s1), mirror: true }, { pts: across(4.6), mirror: true }, { pts: across(5.6), mirror: true }, { pts: along(0.3, LOOP.s1, 5.9), mirror: true }, { pts: across(5.3, true), mirror: true }, { pts: across(6.0, true), mirror: true }, { pts: across(LOOP.s2, true), mirror: true },
       ...(slatLine ? [{ pts: slatLine, mirror: true }] : [])],
   };
   return out;
@@ -209,7 +209,7 @@ export function* steps({ far = false } = {}) {
 function stirrers(at, sign, a, b, n, c) {
   return Array.from({ length: n }, (_, i) => {
     const st = at(lerp(a, b, i / (n - 1))), p = K.mix3(st.le, st.te, c), y = p[1] + K.halfThick(st, c), turn = (i % 2 ? 1 : -1) * 0.011;
-    const face = d => K.surface([[[p[0] - turn, y - 0.008, p[2] - 0.035], [p[0] + turn, y - 0.008, p[2] + 0.035]], [[p[0] - turn * 0.2, y + 0.022, p[2] - 0.008], [p[0] + turn, y + 0.022, p[2] + 0.033]]], K.DARK_UV, [d, 0, 0]);
+    const face = d => K.surface([[[p[0] - turn, y - 0.008, p[2] - 0.035], [p[0] + turn, y - 0.008, p[2] + 0.035]], [[p[0] - turn * 0.2, y + 0.022, p[2] - 0.008], [p[0] + turn, y + 0.022, p[2] + 0.033]]], F.up, [d, 0, 0]);
     return [face(1), face(-1)];
   }).flat();
 }
@@ -220,7 +220,7 @@ function pane(body, sign, z0, z1, a0, a1) {
 
 // The ring round the jet pipe: a short thick-lipped sleeve, open at both ends, on six thin struts.
 function ejector(plain) {
-  const n = plain ? 12 : 44, z0 = 5.99, z1 = 6.5, uv = (px, py, pz, v, u) => [u * 7, 0.42 + 0.34 * v], C = [0, ENGINE_Y, (z0 + z1) / 2];
+  const n = plain ? 12 : 44, z0 = 5.99, z1 = 6.5, uv = (px, py, pz, v, u) => [u * 7, 0.2 + 0.24 * v], C = [0, ENGINE_Y, (z0 + z1) / 2];
   const ring = (z, r) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; });
   if (plain) return [K.surface([ring(z0, 0.55), ring(z1, 0.52)], uv, null, C), K.surface([ring(z1, 0.52), ring(z1 - 0.02, 0.44)], uv, [0, 0, 1])];          // (a wingman's: thinned to a few triangles, two thin skins would tear)
   const list = [K.surface([ring(z0, 0.536), ring(z0 + 0.012, 0.556), ring(z0 + 0.05, 0.562), ring(z0 + 0.3, 0.553), ring(z1 - 0.02, 0.524), ring(z1, 0.514)], uv, null, C),

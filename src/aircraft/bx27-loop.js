@@ -51,6 +51,9 @@ export function onLoop(s, c, face, sign = 1, lift = 0) {
 // The paint sheet is a plan from above and below; a wall that stands up has no width there. So the end plate is unrolled
 // outward on it, from the front wing's end below and from the rear wing's above. The dark upper colour and the pale lower
 // one meet where a painter would mask them, half way round each bend.
+// (Seen from above the rear wing's middle lies over the body's tail, whose bare burnt metal it must not wear: on the sheet everything of the
+// rear wing lies REAR_Z further aft, on ground of its own.)
+export const REAR_Z = 2.2, rearUp = (x, y, z) => uvTop(x, z + REAR_Z), rearDown = (x, y, z) => uvBottom(x, z + REAR_Z);
 export const HALF_F = (() => { let s = S1; while (lineAt(s)[2] < Math.PI / 4) s += 0.01; return s; })(), HALF_R = (() => { let s = S1; while (lineAt(s)[2] < Math.PI * 0.75) s += 0.01; return s; })();
 export const flatX = (s, rear) => (rear ? (s >= S2 ? lineAt(s)[0] : LOOP.x2 + S2 - s) : (s <= S1 ? lineAt(s)[0] : LOOP.x1 + s - S1));
 
@@ -66,7 +69,7 @@ export function endPlate(sign, { far = false, K: chords = 14, rows = 20 } = {}) 
     return n.map(m => m * k);
   };
   const sheet = (list, face, rear, uv) => {
-    const g = K.surface(list.map(s => cs.map(c => onLoop(s, c, face, sign))), (x, y, z, r, u) => { const s = list[Math.round(r * (list.length - 1))]; return uv(sign * flatX(s, rear), z); }, innerN((list[0] + list[list.length - 1]) / 2, sign).map(v => v * face)), M = g.attributes.normal;
+    const g = K.surface(list.map(s => cs.map(c => onLoop(s, c, face, sign))), (x, y, z, r, u) => { const s = list[Math.round(r * (list.length - 1))]; return uv(sign * flatX(s, rear), z + (rear ? REAR_Z : 0)); }, innerN((list[0] + list[list.length - 1]) / 2, sign).map(v => v * face)), M = g.attributes.normal;
     list.forEach((s, r) => cs.forEach((c, k) => { const n = normal(s, c, face), l = Math.hypot(...n) || 1; M.setXYZ(r * cs.length + k, n[0] / l, n[1] / l, n[2] / l); }));
     out.push(g);
   };
