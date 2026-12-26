@@ -143,14 +143,14 @@ function mast(K, u) {
   for (const x of [-2.1, -1.05, 0, 1.05, 2.1]) K.box(u + x, v + 0.3, 17.8, 18.5, 0.8, 0.4, STEEL).face([u + x, 18, v - 3], [[u + x - 0.34, 17.85, v + 0.52], [u + x + 0.34, 17.85, v + 0.52], [u + x + 0.34, 18.42, v + 0.52], [u + x - 0.34, 18.42, v + 0.52]], LIT, 1);
 }
 
-// ---- along the runway: the lamps on their stalks, signs, windsocks, the hut of the landing beam
+// ---- along the runway: the lamps on their stalks, signs (sheet metal behind, black or yellow before), windsocks, the hut of the landing beam
 function runwayside(K, field, ground, L) {
   K.at();
   // (the lamps themselves, the red and white boxes and the approach's masts are in base-lamps.js)
   for (let k = 1; k <= 6; k++) for (const s of [-1, 1]) {    // how much runway is left, in hundreds of metres
-    const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.box(0, 0, 0.4, 2.0, 2.2, 0.16, [0.050, 0.052, 0.054], 0.02).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
+    const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.face([0, 1.2, -1], [[-1.06, 0.44, 0.09], [1.06, 0.44, 0.09], [1.06, 1.96, 0.09], [-1.06, 1.96, 0.09]], [0.030, 0.031, 0.033], 0.02).box(0, 0, 0.4, 2.0, 2.2, 0.16, [0.205, 0.21, 0.212]).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
   }
-  for (const u of [-462, 0, 462]) for (const s of [-1, 1]) { K.at(u + s * 13, -34, 0); K.box(0, 0, 0.35, 1.25, 2.6, 0.2, s < 0 ? YELLOW : [0.045, 0.047, 0.049], s < 0 ? 0.3 : 0.05).box(-1, 0, 0, 0.35, 0.1, 0.1, STEEL).box(1, 0, 0, 0.35, 0.1, 0.1, STEEL); K.figure(s < 0 ? 1 : 2, -0.4, 0.8, 0.12, 0.6, s < 0 ? BLACK : YELLOW, s < 0 ? 0 : 0.4); }
+  for (const u of [-462, 0, 462]) for (const s of [-1, 1]) { K.at(u + s * 13, -34, 0); K.box(0, 0, 0.35, 1.25, 2.6, 0.2, [0.205, 0.21, 0.212]).box(-1, 0, 0, 0.35, 0.1, 0.1, STEEL).box(1, 0, 0, 0.35, 0.1, 0.1, STEEL); K.face([0, 0.8, -1], [[-1.26, 0.39, 0.11], [1.26, 0.39, 0.11], [1.26, 1.21, 0.11], [-1.26, 1.21, 0.11]], s < 0 ? YELLOW : [0.030, 0.031, 0.033], s < 0 ? 0.3 : 0.05); K.figure(s < 0 ? 1 : 2, -0.4, 0.8, 0.12, 0.6, s < 0 ? BLACK : YELLOW, s < 0 ? 0 : 0.4); }
   for (const [u, v] of [[-396, 62], [404, 62]]) {            // windsocks
     K.at(u, v, 0.55); K.cast(u, v, 0.4, 0.4, 5); K.turn(0, 0, [[0.09, 0], [0.06, 6.4]], 6, WHITE).box(0, 0, 0, 0.3, 1.2, 1.2, CONCRETE); K.box(0, 0, 6.3, 6.36, 1.0, 1.0, STEEL);
     for (let k = 0; k < 5; k++) {
