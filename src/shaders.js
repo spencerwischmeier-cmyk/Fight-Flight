@@ -724,7 +724,8 @@ export const FINAL_FRAG = /* glsl */`
 precision highp float;
 in vec2 vUv;
 in vec4 vGlare;
-in float vInCloud, vIris;
+in float vInCloud;
+in float vIris;
 out vec4 fragColor;
 uniform sampler2D uHdr, uBloom, uNoise;
 uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat;

@@ -275,6 +275,10 @@ export class Atmosphere {
       return [s[0] / w, s[1] / w, s[2] / w];
     };
     this.ambSky = acc(0.02, PI / 2, true);          // what a patch facing straight up receives
+    // (LIGHT, round 15) Under a clear high sun that is six parts blue to one red, and every shadow of a cloud was teal. In a photograph shade is a
+    // little blue only: sunlit cloud, haze and bright ground send white light into it. (Night keeps its blue: the sun must be up.)
+    const am = this.ambSky, blue = Math.min(1, Math.max(0, (am[2] / Math.max(am[0], 1e-6) - 3.2) / 2.4)) * Math.min(1, Math.max(0, (this.sunIrradiance(1)[1] - 4) / 4));
+    if (blue > 0) { const l = 0.2126 * am[0] + 0.7152 * am[1] + 0.0722 * am[2], to = [0.86 * l, l, 1.42 * l]; for (let c = 0; c < 3; c++) am[c] = (am[c] + (to[c] - am[c]) * 0.6 * blue) * (1 + 0.3 * blue); }
     this.ambHorizon = acc(0.0, 0.35, false);         // the band of sky near the horizon, all round
     this.ambZenith = acc(0.6, PI / 2, false);
   }
