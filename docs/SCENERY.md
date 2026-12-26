@@ -287,7 +287,7 @@ The waterline is moved in and out by about eight metres along any gentle shore (
 (Round 15: the water's side of the shore is `src/shore.js`: `SEA_BED`, pale sand with weed and coral heads and the moving net of light on it, two reads and only on shallows near enough to see; and `SURF`.)
 
 Surf: a white edge that breathes, and breakers that rise in about four metres of water and roll in, one every eleven seconds, each its own length along the shore. `src/crags.js`
-puts fallen rocks at the foot of every sheer shore: one mesh an island (at most 3,450 triangles), one draw call, within 4 km of its square, not on "Smoothest".
+puts fallen rocks at the foot of every sheer shore: one mesh an island (at most 6,800 triangles), one draw call, within 4 km of its square, not on "Smoothest".
 
 ## Life (round 11)
 

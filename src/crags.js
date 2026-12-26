@@ -26,7 +26,7 @@ export function findFeet(isl, most, seed = 77) {
   }
   return out;
 }
-// 18 faces each: a rough six-sided block, its shoulders pushed about, broken off flat or aslant at the top (a small one 10: five sides and no waist)
+// 30 triangles each: a rough six-sided block, its shoulders pushed about, broken off flat or aslant at the top (a small one 15: five sides and no waist)
 export function buildCrags(B, isl, feet, stone, seed = 5) {
   const rnd = mulberry(seed);
   for (const f of feet) {
