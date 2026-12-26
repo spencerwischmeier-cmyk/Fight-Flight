@@ -67,6 +67,16 @@ function flank(g) {
   }
 }
 
+// Where a trunk goes down into the back its light becomes the back's own over the last hand's breadth, so no crease is seen where the two skins meet.
+function melt(g) {
+  const P = g.attributes.position, N = g.attributes.normal, e = 0.02, v = new THREE.Vector3(), own = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k0 = F.ramp(-0.4, 0.6, z), w = BODY.fus(z).w * 0.96; if (!k0) continue;
+    const q = Math.min(w, Math.abs(x)), sx = Math.sign(x), top = BODY.topY(z, q), k = k0 * (1 - F.ramp(0.03, 0.24, Math.hypot(Math.max(0, y - top), Math.max(0, Math.abs(x) - w)))); if (!k) continue;
+    v.set(-sx * (BODY.topY(z, q) - BODY.topY(z, q - e)) / e, 1, -(BODY.topY(z + e, q) - BODY.topY(z - e, q)) / (2 * e)).normalize(); own.fromBufferAttribute(N, i).lerp(v, k).normalize(); N.setXYZ(i, own.x, own.y, own.z);
+  }
+}
+
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
   const skin = K.fuselage(BODY, { rings: far ? 10 : 36, cols: far ? 9 : 21, capCols: far ? 9 : 29, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom });
@@ -112,6 +122,8 @@ export function* steps({ far = false } = {}) {
       outer: far ? [[3.2, 0.03, 0], [1.2, 0.95, 0], [EAR.lip, 0.98, 1]] : [[3.1, 0.12, 0], [2.4, 0.46, 0], [1.4, 0.77, 0], [0.2, 0.98, 0], [-0.9, 1.05, 0.5], [-1.42, 1.01, 1], [-1.53, 0.975, 1], [EAR.lip - 0.01, 0.93, 1], [-1.52, 0.885, 1], [-1.3, 0.86, 0.9]],
       duct: far ? [[EAR.lip + 0.02, 0.93, 1], [EAR.lip + 0.1, 0.03, 1]] : [[-1.3, 0.86, 0.9], [-0.8, 0.82, 0.5], [-0.2, 0.7, 0.2], [0.2, 0.55, 0], [0.3, 0.03, 0]],
     });
+    // (going back, the trunk leans in and down until the back has swallowed it: run on straight it came out through the shoulder in a thin dart)
+    { const P = ear.skin.attributes.position; for (let i = 0; i < P.count; i++) { const k = F.ramp(0.3, 3.0, P.getZ(i)); if (k > 0) { P.setX(i, P.getX(i) - s * 0.34 * k); P.setY(i, P.getY(i) - 0.2 * k); } } ear.skin.computeVertexNormals(); if (!far) melt(ear.skin); }
     skin.push(ear.skin); dark.push(ear.inside);
     yield;
     if (far) continue;
@@ -123,7 +135,7 @@ export function* steps({ far = false } = {}) {
     lights.push(F.bodyStrip(BODY, s, -6.2, -5.75, 0.45, 0.72), F.finStrip(finAt(s), 1.55, 1.63, 1));
     if (fine) {
       const sc = scoop({ x: s * POD_X, z: 2.9, long: 0.6, wide: 0.09, high: 0.1, skinY: podIs.topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);          // cooling air for the wheel's brakes
-      dark.push(...vents({ x0: s * 0.3, x1: s * 0.6, z: 3.72, n: 4, gap: 0.09, rake: 0.05, skinY: BODY.topY }));
+      dark.push(...vents({ x0: s * 0.2, x1: s * 0.44, z: 3.72, n: 4, gap: 0.09, rake: 0.05, skinY: BODY.topY }));
     }
   }
 
@@ -191,7 +203,7 @@ export function* steps({ far = false } = {}) {
       { pts: H(FLAP_IN.a, FLAP_IN.b, 0.7), mirror: true }, { pts: H(FLAP_OUT.a, FLAP_OUT.b, 0.7), mirror: true }, { pts: H(AILERON.a, AILERON.b, 0.68), mirror: true },
       { pts: [[POD_X - 0.27, -1.6], [POD_X + 0.27, -1.6], [POD_X + 0.28, 1.7], [POD_X + 0.16, 3.9], [POD_X + 0.12, 6.2], [POD_X - 0.12, 6.2], [POD_X - 0.16, 3.9], [POD_X - 0.28, 1.7]], closed: true, mirror: true },
       { pts: [[-0.3, 1.7], [0.3, 1.7], [0.3, 2.75], [-0.3, 2.75]], closed: true },
-      { pts: [[0.3, EAR.lip], [0.95, EAR.lip], [0.95, 1.7], [0.66, 3.4], [0.36, 1.7]], closed: true, mirror: true },
+      { pts: [[0.3, EAR.lip], [0.95, EAR.lip], [0.94, 0.2], [0.74, 1.62], [0.4, 0.5]], closed: true, mirror: true },
       { pts: [[3.0, 0.2], [6.2, 1.62]], mirror: true },
     ],
   };
