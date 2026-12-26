@@ -8,9 +8,9 @@ const check = (what, ok, more = '') => { ok ? good++ : bad++; if (!ok) console.l
 const M = buildAircraft('sv21'), S = Math.tan(52 * Math.PI / 180), both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), ray = new THREE.Raycaster();
 const mesh = g => new THREE.Mesh(g, both), skin = mesh(M.parts.skin), hits = (o, p, d, far = 30) => { ray.set(new THREE.Vector3(...p), new THREE.Vector3(...d).normalize()); ray.far = far; return ray.intersectObject(o); };
 
-// the wing's and the tails' outlines: each edge longer than 0.3 m runs 52 degrees back, one way or the other (or along the flow, at a root)
+// the wing's and the tails' outlines: each edge longer than 0.3 m runs 52 degrees back, one way or the other (or along the flow, at a root; round 17: the outer wing's and the tails' rear edges a little less, so that both grow narrower)
 for (const [name, pts] of [['wing', M.paint.wingFull], ['tail', M.paint.STAB]]) {
-  const odd = pts.map((p, i) => [p, pts[(i + 1) % pts.length]]).filter(([a, b]) => { const x = Math.abs(b[0] - a[0]), z = Math.abs(b[1] - a[1]); return Math.hypot(x, z) > 0.3 && x > 0.02 && Math.abs(z / x - S) > 0.02; });
+  const odd = pts.map((p, i) => [p, pts[(i + 1) % pts.length]]).filter(([a, b]) => { const x = Math.abs(b[0] - a[0]), z = Math.abs(b[1] - a[1]); return Math.hypot(x, z) > 0.3 && x > 0.02 && ![1, 0.826, 0.66].some(k => Math.abs(z / x - S * k) < 0.02); });
   check(`the ${name}'s edges keep to two directions`, odd.length === 0, JSON.stringify(odd));
 }
 // the mouth: looking back into it from just ahead, there is a clear way in under the lip, half a metre deep at least

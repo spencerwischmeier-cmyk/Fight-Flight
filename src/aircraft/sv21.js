@@ -120,21 +120,21 @@ function cowl(far) {
 // (round 16: level as far as the zigzag, then it bends down in two folds and runs on five and a half degrees below level: high shoulders and low
 // tips, where a flat wing seen from behind was one ruled line)
 const WING_Y = -0.07, DROOP = [[2.55, 0], [3.15, 0.02], [3.9, 0.085], [6.2, 0.315]], wingY = x => { let i = 0; while (i < 2 && x > DROOP[i + 1][0]) i++; const a = DROOP[i], b = DROOP[i + 1]; return WING_Y - Math.max(0, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); };
-const LE = x => -2.3 + (x - 1.3) * SWEEP, TIP_X = 6.2;
-const BACK = [[1.1, 4.88], [2.55, 4.88 - 1.45 * SWEEP], [3.15, 4.88 - 0.85 * SWEEP], [3.9, 4.88 - 1.6 * SWEEP], [5.5, 4.88], [TIP_X, 4.88 - 0.7 * SWEEP]];
+const LE = x => -2.3 + (x - 1.3) * SWEEP, TIP_X = 6.2, CUT_X = 5.65;          // (round 17: the outer wing and the tails grow narrower outward: of one width to the end they were boards)
+const BACK = [[1.1, 4.88], [2.55, 4.88 - 1.45 * SWEEP], [3.15, 4.88 - 0.85 * SWEEP], [3.9, 4.88 - 1.6 * SWEEP], [CUT_X, 4.88 - 1.6 * SWEEP + (CUT_X - 3.9) * SWEEP * 0.826], [TIP_X, LE(TIP_X) + 0.01]];
 const TE = x => { let i = 0; while (i < BACK.length - 2 && x > BACK[i + 1][0]) i++; const a = BACK[i], b = BACK[i + 1]; return lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); };
 const THICK = [0.40, 0.235, 0.20, 0.135, 0.105, 0.03];
 const wingAt = sign => x => { let i = 0; while (i < BACK.length - 2 && x > BACK[i + 1][0]) i++; const f = clamp((x - BACK[i][0]) / (BACK[i + 1][0] - BACK[i][0]), 0, 1), zl = LE(x); return { le: [sign * x, wingY(x), zl], te: [sign * x, wingY(x), Math.max(zl + 0.05, TE(x))], t: lerp(THICK[i], THICK[i + 1], f), s: x }; };
 const FLAP = { a: 1.62, b: 2.48, frac: st => 1 - 0.62 / K.chordOf(st) }, ELEVON = { a: 3.98, b: 5.42, frac: st => 1 - 0.52 / K.chordOf(st) };
 
 // ---- the tails: 35 degrees up from level, each turning whole; the same swept leg and the same cut end as the wing's
-const LIE = 35 * DEG, ROOT = [0.99, 0.13], U = Math.cos(LIE), TLE = 4.05, TCH = 1.95, TIP_U = 2.25, CUT_U = TIP_U - TCH / 2 / SWEEP;
-const TAILS = [[0.05, TLE + 0.3, TLE + TCH + 0.02], [0.3, TLE + 0.3 * SWEEP, TLE + TCH + 0.3 * SWEEP], [CUT_U, TLE + CUT_U * SWEEP, TLE + TCH + CUT_U * SWEEP], [TIP_U, TLE + TIP_U * SWEEP, TLE + TIP_U * SWEEP + 0.05]];
+const LIE = 35 * DEG, ROOT = [0.99, 0.13], U = Math.cos(LIE), TLE = 4.0, TCH = 2.12, TIP_U = 2.36, SLIM = 0.66, CUT_U = (2 * TIP_U * SWEEP - TCH) / SWEEP / (1 + SLIM), TAIL_TE = u => TLE + TCH + u * SWEEP * SLIM;
+const TAILS = [[0.05, TLE + 0.3, TAIL_TE(0.05)], [0.3, TLE + 0.3 * SWEEP, TAIL_TE(0.3)], [CUT_U, TLE + CUT_U * SWEEP, TAIL_TE(CUT_U)], [TIP_U, TLE + TIP_U * SWEEP, TLE + TIP_U * SWEEP + 0.05]];
 const tailAt = sign => { const at = F.finSections(sign, ROOT, Math.PI / 2 - LIE, TAILS.map(([u, a, b], i) => [u / U, a, b, [0.072, 0.07, 0.055, 0.055][i]])); return at; };
 const PIVOT_Z = TLE + 1.35, TAIL_LE = x => TLE + (x - ROOT[0]) * SWEEP;
 
 // two weapon bays side by side under the duct, one long and one short missile in each
-const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.12, x1: s > 0 ? 1.12 : -0.05, z0: -2.5, z1: 1.95, deep: 0.62, saw: 0.28 }));
+const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.12, x1: s > 0 ? 1.12 : -0.05, z0: -2.5, z1: 1.95, deep: 0.62, saw: 0.535 / 2 * SWEEP }));
 
 // ---- the slit
 const box = (y, z, w, h, round, n) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n, c = Math.cos(a), s = Math.sin(a), q = Math.abs(c) < 1e-9 ? 0 : Math.sign(c) * Math.abs(c) ** round, p = Math.abs(s) < 1e-9 ? 0 : Math.sign(s) * Math.abs(s) ** round; return [q * w, y + p * h, z]; });
@@ -214,7 +214,7 @@ export function* steps({ far = false } = {}) {
     }
     if (inner.moving) { dark.push(...inner.dark); F.mover(out, 'flap' + side, inner.moving, inner.hinge.origin, inner.hinge.axis, { flap: 22 * DEG, pitch: -7 * DEG, brake: 26 * DEG, max: 34 * DEG }); }
     yield;
-    const outer = F.wingPanel({ sign: s, at, far, spans: far ? [3.15, 3.9, 5.5, TIP_X] : [3.15, 3.9, 3.98, 4.7, 5.42, 5.5, 5.85, TIP_X], cut: ELEVON });
+    const outer = F.wingPanel({ sign: s, at, far, spans: far ? [3.15, 3.9, CUT_X, TIP_X] : [3.15, 3.9, 3.98, 4.7, 5.42, CUT_X, 5.92, TIP_X], cut: ELEVON });
     skin.push(...outer.fixed);
     if (outer.moving) { dark.push(...outer.dark); F.mover(out, 'elevon' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { pitch: -9 * DEG, roll: -s * 19 * DEG, brake: -30 * DEG, max: 36 * DEG }); }
     yield;
@@ -289,10 +289,10 @@ export function* steps({ far = false } = {}) {
     gun: [0.8, 0.02, -5.9],
     rails: [[0.84, -0.2], [-0.84, -0.2], [0.34, -0.3], [-0.34, -0.3]].map(([x, z]) => ({ at: [x, -0.2, z], bay: true, leave: [x, -1.35, z - 0.4] })),
   };
-  const WING = [[1.6, LE(1.6)], [TIP_X, LE(TIP_X)], [5.5, TE(5.5)], [3.9, TE(3.9)], [1.6, TE(1.6)]];
+  const WING = [[1.6, LE(1.6)], [TIP_X, LE(TIP_X)], [CUT_X, TE(CUT_X)], [3.9, TE(3.9)], [1.6, TE(1.6)]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], ...BACK.slice(0, 5).reverse()],
-    STAB: [[1.0, TLE], [ROOT[0] + TIP_U, TLE + TIP_U * SWEEP], [ROOT[0] + CUT_U, TLE + TCH + CUT_U * SWEEP], [1.0, TLE + TCH]], stabHinge: [[1.1, PIVOT_Z], [ROOT[0] + 1.6, PIVOT_Z]],
+    STAB: [[1.0, TLE], [ROOT[0] + TIP_U, TLE + TIP_U * SWEEP], [ROOT[0] + CUT_U, TAIL_TE(CUT_U)], [1.0, TLE + TCH]], stabHinge: [[1.1, PIVOT_Z], [ROOT[0] + 1.6, PIVOT_Z]],
     TAIL: null, soot: [[0, 8.8]], mark: { x: 4.35, z: 2.35, tx: 3.02, tz: 1.5 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
     // what each part is made of (docs/LOOK.md): soot in a fan over the deck (its tiles are real pieces that take the coat's grey), matt edges that let radar in and not out, strips of tape along them
     // (`soot` lies behind the tail on purpose: the painter would put a round pipe's bare ring and smudge there; the tiles bring their own scorch)
@@ -307,7 +307,7 @@ export function* steps({ far = false } = {}) {
       { kind: 'radome', on: 'both', pts: rim(0, 0.085) },
       { kind: 'radome', on: 'top', pts: [[0, LIP_Z - 0.02], ...[0.34, 0.68, 1.02].map(x => [x, lipZ(x) - 0.02]), ...[1.02, 0.68, 0.34, 0].map(x => [x, lipZ(x) + 0.09])] },
       { kind: 'fill', on: 'both', pts: along(x => TE(x), 3.95, 5.45, -0.58, -0.53) },
-      { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.13) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_LE(x) + TCH, 1.3, 2.45, -0.2, -0.155) },
+      { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.13) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_TE(x - ROOT[0]), 1.3, ROOT[0] + CUT_U - 0.1, -0.2, -0.155) },
     ],
     more: [
       { ...hatch(0.05, 1.12, -2.5, 1.95, 0.54), mirror: true },                                            // the bay doors (underneath) and the panels over them
