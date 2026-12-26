@@ -21,19 +21,23 @@ export function mouth({ body, y, half, smile, square = 0.62, rake = 0.55, rows, 
     for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (inBody(dx * m, cy + dy * m, z)) a = m; else b = m; }
     return [dx * a, cy + dy * a, a / l];
   };
+  // (the points stand half by angle and half by the length of the edge: by angle alone the middle of the lower lip was one long straight piece)
+  const edge = a => { const c = Math.cos(a), s = Math.sin(a), x = Math.sign(c) * Math.abs(c) ** square * hx; return [x, Math.sign(s) * Math.abs(s) ** square * hy + smile * (x / hx) ** 2]; };
+  const fine = [[0, 0]]; for (let i = 1, p = edge(0); i <= 720; i++) { const a = Math.PI * i / 360, q = edge(a); fine.push([a, fine[i - 1][1] + Math.hypot(q[0] - p[0], q[1] - p[1])]); p = q; }
+  const all = fine[720][1], angles = Array.from({ length: n + 1 }, (_, c) => { const t = c / n; let i = 1; while (i < 720 && 0.5 * fine[i][0] / (2 * Math.PI) + 0.5 * fine[i][1] / all < t) i++; const f = k => 0.5 * fine[k][0] / (2 * Math.PI) + 0.5 * fine[k][1] / all, u = clamp((t - f(i - 1)) / (f(i) - f(i - 1)), 0, 1); return lerp(fine[i - 1][0], fine[i][0], u); });
   const at = (a, [z, g, slant], inside) => {
     const ca = Math.cos(a), sa = Math.sin(a), ex = Math.sign(ca) * Math.abs(ca) ** square, ey = Math.sign(sa) * Math.abs(sa) ** square;
-    let x = ex * hx * g, py = y + ey * hy * g + smile * (x / hx) ** 2; const zz = z + slant * (1 - ey) * hy * rake;
+    let x = ex * hx * g, py = y + ey * hy * (g < 1 ? 1 - (1 - g) * 1.9 : g) + smile * (x / hx) ** 2; const zz = z + slant * (1 - ey) * hy * rake;
     if (inside) return [x, Math.min(py, body.bottomY(zz, x) - 0.015), zz];
     const t = F.ramp(melt[0], melt[1], zz);
     if (t) { const s = skinFrom(x, py, zz), k = Math.min(1, (1 - 0.014 / Math.hypot(s[0], s[1] - cy))); x = lerp(x, s[0] * k, t); py = lerp(py, cy + (s[1] - cy) * k, t); }
     return [x, py, zz];
   };
-  const ring = (k, inside = false) => Array.from({ length: n + 1 }, (_, c) => at(2 * Math.PI * c / n, k, inside));
-  const zm = (rows[0][0] + rows[rows.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2;
+  const ring = (k, inside = false) => angles.map(a => at(a, k, inside));          // (the lip is as thick below, where the mouth is low, as at its sides)
+  const zm = (rows[0][0] + rows[rows.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2, lit = duct.length > 3 ? 3 : 0;          // (the duct's first two lengths are dark lining that takes the light, and only then is it black)
   return {
-    skin: [K.surface(rows.map(k => ring(k)), (px, py, pz) => uv(px, pz), null, [0, y + smile * 0.3, zm], false, probe)],
-    dark: [K.surface(duct.map(k => ring(k, true)), K.DARK_UV, null, [0, y - hy * 0.3, zd], true)],
+    skin: [K.surface(rows.map(k => ring(k)), (px, py, pz) => uv(px, pz), null, [0, y + smile * 0.3, zm], false, probe), ...(lit ? [K.surface(duct.slice(0, lit).map(k => ring(k, true)), () => [0.665, 0.975], null, [0, y - hy * 0.3, (duct[0][0] + duct[lit - 1][0]) / 2], true)] : [])],
+    dark: [K.surface(duct.slice(lit ? lit - 1 : 0).map(k => ring(k, true)), K.DARK_UV, null, [0, y - hy * 0.3, zd], true)],
   };
 }
 // The plate that keeps the slow air along the belly out of it: a thin sheet `gap` off the skin whose two ends come down onto it,

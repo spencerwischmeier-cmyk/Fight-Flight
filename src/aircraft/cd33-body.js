@@ -3,6 +3,7 @@
 import * as K from '../airframe-kit.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
+const LINING = [0.665, 0.975];          // (a flat patch of the paint sheet: near black, matt)
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // A grid whose paint comes from two places of the sheet: the line of points `cols` (one or two of them) stands there twice, once
@@ -75,7 +76,9 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   }
   // inside: a dark duct that bends inward to the engine and ends out of sight
   const m = far ? 6 : 20, ring = (dz, k, rise = 0) => Array.from({ length: m + 1 }, (_, i) => { const a = 2 * Math.PI * i / m, p = q => Math.sign(q) * Math.abs(q) ** 0.3, x = M.x + p(Math.cos(a)) * M.w * k, y = M.y + p(Math.sin(a)) * M.h * k; return [sign * x, y + rise, z + dz + slant(x, y) * (dz < 0.6 ? 1 : 0.4)]; });
-  const duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [ring(0.33, 0.93), ring(0.52, 0.85, 0.025), ring(0.72, 0.72, 0.045), ring(0.86, 0.55, 0.05), ring(0.88, 0.02, 0.05)], DARK_UV, null, [sign * M.x, M.y, far ? z - 0.5 : z + 0.8], true);
+  // (its first forearm's length is dark lining that still takes the light, and only behind that is it black: no hard line where the paint ends)
+  const deep = [sign * M.x, M.y, far ? z - 0.5 : z + 0.8], bend = ring(0.72, 0.72, 0.045), duct = K.surface(far ? [ring(0.02, 0.96), ring(0.06, 0.02)] : [bend, ring(0.86, 0.55, 0.05), ring(0.88, 0.02, 0.05)], DARK_UV, null, deep, true);
+  const lining = far ? [] : [K.surface([ring(0.33, 0.93), ring(0.52, 0.85, 0.025), bend], () => LINING, null, [sign * M.x, M.y, z + 0.5], true)];
   // how far out this skin (or the body behind it) stands at a place on its side: for what is fixed to it
   const cols = Array.from({ length: n + 1 }, (_, i) => [skinRow(1, 0.03)[i], ...back.map(r => r[i])]);
   const at = (c, zz) => { let j = 0; while (j < c.length - 2 && zz > c[j + 1][2]) j++; const a = c[j], b = c[j + 1], t = (zz - a[2]) / (b[2] - a[2]); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; };
@@ -94,7 +97,7 @@ export function trunk({ body, sign, mouth: M, z, rake = [0.3, 0.5], to, far = fa
   // the slot between plate and body, shut in the dark a forearm's length in; and the rows of holes that drink the last of it
   const slot = K.surface([0, 1].map(v => { const y = lerp(lo + 0.04, hi - 0.01, v), zz = edge(y, 0.3); return [[sideX(body, zz, y) - 0.04, y, zz], [px, y, zz]].map(flip); }), DARK_UV, [0, 0, -1]);
   const bleed = K.GRADE.plain ? [] : holes({ nx: 3, ny: 13, r: 0.011, face: [sign, 0, 0], at: (i, j) => { const y = lerp(lo + 0.09, hi - 0.09, (j + (i % 2) * 0.5) / 12.5); return [sign * (px + t + 0.002), y, edge(y, -0.13 + i * 0.042)]; } });
-  return { skin: [skin, ...plate], dark: [duct, slot, ...bleed], side };
+  return { skin: [skin, ...lining, ...plate], dark: [duct, slot, ...bleed], side };
 }
 
 // The square-shouldered back end closing to a round one just over the pipe's ring: from the body's last section at `z0` to a
