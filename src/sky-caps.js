@@ -31,7 +31,7 @@ export function capPlaces(h, half) {
     for (const p of list) {
       if (got >= (k ? VALLEY : RIDGE)) break;
       if (out.some(o => o.kind === k && Math.hypot(o.x - p.x, o.z - p.z) < (k ? 300 : 230))) continue;
-      out.push(p); got++; p.size = (k ? 260 : 200) + 210 * p.odd; delete p.worth;
+      out.push(p); got++; p.size = (k ? 400 : 310) + 325 * p.odd; delete p.worth;
     }
   });
   return out;
@@ -51,13 +51,13 @@ void main() {
   float part = fract(uTime * mix(0.011, 0.004, valley) * (0.7 + 0.6 * aHow.x) + aHow.x * 7.3), life = smoothstep(0.0, 0.3, part) * smoothstep(1.0, 0.62, part);
   vec2 wind = vec2(0.913, 0.408);
   vec3 c = aAt.xyz; c.xz += wind * ((part - 0.45) * mix(420.0, 160.0, valley));
-  c.y += mix(aAt.w * (0.10 + 0.16 * aHow.x) - 60.0 * (part - 0.45) * (part - 0.45) * 4.0, aAt.w * 0.13, valley);
+  c.y += mix(aAt.w * (0.10 * aHow.x - 0.026) - 240.0 * (part - 0.45) * (part - 0.45), aAt.w * 0.085, valley);      // (over the ridge and down behind it)
   c.xz = cameraPosition.xz + mod(c.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   vec4 v = viewMatrix * vec4(c, 1.0);
-  float dist = length(v.xyz), size = aAt.w * (0.75 + 0.5 * part) * mix(1.0, 1.25, valley), a = k * life * smoothstep(250.0, 900.0, dist) * (1.0 - smoothstep(${(FAR * 0.7).toFixed(1)}, ${FAR.toFixed(1)}, dist));
+  float dist = length(v.xyz), size = aAt.w * (0.75 + 0.5 * part) * mix(1.0, 1.15, valley), a = k * life * smoothstep(450.0, 1700.0, dist) * (1.0 - smoothstep(${(FAR * 0.7).toFixed(1)}, ${FAR.toFixed(1)}, dist));
   if (a < 0.004 || -v.z < 10.0) return;
   vec2 up = normalize((mat3(viewMatrix) * vec3(0.0, 1.0, 0.0)).xy + vec2(0.0, 1e-3));      // (level with the horizon however the aircraft banks)
-  v.xy += vec2(up.y, -up.x) * position.x * size + up * position.y * size * mix(0.46, 0.24, valley);
+  v.xy += vec2(up.y, -up.x) * position.x * size + up * position.y * size * mix(0.42, 0.22, valley);
   vPos = c + vec3(0.0, position.y * size * 0.4, 0.0); vDist = dist; vC = vec4(position.xy, a, aHow.x);
   vSun = vec3(dot((mat3(viewMatrix) * uSunDir).xy, vec2(up.y, -up.x)), dot((mat3(viewMatrix) * uSunDir).xy, up), dot(mat3(viewMatrix) * uSunDir, vec3(0.0, 0.0, 1.0)));
   // (drawn nearer than it is by half its size, at the same place in the picture: the ridge it lies on does not cut it off in a hard line)
@@ -72,9 +72,9 @@ varying vec3 vPos, vSun; varying float vDist, vLow;
 void main() {
   vec2 q = vC.xy; float r = length(q);
   if (r > 1.0) discard;
-  vec2 at = q * vec2(0.055, 0.030) + vec2(vC.w * 7.31, vC.w * 3.17);
-  float n = texture2D(uNoise, at - vec2(uTime * 0.0009, 0.0)).g, m = texture2D(uNoise, at * 3.7 + n * 0.10 - vec2(uTime * 0.0021, 0.0)).g;
-  float body = smoothstep(1.05, 0.10, r + (n - 0.5) * 1.5 + (m - 0.5) * 0.7 + 0.25 * max(-q.y, 0.0)) * (1.0 - smoothstep(0.7, 1.0, r));
+  vec2 at = q * vec2(0.13, mix(0.075, 0.050, vLow)) + vec2(vC.w * 7.31, vC.w * 3.17);
+  float n = texture2D(uNoise, at - vec2(uTime * 0.0009, 0.0)).g, m = texture2D(uNoise, at * 3.3 + n * 0.16 - vec2(uTime * 0.0021, 0.0)).g;
+  float body = smoothstep(0.95, 0.05, r * 0.95 + (n - 0.5) * 2.6 + (m - 0.5) * 1.7 + 0.2 * max(-q.y, 0.0)) * (1.0 - smoothstep(0.62, 1.0, r));      // (mostly noise: with less of it they were a fleet of saucers)
   float a = vC.z * body * (1.0 - cloudInFront(vDist));
   if (a < 0.003) discard;
   // (lit as a round thing is, its lumps by the noise; bright through its thin edge when the sun is behind it)
