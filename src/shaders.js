@@ -518,6 +518,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // What is left then is the sky's own light, deep blue going to violet)
   float dusk = 1.0 - smoothstep(0.02, 0.30, L.y);
   vec3 body = uWater * mix(vec3(1.0), vec3(1.50, 1.02, 0.84), dusk) * (uAmbSky * (2.6 + 3.4 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
+  body = mix(vec3(dot(body, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.0, 1.05, 1.25), body, 1.0 - 0.42 * dusk);          // (and no blue is that pure in so little light)
   // (no two miles of it are the same blue: greener where the plankton is, clearer beside it)
   body *= vec3(1.0) + vec3(0.30, 0.62, 0.10) * clamp((wd.x - 0.5) * 1.6 + (lane.g - 0.5) * 1.1, -0.5, 0.6);
   body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - 1.3 * dot(slope, uSunAz) * (1.0 - 0.6 * g), 0.55, 1.6);          // (a gale fills it with air: paler)
