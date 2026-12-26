@@ -32,7 +32,7 @@ export class Carrier {
     const one = () => { const m = new THREE.Mesh(speck, this.mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
     this.hull = one(); this.simple = one();
     this.squad = many(speck, PARKED.length); this.dish = many(speck, 1); this.panel = many(speck, 3); this.rope = many(speck, 8); this.guard = many(speck, ESCORTS.length);
-    this.guards = []; this.pieces = [this.squad, this.dish, this.panel, this.rope, this.guard];
+    this.guards = []; this.escorts = ESCORTS; this.pieces = [this.squad, this.dish, this.panel, this.rope, this.guard];
     // (every piece is laid out in the ship's own space and carried by its mesh: what does not move on it is laid out once)
     for (const m of this.pieces) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
     this.wake = this._wake(combat.fleet?.wake?.material);
@@ -193,24 +193,28 @@ export class Carrier {
     if (lit && d < 5000) {          // lamps under the island's gallery and at the stern, over her name
       const z = Math.max(0.3, d * 0.0007); for (const zz of [6, 24, 42]) lamp(20, 24.6, zz, z, 5, 3.9, 2.4); for (const x of [-10, 10]) lamp(x, 7.2, 151, z, 4.4, 3.2, 1.8);
     }
+    // (thin spray and steam: light laid over what is behind them, soft all through, as in src/carrier-deck.js; on "Smoothest", where nobody has worked out how light it is, the old puffs)
+    const K = this.close, A = K.u.uAmb.value, e = K.u.uSunE.value, soft = (p, size, a, long) => { S.add(p, size, (A.x * 0.75 + e.x * 0.08) * a, (A.y * 0.75 + e.y * 0.08) * a, (A.z * 0.75 + e.z * 0.08) * a, 0, 0, 0); S.streak?.(this.body.elements[8] * long, 0.1, this.body.elements[10] * long); };
     // spray thrown out from the stem, more when she puts her nose into a swell
     if (d < 2600 && this.speed > 5) {
       const dip = 0.55 + 0.45 * Math.sin(now * 0.62); for (let i = 0; i < 10; i++) {
         const q = (now * 0.62 + i * 0.1) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 7.1);
-        S.add(this.toWorld([s * (1.0 + q * (5 + 3.5 * w)), 0.9 + (4 * q * (1 - q)) * (1.6 + 2.4 * w * dip), -140.5 + q * (19 + 14 * w)], _a), 0.8 + q * 2.3, 0, 0, 0, Math.sin(q * Math.PI) * (0.10 + 0.22 * dip) * w, i, 1, 1.05); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q));
+        const at = this.toWorld([s * (1.0 + q * (5 + 3.5 * w)), 0.9 + (4 * q * (1 - q)) * (1.6 + 2.4 * w * dip), -140.5 + q * (19 + 14 * w)], _a), a = Math.sin(q * Math.PI) * (0.10 + 0.22 * dip) * w;
+        if (K.on) soft(at, 1.1 + q * 3, a, 1 + 3 * q); else { S.add(at, 0.8 + q * 2.3, 0, 0, 0, a, i, 1, 1.05); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q)); }
       }
     }
-    if (this.close.on && this.speed > 5) for (const [x, zz, k] of ESCORTS) if (Math.hypot(_b.x - x, _b.y, _b.z - zz) < 1500) {          // (the escorts are livelier: they put their noses in more often. Soft light laid over the sea, as in src/carrier-deck.js)
-      const dip = 0.5 + 0.5 * Math.sin(now * 0.9 + x), A = this.close.u.uAmb.value, e = this.close.u.uSunE.value; for (let i = 0; i < PLUMES; i++) {
-        const q = (now * 0.8 + i / PLUMES) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 5.3), a = Math.sin(q * Math.PI) * (0.06 + 0.24 * dip) * w;
-        S.add(this.toWorld([x + s * (0.8 + q * (4 + 3 * w)), 0.9 + 4 * q * (1 - q) * (1.1 + 2.6 * w * dip), zz + (-61.5 + q * (11 + 8 * w)) * k], _a), 0.9 + q * 2.6, (A.x * 0.75 + e.x * 0.08) * a, (A.y * 0.75 + e.y * 0.08) * a, (A.z * 0.75 + e.z * 0.08) * a, 0, 0, 0); S.streak?.(this.body.elements[8] * (1 + 3 * q), 0.1, this.body.elements[10] * (1 + 3 * q));
+    if (K.on && this.speed > 5) for (const [x, zz, k] of ESCORTS) if (Math.hypot(_b.x - x, _b.y, _b.z - zz) < 1500) {          // (the escorts are livelier: they put their noses in more often)
+      const dip = 0.5 + 0.5 * Math.sin(now * 0.9 + x); for (let i = 0; i < PLUMES; i++) {
+        const q = (now * 0.8 + i / PLUMES) % 1, s = i % 2 ? 1 : -1, w = 0.6 + 0.4 * Math.sin(i * 5.3);
+        soft(this.toWorld([x + s * (0.8 + q * (4 + 3 * w)), 0.9 + 4 * q * (1 - q) * (1.1 + 2.6 * w * dip), zz + (-61.5 + q * (11 + 8 * w)) * k], _a), 0.9 + q * 2.6, Math.sin(q * Math.PI) * (0.06 + 0.24 * dip) * w, 1 + 3 * q);
       }
     }
     const t = now - this.steam;
     if (t >= 0 && t < 6 && d < 3000) for (let i = 0; i < 16; i++) {
       const u = (i * 0.618) % 1, z = DECK.cat.z + (this.shot - DECK.cat.z) * u, q = (now * 0.55 + i * 0.37) % 1, a = Math.sin(q * Math.PI) * (1 - t / 6) * 0.42;
-      S.add(this.toWorld([DECK.cat.x + Math.sin(i * 5) * 0.6 * q, DECK.y + 0.4 + q * 3.4, z + q * (3 + this.speed * 0.5)], _a), 1 + q * 4.2, 0, 0, 0, a, i, 1, 1.25);
+      const at = this.toWorld([DECK.cat.x + Math.sin(i * 5) * 0.6 * q, DECK.y + 0.4 + q * 3.4, z + q * (3 + this.speed * 0.5)], _a);
+      if (K.on && i % 2) soft(at, 1.6 + q * 5, a * 1.2, 2 + 5 * q); else S.add(at, 1 + q * 4.2, 0, 0, 0, a, i, 1, 1.25);
     }
-    this.close.glow(S, cam, now);
+    K.glow(S, cam, now);
   }
 }
