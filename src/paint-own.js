@@ -13,12 +13,13 @@ export const TINS = [
   ['Yellow', '#cf9d2c'], ['Orange', '#cc6d2b'], ['Red', '#9c2c25'], ['Wine', '#5c212b'], ['Violet', '#4b4062'], ['Old gold', '#a98a45'],
 ].map(([name, col]) => ({ name, col: asPaint(col) }));
 
+// (`other` and `brush`: the second finish of a changed panel, and the grain from close by: paint-coats.js.)
 // `rough` and `metal` multiply the sheets every scheme shares (jet.js), `shine` is how much of the sky comes back
 export const FINISHES = [
-  { id: 'matt', name: 'Matt', rough: 1.7, metal: 0.3, shine: 0.6 },
-  { id: 'satin', name: 'Satin', rough: 1, metal: 1, shine: 1 },
-  { id: 'gloss', name: 'Gloss', rough: 0.5, metal: 0.45, shine: 1.2 },
-  { id: 'metal', name: 'Metal', rough: 0.54, metal: 1.82, shine: 1.25 },
+  { id: 'matt', name: 'Matt', rough: 1.7, metal: 0.3, shine: 0.6, other: [0.46, 0.1] },
+  { id: 'satin', name: 'Satin', rough: 1.05, metal: 0.6, shine: 1, other: [0.74, 0.1] },      // (round 19: it was half metal, and every colour looked like brushed tin)
+  { id: 'gloss', name: 'Gloss', rough: 0.5, metal: 0.45, shine: 1.2, other: [0.5, 0.1] },
+  { id: 'metal', name: 'Metal', rough: 0.54, metal: 1.82, shine: 1.25, other: [0.56, 0.06], brush: 1 },
 ];
 // polished aluminium gives back most of what falls on it: as pale as this, or it reads as grey paint (round 13)
 const BARE = '#c6c8c7', BARE_UNDER = '#bcbfc0';
@@ -75,7 +76,7 @@ export function schemeOf(d, slot = 0) {
     light: `rgba(255,255,255,${bare ? 0.12 : l < 0.2 ? 0.05 : 0.09})`, dark: `rgba(0,0,0,${bare ? 0.05 : 0.1})`, darker: bare ? 'rgba(0,0,0,0.04)' : 'rgba(0,0,0,0.2)',
     marks: { top: rgba(readable(c, base), 0.9), bottom: rgba(readable(c, under), 0.85), fin: rgba(readable(c, over), 0.92), stencil: rgba(ink, 0.6), stencilUnder: rgba(low, 0.6) },
     pattern: { kind, a, b, c, seed: 5 }, edge: edge === 'none' ? null : { col: c, tips: edge !== 'tail', tail: edge !== 'tips' },
-    number: String(d.number).padStart(2, '0'), badge: BADGES[d.badge], shine: fin.shine, rough: fin.rough, metal: fin.metal, swatch: [bare ? BARE : a, b, c],
+    number: String(d.number).padStart(2, '0'), badge: BADGES[d.badge], shine: fin.shine, rough: fin.rough, metal: fin.metal, other: fin.other, brush: fin.brush, swatch: [bare ? BARE : a, b, c],
   };
 }
 export const ownScheme = (slot, jet) => schemeOf(design(slot, jet), slot);

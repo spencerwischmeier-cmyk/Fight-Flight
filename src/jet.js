@@ -871,7 +871,7 @@ function makePilot(veil, head) {
 // The dark strips down in the gaps round a control surface are 14 mm wide: thinner than a pixel from the chase view, where
 // a pixel hits one or misses it, and the hinge line broke into black dots. `markSlits` (jet-mount.js) marks them, and
 // here a strip takes the paint's own colour (`tone`) as the gap shrinks under a pixel: the painted hinge line, which the
-// sheet's smaller copies soften properly, is what is left.
+// sheet's smaller copies soften properly, is what is left. (Round 19: close to, a gap is painted inside as well, in its own shadow: a third of the paint, not black.)
 function withSlits(m) {
   const veiled = m.onBeforeCompile;
   m.userData.tone = { value: new THREE.Color(0x7c8186) };
@@ -882,7 +882,7 @@ function withSlits(m) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vSlit; varying vec2 vDuct; uniform vec3 uTone; float slit;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + DUCT)      // (down an intake: aircraft/duct-look.js)
-      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
+      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * mix(0.3, 1.0, smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5))); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
   };
   m.customProgramCacheKey = () => 'veil-slits';
   return m;
