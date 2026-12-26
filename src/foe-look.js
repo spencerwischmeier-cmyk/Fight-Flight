@@ -43,7 +43,8 @@ export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', 
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
           ${PAINT_COLOR}
-          vec2 m = (vec2(abs(vBody.x), vBody.z) - uBadge.xy) / uBadge.z; float s = px / uBadge.z, r = length(m), up = step(0.55, vSide.y);
+          vec2 m = (vec2(abs(vBody.x), vBody.z) - uBadge.xy) / uBadge.z; float s = px / uBadge.z, r = length(m), up = step(0.55, vSide.y) * step(1.15, vSkin.z);      // (not on a brace under the wing)
+         
           float disc = 1.0 - smoothstep(1.0 - s, 1.0 + s, r), bar = (1.0 - smoothstep(0.2 - s, 0.2 + s, abs(m.y + m.x * 0.35))) * smoothstep(0.16 - s, 0.16 + s, abs(m.x)) * (1.0 - smoothstep(0.74 - s, 0.74 + s, abs(m.x)));
           float left = 0.55 + 0.45 * smoothstep(0.34, 0.5, texture2D(uGrit, vBody.xz * 0.27).r);      // (stencilled, and worn through in places)
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.032, 0.038), disc * up * 0.85 * left); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.38, 0.33), bar * up * left);
@@ -108,5 +109,7 @@ const DARK = [0.115 / 0.265, 0.125 / 0.31, 0.135 / 0.37];          // (over the 
 export function borrow(C, e) {
   if (C.wave < 2 || C.wave % 3 === 0) return;
   const id = BORROWED[(C.wave >> 1) % BORROWED.length], F = C.friendMesh[id]; if (!F || !C.friendMids.kinds[id]?.mesh) return;
+  let n = 0; for (const x of C.enemies) if (x.craft === F && (x.alive || x.fall > 0)) n++; for (const f of C.friends) if (f.aircraft === id && (f.alive || f.fall > 0)) n++;
+  if (n > 4) return;          // (six of a kind is all there is room for in one mesh, wingmen and wrecks on their way down counted in)
   e.craft = F; e.anchors = F.anchors; e.aircraft = F.id; e.tint = DARK;
 }
