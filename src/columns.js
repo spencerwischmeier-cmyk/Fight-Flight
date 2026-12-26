@@ -37,11 +37,11 @@ export class Columns {
       const dx = c.pos.x - S.ex, dz = c.pos.z - S.ez, d = Math.sqrt(dx * dx + dz * dz); if (d > 30000 || !S.seen(_p.set(c.pos.x + W.x * every * 0.7, c.pos.y + H * 0.5, c.pos.z + W.z * every * 0.7), H)) continue;
       const n = d < 3500 ? 14 - 2 * spare : d < 8000 ? 9 - spare : 5; S.floor = c.pos.y - 4;
       for (let j = 0; j < n; j++) {
-        const turn = age / every + j / n, u = fract(turn), t = u * every, from = age - t;          // (from: when this puff left the fire)
+        const odd = fract((j + 1) * 0.618 + c.seed), turn = age / every + (j + 0.75 * (odd - 0.5)) / n, u = fract(turn), t = u * every, from = age - t;          // (from: when this puff left the fire. They do not leave it in step: evenly spaced and of a size they stood on each other like beads)
         if (from < 0 || from > c.burns) continue;
-        const w = 7 * Math.floor(turn) + j * 2.4 + c.seed * 40, blow = t * (0.55 + 1.05 * u), sway = 26 * k * u;
+        const w = 7 * Math.floor(turn) + j * 2.4 + c.seed * 40, blow = t * (0.55 + 1.05 * u), sway = 40 * k * (0.12 + u);
         _p.set(c.pos.x + W.x * blow + Math.sin(w) * sway, c.pos.y + 6 * k + H * (1 - Math.pow(1 - u, 1.55)), c.pos.z + W.z * blow + Math.cos(w * 1.3) * sway);
-        const size = (17 + 86 * Math.pow(u, 0.72)) * k * (n > 5 ? 1 : 1.25) * (0.85 + 0.3 * fract(w * 0.37)), far = Math.hypot(_p.x - S.ex, _p.y - S.ey, _p.z - S.ez);
+        const size = (19 + 104 * Math.pow(u, 0.72)) * k * (n > 5 ? 1 : 1.25) * (0.68 + 0.64 * fract(w * 0.37)), far = Math.hypot(_p.x - S.ex, _p.y - S.ey, _p.z - S.ez);
         const thin = clamp((far / size - 1.5) * 0.7, 0, 1); if (thin < 0.03) continue;          // (flown through, it thins out before it fills the picture)
         const fresh = Math.min(1, from / 4) * Math.min(1, (c.burns - from) / 25 + 0.15), sm = 0.9 * Math.min(1, u * 14) * Math.pow(1 - u, 0.95) * fresh * thin; if (sm < 0.03) continue;
         S.add(_p, size, 0, 0, 0, sm, Math.floor(w * 3.7) + 0.5 * fract(w * 0.61) + 0.22 * u, 2, 0.095 + 0.2 * u * u);
