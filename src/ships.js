@@ -96,7 +96,7 @@ export function hurtRoom(m) {
 // What each face of a warship is (src/foe-worn.js): her side, a deck, a row of windows, or the rest of her
 const steel = f => (Math.abs(f.c[0] - TORN) < 1e-5 ? 10 : Math.abs(f.c[0] - f.c[1] + 0.001) < 0.0105 && Math.abs(f.c[2] - f.c[1] - 0.001) < 2e-4 && f.c[1] > 0.3015 && f.c[1] < 0.3125 ? 9 : f.y0 > 1e8 ? 0 : f.y1 < 9 && f.y0 < 6 && f.x1 - f.x0 + f.z1 - f.z0 > 5 && Math.abs(f.n[1]) < 0.7 ? 6 : f.n[1] > 0.9 && f.z1 - f.z0 > 5 && f.y1 < 14 ? 7 : f.c[0] < 0.09 && f.c[2] > f.c[0] && Math.abs(f.n[1]) < 0.6 && f.y0 > 11 && !(f.z0 > 3 && f.z1 < 13) && f.y1 - f.y0 < 1.6 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0);
 // The same paint on an escort drawn elsewhere (the carrier's two: src/carrier.js); `mesh`: the instanced mesh she goes in
-export function wornEscort(geo, mesh, fleet) { mesh.geometry = madeOf(geo, null, steel); openUp(mesh.geometry, 0.5); hurtRoom(mesh); mesh.material = fleet.mesh.cargo.material; }
+export function wornEscort(geo, mesh, fleet) { mesh.geometry = madeOf(geo, null, steel); openUp(mesh.geometry, 0.5); hurtRoom(mesh); mesh.material = fleet.mesh.escort.material; }
 
 const mast = f => f.y0 > 16.35 && f.z0 > -14.5 && f.z1 < -9, aft = z => f => f.n[2] < -0.99 && Math.abs(f.c[0] - TORN) < 1e-5 ? true : f.c[0] === f.c[1] && Math.abs(f.c[0] - TORN) < 1e-5 ? false : (f.z0 + f.z1) / 2 > z;
 
@@ -104,7 +104,7 @@ export class Fleet {
   constructor(far, noise = null) {
     // (ships sit in the sea, which is painted, not built: the part of a hull below the water is simply not drawn)
     // Their steel, rust, windows and boxes: src/foe-worn.js.
-    const skin = (z = 0, cast = []) => wornMaterial(far, noise, 1, z, [0, 16.4, -11.6], cast);
+    const skin = this.skin = (z = 0, cast = []) => wornMaterial(far, noise, 1, z, [0, 16.4, -11.6], cast);
     const boxes = f => (steel(f) > 8 ? steel(f) : f.z0 > -71 && f.z1 < 52 && f.y0 > 11.3 && f.x1 - f.x0 < 3 ? 5 : f.y1 < 14 && f.y0 < 9 && f.z1 - f.z0 + f.x1 - f.x0 > 5 && Math.abs(f.n[1]) < 0.8 ? 6 : steel(f));
     this.mesh = {
       escort: new THREE.InstancedMesh(madeOf(buildEscortGeometry(), null, steel, mast, aft(BACK.escort)), skin(BACK.escort, [[0, -18, 6.2, 18.5], [0, -11.6, 1.5, 27], [0, 7.8, 3.3, 19], [0, 25, 5.6, 12.6], [0, 35, 5.6, 12.6]]), MAX_SHIPS),

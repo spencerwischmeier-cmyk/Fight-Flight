@@ -287,7 +287,7 @@ export class Combat {
     this.friendMesh = {};             // one instanced mesh an aircraft kind, built the first time one of that kind is sent
     this.parts = Array.from({ length: 300 }, () => new Puff()); this.partAt = 0;
 
-    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uSunTo ??= world.shared.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
+    const far = jet.far, paint = jet.paint; far.uGrit ??= { value: world.noise }; far.uSunTo ??= world.shared?.uSunDir;          // foes: (the game's noise, for whatever wears out: src/foe-worn.js) end foes
     // Each kind of enemy has a shape of its own (src/enemy-shapes.js), in true metres, with its paint in the
     // shape's own colours: one instanced mesh for the close shape and one for the far-off one, a kind. A mesh
     // with nothing in it is not drawn at all. The one colour a jet is free to be anything: a flash when it is
