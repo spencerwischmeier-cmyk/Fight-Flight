@@ -333,7 +333,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   const bool onField = false;
 #endif
-  if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); toSun = metres < 3.0 ? textureGrad(uCover, cu + sunward, goX, goY) : cover; }      // (nothing stands on a sheer wall)
+  if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); float near2 = 2.4 - 1.7 * uEase, k9 = 1.0 - smoothstep(0.6 * near2, near2, metres); toSun = k9 > 0.0 ? mix(cover, textureGrad(uCover, cu + sunward, goX, goY), k9) : cover; }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
   // photographs of the ground itself (land-worn.js, art/soil.webp): tussocks and stones at their own size from low down, and once more four times as
   // large, where a pixel has outgrown them
@@ -341,7 +341,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   if (steep < 0.55 && !onField && metres < 3.2) {
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
-    else if (large1 > 0.0 && uPlain < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
+    else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
     tuft += 0.42 * (soil.g - 0.5) + 0.38 * small1 * (soil.g - 0.5);
   }
   float bedRim = fwidth(worn.b) / metres;
@@ -528,7 +528,7 @@ ${TOWN_GROUND}
 #else
   const bool near1 = true;
 #endif
-  if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 7.0) {
+  if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 7.0 - 6.0 * uEase) {
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
     woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
 #ifdef TOWN
@@ -543,7 +543,7 @@ ${TOWN_GROUND}
     // (close to, a photograph of a wood from straight above, 95 m a side; further off, where it would repeat, whole clumps out of the drawn one)
     float nearK = 1.0 - smoothstep(1.6, 4.5, metres), crown = 0.5, crownSun = 0.5;
     if (nearK > 0.0) { vec2 c4 = cu * 1.2316 + 0.21; float l4 = log2(metres * 5.4); crown = mix(0.5, textureLod(uSoil, c4, l4).r, nearK); crownSun = mix(0.5, textureLod(uSoil, c4 + sunward * 1.7, l4).r, nearK); }
-    vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = 0.42, clumpSun; if (metres > 0.8) clump = mix(0.42, textureLod(uCover, c3, l3).r, smoothstep(0.8, 1.6, metres)); clumpSun = clump; if (metres > 1.6 && metres < 14.0) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
+    vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = 0.42, clumpSun; if (metres > 0.8) clump = mix(0.42, textureLod(uCover, c3, l3).r, smoothstep(0.8, 1.6, metres)); clumpSun = clump; if (metres > 1.6 && metres < 14.0 - 12.0 * uEase) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
     float kind = smoothstep(0.40, 0.60, heathN + 0.4 * (cover.r - 0.42) - 0.10 * damp);
     vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind) * vec3(0.82, 0.92, 1.12);
     alb = mix(alb, leaf * mix(0.22 + 1.85 * cover.r, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * fine), wood);
@@ -709,7 +709,7 @@ ${WEAR_ROOMS}#else
   // of the two that say how much sky there is the lesser counts, not the one times the other, or a ravine is black at noon)
   // (the eye gets used to the dark: with a low sun the shaded land is given back some of what the sky sheds on it, as round the airfield, around.js)
 #ifdef BASE
-  eased = mix(1.0, eased, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - uAround));
+  eased = mix(1.0, eased, max(baseFar, 1.0 - uAround));
 #endif
   open *= eased;
 #endif
@@ -988,7 +988,7 @@ export function install() {
     uCloudTex: jet.far.uCloudTex, uVeilRes: jet.far.uVeilRes, uCloudDist: jet.far.uCloudDist,
     uSunLow: { value: new THREE.Vector3(low[0], low[1], low[2]) }, uSunHigh: { value: new THREE.Vector3(high[0], high[1], high[2]) },
     uAmbSky: { value: new THREE.Vector3(a[0], a[1], a[2]) },
-    uCloudLow: { value: 1400 }, uShadeLow: { value: 1400 }, uTime: { value: 0 }, uHazeB: world.haze ?? { value: 4.6e-5 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, uPlain: { value: 0 }, ...MOMENT,
+    uCloudLow: { value: 1400 }, uShadeLow: { value: 1400 }, uTime: { value: 0 }, uHazeB: world.haze ?? { value: 4.6e-5 }, uAmbK: { value: look.amb }, uSunK: { value: look.sun }, uFill: { value: 0.13 }, uPlain: { value: 0 }, uEase: { value: 0 }, ...MOMENT,
   };
   const lamps = { value: skyLamps(0.7) };                  // how brightly lamps and windows show under this sky
   // the shadows round the airfield's buildings (base-near.js): plain daylight until they are worked out
@@ -1421,7 +1421,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     }
     const e = world.sunAtCamera;
     shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
-    shared.uPlain.value = step - 1; if (time > 1.5) for (const it of items) if (it.fade.value > 0.004 || !(it.lazy || it.isl.kind === 'gorge')) pictures.want(it.isl.name);      // (the far countries' pictures only when they can be seen)
+    shared.uPlain.value = step - 1; shared.uEase.value = (world.spare ?? 0) / 3; if (time > 1.5) for (const it of items) if (it.fade.value > 0.004 || !(it.lazy || it.isl.kind === 'gorge')) pictures.want(it.isl.name);      // (the far countries' pictures only when they can be seen)
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
     if (lights) lights.visible = lamps.value > 0.001;
     seeTowns(camera); seeField(camera);

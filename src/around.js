@@ -30,11 +30,13 @@ export const AROUND_PARS = `
 uniform sampler2D uRelief;   // (above)
 uniform vec4 uBaseAt;
 uniform float uAround;       // 1 when there is all that to be seen, 0 on "Smoothest" and until it is made
+float baseFar;               // how far out of that country a point is (AROUND_LEAN works it out, once)
 // low air that lies in the valley and over the shore when the sun is down: how much of it is on the way (none this side of 1.2 km: near land keeps its own colour)
-float valley(float dist, float h) { return uAround * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * 0.30 * (1.0 - exp(-max(dist - 1200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
+float valley(float dist, float h) { return uAround * (1.0 - baseFar) * 0.30 * (1.0 - exp(-max(dist - 1200.0, 0.0) / 2400.0)) * exp(-max(h, 0.0) / 150.0) * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)); }
 ${AIR}${DUSKY}`;
 // the ground leans by the relief as well
 export const AROUND_LEAN = `
+  baseFar = smoothstep(1900.0, 3000.0, length(vBase));
   vec4 relief = vec4(0.5, 0.5, 0.5, 0.0);
   if (uAround > 0.0) {
     vec2 ru = (vBase - vec2(${F1(RELIEF.u)}, ${F1(RELIEF.v)})) / ${F1(RELIEF.size)};
@@ -99,13 +101,13 @@ export const AROUND_GROUND = `
 `;
 // what the sky does: less of it down in the gullies; and a wet beach mirrors it
 export const AROUND_OPEN = `
-  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * mix(dusky(), 1.0, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - smoothstep(0.5, 4.0, h))); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
+  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * mix(dusky(), 1.0, max(baseFar, 1.0 - smoothstep(0.5, 4.0, h))); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
 `;
 export const AROUND_WET = `
   if (ditch > 0.0) col = mix(col, mix(vec3(0.02, 0.022, 0.016) * amb, skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.12, rd.z))) * 0.8, 0.04 + 0.90 * pow(1.0 - max(-rd.y, 0.0), 4.0)), ditch * (0.45 + 0.55 * smoothstep(0.42, 0.55, mid)));
   // looking toward a low sun: the grass and stones along every edge catch the glow behind them
   {
-    float edge = uAround * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)) * (1.0 - smoothstep(1900.0, 3000.0, length(vBase))) * step(0.5, h) * (1.0 - paved);
+    float edge = uAround * (1.0 - smoothstep(0.06, 0.30, uSunDir.y)) * (1.0 - baseFar) * step(0.5, h) * (1.0 - paved);
     if (edge > 0.0) {
       float back = max(dot(normalize(rd.xz), normalize(uSunDir.xz)), 0.0), slant = 1.0 - max(dot(N, -rd), 0.0);
       col += alb * skyLut(vec3(uSunDir.x, 0.06, uSunDir.z)) * (0.55 * edge * back * back * slant * slant * slant * open * clamp(1.0 + 2.6 * tuft + 0.9 * hollow, 0.0, 2.4));

@@ -81,7 +81,7 @@ export class LandPictures {
 // ---- for the land's shader (LAND_FRAG in scenery.js; nothing of it for what people have built)
 export const WORN_PARS = /* glsl */`
 uniform sampler2D uWorn, uSoil;           // (uSoil: four photographs in one, light and dark only: r a wood from above, 95 m; g hill grass, 12 m; b broken stone, 12 m; a beach stones)
-uniform float uWornK, uWornAt, uPlain;     // (uPlain 1 on "Smoothest": the small look-ups are left out)
+uniform float uWornK, uWornAt, uPlain, uEase;     // (uPlain 1 on "Smoothest": the small look-ups are left out; uEase, a third at a time, how much of them the governor wants spared)
 varying vec2 vIsle;                        // the island's own metres`;
 export const WORN_LEAN = /* glsl */`
   vec4 worn = vec4(0.50196, 0.50196, 0.50196, 1.0);
@@ -122,7 +122,7 @@ export const ROCK_PARS = /* glsl */`
 vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {      // ax, ay: from one pixel to the next, across and up the picture; seen: log2 of the metres a pixel covers
   vec4 t = (textureGrad(uCliff, at / 380.0 + big1 * 0.37, ax / 380.0, ay / 380.0) - 0.50196) * vec4(1.0, 1.0, 1.05, 1.0);
   if (seen < 0.9) { float k = 0.95 * smoothstep(0.9, -0.2, seen); vec4 u = textureGrad(uCliff, TURN2 * at / 61.0 + big1 * 0.61, TURN2 * ax / 61.0, TURN2 * ay / 61.0) - 0.50196; t += vec4(0.777 * u.x + 0.629 * u.y, 0.777 * u.y - 0.629 * u.x, u.b, 0.45 * (u.a + 0.42)) * k; }
-  if (seen < -1.6 && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6, -2.8, seen); vec4 u = textureGrad(uCliff, TURN3 * at / 9.7 + 0.3, TURN3 * ax / 9.7, TURN3 * ay / 9.7) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
+  if (seen < -1.6 - uEase && uPlain < 0.5) { float k = 0.9 * smoothstep(-1.6 - uEase, -2.8 - uEase, seen); vec4 u = textureGrad(uCliff, TURN3 * at / 9.7 + 0.3, TURN3 * ax / 9.7, TURN3 * ay / 9.7) - 0.50196; t.rgb += vec3(0.423 * u.x - 0.906 * u.y, 0.906 * u.x + 0.423 * u.y, u.b) * k; }
   return t;
 }
 `;
