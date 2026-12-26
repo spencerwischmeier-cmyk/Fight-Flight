@@ -1,0 +1,118 @@
+// What the sea's shader (ocean() in shaders.js) need not work out again at every point of the picture, worked out once a frame here:
+// the colours of the water and of foam in this light, how the air thickens on the way down, where the clouds' shadows fall; and the
+// skyline: for 512 directions round the camera, what stands in the sea that way, how high and how far off. From that one small picture
+// (one read a point) the water before an island, a ship or the carrier takes its dark mirror image, and the sun's road stops
+// where an island hides the sun.
+import * as THREE from 'three';
+import { game } from './game.js';
+import { HAZE_H, LOW, LOW_H } from './air.js';
+
+const W = 65536, BINS = 512, ROUNDS = 4, TAU = Math.PI * 2;
+const V = () => ({ value: new THREE.Vector3() });
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const luma = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+
+export function seaUniforms() {
+  const t = new THREE.DataTexture(new Uint16Array(BINS * 4), BINS, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
+  return {
+    uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
+    uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
+    uShade: { value: new THREE.Vector2() },                       // from a place on the sea to the cloud that shades it, on the map of clouds
+    uStand: { value: t }, uStandK: { value: 0 },                  // the skyline, and whether anything stands in it at all
+  };
+}
+
+export class SeaLight {
+  constructor(world) {
+    this.world = world; this.cells = null; this.queue = null; this.round = 0; this.any = false;
+    this.next = new Float32Array(BINS * 4); this.first = new Float32Array(BINS).fill(1e6); this.first2 = new Float32Array(BINS).fill(1e6);
+    this.eye = new THREE.Vector3(); this.az = new THREE.Vector2(1, 0);
+  }
+
+  // Once a frame, after the camera and the sunlight are known.
+  update() {
+    const w = this.world, u = w.bgPass.u, s = w.shared, L = s.uSunDir.value, E = u.uSunE.value, A = u.uAmbSky.value, water = u.uWater.value, k = u.uSeaK.value, eye = s.uCamPos.value;
+    const dusk = 1 - ss(0.02, 0.30, L.y), up = Math.max(L.y, 0);
+    // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
+    // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
+    const tint = [1 + 0.50 * dusk, 1 + 0.02 * dusk, 1 - 0.16 * dusk], day = 1 - dusk;
+    const put = (out, light, amount) => {
+      const c = [light.x * water.x * tint[0] * amount, light.y * water.y * tint[1] * amount, light.z * water.z * tint[2] * amount], y = luma(c), keep = 0.72 - 0.14 * dusk, g = [1.0 + 0.10 * day, 1.05 + 0.07 * day, 1.25 - 0.05 * day];
+      out.value.set(y * g[0] * (1 - keep) + c[0] * keep, y * g[1] * (1 - keep) + c[1] * keep, y * g[2] * (1 - keep) + c[2] * keep);
+    };
+    put(u.uSeaA, A, 2.6 + 3.4 * dusk); put(u.uSeaB, E, 0.12 - 0.105 * dusk + 0.36 * up);
+    u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
+    u.uFoamA.value.copy(A).multiplyScalar(1.5); u.uFoamB.value.copy(E).multiplyScalar(0.03 + 0.25 * up);
+    const y = Math.max(eye.y, 0), layer = H => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
+    k.set(dusk, u.uHazeB.value * (layer(HAZE_H) + LOW * layer(LOW_H)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
+    const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
+    u.uShade.value.set(L.x * c - u.uDrift.value.x, L.z * c - u.uDrift.value.y);
+    u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
+    u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
+    this.stand(u, eye);
+  }
+
+  // The land as a list of blocks (x, z, half its width, height), from the islands' own heights: 256 m wide, 90 where things are small. Made in slices
+  // behind the title, about a thousand looks at the ground a frame.
+  gather() {
+    const G = game.scenery; if (!G?.heightAt || !G.islands?.length) return false;
+    this.queue ??= { list: [], i: 0, row: 0 };
+    const q = this.queue; let looks = 0;
+    while (q.i < G.islands.length) {
+      const s = G.islands[q.i], reach = Math.min(s.radius, (s.land ?? s.radius) + 300), big = reach > 2600 ? 256 : 90, n = Math.ceil(2 * reach / big), step = big / 4;
+      for (; q.row < n; q.row++) {
+        if (looks > 1000) return false;
+        for (let c = 0; c < n; c++) {
+          let top = 0, sum = 0;
+          for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const h = G.heightAt(s.x - reach + (c * 4 + a + 0.5) * step, s.z - reach + (q.row * 4 + b + 0.5) * step); if (h > top) top = h; if (h > 1) sum++; }
+          looks += 16;
+          if (sum > 1 && top > 4) q.list.push(s.x - reach + (c + 0.5) * big, s.z - reach + (q.row + 0.5) * big, big * 0.5 * Math.sqrt(sum / 16), top * (0.75 + 0.25 * sum / 16));
+        }
+      }
+      q.i++; q.row = 0;
+    }
+    this.cells = new Float32Array(q.list); this.queue = null;
+    return true;
+  }
+
+  block(x, z, half, h) {
+    const e = this.eye; let dx = x - e.x, dz = z - e.z; dx -= W * Math.round(dx / W); dz -= W * Math.round(dz / W);
+    const d2 = dx * dx + dz * dz; if (d2 > 9e8) return;
+    const d = Math.sqrt(d2), mid = (0.5 + Math.atan2(dx * this.az.y - dz * this.az.x, dx * this.az.x + dz * this.az.y) / TAU) * BINS - 0.5, wide = Math.min(half / Math.max(d, half) * BINS / TAU, BINS / 4), N = this.next;
+    for (let i = Math.ceil(mid - wide - 0.5), to = Math.floor(mid + wide + 0.5); i <= to; i++) {
+      const j = i & (BINS - 1), o = j * 4, near = h / Math.max(d - 0.93 * this.first[j], 60);
+      if (d < this.first2[j]) this.first2[j] = d;
+      // (two things a direction: what stands highest against the sky, and what stands highest seen from the water close before the first land)
+      if (h * N[o + 3] > N[o + 2] * d) { N[o + 2] = h; N[o + 3] = d; }
+      if (near * Math.max(N[o + 1] - 0.93 * this.first[j], 60) > N[o]) { N[o] = h; N[o + 1] = d; }
+    }
+  }
+
+  stand(u, eye) {
+    if (!this.cells && !this.gather()) return;
+    const c = this.cells, n = c.length / 4, N = this.next;
+    if (this.round === 0) {
+      this.eye.copy(eye); this.az.copy(this.world.shared.uSunAz.value); [this.first, this.first2] = [this.first2, this.first]; this.first2.fill(1e6);
+      for (let i = 0; i < N.length; i += 4) { N[i] = N[i + 2] = 0; N[i + 1] = N[i + 3] = 3e4; }
+      // (ships and the carrier: a row of blocks along each)
+      const C = game.carrier; if (C?.on && C.pos) this.ship(C.pos.x, C.pos.z, C.heading ?? 0, 165, 24, 21);
+      const all = game.combat?.enemies; if (all) for (let i = 0; i < all.length; i++) { const e = all[i]; if (e.ship && !e.site && e.alive && e.pos) this.ship(e.pos.x, e.pos.z, e.heading ?? 0, 65, 11, 15); }
+    }
+    for (let i = Math.floor(n * this.round / ROUNDS), to = Math.floor(n * (this.round + 1) / ROUNDS); i < to; i++) this.block(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]);
+    if (++this.round < ROUNDS) return;
+    this.round = 0;
+    const d = u.uStand.value.image.data, half = THREE.DataUtils.toHalfFloat; let any = 0;
+    for (let i = 0; i < BINS; i++) {
+      const o = i * 4, a = ((i + 1) & (BINS - 1)) * 4, b = ((i - 1) & (BINS - 1)) * 4;
+      for (let k = 0; k < 4; k += 2) {      // (beside an edge the empty one takes its neighbour's distance, so that between the two only the height falls away)
+        const h = N[o + k], far = h > 0 ? N[o + k + 1] : N[a + k] > 0 ? N[a + k + 1] : N[b + k + 1]; if (h > 0) any = 1;
+        d[o + k] = half(h); d[o + k + 1] = half(far);
+      }
+    }
+    if (any || this.any) u.uStand.value.needsUpdate = true;
+    this.any = !!any; u.uStandK.value = any;
+  }
+
+  ship(x, z, heading, half, wide, h) { const s = Math.sin(heading) * half / 3, c = Math.cos(heading) * half / 3; for (let i = -3; i <= 3; i++) this.block(x + s * i, z + c * i, wide, h); }
+}
