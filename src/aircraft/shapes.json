@@ -19,6 +19,7 @@
  "src/aircraft/qm88.js",
  "src/aircraft/hd90.js",
  "src/base-yard-jets.js",
+ "src/great-foes.js",
  "src/aircraft/foes-kit.js",
  "src/aircraft/vents.js",
  "src/aircraft/panes.js",
@@ -33,5 +34,17 @@
  "src/aircraft/pa60-blades.js",
  "src/aircraft/pa60-parts.js",
  "src/aircraft/sv21-parts.js",
- "src/aircraft/qm88-nacelle.js"
+ "src/aircraft/qm88-nacelle.js",
+ "src/hideout.js",
+ "src/cruiser.js",
+ "src/submarine.js",
+ "src/hideout-station.js",
+ "src/hideout-breaker.js",
+ "src/hideout-shape.js",
+ "src/hideout-look.js",
+ "src/cruiser-shape.js",
+ "src/cruiser-look.js",
+ "src/submarine-shape.js",
+ "src/submarine-look.js",
+ "src/hideout-station-shape.js"
 ]

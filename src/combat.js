@@ -26,12 +26,8 @@ import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
 import { FIRST_JET } from './airframes.js';
 // fortress: the Nightwharf (src/fortress.js)
 import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
-import { Hideout } from './hideout.js';          // foes: the yard in Cleftmoor's gorge, and the great cruiser
-import { Cruiser, CRUISER_PARTS } from './cruiser.js';
+import { Absent, behind } from './behind.js';          // foes: (the yard in Cleftmoor's gorge, the great cruiser, the submarine, the station, the icebreakers: great-foes.js, fetched behind the title)
 import { Carrier } from './carrier.js';          // foes: (our own carrier, and the station in the snow) end foes
-import { Station } from './hideout-station.js';
-import { Breakers } from './hideout-breaker.js';
-import { Submarine, SUB_PARTS } from './submarine.js';          // foes: (round 12: the submarine and its winged missiles; helicopters)
 import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
@@ -47,6 +43,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 const UP = new THREE.Vector3(0, 1, 0);
+const CRUISER_PARTS = 8, SUB_PARTS = 7;          // places for the parts of the cruiser and of the submarine (great-foes.js says when these are wrong)
 const MAX_ENEMIES = 16, MAX_MISSILES = 30;      // room for a swarm of drones, a salvo and a burst of rockets
 const FLOOR = 40;               // flight.js holds the jet this far above the sea or the land
 const FOE_HIT = 8;              // a ship's or a bomber's round within this of the jet has hit it (m)
@@ -341,11 +338,14 @@ export class Combat {
     playerIs(PLAYER_TARGET);
     this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
     jet.scene.add(...this.fortress.meshes);
-    // foes: (the cruiser's parts stand just before the fortress' in `enemies`)
-    this.hideout = new Hideout(this, far); this.cruiser = new Cruiser(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS, -FORT_PARTS));
-    this.submarine = new Submarine(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS - SUB_PARTS, -FORT_PARTS - CRUISER_PARTS));          // (and the submarine's before those)
-    jet.scene.add(...this.hideout.meshes, ...this.cruiser.meshes, ...this.submarine.meshes);
-    this.carrier = new Carrier(this, far, many); this.station = new Station(this, far, many); this.breakers = new Breakers(this); jet.scene.add(...this.carrier.meshes, ...this.station.meshes, ...this.breakers.meshes);          // foes: end foes
+    // foes: (behind the title: who comes in a mission of his own)
+    this.carrier = new Carrier(this, far, many); jet.scene.add(...this.carrier.meshes);
+    for (const k of ['hideout', 'cruiser', 'submarine', 'station', 'breakers']) this[k] = new Absent();
+    this.greatFoes = m => {          // (m: great-foes.js, once it is here: main.js)
+      if (!m || !(this.cruiser instanceof Absent)) return;
+      jet.scene.add(...m.bringGreat(this, far, many, this.enemies.slice(-FORT_PARTS - CRUISER_PARTS, -FORT_PARTS), this.enemies.slice(-FORT_PARTS - CRUISER_PARTS - SUB_PARTS, -FORT_PARTS - CRUISER_PARTS)));          // (their parts stand just before the fortress' in `enemies`)
+    };
+    this.greatFoes(behind('great'));          // foes: end foes
     // end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
     dressFoes(this.foeMesh, far);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)

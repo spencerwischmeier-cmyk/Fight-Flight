@@ -12,6 +12,7 @@ import { game } from './game.js';
 import { SITES } from './weapon-data.js';
 import { HIDEOUT, MOUTH, LAMPS, TOWER, SHIP, layout, dockSolid, bridgeSolid } from './hideout-shape.js';
 import { HideoutMeshes, NEAR, FAR } from './hideout-look.js';
+import { GATES } from './hideout-gates.js';
 import { Searchlights, lamplit } from './searchlight.js';
 
 const WORLD = 65536, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), DEG = Math.PI / 180, rnd = (k = 1) => (Math.random() * 2 - 1) * k;
@@ -22,7 +23,7 @@ export const DOCK = { ...SITES.radar, id: 'dock', name: 'Ship in dock', many: 's
 // Its guns: the ground site's own, but the walls leave a jet nowhere to turn, so they shoot wider, softer and not so far. (A jet that
 // only follows the gorge at 250 m/s and never dodges comes through all six with about half its armour on Normal: tools/hideouttest.node.mjs.)
 export const NEST = { ...SITES.gun, name: 'Gun nest', many: 'gun nests', gunRange: 1500, gunHit: 2, gunSpread: 0.046, flakRange: 2600, flakEvery: 2.6, flakHit: 6, flakNear: 45 };
-export const GATES = { swing: 2.6, open: 10, shut: 6, call: 2300, low: 420, after: 3 };          // seconds to swing, to stand open, to stay shut at least; how near (m) and how low the jet is when they open; how many posts must be gone first
+export { GATES };
 const AT = [0, 11, 36];                                      // the ship's middle, in the dock's own frame
 
 export const HIDEOUT_LINES = {

@@ -11,11 +11,12 @@
 // says instead what it is made of: ROCK, CAST (concrete) or NET, which the shader draws by sums, with no picture.
 import * as THREE from 'three';
 import { Piece, block, drum, tag, merge, STEEL, RUST, CREAM, DARK, METAL, WARM } from './fortress-shape.js';
+import { MOUTH } from './hideout-gates.js';
+export { MOUTH };
 import { hull, rowsOf } from './enemy-shapes.js';
 
 export const HIDEOUT = 'The Underquay';
 export const ROCK = -1, CAST = -2, NET = -3;
-export const MOUTH = { w: 25, h: 40, back: 82, brow: 54 };          // half its width, its height, how deep the hall is, the top of the concrete
 export const SHIP = 1, HALL = 2;                                    // numbers in `life`: the ship's, and all else that stands in the light of the hall
 export const LAMPS = [[-31, 47, -3], [31, 47, -3]];                  // the two searchlights on the mouth's face
 const SAND = [0.40, 0.295, 0.19], CONC = [0.255, 0.245, 0.225], GREEN = [0.135, 0.15, 0.08], PLATE = [0.20, 0.21, 0.22], PRIMER = [0.33, 0.085, 0.035], YELLOW = [0.55, 0.34, 0.03];

@@ -7,8 +7,9 @@
 // page's own list and put on the one of what is kept for playing with no signal. (Each is written out: whatever packs the game into one file has to see them.)
 const FROM = {
   parked: () => import('./base-yard-jets.js'),          // the parked aircraft of the airfield, 72 KB of numbers
+  great: () => import('./great-foes.js'),               // the cruiser, the submarine, the yard in the gorge, the station in the snow, the icebreakers: 80 KB
 };
-const FILE = { parked: 'base-yard-jets.js' };
+const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js' };
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
 const node = globalThis.process?.versions?.node ? globalThis.process.getBuiltinModule('node:module').createRequire(import.meta.url) : null;
 
@@ -28,3 +29,10 @@ export function behind(name) {
 }
 // it was asked for and will not come (no signal, and no copy of it kept): whoever waits goes on without
 export const lost = name => got.has(name) && !got.get(name);
+
+// Who stands in a great enemy's place until its script is here: never in the way, never due, and nothing comes of sending for it.
+export class Absent {
+  get meshes() { return []; } get busy() { return false; } get up() { return false; } get on() { return false; } get dist() { return Infinity; } get mark() { return null; } get slots() { return []; }
+  clear() {} shift() {} update() {} draw() {} glow() {} build() {}
+  stops() { return false; } due() { return false; } cold() { return false; } send() { return null; } arrive() { return null; }
+}

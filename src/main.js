@@ -35,7 +35,7 @@ const rest = Promise.all([
 const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
 late.catch(() => {});
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
-const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
+const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked'), wantBehind('great')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
 shapeSoon.catch(() => {});
 rest.catch(() => {});                            // (one that cannot be fetched is boot()'s to tell of, when it gets there)
 
@@ -1000,6 +1000,7 @@ async function boot() {
     await nextFrame(); await nextFrame();
   }
   await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
+  if (!STILL) await setUp('great enemies', async () => { const m = await wantBehind('great'); await nextFrame(); combat.greatFoes(m); await nextFrame(); });      // (in time for the title's warm-up, which builds their shaders)
   await setUp('missions', missions); await setUp('hangar', hangar);
   // Buttons a part added for the flying (controls.on.<name>) keep quiet while a menu has the controller or the
   // game is paused, like the fight's own: the D-pad moves the ring in a menu, it must not also change weapon.
@@ -1031,7 +1032,7 @@ function showTitle() {
   ui.start.classList.add('soon');
   $('campaign').hidden = $('hangar-open').hidden = false;
   warmSoon = 0; gov.pause(60);
-  wantBehind('parked');                      // (what comes behind the title: src/behind.js)
+  wantBehind('great'); wantBehind('parked');  // (what comes behind the title: src/behind.js)
   resize();
   new ResizeObserver(() => { resizeSoon = true; }).observe(canvas);
   addEventListener('orientationchange', () => setTimeout(() => { resizeSoon = true; }, 250));
