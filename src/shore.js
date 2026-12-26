@@ -46,11 +46,13 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
     // breakers: lines of white that rise where the water is about four metres deep and roll up the beach, one every eleven seconds or so,
     // steep in front and dragging a torn sheet behind; each is its own length along the shore. Too small to see, only their average is left
-    if (depth > 0.0 && depth < 6.0) {
+    // (in a gale they break farther out, and everywhere)
+    float gale = 0.32 + 0.68 * clamp(uFront.z + dot(vWorld.xz - cameraPosition.xz, uFront.xy), 0.0, 1.0);
+    if (depth > 0.0 && depth < 6.0 + 4.0 * gale) {
       float roll = depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 2.6 + (fine - 0.5) * 0.55 + (torn - 0.5) * 0.30,          // (enough of the noise that the straight sides of the island's grid do not show in the lines)
          set = floor(roll), f = fract(roll);
-      float here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.10) * smoothstep(5.2, 2.4, depth) * mix(0.30, 1.0, smoothstep(0.008, 0.035, lean)), seen = 1.0 - smoothstep(0.25, 0.9, px);
-      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px + 0.35 * (1.0 - smoothstep(0.005, 0.03, lean)), f) * (0.35 + 1.1 * torn) + 0.42 * (1.0 - f) * smoothstep(0.0, 0.25, f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f));
+      float here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.11 + 0.07 * gale + 0.5 * (mid - 0.5)) * smoothstep(5.2 + 4.3 * gale, 2.4 + 2.6 * gale, depth) * mix(0.30, 1.0, smoothstep(0.008, 0.035, lean)), seen = 1.0 - smoothstep(0.25, 0.9, px);
+      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px + 0.35 * (1.0 - smoothstep(0.005, 0.03, lean)), f) * (0.35 + 1.1 * torn) + (0.42 + 0.45 * gale) * (1.0 - f) * smoothstep(0.0, 0.25, f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f) + 0.06 * gale);
       foam = max(foam, here * mix(0.16, min(line * 1.9, 1.0), seen));
     }
     // seen from close by it is a net: threads of foam round holes of dark water, closing up where it is thick
