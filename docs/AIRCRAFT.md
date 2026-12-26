@@ -164,6 +164,9 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | `anchors.podded` | the z where the pods end that its pipes come out of (engines on a wing) | nf12 |
 | `gap`, `wick` in `flyingSurface` and its kin | a finer slot and shorter wicks (0.12 exactly) for a small aircraft | lb09 |
 | `every`, `pipes`, `nz` in a bay, `every` in a gear row | fewer frames and pipes in the wells, for one short of triangles | qm88 |
+| `paint.strokes(g, isTop, R)` | an aircraft's own marks on its colour sheet, drawn in metres seen from above, over its zones (round 16: the burnt flecks) | hd90 |
+| `paint.tally: { from, to, at(z) }` | a place of its own for the kill marks, where the glass is too short for them: from and to in z, and the skin's point [x, y] they start at | hd90 |
+| `mate(t, KIND)` in a cockpit row | somebody beside the pilot, made of the cockpit's own pieces (`src/aircraft/qm88-mate.js`); may cost 1,300 triangles, drawn from the seat only | qm88 |
 
 Before the merge of such a round: `bash tools/mixtrees.sh` copies every aircraft's own files from their trees over the shared code in a scratch
 folder, `shots/mix`; run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
