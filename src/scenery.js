@@ -921,7 +921,7 @@ export function install() {
   if (mount) { splitUp(mount, big.name, () => new THREE.BufferGeometry()); mount.home = true; }
   const seeHome = (c, fade) => {
     if (mount.tasks?.length) { mount.tasks.shift()(); if (!mount.tasks.length) mount.made = true; } else if (mount.soft?.length) mount.soft.shift()();
-    const near = mount.made && Math.hypot(c.dx, c.dz) < RANGE && fade > 0.004, full = world.qualityName === 'smooth' ? BESIDE : 1300;
+    const near = !!mount.made && Math.hypot(c.dx, c.dz) < RANGE && fade > 0.004, full = world.qualityName === 'smooth' ? BESIDE : 1300;
     mount.mesh.visible = !near && fade > 0.004;
     showParts(mount, c, near, full, full);
   };

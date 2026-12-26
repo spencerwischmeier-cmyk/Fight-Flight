@@ -96,6 +96,7 @@ for (const v of views) {
     const m = o.material, g = o.geometry, attrs = {};
     for (const [k, b] of Object.entries(g.attributes)) attrs[k] = { file: put(b.array), kind: b.array.constructor.name, size: b.itemSize, norm: b.normalized, each: b.isInstancedBufferAttribute ? 1 : 0 };
     if (o.instanceMatrix) attrs.instanceMatrix = { file: put(o.instanceMatrix.array), kind: 'Float32Array', size: 16, norm: false, each: 1 };
+    if (!g.attributes.position) { console.log("(no shape yet: " + o.name + ")"); return; }
     const range = g.drawRange, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(all - range.start, range.count === Infinity ? all : range.count);
     const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 0;
     draws.push({ name: o.name, raw: !!m.isRawShaderMaterial, vert: m.vertexShader, frag: m.fragmentShader, defines: m.defines ?? {}, uniforms: uniforms(m.uniforms), attrs,
