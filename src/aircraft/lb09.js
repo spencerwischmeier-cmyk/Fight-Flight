@@ -102,7 +102,7 @@ export function* steps({ far = false } = {}) {
     }
     // the splayed fin, on a boss along the body's shoulder that carries its spindle
     yield;
-    const pod = { x: s * 0.68, y: 0.12, rx: 0.13, ry: 0.115, stations: [[1.35, 0.04], [1.7, 0.5], [2.2, 0.92], [2.75, 1], [3.3, 0.86], [3.62, 0.5], [3.74, 0.04]] };
+    const pod = { x: s * 0.68, y: 0.12, rx: 0.118, ry: 0.105, stations: [[1.1, 0.04], [1.5, 0.42], [2.1, 0.88], [2.75, 1], [3.3, 0.86], [3.62, 0.5], [3.74, 0.04]] };
     if (!far) skin.push(K.pod({ ...pod, uvTop: F.uvTop, uvBottom: F.uvBottom }), ...K.podJoin({ ...pod, body: BODY, inner: s > 0 ? 180 : 0, r: 0.09, uv: (x, y, z) => (y > 0.02 ? up : down)(x, y, z) }));
     const f = sideFin(s), pv = f(0.03), pivot = [pv.le[0], pv.le[1], SIDE_FIN.z];
     // (turned about its spindle the rear edge goes right with a positive angle: down on the right fin, up on the left one)
@@ -134,7 +134,8 @@ export function* steps({ far = false } = {}) {
   const nz = far ? kits : PIPES.petalled?.(kits, { ...PIPE, kind: 'broad' }) ?? kits;          // (nine broad ribbed plates: few, as on any small engine)
   dark.push(...nz.dark);
   // the dark sleeve between the skin's end and the petals: they draw in when the throttle is shut, and daylight would show round them
-  if (!far) { const ring = (r, z) => Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; }); dark.push(K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(SEAT_R - 0.004, TAIL_Z - 0.14), ring(0.44, 3.3)], K.DARK_UV, null, [0, ENGINE_Y, 3.5], true)); }
+  if (!far) { const ring = (r, z) => Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; });
+    nz.bore = K.merge([nz.bore, K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(SEAT_R - 0.004, TAIL_Z - 0.14), ring(0.44, 3.3)], (x, y, z, v, u) => [u * 7, lerp(0.9, 0.97, v)], null, [0, ENGINE_Y, 3.5], true)]); }
 
   yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.02, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
