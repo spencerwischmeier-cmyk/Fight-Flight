@@ -6,8 +6,8 @@
 //   hurt     as a row of HURT_SPOTS in hurt-spots.js (`node tools/hurtspots.mjs lb09` prints it)
 export default {
   // short light legs: a fork at the nose, the mains from the body's lower corners, splayed a little
-  gear: { sit: 1.26, nose: { z: -2.7, r: 0.2, w: 0.12, fork: true, tube: 0.045, fold: 'aft' }, main: { x: 0.97, from: 0.6, z: 0.95, r: 0.215, w: 0.14, tube: 0.052 },
-    fold: { nose: [0.4, 180, 0, 88], main: [0.54, 195, 0, 88] } },
+  gear: { sit: 1.26, nose: { z: -2.7, r: 0.2, w: 0.12, fork: true, tube: 0.045, fold: 'aft' }, main: { x: 0.97, from: 0.5, z: 0.95, r: 0.215, w: 0.14, tube: 0.052 },
+    fold: { nose: [0.4, 180, 0, 88], main: [0.54, 345, 0, 88] } },
   // the smallest seat of all: one narrow pane of glass with two pictures on it, a dial at either end, hardly any coaming, a stick
   // on the side console (there is no room for one between the knees)
   cockpit: { age: 'small', tint: [0.072, 0.08, 0.074], pz: 0.7, over: 0.022, lip: 14, sill: 0.055, stick: 'side', oneScreen: true,
