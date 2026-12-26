@@ -95,7 +95,7 @@ function cowl(far) {
   const skin = [outer, K.surface(lip.slice().reverse(), F.up, null, [0, -3, -1.4], false, 2)], floor = d => us.map(u => { const x = u * LIP_X * 0.965, z = lipZ(u * LIP_X) + d; return [x, BODY.topY(z, x) + 0.006, z]; });
   const dark = [K.surface([last, ...deep], K.DARK_UV, [0, -1, 0]), K.surface([floor(0.14), floor(0.6), us.map(u => { const x = u * LIP_X * 0.9; return [x, BODY.topY(-0.3, x) + (Math.abs(u) > 0.9 ? -0.03 : 0.006), -0.3]; })], K.DARK_UV, [0, 1, 0]), K.surface([deep[1], deep[1].map(p => [p[0], BODY.topY(p[2], p[0]), p[2]])], K.DARK_UV, [0, 0, -1])];
   // two vanes stand in the mouth and hold the roof up
-  for (const x of [-TEETH / 2, TEETH / 2]) { const y0 = z => BODY.topY(z, x) - 0.01, y1 = z => cowlY(z, x) - 0.045, zs = [0.05, 0.12, 0.45, 0.8].map(d => lipZ(x) + d), w = [0.004, 0.016, 0.024, 0.024]; for (const s of [1, -1]) skin.push(K.surface(zs.map((z, i) => [0, 0.5, 1].map(k => [x + s * w[i], lerp(y0(z), y1(z), k), z])), () => [0.7955, 0.975], [s, 0, 0])); }
+  for (const x of [-TEETH / 2, TEETH / 2]) { const y0 = z => BODY.topY(z, x) - 0.01, y1 = z => cowlY(z, x) - 0.045, zs = [0.05, 0.12, 0.45, 0.8].map(d => lipZ(x) + d), w = [0.004, 0.016, 0.024, 0.024]; for (const s of [1, -1]) skin.push(K.surface(zs.map((z, i) => [0, 0.5, 1].map(k => [x + s * w[i], lerp(y0(z), y1(z), k), z])), () => F.uvTop(4.6, LE(4.6) + 0.1), [s, 0, 0])); }
   return { skin, dark };
 }
 
@@ -260,6 +260,7 @@ export function* steps({ far = false } = {}) {
       { kind: 'titanium', on: 'top', from: [0, 5.35], pts: [[0, 4.66], [0.9, 4.66], [0.86, 5.9], [0.66, 5.9], [0.66, 5.0], [0, 5.0]] },
       { kind: 'radome', on: 'both', pts: along(LE, 1.7, 6.12, 0, 0.2) }, { kind: 'radome', on: 'both', pts: chine(-7.85, -3.6, 0, 0.13) },
       { kind: 'fill', on: 'both', pts: along(LE, 1.75, 6.0, 0.2, 0.26) }, { kind: 'fill', on: 'both', pts: chine(-7.6, -3.6, 0.13, 0.17) },
+      { kind: 'radome', on: 'top', pts: [[0, LIP_Z - 0.02], ...[0.28, 0.56, 0.86].map(x => [x, lipZ(x) - 0.02]), ...[0.86, 0.56, 0.28, 0].map(x => [x, lipZ(x) + 0.13])] },
       { kind: 'fill', on: 'top', pts: [[0, LIP_Z - 0.10], ...[0.28, 0.56, 0.84].map(x => [x, lipZ(x) - 0.10]), ...[0.84, 0.56, 0.28, 0].map(x => [x, lipZ(x) - 0.16])] },
       { kind: 'fill', on: 'both', pts: along(x => TE(x), 3.95, 5.45, -0.58, -0.53) },
       { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.17) }, { kind: 'fill', on: 'both', pts: along(TAIL_LE, 1.12, 3.0, 0.17, 0.22) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_LE(x) + TCH, 1.3, 2.45, -0.2, -0.155) },
