@@ -59,7 +59,7 @@ const tailAt = sign => tipped(F.finSections(sign, TAIL_ROOT, CANT, TAIL_LIST), T
 const SHAFT_Z = 5.95;
 const BRAKE = { z0: 4.05, z1: 5.55, a0: -52 * DEG, a1: -8 * DEG };
 const MOUTH = { y: -1.42, half: [0.9, 0.35], smile: 0.5, lip: -4.15 };
-const RAILS = [2.72, 4.45];
+const RAILS = [3.85, 4.62];          // (both on the outer wing: the tank hangs inside the fold)
 const ROOT = { x0: 1.05, x1: 2.0, ahead: 0.95 };          // the leading edge runs forward into the body in a curve
 const GUN = [1.36, -0.485, -2.35];
 
@@ -75,6 +75,7 @@ export function* steps({ far = false } = {}) {
     // the outer wing folds up on a deck (the input `fold`, never in flight): all that sits on it is gathered in `wing` and rides that
     // one mover; its slat and its aileron turn on it. A friend's shape and the far one have it fixed.
     const folds = !far && !plain, pin = foldPin({ inner: inAt(FOLD), outer: outAt(FOLD + GAP) }), wing = folds ? [] : skin, wingDark = folds ? wing : dark, outer = 'outer' + side;
+    if (folds) F.mover(out, outer, new THREE.BufferGeometry(), pin, [0, 0, s], { fold: UP, max: UP + 0.01 });          // (named before what rides on it; its shape comes when all of it is there)
     const riding = (name, geo, o, axis, drive) => (folds ? F.mover(out, name + side, geo, [o.x - pin[0], o.y - pin[1], o.z - pin[2]], axis, { ...drive, parent: outer }) : F.mover(out, name + side, geo, o, axis, drive));
     // the inner wing in two panels (its two flaps have a hinge line each: the wing bends between them), then the outer one
     const parts = far
@@ -110,7 +111,7 @@ export function* steps({ far = false } = {}) {
         skin.push(...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.2, c1: 0.255 }), ...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.445, c1: 0.49 }));
         skin.push(...ring([s * 2.04, kn.le[1] - 0.255, 0.35]));
         // the jacks of flap and aileron in their fairings under the wing
-        for (const [x, at, back] of [[2.86, inAt, 0.86], [4.0, outAt, 0.68]]) { const z = at(x).te[2] - back; (at === outAt ? wing : skin).push(K.fairing({ x: s * x, z0: z - 0.95, z1: z - 0.03, rx: 0.055, ry: 0.085, skinY: K.under(at), up: -1, uv: F.uvBottom, n: 6, rows: 6 })); }
+        for (const [x, at, back] of [[3.12, inAt, 0.86], [4.24, outAt, 0.68]]) { const z = at(x).te[2] - back; (at === outAt ? wing : skin).push(K.fairing({ x: s * x, z0: z - 0.95, z1: z - 0.03, rx: 0.055, ry: 0.085, skinY: K.under(at), up: -1, uv: F.uvBottom, n: 6, rows: 6 })); }
         // a gun in each wing's root: the sleeve in the leading edge, the barrel's end out of it
         skin.push(K.pod({ x: s * GUN[0], y: GUN[1], rx: 0.085, ry: 0.085, n: 8, stations: [[GUN[2] + 0.1, 0.72], [GUN[2] + 0.35, 1], [GUN[2] + 1.0, 0.9], [GUN[2] + 1.6, 0.05]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
         dark.push(F.barrel(s * GUN[0], GUN[1], GUN[2] - 0.12, GUN[2] + 0.2, 0.036, 8), F.barrel(s * GUN[0], GUN[1], GUN[2] + 0.09, GUN[2] + 0.12, 0.06, 10));
@@ -122,7 +123,7 @@ export function* steps({ far = false } = {}) {
       }
       wing.push(fence({ at: outAt, s: 5.16, to: 0.5, high: 0.12, uv: F.up }));
       for (const x of RAILS) { const st = wingAt(1)(x), z = st.le[2] + (x < FOLD ? 0.05 : -0.2); (x < FOLD ? skin : wing).push(...F.rail(s * x, st.le[1] - st.t * 0.4, z, z + 1.9)); }
-      if (folds) { const g = K.merge(wing); g.translate(-pin[0], -pin[1], -pin[2]); F.mover(out, outer, g, pin, [0, 0, s], { fold: UP, max: UP + 0.01 }); }
+      if (folds) { out[outer] = K.merge(wing); out[outer].translate(-pin[0], -pin[1], -pin[2]); }
       yield;
     }
 

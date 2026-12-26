@@ -14,16 +14,15 @@ export default {
     dials: [['speed', -0.265, 0.062, 0.046], ['attitude', -0.152, 0.066, 0.05], ['height', -0.265, 0.17, 0.045], ['compass', -0.152, 0.178, 0.042], ['g', 0.305, 0.05, 0.032], ['power', 0.29, 0.19, 0.034]],
     glass: [14.5, -8, 11, 0.02] },
   hook: { z: 4.95, len: 1.8 },
-  tank: { x: 3.58, at: 0.36, long: 4.2 },
-  plan: { wing1: [1, 0.42, 0.4], hole: [-0.7, 2.8], panel: [0.55, 0.6], edge: ['flapOutL', 0.5], wing2: [-1, 0.9, 0.5], door: [-0.6, 3.4], petal: [0, 60], tip: ['tailL', 0.72] },
+  tank: { x: 2.86, at: 0.36, long: 4.2 },
+  plan: { wing1: [1, 0.35, 0.4], hole: [-0.7, 2.8], panel: [0.55, 0.6], edge: ['flapOutL', 0.5], wing2: [-1, 0.9, 0.5], door: [-0.6, 3.4], petal: [0, 60], tip: ['tailL', 0.72] },
   hurt: [
-    {at: [3.024, -0.401, 0.726], n: [-0.138, 0.99, -0.019], r: 0.3, stage: 1, kind: 'through'},
+    {at: [2.695, -0.449, 0.556], n: [-0.133, 0.991, -0.018], r: 0.3, stage: 1, kind: 'through'},
     {at: [-0.7, 0.421, 2.8], n: [-0.771, 0.636, 0.024], r: 0.26, stage: 1, kind: 'hole'},
     {at: [0.55, 0.626, 0.6], n: [0.699, 0.715, 0.004], r: 0.42, stage: 2, kind: 'panel'},
     {at: [-2.735, -0.549, 3.031], n: [0.186, 0.979, 0.086], r: 0.5, stage: 2, kind: 'bite', on: 'flapOutL'},
-    {at: [0.28, 0.485, 7.46], n: [0.56, 0.765, 0.318], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [0, 0, 7.58]},
-    {at: [-1.186, 1.014, 7.088], n: [0.684, 0.726, 0.071], r: 0.5, stage: 3, kind: 'bite', on: 'tailL'},
-    {at: [-5.28, -0.012, 2.105], n: [0.18, 0.984, 0.015], r: 0.56, stage: 3, kind: 'through'},
+    {at: [0.306, 0.53, 7.46], n: [0.71, 0.639, 0.295], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [0, 0, 7.58]},
+    {at: [-1.186, 1.015, 7.087], n: [0.684, 0.726, 0.071], r: 0.5, stage: 3, kind: 'bite', on: 'tailL'},
+    {at: [-5.28, -0.012, 2.105], n: [0.18, 0.984, 0.015], r: 0.56, stage: 3, kind: 'through', on: 'outerL'},          // (by hand: the tool does not know that the outer wing is a piece of its own)
     {at: [-0.6, -1.148, 3.4], n: [-0.605, -0.779, 0.164], r: 0.46, stage: 3, kind: 'door'},
-  ],
-};
+  ],};
