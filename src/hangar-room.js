@@ -92,7 +92,7 @@ void main() {
   vec3 e = eyeAt(), v = normalize(vAt - e); float a = grit(vAt.xz / 5.0), b = grit(vAt.zx / 7.3 + 0.4);
   vec3 r = normalize(vec3(v.x + 0.018 * (a - 0.13), -v.y, v.z + 0.018 * (b - 0.13)));
   vec3 to = max((vec3(-${HALL.x}.0, 0.0, -${HALL.z}.0) - vAt) / r, (vec3(${HALL.x}.0, 13.0, ${HALL.z}.0) - vAt) / r); float d = min(min(to.x, to.y), to.z);
-  vec3 hit = vAt + r * d - vec3(0.0, 2.2, 0.0); float lod = 0.6 + 1.9 * clamp(d / 24.0, 0.0, 1.0);
+  vec3 hit = vAt + r * d - vec3(0.0, 2.2, 0.0); float lod = max(0.6 + 1.9 * clamp(d / 24.0, 0.0, 1.0), log2(150.0 * length(fwidth(normalize(hit))) + 0.01));      // (far off a point of the picture covers many of the round one: taken from a smaller copy, or it glitters)
   vec3 up = vec3(0.0, 0.10 * d, 0.0);                       // (a floor that is not quite smooth draws a light out toward whoever looks)
   gl_FragColor = vec4(0.4 * textureLod(uRoom, hit, lod).rgb + 0.3 * textureLod(uRoom, hit + up, lod + 0.7).rgb + 0.3 * textureLod(uRoom, hit - up, lod + 0.7).rgb, 1.0);
   gl_FragDepth = 0.9999998;                                 // (behind the aircraft's twin, and before the sky and the sea, which would else be drawn here for nothing)

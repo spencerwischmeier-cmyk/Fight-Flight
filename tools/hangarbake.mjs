@@ -10,6 +10,15 @@ const root = new URL('..', import.meta.url).pathname, mode = process.argv[2] ?? 
 const S = shell(), F = furnish(), count = F.pos.length / 3;
 if (mode === 'check') { const { COUNT, SUM } = await import('../src/hangar-room-light.js'); const ok = COUNT === count && SUM === sum(); console.log(ok ? 'the kept light fits' : 'STALE: run node tools/hangarbake.mjs'); process.exit(ok ? 0 : 1); }
 function sum() { let s = 0; for (let i = 0; i < F.pos.length; i++) s = (s * 31 + Math.round(F.pos[i] * 100)) | 0; return s; }
+// (what is left of the tracing's grain is smoothed out of the floor, most under the crane, whose beam hangs right beside four of the lamps)
+function soften() {
+  const f = S.pieces[0]; execFileSync('python3', ['-c', `
+from PIL import Image, ImageFilter
+r=${JSON.stringify(root)}; i=Image.open(r+'shots/hangar-light.ppm'); w,h=${f.w},${f.h}; a=i.crop((0,0,w,h)); soft=a.filter(ImageFilter.GaussianBlur(0.9)); more=a.filter(ImageFilter.GaussianBlur(3.2))
+m=Image.new('L',(1,h)); [m.putpixel((0,y),max(0,min(255,int((250-y)*255/60)))) for y in range(h)]
+i.paste(Image.composite(more,soft,m.resize((w,h))),(0,0)); i.save(r+'art/hangar-light.webp',quality=90,method=6); i.save(r+'shots/hangar-light.png')`]);
+}
+if (mode === 'pack') { soften(); process.exit(0); }      // (only the last step again, from shots/hangar-light.ppm)
 fs.mkdirSync(root + 'shots', { recursive: true });
 execFileSync('gcc', ['-O3', '-march=native', '-ffast-math', '-o', root + 'shots/hangarbake', root + 'tools/hangarbake.c', '-lm', '-lpthread'], { stdio: ['ignore', 'ignore', 'ignore'] });
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
@@ -41,7 +50,7 @@ for (const g of plan) for (let y = -1; y <= g.p.h; y++) for (let x = -1; x <= g.
   for (let k = 0; k < 3; k++) { const e = look(g, (x + 0.5) / g.p.w, (y + 0.5) / g.p.h, k) + look(g.net, (x + 0.5) / g.p.w, (y + 0.5) / g.p.h, k); img[(Y * S.width + X) * 3 + k] = pack(e); top = Math.max(top, e); if (!g.p.kind) { mean[k] += e; if (!k) nFloor++; } }
 }
 fs.writeFileSync(root + 'shots/hangar-light.ppm', Buffer.concat([Buffer.from(`P6\n${S.width} ${S.height}\n255\n`), img]));
-execFileSync('python3', ['-c', `from PIL import Image; i=Image.open(${JSON.stringify(root + 'shots/hangar-light.ppm')}); i.save(${JSON.stringify(root + 'art/hangar-light.webp')}, quality=90, method=6); i.save(${JSON.stringify(root + 'shots/hangar-light.png')})`]);
+soften();
 const v = Buffer.alloc(count * 3); for (let i = 0; i < count * 3; i++) v[i] = pack(E[mesh * 3 + i]);
 fs.writeFileSync(root + 'src/hangar-room-light.js', `// The light at every corner of the hall's mesh: made by tools/hangarbake.mjs, do not edit. Three bytes a corner (lamps over the aircraft, lamps\n// along the walls, the day), the square root of a quarter of the light.\nexport const COUNT = ${count}, SUM = ${sum()};\nexport const LIGHT = '${v.toString('base64')}';\n`);
 console.log('brightest', top.toFixed(2), 'floor on average', mean.map(m => (m / nFloor).toFixed(3)).join(' '), 'picture', fs.statSync(root + 'art/hangar-light.webp').size, 'mesh light', fs.statSync(root + 'src/hangar-room-light.js').size);

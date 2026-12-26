@@ -57,7 +57,7 @@ Tests, all plain Node unless they say Chrome:
 The showroom is a real hall now: a steel shed 62 by 70 metres round the parked aircraft, its nose to a sliding door left ajar.
 - **Shape**: `src/hangar-room-shape.js`, plain numbers (no drawing library): `shell()` the flat pieces (floor, walls, roof, door leaves), `furnish()` everything that stands or
   hangs as one mesh, `chocks()` for the wheels of the aircraft on show. The camera goes round at up to 27 m: **nothing taller than the power cart stands inside 29 m of the middle**.
-- **Light**: followed through the hall beforehand by `node tools/hangarbake.mjs` (gcc; three minutes on a quiet machine, `quick` a sixth of it). Three lights kept apart: the lamps over the aircraft, the
+- **Light**: followed through the hall beforehand by `node tools/hangarbake.mjs` (gcc; three minutes on a quiet machine, `quick` a sixth of it, `pack` only the last step again). Three lights kept apart: the lamps over the aircraft, the
   lamps along the walls, the day (door and high windows). Kept in `art/hangar-light.webp` (flat pieces) and `src/hangar-room-light.js` (every corner of the mesh, **in its order: after any change to the shape
   run the bake again**; `check` says whether it fits).
 - **Drawing**: `src/hangar-room.js`. The hall is a child of the stage of jet.js, whose wall, floor and pool of shadow it hides (they stand until it has been fetched, or if it never is). It looks at the hall
