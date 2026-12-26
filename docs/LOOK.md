@@ -189,7 +189,7 @@ sheets, painted once for all its schemes (`looks`, see below).
   rows of 8 mm fasteners along the frames of the bays, 35 mm apart, some rows dark, a few bright, half of them missing (`HEADS` in jet-paint.js: how much by the aircraft's finish, none on tiles), and the
   grain of brush or rolling mill along the airflow (`brush`; it moves the roughness too). From the chase view it is one comparison a pixel.
 - **`dirt: { salt, oil }`** on a coat is what no wash takes off (`Worn.keep`); the shader takes the greater of it and what the flight has left.
-- `uCoat` (vec4: the other roughness, the other metal, fasteners, brush) is set by `finishSkin(skin, scheme, model.paint)`; without the third argument it keeps the aircraft's fasteners.
+- `uCoat` (vec4: the other roughness, the other metal, fasteners, brush) is set by `finishSkin(skin, scheme, model.paint)`.
 - **Wet**: near-black paint is not darkened further, and a matt coat under water gives back the whole sky (`uSoak` in `withScorch`).
 - **Hinge lines** come and go (dashes of their own over a faint even line), and the strips in the gaps are no longer half metal: they stayed black beads.
 - **Flank numbers on all twenty**: `sidePlan` tries beside the glass last, at its front, then at its back; the kill marks (`makeStrip`, jet-tally.js) begin behind it or end before it.

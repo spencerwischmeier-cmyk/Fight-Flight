@@ -929,7 +929,7 @@ if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0
 // `other`: the coat's second finish [roughness, metal], laid where its layers say so (`m`, paint-coats.js); `brush`: how much its grain shows close by (SKIN in jet.js).
 const HEADS = { smooth: 0.3, plain: 0.8, riveted: 1, tiles: 0, hot: 0.6, armoured: 0.7 };
 export const coatOf = (scheme, P) => [scheme.other?.[0] ?? 0.62, scheme.other?.[1] ?? 0.12, HEADS[finishOf(P)], scheme.brush ?? 0.4];
-export function finishSkin(skin, scheme, P = null) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; const c = coatOf(scheme, P); skin.userData.coat?.value.set(...c); if (!P && skin.userData.coat) skin.userData.coat.value.z = skin.userData.heads ?? 0; else skin.userData.heads = c[2]; }
+export function finishSkin(skin, scheme, P = null) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; skin.userData?.coat?.value.set(...coatOf(scheme, P)); }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).
 export function paintCanopy() {
