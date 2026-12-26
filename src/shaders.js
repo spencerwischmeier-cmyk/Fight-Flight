@@ -970,9 +970,7 @@ vec3 glare(vec2 uv, float wide) {
 void main() {
   float wide = uRes.x / uRes.y;
   vec2 heat = (vUv - uHeat.xy) * vec2(wide, 1.0) / uHeat.z; float shake = uHeat.w * (1.0 - dot(heat, heat));
-  // (wider than the picture is half high: not a jet's breath but warm air over a runway through a long lens (src/takeoff.js): flat ripples that boil slowly upward, up and down more than sideways)
-  bool warm = uHeat.z > 0.5; if (warm) shake = uHeat.w * exp(-5.0 * heat.y * heat.y);
-  vec3 c = smoothEdges(shake > 0.0 ? vUv + (texture(uNoise, warm ? heat * vec2(0.10, 0.44) + vec2(uTime * 0.03, -uTime * 0.21) : heat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * shake * (warm ? vec2(0.55, 1.45) : vec2(1.0)) : vUv);
+  vec3 c = smoothEdges(shake > 0.0 ? vUv + (texture(uNoise, heat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * shake : vUv);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
   if (vGlare.g > 0.0) c += glare(vUv, wide);
   // inside a cloud: mist streaming past, out from the middle of the screen
