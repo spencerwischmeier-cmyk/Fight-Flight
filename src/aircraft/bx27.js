@@ -18,7 +18,7 @@ const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 
 // ---- the body. Ahead: a slim nose and the cockpit. Behind the mouths: a broad flat back with two shoulders on it
-const NOSE_Z = -9.3, TAIL_Z = 7.85, ENGINE_X = 0.8, ENGINE_Y = -0.01, EXIT = 9.2;
+const NOSE_Z = -9.3, TAIL_Z = 7.85, ENGINE_X = 0.8, ENGINE_Y = -0.01, EXIT = 9.05;
 const FORE = B.blended({ base: [
   // z     w     yt     yb     yc     a    b   under
   [-9.3, 0.02, -0.315, -0.355, -0.335, 2.0, 0.8, 2.0, 0.7],
@@ -142,7 +142,7 @@ export function* steps({ far = false } = {}) {
     const pipe = { x: s * ENGINE_X, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, petals: PIPE.petals }, kit = K.nozzle({ ...pipe, pipeEnd: PIPE.end, tail: TAIL_Z, n: far ? 8 : 24, far }), nz = far ? kit : petalled(kit, { ...pipe, kind: 'double', count: 12 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (!far) {
-      lights.push(F.bodyStrip(BODY, s, -8.0, -7.3, 0.8, 0.92), F.finStrip(finAt(s), 2.2, 2.3));
+      lights.push(F.bodyStrip(BODY, s, -7.0, -6.4, 0.84, 0.92, 0.02), F.finStrip(finAt(s), 2.2, 2.3));
       // over each jack that moves a surface, a slim fairing under the wing
       skin.push(...K.tracks({ sign: s, at: wingAt(s), xs: plain ? [3.1] : [2.3, 3.35], hinge: st => 1 - ELEVON.chord(st.s) / K.chordOf(st), long: 1.05, rx: 0.06, ry: 0.085, uv: uvBottom }));
       if (!plain) {
@@ -163,7 +163,7 @@ export function* steps({ far = false } = {}) {
 
   if (!far) {
     // the back carried on between the pipes to a flat edge
-    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: PIPE.r0, r1: PIPE.r1, start: PIPE.start, exit: EXIT, z0: TAIL_Z, z1: 9.0, wide: 0.36, uvTop, uvBottom }));
+    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: PIPE.r0, r1: PIPE.r1, start: PIPE.start, exit: EXIT, z0: TAIL_Z, z1: 8.86, wide: 0.36, uvTop, uvBottom }));
     const b = K.airbrake({ x0: -BRAKE.x, x1: BRAKE.x, z0: BRAKE.z0, z1: BRAKE.z1, skinY: topY, uv: uvTop, nx: 6 });
     F.mover(out, 'brake', b.moving, b.hinge.origin, b.hinge.axis, { brake: 52 * DEG, max: 56 * DEG });
     if (!plain) {
@@ -175,7 +175,7 @@ export function* steps({ far = false } = {}) {
   }
 
   yield;
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.016, slant: 0.34, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.009, slant: 0.34, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);
@@ -188,7 +188,7 @@ export function* steps({ far = false } = {}) {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, EYE_Z), head: new THREE.Vector3(...HEAD),
     flames: [[ENGINE_X, ENGINE_Y, EXIT - 0.12], [-ENGINE_X, ENGINE_Y, EXIT - 0.12]], flameWide: PIPE.r0 / 0.66,
     wingtipR: tip, wingtipL: [-tip[0], tip[1], tip[2]],
-    lights: { right: [6.66, wingY(6.66) + 0.02, LE(6.66) + 0.1], left: [-6.66, wingY(6.66) + 0.02, LE(6.66) + 0.1], tail: [0, 0, 9.02], beacon: [0, topY(1.4, 0) + 0.05, 1.4] },
+    lights: { right: [6.66, wingY(6.66) + 0.02, LE(6.66) + 0.1], left: [-6.66, wingY(6.66) + 0.02, LE(6.66) + 0.1], tail: [0, 0, 8.88], beacon: [0, topY(1.4, 0) + 0.05, 1.4] },
     gun: [0.6, topY(-6.25, 0.6) + 0.01, -6.42], rails: [...inBay([0.34, -0.4, -1.15]), ...inBay([0.28, -0.23, 2.75])],
   };
   const RX = 1.6, WING = [[RX, LE(RX)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.9, TE(3.9)], [RX, TE(RX)]], edge = [2.0, 2.6, 3.4, 4.4, 5.4, 6.15, 6.55].map(x => [x, LE(x)]);
