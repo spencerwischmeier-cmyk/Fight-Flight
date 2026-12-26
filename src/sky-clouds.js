@@ -167,10 +167,13 @@ export function* cloudSteps(spec, dusk, noise) {
       hist.fill(0);
       for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) { const k = tw(x / N, y / N); c[y * N + x] = k; hist[Math.min(1023, Math.max(0, Math.floor(k * 1024)))]++; }
       const a = level(spec.towers[0]), b = Math.max(level(spec.towers[1]), a + 0.004);
+      const wide = new Float32Array(N * N), tall = new Float32Array(N * N);
       for (let i = 0; i < N * N; i++) {
         const k = smooth(a, b, c[i]);
-        if (k > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * Math.min(1, k * 2)); top[i] += (spec.tall * (0.62 + 0.5 * smooth(0.32, 0.68, nz(1, (i % N) / N * 5 + 0.7, Math.floor(i / N) / N * 5 + 0.2))) - top[i]) * k * k * (1.5 - 0.5 * k); }      // (heaped up toward its heart, not a pillar)
+        if (k > 0) { wide[i] = Math.min(1, k * 2.4); tall[i] = spec.tall * (0.62 + 0.5 * smooth(0.32, 0.68, nz(1, (i % N) / N * 5 + 0.7, Math.floor(i / N) / N * 5 + 0.2))) * (0.25 + 0.75 * k); }
       }
+      yield* settle(wide, tall, N, nz, { tall: 1.5, lone: 0, torn: 0, dome: 0.6 });      // (heaped up toward its heart, as broad as tall: the small ones stood over the deck like a wood of firs)
+      for (let i = 0; i < N * N; i++) if (wide[i] > 0) { cov[i] = Math.max(cov[i], (spec.cover ?? 0.9) * wide[i]); top[i] = Math.max(top[i], tall[i]); }
     }
   }
   if (spec.kind === 'few' || spec.kind === 'puffs') yield* settle(cov, top, N, sampler(noise), spec.kind === 'few' ? { tall: 1.5, lone: 0.16, torn: 0.3, dome: 0.5 } : {});
