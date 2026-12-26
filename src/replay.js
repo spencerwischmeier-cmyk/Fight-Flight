@@ -456,7 +456,7 @@ export class Reel {
       const to = next.t - t, eye = this._eye(next), m = eye && to > 0.03 && to <= eye + 0.05 ? this.o.combat.missiles[next.missile] : null;
       if (m?.alive && this._murk(m.pos, _a.set(next.x, next.y, next.z).add(this.base)) > 1.1) next.blind = true;
       if (next.slot < 0) { if (to < 0.05) { view = 'wreck'; until = next.t + 3; } }
-      else if (to <= 0.03) { view = 'target'; until = next.t + 2.2; }
+      else if (to <= 0.03 || m?.alive && !next.blind && to < 0.5) { view = 'target'; until = next.t + 2.2; }      // (foes, round 18: with less than half a second to go the camera does not get on the missile, only to be thrown off again)
       else if (m?.alive && !next.blind) { view = 'missile'; until = next.t; }
     }
     if (!view) {
