@@ -366,7 +366,7 @@ export class Sound {
   }
 
   // The hum of two rings of blades turning against each other (round 15): three rough low tones, two of them a hair apart, so that
-  // together they swell and sink six or seven times a second, and the second ring's a fourth under them. Made the first time an
+  // together they swell and sink four to six times a second, and the second ring's a fourth under them. Made the first time an
   // aircraft with blades is flown and let go when another is: nobody else pays for it. Three oscillators, five nodes.
   _fan() {
     const c = this.ctx, F = this.eng.fan = { f: this._filter('lowpass', 900, 0.7), g: this._gain(0), o: [], q: [1, 1.043, 0.75] };
@@ -459,7 +459,7 @@ export class Sound {
     if (this.kindName === 'propfan') {
       const F = E.fan ?? this._fan(), hz = (84 + 62 * rpm + 14 * boost) * far0.bend;
       for (let i = 0; i < 3; i++) set(F.o[i].frequency, hz * F.q[i], 0.14);
-      set(F.f.frequency, (500 + 700 * rpm + 500 * boost) * (inside ? 0.7 : 1)); set(F.g.gain, on * (0.4 + 0.6 * rpm) * (1 + 0.2 * boost) * (inside ? 0.075 : nose ? 0.06 : 0.085) * (1 - 0.35 * past) * (this.loopOutside === 'propfanOutLoop' ? 0.45 : 1));      // (with the recording there, it only gives it the throttle's rise and fall)
+      set(F.f.frequency, (500 + 700 * rpm + 500 * boost) * (inside ? 0.7 : 1)); set(F.g.gain, on * (0.4 + 0.6 * rpm) * (1 + 0.2 * boost) * (inside ? 0.125 : nose ? 0.1 : 0.135) * (1 - 0.35 * past) * (this.loopOutside === 'propfanOutLoop' ? 0.45 : 1));      // (with the recording there, it only gives it the throttle's rise and fall)
     } else if (E.fan) this._fanStop();
     // (the same rumble stands in for the wheels on concrete until there is a recording: flight.wheels, 0 to 1, how much weight is on them)
     if (!(f.gear > 0)) this.rolling = 0;

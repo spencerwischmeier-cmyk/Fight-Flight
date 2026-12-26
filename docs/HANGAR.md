@@ -69,7 +69,7 @@ Tests, all plain Node unless they say Chrome:
   painted, then the lamps come on (CSS, 1.7 s, no light of the scene's). Sundial's line for each is `WON` there, key `won` and the id (`wonKey`).
 - **In the dark**: one still to be won wears `DARK` (hangar-prizes.js), and `dim()` in hangar-works.js turns the studio's own two lights to a low warm lamp from the side. No light more.
 - **Two new numbers**, 1 when left out: `quiet` (an enemy holds its lock that much longer before it may launch: only `lock` of `FAIR` changes, `get fair()` in combat.js) and `eyes` (his own
-  lock reaches that much further, and his missiles fly that much longer: `get reach()`). `engines` may be 4. `voice: 'propfan'`: `_fan()` in audio.js, a hum that beats six
+  lock reaches that much further, and his missiles fly that much longer: `get reach()`). `engines` may be 4. `voice: 'propfan'`: `_fan()` in audio.js, a hum that beats five
   times a second, its pitch the throttle; `propfanLoop`, `propfanOutLoop`, `quadOutLoop` are used once they are in sounds.js. `gifts(a)` says these in words on the page.
 - **Balance** (`hangarnumberstest`): the nine that cost credits keep their characters among themselves; each that is won is the best of all twenty at one thing (below), and none
   matches a paid one on every count. The Sundew's armour is 0.7, not 0.6: two missiles must not down a new pilot.
