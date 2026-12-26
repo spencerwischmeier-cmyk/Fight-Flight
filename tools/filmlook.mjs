@@ -1,6 +1,7 @@
 // The take-off film on the real page at full quality (takeofflook.mjs flies on "Smoothest"), field or ship: pictures shots/film-<name>-<seconds>.jpg.
 //   node tools/filmlook.mjs <name> [sky] [quality] [seconds,seconds,...] [aircraft] [frames drawn before each picture] [ship]
-// A second may be written sky/film/second (dusk/1/6.2: film 0, 1 or 2 of the three that take turns): both films under several skies in one run.
+// A second may be written sky/film/second (dusk/1/6.2: film 0, 1 or 2 of the three that take turns): all of them under several skies in one run.
+// And in place of the film a camera of one's own, @u:up:v:u:up:v:fov in the field's metres (stands at the first three, looks at the next): noon/@-552:13:0:-300:0:0:55/5
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -25,6 +26,10 @@ try {
     F.step = dt => film.call(F, Math.min(dt, 0.002));      // (held all but still while a picture is drawn)
     window.film = t => { while (F.on && F.t < t) { film.call(F, 1 / 60); G.jet.update(1 / 60, G.flight); } return `t ${F.t.toFixed(2)} shot ${F.shot} on ${F.on}`; };
     if (sky) G.scenery.setHomeSky(sky);
+    const look = F.look; F.look = (cam, asp) => {              // (a camera of one's own: see the top)
+      const q = window.stand; if (!q) return look.call(F, cam, asp); const b = G.scenery.base, c = Math.cos(b.heading), s = Math.sin(b.heading), at = (u, y, v) => [b.x + c * u - s * v, b.height + y, b.z + s * u + c * v];
+      cam.position.set(...at(q[0], q[1], q[2])); cam.up.set(0, 1, 0); cam.lookAt(...at(q[3], q[4], q[5])); cam.fov = q[6] ?? 50; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    };
     for (const c of [G.scenery.around, G.carrier?.close]) while (c?.tasks?.length) c.tasks.shift()();
     G.begin({ mode: 'free' });
   }, sky, id);
@@ -36,7 +41,8 @@ try {
   for (const what of times.split(',')) {
     const [t, take, sk] = what.split('/').reverse();
     if (sk && sk !== was) { was = sk; await page.evaluate(sk => window.__game.scenery.setHomeSky(sk), sk); await draw(6); }
-    if (take) await page.evaluate((take, t) => { const F = window.__game.takeoff; F.take = +take; if (F.t > t) F.t = Math.max(0, t - 0.4); }, take, +t);
-    console.log(what, await page.evaluate(t => window.film(t), +t)); await draw(+frames); await page.screenshot({ path: `shots/film-${name}-${what.replaceAll('/', '-')}.jpg`, type: 'jpeg', quality: 86 }); }
+    await page.evaluate(q => { window.stand = q; }, take?.startsWith('@') ? take.slice(1).split(':').map(Number) : null);
+    if (take && !take.startsWith('@')) await page.evaluate((take, t) => { const F = window.__game.takeoff; F.take = +take; if (F.t > t) F.t = Math.max(0, t - 0.4); }, take, +t);
+    console.log(what, await page.evaluate(t => window.film(t), +t)); await draw(+frames); await page.screenshot({ path: `shots/film-${name}-${what.replaceAll(/[/:@]+/g, '-')}.jpg`, type: 'jpeg', quality: 86 }); }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }
 await browser.close(); server.close(); process.exit(errors ? 1 : 0);

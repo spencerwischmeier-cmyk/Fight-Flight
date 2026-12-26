@@ -56,6 +56,8 @@ export function wheelSmoke(C, f, wheels, front, k = 1) {
     const wz = w.z ?? w[2]; if ((wz < z + 0.8) !== front) continue;
     P.set(w.x ?? w[0], w.y ?? w[1], wz).applyQuaternion(f.quat).add(f.pos);
     for (let i = 0; i < (front ? 3 : 7); i++) C._spawn?.('puff', P, f.path.x * f.speed * (0.1 + 0.09 * i) + (Math.random() - 0.5) * 5, 1 + Math.random() * 2.5, f.path.z * f.speed * (0.1 + 0.09 * i) + (Math.random() - 0.5) * 5, 1.1 + Math.random() * 0.8, 0.6 * k, (3.4 + Math.random() * 2.4) * k);
+    // (and a low bank of it that stays behind on the runway where the rubber burnt, and goes off with the wind)
+    if (!front) for (let i = 0; i < 4; i++) C._spawn?.('puff', P, f.path.x * f.speed * (0.02 + 0.05 * i) + 1.6 + Math.random() * 1.5, 0.35 + Math.random() * 0.6, f.path.z * f.speed * (0.02 + 0.05 * i) + 0.9 + Math.random(), 2.4 + Math.random() * 1.4, 0.34 * k, (4.2 + Math.random() * 2.6) * k);
   }
 }
 
