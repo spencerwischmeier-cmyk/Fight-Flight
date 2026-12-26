@@ -278,7 +278,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], ...BACK.slice(0, 5).reverse()],
     STAB: [[1.0, TLE], [ROOT[0] + TIP_U, TLE + TIP_U * SWEEP], [ROOT[0] + CUT_U, TLE + TCH + CUT_U * SWEEP], [1.0, TLE + TCH]], stabHinge: [[1.1, PIVOT_Z], [ROOT[0] + 1.6, PIVOT_Z]],
-    TAIL: null, soot: [[0, 8.8]], mark: { x: 4.35, z: 2.35, tx: 2.6, tz: 1.2 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
+    TAIL: null, soot: [[0, 8.8]], mark: { x: 4.35, z: 2.35, tx: 3.02, tz: 1.5 }, well: CAN.well(EYE[2] - 0.9, -3.95, 0.05, 8),
     // what each part is made of (docs/LOOK.md): soot in a fan over the deck (its tiles are real pieces that take the coat's grey), matt edges that let radar in and not out, strips of tape along them
     // (`soot` lies behind the tail on purpose: the painter would put a round pipe's bare ring and smudge there; the tiles bring their own scorch)
     finish: 'tiles', radome: false,
