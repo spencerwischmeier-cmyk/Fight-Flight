@@ -137,7 +137,7 @@ undercarriage, cockpit, numbers and character. None is a real aircraft.
 | PA-60 Nettle | Propfan attacker | won: Sink the submarine Hollowtide | Two rings of curved blades and a great deal to drop. |
 | SJ-50 Slipjib | Record-breaking fighter | won: Fly a proving flight in gold time | Built to break records. The faster it goes, the steadier it flies. |
 | SV-21 Foxglove | Quiet striker | won: Clear the mission Hard Frost | Hard to see, so their missiles take longer to find you. |
-| QM-88 Palisade | Four-engined heavy | won: Clear every mission of the campaign. Pays 6,000 credits | Four engines and a wall of missiles. Slow to turn, hard to stop. |
+| QM-88 Palisade | Four-engined heavy | won: Clear every mission of the campaign | Four engines and a wall of missiles. Slow to turn, hard to stop. |
 | HD-90 Stormglass | Hypersonic dart | won: Beat all six rivals | Nothing else is this fast. Think about your turns early. |
 
 In the hangar an aircraft stands on its wheels in a showroom: "Look closer" lets you drag round it and pinch
