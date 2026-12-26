@@ -31,7 +31,7 @@ export class Scars {
           vUv = position.xz; vHow = aHow; vec4 mv = viewMatrix * vec4(aAt.xyz + p, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land (0 to -1 at sea: how much oil), age (s), how much is left (1 to 0), seed
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land, up to 2 the more it burns (0 to -1 at sea: how much oil), age (s), how much is left (1 to 0), seed
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
@@ -39,10 +39,12 @@ export class Scars {
           float age = vHow.y, left = vHow.z, n = texture2D(uNoise, vUv * 0.31 + vHow.w).r, m = texture2D(uNoise, vUv * 1.1 - vHow.w * 1.7).g;
           vec3 col; float a;
           if (vHow.x > 0.5) {
-            // burnt black in the middle, thrown earth round it, and soot in rays
-            float turn = atan(vUv.y, vUv.x), ray = 0.62 + 0.38 * sin(turn * 7.0 + vHow.w * 9.0 + n * 5.0) * sin(turn * 3.0 - vHow.w * 4.0);
-            float pit = 1.0 - smoothstep(0.2, 0.42, r + (n - 0.5) * 0.3), lip = smoothstep(0.22, 0.36, r) * (1.0 - smoothstep(0.36, 0.56, r + (m - 0.5) * 0.25)), soot = (1.0 - smoothstep(0.3, 1.0, r / ray + (n - 0.5) * 0.4)) * 0.8;
-            a = clamp(max(pit, soot) + lip * 0.5, 0.0, 0.92) * min(1.0, left * 5.0); col = mix(vec3(0.012, 0.011, 0.01), uSmoke * 0.16 * vec3(1.0, 0.8, 0.6), lip * m);
+            // burnt black in the middle and grey with ash, soot thrown out further one way than another, earth in clods over it; embers in the cracks while it burns.
+            // (Nothing in it a circle: a black pit in a pale rim with rays was the drawing of a crater)
+            float torn = clamp(n * 2.6 - 0.8, 0.0, 1.0), fine = clamp((texture2D(uNoise, vUv * 2.7 + vHow.w).g * 0.6 + m * 0.4) * 2.6 - 0.8, 0.0, 1.0), turn = atan(vUv.y, vUv.x), reach = 0.62 + 0.30 * sin(turn * 2.0 + vHow.w * 9.0 + torn * 3.0) * sin(turn * 3.0 - vHow.w * 4.0);
+            float q = r + (torn - 0.5) * 0.42 + (fine - 0.5) * 0.16, pit = 1.0 - smoothstep(0.12, 0.52, q), soot = (1.0 - smoothstep(reach * 0.35, reach * 1.1, q)) * (0.68 + 0.32 * fine), clod = smoothstep(0.50, 1.0, m * 1.5 - 0.25 + 0.4 * (fine - 0.5)) * smoothstep(0.15, 0.35, q) * (1.0 - smoothstep(0.5, 0.95, q));
+            a = clamp(max(max(pit * 0.95, soot * 0.85), clod * 0.45), 0.0, 0.95) * (1.0 - smoothstep(0.86, 1.0, r)) * min(1.0, left * 5.0);
+            col = mix(mix(vec3(0.010, 0.0095, 0.009), uSmoke * 0.045, fine * fine * (0.35 + 0.65 * pit)), uSmoke * 0.085 * vec3(1.0, 0.80, 0.60), clod * (1.0 - 0.7 * pit)) + vec3(1.5, 0.30, 0.03) * (smoothstep(0.60, 0.95, 1.0 - fine) * pit * (vHow.x - 1.0) * min(1.0, left * 3.0));
           } else {
             // foam: thrown outward in tongues, thick where it was churned, and then all holes: it goes to lace before it goes (a clean ring round a clean disc was a target)
             float torn = clamp(n * 2.6 - 0.8, 0.0, 1.0), lace = clamp((texture2D(uNoise, vUv * 1.5 + vHow.w * 0.7 + (m - 0.5) * 0.3).g * 0.6 + texture2D(uNoise, vUv.yx * 3.1 - vHow.w).g * 0.4) * 2.6 - 0.8, 0.0, 1.0), turn = atan(vUv.y, vUv.x), tongue = 0.5 + 0.5 * sin(turn * 5.0 + vHow.w * 11.0 + torn * 4.0) * sin(turn * 3.0 - vHow.w * 5.0 + m * 6.0);
@@ -83,7 +85,7 @@ export class Scars {
       const age = now - s.born;
       if (age > s.life || age < -1) { s.on = false; continue; }
       A[n * 4] = s.pos.x; A[n * 4 + 1] = s.pos.y; A[n * 4 + 2] = s.pos.z; A[n * 4 + 3] = s.size;
-      H[n * 4] = s.land ? 1 : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
+      H[n * 4] = s.land ? 1 + s.fire : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
     }
     const g = this.mesh.geometry; g.instanceCount = n; this.mesh.visible = n > 0 || warm;
     if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;
