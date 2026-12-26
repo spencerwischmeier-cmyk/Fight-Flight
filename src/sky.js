@@ -59,7 +59,7 @@ export const SKIES = {
     cloudSun: 1, cloudAmb: 1, landSun: 1, landAmb: 1, env: 2.6,
     // thin broken sheets high up (4,000 m), letting the light through
     caps: [0.75, 0.9],
-    cloud: { kind: 'sheet', lift: 2600, dense: 0.5, fill: 0.2, billow: 0.5, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
+    cloud: { kind: 'sheet', family: 1, rags: 0.85, lift: 2600, dense: 0.5, fill: 0.2, billow: 0.5, clear: 0.45, whole: 0.8, cover: 0.8, thick: [0.07, 0.12] },
     lamps: 0.45,
   },
   // first light on a still sea: mist lies on the water to about 220 m, gold where the sun reaches it, and the hilltops and
