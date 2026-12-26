@@ -21,6 +21,7 @@ export const WELL = /* glsl */`
         c = mix(coat * light, mix(vec3(0.42, 0.40, 0.33), vec3(0.05), words), plate * 0.9);
         c = mix(c, vec3(0.42, 0.035, 0.02), gearBand(up, 0.985, 0.018, pw));      // (the red edge goes on round the inside)
         soil = 0.10 + 0.13 * cloud + 0.16 * grease + 0.22 * smoothstep(0.55, 0.95, gearNoise(vec3(pRound * 34.0, up * 2.2, 4.0))) + 0.25 * (1.0 - smoothstep(0.0, 0.16, up)); rough = 0.42;
+        c = mix(c, vec3(0.070, 0.054, 0.044), smoothstep(0.25, 1.0, up) * (0.14 + 0.45 * cloud));      // (brake dust and what the tyres throw, thickest at the free edge: LOOK, round 19)
       } else {
         bool over = pRound > 0.2; vec3 f = abs(pFace);
         float run = over ? (pRound > 0.5 ? vPieceAt.x : vPieceAt.z) : (f.x > f.z ? vPieceAt.z : vPieceAt.x), side = over ? (pRound > 0.5 ? vPieceAt.z : vPieceAt.x) : up;

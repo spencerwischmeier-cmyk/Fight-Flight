@@ -196,6 +196,15 @@ sheets, painted once for all its schemes (`looks`, see below).
 - **Stencils** are a hand high at most (7 to 9 cm) and "NO STEP" stands on each wing before its own trailing edge and behind its own leading one (it stood at the first jet's places on all twenty).
 - `tools/paintsvg.mjs` (so `skinview` too) draws the holes on a sheet of their own; there a later layer does not close them, in a browser it does.
 
+### Seams that come and go, and paint that has been handled (round 19)
+
+- From 8 m every seam was one even black pen line. Now each has its own `seen` (`line`, jet-paint.js): most are hardly there, one in five is dark, in broken lengths. A shut door or hatch
+  (`gaps` of kind `edge`) is a hair; only a hinge or the end of a flap is a gap one can see into, and that is dark in lengths too. The strip down in a real gap takes a third of the paint's colour (`withSlits`).
+- `SKIN` lets the dirt in every seam come and go by the metre (`skinFoul`), and close by, by the hand. No read was added: it uses two channels of looks that were there already.
+- `soil` puts smudges along the seams (dark, brown, rubbed pale), instead of a band with ruled edges. `skinHand` and `skinRun` in `SKIN`: broad warm and cool drifts and thin tracks of rain on every large sheet; less on gloss.
+- Heat and flecks round the gun's muzzle; brown threads aft of every louvre (from the shapes' own `slat` lines, so a new aircraft has them); brake dust on the belly beside the main wheels and inside the wheels' doors (`well-look.js`, one line).
+- The shop's paints carry `other`, `m`, `brush` and `dirt` as the factory coats do; the player's own finishes have an `other` each, and Satin is paint now (metal 0.6, was 1: brushed tin).
+
 ## Marks, heat, lines, lamps (round 16)
 
 - **Marks** (`src/paint-marks.js`): `DRESS` gives each aircraft, by the two letters of its serial, its own hand: size and cut of the number (`solid slant

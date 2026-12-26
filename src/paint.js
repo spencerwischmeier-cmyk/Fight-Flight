@@ -62,12 +62,12 @@ export const PAINTS = [
     light: 'rgba(255,255,255,0.09)', dark: 'rgba(0,0,0,0.13)', darker: 'rgba(0,0,0,0.25)',
     marks: { top: 'rgba(215,221,226,0.85)', bottom: 'rgba(58,68,78,0.8)', stencil: 'rgba(215,221,226,0.6)' },
     // (round 17: sprayed areas that fit any aircraft; they were flat pieces cut for the first)
-    pattern: { kind: 'twotone', a: '#56626d', b: '#8a96a0', seed: 5 }, rough: 1.4, metal: 0.3, shine: 0.8,
-    layers: [{ kind: 'fade', col: '#99a2a6', a: 0.24, seed: 31 }, { kind: 'panels', cols: ['#616d78', '#4c5862'], n: 7, seed: 32, a: 0.55 }],
+    pattern: { kind: 'twotone', a: '#56626d', b: '#8a96a0', seed: 5 }, rough: 1.4, metal: 0.3, shine: 0.8, other: [0.46, 0.1], brush: 0.5, dirt: { salt: 0.12 },      // (round 19: a second finish and dirt that stays, as the factory coats have: paint-coats.js)
+    layers: [{ kind: 'fade', col: '#99a2a6', a: 0.24, seed: 31 }, { kind: 'panels', m: 1, cols: ['#616d78', '#4c5862'], n: 7, seed: 32, a: 0.55 }, { kind: 'lead', m: 0.7, col: 'rgba(122,132,138,0.55)', w: 0.07 }],
   },
   {
-    id: 'night', name: 'Night watch', price: 1500, shine: 0.7, rough: 1.4, metal: 0.3,
-    layers: [{ kind: 'fade', col: '#4a4d52', a: 0.3, seed: 33 }, { kind: 'panels', cols: ['#2b3037', '#1c1f24'], n: 9, seed: 34, a: 0.7 }],
+    id: 'night', name: 'Night watch', price: 1500, shine: 0.7, rough: 1.4, metal: 0.3, other: [0.42, 0.12], brush: 0.5, dirt: { oil: 0.12 },
+    layers: [{ kind: 'fade', col: '#4a4d52', a: 0.3, seed: 33 }, { kind: 'lead', m: 0.7, col: 'rgba(84,88,94,0.6)', w: 0.08 }, { kind: 'panels', m: 0.7, cols: ['#2b3037', '#1c1f24'], n: 9, seed: 34, a: 0.7 }],
     about: 'Near black, with ember-orange marks.',
     swatch: ['#23272e', '#14161a', '#d9772f'],
     base: '#23272e', surround: '#101215', line: 'rgba(0,0,0,0.78)',
@@ -79,8 +79,8 @@ export const PAINTS = [
     ],
   },
   {
-    id: 'splinter', name: 'Pale splinter', price: 3000, rough: 1.3, metal: 0.32, shine: 0.85,
-    layers: [{ kind: 'fade', col: '#b9b9b0', a: 0.24, seed: 35 }, { kind: 'panels', cols: ['#b2b8bb', '#9aa3a9'], n: 5, seed: 36, a: 0.4 }],
+    id: 'splinter', name: 'Pale splinter', price: 3000, rough: 1.3, metal: 0.32, shine: 0.85, other: [0.46, 0.1], dirt: { oil: 0.1 },
+    layers: [{ kind: 'fade', col: '#b9b9b0', a: 0.24, seed: 35 }, { kind: 'panels', m: 1, cols: ['#b2b8bb', '#9aa3a9'], n: 5, seed: 36, a: 0.4 }],
     about: 'Hard-edged shards in three greys.',
     swatch: ['#c5cacd', '#8f9aa3', '#65727d'],
     base: '#c5cacd', under: '#d3d7da', surround: '#3a4047',
@@ -108,37 +108,37 @@ export const PAINTS = [
     ],
   },
   {
-    id: 'saltpan', name: 'Salt pan', price: 2000, rough: 1.6, metal: 0.35, shine: 0.65,
+    id: 'saltpan', name: 'Salt pan', price: 2000, rough: 1.6, metal: 0.35, shine: 0.65, other: [0.46, 0.12], brush: 0.8, dirt: { salt: 0.16 },
     about: 'Sand and baked earth, sprayed by hand in the shade of a wing.',
     swatch: ['#bfa780', '#8a694c', '#a3adb0'],
     base: '#bfa780', under: '#a3adb0', surround: '#2b2926', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.08)', darker: 'rgba(0,0,0,0.2)',
     marks: { top: 'rgba(58,42,30,0.8)', bottom: 'rgba(58,66,72,0.75)', stencil: 'rgba(58,42,30,0.6)', stencilUnder: 'rgba(58,66,72,0.6)' },
-    pattern: { kind: 'waves', a: '#bfa780', b: '#8a694c', c: '#3a2a1e', d: '#8f8a66', seed: 3 }, layers: [{ kind: 'fade', col: '#d0be9b', a: 0.3, seed: 37 }, { kind: 'dust', col: '#cbb790', a: 0.24, seed: 38 }], number: '31', badge: 'comet',
+    pattern: { kind: 'waves', a: '#bfa780', b: '#8a694c', c: '#3a2a1e', d: '#8f8a66', seed: 3 }, layers: [{ kind: 'fade', col: '#d0be9b', a: 0.3, seed: 37 }, { kind: 'panels', m: 1, cols: ['#b29a74', '#93775a'], n: 6, seed: 44, a: 0.55 }, { kind: 'dust', col: '#cbb790', a: 0.24, seed: 38 }, { kind: 'lead', m: 0.7, col: 'rgba(112,104,90,0.5)', w: 0.08 }], number: '31', badge: 'comet',
   },
   {
-    id: 'coldtide', name: 'Cold tide', price: 2500, rough: 1.25, metal: 0.7, shine: 0.85,
+    id: 'coldtide', name: 'Cold tide', price: 2500, rough: 1.25, metal: 0.45, shine: 0.85, other: [0.44, 0.12], dirt: { salt: 0.14 },
     about: 'Three blues off the winter sea, in squares.',
     swatch: ['#8198a5', '#4b6679', '#a9b7be'],
     base: '#8198a5', under: '#a9b7be', surround: '#252b31', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.08)', darker: 'rgba(0,0,0,0.18)',
     marks: { top: 'rgba(28,40,52,0.85)', stencil: 'rgba(28,40,52,0.6)' },
-    pattern: { kind: 'digital', a: '#8198a5', b: '#4b6679', c: '#1c2834', seed: 11 }, layers: [{ kind: 'fade', col: '#a9b5ba', a: 0.2, seed: 39 }, { kind: 'dust', col: '#c3c9c8', a: 0.14, seed: 40 }], number: '12', badge: 'wave',
+    pattern: { kind: 'digital', a: '#8198a5', b: '#4b6679', c: '#1c2834', seed: 11 }, layers: [{ kind: 'fade', col: '#a9b5ba', a: 0.2, seed: 39 }, { kind: 'panels', m: 1, cols: ['#7a909d', '#58717f'], n: 6, seed: 45, a: 0.5 }, { kind: 'dust', col: '#c3c9c8', a: 0.14, seed: 40 }], number: '12', badge: 'wave',
   },
   {
-    id: 'firstsnow', name: 'First snow', price: 3000, rough: 1.5, metal: 0.4, shine: 0.75,
+    id: 'firstsnow', name: 'First snow', price: 3000, rough: 1.5, metal: 0.4, shine: 0.75, other: [0.46, 0.14], brush: 1, dirt: { oil: 0.12 },
     about: 'White over the old grey and green, for a field with no hangars.',
     swatch: ['#cdd1d1', '#74808a', '#47534b'],
     base: '#cdd1d1', under: '#b2babe', surround: '#30353a', light: 'rgba(255,255,255,0.08)', dark: 'rgba(0,0,0,0.06)', darker: 'rgba(0,0,0,0.18)',
     marks: { top: 'rgba(38,48,56,0.86)', stencil: 'rgba(48,56,62,0.6)' },
-    pattern: { kind: 'splinter', a: '#cdd1d1', b: '#74808a', c: '#26303a', d: '#47534b', seed: 4 }, layers: [{ kind: 'patches', col: '#8b9295', big: 0.6, long: 2.4, cut: 0.7, soft: 0.11, seed: 41, a: 0.4 }, { kind: 'dust', col: '#8d8f8a', a: 0.22, seed: 42 }],      // (whitewash, rubbing off)
+    pattern: { kind: 'splinter', a: '#cdd1d1', b: '#74808a', c: '#26303a', d: '#47534b', seed: 4 }, layers: [{ kind: 'patches', m: 0.9, col: '#8b9295', big: 0.6, long: 2.4, cut: 0.7, soft: 0.11, seed: 41, a: 0.4 }, { kind: 'dust', col: '#8d8f8a', a: 0.22, seed: 42 }],      // (whitewash, rubbing off)
     number: '54', badge: 'wolf',
   },
   {
-    id: 'lowlight', name: 'Low light', price: 3500, rough: 1.7, metal: 0.3, shine: 0.55,
+    id: 'lowlight', name: 'Low light', price: 3500, rough: 1.7, metal: 0.3, shine: 0.55, other: [0.42, 0.12], dirt: { oil: 0.12 },
     about: 'Two near blacks. You have to stand close to read the number.',
     swatch: ['#2a2e33', '#3b4148', '#555c64'],
     base: '#2a2e33', under: '#33383e', surround: '#131517', line: 'rgba(0,0,0,0.78)', light: 'rgba(255,255,255,0.045)', dark: 'rgba(0,0,0,0.18)', darker: 'rgba(0,0,0,0.3)',
     marks: { top: 'rgba(98,106,115,0.75)', stencil: 'rgba(98,106,115,0.6)' },
-    pattern: { kind: 'twotone', a: '#2a2e33', b: '#3b4148', c: '#555c64', seed: 8 }, layers: [{ kind: 'fade', col: '#575c60', a: 0.26, seed: 43 }], number: '19', badge: 'lantern',
+    pattern: { kind: 'twotone', a: '#2a2e33', b: '#3b4148', c: '#555c64', seed: 8 }, layers: [{ kind: 'fade', col: '#575c60', a: 0.26, seed: 43 }, { kind: 'panels', m: 0.8, cols: ['#333940', '#24282d'], n: 8, seed: 46, a: 0.7 }, { kind: 'lead', m: 0.7, col: 'rgba(88,94,100,0.5)', w: 0.07 }], number: '19', badge: 'lantern',
   },
   {
     id: 'fairday', name: 'Fair day', price: 5500, rough: 0.5, metal: 0.45, shine: 1.2,

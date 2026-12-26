@@ -13,6 +13,13 @@ const ids = AIRFRAMES.map(a => a.id), first = ids[0];
 check('every aircraft but the first has a coat, and no coat is without an aircraft', ids.every(id => id === first || COATS[id]) && Object.keys(COATS).every(id => ids.includes(id) && id !== first), ids.filter(id => id !== first && !COATS[id]).join());
 check('the first jet keeps the old grey', paintFor('grey', first).plain === true && !paintFor('grey', first).layers && !paintFor('grey', first).base);
 check('plain grey is the old grey on any of them', ids.every(id => paintFor('plain', id).plain && !paintFor('plain', id).layers));
+// (round 19) the paints from the shop carry the second finish too, and leave no eraser in the painter's hand
+for (const s of PAINTS.filter(p => p.layers)) {
+  const model = buildAircraft(first), P = { ...model.paint, glass: glassPlan(model) }, g = document.createElement('canvas').getContext(); g.globalAlpha = 1; let left = '';
+  for (const where of ['top', 'fin', 'bottom']) { for (const _ of coatLayers(g, where, s, P)); if (g.globalCompositeOperation !== 'source-over') left += ' ' + where; }
+  check('the paint ' + s.id + ' has a second finish of its own, and no hole too deep', !left && s.other?.length === 2 && s.layers.some(l => l.m > 0) && s.layers.every(l => !(l.m > 1)), left);
+  warned.length = 0; paintJet({}, s, document.createElement('canvas'), P, { o: document.createElement('canvas'), n: document.createElement('canvas') }); check('the paint ' + s.id + ' is painted, nothing skipped', !warned.length, warned.join('; ').slice(0, 200));
+}
 const KNOWN = new Set(['patches', 'back', 'belly', 'fade', 'dust', 'lead', 'edges', 'tips', 'nose', 'glare', 'canards', 'panels', 'sheets', 'hoop', 'burn', 'pattern', 'walkway']); let slow = [0, ''];
 for (const id of ids) {
   if (id === first) continue; const s = paintFor('grey', id), model = buildAircraft(id), P = { ...model.paint, glass: glassPlan(model) }, mk = () => document.createElement('canvas');

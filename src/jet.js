@@ -678,14 +678,19 @@ float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt)));      // how many
 float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b * 2.0, 0.0);
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0, skinGrain = 0.0;
-diffuseColor.rgb *= 1.0 + (skinSheen.r - 0.5) * 0.16;
+// (round 19: no large sheet is one tone. Broad drifts, warmer where they are pale and cooler where they are dark, and thin tracks where rain has run, all along the airflow; less on a gloss coat)
+float skinHand = (skinSheen.r - 0.5) * min(1.0, 0.45 + 0.6 * roughness), skinRun = max(1.0 - skinSheen.b * 6.5, 0.0);
+diffuseColor.rgb *= 1.0 + skinHand * vec3(0.30, 0.26, 0.17) - skinRun * vec3(0.045, 0.05, 0.055) * min(1.0, roughness);
+float skinFoul = skinSheen.g;      // (how much dirt lies in a seam here: it comes and goes, by the metre and, close by, by the hand)
 if (skinNear > 0.0) {
   // (the grain, dots of 2 mm, was read from any distance, and from the chase view its average is nothing: that look is saved there)
   float d256 = log2(max(skinPx * 256.0, 0.004));
-  skinGrain = (textureLod(uGrain, skinAt * vec2(1.9, 1.2), max(d256 + 0.7, 0.0)).a - 0.5) * skinNear;
+  vec4 skinFine = textureLod(uGrain, skinAt * vec2(1.9, 1.2), max(d256 + 0.7, 0.0));
+  skinGrain = (skinFine.a - 0.5) * skinNear; skinFoul = mix(skinFoul, 0.45 * skinFoul + 0.55 * skinFine.g, skinNear);
   diffuseColor.rgb *= 1.0 + skinGrain * 0.05;
   skinBrush = (textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5) * uCoat.w * skinNear;
-  diffuseColor.rgb *= (1.0 - 0.42 * smoothstep(0.13, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
+  skinGrime *= mix(1.0, 1.25 * smoothstep(0.32, 0.62, skinFoul), skinNear);
+  diffuseColor.rgb *= (1.0 - 0.34 * smoothstep(0.15, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
   if (uCoat.z > 0.01) {
     vec2 bayN = skinAt * vec2(2.78, 2.0), rib = floor(bayN + 0.5), cellN = floor(bayN), to = abs(bayN - rib) * vec2(0.36, 0.5), at = abs(fract(skinAt * 29.0) - 0.5) / 29.0;
     // (each length of a frame has its own: none where the sheet is glued, dark with dirt or rubbed bright)
@@ -696,8 +701,9 @@ if (skinNear > 0.0) {
     diffuseColor.rgb *= 1.0 + dot(head, shade);
   }
 }
+else skinGrime *= clamp(skinFoul * 2.8 - 0.55, 0.4, 1.3);
 diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
-diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
+if (uSoak > 0.0) diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
 const SKIN_NORMAL = /* glsl */`
 {
   vec2 lean = skinN.xy * 2.0 - 1.0, bay = skinAt * vec2(2.78, 2.0), cell = floor(bay); bay = (bay - cell) * 3.14159265;
@@ -726,7 +732,7 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + GLOW)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nif (uSoak > 0.0) roughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, uCoat.y, skinOther) * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL + PALE_INDOORS);
   };
   m.customProgramCacheKey = () => 'veil-skin';
@@ -881,7 +887,7 @@ function makePilot(veil, head) {
 // The dark strips down in the gaps round a control surface are 14 mm wide: thinner than a pixel from the chase view, where
 // a pixel hits one or misses it, and the hinge line broke into black dots. `markSlits` (jet-mount.js) marks them, and
 // here a strip takes the paint's own colour (`tone`) as the gap shrinks under a pixel: the painted hinge line, which the
-// sheet's smaller copies soften properly, is what is left.
+// sheet's smaller copies soften properly, is what is left. (Round 19: close to, a gap is painted inside as well, in its own shadow: a third of the paint, not black.)
 function withSlits(m) {
   const veiled = m.onBeforeCompile;
   m.userData.tone = { value: new THREE.Color(0x7c8186) };
@@ -892,7 +898,7 @@ function withSlits(m) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vSlit; varying vec2 vDuct; uniform vec3 uTone; float slit;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + DUCT)      // (down an intake: aircraft/duct-look.js)
-      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
+      .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * mix(0.3, 1.0, smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5))); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
   };
   m.customProgramCacheKey = () => 'veil-slits';
   return m;
