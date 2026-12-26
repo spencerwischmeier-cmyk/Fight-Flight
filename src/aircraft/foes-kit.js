@@ -154,11 +154,11 @@ export function eyelid({ x, y, z0, z1, r0, r1, up = 1, pivot, thick = 0.016, n =
 }
 
 // ---- panels that lie on the skin
-// A panel with thickness over a grid of points on the skin (rows of [x, y, z]): `lift` clear of it, `thick` deep
-// along `nrm`, closed all round, dark underneath.
-export function plate(rows, nrm, uvFn, { lift = 0.014, thick = 0.03 } = {}) {
-  const shift = (p, d) => [p[0] + nrm[0] * d, p[1] + nrm[1] * d, p[2] + nrm[2] * d];
-  const out = rows.map(r => r.map(p => shift(p, lift + thick))), inn = rows.map(r => r.map(p => shift(p, lift)));
+// A panel over a grid of points on the skin (rows of [x, y, z]): shut, its edges lie on the skin, its middle a centimetre proud;
+// `thick` deep along `nrm`, down into the body, closed all round, dark underneath. The line round it is the painter's.
+const rimmed = (rows, nrm, edge, mid) => rows.map((r, i) => r.map((p, j) => { const d = i === 0 || j === 0 || i === rows.length - 1 || j === r.length - 1 ? edge : mid; return [p[0] + nrm[0] * d, p[1] + nrm[1] * d, p[2] + nrm[2] * d]; }));
+export function plate(rows, nrm, uvFn, { thick = 0.03 } = {}) {
+  const out = rimmed(rows, nrm, 0.004, 0.011), inn = rimmed(rows, nrm, 0.004 - thick, 0.011 - thick);
   const R = rows.length - 1, C = rows[0].length - 1, col = (g, c) => g.map(r => r[c]);
   const across = dir(rows[0][0], rows[0][C]), along = dir(rows[0][0], rows[R][0]);
   return [
@@ -171,8 +171,8 @@ export function plate(rows, nrm, uvFn, { lift = 0.014, thick = 0.03 } = {}) {
 export function door(rows, nrm, uvFn, origin, opts) {
   const g = K.merge(plate(rows, nrm, uvFn, opts));
   g.translate(-origin[0], -origin[1], -origin[2]);
-  const well = K.surface(rows.map(r => r.map(p => [p[0] + nrm[0] * 0.007, p[1] + nrm[1] * 0.007, p[2] + nrm[2] * 0.007])), K.DARK_UV, nrm);
-  return { panel: g, well };
+  if (!K.GRADE.plain) g.userData.gaps = [K.rimLine(rows, uvFn)];
+  return { panel: g, well: K.surface(rimmed(rows, nrm, 0.002, 0.006), K.DARK_UV, nrm) };
 }
 
 // ---- small hard parts

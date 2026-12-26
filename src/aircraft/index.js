@@ -145,7 +145,7 @@ function tidy(id, raw, entry, source) {
   const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; if (v && p.bay) { v.bay = true; v.leave = v3(p.leave); } return v; } return v3(p); };
   if (raw.paint?.k) for (const g of [parts.skin, ...movers.filter(m => m.material === 'skin').map(m => m.geo)]) onSheet(g, raw.paint.k);      // (a small aircraft painted larger than life: sheet.js)
   // (where the kit cut a control surface: its hinge line and its two ends on the paint sheet, for the painter: [{ uv: [[u, v], ...], w (metres), kind }])
-  const K1 = raw.paint?.k ?? 1, gaps = [parts.skin, ...movers.map(m => m.geo)].flatMap(g => g?.userData.gaps ?? []).map(l => ({ ...l, uv: l.uv.map(p => sheetPoint(p, K1)), w: l.w * K1 }));
+  const K1 = raw.paint?.k ?? 1, gaps = [parts.skin, parts.dark, ...movers.map(m => m.geo)].flatMap(g => g?.userData.gaps ?? []).map(l => ({ ...l, uv: l.uv.map(p => sheetPoint(p, K1)), w: l.w * K1 }));
   const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
   for (const g of discs) count += triangles(g);
   const A = raw.anchors ?? {};

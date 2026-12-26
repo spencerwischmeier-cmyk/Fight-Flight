@@ -100,6 +100,14 @@ export function merge(list) {
   if (gaps.length) out.userData.gaps = gaps;
   return out;
 }
+// Lines for the painter, on a piece with nothing to draw: it is merged like any other and its lines reach `paint.gaps` (index.js).
+// For whatever is dark and thinner than a dot of the picture from the chase camera: slats, joints, the edges of shut panels.
+export function inked(lines) {
+  const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(0), k));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(0), 1)); g.userData.gaps = lines; return g;
+}
+// The line round a grid of points on the skin.
+export const rimLine = (rows, uvFn, w = 0.018) => { const R = rows.length - 1, C = rows[0].length - 1, p = [...rows[0], ...rows.slice(1).map(r => r[C]), ...rows[R].slice(0, C).reverse(), ...rows.slice(1, R).reverse().map(r => r[0]), rows[0][0]]; return { uv: p.map(q => uvFn(...q)), w, kind: 'edge' }; };
 // A ready-made shape (ball, box, tube) pointed at one spot of the paint sheet.
 export const flat = (geo, u = 0.985, v = 0.985) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u, v); return geo; };
 
@@ -877,15 +885,17 @@ export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRi
 // at hinge.origin; a POSITIVE angle about hinge.axis opens it into the airflow (drive it with `brake`). `well` is
 // the dark recess it leaves behind (add it to the dark pieces).
 export function airbrake({ x0, x1, z0, z1, skinY, up = 1, thick = 0.035, uv, nx = 4, nz = 6 }) {
-  const grid = [], well = [];
-  for (let r = 0; r <= nz; r++) {
-    const z = lerp(z0, z1, r / nz), a = [], b = [];
-    for (let c = 0; c <= nx; c++) { const x = lerp(x0, x1, c / nx), y = skinY(z, x); a.push([x, y + up * 0.012, z]); b.push([x, y + up * 0.004, z]); }
-    grid.push(a); well.push(b);
+  // (shut, its edges come down to the skin and the line round it is paint: an edge standing 12 mm proud was a row of dashes)
+  const at = (a, b, n, i) => { const e = 0.03 / Math.abs(b - a); return lerp(a, b, i === 0 ? 0 : i === n + 2 ? 1 : lerp(e, 1 - e, (i - 1) / n)); }, grid = [], well = [], line = [];
+  for (let r = 0; r <= nz + 2; r++) {
+    const z = at(z0, z1, nz, r), a = [], b = [], l = [];
+    for (let c = 0; c <= nx + 2; c++) { const x = at(x0, x1, nx, c), y = skinY(z, x), rim = r === 0 || c === 0 || r === nz + 2 || c === nx + 2; a.push([x, y + up * (rim ? 0.003 : 0.01), z]); b.push([x, y + up * (rim ? 0.001 : 0.005), z]); l.push([x, y, z]); }
+    grid.push(a); well.push(b); line.push(l);
   }
   const xm = (x0 + x1) / 2, origin = new THREE.Vector3(xm, skinY(z0, xm), z0);
   const moving = slab(grid, thick, (x, y, z) => uv(x, z), [0, up, 0]);
   moving.translate(-origin.x, -origin.y, -origin.z);
+  if (!GRADE.plain) moving.userData.gaps = [rimLine(line, (x, y, z) => uv(x, z))];
   return { moving, hinge: { origin, axis: new THREE.Vector3(-up, 0, 0) }, well: surface(well, DARK_UV, [0, up, 0]) };
 }
 
@@ -1306,8 +1316,11 @@ export function probes(body, zs, k = 0.9) {
   return out;
 }
 // A block of cooling louvres: `n` dark slats across a skin from x0 to x1, the first at z, `gap` apart. `rake` slants them.
+// They are drawn by the painter (`inked`): as slits of their own they broke up into rows of dots from the chase camera.
 export function louvres({ x0, x1, z, n = 5, gap = 0.12, deep = 0.045, rake = 0, skinY, up = 1 }) {
-  return Array.from({ length: n }, (_, i) => surface([0, deep].map(d => [0, 1 / 3, 2 / 3, 1].map(t => { const x = lerp(x0, x1, t), zz = z + i * gap + d + rake * t; return [x, skinY(zz, x) + up * 0.02, zz]; })), DARK_UV, [0, up, 0]));
+  const uv = up > 0 ? uvTop : uvBottom, on = (i, d, t) => [lerp(x0, x1, t), z + i * gap + d + rake * t];
+  if (!GRADE.plain) return [inked(Array.from({ length: n }, (_, i) => ({ uv: [0, 1].map(t => uv(...on(i, deep / 2, t))), w: deep, kind: 'slat' })))];
+  return Array.from({ length: n }, (_, i) => surface([0, deep].map(d => [0, 1 / 3, 2 / 3, 1].map(t => { const [x, zz] = on(i, d, t); return [x, skinY(zz, x) + up * 0.02, zz]; })), DARK_UV, [0, up, 0]));
 }
 // The underside of a wing whose stations `at` gives, as fairing() and pylon() ask for it: skinY(z, x).
 export const under = at => (z, x) => { const st = at(Math.abs(x)), c = clamp((z - st.le[2]) / (st.te[2] - st.le[2]), 0, 1); return lerp(st.le[1], st.te[1], c) - halfThick(st, c); };
