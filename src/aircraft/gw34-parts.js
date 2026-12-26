@@ -9,32 +9,45 @@ const { DEG, lerp, clamp } = K;
 export const METAL = [0.855, 0.975], PALE = [0.795, 0.975], RED = [0.735, 0.975];
 
 // ---- the mouth: one wide crescent wrapped under the chin, its corners turned up. The kit's intakes are straight rings;
-// this one is bent: every point goes up by `smile` x (its share of the half-width) squared.
+// this one is bent: every point goes up by `smile` x (its share of the half-width) squared. Its trunk IS the belly: from the
+// lip back to `melt` every point of the ring slides along its own line from the body's middle until it lies in the body's skin.
 //   rows   [z, grow, slant] from the back of the trunk forward, round the lip and a little way inside (as K.intake's `outer`)
 //   duct   the same, on inside, in the dark
-export function mouth({ body, y, half, smile, square = 0.62, rake = 0.55, rows, duct, uv, n = 40, probe = 5, join = true, back = null }) {
-  const [hx, hy] = half;
-  const at = (a, [z, g, slant], roof) => {
+export function mouth({ body, y, half, smile, square = 0.62, rake = 0.55, rows, duct, uv, n = 40, probe = 5, melt = [-3.7, -0.3] }) {
+  const [hx, hy] = half, cy = -0.55;
+  const inBody = (x, py, z) => Math.abs(x) < body.sec(z).w && py > body.bottomY(z, x) && py < body.topY(z, x);
+  const skinFrom = (x, py, z) => {          // the body's skin on the line from its middle through this point
+    const l = Math.hypot(x, py - cy) || 1, dx = x / l, dy = (py - cy) / l; let a = 0.1, b = 2.6;
+    for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (inBody(dx * m, cy + dy * m, z)) a = m; else b = m; }
+    return [dx * a, cy + dy * a, a / l];
+  };
+  const at = (a, [z, g, slant], inside) => {
     const ca = Math.cos(a), sa = Math.sin(a), ex = Math.sign(ca) * Math.abs(ca) ** square, ey = Math.sign(sa) * Math.abs(sa) ** square;
-    const x = ex * hx * g, low = back ? back(z) : 0, zz = z + slant * (1 - ey) * hy * rake;
-    let py = y + low + ey * hy * g + smile * (x / hx) ** 2;
-    if (roof) py = Math.min(py, body.bottomY(zz, x) - 0.015);
+    let x = ex * hx * g, py = y + ey * hy * g + smile * (x / hx) ** 2; const zz = z + slant * (1 - ey) * hy * rake;
+    if (inside) return [x, Math.min(py, body.bottomY(zz, x) - 0.015), zz];
+    const t = F.ramp(melt[0], melt[1], zz);
+    if (t) { const s = skinFrom(x, py, zz), k = Math.min(1, (1 - 0.014 / Math.hypot(s[0], s[1] - cy))); x = lerp(x, s[0] * k, t); py = lerp(py, cy + (s[1] - cy) * k, t); }
     return [x, py, zz];
   };
-  const ring = (k, roof = false) => Array.from({ length: n + 1 }, (_, c) => at(2 * Math.PI * c / n, k, roof));
+  const ring = (k, inside = false) => Array.from({ length: n + 1 }, (_, c) => at(2 * Math.PI * c / n, k, inside));
   const zm = (rows[0][0] + rows[rows.length - 1][0]) / 2, zd = (duct[0][0] + duct[duct.length - 1][0]) / 2;
-  const skin = [K.surface(rows.map(k => ring(k)), (px, py, pz) => uv(px, pz), null, [0, y + smile * 0.3, zm], false, probe)];
-  const dark = [K.surface(duct.map(k => ring(k, true)), K.DARK_UV, null, [0, y - hy * 0.3, zd], true)];
-  if (join) {
-    let lip = 0; rows.forEach((o, i) => { if (o[0] < rows[lip][0]) lip = i; });
-    const R = rows.slice(0, lip).reverse(), N = R.length - 1;
-    for (const turn of [1, -1]) skin.push(...K.fillet({
-      body, normal: [0, 1, 0], from: 0, limit: 2.6, faces: [1], r: 0.13, out: 0.13, M: 3, uvUp: (px, py, pz) => uv(px, pz), own: R.map((_, i) => i / N), lead: 0.3, trail: 0.3,
-      away: J => { const v = [J[0], J[1] - y - 0.35, 0], l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l, 0]; },
-      skinAt: (s, c) => { const i = Math.min(N - 1, Math.floor(c * N)); return at(90 * DEG + turn * s, K.mix3(R[i], R[i + 1], c * N - i)); },
-    }));
-  }
-  return { skin, dark, at };
+  return {
+    skin: [K.surface(rows.map(k => ring(k)), (px, py, pz) => uv(px, pz), null, [0, y + smile * 0.3, zm], false, probe)],
+    dark: [K.surface(duct.map(k => ring(k, true)), K.DARK_UV, null, [0, y - hy * 0.3, zd], true)],
+  };
+}
+// The plate that keeps the slow air along the belly out of it: a thin sheet `gap` off the skin whose two ends come down onto it,
+// from `ahead` of the lip (z) back into the mouth, the dark slot behind it, and its row of bleed holes. `wide`: half its width.
+export function diverter({ body, z, wide, gap = 0.06, ahead = 0.2, back = 0.5, uv, n = 14 }) {
+  const put = (dz, k, off) => { const x = k * wide, zz = z + dz + (dz < 0 ? 0.1 * k * k : 0), a = -Math.acos(clamp(x / body.fus(zz).w, -1, 1)), m = K.bodyNormal(body, zz, a, false); return [x + m[0] * off, body.bottomY(zz, x) + m[1] * off, zz + m[2] * off]; };
+  const ks = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / n - 0.5) * Math.PI)), high = k => gap * Math.sqrt(Math.max(0, 1 - k ** 6));
+  const sheet = (zs, extra) => zs.map(dz => ks.map(k => put(dz, k, high(k) + extra))), paint = (px, py, pz) => uv(px, pz);
+  const outer = sheet([-ahead, 0, back], 0.012), inner = sheet([-ahead, 0, back], -0.004), holes = [];
+  for (let i = -6; i <= 6; i++) { const k = i / 8, q = [[-0.13, -0.012], [-0.13, 0.012], [-0.1, -0.012], [-0.1, 0.012]].map(([dz, d]) => put(dz, k + d, high(k) + 0.0145)); holes.push(K.surface([[q[0], q[1]], [q[2], q[3]]], K.DARK_UV, [0, -1, 0])); }
+  return {
+    skin: [K.surface(outer, paint, [0, -1, 0]), K.surface(inner, K.DARK_UV, [0, 1, 0]), K.surface([outer[0], inner[0]], paint, [0, 0, -1])],
+    dark: [K.surface([-ahead * 0.5, back].map(dz => ks.map(k => put(dz, k * 0.96, 0.006))), K.DARK_UV, [0, -1, 0]), ...holes],
+  };
 }
 
 // a plain cylinder between two points in one flat paint
