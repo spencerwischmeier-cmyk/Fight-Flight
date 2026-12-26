@@ -24,7 +24,7 @@ const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale:
 const world = new World(renderer, atmo, { clouds: false, shapeSize: 8 });
 const scene = new THREE.Scene();
 const flight = { pos: new THREE.Vector3(25600, 900, 38400), vel: new THREE.Vector3(), quat: new THREE.Quaternion() };
-Object.assign(game, { world, atmo, flight, params: new URLSearchParams(''), jet: { scene, studio: false, far: { uCloudTex: { value: null }, uVeilRes: { value: new THREE.Vector2(W, H) }, uCloudDist: { value: null } } } });
+Object.assign(game, { world, atmo, flight, params: new URLSearchParams(process.env.STILL ? 'still=1' : ''), jet: { scene, studio: false, far: { uCloudTex: { value: null }, uVeilRes: { value: new THREE.Vector2(W, H) }, uCloudDist: { value: null } } } });
 scenery.install();
 scene.add(world.makeBackdrop());
 world.resize(W, H);
