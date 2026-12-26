@@ -1,5 +1,5 @@
 // The QMHD bot's eye in the REAL game: LOOK's tools/lookreal.mjs with four things more, for the moving parts of one aircraft (round 16).
-//   flock -w 300 /tmp/chrome.lock timeout 240 node tools/flylook.mjs shots/x.jpg '[{shot}, ...]' [columns]      the shots as in lookreal.mjs, and:
+//   flock -w 300 /tmp/chrome.lock timeout 240 node tools/qmhdlook.mjs shots/x.jpg '[{shot}, ...]' [columns]      the shots as in lookreal.mjs, and:
 //   speed 450 (held, metres a second), burn 0..1 (the engines' power, held), brake 1, stick [pitch, roll, yaw] (what the moving parts are told), again 1 (the flight ends and a new one begins: for the
 //   next aircraft on the runway), ship 1 (with again, or in the first shot: from the carrier's catapult), view "cockpit" (the pilot's own camera), js "code" (run once, with G)
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
@@ -62,7 +62,7 @@ try {
       G.jet.paintNow(); if (s.film && !s.room) window.film(s.film); if (s.view !== was.view) G.rig.mode = s.view ?? 'chase'; if (s.js) await new Function('G', s.js)(G); if (!s.film && !s.room) window.settle(150);
     }, s, was, scheme);
     await draw(was.film === undefined || s.again ? (s.first ?? 40) : s.wait); 
-    const f = `/tmp/flylook-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
+    const f = `/tmp/qmhdlook-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
     console.log(s.name, ((Date.now() - t0) / 1000).toFixed(1), 's', JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, wheels: G.takeoff.on ? +(G.flight.pos.y).toFixed(2) : undefined, speed: Math.round(G.flight.speed), rain: G.scenery.rain }; })));
   }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }

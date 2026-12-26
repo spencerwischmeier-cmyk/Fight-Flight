@@ -302,6 +302,7 @@ export function* steps({ far = false } = {}) {
     finMark: { x: 7.2, y: 0.42, sx: 6.3, sy: 0.2, rx: 7.72, ry: 0.99 },
     soot: [[PIPE_X, END], [-PIPE_X, END]], mark: { x: 2.66, z: 4.7, tx: 2.66, tz: 6.1 },
     well: CAN.well(HEAD_Z - 0.33 - 0.88, -3.35, 0.03, 8),
+    tally: { from: -4.75, to: -2.05, at: z => { const x = -lerp(0.5, 0.62, (z + 4.75) / 2.7); return [x, topY(z, x)]; } },          // (kill marks: along the lid behind the panes, src/jet-tally.js)
     more: [
       { pts: [[HX, HZ0], [HX, HZ1]], mirror: true }, { pts: [[CX, EZ], [HX, EZ]], mirror: true }, { pts: [[CX, EZ], [CX, END]], mirror: true },
       ...[-7.9, -6.9, -2.6, -1.1, 0.6, 2.2, 4.9, 6.3].map((z, i) => ({ pts: [[0.42 + 0.1 * (i % 2), z], [wide(z) - 0.24, z + 0.18]], mirror: true })),      // the joints that let the skin grow
