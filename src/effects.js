@@ -21,6 +21,11 @@ const lights = far => ({ uSmokeSun: far.uSmokeSun ?? { value: new THREE.Vector3(
 // Lets a standard three.js material (the enemy jets) fade into haze and hide behind cloud.
 export function withFar(mat, far) {
   const day = mat.metalness > 0.1 && !!far?.uDay;
+  // (LIGHT, round 17: under the clouds it goes dark where the land and the sea below it do: the same sum as the player's, PROBE_FRAG in jet.js, once a corner)
+  const under = day && !!far.uFarMap, shade = under ? `
+        vFarSun = 1.0; { float below = uFarLow - vFarWorld.y, same = smoothstep(0.0, 500.0, below) * smoothstep(0.10, 0.32, uFarSun.y);
+          if (same > 0.0) { vec2 az = uFarSun.xz / uFarSun.y, q = vFarWorld.xz - uFarDrift.xy; vec4 wa = textureLod(uFarMap, (q + az * (below + 300.0)) / 65536.0, 0.0), wb = textureLod(uFarMap, (q + az * (below + 1800.0)) / 65536.0, 0.0);
+            vFarSun = mix(1.0, (1.0 - 0.9 * wa.r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g)), same); } }` : '';
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, far);
     sh.vertexShader = sh.vertexShader
@@ -30,7 +35,7 @@ export function withFar(mat, far) {
         #ifdef USE_INSTANCING
           farPos = instanceMatrix * farPos;
         #endif
-        vFarWorld = (modelMatrix * farPos).xyz;`);
+        vFarWorld = (modelMatrix * farPos).xyz;${shade}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFarWorld;\nuniform vec3 uHaze; uniform float uHazeB;\n' + AIR_GLSL + FAR_PARS)
       .replace('#include <dithering_fragment>', `{
@@ -42,10 +47,17 @@ export function withFar(mat, far) {
         #include <dithering_fragment>`);
     // (LOOK, round 10) aircraft give back as much of the sun and the sky as the player's own does (`jet.day`: less of
     // both at noon, when grey paint came out white). Known by being metal: ships and sites are not (0.05).
+    if (under) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFarMap; uniform vec3 uFarDrift, uFarSun; uniform float uFarLow; varying float vFarSun;');
+      // (and what comes up from the sea and the land lights its belly, as the player's: BELOW_LIGHT)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFarBelow; varying float vFarSun;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directDiffuse *= vFarSun; reflectedLight.directSpecular *= vFarSun;
+        { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y; reflectedLight.indirectDiffuse += uFarBelow * (down * down * uDay.x / max(uDay.y, 0.1)) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`);
+    }
     if (day) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uDay;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uDay.y; reflectedLight.indirectSpecular *= 0.25 + 0.75 * uDay.y;');
   };
-  mat.customProgramCacheKey = () => 'far-' + mat.type + (day ? '-day' : '');
+  mat.customProgramCacheKey = () => 'far-' + mat.type + (day ? '-day' : '') + (under ? '-shade' : '');
   return mat;
 }
 

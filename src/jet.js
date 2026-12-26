@@ -956,6 +956,7 @@ export class Jet {
     this.far = {
       uCloudTex: this.shared.uCloudTex, uVeilRes: this.shared.uVeilRes, uCloudDist: { value: null },
       uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSun: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSky: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, uFireK: { value: 1 }, uHazeB: world.haze ?? { value: 0 }, uMurk: this.shared.uMurk ?? { value: new THREE.Vector4() },
+      ...(world.field?.uWeather ? { uFarMap: world.field.uWeather, uFarDrift: world.field.uDrift, uFarSun: world.shared.uSunDir, uFarLow: { value: 1400 }, uFarBelow: this.shared.uGround } : null),      // (clouds' shadows on them, light from below: withFar in effects.js)
     };
 
     const veil = m => withVeil(m, this.shared);
@@ -1745,7 +1746,7 @@ export class Jet {
     }
     this.shared.uCloudTex.value = world.cloudTexture;
     this.shared.uVeilRes.value.set(world.width, world.height);
-    this.far.uCloudDist.value = world.cloudRT.textures[1];
+    this.far.uCloudDist.value = world.cloudRT.textures[1]; if (this.far.uFarLow) this.far.uFarLow.value = 1400 + (world.cloudLift ?? 0);
     // (the colour of the air is the sky's at the horizon the way the camera looks, as it is for the land and the sea: src/air.js)
     const see = camera.matrixWorld.elements, air = this.atmo.sample?.(-see[8], 0.004, -see[10], AIR_NOW) ?? hz, late = 0.8 * (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.06, 0.24)), grey = 0.78 * (0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]), near = i => air[i] + (Math.min(air[i], (0.22 * a[i] + grey) * 2.2) - air[i]) * late;
     this.far.uHaze.value.set(near(0), near(1), near(2));      // (airColor, for something four kilometres off)
