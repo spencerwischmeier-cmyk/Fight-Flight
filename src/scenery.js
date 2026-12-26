@@ -240,15 +240,15 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   const bool onField = false;
 #endif
-  if (steep < 0.55 && !onField) { float fine2 = log2(metres * 1.9); cover = textureLod(uCover, cu, fine2); toSun = metres < 7.0 ? textureLod(uCover, cu + sunward, fine2) : cover; }      // (nothing stands on a sheer wall)
+  if (steep < 0.55 && !onField) { float fine2 = log2(metres * 1.9); cover = textureLod(uCover, cu, fine2); toSun = metres < 4.0 ? textureLod(uCover, cu + sunward, fine2) : cover; }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
   // photographs of the ground itself (land-worn.js, art/soil.webp): tussocks and stones at their own size from low down, and once more four times as
   // large, where a pixel has outgrown them
   vec4 soil = vec4(0.5); vec2 sq = vec2(cu.y, -cu.x);
-  if (steep < 0.55 && !onField && metres < 4.0) {
-    float small1 = 1.0 - smoothstep(0.35, 0.9, metres), large1 = smoothstep(0.25, 0.7, metres) * (1.0 - smoothstep(2.0, 4.0, metres)) * 0.8;
+  if (steep < 0.55 && !onField && metres < 3.2) {
+    float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureLod(uSoil, sq * 9.75, log2(metres * 42.7)) - 0.5) * small1;
-    if (large1 > 0.0 && uPlain < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
+    else if (large1 > 0.0 && uPlain < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
     tuft += 0.42 * (soil.g - 0.5);
   }
   vec2 bump = vec2(fine - 0.5 + 0.35 * (cover.g - toSun.g), mid - 0.5);
@@ -406,7 +406,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
 #else
   const bool near1 = true;
 #endif
-  if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 14.0) {
+  if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 9.0) {
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
     woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
 #ifdef TOWN
@@ -421,7 +421,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
     // (close to, a photograph of a wood from straight above, 95 m a side; further off, where it would repeat, whole clumps out of the drawn one)
     float nearK = 1.0 - smoothstep(1.6, 4.5, metres), crown = 0.5, crownSun = 0.5;
     if (nearK > 0.0) { vec2 c4 = cu * 1.2316 + 0.21; float l4 = log2(metres * 5.4); crown = mix(0.5, textureLod(uSoil, c4, l4).r, nearK); crownSun = mix(0.5, textureLod(uSoil, c4 + sunward * 1.7, l4).r, nearK); }
-    vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = textureLod(uCover, c3, l3).r, clumpSun = clump; if (metres > 1.6 && metres < 14.0) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
+    vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = log2(metres * 1.9 * 0.27), clump = 0.42, clumpSun; if (metres > 0.8) clump = mix(0.42, textureLod(uCover, c3, l3).r, smoothstep(0.8, 1.6, metres)); clumpSun = clump; if (metres > 1.6 && metres < 14.0) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
     float kind = smoothstep(0.40, 0.60, heathN + 0.4 * (cover.r - 0.42) - 0.10 * damp);
     vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind);
     alb = mix(alb, leaf * mix(0.22 + 1.85 * cover.r, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * fine), wood);
@@ -866,11 +866,11 @@ export function install() {
   const SPLIT = 5, BESIDE = 260;
   const splitUp = (it, name, blank) => {
     const isl = it.isl, S = isl.n / SPLIT, far = new THREE.Mesh(blank(), it.mesh.material);
-    far.name = name + ' far parts'; far.visible = far.frustumCulled = false; jet.scene.add(far);
+    far.name = name + ' far parts'; far.visible = far.frustumCulled = false; far.renderOrder = -0.1; jet.scene.add(far);
     it.parts = []; it.joined = { mesh: far, key: -1, list: null };
     for (let q = 0; q < SPLIT * SPLIT; q++) {
       const i = (q % SPLIT) * S, j = Math.floor(q / SPLIT) * S, m = new THREE.Mesh(blank(), it.mesh.material);
-      m.name = name + ' ' + q; m.visible = false; jet.scene.add(m);
+      m.name = name + ' ' + q; m.visible = false; m.renderOrder = -0.2; jet.scene.add(m);      // (what is near is drawn first, and hides the rest before it costs anything)
       it.parts.push({ mesh: m, at: [i, i + S, j, j + S], x: (i + S / 2) * isl.cell - isl.radius, z: (j + S / 2) * isl.cell - isl.radius, half: S / 2 * isl.cell, fine: null, rough: null, bare: null });
     }
   };
@@ -910,7 +910,8 @@ export function install() {
     if (!key || key === F.key) return;
     F.key = key;
     const g = F.mesh.geometry, to = g.index.array; let n = 0;
-    F.list.forEach((l, k) => { if (key & (1 << k)) { to.set(l, n); n += l.length; } });
+    const near2 = it.parts.map((q, k) => [k, Math.hypot(c.dx + q.x, c.dz + q.z)]).sort((a, b) => a[1] - b[1]);
+    for (const [k] of near2) if (key & (1 << k)) { to.set(F.list[k], n); n += F.list[k].length; }
     g.index.clearUpdateRanges(); g.index.addUpdateRange(0, n); g.index.needsUpdate = true; g.setDrawRange(0, n);
   };
 
