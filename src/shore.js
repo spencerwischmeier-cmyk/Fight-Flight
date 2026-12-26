@@ -12,12 +12,12 @@ export const SEA_BED = /* glsl */`#ifndef STRUCT
     float bars = sin(depth * 2.0 + (big - 0.5) * 18.0 + (mid - 0.5) * 7.0) * smoothstep(0.6, 2.0, depth);
     float weed = smoothstep(0.50, 0.60, 0.55 * mid + 0.45 * big + 0.25 * (fine - 0.5) - 0.055 * bars) * smoothstep(0.7, 2.2, depth), heads = smoothstep(0.55, 0.66, fine + 1.0 * (mid - 0.52) + 0.6 * (big - 0.5)) * smoothstep(0.5, 1.4, depth);
     // (sand is sand coloured; what makes it green and then blue is the water over it, which takes the red out first: at the end of this shader)
-    vec3 bed = mix(vec3(0.50, 0.47, 0.36) * (0.80 + 0.30 * bars) * (0.80 + 0.40 * fine), vec3(0.085, 0.115, 0.07), max(0.80 * weed, 0.62 * heads)) + vec3(0.0, 0.022, 0.020) * min(depth, 4.0);
+    vec3 bed = mix(vec3(0.40, 0.355, 0.255) * (0.82 + 0.30 * bars) * (0.80 + 0.40 * fine), vec3(0.085, 0.115, 0.07), max(0.80 * weed, 0.62 * heads)) + vec3(0.0, 0.022, 0.020) * min(depth, 4.0);
     bed = mix(bed, vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare);
     float clear = smoothstep(0.15, 1.0, depth) * smoothstep(6.0, 2.0, depth) * (1.0 - smoothstep(0.35, 1.4, metres));
     if (clear > 0.0) {
       float a = textureLod(uNoise, p / 19.0 + vec2(0.021, 0.013) * uTime + 0.12 * (fine - 0.5), max(log2(metres * 13.5), 0.0)).b, b = textureLod(uNoise, p.yx / 23.7 - vec2(0.017, 0.022) * uTime, max(log2(metres * 10.8), 0.0)).b;
-      bed *= 1.0 + clear * (1.5 * pow(1.0 - min(a + b, 1.0), 3.0) - 0.22);
+      bed *= 1.0 + clear * (0.9 * pow(1.0 - min(a + b, 1.0), 3.0) - 0.16);
     }
     alb = mix(alb, bed, 0.88 * smoothstep(0.0, 1.2, depth));
   }
@@ -36,8 +36,8 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     const vec3 W = vec3(0.2126, 0.7152, 0.0722); float lit = dot(sunE, W) * sun * max(uSunDir.y, 0.0), day = lit / (lit + 0.5 * dot(amb, W) + 1e-4);
     col = mix(dot(col, W) * vec3(0.34, 0.50, 0.50), col, 0.12 + 0.88 * smoothstep(0.25, 0.75, day));
   }
-  // the swell bends round to meet the shore: its rows follow the depth, closer together the shallower it gets, light on the face towards the sun. (The noise breaks them, or they were a map's contour lines)
-  if (depth > 0.4 && metres < 4.0) { float run = 9.0 * sqrt(depth) + uTime * 0.56 + (big - 0.5) * 22.0 + (mid - 0.5) * 5.0; col *= 1.0 + 0.20 * sin(run + 0.6 * sin(run)) * smoothstep(0.4, 1.5, depth) * smoothstep(0.35, 0.60, big * 0.4 + mid * 0.6) * (1.0 - smoothstep(1.5, 4.0, metres)); }
+  // the sand the last waves ran up over and left: dark, with an edge to it that wanders along the beach
+  if (h > -0.6 && h < 1.6) { float left = 0.62 + 0.9 * (mid - 0.5) + 0.5 * (fine - 0.5) + 0.10 * sin(uTime * 0.21 + big * 30.0), soft = 0.05 + 0.5 * fwidth(vWorld.y); col *= 1.0 - 0.40 * smoothstep(left + soft, left - soft, h) * smoothstep(-0.6, 0.0, h); }
   float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0;
   if (h < 2.0 + wide) {
     float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
