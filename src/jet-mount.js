@@ -322,7 +322,7 @@ export const topSpeedOf = flight => flight.topSpeed ?? 525 * (flight.tune?.top ?
 
 // How long each input takes to get where it is going, in seconds. The stick's surfaces are quick; the air brake,
 // the flaps and above all a swing wing are heavy things on jacks, and the nozzle's petals follow the engine.
-const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 0.14, bay: 0.1, hook: 0.45, squat: 0.1, bar: 0.1, press: 0.1, dip: 0.1, spin: 0.1, spinN: 0.1, turn: 0.1 };      // (the four before `turn` are src/aircraft/touch.js's: it writes them after the easing)
+const TIME = { pitch: 0.07, roll: 0.07, yaw: 0.09, thrust: 0.35, brake: 0.55, flap: 0.9, sweep: 1.7, gear: 0.14, bay: 0.1, hook: 0.45, squat: 0.1, bar: 0.1, press: 0.1, dip: 0.1, spin: 0.1, spinN: 0.1, turn: 0.1, fold: 2.2 };      // (the four before `turn` are src/aircraft/touch.js's: it writes them after the easing)
 const BAY_OPEN = 0.9;               // how long the weapon bay stands open for a shot, in seconds
 // The undercarriage runs on jacks at one speed. The take-off film brings `flight.gear` from 1 to 0 evenly over
 // about two and a half seconds: the legs follow that number a moment behind (TIME.gear only rounds the start and the
@@ -337,9 +337,9 @@ const RING = { idle: 4, fly: 15, more: 6, wrap: Math.PI * 200 };
 // What the pilot and the air are doing, as the inputs that turn the moving parts, eased so nothing snaps.
 export class Inputs {
   constructor() {
-    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0 };
-    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0 };
-    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0 };
+    this.now = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0, fold: 0 };
+    this.vel = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0, fold: 0 };
+    this.want = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 0, bay: 0, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, turn: 0, fold: 0 };
     this.sweepAt = null;               // the speeds an aircraft that is no swing-wing measures `sweep` by (index.js), else null
     this.ring = 0;                     // how fast the rings of blades go round now, radians a second
     this.fresh = true;                 // the next update jumps straight to where things should be
@@ -359,7 +359,7 @@ export class Inputs {
     w.flap = 1 - smooth(0.30, 0.42, k);             // flaps and slats out for slow flight only
     w.gear = clamp01(flight.gear ?? 0);             // up in flight (the flight model has no wheels yet: it may say otherwise one day)
     w.bay = this.bayLeft > 0 ? 1 : clamp01(flight.bay ?? 0);
-    w.hook = clamp01(flight.hook ?? 0); w.squat = clamp01(flight.squat ?? 0); w.bar = clamp01(flight.bar ?? 0);      // (the ship's deck: the hook let down, and the nose leg pulled down on the catapult)
+    w.hook = clamp01(flight.hook ?? 0); w.squat = clamp01(flight.squat ?? 0); w.bar = clamp01(flight.bar ?? 0); w.fold = w.gear > 0.99 ? clamp01(flight.fold ?? 0) : 0;      // (the ship's deck: the hook let down, and the nose leg pulled down on the catapult)
     return w;
   }
   // move on by dt seconds; returns the eased inputs (the same object every time)
@@ -391,6 +391,7 @@ export class Inputs {
     }
     if (w.bay === 0 && x.bay < 0.004) { x.bay = 0; v.bay = 0; }
     if (w.hook === 0 && x.hook < 0.004) { x.hook = 0; v.hook = 0; }      // (fully up is exactly 0: it is then not drawn)
+    if (w.fold === 0 && Math.abs(x.fold) < 0.001) { x.fold = 0; v.fold = 0; }
     if (w.squat === 0 && Math.abs(x.squat) < 0.002) { x.squat = 0; v.squat = 0; }
     if (w.bar === 0 && Math.abs(x.bar) < 0.002) { x.bar = 0; v.bar = 0; }
     if (w.gear === 0 && x.gear < 0.002) { x.gear = 0; v.gear = 0; }      // (fully up is exactly 0: the legs are then not drawn)

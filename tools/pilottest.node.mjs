@@ -46,7 +46,7 @@ for (const id of THESE) {
     if (Math.abs(p.x) < H.at(p.z).w && p.y > H.at(p.z).foot) room = Math.min(room, H.over(p.x, p.z) - p.y);
   }
   ok(room > 0.03, `${id}: the turned helmet stays under the glass (${(room * 100).toFixed(0)} cm)`);
-  const heads = new Set(); for (let i = 0; i < N.count; i++) heads.add(N.getZ(i).toFixed(2)); ok(heads.size === (id === 'st44' ? 2 : 1), `${id}: ${heads.size} on board`);
+  const heads = new Set(); for (let i = 0; i < N.count; i++) heads.add(N.getZ(i).toFixed(2)); ok(heads.size === (id === 'st44' || id === 'nf12' ? 2 : 1), `${id}: ${heads.size} on board`);
 }
 console.log(`pilot: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

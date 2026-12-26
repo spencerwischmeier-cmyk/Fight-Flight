@@ -110,7 +110,8 @@ export function* thin(pos, tri, mat, target) {
 // The friendly paint by material: [top, belly, how much it shines]
 const PAINT = { skin: [[0.30, 0.395, 0.53], [0.52, 0.60, 0.68], 0], dark: [[0.09, 0.105, 0.13], [0.10, 0.115, 0.14], 0], canopy: [[0.05, 0.045, 0.03], [0.05, 0.045, 0.03], 1], frame: [[0.12, 0.15, 0.19], [0.12, 0.15, 0.19], 0.1], nozzles: [[0.15, 0.14, 0.13], [0.15, 0.14, 0.13], 0.5], bores: [[0.015, 0.015, 0.017], [0.015, 0.015, 0.017], 0], lights: [[0.6, 0.6, 0.6], [0.6, 0.6, 0.6], 0.6] };
 const NAMES = Object.keys(PAINT), CREASE = Math.cos(38 * Math.PI / 180);
-const onGear = (m, model) => { for (let k = m, hops = 0; k && !k.stays && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.by.gear || k.material === 'gear' || k.material === 'tyre') return true; return false; };
+const WHEELS = new Set(['gear', 'squat', 'press', 'dip', 'spin', 'spinN']);
+const onGear = (m, model) => { for (let k = m, hops = 0; k && !k.stays && hops < 6; k = k.parent ? model.moverByName[k.parent] : null, hops++) if (k.material === 'gear' || k.material === 'tyre' || (k.by.gear && Object.keys(k.by).every(n => WHEELS.has(n)))) return true; return false; };      // (not a foreplane that only leans a little with the wheels down)
 const gain = g => (g == null ? 0 : typeof g === 'number' ? g : (g[0] + g[1]) / 2);
 
 // Its middle version, as a generator that hands back the finished geometry.

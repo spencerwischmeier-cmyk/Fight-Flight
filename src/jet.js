@@ -682,7 +682,7 @@ function makeStage() {
 }
 // everything at rest: what turns the moving parts of a parked aircraft
 // (and the undercarriage down: a parked aircraft stands on its wheels)
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0 };          // (the weapon bay stands open, so its missiles are seen)
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, fold: 0 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 // One point of colour, of finish and of level skin: what an aircraft wears while its own sheets are being painted.

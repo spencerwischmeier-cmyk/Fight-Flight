@@ -54,8 +54,9 @@ export const PART_NAMES = ['skin', 'dark', 'canopy', 'frame', 'pilot', 'seat', '
 // sweep, brake, flap, thrust and gear run from 0 to 1 (gear: 0 up and doors shut, 1 down;
 // bay: 0 the weapon bay's doors shut, 1 open; hook: 0 up in its slot, 1 trailing; squat: 1 the nose leg pulled down, bar: 1 the launch bar let down;
 // press, dip: how far the main legs and the nose leg have given, in metres; spin, spinN: how far their wheels have turned;
-// turn: how far round a pusher's rings of blades have gone, in radians: 1 one way, -1 the other).
-export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN', 'turn'];
+// turn: how far round a pusher's rings of blades have gone, in radians: 1 one way, -1 the other;
+// fold: 1 the outer wings folded up, for a parked aircraft made for a deck or a carrier: never in flight).
+export const DRIVE_INPUTS = ['pitch', 'roll', 'yaw', 'sweep', 'brake', 'flap', 'thrust', 'gear', 'bay', 'hook', 'squat', 'bar', 'press', 'dip', 'spin', 'spinN', 'turn', 'fold'];
 // What an aircraft that is no swing-wing measures its `sweep` by, metres a second: [still 0, fully 1]. A shape may say so itself (`sweepAt` beside `anchors`).
 const SWEEP_AT = { sj50: [180, 420], hd90: [350, 600] };
 
@@ -182,6 +183,7 @@ function tidy(id, raw, entry, source) {
     lights: { right: riding(L.right) ?? tipR.clone(), left: riding(L.left) ?? tipL.clone(), tail: riding(L.tail), beacon: riding(L.beacon) },
     gun: v3(A.gun),                                                      // the gun's muzzle, or null
     rails: (A.rails ?? []).map(riding),                                  // where missiles leave from, or []
+    podded: A.podded ?? null,                                            // where the pods end that its pipes come out of, for pipes that are not in the body
     stores: A.stores ?? null,                                            // what hangs on each rail, 'short' or 'long', where the shape says so (else the outermost carry the short ones)
     gear: (A.gear ?? []).map(v3),                                        // where each wheel meets the ground, gear down, or []
     hook: v3(A.hook),                                                    // where the hook's claw takes the wire, hook down, or null
