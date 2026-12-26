@@ -306,7 +306,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     tiles: ['#46474a', 'rgb(0,206,10)'], walk: ['#45484b', 'rgb(0,226,14)'], armour: [null, 'rgb(0,150,84)'], fill: [null, null],
   };
   // heat on bare metal, from the hot end: grey-blue, violet, brown, straw, and then the metal's own grey
-  const HEAT = [[0, '92,92,102', 0.5], [0.16, '92,106,140', 0.44], [0.32, '122,96,122', 0.4], [0.5, '158,118,82', 0.42], [0.74, '186,160,112', 0.32], [1, '170,156,122', 0]];
+  const HEAT = [[0, '92,92,102', 0.5], [0.16, '92,106,140', 0.44], [0.32, '122,96,122', 0.4], [0.5, '156,122,92', 0.36], [0.74, '184,164,126', 0.28], [1, '170,156,122', 0]];
   const heat = (g, pts, from, reach, k = 1) => { const gr = g.createRadialGradient(from[0], from[1], 0, from[0], from[1], reach); for (const [t, c, a] of HEAT) gr.addColorStop(t, `rgba(${c},${(a * k).toFixed(3)})`); path(g, pts); g.fillStyle = gr; g.fill(); };
   const zone = (g, k, kind, pts, from = null, seed = 0, fin = false) => {
     const [paint, orm] = STUFF[kind] ?? [], col = kind === 'radome' && P.radomeTone === 'pale' ? '#a7a698' : paint, xs = pts.map(q => q[0]), zs = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), R = mulberry32(Math.abs(Math.round(x0 * 91 + z0 * 577 + seed * 13)) + 3);
