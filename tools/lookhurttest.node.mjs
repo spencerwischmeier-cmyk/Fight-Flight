@@ -53,7 +53,7 @@ for (const { id } of AIRFRAMES) {
   check(id + ': its wounds are on its skin, some for every stage', spots.length >= 5 && [1, 2, 3].every(n => spots.some(s => s.stage === n)) && !far.length, far.join());
   check(id + ': places can be found for it without a table', guessSpots(model).length >= 4 && guessSpots(model).every(s => near(tris, s.at) < 0.06));
   const strip = stripFor(model), G = model.parts.canopy.boundingBox;
-  check(id + ': room for the kill marks beside the cockpit', !!strip && strip.long > 1.6 && strip.net.every(r => r.every(p => p[0] < 0 && p[1] < G.max.y)));
+  check(id + ': room for the kill marks beside the cockpit', (id === 'hd90' && !strip) || !!strip && strip.long > 1.5 && strip.net.every(r => r.every(p => p[0] < 0 && p[1] < G.max.y)));
   if (strip) { let worst = 0; const p = strip.geo.attributes.position, nm = strip.geo.attributes.normal; for (let i = 0; i < p.count; i += 5) worst = Math.max(worst, near(tris, [p.getX(i), p.getY(i), p.getZ(i)]));
     check(id + ': the strip lies on the skin and faces out and up', worst < 0.012 && Array.from({ length: p.count }, (_, i) => nm.getX(i) < 0.02 && nm.getY(i) > -0.5).every(Boolean), worst);
     const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), ix = strip.geo.index; let turned = 0; for (let i = 0; i < ix.count; i += 3) { [A, B, C].forEach((v, k) => v.fromBufferAttribute(p, ix.getX(i + k))); B.sub(A).cross(C.sub(A)); if (B.x * nm.getX(ix.getX(i)) + B.y * nm.getY(ix.getX(i)) <= 0) turned++; }

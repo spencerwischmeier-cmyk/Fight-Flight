@@ -374,7 +374,7 @@ export class Sound {
     for (const k of [0, 1, 2]) { const o = c.createOscillator(), g = this._gain(k === 2 ? 0.5 : 0.8); o.type = 'sawtooth'; o.connect(g); g.connect(F.f); o.start(); F.o.push(o); }
     return F;
   }
-  _fanStop() { const F = this.eng.fan; if (!F) return; this.eng.fan = null; for (const o of F.o) try { o.stop(); } catch { /* it had not begun */ } F.g.disconnect?.(); }
+  _fanStop() { const F = this.eng.fan; if (!F) return; this.eng.fan = null; for (const o of F.o ?? []) try { o.stop(); } catch { /* it had not begun */ } F.g?.disconnect?.(); }
 
   // The engine's voice: every aircraft has its own. `a` is what the hangar publishes about the aircraft being flown
   // (game.progress.airframe: `engines` 1 or 2, and `fly` with its thrust and mass). A light aircraft with one small

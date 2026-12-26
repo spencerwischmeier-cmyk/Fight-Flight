@@ -8,6 +8,6 @@ export default {
   id: 'gw34', name: 'GW-34 Riptide', short: 'Riptide', kind: 'Carrier fighter', price: Infinity, prize: 'first-trap', serial: 'GW 34-117',
   about: 'Built for the deck: strong legs, bent wings, calm when slow.',
   fly: { top: 0.95, thrust: 1.03, turn: 1.02, roll: 1, mass: 1.04, stall: 0.68, grip: 1 }, armour: 1.14, missiles: 60,
-  special: 1.05, gun: 1.05, engines: 1, era: 'classic',
+  special: 1.05, gun: 1.05, engines: 1, era: 'classic', course: 'slalom',
   spec: standIn.spec,
 };

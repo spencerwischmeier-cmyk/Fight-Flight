@@ -58,7 +58,7 @@ if (jet) {
     } catch (e) { err = e.stack ?? String(e); }
     check(`${a.id}: put on, painted in every scheme, flown and drawn`, !err, err);
     check(`${a.id}: the jet says which aircraft it is, where the eye is, and sends the news`, jet.airframe === a.id && jet.model === model && jet.eye.equals(model.anchors.eye) && news[news.length - 1] === a.id, news.join());
-    check(`${a.id}: a flame an engine, a lit disc a pipe, every mover mounted`, jet.flames.filter(f => f.visible).length === model.anchors.flames.length && jet.mesh.discs.reduce((n, d) => n + d.geometry.index.count, 0) === model.discs.reduce((n, g) => n + g.index.count, 0) && jet.movers.length === model.movers.length);
+    check(`${a.id}: a flame an engine, a lit disc a pipe, every mover mounted`, jet.flames.filter(f => f.visible).length === (model.anchors.flameless ? 0 : model.anchors.flames.length) && jet.mesh.discs.reduce((n, d) => n + d.geometry.index.count, 0) === model.discs.reduce((n, g) => n + g.index.count, 0) && jet.movers.length === model.movers.length);
     check(`${a.id}: every piece is on the jet with a material`, Object.keys(model.parts).every(n => jet.mesh[n]?.isMesh && jet.mesh[n].material?.isMaterial && jet.mesh[n].parent?.parent === jet.group));
     check(`${a.id}: the scheme last asked for is the one worn`, jet.paintId === PAINTS[PAINTS.length - 1].id);
   }

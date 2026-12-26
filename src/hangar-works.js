@@ -61,7 +61,7 @@ export function jacksFor(model, floor) {
   const under = (x, z) => { const t = bellyOver(model, x, z); return t === null || t - floor(z) < 0.5 ? null : t; };
   const spot = (xs, zs) => { for (const x of xs) for (const z of zs) if (under(x, z) !== null) return [x, z]; return null; };
   const wide = main.x, zm = main.z, long = zm - front.z;
-  const nose = spot([0], [0.45, 0.55, 0.35, 0.65].map(k => front.z + long * k)), side = spot([0.85, 1.2, 0.6, 1.6, -0.7, -1].map(d => wide + d).filter(x => x > 0.6), [-0.3, -0.8, 0.3, -1.4, 0.9]
+  const nose = spot([0], [0.45, 0.55, 0.35, 0.65].map(k => front.z + long * k)), side = spot([0.85, 1.2, 0.6, 1.6, -0.7, -1].map(d => wide + d).filter(x => x > 0.6).concat(0.6, 0.5, 0.42), [-0.3, -0.8, 0.3, -1.4, 0.9]
     .map(d => zm + d));
   for (const [x, z] of [nose, side, side && [-side[0], side[1]]].filter(Boolean)) {
     const top = under(x, z), y0 = floor(z);

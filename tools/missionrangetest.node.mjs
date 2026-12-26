@@ -99,7 +99,7 @@ export function flyRange(a, dice = 1, idle = false) {
 // The course is given medal times for the flights when it has none (switched off), so it can be flown and measured.
 const R = forLevel(COURSES.range, level), off = !isBuilt('range'), keptMedals = R.medals;
 if (off) R.medals = { gold: 1, silver: 2, bronze: 3 };
-const HEAVY = ['st44', 'aj8', 'bw52'];
+const HEAVY = ['st44', 'aj8', 'bw52', 'pa60', 'qm88'];
 const who = all ? AIRFRAMES : AIRFRAMES.filter(a => ['sf26', 'aj8', 'cj3'].includes(a.id));
 const rows = [];
 for (const a of who) {
@@ -112,7 +112,7 @@ if (off) R.medals = keptMedals;
 const by = id => rows.find(r => r.a.id === id), first = rows[0].os[0];
 check('range: eighteen targets are put out, six of them ships at anchor, the rest on Kiln Head', first.built === 18 && first.ships === 6 && total(R) === 18 && aims(R) === 18, JSON.stringify({ built: first.built, ships: first.ships }));
 check('range: every aircraft starts with its own missiles', rows.every(r => r.os[0].carried === r.a.missiles), rows.map(r => r.os[0].carried).join(' '));
-check('range: it is the three heavy aircraft\'s own course, and nobody else\'s', AIRFRAMES.every(a => (courseFor(a) === 'range') === HEAVY.includes(a.id)) && ORDER.includes('range') && !ORDER.includes('strike'), AIRFRAMES.map(a => `${a.id}:${courseFor(a)}`).join(' '));
+check('range: it is the heavy aircraft\'s own course, and nobody else\'s', AIRFRAMES.every(a => (courseFor(a) === 'range') === HEAVY.includes(a.id)) && ORDER.includes('range') && !ORDER.includes('strike'), AIRFRAMES.map(a => `${a.id}:${courseFor(a)}`).join(' '));
 check('range: the card says what it asks in three short lines', asks(R).length === 3 && asks(R).every(t => t.length < 120) && /18 targets/.test(asks(R)[0]));
 {
   // the rules of a course of ships and sites, without the fight

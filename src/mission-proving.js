@@ -141,6 +141,7 @@ export function leanings(a) {
 // Which course is this aircraft's own: the one it leans furthest toward (a tie goes to the earlier in ORDER, so
 // the first jet, which leans nowhere, gets the speed run).
 export function courseFor(a) {
+  if (a?.course && ORDER.includes(a.course)) return a.course;      // (its airframe says so itself)
   const n = leanings(a);
   let best = ORDER[0];
   for (const k of ORDER) if (n[k] > n[best] + 1e-9) best = k;
