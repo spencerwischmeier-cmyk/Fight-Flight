@@ -379,6 +379,18 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 17 (Dec 26, one in the morning)
+
+- **Factory coats**: every aircraft has a paint of its own (`src/paint-coats.js`, `COATS`, id `grey`); `plain` is the old grey, free, for all. `docs/LOOK.md`; `tools/skinview.mjs`, `coatsheet`.
+- **The title** stands the aircraft he flies at one of nineteen places and hours (`src/hangar-visit.js`; `?visit=1` to `6`; off when a test drives the page). An aircraft just won gets the hall to itself while the lamps strike. `tools/hangarseen.chrome.mjs` photographs both.
+- **The whole game runs in plain Node**: `node tools/wholegame.node.mjs` (20 s): fails when a shader is built in flight, when a shader reads more than an iPhone's 16 pictures, when anything throws. Pictures are unpacked a strip a frame (`src/picture-slices.js`) and what comes next is made ready behind the title (`src/send-ahead.js`). `docs/SPEED.md`.
+- **The carrier** has a knife of a bow (`water` in `src/carrier-shape.js`, the same line in `src/carrier-wake.js`), wings that open, a tow, a helicopter; `tools/decksheet.chrome.mjs`.
+- **Foam** is one baked picture for sea, wakes and shore (`src/foam.js`, `art/foam.webp`). **Weather**: showers under noon, scud, squalls (`squallPlaces`, `rainPlaces` in `src/storm.js`), a ring of light round the aircraft's shadow on cloud (`src/glory.js`).
+- **Fires light what is round them** (`src/fire-light.js`); smoke columns that stand for minutes (`src/columns.js`), worked out from the clock alone.
+- **Ground sites, great ships, wrecks**: parts that break off are parts of that thing; holes stay where he hit.
+- **Land**: `art/stone.webp`, burns (`art/burn-*.webp`), one cloud shade for land and sea (`CLOUD_SUN` in `src/land-worn.js`). Villages on four islands (`src/town-villages.js`).
+- **Pictures**: `tools/lookreal.mjs` can stand anywhere (`put: [x, metres up, z, heading, pitch, bank]`).
+
 ## Added in round 16 (Dec 25, late evening)
 
 - **The Slipjib (`sj50`) and the Halyard (`bx27`) are new designs** (the owner did not like the slanted wing and the box wing): `src/aircraft/sj50-body.js`, `bx27-body.js`.
