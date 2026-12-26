@@ -11,7 +11,7 @@ import { Haptics } from './haptics.js';
 import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
-import { Governor, Beat, Pacer, SHARPER } from './governor.js';
+import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { wantBehind } from './behind.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
@@ -1080,6 +1080,7 @@ function installTestHook() {
       setSize(o.w ?? 960, o.h ?? 540);
       hud.resize();
       if (o.q && o.q !== world.qualityName) { world.setQuality(o.q); }
+      if (o.rung != null) world.setCost(rung(o.rung));          // (a step of the governor's, but for the picture's size: w and h)
       if (o.exp != null) post.final.u.uExposure.value = o.exp;
       if (o.tone != null) post.final.u.uTone.value = o.tone;
       if (o.bloom != null) post.final.u.uBloomStrength.value = o.bloom;
