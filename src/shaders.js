@@ -320,6 +320,16 @@ uniform vec2 uTexel;
 uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
 uniform float uReset, uFresh, uEven;   // uFresh: how much of this frame goes into the picture; uEven: how much of that is the neighbours'
+// The last picture, read between its points along a curve that keeps edges as sharp as they were (Catmull-Rom, five reads). Read in straight lines
+// it lost a little at every turn of the camera, frame upon frame, and in flight every cloud was as soft as wool however finely it was drawn.
+vec4 remembered(vec2 uv) {
+  vec2 at = uv / uTexel - 0.5, f = fract(at), base = floor(at) + 0.5;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (1.5 * f - 2.5), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (0.5 * f - 0.5), w12 = w1 + w2;
+  vec2 a = (base - 1.0) * uTexel, m = (base + w2 / w12) * uTexel, b = (base + 2.0) * uTexel;
+  vec4 s = texture(uHist, m) * (w12.x * w12.y) + texture(uHist, vec2(a.x, m.y)) * (w0.x * w12.y) + texture(uHist, vec2(b.x, m.y)) * (w3.x * w12.y)
+         + texture(uHist, vec2(m.x, a.y)) * (w12.x * w0.y) + texture(uHist, vec2(m.x, b.y)) * (w12.x * w3.y);
+  return max(s / (w12.x * w12.y + (w0.x + w3.x) * w12.y + w12.x * (w0.y + w3.y)), 0.0);
+}
 void main() {
   // (the middle counts four times and the sides twice: an even count turned a lone bright pixel into a square)
   vec4 c = texture(uCurr, vUv), sum = c * 4.0, sq = c * c * 4.0;
@@ -340,7 +350,7 @@ void main() {
   vec2 q = vec2(dot(v, uPrevRight) / dot(uPrevRight, uPrevRight), dot(v, uPrevUp) / dot(uPrevUp, uPrevUp)) / max(f, 1e-3) * 0.5 + 0.5;
   float ok = step(1e-3, f) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) * (1.0 - uReset);
   // (pulled in as one: held back each by itself, light and see-through parted company and an old picture left dark lines round the clouds)
-  vec4 off = texture(uHist, q) - avg, far = abs(off) / dev;
+  vec4 off = remembered(q) - avg, far = abs(off) / dev;
   vec4 h = avg + off / max(1.0, max(max(far.r, far.g), max(far.b, far.a)));
   fragColor = ok > 0.5 ? mix(h, mix(c, avg, uEven), uFresh) : avg;      // (half of what comes in is already evened out over its neighbours: a lone bright pixel stood out as a grain of salt. Less of it while the view holds still)
 }`;
