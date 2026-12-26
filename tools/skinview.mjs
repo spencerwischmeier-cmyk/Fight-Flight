@@ -3,7 +3,7 @@
 // plain paint in a plain light. A second an aircraft.
 // (LANE=b before the command: a scratch folder of its own, so two can run at once.)
 // usage: node tools/skinview.mjs shots/x.png '[["sf26", {"hurt":100}, "spot 0"], ["dl9", {"salt":1}, "top"]]' [columns] [width] [height]
-//   what: room 1 (the showroom's own surroundings), gear 1 (wheels down, src/gear-look.js), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
+//   what: bay 1 (with gear 1: the weapon bay open), room 1 (the showroom's own surroundings), gear 1 (wheels down, src/gear-look.js), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
 //   sheet 1 (the real paint sheets, painted without a browser by tools/paintsvg.mjs, under a sun and a sky; scheme "grey": a paint's id; sun [x, y, z]; dusk 1, night 1: the aircraft's own lamps),
 //   HURT_SPOTS close up, "spot n 5": from 5 m), or "x,y,z;x,y,z;fov" (from; at)
 import fs from 'node:fs';
@@ -14,6 +14,7 @@ import { buildAircraft } from '../src/aircraft/index.js';
 import { wearHurt, hurtStage, HURT_SPOTS } from '../src/aircraft/hurt.js';
 import { mountAircraft, poseMovers } from '../src/jet-mount.js';
 import { GEAR_PARS, GEAR } from '../src/gear-look.js';
+import { DUCT } from '../src/aircraft/duct-look.js';
 import { HURT_PARS, HURT, HURT_ROUGH, HURT_METAL, Hurt, hurtSpots } from '../src/jet-hurt.js';
 import { GLOW_PARS, GLOW, SkinGlow } from '../src/skin-glow.js';
 import { WORN_PARS, WORN_LEAN, WORN } from '../src/jet-worn.js';
@@ -42,7 +43,7 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
   const body = mountAircraft(model, mats), side = what.side === -1 ? -1 : 1, hurt = (what.hurt ?? 0) / 100;
   wearHurt({ model, mesh: body.mesh, movers: body.movers, hurtSide: side }, hurtStage(what.hurt ?? 0));
   const U = new Hurt(); U.fit(hurtSpots(model)); U.show(hurt, 9, side);
-  if (what.gear) poseMovers(model, body.movers, { gear: 1, brake: 0, flap: 0.6, fold: what.fold ?? 0 }, {}); body.group.traverse(m => { m.layers.mask = 1; if (m.name === 'surfaces' || m.name === 'wheels') m.visible = false; });
+  if (what.gear) poseMovers(model, body.movers, { gear: 1, bay: what.bay ?? 0, brake: 0, flap: 0.6, fold: what.fold ?? 0 }, {}); body.group.traverse(m => { m.layers.mask = 1; if (m.name === 'surfaces' || m.name === 'wheels') m.visible = false; });
   body.group.updateMatrixWorld(true); const V = [], p = new THREE.Vector3(), n = new THREE.Vector3(), pipes = model.anchors.flames ?? [];
   body.group.traverse(m => { if (!m.isMesh || !m.visible || (!what.gear && (m.material === mats.gear || m.material === mats.tyre))) return; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, ix = g.index, all = ix ? Math.min(ix.count, g.drawRange.count) : P.count, kind = m.material === mats.gear || m.material === mats.tyre ? 5 : m.material === mats.skin ? 0 : /canopy/.test(m.material.name) ? 2 : m.material === mats.nozzles ? 3 : 1;
     for (let i = 0; i < all; i++) { const j = ix ? ix.getX(i) : i; p.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); n.fromBufferAttribute(N, j).transformDirection(m.matrixWorld); let kd = kind; if (kind === 3) { let b = 1e9; for (const f of pipes) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < b) { b = d; kd = -(n.x * (p.x - f.x) + n.y * (p.y - f.y)) > 0 ? 4 : 3; } } }      // (4: the inside of a pipe)
@@ -74,7 +75,7 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
       ${skinOf}
       if (vKind > 4.5) { ${GEAR} }
       else if (vKind > 2.5 && ${what.sheet ? 'true' : 'false'}) { diffuseColor.rgb = texture2D(uMap, vec2(0.501 + fract(vNormalMapUv.x) * 0.248, 0.8115 + 0.0465 * clamp(vNormalMapUv.y, 0.0, 1.0))).rgb * (vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * fract(sin(floor(vNormalMapUv.x * 2.0 + 0.02) * 12.99) * 437.58)); roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g, 0.36, 0.78); metalnessFactor = 0.7 * smoothstep(0.008, 0.07, diffuseColor.g); if (vKind > 3.5) diffuseColor.rgb *= 0.2; }
-      else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; }
+      else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; if (vKind < 1.5) { ${DUCT.replaceAll('vDuct', 'vNormalMapUv').replaceAll('uTone', 'vec3(0.32, 0.34, 0.36)')} } }
       else if (vNormalMapUv.x > 0.935 && vNormalMapUv.y > 0.952) diffuseColor.rgb = vec3(0.004);
       if (vKind < 0.5) { ${HURT}
         if (vNormalMapUv.y > 0.952 && vNormalMapUv.x > 0.832 && vNormalMapUv.x < 0.878) diffuseColor.rgb = vec3(0.31, 0.30, 0.25);      // (withRibs)

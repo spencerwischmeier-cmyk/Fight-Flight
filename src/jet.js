@@ -31,6 +31,8 @@ import { withMoves, places, placeJoints } from './jet-join.js';
 import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
+import { DUCT } from './aircraft/duct-look.js';
+import { withStore } from './aircraft/store-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { wantSmoke } from './smoke-picture.js';
 import { Tanks } from './aircraft/tanks.js';
@@ -864,9 +866,10 @@ function withSlits(m) {
   m.onBeforeCompile = sh => {
     veiled(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - 0.8 * slit; roughnessFactor = mix(roughnessFactor, 0.7, slit);');      // (round 18: it kept the dark metal's own half-metal, and stayed a black bead)
     sh.uniforms.uTone = m.userData.tone;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSlit; varying float vSlit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlit = aSlit;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSlit; varying float vSlit; varying vec2 vDuct;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlit = aSlit; vDuct = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vSlit; uniform vec3 uTone; float slit;')
+      .replace('#include <common>', '#include <common>\nvarying float vSlit; varying vec2 vDuct; uniform vec3 uTone; float slit;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + DUCT)      // (down an intake: aircraft/duct-look.js)
       .replace('#include <map_fragment>', '#include <map_fragment>\nslit = vSlit * smoothstep(0.004, 0.011, length(cross(dFdx(vVeilWorld), dFdy(vVeilWorld))) / max(length(dFdx(vVeilWorld)), 1e-5)); diffuseColor.rgb = mix(diffuseColor.rgb, uTone, slit);');
   };
   m.customProgramCacheKey = () => 'veil-slits';
@@ -1112,7 +1115,7 @@ export class Jet {
       if (!made.geo.attributes.normal) made.geo.computeVertexNormals();
       const tinted = !!made.geo.attributes.color;
       const old = S.mesh[kind];
-      const mat = old?.material ?? this.own(new THREE.MeshStandardMaterial({ color: tinted ? 0xffffff : 0xcdd1d4, vertexColors: tinted, metalness: 0.25, roughness: 0.5 }));
+      const mat = old?.material ?? withStore(this.own(new THREE.MeshStandardMaterial({ color: tinted ? 0xffffff : 0xcdd1d4, vertexColors: tinted, metalness: 0.25, roughness: 0.5 })));      // (sections, screws, small print: store-look.js)
       if (old) { this.group.remove(old); old.dispose?.(); mat.vertexColors = tinted; mat.color.set(tinted ? 0xffffff : 0xcdd1d4); mat.needsUpdate = true; }
       const mesh = new THREE.InstancedMesh(made.geo, mat, 12);
       mesh.name = 'stores-' + kind; mesh.count = 0; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;

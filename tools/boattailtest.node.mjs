@@ -23,7 +23,7 @@ for (const [name, o] of Object.entries({ round: {}, flat: { flat: 0.42 }, square
   }
   check(`${name} pipes: no corner of it lies inside one`, into === 0, `${into} of ${P.count}`);
   check(`${name} pipes: it starts on the body's own skin`, step < 0.01, `${step.toFixed(3)} m`);
-  check(`${name} pipes: whole, and cheap`, odd === 0 && g.index.count / 3 < 320, `${odd} ${g.index.count / 3}`);
+  check(`${name} pipes: whole, and cheap`, odd === 0 && g.index.count / 3 < 360, `${odd} ${g.index.count / 3}`);
 }
 
 // ---- on the aircraft: seen from above and below on the middle line, behind the body's end

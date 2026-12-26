@@ -3,7 +3,8 @@
 // leaves a number of what each piece is, and where on it a corner lies, in the shape's own picture coordinates, which these materials never needed:
 //   uv.x = kind + how far round (0 to 0.9)      uv.y = how far along (0 to 1; on wheels, from one face over to the other)
 // and the shader paints from that. It costs nothing in flight (nothing of it is drawn with the wheels up), no draw call and no texture.
-export const PIECE = { frame: 0, tube: 1, chrome: 2, arm: 3, hub: 4, lamp: 5, wall: 6, tyre: 8 };
+import { WELL } from './aircraft/well-look.js';
+export const PIECE = { frame: 0, tube: 1, chrome: 2, arm: 3, hub: 4, lamp: 5, wall: 6, lining: 7, tyre: 8 };
 
 // A shape of the kit's told what it is. Its own coordinates (round and along, as three.js makes a tube and a turned shape) are kept in it.
 export function tag(geo, kind, round = null) {
@@ -22,10 +23,10 @@ export const tagWheel = (geo, kind, points) => {      // (a LatheGeometry: `poin
   for (let i = 0; i < uv.count; i++) { r[i * 2] = Math.floor(i / points) / steps; r[i * 2 + 1] = (i % points) / (points - 1); }
   return tag(geo, kind, r);
 };
-// ...and a well's wall: how high each corner stands between the skin and the roof over it
-export function tagWall(geo, skinY, roof) {
+// ...and a well's wall or its roof (`lie`: 0 a wall, 0.33 a roof long fore and aft, 0.67 one long across): how many metres up from the skin each corner stands
+export function tagWall(geo, skinY, lie = 0, primer = 0) {
   const P = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), a = skinY(x, z), b = roof(x, z); uv.setXY(i, PIECE.wall, Math.min(1, Math.max(0, (P.getY(i) - a) / Math.max(0.02, b - a)))); }
+  for (let i = 0; i < P.count; i++) uv.setXY(i, PIECE.wall + 0.9 * lie, primer + Math.min(1.2, Math.max(0, P.getY(i) - skinY(P.getX(i), P.getZ(i)))));
   return geo;
 }
 
@@ -45,6 +46,7 @@ export const GEAR = /* glsl */`
 {
   float pKind = floor(vPiece.x + 0.01), pRound = (vPiece.x - pKind) / 0.9, pAlong = vPiece.y;
   vec2 pPx = vec2(min(fwidth(vPiece.x) / 0.9, 0.2), fwidth(vPiece.y));
+  vec3 pFace = cross(dFdx(vPieceAt), dFdy(vPieceAt));      // (which way the flat piece here looks)
   float pFar = length(fwidth(vPieceAt)), fine = clamp(1.6 - 45.0 * pFar, 0.0, 1.0);
   float cloud = gearNoise(vPieceAt * 9.0), grit = mix(0.5, gearNoise(vPieceAt * 63.0), fine), grease = smoothstep(0.42, 0.78, cloud * 0.7 + grit * 0.4);
   if (pKind > 7.5) {      // a tyre: the tread runs from 3/7 to 4/7 of the way over, the sides go down to the rim at 0 and 1
@@ -63,9 +65,8 @@ export const GEAR = /* glsl */`
     diffuseColor.rgb = rubber; metalnessFactor = 0.0; roughnessFactor = mix(0.62, 0.95, max(tread, shoulder)) + 0.05 * (grit - 0.5);
   } else {
     vec3 enamel = vec3(0.56, 0.57, 0.56), dirt = vec3(0.045, 0.037, 0.028), c = enamel; float metal = 0.0, rough = 0.34, soil = 0.16 + 0.5 * grease;
-    if (pKind > 5.5) {      // a well's wall: painted, dim toward the roof (no light gets there), stained, with what drips from the pipes
-      float up = pAlong; soil = 0.35 + 0.45 * grease + 0.25 * smoothstep(0.5, 0.9, gearNoise(vPieceAt * vec3(26.0, 2.5, 26.0)));
-      c = enamel * mix(0.40, 0.035, smoothstep(0.0, 0.75, up)); rough = 0.6;
+    if (pKind > 5.5) {      // a well's walls and roof, and the inside of its doors: aircraft/well-look.js
+${WELL}
     } else if (pKind > 4.5) { c = vec3(0.62, 0.64, 0.66); metal = 0.6; rough = 0.16; soil = 0.05; }
     else if (pKind > 3.5) {      // a wheel: cap, nine bolts, a web with holes, the rim; black dust of the brakes, thickest at the rim's foot
       float v = pAlong * 9.0, f = min(v, 9.0 - v), p9 = pPx.y * 9.0, turn = fract(pRound * 9.0) - 0.5, tw = pPx.x * 9.0;
@@ -86,7 +87,7 @@ export const GEAR = /* glsl */`
       c = mix(c, vec3(0.42, 0.035, 0.02), red * 0.9); c = mix(c, vec3(0.05) + 0.3 * print, plate);
       c = mix(c, vec3(0.012), hoses); c = mix(c, vec3(0.34), clip); metal = 0.7 * clip; rough = mix(rough, 0.55, hoses);
       soil = 0.12 + 0.5 * grease + 0.55 * smoothstep(0.3, 0.02, pAlong) * (0.35 + 0.9 * gearNoise(vPieceAt * vec3(40.0, 6.0, 6.0)));
-    } else { c = enamel * 0.62; soil = 0.3 + 0.6 * grease; rough = 0.5; }      // (frames and pipes in a well)
+    } else { c = (pAlong > 1.5 ? vec3(0.170, 0.190, 0.092) : enamel) * 0.62; soil = 0.2 + 0.5 * grease; rough = 0.5; }      // (frames and pipes in a well)
     // chips on the edges of enamel show dull metal; the dirt over all of it is greasy: darker, and a little wet where it is thick
     float chip = fine * smoothstep(0.80, 0.88, grit) * smoothstep(0.45, 0.7, cloud) * (1.0 - metal); c = mix(c, vec3(0.24, 0.24, 0.25), chip); metal = max(metal, chip * 0.8);
     soil = clamp(soil, 0.0, 0.92); diffuseColor.rgb = mix(c, dirt, soil); metalnessFactor = metal * (1.0 - soil); roughnessFactor = clamp(mix(rough, 0.46 - 0.12 * grease, soil * 0.8), 0.1, 1.0);

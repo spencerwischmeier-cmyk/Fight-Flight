@@ -7,7 +7,7 @@
 // there, but rounder, with a seeker's glass, joints and bands, because here they are looked at standing still (round 11);
 // and the short one's steering fins are turned 45 degrees, so that every fin passes either side of the rail. Nothing within 6 cm of the middle line rises above the origin; fin tips stand up to
 // 10 cm above it, 15 to 30 cm out to each side (a rail must be slimmer than that, and the wing higher).
-// Every corner has `uv` on the paint sheet's dark patch and a colour of its own (`color`: white body, dark nose,
+// Every corner has `uv` for its paint (a pod: on the paint sheet's dark patch) and a colour of its own (`color`: white body, dark nose,
 // a brown ring, grey fins), and no store is more than 400 triangles.
 // Invented stores: no real weapon is copied.
 import * as THREE from 'three';
@@ -113,5 +113,7 @@ export function buildStore(kind = 'short') {
     body = missile(k, length, radius); body.translate(0, -(S.h + radius), 0);
   }
   const geo = join([body, finish([shoe(S, radius * 0.3)])]);
+  // (a missile's corners tell its paint how far from the nose they lie, and how far its middle line hangs: src/aircraft/store-look.js)
+  if (k !== 'pod') for (let i = 0, U = geo.attributes.uv, P = geo.attributes.position; i < U.count; i++) { const shoed = i >= body.attributes.position.count; U.setXY(i, shoed ? 0 : (k === 'short' ? 10 : 20) + Math.max(0, P.getZ(i) + length / 2), shoed ? 0 : S.h + radius); }
   return (_made[k] = { kind: k, geo, length, radius, drop: S.h + radius, triangles: geo.index.count / 3 });
 }

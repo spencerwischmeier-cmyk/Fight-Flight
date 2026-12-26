@@ -18,8 +18,10 @@ for (const kind of STORE_KINDS) {
   check(`${kind}: ${tris} triangles, at most ${STORE_LIMIT}`, tris > 40 && tris <= STORE_LIMIT, String(tris));
   check(`${kind}: position, normal, colour and uv at every corner`, !!(P && N && C && U) && N.count === P.count && C.count === P.count && U.count === P.count);
   let bad = 0;
-  for (let i = 0; i < U.count; i++) if (!near(U.getX(i), STORE_UV[0], 1e-6) || !near(U.getY(i), STORE_UV[1], 1e-6)) bad++;
-  check(`${kind}: every uv on the dark patch`, bad === 0 && STORE_UV[0] === 0.985 && STORE_UV[1] === 0.985, String(bad));
+  // (a missile's say where on it they lie: src/aircraft/store-look.js; a pod's lie on the dark patch)
+  if (kind !== 'pod') { for (let i = 0; i < U.count; i++) { const k = Math.floor(U.getX(i) / 10), z = U.getX(i) - k * 10; if (k ? k !== (kind === 'short' ? 1 : 2) || Math.abs(z - P.getZ(i) - s.length / 2) > 1e-3 || !near(U.getY(i), s.drop, 1e-6) : U.getY(i) !== 0) bad++; } }
+  else for (let i = 0; i < U.count; i++) if (!near(U.getX(i), STORE_UV[0], 1e-6) || !near(U.getY(i), STORE_UV[1], 1e-6)) bad++;
+  check(`${kind}: every uv where its paint wants it`, bad === 0 && STORE_UV[0] === 0.985 && STORE_UV[1] === 0.985, String(bad));
   for (let i = 0; i < P.array.length; i++) if (!Number.isFinite(P.array[i])) bad++;
   for (let i = 0; i < N.count; i++) if (!near(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)), 1, 0.02)) bad++;
   check(`${kind}: no broken numbers, normals of length one`, bad === 0, String(bad));

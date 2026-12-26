@@ -59,7 +59,11 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     // (wheel wells and weapon bays: they lie still, and are movers only so that they go when the gear does or the bay shuts)
     if (/^(darkWells|bayWell)$/.test(v.name)) { ok((gearOnly(v) || bayOnly(v)) && v.geo.index.count > 300, `${t} ${v.name} has walls and a roof`); continue; }
     if (/^(wellFrames|bayFrames)$/.test(v.name)) { const s = measure(v.geo); ok((gearOnly(v) || bayOnly(v)) && s.open < 2e-2 && s.vol > 0, `${t} ${v.name}: frames and pipes face outward (${s.open.toExponential(1)})`); continue; }
-    const s = measure(v.geo);
+    // (a wheel door's inner face rides the door's hinge rod, in the undercarriage's paint, round 18: the two are measured as they lie once the door has begun to open)
+    const rod = /Door.*Hinge$/.test(v.name) ? v : /Door/.test(v.name) && m.moverByName[v.parent]?.name.endsWith('Hinge') ? m.moverByName[v.parent] : null; let shape = v.geo;
+    if (rod) { const door = m.movers.find(x => x.parent === rod.name), hung = rod.geo.clone().applyMatrix4(new THREE.Matrix4().makeRotationAxis(rod.axis, Math.sign(rod.by.gear) * door.max)), n = door.geo.attributes.position.count;
+      shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute([...door.geo.attributes.position.array, ...hung.attributes.position.array], 3)); shape.setIndex([...door.geo.index.array, ...[...hung.index.array].map(i => i + n)]); }
+    const s = measure(shape);
     // (the VG-31's wing has a flap cut out of it: the front of that bay is closed at its ends by the pieces beside it)
     // (the ribs inside a weapon bay's door leave out the faces that lie on the door: nobody can see them)
     ok(s.open < (v.name.startsWith('bayDoor') ? 0.1 : id === 'vg31' && v.name.startsWith('wing') ? 1e-2 : 1e-4), `${t} ${v.name} is a closed piece (${s.open.toExponential(1)})`);

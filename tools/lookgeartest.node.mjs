@@ -10,7 +10,8 @@ for (const id of ids) {
   for (const v of m.movers) {
     if (v.material !== 'gear' && v.material !== 'tyre') continue;
     const uv = v.geo.attributes.uv, I = v.geo.index, kind = i => Math.floor(uv.getX(i) + 0.01);
-    for (let i = 0; i < uv.count; i++) { const k = kind(i), y = uv.getY(i); if (!known.has(k) || uv.getX(i) - k > 0.99 || !(y >= 0 && y <= 1)) wrong++; (seen[v.material] ??= new Set()).add(k); }
+    for (let i = 0; i < uv.count; i++) { const k = kind(i), y0 = uv.getY(i), y = (k === 0 || k === 6 || k === 7) && y0 >= 2 ? y0 - 2 : y0; if (!known.has(k) || uv.getX(i) - k > 0.99 || !(y >= 0 && y <= (k === 6 ? 1.2001 : 1))) wrong++;          // (a well's walls: metres up; two more: green primer, src/aircraft/well-look.js)
+      (seen[v.material] ??= new Set()).add(k); }
     for (let i = 0; i < I.count; i += 3) if (kind(I.getX(i)) !== kind(I.getX(i + 1)) || kind(I.getX(i)) !== kind(I.getX(i + 2))) mixed++;
   }
   check(`${id}: every corner names its piece`, wrong === 0, wrong); check(`${id}: no triangle belongs to two pieces`, mixed === 0, mixed);

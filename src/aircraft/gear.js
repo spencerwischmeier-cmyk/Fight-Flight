@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { addFits, FITS } from './fits.js';
 import * as K from '../airframe-kit.js';
 import { tagWall } from '../gear-look.js';
+import { PRIMER } from './well-look.js';
 import { HOOKS, SQUAT, tailHook, launchBar } from './hook.js';
 
 const DEG = K.DEG, CLEAR = 0.3;
@@ -73,6 +74,7 @@ function toothed(g, at, { x0, x1, z0, z1, deep, skinY }) {
 }
 
 export const GEAR_SETS = SETS;
+const GREEN = new Set(['cj3', 'aj8', 'nf12', 'pa60']);          // (the older ones: green primer in their wells, where the others are white)
 
 // the lowest the skin comes at (x, z): straight down through its triangles (null where there is no skin). The
 // triangles are sorted once into slices across the aircraft, SLICE metres deep, so a point looks at its own slice.
@@ -226,7 +228,7 @@ const NEED = 0.03, HS = [0.12, 0.26, 0.4, 0.54], TURNS = [88, 78, 98, 108, 68];
 // (a piece at a time, as the shapes are: gearSteps stops for breath between the legs)
 export const gearFor = (id, shape) => { const run = gearSteps(id, shape); let r; do r = run.next(); while (!r.done); return r.value; };
 export function* gearSteps(id, shape) {
-  const S = SETS[id];
+  const S = SETS[id], primer = GREEN.has(id) ? PRIMER : 0;
   if (!S || !shape?.skin?.isBufferGeometry || !shape.skin.index) return null;
   const skinY = bellyOf(shape.skin), ground = Math.min(-S.sit, lowestOf(shape) - CLEAR), REACH = 2.4,
     G = skinGrid(shape.skin, 0.05, { x: S.main.x + REACH, z0: S.nose.z - REACH, z1: S.main.z + REACH });
@@ -383,13 +385,16 @@ export function* gearSteps(id, shape) {
     const known = new Map(), sk = (x, z) => { const k = x.toFixed(4) + ',' + z.toFixed(4); let y = known.get(k); if (y === undefined) known.set(k, y = skinY(x, z, st.skin)); return y; };
     // the well: as deep as the hinge needs, and never through the skin above it
     const deep = Math.max(0.4, F.h + 0.1), roof = (x, z) => { const lo = sk(x, z), hi = G.high(x, z) ?? lo; return Math.max(lo + 0.04, Math.min(floor - 0.25 + deep, hi - 0.05)); };
-    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3, every: S.every }); wells.push(...w.dark.map(g => tagWall(g, sk, roof))); ribs.push(...w.metal); hole(b, deep, floor - 0.25);
+    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3, every: S.every }); wells.push(...w.dark.map((g, i) => tagWall(g, sk, i < 4 ? 0 : b.z1 - b.z0 >= b.x1 - b.x0 ? 0.33 : 0.67, primer))); ribs.push(...w.metal.map(g => (primer ? K.flat(g, 0.5, 0.5 + primer) : g))); hole(b, deep, floor - 0.25);
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
     // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
-      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.02, open: 79 * DEG }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
+      const d = K.gearDoor({ ...box, edge, skinY: sk, lift: 0.02, open: 79 * DEG, lined: true }), o = d.hinge.origin, ax = d.hinge.axis, len = 0.08;      // (a short knuckle just inside the skin: a long straight rod would leave a curved belly)
       const A = d.open / (1 / 3 - 0.035), wait = Math.abs(A) * 0.035, at = k => [o.x + ax.x * k, o.y + 0.03, o.z + ax.z * k];
       const rod = K.swing([K.rod(at(-len), at(len), 0.011, 3)], [o.x, o.y, o.z], [ax.x, ax.y, ax.z]);
+      // (its lining rides the rod, which wears the legs' paint: turned back by the wait, so that the two are one from the moment it opens)
+      if (primer) for (let i = 0, U = d.lining.attributes.uv; i < U.count; i++) U.setY(i, U.getY(i) + primer);
+      rod.moving = K.merge([rod.moving, K.preTurn(d.lining, ax, -Math.sign(A) * wait)]);
       mover(`${n}Hinge`, rod.moving, rod.hinge, { gear: A, max: Math.abs(d.open) + wait }, 'gear');
       mover(n, d.moving, { origin: new THREE.Vector3(0, 0, 0), axis: ax }, { gear: -A, max: wait, parent: `${n}Hinge` }, null);
     };
@@ -425,17 +430,18 @@ export function* gearSteps(id, shape) {
   for (const [i, b] of (shape.bays ?? []).entries()) {
     if (i) yield;
     const sk = (x, z) => skinY(x, z, -b.deep), base = sk((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), roof = (x, z) => Math.max(sk(x, z) + 0.04, Math.min(base + b.deep, (G.high(x, z) ?? 9) - 0.06));
-    const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
+    const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark.map((g, k) => tagWall(g, sk, k < 4 ? 0 : 0.33, primer))); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
     const xm = (b.x0 + b.x1) / 2;
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
-      const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: b.saw ? 4 : 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, open: 84 * DEG }), notch = b.saw ?? 0;
+      // (shut, it reaches a finger's width in under the skin round it: edge to edge, the well showed through the seam as a row of black beads)
+      const lap = 0.008, ends = b.saw ? 0 : lap, d = K.gearDoor({ x0: side === 'L' ? x0 - lap : x0, x1: side === 'L' ? x1 : x1 + lap, z0: b.z0 - ends, z1: b.z1 + ends, nx: b.saw ? 4 : 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, sunk: 0.003, open: 84 * DEG }), notch = b.saw ?? 0;
       if (notch) teeth.push(...toothed(d.moving, d.hinge.origin, { x0, x1, z0: b.z0, z1: b.z1, deep: notch, skinY: sk }));
       const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0 + notch, z1: b.z1 - notch, skinY: sk, edge, hinge: d.hinge.origin })]);
       if (side === 'L') ribbed.userData.gaps = K.sawn({ ...b, uv: K.uvBottom, ...(b.saw ? { teeth: 2, deep: b.saw } : { teeth: b.x1 - b.x0 > 0.8 ? 6 : 4 }), mid: true });      // (where the shut doors meet the skin, for the painter: saw teeth before and behind)
       mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
   }
-  if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); if (teeth.length) mover('bayTeeth', K.merge(teeth), still(), { bay: 1e-5, max: 1e-4 }, null); }
+  if (inBay.length) { mover('bayWell', K.merge([...inBay, ...bayRibs]), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); if (teeth.length) mover('bayTeeth', K.merge(teeth), still(), { bay: 1e-5, max: 1e-4 }, null); }
   yield;
   out.skin = K.openings(shape.skin, holes);
   yield;

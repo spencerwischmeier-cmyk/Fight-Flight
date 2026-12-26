@@ -16,6 +16,7 @@
 //   assemble              every piece put together on its hinges, for looking at or as the pattern for drawing
 import * as THREE from 'three';
 import { PIECE, tag, tagTube, tagWheel } from './gear-look.js';
+import { ductUV } from './aircraft/duct-look.js';
 
 export const DEG = Math.PI / 180;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -400,7 +401,8 @@ export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K =
   });
   if (!cut || far) return { fixed: [...foil(needed(spans.map(at)), normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }), ...rods(spans[0], spans[spans.length - 1])] };
   const { a, b, frac } = cut, third = [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b];
-  const over = LAP * 0.75, A = needed([...spans.filter(s => s < a - 0.01), a + over].map(at)), B = needed(third.map(at), [frac]), C = needed([b - over, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
+  // (a wing man's reach two centimetres into one another: the thinning moves their ends, and a slit of sky ran across his wing beside every flap: round 18)
+  const over = GRADE.plain ? 0.02 : LAP * 0.75, A = needed([...spans.filter(s => s < a - 0.01), a + over].map(at)), B = needed(third.map(at), [frac]), C = needed([b - over, ...spans.filter(s => s > b + 0.01)].map(at)), last = B.length - 1;
   const least = Math.min(...B.map(frac)) - 0.02, cols = Array.from({ length: K + 1 }, (_, k) => 0.5 - 0.5 * Math.cos(Math.PI * k / K)).filter(c => c < least);
   const fixed = [
     ...foil(A, normal, uvUp, uvDown, zero, one, K, { first: rootWall, last: true }),          // (the walls beside it wear the paint of its end lines, dark there and skin ahead of the hinge: black, they showed as flecks wherever two pieces are cut at different places)
@@ -451,19 +453,20 @@ export function pod({ x, y, rx, ry, stations, n = 12, phase = 0, uvTop, uvBottom
 // An air intake: a squared-off ring (centre, half-sizes, how square, how much it leans) drawn at stations
 // [z, grow, slant]. `outer` runs from the back of the cowl forward, round the lip and a little way inside (painted
 // skin; the first `probe` rows are the outside). `duct` carries on inside in the dark and should end with a tiny
-// ring to close it. `belly(z, x)` keeps the duct's roof just under the body's own skin. `join` ({ body, inner, r })
+// ring to close it (its last two are round: the engine's face, src/aircraft/duct-look.js). `belly(z, x)` keeps the duct's roof just under the body's own skin. `join` ({ body, inner, r })
 // adds the soft join between cowl and body: see cowlJoin.
-export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4, join = null }) {
+export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rakeFrom, rake = [0.8, 0.5], outer, duct, belly = null, uv, n = 24, probe = 4, join = null, over = null }) {
   n = finer(n, 20, 1.6);
-  const ring = ([z, grow, slant], roof) => {
-    const row = [];
+  const ring = ([z, grow, slant], roof, round = false) => {
+    const row = [], fan = Math.min(half[0], half[1]);
     for (let c = 0; c <= n; c++) {
       const a = 2 * Math.PI * c / n, ca = Math.cos(a), sa = Math.sin(a);
       const ex = Math.sign(ca) * Math.pow(Math.abs(ca), square), ey = Math.sign(sa) * Math.pow(Math.abs(sa), square);
-      const x = centre[0] + ex * half[0] * grow + ey * lean;
-      let y = centre[1] + ey * half[1] * grow;
+      const x = centre[0] + (round ? ca * fan : ex * half[0]) * grow + ey * lean;
+      let y = centre[1] + (round ? sa * fan : ey * half[1]) * grow;
       const zz = z + slant * ((x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1]);
       if (roof && belly) y = Math.min(y, belly(zz, x) - 0.015);
+      if (roof && over && zz > over[0]) y = Math.max(y, over[1]);          // (`over` [z, y]: from z on the duct's floor rises over a wheel well)
       row.push([sign * x, y, zz]);
     }
     return row;
@@ -472,7 +475,7 @@ export function intake({ sign = 1, centre, half, square = 0.35, lean = 0.05, rak
   const cowl = surface(outer.map(k => ring(k, false)), (x, y, z) => uv(x, z), null, [sign * centre[0], centre[1], zm], false, probe);
   return {
     skin: join ? merge([cowl, ...cowlJoin({ sign, centre, half, square, lean, rakeFrom, rake, outer, uv: (x, y, z) => uv(x, z), ...join })]) : cowl,
-    inside: surface(duct.map(k => ring(k, true)), DARK_UV, null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
+    inside: surface(duct.map((k, i) => ring(k, true, duct.length > 3 && i > duct.length - 3)), ductUV(duct.map(k => k[0])), null, [sign * centre[0], centre[1] - half[1] * 0.45, zd], true),
   };
 }
 
@@ -582,17 +585,17 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
   }
   // (round 17: where it leaves the body a sloped collar that begins at the skin's own edge, not a groove: a dark crescent a few centimetres wide between
   // the two was a black dashed line from the chase camera. `skin`: how far out the body's skin is at an angle, `edgeOf`)
-  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.1) : r0 + 0.04);
+  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.17) : r0 + 0.04);
   const lip = tail === null ? ring(start, r0) : Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n, r = rim(a); return [x + Math.cos(a) * r, y + Math.sin(a) * r, tail + 0.001]; }), out = surface([lip, ...(tail === null ? [] : [ring(tail + 0.07, r0 + 0.003)]), ...back], uvRing, null, C0);
   // (its rear edge is folded down to the seal under the petals: between their feet one saw through to the sky, a white or a black fleck at every gap)
   const fold = surface([[0.46, 0], [0.478, 0.036]].map(([f, d]) => ring(start + f * L, r0 * 0.982 - d)), uvRing, null, C0);
   { const N = fold.attributes.normal; for (let i = 0; i < N.count; i++) { const a = 2 * Math.PI * (i % (n + 1)) / n; N.setXYZ(i, Math.cos(a), Math.sin(a), 0); } }          // (lit as the ring it hangs from)
   const shell = [tail === null ? merge([out, fold]) : merge([out, fold, surface([ring(start, r0 - 0.12), ring(tail - 0.004, r0 - 0.045), lip], uvRing, null, C0)])];
-  const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022, links = [];
-  for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short
+  const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = -0.004, links = [];
+  for (let i = 0; i < petals; i++) {      // each petal is its own plate and laps a hair over the next (a slit between them was a row of dots: the line there is paint); every other one ends a finger short (three centimetres were black beads round the rim: round 18)
     const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.012;
     const plate = (z, r) => { if (GRADE.plain) return arc(z, r + lift, a0, a1, 2); const row = arc(z, r + lift, a0, a1, 4), foot = arc(z, r + lift - 0.02, a0, a1, 1); return [foot[0], ...row, foot[1]]; };      // (its two edges are turned down)
-    shell.push(rounded(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.03 : 0), rs[j])), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0), zs.length, x, y));
+    shell.push(rounded(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.01 : 0), rs[j])), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0), zs.length, x, y));
     // its hinge: a bracket across the joint, and the link that pulls it, lying forward along the ring
     if (GRADE.plain) continue;
     const am = (a0 + a1) / 2, on = (z, r) => [x + Math.cos(am) * r, y + Math.sin(am) * r, z], wide = r0 * Math.PI / petals;
@@ -900,7 +903,7 @@ export const uvTail = (z, s, flip, inner) => {
 };
 
 // A closed plate: `grid` is its outer face (rows of points), `thick` how deep it goes along -normal.
-export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRim = null) {
+export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRim = null, open = false) {      // (`open`: without its lower face, which somebody else makes)
   const R = grid.length, C = grid[0].length, under = uvUnder ?? uvFn, rim = uvRim ?? under;
   const low = grid.map(row => row.map(p => [p[0] - normal[0] * thick, p[1] - normal[1] * thick, p[2] - normal[2] * thick]));
   const mid = [0, 0, 0];
@@ -913,7 +916,7 @@ export function slab(grid, thick, uvFn, normal = [0, 1, 0], uvUnder = null, uvRi
     return g;
   };
   const across = r => grid[0].map((_, c) => [r, c]), along = c => grid.map((_, r) => [r, c]);
-  return merge([top, bot, edge(across(0)), edge(across(R - 1)), edge(along(0)), edge(along(C - 1))]);
+  return merge([top, ...(open ? [] : [bot]), edge(across(0)), edge(across(R - 1)), edge(along(0)), edge(along(C - 1))]);
 }
 
 // An air brake: a plate lying on a skin (`skinY(z, x)` is the skin's height; up = 1 on top of the aircraft, -1
@@ -1161,15 +1164,18 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
 // hinge, open }: mount `moving` at hinge.origin and drive it with `gear: open` (a signed angle): its free edge
 // swings down and away from the bay.
 // (shut, its edges lie 4 mm inside the skin: its red rim was a hairline all along the belly)
-export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, open = 80 * DEG, thick = 0.022, lift = 0.012, nx = 2, nz = 4 }) {
+export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, open = 80 * DEG, thick = 0.022, lift = 0.012, nx = 2, nz = 4, lined = false, sunk = lift > 0 ? 0.004 : 0 }) {
   const grid = [];
-  for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz), row = []; for (let j = 0; j <= nx; j++) { const x = lerp(x0, x1, j / nx), rim = i === 0 || j === 0 || i === nz || j === nx; row.push([x, skinY(x, z) + (rim && lift > 0 ? 0.004 : -lift), z]); } grid.push(row); }
-  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], () => [0.795, 0.975], () => [0.735, 0.975]);      // (pale paint inside and a red rim: patches of the sheet, jet-paint.js)
+  for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz), row = []; for (let j = 0; j <= nx; j++) { const x = lerp(x0, x1, j / nx), rim = i === 0 || j === 0 || i === nz || j === nx; row.push([x, skinY(x, z) + (rim ? sunk : -lift), z]); } grid.push(row); }
+  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], () => [0.795, 0.975], () => [0.735, 0.975], lined);      // (pale paint inside and a red rim: patches of the sheet, jet-paint.js)
   const alongZ = edge === 'x0' || edge === 'x1', far = edge === 'x1' || edge === 'z1';
   const o = alongZ ? [far ? x1 : x0, 0, (z0 + z1) / 2] : [(x0 + x1) / 2, 0, far ? z1 : z0];
   o[1] = skinY(o[0], o[2]) - lift;
   moving.translate(-o[0], -o[1], -o[2]);
-  return { moving, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
+  // (`lined`: its inner face comes apart, as `lining`, told how far along and how far from the hinge each corner lies, for the undercarriage's paint: aircraft/well-look.js)
+  let lining = null;
+  if (lined) { lining = surface(grid.map(r => r.map(p => [p[0], p[1] + thick, p[2]])), (x, y, z) => { const t = (x - x0) / (x1 - x0), u = (z - z0) / (z1 - z0), a = alongZ ? t : u; return [PIECE.lining + 0.9 * clamp(alongZ ? u : t, 0, 1), clamp(far ? 1 - a : a, 0, 1)]; }, [0, 1, 0]); lining.translate(-o[0], -o[1], -o[2]); }
+  return { moving, lining, hinge: { origin: new THREE.Vector3(o[0], o[1], o[2]), axis: new THREE.Vector3(alongZ ? 0 : 1, 0, alongZ ? 1 : 0) }, open: (alongZ ? 1 : -1) * (far ? 1 : -1) * open };
 }
 
 // What the inside of such a door carries (round 12, the weapon bays' doors): a frame round its edge, ribs across it, a pipe

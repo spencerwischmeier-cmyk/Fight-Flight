@@ -172,7 +172,7 @@ export function* steps({ far = false } = {}) {
     if (!K.GRADE.plain) dark.push(brake.well);
     // the weapons pack under the belly, the body closing between the jet pipes, a gun fairing low on the left of the nose
     skin.push(K.fairing({ x: 0, z0: -1.6, z1: 4.8, rx: 0.6, ry: 0.2, skinY: bottomY, up: -1, uv: uvBottom, n: 10, rows: 12 }));
-    skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.42, start: 7.9, exit: EXIT, z0: TAIL_Z, z1: 9.5, uvTop, uvBottom }));
+    skin.push(...boatTail({ high: 3, body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.62, r1: 0.42, start: 7.9, exit: EXIT, z0: TAIL_Z, z1: 9.5, uvTop, uvBottom }));
     skin.push(K.fairing({ x: -0.36, z0: -7.3, z1: -5.3, rx: 0.12, ry: 0.07, skinY: bottomY, up: -1, uv: uvBottom }));
     const ball = new THREE.SphereGeometry(0.13, 12, 8); ball.translate(0, bottomY(-7.6, 0) - 0.04, -7.6);          // a sensor ball under the nose
     dark.push(K.flat(ball));

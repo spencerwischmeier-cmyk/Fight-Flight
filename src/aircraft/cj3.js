@@ -63,6 +63,7 @@ export function* steps({ far = false } = {}) {
   // the intake: a ring with a rounded lip ahead of the body, the duct running back into the dark, a splitter in it
   yield;
   const it = K.intake({
+    over: [-6.3, -0.25],          // (the nose wheel lies under it)
     sign: 1, centre: [0, 0], half: [0.52, 0.52], square: 1, lean: 0, rakeFrom: [0, 0], rake: [0, 0], uv: F.uvTop, n: far ? 10 : 28, probe: far ? 0 : 2,
     outer: far ? [[-6.75, 1.006, 0], [-7.05, 0.9, 0]] : [[-6.75, 1.006, 0], [-6.93, 0.99, 0], [-7.02, 0.955, 0], [-7.05, 0.905, 0], [-7.02, 0.86, 0], [-6.8, 0.835, 0]],
     duct: far ? [[-7.04, 0.89, 0], [-6.95, 0.03, 0]] : [[-6.8, 0.835, 0], [-6.2, 0.8, 0], [-5.3, 0.7, 0], [-4.5, 0.5, 0], [-4.4, 0.03, 0]],
