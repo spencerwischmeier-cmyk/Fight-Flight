@@ -33,7 +33,7 @@ export class Bodies {
         varying vec4 vAt, vHow, vEnd; varying vec3 vSun, vUp, vLeft, vFire, vWay; varying float vDist, vHead;
         ${AIR_GLSL}${FIRELIGHT_PARS}
         vec3 way(float u) {
-          float t = u * aTime.z, ph = 17.0 * (aTime.x - t) / aTime.z + aFoot.w * 40.0, A = (aSize.x + aSize.y) * 0.30 * (0.03 + u);
+          float t = u * aTime.z, ph = 17.0 * (aTime.x - t) / aTime.z + aFoot.w * 40.0, A = (aSize.x + aSize.y) * 0.22 * (0.03 + u);
           return aFoot.xyz + vec3(aGo.x * t * (0.55 + 1.05 * u) + A * (sin(ph) + 0.22 * sin(ph * 2.3 + 1.0)), aTime.w * (1.0 - pow(max(1.0 - u, 0.0), 1.55)), aGo.y * t * (0.55 + 1.05 * u) + A * (cos(ph * 0.83) + 0.2 * sin(ph * 2.1)));
         }
         void main() {
@@ -41,7 +41,7 @@ export class Bodies {
           vec3 p = way(u), go = (way(min(u + e, 1.0)) - way(max(u - e, 0.0))) / ((min(u + e, 1.0) - max(u - e, 0.0)) * aTime.z), to = cameraPosition - p; vDist = length(to); to /= vDist;
           float V = max(length(go), 0.5); vec3 along = go / V, side = cross(along, to); float f = max(length(side), 1e-3); side /= f;
           // (looking down along it there is no telling which way is across: there the whole of it says so, or the strip turned over and folded)
-          vec3 all = way(0.7) - way(0.05), over1 = cross(all, cameraPosition - way(0.5)); over1 /= max(length(over1), 1e-3); if (dot(side, over1) < 0.0) side = -side; side = normalize(mix(over1, side, smoothstep(0.35, 0.85, f))); vec3 face = normalize(cross(side, along)); if (dot(face, to) < 0.0) face = -face;
+          vec3 all = way(0.7) - way(0.05), over1 = cross(all, cameraPosition - way(0.5)); over1 /= max(length(over1), 1e-3); if (dot(side, over1) < 0.0) side = -side; side = normalize(mix(over1, side, 0.75 * smoothstep(0.35, 0.85, f))); vec3 face = normalize(cross(side, along)); if (dot(face, to) < 0.0) face = -face;
           // (its head: what left first rolls out wide)
           float head = exp(-pow((tau - 0.10 * aTime.z) / (0.09 * aTime.z), 2.0));
           float w = (aSize.x * (0.55 + 0.45 * smoothstep(0.0, 0.05, u)) + aSize.y * pow(u, 0.72)) * (1.0 + 0.15 * sin(ph * 2.1) + 0.11 * sin(ph * 4.7 + 1.3) + 0.45 * head);
@@ -69,8 +69,8 @@ export class Bodies {
           return t;
         }
         void main() {
-          float dens = vHow.x; if (dens < 0.02 || vHead < -0.6) discard;
-          float c = vAt.x, u = vHow.y, L = floor(vAt.w), f = smoothstep(0.15, 0.85, vAt.w - L), px = fwidth(c); vec2 p = vAt.yz, gx = dFdx(p), gy = dFdy(p);
+          float dens = vHow.x, px = fwidth(vAt.x); if (px > 0.8 || dens < 0.02 || vHead < -0.6 || !gl_FrontFacing) discard;          // (in a sharp bend its inner side would fold back over itself)
+          float c = vAt.x, u = vHow.y, L = floor(vAt.w), f = smoothstep(0.15, 0.85, vAt.w - L); vec2 p = vAt.yz, gx = dFdx(p), gy = dFdy(p);
           vec4 A = boil(p, gx, gy, L, f, 1.0), B = px < 0.07 ? boil(p + (A.rg - 0.5) * 0.10, gx, gy, L, f, 3.7) : vec4(0.50196, 0.50196, 0.5, 0.46); float fine = 1.0 - smoothstep(0.03, 0.07, px); B = mix(vec4(0.50196, 0.50196, 0.5, 0.46), B, fine);
           float h = A.a * 0.72 + B.a * 0.28, old = 1.0 - vHow.w, m = A.b + (B.b - 0.5) * 0.55; vec2 lean = (A.rg - 0.50196) * 2.0 + (B.rg - 0.50196) * 1.1;
           // how far inside it we are: out to where its bulges stand; the older the more of it is holes, and the softer
