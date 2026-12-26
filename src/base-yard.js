@@ -6,10 +6,10 @@ import { railing, GLOSS, PANE, CLEAR, SHEET, CAST, PLATE, CONCRETE, PALE, DOOR, 
 const NET = -6, GREY = [0.30, 0.31, 0.31], BRICK = [0.23, 0.12, 0.085], WOOD = [0.24, 0.17, 0.09], ZINC = [0.34, 0.355, 0.36], DULL = [0.27, 0.045, 0.03];
 
 // ---- small things, each at (u, v) of where the kit stands
-const drum = (K, u, v, col) => K.turn(u, v, [[0.29, 0], [0.31, 0.3], [0.29, 0.31], [0.31, 0.6], [0.29, 0.61], [0.29, 0.88], [0, 0.86]], 9, col, GLOSS);
-const cone = (K, u, v) => K.turn(u, v, [[0.17, 0.03], [0.115, 0.22]], 8, ORANGE).turn(u, v, [[0.115, 0.22], [0.085, 0.36]], 8, WHITE).turn(u, v, [[0.085, 0.36], [0.03, 0.62], [0, 0.63]], 8, ORANGE).box(u, v, 0, 0.035, 0.38, 0.38, BLACK);
+const drum = (K, u, v, col) => K.turn(u, v, [[0.29, 0], [0.31, 0.3], [0.29, 0.32], [0.29, 0.88], [0, 0.86]], 8, col, GLOSS);
+const cone = (K, u, v) => K.turn(u, v, [[0.17, 0.03], [0.115, 0.22]], 7, ORANGE).turn(u, v, [[0.115, 0.22], [0.085, 0.36]], 7, WHITE).turn(u, v, [[0.085, 0.36], [0.03, 0.62]], 7, ORANGE).box(u, v, 0, 0.035, 0.38, 0.38, BLACK);
 const pallet = (K, u, v, h) => { for (const s of [-0.5, 0.5]) K.box(u, v + s, 0, 0.1, 1.2, 0.09, WOOD); for (let k = 0; k < 5; k++) K.face([u, -9, v], [[u - 0.575 + k * 0.25, 0.12, v - 0.55], [u - 0.425 + k * 0.25, 0.12, v - 0.55], [u - 0.425 + k * 0.25, 0.12, v + 0.55], [u - 0.575 + k * 0.25, 0.12, v + 0.55]], WOOD); if (h) K.block(u, v, 0.13, 0.13 + h, 1.05, 0.95, [0.20, 0.215, 0.14], 0, 0.03).box(u, v, 0.13 + h * 0.4, 0.15 + h * 0.4, 1.07, 0.97, BLACK).box(u, v, 0.13 + h * 0.75, 0.15 + h * 0.75, 1.07, 0.97, BLACK); };
-const tyres = (K, u, v, n) => { for (let k = 0; k < n; k++) K.turn(u + 0.04 * Math.sin(k * 4), v + 0.04 * Math.cos(k * 7), [[0.34, k * 0.22], [0.4, k * 0.22 + 0.11], [0.34, k * 0.22 + 0.22], [0.2, k * 0.22 + 0.22]], 9, BLACK); };
+const tyres = (K, u, v, n) => { for (let k = 0; k < n; k++) K.turn(u + 0.04 * Math.sin(k * 4), v + 0.04 * Math.cos(k * 7), [[0.34, k * 0.22], [0.4, k * 0.22 + 0.11], [0.34, k * 0.22 + 0.22], [0.2, k * 0.22 + 0.22]], 8, BLACK); };
 const chest = (K, u, v, col = DULL) => { K.block(u, v, 0.16, 1.05, 0.9, 0.5, col, GLOSS, 0.03).box(u, v, 1.05, 1.08, 0.86, 0.46, BLACK); for (let k = 0; k < 5; k++) K.face([u, 0, v], [[u - 0.42, 0.355 + k * 0.155, v + 0.262], [u + 0.42, 0.355 + k * 0.155, v + 0.262], [u + 0.42, 0.375 + k * 0.155, v + 0.262], [u - 0.42, 0.375 + k * 0.155, v + 0.262]], BLACK).face([u, 0, v], [[u - 0.3, 0.33 + k * 0.155, v + 0.275], [u + 0.3, 0.33 + k * 0.155, v + 0.275], [u + 0.3, 0.348 + k * 0.155, v + 0.275], [u - 0.3, 0.348 + k * 0.155, v + 0.275]], ZINC); for (const s of [-0.35, 0.35]) K.box(u + s, v, 0, 0.16, 0.08, 0.3, BLACK); };
 const steps = (K, u, v, n = 7) => { for (let k = 0; k < n; k++) K.box(u - k * 0.26, v, 0.24 + k * 0.26, 0.28 + k * 0.26, 0.3, 0.7, YELLOW, 0, true); const h = n * 0.26, e = u - (n - 1) * 0.26; for (const s of [-0.36, 0.36]) K.bar([u + 0.15, 0.1, v + s], [e, h, v + s], 0.06, YELLOW).bar([u + 0.15, 1.0, v + s], [e, h + 0.95, v + s], 0.045, YELLOW).bar([e - 0.9, h, v + s], [e - 0.9, 0, v + s], 0.06, YELLOW).bar([e - 0.9, h + 0.95, v + s], [e - 0.9, h, v + s], 0.045, YELLOW).bar([e, h + 0.95, v + s], [e - 0.9, h + 0.95, v + s], 0.045, YELLOW); K.box(e - 0.45, v, h - 0.04, h + 0.02, 1.0, 0.76, STEEL, 0, true); };
 const jack = (K, u, v, h) => { K.turn(u, v, [[0.12, 0.1], [0.12, h * 0.6], [0.07, h * 0.6], [0.07, h], [0.13, h + 0.02], [0, h + 0.05]], 8, YELLOW, GLOSS); for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; K.bar([u, h * 0.55, v], [u + Math.cos(a) * 0.75, 0.06, v + Math.sin(a) * 0.75], 0.07, YELLOW).box(u + Math.cos(a) * 0.75, v + Math.sin(a) * 0.75, 0, 0.05, 0.22, 0.22, STEEL); } };
@@ -27,7 +27,7 @@ export function dressShed(K, u, v, n, ARCH) {
   K.at(); K.inside = 0.16;
   if (n !== 3) {                                             // (the third shed is shut: nobody sees in)
   for (const z of [b + 7, b + 18, b + 29]) {                 // roof trusses: a straight bar, the arch, zigzags between
-    const N = 12, xs = Array.from({ length: N + 1 }, (_, k) => -25 + k * 50 / N); K.bar([u - 26.5, 12.35, z], [u + 26.5, 12.35, z], 0.2, STEEL);
+    const N = 8, xs = Array.from({ length: N + 1 }, (_, k) => -25 + k * 50 / N); K.bar([u - 26.5, 12.35, z], [u + 26.5, 12.35, z], 0.2, STEEL);
     for (let k = 0; k < N; k++) { const top = x => Math.max(12.4, arch(x) * 0.975 - 0.25); K.bar([u + xs[k], top(xs[k]), z], [u + xs[k + 1], top(xs[k + 1]), z], 0.2, STEEL); const m = (xs[k] + xs[k + 1]) / 2; if (top(m) > 12.7) K.bar([u + xs[k], k % 2 ? top(xs[k]) : 12.35, z], [u + xs[k + 1], k % 2 ? 12.35 : top(xs[k + 1]), z], 0.12, STEEL); }
     for (const s of [-1, 1]) K.box(u + s * 27.4, z, 0, 10, 0.35, 0.35, STEEL).box(u + s * 27.4, z, 0.0, 1.1, 0.42, 0.42, YELLOW);
   }
@@ -35,7 +35,7 @@ export function dressShed(K, u, v, n, ARCH) {
   // along the back wall: cupboards, a bench with a vice, racks, a chalked board, lagged pipes; down the sides what one keeps in a shed
   K.log([u - 26.6, 9.4, b + 0.9], [u + 26.6, 9.4, b + 0.9], 0.28, 9, ZINC); K.log([u - 26.6, 8.7, b + 0.75], [u + 26.6, 8.7, b + 0.75], 0.09, 6, DULL);
   for (const x of [-20, 12]) { K.box(u + x, b + 1.1, 0.88, 0.96, 5, 0.9, WOOD, 0, true); for (const s of [-2.3, 0, 2.3]) K.box(u + x + s, b + 1.1, 0, 0.88, 0.1, 0.8, STEEL); K.box(u + x, b + 0.6, 1.2, 2.5, 4.8, 0.08, [0.36, 0.38, 0.36]); for (let k = 0; k < 9; k++) K.box(u + x - 2 + k * 0.5, b + 0.67, 1.45, 1.85 + 0.3 * Math.sin(k * 5), 0.07, 0.05, k % 3 ? ZINC : RED); }
-  for (const x of n === 1 ? [3.4] : [-3, 3.4]) { for (const s of [-2, 0, 2]) K.box(u + x + s, b + 1, 0, 3.2, 0.1, 1.0, [0.06, 0.12, 0.28]); for (let y = 0.4; y < 3.3; y += 0.95) { K.box(u + x, b + 1, y, y + 0.06, 4.1, 1.0, ORANGE, 0, true); for (let k = 0; k < 5; k++) K.box(u + x - 1.7 + k * 0.82, b + 1, y + 0.06, y + 0.35 + 0.3 * Math.abs(Math.sin(k * 3 + y * 5)), 0.6, 0.7, [WOOD, OLIVE, GREY, [0.12, 0.16, 0.22]][(k * 3 + (y * 3 | 0)) % 4]); } }
+  for (const x of n === 1 ? [3.4] : [-3, 3.4]) { for (const s of [-2, 0, 2]) K.box(u + x + s, b + 1, 0, 3.2, 0.1, 1.0, [0.06, 0.12, 0.28]); for (let y = 0.4; y < 3.3; y += 0.95) { K.box(u + x, b + 1, y, y + 0.06, 4.1, 1.0, ORANGE, 0, true); for (let k = 0; k < 5; k++) if ((k + n + (y * 2 | 0)) % 4) K.box(u + x - 1.7 + k * 0.82, b + 1, y + 0.06, y + 0.35 + 0.3 * Math.abs(Math.sin(k * 3 + y * 5)), 0.6, 0.7, [WOOD, OLIVE, GREY, [0.12, 0.16, 0.22]][(k * 3 + (y * 3 | 0)) % 4]); } }
   for (const [x, z, c] of [[-26, -8, 0], [-26, -6.6, 1], [-26, 3, 0], [26, -9, 1]]) chest(K, u + x, v + z, c ? [0.05, 0.10, 0.2] : DULL);
   for (const [x, z] of [[25.8, 2], [25.2, 2.7], [25.9, 3.3], [-25.8, 9]]) drum(K, u + x, v + z, x > 0 ? [0.05, 0.1, 0.18] : DULL);
   if (n === 2) tyres(K, u + 25.6, v - 3, 4); tyres(K, u + 24.7, v - 3.3, 3); pallet(K, u - 25, v + 13, 1.1); pallet(K, u + 25, v + 12, 0.9); extinguisher(K, u - 23, v + 16); extinguisher(K, u + 23, v + 16);
@@ -82,6 +82,43 @@ export function shelter(K, u, v, n, shut) {
   K.inside = 1; const D = shut ? 5.3 : 15.6; for (const s of [-1, 1]) { K.box(s * D, 14.7, 0, 7.2, shut ? 10.6 : 9.4, 0.5, [0.185, 0.20, 0.13], PLATE); for (const x of [-4, 0, 4]) K.box(s * D + x, 15.02, 0, 7.2, 0.3, 0.16, STEEL); for (const y of [1.6, 5.4]) K.box(s * D, 15.0, y, y + 0.3, 9.4, 0.14, STEEL); K.box(s * 13.2, 10, 0, 2.2, 1.2, 7, CONCRETE, CAST); }
   // (the way from its mouth to the runway is painted on the ground: base-ground.js, fore)
   K.box(0, 14.9, 0, 0.05, 44, 0.12, STEEL).figure(n, 0, 7.95, 14.06, 0.75, WHITE); wallLamp(K, 0, 14.05, 7.35); fanBox(K, -15, 2, 0.05, 1.3); K.log([-15, 1.2, 0], [-11.6, 3.6, 0], 0.3, 8, ZINC); for (const [x, z] of [[-6, 17], [6, 17.2], [-6, 24], [6, 24]]) cone(K, x, z);
+}
+
+// ---- what gathers round a shelter, on one side of it: nothing that is worked in stands on bare grass. (k: 0 to 3, which one; no two have the same)
+const bin = (K, u, v, col, a = 0) => { const c = Math.cos(a), s = Math.sin(a); const p = (a2, b2, y) => [u + a2 * c - b2 * s, y, v + a2 * s + b2 * c]; for (let q = 0; q < 4; q++) { const [d, e] = [[-1, -1], [1, -1], [1, 1], [-1, 1]][q], [f, g] = [[1, -1], [1, 1], [-1, 1], [-1, -1]][q]; K.face([u, 0.5, v], [p(d * 0.28, e * 0.32, 0.06), p(f * 0.28, g * 0.32, 0.06), p(f * 0.36, g * 0.38, 0.98), p(d * 0.36, e * 0.38, 0.98)], col, GLOSS); } K.box(u, v, 0.98, 1.05, 0.78, 0.80, col, GLOSS); };
+const reel = (K, u, v, r = 0.62) => { for (const s of [-0.34, 0.34]) K.log([u, r, v + s - 0.03], [u, r, v + s + 0.03], r, 10, WOOD); K.spin([u, r, v], [[-0.31, r * 0.72], [0.31, r * 0.72]], 9, BLACK); };
+const board = (K, u, v, w, h, y, col, band2) => { for (const s of w > 0.9 ? [-1, 1] : [0]) K.box(u + s * w * 0.42, v, 0, y + h * 0.5, 0.06, 0.06, ZINC); K.box(u, v + 0.05, y - h / 2, y + h / 2, w, 0.03, col).face([u, y, v - 1], [[u - w * 0.42, y - h * 0.1, v + 0.07], [u + w * 0.42, y - h * 0.1, v + 0.07], [u + w * 0.42, y + h * 0.3, v + 0.07], [u - w * 0.42, y + h * 0.3, v + 0.07]], band2); };
+const path = (K, u, v, su, sv, col = [0.235, 0.228, 0.205]) => K.face([u, -9, v], [[u - su / 2, 0.04, v - sv / 2], [u + su / 2, 0.04, v - sv / 2], [u + su / 2, 0.04, v + sv / 2], [u - su / 2, 0.04, v + sv / 2]], col, CAST);
+export function round(K, u, v, k) {
+  K.at(u, v, Math.PI); const s = k % 2 ? 1 : -1, x = q => s * q;
+  // a path of slabs from the forecourt to the side door and on to a hut with the generator in it, its pipe and its cables into the arch
+  path(K, x(16.4), 9.0, 1.6, 12.6); path(K, x(18.6), 1.4, 6.0, 5.2); path(K, x(14.2), 2.2, 3.0, 1.3);
+  K.cast(u - x(19), v - 0.6, 2.1, 1.6, 2.8); K.box(x(19), 0.6, 0, 2.7, 4.2, 3.2, k === 2 ? BRICK : CONCRETE, CAST).box(x(19), 0.6, 2.7, 2.92, 4.7, 3.7, [0.30, 0.30, 0.28], CAST, true).box(x(18.2), 2.23, 0.05, 2.1, 1.0, 0.08, k === 1 ? DULL : DOOR, SHEET); for (let j = 0; j < 5; j++) K.box(x(20.2), 2.23, 1.2 + j * 0.16, 1.28 + j * 0.16, 1.0, 0.06, BLACK);
+  K.turn(x(20.4), -0.3, [[0.09, 2.9], [0.09, 4.2], [0.13, 4.25], [0.13, 4.4]], 7, [0.16, 0.10, 0.07]); K.log([x(16.9), 0.35, -0.4], [x(12.4), 0.35, -0.4], 0.09, 6, ZINC).log([x(16.9), 0.62, -0.4], [x(12.2), 0.62, -0.4], 0.05, 5, BLACK); wallLamp(K, x(18.2), 2.25, 2.35);
+  // bins, a board with what is forbidden, the point for fires, a lamp on its post, something left over from the last job
+  bin(K, x(16.0), 4.3, [0.05, 0.10, 0.06]); bin(K, x(16.9), 4.2, k === 1 ? [0.06, 0.09, 0.16] : [0.09, 0.095, 0.10]); if (k !== 2) bin(K, x(17.8), 4.35, [0.05, 0.10, 0.06]);
+  board(K, x(12.6), 16.6, 1.1, 0.8, 1.5, WHITE, DULL); board(K, x(-12.2), 16.9, 0.62, 0.62, 1.65, YELLOW, BLACK); K.turn(x(15.2), 15.6, [[0.10, 0], [0.055, 5.6]], 6, ZINC).box(x(14.7), 15.6, 5.52, 5.64, 1.3, 0.12, ZINC).box(x(14.2), 15.6, 5.44, 5.52, 0.6, 0.2, LIT, 1, true); K.cast(u - x(15.2), v - 15.6, 0.12, 0.12, 5.6);
+  K.box(x(-11.4), 15.3, 0.7, 1.75, 1.0, 0.06, DULL).box(x(-11.4), 15.3, 0, 0.7, 0.08, 0.06, STEEL); extinguisher(K, x(-11.7), 15.6); K.turn(x(-11.1), 15.55, [[0.14, 0.02], [0.17, 0.3]], 8, DULL, GLOSS);
+  if (k === 0) { reel(K, x(14.6), 7.6); reel(K, x(14.7), 9.0, 0.5); pallet(K, x(19.6), 4.7, 0.7); }
+  if (k === 1) { for (const q of [0, 1, 2]) K.block(x(-14.6), 13 - q * 2.3, 0, 0.85, 0.55, 2.0, CONCRETE, CAST, 0.08); tyres(K, x(14.5), 8.2, 4); drum(K, x(14.6), 9.3, [0.05, 0.10, 0.18]); }
+  if (k === 2) { pallet(K, x(14.7), 8.0, 1.0); pallet(K, x(14.8), 9.7, 0.5); reel(K, x(20.4), 4.9, 0.7); }
+  if (k === 3) { for (let j = 0; j < 5; j++) K.log([x(13.6), 0.10 + 0.17 * (j % 2), 6 + 0.09 * j], [x(14.9), 0.10 + 0.17 * (j % 2), 10.5 + 0.09 * j], 0.075, 6, ZINC); drum(K, x(14.4), 5.2, DULL); drum(K, x(15.05), 5.4, [0.05, 0.10, 0.18]); }
+  for (const z of [17.2, 21, 25]) K.turn(-11.9, z, [[0.07, 0], [0.07, 0.8], [0, 0.84]], 6, WHITE).turn(11.9, z, [[0.07, 0], [0.07, 0.8], [0, 0.84]], 6, WHITE);
+  K.at();
+}
+// between the sheds and behind them: a yard that is used
+export function betweenSheds(K) {
+  K.at();
+  for (const [u, k] of [[-160, 0], [-80, 1]]) {
+    path(K, u - 5.8, -176, 8.2, 44, [0.215, 0.21, 0.19]); for (let j = 0; j < 4; j++) bin(K, u - 8.9 + j * 0.92, -158.4, j % 3 ? [0.05, 0.10, 0.06] : [0.09, 0.095, 0.10]);
+    // a cage of gas bottles against the wall, a skip half full, a reel, a bench where one smokes, a bucket
+    for (const s of [0, 1.9]) K.box(u - 9.4, -163 - s, 0, 1.9, 0.06, 0.06, YELLOW).box(u - 8.4, -163 - s, 0, 1.9, 0.06, 0.06, YELLOW); K.box(u - 8.9, -163.95, 1.88, 1.94, 1.1, 2.0, YELLOW, 0, true); for (let j = 0; j < 4; j++) K.turn(u - 8.9 + 0.2 * (j % 2), -163.3 - j * 0.42, [[0.12, 0], [0.12, 1.25], [0.04, 1.42], [0, 1.5]], 7, j % 2 ? DULL : [0.30, 0.31, 0.32], GLOSS);
+    if (k) K.hull([[u - 9.4, 0.1], [u - 6.2, 0.1], [u - 5.4, 1.35], [u - 10.0, 1.35]], 0.9, 0.04, [0.42, 0.27, 0.03], GLOSS, -170.5).box(u - 7.7, -170.5, 1.25, 1.42, 4.1, 1.5, WOOD); else { reel(K, u - 8.6, -169.2, 0.8); reel(K, u - 8.5, -170.8, 0.8); pallet(K, u - 8.7, -173, 1.2); }
+    K.box(u - 3.4, -157.2, 0.42, 0.47, 1.9, 0.36, WOOD, 0, true).box(u - 4.2, -157.2, 0, 0.42, 0.08, 0.3, CONCRETE).box(u - 2.6, -157.2, 0, 0.42, 0.08, 0.3, CONCRETE).turn(u - 2.1, -157.1, [[0.11, 0], [0.14, 0.28]], 7, DULL); board(K, u - 6.2, -153.4, 1.3, 0.8, 1.6, WHITE, k ? [0.04, 0.10, 0.22] : DULL);
+  }
+  // the way from the offices to the fire station and the huts, lamps along it, bicycles' rail, a board with the day's orders
+  path(K, 64, -158.4, 40, 2.0); path(K, 83.4, -163, 1.6, 9); for (const u of [58, 76]) K.turn(u, -156.8, [[0.07, 0], [0.045, 3.6]], 6, ZINC).turn(u, -156.8, [[0.05, 3.6], [0.17, 3.68], [0.17, 3.9], [0, 4.0]], 8, LIT, 1);
+  board(K, 72, -160.2, 1.5, 0.95, 1.5, [0.10, 0.14, 0.09], WHITE); for (let j = 0; j < 5; j++) K.bar([50 + j * 0.7, 0, -156.2], [50 + j * 0.7, 0.75, -156.2], 0.05, ZINC).bar([50 + j * 0.7, 0.75, -156.2], [50.35 + j * 0.7, 0.75, -156.2], 0.05, ZINC);
 }
 
 // ---- the fence round it all, a gate with a hut and a barrier

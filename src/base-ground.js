@@ -234,7 +234,7 @@ export const GROUND_MAIN = /* glsl */`
         if (slabs > 0.5 && W < 0.7) {
           float h3 = dice(id + 17.0);
           if (h3 > 0.74) {
-            vec2 c3 = fract(h3 * 97.0) < 0.6 ? at : at.yx * vec2(cell.x / cell.y, cell.y / cell.x); float wob = textureLod(uNoise, vec2(c3.y / 11.0 + die * 7.0, h3 * 31.0), lodW + 4.5).g + 0.4 * textureLod(uNoise, vec2(c3.y / 2.3 + die, h3 * 13.0), lodW + 6.8).r - 0.7;
+            vec2 c3 = fract(h3 * 97.0) < 0.6 ? at : at.yx * vec2(cell.x / cell.y, cell.y / cell.x); float s3 = h3 * 240.0, wob = 0.20 * sin(c3.y * 0.85 + s3) + 0.11 * sin(c3.y * 2.1 + s3 * 1.7) + 0.045 * sin(c3.y * 6.3 + s3 * 2.9) + 0.05 * (grain - 0.5);
             float d3 = abs(c3.x - cell.x * (0.22 + 0.56 * fract(h3 * 41.0)) - 3.4 * wob), wide3 = 0.030 + 0.045 * smoothstep(0.4, 0.7, blades);
             pave = mix(pave, vec3(0.040, 0.039, 0.038) * (0.7 + 0.6 * grain), 0.85 * clamp((wide3 + 0.5 * W - d3) / W, 0.0, 1.0) * min(1.0, 2.0 * wide3 / W));
           }

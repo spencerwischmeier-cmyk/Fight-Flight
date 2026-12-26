@@ -8,7 +8,7 @@
 //   0 to 1 plain, and how much it glows after dark; 2.4 a wall with windows; -0.35 glossy paint; -1 glass; -2 ribbed sheet metal;
 //   -3 to -4 cloth that moves in the wind, more toward -4.
 import { PLAN, MASTS, strokes } from './base.js';
-import { dressShed, fireStation, shelter, fenceJobs, clutter } from './base-yard.js';
+import { dressShed, fireStation, shelter, round, betweenSheds, fenceJobs, clutter } from './base-yard.js';
 import { PARKED, STANDING, bulk } from './base-crew.js';
 import { SIZE } from './base-yard-rides.js';
 
@@ -119,7 +119,7 @@ function tank(K, u, v, k) {
   K.turn(u, v, [[10.84, 7.5], [10.84, 8.1]], 28, k === 1 ? [0.05, 0.10, 0.22] : [0.26, 0.04, 0.03], GLOSS);
   for (const y of [2.4, 4.8]) K.turn(u, v, [[10.8, y], [10.9, y + 0.05], [10.8, y + 0.1]], 28, [0.45, 0.45, 0.44]);
   railing(K, ring(u, v, 10.6, 14), 10.1, 1);
-  for (let i = 0; i < 20; i++) { const t = 0.5 + i * 0.075, r = 11.5; K.box(u + Math.cos(t) * r, v + Math.sin(t) * r, 0.4 + i * 0.49, 0.5 + i * 0.49, 0.95, 0.95, STEEL, 0, true); }                // stairs that wind up its side
+  for (let i = 0; i < 15; i++) { const t = 0.5 + i * 0.1, r = 11.5; K.box(u + Math.cos(t) * r, v + Math.sin(t) * r, 0.4 + i * 0.66, 0.5 + i * 0.66, 1.15, 1.15, STEEL, 0, true); }                // stairs that wind up its side
   K.box(u, v, 11.6, 12, 1, 1, STEEL);
 }
 function fuelYard(K) {
@@ -181,7 +181,7 @@ export function nearJobs(B, field, ground, half) {
   // the shadows of what base-crew.js puts there and does not move (in the map; small soft ones go with each thing)
   for (const [id, u, v, a, , inside] of PARKED) if (!inside) { const [l, w, y, m] = bulk(id), c = Math.cos(a), s = Math.sin(a), at = d => [u + c * (m + d), v + s * (m + d)]; K.cast(...at(0), l * 0.76, 1.1, y + 1.0, 1.1, a).cast(...at(-l * 0.24), l * 0.22, w * 0.75, y + 0.5, y, a).cast(...at(-l * 0.62), l * 0.11, w * 0.25, y + 2.5, y, a); }
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
-  jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => clutter(K), ...fenceJobs(K));
+  jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => [86, 208, 330, 452].forEach((u, k) => round(K, u, 98, k)), () => betweenSheds(K), () => clutter(K), ...fenceJobs(K));
   return { jobs, casts: K.casts };
 }
 
