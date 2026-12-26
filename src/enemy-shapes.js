@@ -602,7 +602,7 @@ function lifter(far) {
   if (!far) {          // (round 19: the arms grow out of its back, the wheels hang from bays on its flanks, masts and hubs under the rotors, a filling probe, the ball it sees with, strakes by the ramp)
     parts.push(lens([[-3.0, 1.0, 0.25, 0.5, 1.45], [-1.6, 2.2, 0.48, 0.6, 1.42, 2], [0.4, 2.5, 0.5, 0.6, 1.42, 1.9], [2.0, 1.9, 0.42, 0.5, 1.42, 1.9], [3.6, 0.8, 0.25, 0.4, 1.45]], 14, body, { nose: [0, 1.6, -4.2], tail: [0, 1.6, 5.2] }));
     parts.push(pod(0, 1.98, 1.9, 4.8, 0.26, C.trim, 8, 1.3), pod(0, -1.32, -8.35, -7.2, 0.3, C.radome, 9), blade(0, 1.72, 90, -4.0, 0.5, 0.6, C.trim), blade(0, 1.72, 90, 5.4, 0.45, 0.5, C.trim), blade(0, -1.66, -90, -3.4, 0.4, 0.5, C.trim));
-    parts.push(small(hull(full([[-10.7, 0.045, 0.045, 0.045, -0.3], [-9.6, 0.06, 0.06, 0.06, -0.3], [-6.6, 0.085, 0.085, 0.085, -0.2]]), 6, METAL_GREY, true, { x: 0.95 })));
+    parts.push(small(hull(full([[-9.3, 0.045, 0.045, 0.045, -0.3], [-8.7, 0.06, 0.06, 0.06, -0.3], [-6.4, 0.085, 0.085, 0.085, -0.2]]), 6, METAL_GREY, true, { x: 0.95 })));
     for (const m of [1, -1]) {
       for (const [z0, z1] of [[-6.6, -4.0], [0.6, 5.0]]) parts.push(pod(m * 1.62, -1.32, z0, z1, 0.52, body, 10, 0.85));
       parts.push(small(panel([m * 8.3, 2.7], 90, [[0, -0.3, 0.3, 0.34], [0.72, -0.16, 0.16, 0.24]], DARK, DARK, true)), pod(m * 8.3, 3.48, -0.62, 0.62, 0.17, DARK, 8, 2));
