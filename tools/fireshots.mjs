@@ -35,5 +35,6 @@ add('burnnoon', 30, 'noon', '', { boost: 1, boostIn: 1 }); add('burndusk', 30, '
 add('burnside', 30, 'dusk', '', { boost: 1, boostIn: 1, lookYaw: 70, lookPitch: 8 }); add('burnsidenoon', 30, 'noon', '', { boost: 1, boostIn: 1, lookYaw: 70, lookPitch: 8 });
 add('contrail', 240, 'noon', '', { pos: [25600, 9200, 38400], boost: 1, boostIn: 1, lookPitch: 10 });
 add('pull', 60, 'noon', '', { y: 1, highG: true, boost: 1, boostIn: 1 });
+add('low', 90, 'noon', 'f.pos.y = 42;', { pos: [25600, 42, 38400], speed: 300, boost: 1, boostIn: 1 }); add('hurtjet', 70, 'noon', 'c.player.damage = 90;', { damage: 90 }); add('hurtaside', 70, 'noon', 'c.player.damage = 90;', { damage: 90, lookYaw: 60 }); add('lowaside', 90, 'dusk', 'f.pos.y = 42;', { pos: [25600, 42, 38400], speed: 300, lookYaw: 50 });
 const want = process.argv.slice(3);
 console.log(JSON.stringify(Object.entries(S).filter(([k]) => !want.length || want.some(w => k === w || (w.endsWith('*') && k.startsWith(w.slice(0, -1))))).map(([, v]) => v)));

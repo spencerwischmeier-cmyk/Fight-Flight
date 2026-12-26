@@ -98,6 +98,7 @@ export class Scars {
   fire(S, x, y, z, k, r, hot, age, seed, tall, cam, now, going = null, only = 0, tongues = 3) {
     const W = this.C.ribbons.wind, d = Math.hypot(x - cam.x, y - cam.y, z - cam.z);
     if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
+    S.floor = Math.max(0, y - 0.7);          // (nothing of it hangs below what it stands on)
     const near = d < 3500, flames = only === 1 ? 0 : near ? tongues : 1, puffs = only === 2 ? 0 : near ? 6 : d < 8000 ? 4 : 3, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
     for (let j = 0; j < flames; j++) {
       const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = (r + 2 * k) * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot, big = tongues > 3 ? 1.35 + 0.5 * fract(j * 0.618) : 1;
@@ -118,8 +119,9 @@ export class Scars {
       _a.set(x + wx * t + Math.sin(w) * 9 * u * k, y + 4 * k + u * (0.45 + 0.55 * u) * 175 * tall * k, z + wz * t + Math.cos(w * 1.3) * 9 * u * k);
       const thin = d < 500 ? clamp((Math.hypot(_a.x - cam.x, _a.y - cam.y, _a.z - cam.z) / ((7 + 26 * u) * k) - 0.75) * 1.05, 0, 1) : 1; if (thin <= 0.02) continue;          // (as the fight's own puffs: combat.js, _drawParts)
       const low = Math.max(0, 1 - u * 4.5) * hot, lit = 5 * low * low;          // (the foot of the column is lit by what burns under it)
-      S.add(_a, (7 + 26 * u) * k * (near ? 1 : 1.3), lit, lit * 0.36, lit * 0.06, 0.97 * Math.min(1, u * 12) * Math.pow(1 - u, 0.75) * Math.min(1, hot * 1.6) * thin, Math.floor(seed * 5 + j * 1.7 + Math.floor(age / every + j / puffs) * 3) + 0.5 * fract(seed * 7 + j * 0.37) + 0.3 * u, 2, 0.085 + 0.14 * u);          // (the same lump all the way up, slowly turning over)
-      const l = 0.62 / puffs; S.streak(wx * every * l, (0.45 + 1.1 * u) * 175 * tall * k * l, wz * every * l);          // (drawn out along the column, so that one runs into the next: round ones showed as a string of balls)
+      S.add(_a, (8 + 30 * u) * k * (near ? 1 : 1.3), lit, lit * 0.36, lit * 0.06, 0.97 * Math.min(1, u * 12) * Math.pow(1 - u, 0.75) * Math.min(1, hot * 1.6) * thin, Math.floor(seed * 5 + j * 1.7 + Math.floor(age / every + j / puffs) * 3) + 0.5 * fract(seed * 7 + j * 0.37) + 0.3 * u, 2, 0.085 + 0.14 * u);          // (the same lump all the way up, slowly turning over)
+      const l = 0.40 / puffs; S.streak(wx * every * l, (0.45 + 1.1 * u) * 175 * tall * k * l, wz * every * l);          // (drawn out along the column, so that one runs into the next: round ones showed as a string of balls)
     }
+    S.floor = 0;
   }
 }

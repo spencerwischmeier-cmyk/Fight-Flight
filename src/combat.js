@@ -228,7 +228,7 @@ const turned = (seed, by) => { const w = Math.floor(seed); return w + Math.min(0
 // A puff, a flash, a spark or a flare: the same.
 class Puff {
   constructor() {
-    this.alive = false; this.kind = ''; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.age = 0; this.life = 1; this.s0 = 1; this.s1 = 1; this.seed = 0; this.ribbon = -1; this.puff = 0;
+    this.alive = false; this.kind = ''; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.age = 0; this.life = 1; this.s0 = 1; this.s1 = 1; this.seed = 0; this.ribbon = -1; this.puff = 0; this.floor = 0;
     this.rx = 0; this.ry = 0; this.rz = 0; this.down = false;          // (down: the player's wreck, lying where it fell)
   }
 }
@@ -336,6 +336,7 @@ export class Combat {
     // when anybody may next launch; before when no missile may arrive
     this.threat = null; this.restAt = 0; this.clearAt = 0; this.hitFrom = new THREE.Vector3(); this.effort = 0; this.pullDir = new THREE.Vector3(); this.wasFwd = new THREE.Vector3(); this.wayV = new THREE.Vector3(); this.wayA = new THREE.Vector3();
     this.jammer = null; this.jamSee = 1500; this.targetJammed = false; this.moving = 0;          // a jammer flying (big-foes.js); is it hiding the chosen target; how many jets are in the middle of a move
+    this.floorNow = 0;                // how high the ground is under what is being thrown up just now (explode, groundBlast)
     this.crowd = 0; this.keep = 1;    // large puffs close to the eye, in screens, and how many of them are drawn (_drawParts)
     this.radars = 0;                  // radars standing (they help the missile sites)
     this.farAt = FAR_JET;             // how far from the camera a fighter changes to the simple shape (bigger kinds in proportion)
@@ -2468,7 +2469,7 @@ export class Combat {
       const p = L[k];
       if (p.alive) continue;
       this.partAt = k;
-      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.down = false;
+      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.down = false; p.floor = this.floorNow;
       p.pos.copy(pos); p.vel.set(vx, vy, vz);
       return p;
     }
@@ -2494,6 +2495,7 @@ export class Combat {
   // soot: how much of that last there is (a depot has a column of its own)
   explode(pos, k = 1, soot = 1) {
     this.emit('explode', pos, k);
+    const over = this.floorNow === 0 && this.ground && pos.y < 1200; if (over) this.floorNow = Math.max(0, this.ground(pos.x, pos.z, pos.y));          // (its smoke fades out at the ground: see Sprites)
     const few = k < 0.6 || pos.distanceToSquared(this.player.pos) > 36e6, some = few ? 0.55 : 1;
     this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k);
     this._spawn('glare', pos, 0, 0, 0, 0.3, 60 * k, 95 * k);
@@ -2514,12 +2516,14 @@ export class Combat {
       const p = this._spawn('ember', pos, rnd(75), rnd(40) + 38, rnd(75), 1.6 + Math.random() * 1.3, 1.7 * k, 0.7 * k);
       if (p) p.ribbon = this.ribbons.open(1.7, 0.3 * k, 3.2 * k, 0.6, 0.18);
     }
+    if (over) this.floorNow = 0;
   }
 
   // An explosion on the land or the sea (sea: true), k times the usual size: the same blast as in the air, and what the
   // ground adds to it. On land a skirt of dust thrown out low all round, a column of smoke that goes on climbing and
   // clods that arc out and fall; on the sea a white column that goes up, hangs and drops back, and a ring of foam.
   groundBlast(pos, k = 1, sea = false) {
+    this.floorNow = !sea && this.ground ? Math.max(0, this.ground(pos.x, pos.z, pos.y)) : 0;
     this.explode(pos, k);
     const far = pos.distanceToSquared(this.player.pos) > 49e6, n = far ? 6 : 11, turn = Math.random() * 6;
     for (let i = 0; i < n; i++) {
@@ -2531,6 +2535,7 @@ export class Combat {
       else this._spawn('soot', pos, rnd(8), (36 + i * 32) * Math.sqrt(k), rnd(8), 5 + Math.random() * 2.5, 9 * k, (24 + i * 5) * k);
     }
     if (!far && !sea) for (let i = 0; i < 8; i++) { const a = Math.random() * 6.3, v = 25 + Math.random() * 45; this._spawn('clod', pos, Math.cos(a) * v, 35 + Math.random() * 50, Math.sin(a) * v, 1.6 + Math.random(), 1.6 * k, 1 * k); }
+    this.floorNow = 0;
   }
 
   // (counted loops here, in update and in prepare: walking a list with `of` makes a small object for every thing on it
@@ -2765,13 +2770,13 @@ export class Combat {
         laid += Math.min(1, w * w / Math.max(far, 1));
         sm = (sm - cut) / (1 - cut) * Math.min(1, Math.max(0, (most - laid) * 0.5)); if (sm <= 0) continue;
       }
-      S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
+      S.floor = p.floor; S.add(p.pos, w, r, g, b, sm, sd, rag, sh);
       if (p.kind === 'bit') S.streak(p.vel.x * 0.06, p.vel.y * 0.06, p.vel.z * 0.06);
       else if (p.kind === 'wake') S.streak(p.rx, p.ry, p.rz);
       else if (p.kind === 'spout') S.streak(0, size * (0.6 + 0.45 * Math.min(2, p.age)), 0);          // (a column, drawn up as it climbs: it came apart into balls)
       else if (p.kind === 'glint') { const l = 0.045 * (1 - 0.6 * t); S.streak(p.rx * l, p.ry * l, p.rz * l); }          // (drawn along the way it left what it came off, not the way that was flying)
     }
-    this.crowd = crowd;
+    this.crowd = crowd; S.floor = 0;
   }
 
   // Lay out this frame's jets, missiles, smoke and glows for drawing.

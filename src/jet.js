@@ -450,7 +450,7 @@ function makeVapour(noise = null) {
         float body = (1.0 - vAt.x * vAt.x * 0.75) * smoothstep(0.0, 0.22, vAt.y) * (1.0 - vAt.y) * smoothstep(1.0, 0.86, vAt.x) * smoothstep(0.0, 0.12, vAt.x);
         // (the further aft, the more of it has dried up between the threads)
         float a = body * 1.5 * smoothstep(0.30 + 0.34 * vAt.y, 0.68 + 0.26 * vAt.y, threads * 0.6 + lumps * 0.4 + 0.2 * uAmount);
-        gl_FragColor = vec4(uColor, min(a, 1.0) * uAmount);
+        gl_FragColor = vec4(uColor * (0.60 + 0.62 * lumps + 0.18 * threads), min(a, 1.0) * uAmount);          // (thick and thin: one flat white was a sheet of paper)
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
@@ -906,7 +906,7 @@ export class Jet {
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
       uCloudTex: this.shared.uCloudTex, uVeilRes: this.shared.uVeilRes, uCloudDist: { value: null },
-      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSun: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSky: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, uHazeB: world.haze ?? { value: 0 }, uMurk: this.shared.uMurk ?? { value: new THREE.Vector4() },
+      uHaze: { value: new THREE.Vector3() }, uSmoke: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSun: { value: new THREE.Vector3(1, 1, 1) }, uSmokeSky: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, uFireK: { value: 1 }, uHazeB: world.haze ?? { value: 0 }, uMurk: this.shared.uMurk ?? { value: new THREE.Vector4() },
     };
 
     const veil = m => withVeil(m, this.shared);
@@ -1669,6 +1669,7 @@ export class Jet {
     this.far.uHaze.value.set(near(0), near(1), near(2));      // (airColor, for something four kilometres off)
     this.far.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
     this.far.uSmokeSun.value.set(e[0] * 0.105, e[1] * 0.105, e[2] * 0.105); this.far.uSmokeSky.value.set(a[0] * 3.2, a[1] * 3.2, a[2] * 3.2);      // (the same two apart: smoke has a bright side and a dark one)
+    this.far.uFireK.value = 0.55 + 0.45 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13);      // (the darker the hour the wider the eye is open: flames came out cream at dusk)
     if (studio) {                                            // the key light: soft white, high off the nose to the right
       this.sun.color.setRGB(2.3, 2.2, 2.1);
       this.sun.position.copy(focus).add(this._v.set(-0.5, 0.86, -0.3).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
