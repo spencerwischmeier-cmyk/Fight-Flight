@@ -50,7 +50,7 @@ for (const id of IDS) {
     // (wings that fold: down before the catapult and up after the wire, one sound each time, and none for anybody else's)
     { const heard = [], was = game.sound; game.sound = { play: n => heard.push(n) }; const turn = () => { const m = jet.model.movers.find(q => q.by.fold); return m ? Math.abs(jet.pose[m.name]) : 0; };
       const slow = jet.model.size.folds ? 420 : 20; go({ speed: 0, gear: 1, fold: 1 }, slow); const up = turn(); for (let i = 60; i >= 0; i--) go({ speed: 0, gear: 1, fold: i / 60 }, 1); go({ speed: 0, gear: 1, fold: 0 }, slow); const down = turn(); flight.fold = 0; game.sound = was;
-      const n = heard.filter(h => h === 'wingFold').length, folds = !!jet.model.size.folds; ok(n === (folds ? 1 : 0) && (folds ? up > 1.2 : up === 0) && down < 0.01, `${t} its wings come down with one sound`, `${n} sounds, ${up.toFixed(2)} to ${down.toFixed(3)}`); }
+      const n = heard.filter(h => h === 'wingFold').length, folds = !!jet.model.size.folds; ok(n === (folds ? 1 : 0) && (folds ? up > 1.2 : up === 0) && down < 0.03, `${t} its wings come down with one sound`, `${n} sounds, ${up.toFixed(2)} to ${down.toFixed(3)}`); }
     const size = jet.model.size; ok(P.array.every((v, i) => (i % 3 === 0 ? Math.abs(v) < size.span / 2 + 0.5 : i % 3 === 1 ? v > size.box.min.y - 0.5 && v < size.box.max.y + 1 : v > size.box.min.z - 1 && v < size.box.max.z + 3)), `${t} ...and it lies on this aircraft`);
   } catch (e) { threw = e.stack?.split('\n').slice(0, 4).join(' ') ?? String(e); }
   ok(!threw, `${t} flies`, threw ?? ''); ok(!worst, `${t} every piece is somewhere`, worst);

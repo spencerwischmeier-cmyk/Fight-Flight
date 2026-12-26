@@ -16,6 +16,8 @@ import { hotEnd } from './hd90-tail.js';
 const { DEG, lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// (down the mouth: how far round and how deep, for src/aircraft/duct-look.js)
+const INSIDE = (x, y, z) => [2.5 + 0.2 * x, clamp((z + 1.15) / 2.07, 0.03, 0.99)];
 const top = (x, y, z) => uvTop(x, z), bottom = (x, y, z) => uvBottom(x, z);
 // a line through points that never swings past them
 function curve(p) {
@@ -133,14 +135,14 @@ export function* steps({ far = false } = {}) {
       // inside the mouth: the same walls a finger further in, dark after the first hand's breadth; a dark roof and an end
       const inn = [0, 0.16, 0.9, 2.2].map((d, i) => rows[0].slice(2, n - 2).map(p => [p[0] * (1 - 0.03 / 1.86) , p[1] + (Math.abs(p[0]) < 1.8 ? 0.035 : 0.01) + d * 0.02, i === 3 ? 0.9 : p[2] + d]));
       skin.push(K.surface([rows[0].slice(2, n - 2), inn[0], inn[1]], bottom, [0, 1, 0]));
-      dark.push(K.surface(inn.slice(1), DARK_UV, [0, 1, 0]));
-      dark.push(K.surface(plan(-1.15, 0.92, 3, -1.86, 1.86, 8, (z, x) => bottomY(z, x) - 0.035), DARK_UV, [0, -1, 0]));
-      dark.push(K.surface([[-1.9, 1.9].map(x => [x, -0.2, 0.9]), [-1.9, 1.9].map(x => [x, -1.3, 0.9])], DARK_UV, [0, 0, -1]));
+      dark.push(K.surface(inn.slice(1), INSIDE, [0, 1, 0]));
+      dark.push(K.surface(plan(-1.15, 0.92, 3, -1.86, 1.86, 8, (z, x) => bottomY(z, x) - 0.035), INSIDE, [0, -1, 0]));
+      dark.push(K.surface([[-1.9, 1.9].map(x => [x, -0.2, 0.9]), [-1.9, 1.9].map(x => [x, -1.3, 0.9])], INSIDE, [0, 0, -1]));
       // the plates that part it: a thick one on the keel and one in the middle of each side, their front edges raked like the walls
       for (const [x, t] of [[0, 0.075], [0.93, 0.03], [-0.93, 0.03]]) {
         const f = (d, k) => { const z = MOUTH + d - SWEPT * 0.82 * k, y = lerp(floorY(MOUTH) + 0.02, bottomY(z, x) + 0.02, k); return [y, z]; };
         const face = q => [0, 0.1, 0.9, 2.1].map((d, i) => [0, 0.5, 1].map(k => { const [y, z] = f(d, k); return [x + q * (i ? t : 0.004), y, z]; }));
-        for (const q of [1, -1]) { const g = face(q); skin.push(K.surface(g.slice(0, 3), bottom, [q, 0, 0])); dark.push(K.surface(g.slice(2), DARK_UV, [q, 0, 0])); }
+        for (const q of [1, -1]) { const g = face(q); skin.push(K.surface(g.slice(0, 3), bottom, [q, 0, 0])); dark.push(K.surface(g.slice(2), INSIDE, [q, 0, 0])); }
       }
     } }
   yield;
