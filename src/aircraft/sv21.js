@@ -104,7 +104,7 @@ const tailAt = sign => { const at = F.finSections(sign, ROOT, Math.PI / 2 - LIE,
 const PIVOT_Z = TLE + 1.35;
 
 // two weapon bays side by side under the duct, one long and one short missile in each
-const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.12, x1: s > 0 ? 1.12 : -0.05, z0: -2.35, z1: 2.05, deep: 0.62, saw: 0.28 }));
+const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.05 : -1.12, x1: s > 0 ? 1.12 : -0.05, z0: -2.5, z1: 1.95, deep: 0.62, saw: 0.28 }));
 
 // ---- the slit
 const box = (y, z, w, h, round, n) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n, c = Math.cos(a), s = Math.sin(a), q = Math.abs(c) < 1e-9 ? 0 : Math.sign(c) * Math.abs(c) ** round, p = Math.abs(s) < 1e-9 ? 0 : Math.sign(s) * Math.abs(s) ** round; return [q * w, y + p * h, z]; });
@@ -143,7 +143,7 @@ function lid() {
 }
 
 export function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 62, cols: far ? 9 : 45, bias: 1.1, capCols: far ? 5 : 9, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 54, cols: far ? 9 : 35, bias: 1.1, capCols: far ? 5 : 9, uvTop: F.uvTop, uvBottom: F.uvBottom });
   const dark = [], lights = [], out = { hinges: {}, drives: {} };
   yield;
   { const c = cowl(far); skin.push(...c.skin); dark.push(...c.dark); }
@@ -193,7 +193,7 @@ export function* steps({ far = false } = {}) {
     wingtipR: [TIP_X - 0.05, WING_Y, LE(TIP_X) + 0.05], wingtipL: [-TIP_X + 0.05, WING_Y, LE(TIP_X) + 0.05],
     lights: { right: [TIP_X - 0.1, WING_Y, LE(TIP_X) - 0.05], left: [-TIP_X + 0.1, WING_Y, LE(TIP_X) - 0.05], tail: [0, 0.03, TAIL_Z], beacon: [0, CROWN(1.0) + 0.04, 1.0] },
     gun: [0.8, 0.02, -5.9],
-    rails: [[0.84, -0.1], [-0.84, -0.1], [0.34, -0.15], [-0.34, -0.15]].map(([x, z]) => ({ at: [x, -0.2, z], bay: true, leave: [x, -1.35, z - 0.4] })),
+    rails: [[0.84, -0.2], [-0.84, -0.2], [0.34, -0.3], [-0.34, -0.3]].map(([x, z]) => ({ at: [x, -0.2, z], bay: true, leave: [x, -1.35, z - 0.4] })),
   };
   const WING = [[1.6, LE(1.6)], [TIP_X, LE(TIP_X)], [5.5, TE(5.5)], [3.9, TE(3.9)], [1.6, TE(1.6)]];
   out.paint = {
