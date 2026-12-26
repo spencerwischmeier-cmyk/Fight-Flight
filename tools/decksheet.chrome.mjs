@@ -1,15 +1,15 @@
 // One run of the real page, one sheet of the carrier: node tools/decksheet.chrome.mjs [out.jpg] [name,name]     (round 17; W and H: the size of one picture)
-// Each view: [name, sky, what]. what: { film: t } the catapult's film at t; { at, look, fov } an eye in the ship's own metres; { trap: until } somebody flown to the wire, seen from his seat (`seat`) or behind
+// Each view: [name, sky, what]. what: { film: t } the catapult's film at t; { at, look, fov } an eye in the ship's own metres; { trap: until } somebody flown in until then, seen from his seat (`seat`) or behind; once he is down it is the film's picture
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 const out = process.argv[2] ?? 'shots/decksheet.jpg', only = process.argv[3]?.split(','), W = +(process.env.W ?? 640), H = +(process.env.H ?? 300), root = path.resolve(import.meta.dirname, '..'); fs.mkdirSync('shots', { recursive: true });
-const VIEWS = [          // (the ones that matter most first: what is drawn when the time runs out still makes a sheet)
-  ['cat1', 'noon', { film: 1.3 }], ['tow', 'noon', { at: [-2, 22, 20], look: [12, 20.5, 44], fov: 45, tow: 46 }], ['bow', 'noon', { at: [-34, 13, -245], look: [4, 16, -100], fov: 22 }], ['film4', 'noon', { film: 6.0 }],
-  ['approach', 'dusk', { trap: 'A.dist < 420' }], ['nightseat', 'night', { trap: 'A.dist < 170', seat: 1 }], ['wire', 'night', { trap: 'A.phase === "roll" && A.caught && A.since > A.caught + 0.35', seat: 1 }], ['nightdeck', 'night', { at: [-14, 24, 30], look: [20, 22, 4], fov: 60 }],
-  ['port', 'noon', { at: [-150, 22, 30], look: [0, 15, 10], fov: 60 }], ['wings', 'noon', { at: [8, 24, -20], look: [24.5, 21, -34], fov: 50, wings: 5 }], ['shield', 'noon', { at: [1, 20.6, -41], look: [9.5, 20.6, -27], fov: 50 }], ['quarter', 'dusk', { at: [-240, 30, 260], look: [0, 14, 40], fov: 35 }],
+const VIEWS = [          // (first what an eye of my own sees: from the trap on the landing's film holds the camera)
+  ['cat1', 'noon', { film: 1.3 }], ['bow', 'noon', { at: [-34, 13, -245], look: [4, 16, -100], fov: 22 }], ['port', 'noon', { at: [-150, 22, 30], look: [0, 15, 10], fov: 60 }], ['wings', 'noon', { at: [8, 24, -20], look: [24.5, 21, -34], fov: 50, wings: 5 }],
+  ['shield', 'noon', { at: [1, 20.6, -41], look: [9.5, 20.6, -27], fov: 50 }], ['tow', 'noon', { at: [-2, 22, 20], look: [12, 20.5, 44], fov: 45, tow: 46 }], ['nightdeck', 'night', { at: [-14, 24, 30], look: [20, 22, 4], fov: 60 }], ['quarter', 'dusk', { at: [-240, 30, 260], look: [0, 14, 40], fov: 35 }],
+  ['film4', 'noon', { film: 6.0 }], ['approach', 'dusk', { trap: 'A.dist < 420' }], ['nightseat', 'night', { trap: 'A.dist < 60', seat: 1 }], ['trap', 'night', { trap: 'A.phase === "roll" && A.caught && A.since > A.caught + 0.35' }],
 ];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); }); });
@@ -46,7 +46,7 @@ try {
       let n = 0; while (K.job && n++ < 1e5) if (K.job.next().done) K.job = null; return r;
     }, v);
     await draw(first ? 16 : 4); first = false; const f = `/tmp/decksheet-${files.length}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f);
-    console.log(name, at(), says, JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render; return { calls: i.calls, tris: i.triangles }; })));
+    console.log(name, at(), says);
   }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }
 sheet(); await browser.close(); server.close(); console.log(errors ? `${errors} errors` : 'no errors', at()); process.exit(errors ? 1 : 0);
