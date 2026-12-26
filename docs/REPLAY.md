@@ -64,7 +64,7 @@ The tests hold every corner of every aircraft inside every picture but `door`, s
 - After a mission the debrief has "Watch the replay"; after a free flight the button stands beside the card (Triangle on a
   controller), and after a proving flight on its card, with its gates (worked out again from where the jet flew). It needs 6 seconds of flight (`LEAST`).
 - **Recording** (`Tape`): 12 looks a second for 75 seconds into typed arrays made once at the start (882 KB): the player, 16
-  enemies, 4 friends, up to 14 missiles, the fortress; ships and sites once a second; explosions, kills, launches and flares
+  enemies, 4 friends, up to 14 missiles, the fortress (or the great cruiser, or the submarine: `src/great-tape.js`); ships and sites once a second; explosions, kills, launches and flares
   in a ring of 420; every visible round that is not the player's in a ring of 1,200; the beam; whoever got out. About 0.02 ms a frame here in Node. Places are written as if the world did not wrap (`wrap`).
 - **Playing** (`Reel`): the real pools of `combat` are moved about like puppets and drawn by the usual code. Nothing thinks,
   `combat.update` is not called, and `combat.onEvent` is replaced meanwhile, so nobody is told: no score, medals or radio. `combat`

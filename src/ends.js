@@ -159,10 +159,10 @@ function finish(pos, nor, col, part, idx, loops, root, zm, skins) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('aPart', new THREE.BufferAttribute(wide, 1)); geo.setIndex(idx);
   geo.setAttribute('aTear', new THREE.Float32BufferAttribute(skins.tear, 1)); if (skins.shine) geo.setAttribute('aShine', new THREE.Float32BufferAttribute(skins.shine, 1)); else { geo.setAttribute('aSkin', new THREE.Float32BufferAttribute(skins.skin, 4)); geo.setAttribute('aNook', new THREE.Float32BufferAttribute(skins.nook, 2)); }
   // the middle of each part (what it tumbles about), how big it is, and where it burns
-  const mids = [], reach = [], hot = [], has = Array.from({ length: PARTS }, (_, p) => part.includes(p));
+  const mids = [], reach = [], hot = [], has = Array.from({ length: PARTS }, () => false), LO = has.map(() => [1e9, 1e9, 1e9]), HI = has.map(() => [-1e9, -1e9, -1e9]);
+  for (let i = 0; i < part.length; i++) { const p = part[i], lo = LO[p], hi = HI[p]; has[p] = true; for (let d = 0; d < 3; d++) { const v = pos[i * 3 + d]; if (v < lo[d]) lo[d] = v; if (v > hi[d]) hi[d] = v; } }
   for (let p = 0; p < PARTS; p++) {
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; if (!has[p]) { mids.push(new THREE.Vector3()); reach.push(0); hot.push(new THREE.Vector3()); continue; }
-    for (let i = 0; i < part.length; i++) if (part[i] === p) for (let d = 0; d < 3; d++) { const v = pos[i * 3 + d]; if (v < lo[d]) lo[d] = v; if (v > hi[d]) hi[d] = v; }
+    const lo = LO[p], hi = HI[p]; if (!has[p]) { mids.push(new THREE.Vector3()); reach.push(0); hot.push(new THREE.Vector3()); continue; }
     mids.push(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)); reach.push(Math.max(hi[0] - lo[0], hi[2] - lo[2]) / 2);
     hot.push(p === NOSE || p === TAIL ? new THREE.Vector3(0, 0.2, zm) : p > TAIL ? mids[p].clone() : new THREE.Vector3(root[p] * 1.1, mids[p].y, mids[p].z));
   }
