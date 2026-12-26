@@ -83,7 +83,7 @@ void main() {
 const FRAG = COMMON + AIR_GLSL + FAR_PARS + /* glsl */`
 uniform sampler2D uNoise;
 uniform vec3 uSunE, uAmbTop;
-uniform float uTime, uHazeB;
+uniform float uTime, uHazeB, uGrey;
 varying vec4 vC;
 varying vec3 vPos, vSun; varying float vDist, vLow;
 void main() {
@@ -98,6 +98,7 @@ void main() {
   vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = saturate(0.45 + 0.6 * dot(nrm, vSun)), thin = pow(saturate(-vSun.z), 5.0) * (1.0 - 0.7 * body);
   vec3 c = uAmbTop * (1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) + uSunE * (0.018 + 0.105 * day * day + 0.035 * thin);
   if (vLow > 1.5) c = uAmbTop * (0.95 + 0.7 * (m - 0.5) - 0.30 * q.y), a *= 0.85;      // (in the deck's shade: a little paler toward its foot, where the light from the sea reaches it)
+  else c = max(c, hazeColor(normalize(vPos - cameraPosition)) * (0.86 + 0.25 * (m - 0.5)) * uGrey);      // (under a grey sky cloud on a hill is as pale as the air behind it: lit by the little sun there is it was soot)
   vec3 rd = normalize(vPos - cameraPosition), left = airLeft(uHazeB * vDist * airShare(cameraPosition.y, vPos.y), vDist);
   gl_FragColor = vec4(mix(hazeColor(rd), c, left) * a, a);
 }`;
@@ -110,7 +111,7 @@ export class Caps {
     g.setAttribute('aAt', this.at = new THREE.InstancedBufferAttribute(new Float32Array((MOST + SCUD) * 4), 4)); g.setAttribute('aHow', this.how = new THREE.InstancedBufferAttribute(new Float32Array((MOST + SCUD) * 3), 3));
     g.instanceCount = 0;
     const cu = world.cloudPass?.u ?? {}, zero = { value: new THREE.Vector3() }, u = shared;
-    this.u = { uTime: { value: 0 }, uOn: { value: 0 }, uScud: { value: 0 }, uCaps: { value: new THREE.Vector2() } };
+    this.u = { uTime: { value: 0 }, uOn: { value: 0 }, uScud: { value: 0 }, uGrey: { value: 0 }, uCaps: { value: new THREE.Vector2() } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, vertexShader: VERT, fragmentShader: FRAG,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -124,6 +125,7 @@ export class Caps {
   _scud(eye, cut, dt) {
     const w = this.world, L = w.field?.uCloudLook?.value, un = w.cloudPass?.u?.uUnder?.value, low = 1400 + (L?.x ?? 0);
     const want = L && un && L.z > 0.33 && low > 700 && eye.y < low + 150 ? Math.min(1, un.x + 0.35 * un.y) * Math.min(1, (low + 150 - eye.y) / 150) : 0, u = this.u.uScud;
+    this.u.uGrey.value = un ? Math.min(1, un.x + un.y) : 0;
     u.value = cut ? want : u.value + Math.max(-dt, Math.min(dt, want - u.value));
     if (u.value < 0.01) { this.scud = 0; this.square = null; return; }
     const id = Math.floor(eye.x / SQUARE) * 4096 + Math.floor(eye.z / SQUARE) + low * 1e-5; if (id === this.square) return;
