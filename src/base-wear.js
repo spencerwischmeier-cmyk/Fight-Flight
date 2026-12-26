@@ -135,9 +135,11 @@ export const WEAR_FLOOR = /* glsl */`
         vec2 hit = vec2(vField.x - mouth.x + r.x * tt, r.y * tt); float blur = 0.9 + 0.16 * inward;
         float into = step(0.0, r.z * outward) * smoothstep(mouth.z + blur, mouth.z - blur, abs(hit.x)) * smoothstep(mouth.w + blur, mouth.w - blur, hit.y), cx = abs(vField.x - mouth.x);
         // tyres have drawn dark ways in and out, oil has dripped where one always stands, and a saw has cut it into bays
-        float ways = (exp(-(cx - 2.0) * (cx - 2.0) / 0.115) + 0.7 * exp(-cx * cx / 0.078)) * (0.35 + 0.65 * smoothstep(0.38, 0.62, wear2)), drip = smoothstep(0.66, 0.78, spots2 + 0.14 * exp(-dot(vec2(cx, inward - 15.0), vec2(cx, inward - 15.0)) / 22.0));
+        float ways = (exp(-(cx - 2.0) * (cx - 2.0) / 0.115) + 0.7 * exp(-cx * cx / 0.078)) * (0.35 + 0.65 * smoothstep(0.38, 0.62, wear2)), drip = smoothstep(0.70, 0.90, spots2 + 0.17 * exp(-dot(vec2(cx, inward - 15.0), vec2(cx, inward - 15.0)) / 22.0));
         vec2 bay = abs(fract(vec2(vField.x - mouth.x, inward) / 5.25) - 0.5) * 5.25; float cut = clamp((0.012 + fw * 0.5 - (2.625 - max(bay.x, bay.y))) / fw, 0.0, 1.0) * min(1.0, 0.024 / fw);
-        col *= (0.93 + 0.15 * wear2) * (0.95 + 0.11 * spots2) * (1.0 - 0.30 * ways) * (1.0 - 0.45 * drip) * (1.0 - 0.5 * cut);
+        col *= (0.93 + 0.15 * wear2) * (0.95 + 0.11 * spots2) * (1.0 - 0.30 * ways) * (1.0 - 0.36 * drip) * (1.0 - 0.5 * cut);
+        // the aircraft that stands inside (base-crew.js, PARKED) keeps the light off the floor under it: without this it hung in the air
+        float mid2 = inward - (vField.z > 0.0 ? 15.5 : 20.0), kept2 = vField.z > 0.0 ? exp(-cx * cx / 7.5 - mid2 * mid2 / 36.0) + 0.45 * exp(-cx * cx / 30.0 - (mid2 - 1.5) * (mid2 - 1.5) / 14.0) : step(abs(mouth.x + 120.0), 1.0) * exp(-cx * cx / 14.0 - mid2 * mid2 / 60.0); col *= 1.0 - 0.52 * min(kept2, 1.0);
         vec3 out2 = skyLut(normalize(vec3(uFieldAt.z * r.x - uFieldAt.w * r.z, r.y + 0.06, uFieldAt.w * r.x + uFieldAt.z * r.z))); out2 = mix(out2, vec3(dot(out2, vec3(0.25, 0.60, 0.15))), 0.85);
         col += into * (0.70 + 0.28 * smoothstep(0.30, 0.62, wear2) + 0.35 * ways) * (0.78 + 0.40 * spots2) * (0.018 + 0.42 * pow(1.0 - r.y, 5.0)) * mix(out2, vec3(0.10, 0.105, 0.085) * (0.1 + uSunK), smoothstep(0.16, 0.05, r.y));
       }
