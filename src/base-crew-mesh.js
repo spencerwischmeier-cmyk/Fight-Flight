@@ -60,8 +60,9 @@ void main() {
   vec3 p = vec3(aAt.x, aAt.y, aAt.z) + vec3(aHow.y * a * a * (0.7 + 0.5 * h), aHow.y * (1.0 - (1.0 - a) * (1.0 - a)) * (0.8 + 0.4 * h), aHow.y * 0.25 * a * (h - 0.3));
   vec3 w = vec3(uFieldAt.x + uFieldAt.z * p.x - uFieldAt.w * p.z, uFieldY + p.y, uFieldAt.y + uFieldAt.w * p.x + uFieldAt.z * p.z);
   w.xz = cameraPosition.xz + mod(w.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
-  float r = aHow.x * (0.16 + 0.84 * sqrt(a)); vAt = position.xy; vK = vec3(smoothstep(0.0, 0.10, a) * (1.0 - a) * (1.0 - a), aHow.w, h);
-  gl_Position = projectionMatrix * (viewMatrix * vec4(w, 1.0) + vec4(position.xy * r, 0.0, 0.0));
+  float r = aHow.x * (0.24 + 0.76 * sqrt(a));      // (young ones are drawn out along their way up, or a chimney blows balls)
+  vAt = position.xy; vK = vec3(smoothstep(0.0, 0.10, a) * (1.0 - a) * (1.0 - a), aHow.w, h);
+  gl_Position = projectionMatrix * (viewMatrix * vec4(w, 1.0) + vec4(position.xy * r * vec2(0.85, 1.0 + 1.2 * (1.0 - a) * (1.0 - a)), 0.0, 0.0));
 }`;
 export const PUFF_FRAG = /* glsl */`
 uniform sampler2D uNoise; uniform vec3 uAmbSky, uSunLow; uniform float uAmbK, uSunK, uLamps, uTime;
