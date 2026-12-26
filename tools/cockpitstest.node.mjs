@@ -38,7 +38,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   check(`${t} has a cockpit of its own`, !!s && !!fresh); if (!s) continue;
   const rel = p => [p[0] - E.x, p[1] - E.y, p[2] - E.z], P = s.tub.attributes.position;
   const upOf = p => Math.atan2(p[1], Math.hypot(p[0], p[2])) / DEG, sideOf = p => Math.atan2(Math.abs(p[0]), -p[2]) / DEG;
-  check(`${t} is built quickly and is not heavy`, ms < 900 && P.count / 3 + ((s.stick.geometry?.attributes.position.count ?? 0) + (s.throttle.geometry?.attributes.position.count ?? 0)) / 3 <= 6450 + (FITS[a.id]?.cockpit?.mate ? 1300 : 0), `${ms.toFixed(0)} ms, ${P.count / 3} triangles and the levers'`);
+  check(`${t} is built quickly and is not heavy`, ms < 900 && P.count / 3 + ((s.stick.geometry?.attributes.position.count ?? 0) + (s.throttle.geometry?.attributes.position.count ?? 0)) / 3 <= 6800 + (FITS[a.id]?.cockpit?.mate ? 1300 : 0), `${ms.toFixed(0)} ms, ${P.count / 3} triangles and the levers'`);
 
   // ---- the contract, as the lead's check reads it
   check(`${t} tub: positions, normals and colours, no bad numbers`, !!P && !!s.tub.attributes.normal && s.tub.attributes.color?.count === P.count && P.array.every(Number.isFinite) && s.tub.attributes.color.array.every(v => v >= 0 && v <= 1));

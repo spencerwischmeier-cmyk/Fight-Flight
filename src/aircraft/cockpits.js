@@ -618,6 +618,14 @@ export function* cockpitSteps(id, model) {
       t.at = null; t.k = 0;
     }
   }
+  // the pilot's own legs (seen looking down, and at the foot of an upright phone): thighs on the seat, boots on the pedals, a board with a card strapped to the right one
+  for (const s of [1, -1]) {
+    const w = clamp(cw - 0.2, 0.118, 0.17), P = [[0.09, -0.70, 0.14], [w * 0.9, -0.672, -0.04], [w * 0.98, -0.628, -0.22], [w, -0.598, -0.36], [w, -0.602, -0.43], [w, -0.66, -0.475], [w * 1.02, -0.77, -0.515], [w * 1.04, -0.865, -0.55]], R = [0.082, 0.079, 0.07, 0.0625, 0.06, 0.054, 0.052, 0.046];
+    t.k = KIND.cloth; t.tube(P.map(p => [s * p[0], p[1], p[2]]), i => R[i], 8, (q, j) => mul(SLEEVE, (q % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * Math.sin(j * 2.1 + q))), [0, 0.2, -1]);
+    t.k = KIND.rubber; t.tube([[s * w * 1.03, -0.80, -0.53], [s * w * 1.04, -0.875, -0.555], [s * w * 1.06, -0.90, -0.64], [s * w * 1.1, -0.905, -0.71]], i => [0.055, 0.052, 0.043, 0.026][i], 7, C.black, [0, 0.4, -1], 2);
+    if (s > 0) { t.at = frameAt([w * 0.97, -0.558, -0.235], [1, 0, 0], [0, 0.2, -1]); t.k = KIND.screen; t.box(-0.052, 0.052, -0.075, 0.075, -0.012, 0.004, mul(C.bezel, 0.8), mul(C.bezel, 0.4)); t.k = KIND.paint; t.quad([-0.044, -0.066, 0.0046], [0.044, -0.066, 0.0046], [0.044, 0.056, 0.0046], [-0.044, 0.056, 0.0046], mul(C.white, 0.9)); for (let i = 0; i < 6; i++) t.quad([-0.036, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.041 - i * 0.016, 0.005], [-0.036, 0.041 - i * 0.016, 0.005], mul(C.white, 0.3)); t.at = null; }
+    t.k = 0;
+  }
   const seatCol = early ? C.leather : mul(wall, 0.6);
   t.box(-0.2, 0.2, -0.8, -0.72, -0.24, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                      // seat pan
   // (Seen over the shoulder, what is behind the head is a hand away and hides more than anything else in the cockpit: a
@@ -696,12 +704,12 @@ export function* cockpitSteps(id, model) {
     // the cheeks: deep fore and aft, thin across, so from the seat they are two fine lines (an older glass's are heavier and reach further up)
     const up = older ? 0.75 : 0.5, slim = clamp(thick * 0.5, 0.005, 0.0115), col = older ? mul(wall, 0.62) : mul(C.bezel, 0.8), at = v => [lerp(y0, y1, v), lerp(z0, z1, v)];
     for (const s of [1, -1]) {
-      const x = s * (hx + 0.002), xo = x + s * slim, yf = Math.min(coam(x, z0), y0 - 0.02) - 0.012, [ym, zm] = at(up), [yq, zq] = at(up * 0.4);
-      const side = q => [[q, yf, z0 - 0.05], [q, yf, z0 + 0.04], [q, yq, zq + 0.016], [q, ym - 0.006, zm + 0.009], [q, ym, zm + 0.004], [q, ym, zm - 0.004], [q, yq, zq - 0.03]], I = side(x), O = side(xo);
+      const x = s * (hx + 0.002), xo = x + s * slim, yf = Math.min(coam(x, z0), y0 - 0.02) - 0.012, [ym, zm] = at(up), [yq, zq] = at(up * 0.16);      // (a flared foot, then one narrow bar to the top: tapering all the way they were two fangs)
+      const side = q => [[q, yf, z0 - 0.046], [q, yf, z0 + 0.038], [q, yq, zq + 0.0125], [q, ym - 0.004, zm + 0.0105], [q, ym, zm + 0.007], [q, ym, zm - 0.007], [q, yq, zq - 0.016]], I = side(x), O = side(xo);
       t.k = KIND.screen;
-      for (const [P, k] of [[I, 0.75], [O, 1]]) for (let i = 1; i < 6; i++) t.tri(P[0], P[i], P[i + 1], mul(col, k * 0.6), mul(col, k * (i > 1 ? 1 : 0.6)), mul(col, k));
+      for (const [P, k] of [[I, 0.75], [O, 1]]) for (const [a, b, c] of [[0, 1, 2], [0, 2, 6], [6, 2, 3], [6, 3, 4], [6, 4, 5]]) t.tri(P[a], P[b], P[c], ...[a, b, c].map(q => mul(col, k * (q < 2 ? 0.6 : 1))));
       for (let i = 1; i < 6; i++) t.quad(I[i], O[i], O[i + 1], I[i + 1], mul(col, i < 3 ? 0.7 + i * 0.25 : 1.4), mul(col, i < 3 ? 0.95 + i * 0.25 : 1.4));
-      t.k = KIND.metal; for (const v of [0.12, up * 0.62]) { const [yy, zz] = at(v); t.stud([(x + xo) / 2, yy, zz + 0.02 - v * 0.012], [0, 0.2, 1], slim * 0.36, C.bolt); }
+      t.k = KIND.metal; for (const v of [0.12, up * 0.62]) { const [yy, zz] = at(v); t.stud([(x + xo) / 2, yy, zz + 0.0125], [0, 0.2, 1], slim * 0.36, C.bolt); }
       t.box(Math.min(x - s * 0.014, xo + s * 0.01), Math.max(x - s * 0.014, xo + s * 0.01), yf - 0.004, yf + 0.012, z0 - 0.055, z0 + 0.05, mul(col, 0.8), mul(col, 0.3));      // its foot on the coaming
       // the cut edge of the plate above the cheek, and along its top: it catches the light
       const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.0014, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.0014, ya, za], [0.02, 0.045, 0.03], [0.03, 0.065, 0.045]);
