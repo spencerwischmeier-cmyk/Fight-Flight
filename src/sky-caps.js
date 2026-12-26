@@ -97,9 +97,10 @@ void main() {
   // (lit as a round thing is, its lumps by the noise; a little light through its thin parts when the sun is behind it: with more, each was a ring)
   vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = saturate(0.45 + 0.6 * dot(nrm, vSun)), thin = pow(saturate(-vSun.z), 5.0) * (1.0 - 0.7 * body);
   vec3 c = uAmbTop * (1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) + uSunE * (0.018 + 0.105 * day * day + 0.035 * thin);
-  if (vLow > 1.5) c = uAmbTop * (0.95 + 0.7 * (m - 0.5) - 0.30 * q.y), a *= 0.85;      // (in the deck's shade: a little paler toward its foot, where the light from the sea reaches it)
+  if (vLow > 1.5) c = mix(uAmbTop, vec3(dot(uAmbTop, vec3(0.3, 0.5, 0.2))), 0.4) * (1.05 + 0.7 * (m - 0.5) - 0.30 * q.y), a *= 0.85;      // (in the deck's shade: a little paler toward its foot, where the light from the sea reaches it)
   else c = max(c, hazeColor(normalize(vPos - cameraPosition)) * (0.86 + 0.25 * (m - 0.5)) * uGrey);      // (under a grey sky cloud on a hill is as pale as the air behind it: lit by the little sun there is it was soot)
   vec3 rd = normalize(vPos - cameraPosition), left = airLeft(uHazeB * vDist * airShare(cameraPosition.y, vPos.y), vDist);
+  if (vLow > 1.5) left *= exp(-vDist / 11000.0);      // (the rain in the air under a deck: murk in CLOUDS_FRAG)
   gl_FragColor = vec4(mix(hazeColor(rd), c, left) * a, a);
 }`;
 

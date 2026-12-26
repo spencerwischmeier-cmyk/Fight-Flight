@@ -177,7 +177,7 @@ void main() {
   float side = 1.0 - smoothstep(0.10, 1.0, abs(vC.x) + (folds - 0.5) * 0.7);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
   float broad = texture2D(uNoise, vec2(vC.x * 0.21 + vC.w * 5.0 + vC.y * 0.03, vC.w * 0.7 + uTime * 0.004)).g;
   float f = folds * 0.7 + fine * 0.3, a = vC.z * side * mix((0.40 + 0.60 * smoothstep(0.30, 0.66, broad)) * (0.72 + 0.28 * smoothstep(0.30, 0.70, f)), 0.62 + 0.38 * smoothstep(0.30, 0.72, f), vWall.x) * mix(0.6, 1.0, vC.y) * (1.0 - smoothstep(mix(0.58, 0.72, vWall.x), 1.0, vC.y));
-  a *= smoothstep(0.0, mix(0.45, 0.03, min(vWall.y, 1.0)), vC.y);      // (close to, its foot goes over into the spray: no line on the water)
+  a *= smoothstep(0.0, mix(0.45, mix(0.22, 0.03, vWall.x), min(vWall.y, 1.0)), vC.y);      // (close to, its foot goes over into the spray: no line on the water)
   vec3 to = vWorld - cameraPosition;
   float dist = length(to);
   vec3 rd = to / dist, c = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.46, vWall.x), uLight * mix(0.24, 0.30, vWall.x), smoothstep(0.0, 0.7, vC.y));      // dark against the pale horizon, and into the dark of the cloud it hangs from
