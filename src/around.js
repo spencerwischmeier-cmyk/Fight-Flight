@@ -276,16 +276,16 @@ export function aroundStones(B, isl, L, heightAt) {
   const feet = [];
   jobs.push(() => {
     const shore = (u, v, du, dv) => { for (let k = 0; k < 120; k++) { if (y(u, v) <= 0.6) return [u, v]; u += du * 6; v += dv * 6; } return null; };
-    const drop = (u, v, r) => { const p = L.at(u, v), g = y(u, v); feet.push({ x: p.x - isl.x, z: p.z - isl.z, y: g > 0.2 ? g : -1.2, r, tall: r * (0.34 + 0.34 * rnd()) }); };
+    const drop = (u, v, r, high = 0.34) => { const p = L.at(u, v), g = y(u, v); feet.push({ x: p.x - isl.x, z: p.z - isl.z, y: g > 0.2 ? g : -1.2, r, tall: r * (high + 0.34 * rnd()), hill: high > 0.4 }); };
     const heap = q => { if (!q) return; for (let k = 2 + rnd() * 9; k > 0; k--) drop(q[0] + (rnd() - 0.5) * 44, q[1] + (rnd() - 0.5) * 44, 0.9 + 3.6 * rnd() * rnd() * rnd() + 0.7 * rnd()); };
     for (let k = 0; k < 17; k++) heap(shore(-900 + 1700 * rnd(), 240, 0, 1));
     for (let k = 0; k < 15; k++) heap(shore(-620, -700 + 900 * rnd(), -1, 0));
     for (let k = 0; k < 900 && feet.length < 320; k++) {
       const u = -900 + 2300 * rnd(), v = -320 - 700 * rnd() * rnd(), s = Math.hypot(y(u + 12, v) - y(u - 12, v), y(u, v + 12) - y(u, v - 12)) / 24;
-      if (s > 0.42 && s < 0.95) drop(u, v, 0.8 + 2.6 * rnd() * rnd());
+      if (s > 0.42 && s < 0.95) drop(u, v, 0.5 + 1.5 * rnd() * rnd(), 0.72);      // (taller than they were, and the hill's own dark: flat pale ones looked like lentils through a long lens)
     }
   });
-  for (let k = 0; k < 4; k++) jobs.push(() => buildCrags(B, isl, feet.filter((_, i) => i % 4 === k), [0.215, 0.203, 0.185], 21 + k));
+  for (let k = 0; k < 4; k++) jobs.push(() => { const part = feet.filter((_, i) => i % 4 === k); buildCrags(B, isl, part.filter(f => !f.hill), [0.215, 0.203, 0.185], 21 + k); buildCrags(B, isl, part.filter(f => f.hill), [0.118, 0.116, 0.096], 31 + k); });
   return jobs;
 }
 
@@ -428,6 +428,8 @@ varying vec4 vRest;
 void main() {
   vec2 t = texture2D(uPics, vPic).rg;
   if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
+  // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
+  { float k8 = floor(vPic.x * 8.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard; }
   float l = t.r;
   vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.66;

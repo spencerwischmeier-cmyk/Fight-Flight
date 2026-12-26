@@ -67,7 +67,7 @@ export function lampJobs(B, field, ground) {
 
 // ---- grass. Every tuft belongs to one of three boxes that go with the camera, the nearest the thickest; a tuft that falls out of a
 // box behind it comes in again before it, always in the same places of the field, small at the edge, so nothing is seen to appear.
-export const GRASS = { boxes: [[9, 1050], [30, 950], [110, 500]], blades: 7 };      // [metres across, tufts]: 2,500 tufts, 52,500 triangles
+export const GRASS = { boxes: [[9, 1050], [30, 950], [110, 330]], blades: 7 };      // [metres across, tufts]: 2,330 tufts, 48,930 triangles
 const GRASS_VERT = /* glsl */`
 attribute vec3 aBlade;       // which way round the tuft, how far up the blade (0 to 1), which edge of it
 attribute vec4 aTuft;        // where in its box, the box's size, a number of its own
