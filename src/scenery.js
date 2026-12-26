@@ -205,7 +205,9 @@ vec3 yardLight(vec3 p, vec3 n) {
   float u0 = clamp(floor((p.x + 240.0) / 80.0) * 80.0 - 240.0, -240.0, 80.0), c = clamp(floor((p.x + 240.0) / 80.0), 0.0, 2.0) * 80.0 - 200.0, e = 0.0;
   for (int i = 0; i < 2; i++) {
     vec3 l = vec3(u0 + 80.0 * float(i), 18.2, -150.6) - p, k = vec3(c - 18.0 + 36.0 * float(i), 11.5, -128.8) - p; float d = dot(l, l), q = dot(k, k);
-    e += (0.12 + 0.88 * max(dot(n, l) / sqrt(d), 0.0)) * 420.0 / (d + 260.0) + (0.1 + 0.9 * max(dot(n, k) / sqrt(q), 0.0)) * 80.0 / (q + 14.0) * step(p.x, 20.0);
+    // (LIGHT, round 17: these are hooded lamps that look down. They used to shine every way alike and hardly fade, and whole sheds, roofs and the tower to its top stood there as by day)
+    float dl = sqrt(d), ql = sqrt(q);
+    e += (0.05 + 0.95 * max(dot(n, l) / dl, 0.0)) * smoothstep(0.02, 0.62, l.y / dl) * 400.0 / (d + 200.0) * min(1.0, 900.0 / d) + (0.34 + 0.66 * max(dot(n, k) / ql, 0.0)) * smoothstep(-0.05, 0.60, k.y / ql) * 90.0 / (q + 16.0) * step(p.x, 20.0);
   }
   // and the runway's edge lamps, half a metre up and fifty apart: who stands beside one has its light on his legs
   if (abs(p.x) < 530.0 && abs(p.z) < 60.0) { vec3 r = vec3(floor(p.x / 50.0 + 0.5) * 50.0, 0.5, p.z < 0.0 ? -24.5 : 24.5) - p; float d = dot(r, r); e += (0.12 + 0.88 * max(dot(n, r) / sqrt(d), 0.0)) * 9.0 / (d + 1.5); }
