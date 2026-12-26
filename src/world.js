@@ -135,7 +135,7 @@ export class World {
   // How much work the clouds may be. Safe in flight: no shader is built and the clouds do not flicker.
   setCost(q) {
     const was = this.q, k = q.stride ?? 1;
-    this.q = q; this.spare = q.spare ?? 0; this.bgPass.u.uFine.value = 1 - this.spare / 3;                 // (the small things of others: LADDER in governor.js)
+    this.q = q; this.spare = q.spare ?? 0; this.bgPass.u.uFine.value = 1 - (q.spare ?? (q.cloudScale > 3 ? 2 : 0)) / 3;                 // (the small things of others: LADDER in governor.js)
     this._march(k, q.steps);
     this.cloudPass.u.uLightN.value.set(q.lightSteps, q.lightHold ?? 0);
     if (this.width && was?.cloudScale !== q.cloudScale) this._cloudTargets();

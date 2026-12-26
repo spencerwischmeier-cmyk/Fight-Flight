@@ -400,7 +400,7 @@ vec2 slopeAlong(vec4 w, vec2 k) { vec2 s = w.xy * 2.0 - 1.0, d = normalize(k); r
 // (seen slantwise a pixel's patch of sea is long and narrow: across and along are its two sides, in metres, and the texture is averaged over just that)
 vec4 waves(vec2 P, vec2 k, float drift, vec2 across, vec2 along) { return textureGrad(uWave, turned(P, k) - vec2(drift * uTime, 0.0), turned(across, k), turned(along, k)); }
 uniform float uFine;                 // 1 for all of it, down to 0 as the governor asks for savings (world.setCost)
-float dice(vec2 c) { vec3 p = fract(c.xyx * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float dice(vec2 c) { c = mod(c, 4096.0); vec3 p = fract(c.xyx * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 
 vec3 ocean(vec3 ro, vec3 rd) {
   float low = max(-rd.y, 1e-5), t = ro.y / low;
