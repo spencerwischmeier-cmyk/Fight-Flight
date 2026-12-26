@@ -31,6 +31,7 @@ import { Carrier } from './carrier.js';          // foes: (our own carrier, and 
 import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
+import { friendCoat } from './paint-coats.js';
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
 import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
 // end fortress
@@ -80,12 +81,14 @@ const FRIEND_NAMES = ['Ember Two', 'Ember Three', 'Ember Four', 'Ember Five'];
 function friendShape(model) {
   const pos = [], nor = [], col = [];
   let bare = false;
+  const coat = friendCoat(model.id), own = [0, 0, 0];      // (look: the coat of its kind) end look
   const put = (geo, c, at) => {
     const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal;
     if (!N) bare = true;
     for (let i = 0; i < P.count; i++) {
       pos.push(P.getX(i) + (at?.x ?? 0), P.getY(i) + (at?.y ?? 0), P.getZ(i) + (at?.z ?? 0));
       nor.push(N ? N.getX(i) : 0, N ? N.getY(i) : 1, N ? N.getZ(i) : 0);
+      if (coat && c === FRIEND_PAINT.skin) { coat.at(pos[pos.length - 3], pos[pos.length - 2], pos[pos.length - 1], N ? clamp((N.getY(i) + 0.3) / 0.55, 0, 1) : 1, own); col.push(own[0], own[1], own[2]); } else
       col.push(c[0], c[1], c[2]);
     }
   };
@@ -2639,7 +2642,7 @@ export class Combat {
         const mesh = this.friendMids.mesh(e, e.craft.id, eye) ?? e.craft.mesh, i = mesh.count++, c = mesh.instanceColor.array, T = e.tint;
         mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
         const t = !e.alive ? 0.65 : now < e.hitT ? 2.6 : 1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1);
-        c[i * 3] = t * T[0]; c[i * 3 + 1] = t * T[1]; c[i * 3 + 2] = t * T[2]; n++;
+        const G = friendCoat(e.craft.id)?.gain; c[i * 3] = t * T[0] * (G?.[0] ?? 1); c[i * 3 + 1] = t * T[1] * (G?.[1] ?? 1); c[i * 3 + 2] = t * T[2] * (G?.[2] ?? 1); n++;      // (look: G, his colour lies over his kind's coat) end look
         continue;
       }
       const M = this.foeMesh[e.kind] ?? this.foeMesh.fighter, reach = this.farAt * e.size, off = e.pos.distanceToSquared(eye) > reach * reach;
