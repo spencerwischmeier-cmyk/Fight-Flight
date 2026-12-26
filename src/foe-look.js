@@ -104,7 +104,7 @@ const _up = new THREE.Vector3(0, 1, 0);
 // ace's: src/duels.js). They fight as any fighter does. Only what was made ready on the title screen is used (main.js), so that nothing
 // is built in a fight; every third wave of four or more, the two of a pair alike.
 export const BORROWED = ['cd33', 'gw34'];
-const DARK = [0.115 / 0.42, 0.125 / 0.54, 0.135 / 0.7];          // (over the friendly paint the shapes are made in)
+const DARK = [0.115 / 0.265, 0.125 / 0.31, 0.135 / 0.37];          // (over the friendly paint the shapes are made in)
 export function borrow(C, e) {
   if (C.wave < 2 || C.wave % 3 === 0) return;
   const id = BORROWED[(C.wave >> 1) % BORROWED.length], F = C.friendMesh[id]; if (!F || !C.friendMids.kinds[id]?.mesh) return;

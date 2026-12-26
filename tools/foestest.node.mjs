@@ -23,7 +23,7 @@ C.setEnabled(false);
 { // a pair in one of the player's kinds of aircraft: only when it is ready
   const e = C.enemies.find(x => x.alive); C.wave = 4; e.craft = null; borrow(C, e); check('nothing is borrowed that is not ready', e.craft === null);
   const id = BORROWED[2 % BORROWED.length]; C._friendKind(id); const M = C.friendMids; M._begin(id); for (let k = 0; k < 9000 && M.job; k++) M.work(20);
-  borrow(C, e); check('...and it is flown when it is, in dark paint', e.craft?.id === id && e.anchors === e.craft.anchors && e.tint.every(x => x < 0.4), id);
+  borrow(C, e); check('...and it is flown when it is, in dark paint', e.craft?.id === id && e.anchors === e.craft.anchors && e.tint.every(x => x < 0.5), id);
   C.laid = 99; const cam = new THREE.PerspectiveCamera(); cam.position.copy(e.pos).add(new THREE.Vector3(60, 20, 60)); cam.lookAt(e.pos); cam.updateMatrixWorld(); C.prepare(cam); check('...drawn from the close shape near by', M.kinds[id].mesh.count === 1);
 }
 console.log(`foes: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
