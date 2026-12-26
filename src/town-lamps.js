@@ -36,7 +36,7 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
     float tall1 = gleam * scale, size1 = clamp(tall1, least * 1.6, uVeilRes.y / 11.0);
     gl_PointSize = size1; vSoft.y = clamp(0.26 * -aLamp.z * scale / size1, 1.5 / size1, 0.5);
     float share = min(0.16 * pow(40.0 * scale / least, 1.15), 1.0);
-    vCol *= 0.42 * smoothstep(n - 0.1, n + 0.1, share) * smoothstep(14000.0, 7000.0, dist) * clamp(30.0 * float(vSoft.y) + 0.35, 0.0, 1.0) * (0.75 + 0.25 * sin(uTime * (3.0 + 4.0 * n) + n * 50.0));
+    vCol *= (aLamp.y > 0.0 ? 0.24 : 0.42) * smoothstep(n - 0.1, n + 0.1, share) * smoothstep(14000.0, 7000.0, dist) * clamp(30.0 * float(vSoft.y) + 0.35, 0.0, 1.0) * (0.75 + 0.25 * sin(uTime * (3.0 + 4.0 * n) + n * 50.0));
     vClose = 0.0;
   } else {
     gl_PointSize = clamp(aLamp.x * scale, 1.0, uVeilRes.y / 7.0);
@@ -46,7 +46,7 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
 `;
 export const LAMP_SOFT_FRAG = /* glsl */`  if (vSoft.x > 1.5) { gl_FragColor = vec4(vCol * exp(-4.0 * d2) * a * mix(1.0, cl.a, above), 1.0); return; }      // (the glow of a whole place)
   if (vSoft.x > 0.5) {                                       // a gleam: a column on the water, broken across by the waves and wider toward the eye
-    float w = vSoft.y * (0.62 + 0.16 * c.y + 0.22 * sin(c.y * 31.0 + vGlass.z * 20.0)), rows = sin(c.y * 21.0 + 3.0 * sin(c.y * 7.0 + vGlass.z * 9.0)), x = (c.x + 0.7 * w * sin(c.y * 13.0 + vGlass.w * 11.0)) / w;
+    float w = vSoft.y * (0.62 + 0.16 * c.y + 0.22 * sin(c.y * 31.0 + vGlass.z * 20.0)), rows = sin(c.y * 21.0 + 3.0 * sin(c.y * 7.0 + vGlass.z * 9.0)), x = (c.x + 0.30 * w * sin(c.y * 13.0 + vGlass.w * 11.0) + 0.22 * w * sin(c.y * 29.0 + vGlass.z * 17.0)) / w;
     gl_FragColor = vec4(vCol * exp(-x * x) * (1.0 - smoothstep(-0.2, 1.0, c.y)) * smoothstep(-1.0, -0.75, c.y) * mix(1.0, 0.22 + 0.78 * smoothstep(-0.4, 0.6, rows), smoothstep(6.0, 16.0, vGlass.y)) * mix(1.0, cl.a, above), 1.0); return;
   }
 `;
