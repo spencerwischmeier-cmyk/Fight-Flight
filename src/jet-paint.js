@@ -758,7 +758,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     }
     // the red triangles by the cockpit: a seat with a rocket under it
     if (isTop) for (const s of [1, -1]) {
-      const z = zf(-1.75), x = s * halfAt(z) * 0.36, q = Math.min(1, 0.35 + 0.5 * halfAt(z));      // (smaller on a narrow body, whose flanks stretch it)
+      const z = zf(-1.75), x = s * Math.min(0.42, halfAt(z) * 0.36), q = Math.min(1, 0.35 + 0.5 * halfAt(z));      // (smaller on a narrow body, whose flanks stretch it)
       g.strokeStyle = 'rgba(140,44,37,0.75)'; g.lineWidth = 0.02 * q; path(g, [[x - 0.06 * q, z + 0.05 * q], [x + 0.06 * q, z + 0.05 * q], [x, z - 0.06 * q]], true); g.stroke();
       text(g, 'DANGER', x, z + 0.12 * q, 0.065 * q, { col: 'rgba(140,44,37,0.7)' });
     }

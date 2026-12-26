@@ -687,7 +687,7 @@ if (skinNear > 0.0) {
 }
 else skinGrime *= clamp(skinFoul * 2.8 - 0.55, 0.4, 1.3);
 diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
-diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
+if (uSoak > 0.0) diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
 const SKIN_NORMAL = /* glsl */`
 {
   vec2 lean = skinN.xy * 2.0 - 1.0, bay = skinAt * vec2(2.78, 2.0), cell = floor(bay); bay = (bay - cell) * 3.14159265;
@@ -716,7 +716,7 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + GLOW)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nroughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nif (uSoak > 0.0) roughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, uCoat.y, skinOther) * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL + PALE_INDOORS);
   };
   m.customProgramCacheKey = () => 'veil-skin';
