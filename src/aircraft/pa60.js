@@ -22,40 +22,40 @@ const { DEG, lerp } = K;
 const KEYS = [
   // z      w     yt     yb     yc     a    b
   [-7.02, 0.10, -0.24, -0.42, -0.34, 2.0, 0.6],
-  [-6.84, 0.27, -0.11, -0.57, -0.33, 2.2, 0.55],
-  [-6.3, 0.48, 0.12, -0.75, -0.30, 2.6, 0.5],
-  [-5.4, 0.66, 0.42, -0.88, -0.24, 3.2, 0.46],
-  [-4.3, 0.77, 0.63, -0.94, -0.18, 3.8, 0.44],
-  [-2.8, 0.86, 0.77, -0.96, -0.12, 4.2, 0.42],
-  [-1.2, 0.94, 0.88, -0.95, -0.06, 4.2, 0.42],
-  [0.6, 0.97, 0.98, -0.86, 0.04, 4.0, 0.43],
-  [2.0, 0.91, 1.05, -0.62, 0.18, 3.6, 0.45],
-  [3.2, 0.76, 1.07, -0.30, 0.35, 2.9, 0.48],
-  [4.05, 0.61, 1.06, -0.08, 0.48, 2.2, 0.5],
+  [-6.84, 0.27, -0.11, -0.57, -0.33, 2.3, 0.5],
+  [-6.3, 0.49, 0.12, -0.75, -0.30, 2.9, 0.42],
+  [-5.4, 0.67, 0.41, -0.88, -0.24, 3.6, 0.36],
+  [-4.3, 0.79, 0.62, -0.94, -0.18, 4.2, 0.32],
+  [-2.8, 0.88, 0.78, -0.96, -0.12, 4.6, 0.3],
+  [-1.2, 0.96, 0.93, -0.95, -0.06, 4.6, 0.3],
+  [0.6, 0.99, 1.06, -0.86, 0.04, 4.4, 0.3],
+  [2.0, 0.92, 1.11, -0.62, 0.18, 3.8, 0.33],
+  [3.2, 0.76, 1.09, -0.30, 0.35, 2.9, 0.4],
+  [4.05, 0.61, 1.06, -0.08, 0.48, 2.2, 0.47],
   [4.46, 0.53, 1.03, -0.03, HUB.y, 2.0, 0.5],
 ];
 const NOSE_Z = -7.02, TAIL_Z = 4.46;
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.1 * F.ramp(-1.4, 0.2, z) * (1 - F.ramp(2.6, 4.2, z)) * F.gauss(x / 0.24) * (1 - Math.pow(xh, 5)), [3.4, 0.46]);
+const BODY = K.makeBody(KEYS, (z, x, xh) => 0.1 * F.ramp(-1.4, 0.2, z) * (1 - F.ramp(2.6, 4.2, z)) * F.gauss(x / 0.24) * (1 - Math.pow(xh, 5)), [3.8, 0.33]);
 const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -5.62, z1: -1.15, crown: [-3.86, 1.31], wide: [-4.2, 0.47], end: [-2.86, 1.16, 0.4], lean: 16, bend: 0.8, blunt: 0.95, tail: 0.34 }), { bowZ: -4.56, zF: -5.3, low: 0.2, high: 0.2 });
 const EYE = [0, 0.97, -4.1], HEAD = [0, 0.99, -3.76];
 
 // ---- the wing: thick, straight as far as the pods, then tapered and turned up
 const POD_X = 2.38, TIP_X = 6.5, WY = -0.08, UP = Math.tan(5 * DEG), wy = x => WY + Math.max(0, x - POD_X) * UP;
-const wingAt = s => tipped(F.sections(s, [[0.5, -0.95, 2.42, WY, 0.135], [POD_X, -0.82, 2.36, WY, 0.135], [TIP_X, 0.42, 1.84, wy(TIP_X), 0.1]]), TIP_X, { run: 0.4, lead: 0.5, trail: 0.2 });
+const wingAt = s => tipped(F.sections(s, [[0.5, -0.95, 2.42, WY, 0.135], [POD_X, -0.82, 2.36, WY, 0.135], [TIP_X, 0.72, 2.02, wy(TIP_X), 0.1]]), TIP_X, { run: 0.4, lead: 0.5, trail: 0.2 });
 const FLAP_IN = { a: 1.14, b: 1.98, frac: () => 0.7 }, FLAP_OUT = { a: 2.8, b: 4.3, frac: () => 0.7 }, AILERON = { a: 4.42, b: 6.02, frac: () => 0.68 };
-const POD = s => ({ x: s * POD_X, y: -0.17, rx: 0.29, ry: 0.4, stations: [[-2.05, 0.04], [-1.9, 0.34], [-1.45, 0.7], [-0.7, 0.95], [0.1, 1], [1.7, 0.98], [2.8, 0.78], [3.9, 0.56], [5.4, 0.46], [6.2, 0.36], [6.56, 0.2], [6.64, 0.04]] });
+const POD = s => ({ x: s * POD_X, y: -0.17, rx: 0.31, ry: 0.4, stations: [[-1.72, 0.04], [-1.68, 0.3], [-1.5, 0.58], [-0.95, 0.88], [0.1, 1], [1.7, 0.98], [2.8, 0.78], [3.9, 0.56], [5.4, 0.46], [6.2, 0.36], [6.56, 0.2], [6.64, 0.04]] });
 const FIN_Y = -0.1, CANT = 5 * DEG, FIN_TOP = 2.3;
 const finAt = s => tipped(F.finSections(s, [POD_X, FIN_Y], CANT, [[-0.2, 4.05, 6.3, 0.075], [0, 4.25, 6.33, 0.075], [FIN_TOP, 5.3, 6.6, 0.062]]), FIN_TOP, { run: 0.34, lead: 0.42, trail: 0.12 });
 const RUDDER = { a: 0.42, b: 1.9, frac: () => 0.66 };
 const keelAt = s => tipped(F.finSections(s, [POD_X, FIN_Y - 0.08], 176 * DEG, [[-0.1, 4.75, 6.25, 0.07], [0.72, 5.45, 6.3, 0.06]]), 0.72, { run: 0.2, lead: 0.2, trail: 0.05 });
 // ---- the foreplanes, turning whole
 const FORE = [0.95, -0.13, -5.05], foreAt = s => tipped(F.sections(s, [[0.55, -5.55, -4.52, -0.13, 0.075], [2.12, -5.0, -4.42, -0.06, 0.07]]), 2.12, { run: 0.22, lead: 0.24, trail: 0.05 });
-const EAR = { c: [0.63, 0.98], half: [0.33, 0.33], lip: -1.55 };
+const EAR = { c: [0.64, 0.92], half: [0.35, 0.34], lip: -1.55 };
 const RAILS = [1.56, 3.22, 4.3, 5.4];
 
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 44, cols: far ? 9 : 27, capCols: far ? 9 : 41, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 36, cols: far ? 9 : 21, capCols: far ? 9 : 29, bias: 1.1, uvTop: F.uvTop, uvBottom: F.uvBottom });
   yield;
   const dark = [], noz = [], lights = [], metal = [], out = { hinges: {}, drives: {}, materials: {} };
   // a flap that slides back as it goes down: its hinge lies under the wing, where the end of the track is
@@ -74,10 +74,10 @@ export function* steps({ far = false } = {}) {
       F.mover(out, 'aileron' + side, outer.moving, outer.hinge.origin, outer.hinge.axis, { roll: -s * 20 * DEG, flap: 9 * DEG, max: 28 * DEG });
     }
     yield;
-    skin.push(K.pod({ ...pod, n: far ? 6 : 14, uvTop: F.uvTop, uvBottom: F.uvBottom }));
+    skin.push(K.pod({ ...pod, n: far ? 6 : 12, uvTop: F.uvTop, uvBottom: F.uvBottom }));
     if (!far) {
-      skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.9, 1.5, 0.7), normal: [0, 1, 0], from: 0.5, r: 0.26, out: 0.3, to: FLAP_IN.a - 0.02, K: 12, uvUp: F.up, uvDown: F.down }), ...K.rootBlade({ at, x0: 0.9, x1: 1.5, ahead: 0.7, uvUp: F.up, uvDown: F.down }));
-      skin.push(...K.fillet({ body: podIs, at, normal: [0, 1, 0], from: POD_X, r: 0.12, out: 0.18, to: FLAP_OUT.a - 0.02, K: 12, M: 3, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.fillet({ body: BODY, at: K.rooted(at, 0.9, 1.5, 0.7), normal: [0, 1, 0], from: 0.5, r: 0.26, out: 0.3, to: FLAP_IN.a - 0.02, K: 11, M: 3, uvUp: F.up, uvDown: F.down }), ...K.rootBlade({ at, x0: 0.9, x1: 1.5, ahead: 0.7, uvUp: F.up, uvDown: F.down }));
+      skin.push(...K.fillet({ body: podIs, at, normal: [0, 1, 0], from: POD_X, r: 0.12, out: 0.18, to: FLAP_OUT.a - 0.02, K: 10, M: 2, uvUp: F.up, uvDown: F.down }));
       skin.push(...K.tracks({ sign: s, at, xs: [1.3, 1.82, 3.0, 4.1], hinge: () => 0.8, long: 1.15, rx: 0.05, ry: 0.13, uv: F.uvBottom }));
     }
     yield;
@@ -86,15 +86,15 @@ export function* steps({ far = false } = {}) {
     if (fin.moving) { dark.push(...fin.dark); F.mover(out, 'rudder' + side, fin.moving, fin.hinge.origin, fin.hinge.axis, { yaw: 20 * DEG, brake: s * 26 * DEG, max: 32 * DEG }); }
     const keel = K.flyingSurface({ at: keelAt(s), far, K: far ? 2 : 8, normal: keelAt(s).normal, spans: far ? [0, 0.72] : [0, ...tipSpans(0.72, 0.2)], uvUp: F.down, uvDown: F.down });
     skin.push(...keel.fixed);
-    if (!far) skin.push(...K.fillet({ body: podIs, at: finAt(s), normal: finAt(s).normal, from: 0.02, r: 0.08, out: 0.16, to: RUDDER.a - 0.02, K: 10, M: 3, uvUp: F.up, uvDown: F.up }));
+    if (!far) skin.push(...K.fillet({ body: podIs, at: finAt(s), normal: finAt(s).normal, from: 0.02, r: 0.08, out: 0.16, to: RUDDER.a - 0.02, K: 9, M: 2, uvUp: F.up, uvDown: F.up }));
     // the foreplane: its front edge comes up to raise the nose
-    F.mover(out, 'foreplane' + side, F.allMoving({ at: foreAt(s), spans: far ? [0.62, 2.12] : [0.8, ...tipSpans(2.12, 0.22)], pivot: [s * FORE[0], FORE[1], FORE[2]], far }), [s * FORE[0], FORE[1], FORE[2]], [1, 0, 0], { pitch: 16 * DEG, flap: 5 * DEG, max: 24 * DEG });
+    F.mover(out, 'foreplane' + side, F.allMoving({ at: foreAt(s), spans: far ? [0.62, 2.12] : [0.8, 1.9, 2.04, 2.1, 2.12], pivot: [s * FORE[0], FORE[1], FORE[2]], far }), [s * FORE[0], FORE[1], FORE[2]], [1, 0, 0], { pitch: 16 * DEG, flap: 5 * DEG, max: 24 * DEG });
 
     // an ear on each shoulder: a round mouth stood off the body, its trunk sinking into the back
     yield;
     const ear = K.intake({
-      join: far ? null : { body: BODY, inner: 214, r: 0.14 }, sign: s, centre: EAR.c, half: EAR.half, square: 0.86, lean: 0, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, n: far ? 8 : 22, probe: far ? 0 : 5,
-      outer: far ? [[3.2, 0.03, 0], [1.2, 0.95, 0], [EAR.lip, 0.98, 1]] : [[3.7, 0.12, 0], [2.9, 0.5, 0], [1.7, 0.84, 0], [0.3, 1.02, 0], [-0.9, 1.05, 0.5], [-1.42, 1.01, 1], [-1.53, 0.975, 1], [EAR.lip - 0.01, 0.93, 1], [-1.52, 0.885, 1], [-1.3, 0.86, 0.9]],
+      join: far ? null : { body: BODY, inner: 214, r: 0.14 }, sign: s, centre: EAR.c, half: EAR.half, square: 0.86, lean: 0, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, n: far ? 8 : 20, probe: far ? 0 : 5,
+      outer: far ? [[3.2, 0.03, 0], [1.2, 0.95, 0], [EAR.lip, 0.98, 1]] : [[3.1, 0.12, 0], [2.4, 0.46, 0], [1.4, 0.77, 0], [0.2, 0.98, 0], [-0.9, 1.05, 0.5], [-1.42, 1.01, 1], [-1.53, 0.975, 1], [EAR.lip - 0.01, 0.93, 1], [-1.52, 0.885, 1], [-1.3, 0.86, 0.9]],
       duct: far ? [[EAR.lip + 0.02, 0.93, 1], [EAR.lip + 0.1, 0.03, 1]] : [[-1.3, 0.86, 0.9], [-0.8, 0.82, 0.5], [-0.2, 0.7, 0.2], [0.2, 0.55, 0], [0.3, 0.03, 0]],
     });
     skin.push(ear.skin); dark.push(ear.inside);
@@ -102,7 +102,7 @@ export function* steps({ far = false } = {}) {
     const slot = sideSlot({ body: BODY, sign: s, far }); skin.push(...slot.skin); noz.push(...slot.lip); dark.push(...slot.dark);
     if (far) continue;
     const sp = K.splitter({ body: BODY, lip: EAR.lip, sign: s, centre: EAR.c, half: EAR.half, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, gap: 0.05, ahead: 0.12 }); skin.push(...sp.skin); dark.push(...sp.dark);
-    for (const x of RAILS) { const st = at(x); skin.push(...F.rail(s * x, st.le[1] - st.t * 0.42, st.le[2] + 0.02, st.le[2] + 1.75, 0.27)); }
+    for (const x of RAILS) { const st = at(x), y = st.le[1] - st.t * 0.42, z = st.le[2]; skin.push(...K.pylon({ x: s * x, y: y + 0.05, z0: z + 0.35, z1: z + 1.6, drop: 0.32, thick: 0.08, rail: 0, uv: F.uvBottom }), ...K.launcher({ x: s * x, y: y - 0.27, w: 0.056, h: 0.066, z0: z + 0.02, z1: z + 1.75, n: 8, uv: F.uvBottom })); }
     yield;
     skin.push(...armour({ body: BODY, sign: s, uv: F.down }));
     lights.push(F.bodyStrip(BODY, s, -6.2, -5.75, 0.45, 0.72), F.finStrip(finAt(s), 1.55, 1.63, 1));
@@ -121,19 +121,17 @@ export function* steps({ far = false } = {}) {
   }
   yield;
   // ---- the rings: blades and drums, each ring turning its own way (`turn`: radians)
-  const R = yield* rings({ far });
-  if (far) { skin.push(...R.still); } else {
-    const about = [0, 0, 1];
-    for (const [n, dir] of [['A', 1], ['B', -1]]) {
-      const turn = { turn: dir, thrust: dir * 0.5, max: Math.PI / 2 }, at = [0, HUB.y, HUB[n]];
-      F.mover(out, 'ring' + n, R['drum' + n], at, about, { ...turn, material: 'gear' }); F.mover(out, 'blades' + n, R['blades' + n], at, about, turn);
-    }
+  const R = yield* rings({ far }), at0 = (g, z) => g.translate(0, HUB.y, z);
+  skin.push(...R.still);
+  if (!far) for (const [n, dir] of [['A', 1], ['B', -1]]) {
+    F.mover(out, 'ring' + n, R['blades' + n], [0, HUB.y, HUB[n]], [0, 0, 1], { turn: dir, thrust: dir * 0.5, material: 'blade' });
+    if (fine) { out['blur' + n] = at0(R['blur' + n], HUB[n] + 0.05); out.materials['blur' + n] = 'blur'; }          // (the see-through disc that stands in for the blades once they go too fast to be seen)
   }
   yield;
   const tail = tailCone({ far }); noz.push(...tail.shell); dark.push(...tail.dark);
 
   yield;
-  const can = pane({ hood: CAN, bow: 0.06, hoop: 0.044, post: 0.034, solid: 0.02, uvSkin: F.uvTop, far });
+  const can = pane({ hood: CAN, bow: 0.06, hoop: 0.044, post: 0.034, solid: 0.02, thrift: true, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (!far) {
@@ -149,15 +147,15 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, HUB.y, tail.exit - 0.05]], flameWide: 0.12, flameless: true,          // (nothing burns behind a propfan)
     slots: [1, -1].map(s => [s * 0.86, 0.46, 3.82, s]),                                                     // where the hot air leaves, and to which side
-    wingtipR: [TIP_X - 0.02, wy(TIP_X), 1.3], wingtipL: [-TIP_X + 0.02, wy(TIP_X), 1.3],
-    lights: { right: [TIP_X, wy(TIP_X), 1.0], left: [-TIP_X, wy(TIP_X), 1.0], tail: [POD_X, POD(1).y, 6.62], beacon: [0, BODY.topY(-0.4, 0) + 0.04, -0.4] },
+    wingtipR: [TIP_X - 0.02, wy(TIP_X), 1.5], wingtipL: [-TIP_X + 0.02, wy(TIP_X), 1.5],
+    lights: { right: [TIP_X, wy(TIP_X), 1.3], left: [-TIP_X, wy(TIP_X), 1.3], tail: [POD_X, POD(1).y, 6.62], beacon: [0, BODY.topY(-0.4, 0) + 0.04, -0.4] },
     gun: [0.25, -0.86, -6.95],
     rails: RAILS.flatMap(x => { const r = rail(x); return [r, [-r[0], r[1], r[2]]]; }),
   };
-  const WING = [[0.95, -0.92], [TIP_X - 0.1, 0.4], [TIP_X - 0.1, 1.84], [POD_X, 2.36], [0.95, 2.4]], TAIL = [[4.3, 0], [5.2, 2.1], [6.57, 2.1], [6.33, 0]];
+  const WING = [[0.95, -0.92], [TIP_X - 0.1, 0.7], [TIP_X - 0.1, 2.02], [POD_X, 2.36], [0.95, 2.4]], TAIL = [[4.3, 0], [5.2, 2.1], [6.57, 2.1], [6.33, 0]];
   const H = (a, b, f) => [a, b].map(x => { const st = wingAt(1)(x); return [x, lerp(st.le[2], st.te[2], f)]; });
   out.paint = {
-    fus: BODY.fus, NOSE_Z, TAIL_Z, WING: WING.map((p, i) => (i === 0 ? p : p)), wingFull: [[0.3, -0.96], ...WING, [0.3, 2.42]],
+    fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, -0.96], ...WING, [0.3, 2.42]],
     STAB: [[0.72, -5.5], [2.1, -4.98], [2.1, -4.42], [0.72, -4.5]], stabHinge: [[0.8, FORE[2]], [2.05, FORE[2] + 0.25]],
     TAIL, tailFull: [[4.1, -0.2], ...TAIL, [6.3, -0.2]], finMark: { x: 5.42, y: 1.1, sx: 5.3, sy: 0.55, rx: 5.6, ry: 1.82 },
     soot: [[0.66, 3.5], [-0.66, 3.5]], mark: { x: 4.75, z: 0.62, tx: 4.75, tz: 0.7 }, well: CAN.well(-4.98, -3.1, 0.02, 8),
@@ -166,7 +164,7 @@ export function* steps({ far = false } = {}) {
       { pts: [[POD_X - 0.27, -1.4], [POD_X + 0.27, -1.4], [POD_X + 0.28, 1.7], [POD_X + 0.16, 3.9], [POD_X + 0.12, 6.2], [POD_X - 0.12, 6.2], [POD_X - 0.16, 3.9], [POD_X - 0.28, 1.7]], closed: true, mirror: true },
       { pts: [[-0.3, 1.7], [0.3, 1.7], [0.3, 2.75], [-0.3, 2.75]], closed: true },
       { pts: [[0.3, EAR.lip], [0.95, EAR.lip], [0.95, 1.7], [0.66, 3.4], [0.36, 1.7]], closed: true, mirror: true },
-      { pts: [[3.0, 0.02], [6.2, 0.86]], mirror: true },
+      { pts: [[3.0, 0.1], [6.2, 1.08]], mirror: true },
     ],
   };
   return out;

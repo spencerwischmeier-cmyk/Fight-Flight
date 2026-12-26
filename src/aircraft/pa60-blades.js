@@ -1,18 +1,15 @@
 // The Nettle's two rings of blades, the drums they stand on and the cone behind them (round 15).
-//   rings({ far })     a generator (a few milliseconds a step): { drumA, bladesA, drumB, bladesB }, each built round its own hub on the axle
+//   rings({ far })     a generator (a few milliseconds a step): { still (the drums, where they stand), bladesA, bladesB, blurA, blurB (each built round its hub) }
 //   tailCone({ far })  the fixed cone behind the rear drum with the little vent in its end
 // A blade is a scimitar: it leans forward out of its root, then sweeps back to a narrow tip, and twists from nearly fore-and-aft at the
 // drum to half across the way it flies at the tip. Its front edge is a strip of bare worn metal, its last few centimetres are yellow.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
-import { PIECE } from '../gear-look.js';
 
 const { DEG, lerp } = K;
 export const HUB = { y: 0.5, r: 0.5, A: 4.98, B: 5.88, tip: 1.96 };
-// flat places on the paint sheet (jet-paint.js, `patch`): the blades' composite, the metal of their edges, the yellow of their tips
-const FLAT = { body: [0.975, 0.975], edge: [0.855, 0.975], tip: [0.915, 0.975] };
 
-const RS = [0, 0.1, 0.24, 0.4, 0.56, 0.7, 0.82, 0.915, 0.965, 1], US = [0, 0.055, 0.2, 0.48, 0.78, 1];
+const RS = [0, 0.12, 0.3, 0.5, 0.7, 0.86, 0.95, 1], US = [0, 0.06, 0.28, 0.64, 1];
 const curve = (list, t) => { let i = 0; while (i < list.length - 2 && t > list[i + 1][0]) i++; const [a, b] = [list[i], list[i + 1]], u = K.clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return lerp(a[1], b[1], u * u * (3 - 2 * u) * 0.5 + u * 0.5); };
 const CHORD = [[0, 0.27], [0.2, 0.35], [0.45, 0.42], [0.7, 0.4], [0.88, 0.31], [0.96, 0.2], [1, 0.07]];
 const PITCH = [[0, 78], [0.3, 66], [0.65, 55], [1, 47]];          // degrees of the chord from the plane the ring turns in
@@ -32,49 +29,46 @@ function bladeRows(dir) {
     });
   });
 }
-// a grid of points as one smooth sheet, its squares painted flat in one of three colours, with no colour running into the next
-function painted(rows, kind) {
-  const whole = K.surface(rows, K.DARK_UV, null, rows[4].reduce((a, p) => a.map((v, i) => v + p[i] / rows[4].length), [0, 0, 0])), P = whole.attributes.position, N = whole.attributes.normal, I = whole.index, C = rows[0].length, sets = {};
-  for (let i = 0; i < I.count; i += 3) { const v = [0, 1, 2].map(k => I.getX(i + k)), r = Math.min(...v.map(k => Math.floor(k / C))), c = Math.min(...v.map(k => k % C)), k = kind(r, c); (sets[k] ??= []).push(v); }
-  const pos = [], nor = [], uv = [], idx = [];
-  for (const k in sets) { const seen = new Map(); for (const v of sets[k]) for (const j of v) { if (!seen.has(j)) { seen.set(j, pos.length / 3); pos.push(P.getX(j), P.getY(j), P.getZ(j)); nor.push(N.getX(j), N.getY(j), N.getZ(j)); uv.push(...FLAT[k]); } idx.push(seen.get(j)); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  whole.dispose(); return g;
-}
+// one ring of them as the material `blade` wants it: u 0 at the front edge to 1 at the back one, v 0 at the drum to 1 at the tip. Round the
+// foot of each a collar it can twist in.
 function* blades(count, dir) {
-  const rows = bladeRows(dir), mid = US.length - 1, one = painted(rows, (r, c) => (r >= 7 ? 'tip' : r >= 2 && (c === mid - 1 || c === mid) ? 'edge' : 'body')), all = [];
-  for (let i = 0; i < count; i++) { const g = one.clone(); g.rotateZ(2 * Math.PI * i / count); all.push(g); if (i % 4 === 3) yield; }
-  one.dispose(); return K.merge(all);
-}
-// a turned shape about the axle, told what it is made of (gear-look.js): `line` is [z, radius] from front to back
-function turned(line, kind, n = 40) {
-  const g = K.surface(line.map(([z, r]) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * r, Math.sin(a) * r, z]; })), (x, y, z, v, u) => [kind + 0.9 * u, v], null, [0, 0, line[Math.floor(line.length / 2)][0]]);
-  return g;
-}
-// the drum: polished, with a rolled edge front and back; round the foot of each blade a collar it can twist in
-function drum(count, long, n) {
-  const h = long / 2, r = HUB.r, parts = [turned([[-h, r - 0.09], [-h, r - 0.018], [-h + 0.012, r - 0.004], [-h + 0.03, r], [h - 0.03, r], [h - 0.012, r - 0.004], [h, r - 0.018], [h, r - 0.09]], PIECE.chrome, n)];
-  if (K.GRADE.plain) return K.merge(parts);
-  for (const z of [-h + 0.07, h - 0.07]) parts.push(turned([[z - 0.012, r - 0.002], [z - 0.008, r + 0.007], [z + 0.008, r + 0.007], [z + 0.012, r - 0.002]], PIECE.frame, n));          // the two bands the shell is bolted by
-  for (let i = 0; i < count; i++) {
-    const a = 2 * Math.PI * i / count, ring = (R, up) => Array.from({ length: 13 }, (_, c) => { const q = 2 * Math.PI * c / 12, x = Math.cos(q) * R, z = Math.sin(q) * R * 1.12, b = x / r; return [Math.sin(b) * (r + up), Math.cos(b) * (r + up), z]; });
-    const g = K.surface([ring(0.185, -0.006), ring(0.175, 0.014), ring(0.135, 0.022), ring(0.1, 0.06), ring(0.085, 0.06)], (x, y, z, v, u) => [PIECE.arm + 0.9 * u, v], [0, 1, 0]); g.rotateZ(a); parts.push(g);
+  const rows = bladeRows(dir), C = rows[0].length, mid = US.length - 1, r = HUB.r;
+  const one = [K.surface(rows, (x, y, z, v, c) => [US[Math.abs(Math.round(c * (C - 1)) - mid)], RS[Math.round(v * (RS.length - 1))]], null, rows[3].reduce((a, p) => a.map((q, i) => q + p[i] / C), [0, 0, 0]))];
+  if (!K.GRADE.plain) {
+    const ring = (R, up) => Array.from({ length: 10 }, (_, c) => { const q = 2 * Math.PI * c / 9, b = Math.cos(q) * R / r; return [Math.sin(b) * (r + up), Math.cos(b) * (r + up), Math.sin(q) * R * 1.12]; });
+    one.push(K.surface([ring(0.185, -0.006), ring(0.172, 0.016), ring(0.13, 0.022), ring(0.092, 0.075)], () => [0.5, 0.01], [0, 1, 0]));
   }
-  return K.merge(parts);
+  const all = [], whole = K.merge(one);
+  for (let i = 0; i < count; i++) { const g = whole.clone(); g.rotateZ(2 * Math.PI * i / count); all.push(g); if (i % 4 === 3) yield; }
+  whole.dispose(); return K.merge(all);
+}
+// the ring they make when they turn too fast to be seen: u the angle, the way the ring turns, v 0 at the drum to 1 at the tips; its rim
+// stands a little further back than its middle, as the tips do
+function blur(dir) {
+  const n = 40, row = v => { const r = lerp(HUB.r + 0.01, HUB.tip + 0.01, v); return Array.from({ length: n + 1 }, (_, i) => { const a = dir * 2 * Math.PI * i / n; return [Math.cos(a) * r, Math.sin(a) * r, 0.22 * v * v]; }); };
+  return K.surface([row(0), row(1)], (x, y, z, v, u) => [u, v], [0, 0, 1]);
+}
+// the drums: polished steel, a rolled edge front and back and two raised bands the shell is bolted by. (A turned shape looks the same however
+// far it has gone round: they stand still, in the skin's own mesh.)
+const STEEL = () => [0.605, 0.975];          // the bare steel on the paint sheet (jet-paint.js)
+function drum(z, long, n) {
+  const h = long / 2, r = HUB.r, band = d => (K.GRADE.plain ? [] : [[d - 0.014, r], [d - 0.008, r + 0.009], [d + 0.012, r]]);
+  const line = [[-h, r - 0.09], [-h, r - 0.016], [-h + 0.02, r], ...band(-h + 0.09), [h - 0.02, r], [h, r - 0.016], [h, r - 0.09]];
+  return K.surface(line.map(([d, R]) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * R, HUB.y + Math.sin(a) * R, z + d]; })), STEEL, null, [0, HUB.y, z]);
 }
 export function* rings({ far = false } = {}) {
-  if (far) return { still: [HUB.A, HUB.B].flatMap(z => [0, 1, 2, 3].map(i => { const a = i * Math.PI / 4, w = 0.16, x = Math.cos(a), y = Math.sin(a); return K.surface([[-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z - w]), [-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z + w])], K.DARK_UV, [-y, x, 0]); })) };
-  const n = K.GRADE.plain ? 14 : 44, drumA = drum(8, 0.88, n), drumB = drum(6, 0.86, n);
+  const n = far ? 8 : K.GRADE.plain ? 14 : 32, still = [drum(HUB.A, 0.88, n), drum(HUB.B, 0.86, n)];
+  if (far) return { still: [...still, ...[HUB.A, HUB.B].flatMap(z => [0, 1, 2, 3].map(i => { const a = i * Math.PI / 4, w = 0.16, x = Math.cos(a), y = Math.sin(a); return K.surface([[-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z - w]), [-1, 1].map(k => [x * HUB.tip * k, HUB.y + y * HUB.tip * k, z + w])], K.DARK_UV, [-y, x, 0]); }))] };
   yield;
   const bladesA = yield* blades(8, 1);
   yield;
   const bladesB = yield* blades(6, -1);
-  return { drumA, drumB, bladesA, bladesB };
+  return { still, bladesA, bladesB, blurA: blur(1), blurB: blur(-1) };
 }
 
 // Behind the drums: a fixed cone of bare metal in two laps, and in its blunt end a small dark vent (oil cooler, bearing air).
 export function tailCone({ far = false } = {}) {
-  const z0 = HUB.B + 0.45, exit = 7.1, n = far ? 8 : K.GRADE.plain ? 16 : 40, C = [0, HUB.y, 6.6];
+  const z0 = HUB.B + 0.45, exit = 7.1, n = far ? 8 : K.GRADE.plain ? 14 : 28, C = [0, HUB.y, 6.6];
   const ring = (z, r) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * r, HUB.y + Math.sin(a) * r, z]; });
   const uv = (z, u) => [0.03 + 0.05 * Math.abs(((u * 9) % 1) * 2 - 1), lerp(0.12, 0.8, (z - z0) / (exit - z0))];
   const line = far ? [[z0, 0.47], [exit, 0.12]] : [[z0, 0.38], [z0 + 0.002, 0.476], [z0 + 0.02, 0.486], [6.42, 0.468], [6.56, 0.43], [6.562, 0.422], [6.74, 0.35], [6.92, 0.25], [7.04, 0.165], [exit, 0.13], [exit + 0.004, 0.118]];

@@ -10,7 +10,7 @@ const { lerp } = K;
 // with a bare burnt lip and two vanes across its mouth. { skin, lip (in the pipes' metal), dark }
 const SLOT = { y: 0.46, high: 0.27, z0: 1.75, z1: 3.86, wide: 0.115 };
 export function sideSlot({ body, sign, far = false }) {
-  const n = far ? 6 : K.GRADE.plain ? 10 : 22, out = z => body.fus(z).w, C = z => out(z) - 0.02 + 0.075 * F.ramp(SLOT.z0, SLOT.z1, z);
+  const n = far ? 6 : K.GRADE.plain ? 10 : 18, out = z => body.fus(z).w, C = z => out(z) - 0.02 + 0.075 * F.ramp(SLOT.z0, SLOT.z1, z);
   // the body's half-width falls away toward the tail while the blister runs on straight
   const xAt = z => lerp(out(SLOT.z0) - 0.09, 0.775, F.ramp(SLOT.z0 - 0.4, SLOT.z1, z)) , ring = (z, k, w = 1, dz = 0) => Array.from({ length: n + 1 }, (_, c) => {
     const a = 2 * Math.PI * c / n, ca = Math.cos(a), sa = Math.sin(a), e = v => Math.sign(v) * Math.pow(Math.abs(v), 0.62);
@@ -31,11 +31,11 @@ export function sideSlot({ body, sign, far = false }) {
 // The armour: thick plates bolted to the slab sides round the pilot and the gun's drum, each a separate slab with worn bevelled edges, and a
 // belly pan under them. `proud`: how far they stand off the skin.
 const PLATES = [[-6.0, -5.62, -50, -4, 0.02], [-5.58, -4.42, -58, 2, 0.032], [-4.38, -3.2, -58, 4, 0.032], [-3.16, -2.05, -58, 4, 0.028]];
-export const armour = ({ body, sign, uv }) => PLATES.map(([z0, z1, a0, a1, proud]) => plate({ body, sign, z0, z1, a0, a1, proud, bevel: 0.05, uv, across: 4, along: 2 }));
+export const armour = ({ body, sign, uv }) => PLATES.map(([z0, z1, a0, a1, proud]) => plate({ body, sign, z0, z1, a0, a1, proud, bevel: 0.05, uv, across: 3, along: 1 }));
 
 // The gun: a long blister under the chin, right of the middle line, and six barrels in a ring in a clamp
 export function gunPack({ body }) {
-  const x = 0.25, y = -0.84, tip = -6.95, skin = [K.pod({ x, y, rx: 0.17, ry: 0.17, n: 14, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-6.42, 0.62], [-6.36, 0.8], [-6.1, 0.98], [-5.0, 1], [-4.0, 0.8], [-3.3, 0.05]] })];
+  const x = 0.25, y = -0.84, tip = -6.95, skin = [K.pod({ x, y, rx: 0.17, ry: 0.17, n: 14, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-6.42, 0.62], [-6.36, 0.8], [-6.1, 0.98], [-5.75, 1], [-5.35, 0.75], [-5.08, 0.05]] })];
   const dark = [F.barrel(x, y, tip + 0.12, -6.3, 0.032, 8), F.barrel(x, y, tip + 0.2, tip + 0.235, 0.098, 14), F.barrel(x, y, -6.46, -6.4, 0.112, 14)];
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; dark.push(F.barrel(x + Math.cos(a) * 0.066, y + Math.sin(a) * 0.066, tip, -6.3, 0.024, 7)); }
   return { skin, dark };
@@ -43,7 +43,7 @@ export function gunPack({ body }) {
 
 // The ring the body ends in: a turned steel band over the seam, and the dark slit the front drum turns behind
 export function collar({ z }) {
-  const n = K.GRADE.plain ? 16 : 40, ring = (zz, r) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * r, HUB.y + Math.sin(a) * r, zz]; });
+  const n = K.GRADE.plain ? 14 : 32, ring = (zz, r) => Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * r, HUB.y + Math.sin(a) * r, zz]; });
   return [K.surface([[z - 0.22, 0.5], [z - 0.2, 0.546], [z - 0.02, 0.542], [z + 0.045, 0.522], [z + 0.05, 0.505], [z + 0.03, 0.4]].map(([a, r]) => ring(a, r)), (x, y, zz) => (y > HUB.y ? F.uvTop : F.uvBottom)(x, zz), null, [0, HUB.y, z - 0.1])];
 }
 
