@@ -4,7 +4,7 @@
 // (the paint: vertex colours) and uv (the place seen from above, for a shared panel-line sheet later).
 // None of these copies a real aircraft: the layouts are made up (see docs/MODELS-ENEMY.md).
 import * as THREE from 'three';
-import { crevices } from './foe-paint.js';
+import { crevices, LOOKS } from './foe-paint.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -13,7 +13,8 @@ const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 // ---- paint: one colour a vertex. Top and belly differ (countershading); glass, jet pipes and insides are dark
-const DARK = [0.015, 0.015, 0.018], METAL = [0.13, 0.125, 0.12], GLASS = [0.07, 0.055, 0.03];
+// (a colour's fourth number says what it is, for the shader close up: 1 the main paint, which wears the camouflage, -1 glass, -2 bare metal)
+const DARK = [0.015, 0.015, 0.018], METAL = [0.13, 0.125, 0.12, -2], GLASS = [0.07, 0.055, 0.03, -1];
 const PALE = [0.80, 0.80, 0.78];            // bare, worn metal: what a leading edge is rubbed down to
 const PAINT = {
   fighter: { top: [0.47, 0.44, 0.36], bot: [0.64, 0.63, 0.60], radome: [0.29, 0.28, 0.26], trim: [0.36, 0.34, 0.29] },
@@ -27,7 +28,8 @@ const PAINT = {
   heli: { top: [0.17, 0.165, 0.115], bot: [0.27, 0.265, 0.21], radome: [0.075, 0.075, 0.07], trim: [0.10, 0.10, 0.085], glass: [0.035, 0.05, 0.055] },
   lifter: { top: [0.235, 0.20, 0.135], bot: [0.33, 0.30, 0.235], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
 };
-for (const k in PAINT) PAINT[k].top[3] = 1;
+// (far off, and on the pieces of a broken one, the main paint is the middle of its camouflage's two colours: the change from the one shape to the other is not seen)
+for (const k in PAINT) { const L = LOOKS[k], P = PAINT[k]; P.top = [0, 1, 2].map(q => 0.52 * (L.a[q] + L.b[q])); P.top[3] = 1; P.bot = P.bot.map(x => x * 0.82); if (P.glass) P.glass[3] = -1; }
 // top colour over the back, belly colour underneath, a soft edge along the sides
 const tone = (top, bot) => (k, n) => mix(bot, top, Math.min(1, Math.max(0, (Math.sin(k / n * Math.PI * 2) + 0.25) / 0.5)));
 const colOf = (col, k, n) => typeof col === 'function' ? col(k, n) : col;
@@ -545,8 +547,8 @@ export function buildEnemyShape(kind, far = false, bare = false) {
 // (the jammer's, turning about Y) and 'fan' (one of the transport's, turning about Z, in the mouth of its engine).
 export const DISC_AT = [0, 4.45, 9.5], FANS_AT = [[6.6, 0.72, -5.3], [-6.6, 0.72, -5.3], [12.4, 0.5, -3.4], [-12.4, 0.5, -3.4]];
 export function buildMoving(what) {
-  if (what === 'turret') return finish(turret([0, 0, 0], 1, 0, 0, false, PAINT.gunship.armour).parts);
-  if (what === 'disc') { const P = jammer(false).parts.find(q => q.loose); for (let k = 0; k < P.p.length; k += 3) { P.p[k + 1] -= DISC_AT[1]; P.p[k + 2] -= DISC_AT[2]; } return finish([P]); }
+  if (what === 'turret') return finish(turret([0, 0, 0], 1, 0, 0, false, PAINT.gunship.armour).parts, 1, true);
+  if (what === 'disc') { const P = jammer(false).parts.find(q => q.loose); for (let k = 0; k < P.p.length; k += 3) { P.p[k + 1] -= DISC_AT[1]; P.p[k + 2] -= DISC_AT[2]; } return finish([P], 1, true); }
   // nine blades, each a twisted plate seen from both sides, one of them pale so that the turning shows, and a spinner
   const parts = [hull([[-0.34, 0.1, 0.1, 0.1, 0, 2], [-0.1, 0.24, 0.24, 0.24, 0, 2], [0.12, 0.26, 0.26, 0.26, 0, 2]], 10, PAINT.transport.trim, true, { nose: [0, 0, -0.48] })];
   for (let k = 0; k < 9; k++) {

@@ -36,7 +36,7 @@ import { sendWinged } from './winged.js';
 import { spawnHelis, heliWave } from './heli.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
 import { FriendMids } from './friend-shape.js';          // (a friend close up)
-import { dressFoes, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
+import { dressFoes, dressMoving, answer, nextRail, borrow, BORROWED, nooks } from './foe-look.js';               // (and an enemy)
 // end fortress
 
 const DEG = Math.PI / 180;
@@ -73,7 +73,7 @@ const AGILE = 1;                // every jet's turn is multiplied by this (to ke
 const SLOW = [120, 85];         // below 205 m/s (for a fighter) a jet's turn falls away, to half of it at 162: [where it would be nothing, the span]
 const DROP = 0.24, KICK = 60;   // a missile falls clear of its rail for this long before its motor lights; the push the motor gives as it does (m/s)
 // what each kind's pieces are painted (its own top colour, a little scorched)
-const BIT_PAINT = { fighter: [0.42, 0.39, 0.32], ace: [0.3, 0.07, 0.06], heavy: [0.24, 0.29, 0.37], drone: [0.55, 0.58, 0.63], jammer: [0.3, 0.36, 0.3], gunship: [0.4, 0.3, 0.2], player: [0.5, 0.52, 0.55], friend: [0.42, 0.54, 0.7] };
+const BIT_PAINT = { fighter: [0.14, 0.135, 0.11], ace: [0.1, 0.035, 0.035], heavy: [0.13, 0.155, 0.2], drone: [0.3, 0.32, 0.35], jammer: [0.14, 0.17, 0.135], gunship: [0.2, 0.165, 0.115], player: [0.5, 0.52, 0.55], friend: [0.42, 0.54, 0.7] };
 // A friend flies as a fighter does, with a little more armour; its one plain paint, by the part of the aircraft
 const FRIEND = { ...KINDS.fighter, id: 'friend', name: 'Friend', many: 'friends', tag: '', armour: 140, score: 0 };
 const FRIEND_PAINT = { skin: [0.33, 0.42, 0.55], dark: [0.15, 0.18, 0.22], canopy: [0.04, 0.06, 0.09], frame: [0.2, 0.24, 0.3], pilot: [0.3, 0.3, 0.26], seat: [0.1, 0.1, 0.1], nozzles: [0.13, 0.13, 0.14], bores: [0.02, 0.02, 0.02], lights: [1, 1, 1] };
@@ -348,7 +348,7 @@ export class Combat {
     this.carrier = new Carrier(this, far, many); this.station = new Station(this, far, many); this.breakers = new Breakers(this); jet.scene.add(...this.carrier.meshes, ...this.station.meshes, ...this.breakers.meshes);          // foes: end foes
     // end foes
     this.friendMids = new FriendMids(this, far, MAX_FRIENDS + 2);
-    dressFoes(this.foeMesh, far, world.noise);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
+    dressFoes(this.foeMesh, far, world.noise); dressMoving(this.movingParts, far, world.noise);          // (seams, glass and badges on the close enemy shapes: src/foe-look.js)
     // end fortress
     jet.scene.add(...jetMeshes, this.shards.mesh, ...this.fleet.meshes, ...this.outposts.meshes, this.ribbons.mesh, this.trails.mesh, this.tracers.mesh, this.sprites.mesh, this.beamMesh.mesh, ...this.chutes.meshes, ...this.ends.meshes, this.scars.mesh);
   }
@@ -2646,7 +2646,7 @@ export class Combat {
       if (this.standIns.length && this.standIns.includes(e.kind)) { const T = e.k.tint; c[i * 3] *= T[0]; c[i * 3 + 1] *= T[1]; c[i * 3 + 2] *= T[2]; }
     }
     // friends: each from its own aircraft's far-off shape, in the friendly paint (hit, sooted and scorched as an enemy is)
-    if (!this.nooked) this.nooked = !nooks(this.foeMesh) && !this.fleet.open() && !this.outposts.open();          // foes: (the dark crevices of the close shapes, one a frame) end foes
+    if (!this.nooked) this.nooked = !nooks(this.foeMesh, this.movingParts) && !this.fleet.open() && !this.outposts.open();          // foes: (the dark crevices of the close shapes, one a frame) end foes
     this.friendMids.work();          // fortress: (friends close up: src/friend-shape.js) end fortress
     for (const f of this.friends) {
       if (!(f.alive || f.fall > 0) || !f.mesh || f.hulk) continue;

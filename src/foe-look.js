@@ -39,9 +39,7 @@ export function foeMaterial(far, badge, scar = [0, 0, 1, 99], kind = 'fighter', 
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vBody; varying vec3 vSide; varying vec3 vPaint; varying float vHeat; uniform vec3 uBadge; float glassy; float bare; float sootAt = 0.0;' + PAINT_PARS + FAR_SOOT_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        // (glass and bare metal are known by their paint, which nothing else has)
-        glassy = 1.0 - smoothstep(0.004, 0.012, min(distance(vPaint, vec3(0.07, 0.055, 0.03)), distance(vPaint, vec3(0.035, 0.05, 0.055))));
-        bare = (1.0 - smoothstep(0.006, 0.012, distance(vPaint, vec3(0.13, 0.125, 0.12)))) * (1.0 - glassy);
+        glassy = step(vNook.y, -0.5) * step(-1.5, vNook.y) * step(vSkin.w, 1.5); bare = step(vNook.y, -1.5) + step(1.5, vSkin.w) * step(vNook.y, -0.5);
         {
           float px = max(length(dFdx(vBody.xyz)), length(dFdy(vBody.xyz)));
           ${PAINT_COLOR}
@@ -67,11 +65,15 @@ export function dressFoes(meshes, far, noise = null) {
   }
   return meshes;
 }
+// (and what turns by itself on them: the gunship's turrets, the jammer's wide disc)
+export function dressMoving(parts, far, noise = null) {
+  for (const [m, kind] of [[parts.turret, 'gunship'], [parts.disc, 'jammer']]) { m.material = foeMaterial(far, [0, 0, 0.001], [0, 0, 1, 99], kind, noise); m.geometry.setAttribute('aStick', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 4), 4)); }
+}
 
 // What a close enemy's surfaces are doing, read from how it is turning: [rolling right, pulling], -1 to 1. Called as it is
 // drawn (combat.js), once a jet a frame; `i` is its place in the mesh. A wreck's hang where the last pull left them.
 // (one shape a frame until all are done; whoever is about to be drawn before that is done at once)
-export function nooks(meshes) { for (const k in meshes) { const g = meshes[k].close.geometry; if (g.userData.nook) { dimNook(g); return true; } } return false; }
+export function nooks(meshes, parts = null) { for (const m of parts ? [parts.turret, parts.disc] : []) if (m.geometry.userData.nook) { dimNook(m.geometry); return true; } for (const k in meshes) { const g = meshes[k].close.geometry; if (g.userData.nook) { dimNook(g); return true; } } return false; }
 const _q = new THREE.Quaternion(), lim = x => (x > 1 ? 1 : x < -1 ? -1 : x);
 export function answer(mesh, i, e, now) {
   const A = mesh.geometry.attributes.aStick; if (!A || i >= A.count) return; if (mesh.geometry.userData.nook) dimNook(mesh.geometry);

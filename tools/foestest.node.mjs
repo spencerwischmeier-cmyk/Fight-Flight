@@ -17,7 +17,7 @@ C.setEnabled(false);
   C.spawn(1, { kind: 'fighter' }); e.alive = false; const [f] = C.spawn(1, { kind: 'fighter' }); check('a new one comes with all of them', (f.shots ?? 0) === 0);
 }
 { // what a corner knows
-  let bad = 0, dark = 1, t = performance.now(); for (const k of ENEMY_KINDS) { const g = buildEnemyShape(k, false, true); dimNook(g); const N = g.attributes.aNook, S = g.attributes.aSkin; for (let i = 0; i < N.count; i++) { if (!(N.getX(i) >= 0.29 && N.getX(i) <= 1.001) || !(N.getY(i) >= 0 && N.getY(i) <= 1) || !Number.isFinite(S.getX(i) + S.getY(i) + S.getZ(i))) bad++; dark = Math.min(dark, N.getX(i)); } }
+  let bad = 0, dark = 1, t = performance.now(); for (const k of ENEMY_KINDS) { const g = buildEnemyShape(k, false, true); dimNook(g); const N = g.attributes.aNook, S = g.attributes.aSkin; for (let i = 0; i < N.count; i++) { if (!(N.getX(i) >= 0.29 && N.getX(i) <= 1.001) || !(N.getY(i) >= -2 && N.getY(i) <= 1) || !Number.isFinite(S.getX(i) + S.getY(i) + S.getZ(i))) bad++; dark = Math.min(dark, N.getX(i)); } }
   check('every corner of every close shape knows its place on its part and how open to the sky it is', bad === 0 && dark < 0.6, `darkest ${dark.toFixed(2)}, ${(performance.now() - t).toFixed(0)} ms for all ten`);
 }
 { // a pair in one of the player's kinds of aircraft: only when it is ready

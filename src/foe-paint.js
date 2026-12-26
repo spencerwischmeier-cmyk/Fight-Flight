@@ -77,7 +77,7 @@ vec4 cabin(vec3 at, vec3 way) {
 // (needs: vBody.xyz the place, vSide the normal, both in its own metres; vPaint; `px` metres to a pixel; sets glassy, bare)
 export const PAINT_COLOR = /* glsl */`
 {
-  float kind = floor(vSkin.w + 0.5), glass0 = glassy, across, cell1 = 0.0, seams = 0.0; vec2 cell, in2; vec3 bn = normalize(vSide); float side = sign(vBody.x);
+  float kind = floor(vSkin.w + 0.5), glass0 = glassy, across, groove = 0.0, seams = 0.0; vec2 cell, in2; vec3 bn = normalize(vSide); float side = sign(vBody.x);
   bool wing = kind > 0.5 && kind < 1.5;
   if (wing) {      // spars along it, ribs across, the gap before what moves
     float u = vSkin.x, s = vSkin.y, c = max(vSkin.z, 0.2), strip = u < 0.11 ? 0.0 : u < 0.35 ? 1.0 : u < 0.6 ? 2.0 : u < 0.8 ? 3.0 : 4.0, wide = strip > 3.5 ? 2.3 : 1.05, q = s / wide + strip * 0.37;
@@ -85,23 +85,23 @@ export const PAINT_COLOR = /* glsl */`
     in2 = vec2((fract(q) - 0.5) * wide, (u - 0.5 * (ends.x + ends.y)) * c); vec2 half2 = vec2(0.5 * wide, 0.5 * (ends.y - ends.x) * c), off = half2 - abs(in2);
     cell = vec2(floor(q), strip + 9.0 * step(0.0, bn.y) + 31.0 * side); across = s;
     float hinge = seam((u - 0.8) * c, 0.03, px); seams = max(max(seam(off.x, strip > 3.5 ? 0.028 : 0.012, px), u > 0.06 ? seam(off.y, 0.012, px) : 0.0), hinge);
-    seams = max(seams, 0.3 * (seam(off.x - 0.04, 0.012, px) + seam(off.y - 0.04, 0.012, px)) * step(0.5, fract((off.x < off.y ? in2.y : in2.x) * 11.0)) * clamp(1.6 - px * 34.0, 0.0, 1.0));
+    groove = seams; seams = max(seams, 0.3 * (seam(off.x - 0.04, 0.012, px) + seam(off.y - 0.04, 0.012, px)) * step(0.5, fract((off.x < off.y ? in2.y : in2.x) * 11.0)) * clamp(1.6 - px * 34.0, 0.0, 1.0));
   } else if (kind > 2.5) {      // (a shape thinned from one of the player's own, src/friend-shape.js: it no longer knows its parts; seen from above, the side or in front)
     vec2 on = abs(bn.y) > 0.55 ? vBody.xz : abs(bn.x) > 0.45 ? vBody.yz : vBody.xy, size = vec2(1.05, 1.3); vec2 q = on / size; q.x += 0.5 * mod(floor(q.y), 2.0);
-    in2 = (fract(q) - 0.5) * size; vec2 off = size * 0.5 - abs(in2); cell = floor(q) + 40.0 * floor(bn.y + 0.45); across = on.x; seams = max(seam(off.x, 0.012, px), seam(off.y, 0.012, px));
+    in2 = (fract(q) - 0.5) * size; vec2 off = size * 0.5 - abs(in2); cell = floor(q) + 40.0 * floor(bn.y + 0.45); across = on.x; groove = seams = max(seam(off.x, 0.012, px), seam(off.y, 0.012, px));
   } else {         // frames round it, stringers along
-    float turn = atan(vSkin.y, vSkin.x) * 0.1591549 + 0.5, r = max(vSkin.z, 0.05), many = r > 1.2 ? 14.0 : r > 0.5 ? 10.0 : 6.0, deep = r > 1.2 ? 1.7 : 1.15, z = vBody.z / deep, bay = floor(z), q = turn * many + 0.5 + 0.5 * mod(bay, 2.0);
+    float turn = atan(vSkin.y, vSkin.x + 1e-4) * 0.1591549 + 0.5, r = max(vSkin.z, 0.05), many = r > 1.2 ? 14.0 : r > 0.5 ? 10.0 : 6.0, deep = r > 1.2 ? 1.7 : 1.15, z = vBody.z / deep, bay = floor(z), q = turn * many + 0.5 + 0.5 * mod(bay, 2.0);
     in2 = vec2((fract(q) - 0.5) / many * 6.2832 * r, (fract(z) - 0.5) * deep); vec2 half2 = vec2(0.5 / many * 6.2832 * r, 0.5 * deep), off = half2 - abs(in2);
     cell = vec2(mod(floor(q), many) + 57.0, bay + 11.0 * step(0.9, abs(vBody.x))); across = turn * 6.2832 * r;
     seams = max(seam(off.x, 0.011, px), seam(off.y, 0.013, px));
-    seams = max(seams, 0.3 * (seam(off.x - 0.04, 0.012, px) + seam(off.y - 0.04, 0.012, px)) * step(0.5, fract((off.x < off.y ? in2.y : in2.x) * 11.0)) * clamp(1.6 - px * 34.0, 0.0, 1.0));
+    groove = seams; seams = max(seams, 0.3 * (seam(off.x - 0.04, 0.012, px) + seam(off.y - 0.04, 0.012, px)) * step(0.5, fract((off.x < off.y ? in2.y : in2.x) * 11.0)) * clamp(1.6 - px * 34.0, 0.0, 1.0));
   }
   float h1 = mote(cell), h2 = mote(cell + 7.7), h3 = mote(cell + 21.3), plain = (1.0 - glassy) * (1.0 - bare), show = clamp(1.5 - px * 1.8, 0.0, 1.0);
   // camouflage: only on what is painted in the main colour (aNook.y), soft at its edges by a hand's breadth
   vec4 big = texture2D(uGrit, (vBody.xz + vec2(vBody.y * 0.7, vBody.y * 0.3)) * uCamoA.w * 0.25 + 0.31);
   float up = clamp(vNook.y, 0.0, 1.0), soft = 0.022 + px * uCamoA.w * 0.4; vec3 col = diffuseColor.rgb;
   vec3 gloss = col / max(vPaint, vec3(0.02));      // (what the instance's one colour did: a hit, damage)
-  col = mix(col, mix(uCamoB.rgb, uCamoA.rgb, smoothstep(0.5 - soft, 0.5 + soft, big.r)) * gloss * (0.5 + 0.5 * clamp(vPaint.g / 0.3, 0.6, 1.3)), up);
+  col = mix(col, mix(uCamoB.rgb, uCamoA.rgb, smoothstep(0.5 - soft, 0.5 + soft, big.r)) * gloss * clamp(vPaint.g / (0.52 * (uCamoA.g + uCamoB.g)), 0.5, 1.25), up);          // (with the soot and the rubbed edges the shape was made with)
   if (kind > 2.5) col *= 1.0 - uCamoA.x * smoothstep(0.5 - soft, 0.5 + soft, big.r) * plain;      // (two tones of its own colour)
   // plates apart; one in twelve has been changed; hatches in some
   col *= mix(1.0, 0.90 + 0.20 * h1, show); if (h2 > 0.92) col = mix(col, dot(col, vec3(0.4)) * vec3(0.95, 0.93, 0.82), 0.45 * show);
@@ -116,23 +116,23 @@ export const PAINT_COLOR = /* glsl */`
   col *= 1.0 - 0.52 * seams * plain;
   plateSheen = ((h2 - 0.5) * 0.20 + (run.r - 0.5) * 0.5 + oil * -0.12) * plain;
   // (each plate swells a little between its frames, no two alike; the seams are let in)
-  swells = plain * (clamp(1.6 - px * 9.0, 0.0, 1.0) * (h1 - 0.35) * 0.016 * cos(in2.x * 2.9) * cos(in2.y * 2.7) - clamp(1.4 - px * 30.0, 0.0, 1.0) * seams * 0.004);
+  swells = plain * (clamp(1.6 - px * 9.0, 0.0, 1.0) * (h1 - 0.35) * 0.016 * cos(in2.x * 2.9) * cos(in2.y * 2.7) - clamp(1.4 - px * 30.0, 0.0, 1.0) * groove * 0.004);
   // jet pipes: petals round the lip, scorched blue and brown; inside, their backs, and the fire at the far end
   if (bare > 0.5 && kind < 0.5) {
-    float p = fract((atan(vSkin.y, vSkin.x) * 0.1591549 + 0.5) * 18.0), gap = 1.0 - smoothstep(0.03, 0.07 + px * 3.0 / max(vSkin.z, 0.1), min(p, 1.0 - p));
+    float p = fract((atan(vSkin.y, vSkin.x + 1e-4) * 0.1591549 + 0.5) * 18.0), gap = 1.0 - smoothstep(0.03, 0.07 + px * 3.0 / max(vSkin.z, 0.1), min(p, 1.0 - p));
     vec3 burnt = mix(vec3(0.20, 0.17, 0.14), vec3(0.11, 0.12, 0.155), smoothstep(0.35, 0.65, dab.g + 0.25 * sin(vBody.z * 9.0))); col = mix(col, burnt * (0.75 + 0.5 * run.g) * (0.85 + 0.3 * p), bare); col *= 1.0 - 0.6 * gap * bare;
   }
   if (kind > 1.5 && kind < 2.5) {
-    float deep = clamp(1.0 - vPaint.r / 0.13, 0.0, 1.0), p = fract((atan(vSkin.y, vSkin.x) * 0.1591549 + 0.5) * 18.0), rib = 0.6 + 0.4 * smoothstep(0.02, 0.2, min(p, 1.0 - p));
+    float deep = clamp(1.0 - vPaint.r / 0.13, 0.0, 1.0), p = fract((atan(vSkin.y, vSkin.x + 1e-4) * 0.1591549 + 0.5) * 18.0), rib = 0.6 + 0.4 * smoothstep(0.02, 0.2, min(p, 1.0 - p));
     col = mix(vec3(0.075, 0.062, 0.052), vec3(0.02, 0.017, 0.015), deep) * rib; bare *= 0.4;
     totalEmissiveRadiance += (vec3(1.5, 0.30, 0.045) * vHeat * vHeat * vHeat * 2.4 + vec3(0.16, 0.026, 0.003) * vHeat) * deep * deep * rib;
   }
   col *= mix(1.0, vNook.x, 1.0 - 0.5 * glassy);
   // the canopy: its frame, and what is behind the glass
   if (glassy > 0.5 && uSeat.w > -50.0) {
-    float frame = 0.0; if (kind < 2.5) { float rim = sin(atan(vSkin.y, vSkin.x)), wideK = step(0.01, uSeat.x), z1 = uSeat.z + 0.72 + 0.5 * wideK; frame = max(seam(vBody.z - uCamoB.w, 0.075, px), smoothstep(z1 - px, z1 + px, vBody.z));
+    float frame = 0.0; if (kind < 2.5) { float rim = sin(atan(vSkin.y, vSkin.x + 1e-4)), wideK = step(0.01, uSeat.x), z1 = uSeat.z + 0.72 + 0.5 * wideK; frame = max(seam(vBody.z - uCamoB.w, 0.075, px), smoothstep(z1 - px, z1 + px, vBody.z));
     frame = max(frame, 1.0 - smoothstep(0.10, 0.12 + px, rim));
-    if (wideK > 0.5) { float q = atan(vSkin.y, vSkin.x) * 2.2282 + 0.5; frame = max(frame, max(seam((0.5 - abs(fract(q) - 0.5)) * 0.4488 * max(vSkin.z, 0.2), 0.055, px), seam((0.5 - abs(fract((vBody.z - uCamoB.w) / 0.95) - 0.5)) * 0.95, 0.06, px))); } }
+    if (wideK > 0.5) { float q = atan(vSkin.y, vSkin.x + 1e-4) * 2.2282 + 0.5; frame = max(frame, max(seam((0.5 - abs(fract(q) - 0.5)) * 0.4488 * max(vSkin.z, 0.2), 0.055, px), seam((0.5 - abs(fract((vBody.z - uCamoB.w) / 0.95) - 0.5)) * 0.95, 0.06, px))); } }
     vec4 in3 = cabin(vBody.xyz, normalize(vBody.xyz - vEye));
     vec3 seen = in3.a < 0.0 ? vec3(0.0) : in3.rgb * max(in3.a, 0.12); if (in3.a < 0.0) totalEmissiveRadiance += uHaze * (1.0 - frame) * 0.42 * vec3(0.92, 0.98, 1.0);
     col = mix(seen * 0.8 * gloss, uCamoA.rgb * 0.75 * gloss, frame); glassy = 1.0 - frame; clear = glassy;
@@ -145,7 +145,9 @@ export const PAINT_METAL = /* glsl */`
 metalnessFactor = mix(mix(mix(metalnessFactor, 0.8, bare), 0.7, steelAt), clear > 0.0 ? 0.0 : 0.75, glassy);`;
 // the light finds the plates: the normal leaned by the height of the skin
 export const PAINT_NORMAL = /* glsl */`
-{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float d = dot(sx, r1); vec2 dh = vec2(dFdx(swells), dFdy(swells)); vec3 lean = sign(d) * (dh.x * r1 + dh.y * r2); normal = normalize(abs(d) * normal - lean * (gl_FrontFacing ? 1.0 : -1.0)); }`;
+{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float d = dot(sx, r1);
+  // (very close, two points of the picture can fall on one place as far as the numbers go: then it is left as it is; and never leaned by more than a third)
+  if (abs(d) > 1e-11) { vec3 lean = (dFdx(swells) * r1 + dFdy(swells) * r2) / d * (gl_FrontFacing ? 1.0 : -1.0); float l = length(lean); normal = normalize(normal - lean * min(1.0, 0.33 / max(l, 1e-6))); } }`;
 
 // ---------------------------------------------------------------- crevices
 // How open to the sky each corner is, 1 to about 0.35: the shape is laid out in small cells and each corner looks out from its own in
