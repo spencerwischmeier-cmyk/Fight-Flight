@@ -801,7 +801,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
   if (sandy > 0.0 && h < 1.1) burn = max(burn, 0.60 * sandy * smoothstep(1.1, 0.2, h) * step(-0.1, h));      // (wet sand mirrors the sky too)
-  if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.27 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
+  if (burn > 0.0) { float low1 = 1.0 - max(-rd.y, 0.0); low1 *= low1; col += burn * (0.03 + 0.13 * low1 * low1) * max(vSkyA + vSkyB * dot(rd.xz, uSunAz), 0.0) * open; }
   if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.050, 0.066, 0.020) * sunE * (0.30 * (1.0 - 0.6 * lowSun) * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
 #endif
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;      // (LIGHT: fires and lightning, src/moment.js)
