@@ -274,7 +274,7 @@ export class Ends {
     this.C = C; this.hulks = Array.from({ length: HULKS }, () => new Hulk()); this.last = ''; this.force = ''; this.mesh = {}; this.made = 0; this.soon = []; this.far = far;
     this.struck = new THREE.Vector3(); this.struckAt = -1;          // where the last round or missile went off, and when: says which side the damage is on
     for (const kind of ENEMY_KINDS) this.mesh[kind] = this._mesh(far, kind);
-    this.meshes = Object.values(this.mesh);
+    this.plain = this._mesh(far); this.meshes = [...Object.values(this.mesh), this.plain];          // (the last is never used: friends and named aces wear another shader, and it is built with the rest on the title screen)
   }
   _mesh(far, kind = null) {
     const noise = far?.uGrit?.value ?? null, mat = kind ? foeMaterial(far, [0, 0, 0.001], [0, 0, 1, 99], kind, noise) : withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.25 }), far), first = mat.onBeforeCompile; mat.side = THREE.DoubleSide;
@@ -583,7 +583,7 @@ export class Ends {
         M.compose(_b, from.quat, s < 1 ? _c.setScalar(Math.max(0.01, s)) : _one); M.elements[3] = p.loose || (i === NOSE || i === TAIL ? h.pieces[NOSE].loose || T.loose : false) ? 1 : 0;
       }
     }
-    for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && m === this.meshes[0]);
+    for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && (m === this.meshes[0] || m === this.plain));
     if (!warm && this.soon.length && laid % 2) {          // (one that is waited for: a millisecond or so every second frame)
       const m = this.mesh[this.soon[0]], x = m.shape ? null : (m.run ??= cuttingCraft(m.whole)).next();
       if (!x || x.done) { if (x) m.shape = x.value; m.run = null; this._ready(this.soon.shift()); }
