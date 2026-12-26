@@ -29,7 +29,7 @@ for (const k of ['dusk', 'dawn']) { const g = GRADES[k], o = overGround(g, 1); c
 post.look('noon'); const u = post.final.u; check('the grade follows the sky', u.uExposure.value === GRADES.noon.exposure && u.uCurve.value.x === GRADES.noon.black && post.down.u.uFrom.value.x === GRADES.noon.from[0]);
 post.look('noon', true); check('...and the seat', u.uCurve.value.x === gradeFor('noon', true).black);
 check('a number in the page address wins', new Post(renderer, { exposure: 0.7, bloom: 0.075, grain: 0.028 }).final.u.uExposure.value === 0.7);
-post.resize(844, 390); target.length = 0; post.render({ texture: new THREE.Texture() }, 1);
+post.resize(844, 390); post.render({ texture: new THREE.Texture() }, 1); /* (the first makes the tone table as well: src/tone-table.js) */ target.length = 0; post.render({ texture: new THREE.Texture() }, 1);
 check('ten passes of glow and one last one', new Set(target.filter(t => t)).size === 10, String(new Set(target.filter(t => t)).size));
 check('no picture is drawn into while it is read', post.final.u.uBloom.value === post.upRT[1].texture);
 { // the sun in the lens: where the camera has it, only while it is in the picture, and not the moon

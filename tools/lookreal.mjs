@@ -22,7 +22,7 @@ try {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 460, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 });
   console.log('ready', ((Date.now() - t0) / 1000).toFixed(1), 's');
   const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);

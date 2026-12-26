@@ -15,35 +15,18 @@ import { airframeById, FIRST_JET } from '../airframes.js';
 import { buildAirframeGeometry, airframeShape } from '../airframe-shape.js';
 import * as J from '../jet-shape.js';
 import { buildJetDetail } from '../jet-detail.js';
-import { build as vt70 } from './vt70.js';
-import { build as vg31 } from './vg31.js';
-import { build as fs17 } from './fs17.js';
-import { build as bw52 } from './bw52.js';
-import { build as aj8 } from './aj8.js';
-import { build as cj3 } from './cj3.js';
-import { build as tb12 } from './tb12.js';
-import { build as dl9 } from './dl9.js';
-import { build as st44 } from './st44.js';
-import { build as lb09 } from './lb09.js';
-import { build as nf12 } from './nf12.js';
-import { build as cd33 } from './cd33.js';
-import { build as gw34 } from './gw34.js';
-import { build as bx27 } from './bx27.js';
-import { build as pa60 } from './pa60.js';
-import { build as sj50 } from './sj50.js';
-import { build as sv21 } from './sv21.js';
-import { build as qm88 } from './qm88.js';
-import { build as hd90 } from './hd90.js';
+import { SHAPES, shapeOf, shapeHere, wantShape } from './shapes.js';
+import { cockpitSteps } from './cockpits.js';
 import { gearSteps } from './gear.js';
 import { GRADE } from '../airframe-kit.js';
 import { onSheet } from './sheet.js';
 import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
-// the aircraft with a shape module of their own (null in a module means: not built yet, show the stand-in)
-const OWN = { vg31, fs17, bw52, aj8, cj3, tb12, dl9, st44, vt70, lb09, nf12, cd33, gw34, bx27, pa60, sj50, sv21, qm88, hd90 };
+// (an aircraft's own module is fetched when it is wanted: src/aircraft/shapes.js. A module that gives null is not built yet: its stand-in is shown)
+export { SHAPES, shapeHere, wantShape };
 // (which aircraft have a shape of their own by now: the first jet and every module that is not still null)
-export const isBuilt = id => id === FIRST_JET || typeof OWN[id] === 'function';
+export const isBuilt = id => id === FIRST_JET || (SHAPES.includes(id) && (!shapeHere(id) || typeof shapeOf(id) === 'function'));      // (one not fetched yet counts as built)
 // (of those, the ones whose measurements in src/airframe-<id>.js are only borrowed from another aircraft)
 const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'vt70', 'lb09', 'nf12', 'cd33', 'gw34', 'bx27', 'pa60', 'sj50', 'sv21', 'qm88', 'hd90']);
 
@@ -198,6 +181,7 @@ function tidy(id, raw, entry, source) {
   };
 }
 
+const used = new Map(); let uses = 0;          // when each was last asked for (trimBuilt)
 const built = new Map(), half = new Map();      // finished; and begun a stage at a time (buildAhead)
 // The model of an aircraft in the table (anything unknown gives the first jet). Built once and kept.
 //   opts.far   a cheap version for a long way off, where the module offers one
@@ -207,7 +191,9 @@ export function buildAircraft(id, opts = {}) {
   const entry = airframeById(id) ?? airframeById(FIRST_JET);
   id = entry.id;
   const far = !!opts.far, old = !!opts.old, plain = !!opts.plain, key = `${id}${far ? ':far' : ''}${old ? ':old' : ''}${plain ? ':plain' : ''}`;
+  used.set(key, ++uses);
   if (built.has(key)) return built.get(key);
+  if (!shapeHere(id) && !old) { wantShape(id); console.warn('asked for too soon:', id); return buildAircraft(FIRST_JET, opts); }      // (whoever builds one waits for shapeHere(id) first; one that did not gets the first jet, and nothing is kept)
   const run = half.get(key) ?? stages(entry, far, old, plain);
   let r; try { do r = run.next(); while (!r.done); } finally { half.delete(key); }
   built.set(key, r.value);
@@ -217,15 +203,26 @@ export function buildAircraft(id, opts = {}) {
 // aircraft asked for with buildAircraft while it is half done is finished there and then.
 export function buildAhead(id, plain = false) {
   const entry = airframeById(id) ?? airframeById(FIRST_JET), key = entry.id + (plain ? ':plain' : '');
+  used.set(key, ++uses);
   if (built.has(key)) return true;
+  if (!shapeHere(entry.id)) { wantShape(entry.id); return false; }
   if (!half.has(key)) half.set(key, stages(entry, false, false, plain));
   let r; try { r = half.get(key).next(); } catch (e) { half.delete(key); throw e; }
   if (!r.done) return false;
   half.delete(key); built.set(key, r.value);
   return true;
 }
+// A whole aircraft with its cockpit is three and a half megabytes of numbers, and there are twenty. All but the `most` asked for last are let go, never one
+// in `keep` (the one on show); they are built again when they are wanted. Gives the ids let go. (Its buffers on the graphics card jet.js gives back when it takes one down.)
+export function trimBuilt(most, keep = []) {
+  const whole = [...built.keys()].filter(k => !k.includes(':')).sort((a, b) => (used.get(b) ?? 0) - (used.get(a) ?? 0)), gone = whole.filter((id, i) => i >= most && !keep.includes(id));
+  for (const id of gone) { built.delete(id); seats.delete(id); used.delete(id); }
+  return gone;
+}
+// (what a friend's shape is thinned from is wanted once: half a megabyte)
+export const forgetPlain = id => built.delete(id + ':plain');
 function* stages(entry, far, old, plain) {
-  const id = entry.id, own = OWN[id];
+  const id = entry.id, own = shapeOf(id);
   let raw, source;
   // (a shape that is a generator, `own.steps`, is built a part at a time; GRADE is off again before anyone else's turn)
   const inParts = function* (steps, opts) { const run = steps(opts); for (;;) { let r; GRADE.plain = plain; try { r = run.next(); } finally { GRADE.plain = false; } if (r.done) return r.value; yield; } };
@@ -255,12 +252,19 @@ function* stages(entry, far, old, plain) {
 const seats = new Map();
 export function cockpitFor(id) {
   const entry = airframeById(id) ?? airframeById(FIRST_JET);
+  if (!shapeHere(entry.id)) return null;
   if (!seats.has(entry.id)) { let c = null; try { c = buildCockpit(entry.id, buildAircraft(entry.id)) ?? null; } catch (e) { c = null; } seats.set(entry.id, c); }
   return seats.get(entry.id);
 }
+// The same a piece at a time, for src/ahead.js (in one go it was the longest single step of bringing an aircraft on show).
+export function* cockpitAhead(id) {
+  if (seats.has(id) || !shapeHere(id)) return;
+  let c = null; try { c = (yield* cockpitSteps(id, buildAircraft(id))) ?? null; } catch (e) { c = null; }
+  if (!seats.has(id)) seats.set(id, c);
+}
 
 // true once an aircraft has a shape of its own (not a stand-in)
-export const hasOwnShape = id => typeof OWN[id] === 'function' || !BORROWED.has(id);
+export const hasOwnShape = id => typeof shapeOf(id) === 'function' || !BORROWED.has(id);
 
 // How far each mover is turned, in radians, for what the pilot is doing: { name: angle }. `input` holds any of
 // DRIVE_INPUTS; what is missing counts as 0. Pass `out` to reuse an object every frame.
@@ -315,6 +319,7 @@ export function steerFlame(model, pose, i, f) {
 // For the model viewer and for tests: jet.js mounts the pieces itself, with its own materials.
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/aircraft/index.js:assembleAircraft shots/x.png '{"args":["vg31",{"input":{"pitch":1}}]}'
 export function assembleAircraft(id, opts = {}) {
+  if (!shapeHere(id)) return wantShape(id).then(() => assembleAircraft(id, opts));      // (in a browser, the first time: the viewer waits)
   const model = buildAircraft(id, opts), group = new THREE.Group(), pose = poseOf(model, opts.input ?? {});
   const put = (name, geo) => { const m = new THREE.Mesh(geo); m.name = name; group.add(m); return m; };
   for (const [name, geo] of Object.entries(model.parts)) put(name, geo);

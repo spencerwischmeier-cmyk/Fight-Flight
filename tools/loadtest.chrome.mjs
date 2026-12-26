@@ -4,6 +4,8 @@
 // Two times are given for the script: by the clock, and the processor's own time on the page's main thread, which a busy machine does not
 // stretch: compare by that one. The page is followed by looking at it, not by waiting for the browser's "loaded" (with the scripts in two
 // waves that came after the first pictures, half a minute of drawing without a graphics chip on a busy machine, and the test gave up).
+// (Until round 15 the browser was told to slow its network itself: with more than 200 scripts on the list it stopped dead, 41 of 235 came. The server does it now.
+// tools/loadscripts.chrome.mjs times the scripts alone, two copies side by side, in seconds.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/loadtest.chrome.mjs [folder of the game, this one unless said] [name] [title: stop at the title]
 import puppeteer from 'puppeteer-core';
 import http2 from 'node:http2';
@@ -16,7 +18,7 @@ fs.mkdirSync(path.join(here, 'shots'), { recursive: true });
 const key = path.join(here, 'shots/key.pem'), cert = path.join(here, 'shots/cert.pem');
 if (!fs.existsSync(cert)) execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '30', '-subj', '/CN=localhost'], { stdio: 'ignore' });
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css' }, log = [], small = new Map();
-let T0 = performance.now();
+let T0 = performance.now(), free = 0;
 const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert), allowHTTP1: true }, (req, res) => {
   const url = new URL(req.url, 'https://x'), host = String(req.headers[':authority'] ?? req.headers.host ?? '');
   let f = path.join(root, decodeURIComponent(url.pathname)); if (url.pathname === '/') f = path.join(root, 'index.html');
@@ -28,7 +30,8 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
   const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '');
   let code = 200; if (m) { const all = data.length, a = +m[1], b = m[2] ? Math.min(+m[2], all - 1) : all - 1; data = data.subarray(a, b + 1); code = 206; head['content-range'] = `bytes ${a}-${b}/${all}`; head['accept-ranges'] = 'bytes'; }
   log.push({ t: performance.now() - T0, url: cdn ? cdn[1] : url.pathname, n: data.length });
-  res.writeHead(code, head); res.end(data);
+  // (the phone's network: 70 ms, then everything together at 10 megabits a second, one answer after another)
+  const now = performance.now(); free = Math.max(now + 70, free) + data.length / 1250; setTimeout(() => { res.writeHead(code, head); res.end(data); }, free - now);
 });
 await new Promise(r => server.listen(0, r));
 const port = server.address().port, to = `127.0.0.1:${port}`;
@@ -40,12 +43,12 @@ page.on('error', e => { lost ||= 'the page crashed: ' + String(e).slice(0, 120);
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
 page.on('console', m => { if (m.type() === 'error' && !/GPU stall|fallback to software|404|SSL|service ?worker/i.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
+if (process.env.JET) await page.evaluateOnNewDocument(id => { try { localStorage.setItem('sft-pilot', JSON.stringify({ credits: 0, owned: { jets: ['sf26', id], paints: ['grey'] }, selected: { jet: id, paint: 'grey' } })); } catch (e) { /* none */ } }, process.env.JET);      // (JET=dl9: a pilot who flies another aircraft than the first)
 await page.evaluateOnNewDocument(() => {
   window.__marks = []; const at = s => window.__marks.push([Math.round(performance.now()), s]);
   new MutationObserver(() => { const s = document.getElementById('status'); if (s) { const x = (s.dataset.at ?? '') + (s.firstChild?.textContent ?? '') ; if (x !== window.__was) { window.__was = x; at(x.slice(0, 40)); } } if (document.body?.classList.contains('ready') && !window.__ready) { window.__ready = performance.now(); at('title'); } }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
 });
 const cdp = await page.createCDPSession(); await cdp.send('Network.enable');
-await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 70, downloadThroughput: 10e6 / 8, uploadThroughput: 5e6 / 8 });
 await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });
 const busy = async () => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'TaskDuration')?.value * 1000;
 await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
@@ -80,6 +83,7 @@ await page.waitForFunction(() => window.__game?.started, { timeout: 60000 });
 const began = Math.round(performance.now() - t0); await new Promise(r => setTimeout(r, 12000));
 const after = log.slice(n0), kind = p => after.filter(r => r.url.includes(p));
 console.log(`  flight began ${began} ms after the tap; in the 12 s after it: ${sum(after)} (effects ${sum(kind('/sfx/'))}; voices ${sum(kind('/voice/'))}; music ${sum(kind('/music/'))}; scripts ${sum(kind('.js'))}); between title and tap ${sum(log.slice(title.length, n0))}`);
+console.log(`  aircraft's own shapes: before the title ${title.filter(r => /src\/aircraft\/[a-z]+\d+\.js/.test(r.url)).map(r => r.url.split('/').pop()).join(' ') || 'none'}; after the tap ${after.filter(r => /src\/aircraft\//.test(r.url)).map(r => r.url.split('/').pop()).join(' ') || 'none'}; flown: ${await page.evaluate(() => window.__game?.jet?.airframeId)}`);
 fs.writeFileSync(path.join(here, `shots/load-${name}.json`), JSON.stringify({ seen, title, after, by, files }));
 if (seen.ready > 60000) errors++;
 console.log(`errors: ${errors}`);

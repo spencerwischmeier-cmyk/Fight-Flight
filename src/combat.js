@@ -1,5 +1,6 @@
 // The fight: enemy jets, missiles, the gun, flares, damage, and the waves that keep it going.
 import * as THREE from 'three';
+import { shapeHere, wantShape } from './aircraft/shapes.js';
 import { ENEMY_KINDS, MISSILE_KINDS, buildEnemyShape, enemyAnchors as shapeAnchors, buildMissileShape, missileAnchors } from './enemy-shapes.js';
 import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
 import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, STAND_IN, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
@@ -714,6 +715,7 @@ export class Combat {
     let F = this.friendMesh[id];
     if (F) return F;
     if (F === null) return id !== FIRST_JET ? this._friendKind(FIRST_JET) : null;
+    if (!F && !shapeHere(id)) { wantShape(id); return this._friendKind(FIRST_JET); }      // smooth: (its script has not come yet: the first jet's shape this time) end smooth
     if (id === 'transport') { F = this.friendMesh[id] = this.friendMids.transport(); this.ends.expect(F); return F; }          // foes: (no player's aircraft: a shape of its own, src/enemy-shapes.js) end foes
     try {
       const model = buildAircraft(id, { far: true }), A = model.anchors, shape = friendShape(model);

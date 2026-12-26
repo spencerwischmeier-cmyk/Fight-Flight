@@ -5,7 +5,7 @@ import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
 import { lightSeat } from './cockpit-look.js';
-import { buildAircraft, anchorNow, poseOf, steerFlame } from './aircraft/index.js';
+import { buildAircraft, anchorNow, poseOf, steerFlame, shapeHere, wantShape } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
@@ -798,7 +798,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
 //   node /home/claude/run/tools/modelshot.mjs <worktree> src/jet.js:lookPreview shots/x.png '{"args":["sf26",{"paint":"grey"}],"ownMaterials":true}'
 // opts: paint (a scheme's id from paint.js, or a scheme), input (what turns the moving parts, see poseOf), dark (0 to 1: light strips), gear ('made-up')
 export async function lookPreview(id, opts = {}) {
-  const { paintById } = await import('./paint.js');
+  const { paintById } = await import('./paint.js'); await wantShape(id);
   // (`gear: 'made-up'` puts the look tests' made-up undercarriage on; `input: { gear: 1 }` lets any gear down)
   const model = opts.gear === 'made-up' ? madeUpGear(buildAircraft(id)) : buildAircraft(id);
   const scheme = typeof opts.paint === 'string' ? paintById(opts.paint) ?? {} : opts.paint ?? {};
@@ -1045,7 +1045,7 @@ export class Jet {
     // (a showroom that cannot be built is left out: the hangar still opens, on the aircraft as it flies)
     if (on) { try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } if (!this.stage) return; }
     this.studio = on;
-    if (!on) { this.floorY = null; this.tilt = 0; if (!this.job) this._thin(1); }      // (the hangar is shut: only what is worn is kept)
+    if (!on) { this.floorY = null; this.tilt = 0; if (!this.job) this._thin(1); } this.shut = !on && !!this.job;      // (the hangar is shut: only what is worn is kept)
     this.stage.group.visible = on;
     // the studio's reflections in place of the sky's (the sky's, and how strong the scenery wants them, are kept)
     if (on) { this.skyEnv = this.scene.environment; this.skyShine = this.scene.environmentIntensity; }
@@ -1275,6 +1275,8 @@ export class Jet {
   // Like setPaint() this is for when the choice changes, never for every frame: it builds the shape the first time
   // it is asked for and paints the sheets again to fit it. The enemy jets are not touched.
   setAirframe(id, scheme = this.scheme) {
+    this.wanted = id;          // (its script may still be on the way, src/aircraft/shapes.js: then as soon as it is here, unless another has been asked for meanwhile)
+    if (!shapeHere(id)) { wantShape(id).then(() => { if (this.wanted === id) this.setAirframe(id, scheme); }); return; }
     const model = buildAircraft(id);
     if (model.id === this.airframeId) return;
     this._mount(model);
@@ -1344,7 +1346,7 @@ export class Jet {
     for (const t of job.fresh) this._send(t);
     this.coats.set(job.key, job.coat); this.looks.set(job.id, job.look);
     this._wear(job.coat, job.look); this.wornBy = job.id;
-    this._thin(KEEP, job.id, job.coat);
+    this._thin(this.shut ? 1 : KEEP, job.id, job.coat); this.shut = false;      // (the hangar may have been shut while it was being painted: then only what is worn is kept)
   }
   // Give back painted sheets, the oldest first, until no more than `n` aircraft's are left, and as many colour sheets; what aircraft `id` needs
   // and the colour sheet `worn` stay in any case. In flight one set is kept, 48 MB: nobody changes aircraft in the air.

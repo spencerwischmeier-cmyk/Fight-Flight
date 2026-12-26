@@ -15,8 +15,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
+<script>try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26' && document.querySelector('[type=importmap]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `src/aircraft/${j}.js` })); } catch (e) { /* it comes a moment later */ }</script>
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
-<link rel="modulepreload" href="src/main.js" data-kb="28">
+<link rel="modulepreload" href="src/main.js" data-kb="29">
 <link rel="modulepreload" href="lib/three-0.187.0/three.module.js" data-kb="102">
 <link rel="modulepreload" href="src/atmosphere.js" data-kb="5">
 <link rel="modulepreload" href="src/world.js" data-kb="11">
@@ -29,7 +30,7 @@
 <link rel="modulepreload" href="src/sound-store.js" data-kb="4">
 <link rel="modulepreload" href="src/game.js" data-kb="1">
 <link rel="modulepreload" href="src/takeoff.js" data-kb="8">
-<link rel="modulepreload" href="src/governor.js" data-kb="4">
+<link rel="modulepreload" href="src/governor.js" data-kb="5">
 <link rel="modulepreload" href="lib/three-0.187.0/three.core.js" data-kb="127">
 <link rel="modulepreload" href="src/textures.js" data-kb="5">
 <link rel="modulepreload" href="src/moment.js" data-kb="5">
@@ -37,6 +38,7 @@
 <link rel="modulepreload" href="src/sky-front.js" data-kb="3">
 <link rel="modulepreload" href="src/aurora.js" data-kb="4">
 <link rel="modulepreload" href="src/grade.js" data-kb="2">
+<link rel="modulepreload" href="src/tone-table.js" data-kb="2">
 <link rel="modulepreload" href="src/sounds.js" data-kb="16">
 <link rel="modulepreload" href="src/mission-rivals.js" data-kb="5">
 <link rel="modulepreload" href="src/chatter.js" data-kb="3">
@@ -50,7 +52,7 @@
 <link rel="modulepreload" href="src/jet-shape.js" data-kb="6" fetchpriority="low">
 <link rel="modulepreload" href="src/cockpit.js" data-kb="14" fetchpriority="low">
 <link rel="modulepreload" href="src/cockpit-look.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/index.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/index.js" data-kb="9" fetchpriority="low">
 <link rel="modulepreload" href="src/enemy-shapes.js" data-kb="16" fetchpriority="low">
 <link rel="modulepreload" href="src/sky.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/jet-hurt.js" data-kb="6" fetchpriority="low">
@@ -73,27 +75,9 @@
 <link rel="modulepreload" href="src/airframe-kit.js" data-kb="38" fetchpriority="low">
 <link rel="modulepreload" href="src/airframe-shape.js" data-kb="4" fetchpriority="low">
 <link rel="modulepreload" href="src/jet-detail.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/vt70.js" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/vg31.js" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fs17.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/bw52.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/aj8.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/cj3.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/tb12.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/dl9.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/st44.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/lb09.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/nf12.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/cd33.js" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/gw34.js" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/bx27.js" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/pa60.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/sj50.js" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/sv21.js" data-kb="11" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/qm88.js" data-kb="9" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/hd90.js" data-kb="11" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/gear.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/shapes.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/cockpits.js" data-kb="23" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/gear.js" data-kb="13" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/hurt-spots.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/paint-patterns.js" data-kb="8" fetchpriority="low">
 <link rel="modulepreload" href="src/rival-paints.js" data-kb="2" fetchpriority="low">
@@ -120,22 +104,6 @@
 <link rel="modulepreload" href="src/aircraft/hook.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/boattail.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/ashwing.js" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/foes-kit.js" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/vents.js" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/tips.js" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/panes.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/pipes.js" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/slot.js" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/eyelids.js" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/lb09-parts.js" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/nf12-parts.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/cd33-body.js" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/gw34-parts.js" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/bx27-loop.js" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/pa60-blades.js" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/pa60-parts.js" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/sv21-parts.js" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/qm88-nacelle.js" data-kb="6" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/fit-lb09.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/fit-nf12.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/fit-cd33.js" data-kb="1" fetchpriority="low">
@@ -146,6 +114,7 @@
 <link rel="modulepreload" href="src/aircraft/fit-sv21.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/fit-qm88.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/fit-hd90.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/tips.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/combat.js" data-kb="65" fetchpriority="low">
 <link rel="modulepreload" href="src/effects.js" data-kb="11" fetchpriority="low">
 <link rel="modulepreload" href="src/weapon-data.js" data-kb="9" fetchpriority="low">
@@ -195,7 +164,7 @@
 <link rel="modulepreload" href="src/submarine-look.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/foe-kinds.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/carrier-deck-look.js" data-kb="11" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-deck-shape.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck-shape.js" data-kb="14" fetchpriority="low">
 <link rel="modulepreload" href="src/carrier-crew.js" data-kb="6" fetchpriority="low">
 <link rel="modulepreload" href="src/base-ground.js" data-kb="12" fetchpriority="low">
 <link rel="modulepreload" href="src/carrier-deck-hull.js" data-kb="5" fetchpriority="low">
@@ -547,7 +516,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
    rate, and in Settings a controller's Rumble with Take-off (every button still 44 px) */
 #menu .col.pairs{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
 #menu .pairs .row{grid-column:1/-1}
-#menu .pairs #row-rate span{line-height:1.05}      /* (three short lines on the smallest phone, and no taller than its switch) */
+#menu .pairs #row-rate span{line-height:1.05}#rate-said{margin-right:auto;font:400 11px/1.2 var(--body);letter-spacing:.03em;text-transform:none;white-space:nowrap;color:var(--ink-dim);font-variant-numeric:tabular-nums}#rate-said:empty,#menu.settings #rate-said:not(:empty)~.padhint{display:none}      /* (three short lines on the smallest phone, and no taller than its switch) */
 #menu .pairs :is(#row-sky:not([hidden]),#row-sky:not([hidden])~#row-rate){gap:8px}
 #menu .pairs #row-sky:not([hidden]){grid-column:1}
 #menu .pairs #row-sky:not([hidden])~#row-rate{grid-column:2}
@@ -577,7 +546,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #howto ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5}
 #howto p{margin:0;font-size:12px;color:var(--ink-dim)}
 #resume{border-color:var(--amber);background:rgba(255,180,94,.16)}
-#menu h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#menu h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
 #menu.settings #restart,#menu.settings #quit,#menu.settings #help-open2,#menu.settings #photo-open{display:none}
 /* Settings, from the title: the same sheet in three groups, a tab each (src/hangar-settings.js marks the rows with their
    group, place and a few words). The two columns are taken apart, so the rows of a group fall into the sheet's own grid:
@@ -622,7 +591,7 @@ body.ready #status::after{display:none}
 <pre id="perf" hidden></pre>
 <section id="menu" hidden>
   <div class="sheet" role="dialog" aria-label="Paused">
-    <h2><span id="menu-title">Paused</span> <small class="padhint"><b>Cross</b> choose · <b>Circle</b> back · <b>D-pad</b> move</small></h2>
+    <h2><span id="menu-title">Paused</span> <small id="rate-said"></small> <small class="padhint"><b>Cross</b> choose · <b>Circle</b> back · <b>D-pad</b> move</small></h2>
     <div class="seg" id="set-tabs"><button data-set-tab="flying" aria-pressed="true">Flying</button><button data-set-tab="sound" aria-pressed="false">Sound</button><button data-set-tab="picture" aria-pressed="false">Picture</button></div>
     <div class="col">
       <div class="row"><span>Picture</span><div class="seg"><button data-quality="auto" aria-pressed="true" aria-label="Automatic: keeps it smooth">Auto</button><button data-quality="best" aria-pressed="false" aria-label="Best looking">Best</button><button data-quality="smooth" aria-pressed="false" aria-label="Smoothest">Smooth</button></div></div>

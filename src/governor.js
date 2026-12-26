@@ -31,9 +31,16 @@ export const LADDER = [
   { size: 0.58, cloudScale: 4, steps: 40, lightSteps: 3, lightHold: 2, stride: 2, shadowEvery: 3, spare: 3, cost: 0.26 },
   { size: 0.5, cloudScale: 4, steps: 36, lightSteps: 2, lightHold: 2, stride: 2.2, shadowEvery: 3, spare: 3, cost: 0.19 },
 ];
+// One rung above the top (step -1, round 15): everything of step 0 drawn half as fine again, for a phone with room to spare. An iPhone's screen has three points to
+// each of the page's, we draw two: at this step nearly two and a half. It cannot be seen beforehand whether there is room, so it is tried once, after a good while
+// without one late frame at step 0; where it fails, or fails later as the phone warms, it is left for ten minutes, and after the third time on this
+// phone for good (until "Picture" is chosen anew). Never in Low Power Mode. A phone that draws at full looks with little to spare never notices more than one short try.
+export const SHARPER = { ...LADDER[0], size: 1.22, cost: 1.45 };
+export const rung = k => (k < 0 ? SHARPER : LADDER[k]);
+const SHARP_QUIET = 25000, SHARP_TRIES = 3;
 // Where each choice of "Picture" may move, and where it begins when nothing is remembered. "Best looking" gives way
 // too, but only so far: a picture that cannot be played helps nobody.
-export const RANGES = { auto: { top: 0, low: 8, start: 2 }, best: { top: 0, low: 5, start: 0 }, smooth: { top: 4, low: 8, start: 4 } };
+export const RANGES = { auto: { top: -1, low: 8, start: 2 }, best: { top: -1, low: 5, start: 0 }, smooth: { top: 4, low: 8, start: 4 } };
 
 const WINDOW = 24, WINDOW_MS = 400;          // a judgement is made on this many frames, or on this long when they are few
 const SETTLE = 8, SETTLE_MS = 350;           // frames not counted after a change (the change itself takes a moment), or this long when they are few
@@ -47,29 +54,35 @@ export class Governor {
     this.get = get; this.set = set;          // the device's memory, if there is any: get(key) and set(key, value)
     this.pace = 1000 / 60;                   // ms between frames that count as "on time"
     this.sure = false;                       // the pace was measured on empty frames, not guessed
-    this.fails = new Array(LADDER.length).fill(0); this.shut = new Array(LADDER.length).fill(0);
+    this.fails = new Array(LADDER.length + 1).fill(0); this.shut = new Array(LADDER.length + 1).fill(0);      // (the last of each: step -1)
+    this.sharpFails = Math.max(0, parseInt(this.get?.('gov-sharp') ?? '0', 10) || 0);
     this.ms = new Float64Array(WINDOW); this.n = 0; this.sum = 0; this.skip = 30; this.skipMs = 0;
     this.i = new Float64Array(24); this.in = 0;
     this.clock = 0; this.quiet = 0; this.wait = QUIET; this.trial = 0; this.lateN = 0; this.since = 0;
-    this.from = -1; this.fromMs = 0;         // where the present slide down began, and how long frames were then
+    this.from = 0; this.fromMs = 0; this.clean = 0;         // where the present slide down began, and how long frames were then
     this.changes = 0;
     this.setMode(mode);
   }
 
   setMode(mode) {
     this.mode = RANGES[mode] ? mode : 'auto'; this.range = RANGES[this.mode];
-    const kept = parseInt(this.get?.('gov-' + this.mode) ?? '', 10);
+    let kept = parseInt(this.get?.('gov-' + this.mode) ?? '', 10);
+    if (Number.isFinite(kept) && kept < 0 && this.sharpFails >= SHARP_TRIES) kept = 0;
     this.step = Number.isFinite(kept) ? Math.min(this.range.low, Math.max(this.range.top, kept)) : this.range.start;
-    this.saved = this.step; this.from = -1; this.quiet = 0; this.trial = 0; this.wait = Number.isFinite(kept) ? QUIET * 2.5 : QUIET;      // (it settled there for a reason: no hurry to try more)
+    this.saved = this.step; this.fromMs = 0; this.quiet = 0; this.trial = 0; this.wait = Number.isFinite(kept) ? QUIET * 2.5 : QUIET;      // (it settled there for a reason: no hurry to try more)
     this.fails.fill(0); this.shut.fill(0); this._again();
   }
-  get now() { return LADDER[this.step]; }
+  get now() { return rung(this.step); }
+  // chosen by hand: what failed on this phone before may be tried again
+  forgive() { this.sharpFails = 0; this.set?.('gov-sharp', '0'); }
+  _i(k) { return k < 0 ? LADDER.length : k; }
+  _sharpFailed() { this.shut[LADDER.length] = this.clock + BLOCK_MAX; this.set?.('gov-sharp', String(++this.sharpFails)); if (this.get?.('gov-' + this.mode) === '-1') { this.saved = 0; this.set?.('gov-' + this.mode, '0'); } }
 
   _again() { this.n = 0; this.sum = 0; this.lateN = 0; this.skip = Math.max(this.skip, SETTLE); this.skipMs = 0; }
   _go(step) {
     step = Math.min(this.range.low, Math.max(this.range.top, step));
     if (step === this.step) return false;
-    this.step = step; this.changes++; this.quiet = 0; this.since = 0; this._again();
+    this.step = step; this.changes++; this.quiet = 0; this.clean = 0; this.since = 0; this._again();
     return true;
   }
   // Something that is not flying is on (a menu, a film's cut, a long stall): what is being timed starts afresh.
@@ -92,7 +105,8 @@ export class Governor {
   }
 
   // A frame of flying took `ms`. True when the step has changed.
-  frame(ms) {
+  // `flying`: false on the title and in the hangar, whose pictures cost less: the sharpest step is only ever tried where it has to hold
+  frame(ms, flying = true) {
     this.clock += ms; this.since += ms;
     if (this.skip > 0) { this.skip--; if ((this.skipMs += ms) > SETTLE_MS) this.skip = 0; return false; }
     if (this.saved !== this.step && this.since > 8000) { this.saved = this.step; this.set?.('gov-' + this.mode, String(this.step)); }
@@ -109,29 +123,33 @@ export class Governor {
     this.n = 0; this.sum = 0; this.mean = mean;
 
     // (guessed Low Power Mode, but here is a faster frame: it was not, or it has been turned off)
-    if (this.pace > 20 && mean < 26) { this.pace = 1000 / 60; this.from = -1; return false; }
+    if (this.pace > 20 && mean < 26) { this.pace = 1000 / 60; this.fromMs = 0; return false; }
 
     this.lateN = late / n > 0.09 ? this.lateN + 1 : Math.max(0, this.lateN - 0.34);
     if (load > 1.22 || this.lateN >= 3) {
       if (this.trial > 0) {                   // a step up that did not hold: back, and not again for a while
-        const k = this.step; this.fails[k]++; this.shut[k] = this.clock + Math.min(BLOCK_MAX, BLOCK * 3 ** (this.fails[k] - 1));
+        const k = this.step; if (k < 0) { this.trial = 0; this.wait = QUIET; this._sharpFailed(); return this._go(0); }
+        this.fails[k]++; this.shut[k] = this.clock + Math.min(BLOCK_MAX, BLOCK * 3 ** (this.fails[k] - 1));
         this.wait = Math.min(QUIET_MAX, this.wait * 1.6); this.trial = 0;
         return this._go(k + 1);
       }
-      if (this.from < 0) { this.from = this.step; this.fromMs = mean; }
+      if (this.step < 0) this._sharpFailed();
+      if (!(this.fromMs > 0)) { this.from = this.step; this.fromMs = mean; }
       // half the work and not a moment quicker, every frame the same 33 ms: it is the screen that is slow
-      if (!this.sure && this.pace < 20 && mean > 31 && mean < 36 && spread < 3 && Math.abs(mean - this.fromMs) < 2 && (LADDER[this.step].cost / LADDER[this.from].cost < 0.5 || this.step === this.range.low)) {
-        this.pace = 1000 / 30; const back = this.from; this.from = -1;
+      if (!this.sure && this.pace < 20 && mean > 31 && mean < 36 && spread < 3 && Math.abs(mean - this.fromMs) < 2 && (this.now.cost / rung(this.from).cost < 0.5 || this.step === this.range.low)) {
+        this.pace = 1000 / 30; const back = Math.max(0, this.from); this.fromMs = 0;
         return this._go(back);
       }
       return this._go(this.step + (load > 2.4 ? 3 : load > 1.55 ? 2 : 1));
     }
     this.quiet = late / n <= 0.05 ? this.quiet + took : 0;
-    if (this.quiet > 1500) this.from = -1;
-    if (this.trial > 0 && (this.trial -= took) <= 0) { this.fails[this.step] = 0; this.wait = QUIET; }
+    this.clean = late === 0 && flying ? this.clean + took : 0;
+    if (this.quiet > 1500) this.fromMs = 0;
+    if (this.trial > 0 && (this.trial -= took) <= 0) { if (this.step >= 0) this.fails[this.step] = 0; this.wait = QUIET; }
     if (this.quiet < this.wait || this.trial > 0) return false;
     const up = this.step - 1;
-    if (up < this.range.top || this.shut[up] > this.clock) return false;
+    if (up < this.range.top || this.shut[this._i(up)] > this.clock) return false;
+    if (up < 0 && (this.clean < SHARP_QUIET || this.pace > 20 || this.sharpFails >= SHARP_TRIES)) return false;
     if (this._go(up)) { this.trial = TRIAL; return true; }
     return false;
   }

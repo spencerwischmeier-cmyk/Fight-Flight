@@ -10,7 +10,7 @@ import { slim } from './slimthree.mjs';
 const root = path.resolve(import.meta.dirname, '..'), to = path.resolve(process.argv[2] ?? '');
 if (!process.argv[2] || (fs.existsSync(to) && fs.readdirSync(to).length)) { console.log('usage: node tools/publish.mjs <new or empty folder>'); process.exit(1); }
 let was = 0, now = 0, n = 0;
-for (const what of ['index.html', 'manifest.json', 'sw.js', 'icons', 'audio', 'lib', 'src']) fs.cpSync(path.join(root, what), path.join(to, what), { recursive: true });
+for (const what of ['index.html', 'manifest.json', 'sw.js', 'icons', 'audio', 'art', 'lib', 'src']) fs.cpSync(path.join(root, what), path.join(to, what), { recursive: true });
 for (const f of [...fs.readdirSync(path.join(to, 'src'), { recursive: true }).map(f => 'src/' + f), 'sw.js']) {
   if (!f.endsWith('.js')) continue;
   const file = path.join(to, f), a = fs.readFileSync(file, 'utf8'), b = slim(a);
