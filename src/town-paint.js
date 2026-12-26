@@ -79,7 +79,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     float litFar = pow(TH(vec2(hs, 12.9 + floor(Ng.x * 3.0 + 0.37))), 2.4) * 0.95;      // (of a house too far off for its windows: most show next to nothing, a few are bright)
     if (hk != 12.0 && wide > 1.0 && hpx > 2.2) {             // from afar: a grey of so much glass, and so much of it lit
       float some = hk == 13.0 ? 0.16 : hk == 2.0 ? 0.155 : 0.06, lit1 = litFar; some *= step(0.0, hp.y) * step(hp.y, tall);
-      alb = mix(alb, vec3(0.03, 0.034, 0.04), some); gloss = 0.6 * some; townGlow = some * lit1 * (hk == 13.0 ? 0.15 : 0.75); townShine = mix(vec3(1.0, 0.48, 0.16), vec3(1.0, 0.72, 0.42), TH(vec2(hs, 1.1)));
+      alb = mix(alb, vec3(0.03, 0.034, 0.04), some); gloss = 0.6 * some; townGlow = some * lit1 * (hk == 13.0 ? 0.15 : 0.75); townShine = mix(vec3(1.0, 0.36, 0.09), vec3(1.0, 0.74, 0.46), TH(vec2(hs, 1.1)));
     } else if (hk != 12.0 && wide > 1.0) {
       // windows: so many bays to a wall, a floor every 2.75 metres; sashes, frames, sills, a door, a shop
       bool high1 = hk == 13.0; float rare = hk == 3.0 ? 0.62 : hk == 9.0 ? 0.58 : 0.07, storey = high1 ? 100.0 : 2.75, bays = max(1.0, floor(wide / (high1 ? 3.3 : hk == 2.0 ? 2.35 + 0.8 * TH(vec2(hs, 1.7)) : 3.9))), bp = wide / bays, ib = floor(hp.x / bp), fl = floor(max(hp.y, 0.0) / storey), fx = (fract(hp.x / bp) - 0.5) * bp, fy = hp.y - fl * storey;
@@ -108,7 +108,7 @@ export const TOWN_PAINT_2 = /* glsl */`
         pane *= there; alb = mix(alb, mix(inside, frame, cut), pane); gloss = pane * (1.0 - cut) * 0.9;
         alb *= 1.0 - 0.30 * there * clamp(1.0 - abs(q.x) / (size1.x + 0.1), 0.0, 1.0) * smoothstep(-size1.y - 1.3, -size1.y - 0.15, q.y) * step(q.y, -size1.y - 0.15) * run * (1.0 - farK);      // (what has run down from the sill)
         townGlow = pane * (1.0 - cut) * on1 * mix(0.17 + 1.05 * h1 * h1 * h1, 0.30, stair1) * mix(1.0, 0.45, hang) * (0.75 + 0.35 * q.y) * (high1 ? 0.35 : 1.0);
-        float warm1 = fract(h3 * 7.31 + hs); townShine = h3 > 0.95 ? vec3(0.42, 0.62, 1.0) : stair1 > 0.5 ? vec3(0.95, 0.92, 0.70) : warm1 < 0.14 ? vec3(1.0, 0.30, 0.085) : warm1 > 0.88 ? vec3(0.86, 0.93, 1.0) : mix(vec3(1.0, 0.43, 0.13), vec3(1.0, 0.74, 0.45), h2);      // (a red shade, a cold tube in a kitchen, and every lamp between)
+        float warm1 = fract(h3 * 7.31 + hs); townShine = h3 > 0.95 ? vec3(0.42, 0.62, 1.0) : stair1 > 0.5 ? vec3(0.95, 0.92, 0.70) : warm1 < 0.14 ? vec3(0.95, 0.20, 0.05) : warm1 > 0.88 ? vec3(0.86, 0.93, 1.0) : mix(vec3(1.0, 0.33, 0.075), vec3(1.0, 0.72, 0.42), h2);      // (a red shade, a cold tube in a kitchen, and every lamp between)
       }
     }
     if (flood1 > 0.5 && townGlow < 0.03) { townGlow = 0.34 * smoothstep(-0.5, 1.5, hp.y) * exp(-max(hp.y, 0.0) / 8.0) * (0.55 + 0.45 * cos(hp.x * 1.5)) + 0.03 * smoothstep(26.0, 8.0, hp.y); townShine = alb * vec3(1.75, 1.18, 0.62); }
