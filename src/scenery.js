@@ -630,7 +630,7 @@ ${GROUND_LIGHT}
 #endif
 
 #if defined(TOWN) && !defined(STRUCT)
-  if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.085);      // (pools of light under the street lamps)
+  if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.20);      // (pools of light under the street lamps)
 #endif
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
@@ -781,7 +781,7 @@ void main() {
   float d2 = dot(c, c), a = max(1.0 - d2, 0.0), d = sqrt(d2), r = d / vGlass.x;
   // the glass, hard and small; round it what the lens and the damp air make of so bright a point: steep, and not the same to every side
   vec2 q = vec2(c.x * vGlass.z + c.y * vGlass.w, c.y * vGlass.z - c.x * vGlass.w) / max(d, 1e-3);
-  float uneven = 1.0 + 0.45 * (q.x * q.x - q.y * q.y) + 0.35 * q.x * (q.x * q.x - 3.0 * q.y * q.y);
+  float uneven = 1.0 + (0.45 * (q.x * q.x - q.y * q.y) + 0.35 * q.x * (q.x * q.x - 3.0 * q.y * q.y)) * smoothstep(10.0, 34.0, vGlass.y);      // (a small one is only a soft dot, or it looks like an asterisk)
   float core = clamp((1.0 - r) * vGlass.x * vGlass.y * 0.5 + 0.5, 0.0, 1.0), halo = a * a * uneven / (1.0 + 1.3 * r * r);
   core *= mix(1.0, 0.045 + 1.1 * exp(-7.0 * dot(c - vec2(0.05, -0.1) * vGlass.x, c - vec2(0.05, -0.1) * vGlass.x) / (vGlass.x * vGlass.x)), smoothstep(3.0, 9.0, vGlass.x * vGlass.y));      // (large in the lens one sees into it: the wire burns, the glass round it only glows)
   float pure = 1.0 - min(vCol.r, min(vCol.g, vCol.b)) / max(max(vCol.r, max(vCol.g, vCol.b)), 1e-4);      // (a coloured glass lets less through, and must not burn out to white)

@@ -84,7 +84,7 @@ export const TOWN_PAINT_2 = /* glsl */`
         vec3 paint = mix(mix(vec3(0.04, 0.10, 0.09), vec3(0.24, 0.035, 0.03), step(0.33, hs)), vec3(0.05, 0.07, 0.16), step(0.66, hs));
         alb = mix(alb, paint * (0.8 + 0.4 * grit), step(fy, 2.85) * step(0.0, hp.y)); alb = mix(alb, paint * 1.6, board * 0.6);
         float letters = board * step(0.45, TH(vec2(floor(hp.x / 0.21), hs))) * step(abs(fract(hp.x / wide) - 0.5), 0.3) * step(abs(fy - 2.58), 0.13) * (1.0 - smoothstep(0.08, 0.25, hpx)); alb = mix(alb, vec3(0.50, 0.44, 0.30), letters);
-        alb = mix(alb, mix(vec3(0.05, 0.05, 0.05), vec3(0.20, 0.15, 0.11), step(0.5, TH(floor(hp * vec2(2.2, 2.6)) + hs)) * (1.0 - smoothstep(0.15, 0.5, hpx))), glass1); gloss = glass1; townGlow = glass1 * mix(0.35, 2.6, step(0.45, TH(vec2(hs, 21.0)))); townShine = vec3(1.0, 0.78, 0.50);
+        alb = mix(alb, mix(vec3(0.05, 0.05, 0.05), vec3(0.20, 0.15, 0.11), step(0.5, TH(floor(hp * vec2(2.2, 2.6)) + hs)) * (1.0 - smoothstep(0.15, 0.5, hpx))), glass1); gloss = glass1; townGlow = glass1 * mix(0.10, 0.62, step(0.45, TH(vec2(hs, 21.0)))) * (0.45 + 0.75 * TH(floor(hp * vec2(1.1, 1.6)) + hs) * (1.0 - farK) + 0.4 * farK) * (0.6 + 0.4 * fy); townShine = vec3(1.0, 0.78, 0.50);
       } else if (isDoor > 0.5 && hk == 2.0) {
         vec2 q2 = vec2(fx, fy - 1.03); float door = TC(abs(q2) - vec2(0.46, 1.03), hw), jamb = TC(abs(q2) - vec2(0.60, 1.17), hw), light1 = TC(abs(vec2(fx, fy - 1.86)) - vec2(0.36, 0.13), hw); h1 = TH(vec2(hs, 14.4));
         alb = mix(alb, frame, jamb); alb = mix(alb, h1 < 0.25 ? vec3(0.22, 0.025, 0.02) : h1 < 0.5 ? vec3(0.02, 0.07, 0.05) : h1 < 0.75 ? vec3(0.03, 0.055, 0.14) : vec3(0.05, 0.045, 0.04), door); alb = mix(alb, vec3(0.03), light1); townGlow = light1 * 2.0 * step(0.4, h2);
@@ -112,7 +112,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     } else if (Ng.y < 0.5) { alb = mix(alb, vec3(0.05), TC(abs(vec2(hp.x - 0.87, hp.y - 0.12)) - vec2(0.9, 0.10), hw)); alb = mix(alb, vec3(0.30, 0.02, 0.015), TC(vec2(abs(abs(hp.x - 0.87) - 0.66), abs(hp.y - 0.44)) - vec2(0.13, 0.08), hw)); }
     if (hp.y > 1.0 && Ng.y < 0.5) { float g1 = clamp((0.34 - abs(hp.y - 1.34)) / hw.y + 0.5, 0.0, 1.0) * (L > 2.5 ? clamp((hp.x - 0.70 * L) / hw.x, 0.0, 1.0) : 1.0); alb = mix(alb, vec3(0.02, 0.025, 0.03), g1); gloss = mix(gloss, 1.0, g1); }
     alb = mix(alb, vec3(0.10, 0.085, 0.065), 0.35 * smoothstep(0.35, 0.0, hp.y) * step(Ng.y, 0.5)); glow = 0.0;
-  } else if (hk == 7.0) { float n1 = textureLod(uNoise, vec2(vWorld.x + vWorld.y, vWorld.z - vWorld.y) / 0.9, log2(hpx * 280.0)).g, n2 = textureLod(uNoise, vWorld.xz / 3.0, log2(hpx * 85.0)).r; alb = vTint.rgb * (0.30 + 1.3 * n1) * (0.6 + 0.8 * n2); Ng = normalize(Ng + (vec3(n1, n2, n1 * n2 * 2.0) - 0.5) * 1.2); glow = 0.0;      // ---- net
+  } else if (hk == 7.0) { float n1 = textureLod(uNoise, vec2(vWorld.x + vWorld.y, vWorld.z - vWorld.y) / 0.9, log2(hpx * 280.0)).g, n2 = textureLod(uNoise, vWorld.xz / 3.0, log2(hpx * 85.0)).r; alb = vTint.rgb * (0.30 + 1.3 * n1) * (0.6 + 0.8 * n2) * mix(0.40, 1.0, smoothstep(0.3, 2.2, vWorld.y + n2)); Ng = normalize(Ng + (vec3(n1, n2, n1 * n2 * 2.0) - 0.5) * 1.2); glow = 0.0;      // ---- net
   } else if (hk == 10.0) {                                   // ---- a boat's side: weed at the water, red below, a white line, rust from the scuppers, a dark strake
     float free1 = hz * 0.1, run = textureLod(uNoise, vec2(hp.x / 2.9 + hs * 9.0, hp.y / 21.0), log2(hw.x * 88.0)).r, soft = textureLod(uNoise, hp / 5.0 + hs, log2(hpx * 51.0)).r, k = min(free1 / 1.9, 1.0);
     alb = vTint.rgb * (0.74 + 0.5 * soft); alb = mix(alb, vec3(0.15, 0.062, 0.03), 0.75 * smoothstep(0.53, 0.70, run + 0.06 * (free1 - hp.y)) * k);
@@ -135,7 +135,7 @@ export const TOWN_LIGHT = /* glsl */`
     vec3 n1 = dot(Ng, rd) > 0.0 ? -Ng : Ng, r = reflect(rd, n1); float f = gloss * (0.05 + 0.95 * pow(max(1.0 - abs(dot(n1, rd)), 0.0), 5.0));
     col = mix(col, skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.35, 1.0, smoothstep(-0.05, 0.15, r.y)), f) + min(f * 6.0, 1.0) * sunE * sun * 0.35 * pow(max(dot(r, uSunDir), 0.0), 240.0);
   }
-  if (uLamps > 0.05 && townLamp > 0.004) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.085 * (0.45 + 0.55 * max(Ng.y, 0.0)));
+  if (uLamps > 0.05 && townLamp > 0.004) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.20 * (0.45 + 0.55 * max(Ng.y, 0.0)));
 `;
 // ---- the ground of a town, where the land's shader paints it (t: metres along the shore and inland)
 export const TOWN_GROUND = /* glsl */`
@@ -145,6 +145,7 @@ export const TOWN_GROUND = /* glsl */`
       vec3 grass = mix(vec3(0.050, 0.075, 0.024), vec3(0.105, 0.110, 0.045), smoothstep(0.35, 0.65, wear1)) * (0.55 + 0.9 * soil.g), bare1 = mix(vec3(0.165, 0.150, 0.125), vec3(0.095, 0.080, 0.062), smoothstep(0.4, 0.62, wear1)) * (0.6 + 0.8 * soil.g);
       vec3 yard = mix(grass, bare1, clamp(step(0.62, own1) + smoothstep(0.52, 0.66, mid + 0.35 * tuft), 0.0, 1.0) * 0.85);
       yard = mix(yard, vec3(0.20, 0.19, 0.17) * (0.7 + 0.5 * wear1), step(0.88, own1) * 0.8);
+      yard = mix(yard, mix(vec3(0.185, 0.176, 0.160), vec3(0.150, 0.135, 0.115), smoothstep(0.42, 0.60, wear1)) * (0.62 + 0.70 * soil.g), smoothstep(43.0, 40.0, t.y) * smoothstep(10.0, 18.0, t.y) * (0.94 - 0.8 * step(0.80, own1)));      // (between the front and the quay: gravel, trodden hard, a bed of grass here and there)
       float patch1 = smoothstep(0.57, 0.60, textureLod(uNoise, p.yx / 47.0, log2(max(metre, 0.05) * 5.5)).b);      // (where the road has been dug up and laid again)
       vec3 tar = vec3(0.088, 0.086, 0.084) * (0.62 + 0.72 * wear1) * mix(1.0, 0.62, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));
       vec3 flags = vec3(0.200, 0.190, 0.172) * (0.66 + 0.62 * wear1);
