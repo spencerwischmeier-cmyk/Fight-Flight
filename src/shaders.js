@@ -122,7 +122,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   if (far < 1.0 && d < 0.7) m = mix(fine(p, n, hr, lod) + (near > 0.01 ? near * 0.45 * (0.70 - textureLod(uDetail, p * (DETAIL_SCALE * 4.3) + uWind * 9.0, 0.0).r) : 0.0), 0.45, far);      // (deeper in than that they change nothing: a read saved)
   d = remap(d, m * eaten(hr) * (1.0 - 0.5 * far), 1.0, 0.0, 1.0);
   if (d <= 0.0) return vec3(0.0);
-  return vec3(share, firm(d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + LOOK.y), n.b * 0.7 + n.a * 0.3 + (0.5 - m) * 0.30);
+  return vec3(share, firm(d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + LOOK.y), n.b * 0.6 + n.a * 0.4 + (0.5 - m) * 0.55);
 }
 `;
 
