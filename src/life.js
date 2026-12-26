@@ -3,10 +3,10 @@
 // (solid things, and see-through ones), and nothing is worked out in JavaScript as they move: every corner knows whose it is and
 // the vertex shader asks the clock where that is now. Boats, ferry and whales go round long ellipses that were checked to lie on
 // water (tools/scenerylifetest.node.mjs); a ferry's is so thin that it runs from one harbour to the other and back.
+import { TOWNS, QUAY, PIERS, frontAt, spotOf } from './town.js';
 import * as THREE from 'three';
 import { game } from './game.js';
 import { AIR_GLSL } from './air.js';
-import { TOWNS, QUAY, PIERS, frontAt, spotOf } from './town.js';
 
 const WIND = [0.92, 0.39];                    // the way the clouds drift, too (world.js)
 // Whoever moves: the middle of its ellipse, one long half axis (x, z), the other half axis' length, where on it at the start (turns), metres a
