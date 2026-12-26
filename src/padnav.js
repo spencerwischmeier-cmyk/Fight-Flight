@@ -231,6 +231,12 @@ export class PadNav {
 
   _go(way) {
     if (!this.panel || !this._wake()) return;                   // the first push only brings the ring out
+    // (along a strip left and right go to its next and its last one, whatever stands nearer above or below; past its ends on to the rest)
+    const along = way === LEFT || way === RIGHT ? this.focus.closest?.('[data-strip]') : null;
+    if (along) {
+      const row = [...along.querySelectorAll(BUTTONS)].filter(b => !b.disabled && !b.hidden), next = row[row.indexOf(this.focus) + (way === RIGHT ? 1 : -1)];
+      if (next) { this._ring(next); this.moved?.(); return; }
+    }
     const els = this._els, boxes = this._boxes;
     els.length = 0; boxes.length = 0;
     let from = -1;

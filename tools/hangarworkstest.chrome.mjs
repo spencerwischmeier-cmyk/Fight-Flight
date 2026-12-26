@@ -73,7 +73,8 @@ const thumb = sel => page.evaluate(async sel => {
   for (const e of els) {
     e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); document.scrollingElement.scrollTo(0, 0);
     const boxes = els.map(x => { const r = x.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }), from = els.indexOf(e), rows = e.closest('[data-rows]');
-    to.set(e, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => (dy && rows ? inRows(boxes, from, dy, n => rows.contains(els[n])) : nearest(boxes, from, dx, dy))).filter(i => i >= 0).map(i => els[i]));
+    const strip = e.closest('[data-strip]'), row = strip ? els.filter(x => strip.contains(x)) : [], beside = dx => row[row.indexOf(e) + dx];      // (left and right run along a strip)
+    to.set(e, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => (dx && beside(dx) ? els.indexOf(beside(dx)) : dy && rows ? inRows(boxes, from, dy, n => rows.contains(els[n])) : nearest(boxes, from, dx, dy))).filter(i => i >= 0).map(i => els[i]));
   }
   const all = start => { const seen = new Set([start]), todo = [start]; while (todo.length) for (const x of to.get(todo.pop())) if (!seen.has(x)) { seen.add(x); todo.push(x); } return seen; };
   const first = P.querySelector('[data-back]') && usable(P.querySelector('[data-back]')) ? P.querySelector('[data-back]') : els[0], out = all(first);

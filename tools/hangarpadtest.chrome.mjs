@@ -71,7 +71,7 @@ async function newPage(w, h) {
       // walk the ring to a button with the D-pad: up or down until level with it, then along
       window.__walk = async sel => {
         const to = document.querySelector(sel);
-        for (let n = 0; n < 14 && document.activeElement !== to; n++) {
+        for (let n = 0; n < 34 && document.activeElement !== to; n++) {
           const f = document.activeElement.getBoundingClientRect(), t = to.getBoundingClientRect();
           const dy = (t.top + t.bottom - f.top - f.bottom) / 2, dx = (t.left + t.right - f.left - f.right) / 2;
           await window.__press(Math.abs(dy) > 12 ? (dy < 0 ? 12 : 13) : dx < 0 ? 14 : 15);
