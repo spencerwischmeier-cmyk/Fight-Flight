@@ -210,12 +210,13 @@ export function* steps({ far = false } = {}) {
     STAB, stabHinge: [[2.28, STAB_PIVOT_Z], [5.1, 9.7]],
     TAIL: [[FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0]], tailFull: [[4.2, -0.2], [FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0], [8.9, -0.2]],
     finMark: { x: 6.9, y: 1.45, sx: 6.7, sy: 0.7, rx: 7.65, ry: 2.35 },
-    soot: [[N.PIPE_X, 9.6], [-N.PIPE_X, 9.6]], mark: { x: 5.0, z: 3.0, tx: 5.0, tz: 3.1 }, well: CAN.well(-7.05, -4.75, 0.15),
+    soot: [[N.PIPE_X, 10.35], [-N.PIPE_X, 10.35]], mark: { x: 5.0, z: 3.0, tx: 5.0, tz: 3.1 }, well: CAN.well(-7.05, -4.75, 0.15),
     // what the skin is made of, for the painter: the hot aprons, a radar nose, dielectric caps on the fins, walkways, and where each vent dirties what lies behind it
     radome: -9.12,
     zones: [
       // the hot end of each nacelle: two metres of bare metal, straw where it is only warm, then brown, violet and blue toward the pipes
-      { kind: 'titanium', on: 'both', from: [N.PIPE_X, N.END_Z + 0.8], pts: [[0.88, 8.35], [1.25, 7.8], [N.PIPE_X, 8.05], [2.0, 7.8], [2.42, 8.35], [2.42, 9.85], [0.88, 9.85]] },
+      { kind: 'titanium', on: 'top', from: [N.PIPE_X, N.END_Z + 0.8], pts: [[0.88, 8.35], [1.25, 7.8], [N.PIPE_X, 8.05], [2.0, 7.8], [2.42, 8.35], [2.42, 9.85], [0.88, 9.85]] },
+      { kind: 'titanium', on: 'bottom', from: [N.PIPE_X, N.END_Z + 0.8], pts: [[0.88, 8.56], [2.42, 8.56], [2.42, 9.85], [0.88, 9.85]] },          // (further back here: the short fins take their paint from what lies ahead of it)
       { kind: 'radome', on: 'fin', pts: [[6.86, 2.58], [7.22, FIN.h], [9.15, FIN.h], [9.1, 2.58]] },
       { kind: 'walk', on: 'top', pts: [[2.62, 0.6], [3.35, 0.9], [3.35, 4.9], [2.62, 4.9]] },
       { kind: 'walk', on: 'top', pts: [[1.06, 1.7], [1.4, 1.7], [1.4, 4.9], [1.06, 4.9]] },
