@@ -135,9 +135,10 @@ export function* planSteps(t, ground) {
   }
   for (let k = 0; k < 11; k++) { const u = P.square.u - 19 + (k % 6) * 2.9 + (k > 5 ? 20 : 0), v = P.square.v + (k > 5 ? 7 : -5); if (rnd() < 0.75) P.cars.push({ u, v, c: (rnd() - 0.5) * 0.08, s: k % 2 ? 1 : -1, kind: rnd() < 0.1 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }); }      // (the square, where they stand side by side)
   for (const [x, z] of [[-19, -9], [-19, 8], [-6, 10.5], [8, 10], [19, -9], [20, 7], [13, 10.5]]) P.trees.push([P.church.u + x, P.church.v + z, 5.5 + rnd() * 3, rnd()]);
+  for (let u = -262; u < 226; u += 11 + rnd() * 9) if (Math.abs(u - P.square.u) > 27 && rnd() < 0.8) P.trees.push([u, 33 + rnd() * 3.5, 4.2 + rnd() * 3.4, rnd()]);      // (a row along the front, between the town and the quay)
   yield;
   // trees between the houses wherever there is room behind them, thicker toward the hill
-  for (let k = 0; k < 420 && P.trees.length < 120; k++) { const u = -285 + rnd() * 560, v = 55 + Math.sqrt(rnd()) * 235, g = ground(u, v); if (g > 4 && free(u, v, 4, 4, 1, 0) && steep(u, v, 5) < 5) { P.trees.push([u, v, 3.5 + rnd() * 4.5, rnd()]); take(u, v, 3.4, 3.4, 1, 0); } }
+  for (let k = 0; k < 640 && P.trees.length < 230; k++) { const u = -300 + rnd() * 600, v = 50 + Math.sqrt(rnd()) * 262, g = ground(u, v); if (g > 4 && free(u, v, 4, 4, 1, 0) && steep(u, v, 5) < 5) { P.trees.push([u, v, 3.5 + rnd() * 4.5, rnd()]); take(u, v, 3.4, 3.4, 1, 0); } }
   // farms out in the fields: a house, a barn, a wall round the yard, a tree against the wind
   P.farms = []; P.hamlet = [];
   if (t.hamlet) {                                          // a dozen houses along the road out, and their jetty

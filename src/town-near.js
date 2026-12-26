@@ -258,6 +258,7 @@ export function townJobs(B, T, t, ground, quay, far = false) {
   for (let k = 0; k < 400; k += far ? 60 : 14) jobs.push(() => { for (const h of t.plan.houses.slice(k, k + (far ? 60 : 14))) oneHouse(T, h, far); });
   jobs.push(() => church(T, t.plan, ground(t.plan.church.u, t.plan.church.v), far));
   jobs.push(() => { t.moored ??= moored(t, wet); if (far) t.moored.forEach((q, k) => boatThere(T, q, k, true)); });
+  if (far) jobs.push(() => { for (const q of t.plan.trees) if (q[2] > 3.4) tree(T, q, ground(q[0], q[1])); });
   if (!far) {
     for (let k = 0; k < 80; k += 10) jobs.push(() => t.moored.slice(k, k + 10).forEach((q, i) => boatThere(T, q, k + i, false)));
     for (let k = 0; k < 600; k += 90) jobs.push(() => { for (const q of t.plan.walls.slice(k, k + 90)) yardWall(T, q, ground); });
@@ -266,7 +267,7 @@ export function townJobs(B, T, t, ground, quay, far = false) {
     jobs.push(() => { const rnd = random(t.seed * 53); for (const q of t.plan.lines) {      // washing: sheets, shirts, a towel, on a line between two posts
       const [u0, v0] = q.a, [u1, v1] = q.b, L = Math.hypot(u1 - u0, v1 - v0), g = ground((u0 + u1) / 2, (v0 + v1) / 2); T.at((u0 + u1) / 2, (v0 + v1) / 2, g, (u1 - u0) / L, (v1 - v0) / L);
       for (let x = -L / 2 + 0.4; x < L / 2 - 0.6;) { const w = rnd() < 0.3 ? 1.5 : 0.4 + rnd() * 0.4, h = w > 1 ? 1.2 : 0.6 + rnd() * 0.4, lean = 0.10 + 0.3 * rnd(), c = rnd() < 0.55 ? [0.66, 0.66, 0.65] : [[0.06, 0.12, 0.28], [0.36, 0.06, 0.06], [0.40, 0.34, 0.10], [0.10, 0.10, 0.11], [0.36, 0.42, 0.48]][Math.floor(rnd() * 5)]; if (x + w < L / 2) T.solid(x, 1, -5).face([[x, 1.85, 0], [x + w, 1.85, 0], [x + w, 1.85 - h, lean], [x, 1.85 - h, lean]], c, 0, [[0, 0], [w, 0], [w, h], [0, h]], 0, 11.5); x += w + 0.12 + rnd() * 0.3; } } });
-    for (let k = 0; k < 160; k += 40) jobs.push(() => { for (const q of t.plan.trees.slice(k, k + 40)) tree(T, q, ground(q[0], q[1])); });
+    for (let k = 0; k < 280; k += 40) jobs.push(() => { for (const q of t.plan.trees.slice(k, k + 40)) tree(T, q, ground(q[0], q[1])); });
     jobs.push(() => { for (const [u, v, h] of lampsAt(t)) T.at(u, v, Math.max(ground(u, v), v < 22 ? y : 3)).box(0, 0, -0.4, h, 0.13, 0.13, STEEL, 1, 0, null).box(0, 0.3, h, h + 0.14, 0.24, 0.8, STEEL, 1); });
   }
   jobs.push(() => {                                         // the hamlet, and its jetty with the boats

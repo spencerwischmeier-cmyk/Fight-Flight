@@ -152,9 +152,9 @@ export const TOWN_GROUND = /* glsl */`
       vec3 yard = vec3(0.0), tar = vec3(0.0);
       if (street < 0.99) {
         vec3 grass = mix(vec3(0.050, 0.075, 0.024), vec3(0.105, 0.110, 0.045), smoothstep(0.35, 0.65, wear1)) * (0.55 + 0.9 * soil.g), bare1 = mix(vec3(0.165, 0.150, 0.125), vec3(0.095, 0.080, 0.062), smoothstep(0.4, 0.62, wear1)) * (0.6 + 0.8 * soil.g);
-        yard = mix(grass, bare1, clamp(step(0.62, own1) + smoothstep(0.52, 0.66, mid + 0.35 * tuft), 0.0, 1.0) * 0.85);
-        yard = mix(yard, vec3(0.20, 0.19, 0.17) * (0.7 + 0.5 * wear1), step(0.88, own1) * 0.8);
-        if (t.y < 44.0) yard = mix(yard, mix(vec3(0.185, 0.176, 0.160), vec3(0.150, 0.135, 0.115), smoothstep(0.42, 0.60, wear1)) * (0.62 + 0.70 * soil.g), smoothstep(43.0, 40.0, t.y) * smoothstep(10.0, 18.0, t.y) * (0.94 - 0.8 * step(0.80, own1)));      // (between the front and the quay: gravel, trodden hard, a bed of grass here and there)
+        yard = mix(grass, bare1, clamp(0.7 * step(0.84, own1) + smoothstep(0.60, 0.78, mid + 0.35 * tuft), 0.0, 1.0) * 0.8);
+        yard = mix(yard, vec3(0.20, 0.19, 0.17) * (0.7 + 0.5 * wear1), step(0.93, own1) * 0.7);
+        if (t.y < 44.0) yard = mix(yard, mix(vec3(0.185, 0.176, 0.160), vec3(0.150, 0.135, 0.115), smoothstep(0.42, 0.60, wear1)) * (0.62 + 0.70 * soil.g), smoothstep(43.0, 40.0, t.y) * smoothstep(10.0, 18.0, t.y) * (0.90 - 0.85 * smoothstep(0.44, 0.52, textureLod(uNoise, p / 83.0 + 0.6, log2(max(metre, 0.05) * 3.0)).g)));      // (between the front and the quay: gravel, trodden hard, a bed of grass here and there)
         yard = mix(yard, vec3(0.200, 0.190, 0.172) * (0.66 + 0.62 * wear1), walk);
       }
       if (street > 0.01) {
@@ -162,6 +162,7 @@ export const TOWN_GROUND = /* glsl */`
         tar = vec3(0.088, 0.086, 0.084) * (0.62 + 0.72 * wear1) * mix(1.0, 0.62, patch1) * (1.0 + 0.22 * smoothstep(-1.0, -2.2, sd));
       }
       vec3 laid = mix(mix(yard, tar, street), vec3(0.27, 0.26, 0.24), kerb * 0.75);
-      alb = mix(alb, laid * (0.85 + 0.3 * fine), max(town, street * step(1.0, h))); paved = 0.8 * max(town * 0.7, street);
+      float far1 = smoothstep(5.0, 9.4, sd + 3.0 * (mid - 0.5)) * smoothstep(44.0, 60.0, t.y);      // (behind the last yards the hill's own grass begins, so the town has no ruled edge)
+      alb = mix(alb, laid * (0.85 + 0.3 * fine), max(town * (1.0 - 0.9 * far1), street * step(1.0, h))); paved = 0.8 * max(town * 0.7, street);
       townSun = plan.r; townOpen = plan.g; townLamp = plan.a * (1.0 - smoothstep(4.0, 9.0, metre) * 0.4);
 `;
