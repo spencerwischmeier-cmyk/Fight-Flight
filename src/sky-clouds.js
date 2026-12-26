@@ -102,13 +102,16 @@ export function* cloudSteps(spec, dusk, noise) {
   const cov = new Float32Array(N * N), top = new Float32Array(N * N);
   const [t0, t1] = spec.thick ?? [0.1, 0.2], from = spec.from ?? 0.5, to = spec.to ?? 0.65;
   if (spec.kind === 'few') {
-    // only the hearts of dusk's biggest clouds are left standing, as tall as they were
+    // only the hearts of dusk's biggest clouds are left standing, nearly as tall as they were
     const [ox, oz, or] = spec.open ?? [0, 0, 0], cell = 65536 / N, far = d => Math.abs(d - 65536 * Math.round(d / 65536));
+    const nz = sampler(noise);
     for (let i = 0; i < N * N; i++) {
+      if (i % (N * 64) === N * 64 - 1) yield;
+      const x = i % N / N, y = Math.floor(i / N) / N, c = dusk.cov[i] < 0.02 ? 0 : dusk.cov[i] + 0.7 * (nz(0, x * 6 + 0.2, y * 6 + 0.9) - 0.5) + 0.35 * (nz(1, x * 9, y * 9 + 0.3) - 0.5);      // (bays and capes along their sides: a cut straight through left straight walls)
       const away = or ? smooth(or, or * 1.25, Math.hypot(far((i % N + 0.5) * cell - ox), far((Math.floor(i / N) + 0.5) * cell - oz))) : 1;
-      cov[i] = 0.9 * smooth(from, to, dusk.cov[i]) * away; top[i] = cov[i] > 0 ? dusk.top[i] : 0.04;
+      const k = smooth(from, to, c) * away;
+      cov[i] = 0.9 * k; top[i] = k > 0 ? 0.06 + (Math.max(dusk.top[i], 0.06) - 0.06) * Math.pow(k, 0.7) : 0.04;      // (domes again: cut out of dusk's as they stood they had walls)
     }
-    const nz = spec.thin ? sampler(noise) : null;
     for (const [tx, tz, r] of spec.thin ?? []) {
       const n = Math.ceil(r / cell), cx = Math.floor(tx / cell), cz = Math.floor(tz / cell);
       for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {

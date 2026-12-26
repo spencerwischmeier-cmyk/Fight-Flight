@@ -74,7 +74,7 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float torn = (remap(n.r, n.g * 0.625 + n.b * 0.25 + n.a * 0.125 - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9;       // (this noise sits in a narrow band; stretch it to 0..1)
   float x = min(max(torn, 0.0) + (fill + footAt(hr)) * w.r, 1.0) - 1.0 + covH;
   float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.12, 0.40, 0.48), vec3(0.42, 0.33, 0.25), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
-  float bite = mix(0.60, 1.0, smoothstep(0.02, 0.55, hr)) * (1.0 - 1.5 * fill) + 2.0 * max(LOOK.w, 0.0) * (1.0 - smoothstep(0.0, 0.2, hr));
+  float bite = mix(0.76, 1.0, smoothstep(0.02, 0.55, hr)) * (1.0 - 1.5 * fill) + 2.0 * max(LOOK.w, 0.0) * (1.0 - smoothstep(0.0, 0.2, hr));
   float heap = min(w.r * mix(1.5, 1.12, big), 1.0) * smoothstep(0.0, 0.035, hr) * smoothstep(1.0, 0.5, hr) * (0.6 + 0.4 * thin) * 1.25 - bite * (1.0 - bump);
   return vec2(mix(x, heap, uDrift.z), mix(covH, 0.8, uDrift.z));
 }
