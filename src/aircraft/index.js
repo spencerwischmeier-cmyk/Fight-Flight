@@ -292,6 +292,14 @@ export function anchorNow(model, pose, p, out = new THREE.Vector3()) {
   return out;
 }
 
+// ...and how it is turned there, as a quaternion: a missile hangs from its wing also when that is folded up. (What a swinging wing carries is another
+// thing: its pylons turn back into the wind, so a turn about the upright axis is left out.)
+export function turnNow(model, pose, p, out = new THREE.Quaternion()) {
+  out.identity(); let m = p.on ? model.moverByName[p.on] : null, hops = 0;
+  while (m && hops++ < 5) { if (Math.abs(m.axis.y) < 0.7) out.premultiply(_q.setFromAxisAngle(m.axis, pose[m.name] ?? 0)); m = m.parent ? model.moverByName[m.parent] : null; }
+  return out;
+}
+
 // A wing that swings as no swing-wing's does (`sweepAt`) is drawn on a friend where it stands at a friend's usual speed, 260 metres a
 // second: the pose for that, and a mover's shape turned by it, its own hinge and those it rides: { geo, at } (the same shape and place when nothing is turned).
 export const cruisePose = model => poseOf(model, { sweep: model.sweepAt ? THREE.MathUtils.smoothstep(260, model.sweepAt[0], model.sweepAt[1]) : 0 });

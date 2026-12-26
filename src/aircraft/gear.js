@@ -42,7 +42,7 @@ const SETS = {
   // the twin-boom: a fork under each boom, folding back into it (a small wheel: the boom is slim), and a small
   // nose wheel under the pod
   tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06, edge: 0.04 },
-    fold: { nose: [0.4, 180, 0, 88], main: [0.26, 180, 0, 88] } },
+    fold: { nose: [0.4, 180, 0, 88], main: [0.12, 180, 0, 98] } },
   // the attack jet: short thick legs from the body's lower corners, fat tyres set wide
   aj8: { sit: 1.62, nose: { z: -4.7, r: 0.27, w: 0.2, fork: true, tube: 0.085 }, main: { x: 1.45, from: 0.8, z: 1.6, r: 0.37, w: 0.27, tube: 0.09 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 108] } },
