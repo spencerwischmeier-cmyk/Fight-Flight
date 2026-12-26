@@ -12,10 +12,11 @@ import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
 import { deckSteps, deckSheet, wings } from './carrier-deck-shape.js';
 import { HELI, heliAt } from './carrier-heli.js';
-import { Crew } from './carrier-crew.js';
+import { Crew, PEOPLE } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
 
+const WANDS = PEOPLE.map((p, i) => (['director', 'beckon'].includes(p[4]) || (p[4] === 'tow' && p[0] === 'yellow') ? i : -1)).filter(i => i >= 0);
 const REACH = 1300, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), clock = () => performance.now();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), S_AT = new THREE.Vector3();
@@ -164,6 +165,8 @@ export class DeckClose {
     // the lamps along both edges of the landing run and its red foul line, points of light from the seat (their pools on the plates are the skin's)
     if (this.u.uLights.value > 0.3) { const D = DECK.run, k = 0.75 + 0.25 * this.u.uLights.value, ux = (D.x1 - D.x0) / 208, uz = -1; for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const m = 4 + i * 15.4; _p[0] = D.x0 + ux * m + s * DECK.half * 1.0; _p[1] = Y + 0.16; _p[2] = D.z0 + uz * m; const w = ship.toWorld(_p, _b), q = w.distanceTo(cam), z = Math.max(0.30, q * 0.0022); S.add(w, z, 8.5 * k, 7.8 * k, 6.0 * k, 0, 0, 0); }
       for (let i = 0; i < 10; i++) { _p[0] = 16.4; _p[1] = Y + 0.14; _p[2] = 96 - i * 14; const w = ship.toWorld(_p, _b); S.add(w, Math.max(0.26, w.distanceTo(cam) * 0.0019), 8, 0.8, 0.4, 0, 0, 0); } }
+    // after dark whoever directs an aircraft does it with two lit wands
+    if (this.u.uLights.value > 0.4 && d < 500) for (const i of WANDS) { const A = this.crew.at.array, o = i * 4, h = A[o + 3], c = Math.cos(h), n = Math.sin(h); for (const s of [-1, 1]) { const w = Math.sin(now * 3.4 + i + (s > 0 ? 0 : 0.35)), side = s * (0.42 + 0.06 * w), fore = -0.34 - 0.10 * w; _p[0] = A[o] + side * c + fore * n; _p[1] = A[o + 1] + 1.42 + 0.34 * w; _p[2] = A[o + 2] - side * n + fore * c; _p[1] += 0.2; S.add(ship.toWorld(_p, _b), Math.max(0.12, d * 0.0008), 8, 3.0, 0.4, 0, 0, 0); S.streak?.(0, 0.20, 0); } }
     // the slot leaks: thin wisps along it, laid over by the wind at once; thick while he stands on it
     const many = G.stand ? 26 : 10, thick = G.stand ? 0.115 : 0.05;
     for (let i = 0; i < many; i++) { const r = (i * 0.618) % 1, q = (now * (0.7 + 0.3 * r) + i * 0.37) % 1, z = C.z - 3 - r * (G.stand ? 34 : 96), a = Math.sin(q * Math.PI) * thick * (0.6 + 0.4 * Math.sin(i * 3.1)); if (a > 0.01) puff(C.x + 0.3 * Math.sin(i * 5) + q * 0.5, Y + 0.12 + q * (0.5 + 0.7 * r), z + q * wind * 0.55, 0.22 + q * 2.1, a, i); }

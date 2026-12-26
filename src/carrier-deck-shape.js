@@ -204,6 +204,13 @@ export function* deckSteps(ids = KINDS) {
     const V0 = [s * (sideAt(z, y + e, s) - x), e, 0], L0 = [s * (sideAt(z + e, y, s) - x), 0, e], N = unit(turn(V0, L0).map(k => k * s)), V = unit(V0), A = turn(V, N);
     for (const P of [K.pos, K.nor]) for (let i = from; i < P.length; i += 3) { const [a, b, c] = [P[i], P[i + 1], P[i + 2]], at = P === K.pos ? [s * x, y, z] : [0, 0, 0]; for (let j = 0; j < 3; j++) P[i + j] = at[j] + A[j] * a + V[j] * b + N[j] * c; }
   }
+  { // across the front of the bow, under the edge of the deck: a narrow walk with its rail and brackets, nets leaning out at both corners, lockers, and the end of the catapult's trough
+    K.at(); const z = -150.05, y = Y - 1.62, x0 = -12.4, x1 = 13.9, n = 11; K.box((x0 + x1) / 2, y - 0.10, z - 0.55, x1 - x0, 0.10, 1.05, LEAD);
+    K.rail(Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y, z - 1.03]), 1.02); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; K.bar([x, y - 0.1, z - 0.95], [x, y - 1.0, z + 0.35], 0.055, LEAD, 0, 4); }
+    for (const [x, w, h, c] of [[-9.6, 0.9, 0.7, PALE], [-3.4, 0.6, 1.0, LEAD], [1.6, 1.3, 0.55, PALE], [4.9, 0.5, 0.8, RED], [12.2, 0.8, 0.9, LEAD]]) K.box(x, y, z - 0.24, w, h, 0.42, c, 0, 0.96);
+    K.box(DECK.cat.x, Y - 1.02, z - 0.06, 2.3, 0.86, 0.16, STEEL, BARE).box(DECK.cat.x, Y - 0.90, z - 0.16, 1.7, 0.62, 0.04, BLACK); for (const q of [-1, 1]) K.bar([DECK.cat.x + q * 0.98, Y - 0.98, z - 0.2], [DECK.cat.x + q * 0.98, Y - 0.2, z - 0.2], 0.05, YELLOW, 0, 4);
+    for (const [a, b, o] of [[-13, -9.2, -1.5], [14.5, 10.6, 1.5]]) { const P = [[a, Y - 0.25, z - 0.1], [b, Y - 0.25, z - 0.1], [b, Y - 0.02, z - 1.7], [a + o * 0.5, Y - 0.02, z - 1.7]]; K.face(o < 0 ? P : P.slice().reverse(), DARK, NET); for (let i = 0; i < 4; i++) K.bar(P[i], P[(i + 1) % 4], 0.04, PALE, 0, 4); }
+  }
   // the guns that guard it: a white dome over six barrels, on the platforms at the four corners
   for (const [z, s, d] of [[-88, 1, 1.6], [-92, -1, 1.6], [124, 1, 1.6], [126, -1, 1.8]]) {
     const x = (s > 0 ? starAt(z) : portAt(z)) + s * (d + 0.4); K.at(x, z, s > 0 ? -0.9 : 0.9, Y - 3.2); K.turn(0, 0, 0, [[1.7, 0], [1.7, 0.2], [1.1, 0.3], [1.0, 1.2]], PALE, 0, 14).box(0, 1.1, 0.1, 1.9, 1.4, 1.9, WHITE, GLOSS, 0.86).turn(0, 2.4, 0.1, [[0.72, 0], [0.74, 0.8], [0.66, 1.25], [0.4, 1.6], [0, 1.72]], WHITE, GLOSS, 14); for (let k = 0; k < 6; k++) { const t = k * 1.047; K.bar([Math.cos(t) * 0.11, 1.75 + Math.sin(t) * 0.11, -0.7], [Math.cos(t) * 0.11, 1.75 + Math.sin(t) * 0.11, -2.9], 0.035, DARK, BARE, 5); } K.turn(0, 1.75, -1.9, [[0.19, -0.06], [0.19, 0.06]], DARK, BARE, 8, 2).box(0, 1.45, -0.7, 0.7, 0.6, 0.7, LEAD);
