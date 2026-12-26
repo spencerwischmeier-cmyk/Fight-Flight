@@ -40,7 +40,7 @@ export class Columns {
       const k = c.k, age = now - c.born, every = 74 * Math.sqrt(k), H = 720 * k; if (age > c.burns + every || age < -1) { c.on = false; continue; }
       const dx = c.pos.x - S.ex, dz = c.pos.z - S.ez, d = Math.sqrt(dx * dx + dz * dz); if (d > 30000 || !S.seen(_p.set(c.pos.x + W.x * every * 0.7, c.pos.y + H * 0.5, c.pos.z + W.z * every * 0.7), H)) continue;
       // (one body of smoke, not a pile of puffs: src/smoke-body.js)
-      B.add(S, c.pos.x, c.pos.y, c.pos.z, c.seed, age, c.burns, every, H, 20 * k, 150 * k, 0.05, 0.85 * clamp((c.burns - age) / 12, 0, 1), 1.7 * Math.sqrt(k), 1, W.x, W.z, c.pos.y - 3, c.gx, c.gz);
+      B.add(S, c.pos.x, c.pos.y, c.pos.z, c.seed, age, c.burns, every, H, 20 * k, 150 * k, 0.066, 0.85 * clamp((c.burns - age) / 12, 0, 1), 1.7 * Math.sqrt(k), 1, W.x, W.z, c.pos.y - 3, c.gx, c.gz);
     }
   }
 }

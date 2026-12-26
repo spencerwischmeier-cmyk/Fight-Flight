@@ -148,7 +148,7 @@ export class Scars {
       _a.set(x + wx * t + Math.cos(a) * o, y + (6 + 72 * u) * k, z + wz * t + Math.sin(a) * o); S.add(_a, Math.max(0.16 * k, d * 0.0011), 16 * h, 5.5 * h, 0.8 * h, 0, 0, 0); S.streak((wx - Math.sin(a) * 4) * 0.03, up * 0.03, (wz + Math.cos(a) * 4) * 0.03);
     }
     // (its smoke: one body, src/smoke-body.js; none of its own where a column stands for minutes already)
-    if (only !== 2 && !(tall > 1.05 && this.columns.at(x, z))) this.bodies.add(S, x, y + 2 * k, z, fract(seed * 1.7), age, 1e6, 9, 175 * tall * k, 6.5 * k, 38 * k, 0.055, 0.8 * hot, k, Math.min(1, hot * 1.6), wx, wz, y - 0.7);
+    if (only !== 2 && !(tall > 1.05 && this.columns.at(x, z))) this.bodies.add(S, x, y + 2 * k, z, fract(seed * 1.7), age, 1e6, 9, 175 * tall * k, 6.5 * k, 38 * k, 0.066, 0.8 * hot, k, Math.min(1, hot * 1.6), wx, wz, y - 0.7);
     S.floor = 0;
   }
 }

@@ -121,7 +121,7 @@ export class Sprites {
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07;
           vec4 t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
           vec2 qx = dFdx(vQ), qy = dFdy(vQ); float fine = vCell.z > 2.5 ? 0.0 : 1.0 - smoothstep(0.006, 0.014, length(qx) + length(qy));
-          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.35 + 0.65 * uFireK, uFireK * uFireK) * uFireK;          // (held back most in what would make it cream: with the eye wide open orange went to white)
+          float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.22 + 0.78 * uFireK, uFireK * uFireK) * uFireK * mix(0.46, 1.0, smoothstep(0.48, 0.85, uFireK));          // (held back most in what would make it cream: with the eye wide open orange went to white)
           if (vCell.z > 2.5 && vCell.z < 3.5) {          // a flame: white-hot low in the middle, red where it is thin
             float T = clamp(m * 1.15 - 0.12 + (n.x - 0.5) * 0.35, 0.0, 1.2) * smoothstep(0.02, 0.5, t.a);
             glow = vCol.rgb * pow(vec3(T), vec3(1.5, 2.4, 3.6)) * 1.15 * fireK * mix(vec3(0.62, 0.40, 0.25), vec3(1.0), smoothstep(0.55, 1.0, uFireK)); a = min(1.0, max(vCol.a * t.a * 0.6, glow.r * 0.5)); { float foot = smoothstep(-0.95, -0.55, vHow.w); glow *= foot; a *= foot; }
@@ -136,11 +136,11 @@ export class Sprites {
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim
             float back = max(-vSun.z, 0.0), sun = max(m + dot(lean, vSun.xy) + 0.36 * vSun.z * t.a, 0.0) + back * back * (0.9 + 1.7 * min(vHow.x, 1.0)) * (1.0 - t.a * 0.95) * (1.0 - 0.6 * a) + 0.09 * min(vHow.x, 1.0), sky = m * 1.35 + 0.42 * dot(lean, vUp);
-            col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(mix(vec3(1.0, 0.92, 0.80), vec3(1.0, 0.97, 0.93), smoothstep(0.15, 0.5, vHow.x)), vec3(1.0, 0.82, 0.62), dust) * (1.0 + 3.6 * (1.0 - smoothstep(0.12, 0.30, uSmokeSky.g)) * smoothstep(0.42, 0.06, vHow.x)) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m)
+            col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(mix(vec3(1.12, 1.0, 0.82), vec3(1.0, 0.97, 0.93), smoothstep(0.15, 0.5, vHow.x)), vec3(1.0, 0.82, 0.62), dust) * (1.0 + 3.6 * (1.0 - smoothstep(0.12, 0.30, uSmokeSky.g)) * smoothstep(0.42, 0.06, vHow.x)) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + vCol.rgb * 0.16 * (1.0 - m)
               + vFire * (1.0 + 0.10 * (1.0 - uFireK) * (1.0 / max(vHow.x, 0.05) - 1.0)) * (max(m * 0.8 + dot(lean, vWay.xy) * 1.2 + 0.4 * vWay.z * t.a, 0.0) + max(-vWay.z, 0.0) * 0.4 * (1.0 - t.a * 0.9)));          // (after dark soot gives back more of a fire than it truly does: black smoke beside a fire at night was a hole in the picture)
             if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               float k = clamp(vCol.r / 15.0, 0.0, 1.0), open = 1.0 - smoothstep(0.14, 0.52, m), T = clamp(k * 1.05 + (open - 0.5) * 0.95 + (n.x - 0.5) * 0.6 + 0.10 * min(1.0, k * 6.0) - 0.12, 0.0, 1.12);
-              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.7, 3.8)) * 1.15 * fireK * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45));
+              glow = vCol.rgb * pow(vec3(T), vec3(1.7, 2.7, 3.8)) * 1.15 * fireK * smoothstep(0.05, 0.6, t.a) * smoothstep(-0.05, 0.30, vHow.w); a = max(a, min(1.0, glow.r * 0.45)); col *= 1.0 - 0.72 * (1.0 - smoothstep(0.5, 0.9, uFireK)) * min(1.0, vCol.r * 0.25);          // (after dark the soot between the flames stays black: lit up as cold soot is, it laid a pink veil over them)
             }
           }
           gl_FragColor = vec4(mix(uHaze, col, vLeft) * a + glow * vLeft, a) * (1.0 - cloudInFront(vHow.y));          // (fire hides what is behind it: a red rim over blue sky came out pink)

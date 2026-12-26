@@ -53,5 +53,6 @@ for (const n of ['depotnight', 'depotdusk', 'shipnight', 'columnnoon', 'columndu
 add('land05', 24, 'noon', mark(true)); add('land12', 74, 'noon', mark(true)); add('sea05', 22, 'noon', mark(false)); add('shipnoon', 220, 'noon', toSea('escort', 0.6, hitSoon + `for (const x of c.scars.columns.items) if (x.on && !x.told) { x.told = 1; x.born -= 60; x.burns += 60; } ` + away(1000, 420)));
 for (const n of ['depotnight', 'depotdusk', 'shipnight', 'overwreck', 'columnnoon', 'columndusk', 'columnfar', 'shipnoon']) { const a = S[n].frames ?? 0, b = /night|over/.test(n) ? 14 : 6; S[n].skip += a - b; S[n].frames = b; }
 const want = process.argv.slice(3);
+// (the first picture of a run may still have the round stand-ins for smoke, whose picture is on its way: round 17's "rings and shells". Ask for something else first)
 // (in the order they are asked for: a run that is cut off has the first of them)
 const named = want.length ? want.flatMap(w => Object.keys(S).filter(k => k === w || (w.endsWith('*') && k.startsWith(w.slice(0, -1))))) : Object.keys(S); console.log(JSON.stringify([...new Set(named)].map(k => S[k])));

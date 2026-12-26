@@ -48,7 +48,7 @@ const HOURS = {
   back: { sun: [-0.3, 0.42, -0.85], e: [14.8, 13.2, 11.1], a: [0.163, 0.238, 0.437], top: [0.06, 0.14, 0.36], low: [1.2, 1.4, 1.5], sea: [0.05, 0.10, 0.16], exp: 0.57 },
   dusk: { sun: [-0.75, 0.09, -0.5], e: [7.74, 3.71, 1.11], a: [0.058, 0.085, 0.175], top: [0.036, 0.058, 0.13], low: [0.95, 0.60, 0.40], sea: [0.03, 0.035, 0.06], exp: 0.9 },
   storm: { sun: [0.277, 0.588, 0.76], e: [0.44, 0.42, 0.41], a: [0.127, 0.148, 0.19], top: [0.10, 0.12, 0.155], low: [0.66, 0.74, 0.83], sea: [0.03, 0.045, 0.06], exp: 0.7 },
-  night: { sun: [0.66, 0.31, -0.68], e: [1.08, 0.96, 0.75], a: [0.0154, 0.033, 0.086], top: [0.010, 0.023, 0.064], low: [0.10, 0.17, 0.25], sea: [0.008, 0.016, 0.03], exp: 0.42 },
+  night: { sun: [0.66, 0.31, -0.68], e: [1.08, 0.96, 0.75], a: [0.0154, 0.033, 0.086], top: [0.010, 0.023, 0.064], low: [0.10, 0.17, 0.25], sea: [0.008, 0.016, 0.03], exp: +(process.env.LAB_NIGHT ?? 0.42) },
 };
 const BACK = { v: '#version 300 es\nin vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', f: '#version 300 es\nprecision highp float; in vec2 vP; out vec4 o; uniform vec3 R, U, F, S, uTop, uLow, uSea, E; uniform vec2 T; void main() { vec3 d = normalize(F + R * vP.x * T.x + U * vP.y * T.y); vec3 c = mix(uLow, uTop, pow(clamp(d.y, 0.0, 1.0), 0.45)) + E * 0.006 * pow(max(dot(d, S), 0.0), 12.0); if (d.y < 0.0) c = mix(uLow * 0.8, uSea, smoothstep(0.0, 0.12, -d.y)); o = vec4(c, 1.0); }' };
 const names = [], v3 = (...a) => new THREE.Vector3(...a);
