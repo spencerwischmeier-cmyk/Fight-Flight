@@ -427,12 +427,19 @@ only changes the light on the meshes instead of building them again.
 
 | | Draw calls | Triangles |
 | --- | --- | --- |
-| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 40,000 (Harrow Quay), 36,100 (Stonewake Harbour) |
-| A town further off, to 24 km | 1 | 8,300, 5,800 |
-| Boats, ships, birds, mills, cars (one draw), wakes, smoke, lamps of cars, beams (one draw) | 2 | 7,500 |
+| A town within 1,900 m (`FAR`; "Smoothest" 900) | 1 | 43,200 (Harrow Quay), 39,300 (Stonewake Harbour) |
+| A town further off, to 24 km | 1 | 9,250, 6,650 |
+| A village within 13 km and in the picture | 1 | 900 to 1,350 |
+| Boats, ships, birds, mills, cars, people, flags (one draw), wakes, smoke, lamps of cars and their light on the road, beams (one draw) | 2 | 8,800 |
 | Every lamp with its gleam on the water, and the glow over each place | 1 | points |
 | Trees, within reach of Harrow or Stonewake and below 2,600 m | 1 | 14,900 ("Smoothest" 8,900) |
 
+- **The harbour** (round 17): `QUAY` has crane yards at both ends (front at v -98) and between them the old fishing harbour, a basin that reaches in to v -50; ask `frontAt(u)` where the edge is, and `PIERS` where the piers are. `dredge(isl, t)`, called right
+  after the town's ground is levelled, digs the harbour 15 m deep: no beach before the quay, no surf behind the breakwater. **Nothing solid may reach further down than -0.7 m**: the sea is drawn behind what is built, so whatever is below it is seen through it.
+  A quay's top has a glow of -10 less the way the shore runs, its walls -30, the side of a breakwater -50: all painted in `TOWN_WEAR`. By day a town takes 72 in 100 of the sun (`townSun` in town-paint.js): a high sun full on it bleached it in the real page.
+- `src/town-villages.js`: **a few houses, a jetty and lamps on the islands that have no harbour** (`VILLAGES`: a place, a number, how many houses). `planVillage` finds the way to the water, level spots for the houses and the nearest shore for the jetty from the
+  island's own heights. One mesh each, made when somebody comes within 15 km, shaded together with the rocks (`crags` in scenery.js).
+- Candle Bay on Hoarfell (`src/north-built.js`) is made of the same shapes since round 17: `b.own` is its `aHouse`, roof 4 is snow. By each lighthouse stand its keepers' houses and a platform of stone (`light: true` in `VILLAGES`).
 - `src/town.js`: where the towns are, the quay with piers, cranes and tanks (`buildQuay`), the roads, `COUNTRY_GLSL` (the rules for where fields and woods are; `src/trees.js` plants by them) and `TOWN_WEAR` (what time has done to the quays and to
   anything built that has no list of its own; the quay's road, bays and rails are painted there).
 - `src/town-plan.js`: **where everything stands**, from one random number a town: `streetsOf` (seven streets along the hill, seven lanes across, the road out), `planTown` (houses in terraces beside them, yards, walls, sheds, washing, cars, trees,
@@ -443,12 +450,13 @@ only changes the light on the meshes instead of building them again.
   kind, the kind plus this house's own fraction): the kinds are listed at the top. `townJobs` is the work in pieces, near or far; `townCasts` what throws shadows. Add a building in `waterfront`, a kind of clutter in `clutter`.
 - `src/town-paint.js`: **the paint**, inside the land's shader where it draws what is built (no programme of its own): slate, tiles, stone slabs and tin; render, field stone, brick, boards; windows by the bay and the floor with frames, curtains, a door,
   shops; cars, hulls, nets, containers, glass that mirrors the sky. Round `vHouse.w` and `.z` (`hs`, `hz`) before throwing dice with them, or every pixel falls differently. A tree in a town is one of around.js's pictures, turned by the vertex shader.
-  Kind 8 is the shadow of a house in the fields, outside the map: its walls laid along the ground, away from the sun, by the vertex shader (`shadowOf`). Windows: `litShare` of a house's are lit, each goes on or off by itself every three and a half minutes.
+  Kind 8 is the shadow of a house in the fields, outside the map: its walls laid along the ground, away from the sun, by the vertex shader (`shadowOf`). Windows: `litShare` of a house's are lit, each goes on or off by itself every three and a half minutes; from beyond 2.2 m a pixel a whole wall has one strength (`litFar`: most next to nothing, a few bright).
+  Keep them weak: lit walls that are all the same cream are what gave the night away.
 - `src/town-mesh.js`: `TownMesh` puts it on the chip. Nothing at the start: plan, far mesh and map a piece a frame on the title screen, the near mesh when somebody comes within 9 km (about 65 pieces, one a frame).
   `game.scenery.finishTowns()` does all of it at once (pictures, tests).
 - `src/town-lamps.js`: **lamps from afar**. Every lamp has a rank; the further off, the fewer are drawn (`share`), the more unequal, the yellower, and they twinkle. A lamp's third number under nought means a gleam on the water (its height), -500 the
   glow over a whole place. `gleams()` makes a gleam for every lamp within 55 m of water. The shaders themselves are `LAMP_VERT`, `LAMP_FRAG` in scenery.js (the airfield's lamps are in the same draw).
-- `src/life.js`: whoever moves. Beside the fishing boats and the ferry: a container ship past Harrow, tankers at anchor off both harbours, five wind mills behind Harrow Quay (`MILLS`), cars by day on the roads. A shape's `high` is where its side ends: below it
+- `src/life.js`: whoever moves. Beside the fishing boats and the ferry: a container ship past Harrow, tankers at anchor off both harbours, five wind mills behind Harrow Quay (`MILLS`), cars by day on the roads, forty people a town (kind 6: there and back between two places, seen within 1.1 km), flags (kind 7), the light of cars' lamps on the road (kind 14), and smoke from twelve stoves a town, whose places are written in once the town is planned (`stoves`). A shape's `high` is where its side ends: below it
   SOLID_FRAG paints red lead, a white line, plates, weed and rust; `vSort` 2 is containers, each its own colour.
 - Roads are up to 14 straight lengths an island (`TOWNS[].roads`, and `lanes`, which have no traffic).
 - The trees of the woods cost no JavaScript as the jet moves: an instance is a place in a grid pushed out ahead of the camera, and its vertex shader asks a small

@@ -3,6 +3,7 @@
 // (solid things, and see-through ones), and nothing is worked out in JavaScript as they move: every corner knows whose it is and
 // the vertex shader asks the clock where that is now. Boats, ferry and whales go round long ellipses that were checked to lie on
 // water (tools/scenerylifetest.node.mjs); a ferry's is so thin that it runs from one harbour to the other and back.
+import { TOWNS, QUAY, PIERS, frontAt, spotOf } from './town.js';
 import * as THREE from 'three';
 import { game } from './game.js';
 import { AIR_GLSL } from './air.js';
@@ -12,7 +13,7 @@ const WIND = [0.92, 0.39];                    // the way the clouds drift, too (
 // second along the long side, and what it is
 const boat = (x, z, ax, az, b, at, speed = 3.6) => ({ x, z, ax, az, b, at, speed, kind: 'boat' });
 export const MOVERS = [
-  { x: 27650, z: 22700, ax: 5250, az: 9000, b: 700, at: 0.80, speed: 11, kind: 'ferry' },            // Harrow Quay to Stonewake Harbour
+  { x: 28136, z: 22165, ax: 5055, az: 9162, b: 350, at: 0.02, speed: 11, kind: 'ferry' },            // Harrow Quay to Stonewake Harbour, from one harbour mouth to the other (it has just cast off when the game is opened)
   boat(33350, 31250, 300, 420, 260, 0.10), boat(32150, 30500, -260, 520, 300, 0.55), boat(34500, 32300, 520, 160, 240, 0.8, 3),    // off Harrow Quay
   boat(22500, 13800, 300, 300, 260, 0.3), boat(21900, 12600, -150, 480, 280, 0.7),                    // off Stonewake Harbour
   boat(23000, 33300, 480, 260, 320, 0.2), boat(19300, 33700, 500, 120, 300, 0.6),                     // round the atoll's reef, where the fish are
@@ -89,7 +90,7 @@ void main() {
   vec2 at, way;
   if (kind > 3.5) { at = near(aPath.xy); way = kind > 4.5 ? normalize(aPath.zw) : -WIND / length(WIND); } else along(0.0, at, way);
   float off = length(vec3(at, cameraPosition.y));
-  if (off > (kind == 1.0 ? 2200.0 : kind > 4.5 ? 3000.0 : kind < 0.5 ? 14000.0 + 10000.0 * aBird.x : 14000.0)) return;
+  if (off > (kind == 1.0 ? 2200.0 : kind == 6.0 ? 1100.0 : kind > 4.5 ? 3000.0 : kind < 0.5 ? 14000.0 + 10000.0 * aBird.x : 14000.0)) return;
   vec3 p = position, n = normal; vec3 to;
   float dusky = 1.0;
   if (kind == 1.0) {
@@ -106,6 +107,13 @@ void main() {
     float beat = sin(uTime * (7.0 + 5.0 * fright) + seed * 60.0) * max(smoothstep(-0.35, 0.35, sin(uTime * 0.6 + seed * 31.0)), fright);
     p.y += abs(p.z) * (0.18 + 0.75 * beat); p *= big * (1.0 - smoothstep(1100.0, 1500.0, d));
     n = vec3(0.0, 1.0, 0.0);
+  } else if (kind > 6.5) {                                   // a flag: it streams down the wind from its pole, and a wave runs out along it
+    float w = p.x * 2.2 - uTime * 7.5 + aBird.z * 20.0; to = vec3(at.x, aBird.y - cameraPosition.y, at.y);
+    p.z += 0.17 * p.x * sin(w); p.y += 0.06 * p.x * sin(uTime * 2.3 + p.x) - 0.045 * p.x * p.x; n = normalize(vec3(-0.37 * p.x * cos(w), 0.0, 1.0) * step(0.1, p.x) + n * step(p.x, 0.1));
+  } else if (kind > 5.5) {                                   // somebody on foot: there, a rest, and back again
+    float s = uTime / aBird.x + aMove.z, turn = fract(s), f = smoothstep(0.08, 0.92, abs(turn * 2.0 - 1.0)); if (turn < 0.5) way = -way;
+    to = vec3(at + aPath.zw * f, 0.0).xzy; to.y = mix(aMove.x, aMove.y, f) - cameraPosition.y;
+    p *= max(1.0, off * 0.0015) * (1.0 - smoothstep(850.0, 1100.0, off)); p.y += 0.035 * abs(sin(uTime * 5.6 + aBird.z * 40.0));
   } else if (kind > 4.5) {                                   // a car on its length of road (the same one whose lamps are seen after dark: SOFT_VERT, kind 12)
     float turn = uTime / aBird.x - aMove.z, id = floor(turn), f = turn - id;
     if (fract(sin(id * 12.9898 + aBird.z * 71.0) * 43758.5453) > aBird.y) return;
@@ -185,14 +193,15 @@ void main() {
   } else if (kind == 11.0) {
     // smoke: a string of puffs that rise, lean and spread. aSoft: height of the chimney, its number in the string (0 to 1), size, speed of the wind on it
     vec2 at, way; along(0.0, at, way);
-    if (length(at) > 11000.0) return;
+    float house1 = step(aSoft.z, 2.0);                       // (a stove's, not a ship's or the power house's: thin, and seen from near by only)
+    if (length(at) > mix(11000.0, 2600.0, house1)) return;
     float age = fract(aSoft.y + uTime / 26.0), size = aSoft.z * (0.35 + 2.6 * sqrt(age));
     to = vec3(at + WIND * aSoft.w * age * 26.0, 0.0).xzy;
     to.y = aSoft.x + size * 0.4 + aSoft.z * 5.5 * pow(age, 0.6) - cameraPosition.y;
     to.xz += vec2(sin(aSoft.y * 47.0), cos(aSoft.y * 31.0)) * size * 0.5 * age;
     vec3 f = normalize(to), r = normalize(vec3(-f.z, 0.0, f.x)), u = cross(r, f);
     to += (r * position.x + u * position.y) * size;
-    a = 0.42 * here * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
+    a = mix(0.27, 0.30, house1) * here * smoothstep(0.0, 0.05, age) * pow(1.0 - age, 1.6);
     col = (grey + uSunLow * uSunK * sunAt(to.xz) * (0.10 + 0.10 * max(dot(f, uSunDir), 0.0))) * 0.55;
   } else if (kind == 12.0) {
     // a car: aPath is one length of road (from, to), aMove the heights of its ends and its place in the road, aSoft: seconds to drive it, share of cars, side
@@ -200,14 +209,23 @@ void main() {
     float turn = uTime / aSoft.x - aMove.z, id = floor(turn), f = turn - id;      // the same car goes on from one length to the next
     if (fract(sin(id * 12.9898 + aSoft.z * 71.0) * 43758.5453) > aSoft.y) return;
     vec2 q0 = near(aPath.xy), q1 = q0 + aPath.zw, d = normalize(aPath.zw);
-    vec2 at = mix(q0, q1, f) + vec2(-d.y, d.x) * 2.2;
-    to = vec3(at.x, mix(aMove.x, aMove.y, f) + 1.2 - cameraPosition.y, at.y);
+    vec2 at = mix(q0, q1, f) + vec2(-d.y, d.x) * 1.5; at += d * (dot(d, -at) > 0.0 ? 2.5 : -2.4);      // (the lamps at whichever end is seen)
+    to = vec3(at.x, mix(aMove.x, aMove.y, f) + 0.8 - cameraPosition.y, at.y);
     float dist = length(to); if (dist > 9000.0) return;
-    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(0.6 + 0.7 * max(toward, 0.0), 1.5 * px);
+    float toward = dot(d, -to.xz / dist), px = dist * 0.0012, size = max(0.7 + 0.6 * max(toward, 0.0), 1.5 * px); vWet.x = 1.0 - smoothstep(90.0, 260.0, dist);
     vec3 fw = to / dist, r = normalize(vec3(-fw.z, 0.0, fw.x)), u = cross(r, fw);
     to += (r * position.x + u * position.y) * size;
     solid = 0.0; a = 1.0;
     col = (toward > 0.0 ? vec3(1.0, 0.86, 0.62) * (0.25 + 0.75 * toward) : vec3(0.75, 0.05, 0.02) * 0.6) * uLamps * 6.0 * clamp(3.0 / size, 0.25, 1.0);
+  } else if (kind == 14.0) {
+    // what that car's lamps light of the road before it: a soft patch lying on the ground. The same numbers as its lamps
+    if (uLamps < 0.5) return;
+    float turn = uTime / aSoft.x - aMove.z, id = floor(turn), f = turn - id;
+    if (fract(sin(id * 12.9898 + aSoft.z * 71.0) * 43758.5453) > aSoft.y) return;
+    vec2 d = normalize(aPath.zw), at = near(aPath.xy) + aPath.zw * f + vec2(-d.y, d.x) * (2.0 + position.x * (1.2 + 3.4 * position.y)) + d * (3.0 + 30.0 * position.y);
+    to = vec3(at.x, mix(aMove.x, aMove.y, f + (3.0 + 30.0 * position.y) / length(aPath.zw)) + 0.3 - cameraPosition.y, at.y); if (length(to) > 3600.0) return;
+    to *= 0.985;                                             // (a little nearer than it lies, or the road would show through it)
+    solid = 0.0; a = 1.0; col = vec3(1.0, 0.84, 0.58) * uLamps * 0.045 * (1.0 - smoothstep(2400.0, 3600.0, length(to)));
   } else {
     // a beam: aSoft: height of the lantern, seconds to a turn, where it starts, which of its two ends
     if (uLamps < 0.5) return;
@@ -219,7 +237,7 @@ void main() {
     to += across * position.x * (1.6 + 0.022 * s);
     solid = 0.0; a = 1.0;
     float face = max(dot(d, -normalize(root)), 0.0);          // much brighter when it swings toward the eye
-    col = vec3(1.0, 0.90, 0.68) * uLamps * (0.20 + 0.7 * pow(face, 24.0)) * pow(1.0 - position.y, 1.5);
+    col = vec3(1.0, 0.90, 0.68) * uLamps * (0.17 + 0.7 * pow(face, 24.0)) * pow(1.0 - position.y, 1.3) * pow(1.6 / (1.6 + 0.022 * s), 0.75);      // (the same light, spread ever wider)
   }
   float dist = length(to); vec3 k = hazeTo(to, dist);
   vCol = vec4(col * k + vAir * solid, a); vAir = vec3(solid);
@@ -242,8 +260,9 @@ void main() {
     float want = min(max(mid, 1.15 * arm), 1.0);
     a *= smoothstep(0.95 - want, 1.30 - 0.75 * want, 0.36 * net + 0.75 * fine) * (0.60 + 0.40 * want) + 0.24 * mid;
   } else if (vAt.z < 11.5) { float r = dot(vAt.xy, vAt.xy); a *= max(1.0 - r, 0.0) * smoothstep(0.25, 0.7, texture2D(uNoise, vAt.xy * 0.11 + vCol.a * 0.7).r + 0.25 * (1.0 - r)); }
-  else if (vAt.z < 12.5) { a *= max(1.0 - dot(vAt.xy, vAt.xy), 0.0); a *= a; }
-  else a *= (1.0 - x) * (1.0 - x);
+  else if (vAt.z < 12.5) { vec2 q = mix(vAt.xy, vec2(abs(vAt.x) - 0.52, vAt.y) * 2.3, vWet.x); a *= max(1.0 - dot(q, q), 0.0); a *= a; }      // (two lamps from near by, one light from afar)
+  else if (vAt.z > 13.5) a *= (1.0 - x * x) * smoothstep(0.0, 0.16, y) * (1.0 - y) * (1.0 - y);
+  else a *= (1.0 - x) * (1.0 - x) * (0.45 + 1.1 * texture2D(uNoise, vec2(y * 1.7 + vAt.x * 0.02, uTime * 0.013)).r);      // (haze is never even)
   vec3 col = vCol.rgb * a;
   float above = smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb * a * vAir.r, above); }
@@ -325,6 +344,10 @@ export const SHAPES = {
   tower() { const s = shape(), c = [0.62, 0.62, 0.60]; for (let k = 0; k < 6; k++) { const a = k * 1.0472, b = a + 1.0472, P = (t, r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; s.quad(P(b, 1.15, -2), P(a, 1.15, -2), P(a, 0.68, 29.4), P(b, 0.68, 29.4), c); } s.box(-3.4, 1.5, 29.2, 31.2, -0.95, 0.95, c, 0, [0.55, 0.55, 0.53]); s.box(-3.0, -2.6, 31.2, 31.6, -0.2, 0.2, [0.5, 0.03, 0.02], 1.5); return s; },
   rotor() { const s = shape(), c = [0.62, 0.62, 0.60]; for (let k = 0; k < 3; k++) { const a = k * 2.0944, P = (r, w, x) => [x + 1.9, Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w]; s.quad(P(0, -0.4, 0.2), P(0, 0.4, -0.1), P(3, 1.05, -0.15), P(3, -0.6, 0.25), c); s.quad(P(3, -0.6, 0.25), P(3, 1.05, -0.15), P(14.2, 0.36, 0), P(14.2, -0.26, 0.05), c); } s.box(1.4, 2.6, -0.6, 0.6, -0.6, 0.6, c); return s; },
   car() { const s = shape(), c = [0.5, 0.5, 0.5]; s.box(-2.0, 2.1, 0.25, 0.85, -0.86, 0.86, c, 0); s.quad([0.9, 0.85, -0.8], [0.9, 0.85, 0.8], [0.2, 1.42, 0.64], [0.2, 1.42, -0.64], GLASS); s.quad([-1.7, 0.85, 0.8], [-1.7, 0.85, -0.8], [-1.2, 1.42, -0.64], [-1.2, 1.42, 0.64], GLASS); for (const z of [-1, 1]) { const q = [[-1.7, 0.85, z * 0.8], [0.9, 0.85, z * 0.8], [0.2, 1.42, z * 0.64], [-1.2, 1.42, z * 0.64]]; if (z > 0) s.quad(q[1], q[0], q[3], q[2], GLASS); else s.quad(...q, GLASS); } s.quad([-1.2, 1.42, -0.64], [0.2, 1.42, -0.64], [0.2, 1.42, 0.64], [-1.2, 1.42, 0.64], c); return s; },
+  // somebody on the quay: trousers, a jacket, a head, each two crossed cards. Every third wears the yellow of who works there
+  person(k) { const s = shape(), card = (w, y0, y1, c) => { s.quad([0, y0, -w], [0, y0, w], [0, y1, w], [0, y1, -w], c); s.quad([-w * 0.55, y0, 0], [w * 0.55, y0, 0], [w * 0.55, y1, 0], [-w * 0.55, y1, 0], c); }; card(0.17, 0, 0.86, [[0.035, 0.04, 0.055], [0.09, 0.08, 0.065], [0.05, 0.05, 0.05]][k % 3]); card(0.25, 0.82, 1.48, k % 3 === 0 ? [0.55, 0.42, 0.03] : [[0.30, 0.05, 0.04], [0.05, 0.08, 0.18], [0.10, 0.11, 0.09], [0.42, 0.42, 0.40], [0.04, 0.045, 0.05]][k % 5]); card(0.11, 1.48, 1.76, k % 4 === 1 ? [0.5, 0.2, 0.03] : [0.24, 0.15, 0.10]); return s; },
+  // the harbour's flag: teal, with a cream band by the pole
+  flag() { const s = shape(); s.box(-0.05, 0.05, -5.6, 0.95, -0.05, 0.05, [0.5, 0.5, 0.48]); for (let i = 0; i < 6; i++) s.quad([0.12 + i * 0.44, -0.85, 0], [0.56 + i * 0.44, -0.85, 0], [0.56 + i * 0.44, 0.85, 0], [0.12 + i * 0.44, 0.85, 0], i < 2 ? [0.60, 0.57, 0.48] : [0.02, 0.17, 0.17]); return s; },
   whale() {
     const s = shape(), c = [0.045, 0.055, 0.065], X = [-7.5, -3, 1.5, 6], W = [0.25, 1.3, 1.6, 0.35], H = [0.1, 1.15, 1.35, 0.25];
     for (let i = 0; i < 3; i++) for (const z of [-1, 1]) {
@@ -340,6 +363,7 @@ export const SHAPES = {
     return s;
   },
 };
+const PEOPLE = 40, STOVES = 12;              // in each town: how many are out and about, and how many chimneys smoke
 export const BERTH = 560;                    // metres: nothing afloat comes nearer the carrier's middle than this
 // where a mover is at a time, as the shader works it out: { x, z } in world metres and the way it heads (for the tests, and for whoever wants a boat)
 export function moverAt(m, time, ship = null) {
@@ -360,6 +384,17 @@ export function solidArrays({ heightAt = () => 0, roads = [] } = {}) {
   MILLS.forEach(([x, z], k) => { const y = heightAt(x, z), at = [x, z, 1, 0], move = [0, 0, 0, 4]; add(SHAPES.tower(), at, move, [0, y, 0, 30.2]); add(SHAPES.rotor(), at, move, [1, y, (k * 0.382) % 1, 30.2]); });
   for (const c of carLengths(roads, heightAt)) add(SHAPES.car(), [c.x, c.z, c.dx, c.dz], [c.y0, c.y1, c.at, 5], [Math.hypot(c.dx, c.dz) / 17, 0.34, c.way, 0]);
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (const t of TOWNS) {                                   // people: along the edge of the quay, out on the piers, before the shops on the front; and two flags
+    for (let k = 0; k < PEOPLE; k++) {
+      const sort = k % 5, far = 9 + 30 * rnd(), p = PIERS[k % 2]; let a, b, on = true;
+      if (sort < 3) { const u = -268 + 500 * rnd(), v = frontAt(u) + 2 + 9 * rnd(), u1 = Math.min(u + far, 272); a = [u, v]; b = [u1, frontAt(u1) === frontAt(u) ? v + 3 * rnd() : v]; if (frontAt(u1) !== frontAt(u)) b = [u + 2, v + 8]; }
+      else if (sort === 3) { const v = p.end + 6 + rnd() * (QUAY.inner - p.end - 50); a = [p.u + (rnd() - 0.5) * p.half, v]; b = [p.u + (rnd() - 0.5) * p.half, v + far]; }
+      else { const u = -200 + 380 * rnd(); a = [u, 38.4 + rnd()]; b = [u + far, 38.4 + rnd()]; on = false; }
+      const A1 = spotOf(t, ...a), B1 = spotOf(t, ...b), y = on ? t.height + (sort === 3 ? -0.6 : 0.4) : null;
+      add(SHAPES.person(k), [A1.x, A1.z, B1.x - A1.x, B1.z - A1.z], [y ?? heightAt(A1.x, A1.z), y ?? heightAt(B1.x, B1.z), rnd(), 6], [Math.hypot(B1.x - A1.x, B1.z - A1.z) * 2 / (1.1 + 0.4 * rnd()), 0, rnd(), 0]);
+    }
+    for (const [u, v, h] of [[22.5, 8, t.height + 17], [PIERS[1].u - 5, PIERS[1].end + 3, t.height + 5]]) { const p = spotOf(t, u, v); add(SHAPES.flag(), [p.x, p.z, ...WIND], [0, 0, 0, 7], [0, h, rnd(), 0]); }
+  }
   for (const f of FLOCKS) {
     const m = f.of != null ? MOVERS[f.of] : { x: f.x, z: f.z, ax: 60, az: 0, b: 40, at: 0, speed: 1 };
     for (let i = 0; i < f.n; i++) add(SHAPES.bird(), [m.x, m.z, m.ax, m.az], [m.b, m.at, turns(m), 1], f.of != null ? [8 + 42 * rnd(), 7 + 26 * rnd(), rnd(), 0] : [30 + 130 * rnd(), f.y - 70 + 120 * rnd(), rnd(), 0]);
@@ -389,16 +424,20 @@ export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], c
     if (m.kind === 'whale' || m.kind === 'tanker') continue;
     const big = m.kind === 'ferry' || m.kind === 'coaster', n = big ? 8 : 4, path = [m.x, m.z, m.ax, m.az], move = [m.b, m.at, turns(m), 10];
     for (let i = 0; i < n; i++) quad(i / n, (i + 1) / n, path, move, big ? [900, 9, 62, 0.8] : [150, 2.4, 19, 0.7]);
-    if (big) for (let i = 0; i < 8; i++) quad(-1, 1, path, [m.b, m.at, turns(m), 11], [m.kind === 'ferry' ? 19 : 23, i / 8, 4.5, 5]);
+    if (big) for (let i = 0; i < 13; i++) quad(-1, 1, path, [m.b, m.at, turns(m), 11], [m.kind === 'ferry' ? 19 : 23, i / 13 + 0.012 * (i % 3), 4.5, 5]);
   }
-  for (const c of chimneys) for (let i = 0; i < 9; i++) quad(-1, 1, [c.x, c.z, 1, 0], [0, 0, 0, 11], [c.y, i / 9 + c.x % 1, c.size, 7]);
-  for (const c of carLengths(roads, heightAt)) quad(-1, 1, [c.x, c.z, c.dx, c.dz], [c.y0, c.y1, c.at, 12], [Math.hypot(c.dx, c.dz) / 17, 0.34, c.way, 0]);
+  for (const c of chimneys) for (let i = 0, n = c.n ?? 17; i < n; i++) quad(-1, 1, [c.x, c.z, 1, 0], [0, 0, 0, 11], [c.y, (i + 0.3 * (i % 3)) / n + c.x % 1, c.size * (0.85 + 0.13 * (i * 7 % 5) / 2), c.wind ?? 7]);
+  for (const c of carLengths(roads, heightAt)) for (const kind of [12, 14]) quad(kind === 12 ? -1 : 0, 1, [c.x, c.z, c.dx, c.dz], [c.y0, c.y1, c.at, kind], [Math.hypot(c.dx, c.dz) / 17, 0.34, c.way, 0]);
   lighthouses.forEach((l, k) => { for (const end of [0, 1]) for (let i = 0; i < 4; i++) quad(i / 4, (i + 1) / 4, [l.x, l.z, 1, 0], [0, 0, 0, 13], [l.y, 2 * (5 + k * 1.3), k * 0.23, end]); });
   return A;
 }
 
+// a wisp of smoke from some of a town's houses: their places are kept free here (under the sea) until the town has been planned (Life.stoves)
+export const STOVE = { n: 5, size: 0.95, wind: 2.4 };
 export class Life {
-  constructor({ scene, shared, lamps, heightAt, roads, lighthouses, chimneys }) {
+  constructor({ scene, shared, lamps, heightAt, roads, lighthouses, chimneys, towns = [] }) {
+    this.cold = [...towns];
+    chimneys = [...towns.flatMap(() => Array.from({ length: STOVES }, () => ({ x: 0, z: 0, y: -400, ...STOVE }))), ...chimneys]; this.towns = [...towns];
     const SIZE = { position: 3, normal: 3 };
     this.ship = { value: new THREE.Vector3() };
     const mesh = (arrays, vert, frag, name, more) => {
@@ -409,9 +448,22 @@ export class Life {
     };
     this.solid = mesh(solidArrays({ heightAt, roads }), SOLID_VERT, SOLID_FRAG, 'boats and birds', { blendDst: THREE.ZeroFactor, side: THREE.DoubleSide });
     this.soft = mesh(softArrays({ heightAt, roads, lighthouses, chimneys }), SOFT_VERT, SOFT_FRAG, 'wakes, smoke and beams', { blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+    { const M = this.soft.geometry.attributes.aMove; this.firstStove = 0; while (this.firstStove < M.count && !(M.getW(this.firstStove) === 11 && this.soft.geometry.attributes.aSoft.getX(this.firstStove) < -300)) this.firstStove++; }
     this.triangles = (this.solid.geometry.attributes.position.count + this.soft.geometry.attributes.position.count) / 3;
   }
+  // the first town whose houses are known by now: twelve of their chimneys smoke
+  stoves() {
+    const t = this.cold.find(q => q.plan?.houses.length > 100); if (!t) return;
+    this.cold.splice(this.cold.indexOf(t), 1);
+    const g = this.soft.geometry.attributes, first = this.firstStove + this.towns.indexOf(t) * STOVES * STOVE.n * 6, H = t.plan.houses.filter(h => h.chimneys);
+    for (let k = 0; k < STOVES; k++) {
+      const h = H[Math.floor((k + 0.37) * H.length / STOVES)], p = spotOf(t, h.u, h.v), y = h.g + h.eaves + (h.gable ? h.w : h.d) / 2 * h.pitch + 1;
+      for (let i = 0; i < STOVE.n * 6; i++) { const o = first + k * STOVE.n * 6 + i; g.aPath.setXY(o, p.x, p.z); g.aSoft.setX(o, y); }
+    }
+    g.aPath.needsUpdate = g.aSoft.needsUpdate = true;
+  }
   update(camera, smooth) {
+    if (this.cold.length) this.stoves();
     const C = game.carrier, at = C?.on ? C.pos : null;
     if (at) this.ship.value.set(at.x, at.z, BERTH); else this.ship.value.z = 0;
     this.solid.visible = this.soft.visible = !smooth && camera.position.y < 5000;

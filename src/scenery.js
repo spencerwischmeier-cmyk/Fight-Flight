@@ -17,10 +17,11 @@ import { Hours, lateOf, keyOf } from './sky-hours.js';
 import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { LIGHT, GLOW } from './aurora.js';
-import { TOWNS, PAD, SEGS, STACK, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments } from './town.js';
+import { TOWNS, PAD, SEGS, STACK, dredge, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments } from './town.js';
 import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from './town-lamps.js';
 import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
 import { TownMesh, noTown } from './town-mesh.js';
+import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
 import { frontOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -28,7 +29,7 @@ import { AIR_VERT, AIR_FRAG, airMesh, archMesh, archTop, archBetween, archNear, 
 import { makeGround } from './ground.js';
 import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, rockOf } from './land-worn.js';
 import { AIR_GLSL } from './air.js';
-import { Life } from './life.js';
+import { Life, STOVE } from './life.js';
 import { installPlaces } from './places.js';
 import { CRAGS, findFeet, buildCrags } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
@@ -714,7 +715,7 @@ ${GROUND_LIGHT}
 #endif
 
 #if defined(TOWN) && !defined(STRUCT)
-  if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.20);      // (pools of light under the street lamps)
+  if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.36);      // (pools of light under the street lamps)
 #endif
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
   col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
@@ -906,7 +907,7 @@ export function install() {
   for (const t of towns) {
     const mid = spotOf(t, 0, PAD.mid), f = frameOf(t);
     t.map = noTown().uTownMap;
-    levelPad(t.isl, mid.x - t.isl.x, mid.z - t.isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt);
+    levelPad(t.isl, mid.x - t.isl.x, mid.z - t.isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt); dredge(t.isl, t);
   }
   if (params?.get('worn') !== '0') for (const s of islands) wear(s);           // (and then what rain and rivers have made of the larger islands: valleys, gullies, bays, and finer heights for the largest; land-worn.js)
   for (const l of lighthouses) l.at.height = heightAt(islands, l.at.x, l.at.z);
@@ -1089,7 +1090,7 @@ export function install() {
       const M = driftMesh(depthAt), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); drift.geometry = g;
     }, () => {
       const b = builder(), g = new THREE.BufferGeometry(); buildNorth(b, (x, z) => heightAt(islands, x, z));
-      for (const [name, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n));
+      for (const [name, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; jet.scene.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
     });
@@ -1160,6 +1161,8 @@ export function install() {
     ground.world = over; t.ground = ground;
     lampList.push(...townLamps(t, ground));
   }
+  const villages = VILLAGES.map(t => ({ ...t, isl: islands.find(s => s.name === t.island) })).filter(t => t.isl);      // (a few houses each on the islands without a harbour: town-villages.js)
+  for (const t of villages) lampList.push(...villageLamps(t, (x, z) => heightAt(islands, x, z)));
   if (frost) lampList.push(...northLamps());
   lampList.push(...gleams(lampList, (x, z) => heightAt(islands, x, z)), ...towns.map(townGlow), ...(field ? [townGlow({ x: spot.x, z: spot.z, height: spot.height, wide: 420 })] : []));      // (their light on the water, and in the air over each place: town-lamps.js)
   // the hills' shadow on each built thing is the shadow on the ground it stands on
@@ -1267,6 +1270,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
     return { isl, meshes: [m] };
   });
+  for (const t of villages) { const q = new Village(t, null, townMat, m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
   function shadeThing(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
@@ -1292,6 +1296,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       t.mesh.see(d, seen, game.started ? 1 : 4, world.qualityName === 'smooth');
     }
     for (const r of crags) {
+      if (r.small) { const x = wrap(r.t.x - c.x), z = wrap(r.t.z - c.z); r.see(Math.hypot(x, c.y, z), x * look3.x - c.y * look3.y + z * look3.z); continue; }
       const x = wrap(r.isl.x - c.x), z = wrap(r.isl.z - c.z), d = Math.hypot(x, z), R = r.isl.radius;
       r.meshes[0].visible = world.qualityName !== 'smooth' && c.y < 3500 && d < R + 4000 && (d < R || x * look3.x + z * look3.z + R > 0);
     }
@@ -1323,7 +1328,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // boats, birds, whales, smoke, cars and beams (life.js)
   const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, frontOf(t)]),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
-    chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }) });
+    chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))), towns });
 
   // "Smoothest" draws the land from every other grid point
   let detail = 0, triangles = 0;

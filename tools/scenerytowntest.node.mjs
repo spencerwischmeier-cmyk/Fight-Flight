@@ -2,7 +2,7 @@
 // and what it costs to draw. usage: node tools/scenerytowntest.node.mjs
 import { buildIslands, findBase, heightAt, levelPad, findHeadland } from '../src/island-shape.js';
 import { FIELD, layoutBase, builder } from '../src/base.js';
-import { TOWNS, PAD, QUAY, SEGS, frameOf, spotOf, roadSegments, buildQuay } from '../src/town.js';
+import { TOWNS, PAD, QUAY, SEGS, dredge, frontAt, frameOf, spotOf, roadSegments, buildQuay } from '../src/town.js';
 import { planTown, mapJobs, shadowJobs, MAP } from '../src/town-plan.js';
 import { FAR, townShapes, townJobs, townCasts } from '../src/town-near.js';
 import { townLamps, gleams } from '../src/town-lamps.js';
@@ -16,7 +16,7 @@ for (const [fu, fv, fl, fw] of FIELD.flat) { const m = field.at(fu, fv); levelPa
 const baseWas = heightAt(islands, spot.x, spot.z), lightWas = islands.slice(0, 2).map(i => findHeadland(i, 8));
 for (const t of TOWNS) {
   const isl = islands.find(s => s.name === t.island), f = frameOf(t), mid = spotOf(t, 0, PAD.mid);
-  levelPad(isl, mid.x - isl.x, mid.z - isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt);
+  levelPad(isl, mid.x - isl.x, mid.z - isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt); dredge(isl, t);
 }
 check(heightAt(islands, spot.x, spot.z) === baseWas && baseWas === spot.height, 'the airfield is where it was');
 const over = (x, z) => heightAt(islands, x, z);
@@ -54,7 +54,7 @@ for (const [k, t] of TOWNS.entries()) {
     check(!bad && T.own.length === nv * 4 && b.tint.length === nv * 4 && b.idx.every(i => i < nv), `${t.name}${far ? ', far off' : ''}: a whole mesh`, `${tris} triangles, ${nv} corners, ${cpu.toFixed(0)} ms in pieces, the longest ${most.toFixed(1)}`);
     out.push(tris); if (!far) check(top < 47, `${t.name}: nothing stands taller than the jet can be held clear of`, `${top.toFixed(0)} m above what is under it`);
   }
-  check(out[0] < 42000 && out[1] < 9000, `${t.name}: near and far`, `${out.join(' and ')} triangles, changing at ${FAR} m`);
+  check(out[0] < 43200 && out[1] < 9400, `${t.name}: near and far`, `${out.join(' and ')} triangles, changing at ${FAR} m`);
   check(t.moored.length > 20 && t.moored.every(q => ground(q.u, q.v) <= 0), `${t.name}: its boats are afloat`, `${t.moored.length}`);
   // the map of shadows, streets and lamplight
   const map = new Uint8Array(MAP.w * MAP.h * 4); for (const j of mapJobs(t, map)) j(); for (const j of shadowJobs(map, townCasts(t), { u: 0.6, v: -0.8, tan: 1.1 })) j();

@@ -6,7 +6,7 @@
 // than about four of their own widths); those that stay are of very different strength, yellower with every kilometre of haze, and they
 // twinkle. Two more kinds of light share the draw: a lamp's gleam on the water, and the glow over a whole place.
 
-import { QUAY, spotOf } from './town.js';
+import { QUAY, PIERS, spotOf } from './town.js';
 import { lampsAt } from './town-plan.js';
 
 const GLOW = 500;                               // (what is written in a lamp's third number, less than nothing, to say it is one of these)
@@ -34,10 +34,10 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
     vCol *= 1.0 + shake * (sin(uTime * (5.3 + 6.0 * n) + n * 60.0) + sin(uTime * (8.9 - 4.0 * own) + own * 40.0)) * 0.72;
     if (share < rank) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   } else if (vSoft.x < 1.5) {
-    float tall1 = gleam * scale, size1 = clamp(tall1, least * 1.6, uVeilRes.y / 11.0);
-    gl_PointSize = size1; vSoft.y = clamp(0.26 * -aLamp.z * scale / size1, 1.5 / size1, 0.5);
+    float tall1 = gleam * scale, size1 = clamp(tall1 * (0.75 + 0.6 * n), least * 1.6, uVeilRes.y / 6.0);
+    gl_PointSize = size1; vSoft.y = clamp((0.11 + 0.07 * n) * -aLamp.z * scale / size1, 1.5 / size1, 0.5);
     float share = min(0.16 * pow(40.0 * scale / least, 1.15), 1.0);
-    vCol *= (aLamp.y > 0.0 ? 0.24 : 0.42) * smoothstep(n - 0.1, n + 0.1, share) * smoothstep(14000.0, 7000.0, dist) * clamp(30.0 * float(vSoft.y) + 0.35, 0.0, 1.0) * (0.75 + 0.25 * sin(uTime * (3.0 + 4.0 * n) + n * 50.0));
+    vCol *= (aLamp.y > 0.0 ? 0.20 : 0.16 + 0.34 * n * n) * smoothstep(n - 0.1, n + 0.1, share) * smoothstep(14000.0, 7000.0, dist) * clamp(30.0 * float(vSoft.y) + 0.35, 0.0, 1.0) * (0.75 + 0.25 * sin(uTime * (3.0 + 4.0 * n) + n * 50.0));
     vClose = 0.0;
   } else {
     gl_PointSize = clamp(aLamp.x * scale, 1.0, uVeilRes.y / 7.0);
@@ -48,7 +48,7 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
 export const LAMP_SOFT_FRAG = /* glsl */`  if (vSoft.x > 1.5) { gl_FragColor = vec4(vCol * exp(-4.0 * d2) * a * mix(1.0, cl.a, above), 1.0); return; }      // (the glow of a whole place)
   if (vSoft.x > 0.5) {                                       // a gleam: a column on the water, broken across by the waves and wider toward the eye
     float w = vSoft.y * (0.62 + 0.16 * c.y + 0.22 * sin(c.y * 31.0 + vGlass.z * 20.0)), rows = sin(c.y * 21.0 + 3.0 * sin(c.y * 7.0 + vGlass.z * 9.0)), x = (c.x + 0.30 * w * sin(c.y * 13.0 + vGlass.w * 11.0) + 0.22 * w * sin(c.y * 29.0 + vGlass.z * 17.0)) / w;
-    gl_FragColor = vec4(vCol * exp(-x * x) * (1.0 - smoothstep(-0.2, 1.0, c.y)) * smoothstep(-1.0, -0.75, c.y) * mix(1.0, 0.22 + 0.78 * smoothstep(-0.4, 0.6, rows), smoothstep(6.0, 16.0, vGlass.y)) * mix(1.0, cl.a, above), 1.0); return;
+    gl_FragColor = vec4(vCol * exp(-x * x) * (1.0 - smoothstep(-0.2, 1.0, c.y)) * smoothstep(-1.0, -0.75, c.y) * mix(1.0, 0.06 + 0.94 * smoothstep(-0.3, 0.7, rows + 0.5 * sin(c.y * 47.0 + vGlass.w * 30.0)), smoothstep(6.0, 18.0, vGlass.y)) * mix(1.0, cl.a, above), 1.0); return;
   }
 `;
 
@@ -74,7 +74,7 @@ export function townLamps(t, ground) {
   const put = (u, v, h, c, size, period = 0, phase = 0) => { const p = spotOf(t, u, v); out.push([p.x, h, p.z, c[0], c[1], c[2], size, period, phase]); };
   for (const [u, v, h, k] of lampsAt(t)) { const c = k < 0.62 ? [1, 0.58 + 0.10 * k, 0.24 + 0.1 * k] : k < 0.9 ? [1, 0.82, 0.58] : [0.80, 0.92, 1]; put(u, v, (v < 22 ? y + 0.4 : Math.max(ground(u, v), 3)) + h - 0.1, c.map(x => x * (0.55 + 0.75 * ((k * 7.3) % 1))), h > 7 ? 3 : 1.9); }
   for (const u of t.cranes) put(u, F + 10, y + 37.5, RED, 3, 2.2, u * 0.013);
-  for (const u of [-150, 40]) for (const v of [-143, -95, -48]) put(u + 6.5, F + v, y + 4, WARM, 2.2);
+  for (const p of PIERS) for (let v = p.end + 2; v < QUAY.inner - 20; v += 46) put(p.u + p.half - 0.8, v, y + 4.4, WARM, 2.2);
   put(QUAY.half - 60, F - 290, 14.5, GREEN, 4.5, 3, 0.2); put(-QUAY.half + 4, F, y + 7, RED, 4, 3, 0.7);      // the harbour mouth
   if (t.hamlet) { const [x0, z0, x1, z1] = t.hamlet.jetty, [a, b, c, d] = t.hamlet.road; for (const [x, z, h] of [[x1, z1, 6], [x0, z0, 9], [a + (c - a) * 0.2, b + (d - b) * 0.2 + 5, 6], [a + (c - a) * 0.52, b + (d - b) * 0.52 - 5, 6], [a + (c - a) * 0.86, b + (d - b) * 0.86 + 5, 6]]) out.push([x, Math.max(ground.world(x, z), 0) + h, z, 1, 0.66, 0.32, 1.9, 0, 0]); }
   // along the first of the road out, one every hundred metres or so, and some of them dead
