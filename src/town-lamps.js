@@ -51,7 +51,7 @@ export const LAMP_FAR = /* glsl */`  if (vSoft.x < 0.5) {
   }
 `;
 export const LAMP_SOFT_FRAG = /* glsl */`  if (vSoft.x < 0.5 && vSoft.y > 0.5) {      // a lamp with the glow of damp air round it: the point itself as it was, in the middle of a larger, faint one
-    float a2 = max(1.0 - d2 * vSoft.y * vSoft.y, 0.0), halo2 = a2 * a2 * uneven / (1.0 + 1.3 * r * r);
+    float a2 = max(1.0 - d2 * vSoft.y * vSoft.y, 0.0), halo2 = a2 * a2 / (1.0 + 1.3 * r * r);
     gl_FragColor = vec4(vCol * (mix(a2 * a2, (1.5 * core + 0.16 * halo2) * mix(1.0, 0.42, smoothstep(0.5, 0.9, pure)), vClose) + 0.030 * a * (exp(-5.0 * d2) + 1.6 * exp(-26.0 * d2))) * mix(1.0, cl.a, above), 1.0); return;
   }
   if (vSoft.x > 1.5) { gl_FragColor = vec4(vCol * exp(-4.0 * d2) * a * mix(1.0, cl.a, above), 1.0); return; }      // (the glow of a whole place)

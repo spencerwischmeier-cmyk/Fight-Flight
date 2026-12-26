@@ -64,7 +64,7 @@ export function townShapes(B, t, own = []) {
     blob(x, y, z, rx, ry, rz, col, w, seed, faces = HEAP) {
       pad();
       const o = B.pos.length / 3, g = 1.618, V = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]], q = 1 / Math.hypot(1, g);
-      for (const [k, p] of V.entries()) { const e = 0.82 + 0.36 * ((seed * 977 + k * 0.618) % 1), n = p.map(a => a * q); B.point([x + n[0] * rx * e, y + n[1] * ry * e, z + n[2] * rz * e], n); B.tint.push(col[0], col[1], col[2], 0); own.push(n[0] * rx + x, n[1] * ry, Math.max(rx, ry), w); }
+      for (const [k, p] of V.entries()) { const e = 0.82 + 0.36 * ((seed * 977 + k * 0.618) % 1), n = p.map(a => a * q), m = [n[0] / rx, n[1] / ry, n[2] / rz], l = Math.hypot(...m); B.point([x + n[0] * rx * e, y + n[1] * ry * e, z + n[2] * rz * e], m.map(a => a / l)); B.tint.push(col[0], col[1], col[2], 0); own.push(n[0] * rx + x, n[1] * ry, Math.max(rx, ry), w); }
       for (const [a, b, c] of faces) B.idx.push(o + a, o + b, o + c);
       return T;
     },

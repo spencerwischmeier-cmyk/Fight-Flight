@@ -163,7 +163,7 @@ void main() {
         alb *= (0.70 + 0.5 * soft) * (1.0 - 0.5 * smoothstep(0.46, 0.49, e) * step(px, 0.6)) * (0.85 + 0.15 * step(0.5, fract(vOwn.x * 1.8)) * step(px, 0.25) + 0.08 * step(0.25, px));
       } else {
         alb *= (0.70 + 0.56 * soft) * (0.94 + 0.12 * dice(floor(vec2(vOwn.x / mix(2.0, 9.0, big), vOwn.y / mix(1.0, 2.4, big))) + seed));
-        float side = 1.0 - smoothstep(high - 0.1, high + 0.3, vOwn.y); alb = mix(alb, vec3(0.16, 0.066, 0.032), smoothstep(0.55, 0.70, run + 0.05 * side) * mix(0.35, 0.75, side));
+        float side = 1.0 - smoothstep(high - 0.1, high + 0.3, vOwn.y); alb = mix(alb, vec3(0.16, 0.066, 0.032), smoothstep(0.57, 0.74, run + 0.05 * side) * mix(0.28, 0.62, side));
         float red = mix(0.40, 1.7, big), w = max(fwidth(vOwn.y), 0.01); alb = mix(alb, vec3(0.44, 0.44, 0.41), clamp((0.05 + 0.10 * big - abs(vOwn.y - red - 0.08)) / w + 0.5, 0.0, 1.0) * min(1.0, (0.1 + 0.2 * big) / w));
         alb = mix(alb, vec3(0.15, 0.04, 0.03) * (0.5 + soft), clamp((red - vOwn.y) / w + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.022, 0.030, 0.017), 0.85 * smoothstep(0.30 + 0.4 * big, 0.0, vOwn.y + 0.5 * (soft - 0.5)));
       }
@@ -289,15 +289,22 @@ function shape() {
   };
   // a hull: half widths at the stern, amidships and by the bow, narrower at the water than at the deck, which rises to the bow
   const hull = (l, w, h, rise, col, deck) => {
-    const R = [[-l, 0.80, h], [-l * 0.2, 1, h], [l * 0.55, 0.78, h + rise * 0.4], [l, 0.03, h + rise]].map(([x, k, y]) => ({ x, y, d: w * k, b: w * k * 0.78 }));
-    for (let i = 0; i < 3; i++) {
-      const a = R[i], b = R[i + 1], bx = i === 2 ? b.x * 0.9 : b.x;
+    const R = (l < 40 ? [[-l, 0.80, h], [-l * 0.2, 1, h], [l * 0.55, 0.78, h + rise * 0.4], [l, 0.03, h + rise]] : [[-l, 0.80, h + rise * 0.15], [-l * 0.6, 0.955, h], [-l * 0.2, 1, h], [l * 0.23, 0.985, h + rise * 0.10], [l * 0.55, 0.84, h + rise * 0.33], [l * 0.80, 0.48, h + rise * 0.66], [l, 0.03, h + rise]]).map(      // (a ship's side is a curve, a boat's need not be)
+      ([x, k, y]) => ({ x, y, d: w * k, b: w * k * 0.78 }));
+    for (let i = 0; i < R.length - 1; i++) {
+      const a = R[i], b = R[i + 1], bx = i === R.length - 2 ? b.x * 0.9 : b.x;
       quad([a.x, -0.8, a.b], [a.x, a.y, a.d], [b.x, b.y, b.d], [bx, -0.8, b.b], col); quad([bx, -0.8, -b.b], [b.x, b.y, -b.d], [a.x, a.y, -a.d], [a.x, -0.8, -a.b], col);
       quad([a.x, a.y * 0.8, -a.d * 0.95], [b.x, b.y * 0.8, -b.d * 0.95], [b.x, b.y * 0.8, b.d * 0.95], [a.x, a.y * 0.8, a.d * 0.95], deck);
     }
     const s = R[0]; quad([s.x, -0.8, -s.b], [s.x, s.y, -s.d], [s.x, s.y, s.d], [s.x, -0.8, s.b], col);
+    return x => { let i = 0; while (i < R.length - 2 && x > R[i + 1].x) i++; return R[i].d + (R[i + 1].d - R[i].d) * (x - R[i].x) / (R[i + 1].x - R[i].x); };      // (how wide she is there, at the rail)
   };
-  return { pos, nor, tint, tri, quad, box, hull };
+  // a deckhouse whose sides follow a line: half as wide as `at` says at each x
+  const walls = (xs, y0, y1, at, col, top = col) => {
+    for (let i = 0; i < xs.length - 1; i++) { const a = xs[i], b = xs[i + 1], p = at(a), q = at(b); quad([b, y0, q], [a, y0, p], [a, y1, p], [b, y1, q], col, 0); quad([a, y0, -p], [b, y0, -q], [b, y1, -q], [a, y1, -p], col, 0); quad([a, y1, -p], [b, y1, -q], [b, y1, q], [a, y1, p], top, 0); }
+    const a = xs[0], b = xs[xs.length - 1], p = at(a), q = at(b); quad([b, y0, -q], [b, y0, q], [b, y1, q], [b, y1, -q], col, 0); quad([a, y0, p], [a, y0, -p], [a, y1, -p], [a, y1, p], col, 0);
+  };
+  return { pos, nor, tint, tri, quad, box, hull, walls };
 }
 const HULLS = [[0.05, 0.12, 0.24], [0.34, 0.06, 0.04], [0.05, 0.20, 0.16], [0.50, 0.49, 0.45]], WHITE = [0.62, 0.62, 0.59], WOOD = [0.27, 0.20, 0.13], DARK = [0.08, 0.085, 0.09], GLASS = [0.025, 0.03, 0.034];
 export const SHAPES = {
@@ -318,12 +325,13 @@ export const SHAPES = {
     s.box(m + 0.7, m + 2.3, 1.5, 2.5, -1.2, 1.2, net); s.box(m + 2.7, m + 3.6, 1.5, 2.1, -0.9, 0.2, [0.06, 0.18, 0.36], 0); s.box(m + 2.7, m + 3.6, 1.5, 2.3, 0.4, 1.3, [0.42, 0.33, 0.06]); s.high = 2.1; return s;
   },
   ferry() {
-    const s = shape(); s.hull(43, 8.2, 6.5, 2.4, [0.045, 0.060, 0.090], [0.20, 0.24, 0.22]);
-    s.box(-37, 27, 5.4, 9.6, -7.4, 7.4, WHITE, 0); s.box(-31, 21, 9.6, 12.8, -6.6, 6.6, WHITE, 0, [0.24, 0.30, 0.27]); s.box(8, 20, 12.8, 16.2, -7.0, 7.0, WHITE, 0, [0.5, 0.5, 0.48]); s.box(20.1, 20.3, 13.8, 15.4, -6.6, 6.6, DARK, 1.0);
-    for (const [a, b, y, z] of [[-35, 25, 7.3, 7.5], [-29, 19, 10.6, 6.7]]) for (let x = a; x < b - 1; x += 5.2) s.box(x, x + 3.9, y, y + 1.1, -z, z, DARK, 2.0);         // rows of windows, by the cabin
-    s.box(-24, -16, 12.8, 20.5, -2.4, 2.4, [0.46, 0.08, 0.05], 0, DARK); s.box(-23.9, -16.1, 17.4, 18.9, -2.5, 2.5, [0.5, 0.5, 0.48]); s.box(11, 11.8, 16.2, 23, -0.4, 0.4, WHITE); s.box(10.9, 11.9, 19.4, 19.7, -2.4, 2.4, WHITE);
-    for (const z of [-6.9, 6.9]) for (const x of [-14, -4]) { s.box(x, x + 7, 13.6, 15.0, z - 0.95, z + 0.95, [0.55, 0.20, 0.04], 0, [0.6, 0.6, 0.58]); }                       // lifeboats
-    for (const x of [-35, -30, 23]) s.box(x, x + 2, 9.6, 10.6, -4, 4, [0.5, 0.5, 0.48]); s.high = 6.4; return s;
+    const s = shape(), at = s.hull(43, 8.2, 6.5, 2.4, [0.045, 0.060, 0.090], [0.20, 0.24, 0.22]), DECK = [0.22, 0.27, 0.25], low = x => at(x) - 0.35, high = x => at(x) - 1.25, upon = (f, a, b, y0, y1, glow) => { const p = f(a) + 0.05, q = f(b) + 0.05; s.quad([b, y0, q], [a, y0, p], [a, y1, p], [b, y1, q], DARK, glow); s.quad([a, y0, -p], [b, y0, -q], [b, y1, -q], [a, y1, -p], DARK, glow); };
+    s.walls([-37, -25.8, -8.6, 10, 23.6, 27.5], 6.1, 9.6, low, WHITE, DECK); s.walls([-31, -25.8, -8.6, 10, 21], 9.6, 12.8, high, WHITE, DECK);      // (two decks of cabins that keep to the line of her side)
+    for (let x = -35; x < 25; x += 3.3) upon(low, x, x + 1.9, 7.5, 8.5, Math.abs(x * 7) % 5 < 3.4 ? 2.0 : 0); for (let x = -29; x < 18; x += 5.2) upon(high, x, x + 4.1, 10.7, 11.9, Math.abs(x * 3) % 7 < 4.6 ? 2.0 : 0.3);
+    s.box(9, 19, 12.8, 16.1, -5.0, 5.0, WHITE, 0, [0.42, 0.42, 0.40]); s.box(14.6, 18.6, 12.8, 13.9, -7.5, 7.5, WHITE, 0, DECK); s.box(19.0, 19.1, 14.3, 15.5, -4.7, 4.7, DARK, 1.0); upon(() => 5.0, 11, 18.7, 14.3, 15.5, 0.6);      // (the bridge and its wings)
+    s.box(-24, -16.5, 12.8, 19.6, -2.2, 2.2, [0.42, 0.075, 0.05], 0, DARK); s.box(-24.1, -16.4, 16.6, 18.0, -2.3, 2.3, [0.5, 0.5, 0.48]); s.box(-22.6, -21.4, 19.6, 20.7, -1.2, 1.2, DARK); s.box(12, 12.6, 16.1, 23, -0.3, 0.3, WHITE); s.box(12, 12.6, 19.4, 19.7, -2.4, 2.4, WHITE);
+    for (const z of [-5.9, 5.9]) for (const x of [-13, -4]) { s.box(x, x + 7, 13.7, 14.9, z - 0.95, z + 0.95, [0.50, 0.19, 0.045], 0, [0.55, 0.55, 0.52]); s.box(x + 1, x + 1.3, 12.8, 15.5, z - 0.1, z + 0.1, WHITE); s.box(x + 5.7, x + 6, 12.8, 15.5, z - 0.1, z + 0.1, WHITE); }                       // lifeboats in their davits
+    for (const x of [-35, -10, 4]) s.box(x, x + 2.2, x < -30 ? 9.6 : 12.8, x < -30 ? 10.7 : 13.9, -1.9, 1.9, [0.45, 0.45, 0.43]); s.box(34, 36, 6.6, 8.1, -1.5, 1.5, DECK); s.box(37.5, 37.8, 7, 13, -0.15, 0.15, WHITE); s.high = 6.4; return s;
   },
   coaster() {
     const s = shape(), CREAM = [0.55, 0.54, 0.49]; s.hull(59, 9.2, 5.6, 3.4, [0.040, 0.058, 0.090], [0.20, 0.09, 0.07]);
