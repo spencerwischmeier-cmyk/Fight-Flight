@@ -405,7 +405,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float low = max(-rd.y, 1e-5), t = ro.y / low;
   vec2 P = ro.xz + rd.xz * t, look = rd.xz / max(length(rd.xz), 1e-4), side = vec2(-look.y, look.x);
   float lng = uPixelAngle * t / max(low, 0.003), sht = max(uPixelAngle * t, lng * 0.125), mid = sqrt(sht * lng);      // a pixel's patch: its long side, its short one (as far as the texture unit follows it), and between
-  vec2 across = side * sht, along = look * lng;
+  vec2 across = side * (0.8 * sht), along = look * (0.8 * lng);
 
   // the broad pattern: it pushes the smaller ones about, gathers the swell into sets, and says where the wind is: long lanes down it,
   // ruffled (darker, more glitter, more foam) beside slicks that mirror the pale low sky
@@ -422,11 +422,22 @@ vec3 ocean(vec3 ro, vec3 rd) {
   steep.z += (0.075 - 0.03 * g) * uSea * smoothstep(2.6, 5.0, lod.y);               // (far off the biggest square carries the wind's waves too: it holds waves of 8 m and up)
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
   float var = (0.0020 + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
+  steep *= away;
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
   vec4 wc = waves(P + push, KC, 0.017, across, along);
-  if (lod.y < 5.3) wb = waves(P + push * 0.12, KB, 0.036, across, along);
-  if (lod.x < 5.0) wf = waves(P, KF, 0.085, across, along);
-  steep *= away;
+  if (lod.z > 2.0) {                            // (from high up two of them cross, or one would see the squares)
+    vec4 w2 = waves(P - push.yx, vec2(59.0, -31.0), 0.019, across, along); vec2 s2 = slopeAlong(w2, vec2(59.0, -31.0)), d = normalize(KC);
+    float two = 0.5 * smoothstep(2.0, 3.0, lod.z), whole = 1.0 / sqrt(1.0 - 2.0 * two * (1.0 - two));      // (as rough together as one alone)
+    wc.xy = 0.5 + (mix(wc.xy, vec2(dot(s2, d), dot(s2, vec2(-d.y, d.x))) * 0.5 + 0.5, two) - 0.5) * whole; wc.zw = vec2(0.5 + (mix(wc.z, w2.z, two) - 0.5) * whole, max(wc.w, w2.w * two * 2.0));
+  }
+  // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
+  // (and near by the wind's waves themselves, by one look more), which is what makes a crest cover the trough behind it as one flies over
+  vec2 up = -look * low / (low * low + 0.010) * TALL;
+  vec2 Q = P + up * ((wc.z - 0.5) * TILE.z * steep.z);
+  if (lod.y < 5.3) wb = waves(Q + push * 0.12, KB, 0.036, across, along);
+  Q += up * ((wb.z - 0.5) * TILE.y * steep.y);
+  if (lod.y < 1.0) wb = waves(Q + push * 0.12, KB, 0.036, across, along);
+  if (lod.x < 5.0) wf = waves(Q, KF, 0.085, across, along);
   vec2 roll = steep.z * slopeAlong(wc, KC), slope = roll + steep.y * slopeAlong(wb, KB) + steep.x * slopeAlong(wf, KF);
   vec3 tall = (vec3(wf.z, wb.z, wc.z) - 0.5) * steep * TILE * TALL;                              // metres above the mean, of each size
   float hgt = dot(tall, vec3(0.6, 1.0, 0.45)) / (0.5 + 1.0 * g);                                   // about -1 to 1: where in its wave this bit of water is
@@ -435,10 +446,12 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float bare = mix(0.66 - 0.14 * wind, 0.33 - 0.06 * wind, g) - 0.42 * (wc.z - 0.5) - 0.30 * (uSea - 1.0);
   float foam = smoothstep(bare, bare + 0.26, wb.a + 0.30 * (wf.z - 0.5)) + 0.6 * g * smoothstep(0.42, 0.75, wf.a + 0.4 * (wb.z - 0.5));
   if (g > 0.0) {                                // a gale draws old foam out into long threads down the wind
-    float thread = textureLod(uNoise, vec2(dot(P, vec2(172.0, 74.0)), dot(P, vec2(-1100.0, 2560.0))) * INV_SEA, max(log2(max(mid * 11.0, 1e-3)), 0.0)).g;
-    foam = max(foam, g * 0.62 * smoothstep(0.56, 0.72, thread + 0.35 * (wb.a - 0.15) + 0.12 * (wf.z - 0.5)));
+    float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(log2(max(mid * 7.6, 1e-3)), 0.0)).g;
+    foam = max(foam, g * 0.5 * smoothstep(0.56, 0.70, thread + 0.35 * (wb.a - 0.15) + 0.6 * (wf.z - 0.5) + 0.25 * wf.a - 0.04));
   }
-  foam = mix(foam, mix(0.006 * (1.0 + wind), 0.09, g) * (1.0 + 1.6 * (wc.z - 0.5)), smoothstep(2.8, 5.0, lod.y));
+  // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
+  float specks = smoothstep(bare + 0.10, bare + 0.36, wc.a + 0.35 * (wd.z - 0.5)), mean = mix(0.006 * (1.0 + wind), 0.09, g) * (1.0 + 1.6 * (wc.z - 0.5));
+  foam = mix(foam, mix(0.5 * mean + 0.8 * specks, mean, smoothstep(3.0, 5.0, lod.z)), smoothstep(2.8, 4.8, lod.y));
 
   // a face turned away from the eye is hidden behind its own crest: what is seen is only what leans this way
   vec3 V = -rd, L = uSunDir;
@@ -487,7 +500,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // (a sun low on the horizon glances off and hardly gets in: its red light in green water is what made the near sea olive at dusk.
   // What is left then is the sky's own light, deep blue going to violet)
   float dusk = 1.0 - smoothstep(0.02, 0.30, L.y);
-  vec3 body = uWater * mix(vec3(1.0), vec3(1.75, 0.74, 1.02), dusk) * (uAmbSky * (2.6 + 1.8 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
+  vec3 body = uWater * mix(vec3(1.0), vec3(1.55, 0.88, 0.90), dusk) * (uAmbSky * (2.6 + 1.0 * dusk) + uSunE * mix(1.0, sunVis, 0.72) * (0.12 - 0.105 * dusk + 0.36 * max(L.y, 0.0)));
   body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - 1.3 * dot(slope, uSunAz) * (1.0 - 0.6 * g), 0.55, 1.6);          // (a gale fills it with air: paler)
   // light through the thin of a crest, green, when the sun is behind it
   float thin = smoothstep(0.1, 1.2, hgt) * saturate(0.2 + 2.4 * dot(slope, look)) * (1.0 - smoothstep(1.0, 4.0, lod.x));
@@ -497,7 +510,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // foam, lit as any white thing, thinner where it is old
   vec3 foamCol = (uAmbSky * 1.5 + uSunE * sunVis * (0.03 + 0.25 * max(L.y, 0.0))) * (0.80 + 0.15 * g + 0.5 * (wf.z - 0.5));
-  col = mix(col, foamCol, min(foam, 1.0) * 0.85);
+  col = mix(col, foamCol, min(foam, 1.0) * clamp(0.80 + 1.3 * (wf.z - 0.5) + 0.35 * wf.a, 0.25, 0.95));
 
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), N, V, var, uWater);
 
