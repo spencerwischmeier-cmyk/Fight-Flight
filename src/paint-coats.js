@@ -34,7 +34,7 @@ export const COATS = {
     layers: [{ kind: 'patches', col: '#575e61', big: 2.9, long: 1.3, cut: 0.51, soft: 0.022, seed: 109 }, { kind: 'patches', col: '#3b4043', big: 2.6, long: 1.3, cut: 0.6, soft: 0.022, seed: 33 }, { kind: 'fade', col: '#a69d8c', a: 0.26, seed: 8 }, { kind: 'dust', col: '#a2947c', a: 0.2, seed: 2 }, { kind: 'panels', cols: ['#7b7467', '#696c69'], n: 6, seed: 12, a: 0.6 }],
   },
   cj3: {
-    about: 'Bare metal, waxed by its crew. Nothing to hide.', swatch: ['#b4b7b8', '#4b5142', '#84392f'], base: '#a5a8aa', under: '#9ea2a4', surround: '#2c2f2c', line: 'rgba(30,33,38,0.62)', light: 'rgba(255,255,255,0.12)', dark: 'rgba(20,24,30,0.07)', darker: 'rgba(20,24,30,0.10)', rough: 0.5, metal: 1.8, shine: 1.1,
+    about: 'Bare metal, waxed by its crew. Nothing to hide.', swatch: ['#b4b7b8', '#4b5142', '#84392f'], base: '#a5a8aa', under: '#9ea2a4', surround: '#2c2f2c', line: 'rgba(30,33,38,0.62)', light: 'rgba(255,255,255,0.12)', dark: 'rgba(20,24,30,0.07)', darker: 'rgba(20,24,30,0.10)', rough: 0.54, metal: 1.55, shine: 1.1,
     marks: inks('30,33,40', '36,40,46', 0.86), touch: '122,44,36',
     layers: [{ kind: 'sheets', a: 0.66, seed: 6, on: 'top bottom fin' }, { kind: 'nose', col: '#7d352c', to: 0.42, on: 'top bottom' }, { kind: 'tips', col: '#7d352c', w: 0.3, on: 'top bottom' }, { kind: 'glare', col: '#454b3d' }],
   },
@@ -100,7 +100,7 @@ export const COATS = {
     layers: [{ kind: 'patches', col: '#636c6f', big: 2.8, long: 1.5, cut: 0.5, soft: 0.05, seed: 34 }, { kind: 'patches', col: '#353d36', big: 2.3, long: 1.3, cut: 0.6, soft: 0.05, seed: 18, a: 0.9 }, { kind: 'fade', col: '#7f8370', a: 0.28, seed: 23 }, { kind: 'dust', col: '#7c745e', a: 0.2, seed: 8, on: 'top fin bottom' }, { kind: 'panels', cols: ['#566154', '#454f44'], n: 7, seed: 13, a: 0.7 }],
   },
   sj50: {
-    about: 'Polished alloy, blackened along the back and wherever it cuts the air.', swatch: ['#a9adb0', '#33373c', '#7d8389'], base: '#a0a4a7', under: '#989da1', surround: '#1c1f22', line: 'rgba(30,33,38,0.6)', light: 'rgba(255,255,255,0.10)', dark: 'rgba(20,24,30,0.06)', darker: 'rgba(20,23,28,0.74)', rough: 0.58, metal: 1.7, shine: 1.08,
+    about: 'Polished alloy, blackened along the back and wherever it cuts the air.', swatch: ['#a9adb0', '#33373c', '#7d8389'], base: '#a0a4a7', under: '#989da1', surround: '#1c1f22', line: 'rgba(30,33,38,0.6)', light: 'rgba(255,255,255,0.10)', dark: 'rgba(20,24,30,0.06)', darker: 'rgba(20,23,28,0.74)', rough: 0.6, metal: 1.5, shine: 1.08,
     marks: inks('36,40,48', '36,40,48', 0.84), touch: false,
     layers: [{ kind: 'sheets', a: 0.5, seed: 11, on: 'top bottom fin' }, { kind: 'back', col: '#2c3035', w: 0.42, soft: 0.13 }, { kind: 'lead', col: '#2c3035', w: 0.3, on: 'top bottom fin' }, { kind: 'tips', col: '#2c3035', w: 0.26, on: 'fin' }],
   },
@@ -236,7 +236,7 @@ export function* coatLayers(g, where, scheme, P) {
 }
 // ---- friends of a kind wear the same coat (the shapes they are drawn from carry a colour a corner, no sheet)
 // Light as the shapes want it (not a screen's numbers), a little darker than the tin, as wear leaves it; bare metal darker still: it shows the sky.
-const lin = (c, k) => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2 * k), OLD = [0.265, 0.31, 0.37], friends = new Map();
+const lin = (c, k) => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2 * k), OLD = [0.205, 0.24, 0.29], friends = new Map();
 // { at(x, y, z, up, out), gain }: the coat's colour at a corner of the skin (up: 0 looks down, 1 up; what stands well above the middle, fins, is painted as the top is), and what the old paint was over this one, so that an
 // enemy ace's own colour (src/duels.js, laid over the friendly paint) comes out as it did. Null: the first jet's grey, as the shapes have it.
 export function friendCoat(jet) {
