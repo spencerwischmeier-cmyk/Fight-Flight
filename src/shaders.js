@@ -519,7 +519,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float sunVis = 0.3;
   if (g < 1.0) {
     vec2 w = texture(uWeather, (P + uShade) * INV_SEA).rg;
-    sunVis = mix(1.0 - smoothstep(0.08, 0.95, w.r) * min(0.50 + 1.2 * w.g, 0.80), 0.3, g);
+    sunVis = mix(1.0 - smoothstep(0.05, 0.55, w.r) * min(0.65 + 1.2 * w.g, 0.90), 0.3, g);
   }
 
   // what stands in the sea that way (an island, a ship): how steeply it stands over this bit of water. x, y: height and distance of what is nearest, z, w: of the tallest
@@ -535,7 +535,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 miss = H.xz / H.y + slope;
   float NV = max(dot(Ns, V), 0.03), off = dot(miss, miss) / (2.0 * var);
   vec3 spec = vec3(0.0);
-  float e = far + 0.80, e0 = floor(e);
+  float e = far + 0.85 - 0.8 * low, e0 = floor(e);
   vec2 c0 = floor(P * exp2(-e0));
   if (off < 9.0) {
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
