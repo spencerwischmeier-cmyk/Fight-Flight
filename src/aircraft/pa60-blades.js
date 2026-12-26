@@ -47,10 +47,10 @@ function blur(dir, from = 0) {          // (`from`: 0 for eight blades, 0.5 for 
   const n = 40, row = v => { const r = lerp(HUB.r + 0.01, HUB.tip + 0.01, v); return Array.from({ length: n + 1 }, (_, i) => { const a = dir * 2 * Math.PI * i / n; return [Math.cos(a) * r, Math.sin(a) * r, 0.22 * v * v]; }); };
   return K.surface([row(0), row(1)], (x, y, z, v, u) => [u, from + v / 2], [0, 0, 1]);
 }
-// the drums: polished steel, a rolled edge front and back and two raised bands the shell is bolted by. (A turned shape looks the same however
+// the drums: a rolled edge front and back and two raised bands the shell is bolted by. (A turned shape looks the same however
 // far it has gone round: they stand still, in the skin's own mesh.)
-// Their steel, and the cone's coat, are painted on the sheet behind the body (`paint.zones` in pa60.js), the way round them unrolled: one flat patch
-// of polish read as chrome. Two halves, the upper one on the sheet's upper side and the lower one on its lower.
+// Their coat and the cone's is painted on the sheet behind the body (`paint.zones` in pa60.js), the way round them unrolled: one flat patch
+// of polished steel read as chrome. Two halves, the upper one on the sheet's upper side and the lower one on its lower.
 export const ROUND = 0.8;          // half the way round, as metres on the sheet
 const unrolled = (line, n, C) => [1, -1].map(up => K.surface(line.map(([z, R]) => Array.from({ length: n / 2 + 1 }, (_, c) => { const a = 2 * Math.PI * c / n; return [Math.cos(a) * R, HUB.y + up * Math.sin(a) * R, z]; })), (x, y, z, v, u) => (up > 0 ? K.uvTop : K.uvBottom)(ROUND * (1 - 2 * u), z), null, C));
 function drum(z, long, n) {

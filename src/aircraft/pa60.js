@@ -190,10 +190,9 @@ export function* steps({ far = false } = {}) {
     // (what the painter lays over the coat: armour, heat-tinted metal round the slots and what they blow over it, the walkway beside the cockpit, the gun's soot)
     finish: 'armoured', zones: [
       { kind: 'titanium', on: 'both', pts: [[0.44, 3.2], [1.0, 3.2], [1.0, 4.46], [0.44, 4.46]], from: [0.72, 3.8] },
-      { kind: 'soot', on: 'both', pts: [[0.4, 3.6], [1.0, 3.6], [1.0, 4.46], [0.4, 4.46]], from: [0.72, 3.75] },
       { kind: 'soot', on: 'bottom', mirror: false, pts: [[0.02, -6.7], [0.5, -6.7], [0.62, -4.9], [-0.04, -4.9]], from: [0.25, -6.7] },
-      // (the drums, unrolled behind the body: a sheet of steel each; the front lap of the tail cone, and what the bearings weep back over the rest of it)
-      { kind: 'steel', on: 'both', mirror: false, pts: [[-0.86, 4.5], [0.86, 4.5], [0.86, 5.435], [-0.86, 5.435]] }, { kind: 'steel', on: 'both', mirror: false, pts: [[-0.86, 5.435], [0.86, 5.435], [0.86, 6.325], [-0.86, 6.325]] },
+      // (behind the body the drums lie unrolled, and the tail cone: they wear the coat, as bare steel they shone like chrome in the game; only the cone's front lap
+      // is bare metal, and what the bearings weep goes back over the rest of it)
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.86, 6.325], [0.86, 6.325], [0.86, 6.561], [-0.86, 6.561]], from: [0, 5.6] },
       { kind: 'soot', on: 'both', mirror: false, pts: [[-0.86, 6.3], [0.86, 6.3], [0.86, 7.12], [-0.86, 7.12]], from: [0, 6.36] },
       { kind: 'walk', on: 'top', pts: [[1.12, -0.35], [1.95, -0.3], [1.95, 1.2], [1.12, 1.2]] },
