@@ -2,11 +2,13 @@
 // the surf. They speak of what that shader has at hand: h (metres above the sea), depth, p (x, z), lean (how steep the shore), metres (to a pixel),
 // and its looks at the noise: big, mid, fine.
 
+import { SEEN_DEPTH } from './island-shape.js';
+
 export const SEA_BED = /* glsl */`#ifndef STRUCT
   // the sea bed through clear water: pale rippled sand, dark beds of weed and reef in it, coral heads on a shelf; and over it the net of light
   // that small waves cast on the bottom, sharpest at two metres or so. Looked up only where there is bed to see, and near enough to see it
   if (depth > 0.0) {
-    float weed = smoothstep(0.50, 0.60, 0.55 * mid + 0.45 * big + 0.25 * (fine - 0.5)) * smoothstep(0.7, 2.2, depth), heads = smoothstep(0.55, 0.64, fine + 0.3 * (mid - 0.5)) * smoothstep(0.5, 1.4, depth);
+    float weed = smoothstep(0.50, 0.60, 0.55 * mid + 0.45 * big + 0.25 * (fine - 0.5)) * smoothstep(0.7, 2.2, depth), heads = smoothstep(0.55, 0.66, fine + 1.0 * (mid - 0.52) + 0.6 * (big - 0.5)) * smoothstep(0.5, 1.4, depth);
     vec3 bed = mix(vec3(0.27, 0.62, 0.54), vec3(0.055, 0.15, 0.125), max(0.80 * weed, 0.62 * heads));
     bed = mix(bed, vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare);
     float clear = smoothstep(0.15, 1.0, depth) * smoothstep(6.0, 2.0, depth) * (1.0 - smoothstep(0.35, 1.4, metres));
@@ -18,6 +20,11 @@ export const SEA_BED = /* glsl */`#ifndef STRUCT
   }
 #endif
 `;
+
+// How much of the bed is still seen: gone by twelve metres, and sooner where the water is cloudy or the bed falls into a hole. That is told by the noise, not by
+// the grid of the island's shape alone, whose straight sides would show as a ruled edge of the shallows.
+export const SEA_VEIL = /* glsl */`  float down = depth + smoothstep(1.0, 5.0, depth) * (9.0 * (mid - 0.5) + 6.0 * (fine - 0.5));
+  float alpha = h >= 0.0 ? 1.0 : exp(-max(down, 0.6 * depth) / 7.0) * 0.90 * (1.0 - graze) * (1.0 - smoothstep(4.5, -float(${SEEN_DEPTH}), depth));`;
 
 export const SURF = /* glsl */`  // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
 #ifndef STRUCT
@@ -37,7 +44,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     if (depth > 0.0 && depth < 6.0) {
       float roll = depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 1.1, set = floor(roll), f = fract(roll);
       float here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.10) * smoothstep(5.2, 2.4, depth) * mix(0.30, 1.0, smoothstep(0.008, 0.035, lean)), seen = 1.0 - smoothstep(0.25, 0.9, px);
-      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px, f) * (0.35 + 1.1 * torn) + 0.42 * (1.0 - f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f));
+      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px + 0.35 * (1.0 - smoothstep(0.005, 0.03, lean)), f) * (0.35 + 1.1 * torn) + 0.42 * (1.0 - f) * smoothstep(0.0, 0.25, f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f));
       foam = max(foam, here * mix(0.16, min(line * 1.5, 1.0), seen));
     }
     foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));

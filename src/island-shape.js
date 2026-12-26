@@ -79,7 +79,7 @@ const SHAPES = {
     const wide = 110 + 70 * (fbm(x / 600, z / 600, s + 2, 2) * 0.5 + 0.5);
     const crest = smooth(0, 1, 1 - Math.abs(d) / wide);
     const islet = smooth(-0.12, 0.3, fbm(x / 520, z / 520, s + 3, 3));
-    const sea = d > 0 ? -1.2 - Math.max(0, d - wide * 0.6) * 0.2 : -1.6 - 12 * smooth(0, 1, -d / 700);
+    const out = Math.max(0, d - wide * 0.6), sea = d > 0 ? -1.2 - out * (0.07 + 0.13 * smooth(20, 190, out + 90 * fbm(x / 210, z / 210, s + 4, 3))) : -1.6 - 24 * smooth(0, 1, -d / 760);
     return sea + (-1.6 + 13 * islet - sea) * crest;        // (the reef flat sits just too deep for surf to cover it)
   },
   // sea stacks: tall pillars of rock standing in the water
@@ -93,7 +93,7 @@ const SHAPES = {
       const body = d > 0.95 ? -99 : tall * (1 - smooth(0.55, 0.95, d)) * (0.86 + 0.14 * fbm(x / 40, z / 40, s + 9, 2));
       h = Math.max(h, apron, body);
     }
-    return h;
+    return h < -9 ? h * 3 + 18 : h;                          // (falls away into the deep: a flat floor at twelve metres would be seen, and drawn, for nothing)
   },
   // low jagged rocks, awash at the edges
   rocks(x, z, s, p) {
@@ -103,7 +103,7 @@ const SHAPES = {
       if (d > 2) continue;
       h = Math.max(h, -12 + (tall + 12) * (1 - smooth(0, 1.6, d)) * (0.55 + 0.9 * ridged(x / 160, z / 160, s + 4, 3)));
     }
-    return h;
+    return h < -9 ? h * 3 + 18 : h;
   },
   // a tableland with a gorge winding through it from sea to sea (gorge.js)
   gorge(x, z, s) { return gorgeHeight(x, z, s, fbm); },
@@ -283,7 +283,7 @@ export function findBase(isl, REACH = 450, WIDE = 120) {
 
 // Which grid squares get drawn at a given coarseness (1 = every square, 2 = every other): those with any corner
 // above the deepest water that can be seen through. Returns the triangle count, for keeping an eye on the cost.
-export const SEEN_DEPTH = -8;
+export const SEEN_DEPTH = -12;
 export function countTriangles(isl, step = 1) {
   const { n, h } = isl, n1 = n + 1;
   let quads = 0;

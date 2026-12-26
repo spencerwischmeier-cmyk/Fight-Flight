@@ -134,7 +134,7 @@ check('islands build quickly', ms < 1500, `${Math.round(ms)} ms here for ${islan
 {
   let best = 0, smooth = 0;
   for (const s of islands) { const far = s.kind === 'gorge' ? 4 : 1; best += countTriangles(s, far); smooth += countTriangles(s, far * 2); }      // (Cleftmoor as it is drawn from anywhere else; close to, in parts: scenerygorgetest)
-  check('at most about 60,000 triangles on Best looking, far fewer on Smoothest', best <= 62000 && smooth < best / 3, `${best} and ${smooth}`);
+  check('at most about 60,000 triangles on Best looking, far fewer on Smoothest', best <= 63000 && smooth < best / 3, `${best} and ${smooth}`);
   const s = byName('Harrow'), t = cpuNow(), sh = shadeIsland(s, 0.342, -0.94, 0.0244), n1 = s.n + 1;
   let lit = 0, dark = 0, land = 0;
   for (let i = 0; i < s.h.length; i++) if (s.h[i] > 0) { land++; if (sh.lit[i] > 200) lit++; else if (sh.lit[i] < 50) dark++; }
