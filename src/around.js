@@ -71,14 +71,14 @@ export const AROUND_GROUND = `
       alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft) * mix(1.0, 0.58, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - 0.85 * floor1;
     }
     // blades and pebbles, from low down
-    if (metres < 0.3) {
+    if (metres < 0.3 && max(abs(vBase.x) - 600.0, abs(vBase.y + 45.0) - 140.0) > 0.0) {      // (inside the fence base-ground.js paints over all of it)
       vec2 c2 = vec2(cu.y, -cu.x) * 8.7;
       float l2 = log2(metres * 1.9 * 8.7), grit = textureLod(uCover, c2, l2).g - textureLod(uCover, c2 + sunward * 0.9, l2).g, seen2 = (1.0 - smoothstep(0.10, 0.30, metres)) * uAround;
       alb *= 1.0 + 1.1 * (textureLod(uCover, c2 * 3.1 + 0.3, l2 + 1.6).g - 0.469) * seen2; lift += 1.1 * grit * seen2 * (1.0 - rocky);
     }
     // the track: two ruts of gravel with grass between them, a trodden verge
     vec2 e = abs(vBase - vec2(0.0, -42.0)) - vec2(660.0, 162.0);
-    if (abs(e.x) < 760.0 && max(e.x, e.y) < 130.0) {
+    if (max(e.x, e.y) < 130.0 && max(e.x, e.y) > 34.0) {
     float t = abs(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 84.0 + 8.0 * sin(vBase.x / 93.0 + 0.6) + 7.0 * sin(vBase.y / 58.0 + 1.3) + 3.0 * (mid - 0.5));
     float lane = (1.0 - smoothstep(2.0, 2.3 + metre, t)) * min(1.0, 4.4 / metre), rut = mix(smoothstep(0.35, 0.65, t + 0.5 * tuft), 0.8, smoothstep(0.5, 2.0, metre));
     alb = mix(alb, vec3(0.150, 0.138, 0.080) * (0.7 + 0.6 * fine), 0.55 * (1.0 - smoothstep(3.0, 5.5 + metre, t)) * min(1.0, 8.0 / metre) * uAround);

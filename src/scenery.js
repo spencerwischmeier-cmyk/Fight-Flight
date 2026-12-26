@@ -37,7 +37,7 @@ import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -683,16 +683,14 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
       alb *= (0.84 + 0.30 * textureLod(uNoise, vec2(on.x / 2.3, on.y / 9.0), log2(away * 111.0)).r) * (0.72 + 0.28 * smoothstep(0.0, 0.9, vField.y));
     }
 #ifdef MOVES
-    if (gloss > 0.3 && gloss < 0.5) {                        // painted skin close to: panel lines, a tone of its own to each panel, dirt that has run
+    if (gloss > 0.3 && gloss < 0.5 && code < -0.3) {         // painted skin close to: panel lines, a tone of its own to each panel, dirt that has run
       vec2 g = vec2(vOwn.x + 0.35 * step(0.0, vOwn.z), vOwn.y * 0.8 + abs(vOwn.z)) / vec2(1.35, 0.92), id = floor(g), e = (0.5 - abs(fract(g) - 0.5)) * vec2(1.35, 0.92);
       float ow = max(length(fwidth(vOwn)), 0.002), line = clamp((0.012 + ow * 0.5 - min(e.x, e.y)) / ow, 0.0, 1.0) * min(1.0, 0.016 / ow);
       alb *= (0.90 + 0.18 * fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5)) * (0.86 + 0.26 * textureLod(uNoise, vec2(vOwn.x / 2.7, (vOwn.y + vOwn.z) / 1.3), log2(ow * 160.0)).r) * (1.0 - 0.62 * line);
       alb = mix(alb, vec3(0.13, 0.11, 0.085), 0.55 * (1.0 - smoothstep(0.25, 1.15, vField.y + 0.5 * (mid - 0.5))));
       gloss = 0.22;
 ${WEAR_OPEN}    } else if (code == 0.0) {                                // cloth and small parts: folds, wear
-      float ow = max(length(fwidth(vOwn)), 0.001), f1 = textureLod(uNoise, vec2(vOwn.x + vOwn.z, vOwn.y * 0.45) / 0.9, log2(ow * 280.0)).r, f2 = textureLod(uNoise, vec2(vOwn.z - vOwn.x, vOwn.y * 0.6) / 0.31, log2(ow * 800.0)).r;
-      alb *= 0.52 + 0.62 * f1 + 0.34 * f2; Ng = normalize(Ng + (vec3(f1, f2, f1 * f2 * 2.0) - 0.5) * 0.9 * (1.0 - smoothstep(0.004, 0.03, ow)));
-    }
+${WEAR_CLOTH}    }
 #endif
 #endif
 #ifdef CLOSE

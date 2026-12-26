@@ -7,7 +7,11 @@
 //   WEAR_ROOMS   where a pane is near enough to look in: `peek` is how much of the pixel is room
 //   WEAR_INSIDE  the light under a roof: daylight from the mouth, that dies away toward the back, and the mouth mirrored in the floor
 
+import { RIDE_PARS, WEAR_RIDE, RIDE_PEEK, RIDE_LOOK_IN } from './base-ride-look.js';
+
 export const WEAR_PARS = /* glsl */`
+#ifdef MOVES
+${RIDE_PARS}#endif
 float cast1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float box2(vec2 p, vec2 lo, vec2 hi) { vec2 s = step(lo, p) * step(p, hi); return s.x * s.y; }
 // A room behind a window, worked out and not built: 3.4 m wide, 2.75 high, 3 to 5.5 deep. f: where on the wall (metres from the room's lower
@@ -77,10 +81,15 @@ export const WEAR = /* glsl */`
       }
       // what lies flat holds soot, puddle rings and moss
       float ring2 = smoothstep(0.045, 0.0, abs(blotch - 0.52)) + smoothstep(0.03, 0.0, abs(blotch - 0.60));
-      alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * mix(0.55, 0.14, indoors) * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
+      float low9 = up2 * (1.0 - step(0.6, high)); alb *= 1.0 - low9 * mix(mix(0.55, 0.20, stone2), 0.14, indoors) * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
+      if (low9 * stone2 > 0.0 && indoors < 0.5) {            // the forecourts: brushed bays five metres wide with sawn joints, stained and scuffed like the apron they meet
+        vec2 q9 = vField.xz + vec2(1.3, 0.7), c9 = abs(fract(q9 / 5.0) - 0.5) * 5.0; float jw = max(away, 0.004), j9 = clamp((0.016 + 0.5 * jw - (2.5 - max(c9.x, c9.y))) / jw, 0.0, 1.0) * min(1.0, 0.032 / jw), fine9 = textureLod(uNoise, vec2(vField.x / 0.42, vField.z / 2.6), log2(max(away, 0.002) * 420.0)).g, mid9 = textureLod(uNoise, vField.xz / 1.7 + 0.3, lw - 0.8).g;
+        alb *= 1.0 + low9 * (0.16 * (cast1(floor(q9 / 5.0)) - 0.5) + 0.34 * (fine9 - 0.5) * smoothstep(0.05, 0.01, away) + 0.30 * (mid9 - 0.5) - 0.55 * j9);
+      }
       alb *= 1.0 - up2 * step(0.6, high) * (0.12 + 0.30 * smoothstep(0.30, 0.72, blotch) + 0.06 * ring2 + 0.35 * (spots - 0.5));
     }
-#endif
+#else
+${WEAR_RIDE}#endif
 `;
 
 export const WEAR_ROOMS = /* glsl */`
@@ -95,10 +104,13 @@ export const WEAR_ROOMS = /* glsl */`
 // (declared before the material block, and used once the light is known)
 export const WEAR_PEEK = /* glsl */`
   float peek = 0.0, peekLit = 0.0; vec4 peekAt = vec4(0.0); vec3 peekWay = vec3(0.0, 0.0, 1.0);
+#ifdef MOVES
+  ${RIDE_PEEK}
+#endif
 `;
 export const WEAR_LOOK_IN = /* glsl */`
   if (peek > 0.0) col = mix(col, roomSeen(peekAt.xy, peekWay, peekAt.zw, peekLit * (0.05 + uLamps) * 0.36, amb * 0.8), peek);
-`;
+${RIDE_LOOK_IN}`;
 
 // Under a roof. The mouths: three sheds 48 m wide at v -154 (u -200, -120, -40), two shelters 21 m wide at v 84 (u 330, 452).
 export const WEAR_INSIDE = /* glsl */`
@@ -160,6 +172,14 @@ export const WEAR_OPEN = /* glsl */`
           alb = mix(alb, mix(vec3(0.040, 0.041, 0.030), bay, hide), off2); gloss *= 1.0 - off2;
         } else if (cast1(id + 21.0) > 0.84) alb = mix(alb, vec3(0.30, 0.31, 0.30), 1.0 - smoothstep(0.004, 0.02, ow));                                     // (the bare rim the panel sat on)
       }
+`;
+
+// Cloth and small parts: folds that catch the light on one side and hold the dark on the other, worn pale where they rub (faces and hands are 0.001 and have none).
+export const WEAR_CLOTH = /* glsl */`
+      float ow = max(length(fwidth(vOwn)), 0.001), near6 = 1.0 - smoothstep(0.006, 0.040, ow); vec2 q6 = vec2(vOwn.x + 0.8 * vOwn.z + 0.35 * vOwn.y, vOwn.y * 0.8 - 0.25 * vOwn.x) / 1.35, r6 = vec2(vOwn.z - vOwn.x, vOwn.y * 0.6) / 0.31;
+      float l6 = log2(ow * 190.0), f1 = textureLod(uNoise, q6, l6).r, f2 = textureLod(uNoise, r6, log2(ow * 800.0)).r;
+      if (near6 > 0.0) { vec2 g6 = vec2(textureLod(uNoise, q6 + vec2(0.011, 0.0), l6).r, textureLod(uNoise, q6 + vec2(0.0, 0.011), l6).r) - f1; Ng = normalize(Ng + near6 * (clamp(g6.x * 7.0, -0.55, 0.55) * lie + clamp(g6.y * 7.0, -0.55, 0.55) * rise)); alb *= 1.0 - 0.30 * near6 * smoothstep(0.05, 0.0, abs(f1 - 0.47)); }
+      alb *= 0.56 + 0.58 * f1 + 0.30 * f2;
 `;
 
 // The windsocks (base-near.js: at u -396 and 404, v 62) stand as the wind blows: straight out in a storm, half down on most days, hanging in a mist;

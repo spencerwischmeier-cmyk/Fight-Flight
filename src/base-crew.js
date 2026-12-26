@@ -7,7 +7,7 @@
 // one for the soft shadows under all of them.
 import { builder } from './base.js';
 import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from './base-yard-kit.js';
-import { RIDES, SIZE } from './base-yard-rides.js';
+import { RIDES, SIZE, ROLLS, PAINTS } from './base-yard-rides.js';
 import { MADE, JETS } from './base-yard-small.js';
 import { bent, folk, pipe } from './base-crew-folk.js';
 
@@ -19,9 +19,9 @@ export const ROWS = 512;
 export const PARKED = [['sf26', 26, -116, 1.15, 1], ['pa60', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['sf26', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['nf12', 160, -101, 1.45, 0], ['qm88', -120, -174, 1.5708, 0, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 452, 100, -1.5708, 0, 1], ['lb09', 330, 99, -1.5708, 0, 1], ['sf26', 462, -40, 1.5708, 0]];
 // one more goes up and down the taxiway: see taxi()
 const TAXIES = 'sf26';
-// vehicles that stand: [what, u, v, turn, inside]
-export const STANDING = [['bowser', -183, -117, 2.9], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2], ['fire', 91, -149, 1.45], ['fire', 100, -149, 1.45], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
-  ['van', -262, -116, 1.4], ['van', 12, -152, 3.2], ['pickup', -8, -112, 0.7], ['tug', -110, -160, 1.9, 1], ['pickup', 312, 74, 2.3], ['fire', 356, 46, -1.9], ['van', 189.5, 76, 1.9]];
+// vehicles that stand: [what, u, v, turn, inside, its paint (PAINTS in base-yard-rides.js), its number]
+export const STANDING = [['bowser', -183, -117, 2.9, 0, 0, '31'], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2, 0, 'SLATE', '14'], ['fire', 91, -149, 1.45, 0, 0, '1'], ['fire', 100, -149, 1.45, 0, 0, '2'], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
+  ['van', -262, -116, 1.4, 0, 'MOSS'], ['van', 12, -152, 3.2, 0, 'WHITE', '17'], ['pickup', -8, -112, 0.7, 0, 'PUTTY', '8'], ['tug', -110, -160, 1.9, 1, 0, '6'], ['pickup', 312, 74, 2.3, 0, 'MOSS', '9'], ['fire', 356, 46, -1.9, 0, 0, '3'], ['van', 189.5, 76, 1.9, 0, 'SAND', '12']];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['bus', 8, 420, RING(-330, 143, -100, -80)], ['trolley', 0, 0, null, 4]];
@@ -90,8 +90,12 @@ const POSES = {
   },
 };
 // writes his ten rows. `look`: how far to turn toward the aircraft that goes by (0 to 1), `to` the way to it, `up` how high it stands
-function place(T, i, u, v, yaw, look, to, up) {
-  if (look > 0) { let d = ((to - yaw - P.twist) % TAU + TAU * 1.5) % TAU - Math.PI; const body = clamp(d * 0.45, -0.7, 0.7) * look; P.twist += body; d = clamp(d - body, -1.15, 1.15); P.hy += (d - P.hy) * look; P.hp += (clamp(up, -0.2, 0.7) - P.hp) * look; }
+// (`w`: what he remembers of it, { tw, th }: body and head go round no faster than a man turns, or he spun about in one frame as it passed behind him)
+function place(T, i, u, v, yaw, look, to, up, w, dt) {
+  if (look > 0 || w.tw !== 0) {
+    let d = ((to - yaw - P.twist) % TAU + TAU * 1.5) % TAU - Math.PI; if (Math.abs(d) > 2.6 && d * w.tw < 0) d = -d;      // (past straight behind he goes on looking over the same shoulder)
+    w.tw += clamp(clamp(d * 0.45, -0.7, 0.7) * look - w.tw, -1.5 * dt, 1.5 * dt); P.twist += w.tw; w.th += clamp(clamp(d - w.tw, -1.15, 1.15) - w.th, -3.2 * dt, 3.2 * dt); P.hy += (w.th - P.hy) * look; P.hp += (clamp(up, -0.2, 0.7) - P.hp) * look;
+  } else w.th = P.hy;
   stand(T, i, u, P.y, v, yaw + P.twist, P.lean); hang(T, i + 1, i, 0.0, 0.615, 0, P.hy, P.hp, 0);
   hang(T, i + 2, i, 0, SHOULDER, -0.205, 0, P.L[0], P.L[1]); hang(T, i + 3, i + 2, 0, -UPPER, 0, 0, P.L[2], P.L[3]); hang(T, i + 4, i, 0, SHOULDER, 0.205, 0, P.R[0], -P.R[1]); hang(T, i + 5, i + 4, 0, -UPPER, 0, 0, P.R[2], -P.R[3]);
   const c = Math.cos(yaw), s = Math.sin(yaw);                // (the legs stay where they stand when the body turns)
@@ -107,7 +111,7 @@ export function pathOf(pts, r) {
     const l2 = Math.hypot(d[0] - c[0], d[1] - c[1]), x2 = (d[0] - c[0]) / l2, z2 = (d[1] - c[1]) / l2, side = Math.sign(x * z2 - z * x2), q = Math.min(r, l / 2, l2 / 2), q0 = Math.min(r, l / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2);
     add({ l: l - q - q0, u: b[0] + x * q0, v: b[1] + z * q0, x, z, h }); add({ l: q * Math.PI / 2, r: q, cu: c[0] - x * q + x2 * q, cv: c[1] - z * q + z2 * q, h, side });
   }
-  return { all, at(s, out) { s = ((s % all) + all) % all; let b = bits[0]; for (const q of bits) if (s >= q.from) b = q; const d = s - b.from; if (b.r) { const h = b.h + b.side * d / Math.max(b.r, 1e-6); out.u = b.cu + Math.sin(h) * b.r * b.side; out.v = b.cv - Math.cos(h) * b.r * b.side; out.h = h; } else { out.u = b.u + b.x * d; out.v = b.v + b.z * d; out.h = b.h; } return out; } };
+  return { all, at(s, out) { s = ((s % all) + all) % all; let b = bits[0]; for (const q of bits) if (s >= q.from) b = q; const d = s - b.from; if (b.r) { const h = b.h + b.side * d / Math.max(b.r, 1e-6); out.u = b.cu + Math.sin(h) * b.r * b.side; out.v = b.cv - Math.cos(h) * b.r * b.side; out.h = h; out.bend = b.side / b.r; } else { out.bend = 0; out.u = b.u + b.x * d; out.v = b.v + b.z * d; out.h = b.h; } return out; } };
 }
 // the one that taxies: along the taxiway, a slow turn on the spot at its end, a wait, and back
 const TAXI = { a: -300, b: 330, v: -62, speed: 8, turn: 13, wait: 9 };
@@ -158,9 +162,13 @@ export function makeCrew() {
   const T = new Float32Array(ROWS * 12), B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }), jobs = [], O = {}; K.at();
   const people = [], rides = [], shadows = []; let next = 0;
   const cast = (hu, hv, h, k = 1) => { const s = { u: 0, v: 0, h: 0, hu, hv, tall: h, k }; shadows.push(s); return s; };
-  const putRide = (what, inside) => { const row = next++; jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; RIDES[what](K); K.inside = 1; }); const [l, w, h] = SIZE[what]; return { row, s: cast(l, w, h, inside ? 0.8 : 1), l }; };
-  for (const [what, u, v, a, inside] of STANDING) { const r = putRide(what, inside); stand(T, r.row, u, 0, v, a); Object.assign(r.s, { u, v, h: a }); }
-  DRIVING.forEach(([what, speed, from, corners]) => { if (corners) rides.push({ ...putRide(what), speed, from, path: pathOf(corners, 9) }); });
+  // (one that drives has somebody in it, and each of its wheels a row of its own: `rolls` is [where they are, how big])
+  const putRide = (what, inside, paint, no, drives) => {
+    const row = next++, rolls = drives && ROLLS[what], roll = rolls ? next : 0; if (rolls) next += rolls[0].length;
+    jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; RIDES[what](K, { col: PAINTS[paint], no, manned: drives, roll }); K.inside = 1; }); const [l, w, h] = SIZE[what]; return { row, rolls, steer: 0, s: cast(l, w, h, inside ? 0.8 : 1), l };
+  };
+  for (const [what, u, v, a, inside, paint, no] of STANDING) { const r = putRide(what, inside, paint, no); stand(T, r.row, u, 0, v, a); Object.assign(r.s, { u, v, h: a }); }
+  DRIVING.forEach(([what, speed, from, corners]) => { if (corners) rides.push({ ...putRide(what, 0, what === 'pickup' ? 'WHITE' : 0, { pickup: '4', bowser: '32', bus: '20' }[what], true), speed, from, path: pathOf(corners, 9) }); });
   // each man is made two or three times over (base-crew-folk.js): `kinds` says where each make of him begins and ends in the list; see pick()
   const putPerson = (trade, pose, k, inside, close) => {
     const row = next, kinds = []; next += JOINTS;
@@ -168,8 +176,8 @@ export function makeCrew() {
     return { row, kinds, kind: 1, d: 0, seen: 0, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) };
   };
   let folkAt = 0, folkEnd = 0; jobs.push(() => { folkAt = B.idx.length; });      // (vehicles come first in the list, people after: far off only the first are drawn)
-  PEOPLE.forEach(([trade, u, v, a, pose, k, inside], i) => { const p = { ...putPerson(trade, pose, k, inside, NEAR_LENS.has(i)), u, v, a, pose, k, look: 0, inside }; Object.assign(p.s, { u, v, h: a }); people.push(p); });
-  WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade, 'walk', 30 + i), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0 }));
+  PEOPLE.forEach(([trade, u, v, a, pose, k, inside], i) => { const p = { ...putPerson(trade, pose, k, inside, NEAR_LENS.has(i)), u, v, a, pose, k, look: 0, tw: 0, th: 0, inside }; Object.assign(p.s, { u, v, h: a }); people.push(p); });
+  WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade, 'walk', 30 + i), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0, tw: 0, th: 0 }));
   jobs.push(() => { folkEnd = B.idx.length; });
   // the leaves of the sliding door: a steel frame, ribs, a pane, a yellow foot; and the lamp over the way in that flashes while they move (else it is sunk in the beam)
   const leaves = DOOR.leaves.map(() => { const r = next++; jobs.push(() => { K.bone = r; const C = [0.31, 0.345, 0.335]; K.box(0, 0, 0.12, 11.5, 6.1, 0.22, C); for (let k = 0; k <= 13; k++) K.box(-2.86 + k * 0.44, 0.13, 1.3, 11.45, 0.17, 0.05, [0.35, 0.385, 0.375]); K.box(0, 0.17, 0.12, 1.25, 6.1, 0.05, YELLOW).box(0, 0.19, 7.4, 8.7, 4.6, 0.06, GLASS, PANE); for (const x of [-2.95, 2.95]) K.box(x, 0.18, 0.12, 11.5, 0.16, 0.08, STEEL); for (const y of [4.2, 9.6]) K.box(0, 0.18, y, y + 0.16, 6.1, 0.08, STEEL); }); return r; });
@@ -187,11 +195,17 @@ export function makeCrew() {
   jobs.push(() => { const c = [0.30, 0.31, 0.32], w = [0.16, 0.165, 0.175]; for (const b of birds) { K.bone = b.row; K.tube([[0.02, 0.02, 0.02], [0.08, 0.17, 0.07], [0.15, 0.09, 0.05, 0.05], [0.22, 0.015, 0.015, 0.16]], 4, c); for (const s of [1, 2]) { const q = s === 1 ? -1 : 1; K.bone = b.row + s; K.face([0, -1, 0], [[0.1, 0, 0], [-0.1, 0, 0], [-0.09, 0, q * 0.25], [0.09, 0.0, q * 0.25]], w).face([0, -1, 0], [[0.09, 0, q * 0.25], [-0.09, 0, q * 0.25], [-0.12, 0, q * 0.52]], w); } } });
   const flock = (t, jet) => {
     const dt = clamp(t - before, 0, 0.1), P2 = jet && jet.y < 160; before = t;
-    for (const F of FLOCKS) F.lift = clamp(F.lift + (P2 && Math.hypot(jet.u - F.u, jet.v - F.v) < F.reach ? dt * (F.reach < 200 ? 0.55 : 0.3) : -dt * 0.045), 0, 1);
+    for (const F of FLOCKS) {                                // (once frightened they stay up a good while; and nothing turns about in the air)
+      F.fear = P2 && Math.hypot(jet.u - F.u, jet.v - F.v) < F.reach ? 14 : Math.max(0, (F.fear ?? 0) - dt); F.rate = (F.rate ?? 0) + ((F.fear > 0 ? (F.reach < 200 ? 0.095 : 0.075) : -0.045) - (F.rate ?? 0)) * Math.min(1, dt * 1.6);
+      F.lift = clamp(F.lift + F.rate * dt, 0, 1); if (F.lift === 0 || F.lift === 1) F.rate *= 0.9;
+    }
     for (const b of birds) {
-      const up = smooth(0, 1, clamp(b.F.lift * 1.35 - 0.025 * (b.k % 7), 0, 1)), a = b.k + t * (0.42 + 0.02 * (b.k % 3)), r = (34 + 9 * Math.sin(b.k * 5 + t * 0.3)) * (b.F.reach < 200 ? 0.72 : 1), au = b.F.cu + Math.cos(a) * r * 1.5, av = b.F.cv + Math.sin(a) * r, ay = 26 + 6 * Math.sin(b.k * 3 + t * 0.5);
-      const flap = up > 0.004 ? 0.25 + 0.75 * Math.sin(t * 13 + b.k * 7) : 0.10, h = up > 0.004 ? a + Math.PI / 2 : b.k * 2 + 0.6 * Math.sin(t * 0.2 + b.k); stand(T, b.row, b.u + (au - b.u) * up, ay * up, b.v + (av - b.v) * up, h, up > 0.01 ? 0.1 : -0.25 * Math.max(0, Math.sin(t * 0.9 + b.k * 4)), 0);
-      const shut = 1.42 * (1 - Math.min(1, up * 12)); hang(T, b.row + 1, b.row, 0.05 * shut, 0.165, -0.05, -shut, 0, -flap); hang(T, b.row + 2, b.row, 0.05 * shut, 0.165, 0.05, shut, 0, flap);      // (on the ground its wings lie back along it)
+      // (they come up in a second or two of each other and fly as fast as birds do, 15 metres a second at most; each looks the way it goes)
+      const up = smooth(0, 1, clamp(b.F.lift * 1.35 - 0.025 * (b.k % 7), 0, 1)), a = b.k + t * (0.21 + 0.012 * (b.k % 3)), r = (34 + 9 * Math.sin(b.k * 5 + t * 0.3)) * (b.F.reach < 200 ? 0.72 : 1), au = b.F.cu + Math.cos(a) * r * 1.5, av = b.F.cv + Math.sin(a) * r, ay = 26 + 6 * Math.sin(b.k * 3 + t * 0.5);
+      const wing = smooth(0, 0.004, up), u = b.u + (au - b.u) * up, v = b.v + (av - b.v) * up, y = ay * up + 0.9 * wing, glide = 0.35 + 0.65 * smooth(-0.5, 0.2, Math.sin(t * 0.8 + b.k * 9)) * 1, flap = 0.10 * (1 - wing) + wing * (0.22 + 0.78 * Math.sin(t * 15 + b.k * 7) * (up < 0.5 ? 1 : glide));
+      const du = u - (b.pu ?? u), dv = v - (b.pv ?? v), rest = b.k * 2 + 0.6 * Math.sin(t * 0.2 + b.k), go = dt > 0 && Math.hypot(du, dv) > 1.2 * dt ? Math.atan2(dv, du) : up > 0.02 ? b.h : rest; b.pu = u; b.pv = v; b.h ??= rest; b.h += clamp(((go - b.h) % TAU + TAU * 1.5) % TAU - Math.PI, -0.8, 0.8) * 5 * dt;
+      const off = smooth(0, 0.03, up), peck = -0.25 * Math.max(0, Math.sin(t * 0.9 + b.k * 4)); stand(T, b.row, u, y, v, b.h, peck + (0.22 * (1 - up) + 0.04 - peck) * off, 0);
+      const shut = 1.42 * (1 - wing); hang(T, b.row + 1, b.row, 0.05 * shut, 0.165, -0.05, -shut, 0, -flap); hang(T, b.row + 2, b.row, 0.05 * shut, 0.165, 0.05, shut, 0, flap);      // (on the ground its wings lie back along it)
     }
   };
   // parked aircraft: three rows each (the body, the canopy, the chocks and ribbons)
@@ -208,9 +222,15 @@ export function makeCrew() {
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
+  // its wheels go round as far as it has driven, and the front ones point into the bend
+  const spinWheels = (r, far, bend) => {
+    if (!r.rolls) return; const [at, R1] = r.rolls, front = at[0][0], base = front - at[at.length - 1][0]; r.steer += clamp(Math.atan(base * bend) - r.steer, -0.012, 0.012);
+    at.forEach(([x, z], i) => hang(T, r.row + 1 + i, r.row, x, R1, z, x === front ? r.steer : 0, -((far / R1) % TAU), 0));
+  };
   const step = (t, jet) => {
+    const pace = clamp(t - wasT, 0, 0.1);
     if (jet && t > wasT) { if (t - wasT < 0.5) rolls += (Math.abs(jet.u - wasU) / (t - wasT) - rolls) * 0.2; else rolls = 0; } if (jet) wasU = jet.u; wasT = t;
-    for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
+    for (const r of rides) { r.path.at(r.from + r.speed * t, O); stand(T, r.row, O.u, 0.012 * Math.sin(t * 7 + r.row), O.v, O.h, 0.004 * Math.sin(t * 5.3 + r.row), 0.006 * Math.sin(t * 4.1)); spinWheels(r, r.speed * t, O.bend ?? 0); r.s.u = O.u; r.s.v = O.v; r.s.h = O.h; }
     for (const J of Object.values(jets)) for (const q of J.list) if (q.taxi) { taxi(t, O); jetAt(q, O.u, 0.01 * Math.sin(t * 6) * O.speed, O.v, O.h, 0.004 * Math.sin(t * 3.7)); stand(T, lit, O.u, 0, O.v, O.h); }
     { const s = doorAt(t); DOOR.leaves.forEach(([a, b, rail], i) => stand(T, leaves[i], DOOR.u + a + (b - a) * s, 0, DOOR.v + 0.35 + rail * 0.42, 0)); stand(T, alarm, DOOR.u, s > 0.001 && s < 0.999 ? 11.5 : 11.05, DOOR.v, 0); }
     stand(T, radar, 63, 26.6, -178, t * 1.9); flock(t, jet);
@@ -220,7 +240,7 @@ export function makeCrew() {
       POSES.rest(t, p.k); POSES[p.pose]?.(t, p.k, far, p.seen);
       // their heads go after an aircraft that comes by low and fast
       const du = jet ? jet.u - u : 1e4, dv = jet ? jet.v - v : 0, d = Math.hypot(du, dv), want = jet && !p.inside && d < 420 && jet.y < 260 && p.pose !== 'kneel' && p.pose !== 'reach' ? 1 : 0; p.look += clamp(want - p.look, -0.03, 0.03);
-      place(T, p.row, u, v, a, p.look, Math.atan2(dv, du), Math.atan2(jet ? jet.y - 1.5 : 0, Math.max(d, 1))); p.s.u = u; p.s.v = v; p.s.h = a;
+      place(T, p.row, u, v, a, p.look, Math.atan2(dv, du), Math.atan2(jet ? jet.y - 1.5 : 0, Math.max(d, 1)), p, pace); p.s.u = u; p.s.v = v; p.s.h = a;
     }
   };
   // which make of each man is drawn. `eye`: { u, y, v, zoom } the camera in the field's metres and how much nearer its lens brings things; true if any changed

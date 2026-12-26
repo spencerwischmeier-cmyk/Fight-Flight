@@ -97,6 +97,7 @@ void main() {
   float edge = 1.0 - smoothstep(0.34 * box, 0.49 * box, length(p - c));
   if (grows * edge < 0.001 || uCam.y > 11.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }      // (nothing grows here: no more work for this corner)
   high *= grows * edge * (0.6 + 0.7 * k) * smoothstep(0.5, 1.7, dist) * (1.0 - smoothstep(4.0, 11.0, uCam.y));      // (none right before the lens)
+  high *= 1.0 - 0.96 * smoothstep(4.5, 6.5, uLamps) * smoothstep(2.5, 11.0, dist);      // (after dark the far ones were black ticks on the lawn: there the ground's own picture is enough)
   high = min(high, dist * uPix * 90.0);                      // (nor a blade across the picture through a long lens: 90 of its points at most)
   float turn = aBlade.x * 6.2832 + n * 40.0, t = aBlade.y; vec2 out2 = vec2(cos(turn), sin(turn)), across = vec2(-out2.y, out2.x);
   // the wind goes over it in waves; a jet's breath lays it flat
@@ -115,16 +116,17 @@ void main() {
   vec3 alb = mix(green, straw, clamp(smoothstep(0.35, 0.9, patchy) * 0.7 + 0.45 * t * t - 0.1 + 0.5 * weed, 0.0, 1.0) * mix(1.0, 0.6, mown));
   float bloom = step(0.62, wave(p / 11.0 + 9.0)) * step(0.86, fract(n * 53.3)) * step(0.7, k); alb = mix(alb, fract(n * 11.0) < 0.55 ? vec3(0.62, 0.60, 0.54) : vec3(0.60, 0.42, 0.03), bloom * step(0.9, t));
   // further off, and after dark, a blade must not stand out from the field it grows in: it takes the colour that the ground there has (base-ground.js, turf)
-  { float same = max(smoothstep(6.0, 34.0, dist) * 0.75, clamp(uLamps * 0.16, 0.0, 0.92)); vec3 field = mix(vec3(0.135, 0.150, 0.064), vec3(0.205, 0.176, 0.092), clamp(patchy * 1.3 - 0.35, 0.0, 1.0)) * mix(0.8, 1.3, k); alb = mix(alb, field * mix(0.95, 1.2, t), same) * (1.0 - 0.42 * smoothstep(5.0, 6.8, uLamps)); }
+  { float same = max(smoothstep(6.0, 34.0, dist) * 0.75, clamp(uLamps * 0.16, 0.0, 0.92)); vec3 field = mix(vec3(0.135, 0.150, 0.064), vec3(0.205, 0.176, 0.092), clamp(patchy * 1.3 - 0.35, 0.0, 1.0)) * mix(0.8, 1.3, k); alb = mix(alb, field * mix(0.95, 1.2, t), same) * (1.0 - 0.28 * smoothstep(5.0, 6.8, uLamps)); }
   vec3 rd = normalize(wp.xyz - cameraPosition), face = normalize(vec3(out2.x, 0.55, out2.y));
   vec3 N = normalize(mat3(modelMatrix) * face); float sunny = dot(N, uSunDir);
+  float root2 = max(t, 0.9 * smoothstep(4.0, 20.0, dist));      // (the dark at a blade's foot is for close by: from ten metres off short grass was black stubs)
   float through = pow(max(dot(rd, uSunDir), 0.0), 3.0);      // against the light a blade glows
   vec2 az = wp.xz - uDrift.xy + uSunDir.xz / max(uSunDir.y, 0.0244) * (uShadeLow + 300.0); vec2 wb = textureLod(uWeather, (az + uSunDir.xz / max(uSunDir.y, 0.0244) * 1500.0) / 65536.0, 0.0).rg;
   float past = (1.0 - 0.9 * textureLod(uWeather, az / 65536.0, 0.0).r) * (1.0 - 0.9 * wb.r * smoothstep(0.3, 0.6, wb.g));
-  vec3 lit = uSunLow * uSunK * uOpen.x * past * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + mix(0.08, 0.30, smoothstep(0.10, 0.45, uSunHere.z))) * 0.3183 * mix(0.5, 1.0, t);
+  vec3 lit = uSunLow * uSunK * uOpen.x * past * (0.60 * max(sunny, 0.0) + 0.35 * max(-sunny, 0.0) + 0.45 * through + mix(0.08, 0.30, smoothstep(0.10, 0.45, uSunHere.z))) * 0.3183 * mix(0.5, 1.0, root2);
   vec3 amb = (uAmbSky * 0.8 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.8) * uAmbK * uOpen.y * (1.0 + 1.7 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z)));      // (late in the day it stands against the bright west: base-ground.js, late)
   { vec3 c = uSunLow / max(dot(uSunLow, vec3(0.3333)), 1e-4); amb = mix(amb, dot(amb, vec3(0.3, 0.6, 0.1)) * mix(vec3(1.0), c, 0.13), 0.75 * (1.0 - smoothstep(0.10, 0.45, uSunHere.z))); }      // (and has its colour, as the ground does)
-  vCol = alb * (lit * mix(vec3(1.0), vec3(1.25, 1.25, 0.7), through) + amb) * mix(0.60, 1.0, t) * (1.0 - 0.25 * uWetGround);
+  vCol = alb * (lit * mix(vec3(1.0), vec3(1.25, 1.25, 0.7), through) + amb) * mix(0.60, 1.0, root2) * (1.0 - 0.25 * uWetGround);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 const GRASS_FRAG = /* glsl */`varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 1.0); }`;
