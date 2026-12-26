@@ -2491,7 +2491,7 @@ export class Combat {
     return !!this.plume;
   }
 
-  _fire(power, seed) { const f = this.fireNow ??= { power: 0, reach: 1, seed: 0 }; f.power = power; f.reach = Math.min(1, power * 1.6); f.seed = (seed * 0.159) % 1; return f; }
+  _fire(power, seed) { const f = this.fireNow ??= { power: 0, reach: 1, seed: 0 }; f.power = power; f.length = (0.55 + 0.45 * power) * (this.plumeDay ? 0.68 : 1); f.reach = Math.min(1, power * 1.6); f.seed = (seed * 0.159) % 1; return f; }
 
   // An explosion, k times the usual size. In order: a white flash and a wide warm glare, gone in a quarter of a
   // second; a fireball that rolls and climbs, white to orange to dull red, and turns to black smoke as it cools (one
@@ -2689,8 +2689,8 @@ export class Combat {
         if (e.pipe >= 0 && nz === A.nozzles[e.pipe]) continue;          // (that one is out)
         placeOf(nz, e.quat, e.pos, _a);
         // (close up a cruising engine is a dull glow down the pipe, not a sun: the full brightness is for the far-off spark)
-        const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1);
-        S.add(_a, Math.max(R * (1.5 + 1.3 * b), d * 0.0016), (5 * dim + 9 * b) * behind, (1.9 * dim + 5 * b) * behind, (0.45 * dim + 3.2 * b) * behind, 0, 0, 0);
+        const dim = 0.3 + 0.7 * clamp((d - 200) / 1200, 0, 1), hot = b * (dusk ? 1 : 0.3 + 0.7 * dim), wide = dusk ? 1.3 : 0.5 + 0.8 * dim;          // (by day, close up, the fire in the pipe and not a ball of light round it)
+        S.add(_a, Math.max(R * (1.5 + wide * b), d * 0.0016), (5 * dim + 9 * hot) * behind, (1.9 * dim + 5.4 * hot) * behind, (0.45 * dim + 3 * hot) * behind, 0, 0, 0);
         // (a better flame, if somebody has given one: see setPlume. It takes the place of the three puffs.)
         if (b >= 0.02 && this.plume && d < this.plumeReach && this.plume.add(_m.compose(_a, e.quat, _s.setScalar(R)), this._fire(b, e.orbit)) !== false) continue;
         if (b < 0.06) continue;
@@ -2827,7 +2827,8 @@ export class Combat {
     // engine and rocket glows keep a pixel or so of size however far off they are, so a distant jet still shows as a spark
     // (lights: the arsenal says, from the sky that is up: every sky but a clear noon. With nobody to say, a low sun.)
     const cam = camera.position, dusk = this.lights ?? this.world.shared.uSunDir.value.y < 0.3;
-    this.plume?.begin(now, dusk ? 1 : 0.6);
+    // (foes: against a noon sky a burner is a short pale spear with its bright knots; the long orange sheath is for dusk and night: by day, laid over blue, it came out pink)
+    if (this.plume) { this.plume.begin(now, dusk ? 1 : 0.5); this.plumeDay = !dusk; const K = this.plume.mesh.material.uniforms?.uKind?.value, N = this.plumeNight ??= K?.clone(); if (K) { if (dusk) K.copy(N); else K.set(1.35, 0.06, 0, 0.38); } }
     this._drawJets(S, cam, now, dusk);
     this.ends.glow(S, cam, now); this.scars.glow(S, cam, now); surfaceFires(S, this, cam, now, 1);
     for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.35, Math.floor(b.seed) + (now * 1.3 + b.seed) % 0.95, 2, 0.12); }

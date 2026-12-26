@@ -28,7 +28,7 @@ const views = list.split(',').map(s => {
     return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: [x + e[0] * D, h + 4 + e[1] * D, z + e[2] * D], look: [x, h + 4, z], photos: 0, worn: 1,
       does: `for (const q of C.enemies) q.alive = false; C.ground = (x, z) => G.scenery.heightAt(x, z); C.spawnSites([{ kind: '${kind}', x: ${x}, z: ${z}, heading: 30 }]);${side === 'side' ? ' for (const q of C.enemies) if (q.alive && q.site) q.tint = [2.6, 2.7, 2.9];' : ''}`, then: `C.laid = 99; C.prepare(cam);` }; }
   return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: c.map((x, k) => x + e[k] * d), look: c, photos: 0, worn: 0,
-    does: `for (const e of C.enemies) e.alive = false; for (const f of C.friends) f.alive = false; const [e] = C.spawn(1, { kind: '${kind}' }); e.pos.set(${c}); e.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); e.sway = null; e.now = 0; e.hitT = -9; e.hp = e.maxHp; globalThis.FOE = e;`,
+    does: `for (const e of C.enemies) e.alive = false; for (const f of C.friends) f.alive = false; const [e] = C.spawn(1, { kind: '${kind}' }); e.pos.set(${c}); e.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); e.sway = null; e.now = 0; e.hitT = -9; e.hp = e.maxHp; e.burn = ${+(process.env.BURN ?? 0)}; globalThis.FOE = e;`,
     then: `C.laid = 99; C.prepare(cam);` };
 });
 process.exit(spawnSync('node', [fileURLToPath(new URL('./sceneryview.mjs', import.meta.url)), out, JSON.stringify(views), w, h, cols], { stdio: 'inherit' }).status ?? 1);

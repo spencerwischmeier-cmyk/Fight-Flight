@@ -8,6 +8,7 @@ import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import { wantShape } from '../src/aircraft/shapes.js';
 import { gradeFor } from '../src/grade.js';
+import { buildPlume } from '../src/plume.js';
 
 // (SHAPES=gw34,cd33: the player's aircraft that friends or aces in the picture fly)
 for (const id of (process.env.SHAPES ?? '').split(',').filter(Boolean)) await wantShape(id);
@@ -70,7 +71,7 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
   if (!fight) {
     const flight = new Flight({ pitch: 0 }), far = game.jet.far; far.uHaze = { value: new THREE.Color() }; far.uSmoke = { value: new THREE.Vector3() }; far.uDay = gives;
     const jet = { far, paint: { map: null, orm: null }, scene: new THREE.Scene() };
-    fight = new Combat({ jet, world: { noise: world.noise ?? null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } } }, flight }); Object.assign(game, { flight, combat: fight }); put = jet.scene;
+    fight = new Combat({ jet, world: { noise: world.noise ?? null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } } }, flight }); Object.assign(game, { flight, combat: fight }); put = jet.scene; fight.setPlume(buildPlume({ kind: 'classic', count: 24 }));
   }
   const e = atmo.sunIrradiance(2.6), a = atmo.ambSky, h = atmo.ambHorizon, F = game.jet.far, env = v.env ?? 2.6;
   F.uHaze.value.setRGB(h[0], h[1], h[2]); F.uSmoke.value.set(a[0] * 3.2 + e[0] * 0.085, a[1] * 3.2 + e[1] * 0.085, a[2] * 3.2 + e[2] * 0.085);
