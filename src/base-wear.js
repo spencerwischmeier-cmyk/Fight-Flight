@@ -81,7 +81,11 @@ export const WEAR = /* glsl */`
       }
       // what lies flat holds soot, puddle rings and moss
       float ring2 = smoothstep(0.045, 0.0, abs(blotch - 0.52)) + smoothstep(0.03, 0.0, abs(blotch - 0.60));
-      alb *= 1.0 - up2 * (1.0 - step(0.6, high)) * mix(0.55, 0.14, indoors) * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
+      float low9 = up2 * (1.0 - step(0.6, high)); alb *= 1.0 - low9 * mix(mix(0.55, 0.20, stone2), 0.14, indoors) * smoothstep(0.35, 0.75, spots + 0.3 * (thin - 0.5));
+      if (low9 * stone2 > 0.0 && indoors < 0.5) {            // the forecourts: brushed bays five metres wide with sawn joints, stained and scuffed like the apron they meet
+        vec2 q9 = vField.xz + vec2(1.3, 0.7), c9 = abs(fract(q9 / 5.0) - 0.5) * 5.0; float jw = max(away, 0.004), j9 = clamp((0.016 + 0.5 * jw - (2.5 - max(c9.x, c9.y))) / jw, 0.0, 1.0) * min(1.0, 0.032 / jw), fine9 = textureLod(uNoise, vec2(vField.x / 0.42, vField.z / 2.6), log2(max(away, 0.002) * 420.0)).g, mid9 = textureLod(uNoise, vField.xz / 1.7 + 0.3, lw - 0.8).g;
+        alb *= 1.0 + low9 * (0.16 * (cast1(floor(q9 / 5.0)) - 0.5) + 0.34 * (fine9 - 0.5) * smoothstep(0.05, 0.01, away) + 0.30 * (mid9 - 0.5) - 0.55 * j9);
+      }
       alb *= 1.0 - up2 * step(0.6, high) * (0.12 + 0.30 * smoothstep(0.30, 0.72, blotch) + 0.06 * ring2 + 0.35 * (spots - 0.5));
     }
 #else
