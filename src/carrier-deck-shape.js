@@ -3,7 +3,7 @@
 // windows and flags on the island. One shape, one draw call, in the ship's own metres (src/carrier-shape.js), made in
 // steps by a generator so that no one frame carries it. src/carrier-deck-look.js draws it; `aCol` is explained there.
 import * as THREE from 'three';
-import { DECK, PARKED, portAt, starAt, runX } from './carrier-shape.js';
+import { DECK, PARKED, portAt, starAt, sideAt, runX } from './carrier-shape.js';
 import { buildAircraft, wantShape, shapeHere } from './aircraft/index.js';
 import { helicopter } from './carrier-heli.js';
 
@@ -190,8 +190,12 @@ export function* deckSteps(ids = KINDS) {
   for (const [z, s] of [[-96, 1], [-60, 1], [-52, 1], [110, 1], [134, 1], [-90, -1], [-122, -1], [112, -1]]) { const x = s > 0 ? starAt(z) : portAt(z); K.at(); K.box(x + s * 1.7, Y - 1.4, z, 0.7, 0.7, 0.7, PALE); K.bar([x + s * 1.8, Y - 0.8, z], [x + s * 11.5, Y + 1.9, z], 0.07, WHITE, 0, 5, 0.018); }
   // the anchors, drawn up into their pipes either side of the stem: a bolster round the hole, the shank in it, the crown and two flukes against the plating
   for (const s of [-1, 1]) {
-    K.at(s * 6.34, -126.1, s * (Math.PI / 2 + 0.27), 8.9); K.turn(0, 0, 0, [[0.98, -0.6], [0.98, 0.10], [0.86, 0.26], [0.62, 0.26], [0.5, 0.06], [0.46, -0.4]], GREY, 0, 14, 2); K.turn(0, 0, -0.05, [[0.5, 0], [0, 0.01]], BLACK, 0, 10, 2);
+    const z = -131, y = 11.6, x = sideAt(z, y, s), e = 0.4, from = K.pos.length; K.at(); K.turn(0, 0, 0, [[0.98, -0.6], [0.98, 0.10], [0.86, 0.26], [0.62, 0.26], [0.5, 0.06], [0.46, -0.4]], GREY, 0, 14, 2); K.turn(0, 0, -0.05, [[0.5, 0], [0, 0.01]], BLACK, 0, 10, 2);
     const IRON = [0.075, 0.062, 0.055]; K.bar([0, 0.1, -0.1], [0, -2.3, 0.42], 0.17, IRON, 0, 6).box(0, -2.75, 0.36, 1.7, 0.5, 0.55, IRON, 0, 0.8); for (const q of [-1, 1]) K.box(q * 0.62, -2.4, 0.42, 0.5, 1.75, 0.26, IRON, 0, 0.32); K.bar([-0.3, -2.45, 0.66], [0.3, -2.45, 0.66], 0.1, IRON, 0, 5);
+    // (laid against the flare there: out of the plates, and up along them)
+    const unit = v => { const l = Math.hypot(...v); return v.map(k => k / l); }, turn = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const V0 = [s * (sideAt(z, y + e, s) - x), e, 0], L0 = [s * (sideAt(z + e, y, s) - x), 0, e], N = unit(turn(V0, L0).map(k => k * s)), V = unit(V0), A = turn(V, N);
+    for (const P of [K.pos, K.nor]) for (let i = from; i < P.length; i += 3) { const [a, b, c] = [P[i], P[i + 1], P[i + 2]], at = P === K.pos ? [s * x, y, z] : [0, 0, 0]; for (let j = 0; j < 3; j++) P[i + j] = at[j] + A[j] * a + V[j] * b + N[j] * c; }
   }
   // the guns that guard it: a white dome over six barrels, on the platforms at the four corners
   for (const [z, s, d] of [[-88, 1, 1.6], [-92, -1, 1.6], [124, 1, 1.6], [126, -1, 1.8]]) {

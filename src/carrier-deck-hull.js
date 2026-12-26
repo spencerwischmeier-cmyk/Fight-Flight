@@ -42,8 +42,9 @@ void main() {
   vec3 toEye = cameraPosition - vW; float dist = length(toEye); vec3 V = toEye / dist, n = normalize(vN), p = vShip, c = vCol; if (!gl_FrontFacing) n = -n;
   float isle = step(18.95, p.y) * step(17.5, p.x), below = 1.0 - step(17.35, p.y), level = step(0.8, abs(n.y));
   // where on its plate: along the ship and up; across on what lies flat, out along the flare under the deck
-  bool flat_ = abs(n.y) > (below > 0.5 ? 0.985 : 0.8); vec2 q = flat_ ? (below > 0.5 ? vec2(p.z, abs(p.x)) : p.xz) : abs(n.x) >= abs(n.z) * 0.6 || abs(n.y) > 0.8 ? vec2(p.z, p.y + 0.8 * below * (abs(p.x) - 19.0)) : p.xy; float pw = max(fwidth(q.x), fwidth(q.y)) + 1e-4;
-  vec3 T = flat_ ? (below > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) : abs(n.x) >= abs(n.z) * 0.6 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), B = flat_ ? (below > 0.5 ? vec3(sign(p.x), 0.0, 0.0) : vec3(0.0, 0.0, 1.0)) : normalize(vec3(0.0, 1.0, 0.0) - n * n.y);
+  bool flat_ = abs(n.y) > (below > 0.5 ? 0.985 : 0.8); bool along = below > 0.5 ? p.z < 149.9 : abs(n.x) >= abs(n.z) * 0.6 || abs(n.y) > 0.8;          // (the bow turns from her side to her front: one way of measuring over all of it, or a seam shows where it changes)
+  vec2 q = flat_ ? (below > 0.5 ? vec2(p.z, abs(p.x)) : p.xz) : along ? vec2(p.z + 0.7 * below * abs(p.x) * smoothstep(-108.0, -138.0, p.z), p.y + 0.8 * below * (abs(p.x) - 19.0) * smoothstep(-150.0, -96.0, p.z)) : p.xy; float pw = max(fwidth(q.x), fwidth(q.y)) + 1e-4;
+  vec3 T = flat_ ? (below > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) : along ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), B = flat_ ? (below > 0.5 ? vec3(sign(p.x), 0.0, 0.0) : vec3(0.0, 0.0, 1.0)) : normalize(vec3(0.0, 1.0, 0.0) - n * n.y);
   #define SOFT(d, w) (1.0 - smoothstep((w), (w) + pw, (d)))
   vec4 a = texture2D(uNoise, q / 6.7), b = texture2D(uNoise, vec2(q.x * 0.27, q.y * 0.021)), big = texture2D(uNoise, q / vec2(71.0, 43.0));
   // ---- plates: rows along her, each begun somewhere else; welds stand proud, and the steel has sunk in between its frames
@@ -53,7 +54,7 @@ void main() {
   // ---- paint: no two plates one grey, rolled over in patches, thin where weather gets at it; dirt that the rain has drawn down
   c *= mix(1.0, (0.90 + 0.18 * one), show) * (0.72 + 0.52 * big.g) * (0.86 + 0.28 * a.r) * (below > 0.5 ? 0.78 : 0.88);
   { vec2 k = q / vec2(3.4, 1.9) + vec2(h1(floor(q.y / 1.9)) * 3.0, 0.0); float r = h2(floor(k) + 7.0); vec2 g = abs(fract(k) - 0.5) + (a.gb - 0.5) * 0.16; float on = 1.0 - smoothstep(0.36, 0.40 + pw, max(g.x, g.y)); c *= 1.0 + on * show * (r > 0.90 ? 0.12 : r < 0.09 ? -0.14 : 0.0); }
-  float wall = 1.0 - level; c *= 1.0 - 0.40 * wall * smoothstep(0.48, 0.74, b.g) - 0.22 * wall * smoothstep(0.55, 0.8, b.r) ; c *= 1.0 - 0.34 * weld * (0.5 + 0.5 * a.g);
+  float wall = (1.0 - level) * (1.0 - 0.55 * below * smoothstep(-118.0, -146.0, p.z)); c *= 1.0 - 0.40 * wall * smoothstep(0.48, 0.74, b.g) - 0.22 * wall * smoothstep(0.55, 0.8, b.r) ; c *= 1.0 - 0.34 * weld * (0.5 + 0.5 * a.g);
   vec3 rust = mix(vec3(0.17, 0.062, 0.022), vec3(0.075, 0.032, 0.018), a.b); float rusty = 0.55 * weld * smoothstep(0.55, 0.72, a.b);
   // what has run out of a scupper or off a bracket, and the mouth it came from
   float mouth = 0.0;
@@ -65,12 +66,12 @@ void main() {
   float rough = 0.56, glass = 0.0, glow = 0.0; vec3 lampCol = vec3(1.0, 0.66, 0.34);
   // ---- under the deck: draught marks, salt, a wet band, the black and the red at the water
   if (below > 0.5) {
-    float side = step(abs(n.y), 0.8), ends = abs(abs(p.z + 2.0) - 126.0);
-    if (side > 0.5 && ends < 0.8 && p.y > 2.75 && p.y < 11.0 && abs(n.x) > 0.35) { float s = p.x > 0.0 ? -1.0 : 1.0, y = p.y / 0.9, k = floor(y); vec2 u = vec2(((p.z + 2.0 - 126.0 * sign(p.z)) * s + 0.42) / 0.36, fract(y) / 0.56); int v = int(k) + 8; c = mix(c, vec3(0.62, 0.62, 0.58) * (0.8 + 0.3 * a.r), max(digit(u, v / 10), digit(u - vec2(1.25, 0.0), v - 10 * (v / 10))) * clamp(1.5 - pw * 7.0, 0.0, 1.0)); }
+    float side = step(abs(n.y), 0.8), mark = p.z < 0.0 ? -138.5 : 124.0, ends = abs(p.z - mark);
+    if (side > 0.5 && ends < 0.8 && p.y > 2.75 && p.y < 11.0 && abs(n.x) > 0.35) { float s = p.x > 0.0 ? -1.0 : 1.0, y = p.y / 0.9, k = floor(y); vec2 u = vec2(((p.z - mark) * s + 0.42) / 0.36, fract(y) / 0.56); int v = int(k) + 8; c = mix(c, vec3(0.62, 0.62, 0.58) * (0.8 + 0.3 * a.r), max(digit(u, v / 10), digit(u - vec2(1.25, 0.0), v - 10 * (v / 10))) * clamp(1.5 - pw * 7.0, 0.0, 1.0)); }
     float high = 3.0 + 1.5 * a.g + 2.6 * smoothstep(-90.0, -142.0, p.z), wet = side * (1.0 - smoothstep(high - 0.6, high + 0.5, p.y)), salt = side * smoothstep(high - 0.3, high + 0.9, p.y) * exp(-max(p.y - high, 0.0) / 2.2);
     c = mix(c, vec3(0.36, 0.38, 0.38), salt * 0.42 * smoothstep(0.35, 0.65, b.b * 0.5 + a.r * 0.5)); float line = p.y + 0.10 * (a.r - 0.5);
     c = mix(c, vec3(0.017, 0.018, 0.019) + 0.035 * smoothstep(0.55, 0.75, a.g), side * SOFT(line, 2.6)); c = mix(c, vec3(0.085, 0.020, 0.016), side * SOFT(line, 0.75)); c = mix(c, vec3(0.022, 0.034, 0.012), side * SOFT(p.y, 0.55 + 0.7 * a.b) * 0.8);
-    c *= 1.0 - 0.42 * wet; rough = mix(rough, 0.16, wet); rusty = max(rusty, side * 0.5 * exp(-pow((p.y - 2.75) / 0.35, 2.0)) * smoothstep(0.5, 0.7, a.b)); rusty = max(rusty, 0.75 * exp(-pow((p.z + 126.6) / (0.35 + 0.12 * max(9.0 - p.y, 0.0)), 2.0)) * step(p.y, 9.3) * side * (0.4 + 0.8 * b.g));          // (the last: under the anchor)
+    c *= 1.0 - 0.42 * wet; rough = mix(rough, 0.16, wet); rusty = max(rusty, side * 0.5 * exp(-pow((p.y - 2.75) / 0.35, 2.0)) * smoothstep(0.5, 0.7, a.b)); rusty = max(rusty, 0.75 * exp(-pow((p.z + 131.2) / (0.45 + 0.10 * max(9.6 - p.y, 0.0)), 2.0)) * step(p.y, 10.0) * side * (0.4 + 0.8 * b.g));          // (the last: under the anchor)
   }
   // ---- on the island: each deck of it has its row of things. The light comes from above, so all that stands proud has a dark lower edge
   float put = 0.0, dark_ = 0.0;

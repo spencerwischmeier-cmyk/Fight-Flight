@@ -13,7 +13,7 @@ import { AIR_GLSL } from './air.js';
 
 export const ROUND_RUN = 4096;          // metres after which the pattern repeats: uRun may be wrapped there and nobody sees it
 const ENTRY = 0.131, CUSP = 0.3535;     // how soon she reaches her full breadth (of her length); tan 19.47 degrees
-const breadth = (s, b, L) => b * (1 - Math.exp(-Math.max(0, s) / (ENTRY * L)));
+const breadth = (s, b, L) => b * (1 - Math.exp(-(b > 15 ? (Math.max(0, s) / (0.206 * L)) ** 1.25 : Math.max(0, s) / (ENTRY * L))));          // (the Morrow's bow is the finer one: `water` in carrier-shape.js)
 
 // ships: [[x, z of the stem, half her breadth at the water, her length there, how far astern the wake is drawn], ...]
 // bends: with rows close enough together behind her to lie round a corner
@@ -54,7 +54,7 @@ ${FAR_PARS}
 float dot1(vec2 p) { p = mod(p, 256.0); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dot1(i), dot1(i + vec2(1, 0)), f.x), mix(dot1(i + vec2(0, 1)), dot1(i + vec2(1, 1)), f.x), f.y); }
 void main() {
-  float x = abs(vSea.x), s = vSea.y, b = vSea.z, L = vSea.w, aft = s - L, h = b * (1.0 - exp(-max(s, 0.0) / (${ENTRY} * L))), side = x - h, t = s / L;
+  float x = abs(vSea.x), s = vSea.y, b = vSea.z, L = vSea.w, aft = s - L, h = b * (1.0 - exp(-(b > 15.0 ? pow(max(s, 0.0) / (0.206 * L), 1.25) : max(s, 0.0) / (${ENTRY} * L)))), side = x - h, t = s / L;
   vec2 q = vec2(vSea.x, s - uRun); float px = max(fwidth(q.x), fwidth(q.y));
   float slow = soft(q / 32.0), mid = mix(0.5, soft(q / 8.0 + 3.0 * slow), clamp(1.6 - px * 0.07, 0.0, 1.0)), fine = soft(q / 2.0 + 2.0 * mid), near = clamp(1.6 - px * 0.7, 0.0, 1.0), nearer = clamp(1.4 - px * 2.0, 0.0, 1.0);
   // how much foam there ought to be here
