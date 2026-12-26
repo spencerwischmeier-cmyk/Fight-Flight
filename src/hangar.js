@@ -1182,7 +1182,7 @@ export function install() {
       const from = cam.position.distanceTo(at) || 1, S = game.jet.model.size;
       near = Math.max(clamp(1 - Math.max(S.length, S.span) / 2 / (0.84 * hx) / from, near, 0.3), 1 - 27 / from);
     }
-    if (!fix) view.near = Math.abs(near - view.near) < 1e-4 || k < 1 ? near : view.near + (near - view.near) * ease;
+    if (!fix) view.near = Math.abs(near - view.near) < 1e-4 || k < 1 || !dt ? near : view.near + (near - view.near) * ease;
     cam.position.lerp(at, (view.near + (view.closer + ZOOM - view.near) * view.zoom + 0.08 * view.look) * k);
     // how high the rig itself has the camera, and how low the showroom's floor lets it go: `jet.floorY` is the
     // floor's height against the aircraft's own middle (the drawing code's; with none known the old limit stands)

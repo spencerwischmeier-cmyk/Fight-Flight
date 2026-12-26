@@ -1,6 +1,6 @@
 # The hangar's corner of the game
 
-Files: `src/hangar.js` (joins everything to the game, runs the `#hangar` screen, the sortie card, the nameplate on
+Files: `src/hangar-room.js` (the hall round the aircraft: "Round 16" below), `src/hangar.js` (joins everything to the game, runs the `#hangar` screen, the sortie card, the nameplate on
 the title screen and the card at take-off), `src/progress.js` (the saved pilot record, pure logic), `src/airframes.js`
 (the table of aircraft, what the hangar says about each, the prices' assumptions), `src/airframe-<id>.js` (one
 module an aircraft: its numbers are the hangar's, its `spec` the shape builders'), `src/upgrades.js` (the upgrade
@@ -51,6 +51,24 @@ Tests, all plain Node unless they say Chrome:
   at three phone sizes, the nameplate and the take-off card: about 25 s; `paint` adds pictures of the paint schemes), `tools/hangarflowtest.chrome.mjs` (the real page by touch),
   `tools/hangarpadtest.chrome.mjs` (controller, keys, a flight, a restart, a tall screen),
   `tools/hangarflytest.chrome.mjs` (a save that flies another aircraft).
+
+## Round 16: the hall
+
+The showroom is a real hall now: a steel shed 62 by 70 metres round the parked aircraft, its nose to a sliding door left ajar.
+- **Shape**: `src/hangar-room-shape.js`, plain numbers (no drawing library): `shell()` the flat pieces (floor, walls, roof, door leaves), `furnish()` everything that stands or
+  hangs as one mesh, `chocks()` for the wheels of the aircraft on show. The camera goes round at up to 27 m: **nothing taller than the power cart stands inside 29 m of the middle**.
+- **Light**: followed through the hall beforehand by `node tools/hangarbake.mjs` (gcc; three minutes on a quiet machine, `quick` a sixth of it). Three lights kept apart: the lamps over the aircraft, the
+  lamps along the walls, the day (door and high windows). Kept in `art/hangar-light.webp` (flat pieces) and `src/hangar-room-light.js` (every corner of the mesh, **in its order: after any change to the shape
+  run the bake again**; `check` says whether it fits).
+- **Drawing**: `src/hangar-room.js`. The hall is a child of the stage of jet.js, whose wall, floor and pool of shadow it hides (they stand until it has been fetched, or if it never is). It looks at the hall
+  once all round from where the aircraft stands (a cube of 256, and PMREM from it): that is what paint, glass and floor mirror (`jet.studioEnv`), so all of it stands in one light. The floor is two draws:
+  the mirrored hall, then, over the aircraft's upside-down twin, the concrete, thin where it is polished. `shadeOf()`: the aircraft's shadow from its outline and the twenty lamps. `day()`: the
+  colours of the hour outside, taken from `jet.atmo` toward the sun. `light(dark, slow)`: the lamps go out for one still to be won, and strike row by row when one has been won (`works.lampsUp()`).
+- **Run by** `src/hangar-works.js` (`fetchHall()` seven seconds after the start, `room.frame()` each frame of the showroom, `room.leave()` after it: every texture, cube and vertex buffer is given back). While it
+  is up `game.world.cloudsOn` is off: no cloud can be seen, and that pass is the dearest of a frame.
+- **Pictures without a browser**: `node tools/hallview.mjs shots/x.jpg '[{"jet":"sf26","from":[13,2,-24],"at":[0,1.5,0],"fov":42,"sky":"dusk","lamps":[1,1]}]' 720 334` (real shapes, shaders and light, a stand-in
+  skin on the aircraft; twelve seconds). With the real aircraft: `tools/jetlookroom.mjs` with `"studio":1,"works":["x"]`, and `"dark":1` for one still to be won.
+- **The works row**: `fold` (the Sundew's wings), `own` words for one aircraft (`wordsOf`: the Slipjib's "Wing", the Stormglass's "Tips"), no burner on an aircraft that is `flameless`.
 
 ## Round 15: twenty aircraft, eleven of them won
 

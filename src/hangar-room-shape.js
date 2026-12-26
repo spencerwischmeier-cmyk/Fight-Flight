@@ -36,6 +36,8 @@ export function shell() {
 const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+// (a thing thinner than a pixel flickers as the camera moves: how thin it is goes along in the third number of `glow`, and the shader draws it a pixel wide and that much fainter)
+const thin = (r, o) => (r > 0.0461 || o.glow ? o.glow : [0, 0, Math.max(1, Math.round(r / 0.06 * 255)), 0]);
 class Kit {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.glow = []; this.idx = []; this.m = null; this.seed = 7; }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
@@ -65,6 +67,7 @@ class Kit {
   }
   // a bar between two points, w wide and h deep (its depth as near upright as it can be)
   bar(p, q, w, h, c, o = {}) {
+    o = { ...o, glow: thin(Math.min(w, h) / 2, o) };
     const C = Array.isArray(c) ? c : hex(c), d = sub(q, p), t = unit(d), s = unit(Math.abs(t[1]) > 0.95 ? cross(t, [0, 0, 1]) : cross(t, [0, 1, 0])), u = cross(s, t), A = i => add3(add3([0, 0, 0], s, (i & 1 ? 0.5 : -0.5) * w), u, (i & 2 ? 0.5 : -0.5) * h);
     const face = (i, j) => { const o0 = add3(p, A(i)); this.sheet(o0, d, sub(A(j), A(i)), C, o); };
     face(1, 3); face(2, 0); face(3, 2); face(0, 1);
@@ -79,6 +82,7 @@ class Kit {
   }
   // a pipe or a drum between two points, its radius r (or r0 at the first and r1 at the other)
   pipe(p, q, r, c, { n = 8, r1 = r, ends = 0, gloss, glow, cell = 1.75, dirt = 0 } = {}) {
+    glow = thin(Math.max(r, r1), { glow });
     const C = Array.isArray(c) ? c : hex(c), d = sub(q, p), t = unit(d), s = unit(Math.abs(t[1]) > 0.95 ? cross(t, [0, 0, 1]) : cross(t, [0, 1, 0])), u = cross(s, t), m = Math.max(1, Math.min(14, Math.ceil(len(d) / cell))), first = this.pos.length / 3, slope = (r - r1) / (len(d) || 1);
     for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * 6.2831853, dir = add3(add3([0, 0, 0], s, Math.cos(a)), u, Math.sin(a)); const k = dirt ? 1 - dirt * this.rnd() : 1; this.v(add3(add3(p, d, j / m), dir, r + (r1 - r) * j / m), unit(add3(dir, t, slope)), C.map(q => Math.round(q * k)), gloss, glow); }
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q0 = first + j * (n + 1) + i; this.idx.push(q0, q0 + n + 2, q0 + 1, q0, q0 + n + 1, q0 + n + 2); }
@@ -233,7 +237,7 @@ function floorThings(k) {
 }
 
 // All that stands and hangs in the hall: { pos, nor (floats), col (r g b and gloss, 0 to 255, as painted), glow (which lamps make it
-// shine: over the aircraft, along the walls, the day, always), idx }
+// shine: over the aircraft, along the walls, -, always; the third: how thin it is), idx }
 export function furnish() {
   const k = new Kit(); frames(k); crane(k); overhead(k); door(k); wallThings(k); floorThings(k);
   // (what hangs high comes last: from over the roof, a look straight down, it is left out: `low` is where it begins)

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { HALL, LAMPS, WINDOWS, shell, furnish, chocks } from './hangar-room-shape.js';
 import { OUTLINES } from './hangar-outlines.js';
 
-const WARM = [1.0, 0.83, 0.62], COOL = [0.80, 0.92, 1.0];      // the glass of the lamps over the aircraft, and of the older ones along the walls
+const WARM = [1.0, 0.88, 0.72], COOL = [0.80, 0.92, 1.0];      // the glass of the lamps over the aircraft, and of the older ones along the walls
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- the shaders' common part: the three lights, the burner's fire, the thin haze in the air with the door's and the lamps' glow in it
@@ -67,8 +67,11 @@ void main() {
 
 // ---- all that stands and hangs
 const THINGS_V = VERT + /* glsl */`
-attribute vec4 aCol; attribute vec3 aLit; attribute vec4 aGlow; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
-void main() { vCol = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a); vL = aLit * aLit * 4.0; vGlow = aGlow; vN = normal; PLACE }`;
+attribute vec4 aCol; attribute vec3 aLit; attribute vec4 aGlow; uniform float uTall; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
+void main() { vCol = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a); vL = aLit * aLit * 4.0; vGlow = aGlow; vN = normal; PLACE
+  // (wires, rods and pipes thinner than a pixel: drawn as wide as one, and by so much fainter)
+  float half_ = aGlow.b * 0.06, px = gl_Position.w * 1.15 / (projectionMatrix[1][1] * uTall); vGlow.b = 1.0;
+  if (half_ > 0.0 && half_ < px) { vGlow.b = half_ / px; gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position + normal * (px - half_), 1.0)); } }`;
 const THINGS_F = COMMON + /* glsl */`
 uniform float uLampGlass; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
 void main() {
@@ -77,7 +80,7 @@ void main() {
   float slope = pow(1.0 - clamp(-dot(v, n), 0.0, 1.0), 5.0), gloss = vCol.a * (0.55 + 1.1 * worn);
   vec3 c = vCol.rgb * (0.62 + 1.0 * g) * (0.8 + 0.5 * worn) * (lamplight(vL) + firelight(vAt, n));
   c += textureLod(uRoom, r, 5.2 - 4.0 * gloss).rgb * (0.03 * gloss + 0.45 * gloss * slope) * min(1.0, dot(vL, vec3(1.6)) + 0.25);
-  c += vCol.rgb * ((vGlow.r * uInner + vGlow.g * uOuter) * uLampGlass + vGlow.b * uDay * 2.0 + vGlow.a * vec3(1.9));
+  c += vCol.rgb * ((vGlow.r * uInner + vGlow.g * uOuter) * uLampGlass + vGlow.a * vec3(1.9)); c = mix(0.045 * lamplight(vL) + 0.006 * (uInner + uDay), c, vGlow.b);
   gl_FragColor = vec4(hazed(c, e), 1.0);
 }`;
 
@@ -231,10 +234,10 @@ export class HangarRoom {
     const F = this.has.things ?? furnish(), count = F.pos.length / 3, t = this._things(F, this.has.lit); if (this.has.lit.length !== count * 3) console.warn('The hall has changed since its light was worked out: run tools/hangarbake.mjs');
     const things = this._mat(THINGS_V, THINGS_F);
     this.mirror = put(this.floorGeo, this._mat(FLOOR_V, FLOOR_MIRROR), 'hall-mirror', -30);
-    const all = put(t, things, 'hall-things', -20), eye = new THREE.Vector3(); all.onBeforeRender = (r, sc, cam) => { eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(this.U.uToStage.value); t.setDrawRange(0, eye.y > 8 ? F.low : Infinity); };      // (seen from above the roof: what hangs under it is left out)
-    this.chocks = put(new THREE.BufferGeometry(), things, 'hall-chocks', -20); this.walls = put(g, this._mat(SHELL_V, SHELL_F), 'hall-walls', -19);
+    const all = put(t, things, 'hall-things', 10), eye = new THREE.Vector3(); all.onBeforeRender = (r, sc, cam) => { eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(this.U.uToStage.value); t.setDrawRange(0, eye.y > 8 ? F.low : Infinity); };      // (seen from above the roof: what hangs under it is left out)
+    this.chocks = put(new THREE.BufferGeometry(), things, 'hall-chocks', 10); this.walls = put(g, this._mat(SHELL_V, SHELL_F), 'hall-walls', 11);
     const out = new THREE.BufferGeometry(); { const z = -HALL.z, f = z - 9; out.setAttribute('position', new THREE.Float32BufferAttribute([-45, 0, f, 45, 0, f, 45, 26, f, -45, 26, f, -12, 0, z, 12, 0, z, 45, 0, f, -45, 0, f], 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(24), 3)); out.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); }      // (a sheet across, and the ground up to the sill)
-     put(out, this._mat(VERT + 'void main() { PLACE }', OUT_F), 'hall-outside', -18);
+     put(out, this._mat(VERT + 'void main() { PLACE }', OUT_F), 'hall-outside', 12);
     this.floor = put(this.floorGeo, this._mat(FLOOR_V, FLOOR_F, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), 'hall-floor', -3);
     { const n = 110, p = [], w = []; let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const z = -33 + 42 * r(); p.push(-0.7 + (r() - 0.5) * (12 + (z + 33) * 0.45), 0.4 + 6.5 * r(), z); w.push(0.05 + 0.1 * r(), 0.04 + 0.09 * r(), 0.05 + 0.1 * r(), 6.28 * r()); } const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); d.setAttribute('aWay', new THREE.Float32BufferAttribute(w, 4)); this.dust = new THREE.Points(d, this._mat(DUST_V, DUST_F, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.dust.frustumCulled = false; this.dust.renderOrder = 5; this.dust.name = 'hall-dust'; G.add(this.dust); }
     this.made = true;
