@@ -18,7 +18,7 @@ export const NOSE_Z = -9.1, TAIL_Z = 7.3, LIP = -3.75, ENGINE = { x: 0.66, y: 0.
 // ---- the wing's outline, [out, leading edge, trailing edge, height, thickness]: 69 degrees to the crank, 49 outside it; behind, a W whose strokes run
 // along the leading edges' own directions, its middle points the tail flaps beside the pipes
 export const WY = 0.13, WING = [
-  [1.0, -3.5, 6.42, WY, 0.0165], [1.31, -3.0, 6.95, WY, 0.0172], [1.34, -2.95, 7.92, WY, 0.0172], [1.5, -2.5, 8.07, WY, 0.0182], [1.58, -2.15, 8.145, WY - 0.002, 0.019], [1.67, -1.8, 8.23, WY - 0.004, 0.02],
+  [1.0, -3.5, 6.42, WY, 0.0165], [1.31, -3.0, 6.95, WY, 0.0172], [1.34, -2.95, 7.92, WY, 0.0172], [1.5, -2.5, 8.07, WY, 0.009], [1.58, -2.15, 8.145, WY - 0.002, 0.0125], [1.67, -1.8, 8.23, WY - 0.004, 0.0165],
   [1.83, -1.32, 7.836, WY - 0.005, 0.022], [2.0, -0.86, 7.413, WY - 0.006, 0.0245], [2.72, 0.95, 5.62, WY - 0.01, 0.033], [2.85, 1.11, 5.76, WY - 0.012, 0.034],
   [3.75, 2.14, 6.73, WY - 0.024, 0.036], [3.86, 2.27, 6.66, WY - 0.026, 0.036], [5.14, 3.73, 5.27, WY - 0.044, 0.042], [5.38, 4.42, 5.02, WY - 0.047, 0.044], [5.5, 4.78, 4.93, WY - 0.049, 0.05],
 ];
@@ -48,7 +48,7 @@ export const fus = z => { const o = at(z); return { w: o.w, yc: o.yc }; };
 export function topY(z, x) {
   const o = at(z), h = Math.min(1, Math.abs(x) / o.w); let y = o.yc + o.deck * Math.pow(1 - h * h, lerp(0.8, 1.8, ramp(-7, -1.5, z))) + o.spine * bell(x / 0.62);
   // it flows up into the wing's own skin, and lies on it by the edge
-  if (h > 0.35 && z > -3) { const st = right(Math.abs(x)), c = (z - st.le[2]) / (st.te[2] - st.le[2]); if (c > 0 && c < 1) y = smax(y, st.le[1] + K.halfThick(st, c), 0.01 + 0.4 * ramp(1, 0.72, h) * ramp(0, 0.12, c)); }
+  if (h > 0.35 && z > -3) { const st = right(Math.abs(x)), c = (z - st.le[2]) / (st.te[2] - st.le[2]); if (c > 0 && c < 1) y = smax(y, st.le[1] + K.halfThick(st, c), 0.01 + 0.4 * ramp(1, 0.72, h) * ramp(0, 0.12, c)) - 0.014 * ramp(0.95, 1, h) * ramp(0.02, 0.08, c); }
   return z < -3 ? y : smax(y, ENGINE.y + o.barrel * barrel((Math.abs(x) - ENGINE.x) / o.barrel) - 0.35 * (1 - ramp(-3, 1, z)), 0.34);
 }
 // The keel under the forward body: round at the nose, then narrower than the edge above it, with a hollow sweep out to the edge (`narrow`: at what share of
@@ -65,7 +65,7 @@ export const BODY = { fus, sec: fus, topY, bottomY: (z, x) => (z < LIP + 0.4 ? k
 const AFT = { fus, topY, bottomY, noseZ: NOSE_Z, tailZ: TAIL_Z };
 
 // (near their front edge the trunks lie a finger's width inside the keel's skin, and come out from under it at its shoulder: so each lip ends against the keel)
-const TRUNK = { ...AFT, bottomY: (z, x) => { const y = bottomY(z, x), k = 1 - ramp(-2.95, -1.8, z); if (!k) return y; const q = keelY(z, x) + 0.012; return lerp(y, Math.max(y, q), k * (1 - ramp(0.05, 0.13, q - y))); } };
+const TRUNK = { ...AFT, bottomY: (z, x) => { const y = bottomY(z, x), k = 1 - ramp(-2.95, -1.8, z); if (!k) return y; const q = keelY(z, x) + 0.012 * clamp((at(z).yc - y) * 4, 0, 1); return lerp(y, Math.max(y, q), k * (1 - ramp(0.05, 0.13, q - y))); } };
 
 // ---- its skin. A sheet from rows of z (each point may lie further back by `back(x, y, r)`), lit by the curve
 function sheet(body, side, zs, cols, uv, back = null) {
@@ -86,8 +86,9 @@ const RAKE = 0.95, rake = y => RAKE * (at(LIP).yc - y);
 export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   const skin = [], dark = [], cols = far ? 9 : plain ? 25 : 37;
   if (far) return { skin: [sheet(AFT, 1, spread(NOSE_Z, TAIL_Z, 12), cols, uvTop), sheet(AFT, -1, spread(NOSE_Z, TAIL_Z, 12), cols, uvBottom), ...wall(9, null)], dark };
-  skin.push(sheet(AFT, 1, spread(NOSE_Z, -2.6, plain ? 14 : 23, 1.15), cols, uvTop)); yield;
-  skin.push(sheet(AFT, 1, spread(-2.6, TAIL_Z, plain ? 16 : 27), cols, uvTop)); yield;
+  // (closer rows where the wing's front edge comes out of the body's: there the two are one skin)
+  skin.push(sheet(AFT, 1, [...spread(NOSE_Z, -2.7, plain ? 13 : 19, 1.15), ...(plain ? [] : spread(-2.7, -1.2, 9).slice(1))], cols, uvTop)); yield;
+  skin.push(sheet(AFT, 1, spread(plain ? -2.7 : -1.2, TAIL_Z, plain ? 17 : 22), cols, uvTop)); yield;
   skin.push(sheet(FORE, -1, spread(NOSE_Z, LIP + 1.05, plain ? 14 : 24, 1.1), plain ? 21 : 29, uvBottom)); yield;
   dark.push(sheet(FORE, -1, spread(LIP + 1.0, LIP + 2.9, 3), 21, uvBottom));
   for (const g of dark) { K.flat(g); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + 0.2 * clamp(at(P.getZ(i)).yc - P.getY(i), 0, 0.35)); }      // (a hand's width inside the skins that follow)

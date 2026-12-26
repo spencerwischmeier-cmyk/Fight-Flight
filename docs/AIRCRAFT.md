@@ -172,6 +172,11 @@ hard pull) without a browser; `node tools/ringstest.node.mjs` proves the table a
 Also for every aircraft since round 15: the end wall of the body round its pipes is scorched metal (it was black, and read as a hole from the chase
 camera), the throat of a pipe has one clean edge, the pipes in a wheel well follow a roof that dips, a shut bay door lies flush.
 
+**A body whose own skin is the intake** (round 16, `src/aircraft/sj50-body.js`): sections as smooth unions of a deck, a spine, a barrel over each engine and the wing's
+own upper skin (`smax`, so the body flows up into the wing and needs no fillet), and two undersides: `FORE` (a keel) runs on inside, `TRUNK` begins on a raked line. That
+line is the lip: row by row the rake dies away and the trunk is the body. Two sheets that meet lie a finger's width one inside the other. Look at such a mouth from below
+and ahead with `softview`: a corner of a sheet that peeps out shows at once.
+
 Two pairs of wings: the front one is `paint.WING`, the rear one `paint.STAB` with its `stabHinge` (the painter treats it as a second wing). A wing
 that is one mover is outlined as it lies at `sweep: 0`, and carries its tips, lamps and mist with it (`{ on: 'wing', at }`).
 

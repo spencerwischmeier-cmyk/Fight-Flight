@@ -70,7 +70,7 @@ export function* steps({ far = false } = {}) {
       // a slim rail under the outer panel
       skin.push(...F.rail(s * RAIL.x, under(3.6, RAIL.x), RAIL.z0, RAIL.z1, RAIL.drop));
       // light strips: along the nose under the hood's edge, and high on the outside of the fin
-      lights.push(F.bodyStrip(BODY, s, -7.0, -5.9, 0.8, 0.92), F.finStrip(at, 1.72, 1.8));
+      lights.push(F.bodyStrip(BODY, s, -6.9, -6.0, 0.87, 0.925), F.finStrip(at, 1.72, 1.8));
       if (!plain) {
         // the jacks of the flap and the aileron, slim as pencils under the wing
         for (const [x, h] of [[3.3, FLAP], [4.4, AILERON]]) skin.push(...K.tracks({ sign: s, at: w, xs: [x], hinge: h.frac, long: 0.85, rx: 0.036, ry: 0.055, uv: F.uvBottom }));
@@ -83,13 +83,15 @@ export function* steps({ far = false } = {}) {
   }
   yield;
   if (!far) {
-    skin.push(...boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0, r1: PIPE.r1, start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: 8.24, edge: 0.03, uvTop: F.uvTop, uvBottom: F.uvBottom }));
+    const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0, r1: PIPE.r1, start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: 8.24, edge: 0.03, uvTop: F.uvTop, uvBottom: F.uvBottom });
+    for (const i of [1, 2, 5, 6]) K.flat(tail[i], 0.665, 0.975);          // (its flanks beside the pipes: scorched plate)
+    skin.push(...tail);
     // the air brake: a long plate in the hollow of the back between the barrels
     const b = K.airbrake({ x0: -BRAKE.x, x1: BRAKE.x, z0: BRAKE.z0, z1: BRAKE.z1, skinY: topY, uv: F.uvTop });
     F.mover(out, 'brake', b.moving, b.hinge.origin, b.hinge.axis, { brake: 48 * DEG, max: 54 * DEG }); if (!plain) dark.push(b.well);
   }
   yield;
-  if (!far) dark.push(...K.probes(BODY, [-8.15]), ...K.muzzle({ x: -GUN.x, y: topY(GUN.z, GUN.x), z: GUN.z, r: 0.022, trough: 0.15, skinY: topY, up: 1 }), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
+  if (!far) dark.push(...K.probes(BODY, [-8.15]), gunport(), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.026, slant: 0.2, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
@@ -121,7 +123,7 @@ export function* steps({ far = false } = {}) {
       { kind: 'steel', on: 'fin', pts: [[FIN.le0 - 0.05, 0], [FIN.le1 - 0.05, FIN_H], [FIN.le1 + 0.13, FIN_H], [FIN.le0 + 0.14, 0]] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.33, 6.62], [-0.99, 6.3], [-0.66, 6.62], [-0.33, 6.3], [0, 6.62], [0.33, 6.3], [0.66, 6.62], [0.99, 6.3], [1.33, 6.62], [1.33, 8.4], [-1.33, 8.4]], from: [0, 8.3] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -7.78], [0.12, -7.78], [0.46, -6.5], [0.5, -5.9], [-0.5, -5.9], [-0.46, -6.5]] },          // (matt black round the windscreen's foot, against glare)
-      { kind: 'soot', on: 'top', mirror: false, pts: [[-1.12, GUN.z - 0.1], [-0.88, GUN.z - 0.1], [-0.8, GUN.z + 1.5], [-1.2, GUN.z + 1.5]], from: [-1.0, GUN.z] },
+      { kind: 'soot', on: 'top', mirror: false, pts: [[-1.05, GUN.z - 0.35], [-0.95, GUN.z - 0.35], [-0.92, GUN.z + 0.9], [-1.08, GUN.z + 0.9]], from: [-1.0, GUN.z - 0.35] },
     ],
     vents: [[0.68, 5.3, 'top', 0.3], [-0.68, 5.3, 'top', 0.3], [0.4, -1.1, 'top', 0.12], [-0.4, -1.1, 'top', 0.12], [0.62, 6.55, 'bottom', 0.2], [-0.62, 6.55, 'bottom', 0.2]],
     more: [
@@ -137,6 +139,8 @@ export function* steps({ far = false } = {}) {
   };
   return out;
 }
+// the gun fires through a slit in the shoulder, flush with it: pointed ahead, square behind
+const gunport = () => K.surface([[-0.42, 0.003], [-0.3, 0.016], [-0.05, 0.022], [0.12, 0.022]].map(([dz, w]) => [-w, 0, w].map(d => [-GUN.x + d, topY(GUN.z + dz, GUN.x - d) + 0.007, GUN.z + dz])), K.DARK_UV, [0, 1, 0]);
 const RAIL = { x: 3.5, z0: 2.35, z1: 5.2, drop: 0.24 }, BRAKE = { x: 0.36, z0: 0.9, z1: 2.7 }, BAY = { x0: -0.62, x1: 0.62, z0: -1.75, z1: 2.95, deep: 0.72 }, GUN = { x: 1.0, z: -3.3 };
 const EDGE = [-8.9, -8.4, -7.8, -7, -6.2, -5.4, -4.6, -3.8, -3, -2.4];          // (the body's own sharp edge, for the painter)
 // (in one go, or a piece at a time while the game runs: src/aircraft/index.js, stages)
