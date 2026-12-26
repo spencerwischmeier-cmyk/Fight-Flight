@@ -2809,7 +2809,7 @@ export class Combat {
       else if (p.kind === 'spout') { sm = 0.94 * Math.min(1, t * 9) * Math.pow(1 - t, 0.7); sh = 0.92; rag = 4; }
       else if (p.kind === 'clod') { sm = 0.95 * (1 - t * t * t); w = size * 0.36; rag = 3; sh = 0.14; }
       else if (p.kind === 'puff' || p.kind === 'wake') { sm = 0.4 * Math.min(1, t * 8) * Math.pow(1 - t, 1.1); rag = 5; }
-      else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 38 * k; g = 26 * k; b = 12 * k; rag = 0; }
+      else if (p.kind === 'flare') { const k = (1 - t * t) * (0.8 + 0.2 * Math.sin(this.now * 40 + p.seed)); w = 2.1 * Math.max(size, p.pos.distanceTo(cam) * 0.003); r = 30 * k; g = 19 * k; b = 7.5 * k; rag = 0; sh = 2; }          // (a burning point in its own glow: with the plain falloff it was a white ball with an edge)
       else if (p.kind === 'spark') { const k = 1 - t; r = 30 * k; g = 20 * k; b = 8 * k; rag = 0; }
       else if (p.kind === 'wreck') { r = 14; g = 4.6; b = 0.8; sm = 0.5; sh = 0.12; rag = 2; sd = turned(p.seed, p.age * 0.9 % 0.95); }
       if (r < 0.5) {
