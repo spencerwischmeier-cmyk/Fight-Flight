@@ -158,7 +158,7 @@ export function makeWorks(game) {
   let asked = null, clear = false;
   function fetchHall() { const j = jet(); if (asked || !j?.renderer || typeof Image === 'undefined') return asked; return asked = import('./hangar-room.js').then(m => new m.HangarRoom(j).load()).then(r => { if (r.ok) room = r; return r; }).catch(e => { console.warn('No hall:', e?.message ?? e); }); }
   // (the fire's light on the hall, or on the plain painted wall while the hall is not there)
-  function blaze(r, g, b, z) { if (room?.up) room.fire(r, g, b, 0, 1.7, z); else wall?.set(r, g, b, z); }
+  function blaze(r, g, b, z) { if (room?.up) room.fire(r * 5, g * 5, b * 5, 0, 1.7, z); else wall?.set(r, g, b, z); }
   function quench() {
     const j = jet();
     fire.lit = false; fire.reach = fire.flash = fire.puff = fire.power = fire.heat = 0; dark = 0;
