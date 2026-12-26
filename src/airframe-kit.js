@@ -1110,7 +1110,7 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
     low.push(Bar(off(a), knee, tube * 1.15, 0.03), Bar(knee, off(b), tube * 1.15, 0.03));
   }
   // (`rings`: the two eyes a chain is hooked into when it stands on a deck, one ahead of the outer tube and one behind it)
-  if (rings) for (const s of [-1, 1]) { const p = along(split - 0.12), e = new THREE.TorusGeometry(0.034, 0.009, 3, 8); e.rotateX(0.5 * s); e.rotateY(0.35 * side); e.translate(p[0], p[1] - 0.02, p[2] + s * (tube + 0.026)); metal.push(tag(e, ARM)); }
+  if (rings) for (const s of [-1, 1]) { const p = along(split - 0.12), e = new THREE.TorusGeometry(0.034, 0.009, 3, 6); e.rotateX(0.5 * s); e.rotateY(0.35 * side); e.translate(p[0], p[1] - 0.02, p[2] + s * (tube + 0.026)); metal.push(tag(e, ARM)); }
   if (brace) metal.push(Rod(ARM, along(split * 0.7), brace, tube * 0.42, 8), Rod(ARM, along(split * 0.7 - 0.05), along(split * 0.7 + 0.05), tube * 1.18, 10));
   if (jack) { const p = along(split * 0.36), q = mix3(jack, p, 0.55); metal.push(Rod(ARM, jack, q, tube * 0.46, 8), Rod(CHROME, q, p, tube * 0.26, 8)); }      // the jack: a barrel and its bright rod
   if (lamp) { const p = along(split * 0.45); metal.push(Rod(PIECE.lamp, [p[0], p[1], p[2] - tube * 0.8], [p[0], p[1] + 0.001, p[2] - tube * 0.8 - 0.07], 0.06, 12)); }

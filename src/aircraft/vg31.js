@@ -181,7 +181,7 @@ export function* steps({ far = false } = {}) {
   // (round 16: its back and its great fin were bare) a run of cables down the spine under lids, ending ahead of the air brake; the rudder's three jacks a side; flares by the fin's foot
   if (!far && !K.GRADE.plain) {
     const run = conduit({ z0: -1.35, z1: 1.55, wide: 0.17, high: 0.045, skinY: topY, uv: (x, y, z) => uvTop(x, z), every: 0.62 }); skin.push(run.skin);
-    dark.push(run.ink, dispenser({ x: 0.42, z: 5.75, nz: 8 }), dispenser({ x: -0.585, z: 5.75, nz: 8 }));
+    dark.push(run.ink, dispenser({ x: 0.42, z: 5.75 }), dispenser({ x: -0.6, z: 5.75 }));
     for (const sv of [0.8, 1.55, 2.3]) for (const f of [1, -1]) { const st = finAt(sv), L = K.chordOf(st), c1 = 1 - lerp(0.95, 0.6, sv / FIN_H) / L; skin.push(boss({ at: finAt, s: sv, c0: c1 - 0.6 / L, c1: c1 - 0.01 / L, normal: [1, 0, 0], side: f, wide: 0.06, high: 0.042, uv: (x, y, z) => uvTail(z, y - FIN_Y, f > 0, false) })); }
   }
 

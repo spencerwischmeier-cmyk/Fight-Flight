@@ -108,7 +108,7 @@ export function* steps({ far = false } = {}) {
   // (round 16) the rudder's two jacks a side, and flares ahead of the fin
   if (!far && !K.GRADE.plain) {
     const A = finAt(); for (const sv of [0.95, 1.85]) for (const q of [1, -1]) { const st = A(sv), L = K.chordOf(st), c1 = RUDDER.frac(st); skin.push(boss({ at: A, s: sv, c0: c1 - 0.6 / L, c1: c1 - 0.01 / L, normal: A.normal, side: q, wide: 0.06, high: 0.042, uv: (x, y, z) => F.uvTail(z, A.up(x, y), q > 0, false) })); }
-    dark.push(dispenser({ x: 0.42, z: 2.9, nz: 8 }), dispenser({ x: -0.585, z: 2.9, nz: 8 }));
+    dark.push(dispenser({ x: 0.42, z: 2.9 }), dispenser({ x: -0.6, z: 2.9 }));
   }
   if (!far) lights.push(F.finStrip(finAt(), 2.2, 2.3, 1), F.finStrip(finAt(), 2.2, 2.3, -1));
 

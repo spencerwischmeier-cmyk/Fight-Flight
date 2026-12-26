@@ -103,7 +103,7 @@ export function* steps({ far = false } = {}) {
     // (round 16) the cables' run along the boom with its lids, the jacks of the tail and the aileron under blisters, flares in the boom's flank
     if (!far && !K.GRADE.plain) {
       const run = conduit({ x: s * BOOM_X, z0: 0.55, z1: 2.75, wide: 0.075, high: 0.03, skinY: K.podBody(BOOM(s)).topY, uv: (x, y, z) => uvTop(x, z), every: 0.5 }), fv = (x, y, z) => uvTail(z, (y - FIN_Y) / Math.cos(LEAN), s > 0, false);
-      skin.push(run.skin); dark.push(run.ink, dispenser({ x: s > 0 ? 0.24 : -0.405, z: 0.35, nz: 6 }));
+      skin.push(run.skin); dark.push(run.ink, dispenser({ x: s > 0 ? 0.24 : -0.42, z: 0.35 }));
       for (const sv of [0.75, 1.7]) { const st = finAt(s)(sv), c1 = 1 - lerp(0.7, 0.46, sv / FIN_L) / K.chordOf(st); skin.push(boss({ at: finAt(s), s: sv, c0: c1 - 0.36 / K.chordOf(st), c1: c1 - 0.01, normal: finNormal(s), wide: 0.045, high: 0.034, uv: fv })); }
       const st = wingAt(s)(3.65); skin.push(boss({ at: wingAt(s), s: 3.65, c0: 0.73 - 0.45 / K.chordOf(st), c1: 0.73, normal: [0, 1, 0], wide: 0.055, high: 0.03, uv: top }));
     }

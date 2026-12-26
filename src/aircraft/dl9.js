@@ -104,7 +104,7 @@ export function* steps({ far = false } = {}) {
       for (const sv of [0.5, 1.12]) { const st = finAt(s)(sv); skin.push(boss({ at: finAt(s), s: sv, c0: ahead(st, 0.42), c1: ahead(st, 0.015), normal: finNormal(s), wide: 0.05, high: 0.036, uv: fv })); }
       for (const [x, back] of [[1.72, 0.87], [3.62, 0.64]]) { const st = wingAt(s)(x), L = K.chordOf(st); skin.push(boss({ at: wingAt(s), s: x, c0: 1 - (back + 0.62) / L, c1: 1 - back / L, normal: [0, 1, 0], wide: 0.075, high: 0.05, uv: top })); }
       const b = bullet({ x: s * TIP_X, y: WING_Y, z0: 5.0, z1: 6.32, r: 0.075 }); skin.push(b.skin); dark.push(b.dark);
-      dark.push(dispenser({ x: s > 0 ? 0.36 : -0.525, z: 3.75, nz: 7 }));
+      dark.push(dispenser({ x: s > 0 ? 0.36 : -0.54, z: 3.75 }));
     }
 
     if (!far) {

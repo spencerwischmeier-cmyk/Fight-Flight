@@ -129,7 +129,7 @@ export function* steps({ far = false } = {}) {
     keep('rudder' + side, fin, { yaw: 20 * DEG, max: 25 * DEG });
     if (!far && !K.GRADE.plain) {          // (round 16: the rudder's jack under a blister, flares on the back beside the fins)
       const sv = 0.95, st = finAt(s)(sv), L = K.chordOf(st), c1 = 1 - lerp(0.62, 0.36, sv / FIN_H) / L; skin.push(boss({ at: finAt(s), s: sv, c0: c1 - 0.46 / L, c1: c1 - 0.01 / L, normal: finNormal(s), wide: 0.055, high: 0.04, uv: (x, y, z) => uvTail(z, Math.max(0, (y - FIN_Y) / Math.cos(CANT)), s > 0, false) }));
-      dark.push(dispenser({ x: s > 0 ? 1.05 : -1.215, z: 5.1, nz: 9 }));
+      dark.push(dispenser({ x: s > 0 ? 1.05 : -1.23, z: 5.1 }));
     }
     yield;
     if (!far) skin.push(...K.tipJoin({ sign: s, fin: finAt(s), finNormal: finNormal(s), wing: tailAt(s), x: TP_X, out: 0.15, up: 0.24, down: 0.2, uvUp: top, uvDown: bottom }));      // the hollow join in the corner between tailplane and fin

@@ -35,10 +35,10 @@ export function conduit({ x = 0, z0, z1, wide = 0.09, high = 0.035, skinY, uv, e
   for (const s of [-1, 1]) lines.push({ uv: [on(x + s * wide * 1.35, z0 + 0.1), on(x + s * wide * 1.35, z1 - 0.1)], w: 0.016, kind: 'joint' });
   return { skin: K.surface(Array.from({ length: rows + 1 }, (_, i) => { const t = i / rows, up = Math.min(1, t * 9, (1 - t) * 9), z = lerp(z0, z1, t); return ks.map((k, j) => { const px = x + k * wide * lerp(0.7, 1, up); return [px, skinY(z, px) + (hs[j] < 0 ? hs[j] : high * hs[j] * up - 0.006 * (1 - up)), z]; }); }), uv, [0, 1, 0]), ink: K.inked(lines) };
 }
-// `x`, `z` its near corner, `nx` by `nz` tubes of `cell` metres; `up` 1 on a back, -1 on a belly.
-export function dispenser({ x, z, nx = 3, nz = 6, cell = 0.055, up = 1 }) {
+// `x`, `z` its near corner, `nx` by `nz` magazines of `cell` metres (finer, their lines run into one black square); `up` 1 on a back, -1 on a belly.
+export function dispenser({ x, z, nx = 2, nz = 4, cell = 0.09, up = 1 }) {
   const uv = up > 0 ? K.uvTop : K.uvBottom, X = x + nx * cell, Z = z + nz * cell, lines = [{ uv: [[x, z], [X, z], [X, Z], [x, Z], [x, z]].map(p => uv(...p)), w: 0.02, kind: 'edge' }];
-  for (let i = 1; i < nx; i++) lines.push({ uv: [uv(x + i * cell, z), uv(x + i * cell, Z)], w: 0.013, kind: 'edge' });
+  for (let i = 1; i < nx; i++) lines.push({ uv: [uv(x + i * cell, z), uv(x + i * cell, Z)], w: 0.012, kind: 'edge' });
   for (let i = 1; i < nz; i++) lines.push({ uv: [uv(x, z + i * cell), uv(X, z + i * cell)], w: 0.013, kind: 'edge' });
   return K.inked(lines);
 }

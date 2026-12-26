@@ -198,7 +198,7 @@ export function* detailSteps(opts = {}) {
     dark.push(...probes(BODY, [-8.3]), ...muzzle({ x: GUN.x, y: topY(GUN.z0 + 0.15, GUN.x) + 0.02, z: GUN.z0 + 0.14, r: 0.027, skinY: topY }),
       ...[1, -1].flatMap(s => louvres({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.4, rake: 0.15, skinY: topY })), pitot([0, -0.14, NOSE_Z]), blade(0, topY(1.2, 0), 1.2, 1), blade(0, bottomY(-6.4, 0), -6.4, -1));
     skin.push(fairing({ x: GUN.x, z0: GUN.z0, z1: GUN.z1, rx: 0.1, ry: 0.06, skinY: topY, uv: uvTop, n: 6 }));          // the gun's blister, on the right shoulder (ANCHORS.gun is its muzzle)
-    if (!GRADE.plain) dark.push(dispenser({ x: 0.5, z: 3.1, nz: 9 }), dispenser({ x: -0.665, z: 3.1, nz: 9 }));          // (flares, the painter's)
+    if (!GRADE.plain) dark.push(dispenser({ x: 0.5, z: 3.1 }), dispenser({ x: -0.68, z: 3.1 }));          // (flares, the painter's)
     if (!GRADE.plain) { out.bays = [BAY]; const u = underside({ body: BODY, uv: uvBottom }); skin.push(...u.skin); dark.push(...u.dark); }
     Object.assign(out, moving, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: lightStrips() });
   }

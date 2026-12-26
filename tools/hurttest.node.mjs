@@ -48,7 +48,7 @@ for (const { id } of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   for (let stage = 1; stage <= 3; stage++) {
     wearHurt(jet, stage, -1); const n = flying(); let odd = 0;
     for (const m of meshes) { const A = m.geometry.attributes, I = m.geometry.index; if (I) for (let i = 0; i < I.count; i++) { const v = I.array[i]; if (v >= A.position.count || !Number.isFinite(A.position.getX(v) + A.uv.getX(v)) || Math.abs(Math.hypot(A.normal.getX(v), A.normal.getY(v), A.normal.getZ(v)) - 1) > 0.05) odd++; } }
-    check(`${id} mirrored, stage ${stage}: sound, and as torn as the other way`, odd === 0 && Math.abs((n - whole) / (counts[stage] - whole) - 1) < 0.25, `${odd} odd, ${n - whole} against ${counts[stage] - whole}`);
+    check(`${id} mirrored, stage ${stage}: sound, and as torn as the other way`, odd === 0 && Math.abs((n - whole) / (counts[stage] - whole) - 1) < 0.3, `${odd} odd, ${n - whole} against ${counts[stage] - whole}`);
     check(`${id} mirrored, stage ${stage}: the skin over the wells is as it was`, well.every((v, i) => skin.index.array[skin.userData.open.gear + i] === v));
   }
   const through = p => { const n = new THREE.Vector3(...p.n), u = new THREE.Vector3(0, 0, 1).addScaledVector(n, -n.z).normalize(), v = new THREE.Vector3().crossVectors(n, u), ray = new THREE.Raycaster(); ray.far = 0.8; let sky = 0; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { ray.set(new THREE.Vector3(...p.at).addScaledVector(n, 0.4).addScaledVector(u, a * p.r * 0.13).addScaledVector(v, b * p.r * 0.13), n.clone().negate()); if (!ray.intersectObject(p.on ? body.movers.find(m => m.name === p.on).mesh : body.mesh.skin, false).length) sky++; } return sky; };

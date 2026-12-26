@@ -24,7 +24,7 @@ export function boatTail({ body, x, y, r0, r1, start, exit, z0, z1, edge = 0.05,
     }
   }
   for (const up of [1, -1]) {
-    const uv = (px, py, pz) => (up > 0 ? uvTop : uvBottom)(px, pz);
+    const uv = (px, py, pz) => (up > 0 ? uvTop : uvBottom)(px, pz > z0 ? z0 - (pz - z0) * 0.8 : pz);      // (round 16: it wears the hot tail's own burnt paint, turned back at the seam: beyond the body the sheet is bare, and the wedge between the pipes shone white)
     out.push(K.surface(rims[up], uv, [0, up, 0]));
     for (const s of [1, -1]) out.push(K.surface(side[up].map(r => r.map(p => [s * p[0], p[1], p[2]])), uv, [s, 0, 0]));
     // the edge at the very back
