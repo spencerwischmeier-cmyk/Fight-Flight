@@ -67,8 +67,6 @@ const BELOW_LIGHT = /* glsl */`
   // (and in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
   float seen = smoothstep(0.05, -0.6, (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y);
   reflectedLight.indirectSpecular += floorE * (seen * 0.3183) * mix(vec3(0.05), diffuseColor.rgb, metalnessFactor); }`;
-// (`uPaint`, the skin: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black on
-// its shaded side and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is mostly let through.)
 // Bare metal mirrors one spot of sky for each spot of itself, so a pipe seen against a low sun, with only the dark half of the
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.
@@ -131,9 +129,9 @@ function withVeil(mat, shared) {
     // the scene's), so a matt paint, a tyre or the inside of a pipe shone like everything else. `shine` puts it back.
     if (mat.userData.shine) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
-      sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day; sh.uniforms.uNookK = { value: mat.userData.nook ?? 1 }; sh.uniforms.uPaint = { value: mat.userData.paint ? 1 : 0 };      // (nook: how much of the shade in corners it takes)
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine, uNookK, uPaint; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft, uNookStep; uniform mat3 uNookTurn; uniform sampler3D uNook; varying vec3 vNook;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= mix(uShine * uDay.y, max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6), uPaint); reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + NOOK);
+      sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day; sh.uniforms.uNookK = { value: mat.userData.nook ?? 1 };      // (nook: how much of the shade in corners it takes)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine, uNookK; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft, uNookStep; uniform mat3 uNookTurn; uniform sampler3D uNook; varying vec3 vNook;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + NOOK);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
@@ -640,10 +638,14 @@ ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
 ${WORN}
 }`;
+const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6);';
 function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow()) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
+    // (paint: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black in its own shade
+    // and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is let through to it for the most part.)
+    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY);
     sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
@@ -836,7 +838,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   })), hurt, grain, soak, worn, glow);
   // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
-  skin.alphaTest = 0.15; skin.userData.paint = true;      // (see uPaint)
+  skin.alphaTest = 0.15;
   withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
   const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
   return {
