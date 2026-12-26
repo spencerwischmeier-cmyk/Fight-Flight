@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { HAZE_H, LOW, LOW_H } from './air.js';
 import { wantFoam } from './foam.js';
+import { SeaWash } from './sea-wash.js';
+import { WHITE, SUN, foamLight } from './carrier-wake.js';
 
 const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
 const V = () => ({ value: new THREE.Vector3() });
@@ -25,9 +27,9 @@ export function seaUniforms() {
   };
 }
 
-// The sun's share of foam's light. Foam is seen by the light of the whole sky round the sun, not by the red disc alone: a low sun's is taken two thirds of the way to white, or every wake and whitecap at dusk is pink, and by day cream.
+// The sun's share of foam's light. Foam is seen by the light of the whole sky round the sun, not by the red disc alone: a low sun's is taken most of the way to white, or every wake and whitecap at dusk is pink, and by day cream.
 export function foamSun(out, E, k, sunY) {
-  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, hi = ss(0.05, 0.45, sunY), w = 0.65 + 0.15 * hi;
+  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, hi = ss(0.05, 0.45, sunY), w = 0.80;
   return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + ((0.9 + 0.1 * hi) * y - E.z) * w).multiplyScalar(k);
 }
 
@@ -55,6 +57,9 @@ export class SeaLight {
     u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
     u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
     this.stand(u, eye);
+    // what the jet does to the water it skims (sea-wash.js): jet.js says each frame where it is and how much it wets
+    const J = game.jet; if (J?.scene?.add && J.far && !this.wash) { const W = this.wash = new SeaWash(WHITE, SUN); J.scene.add(W.mesh); J.seaWash = (dt, f, wet) => W.update(dt, f.pos, f.vel, wet * (0.30 + 0.70 * ss(46, 19, f.pos.y)), f.shift); }
+    if (this.wash?.mesh.visible) { if (J.studio) this.wash.mesh.visible = false; else foamLight(); }
   }
 
   // What comes back up of `amount` of this light (pale: how much of it haze and cloud have made white), into `out`. Mixed with a grey of its own brightness, a little green in a gale

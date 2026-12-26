@@ -576,6 +576,13 @@ vec3 ocean(vec3 ro, vec3 rd) {
     splash = step(0.965 - 0.05 * squall, dice(i + floor(uTime * 11.0) * 7.0)) * (1.0 - smoothstep(0.08, 0.7, mid)) * (1.0 - smoothstep(0.02, 0.08, dot(q, q) - mid));
     if (mid < 0.07) { vec2 at = P * 1.3, id = floor(at), f = at - id - 0.5; float age = fract(uTime * 1.3 + dice(id)), r = length(f) + 1e-3, b = (r - 0.5 * age) * 16.0; slope += f * (0.45 * (1.0 - age) * sin(b * 3.0) * exp(-b * b) / r * (1.0 - smoothstep(0.03, 0.07, mid))); }
   }
+  // spindrift: the wind takes the tops off the crests and drives them over the water in long pale wisps, thickest where it is high and downwind of what broke
+  float drift = 0.0;
+  if (g > 0.2 && far < 5.0) {
+    vec2 w = vec2(dot(P, DB), dot(P, vec2(-DB.y, DB.x))); w.y += 9.0 * (wb.y - 0.5);
+    float wisp = dot(textureLod(uNoise, vec2(w.x / 82.0 - uTime * 0.23, w.y / 11.0), max(far + 3.2, 0.0)).rg, vec2(0.45, 0.55));
+    drift = g * smoothstep(0.46, 0.80, wisp + 0.35 * (wb.a - 0.2) + 0.25 * (wb.z - 0.5) + 0.12 * swell + 0.10 * gust) * (1.0 - smoothstep(2.5, 5.0, far));
+  }
   hgt /= 0.5 + g;                                                                            // about -1 to 1: where in its wave this bit of water is
 
   // a face turned away from the eye is hidden behind its own crest: what is seen is only what leans this way
@@ -651,6 +658,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 + 0.15 * g + 0.76 * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
   if (g > 0.0) col = mix(col * (1.0 - 0.22 * gust), uFoamA * 0.40, 0.32 * squall) + uFoamA * (0.35 * splash);
+  if (drift > 0.0) col = mix(col, uFoamA * 0.72, 0.62 * drift);
 
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), normalize(vec3(-slope.x, 1.0, -slope.y)), V, var, uWater);
 

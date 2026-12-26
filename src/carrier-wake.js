@@ -116,7 +116,7 @@ void main() {
   gl_FragColor = vec4(mix(uHaze, col, airLeft(uHazeB * dist * airShare(cameraPosition.y, 0.0), dist)), min(a, 1.0));
 }`;
 // Foam is as white as the sea's own whitecaps (src/shaders.js): it lies flat, so a low sun hardly lights it. Asked once a frame.
-const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) }, SUN = { value: new THREE.Vector3(0.3, 0.5, 0.4) };
+export const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) }, SUN = { value: new THREE.Vector3(0.3, 0.5, 0.4) };
 export function foamLight() {
   const u = game.world?.bgPass?.u; if (!u?.uSunE || !u.uAmbSky) return WHITE.value; if (u.uSunDir) SUN.value.copy(u.uSunDir.value).multiplyScalar(Math.min(1, 0.3 + 2 * Math.max(0, u.uSunDir.value.y))); const y = 0.03 + 0.25 * Math.max(0, u.uSunDir?.value.y ?? game.atmo?.sunDir?.y ?? 0.5);
   return foamSun(WHITE.value, u.uSunE.value, y, u.uSunDir?.value.y ?? 0.5).addScaledVector(u.uAmbSky.value, 1.5).multiplyScalar(0.95 / (1 + 0.72 * WHITE.value.y)).addScalar(0.004);          // (in the full sun of noon a picture is not made for white: it is held back there, or no heap and hollow in it is left to see)

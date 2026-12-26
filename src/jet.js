@@ -1583,6 +1583,7 @@ export class Jet {
     if (wet > 0.01 && this.sprayT <= 0) this.spray.count = this.furrow.count = 0;      // (a new wake does not join the last one)
     this.wet = wet; this.sprayT = wet > 0.01 ? 1.6 : Math.max(0, this.sprayT - dt);
     if (flight.shift.lengthSq() > 0) { for (const t of this.trails) t.shift(flight.shift); this.contrail.shift(flight.shift); this.smoke.shift(flight.shift); this.spray.shift(flight.shift); this.furrow.shift(flight.shift); }
+    this.seaWash?.(studio ? 0 : dt, flight, wet);
     if (dt > 0.0005 && !studio) {
       // (a wingtip may ride a swinging wing: the trail starts where the tip is now)
       for (let i = 0; i < 2; i++) this.trails[i].push(anchorNow(this.model, this.pose, this.wingtips[i], this._v).applyQuaternion(flight.quat).add(flight.pos), s * (0.66 + 0.34 * Math.sin(this.time * 37 + i * 2.1) * Math.sin(this.time * 61 + i)));      // (never even: it stays in the air as it was made, so it streams)
@@ -1752,7 +1753,7 @@ export class Jet {
       t.material.uniforms.uColor.value.set(a[0] * 3 + e[0] * 0.1, a[1] * 3 + e[1] * 0.1, a[2] * 3 + e[2] * 0.1);
     }
     const spray = !studio && this.sprayT > 0;
-    this.spray.mesh.visible = this.furrow.mesh.visible = spray;
+    this.spray.mesh.visible = spray; this.furrow.mesh.visible = spray && !this.seaWash;      // (sea-wash.js lies in the furrow's place)
     if (spray) {
       this.spray.sun.copy(sunDir); this.spray.rebuild(camera.position); this.furrow.rebuild(camera.position);
       // white in whatever light there is; the furrow is the sea a good deal darker
