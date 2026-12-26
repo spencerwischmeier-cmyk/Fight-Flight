@@ -6,7 +6,7 @@
 // Every corner carries a fourth list, `own` (aHouse in the shader): metres along the face, metres up it (or down a roof), a number for the kind, and
 // the kind itself plus a fraction that is this house's own: 1 nothing special, 2 a wall with windows, 3 a wall without, 4 a roof, 5 leaves, 6 a car,
 // 7 a heap of net, 9 boards, 10 a boat's side, 11 cloth, 12 a rough wall, 13 tall church windows, 14 glass, 15 a container.
-import { QUAY, STACK, spotOf, frameOf } from './town.js';
+import { QUAY, PIERS, STACK, spotOf, frameOf, frontAt } from './town.js';
 import { planSteps, random, lampsAt, MAP } from './town-plan.js';
 
 export const FAR = 1900;
@@ -147,7 +147,7 @@ function waterfront(T, t, y, far) {
     T.at(u, v, y, 1, (rnd() - 0.5) * 0.04).hall({ w: 5.6, d: 7.5, eaves: 2.7, rise: 2.3, wall: c, kind: 3, tone: rnd() < 0.5 ? [0.10, 0.105, 0.11] : [0.24, 0.14, 0.11], roof: rnd() < 0.5 ? 0 : 3, seed: 0.02 + rnd() * 0.96, gable: true, windows: 9, ends: 9 }).box(rnd() - 0.5, -3.78, 0, 2.2, 1.9, 0.06, clampAdd(c, 1.5), 9.5); out.push([u, v, 2.8, 3.7, 3.7]);
   }
   // the fish market: long and low, open under its roof toward the water
-  T.at(-92, -44, y).hall({ w: 58, d: 15, eaves: 4.6, rise: 2.6, wall: [0.52, 0.51, 0.47], tone: [0.31, 0.33, 0.33], roof: 3, seed: 0.55, windows: 3, ends: 3, over: 1.6 }); out.push([-92, -44, 29, 8, 5.6]);
+  T.at(-92, -31, y).hall({ w: 58, d: 15, eaves: 4.6, rise: 2.6, wall: [0.52, 0.51, 0.47], tone: [0.31, 0.33, 0.33], roof: 3, seed: 0.55, windows: 3, ends: 3, over: 1.6 }); out.push([-92, -31, 29, 8, 5.6]);
   if (!far) for (let k = 0; k < 9; k++) T.box(-25.6 + k * 6.4, -7.56, 0, 3.4, 4.6, 0.12, k % 3 === 1 ? DARK : [0.13, 0.22, 0.27], 15.2);
   T.at(18, 8, y).hall({ w: 15, d: 9, eaves: 6.2, rise: 2.6, wall: WHITE, tone: SLATE, seed: 0.62, front: 20 }).box(4.5, 0, 6, 11.2, 4.4, 4.4, WHITE, 1).box(4.5, 0, 9.0, 10.6, 4.5, 4.5, GLASS, 14.3, 1, SLATE, 1); out.push([18, 8, 7.5, 4.5, 7.6], [22.5, 8, 2.2, 2.2, 11.2]);
   // the power house and its chimney: life.js has the smoke
@@ -171,18 +171,18 @@ function stacks(T, t, y, far) {                             // containers, in ro
 }
 function clutter(T, t, y) {
   const rnd = random(t.seed * 613), F = QUAY.front, pick = l => l[Math.floor(rnd() * l.length)];
-  for (let u = -272; u < 275; u += 17 + rnd() * 3) T.at(u, F + 1.1, y).box(0, 0, 0, 0.55, 0.46, 0.46, [0.06, 0.06, 0.062], 1);
-  for (let u = -277; u < 278; u += 4.6) T.at(u, F - 0.12, 0).solid(0, 3, 3).face([[-0.2, -2, 0], [0.2, -2, 0], [0.2, y + 0.15, 0], [-0.2, y + 0.15, 0]], TIMBER, 0, [[0, 0], [0.4, 0], [0.4, 8], [0, 8]], 3, 9.3);
-  T.at(0, F + 0.4, y).box(0, 0, 0, 0.26, 556, 0.34, [0.34, 0.30, 0.10], 1);      // (the timber along the edge, once yellow)
+  for (let u = -272; u < 275; u += 17 + rnd() * 3) T.at(u, frontAt(u) + 1.1, y).box(0, 0, 0, 0.55, 0.46, 0.46, [0.06, 0.06, 0.062], 1);
+  for (let u = -277; u < 278; u += 4.6) T.at(u, frontAt(u) - 0.12, 0).solid(0, 3, 3).face([[-0.2, -2, 0], [0.2, -2, 0], [0.2, y + 0.15, 0], [-0.2, y + 0.15, 0]], TIMBER, 0, [[0, 0], [0.4, 0], [0.4, 8], [0, 8]], 3, 9.3);
+  { const [b0, b1] = QUAY.basin, E = QUAY.half; for (const [a, b] of [[-E, b0], [b0, b1], [b1, E]]) T.at((a + b) / 2, frontAt((a + b) / 2) + 0.4, y).box(0, 0, 0, 0.26, b - a - 4, 0.34, [0.34, 0.30, 0.10], 1); for (const u of [b0 - 0.4, b1 + 0.4]) T.at(u, (F + QUAY.inner) / 2, y).box(0, 0, 0, 0.26, 0.34, 46, [0.34, 0.30, 0.10], 1); }      // (the timber along the edge, once yellow)
   for (let k = 0; k < 29; k++) {                            // stacks of fish boxes, heaps of net, pots
-    const u = -266 + k * 18.4 + rnd() * 9, v = F + 4 + rnd() * rnd() * 26, c = Math.cos(rnd() * 3), s = Math.sqrt(1 - c * c);
+    const u = -266 + k * 18.4 + rnd() * 9, v = frontAt(u) + 3 + rnd() * rnd() * (frontAt(u) === F ? 26 : 8), c = Math.cos(rnd() * 3), s = Math.sqrt(1 - c * c);
     T.at(u, v, y, c, s); for (let i = 0; i < 5; i++) { const h = 0.32 * (1 + Math.floor(rnd() * 6)); T.box((i % 3) * 1.35 + rnd() * 0.2, Math.floor(i / 3) * 0.95, 0, h, 1.2, 0.8, pick(CRATE), 15.4); }
     T.at(u + 9 + rnd() * 5, v + rnd() * 3, y, c, s).blob(0, 0.35, 0, 1.6 + rnd() * 1.6, 0.7 + rnd() * 0.5, 1.2 + rnd(), pick([[0.05, 0.13, 0.09], [0.30, 0.12, 0.03], [0.05, 0.06, 0.07], [0.07, 0.12, 0.20]]), 7.2 + rnd() * 0.6, rnd());
     if (k % 2) for (let i = 0; i < 4; i++) T.at(u + 19 + (i % 2) * 1.1, v + 2 + (i >> 1) * 0.8, y, 1, 0.1).box(0, 0, 0, 0.45 * (2 + Math.floor(rnd() * 3)), 1.0, 0.7, [0.13, 0.10, 0.07], 9.6);
   }
   for (let k = 0; k < 26; k++) if (rnd() < 0.7) car(T, { u: -48 + k * 2.75 + (k > 12 ? 16 : 0), v: -22 + (k % 13 === 0 ? 1 : 0), c: (rnd() - 0.5) * 0.08, s: k % 3 ? 1 : -1, kind: rnd() < 0.2 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }, y);      // (who works here leaves the car here)
   for (let k = 0; k < 4; k++) { T.at(-250 + k * 11, -38 + (k % 2) * 3, y + 1.1, 0.25, 0.97); k % 2 ? yacht(T, 0.2 + k * 0.2, false) : boat(T, 8.5, 2.9, 1.2, 0.8, HULLS[k + 1], 0.3 + k * 0.15); T.box(-1.5, 0, -1.2, -0.3, 0.3, 2.4, TIMBER).box(1.5, 0, -1.2, -0.3, 0.3, 2.4, TIMBER); }      // boats laid up on their cradles
-  for (const [u, v, c, s] of [[-206, -30, 0.98, 0.2], [-28, -56, -0.2, 0.98], [128, -52, 1, 0.03], [176, -34, 0.9, -0.43], [-120, -62, 0.99, 0.12]]) {      // lorries
+  for (const [u, v, c, s] of [[-206, -30, 0.98, 0.2], [-28, -41, 0.98, 0.2], [128, -52, 1, 0.03], [176, -34, 0.9, -0.43], [-132, -44, 0.99, 0.08]]) {      // lorries
     T.at(u, v, y, c, s).box(-1.2, 0, 1.0, 3.7, 7.4, 2.5, clampAdd(pick([[0.5, 0.5, 0.48], [0.10, 0.17, 0.28], [0.40, 0.12, 0.05]]), 0.9), 15.3).box(-1.2, 0, 0.35, 1.0, 7.6, 1.6, DARK).box(3.7, 0, 0.4, 2.9, 1.9, 2.3, pick(PAINTS), 6.4, 2);
   }
   // the breakwater's armour: boulders tipped along both its sides
@@ -190,7 +190,7 @@ function clutter(T, t, y) {
     const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nv = (u1 - u0) / L;
     for (let d = 2; d < L; d += 3.4 + rnd() * 1.4) for (const e of [-1, 1]) { const k = 4.9 + rnd() * 2.6, r = 1.5 + rnd() * 1.1, g = 0.75 + rnd() * 0.5; T.at(u0 + (u1 - u0) * d / L + nx * k * e, v0 + (v1 - v0) * d / L + nv * k * e, 0, Math.cos(d), Math.sin(d)).blob(0, 5.2 - (k - 4) * 1.7, 0, r * 1.2, r * 0.8, r, [0.17 * g, 0.16 * g, 0.148 * g], 7.5, rnd()); }
   }
-  for (const [u, v, c] of [[-120, -48, 0.7], [-14, -52, 0.1], [120, -22, -0.8]]) T.at(u, v, y, c, Math.sqrt(1 - c * c)).box(0, 0, 0.25, 1.1, 2.2, 1.1, [0.42, 0.25, 0.03], 1).box(-0.2, 0, 1.1, 2.1, 1.1, 1.0, DARK, 1).box(1.3, 0, 0.1, 2.6, 0.12, 0.9, DARK, 1);      // fork lifts
+  for (const [u, v, c] of [[-74, -43, 0.7], [-14, -44, 0.1], [120, -22, -0.8]]) T.at(u, v, y, c, Math.sqrt(1 - c * c)).box(0, 0, 0.25, 1.1, 2.2, 1.1, [0.42, 0.25, 0.03], 1).box(-0.2, 0, 1.1, 2.1, 1.1, 1.0, DARK, 1).box(1.3, 0, 0.1, 2.6, 0.12, 0.9, DARK, 1);      // fork lifts
 }
 
 // ---- boats lying in the harbour, in their own frame: x ahead, z to the right
@@ -233,12 +233,13 @@ function cargoShip(T, far) {
 }
 export function moored(t, wet) {                            // where each lies: { u, v, c, s, kind, seed }
   const rnd = random(t.seed * 271 + 5), F = QUAY.front, out = [], put = (u, v, a, kind) => { if (wet(u, v)) out.push({ u, v, c: Math.cos(a), s: Math.sin(a), kind, seed: 0.02 + rnd() * 0.96 }); };
-  for (const p of [-150, 40]) for (const side of [-1, 1]) {
-    let v = p === 40 && side > 0 ? F - 112 : F - 14 - rnd() * 8;      // (the cargo ship lies along the rest of that side)
-    while (v > F - 138) { if (rnd() < 0.68) { const a = Math.PI / 2 * (rnd() < 0.6 ? -1 : 1) + (rnd() - 0.5) * 0.05; put(p + side * 11.6, v, a, 0); if (rnd() < 0.34) put(p + side * 18.4, v + rnd() * 3, a + (rnd() - 0.5) * 0.06, 0); v -= 24 + rnd() * 5; } else { const n = 2 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { put(p + side * (10.4 + rnd() * 2), v, rnd() * 6.28, 2); v -= 5 + rnd() * 2; } v -= 4; } }
+  for (const { u: p, half, end } of PIERS) for (const side of [-1, 1]) {
+    let v = p === 40 && side > 0 ? F - 112 : QUAY.inner - 16 - rnd() * 8;      // (the cargo ship lies along the rest of that side)
+    while (v > end + 7) { if (rnd() < 0.68) { const a = Math.PI / 2 * (rnd() < 0.6 ? -1 : 1) + (rnd() - 0.5) * 0.05; put(p + side * (half + 3.6), v, a, 0); if (rnd() < 0.34) put(p + side * (half + 10.4), v + rnd() * 3, a + (rnd() - 0.5) * 0.06, 0); v -= 24 + rnd() * 5; } else { const n = 2 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { put(p + side * (half + 2.4 + rnd() * 2), v, rnd() * 6.28, 2); v -= 5 + rnd() * 2; } v -= 4; } }
   }
-  for (let u = -262; u < 262; u += 9 + rnd() * 22) if (Math.abs(u + 150) > 34 && Math.abs(u - 40) > 34) put(u, F - 2.6 - rnd() * 0.8, (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.12, rnd() < 0.62 ? 1 : 2);
-  out.push({ u: 40 + 8 + 6.9, v: F - 62, c: 0, s: -1, kind: 4, seed: 0.5 });
+  for (let u = -262; u < 262; u += frontAt(u) === F ? 12 + rnd() * 30 : 8.5 + rnd() * 5) if (Math.abs(u + 150) > 18 && Math.abs(u - 40) > 18 && Math.abs(u - QUAY.basin[0]) > 7 && Math.abs(u - QUAY.basin[1]) > 7) put(u, frontAt(u) - 2.6 - rnd() * 0.8, (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.12, rnd() < 0.62 ? 1 : 2);
+  for (const u of [QUAY.basin[0] + 2.8, QUAY.basin[1] - 2.8]) for (let v = QUAY.inner - 9; v > F + 4; v -= 11 + rnd() * 4) put(u, v, Math.PI / 2 + (rnd() - 0.5) * 0.1, rnd() < 0.7 ? 1 : 2);      // (and along the two sides of the basin)
+  out.push({ u: 40 + 6.5 + 6.9, v: F - 62, c: 0, s: -1, kind: 4, seed: 0.5 });
   const wind = 0.6 + rnd() * 5; for (let k = 0; k < 16; k++) put(88 + (k % 4) * 43 + rnd() * 20, F - 46 - Math.floor(k / 4) * 36 - rnd() * 16, wind + (rnd() - 0.5) * 0.5, k % 5 === 1 ? 1 : k % 5 === 3 ? 2 : 3);      // on their moorings, all looking into the wind and no two quite alike
   return out;
 }

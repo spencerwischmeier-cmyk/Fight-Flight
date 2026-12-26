@@ -5,7 +5,7 @@
 // the hill, none of them straight, and lanes that climb across them. Houses are then set along both sides of each, a terrace here, two
 // together there, one by itself; a house that would stand on a street, on another house or on a steep place is left out. What is taken is
 // kept in a grid of the same squares as the map the ground's shader reads.
-import { QUAY, STACK, roadSegments, frameOf } from './town.js';
+import { QUAY, STACK, roadSegments, frameOf, frontAt } from './town.js';
 
 export const MAP = { u: -330, v: -110, w: 528, h: 368, cell: 1.25 };       // (660 by 460 metres)
 export function random(a) {
@@ -57,7 +57,7 @@ export function lampsAt(t) {
     let side = 1;
     for (let d = 6 + rnd() * 18; d < lengthOf(s); d += 27 + rnd() * 16, side = -side) { const p = along(s, d); out.push([p.u - p.tv * side * (s.half + 0.7), p.v + p.tu * side * (s.half + 0.7), s.rank === 0 ? 7.5 : 5.6, rnd()]); }
   }
-  for (let u = -268; u <= 268; u += 44 + rnd() * 20) out.push([u, QUAY.front + 5 + rnd() * 3, 9, rnd() * 0.8]);
+  for (let u = -268; u <= 268; u += 44 + rnd() * 20) out.push([u, frontAt(u) + 5 + rnd() * 3, 9, rnd() * 0.8]);
   return (t.lampsAt = out);
 }
 

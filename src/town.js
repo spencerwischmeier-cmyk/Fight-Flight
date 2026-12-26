@@ -13,14 +13,27 @@
 // Where each town is (the shore's middle), which way is inland (radians, 0 along +X), the level it stands on, and the
 // roads out of it: found once by a search over the islands' heights and written down here (the islands never change).
 export const TOWNS = [
-  { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-205, -95, 120], tanks: 5,
+  { island: 'Harrow', name: 'Harrow Quay', x: 34149, z: 30523, inland: 5.306, height: 6, seed: 5, cranes: [-232, 135, 222], tanks: 5,
     roads: [[[34260, 30400], [34400, 30380], [34700, 30680], [34940, 31160], [35120, 31340], [35360, 31460], [35720, 31460], [36080, 31640], [37220, 31640], [37640, 31460]]],
     lanes: [[[35550, 31460], [35566, 31540]]], hamlet: { road: [35372, 31460, 35712, 31460], jetty: [35566, 31536, 35574, 31618] } },      // (a lane is a road without traffic; the hamlet lies along the road to the airfield)
-  { island: 'Stonewake', name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-120, 90], tanks: 3,
+  { island: 'Stonewake', name: 'Stonewake Harbour', x: 23411, z: 12886, inland: 5.69, height: 6, seed: 9, cranes: [-232, 150], tanks: 3,
     roads: [[[23560, 12790], [23625, 12713], [24080, 13010]], [[23560, 12790], [23775, 13013], [23963, 13125], [24225, 13388], [24413, 13500]]] },
 ];
 export const PAD = { along: 310, across: 135, mid: 130, skirt: 170 };      // the ground levelled for a town: half sizes, and how far inland its middle is
-export const QUAY = { half: 280, front: -98, back: 22 };                    // the concrete along the water: from u -280 to 280, v -98 to 22
+// the concrete along the water: from u -280 to 280, back at v 22; its front is at v -98 where the cranes are, and in the middle the old fishing harbour bites into it as far as v -50
+export const QUAY = { half: 280, front: -98, back: 22, inner: -50, basin: [-185, 95] };
+export const frontAt = u => (u > QUAY.basin[0] && u < QUAY.basin[1] ? QUAY.inner : QUAY.front);
+export const PIERS = [{ u: -150, half: 4.5, end: -205 }, { u: 40, half: 6.5, end: -243 }];
+// The harbour has been dredged: no beach in front of the quay and no surf inside the breakwater, but fourteen metres of water. Call it after the town's ground is levelled.
+export function dredge(isl, t) {
+  const { n, cell, h, radius } = isl, f = frameOf(t), n1 = n + 1, x = t.x - isl.x, z = t.z - isl.z, reach = 640, clip = a => Math.min(n, Math.max(0, a)), [b0, b1] = QUAY.basin;
+  for (let j = clip(Math.floor((z + radius - reach) / cell)); j <= clip(Math.ceil((z + radius + reach) / cell)); j++) for (let i = clip(Math.floor((x + radius - reach) / cell)); i <= clip(Math.ceil((x + radius + reach) / cell)); i++) {
+    const dx = i * cell - radius - x, dz = j * cell - radius - z, u = dx * f.ax + dz * f.az, v = dz * f.ax - dx * f.az, o = j * n1 + i;
+    if (v > (u > b0 - 34 && u < b1 + 34 ? -20 : -68)) continue;      // (the coarse grid slopes up from here to the town: all of that slope lies under the concrete)
+    const out = Math.hypot(Math.max(-262 - u, u - 296, 0), Math.max(-385 - v, 0)), k = Math.max(0, 1 - out / 130);
+    h[o] = Math.min(h[o], h[o] + (-15 - h[o]) * k * k * (3 - 2 * k));
+  }
+}
 export const STACK = { u: 214, v: 6, high: 34 };                              // the power house on the quay: where its middle is, and how high its chimney
 export const SEGS = 14;                                                     // the most lengths of road one island can have
 
@@ -72,14 +85,14 @@ export function buildQuay(B, t, far = false) {
   const y = t.height, q = QUAY;
   // (their tops are slabs with tar between them, rails, a painted edge: TOWN_WEAR; it needs to know which way the shore runs)
   const paved = -(10 + ((t.inland % 6.2832) + 6.2832) % 6.2832), top = (a, b, c, d, h) => B.face([[a, h, c], [b, h, c], [b, h, d], [a, h, d]], QUAYSIDE, paved);
-  B.box(0, (q.front + q.back) / 2, -9, y + 0.4, q.half * 2, q.back - q.front, QUAYSIDE, 0, false); top(-q.half, q.half, q.front, q.back, y + 0.4);
-  for (const u of [-150, 40]) { B.box(u, q.front - 72, -9, y - 1, 16, 146, QUAYSIDE, 0, false); top(u - 8, u + 8, q.front - 145, q.front + 1, y - 1); }
+  for (const [a, b, c, d] of [[-q.half, q.half, q.inner, q.back], [-q.half, q.basin[0], q.front, q.inner], [q.basin[1], q.half, q.front, q.inner]]) { B.box((a + b) / 2, (c + d) / 2, -0.7, y + 0.4, b - a, d - c, QUAYSIDE, 0, false); top(a, b, c, d, y + 0.4); }
+  for (const p of PIERS) { B.box(p.u, (p.end + q.inner) / 2, -0.7, y - 0.6, p.half * 2, q.inner - p.end, QUAYSIDE, 0, false); top(p.u - p.half, p.u + p.half, p.end, q.inner + 0.5, y - 0.6); }
   for (const [u0, v0, u1, v1] of [[q.half - 8, q.front + 20, q.half + 40, q.front - 170], [q.half + 40, q.front - 170, q.half - 60, q.front - 290]]) {
-    const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nz = (u1 - u0) / L, w = 11, top = 5;
+    const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nz = (u1 - u0) / L, w = 6.9, foot = -0.7, top = 5;      // (nothing goes deeper than the troughs of the waves: the sea is drawn behind what is built)
     B.solid((u0 + u1) / 2, -4, (v0 + v1) / 2);
     const at = (s, k, h) => [s ? u1 + nx * k : u0 + nx * k, h, s ? v1 + nz * k : v0 + nz * k];
-    B.face([at(0, -w, -9), at(1, -w, -9), at(1, -4, top), at(0, -4, top)], ROCK); B.face([at(0, w, -9), at(1, w, -9), at(1, 4, top), at(0, 4, top)], ROCK);
-    B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, -9), at(1, w, -9), at(1, 4, top), at(1, -4, top)], ROCK);
+    B.face([at(0, -w, foot), at(1, -w, foot), at(1, -4, top), at(0, -4, top)], ROCK); B.face([at(0, w, foot), at(1, w, foot), at(1, 4, top), at(0, 4, top)], ROCK);
+    B.face([at(0, -4, top), at(1, -4, top), at(1, 4, top), at(0, 4, top)], CONCRETE); B.face([at(1, -w, foot), at(1, w, foot), at(1, 4, top), at(1, -4, top)], ROCK);
   }
   B.drum(q.half - 60, q.front - 290, 4, 13, 2.2, 1.6, far ? 4 : 8, RED);
   for (const u of t.cranes) crane(B, u, q.front + 16, y + 0.4);
@@ -100,8 +113,8 @@ export const TOWN_WEAR = `
     float a = -glow - 10.0; vec2 on = vec2(dot(p, vec2(sin(a), -cos(a))), dot(p, vec2(cos(a), sin(a))));
     vec2 slab = on / vec2(9.0, 7.0), id = floor(slab), e = (0.5 - abs(fract(slab) - 0.5)) * vec2(9.0, 7.0);
     float own = fract(sin(dot(mod(id, 997.0), vec2(12.99, 78.23))) * 437.5453), stain = textureLod(uNoise, on / vec2(61.0, 47.0), log2(max(seenT, 0.05) * 5.0)).r, spill = textureLod(uNoise, on / 19.0 + 0.4, log2(max(seenT, 0.05) * 13.0)).g;
-    alb *= (0.74 + 0.40 * own) * (0.55 + 0.90 * stain) * (0.72 + 0.56 * spill);
-    alb = mix(alb, vec3(0.055, 0.053, 0.050), 0.75 * smoothstep(0.57, 0.70, stain + 0.4 * (spill - 0.5)));      // (oil, and tar laid over the worst of it)
+    alb *= (0.84 + 0.26 * own) * (0.70 + 0.62 * stain) * (0.80 + 0.40 * spill);
+    alb = mix(alb, vec3(0.075, 0.072, 0.067), 0.55 * smoothstep(0.55, 0.78, stain + 0.4 * (spill - 0.5)));      // (oil, and tar laid over the worst of it)
     alb *= 1.0 - 0.6 * clamp((0.10 + 0.5 * seenT - min(e.x, e.y)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.20 / max(seenT, 0.05));
     alb = mix(alb, vec3(0.10, 0.075, 0.055), 0.6 * clamp((0.35 + 0.5 * seenT - abs(abs(mod(on.y + 6.0, 34.0) - 17.0) - 8.0)) / max(seenT, 0.05), 0.0, 1.0) * min(1.0, 0.7 / max(seenT, 0.05)));
     alb *= 0.80;
@@ -110,11 +123,13 @@ export const TOWN_WEAR = `
 #define LINE1(x, half1) (clamp((half1 - abs(x)) / w2 + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / w2))
       if (q1.y > -96.0) {
         float road1 = clamp((4.0 - abs(q1.y + 14.0)) / w2 + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.074, 0.073, 0.072) * (0.55 + 0.9 * stain) * (0.8 + 0.4 * spill), road1);
-        alb = mix(alb, vec3(0.105, 0.10, 0.094) * (0.6 + 0.8 * spill), smoothstep(0.50, 0.56, textureLod(uNoise, q1 / 210.0 + 0.23, log2(max(seenT, 0.05) * 1.3)).b) * 0.85 * (1.0 - road1));      // (laid with tar where the concrete had gone)
+        float yard1 = step(q1.x, -185.0) + step(95.0, q1.x), berth1 = yard1 * step(q1.y, -36.0);      // (the crane yards at both ends; between them the old harbour, paved with setts and patched)
+        alb = mix(alb, vec3(0.135, 0.128, 0.118) * (0.7 + 0.6 * spill), smoothstep(0.46, 0.60, textureLod(uNoise, q1 / 150.0 + 0.23, log2(max(seenT, 0.05) * 1.8)).b) * 0.7 * (1.0 - road1));      // (laid with tar where the concrete had gone)
+        if (yard1 < 0.5) { vec2 st = q1 / vec2(0.22, 0.14); st.x += 0.5 * mod(floor(st.y), 2.0); alb = mix(alb, vec3(0.150, 0.140, 0.126) * mix(1.0, 0.62 + 0.76 * fract(sin(dot(mod(floor(st), 997.0), vec2(12.99, 78.23))) * 437.5453), 1.0 - smoothstep(0.08, 0.30, seenT)) * (0.62 + 0.76 * spill), 0.8 * smoothstep(-19.0, -22.0, q1.y) * smoothstep(0.62, 0.50, stain)); }
         float white1 = LINE1(q1.y + 10.2, 0.07) + LINE1(q1.y + 17.8, 0.07) + LINE1(q1.y + 14.0, 0.06) * step(0.5, fract(q1.x / 7.0)) + LINE1(mod(q1.x + 1.4, 2.75) - 1.37, 0.05) * step(abs(q1.y + 22.0), 2.6) * step(abs(q1.x + 6.0), 46.0);
-        float yellow1 = LINE1(q1.y + 70.5, 0.09) + LINE1(q1.y + 40.5, 0.09) + LINE1(mod(q1.x + 20.0, 40.0) - 20.0, 0.08) * step(abs(q1.y + 55.5), 15.0);
+        float yellow1 = (LINE1(q1.y + 70.5, 0.09) + LINE1(q1.y + 40.5, 0.09) + LINE1(mod(q1.x + 20.0, 40.0) - 20.0, 0.08) * step(abs(q1.y + 55.5), 15.0)) * berth1;
         alb = mix(alb, vec3(0.42, 0.41, 0.38), clamp(white1, 0.0, 1.0) * worn1 * 0.8); alb = mix(alb, vec3(0.40, 0.27, 0.05), clamp(yellow1, 0.0, 1.0) * worn1 * 0.7);
-        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10), 0.0, 1.0));
+        alb = mix(alb, vec3(0.05, 0.036, 0.028), clamp(LINE1(q1.y + 90.0, 0.10) + LINE1(q1.y + 74.0, 0.10), 0.0, 1.0) * berth1);
       }
     }
     glow = 0.0;

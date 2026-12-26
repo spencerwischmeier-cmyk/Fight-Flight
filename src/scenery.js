@@ -17,7 +17,7 @@ import { Hours, lateOf, keyOf } from './sky-hours.js';
 import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
 import { Storm } from './storm.js';
 import { LIGHT, GLOW } from './aurora.js';
-import { TOWNS, PAD, SEGS, STACK, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments } from './town.js';
+import { TOWNS, PAD, SEGS, STACK, dredge, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments } from './town.js';
 import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from './town-lamps.js';
 import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
 import { TownMesh, noTown } from './town-mesh.js';
@@ -904,7 +904,7 @@ export function install() {
   for (const t of towns) {
     const mid = spotOf(t, 0, PAD.mid), f = frameOf(t);
     t.map = noTown().uTownMap;
-    levelPad(t.isl, mid.x - t.isl.x, mid.z - t.isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt);
+    levelPad(t.isl, mid.x - t.isl.x, mid.z - t.isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt); dredge(t.isl, t);
   }
   if (params?.get('worn') !== '0') for (const s of islands) wear(s);           // (and then what rain and rivers have made of the larger islands: valleys, gullies, bays, and finer heights for the largest; land-worn.js)
   for (const l of lighthouses) l.at.height = heightAt(islands, l.at.x, l.at.z);

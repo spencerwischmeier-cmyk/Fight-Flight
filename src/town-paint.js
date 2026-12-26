@@ -47,7 +47,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     alb = mix(alb, rk < 0.5 ? vec3(0.19, 0.185, 0.175) : alb * 1.2, clamp((0.17 - hp.y) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.3 / hw.y) * 0.8);      // (the ridge, bedded in mortar)
     if (rk < 2.5 && TH(vec2(hs, 3.1)) > 0.55) {              // a window let into the roof
       vec2 q = hp - vec2(1.5 + 3.5 * TH(vec2(hs, 5.7)), 1.7); float in1 = TC(abs(q) - vec2(0.40, 0.58), hw), rim = TC(abs(q) - vec2(0.48, 0.66), hw);
-      alb = mix(alb, vec3(0.06), rim); alb = mix(alb, vec3(0.03, 0.036, 0.042), in1); gloss = in1; townGlow = in1 * step(0.7, TH(vec2(hs, 8.3))) * 1.6;
+      alb = mix(alb, vec3(0.06), rim); alb = mix(alb, vec3(0.03, 0.036, 0.042), in1); gloss = in1; townGlow = in1 * step(0.7, TH(vec2(hs, 8.3))) * 0.6;
     }
     glow = 0.0;
   } else if (hk == 2.0 || hk == 3.0 || hk == 9.0 || hk == 12.0 || hk == 13.0) {      // ---- walls
@@ -71,9 +71,10 @@ export const TOWN_PAINT_2 = /* glsl */`
     alb = mix(alb, vec3(0.07, 0.080, 0.042), 0.42 * smoothstep(0.7, 0.0, hp.y + 1.5 * (grit - 0.5)) * soft);
     if (tall > 0.0 && hk != 3.0) { float eave = smoothstep(0.65, 0.05, tall - hp.y); alb *= 1.0 - 0.45 * eave; }
     glow = 0.0;
-    if (hk != 12.0 && wide > 1.0 && hpx > 1.2) {             // from afar: a grey of so much glass, and so much of it lit
-      float some = hk == 13.0 ? 0.16 : hk == 2.0 ? 0.155 : 0.06, lit1 = 0.12 + 0.62 * TH(vec2(hs, 12.9)); some *= step(0.0, hp.y) * step(hp.y, tall);
-      alb = mix(alb, vec3(0.03, 0.034, 0.04), some); gloss = 0.6 * some; townGlow = some * lit1 * (hk == 13.0 ? 0.6 : 1.7); townShine = mix(vec3(1.0, 0.58, 0.25), vec3(1.0, 0.80, 0.54), TH(vec2(hs, 1.1)));
+    float litFar = pow(TH(vec2(hs, 12.9 + floor(Ng.x * 3.0 + 0.37))), 3.5) * 0.9;      // (of a house too far off for its windows: most show next to nothing, a few are bright)
+    if (hk != 12.0 && wide > 1.0 && hpx > 2.2) {             // from afar: a grey of so much glass, and so much of it lit
+      float some = hk == 13.0 ? 0.16 : hk == 2.0 ? 0.155 : 0.06, lit1 = litFar; some *= step(0.0, hp.y) * step(hp.y, tall);
+      alb = mix(alb, vec3(0.03, 0.034, 0.04), some); gloss = 0.6 * some; townGlow = some * lit1 * (hk == 13.0 ? 0.15 : 0.75); townShine = mix(vec3(1.0, 0.58, 0.25), vec3(1.0, 0.80, 0.54), TH(vec2(hs, 1.1)));
     } else if (hk != 12.0 && wide > 1.0) {
       // windows: so many bays to a wall, a floor every 2.75 metres; sashes, frames, sills, a door, a shop
       bool high1 = hk == 13.0; float rare = hk == 3.0 ? 0.62 : hk == 9.0 ? 0.58 : 0.07, storey = high1 ? 100.0 : 2.75, bays = max(1.0, floor(wide / (high1 ? 3.3 : hk == 2.0 ? 2.35 + 0.8 * TH(vec2(hs, 1.7)) : 3.9))), bp = wide / bays, ib = floor(hp.x / bp), fl = floor(max(hp.y, 0.0) / storey), fx = (fract(hp.x / bp) - 0.5) * bp, fy = hp.y - fl * storey;
@@ -81,26 +82,26 @@ export const TOWN_PAINT_2 = /* glsl */`
       vec2 size1 = high1 ? vec2(0.55, max(tall, 1.0) * 0.29) : vec2(0.40 + 0.16 * TH(vec2(hs, 9.1)), 0.58 + 0.13 * TH(vec2(hs, 4.4))); float mid1 = high1 ? tall * 0.52 : 1.64;
       float there = step(rare, h1) * step((fl + 1.0) * storey * (high1 ? 0.0 : 1.0), tall + 0.45) * step(0.0, hp.y), isDoor = front * step(fl, 0.5) * step(abs(ib - floor(TH(vec2(hs, 6.6)) * bays)), 0.5) * step(0.0, hp.y);
       vec2 q = vec2(fx, fy - mid1); float arch = high1 ? max(length(vec2(q.x, max(q.y - size1.y + 0.55, 0.0))) - 0.55, 0.0) * 2.0 : 0.0;
-      float farK = smoothstep(0.45, 1.2, hpx), pane = mix(TC(abs(q) - size1 + arch, hw), 4.0 * size1.x * size1.y / (bp * (high1 ? max(tall, 1.0) : storey)), farK), rim = mix(TC(abs(q) - size1 - 0.11 + arch, hw), 0.0, farK), sill = TC(abs(q - vec2(0.0, -size1.y - 0.13)) - vec2(size1.x + 0.14, 0.05), hw) * (1.0 - farK);
+      float farK = smoothstep(1.0, 2.2, hpx), pane = mix(TC(abs(q) - size1 + arch, hw), 4.0 * size1.x * size1.y / (bp * (high1 ? max(tall, 1.0) : storey)), farK), rim = mix(TC(abs(q) - size1 - 0.11 + arch, hw), 0.0, farK), sill = TC(abs(q - vec2(0.0, -size1.y - 0.13)) - vec2(size1.x + 0.14, 0.05), hw) * (1.0 - farK);
       there = mix(there, (1.0 - rare) * step(hp.y, tall), farK * (high1 ? 0.0 : 1.0));
       vec3 frame = TH(vec2(hs, 2.2)) < 0.72 ? vec3(0.62, 0.62, 0.60) : TH(vec2(hs, 7.7)) < 0.5 ? vec3(0.07, 0.10, 0.09) : vec3(0.10, 0.09, 0.08);
-      float litShare = 0.12 + 0.62 * TH(vec2(hs, 12.9)), when = floor(uTime / 210.0 + h3), on1 = step(fract(TH(id + when * 3.7) + h2), litShare); on1 = mix(on1, litShare, farK);
+      float litShare = 0.05 + 0.55 * TH(vec2(hs, 12.9)) * TH(vec2(hs, 12.9)), when = floor(uTime / 210.0 + h3), on1 = step(fract(TH(id + when * 3.7) + h2), litShare); on1 = mix(on1, litFar, farK);
       if (shop > 0.5 && fl < 0.5) {                          // a shop: glass from the knee to the lintel, a board with its name over it
         vec2 s1 = vec2(fx, fy - 1.42); float glass1 = mix(TC(abs(s1) - vec2(bp * 0.5 - 0.16, 0.86), hw), 0.5, farK) * step(0.0, hp.y), board = clamp((0.26 - abs(fy - 2.58)) / hw.y + 0.5, 0.0, 1.0);
         vec3 paint = mix(mix(vec3(0.04, 0.10, 0.09), vec3(0.24, 0.035, 0.03), step(0.33, hs)), vec3(0.05, 0.07, 0.16), step(0.66, hs));
         alb = mix(alb, paint * (0.8 + 0.4 * grit), step(fy, 2.85) * step(0.0, hp.y)); alb = mix(alb, paint * 1.6, board * 0.6);
         float letters = board * step(0.45, TH(vec2(floor(hp.x / 0.21), hs))) * step(abs(fract(hp.x / wide) - 0.5), 0.3) * step(abs(fy - 2.58), 0.13) * (1.0 - smoothstep(0.08, 0.25, hpx)); alb = mix(alb, vec3(0.50, 0.44, 0.30), letters);
-        alb = mix(alb, mix(vec3(0.05, 0.05, 0.05), vec3(0.20, 0.15, 0.11), step(0.5, TH(floor(hp * vec2(2.2, 2.6)) + hs)) * (1.0 - smoothstep(0.15, 0.5, hpx))), glass1); gloss = glass1; townGlow = glass1 * mix(0.10, 0.62, step(0.45, TH(vec2(hs, 21.0)))) * (0.45 + 0.75 * TH(floor(hp * vec2(1.1, 1.6)) + hs) * (1.0 - farK) + 0.4 * farK) * (0.6 + 0.4 * fy); townShine = vec3(1.0, 0.78, 0.50);
+        alb = mix(alb, mix(vec3(0.05, 0.05, 0.05), vec3(0.20, 0.15, 0.11), step(0.5, TH(floor(hp * vec2(2.2, 2.6)) + hs)) * (1.0 - smoothstep(0.15, 0.5, hpx))), glass1); gloss = glass1; townGlow = glass1 * mix(0.03, 0.34, step(0.45, TH(vec2(hs, 21.0)))) * (0.45 + 0.75 * TH(floor(hp * vec2(1.1, 1.6)) + hs) * (1.0 - farK) + 0.4 * farK) * (0.6 + 0.4 * fy); townShine = vec3(1.0, 0.78, 0.50);
       } else if (isDoor > 0.5 && hk == 2.0) {
         vec2 q2 = vec2(fx, fy - 1.03); float door = TC(abs(q2) - vec2(0.46, 1.03), hw), jamb = TC(abs(q2) - vec2(0.60, 1.17), hw), light1 = TC(abs(vec2(fx, fy - 1.86)) - vec2(0.36, 0.13), hw); h1 = TH(vec2(hs, 14.4));
-        alb = mix(alb, frame, jamb); alb = mix(alb, h1 < 0.25 ? vec3(0.22, 0.025, 0.02) : h1 < 0.5 ? vec3(0.02, 0.07, 0.05) : h1 < 0.75 ? vec3(0.03, 0.055, 0.14) : vec3(0.05, 0.045, 0.04), door); alb = mix(alb, vec3(0.03), light1); townGlow = light1 * 2.0 * step(0.4, h2);
+        alb = mix(alb, frame, jamb); alb = mix(alb, h1 < 0.25 ? vec3(0.22, 0.025, 0.02) : h1 < 0.5 ? vec3(0.02, 0.07, 0.05) : h1 < 0.75 ? vec3(0.03, 0.055, 0.14) : vec3(0.05, 0.045, 0.04), door); alb = mix(alb, vec3(0.03), light1); townGlow = light1 * 0.9 * step(0.4, h2);
       } else {
         alb = mix(alb, frame, max(rim, sill) * there); float cut = max(clamp((0.028 - abs(q.x)) / hw.x + 0.5, 0.0, 1.0) * min(1.0, 0.06 / hw.x), clamp((0.028 - abs(high1 ? mod(q.y, 0.9) - 0.45 : q.y)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.06 / hw.y)) * (1.0 - farK);
         float hang = step(0.35, h2) * step(size1.x * (0.35 + 0.5 * h3), abs(q.x)) * (1.0 - farK) * (high1 ? 0.0 : 1.0);      // (curtains, drawn back)
         vec3 inside = mix(vec3(0.022, 0.026, 0.030), mix(vec3(0.34, 0.32, 0.28), vec3(0.20, 0.10, 0.08), step(0.8, h3)), 0.8 * hang);
         pane *= there; alb = mix(alb, mix(inside, frame, cut), pane); gloss = pane * (1.0 - cut) * 0.9;
         alb *= 1.0 - 0.30 * there * clamp(1.0 - abs(q.x) / (size1.x + 0.1), 0.0, 1.0) * smoothstep(-size1.y - 1.3, -size1.y - 0.15, q.y) * step(q.y, -size1.y - 0.15) * run * (1.0 - farK);      // (what has run down from the sill)
-        townGlow = pane * (1.0 - cut) * on1 * (1.2 + 2.4 * h1 * h1) * mix(1.0, 0.55, hang) * (0.75 + 0.35 * q.y) * (high1 ? 0.35 : 1.0);
+        townGlow = pane * (1.0 - cut) * on1 * (0.22 + 1.25 * h1 * h1 * h1) * mix(1.0, 0.45, hang) * (0.75 + 0.35 * q.y) * (high1 ? 0.35 : 1.0);
         townShine = h3 > 0.93 ? vec3(0.42, 0.62, 1.0) : mix(vec3(1.0, 0.58, 0.25), vec3(1.0, 0.80, 0.54), h2);
       }
     }
@@ -127,8 +128,8 @@ export const TOWN_PAINT_2 = /* glsl */`
   } else if (hk == 11.0) { alb = vTint.rgb * (0.80 + 0.3 * sin(hp.x * 9.0 + hp.y * 2.0)); glow = 0.0;
   } else if (hk == 14.0) {                                   // ---- glass (and the clock)
     alb = vTint.rgb; gloss = 0.9; glow = 0.0;
-    if (hz == 5.0) { float r = length(hp), a1 = atan(hp.x, hp.y); alb = mix(vec3(0.30, 0.29, 0.26), vec3(0.55, 0.54, 0.50), clamp((0.90 - r) / hpx + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.03), step(0.70, r) * step(r, 0.86) * step(0.93, cos(a1 * 12.0))); alb = mix(alb, vec3(0.03), max(TC(abs(hp - vec2(0.0, 0.26)) - vec2(0.045, 0.32), hw), TC(abs(vec2(hp.x * 0.8 + hp.y * 0.6, hp.y * 0.8 - hp.x * 0.6) - vec2(0.18, 0.0)) - vec2(0.24, 0.05), hw))); gloss = 0.1; townGlow = 1.1 * step(r, 0.9); townShine = vec3(1.0, 0.85, 0.6); }
-    else townGlow = 0.8 * step(0.35, hs) * step(1.5, vTint.a);
+    if (hz == 5.0) { float r = length(hp), a1 = atan(hp.x, hp.y); alb = mix(vec3(0.30, 0.29, 0.26), vec3(0.55, 0.54, 0.50), clamp((0.90 - r) / hpx + 0.5, 0.0, 1.0)); alb = mix(alb, vec3(0.03), step(0.70, r) * step(r, 0.86) * step(0.93, cos(a1 * 12.0))); alb = mix(alb, vec3(0.03), max(TC(abs(hp - vec2(0.0, 0.26)) - vec2(0.045, 0.32), hw), TC(abs(vec2(hp.x * 0.8 + hp.y * 0.6, hp.y * 0.8 - hp.x * 0.6) - vec2(0.18, 0.0)) - vec2(0.24, 0.05), hw))); gloss = 0.1; townGlow = 0.45 * step(r, 0.9); townShine = vec3(1.0, 0.85, 0.6); }
+    else townGlow = 0.35 * step(0.35, hs) * step(1.5, vTint.a);
   } else {                                                   // ---- ribbed steel: containers, halls, plastic boxes
     float run = textureLod(uNoise, vec2(hp.x / 2.3 + hs * 17.0, hp.y / 29.0), log2(hw.x * 111.0)).r, soft = textureLod(uNoise, hp / 6.0 + hs * 3.0, log2(hpx * 43.0)).r, rib = hp.x * 22.4;
     alb = vTint.rgb * (0.72 + 0.34 * soft + 0.22 * run); Ng = normalize(Ng + 0.7 * cos(rib) * vec3(-Ng.z, 0.0, Ng.x) * (1.0 - smoothstep(0.04, 0.14, hw.x)) * step(abs(Ng.y), 0.5)); alb *= 1.0 - 0.28 * smoothstep(0.2, 1.0, sin(rib)) * (1.0 - smoothstep(0.05, 0.16, hw.x));

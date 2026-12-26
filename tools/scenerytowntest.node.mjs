@@ -2,7 +2,7 @@
 // and what it costs to draw. usage: node tools/scenerytowntest.node.mjs
 import { buildIslands, findBase, heightAt, levelPad, findHeadland } from '../src/island-shape.js';
 import { FIELD, layoutBase, builder } from '../src/base.js';
-import { TOWNS, PAD, QUAY, SEGS, frameOf, spotOf, roadSegments, buildQuay } from '../src/town.js';
+import { TOWNS, PAD, QUAY, SEGS, dredge, frontAt, frameOf, spotOf, roadSegments, buildQuay } from '../src/town.js';
 import { planTown, mapJobs, shadowJobs, MAP } from '../src/town-plan.js';
 import { FAR, townShapes, townJobs, townCasts } from '../src/town-near.js';
 import { townLamps, gleams } from '../src/town-lamps.js';
@@ -16,7 +16,7 @@ for (const [fu, fv, fl, fw] of FIELD.flat) { const m = field.at(fu, fv); levelPa
 const baseWas = heightAt(islands, spot.x, spot.z), lightWas = islands.slice(0, 2).map(i => findHeadland(i, 8));
 for (const t of TOWNS) {
   const isl = islands.find(s => s.name === t.island), f = frameOf(t), mid = spotOf(t, 0, PAD.mid);
-  levelPad(isl, mid.x - isl.x, mid.z - isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt);
+  levelPad(isl, mid.x - isl.x, mid.z - isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt); dredge(isl, t);
 }
 check(heightAt(islands, spot.x, spot.z) === baseWas && baseWas === spot.height, 'the airfield is where it was');
 const over = (x, z) => heightAt(islands, x, z);
