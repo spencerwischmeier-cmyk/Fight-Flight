@@ -62,7 +62,7 @@ function drawn(m) {
 // before each picture: v.ship places the carrier, v.does (a line of JavaScript with C, G) does anything else to the fight
 export default function prepare({ scene, world, atmo, cam, v, time }) {
   if (!fight) {
-    const flight = new Flight({ pitch: 0 }), far = game.jet.far; far.uHaze = { value: new THREE.Color() }; far.uSmoke = { value: new THREE.Vector3() };
+    const flight = new Flight({ pitch: 0 }), far = game.jet.far; far.uHaze = { value: new THREE.Color() }; far.uSmoke = { value: new THREE.Vector3() }; far.uDay = gives;
     const jet = { far, paint: { map: null, orm: null }, scene: new THREE.Scene() };
     fight = new Combat({ jet, world: { noise: world.noise ?? null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } } }, flight }); Object.assign(game, { flight, combat: fight }); put = jet.scene;
   }

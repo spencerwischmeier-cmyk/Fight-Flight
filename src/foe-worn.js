@@ -9,16 +9,17 @@ import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { crevices, PAINT_NORMAL } from './foe-paint.js';
 
-export function wornMaterial(far, noise = null) {
+// ship: 1 for what floats: it gives back as much of a high sun as the great ships and the aircraft do (`uDay`, src/effects.js), and is not twice as pale as they are
+export function wornMaterial(far, noise = null, ship = 0) {
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }), far), base = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
-    base(sh); sh.uniforms.uGrit = { value: noise ?? GREY };
+    base(sh); sh.uniforms.uGrit = { value: noise ?? GREY }; sh.uniforms.uTame = far?.uDay ?? { value: new THREE.Vector2(1, 1) }; sh.uniforms.uShip = { value: ship };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aNook; attribute float aHurt; varying vec3 vBody, vSide, vPaint; varying vec2 vNook; varying float vHurt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBody = position; vSide = normal; vPaint = color.rgb; vNook = aNook; vHurt = aHurt;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vBody, vSide, vPaint; varying vec2 vNook; varying float vHurt; uniform sampler2D uGrit; float swells = 0.0, sheen = 0.0, glass = 0.0;
+        varying vec3 vBody, vSide, vPaint; varying vec2 vNook; varying float vHurt; uniform sampler2D uGrit; uniform vec2 uTame; uniform float uShip; float swells = 0.0, sheen = 0.0, glass = 0.0;
         float seam(float d, float w, float px) { float h = max(w, px * 1.2); return w / h * (1.0 - smoothstep(h * 0.45, h * 0.95, abs(d))); }
         float mote(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
         float near0(float x, float every) { return (0.5 - abs(fract(x / every) - 0.5)) * every; }      // (metres to the nearest of lines so far apart)`)
@@ -70,7 +71,7 @@ export function wornMaterial(far, noise = null) {
           col *= vNook.x;
           // burnt: black where she was hit and up from there, paint gone brown at its edge
           if (vHurt > 0.01) { float d = length((vBody - vec3(0.0, 9.0, 6.0)) * vec3(0.5, 0.9, 0.045)) + (a.r - 0.5) * 3.2 + (b.g - 0.5) * 1.4, k = 1.0 - smoothstep(vHurt * 5.0 - 1.4, vHurt * 5.0, d); col = mix(col * mix(vec3(1.0), vec3(0.72, 0.58, 0.46), smoothstep(0.0, 0.4, k)), vec3(0.012, 0.011, 0.010), smoothstep(0.25, 0.9, k)); glass *= 1.0 - k; sheen = mix(sheen, 0.15, k); }
-          diffuseColor.rgb = col;
+          diffuseColor.rgb = col * mix(1.0, 0.5 * (uTame.x + uTame.y), uShip);
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(roughnessFactor + sheen, 0.2, 1.0), 0.12, glass);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.55, glass);')

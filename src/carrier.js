@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { buildWake, wakeMaterial, force, foamLight, ROUND_RUN } from './carrier-wake.js';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
-import { buildEscortGeometry } from './ships.js';
+import { buildEscortGeometry, wornEscort } from './ships.js';
 import { DeckClose } from './carrier-deck.js';
 import { DECK, DISHES, LAMPS, PARKED, deckAt, runX, solid, carrierSteps, buildCarrierHull, buildCarrierPiece } from './carrier-shape.js';
 
@@ -50,7 +50,7 @@ export class Carrier {
     const pieces = ['dish', 'shield', 'wire'].map(buildCarrierPiece); yield;
     const squad = this._squadron(); yield; const guard = buildEscortGeometry(true); this.wake.geometry = buildWake([[0, -141, 19.2, 291, 1750], ...ESCORTS.map(([x, z, k]) => [x, z - LONG_ESCORT * k * 0.94, 6 * k, LONG_ESCORT * k * 1.9, 620])]);
     if (this.built) return;          // (somebody could not wait, and built it at once)
-    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.guard.geometry = guard; this.built = true; yield* this.close.steps();
+    this.hull.geometry = hull; this.simple.geometry = far; [this.dish.geometry, this.panel.geometry, this.rope.geometry] = pieces; if (squad) this.squad.geometry = squad; this.C?.fleet ? wornEscort(guard, this.guard, this.C.fleet) : this.guard.geometry = guard; this.built = true; yield* this.close.steps();
   }
   build() { if (!this.built) for (const _ of this.ahead()) if (this.built) break; }          // (what is only seen from close by goes on being made while it is sailed: src/carrier-deck.js)
   // A parked aircraft: the friends' far-off shape, with legs under it and its shadow on the deck
