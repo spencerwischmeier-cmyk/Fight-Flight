@@ -2,6 +2,7 @@
 // and whether there was an answer left (the moment is kept, and flown again with a flare and with three ways of breaking).
 // It sits on the campaign's stand-in pilots (tools/missionranks.node.mjs), whose hook it is:
 //   FAIR=1 node tools/missionranks.node.mjs easy,normal 2 all        every mission, the extras and the six rivals, by the middling and the poor pilot
+//   FAIR=mood node tools/missionranks.node.mjs normal 2 all            ten minutes of free flight as a player meets it, ten seconds a line: where is he bored, where swamped
 //   FAIR=free node tools/missionranks.node.mjs easy,normal 1 all     free flight to wave 20
 // (a mission's id in place of `all` flies that one). Each hit is a line of shots/fair-<tag>.jsonl (TAG=...); tools/fairtable.mjs makes the table.
 import * as THREE from 'three';
@@ -105,26 +106,27 @@ export class Watch {
       let best = null; for (const g of this.guns.values()) if (!/flak/.test(g.name) && C.now - g.last < 4 && (!best || g.last > best.last)) best = g;
       const t = this.inT && this.C.tracers.items.find(t => !t.alive && t.foe && t.src && t.pos.distanceTo(P.pos) < 60); const g = t?.src ?? best;
       h.src = g?.name ?? 'guns ?'; if (g && g.first <= C.now) { h.lock = +(C.now - g.first).toFixed(2); g.at ??= []; g.at.push([C.now, n]); g.at = g.at.filter(a => C.now - a[0] < 5); h.run = g.at.reduce((a, b) => a + b[1], 0); }
-    } else if (why === 'flak') { const g = this.b?.g; h.src = g?.name ?? 'flak ?'; if (g) h.lock = +(C.now - g.first).toFixed(2); }
+    } else if (why === 'flak') { const g = this.b?.g; h.src = g?.name ?? `${C.cruiser?.up ? 'cruiser' : C.submarine?.up ? 'submarine' : 'fortress'} flak`; if (g) h.lock = +(C.now - g.first).toFixed(2); }
     else h.src = `own flying: ${why}`;
     this.hits.push(h);
   }
 }
 
-export async function audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill, stick, list, tag, seed }) {
+export async function audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill, stick, fresh, list, tag, seed }) {
   mkdirSync('shots', { recursive: true });
   const file = `shots/fair-${tag}.jsonl`, W = new Watch(combat, flight), t0 = Date.now(); writeFileSync(file, '');
   const upd = combat.update.bind(combat); combat.update = (...a) => { upd(...a); W.step(); };
   const say = (row, secs) => { for (const h of W.hits) appendFileSync(file, JSON.stringify(h) + '\n'); appendFileSync(file, JSON.stringify({ sum: 1, ...row, secs: Math.round(secs), shots: W.shots, sides: W.sides, soon: W.soon }) + '\n'); W.hits.length = 0; W.shots = W.sides = 0; W.soon = []; };
   for (const level of levels) for (const who of (process.env.WHO ?? 'fair,slow').split(',')) {
     combat.setLevel(level); setSkill(who); W.who = who === 'fair' ? 'middling' : who === 'slow' ? 'poor' : who;
+    if (process.env.FAIR === 'mood') { for (let i = 0; i < flights; i++) { fresh?.(); mood({ game, combat, flight, pilot, inp, stick, seed, W, n: i, level }); } continue; }
     if (process.env.FAIR !== 'free') for (const m of list) {
       if (only && only[0] !== 'all' && !only.includes(m.id)) continue;
       for (let i = 0; i < flights; i++) { W.start(m.name); const r = fly(m, i * 17 + 3); say({ lv: level, who: W.who, where: m.name, won: r.won, losses: r.losses }, r.time); }
       console.log(level, W.who, m.name, Math.round((Date.now() - t0) / 1000), 's');
     }
     else for (let i = 0; i < flights; i++) {
-      seed(101 + i * 31); game.mode = 'free'; game.begin({ mode: 'free' }); combat.enabled = true; let now = 0, wave = 0, at = 0;
+      fresh?.(); seed(101 + i * 31); game.mode = 'free'; game.begin({ mode: 'free' }); combat.enabled = true; let now = 0, wave = 0, at = 0;
       while (now < 3000 && combat.wave <= 20) {
         if (combat.wave !== wave) { wave = combat.wave; at = now; W.start(`free flight, wave ${wave}`); }
         // (the great ships want a pilot of their own: two and a half minutes of each, then it goes; and a wave that will not end is ended)
@@ -137,4 +139,29 @@ export async function audit({ game, combat, flight, fly, pilot, inp, levels, fli
       console.log(level, W.who, 'free flight', i, 'to wave', wave, Math.round(now), 'game s', Math.round((Date.now() - t0) / 1000), 's');
     }
   }
+}
+
+// Ten minutes of free flight, ten seconds a line. Dull: nothing within 3.5 km, no lock and no missile either way. Full: three or more things aimed at him at once.
+function mood({ game, combat: C, flight, pilot, inp, stick, seed, W, n, level }) {
+  seed(211 + n * 37); game.mode = 'free'; game.begin({ mode: 'free' }); C.enabled = true; W.start('free flight'); W.hits.length = 0;
+  let now = 0, dull = 0, full = 0, run = 0, runs = [], fired = 0, kills = 0, note = []; const on = C.onEvent;
+  C.onEvent = (e, a, b, c) => { if (e === 'launch' && a.mine) fired++; if (e === 'kill') kills++; if (e === 'wave') note.push(`WAVE ${a} (${b})`); if (/^(down|pair:alone|friend:help|enemy:home|enemy:spite|driven|resupply|sites|convoy|fortress:up|cruiser:up|submarine:up)$/.test(e)) note.push(e); on?.(e, a, b, c); };
+  const tot = { dull: 0, full: 0, hit: 0 }, waves = {}, loud = !process.env.BRIEF;
+  for (let i = 1; now < 600; i++) {
+    pilot(); inp.x *= stick(); inp.y *= stick(); const P = C.player;
+    flight.update(dt, P.dead ? { ...inp, x: 0, y: 0 } : inp); if (flight.shift.lengthSq() > 0) C.shift(flight.shift); C.update(dt, inp, now); now += dt;
+    let near = 1e9, up = 0; for (const e of C.enemies) if (e.alive && !e.ship) { up++; near = Math.min(near, e.pos.distanceTo(flight.pos)); }
+    const mine = C.missiles.some(m => m.alive && m.mine), aim = W.aimed();
+    if (near > 3500 && !aim && !mine && !P.dead) { dull++; run++; } else { if (run > 480) runs.push(`${Math.round((now - run / 60))} s: ${Math.round(run / 60)} s${up ? '' : ' (sky empty)'}`); run = 0; }
+    if (aim >= 3) full++;
+    { const w = waves[C.wave] ??= { t: 0, dull: 0, full: 0, last: 0, calm: 0, lost: 0, dead: 0, by: {} }; w.t += dt; if (near > 3500 && !aim && !mine && !P.dead) w.dull += dt; if (aim >= 3) w.full += dt; if (up === 1) w.last += dt; if (!aim && up) w.calm += dt; if (aim >= 3) for (const g of W.guns.values()) if (C.now - g.last < 1.5) w.by[g.name] = (w.by[g.name] ?? 0) + dt; while (W.hits.length > (w.seen ?? 0)) { const h = W.hits[w.seen ??= 0]; w.seen++; w.lost += h.n; if (h.dead) w.dead++; } }
+    if (i % 600 === 0) {
+      const lost = W.hits.reduce((a, h) => a + h.n, 0), by = [...new Set(W.hits.map(h => h.src))].join(', ');
+      if (loud) console.log(`${String(Math.round(now)).padStart(4)} s  wave ${C.wave}  up ${String(up).padStart(2)}  nearest ${up ? (near / 1000).toFixed(1).padStart(4) : '   -'} km  dull ${(dull / 60).toFixed(0).padStart(2)}  full ${(full / 60).toFixed(1).padStart(4)}  fired ${fired}  kills ${kills}  lost ${String(lost).padStart(3)}  armour ${String(100 - C.player.damage).padStart(3)}  ${note.join('; ')}${by ? '  < ' + by : ''}`);
+      tot.dull += dull / 60; tot.full += full / 60; tot.hit += lost; dull = full = fired = kills = 0; note = []; W.hits.length = 0; for (const k in waves) waves[k].seen = 0;
+    }
+  }
+  const wave1 = C.wave, lost1 = C.player.losses; C.onEvent = on; C.enabled = false; game.end();
+  for (const k in waves) { const w = waves[k], r = Math.round; console.log(`   wave ${k}: ${r(w.t)} s, one left for ${r(w.last)}, nothing aimed at him ${r(w.calm)}, dull ${r(w.dull)}, full ${r(w.full)}; armour lost ${w.lost}, jets ${w.dead}  ${Object.entries(w.by).map(x => `${x[0]} ${r(x[1])}`).join(', ')}`); }
+  console.log(`${level} ${W.who} ${n}: wave ${wave1}, ${lost1} jets lost; dull ${Math.round(tot.dull)} s, full ${Math.round(tot.full)} s; longest dull spells: ${runs.join(', ') || 'none over 8 s'}\n`);
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { setup, step, seed, pilot } from './pilotwatch.node.mjs';
 import { coverBegins, coverStep, coverEnds } from '../src/wingman.js';
-import { gunsWide, GUNFIRE } from '../src/gunfire.js';
+import { gunsWide, layFlak, newGunfire, GUNFIRE } from '../src/gunfire.js';
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const dt = 1 / 60;
 
@@ -64,8 +64,21 @@ const dt = 1 / 60;
   }
 }
 { // on his last fifth the guns go wider still, but not on Hard
-  const wide = (lv, hurt) => { const S = { from: 0, last: 9.9, was: hurt, heat: 0, air: 0, told: 0 }; return gunsWide({ gunfire: S, level: { id: lv, hit: 1 }, now: 10, player: { damage: hurt }, toast() {}, emit() {} }, { gunSpread: 0.02, gunHit: 3 }, 600); };
+  const wide = (lv, hurt) => { const S = { ...newGunfire(), last: 9.9, seen: 9.9, was: hurt, told: 0 }; return gunsWide({ gunfire: S, level: { id: lv, hit: 1 }, now: 10, player: { damage: hurt }, toast() {}, emit() {} }, { gunSpread: 0.02, gunHit: 3 }, 600); };
   check('nearly gone, he is not finished by a stray round', wide('easy', 85) > 3 * wide('easy', 40) && wide('normal', 85) > 2 * wide('normal', 40) && wide('hard', 85) === wide('hard', 40), ['easy', 'normal', 'hard'].map(l => (wide(l, 85) / wide(l, 40)).toFixed(1)).join(' '));
+}
+{ // (without the account: 60, 123 and 191 in six seconds) flak, under the same account: the first bursts are seen and not felt, a battery of eight cannot take him apart, and it does not finish him
+  for (const lv of ['easy', 'normal', 'hard']) {
+    let worst = 0, first = 0, all = 0; const k = { flakHit: 8, flakNear: 55, flakEvery: 1.1 }, L = { easy: 1.5, normal: 1, hard: 0.7 }[lv];
+    for (let r = 0; r < 10; r++) {
+      seed(70 + r); const F = setup(lv, [20000, 3000, 20000]), c = F.combat, P = c.player; c.setUpgrades?.(null); F.now = c.now = 20; const log = [];
+      for (let i = 0; i < 2400; i++) { const was = P.damage; if (i % Math.round(66 * L / 8) === 0) { const b = c.flak.find(x => x.t <= 0); if (b) layFlak(c, b, P, k, 900, 71); } step(F); log.push(Math.max(0, P.damage - was)); if (P.damage > 78) { P.damage = 0; c.gunfire.was = 0; } }
+      let s = 0; for (let i = 0; i < log.length; i++) { s += log[i] - (log[i - 360] ?? 0); worst = Math.max(worst, s); all += log[i]; if (i === 90) first = Math.max(first, s); }
+    }
+    check(`${lv}: eight guns' flak at a jet that never turns: a warning first, and never everything in six seconds`, first <= 8 && worst <= { easy: 34, normal: 50, hard: 80 }[lv] && all > 60, `first second and a half ${first}, worst six seconds ${worst}, ${Math.round(all / 400 * 60)} a minute`);
+  }
+  const hits = (lv, hurt) => { seed(5); let n = 0; const b = { pos: new THREE.Vector3() }, P = { damage: hurt, pos: new THREE.Vector3(0, 900, 0), vel: new THREE.Vector3() }, C = { gunfire: { ...newGunfire(), burst: 9.9, seen: 9.9, was: hurt }, level: { id: lv, hit: 1 }, now: 10, player: P, toast() {}, emit() {} }; for (let i = 0; i < 400; i++) { C.gunfire.up = 0; layFlak(C, b, P, { flakHit: 8, flakNear: 55 }, 900, 71); if (b.pos.distanceTo(P.pos) < 54.9) n++; } return n; };
+  check('on his last fifth flak keeps its distance on Easy, and mostly on Normal; not on Hard', hits('easy', 85) === 0 && hits('normal', 85) < hits('normal', 40) * 0.6 && hits('hard', 85) === hits('hard', 40), ['easy', 'normal', 'hard'].map(l => `${hits(l, 40)} to ${hits(l, 85)}`).join(', '));
 }
 { // the ninth wave of free flight: a pair with names, and two fighters
   const { duoDue } = await import('../src/pairs.js');

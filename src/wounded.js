@@ -89,7 +89,7 @@ export function spite(C, e) {
 export function rams(C, e, dt, toP, dist, goal) {
   const P = C.player, along = toP.dot(e.fwd), t = e.moodT += dt;
   if (dist < RAM.near && !P.dead && P.invuln <= 0) {
-    C.hitFrom.copy(toP).multiplyScalar(-1 / Math.max(dist, 1)); C.restAt = C.now + C.fair.rest; C.clearAt = Math.max(C.clearAt, C.now + C.fair.gap); if (C.threat) { C.threat = null; C.emit('threat', null, 'hit'); }          // (after a hit nobody launches or arrives for a while, as after a missile's)
+    C.hitFrom.copy(toP).multiplyScalar(-1 / Math.max(dist, 1)); C._breather(); if (C.threat) { C.threat = null; C.emit('threat', null, 'hit'); }          // (after a hit nobody launches or arrives for a while, as after a missile's)
     C._hurt(HIT * C.level.hit * RAM.hit * (C.up?.hit ?? 1));
     C._kill(e, 'ram'); return 0;
   }

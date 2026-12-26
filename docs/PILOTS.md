@@ -9,7 +9,7 @@ The fight is `src/combat.js`; the thinking is in small files beside it that know
 | `src/wounded.js` | how a hurt jet flies, and what its pilot makes of it: home, or a ram |
 | `src/pairs.js` | two aces who work together (`spawnPair`) |
 | `src/cover.js` | a cloud to hide in, the sun to come out of, rock ahead (`rockCheck`) |
-| `src/gunfire.js` | the enemy's guns at the player, kept fair |
+| `src/gunfire.js` | the enemy's guns and flak at the player, kept fair |
 | `src/routes.js` | flying the gorge (`route`), ledges for guns |
 | `src/wingman.js` | whom a wingman goes for, the line of fire, hurt, calling for help, watching over a landing, what he says |
 | `src/big-foes.js` | the jammer, the gunship, bombers in their box |
@@ -32,11 +32,18 @@ to the low wing (a named ace loses half as much). At stage 2 a fighter or an ace
 - **spite** (none on Easy, 14% Normal, 24% Hard): he flies straight at the player for up to 13 s, says so, cannot follow a hard turn and flies on straight for the last 430 m. A hit costs what a missile does.
 - else he fights on. News `enemy:home` (e), `enemy:cover` (who, whom), `enemy:spite` (e).
 
-## What may hurt the player, and how it is watched (round 13)
+## What may hurt the player, and how it is watched (rounds 13 and 14)
 - Missiles: `FAIR` and `_ask` (ARSENAL). Guns: `gunsWide` in `src/gunfire.js`, asked by every `_foeRound` at the player, whoever fires. The first `walk` seconds after ten quiet ones go wide (his warning; news `guns:open`, words "Guns on you");
-  once he has lost more than `most` armour lately, to anything, the gunners lose him. Before it a box of bombers took 90 in six seconds on Normal; now 48 at the very most. On his last fifth they go wider still (`last`; not on Hard). **A new gun that uses `_foeRound` is fair by itself; one that calls `_hurt` is not.** Flak is not in it (8 a burst, seconds apart).
+  once he has lost more than `most` armour lately, to anything, the gunners lose him. Before it a box of bombers took 90 in six seconds on Normal; now 48 at the very most. On his last fifth they go wider still (`last`; not on Hard). **A new gun that uses `_foeRound` is fair by itself; one that calls `_hurt` is not.** 
+- Flak: `layFlak` in the same file sets every burst (`_flakAt`, and the great ships' own) and is under the same account: the first ones after ten quiet seconds go off ahead of him, seen and not felt (words "Flak: keep turning", once a minute; news `flak:open`), so do those that
+  come when he has lost enough lately, and on his last fifth they keep their distance (Easy never inside `flakNear`, Normal mostly, Hard as ever). Eight guns at a jet that never turns took 60 / 123 / 191 in six seconds (Easy / Normal / Hard); now 32 / 45 / 62.
+- After a hit (`_breather`): nobody locks on for `rest` less `lock` (Easy 4 s, Normal 3.5, Hard 2.5), and what is in the air already is put off, all of it alike, until `FAIR.after` (4 s). On Hard, where two hits are the jet, two had come 2.2 s apart.
+- Helicopters do not come with a wave while an escort of the last convoy is within 9 km (`_escortNear`; not on Hard): that was the one place a poor pilot was swamped, over a minute with three things or more aimed at him.
 - The audit: `FAIR=1 TAG=x node tools/missionranks.node.mjs easy,normal 1 all` (every mission, extra and rival by a middling and a poor pilot), `FAIR=free ...` (free flight to wave 20), then `node tools/fairtable.mjs shots/fair-x.jsonl [-v]`. For
-  each hit: from what, how long before he was told, how many things were aimed at him, and whether an answer was left: the moment is kept and flown again with a flare, three hard pulls and four soft ones. Run it when something new can hurt him.
+  each hit: from what, how long before he was told, how many things were aimed at him, and whether an answer was left: the moment is kept and flown again with a flare, three hard pulls and four soft ones. Run it when something new can hurt him. The table ends with the worst six seconds of guns and flak, and every jet that went from whole to lost within ten.
+  Round 14 (final code, 120 mission flights): nothing on Easy or Normal breaks a rule, worst six seconds 28 and 48, no jet whole to lost within ten seconds. On Hard ten were, all by missiles, the second at least 4 s after the first.
+- `BRIEF=1 FAIR=mood WHO=slow node tools/missionranks.node.mjs normal 9 all`: ten minutes of free flight as a player meets it, wave by wave (without `BRIEF`, ten seconds a line): where he is dull (nothing within 3.5 km and nothing in the air) and where it is too full. Round 14, a poor pilot on Normal:
+  dull 9 s at the start and 9 to 15 s between waves, never longer than 17; the first wave aims at him about a seventh of the time; the last jet of a wave is alone with him for 5 to 48 s; too full for 19 s of ten minutes at most (it was 79).
 
 ## Two who work together (`src/pairs.js`)
 `const [a, b] = combat.spawnPair({ first: {...}, second: {...}, bearing, distance, height, hold })`: each takes what `spawnAce` takes, armour 280 unless said, and `alone: 'fury' | 'cold'`. Or `spawnAce({ ..., pair: true | {...} })`,

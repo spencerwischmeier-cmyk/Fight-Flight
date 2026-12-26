@@ -14,7 +14,7 @@ import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, 
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
 import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
 import { wounds, runsHome, rams, flies } from './wounded.js';
-import { gunsWide, newGunfire } from './gunfire.js';
+import { gunsWide, layFlak, newGunfire } from './gunfire.js';
 import { nearCloud, rockCheck, seaCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
 import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, withPlayer } from './wingman.js';
@@ -568,10 +568,14 @@ export class Combat {
     if (!P.dead) P.damage = Math.max(0, P.damage - 34);
     // now and then there is a convoy on the sea as well
     const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
-    const helis = heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
+    const helis = this.level.id !== 'hard' && this._escortNear() ? 0 : heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
     this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
     this.emit('wave', this.wave, n);
   }
+
+  // An escort of the last convoy still afloat and near? Then no helicopters as well: a poor pilot had flak, two sorts of guns and four fighters
+  // on him for over a minute (round 14; not on Hard).
+  _escortNear() { for (const e of this.enemies) if (e.alive && e.ship && !e.site && e.k.gunRange > 0 && e.dist < 9000) return true; return false; }
 
   _spawnWave(n, opts = {}) {
     const P = this.player, k = KINDS[opts.kind] ?? KINDS.fighter;
@@ -2000,10 +2004,18 @@ export class Combat {
     if (left === 0 && this.enabled && !this.submarine.busy) { this.toast('Wave cleared', 'good'); this.emit('clear'); } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 
+  // After a hit (by the missile m, or a ram): nobody launches for a while, and whatever is in the air already is put off, all of it alike, so that they
+  // still come one behind the other. One too near to slow down that much goes by.
+  _breather(m = null) {
+    const F = this.fair; this.restAt = this.now + F.rest; this.clearAt = Math.max(this.clearAt, this.now + F.after);
+    let first = 1e9; for (const o of this.missiles) if (o !== m && o.alive && o.target === PLAYER_TARGET) first = Math.min(first, Math.max(o.due, this.now));
+    const late = this.clearAt - first; if (late > 0) for (const o of this.missiles) if (o !== m && o.alive && o.target === PLAYER_TARGET) { o.due = Math.max(o.due, this.now) + late; o.life += late; }
+  }
+
   // (m: the missile. After a hit nobody launches for a while, and one already on its way does not land on its heels)
   _hitPlayer(m = null) {
     this.hitFrom.copy(m ? _t.copy(m.dir).negate() : this.flight.forward);          // (which side it came from, for the red at the edge)
-    this.restAt = this.now + this.fair.rest; this.clearAt = this.now + this.fair.gap;
+    this._breather(m);
     if (this.threat) { this.threat = null; this.emit('threat', null, 'hit'); }
     this._hurt(HIT * this.level.hit * this.up.hit);
   }
@@ -2316,10 +2328,7 @@ export class Combat {
     e.flakT = k.flakEvery * (0.7 + Math.random() * 0.6) * this.level.fire;
     const b = this.flak.find(x => x.t <= 0);
     if (!b) return;
-    const tof = dist / 900 + 0.3, miss = 35 + dist * 0.04;
-    b.t = tof; b.hit = k.flakHit; b.near = k.flakNear;
-    b.pos.copy(P.pos).addScaledVector(P.vel, tof);
-    b.pos.x += rnd(miss); b.pos.y = Math.max(30, b.pos.y + rnd(miss * 0.6)); b.pos.z += rnd(miss);
+    layFlak(this, b, P, k, dist, 35 + dist * 0.04);          // (gunfire.js: one account with the guns)
   }
 
   // The end of a site's barrels or launch boxes, r metres out from a pivot `up` metres above its ground, along the
