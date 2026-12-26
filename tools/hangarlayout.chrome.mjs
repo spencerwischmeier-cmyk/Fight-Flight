@@ -61,7 +61,7 @@ for (const [name, w, h] of SIZES) {
     const m = await run(id => { const b = document.querySelector(`#hg-jet-tiles [data-jet="${id}"]`); b.focus(); const d = document.getElementById('hg-jet-detail'), s = document.getElementById('hg-jet-tiles').getBoundingClientRect(), t = b.getBoundingClientRect(), n = document.getElementById('hg-jet-name'), f = [...document.querySelectorAll('#hg-foot button')].filter(x => x.offsetWidth);
       return { over: d.scrollHeight - d.clientHeight, seen: t.left >= s.left - 1 && t.right <= s.right + 1, name: n.scrollWidth > n.clientWidth + 1, era: n.parentElement.scrollWidth > n.parentElement.clientWidth + 1, foot: f.filter(x => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1 || x.offsetHeight < 44).map(x => x.textContent) }; }, id);
     if (m.over > 1 || !m.seen || m.name || m.era || m.foot.length) cut.push(`${id} ${JSON.stringify(m)}`);
-    if (['sf26', 'vg31', 'cd33', 'sv21', 'pa60'].includes(id) && (name !== 'small' || id !== 'sf26')) { await step(12, 0.05); await pic(`${name}-${id}`); }
+    if (['sf26', 'vg31', 'cd33', 'vt70', 'pa60', 'qm88', 'tb12'].includes(id) && (name !== 'small' || id !== 'sf26')) { await step(12, 0.05); await pic(`${name}-${id}`); }
   }
   check(`${name}: every aircraft's words, picture and buttons fit`, !cut.length, cut.slice(0, 6).join('\n     '));
   for (const t of ['paint', 'record']) { await run(t => document.querySelector(`[data-hg-tab="${t}"]`).click(), t); if (name === 'side') await pic(`${name}-${t}`); }
