@@ -123,7 +123,7 @@ export function* aircraft(K, T, x, z, turn, dy, i, sq = 0, loose = false) {
   for (const [px, py, pz, r, long] of T.pipes) K.turn(px, U + py, pz, [[r * 1.02, -long], [r * 1.0, -long * 0.45], [r * 0.90, 0]], [0.062, 0.057, 0.052], BARE, 14, 2).turn(px, U + py, pz, [[r * 0.90, 0], [r * 0.82, -0.01], [r * 0.80, -0.07], [r * 0.5, 0.0], [0, 0.025]], [0.20, 0.018, 0.014], CLOTH + 1, 14, 2);
   const L = [0.46, 0.47, 0.46], G = small ? 0.62 : 1;          // the legs, white, with their doors, links and wheels
   K.bar([0, U - 0.7 * G, nz + 0.25], [0, 0.42 * G, nz], 0.085 * G, L, 1, 6); K.bar([0, 0.98 * G, nz + 0.1], [0, U - 0.75 * G, nz + 1.25 * G], 0.045 * G, L, 1, 4); if (D.twin) K.wheel(-0.16, 0.32, nz, 0.32, 0.17).wheel(0.16, 0.32, nz, 0.32, 0.17); else K.wheel(0, 0.30 * G, nz, 0.30 * G, 0.17 * G); K.box(0, 0.62 * G, nz - 0.07, 0.2 * G, 0.26 * G, 0.1, [0.6, 0.6, 0.55], LIT, 0.8); K.box(0.32 * G, 0.85 * G, nz + 0.45, 0.04, 0.7 * G, 1.1 * G, PALER, GLOSS);
-  for (const s of [-1, 1]) { K.bar([s * (mx - 0.6 * G), U - 0.55 * G, mz - 0.35], [s * (mx - 0.17 * G), 0.5 * G, mz], 0.11 * G, L, 1, 6); K.bar([s * (mx - 0.75 * G), U - 0.6 * G, mz + 0.65 * G], [s * (mx - 0.23 * G), 0.7 * G, mz + 0.05], 0.05 * G, L, 1, 4); K.wheel(s * mx, 0.46 * G, mz, 0.46 * G, 0.3 * G); K.box(s * (mx + 0.2 * G), 0.95 * G, mz - 0.15, 0.05, 0.75 * G, 1.3 * G, PALER, GLOSS); for (const q of [-0.58 * G, 0.58 * G]) K.box(s * mx, 0, mz + q, 0.42 * G, 0.17 * G, 0.2 * G, YELLOW); }
+  for (const s of [-1, 1]) { K.bar([s * (mx - 0.6 * G), U - 0.55 * G, mz - 0.35], [s * (mx - 0.17 * G), 0.5 * G, mz], 0.11 * G, L, 1, 6); K.bar([s * (mx - 0.75 * G), U - 0.6 * G, mz + 0.65 * G], [s * (mx - 0.23 * G), 0.7 * G, mz + 0.05], 0.05 * G, L, 1, 4); K.wheel(s * mx, 0.46 * G, mz, 0.46 * G, 0.3 * G); K.box(s * (mx + 0.2 * G), 0.95 * G, mz - 0.15, 0.05, 0.75 * G, 1.3 * G, PALER, GLOSS); if (!loose) for (const q of [-0.58 * G, 0.58 * G]) K.box(s * mx, 0, mz + q, 0.42 * G, 0.17 * G, 0.2 * G, YELLOW); }
   // red covers in the intakes, streamers
   if (D.covers) for (const s of [-1, 1]) K.box(s * D.covers[0], U - D.covers[1], D.covers[2], 0.8, 0.5, 0.06, [0.20, 0.018, 0.014]);
   for (const s of [-1, 1]) K.bar([s * (mx - 0.2), U - 0.9 * G, mz - 0.4], [s * (mx - 0.18), U - 1.42 * G, mz - 0.25], 0.03, RED, 0, 3);
@@ -278,7 +278,7 @@ export function* deckSteps(ids = KINDS) {
   for (let n = 0; n < 400 && !ids.every(shapeHere); n++) yield;          // (their scripts are on the way; if one never comes the first jet's shape stands there)
   const folded = []; for (const id of ids) { try { folded.push(shapeHere(id) ? outline(id, STAND[id].fold, STAND[id].hinge) : null); } catch (e) { console.error(e); folded.push(null); } yield; }
   for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = i === OPENS && shapeHere(ids[k]) ? outline(ids[k], STAND[ids[k]].fold, STAND[ids[k]].hinge, true) : folded[k] ?? folded[0]; if (T) yield* aircraft(K, T, x, z, turn, dy, i, sq); }
-  if (folded[0]) { yield* aircraft(K, folded[0], 0, 0, 0, TOWED, 1, 1, true); tug(K, 0, -11.75, 0, 1, TOWED); }
+  if (folded[0]) { yield* aircraft(K, folded[0], 0, 0, 0, TOWED, 0, 1, true); tug(K, 0, -11.75, 0, 1, TOWED); }
   helicopter(K);
   yield;
   return yield* K.finish();
