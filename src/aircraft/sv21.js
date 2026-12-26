@@ -117,11 +117,14 @@ function cowl(far) {
 }
 
 // ---- the wing: one straight front edge; behind, a zigzag whose legs lie along the two front edges
-const WING_Y = -0.07, LE = x => -2.3 + (x - 1.3) * SWEEP, TIP_X = 6.2;
+// (round 16: level as far as the zigzag, then it bends down in two folds and runs on five and a half degrees below level: high shoulders and low
+// tips, where a flat wing seen from behind was one ruled line)
+const WING_Y = -0.07, DROOP = [[2.55, 0], [3.15, 0.02], [3.9, 0.085], [6.2, 0.315]], wingY = x => { let i = 0; while (i < 2 && x > DROOP[i + 1][0]) i++; const a = DROOP[i], b = DROOP[i + 1]; return WING_Y - Math.max(0, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); };
+const LE = x => -2.3 + (x - 1.3) * SWEEP, TIP_X = 6.2;
 const BACK = [[1.1, 4.88], [2.55, 4.88 - 1.45 * SWEEP], [3.15, 4.88 - 0.85 * SWEEP], [3.9, 4.88 - 1.6 * SWEEP], [5.5, 4.88], [TIP_X, 4.88 - 0.7 * SWEEP]];
 const TE = x => { let i = 0; while (i < BACK.length - 2 && x > BACK[i + 1][0]) i++; const a = BACK[i], b = BACK[i + 1]; return lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); };
 const THICK = [0.40, 0.235, 0.20, 0.135, 0.105, 0.03];
-const wingAt = sign => x => { let i = 0; while (i < BACK.length - 2 && x > BACK[i + 1][0]) i++; const f = clamp((x - BACK[i][0]) / (BACK[i + 1][0] - BACK[i][0]), 0, 1), zl = LE(x); return { le: [sign * x, WING_Y, zl], te: [sign * x, WING_Y, Math.max(zl + 0.05, TE(x))], t: lerp(THICK[i], THICK[i + 1], f), s: x }; };
+const wingAt = sign => x => { let i = 0; while (i < BACK.length - 2 && x > BACK[i + 1][0]) i++; const f = clamp((x - BACK[i][0]) / (BACK[i + 1][0] - BACK[i][0]), 0, 1), zl = LE(x); return { le: [sign * x, wingY(x), zl], te: [sign * x, wingY(x), Math.max(zl + 0.05, TE(x))], t: lerp(THICK[i], THICK[i + 1], f), s: x }; };
 const FLAP = { a: 1.62, b: 2.48, frac: st => 1 - 0.62 / K.chordOf(st) }, ELEVON = { a: 3.98, b: 5.42, frac: st => 1 - 0.52 / K.chordOf(st) };
 
 // ---- the tails: 35 degrees up from level, each turning whole; the same swept leg and the same cut end as the wing's
@@ -226,7 +229,7 @@ export function* steps({ far = false } = {}) {
     // the wingtip lamp's glass, flush in the front edge and wrapped round it: red on the left, clear on the right until the sheet has a green
     if (!K.GRADE.plain) {
       const wrap = (x0, x1, deep, lift) => [[-1, 1], [-1, 0.4], [-1, 0.1], [1, 0], [1, 0.1], [1, 0.4], [1, 1]].map(([f, k]) => [x0, (x0 + x1) / 2, x1].map(x => { const st = at(x), c = deep * k / K.chordOf(st), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + f * (K.halfThick(st, c) + lift), p[2] - lift * (1 - k)]; }));
-      skin.push(K.surface(wrap(5.80, 6.06, 0.115, 0.005), () => (s < 0 ? [0.735, 0.975] : [0.605, 0.975]), null, [s * 5.93, WING_Y, LE(5.93) + 0.3]));
+      skin.push(K.surface(wrap(5.80, 6.06, 0.115, 0.005), () => (s < 0 ? [0.735, 0.975] : [0.605, 0.975]), null, [s * 5.93, wingY(5.93), LE(5.93) + 0.3]));
     }
     { const row = x => [0.25, 0.275].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.6), row(5.3), [0, 1, 0])); }
   }
@@ -281,8 +284,8 @@ export function* steps({ far = false } = {}) {
   if (!far && !K.GRADE.plain) out.bays = BAYS;
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, slitY(5.3), SLIT.end - 0.12]], flameWide: 0.9, flameFlat: 0.24,
-    wingtipR: [TIP_X - 0.05, WING_Y, LE(TIP_X) + 0.05], wingtipL: [-TIP_X + 0.05, WING_Y, LE(TIP_X) + 0.05],
-    lights: { right: [TIP_X - 0.1, WING_Y, LE(TIP_X) - 0.05], left: [-TIP_X + 0.1, WING_Y, LE(TIP_X) - 0.05], tail: [0, 0.03, TAIL_Z], beacon: [0, CROWN(1.0) + 0.04, 1.0] },
+    wingtipR: [TIP_X - 0.05, wingY(TIP_X), LE(TIP_X) + 0.05], wingtipL: [-TIP_X + 0.05, wingY(TIP_X), LE(TIP_X) + 0.05],
+    lights: { right: [TIP_X - 0.1, wingY(TIP_X), LE(TIP_X) - 0.05], left: [-TIP_X + 0.1, wingY(TIP_X), LE(TIP_X) - 0.05], tail: [0, 0.03, TAIL_Z], beacon: [0, CROWN(1.0) + 0.04, 1.0] },
     gun: [0.8, 0.02, -5.9],
     rails: [[0.84, -0.2], [-0.84, -0.2], [0.34, -0.3], [-0.34, -0.3]].map(([x, z]) => ({ at: [x, -0.2, z], bay: true, leave: [x, -1.35, z - 0.4] })),
   };
