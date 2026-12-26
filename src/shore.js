@@ -1,0 +1,48 @@
+// The water's side of a shore, as two pieces of the land's shader (LAND_FRAG in scenery.js): what is seen of the sea bed through the shallows, and
+// the surf. They speak of what that shader has at hand: h (metres above the sea), depth, p (x, z), lean (how steep the shore), metres (to a pixel),
+// and its looks at the noise: big, mid, fine.
+
+export const SEA_BED = /* glsl */`#ifndef STRUCT
+  // the sea bed through clear water: pale rippled sand, dark beds of weed and reef in it, coral heads on a shelf; and over it the net of light
+  // that small waves cast on the bottom, sharpest at two metres or so. Looked up only where there is bed to see, and near enough to see it
+  if (depth > 0.0) {
+    float weed = smoothstep(0.50, 0.60, 0.55 * mid + 0.45 * big + 0.25 * (fine - 0.5)) * smoothstep(0.7, 2.2, depth), heads = smoothstep(0.55, 0.64, fine + 0.3 * (mid - 0.5)) * smoothstep(0.5, 1.4, depth);
+    vec3 bed = mix(vec3(0.27, 0.62, 0.54), vec3(0.055, 0.15, 0.125), max(0.80 * weed, 0.62 * heads));
+    bed = mix(bed, vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare);
+    float clear = smoothstep(0.15, 1.0, depth) * smoothstep(6.0, 2.0, depth) * (1.0 - smoothstep(0.35, 1.4, metres));
+    if (clear > 0.0) {
+      float a = textureLod(uNoise, p / 19.0 + vec2(0.021, 0.013) * uTime + 0.12 * (fine - 0.5), max(log2(metres * 13.5), 0.0)).b, b = textureLod(uNoise, p.yx / 23.7 - vec2(0.017, 0.022) * uTime, max(log2(metres * 10.8), 0.0)).b;
+      bed *= 1.0 + clear * (1.5 * pow(1.0 - min(a + b, 1.0), 3.0) - 0.22);
+    }
+    alb = mix(alb, bed, 0.88 * smoothstep(0.0, 1.2, depth));
+  }
+#endif
+`;
+
+export const SURF = /* glsl */`  // surf along the shore, never thinner than a pixel or so, so the waterline still reads from miles off
+#ifndef STRUCT
+  float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0;
+  if (h < 2.0 + wide) {
+    float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
+    float torn = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), log2(metres * 11.1)).r, broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
+    foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
+    // breakers: lines of white that rise where the water is about four metres deep and roll up the beach, one every eleven seconds or so,
+    // steep in front and dragging a torn sheet behind; each is its own length along the shore. Too small to see, only their average is left
+    if (depth > 0.0 && depth < 6.0) {
+      float roll = depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 1.1, set = floor(roll), f = fract(roll);
+      float here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.10) * smoothstep(5.2, 2.4, depth) * mix(0.30, 1.0, smoothstep(0.008, 0.035, lean)), seen = 1.0 - smoothstep(0.25, 0.9, px);
+      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px, f) * (0.35 + 1.1 * torn) + 0.42 * (1.0 - f) * smoothstep(0.50, 0.66, torn + 0.10 * (1.0 - f));
+      foam = max(foam, here * mix(0.16, min(line * 1.5, 1.0), seen));
+    }
+    foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
+#ifdef NORTH
+    foam *= 0.55;                                           // (sheltered water)
+#endif
+    // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
+    vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
+    col = mix(col, 0.8 * (amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0))), foam);
+    alpha = max(alpha, foam * 0.85);
+  }
+#endif
+
+`;
