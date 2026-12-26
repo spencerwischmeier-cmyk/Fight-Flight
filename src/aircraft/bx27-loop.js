@@ -9,9 +9,8 @@ const { DEG, lerp, clamp } = K;
 
 export const FRONT_Y = -0.1, RISE = 2.4 * DEG, FALL = 6 * DEG;          // the front wing's height in the middle, how much it rises, how much the rear one falls
 const S1 = 3.9, BEND = 2.64, SWEEP_F = Math.tan(38 * DEG), SWEEP_R = Math.tan(30 * DEG);
-// (round 16: a third more wing. At a metre and a half across and a hand thick it read from the chase camera as a bent ribbon, not as wings that carry seven tonnes)
-const FRONT_LE = -2.92, CHORD = 1.98, AFT = 1.74, TIP = 1.14;          // the front wing's leading edge carried on to the middle line; the chord at the front root, at the rear one, and where the bend begins and ends
-const ROOT = 0.75;                                      // (the chord is CHORD here, where the wing leaves the body)
+const FRONT_LE = -2.72, CHORD = 1.5, TIP = 0.9;          // the front wing's leading edge carried on to the middle line; the chord at the roots and where the bend begins
+const ROOT = 0.75;                                      // (the chord is 1.5 m here, where the wing leaves the body)
 
 // the line itself, seen from ahead: the bend worked out once in small steps
 const N = 400, bend = [];
@@ -29,13 +28,13 @@ export function lineAt(s) {
   const f = (s - S1) / BEND * N, i = Math.min(N - 1, Math.floor(f)), t = f - i, a = bend[i], b = bend[i + 1]; return [0, 1, 2].map(k => lerp(a[k], b[k], t));
 }
 // its leading edge runs steadily aft all the way round (the slope eases from the front wing's to the rear wing's), and its chord dips a little in the bend
-const KF = (TIP - CHORD) / (S1 - ROOT), KR = (AFT - TIP) / (END - S2), herm = (a, b, da, db, L, t) => { const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * da * L + (3 * t2 - 2 * t3) * b + (t3 - t2) * db * L; };
+const KF = (TIP - CHORD) / (S1 - ROOT), KR = (CHORD - TIP) / (END - S2), herm = (a, b, da, db, L, t) => { const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * da * L + (3 * t2 - 2 * t3) * b + (t3 - t2) * db * L; };
 const Z1 = FRONT_LE + S1 * SWEEP_F, Z2 = Z1 + BEND * (SWEEP_F + SWEEP_R) / 2;
 export function station(s, sign = 1) {
   const [x, y, a] = lineAt(s), t = clamp((s - S1) / BEND, 0, 1);
   const z = s <= S1 ? FRONT_LE + s * SWEEP_F : s >= S2 ? Z2 + (s - S2) * SWEEP_R : Z1 + BEND * (SWEEP_F * t + (SWEEP_R - SWEEP_F) * t * t / 2);
   const c = s <= S1 ? TIP + (s - S1) * KF : s >= S2 ? TIP + (s - S2) * KR : herm(TIP, TIP, KF, KR, BEND, t);
-  return { le: [sign * x, y, z], te: [sign * x, y, z + c], t: c * lerp(0.086, 0.074, s <= S1 ? clamp((s - ROOT) / (S1 - ROOT), 0, 1) : s >= S2 ? clamp((END - s) / (END - S2), 0, 1) : 1), s, a };
+  return { le: [sign * x, y, z], te: [sign * x, y, z + c], t: c * lerp(0.082, 0.07, s <= S1 ? clamp((s - ROOT) / (S1 - ROOT), 0, 1) : s >= S2 ? clamp((END - s) / (END - S2), 0, 1) : 1), s, a };
 }
 // the two straight wings as the kit wants them: `s` metres out from the middle, `normal` the way the upper face looks
 export const frontAt = sign => Object.assign(s => station(s, sign), { normal: [-sign * Math.sin(RISE), Math.cos(RISE), 0] });
@@ -54,7 +53,7 @@ export function onLoop(s, c, face, sign = 1, lift = 0) {
 // one meet where a painter would mask them, half way round each bend.
 // (Seen from above the rear wing's middle lies over the body's tail, whose bare burnt metal it must not wear: on the sheet everything of the
 // rear wing lies REAR_Z further aft, on ground of its own.)
-export const REAR_Z = 3.55, rearUp = (x, y, z) => uvTop(x, z + REAR_Z), rearDown = (x, y, z) => uvBottom(x, z + REAR_Z);
+export const REAR_Z = 2.2, rearUp = (x, y, z) => uvTop(x, z + REAR_Z), rearDown = (x, y, z) => uvBottom(x, z + REAR_Z);
 export const HALF_F = (() => { let s = S1; while (lineAt(s)[2] < Math.PI / 4) s += 0.01; return s; })(), HALF_R = (() => { let s = S1; while (lineAt(s)[2] < Math.PI * 0.75) s += 0.01; return s; })();
 export const flatX = (s, rear) => (rear ? (s >= S2 ? lineAt(s)[0] : LOOP.x2 + S2 - s) : (s <= S1 ? lineAt(s)[0] : LOOP.x1 + s - S1));
 
