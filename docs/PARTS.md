@@ -379,16 +379,28 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 18 (Dec 26, before dawn)
+
+- **Cockpits** (`src/cockpit-look.js`, `docs/SEAT.md`): lit by what each thing is made of, all twenty; the artificial horizon is worked out on the chip. `tools/seatlab.mjs` draws the real cockpit without a browser (`glrecord.mjs`, `glreplay.py` under it work for any part); `tools/seatlook.mjs` the real page.
+- **The last pass** (`FINAL_FRAG` in `src/shaders.js`): sharpening never goes beyond a point's neighbours (no black specks); only true edges are smoothed far along; the sun is a soft glow, a star only when it is bare; grain in the dark. `tools/skymeter.mjs` measures every sky.
+- **Coats have two finishes**: the second travels in the colour sheet's alpha (`m` in `src/paint-coats.js`); under 0.42 it is a hole from the pilot's seat, and the painter's pen must never be left as an eraser (`lookcoatstest`).
+- **Smoke over fires is one body** (`src/smoke-body.js`, `src/boil-picture.js`, `art/boil.webp`).
+- **Clouds**: noon's heaps in families, rolls under storm and overcast, swells on the mist (`src/sky-clouds.js`). **Sea**: soft glitter, breakers along the shore, a lagoon with a floor, calm harbours.
+- **Towns** laid out anew (`src/town-plan.js`), Farwatch anew (`src/north-built.js`). **Land**: tracks, sheep, woods as stands of trees.
+- **Enemies** shade themselves (`src/foe-shade.js`); the eight aces have coats of their own (`src/foe-coats.js`); tracks and trodden ground at the sites (`src/site-ground.js`); a sinking cargo ship spills boxes (`src/spill.js`).
+- **Vehicles** at the airfield have windows, drivers and dirt (`src/base-ride-look.js`). **Aircraft**: wheel wells, intakes, missiles from close by (`src/aircraft/well-look.js`, `duct-look.js`, `store-look.js`).
+- **Speed**: 10 to 22 % less work a point than round 17 (`docs/SPEED.md`); `tools/holds.node.mjs` counts what the game keeps in memory.
+
 ## Added in round 17 (Dec 26, one in the morning)
 
 - **Factory coats**: every aircraft has a paint of its own (`src/paint-coats.js`, `COATS`, id `grey`); `plain` is the old grey, free, for all. `docs/LOOK.md`; `tools/skinview.mjs`, `coatsheet`.
 - **The title** stands the aircraft he flies at one of nineteen places and hours (`src/hangar-visit.js`; `?visit=1` to `6`; off when a test drives the page). An aircraft just won gets the hall to itself while the lamps strike. `tools/hangarseen.chrome.mjs` photographs both.
 - **The whole game runs in plain Node**: `node tools/wholegame.node.mjs` (20 s): fails when a shader is built in flight, when a shader reads more than an iPhone's 16 pictures, when anything throws. Pictures are unpacked a strip a frame (`src/picture-slices.js`) and what comes next is made ready behind the title (`src/send-ahead.js`). `docs/SPEED.md`.
 - **The carrier** has a knife of a bow (`water` in `src/carrier-shape.js`, the same line in `src/carrier-wake.js`), wings that open, a tow, a helicopter; `tools/decksheet.chrome.mjs`.
-- **Foam** is one baked picture for sea, wakes and shore (`src/foam.js`, `art/foam.webp`). **Weather**: showers under noon, scud, squalls (`squallPlaces`, `rainPlaces` in `src/storm.js`), a ring of light round the aircraft's shadow on cloud (`src/glory.js`).
+- **Foam** is one baked picture for sea, wakes and shore (`src/foam.js`, `art/foam-2.webp`). **Weather**: showers under noon, scud, squalls (`squallPlaces`, `rainPlaces` in `src/storm.js`), a ring of light round the aircraft's shadow on cloud (`src/glory.js`).
 - **Fires light what is round them** (`src/fire-light.js`); smoke columns that stand for minutes (`src/columns.js`), worked out from the clock alone.
 - **Ground sites, great ships, wrecks**: parts that break off are parts of that thing; holes stay where he hit.
-- **Land**: `art/stone.webp`, burns (`art/burn-*.webp`), one cloud shade for land and sea (`CLOUD_SUN` in `src/land-worn.js`). Villages on four islands (`src/town-villages.js`).
+- **Land**: `art/crag.webp`, burns (`art/brook-*.webp`), one cloud shade for land and sea (`CLOUD_SUN` in `src/land-worn.js`). Villages on four islands (`src/town-villages.js`).
 - **Pictures**: `tools/lookreal.mjs` can stand anywhere (`put: [x, metres up, z, heading, pitch, bank]`).
 
 ## Added in round 16 (Dec 25, late evening)
