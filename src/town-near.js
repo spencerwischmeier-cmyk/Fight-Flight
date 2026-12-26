@@ -185,6 +185,14 @@ function clutter(T, t, y) {
   for (const [u, v, c, s] of [[-206, -30, 0.98, 0.2], [-28, -41, 0.98, 0.2], [128, -52, 1, 0.03], [176, -34, 0.9, -0.43], [-132, -44, 0.99, 0.08]]) {      // lorries
     T.at(u, v, y, c, s).box(-1.2, 0, 1.0, 3.7, 7.4, 2.5, clampAdd(pick([[0.5, 0.5, 0.48], [0.10, 0.17, 0.28], [0.40, 0.12, 0.05]]), 0.9), 15.3).box(-1.2, 0, 0.35, 1.0, 7.6, 1.6, DARK).box(3.7, 0, 0.4, 2.9, 1.9, 2.3, pick(PAINTS), 6.4, 2);
   }
+  // between the warehouses: timber in stacks, coils and drums, boxes waiting for a ship, and a hut for whoever looks after them
+  for (const [a, b] of [[-206, -192], [-136, -64], [-24, 6], [30, 50], [96, 112], [164, 196]]) for (let u = a + 2; u < b; u += 6 + rnd() * 8) {
+    const v = -5 + rnd() * 22, k = rnd(), c = rnd() < 0.7 ? 1 : 0.2, s = Math.sqrt(1 - c * c); T.at(u, v, y, c, s);
+    if (k < 0.34) { const n = 1 + Math.floor(rnd() * 3); for (let i = 0; i < n; i++) T.box(rnd() * 0.3, i * 1.5, 0.1, 0.8 + rnd() * 1.3, 5.4, 1.2, clampAdd([0.27, 0.20, 0.12], 0.7 + rnd() * 0.6), 9.3 + rnd() * 0.5); }
+    else if (k < 0.52) T.box(0, 0, 0.03, 2.6, 12.2, 2.44, clampAdd(CARGO[Math.floor(rnd() * 6)], 0.7 + rnd() * 0.5), 15.02 + rnd() * 0.9);
+    else if (k < 0.80) car(T, { u, v, c, s, kind: rnd() < 0.4 ? 1 : 0, seed: 0.02 + rnd() * 0.96, tint: rnd() }, y);
+    else T.box(0, 0, 0, 1.0, 2.6, 1.3, pick(CRATE), 15.4).box(1.7, 0.3, 0, 0.6, 1.1, 1.1, TIMBER, 9.4);
+  }
   // the breakwater's armour: boulders tipped along both its sides
   for (const [u0, v0, u1, v1] of [[QUAY.half - 2, F + 6, QUAY.half + 40, F - 170], [QUAY.half + 40, F - 170, QUAY.half - 56, F - 286]]) {
     const L = Math.hypot(u1 - u0, v1 - v0), nx = -(v1 - v0) / L, nv = (u1 - u0) / L;
