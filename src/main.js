@@ -226,6 +226,34 @@ function shadows() {
 // is ready before take-off. It runs once behind the title screen, and again as a flight begins if the scene has
 // gained or lost anything since, always just before a true frame is drawn over it, so it is never seen.
 // ?nowarm=1 turns it off, to measure against. game.warm says what the last one did.
+// Round 16: there are some 125 shaders now, 48 when this was first written, and that one frame waited for every one of them in turn. So behind the title they are
+// ordered first, a few a frame (`order`), the browser builds them beside the game, and the frame with everything in it is drawn when they are done (or after
+// four seconds). Whoever presses Fly before that has the one long frame, for what is still missing. ?noorder=1: all in the one frame, as it was.
+const NOORDER = params.has('noorder');
+let ordering = null;                          // { list, i, wait }: what wears a shader not yet ordered, how far along, and the frames spent waiting for the last ones
+function order() {                            // true while there is something to wait for
+  if (NOORDER || NOWARM || started || lost || !jet.scene) return false;
+  if (!ordering) {
+    ordering = { list: [], i: 0, wait: 0 }; const seen = new Set();
+    jet.scene.traverse(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {      // (one of each kind: what else there is wears the same shader)
+        const k = `${m.id} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
+        if (!seen.has(k)) { seen.add(k); ordering.list.push(o); break; }
+      }
+    });
+  }
+  const O = ordering, t = performance.now();
+  if (O.i < O.list.length) {
+    renderer.setRenderTarget(world.hdr);      // (what it is drawn into is part of what a shader is built for)
+    try { do renderer.compile(O.list[O.i++], camera, jet.scene); while (O.i < O.list.length && performance.now() - t < 3); } catch (e) { console.warn('shaders ahead', e); O.i = O.list.length; }
+    renderer.setRenderTarget(null);
+    return true;
+  }
+  if (++O.wait < 240 && renderer.info.programs?.some(p => p.isReady && !p.isReady())) return true;
+  game.ordered = { of: O.list.length, waited: O.wait, programs: renderer.info.programs?.length ?? 0 }; ordering = null;
+  return false;
+}
 const NOWARM = params.has('nowarm');
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
@@ -645,7 +673,7 @@ function tick(now) {
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
   if (!still_) {
-    if (warmSoon > 0 && --warmSoon === 0) warmUp();      // (drawn over by the true frame below, in this same turn: never seen)
+    if (warmSoon > 0 && (warmSoon > 1 || started || !order()) && --warmSoon === 0) warmUp();      // (drawn over by the true frame below, in this same turn: never seen)
     skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
