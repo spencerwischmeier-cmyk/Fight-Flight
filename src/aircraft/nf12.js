@@ -48,13 +48,14 @@ const RAILS = [3.55, 4.75], GUNS = [0.38, 0.555], GUN_Z = -5.22;
 
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
-  const skin = K.fuselage(far ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 28, cols: far ? 9 : 25, capCols: 9, bias: 1, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const skin = K.fuselage(!fine ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 28, cols: far ? 9 : 25, capCols: 9, bias: fine ? 1 : 1.45, uvTop: F.uvTop, uvBottom: F.uvBottom });
   const dark = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
   yield;
   if (!far) {
     // the radar's nose, in a piece of its own, a finger narrower than the skin that laps over it: a hard joint all round
-    skin.push(...P.radome({ z0: NOSE_Z, z1: JOINT, r: 0.665, y0: -0.2, y1: -0.12 }), P.tailCone(BODY, TAIL_Z));
-    dark.push(P.joint(BODY, JOINT));
+    // (a friend's thinned shape has its nose and body in one)
+    if (fine) { skin.push(...P.radome({ z0: NOSE_Z, z1: JOINT, r: 0.665, y0: -0.2, y1: -0.12 })); dark.push(P.joint(BODY, JOINT)); }
+    skin.push(P.tailCone(BODY, TAIL_Z));
     yield;
     if (fine) for (const z of [JOINT + 0.03, -1.2, 1.55, 3.55, 5.0]) { skin.push(P.lap(BODY, z, z > -5 ? 1 : -1)); yield; }
   }

@@ -54,7 +54,7 @@ export function lap(body, z, way = 1, n = 22) {
 
 // The end of the body: a small round cap with the tail lamp's glass in it.
 export function tailCone(body, z) {
-  const f = body.fus(z), up = (f.yt - f.yb) / 2, y = (f.yt + f.yb) / 2, g = new THREE.SphereGeometry(1, 14, 5, 0, 2 * Math.PI, 0, Math.PI / 2);
+  const f = body.fus(z), up = (f.yt - f.yb) / 2, y = (f.yt + f.yb) / 2, g = new THREE.SphereGeometry(1, K.GRADE.plain ? 6 : 14, K.GRADE.plain ? 2 : 5, 0, 2 * Math.PI, 0, Math.PI / 2);
   g.rotateX(Math.PI / 2); g.scale(f.w, up, 0.17); g.translate(0, y, z - 0.004);
   return F.painted(g, F.up);
 }
@@ -89,7 +89,7 @@ export function keel({ x, y, rx, ry, z0, z1 }) {
 
 // ---- the round plate on the end of the tailplane: a lens of sheet metal, a little longer than high.
 export function endPlate({ x, y, z, sign, far = false, a = 0.42, b = 0.35 }) {
-  const N = far ? 6 : K.GRADE.plain ? 10 : 24, R = far ? [0.01, 1] : [0.01, 0.55, 0.86, 0.97, 1], uv = (px, py, pz) => F.uvTop(sign * (2.36 + b + (py - y)), pz);      // (it takes its paint from the free sheet outside the tailplane)
+  const N = far ? 6 : K.GRADE.plain ? 8 : 24, R = far || K.GRADE.plain ? [0.01, 1] : [0.01, 0.55, 0.86, 0.97, 1], uv = (px, py, pz) => F.uvTop(sign * (2.36 + b + (py - y)), pz);      // (it takes its paint from the free sheet outside the tailplane)
   return K.merge([1, -1].map(q => K.surface(R.map(r => Array.from({ length: N + 1 }, (_, i) => { const t = 2 * Math.PI * i / N, e = 0.03 * Math.sqrt(Math.max(0, 1 - r ** 3)); return [x + q * (e + 0.0015), y + Math.sin(t) * r * b, z + Math.cos(t) * r * a * (1 + 0.1 * Math.cos(t))]; })), uv, [q, 0, 0])));
 }
 
