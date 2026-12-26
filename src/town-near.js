@@ -7,15 +7,14 @@
 // the kind itself plus a fraction that is this house's own: 1 nothing special, 2 a wall with windows, 3 a wall without, 4 a roof, 5 leaves, 6 a car,
 // 7 a heap of net, 9 boards, 10 a boat's side, 11 cloth, 12 a rough wall, 13 tall church windows, 14 glass, 15 a container.
 import { QUAY, STACK, spotOf, frameOf } from './town.js';
-import { planTown, planSteps, random, lampsAt, MAP } from './town-plan.js';
+import { planSteps, random, lampsAt, MAP } from './town-plan.js';
 
 export const FAR = 1900;
-const SLATE = [0.125, 0.126, 0.130], WHITE = [0.68, 0.67, 0.64], TIMBER = [0.16, 0.115, 0.08], DARK = [0.03, 0.033, 0.036], GLASS = [0.02, 0.026, 0.03], STEEL = [0.20, 0.21, 0.22], CONCRETE = [0.30, 0.295, 0.28], POT = [0.34, 0.15, 0.08];
+const SLATE = [0.125, 0.126, 0.130], WHITE = [0.68, 0.67, 0.64], TIMBER = [0.16, 0.115, 0.08], DARK = [0.03, 0.033, 0.036], GLASS = [0.02, 0.026, 0.03], STEEL = [0.20, 0.21, 0.22], POT = [0.34, 0.15, 0.08];
 const clampAdd = (c, k) => c.map(x => x * k);
 
 export function townShapes(B, t) {
   const own = [], f = frameOf(t), pad = () => { for (let n = B.pos.length / 3 - own.length / 4; n > 0; n--) own.push(0, 0, 0, 1); };
-  let kindC = 0;
   const T = {
     own, pad, B, f,
     // a frame of one's own: the middle at (u, v), g metres up, turned by (c, s) from the way the shore runs
@@ -310,4 +309,4 @@ export function townCasts(t) {
   out.push([STACK.u + 6, STACK.v, 2, 2, STACK.high, 0, 1, 0]);
   return out;
 }
-export { planTown, planSteps, MAP };
+export { planSteps, MAP };

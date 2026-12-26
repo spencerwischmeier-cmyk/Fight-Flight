@@ -32,16 +32,9 @@ export function roadSegments(t) {                                            // 
   return out;
 }
 
-function mulberry(a) {
-  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-const PLASTER = [[0.56, 0.52, 0.44], [0.62, 0.60, 0.55], [0.50, 0.42, 0.31], [0.55, 0.45, 0.38], [0.42, 0.44, 0.45], [0.60, 0.55, 0.42]];
-const TILES = [[0.30, 0.12, 0.07], [0.26, 0.13, 0.09], [0.34, 0.16, 0.09], [0.13, 0.14, 0.16], [0.22, 0.15, 0.12]];
-const CARGO = [[0.35, 0.07, 0.05], [0.06, 0.16, 0.30], [0.08, 0.24, 0.16], [0.42, 0.24, 0.05], [0.40, 0.40, 0.38]];
-const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.50, 0.22, 0.05], SHED = [0.30, 0.34, 0.36], SHEDTOP = [0.24, 0.26, 0.27];
+const CONCRETE = [0.36, 0.355, 0.34], STEEL = [0.16, 0.17, 0.18], CRANE = [0.50, 0.22, 0.05], SHED = [0.30, 0.34, 0.36];
 const QUAYSIDE = [0.235, 0.226, 0.208];      // (concrete that has stood forty years by the sea)
-const TANK = [0.58, 0.59, 0.57], WHITE = [0.62, 0.62, 0.6], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14], HULL = [[0.05, 0.09, 0.16], [0.30, 0.06, 0.05], [0.10, 0.12, 0.13]];
-const PANES = 2.4;                 // a face with this glow has windows drawn on it, some of them lit after dark (scenery.js)
+const TANK = [0.58, 0.59, 0.57], WHITE = [0.62, 0.62, 0.6], RED = [0.5, 0.07, 0.05], ROCK = [0.16, 0.15, 0.14];
 
 // A house (or a shed, or a whole row of houses): walls and a ridged roof, the ridge along its longer side.
 // `rough` leaves out the ends of the roof's shape and the windows, for the far version.
