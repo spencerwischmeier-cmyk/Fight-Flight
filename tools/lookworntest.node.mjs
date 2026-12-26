@@ -22,7 +22,7 @@ check('frost grows in the cold, faster in cloud', ice.frost > 0.7 && ice.frost <
 check('and goes in the warm, or with the heat of great speed', fly(ice, 20, { cold: 0 }).frost === 0 && fly(cloudy, 20, { cold: 1, mach: 1.5 }).frost === 0);
 check('cold over Hoarfell, not at home', coldAt(NORTH, NORTH.x, NORTH.z) === 1 && coldAt(NORTH, 25600, 38400) === 0 && coldAt(null, 0, 0) === 0);
 check('the threads of water never jump', (() => { const w = new Worn(); let worst = 0, last = 0; for (let i = 0; i < 900; i++) { w.update(1 / 60, {}); const x = w.worn.value.x, d = (x - last + 1) % 1; worst = Math.max(worst, d); last = x; } return worst < 0.03; })());
-check('dry and clean it asks four questions and reads nothing', (WORN + WORN_LEAN).split('texture2D').length === 3 && !WORN.includes('texture2D') && WORN_LEAN.indexOf('if (uSoak') < WORN_LEAN.indexOf('texture2D'));
+check('dry and clean it asks four questions and reads nothing', (WORN + WORN_LEAN).split('texture2D').length === 2 && WORN_LEAN.indexOf('if (uSoak') < WORN_LEAN.indexOf('texture2D'));
 
 // soot and holes: the same numbers, and the same side
 const U = new Hurt(); U.fit([1, 2, 3].map(stage => ({ at: [stage, 0, 0], r: 0.3, stage })));

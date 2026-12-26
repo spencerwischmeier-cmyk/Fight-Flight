@@ -1,5 +1,6 @@
 // After dark: what the aircraft's own lamps throw on the skin beside them (round 16). The formation strips, the wingtips' red and green, the
 // white one at the tail and the flashing beacon used to be bright spots on black paint; now each has its pool of light, and in the wet a wider one.
+// (Strengths: against a moonlit skin, which gives back some 0.25 in the scene's units: a lamp's pool is about as bright a hand away, gone at a metre.)
 // No light is added to the scene (that rebuilds every material): eight places and colours handed to the skin's own shader, which asks one question a
 // pixel by day. Places are in the camera's coordinates, as three.js has `vViewPosition` there: worked out once a frame, nothing kept.
 //   uGlowAt[i]   xyz where, w how strong (0: none)        uGlowCol[i]   the colour        uGlowOn   how dark it is, 0 by day
@@ -32,15 +33,15 @@ export class SkinGlow {
   // `geo`: the `lights` part (the strips): joined triangles are one strip; the four largest count
   fit(anchors = {}, geo = null) {
     const L = anchors.lights ?? {}, S = this.spots = [];
-    [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { if (p) S.push({ p: new THREE.Vector3(p.x, p.y + (i === 3 ? 0.07 : 0.05), p.z), k: [0.016, 0.016, 0.012, 0.03][i], lamp: i }); });
+    [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { if (p) S.push({ p: new THREE.Vector3(p.x, p.y + (i === 3 ? 0.07 : 0.05), p.z), k: [0.055, 0.055, 0.04, 0.10][i], lamp: i }); });
     const P = geo?.attributes?.position, N = geo?.attributes?.normal, I = geo?.index;
     if (P) {
-      // (strips are told apart by the room between them: a corner within 0.5 m of a strip's box belongs to it)
+      // (strips are told apart by the room between them: a corner within half a metre of a strip's box belongs to it)
       const boxes = [], n = I ? I.count : P.count;
-      for (let i = 0; i < n; i++) { const j = I ? I.getX(i) : i; _v.fromBufferAttribute(P, j); let b = boxes.find(q => q.box.distanceToPoint(_v) < 0.3); if (!b) boxes.push(b = { box: new THREE.Box3(), n: new THREE.Vector3(), size: 0 }); b.box.expandByPoint(_v); if (N) b.n.add(_v.fromBufferAttribute(N, j)); }
+      for (let i = 0; i < n; i++) { const j = I ? I.getX(i) : i; _v.fromBufferAttribute(P, j); let b = boxes.find(q => q.box.distanceToPoint(_v) < 0.55); if (!b) boxes.push(b = { box: new THREE.Box3(), n: new THREE.Vector3(), size: 0 }); b.box.expandByPoint(_v); if (N) b.n.add(_v.fromBufferAttribute(N, j)); }
       for (const b of boxes) b.size = b.box.getSize(_v).length();
       boxes.sort((a, b) => b.size - a.size);
-      for (const b of boxes.slice(0, LAMPS - S.length)) S.push({ p: b.box.getCenter(new THREE.Vector3()).addScaledVector(b.n.lengthSq() > 0.1 ? b.n.normalize() : b.n.set(0, 1, 0), 0.09), k: 0.0085 * Math.min(1.6, 0.6 + b.size), lamp: -1 });
+      for (const b of boxes.slice(0, LAMPS - S.length)) S.push({ p: b.box.getCenter(new THREE.Vector3()).addScaledVector(b.n.lengthSq() > 0.1 ? b.n.normalize() : b.n.set(0, 1, 0), 0.09), k: 0.03 * Math.min(1.6, 0.6 + b.size), lamp: -1 });
     }
     S.length = Math.min(S.length, LAMPS);
     for (let i = 0; i < LAMPS; i++) { const s = S[i]; this.col.value[i].set(...(!s ? [0, 0, 0] : s.lamp < 0 ? STRIP : COL[s.lamp])); if (!s) this.at.value[i].w = 0; }
