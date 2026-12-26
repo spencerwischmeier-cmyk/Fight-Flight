@@ -194,6 +194,7 @@ export const GROUND_MAIN = /* glsl */`
       } else turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
       // hollows where the damp stays: darker, longer, and after rain a skin of water between the stems. And small flowers in drifts, that the mower goes over
       { float bowl = smoothstep(0.60, 0.70, kin2 * 0.7 + patchy * 0.3 + 0.10 * (grain - 0.5)); turf *= mix(vec3(1.0), vec3(0.62, 0.78, 0.66), 0.75 * bowl); wetHollow = bowl * smoothstep(0.50, 0.62, grain) * uWetGround; }
+      turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.60, 0.10))), 0.13) * 0.95;      // (grass is greyer than one remembers it)
       if (uFine > 0.5 && W < 0.06 && ax < 620.0) {
         vec2 fc = b / 0.21, fi = floor(fc); float fh = dice(fi), drift = smoothstep(0.50, 0.66, kin + 0.5 * (patchy - 0.5) + 0.25 * (grain - 0.5)); vec2 fo = fract(fc) - 0.5 - 0.55 * (vec2(fract(fh * 57.0), fract(fh * 91.0)) - 0.5); vec2 fw = w / 0.21; float gold = step(0.80, fract(fh * 23.0)), fr = mix(0.055, 0.085, gold);
         float bloom = clamp((fr - length(fo)) / max(0.7 * max(fw.x, fw.y), 0.02) + 0.5, 0.0, 1.0) * min(1.0, 2.6 * fr / max(fw.x, fw.y)) * step(1.0 - 0.30 * drift, fh) * (1.0 - smoothstep(0.03, 0.06, W));
@@ -245,14 +246,14 @@ export const GROUND_MAIN = /* glsl */`
         else if (slabs > 0.5) {
           vec2 at2 = vec2(b.y, b.x * (die < 0.5 ? 1.0 : -1.0)) + vec2(dice(id + 5.1), dice(id + 9.7)) * 3.0; vec2 kX = gX, kY = gY; float flip = die < 0.5 ? 1.0 : -1.0;
           gX = vec2(kX.y, kX.x * flip); gY = vec2(kY.y, kY.x * flip);
-          stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = 1.05 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
+          stone = photo(uConcrete, at2, 0.333, 0.668); unevenness = 0.70 * (stone - photo(uConcrete, at2 + vec2(toSun2.y, toSun2.x * flip), 0.333, 0.668));
           gX = kX; gY = kY;
         } else {
           float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
           stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); unevenness = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
         }
-        stone = mix(stone, 1.0, even); bold = mix(0.72 + 0.28 * stone, stone, 0.75);
-        pave *= bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.77 + 0.44 * tone, slabs);
+        stone = mix(stone, 1.0, even); bold = mix(1.0, stone, slabs > 0.5 ? 0.62 : 0.82);      // (brushed concrete, trodden for years: as bold as the photograph it was scratched plaster)
+        pave *= (1.0 + 0.30 * ragged) * bold * (0.82 + 0.36 * grain) * (0.84 + 0.32 * patchy) * mix(1.0, 0.77 + 0.44 * tone, slabs);
         // a slab in thirty broken out and laid again in tar or in new concrete; and rain has carried dirt along the joints
         float mend = step(0.965, dice(id + 31.0)) * slabs * step(0.35, at.x) * step(at.x, 7.1) * step(0.3, at.y) * step(at.y, 5.2) * (1.0 - smoothstep(1.0, 4.0, W));
         pave = mix(pave, (die < 0.6 ? vec3(0.12) : vec3(0.27, 0.262, 0.24)) * (0.55 + 0.45 * stone), 0.85 * mend);
@@ -320,19 +321,22 @@ export const GROUND_MAIN = /* glsl */`
       }
       if (run < 1.0) {
         // yellow paint: the taxiway's line and its edges, the lines that lead to each place on the apron, the red line nobody taxies past
+        vec2 b7 = b; b += ragged * vec2(0.07, 0.07);
         float yellow = taxi * (band(b.y, TAXI.x, 0.15, w.y) + band(abs(b.y - TAXI.x), TAXI.y - 1.0, 0.12, w.y)) + link * (1.0 - run) * (band(b.x, LINKS.x, 0.15, w.x) + band(b.x, LINKS.y, 0.15, w.x) + band(b.x, LINKS.z, 0.15, w.x));
         // (and before the runway, across each link, the four lines where one waits to be let on: two whole, two broken)
         yellow += link * (1.0 - run) * (band(abs(b.y + 33.2), 0.45, 0.15, w.y) + band(abs(b.y + 31.4), 0.45, 0.15, w.y) * mix(band(mod(b.x, 1.8), 0.9, 0.45, w.x), 0.5, smoothstep(0.5, 1.2, w.x)));
         yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
         yellow += fore * band(shelter, 0.0, 0.12, w.x) * step(25.0, b.y);
+        b = b7;
+        float thin7 = worn * (0.50 + 0.50 * smoothstep(0.36, 0.58, blades * 0.55 + patchy * 0.45)) * (1.0 - 0.55 * smoothstep(0.62, 0.72, grain));      // (yellow and red are painted once in ten years)
         if (uFine > 0.5 && apron > 0.5 && b.x > 14.0 && b.x < 144.0 && b.y > -118.0 && b.y < -86.0) {
           // the way each one rolls out of its stand and turns down the line: dark where tyres scrub round
           vec2 q3 = vec2(mod(b.x, 26.0), b.y + 102.0); float way4 = q3.y < 0.0 ? min(q3.x, 26.0 - q3.x) : min(abs(length(vec2(min(q3.x - 12.0, 0.0), q3.y)) - 12.0), q3.y < 1.0 ? 26.0 - q3.x : 99.0);
           float drawn = 0.8 * band(way4, 1.95, 0.17, w.x + 0.5 * w.y) + 0.6 * band(way4, 0.0, 0.20, w.x + 0.5 * w.y);
           pave *= 1.0 - 0.42 * drawn * smoothstep(0.34, 0.62, blades * 0.4 + patchy * 0.6) * (q3.y < 0.0 ? 0.45 : 1.0);
         }
-        pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.85 * worn * min(yellow, 1.0));
-        pave = mix(pave, vec3(0.215, 0.022, 0.017) * (0.55 + 0.45 * min(stone, 1.3)), 0.92 * worn * apron * band(b.y + 0.12 * ragged, -141.0, 0.17, w.y) * step(b.x, 150.0));
+        pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.88 * thin7 * min(yellow, 1.0));
+        pave = mix(pave, vec3(0.215, 0.022, 0.017) * (0.55 + 0.45 * min(stone, 1.3)), 0.92 * thin7 * apron * band(b.y + 0.12 * ragged, -141.0, 0.17, w.y) * step(b.x, 150.0));
       }
       if (uFine > 0.5 && W < 0.45 && apron > 0.5 && b.x > 0.0 && b.x < 156.0 && abs(b.y + 97.0) < 1.6) {
         // the number of each stand, yellow on a black plate, to be read by who turns in from the taxiway
