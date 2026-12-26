@@ -584,18 +584,18 @@ vec3 ocean(vec3 ro, vec3 rd) {
     hgt += dot(vec2(wf.z, wb.z) - 0.5, steep.xy * (vec2(0.6, 1.0) * TILE.xy * TALL));
 
     // foam: where the texture says waves broke, and round and behind it what the last ones left, thin
-    float bits = wf.z - 0.5;
+    float bits = (wf.z - 0.5) * (1.0 - 0.8 * smoothstep(1.5, 4.0, lod.x));          // (less of it where its square of 22 m is small in the picture: the foam would fall in rows)
     float fresh = smoothstep(bare + 0.03, bare + 0.34 - 0.08 * g, wb.a + 0.30 * bits);
     foam = max(fresh * mix(fresh, 1.0, g), 0.22 * (1.0 - g) * smoothstep(bare - 0.22, bare + 0.06, wb.a + 0.45 * bits));
     if (g > 0.0) {                              // a gale draws old foam out into long threads down the wind
-      foam = mix(foam, foam * (0.35 + 0.65 * smoothstep(0.42, 0.66, wb.z + 0.5 * swell)), g) + 0.5 * g * smoothstep(0.50, 0.95, wf.a + 1.1 * (wb.z - 0.5));          // (it breaks on the high ones, not evenly all over)
+      foam = mix(foam, foam * (0.35 + 0.65 * smoothstep(0.42, 0.66, wb.z + 0.5 * swell)), g) + 0.5 * g * (1.0 - smoothstep(1.5, 4.0, lod.x)) * smoothstep(0.50, 0.95, wf.a + 1.1 * (wb.z - 0.5));          // (it breaks on the high ones, not evenly all over)
       float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(far + 2.93, 0.0)).g;
-      foam = max(foam, g * 0.55 * smoothstep(0.53, 0.72, thread + 0.35 * (wb.a - 0.15) + 0.45 * bits + 0.25 * wf.a - 0.03));
+      foam = max(foam, g * 0.60 * smoothstep(0.50, 0.85, thread + 0.9 * (wb.a - 0.15) + 0.35 * swell + 0.5 * (lane.r - 0.5) + 0.12 * bits));
     }
     if (foam > 0.01 && lod.x < 5.0 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
-      vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.4, 0.0)); float near = 1.0 - smoothstep(2.0, 5.0, lod.x);
+      vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.9, 0.0)); float near = 1.0 - smoothstep(0.8, 3.8, lod.x);
       heap = 0.5 + near * (net.g - 0.5 + 1.1 * dot(slopeAlong(net.ba - 0.5, vec2(0.94418, 0.32944)), uSunDir.xz));
-      foam = mix(foam, foamCover((1.2 - 0.42 * g) * foam, 0.8 * net.r + 0.2 * net.g + (0.2 + 0.5 * g) * bits, 1.0) * mix(0.45 + 0.5 * min(foam, 1.0), 0.35 + 0.45 * foam * foam + 0.25 * net.g, g) + 0.22 * g * foam * (0.4 + net.r), near);          // (in a gale a froth lies round the thick of it)
+      foam = mix(foam, foamCover((1.2 - 0.42 * g) * foam, 0.8 * net.r + 0.2 * net.g + (0.2 + 0.5 * g) * bits, 0.8) * mix(0.45 + 0.5 * min(foam, 1.0), 0.35 + 0.45 * foam * foam + 0.25 * net.g, g) + 0.22 * g * foam * (0.4 + net.r), near);          // (in a gale a froth lies round the thick of it)
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
@@ -683,7 +683,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // light coming back up out of the water. No two miles of it are the same: greener where the plankton is, clearer beside it
   vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.30, 0.62, 0.10) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
-  body *= (1.0 - 0.17 * wind) * (1.0 + 0.9 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
+  body *= (1.0 - 0.17 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
   if (floorK > 0.0 && uBed.y > 0.0) {          // (the lagoon's floor: pale sand with darker beds of weed and coral in it, deeper towards the middle)
     vec4 n = textureLod(uNoise, P / 1300.0, max(far - 3.3, 0.0)), m = textureLod(uNoise, P.yx / 260.0, max(far - 1.0, 0.0));
     float reef = smoothstep(0.48, 0.60, 0.55 * n.r + 0.45 * m.g), deep = smoothstep(1.05, 0.35, length((P - uCalm.xy) * vec2(1.0, uBed.w)) * uCalm.z + 0.8 * (n.g - 0.5));
@@ -695,7 +695,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 col = mix(body, skyR, Fs) + spec;
 
   // foam, lit as any white thing, thinner where it is old
-  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 - 0.08 * g + (0.76 + 0.50 * g) * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
+  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 - 0.12 * g + (0.76 + 0.85 * g) * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
   if (squall + gust > 0.0) col = mix(col * (1.0 - 0.25 * gust), uFoamA * mix(0.34, 0.52, g), 0.42 * squall);
   if (splash > 0.0) col += uFoamA * (0.35 * splash);

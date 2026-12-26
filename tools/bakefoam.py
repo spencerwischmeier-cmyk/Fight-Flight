@@ -11,7 +11,9 @@ def photo(f): return np.asarray(Image.open(f).convert('L').resize((N, N), Image.
 def level(x):         # the net was photographed a little aslant, its upper part farther off: there it is its own lower part turned half round, the two grown together along the threads
     y = (np.arange(N) + .5) / N; ease = lambda a, b: np.clip((y - a) / (b - a), 0, 1); w = np.maximum(1 - ease(.41, .50), ease(.86, .965))[:, None]; o = np.roll(x[::-1, ::-1], -int(.06 * N), 0); f = lambda q: (q - q.min()) / np.ptp(q)
     m = np.clip(((w * 2 - 1) * 1.6 + .6 * (f(o) - f(x))) * 2.5 + .5, 0, 1); m = m * m * (3 - 2 * m); return x + (o - x) * m
-if len(sys.argv) > 3: a, b = level(photo(sys.argv[2])), photo(sys.argv[3])
+def flat(x, k):       # without what is lighter or darker over a fifth of the square: from high up one would see the squares by it
+    f = np.fft.fftfreq(N) * N; far = np.exp(-(f[:, None] ** 2 + f[None] ** 2) / (2 * 3.0 ** 2)); w = np.fft.ifft2(np.fft.fft2(x) * far).real; return x - k * (w - w.mean())
+if len(sys.argv) > 3: a, b = flat(level(photo(sys.argv[2])), .9), flat(photo(sys.argv[3]), .8)
 def half(x): return x.reshape(M, 2, M, 2).mean((1, 3))
 def even(x):          # every value as often as every other: then foam over `1 - want` covers just `want` of the water
     o = np.argsort(x, axis=None); r = np.empty(o.size, np.float32); r[o] = np.linspace(0, 1, o.size); return r.reshape(x.shape)
