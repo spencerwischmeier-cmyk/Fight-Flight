@@ -128,14 +128,14 @@ export const WEAR_OPEN = /* glsl */`
         alb *= mix(1.0, 0.78 + 0.44 * s3, close3); alb = mix(alb, vec3(0.15, 0.145, 0.14), 0.75 * close3 * smoothstep(0.71, 0.76, s3)); gloss *= 0.7 + 0.6 * s3;
       }
       if (code < -0.4 && vOwn.y > 1.2) {
-        float off2 = step(0.62, cast1(id + 21.0)) * smoothstep(0.035, 0.055, min(e.x, e.y)); vec2 s2 = fract(g) * vec2(1.35, 0.92);
+        float off2 = step(0.84, cast1(id + 21.0)) * smoothstep(0.035, 0.055, min(e.x, e.y)); vec2 s2 = fract(g) * vec2(1.35, 0.92);
         if (off2 > 0.0) {
           float rib = smoothstep(0.035, 0.02, abs(fract(s2.x / 0.45) - 0.5) * 0.45), hide = 1.0 - smoothstep(0.02, 0.12, ow); vec2 bx = floor(s2 / vec2(0.31, 0.24)); float bk = cast1(bx + id);
           vec3 bay = vec3(0.105, 0.115, 0.040) * (0.35 + 0.9 * rib);
           bay = mix(bay, bk < 0.75 ? vec3(0.018) : vec3(0.20, 0.20, 0.19), step(0.42, bk) * box2(fract(s2 / vec2(0.31, 0.24)), vec2(0.10, 0.14), vec2(0.90, 0.80)));
           float pipe1 = abs(s2.y - 0.30 - 0.05 * sin(s2.x * 5.0 + id.x)), pipe2 = abs(s2.y - 0.66 + 0.03 * sin(s2.x * 9.0)), pipe3 = abs(s2.x - 0.95 + 0.10 * sin(s2.y * 7.0));
           bay = mix(bay, vec3(0.42, 0.42, 0.40), smoothstep(0.018, 0.006, pipe1)); bay = mix(bay, vec3(0.42, 0.13, 0.02), smoothstep(0.013, 0.005, pipe2)); bay = mix(bay, vec3(0.03), smoothstep(0.024, 0.014, pipe3));
-          alb = mix(alb, mix(vec3(0.055, 0.058, 0.030), bay, hide), off2); gloss *= 1.0 - off2;
-        } else if (cast1(id + 21.0) > 0.62) alb = mix(alb, vec3(0.30, 0.31, 0.30), 1.0 - smoothstep(0.004, 0.02, ow));                                     // (the bare rim the panel sat on)
+          alb = mix(alb, mix(vec3(0.040, 0.041, 0.030), bay, hide), off2); gloss *= 1.0 - off2;
+        } else if (cast1(id + 21.0) > 0.84) alb = mix(alb, vec3(0.30, 0.31, 0.30), 1.0 - smoothstep(0.004, 0.02, ow));                                     // (the bare rim the panel sat on)
       }
 `;

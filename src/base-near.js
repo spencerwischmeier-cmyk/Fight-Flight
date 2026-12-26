@@ -59,6 +59,7 @@ function shed(K, u, v, n, doors) {
   K.inside = 0.16;
   K.face([u, -9, v], [[u - 29, 0.04, b + 0.4], [u + 29, 0.04, b + 0.4], [u + 29, 0.04, f], [u - 29, 0.04, f]], [0.25, 0.25, 0.24], CAST);
   K.face([u, 5, b - 9], [[u - 27, 0, b + 0.45], [u + 27, 0, b + 0.45], [u + 27, 10.5, b + 0.45], [u - 27, 10.5, b + 0.45]], [0.33, 0.345, 0.32], SHEET);
+  for (let k = 1; k < 13; k++) { const [a, y] = ARCH[k], [c, z] = ARCH[k + 1]; for (const [w, low, m] of [[b + 0.45, 10.5, -9], [f - 0.62, HIGH, 9]]) if (Math.max(y, z) > low) K.face([u, 5, w + m], [[u + a, low, w], [u + c, low, w], [u + c, Math.max(low, z * 0.975), w], [u + a, Math.max(low, y * 0.975), w]], [0.30, 0.315, 0.29], SHEET); }      // (and the lining of both gables above it)
   for (const x of [-15, 0, 15]) for (const z of [-12, 1, 14]) K.box(u + x, v + z, 12.3, 12.5, 0.8, 7, LIT, 1, true);
   K.inside = 1;
   for (const x of [-12, -4, 4, 12]) K.box(u + x, v - 6, archAt(x) - 0.4, archAt(x) + 1.1, 1.6, 1.6, WHITE);                       // vents on the roof
