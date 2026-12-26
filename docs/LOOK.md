@@ -616,6 +616,16 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - `tools/sceneryview.mjs` and `tools/skyscene.mjs` draw the game's own glow now, the lens with it (`"glow":0` leaves it out, `"sharp":1` takes the sharpening too), and `"dump":"shots/lab/dusk-x"` saves the raw picture for `tools/gradelab.py`:
   a whole grade can be tried on any place under any sky, clouds and all, with no browser.
 
+## Inside a cloud, and the morning's colour (round 19)
+
+- **In a cloud the light comes from everywhere** (`IN_CLOUD` in `src/jet.js`; `CLOUD_SKIN` for paint and metal, `CLOUD_SEAT` for the cockpit's inside). The surroundings are the open sky's and know of no cloud, so
+  aircraft and cockpit were black cut-outs before white. By how thick the cloud is at the camera (the probe's green), the surroundings now give way, by as much as the cloud hides of them, to the clouds' own
+  picture, read at two places toward the side a surface faces: the colour is right under every sky without a number of its own. The cockpit gets less the deeper in the tub, a breath of white over all of it
+  (glass and eye), and white mirrors. Out of cloud it costs one comparison; in cloud two looks. The sun itself is the probe's red, as before. `tools/seatlab.mjs` draws it: `"cloud": [r, g, b]`.
+- **`dustTo`** in every sky (`src/sky.js`, used in `src/atmosphere.js`): the colour the low sky away from the sun is pulled toward. It was mauve for all; at dawn it is peach, with the sky's own tint and the sunlight less lilac:
+  a pale yellow band toward the sun, pink away from it, clean blue above. Mist is cream, not salmon.
+- **Dusk's land** gets a quarter more sky light (`landAmb`): behind the hills it was as dark as at night.
+
 ## Pale paint in the showroom (round 14)
 
 `PALE_INDOORS` in `src/jet-paint.js`, run after the skin's colour is final: where `uVeilOn` is 0 (the showroom alone) paint paler than 0.24 gives back

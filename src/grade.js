@@ -11,7 +11,7 @@
 //   corner     how much light the corners keep; grain: film grain (it also hides steps in smooth skies: not under 0.01)
 //   sharp      how much edges are sharpened (free: the last pass reads those neighbours anyway to smooth edges)
 //   day        how much of the sun and of the sky's soft light the aircraft's paint gives back. A camera would close its iris at
-//              noon, and under a grey sky a grey aircraft is darker than the cloud behind it
+//              noon, and under a grey sky a grey aircraft is darker than the cloud behind it. At night and in a storm a little more than all of the sky's: a black one was a hole in the picture
 //   snow       what the grade does over the cold north, a part of it by nearness (overSnow): [exposure times, power times, colour times,
 //              contrast added in the light, how far the warm tint on the bright tones goes back to white]. A white country at noon is a
 //              stop brighter than the sea: the camera closes a little, or it is a sheet of paper. Under cloud it opens, or snow is grey
@@ -32,17 +32,17 @@ const BASE = {
 };
 export const GRADES = {
   // (the sun at the horizon: the camera opens until the shaded half of the sea and a hill's dark side can be read, as anybody taking the picture would)
-  dusk: { under: 0.16, cloudy: 0.28, day: [1, 1], air: 6.5e-5, meter: 0.14, low: [1.06, 1.01, 0.85, 0.035, 0.35, 1.14], exposure: 0.78, black: 0.034, power: 0.97, s: [0.9, 0.25], sat: 0.93, shade: [0.97, 0.98, 1.03], light: [1.03, 1, 0.96], bloom: 0.052, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3] },
-  dawn: { cloudy: 0.24, day: [1, 0.9], air: 7e-5, meter: 0.18, low: [1.10, 1.02, 1.1, 0.03, 0.2, 1.05], exposure: 0.77, black: 0.034, power: 0.96, s: [1, 0.8], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.005, 1.008, 0.985], bloom: 0.064, from: [1.5, 5] },
-  noon: { under: 0.10, cloudy: 0.26, air: 3.6e-5, meter: 0.40, low: [0.97, 1, 0.8, 0.02], exposure: 0.59, black: 0.058, power: 1.05, s: [1, 0.95], sat: 0.96, shade: [0.985, 1, 1.01], light: [1.01, 1, 0.985], from: [2, 6], day: [0.61, 0.50], others: 0.8, snow: [0.82, 1.06, 1.16, 0, 0.9] },
-  overcast: { under: 0.28, air: 6.5e-5, meter: 0.44, exposure: 0.55, black: 0.066, power: 1.03, s: [1, 0.95], sat: 0.94, grain: 0.017, from: [1.5, 5], day: [1, 0.80], others: 0.7, snow: [1.05, 0.95, 1, 0.1, 1] },
-  night: { cloudy: 0.15, air: 5e-5, meter: 0.08, low: [1.12, 0.98, 0.65, 0], exposure: 0.54, black: 0.020, power: 0.97, s: [0.75, 0.4], sat: 0.70, grain: 0.022, others: 1 },
+  dusk: { under: 0.16, cloudy: 0.28, day: [1, 1], air: 6.5e-5, meter: 0.14, low: [1.06, 1.01, 0.85, 0.035, 0.35, 1.14], exposure: 0.78, black: 0.034, power: 0.97, s: [0.9, 0.25], sat: 0.98, shade: [0.97, 0.98, 1.03], light: [1.035, 0.993, 0.96], bloom: 0.052, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3] },
+  dawn: { cloudy: 0.24, day: [1, 0.9], air: 7e-5, meter: 0.18, low: [1.10, 1.02, 1.1, 0.03, 0.2, 1.05], exposure: 0.77, black: 0.034, power: 0.96, s: [1, 0.8], sat: 0.96, shade: [0.97, 0.99, 1.02], light: [1.015, 1.003, 0.98], bloom: 0.064, from: [1.5, 5] },
+  noon: { under: 0.10, cloudy: 0.26, air: 3.6e-5, meter: 0.43, low: [0.97, 1, 0.8, 0.02], exposure: 0.59, black: 0.058, power: 1.05, s: [1, 0.95], sat: 0.96, shade: [0.985, 1, 1.01], light: [1.01, 1, 0.985], from: [2, 6], day: [0.61, 0.50], others: 0.8, snow: [0.82, 1.06, 1.16, 0, 0.9] },
+  overcast: { under: 0.28, air: 6.5e-5, meter: 0.47, exposure: 0.55, black: 0.066, power: 1.03, s: [1, 0.95], sat: 0.94, grain: 0.017, from: [1.5, 5], day: [1, 0.80], others: 0.7, snow: [1.05, 0.95, 1, 0.1, 1] },
+  night: { cloudy: 0.15, air: 5e-5, meter: 0.09, low: [1.12, 0.98, 0.65, 0], exposure: 0.54, black: 0.020, power: 0.97, s: [0.75, 0.4], sat: 0.70, grain: 0.022, day: [1.05, 1.1], others: 1 },
   // Sea mist at dawn: a white floor with the sun on it. Its hollows have to be seen or it is a sheet of paper: contrast in the light,
   // a cool shade against the cream, and a glow that waits for the sun itself
   mist: { air: 7e-5, meter: 0.52, low: [1.1, 0.97, 0.5, 0.02], exposure: 0.50, black: 0.050, power: 1.02, s: [1, 0.95], sat: 0.84, shade: [0.96, 0.985, 1.05], light: [0.99, 1, 1.025], bloom: 0.066, from: [1.8, 6], day: [1, 0.95], others: 0.7, facing: 0.16 },
   // An evening after rain: washed air, so clean darks but an open middle (the sea lay under a mauve veil), and colours a little fuller for the bow
-  rainbow: { cloudy: 0.28, air: 4.4e-5, meter: 0.20, low: [1.2, 0.95, 0.5, 0.03], exposure: 0.66, black: 0.055, power: 0.98, s: [0.95, 0.4], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.03, 1, 0.97], bloom: 0.054, from: [1.6, 5], day: [1, 0.9] },
-  storm: { under: 0.36, air: 9e-5, meter: 0.20, low: [1.12, 0.98, 0.8, 0], exposure: 0.53, black: 0.066, power: 0.92, s: [1, 0.9], sat: 0.80, grain: 0.02, day: [1, 0.96], others: 0.75 },
+  rainbow: { cloudy: 0.28, air: 4.4e-5, meter: 0.19, low: [1.2, 0.95, 0.5, 0.03], exposure: 0.66, black: 0.055, power: 0.98, s: [0.95, 0.4], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.03, 1, 0.97], bloom: 0.054, from: [1.6, 5], day: [1, 0.9] },
+  storm: { under: 0.36, air: 9e-5, meter: 0.22, low: [1.12, 0.98, 0.8, 0], exposure: 0.53, black: 0.066, power: 0.92, s: [1, 0.9], sat: 0.80, grain: 0.02, day: [1, 1.08], others: 0.75 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   // (white balanced for its lamps, as a camera does it: at first the whole hall was brown)
   studio: { exposure: 0.54, black: 0.012, s: [0.6, 0.55], sat: 0.96, shade: [0.96, 0.99, 1.06], light: [0.985, 1, 1.03], corner: 0.6, meter: 0 },

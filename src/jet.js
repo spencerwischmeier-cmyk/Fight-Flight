@@ -72,6 +72,22 @@ const BELOW_LIGHT = /* glsl */`
   // (and in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
   float seen = smoothstep(0.05, -0.6, (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y);
   reflectedLight.indirectSpecular += floorE * (seen * 0.3183) * mix(vec3(0.05), diffuseColor.rgb, metalnessFactor); }`;
+// Inside a cloud there is no sky, no sea and no below: the same white light comes from every side, and nothing has a shadow. The surroundings a paint is lit by know
+// nothing of that (they are the open sky's), so an aircraft in a cloud was a dark cut-out before white. Here they give way, by as much as the cloud hides of them, to the
+// cloud's own picture: its colour, taken toward the side the skin faces. Only while the camera stands in cloud (the probe's green); at any other time one comparison.
+const IN_CLOUD = share => /* glsl */`
+{ float soup = min(2.2 * jetProbe.g, 1.0) * uVeilOn;      // (thin mist too: how much it hides is in its own picture)
+  if (soup > 0.01) {
+    vec4 cloudL = 0.5 * (textureLod(uCloudTex, vec2(0.5) + 0.40 * normal.xy, 0.0) + textureLod(uCloudTex, vec2(0.5) - 0.16 * normal.yx, 0.0)); vec3 light = cloudL.rgb * soup; float open = mix(1.0, cloudL.a, soup);
+    ${share}
+  } }`;
+const CLOUD_SKIN = IN_CLOUD(/* glsl */`float rim = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0);
+    reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * uDay.x * diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor);
+    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * uDay.x * (mix(vec3(0.05), diffuseColor.rgb, metalnessFactor) + 0.25 * rim * rim * rim * rim * (1.0 - roughnessFactor));`);
+// (the inside of the cockpit, src/cockpit-look.js: the deeper in the tub, the less; and a breath of white over all of it, from the glass and the eye)
+const CLOUD_SEAT = IN_CLOUD(/* glsl */`float tub = mix(0.22, 1.0, smoothstep(-1.0, -0.1, vSeatAt.y)) * mix(0.65, 1.0, smoothstep(-0.5, 0.5, sN.y));
+    reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * (1.5 * tub) * diffuseColor.rgb;
+    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * (0.034 + 0.04 * tub * (1.0 - 0.7 * roughnessFactor)); if (sMirror > 0.5) totalEmissiveRadiance = totalEmissiveRadiance * open + light * 0.8;      // (and its mirrors show the same white)`);
 // Bare metal mirrors one spot of sky for each spot of itself, so a pipe seen against a low sun, with only the dark half of the
 // sky behind the camera to mirror, went black and lost its shape. Real burnt metal is rough and dull: a share of all the light
 // that falls on it, from every side, comes back as well.
@@ -134,7 +150,7 @@ function withVeil(mat, shared) {
         vRealView = (viewMatrix * vRealAt).xyz; vNook = (uNookAt * (vMirror > 0.5 ? vRealAt : vec4(vVeilWorld, 1.0))).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + VEIL_PARS + MIRROR_PARS)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + VEIL_LIGHT)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + VEIL_LIGHT + (mat.userData.near ? CLOUD_SEAT : ''))
       .replace('#include <dithering_fragment>', (mat.userData.near ? '' : VEIL_MAIN) + '\n#include <dithering_fragment>');      // (near: the inside of the cockpit, an arm's length off: no mist can stand in between)
     // three.js takes no notice of a material's own envMapIntensity when the surroundings come from the scene (only of
     // the scene's), so a matt paint, a tyre or the inside of a pipe shone like everything else. `shine` puts it back.
@@ -142,7 +158,7 @@ function withVeil(mat, shared) {
       // (`day`, see render: how much of the sun and of the sky's light a surface gives back)
       sh.uniforms.uShine = { get value() { return mat.envMapIntensity; } }; sh.uniforms.uDay = mat.userData.day; sh.uniforms.uNookK = { value: mat.userData.nook ?? 1 };      // (nook: how much of the shade in corners it takes)
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShine, uNookK; uniform vec2 uDay; uniform vec3 uGround, uDeck, uAloft, uNookStep; uniform mat3 uNookTurn; uniform sampler3D uNook; varying vec3 vNook;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + SUN_SHINE + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + NOOK);
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x;\n' + SUN_SHINE + METAL_LIGHT + 'reflectedLight.indirectDiffuse *= uShine * uDay.y; reflectedLight.indirectSpecular *= uShine * (0.5 + 0.5 * uDay.y);\n' + BELOW_LIGHT + CLOUD_SKIN + NOOK);
     }
     if (MIRROR_OK) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = mirrorUp(normal);')
