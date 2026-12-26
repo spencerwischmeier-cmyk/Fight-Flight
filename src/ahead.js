@@ -7,7 +7,7 @@
 //
 // main.js calls step() once a frame while nobody is flying. `want(key, make, now)`: make() gives the generator; with
 // `now` it goes first and is given a step every frame, else a step every EASY frames.
-import { buildAhead, buildAircraft, cockpitFor, forgetPlain, shapeHere, trimBuilt, wantShape } from './aircraft/index.js';
+import { buildAhead, buildAircraft, cockpitAhead, forgetPlain, shapeHere, trimBuilt, wantShape } from './aircraft/index.js';
 import { mountAircraft, ownFinStrip, evenWalls, smoothGlass } from './jet-mount.js';
 
 const EASY = 7;
@@ -55,7 +55,7 @@ export function* aircraftAhead(id, jet) {
     mountAircraft(buildAircraft(id), jet.mats, jet.glow);
   }
   yield;
-  cockpitFor(id);
+  yield* cockpitAhead(id);
   return { on: jet?.airframeId };
 }
 

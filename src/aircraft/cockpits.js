@@ -299,7 +299,9 @@ const SPECS = {
 addFits(SPECS, 'cockpit');
 export const COCKPIT_IDS = Object.keys(SPECS);
 
-export function buildCockpit(id, model) {
+// (in one go, or a piece at a time while the picture moves: src/ahead.js)
+export function buildCockpit(id, model) { const run = cockpitSteps(id, model); let r; do r = run.next(); while (!r.done); return r.value; }
+export function* cockpitSteps(id, model) {
   const S = SPECS[id];
   if (!S || !model?.anchors?.eye || !model.parts?.canopy || !model.parts?.skin) return null;
   const M = measure(model), { E, sill, skin, inWell, rim, LIFT } = M, t = new Pieces(E);
@@ -327,6 +329,7 @@ export function buildCockpit(id, model) {
   // a slanted panel's own frame: where it starts, which way is right and which is up on it
   const frameAt = (o, x, y) => { const X = unit(x), Z = unit(cross(X, y)), Y = cross(Z, X); return new THREE.Matrix4().makeBasis(new THREE.Vector3(...X), new THREE.Vector3(...Y), new THREE.Vector3(...Z)).setPosition(...o); };
 
+  yield;
   // ---- walls, the shelf behind each wall's top, the floor
   const N = 9, zs = Array.from({ length: N + 1 }, (_, i) => lerp(-pz, zb, i / N));
   for (let i = 0; i < N; i++) {
@@ -371,6 +374,7 @@ export function buildCockpit(id, model) {
   };
   across(-pz, x => coam(x, -pz), C.panel, true);
   across(zb, x => deck(x, zb), mul(wall, 0.7));
+  yield;
   // ---- the coaming ahead of the panel, and the deck behind the seat: smooth sheets, closer rows of points at their shoulders
   const sheet = (zA, zB, R, K, at, col, bend) => t.grid(Array.from({ length: R + 1 }, (_, r) => { const z = lerp(zA, zB, r / R), x = rim(z).x; return Array.from({ length: K + 1 }, (_, c) => { const v = c / K * 2 - 1, u = bend ? Math.sin(v * Math.PI / 2) : v; return [u * x, at(u * x, z), z]; }); }), (r) => typeof col === 'function' ? col(r / R) : col);
   t.k = KIND.coaming;
@@ -394,6 +398,7 @@ export function buildCockpit(id, model) {
     } }
   t.k = 0;
 
+  yield;
   // ---- the canopy's own frame, seen from within: the outside frame (hidden from the seat) drawn again a little inside
   // the glass. Its sill rails go in as they are. Of its hoops, the one ahead (the windscreen's bow) is a proper casting
   // with rounded edges, rubber down both sides where the glass sits in it, and screws; the ones behind are plain bands.
@@ -462,6 +467,7 @@ export function buildCockpit(id, model) {
     t.k = 0;
   }
 
+  yield;
   // ---- the panel: its plates and seams, screens in their frames with keys round them, dials in theirs, lamps and switches
   const zp = -pz + 0.005, zf = -pz + 0.002, screens = {}, dials = [];
   // a darker halo on the panel round something that stands proud of it
@@ -525,6 +531,7 @@ export function buildCockpit(id, model) {
   { const x = wide + 0.004, y = seeY - 0.014; t.k = KIND.lamp;
     for (const s of [1, -1]) if (x < rim(-pz).x * 0.8) { t.key(s * x, y, 0.009, 0.0065, zf, zp + 0.008, mul(C.red, 0.55)); warn.push(abs([s * x, y, zp + 0.012])); t.key(s * x, y - 0.019, 0.009, 0.0065, zf, zp + 0.008, mul(C.amber, 0.5)); }
     t.k = 0; }
+  yield;
   // ---- the pedestal between the pilot's knees, and the rudder pedals in their wells
   { const h = 0.1, z1 = -pz + 0.2, y0 = Math.min(seeY - low - 0.075, -0.56), y1 = y0 - 0.13;
     t.quad([-h, floor, z1], [h, floor, z1], [h, y1, z1], [-h, y1, z1], deep, mul(wall, 0.7)); t.quad([-h, y1, z1], [h, y1, z1], [h, y0, zp], [-h, y0, zp], mul(wall, 0.75), mul(wall, 0.9));
@@ -534,6 +541,7 @@ export function buildCockpit(id, model) {
     t.k = KIND.rubber; for (const x of [-0.045, 0.045]) t.knob(x, L * 0.17, 0.015, 0, 0.02, mul(C.sw, 0.25)); t.k = KIND.lamp; t.quad([-0.05, L * 0.76, 0.002], [0.05, L * 0.76, 0.002], [0.05, L * 0.88, 0.002], [-0.05, L * 0.88, 0.002], mul(C.green, 0.35)); t.at = null; t.k = 0;
     for (const s of [1, -1]) { t.quad([s * 0.12, floor + 0.02, zf], [s * 0.25, floor + 0.02, zf], [s * 0.25, -0.68, zf], [s * 0.12, -0.68, zf], C.black); t.k = KIND.metal; t.box(Math.min(s * 0.14, s * 0.23), Math.max(s * 0.14, s * 0.23), -0.86, -0.76, zp + 0.03, zp + 0.045, mul(C.worn, 0.7), mul(C.worn, 0.25)); for (const q of [-0.84, -0.81, -0.78]) t.box(Math.min(s * 0.14, s * 0.23), Math.max(s * 0.14, s * 0.23), q, q + 0.006, zp + 0.045, zp + 0.05, C.worn, C.black); t.k = 0; } }
 
+  yield;
   // ---- the quarter panels: from the panel's ends back along each side, falling away toward the pilot's elbows. The
   // left one carries the throttle and the undercarriage handle, the right one lamps and switches (and a side stick).
   const wF = Math.min(Math.max(xi(-pz), wide), sill(-pz).w - 0.03), wR = Math.min(sill(zR).w - 0.08, Math.max(xi(zR) + 0.01, wF + 0.02)), yR = -0.4, zF = zp + 0.004, yF = Math.min(coam(wF, -pz) - 2 * ROLL, seeY) - 0.022;
@@ -565,6 +573,7 @@ export function buildCockpit(id, model) {
     t.at = null;
   }
 
+  yield;
   // ---- side consoles with rows of switches, the seat, and what stands on the coaming
   const cw = Math.min(xi(-0.5), xi(-0.1), xi(0.2)), cy = -0.6;
   for (const s of [1, -1]) {
@@ -600,6 +609,7 @@ export function buildCockpit(id, model) {
     for (const s of [1, -1]) t.box(s * 0.078 - 0.005, s * 0.078 + 0.005, -0.14, 0.1, 0.3, 0.315, C.worn, mul(C.worn, 0.5));
   }
 
+  yield;
   // ---- two small mirrors on short arms from the windscreen's bow, a little over level and outside the 25 degrees that
   // stay clear. What is in them is painted: sky, a pale line of horizon, the sea, and one of this aircraft's fins.
   if (front1) {
@@ -631,6 +641,7 @@ export function buildCockpit(id, model) {
     }
   }
 
+  yield;
   // ---- the head-up unit: the glass, as far ahead as the windscreen lets it stand, held at its sides by two cheeks on
   // the housing the picture is thrown from; on the housing's face, under the glass, the keys the pilot uses most
   let glass = null;
@@ -691,6 +702,7 @@ export function buildCockpit(id, model) {
     t.at = new THREE.Matrix4().setPosition(x, y + h - 0.002, z); t.grid([0.5, 0.95, 1, 0.8].map((k, r) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * h * 1.25 * k, Math.sin(a) * h * k, [-0.03, -0.022, 0, 0.006][r]]; })), r => mul(C.cloth, 1 + r * 0.8), { loop: true });
     t.k = KIND.glass; t.quad([-h, -h * 0.55, 0.0062], [h, -h * 0.55, 0.0062], [h, h * 0.55, 0.0062], [-h, h * 0.55, 0.0062], C.black, [0.05, 0.06, 0.06]); for (let i = -2; i < 3; i++) t.quad([i * h * 0.38 - 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, h * (i ? 0.1 : 0.4), 0.0068], [i * h * 0.38 - 0.0007, h * (i ? 0.1 : 0.4), 0.0068], C.white); t.at = null; t.k = 0;
   }
+  yield;
   // ---- the levers, and the pilot's hands on them: the left on the throttle, on top of the left quarter panel; the right
   // on a stick between the knees, or on a short one on the right quarter panel
   const lever = (kind, base, at, lean, s, elbow) => ({ base: abs(base), top: abs(at), geometry: leverWithHand(kind, base, at, lean, s, S, elbow).translate(...abs(base)) });      // (its shape is in the aircraft's coordinates like everything else)

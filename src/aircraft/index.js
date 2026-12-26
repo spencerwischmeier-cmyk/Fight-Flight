@@ -18,7 +18,7 @@ import { buildJetDetail } from '../jet-detail.js';
 import { SHAPES, shapeOf, shapeHere, wantShape } from './shapes.js';
 import { gearSteps } from './gear.js';
 import { GRADE } from '../airframe-kit.js';
-import { buildCockpit } from './cockpits.js';
+import { buildCockpit, cockpitSteps } from './cockpits.js';
 
 const DEG = Math.PI / 180;
 // (an aircraft's own module is fetched when it is wanted: src/aircraft/shapes.js. A module that gives null is not built yet: its stand-in is shown)
@@ -238,6 +238,12 @@ export function cockpitFor(id) {
   if (!shapeHere(entry.id)) return null;
   if (!seats.has(entry.id)) { let c = null; try { c = buildCockpit(entry.id, buildAircraft(entry.id)) ?? null; } catch (e) { c = null; } seats.set(entry.id, c); }
   return seats.get(entry.id);
+}
+// The same a piece at a time, for src/ahead.js (in one go it was the longest single step of bringing an aircraft on show).
+export function* cockpitAhead(id) {
+  if (seats.has(id) || !shapeHere(id)) return;
+  let c = null; try { c = (yield* cockpitSteps(id, buildAircraft(id))) ?? null; } catch (e) { c = null; }
+  if (!seats.has(id)) seats.set(id, c);
 }
 
 // true once an aircraft has a shape of its own (not a stand-in)
