@@ -71,7 +71,7 @@ export class Crew {
       o.mesh = new THREE.Mesh(g, material); o.mesh.name = name; o.mesh.frustumCulled = false; o.mesh.visible = false; o.mesh.matrixAutoUpdate = o.mesh.matrixWorldAutoUpdate = false; return o;
     };
     this.near = set(NEAR, 'deck crew near'); this.rest = set(n, 'deck crew'); this.mesh = this.rest.mesh; this.close = this.near.mesh; this.g = this.rest.g;
-    this.hue = PEOPLE.map(([who], i) => { const c = JERSEY[who], k = 0.82 + 0.3 * ((i * 0.618) % 1); return c.map(x => x * k); });
+    this.hue = PEOPLE.map(([who], i) => { const c = JERSEY[who], k = 0.74 + 0.3 * ((i * 0.618) % 1), grey = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2], old = 0.12 + 0.26 * ((i * 0.377) % 1); return c.map(x => (x + (grey * 1.1 - x) * old) * k); });          // (washed and bleached by the sun: no two alike)
     const s = new THREE.InstancedBufferGeometry(), attr = (k, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); s.setAttribute(k, a); return a; }; s.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1]), 3)); s.setIndex([0, 1, 2, 0, 2, 3]); this.at = attr('iAt', 4); this.pose = attr('iPose', 4); s.instanceCount = n;
     this.shade = new THREE.Mesh(s, shade); this.shade.name = 'crew shadows'; this.shade.frustumCulled = false; this.shade.visible = false; this.shade.renderOrder = -0.5; this.shade.matrixAutoUpdate = this.shade.matrixWorldAutoUpdate = false;
   }

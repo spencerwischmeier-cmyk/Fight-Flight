@@ -159,7 +159,7 @@ export class DeckClose {
     if (G.trap >= 0 && G.trap < 3.2 && G.jet) for (let i = 0; i < 14; i++) { const born = i * 0.09, t = G.trap - born; if (t < 0 || t > 1.9) continue; const k = t / 1.9; puff(G.jet[0] + (i % 2 ? 1.8 : -1.8) + Math.sin(i * 4) * 0.4, Y + 0.3 + 1.4 * k, G.jet[1] + 3 + t * wind * 1.2 + i * 0.4, 0.6 + 2.6 * k, 0.32 * (1 - k) * Math.max(0, 1 - G.trap / 3.2), i + 120, 0.8); }
     // spray over the bow as she puts it down into a sea, and a white line of it along her side
     const sea = clamp(0.25 + this.u.uWet.value, 0, 1);          // (in a calm it stays low about the bow; in foul weather it comes over the deck)
-    if (ship.speed > 3 && d < 700) for (let i = 0; i < 12; i++) { const beat = now / 6.5 + i * 0.013, q = beat % 1, n = Math.floor(beat), s = i % 2 ? 1 : -1; if (q > 0.42 || (n * 7) % 3 === 0) continue; const k = q / 0.42; puff(s * (5 + 9 * k + (i % 5) * 1.3), 3 + (6 + 14 * sea + (i % 4) * 2) * Math.sin(Math.min(1, k * 1.15) * 2.4), -147 + k * (16 + (i % 3) * 7) - (i % 4), 1.6 + (2.4 + 4.5 * sea) * k, (0.07 + 0.12 * sea) * Math.sin(k * Math.PI), i + 160, 1.5); }
+    if (ship.speed > 3 && d < 700) for (let i = 0; i < 12; i++) { const beat = now / 6.5 + i * 0.013, q = beat % 1, n = Math.floor(beat), s = i % 2 ? 1 : -1; if (q > 0.42 || (n * 7) % 3 === 0) continue; const k = q / 0.42; puff(s * (5 + 9 * k + (i % 5) * 1.3), 3 + (5 + 9 * sea + (i % 4) * 2) * Math.sin(Math.min(1, k * 1.15) * 2.4), -147 + k * (16 + (i % 3) * 7) - (i % 4), 1.6 + (2.4 + 4.5 * sea) * k, (0.06 + 0.075 * sea) * Math.sin(k * Math.PI), i + 160, 1.5); }
   }
 }
 

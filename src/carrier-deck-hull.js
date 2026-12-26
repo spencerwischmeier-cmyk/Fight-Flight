@@ -115,6 +115,6 @@ void main() {
   // ---- lamps behind glass: warm ones; the bridge is kept dark to see out of, with the glow of its screens
   float L = uLights * uLights; col += glow * lampCol * 1.1 * L;
   if (lit > 0.5) { bool cold = vCol.b > vCol.r * 0.9; float in_ = isle > 0.5 ? 0.35 + 0.9 * h2(floor(vec2(q.x / 1.45, p.y / 2.0))) : 1.0; vec3 g = isle > 0.5 && cold ? vec3(0.20, 0.42, 0.34) * (0.25 + 0.5 * texture2D(uNoise, q * 0.45).g) : vCol * vGlow * (isle > 0.5 ? 0.6 : 1.0); col += g * in_ * (0.65 + 0.35 * fract(p.y)) * (isle > 0.5 ? L : uLights); }
-  if (rm.w > 0.0) { vec3 in_ = rm.x * (uAmb * 0.75 + uSunE * (0.05 + 0.25 * rm.z * lets * max(dot(n, uSunDir), 0.0))) + rm.x * vec3(1.0, 0.62, 0.30) * (0.25 + 5.0 * L) * (0.4 + 0.6 * smoothstep(0.0, 3.0, rm.y)); col = mix(col, in_, rm.w); }          // (a yellow lamp burns in there day and night)
+  if (rm.w > 0.0) { vec3 in_ = rm.x * (uAmb * 0.75 + uSunE * (0.05 + 0.25 * rm.z * lets * max(dot(n, uSunDir), 0.0))) + rm.x * vec3(1.0, 0.62, 0.30) * (0.25 + 3.0 * L) * (0.4 + 0.6 * smoothstep(0.0, 3.0, rm.y)); col = mix(col, in_, rm.w); }          // (a yellow lamp burns in there day and night)
   gl_FragColor = vec4(hazed(col), 1.0);
 }`;
