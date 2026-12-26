@@ -79,6 +79,7 @@ const LUG_Z = 0.72, GUN = [-0.735, -0.115, -2.95];
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, up = F.up, down = F.down;
   const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 31, capCols: far ? 9 : 61, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [0], y: ENGINE_Y, r: SEAT_R } });
+  if (!far) for (const g of skin.slice(2)) K.flat(g);          // (the body's closed end shows only as a finger's width round the petals: in shadow, black)
   yield;
   const dark = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
