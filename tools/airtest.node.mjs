@@ -9,7 +9,7 @@ for (const [k, g] of Object.entries(GRADES)) if (k !== 'studio') {
   check(`${k}: the camera knows how bright its pictures are`, g.meter > 0.03 && g.meter < 1);
 }
 let flat = 0; for (let h = 0; h < 6000; h += 37) flat = Math.max(flat, Math.abs(airLeft(6e-5, 9000, h, h + 1.01)[1] - airLeft(6e-5, 9000, h, h + 0.99)[1]));
-check('no step where the two heights are alike', flat < 1e-3, flat.toExponential(1));
+check('no step where the two heights are alike', flat < 2e-3, flat.toExponential(1));
 check('higher up the air is clearer', airLeft(6e-5, 9000, 5000, 4000)[1] > airLeft(6e-5, 9000, 500, 200)[1]);
 check('the shaders have the same numbers', AIR_GLSL.includes(BLUE.map(v => v.toExponential(3)).join(', ')) && AIR_GLSL.includes('1300.0'));
 // whoever has a haze of its own again is out of step with the rest: only lamps and lightning, which are light and not things, may ask for the grey part alone

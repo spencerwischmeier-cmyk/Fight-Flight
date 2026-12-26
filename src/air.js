@@ -9,18 +9,21 @@
 // itself: it takes blue out of what is behind it and lays blue in front, at every height. So a hill is clear and full of contrast near by, bluer
 // with every kilometre, and a far bright cloud goes a little cream; toward a low sun the horizon is gold, and so is the air.
 export const HAZE_H = 1300;                               // metres up by which two thirds of the haze lie below
+export const LOW = 1.4, LOW_H = 90;                        // and spray and damp close over the water: so much more again, gone by two hundred metres. It is what softens the horizon for whoever flies low
 export const BLUE = [5.0e-6, 11.0e-6, 26.0e-6];           // per metre, red green blue
 export const HIGH_HAZE = 0.9e-5;                          // clouds are never seen through less haze than this, or the far end of their picture would show
 const vec = a => `vec3(${a.map(v => v.toExponential(3)).join(', ')})`;
 
 export const AIR_GLSL = /* glsl */`
 const float HAZE_H = ${HAZE_H.toFixed(1)};
+const float LOW = ${LOW.toFixed(2)}, LOW_H = ${LOW_H.toFixed(1)};
 const vec3 AIR_BLUE = ${vec(BLUE)};
 const float HIGH_HAZE = ${HIGH_HAZE.toExponential(3)};
 // the share of sea-level haze on the way between two heights
 float airShare(float h0, float h1) {
   h1 = max(h1, 0.0); float dh = h0 - h1;
-  return abs(dh) > 1.0 ? HAZE_H * (exp(-h1 / HAZE_H) - exp(-h0 / HAZE_H)) / dh : exp(-h0 / HAZE_H);
+  vec2 H = vec2(HAZE_H, LOW_H), a = exp(-h0 / H), b = exp(-h1 / H);
+  return dot(abs(dh) > 1.0 ? H * (b - a) / dh : a, vec2(1.0, LOW));
 }
 // how much of its own light a thing keeps, dist metres off behind that much haze (uHazeB * dist * airShare)
 vec3 airLeft(float haze, float dist) { return exp(-(haze + AIR_BLUE * dist)); }
@@ -34,7 +37,7 @@ vec3 airColor(vec3 horizon, vec3 ambSky, float dist, float sunY) {
 
 // The same in plain numbers, for tests and for anybody who has to ask without a shader.
 export function airLeft(b, dist, h0, h1, out = [0, 0, 0]) {
-  const lo = Math.max(h1, 0), dh = h0 - lo, share = Math.abs(dh) > 1 ? HAZE_H * (Math.exp(-lo / HAZE_H) - Math.exp(-h0 / HAZE_H)) / dh : Math.exp(-h0 / HAZE_H);
+  const lo = Math.max(h1, 0), dh = h0 - lo, layer = H => Math.abs(dh) > 1 ? H * (Math.exp(-lo / H) - Math.exp(-h0 / H)) / dh : Math.exp(-h0 / H), share = layer(HAZE_H) + LOW * layer(LOW_H);
   for (let i = 0; i < 3; i++) out[i] = Math.exp(-(b * dist * share + BLUE[i] * dist));
   return out;
 }

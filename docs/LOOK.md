@@ -479,7 +479,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 
 - **The air** (`src/air.js`, `AIR_GLSL`): ONE formula for sea, land, trees, standing woods, boats, falls, drift ice, clouds, ships, wakes and every aircraft but the player's own.
   What a thing keeps of its light is `airLeft(uHazeB * dist * airShare(cameraPosition.y, y), dist)`, red, green and blue apart: the grey haze (thick at the sea, gone by a few
-  thousand metres) times the air's own blue (`BLUE`, the same at every height). What is put in its place is `(1 - that) * airColor(horizon, uAmbSky, dist, uSunDir.y)`: the sky's
+  thousand metres; `LOW`: spray close over the water) times the air's own blue (`BLUE`, the same at every height). What is put in its place is `(1 - that) * airColor(horizon, uAmbSky, dist, uSunDir.y)`: the sky's
   colour at the horizon in that direction (`skyLut` at 0.004 up); with the sun low the near air is cooler than the horizon (it is lit by the whole sky), or hills at sunset are mustard.
   Anything new that is far off: use these three and `uHazeB` (`world.haze`; for `jet.far` materials it is there already, with `uHaze` the horizon's colour the way the camera looks).
 - **How thick**: `air` in each grade (`src/grade.js`), handed on by `World.setAir`; snow adds to it (`setMurk`). 4.6e-5 at noon, 6.5e-5 at dusk, 9e-5 in a storm.

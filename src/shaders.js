@@ -544,7 +544,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (uMoAc.x + uMoBc.x > 0.0) col += momentSea(vec3(P.x, 0.0, P.y), N, V, var, uWater);
 
   // haze thickens toward the horizon
-  float od = uHazeB * HAZE_H * (1.0 - exp(-ro.y / HAZE_H)) / max(-rd.y, 1e-5);
+  float od = uHazeB * airShare(ro.y, 0.0) * t;      // (src/air.js)
   return mix(airColor(hazeColor(rd), uAmbSky, t, L.y), col, airLeft(od, t));
 }
 
