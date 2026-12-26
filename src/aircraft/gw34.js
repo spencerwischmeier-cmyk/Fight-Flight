@@ -125,7 +125,7 @@ export function* steps({ far = false } = {}) {
     const o = at(STUB + 0.03), d = [Math.sin(CANT) * s, Math.cos(CANT), 0], hang = [o.le[0], o.le[1], SHAFT_Z];
     const moving = K.merge(K.flyingSurface({ at, far, K: far ? 2 : 13, normal: at.normal, rootWall: true, wicks: 2, spans: far ? [-0.1, TAIL_S] : [STUB + 0.03, 1.2, 1.9, ...tipSpans(TAIL_S, 0.36)], ...paint }).fixed);
     moving.translate(-hang[0], -hang[1], -hang[2]);
-    F.mover(out, 'tail' + side, moving, hang, d, { yaw: 17 * DEG, pitch: -s * 15 * DEG, roll: -s * 4 * DEG, max: 24 * DEG });
+    F.mover(out, 'tail' + side, moving, hang, d, { yaw: 17 * DEG, pitch: -s * 15 * DEG, roll: -4 * DEG, max: 24 * DEG });
     yield;
     if (!far) {
       const root = K.flyingSurface({ at, K: 13, normal: at.normal, spans: [-0.2, STUB], ...paint });
