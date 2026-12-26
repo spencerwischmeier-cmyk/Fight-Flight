@@ -60,10 +60,12 @@ export function chooseEnd(o, r = Math.random()) {
 
 // ---------------------------------------------------------------- the enemy's shape, cut in four
 const shapes = {}, uncut = {};
-const wholeShape = kind => { if (!uncut[kind]) dimNook(uncut[kind] = buildEnemyShape(kind, false, false)); return uncut[kind]; };          // (half the work of a cut: on the title screen it has a frame to itself)
-export function cutShape(kind) {
+// (close: the shape the fight draws it with near by. Where that is all of it, and somebody has looked into its corners already, it is taken as it is: nothing is built twice)
+const TURNING = { gunship: 1, jammer: 1, transport: 1 };          // (what turns by itself on these is not in it)
+const wholeShape = (kind, close = null) => uncut[kind] ??= close?.userData.nook === false && !TURNING[kind] ? { g: close } : { g: dimmed(buildEnemyShape(kind, false, false)), own: true }, dimmed = g => { dimNook(g); return g; };          // (half the work of a cut: on the title screen it has a frame to itself)
+export function cutShape(kind, close = null) {
   if (shapes[kind]) return shapes[kind];
-  const g = wholeShape(kind), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index?.array, n = P.count, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), PA = P.array, NA = N.array, CA = C.array, SA = g.attributes.aSkin.array, KA = g.attributes.aNook.array;
+  const { g, own: mine } = wholeShape(kind, close), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index?.array, n = P.count, T = (I ? I.length : n) / 3, at = k => (I ? I[k] : k), PA = P.array, NA = N.array, CA = C.array, SA = g.attributes.aSkin.array, KA = g.attributes.aNook.array;
   // the closed parts it was built from: corners that share a triangle or a place belong together
   const up = new Int32Array(n), seen = new Map(), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
   for (let i = 0; i < n; i++) up[i] = i;
@@ -117,7 +119,7 @@ export function cutShape(kind) {
   { const A = enemyAnchors(kind); if (A.nozzles?.length) engine(A.nozzles[0], A.nozzleRadius ?? 0.4, { pos, nor, col, part, idx, skin, nook, tear }); }
   const S = finish(pos, nor, col, part, idx, loops, root, zm, { skin, nook, tear });
   if (fin) S.hot[FIN].set(mid(fin, 0), fin.lo[1], mid(fin, 2));
-  S.badge = badgeOf(g); g.dispose(); delete uncut[kind];
+  S.badge = badgeOf(g); if (mine) g.dispose(); delete uncut[kind];
   return (shapes[kind] = S);
 }
 // An engine out of its aircraft: the fan at the front, casings, belts, the pipe; lying where it lay, its mouth at `at`. Bare metal, scorched.
@@ -305,7 +307,7 @@ export class Ends {
   _ready(kind) {
     const m = this.mesh[kind];
     if (!m) return null;
-    const S = m.whole ? (m.shape ??= cutCraft(m.whole)) : cutShape(kind);
+    const S = m.whole ? (m.shape ??= cutCraft(m.whole)) : cutShape(kind, this.C.foeMesh?.[kind]?.close.geometry);
     if (!m.cut) { m.cut = true; const g = m.geometry; for (const k in S.geometry.attributes) g.setAttribute(k, S.geometry.attributes[k]); if (S.badge) m.badge.set(...S.badge); g.setIndex(S.geometry.index); }
     return S;
   }
@@ -586,7 +588,7 @@ export class Ends {
       const m = this.mesh[this.soon[0]], x = m.shape ? null : (m.run ??= cuttingCraft(m.whole)).next();
       if (!x || x.done) { if (x) m.shape = x.value; m.run = null; this._ready(this.soon.shift()); }
     }
-    if (!warm && this.made < ENEMY_KINDS.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind); } else { this._ready(kind); this.made++; } }
+    if (!warm && this.made < ENEMY_KINDS.length && laid > 20 && laid % 4 === 0) { const kind = ENEMY_KINDS[this.made]; if (laid % 8) { if (!shapes[kind]) wholeShape(kind, this.C.foeMesh?.[kind]?.close.geometry); } else { this._ready(kind); this.made++; } }
   }
   // The fire on one that is falling (combat.js, _drawJets), d metres from the camera.
   burns(S, e, d, now) {
