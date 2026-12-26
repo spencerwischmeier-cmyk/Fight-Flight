@@ -21,6 +21,14 @@ function hull(S, side, stripe, under, deck, high) {
   const e = S[S.length - 1]; for (let k = 0; k < 3; k++) { const a = at(e, k), b = at(e, k + 1); P.quad([-a[0], a[1], a[2]], [-b[0], b[1], b[2]], b, a, shade([side, stripe, under][k], 0.9)); }
   return P;
 }
+// The rail along the edge of her deck, both sides and across the stern: thin sheets seen from either side, on which the paint
+// (src/foe-worn.js) draws the wires and posts. How high one is on it is in its colour, which nothing else has.
+export const RAIL = [0.301, 0.302, 0.303];
+function rails(S) {
+  const P = new Piece(), sheet = (a, b) => { const up = v => [v[0], v[1] + 1.15, v[2]]; for (const [p, q] of [[a, b], [b, a]]) { P.quad(p, q, up(q), up(p), RAIL); const n = P.c.length; for (let i = 6; i > 0; i--) P.c[n - i] += 0.01; } };
+  for (let i = 0; i < S.length - 1; i++) { const a = S[i], b = S[i + 1]; for (const s of [1, -1]) sheet([s * (a[1] - 0.12), a[2], a[0]], [s * (b[1] - 0.12), b[2], b[0]]); }
+  const e = S[S.length - 1]; sheet([-e[1] + 0.12, e[2], e[0] - 0.12], [e[1] - 0.12, e[2], e[0] - 0.12]); return P;
+}
 const faces = (P, k) => { const [a, b, c] = [0, 1, 2].map(j => P.i[k + j] * 3), p = P.p; return (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]); };          // up or down
 function finish(list) {
   for (const P of list) { const p = P.p, i = []; for (let k = 0; k < P.i.length; k += 6) { const q = [0, 1, 2, 4, 5].map(j => P.i[k + j] * 3 + 1); if (p[q[0]] < 2 || q.some(v => Math.abs(p[v] - p[q[0]]) > 1e-6) || faces(P, k) > 0) i.push(...P.i.slice(k, k + 6)); } P.i = i; }          // (the underside of every block: nobody sees it)
@@ -30,7 +38,7 @@ function finish(list) {
 // guns: with her two guns laid fore and aft (the carrier's escorts; in the fight they are pieces of their own that turn: TURRETS in src/ships.js)
 export function escortShape(guns = false) {
   const o = [], put = (...a) => o.push(block(...a));
-  o.push(hull([[-66, 0.35, 10.7, -61.8, 0.25], [-60, 3, 9.8, -57, 1.7], [-52, 5.4, 8.9, -50, 3.6], [-45, 6.6, 8.3, -43, 5], [-30, 7.35, 8.2, -30, 6.4], [-8, 7.5, 8.2, -8, 7], [32, 7.5, 8.2, 32, 7], [52, 7, 8.2, 52, 6.5], [66, 6.2, 8.2, 65, 5.4]], GREY, DARK, RED, DECK, 1.7));
+  const S = [[-66, 0.35, 10.7, -61.8, 0.25], [-60, 3, 9.8, -57, 1.7], [-52, 5.4, 8.9, -50, 3.6], [-45, 6.6, 8.3, -43, 5], [-30, 7.35, 8.2, -30, 6.4], [-8, 7.5, 8.2, -8, 7], [32, 7.5, 8.2, 32, 7], [52, 7, 8.2, 52, 6.5], [66, 6.2, 8.2, 65, 5.4]]; o.push(hull(S, GREY, DARK, RED, DECK, 1.7), rails(S));
   // forward: the launcher's lids let into the deck, a breakwater, anchors
   put(0, 8.2, -33, 8.6, 1, 8.4, LEAD, 0.97); for (const x of [-2.6, 0, 2.6]) for (const z of [-35.4, -33, -30.6]) put(x, 9.2, z, 2.1, 0.12, 1.9, GREY);
   for (const s of [1, -1]) { put(s * 2.6, 8.5, -50.6, 5, 1, 0.4, GREY, 1); put(s * 4.5, 6.2, -55.4, 0.8, 1.8, 1.5, DARK); }
@@ -56,7 +64,7 @@ export function escortShape(guns = false) {
 
 export function cargoShape() {
   const o = [], put = (...a) => o.push(block(...a));
-  o.push(hull([[-85, 0.6, 13.8, -80.5, 0.4], [-78, 5.6, 12.9, -75.4, 3.4], [-67, 9.4, 12.2, -65.6, 7.2], [-66.9, 9.4, 10.5, -65.5, 7.2], [-50, 10.8, 10.5, -50, 9.7], [-28, 11, 10.5, -28, 10.4], [48, 11, 10.5, 48, 10.4], [74, 10.6, 10.5, 72, 8.8], [85, 9, 10.5, 81, 6]], BLACK, RED, RED, PLATE, 3.1));
+  const S = [[-85, 0.6, 13.8, -80.5, 0.4], [-78, 5.6, 12.9, -75.4, 3.4], [-67, 9.4, 12.2, -65.6, 7.2], [-66.9, 9.4, 10.5, -65.5, 7.2], [-50, 10.8, 10.5, -50, 9.7], [-28, 11, 10.5, -28, 10.4], [48, 11, 10.5, 48, 10.4], [74, 10.6, 10.5, 72, 8.8], [85, 9, 10.5, 81, 6]]; o.push(hull(S, BLACK, RED, RED, PLATE, 3.1), rails(S));
   // the forecastle: winches, a mast with its lamp; hatches down the deck, a walkway each side
   put(0, 12.4, -71.6, 0.8, 11.5, 0.8, BUFF, 0.55); put(0, 21, -71.6, 3, 0.3, 0.4, BUFF); put(0, 24, -71.6, 0.5, 0.6, 0.5, CREAM); for (const s of [1, -1]) { put(s * 3.4, 12.5, -73, 2, 1.3, 1.8, LEAD, 0.8); put(s * 6.4, 9.4, -76.6, 0.9, 2.2, 1.7, DARK); }
   // the boxes: five bays, two lengths to a bay, seven across, no two stacks alike; the outermost ones show each tier by itself

@@ -58,7 +58,7 @@ function fight(level = 'normal') {
   check('ship armour takes several hits', SHIPS.escort.armour / MSL.damage >= 4 && SHIPS.cargo.armour / MSL.damage >= 3 && SHIPS.cargo.speed < SHIPS.escort.speed, `escort ${SHIPS.escort.armour}, cargo ${SHIPS.cargo.armour}, a missile takes ${MSL.damage}`);
   check('one full burst of rockets sinks a cargo ship', SPECIALS.cinder.burst * SPECIALS.cinder.damage >= SHIPS.cargo.armour);
   const a = buildEscortGeometry(), b = buildCargoGeometry();
-  check('ship shapes are within their budget (1,000 and 1,800 triangles) and have colours', a.index.count / 3 < 1000 && b.index.count / 3 < 1800 && !!a.attributes.color && !!b.attributes.normal, `${a.index.count / 3} and ${b.index.count / 3} triangles`);
+  check('ship shapes are within their budget (1,100 and 1,900 triangles) and have colours', a.index.count / 3 < 1100 && b.index.count / 3 < 1900 && !!a.attributes.color && !!b.attributes.normal, `${a.index.count / 3} and ${b.index.count / 3} triangles`);
   // the ships' paint is the standard material with two changes: haze and cloud (as the jets have), and nothing drawn under the water
   const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   const fleet = new Fleet({});

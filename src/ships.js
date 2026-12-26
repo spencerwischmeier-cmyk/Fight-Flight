@@ -83,7 +83,7 @@ export function hurtRoom(m) {
 }
 
 // What each face of a warship is (src/foe-worn.js): her side, a deck, a row of windows, or the rest of her
-const steel = f => (f.y0 > 1e8 ? 0 : f.y1 < 9 && f.y0 < 6 && f.x1 - f.x0 + f.z1 - f.z0 > 5 && Math.abs(f.n[1]) < 0.7 ? 6 : f.n[1] > 0.9 && f.z1 - f.z0 > 5 && f.y1 < 14 ? 7 : f.c[0] < 0.09 && f.c[2] > f.c[0] && Math.abs(f.n[1]) < 0.6 && f.y0 > 11 && f.y1 - f.y0 < 1.6 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0);
+const steel = f => (Math.abs(f.c[0] - f.c[1] + 0.001) < 0.0105 && Math.abs(f.c[2] - f.c[1] - 0.001) < 2e-4 && f.c[1] > 0.3015 && f.c[1] < 0.3125 ? 9 : f.y0 > 1e8 ? 0 : f.y1 < 9 && f.y0 < 6 && f.x1 - f.x0 + f.z1 - f.z0 > 5 && Math.abs(f.n[1]) < 0.7 ? 6 : f.n[1] > 0.9 && f.z1 - f.z0 > 5 && f.y1 < 14 ? 7 : f.c[0] < 0.09 && f.c[2] > f.c[0] && Math.abs(f.n[1]) < 0.6 && f.y0 > 11 && !(f.z0 > 3 && f.z1 < 13) && f.y1 - f.y0 < 1.6 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0);
 // The same paint on an escort drawn elsewhere (the carrier's two: src/carrier.js); `mesh`: the instanced mesh she goes in
 export function wornEscort(geo, mesh, fleet) { mesh.geometry = madeOf(geo, null, steel); openUp(mesh.geometry, 0.5); hurtRoom(mesh); mesh.material = fleet.mesh.cargo.material; }
 
@@ -92,7 +92,7 @@ export class Fleet {
     // (ships sit in the sea, which is painted, not built: the part of a hull below the water is simply not drawn)
     // Their steel, rust, windows and boxes: src/foe-worn.js.
     const skin = () => wornMaterial(far, noise, 1);
-    const boxes = f => (f.z0 > -71 && f.z1 < 52 && f.y0 > 11.3 && f.x1 - f.x0 < 3 ? 5 : f.y1 < 14 && f.y0 < 9 && f.z1 - f.z0 + f.x1 - f.x0 > 5 && Math.abs(f.n[1]) < 0.8 ? 6 : steel(f));
+    const boxes = f => (steel(f) === 9 ? 9 : f.z0 > -71 && f.z1 < 52 && f.y0 > 11.3 && f.x1 - f.x0 < 3 ? 5 : f.y1 < 14 && f.y0 < 9 && f.z1 - f.z0 + f.x1 - f.x0 > 5 && Math.abs(f.n[1]) < 0.8 ? 6 : steel(f));
     this.mesh = {
       escort: new THREE.InstancedMesh(madeOf(buildEscortGeometry(), null, steel), skin(), MAX_SHIPS),
       cargo: new THREE.InstancedMesh(madeOf(buildCargoGeometry(), null, boxes), skin(), MAX_SHIPS),

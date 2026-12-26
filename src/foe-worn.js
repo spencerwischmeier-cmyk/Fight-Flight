@@ -4,7 +4,7 @@
 //
 // A corner carries `aNook`: how open to the sky it is (the dark in the corners between things), and what it is made of:
 //   0 painted steel   1 a camouflage net, with holes   2 earth thrown up (+0.45 at its outer edge, where it frays into the grass)
-//   3 concrete (+0.45 at its edge: dirt creeps in)   4 a row of windows   5 a stack of boxes, corrugated   6 a ship's side   7 a deck   8 ice
+//   3 concrete (+0.45 at its edge: dirt creeps in)   4 a row of windows   5 a stack of boxes, corrugated   6 a ship's side   7 a deck   8 ice   9 a rail
 import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { crevices, PAINT_NORMAL } from './foe-paint.js';
@@ -37,6 +37,9 @@ export function wornMaterial(far, noise = null, ship = 0) {
             col = mix(col, vec3(0.42, 0.42, 0.40), 0.20 * smoothstep(0.5, 0.75, thin.b) * low);          // (salt)
             float s = max(seam(near0(on.x, 11.0), 0.07, px), seam(near0(y, 2.7), 0.06, px)); col *= 1.0 - 0.28 * s;
             swells = fine * 0.028 * cos(on.x * 2.6) * (0.4 + 0.6 * h) * (0.6 + 0.4 * cos(y * 2.3)); sheen = -0.22 * low - 0.1 * h;
+          } else if (kind > 8.5) {      // a rail: three wires and a post every two metres, and nothing between them
+            float up = clamp((vPaint.r - 0.301) * 100.0, 0.0, 1.0) * 1.15, w = max(0.055, px * 0.55), q = min(min(abs(up - 1.1), abs(up - 0.72)), abs(up - 0.36)); if (px > 0.55 || (q > w && near0(on.x, 2.0) > w)) discard;
+            col = vec3(0.30) * (0.7 + 0.5 * a.r);
           } else if (kind > 7.5) {      // ice: as it is
             col *= 0.94 + 0.12 * a.r;
           } else if (kind > 6.5) {      // a deck: trodden, stained, spotted with rust
@@ -89,10 +92,11 @@ const GREY = new THREE.DataTexture(new Uint8Array([128, 128, 60, 128]), 1, 1); G
 export function madeOf(geo, kin, of = null) {
   const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color, n = P.count, A = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { A[i * 2] = 1; if (kin) A[i * 2 + 1] = kin[i]; }
-  if (of) for (let t = 0; t < n; t += 3) {
-    const f = { n: [N.getX(t), N.getY(t), N.getZ(t)], c: [C.getX(t), C.getY(t), C.getZ(t)], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
-    for (let k = t; k < t + 3; k++) { f.x0 = Math.min(f.x0, P.getX(k)); f.x1 = Math.max(f.x1, P.getX(k)); f.y0 = Math.min(f.y0, P.getY(k)); f.y1 = Math.max(f.y1, P.getY(k)); f.z0 = Math.min(f.z0, P.getZ(k)); f.z1 = Math.max(f.z1, P.getZ(k)); }
-    const w = of(f); for (let k = t; k < t + 3; k++) A[k * 2 + 1] = w;
+  const I = geo.index, m = I ? I.count : n, vert = k => (I ? I.getX(k) : k);          // (the ships share corners within a plate, the sites none at all)
+  if (of) for (let t = 0; t < m; t += 3) {
+    const v = vert(t), f = { n: [N.getX(v), N.getY(v), N.getZ(v)], c: [C.getX(v), C.getY(v), C.getZ(v)], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
+    for (let q = t; q < t + 3; q++) { const k = vert(q); f.x0 = Math.min(f.x0, P.getX(k)); f.x1 = Math.max(f.x1, P.getX(k)); f.y0 = Math.min(f.y0, P.getY(k)); f.y1 = Math.max(f.y1, P.getY(k)); f.z0 = Math.min(f.z0, P.getZ(k)); f.z1 = Math.max(f.z1, P.getZ(k)); }
+    const w = of(f); for (let k = t; k < t + 3; k++) A[vert(k) * 2 + 1] = w;
   }
   // (cloth and earth are shaded round: their corners share one normal, but not over a fold as sharp as a ridge)
   const round = new Map(), key = i => `${P.getX(i).toFixed(2)},${P.getY(i).toFixed(2)},${P.getZ(i).toFixed(2)}`;
@@ -102,6 +106,6 @@ export function madeOf(geo, kin, of = null) {
   return geo;
 }
 export function openUp(geo, size = 0.3) {
-  geo.userData.nook = false; const A = geo.attributes.aNook, n = A.count, idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i;
+  geo.userData.nook = false; const A = geo.attributes.aNook, n = A.count, idx = geo.index ? geo.index.array : Uint32Array.from({ length: n }, (_, i) => i);
   const open = crevices(geo.attributes.position.array, geo.attributes.normal.array, idx, size); for (let i = 0; i < n; i++) A.array[i * 2] = open[i]; A.needsUpdate = true;
 }
