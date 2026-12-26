@@ -29,7 +29,7 @@ function convert(src, ns) {
   const reg = [];
   src = src.replace(/\/\/[^\n]*/g, '').replace(/^\s*precision[^\n]*$/gm, '').replace(/highp /g, '').replace(/layout\([^)]*\)\s*/g, '')
     .replace(/(?<![\w.])(\d+\.\d*(?:e[-+]?\d+)?|\.\d+|\d+e[-+]?\d+)(?![\w.])/g, '$1f')
-    .replace(/^\s*(?:in|out)\s+(vec\d|float)\s+(\w+)\s*;/gm, 'static $1 $2;')
+    .replace(/^\s*(?:in|out)\s+(vec\d|float)\s+(\w+(?:\s*,\s*\w+)*)\s*;/gm, 'static $1 $2;')
     .replace(/\binout\s+(\w+)\s+/g, '$1 &').replace(/^\s*uniform\s+(\w+)\s+([^;]+);/gm, (_, t, list) => { for (const n of list.split(',')) reg.push([t, n.trim()]); return `static ${t} ${list};`; });
   names[ns] = reg;
   return `namespace ${ns} {\nstatic vec4 gl_FragCoord;\n${src}\nstatic void set(const std::string &n, const float *v, Tex *t) {\n${reg.map(([t, n]) => t.startsWith('sampler') ? `if (n == "${n}") ${n} = t;` : t === 'float' ? `if (n == "${n}") ${n} = v[0];` : t === 'int' ? `if (n == "${n}") ${n} = (int)v[0];` : `if (n == "${n}") for (int i = 0; i < ${t.slice(3)}; i++) ${n}[i] = v[i];`).join('\n')}\n}\n}\n#undef saturate\n#undef STEPS\n#undef LIGHT_STEPS\n#undef LIGHT_HOLD\n#undef STEP_K\n#undef STEP_MIN\n#undef STEP_MAX\n`;
@@ -81,7 +81,7 @@ int main(int argc, char **argv) {
   printf("%s: clouds %.1f reads a cloud pixel (map %.1f, shape %.1f, detail %.1f), %.0f ns; sky and sea %.1f reads a pixel (and %.1f more looks along slanting patches), %.0f ns\\n", out.c_str(), rc, rm, rs, rd, ((double)(t1 - t0) / CLOCKS_PER_SEC) * 1e9 / ((double)cw * ch * frames), (double)READS / ((double)w * h), (double)(TAPS - SLANT) / ((double)w * h), ((double)(t2 - t1) / CLOCKS_PER_SEC) * 1e9 / ((double)w * h));
 }
 `;
-const code = '#include "' + path.join(root, 'tools/skysoft.h') + '"\n' + convert(noiseSrc, 'noise3') + defs + convert('uniform vec4 uMarch; \nuniform vec2 uLightN;\n' + S.CLOUDS_FRAG, 'cloud') + convert(S.CLOUD_ACCUM_FRAG, 'acc') + convert(S.BACKGROUND_FRAG, 'back') + convert(AURORA_FRAG, 'north') + convert(S.FINAL_FRAG.replace(/(?:vec3 glare\(|void main\(\))[\s\S]*$/, ''), 'fin') + main;
+const code = '#include "' + path.join(root, 'tools/skysoft.h') + '"\n' + convert(noiseSrc, 'noise3') + defs + convert('uniform vec4 uMarch; \nuniform vec2 uLightN;\n' + S.CLOUDS_FRAG, 'cloud') + convert(S.CLOUD_ACCUM_FRAG, 'acc') + convert(S.BACKGROUND_FRAG, 'back') + convert(AURORA_FRAG, 'north') + convert(S.FINAL_FRAG.replace(/(?:vec4 squash\(|vec3 glare\(|void main\(\))[\s\S]*$/, ''), 'fin') + main;
 const id = crypto.createHash('md5').update(code + fs.readFileSync(path.join(root, 'tools/skysoft.h'))).digest('hex').slice(0, 10), exe = path.join(dir, 'soft-' + id);
 if (!fs.existsSync(exe)) {
   fs.writeFileSync(exe + '.cc', code);
