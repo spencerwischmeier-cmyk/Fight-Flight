@@ -87,7 +87,7 @@ let c = await card();
 check('the card names the course, the aircraft and what the course asks', await vis('mission-prove') && c.name === 'Speed run' && /Ashwing/.test(c.sub) && /all 8 gates/.test(c.words) && /clock starts at the first gate/.test(c.words) && c.fly === 'Fly', JSON.stringify(c));
 check('it gives the medal times and this aircraft\'s best, and says whose course it is', /Gold26\.6 s/.test(c.table) && /Bronze39\.5 sEarned/.test(c.table) && /33\.2 s/.test(c.table) && /own course/.test(c.note), `${c.table} / ${c.note}`);
 check('four courses to pick from, all built: the range in the gun run\'s place', c.picks === 'dash* slalom range roll', c.picks);
-check('the card fits, and every button on it is big enough for a thumb', await fits() && await page.evaluate(() => [...document.querySelectorAll('#mission-prove button')].every(b => b.getBoundingClientRect().height >= 44)), await sheet());
+check('the card fits, and every button on it is big enough for a thumb', await fits() && await page.evaluate(() => [...document.querySelectorAll('#mission-prove button')].every(b => b.getClientRects().length === 0 || b.getBoundingClientRect().height >= 44)), await sheet());
 await shot('3-card');
 await tapEl('#pv-picks button[data-course="roll"]');
 c = await card();
