@@ -193,7 +193,7 @@ export function* steps({ far = false } = {}) {
   const strip = d => { const xs = [1.72, 2.0, 2.3, 2.6, 3.0, 3.4, 3.9, 4.4, 4.9, 5.4, 5.8, 6.15, 6.4, 6.55, 6.68]; return [...xs.map(x => [x, LE(x) + d * Math.min(1, (6.8 - x) / 0.8)]), ...xs.toReversed().map(x => [x, LE(x) - 0.03])]; };          // a band along the leading edge, from its rear line round to the front
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[ROOT_X, LE(ROOT_X)], WING[0], ...edge, WING[1], WING[2], [6.1, TE(6.1)], [5.0, TE(5.0)], [4.12, TE(4.12)], [3.8, TE(3.8)], [ROOT_X, TE(ROOT_X)]],
-    STAB: [[CAN_X, FP.le0], [CAN_X + FP.w, FP.le1], [CAN_X + FP.w, FP.te1], [CAN_X, FP.te0]], stabHinge: null,          // (it turns whole: no hinge line across it)
+    STAB: [[CAN_X, FP.le0], [CAN_X + FP.w, FP.le1], [CAN_X + FP.w, FP.te1], [CAN_X, FP.te0]], stabHinge: [[CAN_X, FP.pivot], [CAN_X + 0.06, FP.pivot]],          // (it turns whole: no hinge line runs across it)
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0]], tailFull: [[FIN.le0, -0.3], [FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0], [FIN.te0, -0.3]],
     finMark: { x: 6.2, y: 1.2, sx: 5.85, sy: 0.5, rx: 6.85, ry: 1.95 }, soot: [[ENGINE_X, 8.0], [-ENGINE_X, 8.0]], mark: { x: 4.3, z: 3.5, tx: 4.3, tz: 3.6 },
     well: CAN.well(EYE_Z - 0.85, EYE_Z + 1.35, 0.045, 9),
