@@ -31,7 +31,7 @@ import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } f
 import { buildNorth, northLamps } from './north-built.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_HILL, WEAR_STRIPS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -589,7 +589,7 @@ ${WEAR_LOOK_IN}  if (gloss > 0.0) {                                         // g
       float late = max(1.0 - smoothstep(0.10, 0.45, uSunDir.y / max(length(uSunDir.xz), 0.05)), min(uLamps * 0.12, 0.7)) * smoothstep(0.5, 0.95, Ng.y) * vShade.y;
       if (late > 0.0) { vec3 over = skyLut(normalize(vec3(rd.x, 0.45, rd.z))); col += late * ((skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))) * 0.55 + mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5) * 0.65) * (alb + 0.010) * 1.1 + skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))) * 0.06 * pow(1.0 - max(-rd.y, 0.0), 3.0)); }
     }
-    else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps);
+    else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps) * ${WEAR_STRIPS};
 ${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (code == 1.0) col += vec3(0.55, 0.60, 0.56) * indoors;       // the strip lights burn by day too
     if (code > 3.9) { col += glow * vec3(1.0, 0.42, 0.06) * 0.35; glow = 0.0; }
   }

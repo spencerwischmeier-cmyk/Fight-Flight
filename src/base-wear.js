@@ -44,7 +44,7 @@ vec3 roomSeen(vec2 f, vec3 d, vec2 id, float lamp, vec3 day) {
 
 export const WEAR = /* glsl */`
 #ifndef MOVES
-    if (away < 0.7 && code > -5.4 && (code > -0.9 || code < -1.6) && (code < -4.5 || code > -2.6) && indoors < 0.5) {
+    if (away < 0.7 && code > -5.4 && (code > -0.9 || code < -1.6) && (code < -4.5 || code > -2.6) && (indoors < 0.5 || code > 2.9 && code < 3.4 && vField.z > 0.0)) {
       float up2 = smoothstep(0.55, 0.85, Ng.y), side = 1.0 - smoothstep(0.45, 0.8, abs(Ng.y)), lw = log2(away) + 8.0, high = vField.y;
       // rain runs down in ways of its own: narrow and long ones, wide faint ones; soot and earth wash off ledges with it
       float thin = textureLod(uNoise, vec2(on.x / 3.3 + 0.21, on.y / 71.0 + 0.4), lw - 1.7).g, wide = textureLod(uNoise, vec2(on.x / 17.0 + 0.6, on.y / 210.0), lw - 4.1).r, spots = textureLod(uNoise, on / 5.7 + 0.13, lw - 2.5).g, blotch = textureLod(uNoise, on / 31.0 + 0.7, lw - 4.9).r;
@@ -113,6 +113,9 @@ export const WEAR_FLOOR = /* glsl */`
       }
     }
 `;
+
+// The strip lights hang in rows: brighter under each, dimmer between; and corners keep the dark.
+export const WEAR_STRIPS = `(vField.z > 0.0 ? 0.86 + 0.34 * cos(0.7854 * (vField.z - 98.0)) * smoothstep(9.0, 3.0, abs(vField.y - 4.0)) : 0.90 + 0.22 * cos(0.4189 * (vField.x - mouth.x)) + 0.14 * cos(0.4833 * (vField.z + 175.0))) * (0.62 + 0.38 * smoothstep(0.0, 0.7, max(vField.y, Ng.y)))`;
 
 // The tower after dark: the cab lit low and warm from its own ceiling and desks, and the stairs behind their long windows.
 export const WEAR_TOWER = /* glsl */`
