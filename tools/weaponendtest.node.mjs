@@ -45,7 +45,7 @@ function down(end, high, kind = 'fighter', ground = null, k = 1) {
   }
   check('every kind is cut into a nose, two wings that match and a tail', !bad, bad);
   check('fighters have a fin and an engine of their own to lose', ['fighter', 'ace', 'heavy', 'gunship', 'jammer'].every(k => cutShape(k).has[5]) && ['fighter', 'ace', 'heavy'].every(k => cutShape(k).has[4]), ENEMY_KINDS.map(k => k + cutShape(k).has.slice(4).map(Number).join('')).join(' '));
-  check('and is hardly more to draw than it was whole (its engine left out: 162)', worst < 1.45, `at most ${worst.toFixed(2)} times its triangles`);
+  check('and is hardly more to draw than it was whole (its engine left out: 162)', worst < 1.6, `at most ${worst.toFixed(2)} times its triangles`);
 }
 { // ---- the choice
   const share = (o, k = 4000) => { const got = {}; seed(5); for (let i = 0; i < k; i++) { const e = chooseEnd(o); got[e] = (got[e] ?? 0) + 1 / k; } return got; }, base = { kind: 'fighter', size: 1, how: 'missile', side: 0, aft: 0, height: 1500, sea: true, sink: 0, cut: true };

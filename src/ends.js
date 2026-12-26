@@ -76,10 +76,10 @@ export function cutShape(kind, close = null) {
     const r = find(i); let c = comp.get(r); if (!c) comp.set(r, c = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], part: -1 });
     for (let d = 0; d < 3; d++) { const v = PA[i * 3 + d]; if (v < c.lo[d]) c.lo[d] = v; if (v > c.hi[d]) c.hi[d] = v; }
   }
-  const zm = CUT[kind] ?? 0.8, all = [...comp.values()], mid = (c, d) => (c.lo[d] + c.hi[d]) / 2, root = [0, 0, 0], half = [0, 0, 0];
+  const zm = CUT[kind] ?? 0.8, all = [...comp.values()], mid = (c, d) => (c.lo[d] + c.hi[d]) / 2, root = [0, 0, 0], half = [0, 0, 0], wings = [];
   for (const [part, s] of [[RIGHT, 1], [LEFT, -1]]) {
     const own = all.filter(c => (s > 0 ? c.lo[0] > -0.06 : c.hi[0] < 0.06) && Math.abs(mid(c, 0)) > 0.4), wing = own.reduce((a, c) => (c.hi[0] - c.lo[0] > a.hi[0] - a.lo[0] ? c : a));
-    wing.part = part; root[part] = s > 0 ? wing.lo[0] : wing.hi[0]; half[part] = wing.hi[0] - wing.lo[0];
+    wings[part] = wing; wing.part = part; root[part] = s > 0 ? wing.lo[0] : wing.hi[0]; half[part] = wing.hi[0] - wing.lo[0];
     // what hangs on it goes with it (pipes, tip pods), and what hangs on that (a gunship's boom, and the tail on the boom)
     const on = own.filter(c => c !== wing && Math.abs(mid(c, 0) - root[part]) > half[part] * 0.17 && mid(c, 2) > wing.lo[2] - 0.5 && mid(c, 2) < wing.hi[2]);
     for (let k = 0; k < on.length; k++) { on[k].part = part; for (const c of own) if (c.part < 0 && !on.includes(c) && [0, 1, 2].every(d => c.lo[d] <= on[k].hi[d] && c.hi[d] >= on[k].lo[d]) && Math.abs(mid(c, 0)) > half[part] * 0.17) on.push(c); }
@@ -116,6 +116,11 @@ export function cutShape(kind, close = null) {
       if (edge.length === 2) { const out = edge.find(x => x >= 0), back = -1 - edge.find(x => x < 0), key = p * n + find(i0); (loops.get(key) ?? loops.set(key, { p, e: [] }).get(key)).e.push(back, out); }
     }
   }
+  // the stump of each wing: its root once more, on the body, seen only when that wing has gone (`aTear` below -9: ten and how far out)
+  for (const w of [RIGHT, LEFT]) for (let t = 0; t < T; t++) {
+    const v = [at(t * 3), at(t * 3 + 1), at(t * 3 + 2)], out = i => Math.abs(PA[i * 3] - root[w]); if (comp.get(find(v[0])) !== wings[w] || Math.min(...v.map(out)) > 1.2) continue;
+    idx.push(...v.map(i => { const k = whole(TAIL, i); tear[k] = -10 - out(i); return k; }));
+  }
   { const A = enemyAnchors(kind); if (A.nozzles?.length) engine(A.nozzles[0], A.nozzleRadius ?? 0.4, { pos, nor, col, part, idx, skin, nook, tear }); }
   const S = finish(pos, nor, col, part, idx, loops, root, zm, { skin, nook, tear });
   if (fin) S.hot[FIN].set(mid(fin, 0), fin.lo[1], mid(fin, 2));
@@ -127,7 +132,7 @@ function engine(at, r, o) {
   const R = Math.max(0.3, r * 0.92), n = 9, rings = [[-6.2, 0.10], [-5.8, 0.94], [-6.0, 1.0], [-4.6, 1.0], [-4.5, 0.8], [-3.2, 0.72], [-3.1, 0.92], [-2.3, 0.9], [-0.2, 0.86], [0, 0.98], [0, 0.94], [-0.9, 0.5]], first = o.part.length;
   for (let k = 0; k < rings.length; k++) for (let i = 0; i <= n; i++) {
     const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), [z, q] = rings[k], deep = k < 2 || k > 9, w = deep ? 0.04 : [0.2, 0.17, 0.09, 0.13, 0.22][(k + (i % 3 === 0 ? 2 : 0)) % 5];
-    o.pos.push(at.x + c * q * R, at.y + s * q * R, at.z + z * R); o.nor.push(k === 0 ? 0 : c * 0.95, k === 0 ? 0 : s * 0.95, deep ? (k < 2 ? -1 : 1) : 0.2); o.col.push(w, w * 0.92, w * 0.84); o.part.push(ENGINE); o.skin.push(c, s, q * R, deep ? 2 : 0); o.nook.push(k === 11 ? 0.3 : deep ? 0.7 : 1, -2);          // (deep: the blades of the fan, the back of the pipe)
+    o.pos.push(at.x + c * q * R, at.y + s * q * R, at.z + z * R); o.nor.push(k === 0 ? 0 : c * 0.95, k === 0 ? 0 : s * 0.95, deep ? (k < 2 ? -1 : 1) : 0.2); o.col.push(w, w * 0.92, w * 0.84); o.part.push(ENGINE); o.skin.push(c, s, q * R, deep ? 2 : 3); o.nook.push(k === 11 ? 0.3 : deep ? 0.7 : 1, deep ? -2 : 0);          // (deep: the blades of the fan, the back of the pipe)
     o.tear.push(50);
   }
   for (let k = 0; k < rings.length - 1; k++) if (k !== 1 && k !== 9) for (let i = 0; i < n; i++) { const a = first + k * (n + 1) + i, b = a + n + 1; o.idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -242,11 +247,12 @@ const EYE_WHOLE = 'vEye = transpose(mat3(modelMatrix)) * (cameraPosition - model
 {
   vec3 w = vTear.xyz; vec4 r1 = texture2D(uGrit, w.xz * 0.23 + w.y * 0.31), r2 = texture2D(uGrit, vec2(w.z * 0.71 + w.x * 0.9, w.y * 0.83 + w.x * 0.27)); float wide = max(length(dFdx(w)), length(dFdy(w)));
   float ring = smoothstep(0.36, 0.44, abs(fract(w.z / 0.62) - 0.5)), rib = smoothstep(0.38, 0.45, abs(fract((atan(w.y, w.x) + w.x * 0.4) * 2.6) - 0.5)); vec3 bones = mix(vec3(0.018, 0.017, 0.013), vec3(0.085, 0.082, 0.055), max(ring, rib * 0.7) * clamp(1.4 - wide * 5.0, 0.0, 1.0)) * (0.5 + r2.r);
-  if (vTear.w < 40.0) {
-    if (vTear.w < -1.5) diffuseColor.rgb = vec3(0.10, 0.095, 0.085) * (0.4 + r2.r);
-    else if (vTear.w < 0.0) { diffuseColor.rgb = bones * 0.8; totalEmissiveRadiance += vec3(1.5, 0.30, 0.025) * smoothstep(0.56, 0.72, r1.g * 0.5 + r2.g * 0.5) * 0.5; }
+  float tear = vTear.w; if (tear < -60.0) { tear += 100.0; if (w.z < uCut + 0.4 * sin(w.x * 5.1)) discard; }          // (a stump on a tail that has lost its nose ends where the tail does)
+  if (tear < 40.0) {
+    if (tear < -1.5 && tear > -9.0) diffuseColor.rgb = vec3(0.10, 0.095, 0.085) * (0.4 + r2.r);
+    else if (tear < 0.0 && tear > -9.0) { diffuseColor.rgb = bones * 0.8; totalEmissiveRadiance += vec3(1.5, 0.30, 0.025) * smoothstep(0.56, 0.72, r1.g * 0.5 + r2.g * 0.5) * 0.5; }
     else {
-      float in0 = vTear.w - clamp((r1.r * 0.55 + r2.g * 0.65 - 0.33) * 2.4, 0.0, 0.95); if (in0 < 0.0) discard;
+      float eaten = clamp((r1.r * 0.55 + r2.g * 0.65 - 0.33) * 2.4, 0.0, 0.95), in0 = tear < 0.0 ? 11.0 - eaten + tear : tear - eaten; if (in0 < 0.0) discard;
       float burnt = 1.0 - smoothstep(0.0, 2.1, in0 + (r1.g - 0.5) * 2.4), edge = 1.0 - smoothstep(0.015, 0.05 + wide, in0);
       if (!gl_FrontFacing) diffuseColor.rgb = bones; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.013, 0.012, 0.011), burnt * 0.9); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.32, 0.30), edge * 0.55);
       totalEmissiveRadiance += vec3(1.7, 0.36, 0.03) * (1.0 - smoothstep(0.01, 0.13, in0)) * smoothstep(0.50, 0.70, r1.b * 0.4 + r2.r * 0.6) * 0.55;
@@ -281,17 +287,17 @@ export class Ends {
     const at = Array.from({ length: HULKS * PARTS }, () => new THREE.Matrix4()), tint = new Float32Array(HULKS * 3).fill(1), badge = new THREE.Vector3(0, 0, 0.001);
     mat.onBeforeCompile = sh => {
       first(sh);
-      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint }; if (kind) sh.uniforms.uBadge = { value: badge }; else sh.uniforms.uGrit = { value: noise ?? grey() };
+      sh.uniforms.uPart = { value: at }; sh.uniforms.uTint = { value: tint }; sh.uniforms.uCut = { value: CUT[kind] ?? 0.8 }; if (kind) sh.uniforms.uBadge = { value: badge }; else sh.uniforms.uGrit = { value: noise ?? grey() };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nuniform mat4 uPart[${HULKS * PARTS}]; uniform vec3 uTint[${HULKS}]; attribute float aPart, aTear; varying vec4 vTear;`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n mat4 partAt = uPart[gl_InstanceID * ${PARTS} + int(aPart + 0.5)]; float loose = partAt[0].w; objectNormal = mat3(partAt) * objectNormal;`)
         .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= uTint[gl_InstanceID];')
         .replace(EYE_WHOLE, 'vEye = transpose(mat3(partAt)) * (cameraPosition - partAt[3].xyz);')
         // (the bottom row of a part's matrix says whether it has torn off: until then what is inside the break is folded away)
-        .replace('#include <project_vertex>', `vTear = vec4(position, loose > 0.5 ? aTear : 50.0); if (loose < 0.5 && aTear < 0.0) transformed = vec3(0.0);
+        .replace('#include <project_vertex>', `bool stump = aTear < -9.0; vTear = vec4(position, stump ? aTear - 100.0 * loose : loose > 0.5 ? aTear : 50.0); if (stump ? (position.x > 0.0 ? partAt[1].w : partAt[2].w) < 0.5 : loose < 0.5 && aTear < 0.0) transformed = vec3(0.0);
           transformed = (partAt * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vTear;' + (kind ? '' : ' uniform sampler2D uGrit;'))
+        .replace('#include <common>', '#include <common>\nvarying vec4 vTear; uniform float uCut;' + (kind ? '' : ' uniform sampler2D uGrit;'))
         .replace('#include <alphamap_fragment>', TEAR + '\n#include <alphamap_fragment>')
       // (the sea is painted, not built: what is under it is not drawn, as with the ships)
         .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
@@ -392,7 +398,7 @@ export class Ends {
     if (far) e.fall = Math.min(e.fall, 3);          // (nobody is near enough to see it all the way down)
     if (end === 'wing') { const h = this.take(e), i = lost(e); if (h) { this.loosen(h, i, 20, true, false); C.explode(_b.copy(h.shape.hot[i]).applyQuaternion(e.quat).add(e.pos), 0.55 * w); return true; } }
     else if (end === 'skip') this.take(e);
-    else if ((end === 'dive' || end === 'roll') && o.cut && e.kind !== 'heli' && e.kind !== 'lifter' && e.pos.distanceToSquared(C.player.pos) < 9e6 && Math.random() < 0.75) { const h = this.take(e); if (h) this.loosen(h, h.shape.has[FIN] && Math.random() < 0.6 ? FIN : ENGINE, 17, true, true); }          // (what the hit tears off it is a part of this very aircraft)
+    else if ((end === 'dive' || end === 'roll') && o.cut && this.up < HULKS - 2 && e.kind !== 'heli' && e.kind !== 'lifter' && e.pos.distanceToSquared(C.player.pos) < 9e6 && Math.random() < 0.75) { const h = this.take(e); if (h) this.loosen(h, h.shape.has[FIN] && Math.random() < 0.6 ? FIN : ENGINE, 17, true, true); }          // (what the hit tears off it is a part of this very aircraft)
     return end === 'ball';          // (its own is bigger, and comes at once)
   }
   // A big one hit hard, and still flying (combat.js, _hitEnemy): the engine nearest to the blow goes, once. Its pipe is dark from then on, and the fire and
@@ -451,7 +457,7 @@ export class Ends {
     C.explode(e.pos, (ball ? 1.7 : 0.95) * w); C.emit('breakup', e, false);
     if (h) {
       // (a fireball leaves two of the four; a break-up all of them, and fewer scraps with them)
-      if (ball) { const a = Math.random() < 0.5 ? NOSE : TAIL, b = Math.random() < 0.5 ? RIGHT : LEFT; for (let i = 0; i < PARTS; i++) if (i !== a && i !== b && !h.pieces[i].loose) this._gone(h.pieces[i]); }
+      if (ball) { const a = Math.random() < 0.5 ? NOSE : TAIL, b = Math.random() < 0.5 ? RIGHT : LEFT; for (let i = 0; i < PARTS; i++) if (i !== a && i !== b && i !== ENGINE && !h.pieces[i].loose) this._gone(h.pieces[i]); }
       this.apart(e, ball ? 34 : 15, ball);
       for (let i = 2; i < (ball ? n : Math.min(n, 4)); i++) C._throw(e, i, false);
     } else for (let i = 0; i < n; i++) C._throw(e, i, false);
@@ -580,7 +586,7 @@ export class Ends {
         const from = p.loose ? p : rides ? T : h.of;
         if (p.loose || rides) { _a.copy(h.shape.mids[rides ? TAIL : i]).applyQuaternion(from.quat); _b.subVectors(from.pos, _a); } else _b.copy(from.pos);
         const s = from.age > 33 ? 34 - from.age : 1;
-        M.compose(_b, from.quat, s < 1 ? _c.setScalar(Math.max(0.01, s)) : _one); M.elements[3] = p.loose || (i === NOSE || i === TAIL ? h.pieces[NOSE].loose || T.loose : false) ? 1 : 0;
+        M.compose(_b, from.quat, s < 1 ? _c.setScalar(Math.max(0.01, s)) : _one); M.elements[3] = p.loose || (i === NOSE || i === TAIL ? h.pieces[NOSE].loose || T.loose : false) ? 1 : 0; if (i === TAIL) { M.elements[7] = h.pieces[RIGHT].loose || !h.pieces[RIGHT].alive ? 1 : 0; M.elements[11] = h.pieces[LEFT].loose || !h.pieces[LEFT].alive ? 1 : 0; }
       }
     }
     for (const m of this.meshes) m.visible = m.geometry.instanceCount > 0 || (warm && (m === this.meshes[0] || m === this.plain));
