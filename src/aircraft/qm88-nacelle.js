@@ -4,6 +4,7 @@
 //   ramp     the wedge that stands off the nose ahead of the mouth, with the slot behind it
 //   wallJoin the soft join of a wing with an upright wall (the kit's fillet() goes by a round body's angles)
 // All for the right side; `sign` -1 mirrors it.
+import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 
 const { lerp, clamp, uvTop, uvBottom, DARK_UV } = K;
@@ -33,12 +34,19 @@ export const topOf = (z, x) => sec(z).cy + high(z, x), botOf = (z, x) => sec(z).
 export const asBody = sign => ({ cx: sign * 1.65, fus: z => ({ w: sec(z).hw - 0.004, yc: sec(z).cy }), topY: (z, x) => topOf(z, Math.abs(x)), bottomY: (z, x) => botOf(z, Math.abs(x)), noseZ: LIP_Z, tailZ: APRON_Z });
 
 // The paint seen from above would run down an upright wall in streaks. So a wall is folded flat into the sheet: its upper
-// half takes the paint of the nacelle's own top, from the edge inward, and its lower half that of the belly.
+// half takes the paint of the top of the OTHER side's nacelle, from the edge inward, and its lower half that of its belly.
+// (The other side's: on its own side's the words would read backwards.)
 export const wallUv = up => (x, y, z) => {
-  const s = sec(z), a = Math.abs(x), g = Math.sign(x) || 1, side = a > s.cx ? 1 : -1, edge = s.hw - s.rc * 0.6;
-  const down = Math.max(0, s.hh - s.rc * 0.6 - Math.abs(y - s.cy)), px = edge > Math.abs(a - s.cx) ? a : s.cx + side * (edge - down * 1.02);
-  return (up ? uvTop : uvBottom)(g * px, z);
+  const s = sec(z), side = Math.abs(x) > s.cx ? 1 : -1, down = Math.max(0, s.hh - s.rc * 0.6 - Math.abs(y - s.cy));
+  return (up ? uvTop : uvBottom)(-(Math.sign(x) || 1) * (s.cx + side * (s.hw - s.rc * 0.6 - down * 1.02)), z);
 };
+// Some columns of a surface (`C` to a row) as a piece of its own with paint of its own: the same points and the same light.
+function columns(g, C, a, b, uv) {
+  const P = g.attributes.position, G = g.attributes.normal, I = g.index.array, n = b - a + 1, R = P.count / C, pos = new Float32Array(R * n * 3), nor = new Float32Array(R * n * 3), tex = new Float32Array(R * n * 2), idx = [];
+  for (let r = 0; r < R; r++) for (let c = a; c <= b; c++) { const i = r * C + c, j = r * n + c - a, t = uv(P.getX(i), P.getY(i), P.getZ(i)); pos.set([P.getX(i), P.getY(i), P.getZ(i)], j * 3); nor.set([G.getX(i), G.getY(i), G.getZ(i)], j * 3); tex.set(t, j * 2); }
+  for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]]; if (t.every(k => k % C >= a && k % C <= b)) idx.push(...t.map(k => Math.floor(k / C) * n + k % C - a)); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.BufferAttribute(tex, 2)); o.setIndex(idx); return o;
+}
 
 // One ring of the trunk: `inset` metres inside the skin, `slant` how much of the mouth's rake it has (the mouth slants back
 // from the ramp outward, and its lower lip stands ahead of the upper one).
@@ -56,7 +64,9 @@ export function nacelle({ sign, far }) {
   const body = far ? [R(APRON_Z), R(4.4), R(-1), R(LIP_Z, 0, 1)] : [...[9.0, 8.3, 7.2, 5.6, 3.6, 1.6, 0.1, -1.1].map(z => R(z)), R(-2.1, 0, 0.25), R(-2.75, 0, 0.62), R(-3.2, 0, 0.92), R(-3.42, 0, 1), R(-3.5, 0.008, 1), R(-3.555, 0.03, 1), R(-3.48, 0.055, 1), R(-3.0, 0.07, 0.9)];
   // (each half of it takes its own half of the sheet, so nothing is stretched across the seam halfway up the walls)
   const halves = (l, uv, c, probe = 0, expect = null) => [1, -1].map(h => K.surface(l.map(a => ring(sign, ...a, m, f, h)), uv(h > 0), expect, expect ? null : [c[0], c[1], c[2]], false, probe));
-  const skin = halves(body, wallUv, mid(2.5), far ? 0 : 8), dark = [], out = { skin, dark };
+  // (the top with its two round corners takes the paint from above; the walls beside it their own)
+  const trunk = halves(body, h => (h ? (x, y, z) => uvTop(x, z) : (x, y, z) => uvBottom(x, z)), mid(2.5), far ? 0 : 8).flatMap((g, i) => { const C = g.attributes.position.count / body.length, flat = (x, y, z) => (i ? uvBottom : uvTop)(x, z), w = wallUv(!i); return [columns(g, C, 0, 1, w), columns(g, C, 1, C - 2, flat), columns(g, C, C - 2, C - 1, w)]; });
+  const skin = trunk, dark = [], out = { skin, dark };
   // (what closes the slot a ring leaves in the middle, for it is taller than wide)
   const lid = (z, inset, uv, n) => { const s = sec(z), w = s.hw - inset + 0.03, h = s.hh - inset + 0.03; return K.surface([-1, 1].map(b => [-1, 1].map(a => [sign * (s.cx + a * w), s.cy + b * h, z])), uv, n); };
   // the duct behind the lip, narrowing into the dark
@@ -71,11 +81,12 @@ export function nacelle({ sign, far }) {
   // its back wall: hot metal, a lip's depth inside, dark toward the pipes that come through it
   skin.push(...halves([R(END_Z, 0.034), R(END_Z - 0.03, 0.05), R(END_Z - 0.05, 0.12)], hot, null, 0, [0, 0, 1]));
   // (it runs up to the two pipes and no further: one square a pipe, cut to the pipe's round, so that looking up a pipe nothing stands in it)
-  const e = sec(END_Z), w = e.hw - 0.1, h = e.hh - 0.1, M = 24, z = END_Z - 0.05;
+  const e = sec(END_Z), w = e.hw - 0.1, h = e.hh - 0.1, M = 20, z = END_Z - 0.05;
   for (const [i, y] of PIPE_Y.entries()) {
     const y0 = i ? e.cy - h : (PIPE_Y[0] + PIPE_Y[1]) / 2, y1 = i ? (PIPE_Y[0] + PIPE_Y[1]) / 2 : e.cy + h, edge = [], hole = [], gap = [];
-    for (let k = 0; k <= M; k++) {
-      const c = Math.cos(2 * Math.PI * k / M), s = Math.sin(2 * Math.PI * k / M), r = Math.max(0.47, Math.min(w / Math.max(1e-6, Math.abs(c)), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
+    const turns = [...Array.from({ length: M + 1 }, (_, k) => 2 * Math.PI * k / M), ...[y0, y1].flatMap(q => [1, -1].map(k => (Math.atan2(q - y, k * w) + 2 * Math.PI) % (2 * Math.PI)))].sort((p, q) => p - q);      // (its four corners among them)
+    for (const a of turns) {
+      const c = Math.cos(a), s = Math.sin(a), r = Math.max(0.47, Math.min(w / Math.max(1e-6, Math.abs(c)), (s > 0 ? y1 - y : y - y0) / Math.max(1e-6, Math.abs(s))));
       edge.push([sign * (PIPE_X + c * r), y + s * r, z]); hole.push([sign * (PIPE_X + c * 0.466), y + s * 0.466, z - 0.01]); gap.push([sign * (PIPE_X + c * 0.508), y + s * 0.508, z + 0.012]);
     }
     skin.push(K.surface([edge, hole], hot(!i), [0, 0, 1])); dark.push(K.surface([gap, hole.map(p => [p[0], p[1], z + 0.012])], DARK_UV, [0, 0, 1]));

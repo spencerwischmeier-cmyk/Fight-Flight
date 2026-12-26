@@ -206,7 +206,6 @@ export function* steps({ far = false } = {}) {
     // what the skin is made of, for the painter: the hot aprons, a radar nose, dielectric caps on the fins, walkways, and where each vent dirties what lies behind it
     radome: -9.12,
     zones: [
-      { kind: 'titanium', on: 'both', pts: [[0.98, 8.98], [2.28, 8.98], [2.28, 9.74], [0.98, 9.74]], from: [N.PIPE_X, 9.8] },
       { kind: 'radome', on: 'fin', pts: [[6.86, 2.58], [7.22, FIN.h], [9.15, FIN.h], [9.1, 2.58]] },
       { kind: 'walk', on: 'top', pts: [[2.62, 0.6], [3.35, 0.9], [3.35, 4.9], [2.62, 4.9]] },
       { kind: 'walk', on: 'top', pts: [[1.06, 1.7], [1.4, 1.7], [1.4, 4.9], [1.06, 4.9]] },
