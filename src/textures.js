@@ -67,7 +67,7 @@ export function makeWeather(seed = 1337) {
   }
   // Distance to the nearest covered texel (chamfer, wrapped), so rays can jump across clear air.
   const d = new Float32Array(N * N);
-  for (let i = 0; i < N * N; i++) d[i] = cov[i] > 0.003 ? 0 : 1e9;
+  for (let i = 0; i < N * N; i++) d[i] = cov[i] > 0.03 ? 0 : 1e9;
   const M = N - 1;          // (N is a power of two: `& M` wraps round, a good deal quicker than a remainder)
   for (let pass = 0; pass < 2; pass++) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -83,7 +83,7 @@ export function makeWeather(seed = 1337) {
   const R = 9, tmp = new Float32Array(N * N), maxTop = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let m = 0;
-    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k) & M); if (cov[j] > 0.003 && top[j] > m) m = top[j]; }
+    for (let k = -R; k <= R; k++) { const j = y * N + ((x + k) & M); if (cov[j] > 0.03 && top[j] > m) m = top[j]; }
     tmp[y * N + x] = m;
   }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

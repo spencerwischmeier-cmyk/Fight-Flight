@@ -67,7 +67,7 @@ int main(int argc, char **argv) {
       acc::uReset = f == 0; acc::uEven = fmaxf(.5f - .25f * still, 1.f / (f + 1)); acc::uFresh = fmaxf(1.f / (f + 1), .08f - .025f * still);
       for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { acc::vUv = V2((x + .5f) / cw, (y + .5f) / ch); acc::main(); ct.mip[0][(size_t)y * cw + x] = acc::fragColor; } old.mip[0] = ct.mip[0];
       if (keep[f + 1]) { long r = READS; back::uCamPos = cloud::uCamPos; back::uCamRight = cloud::uCamRight; back::uCamUp = cloud::uCamUp; back::uCamFwd = cloud::uCamFwd; std::vector<unsigned char> img; shoot(img); put(out + "." + std::to_string(f + 1) + ".ppm", img); READS = r; } } }
-  auto t1 = std::clock(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; READS = 0;
+  auto t1 = std::clock(); double rc = (double)READS / ((double)cw * ch * frames), px = (double)cw * ch * frames, rm = cloud::uWeather->n / px, rs = cloud::uShape->n / px, rd = cloud::uDetail->n / px; if (getenv("GRAINS")) printf("grain %.2f ", cloud::uGrain->n / px - 1); READS = 0;
   // (what the blending pass does to a pixel's grain once a few dozen frames are in it, near enough: a light 3 x 3 blur)
   if (!blend) { auto m = ct.mip[0]; for (int y = 1; y < ch - 1; y++) for (int x = 1; x < cw - 1; x++) { vec4 s = V4(0); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += m[(size_t)(y + j) * cw + x + i] * (float)((2 - abs((float)i)) * (2 - abs((float)j))); ct.mip[0][(size_t)y * cw + x] = m[(size_t)y * cw + x] * (.5f + .25f * still) + s / 16.f * (.5f - .25f * still); } }
   Tex nt; if (back::uNorthK > 0.f) {

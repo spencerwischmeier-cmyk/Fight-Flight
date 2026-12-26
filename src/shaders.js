@@ -64,6 +64,8 @@ const float SOFT_K = 0.06;           // how much of the noise's swing is lost fo
 float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOOK.w > 0.0 ? smoothstep(0.0, LOOK.w, h) : 1.0); }
 // (w under 0: how much a heap is filled in at its foot, so a fair-weather cloud sits on one flat base instead of on legs with a hollow between)
 float footAt(float hr) { return max(-LOOK.w, 0.0) * (1.0 - smoothstep(0.05, 0.45, hr)); }
+// (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
+#define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
 vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
 
 // How deep inside a cloud a point is (x; under 0 is clear air) and what x is counted in (y), from the noise n and the map w. Two kinds, mixed by uDrift.z (billow in
@@ -111,7 +113,8 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
 vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float h = (p.y - CLOUD_BASE - LOOK.x) / CLOUD_THICK;
   float hr = h / max(w.g, 0.04);
-  if (h <= 0.0 || hr >= 1.0) return vec3(0.0);
+  if (h <= 0.0) return vec3(0.0);
+  if (hr >= 1.0) return vec3(0.0, (max(w.g, 0.04) - h) * CLOUD_THICK * 0.6, 0.0);      // (over this column's own top: about as far as down to it)
   vec4 n = textureLod(uShape, p * SHAPE_SCALE + uWind + jit * (exp2(lod) / 128.0), lod);
   vec2 at = solid(n, w, h, hr, lod);
   float soft = SOFT_K * lod, x = at.x;
@@ -148,7 +151,7 @@ uniform float uCeiling;        // the tallest cloud this sky has anywhere, in me
 uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, z, one over how far they reach, how strong (0: none)
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 ` + MOMENT_CLOUD + /* glsl */`
-const float MAX_DIST = 52000.0;       // (what is further is haze: the fade begins at three quarters of it)
+const float MAX_DIST = 48000.0;       // (what is further is haze: the fade begins at three quarters of it)
 const float FOLD = 0.70;
 const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
 const float THROUGH = 0.45;          // (how much of the sun comes down through a cloud to its foot)
@@ -238,12 +241,15 @@ void main() {
     vec4 w = weatherAt(p.xz);
     float h = (p.y - low) / CLOUD_THICK;
     bool over = h > w.a + 0.012;            // above every top nearby
-    if (w.r < 0.004 || over) {
+    float bare = BARE;
+    if (w.r < bare || over) {
       // a clear column: jump to the nearest cloud (and keep each pixel's own phase). Above the tops: as far as they are known, or
       // down to them. Where both are true, the longer of the two
-      float s = w.r < 0.004 ? max(0.0, (w.b * 15200.0 - 120.0) / hlen) + dt * (0.35 + jitter) : 0.0;
-      if (over) s = max(s, (rd.y < 0.0 ? min(900.0 / hlen, (h - w.a) * CLOUD_THICK / max(-rd.y, 1e-4)) : 900.0 / hlen) + dt * jitter);
-      t += on * len * turn + s; seek = dt; back = on = 0.0;
+      // (further off a stride goes a little past where the map is sure, and one that lands in cloud is halved back to its edge as any other is)
+      float sure = w.r < bare ? max(0.0, (w.b * 15200.0 - 120.0) / hlen) : 0.0, more = sure * 0.8 * turn * smoothstep(2500.0, 9000.0, t), s = w.r < bare ? sure + more + max(dt, min(30.0 + 0.06 * t, 170.0)) * (0.35 + jitter) : 0.0;
+      // (the map knows the tops for 900 m around. Far off, where a tower is a speck in the haze, a longer stride takes the chance: most of what a level ray read was this)
+      if (over) { float free = 900.0 * (1.0 + 1.1 * smoothstep(9000.0, 30000.0, t)) / hlen; s = max(s, (rd.y < 0.0 ? min(free, (h - w.a) * CLOUD_THICK / max(-rd.y, 1e-4)) : free) + dt * jitter); }
+      t += on * len * turn + s; seek = max(dt, s - sure); back = on = 0.0;
       continue;
     }
     float lod = clamp(log2(dt / 80.0) - uShake.z, 0.0, 2.2);
