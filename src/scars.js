@@ -5,6 +5,7 @@
 // belong to nobody: they take no puffs from the fight's pool and make nothing to be cleared away.
 import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
+import { Columns } from './columns.js';
 
 export const MANY = 10;
 const LIGHT = 1700;          // (how strong the light of a fire of size 1 is, in the sun's own units a metre from it)
@@ -16,7 +17,7 @@ class Scar {
 }
 export class Scars {
   constructor(C, far, noise) {
-    this.C = C; this.items = Array.from({ length: MANY }, () => new Scar());
+    this.C = C; this.columns = new Columns(C); this.items = Array.from({ length: MANY }, () => new Scar());
     const g = new THREE.InstancedBufferGeometry(), attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.aAt = attr(4, 'aAt'); this.aHow = attr(4, 'aHow'); this.aUp = attr(2, 'aUp'); g.instanceCount = 0;
@@ -56,8 +57,8 @@ export class Scars {
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false;
   }
-  clear() { for (const s of this.items) s.on = false; }
-  shift(v) { for (const s of this.items) if (s.on) s.pos.add(v); }
+  clear() { for (const s of this.items) s.on = false; this.columns.clear(); }
+  shift(v) { for (const s of this.items) if (s.on) s.pos.add(v); this.columns.shift(v); }
   get count() { let n = 0; for (const s of this.items) if (s.on) n++; return n; }
 
   // land: the height of the ground there (0 or less: the sea). size: metres from its middle to its edge. fire: 0 (none, and no
@@ -68,6 +69,7 @@ export class Scars {
     if (fire <= 0 && least > 25) return null;          // (a ring of foam does not put a fire out)
     s.on = true; s.land = land > 0; s.pos.set(pos.x, Math.max(0, land) + (land > 0 ? 0.7 : 1), pos.z); s.size = size; s.fire = fire; s.life = life; s.born = now; s.seed = Math.random();
     s.nx = s.nz = 0;
+    if (fire >= 0.8 && (s.land ? size > 11 : size > 45)) this.columns.add(s.pos, s.land ? 0.42 : 0.7, s.land ? 130 : life);          // (and its smoke, for minutes: src/columns.js)
     if (s.land && G) { const r = 6, dx = (G(pos.x + r, pos.z) - G(pos.x - r, pos.z)) / (2 * r), dz = (G(pos.x, pos.z + r) - G(pos.x, pos.z - r)) / (2 * r), l = Math.hypot(dx, 1, dz); s.nx = clamp(-dx / l, -0.6, 0.6); s.nz = clamp(-dz / l, -0.6, 0.6); }
     return s;
   }
@@ -85,6 +87,7 @@ export class Scars {
     if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;
   }
   glow(S, cam, now) {
+    this.columns.draw(S, now);          // (first: they stand behind everything)
     for (let i = 0; i < MANY; i++) {
       const s = this.items[i];
       if (!s.on || s.fire <= 0) continue;
