@@ -36,7 +36,7 @@ const KEYS = [
 ];
 const NOSE_Z = -6.9, TAIL_Z = 6.35, PIPE_Y = 0.03, EXIT = 7.5;
 // a low spine from the hood's end back under the wing to the fin's bullet
-const BODY = K.makeBody(KEYS, (z, x, xh) => (0.15 + 0.13 * (1 - ramp(-2.3, -0.5, z))) * ramp(-3.3, -2.2, z) * (1 - ramp(4.6, 6.2, z)) * gauss(x / 0.27) * (1 - Math.pow(xh, 5)), [2, 0.5]);
+const BODY = K.makeBody(KEYS, (z, x, xh) => (0.15 + 0.13 * (1 - ramp(-2.3, -0.5, z))) * ramp(-3.3, -2.2, z) * (1 - ramp(5.5, 7.3, z)) * gauss(x / 0.27) * (1 - Math.pow(xh, 5)), [2, 0.5]);
 const { topY, bottomY } = BODY;
 
 // ---- the wing, drawn where it sits when square. s: metres out from the pivot
@@ -189,16 +189,16 @@ export function* steps({ far = false } = {}) {
       skin.push(K.pod({ x: n * 0.022, y, rx: 0.05, ry: 0.032, n: 6, uvTop: F.uvTop, uvBottom: F.uvTop, stations: [[z - 0.5, 0.05], [z - 0.34, 0.8], [z - 0.12, 1], [z - 0.015, 0.75]] }));
     }
     // the bullet's end is the brake parachute's lid: a dark joint and a flat plate
-    const e = BULLET.stations.at(-1), disc = (r, z) => Array.from({ length: 13 }, (_, i) => [Math.cos(i * Math.PI / 6) * BULLET.rx * r, BULLET.y + Math.sin(i * Math.PI / 6) * BULLET.ry * r, z]);
+    const e = BULLET.stations.at(-1), disc = (r, z) => Array.from({ length: (plain ? 8 : 16) + 1 }, (_, i, a = 2 * Math.PI * i / (plain ? 8 : 16)) => [Math.cos(a) * BULLET.rx * r, BULLET.y + Math.sin(a) * BULLET.ry * r, z]);
     skin.push(K.surface([disc(0.01, e[0] - 0.004), disc(e[1], e[0] - 0.004)], F.up, [0, 0, 1]));
-    if (!plain) dark.push(K.surface([disc(0.845, 7.245), disc(0.85, 7.255), disc(0.835, 7.265)], K.DARK_UV, null, [0, BULLET.y, 7.2]));
+    if (!plain) dark.push(K.surface([disc(0.86, 7.24), disc(0.862, 7.25), disc(0.85, 7.26)], K.DARK_UV, null, [0, BULLET.y, 7.2]));
   }
 
   // ---- the pipe: long, a first row of short plates over the joint, then the long petals
   yield;
   const PIPE = { x: 0, y: PIPE_Y, start: 5.95, exit: EXIT, r0: 0.515, r1: 0.40 }, nz = K.nozzle({ ...PIPE, pipeEnd: 5.0, tail: TAIL_Z, petals: 14, n: far ? 8 : 28, far });
   const shell = [...nz.shell];
-  if (!far && !plain) for (const p of K.petals({ y: PIPE_Y, start: 5.98, exit: 6.86, r0: 0.535, r1: 0.512, count: 14, thick: 0.012 })) shell.push(p.geo.translate(p.hinge.origin.x, p.hinge.origin.y, p.hinge.origin.z));
+  if (!far && !plain) for (const p of K.petals({ y: PIPE_Y, start: 5.98, exit: 6.86, r0: 0.561, r1: 0.541, count: 14, thick: 0.012 })) shell.push(p.geo.translate(p.hinge.origin.x, p.hinge.origin.y, p.hinge.origin.z));
   dark.push(...nz.dark);
 
   yield;
