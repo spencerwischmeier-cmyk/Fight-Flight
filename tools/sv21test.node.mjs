@@ -14,7 +14,7 @@ for (const [name, pts] of [['wing', M.paint.wingFull], ['tail', M.paint.STAB]]) 
   check(`the ${name}'s edges keep to two directions`, odd.length === 0, JSON.stringify(odd));
 }
 // the mouth: looking back into it from just ahead, there is a clear way in under the lip, half a metre deep at least
-for (const x of [-0.6, -0.5, -0.42, 0.42, 0.5, 0.6]) {          // (either side of the spine)
+for (const x of [-0.66, -0.55, -0.42, 0.42, 0.55, 0.66]) {          // (either side of the spine)
   const floor = hits(skin, [x, 3, -2.0], [0, -1, 0])[0].point.y, h = hits(skin, [x, floor + 0.09, -2.0], [0, 0.02, 1], 0.77);      // (from 28 cm ahead of the lip: half a metre in, the walls themselves are skin since round 16)
   check(`the mouth is open at x ${x}`, h.length === 0, h[0] && `something ${h[0].distance.toFixed(2)} m in`);
 }

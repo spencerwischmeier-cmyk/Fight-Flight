@@ -43,9 +43,9 @@ const SLIT = { x: 0.66, h: 0.135, end: 5.32, hinge: 4.62, disc: 3.3 }, DECK = cu
 const FACET = (u, h) => { const a = h * (1 - 0.30 * u), b = h * 2.05 * (1 - u), k = 0.035 * h + 1e-4, d = (a - b) / k; return b + k * (d > 30 ? 0 : d < -30 ? d : -Math.log(1 + Math.exp(-d))) + (d > 30 ? 0 : 0); };
 const BELLY = [3.4, 0.9];
 const PLAIN = K.makeBody(KEYS, null, BELLY);
-const FLOOR = z => PLAIN.topY(z, 0) - 0.21;                                          // the trough's floor
+const FLOOR = z => PLAIN.topY(z, 0) - 0.25;                                          // the trough's floor
 // What only the station decides, kept for the last few (a row of points asks for the same one again and again):
-//   t  how much of the trough the mouth lies in there is here; its sides come up between 0.62 and 0.96 m out
+//   t  how much of the trough the mouth lies in there is here; its sides come up between 0.74 and 1.12 m out
 //   d  the deck: sunk from inside the pipe to the tail's point, where it runs out level with the skin
 //   f  how far the nose's facets still hold
 const station = () => ({ z: NaN, c: null, t: 0, d: 0, f: 0, floor: 0, deck: 0 }), seen = [station(), station(), station(), station()]; let turn = 0, last = seen[0];
@@ -57,7 +57,7 @@ const here = z => {
   h.floor = h.t ? FLOOR(z) : 0; h.deck = h.d ? DECK(z) : 0; return h;
 };
 const BODY = K.makeBody(KEYS, (z, x, u) => {
-  const h = here(z), ax = Math.abs(x), t = h.t && ax < 0.96 ? h.t * (1 - ramp(0.62, 0.96, ax)) : 0, d = h.d && ax < 0.8 ? h.d * (1 - ramp(0.7, 0.8, ax)) : 0;
+  const h = here(z), ax = Math.abs(x), t = h.t && ax < 1.12 ? h.t * (1 - ramp(0.74, 1.12, ax)) : 0, d = h.d && ax < 0.8 ? h.d * (1 - ramp(0.7, 0.8, ax)) : 0;
   if (!t && !d && !h.f) return 0;
   const { c } = h, y = c.yc + (c.yt - c.yc) * Math.max(0, 1 - u ** c.a) ** c.b;
   return (h.f ? (c.yc + FACET(u, c.yt - c.yc) - y) * h.f * (1 - t) : 0) + (t ? (h.floor - y) * t : 0) + (d ? Math.min(0, h.deck - y) * d : 0);
@@ -66,15 +66,15 @@ const BODY = K.makeBody(KEYS, (z, x, u) => {
 // ---- the spine (round 16): the glass runs on into a ridge that reaches the cowl and carries its roof, so that the back is ONE line from
 // the nose to the slit; the air goes in either side of it, over the pilot's shoulders. (Before, the glass was a bubble, then came a dip, then a hump.)
 const SPINE = curve([[-3.6, 0.895], [-3.0, 0.888], [-2.3, 0.884], [-1.7, 0.880], [-0.9, 0.875], [0, 0.87]]);
-const spineY = (z, x) => { const y = BODY.topY(z, x), k = ramp(-3.75, -2.5, z) * (1 - ramp(-0.9, 0, z)), u = Math.abs(x) / 0.29; return k && u < 2 ? y + Math.max(0, SPINE(z) - BODY.topY(z, 0)) * k * (Math.exp(-(u ** 2.6)) - 0.0024 * u) : y; };
+const spineY = (z, x) => { const y = BODY.topY(z, x), k = ramp(-3.75, -2.5, z) * (1 - ramp(-0.9, 0, z)), u = Math.abs(x) / 0.265; return k && u < 2 ? y + Math.max(0, SPINE(z) - BODY.topY(z, 0)) * k * (Math.exp(-(u ** 2.6)) - 0.0024 * u) : y; };
 
 // ---- the glass: low, one piece
 const CAN = K.hood({ topY: spineY, z0: -6.75, z1: -2.2, crown: [-4.5, 1.05], wide: [-4.75, 0.48], end: [-3.45, 0.95, 0.38], lean: 25, bend: 0.8, blunt: 0.72, tail: 0.34 });
 const BOW_Z = -5.42, EYE = [0, 0.735, -5.02], HEAD = [0, 0.755, -4.67];
 
 // ---- the cowl over the mouth, the engine and the slit: a hood of skin on the body's back
-const LIP_Z = -1.72, TEETH = 0.56, LIP_X = 0.86, CROWN = curve([[-1.8, 0.888], [-1.0, 0.908], [0.2, 0.90], [2.0, 0.80], [3.4, 0.665], [4.7, 0.52]]);
-const COWL_X = curve([[-1.8, LIP_X], [-0.6, 1.02], [1.6, 1.10], [3.4, 0.98], [4.7, 0.80]]);
+const LIP_Z = -1.72, TEETH = 0.68, LIP_X = 1.02, CROWN = curve([[-1.8, 0.888], [-1.0, 0.908], [0.2, 0.90], [2.0, 0.80], [3.4, 0.665], [4.7, 0.52]]);
+const COWL_X = curve([[-1.8, LIP_X], [-0.6, 1.13], [1.6, 1.16], [3.4, 1.0], [4.7, 0.80]]);
 const THROAT = throat({ x: 4.3, z: -8.4 });      // (beside the nose, where the sheet is empty)
 const lipZ = x => LIP_Z + tooth(x, TEETH), cowlEnd = x => SLIT.hinge + 0.02 + 0.5 * tooth(x, TEETH / 2);
 function cowlY(z, x) {
@@ -107,7 +107,7 @@ function cowl(far) {
   else skin.push(sooty(K.surface(roofs, black, [0, -1, 0]), 0.12), sooty(K.surface(floors, black, [0, 1, 0])), K.surface(back, black, [0, 0, -1]));
   // the spine between the two mouths, from under the glass's end to where the roof has come down over it; inside, it goes into the dark with the rest
   {
-    const zs = plain ? [-3.0, -2.4, -1.8, -1.2, -0.7] : [-3.05, -2.75, -2.45, -2.2, -1.95, -1.75, -1.6], xs = plain ? [0, 0.2, 0.34, 0.54] : [0, 0.08, 0.15, 0.21, 0.27, 0.33, 0.4, 0.47, 0.54], all = [...xs.slice(1).reverse().map(x => -x), ...xs], C = all.length;
+    const zs = plain ? [-3.75, -3.0, -2.4, -1.8, -1.2, -0.7] : [-3.76, -3.45, -3.2, -2.95, -2.7, -2.45, -2.2, -1.95, -1.75, -1.6], xs = plain ? [0, 0.2, 0.34, 0.54] : [0, 0.08, 0.15, 0.21, 0.27, 0.33, 0.4, 0.47, 0.54], all = [...xs.slice(1).reverse().map(x => -x), ...xs], C = all.length;
     const ridge = (rows, uv) => { const g = K.surface(rows.map(z => all.map(x => [x, Math.abs(x) > 0.53 ? BODY.topY(z, x) - 0.004 : spineY(z, x) + 0.002, z])), uv, [0, 1, 0]), N = g.attributes.normal, e = 4e-3; rows.forEach((z, r) => all.forEach((x, c) => { const nx = -(spineY(z, x + e) - spineY(z, x - e)) / (2 * e), nz = -(spineY(z + e, x) - spineY(z - e, x)) / (2 * e), l = Math.hypot(nx, 1, nz); N.setXYZ(r * C + c, nx / l, 1 / l, nz / l); })); return g; };
     skin.push(ridge(zs, F.up)); if (!plain) skin.push(ridge([-1.6, -1.4, -1.15, -0.8, -0.4], (x, y, z) => THROAT.uv(0.1 + (z + 1.6) / 0.6, 0.5 + x)));
   }
@@ -212,7 +212,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (far) continue;
     // the long fairing on the shoulder that carries the tail's spindle
-    skin.push(K.pod({ x: s * 1.0, y: 0.10, rx: 0.17, ry: 0.15, n: 12, phase: Math.PI / 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[2.6, 0.03], [3.2, 0.42], [3.9, 0.78], [4.6, 0.97], [5.3, 1], [5.9, 0.72], [6.4, 0.04]] }));
+    skin.push(K.pod({ x: s * 1.0, y: 0.085, rx: 0.205, ry: 0.135, n: 12, phase: Math.PI / 12, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[2.6, 0.03], [3.2, 0.42], [3.9, 0.78], [4.6, 0.97], [5.3, 1], [5.9, 0.72], [6.4, 0.04]] }));
     lights.push(F.bodyStrip(BODY, s, -6.55, -5.95, 0.865, 0.915));
     { const row = x => [0.25, 0.275].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.6), row(5.3), [0, 1, 0])); }
   }
@@ -288,8 +288,8 @@ export function* steps({ far = false } = {}) {
       ...THROAT.zones,
       // (one strip all the way: a strip that stopped short ended on the flank in an arrow's head)
       { kind: 'radome', on: 'both', pts: rim(0, 0.125) }, { kind: 'fill', on: 'both', pts: rim(0.125, 0.16) },
-      { kind: 'radome', on: 'top', pts: [[0, LIP_Z - 0.02], ...[0.28, 0.56, 0.86].map(x => [x, lipZ(x) - 0.02]), ...[0.86, 0.56, 0.28, 0].map(x => [x, lipZ(x) + 0.13])] },
-      { kind: 'fill', on: 'top', pts: [[0, LIP_Z - 0.10], ...[0.28, 0.56, 0.84].map(x => [x, lipZ(x) - 0.10]), ...[0.84, 0.56, 0.28, 0].map(x => [x, lipZ(x) - 0.16])] },
+      { kind: 'radome', on: 'top', pts: [[0, LIP_Z - 0.02], ...[0.34, 0.68, 1.02].map(x => [x, lipZ(x) - 0.02]), ...[1.02, 0.68, 0.34, 0].map(x => [x, lipZ(x) + 0.13])] },
+      { kind: 'fill', on: 'top', pts: [[0, LIP_Z - 0.10], ...[0.34, 0.68, 1.0].map(x => [x, lipZ(x) - 0.10]), ...[1.0, 0.68, 0.34, 0].map(x => [x, lipZ(x) - 0.16])] },
       { kind: 'fill', on: 'both', pts: along(x => TE(x), 3.95, 5.45, -0.58, -0.53) },
       { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.17) }, { kind: 'fill', on: 'both', pts: along(TAIL_LE, 1.12, 3.0, 0.17, 0.22) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_LE(x) + TCH, 1.3, 2.45, -0.2, -0.155) },
     ],
