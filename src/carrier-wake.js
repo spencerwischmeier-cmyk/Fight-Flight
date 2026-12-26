@@ -72,7 +72,7 @@ void main() {
   vec2 q = vec2(vSea.x, s - uRun); if (vSheet > 0.0) q = vec2((h + up * (3.0 + 0.3 * b)) * 0.8 - 0.45 * s, q.y * 2.0);          // (thrown outward: drawn out that way)
   vec4 A = texture2D(uFoam, vec2(q.x * 291.0 + q.y * 78.0, q.y * 291.0 - q.x * 78.0) / ${ROUND_RUN.toFixed(1)});
   vec4 M = texture2D(uFoam, vec2(q.x * 52.0 - q.y * 37.0, q.y * 52.0 + q.x * 37.0) / ${ROUND_RUN.toFixed(1)}), S = texture2D(uFoam, vec2(q.x * 118.0 + 40.0 * M.g, q.y * 13.0) / ${ROUND_RUN.toFixed(1)});
-  float px = max(length(dFdx(q)), length(dFdy(q))), sharp = clamp(1.5 - 0.42 * px, 0.0, 1.0), wide1 = clamp(1.5 - 0.09 * px, 0.0, 1.0), lump = mix(0.5, M.g, wide1), torn = mix(0.5, M.r, wide1), lane = mix(0.5, S.g, wide1), age = max(aft, 0.0) / L;
+  float pa = length(dFdx(q)), pb = length(dFdy(q)), px = max(sqrt(pa * pb), 0.25 * max(pa, pb)), sharp = clamp(1.5 - 0.42 * px, 0.0, 1.0), wide1 = clamp(1.5 - 0.09 * px, 0.0, 1.0), lump = mix(0.5, M.g, wide1), torn = mix(0.5, M.r, wide1), lane = mix(0.5, S.g, wide1), age = max(aft, 0.0) / L;
   float want = 0.0, fresh = 0.0, pale = 0.0, dark = 0.0;          // how much foam there ought to be here, how much of it is boiling still, how much air is in the water under it, how smooth she leaves it
   if (vSheet > 0.0) {
     // the wave at her stem: clear green water where it first rises, then it breaks from the crest down, and its upper edge is thrown up in rags
@@ -90,11 +90,11 @@ void main() {
     // behind her: what the screws have thrown up boils across her whole breadth and is gone in a ship's length or so; it leaves lanes of foam drawn out along her way, two ragged hems where the
     // water from her sides ran in, and under all of it a road of smooth water full of air, pale at first, that lasts for miles
     float ragged = (4.0 + 0.030 * aft) * (lump - 0.5) * 2.0 + (1.5 + 0.008 * aft) * (A.g - 0.5) * sharp, wide = b * (0.92 + 0.30 * (1.0 - exp(-aft / (0.4 * L)))) + 0.030 * aft + ragged, w = 2.4 + 0.022 * aft, off = (x - wide) / w;
-    float in_ = smoothstep(1.2, -1.0, off), boil = exp(-aft / (0.26 * L)), left = exp(-aft / (1.15 * L)), screws = 0.45 + 0.75 * exp(-pow((x - 0.42 * b - 0.010 * aft) / (0.26 * b + 0.018 * aft), 2.0));
-    want = in_ * (0.95 * boil * (0.62 + 0.55 * lump) * mix(screws, 1.0, 0.5) + 0.62 * left * screws * smoothstep(0.30, 0.78, 0.65 * lane + 0.35 * torn) + 0.055 * exp(-age / 4.0));
-    want = max(want, exp(-off * off) * (0.68 * exp(-aft / (1.5 * L)) + 0.10 * exp(-aft / (4.0 * L))) * (0.30 + 1.15 * torn));
+    float in_ = smoothstep(1.2, -1.0, off), boil = exp(-aft / (0.26 * L)), left = exp(-aft / (1.7 * L)), screws = 0.45 + 0.75 * exp(-pow((x - 0.42 * b - 0.010 * aft) / (0.26 * b + 0.018 * aft), 2.0));
+    want = in_ * (0.95 * boil * (0.62 + 0.55 * lump) * mix(screws, 1.0, 0.5) + 0.66 * left * screws * (0.25 + 0.9 * smoothstep(0.20, 0.85, 0.5 * lane + 0.3 * torn + 0.2 * lump)) + 0.055 * exp(-age / 4.0));
+    want = max(want, exp(-off * off) * (0.72 * exp(-aft / (1.9 * L)) + 0.12 * exp(-aft / (4.0 * L))) * (0.40 + 0.95 * mix(torn, lump, 0.5)));
     want = max(want, 0.40 * exp(-pow((x - b * 1.1 - 0.125 * s) / (3.5 + 0.06 * s), 2.0)) * exp(-t * 1.4) * smoothstep(0.35, 0.8, torn) * 1.4);
-    fresh = boil; pale = in_ * (0.42 * exp(-aft / (2.2 * L)) + 0.55 * boil) * (0.55 + 0.9 * lump) * smoothstep(L * 7.5, L * 5.0, s); dark = in_ * smoothstep(0.0, 0.8 * L, aft) * exp(-age / 6.0);
+    fresh = boil; pale = in_ * (0.50 * exp(-aft / (2.6 * L)) + 0.50 * boil) * (0.55 + 0.9 * lump) * smoothstep(L * 7.5, L * 5.0, s); dark = in_ * smoothstep(0.0, 0.8 * L, aft) * exp(-age / 6.0);
   }
   // the swell she draws: crests in ranks along two lines, one flank to the sky and one in shade
   float cusp = (x - ${CUSP} * s) / (9.0 + 0.055 * s), wave = 0.6667 * uPace * uPace * 0.6405, turn = (x * 0.577 - s * 0.816) * 6.2832 / max(wave, 8.0) + (lump - 0.5) * 2.5, crest = sin(turn);
@@ -102,12 +102,12 @@ void main() {
   want = max(want, 0.40 * rank * smoothstep(0.55, 1.0, crest) * exp(-t * 0.5) * smoothstep(0.35, 0.75, torn));
   float out_ = uForce * smoothstep(vWay.w, vWay.w * 0.6 + 0.4 * L, s); want *= out_; pale *= out_; rank *= out_; dark *= out_;          // (nothing ends in a line)
   // fresh foam covers by heaps, old foam as a net: the more of it the smaller the holes. (The net's holes are drawn a little long, as the water behind her runs)
-  float v = mix(A.r, clamp(0.5 * A.r + 0.62 * A.g, 0.0, 1.0), 0.55 * fresh), foam = foamCover(want, v, sharp * (1.0 - 0.35 * fresh)) * smoothstep(0.0, 0.03, want);
+  float v = mix(A.r, clamp(0.5 * A.r + 0.62 * A.g, 0.0, 1.0), 0.55 * fresh), foam = mix(foamCover(want, v, sharp), smoothstep(0.55, 1.25, want + 0.75 * v), 0.6 * fresh) * smoothstep(0.0, 0.03, want);
   // it is white like snow, not like paper: rounded in the light, thin at the edges, and the old of it lets the water through
   vec2 lean = (vec2(A.b * 291.0 - A.a * 78.0, A.b * 78.0 + A.a * 291.0) - vec2(213.0, 369.0) * 0.5) / 291.0; lean = vec2(lean.x * vSide.x - lean.y * vSide.y, lean.x * vSide.y + lean.y * vSide.x);
-  float lit = 0.12 + 0.40 * mix(0.5, A.g, sharp) + 0.20 * lump + 0.60 * sharp * dot(lean, uSunW.xz); if (vSheet > 0.0) lit *= 1.15 - 0.45 * smoothstep(0.25, 0.8, up);
+  float lit = 0.34 + 0.52 * mix(0.5, A.g, sharp) + 0.20 * lump + 0.60 * sharp * dot(lean, uSunW.xz); if (vSheet > 0.0) lit *= 1.15 - 0.45 * smoothstep(0.25, 0.8, up);
   float thick_ = foam * mix(0.40 + 0.50 * smoothstep(0.1, 0.8, want), 0.96, fresh), air = pale * (0.62 + 0.4 * lump) * 0.85;
-  vec3 col = uWhite * vec3(0.12, 0.33, 0.37) * (0.8 + 0.5 * lump); float a = air;
+  vec3 col = uWhite * vec3(0.15, 0.34, 0.37) * (0.8 + 0.5 * lump); float a = air;
   col = mix(col, uWhite * lit, thick_ / max(thick_ + a * (1.0 - thick_), 1e-3)); a = thick_ + a * (1.0 - thick_);
   // (the ranks and the smooth road: a thin veil, light or dark)
   float veil = (1.0 - a) * (rank * crest * crest * 0.12 * smoothstep(0.28, 0.72, lump) + 0.10 * dark); col = mix(crest > 0.0 || dark > 0.1 ? uWhite * vec3(0.30, 0.42, 0.50) : vec3(0.0, 0.004, 0.01), col, a / max(a + veil, 0.001)); a = a + veil;
@@ -119,7 +119,7 @@ void main() {
 const WHITE = { value: new THREE.Vector3(0.7, 0.7, 0.7) }, SUN = { value: new THREE.Vector3(0.3, 0.5, 0.4) };
 export function foamLight() {
   const u = game.world?.bgPass?.u; if (!u?.uSunE || !u.uAmbSky) return WHITE.value; if (u.uSunDir) SUN.value.copy(u.uSunDir.value).multiplyScalar(Math.min(1, 0.3 + 2 * Math.max(0, u.uSunDir.value.y))); const y = 0.03 + 0.25 * Math.max(0, u.uSunDir?.value.y ?? game.atmo?.sunDir?.y ?? 0.5);
-  return foamSun(WHITE.value, u.uSunE.value, y, u.uSunDir?.value.y ?? 0.5).addScaledVector(u.uAmbSky.value, 1.5).multiplyScalar(0.76).addScalar(0.004);
+  return foamSun(WHITE.value, u.uSunE.value, y, u.uSunDir?.value.y ?? 0.5).addScaledVector(u.uAmbSky.value, 1.5).multiplyScalar(0.95 / (1 + 0.72 * WHITE.value.y)).addScalar(0.004);          // (in the full sun of noon a picture is not made for white: it is held back there, or no heap and hollow in it is left to see)
 }
 export function wakeMaterial(far) {
   return new THREE.ShaderMaterial({ uniforms: { ...far, uWhite: WHITE, uSunW: SUN, uFoam: wantFoam(), uWay: { value: Array.from({ length: MOST }, () => new THREE.Vector3(0, 12, 1)) } }, vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });

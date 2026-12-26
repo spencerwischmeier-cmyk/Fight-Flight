@@ -23,10 +23,10 @@ export function seaUniforms() {
   };
 }
 
-// The sun's share of foam's light. Foam is seen by the light of the whole sky round the sun, not by the red disc alone: a low sun's is taken two thirds of the way to white, or every wake and whitecap at dusk is pink.
+// The sun's share of foam's light. Foam is seen by the light of the whole sky round the sun, not by the red disc alone: a low sun's is taken two thirds of the way to white, or every wake and whitecap at dusk is pink, and by day cream.
 export function foamSun(out, E, k, sunY) {
-  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, w = 0.65 * (1 - ss(0.05, 0.45, sunY));
-  return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + (0.9 * y - E.z) * w).multiplyScalar(k);
+  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, hi = ss(0.05, 0.45, sunY), w = 0.65 + 0.15 * hi;
+  return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + ((0.9 + 0.1 * hi) * y - E.z) * w).multiplyScalar(k);
 }
 
 export class SeaLight {

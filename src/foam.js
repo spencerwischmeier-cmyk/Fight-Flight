@@ -23,5 +23,5 @@ export function wantFoam() {
 }
 // How much of this pixel is white, for a look v at the net: want 0 to 1; sharp 1 where a pixel is small beside the holes, 0 where it holds many of them and only the average is left
 export const FOAM_GLSL = /* glsl */`
-float foamCover(float want, float v, float sharp) { float w = clamp(want, 0.0, 1.0); return mix(w * w * (1.6 - 0.6 * w), smoothstep(-0.10, 0.14, v - 1.0 + w * 1.08), sharp); }
+float foamCover(float want, float v, float sharp) { float w = clamp(want, 0.0, 1.0); return mix(w * (0.80 + 0.20 * w), smoothstep(-0.10, 0.14, v - 1.0 + w * 1.08), sharp); }
 `;

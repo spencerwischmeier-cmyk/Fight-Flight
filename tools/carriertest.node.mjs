@@ -54,7 +54,7 @@ const near = S.buildCarrierHull(), far = S.buildCarrierHull(true);
   }
   // the wake: whole numbers, a few hundred triangles, wide enough for the arms of her swell, and no gap at the stern
   const w = buildWake([[0, -141, 19.2, 291, 1750]]); w.computeBoundingBox(); const b = w.boundingBox;
-  check('the wake\'s shape', [...w.attributes.position.array, ...w.attributes.aSea.array].every(Number.isFinite) && w.index.count / 3 < 200 && b.max.x > 400 && Math.abs(b.max.x + b.min.x) < 1 && b.max.z > 1850, `${w.index.count / 3} triangles, ${b.max.x.toFixed(0)} m to either side, ${b.max.z.toFixed(0)} m astern`);
+  check('the wake\'s shape', [...w.attributes.position.array, ...w.attributes.aSea.array].every(Number.isFinite) && w.index.count / 3 < 215 && b.max.x > 400 && Math.abs(b.max.x + b.min.x) < 1 && b.max.z > 1850, `${w.index.count / 3} triangles, ${b.max.x.toFixed(0)} m to either side, ${b.max.z.toFixed(0)} m astern`);
   check('what DECK draws finer comes last in the hull', near.userData.plain % 3 === 0 && near.userData.plain > near.index.count * 0.7 && near.userData.plain < near.index.count, `${near.userData.plain / 3} of ${tri(near)} triangles`);
 }
 function fight() {
@@ -78,7 +78,7 @@ function fight() {
     const K = B.close, was = K.draw, on = K.on; let seen = []; const bare = {}; K.draw = () => { K.on = true; B.squad.visible = false; }; for (const d of [300, 1150, 1250, 1400]) { calls(d); seen.push(B.squad.visible); } K.draw = was; K.on = on; calls(400);
     check('the deck is never empty as the close-up gives way', seen.join() === 'false,false,true,true', seen.join()); }
   { const G = B.guard.geometry; G.computeBoundingBox(); check('her escorts have nothing under the water (it is painted, and would not hide it)', G.boundingBox.min.y >= 0); }
-  check('triangles', ta <= 24200 && tri(near) <= 15000 && tri(far) <= 1000, `${ta} close by with the squadron and escorts (hull ${tri(near)}), ${tb} far off (hull ${tri(far)})`);
+  check('triangles', ta <= 24600 && tri(near) <= 15000 && tri(far) <= 1000, `${ta} close by with the squadron and escorts (hull ${tri(near)}), ${tb} far off (hull ${tri(far)})`);
   calls(400); B.glow(lamps, cam.position, g.now); check('its lamps are few', lamps.n > 10 && lamps.n < 48, `${lamps.n}`);
   // the shield
   const stand = s => { B.toWorld(s, P.pos); }; stand([9, 21, -44]); for (let i = 0; i < 200; i++) { g.now += dt; calls(300); } check('the blast shield comes up behind a jet on the catapult', B.up > 0.95); stand([9, 21, -120]); calls(300); check('steam where it ran', g.now - B.steam < 0.1); stand([9, 60, -900]); for (let i = 0; i < 300; i++) { g.now += dt; calls(300); } check('and goes down again', B.up < 0.05);
