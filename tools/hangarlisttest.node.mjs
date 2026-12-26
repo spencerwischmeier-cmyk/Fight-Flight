@@ -1,93 +1,13 @@
-// The list of aircraft under a controller, in plain Node: the game's own menu navigation (`nearest` in
-// src/padnav.js) walked over the Jets tab as it is laid out on a phone on its side and held upright. Rows that
-// are scrolled out of the list still have a place on the page (under the buttons below, or over the tabs above),
-// so this checks that the D-pad still goes down the list one row at a time, that the row it lands on is brought
-// into view, and that the buttons under the list can be reached and left again.
+// The showroom's rows of buttons under a controller, in plain Node: the game's own menu navigation (src/padnav.js) walked over the
+// looks, the parts and the Record tab's groups as they are laid out on a phone on its side and held upright.
+// (The strip of aircraft on the Jets tab, round 15, is walked by the real hangar in tools/hangarbuytest.node.mjs.)
 // usage: node tools/hangarlisttest.node.mjs      (the same thing on the real page: tools/hangarpadtest.chrome.mjs)
 import { nearest, inRows } from '../src/padnav.js';
-import { SHOP } from '../src/airframes.js';
 
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const UP = [0, -1], DOWN = [0, 1], LEFT = [-1, 0], RIGHT = [1, 0];
 
-// The Jets tab as the page lays it out (index.html, zone: hangar): the sheet's inside box, the tabs across the top,
-// the list down the left of the body, two buttons under it, Back at the bottom. `owned` says which buttons show.
-// Round 5: "Look closer" stands out in the picture (`look`: bottom left on a phone on its side, top right on one held
-// upright), and an owned aircraft has "Proving flight" under the list, beside "Fly this one".
-function tab({ x, y, w, h, gap, listW, owned, look }) {
-  const names = ['jets', 'paint', 'upgrades', 'loadout', 'record'], tw = w / names.length;
-  const body = { top: y + 44 + gap, bottom: y + h - 44 - gap };
-  const row2 = { y: body.bottom - 44, h: 44 }, view = { top: body.top, bottom: row2.y - gap };      // the list's window
-  const rows = SHOP.map((a, i) => ({ id: a.id, y0: i * 48 }));                                        // 44 px and a 4 px gap
-  const max = Math.max(0, rows.length * 48 - 4 - (view.bottom - view.top));
-  const page = { scroll: 0, focus: 'tab:jets' };
-  const boxes = () => [
-    ...names.map((n, i) => ({ id: `tab:${n}`, x: x + i * tw, y, w: tw, h: 44 })),
-    ...rows.map(r => ({ id: r.id, x, y: view.top + r.y0 - page.scroll, w: listW - 8, h: 44 })),
-    ...(owned ? [{ id: 'prove', x, y: row2.y, w: w / 2 - 4, h: 44 }, { id: 'fly', x: x + w / 2 + 4, y: row2.y, w: w / 2 - 4, h: 44 }] : [{ id: 'try', x, y: row2.y, w: 88, h: 44 }, { id: 'buy', x: x + 96, y: row2.y, w: w - 96, h: 44 }]),
-    // (round 12: "Take off" beside Back, with the aircraft flown on show)
-    { id: 'back', x, y: y + h - 44, w: owned ? w / 2 - 4 : w, h: 44 }, ...(owned ? [{ id: 'off', x: x + w / 2 + 4, y: y + h - 44, w: w / 2 - 4, h: 44 }] : []),
-    ...(look ? [{ id: 'look', ...look, w: 128, h: 44 }] : []),
-  ];
-  // one press of the D-pad: the ring moves as the game moves it, and a row is brought into view as the page does
-  // it (scrollIntoView to the nearest edge, then padnav's own reveal, which keeps 10 px clear)
-  page.press = way => {
-    const b = boxes(), i = nearest(b, b.findIndex(q => q.id === page.focus), way[0], way[1]);
-    if (i < 0) return page.focus;
-    page.focus = b[i].id;
-    const r = rows.find(q => q.id === page.focus);
-    if (r) {
-      let top = view.top + r.y0 - page.scroll;
-      if (top < view.top) page.scroll -= view.top - top; else if (top + 44 > view.bottom) page.scroll += top + 44 - view.bottom;
-      top = view.top + r.y0 - page.scroll;
-      if (top < view.top + 10) page.scroll -= view.top + 10 - top; else if (top + 44 > view.bottom - 10) page.scroll += top + 44 - (view.bottom - 10);
-      page.scroll = Math.min(max, Math.max(0, page.scroll));
-    }
-    return page.focus;
-  };
-  page.inView = () => { const r = rows.find(q => q.id === page.focus); if (!r) return true; const top = view.top + r.y0 - page.scroll; return top >= view.top - 0.5 && top + 44 <= view.bottom + 0.5; };
-  page.seen = (view.bottom - view.top) / 48;
-  return page;
-}
-
-const ids = SHOP.map(a => a.id);
-for (const [name, box] of [['a phone on its side (844 x 390)', { x: 510, y: 24, w: 306, h: 340, gap: 8, listW: 96, look: { x: 16, y: 330 } }], ['a small phone on its side (667 x 375)', { x: 356, y: 24, w: 283, h: 325, gap: 8, listW: 96, look: { x: 16, y: 315 } }],
-  ['a phone held upright (390 x 844)', { x: 28, y: 420, w: 334, h: 396, gap: 10, listW: 112, look: { x: 246, y: 14 } }]]) {
-  for (const owned of [false, true]) {
-    const p = tab({ ...box, owned }), under = owned ? 'prove' : 'try', what = `${name}, ${owned ? 'an owned aircraft' : 'one not owned'} on show`;
-    const down = [], seenAll = [];
-    for (let i = 0; i < ids.length; i++) { down.push(p.press(DOWN)); seenAll.push(p.inView()); }
-    check(`${what}: down from the tabs goes through the nine rows in order, each brought into view`, down.join() === ids.join() && seenAll.every(Boolean), `${down.join()} (${p.seen.toFixed(1)} rows in view)`);
-    check(`${what}: down from the last row reaches the button under the list`, p.press(DOWN) === under, p.focus);
-    if (!owned) check(`${what}: right goes to Buy, left comes back to Try it`, p.press(RIGHT) === 'buy' && p.press(LEFT) === 'try');
-    else check(`${what}: right goes to "Fly this one", left comes back to the proving flight`, p.press(RIGHT) === 'fly' && p.press(LEFT) === 'prove');
-    check(`${what}: down again is Back, and up returns to the button`, p.press(DOWN) === 'back' && [under, 'buy', 'fly'].includes(p.press(UP)), p.focus);
-    if (p.focus === 'buy' || p.focus === 'fly') p.press(LEFT);
-    const first = p.press(UP);
-    check(`${what}: up from the button lands on a row of the list, in view`, ids.includes(first) && p.inView(), first);
-    const up = [first];
-    for (let i = 0; i < 12 && p.focus !== ids[0]; i++) { up.push(p.press(UP)); if (!p.inView()) up.push('OUT OF VIEW'); }
-    const want = ids.slice(0, ids.indexOf(first) + 1).reverse();
-    check(`${what}: up goes back through the rows one at a time to the first`, up.join() === want.join(), up.join());
-    check(`${what}: up from the first row is the tabs`, p.press(UP).startsWith('tab:'), p.focus);
-    // from the middle of the list the buttons can be reached without walking to the bottom
-    p.press(DOWN); p.press(DOWN); p.press(DOWN);
-    const side = p.press(RIGHT);
-    check(`${what}: right from a row leaves the list for a button or a tab`, !ids.includes(side), side);
-    // "Look closer" can be reached, and left again, and never gets between the rows of the list
-    const q = tab({ ...box, owned });
-    q.press(DOWN);
-    if (box.look.y > box.y + box.h / 2) {          // bottom left, beside the panel: along from Back, or from a row
-      for (let i = 0; i < 12 && q.focus !== 'back'; i++) q.press(DOWN);
-      check(`${what}: left from Back is "Look closer", and right from it comes back into the panel`, q.focus === 'back' && q.press(LEFT) === 'look' && q.press(RIGHT) !== 'look' && q.focus !== 'look', q.focus);
-    } else {                                       // top right, over the panel: up from the tabs
-      q.press(UP);
-      const from = q.focus;
-      check(`${what}: up from the tabs is "Look closer", and down from it comes back to the tabs`, from.startsWith('tab:') && q.press(UP) === 'look' && q.press(DOWN).startsWith('tab:'), `${from} ${q.focus}`);
-    }
-  }
-}
 // ---- round 6: the showroom's fixed looks and the Record tab's "By aircraft", under the same rule
 {
   // everything the ring can get to from one button, by any presses of the D-pad

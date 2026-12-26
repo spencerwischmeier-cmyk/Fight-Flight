@@ -607,8 +607,8 @@ const fly = secs => { game.time += secs; };
   check('every aircraft has a line that says why anyone would want it, short, and no two the same', lines.every(l => l && l.length <= 44) && new Set(lines).size >= AIRFRAMES.length - 1, AIRFRAMES.map((x, i) => `${x.short}: ${lines[i]}`).join(' | '));
   // the prize
   row(PRIZE.id).focus(); emit('frame', 0.4);
-  check('an aircraft that is a prize stands in the dark, with how it is won where the price would be', game.jet.airframe === PRIZE.id && game.jet.paintId === 'in-the-dark' && row(PRIZE.id).lastChild.textContent === 'Prize' && row(PRIZE.id).attrs['data-state'] === 'prize'
-    && up('hg-jet-buy') && $('hg-jet-buy').disabled && text('hg-jet-buy') === 'Sink the Nightwharf to earn it' && up('hg-jet-try') && !up('hg-jet-fly'), `${game.jet.paintId} ${text('hg-jet-buy')}`);
+  check('an aircraft that is a prize stands in the dark, with how it is won where the price would be', game.jet.airframe === PRIZE.id && game.jet.paintId === 'in-the-dark' && ['To win', 'Open now'].includes(row(PRIZE.id).lastChild.textContent) && row(PRIZE.id).attrs['data-state'] === 'prize'
+    && up('hg-jet-win') && text('hg-win-how') === 'Sink the Nightwharf' && up('hg-jet-try') && !up('hg-jet-fly'), `${game.jet.paintId} ${text('hg-win-how')} ${row(PRIZE.id).lastChild.textContent}`);
   check('no "Infinity" anywhere a player looks', !made.concat([...els.values()]).some(e => /Infinity|\u221e|NaN/.test(`${e.textContent} ${e.attrs['aria-label'] ?? ''}`)));
   const tab = made.filter(e => e.dataset.hgTab);
   $('hg-jet-try').click();
@@ -616,6 +616,23 @@ const fly = secs => { game.time += secs; };
   fly(20); game.end();
   check('...and the card says how to keep it', up('sortie') && /Sink the Nightwharf and it is yours/.test(text('so-jet')) && !/Infinity/.test(text('so-jet')), text('so-jet'));
   $('sortie').click();
+  // (round 15: gold on a proving flight, above, won him the racer: one card, "Fly it" beside it; until he has looked at it, it is new)
+  for (let i = 0; i < 4; i++) emit('frame', 1);
+  check('an aircraft won has its card, with how it was won and "Fly it" beside it', up('rise') && text('rise-name') === airframeById('sj50').name && /Fly a proving flight in gold time: done/.test(text('rise-text')) && up('rise-fly') && !up('rise-list') && p.fresh.join() === 'sj50', `${text('rise-name')}: ${text('rise-text')}`);
+  $('rise-fly').click();
+  check('"Fly it" takes it up, and it is new no longer', game.started && p.selected.jet === 'sj50' && !p.fresh.length && !up('rise')); game.end(); if (up('sortie')) $('sortie').click();
+  // two at once: one card with a picture of each; the hangar opens on the first of them by itself, until it has been seen
+  const flush = () => { for (let i = 0; i < 12; i++) { emit('frame', 1); if (up('rise')) $('rise-card').click(); } }; flush();      // (he has risen a grade or two meanwhile)
+  for (const id of ['cd33', 'gw34']) { p.record.owned.jets.push(id); p.record.fresh[id] = 1; p.news.push({ prize: id }); }
+  for (let i = 0; i < 4; i++) emit('frame', 1);
+  check('two won at once are on one card, with a picture of each', up('rise') && text('rise-name') === 'Two aircraft are yours' && up('rise-list') && !up('rise-fly') && !p.news.some(n => n.prize), text('rise-name'));
+  game.begin(); fly(12); game.end(); for (let i = 0; i < 4; i++) emit('frame', 1); if (up('sortie')) $('sortie').click();
+  check('told once: the card does not come again, but both are still new', !up('rise') && p.fresh.join() === 'cd33,gw34');
+  H.open({ tab: 'paint' }); H.close();      // (it would open on the aircraft last tried)
+  H.open();
+  check('the hangar opens on the first of them, dark until it stands there, then the lamps come on', up('hg-jets') && text('hg-jet-name') === airframeById('cd33').name && up('hg-dark') && 'data-new' in row('gw34').attrs && (emit('frame', 0.3), $('hg-dark').attrs['data-up'] === '1'));
+  row('gw34').focus(); check('looked at, it is new no longer', p.fresh.join() === 'gw34'); H.close(); check('...nor the other', !p.fresh.length && !up('hg-dark'));
+  p.select('jet', 'sf26');
   // it is won: at the end of the flight a card says so, and takes the pilot to it
   game.begin({ mode: 'nightwharf' }); fly(60); emit('mission:end', { id: 'nightwharf', won: true, rank: 'B', score: 5000, damage: 30, losses: 0 });
   emit('frame', 1); check('nothing is put up in the middle of a flight', !up('rise'));

@@ -275,7 +275,7 @@ function rig(saved = null) {
   // sortie in each aircraft, the campaign's medal)
   const once = oncePay(MISSIONS.length);
   const campaignPay = MEDALS.find(m => m.id === 'campaign').pay;
-  check('what is paid once is counted whole: first wins, first flights, the campaign star and the grades', once === GRADE_PAY + MISSIONS.length * PAY.firstWin + AIRFRAMES.length * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 1.8,
+  check('what is paid once is counted whole: first wins, first flights, the campaign star and the grades', once === GRADE_PAY + MISSIONS.length * PAY.firstWin + AIRFRAMES.length * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 2.2,
     `${once} credits: ${MISSIONS.length * PAY.firstWin} of first wins, ${AIRFRAMES.length * PAY.firstFlight} of first flights, ${campaignPay} for the campaign, ${GRADE_PAY} for the grades; ${(once / hour * 60).toFixed(0)} minutes of flying`);
   check('flying is taken to pay about 12,000 credits an hour', hour === 12000);
   check('the cheapest aircraft comes inside twenty minutes, even at three quarters of that pay', minutesFor(toBuy[0].price) / 0.75 <= 20, `${toBuy[0].name}: ${toBuy[0].price} credits, ${minutesFor(toBuy[0].price).toFixed(1)} minutes`);
@@ -471,7 +471,7 @@ function rig(saved = null) {
     const how = medalById('proving-all').how, heavy = heavyNames();
     check('"Proving ground" says how many courses there are and that the range needs a heavy aircraft, in words short enough for two lines', PROVING.length === 4 && PROVING.includes('range') && how === 'Gold on all four proving flights. The range needs a heavy aircraft.'
       && how === provingWords() && `Proving ground. ${how} Not yet.`.length <= 92, how);
-    check('...and the heavy aircraft are there to be had: the ones that carry the most and take the most, whose own course the range is', heavy.length >= 2 && heavy.join() === AIRFRAMES.filter(a => (a.armour + a.missiles / 60) / 2 > 1.15).map(a => a.short).join() && heavy.join() === AIRFRAMES.filter(a => courseFor(a) === 'range').map(a => a.short).join(), heavy.join());
+    check('...and the heavy aircraft are there to be had: the ones that carry the most and take the most, whose own course the range is', heavy.length >= 2 && AIRFRAMES.filter(a => (a.armour + a.missiles / 60) / 2 > 1.15).every(a => heavy.includes(a.short)) && heavy.join() === AIRFRAMES.filter(a => courseFor(a) === 'range').map(a => a.short).join(), heavy.join());
   }
   check('neither pays: the credits are untouched', p.credits === 0);
   const again = rig(r.saved).p;

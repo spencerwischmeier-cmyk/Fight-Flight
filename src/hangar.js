@@ -20,7 +20,7 @@ import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } f
 import { ENGINE, AGILITY, BOOST } from './flight.js';
 import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, gifts, forSale, prizeOf, ERAS, eraOf } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
-import { wonHow, howFar } from './hangar-prizes.js';
+import { DARK, wonHow, howFar } from './hangar-prizes.js';
 import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
 import { installTitle } from './hangar-title.js';
@@ -63,8 +63,7 @@ export function bestAt(a) {
   return ALSO.find(([f]) => !place(f).length)?.[1] ?? a.kind;
 }
 // An aircraft that is a prize is not for sale (`prize`: the medal it comes with), and stands in the dark until it is won.
-const DARK = { id: 'in-the-dark', name: 'In the dark', base: '#050608', surround: '#030405', line: 'rgba(0,0,0,0.9)', light: 'rgba(255,255,255,0.01)', dark: 'rgba(0,0,0,0.3)', darker: 'rgba(0,0,0,0.5)',
-  marks: { top: 'rgba(0,0,0,0)', stencil: 'rgba(0,0,0,0)' }, shine: 0.7, shapes: [], swatch: ['#050608', '#050608', '#050608'] };
+
 
 const FLY = { ENGINE, AGILITY, BOOST };        // the flying's own numbers, for the words about the engine and agility lines
 
@@ -680,7 +679,7 @@ export function install() {
       if (ui.win) {
         if (ui.win.hidden !== !won) ui.win.hidden = !won;
         if (won) {
-          say(ui.winHow, `${wonHow(a)} to win it`); say(ui.winFar, far.words);
+          say(ui.winHow, wonHow(a)); say(ui.winFar, far.words);
           const bar = ui.winBar.parentElement ?? null; if (bar && bar.hidden !== !far.need) bar.hidden = !far.need;
           ui.winBar.style.setProperty('--v', `${Math.round(far.part * 100)}%`);
         }

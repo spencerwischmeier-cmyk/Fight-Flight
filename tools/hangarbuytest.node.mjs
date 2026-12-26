@@ -49,7 +49,7 @@ function walkTo(el) {
   for (let n = 0; n < 60 && nav.focus !== el; n++) {
     const els = nav.panel.querySelectorAll('button').filter(e => !e.disabled && e.getClientRects().length), box = els.map(e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
     const from = els.indexOf(nav.focus), to = els.indexOf(el), way = new Map([[from, null]]), todo = [from];
-    while (todo.length && !way.has(to)) { const i = todo.shift(); for (const [w, [x, y]] of Object.entries(WAYS)) { const j = nearest(box, i, x, y); if (j >= 0 && !way.has(j)) { way.set(j, way.get(i) ?? w); todo.push(j); } } }
+    while (todo.length && !way.has(to)) { const i = todo.shift(); for (const [w, [x, y]] of Object.entries(WAYS)) { let j = nearest(box, i, x, y); const strip = els[j]?.closest('[data-strip]'); if (strip && !strip.contains(els[i])) { const on = els.indexOf(strip.querySelector('[aria-pressed="true"]')); if (on >= 0) j = on; } /* (a strip is entered at the one on show: padnav.js) */ if (j >= 0 && !way.has(j)) { way.set(j, way.get(i) ?? w); todo.push(j); } } }
     if (!way.has(to)) return false;
     press(way.get(to));
   }
@@ -124,6 +124,25 @@ wipe(); p.record.credits = 700; H.open({ tab: 'paint', snap: true }); step(); pr
 const dear = tile('paint', 'display');
 check('too dear: Cross stays on it and says how much is missing', walkTo(dear) && (press('cross'), nav.focus === dear) && /4,300 credits short/.test(text('hg-note')) && !asking(), text('hg-note'));
 H.close(); step();
+
+// ---- the strip of aircraft and its three groups (round 15), at each size
+for (const screen of screens) {
+  setScreen(screen); wipe(); p.record.owned.jets.push('fs17', 'lb09'); H.open({ tab: 'jets', snap: true }); step();
+  const on = () => nav.focus?.dataset.jet, kind = () => nav.focus?.dataset.kind, strip = $('hg-jet-tiles').children.map(t => t.dataset.jet), won = SHOP.filter(a => a.prize && a.id !== 'lb09').map(a => a.id);
+  check(`${screen}: his own come first, then what is for sale by price, then what is to be won`, strip.length === SHOP.length && strip.slice(0, 3).join() === 'sf26,fs17,lb09' && strip.slice(-won.length).join() === won.join() && [...$('hg-jet-groups').children].map(b => b.lastChild.textContent).join() === `3,7,${won.length}`, strip.join());
+  if (!nav.show) press('down'); tile('jet', 'sf26').focus(); const seen = [on()];
+  for (let i = 1; i < SHOP.length; i++) { press('right'); seen.push(on()); }
+  check(`${screen}: right goes along the strip one at a time to the end, and no further out of it`, seen.join() === strip.join(), seen.join());
+  press('up'); const g = kind(); press('down'); const back = on();
+  check(`${screen}: up from an aircraft is its own group, and down comes back to it`, g === 'win' && back === strip.at(-1), `${g} ${back}`);
+  press('up'); press('left'); const sale = text('hg-jet-name'); press('down');
+  check(`${screen}: along the groups shows the first of each, and down lands on it`, sale === airframeById('cj3').name && on() === 'cj3', `${sale} ${on()}`);
+  press('up'); press('left'); press('cross');
+  check(`${screen}: Cross on a group goes straight to its aircraft`, on() === 'sf26', on());
+  press('down'); check(`${screen}: down from the strip is the foot of the panel, up comes back to the same aircraft`, nav.focus.closest('#hg-foot') && (press('up'), on() === 'sf26'), nav.focus.id);
+  walkTo(tile('jet', 'cd33')); check(`${screen}: one still to be won says how and how far, with a way to it`, !$('hg-jet-win').hidden && text('hg-win-how') === 'Shoot down 50 enemy jets' && text('hg-win-far') === '0 of 50' && text('hg-jet-buy') === 'Go and win it' && !$('hg-jet-try').hidden, `${text('hg-win-how')} ${text('hg-win-far')}`);
+  H.close(); step();
+}
 
 // ---- "Take off"
 wipe();

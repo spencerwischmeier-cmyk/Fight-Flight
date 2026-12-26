@@ -2,7 +2,7 @@
 // nothing left in the way, the three jacks from floor to skin, what each aircraft offers, and the row's own rules
 // (one that ends by itself, another aircraft on show, the hangar shut). About five seconds.
 import * as THREE from 'three';
-import { buildAircraft } from '../src/aircraft/index.js';
+import { buildAircraft, isBuilt } from '../src/aircraft/index.js';
 import { AIRFRAMES } from '../src/airframes.js';
 import { bowOf, cutAcross } from '../src/hangar-hood.js';
 import { WORKS, worksOf, stickAt, bellyOver, jacksFor, makeWorks } from '../src/hangar-works.js';
@@ -10,7 +10,7 @@ let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 const area = g => { const p = g.attributes.position, ix = g.index, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let s = 0; for (let i = 0, n = ix ? ix.count : p.count; i < n; i += 3) { const a = k => (ix ? ix.getX(i + k) : i + k); A.fromBufferAttribute(p, a(0)); B.fromBufferAttribute(p, a(1)).sub(A); C.fromBufferAttribute(p, a(2)).sub(A); s += B.cross(C).length() / 2; } return s; };
 const bad = [], bow = [], jacks = [], tris = [];
-for (const a of AIRFRAMES) {
+for (const a of AIRFRAMES.filter(a => isBuilt(a.id))) {      // (one whose own shape is not here yet stands in another's clothes)
   const m = buildAircraft(a.id), z = bowOf(m), c = m.parts.canopy, [front, back] = cutAcross(c, z), zs = g => { g.computeBoundingBox(); return g.boundingBox; };
   c.computeBoundingBox();
   const head = m.anchors.head?.z ?? m.anchors.eye.z;
@@ -25,7 +25,7 @@ check('every aircraft has a bow for its canopy to open at, ahead of the pilot\'s
 check('the glass is cut there with nothing lost, ahead and behind', !bad.length, bad.join());
 check('three jacks reach from the floor to the skin of every aircraft', !jacks.length, jacks.join('; '));
 check('...for no more than 1,500 triangles', Math.max(...tris) <= 1500, tris.join());
-const has = Object.fromEntries(AIRFRAMES.map(a => [a.id, worksOf(buildAircraft(a.id))]));
+const has = Object.fromEntries(AIRFRAMES.filter(a => isBuilt(a.id)).map(a => [a.id, worksOf(buildAircraft(a.id))]));
 check('every aircraft has a canopy, gear, brake, stick, burner and weapons to work; the bay and the wings only where they are', Object.values(has).every(l => ['hood', 'gear', 'brake', 'stick', 'burner', 'rails'].every(i => l.includes(i)))
   && has.vg31.includes('sweep') && Object.values(has).filter(l => l.includes('sweep')).length === 1 && has.sf26.includes('bay') && !has.cj3.includes('bay'), JSON.stringify(has));
 const s = {}; let far = [0, 0, 0, 0, 0, 0];

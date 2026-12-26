@@ -5,6 +5,7 @@
 import { game, on } from './game.js';
 import { insignia, GorgeRun } from './progress-career.js';
 import { airframeById } from './airframes.js';
+import { medalById } from './medals.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { WON, wonHow, wonKey } from './hangar-prizes.js';
 import { VOICE } from './sounds.js';           // (only to ask whether a line has been recorded yet)
@@ -41,10 +42,10 @@ export function installCareer({ progress, changed = () => {}, visit = () => {}, 
     if (card.list) {
       card.list.hidden = !many;
       if (many) {
-        card.list.style.setProperty('--n', String(won.length > 5 ? Math.ceil(won.length / 2) : won.length)); card.list.style.setProperty('--m', String(Math.min(4, won.length)));
+        card.list.style.setProperty('--n', String(won.length > 5 ? Math.ceil(won.length / 2) : won.length)); card.list.style.setProperty('--m', String(Math.min(4, won.length > 4 ? Math.ceil(won.length / 2) : won.length)));
         card.list.replaceChildren?.(...won.map(x => {
           const b = document.createElement('button'); b.innerHTML = '<span></span><i></i><b></b>';
-          b.firstChild.textContent = x.short; b.lastChild.textContent = 'Yours'; b.setAttribute('aria-label', `${x.name}: ${wonHow(x)}`); picture(b.children?.[1], x.id);
+          b.firstChild.textContent = x.short; b.lastChild.textContent = medalById(x.prize)?.name ?? 'Yours'; b.setAttribute('aria-label', `${x.name}: ${wonHow(x)}`); picture(b.children?.[1], x.id);
           b.addEventListener('click', () => { hide(); game.sound?.click?.(); visit(x.id); });
           return b;
         }));
@@ -57,10 +58,10 @@ export function installCareer({ progress, changed = () => {}, visit = () => {}, 
     if (last) game.sound?.say?.(wonKey(last.id), { who: 'awacs', text: WON[last.id] ?? '', every: 5 }); else if (VOICE.promoted) game.sound?.say?.('promoted');
     if (game.sound?.sting) game.sound.sting('win'); else game.sound?.play?.('medal');
   }
-  const seeing = () => (game.nav?.show ? 'Triangle to see it in the light' : 'Tap to see it in the light');
+  const seeing = () => (game.nav?.show ? 'Square to see it in the light' : 'Tap to see it in the light');
   // (Circle puts it away, as it does the sortie card; Cross is the title screen's own)
   let round = true;                            // was it down last frame
-  let tri = true;                              // (and Triangle opens the hangar on what was won: the ring is the title's)
+  let tri = true;                              // (and Square opens the hangar on what was won: the ring is the title's)
   function circle(n = 1) {
     try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) return !!gp.buttons[n]?.pressed; } catch (err) { /* blocked inside some embedded viewers */ }
     return false;
@@ -101,7 +102,7 @@ export function installCareer({ progress, changed = () => {}, visit = () => {}, 
   on('frame', dt => {
     if (!game.started) {
       if (up) {                                // the title has given way to another screen (the hangar, the missions), or Circle: the card has been seen
-        const c = circle(), t = circle(3), id = up.prize;
+        const c = circle(), t = circle(2), id = up.prize;
         if (!titleUp() || (c && !round)) hide();
         else if (id && t && !tri) { hide(); visit(id); }
         round = c; tri = t;

@@ -3,6 +3,10 @@
 // what is counted is counted there; for a mission or flight school the missions part and the school are asked how far off it is.
 import { medalById } from './medals.js';
 
+// What one still to be won wears in the showroom: near black, a little gloss for the one lamp to draw its edges with (src/hangar-works.js, dim).
+export const DARK = { id: 'in-the-dark', name: 'In the dark', base: '#050608', surround: '#030405', line: 'rgba(0,0,0,0.9)', light: 'rgba(255,255,255,0.01)', dark: 'rgba(0,0,0,0.3)', darker: 'rgba(0,0,0,0.5)',
+  marks: { top: 'rgba(0,0,0,0)', stencil: 'rgba(0,0,0,0)' }, shine: 0.7, shapes: [], swatch: ['#050608', '#050608', '#050608'] };
+
 // What Sundial says as each is won (the lead's words; the key is 'won' and the aircraft's id). The Wolfsbane has had its own since round 11.
 export const WON = {
   lb09: 'The Sundew is yours, Ember One. Mind you do not lose it in the grass.', nf12: 'The Lantern is yours. Older than both of us, and it sees in the dark.', cd33: 'The Larkspur is yours. Look at something, and it is already pointing there.',

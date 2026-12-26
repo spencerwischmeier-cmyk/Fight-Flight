@@ -1121,7 +1121,7 @@ body.m-words #toast{visibility:hidden}
 .hg-kinds button b{min-width:16px;padding:1px 4px;border-radius:8px;box-sizing:border-box;background:rgba(246,236,218,.14);font-size:10px;font-weight:600;letter-spacing:0;line-height:14px;text-align:center;font-variant-numeric:tabular-nums}
 .hg-kinds button[aria-pressed="true"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--amber);border-radius:10px 10px 0 0}
 .hg-kinds button[aria-pressed="true"] b{background:var(--amber);color:var(--night)}
-.hg-strip{flex:none;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:-5px -12px;padding:5px 12px;-webkit-mask:linear-gradient(90deg,transparent 0,#000 14px calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent 0,#000 14px calc(100% - 14px),transparent)}
+.hg-strip{position:relative;flex:none;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:-5px -12px;padding:5px 12px;-webkit-mask:linear-gradient(90deg,transparent 0,#000 14px calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent 0,#000 14px calc(100% - 14px),transparent)}
 /* a drag that begins on a button must still scroll its list (every button refuses touch gestures by default,
    and the aircraft list is nothing but buttons): inside the hangar's panel a finger may always pan */
 #hangar .sheet *{touch-action:pan-x pan-y}
@@ -1140,6 +1140,9 @@ body.m-words #toast{visibility:hidden}
 :is(.hg-strip,#rise-list) button[data-state="prize"] i{background:linear-gradient(193deg,#ffc47e 12%,#7c5a3b 34%,#2b2d33 58%)}
 :is(.hg-strip,#rise-list) button[data-state="prize"] span{color:rgba(246,236,218,.72)}:is(.hg-strip,#rise-list) button[data-state="prize"] b{color:var(--amber)}
 :is(.hg-strip,#rise-list) button[data-new]::after{content:"New";position:absolute;right:-3px;top:-4px;padding:0 5px;border-radius:7px;background:var(--amber);color:var(--night);font-size:9px;font-weight:700;line-height:14px}
+/* (the smallest phone held sideways: with how it is won on show there is no room for every line under it) */
+@media (max-height:380px){.hg-strip button{height:63px}#hangar .hg-detail{gap:2px}#hangar .hg-bars{gap:1px 14px}.hg-win:not([hidden])~.hg-traits:nth-last-child(2):not(.hg-gift),.hg-win:not([hidden])~.hg-gift:not([hidden])~.hg-traits{display:none}}
+@media (min-height:386px) and (max-height:480px){#hangar .hg-detail{gap:5px}}
 /* how one is won, and how far he has come */
 .hg-win{flex:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:baseline;padding:5px 9px 6px;border-radius:9px;background:rgba(255,180,94,.13)}
 .hg-win[hidden]{display:none}
@@ -1168,7 +1171,7 @@ body.m-words #toast{visibility:hidden}
 /* (on a short screen, a phone on its side, the line about the aircraft is said under the hangar's title, beside the
    aircraft itself, so that everything else about it shows without scrolling) */
 .hg-title .hg-cap{display:none;margin-top:8px;max-width:min(40vw,290px);font-size:12px;line-height:1.3;letter-spacing:.01em;text-transform:none;color:var(--ink)}
-@media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}#hangar .hg-bars{gap:1px}#hangar .hg-bars div{line-height:9px}.hg-traits{line-height:1.15}}
+@media (max-height:480px){.hg-title .hg-cap:not([hidden]){display:block}#hg-jet-about{display:none}.hg-detail{gap:3px}#hangar .hg-bars{gap:3px 14px}#hangar .hg-bars div{line-height:9px}.hg-traits{line-height:1.15}}
 /* the title's cards stand together in #cards: the sortie card, and beside it (over it on a tall screen) the card for a pilot
    who has risen or won an aircraft */
 #cards{position:fixed;left:0;right:0;top:calc(var(--gt) + clamp(40px,11vmin,74px));display:flex;justify-content:center;align-items:flex-start;gap:10px;padding:0 var(--gr) 0 var(--gl);pointer-events:none}
