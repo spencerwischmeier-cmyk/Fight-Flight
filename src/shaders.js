@@ -890,7 +890,8 @@ in vec2 vUv;
 in vec4 vGlare;
 in float vInCloud;
 in float vIris;
-in vec2 vLens, vHeat;    // (from the middle of the picture, in its longer sides; from the shaking air's, in its widths)
+in vec2 vLens;           // (from the middle of the picture, in its longer sides)
+in vec2 vHeat;           // (from the shaking air's middle, in its widths)
 out vec4 fragColor;
 uniform sampler2D uHdr, uBloom, uNoise;
 uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat;
@@ -938,8 +939,8 @@ const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // (a look at the picture on that scale, and how bright it is there, 0 to 1. The colour is left without the exposure: it was multiplied in at every look and divided out at the end)
 vec4 squash(vec2 uv) { vec3 c = texture(uHdr, uv).rgb; float l = uExposure * dot(c, LUMA), w = 1.0 / (1.0 + l); return vec4(c * w, l * w); }
 vec3 smoothEdges(vec2 uv) {
-  vec2 px = 1.0 / uRes, py = vec2(px.x, -px.y);
-  vec4 nw = squash(uv - px), ne = squash(uv + py), sw = squash(uv - py), se = squash(uv + px), m = squash(uv), all4 = nw + ne + sw + se;
+  vec2 px = 1.0 / uRes; vec2 py = vec2(px.x, -px.y);
+  vec4 nw = squash(uv - px), ne = squash(uv + py), sw = squash(uv - py), se = squash(uv + px), m = squash(uv); vec4 all4 = nw + ne + sw + se;
   float lmin = min(m.w, min(min(nw.w, ne.w), min(sw.w, se.w))), lmax = max(m.w, max(max(nw.w, ne.w), max(sw.w, se.w)));
   // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
   // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims.
@@ -950,10 +951,10 @@ vec3 smoothEdges(vec2 uv) {
   vec3 lo = min(min(nw.rgb, ne.rgb), min(sw.rgb, se.rgb)), hi = max(max(nw.rgb, ne.rgb), max(sw.rgb, se.rgb)); outc = clamp(outc, min(lo, m.rgb), max(hi, m.rgb));
   outc = mix(0.5 * (outc + clamp(outc, lo, hi)), 0.25 * all4.rgb, 1.5 * (1.0 - uCorner) * smoothstep(0.28, 0.56, length(vLens)));
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
-    float d1 = nw.w - se.w, d2 = ne.w - sw.w; vec2 dir = vec2(-d1 - d2, d1 - d2), far = abs(dir);
+    float d1 = nw.w - se.w, d2 = ne.w - sw.w; vec2 dir = vec2(-d1 - d2, d1 - d2); vec2 far = abs(dir);
     // (only what is an edge: there the four corners differ by sides. Where they differ anyhow it is the grain of rock, grass or leaves, and smoothed along a direction that
     // changes from point to point all of that was combed into fur, eight points long)
-    float edge = smoothstep(0.62, 0.92, 0.5 * (far.x + far.y) / (lmax - lmin));      // (1 for a clean edge, level, upright or slanting; 0.7 for grain, more or less)
+    float edge = smoothstep(0.68, 0.92, 0.5 * (far.x + far.y) / (lmax - lmin));      // (1 for a clean edge, level, upright or slanting; 0.7 for grain, more or less: that is left alone, and spared the four looks)
     if (edge > 0.0) {
       dir = clamp(dir / (min(far.x, far.y) + max(all4.w * 0.03125, 0.0078125)), vec2(-8.0), vec2(8.0)) * px;
       vec4 a = 0.5 * (squash(uv - dir * (1.0 / 6.0)) + squash(uv + dir * (1.0 / 6.0)));
