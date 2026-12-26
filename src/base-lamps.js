@@ -127,7 +127,8 @@ function grassShape() {
   for (let b = 0; b < n; b++) { const o = b * 5, a = b / n; blade.push(a, 0, -1, a, 0, 1, a, 0.6, -1, a, 0.6, 1, a, 1, 0); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
   const count = GRASS.boxes.reduce((s, b) => s + b[1], 0), t = new Float32Array(count * 4); let i = 0, seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const [size, k] of GRASS.boxes) for (let j = 0; j < k; j++, i += 4) { t[i] = rnd(); t[i + 1] = rnd(); t[i + 2] = size; t[i + 3] = rnd(); }
+  // (the boxes mixed evenly through the list: drawing only the first half of it thins them all alike, see update())
+  for (let j = 0; j < count; j++) for (const [size, k] of GRASS.boxes) if (Math.floor((j + 1) * k / count) > Math.floor(j * k / count)) { t[i] = rnd(); t[i + 1] = rnd(); t[i + 2] = size; t[i + 3] = rnd(); i += 4; }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 5 * 3), 3));      // (unused; three wants one)
   g.setAttribute('aBlade', new THREE.BufferAttribute(new Float32Array(blade), 3)); g.setAttribute('aTuft', new THREE.InstancedBufferAttribute(t, 4)); g.setIndex(idx); g.instanceCount = count;
   return g;
@@ -148,18 +149,19 @@ export class FieldGround {
     this.u = { uCam: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill'].map(k => [k, shared[k]])),
       uSunHere: GROUND.uSunHere, uJetAt: GROUND.uJetAt, uJetWay: GROUND.uJetWay, uWetGround: GROUND.uWetGround };
     this.grass = new THREE.Mesh(grassShape(), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: GRASS_VERT, fragmentShader: GRASS_FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
-    this.grass.name = 'grass'; this.grass.frustumCulled = false; this.grass.visible = false; this.grass.rotation.y = -field.heading; scene.add(this.grass);
+    this.grass.name = 'grass'; this.tufts = this.grass.geometry.instanceCount; this.grass.frustumCulled = false; this.grass.visible = false; this.grass.rotation.y = -field.heading; scene.add(this.grass);
   }
   shade(lit, open) {
     this.lit = lit; this.open = open; this.u.uOpen.value.set(lit, 0.5 + 0.5 * open);
     const a = this.ready && this.lamps.geometry.attributes.aShade; if (!a) return;
     for (let i = 0; i < a.count; i++) { a.array[i * 2] = lit * 255; a.array[i * 2 + 1] = open * 255; } a.needsUpdate = true;
   }
-  update(camera, x, z, near, smooth, sky) {                  // (x, z: from the camera to the middle of the field)
+  update(camera, x, z, near, smooth, sky, spare = 0) {       // (x, z: from the camera to the middle of the field; spare, 0 to 3: what the governor wants given up)
     this.lamps.visible = near && !!this.ready;
     const c = camera.position, F = this.field, u = -x * F.ax - z * F.az, v = -z * F.ax + x * F.az, up = c.y - F.height;
     this.grass.visible = !smooth && near && up < 30 && Math.abs(u) < 720 && Math.abs(v) < 245;
     if (!this.grass.visible) return;
+    this.grass.geometry.instanceCount = Math.round(this.tufts * (1 - 0.22 * spare));
     this.grass.position.set(c.x + x, F.height, c.z + z); this.u.uCam.value.set(u, up, v);
     this.u.uPix.value = 2 * Math.tan(camera.fov * Math.PI / 360) / 780; this.u.uGale.value = sky === 'storm' ? 1.5 : sky === 'mist' || sky === 'dawn' ? 0.35 : 0.7;
   }

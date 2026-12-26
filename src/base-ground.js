@@ -35,15 +35,24 @@ export function loadGround() {                               // fetches the phot
 
 // Once a frame while somebody is near (scenery.js, seeField): the weather on the ground, the sun's direction, and where the jet is over it.
 const wrap = d => d - 65536 * Math.round(d / 65536), ease = (a, b, k) => a + (b - a) * k;
-let last = -1;
-export function stepGround({ time, sky, rain, field, sun, flight, smooth, renderer, size, gear, combat, flying }) {
+let last = -1, sharp = 0;
+// How many looks at a photograph a point may take where the ground is seen slantwise, by what the governor wants spared (governor.js). It is told to the
+// graphics chip directly: three.js would only do so by handing it the whole photograph again.
+const SHARP = [8, 5, 4, 2];
+export function lookLess(renderer, t, spare) {
+  const n = SHARP[spare] ?? 8; if (!t?.isTexture || t.anisotropy === n || !t.image?.width || t.image.width < 8) return;
+  t.anisotropy = n; const on = renderer?.properties?.get?.(t)?.__webglTexture, ext = on && renderer.extensions.get('EXT_texture_filter_anisotropic'); if (!ext) return;
+  const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D, on); gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(n, renderer.capabilities.getMaxAnisotropy()));
+}
+export function stepGround({ time, sky, rain, field, sun, flight, smooth, renderer, size, gear, combat, flying, spare = 0 }) {
   const G = GROUND, dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, time - last)), first = last < 0 || !flying; last = time;      // (behind the title nothing has to dry)
   if (arrived.length) {                                      // one photograph a frame
     const [k, im] = arrived.shift(), t = new THREE.Texture(im), old = G[k].value;
-    t.format = THREE.RedFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
+    t.format = THREE.RedFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = SHARP[sharp]; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
     renderer?.initTexture?.(t); G[k].value = t; old.dispose();
   }
   G.uFine.value = smooth ? 0 : 1;
+  if (sharp !== spare && !smooth) { sharp = spare; for (const k in PHOTOS) lookLess(renderer, G[k].value, sharp); }
   // it gets wet in half a minute and dries in three; after rain (the sky with the bow) the puddles are still there
   const wet = sky === 'storm' ? 1 : sky === 'rainbow' ? 0.72 : 0;
   G.uWetGround.value = first ? wet : G.uWetGround.value + Math.max(-dt / 180, Math.min(dt / 30, wet - G.uWetGround.value));

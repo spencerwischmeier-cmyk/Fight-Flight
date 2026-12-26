@@ -1001,12 +1001,16 @@ export function install() {
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
     close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false, crew: installCrew({ scene: jet.scene, look: builtLook, field, sun: () => atmo.sunDir }) };      // (crew: people, vehicles, parked aircraft: base-crew.js)
     close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
+    let nor, col, pos;                                        // (into the graphics chip's lists, in three parts)
     close.tasks.push(() => {
-      const g = new THREE.BufferGeometry(), n = b.pos.length / 3, nor = new Int8Array(n * 4), col = new Float32Array(b.tint);      // (four bytes a normal, the last unused: graphics chips want them in fours)
+      const n = b.pos.length / 3; nor = new Int8Array(n * 4);      // (four bytes a normal, the last unused: graphics chips want them in fours)
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
+    }, () => {
+      col = new Float32Array(b.tint); pos = new Float32Array(b.pos); close.dim = new Uint8Array(b.dim.length); for (let i = 0; i < b.dim.length; i++) close.dim[i] = b.dim[i] * 255;
+    }, () => {
+      const g = new THREE.BufferGeometry(), n = b.pos.length / 3;
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
-      close.dim = Uint8Array.from(b.dim, x => x * 255);
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = b.dim.length = 0;
       m.geometry.dispose(); m.geometry = g; close.ready = true; shadeClose(items[islands.indexOf(big)].shade);
     });
@@ -1024,24 +1028,29 @@ export function install() {
   }
   const here = { field, sun: atmo.sunDir, renderer: world.renderer };      // (what base-ground.js is told each frame: one object, used again)
   const HERE = { u: 0, y: 0, v: 0 };                         // the player's aircraft, in the airfield's own metres
+  // what is still to be made there, a piece a frame, and more while they are short: `most` thousandths of a second (a piece is not begun after that)
+  const makeSome = most => {
+    const t0 = performance.now();
+    do { const f = (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length ? close.crew.tasks : around.tasks).shift(); if (!f) return; f(); } while (performance.now() - t0 < most);
+  };
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
-    if (d < 11000) (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length ? close.crew.tasks : around.tasks).shift()?.();
+    if (d < 11000) makeSome(game.started ? 2 : 4);
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
-const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started;
+const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h.flight = game.flight; h.smooth = world.qualityName === 'smooth'; h.flying = game.started; h.spare = world.spare ?? 0;
       h.combat = game.combat; h.gear = model?.anchors?.gear; h.size = model?.size?.length > 1 ? model.size : null; stepGround(h);
     }
-    camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth'), c);
+    camera.getWorldDirection(look3); trees?.stood(around.see(c, d, x, z, look3, world.qualityName === 'smooth', undefined, world.spare), c);
     camera.getWorldDirection(look3);
     const near = close.ready && d < (world.qualityName === 'smooth' ? 1400 : FIELD_NEAR) && c.y < spot.height + 1500;
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
-    close.ground.update(camera, x, z, near, world.qualityName === 'smooth', sky);
+    close.ground.update(camera, x, z, near, world.qualityName === 'smooth', sky, world.spare);
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
     const thrift = world.qualityName === 'smooth', f = game.flight?.pos, px = f ? wrap(f.x - spot.x) : 0, pz = f ? wrap(f.z - spot.z) : 0;
     HERE.u = px * field.ax + pz * field.az; HERE.v = pz * field.ax - px * field.az; HERE.y = f ? f.y - spot.height : 1e4;
-    close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift, d, camera);
+    close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift, d, camera, world.spare);
     built.geometry.setDrawRange(near ? plainField : 0, Infinity);
   };
   // the harbour towns: each is two meshes in the same material, one for near and one for beyond FAR metres, and only

@@ -19,4 +19,9 @@ const { treeCells, Trees } = await import('../src/trees.js'); const all = treeCe
 const T = Object.assign(Object.create(Trees.prototype), { homes: [{ isl: { x: 0, z: 0, radius: 3000 }, tex: {}, stale: false }], count: all, step: 1, mesh: { visible: false, geometry: {} }, close: { visible: false }, u: { uGround: { value: 1 }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() }, uClose: { value: new THREE.Vector3() } }, _wear(h) { this.now = h; } });
 const cam = y => ({ position: new THREE.Vector3(0, y, 0), matrixWorld: new THREE.Matrix4() }), trees = [0, 1, 2, 3].map(k => { T.update(cam(500), false, k); return [T.mesh.geometry.instanceCount, T.close.visible]; });
 check('trees thin out a tenth at a time; the near ones go last', trees[0][0] === all && trees.every((t, i) => !i || t[0] < trees[i - 1][0]) && trees[2][1] && !trees[3][1], JSON.stringify(trees));
+// the photographs on the ground: told to the chip once at each change, never handed over again, and left alone while they are still a grey dot
+const { lookLess } = await import('../src/base-ground.js'), told = [], photo = { isTexture: true, anisotropy: 8, version: 1, image: { width: 1024 } }, dot = { isTexture: true, anisotropy: 1, image: { width: 1 } };
+const chip = { properties: { get: () => ({ __webglTexture: 'photo' }) }, extensions: { get: () => ({ TEXTURE_MAX_ANISOTROPY_EXT: 34046 }) }, getContext: () => ({ TEXTURE_2D: 3553, texParameterf: (a, b, n) => told.push(n) }), state: { bindTexture() {} }, capabilities: { getMaxAnisotropy: () => 16 } };
+for (const k of [0, 1, 1, 2, 3, 3, 0]) { lookLess(chip, photo, k); lookLess(chip, dot, k); } lookLess(null, photo, 1);
+check('the ground is looked at less often slantwise, and as before when there is room again', told.join() === '5,4,2,8' && photo.version === 1 && dot.anisotropy === 1, told.join());
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);

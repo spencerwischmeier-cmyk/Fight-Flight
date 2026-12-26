@@ -1,7 +1,7 @@
 // What the place of take-off and landing costs to draw: the real scenery behind stand-ins, looked at from five spots of a take-off and a landing.
 // Prints, for each, the drawings and triangles in view, the scenery's own script a frame, and the dearest drawings (the aircraft, the clouds and the passes over the whole picture are not in it).
 // Compare two copies: a frame at the runway should not be dearer than one over the towns.
-// usage: node tools/fieldcost.node.mjs [src folder] [sky, noon] [all]      (all: every drawing by name, not the dearest eight)
+// usage: node tools/fieldcost.node.mjs [src folder] [sky, noon] [all] [spare=0 to 3]      (all: every drawing by name, not the dearest eight)
 import path from 'node:path';
 const SRC = path.resolve(process.argv[2] || new URL('../src', import.meta.url).pathname), sky = process.argv[3] ?? 'noon', all = process.argv.includes('all'), URLS = p => `file://${SRC}/${p}.js`;
 const THREE = await import('three');
@@ -13,7 +13,7 @@ scene.environment = {}; world.shapeData.fill(200); world.cloudsOn = false; world
 const jet = { scene, studio: false, far: { uCloudTex: u(null), uCloudDist: u(null), uVeilRes: u(new THREE.Vector2(320, 180)) }, skyChanged: () => ({}), group: new THREE.Group() };
 Object.assign(game, { renderer: chip, world, atmo, jet, flight: { pos: new THREE.Vector3(25600, 3000, 38400) }, params: new URLSearchParams(''), started: false, paused: false, mode: 'free', combat: { enemies: [], friends: [] } });
 (await import(URLS('scenery'))).install();
-const G = game.scenery, cam = new THREE.PerspectiveCamera(52, 844 / 390, 1, 80000), S = 65536; let t = 1, i = 0;
+const G = game.scenery, cam = new THREE.PerspectiveCamera(52, 844 / 390, 1, 80000), S = 65536; let t = 1, i = 0; world.spare = Number((process.argv.find(a => a.startsWith('spare=')) ?? 'spare=0').slice(6));      // (spare=0 to 3: with that much of the small things given up, governor.js)
 if (sky !== 'dusk') G.setSky(sky);
 const b = G.base, at = b?.pos ?? b, { FIELD } = await import(URLS('base'));
 if (!Number.isFinite(at?.x) || !Number.isFinite(b.heading ?? b.ax)) { console.log('no airfield here'); process.exit(1); }

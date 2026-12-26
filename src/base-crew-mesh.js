@@ -112,15 +112,15 @@ export function installCrew({ scene, look, field, sun }) {
     tasks,
     // the hills' shadow and the sky's share where they stand, 0 to 1, and where the sun is
     shade(lit, open) { light = [lit, open]; meshes.forEach(dress); const d = sun(), flat = Math.hypot(d.x, d.z) || 1; sunAt.value.set((d.x * field.ax + d.z * field.az) / flat, (d.z * field.ax - d.x * field.az) / flat, lit > 0.3 ? d.y / flat : 0); },
-    // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field
-    see(on, t, where, thrift, far, camera) {
-      for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift; puffs.visible = under.visible && far < 700;
+    // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field; `spare`: 0 to 3, what the governor wants given up
+    see(on, t, where, thrift, far, camera, spare = 0) {
+      for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift && (spare < 3 || far < 700); puffs.visible = under.visible && far < 700;
       if (!on || !ready || (thrift && t - drawn < 0.045 && t > drawn)) return;
       drawn = t; C.step(t, where); tex.needsUpdate = true;
       // who is near enough to have fingers, and who too far to have a face: the list is written again only when that changes
       if (camera) { const wrap = d => d - 65536 * Math.round(d / 65536), x = wrap(camera.position.x - field.x), z = wrap(camera.position.z - field.z); eye.u = x * field.ax + z * field.az; eye.v = z * field.ax - x * field.az; eye.y = camera.position.y - field.height; eye.zoom = Math.max(1, camera.projectionMatrix.elements[5] / 2.05) * (thrift ? 0.5 : 1); }
       if (camera && C.pick(eye)) { const a = life.geometry.index; list = C.gather(whole, a.array); a.clearUpdateRanges(); a.addUpdateRange(list.folk, list.count - list.folk); a.needsUpdate = true; }
-      life.geometry.setDrawRange(0, far > 1000 ? list.folk : list.count);      // (a man is smaller than a dot from there)
+      life.geometry.setDrawRange(0, far > 1000 - 100 * spare ? list.folk : list.count);      // (a man is smaller than a dot from there)
       C.shadows.forEach((s, i) => { const o = i * 4; at[o] = s.u; at[o + 1] = s.v; at[o + 2] = s.h; at[o + 3] = s.k; }); atA.needsUpdate = true;
     },
   };

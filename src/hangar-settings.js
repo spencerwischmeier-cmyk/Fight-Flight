@@ -61,7 +61,14 @@ export function installSettings() {
     document.getElementById('resume')?.focus({ preventScroll: true });      // (the button has just gone grey under the ring)
   });
   menu.addEventListener('click', e => { if (isUp() && e.target !== reset) calm(); });
-  new MutationObserver(() => { if (isUp()) { show('flying'); calm(); } }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
+  // how much the copy for playing without a connection takes on this device: sounds, music and pictures (it grows between flights; nothing is said when there is none)
+  const kept = async () => {
+    try {
+      const all = navigator.serviceWorker?.controller && await navigator.storage?.estimate?.(), mb = Math.round((all?.usage ?? 0) / 1048576), name = menu.querySelector('[data-music]')?.closest('.row')?.querySelector('span');
+      if (name && mb > 0) name.dataset.say = `Kept offline: ${mb} MB`;
+    } catch (e) { /* (a browser that will not say) */ }
+  };
+  new MutationObserver(() => { if (isUp()) { show('flying'); calm(); kept(); } }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
   show('flying');
 
   // ---- the shoulder buttons step from group to group, as they do from tab to tab in the hangar

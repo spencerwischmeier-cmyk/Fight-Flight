@@ -1,16 +1,18 @@
-// framecost.chrome.mjs <folder> [<folder> ...] [out=<folder for pictures>] [only=<view,view>] [lean] [q=<address words>] [plane=<aircraft's id>]
+// framecost.chrome.mjs <folder> [<folder> ...] [out=<folder for pictures>] [only=<view,view>] [lean] [q=<address words>] [plane=<aircraft's id>] [spare=<0 to 3>]
 //
 // What one frame costs, in copies of the game laid side by side: five staged views (noon from behind, dusk low over the sea, a storm, from the
 // seat, a fight with smoke), each drawn several times in software. Prints for every view and copy the middle time of a whole draw, the
 // draw calls and triangles, and then, kind by kind, what each thing drawn took by itself (the drawing is waited for after each call).
 // Software drawing takes time for every point worked out and every look at a picture, much as a phone's chip does, so the shares are
 // worth reading; the milliseconds are not a phone's. `lean`: is the picture the same with the small picture beside the shadows?
+// `spare=3`: the last folder a second time, with that much of the small things given up (governor.js). Views only drawn when asked for by `only=`: field
+// (standing on the runway), across (low by the apron), final (on the way down), deck (on the ship; copies without one leave it out).
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^(out|only|q|plane)=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
-const folders = process.argv.slice(2).filter(a => !/^(out|only|q|plane)=/.test(a) && a !== 'lean'), lean = process.argv.includes('lean');
+const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^(out|only|q|plane|spare)=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+const folders = process.argv.slice(2).filter(a => !/^(out|only|q|plane|spare)=/.test(a) && a !== 'lean'), lean = process.argv.includes('lean');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const HOOK = "window.__draw = draw; window.__small = typeof shadowPicture === 'function' ? shadowPicture : null; window.__jet = jet; window.__ready = true;";
 const serve = root => new Promise(done => {
@@ -30,9 +32,14 @@ const VIEWS = {
   storm: ['storm', { cam: 'chase', pos: [25600, 900, 38400] }],
   seat: ['noon', { cam: 'cockpit', pos: [25600, 1500, 38400] }],
   fight: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], enemies: foes, advance: true, skip: 420, frames: 0, pilot: 'noflare', incoming: [300, 60, 1500, -1], explode: [40, 20, 260], explodeAt: 400, boostIn: 1 }],
+  field: ['noon', { cam: 'chase', at: [-430, 0, 2.4, 0], gear: 1, speed: 0 }],      // (at: along the runway, across it, up, and how far to the right of its line the nose points, degrees)
+  across: ['noon', { cam: 'chase', at: [60, -20, 4, -70], gear: 1, speed: 0 }],
+  final: ['noon', { cam: 'chase', at: [-900, 0, 60, 0], gear: 1, speed: 75 }],
+  deck: ['noon', { cam: 'chase', ship: [-6, 110], gear: 1, speed: 0 }],
   surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 14, height: -6, x: 1, y: 1, yaw: 1, brake: 1, gear: 1, damage: 80 }],      // (from below, every moving surface over, wheels down, and torn: is the picture the same?)
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
+const ASKED = ['field', 'across', 'final', 'deck'];
 const all = {}, t0 = Date.now(), copies = [];
 for (const folder of folders) {
   const root = path.resolve(folder), server = await serve(root), page = await browser.newPage(), tag = path.basename(root);
@@ -44,15 +51,26 @@ for (const folder of folders) {
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0${opt.q ? '&' + opt.q : ''}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__ready === true', { timeout: 200000, polling: 200 });
   if (opt.plane) await page.evaluate(id => window.__jet.setAirframe(id), opt.plane);
-  copies.push({ page, tag });
+  copies.push({ page, tag, spare: 0 });
   console.log(tag, 'up after', ((Date.now() - t0) / 1000).toFixed(0), 's');
 }
+if (opt.spare) { const c = copies.at(-1); copies.push({ page: c.page, tag: c.tag + '-s' + opt.spare, spare: +opt.spare }); }
 // (in the page) set the view up; draw it so many times, timed; draw it so many times with a wait after every call, kind by kind
-const STAGE = (sky, o) => {
+const STAGE = async (sky, o, spare) => {
   const F = window.__flight, R = F.renderer, gl = R.getContext(), px = new Uint8Array(4), S = F.game.scenery;
   window.__wait ??= () => { const b = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, b); };
   if (window.__sky !== sky) { S.setSky(sky); window.__sky = sky; }
+  F.world.spare = spare;
+  const B = S.base, C = F.game.carrier, names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], D = 180 / Math.PI;
+  if (o.ship && !C) return null;
+  if (o.at) { const [u, v, up, off] = o.at, c = Math.cos(B.heading), s = Math.sin(B.heading); o = { ...o, pos: [B.x + c * u - s * v, B.height + up, B.z + s * u + c * v], hdg: Math.atan2(-c, -s) * D - off }; }
+  if (o.ship) { C.place({ x: 25600, z: 38400, heading: 0, speed: 0 }); o = { ...o, pos: [25600 + o.ship[0], 21.4, 38400 + o.ship[1]], hdg: 0 }; }
   F.still({ w: 844, h: 390, ...o });
+  if ((o.at || o.ship) && !window['__made' + !!o.ship]) {      // (what stands there is made a piece a frame: many frames with nothing drawn, then the photographs)
+    window['__made' + !!o.ship] = true; for (const n of names) gl[n] = () => {};
+    try { for (let k = 0; k < 700; k++) window.__draw(); } finally { for (const n of names) delete gl[n]; }
+    await new Promise(r => setTimeout(r, 2500)); for (let k = 0; k < 8; k++) window.__draw();
+  }
   window.__draw(); window.__draw(); window.__wait();
   R.info.autoReset = false; R.info.reset(); window.__draw(); window.__wait();
   return { ms: [], by: {}, calls: R.info.render.calls, tris: R.info.render.triangles, programs: R.info.programs.length, textures: R.info.memory.textures, geometries: R.info.memory.geometries };
@@ -81,19 +99,24 @@ const SCRIPT = () => {
   return o;
 };
 for (const [name, [sky, o]] of Object.entries(VIEWS)) {
-  if (opt.only && !opt.only.split(',').includes(name)) continue;
+  if (opt.only ? !opt.only.split(',').includes(name) : ASKED.includes(name)) continue;
   const R = all[name] = {};
-  for (const { page, tag } of copies) R[tag] = await page.evaluate(STAGE, sky, o);
+  for (const { page, tag, spare } of copies) R[tag] = await page.evaluate(STAGE, sky, o, spare);
   // (turn about, and the least of several: other work on the machine only ever makes a time longer)
-  for (let round = 0; round < 3; round++) for (const { page, tag } of copies) {
+  for (let round = 0; round < 3; round++) for (const { page, tag, spare } of copies) {
+    if (!R[tag]) continue;
+    if (opt.spare) await page.evaluate(k => { window.__flight.world.spare = k; window.__draw(); }, spare);
     R[tag].ms.push(...await page.evaluate(TIME, 3));
     for (const [k, v] of Object.entries(await page.evaluate(KINDS))) R[tag].by[k] = Math.min(R[tag].by[k] ?? 1e9, v);
   }
-  for (const { page, tag } of copies) {
+  for (const { page, tag, spare } of copies) {
+    if (!R[tag]) continue;
+    if (opt.spare) await page.evaluate(k => { window.__flight.world.spare = k; window.__draw(); }, spare);
     const r = R[tag]; r.ms.sort((a, b) => a - b); const j = await page.evaluate(SCRIPT);
     // (the picture is read out of the page: a page behind another cannot be photographed)
     if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, `${tag}-${name}.png`), Buffer.from((await page.evaluate(() => { window.__draw(); return document.querySelector('#view').toDataURL('image/png'); })).split(',')[1], 'base64')); }
     console.log(`${name.padEnd(6)} ${tag.padEnd(8)} least ${r.ms[0].toFixed(0)} ms, a quarter under ${r.ms[3].toFixed(0)}  sum of kinds ${Object.values(r.by).reduce((a, b) => a + b, 0).toFixed(0)}  ${r.calls} calls  ${(r.tris / 1000).toFixed(1)}k triangles  ${r.programs} shaders  ${r.textures} pictures  script ${j.ms.toFixed(2)} ms, ${j.place.toFixed(2)} of it placing ${j.things} things (${j.shown} shown)`);
+    if (ASKED.includes(name)) console.log('       ' + Object.entries(r.by).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${v.toFixed(1)} ${k.replace(/\|ShaderMaterial|\|InstancedBufferGeometry|\|BufferGeometry/g, '')}`).join('; '));
   }
 }
 if (lean) for (const { page, tag } of copies) {

@@ -205,8 +205,8 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const clear = (u, v) => CROFTS.every(c => Math.hypot(u - c[0], v - c[1]) > 26);
   const lane = (u, v) => Math.abs(u) > 560 && Math.abs(v) < 48 + 0.13 * (Math.abs(u) - 560);      // (under whoever comes in to land nothing stands taller than a bush)
   const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); shade(u, v, k); };
-  for (let from = 0; from < rows; from += 9) jobs.push(() => {
-    for (let j = from; j < Math.min(rows, from + 9); j++) for (let i = 0; i < cols; i++) {
+  for (let from = 0; from < rows; from += 5) jobs.push(() => {
+    for (let j = from; j < Math.min(rows, from + 5); j++) for (let i = 0; i < cols; i++) {
       const u = T.u0 + (i + 0.5 + (rnd() - 0.5) * 0.95) * T.step, v = T.v0 + (j + 0.5 + (rnd() - 0.5) * 0.95) * T.step, o = at(u, v), y = H[o], r = rnd(), r2 = rnd();
       if (y < 4 || track(u, v) < 6 || !clear(u, v)) continue;
       const p = L.at(u, v), s = Math.hypot(GU[o], GV[o]), steep = 1 - 1 / Math.sqrt(1 + s * s), N = grain(p.x / 1500 + 0.27, p.z / 1500 + 0.27, 0);
@@ -492,6 +492,7 @@ export class Around {
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2]]) this.stones.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     for (const m of [this.stand, this.under, this.stones]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
     this.meshes = [this.stones];                             // (for shadeThing in scenery.js, as a town has them)
+    let n = 0, k = 0, order = null, spot = null, look = null; const at = [], lean = [];
     this.tasks = [...plan.jobs, ...pics.jobs, ...aroundStones(b, isl, layout, heightAt), () => this._photo(tex),
       () => { this.u.uRelief.value.dispose(); this.u.uRelief.value = tex(plan.map, RELIEF.n, RELIEF.n, THREE.RGBAFormat); this.uPics.value.dispose(); this.uPics.value = tex(pics.data, PICS.w, PICS.h, THREE.RGFormat); },
       () => {
@@ -499,17 +500,25 @@ export class Around {
         q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); q.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.nor), 3)); q.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
         q.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); q.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       },
+      // (in four parts, a frame each)
       () => {
         // (in a shuffled order, so that the first so many of them are a thinner wood and not half of one)
-        const n = plan.spots.length / 4, order = Array.from({ length: n }, (_, i) => i), rnd = mulberry(5); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-        const k = Math.min(n, TREES.most), spot = new Float32Array(k * 4), look = new Uint8Array(k * 4);
+        const rnd = mulberry(5); n = plan.spots.length / 4; order = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const o = order[i]; order[i] = order[j]; order[j] = o; }
+      },
+      () => {
+        k = Math.min(n, TREES.most); spot = new Float32Array(k * 4); look = new Uint8Array(k * 4);
         for (let i = 0; i < k; i++) { const o = order[i]; for (let c = 0; c < 4; c++) spot[i * 4 + c] = plan.spots[o * 4 + c]; for (let c = 0; c < 3; c++) look[i * 4 + c] = plan.looks[o * 3 + c]; look[i * 4 + 3] = 255; }
         const q = this.stand.geometry; q.dispose(); q.setAttribute('aSpot', new THREE.InstancedBufferAttribute(spot, 4)); q.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 4)); q.instanceCount = this.count = k; this.wanted = n;
-        // the shadows: of those within reach of the runway, where the ground is even enough to lay one on
-        const at = [], lean = [], y = (x, z) => heightAt(x, z);
-        for (let i = 0; i < k && at.length < SHADES; i++) { const x = spot[i * 4], z = spot[i * 4 + 2], u = (x - layout.x) * layout.ax + (z - layout.z) * layout.az, v = (z - layout.z) * layout.ax - (x - layout.x) * layout.az, gx = (y(x + 9, z) - y(x - 9, z)) / 18, gz = (y(x, z + 9) - y(x, z - 9)) / 18; if (Math.abs(u) < 1150 && v > -620 && Math.hypot(gx, gz) < 0.42) { at.push(i); lean.push(gx, gz); } }
+      },
+      // the shadows: of those within reach of the runway, where the ground is even enough to lay one on
+      ...[0, 1, 2, 3].map(part => () => {
+        const y = (x, z) => heightAt(x, z);
+        for (let i = Math.floor(k * part / 4); i < Math.floor(k * (part + 1) / 4) && at.length < SHADES; i++) { const x = spot[i * 4], z = spot[i * 4 + 2], u = (x - layout.x) * layout.ax + (z - layout.z) * layout.az, v = (z - layout.z) * layout.ax - (x - layout.x) * layout.az, gx = (y(x + 9, z) - y(x - 9, z)) / 18, gz = (y(x, z + 9) - y(x, z - 9)) / 18; if (Math.abs(u) < 1150 && v > -620 && Math.hypot(gx, gz) < 0.42) { at.push(i); lean.push(gx, gz); } }
+      }),
+      () => {
         const p = this.under.geometry, s1 = new Float32Array(at.length * 4), l1 = new Uint8Array(at.length * 4); at.forEach((i, j) => { s1.set(spot.subarray(i * 4, i * 4 + 4), j * 4); l1.set(look.subarray(i * 4, i * 4 + 4), j * 4); });
         p.dispose(); p.setAttribute('aSpot', new THREE.InstancedBufferAttribute(s1, 4)); p.setAttribute('aLook', new THREE.InstancedBufferAttribute(l1, 4)); p.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(lean), 2)); p.instanceCount = at.length;
+        this.shaded = at; this.spared = 0;
         this.ready = true; this.tasks = []; this.onReady?.();
       }];
   }
@@ -528,7 +537,10 @@ export class Around {
     for (const { geometry: { attributes: a } } of [this.stand, this.under]) { const s = a.aSpot.array, l = a.aLook.array; for (let i = 0; i < a.aSpot.count; i++) l[i * 4 + 3] = lit[Math.round((s[i * 4 + 2] - isl.z + isl.radius) / isl.cell) * n1 + Math.round((s[i * 4] - isl.x + isl.radius) / isl.cell)]; a.aLook.needsUpdate = true; }
   }
   // x, z: from the camera to the airfield; look: the way the camera looks. The relief comes and goes softly, the trees shrink into the painted woods high up.
-  see(c, d, x, z, look, smooth, dt = 0.016) {
+  see(c, d, x, z, look, smooth, dt = 0.016, spare = 0) {
+    if (this.ready && spare !== this.spared) {               // (what the governor wants spared: a tenth fewer trees at each step, and their shadows with them)
+      this.spared = spare; const n = this.stand.geometry.instanceCount = Math.round(this.count * (1 - 0.1 * spare)); let m = this.shaded.length; while (m > 0 && this.shaded[m - 1] >= n) m--; this.under.geometry.instanceCount = m;
+    }
     const on = this.ready && !smooth; this.share = on ? Math.min(1, this.share + dt / 1.5) : 0; this.u.uAround.value = this.share;
     const k = on ? 1 - step01(700, 1050, c.y) : 0, seen = k > 0.02 && d < SEEN && (d < 1900 || x * look.x + z * look.z + 1900 > 0);
     this.uFade.value = k * this.share; this.stand.visible = seen; this.under.visible = seen && d < 1900 && c.y < 450; this.stones.visible = seen && d < 2600;
