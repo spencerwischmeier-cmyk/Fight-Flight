@@ -13,6 +13,16 @@ const bytes = s => { if (typeof Buffer !== 'undefined' && !globalThis.atob) retu
 export function wear(isl) {
   const w = WORN[isl.name];
   if (!w || isl.worn || (w.n !== isl.n * 2 && w.n !== isl.n)) return false;
+  if (isl.grow) {                                            // (the north fills its grid later, from the height at one point: that is what is moved)
+    const by = new Int8Array(bytes(w.moved).buffer), n1 = w.n + 1, one = isl.one, off = o => { const q = by[o] / 127; return q * Math.abs(q) * w.top; };
+    isl.one = (x, z) => {
+      const v = one(x, z), a = (x + isl.radius) / isl.cell, b = (z + isl.radius) / isl.cell;
+      if (a < 0 || b < 0 || a > w.n || b > w.n) return v;
+      const i = Math.min(w.n - 1, Math.floor(a)), j = Math.min(w.n - 1, Math.floor(b)), r = a - i, d = b - j, o = j * n1 + i;
+      return v + (off(o) * (1 - r) + off(o + 1) * r) * (1 - d) + (off(o + n1) * (1 - r) + off(o + n1 + 1) * r) * d;
+    };
+    return isl.worn = true;
+  }
   // (Harrow is given twice as many points a side; the others keep their grid, so they cost no more to draw than they did)
   const n = w.n, n1 = n + 1, m1 = isl.n + 1, half = n === isl.n ? 0 : 1, h = new Float32Array(n1 * n1), H = isl.h, by = new Int8Array(bytes(w.moved).buffer);
   let peak = 0;
@@ -105,7 +115,8 @@ export const rockOf = (X, Y, DX, DY, facing) => /* glsl */`
         if (k2 < 1.0) { vec4 u = rockAt(vec2(${X}, up + dip * ${X}), far, side) * (1.0 - k2); t += u; cut += (${DX} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }
         if (k2 > 0.0) { vec4 u = rockAt(vec2(${Y}, up + dip * ${Y}), far, side + 0.5) * k2; t += u; cut += (${DY} * u.x + vec3(0.0, u.y, 0.0)) * 5.0; }
       }
-      ledge = max(t.a + 0.42, 0.0); face = t.b;
+      ledge = max(t.a + 0.42, 0.0); { float whole = 0.55 + 0.9 * mid; t *= whole; cut *= whole; }          // (smooth slabs here, shattered there)
+      face = t.b;
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));
       rock = mix(rock, vec3(0.205, 0.158, 0.108), 0.45 * smoothstep(0.54, 0.66, fine * 0.5 + mid * 0.5));      // (iron in it, here and there)
       rock *= clamp(1.0 + 2.1 * t.b, 0.10, 2.2);

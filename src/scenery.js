@@ -272,7 +272,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureLod(uSoil, sq * 9.75, log2(metres * 42.7)) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
-    tuft += 0.42 * (soil.g - 0.5);
+    tuft += 0.42 * (soil.g - 0.5) + 0.38 * small1 * (soil.g - 0.5);
   }
   float dryK = smoothstep(-0.4, 1.2, h); tuft *= dryK;       // (no tussocks on the bed of the sea)
   vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g);
@@ -305,7 +305,7 @@ ${rockOf('p.x', 'p.y', 'vec3(1.0, 0.0, 0.0)', 'vec3(0.0, 0.0, 1.0)', 'Ng.xz')}
 #endif
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)
     rock *= 1.0 - 0.38 * damp * smoothstep(0.35, 0.60, mid);
-    rocky = smoothstep(0.24, 0.60, rocky + 0.42 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep)));
+    { float soft = 0.05 + 0.13 * smoothstep(0.5, 5.0, metres); rocky = smoothstep(0.42 - soft, 0.42 + soft, rocky + 0.42 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep))); }      // (from near its edge is an edge)
   }
   // what grows: grass, deep green where water gathers and thin and straw-coloured on the backs of the ridges; heather in patches with an edge of
   // their own; bracken; bare earth where the slope has slipped. Which one it is, is asked of how the ground lies, not only of noise
@@ -317,14 +317,14 @@ ${rockOf('p.x', 'p.y', 'vec3(1.0, 0.0, 0.0)', 'vec3(0.0, 0.0, 1.0)', 'Ng.xz')}
     heathN = textureLod(uNoise, q / 870.0 + 0.37, log2(metres * 0.294)).r;
     green = mix(vec3(0.050, 0.069, 0.024), vec3(0.112, 0.118, 0.044), smoothstep(0.30, 0.70, big + 0.55 * (mid - 0.5)));
     green = mix(green, vec3(0.180, 0.148, 0.076), 0.80 * smoothstep(0.50, 0.66, 0.5 + 0.60 * (mid - 0.5) + 0.30 * tuft + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
-    if (damp > 0.01) green = mix(green, vec3(0.036, 0.055, 0.020), 0.75 * damp * smoothstep(0.30, 0.55, mid + 0.4 * tuft + 0.35 * damp));
+    if (damp > 0.01) green = mix(green, vec3(0.046, 0.066, 0.027), 0.75 * damp * smoothstep(0.30, 0.55, mid + 0.4 * tuft + 0.35 * damp));
     float heath = smoothstep(0.03, 0.085, heathN - 0.535 + 0.34 * tuft + 0.22 * (fine - 0.5) + 0.06 * spur);
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); green = mix(green, vec3(0.070, 0.049, 0.038) * (0.75 + 0.5 * mid), 0.80 * heath); }
     green *= 1.0 + 1.25 * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // scree: grey stones under the steep places and down the gullies out of them, coarser and paler the longer they have lain
     float scree = smoothstep(0.105, 0.175, steep + 0.14 * (fine - 0.5) + 0.08 * tuft);
-    if (scree > 0.0 && h > 20.0) {
-      scree *= smoothstep(0.46, 0.58, 0.5 + 0.9 * (mid - 0.5) + 0.30 * tuft + 0.12 * damp + 0.22 * smoothstep(180.0, 800.0, h) - 0.10 * heath) * smoothstep(20.0, 70.0, h);
+    if (scree > 0.0 && h > 40.0) {
+      scree *= smoothstep(0.46, 0.58, 0.5 + 0.9 * (mid - 0.5) + 0.30 * tuft + 0.12 * damp + 0.22 * smoothstep(180.0, 800.0, h) - 0.10 * heath) * smoothstep(40.0, 130.0, h);
       green = mix(green, vec3(0.200, 0.186, 0.166) * (0.55 + 0.9 * fine) * (1.0 + 1.0 * tuft) * (0.30 + 1.4 * soil.b), 0.85 * scree);
     }
     // a stream in the bed of the larger gullies: dark water between pale stones
@@ -406,7 +406,7 @@ ${SEA_BED}#endif
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
       vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.10, 0.16, 0.04) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.17, 0.20, 0.07) : vec3(0.40, 0.34, 0.08);
       float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
-      crop *= (0.86 + 0.28 * mid) * (1.0 + 0.7 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
+      crop *= (0.86 + 0.28 * mid) * (1.0 + 1.1 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
       float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
       alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge), farm * (1.0 - busy));
@@ -463,6 +463,9 @@ ${SEA_BED}#endif
     vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind);
     alb = mix(alb, leaf * mix(0.22 + 1.85 * cover.r, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * fine), wood);
     lift = mix(lift, mix(1.6 * (cover.r - toSun.r), 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
+    // (and from low down, among the trees that stand there, not the crowns but the floor under them: needles, moss, old leaves)
+    float floor1 = wood * (1.0 - smoothstep(0.22, 0.70, metres)) * (1.0 - uPlain);
+    if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.074, 0.060, 0.036), vec3(0.066, 0.086, 0.032), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }
   }
 #endif
 #ifdef BASE
@@ -581,15 +584,15 @@ ${TOWN_WEAR}#endif
 #ifdef STRUCT
   vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.4));
 #else
+  float eased = 1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y));
   float round1 = dot(N.xz, uSunAz) / max(length(N.xz), 1e-3); vec3 facing = max(vSkyA + round1 * (vSkyB + round1 * vSkyC), 0.0);
-  // (the last red of the sun turned grey stone to brick: an eye that has got used to it sees warm stone)
-  if (rocky > 0.01) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.30, 0.96, 0.66), 0.55 * rocky * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  // (the last red of the sun turned grey stone to brick and hay to rust: an eye that has got used to it sees warm stone)
+  if (eased > 1.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), (0.55 + 0.10 * rocky) * (eased - 1.0) * 1.818);
 #endif
   float open = mix(0.5, 1.0, vShade.y);
 #ifndef STRUCT
-  open *= mix(1.0, 0.36 + 0.64 * worn.a, uWornK); sun *= woodShade;
+  open *= mix(1.0, 0.48 + 0.52 * worn.a, uWornK); sun *= woodShade;
   // (the eye gets used to the dark: with a low sun the shaded land is given back some of what the sky sheds on it, as round the airfield, around.js)
-  float eased = 1.0 + 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y));
 #ifdef BASE
   eased = mix(1.0, eased, max(smoothstep(1900.0, 3000.0, length(vBase)), 1.0 - uAround));
 #endif
@@ -608,7 +611,7 @@ ${AROUND_OPEN}#endif
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
-  if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.075, 0.090, 0.018) * sunE * (0.30 * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
+  if (crownLight > 0.0) { float back = max(dot(rd, uSunDir), 0.0); back *= back; col += vec3(0.075, 0.090, 0.018) * sunE * (0.30 * (1.55 - eased + 0.35) * crownLight * back * back * vShade.x * vShade.z * worn.a); }      // (leaves with the sun behind them)
 #endif
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;      // (LIGHT: fires and lightning, src/moment.js)
 #ifdef STRUCT
@@ -834,7 +837,7 @@ export function install() {
     const mid = spotOf(t, 0, PAD.mid), f = frameOf(t);
     levelPad(t.isl, mid.x - t.isl.x, mid.z - t.isl.z, Math.atan2(f.az, f.ax), t.height, PAD.along, PAD.across, PAD.skirt);
   }
-  if (params?.get('worn') !== '0') for (const s of islands) if (!s.grow) wear(s);           // (and then what rain and rivers have made of the largest island: finer heights, valleys, bays; land-worn.js)
+  if (params?.get('worn') !== '0') for (const s of islands) wear(s);           // (and then what rain and rivers have made of the larger islands: valleys, gullies, bays, and finer heights for the largest; land-worn.js)
   for (const l of lighthouses) l.at.height = heightAt(islands, l.at.x, l.at.z);
 
   const sun = atmo.sunDir, flat = Math.hypot(sun.x, sun.z) || 1;
@@ -1236,7 +1239,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     }
   };
   // the trees of the woods on the same islands (trees.js)
-  const trees = towns.length ? new Trees({ scene: jet.scene, shared, pics: around?.uPics, homes: towns.map(t => ({ isl: t.isl, lie: pictures.of.get(t.isl.name)?.u, uTown: countryOf(t.isl).uTown.value,
+  const trees = towns.length ? new Trees({ scene: jet.scene, shared, pics: around?.uPics, homes: towns.map(t => ({ isl: t.isl, lie: pictures.of.get(t.isl.name)?.u, uTown: countryOf(t.isl).uTown.value, roads: countryOf(t.isl),
     shade: () => items.find(it => it.isl === t.isl).shade, fine: !!t.isl.worn, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
     .concat(cleft ? [{ isl: cleft.isl, lie: pictures.of.get(cleft.isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : []) }) : null;
 

@@ -354,6 +354,19 @@ export function treePictures() {
     const rnd = mulberry(313); for (let b = 0; b < 26; b++) { const x = 22 + 84 * rnd(), a = 0.5 + 2.1 * rnd(), l = 50 + 52 * rnd(); line(7, x, 0, clamp(x + Math.cos(a) * l, 6, 121), Math.min(122, Math.sin(a) * l), 0.9, 0.3, 0.42 + 0.14 * rnd()); }
     leafy(7, 317, [[30, 20, 26, 20], [58, 30, 24, 28], [92, 22, 28, 22], [72, 50, 18, 20], [38, 46, 14, 14], [108, 36, 12, 14]], 190, 6.4, 0.14);
   });
+  // and in the upper halves of 3, 6 and 7, for whoever flies low over the hills (trees.js): a boulder with a smaller one beside it, a sheep, a log the sea has left
+  jobs.push(() => {
+    const rnd = mulberry(401);
+    for (const [cx, cy, a, b, tilt] of [[52, 168, 40, 36, 0.25], [98, 148, 22, 17, -0.2]]) for (let i = 0; i < 5200; i++) {
+      const x = (rnd() * 2 - 1), y = (rnd() * 2 - 1), q = Math.abs(x + 0.18 * y) ** 2.6 + Math.abs(y - tilt * x) ** 2.4; if (q > 1) continue;
+      const facet = y > 0.35 + 0.3 * x ? 0.66 : x < -0.15 + 0.4 * y ? 0.50 : 0.33; dot(3, cx + x * a, Math.max(131, cy + y * b), 0.8 + 1.1 * rnd(), facet + 0.13 * (rnd() - 0.5) - 0.12 * Math.max(0, -y - 0.5) + 0.10 * Math.sin(x * 9 + y * 13));
+    }
+    for (const x of [38, 50, 78, 86]) line(6, x, 131, x + (x < 60 ? 1 : -1), 158, 2.4, 2.8, 0.12);
+    for (let i = 0; i < 2600; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()), x = 62 + Math.cos(a) * d * 33, y = 174 + Math.sin(a) * d * 20; dot(6, x, y, 1.2 + rnd(), 0.42 + 0.26 * Math.sin(a) * d + 0.14 * (rnd() - 0.5)); }
+    for (let i = 0; i < 260; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()); dot(6, 101 + Math.cos(a) * d * 11, 180 + Math.sin(a) * d * 9 - Math.cos(a) * d * 4, 1.2, 0.10 + 0.05 * rnd()); }
+    line(7, 8, 139, 118, 148, 7, 4.6, 0.40); for (let i = 0; i < 90; i++) { const x = 8 + 104 * rnd(), y = 134 + x * 0.08 + 11 * rnd(); line(7, x, y, Math.min(120, x + 14), y + 1, 0.6, 0.4, 0.28 + 0.42 * (y - 134 - x * 0.08) / 11); }
+    line(7, 74, 146, 92, 168, 2.6, 1.0, 0.42); line(7, 40, 143, 30, 156, 2.2, 0.8, 0.46);
+  });
   // (the colour of the leaves carried out past their edge, or the smaller copies would be rimmed with black)
   jobs.push(() => { for (let k = 0; k < PICS.many; k++) { let s = 0, c = 0; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (data[o + 1]) { s += data[o]; c++; } } const m = s / Math.max(1, c) * 0.8; for (let y = 0; y < h; y++) for (let x = 0; x < one; x++) { const o = (y * w + k * one + x) * 2; if (!data[o + 1]) data[o] = m; } } });
   return { data, jobs };
@@ -412,7 +425,7 @@ varying vec3 vSunE_, vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;
 void main() {
   vec2 t = texture2D(uPics, vPic).rg;
-  if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z))) discard;      // (the smaller copies are thinner)
+  if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   float l = t.r;
   vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.66;

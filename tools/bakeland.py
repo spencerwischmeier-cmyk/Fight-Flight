@@ -41,15 +41,15 @@ def drain(h, noise):                       # fills hollows; order from the sea u
     return f.reshape(n, n), order, rec
 
 @njit(cache=True)
-def cut(h, order, rec, k, m, cell, land):
-    n = h.shape[0]; H = h.ravel(); L = land.ravel(); A = np.ones(n * n) * cell * cell; O = np.argsort(H)
+def cut(h, order, rec, k, m, cell, land, soft):
+    n = h.shape[0]; H = h.ravel(); L = land.ravel(); A = np.ones(n * n) * cell * cell; O = np.argsort(H); S = soft.ravel()
     for q in range(n * n - 1, -1, -1):
         i = O[q]
         if rec[i] != i: A[rec[i]] += A[i]
     for q in range(n * n):
         i = O[q]; r = rec[i]
         if r == i or L[i] <= 0: continue
-        dx = r - i; d = cell * (1.4142 if abs(dx) in (n - 1, n + 1) else 1.0); F = k * L[i] * A[i] ** m / d
+        dx = r - i; d = cell * (1.4142 if abs(dx) in (n - 1, n + 1) else 1.0); F = k * S[i] * L[i] * A[i] ** m / d
         if H[i] > H[r]: H[i] = (H[i] + F * H[r]) / (1 + F)
     return A.reshape(n, n)
 
@@ -110,20 +110,23 @@ for I in json.load(open(DIR + 'list.json')):
         shore = np.where(s < 0, s * 0.055, s * 0.07 + 6 * smooth(0, 60, s) * smooth(-0.2, 0.5, fbm(N, cell, 7, 800, 3)) + (np.maximum(s, 0) / 105) ** 2.1)
         T = np.where(d > -1800, np.minimum(T, shore) + (T - np.minimum(T, shore)) * smooth(90, 620, s), T); T = np.where(keep > 0.02, T, spline)
     else:                                                    # and here buttresses and clefts in the cliffs, cut inward only: the shape as it is some way to one side, where that is lower
-        k = 95 if I['kind'] == 'cliffs' else 120; wx, wz = fbm(N, cell, 51, 420, 4) * k * 2 * keep, fbm(N, cell, 52, 420, 4) * k * 2 * keep
+        k = {'cliffs': 95, 'gorge': 120}.get(I['kind'], 70); wx, wz = fbm(N, cell, 51, 420, 4) * k * 2 * keep, fbm(N, cell, 52, 420, 4) * k * 2 * keep
         side = ni.map_coordinates(raw, [(Z + wz + size / 2) / size * I['n'], (X + wx + size / 2) / size * I['n']], order=3, mode='nearest'); T = np.where(keep > 0.02, np.minimum(T, np.maximum(side, -14)), spline)
     dry = smooth(2, 26, T); land = keep * dry
     if I['kind'] == 'north': ice = np.fromfile(DIR + I['file'] + '.ice', np.uint8).reshape(n1, n1) / 255.; land *= 1 - ni.map_coordinates(ice, [(Z + size / 2) / size * I['n'], (X + size / 2) / size * I['n']], order=1)
     slope0 = np.hypot(*np.gradient(ni.gaussian_filter(T, 90 / cell), cell))
     if harrow: T = T + land * ((lambda w: ni.gaussian_filter(T, 62 / cell) * (1 - w) + ni.gaussian_filter(T, 28 / cell) * w)(smooth(420, 800, T)) - T)      # (the old grid's own squares go)
-    T = T + land * (4 + 0.075 * np.clip(T, 0, 900)) * (0.35 + 0.65 * smooth(0.05, 0.5, slope0)) * (fbm(N, cell, 21, 760, 5, True) * 1.1 + fbm(N, cell, 22, 190, 4) * 0.55)
+    T = T + land * (4 + 0.075 * np.clip(T, 0, 900)) * (0.35 + 0.65 * smooth(0.05, 0.5, slope0)) * (fbm(N, cell, 21, 760, 5, True) * 1.5 + fbm(N, cell, 22, 190, 4) * 0.75 + (fbm(N, cell, 23, 1300, 2) * 1.6 if harrow else 0))
     h, moved, rnd = T.copy(), np.zeros((N, N)), np.random.RandomState(3)
     talus = cell * (1.05 + 1.3 * smooth(-0.35, 0.35, fbm(N, cell, 31, 500, 4)) + 2.2 * smooth(0.45, 1.3, slope0))
     bare = np.zeros((N, N))
+    # hard rock and soft: whole buttresses that hardly wear, beds that stand out as steps, and the valleys where it is rotten (or every steep face is cut into even flutes)
+    lump = fbm(N, cell, 61, 820, 3) + 0.6 * fbm(N, cell, 62, 300, 2); beds = np.sin((T + 0.16 * X + 0.10 * Z + 90 * fbm(N, cell, 63, 700, 3)) / 21.0) + 0.7 * np.sin((T + 0.16 * X + 0.10 * Z) / 9.3 + 2)
+    soft = np.exp(3.2 * lump) * np.where(beds > 0.55, 0.22, 1.25); soft = soft / soft.mean()
     for it in range(70):
         if it % 8 == 0: bare = smooth(0.55, 1.0, np.hypot(*np.gradient(ni.gaussian_filter(h, 25 / cell), cell)))
         f, order, rec = drain(h, rnd.rand(1 << 16)); breach(h, order, rec, land, 9.0); h = np.where(land > 0, h + 0.03 * np.minimum(f - h, 40) * land, h)
-        A = cut(h, order, rec, 0.014 * (cell / 12), 0.5, cell, land)
+        A = cut(h, order, rec, 0.014 * (cell / 12), 0.5, cell, land, soft)
         h += (T - h) * 0.026
         if it in (44, 56): sl = np.hypot(*np.gradient(ni.gaussian_filter(h, 30 / cell), cell)); up = land * smooth(0.45, 1.0, sl) * (17 if it == 44 else 12) * (1 + 1.1 * smooth(450, 900, h)) * fbm(N, cell, 40 + it, 230 if it == 44 else 105, 3, True); h += up; T = T + up; talus = np.maximum(talus, cell * (1.5 + 1.6 * smooth(0.5, 1.1, sl)))
         moved *= 0.95; h = slide(h, talus, land, moved); h += 0.045 * land * (1 - 0.9 * bare) * ni.laplace(h)
@@ -134,6 +137,8 @@ for I in json.load(open(DIR + 'list.json')):
         c = np.arange(M + 1) * size / M / cell - 0.5; g = ni.map_coordinates(ni.gaussian_filter(h, 0.5), np.meshgrid(c, c, indexing='ij'), order=1, mode='nearest')
         half = np.arange(M + 1) * (I['n'] / M); was = ni.map_coordinates(raw, np.meshgrid(half, half, indexing='ij'), order=1, mode='nearest')
         k2 = ni.map_coordinates(keep, np.meshgrid(c, c, indexing='ij'), order=1, mode='nearest'); r = np.where(k2 > 0.004, g - was, 0); r[was < -14] = 0
+        if not harrow: r = np.where(was <= 0.5, np.minimum(r, 0), r)                   # (nothing comes up out of the sea)
+        if I['kind'] == 'north': r = np.clip(r, -240, 80)
         top = np.abs(r).max(); q = np.round(np.sign(r) * np.sqrt(np.abs(r) / top) * 127).astype(np.int8); worn[I['name']] = (M, round(float(top), 3), q)
         np.save('/tmp/bakeland/' + I['file'] + '-g.npy', was + np.sign(q) * (q / 127.) ** 2 * top)
     fine = np.where(np.maximum(h, spline) < -8, spline, h); gz, gx = np.gradient(fine, cell)
