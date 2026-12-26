@@ -266,7 +266,6 @@ export function* steps({ far = false } = {}) {
       { kind: 'radome', on: 'both', pts: along(TAIL_LE, 1.12, 3.16, 0, 0.17) }, { kind: 'fill', on: 'both', pts: along(TAIL_LE, 1.12, 3.0, 0.17, 0.22) }, { kind: 'fill', on: 'both', pts: along(x => TAIL_LE(x) + TCH, 1.3, 2.45, -0.2, -0.155) },
     ],
     more: [
-      { pts: seam(-0.86, 0.86, -2.2, 0.43), mirror: false },                                              // ahead of the mouth
       { ...hatch(0.05, 1.12, -2.5, 1.95, 0.36), mirror: true },                                            // the bay doors (underneath) and the panels over them
       { ...hatch(1.18, 1.95, -0.9, 1.1, 0.26), mirror: true }, { ...hatch(0.12, 0.5, -7.0, -6.7 + 0.35, 0.19), mirror: true },
       { ...hatch(0.62, 1.0, -4.9, -3.4, 0.19), mirror: true }, { ...hatch(0.12, 0.8, 2.9, 4.3, 0.34), mirror: true },

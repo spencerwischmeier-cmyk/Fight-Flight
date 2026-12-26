@@ -17,7 +17,7 @@ export function tiles({ sweep, half = 0.088, x1, z0, z1, inside, y, uv, pale = n
     if (!corner(0.98).every(([a, b]) => inside(a, b))) continue;
     // (no two lie at quite the same height: a hair up or down, as fitted by hand)
     const odd = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1, h = high + (odd - 0.5) * 0.004, k0 = 1 - joint / half, k1 = k0 - bev / half, t = pale && odd > 0.88 ? uv(...pale) : uv(x + (odd - 0.5) * 0.05, z + (odd * 7 % 1 - 0.5) * 0.06);          // (one in eight is newer than the rest: `pale` is where the sheet has that grey)
-    const top = corner(k1), low = corner(k0), e = 0.02, s = [-(y(z, x + e) - y(z, x - e)) / (2 * e), 1, -(y(z + e, x) - y(z - e, x)) / (2 * e)], l = Math.hypot(...s), n = s.map(v => v / l), T = d => [t[0] + d[0] * 0.0012, t[1] + d[1] * 0.0012];
+    const top = corner(k1), low = corner(k0), e = 0.02, s = [-(y(z, x + e) - y(z, x - e)) / (2 * e), 1, -(y(z + e, x) - y(z - e, x)) / (2 * e)], l = Math.hypot(...s), n = s.map(v => v / l), T = d => [t[0] + d[0] * 0.0003, t[1] + d[1] * 0.0003];
     const a = top.map((p, i) => push([p[0], y(p[1], p[0]) + h, p[1]], n, T([[0, -1], [1, 0], [0, 1], [-1, 0]][i])));
     idx.push(a[0], a[2], a[1], a[0], a[3], a[2]);
     for (let i = 0; i < 4; i++) {          // its four bevelled sides
