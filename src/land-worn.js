@@ -1,0 +1,91 @@
+// What rain and rivers have made of the land. All of it is worked out once on the build machine (tools/bakeland.mjs), so a phone pays for nothing but
+// the reading. Two things come of it:
+//   the heights of Harrow's grid, every 30 m where the shape in island-shape.js has 60 (land-worn-data.js, laid over the shape by `wear`);
+//   a picture for each larger island (art/land-*.webp, `LandPictures`), which the land's shader reads once a pixel: r, g the slope of the ground
+//   as it is every 9 to 15 metres, b hollow or spur (0 the bed of a stream, 1 the back of a ridge), a how much of the sky the ground there sees.
+import * as THREE from 'three';
+import { WORN } from './land-worn-data.js';
+
+const bytes = s => { if (typeof Buffer !== 'undefined' && !globalThis.atob) return Buffer.from(s, 'base64'); const a = atob(s), out = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a.charCodeAt(i); return out; };
+
+// Lays the worn heights over an island's grid, which becomes finer by it. Call it when the airfield and the towns have been levelled and everything has
+// been placed by the old grid (findBase, findHeadland): nothing that stands on the ground was moved by the rain, so all of that stays true.
+export function wear(isl) {
+  const w = WORN[isl.name];
+  if (!w || isl.worn || w.n !== isl.n * 2) return false;
+  const n = w.n, n1 = n + 1, m1 = isl.n + 1, h = new Float32Array(n1 * n1), H = isl.h, by = new Int8Array(bytes(w.moved).buffer);
+  let peak = 0;
+  for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
+    const a = i >> 1, b = j >> 1, o = b * m1 + a, r = i & 1, d = j & 1, q = by[j * n1 + i] / 127;
+    const was = (H[o] + H[o + r] + H[o + d * m1] + H[o + d * m1 + r]) / 4, v = was + q * Math.abs(q) * w.top;
+    h[j * n1 + i] = v; if (v > peak) peak = v;
+  }
+  isl.h = h; isl.n = n; isl.cell /= 2; isl.worn = true; isl.peak = peak;
+  return true;
+}
+
+export const PICTURES = { Harrow: 768, Stonewake: 448, 'Kiln Head': 384, Cleftmoor: 640, Hoarfell: 640 };      // texels along a side
+const fileOf = name => `art/land-${name.toLowerCase().replace(/\W+/g, '-')}.webp`;
+// (the four are laid side by side in one grey picture, two by two: a photograph's way of packing keeps grey sharp and blurs colour)
+export function unpack(grey, n, stride = 1) {
+  const out = new Uint8Array(n * n * 4), w = n * 2;
+  for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) {
+    const a = (y * w + x) * stride, b = ((y + n) * w + x) * stride;
+    out[o] = grey[a]; out[o + 1] = grey[a + n * stride]; out[o + 2] = grey[b]; out[o + 3] = grey[b + n * stride];
+  }
+  return out;
+}
+export class LandPictures {
+  constructor() { this.of = new Map(); }
+  // the uniforms of one island's material; until its picture is there `uWornK` is 0 and the ground is lit by the grid alone
+  uniforms(isl) {
+    const t = new THREE.DataTexture(Uint8Array.of(128, 128, 128, 255), 1, 1, THREE.RGBAFormat); t.needsUpdate = true;
+    const u = { uWorn: { value: t }, uWornAt: { value: 1 / (isl.radius * 2) }, uWornK: { value: 0 } };
+    if (PICTURES[isl.name]) this.of.set(isl.name, { u, asked: false });
+    return u;
+  }
+  put(name, data) {
+    const it = this.of.get(name), n = PICTURES[name], t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    it.u.uWorn.value.dispose(); it.u.uWorn.value = t; it.u.uWornK.value = 1;
+  }
+  // one at a time, each when it is wanted: the first three behind the title, the two far countries as somebody comes near
+  want(name) {
+    const it = this.of.get(name);
+    if (!it || it.asked || this.busy || typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
+    it.asked = this.busy = true;
+    const im = new Image(), w = PICTURES[name] * 2; im.onerror = () => { this.busy = false; };
+    im.onload = () => { this.busy = false; try { const c = document.createElement('canvas'); c.width = c.height = w; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, w); this.put(name, unpack(x.getImageData(0, 0, w, w).data, w / 2, 4)); } catch { /* (a page that may not read its own pictures: the grid's own light will do) */ } };
+    im.src = fileOf(name);
+  }
+}
+
+// ---- for the land's shader (LAND_FRAG in scenery.js; nothing of it for what people have built)
+export const WORN_PARS = /* glsl */`
+uniform sampler2D uWorn;
+uniform float uWornK, uWornAt, uPlain;     // (uPlain 1 on "Smoothest": the small look-ups are left out)
+varying vec2 vIsle;                        // the island's own metres`;
+export const WORN_LEAN = /* glsl */`
+  vec4 worn = vec4(0.50196, 0.50196, 0.50196, 1.0);
+  if (uWornK > 0.0) {
+    worn = texture2D(uWorn, vIsle * uWornAt + 0.5, -0.6);
+    vec2 ws = (worn.rg - 0.50196) * 2.008; ws *= abs(ws) * 6.0;
+    Ng = normalize(vec3(-ws.x, 1.0, -ws.y));
+  }
+  float spur = (worn.b - 0.50196) * 2.0;     // -1 where water runs, 1 on the back of a ridge
+`;
+// Rock from a photograph (art/cliff.webp, light and dark only), laid along whichever way the face runs and up it, at three sizes: walls and
+// terraces, beds a few metres thick, blocks and lichen close to. X, Y: the two level directions; k: how much of it (1 but for the airfield's own country)
+export const rockOf = (X, Y, facing) => /* glsl */`
+    {
+      vec2 nb = ${facing}; nb *= nb;
+      float k2 = smoothstep(0.38, 0.62, nb.x / max(nb.x + nb.y, 1e-4)), up = vWorld.y * 1.2 + 0.10 * ${X} + 0.06 * ${Y} + 7.0 * (mid - 0.5), l1 = far + 3.0, l2 = far + 5.0;
+      float big1 = 0.0, small = 0.0;
+      if (k2 < 0.98) { big1 = (1.0 - k2) * cliffAt(vec2(${X}, up) / 64.0, l1); if (l2 < 6.5 && uPlain < 0.5) small = (1.0 - k2) * cliffAt(vec2(${X}, up) / 15.0 + 0.2, l2); }
+      if (k2 > 0.02) { big1 += k2 * cliffAt(vec2(${Y}, up) / 64.0 + 0.37, l1); if (l2 < 6.5 && uPlain < 0.5) small += k2 * cliffAt(vec2(${Y}, up) / 15.0 + 0.6, l2); }
+      float huge = cliffAt(vec2(mix(${X}, ${Y}, step(0.5, k2)) * 0.7, up * 1.1 + 14.0 * (big - 0.5)) / 270.0 + 0.13, far + 0.95);
+      rock = mix(vec3(0.120, 0.110, 0.098), vec3(0.232, 0.212, 0.184), clamp(1.6 * (0.55 * strata + 0.45 * mid) - 0.2, 0.0, 1.0)) * (0.70 + 0.60 * big);
+      rock *= clamp((1.0 + 1.9 * big1) * (1.0 + 1.5 * small) * (1.0 + 2.2 * huge), 0.10, 2.0);
+      face = 0.25 * big1; crag = big1 + 1.4 * huge + 0.4 * small;
+    }
+`;
