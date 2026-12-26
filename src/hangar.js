@@ -1305,6 +1305,7 @@ export function install() {
     const want = back ?? fresh ?? (opts.jet && airframeById(opts.jet) ? opts.jet : null);
     if (want) { lookJet = want; putUp(want); }
     if (want && progress.fresh.includes(want)) darken(want); else lightsUp();
+    if (game.rig && (reveal || game.visit?.on)) game.rig.orbit = 2.4;      // (his front quarter, on the lit side: the title's own camera no longer leads up to this one)
     if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
