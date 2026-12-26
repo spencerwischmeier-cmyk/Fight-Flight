@@ -164,6 +164,7 @@ function tidy(id, raw, entry, source) {
   };
 }
 
+const used = new Map(); let uses = 0;          // when each was last asked for (trimBuilt)
 const built = new Map(), half = new Map();      // finished; and begun a stage at a time (buildAhead)
 // The model of an aircraft in the table (anything unknown gives the first jet). Built once and kept.
 //   opts.far   a cheap version for a long way off, where the module offers one
@@ -173,6 +174,7 @@ export function buildAircraft(id, opts = {}) {
   const entry = airframeById(id) ?? airframeById(FIRST_JET);
   id = entry.id;
   const far = !!opts.far, old = !!opts.old, plain = !!opts.plain, key = `${id}${far ? ':far' : ''}${old ? ':old' : ''}${plain ? ':plain' : ''}`;
+  used.set(key, ++uses);
   if (built.has(key)) return built.get(key);
   if (!shapeHere(id) && !old) { wantShape(id); console.warn('asked for too soon:', id); return buildAircraft(FIRST_JET, opts); }      // (whoever builds one waits for shapeHere(id) first; one that did not gets the first jet, and nothing is kept)
   const run = half.get(key) ?? stages(entry, far, old, plain);
@@ -184,6 +186,7 @@ export function buildAircraft(id, opts = {}) {
 // aircraft asked for with buildAircraft while it is half done is finished there and then.
 export function buildAhead(id, plain = false) {
   const entry = airframeById(id) ?? airframeById(FIRST_JET), key = entry.id + (plain ? ':plain' : '');
+  used.set(key, ++uses);
   if (built.has(key)) return true;
   if (!shapeHere(entry.id)) { wantShape(entry.id); return false; }
   if (!half.has(key)) half.set(key, stages(entry, false, false, plain));
@@ -192,6 +195,15 @@ export function buildAhead(id, plain = false) {
   half.delete(key); built.set(key, r.value);
   return true;
 }
+// A whole aircraft with its cockpit is three and a half megabytes of numbers, and there are twenty. All but the `most` asked for last are let go, never one
+// in `keep` (the one on show); they are built again when they are wanted. Gives the ids let go. (Its buffers on the graphics card jet.js gives back when it takes one down.)
+export function trimBuilt(most, keep = []) {
+  const whole = [...built.keys()].filter(k => !k.includes(':')).sort((a, b) => (used.get(b) ?? 0) - (used.get(a) ?? 0)), gone = whole.filter((id, i) => i >= most && !keep.includes(id));
+  for (const id of gone) { built.delete(id); seats.delete(id); used.delete(id); }
+  return gone;
+}
+// (what a friend's shape is thinned from is wanted once: half a megabyte)
+export const forgetPlain = id => built.delete(id + ':plain');
 function* stages(entry, far, old, plain) {
   const id = entry.id, own = shapeOf(id);
   let raw, source;

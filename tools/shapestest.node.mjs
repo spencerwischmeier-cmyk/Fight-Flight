@@ -25,4 +25,9 @@ check('one that flies in unannounced is the first jet\'s shape that once', kinds
 const put = { airframeId: 'sf26', scheme: {}, worn: [], _mount(m) { this.airframeId = m.id; }, setPaint() { this.worn.push(this.airframeId); }, setAirframe: Jet.prototype.setAirframe };
 put.setAirframe('dl9'); put.setAirframe('fs17'); check('nothing changes until its script is here', put.airframeId === 'sf26'); await Promise.all([wantShape('dl9'), wantShape('fs17')]); await turn();
 check('then the last one asked for goes on, and only that', put.airframeId === 'fs17' && put.worn.join() === 'fs17', put.worn.join());
+// looking along all twenty keeps only the last few, and going back to the first builds it again
+{ const jet = { airframeId: 'st44' }, all = SHAPES.slice(0, 9); for (const id of all) { A.want('jet:' + id, () => aircraftAhead(id, jet), true); for (n = 0; n < 5000 && !A.ready('jet:' + id); n++) { A.step(); await turn(); } }
+  const left = all.filter(id => A.ready('jet:' + id)); check('looking along nine keeps the last six and the one on show', left.length >= 6 && left.length <= 7 && left.includes('st44') && left.includes(all.at(-1)), left.join(' '));
+  const first = buildAircraft('st44'); A.trim(1, 'st44'); check('taking off keeps the one flown', buildAircraft('st44') === first && !A.ready('jet:vt70') && all.filter(id => A.ready('jet:' + id)).length <= 2);
+  A.want('jet:vt70', () => aircraftAhead('vt70', jet), true); for (n = 0; n < 5000 && !A.ready('jet:vt70'); n++) { A.step(); await turn(); } check('one let go is built again when it is wanted', A.ready('jet:vt70') && buildAircraft('vt70').id === 'vt70', `${n} frames`); }
 say(fails ? `${fails} checks FAILED` : 'all checks passed'); P.exit(fails ? 1 : 0);

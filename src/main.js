@@ -727,6 +727,7 @@ function begin(opts = {}) {
   if (mode === 'free') { hud.goal = false; hud.marks = null; }      // (a mission says what its objective is, sometimes just before it begins)
   hud.terrain = false; ui.help.hidden = true;
   wasBurning = false; fitAircraft();
+  ahead?.trim(1, jet.airframeId);            // (the hangar's other aircraft: 3.5 MB each)
   combat.reset();
   combat.enabled = mode === 'free' && enemiesOn;
   ui.start.hidden = true;

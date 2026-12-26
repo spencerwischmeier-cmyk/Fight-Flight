@@ -7,10 +7,11 @@
 //
 // main.js calls step() once a frame while nobody is flying. `want(key, make, now)`: make() gives the generator; with
 // `now` it goes first and is given a step every frame, else a step every EASY frames.
-import { buildAhead, buildAircraft, cockpitFor, shapeHere, wantShape } from './aircraft/index.js';
+import { buildAhead, buildAircraft, cockpitFor, forgetPlain, shapeHere, trimBuilt, wantShape } from './aircraft/index.js';
 import { mountAircraft, ownFinStrip, evenWalls, smoothGlass } from './jet-mount.js';
 
 const EASY = 7;
+const WHOLE = 6;              // how many aircraft are kept built while one looks along them in the hangar (one in flight: main.js)
 const WAIT = 'wait';          // a step that found nothing to do yet: its script is still on the way
 function* fetched(id) { while (!shapeHere(id)) { wantShape(id); yield WAIT; } }
 
@@ -24,6 +25,8 @@ export class Ahead {
     return false;
   }
   ready(key) { return this.done.has(key); }
+  // All but the last few aircraft are let go (trimBuilt in src/aircraft/index.js), and may be asked for again.
+  trim(most, on) { for (const id of trimBuilt(most, [on])) this.done.delete('jet:' + id); }
   // no longer wanted at once (the ring has moved on): what is begun is finished in its own time
   ease() { for (const j of this.jobs) j.now = false; }
   step() {
@@ -35,7 +38,7 @@ export class Ahead {
     // (an aircraft comes in many small steps: as many at a time as fit in 3 ms)
     try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && j.key.startsWith('jet:') && performance.now() - t < 3); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
     const took = performance.now() - t; if (took > this.longest) { this.longest = took; this.slow = j.key; }
-    if (over) { this.done.add(j.key); const i = this.jobs.indexOf(j); if (i >= 0) this.jobs.splice(i, 1); }
+    if (over) { this.done.add(j.key); const i = this.jobs.indexOf(j); if (i >= 0) this.jobs.splice(i, 1); if (r?.value?.on) this.trim(WHOLE, r.value.on); }
   }
 }
 
@@ -53,6 +56,7 @@ export function* aircraftAhead(id, jet) {
   }
   yield;
   cockpitFor(id);
+  return { on: jet?.airframeId };
 }
 
 // A friend of this kind: its far-off shape, then the close one (src/friend-shape.js thins it a little at a time).
@@ -67,6 +71,7 @@ export function* friendAhead(id, combat, jet) {
   for (let n = 0; n < 900 && M.job; n++) { M.work(3); yield; }
   if (M.kinds[id] === undefined) M._begin(id);
   for (let n = 0; n < 900 && M.job; n++) { M.work(3); yield; }
+  if (!M.job) forgetPlain(id);
 }
 
 // What a mission is going to bring that takes long to build, told from its plan: { aircraft: [ids of rivals' and friends' own aircraft], big: ['cruiser', 'submarine',
