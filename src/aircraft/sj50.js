@@ -209,7 +209,8 @@ export function* steps({ far = false } = {}) {
     // the rudder's two jacks, a slim blister on each face over the hinge, and the fuel vent under the fin's cap
     if (!plain) for (const n of [1, -1]) for (const h of [0.62, 1.55]) {
       const st = finAt(h), z = lerp(st.le[2], st.te[2], RUDDER.frac(st)), y = FIN_Y + h;
-      skin.push(K.pod({ x: n * 0.022, y, rx: 0.05, ry: 0.032, n: 6, uvTop: F.uvTop, uvBottom: F.uvTop, stations: [[z - 0.5, 0.05], [z - 0.34, 0.8], [z - 0.12, 1], [z - 0.015, 0.75]] }));
+      const jack = K.pod({ x: n * 0.022, y, rx: 0.05, ry: 0.032, n: 6, uvTop: F.uvTop, uvBottom: F.uvTop, stations: [[z - 0.5, 0.05], [z - 0.34, 0.8], [z - 0.12, 1], [z - 0.015, 0.75]] });
+      skin.push(F.painted(jack, (px, py, pz) => F.uvTail(pz, py - FIN_Y, n > 0, false)));      // (in the fin's own paint)
     }
     // the bullet's end is the brake parachute's lid: a dark joint and a flat plate
     const e = BULLET.stations.at(-1), disc = (r, z) => Array.from({ length: (plain ? 8 : 16) + 1 }, (_, i, a = 2 * Math.PI * i / (plain ? 8 : 16)) => [Math.cos(a) * BULLET.rx * r, BULLET.y + Math.sin(a) * BULLET.ry * r, z]);
