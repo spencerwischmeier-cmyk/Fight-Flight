@@ -686,13 +686,18 @@ vec3 sky(vec3 rd) {
     vec2 p = uCamPos.xz + rd.xz * tc;
     vec2 region = textureLod(uNoise, p / 131072.0 + vec2(0.13, 0.4), 3.2).rg;      // (read coarse: a wide, slow bend)
     float patches = region.r;
-    // threads of falling ice, ten times as long as wide, drawn out by the wind and bent where it is slower below: mares' tails, with a hook at the head
-    vec2 q = vec2(p.x + p.y, p.y - p.x) * 0.7071; q.y += (region.g - 0.5) * 24000.0;
-    float wisps = texture(uNoise, vec2(q.x / 52000.0, q.y / 13000.0)).g;
-    float fine = texture(uNoise, vec2(q.x / 15000.0 + wisps * 0.10, q.y / 3600.0 + wisps * 0.16) + 0.37).r;
-    float sheet = smoothstep(uVeil.x, uVeil.y, patches), m = sheet * smoothstep(uVeil.z, uVeil.w, wisps * 0.72 + fine * 0.42);
-    // the grain of ice falling through the wind: threads drawn out one way, only where there is sheet to draw them in
-    if (uHigh.x > 0.0) m *= 0.45 + 1.1 * smoothstep(0.30, 0.72, fine);
+    // falling ice drawn out by the wind and bent where it is slower below: mares' tails. Three kinds of thing lie in each other, and none of them is a row of stripes:
+    // gauze with no edge (lumps 7 km across), locks of hair in it that thicken, thin out and end, and single hairs, which the locks push to one side so that no two run level
+    vec2 q = vec2(p.x + p.y, p.y - p.x) * 0.7071; q.y += (region.g - 0.5) * 30000.0; q.x += (region.r - 0.5) * 16000.0;
+    vec4 gauze = texture(uNoise, q / vec2(61000.0, 37000.0) + vec2(0.21, 0.55));
+    vec4 lock = texture(uNoise, q / vec2(47000.0, 14500.0) + (gauze.gr - 0.5) * vec2(0.16, 0.42) + vec2(0.0, 0.13));
+    vec4 hair = texture(uNoise, q / vec2(19000.0, 2900.0) + (lock.gr - 0.5) * vec2(0.30, 1.90) + (gauze.rg - 0.5) * vec2(0.4, 2.6) + 0.37);
+    float wisps = lock.g, fine = hair.r, body = gauze.r * 0.55 + gauze.g * 0.45;
+    float sheet = smoothstep(uVeil.x, uVeil.y, patches + 0.34 * (body - 0.5));
+    float strand = (lock.r + 0.6 * lock.g + 0.45 * hair.r + 0.25 * hair.g) / 2.3, comb = 0.45 + 0.9 * smoothstep(0.36, 0.64, body);
+    float m = sheet * smoothstep(uVeil.z, uVeil.w, 0.60 + (strand - 0.5) * 1.5 + (body - 0.5) * 0.7);
+    // (hairs show in the thin of it, not in its thick white middles, and here more than there)
+    if (uHigh.x > 0.0) m *= 0.35 + 0.65 * sqrt(m) + 0.75 * (fine - 0.42) * comb;
     // (half way from a storm's thick sheet to a clear sky's threads the gaps are thin, not open: else it was a tiger's skin)
     m = mix(m, sheet * 0.85, 0.75 * smoothstep(0.42, 0.62, uVeilLook.a) * smoothstep(0.935, 0.89, uVeilLook.a));
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
