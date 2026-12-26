@@ -442,7 +442,7 @@ export function buildCockpit(id, model) {
   const flat = model.parts.canopy?.userData?.hood, S1 = flat?.screen;
   const outAt = () => { for (let k = 0; k <= 1; k += 0.02) { const z = lerp(S1.zF, S1.bowZ, k), x = S1.strut(z), d = E.z - z; if (Math.atan2(flat.over(x, z) - E.y, Math.hypot(x, d)) > -0.21) return Math.atan2(x, d); } return 0; };
   if (S1 && !S1.split && outAt() > 0.215) {
-    const from = lerp(S1.zF, S1.bowZ, 0.3), P = [[-1, -0.2], [-0.62, 0.6], [0, 1], [0.62, 0.6], [1, -0.2]], base = mul(wall, 0.6), tone = [0.25, 0.9, 1.2, 0.9, 0.25];
+    const from = lerp(S1.zF, S1.bowZ, 0.3), P = [[1, -0.2], [0.62, 0.6], [0, 1], [-0.62, 0.6], [-1, -0.2]], base = mul(wall, 0.6), tone = [0.25, 0.9, 1.2, 0.9, 0.25];
     const bars = [1, -1].map(s => z => s * S1.strut(z));
     for (const x of bars) {
       const rows = [0, 0.33, 0.66, 1].map(k => {
