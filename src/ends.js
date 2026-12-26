@@ -273,6 +273,12 @@ export function scrapGeometry() {
   for (const k of [1, 2]) for (let i = 0; i < nx - 1; i++) { const a = at(i, k), b = at(i + 1, k), l = v => [v[0], v[1] - 0.035, v[2]], c = [0.5, 0.52, 0.36]; tri(a, l(a), l(b), c, c, c); tri(a, l(b), b, c, c, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
+// (friends and named aces, whose cut shape knows nothing of its paint: plates, seams and grime laid on from above, as on the whole ones: src/friend-shape.js)
+const PLATES = /* glsl */`
+{
+  vec2 on = vTear.xz / vec2(1.05, 1.3); on.x += 0.5 * mod(floor(on.y), 2.0); float px = max(length(dFdx(vTear.xyz)), length(dFdy(vTear.xyz))), show = clamp(1.4 - px * 7.0, 0.0, 1.0); vec2 off = (0.5 - abs(fract(on) - 0.5)) * vec2(1.05, 1.3); vec4 g = texture2D(uGrit, vTear.xz * vec2(0.33, 0.06) + 0.2), h = texture2D(uGrit, vTear.xz * 0.19);
+  diffuseColor.rgb *= (0.90 + 0.2 * fract(sin(dot(floor(on), vec2(12.9898, 78.233))) * 43758.5453)) * (0.72 + 0.34 * g.g + 0.24 * h.r) * (1.0 - 0.36 * show * (1.0 - smoothstep(0.012, 0.03 + px, min(off.x, off.y))));
+}`;
 let _grey = null; const grey = () => { if (!_grey) { _grey = new THREE.DataTexture(new Uint8Array([128, 128, 60, 128]), 1, 1); _grey.needsUpdate = true; } return _grey; };
 
 export class Ends {
@@ -298,7 +304,7 @@ export class Ends {
           transformed = (partAt * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec4 vTear; uniform float uCut;' + (kind ? '' : ' uniform sampler2D uGrit;'))
-        .replace('#include <alphamap_fragment>', TEAR + '\n#include <alphamap_fragment>')
+        .replace('#include <alphamap_fragment>', (kind ? '' : PLATES) + TEAR + '\n#include <alphamap_fragment>')
       // (the sea is painted, not built: what is under it is not drawn, as with the ships)
         .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
     };
