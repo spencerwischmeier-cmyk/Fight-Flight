@@ -37,8 +37,8 @@ const KEYS = [
 const NOSE_Z = -7.7, TAIL_Z = 6.9, ENGINE_Y = 0, PIPE = { start: 6.62, exit: 7.7, r0: 0.67, r1: 0.48, petals: 14 };
 const BODY = K.makeBody(KEYS, (z, x, xh) => 0.2 * F.ramp(-3.4, -1.7, z) * (1 - F.ramp(0.6, 5.4, z)) * F.gauss(x / 0.5) * (1 - Math.pow(xh, 5)), [3.0, 0.57]);
 const { topY, bottomY } = BODY;
-const CAN = flatScreen(K.hood({ topY, z0: -6.1, z1: -1.3, crown: [-4.0, 1.38], wide: [-4.42, 0.505], end: [-2.95, 1.23, 0.42], lean: 20, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -4.86, zF: -5.72, low: 0.18, high: 0.18 });
-const EYE = [0, 1.05, -4.32], HEAD = [0, 1.07, -3.97];
+const CAN = flatScreen(K.hood({ topY, z0: -6.2, z1: -1.3, crown: [-4.02, 1.4], wide: [-4.42, 0.505], end: [-2.95, 1.23, 0.42], lean: 20, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -4.8, zF: -5.72, low: 0.18, high: 0.18 });
+const EYE = [0, 1.02, -4.31], HEAD = [0, 1.045, -3.96];
 
 // ---- the wing: [metres out, leading edge, trailing edge, height, thickness share]; the outer one a step ahead
 const FOLD = 3.3, GAP = 0.07, TIP = 5.8;
