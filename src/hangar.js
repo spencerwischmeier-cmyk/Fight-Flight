@@ -405,7 +405,7 @@ export function install() {
   // unless the one on show is of that group already.
   const kindOf = a => (progress.owns('jet', a.id) ? 'own' : a.prize ? 'win' : 'buy');
   const KINDS = [['own', 'Yours'], ['buy', 'For sale'], ['win', 'To win']];
-  let sorted = '';
+  let sorted = '', order = [];                 // (order: the strip's, by id)
   const inKind = kind => SHOP.filter(a => kindOf(a) === kind);
   const kindBtns = !hasJets || !ui.groups ? [] : KINDS.map(([kind, words]) => {
     const b = document.createElement('button');
@@ -428,7 +428,7 @@ export function install() {
   function sortStrip() {
     const by = KINDS.map(([k]) => inKind(k)), key = by.map(l => l.map(a => a.id).join()).join('/');
     if (key === sorted) return;
-    sorted = key;
+    sorted = key; order = by.flat().map(a => a.id);
     const had = document.activeElement, tiles = by.flatMap(l => l.map((a, i) => { const t = jetTiles.find(t => t.dataset.jet === a.id); if (i) t.removeAttribute('data-first'); else t.setAttribute('data-first', ''); return t; }));
     if (ui.jets.replaceChildren) ui.jets.replaceChildren(...tiles);
     if (tiles.includes(had)) had.focus({ preventScroll: true });
@@ -639,11 +639,13 @@ export function install() {
     say(ui.credits, num(progress.credits));
     // jets
     if (hasJets) {
-      const flown = progress.selected.jet;
+      const flown = progress.selected.jet, m = game.missions;
+      // (the missions part makes its lists afresh each time it is asked: asked once here, for all of those to be won)
+      const now = { store: game.store, school: game.school, missions: m ? { open: m.open, prove: m.prove, list: m.list, extras: m.extras, proving: m.proving } : null };
       sortStrip();
       for (const b of kindBtns) mark(b, 'aria-pressed', String(b.dataset.kind === kindOf(airframeById(lookJet) ?? AIRFRAMES[0])));
       for (const b of jetTiles) {
-        const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id), won = a.prize && !have, far = won ? howFar(a, progress.record, game) : null;
+        const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id), won = a.prize && !have, far = won ? howFar(a, progress.record, now) : null;
         mark(b, 'data-state', a.id === flown ? 'on' : have ? 'owned' : won ? 'prize' : 'locked');
         mark(b, 'aria-pressed', String(a.id === lookJet));
         mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : won ? `${wonHow(a)} to win it. ${far.words}` : num(a.price) + ' credits'}`);
@@ -675,7 +677,7 @@ export function install() {
       const gift = gifts(a);
       if (ui.jetGift) { say(ui.jetGift, gift); if (ui.jetGift.hidden !== !gift) ui.jetGift.hidden = !gift; }
       // (one still to be won: how, how far he has come, and a way straight to it where the price would be)
-      const won = !!a.prize && !have, far = won ? howFar(a, progress.record, game) : null;
+      const won = !!a.prize && !have, far = won ? howFar(a, progress.record, now) : null;
       if (ui.win) {
         if (ui.win.hidden !== !won) ui.win.hidden = !won;
         if (won) {
@@ -1492,7 +1494,7 @@ export function install() {
     if (coming && early(coming, true)) { const id = coming; coming = null; if (id === lookJet) putUp(id); }
     // with nothing to do and the paint dry, the rows above and below are built in their own time
     quiet = rest > 0 || coming || moving || game.jet?.job ? 0 : quiet + dt;
-    if (quiet > 0.8 && hasJets && tab === 'jets') { const i = SHOP.findIndex(a => a.id === lookJet); for (const n of [SHOP[i + 1], SHOP[i - 1]]) if (i >= 0 && n) early(n.id, false); }
+    if (quiet > 0.8 && hasJets && tab === 'jets') { const i = order.indexOf(lookJet); for (const n of [order[i + 1], order[i - 1]]) if (i >= 0 && n) early(n, false); }
     if (zoom) nearer(zoom * dt * 1.1);
     if (turn) free();
     // say how the jet is turned with what is in the player's hands (the ring is out when a controller or the keyboard is in use)
