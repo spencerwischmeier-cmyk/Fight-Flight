@@ -169,6 +169,14 @@ function trolley(K, x, z, a, i) {          // two or three weapons on a low yell
 }
 
 // ---------------------------------------------------------------- everything, in steps
+// Gulls astern (FIT_VERT flies them): a body and two bent wings, eight faces each; 8 m of height apart from 3,000 up, so that the shader can tell them one from another
+export const GULLS = 13;
+function gulls(K) {
+  const W = [0.62, 0.62, 0.6], G = [0.2, 0.215, 0.23], B = [0.03, 0.03, 0.035]; for (let i = 0; i < GULLS; i++) {
+    K.at(0, 0, 0, 3000 + i * 8); K.face([[0, 0.09, 0], [-0.07, 0, -0.05], [0, 0.02, -0.42]], W).face([[0, 0.09, 0], [0, 0.02, -0.42], [0.07, 0, -0.05]], W).face([[0, 0.09, 0], [0.09, 0.02, 0.42], [-0.09, 0.02, 0.42]], W);
+    for (const s of [-1, 1]) { const f = P => K.face(s > 0 ? P : P.slice().reverse(), i % 3 ? G : W); f([[0, 0.06, -0.17], [0, 0.06, 0.12], [s * 0.42, 0.06, 0.04], [s * 0.42, 0.06, -0.22]]); f([[s * 0.42, 0.06, -0.22], [s * 0.42, 0.06, 0.04], [s * 0.72, 0.06, 0.06], [s * 0.72, 0.06, -0.12]]); K.face(s > 0 ? [[s * 0.72, 0.06, -0.12], [s * 0.72, 0.06, 0.06], [s * 0.88, 0.06, 0.08]] : [[s * 0.88, 0.06, 0.08], [s * 0.72, 0.06, 0.06], [s * 0.72, 0.06, -0.12]], B); }
+  }
+}
 export function* deckSteps(ids = KINDS) {
   for (const id of ids) wantShape(id);          // (their scripts, by the time the squadron's turn comes: src/aircraft/shapes.js)
   const K = new Kit();
@@ -277,11 +285,12 @@ export function* deckSteps(ids = KINDS) {
   yield;
   for (let n = 0; n < 400 && !ids.every(shapeHere); n++) yield;          // (their scripts are on the way; if one never comes the first jet's shape stands there)
   const folded = []; for (const id of ids) { try { folded.push(shapeHere(id) ? outline(id, STAND[id].fold, STAND[id].hinge) : null); } catch (e) { console.error(e); folded.push(null); } yield; }
+  const first = K.idx.length;          // (from here on: what is still seen when the rest of it is too small, src/carrier-deck.js, `parked`)
   for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = i === OPENS && shapeHere(ids[k]) ? outline(ids[k], STAND[ids[k]].fold, STAND[ids[k]].hinge, true) : folded[k] ?? folded[0]; if (T) yield* aircraft(K, T, x, z, turn, dy, i, sq); }
   if (folded[0]) { yield* aircraft(K, folded[0], 0, 0, 0, TOWED, 0, 1, true); tug(K, 0, -11.75, 0, 1, TOWED); }
-  helicopter(K);
+  helicopter(K); gulls(K);
   yield;
-  return yield* K.finish();
+  const g = yield* K.finish(); g.userData.planes = first; return g;
 }
 
 // the deck itself, as one sheet a finger's breadth over the ship's own: `aEdge` is how far a point is from the port and starboard edge

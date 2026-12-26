@@ -1665,7 +1665,7 @@ export class Jet {
     // none from 78 m up), stronger the lower and the faster; nothing over land (the scenery says how high the
     // ground is: 0 is water) and nothing while slow
     let wet = 0;
-    if (!studio && this.sprayOn && alt < SPRAY_TOP && alt > -5) {
+    if (!studio && this.sprayOn && !game.takeoff?.on && alt < SPRAY_TOP && alt > -5) {
       const fast = Math.min(1, Math.max(0, ((flight.speed ?? 0) - 90) / 170));
       if (fast > 0 && (game.scenery?.heightAt?.(flight.pos.x, flight.pos.z) ?? 0) < 0.5) wet = Math.min(1, (SPRAY_TOP - alt) / (SPRAY_TOP - SPRAY_FULL)) * (0.35 + 0.65 * fast);
     }

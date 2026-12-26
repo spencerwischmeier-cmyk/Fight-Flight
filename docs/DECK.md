@@ -1,4 +1,4 @@
-# The carrier (DECK bot, rounds 13, 14, 16 and 17)
+# The carrier (DECK bot, rounds 13, 14, 16, 17 and 19)
 
 `src/carrier.js` sails her, `src/carrier-shape.js` and `carrier-island.js` are her shape (all three are DECK's since round 16; the wake is OCEAN's).
 `src/carrier-deck.js` (class `DeckClose`, reached as `game.carrier.close`) draws her finely, never on "Smoothest": **her steel and the paint of her deck at every
@@ -20,6 +20,8 @@ is down; since round 17 five on each side and the hangar's port door aft) are dr
 | crew | `carrier-crew.js` | 52 people bent in the vertex shader; the nine nearest the camera (`NEAR`) in full (1,550 triangles each: creased jersey, float coat, gloves, goggles), the rest as the same man in 218; who, where and what they do is the list `PEOPLE` |
 | parked aircraft | `carrier-deck-shape.js` `STAND`, `WHO`, `SQUADRONS` | thirteen of five kinds (sf26, gw34, vg31, nf12, lb09): the far-off shape cut and folded at `fold`, wheels where `STAND` says, round pipes with red covers, a squadron's colours on the fins (`WHO`: kind, squadron). A new kind: one line in `STAND` and its id in `KINDS` |
 | helicopter | `carrier-heli.js` | keeps station off the starboard bow; part of the fittings' mesh (`aPlan.x` = 16), its blades turned in FIT_VERT; lamps in `close.glow` |
+| escorts | `carrier-escort.js` | two of one ship, 1,750 m off either bow and quarter, in one draw call: 1,700 triangles each, 4,000 (rails, marks, people, whips) from under 1,350 m (`carrier.guards`). Hull from `beam(z, v)`, the same sum as `breadth` in the wake; `kin` says what each corner is made of for FOES' paint (`src/foe-worn.js`; 6.4: a side that is looked after). Built in steps after the deck |
+| gulls | `carrier-deck-shape.js` `gulls`, FIT_VERT | thirteen in the wind off her stern, flown by the shader; none by night, in a storm, or past 700 m |
 | their shadows | `carrier-deck-look.js` SHADE_* | a soft shape a head |
 
 **What moves without a draw call of its own** (round 17): in the fittings a corner 1,000 m up belongs to the aircraft under tow and its tug (`TOWED`), 2,000 m up to the wings that open and fold
@@ -29,7 +31,11 @@ catapult (sound `wingFold`). `heliAt()` in `carrier-heli.js` flies the helicopte
 People: `'tow'` and `'drive'` have their places reckoned from the towed aircraft, `'walk'` goes to a second place and back (x1, z1, seconds ahead). The towed aircraft's shadow is one more of the people's shadows.
 After dark: points of light along the run and the foul line, wands in the directors' hands (`WANDS`), pools of the island's floodlights on the deck (`base * lamp * 3.2`).
 
-**Cost**: 5 draw calls (one less for the plain squadron, left out meanwhile), 77,000 triangles at most (53,400 of them the fittings; parked aircraft about 20,000 of that, the helicopter 920), from 1,460 m on two (hull, skin),
+**Since round 19**: the aircraft, the tow and the helicopter are the last faces of the fittings (`userData.planes`) and a mesh of their own over the same corners (`close.parked`), seen to 2,600 m; the plain squadron stands in only from 2,150 to 5,000 m.
+The moving wings' shadow is worked out in the skin (the sheet holds what stands still). In the wet the skin asks three blocks (`stands`) whether the island is in the way of what it mirrors. Thin steam and spray are `mist` in `glow()`: light laid over, soft;
+`puff` only from a fifth of cover up, thinner it is drawn as a few hard scraps. In a gale she buries her bow every 8.2 s.
+
+**Cost**: 6 draw calls (one less for the plain squadron, left out meanwhile), 77,000 triangles at most (53,400 of them the fittings; parked aircraft about 20,000 of that, the helicopter 920), from 1,460 m on two (hull, skin),
 5.7 MB of texture (shadow sheet 2.7, photograph 3.0 at 768 x 768), about 0.03 ms of script a frame here. Skin: about 14 texture reads a pixel; steel: 7.
 
 - **What of the plain ship is left out**: the plates of the deck itself at every distance (`close.decked`, and `close.simply` for the far hull; the skin lies there alone, or the two would flicker). Close by `ship.squad` is hidden, and `ship.hull.geometry` is `close.bare`, the same corners without every face

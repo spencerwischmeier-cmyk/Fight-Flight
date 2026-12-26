@@ -10,6 +10,8 @@ import { wantFoam } from './foam.js';
 import { SeaWash } from './sea-wash.js';
 import { WHITE, SUN, foamLight } from './carrier-wake.js';
 
+const _esc = new THREE.Vector3();          // (where one of the carrier's escorts is)
+
 const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
 // Water that lies sheltered: inside the two harbours' breakwaters and the atoll's reef. x, z, how far it reaches, how much of its waves it has lost, how much longer than wide,
 // whether one sees its floor, and from how far off it is told apart at all. (Only the nearest is given to the shader; no two reach as far as each other.)
@@ -172,6 +174,7 @@ export class SeaLight {
       for (let i = 0; i < N.length; i += 4) { N[i] = N[i + 2] = 0; N[i + 1] = N[i + 3] = 3e4; }
       // (ships and the carrier: a row of blocks along each)
       const C = game.carrier; if (C?.on && C.pos) this.ship(C.pos.x, C.pos.z, C.heading ?? 0, 165, 24, 21);
+      if (C?.on && C.escorts) for (const [x, z, k] of C.escorts) { C.toWorld([x, 0, z], _esc); this.ship(_esc.x, _esc.z, C.heading ?? 0, 65 * k, 7 * k, 13 * k); }
       const all = game.combat?.enemies; if (all) for (let i = 0; i < all.length; i++) { const e = all[i]; if (e.ship && !e.site && e.alive && e.pos) this.ship(e.pos.x, e.pos.z, e.heading ?? 0, 65, 11, 15); }
     }
     for (let i = Math.floor(n * this.round / ROUNDS), to = Math.floor(n * (this.round + 1) / ROUNDS); i < to; i++) this.block(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]);

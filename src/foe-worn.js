@@ -4,7 +4,7 @@
 //
 // A corner carries `aNook`: how open to the sky it is (the dark in the corners between things), and what it is made of:
 //   0 painted steel   1 a camouflage net, with holes   2 earth thrown up (+0.45 at its outer edge, where it frays into the grass)
-//   3 concrete (+0.45 at its edge: dirt creeps in)   4 a row of windows   5 a stack of boxes, corrugated   6 a ship's side   7 a deck   8 ice   9 a rail
+//   3 concrete (+0.45 at its edge: dirt creeps in)   4 a row of windows   5 a stack of boxes, corrugated   6 a ship's side (+0.45: one that is looked after, fewer patches and less rust)   7 a deck   8 ice   9 a rail
 //   10 the inside of a ship where she has broken in two
 // The first number (how open to the sky) says two things more: less than nothing, it belongs to the after half of a ship; over 1.5 (2 added),
 // it is of what falls over: a warship's mast, a radar's tower.
@@ -65,7 +65,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           vec4 a = texture2D(uGrit, on * 0.031 + kind * 0.31), b = texture2D(uGrit, on * 0.19 + 0.4); float fine = clamp(1.5 - px * 3.0, 0.0, 1.0);
           if (kind > 5.5 && kind < 6.5) {      // her side: plates, weeping rust, slime at the water, the plating dished between its frames
             vec4 run = texture2D(uGrit, vec2(on.x * 0.071, y * 0.006 + 0.1)), thin = texture2D(uGrit, vec2(on.x * 0.31, y * 0.017)); vec2 cell = vec2(floor(on.x / 11.0 + 0.5 * mod(floor(y / 2.7), 2.0)), floor(y / 2.7));
-            float h = mote(cell + sign(vBody.x) * 13.0), low = 1.0 - smoothstep(0.4, 3.4 + (run.r - 0.5) * 4.0, y), weep = smoothstep(0.52, 0.70, run.g * 0.6 + thin.r * 0.45) * smoothstep(-2.0, 7.0, y);
+            float h = mote(cell + sign(vBody.x) * 13.0) * (1.0 - 0.7 * part) + 0.35 * part, low = 1.0 - smoothstep(0.4, 3.4 + (run.r - 0.5) * 4.0, y), weep = (1.0 - 0.55 * part) * smoothstep(0.52, 0.70, run.g * 0.6 + thin.r * 0.45) * smoothstep(-2.0, 7.0, y);
             col *= (0.88 + 0.2 * h) * (0.80 + 0.42 * a.r); if (h > 0.86) col = mix(col, col * 1.22 + 0.012, 0.7);
             col = mix(col, vec3(0.135, 0.058, 0.027) * (0.7 + 0.6 * thin.g), 0.72 * weep); col = mix(col, vec3(0.045, 0.042, 0.026), 0.55 * low);
             col = mix(col, vec3(0.42, 0.42, 0.40), 0.20 * smoothstep(0.5, 0.75, thin.b) * low);          // (salt)
