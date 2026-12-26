@@ -169,6 +169,9 @@ Before the merge of such a round: `bash tools/mixtrees.sh` copies every aircraft
 folder, `shots/mix`; run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
 hard pull) without a browser; `node tools/ringstest.node.mjs` proves the table above on made-up shapes.
 
+Also for every aircraft since round 15: the end wall of the body round its pipes is scorched metal (it was black, and read as a hole from the chase
+camera), the throat of a pipe has one clean edge, the pipes in a wheel well follow a roof that dips, a shut bay door lies flush.
+
 Two pairs of wings: the front one is `paint.WING`, the rear one `paint.STAB` with its `stabHinge` (the painter treats it as a second wing). A wing
 that is one mover is outlined as it lies at `sweep: 0`, and carries its tips, lamps and mist with it (`{ on: 'wing', at }`).
 
