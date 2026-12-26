@@ -18,7 +18,8 @@ export const NOSE_Z = -9.1, TAIL_Z = 7.3, LIP = -3.75, ENGINE = { x: 0.66, y: 0.
 // ---- the wing's outline, [out, leading edge, trailing edge, height, thickness]: 69 degrees to the crank, 49 outside it; behind, a W whose strokes run
 // along the leading edges' own directions, its middle points the tail flaps beside the pipes
 export const WY = 0.13, WING = [
-  [1.0, -3.5, 6.42, WY, 0.0165], [1.31, -2.69, 6.95, WY, 0.0178], [1.34, -2.61, 7.92, WY, 0.0178], [1.66, -1.79, 8.22, WY - 0.004, 0.02], [2.72, 0.95, 5.62, WY - 0.01, 0.033], [2.85, 1.11, 5.76, WY - 0.012, 0.034],
+  [1.0, -3.5, 6.42, WY, 0.0165], [1.31, -3.0, 6.95, WY, 0.0172], [1.34, -2.95, 7.92, WY, 0.0172], [1.5, -2.5, 8.07, WY, 0.0182], [1.58, -2.15, 8.145, WY - 0.002, 0.019], [1.67, -1.8, 8.23, WY - 0.004, 0.02],
+  [1.83, -1.32, 7.836, WY - 0.005, 0.022], [2.0, -0.86, 7.413, WY - 0.006, 0.0245], [2.72, 0.95, 5.62, WY - 0.01, 0.033], [2.85, 1.11, 5.76, WY - 0.012, 0.034],
   [3.75, 2.14, 6.73, WY - 0.024, 0.036], [3.86, 2.27, 6.66, WY - 0.026, 0.036], [5.14, 3.73, 5.27, WY - 0.044, 0.042], [5.38, 4.42, 5.02, WY - 0.047, 0.044], [5.5, 4.78, 4.93, WY - 0.049, 0.05],
 ];
 export const wingAt = sign => sections(sign, WING);
@@ -36,7 +37,7 @@ const LINES = {
   deck: track([[NOSE_Z, 0.018], [-8.4, 0.18], [-7, 0.38], [-5.6, 0.5], [-4, 0.55], [-1, 0.6], [3, 0.5], [6, 0.3], [TAIL_Z, 0.12]]),
   spine: track([[-5.5, 0], [-3.6, 0.2], [-2, 0.26], [1, 0.16], [4.5, 0.02], [TAIL_Z, 0]]),
   barrel: track([[-3, 0.2], [-1, 0.42], [1.5, 0.58], [4, 0.66], [6, 0.665], [TAIL_Z, 0.635]]),
-  keel: track([[NOSE_Z, 0.018], [-8.4, 0.18], [-7, 0.38], [-5.4, 0.62], [LIP, 0.89], [-3.1, 0.912], [-2.65, 0.905], [-1.5, 0.9]]),          // how deep the forward body is under the edge
+  keel: track([[NOSE_Z, 0.018], [-8.4, 0.18], [-7, 0.38], [-5.4, 0.62], [LIP, 0.892], [-3.1, 0.908], [-2.6, 0.87], [-1.5, 0.85]]),          // how deep the forward body is under the edge
   trunk: track([[LIP - 0.6, 0.86], [-2.8, 0.905], [-1.5, 0.935], [0.5, 0.94], [3, 0.86], [5.5, 0.72], [TAIL_Z, 0.5]]),        // ...and the trunks
   lean: track([[LIP - 0.6, 0.34], [0, 0.55], [4, 0.6], [TAIL_Z, 0.5]]),                                      // how far in a trunk's side leans
 };
@@ -52,8 +53,8 @@ export function topY(z, x) {
 }
 // The keel under the forward body: round at the nose, then narrower than the edge above it, with a hollow sweep out to the edge (`narrow`: at what share of
 // the half-width it is half gone)
-const NARROW = 0.44, hollow = z => ramp(-8.2, -5.6, z);
-const keelY = (z, x) => { const o = at(z), h = Math.min(1, Math.abs(x) / o.w), v = hollow(z), r = Math.pow(1 - Math.pow(h, 2.2), 0.62); return o.yc - o.keel * (v ? lerp(r, (1 - h * h) / (1 + Math.pow(h / lerp(0.9, NARROW, ramp(-7.6, LIP, z)), 5)), v) : r); };
+const NARROW = 0.45, hollow = z => ramp(-8.2, -5.6, z);
+const keelY = (z, x) => { const o = at(z), h = Math.min(1, Math.abs(x) / o.w), v = hollow(z), r = Math.pow(1 - Math.pow(h, 2.2), 0.62); return o.yc - o.keel * (v ? lerp(r, (1 - h ** lerp(2, 4, ramp(-6.4, LIP, z))) / (1 + Math.pow(h / lerp(0.9, NARROW, ramp(-7.6, LIP, z)), lerp(5, 8, ramp(-6, LIP, z)))), v) : r); };
 export function bottomY(z, x) {
   const o = at(z), y = o.yc - o.trunk * Math.min(1, smin((o.w - Math.abs(x)) / o.lean, 1, 0.5));
   return z < 1 ? y : smin(y, ENGINE.y - o.barrel * barrel((Math.abs(x) - ENGINE.x) / o.barrel) + 0.25 * (1 - ramp(1, 5, z)), 0.18);
@@ -62,6 +63,9 @@ export const FORE = { fus, topY, bottomY: keelY, noseZ: NOSE_Z, tailZ: 0 };
 // (as one body for whoever asks: the keel ahead of the mouths, the trunks behind)
 export const BODY = { fus, sec: fus, topY, bottomY: (z, x) => (z < LIP + 0.4 ? keelY(z, x) : bottomY(z, x)), noseZ: NOSE_Z, tailZ: TAIL_Z };
 const AFT = { fus, topY, bottomY, noseZ: NOSE_Z, tailZ: TAIL_Z };
+
+// (near their front edge the trunks lie a finger's width inside the keel's skin, and come out from under it at its shoulder: so each lip ends against the keel)
+const TRUNK = { ...AFT, bottomY: (z, x) => { const y = bottomY(z, x), k = 1 - ramp(-2.95, -1.8, z); if (!k) return y; const q = keelY(z, x) + 0.012; return lerp(y, Math.max(y, q), k * (1 - ramp(0.05, 0.13, q - y))); } };
 
 // ---- its skin. A sheet from rows of z (each point may lie further back by `back(x, y, r)`), lit by the curve
 function sheet(body, side, zs, cols, uv, back = null) {
@@ -86,10 +90,10 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(sheet(AFT, 1, spread(-2.6, TAIL_Z, plain ? 16 : 27), cols, uvTop)); yield;
   skin.push(sheet(FORE, -1, spread(NOSE_Z, LIP + 1.05, plain ? 14 : 24, 1.1), plain ? 21 : 29, uvBottom)); yield;
   dark.push(sheet(FORE, -1, spread(LIP + 1.0, LIP + 2.9, 3), 21, uvBottom));
-  for (const g of dark) K.flat(g);
+  for (const g of dark) { K.flat(g); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + 0.2 * clamp(at(P.getZ(i)).yc - P.getY(i), 0, 0.35)); }      // (a hand's width inside the skins that follow)
   // the trunks: row by row the rake of the lip dies away, and they are the body
   const d = [0, 0.05, 0.3, 0.9, 1.6, 2.4, ...spread(3.2, TAIL_Z - LIP, plain ? 11 : 17)];
-  const trunks = sheet(AFT, -1, d.map(q => LIP + q), plain ? 29 : 45, uvBottom, (x, y, r) => (1 - ramp(0.2, 5, d[r])) * rake(y));
+  const trunks = sheet(TRUNK, -1, d.map(q => LIP + q), plain ? 29 : 45, uvBottom, (x, y, r) => (1 - ramp(0.2, 5, d[r])) * rake(y));
   skin.push(trunks); yield;
   mouths(trunks.userData.rows[0], { skin, dark, plain, uv: uvBottom });
   yield;
@@ -102,14 +106,14 @@ function mouths(edge, { skin, dark, plain, uv }) {
   const n = plain ? 8 : 16, SLOT = 0.05, up = (x, y, z) => uv(x, z);
   for (const s of [1, -1]) {
     // the rolled lip: from where the floor comes out from under the keel, round the lower corner and up the trunk's side
-    const line = edge.filter(p => p[0] * s > 0.36), nrm = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+    const line = edge.filter(p => p[0] * s > 0.3), nrm = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
     const roll = (t, dz) => line.map(([x, y, z], i) => [x + nrm[i][0] * t, Math.min(y + nrm[i][1] * t, at(z).yc - 0.012), z + dz]);
     skin.push(K.surface(plain ? [line, roll(0.02, -0.01), roll(0.04, 0.3)] : [line, roll(0.006, -0.011), roll(0.018, -0.013), roll(0.03, 0.004), roll(0.038, 0.09), roll(0.045, 0.4)], up, [0, 1, 0]));
     dark.push(K.surface([roll(0.045, 0.4), roll(0.09, 1.2), roll(0.16, 2.2)], K.DARK_UV, [0, 1, 0]), K.surface([roll(0.08, 1.7), line.map(([x, , z]) => [x * 0.94, at(LIP).yc + 0.02, z + 1.7])], K.DARK_UV, [0, 0, -1]));
   }
   // the plates: laid along the keel's side from just under the edge to just over the trunk's floor, evenly by the way walked
-  const o = at(LIP), walk = [[0.9 * o.w, 0]]; for (let i = 1; i <= 60; i++) { const x = lerp(0.9, 0.2, i / 60) * o.w, q = walk[i - 1]; walk.push([x, q[1] + Math.hypot(x - q[0], keelY(LIP, x) - keelY(LIP, q[0]))]); }
-  const xAt = f => { const l = f * walk[60][1]; let i = 1; while (i < 60 && walk[i][1] < l) i++; return lerp(walk[i - 1][0], walk[i][0], (l - walk[i - 1][1]) / (walk[i][1] - walk[i - 1][1])) / o.w; };
+  const o = at(LIP), walk = [[0.9 * o.w, 0]]; for (let i = 1; i <= 90; i++) { const x = lerp(0.9, 0.2, i / 90) * o.w, q = walk[i - 1]; if (o.yc - keelY(LIP, x) > o.trunk - 0.075) break; walk.push([x, q[1] + Math.hypot(x - q[0], keelY(LIP, x) - keelY(LIP, q[0]))]); }
+  const xAt = f => { const e = walk.length - 1, l = f * walk[e][1]; let i = 1; while (i < e && walk[i][1] < l) i++; return lerp(walk[i - 1][0], walk[i][0], (l - walk[i - 1][1]) / (walk[i][1] - walk[i - 1][1])) / o.w; };
   for (const s of [1, -1]) {
     const row = (dz, off, trim = 0) => Array.from({ length: n + 1 }, (_, i) => {
       const h = xAt(lerp(trim, 1 - trim, i / n)); let z = LIP + dz, p = null;

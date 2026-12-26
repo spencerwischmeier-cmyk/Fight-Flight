@@ -39,12 +39,13 @@ export function* steps({ far = false } = {}) {
   yield;
 
   for (const s of [1, -1]) {
-    const side = s > 0 ? 'R' : 'L', w = wingAt(s), k = plain ? 10 : 13;
+    const side = s > 0 ? 'R' : 'L', whole = wingAt(s), k = plain ? 10 : 13;
+    const w = q => { const st = whole(q); if (q < 1.45) st.le[2] = Math.max(st.le[2], -1.3); return st; };          // (its root stops short inside the body: it would stand in the duct)
     // ---- the wing in three lengths that meet along the airflow: the arrow with its tail flap, the crank with the flap, the outer panel with the aileron
-    if (far) skin.push(...F.wingPanel({ sign: s, at: w, far, spans: [1.0, 1.66, 2.72, 3.75, TIP_X] }).fixed);
+    if (far) skin.push(...F.wingPanel({ sign: s, at: w, far, spans: [1.0, 1.67, 2.72, 3.75, TIP_X] }).fixed);
     else {
       const piece = (name, spans, cut, drive, wicks = 0) => { const p = F.wingPanel({ sign: s, at: w, spans, cut, k, wicks }); skin.push(...p.fixed); dark.push(...p.dark); F.mover(out, name + side, p.moving, p.hinge.origin, p.hinge.axis, drive); };
-      piece('tailflap', [1.0, 1.31, 1.34, 1.66, 2.72, 2.85], TAILFLAP, { pitch: -19 * DEG, roll: -s * 7 * DEG, max: 25 * DEG });
+      piece('tailflap', [1.0, 1.31, 1.34, 1.5, 1.58, 1.67, 1.83, 2.0, 2.72, 2.85], TAILFLAP, { pitch: -19 * DEG, roll: -s * 7 * DEG, max: 25 * DEG });
       yield;
       piece('flap', [2.85, 3.75], FLAP, { flap: 28 * DEG, max: 32 * DEG });
       piece('aileron', [3.75, 3.86, 5.14, 5.38, TIP_X], AILERON, { roll: -s * 20 * DEG, flap: 6 * DEG, max: 26 * DEG }, 2);
@@ -88,7 +89,7 @@ export function* steps({ far = false } = {}) {
     F.mover(out, 'brake', b.moving, b.hinge.origin, b.hinge.axis, { brake: 48 * DEG, max: 54 * DEG }); if (!plain) dark.push(b.well);
   }
   yield;
-  if (!far) dark.push(...K.probes(BODY, [-8.5, -8.1]), ...K.muzzle({ x: -GUN.x, y: topY(GUN.z, GUN.x), z: GUN.z, skinY: topY, up: 1 }), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
+  if (!far) dark.push(...K.probes(BODY, [-8.15]), ...K.muzzle({ x: -GUN.x, y: topY(GUN.z, GUN.x), z: GUN.z, r: 0.022, trough: 0.15, skinY: topY, up: 1 }), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.026, slant: 0.2, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
@@ -109,7 +110,7 @@ export function* steps({ far = false } = {}) {
   };
   const wing = [[1.3, LE(1.3)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.75, TE(3.75)], [1.3, TE(1.3)]], TAIL = [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]];
   out.paint = {
-    fus, NOSE_Z, TAIL_Z, WING: wing, wingFull: [[1.0, LE(1.0)], [CRANK_X, LE(CRANK_X)], [5.14, LE(5.14)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.75, TE(3.75)], [2.72, TE(2.72)], [1.66, TE(1.66)], [1.0, TE(1.0)]],
+    fus, NOSE_Z, TAIL_Z, WING: wing, wingFull: [[1.0, LE(1.0)], [CRANK_X, LE(CRANK_X)], [5.14, LE(5.14)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.75, TE(3.75)], [2.72, TE(2.72)], [1.67, TE(1.67)], [1.0, TE(1.0)]],
     STAB: null, TAIL, tailFull: [[FIN.le0 - 0.1, -0.1], ...TAIL, [FIN.te0, -0.1]], finMark: { x: 6.1, y: 1.3, sx: 5.85, sy: 0.55, rx: 6.6, ry: 1.95 },
     soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.9, z: 4.1, tx: 3.9, tz: 4.2 }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10),
     // A racer's coat: thin, flush, and polished where the air wears it: one bright line from the nose's edge out along the wing and up the fins
@@ -120,7 +121,6 @@ export function* steps({ far = false } = {}) {
       { kind: 'steel', on: 'fin', pts: [[FIN.le0 - 0.05, 0], [FIN.le1 - 0.05, FIN_H], [FIN.le1 + 0.13, FIN_H], [FIN.le0 + 0.14, 0]] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.33, 6.62], [-0.99, 6.3], [-0.66, 6.62], [-0.33, 6.3], [0, 6.62], [0.33, 6.3], [0.66, 6.62], [0.99, 6.3], [1.33, 6.62], [1.33, 8.4], [-1.33, 8.4]], from: [0, 8.3] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -7.78], [0.12, -7.78], [0.46, -6.5], [0.5, -5.9], [-0.5, -5.9], [-0.46, -6.5]] },          // (matt black round the windscreen's foot, against glare)
-      { kind: 'walk', on: 'top', pts: [[1.42, -0.7], [1.68, -0.4], [1.68, 2.7], [1.42, 2.7]] },
       { kind: 'soot', on: 'top', mirror: false, pts: [[-1.12, GUN.z - 0.1], [-0.88, GUN.z - 0.1], [-0.8, GUN.z + 1.5], [-1.2, GUN.z + 1.5]], from: [-1.0, GUN.z] },
     ],
     vents: [[0.68, 5.3, 'top', 0.3], [-0.68, 5.3, 'top', 0.3], [0.4, -1.1, 'top', 0.12], [-0.4, -1.1, 'top', 0.12], [0.62, 6.55, 'bottom', 0.2], [-0.62, 6.55, 'bottom', 0.2]],
