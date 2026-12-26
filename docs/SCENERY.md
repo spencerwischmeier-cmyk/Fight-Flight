@@ -81,6 +81,8 @@ measured on a phone.
 - Light: the first look toward the sun reads the fine knobs too, so they shade one another; the look stops once it is dark (`od > 420`); `low3` reddens a low sun's light toward the foot of a tower; `toward` keeps the
   sides we see against the sun dark and thins the haze in front of them near by; the **silver lining** is added after the march (`open`), for a rim is narrower than a point of the picture.
 - Haze is summed step by step (`fsum`) and grows faster than distance, so far clouds sink into it. By the mean distance alone a far cloud seen out of the edge of a near one glowed. `within` goes by the first cloud met.
+- **Crisp in flight**: the blending pass reads the last picture along a Catmull-Rom curve (`remembered()` in `CLOUD_ACCUM_FRAG`, five reads for one, of the small picture). Read in straight lines every turn of the camera blurred it a little, and a
+  cloud was as soft as wool in play and only sharp in stills. `tools/skysoft.mjs` shows it: `blend: 1` with `move` (metres a frame) and `spin` (degrees a frame).
 - Tried and dropped: shafts of light through gaps by reading the map along the ray (six reads a pixel, hardly to be seen).
 - Reads a cloud pixel, the mean of fifteen views (ground, among, above, into and away from the sun; every sky): 24.0 before, about 21.5 now ("smooth": 17.8 against 18.1).
 
