@@ -3,7 +3,7 @@
 // plain paint in a plain light. A second an aircraft.
 // (LANE=b before the command: a scratch folder of its own, so two can run at once.)
 // usage: node tools/skinview.mjs shots/x.png '[["sf26", {"hurt":100}, "spot 0"], ["dl9", {"salt":1}, "top"]]' [columns] [width] [height]
-//   what: bay 1 (with gear 1: the weapon bay open), room 1 (the showroom's own surroundings), gear 1 (wheels down, src/gear-look.js), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
+//   what: stores 1 (missiles on its rails), tank 1 (its drop tanks), bay 1 (with gear 1: the weapon bay open), room 1 (the showroom's own surroundings), gear 1 (wheels down, src/gear-look.js), rough, metal, shine (a finish: FINISHES in src/paint-own.js), hurt 0..100, side -1 or 1, salt, oil, frost, rain 0..1, paint "#8a9095"; where: "top", "belly", "front", "spot n" (a place of
 //   sheet 1 (the real paint sheets, painted without a browser by tools/paintsvg.mjs, under a sun and a sky; scheme "grey": a paint's id; sun [x, y, z]; dusk 1, night 1: the aircraft's own lamps),
 //   HURT_SPOTS close up, "spot n 5": from 5 m), or "x,y,z;x,y,z;fov" (from; at)
 import fs from 'node:fs';
@@ -15,6 +15,9 @@ import { wearHurt, hurtStage, HURT_SPOTS } from '../src/aircraft/hurt.js';
 import { mountAircraft, poseMovers } from '../src/jet-mount.js';
 import { GEAR_PARS, GEAR } from '../src/gear-look.js';
 import { DUCT } from '../src/aircraft/duct-look.js';
+import { STORE } from '../src/aircraft/store-look.js';
+import { buildStore } from '../src/aircraft/stores.js';
+import { buildTank, tankPlace } from '../src/aircraft/tanks.js';
 import { HURT_PARS, HURT, HURT_ROUGH, HURT_METAL, Hurt, hurtSpots } from '../src/jet-hurt.js';
 import { GLOW_PARS, GLOW, SkinGlow } from '../src/skin-glow.js';
 import { WORN_PARS, WORN_LEAN, WORN } from '../src/jet-worn.js';
@@ -48,6 +51,10 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
   body.group.traverse(m => { if (!m.isMesh || !m.visible || (!what.gear && (m.material === mats.gear || m.material === mats.tyre))) return; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, ix = g.index, all = ix ? Math.min(ix.count, g.drawRange.count) : P.count, kind = m.material === mats.gear || m.material === mats.tyre ? 5 : m.material === mats.skin ? 0 : /canopy/.test(m.material.name) ? 2 : m.material === mats.nozzles ? 3 : 1;
     for (let i = 0; i < all; i++) { const j = ix ? ix.getX(i) : i; p.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); n.fromBufferAttribute(N, j).transformDirection(m.matrixWorld); let kd = kind; if (kind === 3) { let b = 1e9; for (const f of pipes) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < b) { b = d; kd = -(n.x * (p.x - f.x) + n.y * (p.y - f.y)) > 0 ? 4 : 3; } } }      // (4: the inside of a pipe)
       V.push(p.x, p.y, p.z, n.x, n.y, n.z, T ? T.getX(j) : 0, T ? T.getY(j) : 0, kd); } });
+  // (what hangs under it: its colours packed into the kind, 5 bits each)
+  const hung = [], put = (g, x, y, z, k) => { hung.push([x, y, z, k]); const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, K5 = g.attributes.color; for (let i = 0; i < g.index.count; i++) { const j = g.index.getX(i), q = c => Math.round(Math.min(1, c) * 31); V.push(P.getX(j) + x, P.getY(j) + y, P.getZ(j) * k + z, N.getX(j), N.getY(j), N.getZ(j), T.getX(j), T.getY(j), 64 + q(K5.getX(j)) * 1024 + q(K5.getY(j)) * 32 + q(K5.getZ(j))); } };
+  if (what.stores) { const R = model.anchors.rails ?? [], far = R.reduce((a, r) => Math.max(a, Math.abs(r.x)), 0); R.forEach((r, i) => put(buildStore(model.anchors.stores?.[i] ?? (Math.abs(r.x) > far - 0.05 ? 'short' : 'long')).geo, r.x, r.y, r.z, 1)); }
+  if (what.tank) { const T = tankPlace(model); if (T) for (const s of [1, -1]) put(buildTank(), s * T.x, T.y, T.z, T.k); }
   fs.writeFileSync(at('mesh.raw'), Buffer.from(new Float32Array(V).buffer));
   const L = model.size.box.max.z - model.size.box.min.z, mid = (model.size.box.max.z + model.size.box.min.z) / 2; let cam = { top: [[2.5, L * 0.72, mid + L * 0.38], [0, 0, mid], 48], belly: [[-L * 0.3, -L * 0.5, mid + L * 0.4], [0, 0, mid], 46], front: [[-L * 0.35, L * 0.2, mid - L * 0.75], [0, 0, mid], 44] }[where];
   if (!cam && where.startsWith('spot')) { const [, i, d = 3.2] = where.split(' '), s = HURT_SPOTS[id][+i], [x, nx] = [s.at[0] * side, s.n[0] * side]; cam = [[x + nx * d * 0.75 + Math.sign(x || 1) * d * 0.25, s.at[1] + s.n[1] * d * 0.75 + d * 0.1, s.at[2] + d * 0.75], [x, s.at[1], s.at[2] + d * 0.12], 42]; }
@@ -73,7 +80,8 @@ for (const [k, [id, what = {}, where = 'top']] of JSON.parse(list).entries()) {
       vec4 texelRoughness = vec4(exp(-bay.y * 1.8) * smoothstep(0.35, 0.7, texture2D(uGrain, vec2(skinAt.x * 0.9, floor(skinAt.y / 1.4) * 0.31)).r), 0.42, 0.5, 1.0);
       diffuseColor.rgb *= 1.0 - 0.34 * uSoak; roughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak);
       ${skinOf}
-      if (vKind > 4.5) { ${GEAR} }
+      if (vKind > 63.5) { float cc = vKind - 64.0; diffuseColor.rgb = vec3(floor(cc / 1024.0), mod(floor(cc / 32.0), 32.0), mod(cc, 32.0)) / 31.0; vec3 vStoreAt = vec3(9.0); ${hung.map(([x, y, z, k]) => `{ vec3 q = (vHurtAt - vec3(${num([x, y, z])})) / vec3(1.0, 1.0, ${k.toFixed(4)}); if (abs(q.x) < abs(vStoreAt.x) && ${k === 1 ? 'vNormalMapUv.x < 29.5' : 'vNormalMapUv.x > 29.5'}) vStoreAt = q; }`).join(' ')} vec2 vStore = vNormalMapUv; ${STORE.replace('STORE_R_SHORT', '0.064').replace('STORE_R_LONG', '0.1')} }
+      else if (vKind > 4.5) { ${GEAR} }
       else if (vKind > 2.5 && ${what.sheet ? 'true' : 'false'}) { diffuseColor.rgb = texture2D(uMap, vec2(0.501 + fract(vNormalMapUv.x) * 0.248, 0.8115 + 0.0465 * clamp(vNormalMapUv.y, 0.0, 1.0))).rgb * (vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * fract(sin(floor(vNormalMapUv.x * 2.0 + 0.02) * 12.99) * 437.58)); roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g, 0.36, 0.78); metalnessFactor = 0.7 * smoothstep(0.008, 0.07, diffuseColor.g); if (vKind > 3.5) diffuseColor.rgb *= 0.2; }
       else if (vKind > 0.5) { diffuseColor.rgb = vKind > 2.5 ? vec3(0.09, 0.075, 0.065) : vKind > 1.5 ? vec3(0.02, 0.03, 0.05) : vec3(0.015); metalnessFactor = 0.3; if (vKind < 1.5) { ${DUCT.replaceAll('vDuct', 'vNormalMapUv').replaceAll('uTone', 'vec3(0.32, 0.34, 0.36)')} } }
       else if (vNormalMapUv.x > 0.935 && vNormalMapUv.y > 0.952) diffuseColor.rgb = vec3(0.004);
