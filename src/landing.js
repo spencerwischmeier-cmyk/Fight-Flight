@@ -61,6 +61,17 @@ export function wheelSmoke(C, f, wheels, front, k = 1) {
   }
 }
 
+// While the tyres are still catching up with the ground (0.45 s) they burn on: small puffs at each main wheel, thinner and thinner, that he leaves
+// behind him as two trails growing out of the first cloud. `k`: 1 as they touch, 0 as they roll freely.
+function tyreTrail(C, f, wheels, k) {
+  let z = Infinity; for (const w of wheels) z = Math.min(z, w.z ?? w[2]);
+  for (const w of wheels) {
+    const wz = w.z ?? w[2]; if (wz < z + 0.8) continue;
+    P.set(w.x ?? w[0], (w.y ?? w[1]) + 0.1, wz + 0.4).applyQuaternion(f.quat).add(f.pos);
+    C._spawn?.('puff', P, f.path.x * f.speed * 0.16 + (Math.random() - 0.5) * 1.6, 0.5 + Math.random() * 1.1, f.path.z * f.speed * 0.16 + (Math.random() - 0.5) * 1.6, 0.9 + 0.8 * Math.random() * k, 0.30, (1.5 + 1.8 * Math.random()) * (0.35 + 0.65 * k));
+  }
+}
+
 const RINGS = class extends Gates { size(course, g) { return [g[3], g[3]]; } };
 const ACROSS = new THREE.Vector3(), HERE = new THREE.Vector3(), AT = new THREE.Vector3(), P = new THREE.Vector3();
 const INK = '#f6ecda', RED = '#ff5c4d', FONT = '600 11px "Saira", system-ui, sans-serif', BIG = '600 14px "Saira", system-ui, sans-serif';
@@ -202,6 +213,7 @@ export function makeLanding(o) {
       if (rec) emit('landing:rec', dt, !taped);
       taped = rec;
       if (news) told(news);
+      if (A.phase === 'roll' && !A.deck && A.since < 0.45) { trail += dt; if (trail > 0.034) { trail = 0; tyreTrail(combat, flight, wheels, 1 - A.since / 0.45); } }
       if (A.phase === 'crash') { if (A.since > 2.6) stop('crash'); A.since += dt; }
       else if (A.phase === 'done') { over += dt; if (over > 1.6) stop('landed'); }
       if (A.phase === 'roll' || A.phase === 'done') { if (A.since > 1.8 && pressed()) stop('landed'); }
@@ -216,6 +228,7 @@ export function makeLanding(o) {
     hold = armed && input.targetHold ? hold + dt : 0; holdNo = armed && circle ? holdNo + dt : 0;
     if (hold > 0.4) { hold = 0; armed = false; L.round(); } else if (holdNo > 0.7) { holdNo = 0; L.leave(); }
   }
+  let trail = 0;
   function pressed() {
     let down = false;
     try { for (const p of globalThis.navigator?.getGamepads?.() ?? []) if (p) for (const b of p.buttons) if (b?.pressed) { down = true; break; } } catch (e) { return false; }
