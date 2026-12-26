@@ -347,6 +347,7 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Kiln Head** has woods, trees and close ground: `WILD` in `LAND_FRAG`, one more home in `Trees`. So has **Lantern Atoll** thorn and bent trees in thickets (`uReef`; none near its houses). (Every island without a town is WILD, but only one of them has a picture of its slopes, and without that there is no wood.)
 - **Fields**: tracks to the farms along every third row or so (`worn9`), pastures with tufts and sheep in flocks (`flock`), drifts of buttercup and sorrel in the meadows (`drift1`).
 - **Far rock** (over 1.9 m a pixel) is asked once more, 1,540 m across, where the look at 61 m is no longer made: buttresses and gullies.
+- **Patterns on a slope** are as long as the slope is: laid from above, or from the side, a hill of 45 degrees drew them out to 1.41 times their length, down the hill. `fallsTo` (ROCK) and `falls` (LAND_FRAG) put 0.41 of the one way into the other. Seen nearly level, light and dark of the grass are weaker (`level1`), or they are streaks.
 - **The edge smoother** (`smoothEdges`, shaders.js) drew grain out into brush strokes all over the picture, trees, rock and gravel alike: it smooths far along (`far8`) only where the four corners are of two kinds.
 
 ## The ground close to (round 11)
