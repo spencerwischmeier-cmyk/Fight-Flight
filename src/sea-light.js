@@ -15,10 +15,17 @@ const V = () => ({ value: new THREE.Vector3() });
 const layer = (H, y) => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+// Chance, one throw a point and colour, soft in between: each flash of the glitter takes its moment from it (64 KB).
+function glints(n = 128) {
+  const d = new Uint8Array(n * n * 4); let x = 77777; for (let i = 0; i < d.length; i++) { x = (Math.imul(x, 1664525) + 1013904223) | 0; d[i] = (x >>> 24); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+}
+
 export function seaUniforms() {
   const t = new THREE.DataTexture(new Uint16Array(BINS * 4), BINS, 1, THREE.RGBAFormat, THREE.HalfFloatType);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
   return {
+    uGlints: { value: glints() }, uSeaL: { value: new THREE.Vector2(0.02, 0) },      // the glitter's own dice; how much its strongest flashes are drawn together, and how rough the water is below what one sees
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
     uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
     uFoam: wantFoam(),                                            // the picture of foam (foam.js)
@@ -50,6 +57,7 @@ export class SeaLight {
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     u.uFoamA.value.copy(A).multiplyScalar(1.5); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
+    u.uSeaL.value.set(0.02 + 0.30 * (1 - dusk), 0.008 * (1 - dusk) * (1 - gale));
     const y = Math.max(eye.y, 0);
     k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)

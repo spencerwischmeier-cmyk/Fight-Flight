@@ -462,6 +462,8 @@ uniform vec4 uTrailA, uTrailB; // two aircraft far overhead: where each is from 
 uniform vec3 uHigh;            // how white the lines are that those two draw, how much ice there is up there (halo and sun dogs), and how far the sheet is broken into flakes
 uniform float uBow;            // a rainbow opposite the sun, and how strong
 uniform float uGlint;          // strength of the sun's glitter on the water
+uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (sea-light.js)
+uniform vec2 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
 uniform float uCloudLow;       // the bottom of this sky's clouds, in metres: their shadows fall from there
 uniform float uSea;            // how high the sea is running (1 is the usual breeze)
@@ -630,19 +632,20 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // sun glitter: how many wave facets are tilted just right (H: the way such a one faces; miss: how far this water is from it)
   vec3 H = L + V;
   vec2 miss = H.xz / H.y + slope;
-  float NV = max(dot(Ns, V), 0.03), off = dot(miss, miss) / (2.0 * var);
+  float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y, off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
-  float e = far + 0.85 - 0.8 * low, e0 = floor(e);
-  vec2 c0 = floor(P * exp2(-e0));
+  float e = far + 1.6 - 1.1 * low, e0 = floor(e);
   if (off < 9.0) {
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
-    float glit = min(F * exp(-off) / (25.13 * var * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
-    // ...and it is a crowd of single flashes, not a sheen: each small patch, about a pixel at any distance, has its own moment
+    float glit = min(F * exp(-off) / (25.13 * fine * c2 * c2 * NV) * min(1.0, 2.0 / VH * min(NV, max(L.y - dot(slope, L.xz), 0.0))), 90.0) * uGlint;
+    // ...and it is a crowd of single flashes, not a sheen: threads and points of light that open, run together and go out, about a pixel wide at any distance (uGlints: how far
+    // along each bit of water is in its own flashing; soft between its points, so no flash has a ruled edge). Far off a pixel holds dozens of them, and they are one band
     if (glit > 0.004) {
-      float many = 1.0 + 5.6 * smoothstep(-5.0, -1.5, e) * (1.0 - 0.6 * smoothstep(3.0, 7.0, e)) * (1.0 - g);
-      vec2 f = abs(2.0 * fract(vec2(dice(c0), dice(floor(P * exp2(-e0 - 1.0)))) + uTime * 0.55) - 1.0);
+      float many = 1.0 + 9.0 * smoothstep(-7.5, -4.0, e) * (1.0 - smoothstep(1.5, 6.0, e)) * (1.0 - g);
+      vec2 f = abs(2.0 * fract(2.6 * vec2(textureLod(uGlints, P * exp2(-e0 - 7.0), 0.0).r, textureLod(uGlints, P * exp2(-e0 - 8.0), 0.0).g) + uTime * 0.55) - 1.0);
       f = pow(f, vec2(many - 1.0));
-      glit = min(glit * many * mix(f.x, f.y, e - e0), 90.0);
+      glit *= many * mix(f.x, f.y, e - e0);
+      glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
     spec = uSunE * (sunVis * glit);
@@ -660,7 +663,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // where it leaves past the edge; and not where the water is no mirror, close under the eye)
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.07 && ahead > 0.1 && g < 1.0) {      // (under a storm all of it is one grey)
-    float own = dice(c0 + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
+    float own = textureLod(uGlints, P * exp2(-e0 - 6.0), 0.0).b - 0.5;          // (each small patch looks its own way, as far as the water is rough)
     vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.1 * own, 0.35 * fract(own * 37.0) - 0.17), two = sd * vec2(-1.1 * own - 0.35, 0.95), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
     float edge = rim.x * rim.y * min(5.0 * Fs - 0.36, 0.52);
     if (edge > 0.0) { vec4 c = 0.5 * (textureLod(uClouds, at * 0.5 + 0.5, 0.0) + textureLod(uClouds, min(at + two, 0.97) * 0.5 + 0.5, 0.0));          // (two looks, one higher: a rough patch mirrors a stretch of sky, not one point of it, and with one look the clouds lay in the water as scraps)
