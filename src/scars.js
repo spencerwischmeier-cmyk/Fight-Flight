@@ -14,11 +14,11 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), fract = x => x - Math.fl
 const _a = new THREE.Vector3();
 
 class Scar {
-  constructor() { this.on = false; this.land = false; this.pos = new THREE.Vector3(); this.nx = 0; this.nz = 0; this.size = 10; this.born = 0; this.life = 60; this.fire = 0; this.seed = 0; }
+  constructor() { this.on = false; this.ring = 0; this.land = false; this.pos = new THREE.Vector3(); this.nx = 0; this.nz = 0; this.size = 10; this.born = 0; this.life = 60; this.fire = 0; this.seed = 0; }
 }
 export class Scars {
   constructor(C, far, noise) {
-    this.C = C; this.columns = new Columns(C); this.bodies = new Bodies({ ...far, uSunDir: C.world.shared.uSunDir }, noise); this.items = Array.from({ length: MANY }, () => new Scar());
+    this.C = C; this.columns = new Columns(C); this.bodies = new Bodies({ ...far, uSunDir: C.world?.shared?.uSunDir }, noise); this.items = Array.from({ length: MANY }, () => new Scar());
     const g = new THREE.InstancedBufferGeometry(), attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MANY * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.aAt = attr(4, 'aAt'); this.aHow = attr(4, 'aHow'); this.aUp = attr(2, 'aUp'); g.instanceCount = 0;
@@ -32,14 +32,18 @@ export class Scars {
           vUv = position.xz; vHow = aHow; vec4 mv = viewMatrix * vec4(aAt.xyz + p, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */`
-        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land, up to 2 the more it burns (0 to -1 at sea: how much oil), age (s), how much is left (1 to 0), seed
+        uniform sampler2D uNoise; uniform vec3 uSmoke; varying vec2 vUv; varying vec4 vHow; varying float vDist;   // vHow: 1 on land, up to 2 the more it burns (0 to -1 at sea: how much oil; 3, 4: a ring that runs out, on land or sea), age (s), how much is left (1 to 0), seed
         ${FAR_PARS}
         void main() {
           float r = length(vUv);
           if (r > 1.0) discard;
           float age = vHow.y, left = vHow.z, n = texture2D(uNoise, vUv * 0.31 + vHow.w).r, m = texture2D(uNoise, vUv * 1.1 - vHow.w * 1.7).g;
           vec3 col; float a;
-          if (vHow.x > 0.5) {
+          if (vHow.x > 2.5) {
+            // the blow of a great blast running out over the water, or the ground: a thin bright lip of spray (or dust), and what it has ruffled behind it, gone in a second
+            float sea = step(3.5, vHow.x), front = 1.0 - pow(1.0 - min(age / 0.62, 1.0), 1.7), q = (r + (n - 0.5) * 0.05 + (m - 0.5) * 0.03) / (0.12 + 0.86 * front), lip = exp(-pow((q - 0.95) / (0.026 + 0.022 * front), 2.0)) * smoothstep(0.30, 0.62, n * 0.6 + m * 0.5), back = smoothstep(0.35, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
+            a = (lip * 0.70 + back * (0.04 + 0.40 * m * m)) * (1.0 - front * 0.88) * smoothstep(0.0, 0.35, left) * mix(0.55, 0.85, sea) * (1.0 - smoothstep(0.94, 1.0, r)); col = uSmoke * mix(vec3(0.34, 0.29, 0.23), vec3(0.80), sea);
+          } else if (vHow.x > 0.5) {
             // burnt black in the middle and grey with ash, soot thrown out further one way than another, earth in clods over it; embers in the cracks while it burns.
             // (Nothing in it a circle: a black pit in a pale rim with rays was the drawing of a crater)
             float torn = clamp(n * 2.6 - 0.8, 0.0, 1.0), fine = clamp((texture2D(uNoise, vUv * 2.7 + vHow.w).g * 0.6 + m * 0.4) * 2.6 - 0.8, 0.0, 1.0), turn = atan(vUv.y, vUv.x), reach = 0.62 + 0.30 * sin(turn * 2.0 + vHow.w * 9.0 + torn * 3.0) * sin(turn * 3.0 - vHow.w * 4.0);
@@ -72,11 +76,15 @@ export class Scars {
     const C = this.C, now = C.now, G = C.ground; let s = null, least = 1e9;
     for (const x of this.items) { const left = x.on ? x.life - (now - x.born) + x.fire * 20 : -1; if (left < least) { least = left; s = x; } }
     if (fire <= 0 && least > 25) return null;          // (a ring of foam does not put a fire out)
-    s.on = true; s.land = land > 0; s.pos.set(pos.x, Math.max(0, land) + (land > 0 ? 0.7 : 1), pos.z); s.size = size; s.fire = fire; s.life = life; s.born = now; s.seed = Math.random();
+    s.on = true; s.ring = 0; s.land = land > 0; s.pos.set(pos.x, Math.max(0, land) + (land > 0 ? 0.7 : 1), pos.z); s.size = size; s.fire = fire; s.life = life; s.born = now; s.seed = Math.random();
     s.nx = s.nz = 0;
     if (fire >= 0.8 && (s.land ? size > 11 : size > 45)) this.columns.add(s.pos, s.land ? 0.42 : 0.7, s.land ? 130 : life);          // (and its smoke, for minutes: src/columns.js)
     if (s.land && G) { const r = 6, dx = (G(pos.x + r, pos.z) - G(pos.x - r, pos.z)) / (2 * r), dz = (G(pos.x, pos.z + r) - G(pos.x, pos.z - r)) / (2 * r), l = Math.hypot(dx, 1, dz); s.nx = clamp(-dx / l, -0.6, 0.6); s.nz = clamp(-dz / l, -0.6, 0.6); }
     return s;
+  }
+  // The ring that runs out from a great blast close over the water or the ground. It takes a free place or none.
+  ring(pos, land, size) {
+    if (!this.items.some(x => !x.on)) return; const s = this.add(pos, land, size, 0, 0.9); if (s) s.ring = land > 0 ? 3 : 4;
   }
   draw(now, warm) {
     let n = 0; const A = this.aAt, H = this.aHow, U = this.aUp;
@@ -86,7 +94,7 @@ export class Scars {
       const age = now - s.born;
       if (age > s.life || age < -1) { s.on = false; continue; }
       A[n * 4] = s.pos.x; A[n * 4 + 1] = s.pos.y; A[n * 4 + 2] = s.pos.z; A[n * 4 + 3] = s.size;
-      H[n * 4] = s.land ? 1 + s.fire : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
+      H[n * 4] = s.ring ? s.ring : s.land ? 1 + s.fire : -Math.min(1, s.fire * 2); H[n * 4 + 1] = age; H[n * 4 + 2] = 1 - age / s.life; H[n * 4 + 3] = s.seed; U[n * 2] = s.nx; U[n * 2 + 1] = s.nz; n++;
     }
     this.warm = warm; const g = this.mesh.geometry; g.instanceCount = n; this.mesh.visible = n > 0 || warm;
     if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;

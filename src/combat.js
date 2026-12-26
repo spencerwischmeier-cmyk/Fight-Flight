@@ -2512,6 +2512,7 @@ export class Combat {
   explode(pos, k = 1, soot = 1) {
     this.emit('explode', pos, k);
     const over = this.floorNow === 0 && this.ground && pos.y < 1200; if (over) this._floorAt(pos);          // (its smoke fades out at the ground: see Sprites)
+    if (k > 0.9 && pos.y - this.floorNow < 55 * k && pos.y > this.floorNow - 12) this.scars.ring(pos, this.floorNow, 105 * k);
     const few = k < 0.6 || pos.distanceToSquared(this.player.pos) > 36e6, some = few ? 0.55 : 1;
     this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k);
     this._spawn('glare', pos, 0, 0, 0, 0.3, 60 * k, 95 * k);
@@ -2561,7 +2562,7 @@ export class Combat {
     const turn = Math.random() * 6;
     for (let i = 0; i < n; i++) {
       const a = turn + (i + 0.6 * Math.random()) / n * Math.PI * 2, up = earth ? 0.9 + 0.9 * Math.random() : -0.35 + 1.5 * Math.random(), l = 1 / Math.hypot(1, up), v = (earth ? 95 + 75 * Math.random() : 85 + 95 * Math.random()) * Math.sqrt(k);
-      const p = this._spawn('finger', pos, Math.cos(a) * v * l, v * up * l, Math.sin(a) * v * l, earth ? 1.5 + Math.random() * 0.9 : 1.7 + Math.random() * 1.6, (earth ? 3 : 2.6) * k, (earth ? 7 : 8) * k * (0.7 + 0.6 * Math.random()));
+      const p = this._spawn('finger', pos, Math.cos(a) * v * l, v * up * l, Math.sin(a) * v * l, earth ? 1.5 + Math.random() * 0.9 : 1.7 + Math.random() * 1.6, (earth ? 3 : 2.6) * k, (earth ? 15 : 11) * k * (0.7 + 0.6 * Math.random()));
       if (p) { p.rx = p.ry = p.rz = 0; p.down = earth; }
     }
   }
@@ -2754,6 +2755,7 @@ export class Combat {
   _drawParts(S, cam, now) {
     // (what is outside the picture is not laid out: more than half of it all in a fight. `far`: the distance squared, `deep`: along the way one looks)
     const P = this.parts, ex = S.ex, ey = S.ey, ez = S.ez, fx = S.fx, fy = S.fy, fz = S.fz, wide = S.wide, least = S.least, spare = this.world?.spare ?? 0, cut = CUT[spare], most = LAID[spare]; let laid = 0, crowd = 0;
+    const O = this.player.pos, ox = O.x - ex, oy = O.y - ey, oz = O.z - ez, own = ox * fx + oy * fy + oz * fz, ownSide = Math.sqrt(Math.max(0, ox * ox + oy * oy + oz * oz - own * own)) + 9;
     const keep = this.keep = Math.min(1, this.keep + 0.08, Math.max((this.keep ?? 1) - 0.3, ROOM[spare] / Math.max(this.crowd, 0.01)));
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
@@ -2770,14 +2772,14 @@ export class Combat {
         // hot for the first half, then smoke: it blackens from the outside in, churning as it goes (the seed creeps)
         const h = Math.pow(Math.max(0, 1 - t / 0.56), 1.25), ember = Math.max(0, 1 - t / 0.8) * 0.7;
         const core = 26 * Math.exp(-p.age * 14);          // (white and yellow for a tenth of a second)
-        r = 14 * h + 1.1 * ember + core; g = 3.6 * h * h + 2.3 * h + 0.36 * ember + core * 0.72; b = 1.1 * h * h * h + core * 0.34; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.085 + 0.05 * t; rag = 2 + 0.45 * t * t;
+        r = 14 * h + 1.1 * ember + core; g = 3.6 * h * h + 2.3 * h + 0.36 * ember + core * 0.72; b = 1.1 * h * h * h + core * 0.34; sm = 0.98 * Math.min(1, 0.3 + t * 3.6) * Math.pow(1 - t, 0.7); sd = turned(p.seed, p.age * 0.05); sh = 0.085 + 0.05 * t; rag = 2 + 0.48 * clamp((t - 0.35) * 2, 0, 1);
       }
       else if (p.kind === 'soot') {          // (lit from inside while the fire beside it burns)
         const h = Math.max(0, 1 - p.age * 1.4); r = 5 * h * h; g = 1.7 * h * h; b = 0.3 * h * h;
-        sm = (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = 0.085 + 0.14 * Math.min(1, p.age / 9); rag = 2 + 0.48 * Math.min(1, p.age / 5);          // (rag, past 2: how old and soft it has gone)
+        sm = (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = 0.085 + 0.14 * Math.min(1, p.age / 9); rag = 2 + 0.48 * Math.min(1, p.age / 3.2);          // (rag, past 2: how old and soft it has gone)
       }
       else if (p.kind === 'finger') {
-        const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = 0.95 * Math.min(1, p.age * 14) * Math.pow(1 - t, 0.8); sh = p.down ? 0.13 : 0.10; rag = p.down ? 3 : 2 + 0.4 * t; sd = turned(p.seed, 0);
+        const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = (p.down ? 0.96 : 0.86) * Math.min(1, p.age * 14) * Math.pow(1 - t, p.down ? 0.7 : 1.1); sh = p.down ? 0.085 : 0.10; rag = p.down ? 4.4 : 4.1;
       }
       else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; r = 7 * k; g = 3.3 * k; b = 1.0 * k; rag = 0; sh = 2; }          // (sh 2: a light that falls off from its middle, not a disc)
       else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + now * 1.7; rag = 0.6; sh = 0.14; }
@@ -2809,6 +2811,7 @@ export class Combat {
         laid += Math.min(1, w * w / Math.max(far, 1));
         sm = (sm - cut) / (1 - cut) * Math.min(1, Math.max(0, (most - laid) * 0.5)); if (sm <= 0) continue;
       }
+      if (sm > 0 && size > 3 && own > 0) { const near = Math.abs(deep - own); if (near < 11 && far - deep * deep < (size + ownSide) * (size + ownSide)) sm *= 0.3 + 0.7 * near / 11; }          // (it is a flat picture, and the own aircraft going through it was cut along a line: it thins out while he is in it)
       S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
       if (p.kind === 'finger') { S.add(_g.set(p.pos.x - p.rx * 0.5, p.pos.y - p.ry * 0.5, p.pos.z - p.rz * 0.5), w, r, g, b, sm, sd, rag, sh); S.streak(p.rx * 0.5, p.ry * 0.5, p.rz * 0.5); continue; }
       S.add(p.pos, w, r, g, b, sm, sd, rag, sh);

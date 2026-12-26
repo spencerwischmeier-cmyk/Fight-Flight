@@ -78,7 +78,7 @@ for (const end of ENDS.slice(1)) for (const [where, G, high] of end === 'skip' ?
 { // ---- the marks
   const F = down('dive', 260), c = F.c; F.step(9); const s = c.scars.items.find(x => x.on && x.fire > 0), born = s?.born;
   check('a crash at sea leaves burning oil', !!s && !s.land && s.size > 25); F.draw(); check('it is one mesh', c.scars.mesh.visible && c.scars.mesh.geometry.instanceCount === c.scars.count);
-  const lit = c.sprites.count; F.step(40); F.flight.pos.set(s.pos.x, 700, s.pos.z + 1500); c.update(dt, F.input, F.now); F.draw(); check('it burns for a minute', s.on && s.born === born && c.sprites.count > 8, `${lit} puffs, then ${c.sprites.count}`); F.step(24); for (let i = 0; i < 6; i++) F.draw(); check('and is gone', c.scars.count === 0 && !c.scars.mesh.visible);
+  const lit = c.sprites.count; F.step(40); F.flight.pos.set(s.pos.x, 700, s.pos.z + 1500); c.update(dt, F.input, F.now); F.draw(); check('it burns for a minute', s.on && s.born === born && c.sprites.count >= 3 && c.scars.bodies.count > 0, `${lit} puffs, then ${c.sprites.count}, ${c.scars.bodies.count} bodies of smoke`); F.step(24); for (let i = 0; i < 6; i++) F.draw(); check('and is gone', c.scars.count === 0 && !c.scars.mesh.visible);
   const g = down('dive', 700, 'fighter', land); g.step(12); const q = g.c.scars.items.find(x => x.on); check('on land a crater lies along the slope', !!q && q.land && q.nx < -0.03 && Math.abs(q.pos.y - land(q.pos.x)) < 3);
   for (let i = 0; i < 40; i++) c.scars.add(new THREE.Vector3(i * 50, 0, 0), 0, 20, i % 3 ? 0 : 1); check('never more than the pool holds, and foam does not put out a fire', c.scars.count <= MANY && c.scars.items.filter(x => x.on && x.fire > 0).length >= 8, `${c.scars.count}`);
 }
