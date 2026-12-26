@@ -144,9 +144,13 @@ function slit(far) {
   else {
     // a cheek each side carries the lid's hinge: its inner wall is bare metal, its outside the body's own skin run up to it, and it dies away along the deck
     for (const s of [1, -1]) {
-      const h0 = z => cowlY(z, W) - DECK(z), line = [[4.4, h0(4.4) - 0.03], [4.64, h0(4.64) - 0.012], [4.9, h0(4.66) - 0.012 + 0.1 * (0.3 - h0(4.66))], [5.3, 0.30], [5.62, 0.15], [5.86, 0.03], [5.98, -0.01]], x = W + 0.004, foot = z => lerp(0.90, 0.82, ramp(4.4, 5.9, z)), top = ([z, h]) => DECK(z) + h;
+      const h0 = z => cowlY(z, W) - DECK(z), line = [[4.4, h0(4.4) - 0.03], [4.64, h0(4.64) - 0.012], [4.9, h0(4.66) - 0.012 + 0.1 * (0.3 - h0(4.66))], [5.3, 0.30], [5.62, 0.15], [5.86, 0.045], [5.97, 0.012], [6.0, -0.05]], x = W + 0.004, foot = z => lerp(0.90, 0.82, ramp(4.4, 5.9, z)), top = ([z, h]) => DECK(z) + h;
       shell.push(K.surface(line.map(q => [0, 0.5, 1].map(k => [s * x, lerp(DECK(q[0]) - 0.02, top(q), k), q[0]])), burnt, [-s, 0, 0]));
-      const outer = K.surface(line.map(q => [0, 0.05, 0.14, 0.35, 0.6, 0.82, 1].map(k => { const px = lerp(x, foot(q[0]), k), y = BODY.topY(q[0], foot(q[0])), e = clamp((k - 0.1) / 0.9, 0, 1), up = 1 - e * e * (3 - 2 * e); return [s * px, k < 1 ? Math.max(BODY.topY(q[0], px) - 0.004, lerp(y, top(q), up)) : y - 0.003, q[0]]; })), F.up, [0, 1, 0]);
+      // (it lies a finger proud of the skin to its very end, then goes under all at once: skimming it, it came through in rags)
+      const outer = K.surface(line.map((q, r) => [0, 0.05, 0.14, 0.35, 0.6, 0.82, 1].map(k => {
+        const px = lerp(x, foot(q[0]), k), z = q[0] - (r > 4 ? (px - x) * SWEEP * 0.95 : 0), y = BODY.topY(z, foot(z)), e = clamp((k - 0.1) / 0.9, 0, 1), up = 1 - e * e * (3 - 2 * e);          // (its end lies along one of the two directions, like every edge)
+        return [s * px, r === line.length - 1 ? Math.min(BODY.topY(z, px), DECK(z) + 0.02) - 0.05 : k < 1 ? Math.max(BODY.topY(z, px) + 0.011, lerp(y, top(q), up)) : y - 0.012, z];
+      })), F.up, [0, 1, 0]);
       { const N = outer.attributes.normal; line.forEach(([z], r) => { const b = K.bodyNormal(BODY, z, Math.acos(s * foot(z) / BODY.fus(z).w), true); N.setXYZ(r * 7 + 6, b[0], b[1], b[2]); }); }
       cheeks.push(outer);
     }
