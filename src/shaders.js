@@ -562,7 +562,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     if (foam > 0.01 && lod.x < 5.0 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
       vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.4, 0.0)); float near = 1.0 - smoothstep(2.0, 5.0, lod.x);
       heap = 0.5 + near * (net.g - 0.5 + 1.1 * dot(slopeAlong(net.ba - 0.5, vec2(0.94418, 0.32944)), uSunDir.xz));
-      foam = mix(foam, foamCover(1.2 * foam, 0.8 * net.r + 0.2 * net.g + 0.2 * bits, 1.0) * (0.45 + 0.5 * min(foam, 1.0)), near);
+      foam = mix(foam, foamCover((1.2 - 0.42 * g) * foam, 0.8 * net.r + 0.2 * net.g + (0.2 + 0.5 * g) * bits, 1.0) * mix(0.45 + 0.5 * min(foam, 1.0), 0.35 + 0.45 * foam * foam + 0.25 * net.g, g) + 0.22 * g * foam * (0.4 + net.r), near);          // (in a gale a froth lies round the thick of it)
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
@@ -573,7 +573,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float splash = 0.0;
   if (g > 0.3 && mid < 0.7) {                  // rain on it, close to: each drop leaps up white for an instant, and closer still leaves a ring
     vec2 q = P * 2.6, i = floor(q); q -= i + 0.5;
-    splash = step(0.965 - 0.05 * squall, dice(i + floor(uTime * 11.0) * 7.0)) * (1.0 - smoothstep(0.08, 0.7, mid)) * (1.0 - smoothstep(0.02, 0.08, dot(q, q) - mid));
+    splash = step(0.965 - 0.05 * squall, dice(i + floor(uTime * 11.0) * 7.0)) * (1.0 - smoothstep(0.08, 0.7, mid)) * (1.0 - smoothstep(0.01, 0.05, dot(q, q) - 0.5 * mid)) * dice(i + 5.0 + floor(uTime * 11.0));
     if (mid < 0.07) { vec2 at = P * 1.3, id = floor(at), f = at - id - 0.5; float age = fract(uTime * 1.3 + dice(id)), r = length(f) + 1e-3, b = (r - 0.5 * age) * 16.0; slope += f * (0.45 * (1.0 - age) * sin(b * 3.0) * exp(-b * b) / r * (1.0 - smoothstep(0.03, 0.07, mid))); }
   }
   // spindrift: the wind takes the tops off the crests and drives them over the water in long pale wisps, thickest where it is high and downwind of what broke
@@ -656,7 +656,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 col = mix(body, skyR, Fs) + spec;
 
   // foam, lit as any white thing, thinner where it is old
-  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 + 0.15 * g + 0.76 * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
+  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 - 0.08 * g + (0.76 + 0.50 * g) * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
   if (g > 0.0) col = mix(col * (1.0 - 0.22 * gust), uFoamA * 0.40, 0.32 * squall) + uFoamA * (0.35 * splash);
   if (drift > 0.0) col = mix(col, uFoamA * 0.72, 0.62 * drift);
