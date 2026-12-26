@@ -475,7 +475,7 @@ export class Fortress {
     // (the smoke of what was shot away: one body from each place, the newest six of them, none beside another; it stays behind in the air as the ship flies on)
     for (let i = this.burning.length - 1, n = 0; i >= 0 && n < 6; i--) {
       const b = this.burning[i]; let by = false; for (let j = this.burning.length - 1; j > i && !by; j--) { const q = this.burning[j]; by = q.half === b.half && Math.abs(q.at[0] - b.at[0]) + Math.abs(q.at[2] - b.at[2]) < 32; } if (by) continue;
-      n++; const W = this.C.ribbons.wind, t = this.age - b.since, hot = t < 14 ? 1 : 0.6; this.C.scars.place(S, this.world(b.at, _a, b.half), 1.6, 0, hot, (b.at[0] * 0.013 + b.at[2] * 0.007 + 9) % 1, t, 1e6, 8, 46 + 8 * Math.max(0, this.vel.y), 6, hot === 1 ? 40 : 30, W.x - this.vel.x * 0.7, W.z - this.vel.z * 0.7, -1e4, cam, now);
+      n++; const W = this.C.ribbons.wind, t = this.age - b.since, hot = t < 14 ? 1 : 0.6; this.C.scars.place(S, this.world(b.at, _a, b.half), 1.6, 0, hot, (b.at[0] * 0.013 + b.at[2] * 0.007 + 9) % 1, t, 1e6, 8, 46 + 8 * Math.max(0, this.vel.y), 6, hot === 1 ? 40 : 30, W.x - this.vel.x * 0.7, W.z - this.vel.z * 0.7, -1e4, cam, now, 0.65 * this.top);
     }
     const up = this.up, d = this.pos.distanceTo(cam), behind = clamp(0.35 + _b.subVectors(this.pos, cam).dot(this.fwd) / Math.max(d, 1), 0, 1);
     for (const e of this.slots) {

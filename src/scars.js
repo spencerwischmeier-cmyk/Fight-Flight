@@ -130,9 +130,9 @@ export class Scars {
   }
   // A great place that burns on (the hideout's dock, a dome of the station, the airborne fortress: round 19; they threw a puff every fifth of a second): flames, and one body of smoke.
   // way: where its smoke goes (x, z, metres a second); H, every: how high it climbs in how many seconds; w0, w1: half its width at the foot, and what it gains; r: how wide the flames stand, 0 for none
-  place(S, p, k, r, hot, seed, age, burns, every, H, w0, w1, wx, wz, floor, cam, now) {
+  place(S, p, k, r, hot, seed, age, burns, every, H, w0, w1, wx, wz, floor, cam, now, run = 0) {
     const x = p.x, y = p.y, z = p.z; if (r > 0 && hot > 0) this.fire(S, x, y, z, k, r, hot, age + 1, seed, 1, cam, now, null, 2, 5);
-    if (S.seen(_a.set(x + wx * every * 0.7, y + H * 0.5, z + wz * every * 0.7), Math.hypot(H, wx * every * 1.6, wz * every * 1.6) * 0.5 + w0 + w1)) this.bodies.add(S, x, y + 1.5 * k, z, seed, age, burns, every, H, w0, w1, 0.066, 0.85 * hot, k, 1, wx, wz, floor);
+    if (S.seen(_a.set(x + wx * every * 0.7, y + H * 0.5, z + wz * every * 0.7), Math.hypot(H, wx * every * 1.6, wz * every * 1.6) * 0.5 + w0 + w1)) this.bodies.add(S, x, y + 1.5 * k, z, seed, age, burns, every, H, w0, w1, 0.066, 0.85 * hot, k, 1, wx, wz, floor, 0, 0, run);
   }
   // One fire: tongues of flame within `r` metres, and a column of black smoke that leans off on the wind. Where each puff of it is
   // follows from how long it has been burning (age); k: how big; hot: 0 to 1; tall: the column's height; going: how fast what burns is moving,
