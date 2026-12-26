@@ -30,7 +30,12 @@ export const GRADE = { plain: false };
 export const SHEETS = true;      // (`paint.k`, a small aircraft painted larger than life, is understood: src/aircraft/sheet.js)
 // An aircraft's shape is a generator that stops for breath between its parts. `whole` makes the plain function of it that
 // builds it in one go; src/aircraft/index.js (stages) takes `.steps` and builds one part a frame.
-export const whole = steps => Object.assign(opts => { const run = steps(opts); let r; do r = run.next(); while (!r.done); return r.value; }, { steps });
+export const whole = steps => Object.assign(opts => { const run = steps(opts); let r; do { r = inStep(run); for (const job of LATER.splice(0)) job(); } while (!r.done); return r.value; }, { steps });
+// Work that may wait for the next step (round 16: a body's light, the longest thing done in one go): whoever runs the steps takes the list
+// after each and gives every job a step of its own (index.js; `whole` above does them at once). A piece merged before its turn has its jobs done then.
+export const LATER = []; let stepping = false;
+export function inStep(run) { const was = stepping; stepping = true; try { return run.next(); } finally { stepping = was; } }
+const later = (geo, jobs) => { if (!stepping) { for (const j of jobs) j(); return; } let left = jobs; geo.userData.later = () => { const go = left; left = []; for (const j of go) j(); }; jobs.forEach((j, i) => LATER.push(() => { if (left[0] === j) { left = left.slice(1); j(); } })); };
 const finer = (n, from, k) => (n >= from && !GRADE.plain ? Math.round(n * k) : n);
 export const DARK_UV = () => [0.985, 0.985];          // the dark corner of the paint sheet
 
@@ -81,7 +86,7 @@ export function merge(list) {
   const neck = list.every(g => g.attributes.neck) ? new Float32Array(nv * 3) : null;          // (two pilots put together keep each their own neck)
   let ov = 0, oi = 0; const gaps = [];
   for (const g of list) {
-    if (g.userData.gaps) gaps.push(...g.userData.gaps);
+    g.userData.later?.(); if (g.userData.gaps) gaps.push(...g.userData.gaps);
     neck?.set(g.attributes.neck.array, ov * 3);
     pos.set(g.attributes.position.array, ov * 3);
     nor.set(g.attributes.normal.array, ov * 3);
@@ -162,15 +167,15 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
   // show no facets, and a fillet that ends on the skin takes over its light without a line)
   for (const [i, sheet] of g.entries()) {
     const P = sheet.attributes.position, N = sheet.attributes.normal;
-    const h = 2e-3, d = 4e-3, side = i ? -1 : 1;
-    for (let r = 0; r <= rings; r++) {
+    const h = 2e-3, d = 4e-3, side = i ? -1 : 1, light = (from, to) => () => { for (let r = from; r <= to; r++) {
       const z = P.getZ(r * cols), dz = r < rings ? d : -d;
       for (let c = 0; c < cols; c++) {
         // (from the point itself and one step each way, inward from an edge: half the sums of bodyNormal, and the same answer)
         const k = r * cols + c, a = clamp(Math.PI * (1 - c / (cols - 1)), 1.5 * h, Math.PI - 1.5 * h), w = c * 2 < cols ? -h : h, p = sectionPoint(body, z, side * a), q = sectionPoint(body, z, side * (a + w)), t = sectionPoint(body, z + dz, side * a);
         const n = unit3(cross3([t[0] - p[0], t[1] - p[1], t[2] - p[2]], [p[0] - q[0], p[1] - q[1], 0])), f = Math.sign(dz) * Math.sign(w) * side; N.setXYZ(k, n[0] * f, n[1] * f, n[2] * f);
       }
-    }
+    } };
+    if (rings < 20) light(0, rings)(); else later(sheet, [light(0, rings >> 1), light((rings >> 1) + 1, rings)]);
   }
   const z = body.tailZ, w = body.fus(z).w, lo = [[], []], hi = [[], []], cy = pipes ? pipes.y : 0;
   for (let c = 0; c < capCols; c++) {

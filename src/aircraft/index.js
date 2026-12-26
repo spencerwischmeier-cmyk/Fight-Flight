@@ -18,7 +18,7 @@ import { buildJetDetail } from '../jet-detail.js';
 import { SHAPES, shapeOf, shapeHere, wantShape } from './shapes.js';
 import { cockpitSteps } from './cockpits.js';
 import { gearSteps } from './gear.js';
-import { GRADE } from '../airframe-kit.js';
+import { GRADE, LATER, inStep } from '../airframe-kit.js';
 import { onSheet, sheetPoint } from './sheet.js';
 import { buildCockpit } from './cockpits.js';
 
@@ -227,7 +227,7 @@ function* stages(entry, far, old, plain) {
   const id = entry.id, own = shapeOf(id);
   let raw, source;
   // (a shape that is a generator, `own.steps`, is built a part at a time; GRADE is off again before anyone else's turn)
-  const inParts = function* (steps, opts) { const run = steps(opts); for (;;) { let r; GRADE.plain = plain; try { r = run.next(); } finally { GRADE.plain = false; } if (r.done) return r.value; yield; } };
+  const inParts = function* (steps, opts) { const run = steps(opts); for (;;) { let r; GRADE.plain = plain; try { r = inStep(run); } finally { GRADE.plain = false; } for (const job of LATER.splice(0)) { yield; job(); } if (r.done) return r.value; yield; } };
   const mine = typeof own === 'function' && !old, first = id === FIRST_JET && !old;
   if (mine && own.steps) { raw = yield* inParts(own.steps, { far }); source = 'module'; }
   else if (!mine && first) { raw = firstJet(yield* inParts(buildJetDetail.steps, { far })); source = 'detail'; }
