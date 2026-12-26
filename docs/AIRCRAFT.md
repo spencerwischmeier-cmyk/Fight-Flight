@@ -160,6 +160,14 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | `paint.reach` | how far out it goes where that is more than the sheet's 7.2 m (the shape squeezes its own uv) | qm88 |
 | a gear row's `wheels: 4, base: 0.95` | two pairs on a beam; each pair turns on its own axle (`mainTyreR`, `mainTyreAftR`) | qm88 |
 | a drive on `gear` with `stays: true` | a belly fin that folds for landing: drawn with the wheels up too, and the legs are measured with it folded | qm88 |
+| `fold: 1.5` (a drive) | outer wings that fold on the ground, with their ailerons and lamps on them | lb09, gw34 |
+| `anchors.podded` | the z where the pods end that its pipes come out of (engines on a wing) | nf12 |
+| `gap`, `wick` in `flyingSurface` and its kin | a finer slot and shorter wicks (0.12 exactly) for a small aircraft | lb09 |
+| `every`, `pipes`, `nz` in a bay, `every` in a gear row | fewer frames and pipes in the wells, for one short of triangles | qm88 |
+
+Before the merge of such a round: `shots/mix.sh` idea (this bot's, not kept): copy every aircraft's own files over the shared code in a scratch
+folder and run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
+hard pull) without a browser; `node tools/ringstest.node.mjs` proves the table above on made-up shapes.
 
 Two pairs of wings: the front one is `paint.WING`, the rear one `paint.STAB` with its `stabHinge` (the painter treats it as a second wing). A wing
 that is one mover is outlined as it lies at `sweep: 0`, and carries its tips, lamps and mist with it (`{ on: 'wing', at }`).
@@ -239,6 +247,8 @@ A piece listed in `hinges` is a mover: it is mounted at `origin` and turned abou
 | `thrust` | 0 to 1 | afterburner (nozzle petals, if they are movers) |
 | `gear` | 0 to 1 | undercarriage: 0 up with its doors shut, 1 down (round 6) |
 | `bay` | 0 to 1 | weapon bay doors: 0 shut, 1 open (round 11; `Inputs.openBay()` opens them for a shot and they shut by themselves) |
+| `turn` | radians, growing | a pusher's rings of blades, `1` or `-1` alone and no `max` (round 15) |
+| `fold` | 0 to 1 | the outer wings of a parked aircraft folded up; never without the wheels down (round 15; `flight.fold`, and the showroom) |
 
 You choose each drive's sign so the surface goes the right way, and you prove it by eye (below). To pitch up a
 tailplane's trailing edge goes UP, a foreplane's leading edge goes UP; to roll right the right aileron's trailing
