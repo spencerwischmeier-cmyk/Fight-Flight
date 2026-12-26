@@ -22,6 +22,13 @@ for (const x of [-0.66, -0.55, -0.42, 0.42, 0.55, 0.66]) {          // (either s
 const F = M.anchors.flames[0];
 for (const x of [-0.45, -0.2, 0.2, 0.45]) check(`the slit is open at x ${x}`, hits(skin, [x, F.y, 7.6], [0, 0, -1], 3.8).length === 0);
 for (const z of [5.4, 5.9, 6.5]) { const h = hits(skin, [0.02, 3, z], [0, -1, 0])[0]; check(`tiles under the fire at z ${z}`, h && h.point.y < F.y - 0.08 && h.point.y > F.y - 0.36, h?.point.y.toFixed(2)); }
+// the back is one line from the glass's crown to the slit: nowhere does it dip and rise again (round 16)
+{ const back = [skin, mesh(M.parts.canopy)], top = z => Math.max(...back.map(m => hits(m, [0.003, 3, z], [0, -1, 0])[0]?.point.y ?? -9)); let low = 9, rise = 0; for (let z = -4.4; z < 4.5; z += 0.1) { const y = top(z); rise = Math.max(rise, y - low); low = Math.min(low, y); } check('the back is one line, no dip in it', rise < 0.045, rise.toFixed(3)); }
+// the strip of the paint sheet its throats fade along lies clear of the aircraft itself; and what wears it is dark inside, plain at the lip
+{ const zone = M.paint.zones.filter(z => z.kind === 'soot' && z.pts[0][0] > 2), xs = zone.flatMap(z => z.pts.map(p => p[0])), zs = zone.flatMap(z => z.pts.map(p => p[1])), S0 = M.parts.skin.attributes, box = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  let over = 0; for (let i = 0; i < S0.position.count; i++) { const x = S0.position.getX(i), z = S0.position.getZ(i); if (x > box[0] && x < box[1] && z > box[2] && z < box[3]) over++; } check('the throat has a piece of the sheet to itself', zone.length > 4 && over === 0, `${zone.length} ${over}`); }
+// no daylight through the engine: looking up the slit, whatever is behind the flame holder is closed
+{ const all = [...Object.values(M.parts), ...(M.discs ?? [])].flat().filter(g => g?.attributes).map(mesh); const where = []; let open = 0; for (let x = -0.56; x <= 0.561; x += 0.08) for (let y = -0.1; y <= 0.101; y += 0.05) if (!all.some(m => hits(m, [x, F.y + y, 7.6], [0, 0, -1], 5).length)) { open++; where.push(`${x.toFixed(2)},${y.toFixed(2)}`); } check('no daylight through the pipe', open === 0, where.join(' ')); }
 // it hides: no aerial, tube or rail stands out of the body anywhere ahead of the tails
 { const D = M.parts.dark.attributes.position; let far = 0; for (let i = 0; i < D.count; i++) if (D.getZ(i) < -7.95 || D.getY(i) > 1.1) far++; check('nothing stands out of it', far === 0, String(far)); }
 // nor does the hook, folded up in the thin tail, come through the deck over it
