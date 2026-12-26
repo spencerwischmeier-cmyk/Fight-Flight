@@ -163,7 +163,7 @@ export function* steps({ far = false } = {}) {
 
   yield;
   // (the long fluted cone: the shared one of pipes.js where it is there, else the kit's petals pressed into waves)
-  const raw = K.nozzle({ x: 0, y: ENGINE_Y, ...PIPE, pipeEnd: 5.7, tail: TAIL_Z, n: far ? 8 : 28, far }), fluted = far ? null : PIPES.petalled?.(raw, { x: 0, y: ENGINE_Y, ...PIPE, kind: 'fluted' }), nz = fluted ?? raw;
+  const raw = K.nozzle({ x: 0, y: ENGINE_Y, ...PIPE, pipeEnd: 5.7, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, 0, ENGINE_Y), n: far ? 8 : 28, far }), fluted = far ? null : PIPES.petalled?.(raw, { x: 0, y: ENGINE_Y, ...PIPE, kind: 'fluted' }), nz = fluted ?? raw;
   dark.push(...nz.dark);
   if (!far && !plain && !fluted) flute(nz.shell, { x: 0, y: ENGINE_Y, z0: PIPE.start + 0.45, z1: PIPE.exit, count: PIPE.petals, deep: 0.05 });
   yield;

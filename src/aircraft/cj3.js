@@ -134,7 +134,7 @@ export function* steps({ far = false } = {}) {
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }
 
   yield;
-  const PIPE = { x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42 }, nk = K.nozzle({ ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, inner: false, n: far ? 8 : 28, far }), nz = far ? nk : plainPipe(nk, PIPE);          // (a plain cone, as its age had: no petals)
+  const PIPE = { x: 0, y: PIPE_Y, start: 6.95, exit: 7.85, r0: 0.53, r1: 0.42 }, nk = K.nozzle({ ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, 0, PIPE_Y), inner: false, n: far ? 8 : 28, far }), nz = far ? nk : plainPipe(nk, PIPE);          // (a plain cone, as its age had: no petals)
   dark.push(...nz.dark);
   // The pipe ends in two eyelids, as an early afterburning engine's does: shut to a flat oval at rest, they open to
   // the pipe's full round as the burner lights (`thrust`). Each is built shut, so its drive opens it.

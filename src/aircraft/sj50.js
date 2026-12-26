@@ -62,7 +62,7 @@ export function* steps({ far = false } = {}) {
     yield;
 
     // ---- the pipe
-    const nk = K.nozzle({ x: s * ENGINE.x, ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, n: far ? 8 : 26, far }), nz = far ? nk : petalled(nk, { x: s * ENGINE.x, ...PIPE, kind: 'feathers', count: 18 });
+    const nk = K.nozzle({ x: s * ENGINE.x, ...PIPE, pipeEnd: 6.0, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE.x, PIPE.y), n: far ? 8 : 26, far }), nz = far ? nk : petalled(nk, { x: s * ENGINE.x, ...PIPE, kind: 'feathers', count: 18 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     yield;
 
@@ -92,7 +92,7 @@ export function* steps({ far = false } = {}) {
   }
   yield;
   if (!far) dark.push(...K.probes(BODY, [-8.45]), gunport(), aerial('shark', -0.6, topY), K.blade(0, bottomY(3.1, 0), 3.1, -1));
-  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.026, slant: 0.2, uvSkin: F.uvTop, far });
+  const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.026, slant: 0.2, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
   yield;
   const c = far ? null : K.crew({ head: HEAD, hood: CAN });
   if (can.fairing) skin.push(can.fairing);

@@ -139,7 +139,7 @@ export function* steps({ far = false } = {}) {
     if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(s), normal: finNormal(s), from: -0.3, r: 0.16, out: 0.2, to: RUDDER.a - 0.03, K: 11, M: 3, uvUp: top, uvDown: top }));
 
     yield;
-    const pipe = { x: s * ENGINE_X, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, petals: PIPE.petals }, kit = K.nozzle({ ...pipe, pipeEnd: PIPE.end, tail: TAIL_Z, n: far ? 8 : 24, far }), nz = far ? kit : petalled(kit, { ...pipe, kind: 'double', count: 12 });
+    const pipe = { x: s * ENGINE_X, y: ENGINE_Y, start: PIPE.start, exit: EXIT, r0: PIPE.r0, r1: PIPE.r1, petals: PIPE.petals }, kit = K.nozzle({ ...pipe, pipeEnd: PIPE.end, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 24, far }), nz = far ? kit : petalled(kit, { ...pipe, kind: 'double', count: 12 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     if (!far) {
       lights.push(F.bodyStrip(BODY, s, -6.95, -6.5, 0.86, 0.925, 0.018), F.finStrip(finAt(s), 2.2, 2.3));
@@ -150,7 +150,7 @@ export function* steps({ far = false } = {}) {
         // what the splitter has drunk leaves through slats on the trunk's roof; the engine bay breathes through a chevron on each shoulder
         dark.push(...vents({ x0: s * 0.98, x1: s * 1.3, z: -2.55, n: 4, gap: 0.1, deep: 0.04, rake: 0.08, skinY: topY }), ...vents({ x0: s * 0.62, x1: s * 1.0, z: 6.1, n: 5, gap: 0.13, deep: 0.05, rake: s * 0.16, skinY: topY }));
         // a scoop at the foot of each fin cools what the engine drives; the engine's doors underneath stand a finger proud
-        const sc = scoop({ x: s * 0.42, z: 5.15, long: 0.6, wide: 0.085, high: 0.09, skinY: topY, uv: uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
+        const sc = scoop({ x: s * 0.42, z: 5.15, long: 0.66, wide: 0.105, high: 0.05, skinY: topY, uv: uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
         for (const [z0, z1] of [[5.25, 6.35], [6.42, 7.5]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -78, a1: -42, proud: 0.013, bevel: 0.024, across: 2, along: 2, uv: uvBottom }));
         // the listening aerial on the fin's rear corner
         const q = finAt(s)(FIN.h - 0.42); skin.push(K.pod({ x: q.te[0], y: q.te[1], rx: 0.036, ry: 0.048, n: 7, stations: [[q.te[2] - 0.7, 0.05], [q.te[2] - 0.45, 0.75], [q.te[2] - 0.1, 1], [q.te[2] + 0.1, 0.85], [q.te[2] + 0.17, 0.3]], uvTop, uvBottom: uvTop }));

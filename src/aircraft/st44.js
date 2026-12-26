@@ -145,7 +145,7 @@ export function* steps({ far = false } = {}) {
     if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.3, 0.75], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     yield;
-    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.42, pipeEnd: 7.0, tail: TAIL_Z, petals: 12, n: far ? 8 : 26, far });
+    const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.42, pipeEnd: 7.0, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), petals: 12, n: far ? 8 : 26, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     if (!far) {

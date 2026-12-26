@@ -107,9 +107,9 @@ export function ramp({ sign, bodyW }) {
     const face = zs.map(t => hs.map(h => at(t, h, X(t) - (h === 0 || h === 1 ? 0.012 : 0) - (t === 0.3 || t === 0.62 ? 0.008 : 0)))), back = [0, 1].map(t => hs.map(h => at(t, h, x0 - 0.012)));
     skin.push(K.surface(face, uv, [sign, 0, 0]), K.surface(back, DARK_UV, [-sign, 0, 0]), K.surface([face[0], back[0]], uv, [0, 0, -1]), K.surface([face.map(r => r[e]), zs.map(t => at(t, hs[e], x0 - 0.012))], uv, [0, up ? 1 : -1, 0]));
   }
-  dark.push(...[0.305, 0.625].map(t => K.surface([t - 0.004, t + 0.004].map(q => [0.03, 0.97].map(h => at(q, h, X(t) + 0.003))), DARK_UV, [sign, 0, 0])));
-  // rows of bleed holes on the middle plate
-  for (const t of [0.38, 0.44, 0.5, 0.56]) dark.push(K.surface([t, t + 0.012].map(q => [0.08, 0.92].map(h => at(q, h, X(q) + 0.004))), DARK_UV, [sign, 0, 0]));
+  // (round 17: its joints and its rows of bleed holes are the painter's: strips of dark a finger wide were rows of white and black dashes from ahead)
+  const flat = (t, h) => { const [x, y, z] = at(t, h, X(t)), up = h >= 0.5; return (up ? uvTop : uvBottom)(-sign * (2.3 - (up ? y1 - y : y - y0)), z); }, lines = (t, w, kind) => [[0.52, 0.95], [0.05, 0.48]].map(([a, b]) => ({ uv: [flat(t, a), flat(t, b)], w, kind }));
+  if (!K.GRADE.plain) dark.push(K.inked([...[0.305, 0.625].flatMap(t => lines(t, 0.02, 'joint')), ...[0.38, 0.44, 0.5, 0.56].flatMap(t => lines(t, 0.026, 'slat'))]));
   // struts across the slot, seen from above, and the slot's dark floor on the nose's side
   dark.push(K.surface([-4.9, -4.2, -3.4, -2.6].map(z => [0.06, 0.5, 0.94].map(h => [sign * (bodyW(z) + 0.012), lerp(y0, y1, h), z])), DARK_UV, [sign, 0, 0]));
   return { skin, dark };

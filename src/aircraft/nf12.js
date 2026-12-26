@@ -98,7 +98,7 @@ export function* steps({ far = false } = {}) {
       if (fine) { const sc = scoop({ x: cx, z: -1.15, long: 0.6, wide: 0.085, high: 0.085, skinY: pod.topY, uv: F.up }); skin.push(...sc.skin); dark.push(...sc.dark); }
     }
     yield;
-    const pipe = { ...PIPE, x: cx }, nk = K.nozzle({ ...pipe, pipeEnd: 1.0, tail: NAC.tail, n: far ? 8 : 20, inner: false, far }), nz = far ? nk : plainPipe(nk, { ...pipe, laps: [0.3, 0.66], n: 32 });
+    const pipe = { ...PIPE, x: cx }, nk = K.nozzle({ ...pipe, pipeEnd: 1.0, tail: NAC.tail, skin: far ? null : K.edgeOf(n.body, NAC.tail, cx, PIPE.y), n: far ? 8 : 20, inner: false, far }), nz = far ? nk : plainPipe(nk, { ...pipe, laps: [0.3, 0.66], n: 32 });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     yield;
     // ---- the tailplane, through the fin half way up, an elevator on each half and a round plate on its end

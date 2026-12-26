@@ -565,7 +565,12 @@ export function rounded(g, rows, x, y) {
   for (let r = 0; r < rows; r++) { const nz = N.getZ(r * C + (C >> 1)), k = Math.sqrt(Math.max(0, 1 - nz * nz)); for (let c = 0; c < C; c++) { const i = r * C + c, dx = P.getX(i) - x, dy = P.getY(i) - y, l = Math.hypot(dx, dy) || 1; N.setXYZ(i, dx / l * k, dy / l * k, nz); } }
   return g;
 }
-export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false, collar = 0.04 }) {
+// How far from (x, y) a body's skin is at its end, at an angle: for `nozzle`'s `skin`.
+export const edgeOf = (body, z, x, y) => a => {
+  const c = Math.cos(a), q = Math.sin(a), w = body.fus(z).w, m = body.cx ?? 0, inside = r => { const px = x + c * r, py = y + q * r; return Math.abs(px - m) < w && py < body.topY(z, px) && py > body.bottomY(z, px); }; let lo = 0, hi = 1.4;
+  if (inside(hi)) return hi; for (let i = 0; i < 14; i++) { const r = (lo + hi) / 2; if (inside(r)) lo = r; else hi = r; } return lo;
+};
+export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false, skin = null }) {
   const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : n < 20 ? 28 : 36; if (!far) n = finer(n, 20, 1.7);
   const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
   const ring = (z, rad, m = n, turn = 0) => arc(z, rad, turn, turn + 2 * Math.PI, m);
@@ -575,9 +580,11 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
     const disc = new THREE.CircleGeometry(r1, n); disc.translate(x, y, start + 0.3 * L);
     return { shell: [surface([ring(start, r0), ring(exit, r1)], uvRing, null, C0)], bore: surface([ring(exit, r1 - 0.03), ring(start + 0.3 * L, r1)], uvBore, null, C0, true), disc, dark: [] };
   }
-  // (round 17: where it leaves the body a sloped collar, not a groove: a step of four centimetres with a dark floor was a black dashed line all round it from the chase camera)
-  const head = tail === null ? [ring(start, r0)] : [ring(start, r0 - 0.12), ring(tail - 0.004, r0 - 0.045), ring(tail + 0.003, r0 + collar), ring(tail + 0.05, r0 + 0.002)];
-  const shell = [surface([...head, ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.06), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], uvRing, null, C0)];
+  // (round 17: where it leaves the body a sloped collar that begins at the skin's own edge, not a groove: a dark crescent a few centimetres wide between
+  // the two was a black dashed line from the chase camera. `skin`: how far out the body's skin is at an angle, `edgeOf`)
+  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.1) : r0 + 0.04);
+  const lip = tail === null ? ring(start, r0) : Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n, r = rim(a); return [x + Math.cos(a) * r, y + Math.sin(a) * r, tail + 0.001]; }), out = surface([lip, ...(tail === null ? [] : [ring(tail + 0.07, r0 + 0.003)]), ...back], uvRing, null, C0);
+  const shell = [tail === null ? out : merge([out, surface([ring(start, r0 - 0.12), ring(tail - 0.004, r0 - 0.045), lip], uvRing, null, C0)])];
   const zs = [0.447, 0.645, 0.83, 1].map(f => start + f * L), rs = [0, 0.24, 0.58, 1].map(e => lerp(r0 * 0.982, r1, e)), slit = 0.022, links = [];
   for (let i = 0; i < petals; i++) {      // each petal is its own plate, so the edges between them stay crisp; every other one ends a little short
     const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.012;
