@@ -824,7 +824,11 @@ void main() {
   c *= mix(1.0, uCorner, smoothstep(0.25, 0.78, length(q)));
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
   if (uStrain > 0.003) { vec2 t = (vUv - 0.5) * vec2(2.0, 1.64); c = mix(c, vec3(dot(c, LUMA)), uStrain * 0.8) * (1.0 - 0.94 * uStrain * smoothstep(0.42, 1.12, length(t))); }
-  c = tonemap(c * (uExposure * vIris));
+  c *= uExposure * vIris;
+  // the shoulder: what is very bright (the sun's road, a burner, cloud against the sun) is drawn together above 3 toward 14, in its own colour, so that it goes from gold to
+  // white by degrees and keeps some form. The curve after it knows nothing beyond 16: all of that was one white patch
+  float glow = dot(c, LUMA); if (glow > 3.0) c *= (3.0 + (glow - 3.0) / (1.0 + (glow - 3.0) / 11.0)) / glow;
+  c = tonemap(c);
   c = toDisplay(c);
   // fine film grain, strongest in the mid tones
   float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;

@@ -30,7 +30,7 @@ const BASE = {
 };
 export const GRADES = {
   // (the sun at the horizon: the camera opens until the shaded half of the sea and a hill's dark side can be read, as anybody taking the picture would)
-  dusk: { air: 6.5e-5, meter: 0.15, low: [1.32, 0.94, 0.6, 0.05], exposure: 0.74, black: 0.036, power: 1, s: [0.9, 0.15], sat: 0.96, shade: [0.94, 0.97, 1.09], light: [1.03, 1, 0.96], bloom: 0.064, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3] },
+  dusk: { air: 6.5e-5, meter: 0.15, low: [1.32, 0.94, 0.6, 0.05], exposure: 0.74, black: 0.036, power: 1, s: [0.9, 0.15], sat: 0.93, shade: [0.95, 0.97, 1.06], light: [1.03, 1, 0.96], bloom: 0.064, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3] },
   dawn: { air: 7e-5, meter: 0.19, low: [1.32, 0.94, 0.6, 0.04], exposure: 0.70, black: 0.040, s: [0.95, 0.35], sat: 0.84, shade: [0.96, 0.98, 1.05], bloom: 0.064, from: [1.5, 5] },
   noon: { air: 4.6e-5, meter: 0.50, low: [0.97, 1, 0.8, 0.02], exposure: 0.55, black: 0.045, power: 1.02, s: [1, 0.55], sat: 0.90, shade: [0.97, 1, 1.02], from: [2, 6], day: [0.68, 0.72], others: 0.8, snow: [0.84, 1.06, 1.24, 0, 0.9] },
   overcast: { air: 6.5e-5, meter: 0.27, exposure: 0.54, black: 0.045, power: 0.96, s: [1, 0.6], from: [1.5, 5], day: [1, 0.55], others: 0.7, snow: [1.05, 0.95, 1, 0.1, 1] },
