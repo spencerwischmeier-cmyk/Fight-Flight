@@ -976,7 +976,7 @@ vec3 glare(vec2 uv, float wide) {
     k += vGlare.a * (arm * (0.25 + t) + 0.45 * t * t) * 0.30 * exp(-r * (30.0 - 12.0 * t)) * smoothstep(0.0, 0.02, r);
   }
   vec3 g = vec3(k); vec2 a = m + s * 0.42, b = m + s * 0.86;
-  g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.054, 0.038, length(a)) + vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.032, 0.018, length(b));
+  g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.058, 0.010, length(a)) + vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.036, 0.004, length(b));
   return g * vGlare.rgb;
 }
 void main() {

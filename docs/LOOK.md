@@ -537,7 +537,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   thousand metres; `LOW`: spray close over the water) times the air's own blue (`BLUE`, the same at every height). What is put in its place is `(1 - that) * airColor(horizon, uAmbSky, dist, uSunDir.y)`: the sky's
   colour at the horizon in that direction (`skyLut` at 0.004 up); with the sun low the near air is cooler than the horizon (it is lit by the whole sky), or hills at sunset are mustard.
   Anything new that is far off: use these three and `uHazeB` (`world.haze`; for `jet.far` materials it is there already, with `uHaze` the horizon's colour the way the camera looks).
-- **How thick**: `air` in each grade (`src/grade.js`), handed on by `World.setAir`; snow adds to it (`setMurk`). 4.6e-5 at noon, 6.5e-5 at dusk, 9e-5 in a storm.
+- **How thick**: `air` in each grade (`src/grade.js`), handed on by `World.setAir`; snow adds to it (`setMurk`). 3.6e-5 at noon (round 18), 6.5e-5 at dusk, 9e-5 in a storm.
 - **The sun and the sky on the jet** (`day`): the land takes the whole sun and 2.6 times `ambSky`; the jet takes `day[0]` of the sun and `env * day[1]` of the sky. Until now that was
   half and a third at noon; it is 0.68 and a half now. Friends and enemies stand in 0.8 of that (they had a third, and were black beside the player). Do not darken paint here: mix it darker.
 - **From below**: the sea in the jet's surroundings (`makeEnvironment`) is worked out as `ocean()` draws it, in that sky's own water colour (it was a third as bright: the black belly at noon).
