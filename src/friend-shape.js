@@ -181,7 +181,7 @@ export function friendMaterial(far, mark, tip, scar = [0, 0, 1, 99], head = null
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, metalness: 0.15 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    Object.assign(sh.uniforms, paintUniforms('', noise), shadeUniforms(casters)); sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uCamoA.value.set(0.2, 0, 0, 1 / 8); sh.uniforms.uSeat.value.set(0, head?.y ?? 0, head?.z ?? 0, head ? head.y - 0.36 : -99);
+    Object.assign(sh.uniforms, paintUniforms('', noise), shadeUniforms(casters)); sh.uniforms.uSunTo = far?.uSunTo ?? { value: new THREE.Vector3(0, 1, 0) }; sh.uniforms.uCamoA.value.set(0.2, 0, 0, 1 / 8); sh.uniforms.uSeat.value.set(head?.two ?? 0, head?.y ?? 0, head?.z ?? 0, head ? head.y - 0.36 : -99);
     sh.uniforms.uStrips = far?.uStrips ?? { value: 0 }; sh.uniforms.uRound = ROUND; sh.uniforms.uSpan = { value: new THREE.Vector4(...(span ?? [6, -10, 8.5, 2.4])) }; sh.uniforms.uMark = { value: new THREE.Vector4(mark[0], mark[1], mark[2], tip) }; sh.uniforms.uScar = { value: new THREE.Vector4(...scar) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -267,7 +267,7 @@ export class FriendMids {
       const g = buildEnemyShape('transport', false), n = g.attributes.position.count, c = g.attributes.color, D = new Float32Array(n * 4), X = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { X[i * 3] = 1; if (Math.abs(c.getX(i) - GLASS[0]) + Math.abs(c.getY(i) - GLASS[1]) + Math.abs(c.getZ(i) - GLASS[2]) < 1e-4) D[i * 4 + 3] = 1; }
       g.setAttribute('aHinge', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aAxis', new THREE.BufferAttribute(X, 3)); g.setAttribute('aDrive', new THREE.BufferAttribute(D, 4));
-      this.kinds[id] = { mesh: this._mesh(g, [10.2, 0.5, 1.35], 7.3) }; return;
+      this.kinds[id] = { mesh: this._mesh(g, [10.2, 0.5, 1.35], 7.3, { two: 0.6, y: 1.62, z: -13.0 }) }; return;
     }
     this.kinds[id] = { mesh: null };
     this.job = { id, run: null };

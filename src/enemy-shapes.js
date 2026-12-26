@@ -507,6 +507,15 @@ function transport(far) {
     const Bl = [[-3.4, 0.35, 0.35, 0.35, -1.65], [-1.6, 0.8, 0.75, 0.75, -1.65, 2.6], [3.2, 0.8, 0.75, 0.75, -1.6, 2.6], [5.4, 0.35, 0.35, 0.35, -1.45]];
     parts.push(hull(far ? full([Bl[1], Bl[2]]) : rowsOf(Bl, false, 2), far ? 5 : 12, C.bot, far, { x, nose: [x, -1.6, -4.4], tail: [x, -1.35, 6.8] }));
   }
+  if (!far) {          // (round 18: the wing's saddle, the root the tail grows out of, flap housings, domes, aerials, strakes under the ramp, wing tips)
+    parts.push(lens([[-7.6, 1.2, 0.3, 0.6, 2.1], [-5.0, 2.5, 0.66, 0.8, 2.05, 1.9], [-1.8, 3.4, 0.82, 0.9, 2.0, 1.8], [1.4, 3.1, 0.70, 0.8, 2.02, 1.8], [4.2, 1.2, 0.35, 0.5, 2.2]], 18, body, { nose: [0, 2.35, -9.4], tail: [0, 2.35, 6.6] }));
+    parts.push(lens([[9.4, 0.9, 0.3, 0.5, 1.8], [12.0, 1.7, 0.55, 0.6, 1.8, 1.9], [14.6, 1.5, 0.5, 0.5, 1.9, 1.9], [17.0, 0.6, 0.25, 0.3, 2.0]], 14, body, { nose: [0, 2.0, 7.6], tail: [0, 2.05, 18.6] }));
+    parts.push(pod(0, 2.55, -10.0, -6.6, 0.42, C.radome, 9, 1.25), pod(0, -2.2, -8.6, -6.4, 0.34, C.radome, 8, 1.2)); for (const z of [-5.4, 7.6]) parts.push(blade(0, z > 0 ? 2.35 : 2.75, 90, z, 0.6, 0.8, C.top)); for (const z of [-11.4, -2.0]) parts.push(blade(0, -2.15, -90, z, 0.5, 0.7, C.bot));
+    for (const m of [1, -1]) {
+      for (const [x, z, l, r] of [[4.4, 2.6, 2.6, 0.24], [9.5, 3.0, 2.4, 0.2], [15.2, 3.5, 2.0, 0.16], [18.2, 3.8, 1.6, 0.12]]) parts.push(pod(m * x, 1.96 - (x - 1.5) * 0.0524, z - l * 0.62, z + l * 0.5, r, C.top, 6));
+      parts.push(pod(m * 21.1, 1.22, 0.9, 4.7, 0.15, C.trim, 7), small(panel([0.95, -0.35], -62, [[0, 8.6, 12.4, 0.1], [0.7, 10.2, 12.6, 0.05]], C.bot, C.bot, true, m)));
+    }
+  }
   const tips = [tipOf(wo, -3, W), tipOf(wo, -3, W, -1)];
   return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.45, wingtips: tips.map(t => vec(t)), finTop: vec([0, 2.2, 17.0]), finTops: [vec(vt), vec([-vt[0], vt[1], vt[2]])] } };
 }
