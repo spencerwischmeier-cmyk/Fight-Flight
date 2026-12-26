@@ -11,6 +11,7 @@ import { game } from './game.js';
 import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
 import { deckSteps, deckSheet } from './carrier-deck-shape.js';
+import { HELI } from './carrier-heli.js';
 import { Crew } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
@@ -79,7 +80,7 @@ export class DeckClose {
     for (const [g, all] of [[this.fit.geometry, true], [this.bare ?? this.ship.hull.geometry, false]]) {
       const P = g.attributes.position?.array, I = g.index?.array; if (!P) continue; const X = (v, h) => (P[v] + kx * h - MASK.x0) * sx, Z = (v, h) => (P[v + 2] + kz * h - MASK.z0) * sz;
       for (let i = 0; i < I.length; i += 3) {
-        const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, lo = Math.min(P[a + 1], P[b + 1], P[c + 1]), hi = Math.max(P[a + 1], P[b + 1], P[c + 1]); if (hi < Y + 0.06 || (!all && lo < Y - 0.5)) continue;
+        const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, lo = Math.min(P[a + 1], P[b + 1], P[c + 1]), hi = Math.max(P[a + 1], P[b + 1], P[c + 1]); if (hi < Y + 0.06 || P[a] > 90 || (!all && lo < Y - 0.5)) continue;
         const ha = Math.max(0, P[a + 1] - Y), hb = Math.max(0, P[b + 1] - Y), hc = Math.max(0, P[c + 1] - Y);
         tri(cast, X(a, ha), Z(a, ha), X(b, hb), Z(b, hb), X(c, hc), Z(c, hc)); if (lo < Y + 3.4) tri(under, X(a, 0), Z(a, 0), X(b, 0), Z(b, 0), X(c, 0), Z(c, 0));
         if (i % 384 === 0 && clock() - t0 > 3) { yield; t0 = clock(); }
@@ -142,6 +143,8 @@ export class DeckClose {
     // (a puff keeps clear of the plates, or they cut it off in a straight line; and steam and spray let a low sun through: whoever looks toward it sees them burn at the edge of white)
     const e = this.u.uSunE.value, su = this.u.uSunDir.value, _p = this._at ??= [0, 0, 0];
     const puff = (x, y, z, size, a, seed, shade = 1.2) => { _p[0] = x; _p[1] = Math.abs(z) > 146 || y < Y - 1 ? y : Math.max(y, Y + size * 0.86); _p[2] = z; const w = ship.toWorld(_p, _b), dx = w.x - cam.x, dy = w.y - cam.y, dz = w.z - cam.z, c = Math.max(0, (dx * su.x + dy * su.y + dz * su.z) / (Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.01)), g = shade > 1 ? a * (0.010 + 0.16 * c ** 8) * clamp(1.25 - su.y * 1.6, 0.25, 1) : 0; S.add(w, size, e.x * g, e.y * g, e.z * g, a, seed, 1, shade); };
+    // the helicopter's lamps: red and green at its sides, a white one at the tail, a red one that beats under it
+    if (this.u.uLights.value > 0.3) { const o = HELI, t = this.u.uTime.value, sx = o.x + 4 * Math.sin(t * 0.17) + 0.5 * Math.sin(t * 0.61), sy = o.y + 2.2 * Math.sin(t * 0.23 + 1) + 0.25 * Math.sin(t * 1.1), sz = o.z + 9 * Math.sin(t * 0.11), z = Math.max(0.22, d * 0.0008), lamp = (x, y, q, r, g, b, k = 1) => { _p[0] = sx + x; _p[1] = sy + y; _p[2] = sz + q; S.add(ship.toWorld(_p, _b), z * k, r, g, b, 0, 0, 0); }; lamp(1.7, 1.2, 8.9, 0.6, 6, 1.5); lamp(-1.7, 1.2, 8.9, 7, 0.6, 0.4); lamp(0, 2.6, 10.2, 5, 4.8, 4.2); if (t % 1.1 < 0.12) lamp(0, -1.1, 1.5, 12, 1.2, 0.6, 1.5); }
     // the slot leaks: thin wisps along it, laid over by the wind at once; thick while he stands on it
     const many = G.stand ? 22 : 9, thick = G.stand ? 0.20 : 0.07;
     for (let i = 0; i < many; i++) { const r = (i * 0.618) % 1, q = (now * (0.7 + 0.3 * r) + i * 0.37) % 1, z = C.z - 3 - r * (G.stand ? 34 : 96), a = Math.sin(q * Math.PI) * thick * (0.6 + 0.4 * Math.sin(i * 3.1)); if (a > 0.01) puff(C.x + 0.3 * Math.sin(i * 5) + q * 0.5, Y + 0.12 + q * (0.5 + 0.7 * r), z + q * wind * 0.55, 0.28 + q * 1.5, a, i); }

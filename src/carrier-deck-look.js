@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
 import { DECK } from './carrier-shape.js';
 import { AIR_GLSL } from './air.js';
+import { HELI } from './carrier-heli.js';
 
 const f = x => Number(x).toFixed(4), K = 1 / Math.cos(DECK.angle), along = z => (DECK.run.z0 - z) * K;
 export const MASK = { x0: -46, z0: -154, w: 84, l: 308 };          // what the sheet of shadows covers, in metres
@@ -212,7 +213,17 @@ void main() {
   // they are drawn as dashes; and not at all where they would be a fifth of one
   if (vKind > 200.5 && vKind < 249.5) { float r = (vKind - 200.0) * 0.001, w = length((modelMatrix * vec4(p, 1.0)).xyz - cameraPosition) / (projectionMatrix[1][1] * uVeilRes.y); p += n * (r < 0.2 * w ? 0.0 : max(0.0, min(w, 5.0 * r) - r)); vThin = clamp(1.0 - r / max(w, 1e-4), 0.0, 0.75); if (r < 0.2 * w) p -= n * r; vKind = 0.0; }
 #endif
-  vShip = p; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
+  vShip = p;
+#ifndef CREW
+  if (vPlan.x > 15.5) {          // the helicopter: its blades go round, and the whole of it hangs in the wind, nose down, never quite still (what is painted on it stays where it is)
+    vec3 o = vec3(${f(HELI.x)}, ${f(HELI.y)}, ${f(HELI.z)}), h = p - o; float part = floor(vPlan.y + 0.5), a = part > 1.5 ? uTime * 119.0 : uTime * 26.0, c = cos(a), s = sin(a);
+    if (part > 1.5) { vec2 q = h.yz - vec2(${f(HELI.tail[1])}, ${f(HELI.tail[2])}); h.yz = vec2(q.x * c - q.y * s, q.x * s + q.y * c) + vec2(${f(HELI.tail[1])}, ${f(HELI.tail[2])}); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c); }
+    else if (part > 0.5) { vec2 q = h.xz - vec2(0.0, ${f(HELI.mast)}); h.xz = vec2(q.x * c - q.y * s, q.x * s + q.y * c) + vec2(0.0, ${f(HELI.mast)}); n.xz = vec2(n.x * c - n.z * s, n.x * s + n.z * c); }
+    float dip = 0.055 + 0.02 * sin(uTime * 0.43), roll = 0.035 * sin(uTime * 0.61) + 0.02 * sin(uTime * 1.37); mat2 D = mat2(cos(dip), -sin(dip), sin(dip), cos(dip)), B = mat2(cos(roll), sin(roll), -sin(roll), cos(roll));
+    h.yz = D * h.yz; n.yz = D * n.yz; h.xy = B * h.xy; n.xy = B * n.xy; p = o + h + vec3(4.0 * sin(uTime * 0.17) + 0.5 * sin(uTime * 0.61), 2.2 * sin(uTime * 0.23 + 1.0) + 0.25 * sin(uTime * 1.1), 9.0 * sin(uTime * 0.11)); vPlan = vec2(0.0);
+  }
+#endif
+  vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const FIT_FRAG = /* glsl */`${PARS}
 uniform mat3 uTurn; varying vec3 vN, vCol; varying vec2 vPlan; varying float vKind, vThin;
