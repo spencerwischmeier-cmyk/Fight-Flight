@@ -33,6 +33,8 @@ import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft
 import { withGear } from './gear-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { wantSmoke } from './smoke-picture.js';
+import { wantBoil } from './boil-picture.js';
+import { ROPE } from './effects.js';
 import { Tanks } from './aircraft/tanks.js';
 import { Touch } from './aircraft/touch.js';
 import { Nooks } from './nooks.js';
@@ -580,13 +582,15 @@ export class Trail {
     for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
     g.setIndex(idx);
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Vector3(1, 1, 1) }, ...(rope ? { uPuffs: wantSmoke() } : {}) },
-      vertexShader: rope ? 'attribute vec4 aMisc; varying vec4 vMisc; void main() { vMisc = aMisc; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' : 'attribute vec4 aMisc; varying vec3 vMisc; void main() { vMisc = aMisc.xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      uniforms: { uColor: { value: new THREE.Vector3(1, 1, 1) }, ...(rope ? { uPuffs: wantSmoke(), uBoil: wantBoil() } : {}) },
+      vertexShader: rope ? 'attribute vec4 aMisc; varying vec4 vMisc; varying vec3 vEye; varying float vMuch; void main() { vMisc = aMisc; vMuch = floor(aMisc.x * 0.5) / 16384.0; vMisc.x = mod(aMisc.x, 2.0); vec4 mv = modelViewMatrix * vec4(position, 1.0); vEye = mv.xyz; gl_Position = projectionMatrix * mv; }' : 'attribute vec4 aMisc; varying vec3 vMisc; void main() { vMisc = aMisc.xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       // (lumps of smoke, each with its bright side to the sun; far off, where it is a thread, an even one)
-      fragmentShader: rope ? `uniform sampler2D uPuffs; uniform vec3 uColor; varying vec4 vMisc;
-        void main() {
-          float u = vMisc.x * 2.0 - 1.0; vec4 t = texture2D(uPuffs, vec2(vMisc.z, ${rope.toFixed(3)} + (0.5 - u * 0.47) * 0.125));
-          t = mix(t, vec4(0.502, 0.502 + u * 0.26, 0.46, 0.8 * (1.0 - u * u)), smoothstep(0.35, 1.1, fwidth(u)));
+      fragmentShader: rope ? `uniform sampler2D uPuffs, uBoil; uniform vec3 uColor; varying vec4 vMisc; varying vec3 vEye; varying float vMuch;
+        ${ROPE}
+        void main() {          // (FIRE, round 18: as the missiles' trails: its bulges as long as they are wide however it is seen, and a face close by)
+          float u = vMisc.x * 2.0 - 1.0, v = 0.5 - u * 0.47, px = fwidth(u), fine = 1.0 - smoothstep(0.008, 0.022, px), much = clamp(log2(max(vMuch * length(vEye), 0.125)), -3.0, 5.0); vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125);
+          vec4 t = rope(vMisc.z, ${rope.toFixed(3)} + v * 0.125, dx, dy, much); if (fine > 0.0) boilOn(t, vMisc.z, v, dx, dy, much, fine);
+          t = mix(t, vec4(0.502, 0.502 + u * 0.26, 0.46, 0.8 * (1.0 - u * u)), smoothstep(0.35, 1.1, px));
           float lit = 0.12 + 0.72 * max(t.b + (t.g - 0.502) * 2.0 * vMisc.w, 0.0), a = min(1.0, vMisc.y * 1.35) * smoothstep(0.02, 0.62, t.a);
           gl_FragColor = vec4(uColor * lit, a);
         }` : `uniform vec3 uColor; varying vec3 vMisc;
@@ -623,7 +627,9 @@ export class Trail {
       this.pos[o + 3] = px - this._s.x * w; this.pos[o + 4] = py - this._s.y * w; this.pos[o + 5] = pz - this._s.z * w;
       const alpha = i < this.count ? this.str[j] * Math.pow(1 - age, this.fall) * Math.min(1, i / this.lead) : 0;
       const m = i * 8, M = this.misc, along = this.rope ? this.run[j] / (4 + 9 * this.spread) : this.run[j] / 6, side = this.rope ? -(this._s.x * this.sun.x + this._s.y * this.sun.y + this._s.z * this.sun.z) / l : 0;
-      M[m] = 0; M[m + 4] = 1; M[m + 1] = M[m + 5] = alpha; M[m + 2] = M[m + 6] = along; M[m + 3] = M[m + 7] = side;
+      // (how many times shorter it looks than it is, by the metre from the eye: `much` in effects.js)
+      const T = this._t, cd = this._c.length(), stretch = this.rope && i < this.count ? (Math.max(0.125, Math.min(32, 16 * w * l / (4 + 9 * this.spread) * cd * T.length() / l)) / (cd + 0.01) * 16384 | 0) * 2 : 0;
+      M[m] = stretch; M[m + 4] = stretch + 1; M[m + 1] = M[m + 5] = alpha; M[m + 2] = M[m + 6] = along; M[m + 3] = M[m + 7] = side;
     }
     this.mesh.geometry.attributes.position.needsUpdate = true;
     this.mesh.geometry.attributes.aMisc.needsUpdate = true;

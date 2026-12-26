@@ -193,6 +193,23 @@ export class Sprites {
   }
 }
 
+// What draws a rope of smoke (the trails here and the player's own in jet.js; both need uPuffs and uBoil).
+export const ROPE = /* glsl */`
+// The rope in that row, as long as it is wide however it is seen: end-on, up one's own missile's trail, its bulges were pressed flat into feathers, so there
+// they are drawn longer by powers of two, one going over into the next
+vec4 rope(float at, float row, vec2 gx, vec2 gy, float much) {
+  float L = floor(much), f = much - L, k = exp2(-L); vec2 p = vec2(at * k + 0.31 * L, row);
+  vec4 t = f < 1.0 ? textureGrad(uPuffs, p, gx * vec2(k, 1.0), gy * vec2(k, 1.0)) : vec4(0.0);
+  if (f > 0.0) t = mix(t, textureGrad(uPuffs, vec2(at * k * 0.5 + 0.31 * (L + 1.0), row), gx * vec2(k * 0.5, 1.0), gy * vec2(k * 0.5, 1.0)), f);
+  return t;
+}
+// And its face close by, out of art/boil.webp, at the same stretch. v: how far across, dx, dy: how z and the row change from point to point
+void boilOn(inout vec4 t, float z, float v, vec2 dx, vec2 dy, float much, float fine) {
+  float M = floor(much), f = much - M, k = 5.2 * exp2(-M), at = z * k; vec2 p = vec2(at + 0.31 * M, v * 0.72 + 0.4 * M), gx = vec2(dx.x * k, dx.y * 5.76), gy = vec2(dy.x * k, dy.y * 5.76);
+  vec4 B = textureGrad(uBoil, p, gx, gy); if (f > 0.0) B = mix(B, textureGrad(uBoil, vec2(at * 0.5 + 0.31 * (M + 1.0), p.y + 0.4), gx * vec2(0.5, 1.0), gy * vec2(0.5, 1.0)), f);
+  t.b = max(t.b + (B.b - 0.5) * 1.1 * fine, 0.02); t.rg += (B.rg - 0.50196) * 0.9 * fine; t.a = clamp(t.a + (B.a - 0.46) * 2.2 * fine * t.a * (1.0 - t.a), 0.0, 1.0);
+}`;
+
 // ---------------------------------------------------------------- smoke ribbons
 // A pool of trails. Each remembers where its head has been and when, and thins out with age.
 export class Ribbons {
@@ -219,14 +236,7 @@ export class Ribbons {
       fragmentShader: /* glsl */`
         uniform sampler2D uPuffs, uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec4 vMisc, vAge; varying float vDist, vMuch; varying vec3 vLeft, vFire, vEye;
         ${FAR_PARS}
-        // The rope in that row, as long as it is wide however it is seen: end-on, up one's own missile's trail, its bulges were pressed flat into feathers, so there
-        // they are drawn longer by powers of two, one going over into the next
-        vec4 rope(float at, float row, vec2 gx, vec2 gy, float much) {
-          float L = floor(much), f = much - L, k = exp2(-L); vec2 p = vec2(at * k + 0.31 * L, row);
-          vec4 t = f < 1.0 ? textureGrad(uPuffs, p, gx * vec2(k, 1.0), gy * vec2(k, 1.0)) : vec4(0.0);
-          if (f > 0.0) t = mix(t, textureGrad(uPuffs, vec2(at * k * 0.5 + 0.31 * (L + 1.0), row), gx * vec2(k * 0.5, 1.0), gy * vec2(k * 0.5, 1.0)), f);
-          return t;
-        }
+        ${ROPE}
         void main() {
           if (vMisc.y < 0.003) discard;
           // two ropes of smoke out of the picture (src/smoke-picture.js): fresh, and what it has become when it is old. How far along: in lengths of the picture
@@ -238,11 +248,7 @@ export class Ribbons {
           vec4 t = vec4(0.0); if (old < 0.99) t = rope(vMisc.z, 0.75 + v * 0.125, dx, dy, much); if (old > 0.01) t = mix(t, rope(vMisc.z * 0.71 + 0.37, 0.875 + v * 0.125, dx * vec2(0.71, 1.0), dy * vec2(0.71, 1.0), much), old);
           // (close by, up one's own missile's trail, 128 points across are a blur: there it has the face of the great columns too, as long as it is wide)
           float fine = 1.0 - smoothstep(0.008, 0.022, px);
-          if (fine > 0.0) {
-            float M = floor(much), f = much - M, k = 5.2 * exp2(-M), at = vMisc.z * k; vec2 p = vec2(at + 0.31 * M, v * 0.72 + 0.4 * M), gx = vec2(dx.x * k, dx.y * 5.76), gy = vec2(dy.x * k, dy.y * 5.76);
-            vec4 B = textureGrad(uBoil, p, gx, gy); if (f > 0.0) B = mix(B, textureGrad(uBoil, vec2(at * 0.5 + 0.31 * (M + 1.0), p.y + 0.4), gx * vec2(0.5, 1.0), gy * vec2(0.5, 1.0)), f);
-            t.b = max(t.b + (B.b - 0.5) * 1.1 * fine, 0.02); t.rg += (B.rg - 0.50196) * 0.9 * fine; t.a = clamp(t.a + (B.a - 0.46) * 2.2 * fine * t.a * (1.0 - t.a), 0.0, 1.0);
-          }
+          if (fine > 0.0) boilOn(t, vMisc.z, v, dx, dy, much, fine);
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
           float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
