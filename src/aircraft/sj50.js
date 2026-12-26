@@ -64,6 +64,18 @@ const BRAKE = { z0: 3.75, z1: 4.95, arc: 30 * DEG };
 const BELLY = { x: 0.33, z: -1.05, z0: -3.2, z1: 1.1, r: 0.125 };           // the two troughs the belly missiles lie in
 const SHOULDER = { x: 1.24, y: 0.3, z: -0.6, z0: -1.45, z1: 0.35 };
 
+// The wing's middle lies over the body on the paint sheet, and would wear the body's frames and door lines. It takes the paint of
+// the wing's own inner stretch instead, turned about the flap's end (so that the lines meet there), at the chord it has there.
+const along = (x, z, y) => PZ + (z - PZ) * chord(y) / chord(x);
+function ownPaint(geo, s) {
+  const P = geo.attributes.position, U = geo.attributes.uv, e = FLAP.a;
+  for (let i = 0; i < P.count; i++) {
+    const x = Math.abs(P.getX(i)), y = 2 * e - x; if (x >= e - 1e-4 || U.getY(i) > 0.745) continue;
+    U.setXY(i, ...(U.getX(i) < 0.5 ? F.uvTop : F.uvBottom)(s * y, along(x, P.getZ(i), y)));
+  }
+  return geo;
+}
+const capTop = (x, y, z) => F.uvTop(1.6 + x, along(0, z, 1.6)), capUnder = (x, y, z) => F.uvBottom(1.6 + x, along(0, z, 1.6));      // (its round cap and foot: one piece of it, from side to side)
 // a ring round the pivot at height y
 const ring = (r, y, n) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n; return [r * Math.sin(a), y, PZ + r * Math.cos(a)]; });
 
@@ -93,7 +105,7 @@ export function* steps({ far = false } = {}) {
     // ---- the wing's halves: one blade from tip to tip (they meet under the drum's cap)
     const inner = F.wingPanel({ sign: s, at, far, k, spans: far ? [0, 3.52] : [0, 0.6, 3.52], cut: FLAP });
     const outer = F.wingPanel({ sign: s, at, far, k, spans: far ? [3.52, HALF] : [3.52, 6.05, ...tipSpans(HALF, 0.5)], wicks: 3, cut: AILERON });
-    W.push(...inner.fixed, ...outer.fixed); Wdark.push(...(inner.dark ?? []), ...(outer.dark ?? []));
+    W.push(...inner.fixed.map(g => ownPaint(g, s)), ...outer.fixed); Wdark.push(...(inner.dark ?? []), ...(outer.dark ?? []));
     yield;
     if (outer.moving) {
       const on = (name, m, drive) => F.mover(out, name + side, m.moving ?? m.geo, new THREE.Vector3(...(m.hinge?.origin ?? m.origin)).sub(new THREE.Vector3(0, WY, PZ)), m.hinge?.axis ?? m.axis, { ...drive, parent: 'wing' });
@@ -175,10 +187,10 @@ export function* steps({ far = false } = {}) {
     dark.push(K.surface([ring(D.r - 0.045, D.y - 0.01, N), ring(D.r - 0.045, D.y + D.gap + 0.02, N)], K.DARK_UV, null, [0, D.y, PZ]), K.surface([ring(0.02, D.y - 0.006, N), ring(D.r - 0.03, D.y - 0.006, N)], K.DARK_UV, [0, 1, 0]));
     // on the wing: its round foot, and a low cap over the bearing with a rim
     const under = (r, x0) => ring(r, 0, N).map(p => [p[0], x0, p[2]]), f = D.y + D.gap;
-    W.push(K.surface([under(0.03, f), under(D.r - 0.02, f)], F.down, [0, -1, 0]), K.surface([under(D.r - 0.02, f), under(D.r, f + 0.015), under(D.r, WY - 0.02)], F.down, null, [0, WY, PZ]));
+    W.push(K.surface([under(0.03, f), under(D.r - 0.02, f)], capUnder, [0, -1, 0]), K.surface([under(D.r - 0.02, f), under(D.r, f + 0.015), under(D.r, WY - 0.02)], capUnder, null, [0, WY, PZ]));
     const st0 = wingAt(1), up = (x, z) => { const st = st0(Math.abs(x)), c = clamp((z - st.le[2]) / (st.te[2] - st.le[2]), 0, 1); return st.le[1] + K.halfThick(st, c); };
     const cap = [[0.54, -0.004], [0.535, 0.012], [0.5, 0.02], [0.36, 0.034], [0.18, 0.042], [0.015, 0.045]].map(([r, h]) => ring(r, 0, N).map(p => [p[0], up(p[0], p[2]) + h, p[2]]));
-    W.push(K.surface(cap, F.up, [0, 1, 0]));
+    W.push(K.surface(cap, capTop, [0, 1, 0]));
     if (!plain) Wdark.push(K.surface([ring(0.355, 0, N), ring(0.345, 0, N)].map(r => r.map(p => [p[0], up(p[0], p[2]) + 0.0365, p[2]])), K.DARK_UV, [0, 1, 0]));      // the joint round its middle plate
     // twelve bolts round the cap, each in its own dark countersink
     if (!plain) for (let i = 0; i < 12; i++) { const a = (i + 0.5) * Math.PI / 6, x = 0.43 * Math.sin(a), z = 0.43 * Math.cos(a), y = up(x, PZ + z) + 0.034, d = 0.012; Wdark.push(K.surface([[[x - d, y, PZ + z], [x, y, PZ + z - d]], [[x, y, PZ + z + d], [x + d, y, PZ + z]]], K.DARK_UV, [0, 1, 0])); }
@@ -261,7 +273,7 @@ export function* steps({ far = false } = {}) {
     // (seen from above the wing square across lies over the body on the same part of the sheet: what is painted on it starts outside the body)
     // bare metal: the wing's, the tailplanes' and the fin's leading edges polished, the tail unpainted and stained by its own heat
     zones: [
-      { kind: 'steel', on: 'both', pts: band(1.02, HALF, x => LE(x) - 0.05, x => LE(x) + 0.13 * chord(x)) },
+      { kind: 'steel', on: 'both', pts: band(0.97, HALF, x => LE(x) - 0.05, x => LE(x) + 0.13 * chord(x)) },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.17, -5.72], [0.17, -5.72], [0.4, -4.75], [0.3, -4.7], [-0.3, -4.7], [-0.4, -4.75]] },      // (matt black ahead of the windscreen, against glare)
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.77, 5.3], [0.77, 5.3], [0.6, 6.4], [0.6, 6.6], [-0.6, 6.6], [-0.6, 6.4]], from: [0, 6.6] },
       { kind: 'steel', on: 'both', pts: [[0.55, 5.0], [2.4, 6.76], [2.4, 6.86], [0.55, 5.16]] },
