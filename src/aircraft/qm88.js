@@ -49,7 +49,7 @@ const BODY = { ...MADE, bottomY: (z, x) => { const f = MADE.sec(z), xh = Math.mi
 const { topY, bottomY } = BODY;
 
 // ---- the crew of two side by side under one wide hood: two flat panes meeting on a post, and a frame down the middle
-const CAN = flatScreen(K.hood({ topY, z0: -8.6, z1: -2.2, crown: [-5.7, 1.50], wide: [-6.05, 0.90], end: [-4.3, 1.31, 0.75], lean: 27, bend: 0.95, blunt: 0.85, tail: 0.5 }), { bowZ: -6.95, zF: -7.78, low: 0.5, high: 0.58, split: true });
+const CAN = flatScreen(K.hood({ topY, z0: -8.6, z1: -2.2, crown: [-5.7, 1.50], wide: [-5.95, 0.84], end: [-4.3, 1.31, 0.71], lean: 27, bend: 0.95, blunt: 0.6, tail: 0.5 }), { bowZ: -6.83, zF: -7.66, low: 0.44, high: 0.52, split: true });
 const HEAD_Z = -5.85, HEADS = [0.34, -0.34].map(x => [x, 1.02, HEAD_Z]);
 
 // ---- the wing: low on the nacelles' sides, thick at the root, its front edge kinked, its back edge swept forward
@@ -66,8 +66,8 @@ const STAB_Y = 0.10, STAB_PIVOT_Z = 8.95, STAB_DROP = 5 * DEG, STAB = [[2.28, 7.
 const stabAt = sign => { const run = STAB[1][0] - STAB[0][0], y1 = STAB_Y - run * Math.tan(STAB_DROP); return tipped(K.taper({ rootLE: [sign * STAB[0][0], STAB_Y, STAB[0][1]], rootTE: [sign * STAB[3][0], STAB_Y, STAB[3][1]], tipLE: [sign * STAB[1][0], y1, STAB[1][1]], tipTE: [sign * STAB[2][0], y1, STAB[2][1]], span: run, thick: [0.046, 0.034] }), run, { run: 0.3, lead: 0.34, trail: 0.05, round: false }); };
 
 // ---- four bays in the tunnel's roof, two and two; a long missile in each
-const BAYS = [[-3.0, 1.5], [1.75, 6.25]].flatMap(([z0, z1]) => [1, -1].map(s => ({ x0: s > 0 ? 0.04 : -0.84, x1: s > 0 ? 0.84 : -0.04, z0, z1, deep: 0.74, every: 1.5, pipes: 1, nz: 2 })));
-const RAILS = [3.3, 4.35, 5.4, 6.45];
+const BAYS = [[-3.0, 1.5], [1.75, 6.25]].flatMap(([z0, z1]) => [1, -1].map(s => ({ x0: s > 0 ? 0.04 : -0.84, x1: s > 0 ? 0.84 : -0.04, z0, z1, deep: 0.74, every: 2.2, pipes: 0, nz: 2 })));
+const RAILS = [3.25, 4.35, 5.45, 6.5];
 
 // The point of the body's side at height y, `lift` off the skin.
 const flank = (z, y, s, lift = 0) => { const f = BODY.sec(z), skinY = y > f.yc ? topY : bottomY, k = y > f.yc ? 1 : -1; let a = 0, b = f.w; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if ((skinY(z, m) - y) * k > 0) a = m; else b = m; } return [s * (a + lift), y, z]; };
@@ -85,9 +85,12 @@ const pullRod = i => [1, 4, 7, 10, 13].includes(i);
 // The inside of a pipe behind its throat, as the kit's own (fewer sides: the pipes are small).
 const throat = (x, y) => K.surface([[EXIT - 0.655, 0.385 * 0.84], [EXIT - 0.93, 0.404], [EXIT - 1.71, 0.404], [8.5, 0.396]].map(([z, r]) => Array.from({ length: 25 }, (_, i) => [x + Math.cos(Math.PI * i / 12) * r, y + Math.sin(Math.PI * i / 12) * r, z])), (a, b, c, v, u) => [u * 7, v], null, [x, y, 9.4], true);
 
+// The ring that holds the flame, in front of the wall that glows.
+const holder = (x, y) => K.surface([[0.302, 0], [0.277, 0.02], [0.252, 0]].map(([r, d]) => Array.from({ length: 17 }, (_, i) => [x + Math.cos(Math.PI * i / 8) * r, y + Math.sin(Math.PI * i / 8) * r, 8.74 + d])), DARK_UV, [0, 0, 1]);
+
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, small = !far && !plain;
-  const skin = K.fuselage(BODY, { rings: far ? 12 : 38, cols: far ? 9 : 19, capCols: far ? 9 : 19, uvTop, uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  const skin = K.fuselage(BODY, { rings: far ? 12 : 33, cols: far ? 9 : 19, capCols: far ? 9 : 19, uvTop, uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   yield;
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -99,7 +102,7 @@ export function* steps({ far = false } = {}) {
       const nz = K.nozzle({ x: s * N.PIPE_X, y, start: 9.55, exit: EXIT, r0: 0.48, r1: 0.385, pipeEnd: 8.5, tail: N.END_Z - 0.02, petals: 9, n: far ? 8 : 17, far });
       // (four pipes at the price of three: one burnt ring and one flame holder each, not two, and the links on every other petal left off)
       const brackets = nz.shell.length - 14, last = nz.shell.length;
-      noz.push(...(far || plain ? nz.shell : nz.shell.filter((g, i) => i !== brackets - 1 && !(i >= last - 14 && pullRod(i - last + 14))))); bores.push(far ? nz.bore : throat(s * N.PIPE_X, y)); discs.push(nz.disc); dark.push(...nz.dark.filter((g, i) => i !== 2));
+      noz.push(...(far || plain ? nz.shell : nz.shell.filter((g, i) => i !== brackets - 1 && !(i >= last - 14 && pullRod(i - last + 14))))); bores.push(far ? nz.bore : throat(s * N.PIPE_X, y)); discs.push(nz.disc); dark.push(...(far ? nz.dark : [nz.dark[0], holder(s * N.PIPE_X, y), ...nz.dark.slice(3)]));
       yield;
     }
     // the wing: an inner piece with the flap, an outer one with the aileron
@@ -120,7 +123,7 @@ export function* steps({ far = false } = {}) {
     }
     yield;
     // the tall fin on the nacelle's top, with its rudder
-    const fa = finAt(s), fin = F.fin({ sign: s, at: fa, far, k: 12, wicks: 2, spans: far ? [-0.2, FIN.h] : [-0.2, 0, 1.0, 2.0, ...tipSpans(FIN.h, 0.32, false)], cut: { ...RUDDER, frac: st => 1 - lerp(1.08, 0.66, st.s / FIN.h) / K.chordOf(st) } });
+    const fa = finAt(s), fin = F.fin({ sign: s, at: fa, far, k: 10, wicks: 2, spans: far ? [-0.2, FIN.h] : [-0.2, 0, 1.0, 2.0, ...tipSpans(FIN.h, 0.32, false)], cut: { ...RUDDER, frac: st => 1 - lerp(1.08, 0.66, st.s / FIN.h) / K.chordOf(st) } });
     skin.push(...fin.fixed);
     if (fin.moving) { dark.push(...fin.dark); F.mover(out, 'rudder' + side, fin.moving, fin.hinge.origin, fin.hinge.axis, { yaw: 22 * DEG, brake: s * 8 * DEG, max: 28 * DEG }); }
     if (!far) skin.push(...K.fillet({ body: N.asBody(s), at: fa, normal: fa.normal, from: -0.2, r: 0.2, out: 0.28, to: RUDDER.a - 0.03, K: 9, M: 3, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvTop(x, z) }));
@@ -175,7 +178,7 @@ export function* steps({ far = false } = {}) {
     }
     // the frame down the middle of the hood, from the bow back
     const rib = Array.from({ length: 9 }, (_, i) => lerp(CAN.screen.bowZ + 0.02, -4.38, i / 8)), bar = x => rib.map(z => [x, CAN.over(x, z) + 0.02, z]);
-    can.frame = K.merge([can.frame, K.surface([-0.04, 0.04].map(bar), DARK_UV, [0, 1, 0]), ...[-1, 1].map(q => K.surface([bar(q * 0.04), bar(q * 0.046).map(p => [p[0], p[1] - 0.024, p[2]])], DARK_UV, [q, 0, 0]))]);
+    can.struts.push(K.surface([-0.04, 0.04].map(bar), DARK_UV, [0, 1, 0]), ...[-1, 1].map(q => K.surface([bar(q * 0.04), bar(q * 0.046).map(p => [p[0], p[1] - 0.024, p[2]])], DARK_UV, [q, 0, 0])));          // (with the struts: not drawn from the seat, and the cockpit's own hoops are measured from `frame`)
     Object.assign(out, { frame: can.frame, pilot: K.merge(crew.map(c => c.pilot)), seat: K.merge([...crew.map(c => c.seat), ...can.struts]), lights: K.merge(lights) });
   }
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), nozzles: K.merge(noz), bores: K.merge(bores) });
