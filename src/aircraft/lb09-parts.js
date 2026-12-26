@@ -59,3 +59,21 @@ export function pegs({ topY, bottomY }) {
   cup(0.36, 0.98, 0.03, true); cup(-0.3, -0.35, 0.026, false);         // the filler cap and the earthing point
   return out;
 }
+
+// A short blade under the wing that follows its curve, with a launch rail on it: `y` the rail's middle, `low(z)` the wing's underside.
+export function hanger({ x, z0, z1, y, low }) {
+  const a = z0 + 0.3, b = z1 - 0.2, zs = [0, 0.05, 0.16, 0.36, 0.6, 0.82, 1], half = [0.002, 0.014, 0.024, 0.027, 0.024, 0.013, 0.002];
+  const side = s => K.surface(zs.map((f, i) => [low(lerp(a, b, f)) + 0.012, y + 0.02].map((h, k) => [x + s * half[i], h, lerp(a, b, f) - (k ? 0.09 * (1 - f) : 0)])), F.down, [s, 0, 0]);
+  return [side(1), side(-1), ...K.launcher({ x, y, w: 0.045, h: 0.052, z0, z1, uv: F.uvBottom })];
+}
+// A small smooth dome (a satellite aerial)
+export function dome({ z, r, skinY }) {
+  const ring = (q, h) => Array.from({ length: 15 }, (_, i) => { const a = Math.PI * 2 * i / 14, px = Math.cos(a) * q, pz = z + Math.sin(a) * q * 1.25; return [px, skinY(pz, px) + h, pz]; });
+  return K.surface([ring(r, -0.004), ring(r * 0.94, 0.012), ring(r * 0.6, 0.021), ring(0.003, 0.024)], DARK_UV, [0, 1, 0]);
+}
+// The gun in the body's sharp edge: a slim blister along it, open in front, with the barrel's end standing in the mouth. { skin, dark }
+export function gunPort({ at: [x, y, z] }) {
+  const pod = K.pod({ x, y, rx: 0.062, ry: 0.052, n: 12, stations: [[z, 0.66], [z + 0.03, 0.8], [z + 0.12, 0.96], [z + 0.3, 1], [z + 0.62, 0.62], [z + 0.86, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const ring = (r, zz) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * 2 * i / 12; return [x + Math.cos(a) * r * 1.19, y + Math.sin(a) * r, zz]; });
+  return { skin: [pod], dark: [K.surface([ring(0.0345, z - 0.001), ring(0.028, z + 0.004), ring(0.002, z + 0.03)], DARK_UV, [0, 0, -1]), F.barrel(x, y, z - 0.035, z + 0.05, 0.0165, 10)] };
+}

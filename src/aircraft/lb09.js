@@ -6,8 +6,8 @@
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 import { tipped, tipSpans } from './tips.js';
-import { aerial, plate, scoop, vents } from './vents.js';
-import { cover, foldJoint, pegs } from './lb09-parts.js';
+import { plate, scoop, vents } from './vents.js';
+import { cover, dome, foldJoint, gunPort, hanger, pegs } from './lb09-parts.js';
 
 const { DEG, lerp, clamp } = K;
 
@@ -41,7 +41,7 @@ const KEYS = [
 const NOSE_Z = -4.28, TAIL_Z = 3.6, ENGINE_Y = 0, EXIT_Z = 3.93, LIP_Z = -0.86;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 4), on = F.ramp(-0.92, 0.05, z), off = 1 - F.ramp(0.7, 3.3, z);
-  return (0.27 * on * off * F.gauss((Math.abs(x) - 0.44) / 0.3)                                // the two trunks behind the mouths
+  return (0.36 * on * off * F.gauss((Math.abs(x) - 0.47) / 0.3)                                // the two trunks behind the mouths
     + 0.1 * F.ramp(-0.8, 0.3, z) * (1 - F.ramp(1.6, 3.3, z)) * F.gauss(x / 0.26)) * keep;        // and the low spine between them, where the lug sits
 }, [2.4, 0.66]);
 const { topY, bottomY } = BODY;
@@ -56,7 +56,7 @@ const wingAt = sign => tipped(F.sections(sign, [0.7, 0.9, 1.1, 2.8].map(x => [x,
 const WING_N = s => [s * Math.sin(8 * DEG), Math.cos(8 * DEG), 0];
 const FLAP = { a: 1.14, b: FOLD - 0.06, frac: st => 1 - 0.5 / K.chordOf(st) }, AILERON = { a: FOLD + 0.05, b: TIP - 0.26, frac: st => 1 - 0.36 / K.chordOf(st) };
 const SLAT = { a: 1.22, b: FOLD - 0.04, frac: 0.13, under: 0.07, lift: 0.006, thick: 0.008 };
-const RAILS = [1.95, 1.4], wingLow = K.under(wingAt(1));
+const RAILS = [1.95, 1.4], wingLow = K.under(wingAt(1)), railY = x => wingLow(0.5 * (LE(x) + TE(x)), x) - 0.15;
 
 // ---- the three fins. Each turns whole on a spindle that stands in a low boss on the body
 const TOP_FIN = { root: [0, 0.5], cant: 0, z: 2.78 }, SIDE_FIN = { root: [0.68, 0.2], cant: 40 * DEG, z: 2.76 };
@@ -65,7 +65,7 @@ const HIGH_TOP = 1.12, HIGH_SIDE = 1.3;
 const topFin = () => fin(1, TOP_FIN, HIGH_TOP), sideFin = s => fin(s, SIDE_FIN, HIGH_SIDE);
 function wholeFin({ at, sign, high, single, far, pivot }) {
   const g = K.merge(K.flyingSurface({
-    at, spans: far ? [0.03, high] : [0.03, 0.4, 0.75, ...tipSpans(high, 0.16)], normal: at.normal, K: far ? 2 : 12, rootWall: true, wicks: 1,
+    at, spans: far ? [0.03, high] : [0.03, 0.4, 0.75, ...tipSpans(high, 0.16)], normal: at.normal, K: far ? 2 : 12, rootWall: true, wicks: 0,
     uvUp: (x, y, z) => finUV(z, Math.max(0, at.up(x, y)), sign > 0, false), uvDown: (x, y, z) => finUV(z, Math.max(0, at.up(x, y)), sign < 0, !single),
   }).fixed);
   g.translate(-pivot[0], -pivot[1], -pivot[2]);
@@ -73,7 +73,7 @@ function wholeFin({ at, sign, high, single, far, pivot }) {
 }
 
 const BRAKE = { x0: -0.27, x1: 0.27, z0: 1.25, z1: 2.05 }, MOUTH = { centre: [0.5, 0.5], half: [0.27, 0.3], square: 0.86, lean: 0.03, rakeFrom: [0.5, 0.5], rake: [0.55, -0.35] };
-const LUG_Z = 0.72, GUN = [-0.62, -0.1, -2.92];
+const LUG_Z = 0.72, GUN = [-0.735, -0.115, -2.95];
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, up = F.up, down = F.down;
@@ -113,14 +113,14 @@ export function* steps({ far = false } = {}) {
     yield;
     const it = K.intake({
       ...MOUTH, sign: s, uv: F.uvTop, n: far ? 6 : 26, probe: far ? 0 : 5, join: far ? null : { body: BODY, inner: 235, r: 0.09 },
-      outer: far ? [[LIP_Z + 0.05, 1.0, 1], [0.8, 0.5, 0]] : [[1.0, 0.5, 0], [0.5, 0.8, 0], [0.0, 0.98, 0.2], [-0.5, 1.03, 0.7], [LIP_Z + 0.07, 1.01, 1], [LIP_Z + 0.015, 0.985, 1], [LIP_Z, 0.95, 1], [LIP_Z + 0.025, 0.91, 1], [LIP_Z + 0.14, 0.885, 0.95]],
+      outer: far ? [[LIP_Z + 0.05, 1.0, 1], [0.8, 0.5, 0]] : [[1.05, 0.2, 0], [0.75, 0.52, 0], [0.4, 0.78, 0], [0.0, 0.95, 0.2], [-0.45, 1.02, 0.65], [LIP_Z + 0.07, 1.01, 1], [LIP_Z + 0.015, 0.985, 1], [LIP_Z, 0.95, 1], [LIP_Z + 0.025, 0.91, 1], [LIP_Z + 0.14, 0.885, 0.95]],
       duct: far ? [[LIP_Z + 0.06, 0.95, 1], [LIP_Z + 0.1, 0.03, 1]] : [[LIP_Z + 0.14, 0.885, 0.95], [-0.4, 0.84, 0.5], [0.0, 0.7, 0.2], [0.25, 0.55, 0], [0.3, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
     yield;
     if (far) continue;
     // two rails a side, close in, their pylons short
-    for (const x of RAILS) { const z = 0.52 * (LE(x) + TE(x)); skin.push(...F.rail(s * x, wingLow(z, x) + 0.02, z - 0.75, z + 0.7, 0.17)); }
+    for (const x of RAILS) { const z = 0.52 * (LE(x) + TE(x)); skin.push(...hanger({ x: s * x, z0: z - 0.78, z1: z + 0.72, y: railY(x), low: zz => wingLow(zz, x) })); }
     for (const x of [1.55, 2.02]) skin.push(K.fairing({ x: s * x, z0: TE(x) - 1.0, z1: TE(x) - 0.47, rx: 0.035, ry: 0.045, skinY: wingLow, up: -1, uv: F.uvBottom, n: 6, rows: 6 }));      // the flap's two jacks
     lights.push(F.bodyStrip(BODY, s, -3.55, -3.1, 0.72, 0.88));
   }
@@ -154,8 +154,9 @@ export function* steps({ far = false } = {}) {
       }
       dark.push(...pegs({ body: BODY, topY, bottomY }));
     }
-    dark.push(...K.probes(BODY, [-3.72]), ...[1, -1].flatMap(s => vents({ x0: s * 0.42, x1: s * 0.62, z: 1.45, n: 4, gap: 0.085, deep: 0.03, rake: 0.09, skinY: topY })),
-      aerial('puck', 1.35, topY), K.blade(0, bottomY(-2.0, 0), -2.0, -1), F.barrel(GUN[0], GUN[1], GUN[2], GUN[2] + 0.5, 0.028, 10));
+    const gun = gunPort({ at: GUN });
+    dark.push(...K.probes(BODY, [-3.72]), ...[1, -1].flatMap(s => vents({ x0: s * 0.44, x1: s * 0.6, z: 1.42, n: 5, gap: 0.062, deep: 0.021, rake: 0.07, skinY: topY })),
+      dome({ z: 1.36, r: 0.075, skinY: topY }), K.blade(0, bottomY(-2.0, 0), -2.0, -1), ...gun.dark); skin.push(...gun.skin);
     out.frame = can.frame; out.seat = c.seat; out.lights = K.merge(lights);
   }
   yield;
@@ -168,7 +169,7 @@ export function* steps({ far = false } = {}) {
     wingtipR: [TIP, tipY, 1.9], wingtipL: [-TIP, tipY, 1.9],
     lights: { right: [TIP - 0.02, tipY, 1.45], left: [-TIP + 0.02, tipY, 1.45], tail: [0, 0.5 + HIGH_TOP + 0.02, 3.6], beacon: [0, topY(1.05, 0) + 0.04, 1.05] },
     gun: [GUN[0], GUN[1], GUN[2] - 0.03], stores: ['short', 'short', 'short', 'short'],
-    rails: RAILS.flatMap(x => { const z = 0.52 * (LE(x) + TE(x)), y = wingLow(z, x) + 0.02 - 0.17 - 0.066; return [[x, y, z], [-x, y, z]]; }),
+    rails: RAILS.flatMap(x => { const z = 0.52 * (LE(x) + TE(x)), y = railY(x) - 0.058; return [[x, y, z], [-x, y, z]]; }),
   };
   // ---- for the painter: outlines in the sheet's metres (SHEET times the aircraft's own)
   const k = SHEET, T = pts => pts.map(([a, b]) => [a * k, b * k]);
