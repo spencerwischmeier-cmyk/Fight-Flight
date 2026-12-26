@@ -5,8 +5,8 @@
 // Beyond the grid the painted woods carry on by themselves.
 //
 // Each is a picture of a tree that turns to the camera (two triangles; the pictures are those round the airfield, around.js) and leans back
-// for whoever looks down on it. Two rings, both pushed out ahead of the camera, where they are seen: every tree to about 280 m, and one in
-// five from there to 930 m, standing up out of the painted crowns. One draw call, about 12,600 triangles, and only below 2,600 m.
+// for whoever looks down on it. Two rings, both pushed out ahead of the camera, where they are seen: every tree to about 260 m, and one in
+// nine from there to 930 m, standing up out of the painted crowns. One draw call, about 14,100 triangles, and only below 2,600 m.
 import * as THREE from 'three';
 import { COUNTRY_GLSL } from './town.js';
 import { STAND_FRAG } from './around.js';
@@ -15,7 +15,7 @@ import { MOMENT_PARS } from './moment.js';
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
 // [instances each way from the ring's middle, metres between them, how far ahead of the camera the middle is pushed]
-const RINGS = [{ half: 26, step: 11, ahead: 150 }, { half: 36, step: 26, ahead: 620 }];
+const RINGS = [{ half: 31, step: 8.5, ahead: 140 }, { half: 36, step: 26, ahead: 620 }];
 const REACH = RINGS[1].half * RINGS[1].step, INNER = RINGS[0].half * RINGS[0].step;
 
 const VERT = /* glsl */`

@@ -244,6 +244,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
   if (steep < 0.55 && !onField) { float fine2 = log2(metres * 1.9); cover = textureLod(uCover, cu, fine2); toSun = textureLod(uCover, cu + sunward, fine2); }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
+  if (metres < 0.7 && steep < 0.55 && !onField) tuft += (textureLod(uCover, vec2(cu.y, -cu.x) * 5.3 + 0.17, log2(metres * 1.9 * 5.3)).g - 0.469) * 0.9 * (1.0 - smoothstep(0.35, 0.7, metres));      // (blades and stones, from low down)
   vec2 bump = vec2(fine - 0.5 + 0.35 * (cover.g - toSun.g), mid - 0.5);
 #endif
 #ifdef STRUCT
@@ -351,7 +352,7 @@ ${rockOf('p.x', 'p.y', 'Ng.xz')}
   vec2 homeW = fwidth(vHome);
   float metre = max(max(homeW.x, homeW.y), 0.05), timber = texture2D(uNoise, WOOD_AT(p)).r;
   if (!onField) {
-    vec2 f = townUV(vHome) + (vec2(big, mid) - 0.5) * vec2(150.0, 26.0);
+    vec2 f = townUV(vHome) + (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heathN) - 0.5) * vec2(46.0, 60.0);
     float farm = farmland(f, h, steep), town = inTown(townUV(vHome)), busy = town;
 #ifdef BASE
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)

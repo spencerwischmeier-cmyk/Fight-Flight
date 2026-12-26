@@ -113,18 +113,20 @@ for I in json.load(open(DIR + 'list.json')):
     T = T + land * (4 + 0.075 * np.clip(T, 0, 900)) * (0.35 + 0.65 * smooth(0.05, 0.5, slope0)) * (fbm(N, cell, 21, 760, 5, True) * 1.1 + fbm(N, cell, 22, 190, 4) * 0.55)
     h, moved, rnd = T.copy(), np.zeros((N, N)), np.random.RandomState(3)
     talus = cell * (1.05 + 1.3 * smooth(-0.35, 0.35, fbm(N, cell, 31, 500, 4)) + 2.2 * smooth(0.45, 1.3, slope0))
+    bare = np.zeros((N, N))
     for it in range(70):
+        if it % 8 == 0: bare = smooth(0.55, 1.0, np.hypot(*np.gradient(ni.gaussian_filter(h, 25 / cell), cell)))
         f, order, rec = drain(h, rnd.rand(1 << 16)); breach(h, order, rec, land, 9.0); h = np.where(land > 0, h + 0.03 * np.minimum(f - h, 40) * land, h)
         A = cut(h, order, rec, (0.014 if harrow else 0.009) * (cell / 12), 0.5, cell, land)
         h += (T - h) * (0.026 if harrow else 0.04)
-        if it in (44, 56): sl = np.hypot(*np.gradient(ni.gaussian_filter(h, 30 / cell), cell)); up = land * smooth(0.45, 1.0, sl) * (16 if it == 44 else 11) * fbm(N, cell, 40 + it, 230 if it == 44 else 105, 3, True); h += up; T = T + up; talus = np.maximum(talus, cell * (1.5 + 1.6 * smooth(0.5, 1.1, sl)))
-        moved *= 0.95; h = slide(h, talus, land, moved); h += 0.045 * land * ni.laplace(h)
+        if it in (44, 56): sl = np.hypot(*np.gradient(ni.gaussian_filter(h, 30 / cell), cell)); up = land * smooth(0.45, 1.0, sl) * (17 if it == 44 else 12) * (1 + 1.1 * smooth(450, 900, h)) * fbm(N, cell, 40 + it, 230 if it == 44 else 105, 3, True); h += up; T = T + up; talus = np.maximum(talus, cell * (1.5 + 1.6 * smooth(0.5, 1.1, sl)))
+        moved *= 0.95; h = slide(h, talus, land, moved); h += 0.045 * land * (1 - 0.9 * bare) * ni.laplace(h)
     h = T * (1 - land) + h * land if not harrow else T + (h - T) * smooth(0, 0.3, land)
     if not harrow: r = h - spline; h = spline + (r - ni.gaussian_filter(r, 1.6 * size / I['n'] / cell)) * land        # (light only: what is larger than the grid's own squares stays as it was)
     if I['peak'] and harrow: h = np.where(h > 0, h + (I['peak'] - 1 - h.max()) * (np.maximum(h, 0) / h.max()) ** 2.5, h)
     print(I['name'], 'moved by', np.abs(h - spline)[spline > 5].mean().round(1), 'm on average, at most', np.abs(h - spline).max().round(0), 'peak', h.max().round(0), flush=True)
     if harrow:                                               # the heights of the grid: squeezed into a byte each, fine near nothing and coarse far from it
-        c = np.arange(M + 1) * size / M / cell - 0.5; g = ni.map_coordinates(ni.gaussian_filter(h, 0.7), np.meshgrid(c, c, indexing='ij'), order=1, mode='nearest')
+        c = np.arange(M + 1) * size / M / cell - 0.5; g = ni.map_coordinates(ni.gaussian_filter(h, 0.5), np.meshgrid(c, c, indexing='ij'), order=1, mode='nearest')
         half = np.arange(M + 1) / 2; was = ni.map_coordinates(raw, np.meshgrid(half, half, indexing='ij'), order=1, mode='nearest')
         k2 = ni.map_coordinates(keep, np.meshgrid(c, c, indexing='ij'), order=1, mode='nearest'); r = np.where(k2 > 0.004, g - was, 0); r[was < -14] = 0
         top = np.abs(r).max(); q = np.round(np.sign(r) * np.sqrt(np.abs(r) / top) * 127).astype(np.int8); worn[I['name']] = (M, round(float(top), 3), q)
