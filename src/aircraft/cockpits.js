@@ -257,7 +257,7 @@ function measure(model) {
 const C = {
   cloth: [0.016, 0.016, 0.018], panel: [0.03, 0.031, 0.034], bezel: [0.05, 0.052, 0.057], bolt: [0.24, 0.24, 0.22], worn: [0.17, 0.17, 0.16],
   sw: [0.3, 0.3, 0.27], yellow: [0.55, 0.38, 0.03], red: [0.42, 0.035, 0.03], white: [0.46, 0.46, 0.42], leather: [0.1, 0.055, 0.03], black: [0.01, 0.01, 0.012],
-  green: [0.05, 0.3, 0.13], amber: [0.5, 0.24, 0.03], thread: [0.2, 0.18, 0.13],
+  green: [0.05, 0.3, 0.13], amber: [0.5, 0.24, 0.03], thread: [0.135, 0.122, 0.09],
 };
 const SPECS = {
   // a modern glass cockpit: three screens, a head-up glass, a side stick
@@ -704,9 +704,9 @@ export function* cockpitSteps(id, model) {
       t.k = KIND.metal; for (const v of [0.12, up * 0.62]) { const [yy, zz] = at(v); t.stud([(x + xo) / 2, yy, zz + 0.02 - v * 0.012], [0, 0.2, 1], slim * 0.36, C.bolt); }
       t.box(Math.min(x - s * 0.014, xo + s * 0.01), Math.max(x - s * 0.014, xo + s * 0.01), yf - 0.004, yf + 0.012, z0 - 0.055, z0 + 0.05, mul(col, 0.8), mul(col, 0.3));      // its foot on the coaming
       // the cut edge of the plate above the cheek, and along its top: it catches the light
-      const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.002, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.002, ya, za], [0.02, 0.045, 0.03], [0.03, 0.065, 0.045]);
+      const [ya, za] = [y1, z1]; t.k = KIND.glass; t.quad([x - s * 0.0014, ym, zm], [x, ym, zm], [x, ya, za], [x - s * 0.0014, ya, za], [0.02, 0.045, 0.03], [0.03, 0.065, 0.045]);
     }
-    t.quad([-hx, y1 - 0.002, z1], [hx, y1 - 0.002, z1], [hx, y1, z1], [-hx, y1, z1], [0.03, 0.065, 0.045], [0.04, 0.08, 0.055]); t.k = 0;
+    t.quad([-hx, y1 - 0.0014, z1], [hx, y1 - 0.0014, z1], [hx, y1, z1], [-hx, y1, z1], [0.03, 0.065, 0.045], [0.04, 0.08, 0.055]); t.k = 0;
     // the housing: its face to the pilot just ahead of the coaming's edge, its top sloping up to the lens under the glass
     const bw = Math.min(hx * 0.48, 0.09), yb = coam(0, face) - 0.012, yt = -face * Math.tan(brow), zr = z0 + 0.03, yr = Math.min(-zr * Math.tan(brow + 0.35 * DEG), y0 - 0.012), c = 0.007;
     const sec = (y, z, w) => [[-w, yb - 0.02, z], [-w, y - c, z], [-w + c, y, z], [w - c, y, z], [w, y - c, z], [w, yb - 0.02, z]], fr = sec(yt, face, bw), bk = sec(yr, zr, bw * 0.92), body = mul(C.panel, 1.5);
@@ -715,7 +715,7 @@ export function* cockpitSteps(id, model) {
     const h = yt - coam(0, face), ym = yt - h * 0.5, kh = Math.max(0.0035, h * 0.27), n = older ? 4 : 6;
     t.at = new THREE.Matrix4().setPosition(0, 0, face);
     t.k = KIND.lamp; t.key(0, ym, bw * 0.27, kh, 0, 0.002, mul(C.green, 0.6));
-    t.k = KIND.screen; for (let i = 0; i < n; i++) { const k = i < n / 2 ? i - n / 2 : i - n / 2 + 1; t.key(Math.sign(k) * (bw * 0.36 + (Math.abs(k) - 0.5) * bw * (0.4 / (n / 2))), ym, bw * 0.13 / (n / 5), kh * 0.9, 0, 0.005, mul(C.sw, 0.6)); }
+    t.k = KIND.screen; for (let i = 0; i < n; i++) { const k = i < n / 2 ? i - n / 2 : i - n / 2 + 1; t.key(Math.sign(k) * (bw * 0.36 + (Math.abs(k) - 0.5) * bw * (0.4 / (n / 2))), ym, bw * 0.13 / (n / 5), kh * 0.9, 0, 0.005, mul(C.sw, 0.28)); }
     t.k = KIND.rubber; for (const s of [1, -1]) t.knob(s * bw * 0.88, ym, Math.min(bw * 0.1, kh * 1.2), 0, 0.014, mul(C.sw, 0.35));
     t.at = null; t.k = KIND.glass;
     { const L = lerp(face, zr, 0.55), y = lerp(yt, yr, 0.55) + 0.0012, R = bw * 0.62, tilt = (yr - yt) / (zr - face), P = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2, dz = Math.sin(a) * R * 0.8; return [Math.cos(a) * R, y + dz * tilt, L + dz]; }); for (let i = 1; i < 11; i++) t.tri(P[0], P[i], P[i + 1], [0.02, 0.05, 0.045], [0.05, 0.1, 0.09], [0.03, 0.07, 0.06]); }      // the lens

@@ -59,7 +59,7 @@ export function seatSurface(m, U) {
         float sRim = (1.0 - smoothstep(0.0, max(0.0011, sPx * 1.3), min(sSide.x, sSide.y) * sPx)) * clamp(0.0016 / sPx, 0.4, 1.0) * step(vSeatK.x, 1.5);
         // rubbed through to the metal: where the broad cloud and the fine one both run high, on edges, and down the ridge of a casting where hands and helmets pass
         float sRidge = sMetal * smoothstep(0.80, 0.97, -dot(sN, normalize(vSeatAt)));
-        float sBare = max(sPaint * smoothstep(0.74, 0.84, sWide.r * 0.8 + sFine.b * 0.42) * step(0.03, sTone), max((sPaint + sMetal) * sRim * smoothstep(0.40, 0.62, sWide.g * 0.6 + sFine.r * 0.5), sRidge * smoothstep(0.60, 0.72, sWide.g * 0.55 + sFine.b * 0.45 + sFine.r * 0.12)));
+        float sBare = max(sPaint * smoothstep(0.74, 0.84, sWide.r * 0.8 + sFine.b * 0.42) * step(0.03, sTone), max((sPaint + sMetal) * sRim * smoothstep(0.40, 0.62, sWide.g * 0.6 + sFine.r * 0.5), 0.8 * sRidge * smoothstep(0.62, 0.80, sWide.g * 0.35 + sFine.b * 0.5 + sLong.g * 0.35)));
         // and scuffed by boots and buckles, in long thin lines
         float sScuff = (sPaint * step(0.03, sTone) + 0.8 * sMetal + 0.5 * sPlastic) * smoothstep(0.075, 0.0, sLong.b) * smoothstep(0.46, 0.66, sWide.g) * (1.0 - sSoft);
         // woven: canvas over the coaming, a finer cloth on the pilot; both blur to plain cloth where a dot is wider than a thread
@@ -138,7 +138,7 @@ vec3 seatHorizon(vec2 at) {
   vec2 p = (at - 0.5) * 128.0, l = vec2(p.x * uTilt.x + p.y * uTilt.y, p.y * uTilt.x - p.x * uTilt.y); float dot1 = max(fwidth(at.x), fwidth(at.y)) * 128.0 + 1e-4;      // (as if it were 128 across; dot1: one dot of the picture)
   float up = l.y + uTilt.z * 1.7, line = up / 17.0, n = floor(line + 0.5), off = up - n * 17.0, third = step(abs(mod(n + 30.0, 3.0)), 0.5), wide = mix(9.0, 16.0, third);
   vec3 c = mix(mix(vec3(0.105, 0.045, 0.014), vec3(0.055, 0.025, 0.009), clamp(-up / 90.0, 0.0, 1.0)), mix(vec3(0.020, 0.115, 0.215), vec3(0.004, 0.030, 0.085), clamp(up / 120.0, 0.0, 1.0)), smoothstep(-dot1, dot1, up));
-  float edge = 0.55 + 0.5 * dot1, some = step(abs(n), 9.0), ink = smoothstep(edge + dot1 * 0.5, edge - dot1 * 0.5, abs(off)) * step(abs(l.x), n == 0.0 ? 90.0 : wide) * some;
+  float edge = 0.55 + 0.5 * dot1, some = step(abs(n), 9.0) * (n == 0.0 ? 1.0 : step(length(p), 46.0)), ink = smoothstep(edge + dot1 * 0.5, edge - dot1 * 0.5, abs(off)) * step(abs(l.x), n == 0.0 ? 90.0 : wide) * some;
   vec2 f = vec2((l.x - wide - 2.0) / 13.0, off / 13.0 + 0.5); if (third > 0.5 && n != 0.0 && some > 0.5 && f.x > 0.02 && f.x < 0.98 && f.y > 0.02 && f.y < 0.98) ink = max(ink, texture2D(map, vec2((abs(n) / 3.0 - 1.0 + f.x) * 0.25, f.y)).r);
   float r = length(l), a = atan(l.x, l.y) * 57.29578, tick = abs(a - 30.0 * floor(a / 30.0 + 0.5)) * r * 0.01745;      // the bank's marks, every thirty degrees, and the pointer under them
   ink = max(ink, smoothstep(edge + dot1 * 0.5, edge - dot1 * 0.5, tick) * step(abs(a), 65.0) * step(49.0, r) * step(r, 55.0));
@@ -196,7 +196,7 @@ export function makeHood(U) {
       void main() {
         vec3 d = normalize(vTo), n = normalize(vN); if (dot(d, n) < 0.0) n = -n;
         float lean = dot(d, n), f = pow(1.0 - lean, 5.0);
-        // What the glass gives back of the inside and of the far side's sky, a twentieth of it, more where it curves away (round 18). The line of sight thrown
+        // What the glass gives back of the inside and of the far side's sky, a twelfth of it, as two bare faces of clear plastic do, more where it curves away (round 18). The line of sight thrown
         // back: up and out through the glass it finds the sky, a dark sea under it; down, the tub with the sun on its coaming; straight back, the pilot's own helmet.
         vec3 r = d - 2.0 * lean * n; float up = dot(r, uUpSeat);
         vec3 back = uSkySeat * mix(0.22, mix(1.0, 0.4, smoothstep(0.0, 0.7, up)), smoothstep(-0.02, 0.03, up));
@@ -205,7 +205,7 @@ export function makeHood(U) {
         vec3 m = vec3(0.0, 0.03, 0.12) - vAt; float mine = smoothstep(0.17, 0.12, length(m - r * dot(m, r))) * step(0.0, dot(m, r));
         vec3 shine = uSunCol * max(uSunSeat.y, 0.0);
         back = mix(back, uSkySeat * 0.035 + shine * 0.0009, tub); back = mix(back, uSkySeat * (0.10 + 0.12 * max(0.0, dot(normalize(vAt), uUpSeat))) + shine * 0.0030, mine);
-        float give = 0.045 + 0.5 * f; vec3 col = back * give; float a = 0.35 * give;
+        float give = 0.08 + 0.5 * f; vec3 col = back * give; float a = 0.35 * give;
         // dust and the smear of a cloth, low down along the frame, where nobody can wipe: it takes the light of the sky, and the sun's when that is ahead
         float c = dot(d, uSunSeat), low = smoothstep(-0.02, -0.26, vAt.y);
         if (low > 0.0) { vec4 rub = texture2D(uGrain, vec2(vAt.z * 1.7, vAt.y * 1.1 + vAt.x)); float film = low * (0.25 + 0.75 * smoothstep(0.35, 0.7, rub.r)) * (0.6 + 0.8 * rub.g); col += (uSkySeat * 0.05 + uSunCol * 0.0014 * pow(max(c, 0.0), 5.0)) * film; a += 0.05 * film; }

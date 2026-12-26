@@ -31,7 +31,7 @@ edges bright and prints a few pale marks on keys; over 1.5 it is a mirror's face
 
 ## Glass
 
-`makeHood`: the line of sight is thrown back by the curve of the glass; it finds the sky, the sea, the tub or the pilot's helmet, and a twentieth of that is laid over the view. Dust sits low along the frame. Then the scratches
+`makeHood`: the line of sight is thrown back by the curve of the glass; it finds the sky, the sea, the tub or the pilot's helmet, and a twelfth of that is laid over the view. Dust sits low along the frame. Then the scratches
 round the sun, the screens' image after dark, and rain. Straight ahead it throws back the black coaming, which is nothing: nothing is ever laid over the target.
 
 ## Instruments

@@ -246,12 +246,14 @@ function drawStatus(g, flight, combat) {
   frameOf(g);
   const P = combat.player, rows = [
     ['SPD', String(Math.round(flight.speed * 1.944)), INK], ['ALT', String(Math.round(flight.pos.y * 3.281 / 10) * 10), INK],
-    ['MSL', String(P.ammo), INK], ['FLR', String(P.flares), INK], ['DMG', P.damage + '%', P.damage >= 60 ? RED : P.damage > 0 ? AMBER : INK],
+    ['MSL', String(P.ammo), INK], ['SPC', String(combat.specialAmmo ?? 0), INK], ['FLR', String(P.flares), INK], ['DMG', P.damage + '%', P.damage >= 60 ? RED : P.damage > 0 ? AMBER : INK],
   ];
-  g.font = '700 13px monospace'; g.textBaseline = 'middle';
+  g.font = '700 12.5px monospace'; g.textBaseline = 'middle';
+  const armed = combat.weapon === 'special' ? 3 : 2;      // (a box round the weapon the button fires: the missile, or the special one)
   rows.forEach(([name, value, col], i) => {
-    const y = 20 + i * 18;
-    g.fillStyle = DIM; g.textAlign = 'left'; g.fillText(name, 10, y);
+    const y = 17 + i * 15.4;
+    if (i === armed) { g.strokeStyle = INK; g.strokeRect(7.5, y - 7.5, 113, 14); }
+    g.fillStyle = i === armed ? INK : DIM; g.textAlign = 'left'; g.fillText(name, 10, y);
     g.fillStyle = col; g.textAlign = 'right'; g.fillText(value, 118, y);
   });
   // the engine, as a bar along the bottom
