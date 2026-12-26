@@ -18,21 +18,21 @@
 // `lightSteps`, `lightHold`, `stride`: see world.js), `shadowEvery` how many frames one drawing of the shadows serves, and `cost`, the
 // chip's work beside step 0, counted (tools/pixelcost.mjs, RUNG=0 to 8; round 18): the mean of a fight among clouds and of flying low over land.
 // Among the clouds step 1 gives back 20 % and step 2 30, low over the land 3 to 4: there the ground is three quarters of a frame, and only the picture's size (step 3 on) helps (so there it goes to 3 at once: LOW_STEP).
-// What goes first (round 18, every step drawn beside step 0: docs/SPEED.md): the clouds' own picture coarser, 1/16 and then 1/25 of the points, is hardly seen and is the largest saving there is; then
-// longer strides through them. NEVER the five looks at the light: four or three saved one in a hundred and turned the whole inside of a cloud at dusk from mauve to orange, at every step up or down.
+// What goes first (round 18, every step drawn beside step 0: docs/SPEED.md): the clouds' own picture coarser, 1/16 and then 1/25 of the points, is hardly seen and is the largest saving there is;
+// longer strides (from step 3 on) smooth the lumps away and save little by then. NEVER the five looks at the light: four or three saved one in a hundred and turned the whole inside of a cloud at dusk from mauve to orange, at every step up or down.
 // `spare` (round 13): how much of the small things is given up, 0 to 3, first of all: `world.spare`, and whoever draws
 // them asks there. The last wisps of old smoke and how much of it may lie over itself (combat.js), the shreds of cloud (cloud-wake.js),
 // how many trees and up to what height the near ones (trees.js), how often the passing of time is worked out (sky-hours.js).
 export const LADDER = [
   { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 1, spare: 0, cost: 1 },
-  { size: 1, cloudScale: 4, steps: 72, lightSteps: 5, lightHold: 1, stride: 1.15, shadowEvery: 2, spare: 1, cost: 0.88 },
-  { size: 1, cloudScale: 5, steps: 62, lightSteps: 5, lightHold: 1, stride: 1.35, shadowEvery: 2, spare: 2, cost: 0.83 },
-  { size: 0.91, cloudScale: 5, steps: 56, lightSteps: 5, lightHold: 1, stride: 1.5, shadowEvery: 2, spare: 2, cost: 0.68 },
-  { size: 0.82, cloudScale: 5, steps: 52, lightSteps: 5, lightHold: 1, stride: 1.65, shadowEvery: 2, spare: 2, cost: 0.55 },
-  { size: 0.74, cloudScale: 5, steps: 48, lightSteps: 5, lightHold: 1, stride: 1.8, shadowEvery: 2, spare: 3, cost: 0.45 },
-  { size: 0.66, cloudScale: 5, steps: 44, lightSteps: 5, lightHold: 1, stride: 1.9, shadowEvery: 3, spare: 3, cost: 0.36 },
-  { size: 0.58, cloudScale: 5, steps: 40, lightSteps: 5, lightHold: 1, stride: 2, shadowEvery: 3, spare: 3, cost: 0.27 },
-  { size: 0.5, cloudScale: 5, steps: 38, lightSteps: 5, lightHold: 1, stride: 2.2, shadowEvery: 3, spare: 3, cost: 0.2 },
+  { size: 1, cloudScale: 4, steps: 80, lightSteps: 5, lightHold: 1, stride: 1, shadowEvery: 2, spare: 1, cost: 0.88 },
+  { size: 1, cloudScale: 5, steps: 80, lightSteps: 5, lightHold: 1, stride: 1, shadowEvery: 2, spare: 2, cost: 0.84 },
+  { size: 0.91, cloudScale: 5, steps: 72, lightSteps: 5, lightHold: 1, stride: 1.15, shadowEvery: 2, spare: 2, cost: 0.69 },
+  { size: 0.82, cloudScale: 5, steps: 64, lightSteps: 5, lightHold: 1, stride: 1.3, shadowEvery: 2, spare: 2, cost: 0.56 },
+  { size: 0.74, cloudScale: 5, steps: 58, lightSteps: 5, lightHold: 1, stride: 1.45, shadowEvery: 2, spare: 3, cost: 0.45 },
+  { size: 0.66, cloudScale: 5, steps: 52, lightSteps: 5, lightHold: 1, stride: 1.6, shadowEvery: 3, spare: 3, cost: 0.36 },
+  { size: 0.58, cloudScale: 5, steps: 46, lightSteps: 5, lightHold: 1, stride: 1.8, shadowEvery: 3, spare: 3, cost: 0.27 },
+  { size: 0.5, cloudScale: 5, steps: 42, lightSteps: 5, lightHold: 1, stride: 2, shadowEvery: 3, spare: 3, cost: 0.2 },
 ];
 // One rung above the top (step -1, round 15): everything of step 0 drawn half as fine again, for a phone with room to spare. An iPhone's screen has three points to
 // each of the page's, we draw two: at this step nearly two and a half. It cannot be seen beforehand whether there is room, so it is tried once, after a good while

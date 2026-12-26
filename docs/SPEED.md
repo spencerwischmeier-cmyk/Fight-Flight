@@ -56,6 +56,35 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 18: a tenth to a fifth off every view, the governor's steps, what is held
+
+- **Counted a point of the picture** (`pixelcost`, looks / sums), all of round 17 merged and after: storm 19.1 / 1,419, now 16.8 / 1,223; runway 24.7 / 2,668, now 20.8 / 2,070; low over land 21.8 / 2,356, now 19.7 / 2,040; sea 17.6 / 1,192, now 16.6 / 1,096;
+  a fight 16.9 / 1,190, now 15.9 / 1,107. The same picture drawn both ways differs by 0.01 to 0.06 of 255. How:
+  - **The last pass** (451 sums on the runway, now 352): the exposure was multiplied in at every one of its looks and divided out at the end; each look's brightness was worked out twice; what is straight across the picture (corners, warm air) comes from its
+    vertex shader; and the four extra looks along an edge are asked only for what is an edge, not for grass and rock (`edge` from 0.68, was 0.62: grain is 0.7 at the most).
+  - **The rain's curtains** (`storm.js`, 5 looks and 264 sums, now 2 and 67) and **the clouds on the hills** (`sky-caps.js`, 4.3 and 244, now 2.7 and 106): what hardly changes across them (the sky's colour, the air before them, the broadest folds) is worked out at their
+    corners; a curtain is a net of 16 by 4 for it. **Whatever hangs in the air and is soft can be done so.**
+  - **The airfield's levelled ground** (`inField`, `onField`): meadow, heather, rock, shore and relief were all worked out under the runway and then painted over by `base-ground.js`. New things for the grass there go into `GROUND_MAIN`.
+  - **Nought is not worked out**: the sea's veil, the bed of the sea and foam above the water, the shore above 14 m, clouds before land that lies under them, evening air by day (`airColor`, `airBefore`, `valley` say so in their first line).
+  - `band()` (24 times a point of the runway) is one overlap instead of two edges.
+- **The governor's steps, every one drawn beside step 0** (`skysoft`, a phone's own points, the middle of its picture; difference from step 0 of 255 inside a cloud at dusk, and at noon below them):
+
+| | difference | what a cloud point costs |
+|---|---|---|
+| four looks at the light instead of five | **7.2**, 1.3 | 1 % less |
+| three | **26.6**, 2.6 | 2 % less |
+| the clouds' picture 1/16 of the points; 1/25 | 0.2, 0.6; 0.6, 0.8 | the same (but there are fewer) |
+| the light held over every second step | 0.5, 0.4 | 3 to 7 % less |
+| strides 1.4; 1.6; 2.0 times as long | 1.1, 1.1; 1.5, 1.4; 2.3, 2.4 | 20 to 40 % less, inside a cloud |
+
+  So the light's looks were the ugliest saving of all: the inside of a cloud went from mauve to orange as a phone took a step down, and back as it came up. They are five at every step now, the coarser picture comes first (1/25 from step 2) and the strides grow
+  only from step 3 on, where the picture is smaller anyway. Step 2, where a phone begins, costs 0.84 of step 0 (0.88 before) and has the lumps of step 0 in its clouds.
+- **What is held on an iPhone** (`node --expose-gc tools/holds.node.mjs`, the real page in Node with a phone's screen: hangar along all twenty aircraft, five flights, and all of it again): on the chip 232 MB at the most (in the hangar, two aircraft's
+  sheets of 85 MB among it), 160 to 170 in flight; the script's numbers and lists some 170 (80 of them large lists: the land's pictures unpacked 14, the clouds' maps of seven skies 21, their noise 8); sounds ready to play 36 at the most, by their own ceiling. Some 430 MB, less than half of what an iPhone
+  allows, and **the second round leaves nothing more behind than the first** (shapes -0.5 MB, pictures 0, script +2). Not in it: what the browser itself keeps (shaders, the pictures as it decodes them).
+- **The hangar's first frame**: its hall's shaders were all built in it, some twice (every shader is built for a count of lamps, and the hall's look round itself, `_look`, has none). They are ordered behind the title (`_order` in `hangar-room.js`): 185 ms of script here in that
+  frame, now 75. What is left are 13 MB of pictures, sent again at every visit because they are given back on leaving.
+
 ## Round 17: the first seconds, and what is made in flight
 
 - **The whole game starts in plain Node now**: `node tools/wholegame.node.mjs` (two minutes; `TITLE=1` half a minute; `GAME=<another copy>`; `list` for every line). `src/main.js` itself runs behind a stand-in page and a chip that says yes
