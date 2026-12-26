@@ -11,6 +11,7 @@ import { tipped, tipSpans, fence } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { aerial, scoop, vents } from './vents.js';
 import { door } from './ashwing.js';
+import * as PIPES from './pipes.js';
 import { mouth, diverter, foldJoint, strap, patch, ring, flute } from './gw34-parts.js';
 
 const { DEG, lerp } = K;
@@ -153,9 +154,10 @@ export function* steps({ far = false } = {}) {
   if (!far) { const d = diverter({ body: BODY, z: MOUTH.lip, wide: 0.7, uv: F.uvBottom }); skin.push(...d.skin); dark.push(...d.dark); }
 
   yield;
-  const nz = K.nozzle({ x: 0, y: ENGINE_Y, ...PIPE, pipeEnd: 5.7, tail: TAIL_Z, n: far ? 8 : 28, far });
+  // (the long fluted cone: the shared one of pipes.js where it is there, else the kit's petals pressed into waves)
+  const raw = K.nozzle({ x: 0, y: ENGINE_Y, ...PIPE, pipeEnd: 5.7, tail: TAIL_Z, n: far ? 8 : 28, far }), fluted = far ? null : PIPES.petalled?.(raw, { x: 0, y: ENGINE_Y, ...PIPE, kind: 'fluted' }), nz = fluted ?? raw;
   dark.push(...nz.dark);
-  if (!far && !plain) flute(nz.shell, { x: 0, y: ENGINE_Y, z0: PIPE.start + 0.45, z1: PIPE.exit, count: PIPE.petals, deep: 0.05 });
+  if (!far && !plain && !fluted) flute(nz.shell, { x: 0, y: ENGINE_Y, z0: PIPE.start + 0.45, z1: PIPE.exit, count: PIPE.petals, deep: 0.05 });
   yield;
   const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, uvSkin: F.uvTop, far });
   yield;
