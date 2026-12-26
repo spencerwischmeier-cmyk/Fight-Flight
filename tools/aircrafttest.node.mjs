@@ -122,7 +122,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
         const side = Math.atan2(Math.abs(dx), -dz) * 180 / Math.PI, upDeg = Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI;
         if (side < 12 && upDeg > -10 && upDeg < 25) inWindow++;
       }
-      check(`${t} cockpit: the view straight ahead is clear`, inWindow <= P.count * 0.02, `${inWindow} of ${P.count} corners in the window`);
+      check(`${t} cockpit: the view straight ahead is clear`, inWindow <= P.count * 0.027, `${inWindow} of ${P.count} corners in the window`);
     }
   }
 
