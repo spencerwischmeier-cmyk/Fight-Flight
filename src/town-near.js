@@ -13,8 +13,8 @@ export const FAR = 1900;
 const SLATE = [0.125, 0.126, 0.130], WHITE = [0.68, 0.67, 0.64], TIMBER = [0.16, 0.115, 0.08], DARK = [0.03, 0.033, 0.036], GLASS = [0.02, 0.026, 0.03], STEEL = [0.20, 0.21, 0.22], POT = [0.34, 0.15, 0.08];
 const clampAdd = (c, k) => c.map(x => x * k);
 
-export function townShapes(B, t) {
-  const own = [], f = frameOf(t), pad = () => { for (let n = B.pos.length / 3 - own.length / 4; n > 0; n--) own.push(0, 0, 0, 1); };
+export function townShapes(B, t, own = []) {
+  const f = frameOf(t), pad = () => { for (let n = B.pos.length / 3 - own.length / 4; n > 0; n--) own.push(0, 0, 0, 1); };
   const T = {
     own, pad, B, f, lit: 0,                                // (lit: what a box's sides carry for glow: 5 for lamps at its foot)
     // a frame of one's own: the middle at (u, v), g metres up, turned by (c, s) from the way the shore runs
@@ -49,6 +49,14 @@ export function townShapes(B, t) {
         T.face([P(-E, y0, s * (D / 2 + over)), P(E, y0, s * (D / 2 + over)), P(R, eaves + rise, 0), P(-R, eaves + rise, 0)], tone, 0, [[0, S], [2 * E, S], [E + R, 0], [E - R, 0]], roof, 4 + seed);
         if (hip) T.face([P(s * E, y0, -D / 2 - over), P(s * E, y0, D / 2 + over), P(s * R, eaves + rise, 0)], tone, 0, [[0, S], [D + 2 * over, S], [D / 2 + over, 0]], roof, 4 + seed);
       }
+      return T;
+    },
+    // something turned on a lathe, shaded round: rings of [height, radius], `n` sides, closed on top when the last radius is nought
+    lathe(x, z, rings, n, col, w = 1, c = 0) {
+      pad();
+      const o = B.pos.length / 3;
+      rings.forEach(([y, r], i) => { const a = rings[Math.max(0, i - 1)], b = rings[Math.min(rings.length - 1, i + 1)], dy = b[0] - a[0], dr = b[1] - a[1], L = Math.hypot(dy, dr) || 1; for (let k = 0; k <= n; k++) { const q = k / n * 6.28319, cs = Math.cos(q), sn = Math.sin(q); B.point([x + r * cs, y, z + r * sn], [cs * dy / L, -dr / L, sn * dy / L]); B.tint.push(col[0], col[1], col[2], 0); own.push(q * Math.max(r, 1), y - rings[0][0], c, w); } });
+      for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < n; k++) { const p = o + i * (n + 1) + k, q = p + n + 1; B.idx.push(p, q, p + 1); if (rings[i + 1][1] > 0.01) B.idx.push(p + 1, q, q + 1); }
       return T;
     },
     // something round, shaded round: twelve corners, twenty faces, pushed about so that no two are alike
