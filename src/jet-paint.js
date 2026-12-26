@@ -809,7 +809,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     const g = L.g, n = L.n, R = mulberry32(77); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.lineJoin = 'round'; g.lineCap = 'butt';
     for (const q of P.gaps) {
       const a = q.uv[0], slat = q.kind === 'slat', w = Math.max(L.k === 'o' ? 1 : 1.5, (q.w ?? 0.024) * n / (a[1] > 0.751 ? 17.5 : 28.6)), draw = (wide, col) => { g.beginPath(); q.uv.forEach((p, i) => (i ? g.lineTo(p[0] * n, p[1] * n) : g.moveTo(p[0] * n, p[1] * n))); g.lineWidth = wide; g.strokeStyle = col; g.stroke(); }, v = R();
-      if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.30)'); draw(w * 0.9, 'rgba(7,8,9,0.80)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
+      if (L.k === 'c' && slat) { draw(w * 1.5, 'rgba(10,11,13,0.24)'); draw(w * 0.9, 'rgba(8,9,10,0.70)'); }      // (a louvre: dark all through, and no halo: ten of them side by side)
       else if (L.k === 'c') {
         // (round 18) in a photograph such a gap is a thin line that comes and goes: dark where dirt sits in it, hardly there where the light looks in. One black line
         // from end to end read as drawn with a marker. So: a faint even line, and over it lengths of a darker one, no two alike.

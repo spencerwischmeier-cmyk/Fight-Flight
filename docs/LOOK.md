@@ -179,6 +179,22 @@ sheets, painted once for all its schemes (`looks`, see below).
 - See them all flat, in 20 seconds, no browser: `node tools/coatsheet.mjs shots/coats.png [ids] [columns]`. On the shape: `tools/skinview.mjs` with `"sheet":1` (it takes the coat's own finish
   now). Check: `tools/lookcoatstest.node.mjs` (it also says when two coats have come too close).
 
+### Two finishes, and the skin from arm's length (round 18)
+
+- **`other: [roughness, metal]`** is a coat's second finish, `m` on a layer how much of it that layer has: red paint and a matt panel on bare metal (Pennant, Slipjib), rain-polished
+  leading edges and fresh satin panels on chalk, gloss red on school white, chalk on satin blue. It travels in the colour sheet's own **alpha** (1: the coat's own, 0.6: all the
+  other), cut by laying the layer once more as `destination-out` (`coatLayers`), so no sheet and no texture read is added; `skinOther` in `SKIN` (jet.js) reads it. Whatever is laid over a hole closes it again
+  by as much as it covers. **Never under 0.5**: from the pilot's seat the skin is cut out there (`alphaTest`), so `m` is 0.6 at most on `edges`, whose strokes lie over each other. The check holds this.
+- **From nearer than about twelve metres** (`skinNear`, by the metres a pixel covers) `SKIN` works out what the sheet (14 mm a dot) cannot hold: a hard core in each seam (from the grime in the normal sheet),
+  rows of 8 mm fasteners along the frames of the bays, 35 mm apart, some rows dark, a few bright, half of them missing (`HEADS` in jet-paint.js: how much by the aircraft's finish, none on tiles), and the
+  grain of brush or rolling mill along the airflow (`brush`; it moves the roughness too). From the chase view it is one comparison a pixel.
+- **`dirt: { salt, oil }`** on a coat is what no wash takes off (`Worn.keep`); the shader takes the greater of it and what the flight has left.
+- `uCoat` (vec4: the other roughness, the other metal, fasteners, brush) is set by `finishSkin(skin, scheme, model.paint)`; without the third argument it keeps the aircraft's fasteners.
+- **Wet**: near-black paint is not darkened further, and a matt coat under water gives back the whole sky (`uSoak` in `withScorch`).
+- **Hinge lines** come and go (dashes of their own over a faint even line), and the strips in the gaps are no longer half metal: they stayed black beads.
+- **Flank numbers on all twenty**: `sidePlan` tries beside the glass last, at its front, then at its back; the kill marks (`makeStrip`, jet-tally.js) begin behind it or end before it.
+- `tools/paintsvg.mjs` (so `skinview` too) draws the holes on a sheet of their own; there a later layer does not close them, in a browser it does.
+
 ## Marks, heat, lines, lamps (round 16)
 
 - **Marks** (`src/paint-marks.js`): `DRESS` gives each aircraft, by the two letters of its serial, its own hand: size and cut of the number (`solid slant

@@ -27,7 +27,8 @@ for (const id of ids) {
   const cam = new THREE.PerspectiveCamera(); cam.position.set(0, 3, 20); cam.updateMatrixWorld(); const body = new THREE.Group(); G.show(cam, body, null, 0, 0); check(`${id}: none of it by day`, G.on.value === 0);
   G.show(cam, body, null, 1, 0.3); const a = G.at.value[0], q = G.spots[0].p; check(`${id}: and in the camera's place by night`, Math.abs(a.z - (q.z - 20)) < 1e-5 && Math.abs(a.y - (q.y - 3)) < 1e-5 && a.w > 0);
 }
-check('most have a number on the flank', numbered >= 12, numbered);
+check('every one has a number on its flank (round 18)', numbered === ids.length, numbered);
+{ const { stripFor } = await import('../src/jet-tally.js'); for (const id of ids) { const m = buildAircraft(id), s = sidePlan(m), t = stripFor(m); if (!t) continue; t.geo.computeBoundingBox(); const b = t.geo.boundingBox, k = m.paint.k ?? 1; check(`${id}: the kill marks keep clear of it`, b.max.z <= (s.z - s.d) / k + 0.01 || b.min.z >= (s.z + s.d) / k - 0.01, `${b.min.z.toFixed(2)} to ${b.max.z.toFixed(2)}, number ${s.z.toFixed(2)}`); check(`${id}: and still have a row`, t.long > 1.2, t.long); } }
 check('no two of the twenty wear their marks alike', looks.size === ids.length, looks.size);
 check('a pilot\'s own design and the striped schemes get no touches', touchy({ plain: true }) && !touchy({ code: 'x' }) && !touchy({ pattern: {} }) && !touchy({ number: '12' }));
 const sq = [[0, 0], [1, 0], [1, 1], [0, 1]]; check('a number too large for its fin is made smaller', fits(sq, 0.5, 0.5, 2, 1, 0.8, 0.2) < 1 && fits(sq, 0.5, 0.5, 0.4, 1, 0.8) === 0.4 && fits(sq, 3, 3, 0.4, 1, 1) === 0.4);
