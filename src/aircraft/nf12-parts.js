@@ -127,6 +127,7 @@ export function greenhouse(hood, hoops, z0, z1) {
   const uv = (x, y, z) => { const w = hood.at(z).w; return F.uvTop((x < 0 ? -1 : 1) * (w + 0.11 + 0.12 * (1 - Math.min(1, Math.abs(x) / w))), z); };
   const on = (z, a, l) => { const p = hood.point(z, a), n = hood.normal(z, a, p), m = Math.hypot(n[0], n[1]) || 1; return { p: [p[0] + n[0] / m * l, p[1] + n[1] / m * l, z], n }; };
   const sheet = grid => { const g = K.surface(grid.map(r => r.map(q => q.p)), uv, [0, 1, 0]), N = g.attributes.normal; grid.flat().forEach(({ n }, i) => N.setXYZ(i, n[0], n[1], n[2])); return g; };
+  if (K.GRADE.plain) hoops = [hoops[0], [-3.015, 0.085, hoops[1][2]], hoops[3]].map(([z, w, l]) => [z, Math.max(w, 0.05), l + 0.008]);      // (thin ones would be thinned to shreds)
   const C = K.GRADE.plain ? 16 : 18, made = hoops.map(([z, half, l]) => sheet([-half, half].map(d => Array.from({ length: C + 1 }, (_, c) => { const a = Math.PI * c / C; return on(z + d, a, l); }))));
   if (K.GRADE.plain) return made;
   // (and over the two struts of the windscreen, from the flat pane's lower corners to the bow)

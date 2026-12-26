@@ -48,7 +48,7 @@ const RAILS = [3.55, 4.75], GUNS = [0.38, 0.555], GUN_Z = -5.22;
 
 export function* steps({ far = false } = {}) {
   const fine = !far && !K.GRADE.plain;
-  const skin = K.fuselage(!fine ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 28, cols: far ? 9 : 25, capCols: 9, bias: fine ? 1 : 1.45, uvTop: F.uvTop, uvBottom: F.uvBottom });
+  const skin = K.fuselage(!fine ? BODY : { ...BODY, noseZ: JOINT }, { rings: far ? 11 : 28, cols: far ? 9 : 25, capCols: 9, bias: fine ? 1 : 1.3, uvTop: F.uvTop, uvBottom: F.uvBottom });
   const dark = [], noz = [], bores = [], discs = [], out = { hinges: {}, drives: {} };
   yield;
   if (!far) {
