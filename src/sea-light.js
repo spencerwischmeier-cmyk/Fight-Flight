@@ -83,7 +83,7 @@ export class SeaLight {
   // The curtains that hang (storm.nearby: x, z, how wide, how thick), drawn as soft spots into the small map. Twice a second at the most, and only while there are any.
   rainOn(u, eye) {
     const S = game.scenery?.storm, list = S?.curtains?.visible ? S.nearby : null, at = u.uRainAt.value, now = u.uTime?.value ?? 0;
-    if (!list?.length || (list[0].fair && !list.some(p => p.d < 8000))) { at.w = 0; return; }          // (one fair-weather shower far off is not worth a look at every point of the sea)
+    if (!list?.length || (list[0].fair && list[0].d > 8000)) { at.w = 0; return; }          // (one fair-weather shower far off is not worth a look at every point of the sea)
     if (at.w && Math.abs(now - this.rained) < 0.5) return;
     this.rained = now; const d = u.uRain.value.image.data.fill(0), cx = Math.round(eye.x / RSTEP) * RSTEP, cz = Math.round(eye.z / RSTEP) * RSTEP, low = S.uLow?.value ?? 0;          // (the wind has carried it along on its way down)
     at.set(cx, cz, 1 / (RN * RSTEP), 1);
