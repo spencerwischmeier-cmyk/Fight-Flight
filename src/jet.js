@@ -187,7 +187,7 @@ void main() {
   fragColor = vec4(max(exp(-od * SIGMA * 0.5) * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 0.5 * iris);
 }`;
 
-const AIR_NOW = [0, 0, 0];
+const AIR_NOW = [0, 0, 0], RIDGE = [0, 0, 0];
 // What blurs a sky into reflections for the chip. One, kept: a new one built its three shaders afresh each time, a
 // stall in mid flight at the first change to every sky.
 let pmremKept = null;
@@ -825,7 +825,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     gear: withGear(own(new THREE.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.7, roughness: 0.42 }))),      // (dirt, grease, chrome, stripes: gear-look.js)
     tyre: withGear(own(new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0, roughness: 0.93, envMapIntensity: 0.5 }))),
     // a pusher's blades, and the ring they are smeared into as they go faster (src/aircraft/rings.js)
-    blade: bladeMaterial(own, rings), blur: blurMaterial(own, rings),
+    blade: some(bladeMaterial(own, rings), 0), blur: some(blurMaterial(own, rings), 0),
   };
 }
 
@@ -1595,6 +1595,21 @@ export class Jet {
     return 1 - Math.max(0, open);
   }
 
+  // The sun is low and stands behind a hill, as it does behind the airfield all evening. Its own light is gone from here, but over the ridge the sky
+  // round it burns on, and the clouds it still reaches: a great soft lamp a quarter of the way up the sky, some eighth of the sun's strength. That is
+  // what gives everything a warm side and a cool one at that hour; with nothing in its place the aircraft on the runway was one flat grey. So the
+  // light itself is exchanged (its place, its colour), shadow and glints with it; under a high sun a hill's shade is the sky's alone, as before (uHill in the probe).
+  _ridge(M, studio) {
+    if (--this.hillIn < 0) { this.hillIn = 14; this.hill = studio ? 0 : this._hill(this.group.position, this.atmo.sunDir); }
+    this.hillNow = (this.hillNow ?? this.hill) + (this.hill - (this.hillNow ?? this.hill)) * 0.12;
+    const S = this.atmo.sunDir, late = 1 - THREE.MathUtils.smoothstep(S.y, 0.08, 0.20), k = this.ridge = studio || M.struck > 0 ? 0 : this.hillNow * late;
+    this.probe.u.uHill.value = this.hillNow * (1 - late);
+    if (k < 0.01) return;
+    const flat = Math.hypot(S.x, S.z) || 1, sky = this.atmo.sample?.(S.x / flat * 0.96, 0.28, S.z / flat * 0.96, RIDGE) ?? this.atmo.ambHorizon;
+    for (let i = 0; i < 3; i++) M.light[i] += (0.10 * M.light[i] + 1.2 * sky[i] - M.light[i]) * k;
+    M.sun.set(S.x / flat, S.y + (0.40 - S.y) * k, S.z / flat).normalize();
+  }
+
   // The cold north (game.scenery.north): how near the camera is, for the grade (0 from 15 km out, 1 from 7; less from high up, where
   // it is a white patch in a blue picture), and how white it is under the jet. Asked four times a second.
   _snow(north, pos, eye) {
@@ -1613,6 +1628,7 @@ export class Jet {
     // (the light the aircraft stand in this instant, and where it comes from: the sun's, or for a blink a stroke of lightning's)
     const now = performance.now(), M = this.moment;
     M.update({ jet: this, world, combat: game.combat, camera, burnAt: this._f.copy(this.burnAt).applyQuaternion(this.group.quaternion).add(pos), fire: this.burnNow, inside, dt: Math.min(0.1, (now - this.lastDraw) / 1000), feel: game.rig?.feel ?? 1, studio });
+    this._ridge(M, studio);
     const e = M.light, sunDir = M.sun;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     if (this.paintId === null && !this.job) this.setPaint(this.scheme ?? { id: 'grey', plain: true });
@@ -1643,10 +1659,11 @@ export class Jet {
     this.skin.alphaTest = cut ? 0.5 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
     const sh = this.sun.shadow, half = inside ? 3 : 13;
-    if (sh.camera.right !== half) {
+    if (sh.camera.right !== half || this.ridgeWas !== this.ridge > 0.5) {
+      this.ridgeWas = this.ridge > 0.5;                      // (a wide soft lamp throws a wide soft shadow)
       Object.assign(sh.camera, { left: -half, right: half, top: half, bottom: -half });
       sh.camera.updateProjectionMatrix();
-      sh.radius = inside ? 1 : 1.8;                          // (a wing's shadow on the body has a soft edge of some ten centimetres, as the sun's own size gives it)
+      sh.radius = inside ? 1 : 1.8 + 3 * (this.ridge > 0.5);                          // (a wing's shadow on the body has a soft edge of some ten centimetres, as the sun's own size gives it)
       sh.bias = inside ? -0.0003 : -0.0006; sh.normalBias = inside ? 0.006 : 0.035;
     }
     const focus = inside ? this._f.copy(this.eye).applyQuaternion(this.group.quaternion).add(pos) : pos;
@@ -1656,8 +1673,7 @@ export class Jet {
       lightSeat(this.cockpit.look, this.group.quaternion, sunDir, e, hz, SKIES[game.scenery?.sky]?.lamps ?? 0.7, game.scenery?.wet ?? 0, this.time ?? 0, camera);
     }
     // (a hill in the way of the sun: the jet in its shadow is lit by the sky alone, as the land and the water beside it are. Asked four times a second)
-    if (--this.hillIn < 0) { this.hillIn = 14; this.hill = studio ? 0 : this._hill(pos, this.atmo.sunDir); }
-    this.probe.u.uHill.value += (this.hill - this.probe.u.uHill.value) * 0.12;
+    // (or, with the sun low, by what glows over the ridge as well: _ridge, above)
     this.probe.u.uJetPos.value.copy(pos); this.probe.u.uStruck.value = M.struck > 0 ? 1 : 0;
     this._meter(world, studio, inside);
     this.probe.render(renderer, this.probeRT);
