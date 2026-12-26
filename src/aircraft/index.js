@@ -18,8 +18,8 @@ import { buildJetDetail } from '../jet-detail.js';
 import { SHAPES, shapeOf, shapeHere, wantShape } from './shapes.js';
 import { cockpitSteps } from './cockpits.js';
 import { gearSteps } from './gear.js';
-import { GRADE } from '../airframe-kit.js';
-import { onSheet } from './sheet.js';
+import { GRADE, LATER, inStep } from '../airframe-kit.js';
+import { onSheet, sheetPoint } from './sheet.js';
 import { buildCockpit } from './cockpits.js';
 
 const DEG = Math.PI / 180;
@@ -144,6 +144,8 @@ function tidy(id, raw, entry, source) {
   // (a rail inside a weapon bay says `bay: true`, and `leave` is where its missile is let go, below the doors)
   const riding = p => { if (p && !p.isVector3 && !Array.isArray(p) && p.at) { const v = v3(p.at); if (v && byName[p.on]) v.on = p.on; if (v && p.bay) { v.bay = true; v.leave = v3(p.leave); } return v; } return v3(p); };
   if (raw.paint?.k) for (const g of [parts.skin, ...movers.filter(m => m.material === 'skin').map(m => m.geo)]) onSheet(g, raw.paint.k);      // (a small aircraft painted larger than life: sheet.js)
+  // (where the kit cut a control surface: its hinge line and its two ends on the paint sheet, for the painter: [{ uv: [[u, v], ...], w (metres), kind }])
+  const K1 = raw.paint?.k ?? 1, gaps = [parts.skin, parts.dark, ...movers.map(m => m.geo)].flatMap(g => g?.userData.gaps ?? []).map(l => ({ ...l, uv: l.uv.map(p => sheetPoint(p, K1)), w: l.w * K1 }));
   const discs = (raw.discs ?? []).filter(g => g?.isBufferGeometry);
   for (const g of discs) count += triangles(g);
   const A = raw.anchors ?? {};
@@ -174,9 +176,9 @@ function tidy(id, raw, entry, source) {
   const size = box.getSize(new THREE.Vector3());
   return {
     id, name: entry.name, source, parts, discs, movers, moverByName: byName, anchors, materials,
-    paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '' },
+    paint: { ...(raw.paint ?? firstPaint()), serial: entry.serial ?? '', ...(gaps.length && { gaps }) },
     sweepAt: raw.sweepAt ?? SWEEP_AT[id] ?? null,
-    size: { span: size.x, height: size.y, length: size.z, box },
+    size: { span: size.x, height: size.y, length: size.z, box, folds: movers.some(m => m.by.fold) },
     triangles: count,
   };
 }
@@ -225,7 +227,7 @@ function* stages(entry, far, old, plain) {
   const id = entry.id, own = shapeOf(id);
   let raw, source;
   // (a shape that is a generator, `own.steps`, is built a part at a time; GRADE is off again before anyone else's turn)
-  const inParts = function* (steps, opts) { const run = steps(opts); for (;;) { let r; GRADE.plain = plain; try { r = run.next(); } finally { GRADE.plain = false; } if (r.done) return r.value; yield; } };
+  const inParts = function* (steps, opts) { const run = steps(opts); for (;;) { let r; GRADE.plain = plain; try { r = inStep(run); } finally { GRADE.plain = false; } for (const job of LATER.splice(0)) { yield; job(); } if (r.done) return r.value; yield; } };
   const mine = typeof own === 'function' && !old, first = id === FIRST_JET && !old;
   if (mine && own.steps) { raw = yield* inParts(own.steps, { far }); source = 'module'; }
   else if (!mine && first) { raw = firstJet(yield* inParts(buildJetDetail.steps, { far })); source = 'detail'; }
@@ -287,6 +289,14 @@ export function anchorNow(model, pose, p, out = new THREE.Vector3()) {
     out.sub(m.rest).applyQuaternion(_q.setFromAxisAngle(m.axis, pose[m.name] ?? 0)).add(m.rest);
     m = m.parent ? model.moverByName[m.parent] : null;
   }
+  return out;
+}
+
+// ...and how it is turned there, as a quaternion: a missile hangs from its wing also when that is folded up. (What a swinging wing carries is another
+// thing: its pylons turn back into the wind, so a turn about the upright axis is left out.)
+export function turnNow(model, pose, p, out = new THREE.Quaternion()) {
+  out.identity(); let m = p.on ? model.moverByName[p.on] : null, hops = 0;
+  while (m && hops++ < 5) { if (Math.abs(m.axis.y) < 0.7) out.premultiply(_q.setFromAxisAngle(m.axis, pose[m.name] ?? 0)); m = m.parent ? model.moverByName[m.parent] : null; }
   return out;
 }
 

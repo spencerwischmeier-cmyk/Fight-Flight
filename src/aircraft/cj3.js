@@ -8,6 +8,7 @@
 import * as K from '../airframe-kit.js';
 import { plainPipe } from './pipes.js';
 import { vents } from './vents.js';
+import { boss } from './trim.js';
 import { fence, tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { eyelid, hinges, seat } from './eyelids.js';
@@ -125,6 +126,9 @@ export function* steps({ far = false } = {}) {
   // the fin and its rudder
   const f = F.fin({ at: finAt(), far, single: true, spans: [far ? -0.3 : -0.04, 0.3, 1.3, 2.2, ...tipSpans(3.05, 0.29)], wicks: 2, cut: RUDDER });
   skin.push(...f.fixed);
+  if (!far && !K.GRADE.plain) {          // (round 16: the rudder's two jacks a side under blisters)
+    const A = finAt(); for (const sv of [0.95, 1.8]) for (const q of [1, -1]) { const st = A(sv), L = K.chordOf(st), c1 = RUDDER.frac(st); skin.push(boss({ at: A, s: sv, c0: c1 - 0.46 / L, c1: c1 - 0.01 / L, normal: A.normal, side: q, wide: 0.05, high: 0.034, uv: (x, y, z) => F.uvTail(z, A.up(x, y), q > 0, false) })); }
+  }
   yield;
   if (!far) skin.push(...K.fillet({ body: BODY, at: finAt(), normal: finAt().normal, from: -0.3, r: 0.2, out: 0.28, to: RUDDER.a - 0.03, K: 12, uvUp: F.up, uvDown: F.up }));
   if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder', f.moving, f.hinge.origin, f.hinge.axis, { yaw: 22 * DEG, max: 26 * DEG }); }

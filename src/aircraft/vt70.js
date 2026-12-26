@@ -11,6 +11,7 @@ import * as K from '../airframe-kit.js';
 import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
 import { vents } from './vents.js';
+import { hatches } from './trim.js';
 
 const { DEG, lerp } = K;
 
@@ -180,6 +181,7 @@ function* steps({ far = false } = {}) {
     skin.push(can.fairing);
     // the flat tail between the pipes, coming to an edge
     skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.605, r1: 0.611, start: 7.6, exit: 9.4, z0: TAIL_Z, z1: 9.35, edge: 0.03, gap: 0.012, wide: 0.3, flat: 0.56, p: 4, uvTop: F.uvTop, uvBottom: F.uvBottom }));
+    if (!K.GRADE.plain) dark.push(hatches([[0.18, 0.72, -2.9, -1.7], [0.2, 0.62, 0.4, 1.5], [1.7, 2.25, 1.2, 2.3]]), hatches([[0.75, 1.3, 3.2, 4.8]], -1));      // (round 16: lids with saw teeth, the painter's)
     dark.push(...K.probes(BODY, [-9.0, -8.5]), ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.2, n: 3, gap: 0.17, rake: 0.42, skinY: BODY.topY })),
       K.pitot([0, -0.14, NOSE_Z], 1.15),                                                                              // a prototype's long air-data boom
       K.blade(0, BODY.bottomY(-6.4, 0), -6.4, -1), F.barrel(0.86, 0.02, -5.55, -4.9, 0.036));      // the gun's port, in the edge of the nose

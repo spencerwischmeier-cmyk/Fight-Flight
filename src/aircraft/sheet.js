@@ -3,7 +3,9 @@
 // Everything else (the outlines in `paint`, the pieces) stays in the aircraft's own metres; index.js and jet.js call these two.
 //   onSheet(geo, k)       moves a finished piece's paint coordinates (tops and undersides; fins and flat patches stay)
 //   outlinesOnSheet(P)    the painter's outlines, given in the aircraft's own metres, in the sheet's
+//   sheetPoint([u, v], k) the same for one point of it
 const done = new WeakSet();
+export const sheetPoint = ([u, v], k = 1) => { if (k === 1 || v >= 0.745) return [u, v]; const c = u < 0.5 ? 0.25 : 0.75; return [c + (u - c) * k, 0.37 + (v - 0.37) * k]; };
 export function onSheet(geo, k) {
   const uv = geo?.attributes.uv; if (!uv || !k || k === 1 || done.has(uv)) return geo;
   done.add(uv);

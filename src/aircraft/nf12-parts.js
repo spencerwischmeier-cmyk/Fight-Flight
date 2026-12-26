@@ -44,7 +44,7 @@ export function radome({ z0, z1, r, y0, y1, up = 1.07, down = 1.03 }) {
   return made;
 }
 // the dark crack at its joint
-export const joint = (body, z) => K.merge(sleeve(body, [[z - 0.018, 0.006], [z + 0.004, 0.006]], { n: K.GRADE.plain ? 10 : 24, uvUp: K.DARK_UV, uvDown: K.DARK_UV }));
+export const joint = (body, z) => K.inked([F.uvTop, F.uvBottom].map(uv => ({ uv: [1, 0, -1].map(k => uv((body.cx ?? 0) + k * body.fus(z).w, z - 0.007)), w: 0.022, kind: 'joint' })));
 
 // A lapped seam: the edge of one sheet lies over the next, 7 mm proud, and its end is a line of shadow (in the skin's paint it caught the sun and glittered from afar).
 // `way` 1: the sheet ahead lies on top (its edge looks aft), -1: the one behind does (its edge looks forward).

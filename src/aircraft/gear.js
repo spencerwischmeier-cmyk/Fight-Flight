@@ -7,7 +7,7 @@
 //   - legs and tyres are built standing down and stowed 88 degrees about their hinge, so `gear: 1` brings them down;
 //   - each bay has two doors cut to the skin that swing open beside the leg.
 import * as THREE from 'three';
-import { addFits } from './fits.js';
+import { addFits, FITS } from './fits.js';
 import * as K from '../airframe-kit.js';
 import { tagWall } from '../gear-look.js';
 import { HOOKS, SQUAT, tailHook, launchBar } from './hook.js';
@@ -42,7 +42,7 @@ const SETS = {
   // the twin-boom: a fork under each boom, folding back into it (a small wheel: the boom is slim), and a small
   // nose wheel under the pod
   tb12: { sit: 1.35, nose: { z: -3.7, r: 0.21, w: 0.14, fork: true, tube: 0.06 }, main: { x: 2.0, z: 1.0, r: 0.26, w: 0.17, fork: true, fold: 'aft', tube: 0.06, edge: 0.04 },
-    fold: { nose: [0.4, 180, 0, 88], main: [0.26, 180, 0, 88] } },
+    fold: { nose: [0.4, 180, 0, 88], main: [0.12, 180, 0, 98] } },
   // the attack jet: short thick legs from the body's lower corners, fat tyres set wide
   aj8: { sit: 1.62, nose: { z: -4.7, r: 0.27, w: 0.2, fork: true, tube: 0.085 }, main: { x: 1.45, from: 0.8, z: 1.6, r: 0.37, w: 0.27, tube: 0.09 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 108] } },
@@ -327,7 +327,7 @@ export function* gearSteps(id, shape) {
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
-    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !!HOOKS[id], base: st.base,
+    const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !!HOOKS[id], base: st.base, rings: !!sign && !FITS[id],          // (tie-down eyes: the second ten are short of triangles, or have their own)
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
     // The leg rides a bush that rides the hinge pin. Pin and bush each turn three quarters of the fold, and the
     // leg turns back on them until a third of the travel is done. The three together: the leg does not move until
@@ -411,18 +411,21 @@ export function* gearSteps(id, shape) {
   // Inputs in src/jet-mount.js opens it for a shot). Not drawn, and the skin whole, while it is shut and the wheels are up.
   const inBay = [], bayRibs = [];
   for (const [i, b] of (shape.bays ?? []).entries()) {
+    if (i) yield;
     const sk = (x, z) => skinY(x, z, -b.deep), base = sk((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), roof = (x, z) => Math.max(sk(x, z) + 0.04, Math.min(base + b.deep, (G.high(x, z) ?? 9) - 0.06));
     const w = K.well({ pipes: 4, every: 0.5, ...b, skinY: sk, roof }); inBay.push(...w.dark); bayRibs.push(...w.metal); hole(b, b.deep, base, true);
     const xm = (b.x0 + b.x1) / 2;
     for (const [side, x0, x1, edge] of [['L', b.x0, xm, 'x0'], ['R', xm, b.x1, 'x1']]) {
       const d = K.gearDoor({ x0, x1, z0: b.z0, z1: b.z1, nx: 3, nz: b.nz ?? 8, edge, skinY: sk, lift: 0, open: 84 * DEG });
       const ribbed = K.merge([d.moving, ...K.doorFrame({ x0, x1, z0: b.z0, z1: b.z1, skinY: sk, edge, hinge: d.hinge.origin })]);
+      if (side === 'L') ribbed.userData.gaps = K.sawn({ ...b, uv: K.uvBottom, teeth: b.x1 - b.x0 > 0.8 ? 6 : 4, mid: true });      // (where the shut doors meet the skin, for the painter: saw teeth before and behind)
       mover(`bayDoor${i || ''}${side}`, ribbed, d.hinge, { bay: d.open, max: Math.abs(d.open) + 0.01 }, null);
     }
   }
   if (inBay.length) { mover('bayWell', K.merge(inBay), still(), { bay: 1e-5, max: 1e-4 }, null); mover('bayFrames', K.merge(bayRibs), still(), { bay: 1e-5, max: 1e-4 }, 'gear'); }
   yield;
   out.skin = K.openings(shape.skin, holes);
+  yield;
   // the hook under the tail, for a ship's deck (src/aircraft/hook.js), and the slot it lies in
   if (HOOKS[id]) {
     const h = tailHook({ ...HOOKS[id], skinY: (x, z) => skinY(x, z, -0.8), ground });

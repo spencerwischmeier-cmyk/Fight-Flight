@@ -5,7 +5,7 @@ import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
 import { lightSeat } from './cockpit-look.js';
-import { buildAircraft, anchorNow, poseOf, steerFlame, shapeHere, wantShape } from './aircraft/index.js';
+import { buildAircraft, anchorNow, turnNow, poseOf, steerFlame, shapeHere, wantShape } from './aircraft/index.js';
 import { buildMissileShape } from './enemy-shapes.js';
 import { game, emit, on } from './game.js';
 import { SKIES } from './sky.js';
@@ -1094,7 +1094,9 @@ export class Jet {
       const kind = S.mesh[S.kind[i]] ? S.kind[i] : 'short', mesh = S.mesh[kind];
       if (!mesh || mesh.count >= 12) continue;
       anchorNow(this.model, this.pose, S.rails[i], this._v);
-      mesh.setMatrixAt(mesh.count++, this._m.makeTranslation(this._v.x, this._v.y - S.hang[kind], this._v.z));
+      // (a rail on a folded or an askew wing: its missile leans with the wing, hanging from the rail as before)
+      const q = turnNow(this.model, this.pose, S.rails[i], this._qs ??= new THREE.Quaternion()), hang = (this._vh ??= new THREE.Vector3()).set(0, -S.hang[kind], 0).applyQuaternion(q);
+      mesh.setMatrixAt(mesh.count++, this._m.makeRotationFromQuaternion(q).setPosition(this._v.x + hang.x, this._v.y + hang.y, this._v.z + hang.z));
     }
     for (const k in S.mesh) { const m = S.mesh[k], any = m.count > 0; if (m.visible !== any) m.visible = any; if (any) m.instanceMatrix.needsUpdate = true; }      // (none of a kind left on the rails: no drawing, and no shadow, of nothing)
     // (the reflection's missiles are the same ones: they share the places just worked out)
@@ -1477,6 +1479,7 @@ export class Jet {
     // go where the flight says at once, so none unfold on the runway and none hang in the flight after the cut)
     const film = !!game.takeoff?.on;
     if (film !== this.film || (film && game.takeoff.t < 0.3)) { this.film = film; if (!studio) this.inputs.gearNow(flight.gear); }
+    if (film && !studio) this.inputs.foldNow(flight.fold);
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film); else if (this.touch.busy) this.touch.rest();
     poseMovers(this.model, this.movers, input, this.pose);

@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { plainPipe } from './pipes.js';
 import { plate, scoop } from './vents.js';
+import { boss, dispenser } from './trim.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
@@ -86,6 +87,10 @@ export function* steps({ far = false } = {}) {
     // drives the two opposite ways and yaw the same way.
     const v = F.fin({ sign: s, at: veeAt(s), far, spans: [far ? -0.4 : 0.05, 0.3, 1.5, 2.6, ...tipSpans(3.1, 0.33)], wicks: 3, cut: RUDDERVATOR });
     skin.push(...v.fixed);
+    if (!far && !K.GRADE.plain) {          // (round 16: the tail's jacks under blisters on its outer face, flares behind the wing)
+      const A = veeAt(s); for (const sv of [0.95, 1.9]) { const st = A(sv), L = K.chordOf(st), c1 = RUDDERVATOR.frac(st); skin.push(boss({ at: A, s: sv, c0: c1 - 0.5 / L, c1: c1 - 0.01 / L, normal: A.normal, wide: 0.06, high: 0.042, uv: (x, y, z) => F.uvTail(z, A.up(x, y), s > 0, false) })); }
+      dark.push(dispenser({ x: s > 0 ? 0.62 : -0.8, z: 3.2 }));
+    }
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: veeAt(s), normal: veeAt(s).normal, from: 0.05, r: 0.2, out: 0.24, to: RUDDERVATOR.a - 0.02, K: 12, uvUp: F.up, uvDown: F.up }));
     if (v.moving) { dark.push(...v.dark); F.mover(out, 'ruddervator' + side, v.moving, v.hinge.origin, v.hinge.axis, { pitch: -s * 18 * DEG, yaw: 14 * DEG, max: 28 * DEG }); }

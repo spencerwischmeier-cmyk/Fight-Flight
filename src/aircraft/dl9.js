@@ -11,6 +11,7 @@ import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
 import { aerial, plate, vents } from './vents.js';
+import { boss, bullet, dispenser, housing } from './trim.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -97,6 +98,14 @@ export function* steps({ far = false } = {}) {
       uvUp: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s > 0, false), uvDown: (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s < 0, true),
     });
     keep('rudder' + side, fin, { yaw: 22 * DEG, max: 26 * DEG });
+    // (round 16: beside the new ten its wing and fins were bare) the jacks of the rudder and the elevons under blisters ahead of their hinges, and a listener's bullet at each wing's corner
+    if (!far && !K.GRADE.plain) {
+      const fv = (x, y, z) => uvTail(z, Math.max(0, (y - WING_Y) / Math.cos(CANT)), s > 0, false), ahead = (st, back) => 1 - lerp(0.52, 0.34, st.s / FIN_H) / K.chordOf(st) - back / K.chordOf(st);
+      for (const sv of [0.5, 1.12]) { const st = finAt(s)(sv); skin.push(boss({ at: finAt(s), s: sv, c0: ahead(st, 0.42), c1: ahead(st, 0.015), normal: finNormal(s), wide: 0.05, high: 0.036, uv: fv })); }
+      for (const [x, back] of [[1.72, 0.87], [3.62, 0.64]]) { const st = wingAt(s)(x), L = K.chordOf(st); skin.push(boss({ at: wingAt(s), s: x, c0: 1 - (back + 0.62) / L, c1: 1 - back / L, normal: [0, 1, 0], wide: 0.075, high: 0.05, uv: top })); }
+      const b = bullet({ x: s * TIP_X, y: WING_Y, z0: 5.0, z1: 6.32, r: 0.075 }); skin.push(b.skin); dark.push(b.dark);
+      dark.push(dispenser({ x: s > 0 ? 0.36 : -0.54, z: 3.75 }));
+    }
 
     if (!far) {
       skin.push(...K.tipJoin({ sign: s, fin: finAt(s), finNormal: finNormal(s), wing: wingAt(s), x: TIP_X, out: 0.22, up: 0.17, uvUp: top, uvDown: bottom }));      // the hollow join in the corner between wing and fin
@@ -136,6 +145,8 @@ export function* steps({ far = false } = {}) {
     const brake = K.airbrake({ x0: -0.32, x1: 0.32, z0: 0.6, z1: 1.9, skinY: bottomY, up: -1, uv: uvBottom });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
     if (!K.GRADE.plain) dark.push(brake.well);
+    // the braking parachute's box on the end of the spine, over the pipe
+    if (!K.GRADE.plain) skin.push(...housing({ z0: 4.6, z1: 7.3, wide: 0.15, high: 0.16, skinY: topY, floor: 0.535, uv: uvTop }));
     // a gun fairing low on the right of the nose, and a small keel fin under the tail
     skin.push(K.fairing({ x: 0.2, z0: -6.5, z1: -4.8, rx: 0.1, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));
     const keel = sv => ({ le: [0, bottomY(5.6, 0) + 0.08 - sv, 4.7 + sv * 1.5], te: [0, bottomY(5.6, 0) + 0.08 - sv, 6.6 - sv * 0.4], t: 0.06, s: sv });
