@@ -19,13 +19,14 @@ const BAR = `// a bar from -a to a, w to each side, its edge b wide: narrower th
 float bar(vec2 p, vec2 a, float w, float b) { float t = clamp(dot(p, a) / max(dot(a, a), 1e-3), -1.0, 1.0), d = max(length(p - a * t) - 0.5 * w, 0.0) / (0.5 * w + b); return w / (w + 0.55 * b) * exp(-1.6 * d * d); }
 `;
 const FRAG = /* glsl */`
-uniform sampler2D uCloudTex; uniform vec2 uVeilRes, uEye, uBody, uWing; uniform vec4 uHow;      // (uHow: metres from the eye to this plane, how soft the edge is, how strong the shadow, how strong the rings)
+uniform sampler2D uCloudTex, uProbe; uniform vec2 uVeilRes, uEye, uBody, uWing; uniform vec4 uHow;      // (uHow: metres from the eye to this plane, how soft the edge is, how strong the shadow, how strong the rings)
 varying vec2 vAt; uniform float uHalf;
 ${BAR}void main() {
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
   float there = smoothstep(0.25, 0.92, 1.0 - cl.a), rim = 1.0 - smoothstep(0.72, 1.0, length(vAt) / uHalf);
+  there *= texture2D(uProbe, vec2(0.5)).r;      // (no sun on the aircraft, no shadow of it)
   if (there * rim < 0.004) discard;
-  float shade = 1.0 - (1.0 - bar(vAt, uBody, 1.5, uHow.y)) * (1.0 - bar(vAt + uBody * 0.12, uWing, 2.2, uHow.y));
+  float shade = 1.0 - (1.0 - bar(vAt, uBody, 2.2, uHow.y)) * (1.0 - bar(vAt + uBody * 0.12, uWing, 3.4, uHow.y));
   float r = length(vAt - uEye) / uHow.x;
   vec3 one = (r - vec3(0.0530, 0.0465, 0.0405)) / 0.0085, two = (r - vec3(0.0950, 0.0830, 0.0720)) / 0.0120;
   vec3 ring = exp(-one * one) + 0.35 * exp(-two * two) + 0.55 * exp(-r * r / 0.00045);
@@ -37,7 +38,7 @@ const _p = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3
 // How far from p, straight away from the sun, the cloud begins to be thick: metres, or 0 where there is none within reach or p itself has no sun.
 export function cloudBehind(world, p, sun) {
   const base = 1400 + (world.cloudLift ?? 0); if (sun.y < 0.015 || p.y < base + 20 || !world.cloudAt || world.cloudAt(p.x, p.y, p.z) > 0.08) return 0;
-  let tau = 0; for (let t = 90; t < 3000; t *= 1.8) tau += world.cloudAt(p.x + sun.x * t, p.y + sun.y * t, p.z + sun.z * t) * 0.02 * t; if (tau > 0.8) return 0;
+  let tau = 0; for (let t = 60; t < 5000 && tau < 1.2; t *= 1.3) tau += world.cloudAt(p.x + sun.x * t, p.y + sun.y * t, p.z + sun.z * t) * 0.0065 * t; if (tau > 1.2) return 0;
   tau = 0;
   for (let t = 20, s = 22; t < FAR; t += s, s = Math.min(320, s * 1.12)) {
     const y = p.y - sun.y * t; if (y < base) return 0;
@@ -51,7 +52,7 @@ export class Glory {
   constructor(jet) {
     this.jet = jet; this.k = 0; this.far = this.want = 0; this.wait = 0;
     const u = value => ({ value });
-    this.u = { uCloudTex: jet.shared.uCloudTex, uVeilRes: jet.shared.uVeilRes, uHalf: u(1), uEye: u(new THREE.Vector2()), uBody: u(new THREE.Vector2()), uWing: u(new THREE.Vector2()), uHow: u(new THREE.Vector4(1, 1, 0, 0)) };
+    this.u = { uCloudTex: jet.shared.uCloudTex, uVeilRes: jet.shared.uVeilRes, uProbe: jet.shared.uProbe, uHalf: u(1), uEye: u(new THREE.Vector2()), uBody: u(new THREE.Vector2()), uWing: u(new THREE.Vector2()), uHow: u(new THREE.Vector4(1, 1, 0, 0)) };
     const m = this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ name: 'glory', uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     m.name = 'the jet\'s shadow on the cloud'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = -7; jet.scene.add(m);
@@ -82,7 +83,7 @@ const TRACE = /* glsl */`
 uniform sampler2D uProbe; uniform vec2 uBody, uWing, uTail; uniform vec2 uHow; varying vec2 vAt; uniform float uHalf;      // (uHow: how soft the edge is, how much of the light there is the sun's)
 ${BAR}
 void main() {
-  float shade = 1.0 - (1.0 - bar(vAt, uBody, 1.6, uHow.x)) * (1.0 - bar(vAt + uBody * 0.14, uWing, 2.6, uHow.x)) * (1.0 - bar(vAt + uBody * 0.86, uTail, 1.5, uHow.x));
+  float shade = 1.0 - (1.0 - bar(vAt, uBody, 2.6, uHow.x)) * (1.0 - bar(vAt + uBody * 0.14, uWing, 4.0, uHow.x)) * (1.0 - bar(vAt + uBody * 0.86, uTail, 2.2, uHow.x));
   shade *= uHow.y * texture2D(uProbe, vec2(0.5)).r * (1.0 - smoothstep(0.7, 1.0, length(vAt) / uHalf));      // (none in a cloud's shadow, which the probe knows)
   if (shade < 0.004) discard;
   gl_FragColor = vec4(vec3(1.0 - shade) + vec3(0.0, 0.03, 0.08) * shade, 1.0);      // (what is left is the sky's light: a little blue)
@@ -110,9 +111,9 @@ export class Trace {
     const face = _n.dot(sun); if (face < 0.12) return;
     _p.set(x, y, z); _d.copy(_p).sub(camera.position); const far = _d.length(), e = camera.matrixWorld.elements; if (-(e[8] * _d.x + e[9] * _d.y + e[10] * _d.z) < 0.2 * far) return;      // (behind the camera or well to its side)
     _u.crossVectors(Math.abs(_n.x) > 0.9 ? _w.set(0, 0, 1) : _w.set(1, 0, 0), _n).normalize(); _v.crossVectors(_n, _u);
-    const U = this.u, q = J.group.quaternion, tip = J.model?.anchors?.wingtips?.[0], span = Math.max(4, Math.abs(tip?.x ?? 6)), soft = 0.5 + 0.0047 * t, put = (o, a, b, c) => { _w.set(a, b, c).applyQuaternion(q).addScaledVector(sun, -_w.dot(_n) / face); o.set(_w.dot(_u), _w.dot(_v)); };
+    const U = this.u, q = J.group.quaternion, tip = J.model?.anchors?.wingtips?.[0], span = Math.max(4, Math.abs(tip?.x ?? 6)), soft = 0.3 + 0.0047 * t, put = (o, a, b, c) => { _w.set(a, b, c).applyQuaternion(q).addScaledVector(sun, -_w.dot(_n) / face); o.set(_w.dot(_u), _w.dot(_v)); };
     put(U.uBody.value, 0, 0, -8); put(U.uWing.value, span * 0.9, 0, 0); put(U.uTail.value, span * 0.42, 0, 0);
-    U.uHow.value.set(soft, (sea ? 0.34 : 0.70) * Math.exp(-far * 6e-5) * (1 - THREE.MathUtils.smoothstep(t, 700, 1400)) * THREE.MathUtils.smoothstep(sun.y, 0.12, 0.3));
+    U.uHow.value.set(soft, (sea ? 0.36 : 0.78) * Math.exp(-far * 6e-5) * (1 - THREE.MathUtils.smoothstep(t, 700, 1400)) * THREE.MathUtils.smoothstep(sun.y, 0.12, 0.3));
     // (drawn a little nearer to the eye than it lies, and smaller by as much: the same place in the picture, and no hump of the ground comes through it)
     const near = 1 - Math.min(0.3, (3 + 0.012 * far) / far), half = U.uHalf.value = (Math.max(U.uBody.value.length(), U.uWing.value.length()) + 3 * soft + 2) / 0.7;
     _p.copy(camera.position).addScaledVector(_d, near); _u.multiplyScalar(half * near); _v.multiplyScalar(half * near); m.matrix.makeBasis(_u, _v, _n); m.matrix.setPosition(_p); m.matrixWorldNeedsUpdate = true; m.visible = true;

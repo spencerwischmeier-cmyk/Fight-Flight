@@ -34,7 +34,7 @@ ok('none after dark', cloudBehind(flat, V(0, 2500, 0), V(0, -0.1, 1)) === 0);
   T.t = 0; for (let i = 0; i < 90; i++) go(3000 + i * 4, 1300, i); const p = V().copy(group.position).addScaledVector(sun, -T.t);
   ok('over a slope it lies where the light past the aircraft meets the ground', T.mesh.visible && Math.abs(p.y - slope(p.x)) < 1.5, `${(p.y - slope(p.x)).toFixed(2)} m off after ninety frames of climbing ground, ${T.t.toFixed(0)} m away`);
   const c = V().setFromMatrixPosition(T.mesh.matrix), way = c.clone().sub(cam.position).normalize(), real = p.clone().sub(cam.position).normalize(); ok('...and is drawn in that very place of the picture', way.distanceTo(real) < 0.004, way.distanceTo(real).toFixed(5));
-  T.t = 0; go(-4000, 120, 0); ok('over the sea, at its level', T.mesh.visible && Math.abs(120 - T.t * sun.y) < 0.1 && T.u.uHow.value.y < 0.36, `wing ${T.u.uWing.value.length().toFixed(1)} m, body ${T.u.uBody.value.length().toFixed(1)} m to each side`);
+  T.t = 0; go(-4000, 120, 0); ok('over the sea, at its level', T.mesh.visible && Math.abs(120 - T.t * sun.y) < 0.1 && T.u.uHow.value.y < 0.38, `wing ${T.u.uWing.value.length().toFixed(1)} m, body ${T.u.uBody.value.length().toFixed(1)} m to each side`);
   T.t = 0; go(-4000, 3000, 0); ok('none from high up', !T.mesh.visible); jet.floorUnder = 10; T.t = 0; go(-4000, 120, 0); ok('none over runway and deck (they have their own)', !T.mesh.visible); game.scenery = undefined;
 }
 // and under the real skies: how much of the sky over the clouds has one
