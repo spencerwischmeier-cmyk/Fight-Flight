@@ -148,6 +148,7 @@ export function* steps({ far = false } = {}) {
   // ---- what the painter goes by
   const lz = x => lerp(-1.78, -0.98, (x - 0.4) / (TIP_X - 0.4)), tz = x => lerp(1.62, 0.42, (x - 0.4) / (TIP_X - 0.4)), hz = (x, f = 0.75) => lerp(lz(x), tz(x), f);
   const WING = [[0.8, lz(0.8)], [TIP_X - 0.1, lz(TIP_X)], [TIP_X - 0.1, tz(TIP_X)], [4.06, tz(4.06)], [0.8, tz(0.8)]];
+  out.anchors.mist = [{ wing: WING, y: wingY(0.8) + 0.2, rise: 0.066 }];          // (vapour lies on the wing, under the nacelles' tops)
   const TAIL = [[3.99, 0.42], [4.77, 3.04], [6.53, 3.04], [6.53, 0]], around = (x, w, z0, z1) => [[x - w, z0], [x + w, z0], [x + w, z1], [x - w, z1]], ring = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + r * Math.cos(i * Math.PI / 5), z + r * Math.sin(i * Math.PI / 5)]);
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.3, lz(0.3)], ...WING, [0.3, tz(0.3)]],
