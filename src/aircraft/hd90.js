@@ -259,8 +259,8 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     const A = plain ? 8 : 16, zs = plain ? [-4.84, -4.4, -3.9, -3.5, -3.13] : [-4.84, -4.6, -4.3, -4, -3.7, -3.4, -3.13], zEnd = (z, a) => z - 0.27 * Math.sin(a) * ramp(-4, -3.13, z);
     const lidRow = (z, l) => Array.from({ length: A + 1 }, (_, c) => { const a = Math.PI * c / A, q = zEnd(z, a), p = CAN.point(q, a), n = CAN.normal(q, a, p), m = Math.hypot(n[0], n[1]) || 1, e = c === 0 || c === A ? -0.004 : l; return [p[0] + n[0] / m * e, p[1] + n[1] / m * e, q]; });
-    skin.push(K.surface([lidRow(-4.848, -0.002), ...zs.map(z => lidRow(z, plain ? 0.04 : 0.014)), lidRow(-3.122, -0.002)], (x, y, z) => { const w = CAN.at(z).w; return uvTop((x < 0 ? -1 : 1) * (w + 0.14 + 0.12 * (1 - Math.min(1, Math.abs(x) / w))), z); }, [0, 1, 0]));
-    for (const s of [1, -1]) dark.push(K.surface([-4.7, -4.3, -3.9, -3.55].map(z => [0.62, 0.6].map(k => { const p = CAN.point(z, Math.PI / 2 + s * k), n = CAN.normal(z, Math.PI / 2 + s * k, p); return [p[0] + n[0] * 0.019, p[1] + n[1] * 0.019, z]; })), DARK_UV, [0, 1, 0]));      // (the two seams it opens along)
+    skin.push(K.surface([lidRow(-4.848, -0.002), ...zs.map(z => lidRow(z, plain ? 0.04 : 0.021)), lidRow(-3.122, -0.002)], (x, y, z) => { const w = CAN.at(z).w; return uvTop((x < 0 ? -1 : 1) * (w + 0.14 + 0.12 * (1 - Math.min(1, Math.abs(x) / w))), z); }, [0, 1, 0]));
+    for (const s of [1, -1]) dark.push(K.surface([-4.7, -4.3, -3.9, -3.55].map(z => [0.62, 0.6].map(k => { const p = CAN.point(z, Math.PI / 2 + s * k), n = CAN.normal(z, Math.PI / 2 + s * k, p); return [p[0] + n[0] * 0.026, p[1] + n[1] * 0.026, z]; })), DARK_UV, [0, 1, 0]));      // (the two seams it opens along)
   }
   if (!far) {
     // the visor: a plate ahead of the panes that lies in the back when it is slow and lifts its rear edge when it is fast
