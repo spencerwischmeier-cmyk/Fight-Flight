@@ -113,7 +113,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     }
     if (flood1 > 0.5 && townGlow < 0.03) { townGlow = 0.34 * smoothstep(-0.5, 1.5, hp.y) * exp(-max(hp.y, 0.0) / 8.0) * (0.55 + 0.45 * cos(hp.x * 1.5)) + 0.03 * smoothstep(26.0, 8.0, hp.y); townShine = alb * vec3(1.75, 1.18, 0.62); }
   } else if (hk == 5.0) {                                    // ---- a tree: the picture, lit as if it were round (as around.js and trees.js do)
-    float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec4 pic1 = texture2D(uPics, vec2(vHouse.z, vHouse.y * mix(0.985, 0.49, bush) + 0.004));
+    float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec4 pic1 = texture2D(uPics, vec2(vHouse.z * 0.9090909, vHouse.y * mix(0.985, 0.49, bush) + 0.004));
     if (pic1.a < mix(0.42, 0.28, smoothstep(300.0, 1200.0, dist))) discard;
     vec3 in2 = normalize(vec3(rd.x, 0.0, rd.z) + 1e-5); vec3 c5 = pic1.rgb * pic1.rgb * 10.0; float l = min(0.12 + 0.30 * dot(c5, vec3(0.2126, 0.7152, 0.0722)), 0.95);
     Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.1 + (l - 0.4) * 0.9) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.5);

@@ -117,12 +117,13 @@ void main() {
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
   bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
-  if (!low && !hedge && !outcrop && straw < 0.5 && !(graze > 0.5 && aCell.z < 0.5 && r.z < flock) && r.z > max(wood, alone)) return;
+  float close1 = min(1.0, wood * (aCell.z == 1.0 ? 1.75 : 1.40));      // (a wood is closed, crown to crown, but for its rim: a patch at every place, not at six in ten)
+  if (!low && !hedge && !outcrop && straw < 0.5 && !(graze > 0.5 && aCell.z < 0.5 && r.z < flock) && r.z > max(close1, alone)) return;
   if (!low && !hedge && g.r < 130.0 && uTown.x < 8e5) for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = p - uRoads[i].xy, e = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); if (dot(e, e) < 90.0) return; }      // (nor one that stands alone, whose crown is wider than its foot)
-  bool lone = r.z > wood || wood < 0.4, sheep = false;
+  bool lone = r.z > close1 || wood < 0.4, sheep = false;
   float firs = smoothstep(0.40, 0.60, textureLod(uNoise, w / 870.0 + 0.37, 2.0).r);
   // (which picture: 0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir, 5 bent by the wind, 6 reeds and rough grass, 7 bramble; "top": the one over it, a boulder, a sheep, a log)
-  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.84 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.28 ? 2.0 : own < 0.97 ? 4.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 4.0; if (lone && kind == 2.0) kind = own < 0.05 ? 5.0 : own < 0.14 ? 2.0 : 4.0;      // (alone on a hill seldom an oak: its round crown is one that is known again)
+  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.84 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < (wood > 0.4 ? 0.50 : 0.28) ? 2.0 : own < 0.97 ? 4.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 4.0; if (lone && kind == 2.0) kind = own < 0.05 ? 5.0 : own < 0.14 ? 2.0 : 4.0;      // (alone on a hill seldom an oak: its round crown is one that is known again)
  
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
   if (uReef > 0.5 && !low) { kind = own2 < 0.46 ? 5.0 : own2 < 0.82 ? 3.0 : 7.0; tall = (kind == 5.0 ? 3.6 + 3.4 * own : 1.5 + 1.4 * own) * size; }
@@ -148,8 +149,10 @@ void main() {
     tall *= size;
   }
   // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)
-  bool stand = aCell.z == 1.0 && !lone && wood > 0.55 && !outcrop; 
-  if (stand) { top = own2 < 0.28 + 0.66 * firs ? 0.0 : 1.0; kind = 8.0; tall = (12.0 + 11.0 * own) * size * (0.42 + 0.58 * wood); broad = 1.12; }      // (wider than the way to the next, so that a wood is one roof and not a row of domes)
+  bool stand = aCell.z == 1.0 && !lone && wood > 0.46 && !outcrop; 
+  bool grove = stand; float deep = 0.0;
+  // (a patch of wood, thirty trees one behind the other: tools/bakestands.py. Its picture lies on a plane that leans away from the eye, from the ground before the patch to the tops at its back, so it covers the ground it stands on however steeply one looks down)
+  if (grove) { top = own2 < 0.28 + 0.66 * firs ? 0.0 : 1.0; kind = fract(own * 7.31) < 0.5 ? 8.0 : 10.0; float full = size * (0.50 + 0.50 * smoothstep(0.40, 0.80, wood)); full *= 0.80 + 0.45 * fract(own * 3.77); tall = (15.0 + 6.0 * own) * full; deep = 29.0 * full; broad = 36.0 * full / max(tall, 0.1); }
   if (outcrop) {
     top = own2 < 0.55 ? 0.0 : 1.0; kind = 9.0; tall = (4.5 + 13.0 * own * r.x) * size; broad = 1.05 + 0.5 * r.y; float iron = textureLod(uNoise, w / 330.0, 0.0).r + 0.6 * (textureLod(uNoise, w / 2900.0, 1.0).r - 0.5);
     tint = mix(vec3(0.062, 0.057, 0.051), vec3(0.116, 0.107, 0.094), clamp(0.5 + 1.5 * (iron - 0.5), 0.0, 1.0)); stand = true;
@@ -171,45 +174,45 @@ void main() {
       vec3 at1 = vec3(foot.x + o1.x, ground(p + o1).r + 0.25, foot.z + o1.y); gl_Position = projectionMatrix * viewMatrix * vec4(at1, 1.0);
       vec3 b1 = cameraPosition - at1; float f1 = length(b1); vec4 n1 = projectionMatrix * viewMatrix * vec4(at1 + b1 / f1 * min(1.5 + 0.014 * f1, 0.5 * f1), 1.0); gl_Position.z = n1.z / n1.w * gl_Position.w; vPic = q1 + 10.0; return;
     }
-    vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
+    vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = (grove ? way * deep * (0.95 * position.y - 0.45) : vec2(0.0)) + out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
     vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
     vec3 back = cameraPosition - at; float far1 = length(back); vec4 near1 = projectionMatrix * viewMatrix * vec4(at + back / far1 * min(1.5 + 0.014 * far1, 0.5 * far1), 1.0); gl_Position.z = near1.z / near1.w * gl_Position.w;      // (the ground that is drawn is not to a hand's breadth the ground asked for: held a little nearer the eye)
-    vPic = vec2((kind + 0.5 + position.x * 0.97) / 10.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top); return; }
+    vPic = vec2((kind + 0.5 + position.x * 0.97) / 10.0, position.y * (grove ? 0.485 : bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + (grove ? 0.5 : 0.508) * top); return; }
 #else
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
-  float wide = tall * (bush ? broad : wideOf(kind)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
+  float wide = tall * (bush ? broad : wideOf(kind)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 && !grove ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
   if (hedge && bush) {      // (a length of hedge or wall lies along its field's edge and reaches to the next; looked along, it turns to the eye and is no wider than it is thick. All of them turned to the eye and of one width, a hedge was a ladder)
     float past1 = dot(right.xz, run), s1 = smoothstep(0.08, 0.40, abs(past1)); wide = mix(wall ? 0.9 : 1.15 * tall, step2 * (1.16 + 0.3 * r.y), s1) * size;
     right = normalize(mix(right, vec3(run.x, 0.0, run.y) * (past1 < 0.0 ? -1.0 : 1.0), s1)); up = normalize(mix(up, vec3(0.0, 1.0, 0.0), wall ? 0.8 : 0.3));
   }
   float sway = top > 0.5 ? 0.0 : position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
+  if (grove) { vec2 on1 = normalize(in1.xz + 1e-5) * deep * (position.y - 0.5); wp = foot + right * (position.x * wide + sway) + vec3(on1.x, ground(p + on1).r - g.r + position.y * tall, on1.y); }
   if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * (outcrop ? 0.55 : 1.0) * position.x * wide;      // (its foot lies along the slope)
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top);
+  vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (grove ? 0.485 : bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + (grove ? 0.5 : 0.508) * top);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
   // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
   float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
-  vAlb = tint.r > 0.0 ? tint : kind == 7.0 ? mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2) * ${LEAF} : leafOf(stand ? 8.0 + 0.5 * top : kind, own2, own);
+  vAlb = tint.r > 0.0 ? tint : kind == 7.0 ? mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2) * ${LEAF} : leafOf(stand ? 8.0 + 0.5 * top : kind, fract(own2 * 5.3), own);
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 1.5 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
   vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
   vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - haze);
-  if (kind == 8.0 && top > 0.5) vAlb *= vec3(1.04, 0.98, 0.66) * 0.78;      // (a stand of leaf trees is of the birches and oaks one sees near by: in its picture's own pale grey green it was a row of cauliflowers)
   vAlb *= 3.1; vAmb *= haze; vSunE *= haze;
-  vRest = vec4(position.y, top > 0.5 ? 0.0 : 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), low || sheep ? dist * 60.0 : dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));      // (the last: a hill above a sea mist has none of it in front)
+  vRest = vec4(grove ? 0.30 + 0.70 * position.y : position.y, top > 0.5 ? 0.0 : 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), low || sheep ? dist * 60.0 : dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));      // (the last: a hill above a sea mist has none of it in front)
 #endif
 }`;
 // (a tussock is round on top: far off, the small copies of its picture fill its whole square, and the grass was strewn with yellow bricks)
-const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  // (a bush does not end');
+const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && vPic.x < 1.0 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  // (a bush does not end');
 
 // (the shadow of a rock is round, whatever its picture is cut to)
-const UNDER_FRAG = SHADE_FRAG.replace('void main() {', 'void main() { float rock1 = vPic.x > 0.9 && vPic.x < 5.0 ? 1.0 - smoothstep(0.26, 0.46, abs(vPic.x * 10.0 - 9.5) + 0.05 * sin(vPic.y * 90.0)) : 1.0;').replace('vDark * 0.92', 'rock1 * vDark * 0.92');
+const UNDER_FRAG = SHADE_FRAG.replace('void main() {', 'void main() { float rock1 = vPic.x > 0.9 && vPic.x < 1.0 ? 1.0 - smoothstep(0.26, 0.46, abs(vPic.x * 10.0 - 9.5) + 0.05 * sin(vPic.y * 90.0)) : 1.0;').replace('vDark * 0.92', 'rock1 * vDark * 0.92');
 
 // The heights of an island and how much sun each spot gets past the hills, as a texture the trees can ask. `step` 2
 // gives the heights the coarser land of "Smoothest" is drawn at, so no tree floats.

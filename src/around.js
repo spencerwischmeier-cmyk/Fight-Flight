@@ -318,17 +318,19 @@ export function aroundStones(B, isl, L, heightAt) {
 export const PICS = { w: 1280, h: 256, one: 128, many: 10 };
 // The pictures as the game shows them (tools/baketrees.py): photographs, and what was grown and drawn in three dimensions; the colour of each point, all of one mean brightness, and how much
 // is there. What treePictures() paints here stands in only where that file cannot be had.
-export const SHEET = { file: 'art/trees-2.webp', w: 1920, h: 384 };
+export const SHEET = { file: 'art/trees-3.webp', w: 2112, h: 384 };
 // what is painted here, laid out in the same way: grey, and green where there is a photograph of leaves
 export function paintedSheet(data) {
-  const { w, h, one } = PICS, out = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, k = Math.floor(x / one), l = data[i * 2] / 255, v = 0.10 * (0.17 + 2 * l), leaf = k < 6 && !(k === 3 && y > h / 2) || k === 8 ? [0.85, 1.10, 0.45] : [1, 1, 1]; for (let c = 0; c < 3; c++) out[i * 4 + c] = clamp(255 * Math.sqrt(v * leaf[c]), 0, 255); out[i * 4 + 3] = data[i * 2 + 1]; }
+  const { w, h, one } = PICS, out = new Uint8Array((w + one) * h * 4);          // (the eleventh is the ninth over again: stands)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w + one; x++) { const from = x < w ? x : x - 2 * one, o = y * (w + one) + x, i = y * w + from, k = Math.floor(from / one), l = data[i * 2] / 255, v = 0.10 * (0.17 + 2 * l), leaf = k < 6 && !(k === 3 && y > h / 2) || k === 8 ? [0.85, 1.10, 0.45] : [1, 1, 1]; for (let c = 0; c < 3; c++) out[o * 4 + c] = clamp(255 * Math.sqrt(v * leaf[c]), 0, 255); out[o * 4 + 3] = data[i * 2 + 1]; }
   return out;
 }
 // How wide each picture of a tree is for its height, and how light the kinds that are photographs are (their own mean, a third up: a photograph has the shade between the leaves in it). For every shader that draws them
+// (the sheet is eleven pictures wide; whoever draws one still counts its place in tenths, so that 1.0 to 1.1 is the eleventh)
+export const PIC_ACROSS = '#define PIC_ACROSS 0.9090909\n';
 export const LEAVES = /* glsl */`
 float wideOf(float k) { return k < 0.5 ? 0.54 : k < 1.5 ? 0.65 : k < 2.5 ? 0.98 : k < 4.5 ? 0.59 : 1.02; }
-vec3 leafOf(float k, float a, float b) { return mix(vec3(1.07, 1.0, 0.88), vec3(0.93, 1.0, 1.03), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.034 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.033 : 0.040); }
+vec3 leafOf(float k, float a, float b) { return mix(vec3(1.07, 1.0, 0.88), vec3(0.93, 1.0, 1.03), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.034 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.026 : 0.029); }
 `;
 export function treePictures() {
   const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];
@@ -491,7 +493,7 @@ void main() {
   vRest = vec4(position.y, 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));
 }`.replace('varying vec3 vSide,', 'varying vec3 vSunE_;\nvarying vec3 vSide,');
 export const STAND_FRAG = /* glsl */`
-uniform sampler2D uPics, uCloudTex;
+${PIC_ACROSS}uniform sampler2D uPics, uCloudTex;
 uniform vec2 uVeilRes;
 uniform float uCloudLow;
 varying vec2 vPic;
@@ -500,15 +502,14 @@ varying vec4 vRest;
 void main() {
   // (no two firs, pines or birches alike, round 25: each has its picture drawn a little crooked and its boughs moved up or down by its own number, nothing at the picture's rim)
   vec2 at = vPic; if (vPic.x < 0.5 && (vPic.x < 0.3 || vPic.x > 0.4)) { float in2 = 1.0 - vSide.x * vSide.x, up2 = vSide.y * (1.0 - vSide.y); at += vec2((vPic.x < 0.1 ? 0.0060 : 0.0045) * in2 * sin(vSide.y * 3.4 + vSide.z * 43.0) * min(1.0, 3.0 * vSide.y), 0.20 * up2 * sin(vSide.y * 5.0 + vSide.z * 71.0)); }
-  else if (vPic.x > 0.8 && vPic.x < 0.9) at.y += vSide.y * (1.0 - vSide.y) * (0.10 * sin(vSide.x * 3.1 + vSide.z * 43.0) + 0.09 * sin(vSide.x * 7.3 + vSide.z * 71.0));      // (and every stand has its tall trees in another place: they were loaves of one baking)
-  vec4 t = texture2D(uPics, at);
+  else if (vPic.x > 0.8 && vPic.x < 0.9 || vPic.x > 1.0) at.x += 0.010 * vSide.y * (1.0 - vSide.x * vSide.x) * sin(vSide.y * 2.1 + vSide.z * 43.0);
+  vec4 t = texture2D(uPics, vec2(at.x * PIC_ACROSS, at.y));
   if (t.a < mix(0.42, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
-  { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard;
+  { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5 && k8 != 8.0 && k8 < 9.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard;
     // (nor a fir: its lowest boughs hang at different heights, higher the further out. The photograph ended in a ruled line, and every fir near by was a paper cone set on the grass)
     // (an oak's crown is boughs that lean out here and stop short there: the picture's own was an egg on a stick, and a stand of leaf trees a loaf with square ends)
     if (k8 == 2.0 && vSide.y > 0.26) { vec2 e8 = vec2(vSide.x, (vSide.y - 0.60) * 2.5); float a8 = atan(e8.x, e8.y); if (length(e8) > 0.84 + 0.11 * sin(a8 * 3.0 + vSide.z * 43.0) + 0.09 * sin(a8 * 7.0 + vSide.z * 97.0) + 0.04 * sin(a8 * 19.0)) discard; }
-    if (k8 == 8.0 && vPic.y > 0.5 && vSide.y > 0.97 - 0.42 * pow(abs(vSide.x), 5.0) - 0.13 * abs(sin(vSide.x * 2.9 + vSide.z * 43.0)) - 0.06 * abs(sin(vSide.x * 9.0 + vSide.z * 97.0))) discard;
     if (k8 == 0.0 && vSide.y < 0.012 + 0.085 * vSide.x * vSide.x + 0.050 * abs(sin(vSide.x * 7.0 + vSide.z * 31.0)) + 0.030 * abs(sin(vSide.x * 19.0 + vSide.z * 77.0))) discard; }
   // (tools/baketrees.py writes the square root of a colour whose mean brightness is 0.10)
   vec3 c = t.rgb * t.rgb * 10.0; float bright = dot(c, vec3(0.2126, 0.7152, 0.0722)), l = min(0.12 + 0.30 * bright, 0.95);
@@ -516,7 +517,7 @@ void main() {
   float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.64;
   float open = (0.40 + 0.90 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
   if (vPic.x < 0.1) open *= mix(0.55, 1.0, smoothstep(0.0, 0.16, vSide.y));      // (in under its skirts it is dark)
-  else if (vPic.x > 0.8 && vPic.x < 0.9) { float in8 = mix(0.26, 1.0, smoothstep(0.02, 0.42, vSide.y + 0.10 * sin(vSide.x * 11.0 + vSide.z * 60.0))); open *= in8; sun *= in8; }      // (and between the trunks of a wood's edge: lit down to a ruled foot, a stand was a clipped hedge set on the grass)
+  else if (vPic.x > 0.8 && vPic.x < 0.9 || vPic.x > 1.0) { float in8 = mix(0.80, 1.0, smoothstep(0.0, 0.22, vSide.y + 0.08 * sin(vSide.x * 11.0 + vSide.z * 60.0))); open *= in8; sun *= in8; }      // (and between the trunks of a wood's edge: lit down to a ruled foot, a stand was a clipped hedge set on the grass)
   vec3 col = vAlb * c * 0.70 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
@@ -555,12 +556,12 @@ ${LEAVES}void main() {
   vPic = vec2((kind + 0.5 + position.x * 0.97) / 10.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
 }`;
 export const SHADE_FRAG = /* glsl */`
-uniform sampler2D uPics;
+${PIC_ACROSS}uniform sampler2D uPics;
 varying vec2 vPic;
 varying float vDark;
 void main() {
   if (vPic.x > 5.0) { vec2 q = vPic - 10.0; float r = min(dot(q, q), 1.0); gl_FragColor = vec4(vec3(1.0 - vDark * (1.0 - r) * (1.0 - r)), 1.0); return; }      // (a dark round its foot: whoever stands in the shade)
-  gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).a)), 1.0);
+  gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vec2(vPic.x * PIC_ACROSS, vPic.y), 1.0).a)), 1.0);
 }`;
 
 // What rock is made of until its picture (art/crag.webp) has come, or if it never does: a small rough one worked out here in a few milliseconds, with the same four numbers in it
@@ -635,7 +636,7 @@ export class Around {
   }
   // the pictures of trees: the file, asked for at once; painted here, a piece a frame, where there is no page or the file does not come. Returns what is to be done now
   _trees() {
-    const paint = () => { const p = treePictures(); return [...p.jobs, () => { if (!this.leafy) this.leaves(paintedSheet(p.data), PICS.w, PICS.h); }]; };
+    const paint = () => { const p = treePictures(); return [...p.jobs, () => { if (!this.leafy) this.leaves(paintedSheet(p.data), PICS.w + PICS.one, PICS.h); }]; };
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return paint();
     const im = new Image(); im.decoding = 'async'; im.src = SHEET.file; inSlices(im, SHEET.w, d => this.leaves(d), () => { const jobs = paint(), next = () => { jobs.shift()?.(); if (jobs.length) requestAnimationFrame(next); }; next(); }, SHEET.h, colourStrip, 1);
     return [];
