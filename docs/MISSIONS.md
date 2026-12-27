@@ -19,6 +19,7 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js`, `mission-show.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
 | `mission-limp.js`, `mission-wasps.js` | A moment of their own for two missions of the first act (Midnight Hold, Wasp Season): "Moments" below. |
 | `mission-moments.js` | The same for Last Light, Harrow Watch, Low Tide, Long Shadows, Cold Morning, Salt Road, Slow Freight and a day of the daily sortie (round 22), and `Moment`, what they have in common. |
+| `mission-struck.js` | The same for Nightwharf: the ship struck by lightning, and who comes to fetch him home (round 23). |
 | `mission-tricks.js` | What Magpie and Tollgate have up their sleeves (round 22). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
@@ -76,7 +77,7 @@ Seven parts, each after the first with a checkpoint: `find`, `parts` (four guns 
   turning at 420 m/s is carried up into the cloud 250 m above the ship.
 - *Under it.* From 3.5 s into the fall, within 170 m of its middle and below it, or near where it lands, costs 60 once in four seconds. Never a whole jet.
 - *Home.* The phase's `sky: 'dawn'` changes the sky behind a pale veil (`#m-veil`, one element the browser fades: 1.3 s up, the sky changed at 1.5 s, 2.6 s down);
-  it was worked out while the ship sank (`prepareSky`). `least: 22` keeps the part from being over before the light is seen.
+  it was worked out while the ship sank (`prepareSky`). `least: 32` keeps the part from being over before the light is seen.
 - *Flown*: the table under Score. About 5 minutes for the sharp stand-in, 7 for the fair one, 11 for the slow one on Normal.
 
 ## The rivals (round 11)
@@ -185,23 +186,28 @@ guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `
 A mission of the first act may have a class of its own as the second act's have (`JOBS` in `src/mission-act2.js`), beside its ordinary rules: it is made as the flight begins and called every frame.
 
 - **Midnight Hold: Drover One, on fire** (`src/mission-limp.js`, `LIMP`). 54 s in, a light comes in from the sea 12 km out: one engine burning, no wheels. He flies by hand down a slope to the runway (`game.scenery.base`), 95 s of it, and slides 350 m on his belly
-  in sparks. Two fighters come up behind him after nine seconds (`hunters`; one on Easy). A hit costs him about thirty of `armour`; left alone he is lost one to two times in three, covered by a middling pilot he gets down two times in three on Normal. Down: 900 points. Lost: nothing but the words, and
+  in sparks. What runs out of him burns (round 23): five small fires down the runway (`ROAD`) and a larger one where he stops, all of them `scars.js`'s (they light their own smoke). Two fighters come up behind him after nine seconds (`hunters`; one on Easy). A hit costs him about thirty of `armour`; left alone he is lost one to two times in three, covered by a middling pilot he gets down two times in three on Normal. Down: 900 points. Lost: nothing but the words, and
   the crew gets out (he flies again in the eighth mission). It never wins or loses the hold.
-- **Wasp Season: the wedge** (`src/mission-wasps.js`). For the last twelve their ace brings five drones in a wedge behind him; they break when he is 2 km off, when one is hit, or after 16 s. (Into a clear sky a waiting group is sent early; since round 22 whatever is due within half a second of it comes with it: until then the ace came alone and the wedge 18 s after him.) When the ace goes down every drone flies blind for 15 s (`LOST`). The sky is let
+- **Wasp Season: the wedge** (`src/mission-wasps.js`). For the last twelve their ace brings five drones in a wedge behind him; they break when he is 2 km off, when one is hit, or after 16 s. (Round 23: each flies its place itself, within a metre or two, not toward it; the whole of it comes in 450 to 1,700 m over him, at whichever height has the least cloud before and behind it, `_clear`, each on a white thread.) (Into a clear sky a waiting group is sent early; since round 22 whatever is due within half a second of it comes with it: until then the ace came alone and the wedge 18 s after him.) When the ace goes down every drone flies blind for 15 s (`LOST`). The sky is let
   thin out before he comes (`first: 26` on the part's reinforcements). A pilot in his first hour does neither better nor worse than before.
 
-Round 22, all seven in `src/mission-moments.js` (with round 21's two only Nightwharf has none, and it needs none), looked at one by one by `tools/missionmomenttest.node.mjs`. A class with `plain: true` leaves the marks to the mission; `mine(e)` says that an enemy is the class's own: its end is told to the class and the rules do not count it.
+Round 22, all seven in `src/mission-moments.js` (with round 21's two and round 23's Nightwharf every one of the first ten has one), looked at one by one by `tools/missionmomenttest.node.mjs`. A class with `plain: true` leaves the marks to the mission; `mine(e)` says that an enemy is the class's own: its end is told to the class and the rules do not count it.
 
 - **Last Light: two on his wings** (`First`, `FIRST`). The first thing anybody sees of the campaign: Ember Two and Three, 55 m off, one a side, for seven seconds; "out of fuel, it is all yours"; first one and then the other rolls away and climbs for home. Nothing is counted.
 - **Harrow Watch: the field** (`Field`, `FIELD`; also a daily sortie with bombers). A bomber that got through used to vanish and nothing fell. Now nine bombs go across the grass beside the runway along its way in, and up to six fires burn there until the end. From 5.6 km out the field's own guns are at the nearest one (tracer, and black bursts round it):
   they take some 15% off a bomber on its way in, never the last of it. All of it only while he is within 12 km.
-- **Long Shadows: the salute** (`Thorn`, `SALUTE`). Their leader comes before his wingmen (they are 23 s later, the fighters 52, Ember Two and Three 26), alone, from ahead, guns cold: he lets himself be caught up, sits 45 m off the right wing for six and a half seconds, rocks his wings, and rolls away.
-  Let him: 700 points. Shot at, he goes at once and there is nothing; his own gun does not go off at him by itself meanwhile (`e.truce`, one word in `combat._gun`). He holds his place in a turn (the slot's own speed is what he flies), and is never nearer than 39 m.
+- **Long Shadows: the salute** (`Thorn`, `SALUTE`). Their leader comes before his wingmen (they are 23 s later, the fighters 52, Ember Two and Three 26), alone, from ahead, guns cold: he lets himself be caught up, sits 54 m off the LEFT wing (round 23: on a phone the right half of the picture is thumbs and buttons) for six and a half seconds, rocks his wings, and rolls away.
+  Let him: 700 points. Shot at, he goes at once and there is nothing; his own gun does not go off at him by itself meanwhile (`e.truce`, one word in `combat._gun`). He holds his place in a turn (the slot's own speed is what he flies), and is never nearer than 27 m. No GUN ring on him meanwhile (`truce`, one word in `hud.js` too).
 - **Cold Morning: the big missile** (`Rail`, `RAIL`). 13 s into the second part a winged missile is raised on the south slope in its own white breath; 50 s later (62 on Easy, 44 on Hard) it goes, low, for Harrow. Burnt on its rail 700 points, and the missile site beside it goes too (`blast`); caught in the air 300; all targets gone first 300; away: nothing but the words.
 - **Salt Road: the ammunition ship** (`Powder`, `POWDER`). The middle one of the second convoy. Sunk, it burns 4.2 s and then goes up: whatever sails within 640 m loses 78% of its armour (the warship is 430 m ahead, the other cargo ship as far behind), whoever is within 950 m of it is hurt, never killed. 250 points for each it takes with it.
   It is also what a slow pilot needed: on Hard he lost this mission four times in four, now he wins it.
-- **Low Tide: the lamp** (`Lamp`, `LAMP`; `lamp: true` on the mission asks for the boat's script with the briefing). In the gap between the two platforms sits Drover's second pilot in a rubber boat, two flashes and a breath, seen from five kilometres. Over him within 260 m and under 135 m: 400 points.
+- **Low Tide: the lamp** (`Lamp`, `LAMP`; `lamp: true` on the mission asks for the boat's script with the briefing). In the gap between the two platforms sits Drover's second pilot in a rubber boat, two flashes and a breath, seen from five kilometres (a flare's point and halo that grow with how far off he is; round 23). Over him within 260 m and under 135 m: 400 points.
 - **Slow Freight: the one who falls behind** (`Straggler`, `STRAGGLE`). 13 s into the second part Drover Two loses an engine, falls 1,600 m behind and 420 m down (`lagging`, `sinking` on the friend, read in `mission-convoy.js`), and two fighters come for him alone (`hunt(e, f)`). After 34 s his load goes over the side under three parachutes and he climbs back: 700 points. Lost, he is a transport lost, as any.
+
+- **Nightwharf: struck** (`src/mission-struck.js`, `Struck`, `STRUCK`; round 23). While he is at its guns or its engines, at the soonest 26 s in, within 3,600 m and with the ship before him, blue fire creeps along its masts for 3.4 s; then the storm's own bolt comes out of the nearest cloud onto its tower
+  (`strikeOn` in `storm.js`). Lamps, guns, flak and launchers are dead for 14 s (17 on Easy, 11 on Hard: `F.dark`, read in `fortress.js`; `F.aloft` is the blue fire, drawn with its lamps), and stutter back. Once a flight. What is shot away meanwhile: 200 points each.
+  *The way home*: 7 s into the last part Drover One and Two come up to his left wing, rock their wings and throw flares; from 10 s every signal pistol on Harrow goes off, seen from fifteen kilometres. The part lasts at least 32 s for it (was 22).
+  Pictures without a browser: `node tools/sceneryview.mjs shots/struck.png "$(node tools/struckin.mjs)" 640 300 2`; `node tools/firelab.mjs shots/x.jpg strike belly lamp`.
 
 ## Act two (round 20)
 
@@ -265,7 +271,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *The guard*: three or four aces who do not listen. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
 - *The Commodore* is a named ace (`spawnAce`); the friends go round five kilometres off (`_aside`). At 24% of his armour Evensong tells him to turn for home, and he does: to let him go is worth 1,500, to shoot him an ace's points, and the mission is won either way.
 - The act has a closing screen of its own (`showEnd(2)`, `CLOSING2`), from the last debrief and from "Campaign report" on the list.
-- `node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|twin|gate]` (round 22, twenty seconds): each moment and each rival's trick by itself.
+- `node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|struck|twin|gate]` (round 22, twenty seconds): each moment and each rival's trick by itself.
 - `tools/missionshots.mjs` is a list of pictures as steps; `node tools/missionshots.node.mjs [picture number]` plays it on the real page in plain Node (does every moment come, does every camera look at something), and `missionact2test.chrome.mjs 640 300 shots` takes them (`FROM=48`: from that picture on).
 - `node tools/missionwords.node.mjs [mission|all] [level] [dice] [sharp|fair|slow]` (round 21): what the radio says in a mission, as it falls in a real flight, with the real radio and the recordings' lengths; names every line dropped, cut short, or begun over four seconds late. `TOASTS=1`: the notices too. A notice may have a `wait` and a `ttl` for its line.
 - `node tools/missionact2test.chrome.mjs 640 300 moments`: pictures of round 21's moments only.
