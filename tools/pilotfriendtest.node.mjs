@@ -65,7 +65,7 @@ const dt = 1 / 60;
 }
 { // on his last fifth the guns go wider still, but not on Hard
   const wide = (lv, hurt) => { const S = { ...newGunfire(), last: 9.9, seen: 9.9, was: hurt, told: 0 }; return gunsWide({ gunfire: S, level: { id: lv, hit: 1 }, now: 10, player: { damage: hurt }, toast() {}, emit() {} }, { gunSpread: 0.02, gunHit: 3 }, 600); };
-  check('nearly gone, he is not finished by a stray round', wide('easy', 85) > 3 * wide('easy', 40) && wide('normal', 85) > 2 * wide('normal', 40) && wide('hard', 85) === wide('hard', 40), ['easy', 'normal', 'hard'].map(l => (wide(l, 85) / wide(l, 40)).toFixed(1)).join(' '));
+  check('nearly gone, he is not finished by a stray round', wide('easy', 85) > 3 * wide('easy', 40) && wide('normal', 85) > 2 * wide('normal', 40) && wide('hard', 85) > 1.2 * wide('hard', 40) && wide('hard', 85) / wide('hard', 40) < wide('normal', 85) / wide('normal', 40), ['easy', 'normal', 'hard'].map(l => (wide(l, 85) / wide(l, 40)).toFixed(1)).join(' '));
 }
 { // (without the account: 60, 123 and 191 in six seconds) flak, under the same account: the first bursts are seen and not felt, a battery of eight cannot take him apart, and it does not finish him
   for (const lv of ['easy', 'normal', 'hard']) {
@@ -78,7 +78,7 @@ const dt = 1 / 60;
     check(`${lv}: eight guns' flak at a jet that never turns: a warning first, and never everything in six seconds`, first <= 8 && worst <= { easy: 34, normal: 50, hard: 80 }[lv] && all > 60, `first second and a half ${first}, worst six seconds ${worst}, ${Math.round(all / 400 * 60)} a minute`);
   }
   const hits = (lv, hurt) => { seed(5); let n = 0; const b = { pos: new THREE.Vector3() }, P = { damage: hurt, pos: new THREE.Vector3(0, 900, 0), vel: new THREE.Vector3() }, C = { gunfire: { ...newGunfire(), burst: 9.9, seen: 9.9, was: hurt }, level: { id: lv, hit: 1 }, now: 10, player: P, toast() {}, emit() {} }; for (let i = 0; i < 400; i++) { C.gunfire.up = 0; layFlak(C, b, P, { flakHit: 8, flakNear: 55 }, 900, 71); if (b.pos.distanceTo(P.pos) < 54.9) n++; } return n; };
-  check('on his last fifth flak keeps its distance on Easy, and mostly on Normal; not on Hard', hits('easy', 85) === 0 && hits('normal', 85) < hits('normal', 40) * 0.6 && hits('hard', 85) === hits('hard', 40), ['easy', 'normal', 'hard'].map(l => `${hits(l, 40)} to ${hits(l, 85)}`).join(', '));
+  check('on his last fifth flak keeps its distance on Easy, and mostly on Normal; a little on Hard', hits('easy', 85) === 0 && hits('normal', 85) < hits('normal', 40) * 0.6 && hits('hard', 85) < hits('hard', 40) && hits('hard', 85) > hits('normal', 85), ['easy', 'normal', 'hard'].map(l => `${hits(l, 40)} to ${hits(l, 85)}`).join(', '));
 }
 { // the ninth wave of free flight: a pair with names, and two fighters
   const { duoDue } = await import('../src/pairs.js');
