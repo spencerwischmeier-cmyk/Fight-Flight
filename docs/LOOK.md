@@ -565,6 +565,12 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   (0.9 to 1.6), because a point then snaps as it slides from one pixel to two. What is left stands on skylines (thin trunks, wind wheels) and in the sun's glitter.
 - **Out of the hangar**: `Jet._meter` puts the iris at 1.55 in the first frame of a flight that begins from the showroom; it closes with the meter's own 0.7 s.
 
+## The eye, and rain from behind (round 21)
+
+- **The iris closes in 0.4 s and opens in 1.1 s** (it was 0.7 both ways). A blend cannot know which way it goes, so the probe has two dots now, turn about (`probeRT`, `probeWas`): each frame's reads the one before (`uWas`, `uEase`), `_meter` swaps them and tells `shared.uProbe` and the last pass.
+  Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
+- **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain.
+
 ## One light, one air, the iris (round 15)
 
 - **The air** (`src/air.js`, `AIR_GLSL`): ONE formula for sea, land, trees, standing woods, boats, falls, drift ice, clouds, ships, wakes and every aircraft but the player's own.
@@ -578,7 +584,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **From below**: the sea in the jet's surroundings (`makeEnvironment`) is worked out as `ocean()` draws it, in that sky's own water colour (it was a third as bright: the black belly at noon).
 - **Noon's shade**: `ambSky` had six parts of blue to one of red under the high sun; `atmosphere.js` lets white from cloud and haze into it (to 2.7), so cloud shadow on land is no longer teal.
 - **The iris** (`meter` in each grade; `PROBE_FRAG`, `Jet._meter`): the jet's one-dot probe looks at twenty places of the LAST picture, and opens or closes the camera a third of the way toward this
-  sky's usual brightness (0.76 to 1.36). The dot's alpha holds it (halved) and is blended into what stood there: that is what makes it slow (0.7 s), with nothing read back. `FINAL_VERT` reads it as `vIris`.
+  sky's usual brightness (0.76 to 1.36). The dot's alpha holds it (halved) and is eased from the dot of the frame before (round 21, above), with nothing read back. `FINAL_VERT` reads it as `vIris`.
   No pass added. 0 in the showroom. A still draws it settled with `"frames":7,"dt":0.4`. A new sky: put the middle of its logarithms in `meter` (`gradelab` frames, `exp(mean(log(l)))`).
 - **The curve**: the black comes off with a soft foot, so nothing dark falls into one flat black; dusk, dawn and the rainbow evening are open by a third to a half more, noon has less contrast in the light, so
   sunlit cloud keeps its form. **A fault mended**: the sharpening cut each colour off at 1 in its own scale, which took a gold or red light down to a sixtieth of its strength: the sun's disc, its

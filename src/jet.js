@@ -183,6 +183,7 @@ uniform float uStruck;      // 1 while a stroke of lightning stands in for the s
 uniform float uHill;        // 1 while a hill stands between the jet and the sun (Jet._hill)
 uniform sampler2D uSeen;    // the last finished picture, and...
 uniform float uMeter, uOpen; // ...how bright this sky's pictures are as a rule (meter in grade.js); 0: do not measure, the iris stands at uOpen (1; wider for a moment on coming out of the hangar)
+uniform sampler2D uWas; uniform vec2 uEase;      // the dot of the frame before, and how much of the way the iris goes in one frame: closing, and opening
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD + /* glsl */`
 void main() {
@@ -215,8 +216,7 @@ void main() {
   }
   // The camera's light meter: how bright the last picture was, as a photographer's camera takes it (twenty places, their logarithms,
   // the middle of the picture for more), and from that how far the iris opens: a third of the way to even it out, within bounds.
-  // It goes into alpha, halved, and there it is blended into what stood there before (the blending of this pass, see Jet.render): that
-  // is what makes it slow. Whoever reads it: FINAL_VERT in shaders.js.
+  // It goes into alpha, halved, eased from what the dot of the frame before says: at once blinded, slow to see in the dark, as an eye is (Jet._meter). Whoever reads it: FINAL_VERT in shaders.js.
   float iris = uOpen;
   if (uMeter > 0.0) {
     float sum = 0.0, all = 0.0;
@@ -227,6 +227,7 @@ void main() {
     }
     if (all > 0.0) iris = clamp(exp2(-0.34 * sum / all), 0.76, 1.36);
   }
+  float had = 2.0 * texelFetch(uWas, ivec2(0), 0).a, ease = iris < had ? uEase.x : uEase.y; if (ease < 1.0) iris = mix(had, iris, ease);
   fragColor = vec4(max(sunIn * (1.0 - uHill), uStruck), saturate(dc * 4.0), saturate(deck), 0.5 * iris);
 }`;
 
@@ -1047,10 +1048,9 @@ export class Jet {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
-    this.probeRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType });      // (one dot; half floats, or the iris could not move by less than a step that is seen)
-    this.probeRT.texture.minFilter = this.probeRT.texture.magFilter = THREE.NearestFilter;
-    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uHill: { value: 0 }, uStruck: { value: 0 }, uSeen: { value: null }, uMeter: { value: 0 }, uOpen: { value: 1 }, ...world.field },
-      { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneMinusConstantAlphaFactor, blendAlpha: 1 });      // (alpha is eased: the camera's iris)
+    const dot = () => { const t = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType }); t.texture.minFilter = t.texture.magFilter = THREE.NearestFilter; return t; };      // (one dot; half floats, or the iris could not move by less than a step that is seen)
+    this.probeRT = dot(); this.probeWas = dot();       // (two of them, turn about: each frame's reads the one before, _meter)
+    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uHill: { value: 0 }, uStruck: { value: 0 }, uSeen: { value: null }, uMeter: { value: 0 }, uOpen: { value: 1 }, uWas: { value: null }, uEase: { value: new THREE.Vector2(1, 1) }, ...world.field });
     this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
     this.hill = 0; this.hillIn = 0;
     this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...(this.nooks = new Nooks()).uniforms, ...world.field };
@@ -1746,10 +1746,13 @@ export class Jet {
   // The camera's iris follows what is in the picture, in about a second and a half (the probe measures and eases it: PROBE_FRAG). From the
   // seat the dark cockpit fills half of the picture and is not what the eye is set by. The first time it is put there at once.
   _meter(world, studio, inside) {
-    const u = this.probe.u, m = this.probe.material, dt = this.time - (this.meterT ?? -1e9), key = studio || !world.hdr ? 0 : this.meterKey ?? 0;
+    const u = this.probe.u, dt = this.time - (this.meterT ?? -1e9), key = studio || !world.hdr ? 0 : this.meterKey ?? 0;
     // (a flight that begins out of the hangar's dark: the eye is still wide open, everything two thirds of a stop too bright, and closes over the first two seconds)
     const out = this.inHall && !studio && game.started, jump = out || dt > 0.5 || !(dt >= 0); this.inHall = studio; u.uOpen.value = out ? 1.55 : 1;
-    m.blendAlpha = jump ? 1 : 1 - Math.exp(-dt / 0.7);
+    // (round 21: it closes in four tenths of a second and opens in a little over one. Out of a cloud into the sun the picture is white for a blink; into shade it comes up slowly)
+    if (jump) u.uEase.value.set(1, 1); else u.uEase.value.set(1 - Math.exp(-dt / 0.4), 1 - Math.exp(-dt / 1.1));
+    const was = this.probeRT; this.probeRT = this.probeWas; this.probeWas = was; u.uWas.value = was.texture;
+    if (this.shared.uProbe.value === was.texture) this.shared.uProbe.value = this.probeRT.texture; const F = game.post?.final?.u; if (F?.uProbe) F.uProbe.value = this.probeRT.texture;
     u.uSeen.value = world.hdr?.texture ?? null; u.uMeter.value = jump ? 0 : key * (inside ? 0.6 : 1); this.meterT = this.time;
   }
 

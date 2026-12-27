@@ -968,7 +968,7 @@ export function install() {
   // (aim: how far what the camera aims at is from the aircraft's middle, in metres, 0 at the middle; lift: how high
   // the rig itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with
   // no floor known)
-  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null, near: 0.1 };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
+  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null, near: 0.1, fill: 0.42 };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
   const OFF_NOSE = 0.4;                        // radians off the nose the look at the wheels stands
   const ZOOM = 0.5, TILT = [-0.2, 1.25];       // how much of the way in a full pinch goes; how far under and over (radians)
   const ABOVE = 0.45, HIGH = 1.45;             // metres the camera keeps above the showroom's floor; the steepest look down (radians above level)
@@ -1139,8 +1139,12 @@ export function install() {
   }
   let sized = '';                              // the screen's size when the panel was last measured
   const sizeNow = () => `${innerWidth}x${innerHeight}`;
+  const LENS = 1.22;
+  let looked = 0;                              // (how often the page of choosing was asked for its columns before they stood there)
   function measure() {
-    if (picking) { sized = sizeNow(); const wide = innerWidth > innerHeight; view.cx = wide ? 0.53 : 0.5; view.cy = wide ? 0.42 : 0.3; return; }      // (between the figures and the weapons, over the strip of aircraft)
+    if (picking) {      // (between the figures and the weapons, over the strip of aircraft, and as large as that leaves room for: `fill`, its share of the picture's width. LOOK, round 21)
+      const wide = innerWidth > innerHeight, W = innerWidth || 1, box = q => document.querySelector?.(q)?.getBoundingClientRect?.(), l = box('#pick .nums'), a = box('#pk-side'), seen = l?.width > 0 && a?.width > 0, x0 = seen ? l.right : Math.min(280, W * 0.32), x1 = seen ? a.left : W - Math.min(220, W * 0.27);
+      sized = sizeNow(); if (!seen && wide && looked++ < 6) setTimeout(() => { if (isOpen && picking) measure(); }, 150); view.cx = wide ? clamp((x0 + x1) / 2 / W, 0.45, 0.6) : 0.5; view.cy = wide ? 0.42 : 0.3; view.fill = wide ? clamp(0.88 * (x1 - x0) / W, 0.40, 0.56) : 0.92; return; }
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
@@ -1207,10 +1211,13 @@ export function install() {
     let near = view.closer;
     if (!fix && game.jet?.studio && game.jet.model?.size) {
       const from = cam.position.distanceTo(at) || 1, S = game.jet.model.size;
-      near = Math.max(clamp(1 - Math.max(S.length, S.span) / 2 / (0.84 * hx) / from, near, 0.3), 1 - 27 / from);
+      if (picking) {      // (choosing: tip to tip as it is seen from here, or fin to belly if that is more; never among its own nose)
+        const c = Math.abs(Math.cos(rig.orbit)), s = Math.abs(Math.sin(rig.orbit)), tall = (S.box ? S.box.max.y - S.box.min.y : 5) * 0.5 + S.length * 0.09, t = th / LENS;
+        near = 1 - Math.min(27, Math.max(Math.max(S.span * 0.5 * c, S.length * 0.5 * s) / (view.fill * t * cam.aspect), tall / (0.72 * t), S.length * 0.5 + 5)) / from;
+      } else near = Math.max(clamp(1 - Math.max(S.length, S.span) / 2 / (0.84 * hx) / from, near, 0.3), 1 - 27 / from);
     }
     if (!fix) view.near = Math.abs(near - view.near) < 1e-4 || k < 1 || !dt ? near : view.near + (near - view.near) * ease;
-    cam.position.lerp(at, (view.near + (view.closer + ZOOM - view.near) * view.zoom + 0.08 * view.look) * k);
+    cam.position.lerp(at, (view.near + Math.max(view.closer + ZOOM - view.near, 0.12) * view.zoom + 0.08 * view.look) * k);      // (never the wrong way: a small aircraft is nearer than that already on the page of choosing)
     // how high the rig itself has the camera, and how low the showroom's floor lets it go: `jet.floorY` is the
     // floor's height against the aircraft's own middle (the drawing code's; with none known the old limit stands)
     arm3.copy(cam.position).sub(at);
@@ -1252,6 +1259,7 @@ export function install() {
     // the long lens (the rig sets its own angle again on the next frame)
     let half = th;
     if (view.tele > 0) { half = th / (1 + 3.2 * view.tele * view.tele + 0.8 * view.tele); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }
+    else if (picking) { half = th / (1 + (LENS - 1) * k); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }      // (a longer lens from further off: from fifteen metres the nose was too big for the rest)
     // Its middle on the screen is not its middle in metres: what is nearer looks bigger, and from the quarter a tail ran off
     // the edge of a small phone with room to spare at the nose. So the view is centred between its ends as they are seen
     // (nose, tail, tips and tailplane). Not in a fixed look, which has an aim of its own, and less and less as one goes closer.
@@ -1315,7 +1323,7 @@ export function install() {
     el.hidden = false;
     game.ui.start.hidden = true;
     view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null; sheet = null; rec.reset(); shoulder = true; view.tele = 0; view.mid = null; held = null; parts = false;
-    if (picking && game.rig) { game.rig.orbit = 2.95; view.tilt = -0.2; sway = 0; }      // (choosing before a sortie: low ahead of the nose, the fins against the evening in the gate behind it)
+    if (picking && game.rig) { game.rig.orbit = 2.95; view.tilt = -0.09; sway = 0; looked = 0; }      // (choosing before a sortie: ahead of the nose and a little over the wing, which lies in the lamps' light, the fins against the evening in the gate behind it)
     level(true);
     studio(true);                              // parked under the lights (the drawing code's; nothing happens until it has them)
     game.sound?.setScene?.('hangar');
