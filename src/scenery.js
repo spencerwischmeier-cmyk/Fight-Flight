@@ -1642,6 +1642,14 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     }
     return sh;
   };
+  // ...and of one island in lengths, for work done ahead: the great ones were 20 to 40 ms of one frame, behind the title and in the first seconds of a briefing
+  const shadeSteps = (name, k, p = skies[name]) => {
+    const isl = islands[k], n1 = isl.n + 1, many = Math.min(16, Math.max(1, Math.round(n1 * n1 / (isl.n > 200 ? 4 : 1) / 2500))), rows = Math.ceil(n1 / many / 2) * 2, az = p.az * Math.PI / 180, tanEl = Math.tan(p.el * Math.PI / 180); let into = null;
+    return Array.from({ length: many }, (_, q) => () => {
+      let sh = shadeFor.get(name); if (!sh) shadeFor.set(name, sh = new Array(islands.length).fill(null)); if (sh[k]) return;      // (it was wanted at once meanwhile)
+      into = shadeIsland(isl, Math.sin(az), -Math.cos(az), tanEl, q * rows, q < many - 1 ? (q + 1) * rows : 1e9, into); if (q === many - 1) sh[k] = into;
+    });
+  };
   let sky = 'dusk', skyMs = 0, shine = 1;
   let shading = 0;
   // (as the weather turns in flight: a piece a frame, where all at once it was a frame of 12 ms)
@@ -1732,7 +1740,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       if (r.done) cloudsFor.set(name, r.value); else jobs.unshift(slice);
     };
     push(name, slice);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, () => shadesOf(name, k));
+    for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, ...shadeSteps(name, k));
     push(name, ...atmo.pieces(name, skies[name]));
     if (mirrors) push(name, () => mirrorOf(name));
     prepareLate(name);
@@ -1742,14 +1750,14 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const late = {}, prepareLate = name => {
     const key = keyOf(name); if (!late[name] || asked.has(key)) return;
     asked.add(key);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy) push(name, () => shadesOf(key, k, late[name]));
+    for (let k = 0; k < islands.length; k++) if (!items[k].lazy) push(name, ...shadeSteps(key, k, late[name]));
     push(name, ...atmo.pieces(key, late[name]));
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   // (where cloud hangs on each island's hills, sky-caps.js: all of it was looked for in the first frame of the first flight near one)
   const capsAhead = () => { const C = storm.caps, isl = C?._look && C.found && islands.find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); if (isl) C._look(isl, 3); else crags.find(r => r.small && !r.built && r.build)?.build(); };      // (and the villages, one a frame: each was built whole as he came within 15 km of it, 4 to 9 ms of that frame)
   let idle = 0;
-  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && (game.hid || laying) && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
+  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer); on('ahead', () => melt.ready());
