@@ -152,7 +152,7 @@ From 500 m to 5 km a tower was the map pulled upward: walls with folds like a cu
 
 ## Levels, feet and the view from high up (round 25)
 
-- **Not all on one level**: `heave()` in `CLOUDS_FRAG` lifts the clouds of every sky without a deck (`ragged` 0, not the mist) by 0 to 260 m (`HEAVE`, 65, times four), in waves of 5 to 9 km; `heave` in `world.js` says the same to `cloudAt`. Seen from about
+- **Not all on one level**: `heave()` in `CLOUDS_FRAG` lifts the clouds of every sky without a deck (`ragged` 0, not the mist) by 0 to 330 m (`HEAVE`, 60, times 5.6), in waves of 5 to 9 km and a shorter one of 2.2 km (round 26); `heave` in `world.js` says the same to `cloudAt`. Seen from about
   their height all their feet were one ruled line across the picture (dusk and night at 1,500 m, where one fights). It moves the whole cloud: `look.x` is set anew on the way through clear air, every second step, and stays what it is inside a cloud. A ray under that level strides up to it (`short1`).
 - **Their feet fade into the haze** (`base1`): the day's haze lies under the clouds and as high as their feet, so a few miles off the lowest two hundred metres go over into the horizon. Not for an eye 2,600 m over them.
 - **An uneven foot**: in `solid()`, without a deck, `up` curls the foot up toward the rim and leaves hollows a hundred metres deep; never more than three tenths of the cloud's height. `cloudAt` has the same words (`tools/skycloudtest.node.mjs` holds both together).
@@ -631,6 +631,7 @@ only changes the light on the meshes instead of building them again.
   darkening" setting (`game.rig.feel`), down to under half.
 - The bolt (`_draw`, round 26): 40 pieces of stem that wander at every scale and up to 64 of branches, thin as hairs, that fork again and give out in the air; thinner than a point it is dimmer, not narrower (`BOLT_VERT`).
   `strikeOn` (the Nightwharf) keeps its own shape.
+- **From the seat** (`GLASS` in `src/storm.js`, round 26): a hundred beads that the air drives up the canopy and draws out into threads, toward the edges of the picture, none on the coaming; gone when he looks aside or down (`fromSeat`). Paid for with a hundred streaks.
 - Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three
   draw calls and 1,572 triangles at most. Its sea takes about seven texture reads a pixel.
 - **Its sea** is the same `ocean()` with a gale's numbers (see "The sea"), when a preset's `sea` has a second number above 0.
