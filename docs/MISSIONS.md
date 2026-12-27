@@ -214,7 +214,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 
 - *The Morrow can be hit.* The fight has no ship of ours to shoot at, so `deck` is a friend that is in nobody's list: enemy jets get it as `e.prey`, their missiles come down on her deck, and each hit is a `leak`. `decoys` is the share of missiles that miss. Enemy jets keep to a `prey` only while there is a friend in the sky, which Ember Two and Three see to.
 - *Three tenders* (cargo ships with a name and tag of their own) send a flight every `every` seconds, one after another; with one gone it takes 1.3 times as long, with two 2.2. They have `all` flights in them, so holding out ends too. Ember Two and Three circle her and hold up what they can (`wings`: how often they may fire).
-- With the last tender gone everybody still up goes home; 250 points for each who gets there. Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
+- With the last tender gone everybody still up goes home; 500 points for each who gets there (`MERCY` in `mission-hunters.js`: as many as for shooting one down), and nothing for one shot on his way (a row of its own takes it back). Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
 - *Hit, she is harder to hit* (round 21, `_screen`): 0.11 more of the missiles miss her after every hit, and at the third she says she is laying smoke. Without it the slow stand-in lost her four times in five even on Normal. On Hard nine in ten of the missiles that struck *him* were the warships':
   they fire 2.6 times as seldom as others there (`calm`; 2 on Normal, 1.6 on Easy), and he may be shot down once more (`lives: 5`). Now he wins seven in ten on Hard, ten in ten on Normal.
 ### Small Light (`src/mission-light.js`)
@@ -241,7 +241,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 ### Evensong (`src/mission-last.js`)
 
 - *The bombers* are the ordinary rules (`protect`, three through lose it). Then sixteen to twenty of theirs come in flights (`sends`), and every few seconds Evensong talks one round (`_turn`: the furthest from him, not the one he has a lock on; 7.5 s apart, 0.6 s less for each who has gone).
-  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. The part is over when nobody is left who has not gone, been sent, or fallen.
+  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. It is worth nothing either (`shotLeaving`), and one who gets home is worth 500 (round 21: before, whoever shot at everybody scored 5,000 more than whoever let them go). The part is over when nobody is left who has not gone, been sent, or fallen.
 - *The guard*: three or four aces who do not listen. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
 - *The Commodore* is a named ace (`spawnAce`); the friends go round five kilometres off (`_aside`). At 24% of his armour Evensong tells him to turn for home, and he does: to let him go is worth 1,500, to shoot him an ace's points, and the mission is won either way.
 - The act has a closing screen of its own (`showEnd(2)`, `CLOSING2`), from the last debrief and from "Campaign report" on the list.

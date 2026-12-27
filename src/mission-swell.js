@@ -5,11 +5,10 @@
 // The fight has no carrier to shoot at, so the Morrow is a friend it cannot see (`deck` below): enemy jets hunt her and their missiles find
 // her as they would a wingman, and each hit is counted here. No page in it: it runs in Node.
 import * as THREE from 'three';
-import { wrap } from './mission-logic.js';
-import { Hunters, goHome, sendAt } from './mission-hunters.js';
+import { wrap, POINTS } from './mission-logic.js';
+import { Hunters, goHome, sendAt, MERCY, shotLeaving } from './mission-hunters.js';
 
 const SOLID = 1e6;                // the Morrow's own armour, put back after every hit: what counts is how many there were
-const MERCY = 250;                // points for each jet that was let go home
 
 export const SWELL = {
   id: 'long-swell', name: 'Long Swell', place: 'South of Gull Rocks', sky: 'dawn', kind: 'sea battle', act: 2,
@@ -68,7 +67,7 @@ export class Swell {
   constructor(combat, m, goal, tell, was = null) {
     this.C = combat; this.m = m; this.B = m.battle; this.goal = goal; this.tell = tell;
     const L = this.level = this.B.every[combat.level?.id] ? combat.level.id : 'normal';
-    this.every = this.B.every[L]; this.next = this.B.first; this.sent = 0; this.t = 0; this.smoke = 0; this.hits = was?.hits ?? 0; this.spared = was?.spared ?? 0;
+    this.every = this.B.every[L]; this.next = this.B.first; this.sent = 0; this.t = 0; this.smoke = 0; this.hits = was?.hits ?? 0; this.spared = was?.spared ?? 0; this.unkind = was?.unkind ?? 0; this.shame = was?.shame ?? 0;
     this.facts = { at: -1, done: 0, total: 3, complete: false, left: undefined, far: undefined, failed: undefined };
     this.tenders = []; this.wings = []; this.three = []; this.leaving = new Set(); this.hunters = new Hunters(combat); this.phase = -1; this.struck = false; this.wait = 0;
     const F = tell.ship()?.fwd;
@@ -210,11 +209,11 @@ export class Swell {
     this.tell.say('v21Home', 7, 5.5, 14);
   }
   driven(e) { if (this.leaving.delete(e)) this.spared++; }          // (one of those has got away)
-  kill(e) { this.leaving.delete(e); }
+  kill(e, how) { if (this.leaving.delete(e) && how !== 'friend') { this.unkind++; this.shame += POINTS[e.kind] ?? 0; } }
   owns() { return false; }
   down() {}
   // Points of its own on the debrief: [what, how many, points].
-  rows() { return [['Let go home', String(this.spared), this.spared * MERCY]]; }
+  rows() { return [['Let go home', String(this.spared), this.spared * MERCY], ...shotLeaving(this)]; }
   // The places worth pointing at: the tenders, and the Morrow.
   mark(marks, pool, phase) {
     let n = 0; const was = marks.length;
@@ -225,6 +224,6 @@ export class Swell {
     marks.length = n;
     return was !== n;
   }
-  keep() { return { hits: this.hits, spared: this.spared }; }
+  keep() { return { hits: this.hits, spared: this.spared, unkind: this.unkind, shame: this.shame }; }
   release() { for (const f of this.wings) f.pilot = null; this.wings.length = 0; this.deck.alive = false; for (const e of this.C.enemies) if (e.prey === this.deck) e.prey = null; }
 }

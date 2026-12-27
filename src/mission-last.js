@@ -3,9 +3,10 @@
 // the sooner the fewer of the leaving are shot at. The Commodore's own guard never listened to her: for those come friends, among them whoever
 // of the rivals he has beaten. Then the Commodore, one against one, who is told the same thing last of all. `Last` is what runs it; no page in it.
 import * as THREE from 'three';
-import { goHome, sendAt } from './mission-hunters.js';
+import { POINTS } from './mission-logic.js';
+import { goHome, sendAt, MERCY, shotLeaving } from './mission-hunters.js';
 
-const MERCY = 250, HIS = 1500, WAY = [-0.727, 0.686];          // points for each who gets home, and for the last of them; the way they come from, and go back to
+const HIS = 1500, WAY = [-0.727, 0.686];          // points for the last of them, if he gets home; the way they come from, and go back to
 export const EVENSONG = {
   id: 'evensong', name: 'Evensong', place: 'Over Harrow', sky: 'night', kind: 'last battle', act: 2,
   blurb: 'Everything the Commodore has left is coming for Harrow before it is light.',
@@ -62,7 +63,7 @@ export class Last {
   constructor(combat, m, goal, tell, was = null) {
     this.C = combat; this.m = m; this.S = m.last; this.goal = goal; this.tell = tell; this.level = this.S.guard[combat.level?.id] ? combat.level.id : 'normal';
     this.facts = { at: -1, done: 0, total: 0, complete: false, left: undefined, far: undefined, failed: undefined }; this.t = 0; this.phase = -1; this.sure = null;
-    this.wings = []; this.old = []; this.leaving = new Set(); this.spared = was?.spared ?? 0; this.his = was?.his ?? ''; this.sent = 0; this.here = []; this.next = 0; this.turnT = this.S.first; this.scared = 0; this.wait = 0; this.boss = null; this.said = 0;
+    this.wings = []; this.old = []; this.leaving = new Set(); this.spared = was?.spared ?? 0; this.unkind = was?.unkind ?? 0; this.shame = was?.shame ?? 0; this.his = was?.his ?? ''; this.sent = 0; this.here = []; this.next = 0; this.turnT = this.S.first; this.scared = 0; this.wait = 0; this.boss = null; this.said = 0;
     this._to = new THREE.Vector3(); this.aside = (f, dt) => this._aside(f, dt);
   }
   // Ember Two and Three, and later the old ones: friends as any are, only nobody is lost here
@@ -123,11 +124,11 @@ export class Last {
   driven(e) { if (!this.leaving.delete(e)) return; if (e === this.boss) { this.his = 'home'; this.tell.say('v25Gone', 9, 0.6, 9); } else this.spared++; }
   // or has not: whoever sees that stays
   // (one of ours who got him by mistake is another matter)
-  kill(e, how) { if (!this.leaving.delete(e) || e === this.boss) return; if (this.phase === 1 && how !== 'friend') { this.scared = 18; this.tell.toast('They saw that: nobody is turning now', 'bad'); this.tell.say('a25Scared', 7, 0.4, 7); } }
+  kill(e, how) { if (!this.leaving.delete(e) || e === this.boss) return; if (how !== 'friend') { this.unkind++; this.shame += POINTS[e.kind] ?? 0; } if (this.phase === 1 && how !== 'friend') { this.scared = 18; this.tell.toast('They saw that: nobody is turning now', 'bad'); this.tell.say('a25Scared', 7, 0.4, 7); } }
   owns() { return false; }
   down() {}
-  rows() { return [['Let go home', String(this.spared + (this.his === 'home' ? 1 : 0)), this.spared * MERCY + (this.his === 'home' ? HIS : 0)]]; }
+  rows() { return [['Let go home', String(this.spared + (this.his === 'home' ? 1 : 0)), this.spared * MERCY + (this.his === 'home' ? HIS : 0)], ...shotLeaving(this)]; }
   mark(marks) { const was = marks.length; marks.length = 0; return was > 0; }
-  keep() { return { spared: this.spared, his: this.his }; }
+  keep() { return { spared: this.spared, unkind: this.unkind, shame: this.shame, his: this.his }; }
   release() { for (const f of [...this.wings, ...this.old]) f.pilot = null; this.wings = []; this.old = []; this.leaving.clear(); }
 }
