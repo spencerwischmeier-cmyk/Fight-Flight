@@ -67,6 +67,7 @@ const head = `// Where the player's own aircraft is torn when it has been hit: t
 //   kind    through, hole, panel, bite, petal, tip, door (see hurt.js); on: the moving piece it is on (none: the fixed skin)
 export const HURT_SPOTS = {
 `;
-fs.writeFileSync(new URL('../src/aircraft/hurt-spots.js', import.meta.url), head + Object.entries(table).map(([id, l]) => `  ${id}: [\n${l.map(s => '    ' + JSON.stringify(s).replace(/"(\w+)":/g, '$1: ').replace(/"/g, "'").replace(/,(?=\S)/g, ', ')).join(',\n')},\n  ],`).join('\n') + '\n};\n');
+if (THESE.length === AIRFRAMES.length)      // (asked for one, it only prints: writing left the other nineteen out)
+  fs.writeFileSync(new URL('../src/aircraft/hurt-spots.js', import.meta.url), head + Object.entries(table).map(([id, l]) => `  ${id}: [\n${l.map(s => '    ' + JSON.stringify(s).replace(/"(\w+)":/g, '$1: ').replace(/"/g, "'").replace(/,(?=\S)/g, ', ')).join(',\n')},\n  ],`).join('\n') + '\n};\n');
 for (const [id, l] of Object.entries(table)) console.log(id, l.length, l.map(s => `${s.kind}${s.on ? '/' + s.on : ''} ${s.at} n ${s.n}`).join(' | '));
 if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(table, null, 1));

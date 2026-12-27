@@ -1,6 +1,6 @@
 // The VG-31 Longreach: a swing-wing interceptor: the fastest; its wings sweep back as speed builds.
 // An invented design, and meant to look like no aircraft that ever flew: big and long-nosed, two engines side by
-// side fed by ONE wide intake slung under the body, a fixed glove each side and an outer wing that swings on a
+// side, each fed by a tall raked intake under its glove (round 22), a fixed glove each side and an outer wing that swings on a
 // pivot in the glove (20 degrees of sweep when slow, 65 when fast, where its leading edge lines up with the
 // glove's), all-moving tailplanes that droop steeply from the engines' flanks to pitch and roll it, one tall fin
 // with the rudder, and an air brake on the back between the engines.
@@ -13,6 +13,7 @@ import { boatTail } from './boattail.js';
 import { petalled } from './pipes.js';
 import { aerial, plate, vents } from './vents.js';
 import { boss, conduit, dispenser } from './trim.js';
+import { boxRamp } from './boxmouth.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -29,10 +30,10 @@ const KEYS = [
   [-6.0, 0.74, 0.52, -0.67, -0.05, 2.1, 0.85],
   [-4.6, 0.92, 0.62, -0.76, -0.03, 2.4, 0.85],
   [-3.4, 1.22, 0.70, -0.84, 0.00, 3.0, 0.75],
-  [-2.0, 1.60, 0.76, -1.02, 0.03, 3.6, 0.65],          // from here back the belly is the intake's trunk: deep and flat
-  [-0.5, 1.80, 0.80, -1.16, 0.05, 4.0, 0.60],
-  [2.0, 1.82, 0.80, -1.18, 0.05, 4.0, 0.60],
-  [4.5, 1.74, 0.74, -1.08, 0.05, 4.0, 0.60],
+  [-2.0, 1.52, 0.76, -0.92, 0.03, 3.6, 0.65],          // from here back square-shouldered, with a flat belly between the two trunks
+  [-0.5, 1.76, 0.80, -1.04, 0.05, 4.0, 0.60],
+  [2.0, 1.82, 0.80, -1.10, 0.05, 4.0, 0.60],
+  [4.5, 1.74, 0.74, -1.04, 0.05, 4.0, 0.60],
   [6.8, 1.58, 0.64, -0.90, 0.04, 4.0, 0.60],
   [8.6, 1.45, 0.57, -0.68, 0.03, 4.0, 0.60],
 ];
@@ -43,6 +44,8 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => {
     + 0.23 * ramp(1.4, 6.0, z) * gauss((Math.abs(x) - ENGINE_X) / 0.45) * keep;                // a shoulder over each engine, a hollow at the fin's foot (round 17)
 }, [3.2, 0.6]);
 const { topY, bottomY } = BODY;
+// (round 22) two tall mouths under the gloves, their roofs far ahead of their floors, as the fastest of all needs; it had one shallow shovel under its belly
+const BOX = { centre: [1.56, -0.26], half: [0.43, 0.56], square: 0.2, lean: 0.02, rakeFrom: [1.13, 0.3], rake: [0.24, 0.8] }, LIP = -3.7;
 
 // ---- the swing wing. The pivot sits in the glove; the outer wing is drawn (and painted) where it sits when spread.
 const WING_Y = 0.42, PIVOT = [2.5, WING_Y, 0.8], AHEAD = 0.9, BEHIND = 1.6, REACH = 4.5;      // chord ahead of and behind the pivot; pivot to tip
@@ -168,15 +171,18 @@ export function* steps({ far = false } = {}) {
     }
   }
 
-  // ONE wide intake under the body: a raked slot whose trunk fairs back into the deep belly
-  yield;
-  const it = K.intake({
-    join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, -1.0], half: [0.95, 0.32], square: 0.3, lean: 0, rakeFrom: [0, -0.68], rake: [0, 0.7], belly: bottomY, uv: uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
-    outer: far ? [[-3.55, 1.0, 1], [-0.7, 0.72, 0]] : [[2.6, 0.5, 0], [0.8, 0.84, 0], [-1.6, 1.02, 0.2], [-3.1, 1.02, 0.7], [-3.5, 1.0, 1], [-3.58, 0.985, 1], [-3.6, 0.95, 1], [-3.55, 0.915, 1], [-3.3, 0.9, 0.9]],
-    duct: far ? [[-3.54, 0.96, 1], [-3.5, 0.03, 1]] : [[-3.3, 0.9, 0.9], [-2.8, 0.86, 0.6], [-2.3, 0.8, 0.3], [-1.8, 0.7, 0.1], [-1.7, 0.03, 0]],
-  });
-  skin.push(it.skin); dark.push(it.inside);
-  if (!far) { const sp = K.splitter({ ahead: 0.05, body: BODY, lip: -3.6, sign: 1, centre: [0, -1.0], half: [0.86, 0.32], rakeFrom: [0, -0.68], rake: [0, 0.7], uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+  // the two intakes: a raked box each side, whose trunk runs back under the glove
+  for (const sign of [1, -1]) {
+    yield;
+    const it = K.intake({
+      join: far ? null : { body: BODY, inner: 180, r: 0.12 }, sign, ...BOX, uv: uvBottom, n: far ? 6 : 22, probe: far ? 0 : 5,
+      outer: far ? [[1.2, 0.5, 0], [LIP, 0.98, 1]]
+        : [[3.4, 0.03, 0], [1.6, 0.58, 0], [0, 0.93, 0], [-1.7, 1.01, 0.4], [-3.0, 1.015, 0.85], [LIP + 0.1, 1.0, 1], [LIP + 0.02, 0.985, 1], [LIP, 0.96, 1], [LIP + 0.04, 0.93, 1], [LIP + 0.2, 0.915, 0.95]],
+      duct: far ? [[LIP + 0.02, 0.93, 1], [LIP + 0.1, 0.03, 1]] : [[LIP + 0.2, 0.915, 0.95], [-2.7, 0.87, 0.5], [-1.9, 0.76, 0.2], [-1.2, 0.6, 0], [-1.1, 0.03, 0]],
+    });
+    skin.push(it.skin); dark.push(it.inside);
+    if (!far) { const wall = boxRamp({ body: BODY, sign, box: BOX, lip: LIP, uv: uvBottom, ahead: 0.28, back: 0.45 }); skin.push(...wall.skin); dark.push(...wall.dark); }      // the plate that keeps the slow air off the mouth
+  }
 
   // (round 16: its back and its great fin were bare) a run of cables down the spine under lids, ending ahead of the air brake; the rudder's three jacks a side; flares by the fin's foot
   if (!far && !K.GRADE.plain) {
@@ -206,8 +212,6 @@ export function* steps({ far = false } = {}) {
     const brake = K.airbrake({ x0: -0.5, x1: 0.5, z0: 1.7, z1: 3.5, skinY: topY, uv: uvTop });
     out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 50 * DEG, max: 55 * DEG };
     if (!K.GRADE.plain) dark.push(brake.well);
-    // a blade down the middle of the intake's mouth: one duct for each engine
-    skin.push(...K.pylon({ x: 0, y: -0.72, z0: -3.55, z1: -1.74, drop: 0.54, thick: 0.07, rail: 0, uv: uvBottom }));
     // the body closing between the jet pipes; a gun fairing low on the right of the nose; a sensor ball under it
     // the doors under each engine that it is taken out by, two a side, standing a finger's width proud
     if (!K.GRADE.plain) for (const s of [1, -1]) for (const [z0, z1] of [[4.75, 6.25], [6.3, 7.8]]) skin.push(plate({ body: BODY, sign: s, z0, z1, a0: -79, a1: -50, proud: 0.014, bevel: 0.025, across: 2, along: 2, uv: uvBottom }));
@@ -270,7 +274,7 @@ export function* steps({ far = false } = {}) {
       { pts: [[3.9, 1.6], [5.3, 1.8], [5.3, 2.15], [3.9, 1.98]], closed: true, mirror: true },                           // a spoiler on the wing, just ahead of the flap
       { pts: [[1.5, GLOVE_LE(1.5) + 1.2], [2.6, GLOVE_LE(2.6) + 0.7]], mirror: true },                                   // a panel break across the glove
       { pts: [[-0.5, 1.7], [0.5, 1.7], [0.5, 3.5], [-0.5, 3.5]], closed: true },                                         // the air brake
-      { pts: [[-0.92, -3.5], [0.92, -3.5], [0.92, -1.0], [-0.92, -1.0]], closed: true },                                 // the intake's cowl (underneath)
+      { pts: [[1.2, -2.4], [1.98, -2.2]], mirror: true }, { pts: [[1.6, -0.4], [1.96, -0.4]], mirror: true },                                 // the intake's cowl (underneath)
     ],
   };
   return out;

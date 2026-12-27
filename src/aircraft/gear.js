@@ -49,7 +49,7 @@ const SETS = {
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 108] } },
   // the swing-wing: mains from the body under the fixed gloves (nothing hangs on a wing that moves), splayed out
   vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 108] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 98] } },
   // the forward-swept jet: nose leg under the cockpit, mains from the body's shoulders
   fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 88] } },
