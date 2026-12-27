@@ -625,10 +625,14 @@ vec3 ocean(vec3 ro, vec3 rd) {
       float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(far + 2.93, 0.0)).g; thread += (0.5 - thread) * 0.75 * smoothstep(-1.8, 0.6, far);          // (its square is 34 m across the wind: not where many lie side by side)
       foam = max(foam, g * 0.60 * smoothstep(0.50, 0.85, thread + 0.9 * (wb.a - 0.15) + 0.35 * swell + 0.5 * (lane.r - 0.5) + 0.12 * bits));
     }
-    if (foam > 0.01 && lod.x < 5.0 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
+    if (foam > 0.01 && lod.x < 3.8 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
       vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.9, 0.0)); float near = 1.0 - smoothstep(0.8, 3.8, lod.x);
       heap = 0.5 + near * (net.g - 0.5 + 1.1 * dot(slopeAlong(net.ba - 0.5, vec2(0.94418, 0.32944)), uSunDir.xz));
       foam = mix(foam, foamCover((1.2 - 0.42 * g) * foam, 0.8 * net.r + 0.2 * net.g + (0.2 + 0.5 * g) * bits, 0.8) * mix(0.45 + 0.5 * min(foam, 1.0), 0.35 + 0.45 * foam * foam + 0.25 * net.g, g) + 0.22 * g * foam * (0.4 + net.r), near);          // (in a gale a froth lies round the thick of it)
+    }
+    if (g * foam > 0.01 && lod.x > 2.8 && lod.y < 3.6) {          // (from 100 m up and more a gale's breakers were short strokes all of one size, like a hatching: torn up by the same picture laid four times as large)
+      float torn = textureLod(uFoam, turned(Q, vec2(1187.0, 421.0)), max(far + 3.0, 0.0)).r;
+      foam *= mix(1.0, 0.15 + 2.3 * smoothstep(0.34, 0.90, torn), g * smoothstep(2.8, 4.0, lod.x) * (1.0 - smoothstep(2.6, 3.6, lod.y)));
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
