@@ -46,7 +46,7 @@ export function seatShow(head, age = 'glass', front = true) {
     const back = [[0.20, 0.245, 0.35, -0.52], [0.195, 0.24, 0.345, -0.21], [0.165, 0.245, 0.335, -0.155]].map(([w, a, b, y]) => ring(w, a, b, y)); S.sheet(back, SEAT.shell, { loop: true }); S.lid(back[2], SEAT.shell, [0, 1, 0]);
     for (const s of [1, -1]) {
       const T = [pipe(s * 0.178, 0.335, 0.027, -0.50), pipe(s * 0.178, 0.335, 0.027, 0.08), pipe(s * 0.178, 0.335, 0.031, 0.105), pipe(s * 0.178, 0.335, 0.018, 0.125)]; S.sheet(T, SEAT.metal, { loop: true, along: r => r > 1 ? 1 : 0 }); S.lid(T[3], SEAT.metal, [0, 1, 0]);
-      if (!old) { const E = [[-0.075, 0.115, 0.20], [0.055, 0.105, 0.20], [0.082, 0.135, 0.20]].map(([y, a, b]) => [[s * 0.118, b], [s * 0.118, a], [s * 0.142, a + 0.012], [s * 0.142, b]].map(([x, z]) => lean([x, y, z]))); if (s < 0) for (const e of E) e.reverse(); S.sheet(E, SEAT.shell, { loop: true }); S.lid(E[2], SEAT.shell, [0, 1, 0]); }
+      if (!old) { const E = [[-0.075, 0.115, 0.20], [0.055, 0.105, 0.20], [0.082, 0.135, 0.20]].map(([y, a, b]) => [[s * 0.118, b], [s * 0.118, a], [s * 0.142, a + 0.012], [s * 0.142, b]].map(([x, z]) => lean([x, y, z]))); if (s > 0) for (const e of E) e.reverse(); S.sheet(E, SEAT.shell, { loop: true }); S.lid(E[2], SEAT.shell, [0, 1, 0]); }
       const q = [[0.215, 0.055], [0.325, 0.055], [0.325, -0.045], [0.215, -0.045]].map(([z, y]) => lean([s * 0.1295, y, z])); S.sheet(s > 0 ? [[q[0], q[1]], [q[3], q[2]]] : [[q[1], q[0]], [q[2], q[3]]], SEAT.plate, { along: (r, c) => (s > 0 ? c : 1 - c) + 2 * (1 - r) });      // (a small placard on each side)
     }
   }
@@ -63,11 +63,11 @@ export function seatShow(head, age = 'glass', front = true) {
   // two striped loops over the head: they fire the older seats
   if (old) for (const s of [1, -1]) {
     const c = [[0.012, 0.10, 0.235], [0.014, 0.142, 0.205], [0.032, 0.158, 0.195], [0.082, 0.158, 0.195], [0.100, 0.142, 0.205], [0.102, 0.10, 0.235]].map(p => lean([s * p[0], p[1], p[2]])), far = [0]; for (let k = 1; k < c.length; k++) far.push(far[k - 1] + Math.hypot(c[k][0] - c[k - 1][0], c[k][1] - c[k - 1][1], c[k][2] - c[k - 1][2]));
-    S.sheet(c.map((p, k) => { const a = c[Math.max(0, k - 1)], b = c[Math.min(5, k + 1)], d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d), n = [-d[1] / l * s, d[0] / l * s]; return [0, 1, 2].map(j => { const t = -j / 3 * Math.PI * 2, u = Math.cos(t) * 0.008, v = Math.sin(t) * 0.008; return [p[0] + n[0] * u, p[1] + n[1] * u, p[2] + v * s]; }); }), SEAT.stripe, { loop: true, along: k => far[k] * 38 });
+    S.sheet(c.map((p, k) => { const a = c[Math.max(0, k - 1)], b = c[Math.min(5, k + 1)], d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d), n = [-d[1] / l * s, d[0] / l * s]; return [0, 1, 2].map(j => { const t = j / 3 * Math.PI * 2, u = Math.cos(t) * 0.008, v = Math.sin(t) * 0.008; return [p[0] + n[0] * u, p[1] + n[1] * u, p[2] + v * s]; }); }), SEAT.stripe, { loop: true, along: k => far[k] * 38 });
   }
   // what it runs up when it goes: two rails, tied together at the top (the front seat only: the second's stand against the bulkhead)
   if (front && !early) for (const s of [1, -1]) { const r = [-0.52, 0.02].map(y => [[s * 0.215, 0.375], [s * 0.215, 0.41], [s * 0.19, 0.41], [s * 0.19, 0.375]].map(([x, z]) => lean([x, y, z]))); if (s > 0) for (const q of r) q.reverse(); S.sheet(r, SEAT.metal, { loop: true }); }
-  if (front && !early) S.sheet([-0.215, 0.215].map(x => [[-0.045, 0.40], [-0.045, 0.43], [-0.015, 0.43], [-0.015, 0.40]].map(([y, z]) => lean([x, y, z]))), SEAT.metal, { loop: true });
+  if (front && !early) S.sheet([0.215, -0.215].map(x => [[-0.045, 0.40], [-0.045, 0.43], [-0.015, 0.43], [-0.015, 0.40]].map(([y, z]) => lean([x, y, z]))), SEAT.metal, { loop: true });
   return S.build();
 }
 
