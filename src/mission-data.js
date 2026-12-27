@@ -494,7 +494,7 @@ export const MISSIONS = [
     blurb: 'Something the size of a harbour is flying in that storm. Bring it down.',
     checkpoints: true,
     brief: ['m10Brief1', 'm10Brief2'],
-    expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours.',
+    expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours. If lightning strikes it, its guns go dark for a while: go in.',
     suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it is a long fight.' },
     lives: 4, par: 480, ranks: { S: 12300, A: 10900, B: 8000, easy: { S: 9700, A: 9300, B: 8000 }, hard: { S: 14800, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
