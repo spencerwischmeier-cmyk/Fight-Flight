@@ -60,7 +60,7 @@ export const WEAR = /* glsl */`
       float up2 = smoothstep(0.55, 0.85, Ng.y), side = 1.0 - smoothstep(0.45, 0.8, abs(Ng.y)), lw = log2(away) + 8.0, high = vField.y;
       // rain runs down in ways of its own: narrow and long ones, wide faint ones; soot and earth wash off ledges with it
       float thin = textureLod(uNoise, vec2(on.x / 3.3 + 0.21, on.y / 71.0 + 0.4), lw - 1.7).g, wide = textureLod(uNoise, vec2(on.x / 17.0 + 0.6, on.y / 210.0), lw - 4.1).r, spots = textureLod(uNoise, on / 5.7 + 0.13, lw - 2.5).g, blotch = textureLod(uNoise, on / 31.0 + 0.7, lw - 4.9).r;
-      float runs = side * clamp(1.5 * smoothstep(0.52, 0.74, thin + 0.55 * (wide - 0.5)) * smoothstep(0.34, 0.66, blotch) + 0.5 * smoothstep(0.54, 0.74, wide), 0.0, 1.0);
+      float runs = side * (1.0 - 0.7 * indoors) * clamp(1.5 * smoothstep(0.52, 0.74, thin + 0.55 * (wide - 0.5)) * smoothstep(0.34, 0.66, blotch) + 0.5 * smoothstep(0.54, 0.74, wide), 0.0, 1.0);
       float stone2 = step(2.0, code) * step(code, 3.4), foot = side * (1.0 - smoothstep(0.0, 0.55 + 1.1 * blotch, high));
       alb *= mix(vec3(1.0), stone2 > 0.5 ? vec3(0.72, 0.695, 0.65) : vec3(0.76, 0.72, 0.66), runs);
       alb = mix(alb, vec3(dot(alb, vec3(0.33))) * vec3(1.02, 0.98, 0.90), 0.25 * blotch * side);                      // (bleached in fields)
@@ -121,6 +121,18 @@ ${RIDE_LOOK_IN}`;
 export const WEAR_INSIDE = /* glsl */`
   vec4 mouth = vField.z > 0.0 ? vec4(vField.x < 391.0 ? 330.0 : 452.0, 84.0, 10.0, 7.0) : vec4(clamp(floor((vField.x + 240.0) / 80.0), 0.0, 2.0) * 80.0 - 200.0, -154.0, 21.0, 11.3);
   float inward = vField.z > 0.0 ? vField.z - mouth.y : mouth.y - vField.z, reachIn = inward / (0.55 * mouth.z), dayIn = 1.0 / (1.0 + reachIn * reachIn * 0.8), farIn = 1.0 / (1.0 + reachIn * reachIn * 0.16);      // (farIn: what comes back off the vault and the floor on the way reaches further)
+`;
+// The vault of an open shelter (round 24): it is built of twenty flat strips, and each had the concrete's picture and its shade for itself: stains cut off at every strip,
+// their runs drawn up the walls and across the roof. Here the picture is laid over the whole arch in one piece, foot to foot, and the light falls on it as on a round thing (10.6 by 7.3 m: `shelter` in base-yard.js).
+export const WEAR_VAULT = /* glsl */`  bool vault = false;
+#ifndef MOVES
+  if (indoors > 0.5 && code > 2.9 && code < 3.4 && vField.z > 84.0 && Ng.y < 0.7 && abs(dot(Ng.xz, vec2(-uFieldAt.w, uFieldAt.z))) < 0.5) {
+    vault = true; float x8 = vField.x - (vField.x < 391.0 ? 330.0 : 452.0), y8 = max(vField.y, 0.0), s8 = y8 + 10.6 - abs(x8);
+    on = vec2(vField.z, 0.85 * (x8 > 0.0 ? s8 : 35.8 - s8));
+    vec2 n8 = normalize(vec2(-sign(x8) * 0.2695 * pow(abs(x8) / 10.6 + 1e-3, 1.857), -0.3425 * pow(y8 / 7.3 + 1e-3, 1.5)));
+    Ng = vec3(n8.x * uFieldAt.z, n8.y, n8.x * uFieldAt.w);
+  }
+#endif
 `;
 export const WEAR_FLOOR = /* glsl */`
     {

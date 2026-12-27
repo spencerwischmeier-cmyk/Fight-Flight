@@ -39,7 +39,7 @@ import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_VAULT, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -682,7 +682,8 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
   vec3 from = vec3(vWorld.x - uFieldAt.x, vField.y, vWorld.z - uFieldAt.y);
   from.xz = mod(from.xz + 32768.0, 65536.0) - 32768.0;
   if (rise.y < 0.0) rise = -rise;
-  vec2 on = abs(Ng.y) > 0.98 ? vField.xz : vec2(dot(from, lie), dot(from, rise)), dx = dFdx(on), dy = dFdy(on);
+  vec2 on = abs(Ng.y) > 0.98 ? vField.xz : vec2(dot(from, lie), dot(from, rise));
+${WEAR_VAULT}  vec2 dx = dFdx(on), dy = dFdy(on);
   float away = max(length(dx), length(dy));
   if (code < 0.0) {
     if (code > -0.5) gloss = 0.35; else if (code > -1.5) { gloss = 1.0; if (code < -1.1) net = 0.42; }
@@ -704,7 +705,7 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
     } else if (code > 2.9 && code < 3.4 || code > 2.0 && code < 2.9) {      // cast concrete, plain or with windows in it
       float turn2 = smoothstep(0.42, 0.58, textureLod(uNoise, on / 37.0, 3.0).r);
       vec3 t = mix(textureGrad(uWall, on / 6.0, dx / 6.0, dy / 6.0).rgb, textureGrad(uWall, on / 6.0 + vec2(0.37, 0.348), dx / 6.0, dy / 6.0).rgb, turn2) / vec3(0.297, 0.293, 0.268);
-      alb = vTint.rgb * mix(vec3(1.0), t, abs(Ng.y) > 0.7 || code < 2.9 ? 0.5 : 0.9) * (0.84 + 0.32 * textureLod(uNoise, vec2(on.x / 5.3, on.y / 60.0), log2(away * 48.0)).r) * (0.70 + 0.30 * smoothstep(0.0, 1.2, vField.y + 0.8 * (mid - 0.5)));
+      alb = vTint.rgb * mix(vec3(1.0), t, vault ? 0.55 - 0.38 * smoothstep(0.25, 0.75, abs(Ng.y)) : abs(Ng.y) > 0.7 || code < 2.9 ? 0.5 - 0.36 * indoors : 0.9) * (0.84 + 0.32 * textureLod(uNoise, vec2(on.x / 5.3, on.y / (vault ? 9.0 : 60.0)), log2(away * 48.0)).r) * (0.70 + 0.30 * smoothstep(0.0, 1.2, vField.y + 0.8 * (mid - 0.5)));
     } else if (code < -5.5) {                                // wire netting: diamonds 7 cm wide close to, a thin veil further off
       vec2 g = abs(fract(vec2(on.x + on.y, on.x - on.y) / 0.10) - 0.5) * 0.10; float seen2 = smoothstep(0.02, 0.006, away);
       net = mix(0.055, clamp((0.004 + away * 0.6 - min(g.x, g.y)) / max(away, 1e-4), 0.0, 1.0) * min(1.0, 0.006 / max(away, 1e-4)), seen2);
