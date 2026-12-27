@@ -177,6 +177,7 @@ export class SmallLight {
   }
   // Drover is hit, and says so: twice while he is on his floats, once when he is off them
   shot() {
+    if (this.stage === 'sat' && this.sat > this.R.load - 5) return;          // (they are about to go: that is the better thing to hear)
     const up = this.stage === 'up' || this.stage === 'gone', key = up ? 'd22Behind' : 'd22Fire', n = this.told ??= { d22Behind: 0, d22Fire: 0 };
     if (n[key] < (up ? 1 : 2) && this.tell.say(key, 4, 0.3, 4, 25)) n[key]++;
   }

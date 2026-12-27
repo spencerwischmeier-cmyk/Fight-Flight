@@ -42,7 +42,7 @@ export const LIGHTSOUT = {
         { sites: [{ kind: 'fuel', x: POWER[0], z: POWER[1] }, { kind: 'gun', x: -2080, z: 2060, beside: true }, { kind: 'gun', x: -1960, z: -600 }, { kind: 'gun', x: -2300, z: -1100 }, { kind: 'missile', x: -2060, z: 800 }] },
       ],
       start: { toast: 'No burner near the harbour', say: 'a24Go' },
-      tips: [{ at: 16, toast: 'Stay out of the beams' }, { at: 26, say: 'v24Mind' }],
+      tips: [{ at: 16, toast: 'Stay out of the beams' }],
       done: { toast: 'Power house gone: four lamps are out', say: 'a24Dark' }, rest: 0,
     },
     {
@@ -128,7 +128,7 @@ export class Raid {
       if (flash && !L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 49e6) C._spawn?.('glare', at, 0, 0, 0, 0.34, 9, 11);          // (the lamp itself, a point of light from any side)
       if (!L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 9e6) for (const t of C.tracers?.items ?? []) if (t.alive && !t.foe && !t.by) L.struck(i, at, t);
     }
-    const had = L.caught; L.end(dt); if (L.caught && !had && !(this.saidT > this.t)) { this.saidT = this.t + (this.litN = (this.litN ?? 0) + 1) * 30; this.tell.say('a24Lit', 6, 0, 4); }
+    const had = L.caught; L.end(dt); if (L.caught && !had && this.phase < 3 && !(this.saidT > this.t)) { this.saidT = this.t + (this.litN = (this.litN ?? 0) + 1) * 30; this.tell.say('a24Lit', 6, 0, 4); }
     if (L.caught) { this.inLight += dt; this.lit = 3; } else this.lit = Math.max(0, this.lit - dt);
     this.sure = this.lit / 3;
     const asleep = this.lit <= 0; if (asleep !== this.asleep || (this.doze = (this.doze ?? 0) - dt) <= 0) { this.asleep = asleep; this.doze = 1; for (const e of this.warships) if (e.alive) (asleep ? sleep : wake)(e); for (const e of this.tell.targets?.() ?? []) if (e.alive) (asleep ? sleep : wake)(e); }
@@ -154,7 +154,8 @@ export class Raid {
     this.hunters.update(dt);
     const d = this.drover; if (d) { this.hpWas = d.alive ? d.hp / d.maxHp : this.hpWas; if (!d.alive && now < 4) { f.failed = 'drover'; return; } }
     if (now === 0) {
-      const n = this._power(); if (n) this.seen = true; f.complete = !!this.seen && n === 0;
+      const n = this._power(); if (n) this.seen = true; if (!this.minded && this.fresh && _d.subVectors(this.mole, C.player.pos).setY(0).lengthSq() < 3900 * 3900) { this.minded = true; this.tell.say('v24Mind', 6, 0, 6); }          // (said as he comes in under it, however long that took him)
+      f.complete = !!this.seen && n === 0;
       if (f.complete && !this.dark) { this.dark = true; this.tell.harbour?.()?.power?.(false); for (let i = 0; i < this.R.lamps.length; i++) if (this.R.lamps[i].by === 'power') { this.lights.lamps[i].out = true; this.lights.lamps[i].on = this.lights.lamps[i].near = false; } }
     } else if (now === 1) { let n = 0; for (const e of this.hulls) if (e.alive) n++; f.total = 2; f.done = 2 - n; f.complete = n === 0; }
     else if (now === 2) { if (d) { f.left = this.boat.left(); f.complete = this.boat.stage === 'up' || this.boat.stage === 'gone'; } }

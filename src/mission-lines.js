@@ -42,6 +42,8 @@ export const LINES = {
   m3Brief2: { who: 'awacs', text: 'They are small and weak, but there are a lot of them. Twenty-four kills in seven minutes. Their ace comes in with the last group.' },
   m3Start: { who: 'awacs', text: 'Twenty-four kills, seven minutes. Do not chase one for long.' },
   m3More: { who: 'awacs', text: 'More of them, with fighters mixed in. Keep counting.' },
+  a3Twelve: { who: 'awacs', text: 'Twelve left, Ember One. Somebody is coming to see what you have done with the others.' },
+  a3Blind: { who: 'awacs', text: 'He was flying them, Ember One. All of them. They do not know where they are. Quickly, now.' },
   m3Ace: { who: 'awacs', text: 'Their ace is leading the last group in. Watch your tail.' },
 
   // ---- Mission 4, Salt Road (written in round 3: waiting for a recording)

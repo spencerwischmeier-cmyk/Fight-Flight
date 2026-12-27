@@ -655,7 +655,7 @@ function place(m, back = null) {
   const ux = -0.727, uz = 0.686;                           // (the side of Harrow the title screen's flight is on)
   f.pos.set(goal.x + ux * out, 3000, goal.z + uz * out);
   f.heading = Math.atan2(ux, uz);                          // forward is back along (ux, uz); heading is atan2(-forward.x, -forward.z)
-  f.levelOut(); if (JOBS[m.id]) { game.combat.player.pos.copy?.(f.pos); job = new JOBS[m.id](game.combat, m, goal, jobbed, back?.keep?.job ?? null); }
+  f.levelOut();
   if (game.rig) game.rig.started = false;                  // the camera goes with it at once
   if (game.world) game.world.reset = true;
 }
@@ -904,7 +904,7 @@ function onBegin(opts) {
   medals.length = 0; result = null; moment = 0; homing = false; told = null; tellT = 0;
   const back = opts.from?.id === m.id && opts.from.phase < m.phases.length ? opts.from : null;       // (a checkpoint to take it up from)
   tries[m.id] = (tries[m.id] ?? 0) + 1;
-  place(m, back);
+  place(m, back); if (JOBS[m.id] && !job) { game.combat.player.pos.copy?.(game.flight.pos); job = new JOBS[m.id](game.combat, m, goal, jobbed, back?.keep?.job ?? null); }
   run = new MissionRun(m, io, levelNow(), back);
   if (drove && !back) run.wards = drove.total;
   if (back) { say('mAgain', 6, 0.5, 6); for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.yard) io.sites({ hideout: m.phases[0].groups[0].hideout, soft: m.phases[0].groups[0].soft, sites: back.keep.sites.map(t => ({ ...t, with: true })) }); else if (back.keep?.post) io.sites(m.phases[0].groups.find(g => g.station)); else if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }

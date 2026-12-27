@@ -205,9 +205,10 @@ export const MISSIONS = [
       {
         goal: 'The last twelve', plan: 'The last twelve, their ace among them',
         objective: { type: 'destroy', count: 12 },
-        groups: [{ n: 1, at: 20, bearing: 0, distance: 7500, hold: 5, kind: 'ace', hp: 160, toast: 'Their ace has joined in', say: 'm3Ace' }],
-        reinforce: { keep: 5, n: 3, every: 4, hold: 11, bearings: [70, -70, 110, 20], kind: 'drone' },
-        start: { toast: 'Twelve to go', say: 'mSweep' },
+        groups: [{ n: 1, at: 20, bearing: 0, distance: 7500, hold: 5, kind: 'ace', hp: 160, toast: 'Their ace, and five in a wedge', say: 'm3Ace' }, { n: 5, at: 20.1, kind: 'drone', job: true }],          // (src/mission-wasps.js: they are his, and lost without him)
+        reinforce: { keep: 5, n: 3, every: 4, first: 26, hold: 11, bearings: [70, -70, 110, 20], kind: 'drone' },
+        start: { toast: 'Twelve to go', say: 'a3Twelve' },
+        tips: [{ at: 25, toast: 'He flies the drones: go for him first' }],
         done: { toast: 'Twenty-four down' },
       },
     ],
