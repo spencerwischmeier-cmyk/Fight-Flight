@@ -23,9 +23,9 @@ const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 // `isle`: along which island (Harrow, when it does not say), `out`: how far off its shore.
 // `at`, `to`: a place and a compass way to look (0 along -z, growing to the right), in place of any open water with the sun where it is wanted: for what stands in one place only.
 export const VISITS = [
-  // (the front from the clear side, in its evening light: the wall of cloud on the right, open sky and dark water at the left, where the words are)
+  // (the front from the clear side, in its evening light. Low along the foot of the wall: slate cloud and rain at the left, where the words are, a rainbow, and the sunlit heads at the right; seen from a little under him, so that they are in the picture. Then along its face, level with the heads)
   { sky: 'front', shots: [
-    { kind: 'sea', at: [29500, 36800], to: [2, -6], y: 2600, v: 120, nose: 42, el: [3, 1.2], part: 0.32, far: 2.6 },
+    { kind: 'sea', at: [36300, 35000], to: [106, 102], y: 130, v: 85, nose: 42, el: [-7, -9], part: 0.32, far: 2.6 },
     { kind: 'sea', at: [31500, 34600], to: [8, 14], y: 2300, v: 90, nose: -48, el: [1, 2.6], part: 0.30, far: 2.5 }] },
   { sky: 'dusk', shots: [
     { kind: 'sea', y: 120, v: 165, look: [21, 11], nose: 38, el: [4, 1.5], part: 0.34, far: 2.6 },
