@@ -141,7 +141,7 @@ export const AROUND_STONE = `
     Ng = normalize(Ng - (vec3(along.x, 0.0, along.y) * rk.x + vec3(0.0, rk.y, 0.0)) * 3.2);
     alb *= clamp(1.0 + mix(1.9, 2.5, inland) * rk.b, 0.16, 2.0) * (0.75 + 0.5 * mid) * mix(0.34, mix(1.0, 0.76, inland), smoothstep(0.5, 4.5, vWorld.y + 3.0 * (fine - 0.5))) * mix(vec3(1.0), vec3(0.96, 0.97, 0.95), inland);
     alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
-    alb = mix(alb, mix(vec3(0.038, 0.044, 0.022), vec3(0.066, 0.064, 0.040), mid), 0.75 * inland * smoothstep(0.74, 0.96, Ng.y + 0.4 * (fine - 0.5) - 0.7 * rk.b));
+    alb = mix(alb, mix(vec3(0.025, 0.031, 0.019), vec3(0.043, 0.045, 0.031), mid), 0.85 * inland * smoothstep(0.74, 0.96, Ng.y + 0.4 * (fine - 0.5) - 0.7 * rk.b));
     alb *= 1.0 + 1.5 * (1.0 - inland) * max(uSunDir.y, 0.0) * (1.0 - max(dot(Ng, uSunDir), 0.0)) * vShade.x;      // (what the sand throws back into its shaded side)
   }
 `;
