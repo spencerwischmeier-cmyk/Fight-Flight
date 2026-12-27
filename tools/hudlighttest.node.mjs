@@ -97,7 +97,7 @@ combat.missiles = [];
 // ---- the inks
 {
   hud.glare = { look: () => 3, level: 3 }; look(false); const dark = ctx.edge.join(); hud.glare = { look: () => 0, level: 0 }; look(false); const soft = ctx.edge.join();
-  check('on white the edge is darker and wider, and back again', dark !== soft && /0\.88/.test(dark) && /0\.5\)/.test(soft), `${dark} ${soft}`);
+  check('on white the edge is darker and wider, and back again', (([a, b], [c, d]) => a > 0.8 && c < 0.55 && b > d)(...[dark, soft].map(t => { const m = /([\d.]+)\),([\d.]+)/.exec(t); return [+m[1], +m[2]]; })), `${dark} ${soft}`);
 }
 { // a landing in sea mist: nobody draws the display, and the signs' edge still goes dark
   let told = 0; atmo.use('mist', skies.mist); expo.value = gradeFor('mist').exposure; world.c = 1; gl.fixed = null; gl.level = 0; gl.t = 0; lit.hud = { lit() { told++; } };

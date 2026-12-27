@@ -23,7 +23,7 @@ import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, s
 
 // who says a line, as it stands before the words
 const WHO = { awacs: 'Sundial', drover: 'Drover One', evensong: 'Evensong', courier: 'The courier', commodore: 'The commodore' };
-const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 1.7, SHUTS = 0.34;
+const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 2.3, SHUTS = 0.34;
 
 export function installTable({ renderer, world, post }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 2, 0.05, 30), T = { value: 0 }, RES = { value: new THREE.Vector2(844, 390) };
