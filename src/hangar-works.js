@@ -225,7 +225,7 @@ export function makeWorks(game) {
   }
   // An aircraft still to be won stands in the dark (round 15): the big light over it is all but out, and the lamp from behind the tail comes
   // round low to the side away from whoever looks, a little behind it, and draws its edges. The same two lights, no more.
-  let shy = false;
+  let shy = false; const KEY = 1.55, RIM = 1700;      // how strong the lamps over the aircraft and the evening behind it are on its paint
   const SHY = [1, 0.8, 0.56];                  // a warm lamp left on at the end of the hall
   // Its twin in the polished floor is plain dark meanwhile: what one sees of it there is the belly, which no lamp reaches, and every rivet in it caught that one
   // low lamp as a bright speck. And nobody sits in it yet: a pale helmet and suit were the brightest things in the hall. (`layers`: jet.js looks after `visible`.)
@@ -240,7 +240,10 @@ export function makeWorks(game) {
   function dim(j, cam) {
     const want = j.paintId === 'in-the-dark', up = room?.up; if (up) room.light(want); ink(want ? j.mirror : null, j);
     if (!want) {                                 // (the big light over it comes on with the hall's own lamps)
-      if (j.sun) j.sun.intensity = up ? 0.05 + 0.95 * Math.min(1, room.inner) : 1; if (up && j.burn && !lit) j.burn.intensity *= 0.45 * Math.min(1, room.outer);
+      if (j.sun) j.sun.intensity = up ? 0.05 + KEY * Math.min(1, room.inner) : 1;
+      if (up && j.burn && !lit && room.gate) {     // (the light behind the tail is the evening in the gate: its colour, from where it stands)
+        const g = room.gate, m = Math.max(g[0], g[1], g[2], 1e-3); j.burn.color.setRGB(g[0] / m, g[1] / m, g[2] / m); j.burn.intensity = RIM * m * room.open * (1 - dark);
+        j.burn.position.set(-8.2, 5.2, 25).applyQuaternion(j.group.quaternion).add(j.group.position); }
       if (shy) { shy = false; if (j.burn) j.burn.color.setRGB(...COOL); if (!lit) blaze(0, 0, 0, 8); } return;
     }
     shy = true;

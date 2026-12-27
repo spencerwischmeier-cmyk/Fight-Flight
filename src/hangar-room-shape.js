@@ -4,28 +4,37 @@
 // same numbers. **Whatever is changed here, run `node tools/hangarbake.mjs` again** (a minute): the light is kept in the order of the corners.
 // Metres, in the stage's own coordinates: x the aircraft's right, y up from the floor, z its tail. It stands nose to the door.
 
-export const HALL = { x: 31, z: 35, eave: 11, ridge: 15.6, door: [-7.5, 6, 9], lampY: 10.1, bay: 7 };
-// The lamps: `bank` 0 the two rows over the aircraft, 1 the two along the walls (they are switched apart)
-export const LAMPS = []; for (const x of [-7.5, 7.5, -21.5, 21.5]) for (const z of [-26, -13, 0, 13, 26]) LAMPS.push({ x, z, y: HALL.lampY, bank: Math.abs(x) > 10 ? 1 : 0 });
+// `door`: the gap ahead of its nose, turned away from the sun; `gate`: the wide one behind its tail, toward the evening (round 20): left, right, height
+export const HALL = { x: 31, z: 35, eave: 11, ridge: 15.6, door: [-4.6, 3.4, 9], gate: [-15.8, -0.6, 9], lampY: 10.1, bay: 7 };
+// The lamps: only the six over the aircraft burn of an evening; the others hang dark (BELLS: every one of them, `lit` or not)
+export const BELLS = []; for (const x of [-7.5, 7.5, -21.5, 21.5]) for (const z of [-26, -13, 0, 13, 26]) BELLS.push({ x, z, y: HALL.lampY, bank: 0, lit: Math.abs(x) < 10 && Math.abs(z) < 20 });
+export const LAMPS = BELLS.filter(L => L.lit);
+// The small lights at the edges: the tubes over the benches and the lamp in the office window (`own`: how strong beside a lamp of the hall's)
+export const TUBES = [[9.3, 2.5, 33.7, 0.045], [14.2, 2.5, 34.3, 0.06], [-29.7, 2.5, -4.4, 0.045], [-29.7, 2.5, -11.6, 0.045], [29.7, 2.5, -11.4, 0.045]].map(([x, y, z, own]) => ({ x, y, z, own }));
 export const WINDOWS = { y: [7.4, 9.5], z: [-31, 31] };      // the band of clear sheets high in the left wall
 
+// the gate's leaves, run back: from, to, and which track
+const LEAVES = [[HALL.gate[0] - 7.4, HALL.gate[0], HALL.z - 0.62], [HALL.gate[0] - 14.6, HALL.gate[0] - 7.2, HALL.z - 0.9], [HALL.gate[1], HALL.gate[1] + 7.4, HALL.z - 0.62]];
 const roofAt = x => HALL.ridge - (HALL.ridge - HALL.eave) * Math.abs(x) / HALL.x;
 
 // The flat pieces: a corner, two edges in metres, texels a metre in the light's picture, and what it is made of
 // (0 floor, 1 sheet wall over a painted plinth, 2 roof, 3 door leaf). They face into the hall.
 export function shell() {
-  const { x: X, z: Z, eave, ridge, door: [d0, d1, dh] } = HALL, P = [];
+  const { x: X, z: Z, eave, ridge, door: [d0, d1, dh], gate: [g0, g1, gh] } = HALL, P = [];
   const add = (kind, o, u, v, res) => P.push({ kind, o, u, v, w: Math.max(4, Math.round(Math.hypot(...u) * res)), h: Math.max(4, Math.round(Math.hypot(...v) * res)) });
   add(0, [-X, 0, Z], [2 * X, 0, 0], [0, 0, -2 * Z], 11);
   add(1, [-X, 0, Z], [0, 0, -2 * Z], [0, eave, 0], 3.4);                 // left
   add(1, [X, 0, -Z], [0, 0, 2 * Z], [0, eave, 0], 3.4);                  // right
-  add(1, [X, 0, Z], [-2 * X, 0, 0], [0, ridge, 0], 3.4);                 // back
+  add(1, [X, 0, Z], [g1 + 0.2 - X, 0, 0], [0, ridge, 0], 3.4);           // back, beside the gate and over it
+  add(1, [g0 - 0.2, 0, Z], [-X - g0 + 0.2, 0, 0], [0, ridge, 0], 3.4);
+  add(1, [g1 + 0.2, gh, Z], [g0 - g1 - 0.4, 0, 0], [0, ridge - gh, 0], 3.4);
   add(1, [-X, 0, -Z], [X + d0 - 0.2, 0, 0], [0, ridge, 0], 3.4);         // beside the door, and over it
   add(1, [d1 + 0.2, 0, -Z], [X - d1 - 0.2, 0, 0], [0, ridge, 0], 3.4);
   add(1, [d0 - 0.2, dh, -Z], [d1 - d0 + 0.4, 0, 0], [0, ridge - dh, 0], 3.4);
   for (const s of [-1, 1]) add(2, s < 0 ? [-X, eave, Z] : [X, eave, -Z], s < 0 ? [0, 0, -2 * Z] : [0, 0, 2 * Z], [-s * X, ridge - eave, 0], 3.4);
   // the door: leaves of seven metres on two tracks, run back to either side of the gap
   for (const [a, b, z] of [[d0 - 6.8, d0, -Z + 0.55], [d0 - 13.4, d0 - 6.6, -Z + 0.3], [d1, d1 + 6.8, -Z + 0.55], [d1 + 6.6, d1 + 13.4, -Z + 0.3]]) add(3, [a, 0.05, z], [b - a, 0, 0], [0, dh - 0.05, 0], 4);
+  for (const [a, b, z] of LEAVES) add(3, [b, 0.05, z], [a - b, 0, 0], [0, gh - 0.05, 0], 4);
   // the light's picture: the floor on the left, the others in shelves to the right of it
   let x = P[0].w + 2, y = 0, shelf = 0; const W = 1024; P[0].at = [0, 0];
   for (const p of P.slice(1)) { if (x + p.w + 2 > W) { x = P[0].w + 2; y += shelf + 2; shelf = 0; } if (x + p.w > W) throw new Error('too wide'); p.at = [x, y]; x += p.w + 2; shelf = Math.max(shelf, p.h); }
@@ -105,8 +114,9 @@ function frames(k) {
   // purlins under the roof, and rails along the walls
   for (const s of [-1, 1]) for (let i = 1; i < 13; i++) { const x = s * i * X / 13, y = roofAt(x) - 0.09; for (let z = -Z; z < Z - 1; z += 35) k.bar([x, y, z], [x, y, z + 35], 0.09, 0.18, STEEL, { cell: 4.4 }); }
   for (const s of [-1, 1]) for (const y of [2.6, 4.9, 7.2, 9.7]) for (let z = -Z; z < Z - 1; z += 35) k.bar([s * (X - 0.08), y, z], [s * (X - 0.08), y, z + 35], 0.12, 0.09, STEEL, { cell: 3.5 });
-  for (const y of [2.6, 4.9, 7.2, 9.7, 12]) for (const s of [-1, 1]) k.bar([s * 1, y, Z - 0.08], [s * (X - 0.5), y, Z - 0.08], 0.12, 0.09, STEEL, { cell: 3.5 });
-  for (const x of [-21, -10.5, 0, 10.5, 21]) k.joist([x, 0, Z - 0.3], [x, roofAt(x) - 0.4, Z - 0.3], 0.26, 0.4, STEEL);
+  const [g0, g1, gh] = HALL.gate;
+  for (const y of [2.6, 4.9, 7.2, 9.7, 12]) for (const s of [-1, 1]) k.bar([y < gh && s < 0 ? g0 - 0.3 : s * 0.1, y, Z - 0.08], [s * (X - 0.5), y, Z - 0.08], 0.12, 0.09, STEEL, { cell: 3.5 });
+  for (const [x, y] of [[-21, 0], [g0 - 0.25, 0], [-8.2, gh + 0.2], [g1 + 0.3, 0], [10.5, 0], [21, 0]]) k.joist([x, y, Z - 0.3], [x, roofAt(x) - 0.4, Z - 0.3], 0.26, 0.4, STEEL);
   // wind bracing: crossed rods in one bay of the roof and of either wall
   for (const s of [-1, 1]) for (const z of [-21, 14]) { k.pipe([s * (X - 0.4), 0.5, z], [s * (X - 0.4), eave - 1, z + bay], 0.03, STEEL, { n: 5, cell: 4 }); k.pipe([s * (X - 0.4), eave - 1, z], [s * (X - 0.4), 0.5, z + bay], 0.03, STEEL, { n: 5, cell: 4 });
     for (const [a, b] of [[4, 16], [16, 28]]) { k.pipe([s * a, roofAt(a) - 0.5, z], [s * b, roofAt(b) - 0.5, z + bay], 0.025, STEEL, { n: 5, cell: 4 }); k.pipe([s * b, roofAt(b) - 0.5, z], [s * a, roofAt(a) - 0.5, z + bay], 0.025, STEEL, { n: 5, cell: 4 }); } }
@@ -139,11 +149,11 @@ function overhead(k) {
     for (const [d, r] of [[-0.14, 0.05], [0, 0.035], [0.1, 0.045]]) k.pipe([x + d, y + 0.06, -Z], [x + d, y + 0.06, Z], r, DARK, { n: 5, cell: 5 }); }
   for (const x of [-3.4, 11, -18]) { const y = roofAt(x) - 0.85; k.pipe([x, y, -Z], [x, y, Z], 0.055, RED, { n: 6, cell: 5, gloss: 0.4 }); for (let z = -Z + 1.7; z < Z; z += 3.5) k.pipe([x, y - 0.05, z], [x, y - 0.16, z], 0.03, PALE, { n: 5, r1: 0.05, ends: 2 }); }
   // the lamps: a dark bell on a rod, the bright glass in its mouth
-  for (const L of LAMPS) {
-    const g = [0, 0, 0, 0]; g[L.bank] = 255; const top = roofAt(L.x) - 0.5;
+  for (const L of BELLS) {
+    const g = [L.lit ? 255 : 0, 0, 0, 0]; const top = roofAt(L.x) - 0.5;
     k.pipe([L.x, top, L.z], [L.x, L.y + 0.62, L.z], 0.018, DARK, { n: 4, cell: 9 }); k.pipe([L.x, L.y + 0.62, L.z], [L.x, L.y + 0.4, L.z], 0.11, DARK, { n: 10, ends: 1 });
     k.pipe([L.x, L.y + 0.4, L.z], [L.x, L.y, L.z], 0.15, 0x3c4246, { n: 16, r1: 0.44 });
-    k.pipe([L.x, L.y + 0.05, L.z], [L.x, L.y + 0.03, L.z], 0.41, 0xfff2dc, { n: 16, ends: 2, glow: g });
+    k.pipe([L.x, L.y + 0.05, L.z], [L.x, L.y + 0.03, L.z], 0.41, L.lit ? 0xfff2dc : 0x55585a, { n: 16, ends: 2, ...(L.lit ? { glow: g } : { gloss: 0.8 }) });
   }
 }
 // a wheel lying across x
@@ -194,8 +204,8 @@ function wallThings(k) {
   k.at(X - 0.16, 0, 9, -Math.PI / 2); k.block(0, 1.85, 0, 2.6, 0.14, 0.04, WOOD); for (let i = 0; i < 6; i++) { const a = -1.1 + i * 0.44, c = [0x9b5a1e, 0x3c4a3a, 0x9b5a1e, 0x31394a, 0xc8c021, 0x3c4a3a][i], l = 0.75 + 0.35 * k.rnd(); k.pipe([a, 1.86, 0.02], [a, 1.84, 0.12], 0.012, PALE, { n: 5 }); if (i !== 3) { k.pipe([a, 1.8, 0.11], [a + 0.02, 1.62, 0.12], 0.05, c, { n: 9, r1: 0.17, gloss: 0.05 }); k.pipe([a + 0.02, 1.62, 0.12], [a, 1.8 - l, 0.13], 0.17, c, { n: 9, r1: 0.21, gloss: 0.05, cell: 0.3, dirt: 0.35 }); } }
   for (let i = 0; i < 8; i++) { k.at(X - 0.4, 0, 13.2 + i * 0.46, -Math.PI / 2); k.block(0, 0.98, 0, 0.45, 1.85, 0.5, 0x5f7078, { gloss: 0.5, cell: 0.7, dirt: 0.1 }); for (const y of [1.55, 1.62, 1.69]) k.block(0, y, 0.252, 0.22, 0.015, 0.006, DARK, { skip: 'btd' }); k.block(0.16, 1.05, 0.26, 0.02, 0.12, 0.02, PALE); }
   // a door for people in the back wall with a green sign over it, and an office window behind which a lamp burns
-  k.at(16, 0, Z - 0.1, Math.PI); k.block(0, 1.05, 0, 1.05, 2.1, 0.08, 0x4d5b60, { gloss: 0.4 }); k.block(0.38, 1.02, 0.07, 0.14, 0.03, 0.05, PALE); k.block(0, 2.4, 0.05, 0.62, 0.24, 0.08, 0x1f9a55, { glow: [0, 0, 0, 90] });
-  k.at(6, 0, Z - 0.12, Math.PI); k.block(0, 1.85, 0, 5.4, 1.5, 0.05, 0xffd9a0, { glow: [0, 0, 0, 70], cell: 0.9 }); for (let i = 0; i <= 4; i++) k.block(-2.7 + i * 1.35, 1.85, 0.05, 0.07, 1.6, 0.08, 0xc9cbc6); for (const y of [1.07, 2.63]) k.block(0, y, 0.05, 5.5, 0.09, 0.1, 0xc9cbc6);
+  k.at(22.6, 0, Z - 0.1, Math.PI); k.block(0, 1.05, 0, 1.05, 2.1, 0.08, 0x4d5b60, { gloss: 0.4 }); k.block(0.38, 1.02, 0.07, 0.14, 0.03, 0.05, PALE); k.block(0, 2.4, 0.05, 0.62, 0.24, 0.08, 0x1f9a55, { glow: [0, 0, 0, 90] });
+  k.at(14.2, 0, Z - 0.12, Math.PI); k.block(0, 1.85, 0, 5.4, 1.5, 0.05, 0xffd9a0, { glow: [0, 0, 0, 70], cell: 0.9 }); for (let i = 0; i <= 4; i++) k.block(-2.7 + i * 1.35, 1.85, 0.05, 0.07, 1.6, 0.08, 0xc9cbc6); for (const y of [1.07, 2.63]) k.block(0, y, 0.05, 5.5, 0.09, 0.1, 0xc9cbc6);
   k.block(1.6, 1.5, 0.03, 0.7, 0.8, 0.02, 0x5a4632); k.block(-1.2, 1.35, 0.03, 0.9, 0.5, 0.02, 0x39332c); k.block(-2.2, 1.9, 0.03, 0.4, 0.9, 0.02, 0x8b7350);      // (what stands behind the glass)
   // conduits down to boxes, a big switchboard
   for (const s of [-1, 1]) for (const z of [-17, -3.5, 4.2, 17.4]) { k.at(s * (X - 0.1), 0, z, s > 0 ? -Math.PI / 2 : Math.PI / 2); k.block(0, 1.5, 0.06, 0.34, 0.46, 0.16, 0x9a9f9f); for (const a of [-0.08, 0.02, 0.1]) k.pipe([a, 1.73, 0.05], [a, 8.6, 0.05], 0.018, PALE, { n: 5, cell: 2 }); }
@@ -210,14 +220,23 @@ function door(k) {
   // the edges of the leaves by the gap: black and yellow
   for (const x of [d0 - 0.01, d1 + 0.01]) for (let i = 0; i < 9; i++) k.block(x, 0.3 + i * 0.5, -Z + 0.55, 0.05, 0.25, 0.22, i % 2 ? DARK : YELLOW, { dirt: 0.2 });
 }
+// the wide gate behind the tail: its beam and track, the frames of its leaves, their edges by the gap
+function gate(k) {
+  const { z: Z, gate: [g0, g1, gh] } = HALL; k.at();
+  k.bar([-30.6, gh + 0.14, Z - 0.75], [g1 + 7.8, gh + 0.14, Z - 0.75], 0.7, 0.36, STEEL); for (const z of [0.62, 0.9]) k.bar([-30.6, 0.012, Z - z], [g1 + 7.6, 0.012, Z - z], 0.05, 0.03, PALE, { cell: 5 });
+  for (const [a, b, z] of LEAVES) {
+    for (const x of [a + 0.06, b - 0.06]) k.block(x, gh / 2, z - 0.06, 0.14, gh, 0.16, STEEL, { cell: 1.2 }); for (const y of [0.2, 3, 6, gh - 0.12]) k.block((a + b) / 2, y, z - 0.06, b - a, 0.14, 0.12, STEEL);
+    k.bar([a + 0.1, 0.25, z - 0.06], [b - 0.1, 2.95, z - 0.06], 0.05, 0.07, STEEL); }
+  for (const x of [g0 + 0.01, g1 - 0.01]) for (let i = 0; i < 9; i++) k.block(x, 0.3 + i * 0.5, Z - 0.62, 0.05, 0.25, 0.22, i % 2 ? DARK : YELLOW, { dirt: 0.2 });
+}
 // (The camera goes round the aircraft at up to 27 metres: nothing taller than a cone or the power cart stands inside 29 m of the middle.)
 function floorThings(k) {
   const { x: X, z: Z } = HALL;
   chest(k, 25.3, -19.8, -1.2, RED); chest(k, 26.3, -18.6, -1.05, RED, 1.0); chest(k, -X + 1.5, 1.6, Math.PI / 2, BLUE); chest(k, -X + 1.5, 2.95, Math.PI / 2, BLUE, 1.1); chest(k, -23.9, 19.3, 2.2, 0x3a3e42, 1.05); chest(k, X - 1.5, -4.6, -Math.PI / 2, RED, 1.5);
-  bench(k, -X + 1.1, -4.4, Math.PI / 2); bench(k, -X + 1.1, -11.6, Math.PI / 2, 3.6); bench(k, X - 1.1, -11.4, -Math.PI / 2, 3.6);
-  shelves(k, -X + 1.1, 11.8, Math.PI / 2); shelves(k, -X + 1.1, 24.6, Math.PI / 2, 2); shelves(k, -13, Z - 1.1, Math.PI, 4); shelves(k, X - 1.1, 25, -Math.PI / 2, 2);
-  steps(k, 23.6, 22.4, 2.3, 2.1); steps(k, -23.4, -21.8, -0.75, 2.8); steps(k, 27.2, -27.4, 0.3, 1.5);
-  tractor(k, -21.6, 25.2, -0.7); drum(k, 26.3, 19.2, BLUE); drum(k, 27.05, 19.5, BLUE); drum(k, 26.75, 18.55, 0x8b2a20); drum(k, 27.6, 18.8, GREEN); drum(k, -27.6, -22.2, GREEN); drum(k, -28.3, -22.7, YELLOW);
+  bench(k, 9.3, Z - 1.1, Math.PI); bench(k, -X + 1.1, -4.4, Math.PI / 2); bench(k, -X + 1.1, -11.6, Math.PI / 2, 3.6); bench(k, X - 1.1, -11.4, -Math.PI / 2, 3.6);
+  shelves(k, -X + 1.1, 11.8, Math.PI / 2); shelves(k, -X + 1.1, 24.6, Math.PI / 2, 2); shelves(k, 26.2, Z - 1.1, Math.PI, 2); shelves(k, X - 1.1, 25, -Math.PI / 2, 2);
+  steps(k, 3.4, 29.9, 2.75, 2.1); steps(k, -23.4, -21.8, -0.75, 2.8); steps(k, 27.2, -27.4, 0.3, 1.5);
+  tractor(k, -12.4, 28.6, -0.9); drum(k, 26.3, 19.2, BLUE); drum(k, 27.05, 19.5, BLUE); drum(k, 26.75, 18.55, 0x8b2a20); drum(k, 27.6, 18.8, GREEN); drum(k, -27.6, -22.2, GREEN); drum(k, -28.3, -22.7, YELLOW);
   // a pallet of crates, another with a cover over it; bottles of gas in their rack; a ladder against the wall; trestles
   k.at(21.5, 0, 27.6, 0.2); for (const z of [-0.45, 0, 0.45]) k.block(0, 0.06, z, 1.25, 0.1, 0.1, WOOD); k.block(0, 0.13, 0, 1.25, 0.03, 1.05, WOOD); k.block(-0.2, 0.55, 0, 0.8, 0.8, 0.9, 0x9a7a4e, { cell: 0.4, dirt: 0.2 }); k.block(0.42, 0.35, 0.1, 0.36, 0.4, 0.6, 0x5d6b4c, { cell: 0.4 }); k.block(-0.15, 1.13, 0.05, 0.6, 0.34, 0.6, 0x5d6b4c, { cell: 0.4 });
   k.at(24, 0, 29.4, -0.15); for (const z of [-0.45, 0, 0.45]) k.block(0, 0.06, z, 1.25, 0.1, 0.1, WOOD); k.block(0, 0.7, 0, 1.1, 1.15, 1.05, 0x9a7a4e, { cell: 0.4, dirt: 0.2 });

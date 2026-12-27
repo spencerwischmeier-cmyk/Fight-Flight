@@ -2,7 +2,7 @@
 // usage: hangarbake tris.bin points.bin out.bin threads
 // tris.bin: int n, then n x { 9 floats corners, float albedo }. points.bin: int n, int lamps, int panes, lamps x { x y z bank },
 // panes x { corner 3, edge u 3, edge v 3, strength } (they shine to the side of u x v), then n x { p 3, n 3, float shadow rays a lamp, float paths }.
-// out.bin: n x 3 floats: light from the lamps over the aircraft, from those along the walls, and of the day.
+// out.bin: n x 3 floats: light from the lamps over the aircraft, of the evening through the gate behind it (panes with a strength below nothing), and of the day.
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -49,13 +49,14 @@ static float (*L)[4], (*P)[10], (*Q)[8]; static float (*out)[3]; static int nl, 
 static void lamp(V p, V n, int i, R *r, float *e, float k, float soft) {
   float a = 6.2831853f * rnd(r), q = 0.33f * sqrtf(rnd(r)); V to = sub(vv(L[i][0] + q * cosf(a), L[i][1] - 0.02f, L[i][2] + q * sinf(a)), p); float r2 = dot(to, to), l = sqrtf(r2); to = mul(to, 1 / l);
   float c = dot(to, n), down = to.y; if (c <= 0 || down <= 0.02f) return; float t; if (hit(p, to, l - 0.03f, 1, &t) >= 0) return;
-  float got = 118.0f * powf(down, 1.6f) * c / (r2 + soft); if (soft > 0 && got > 2.5f) got = 2.5f;      // (a point a hand's breadth from a lamp would outshine all the others)
-  e[(int)L[i][3]] += k * got;      // (a deep bell: most of it straight down)
+  float beam = (down - 0.70f) / 0.22f; beam = beam < 0 ? 0 : beam > 1 ? 1 : beam; float own = L[i][3] - (int)L[i][3], got = 124.0f * (own > 0 ? own * down : 0.035f + 0.965f * beam * beam * (3 - 2 * beam)) * c / (r2 + soft);      // (a bank with a fraction: a small light at the edge of the hall, that strong and no deep bell)
+  if (soft > 0 && got > 2.5f) got = 2.5f;      // (a point a hand's breadth from a lamp would outshine all the others)
+  e[(int)L[i][3]] += k * got;      // (a deep bell: a pool of light under each, little beyond it)
 }
 static void pane(V p, V n, int i, R *r, float *e, float k) {
   float *w = P[i]; V u = vv(w[3], w[4], w[5]), v = vv(w[6], w[7], w[8]), m = cross(u, v); float A = sqrtf(dot(m, m)); m = mul(m, 1 / A);
   V at = add(add(vv(w[0], w[1], w[2]), mul(u, rnd(r))), mul(v, rnd(r))), to = sub(at, p); float r2 = dot(to, to), l = sqrtf(r2); to = mul(to, 1 / l); float c = dot(to, n), f = -dot(to, m); if (c <= 0 || f <= 0) return;
-  float t; if (hit(p, to, l - 0.05f, 1, &t) >= 0) return; float got = w[9] * A * c * f / (3.14159265f * (r2 + 0.3f)) * 3.0f; e[2] += k * (got > 12 ? 12 : got);
+  float t; if (hit(p, to, l - 0.05f, 1, &t) >= 0) return; float got = fabsf(w[9]) * A * c * f / (3.14159265f * (r2 + 0.3f)) * 3.0f; e[w[9] < 0 ? 1 : 2] += k * (got > 12 ? 12 : got);      // (a strength below nothing: the gate, kept apart from the day)
 }
 static void one(int i) {
   R r = { 88172645463325252ull ^ ((unsigned long long)(i + 1) * 0x9E3779B97F4A7C15ull) }; V p = vv(Q[i][0], Q[i][1], Q[i][2]), n = unit(vv(Q[i][3], Q[i][4], Q[i][5])); float e[3] = { 0, 0, 0 }; int S = (int)Q[i][6], M = (int)Q[i][7]; p = add(p, mul(n, 0.012f));
