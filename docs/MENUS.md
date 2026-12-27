@@ -57,6 +57,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 
 - **A page comes in** from the right going on and from the left going back (`body[data-went]`, set as a `data-back` button is pressed), 200 ms, transform and opacity alone: `pg-in` in
   index.html, "the pages of the menus". Everything there hangs on elements that have just stopped being `hidden`; a page that a test drives gets no shift. Nothing moves under `prefers-reduced-motion`.
+- **No picture cuts to the next**: `#page-dark`, one flat sheet over the pages, goes from 0.7 to nothing in 170 ms as one of them is shown (never in a flight).
 - **The ring glides**: `#glide`, one element, runs from the last button to the next (only while the ring is out).
 - **`runUp(el, n, { from, ms, wait, say })`** writes a figure that runs up; `settle()` puts them all at their end.
 - **L1 and R1**: `game.menus.pages.turns.set('<panel id>', by => ...)`: the next aircraft, sky, side of the list, half of a briefing over the table. Settings, the pause menu and the hangar read

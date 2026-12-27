@@ -42,6 +42,13 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   // ---- which way a page comes in: from the right going on, from the left going back
   addEventListener('click', e => { const b = e.target?.closest?.('button'); if (b) body.toggleAttribute?.('data-went', b.matches('[data-back],#set-back,#help-back') || (b.id === 'resume' && !game.started)); }, true);
 
+  // (and one picture does not cut to the next: the new page comes up out of the dark, a sixth of a second, one flat sheet whose opacity alone moves)
+  const dark = el('i'); dark.id = 'page-dark'; dark.setAttribute('aria-hidden', 'true'); body.append(dark); let dip = null;
+  if (live && typeof MutationObserver === 'function') {
+    const seen = new MutationObserver(list => { if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return; dip?.cancel(); dip = dark.animate([{ opacity: 0.7 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); });
+    for (const id of ['start', 'free', 'pick', 'pilot', 'hangar', 'mission', 'mission-list', 'mission-brief']) { const p = $(id); if (p) seen.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
+  }
+
   // ---- the ring glides: a second outline runs from where it was to where it is (transform and opacity alone)
   const glide = el('i'); glide.id = 'glide'; glide.setAttribute('aria-hidden', 'true'); body.append(glide);
   let was = null, run = null;
