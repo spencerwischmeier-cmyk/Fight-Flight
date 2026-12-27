@@ -88,7 +88,10 @@ export class Field extends Moment {
 // He flies the same way as Ember One and lets himself be caught up: seen all the way, ahead and a little to the left, until he sits off the left wing. A nod of
 // the wings, six seconds, and he rolls away, and then the fight begins. Shot at, he goes at once, and there is nothing to be had for it.
 // (off the left wing since round 23: on a phone the right half of the picture is thumbs and buttons, and there he sat behind them)
-export const SALUTE = { ahead: 1900, side: -330, up: 60, slot: [-33, 5, 42], close: 95, hold: 6.5, wait: 30, away: 4.2, points: 700 };
+// In a cloud nobody would see him: while there is white round Ember One, or on the next three seconds of his way, he keeps ahead of him, at the nearest height where the way
+// is clear, and whoever follows him comes out of it. Seventeen seconds of that at the most (`lead`): then he comes alongside wherever they are.
+export const SALUTE = { ahead: 1900, side: -330, up: 60, slot: [-33, 5, 42], close: 95, hold: 6.5, wait: 30, away: 4.2, points: 700, lead: 17 };
+const LEAD = 420, OUT = [80, -120, 200, 340, -260, 500, -420, 700];          // how far ahead of him he keeps, and the heights over and under him that he tries
 export class Thorn extends Moment {
   constructor(...a) { super(...a); this.state = this.state === 'took' ? 'took' : ''; this.e = null; this.fly = (C, e, dt) => this._fly(e, dt); }
   send(g) {
@@ -103,6 +106,14 @@ export class Thorn extends Moment {
     this.state = 'away'; this.took = took; this.t = 0; this.spin = 0; if (this.e) this.e.truce = false;
     if (took) { this.tell.toast(`He has seen enough. Guns are free`, 'good'); this.tell.say('e7Bow', 7, 0.2, 6); } else if (shot) { this.tell.toast('So much for that: he breaks away', 'bad'); this.tell.say('e7Shot', 7, 0.2, 6); }
   }
+  // null: nothing white round him nor on his way; or else the height, nearest his own, from which the way on is clear
+  _out() {
+    const W = this.C.world, P = this.C.player, p = P.pos; if (!W?.cloudBetween) return null;
+    if (W.cloudBetween(p, _b.copy(P.vel).multiplyScalar(3.2).add(p)) < 0.6 && !(W.cloudAt(p.x, p.y, p.z) > 0.05)) return null;
+    const h = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / h, z = P.fwd.z / h; let best = p.y + 80, least = 1e9;
+    for (const up of OUT) { const y = p.y + up; if (y < 500) continue; _c.set(p.x + x * LEAD, y, p.z + z * LEAD); const tau = W.cloudBetween(_c, _b.set(p.x + x * 1900, y, p.z + z * 1900)) + Math.abs(up) * 0.0008; if (tau < least) { least = tau; best = y; } }
+    return best;
+  }
   _fly(e, dt) {
     const C = this.C, F = C.flight, P = C.player, S = SALUTE; this.t += dt; e.dist = e.pos.distanceTo(P.pos); e.cooldown = Math.max(e.cooldown ?? 0, 2.5); e.state = 'transit';
     if (this.state === 'away') {
@@ -112,16 +123,18 @@ export class Thorn extends Moment {
       return;
     }
     // the place off the left wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
-    const n = this.thin; _a.copy(P.pos).addScaledVector(F.right, S.slot[0] * (n ? 0.6 : 1)).addScaledVector(F.forward, S.slot[2] * (n ? 2 : 1)).addScaledVector(F.up, S.slot[1] + (n ? 3 : 0));
+    if (this.state === 'come' && (this.lookT = (this.lookT ?? 0) - dt) <= 0) { this.lookT = 0.4; this.out = this.t < S.lead ? this._out() : null; if (this.out !== null && !this.told && this.t > 6.5) { this.told = true; this.tell.toast('Follow him out of the cloud', 'info'); } }
+    const n = this.thin; if (this.state === 'come' && this.out != null) _a.copy(P.fwd).setY(0).normalize().multiplyScalar(LEAD).add(P.pos).setY(Math.max(this.out, 300)); else _a.copy(P.pos).addScaledVector(F.right, S.slot[0] * (n ? 0.6 : 1)).addScaledVector(F.forward, S.slot[2] * (n ? 2 : 1)).addScaledVector(F.up, S.slot[1] + (n ? 3 : 0));
     // (how that place itself moves: a wing man on the outside of a turn has further to go than the one he sits beside)
-    const W = this.slotV ??= P.vel.clone(), w = this.slotAt ??= _a.clone(), far = w.distanceToSquared(_a) > 90 * 90; if (dt > 0 && !far) { _b.subVectors(_a, w).multiplyScalar(1 / dt); W.lerp(_b, 1 - Math.exp(-dt * 9)); } w.copy(_a); _a.sub(e.pos);
+    const W = this.slotV ??= P.vel.clone(), w = this.slotAt ??= _a.clone(); if (this.state === 'come' && this.out != null) w.copy(_a).addScaledVector(P.vel, -dt);          // (the place ahead goes as he does, however it jumps)
+    const far = w.distanceToSquared(_a) > 90 * 90; if (dt > 0 && !far) { _b.subVectors(_a, w).multiplyScalar(1 / dt); W.lerp(_b, 1 - Math.exp(-dt * 9)); } w.copy(_a); _a.sub(e.pos);
     const l = _a.length(), close = clamp(1 - (l - 60) / 240, 0, 1), v = Math.min(155, l * (0.62 + close * 0.9)), q = 1 - Math.exp(-dt * (1.8 + close * 10)); _a.multiplyScalar(v / (l || 1)).add(W);
     e.vel.lerp(_a, q); e.speed = clamp(e.vel.length(), 95, 640); e.vel.setLength(e.speed); e.pos.addScaledVector(e.vel, dt);
     const low = Math.max(0, C.ground?.(e.pos.x, e.pos.z) ?? 0) + 30; if (e.pos.y < low) e.pos.y = low;
     const near = clamp(1 - (l - 40) / 420, 0, 1); _b.copy(e.vel).normalize().lerp(F.forward, near).normalize(); e.fwd.lerp(_b, 1 - Math.exp(-dt * 6)).normalize();
     const nod = this.state === 'beside' && this.held < 1.9 ? Math.sin(this.held * 6.6) * 0.42 * Math.min(1, (1.9 - this.held) * 3) : 0;
     e.bank += (F.bank * Math.PI / 180 * near - e.bank) * Math.min(1, dt * 5); pointAlong(e.fwd, e.bank + nod, e.right, e.quat); C._wear(e);
-    if (this.state === 'come' && l < S.close) { this.state = 'beside'; this.held = 0; this.tell.say('e7Leader', 7, 0.4, 6); }
+    if (this.state === 'come' && l < S.close && this.out == null) { this.state = 'beside'; this.held = 0; this.tell.say('e7Leader', 7, 0.4, 6); }
     else if (this.state === 'beside') { if (l < S.close * 3) this.held += dt; if (this.held > S.hold) this._off(false); }
   }
   update(dt, run) {
