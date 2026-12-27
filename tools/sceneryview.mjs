@@ -100,7 +100,7 @@ for (const v of views) {
       if (!f.intersectsObject(o)) return;
     }
     const m = o.material, g = o.geometry, attrs = {};
-    for (const [k, b] of Object.entries(g.attributes)) attrs[k] = { file: put(b.array), kind: b.array.constructor.name, size: b.itemSize, norm: b.normalized, each: b.isInstancedBufferAttribute ? 1 : 0 };
+    for (const [k, b] of Object.entries(g.attributes)) attrs[k] = { file: put((b.usage ?? b.data?.usage) === THREE.DynamicDrawUsage ? b.array.slice() : b.array), kind: b.array.constructor.name, size: b.itemSize, norm: b.normalized, each: b.isInstancedBufferAttribute ? 1 : 0 };
     if (o.instanceMatrix) attrs.instanceMatrix = { file: put(o.instanceMatrix.array), kind: 'Float32Array', size: 16, norm: false, each: 1 };
     if (!g.attributes.position) { console.log("(no shape yet: " + o.name + ")"); return; }
     const range = g.drawRange, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(all - range.start, range.count === Infinity ? all : range.count);
