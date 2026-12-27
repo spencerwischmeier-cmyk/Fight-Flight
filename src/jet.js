@@ -1831,7 +1831,7 @@ export class Jet {
     this.far.uFireK.value = 0.48 + 0.52 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13);      // (the darker the hour the wider the eye is open: flames came out cream at dusk)
     if (studio) {                                            // the key light: soft white, high off the nose to the right
       this.sun.color.setRGB(2.3, 2.2, 2.1);
-      this.sun.position.copy(focus).add(this._v.set(-0.5, 0.86, -0.3).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
+      this.sun.position.copy(focus).add(this._v.set(-0.46, 0.68, -0.57).normalize().multiplyScalar(40).applyQuaternion(this.group.quaternion));
     } else {
       this.sun.color.setRGB(e[0], e[1], e[2]);
       this.sun.position.copy(focus).addScaledVector(sunDir, 40);

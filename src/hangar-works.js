@@ -225,7 +225,7 @@ export function makeWorks(game) {
   }
   // An aircraft still to be won stands in the dark (round 15): the big light over it is all but out, and the lamp from behind the tail comes
   // round low to the side away from whoever looks, a little behind it, and draws its edges. The same two lights, no more.
-  let shy = false; const KEY = 2.4, RIM = 1500;      // how strong the lamps over the aircraft and the evening behind it are on its paint
+  let shy = false; const KEY = 3.3, RIM = 1500;      // how strong the lamps over the aircraft and the evening behind it are on its paint
   const SHY = [1, 0.8, 0.56];                  // a warm lamp left on at the end of the hall
   // Its twin in the polished floor is plain dark meanwhile: what one sees of it there is the belly, which no lamp reaches, and every rivet in it caught that one
   // low lamp as a bright speck. And nobody sits in it yet: a pale helmet and suit were the brightest things in the hall. (`layers`: jet.js looks after `visible`.)
