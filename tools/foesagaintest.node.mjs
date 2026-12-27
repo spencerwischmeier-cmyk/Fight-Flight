@@ -24,7 +24,7 @@ const count = (l, q) => { let k = 0; for (const x of l) if (q(x)) k++; return k;
 const out = () => ({ parts: count(C.parts, p => p.alive), bits: count(C.bits, b => b.alive), missiles: count(C.missiles, m => m.alive), trails: count(C.trails.items, r => r.used), ribbons: count(C.ribbons.items, r => r.used), open: count(C.trails.items, r => r.open) + count(C.ribbons.items, r => r.open),
   hulks: count(C.ends.hulks, h => h.on), bodies: count(C.enemies, e => (e.alive || e.fall > 0 || e.sink > 0) && !e.wreck), held: count(C.enemies, e => e.hulk) });
 // how it is as it comes: every plain thing kept on it, but what is thrown by dice or by the clock
-const DICE = /^(orbit|turn|timer|cooldown|flakT|jinkT|mvWait|side|trick|sunT|sunny|shine|dist|sx|sy|on|seeT|spT|speed|bank|heading|course|aim|cx|cz|c[xz]|dish|gunH|gunV|smokeT|aimH|aimV|hitT|shedT|discAt|landT|a[xz]|g[xz]|home[XZ]|aside|look|climb|feltD|moodT|roleT|roleIn|preyT|huntT|mvT|mvFor|mvSide|mvX|mvZ|mvIn|wayT|laid|lane|chaseT|helpAt|steadyT|rollT|spScore|spHid|endT|endN|endSide|end|spin|slot|shots|gunN|flashT|runT|hideY|packN|bank|pops|base|guard|away[XYZ]|landAt|landOn|atSpot|fan|head|k|pal|second|mate|pos|tilt[XZ]|trail|vap[LR]|way|sway|state)$/;
+const DICE = /^(orbit|turn|timer|cooldown|flakT|jinkT|mvWait|side|trick|sunT|sunny|shine|dist|sx|sy|on|seeT|spT|speed|bank|heading|course|aim|cx|cz|c[xz]|dish|gunH|gunV|smokeT|aimH|aimV|hitT|shedT|discAt|landT|a[xz]|g[xz]|home[XZ]|aside|look|climb|feltD|moodT|roleT|roleIn|preyT|huntT|mvT|mvFor|mvSide|mvX|mvZ|mvIn|wayT|laid|lane|chaseT|helpAt|steadyT|rollT|spScore|spHid|endT|endN|endSide|end|spin|slot|shots|gunN|flashT|runT|hideY|packN|bank|pops|base|guard|away[XYZ]|landAt|landOn|atSpot|fan|head|k|pal|second|mate|pos|tilt[XZ]|trail|vap[LR]|way|sway|state|turrets|shut)$/;
 const how = e => { const o = {}; if (!e.fwd || e.look) return { phase: e.phase, left: String(e.left) }; for (const k in e) { const v = e[k]; if (DICE.test(k) || (v && typeof v === 'object') || typeof v === 'function') continue; o[k] = v; } o.kid = e.k?.id; o.shown = [e.alive, !!e.hulk, e.anchors ? 1 : 0, e.tint ? String(e.tint) : '', e.craft?.id ?? e.craft?.kind ?? '']; return o; };
 const same = (a, b) => { const l = []; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = JSON.stringify(a[k]), y = JSON.stringify(b[k]); if (x !== y && !(typeof a[k] === 'number' && Math.abs(a[k] - b[k]) < 0.02)) l.push(`${k} ${x} > ${y}`); } return l; };
 const kinds = {}; for (const k of ENEMY_KINDS) kinds[k] = () => C.spawn(1, { kind: k, hold: 99, distance: 900 });
@@ -34,6 +34,11 @@ Object.assign(kinds, { skimmer: () => [C.spawnSkimmer({ x: at(0).x, z: at(0).z, 
   sites: () => C.spawnSites(['gun', 'missile', 'radar', 'fuel'].map((kind, i) => ({ kind, x: 25255 + i * 300, z: 13495, calm: true }))) });
 for (const [k, fn] of Object.entries({ fortress: 'spawnFortress', cruiser: 'spawnCruiser', submarine: 'spawnSubmarine', station: 'spawnStation', hideout: 'spawnHideout' })) kinds[k] = () => { const before = C.enemies.filter(e => e.alive); C[fn]({ ...at(0), heading: 40, hold: 99, calm: true }); return C.enemies.filter(e => e.alive && !before.includes(e)); };
 if (kinds.submarine) { const send = kinds.submarine; kinds.submarine = () => { send(); return [C.submarine]; }; }
+if (kinds.hideout && (!ONLY || ONLY.includes('hideout'))) {          // (it needs its gorge, and its gates open)
+  const { buildIslands, heightAt } = await import('../src/island-shape.js'), { airMesh, publish } = await import('../src/gorge.js'), isles = PAGE ? null : buildIslands(), isl = isles?.find(i => i.kind === 'gorge'), high = (x, z) => heightAt(isles, x, z);
+  const gorge = PAGE ? undefined : publish(isl, high, airMesh((x, z) => high(isl.x + x, isl.z + z)).falls), own = C.ground;
+  kinds.hideout = () => { if (!PAGE) C.ground = high; const r = C.spawnHideout({ gorge, gates: 'open', radio: false, calm: true }); C.ground = own; return r?.sites?.filter(Boolean) ?? []; };
+}
 const first = {};
 await begin(); await go(2); const none = out(); let most = 0;
 for (const round of ['once', 'twice in one flight', 'in the next flight']) {
@@ -50,7 +55,7 @@ for (const round of ['once', 'twice in one flight', 'in the next flight']) {
     }
     await go(0.1); if (!great) mine.forEach((e, i) => { if (!e.ship) e.pos.set(O.x + 220 * (i - 8), e.kind === 'skimmer' ? e.pos.y : 1500, O.z - 900 - 90 * (i % 3)); }); await go(0.4);
     // struck until nothing of it lives (a great one opens up part by part), one after another
-    let secs = 0; const lives = () => mine.some(e => e.alive) || great && (C.enemies.some(e => e.alive) || C[set[0]].busy);
+    let secs = 0; const lives = () => mine.some(e => e.alive) || great && (C.enemies.some(e => e.alive) || typeof C[set[0]].busy === 'boolean' && C[set[0]].busy);
     for (; secs < (great ? 240 : 40) && lives(); secs += 1) { let k = 0; for (const e of C.enemies) if (e.alive && k++ < (great ? 9 : 2)) { if (!e.ship) C.ends.force = ENDS[1 + (secs * 2 + k) % (ENDS.length - 1)]; C.explode(e.pos.clone(), 1); C._hitEnemy(e, 9999, secs & 1 ? 'gun' : 'missile'); } most = Math.max(most, out().parts); await go(1); }
     check(`${name} ${round}: it can be destroyed`, !lives(), `${secs} s, ${C.enemies.filter(e => e.alive).map(e => e.kind).join(' ')}`); C.ends.force = null;
     let left = null, wait = 0; const wants = o => !o.open && !o.bits && !o.missiles && !o.hulks && !o.bodies && !o.held && o.parts <= none.parts + 2;
