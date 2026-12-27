@@ -569,7 +569,21 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 
 - **The iris closes in 0.4 s and opens in 1.1 s** (it was 0.7 both ways). A blend cannot know which way it goes, so the probe has two dots now, turn about (`probeRT`, `probeWas`): each frame's reads the one before (`uWas`, `uEase`), `_meter` swaps them and tells `shared.uProbe` and the last pass.
   Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
-- **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain.
+- **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain. (Much gentler since round 23, below.)
+
+## Against the light, one wet skin, a cheaper last pass (round 23)
+
+- **Black aircraft or ships in a photograph from the real page**: ask first whether the photo tool drew the new sky's reflections. A tool that sets `renderer.render` to nothing for the frames nobody looks at, and changes the
+  sky in one of them, leaves the reflections black (no light in any shade) and the tone table that of the sky before (`ToneTable.fresh` notes the numbers, then draws nothing): noon had dusk's pink over it. Change the sky with drawing on.
+- **Against a low sun or the moon** (`uAgainst`, `jet.against`, set in `Jet.render` from where the camera looks past the aircraft; `PAINT_SKY`): up to half of the sky's light on the paint goes, a good third of what it mirrors, and what the sun does where it grazes
+  the skin is up to six times as strong: a dark aircraft with lines of light, where it was a mauve ghost. Nothing beyond seventy degrees from the sun, nothing with a sun higher than 30 degrees, half when a hill has the sun. Only on the skin.
+- **Wet from the chase camera** (`WORN_LEAN`): the sheets of water of round 21 were mirrors with hard edges, and the surroundings are laid on two to three times too bright (`environmentIntensity`, fill light): in a storm the aircraft was white blotches with holes
+  between. Now one wet skin, glossier here than there, mirroring 0.62 of the surroundings. Look: `tools/jetlab.mjs` with `"set":"jet.soak.value=1"`.
+- **The last pass** (every point of every picture pays it) went from 325 sums a point to 265 (`tools/pixelcost.mjs`): how much grain a tone carries stands in the tone table's fourth number (`grainOf`), the corners go by the square of the way out, the four neighbours are
+  read by the texture's own steps (`textureOffset`; so `uRes` must be the size of `uHdr`, as it is). The picture is the same to 0.3 of 255.
+- **`light` is 1, 1, 1 at noon, under overcast, in a storm and by the moon**: only a low sun may tint the bright tones. A white cloud at noon comes out 216, 214, 212 (it was 220, 214, 208), an overcast one 210, 209, 210 (218, 208, 200: cream).
+- **The mist over the wings** is no whiter than a cloud (its light stops at 1.2, `Jet.render`), a little thinner, and glows with a low sun behind it. `"mist":0.9` in a view of `tools/jetlab.mjs` draws it.
+- `restBlur` frees the working picture of the sky's reflections (some 6 MB) again: three.js 0.187 calls it `_sourceTarget`.
 
 ## Beside photographs (round 22)
 

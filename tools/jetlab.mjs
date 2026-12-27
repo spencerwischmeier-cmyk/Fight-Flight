@@ -22,6 +22,8 @@ const hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depth
 const one = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); one.needsUpdate = true;
 const sun = [0, 0, 0], world = { shared: { uSunDir: { value: atmo.sunDir }, uCamPos: { value: new THREE.Vector3() } }, field: { uShape: { value: one }, uDetail: { value: one }, uWeather: { value: null }, uDrift: { value: new THREE.Vector3() } }, noise, sunAtCamera: sun, cloudTexture: null, width: w, height: h, cloudRT: { textures: [null, null] }, hdr };
 game.params ??= new URLSearchParams('still=1'); game.scenery = { sky: 'noon', wet: 0 }; game.started = true;
+// (`mist`: 0 to 1, the vapour over the wings: its lumps are out of the picture of smoke, which a page would load by itself)
+if (views.some(v => v.mist)) { const { putSmoke } = await import('../src/smoke-picture.js'), p = spawnSync('python3', ['-c', "import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; sys.stdout.buffer.write(np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tobytes())", path.resolve(import.meta.dirname, '../art/smoke.webp')], { maxBuffer: 1 << 24 }); if (p.stdout?.length === 1 << 22) putSmoke(new Uint8Array(p.stdout)); else console.log('no picture of smoke', String(p.stderr).slice(0, 200)); }
 const first = views[0].id ?? 'sf26'; if (wantShape) for (const v of views) await wantShape(v.id ?? 'sf26');
 const jet = new Jet(renderer, world, atmo, first); jet.probe.render = () => {}; 
 const plain = new THREE.DataTexture(new Uint8Array([255, 128, 0, 255]), 1, 1); plain.needsUpdate = true;
@@ -55,6 +57,7 @@ for (const [i, v] of views.entries()) {
   world.cloudTexture = v.cloud ? cloudOf(v.cloud) : null; ball.material.uniforms.uSoup.value.set(...(v.cloud ?? [0, 0, 0]));
   renderer.setRenderTarget(hdr); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, true);
   renderer.shadowMap.enabled = !v.off?.includes('shadow'); if (v.off?.includes('normal')) jet.mats.skin.normalMap = null;
+  if (v.mist) { jet.vapour.visible = !!jet.vapour.userData.ok; jet.vapour.material.uniforms.uAmount.value = v.mist; }
   if (v.set) new Function('jet', 'cam', 'THREE', 'renderer', 'world', v.set)(jet, cam, THREE, renderer, world);
   jet.render(renderer, cam, world, true, false);
   if (!v.quiet) { const c = renderer.info.render; }
