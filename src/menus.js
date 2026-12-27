@@ -103,6 +103,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); pages.path.whole(); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
   // (one he can pay for: the hangar opens on it)
   if (live) hang?.addEventListener('click', e => { if (!within || !H()?.open || H().isOpen) return; e.stopImmediatePropagation(); opens(); H().open({ tab: 'jets', jet: within }); }, true);
+  let after = null; if (live) setTimeout(() => import('./menu-after.js').then(m => { after = m.installAfter({ pages, start, runUp, picture, sky: () => sky ?? S()?.homeSky, skyName: k => SKY[k]?.[0] ?? '' }); }).catch(e => console.warn('No page for the end of a free flight:', e?.message ?? e)), 1500);
   duel.addEventListener('click', () => { opens(); M()?.open?.('rivals'); });
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 
@@ -245,5 +246,5 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   if (next && live && H()?.showJet) next.hidden = false;
   if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
-  return { live, front, pick, words, pages, get pilot() { return pilot; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

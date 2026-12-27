@@ -46,4 +46,17 @@ check('the line by the list\u2019s name is short', brief('Complete · SF-26 Ashw
   const f = t.frame(300, 200); check('the chart holds all of it', [...t.x.slice(0, t.n)].every(x => x > f.x && x < f.x + f.size) && 1000 > f.z && 1000 < f.z + f.size * 200 / 300, f);
   for (let i = 0; i < 60 * 1500; i++) t.step(1 / 60, 100, 100, 100, 200); check('a very long flight is thinned, never cut', t.n <= 720 && t.every > 1.5, [t.n, t.every]);
 }
+{
+  // the end of a free flight (src/menu-after.js)
+  const { tally, better, near } = await import('../src/menu-after.js'), now = { kills: 9, run: 3, waves: 2, time: 252, far: 31.4, high: 9200, fast: 611 };
+  const first = tally(now, {}); check('a first flight has four figures and nothing to be compared with', first.map(x => x[0]).join() === 'kills,run,waves,time' && first.every(x => x[4] === '' && !x[5]) && first[3][3](first[3][2]) === '4:12', first.map(x => x.slice(0, 5)));
+  const best = better(now, {}), next = tally({ ...now, kills: 12, run: 3, waves: 1 }, best); check('the next says what is a new best, what is as good, and what the best was', next[0][5] && next[0][4] === 'Your best yet' && next[1][4] === 'As good as your best' && next[2][4] === 'Best 2' && next[3][4] === 'As good as your best', next.map(x => x[4]));
+  check('the best of each is kept, whichever flight it was in', JSON.stringify(better({ kills: 3, time: 900.7 }, best)) === JSON.stringify({ ...best, time: 900 }), better({ kills: 3, time: 900.7 }, best));
+  check('with nobody to fight: how long, how far, how high, how fast', tally(now, {}, false).map(x => x[0]).join() === 'time,far,high,fast');
+  const record = { medals: {}, stats: { gunKills: 3, missileKills: 8, sorties: 4 }, owned: { jets: ['sf26'], weapons: [], paints: [] }, missions: {}, kinds: {}, used: {}, jets: {}, proving: {}, ranks: {}, when: {}, log: [] };
+  let list = []; try { list = near({ record, credits: shop[0].price * 0.6, owns: id => id === 'sf26', standing: { next: { name: 'Wingman' }, togo: 12, part: 0.4 }, can: m => ['ten', 'kills', 'ace'].includes(m.group) || true }); } catch (e) { check('near', false, String(e?.stack ?? e).slice(0, 300)); }
+  check('within reach: the cheapest aircraft he has not, and the next grade', list[0]?.kind === 'jet' && Math.abs(list[0].part - 0.6) < 0.01 && / credits to go$/.test(list[0].say) && list.at(-1).kind === 'grade' && list.at(-1).say === '12 points to go', list);
+  check('an aircraft just tried out comes first, and says when it can be his', near({ record, credits: 1e6, owns: id => id === 'sf26', jet: shop[3] })[0].id === shop[3].id && /^Yours for/.test(near({ record, credits: 1e6, owns: id => id === 'sf26', jet: shop[3] })[0].say));
+  check('three lines at the most, none of them long', list.length <= 3 && list.every(x => x.name.length + x.say.length < 52), list.map(x => `${x.name}: ${x.say}`));
+}
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

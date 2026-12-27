@@ -2078,8 +2078,8 @@ body.wayin #br-change{display:none}
 @keyframes pg-in{0%{opacity:0;transform:translateX(var(--go,20px))}100%{opacity:1;transform:none}}
 body[data-went]{--go:-20px}
 body:not(.wayin){--go:0px}
-:is(.way>:is(.words,.opts,.head,.nums,#pk-side),#ml-head,#mission-list>:is(.m-rows,.btns),#mission>:is(#mission-end,#mission-prove),#menu>.sheet,#help>.sheet,#start>h1,#start :is(.go,.quiet)){animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
-:is(.way>:is(.strip,.feet,.foot),#ml-show,#hangar:not([data-pick])>.sheet){animation:pg-in .2s .04s cubic-bezier(.2,.7,.2,1) backwards}
+:is(.way>:is(.words,.opts,.head,.nums,.col,#pk-side),#ml-head,#mission-list>:is(.m-rows,.btns),#mission>:is(#mission-end,#mission-prove),#menu>.sheet,#help>.sheet,#start>h1,#start :is(.go,.quiet)){animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
+:is(.way>:is(.strip,.feet,.foot,.side),#ml-show,#hangar:not([data-pick])>.sheet){animation:pg-in .2s .04s cubic-bezier(.2,.7,.2,1) backwards}
 #page-dark{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;background:#05080c}
 .flying #page-dark{display:none}
 #glide{position:fixed;z-index:60;pointer-events:none;opacity:0;transform-origin:0 0;box-sizing:border-box;border:2px solid var(--amber);box-shadow:0 0 16px rgba(255,180,94,.5)}
@@ -2276,6 +2276,41 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 @media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 54px 32px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
 @media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:46px minmax(0,1fr) 58px 34px}#pl-log span:nth-child(3){display:none}}
 
+/* the end of a free flight (src/menu-after.js): what it came to in four figures beside his best, and what it brought; where he flew; what is within reach now */
+#after{display:grid;grid-template:"head side" auto "col side" minmax(0,1fr) "feet feet" auto / minmax(0,47fr) minmax(0,53fr);gap:9px 32px}
+#after>*{position:relative}
+#after .pic{position:absolute}
+#after .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,16,.86),rgba(7,10,16,.56) 50%,rgba(7,10,16,.6)),linear-gradient(rgba(7,10,16,0) 60%,rgba(7,10,16,.8))}
+#after .head{grid-area:head;display:grid;gap:3px;min-width:0;white-space:nowrap}
+#after .head .sub{letter-spacing:.06em;text-transform:none;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#after h2{font-size:clamp(25px,min(8.6vh,4.2vw),42px);letter-spacing:.03em}
+#after .col{grid-area:col;min-height:0;display:flex;flex-direction:column;gap:9px}
+#af-figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#af-figs div{padding:4px 10px 6px 12px;border-left:3px solid rgba(246,236,218,.26);background:linear-gradient(90deg,rgba(16,22,32,.8),rgba(16,22,32,.2));white-space:nowrap}
+#af-figs [data-best]{border-left-color:var(--amber)}
+#af-figs b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,9.6vh,40px);line-height:1.02;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#af-figs :is(i,em){display:block;font-style:normal;font-size:12px;line-height:1.25;color:rgba(246,236,218,.9)}
+#af-figs em{min-height:1.25em;font-size:11px;color:rgba(246,236,218,.68)}
+#af-figs [data-best] em{color:var(--amber);font-weight:600}
+#af-won{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+#after:not([hidden]) .won{animation:pg-in .24s calc(.3s + var(--i,0)*.1s) backwards}
+.tight #af-won{gap:4px}.tight #af-figs{gap:4px}.tight #af-figs div{padding:2px 8px 3px 10px}.tight #af-figs b{font-size:27px}
+#after .side{grid-area:side;display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0;min-height:0}
+#af-path{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:4px}
+#af-chart{flex:1 1 0;min-height:0;width:100%;border:1px solid rgba(246,236,218,.24);box-sizing:border-box}
+#af-flown{flex:none;font-size:12px;line-height:16px;text-align:right;color:rgba(246,236,218,.92)}
+#after .side .sub{letter-spacing:.06em;text-transform:none;font-size:12px;margin-bottom:3px}
+#af-near{display:grid;gap:3px}
+#af-near p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:3px 10px 5px;font-size:12.5px;line-height:17px;white-space:nowrap;background:rgba(10,14,21,.62)}
+#af-near b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#af-near span{color:rgba(246,236,218,.86);font-variant-numeric:tabular-nums}
+#af-near u{grid-column:1/-1;display:block;height:3px;margin-top:2px;background:rgba(246,236,218,.2)}
+#af-near s{display:block;height:100%;background:var(--amber);transform-origin:0 50%}
+body:has(#after:not([hidden])) :is(#toast,#radio),body.replay #after{visibility:hidden}
+@media (max-width:760px) and (orientation:landscape){#after{gap:8px 20px}#after .feet .big{padding:0 12px;letter-spacing:.06em}#af-flown{font-size:11px}#af-near p{font-size:12px;line-height:15px;padding:2px 8px 4px}}
+@media (max-height:362px) and (orientation:landscape){#after{gap:6px 24px}#af-near p{line-height:14px;padding:2px 8px 3px}#af-figs{gap:5px}#af-figs div{padding:2px 10px 3px 12px}}
+@media (orientation:portrait){#after{grid-template:"head" auto "col" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:14px}#after h2{font-size:9.6vw}#after .side{justify-content:flex-start}#af-path{max-height:46vh}#after .feet .big{flex:1 1 30%}}
+
 /* (the parts of the campaign, a small heading each) */
 #mission-list .m-act{flex:none;margin:9px 0 1px 2px;font-size:11.5px;font-weight:600;line-height:16px;letter-spacing:.04em;color:var(--amber)}
 #mission-list .m-act:first-child{margin-top:0}
@@ -2351,6 +2386,13 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
   <div id="pl-figs"></div>
   <div class="side"><div id="pl-jet"><svg viewBox="0 0 50 38" aria-hidden="true"><path d=""/></svg><div><p class="sub">Flown most</p><b></b><span></span></div></div><div id="pl-log"></div></div>
   <div class="feet"><button class="big" id="pl-back" data-back>Main menu</button><i></i><button class="big main" id="pl-more" data-first>Medals and logbook</button></div>
+</section>
+<section id="after" class="way" aria-label="The flight just flown" hidden>
+  <div class="pic" id="af-pic" aria-hidden="true"></div>
+  <div class="head"><p class="sub" id="af-sub"></p><h2 id="af-title"></h2></div>
+  <div class="col"><div id="af-figs"></div><div id="af-won" hidden></div></div>
+  <div class="side"><div id="af-path"><canvas id="af-chart" aria-label="Where you flew"></canvas><p id="af-flown"></p></div><div><p class="sub" id="af-near-head">Within reach</p><div id="af-near"></div></div></div>
+  <div class="feet"><button class="big" id="af-menu" data-back>Main menu</button><i></i><button class="big" id="af-hangar">Hangar</button><button class="big" id="af-replay" hidden>Watch the replay</button><button class="big main" id="af-again">Fly again</button></div>
 </section>
 <div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u></div>
 <section id="front" aria-label="Fight Flight" hidden>

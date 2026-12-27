@@ -46,7 +46,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   const dark = el('i'); dark.id = 'page-dark'; dark.setAttribute('aria-hidden', 'true'); body.append(dark); let dip = null;
   if (live && typeof MutationObserver === 'function') {
     const seen = new MutationObserver(list => { if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return; dip?.cancel(); dip = dark.animate([{ opacity: 0.7 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); });
-    for (const id of ['start', 'free', 'pick', 'pilot', 'hangar', 'mission', 'mission-list', 'mission-brief']) { const p = $(id); if (p) seen.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
+    for (const id of ['start', 'free', 'pick', 'pilot', 'after', 'hangar', 'mission', 'mission-list', 'mission-brief']) { const p = $(id); if (p) seen.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
   }
 
   // ---- the ring glides: a second outline runs from where it was to where it is (transform and opacity alone)
@@ -144,5 +144,5 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   $('mission')?.addEventListener('pointerdown', hurry, { capture: true, passive: true });
   if (sheet && typeof MutationObserver === 'function') new MutationObserver(() => { if (sheet.hidden) { hurry(); return; } try { dress(); } catch (e) { console.warn('The debrief is plain:', e?.message ?? e); } }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 
-  const me = { turns, runUp, dress, fit, hurry, launch, path: null, turnSide: () => { if (!sides || sides.hidden) return false; hurry(); side($('db-path').hidden ? 'path' : 'score'); return true; } }; return me;
+  const me = { turns, runUp, dress, fit, hurry, launch, chip, won: () => haul(had, { ...has(), medals }, game.landing?.result, paintOf), path: null, turnSide: () => { if (!sides || sides.hidden) return false; hurry(); side($('db-path').hidden ? 'path' : 'score'); return true; } }; return me;
 }

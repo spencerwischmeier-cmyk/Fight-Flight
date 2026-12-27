@@ -252,6 +252,7 @@ export function install() {
   function showCard() {
     const s = progress.lastSortie;
     if (!card.el || !card.medals || !s || s.mode !== 'free' || (s.time < 10 && !s.kills) || game.ui.start.hidden) return;
+    try { if (game.menus?.after?.open(s)) return; } catch (e) { console.warn('The flight\u2019s own page did not open:', e?.message ?? e); }      // (its own page, src/menu-after.js; this card is for when there is none)
     say(card.kills, num(s.kills)); say(card.time, clock(s.time)); say(card.credits, `+${num(s.credits)}`);
     say(card.medals, s.medals.length ? `${s.medals.length > 1 ? 'Medals' : 'Medal'}: ${s.medals.join(', ')}` : '');
     card.medals.hidden = !s.medals.length;

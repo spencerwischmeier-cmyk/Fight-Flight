@@ -54,12 +54,12 @@ function chartOf(W, H, x, z, m, step, done) {
 }
 
 export function installPath({ still = () => true } = {}) {
-  const track = new Track(), cv = document.getElementById('db-chart'), words = document.getElementById('db-flown'), sheet = document.getElementById('mission-debrief'); let on_ = false, land = null, go = 0, last = 0, quit = () => {};
-  on('begin', o => { on_ = o?.mode === 'mission'; if (on_) track.clear(); land = null; });
+  const track = new Track(); let cv = document.getElementById('db-chart'), words = document.getElementById('db-flown'), sheet = document.getElementById('mission-debrief'), on_ = false, land = null, go = 0, last = 0, quit = () => {};
+  on('begin', o => { on_ = (o?.mode ?? 'free') === 'mission' || (o?.mode ?? 'free') === 'free'; if (on_) track.clear(); land = null; });
   on('tick', dt => { const f = on_ && game.flight; if (f?.pos) track.step(dt, f.pos.x, f.pos.y, f.pos.z, f.speed); });
   on('kill', (left, how, e) => { if (on_ && e?.pos) track.mark(e.site ? 'site' : e.ship ? 'ship' : 'jet', e.pos.x, e.pos.z); });
   on('down', () => { const f = on_ && game.flight; if (f?.pos) track.mark('lost', f.pos.x, f.pos.z); });
-  on('mission:end', () => { on_ = false; });
+  on('mission:end', () => { on_ = false; }); on('end', () => { on_ = false; });
   // (the ground has come after the line had been drawn: it comes up under it)
   function shown() { if (cv.offsetParent === null || last < 1) return; const mine = go, up = () => { if (mine !== go || cv.offsetParent === null) return; draw(1); if (performance.now() - land.at < 320) requestAnimationFrame(up); }; up(); }
   function draw(part) {
@@ -78,7 +78,9 @@ export function installPath({ still = () => true } = {}) {
     }
     for (const m of track.marks) if (m.at <= end) { const x = X(m.x), y = Y(m.z), r = 4.2; c.lineWidth = 1.8; c.strokeStyle = m.kind === 'lost' ? '#ff5c4d' : '#f6ecda'; c.beginPath(); if (m.kind === 'jet' || m.kind === 'lost') { c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); } else if (m.kind === 'ship') { c.moveTo(x - 5, y); c.lineTo(x, y - 3.4); c.lineTo(x + 5, y); c.lineTo(x, y + 3.4); c.closePath(); } else c.rect(x - 3.6, y - 3.6, 7.2, 7.2); c.stroke(); }
   }
-  function show() {
+  // (on the debrief, or on the page at the end of a free flight: its canvas, its line of words, and the page)
+  function show(canvas = document.getElementById('db-chart'), line = document.getElementById('db-flown'), on = document.getElementById('mission-debrief')) {
+    if (cv !== canvas) { cv = canvas; land = null; } words = line; sheet = on;
     const mine = ++go, t0 = performance.now(); last = 0; const  ms = Math.min(2600, 700 + track.n * 9);
     if (words) words.textContent = track.n > 1 ? `${num(track.far / 1852)} nautical miles flown, highest ${num(track.high * 3.281)} ft, fastest ${num(track.fast * 1.944)} kt` : 'Nothing was kept of this flight.';
     if (document.body.classList.contains('holo')) return;          // (the hologram table tells it)
