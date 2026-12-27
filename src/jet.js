@@ -1956,7 +1956,7 @@ export class Jet {
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = (world.qualityName === 'smooth' ? 7 : 10) - (this.model.anchors.flames.length > 2 ? 3 : 0);                     // (fewer steps through the fire where the phone asks for less work)
     const noon = this.noon = Math.max(Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13), 0.9 * (1 - Math.min(1, dark * 1.6)));      // (how much day there is, by the sun or under a grey sky by how few lamps are lit: src/plume.js)
-    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uNoon.value = studio ? 0.35 : noon * noon; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
+    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uNoon.value = studio ? 0.35 : noon * noon; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.3 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
       u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;

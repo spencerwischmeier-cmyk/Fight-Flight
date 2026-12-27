@@ -964,10 +964,12 @@ export function runSteps(job, ms = 5) {
 // Matt, satin, gloss or metal: the sheets are the same, how strongly they count is the scheme's (no new sheet, no repaint).
 // Under the showroom's lamps, two arm's lengths off, chalk and bare metal burnt out to one white shape on top: no panel line, no pattern left. A
 // photographer closes the iris for a white car; here only the pale paint itself gives back less, the paler the more, and nothing dark or mid grey changes.
-// (uVeilOn is 0 in the showroom alone: out of doors this is one comparison a pixel)
+// (uVeilOn is 0 in the showroom alone)
 export const PALE_INDOORS = /* glsl */`
-if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale;
-  else diffuseColor.rgb *= 1.0 + 0.65 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.05, 0.13, pale)); }      // (and the near blacks are lifted, as a photographer opens up for a dark aircraft in a hall; true black, a duct or a well, stays black)
+float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+if (pale > 0.24) { if (uVeilOn < 0.5) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale; }
+else diffuseColor.rgb *= 1.0 + 0.8 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.04, 0.14, pale));      // (and the near blacks are lifted: as a photographer opens up for a dark aircraft in a hall, and, round 25, out of doors too, where no
+// paint that has seen a summer is darker than a tenth: slate and soot were one black cut-out on the side away from a noon sun; true black, a duct or a well, stays black)
 `;
 // `other`: the coat's second finish [roughness, metal], laid where its layers say so (`m`, paint-coats.js); `brush`: how much its grain shows close by (SKIN in jet.js).
 const HEADS = { smooth: 0.3, plain: 0.8, riveted: 1, tiles: 0, hot: 0.6, armoured: 0.7 };
