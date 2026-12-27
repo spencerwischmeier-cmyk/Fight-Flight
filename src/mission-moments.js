@@ -242,7 +242,8 @@ export class Lamp extends Moment {
     const C = this.C, P = C.player, p = this._at(LAMP.x, 0.4, LAMP.z, _a), d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); this.t += dt;
     if (!this.boat && (this.ask -= dt) <= 0) { this.ask = 1; this.boat = this.tell.raft?.(p) ?? null; } this.boat?.place(p, this.t);
     // two flashes and a breath; from far off as large as it must be to be seen, a two hundredth of the way to it
-    if ((this.beat -= dt) <= 0) { this.two = !this.two; this.beat = this.two ? 0.32 : 1.25; if (d < 9000) { _b.set(p.x, 2.2, p.z); C._spawn?.('flash', _b, 0, 0, 0, 0.2, 1 + d * 0.0022, 2 + d * 0.0042); } }
+    // (photographed in round 23: from a mile and a half there was nothing. It is a flare's white point now, with a halo, lit two thirds of the time)
+    if ((this.beat -= dt) <= 0) { this.two = !this.two; this.beat = this.two ? 0.46 : 0.94; if (d < 9000) { const k = 0.7 + d * 0.016; _b.set(p.x, 2.4 + k * 0.4, p.z); const f = C._spawn?.('flare', _b, 0, 3, 0, 0.44, k, k); if (f) f.puff = 9; } }
     if (!this.told && d < LAMP.seen) { this.told = true; this.tell.toast('A lamp on the water: fly over it, low', 'info'); this.tell.say('d9Lamp', 5, 0.2, 7); }
     if (this.state !== 'over' && !P.dead && d < LAMP.over && P.pos.y < LAMP.high) {
       this.state = 'over'; this.tell.toast('Right over him', 'good'); this.tell.say('d9Over', 5, 1.4, 9);
