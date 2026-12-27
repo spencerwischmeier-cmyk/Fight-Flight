@@ -25,7 +25,8 @@ const fly = async (secs, fight) => {
   if (fight) { emit('wave', 1, 2); for (let i = 0; i < 3; i++) { if (i) emit('chain', i + 1, null); emit('kill', 2 - i, 'missile', { kind: 'fighter', pos: { ...g().flight.pos } }); } emit('clear'); }
   await run(30); g().end(); await run(120);
 };
-g().menus.free(); await run(10); $('fr-go').click(); await run(60); check('he is flying', g().started); await fly(16, true);
+g().menus.free(); await run(10); const foes = k => doc.querySelector(`#free button[data-fr-foes="${k}"]`), lit = () => [...doc.querySelectorAll('#free button[data-fr-foes]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.frFoes).join(); foes('hard').click(); await run(2); const hard = lit() + g().combat.level; foes('0').click(); await run(2); const off = lit(); foes('normal').click(); await run(2);
+check('enemies: off, or how hard', /^hard/.test(hard) && off === '0' && lit() === 'normal', [hard, off, lit()]); $('fr-go').click(); await run(60); check('he is flying', g().started); await fly(16, true);
 check('a flight ends on its own page, not on the main menu', !$('after').hidden && $('start').hidden && $('sortie').hidden, [$('after').hidden, $('start').hidden, $('sortie').hidden]);
 check('what it came to', figs()[0]?.[0] === '3' && figs()[1]?.[0] === '3' && figs()[2]?.[0] === '1' && /^0:1\d$/.test(figs()[3]?.[0]) && figs().every(f => !f[2]), JSON.stringify(figs()));
 check('which flight it was', /^Free flight · .+ · .+/.test(text('af-sub')) && text('af-title') === 'Flight over', text('af-sub')); check('what is within reach', $('af-near').children.length >= 1 && $('af-near').children.length <= 3, $('af-near').children.length);

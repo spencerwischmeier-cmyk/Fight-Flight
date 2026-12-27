@@ -44,7 +44,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   three small ones at the foot. The cards after a flight, toasts and Sundial's words stand to the right of the column.
 - **`#mission-list`** rows at the left, and in `#ml-show` the one in the ring or under the finger: its picture (`#ml-pic`), place, best, prize and
   `#ml-chart`. A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
-- **`#free`** a sky by its picture, enemies, where from; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
+- **`#free`** a sky by its picture, enemies (off, or how hard: `data-fr-foes`), where from; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
 - **`#pick`** over the hangar's hall (`game.hangar.open({ pick: true })`: the hall and the aircraft, none of the hangar's own panel): his aircraft along
   the foot, the special weapons at the right, how it flies at the left. `game.menus.pick({ name, say, mission, launch, go, back })`.
 - **The hologram table** (`src/briefing-table.js`, drawn by the game's renderer in the world's place while `game.table.on`; `body.holo`): a campaign or extra

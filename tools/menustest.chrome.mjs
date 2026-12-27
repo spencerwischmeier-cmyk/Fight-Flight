@@ -104,6 +104,7 @@ check('Free flight has a page of its own', await up() === 'free', await up());
 await fits("free flight's page", '#free');
 await tap('#fr-skies [data-sky="dawn"]');
 check('a sky is chosen by its picture', await text('#fr-name') === 'Dawn');
+await tap('[data-fr-foes="hard"]'); check('how hard they are is chosen with them', await page.evaluate(() => document.querySelector('#menu [data-level="hard"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-fr-foes="hard"]').getAttribute('aria-pressed') === 'true')); await tap('[data-fr-foes="normal"]');
 await tap('[data-fr-foes="0"]'); await tap('[data-fr-from="0"]');
 check('and who is up, and where from', await page.evaluate(() => document.querySelector('#menu [data-enemies="0"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-fr-from="0"]').getAttribute('aria-pressed') === 'true'));
 await tap('#fr-next'); await sleep(1500);
