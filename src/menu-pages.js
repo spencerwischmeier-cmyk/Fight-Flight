@@ -101,9 +101,9 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   }
   // what was won has the room under the note: when that is short the cards are cut smaller, then the paint goes, then how he landed, then the medals (the hangar tells of them all)
   function fit() {
-    if (!won || won.hidden || !sheet || sheet.hidden) return; const col = won.parentElement, over = () => col.scrollHeight > col.clientHeight + 2;
+    if (!won || !sheet || sheet.hidden) return; const col = won.parentElement, over = () => col.scrollHeight > col.clientHeight + 2;
     sheet.classList.remove('tight'); for (const c of won.children) c.hidden = false; if (!over()) return;
-    sheet.classList.add('tight'); for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = won.querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; }
+    sheet.classList.add('tight'); if (!won.hidden) for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = won.querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; }
   }
   addEventListener('resize', fit);
   // the ranks as four steps under the points, and how much more the next one takes in place of what an S does

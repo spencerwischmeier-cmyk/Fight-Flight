@@ -2280,6 +2280,8 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 .pad #pick .head .sub::after{content:"L1 \00b7  R1  next aircraft"}
 .pad #free .words .sub::after{content:"L1 \00b7  R1  next sky"}
 .pad .way .big[data-back]::before{content:"\25CB";margin-right:9px;font-weight:600}
+.wayin.pad :is(#mission .btns [data-back],#hg-back,#hg-book-back,#hg-page-back,#help-back,#menu #resume)::before{content:"\25CB";margin-right:8px;font-weight:600}
+@media (max-width:760px) and (orientation:landscape){.wayin.pad :is(#mission-debrief,#mission-list) .btns [data-back]::before{content:none!important}}
 
 /* the pilot's page (src/menu-pilot.js): his grade and his figures at the left, the aircraft he flies most and his last flights at the right */
 #pilot{display:grid;grid-template:"head side" auto "figs side" minmax(0,1fr) "feet feet" auto / minmax(0,53fr) minmax(0,47fr);gap:12px 34px}
