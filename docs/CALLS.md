@@ -14,7 +14,7 @@ A flight begins with a **call** in the first step (it used to begin with ten emp
 | `ships` | the small convoy, on open water; 95 s | a cargo ship is sunk | the time is up |
 
 - **The first of a flight** is another one each time (`free-call` in the store). Somebody who has never cleared a wave gets the bomber, alone.
-- **Choosing**: two marks 41 degrees either side of the nose. The nose within 17 degrees of one for 0.8 s takes it (the mark fills up); after 13 s the nearer one is taken. No button.
+- **Choosing**: two marks 41 degrees either side of the nose. The nose within 17 degrees of one for 0.8 s takes it (the mark fills up); after 9 s the nearer one is taken. No button.
 - **The bonus** (credits): each call pays its own, and it and every wave cleared add 15 for each one since he was last shot down, up to ten. Shot down: gone. The flight ends: paid. Landed by himself: half as much again.
   It is in the notices, and said in full on the first two flights that have one. `free-best` keeps the furthest wave: said once, when he passes it.
 - `C.waveTimer` stands still while a call is on. A call has the wave number of the wave before it (0 for the first), so nothing that goes by the wave's number changes.

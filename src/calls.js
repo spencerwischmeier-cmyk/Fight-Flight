@@ -28,7 +28,7 @@ const ACES = [
   { name: 'Halloran', paint: '#7a2f1c', trick: 'over', last: 'headon' }, { name: 'Vesper', paint: '#2b2f4e', trick: 'cut', last: 'curtain' }, { name: 'Marrow', paint: '#c2b48a', trick: 'roll', last: 'deck' },
   { name: 'Quill', paint: '#25493a', trick: 'over', last: 'deck' }, { name: 'Tansy', paint: '#a8791c', trick: 'cut', last: 'headon' },
 ];
-const TWO = 13, TURNED = 0.8, SHIPS_TIME = 95, UP = new THREE.Vector3(0, 1, 0);
+const REST = 3.5, TWO = 9, TURNED = 0.8, SHIPS_TIME = 95, UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _c = new THREE.Vector3();
 const lap = d => d - 65536 * Math.round(d / 65536);          // (the world comes round again: the short way)
 const flat = (x, z) => { const d = Math.hypot(x, z) || 1; return [x / d, z / d]; };
@@ -72,7 +72,7 @@ export class Calls {
     if (this.phase === 'two') { this._choose(dt); return true; }
     if (C.alive > 0 || P.dead) return false;
     if (!this.n && C.wave === 0) return this._first();
-    if (C.wave < EVERY || C.wave % EVERY || this.asked === C.wave || C.waveTimer > dt) return false;
+    if (C.wave < EVERY || C.wave % EVERY || this.asked === C.wave || C.waveTimer > REST) return false;
     this.asked = C.wave; return this._offer();
   }
   _ahead() { const F = this.C.player.fwd; if (Math.hypot(F.x, F.z) > 0.2) this.dir.set(F.x, 0, F.z).normalize(); else if (!this.dir.lengthSq()) this.dir.set(0, 0, -1); return this.dir; }
@@ -140,8 +140,9 @@ export class Calls {
     } else if (kind === 'duel') {
       // (an aircraft whose shape is made already, the player's own as a rule: making another in mid flight is a stall)
       const who = ACES[(this.n + (this.o.store ? +(this.o.store.get('free-call', '0')) || 0 : 0)) % ACES.length], ready = Object.keys(C.friendMesh).filter(id => C.friendMesh[id] && id !== 'transport');
-      const [x, z] = at(4200, 500), e = C.spawnAce({ ...who, aircraft: ready.at(-1), skill: Math.min(5, { easy: 1.4, normal: 2.2, hard: 3.2 }[C.level.id] + late / 12), armour: 240, distance: 4200, height: over(x, z, y + 250), hold: chosen ? 5 : 400 });
-      if (e) { this.foes = [e]; this.who = who.name; if (!chosen) { e.mood = 'wait'; e.homeX = x; e.homeZ = z; } }
+      const [x, z] = at(4200, 500), e = C.spawnAce({ ...who, aircraft: ready.at(-1), skill: Math.min(5, { easy: 2, normal: 3.2, hard: 4 }[C.level.id] + late / 12), armour: 210, distance: 4200, height: over(x, z, y + 250), hold: chosen ? 5 : 400 });
+      if (e) { this.foes = [e]; this.who = who.name; e.k = { ...e.k, placed: 0 };          // (nose to nose is how a duel is fought: he does not wait to be behind)
+        if (!chosen) { e.mood = 'wait'; e.homeX = x; e.homeZ = z; } }
     } else if (kind === 'ships') {
       const list = C._convoy(); if (!list.length) return this.start('raider', a, chosen);          // (no open water)
       this.foes = list.filter(e => e.kind === 'cargo'); this._marks([this.foes[0].pos].map(p => ({ x: p.x, y: 30, z: p.z, word: 'CONVOY' })));
@@ -168,7 +169,7 @@ export class Calls {
       // his to take or leave: he holds his fire till then
       const x = e.pos.x - P.pos.x, y = e.pos.y - P.pos.y, z = e.pos.z - P.pos.z, d = Math.hypot(x, y, z) || 1, c = (x * P.fwd.x + y * P.fwd.y + z * P.fwd.z) / d;
       e.cooldown = Math.max(e.cooldown, 4);
-      if (e.hp < e.maxHp || (this.t > 2 && c > 0.95 && d < 2400)) { this.on = true; e.mood = ''; e.cooldown = 3 + Math.random() * 2; C.toast(`${this.who}: it is on`, 'bad'); this.o.news?.('call', k, 'met'); return; }
+      if (e.hp < e.maxHp || (this.t > 2 && c > 0.95 && d < 2400)) { this.on = true; e.mood = ''; e.force = 'headon'; e.cooldown = 2 + Math.random() * 2; C.toast(`${this.who}: it is on`, 'bad'); this.o.news?.('call', k, 'met'); return; }
       this.off = !P.dead && this.t > 8 && c < 0.25 ? this.off + dt : 0;
       if (this.off > 5 || this.t > 45) { this.going = e; goHome(e, x, z); e.k = { ...e.k, tag: 'LEAVING' }; this._say('cDuelNo'); this._done(null, `${this.who} is leaving`); }
       return;

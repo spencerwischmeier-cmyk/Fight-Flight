@@ -586,15 +586,15 @@ export class Combat {
     else if (mix.length === 1) {
       n = mix[0][1];
       const first = n >= 4 ? n >> 1 : n, bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
-      this._spawnWave(first, { bearing });
-      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 9000 });
+      this._spawnWave(first, { bearing, distance: 7300 });          // (round 21: from 8,200 m and 9,000: every wave began with twelve seconds of nobody)
+      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 8400 });
     }
     else {
       // a mixed wave: the fighters lead, the guests come in behind and to one side of them
       const bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
       for (let i = 0; i < mix.length; i++) {
         n += mix[i][1];
-        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 8200 + i * 900 });
+        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 7400 + i * 900 });
       }
     }
     P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm();

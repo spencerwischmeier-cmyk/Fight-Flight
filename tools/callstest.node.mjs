@@ -53,7 +53,7 @@ for (const kind of Object.keys(CALLS)) {
 { const T = { calls: 0, done: 0, waves: 0, pot: 0, lost: 0, stuck: 0, longest: 0, quiet: 0 }, runs = tune ? 6 : 3;
   for (let k = 0; k < runs; k++) {
     const F = flight(70 + k, { best: 3, call: String(k), base: { x: 3000, z: -5000 } }), c = F.combat, K = F.calls; let empty = 0, was = '', since = 0;
-    go(F, 420, 'fight', () => { const now = K.phase + K.kind + c.wave; if (now !== was) { was = now; since = 0; } since += 1 / 60; if (since > 200) T.stuck++; empty = c.alive || c.shipsAlive ? 0 : empty + 1 / 60; T.longest = Math.max(T.longest, empty); if (!c.alive) T.quiet += 1 / 60; });
+    go(F, 420, 'fight', () => { const now = K.phase + K.kind + c.wave; if (now !== was) { was = now; since = 0; } since += 1 / 60; if (since > 200) T.stuck++; const b = c.alive || c.shipsAlive || c.fortress.busy || c.cruiser.busy || c.submarine.busy; empty = b ? 0 : empty + 1 / 60; if (empty > T.longest) T.at = `${k}: wave ${c.wave}, ${K.phase} ${K.kind}`; T.longest = Math.max(T.longest, empty); if (!b) T.quiet += 1 / 60; });
     const calls = news(F, 'call'); T.calls += calls.filter(x => x[2] === 'on').length; T.done += calls.filter(x => x[2] === 'done').length; T.waves += c.wave; T.pot += K.pot; T.lost += c.player.losses;
     if (k === 0) check('its best wave is kept, and he is told once when he goes further', +F.kept['free-best'] >= 4 && c.toasts.filter(t => /Further than ever/.test(t)).length === 1, `wave ${F.kept['free-best']}`);
     if (tune) console.log(c.toasts.filter(t => /Wave|Bonus|call|lost/i.test(t)).join('\n'));
