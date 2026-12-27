@@ -7,6 +7,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { slim } from './slimthree.mjs';
+import { address } from './preload.mjs';
 const root = path.resolve(import.meta.dirname, '..'), to = path.resolve(process.argv[2] ?? '');
 if (!process.argv[2] || (fs.existsSync(to) && fs.readdirSync(to).length)) { console.log('usage: node tools/publish.mjs <new or empty folder>'); process.exit(1); }
 let was = 0, now = 0, n = 0;
@@ -17,4 +18,5 @@ for (const f of [...fs.readdirSync(path.join(to, 'src'), { recursive: true }).ma
   fs.writeFileSync(file, b); execFileSync(process.execPath, ['--check', file]);
   was += zlib.gzipSync(a).length; now += zlib.gzipSync(b).length; n++;
 }
+address(to);                                   // (their addresses say what is in them: tools/preload.mjs)
 console.log(`${n} scripts, ${Math.round(was / 1024)} to ${Math.round(now / 1024)} KB as sent, in ${to}`);

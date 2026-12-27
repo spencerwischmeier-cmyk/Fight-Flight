@@ -32,14 +32,14 @@ go('choosing: another aircraft'); const mine = g().progress.selected.jet; doc.qu
 go('back at the briefing'); $('pk-back').click(); await run(200); check('and back to the table', !!g().table?.on);
 go('back at the main menu'); $('br-back').click(); await run(5); $('ml-back')?.click(); doc.querySelector('#mission-list [data-back]')?.click(); await run(200); check('and back to the main menu', !$('start').hidden);
 await mission('midnight-hold', 'second'); $('br-back').click(); await run(5); doc.querySelector('#mission-list [data-back]')?.click(); await run(60);
-go('free flight\'s page'); $('fly').click(); await run(200); go('choosing from there'); $('fr-next').click(); await run(300); go('the first flight, its first ten seconds'); $('pk-go').click(); await run(600); check('and off he goes', g().started);
+go('free flight\'s page'); g().menus.free(); await run(200); check('free flight\'s own page', !$('free').hidden && !g().started); go('choosing from there'); $('fr-next').click(); await run(300); go('the first flight, its first ten seconds'); $('pk-go').click(); await run(600); check('and off he goes', g().started);
 go('after it'); g().end(); await run(300);
 
 // ---- round and round
 go('round and round'); const ids = MISSIONS.filter(m => !m.rival && !m.extra).map(m => m.id).slice(0, 10), rounds = []; rounds.push(held());
 for (let r = 0; r < ROUNDS; r++) { await mission(ids[r % ids.length]); $('br-next').click(); await run(40); if (r % 3 === 1) { doc.querySelectorAll('#pk-jets button[data-jet]').at(1 + r % 3)?.click(); await run(40); } $('pk-back').click(); await run(10); $('br-back').click(); await run(3); doc.querySelector('#mission-list [data-back]')?.click(); await run(20); if (r === (ROUNDS >> 1) - 1) rounds.push(held()); }
 rounds.push(held());
-if (!process.env.NOFLY) { go('ten flights'); for (let r = 0; r < 10; r++) { $('fly').click(); await run(4); $('fr-go').click(); await run(200); g().end(); await run(60); if (r === 4) rounds.push(held()); } rounds.push(held()); }
+if (!process.env.NOFLY) { go('ten flights'); for (let r = 0; r < 10; r++) { g().menus.free(); await run(4); $('fr-go').click(); await run(200); g().end(); await run(60); if (r === 4) rounds.push(held()); } rounds.push(held()); }
 
 const mid = l => [...l].sort((a, b) => a - b)[l.length >> 1] ?? 0;
 for (const [w, p] of places) { const slow = p.frames.map((ms, i) => [ms, i + 1]).filter(x => x[0] > 12).sort((a, b) => b[0] - a[0]); console.log(`${w.padEnd(40)} ${String(mid(p.draws)).padStart(4)} draws ${String(Math.round(mid(p.tris) / 1000)).padStart(4)},000 tris, script ${mid(p.frames).toFixed(1)} ms; ${slow.length} frames over 12 ms${slow.length ? ` (${slow.slice(0, 4).map(x => `${x[0].toFixed(0)} at ${x[1]}`).join(', ')})` : ''}; ${p.built.filter(b => !/picture/.test(b)).length} shaders, ${p.n} pictures ${(p.sent / 1048576).toFixed(1)} MB, shapes ${(p.shapes / 1048576).toFixed(1)} MB`); if (p.built.length && w !== 'the start' && (LIST || !/^title/.test(w))) console.log('      ' + p.built.slice(0, LIST ? 200 : 14).join('; ')); }

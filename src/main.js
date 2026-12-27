@@ -5,7 +5,7 @@ import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Sound } from './audio.js';
-import { Shell, Keeping, ART } from './shell.js';
+import { Shell, Keeping, ART, wanted } from './shell.js';
 import { PadNav } from './padnav.js';
 import { Haptics } from './haptics.js';
 import { offlineList } from './sound-store.js';
@@ -14,12 +14,11 @@ import { Takeoff } from './takeoff.js';
 import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
-import { installMenus, wanted } from './menus.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
 // first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
-let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar;
+let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
 let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
@@ -34,7 +33,8 @@ const rest = Promise.all([
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
 });
 // And what the title can stand there without for a moment: the missions and the hangar. A tap on it before they are up is kept (see boot).
-const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
+// (The menus with them, since round 20: at the top of this file they brought the twenty aircraft's numbers before the first picture, 23 scripts.)
+const late = Promise.all([import('./missions.js'), import('./hangar.js'), import('./menus.js')]).then(([m, g, n]) => { missions = m.install; hangar = g.install; installMenus = n.installMenus; });
 late.catch(() => {});
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
 const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked'), wantBehind('great')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)

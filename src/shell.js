@@ -93,7 +93,8 @@ export class Shell {
       await new Promise(r => setTimeout(r, 2500));          // let the start screen's type and pictures arrive, so they are on the list
       const page = location.href.split(/[?#]/)[0];
       const loaded = performance.getEntriesByType('resource').map(e => e.name.split('#')[0]).filter(u => /^https?:/.test(u) && !/[?&](still|q)=/.test(u));
-      const urls = [new URL('./', page).href, ...loaded, ...files.map(f => new URL(f, page).href)];
+      let at = {}; try { at = JSON.parse(document.querySelector('[type=importmap]').textContent).imports; } catch (e) { /* plain addresses, then */ }      // (each script's address says what is in it: tools/preload.mjs)
+      const urls = [new URL('./', page).href, ...loaded, ...files.map(f => new URL(at['./' + f] ?? f, page).href)];
       // the typefaces come from another site's style sheet, and the browser does not list what that sheet fetched: read it for them
       for (const link of document.querySelectorAll('link[rel="stylesheet"][href^="http"]')) {
         try { const css = await (await fetch(link.href)).text(); for (const m of css.matchAll(/url\((https:[^)]+)\)/g)) urls.push(m[1]); } catch (e) { /* they are saved the next time they are used */ }
@@ -103,6 +104,9 @@ export class Shell {
     } catch (e) { return false; }
   }
 }
+
+// Is the way in to be shown (the title, the main menu's pages, the briefing table: src/menus.js)? Not to a page that a test drives, unless its address asks for it. Here because main.js asks before the menus have come.
+export const wanted = (params, robot = globalThis.navigator?.webdriver) => { const m = params?.get?.('menus') ?? null; return m === '0' || params?.has?.('still') ? false : m != null || !robot; };
 
 // The photographs (art/): most are fetched on the title and kept as they pass, but the deck's and the cliffs' only when somebody comes near them.
 export const ART = ['apron', 'boil', 'corrugated', 'crag', 'deck', 'foam-2', 'grass', 'gravel', 'hangar-light', 'plating', 'runway', 'smoke', 'soil', 'wall', 'worn-hoarfell', 'brook-cleftmoor', 'brook-harrow', 'brook-kiln-head', 'brook-stonewake', 'pic-cold-morning', 'pic-hard-frost', 'pic-harrow-watch', 'pic-ironwake', 'pic-last-light', 'pic-long-arms', 'pic-long-shadows', 'pic-low-tide', 'pic-midnight-hold', 'pic-needles-eye', 'pic-nightwharf', 'pic-rival-daybreak', 'pic-rival-lamplighter', 'pic-rival-oldseven', 'pic-rival-tollgate', 'pic-salt-road', 'pic-slow-freight', 'pic-wasp-season', 'pic-sky-dawn', 'pic-sky-dusk', 'pic-sky-mist', 'pic-sky-night', 'pic-sky-noon', 'pic-sky-overcast', 'pic-sky-rainbow', 'pic-sky-storm'].map(f => `art/${f}.webp`);

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { scripts, listed, shapeFiles, smallJets } from './preload.mjs';
+import { scripts, listed, shapeFiles, smallJets, addresses } from './preload.mjs';
 import { slim } from './slimthree.mjs';
 const root = path.resolve(import.meta.dirname, '..'); let fails = 0;
 const check = (name, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
@@ -18,6 +18,11 @@ check('the parked aircraft without their long numbers are those of base-yard-jet
   check('no aircraft\'s own shape is fetched at the start', !need.some(f => own.includes(f)), `${own.length} files, as they are wanted`);
   check('and they are kept for playing with no signal, or nearly all', off.length <= 24 && kept.every(f => fs.existsSync(path.join(root, f)))); }
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+{ const map = JSON.parse(/<script type="importmap">(.*?)<\/script>/s.exec(html)[1]).imports, now = addresses(), old = Object.keys(now).filter(k => map[k] !== now[k]), gone = Object.keys(map).filter(k => k.startsWith('./src/') && !now[k]);
+  // (not a failure: sw.js asks the network about such a one, as it did about all of them. But the start is slower for each)
+  if (old.length || gone.length) console.log(`note: run node tools/preload.mjs (${old.length} scripts have changed since their addresses were written, ${gone.length} are gone)`);
+  const list = [...html.matchAll(/<link rel="modulepreload" href="(src\/[^"]+)"/g)].map(m => m[1]), twice = list.filter(f => (map['./' + f.replace(/\?.*/, '')] ?? './' + f) !== './' + f);
+  check('the list and the import map give each script the same address (else it is fetched twice)', !twice.length, twice.slice(0, 5).join(' ')); }
 check('the import map comes before the list (Safari ignores one that comes after)', html.indexOf('type="importmap"') < html.indexOf('rel="modulepreload"'));
 const dir = path.join(root, path.dirname(JSON.parse(/<script type="importmap">(.*?)<\/script>/s.exec(html)[1]).imports.three)), from = path.join(root, 'node_modules/three/build');
 check('the library is the version the checks run on', dir.endsWith('three-' + JSON.parse(fs.readFileSync(path.join(root, 'node_modules/three/package.json'))).version));
