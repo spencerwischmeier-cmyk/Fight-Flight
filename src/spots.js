@@ -36,7 +36,7 @@ export function installSpots(game, { label }) {
   on('enemyHit', e => {
     if (!e) return;
     hurt.set(e, combat.now);
-    if (e.on) { hit = e; hitAt = combat.now; } else theirs?.('Hit', 'good');
+    if (e.on) { hit = e; hitAt = combat.now; if (!e.ship) { gunned = e; gunnedAt = combat.now - 0.13; } } else theirs?.('Hit', 'good');          // (and what is left of him, as when the gun strikes: one more will do, or two)
   });
   on('kill', (left, how, e) => {
     const run = chain > 1 && how !== 'friend' ? RUN[Math.min(chain, RUN.length - 1)] : ''; chain = 0;
