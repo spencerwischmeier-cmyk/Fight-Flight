@@ -86,7 +86,7 @@ player's is 0.7 to 1.2 seconds from an ace, a big jet, a ship or the last jet in
 60 seconds; never with a missile coming in, an enemy locking on, one near or behind, or the ground close. Meanwhile the jet gets
 `hands` (wings level) in place of the player's, and the display is off (`body.killcam`). A hit or any danger ends it at once.
 
-**Riding the missile** (round 20, `KillCam.ride`, `RIDE`): the missile control kept down 0.65 s after firing (Circle, F, the Missile button: `controls.state.missileHold`) puts the view 11 m behind the missile it sent until it strikes
+**Riding the missile** (round 20, `KillCam.ride`, `RIDE`): the missile control kept down 0.65 s after firing (Circle, F, the Missile button: `controls.state.missileHold`) puts the view off the right shoulder of the missile it sent (10 m) until it strikes
 (0.8 s more in the smoke), is lost, he lets go, pushes the stick past 0.45, or danger comes (a lock or a missile on him, the ground near). Whatever the Kill camera setting says. One ride a press. The jet flies level meanwhile (`hands`).
 
 ## Photo mode

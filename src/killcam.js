@@ -73,7 +73,7 @@ export class KillCam {
   // (off its right shoulder: from straight behind there is nothing to see but the fire)
   _seat(m, near) {
     const d = this.dir, h = Math.hypot(d.x, d.z) || 1;
-    this.eye.copy(m.pos).addScaledVector(d, -9.5 - near * near / 560); this.eye.x -= d.z / h * 3.4; this.eye.z += d.x / h * 3.4; this.eye.y += 1.9 + near * 0.03;
+    this.eye.copy(m.pos).addScaledVector(d, -9.5 - near * near / 560); this.eye.x -= d.z / h * 2.9; this.eye.z += d.x / h * 2.9; this.eye.y += 1.5 + near * 0.03;
   }
   // behind the missile and a little above it, a moment late into its turns. For the last quarter of a kilometre it hangs back and lets the missile
   // run on ahead: so the blast is seen from a hundred metres and not from inside it. When it is gone the view stays and watches what it did

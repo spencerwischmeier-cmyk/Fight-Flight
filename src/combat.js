@@ -2982,9 +2982,9 @@ export class Combat {
       if (m.bomb) { if (now * 2.5 % 1 < 0.5) S.add(_a.copy(m.pos).addScaledVector(m.dir, -2), Math.max(0.35, from * 0.0026), 30, 9, 2, 0, 0, 0); continue; }
       (m.prox > 0 ? corkscrew(m, _a) : _a.copy(m.pos)).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
       const kick = 1 + 1.6 * Math.min(1, from / 70) * Math.exp((m.litAt - now) * 5);          // (the motor flares as it catches: less for one just under the wing, where it was a white disc)
-      const by = Math.min(1, 0.32 + from / 75);          // (and from close by, riding behind it say, a flame and not a white ball)
+      const by = Math.min(1, 0.3 + Math.max(0, from - 9) / 20);          // (from right beside it, riding behind it, a flame and not a white ball; as ever from 23 m on)
       S.add(_a, clamp(from * 0.0022, 0.8, 16) * kick * by, 30 * by, 17 * by, 6 * by, 0, 0, 0);
-      if (from < 2500) { const l = (m.shape === 'rocket' ? 1.3 : 2.4) * kick * (0.85 + 0.15 * Math.sin(now * 71 + k)); S.add(_a.addScaledVector(m.dir, -l), 0.42 * Math.sqrt(kick), 26, 9.5, 1.8, 0, 0, 0); S.streak(m.dir.x * l, m.dir.y * l, m.dir.z * l); }
+      if (from < 2500) { const l = (m.shape === 'rocket' ? 1.3 : 2.4) * kick * by * (0.85 + 0.15 * Math.sin(now * 71 + k)); S.add(_a.addScaledVector(m.dir, -l), 0.42 * Math.sqrt(kick) * (0.4 + 0.6 * by), 26 * by, 9.5 * by, 1.8 * by, 0, 0, 0); S.streak(m.dir.x * l, m.dir.y * l, m.dir.z * l); }
     }
     this.fortress.glow(S, cam, now);          // fortress: end fortress
     this.cruiser.glow(S, cam, now); this.submarine.glow(S, cam, now); this.hideout.glow(S, cam, now); this.station.glow(S, cam, now); this.carrier.glow(S, cam, now);          // foes: end foes
