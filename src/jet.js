@@ -728,7 +728,7 @@ if (skinNear > 0.0) {
   }
 }
 else skinGrime *= clamp(skinFoul * 2.8 - 0.55, 0.4, 1.3);
-diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
+diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48) * min(1.0, 0.28 + 3.6 * diffuseColor.g), skinBare * 0.75);      // (on a dark coat what shows through is primer and dull metal: as pale as on a grey one it was a row of white dots)
 if (uSoak > 0.0) diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
 const SKIN_NORMAL = /* glsl */`
 {
@@ -2012,6 +2012,10 @@ export class Jet {
       renderer.setRenderTarget(this.twinRT); renderer.render(this.scene, camera);
     } finally { camera.layers.mask = seen; map.autoUpdate = auto; map.needsUpdate = due; renderer.autoClear = wiped; renderer.setClearColor(this._cc, alpha); M.group.visible = false; }
     U.value.set(1 / (world.width || 844), 1 / (world.height || 390), 1); this.twinMap.value = this.twinRT.texture;
+    // (where in the picture it can be at all: the floor asks for it only there)
+    const B = this.model.size?.box, at = this.twinBox?.value; if (!at) return; at.set(0, 0, 1, 1); if (!B) return;
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (let i = 0; i < 8; i++) { const v = this._v.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).applyMatrix4(M.group.matrixWorld).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.2) return; v.applyMatrix4(camera.projectionMatrix); const x = 0.5 + 0.5 * v.x, y = 0.5 + 0.5 * v.y; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    at.set(x0 - 0.03, y0 - 0.06, x1 + 0.03, y1 + 0.06);
   }
 }
 const TWIN = 640;      // how wide that picture is at most, points

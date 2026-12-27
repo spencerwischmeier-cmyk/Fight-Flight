@@ -248,7 +248,7 @@ export function makeWorks(game) {
       if (shy) { shy = false; if (j.burn) j.burn.color.setRGB(...COOL); if (!lit) blaze(0, 0, 0, 8); } return;
     }
     shy = true;
-    if (j.sun) j.sun.intensity = up ? 0.2 : 0.09;
+    if (j.sun) j.sun.intensity = up ? 0.42 : 0.09;
     if (!j.burn || lit || !cam?.position) return;
     v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
     const at = Math.atan2(v.x, v.z) + 1.6;      // (from where it is looked at, a good way round: the light rakes along the side that shows)

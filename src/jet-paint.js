@@ -295,21 +295,22 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     g.lineCap = 'butt'; g.lineJoin = 'miter';
   };
   // a leading edge: the paint worn thin in places, and chipped through to the metal in smaller ones
-  // (chips of every shape, in clusters: primer round the larger ones, metal in the middle; and a thin rubbed line that comes and goes)
+  // (chips of every shape, in clusters: primer round the larger ones, metal in the middle; and a thin rubbed line that comes and goes. Round 25: a third as large, crowded at the
+  // very edge and drawn out the way the air goes: grit makes them. As large as a hand they were a row of pale dots along every wing)
   const edgeWear = (g, k, clip, a, b, seed, much = 1) => {
     const R = mulberry32(seed), dash = [], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / (L || 1), uz = (b[1] - a[1]) / (L || 1);
     for (let i = 0; i < 14; i++) dash.push(0.02 + R() * R() * 0.4, 0.15 + R() * 0.9);
     inside(g, clip, () => {
       g.lineCap = 'butt'; path(g, [a, b], false); g.setLineDash(dash);
-      if (k === 'b') { g.strokeStyle = 'rgb(128,152,128)'; g.lineWidth = 0.05; g.stroke(); g.setLineDash(dash.map(v => v * 0.61)); g.strokeStyle = 'rgb(127,212,127)'; g.lineWidth = 0.022; g.stroke(); }
+      if (k === 'b') { g.strokeStyle = 'rgb(128,146,128)'; g.lineWidth = 0.045; g.stroke(); g.setLineDash(dash.map(v => v * 0.61)); g.strokeStyle = 'rgb(127,172,127)'; g.lineWidth = 0.018; g.stroke(); }
       else { g.strokeStyle = k === 'c' ? 'rgba(170,173,172,0.2)' : 'rgba(0,84,170,0.4)'; g.lineWidth = 0.11; g.stroke(); }
       g.setLineDash([]);
       let t = R() * 0.2;
       for (let i = 0; i < L * 11 * much && t < L; i++) {
-        t += R() < 0.6 ? R() * 0.05 : R() * R() * 0.75; const r = 0.006 + 0.03 * R() * R() * R() * much + 0.004, deep = R() * 0.035, side = R() < 0.5 ? 1 : -1, n = [0, 1, 2, 3, 4, 5].map(q => [q * 1.047 + R() * 0.7, 0.5 + 0.7 * R()]);
-        const cx = a[0] + ux * t - uz * side * deep, cz = a[1] + uz * t + ux * side * deep, chip = m => { path(g, n.map(([w, q]) => [cx + (ux * Math.cos(w) * 1.7 - uz * Math.sin(w)) * r * q * m, cz + (uz * Math.cos(w) * 1.7 + ux * Math.sin(w)) * r * q * m])); g.fill(); };
-        if (k === 'c') { if (r > 0.012) { g.fillStyle = 'rgba(112,112,92,0.5)'; chip(1.5); } g.fillStyle = 'rgba(176,178,176,0.75)'; chip(1); }
-        else { g.fillStyle = k === 'b' ? 'rgb(124,232,124)' : 'rgba(0,70,225,0.7)'; chip(1); }
+        t += R() < 0.6 ? R() * 0.05 : R() * R() * 0.75; const r = 0.004 + 0.013 * R() * R() * R() * much, deep = R() * R() * R() * 0.045, side = R() < 0.5 ? 1 : -1, n = [0, 1, 2, 3, 4, 5].map(q => [q * 1.047 + R() * 0.7, 0.5 + 0.7 * R()]);
+        const cx = a[0] + ux * t - uz * side * deep, cz = a[1] + uz * t + ux * side * deep, chip = m => { path(g, n.map(([w, q]) => [cx + Math.sin(w) * r * q * m, cz + (Math.cos(w) * 2.2 + 1.2) * r * q * m])); g.fill(); };
+        if (k === 'c') { if (r > 0.009) { g.fillStyle = 'rgba(112,112,92,0.4)'; chip(1.5); } g.fillStyle = 'rgba(166,168,166,0.6)'; chip(1); }
+        else { g.fillStyle = k === 'b' ? 'rgb(124,214,124)' : 'rgba(0,70,225,0.7)'; chip(1); }
       }
     });
   };

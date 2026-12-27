@@ -16,7 +16,7 @@ import { OUTLINES } from './hangar-outlines.js';
 import { SUN_GLSL, SUN_ON, SIL, SUN, sunOf, silhouetteSteps, piecesOf } from './hangar-room-sun.js';
 
 const WARM = [1.0, 0.87, 0.70];      // the glass of the lamps over the aircraft
-const SHUT = 0.22;                   // how much of the evening is let in on an aircraft still to be won
+const SHUT = 0.34;                   // how much of the evening is let in on an aircraft still to be won
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- the shaders' common part: the three lights, the burner's fire, the thin haze in the air with the door's and the lamps' glow in it
@@ -123,7 +123,7 @@ void main() {
   gl_FragDepth = vDeep;                                     // (behind the aircraft's twin, and before all that lies outside: the sea, and islands three kilometres down, which shone through the polish as pale discs)
 }`;
 const FLOOR_F = COMMON + /* glsl */`
-uniform sampler2D uMarks, uShade, uTwin; uniform vec4 uShadeAt; uniform vec3 uTwinIn; varying vec2 vLit;
+uniform sampler2D uMarks, uShade, uTwin; uniform vec4 uShadeAt; uniform vec3 uTwinIn; uniform vec4 uTwinBox; varying vec2 vLit;
 float line(float d, float half_, float px) { return 1.0 - smoothstep(half_ - px, half_ + px, abs(d)); }
 void main() {
   vec3 l = kept(texture2D(uLight, vLit).rgb); vec2 m = vAt.xz; vec3 e = eyeAt(), v = vAt - e; float far = length(v), px = max(0.004, 0.75 * max(fwidth(m.x), fwidth(m.y)));
@@ -159,8 +159,9 @@ void main() {
   vec3 air = hazed(vec3(0.0), e); c = c * (1.0 - k) + air * (1.0 - k);
   // the aircraft in it (Jet._twin: a small picture of it turned over): trowelled concrete is no glass, so it is soft, softer where the floor is worn, and drawn out toward whoever looks
   vec4 twin = vec4(0.0);
-  if (uTwinIn.z > 0.5 && dot(m, m) < 520.0) {
-    vec2 at = gl_FragCoord.xy * uTwinIn.xy + vec2(0.016, 0.022) * vec2(g3 - 0.15, g1 - 0.15); float lod = mix(2.6, 0.8, min(polish, 1.0));
+  vec2 seen = gl_FragCoord.xy * uTwinIn.xy;
+  if (uTwinIn.z > 0.5 && seen.x > uTwinBox.x && seen.x < uTwinBox.z && seen.y > uTwinBox.y && seen.y < uTwinBox.w) {
+    vec2 at = seen + vec2(0.016, 0.022) * vec2(g3 - 0.15, g1 - 0.15); float lod = mix(2.6, 0.8, min(polish, 1.0));
     twin = 0.36 * textureLod(uTwin, at, lod) + 0.22 * (textureLod(uTwin, at + vec2(0.0, 0.013), lod) + textureLod(uTwin, at - vec2(0.0, 0.013), lod)) + 0.10 * (textureLod(uTwin, at + vec2(0.0, 0.032), lod + 0.6) + textureLod(uTwin, at - vec2(0.0, 0.032), lod + 0.6));
     twin.rgb = min(twin.rgb, vec3(1.1));
   }
@@ -287,7 +288,7 @@ export class HangarRoom {
   constructor(jet) {
     this.jet = jet; this.group = new THREE.Group(); this.group.name = 'hall'; this.up = false; this.ok = false; this.inner = 1; this.open = 1; this.when = 9; this.dark = false; this.made = null; this.pictures = null; this.shadeFor = null; this.env = {}; this.t = 0;
     const v3 = (a = [0, 0, 0]) => ({ value: new THREE.Vector3(...a) });
-    this.U = { uTwin: { value: null }, uTwinIn: v3(), uInner: v3(), uWarm: v3(), uDay: v3(), uFire: v3(), uFireAt: v3([0, 1.7, 8]), uToStage: { value: new THREE.Matrix4() }, uGrain: { value: null }, uLight: { value: null }, uSheet: { value: null }, uRoom: { value: null }, uMarks: { value: null }, uShade: { value: null }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SHADE_WIDE, 1) }, uSunIn: v3(), uSunAt: { value: new THREE.Vector2(-0.24, 0.13) }, uSil: { value: null },
+    this.U = { uTwin: { value: null }, uTwinIn: v3(), uTwinBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uInner: v3(), uWarm: v3(), uDay: v3(), uFire: v3(), uFireAt: v3([0, 1.7, 8]), uToStage: { value: new THREE.Matrix4() }, uGrain: { value: null }, uLight: { value: null }, uSheet: { value: null }, uRoom: { value: null }, uMarks: { value: null }, uShade: { value: null }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SHADE_WIDE, 1) }, uSunIn: v3(), uSunAt: { value: new THREE.Vector2(-0.24, 0.13) }, uSil: { value: null },
       uTime: { value: 0 }, uTall: { value: 800 }, uLampGlass: { value: 9 }, uSkyLow: v3(), uSkyHigh: v3(), uSunLow: v3(), uSunHigh: v3(), uGround: v3(), uNight: { value: 0 }, uLowSun: { value: 1 }, uRainy: { value: 0 } };
     this.none = dot1(34, 34, 34); this.clear = dot1(0, 0, 0); this.U.uSil.value = this.clear;
   }
@@ -372,12 +373,12 @@ export class HangarRoom {
     const U = this.U; for (const [k, make] of this._pictures()) U[k].value ??= make();
     U.uShade.value = this.none; this.shadeFor = null; S.group.add(this.group); this.group.visible = true;
     for (const m of [S.wall, S.floor, S.pool]) m.visible = false;
-    this.was = j.studioEnv; this.up = true; j.twinIn = U.uTwinIn; j.twinMap = U.uTwin; this.lampsAt(this.dark ? 0 : 1, this.dark ? SHUT : 1); this.day(); this._look(this.dark);
+    this.was = j.studioEnv; this.up = true; j.twinIn = U.uTwinIn; j.twinMap = U.uTwin; j.twinBox = U.uTwinBox; this.lampsAt(this.dark ? 0 : 1, this.dark ? SHUT : 1); this.day(); this._look(this.dark);
     return true;
   }
   // back to nothing on the card: the pictures, the hall's own mirror images and its mesh
   leave() {
-    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; j.twinIn = j.twinMap = null; U.uTwinIn.value.z = 0; U.uTwin.value = null; this.dark = false; this.when = 9; this.fire(0, 0, 0); j.floorGlow = null;
+    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; j.twinIn = j.twinMap = j.twinBox = null; U.uTwinIn.value.z = 0; U.uTwin.value = null; this.dark = false; this.when = 9; this.fire(0, 0, 0); j.floorGlow = null;
     this.group.removeFromParent(); for (const m of [S.wall, S.floor, S.pool]) m.visible = true;
     if (j.scene.environment && Object.values(this.env).some(e => e.env.texture === j.scene.environment)) j.scene.environment = this.was; j.studioEnv = this.was;
     if (U.uShade.value !== this.none) U.uShade.value?.dispose(); U.uShade.value = U.uRoom.value = null; if (U.uSil.value !== this.clear) U.uSil.value?.dispose(); U.uSil.value = this.clear; this.silFor = this.silJob = null; if (game.started) this._letGo();      // (its pictures stay while he is in the menus)
@@ -455,7 +456,7 @@ export class HangarRoom {
       if (w > 4.5 && !this.dark) { this.lampsAt(1, 1); this.when = 9; }
     }
     const see = this.inner > 0.3 ? 'lit' : 'dark'; if (this.sees !== see) this._look(see === 'dark');
-    { const g = j.floorGlow ??= [0, 0, 0], w = U.uWarm.value, s = U.uSunIn.value; g[0] = 1.50 * this.inner + 0.12 * w.x + 0.05 * s.x; g[1] = 1.36 * this.inner + 0.12 * w.y + 0.05 * s.y; g[2] = 1.20 * this.inner + 0.12 * w.z + 0.05 * s.z; }      // (the pools of light under the lamps, as its belly sees them: with a dark floor it was a black cut-out from below)
+    { const g = j.floorGlow ??= [0, 0, 0], w = U.uWarm.value, s = U.uSunIn.value; g[0] = 0.20 + 1.30 * this.inner + 0.12 * w.x + 0.05 * s.x; g[1] = 0.19 + 1.17 * this.inner + 0.12 * w.y + 0.05 * s.y; g[2] = 0.19 + 1.01 * this.inner + 0.12 * w.z + 0.05 * s.z; }      // (the pools of light under the lamps, as its belly sees them: with a dark floor it was a black cut-out from below)
     j.stage.group.updateWorldMatrix(true, false); U.uToStage.value.copy(j.stage.group.matrixWorld).invert();
     return true;
   }
