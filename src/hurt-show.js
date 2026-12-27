@@ -57,7 +57,7 @@ export function installHurt(game, on, emit = () => {}) {
   });
   // A kill of the player's own (round 20): the view draws in a touch and lets go, and two beats in the hands, a little more for each one after another.
   // (The blast's own knock is main.js', and only from near by: a kill three kilometres off was not felt at all.)
-  let run = 1, beat = 0, locked = false, lowIn = 0, again = 0;
+  let run = 1, beat = 0, locked = false, lowIn = 0, again = 0, cloudT = 0, cloudy = false, cloudAt = -9;
   const feel = (a, b, ms) => game.haptics?.pulse?.(a, b, ms);
   // The rest of what the hands are told (round 21; docs/FEEL.md has it all in one table): a hit that did not kill, however far off; the ride behind a
   // missile as it begins and as it strikes; a friend lost; and free flight's calls
@@ -102,6 +102,12 @@ export function installHurt(game, on, emit = () => {}) {
     // (his own lock, the moment he has it: the lightest tap there is; and the ground coming up is knocked on the door for as long as the display says so)
     const lock = !P.dead && combat.locked; if (lock && !locked) game.haptics?.pulse?.(0, 0.32, 45); locked = lock;
     const low = !P.dead && (game.hud?.word === 'PULL UP' || game.hud?.word === 'TERRAIN'); if (!low) lowIn = 0; else if ((lowIn -= dt) <= 0) { lowIn = 0.42; game.haptics?.pulse?.(0.6, 0.15, 120); }
+    // (through the side of a cloud: a soft bump, the air going dull; and out again, a flick. Looked for ten times a second, and not again at once along a ragged edge)
+    if ((cloudT -= dt) <= 0) {
+      cloudT = 0.1; const W = game.world, p = f.pos, d = W?.cloudAt?.(p.x, p.y, p.z) ?? 0;
+      if (!cloudy && d > 0.12) { cloudy = true; if (time - cloudAt > 2.5 && !P.dead) { const k = Math.min(1, (f.speed ?? 250) / 330); feel(0.3 * k, 0.45 * k, 170); game.rig?.knock?.(0.006 * k); emit('cloud:in', k); } cloudAt = time; }
+      else if (cloudy && d < 0.02) { cloudy = false; if (time - cloudAt > 0.6 && !P.dead) { feel(0, 0.25, 70); emit('cloud:out'); } cloudAt = time; }
+    }
     if (again > 0 && (again -= dt) <= 0) game.haptics?.pulse?.(0.3, 0.55, 110);
     // (the speed is written in amber while he is on the brake and slow enough)
     const can = !P.dead && f.snapReady && f.brake > 0.3; if (can !== ready) { ready = can; root.classList.toggle('snap-ready', can); }

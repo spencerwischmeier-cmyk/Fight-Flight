@@ -228,6 +228,7 @@ export function install() {
   });
   // the snap turn (flight.js; hurt-show.js sends the news): the air tearing off the wings and the airframe complaining. (A sound of its own, 'snapTurn', is asked for)
   on('snap', () => { if (SFX.snapTurn) fx('snapTurn', null, { gain: 1 }); else { fx('brakeOut', null, { gain: 1.2, rate: 0.72 }); fx('creak', null, { gain: 1, delay: 0.18 }); } });
+  on('cloud:in', k => fx('cloudIn', null, { gain: 0.5 + 0.5 * k }));          // (hurt-show.js looks for it)
   // riding behind a missile: its motor, close to; the strike is heard by itself, for the ear is where the eye is. And free flight's calls (calls.js): two offered, one taken or met, answered, lost
   on('ride', () => { if (!fx('burnerLight', 'motorLight', { gain: 0.8, rate: 1.2, dry: true })) fx('launch', null, { gain: 0.5, rate: 0.8 }); });
   // (a duel has its own music from the moment it is taken up, and the usual comes back when it is over: on a bar, as for a mission's)

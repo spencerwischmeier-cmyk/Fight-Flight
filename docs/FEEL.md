@@ -81,6 +81,7 @@ Nothing that matters is silent, and nothing is said twice. Hands: `haptics.pulse
 | through Mach 1 | 1 0.7 260 | sonicBoom | main `feel` |
 | buffet, near the stall, in a hard turn | a shake as strong as it is | buffetLoop, tearLoop, creak, (breath) | haptics, audio |
 | the ground coming up (PULL UP, TERRAIN) | 0.6 0.15 120, every 0.42 s | (altitude, pull up) | hurt-show, audio |
+| **into a cloud**; out of it | 0.3 0.45 170, slower less; 0 0.25 70 | cloudIn, cloudLoop | hurt-show, arsenal, audio |
 | skimming the sea; the belly touches it | a rattle; 0.8 0.6 200 | sprayLoop; skim | haptics; main `knock` |
 | against the gorge's wall | 0.6 to 1, 0.8 220, then 0.45 0.7 100 | scrape | main `scraping` |
 | **snap turn** | 1 0.8 340 | snapTurn | hurt-show, arsenal |
