@@ -62,6 +62,7 @@ const st = () => page.evaluate(() => {
 });
 // every button showing under the given places: big enough for a thumb, on the screen, and not on top of another
 const layout = sel => page.evaluate(sel => {
+  for (const a of document.getAnimations()) try { a.finish(); } catch { /* one without an end */ }      // (a page still coming in is a little smaller than it will be)
   const W = innerWidth, H = innerHeight, bad = [];
   const boxes = [...document.querySelectorAll(sel)].flatMap(p => [...p.querySelectorAll('button')]).filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')
     // (one that a list has scrolled out of its own window is not on show)
