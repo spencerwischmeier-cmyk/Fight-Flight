@@ -428,7 +428,7 @@ export class Storm {
       }
     }
     const s = this.strike, f = flashAt(time - this.born) * this.strength;
-    this.world.setFlash?.(c.x + near(s.x - c.x), s.y, c.z + near(s.z - c.z), f * 1.6, 0.04);
+    this.world.setFlash?.(c.x + near(s.x - c.x), s.y, c.z + near(s.z - c.z), f * 2.4, 0.05);
   }
 
   // Under every other sky: a cloud flown through leaves drops on the lens (the same few beads as the rain's, no streaks),

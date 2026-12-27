@@ -409,10 +409,10 @@ void main() {
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
         L += vec3(1.0, 0.60, 0.27) * ((uTownA.w * exp(-dot(a, a)) + uTownB.w * exp(-dot(b, b))) * exp(-h * 14.0));
       }
-      if (uFlash.w > 0.0) {                    // a stroke lights the cloud round it from inside, and the rest of the bank a little
+      if (uFlash.w > 0.0) {                    // a stroke lights the cloud round it from inside, and the rest of the bank a little (round 26: less, and closer round it: the whole picture went pale, sky and sea, and one did not see where it was)
         vec3 q = p - uFlash.xyz;
         float r2 = dot(q, q);
-        L += vec3(0.70, 0.80, 1.0) * uFlash.w * (9.0 / (1.0 + r2 / 1.6e6) + 0.30 * exp(-r2 / 5.0e7)) * (0.35 + 0.65 * exp(-d * 2.5));
+        L += vec3(0.70, 0.80, 1.0) * uFlash.w * (6.2 / (1.0 + r2 / 1.1e6) + 0.13 * exp(-r2 / 5.0e7)) * (0.35 + 0.65 * exp(-d * 2.5));
       }
       if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
       if (on < 0.5) len *= turn;            // (where a stride ended: the cloud's edge is here or a little behind, so the stretch is short)

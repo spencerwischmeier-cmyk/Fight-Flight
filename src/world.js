@@ -341,7 +341,7 @@ export class World {
     if (k <= 0 && f.w === 0) return;
     f.set(x, y, z, k);
     k *= near;
-    this.bgPass.u.uAmbSky.value.set(a[0] + 0.35 * k, a[1] + 0.40 * k, a[2] + 0.50 * k);      // (back to the sky's own as k reaches 0)
+    this.bgPass.u.uAmbSky.value.set(a[0] + 0.17 * k, a[1] + 0.20 * k, a[2] + 0.26 * k);      // (back to the sky's own as k reaches 0)
   }
 
   resize(w, h) {
