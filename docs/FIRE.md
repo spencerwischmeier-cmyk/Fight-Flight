@@ -117,6 +117,7 @@ real shaders by the machine's graphics library. No browser, no queue, seconds a 
 
 - **A gun's hit** (`gunStrike`, `sparks` in `src/hits.js`; the kind `glint` in `src/combat.js`): a wink drawn out some way or other, wider with distance (or he does not see that he hits), and six sparks, each its own speed, life and heat, most of them slow. A spark is as long as it goes
   in a sixtieth of a second along the way it goes from what it came off, so it is thrown out and then swept back by the air; it is drawn with `shade` 1.3: a line bright at its head (1.4 is the flash's, held back after dark; over 1.5 the wide glare).
+- `_spawn` clears a place's `rx, ry, rz`: a flash is drawn out if they are not nought, and what had the place before had left a stretch of 35 m in it.
 - **Flak** (`_flakPuff`, the replay's too): sizes 0.24 to 0.6, small ones a black pop of three seconds, large ones slow, going grey and torn for up to eleven.
 - **Trails** (`Ribbons`): three quarters of what they gave back from nowhere, half as much again from the side the sun stands on: at dusk one edge is orange and the other the grey of the sky.
 - **Before you call something the game's fault, ask the lab.** Four times in this round what looked wrong was the picture-maker: `killreal.chrome.mjs` changed the sky while drawing was switched off, so noon had no light from its sky and dusk's colours (a ship black in its shade; found by LOOK); the lab of
