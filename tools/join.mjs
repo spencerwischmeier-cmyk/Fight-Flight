@@ -59,6 +59,8 @@ export async function join({ one = false, out = dir } = {}) {
     });
     b.onLoad({ filter: /\/src\/.*\.js$/ }, a => {
       const f = path.relative(root, a.path); let s = read(f), k = 0;
+      // (from game/ a file finds its pictures only as one that lies in src/ itself does: '../art/...')
+      for (const m of s.matchAll(/new URL\(\s*[`'"]([^`'"]*)[`'"]\s*,\s*import\.meta\.url/g)) if (!m[1].startsWith('../art/') || f.split('/').length !== 2) throw new Error(`${f}: ${m[0]} would not be found from game/: ask for it as '../art/...' from a script in src/ itself, or as 'art/...' from the page`);
       if (f === 'src/main.js') s = s.replace(/Promise\.all\(\[\s*(?:import\('\.\/[^']+'\),?\s*)+\]\)/g, () => `import('group:${GROUPS[k++]}').then(m => m.all)`);
       s = s.replace(DYN, (was, t) => { const to = beside(f, t); return group.has(to) ? `import('group:${group.get(to)}').then(m => m.${wanted.get(to)})` : was; });
       if (later.includes(f) && !one) s = leans(needs(f)) + s;
