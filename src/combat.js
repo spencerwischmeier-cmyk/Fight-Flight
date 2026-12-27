@@ -2183,7 +2183,8 @@ export class Combat {
     if (cost <= 0) { if (!was) this.emit('skim', Math.round(closing), land > 0 ? 'land' : 'sea'); return; }          // a skim: no harm done
     P.crashT = this.now + 1.5;
     this.emit('crash', Math.round(closing), land > 0 ? 'land' : 'sea');
-    this._hurt(cost >= 100 ? 100 : cost * this.up.hit, 'crash');
+    // (on Easy it never costs a sound jet: a slow pilot lost one in every ten minutes to the sea and none to the enemy)
+    this._hurt(this.level.id === 'easy' ? Math.min(cost, 60) : cost >= 100 ? 100 : cost * this.up.hit, 'crash');
   }
 
   // Flying into a ship: a jet low over a hull has hit it, and that is the end of the jet. (flight.js holds the jet
