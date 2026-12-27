@@ -379,6 +379,15 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 22 (Dec 27, half past seven)
+
+- **The near miss** (`src/shave.js`; news `shave`: metres, 'flare' or 'pull', the missile; time goes by `game.shave.slow`). `call` has the kinds lift, swarm, skim, crossing too.
+- **Moments of the first act** (`src/mission-moments.js`), rivals' tricks (`src/mission-tricks.js`); whatever a mission sends within half a second comes together.
+- **The launch falls into the table** (`src/briefing-dive.js` wraps `pages.launch`; `#dive`), a duel has a card of its own (`#gc-duel`). The debrief tells the fight, a duel's and the day's too.
+- **What was won** has one page before the main menu (`src/menu-honours.js`, `game.menus.honours.off = true` in a check); medals are drawn (`src/medal-art.js`); large photographs `art/pic2-<name>.webp` (`src/menu-pics.js`).
+- **Pools into the scene at the title or on `'ahead'`**, not at their first shot: `src/warm-bits.js` (`game.bits`) draws every thing once ahead, two kinds a frame.
+- **Enemies'** bodies with an edge (`src/enemy-shapes.js`), men and smoke on ships; **aircraft** with real mouths for the air (`src/aircraft/boxmouth.js`); a viaduct (`src/viaduct.js`).
+
 ## Added in round 21 (Dec 27, five in the morning)
 
 - **The page starts nine joined files** (`game/`, written by `node tools/preload.mjs join`: the lead, last of all after a merge); localhost and `?src=1` start the sources; `?joined=1` the joined ones on localhost. The list of scripts and the import map live in `src/sources.js` (`node tools/preload.mjs` writes it when a script is added). Pictures from `import.meta.url` only as `'../art/...'` from `src/` itself.
