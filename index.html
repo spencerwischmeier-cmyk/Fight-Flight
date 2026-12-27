@@ -160,7 +160,7 @@ body.killcam.riding #hudc{visibility:visible}
 @media (orientation:portrait){#radar-map{left:auto;right:12px;top:86px;bottom:auto;margin:0}}
 /* The radio in flight: out of the middle, where the targets are. On a wide screen it is a short block at the left between the
    readouts and the thumb; upright, a line or two under the jet and over the buttons. (On the film and the menus it stays in the middle.) */
-@media (orientation:landscape){.flying:not(.film) #radio{left:var(--gl);top:calc(var(--gt) + 137px);transform:none;text-align:left;font-size:12px;max-width:max(150px,calc(50vw - 43vh - var(--gl)))}
+@media (orientation:landscape){.flying:not(.film) #radio{left:var(--gl);top:calc(var(--gt) + 143px);transform:none;text-align:left;font-size:12px;max-width:max(150px,calc(50vw - 43vh - var(--gl)))}
   .flying:not(.film) #radio b{display:block;margin:0 0 1px}
   .flying #toast{top:calc(var(--gt) + 47px);padding:3px 13px}}
 @media (orientation:landscape) and (min-height:500px){.flying:not(.film) #radio{font-size:13px;max-width:300px}.flying #toast{top:calc(var(--gt) + 62px)}}
@@ -203,7 +203,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 .big-hud .readouts{gap:clamp(12px,3.4vmin,30px)}
 .big-hud .read b{font-size:clamp(36px,10.2vmin,55px)}.big-hud .read span{font-size:12px;letter-spacing:.14em}.big-hud .read i,.big-hud .read em{font-size:13px}
 .big-hud .stat,.big-hud .fps{font-size:12px;letter-spacing:.1em;gap:3px 13px}
-@media (orientation:landscape){.big-hud.flying:not(.film) #radio{font-size:14.5px;line-height:1.25;top:calc(var(--gt) + 146px);max-width:max(176px,calc(50vw - 43vh - var(--gl)))}.big-hud #radio b{font-size:12px}}
+@media (orientation:landscape){.big-hud.flying:not(.film) #radio{font-size:14.5px;line-height:1.25;top:calc(var(--gt) + 152px);max-width:max(176px,calc(50vw - 43vh - var(--gl)))}.big-hud #radio b{font-size:12px}}
 @media (orientation:portrait){.big-hud.flying:not(.film) #radio{font-size:15px;max-width:90vw}.big-hud .read b{font-size:38px}.big-hud .readouts{gap:10px}.big-hud .read span{letter-spacing:.08em}.big-hud .read i{letter-spacing:.04em}}
 </style>
 <div class="hud" id="hud">
@@ -1760,7 +1760,7 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
   #hangar:not([data-closer="1"],[data-pick]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
   /* (Sundial's word stands where the record does, and the record waits: neither lies over the other, or over the aircraft) */
   body:has(#hangar:not([hidden],[data-pick])) #radio{left:var(--gl);right:var(--gr);top:calc(var(--gt) + 30px + min(11.4vw,46px) + 10px);bottom:auto;transform:none;width:auto;max-width:none;text-align:left}body:has(#radio:not([hidden])) #hangar :is(#hg-jet-log,.hg-career,#hg-hint){visibility:hidden}
-  #hangar{--hd:max(30px,calc(44px - var(--gt)))}      /* (the line over the name, as high as "Look closer" beside it reaches) */
+  #hangar{--hd:max(30px,calc(50px - var(--gt)))}      /* (the line over the name, as high as "Look closer" beside it reaches) */
   #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}.hg-title .hg-where{width:fit-content;height:var(--hd);margin:0;line-height:28px}#hangar:not([data-reveal="1"]) .hg-title .hg-note{position:absolute;top:calc(var(--hd) + min(11.4vw,46px) + 54px);margin:0;width:max-content;max-width:80vw}      /* (under the record's two lines, not on them) */
   #hangar:has(#hg-jet-log:not([hidden])) #hg-hint{display:none}#hg-jet-log{position:absolute;top:calc(var(--gt) + var(--hd) + min(11.4vw,46px) + 8px);bottom:auto;margin:0;font-size:12px}#hg-jet-log .hg-trade{display:none}#hg-jet-log .hg-best{font-size:19px}
   #hangar:not([data-closer="1"]) #hg-look{top:max(0px,calc(var(--gt) - 14px));min-width:0;padding:13px 0 0 14px;border:0;background:none;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-shadow:0 1px 3px #000}
