@@ -1,0 +1,64 @@
+// The hologram table's pictures with no browser and no queue: the real src/briefing-table.js, drawn by the real three.js on this machine's software graphics
+// (tools/glrecord.mjs), graded as the game grades it (tools/gradelab.py), with the page's words painted over it where the page has them (Inter for the game's own letters).
+// usage: node tools/tablelab.mjs shots/x.png '[{"id":"cold-morning","t":14},{"id":"harrow-watch","end":1}]' [w] [h] [cols]
+//   t: seconds after it opens; end: 1 all of it up at once, then `t` more; yaw, pitch, zoom: the hand; bare: 1 without the page's words; jet: his aircraft
+import * as THREE from 'three'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
+import { record, drawnCanvas } from './glrecord.mjs'; import { standScenery, standPage, page, missions, wordsOf, stepsOf } from './tableworld.mjs';
+const [, , outFile, text = '[{}]', W = '844', H = '390', COLS = '2'] = process.argv, views = JSON.parse(text), w = +W, h = +H, dir = path.resolve('shots/tablelab'); fs.mkdirSync(dir, { recursive: true });
+standPage(drawnCanvas); globalThis.innerWidth = w; globalThis.innerHeight = h; try { globalThis.navigator ??= {}; } catch { /* has one */ }
+const R = record(dir), renderer = new THREE.WebGLRenderer({ canvas: R.canvas, context: R.gl }); renderer.debug.checkShaderErrors = false; renderer.toneMapping = THREE.NoToneMapping;
+const { game } = await import('../src/game.js'), { installTable } = await import('../src/briefing-table.js');
+game.scenery = standScenery(); game.progress = { selected: { jet: 'sf26' } }; game.started = false; game.store = { get: (k, d) => d, set() {} };
+const hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true }), post = { look(g) { post.grade = g; }, final: { u: { uSunGlare: { value: new THREE.Vector4() }, uHeat: { value: new THREE.Vector4() }, uStrain: { value: 0 } } }, render() {} };
+const world = { width: w, height: h, hdr }; let briefed = null; game.missions = { get briefed() { return briefed; } };
+const table = installTable({ renderer, world, post }), done = [];
+for (const [i, v] of views.entries()) {
+  briefed = null; table.ready(); for (let k = 0; k < 30; k++) { if (!table.ready()) break; table.step(0.05); } const m = missions.find(m => m.id === (v.id ?? 'cold-morning')); briefed = m; if (v.jet) game.progress.selected.jet = v.jet;
+  page.els.get('br-plan').children.length = 0; page.els.get('br-plan').append(...stepsOf(m).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
+  if (!table.ready()) { console.log(v.id, 'would not open'); continue; }
+  let t = v.t ?? 14; const dt = 1 / 30, go = s => { for (let k = 0; k < s / dt; k++) { table.step(dt); if (k % 3 === 0) { table.aim?.(); table.label?.(dt * 3); } } };
+  if (v.end) { go(1); table.finish(); } go(t); Object.assign(table.hand, { yaw: v.yaw ?? 0, pitch: v.pitch ?? 0, zoom: v.zoom ?? 0 });
+  renderer.info.reset(); table.draw(1e-4); const c = renderer.info.render; renderer.setRenderTarget(hdr); const own = String(i).padStart(2, '0'); R.save(path.join(dir, own), w, h);
+  if (v.debug) console.log(m.id, t, JSON.stringify(table.names.map(n => [n.el.textContent, +n.k.toFixed(2), n.ok, n.gone, n.m.k, n.on.map(p => p.map(Math.round)), n.least])), JSON.stringify(table.free), 'eye', JSON.stringify(table.eye), 'want', JSON.stringify(table.want));
+  const tags = page.els.get('holo-tags').children.filter(e => +e.style.opacity > 0.02).map(e => { const p = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(e.style.transform) ?? [0, 0, 0]; return { t: e.textContent, x: +p[1], y: +p[2], w: e.offsetWidth, o: +e.style.opacity, c: e.className }; });
+  done.push({ own, name: `${m.id} ${v.end ? 'end+' : ''}${t}  ${c.calls} draws ${Math.round(c.triangles / 1000)}k`, tags, title: m.name, steps: page.els.get('br-plan').children.filter(e => !e.classList.contains('wait')).map(e => e.textContent), cap: page.els.get('br-cap').textContent, bare: !!v.bare });
+}
+const n0 = Date.now(); R.play(); const g = post.grade;
+fs.writeFileSync(path.join(dir, 'views.json'), JSON.stringify({ done, G: { exposure: g.exposure, bloom: g.bloom, power: g.power, sat: g.sat, grain: g.grain, corner: g.corner, black: g.black, shade: g.shade, light: g.light, lo: g.from[0], hi: g.from[1], sharp: g.sharp, s: g.s } }));
+fs.writeFileSync(path.join(dir, 'sheet.py'), `
+import sys, json, textwrap; sys.dont_write_bytecode = True; sys.path.insert(0, ${JSON.stringify(path.resolve('tools'))})
+import gradelab as g, numpy as np
+from PIL import Image, ImageDraw, ImageFont
+J = json.load(open(${JSON.stringify(path.join(dir, 'views.json'))})); cols = int(sys.argv[1]); rows = []
+F = lambda n, s: ImageFont.truetype(f'/usr/share/fonts/opentype/inter/{n}.otf', s)
+B, S, T = F('Inter-SemiBold', 11), F('Inter-Regular', 13), F('InterDisplay-Medium', 34)
+COL = {'foe': ((255,179,166),(255,92,77)), 'friend': ((191,227,255),(89,180,255)), 'me': ((201,243,255),(95,214,255)), 'goal': ((255,217,163),(255,176,80))}
+for v in J['done']:
+    im = Image.fromarray(g.render(g.load(${JSON.stringify(dir)}, v['own']), J['G'])).convert('RGBA'); W, H = im.size; wide = W > H
+    if not v['bare']:
+        a = np.zeros((H, W), np.float32); X, Y = np.meshgrid(np.arange(W) / W, np.arange(H) / H)
+        if wide: a = 1 - (1 - np.interp(X, [0, .26, .42], [.94, .80, 0])) * (1 - np.interp(Y, [.66, 1], [0, .78]))
+        else: a = np.interp(Y, [0, .2, .46, .6], [.66, 0, 0, .86])
+        im = Image.composite(Image.new('RGBA', im.size, (5, 8, 12, 255)), im, Image.fromarray((a * 255).astype(np.uint8)))
+    over = Image.new('RGBA', im.size); d = ImageDraw.Draw(over)
+    for t in v['tags']:
+        c, e = COL.get(t['c'].split(' ')[0], ((234,247,250),(159,219,230))); o = int(255 * t['o']); x, y = t['x'], t['y']
+        if 'word' in t['c'].split(' '): d.text((x + 4, y), t['t'], font=S, fill=(*c, o))
+        else: d.text((x + 5, y + 2), t['t'], font=B, fill=(0,0,0,o)); d.text((x + 4, y + 1), t['t'], font=B, fill=(*c, o))
+    if not v['bare']:
+        d.text((16, 26 if wide else 14), v['title'].upper(), font=T, fill=(246,236,218,255))
+        if wide:
+            y = 136 * H / 390
+            for i, s in enumerate(v['steps']):
+                for k, l in enumerate(textwrap.wrap(s, int(W * .036))): d.text((38, y), l, font=S, fill=(246,236,218,255)); y += 17
+                y += 4
+        y = H - 118 if wide else H * .55
+        for l in textwrap.wrap('SUNDIAL  ' + v['cap'], int((W - 130) / 6.6)): d.text((16, y), l, font=S, fill=(246,236,218,255)); y += 19
+        if wide: d.rectangle((W - 178, H - 61, W - 17, H - 17), outline=(255,190,100,255), width=2); d.rectangle((16, H - 61, 98, H - 17), outline=(120,120,120,255))
+    d.text((W - 260, 2), v['name'], font=F('Inter-Regular', 10), fill=(255,255,0,160))
+    rows.append(np.asarray(Image.alpha_composite(im, over).convert('RGB')))
+while len(rows) % cols: rows.append(np.zeros_like(rows[0]))
+Image.fromarray(np.vstack([np.hstack(rows[i:i + cols]) for i in range(0, len(rows), cols)])).save(sys.argv[2])
+`);
+const r = spawnSync('python3', [path.join(dir, 'sheet.py'), COLS, outFile], { encoding: 'utf8' }); if (r.status) console.log(r.stderr.slice(-1500)); else console.log(outFile, `drawn in ${((Date.now() - n0) / 1000).toFixed(1)} s;`, done.map(d => d.name).join(' | '));
+process.exit(r.status ?? 0);

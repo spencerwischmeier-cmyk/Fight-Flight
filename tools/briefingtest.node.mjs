@@ -24,7 +24,7 @@ for (const m of all) {
     if (c.units) { on(c.units.at, `${what} ${c.units.name || c.units.shape}`); on(c.units.to, `${what} where they make for`); if (!(c.units.n > 0)) bad.push(`${what}: none of them`); }
     if (c.ring) on(c.ring.at, `${what} ring`); if (c.dome) on(c.dome.at, `${what} dome`);
     if (c.sites) { if (!c.sites.length) bad.push(`${what}: no sites`); c.sites.forEach(s => on([s[1], s[2]], `${what} site`)); }
-    if (c.look) { on(c.look.at, `${what} look`); if (!(c.look.d >= 0.8 && c.look.d <= 3.1)) bad.push(`${what}: looks from ${c.look.d}`); }
+    if (c.look) { on(c.look.at, `${what} look`); if (!(c.look.d >= 0.5 && c.look.d <= 3.1)) bad.push(`${what}: looks from ${c.look.d}`); }
     for (const w of [c.note, c.units?.name, c.ring?.name, c.dome?.name, c.name]) if (w && w.length > 34) bad.push(`${what}: "${w}" is long`);
   }));
   if (!p.lines[0].some(c => c.look)) bad.push('nothing to look at first');

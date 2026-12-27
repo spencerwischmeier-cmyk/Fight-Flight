@@ -1,0 +1,35 @@
+// The hologram table followed from its opening to the end of every briefing, in plain Node (the real table, no drawing): at three sizes of screen what is spoken of lies in the
+// part the page's words leave free, no name lies on another or under the words, none swims about, the eye never jumps nor goes under the ground, and the table opens at once.
+// usage: node tools/briefinglooktest.node.mjs [mission] [say]
+import * as THREE from 'three';
+import { standScenery, standPage, page, missions, wordsOf, stepsOf } from './tableworld.mjs';
+let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
+standPage(); globalThis.innerWidth = 844; globalThis.innerHeight = 390;
+const { game } = await import('../src/game.js'), { installTable } = await import('../src/briefing-table.js'), { project } = await import('../src/briefing-frame.js');
+const scenery = standScenery(); game.scenery = scenery; game.progress = { selected: { jet: 'sf26' } }; game.started = false; let briefed = null; game.missions = { get briefed() { return briefed; } };
+const renderer = { autoClear: true, setRenderTarget() {}, render() {}, compile() {} }, world = { width: 844, height: 390, hdr: null }, post = { look() {}, render() {}, final: { u: { uSunGlare: { value: new THREE.Vector4() }, uHeat: { value: new THREE.Vector4() }, uStrain: { value: 0 } } } };
+const table = installTable({ renderer, world, post }); const only = process.argv[2] === 'say' ? null : process.argv[2], say = process.argv.includes('say');
+let slow = 0, longest = 0, spent = 0, all = 0; const dt = 1 / 30;
+for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
+  globalThis.innerWidth = world.width = W; globalThis.innerHeight = world.height = H;
+  for (const m of missions.filter(m => !only || m.id === only)) {
+    briefed = null; for (let k = 0; k < 40 && table.ready(); k++) table.draw(0.05);
+    page.els.get('br-plan').children.length = 0; page.els.get('br-plan').append(...stepsOf(m).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
+    briefed = m; const n0 = process.cpuUsage(); table.ready(); const n1 = process.cpuUsage(n0); slow = Math.max(slow, (n1.user + n1.system) / 1000); const bad = new Map(), say_ = (k, t, x) => { const b = bad.get(k) ?? { n: 0, t, x }; b.n++; if (x > b.x) { b.x = x; b.t = t; } bad.set(k, b); };
+    let t = 0, was = null, frames = 0, out = 0, seen = 0, onNames = 0; const last = new Map(), total = wordsOf(m).reduce((s, w) => s + 1.7 + w.length / 14.5, 1.3) + 14;
+    for (; t < total; t += dt) {
+      const f0 = process.cpuUsage(); table.draw(dt); const f1 = process.cpuUsage(f0), ms = (f1.user + f1.system) / 1000; longest = Math.max(longest, ms); spent += ms; frames++; const F = table.free, S = table.seg, e = table.eye;
+      if (was) { const v = Math.abs(e.yaw - was.yaw) / dt; if (v > 75) say_('the eye swings', t, v); const s = Math.hypot(e.at.x - was.x, e.at.z - was.z) / dt; if (s > 1.7) say_('the eye rushes', t, s); } was = { yaw: e.yaw, x: e.at.x, z: e.at.z };
+      if (S && S.age > 4.2) for (const p of S.pts) { const q = project(e, p, F); seen++; const o = Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b); if (o > 3) { out++; say_('out of the free part', t, o); } }
+      const N = table.names.filter(n => n.k > 0.5 && n.ok); for (let i = 0; i < N.length; i++) { const a = N[i], [ax, ay] = [a.on[a.hi][0] + a.sx, a.on[a.hi][1] + a.sy]; onNames++;
+        const o = Math.max(F.l - ax, ax + a.w - F.r, F.t - ay, ay + 17 - F.b); if (o > 14) say_(`"${a.el.textContent}" off the free part`, t, o);
+        const p = last.get(a); if (p && t - p.t < dt * 1.5) { const v = Math.hypot(ax - p.x, ay - p.y) / dt; if (v > 420) say_(`"${a.el.textContent}" jumps`, t, v); } last.set(a, { x: ax, y: ay, t });
+        for (let j = i + 1; j < N.length; j++) { const b = N[j], [bx, by] = [b.on[b.hi][0] + b.sx, b.on[b.hi][1] + b.sy], w = Math.min(ax + a.w, bx + b.w) - Math.max(ax, bx), h = Math.min(ay, by) + 17 - Math.max(ay, by); if (w > 6 && h > 5) say_(`"${a.el.textContent}" on "${b.el.textContent}"`, t, Math.min(w, h)); } }
+    }
+    all += frames; const lines = [...bad].filter(([k, b]) => (k === 'out of the free part' ? out > seen * 0.02 : k.includes(' on ') ? b.n > 24 : k.includes(' off ') ? b.n > 30 : k.includes('jumps') ? b.n > 6 : b.n > 2)).map(([k, b]) => `${k} (${b.x.toFixed(0)} at ${b.t.toFixed(1)} s, ${(b.n * dt).toFixed(1)} s in all)`);
+    if (say) console.log(m.id, W, [...bad].map(([k, b]) => `${k} ${b.x.toFixed(0)}@${b.t.toFixed(1)} x${b.n}`).join('; '), `${out}/${seen}`);
+    check(`${m.id} ${W}x${H}`, !lines.length && table.over, lines.slice(0, 5).join('; ') || 'it never came to its end');
+  }
+}
+check(`it opens at once (${slow.toFixed(0)} ms), and no frame of it is long (${longest.toFixed(0)} ms at most, ${(spent / all).toFixed(2)} as a rule)`, slow < 60 && longest < 60 && spent / all < 1.2);
+console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

@@ -1,0 +1,97 @@
+// What comes up on the hologram table (src/briefing-table.js) as it is spoken of: aircraft and ships folded out of light, the ways they come, how far a radar sees,
+// what stands on the ground, a strike. Shapes and shaders only: where and when is the table's affair.
+import * as THREE from 'three';
+import { game } from './game.js';
+import { OUTLINES } from './hangar-outlines.js';
+import { GLOW, mat } from './briefing-ground.js';
+
+// Shapes from above, nose along +x, one unit long; half of each, the other half is its mirror.
+export const HALF = {
+  fighter: [[0.5, 0], [0.2, 0.05], [0.08, 0.09], [-0.2, 0.37], [-0.31, 0.37], [-0.25, 0.1], [-0.38, 0.2], [-0.47, 0.2], [-0.42, 0.04]],
+  ace: [[0.54, 0], [0.24, 0.04], [0.17, 0.15], [0.1, 0.15], [0.07, 0.07], [-0.05, 0.12], [-0.34, 0.42], [-0.44, 0.42], [-0.34, 0.13], [-0.46, 0.08]],
+  drone: [[0.46, 0], [-0.3, 0.42], [-0.4, 0.38], [-0.18, 0]],
+  bomber: [[0.5, 0], [0.45, 0.04], [0.17, 0.06], [-0.05, 0.64], [-0.15, 0.64], [-0.07, 0.06], [-0.36, 0.045], [-0.46, 0.22], [-0.54, 0.22], [-0.48, 0]],
+  transport: [[0.5, 0], [0.46, 0.05], [0.14, 0.07], [0.08, 0.58], [-0.05, 0.58], [-0.07, 0.07], [-0.36, 0.05], [-0.4, 0.23], [-0.5, 0.23], [-0.48, 0]],
+  gunship: [[0.48, 0], [0.4, 0.09], [0.1, 0.11], [0.07, 0.42], [-0.08, 0.42], [-0.1, 0.1], [-0.46, 0.04], [-0.5, 0.15], [-0.56, 0.15], [-0.54, 0]],
+  fort: [[0.34, 0], [0.26, 0.1], [0.06, 0.2], [-0.12, 0.56], [-0.27, 0.56], [-0.2, 0.2], [-0.33, 0.13], [-0.38, 0]],
+  warship: [[0.5, 0], [0.32, 0.05], [0.1, 0.07], [-0.44, 0.065], [-0.5, 0.05], [-0.5, 0]], cargo: [[0.5, 0], [0.42, 0.07], [0.3, 0.09], [-0.46, 0.09], [-0.5, 0.06], [-0.5, 0]],
+  cruiser: [[0.5, 0], [0.34, 0.045], [0.12, 0.075], [-0.1, 0.085], [-0.42, 0.075], [-0.5, 0.05], [-0.5, 0]], sub: [[0.5, 0], [0.42, 0.045], [0.25, 0.06], [-0.2, 0.055], [-0.4, 0.03], [-0.43, 0.1], [-0.48, 0.1], [-0.5, 0]],
+  winged: [[0.5, 0], [0.4, 0.05], [0.05, 0.06], [-0.05, 0.32], [-0.14, 0.32], [-0.12, 0.06], [-0.4, 0.05], [-0.46, 0.16], [-0.52, 0.16], [-0.5, 0]],
+};
+const SIZE = { bomber: 1.35, transport: 1.35, gunship: 1.05, fort: 2.5, cruiser: 2.1, warship: 1.5, cargo: 1.5, sub: 1.9, drone: 0.62, winged: 0.7, ace: 1.1 };      // (against a fighter's)
+function around(h) { const up = h.filter(p => p[1] > 0), a = [...h]; for (let i = up.length - 1; i >= 0; i--) a.push([up[i][0], -up[i][1]]); return a; }
+function mine() {                              // his own aircraft, from the hangar's outlines (50 by 38, nose to the right)
+  const d = OUTLINES[game.progress?.selected?.jet]; if (!d) return around(HALF.fighter);
+  const n = d.match(/-?\d*\.?\d+/g).map(Number), out = []; for (let i = 0; i + 1 < n.length; i += 2) out.push([(n[i] - 25) / 48, (n[i + 1] - 19) / 48]);
+  return out.filter((p, i) => !i || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 0.02);
+}
+
+const V = THREE.Vector3;
+export const COLOUR = { foe: [2.3, 0.30, 0.17], friend: [0.28, 1.05, 2.4], me: [0.5, 1.75, 2.9], goal: [2.5, 1.22, 0.32], '': [0.8, 1.45, 1.65] };
+const ease = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }, tint = c => new V(...c);
+
+// A line drawn so many points wide on the screen, dashed or whole, that grows along its length; several at once are one drawing.
+const RIB_V = 'attribute vec3 pa,pb;attribute vec2 e;uniform vec2 uRes;uniform float uW;varying float vA;varying float vS;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(pa,1.),b=projectionMatrix*modelViewMatrix*vec4(position,1.),c=projectionMatrix*modelViewMatrix*vec4(pb,1.);vec2 d=(c.xy/c.w-a.xy/a.w)*uRes;d/=max(length(d),1e-4);vA=e.y;vS=e.x;b.xy+=vec2(-d.y,d.x)*e.x*uW/uRes*b.w;gl_Position=b;}';
+const RIB_F = 'precision highp float;varying float vA;varying float vS;uniform vec3 uCol;uniform float uShow,uDash,uT,uLen,uOn,uRun;void main(){if(vA>uShow*uLen)discard;float f=fract(vA/max(uDash,1e-4)-uT*.55),d=uDash>0.?smoothstep(0.,.08,f)*smoothstep(.62,.54,f):1.;float head=uShow<1.?exp(-(uShow*uLen-vA)*30.):0.,run=uRun>=0.?exp(-max(uRun*uLen-vA,0.)*16.)*step(vA,uRun*uLen):0.;float a=(1.-smoothstep(.4,1.,abs(vS)))*(d*(.6+.9*run)+head)*uOn;gl_FragColor=vec4(uCol*a*(1.+1.6*head+run),a*.45);}';
+export function ribbons(lists, col, u, { w = 2.2, dash = 0, closed = false } = {}) {
+  let n = 0; for (const p of lists) n += p.length + (closed ? 1 : 0); const P = new Float32Array(n * 6), A = new Float32Array(n * 6), B = new Float32Array(n * 6), E = new Float32Array(n * 4), I = []; let v = 0, most = 0;
+  for (const pts of lists) { const p = closed ? [...pts, pts[0]] : pts, m = p.length; let len = 0;
+    for (let i = 0; i < m; i++) { if (i) len += p[i].distanceTo(p[i - 1]); const a = i ? p[i - 1] : closed ? p[m - 2] : p[0], b = i < m - 1 ? p[i + 1] : closed ? p[1] : p[m - 1];
+      for (let s = 0; s < 2; s++, v++) { p[i].toArray(P, v * 3); a.toArray(A, v * 3); b.toArray(B, v * 3); E[v * 2] = s ? 1 : -1; E[v * 2 + 1] = len; } if (i) I.push(v - 4, v - 3, v - 2, v - 2, v - 3, v - 1); }
+    most = Math.max(most, len); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('pa', new THREE.BufferAttribute(A, 3)); g.setAttribute('pb', new THREE.BufferAttribute(B, 3)); g.setAttribute('e', new THREE.BufferAttribute(E, 2)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: RIB_V, fragmentShader: RIB_F, side: THREE.DoubleSide, uniforms: { uRes: u.uRes, uW: { value: w }, uCol: { value: tint(col) }, uShow: { value: 1 }, uDash: { value: dash }, uT: u.uT, uLen: { value: most || 1 }, uOn: { value: 1 }, uRun: { value: -1 } }, ...GLOW }));
+  m.frustumCulled = false; m.renderOrder = 10; return m;
+}
+const flat = (frag, col, u, more = {}, o = {}) => mat(frag, { uT: u.uT, uCol: { value: tint(col) }, uOn: { value: 0 }, ...more }, { ...GLOW, side: THREE.DoubleSide, ...o });
+// a body of folded light: each facet by the way it faces, its edge toward the eye brighter
+const HULL = 'uniform vec3 uCol;uniform float uOn;void main(){vec3 n=cross(dFdx(vW)*99.,dFdy(vW)*99.);n/=max(length(n),1e-9);if(n.y<0.)n=-n;float l=clamp(dot(n,normalize(vec3(-.55,.62,-.5))),0.,1.);gl_FragColor=vec4(uCol*(.10+.62*l*l)*uOn,.86*uOn);}';
+const DOME = 'uniform vec3 uCol;uniform float uOn,uBeam;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.6),g=max(line(vU.x*24.,.0),line(vU.y*6.,.0));if(vU.y<1.-uOn)discard;float a=fract(vU.x+uT*.16),b=uBeam*(pow(a,14.)*.34+smoothstep(.988,1.,a)*.5);float foot=smoothstep(.10,0.,1.-vU.y);gl_FragColor=vec4(uCol*(f*.115+g*.040+.004+b*(.35+.65*vU.y)*.8+foot*.03)*uOn,(f*.07+.01+b*.10)*uOn);}';
+const RING = 'uniform vec3 uCol;uniform float uOn,uPulse,uFill;void main(){float r=length(vU-.5)*2.;if(r>1.)discard;float w=fwidth(r);float a=1.-smoothstep(w*.7,w*1.9,abs(r-.95));float p=uPulse<0.?fract(uT*.32):min(uPulse,1.);float b=(1.-smoothstep(w*.6,w*2.2,abs(r-p*.95)))*(1.-p)*.7;float an=atan(vU.y-.5,vU.x-.5)/6.2831853;float c=(1.-smoothstep(w*1.2,w*2.4,abs(r-.89)))*step(.72,fract(an*4.+uT*.035)),t=line(an*72.,.3)*step(.91,r)*step(r,.94)*.7;float k=a+b+c+t+uFill*smoothstep(.3,.95,r);gl_FragColor=vec4(uCol*k*uOn,.35*k*uOn);}';
+const SITE = 'uniform vec3 uCol;uniform float uOn,uHurt;void main(){vec3 n=normalize(vN);float l=clamp(n.x*-.45+n.y*.62+n.z*-.4+.15,0.,1.),live=1.-uHurt*.82;gl_FragColor=vec4(uCol*(.16+.8*l)*(.88+.12*sin(uT*4.))*live*uOn,.92*uOn);}';
+const BURST = 'uniform vec3 uCol;uniform float uOn,uAge;void main(){vec2 p=(vU-.5)*2.;float r=length(p);if(r>1.)discard;float a=uAge,e=1.-pow(1.-min(a,1.),3.),w=.05+.10*a;float g=(r-e*.86)/w,ring=exp(-g*g)*(1.-a);float an=atan(p.y,p.x);float ray=pow(max(.5+.5*sin(an*9.+sin(an*4.)*2.),0.),10.)*smoothstep(e,e*.35,r)*(1.-a);float core=exp(-r*r*(18.+90.*a))*max(0.,1.-a*1.6)*2.4;vec3 c=mix(uCol,vec3(2.6,2.2,1.6),core/(1.+core));gl_FragColor=vec4(c*(ring*.9+ray*.7+core)*uOn,(ring+core)*.4*uOn);}';
+
+// The programs above, each once, out of sight: compiled while the menu stands there and not as Sundial speaks.
+export function warmers(u) {
+  const g = new THREE.Group(), one = new THREE.PlaneGeometry(0.01, 0.01); g.visible = false; const c = COLOUR.foe;
+  g.add(new THREE.Mesh(one, flat(HULL, c, u)), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), ribbons([[new V(), new V(1, 0, 0)]], c, u));
+  return g;
+}
+
+// Folded from its outline: a spine stands over the middle line, and every length of the edge runs up to it. [corners], for one of them at (x, y, z), so large.
+function fold(out, edge, x, y, z, size, tall) {
+  const top = q => { const t = Math.min(1, Math.max(0, (q + 0.5))); return [q * 0.86, tall * Math.sin(Math.PI * (0.12 + 0.8 * t))]; };
+  const put = (a, h, b) => out.push(x + a * size, y + h * size, z + b * size);
+  for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length], [ax, ah] = top(a[0]), [bx, bh] = top(b[0]); put(a[0], 0, a[1]); put(b[0], 0, b[1]); put(bx, bh, 0); put(a[0], 0, a[1]); put(bx, bh, 0); put(ax, ah, 0); }
+}
+const bare = tri => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(tri.length), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(tri.length / 3 * 2), 2)); return g; };
+
+// A flight or a convoy: all of it two drawings (its bodies, its edges), and a stem down to the sea. `way(k, out)` gives its place on its way, k 0 to 1.
+export function flightOf(q, col, u, unitOf) {
+  const g = new THREE.Group(), unit = unitOf * (SIZE[q.shape] ?? 1), me = q.shape === 'me', shape = me ? mine() : around(HALF[q.shape] ?? HALF.fighter), ship = /ship|cargo|cruiser|sub/.test(q.shape), tri = [], edges = [];
+  const add = (edge, size, x, z, y = 0) => { fold(tri, edge, x * unit, y * unit, z * unit, size, ship ? 0.10 : 0.075); edges.push(edge.map(p => new V(x * unit + p[0] * size, y * unit, z * unit + p[1] * size))); };
+  for (let i = 0; i < q.n; i++) { if (q.swarm) add(shape, unit, Math.cos(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 5.1) * 0.8); else if (ship) add(shape, unit, -i * 1.35, 0); else { const s = i - (q.n - 1) / 2; add(shape, unit, -Math.abs(s) * 0.85, s * 1.25); } }
+  if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1);
+  const body = new THREE.Mesh(bare(tri), flat(HULL, col, u)), edge = ribbons(edges, col, u, { w: me ? 1.5 : 1.25, closed: true }); body.renderOrder = 9; g.add(body, edge); g.userData.unit = unit;
+  if (!ship && q.h > 60) { const stem = ribbons([[new V(0, 0, 0), new V(0, -1, 0)]], col, u, { w: 0.9 }); g.add(stem); g.userData.stem = stem; }
+  g.userData.show = k => { body.material.uniforms.uOn.value = k; edge.material.uniforms.uOn.value = k; if (g.userData.stem) g.userData.stem.material.uniforms.uOn.value = k * 0.34; };
+  return g;
+}
+export function domeOf(r, col, u, beam) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 14, 0, Math.PI * 2, 0, Math.PI / 2), flat(DOME, col, u, { uBeam: { value: beam ? 1 : 0 } }, { side: THREE.DoubleSide })); m.scale.y = 0.6; m.renderOrder = 7; return m; }
+export function ringOf(r, col, u, pulse = -1, fill = 0.03) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.1, r * 2.1).rotateX(-Math.PI / 2), flat(RING, col, u, { uPulse: { value: pulse }, uFill: { value: fill } }, { depthTest: false })); m.renderOrder = 7; return m; }
+export function burstOf(r, col, u) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), flat(BURST, col, u, { uAge: { value: 1 } }, { depthTest: false })); m.renderOrder = 12; return m; }
+
+// What stands on the ground, as itself: a gun on its mount, a launcher with its tubes up, a dish on a mast, tanks in a row. (one shape a kind, made once)
+const kept = new Map();
+export function siteShape(kind) {
+  if (kept.has(kind)) return kept.get(kind);
+  const parts = [], box = (w, h, d, x, y, z, rz = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rz) g.rotateZ(rz); g.translate(x, y, z); parts.push(g); }, tube = (r, h, x, y, z, rz = 0, top = r, n = 8) => { const g = new THREE.CylinderGeometry(top, r, h, n); if (rz) g.rotateZ(rz); g.translate(x, y, z); parts.push(g); };
+  if (kind === 'fuel') { for (const [x, z] of [[-0.55, -0.3], [0.55, -0.3], [0, 0.55]]) tube(0.42, 0.7, x, 0.35, z, 0, 0.42, 12); }
+  else if (kind === 'radar') { box(0.7, 0.3, 0.7, 0, 0.15, 0); tube(0.10, 1.1, 0, 0.8, 0, 0, 0.06, 6); const d = new THREE.SphereGeometry(0.62, 12, 4, 0, Math.PI * 2, 0, 0.95); d.scale(1, 0.55, 1); d.rotateZ(1.25); d.translate(0.34, 1.45, 0); parts.push(d); }
+  else if (kind === 'gun') { tube(0.55, 0.3, 0, 0.15, 0, 0, 0.45, 8); box(0.5, 0.35, 0.5, 0, 0.45, 0); for (const z of [-0.13, 0.13]) tube(0.05, 1.2, -0.5, 0.95, z, 0.85, 0.05, 5); }
+  else { box(1.2, 0.26, 0.6, 0, 0.13, 0); for (const z of [-0.2, 0.2]) for (const y of [0, 0.3]) tube(0.12, 1.3, -0.05 - y * 0.6, 0.62 + y * 0.8, z, -0.9, 0.10, 6); }
+  const n = parts.map(g => (g.index ? g.toNonIndexed() : g)), all = new THREE.BufferGeometry(); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n.reduce((s, g) => s + g.attributes[k].array.length, 0)); let o = 0; for (const g of n) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } all.setAttribute(k, new THREE.BufferAttribute(a, w)); }
+  all.userData.kept = true; kept.set(kind, all); return all;
+}
+export const siteLook = (col, u) => flat(SITE, col, u, { uHurt: { value: 0 } }, { depthWrite: true });
+export { ease };
