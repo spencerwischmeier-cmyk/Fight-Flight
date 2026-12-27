@@ -373,7 +373,7 @@ function onThrough(e) {
   if (boat?.owns(e)) { boat.arrived(); leaked(); return; }          // (one of the submarine's, or what stands in for it)
   const i = bombers.indexOf(e);
   if (i < 0) return;
-  bombers.splice(i, 1);
+  bombers.splice(i, 1); job?.through?.(e);
   leaked();
 }
 function leaked() {

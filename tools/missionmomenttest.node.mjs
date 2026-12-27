@@ -1,11 +1,11 @@
 // The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), and what Magpie and Tollgate have up their sleeves (src/mission-tricks.js), each looked at by itself: the real fight, jet, islands and mission
 // wiring in plain Node, the parts before it cut short. Nobody has to win anything here (tools/missionranks.node.mjs does that): what each does, and what it does not.
-// usage: node tools/missionmomenttest.node.mjs [first|thorn|rail|powder|straggler|twin|gate]
+// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|straggler|twin|gate]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
-import { SALUTE, RAIL, POWDER, STRAGGLE } from '../src/mission-moments.js';
+import { FIELD, SALUTE, RAIL, POWDER, STRAGGLE } from '../src/mission-moments.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { GATE } from '../src/mission-tricks.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
@@ -50,6 +50,14 @@ if (do_('first')) {
   console.log(`     Ember Two and Three: between ${(1 / most).toFixed(0)} and ${off.toFixed(0)} m off for seven seconds, turning with him; ${Math.round(gone)} m off at fourteen`);
   check('Last Light: two of ours on his wings as it begins, and then the evening is his', n === 2 && 1 / most > 24 && off < 90 && gone > 600 && !shots && said.includes('w1Home') && !(r.extra ?? []).length, JSON.stringify([n, 1 / most, off, gone, shots, said]));
 }
+if (do_('field')) {
+  let blasts = 0, lands = 0, shot = 0, felt = 0, first = null, fires = 0, last = null; const was = combat.groundBlast.bind(combat), tr = combat.tracers.fire.bind(combat.tracers); combat.groundBlast = (p, k, sea) => { blasts++; if (!sea) lands++; first ??= Math.hypot(p.x - 36900, p.z - 27700); return was(p, k, sea); }; combat.tracers.fire = (...a) => { const r = tr(...a); if (a[0].y < 60) shot++; return r; };
+  const r = fly('harrow-watch', 5, (run, at, j, inp) => {          // (left alone, but he stays over the field)
+    inp.x = 0.5; if (at > 30 && !run.stood) { run.stood = true; flight.pos.set(36900, 3000, 31000); combat.player.pos.copy(flight.pos); } if (Math.hypot(flight.pos.x - 36900, flight.pos.z - 27700) > 5000 && run.stood) { flight.pos.set(36900, 3000, 31000); combat.player.pos.copy(flight.pos); }
+    for (const e of combat.enemies) if (e.alive && e.kind === 'heavy') { felt = Math.max(felt, 1 - e.hp / e.maxHp); } fires = j.fires.length; last = run.leaks; }, { from: 0, limit: 330 }); combat.groundBlast = was; combat.tracers.fire = tr;
+  console.log(`     left alone: ${last} through, lost after ${Math.round(r.time)} s; ${blasts} bombs (${lands} on land, the first ${Math.round(first)} m from the middle of the field), ${fires} fires, ${shot} rounds from the field; at the most ${(felt * 100).toFixed(0)}% off a bomber`);
+  check('Harrow Watch: a bomber that gets through drops what it came with, and the field burns', !r.won && r.why === 'leak' && blasts >= FIELD.bombs * 2 && lands > blasts * 0.7 && first < 1000 && fires >= 3, JSON.stringify([r.won, r.why, blasts, lands, first, fires])); check('  the field fires back, and it is a help and not a rescue', shot > 10 && felt > 0.05 && felt < 0.6 && said.includes('a2Field'), JSON.stringify([shot, felt]));
+}
 if (do_('thorn')) {
   for (const [how, x] of [['straight on', 0], ['in a turn', 0.45]]) {
     let least = 1e9, off = 0, came = 0, seen = 0, frames = 0, locked = 0; const r = fly('long-shadows', 5, (run, at, j, inp) => {
@@ -60,6 +68,8 @@ if (do_('thorn')) {
     check(`Long Shadows: he comes up beside whoever flies ${how}, and sits there`, came > 4 && came < 22 && least > 24 && off < 110 && seen / frames > 0.9 && !locked, `${came} ${least} ${off} ${seen / frames} ${locked}`);
     check('  and it is worth something to have let him', row(r, 'Let him come beside')?.[2] === SALUTE.points && said.includes('e7Bow'), JSON.stringify(r.extra));
   }
+  let rounds = 0; const nose = fly('long-shadows', 5, (run, at, j, inp) => { const e = j.e; if (!e) return; if (j.state === 'come') { const v = e.pos.clone().sub(flight.pos).normalize(); inp.x = Math.max(-1, Math.min(1, v.dot(flight.right) * 6)); inp.y = Math.max(-1, Math.min(1, v.dot(flight.up) * 6)); if (combat.firing) rounds++; } if (j.state === 'took' || j.state === 'shot') return false; });
+  check('  and his gun does not go off by itself at him, nose on him all the way', rounds === 0 && !!row(nose, 'Let him come beside'), `${rounds}`);
   let own = null; const s = fly('long-shadows', 6, (run, at, j) => { if (at > 5 && at < 5.02) combat._hitEnemy(j.e, 20); if (j.state === 'shot') { own = !!j.e.k.own; return false; } });
   check('  shot at, he goes, is their leader again, and there is nothing to be had', !row(s, 'Let him come beside') && said.includes('e7Shot') && own === false, JSON.stringify([s.extra, own]));
 }

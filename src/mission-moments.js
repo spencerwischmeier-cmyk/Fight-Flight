@@ -1,5 +1,6 @@
 // A moment of its own for five more missions of the first act (docs/MISSIONS.md, "Moments"): short, seen, spoken, and never what wins or loses the mission.
 //   First     Last Light: Ember Two and Three are on his wings as it begins, out of fuel, and leave him the evening
+//   Field     Harrow Watch: the field's own guns, and what a bomber that gets through does to it
 //   Thorn     Long Shadows: before their leader fights, he comes up beside Ember One with his guns cold, to see who it is
 //   Rail      Cold Morning: a big missile is raised on the slope; burn it on its rail, or chase it, or let Harrow have it
 //   Powder    Salt Road: the second convoy has an ammunition ship in the middle of it, and it goes up a few seconds after it is sunk
@@ -13,7 +14,7 @@ import { sendWinged, WINGED } from './winged.js';
 import { pointAlong } from './foe-kinds.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = k => (Math.random() * 2 - 1) * k;
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export class Moment {
   constructor(combat, m, goal, tell, was = null) { this.C = combat; this.goal = goal; this.tell = tell; this.plain = true; this.sure = null; this.facts = { at: -1, done: 0, total: 0, complete: false }; this.state = was?.state ?? ''; this.level = combat.level?.id ?? 'normal'; this.t = 0; }
   // (metres from the goal, in the player's own lap of the world)
@@ -52,6 +53,35 @@ export class First extends Moment {
   release() { for (const f of this.ours) if (f.alive) { f.pilot = null; f.home = true; f.target = null; } this.ours = []; this.state = 'gone'; }
 }
 
+// ---------------------------------------------------------------- Harrow Watch, and the daily sortie's bombers
+// Until round 22 a bomber that got through was a number: it vanished over the field and nothing fell. Now the field sees it coming (its own guns, black bursts round it from
+// five kilometres out: a help, never a rescue), and what it came to do is seen: a stick of bombs along its way across the grass, and three fires that go on burning.
+export const FIELD = { reach: 5600, near: 12000, every: 0.42, bite: 3.2, bombs: 9, fall: 4.5, gap: 0.24, step: 125, beside: 380, fires: 6 };
+export class Field extends Moment {
+  constructor(combat, m, goal, tell, was) { super(combat, m, goal, tell, was); this.sticks = []; this.fires = (was?.fires ?? []).map(f => [...f]); this.by = { friend: true, name: 'Harrow', kills: 0, alive: true }; this.look = 0; this.aimed = null; this.n = 0; }
+  _base(out) { const B = this.tell.base?.(), P = this.C.player.pos, W = this.tell.wrap; return out.set(P.x + W((B?.x ?? this.goal.x) - P.x), Math.max(0, B?.height ?? 0), P.z + W((B?.z ?? this.goal.z) - P.z)); }
+  through(e) { const h = Math.hypot(e.fwd.x, e.fwd.z) || 1; this.sticks.push({ x: e.fwd.x / h, z: e.fwd.z / h, i: 0, t: FIELD.fall, side: this.sticks.length % 2 ? 1 : -1 }); }
+  update(dt, run) {
+    const C = this.C, base = this._base(_a), far = base.distanceToSquared(C.player.pos) > FIELD.near * FIELD.near;
+    for (const s of this.sticks) if (s.i < FIELD.bombs && (s.t -= dt) <= 0) {
+      s.t = FIELD.gap; const u = (s.i++ - FIELD.bombs / 2) * FIELD.step, x = base.x + s.x * u - s.z * s.side * FIELD.beside + rnd(26), z = base.z + s.z * u + s.x * s.side * FIELD.beside + rnd(26), y = C.ground?.(x, z) ?? base.y;
+      _b.set(x, Math.max(0, y) + 4, z); if (!far) C.groundBlast?.(_b, 1.15, !(y > 0)); if (s.i % 3 === 2 && y > 0 && this.fires.length < FIELD.fires) this.fires.push([x - base.x, y, z - base.z]);
+    }
+    if (far) return;
+    if (this.fires.length && (this.puff = (this.puff ?? 0) - dt) <= 0) { this.puff = 0.55 / this.fires.length; const f = this.fires[this.turn = ((this.turn ?? 0) + 1) % this.fires.length]; _b.set(base.x + f[0], f[1] + 3, base.z + f[2]); C._spawn?.('soot', _b, 4, 13 + Math.random() * 4, 2, 9, 7, 40); if (this.turn === 0) C._spawn?.('fire', _b, 0, 3, 0, 0.5, 4, 8); }
+    if (run.over) return;
+    // the field's own guns: at whichever comes nearest
+    if ((this.look -= dt) <= 0) { this.look = 0.5; let bd = FIELD.reach * FIELD.reach; this.aimed = null; for (const e of C.enemies) if (e.alive && e.kind === 'heavy' && !e.friend) { const d = e.pos.distanceToSquared(base); if (d < bd) { bd = d; this.aimed = e; } } }
+    const e = this.aimed; if (!e?.alive) return; if (!this.state) { this.state = 'told'; this.tell.say('a2Field', 5, 0.5, 8); }
+    if ((this.shot = (this.shot ?? 0) - dt) > 0) return; this.shot = FIELD.every * (0.7 + Math.random() * 0.6);
+    // (a burst in the sky near it, black, with a spark in it; one in four is near enough to be felt)
+    const close = Math.random() < 0.25; _b.copy(e.pos).addScaledVector(e.vel, 0.12); _b.x += rnd(close ? 34 : 130); _b.y += rnd(close ? 24 : 80); _b.z += rnd(close ? 34 : 130); C._spawn?.('flash', _b, 0, 0, 0, 0.1, 5, 12); C._spawn?.('soot', _b, 3, -1, 2, 5.5, 7, 23);
+    if (close && e.hp > e.maxHp * 0.12) { e.hp -= FIELD.bite; e.hitT = C.now + 0.1; }          // (never the last of it: that is for whoever flies)
+    if (C.tracers?.fire && this.n++ % 2 === 0) for (let i = 0; i < 3; i++) { const q = this.n * 2.1 + i * 2.4, w = _c.set(base.x + Math.cos(q) * 420, base.y + 8, base.z + Math.sin(q) * 420), l = w.distanceTo(e.pos), r = C.tracers.fire(w, new THREE.Vector3().subVectors(e.pos, w).addScaledVector(e.vel, l / 1000).multiplyScalar(1000 / l).add(_b.set(rnd(26), rnd(26), rnd(26))), Math.min(3.4, l / 1000)); if (r) { r.by = this.by; r.foe = false; r.dmg = 0; r.dim = i !== 0; } }
+  }
+  keep() { return { state: this.state, fires: this.fires }; }
+}
+
 // ---------------------------------------------------------------- Long Shadows
 // He flies the same way as Ember One and lets himself be caught up: seen all the way, ahead and a little to the right, until he sits off the right wing. A nod of
 // the wings, six seconds, and he rolls away, and then the fight begins. Shot at, he goes at once, and there is nothing to be had for it.
@@ -62,12 +92,12 @@ export class Thorn extends Moment {
     const C = this.C, P = C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / h, z = P.fwd.z / h, S = SALUTE, calm = !P.dead && C.flight;
     const e = (calm ? sendAt(C, 1, g.kind, P.pos.x + x * S.ahead - z * S.side, P.pos.y + S.up, P.pos.z + z * S.ahead + x * S.side, x, z, 40) : C.spawn(1, { kind: g.kind, bearing: 0, distance: 8500, hold: 8 }))[0]; if (!e) return 0;
     if (g.tough) e.hp = e.maxHp = Math.round(e.maxHp * g.tough);
-    this.e = e; this.k = e.k; this.hp = e.hp; this.t = 0; this.held = 0; this.state = calm ? 'come' : 'none'; if (!calm) return 1;
+    this.e = e; this.k = e.k; this.hp = e.hp; this.t = 0; this.held = 0; this.state = calm ? 'come' : 'none'; if (!calm) return 1; e.truce = true;
     e.k = { ...e.k, own: this.fly }; e.speed = 200; e.vel.set(x, 0, z).multiplyScalar(200); return 1;
   }
   _off(shot) {          // he has seen enough: over on his back and away, and in a few seconds he is their leader again
     if (this.state !== 'come' && this.state !== 'beside') return; const took = !shot && this.state === 'beside';
-    this.state = 'away'; this.took = took; this.t = 0; this.spin = 0;
+    this.state = 'away'; this.took = took; this.t = 0; this.spin = 0; if (this.e) this.e.truce = false;
     if (took) { this.tell.toast(`He has seen enough. Guns are free`, 'good'); this.tell.say('e7Bow', 7, 0.2, 6); } else if (shot) { this.tell.toast('So much for that: he breaks away', 'bad'); this.tell.say('e7Shot', 7, 0.2, 6); }
   }
   _fly(e, dt) {
@@ -97,7 +127,7 @@ export class Thorn extends Moment {
     else if (this.state === 'away' && !e.alive) this.state = this.took ? 'took' : 'shot';
   }
   rows() { const s = this.state === 'away' ? (this.took ? 'took' : 'shot') : this.state; return s === 'took' ? [['Let him come beside', 'Yes', SALUTE.points]] : []; }
-  release() { if (this.e?.alive && this.k && this.e.k?.own === this.fly) this.e.k = this.k; this.e = null; }
+  release() { if (this.e) this.e.truce = false; if (this.e?.alive && this.k && this.e.k?.own === this.fly) this.e.k = this.k; this.e = null; }
 }
 
 // ---------------------------------------------------------------- Cold Morning
@@ -238,7 +268,7 @@ export class Straggler extends Moment {
 // They cross his nose from one side to the other. Whoever gets the two off them has them with him for three quarters of a minute; what they shoot down is worth nothing to him.
 export const PAIR = { points: 350, stay: 45, share: 0.45 };
 export class Day extends Moment {
-  constructor(...a) { super(...a); this.state = ''; this.ours = []; this.hunters = new Hunters(this.C); this.foes = []; }
+  constructor(combat, m, goal, tell, was) { super(combat, m, goal, tell, was); this.field = m.daily?.job === 'bombers' ? new Field(combat, m, goal, tell, was) : null; this.state = ''; this.ours = []; this.hunters = new Hunters(this.C); this.foes = []; }
   send(g) {
     const C = this.C, P = C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, ax = P.fwd.x / h, az = P.fwd.z / h, s = Math.random() < 0.5 ? -1 : 1, cx = -az * s, cz = ax * s, x = P.pos.x + ax * 1900 + cx * 620, z = P.pos.z + az * 1900 + cz * 620, l = Math.hypot(ax * 0.6 - cx * 0.8, az * 0.6 - cz * 0.8), hx = (ax * 0.6 - cx * 0.8) / l, hz = (az * 0.6 - cz * 0.8) / l;
     const y = Math.max(P.pos.y + 60, (C.ground?.(x, z) ?? 0) + 500); this.ours = C.spawnFriends?.(2, { distance: 1900, hold: 14, quiet: true }) ?? [];
@@ -246,8 +276,9 @@ export class Day extends Moment {
     this.foes = sendAt(C, g.n, g.kind, x - hx * 640, y + 60, z - hz * 640, hx, hz, 7, 200); this.foes.forEach((e, i) => { e.speed = 285; const f = this.ours[i % Math.max(1, this.ours.length)]; if (f) this.hunters.add(e, f); });
     this.state = 'chased'; this.t = 0; this.tell.say('cPair', 6, 0.4, 8); return this.foes.length;
   }
+  through(e) { this.field?.through(e); }
   update(dt, run) {
-    if (!this.state || run.over) return; this.t += dt; const left = this.ours.filter(f => f.alive && !f.home);
+    this.field?.update(dt, run); if (!this.state || run.over) return; this.t += dt; const left = this.ours.filter(f => f.alive && !f.home);
     if (this.state === 'chased') {
       this.hunters.update(dt); if (this.t < 60) for (const f of left) { f.cooldown = Math.max(f.cooldown, 2); f.gunT = Math.max(f.gunT ?? 0, 0.5); }          // (they have their hands full: it is his to do)
       if (this.foes.every(e => !e.alive)) { this.state = 'free'; this.t = 0; this.n = this.ours.filter(f => f.alive).length; if (left.length) this.tell.say('cPairOk', 6, 0.6, 8); }
