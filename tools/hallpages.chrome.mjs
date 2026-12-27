@@ -34,7 +34,7 @@ try {
   for (const one of JSON.parse(list)) {
     s = { ...s, ui: 0, dark: 0, look: null, closer: 0, vw: undefined, vh: undefined, bank: 0, pitch: 0, own: 0, sun: undefined, put: undefined, ...one };
     try {
-      { const w = s.vw ?? +(process.env.VW ?? 640), h = s.vh ?? +(process.env.VH ?? 300); if (w !== seen[0] || h !== seen[1]) { seen = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true }); } }
+      { const w = s.vw ?? +(process.env.VW ?? 640), h = s.vh ?? +(process.env.VH ?? 300); if (w !== seen[0] || h !== seen[1]) { seen = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); } }
       if (s.fly) await fly(s); else await page.evaluate(async s => {
         const G = window.__game, H = G.hangar, P = G.progress; let q = document.getElementById('bare'); if (!q) { q = document.createElement('style'); q.id = 'bare'; document.head.append(q); } q.textContent = s.ui ? '' : '#pick,#hangar,#toast,#title,#hud{visibility:hidden!important}#pick *,#hangar *{visibility:hidden!important}';
         if (G.scenery.sky !== s.sky) { G.scenery.setSky?.(s.sky); }
