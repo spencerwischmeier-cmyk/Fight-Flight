@@ -45,7 +45,7 @@ await page.screenshot({ path: 'shots/fly-1-title-delta.jpg', type: 'jpeg', quali
 await tap('#fly'); await sleep(1500); j = await look();
 check('the delta takes off: its numbers in the flying, lighter armour and 44 missiles in the fight', j.flying && j.shown === 'dl9' && j.top === 0.96 && j.turn === 1.16 && Math.abs(j.hit - 1.25) < 1e-9 && j.ammo === 44 && j.loaded === 44 && j.by === 'dl9', JSON.stringify(j));
 await page.screenshot({ path: 'shots/fly-2-delta.jpg', type: 'jpeg', quality: 86 });
-await page.evaluate(() => { const g = window.__game; g.end(); g.progress.select('jet', 'st44'); }); await sleep(500); j = await look();
+await page.evaluate(() => { const g = window.__game; g.end(); g.progress.select('jet', 'st44'); }); await page.waitForFunction(() => (window.__game.jet.airframe ?? window.__game.jet.airframeId) === 'st44', { timeout: 6000 }).catch(() => {}); await sleep(500); j = await look();
 check('choosing the striker puts it on the title screen', !j.flying && j.shown === 'st44' && j.engines === 2 && (j.pipes === null || j.pipes >= 1) && is(j.flames, 2) && j.top === 1.1, JSON.stringify(j));
 await tap('#fly'); await sleep(1500); j = await look();
 check('the striker takes off: fastest, toughest, 84 missiles', j.flying && j.shown === 'st44' && j.top === 1.1 && Math.abs(j.hit - 1 / 1.3) < 1e-9 && j.ammo === 84 && j.loaded === 84, JSON.stringify(j));

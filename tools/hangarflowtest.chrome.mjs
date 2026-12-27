@@ -144,7 +144,7 @@ async function newPage(w, h) {
   const t = await page.evaluate(() => { const g = window.__game, p = g.progress, e = document.getElementById('takeoff');
     return { flying: document.body.classList.contains('flying'), open: !document.getElementById('hangar').hidden, trial: p.trial, tells: p.airframe.id, shown: g.jet.airframe ?? g.jet.airframeId, flown: p.selected.jet, owned: p.owned.jets.join(), top: g.flight.tune.top,
       take: e.hidden ? 'hidden' : e.innerText.replace(/\s+/g, ' '), ammo: g.combat.player.ammo, saved: JSON.parse(localStorage.getItem('sft-pilot')).selected.jet }; });
-  check('"Try it" starts a free flight in it: its shape, its numbers, its load, and a card that says so', t.flying && !t.open && t.trial === 'cj3' && t.tells === 'cj3' && t.shown === 'cj3' && t.flown === 'sf26' && t.saved === 'sf26' && t.owned === 'sf26,dl9' && t.top === 0.85 && t.ammo === 36 && /Test flight CJ-3 Pennant/i.test(t.take), JSON.stringify(t));
+  check('"Try it" starts a free flight in it: its shape, its numbers, its load, and a card that says so', t.flying && !t.open && t.trial === 'cj3' && t.tells === 'cj3' && t.shown === 'cj3' && t.flown === 'sf26' && t.saved === 'sf26' && t.owned === 'sf26,dl9' && t.top === 0.85 && t.ammo === 36 && /Test flight\s*CJ-3 Pennant/i.test(t.take), JSON.stringify(t));
   await page.screenshot({ path: 'shots/flow-2f-try.jpg', type: 'jpeg', quality: 86 });
   await page.evaluate(() => { const g = window.__game; g.combat.onEvent('kill', 0, 'missile'); g.end(); }); await sleep(500); s = await state(); j = await jets();
   // (round 5: the first sortie in an aircraft pays 200 once it has lasted ten seconds; the record says whether this one did)
