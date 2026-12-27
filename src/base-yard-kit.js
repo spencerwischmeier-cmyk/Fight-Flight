@@ -7,7 +7,7 @@
 import { strokes } from './base.js';
 
 export const GLOSS = -0.35, PANE = -1, SHEET = -2, WINDOWS = 2.4, CAST = 3, BEACON = 4, PLATE = -5, CLEAR = -1.3;
-export const CONCRETE = [0.40, 0.385, 0.35], PALE = [0.52, 0.51, 0.48], SHED = [0.205, 0.25, 0.225], ROOFING = [0.25, 0.275, 0.265], DOOR = [0.31, 0.345, 0.335], STEEL = [0.17, 0.175, 0.18], BLACK = [0.02, 0.02, 0.022];
+export const CONCRETE = [0.40, 0.385, 0.35], PALE = [0.455, 0.440, 0.402], SHED = [0.205, 0.25, 0.225], ROOFING = [0.25, 0.275, 0.265], DOOR = [0.31, 0.345, 0.335], STEEL = [0.17, 0.175, 0.18], BLACK = [0.02, 0.02, 0.022];
 export const GLASS = [0.02, 0.032, 0.036], WHITE = [0.62, 0.62, 0.6], YELLOW = [0.48, 0.32, 0.035], ORANGE = [0.62, 0.17, 0.02], RED = [0.34, 0.032, 0.024], OLIVE = [0.13, 0.15, 0.075], LIT = [0.9, 0.85, 0.75], FLOOR = [0.17, 0.17, 0.165];
 
 // what is drawn into: base.js's builder with a few more solids

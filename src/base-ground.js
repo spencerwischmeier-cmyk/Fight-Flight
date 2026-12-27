@@ -391,7 +391,7 @@ export const GROUND_MAIN = /* glsl */`
         pave = mix(pave, mix(vec3(0.19, 0.165, 0.075), vec3(0.105, 0.115, 0.045), step(0.5, grain)), 0.45 * blown * (1.0 - apron) * (1.0 - taxi) * (1.0 - smoothstep(0.05, 0.4, W)));
       }
       // weeds in the joints of the shoulder and in cracks where nobody rolls
-      pave = mix(pave, vec3(0.060, 0.078, 0.026), 0.7 * near * smoothstep(0.62, 0.72, grain) * max(joint * slabs * smoothstep(12.0, 21.0, ay), (1.0 - slabs) * smoothstep(0.55, 0.30, stone) * 0.8));
+      if (grain > 0.62) pave = mix(pave, vec3(0.060, 0.078, 0.026), 0.7 * near * smoothstep(0.62, 0.72, grain) * max(joint * slabs * smoothstep(12.0, 21.0, ay), (1.0 - slabs) * smoothstep(0.55, 0.30, stone) * 0.8));
       alb = mix(alb, pave, run2);
       // even on a dry day somebody has washed something down: before the fire station, before shed 2, by the lorry that fuels
       float wetG = uWetGround;
@@ -486,7 +486,7 @@ export const GROUND_LIGHT = /* glsl */`
     }
     // the low sun in the polish that wheels have given it
     vec3 mirror = vec3(rd.x, -rd.y, rd.z); float glare = max(dot(mirror, uSunDir), 0.0);
-    if (glare > 0.65) col += sunE * sun * paved * (0.010 + 0.16 * graze6) * (1.0 + 1.6 * polish) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
+    if (glare > 0.80) col += sunE * sun * paved * (0.010 + 0.16 * graze6) * (1.0 + 1.6 * polish) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
     col += alb * pool * lampE * 0.55;
     if (water > 0.0) {
       // wet: the sky upside down, sharp in a puddle and torn by the grain elsewhere; dark where the hill and the trees stand in it
