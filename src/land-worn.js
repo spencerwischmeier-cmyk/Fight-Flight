@@ -152,5 +152,16 @@ export const ROCK = /* glsl */`
       rock = mix(rock, vec3(0.205, 0.158, 0.108), 0.45 * smoothstep(0.54, 0.66, fine * 0.5 + mid * 0.5));      // (iron in it, here and there)
       rock *= clamp(1.0 + 1.9 * t.b, 0.16, 2.0);
       crag = 1.3 * t.b;
+#if !defined(GORGE) && !defined(NORTH)
+      // Benches (round 23): the hills are laid down in beds of 20 to 50 metres, and where a softer one has worn back there is a shelf: grass and bushes on it, a pale worn lip, the dark under
+      // the lip. They run along the whole face, dip with its joints, come and go, and no two are as far apart: what tells the eye how big a wall is. (No look-up: sums, on rock alone.)
+      if (steep > 0.22 && metres < 9.0) {
+        float at9 = (up + 34.0 * (mid - 0.5) + 6.0 * (fine - 0.5)) / 29.0 + 1.1 * sin(up / 137.0 + 9.0 * big) + 0.5 * sin(up / 51.0), bed9 = floor(at9), k9 = fract(sin(bed9 * 12.9898 + floor(side) * 4.1) * 4375.85), px9 = exp2(far), s9 = (at9 - bed9 - 0.16 - 0.62 * k9) * 24.0;
+        float on9 = smoothstep(0.22, 0.32, steep) * smoothstep(-0.05, 0.07, mid - 0.5 + 0.40 * (fract(k9 * 7.3) - 0.34)) * (1.0 - smoothstep(3.0, 9.0, px9)) * (0.25 + 0.75 * smoothstep(0.30, 0.75, fract(k9 * 11.7))), deep9 = 1.6 + 7.0 * fract(k9 * 3.1) * smoothstep(0.25, 0.70, fine), soft9 = max(0.35, 0.7 * px9);
+        rock *= 0.84 + 0.32 * fract(k9 * 5.7);
+        rock *= 1.0 + on9 * (0.30 * smoothstep(-1.3 - soft9, -0.5, s9) * smoothstep(0.3 + soft9, 0.0, s9) - 0.62 * smoothstep(-7.0 - soft9, -1.6, s9) * smoothstep(-0.7 + soft9, -1.5, s9));
+        shelf9 = on9 * smoothstep(-soft9, soft9, s9) * smoothstep(deep9 + soft9, deep9 - soft9, s9); ledge += 0.62 * shelf9; crag -= 0.25 * shelf9;
+      }
+#endif
     }
 `;

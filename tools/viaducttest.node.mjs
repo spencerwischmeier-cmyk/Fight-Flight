@@ -2,7 +2,7 @@
 import { buildIslands, heightAt } from '../src/island-shape.js';
 import { wear } from '../src/land-worn.js';
 import { builder } from '../src/base.js';
-import { VIADUCT as V, TOP, rise, buildViaduct, viaductLamps } from '../src/viaduct.js';
+import { VIADUCT as V, TOP, rise, buildViaduct, viaductLamps, stoneTop } from '../src/viaduct.js';
 let fails = 0; const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
 const islands = buildIslands(); islands.forEach(s => wear(s)); const land = (x, z) => heightAt(islands, x, z);
 const b = builder(), own = buildViaduct(b, land), tri = b.idx.length / 3, far = b.coarse / 3;
@@ -17,4 +17,10 @@ for (let v = -200; v <= 200; v += 20) for (let u = -260; u <= 280; u += 5) { con
 check(least > 8, `at his lowest he passes ${least.toFixed(1)} m over the parapet`); check(steepest < 0.25, `and is lifted there on a slope of ${steepest.toFixed(2)}`);
 check(rise(V.x + 300, V.z) === 0 && rise(V.x, V.z + 420) === 0, 'and nowhere else');
 check(viaductLamps().every(l => l.length === 9 && l.every(Number.isFinite) && l[1] > TOP + 1.9 && l[1] < TOP + 3.5 && land(l[0], l[2]) < TOP), 'its red lamps stand on its piers');
+// (round 23: solid for missiles, rounds and wrecks, open under its arches)
+const R9 = (198 * 198 + 34 * 34) / 68, arc = (m, off = 0) => { const a = m / R9; return [V.x + (R9 + off) * Math.cos(a) - (R9 - 34), V.z + (R9 + off) * Math.sin(a)]; }, inside = (m, y, off = 0) => { const [x, z] = arc(m, off); return stoneTop(x, z, y) > y; };
+const bay9 = 2 * R9 * Math.asin(198 / R9) / 19;
+check(inside(0, TOP) && inside(100, TOP - 1) && inside(bay9 / 2, 20) && inside(-bay9 / 2, 12), 'deck and piers stop what flies into them');
+check(!inside(0, 20) && !inside(bay9, 30) && !inside(0, TOP + 3) && !inside(0, TOP, 14) && !inside(0, TOP, -14), 'its arches are open, and so is the air over it and beside it');
+{ let met = 0, all = 0; for (let m = -150; m <= 150; m += 3) for (let from = 0; from < 15; from += 5) { all++; let hit = false; for (let q = -60 + from; q < 60; q += 9) { const [x, z] = arc(m, q); if (stoneTop(x, z, TOP - 1)) hit = true; } if (hit) met++; } check(met === all, `nothing that goes nine metres at a time gets through the deck (${met} of ${all})`); }
 process.exit(fails ? 1 : 0);

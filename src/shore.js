@@ -41,29 +41,34 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
   }
   // the sand the last waves ran up over and left: dark, with an edge to it that wanders along the beach
   if (h > -0.6 && h < 1.6) { float left = 0.62 + 0.9 * (mid - 0.5) + 0.5 * (fine - 0.5) + 0.10 * sin(uTime * 0.21 + big * 30.0), soft = 0.05 + 0.5 * fwidth(vWorld.y); col *= 1.0 - 0.40 * smoothstep(left + soft, left - soft, h) * smoothstep(-0.6, 0.0, h); }
-  float px = fwidth(vWorld.y), wide = max(0.9, px * 1.3), foam = 0.0, heap = 1.0;
-  if (h < 2.0 + wide) {
-    float wash = 0.35 * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
+  float px = fwidth(vWorld.y), foam = 0.0, heap = 1.0;
+  if (h < 3.0 + px) {
+    // (round 23: everything here is measured in metres along the water and not in metres of depth. Over a flat shelf a hand's breadth of depth is thirty metres of sea, and
+    // the surf lay there in white sheets with an edge cut out like a map's. shelf: 0 flat, 1 a shore of some ten degrees or more)
+    float fall = sqrt(max(1.0 - vNormal.y * vNormal.y, 0.0)) / max(vNormal.y, 0.2), shelf = smoothstep(0.0, 0.16, fall), wide = max(mix(0.14, 0.9, shelf), px * 1.3);
+    float wash = 0.35 * mix(0.25, 1.0, shelf) * sin(uTime * 0.8 + big * 40.0);        // the water's edge breathes in and out
+    // which wave this is, counted from the beach out (they crowd together as it grows shallow), and by how much that changes in a metre of sea (g)
+    float roll = 0.09 + 1.25 * sqrt(max(-vWorld.y, 0.0) + 0.15) + uTime * 0.09 + (big - 0.5) * 3.6 + (mid - 0.5) * 1.7 + (fine - 0.5) * 0.10;
+    vec2 rl = vec2(dFdx(roll), dFdy(roll)); float area = goX3.x * goY3.z - goX3.z * goY3.x, g = clamp(length(vec2(rl.x * goY3.z - rl.y * goX3.z, rl.y * goX3.x - rl.x * goY3.x)) / max(abs(area), 1e-6), 0.005, 0.25), step1 = abs(rl.x) + abs(rl.y);
     vec4 bits = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), log2(metres * 11.1)); float torn = mix(bits.r, 0.55 * fine + 0.45 * mid, smoothstep(0.25, 0.8, metres)), broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
     broken *= mix(1.0, 0.18 + 0.95 * smoothstep(0.40, 0.60, 0.5 * mid + 0.3 * fine + 0.2 * torn + 0.06 * sin(uTime * 0.55 + mid * 50.0)), smoothstep(0.10, 0.30, steep));          // (against a cliff it comes and goes along the rock: no ruled white line)
-    foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 + wash))) * broken;
-    // breakers: lines of white that rise where the water is about four metres deep and roll up the beach, one every eleven seconds or so,
-    // steep in front and dragging a torn sheet behind; each is its own length along the shore. Too small to see, only their average is left
-    // (in a gale they break farther out, and everywhere)
+    foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 * mix(0.3, 1.0, shelf) + wash))) * broken;
+    // breakers: a line of white some two metres thick that rises where the water is about four metres deep and rolls up the beach, one every eleven seconds or so; dark in
+    // front, and behind it a net of old foam that falls apart over twenty metres. Each is its own length along the shore. Too small to see, only their average is left
+    // (in a gale they break farther out, and everywhere, and the net reaches from one to the next)
     float gale = 0.32 + 0.68 * clamp(uFront.z + dot(vWorld.xz - cameraPosition.xz, uFront.xy), 0.0, 1.0);
     if (depth > 0.0 && depth < 6.0 + 4.0 * gale) {
-      float roll = 0.09 + depth * 0.42 + uTime * 0.09 + (big - 0.5) * 9.0 + (mid - 0.5) * 2.6 + (fine - 0.5) * 0.55 + (torn - 0.5) * 0.30,          // (enough of the noise that the straight sides of the island's grid do not show in the lines)
-         set = floor(roll), f = fract(roll) - 0.09;          // (under 0: the face of the wave, ahead of its crest)
-      float here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.11 + 0.07 * gale + 0.5 * (mid - 0.5)) * smoothstep(5.2 + 4.3 * gale, 2.4 + 2.6 * gale, depth) * mix(0.30, 1.0, smoothstep(0.008, 0.035, lean)), seen = 1.0 - smoothstep(0.25, 0.9, px);
-      float face = smoothstep(-0.09, -0.015, f) * smoothstep(0.05, 0.0, f), back = smoothstep(0.02, 0.10, f) * smoothstep(0.42, 0.10, f); f = max(f, 0.0);
-      float line = pow(1.0 - f, 5.0) * smoothstep(0.0, 0.03 + 0.4 * px + 0.35 * (1.0 - smoothstep(0.005, 0.03, lean)), f) * (0.35 + 1.1 * torn) + (0.50 + 0.37 * gale) * (1.0 - f) * smoothstep(0.0, 0.25, f) * smoothstep(0.47, 0.66, torn + 0.10 * (1.0 - f) + 0.06 * gale);
-      foam = max(foam, here * mix(0.16, min(line * 1.9, 1.0), seen));
-      col *= 1.0 + here * seen * (0.10 * back - 0.38 * face);          // (the steep face stands dark before the white: it is what makes a wave of a stripe)
+      float set = floor(roll), f = fract(roll) - 0.09, back = f / g + 7.0 * (fine - 0.5) + 3.0 * (torn - 0.5), soft = max(0.4, 0.6 * step1 / g);          // (metres behind the crest; under 0: the face of the wave, ahead of it)
+      float zone = smoothstep(5.2 + 4.3 * gale, 2.4 + 2.6 * gale, depth), here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.05 + 0.13 * gale + 0.9 * (mid - 0.5) + 0.25 * (fine - 0.5)) * zone, seen = 1.0 - smoothstep(0.20, 0.60, step1);
+      float thick = (0.5 + 5.0 * smoothstep(0.30, 0.70, fine) * here) * (0.65 + 0.9 * gale), crest = smoothstep(-soft, soft, back) * (1.0 - smoothstep(0.7 * thick, 1.5 * thick + soft, back)) * min(1.0, 1.6 * thick / soft) * (0.55 + 0.9 * torn);
+      float net = (0.46 + 0.32 * gale) * exp(-max(back, 0.0) / (15.0 + 20.0 * gale)) * smoothstep(-soft, soft, back) * (0.35 + 1.3 * torn) + 0.10 * smoothstep(0.50, 0.66, mid + 0.4 * (torn - 0.5));
+      foam = max(foam, here * mix(0.12 + 0.14 * gale, clamp(max(crest, net), 0.0, 1.0), seen));
+      col *= 1.0 - 0.40 * here * seen * smoothstep(-6.0, -1.0, back) * smoothstep(0.6, -0.6, back);          // (the steep face stands dark before the white: it is what makes a wave of a stripe)
     }
     // seen from close by it is a net: threads of foam round holes of dark water, closing up where it is thick
-    if (foam > 0.02 && metres < 1.2) {
-      float net = 1.0 - smoothstep(0.03, 0.36, textureLod(uNoise, p.yx / 9.7 + 0.05 * bits.rg, max(log2(metres * 26.4), 0.0)).b), thick = min(foam, 1.0);
-      foam = mix(foam, thick * smoothstep(0.12, 0.70, 1.15 * thick + 0.50 * net + 0.4 * (bits.g - 0.5) - 0.12), 1.0 - smoothstep(0.4, 1.2, metres)); heap = 0.80 + 0.34 * net;
+    if (foam > 0.02 && metres < 1.6) {
+      float web = 1.0 - min(1.15 * textureLod(uNoise, p.yx / 9.7 + 0.05 * bits.rg, max(log2(metres * 26.4), 0.0)).b + 0.65 * bits.b, 1.0), much = min(foam, 1.0), rim = 0.10 + 0.25 * smoothstep(0.2, 1.4, metres);
+      foam = mix(foam, smoothstep(0.96 - much - rim, 0.96 - much + rim, web) * (0.55 + 0.45 * much), 1.0 - smoothstep(0.5, 1.6, metres)); heap = 0.80 + 0.34 * web;
     }
     foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
 #ifdef NORTH

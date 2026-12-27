@@ -13,6 +13,7 @@ import { STAND_FRAG, SHADE_FRAG, LEAVES } from './around.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
 import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
+import { CLEAR_LINE, VIADUCT } from './viaduct.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
@@ -55,7 +56,7 @@ vec3 skyLut(vec3 d) {
   float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
   return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
 }
-vec4 ground(vec2 p) { return texture2D(uGround, ((p + uGrid.x) / uGrid.y + 0.5) / uGrid.z); }
+${CLEAR_LINE}vec4 ground(vec2 p) { return texture2D(uGround, ((p + uGrid.x) / uGrid.y + 0.5) / uGrid.z); }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vPic = vec2(0.0); vSide = vSun = vSunE = vAmb = vAlb = vAir = vec3(0.0); vRest = vec4(0.0);
 #ifdef UNDER
@@ -81,6 +82,7 @@ void main() {
   float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = worn.b < 0.215 ? -0.62 * smoothstep(0.62, 0.05, 10.0 * abs(worn.b - 0.1)) : (worn.b - 0.50196) * 2.0;      // (WORN_LEAN in land-worn.js)
   float bed = abs(worn.b - 0.1); if (bed < 0.009 && g.r > 4.0) return;      // (a burn runs here: LAND_FRAG, burn; and stones lie along it)
   vec2 w = uIsle + p, f = townUV(p);
+  if (uGrid.w > 0.5 && onLine(w - vec2(${VIADUCT.x.toFixed(1)}, ${VIADUCT.z.toFixed(1)}), g.r, aCell.z == 1.0 ? 1.0 : 0.0)) return;      // (nor on the old line, or through its viaduct)
   float busy = inTown(f);
   if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) return; busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
   if (low && steep > 0.36 || abs(ground(p + vec2(9.0, 6.0)).r - g.r) > (low ? 8.0 : 14.0)) return;      // (at the foot of a wall the ground drawn and the ground asked for are not the same: nothing hangs in the air there)
