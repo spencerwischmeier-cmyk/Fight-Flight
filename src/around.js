@@ -8,7 +8,7 @@
 // Units: u along the runway, v across it (the hills at -v, the sea at +v and at -u), metres from its middle, as in base.js.
 import * as THREE from 'three';
 import { buildCrags } from './crags.js';
-import { house } from './town.js';
+import { house, TOWNS } from './town.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
 import { inSlices, colourStrip } from './picture-slices.js';
@@ -200,7 +200,10 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const track = (u, v) => { const a = Math.abs(u) - 660, b = Math.abs(v + 42) - 162; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - 84 + 8 * Math.sin(u / 93 + 0.6) + 7 * Math.sin(v / 58 + 1.3); };
   const clear = (u, v) => CROFTS.every(c => Math.hypot(u - c[0], v - c[1]) > 26);
   const lane = (u, v) => Math.abs(u) > 560 && Math.abs(v) < 48 + 0.13 * (Math.abs(u) - 560);      // (under whoever comes in to land nothing stands taller than a bush)
-  const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); shade(u, v, k); };
+  // (the coast road runs through this country too, 1,400 m out: nothing stands in it, nor hangs its boughs over it)
+  const lengths = TOWNS.filter(t => t.island === isl.name).flatMap(t => t.roads.flatMap(r => r.slice(1).map((b, i) => [...r[i], b[0] - r[i][0], b[1] - r[i][1]])));
+  const onRoad = p => lengths.some(([x, z, dx, dz]) => { const k = Math.min(1, Math.max(0, ((p.x - x) * dx + (p.z - z) * dz) / (dx * dx + dz * dz))); return (p.x - x - dx * k) ** 2 + (p.z - z - dz * k) ** 2 < 100; });
+  const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3 || onRoad(p)) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); shade(u, v, k); };
   for (let from = 0; from < rows; from += 5) jobs.push(() => {
     for (let j = from; j < Math.min(rows, from + 5); j++) for (let i = 0; i < cols; i++) {
       const u = T.u0 + (i + 0.5 + (rnd() - 0.5) * 0.95) * T.step, v = T.v0 + (j + 0.5 + (rnd() - 0.5) * 0.95) * T.step, o = at(u, v), y = H[o], r = rnd(), r2 = rnd();
