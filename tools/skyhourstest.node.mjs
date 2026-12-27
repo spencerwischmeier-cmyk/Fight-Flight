@@ -18,7 +18,7 @@ const now = () => ({ el: Math.asin(atmo.sunDir.y) * 180 / Math.PI, sun: lum(atmo
 const jump = (a, b) => { let m = 0; for (let i = 0; i < a.lut.length; i++) if (i % 4 < 3) m = Math.max(m, Math.abs(a.lut[i] - b.lut[i]) / (a.lut[i] + 0.02)); return { el: Math.abs(a.el - b.el), sun: Math.abs(b.sun / a.sun - 1), amb: Math.abs(b.amb / a.amb - 1), lut: m }; };
 
 for (const name in LATE) {
-  G.setSky(name); G.prepareSky(name); emit('begin'); t += 5; for (let i = 0; i < 80; i++) frame();
+  G.setSky(name); G.prepareSky(name); emit('begin'); t += 5; DT = 0.02; for (let i = 0; i < 900; i++) frame(); DT = 0.5;      // (fifteen seconds of a flight's frames: the later hour is worked out in small pieces, one a frame, since round 23)
   let was = now(); const first = was, shades = sum(), most = { el: 0, sun: 0, amb: 0, lut: 0 };
   for (let i = 0; i < (LONG + 15) / DT; i++) { frame(); if (i % 2 === 1) { const n = now(), j = jump(was, n); for (const k in most) most[k] = Math.max(most[k], j[k]); was = n; } }
   const end = now(), other = sum(), L = atmo.kept.get(keyOf(name)), moved = shades.filter((s, i) => Math.abs(s - other[i]) > 50).length;
