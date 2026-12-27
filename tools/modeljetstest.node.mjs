@@ -111,9 +111,11 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     ok(trailing(m, 'stabR', { roll: 1 }).y > 0.05 && trailing(m, 'stabL', { roll: 1 }).y < -0.05, `${t} stick right: right tailplane trailing edge up, left down`);
     ok(trailing(m, 'rudder', { yaw: 1 }).x > 0.1, `${t} yaw right swings the rudder's trailing edge to the right`);
     ok(trailing(m, 'brake', { brake: 1 }).y > 0.5, `${t} the air brake opens upward`);
-    // the tailplanes droop: their tips sit well below their roots
+    // the tailplanes stand on top of the fin (round 23) and hang a little; pulled or pushed right over, they stay clear of the rudder under them
     const sr = placed(m, 'stabR', {}), tipY = Math.min(...sr.map(p => p.y)), rootY = Math.max(...sr.map(p => p.y));
-    ok(rootY - tipY > 0.9, `${t} the tailplanes droop (${(rootY - tipY).toFixed(2)} m from root to tip)`);
+    ok(tipY > 2.8 && rootY - tipY > 0.1 && rootY - tipY < 0.6, `${t} the tailplanes stand on the fin and hang a little (${(rootY - tipY).toFixed(2)} m from root to tip)`);
+    const rudderTop = Math.max(...placed(m, 'rudder', { yaw: 1 }).map(p => p.y)), low = Math.min(...[1, -1].flatMap(pitch => placed(m, 'stabR', { pitch, roll: 1 })).filter(p => p.x < 0.7).map(p => p.y));
+    ok(low > rudderTop + 0.05, `${t} the tailplanes, right over, clear the rudder by ${(low - rudderTop).toFixed(2)} m`);
     // the wing: spread, it fits the sheet; swept, both tips go back and in
     const spread = span([...placed(m, 'wingR', {}), ...placed(m, 'wingL', {})]), swept = span([...placed(m, 'wingR', { sweep: 1 }), ...placed(m, 'wingL', { sweep: 1 })]);
     ok(spread[1] <= 7.21 && spread[0] >= -7.21, `${t} spread, the wing fits the paint sheet (${spread.map(x => x.toFixed(2))})`);
