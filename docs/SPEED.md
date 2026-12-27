@@ -63,13 +63,13 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 
 | pipelines first asked for | before | now |
 |---|---|---|
-| behind the title, the most in one frame | **50** (the warm-up's one frame with everything in it) | 3 (7 in a frame that brings the parked aircraft's stage) |
+| behind the title, the most in one frame | **50** (the warm-up's one frame with everything in it) | 3 |
 | in the first frame of the first flight | 8 | 0 |
 | later in the flights (pools that had been empty: tracers, sparks) | 5 | 0 |
 
 - **`src/warm-bits.js`** takes the place of that one frame (`warmUp` in main.js): each thing in the scene is drawn once, by itself, two new kinds a frame, into a picture of 16 x 8 points of the same make as the real one. An instanced pool with nothing in it (`count` 0) is given one for that draw, or it would draw nothing and
   build nothing until its first shot. It runs after the shaders are ordered and the pictures sent, behind the title and behind a page or a briefing, never in the hangar (other lamps burn there). **Put a pool into the scene at the title or on `'ahead'`: what comes with its first shot is built then.** `tools/warmbitstest.node.mjs`.
-- **A thing whose shape is still to come is left out of every order** (`shapeless`): three.js builds another shader for a shape without numbers. So the longest shader of all, the great island's ground (86,000 letters), and the gorge's were each built twice behind the title, once for nobody.
+- **A thing whose shape is still to come is left out of every order** (`shapeless`): three.js builds another shader for a shape without numbers. So the longest shader of all, the great island's ground (86,000 letters), and the gorge's were each built twice behind the title, once for nobody. 118 shaders after the title, 125 before.
 - **A hot phone**: from some heat on iOS gives a page every second beat of its screen and no more. The governor had measured 60 as the game began, so it took 33 ms for slowness, went down to its coarsest step for nothing and stayed there for the rest of the flight. Now: every frame 33 ms, a third of the work and
   not a moment quicker: it is the phone that holds back, after 3.3 s the picture is given back, no finer than it was (half the frames are half the heat), and at the first frame quicker than 26 ms 60 is the aim again. A frame of 50 ms says that it is a slow phone after all (one held to 30 is late by 33, never by 17). In a pause
   it is known within a second. The pause menu's line (with "Show frame rate") says "held to 30 by the phone". `governortest`: 225 phones that are only slow, none taken for a hot one.

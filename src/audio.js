@@ -45,6 +45,7 @@ const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8,
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
 const STEP = { none: [1, 1, 1], talk: [0.42, 0.5, 0.9], alarm: [0.62, 0.6, 1], both: [0.38, 0.42, 0.9], cockpit: [0.4, 0.42, 0.7] };
 const GIVEWAY = 0.5;                          // the radio, for exactly as long as the cockpit's own voice speaks
+const UNDER = 0.6;                            // and an ordinary line while a missile is on its way: the alarm was 3 dB under a call's words (round 22), now it is over them. Not the lines that say so themselves (urgency 7 and more)
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // How the flying's music sounds in each of the conductor's states: [loudness, how much of its top is left (Hz), what is added over 2.5 kHz (dB)].
 // 'fight' is the piece untouched: the owner once found the music too low, so nothing here takes from it while anybody is near.
@@ -663,7 +664,8 @@ export class Sound {
   _duck(alarm) {
     const r = this.radio.cur, talk = !!(r && r.gain), jet = !!this.cockpit.cur?.gain;
     const want = jet ? 'cockpit' : talk ? (alarm ? 'both' : 'talk') : alarm ? 'alarm' : 'none', now = STEP[this.step];
-    if (jet !== !!this.giving) { this.giving = jet; this.talk.gain.setTargetAtTime(jet ? TALK * GIVEWAY : TALK, this.ctx.currentTime, DOWN); }
+    const give = jet ? GIVEWAY : alarm && talk && r.pri < 7 ? UNDER : 1;
+    if (give !== (this.giving ?? 1)) { this.giving = give; this.talk.gain.setTargetAtTime(TALK * give, this.ctx.currentTime, DOWN); }
     if (want === this.step) { this.stepAt = this.clock + HOLD; return; }
     const deeper = STEP[want][0] < now[0];
     if (!deeper && this.clock < this.stepAt) return;      // (a moment's grace after the last word: the next line may be on its way)

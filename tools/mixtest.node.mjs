@@ -74,6 +74,11 @@ const F = x => x.toFixed(1);
   check('the radio gives way to the cockpit voice and is back a fifth of a second after it', low < 0.55 && back > 0.95, `${low.toFixed(2)}, ${back.toFixed(2)}`);
 }
 {
+  // a call is being read out as a missile is launched: the alarm is over its words
+  const { chip } = await fly({ secs: 5, script: [[0.6, '', s => { s.say('cPair', { pri: 5, ttl: 5 }); }]], setup: (s, w) => { w.each = (_, __, t) => { if (t > 1.6 && !w.combat.missiles.length) w.combat.missiles.push({ alive: true, mine: false, age: 1, target: { isPlayer: true }, pos: v3(300, 2000, w.flight.pos.z + 1500) }); }; } });
+  const lv = p => Math.max(...levels(cut(phone(chip.take(p)), 2, 4))), a = lv('tone'), w = lv('voice'); check('a missile is on its way while a call is read out: the alarm is over the words, and the words can still be followed', a > w && w > a - 6, `${F(a)} against ${F(w)}`);
+}
+{
   // the alarm comes from the side the missile is on
   const { chip } = await fly({ secs: 3, script: [], setup: (s, w) => { w.each = (_, __, t) => { if (t > 0.5 && !w.combat.missiles.length) w.combat.missiles.push({ alive: true, mine: false, age: 1, target: { isPlayer: true }, pos: v3(1800, 2000, w.flight.pos.z + 600) }); }; } });
   const t = cut(chip.take('tone'), 1, 2.5), e = x => x.reduce((a, b) => a + b * b, 0);
