@@ -14,7 +14,7 @@ export class Twin extends Moment {
     d.pos.copy(r.pos).addScaledVector(r.right, 26); d.fwd.copy(r.fwd).addScaledVector(r.right, 0.5).normalize(); d.speed = r.speed; d.vel.copy(d.fwd).multiplyScalar(d.speed); d.quat.copy(r.quat); d.bank = r.bank;
     d.craft = r.craft; d.anchors = r.anchors; d.aircraft = r.aircraft; d.tint = r.tint; d.size = r.size; d.turn = r.turn * 0.86; d.hp = d.maxHp = 40; d.score = 0; d.made = true;
     d.k = { ...d.k, name: r.k.name, tag: r.k.tag, score: 0, fire: 0, fireRange: 0, spoof: 0, flareAt: 0, speed: r.k.speed * 0.96, burner: true };
-    this.tell.toast('Two of him now: the one that smokes is Magpie', 'info'); this.tell.say('rvMagpieTwo', 7, 0.3, 6);
+    this.tell.toast('Two of him: the real one smokes', 'info'); this.tell.say('rvMagpieTwo', 7, 0.3, 6);
   }
   update(dt, run) {
     const r = this.tell.rival?.(), C = this.C; if (!r) return;
@@ -44,7 +44,7 @@ export class Gate extends Moment {
       e.k = { ...e.k, name: 'Gatehouse', many: 'gatehouses', tag: 'GATEHOUSE', gunHit: e.k.gunHit * GATE.gun, flakHit: e.k.flakHit * GATE.gun, mslRange: 0 }; e.hp = e.maxHp = Math.round(e.maxHp * GATE.armour);
     }
     if (this.state !== 'stands') return; const e = this.ship, A = r.ace; if (!e.alive || !A || !r.alive) return;
-    if (!this.told && this.t > 9) { this.told = true; this.tell.toast('His gatehouse, all guns: go round it, or sink it', 'info'); }
+    if (!this.told && this.t > 9) { this.told = true; this.tell.toast('His gatehouse: go round, or sink it', 'info'); }
     if (A.phase >= 2 && !this.half) { this.half = true; A.dry = 99; this.tell.say('rvTollgateGate', 6, 1.2, 7); }
     // hard pressed he goes his usual way, straight on with the gun in his tail; but the way is always over his gate
     if (A.did === 'toll') { const dx = e.pos.x - r.pos.x, dz = e.pos.z - r.pos.z, d = Math.hypot(dx, dz); if (d > GATE.keep) { A.hx = dx / d; A.hz = dz / d; A.hy = Math.max(-0.12, Math.min(0.12, (900 - r.pos.y) / d)); } }

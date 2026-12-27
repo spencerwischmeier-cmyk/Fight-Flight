@@ -181,7 +181,9 @@ export function act2Pilots(ctx) {
   };
   // a plain fight, for the first act's: whoever is after Drover, then whoever is nearest
   const plain = () => { calm(); const J = game.missions.job; if ((J?.state === 'come' || J?.state === 'beside') && J.e) { inp.x = Math.max(-0.3, Math.min(0.3, -f.bank * 0.01)); inp.y = Math.max(-1, Math.min(1, -f.forward.y * 3)); return; }          // (he holds his fire for a salute)
-    const e = near(J?.state === 'in' ? J.hunters.list.map(h => h.e) : [], f.pos) ?? near(jets(), f.pos), g = game.missions.goal; if (e) dog(e); else go(g ?? { x: 0, z: 0 }, 1500); water(300); flares(); };
+    if (J?.state === 'burns' && J.place) { go({ x: 2 * f.pos.x - J.place.x, z: 2 * f.pos.z - J.place.z }, f.pos.y + 600); return; }
+    const M = game.missions, big = J?.state === 'up' && J.left < 50 && J.e?.alive ? J.e : null, low = big ?? near(M.cargo ?? [], f.pos) ?? M.targets?.find(x => x.alive && x.kind === 'radar') ?? near(M.targets ?? [], f.pos);          // (ships and what stands on the ground, once the sky near him is clear)
+    const e = near(J?.state === 'in' ? J.hunters.list.map(h => h.e) : [], f.pos) ?? near(jets().filter(x => x !== J?.e), f.pos, low ? 4500 : 1e9), g = game.missions.goal; if (e) dog(e); else if (low) ship(low, true); else go(g ?? { x: 0, z: 0 }, 1500); water(300); flares(); };
   // White Water: at the nearest to the ship, from ahead if he can, low enough to lock it; past it and round again
   const white = () => {
     calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], S = J._ship(), e = near(J.list.filter(s => !s.down && !s.out).map(s => s.e), S);

@@ -84,7 +84,7 @@ export class Rail extends Moment {
     const B = this.tell.base?.(), W = this.tell.wrap, tx = _a.x + W((B?.x ?? this.goal.x + 30000) - _a.x), tz = _a.z + W((B?.z ?? this.goal.z) - _a.z), d = Math.hypot(tx - _a.x, tz - _a.z) || 1;
     this.hx = (tx - _a.x) / d; this.hz = (tz - _a.z) / d; const e = sendWinged(C, _a, _b.set(this.hx, 0.1, this.hz), { x: tx, z: tz }); if (!e) { this.state = 'none'; return; }
     this.e = e; this.k = e.k; e.k = { ...e.k, own: this.rail, name: 'Big missile', tag: 'ROCKET' }; e.hp = e.maxHp = RAIL.armour; e.speed = 0; e.vel.set(0, 0, 0); this.state = 'up'; this.t = 0;
-    this.tell.toast('A big missile is being raised on the south slope', 'bad'); this.tell.say('a6Rail', 7, 0.3, 9);
+    this.tell.toast('A big missile is going up: burn it', 'bad'); this.tell.say('a6Rail', 7, 0.3, 9);
   }
   _stand(e, dt) {
     const C = this.C, k = clamp(this.t / RAIL.raise, 0, 1), up = 0.06 + 1.06 * k * k * (3 - 2 * k), c = Math.cos(up); this._at(...this.spot, _a);
@@ -117,7 +117,7 @@ export class Rail extends Moment {
   _burn() {
     this.state = 'burnt'; const C = this.C; this._at(...this.spot, _a); _a.y += 6; C.groundBlast?.(_a, 3); this.tell.boom?.(_a, 1); let n = 0;
     for (const o of [...this.tell.targets()]) if (o.alive && Math.hypot(o.pos.x - _a.x, o.pos.z - _a.z) < RAIL.blast) { C._hitEnemy?.(o, 150); if (!o.alive) n++; }
-    this.n = n; this.tell.toast(n ? `Burnt on its rail, and ${n === 1 ? 'one target' : `${n} targets`} with it` : 'Burnt on its rail', 'good'); this.tell.say('a6Burnt', 7, 0.5, 7);
+    this.n = n; this.tell.toast(n ? `Burnt, and ${n === 1 ? 'one target' : `${n} targets`} with it` : 'Burnt on its rail', 'good'); this.tell.say('a6Burnt', 7, 0.5, 7);
   }
   rows() { const S = this.state, R = RAIL; return S === 'burnt' ? [['Big missile', 'Burnt on its rail', R.burnt]] : S === 'caught' ? [['Big missile', 'Caught in the air', R.caught]] : S === 'up' ? [['Big missile', 'Never flew', R.idle]] : S === 'flown' || S === 'gone' ? [['Big missile', 'Got away', 0]] : []; }
   release() { const e = this.e; if (e?.alive && (e.kind === 'winged' || e.k?.id === WINGED.id)) { e.k = this.k; this.C.remove?.(e); } this.e = null; }
@@ -141,7 +141,7 @@ export class Powder extends Moment {
     if (this.state === 'sails') {
       if (!this.told && this.t > POWDER.at) { this.told = true; this.tell.toast('The middle one carries ammunition', 'info'); this.tell.say('a4Powder', 6, 0, 10); }
       if (e.alive) { this.place.copy(e.pos); return; }
-      this.state = 'burns'; this.t = 0; this.pop = 0.3; this.tell.toast('The ammunition ship is burning: get away', 'bad'); this.tell.say('a4Clear', 8, 0.1, 3); return;
+      this.state = 'burns'; this.t = 0; this.pop = 0.3; this.tell.toast('It is burning: get well clear', 'bad'); this.tell.say('a4Clear', 8, 0.1, 3); return;
     }
     if (e && e.sink > 0) this.place.copy(e.pos);          // (it goes with the world as it is moved along)
     if (this.state === 'burns') {
@@ -178,7 +178,7 @@ export class Straggler extends Moment {
     if (!this.state) {
       if (this.t < STRAGGLE.at || run.phase !== 1) return; const f = this.f = D.ships[1]?.alive && D.ships[1].pilot ? D.ships[1] : D.ships[2]; if (!f?.alive || !f.pilot || D.alive < 2) { this.state = 'none'; return; }
       this.state = 'out'; this.t = 0; f.lagging = 0; f.sinking = 0; C.explode?.(_a.copy(f.pos).addScaledVector(f.fwd, 2), 0.45, 0.4);
-      this.tell.toast(`${f.name} has lost an engine and drops back`, 'bad'); this.tell.say('d8Engine', 7, 0.3, 9); return;
+      this.tell.toast(`${f.name} has lost an engine`, 'bad'); this.tell.say('d8Engine', 7, 0.3, 9); return;
     }
     const f = this.f; if (this.state !== 'out' || !f) return;
     if (!f.alive || !f.pilot) { this.state = 'lost'; return; }

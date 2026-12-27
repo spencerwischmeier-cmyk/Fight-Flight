@@ -399,11 +399,11 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const { run, log, t } = fly(m, { every: 9 });
   check('Mission 7: a steady pilot beats all six aces and the two fighters and wins', log.result?.won && run.kills === 8 && log.sent.ace === 6 && log.sent.fighter === 2 && log.spawned === 8 && run.killPoints === 6 * POINTS.ace + 2 * POINTS.fighter, JSON.stringify(log.result));
   check('Mission 7: three aces, then their leader', log.goals.join('|') === 'Beat the three aces|Beat their leader', log.goals.join('|'));
-  check('Mission 7: the aces come one after another for a pilot who keeps up', fly(m, { every: 9, limit: 44 }).log.peak === 1 && log.peak >= 3 && log.peak <= 5, String(log.peak));
+  check('Mission 7: the aces come one after another for a pilot who keeps up', fly(m, { every: 9, limit: 44 }).log.peak === 1 && log.peak >= 2 && log.peak <= 5, String(log.peak));          // (their leader comes alone first, for a salute)
   const slow = fly(m, { every: 60, limit: 98 });
   check('Mission 7: a slow pilot has the next ace arrive before the last is down', slow.log.peak === 2 || slow.log.peak === 3, String(slow.log.peak));
   check('Mission 7: the leader is tougher than the rest and brings two ace wingmen, with two fighters to follow', m.phases[1].groups[0].tough > 1 && m.phases[1].groups[0].n === 1 && m.phases[1].groups.filter(g => g.kind === 'ace').reduce((n, g) => n + g.n, 0) === 3 && m.phases[1].groups.filter(g => g.kind === 'fighter' && g.at > 0).reduce((n, g) => n + g.n, 0) === 2);
-  check('Mission 7: Sundial calls the aces and the leader, the leader speaks, and the win has its own line', ['mAces', 'm7Half', 'mLeader', 'e7Leader'].every(k => log.says.includes(k)) && m.calls.win === 'm7Win' && LINES.e7Leader.who === 'enemy', log.says.join(' '));
+  check('Mission 7: Sundial calls the aces and the leader, the leader speaks, and the win has its own line', ['mAces', 'm7Half', 'a7Cold', 'a7Two'].every(k => log.says.includes(k)) && m.calls.win === 'm7Win' && LINES.e7Leader.who === 'enemy', log.says.join(' '));
   check('Mission 7: re-armed and patched up before the leader', log.resupplies === 2 && m.phases[0].rest >= 6);
   check('Mission 7: no clock and nothing to guard: only being shot down loses it', !m.time && !m.leaks && !m.goal && fly(m, { every: 60, hitEvery: 3 }).log.result?.why === 'down');
   check('Mission 7: takes a steady pilot about a minute and a half to three', t > 60 && t < 200, `${Math.round(t)} s`);

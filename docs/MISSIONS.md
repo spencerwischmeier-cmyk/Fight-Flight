@@ -18,6 +18,8 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
 | `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js`, `mission-show.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
 | `mission-limp.js`, `mission-wasps.js` | A moment of their own for two missions of the first act (Midnight Hold, Wasp Season): "Moments" below. |
+| `mission-moments.js` | The same for Long Shadows, Cold Morning, Salt Road, Slow Freight and a day of the daily sortie (round 22), and `Moment`, what they have in common. |
+| `mission-tricks.js` | What Magpie and Tollgate have up their sleeves (round 22). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -94,6 +96,8 @@ by the one before; they are never counted in the campaign (`campaign()` reads `M
 - *The prize.* `prize` credits the first time, and the paint. **A paint that is won has the id of what wins it** (`won` on the scheme, no price): `prizePaint(id)` hands it to
   `progress.give('paint', id)` after any win, so a scheme called `nightwharf` goes to whoever wins that mission. Everything new in the hangar after a win
   (paint or aircraft, whoever gave it) is named in the debrief.
+- *Two with a trick of their own* (round 22, `src/mission-tricks.js`). *Magpie*, at 62% of his armour, sends out a double of tin in his own aircraft and colours: it never fires, one hit is enough for it, and it does not win the duel; the one that smokes is him. *Tollgate* has a warship at anchor under the fight, his gatehouse (guns at 0.45, no missiles):
+  whenever he goes his usual way (`toll`) the way is over it. It is marked; it can be gone round, or sunk for 500 points, and then he turns round and fights.
 - `game.missions.rivals`: `{ list, beaten, all, foe, who }`; `'mission:end'` carries `rival` (the id, or null). One life to spare (`lives: 1`).
 
 ## Needle's Eye (round 11)
@@ -186,6 +190,15 @@ A mission of the first act may have a class of its own as the second act's have 
 - **Wasp Season: the wedge** (`src/mission-wasps.js`). For the last twelve their ace brings five drones in a wedge behind him; they break when he is 2 km off, when one is hit, or after 16 s. When the ace goes down every drone flies blind for 15 s (`LOST`). The sky is let
   thin out before he comes (`first: 26` on the part's reinforcements). A pilot in his first hour does neither better nor worse than before.
 
+Round 22, all four in `src/mission-moments.js`, looked at one by one by `tools/missionmomenttest.node.mjs`. A class with `plain: true` leaves the marks to the mission; `mine(e)` says that an enemy is the class's own: its end is told to the class and the rules do not count it.
+
+- **Long Shadows: the salute** (`Thorn`, `SALUTE`). Their leader comes before his wingmen (they are 23 s later, the fighters 52, Ember Two and Three 26), alone, from ahead, guns cold: he lets himself be caught up, sits 45 m off the right wing for six and a half seconds, rocks his wings, and rolls away.
+  Let him: 700 points. Shot at, he goes at once and there is nothing. He holds his place in a turn (the slot's own speed is what he flies), and is never nearer than 39 m.
+- **Cold Morning: the big missile** (`Rail`, `RAIL`). 13 s into the second part a winged missile is raised on the south slope in its own white breath; 50 s later (62 on Easy, 44 on Hard) it goes, low, for Harrow. Burnt on its rail 700 points, and the missile site beside it goes too (`blast`); caught in the air 300; all targets gone first 300; away: nothing but the words.
+- **Salt Road: the ammunition ship** (`Powder`, `POWDER`). The middle one of the second convoy. Sunk, it burns 4.2 s and then goes up: whatever sails within 640 m loses 78% of its armour (the warship is 430 m ahead, the other cargo ship as far behind), whoever is within 950 m of it is hurt, never killed. 250 points for each it takes with it.
+  It is also what a slow pilot needed: on Hard he lost this mission four times in four, now he wins it.
+- **Slow Freight: the one who falls behind** (`Straggler`, `STRAGGLE`). 13 s into the second part Drover Two loses an engine, falls 1,600 m behind and 420 m down (`lagging`, `sinking` on the friend, read in `mission-convoy.js`), and two fighters come for him alone (`hunt(e, f)`). After 34 s his load goes over the side under three parachutes and he climbs back: 700 points. Lost, he is a transport lost, as any.
+
 ## Act two (round 20)
 
 Five missions after the Nightwharf, 11 to 15. **All five are built** (round 20: written and flown by the stand-ins in one night; 13 to 15 have had less polish than 11 and 12). They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
@@ -217,10 +230,12 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - With the last tender gone everybody still up goes home; 600 points for each who gets there (`MERCY` in `mission-hunters.js`: a little more than for shooting one down), and nothing for one shot on his way (a row of its own takes it back). Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
 - *Hit, she is harder to hit* (round 21, `_screen`): 0.11 more of the missiles miss her after every hit, and at the third she says she is laying smoke. Without it the slow stand-in lost her four times in five even on Normal. On Hard nine in ten of the missiles that struck *him* were the warships':
   they fire 2.6 times as seldom as others there (`calm`; 2 on Normal, 1.6 on Easy), and he may be shot down once more (`lives: 5`). Now he wins about eight in ten on Hard (eleven of fourteen), and always on Normal.
+- *Left alone* (round 22, `_alone`): 100 s after he last did anything for her (a hit on a ship, an enemy shot down, a lock) her decoys and her two wingmen begin to run dry, and 130 s later there is nothing left of them: she is lost in some five minutes. No stand-in that plays, slow or not, ever comes to it (`worth` stays 1; the test looks).
 ### Small Light (`src/mission-light.js`)
 
 - *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. It is found within 1,100 m, ahead of him, with no more mist between than lets a lamp through (`cloudBetween` 2; the mist lies from 50 to 200 m: he sees it from right above or from under, late from inside). Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
 - *Drover* is a friend flown by `src/mission-drover.js` (`FlyingBoat`): `glide(s)` down to the water, `stage` 'in', 'sat' (34 s), 'run', 'up', 'gone'. On the water he is a sitting duck: helicopters within 900 m take 13 off him every second and a half. `armour` is the lever: 520 on Normal.
+- *Slow and on Hard* (round 22): as Drover lifts off, all but two of those still after him turn for home (`_calledOff`; Evensong has talked them out of it), and under a third of his armour a hit costs him half. The slow stand-in lost him three times in five, now he wins (five of five).
 - `src/mission-raft.js`: the raft and the green dye on the water, two draw calls, made as the mission begins.
 ### Following Sea (`src/mission-follow.js`)
 
@@ -245,6 +260,8 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *The guard*: three or four aces who do not listen. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
 - *The Commodore* is a named ace (`spawnAce`); the friends go round five kilometres off (`_aside`). At 24% of his armour Evensong tells him to turn for home, and he does: to let him go is worth 1,500, to shoot him an ace's points, and the mission is won either way.
 - The act has a closing screen of its own (`showEnd(2)`, `CLOSING2`), from the last debrief and from "Campaign report" on the list.
+- `node tools/missionmomenttest.node.mjs [thorn|rail|powder|straggler|twin|gate]` (round 22, twenty seconds): each moment and each rival's trick by itself.
+- `tools/missionshots.mjs` is a list of pictures as steps; `node tools/missionshots.node.mjs [picture number]` plays it on the real page in plain Node (does every moment come, does every camera look at something), and `missionact2test.chrome.mjs 640 300 shots` takes them (`FROM=48`: from that picture on).
 - `node tools/missionwords.node.mjs [mission|all] [level] [dice] [sharp|fair|slow]` (round 21): what the radio says in a mission, as it falls in a real flight, with the real radio and the recordings' lengths; names every line dropped, cut short, or begun over four seconds late. `TOASTS=1`: the notices too. A notice may have a `wait` and a `ttl` for its line.
 - `node tools/missionact2test.chrome.mjs 640 300 moments`: pictures of round 21's moments only.
 - `node tools/missionact2whole.node.mjs small-light` flies one from its briefing to the landing on the real page, in Node (a quarter of an hour); `missionact2test.chrome.mjs` takes the pictures (`shots/a2.jpg`).
@@ -262,6 +279,7 @@ The briefing shows the last seven days, a square a day with the rank it was won 
 
 `dailyFor(key)` makes a mission from the date (`dayKey()`, the player's own calendar): a job (sweep, bombers, convoy, strike, hold), a place, a sky, a name and one
 rule (`TWISTS`): guns and rockets only, no flares, one load of missiles, low fuel (a clock), one life, aces, and a gunship, a jammer or helicopters over the base when `game.arsenal.kinds` has them.
+Round 22: *one life* pays double the first win (by itself it was the dull one); *Two of ours* (two friends with fighters on their tails cross his nose; saved they fly with him for 45 s, 350 points each: `Day` in `mission-moments.js`) and *Skimmer* (one at 0.62 of its armour, 28 s in). A rule may have `from`, the first day it can come up, so that a new one does not change the sortie somebody has begun today.
 Its id is `'daily'`; it goes through `MissionRun`, the readout and the debrief as any mission, but never into the campaign's record. `holdRule` in
 `missions.js` keeps the player to the rule every frame. Changing the order of anything in `mission-daily.js` changes every day's sortie: harmless, but two
 players on different versions would fly different ones. `?day=2026-12-31` flies another day's.
@@ -719,11 +737,11 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Last Light | 7,392 1:30 AAAS / 7,392 1:26 AAAS / 7,336 1:50 BBAA | 9,210 1:37 AASS / 9,120 2:01 AASS / 8,174 2:56 CBBB | 11,338 1:49 AAAS / 10,920 2:07 BAAA / 8,393 3:22 CCCB |
 | Harrow Watch | 9,878 1:55 ASSS / 10,309 2:18 ASSS / 9,477 2:47 CBAA | 12,792 2:21 ASSS / 10,628 2:48 BBAA / 9,182 3:09 BBBB | 13,080 2:36 BBSS / 12,038 2:55 BAAA / 9,510 3:25 CB-- |
 | Wasp Season (round 21, five flights) | 9,248 2:48 / 9,682 2:46 / 9,330 3:24 | 12,190 2:40 / 11,458 2:49 / 11,366 3:35 | 14,925 2:35 / 14,933 2:42 / 9,888 4:04 (all won) |
-| Salt Road | 7,422 2:28 BBAS / 7,461 2:12 BBSS / 5,317 3:37 CBBB | 9,870 2:25 ASSS / 6,610 3:08 BBAA / 3,620 4:18 B--- | 9,743 2:27 ASSS / 7,070 3:18 BA-- / 0/4 won |
+| Salt Road (round 22, three) | 7,826 1:18 / 7,691 1:38 / 6,798 3:08 | 10,312 1:32 / 8,358 2:46 / 4,786 4:50 | 10,403 2:04 / 8,218 3:22 / 3,318 5:00 (all won) |
 | Midnight Hold (round 21, five) | 9,920 3:02 / 9,000 3:02 / 8,000 3:02 | 11,250 3:02 / 9,014 3:04 / 7,578 3:03 | 13,750 3:02 / 8,250 3:08 / 7,308 3:09 (four of five) |
-| Cold Morning | 8,211 2:52 AASS / 7,963 3:11 BBAA / 7,906 3:19 BBAA | 10,254 2:41 BASS / 9,454 3:29 BBAA / 8,390 4:00 BBBA | 10,723 3:13 AASS / 8,188 4:15 BBBA / 4,455 6:05 CCC- |
-| Long Shadows | 10,304 1:35 BASS / 10,440 1:43 AASS / 8,792 2:19 BBBA | 12,760 1:50 BSSS / 12,610 2:10 AASS / 11,804 2:46 BBAA | 15,713 2:02 AASS / 14,813 2:27 BAAA / 14,545 3:19 BBAS |
-| Slow Freight | 13,635 3:24 AASS / 13,416 3:24 BAAA / 12,202 3:24 CCBB | 16,548 3:24 BASS / 12,600 3:24 BBBA / 11,440 3:24 CBBB | 20,450 3:24 AASS / 16,355 3:24 AAAA / 12,970 3:24 CB-- |
+| Cold Morning (round 22, three) | 9,419 2:12 / 9,186 2:28 / 8,618 3:37 | 11,266 2:50 / 10,832 3:16 / 9,398 3:55 | 11,875 3:31 / 9,775 3:58 / 7,210 5:34 (two of three) |
+| Long Shadows (round 22, three) | 10,680 1:50 / 10,256 1:57 / 9,384 2:19 | 12,650 2:11 / 13,230 2:17 / 12,084 3:36 | 15,875 2:14 / 15,883 2:44 / 14,620 3:43 (all won) |
+| Slow Freight (round 22, three) | 14,240 3:24 / 13,221 3:24 / 12,646 3:24 | 18,300 3:24 / 15,122 3:24 / 12,100 3:24 (two of three) | 19,828 3:24 / 16,830 3:24 / 13,788 3:24 (two of three) |
 | Low Tide | 4,712 2:02 AAAA / 4,867 1:40 SSSS / 1,056 1:40 CCCC | 5,890 2:02 SSSS / 5,590 2:03 AAAA / 0 2:08 CCCC | 7,288 2:08 SSSS / 6,928 2:10 AAA- / 0 2:21 CC-- |
 | Nightwharf (round 14, its parts a quarter lighter) | 9,782 to 10,000 3:51 AA / 9,272 to 10,115 5:36 BS / 8,694 to 8,912 7:45 BB | 12,200 4:22 ASSSA / 11,342 7:00 BAAAS / 8,322 10:09 BBBAB | 13,500 to 14,798 4:35 AA / 11,480 to 14,930 7:20 SA / 11,638 12:06 A- |
 | Long Swell (round 21, four) | 11,307 2:09 / 9,373 2:51 / 9,970 5:34 | 12,732 2:45 / 13,132 5:04 / 7,228 8:07 | 17,125 3:22 / 13,445 5:50 / 9,725 10:49 (all won) |
@@ -736,7 +754,7 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |
 
-The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 38 / 47 / 82, Tollgate 38 / 50 / 77, Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
+The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 65 / 66 / 84 (round 22), Tollgate 53 / 81 / 133 (round 22), Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
 Old Seven 86 / 92 / 163. `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
 
 ## Testing

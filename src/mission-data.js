@@ -361,7 +361,7 @@ export const MISSIONS = [
         goal: 'Beat their leader', plan: 'Beat their leader, his two wingmen and the last two fighters',
         objective: { type: 'destroyAll' },
         groups: [
-          { n: 1, kind: 'ace', tough: 1.6, job: true },          // (their leader, alone, with his guns cold: src/mission-moments.js)
+          { n: 1, kind: 'ace', tough: 1.6, job: true, bearing: 0, distance: 8500 },          // (their leader, alone, with his guns cold: src/mission-moments.js puts him where he comes from; the numbers are for the briefing's table)
           { n: 1, at: 23, kind: 'ace', bearing: 135, distance: 7600, hold: 6, toast: 'Two wingmen of his, from behind', say: 'a7Two' },         // (they come round behind, one each side)
           { n: 1, at: 23.1, kind: 'ace', bearing: -135, distance: 7600, hold: 6 },
           { n: 2, at: 52, kind: 'fighter', bearing: 180, distance: 7000, hold: 5, toast: 'Two more, behind you' },       // (and the last of the flight, to keep it a melee)
@@ -370,8 +370,8 @@ export const MISSIONS = [
         // two of the five between them; then they are out of missiles and the rest are the player's.
         friends: { n: 2, at: 26, bearing: 28, distance: 320, hold: 3, most: 2, toast: 'Ember Two and Three are with you', say: 'wJoin',
           gone: { toast: 'Your wingmen are heading home: the rest are yours', say: 'm7Alone' } },
-        start: { toast: 'Their leader, alone, and his guns are cold', say: 'a7Cold' },
-        tips: [{ at: 4, toast: 'Hold your fire: let him come beside you' }, { at: 44, toast: 'The leader takes a lot of hits' }],
+        start: { toast: 'Their leader, alone, guns cold', say: 'a7Cold' },
+        tips: [{ at: 4, toast: 'Hold fire: let him come beside you' }, { at: 44, toast: 'The leader takes a lot of hits' }],
         done: { toast: 'Thorn flight is finished' },
       },
     ],
