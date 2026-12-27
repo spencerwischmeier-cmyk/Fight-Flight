@@ -19,7 +19,7 @@ const { buildIslands, heightAt, landBetween } = await import('../src/island-shap
 const { game, emit } = await import('../src/game.js'), { install } = await import('../src/missions.js');
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, flight = new Flight({ pitch: 0 });
 const deck = (a, b) => { const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y), t = Math.max(0, Math.min(hi, 1700) - Math.max(lo, 950)); return hi - lo < 1 ? 0 : t / (hi - lo) * a.distanceTo(b) / 220; };
-const world = { noise: null, cloudAt: () => 0, cloudBetween: ['following-sea', 'lights-out'].includes(want) ? deck : () => 0, reset: false }, combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
+const world = { noise: null, cloudAt: () => 0, cloudBetween: want === 'following-sea' ? deck : () => 0, reset: false }, combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 let t = 0; combat.onEvent = (name, a, b, c) => { s.event(name, a, b, c); emit(name, a, b, c); }; combat.setEnabled(false); combat.setLevel(level);
 const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...ACT_TWO, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]), isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), toasts = [];
 const carrier = { on: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), place(o) { this.on = true; this.pos.set(o.x, 0, o.z); this.vel.set(-Math.sin(o.heading) * o.speed, 0, -Math.cos(o.heading) * o.speed); }, remove() { this.on = false; } };

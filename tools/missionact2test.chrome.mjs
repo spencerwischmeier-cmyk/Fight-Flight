@@ -29,7 +29,10 @@ try {
   await page.evaluate(async () => {
     const G = window.__game, R = G.renderer, f = G.flight, c = G.combat, M = G.camera, V = M.position.constructor, off = () => {};
     const parts = [[R, 'render', R.render], ...[[G.world, 'render'], [G.post, 'render'], [G.jet, 'render'], [G.hud, 'draw']].map(([o, k]) => [o, k, o[k]])];
-    const lights = on => { for (const [o, k, was] of parts) o[k] = on ? was : off; if (on) G.world.reset = true; };
+    // (with the lights off nothing goes to the screen; but what is drawn into a picture of its own still is: a new sky's surroundings, which every aircraft
+    // mirrors, are made with this very call, and left out they were black: round 20's sheet had four black aircraft)
+    const dark = function (...a) { if (R.getRenderTarget()) return parts[0][2].apply(R, a); };
+    const lights = on => { for (const [o, k, was] of parts) o[k] = on ? was : o === R ? dark : off; if (on) G.world.reset = true; };
     let q = [], now = performance.now(), n = 0; window.requestAnimationFrame = fn => { q.push(fn); return ++n; }; while (!q.length) await new Promise(r => setTimeout(r, 20));
     const one = (hz = 60) => { now += 1000 / hz; const l = q; q = []; for (const fn of l) fn(now); };
     const [{ act2Pilots }, { PLAYER_TARGET }] = await Promise.all([import('./tools/missionpilots.mjs'), import('./src/combat.js')]), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), v = f.pos.clone(), inp = { ...G.landing.input };

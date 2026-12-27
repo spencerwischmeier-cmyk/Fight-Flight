@@ -31,13 +31,13 @@ export const SMALLLIGHT = {
     spots: [[-1900, -1500], [1700, -2300], [2500, 700], [-700, -3000], [900, 1500], [-2300, 900]], sight: 1100, helis: { x: -10500, z: -2500, at: 16, n: 2 },
     run: [-0.82, -0.57], armour: { easy: 620, normal: 520, hard: 420 }, load: 34, clear: 6500,
   },
-  calls: { win: 'a22Win', fire: 'd22Fire' },          // (Drover says so himself when he is shot at)
+  calls: { win: 'a22Win' },
   phases: [
     {
       goal: 'Find the light', plan: 'Find Ember Two by the beacon, before their helicopters do',
       objective: { type: 'job' }, mood: 'mist',          // (quiet: the beacon is to be heard)
       start: { toast: 'Turn until the beeps come faster', say: 'a22Go' },
-      tips: [{ at: 9, toast: 'The mist hides it until you are near' }, { at: 18, toast: 'Two helicopters want that light too', say: 'a22Helis' }, { at: 34, say: 'w22Near' }, { at: 60, toast: 'See where the helicopters are going' }],
+      tips: [{ at: 9, toast: 'The mist hides it until you are near' }, { at: 18, toast: 'Two helicopters want that light too', say: 'a22Helis' }, { at: 60, toast: 'See where the helicopters are going' }],
       done: { toast: 'There: a raft, and green dye', say: 'w22Found' }, rest: 0,
     },
     {
@@ -49,8 +49,8 @@ export const SMALLLIGHT = {
         { n: 2, at: 84, job: true, kind: 'heli', from: -70, run: 5200, toast: 'More helicopters: they will not stop' },
         { n: 2, at: 104, job: true, kind: 'fighter', from: 150, run: 7600, toast: 'Two more, from behind him' },
       ],
-      start: { say: 'd22In' },
-      tips: [{ at: 7, say: 'v22Name' }, { at: 17, say: 'a22Voice' }, { at: 25, toast: 'A lock or a hit draws them onto you' }],
+      start: { say: 'd22In', wait: 6.5 },
+      tips: [{ at: 12.5, say: 'v22Name' }, { at: 23, say: 'a22Voice' }, { at: 25, toast: 'A lock or a hit draws them onto you' }],
       done: { toast: 'Drover One is off the water', say: 'd22Up' }, rest: 0,
     },
     {
@@ -58,18 +58,18 @@ export const SMALLLIGHT = {
       objective: { type: 'job' },
       turn: ['dusk', 40],
       groups: [
-        { n: 1, at: 2, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 7, say: 'e22Ace', toast: 'An ace who does not listen' },
+        { n: 1, at: 2, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 7, toast: 'An ace who does not listen' },
         { n: 2, at: 8, job: true, kind: 'fighter', from: -40, run: 7000 },
       ],
-      tips: [{ at: 14, say: 'w22Tea' }],
+      tips: [{ at: 7.5, say: 'e22Ace' }, { at: 15, say: 'w22Tea' }],
       done: { toast: 'They are clear' }, rest: 0,
     },
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
-      objective: { type: 'reach', within: 6000, least: 16 }, mood: 'home',
+      objective: { type: 'reach', within: 6000, least: 21 }, mood: 'home',
       to: { x: -600, y: 120, z: 12500, name: 'Morrow', ship: true },
       at: { x: 1500, y: 900, z: 1500, toward: { x: -600, z: 12500 } },
-      tips: [{ at: 1.5, say: 'v22Courier' }, { at: 13, say: 'a22Think' }],
+      tips: [{ at: 0.5, say: 'v22Courier' }, { at: 12, say: 'a22Think' }],
     },
   ],
 };
@@ -111,6 +111,8 @@ export class SmallLight {
     for (const e of this.helis) { if (e.alive && Math.hypot(wrap(e.pos.x - this.raft.x), wrap(e.pos.z - this.raft.z)) < 170) this.there.add(e); if (!e.alive) this.there.delete(e); }
     if (this.there.size) { if (!this.over) this.tell.toast('They are over the raft: stop them', 'bad'); this.over += dt; }
     f.failed = this.over > 12 ? 'taken' : undefined;
+    // (he hears whoever is really there: Ember One, or the helicopters)
+    if (!this.heard && this.t > 12 && (d < 2900 || this.helis.some(e => e.alive && Math.hypot(wrap(e.pos.x - this.raft.x), wrap(e.pos.z - this.raft.z)) < 1500))) { this.heard = true; this.tell.say('w22Near', 5, 0, 7); }
     // seen: near, not too high, and somewhere in front of him; or right over it
     const dx = this.raft.x - P.pos.x, dz = this.raft.z - P.pos.z, on = (dx * P.fwd.x + dz * P.fwd.z) / Math.max(d, 1);
     // (and through the mist, which lies from 50 to 200 m over the water: seen from right above, or from under it, long before it is seen across it)
@@ -172,6 +174,11 @@ export class SmallLight {
     this.hpWas = d.alive ? d.hp / d.maxHp : this.hpWas;
     if (run.phase === 1) { f.left = this.boat.left(); f.complete = this.stage === 'up' || this.stage === 'gone'; }
     else if (run.phase === 2) { const off = Math.hypot(d.pos.x - this.raft.x, d.pos.z - this.raft.z); f.far = Math.max(0, this.R.clear - off); f.complete = this.stage === 'gone' && off > this.R.clear; }
+  }
+  // Drover is hit, and says so: twice while he is on his floats, once when he is off them
+  shot() {
+    const up = this.stage === 'up' || this.stage === 'gone', key = up ? 'd22Behind' : 'd22Fire', n = this.told ??= { d22Behind: 0, d22Fire: 0 };
+    if (n[key] < (up ? 1 : 2) && this.tell.say(key, 4, 0.3, 4, 25)) n[key]++;
   }
   driven() {} kill() {}
   owns() { return false; }

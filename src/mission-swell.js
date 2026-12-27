@@ -18,7 +18,7 @@ export const SWELL = {
   brief: ['a21Brief1', 'a21Brief2', 'a21Brief3'],
   expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
   suits: { by: 'speed', text: 'A fast one does well: it is a long way to the tenders, and back.' },
-  lives: 4, par: 330, leaks: 6, ranks: { S: 13000, A: 11000, B: 6000, easy: { S: 8900, A: 7700, B: 5500 }, hard: { S: 15000, A: 11000, B: 7500 } },
+  lives: 5, par: 330, leaks: 6, ranks: { S: 13000, A: 11000, B: 6000, easy: { S: 8900, A: 7700, B: 5500 }, hard: { S: 15000, A: 11000, B: 7500 } },
   through: { one: 'A missile', many: 'missiles', row: 'Hits on the Morrow', why: 'The Morrow was hit too often' },
   hints: { leak: 'With each tender gone the flights come more slowly. A lock or a hit turns an attacker on you, and off the Morrow.' },
   goal: { island: 'Gull Rocks', reach: 500, town: { x: 30000, z: 62500, name: 'Morrow' } },
@@ -28,7 +28,8 @@ export const SWELL = {
   // the tenders and the warships with them, metres from the goal; how often one of them sends a flight up, and what is in it
   battle: {
     tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
-    first: 3, every: { easy: 45, normal: 36, hard: 38 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
+    calm: { easy: 1.6, normal: 2, hard: 2.6 },          // (how much more seldom than others the warships fire: on Hard nine in ten of the missiles that struck a slow pilot were theirs)
+    first: 3, every: { easy: 45, normal: 36, hard: 38 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off, before she is hit; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
     flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
   },
   calls: { leak: ['a21Hit', null, 'a21Hit2', null], lastLeak: 'a21Last', win: 'a21Win' },
@@ -74,6 +75,7 @@ export class Swell {
     // the Morrow as the fight sees her: a friend that is in nobody's list. Her decoys work as a jet's flares do.
     this.deck = { friend: true, ship: false, name: 'Morrow', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 3, target: null,
       k: { spoof: this.B.decoys[L] }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(F?.x ?? -1, 0, F?.z ?? 0) };
+    this._screen();
     this._sail(0); this._at = new THREE.Vector3(); this._way = new THREE.Vector3();
     this._orbit = (f, dt) => this._circle(f, dt);
   }
@@ -92,7 +94,7 @@ export class Swell {
     const list = C.spawnShips?.([...B.tenders.map(s => ({ kind: 'cargo', x: X(s.x), z: Z(s.z), heading: to(s), speed: B.speed })), ...B.warships.map(s => ({ kind: 'escort', x: X(s.x), z: Z(s.z), heading: to(s), speed: B.speed, calm: true }))]) ?? [];
     for (const e of list) {
       if (e.kind === 'cargo') { e.k = this._tender ??= { ...e.k, name: 'Tender', many: 'tenders', tag: 'TENDER' }; this.tenders.push(e); }
-      else e.k = this._warship ??= { ...e.k, gunHit: e.k.gunHit * 0.6, flakHit: e.k.flakHit * 0.6, mslEvery: e.k.mslEvery * 1.6 };          // (they are there to be reckoned with, not to be the whole of it)
+      else e.k = this._warship ??= { ...e.k, gunHit: e.k.gunHit * 0.6, flakHit: e.k.flakHit * 0.6, mslEvery: e.k.mslEvery * this.B.calm[this.level] };          // (they are there to be reckoned with, not to be the whole of it)
     }
     return list.length;
   }
@@ -187,14 +189,16 @@ export class Swell {
     // hit three times, she smokes
     if (this.hits > 2 && (this.smoke -= dt) <= 0 && D.pos.distanceToSquared(C.player.pos) < 144e6) { this.smoke = 0.3; this._at.copy(D.pos).addScaledVector(D.fwd, -40); this._at.y = 42; C._spawn?.('soot', this._at, 5, 13, 3, 9, 7, 34); }
   }
-  _hit() { const C = this.C; this._at.copy(this.deck.pos).addScaledVector(this.deck.fwd, (this.hits * 37) % 120 - 60); this._at.y = 24; C.groundBlast?.(this._at, 0.9, true); }
+  // Every hit makes her harder to hit again: from the third she lays smoke, and says so. (Without it a slow pilot lost her four times in five, however he flew.)
+  _screen() { this.deck.k.spoof = Math.min(0.88, this.B.decoys[this.level] + 0.11 * this.hits); }
+  _hit() { const C = this.C; this._screen(); if (this.hits === 3) this.tell.toast('The Morrow lays smoke: harder to hit', 'info'); this._at.copy(this.deck.pos).addScaledVector(this.deck.fwd, (this.hits * 37) % 120 - 60); this._at.y = 24; C.groundBlast?.(this._at, 0.9, true); }
   _twoIsHit(two) {
     this.struck = true;
     for (const h of this.hunters.list) h.roused = 1e9;          // (and now they want the player)
     for (const e of this.three) { e.prey = null; e.preyT = 0; }
     if (!two?.alive) return;
     two.pilot = null; this.C._hitFriend?.(two, 1e5);
-    this.tell.say('w21Hit', 8, 0.4, 8); this.tell.say('a21Chute', 7, 5, 14);
+    this.tell.say('w21Hit', 8, 0.4, 8); this.tell.say('a21Chute', 7, 9, 14);
     const three = this.wings[1]; if (three?.alive) { three.pilot = null; three.target = null; }          // (Ember Three fights on, on his own)
   }
   // The tenders are gone: Evensong tells whoever is left to go home, and they do.

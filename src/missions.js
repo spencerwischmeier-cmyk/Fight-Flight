@@ -237,7 +237,7 @@ const io = {
   calm() { hunt?.calm?.(); },          // (the cruiser's escorts have stopped for her crew)
   notice(n) {
     if (n.toast) game.toast(n.pad && game.controls?.pad ? n.pad : n.toast, n.kind);          // (in the words of what he has in his hands)
-    if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6);
+    if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6, n.wait ?? 0, n.ttl ?? 9);
     if (run?.lim.leaks) showLeaks();
   },
   objective(o) {
@@ -509,7 +509,7 @@ const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
   ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
-  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape),
+  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour,
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
 // behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)
@@ -1602,7 +1602,7 @@ export function install() {
   on('friend:down', onFriendDown);
   on('driven', e => { if (run && !run.over) job?.driven?.(e); });
   // a transport under fire: its captain says so, once in a while; and when it has lost half of what it can take
-  on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
+  on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (job?.shot) job.shot(); else if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
   // the flying fortress loses a part, or its core and with it the fight (counted then: nothing it does after matters)
   on('fortress:part', p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
   on('fortress:phase', p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });
