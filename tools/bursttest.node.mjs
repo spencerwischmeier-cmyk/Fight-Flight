@@ -3,13 +3,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import { BOX, HEAT, LAST, READY, SHOTS, boxAt, frameAt, putBurst, putHeat, wantBurst } from '../src/burst-picture.js';
+import { BOX, HEAT, LAST, LONG, MID, READY, SHOTS, at as sizeAt, frameAt, putBurst, putHeat, wantBurst } from '../src/burst-picture.js';
 import { setup, step, seed } from './pilotwatch.node.mjs';
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, more); }, root = path.resolve(import.meta.dirname, '..');
 const kb = f => fs.statSync(path.join(root, 'art', f)).size / 1024;
 check('both files are there and light', kb('burst.webp') > 40 && kb('burst.webp') < 230 && kb('burst-heat.webp') > 5 && kb('burst-heat.webp') < 70, `${kb('burst.webp').toFixed(0)} and ${kb('burst-heat.webp').toFixed(0)} KB`);
-check('one width a picture, and it only grows, never by a jump', BOX.length === SHOTS && BOX.every((b, i) => b > 1 && (!i || (b >= BOX[i - 1] && b < BOX[i - 1] * 1.3))), `${BOX[0]} to ${BOX[SHOTS - 1]} m`);
-{ let was = -1, ok = true, most = 0; for (let t = 0; t < 9; t += 1 / 60) { const f = frameAt(t); ok &&= f >= was && f < SHOTS - 1 && Number.isFinite(boxAt(f)); if (t > 0.2) most = Math.max(most, f - was); was = f; } check('time runs through them in order and stops at the last but one, less than one a frame after the first fifth of a second', ok && most < 1 && frameAt(LAST) > SHOTS - 2, most.toFixed(2)); }
+for (const [n, A] of [['height', BOX], ['length', LONG]]) check(`one ${n} a picture, and it only grows, never by a jump`, A.length === SHOTS && A.every((b, i) => b > 1 && (!i || (b >= A[i - 1] && b < A[i - 1] * 1.3))), `${A[0]} to ${A[SHOTS - 1]} m`);
+check('longer than high, and its middle never jumps', LONG.every((l, i) => l > BOX[i]) && MID.length === SHOTS && MID.every((m, i) => !i || Math.abs(m - MID[i - 1]) < 1.5));
+{ let was = -1, ok = true, most = 0; for (let t = 0; t < 9; t += 1 / 60) { const f = frameAt(t); ok &&= f >= was && f < SHOTS - 1 && Number.isFinite(sizeAt(f).box + sizeAt(f).long + sizeAt(f).mid); if (t > 0.2) most = Math.max(most, f - was); was = f; } check('time runs through them in order and stops at the last but one, less than one a frame after the first fifth of a second', ok && most < 1 && frameAt(LAST) > SHOTS - 2, most.toFixed(2)); }
 wantBurst(); check('nothing of it until the pictures have come', !READY.burst && HEAT.value.image.width === 2);
 const kinds = C => { const n = {}; for (const p of C.parts) if (p.alive) n[p.kind] = (n[p.kind] ?? 0) + 1; return n; }, at = new THREE.Vector3(0, 1500, -400);
 { seed(3); const { combat: C } = setup('normal', [0, 1500, 0]); C.explode(at, 1); const n = kinds(C); check('until then a blast is built of lumps, as before', n.boil > 3 && !n.burst, JSON.stringify(n)); }

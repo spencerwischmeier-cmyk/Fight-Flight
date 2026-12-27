@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { shapeHere, wantShape } from './aircraft/shapes.js';
 import { ENEMY_KINDS, MISSILE_KINDS, buildEnemyShape, enemyAnchors as shapeAnchors, buildMissileShape, missileAnchors } from './enemy-shapes.js';
 import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
-import { READY as PICTURES, LAST as BURST_LAST, boxAt, frameAt } from './burst-picture.js';
+import { READY as PICTURES, LAST as BURST_LAST, at as burstAt, frameAt } from './burst-picture.js';
 import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, STAND_IN, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, apart } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
@@ -2546,7 +2546,7 @@ export class Combat {
   }
   // The burst itself: one flat picture, drawn out along the way it was going, a little aside of it each time. late: seconds until it begins.
   _fireball(pos, go, k, late) {
-    const p = this._spawn('burst', pos, 0, 0, 0, 7.5, k * 2.7, k * 2.7); if (!p) return null;
+    const p = this._spawn('burst', pos, 0, 0, 0, 7.5, 2.7 * (k < 1.2 ? k : 1.2 * Math.pow(k / 1.2, 0.8)), 1); if (!p) return null; p.s1 = p.s0;
     p.age = -late; p.rx = go.x + rnd(0.3); p.ry = go.y + rnd(0.3); p.rz = go.z + rnd(0.3); const l = 1 / (Math.hypot(p.rx, p.ry, p.rz) || 1); p.rx *= l; p.ry *= l; p.rz *= l;
     if (late) p.pos.add(_x.set(rnd(9 * k), rnd(9 * k), rnd(9 * k)).addScaledVector(go3.set(go.x, go.y, go.z), -13 * k));
     p.puff = 0.9 + Math.random() * 0.25; return p;          // (puff: how fast it goes)
@@ -2577,14 +2577,16 @@ export class Combat {
     }
     for (let i = 0, c = far ? 3 : !sea && k >= 1.9 ? 2 : 5; i < c; i++) {
       if (sea) this._spawn('spout', pos, rnd(11), (30 + i * 11) * Math.sqrt(k), rnd(11), 2.3 + i * 0.35, 11 * k, (33 - i * 3.2) * k);
-      else this._spawn('soot', pos, rnd(8), (36 + i * 32) * Math.sqrt(k), rnd(8), 5 + Math.random() * 2.5, 9 * k, (24 + i * 5) * k);
+      else { const p = this._spawn('soot', pos, rnd(8), (36 + i * 32) * Math.sqrt(k), rnd(8), 5 + Math.random() * 2.5, 9 * k, (24 + i * 5) * k); if (p && PICTURES.burst) { p.puff = 1; p.life += 2; } }          // (with the burst it comes up as that goes: at once it was a black ball in front of the fire)
     }
     // (a great one, a depot's last or a ship's: burning fuel, a ball that rolls up on its own heat for three or four seconds and goes black from the outside in)
-    if (!far && k >= 1.9) for (let i = 0; i < 8; i++) {
+    if (!far && k >= 1.9 && PICTURES.burst) for (let i = 0; i < 2; i++) {          // (the same fire as in the air, slower, climbing, and the smaller one after it as its stem)
+      const p = this._fireball(pos, _go.set(rnd(0.12), 1, rnd(0.12), 0), (i ? 0.75 : 1.1) * k, i * 0.12); if (p) { p.puff = i ? 0.66 : 0.56; p.life = 11; p.vel.y = (i ? 14 : 44) * Math.sqrt(k); p.pos.y += (i ? 4 : 12) * k; }
+    } else if (!far && k >= 1.9) for (let i = 0; i < 8; i++) {
       const a = turn + i * 0.9, out = i ? 19 : 0, p = this._spawn('boil', pos, Math.cos(a) * out, i < 5 ? 98 + Math.random() * 26 : 20 + 24 * (i - 5), Math.sin(a) * out, 4.6 + Math.random() * 2.2, 7 * k, (i ? (i < 5 ? 21 : 14) : 27) * k);
       if (p) { p.puff = 1; p.down = i > 4; p.pos.add(_x.set(Math.cos(a) * 5 * k, 3 * k, Math.sin(a) * 5 * k)); }          // (down: the foot it is drawn up out of: long, or they were three balls on a string)
     }
-    if (!far && !sea) this._fingers(pos, k, 6, true);          // (and the earth itself, thrown up in dark spikes)
+    if (!far && !sea) this._fingers(pos, k, PICTURES.burst ? 4 : 6, true);          // (and the earth itself, thrown up in dark spikes)
     if (!far && !sea) for (let i = 0; i < 9; i++) { const a = Math.random() * 6.3, v = 25 + Math.random() * 45; this._spawn('clod', pos, Math.cos(a) * v, 35 + Math.random() * 50, Math.sin(a) * v, 1.6 + Math.random(), 1.6 * k, 1 * k); }
     this.floorNow = this.slopeX = this.slopeZ = 0;
   }
@@ -2614,7 +2616,7 @@ export class Combat {
       p.age += dt;
       if (p.age >= p.life || (p.pos.y < 2 && p.kind !== 'soot')) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); continue; }
       if (p.kind === 'flare') p.vel.y -= 14 * dt; else if (p.kind === 'wreck') { if (p.down) continue; p.vel.y -= 16 * dt; } else if (p.kind === 'bit' || p.kind === 'ember' || p.kind === 'clod' || p.kind === 'spout' || p.kind === 'glint') p.vel.y -= 30 * dt; else if (p.kind === 'finger') { p.vel.y -= (p.down ? 26 : 12) * dt; p.rx += p.vel.x * dt * 0.8; p.ry += p.vel.y * dt * 0.8; p.rz += p.vel.z * dt * 0.8; }
-      const drag = p.puff === 1 && p.kind === 'boil' ? 0.75 : p.kind === 'boil' || p.kind === 'soot' ? 1.5 : p.kind === 'ember' ? 0.35 : p.kind === 'smoke' || p.kind === 'flak' || p.kind === 'fire' || p.kind === 'puff' || p.kind === 'wake' || p.kind === 'dust' || p.kind === 'foam' ? 1.6 : p.kind === 'clod' ? 0.25 : p.kind === 'finger' ? 1.9 : p.kind === 'flare' ? 0.5 : p.kind === 'bit' ? 0.8 : p.kind === 'glint' ? 2.2 : p.kind === 'wreck' ? 0.12 : 0;
+      const drag = (p.puff === 1 && p.kind === 'boil') || p.kind === 'burst' ? 0.75 : p.kind === 'boil' || p.kind === 'soot' ? 1.5 : p.kind === 'ember' ? 0.35 : p.kind === 'smoke' || p.kind === 'flak' || p.kind === 'fire' || p.kind === 'puff' || p.kind === 'wake' || p.kind === 'dust' || p.kind === 'foam' ? 1.6 : p.kind === 'clod' ? 0.25 : p.kind === 'finger' ? 1.9 : p.kind === 'flare' ? 0.5 : p.kind === 'bit' ? 0.8 : p.kind === 'glint' ? 2.2 : p.kind === 'wreck' ? 0.12 : 0;
       p.vel.multiplyScalar(Math.exp(-drag * dt));
       if (p.gx !== 0 || p.gz !== 0) p.floor += (p.gx * p.vel.x + p.gz * p.vel.z) * dt;
       p.pos.addScaledVector(p.vel, dt);
@@ -2876,13 +2878,14 @@ export class Combat {
   _drawBurst(S, p) {
     // (a spurt of fire, 'boil', is the first two seconds of one, small, in the time it has)
     const spurt = p.kind === 'boil', t = spurt ? p.age / p.life * 2.6 : p.age * p.puff + (p.down ? 0.85 : 0), end = spurt ? 2.6 : (p.life - 0.3) * p.puff; if (t < 0) return 0;
-    const f = frameAt(t), w = boxAt(f) * (spurt ? p.s1 / 17 : p.s0) * (t > BURST_LAST ? 1 + 0.05 * (t - BURST_LAST) : 1), x = p.pos.x - S.ex, y = p.pos.y - S.ey, z = p.pos.z - S.ez, deep = x * S.fx + y * S.fy + z * S.fz, side = deep * S.wide + w * 1.9 + 30, far = x * x + y * y + z * z;
+    let dx = p.rx, dy = p.ry, dz = p.rz; if (spurt) { const v = p.vel, l = 1 / (Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) + 1); dx = v.x * l; dy = v.y * l; dz = v.z * l; }
+    const f = frameAt(t), B = burstAt(f), big = (spurt ? p.s1 / 14 : p.s0) * (t > BURST_LAST ? 1 + 0.05 * (t - BURST_LAST) : 1), w = B.box * big, more = (B.long - B.box) * big, on = B.mid * big;
+    const x = p.pos.x + dx * on - S.ex, y = p.pos.y + dy * on - S.ey, z = p.pos.z + dz * on - S.ez, deep = x * S.fx + y * S.fy + z * S.fz, side = deep * S.wide + (w + more) * 1.5 + 30, far = x * x + y * y + z * z;
     if (side <= 0 || far - deep * deep > side * side || w < deep * S.least) return 0;
     const near = clamp((Math.sqrt(far) / w - 0.35) * 1.6, 0, 1), from = spurt ? 1 : 2.6, out = clamp(1 - (t - from) / (end - from), 0, 1); if (near < 0.04 || out <= 0) return 0;
-    let dx = p.rx, dy = p.ry, dz = p.rz; if (spurt) { const v = p.vel, l = 1 / (Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) + 1); dx = v.x * l; dy = v.y * l; dz = v.z * l; }
     S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
     // (it burns less fiercely as it opens: white-yellow at first, orange after a quarter of a second)
-    S.add(p.pos, w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.58 + 0.75 * Math.exp(-t * 8)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.06 : 0.075 + 0.028 * Math.min(4.5, t)); S.streak(dx * w * 0.5, dy * w * 0.5, dz * w * 0.5); return Math.min(1, w * w / far);
+    S.add(go3.set(x + S.ex, y + S.ey, z + S.ez), w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.58 + 0.75 * Math.exp(-t * 8)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.06 : 0.075 + 0.028 * Math.min(4.5, t)); S.streak(dx * more, dy * more, dz * more); return Math.min(1, w * w / far);
   }
 
   // Lay out this frame's jets, missiles, smoke and glows for drawing.
