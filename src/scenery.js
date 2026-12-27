@@ -267,6 +267,7 @@ varying vec2 vHome;
 varying float vRoad;
 uniform float uRoadNear;             // (36 m, and as far as a point can lie from the corners of its triangle)
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres: where one begins, and how it runs
+uniform vec4 uRoadEnd;        // where up to two of them run out among the fields
 uniform float uRoadK[${SEGS}];        // (one over the square of its length)
 uniform vec4 uRoadIn;                // the square they all lie in, and a little more
 ${COUNTRY_GLSL}
@@ -594,7 +595,10 @@ ${TOWN_GROUND}
     float lane = (1.0 - smoothstep(4.2, 4.6 + metre, road)) * min(1.0, 9.0 / metre) * step(1.0, h);
     float verge = (1.0 - smoothstep(6.0, 11.0 + metre, road)) * min(1.0, 14.0 / metre) * step(1.0, h);
     { vec2 t1 = abs(townUV(vHome) - vec2(0.0, 175.0)); float inside1 = 1.0 - smoothstep(-20.0, 0.0, max(t1.x - 330.0, t1.y - 175.0)); lane *= 1.0 - inside1; verge *= 1.0 - inside1; }      // (in the town the road is one of its streets)
-    alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
+    // (a road that ends among the fields does not stop as if cut off with a knife: the tar gives way to gravel, the gravel to two ruts)
+    float end8 = smoothstep(20.0, 170.0, min(distance(vHome, uRoadEnd.xy), distance(vHome, uRoadEnd.zw)) + 60.0 * (mid - 0.5));
+    verge *= 0.35 + 0.65 * end8; alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
+    if (end8 < 1.0) { alb = mix(alb, vec3(0.190, 0.165, 0.125) * (0.6 + 0.8 * soil.b), (1.0 - end8) * (1.0 - smoothstep(1.5, 1.9 + metre, road)) * min(1.0, 3.6 / metre) * step(1.0, h)); lane *= end8; }
     vec3 tar = vec3(0.095, 0.094, 0.094);
     if (lane > 0.0 && metre < 2.5) {      // (from low down: laid in lengths, each with an age of its own, paler where the wheels go, darker down the middle; a broken line there and one along each edge, half worn away)
       float along8 = part8 * length(way8), len8 = along8 / 37.0, own8 = fract(sin(floor(len8) * 12.9898 + way8.x * 0.37) * 437.5453), near8 = 1.0 - smoothstep(1.2, 2.5, metre), w8 = metre * 0.6 + 0.03;
@@ -1112,6 +1116,7 @@ export function install() {
     return { uTown: { value: new THREE.Vector4(t.x - isl.x, t.z - isl.z, f.ax, f.az) },
       uRoads: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return new THREE.Vector4(s[0] - isl.x, s[1] - isl.z, s[2] - s[0], s[3] - s[1]); }) },
       uRoadK: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return 1 / Math.max(1, (s[2] - s[0]) ** 2 + (s[3] - s[1]) ** 2); }) },
+      uRoadEnd: { value: (([a = [1e6, 1e6], b = a]) => new THREE.Vector4(a[0] - isl.x, a[1] - isl.z, b[0] - isl.x, b[1] - isl.z))(isl === big ? [] : t.roads.map(r => r.at(-1))) },
       uRoadNear: { value: 36.1 + 0.72 * 4 * isl.cell },       // (the coarsest mesh takes every fourth point of the grid)
       uRoadIn: { value: new THREE.Vector4(Math.min(...segs.flatMap(s => [s[0], s[2]])) - isl.x - 40, Math.min(...segs.flatMap(s => [s[1], s[3]])) - isl.z - 40, Math.max(...segs.flatMap(s => [s[0], s[2]])) - isl.x + 40, Math.max(...segs.flatMap(s => [s[1], s[3]])) - isl.z + 40) } };
   };
