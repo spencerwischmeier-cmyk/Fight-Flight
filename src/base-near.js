@@ -109,7 +109,7 @@ function dome(K, u, v) {
   K.box(u, v, 0, 7, 15, 15, CONCRETE, WINDOWS).box(u, v, 7, 7.5, 15.8, 15.8, PALE, 0, true).box(u - 4, v + 7.56, 0, 2.3, 1.4, 0.12, STEEL).box(u + 3, v + 7.7, 0, 2.6, 3.4, 0.3, DOOR, SHEET);
   const R = 7.6, prof = []; for (let k = 0; k <= 9; k++) { const a = -0.55 + k / 9 * (Math.PI / 2 + 0.55); prof.push([k === 9 ? 0 : R * Math.cos(a), 12.2 + R * Math.sin(a)]); }
   K.turn(u, v, [[R * Math.cos(-0.55), 7.4], prof[0]], 16, STEEL); K.turn(u, v, prof, 18, WHITE, GLOSS);
-  for (let k = 0; k < 6; k++) { const t = k / 6 * Math.PI; for (let j = 0; j < 9; j++) for (const s of [0, Math.PI]) { const c = Math.cos(t + s), z = Math.sin(t + s), [r, y] = prof[j], [r1, y1] = prof[j + 1], w = 0.05, e = 1.004; K.face([u, 12, v], [[u + c * r * e + z * w, y, v + z * r * e - c * w], [u + c * r * e - z * w, y, v + z * r * e + c * w], [u + c * r1 * e - z * w, y1 + 0.03, v + z * r1 * e + c * w], [u + c * r1 * e + z * w, y1 + 0.03, v + z * r1 * e - c * w]], [0.45, 0.45, 0.45]); } }
+  for (let k = 0; k < 5; k++) { const t = k / 5 * Math.PI; for (let j = 0; j < 9; j++) for (const s of [0, Math.PI]) { const c = Math.cos(t + s), z = Math.sin(t + s), [r, y] = prof[j], [r1, y1] = prof[j + 1], w = 0.05, e = 1.004; K.face([u, 12, v], [[u + c * r * e + z * w, y, v + z * r * e - c * w], [u + c * r * e - z * w, y, v + z * r * e + c * w], [u + c * r1 * e - z * w, y1 + 0.03, v + z * r1 * e + c * w], [u + c * r1 * e + z * w, y1 + 0.03, v + z * r1 * e - c * w]], [0.45, 0.45, 0.45]); } }
   railing(K, [[u - 7.6, v - 7.6], [u - 7.6, v + 7.6], [u + 7.6, v + 7.6], [u + 7.6, v - 7.6], [u - 7.6, v - 7.6]], 7.5);
 }
 
@@ -150,6 +150,8 @@ function runwayside(K, field, ground, L) {
   // (the lamps themselves, the red and white boxes and the approach's masts are in base-lamps.js)
   for (let k = 1; k <= 6; k++) for (const s of [-1, 1]) {    // how much runway is left, in hundreds of metres
     const u = -field.L + k * 143, v = s * 52; K.at(u, v, -Math.PI / 2 + 0.18 * s); K.face([0, 1.2, -1], [[-1.06, 0.44, 0.09], [1.06, 0.44, 0.09], [1.06, 1.96, 0.09], [-1.06, 1.96, 0.09]], [0.030, 0.031, 0.033], 0.02).box(0, 0, 0.4, 2.0, 2.2, 0.16, [0.205, 0.21, 0.212]).box(-0.8, 0, 0, 0.4, 0.1, 0.1, STEEL).box(0.8, 0, 0, 0.4, 0.1, 0.1, STEEL); K.figure(7 - k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
+    // (and as much again on its back, for whoever comes the other way, as such boards have: the film and the roll-out saw a row of blank grey plates)
+    K.at(u, v, Math.PI / 2 + 0.18 * s); K.face([0, 1.2, -1], [[-1.06, 0.44, 0.09], [1.06, 0.44, 0.09], [1.06, 1.96, 0.09], [-1.06, 1.96, 0.09]], [0.030, 0.031, 0.033], 0.02).figure(k, 0, 1.2, 0.1, 1.15, WHITE, 0.35);
   }
   for (const u of [-462, 0, 462]) for (const s of [-1, 1]) { K.at(u + s * 13, -34, 0); K.box(0, 0, 0.35, 1.25, 2.6, 0.2, [0.205, 0.21, 0.212]).box(-1, 0, 0, 0.35, 0.1, 0.1, STEEL).box(1, 0, 0, 0.35, 0.1, 0.1, STEEL); K.face([0, 0.8, -1], [[-1.26, 0.39, 0.11], [1.26, 0.39, 0.11], [1.26, 1.21, 0.11], [-1.26, 1.21, 0.11]], s < 0 ? YELLOW : [0.030, 0.031, 0.033], s < 0 ? 0.3 : 0.05); K.figure(s < 0 ? 1 : 2, -0.4, 0.8, 0.12, 0.6, s < 0 ? BLACK : YELLOW, s < 0 ? 0 : 0.4); }
   for (const [u, v] of [[-396, 62], [404, 62]]) {            // windsocks

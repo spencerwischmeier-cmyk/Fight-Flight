@@ -213,7 +213,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       // (thinner far up the hill, where a wood is only the look of a wood)
       const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), keep = (0.90 - 0.60 * far) * wood;
       if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.42 ? 0 : r2 < 0.62 ? 4 : r2 < 0.84 + 0.1 * rim ? 1 : r2 < 0.985 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind, 0.42); continue; }
-      if (steep > 0.24) continue;
+      if (steep > 0.24) { if (steep < 0.38 && y > 40 && r < 0.30 * step01(0.42, 0.58, grain(p.x / 420, p.z / 420, 1)) * (1 - 0.6 * far)) put(u, v, 1.6 + 3.2 * r2 * r2 + 0.9 * rnd(), r2 < 0.75 ? 3 : 7, 0.16); continue; }      // (gorse and thorn hold on where it is too steep for a tree: seen through the film's long lens the bare hillside was a smear)
       const patch = grain(p.x / 420, p.z / 420, 1), scrub = step01(0.44, 0.60, patch) * (1 - wood) * step01(5, 12, y) * (1 - 0.85 * step01(650, 1250, away));
       if (r > 0.976 && y > 9 && !lane(u, v)) put(u, v, 6 + 7 * rnd(), r2 < 0.38 ? 1 : r2 < 0.68 ? 2 : 5, 0.35);
       else if (r > 0.40 && r < 0.40 + 0.42 * scrub) put(u, v, 1.1 + 2.6 * r2 * r2 + 1.1 * rnd(), 3, 0.16);
@@ -232,6 +232,14 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const u = -690 + 1330 * rnd(), v = 160 + 230 * rnd(), y = H[at(u, v)], g = grain(u / 230 + 0.6, v / 230, 1), r = rnd();
       if (y < 5 || track(u, v) < 4 || Math.abs(u - pathAt(v)) < 3 || !clear(u, v) || g + 0.10 * rnd() < 0.52) continue;
       if (r > 0.95 && !lane(u, v)) put(u, v, 4 + 3.5 * rnd(), 5, 0.3); else put(u, v, 1.0 + 1.8 * rnd() * rnd() + 0.6 * rnd(), r < 0.60 ? 7 : 3, 0.16);
+    }
+  });
+  // to either side of the mown way in, where the heath was one dark smear under whoever comes in to land: gorse and bramble in thickets with ways between them, a thorn here and there
+  jobs.push(() => {
+    for (let k = 0; k < 1400; k++) {
+      const u = -646 - 850 * rnd(), side = rnd() < 0.5 ? -1 : 1, v = side * (45 + 330 * rnd() ** 1.35), y = H[at(u, v)], g = grain(u / 260 + 0.13, v / 260 + 0.4, 1) + 0.6 * (grain(u / 61, v / 61, 0) - 0.5), r = rnd();
+      if (y < 5.5 || Math.abs(u + 630) < 9 || track(u, v) < 5 && track(u, v) > -5 || !clear(u, v) || g + 0.05 * rnd() < 0.505) continue;
+      put(u, v, (1.3 + 2.3 * rnd() * rnd() + 0.6 * rnd()) * (0.7 + 0.6 * step01(0.50, 0.62, g)), r < 0.56 ? 3 : 7, 0.18);
     }
   });
   return { jobs, map, spots, looks, H, at };

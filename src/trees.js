@@ -84,7 +84,12 @@ void main() {
   vec2 w = uIsle + p, f = townUV(p);
   if (uGrid.w > 0.5 && onLine(w - vec2(${VIADUCT.x.toFixed(1)}, ${VIADUCT.z.toFixed(1)}), g.r, aCell.z == 1.0 ? 1.0 : 0.0)) return;      // (nor on the old line, or through its viaduct)
   float busy = inTown(f);
-  if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) return; busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
+  if (uGrid.w > 0.5) { vec2 b = p - uField.xy; b = vec2(dot(b, uField.zw), dot(b, vec2(-uField.w, uField.z)) + 60.0); if (uStood > 0.5 && b.x > -1500.0 && b.x < 1700.0 && b.y > -1500.0 && b.y < 720.0) {
+    // (what stands there is around.js's; but the close ring of tussocks, heather and stones is there too, outside the fence: not on the mown way in, the coast road, the track round the field or in the ditch)
+    vec2 f9 = vec2(b.x, b.y - 60.0), e9 = abs(f9 - vec2(0.0, -42.0)) - vec2(660.0, 162.0);
+    if (!low || max(abs(f9.x) - 612.0, abs(f9.y + 45.0) - 152.0) < 0.0 || f9.x < -510.0 && f9.x > -970.0 && abs(f9.y) < 41.0 || abs(f9.x + 630.0) < 8.0 || f9.y > 150.0 && f9.y < 164.0
+      || abs(length(max(e9, 0.0)) + min(max(e9.x, e9.y), 0.0) - 84.0 + 8.0 * sin(f9.x / 93.0 + 0.6) + 7.0 * sin(f9.y / 58.0 + 1.3)) < 5.5) return;
+  } busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length(b / vec2(760.0, 330.0)))); }
   if (low && steep > 0.36 || abs(ground(p + vec2(9.0, 6.0)).r - g.r) > (low ? 8.0 : 14.0)) return;      // (at the foot of a wall the ground drawn and the ground asked for are not the same: nothing hangs in the air there)
   float farm = farmland(f, g.r, steep), graze = 0.0, flock = 0.0;
   // the hedges round the fields (LAND_FRAG in scenery.js, "hedge": the same sums): whatever stands nearest to one is moved into it, and the rest of a field is
@@ -289,7 +294,7 @@ export class Trees {
   // the trees round the airfield are drawn by around.js: none of these there, and none at all for whoever is well inside that country
   stood(yes, c) {
     const h = yes && this.homes.find(h => h.field); this.u.uStood.value = yes ? 1 : 0; this.inside = false;
-    if (h) { const x = near(c.x - h.isl.x) - h.field.x, z = near(c.z - h.isl.z) - h.field.y, u = x * h.field.z + z * h.field.w, v = z * h.field.z - x * h.field.w; this.inside = u > -900 && u < 1000 && v > -800 && v < 1000; }
+    if (h) { const x = near(c.x - h.isl.x) - h.field.x, z = near(c.z - h.isl.z) - h.field.y, u = x * h.field.z + z * h.field.w, v = z * h.field.z - x * h.field.w; this.inside = u > -560 && u < 1000 && v > -800 && v < 1000; }
   }
   _wear(h) {
     if (!h?.tex) return;
