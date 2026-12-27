@@ -140,10 +140,10 @@ await tap('#pilot-open'); await sleep(900); check('Pilot opens his page', await 
 // ---- the end of a free flight
 await page.evaluate(() => { const g = window.__game, T = g.menus.pages.path?.track; if (T) for (let i = 0; i < 3000; i++) T.step(1 / 50, 9000 + i * 3, 900, 21000 + 2000 * Math.sin(i / 300), 240); g.menus.after.open({ mode: 'free', kills: 7, time: 300, credits: 640, medals: [], jet: 'sf26' }); }); await sleep(900);
 check('a free flight ends on its own page', await up() === 'after' && /^7$/.test(await text('#af-figs b')) && (await page.$$eval('#af-near p', l => l.length)) >= 1, await up()); await fits('the end of a free flight', '#after'); await tap('#af-menu'); check('and Main menu leads back', await up() === 'start', await up());
-// ---- what was won, on a page of its own before the main menu
+// ---- what was won, on a page of its own before the main menu. (The finger that pressed Main menu has put the ring away: the first press of the controller only brings it out again, src/padnav.js)
 await page.evaluate(() => { const g = window.__game, H = g.menus.honours, s = document.getElementById('start'); s.hidden = true; g.progress.news.length = 0; g.progress.news.push({ grade: 3, name: 'Senior pilot', pay: 350 }); H.off = false; s.hidden = false; }); await sleep(900);
 check('a rise has its page before the main menu', await up() === 'honours' && await text('#hn-name') === 'Senior pilot', `${await up()} ${await text('#hn-name')}`); await fits('what was won: a rise', '#honours');
-await press(0); check('and one press leads on', await up() === 'start', await up());
+await press(12); await press(0); check('and one press leads on', await up() === 'start', await up());
 await page.evaluate(() => { const g = window.__game, s = document.getElementById('start'); s.hidden = true; g.progress.record.owned.jets.push('sv21'); g.progress.record.fresh.sv21 = 1; g.progress.news.push({ prize: 'sv21' }); s.hidden = false; }); await sleep(1500);
 check('an aircraft won stands in the hall', await up() === 'honours hangar' && /Foxglove/.test(await text('#hn-name')), `${await up()} ${await text('#hn-name')}`); await fits('what was won: an aircraft', '#honours');
 await press(1); check('Circle leads to the main menu', await up() === 'start', await up()); await page.evaluate(() => { window.__game.menus.honours.off = true; });

@@ -1,9 +1,9 @@
 // Every way through the menus with a controller alone, on the real page in plain Node (tools/wholepage.mjs): Cross on the button the ring starts on, Circle back, for a stranger, for one part way through
-// the campaign, and after ten and after fifteen missions. At each step: which page is up (one, never two), where the ring stands, which button is amber. No browser; half a minute by itself.
-// usage: node tools/menuwalk.node.mjs [new | five | ten | all] [say]          (say: print every step)
+// the campaign, and who wins the tenth mission and the fifteenth. At each step: which page is up (one, never two), where the ring stands, which button is amber. No browser; half a minute by itself.
+// usage: node tools/menuwalk.node.mjs [new | five | nine | fourteen | all] [say]          (say: print every step)
 import { openPage, frame, root } from './wholepage.mjs';
 const who = process.argv[2] ?? 'five', loud = process.argv.includes('say'), { MISSIONS } = await import(root + '/src/mission-data.js'), { ACT_TWO } = await import(root + '/src/mission-act2.js'), ALL = [...MISSIONS, ...ACT_TWO];
-const N = { new: 0, five: 5, ten: 10, all: 15 }[who], won = Object.fromEntries(ALL.slice(0, N).map(m => [m.id, { cleared: true, rank: 'A', score: 6000, time: 190 }]));
+const N = { new: 0, five: 5, nine: 9, fourteen: 14, all: 15 }[who], won = Object.fromEntries(ALL.slice(0, N).map(m => [m.id, { cleared: true, rank: 'A', score: 6000, time: 190 }]));
 const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', N ? { 'sft-flown': '1', 'sft-school': 'done', 'sft-missions': JSON.stringify(won) } : {});
 const eyes = []; globalThis.MutationObserver = globalThis.window.MutationObserver = class { constructor(f) { this.f = f; } observe(e, o = {}) { if (o.attributes) eyes.push({ f: this.f, e, was: e.hidden }); } disconnect() {} };
 const look = () => { for (let k = 0; k < 4; k++) { const told = new Map(); for (const x of eyes) if (x.e.hidden !== x.was) { x.was = x.e.hidden; told.has(x.f) ? told.get(x.f).push({ target: x.e }) : told.set(x.f, [{ target: x.e }]); } if (!told.size) return; for (const [f, l] of told) f(l); } };
@@ -26,7 +26,6 @@ const at = what => { if (loud) console.log('     ', what.padEnd(34), '|', up(), 
 const CROSS = 0, CIRCLE = 1, L1 = 4, R1 = 5, OPTIONS = 9;
 await import(root + '/src/main.js'); await run(3000, () => doc.body.classList.contains('ready')); await run(900, () => g().menus?.after && g().menus?.pages.path && g().menus?.pilot !== undefined); await run(300);
 const is = (what, page, more = true, say = '') => { const now = at(what); check(`${what}: ${page}`, now === page && !!more, [now, text(ring()), say]); };
-export { g, $, run, push, up, ring, amber, text, check, is, at, gone, errors, ALL, MISSIONS, ACT_TWO, N, who, doc };
 
 // ---- the title: any button; then the main menu, the ring on its first button
 is('the title', 'front'); await push(CROSS, 90); const menu = 'start';
@@ -34,10 +33,37 @@ if (/honours/.test(at('Cross on the title'))) { await push(CIRCLE, 60); check('w
 is('the main menu', menu); if (!ring()) await push(12, 5); const first = text($('go-first'));
 check('the first button is the next thing to do', who === 'new' ? /^Flight school/.test(first) : who === 'all' ? /^(Daily|Duel)/.test(first) : first.startsWith(`Next: ${ALL[N].name}`), first); check('the ring stands on it', ring() === $('go-first'), text(ring()));
 // ---- each page of the main menu and back: Circle leads to where he came from, the ring to the button he pressed
-for (const [id, page] of [['campaign', 'mission-list'], ['rivals', 'mission-list'], ['fly', 'free'], ['hangar-open', 'hangar'], ['pilot-open', 'pilot'], ['help-open', 'help'], ['settings-open', 'menu']]) {
+if (who === 'new' || who === 'five' || who === 'all') for (const [id, page] of [['campaign', 'mission-list'], ['rivals', 'mission-list'], ['fly', 'free'], ['hangar-open', 'hangar'], ['pilot-open', 'pilot'], ['help-open', 'help'], ['settings-open', 'menu']]) {
   const b = $(id); if (!b || gone(b)) { check(`${id} is on the menu`, id === 'rivals', id); continue; }
   g().nav._ring(b); await push(CROSS); const now = at(id); check(`${id}: its page, alone`, now.split(' ').filter(x => x !== 'start').join(' ') === page || (page === 'help' && /help/.test(now)), now); check('   the ring is out on it, on a button to go on with', !!ring() && !gone(ring()) && !ring().hasAttribute('data-back') || page === 'help' || page === 'menu', text(ring()));
-  await push(CIRCLE); is('   Circle', menu, ring() === b || ring() === $('go-first'), text(ring()));
+  await push(CIRCLE); is('   Circle', menu, ring() === b, text(ring()));
+}
+// ---- a mission and back by the same way: the list, its briefing, the aircraft
+const main = () => amber().length === 1 && ring()?.classList.contains('main');
+if (who === 'five' || who === 'all') {
+  g().nav._ring($('campaign')); await push(CROSS); const row = ring()?.dataset.mission; await push(CROSS); is('Cross on the list', 'mission-brief', ring() === $('br-next'), text(ring())); const name = text($('br-name'));
+  await push(CROSS); is('Cross again, the aircraft', 'hangar pick', ring() === $('pk-go') || /Launch/.test(text(ring())), text(ring())); await push(CIRCLE); is('   Circle', 'mission-brief', text($('br-name')) === name, text($('br-name')));
+  await push(CIRCLE); is('   Circle', 'mission-list', ring()?.dataset.mission === row, [row, text(ring())]); await push(CIRCLE); is('   Circle', menu, ring() === $('campaign'), text(ring()));
+  g().nav._ring($('fly')); await push(CROSS); await push(CROSS); is('Cross on free flight\u2019s page, the aircraft', 'hangar pick'); await push(CIRCLE); is('   Circle', 'free'); await push(CIRCLE); is('   Circle', menu);
+  if (!gone($('pilot-open'))) { g().nav._ring($('pilot-open')); await push(CROSS); await push(CROSS); at('Cross on the pilot\u2019s page'); await push(CIRCLE); at('   Circle'); if (up() !== menu) { await push(CIRCLE); at('   Circle'); } check('   and from there to the main menu', up() === menu, up()); }
+}
+// ---- the end of a free flight, by Circle to the main menu
+if (who === 'five') {
+  g().begin(); await run(700); g().end(); await run(120); is('a free flight ends', 'after', main(), [text(ring()), amber()]); check('   what is near stands under the figures, the side is the table\u2019s', $('after').classList.contains('told') === !$('af-path').hidden && $('af-near').parentElement.parentElement === ($('af-path').hidden ? $('af-path').parentElement : $('af-won').parentElement));
+  await push(CIRCLE, 60); if (/honours/.test(at('   Circle'))) await push(CIRCLE, 60); is('   and the main menu', menu);
+}
+// ---- the last win of an act: its debrief, the act's own page, and what comes next
+if (who === 'nine' || who === 'fourteen') {
+  const id = ALL[N].id, ten = who === 'nine'; g().missions.start(id); await run(200); g().missions.run?._end?.(true, 'won'); await run(2400, () => !$('mission').hidden && !$('mission-debrief').hidden); await run(150);
+  is(`${ALL[N].name} is won`, 'mission-debrief', main() && /^Campaign report/.test(text(ring())), [text(ring()), amber()]); console.log('     ', text($('db-sub')), '|', text($('db-title')), '|', text($('db-note')));
+  await push(CROSS, 120); is('Cross, the report', 'mission-end', main(), [text(ring()), amber()]); const h = text($('mission-end').querySelector('h2')); console.log('     ', text($('end-sub')), '|', h, '|', text($('end-words')), '|', text($('end-note')), '|', $('end-table').children.length / 5, 'rows');
+  check('   it says which end this is', h === (ten ? 'Act one complete' : 'Campaign complete') && (ten ? /act one . ten missions/ : /act two . five missions/).test(text($('end-sub'))), [h, text($('end-sub'))]);
+  await push(CROSS, 120); if (ten) { is('Cross, the next mission', 'mission-brief', text($('br-name')) === ACT_TWO[0].name, text($('br-name'))); await push(CIRCLE); is('   Circle', 'mission-list'); await push(CIRCLE, 60); }
+  if (/honours/.test(at('   to the main menu'))) await push(CIRCLE, 60); is('the main menu', menu); const line = text($('go-first')); check('   its first button', ten ? line.startsWith(`Next: ${ACT_TWO[0].name}`) : /^(Daily|Duel)/.test(line), line); console.log('     ', line, '|', $('campaign').dataset.say);
+  // (the page can be read again from the list)
+  $('campaign').click(); await run(10); $('list-end').click(); await run(60); is('Campaign report on the list', 'mission-end', text($('mission-end').querySelector('h2')) === h, text($('mission-end').querySelector('h2')));
+  if (!ten) { $('end-act').click(); await run(30); check('Act one has its page', text($('mission-end').querySelector('h2')) === 'Act one complete' && text($('end-act')) === 'Act two' && !$('end-act').classList.contains('main') && $('end-menu').classList.contains('main'), [text($('end-act')), text($('mission-end').querySelector('h2'))]); $('end-act').click(); await run(30); check('and leads back to act two', text($('mission-end').querySelector('h2')) === 'Campaign complete'); }
+  await push(CIRCLE); is('   Circle', 'mission-list');
 }
 const end = () => { const real = [...new Set(errors)]; if (real.length) { bad++; console.log('errors:', real.slice(0, 5).join('\n  ')); } console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0); };
 end();
