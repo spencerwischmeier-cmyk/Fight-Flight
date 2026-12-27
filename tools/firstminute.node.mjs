@@ -22,5 +22,7 @@ $('mission-close').click(); await run(20); check('Back is the main menu', !$('st
 first.click(); await run(200, () => g().started); await run(60); check('one press and he is at school', g().started && g().mode === 'school', [g().started, g().mode]);
 await run(200); check('with the first lesson on its card', !$('school')?.hidden && /of \d/.test(text('school') ?? ''), text('school'));
 g().end(); await run(120); check('left half way, the menu offers to go on with it', !$('start').hidden && /flight school/i.test(first.textContent), first.textContent); console.log('     ', first.textContent);
+// the next time he opens it
+g().progress.record.stats.sorties = 3; g().menus.front.show(); g().menus.words?.(); await run(5); const foot = () => doc.querySelector('#front .foot')?.textContent; check('the title greets one who has flown', foot() === 'Welcome back, cadet' || /^Welcome back, \w/.test(foot()), foot());
 const real = [...new Set(errors)]; if (real.length) { bad++; console.log('errors:', real.slice(0, 5).join('\n  ')); }
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

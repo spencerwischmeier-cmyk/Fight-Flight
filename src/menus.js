@@ -108,6 +108,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       const at = standing({ campaign: m?.campaign, rivals: r, daily: !!d && !d.today?.won, credits: p?.credits ?? 0, shop: left.filter(forSale).sort((x, y) => x.price - y.price), own: AIRFRAMES.length - left.length, all: AIRFRAMES.length, fresh: p?.fresh?.length ?? 0 });
       put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, as long as you like'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); gauge(hang, at.hangar.part); within = at.hangar.jet;
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
+      if (front?.up && p?.record?.stats?.sorties > 0) { const f = F.querySelector('.foot'), hi = `Welcome back, ${p.standing.name.toLowerCase()}`; if (f && f.textContent !== hi) f.textContent = hi; }          // (the advice about sound is for the first time)
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
