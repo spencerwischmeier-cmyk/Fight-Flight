@@ -41,6 +41,7 @@ try {
     for (let i = 0; i < still.length; i++) for (let j = i + 1; j < still.length; j++) { const a = still[i].r, c = still[j].r; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) o.push(`${still[i].b.id || still[i].b.textContent} over ${still[j].b.id || still[j].b.textContent}`); }
     // words that lie over a button they do not belong to, or are cut
     for (const e of document.querySelectorAll(`${sel} :is(p,h2,h3,.won,.db-rank,.db-table,.row>span,#af-figs div,.hn,#hn-rail,#help dd)`)) { if (!e.offsetParent || !e.textContent.trim() || e.closest('button,.m-rows,.strip')) continue; const r = e.getBoundingClientRect(), n = e.id || e.textContent.trim().slice(0, 24); if (r.bottom > H + 1 || r.right > W + 1 || r.left < -1 || r.top < -1) o.push(`${n} runs off (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`); if (getComputedStyle(e).overflow === 'hidden' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push(`${n} is cut`); for (const { b, r: c } of still) if (r.left < c.right - 1 && c.left < r.right - 1 && r.top < c.bottom - 2 && c.top < r.bottom - 2) { o.push(`${n} lies over ${b.id || b.textContent.trim()}`); break; } }
+    const P = document.querySelector(sel); if (P && P.scrollHeight > P.clientHeight + 1) o.push(`the page scrolls by ${P.scrollHeight - P.clientHeight}`);
     return [...new Set(o)].slice(0, 6);
   }, sel);
   const shoot = async (name, sel, sizes = 'wspb') => {

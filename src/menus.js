@@ -151,7 +151,8 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   function picture(box, url) {      // (the new one comes up over the old, once it has come)
     if (!box || box.dataset.url === url) return; box.dataset.url = url;
-    const i = new Image(); i.onload = () => { if (box.dataset.url !== url) return; const d = el('i'); d.style.backgroundImage = `url(${url})`; box.append(d); while (box.children.length > 2) box.firstChild.remove(); }; i.src = url;
+    const i = new Image(), put = () => { if (box.dataset.url !== url) return; const d = el('i'); d.style.backgroundImage = `url(${url})`; box.append(d); while (box.children.length > 2) box.firstChild.remove(); };
+    i.src = url; if (i.decode) i.decode().then(put, put); else i.onload = put;          // (unpacked beside the page's own work, not in the frame that shows it: a large one takes a phone 20 ms)
   }
 
   // ---- beside the list of missions: the one in the ring, or under the finger: its picture, where it is, what is asked, what it wins

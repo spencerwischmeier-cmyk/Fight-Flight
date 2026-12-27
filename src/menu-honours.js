@@ -33,7 +33,8 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
   // It stands in the main menu's place, once, whenever that would come back: from a debrief, the end of a free flight, the hangar, and from the title. Not in the moment a flight ends: that has a page of its own coming.
   function look() {
     if (game.started || start.hidden || !page.hidden || game.hangar?.isOpen || document.body.classList.contains('fronted') || !document.body.classList.contains('ready')) return;
-    const p = game.progress, h = p && honoursOf({ news: p.news, medals }); if (!h) return;
+    const p = game.progress; if (!p) return; p.news = p.news.filter(n => !n.prize || p.fresh.includes(n.prize));          // (an aircraft he has been to see in the hangar meanwhile, or has flown, is no news)
+    const h = honoursOf({ news: p.news, medals }); if (!h) return;
     const wait = 900 - (performance.now() - ended); if (wait > 0) { setTimeout(look, wait + 20); return; }
     try { open(h); } catch (e) { console.warn('What was won has no page:', e?.message ?? e); shut(); }
   }
@@ -45,8 +46,8 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
     const p = game.progress, H = game.hangar, one = h.jets.length === 1, a = h.jets.length ? airframeById(h.jets.at(-1)) : null, s = p.standing, rows = [], hall = !!a && typeof H?.open === 'function';
     p.news = []; medals = []; now = h; opened = performance.now(); for (const id of h.jets) p.told?.(id);
     page.dataset.hero = h.hero; start.hidden = true; $('hn-pic').hidden = hall; $('hn-art').textContent = ''; $('hn-jets').textContent = ''; $('hn-jets').hidden = h.jets.length < 2;
+    page.hidden = false;          // (first: the hall frames the aircraft for this page)
     if (hall) { H.open({ tab: 'jets', jet: a.id, pick: true }); game.sound?.setScene?.('title'); } else picture($('hn-pic'), behind());
-    page.hidden = false;
     // the words of what matters most
     $('hn-sub').textContent = h.hero === 'jet' ? 'Won, not bought' : h.hero === 'grade' ? 'Promoted' : h.medals.length > 1 ? 'On your record' : 'Medal';
     if (h.hero === 'jet') { show(a.id); if (!one) { $('hn-name').textContent = `${many(h.jets.length)} aircraft are yours`; $('hn-jets').append(...h.jets.map(tile)); mark(); } }

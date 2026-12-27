@@ -1144,6 +1144,7 @@ export function install() {
   const LENS = 1.22;
   let looked = 0;                              // (how often the page of choosing was asked for its columns before they stood there)
   function measure() {
+    if (picking && game.menus?.honours?.up) { const wide = innerWidth > innerHeight; sized = sizeNow(); view.cx = wide ? 0.62 : 0.5; view.cy = wide ? 0.46 : 0.34; view.fill = wide ? 0.56 : 0.92; return; }      // (one just won, on its own page: words at the left and nothing at the right, src/menu-honours.js)
     if (picking) {      // (between the figures and the weapons, over the strip of aircraft, and as large as that leaves room for: `fill`, its share of the picture's width. LOOK, round 21)
       const wide = innerWidth > innerHeight, W = innerWidth || 1, box = q => document.querySelector?.(q)?.getBoundingClientRect?.(), l = box('#pick .nums'), a = box('#pk-side'), seen = l?.width > 0 && a?.width > 0, x0 = seen ? l.right : Math.min(280, W * 0.32), x1 = seen ? a.left : W - Math.min(220, W * 0.27);
       sized = sizeNow(); if (!seen && wide && looked++ < 6) setTimeout(() => { if (isOpen && picking) measure(); }, 150); view.cx = wide ? clamp((x0 + x1) / 2 / W, 0.45, 0.6) : 0.5; view.cy = wide ? 0.42 : 0.3; view.fill = wide ? clamp(0.88 * (x1 - x0) / W, 0.40, 0.56) : 0.92; return; }
