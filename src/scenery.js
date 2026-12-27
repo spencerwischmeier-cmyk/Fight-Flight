@@ -375,7 +375,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
-    tuft = max(tuft + 0.42 * (soil.g - 0.5) + 0.85 * small1 * (soil.g - 0.5), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
+    tuft = max(tuft * (1.0 - 0.55 * small1) + 0.42 * (soil.g - 0.5) + 1.10 * small1 * (soil.g - 0.5), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
   float bedRim = fwidth(worn.b) / metres;
   float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
@@ -419,7 +419,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   if (rocky < 0.99 && low < 0.99 && !onField) {
     heathN = textureLod(uNoise, q / 870.0 + 0.37, log2(metres * 0.294)).r;
     green = mix(vec3(0.050, 0.069, 0.024), vec3(0.112, 0.118, 0.044), smoothstep(0.30, 0.70, big + 0.55 * (mid - 0.5)));
-    green = mix(green, vec3(0.180, 0.148, 0.076), 0.80 * smoothstep(0.50, 0.66, 0.5 + 0.60 * (mid - 0.5) + 0.30 * tuft + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
+    green = mix(green, vec3(0.180, 0.148, 0.076), 0.66 * smoothstep(0.42, 0.76, 0.5 + 0.60 * (mid - 0.5) + 0.30 * tuft + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
     if (damp > 0.01) green = mix(green, vec3(0.046, 0.066, 0.027), 0.75 * damp * smoothstep(0.30, 0.55, mid + 0.4 * tuft + 0.35 * damp));
     float heather = heathN - 0.535 + 0.34 * tuft + 0.22 * (fine - 0.5) + 0.06 * spur, heath = smoothstep(0.015, 0.120, heather);
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); green = mix(green, vec3(0.070, 0.049, 0.038) * (0.75 + 0.5 * mid), 0.80 * heath); }
