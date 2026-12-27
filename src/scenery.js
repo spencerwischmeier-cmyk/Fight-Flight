@@ -39,7 +39,7 @@ import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
-import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
+import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_VAULT, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -410,7 +410,12 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)
     rock *= 1.0 - 0.38 * damp * smoothstep(0.35, 0.60, mid);
-    { float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres); rocky = smoothstep(0.42 - soft, 0.42 + soft, rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep))); }      // (from near its edge is an edge)
+    float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres), edge = rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep)) - 0.42;      // (from near its edge is an edge)
+#if !defined(GORGE) && !defined(NORTH)
+    // (but never one cut with scissors, round 24: the turf frays, blade and crumb, and beside it the stone is dark with moss and earth)
+    soft = max(soft, 0.10); edge += 0.30 * (soil.g - 0.5) + 0.12 * tuft; rock = mix(rock, vec3(0.074, 0.076, 0.046) * (0.5 + fine), 0.62 * smoothstep(0.26, 0.02, edge) * (1.0 - uBare));
+#endif
+    rocky = smoothstep(-soft, soft, edge);
   }
   // what grows: grass, deep green where water gathers and thin and straw-coloured on the backs of the ridges; heather in patches with an edge of
   // their own; bracken; bare earth where the slope has slipped. Which one it is, is asked of how the ground lies, not only of noise
@@ -428,7 +433,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     green *= 1.0 + 1.25 * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // meadows are never one green: buttercup, sorrel and clover in drifts a few metres wide, on the lower ground
     if (metres < 2.0 && h < 330.0) {
-      float drift1 = smoothstep(0.54, 0.64, fine + 0.35 * tuft) * smoothstep(0.47, 0.55, heathN + 0.3 * (mid - 0.5)) * smoothstep(330.0, 180.0, h) * (1.0 - smoothstep(0.8, 2.0, metres)) * smoothstep(0.02, -0.07, heather);          // (well away from the heather: up to its very edge they drew a yellow line round every patch of it)
+      float drift1 = smoothstep(0.54, 0.64, fine + 0.35 * tuft) * smoothstep(0.47, 0.55, heathN + 0.3 * (mid - 0.5)) * smoothstep(330.0, 180.0, h) * smoothstep(0.24, 0.12, steep) * (1.0 - smoothstep(0.8, 2.0, metres)) * smoothstep(0.02, -0.07, heather);          // (well away from the heather: up to its very edge they drew a yellow line round every patch of it)
       green = mix(green, mix(vec3(0.185, 0.160, 0.026), vec3(0.150, 0.078, 0.044), smoothstep(0.48, 0.56, mid + 0.4 * (heathN - 0.5))) * (0.7 + 1.2 * soil.g), 0.42 * drift1);
     }
     // where sheep have gone along the slope for longer than anybody knows: narrow treads one above the other, worn through here and there
@@ -451,6 +456,10 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   vec3 alb = green; float lift = 0.0, wood = 0.0;
   if (!onField) {
   if (shelf9 > 0.0) green = mix(green, mix(vec3(0.030, 0.043, 0.015), vec3(0.082, 0.092, 0.034), smoothstep(0.62, 0.36, fine + 0.8 * tuft)), 0.85 * shelf9);      // (bushes and long grass on the benches of a wall: ROCK)
+#if !defined(GORGE) && !defined(NORTH)
+  // (what holds on to a wall is no meadow: dull, and in the light and shade of the stone it grows on. As bright and flat as the field below it was a sticker)
+  if (steep > 0.24 && rocky < 0.99) { float hold9 = smoothstep(0.24, 0.40, steep); green = mix(green, vec3(0.050, 0.057, 0.028), 0.62 * hold9) * (1.0 + hold9 * clamp(1.7 * face, -0.6, 0.5)); if (crag != 0.0) rocky = max(rocky, 0.30 * hold9 * (1.0 - shelf9)); }      // (and thin: stone shows through it)
+#endif
   alb = mix(mix(green, rock, rocky), vec3(0.44, 0.375, 0.275) * (1.0 + 0.5 * tuft) * (0.86 + 0.28 * mid), sandy);
   // (what the last high water left on the sand: weed and sticks in a broken line)
   if (sandy > 0.01 && metres < 4.0) alb = mix(alb, vec3(0.058, 0.046, 0.030), 0.75 * sandy * (1.0 - smoothstep(0.10, 0.45, abs(h - 2.5 - 1.6 * (big - 0.5)))) * smoothstep(0.50, 0.62, fine + 0.7 * tuft) * (1.0 - smoothstep(1.5, 4.0, metres)));
@@ -682,7 +691,8 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
   vec3 from = vec3(vWorld.x - uFieldAt.x, vField.y, vWorld.z - uFieldAt.y);
   from.xz = mod(from.xz + 32768.0, 65536.0) - 32768.0;
   if (rise.y < 0.0) rise = -rise;
-  vec2 on = abs(Ng.y) > 0.98 ? vField.xz : vec2(dot(from, lie), dot(from, rise)), dx = dFdx(on), dy = dFdy(on);
+  vec2 on = abs(Ng.y) > 0.98 ? vField.xz : vec2(dot(from, lie), dot(from, rise));
+${WEAR_VAULT}  vec2 dx = dFdx(on), dy = dFdy(on);
   float away = max(length(dx), length(dy));
   if (code < 0.0) {
     if (code > -0.5) gloss = 0.35; else if (code > -1.5) { gloss = 1.0; if (code < -1.1) net = 0.42; }
@@ -704,7 +714,7 @@ ${WEAR_PEEK}  float net = 1.0, code = vTint.a, indoors = 1.0 - smoothstep(0.2, 0
     } else if (code > 2.9 && code < 3.4 || code > 2.0 && code < 2.9) {      // cast concrete, plain or with windows in it
       float turn2 = smoothstep(0.42, 0.58, textureLod(uNoise, on / 37.0, 3.0).r);
       vec3 t = mix(textureGrad(uWall, on / 6.0, dx / 6.0, dy / 6.0).rgb, textureGrad(uWall, on / 6.0 + vec2(0.37, 0.348), dx / 6.0, dy / 6.0).rgb, turn2) / vec3(0.297, 0.293, 0.268);
-      alb = vTint.rgb * mix(vec3(1.0), t, abs(Ng.y) > 0.7 || code < 2.9 ? 0.5 : 0.9) * (0.84 + 0.32 * textureLod(uNoise, vec2(on.x / 5.3, on.y / 60.0), log2(away * 48.0)).r) * (0.70 + 0.30 * smoothstep(0.0, 1.2, vField.y + 0.8 * (mid - 0.5)));
+      alb = vTint.rgb * mix(vec3(1.0), t, vault ? 0.55 - 0.38 * smoothstep(0.25, 0.75, abs(Ng.y)) : abs(Ng.y) > 0.7 || code < 2.9 ? 0.5 - 0.36 * indoors : 0.9) * (0.84 + 0.32 * textureLod(uNoise, vec2(on.x / 5.3, on.y / (vault ? 9.0 : 60.0)), log2(away * 48.0)).r) * (0.70 + 0.30 * smoothstep(0.0, 1.2, vField.y + 0.8 * (mid - 0.5)));
     } else if (code < -5.5) {                                // wire netting: diamonds 7 cm wide close to, a thin veil further off
       vec2 g = abs(fract(vec2(on.x + on.y, on.x - on.y) / 0.10) - 0.5) * 0.10; float seen2 = smoothstep(0.02, 0.006, away);
       net = mix(0.055, clamp((0.004 + away * 0.6 - min(g.x, g.y)) / max(away, 1e-4), 0.0, 1.0) * min(1.0, 0.006 / max(away, 1e-4)), seen2);

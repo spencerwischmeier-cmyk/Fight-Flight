@@ -37,6 +37,15 @@ if (views[0].photos !== 0) {
     const t = new THREE.DataTexture(new Uint8Array(r.stdout), 1024, 1024, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; GROUND[k].value = t;
   }
 }
+// (and those of its walls: corrugated sheet, cast concrete, plating; src/base-crew-mesh.js draws them down to 512 the same way)
+if (views[0].photos !== 0) {
+  const { yardLook } = await import('../src/base-crew-mesh.js'), look = yardLook({ x: 0, z: 0, ax: 1, az: 0, height: 0 });
+  for (const [k, file] of [['uSteel', 'corrugated'], ['uWall', 'wall'], ['uPlate', 'plating']]) {
+    const r = spawnSync('python3', ['-c', 'import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert("RGB").resize((512,512),Image.BOX);sys.stdout.buffer.write(bytes(int(255*(((v/255+.055)/1.055)**2.4 if v>10 else v/3294.6)+.5) for v in im.transpose(Image.FLIP_TOP_BOTTOM).convert("RGBA").tobytes()))', fileURLToPath(new URL(`../art/${file}.webp`, import.meta.url))], { maxBuffer: 1 << 23 });
+    if (r.stdout?.length !== 1 << 20) continue;
+    const t = new THREE.DataTexture(new Uint8Array(r.stdout), 512, 512); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; look[k].value = t;
+  }
+}
 scene.add(world.makeBackdrop());
 // (the photograph of rock, which a page would load by itself)
 { const p = spawnSync('python3', ['-c', "import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert('L').tobytes())", fileURLToPath(new URL('../art/crag.webp', import.meta.url))], { maxBuffer: 4e6 }); if (p.stdout?.length === 1048576 && !process.env.NO_ART) { const { unpack } = await import('../src/land-worn.js'); game.scenery.around?.cliff(unpack(p.stdout, 512), 512); } }
