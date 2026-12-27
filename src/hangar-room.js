@@ -199,14 +199,17 @@ void main() {
     if (aft > 0.5 && h < 0.052) { float b = builtOf(vec2(az, h)); c = mix(c, mix(uGround * 0.14, haze, 0.12), b);
       vec2 g = fract(vec2(az, h) * vec2(210.0, 260.0)) - 0.5; c += vec3(1.0, 0.70, 0.36) * (0.25 + 1.2 * uNight) * b * step(max(abs(g.x), abs(g.y)), 0.22) * step(0.62, fract(sin(dot(floor(vec2(az, h) * vec2(210.0, 260.0)), vec2(12.99, 78.23))) * 43758.5)) * step(h, 0.0085); }
   } else { float down = max(-v.y, 1e-3); vec2 p = e.xz + v.xz * ((e.y + 0.02) / down); float g = grit(p / 3.7) + grit(p / 17.0), far = length(p - e.xz), turf = aft * smoothstep(150.0, 172.0, p.y + 14.0 * g);
-    c = mix(uGround * (0.40 + 1.5 * g), haze, 1.0 - exp(-far * 0.0011));
+    vec2 slab = floor(p / 7.5); float wide = max(fwidth(p.x), 0.02), tall = max(fwidth(p.y), 0.02), own = fract(sin(dot(slab, vec2(12.99, 78.23))) * 43758.5);
+    // (round 26: seen this flat, concrete is one tone from slab to slab, and what tells it from the sea is its joints: every sky but noon had grit in waves out there and pools over half of it, and people stood on a beach)
+    c = mix(uGround * (0.40 + 1.5 * mix(g, 0.30, aft * 0.86)) * (1.0 + aft * 0.30 * (own - 0.5) * min(1.0, 3.0 / tall)), haze, 1.0 - exp(-far * 0.0011));
     // (concrete in slabs as far as a hundred and sixty metres, wet in its hollows; then grass, which mirrors nothing, or all of it was the sea at the sill)
-    float wide = max(fwidth(p.x), 0.02); vec2 sl = abs(fract(p / 7.5) - 0.5) * 7.5; float seam = smoothstep(3.71 - wide, 3.75, max(sl.x, sl.y)) * min(1.0, 0.12 / wide);
-    c *= 1.0 - 0.45 * aft * seam; float to = exp(-7.0 * abs(az - uSunAt.x)); c = mix(c, uGround * vec3(0.15, 0.17, 0.08) * (0.5 + 1.8 * g) + haze * (0.05 + 0.10 * uLowSun * to), turf * 0.94 * (1.0 - 0.62 * smoothstep(0.0022 + w, 0.0022, abs(h + 0.0135))));      // (and a taxiway across it)
+    vec2 sl = abs(fract(p / 7.5) - 0.5) * 7.5, joint = smoothstep(vec2(3.65) - vec2(wide, tall), vec2(3.75), sl) * min(vec2(1.0), 0.34 / vec2(wide, tall)); float seam = max(joint.x, joint.y);
+    c *= 1.0 - 0.62 * aft * seam; float to = exp(-7.0 * abs(az - uSunAt.x)); c = mix(c, uGround * vec3(0.15, 0.17, 0.08) * (0.5 + 1.8 * g) + haze * (0.05 + 0.10 * uLowSun * to), turf * 0.94 * (1.0 - 0.62 * smoothstep(0.0022 + w, 0.0022, abs(h + 0.0135))));      // (and a taxiway across it)
     // (the puddles have the sky in them, and toward a low sun every grain of the concrete shines)
-    float pool = smoothstep(0.30, 0.42, grit(p / vec2(23.0, 31.0) + 0.21) + 0.45 * g) * (1.0 - turf) * clamp(uLowSun + uRainy + 0.12, 0.0, 1.0), shine = clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0);
+    float pool = smoothstep(0.30, 0.42, grit(p / vec2(23.0, 31.0) + 0.21) + 0.45 * g) * (1.0 - turf) * clamp(0.16 * uLowSun + 0.8 * uRainy + 0.06, 0.0, 1.0), shine = clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0);
     c = mix(c, haze * 0.95, aft * pool * shine * 0.80); c += aft * (1.0 - turf) * uSunIn * (0.10 * to * (0.35 + 2.2 * g));
-    c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0)); }
+    c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0));
+    c = mix(c, uGround * vec3(1.9, 1.35, 0.42), aft * (1.0 - turf) * 0.75 * (1.0 - smoothstep(0.13, 0.14 + wide, abs(p.x))) * min(1.0, 0.4 / wide)); }      // (the yellow line the wheels follow, out over the apron)
   if (aft > 0.5 && abs(h - 0.001) < 0.014) c = mix(c, mix(uGround * 0.12, haze, 0.10), restingOf(vec2(az, h)));
   // (a storm: rain past the gate, two curtains of it, slanting with the wind, and a veil over what is far)
   if (uRainy > 0.0 && aft > 0.5) { c = mix(c, haze * 0.92, 0.42 * smoothstep(-0.10, -0.01, h));
@@ -214,7 +217,7 @@ void main() {
   // (after dark: the floodlights on their masts, and what they lay on the wet ground)
   if (aft > 0.5 && abs(h - 0.026) < 0.028) { vec3 t = abs(vec3(az + 0.11, az - 0.16, az + 0.42)); c *= 1.0 - 0.8 * step(min(t.x, min(t.y, t.z)), 0.0009); }      // (their masts)
   if (uNight > 0.0) { float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 7.0 * vec3(smoothstep(0.009, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
-    float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-9.0 * y_) : 0.22 * under_ * exp(-12.0 * y_))); }
+    float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-mix(46.0, 9.0, uRainy) * y_) : 0.22 * under_ * exp(-12.0 * y_))); }
   gl_FragColor = vec4(mix(c, hazed(c, e), 0.6 - 0.42 * uNight), 1.0);      // (the eye looks through the hall's lit air at something far brighter)
 }`;
 // ---- dust in the light under the lamps

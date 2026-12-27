@@ -23,7 +23,8 @@ export function shown(c, g, iris = 1) {
   c = mul([1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187], c).map(v => M.clamp(v, 0, 1));
   return c.map(v => Math.round(255 * (v < 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
 }
-const SHEEN = { from: 0.42, to: 0.78, flat: +(process.env.FLAT ?? 0.065), graze: +(process.env.GRAZE ?? 0.22) }, LIFT = +(process.env.LIFT ?? 0.8);
+const SHEEN = { from: 0.42, to: 0.78, flat: +(process.env.FLAT ?? 0.10), graze: +(process.env.GRAZE ?? 0.20) }, LIFT = +(process.env.LIFT ?? 0.8);
+const lum0 = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const N = 1500, ball = []; for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), p = i * 2.399963; ball.push(V(Math.cos(p) * r, y, Math.sin(p) * r)); }
 for (const name of names) {
   const p = SKIES[name], at = new Atmosphere({ sunElevationDeg: p.el, sunAzimuthDeg: p.az }); at.use(name, p);
@@ -48,7 +49,7 @@ for (const name of names) {
         parts[0][k] = nl * e[k] * day[0] * sunK * dif[k] / Math.PI; parts[1][k] = nl * e[k] * day[0] * sunK * D * vis * (f0[k] + (1 - f0[k]) * fr);
         parts[2][k] = I1[k] / W1 * p.env * (dif[k] + 0.12 * metal * alb[k] * Math.PI) * day[1] + G[k] * day[0] * dn * alb[k] * (1 - 0.6 * metal) / Math.PI; parts[3][k] = I2[k] / W2 * p.env * (f0[k] * fx + fy) * (0.5 + 0.5 * day[1]) + G[k] * day[0] * sr * 0.3183 * (0.05 + (alb[k] - 0.05) * metal);
       }
-      if (process.env.SHEEN !== '0') { const matt = smooth(rough, SHEEN.from, SHEEN.to) * (1 - smooth(metal, 0.5, 0.8)), g = (1 - nv) ** 4; for (let k = 0; k < 3; k++) parts[3][k] += I2[k] / W2 * p.env * (0.5 + 0.5 * day[1]) * matt * (SHEEN.flat * Math.max(0.25, 1 - 3.2 * (0.2126 * alb[0] + 0.7152 * alb[1] + 0.0722 * alb[2])) + SHEEN.graze * g); }      // (MATT_SHEEN)
+      if (process.env.SHEEN !== '0') { const inShade = lum0(parts[2]) / (lum0(parts[2]) + lum0(parts[0]) + 1e-4), matt = inShade * smooth(rough, SHEEN.from, SHEEN.to) * (1 - smooth(metal, 0.5, 0.8)), g = (1 - nv) ** 4; for (let k = 0; k < 3; k++) parts[3][k] += I2[k] / W2 * p.env * (0.5 + 0.5 * day[1]) * matt * (SHEEN.flat * Math.max(0.2, 1 - 3.2 * (0.2126 * alb[0] + 0.7152 * alb[1] + 0.0722 * alb[2])) + SHEEN.graze * g); }      // (MATT_SHEEN)
       const shone = 0.2126 * parts[1][0] + 0.7152 * parts[1][1] + 0.0722 * parts[1][2]; if (metal < 0.58) parts[1] = parts[1].map(v => v * 0.5 / (1 + 0.6 * shone));      // (SUN_SHINE)
       return parts;
     };

@@ -755,7 +755,8 @@ const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay
 const FILM = /* glsl */`
 { float mattK = smoothstep(0.42, 0.78, roughnessFactor), paintK = 1.0 - smoothstep(0.5, 0.8, metalnessFactor), slantK = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), s4 = slantK * slantK; s4 *= s4;
   float lineK = mix(1.0, 0.3 + 1.5 * smoothstep(-0.09, 0.05, viaUp), uVeilOn);
-  reflectedLight.indirectSpecular += radiance * (paintK * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * mix((0.025 + 0.40 * s4 * slantK) * lineK, 0.065 * max(0.25, 1.0 - 3.2 * diffuseColor.g) + 0.22 * s4, mattK));
+  float shadeK = reflectedLight.indirectDiffuse.g / (reflectedLight.indirectDiffuse.g + reflectedLight.directDiffuse.g + 1e-4);      // (1 in the shade, a third in full sun: there the sun drowns it, and a back that had both was one pale sheet without its pattern)
+  reflectedLight.indirectSpecular += radiance * (paintK * shadeK * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * mix((0.02 + 0.40 * s4 * slantK) * lineK, 0.10 * max(0.2, 1.0 - 3.2 * diffuseColor.g) + 0.20 * s4, mattK));
 #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.12 + 0.75 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
 #endif
