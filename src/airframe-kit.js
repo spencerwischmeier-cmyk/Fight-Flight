@@ -579,6 +579,8 @@ export const edgeOf = (body, z, x, y) => a => {
   const c = Math.cos(a), q = Math.sin(a), w = body.fus(z).w, m = body.cx ?? 0, inside = r => { const px = x + c * r, py = y + q * r; return Math.abs(px - m) < w && py < body.topY(z, px) && py > body.bottomY(z, px); }; let lo = 0, hi = 1.4;
   if (inside(hi)) return hi; for (let i = 0; i < 14; i++) { const r = (lo + hi) / 2; if (inside(r)) lo = r; else hi = r; } return lo;
 };
+// (a bracket two fingers high is lit as the ring it sits on: its own shaded ends were black specks round every pipe: round 26)
+const turnedOut = (g, c, q) => { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, c, q, 0); return g; };
 export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false, skin = null }) {
   const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : n < 20 ? 28 : 36; if (!far) n = finer(n, 20, 1.7);
   const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
@@ -608,7 +610,7 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
     // its hinge: a bracket across the joint, and the link that pulls it, lying forward along the ring
     if (GRADE.plain) continue;
     const am = (a0 + a1) / 2, on = (z, r) => [x + Math.cos(am) * r, y + Math.sin(am) * r, z], wide = r0 * Math.PI / petals;
-    const block = (za, ra, zb, rb, w, tall) => surface([za, za + 0.008, zb - 0.008, zb].map((z, k) => { const r = lerp(ra, rb, (z - za) / (zb - za)), t = k === 0 || k === 3 ? -0.012 : tall, c = Math.cos(am), q = Math.sin(am), at = (o, h) => { const p = on(z, r + h); return [p[0] - q * o, p[1] + c * o, z]; }; return [at(-w, -0.012), at(-w * 0.8, t), at(w * 0.8, t), at(w, -0.012)]; }), (px, py, pz) => [(i + 0.5) * 0.5, along(pz)], [Math.cos(am), Math.sin(am), 0]);
+    const block = (za, ra, zb, rb, w, tall) => turnedOut(surface([za, za + 0.008, zb - 0.008, zb].map((z, k) => { const r = lerp(ra, rb, (z - za) / (zb - za)), t = k === 0 || k === 3 ? -0.012 : tall, c = Math.cos(am), q = Math.sin(am), at = (o, h) => { const p = on(z, r + h); return [p[0] - q * o, p[1] + c * o, z]; }; return [at(-w, -0.012), at(-w * 0.8, t), at(w * 0.8, t), at(w, -0.012)]; }), (px, py, pz) => [(i + 0.5) * 0.5, along(pz)], [Math.cos(am), Math.sin(am), 0]), Math.cos(am), Math.sin(am));
     links.push(block(zs[0] - 0.05, r0 * 0.985, zs[0] + 0.07, rs[0] + lift, wide * 0.34, 0.016));
     if (i % 2 === 0) links.push(block(start + 0.27 * L, r0 * 1.004, zs[0] - 0.045, r0 * 0.985, wide * 0.13, 0.022));
   }
