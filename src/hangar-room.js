@@ -16,7 +16,7 @@ import { OUTLINES } from './hangar-outlines.js';
 import { SUN_GLSL, SUN_ON, SIL, SUN, sunOf, silhouetteSteps, piecesOf } from './hangar-room-sun.js';
 
 const WARM = [1.0, 0.87, 0.70];      // the glass of the lamps over the aircraft
-const SHUT = 0.34;                   // how much of the evening is let in on an aircraft still to be won
+const SHUT = 0.44;                   // how much of the evening is let in on an aircraft still to be won
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- the shaders' common part: the three lights, the burner's fire, the thin haze in the air with the door's and the lamps' glow in it
@@ -446,6 +446,7 @@ export class HangarRoom {
     const j = this.jet; if (!this.up && !this.enter()) return false;
     const U = this.U; this.t += dt; U.uTime.value = this.t % 3600; if (tall) U.uTall.value = tall;
     if (this.shadeFor !== j.model) this._shade();
+    U.uShadeAt.value.w = this.dark ? 0.55 : 1;                // (with the lamps out what light there is comes from all round: the floor under it was one black hole)
     if (this.silFor !== j.model || this.silUp !== this.sun?.up) this._sil(); if (this.silJob) this._silWork();
     const lum = j.atmo?.ambHorizon ? 0.25 * j.atmo.ambHorizon[0] + 0.65 * j.atmo.ambHorizon[1] + 0.1 * j.atmo.ambHorizon[2] : this.hour; if (Math.abs(lum - this.hour) > 0.004 && (this.since = (this.since ?? 0) + dt) > 0.6) { this.since = 0; this.day(); for (const k in this.env) { this.env[k].cube.dispose(); this.env[k].env.dispose(); } this.env = {}; this.sees = null; }
     // (a lamp of this kind strikes, sags and climbs: a flick, then up over most of a second)

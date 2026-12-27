@@ -347,7 +347,7 @@ const GLASS = /* glsl */`
       float gW = clamp(fwidth(gDir.y) * 1.2, 0.004, 0.08);
       vec3 gUp = glassSky(normalize(vec3(gDir.x, max(gDir.y, 0.035), gDir.z)), 0.0), gLow = glassSky(normalize(vec3(gDir.x, min(gDir.y, -0.05), gDir.z)), 0.0);
       gPic = mix(gLow * 0.72, gUp, smoothstep(-mix(gW, 0.30, gEdge), gW, gDir.y));      // (round 20: at its very rim the glass mirrors what stands just beyond it, and that is the haze over the horizon, not dark water: against the sky the water was a black dotted line over the top of every canopy)
-    } else gPic = glassSky(gDir, clamp(log2(1.0 + 60.0 * length(fwidth(gDir))), 0.4, 3.0)) * 0.42;      // (the studio's lamps have hard edges: softened as far as the glass is curved)
+    } else gPic = glassSky(gDir, clamp(log2(1.0 + 60.0 * length(fwidth(gDir))), 0.4, 3.0)) * 0.85;      // (the studio's lamps have hard edges: softened as far as the glass is curved)
   #else
     gPic = vec3(0.4);
   #endif

@@ -230,7 +230,7 @@ export function makeWorks(game) {
   const SHY = [1, 0.8, 0.56];                  // a warm lamp left on at the end of the hall
   // Its twin in the polished floor is plain dark meanwhile: what one sees of it there is the belly, which no lamp reaches, and every rivet in it caught that one
   // low lamp as a bright speck. And nobody sits in it yet: a pale helmet and suit were the brightest things in the hall. (`layers`: jet.js looks after `visible`.)
-  const INK = new THREE.MeshBasicMaterial({ color: 0x040404 }); let inked = null;
+  const INK = new THREE.MeshBasicMaterial({ color: 0x0d0c0b }); let inked = null;
   function ink(m, j) {
     if (inked && inked.m !== m) { for (const [o, was] of inked.list) o.material = was; for (const o of inked.crew) o.layers.set(0); inked = null; }
     if (!m || inked) return;

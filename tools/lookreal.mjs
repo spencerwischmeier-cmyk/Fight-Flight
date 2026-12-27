@@ -69,7 +69,7 @@ try {
     }, s, was, scheme);
     await draw(was.film === undefined ? s.first ?? 90 : s.wait); 
     const f = `/tmp/lookreal-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
-    console.log(s.name, ((Date.now() - t0) / 1000).toFixed(1), 's', JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, rain: G.scenery.rain }; })));
+    console.log(s.name, ((Date.now() - t0) / 1000).toFixed(1), 's', JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, rain: G.scenery.rain, env: +(G.jet.scene.environmentIntensity ?? 0).toFixed(2), day: G.jet.day?.value?.toArray?.().map(v => +v.toFixed(2)), up: G.jet.shared?.uGround?.value?.toArray?.().map(v => +v.toFixed(2)), wet: +(G.jet.soak?.value ?? 0).toFixed(2), turning: !!G.scenery.turning }; })));
   }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }
 sheet(); await browser.close(); server.close(); process.exit(errors ? 1 : 0);
