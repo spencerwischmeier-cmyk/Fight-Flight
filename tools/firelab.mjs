@@ -15,6 +15,7 @@ import { READY, wantBurst } from '../src/burst-picture.js';
 import { makePlume, setPlume, Burner, buildPlume } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
 import { Lamp } from '../src/mission-moments.js';
+import { Struck } from '../src/mission-struck.js';
 import { Limp } from '../src/mission-limp.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab' + process.pid), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
@@ -85,6 +86,8 @@ export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low
   }
 }
 const S = {
+  strike: () => { let J; fight('the fortress is struck', { hour: 'storm', z: 4000, at: [2.9, 3.5, 3.7, 4.0, 4.6, 6], y: 1500, back: 620, low: -40, aside: 200, fov: 40, begin: (F, c) => { const H = c.fortress; H.send({ x: -300, y: 1500, z: -500, heading: 270, speed: 80, calm: true, opens: Infinity });          // (missions: Nightwharf; the ship's own shape and the bolt left out)
+    J = new Struck(c, {}, { x: 0, z: 0 }, { wrap: x => x, toast() {}, say() {}, boom() {} }); J.t = 99; J.phase = 1; J.state = 'glows'; J.left = 3.4; H.aloft = J.glow; return () => H.pos.clone(); }, each: (F, c) => J?.update(1 / 60, { phase: 1, over: false }) }); },
   lamp: () => { for (const back of [120, 1500, 4000]) { let J; fight(`the lamp, ${back} m`, { hour: 'storm', z: 4000, at: [2.1, 2.3, 2.5, 2.8], y: 400, back, low: back > 200 ? -90 : -12, fov: 50, begin: (F, c) => { c.ground = null; J = new Lamp(c, {}, { x: 0, z: 8700 - 500 }, { wrap: x => x, toast() {}, say() {}, raft: () => null }); return v3(0, 3, -500); }, each: (F, c) => J?.update(1 / 60, { phase: 0, over: false }) }); } },          // (missions: Low Tide)
   belly: () => { for (const [n, back, low, fov] of [['close', 95, -7, 46], ['from the air', 900, -160, 30]]) { let J; fight('Drover down, ' + n, { hour: 'night', z: 4000, at: [1.2, 4.5, 13, 24], y: 400, back, low, fov, begin: (F, c) => { c.ground = () => 4;          // (missions: the belly landing of Midnight Hold)
     J = new Limp(c, {}, { x: 0, z: -500 }, { base: () => ({ x: 0, z: -500, height: 4, heading: 0 }), wrap: x => x, toast() {}, say() {}, beep() {} }, { t: 70, state: 'in', s: -60, hp: 1, two: true }); J.v = 80; return () => v3((J.f?.pos.x ?? 0) - 45, 8, J.f?.pos.z ?? -500); }, each: (F, c) => J?.update(1 / 60, { phase: 0, over: false }) }); } },

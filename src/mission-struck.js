@@ -10,8 +10,9 @@ import { PARTS, LAMPS } from './fortress-shape.js';
 
 export const STRUCK = { from: 15, near: 3600, wait: 48, glow: 3.4, dark: { easy: 17, normal: 14, hard: 11 }, points: 200, home: 7, slots: [[-64, 7, 150], [-128, 17, 214]] };
 const rnd = k => (Math.random() * 2 - 1) * k, _a = new THREE.Vector3(), _b = new THREE.Vector3();
-// where the blue fire sits: the tips, the mast, the fins, along the front of the wing, on whatever stands up (the ship's own metres, and which half)
-const TIPS = [[...LAMPS.top, 0], [...LAMPS.left, 0], [...LAMPS.right, 0], [...LAMPS.tail, 1], ...PARTS.filter(p => p.up > 0 && p.kind !== 'core').map(p => [p.at[0], p.at[1] + 3, p.at[2], p.half])];
+// where the blue fire sits: the tips, the mast, the fins, along the front of the wing and the engines' lips, on whatever stands up (the ship's own metres, and which half)
+const TIPS = [[...LAMPS.top, 0], [...LAMPS.left, 0], [...LAMPS.right, 0], [...LAMPS.tail, 1], ...PARTS.filter(p => p.up > 0 && p.kind !== 'core').map(p => [p.at[0], p.at[1] + 3, p.at[2], p.half]),
+  ...[[24, 2.5, -30], [42, -12.5, -36], [66, -12, -19], [80, 0.5, 0], [95, -13, -3.5]].flatMap(([x, y, z]) => [[x, y, z, 0], [-x, y, z, 0]])];
 const POPS = [[6.5, 30, -9, 0], [0, 9, -40, 0], [-50, 4, 3, 0], [52, 4, 3, 0], [-20, 6, -2, 0], [0, 10, 42, 1], [0, 26, 74, 1]];
 
 export class Struck extends Moment {
@@ -41,16 +42,16 @@ export class Struck extends Moment {
     this.tell.bolt?.(at.x, at.y, at.z); for (const e of F.slots) if (e.alive) { this.alive++; e.hitT = C.now + 0.22; if (e.fort.kind === 'launcher') e.cooldown = Math.max(e.cooldown, 5); }          // (every plate of it white for a blink)
     C._spawn?.('glare', at, F.vel.x, F.vel.y, F.vel.z, 0.34, 90, 150); C._spawn?.('flash', at, F.vel.x, F.vel.y, F.vel.z, 0.12, 22, 60); C.explode?.(at, 1.3, 0.6); this.tell.boom?.(at, 1);
     // (it runs through the ship to the stern and out at the wings, and something goes at every joint)
-    POPS.forEach((p, i) => F.pops.push({ at: p.slice(0, 3), half: p[3], t: 0.12 + i * 0.16 + Math.random() * 0.1, k: 0.5 + Math.random() * 0.4 })); F.bank += 0.09; F.pitch -= 0.03; F.speed *= 0.8; F.groanT = 1.2;
+    POPS.forEach((p, i) => F.pops.push({ at: p.slice(0, 3), half: p[3], t: 0.12 + i * 0.16 + Math.random() * 0.1, k: 0.3 + Math.random() * 0.28 })); F.bank += 0.09; F.pitch -= 0.03; F.speed *= 0.8; F.groanT = 1.2;
     this.tell.toast('Struck: its guns are dark. Go in', 'good'); this.tell.say('a10Dark', 9, 0.9, 5);
   }
-  // (called by the ship as it lays out its own lamps, S.add(where, how large, red, green, blue): seven or eight points a frame, never the same ones)
+  // (called by the ship as it lays out its own lamps, S.add(where, how large, red, green, blue): some fifteen points a frame for six seconds, never the same ones)
   _glow(S, cam, now) {
-    const F = this.C.fortress, d = F.pos.distanceTo(cam), hot = this.state === 'glows' ? 1 - this.left / STRUCK.glow : 0.7, z = Math.max(1.5, d * 0.0021);
+    const F = this.C.fortress, d = F.pos.distanceTo(cam), hot = this.state === 'glows' ? 0.25 + 0.75 * (1 - this.left / STRUCK.glow) : 0.7, z = Math.max(1.8, d * 0.0030);
     for (let i = 0; i < TIPS.length; i++) {
       const k = Math.random(); if (k > 0.35 + 0.5 * hot) continue; const T = TIPS[i], u = 0.4 + k * 1.3, on = _b.set(T[0] + rnd(2.5) * hot, T[1] + rnd(1.5), T[2] + rnd(4) * hot);
-      F.world([on.x, on.y, on.z], _a, T[3]); S.add(_a, z * (1 + hot * u), 2.4 * u * hot + 0.4, 4.6 * u * hot + 0.8, 13 * u * hot + 2.4, 0, 0, 0);
-      if (i < 3 && k < 0.3 * hot) S.add(_a, z * 7, 0.25 * hot, 0.5 * hot, 1.6 * hot, 0, 0, 0, 2);
+      F.world([on.x, on.y, on.z], _a, T[3]); S.add(_a, z * (0.7 + hot * u), 1.1 * u * hot + 0.15, 3.6 * u * hot + 0.6, 15 * u * hot + 2.6, 0, 0, 0);
+      if (k < 0.4 * hot) S.add(_a, z * (i < 4 ? 11 : 7), 0.16 * hot, 0.6 * hot, 2.8 * hot, 0, 0, 0, 2);
     }
   }
   // ---------------------------------------------------------------- the way home
