@@ -34,6 +34,7 @@ import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
 import { DUCT } from './aircraft/duct-look.js';
+import { PIPE_METAL, metalOf } from './aircraft/pipe-look.js';
 import { withStore } from './aircraft/store-look.js';
 import { PALE_INDOORS } from './jet-paint.js';
 import { wantSmoke } from './smoke-picture.js';
@@ -397,7 +398,7 @@ function withPetals(m, U) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch; sh.uniforms.uPinchFrom = U.uPinchFrom ??= { value: 1.1 }; sh.uniforms.uHot = U.uHot;
+    sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch; sh.uniforms.uPinchFrom = U.uPinchFrom ??= { value: 1.1 }; sh.uniforms.uHot = U.uHot; sh.uniforms.uMetal = U.uMetal ??= { value: new THREE.Vector3(0.5, 0.2, 1) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aHome; uniform vec3 uPipe[4]; uniform float uPinch, uPinchFrom; varying vec3 vPipe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -410,16 +411,11 @@ function withPetals(m, U) {
     // the inside of a pipe sees no sky: dark, darker the deeper, and lit by its own heat (uHot.x how hot the metal
     // is, uHot.y how bright the fire in it burns now)
     sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.2 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPipe; uniform vec2 uHot;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPipe; uniform vec2 uHot; uniform vec3 uMetal;')
       // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), 0.85 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));')      // (JETS, round 25: as on the skin, the last dot of a round pipe turned away is lit as the one beside it: a white dotted line down its outline)
-      .replace('#include <map_fragment>', '#include <map_fragment>' + '\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + '\nif (roughness < 0.6) roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g + 0.14 * vPipe.z, 0.36, 0.78);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);' + `
-        #ifdef USE_MAP
-        { // (round 21) the ring ahead of the petals is baked dull, no bright steel: as a mirror its flat top showed the dark of the sky overhead, a hood with corners between the pale skin and the pale petals
-          float baked = 1.0 - smoothstep(0.34, 0.45, vMapUv.y); metalnessFactor *= 1.0 - 0.72 * baked; roughnessFactor = mix(roughnessFactor, 0.74, baked); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.98, 0.86, 0.74) * (0.38 + 0.62 * smoothstep(0.14, 0.42, abs(vPipe.x))), baked); }      // (round 25: and where it closes the gap round the petals and looks straight aft it is sooty: lit full from behind it was a white ring)
-        #endif`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifndef USE_MAP\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;\n#endif')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PIPE_METAL)      // (JETS, round 26: collar, petals and their inner faces: aircraft/pipe-look.js)
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
         outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + vec3(0.75, 0.72, 1.0) * uHot.y * (0.25 + 0.9 * vPipe.y);
@@ -1005,7 +1001,7 @@ export async function lookPreview(id, opts = {}) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;');
   }; return m; };
-  const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uPinchFrom: { value: pinchFrom(model) }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
+  const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uPinchFrom: { value: pinchFrom(model) }, uMetal: { value: new THREE.Vector3(...metalOf(model.id)) }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
   const hurt = new Hurt(opts.hurt ?? 0); hurt.fit(opts.spots ?? hurtSpots(model));
   const rings = ringUniforms(); rings.uFast.value = opts.fast ?? 0; rings.uRound.value = opts.input?.turn ?? 0;      // (`fast`: a pusher's blades, 0 to be counted, 1 a blur)
   const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() }, { value: opts.wet ?? 0 }, new Worn().set(opts.worn), rings);
@@ -1076,7 +1072,7 @@ export class Jet {
 
     const veil = m => withVeil(m, this.shared);
     this.glow = makeGlow(veil);
-    this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 }, uPinchFrom: { value: 1.1 }, uHot: { value: new THREE.Vector2() } };
+    this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 }, uPinchFrom: { value: 1.1 }, uMetal: { value: new THREE.Vector3(0.5, 0.2, 1) }, uHot: { value: new THREE.Vector2() } };
     // every kind of surface a model can name (anything else is drawn like skin)
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = new Hurt();                                      // how scorched the skin is, 0 to 1 (the fight's damage)
@@ -1431,7 +1427,7 @@ export class Jet {
     this.smoke.count = 0;
     // the petals: each pipe's middle line and end. An aircraft whose petals are real moving pieces (driven by
     // `thrust`) closes its own, so the pipes are left alone there.
-    this.petals.uPinchFrom.value = pinchFrom(this.model);
+    this.petals.uPinchFrom.value = pinchFrom(this.model); this.petals.uMetal.value.set(...metalOf(this.model.id));
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
     // (also left alone with more than four pipes: each bit of pipe is drawn in toward the nearest of four)
     // (...and with a flat slot: that is a box in the body's skin and has no petals to close; drawn in, it left a black slit under the bw52's lip: round 20)

@@ -10,7 +10,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { decode, schemeOf } from '../src/paint-own.js';
 fs.mkdirSync('shots', { recursive: true });
-const [out = 'shots/real.jpg', list = '[]', cols = '3'] = process.argv.slice(2), root = path.resolve(import.meta.dirname, '..');
+const [out = 'shots/real.jpg', list = '[]', cols = '3'] = process.argv.slice(2), root = path.resolve(process.env.ROOT ?? (fs.existsSync('shots/use-old') ? 'shots/old' : path.join(import.meta.dirname, '..')));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => fs.readFile(path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)), (err, data) => {
   if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(new URL(req.url, 'http://x').pathname)] ?? 'application/octet-stream' }); res.end(data); }));

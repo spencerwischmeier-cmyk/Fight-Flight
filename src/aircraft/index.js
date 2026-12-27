@@ -248,8 +248,25 @@ function* stages(entry, far, old, plain) {
     }
   }
   if (raw.skin && !far && !plain) for (const k of ['pilot', 'seat']) underSkin(raw[k], raw.skin, v3(raw.anchors?.head ?? raw.anchors?.eye)?.y);      // (what lies below the opening nobody sees)
+  if (raw.skin && !far && !plain) { clearPipe(raw.skin, raw.bores, raw.anchors?.flames); if (raw.hook && raw.hinges?.hook) clearPipe(raw.hook, raw.bores, raw.anchors?.flames, v3(raw.hinges.hook.origin)); }
   yield;
   return tidy(id, raw, entry, source);
+}
+// Roots of fins and strakes, and a folded hook, reached a few centimetres through the wall of a round jet pipe: in the dark in there each was a white pin (round 26). Their corners are moved out behind the wall.
+function clearPipe(g, bores, flames, at = null) {
+  const B = bores?.attributes?.position, P = g?.attributes.position; if (!B || !P || !flames?.length) return;
+  const ox = at?.x ?? 0, oy = at?.y ?? 0, oz = at?.z ?? 0;
+  for (const f of flames.map(v3)) {
+    const rings = new Map();
+    for (let i = 0; i < B.count; i++) { const z = Math.round(B.getZ(i) * 100), r = Math.hypot(B.getX(i) - f.x, B.getY(i) - f.y); if (r > 0.75) continue; const q = rings.get(z); if (!q) rings.set(z, [r, r]); else { q[0] = Math.min(q[0], r); q[1] = Math.max(q[1], r); } }
+    const list = [...rings].map(([z, [a, b]]) => [z / 100, a, b]).sort((a, b) => a[0] - b[0]); if (list.length < 2 || list.some(([, a, b]) => b - a > 0.05)) continue;      // (a flat pipe: nothing reaches into those)
+    const z0 = list[0][0] - 0.05, z1 = f.z;
+    for (let i = 0; i < P.count; i++) {
+      const z = P.getZ(i) + oz; if (z < z0 || z > z1) continue; const dx = P.getX(i) + ox - f.x, dy = P.getY(i) + oy - f.y, r = Math.hypot(dx, dy); if (r > 0.75 || r < 0.05) continue;
+      let k = 0; while (k < list.length - 2 && z > list[k + 1][0]) k++; const a = list[k], b = list[k + 1], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0] || 1))), wall = a[2] + (b[2] - a[2]) * t + 0.04;
+      if (r < wall) { P.setX(i, f.x - ox + dx / r * wall); P.setY(i, f.y - oy + dy / r * wall); }
+    }
+  }
 }
 // What the pilot sees inside (src/aircraft/cockpits.js), or null for an aircraft that has none of its own yet: then
 // the cockpit view shows the first jet's, carried to this aircraft's eye point. Built once and kept.

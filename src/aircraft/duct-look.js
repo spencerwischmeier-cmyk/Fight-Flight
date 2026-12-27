@@ -6,9 +6,13 @@ export const ductUV = zs => { const n = zs.length - 1, a = zs[0], L = zs[n - 1] 
 // ...for a duct that ends open, with a wall of its own behind it (`from` and `to` of the way in its first and last row)
 export const wallUV = (from = 0, to = 0.99) => (x, y, z, v, u) => [2 + 0.98 * u, from + (to - from) * v];
 
+// A small part that stands on the skin and wears the aircraft's own coat (round 26: an aerial, a mast; `K.COAT_UV`): uv.x 4, uv.y how light against it. Black, every one of them was a
+// black comma on a pale back from the chase camera, the first thing one saw there; real ones are painted with the rest, a shade off.
 // (sets diffuseColor.rgb, roughnessFactor, metalnessFactor; needs vDuct and uTone, the aircraft's own coat)
 export const DUCT = /* glsl */`
-  if (vDuct.x > 1.5) {
+  if (vDuct.x > 4.5) { diffuseColor.rgb = vec3(0.010, 0.0085, 0.008); metalnessFactor = 0.0; roughnessFactor = 1.0; }      // (uv.x 5: soot, deep in a pipe: the rods that hold the flame shone white there like the spokes of a wheel)
+  else if (vDuct.x > 3.5) { diffuseColor.rgb = uTone * vDuct.y * 1.5; metalnessFactor = 0.0; roughnessFactor = 0.62; }
+  else if (vDuct.x > 1.5) {
     float deep = vDuct.y, turn = (vDuct.x - 2.0) / 0.98, px = max(fwidth(deep), 1e-4), py = max(fwidth(turn), 1e-4); vec3 c;
     if (deep < 1.0) {
       float rows = min(min(abs(deep - 0.16), abs(deep - 0.40)), abs(deep - 0.72)), seam = max(clamp((0.006 - rows) / px + 0.5, 0.0, 1.0) * min(1.0, 0.012 / px), clamp((0.0022 - abs(fract(turn * 4.0 + 0.3) - 0.5) * 0.25) / py + 0.5, 0.0, 1.0) * min(1.0, 0.0044 / py));
