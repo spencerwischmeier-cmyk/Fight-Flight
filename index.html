@@ -1899,7 +1899,7 @@ body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
 @keyframes st-in{0%{opacity:0;transform:translateX(-34px)}100%{opacity:1;transform:none}}
 /* (word of a medal, or from Sundial: at the right edge, off the menu and off the aircraft; the cards after a flight stand beside the menu) */
 body:not(.flying):has(#start:not([hidden])) #toast{left:auto;right:var(--gr);transform:none;top:calc(var(--gt) + 92px);padding:6px 12px 6px 14px;border:0;border-right:3px solid var(--amber);border-radius:0;background:linear-gradient(270deg,rgba(12,17,25,.86),rgba(12,17,25,.5));letter-spacing:.06em;text-indent:0;text-transform:none;font-size:12.5px;color:var(--ink)}
-body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr) + 12px);transform:none;top:auto;bottom:calc(var(--gb) + 50px);max-width:min(44vw,380px);text-align:right}
+body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr) + 12px);transform:none;top:auto;bottom:calc(var(--gb) + 50px);max-width:min(44vw,380px);text-align:right;text-wrap:balance}
 @media (orientation:portrait){body:not(.flying):has(#start:not([hidden])) #toast{top:calc(var(--gt) + 150px)}body:not(.flying):has(#start:not([hidden])) #radio{left:var(--gl);right:var(--gr);width:auto;max-width:none;text-align:center;top:calc(var(--gt) + 190px);bottom:auto}}
 @media (orientation:landscape){#cards{padding-left:calc(max(270px,37vw) + var(--gl) + 20px)}}
 @media (orientation:landscape) and (max-width:1100px){#cards{flex-direction:column;align-items:center;top:calc(var(--gt) + 6px)}}
