@@ -70,6 +70,7 @@ export class SoundStore {
     this.bytes = new Map();            // 'kind/file' → as downloaded
     this.used = { sfx: new Map(), voice: new Map(), music: new Map() };      // file → when it was last asked for (a running number)
     this.kept = new Set();             // 'kind/file' that are never let go
+    this.good = new Set();             // and of those the ones that never will be
     this.jobs = new Map(); this.coming = new Map();                 // being made ready; being fetched
     this.n = 0; this.total = 0; this.most = 0; this.dropped = 0;       // total: bytes ready to play now; most: ever
   }
@@ -112,6 +113,7 @@ export class SoundStore {
         this._room(weight(b));
         this.ready[kind].set(file, b); this.used[kind].set(file, ++this.n);
         this.total += weight(b); this.most = Math.max(this.most, this.total);
+        if (this.good.has(id)) this.bytes.delete(id);
         this.onReady?.(kind, file, b);
         return b;
       })();
@@ -123,12 +125,13 @@ export class SoundStore {
   warm(kind, file) { if (this.ready[kind].has(file)) this.used[kind].set(file, ++this.n); else if (!this.jobs.has(kind + '/' + file)) this.load(kind, file).catch(() => { /* it stays silent */ }); }
 
   // The common ones: never let go (or, with `on` false, like any other again).
-  keep(kind, files, on = true) { for (const f of files) if (on) this.kept.add(kind + '/' + f); else this.kept.delete(kind + '/' + f); }
+  // (`good`: for good. What such a one was made from is not wanted again: its bytes go)
+  keep(kind, files, on = true, good = false) { for (const f of files) if (on) { this.kept.add(kind + '/' + f); if (good) { this.good.add(kind + '/' + f); if (this.has(kind, f)) this.bytes.delete(kind + '/' + f); } } else if (!this.good.has(kind + '/' + f)) this.kept.delete(kind + '/' + f); }
 
   // A pack's bytes, `at` a time; and let go of (what is playing goes on).
   async pack(name, at = 3) {
     const list = PACKS[name] ?? []; let i = 0;
-    const go = async () => { while (i < list.length) { try { await this.fetch('voice', list[i++]); } catch (e) { /* asked for again when it is wanted */ } } };
+    const go = async () => { while (i < list.length) { const f = list[i++]; if (this.good.has('voice/' + f) && this.has('voice', f)) continue; try { await this.fetch('voice', f); } catch (e) { /* asked for again when it is wanted */ } } };
     await Promise.all(Array.from({ length: at }, go));
   }
   unpack(name) { for (const f of PACKS[name] ?? []) { this.bytes.delete('voice/' + f); this._drop('voice', f); } }

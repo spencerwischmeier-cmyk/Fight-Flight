@@ -1127,10 +1127,10 @@ export class Sound {
   async _load() {
     const S = this.clips, files = l => l.flatMap(k => SFX[k]?.files ?? []), get = f => S.load('sfx', f).catch(() => { /* that effect stays silent */ });
     const first = files([...new Set([this.loopInside, this.loopOutside, ...FIRST])]);
-    S.keep('sfx', files(KEEP)); this._engineLoops();
+    S.keep('sfx', files(KEEP), true, true); this._engineLoops();
     await Promise.all(first.map(get));
     await Promise.all(files(KEEP).filter(f => !S.has('sfx', f)).map(get));
-    await Promise.all(Object.values(SFX).flatMap(s => s.files).map(f => S.fetch('sfx', f).catch(() => {})));
+    await Promise.all(Object.values(SFX).flatMap(s => s.files).filter(f => !S.has('sfx', f)).map(f => S.fetch('sfx', f).catch(() => {})));
     this.state = 'ready';
     if (this.level.voices) await this._loadVoices();
     this.voicesReady = true;
@@ -1140,7 +1140,7 @@ export class Sound {
     if (this.voicing) return; this.voicing = true;
     const S = this.clips, shouts = SHOUTS.flatMap(k => VOICE[k]?.lines.flatMap(l => l.slice(1)) ?? []);
     if (this.awaited) { const w = this.awaited; this.awaited = null; this.expect(w); }
-    S.keep('voice', shouts); for (const f of shouts) await S.load('voice', f).catch(() => {});
+    S.keep('voice', shouts, true, true); for (const f of shouts) await S.load('voice', f).catch(() => {});
     await S.pack('any', 4); await S.pack('ch', 2);
   }
   // This aircraft's two engine loops stay ready; the last one's may go.
