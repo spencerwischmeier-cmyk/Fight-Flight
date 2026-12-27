@@ -10,6 +10,7 @@ class Ctx {
   save() { this.st.push([[...this.m], this.strokeStyle, this.fillStyle, this.lineWidth, this.globalAlpha, this.font]); } restore() { const s = this.st.pop(); if (s) [this.m, this.strokeStyle, this.fillStyle, this.lineWidth, this.globalAlpha, this.font] = s; }
   setTransform(...m) { this.m = m; } translate(x, y) { const m = this.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; } rotate(a) { const [A, B, C, D, E, F] = this.m, c = Math.cos(a), s = Math.sin(a); this.m = [A * c + C * s, B * c + D * s, C * c - A * s, D * c - B * s, E, F]; }
   scale() {} beginPath() { this.path = []; this.last = null; } moveTo(x, y) { const m = this.m; this.path.push([m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]); } lineTo(x, y) { this.moveTo(x, y); } closePath() {} rect() {} clip() {} fillRect() {} drawImage() {}
+  quadraticCurveTo() {}
   arc(x, y, r, a, b) { this.last = [x, y, r, a, b]; } stroke() { this.calls++; if (this.last) this.arcs.push([...this.last, this.strokeStyle, this.lineWidth, this.globalAlpha]); } fill() { this.calls++; }
   fillText(t, x, y) { this.calls++; const m = this.m; this.words.push({ t: String(t), x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5], ink: this.fillStyle, a: this.globalAlpha }); } strokeText() { this.calls++; this.edge = [this.strokeStyle, this.lineWidth]; }
 }
@@ -96,7 +97,7 @@ combat.missiles = [];
 // ---- the inks
 {
   hud.glare = { look: () => 3, level: 3 }; look(false); const dark = ctx.edge.join(); hud.glare = { look: () => 0, level: 0 }; look(false); const soft = ctx.edge.join();
-  check('on white the edge is darker and wider, and back again', dark !== soft && /0\.88/.test(dark) && /0\.5\)/.test(soft), `${dark} ${soft}`);
+  check('on white the edge is darker and wider, and back again', (([a, b], [c, d]) => a > 0.8 && c < 0.55 && b > d)(...[dark, soft].map(t => { const m = /([\d.]+)\),([\d.]+)/.exec(t); return [+m[1], +m[2]]; })), `${dark} ${soft}`);
 }
 { // a landing in sea mist: nobody draws the display, and the signs' edge still goes dark
   let told = 0; atmo.use('mist', skies.mist); expo.value = gradeFor('mist').exposure; world.c = 1; gl.fixed = null; gl.level = 0; gl.t = 0; lit.hud = { lit() { told++; } };

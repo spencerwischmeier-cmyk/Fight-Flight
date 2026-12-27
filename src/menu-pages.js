@@ -55,10 +55,19 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   // ---- which way a page comes in: from the right going on, from the left going back
   addEventListener('click', e => { const b = e.target?.closest?.('button'); if (b) body.toggleAttribute?.('data-went', b.matches('[data-back],#set-back,#help-back') || (b.id === 'resume' && !game.started)); }, true);
 
-  // (and one picture does not cut to the next: the new page comes up out of the dark, a sixth of a second, one flat sheet whose opacity alone moves)
+  // Nothing is ever black between two pages: under the new page's photograph, while it comes up (half a second, `pic-in`), lies what was there before: the photograph of the page he came from, or, from the main
+  // menu and the hangar, the world itself (its last picture stands on the canvas; the page's own dark ground closes over it). One thin shade goes over the change, so that words that part and words that come do not jar.
   const dark = el('i'); dark.id = 'page-dark'; dark.setAttribute('aria-hidden', 'true'); body.append(dark); let dip = null;
   if (live && typeof MutationObserver === 'function') {
-    const seen = new MutationObserver(list => { if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return; dip?.cancel(); dip = dark.animate([{ opacity: 0.7 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); });
+    const photo = p => (p.id === 'mission' ? [...p.querySelectorAll('.pic')].find(x => !x.closest('[hidden]')) : p.querySelector?.(':scope>.pic')) ?? null, NIGHT = '#0a0f16', CLEAR = 'rgba(10,15,22,0)';
+    const seen = new MutationObserver(list => {
+      if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return;
+      dip?.cancel(); dip = dark.animate([{ opacity: 0.32 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
+      const come = list.find(m => !m.target.hidden && photo(m.target)), box = come && photo(come.target); if (!box) return;
+      const gone = list.find(m => m.target.hidden && m.target !== come.target && m.target.querySelector?.('.pic')), was = gone && [...gone.target.querySelectorAll('.pic')].map(x => x.dataset.url).filter(Boolean).pop();
+      if (was) { const i = el('i'); i.className = 'was'; i.style.backgroundImage = `url(${was})`; box.prepend(i); setTimeout(() => i.remove(), 620); }
+      else for (const x of come.target.id === 'mission' ? [come.target, box] : [box]) x.animate([{ backgroundColor: CLEAR }, { backgroundColor: CLEAR, offset: 0.5 }, { backgroundColor: NIGHT }], { duration: 520 });
+    });
     for (const id of ['start', 'free', 'pick', 'pilot', 'after', 'honours', 'hangar', 'mission', 'mission-list', 'mission-brief']) { const p = $(id); if (p) seen.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
   }
 

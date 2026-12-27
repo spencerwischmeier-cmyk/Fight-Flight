@@ -6,9 +6,9 @@
 // All of it asks for room (hud.room) and is left out where there is none.
 import { on } from './game.js';
 import { MOUTH, GATES } from './hideout-gates.js';
-import { AMBER, EDGE, LINE } from './glare.js';
+import { AMBER, EDGE, lineOf } from './glare.js';
 
-const INK = '#fff6e6', BLUE = '#7fc4ff', SMALL = '600 9px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
+const INK = '#fff6e6', BLUE = '#7fc4ff', SMALL = '600 11px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
 const TENTHS = Array.from({ length: 160 }, (_, i) => (i / 10).toFixed(1)), miles = m => TENTHS[Math.min(159, Math.round(m / 185.2))];
 const OPEN = Array.from({ length: 31 }, (_, i) => `OPEN ${i} S`), CLEAR = Array.from({ length: 12 }, (_, i) => (i === 1 ? 'ONE POST FIRST' : `${i} POSTS FIRST`));
 const CORNERS = [0, 1, 2, 3].map(i => [i & 1 ? MOUTH.w : -MOUTH.w, i & 2 ? MOUTH.h : 0, 0]);          // (the gates' mouth: the feet, then the top)
@@ -30,7 +30,7 @@ function shape(g, kind, x, y) {
 export function installPartMarks(game, { label }) {
   const { combat } = game, named = {}, off = {}, spots = [0, 1, 2, 3].map(() => combat.player.pos.clone()), list = [], byHeight = (a, b) => a.sy - b.sy;
   let look = 0, seen = true;
-  const stroke = (g, col, w) => { g.strokeStyle = EDGE; g.lineWidth = w + LINE; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  const stroke = lineOf;
 
   function ship(hud, F, camera) {
     const g = hud.g, t = combat.target;
@@ -116,7 +116,7 @@ export function installPartMarks(game, { label }) {
     const left = Math.ceil(GATES.swing + GATES.open - H.t), word = !open ? 'GATES SHUT' : H.hold === 'auto' && left > 0 && left <= 30 ? OPEN[left] : 'GATES OPEN';
     // (over the mouth, clear of the box of whatever is chosen in there; under it if that place is taken)
     const mid = (top + foot) / 2, first = !open && H.hold === 'auto' && more > 0, up = Math.min(top, mid - 34) - 8, low = Math.max(foot, mid + 34) + 8, y = hud.room(cx, up - (first ? 5 : 0), 78, first ? 24 : 13) ? up - (first ? 11 : 0) : hud.room(cx, low + (first ? 5 : 0), 78, first ? 24 : 13) ? low : 0;
-    if (y) { label(g, word, cx, y); if (first) { g.font = SMALL; label(g, CLEAR[Math.min(11, more)], cx, y + 11); } }
+    if (y) { label(g, word, cx, y); if (first) { g.font = SMALL; label(g, CLEAR[Math.min(11, more)], cx, y + 13); } }
     g.globalAlpha = 1;
   }
 

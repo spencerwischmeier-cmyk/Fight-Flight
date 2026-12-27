@@ -23,7 +23,7 @@ import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, s
 
 // who says a line, as it stands before the words
 const WHO = { awacs: 'Sundial', drover: 'Drover One', evensong: 'Evensong', courier: 'The courier', commodore: 'The commodore' };
-const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 1.7, SHUTS = 0.34;
+const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 2.3, SHUTS = 0.34;
 
 export function installTable({ renderer, world, post }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 2, 0.05, 30), T = { value: 0 }, RES = { value: new THREE.Vector2(844, 390) };
@@ -44,7 +44,8 @@ export function installTable({ renderer, world, post }) {
     vec3 k=mix(vec3(.02,.075,.1),vec3(.1,.055,.02),step(.93,h));float lines=.6+.4*sin(f.y*40.+h*9.+uT*(.4+h));vec3 col=vec3(.004,.007,.010)*(.4+seam*.6)*(1.+2.*vU.y);
     col+=scr*box*k*(.35+.65*h)*lines;col+=vec3(.02,.05,.06)*exp(-abs(vU.y-.86)*90.);col+=vec3(.012,.02,.024)*exp(-abs(vU.y-.17)*40.);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;col=mix(col,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(col,1.);}`, { uT: T, ...out_ }, { side: THREE.BackSide }));
   wall.position.y = 1.3; room.add(wall);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));c+=vec3(.02,.075,.09)*exp(-max(0.,r-1.3)*1.5);c*=(1.-.5*t)*smoothstep(7.4,3.,r);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}', { uT: T, ...out_ }));
+  // (what the table throws on the floor round it, broken by the legs of those who stand there, in the colour of what has just come up)
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('uniform vec4 uCall;uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));float an=atan(vW.z,vW.x),far=max(0.,r-1.25),leg=.42+.58*smoothstep(.30,.62,ns(vec2(an*5.1+3.,1.))*.6+ns(vec2(an*13.,2.+uT*.05))*.4);vec3 lamp=mix(vec3(.030,.118,.142),uCall.rgb*.085,uCall.a*.6)*(.94+.06*sin(uT*1.3));c+=lamp*(exp(-far*1.5)*.75+exp(-far*.62)*.55*leg);c*=(1.-.45*t)*smoothstep(7.4,3.,r);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}', { uT: T, ...out_, uCall: u.uCall }));
   floor.position.y = -1.15; room.add(floor);
   // the bearings round the rim, cut into the metal: a strip of them, read from whichever side one stands
   const strip = document.createElement('canvas'); strip.width = 4096; strip.height = 48; const sg = strip.getContext?.('2d'); if (sg) { sg.fillStyle = '#000'; sg.fillRect(0, 0, 4096, 48); sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
@@ -122,7 +123,7 @@ export function installTable({ renderer, world, post }) {
     const m = { c, dim: 1, off: 0, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
     if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still); else if (c.best) name(m, c.best.text, [flew(c.best.at[0], c.best.at[1], c.best.h)]);
-    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
+    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 2.4 : 1.9, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
     if (c.units) {
       const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
       // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
@@ -135,7 +136,8 @@ export function installTable({ renderer, world, post }) {
         if (bang) { const a = (t - goes * 0.97) * loop / 1.1; bang.visible = a > 0 && a < 1 && s > 0; bang.material.uniforms.uAge.value = clamp(a, 0, 1); bang.material.uniforms.uOn.value = bang.visible ? k : 0; }
         along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
-        g.scale.setScalar(1 + 0.6 * (1 - k) * (1 - k)); g.userData.show(k * show); g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
+        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.4 + eye.d * 0.42, 1, 1.8)); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
+        g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
       if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]);
     }
     if (c.ring) { const r = c.ring.r * K(), g = ringOf(r, col, u, -1, m.side === 'foe' ? 0.05 : 0.025); place(c.ring.at[0], c.ring.at[1], 0, g.position); g.position.y = 0.004;

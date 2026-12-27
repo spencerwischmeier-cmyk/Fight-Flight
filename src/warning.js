@@ -6,10 +6,10 @@
 // And guns that open up on the player: three amber dashes running in from the edge on the side they fire from, until he knows (newGuns).
 import { on } from './game.js';
 import { PLAYER_TARGET, LATE } from './combat.js';
-import { AMBER, EDGE, LINE } from './glare.js';
+import { AMBER, lineOf } from './glare.js';
 
 const RED = '#ff5c4d', INK = '#f6ecda';
-const BIG = '600 15px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
+const BIG = '600 16px "Saira", system-ui, sans-serif', FONT = '600 11px "Saira", system-ui, sans-serif';
 
 // The lesson: shown with each missile until two have been evaded, and with no more than LESSONS of them.
 export const LESSONS = 6, LEARNT = 2;
@@ -117,7 +117,7 @@ export function installWarning(game, { label, radio }) {
     }
   }
   const clear = (a, o) => { if (o > 7) return a; const d = Math.atan2(Math.sin(a - o), Math.cos(a - o)); return Math.abs(d) < 0.56 ? o + (d < 0 ? -0.56 : 0.56) : a; };          // (o: an arc or an arrow there already; 8: none)
-  function line(g, w, a) { g.globalAlpha = a; g.strokeStyle = EDGE; g.lineWidth = w + LINE; g.stroke(); g.strokeStyle = AMBER; g.lineWidth = w; g.stroke(); g.globalAlpha = 1; }
+  function line(g, w, a) { g.globalAlpha = a; lineOf(g, AMBER, w); g.globalAlpha = 1; }
 
   // ---- his own jet makes way in the picture for the one he has chosen (WAY in src/flight.js)
   on('tick', () => { const r = game.rig, e = combat.target; if (r) r.quarry = e && e.alive !== false && e.pos && !combat.player.dead ? e.pos : null; });
@@ -155,7 +155,7 @@ export function installWarning(game, { label, radio }) {
       if (close && m.target === PLAYER_TARGET) {
         const k = Math.min(1, Math.max(0, (m.eta - LATE) / (combat.fair.window - LATE))), now = k === 0, x = 82 + 58 * k, h = 9;
         g.beginPath(); for (let s = -1; s < 2; s += 2) { g.moveTo(W / 2 + s * (x - 6), y - h); g.lineTo(W / 2 + s * x, y - h); g.lineTo(W / 2 + s * x, y + h); g.lineTo(W / 2 + s * (x - 6), y + h); }
-        g.strokeStyle = EDGE; g.lineWidth = (now ? 3.4 : 1.8) + LINE; g.stroke(); g.strokeStyle = now ? INK : RED; g.lineWidth = now ? 3.4 : 1.8; g.stroke();
+        lineOf(g, now ? INK : RED, now ? 3 : 1.6);
       }
     }
     if (T) {
@@ -166,7 +166,7 @@ export function installWarning(game, { label, radio }) {
         const a = hud._way(p), R = Math.min(W, H) * 0.36, y0 = H / 2 - hud._lift(a, R, hud.view === 'cockpit');          // (inside the thumb's buttons; behind is the foot: hud.js)
         g.translate(W / 2 + Math.cos(a) * R, y0 + Math.sin(a) * R); g.rotate(a);
         g.beginPath(); g.moveTo(-13, -11); g.lineTo(-1, 0); g.lineTo(-13, 11); g.moveTo(-4, -11); g.lineTo(8, 0); g.lineTo(-4, 11);
-        g.strokeStyle = EDGE; g.lineWidth = 2.5 + LINE; g.stroke(); g.strokeStyle = AMBER; g.lineWidth = 2.5; g.stroke();
+        lineOf(g, AMBER, 2);
         g.rotate(-a); g.translate(-(W / 2 + Math.cos(a) * R), -(y0 + Math.sin(a) * R));
       }
       if (!m && !word && on) { g.font = BIG; label(g, 'LOCKED ON', W / 2, y); }

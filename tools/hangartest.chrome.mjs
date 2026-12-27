@@ -214,8 +214,8 @@ if (what !== 'go') {
         const cx = sheet.r - sheet.l > W * 0.7 ? W / 2 : sheet.l / 2, cy = sheet.r - sheet.l > W * 0.7 ? (64 + sheet.t) / 2 : H / 2, jet = { l: cx - 80, r: cx + 80, t: cy - 30, b: cy + 30, up: true };
         return { look, log, trade, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(look, log) && !words.some(q => hit(look, q) || hit(log, q)), offJet: !hit(jet, log) && !hit(jet, look) && !words.some(q => hit(jet, q)), seconds, titleBottom: title.b, jet, H };
       });
-      check(`${name}: the ${jet} against the one flown: a second bar on all six, the trade in a line, its record, and "Look closer", none over the panel or each other`,
-        show.seconds.length === 6 && show.seconds.every(Boolean) && show.trade.up && /than your Ashwing\.$/.test(show.trade.text) && show.log.up && /Nothing on record yet\. Its first sortie pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
+      check(`${name}: the ${jet} against the one flown: a second bar on all six, the trade in a line (upright the bars alone say it), its record, and "Look closer", none over the panel or each other`,
+        show.seconds.length === 6 && show.seconds.every(Boolean) && (h > w ? !show.trade.up : show.trade.up && /than your Ashwing\.$/.test(show.trade.text)) && show.log.up && /Nothing on record yet\. Its first sortie pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
       check(`${name}: ...and none of those words lies over the aircraft`, show.offJet, `aircraft about ${JSON.stringify(show.jet)}, words under the title end at ${show.titleBottom}, the lines about it start at ${show.log.t}`);
       if (jet === 'st44') {
         // looking closer: the panel away, the aircraft mid-screen, one button to come back

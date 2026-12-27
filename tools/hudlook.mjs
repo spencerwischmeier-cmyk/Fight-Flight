@@ -81,7 +81,7 @@ if (!chrome) {
       }
       const svg = `shots/_h.svg`, file = `shots/_h-${name}-${W}-${cam}.png`;
       fs.writeFileSync(svg, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${white ? '#cfd2d6' : '#3c5a80'}"/><stop offset=".5" stop-color="${white ? '#e6dcd8' : '#c9a98c'}"/><stop offset=".52" stop-color="#5a6f80"/><stop offset="1" stop-color="${white ? '#d9d4d2' : '#27384a'}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#s)"/>${seat ? `<path d="${(() => { const c = hud._c; return `M${c[0]} ${c[1]}L${c[2]} ${c[3]}L${c[4]} ${c[5]}L${c[6]} ${c[7]}Z`; })()}" fill="rgba(60,160,110,.12)" stroke="#223"/>` : ''}${dom.join('')}${ctx.out.join('')}</svg>`);
-      execFileSync('rsvg-convert', [svg, '-o', file]); files.push(file);
+      execFileSync('rsvg-convert', ['-z', process.env.ZOOM ?? '1', svg, '-o', file]); files.push(file);
       sheets[`${name} ${W} ${cam}`] = calls;
     }
     sheet(`shots/hud-${name}${extra.length ? '-' + extra.join('-') : ''}.png`, files); files.forEach(f => fs.unlinkSync(f));
@@ -100,7 +100,7 @@ const page = await browser.newPage(), t0 = Date.now();
 let errors = 0;
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 500)); });
 page.on('console', m => { if (m.type() === 'error' && !/GPU|fallback|404|ERR_/.test(m.text())) console.log('[console]', m.text().slice(0, 300)); });
-await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 });
+await page.setViewport({ width: 844, height: 390, deviceScaleFactor: +(process.env.DPR ?? 1) });          // (DPR=2 before it: sharp enough to judge a line by)
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&q=low`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction('window.__ready === true', { timeout: 100000 });
 console.log('ready', Date.now() - t0, 'ms');
@@ -108,7 +108,7 @@ await page.addStyleTag({ content: '#toast{animation:none!important}#toast.show{o
 for (const name of want) {
   const files = [];
   for (const [W, H] of sizes) for (const cam of cams) {
-    await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
+    await page.setViewport({ width: W, height: H, deviceScaleFactor: +(process.env.DPR ?? 1) });
     const boxes = await page.evaluate(async (name, cam, W, H, extra) => {
       const { SCENES, PLACE } = await import('/tools/hudscenes.mjs'), F = window.__flight, { combat, flight, game, rig, camera } = F, hud = game.hud, $ = id => document.getElementById(id);
       const base = { ui: true, w: W, h: H, cam, ...PLACE, pitch: 4, bank: -18, speed: 270, aoa: 2.2, g: 2.4, goal: true, damage: 12, q: 'low' };

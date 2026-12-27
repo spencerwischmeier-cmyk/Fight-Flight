@@ -59,7 +59,7 @@ const CSS = `
 #school-ask .sheet{display:flex;width:min(430px,100%)}#school-ask p{margin:0;font-size:13.5px;line-height:1.4;color:rgba(246,236,218,.9)}
 #school-ask .main{border-color:var(--amber);background:rgba(255,180,94,.2)}#school-ask .btns .wide{flex:1 1 150px;letter-spacing:.12em}
 #help .learn{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--amber);background:rgba(255,180,94,.16);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:auto}
-@media (max-width:520px){#help .learn{padding:0 10px;font-size:10px;letter-spacing:.04em}#help .top{gap:8px 10px}#help .top h2{letter-spacing:.06em;font-size:27px}}`;
+@media (max-width:520px){#help .learn{padding:0 10px;font-size:11px;letter-spacing:.04em}#help .top{gap:8px 10px}#help .top h2{letter-spacing:.06em;font-size:27px}}`;
 
 // The pad's symbols, drawn: plain shapes and letters. (`way`: which way to push; `hot`: the arm of the D-pad to press)
 const svg = (w, body) => `<svg viewBox="0 0 ${w} 30" aria-hidden="true">${body}</svg>`, ring = '<circle cx="15" cy="15" r="13"/>', key = t => svg(34, `<rect x="2" y="5" width="30" height="20" rx="7"/><text x="17" y="19">${t}</text>`);

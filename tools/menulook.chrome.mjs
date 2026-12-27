@@ -14,7 +14,7 @@ await new Promise(r => server.listen(0, r));
 const LIMIT = +(process.env.LIMIT ?? 300), LONG = Math.max(200, LIMIT) * 1000;          // (seconds: past them it takes no more pictures and joins those it has)
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: LONG, args: ['--no-sandbox', '--hide-scrollbars', '--disable-gpu', '--disable-dev-shm-usage', '--mute-audio'] });
 let bad = 0; const began = Date.now(), said = t => console.log(`${((Date.now() - began) / 1000).toFixed(0)} s  ${t}`), sleep = ms => new Promise(r => setTimeout(r, ms));
-const SIZES = { w: [844, 390], s: [667, 375], p: [393, 852], b: [750, 342] }, shots = [];
+const SIZES = { w: [852, 393], s: [667, 375], p: [393, 852], b: [750, 342] }, shots = [], DPR = +(process.env.DPR ?? 1);          // (w and p are Spencer's phone, the game installed, with what it keeps for itself: 59 left and right and 21 below on its side; 59 above and 34 below upright)
 try {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const errs = new Set(); page.on('pageerror', e => errs.add(String(e?.stack ?? e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) errs.add(m.text().slice(0, 300)); });
@@ -42,19 +42,23 @@ try {
     // words that lie over a button they do not belong to, or are cut
     for (const e of document.querySelectorAll(`${sel} :is(p,h2,h3,.won,.db-rank,.db-table,.row>span,#af-figs div,.hn,#hn-rail,#help dd)`)) { if (!e.offsetParent || !e.textContent.trim() || e.closest('button,.m-rows,.strip')) continue; const r = e.getBoundingClientRect(), n = e.id || e.textContent.trim().slice(0, 24); if (r.bottom > H + 1 || r.right > W + 1 || r.left < -1 || r.top < -1) o.push(`${n} runs off (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`); if (getComputedStyle(e).overflow === 'hidden' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push(`${n} is cut`); for (const { b, r: c } of still) if (r.left < c.right - 1 && c.left < r.right - 1 && r.top < c.bottom - 2 && c.top < r.bottom - 2) { o.push(`${n} lies over ${b.id || b.textContent.trim()}`); break; } }
     const P = document.querySelector(sel); if (P && P.scrollHeight > P.clientHeight + 1) o.push(`the page scrolls by ${P.scrollHeight - P.clientHeight}`);
+    for (const D of document.querySelectorAll(`${sel} :is(.hg-detail,.hg-body:not([hidden]))`)) if (D.offsetParent && D.scrollHeight > D.clientHeight + 1 && !D.querySelector('#hg-medals')) o.push(`${D.id} slides by ${D.scrollHeight - D.clientHeight}`);
     const T = document.querySelector(`${sel} #db-table`); if (T?.offsetParent && getComputedStyle(T).overflowY === 'auto' && T.scrollHeight > T.clientHeight + 4) o.push(`the score is cut by ${T.scrollHeight - T.clientHeight}`);
-    return [...new Set(o)].slice(0, 6);
+    // words smaller than eleven points (a phone's smallest that is read without holding it nearer)
+    const small = new Map(), walk = document.createTreeWalker(P ?? document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || !e?.offsetParent || e.closest('svg,[hidden]') || getComputedStyle(e).visibility === 'hidden') continue; const f = parseFloat(getComputedStyle(e).fontSize); if (f < 10.95) { const n = `${f} ${e.id ? '#' + e.id : (e.parentElement.id ? '#' + e.parentElement.id : '.' + e.parentElement.className) + '>' + e.tagName.toLowerCase() + (e.className ? '.' + e.className : '')}`; small.set(n, walk.currentNode.data.trim().slice(0, 14)); } }
+    for (const e of (P ?? document.body).querySelectorAll('*')) for (const w of ['::before', '::after']) { if (!e.offsetParent) continue; const c = getComputedStyle(e, w); if (/^"[^"]*[A-Za-z0-9]/.test(c.content) && c.display !== 'none' && parseFloat(c.fontSize) < 10.95) small.set(`${parseFloat(c.fontSize)} ${e.id ? '#' + e.id : e.className}${w}`, c.content.slice(0, 14)); }
+    return [...new Set(o)].slice(0, 6).concat(small.size ? ['SMALL ' + [...small].slice(0, 14).map(([k, t]) => `${k} (${t})`).join(', ')] : []);
   }, sel);
-  // (upright it is Spencer's phone: the game installed, 59 points of the phone's own bar at the top and 34 at the foot)
-  const cdp = await page.createCDPSession(), upright = async on => { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: on ? { top: 59, bottom: 34 } : {} }).catch(e => said(String(e).slice(0, 120))); await page.evaluate(on => { for (const c of ['ios', 'standalone']) document.documentElement.classList.toggle(c, on); }, on); };
+  // (the margins the phone keeps for itself, and its class)
+  const cdp = await page.createCDPSession(), upright = async k => { const on = k === 'p' || k === 'w'; await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: k === 'p' ? { top: 59, bottom: 34 } : k === 'w' ? { left: 59, right: 59, bottom: 21 } : {} }).catch(e => said(String(e).slice(0, 120))); await page.evaluate(on => { for (const c of ['ios', 'standalone']) document.documentElement.classList.toggle(c, on); }, on); };
   const shoot = async (name, sel, sizes = 'wspb') => {
     if (only && !only.includes(name)) return;
     for (const k of sizes) { if (process.env.SIZES && !process.env.SIZES.includes(k)) continue;      // (SIZES=p: upright alone)
-      const [w, h] = SIZES[k]; await upright(k === 'p'); await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(300);
+      const [w, h] = SIZES[k]; await upright(k); await page.setViewport({ width: w, height: h, deviceScaleFactor: DPR, isMobile: true, hasTouch: true }); await sleep(300);
       await page.evaluate(() => { for (const a of document.getAnimations()) try { a.finish(); } catch { /* one that never ends */ } }); const f = path.join(out, `${name}-${k}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push([name, k, f]);
       const o = sel ? await wrong(sel) : []; if (o.length) { bad++; console.log(`  !! ${name} ${w}x${h}: ${o.join('; ')}`); }
     }
-    await upright(false); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
+    await upright(''); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
   };
   const step = async (name, act, sel, sizes) => { if (Date.now() - began > LIMIT * 1000) return; try { if (act) await page.evaluate(act); await sleep(only && !only.includes(name) ? 90 : 330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
   await page.waitForFunction('window.__game.menus.honours', { timeout: 30000 }).then(() => page.evaluate(() => { G.menus.honours.off = true; }), () => {}); await sleep(600);          // (its page is opened by hand below)
@@ -74,6 +78,11 @@ try {
   await step('brief', () => { $('pk-back').click(); }, null, ''); await sleep(500); await step('brief', null, '#mission-brief', 'w');
   await step('plain', () => { document.body.classList.remove('holo'); }, '#mission-brief', 'wsp');
   await step('jets', () => { G.missions.leave(); G.ui.start.hidden = false; G.progress.record.fresh = {}; $('hangar-open').click(); }, '#hangar', 'wp');
+  await step('paint', () => document.querySelector('[data-hg-tab="paint"]')?.click(), '#hangar', 'w');
+  // (the Jets tab for one of his own, one for sale, one still to be won: the longest words each has)
+  const jet = id => `(() => { document.querySelector('[data-hg-tab="jets"]')?.click(); document.querySelector('[data-jet="${id}"]')?.click(); })()`;
+  await step('own', jet('st44'), '#hangar', 'wsp'); await step('sale', `(() => { const o = G.progress.record.owned; o.jets = o.jets.filter(x => x !== 'bw52'); document.querySelector('[data-hg-tab="paint"]').click(); ${jet('bw52')}; })()`, '#hangar', 'wsp'); await step('win', jet('qm88'), '#hangar', 'wsp');
+  await step('upgrades', () => document.querySelector('[data-hg-tab="upgrades"]')?.click(), '#hangar', 'w');
   await step('record', () => document.querySelector('[data-hg-tab="record"]')?.click(), '#hangar', 'w');
   await step('loadout', () => document.querySelector('[data-hg-tab="loadout"]')?.click(), '#hangar', 'w');
   await step('pilot', () => { $('hg-back').click(); behind('none'); G.ui.start.hidden = false; const r = G.progress.record, t = Date.now() / 1000; Object.assign(r.stats, { missileKills: 212, gunKills: 61, time: 25400, sorties: 74 }); r.jets.fs17 = { sorties: 31, kills: 140, time: 12400 };
@@ -122,7 +131,7 @@ from PIL import Image,ImageDraw
 L=json.loads(sys.argv[1]);out=sys.argv[2];cols=int(sys.argv[3]);W=int(sys.argv[4])
 ims=[]
 for n,k,f in L:
-    i=Image.open(f).convert('RGB'); i=i.resize((W,round(i.height*W/i.width)),Image.LANCZOS); ImageDraw.Draw(i).text((4,i.height-12),n+' '+k,fill=(120,255,160)); ims.append(i)
+    i=Image.open(f).convert('RGB'); i=i.resize((W,round(i.height*W/i.width)),Image.LANCZOS) if W else i; ImageDraw.Draw(i).text((4,i.height-12),n+' '+k,fill=(120,255,160)); ims.append(i)
 rows=[ims[a:a+cols] for a in range(0,len(ims),cols)]
 if ims:
     S=Image.new('RGB',(cols*(W+6),sum(max(i.height for i in r)+6 for r in rows)),(60,60,60)); y=0
