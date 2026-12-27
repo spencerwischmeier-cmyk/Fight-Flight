@@ -1,6 +1,7 @@
 // One mission of the second act from its briefing to the landing, on the real page in plain Node (src/main.js and all, tools/wholepage.mjs), flown
 // by the stand-in pilot of tools/missionpilots.mjs: the briefing, the film off the deck, every part, the offer of a landing, the debrief. Nothing is drawn; what
 // is checked is that it all happens, that nothing is thrown on the way, and that no shader is built in the middle of it.
+// (Any mission whose flying the plain stand-in can do, too: midnight-hold, wasp-season.)
 // usage: node tools/missionact2whole.node.mjs [mission id, small-light]          (a quarter of an hour on a busy machine)
 import { openPage, frame, asked, root } from './wholepage.mjs';
 const id = process.argv[2] ?? 'small-light', MISSIONS = (await import(root + '/src/mission-data.js')).MISSIONS, { ACT_TWO } = await import(root + '/src/mission-act2.js');
@@ -20,5 +21,5 @@ G.controls.poll = dt => { poll(dt); inp.x = inp.y = inp.yaw = inp.boost = inp.br
 let part = -2, seen = false; const shows = { 'small-light': 'raft and dye', 'lights-out': 'harbour lamps' }[id]; const ended = await run(60 * 560, () => { if (shows && !seen && M.phase >= 0) seen = !!G.jet.scene.getObjectByName(shows)?.visible; if (M.phase !== part) { part = M.phase; console.log(`     part ${part + 1} at frame ${at}, ${Math.round(M.time)} s, ${Math.round(f.pos.y)} m up, damage ${Math.round(c.player.damage)}, ${c.alive} in the sky`); } return M.over; });
 if (shows) check(`${shows}: in the scene`, seen);
 check('it is flown to its end', ended && M.result?.won, `${M.result?.why ?? `still in part ${M.phase + 1}`} ${JSON.stringify(G.missions.job?.facts ?? null)} ${JSON.stringify(M.result?.extra ?? null)}`);
-if (M.result?.won) { check('and a landing is offered', await run(900, () => G.landing?.offered), JSON.stringify(G.landing?.offered?.at ?? null)); doc.getElementById('land-no')?.click(); await run(900, () => !G.started); check('then the debrief', !G.started && /accomplished/i.test(doc.getElementById('db-title')?.textContent ?? ''), doc.getElementById('db-total')?.textContent); }
+if (M.result?.won) { if (M.mission.phases.at(-1).mood === 'home') { check('and a landing is offered', await run(900, () => G.landing?.offered), JSON.stringify(G.landing?.offered?.at ?? null)); doc.getElementById('land-no')?.click(); } await run(900, () => !G.started); check('then the debrief', !G.started && /accomplished/i.test(doc.getElementById('db-title')?.textContent ?? ''), doc.getElementById('db-total')?.textContent); }
 check('no shader is built after its first frames', late.every(l => l[0] < 4), late.filter(l => l[0] >= 4).slice(0, 4).map(l => l.join(' ').slice(0, 90)).join('; ')); check('nothing was thrown', !errors.length, errors.slice(0, 3).join(' | ')); console.log('     said:', said.join(' ')); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
