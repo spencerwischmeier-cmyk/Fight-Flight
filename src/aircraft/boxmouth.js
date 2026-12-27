@@ -13,7 +13,7 @@ export function boxRamp({ body, sign = 1, box, lip, uv, gap = 0.07, ahead = 0.3,
   // (it goes on as the duct's wall: the coat ends, white enamel dies away inwards)
   dark.push(K.surface([0, 0.35, 0.7, 1].map(f => row(K.lerp(back, deep, f), 0)), wallUV(0.26, 0.95), [sign, 0, 0]));
   // the wedge between it and the body, dark from a hand's breadth behind the lip on; its floor and its roof are the cowl's own
-  const shut = [0, 1].map(e => vs.map(v => { const y = K.lerp(y0, y1, v), z = lipAt(out(lip), y) + 0.1; return [sign * (e ? out(z) - thick * 1.6 + (y - cy) / hy * lean : cx - hx * 0.96), y, z]; }));
+  const shut = [0, 1].map(e => vs.map((v, k) => { const y = K.lerp(y0, y1, v), z = lipAt(out(lip), y) + 0.1; return [sign * (e ? out(z) - thick * 1.6 + (y - cy) / hy * lean : cx - hx * (k % 4 ? 0.96 : 0.78)), y, z]; }));
   dark.push(K.surface(shut, K.DARK_UV, [0, 0, -1]));
   return { skin: [face, edge], dark };
 }
