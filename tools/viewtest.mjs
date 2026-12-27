@@ -31,6 +31,7 @@ const url = `http://localhost:${server.address().port}/index.html?nosw=1&q=smoot
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(400); await tapEl('#fly'); await sleep(500);
+await page.waitForFunction(() => window.__game.started && !document.body.classList.contains('holding'), { timeout: 30000 }).catch(() => {}); await sleep(200);      // (its buttons wait with it for the shaders)
 const seen = [await mode()];
 for (let i = 0; i < 5; i++) { await tapEl('#btn-cam'); seen.push(await mode()); if (seen.at(-1) === 'cockpit') { await sleep(1200); await page.screenshot({ path: 'shots/view-cockpit.jpg', type: 'jpeg', quality: 86 }); } }
 check('the camera button steps through chase, close, cockpit, nose, circling and back', seen.join(' ') === 'chase close cockpit nose orbit chase', seen.join(' > '));

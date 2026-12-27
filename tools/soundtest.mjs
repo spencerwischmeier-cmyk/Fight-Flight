@@ -134,7 +134,7 @@ if (d0.fight.file) {
   r = await measure('music playing', 2000);
   let d1 = await decks();
   check('fight music is playing', r.m.music[0] > -60 && d1.fight.playing && (d1.fight.at > d0.fight.at || d1.fight.file !== d0.fight.file) && !d1.calm.playing, `${r.m.music[0]} dB, ${JSON.stringify(d1.fight)}`);
-  await page.evaluate(() => window.__game.sound.say('kill', { pri: 5 }));
+  await page.evaluate(() => window.__game.sound.say('warn', { pri: 5 }));      // (a kill is only told while there has been little talk; a warning always)
   await sleep(1100);
   const duck = (await decks()).bus;
   await sleep(4000);
