@@ -3,12 +3,13 @@
 // usage: flock -w 300 /tmp/chrome.lock node tools/paintsheet.mjs shots/paint.png [aircraft] ['["saltpan","3.2.19.1.1.7.2.1"]']
 //   (a scheme is an id from src/paint.js or a design's code from src/paint-own.js; default: every scheme)
 import puppeteer from 'puppeteer-core';
+import { importMap } from './preload.mjs';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 const root = path.resolve(import.meta.dirname, '..'), [, , out = 'shots/paint.png', jet = 'sf26', list = 'null'] = process.argv;
 fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
-const PAGE = '<!doctype html><script type="importmap">' + fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1] + '</script><body style="margin:0;background:#222"><canvas id="o"></canvas>';
+const PAGE = '<!doctype html>' + importMap() + '<body style="margin:0;background:#222"><canvas id="o"></canvas>';
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/sheet') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(PAGE); return; }

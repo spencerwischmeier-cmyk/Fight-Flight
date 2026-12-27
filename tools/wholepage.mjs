@@ -112,6 +112,13 @@ export function openPage(address = 'http://localhost/index.html?nosw=1', saved =
   Object.defineProperty(G, 'performance', { value: { now: () => clock.now + (clock.began ? Math.min(cpu() - clock.began, 1e4) : 0), mark() {}, measure() {}, getEntriesByType: () => [], timeOrigin: 0 }, configurable: true, writable: true });
   return { doc, store };
 }
+// The game itself: src/main.js, or with JOINED=1 the joined files a player's page starts (game/, tools/join.mjs), as index.html would start them. (What the sources read there and then
+// in Node, they fetch as a browser does: `process` says it is no Node to them.)
+export async function startGame() {
+  if (!process.env.JOINED) return import(root + '/src/main.js');
+  globalThis.process = Object.create(process, { versions: { value: {} } }); globalThis.__joined = JSON.parse(/window\.__joined = (\{[\s\S]*?\});<\/script>/.exec(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))[1]);
+  return import(path.join(root, 'game', globalThis.__joined.main));
+}
 export const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };      // (the processor's own time: other programs' turns are not in it)
 // one frame: what is due is called, then the page's frame. Gives the milliseconds of script it took.
 export const slow = [];      // (SLOW=<file>: when each frame began and ended, for laying beside a --cpu-prof of the run)

@@ -15,9 +15,11 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 
+window.__main = true;                            // (the joined files are here and can be read: index.html would go to the sources otherwise)
+
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
-// first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
+// first of it is needed. (tools/preload.mjs and tools/join.mjs read this list: keep each one as plain as these.)
 let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
@@ -35,7 +37,7 @@ const rest = Promise.all([
 // And what the title can stand there without for a moment: the missions and the hangar. A tap on it before they are up is kept (see boot).
 // (The menus with them, since round 20: at the top of this file they brought the twenty aircraft's numbers before the first picture, 23 scripts.)
 const late = Promise.all([import('./missions.js'), import('./hangar.js'), import('./menus.js')]).then(([m, g, n]) => { missions = m.install; hangar = g.install; installMenus = n.installMenus; });
-late.catch(() => {});
+late.catch(e => { window.__sources?.(e); });
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
 const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked'), wantBehind('great')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
 shapeSoon.catch(() => {});
@@ -1142,8 +1144,8 @@ async function boot() {
   // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
   // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
   if (!params.has('nosw')) {
-    // (the other aircraft's shapes too, which nobody may have asked for yet: tools/preload.mjs writes that list)
-    fetch('src/aircraft/shapes.json').then(r => r.json()).catch(() => []).then(shapes => shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...shapes])).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
+    // (every joined file too, also those nobody has asked for yet, the other aircraft's shapes and the table: they are here when they are wanted, whatever goes live meanwhile)
+    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...(window.__joined?.files ?? []).map(f => 'game/' + f[0])]).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
   }
 }
 // The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and
@@ -1325,4 +1327,4 @@ function installTestHook() {
   window.__ready = true;
 }
 
-boot().catch(e => { fail('Could not start: ' + (e?.message || e)); console.error(e); });
+boot().catch(e => { console.error(e); if (!window.__joined) fail('Could not start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Could not start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)

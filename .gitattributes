@@ -1,0 +1,4 @@
+# written by tools/preload.mjs join: nobody reads their differences
+game/*.js -diff
+# written by tools/preload.mjs: two branches' lists are laid together, and it is written anew after the merge
+src/sources.js merge=union

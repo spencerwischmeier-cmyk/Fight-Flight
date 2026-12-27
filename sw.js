@@ -1,14 +1,15 @@
 // Fight Flight's service worker: keeps a copy of the game on the device, so it opens quickly and plays with no signal.
 //
 // The page itself is fetched fresh whenever there is a connection (so an update shows up straight away) and comes from the
-// saved copy when there is none, or when three and a half seconds have brought nothing. Its scripts have addresses that say what is
-// in them (?h=..., tools/preload.mjs): one that is saved under its address is the right one for ever and is handed out at once,
-// and an update fetches only what has changed. Until round 20 all 279 were asked about at every start, and a weak signal held the game up for as long
-// as it liked. Sound, icons, fonts and the 3D library change rarely, so those come from the saved copy first too.
-// (lib/ holds the library, with its version in the folder's name.)
+// saved copy when there is none, or when three and a half seconds have brought nothing. Its scripts are a few joined files
+// (game/, tools/join.mjs) whose names say what is in them: one that is saved is the right one for ever and is handed out at once,
+// and an update fetches only what has another name. A page is saved as the one to play with no signal only once every file it names is here
+// too, so half of one version and half of another is never kept. Sound, icons, fonts and pictures change rarely, so those come from the saved copy first too.
+// (The sources, src/, are for the machine the game is made on and for the day a joined file fails: they are not kept.)
 const VERSION = 'ff-2';                // change this when sound files or icons are replaced, so the old copies are dropped
-const CODE = `${VERSION}-code-2`, KEPT = `${VERSION}-kept`, BEFORE = `${VERSION}-code`;      // (BEFORE: what the worker of before round 20 kept, without looking whether it was what its address says; it goes once a whole game is here)
-const here = new URL('./', self.location).href;
+const CODE = `${VERSION}-code-3`, KEPT = `${VERSION}-kept`;
+const BEFORE = [`${VERSION}-code-2`, `${VERSION}-code`];      // what the workers of round 20 and before kept: a whole game of 280 scripts, for playing with no signal until a whole new one is here
+const here = new URL('./', self.location).href, NEXT = here + '?coming';      // (NEXT: the newest page, waiting for its files)
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -17,35 +18,30 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 const mine = url => url.startsWith(here);
-// A script under an address that says what is in it, and whether that is what came: only then is it kept under that address. (If the
-// addresses were not written again after a change, or an old copy came from somewhere on the way, it is asked for afresh next time, as a plain one is.)
-const stamp = url => (mine(url) ? /[?&]h=([0-9a-f]{10})$/.exec(url)?.[1] ?? null : null);
-const plain = url => url.replace(/\?.*$/, '');
-async function keepStamped(cache, url, res) {
-  const body = await res.arrayBuffer(), sum = await crypto.subtle.digest('SHA-256', body);
-  const right = [...new Uint8Array(sum, 0, 5)].map(b => b.toString(16).padStart(2, '0')).join('') === stamp(url);
-  await cache.put(right ? url : plain(url), new Response(body, { status: 200, headers: { 'Content-Type': res.headers.get('Content-Type') || 'text/javascript' } }));
-  return right;
-}
-// What has come under a plain address (the page, main.js) waits beside the saved one until everything the page lists is saved as well: with no signal, last week's whole game is better than half of today's.
-const coming = url => (url.includes('?') ? url : url + '?coming');
 const later = (ms, v) => new Promise(r => setTimeout(r, ms, v));
-// (TRUST false: every script is asked about at every start, as before round 20)
-const TRUST = true;
-let opened = null; const codeCache = () => (opened ??= caches.open(CODE));      // (opened once: it is asked for some 280 times in the first second)
-let fromSaved = false;                 // was the page last handed out from the saved copy? Then its plain scripts are too
-
+let opened = null; const codeCache = () => (opened ??= caches.open(CODE));
 const rarelyChanges = url => !mine(url) || /\/(audio|icons|lib|art)\//.test(url.slice(here.length - 1));
 
+// A joined file, and whether what came is one, to its last word (not a page saying "not found", nor half a file): only then is it kept.
+const joined = url => mine(url) && /^game\/[\w.-]+-[A-Z0-9]{8}\.js$/.test(url.slice(here.length));
+async function keepJoined(cache, url, res) {
+  const text = await res.text();
+  if (!/javascript/.test(res.headers.get('Content-Type') ?? '') || !text.trimEnd().endsWith('/*whole*/')) return false;
+  await cache.put(url, new Response(text, { status: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
+  return true;
+}
+// the joined files a page names (index.html has the list, in the head)
+const named = html => [...(/window\.__joined = \{[\s\S]*?\};<\/script>/.exec(html)?.[0] ?? '').matchAll(/\["([\w.-]+-[A-Z0-9]{8}\.js)",/g)].map(m => new URL('game/' + m[1], here).href);
+
 async function keep(url) {
-  const cache = await caches.open(rarelyChanges(url) ? KEPT : CODE);
-  if (url === here) return;                    // (the page: settled below)
-  if (await cache.match(url)) return;          // code is refreshed as it is fetched; see below
+  if (url === here || (mine(url) && /^(src\/|sw\.js|index\.html)/.test(url.slice(here.length)))) return;                    // (the page: settled below)
+  const cache = rarelyChanges(url) ? await caches.open(KEPT) : await codeCache();
+  if (await cache.match(url)) return;
   let res;
   // (force-cache: the browser's own copy will do. The page has only just fetched its scripts, and they were sent twice)
   try { res = await fetch(url, mine(url) ? { mode: 'same-origin', credentials: 'same-origin', cache: 'force-cache' } : { mode: 'cors', credentials: 'omit', cache: 'force-cache' }); }
   catch (e) { if (mine(url)) throw e; res = await fetch(url, { mode: 'no-cors', credentials: 'omit' }); }      // a style sheet from another site
-  if (res.ok && stamp(url)) await keepStamped(cache, url, res);
+  if (joined(url)) { if (!res.ok || !await keepJoined(cache, url, res)) throw new Error('not here: ' + url); }
   else if (res.ok || res.type === 'opaque') await cache.put(url, res);
 }
 
@@ -53,28 +49,44 @@ async function keep(url) {
 self.addEventListener('message', e => {
   if (e.data?.type !== 'keep') return;
   e.waitUntil((async () => {
-    let kept = 0, failed = 0, code = 0;
+    let kept = 0, failed = 0;
     const list = [...new Set(e.data.urls)].filter(u => /^https?:/.test(u));
     let i = 0;
     // (`few`: two at a time, for the long list of sounds, so whatever the player does next is not kept waiting)
-    const worker = async () => { while (i < list.length) { const u = list[i++]; try { await keep(u); kept++; } catch (err) { failed++; if (!rarelyChanges(u)) code++; } } };
+    const worker = async () => { while (i < list.length) { const u = list[i++]; try { await keep(u); kept++; } catch (err) { failed++; } } };
     await Promise.all(e.data.few ? [worker(), worker()] : [worker(), worker(), worker(), worker()]);
-    if (list.includes(here) && !code) await settle(list).catch(() => {});
-    e.source?.postMessage({ type: 'kept', kept, failed, few: !!e.data.few });
+    let whole = false; if (list.includes(here)) whole = await settle().catch(() => false);
+    e.source?.postMessage({ type: 'kept', kept, failed, whole, few: !!e.data.few });
   })());
 });
 
-// All of a page's list is here: that page is the saved one now, and scripts of older ones go.
-async function settle(list) {
-  const cache = await caches.open(CODE), page = await cache.match(coming(here));
-  // (a page that came too late to be shown lists scripts that nobody has fetched yet: it waits until it has been shown)
-  const lists = page ? [...(await page.clone().text()).matchAll(/<link rel="modulepreload" href="(src\/[^"]+\?h=[^"]+)"/g)].map(m => new URL(m[1], here).href) : [];
-  if (page && lists.every(u => list.includes(u))) for (const r of await cache.keys()) if (r.url.endsWith('?coming')) { const res = await cache.match(r); if (res) await cache.put(plain(r.url), res); await cache.delete(r); }
-  if (!page && !await cache.match(here)) { const res = await fetch(here, { cache: 'no-cache' }); if (res.ok) await cache.put(here, res); }
-  // (what the saved page can ask for: every address in its import map, also of what nobody has wanted yet)
-  const now = new Map([...((await (await cache.match(here))?.text()) ?? '').matchAll(/"\.\/(src\/[^"?]+)(\?h=[^"]+)"/g)].map(m => [new URL(m[1], here).href, new URL(m[1] + m[2], here).href]));
-  for (const r of await cache.keys()) { const u = r.url, n = now.get(plain(u)); if (stamp(u) ? now.size && u !== n : n && await cache.match(n)) await cache.delete(r); }
-  if (await cache.match(here)) await caches.delete(BEFORE);
+// The newest page, once every joined file it names is here: that page is the saved one now. The files of the page before it stay (it may still be open somewhere), those of older ones go.
+let settling = null;
+const settle = () => (settling ??= (async () => {
+  const cache = await codeCache(), saved = await cache.match(here), was = saved ? await saved.text() : '';
+  let next = await cache.match(NEXT);
+  // (the first visit: the page came before this worker was there)
+  if (!next && !was) { const res = await fetch(here, { cache: 'no-cache' }); if (res.ok) { await cache.put(NEXT, res); next = await cache.match(NEXT); } }
+  if (!next) return !!was;
+  const html = await next.text(), files = named(html);
+  if (!files.length) return false;                 // (not the game's page, or one that starts the sources)
+  if (html !== was) {
+    for (const u of files) await keep(u);          // (throws if one does not come: then the one before stays, whole, and this is tried again at the next start)
+    await cache.put(here, new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    const stay = new Set([...files, ...named(was)]);
+    for (const r of await cache.keys()) if (joined(r.url) && !stay.has(r.url)) await cache.delete(r);
+  }
+  if ((await (await cache.match(NEXT))?.text()) === html) await cache.delete(NEXT);      // (a newer one may have come meanwhile)
+  for (const name of BEFORE) await caches.delete(name);
+  return true;
+})().finally(() => { settling = null; }));
+
+// A script or page of round 20 or before, with no signal and no whole new game here yet (`old`: such a page was the last one handed out)
+let old = null;
+async function before(url) {
+  const page = url.split('?')[0] === here || url.split('?')[0] === here + 'index.html';
+  for (const name of BEFORE) if (await caches.has(name)) { const res = await (await caches.open(name)).match(page ? here : url.replace(/\?.*$/, ''), { ignoreSearch: true }); if (res) return res; }
+  return null;
 }
 
 // A track that was never kept, and no connection: another one that was, of its own kind if there is one (their names begin with it:
@@ -120,27 +132,31 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  e.respondWith((async () => {
-    const cache = await codeCache(), page = req.mode === 'navigate', sum = !page && stamp(url);
-    if (sum && TRUST) { const saved = await cache.match(url); if (saved) return saved; }
-    if (!page && !sum && fromSaved) { const saved = await cache.match(url); if (saved) return saved; }
-    try {
-      const asked = fetch(req).then(res => {
-        if (res.ok) { const copy = res.clone(); e.waitUntil((sum ? keepStamped(cache, url, copy) : cache.put(coming(page ? here : url), copy)).catch(() => {})); }
-        return res;
-      });
-      if (page) {
-        e.waitUntil(asked.then(() => {}, () => {}));                // (one that comes too late to be shown is kept for the next start)
-        const saved = await cache.match(here);
-        const res = saved ? await Promise.race([asked, later(3500, null)]) : await asked;
-        fromSaved = !res; return res ?? saved;
-      }
-      return await asked;
-    } catch (err) {
-      if (page) fromSaved = true;
-      const saved = await cache.match(page ? here : url) ?? await cache.match(plain(url), { ignoreSearch: true }) ?? await (await caches.open(BEFORE)).match(page ? here : plain(url), { ignoreSearch: true });
-      if (saved) return saved;
-      throw err;
-    }
+  if (joined(url)) {
+    e.respondWith((async () => {
+      const cache = await codeCache(), saved = await cache.match(url); if (saved) return saved;
+      const res = await fetch(req);
+      if (res.ok) e.waitUntil(keepJoined(cache, url, res.clone()).catch(() => {}));
+      return res;
+    })());
+    return;
+  }
+  const own = mine(url) ? url.slice(here.length).split('?')[0] : null;
+  if (req.mode === 'navigate' && (own === '' || own === 'index.html')) {
+    e.respondWith((async () => {
+      const cache = await codeCache();
+      const asked = fetch(req).then(res => { if (res.ok) e.waitUntil(cache.put(NEXT, res.clone()).catch(() => {})); return res; });
+      e.waitUntil(asked.then(() => {}, () => {}));                // (one that comes too late to be shown is kept for the next start)
+      const saved = async () => await cache.match(here) ?? (old = await before(here));      // (null if there is none)
+      old = null;
+      try { const res = await Promise.race([asked, later(3500).then(async () => await saved() ?? asked)]); return res.ok ? res : await saved() ?? res; }
+      catch (err) { const s = await saved(); if (s) return s; throw err; }
+    })());
+    return;
+  }
+  // everything else here (the manifest, the sources) comes from the network; with no signal, what an older worker kept of it
+  if (/^src\/|^manifest\.json$/.test(own ?? '') && !url.includes('alive=')) e.respondWith((async () => {
+    if (old) { const s = await before(url); if (s) return s; }
+    try { return await fetch(req); } catch (err) { const s = await (await codeCache()).match(url) ?? await before(url); if (s) return s; throw err; }
   })());
 });

@@ -11,6 +11,8 @@ const FROM = {
   act2: () => import('./mission-show.js'),              // what two missions of the second act draw: asked for by their briefings
 };
 const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js', act2: 'mission-show.js' };
+// (a player's page starts the joined files of game/, where a script has another name: index.html has the list)
+export const again = (file, n) => import(new URL(`${globalThis.__joined ? 'game/' + globalThis.__joined.at[file] : 'src/' + file}?again=${n}`, document.baseURI).href);
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
 const node = globalThis.process?.versions?.node ? globalThis.process.getBuiltinModule('node:module').createRequire(import.meta.url) : null;
 
@@ -18,7 +20,7 @@ export function wantBehind(name) {
   if (got.has(name)) return Promise.resolve(got.get(name));
   if (!asked.has(name)) asked.set(name, (async () => {
     // (a browser may remember that a script did not come, and never ask again under the same name: hence the number)
-    for (let n = 0; n < 4 && !got.has(name); n++) try { got.set(name, await (n ? import(new URL(`./${FILE[name]}?again=${n}`, import.meta.url).href) : FROM[name]())); } catch (e) { console.warn('behind', name, e); await later(600 * 3 ** n); }
+    for (let n = 0; n < 4 && !got.has(name); n++) try { got.set(name, await (n ? again(FILE[name], n) : FROM[name]())); } catch (e) { console.warn('behind', name, e); await later(600 * 3 ** n); }
     if (!got.has(name)) got.set(name, null);
     return got.get(name);
   })());

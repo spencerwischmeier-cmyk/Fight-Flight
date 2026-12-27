@@ -41,7 +41,7 @@ for (const z of zones) {
   at = b;
 }
 check('the four zones in index.html are whole and in order', zonesOk, why);
-check('the script and the status line come after the zones', html.indexOf('<script type="module" src="src/main.js">') > at && html.indexOf('id="status"') > at);
+check('the script and the status line come after the zones', html.indexOf('<script id="begin">') > at && html.indexOf('id="status"') > at);
 
 // ---- imports
 const lost = [];
@@ -55,7 +55,7 @@ for (const f of fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.
   }
 }
 check('every import in src/ points at a file that exists', lost.length === 0, lost.join('; '));
-check('index.html maps "three" to a version', /"three"\s*:\s*"(https:\/\/[^"]+three@[\d.]+\/build|\.\/lib\/three-[\d.]+)\/three\.module\.js"/.test(html));      // (its own copy since round 10: tools/slimthree.mjs)
+check('the sources\' own list maps "three" to a version', /"three"\s*:\s*"(https:\/\/[^"]+three@[\d.]+\/build|\.\/lib\/three-[\d.]+)\/three\.module\.js"/.test(fs.readFileSync(path.join(root, 'src/sources.js'), 'utf8')));      // (its own copy since round 10: tools/slimthree.mjs)
 
 // ---- the four parts each have an install(game)
 const noInstall = zones.map(z => (z === 'missions' ? 'missions' : z)).filter(z => !/export\s+(async\s+)?function\s+install\s*\(/.test(read(`src/${z}.js`)));
