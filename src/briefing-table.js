@@ -251,7 +251,7 @@ export function installTable({ renderer, world, post }) {
   function dressSteps() { if (!steps?.dataset) return; steps.dataset.strip = ''; for (const e of lists()) { e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-pressed', 'false'); } }
 
   // the end of it: everything there at once, and the eye goes slowly round it all
-  function rest() { over = true; dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; if (!pick) whole(); }
+  function rest() { over = true; hand.still = Math.min(hand.still, 9); dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; if (!pick) whole(); }
   function whole() { seg = { near: tale ? 1.5 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; }
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;
@@ -364,7 +364,10 @@ export function installTable({ renderer, world, post }) {
     cam.lookAt(tmp); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     RES.value.set(W, H).multiplyScalar(0.5 / sx); u.uPx.value = 0.95 / sx; ground.lamps.material.uniforms.uDot.value = 2 * sx;
   }
+  // (told to its end and left lying, it turns on at half the pictures a second, and after some minutes a quarter: a phone forgotten on this page is not to grow warm. A touch, and all of them are there)
+  let owed = 0, turns = 0;
   function draw(dt) {
+    owed += dt; const rests = over && !shut && !pick && hand.still > 45 ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
     measure(); step(dt); if (!plan) return; aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);

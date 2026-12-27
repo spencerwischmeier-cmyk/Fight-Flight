@@ -54,6 +54,7 @@ await brief('cold-morning', 9, 844, 390, 0);
 check('a tap on an objective takes the eye there', (await T('t.pick && t.pick.i')) === 0);
 await page.evaluate(() => { window.__game.table.release(); document.getElementById('br-back').focus(); }); await press(12); await press(12); const p1 = await T('t.pick && t.pick.i'); await press(15); const p2 = await T('t.pick && t.pick.i'); await press(14); const p3 = await T('t.pick && t.pick.i'); check('with a controller the ring takes it there, and left and right go along the list', p1 != null && p2 != null && p1 !== p2 || p2 !== p3, JSON.stringify([p1, p2, p3, await page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent.slice(0, 30))])); await page.evaluate(() => { window.__pads = [null]; });
 for (const [id, t, w, h, pick] of [['long-swell', 17], ['small-light', 27], ['following-sea', 15], ['lights-out', 16], ['lights-out', 21, 667, 375], ['evensong', 26], ['rival-wren', 16, 667, 375], ['daily', 14, 390, 844], ['nightwharf', 34, 667, 375, 4], ['harrow-watch', 24]]) await brief(id, t, w, h, pick);
+if (left() > 60000) { await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await steps(1); await shoot('sharp'); }
 console.log(`${fails} fail, page errors: ${errors}`); await browser.close(); server.close();
 { const { spawnSync } = await import('node:child_process'); const r = spawnSync('python3', ['-c', `
 import sys; from PIL import Image

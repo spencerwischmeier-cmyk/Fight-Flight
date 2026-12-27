@@ -778,7 +778,7 @@ function tick(now) {
   }
   emit('frame', dt);
   workAhead();
-  watch(took, !still_ && !covered);
+  watch(took, !still_ && (!covered || !!table?.telling));
   hudClock += dt;
   if (hudClock > 0.1) {
     hudClock = 0; noteMusic();
