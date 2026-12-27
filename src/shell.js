@@ -105,7 +105,7 @@ export class Shell {
   }
 }
 
-// Is the way in to be shown (the title, the main menu's pages, the briefing table: src/menus.js)? Not to a page that a test drives, unless its address asks for it. Here because main.js asks before the menus have come.
+// Is the way in to be shown (the title, the main menu's pages, the briefing table: src/menus.js)? Not to a page that a test drives, unless its address asks for it. The same line as in menus.js, for main.js, which asks before that file is here.
 export const wanted = (params, robot = globalThis.navigator?.webdriver) => { const m = params?.get?.('menus') ?? null; return m === '0' || params?.has?.('still') ? false : m != null || !robot; };
 
 // The photographs (art/): most are fetched on the title and kept as they pass, but the deck's and the cliffs' only when somebody comes near them.

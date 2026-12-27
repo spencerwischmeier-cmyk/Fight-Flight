@@ -14,619 +14,286 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
-<script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js",
-"./src/ahead.js":"./src/ahead.js?h=ae0d018d5a",
-"./src/aim.js":"./src/aim.js?h=8a74657d70",
-"./src/air.js":"./src/air.js?h=d85f3f8a86",
-"./src/aircraft/aj8.js":"./src/aircraft/aj8.js?h=c4005cd549",
-"./src/aircraft/ashwing.js":"./src/aircraft/ashwing.js?h=baa6ef54f5",
-"./src/aircraft/boattail.js":"./src/aircraft/boattail.js?h=493d106254",
-"./src/aircraft/bw52.js":"./src/aircraft/bw52.js?h=66ee04979e",
-"./src/aircraft/bx27-body.js":"./src/aircraft/bx27-body.js?h=d3536ebeb3",
-"./src/aircraft/bx27.js":"./src/aircraft/bx27.js?h=63c9b5ca1e",
-"./src/aircraft/canopy-show.js":"./src/aircraft/canopy-show.js?h=851f18b35e",
-"./src/aircraft/cd33-body.js":"./src/aircraft/cd33-body.js?h=9f968d4dd7",
-"./src/aircraft/cd33.js":"./src/aircraft/cd33.js?h=77e7602a57",
-"./src/aircraft/cj3.js":"./src/aircraft/cj3.js?h=234f0fa530",
-"./src/aircraft/cockpits.js":"./src/aircraft/cockpits.js?h=6f628da6d0",
-"./src/aircraft/dl9.js":"./src/aircraft/dl9.js?h=9a29f1f041",
-"./src/aircraft/duct-look.js":"./src/aircraft/duct-look.js?h=49735a171b",
-"./src/aircraft/eyelids.js":"./src/aircraft/eyelids.js?h=404f23efd9",
-"./src/aircraft/fit-bx27.js":"./src/aircraft/fit-bx27.js?h=d97d0d97f6",
-"./src/aircraft/fit-cd33.js":"./src/aircraft/fit-cd33.js?h=11e7bb4893",
-"./src/aircraft/fit-gw34.js":"./src/aircraft/fit-gw34.js?h=c26068b14e",
-"./src/aircraft/fit-hd90.js":"./src/aircraft/fit-hd90.js?h=685470f5e7",
-"./src/aircraft/fit-lb09.js":"./src/aircraft/fit-lb09.js?h=fbf84f601a",
-"./src/aircraft/fit-nf12.js":"./src/aircraft/fit-nf12.js?h=5109fde05d",
-"./src/aircraft/fit-pa60.js":"./src/aircraft/fit-pa60.js?h=edbd7b95b5",
-"./src/aircraft/fit-qm88.js":"./src/aircraft/fit-qm88.js?h=98243ca4c9",
-"./src/aircraft/fit-sj50.js":"./src/aircraft/fit-sj50.js?h=d6ed707557",
-"./src/aircraft/fit-sv21.js":"./src/aircraft/fit-sv21.js?h=7cc465b3a7",
-"./src/aircraft/fits.js":"./src/aircraft/fits.js?h=4774806168",
-"./src/aircraft/flow-show.js":"./src/aircraft/flow-show.js?h=a69f6b8124",
-"./src/aircraft/foes-kit.js":"./src/aircraft/foes-kit.js?h=d4eb3074c7",
-"./src/aircraft/foes-show.js":"./src/aircraft/foes-show.js?h=6b0f2dad12",
-"./src/aircraft/fs17.js":"./src/aircraft/fs17.js?h=2ace361dbc",
-"./src/aircraft/gear-show.js":"./src/aircraft/gear-show.js?h=56ce8e67c8",
-"./src/aircraft/gear.js":"./src/aircraft/gear.js?h=8f9850db69",
-"./src/aircraft/gw34-parts.js":"./src/aircraft/gw34-parts.js?h=378d77e25e",
-"./src/aircraft/gw34.js":"./src/aircraft/gw34.js?h=8685ab86ce",
-"./src/aircraft/hd90-tail.js":"./src/aircraft/hd90-tail.js?h=757c281644",
-"./src/aircraft/hd90.js":"./src/aircraft/hd90.js?h=0f9e923ff8",
-"./src/aircraft/hook.js":"./src/aircraft/hook.js?h=ca8b30a4f8",
-"./src/aircraft/hurt-spots.js":"./src/aircraft/hurt-spots.js?h=e6fe1f5518",
-"./src/aircraft/hurt.js":"./src/aircraft/hurt.js?h=4fac72f359",
-"./src/aircraft/index.js":"./src/aircraft/index.js?h=87d4139863",
-"./src/aircraft/lb09-parts.js":"./src/aircraft/lb09-parts.js?h=11172817f4",
-"./src/aircraft/lb09.js":"./src/aircraft/lb09.js?h=8a8f58ed07",
-"./src/aircraft/nf12-parts.js":"./src/aircraft/nf12-parts.js?h=61c90c3252",
-"./src/aircraft/nf12.js":"./src/aircraft/nf12.js?h=f797e5748c",
-"./src/aircraft/pa60-blades.js":"./src/aircraft/pa60-blades.js?h=ed0580eec3",
-"./src/aircraft/pa60-parts.js":"./src/aircraft/pa60-parts.js?h=2aafa81bc3",
-"./src/aircraft/pa60.js":"./src/aircraft/pa60.js?h=89d61fc801",
-"./src/aircraft/panes.js":"./src/aircraft/panes.js?h=0805b5ad96",
-"./src/aircraft/pipes.js":"./src/aircraft/pipes.js?h=7f6c235a67",
-"./src/aircraft/qm88-mate.js":"./src/aircraft/qm88-mate.js?h=647bf81d22",
-"./src/aircraft/qm88-nacelle.js":"./src/aircraft/qm88-nacelle.js?h=634eb40312",
-"./src/aircraft/qm88.js":"./src/aircraft/qm88.js?h=0c52d57fac",
-"./src/aircraft/rings.js":"./src/aircraft/rings.js?h=7f98d88f67",
-"./src/aircraft/shapes.js":"./src/aircraft/shapes.js?h=5f9ef489cb",
-"./src/aircraft/sheet.js":"./src/aircraft/sheet.js?h=f466e5dfb8",
-"./src/aircraft/sj50-body.js":"./src/aircraft/sj50-body.js?h=59843d1a9a",
-"./src/aircraft/sj50.js":"./src/aircraft/sj50.js?h=2cd6aabc53",
-"./src/aircraft/slot.js":"./src/aircraft/slot.js?h=386896d39a",
-"./src/aircraft/st44.js":"./src/aircraft/st44.js?h=c05bd47c06",
-"./src/aircraft/store-look.js":"./src/aircraft/store-look.js?h=1cb5192f42",
-"./src/aircraft/stores.js":"./src/aircraft/stores.js?h=3c9eb0b3bc",
-"./src/aircraft/sv21-parts.js":"./src/aircraft/sv21-parts.js?h=6dd498dc29",
-"./src/aircraft/sv21.js":"./src/aircraft/sv21.js?h=e118ca589d",
-"./src/aircraft/tanks.js":"./src/aircraft/tanks.js?h=53bdb63a1a",
-"./src/aircraft/tb12.js":"./src/aircraft/tb12.js?h=4058269414",
-"./src/aircraft/throat.js":"./src/aircraft/throat.js?h=5412bfc22e",
-"./src/aircraft/tips.js":"./src/aircraft/tips.js?h=942496e0c0",
-"./src/aircraft/touch.js":"./src/aircraft/touch.js?h=fb269211e1",
-"./src/aircraft/trim.js":"./src/aircraft/trim.js?h=30b0bcdddd",
-"./src/aircraft/vents.js":"./src/aircraft/vents.js?h=df68bbd62b",
-"./src/aircraft/vg31.js":"./src/aircraft/vg31.js?h=cc42fe6093",
-"./src/aircraft/vt70.js":"./src/aircraft/vt70.js?h=b47c27aa5d",
-"./src/aircraft/well-look.js":"./src/aircraft/well-look.js?h=d7d0f92168",
-"./src/airframe-aj8.js":"./src/airframe-aj8.js?h=97c5939d6b",
-"./src/airframe-bw52.js":"./src/airframe-bw52.js?h=856b1e3433",
-"./src/airframe-bx27.js":"./src/airframe-bx27.js?h=36d73005ec",
-"./src/airframe-cd33.js":"./src/airframe-cd33.js?h=6448dacea5",
-"./src/airframe-cj3.js":"./src/airframe-cj3.js?h=7b8079dcf2",
-"./src/airframe-dl9.js":"./src/airframe-dl9.js?h=911705bdfd",
-"./src/airframe-fs17.js":"./src/airframe-fs17.js?h=2830608be0",
-"./src/airframe-gw34.js":"./src/airframe-gw34.js?h=b65a52ae0e",
-"./src/airframe-hd90.js":"./src/airframe-hd90.js?h=2459f2baa5",
-"./src/airframe-kit.js":"./src/airframe-kit.js?h=9f152f8aa9",
-"./src/airframe-lb09.js":"./src/airframe-lb09.js?h=ddce78811a",
-"./src/airframe-nf12.js":"./src/airframe-nf12.js?h=05933a179b",
-"./src/airframe-pa60.js":"./src/airframe-pa60.js?h=180f4b82ec",
-"./src/airframe-qm88.js":"./src/airframe-qm88.js?h=4f165c4a1c",
-"./src/airframe-shape.js":"./src/airframe-shape.js?h=9bff6cfa39",
-"./src/airframe-sj50.js":"./src/airframe-sj50.js?h=93d9ab8db6",
-"./src/airframe-st44.js":"./src/airframe-st44.js?h=cacc075a09",
-"./src/airframe-sv21.js":"./src/airframe-sv21.js?h=6d8b3f3576",
-"./src/airframe-tb12.js":"./src/airframe-tb12.js?h=08d60fe273",
-"./src/airframe-vg31.js":"./src/airframe-vg31.js?h=569b432c0c",
-"./src/airframe-vt70.js":"./src/airframe-vt70.js?h=c104115ec4",
-"./src/airframes.js":"./src/airframes.js?h=75ddc21d4f",
-"./src/approach.js":"./src/approach.js?h=ad716a5736",
-"./src/around.js":"./src/around.js?h=55c8cb2bcd",
-"./src/arsenal.js":"./src/arsenal.js?h=cc669adffe",
-"./src/atmosphere.js":"./src/atmosphere.js?h=a7e23a0130",
-"./src/audio.js":"./src/audio.js?h=ae0a47129e",
-"./src/aurora.js":"./src/aurora.js?h=83465fd44b",
-"./src/base-crew-folk.js":"./src/base-crew-folk.js?h=0ddba9538b",
-"./src/base-crew-mesh.js":"./src/base-crew-mesh.js?h=a9e9d1bdc9",
-"./src/base-crew.js":"./src/base-crew.js?h=8aaad74211",
-"./src/base-ground.js":"./src/base-ground.js?h=d13df3395d",
-"./src/base-lamps.js":"./src/base-lamps.js?h=e71088e01d",
-"./src/base-near.js":"./src/base-near.js?h=6d4001bb0c",
-"./src/base-ride-look.js":"./src/base-ride-look.js?h=7c370264aa",
-"./src/base-wear.js":"./src/base-wear.js?h=8d3f6c58e4",
-"./src/base-yard-jets.js":"./src/base-yard-jets.js?h=442bd99475",
-"./src/base-yard-kit.js":"./src/base-yard-kit.js?h=6c2f4d4f1b",
-"./src/base-yard-rides.js":"./src/base-yard-rides.js?h=04c25bd088",
-"./src/base-yard-small.js":"./src/base-yard-small.js?h=d6ecd23512",
-"./src/base-yard.js":"./src/base-yard.js?h=ef9ceb5b8c",
-"./src/base.js":"./src/base.js?h=5192bee6ac",
-"./src/behind.js":"./src/behind.js?h=5221305560",
-"./src/big-foes.js":"./src/big-foes.js?h=2de2e4aabb",
-"./src/bigmap.js":"./src/bigmap.js?h=dcdf22b1ea",
-"./src/boil-picture.js":"./src/boil-picture.js?h=9c0f710ec5",
-"./src/briefing-plan.js":"./src/briefing-plan.js?h=b4460d3674",
-"./src/briefing-table.js":"./src/briefing-table.js?h=e39f69f5ca",
-"./src/carrier-crew.js":"./src/carrier-crew.js?h=23b4bca4c3",
-"./src/carrier-deck-hull.js":"./src/carrier-deck-hull.js?h=e9e244596d",
-"./src/carrier-deck-look.js":"./src/carrier-deck-look.js?h=db29a0c864",
-"./src/carrier-deck-shape.js":"./src/carrier-deck-shape.js?h=766f259b04",
-"./src/carrier-deck.js":"./src/carrier-deck.js?h=f2c29fe0ba",
-"./src/carrier-escort.js":"./src/carrier-escort.js?h=582d1b162f",
-"./src/carrier-heli.js":"./src/carrier-heli.js?h=ded674fb10",
-"./src/carrier-island.js":"./src/carrier-island.js?h=3f7224716e",
-"./src/carrier-shape.js":"./src/carrier-shape.js?h=a6a3c05820",
-"./src/carrier-wake.js":"./src/carrier-wake.js?h=71dfb637e1",
-"./src/carrier.js":"./src/carrier.js?h=c147b7849b",
-"./src/chatter-lines.js":"./src/chatter-lines.js?h=f7f437985b",
-"./src/chatter.js":"./src/chatter.js?h=032bcce835",
-"./src/chutes.js":"./src/chutes.js?h=c1df2216c4",
-"./src/cloud-wake.js":"./src/cloud-wake.js?h=b672745ca2",
-"./src/cockpit-look.js":"./src/cockpit-look.js?h=c15fb15393",
-"./src/cockpit.js":"./src/cockpit.js?h=554b2e0e4d",
-"./src/columns.js":"./src/columns.js?h=8b6139a41a",
-"./src/combat.js":"./src/combat.js?h=28de23c266",
-"./src/conductor.js":"./src/conductor.js?h=a793e1303c",
-"./src/controls.js":"./src/controls.js?h=239ca03f43",
-"./src/cover.js":"./src/cover.js?h=9fd3c430a5",
-"./src/crags.js":"./src/crags.js?h=3db314eafb",
-"./src/cruiser-look.js":"./src/cruiser-look.js?h=150e7f3e45",
-"./src/cruiser-shape.js":"./src/cruiser-shape.js?h=44c2565650",
-"./src/cruiser.js":"./src/cruiser.js?h=255662ec85",
-"./src/deck.js":"./src/deck.js?h=82f4440e4a",
-"./src/duels.js":"./src/duels.js?h=622591ef4e",
-"./src/effects.js":"./src/effects.js?h=4139bbb245",
-"./src/ends.js":"./src/ends.js?h=9e70e87eb1",
-"./src/enemy-shapes.js":"./src/enemy-shapes.js?h=492b510641",
-"./src/far-lights.js":"./src/far-lights.js?h=81d8445636",
-"./src/fire-light.js":"./src/fire-light.js?h=9783229825",
-"./src/flight.js":"./src/flight.js?h=b04408fdbd",
-"./src/foam.js":"./src/foam.js?h=8de46509a7",
-"./src/foe-coats.js":"./src/foe-coats.js?h=0ab81d068a",
-"./src/foe-kinds.js":"./src/foe-kinds.js?h=f4ff6d4734",
-"./src/foe-look.js":"./src/foe-look.js?h=4902cb4ed5",
-"./src/foe-marks.js":"./src/foe-marks.js?h=682407265e",
-"./src/foe-moving.js":"./src/foe-moving.js?h=0fdb6d0e98",
-"./src/foe-paint.js":"./src/foe-paint.js?h=97016e7ce0",
-"./src/foe-shade.js":"./src/foe-shade.js?h=c9d670a688",
-"./src/foe-worn.js":"./src/foe-worn.js?h=b32a1645ce",
-"./src/fortress-look.js":"./src/fortress-look.js?h=dd531e2ff3",
-"./src/fortress-shape.js":"./src/fortress-shape.js?h=6bdeebc27d",
-"./src/fortress.js":"./src/fortress.js?h=0b82cbe5bc",
-"./src/friend-shape.js":"./src/friend-shape.js?h=6408e559f4",
-"./src/game.js":"./src/game.js?h=679cc1a0d0",
-"./src/gear-look.js":"./src/gear-look.js?h=1fa52408b5",
-"./src/glare.js":"./src/glare.js?h=3fc8bb7c00",
-"./src/glory.js":"./src/glory.js?h=f20a13c97a",
-"./src/gorge.js":"./src/gorge.js?h=88678203e6",
-"./src/governor.js":"./src/governor.js?h=f76a184392",
-"./src/grade.js":"./src/grade.js?h=f5435c6960",
-"./src/great-foes.js":"./src/great-foes.js?h=d7ebad7258",
-"./src/great-tape.js":"./src/great-tape.js?h=771b507369",
-"./src/ground-shade.js":"./src/ground-shade.js?h=8e0632ccfc",
-"./src/ground.js":"./src/ground.js?h=78250687fb",
-"./src/gunfire.js":"./src/gunfire.js?h=0f9c44f7b6",
-"./src/hangar-career.js":"./src/hangar-career.js?h=7f45207b3a",
-"./src/hangar-hood.js":"./src/hangar-hood.js?h=d00732b9e0",
-"./src/hangar-outlines.js":"./src/hangar-outlines.js?h=ea31313204",
-"./src/hangar-prizes.js":"./src/hangar-prizes.js?h=a21f6ae04c",
-"./src/hangar-record.js":"./src/hangar-record.js?h=9c761aa603",
-"./src/hangar-room-light.js":"./src/hangar-room-light.js?h=dde6e3daaf",
-"./src/hangar-room-shape.js":"./src/hangar-room-shape.js?h=cb84a78aff",
-"./src/hangar-room.js":"./src/hangar-room.js?h=6035ca8974",
-"./src/hangar-settings.js":"./src/hangar-settings.js?h=2cbc9c476d",
-"./src/hangar-suits.js":"./src/hangar-suits.js?h=8675b3a04c",
-"./src/hangar-title.js":"./src/hangar-title.js?h=b38b6cbcfc",
-"./src/hangar-visit.js":"./src/hangar-visit.js?h=9e73f7f0d6",
-"./src/hangar-works.js":"./src/hangar-works.js?h=b15f9d270c",
-"./src/hangar.js":"./src/hangar.js?h=155f0e748e",
-"./src/haptics.js":"./src/haptics.js?h=52df0da0e7",
-"./src/heli.js":"./src/heli.js?h=3b021178da",
-"./src/hideout-breaker.js":"./src/hideout-breaker.js?h=d6e5f8c9d6",
-"./src/hideout-gates.js":"./src/hideout-gates.js?h=86942477dd",
-"./src/hideout-look.js":"./src/hideout-look.js?h=a33e56d29f",
-"./src/hideout-shape.js":"./src/hideout-shape.js?h=678942eb4b",
-"./src/hideout-station-shape.js":"./src/hideout-station-shape.js?h=dbbfd36dc5",
-"./src/hideout-station.js":"./src/hideout-station.js?h=6f501e250e",
-"./src/hideout.js":"./src/hideout.js?h=76da9ccc67",
-"./src/hits-surface.js":"./src/hits-surface.js?h=2574728c51",
-"./src/hits.js":"./src/hits.js?h=10d7f514be",
-"./src/hud-size.js":"./src/hud-size.js?h=5fd167002e",
-"./src/hud.js":"./src/hud.js?h=d3847c9425",
-"./src/hurt-show.js":"./src/hurt-show.js?h=d40cf8cf18",
-"./src/island-shape.js":"./src/island-shape.js?h=760839e4a1",
-"./src/jam-show.js":"./src/jam-show.js?h=cbeb0d2b5f",
-"./src/jet-detail.js":"./src/jet-detail.js?h=8329a28234",
-"./src/jet-hurt.js":"./src/jet-hurt.js?h=9909f4f6cb",
-"./src/jet-join.js":"./src/jet-join.js?h=673ac32cca",
-"./src/jet-mount.js":"./src/jet-mount.js?h=fe73bb6157",
-"./src/jet-paint.js":"./src/jet-paint.js?h=d048e20901",
-"./src/jet-shape.js":"./src/jet-shape.js?h=781ab58c62",
-"./src/jet-tally.js":"./src/jet-tally.js?h=6f2ba3c1f1",
-"./src/jet-worn.js":"./src/jet-worn.js?h=b9d68343fe",
-"./src/jet.js":"./src/jet.js?h=0518d81821",
-"./src/killcam.js":"./src/killcam.js?h=6ed51b6103",
-"./src/land-worn-data.js":"./src/land-worn-data.js?h=e24971f3a2",
-"./src/land-worn.js":"./src/land-worn.js?h=ec411f5f3f",
-"./src/landing.js":"./src/landing.js?h=e6a7a40501",
-"./src/life.js":"./src/life.js?h=043fb19acc",
-"./src/marks.js":"./src/marks.js?h=0cd7367c43",
-"./src/medals.js":"./src/medals.js?h=5199374d07",
-"./src/menus.js":"./src/menus.js?h=191ba047ed",
-"./src/mission-convoy.js":"./src/mission-convoy.js?h=806ceb900a",
-"./src/mission-daily.js":"./src/mission-daily.js?h=71534fbaf6",
-"./src/mission-data.js":"./src/mission-data.js?h=b82334d298",
-"./src/mission-fortress.js":"./src/mission-fortress.js?h=1168530104",
-"./src/mission-gates.js":"./src/mission-gates.js?h=ede6ec04a0",
-"./src/mission-hardfrost.js":"./src/mission-hardfrost.js?h=d153483b2c",
-"./src/mission-ironwake.js":"./src/mission-ironwake.js?h=7d4cccece6",
-"./src/mission-lines.js":"./src/mission-lines.js?h=953afc0ea6",
-"./src/mission-logic.js":"./src/mission-logic.js?h=6efb9c8717",
-"./src/mission-longarms.js":"./src/mission-longarms.js?h=0c20ee6a35",
-"./src/mission-low.js":"./src/mission-low.js?h=5b4db6e2c0",
-"./src/mission-needle.js":"./src/mission-needle.js?h=73cff9929f",
-"./src/mission-proving.js":"./src/mission-proving.js?h=7007aff42f",
-"./src/mission-rivals.js":"./src/mission-rivals.js?h=0e00147c74",
-"./src/missions.js":"./src/missions.js?h=a5d5499f20",
-"./src/moment.js":"./src/moment.js?h=7f840c73b1",
-"./src/music-map.js":"./src/music-map.js?h=4dfa507e58",
-"./src/new-weapons.js":"./src/new-weapons.js?h=fc18694277",
-"./src/nooks.js":"./src/nooks.js?h=8d555e2d67",
-"./src/north-built.js":"./src/north-built.js?h=cbf8f55ca7",
-"./src/north.js":"./src/north.js?h=bfdbf6c461",
-"./src/ocean-waves.js":"./src/ocean-waves.js?h=9df74b718c",
-"./src/padnav.js":"./src/padnav.js?h=b968733fa2",
-"./src/paint-coats.js":"./src/paint-coats.js?h=66f3ce53e3",
-"./src/paint-marks.js":"./src/paint-marks.js?h=2a03357c4a",
-"./src/paint-own.js":"./src/paint-own.js?h=f6bd949c07",
-"./src/paint-patterns.js":"./src/paint-patterns.js?h=d1090b9726",
-"./src/paint-shop.js":"./src/paint-shop.js?h=7d44e1afb4",
-"./src/paint.js":"./src/paint.js?h=9b0922a623",
-"./src/pairs.js":"./src/pairs.js?h=94d54bb77f",
-"./src/photo.js":"./src/photo.js?h=34354e0351",
-"./src/picture-slices.js":"./src/picture-slices.js?h=1fc91e95b7",
-"./src/pilot-suit.js":"./src/pilot-suit.js?h=4f59707cd8",
-"./src/pilots.js":"./src/pilots.js?h=524d8285f0",
-"./src/place-sound.js":"./src/place-sound.js?h=347494fdd1",
-"./src/places.js":"./src/places.js?h=8bf6066c7d",
-"./src/plates.js":"./src/plates.js?h=fd74df745e",
-"./src/plume.js":"./src/plume.js?h=87253b5ccc",
-"./src/post.js":"./src/post.js?h=a9885a7074",
-"./src/progress-career.js":"./src/progress-career.js?h=c1ab4a7786",
-"./src/progress-keep.js":"./src/progress-keep.js?h=2ab10b8c31",
-"./src/progress.js":"./src/progress.js?h=b013899b9c",
-"./src/replay.js":"./src/replay.js?h=04b32a2324",
-"./src/rival-paints.js":"./src/rival-paints.js?h=776ec8ef73",
-"./src/routes.js":"./src/routes.js?h=e34c1c86ad",
-"./src/scars.js":"./src/scars.js?h=0c542b91c4",
-"./src/scenery.js":"./src/scenery.js?h=027f0f22e1",
-"./src/school-card.js":"./src/school-card.js?h=4c0c815ef1",
-"./src/school.js":"./src/school.js?h=415629f546",
-"./src/scrape.js":"./src/scrape.js?h=81ccf70cc9",
-"./src/sea-light.js":"./src/sea-light.js?h=0dcc17737a",
-"./src/sea-wash.js":"./src/sea-wash.js?h=8d52e1f3b8",
-"./src/searchlight.js":"./src/searchlight.js?h=faebffbf7b",
-"./src/send-ahead.js":"./src/send-ahead.js?h=cc41f5d641",
-"./src/shaders.js":"./src/shaders.js?h=2abb2a176e",
-"./src/shell.js":"./src/shell.js?h=1f4ac1d9f4",
-"./src/ships-shape.js":"./src/ships-shape.js?h=29ff251ab5",
-"./src/ships.js":"./src/ships.js?h=3a996af624",
-"./src/shore.js":"./src/shore.js?h=0cd96842ad",
-"./src/site-ground.js":"./src/site-ground.js?h=39182f7f6c",
-"./src/sites.js":"./src/sites.js?h=bd1b4d0f9b",
-"./src/skin-glow.js":"./src/skin-glow.js?h=16cd7444cb",
-"./src/sky-caps.js":"./src/sky-caps.js?h=492e91c847",
-"./src/sky-change.js":"./src/sky-change.js?h=37dcd59054",
-"./src/sky-clouds.js":"./src/sky-clouds.js?h=61f6308cfc",
-"./src/sky-env.js":"./src/sky-env.js?h=3fc1c894bd",
-"./src/sky-fade.js":"./src/sky-fade.js?h=23cc4f14c7",
-"./src/sky-front.js":"./src/sky-front.js?h=5ada44b5ed",
-"./src/sky-grade.js":"./src/sky-grade.js?h=21d06af799",
-"./src/sky-grain.js":"./src/sky-grain.js?h=49387cf972",
-"./src/sky-hours.js":"./src/sky-hours.js?h=2a9c92d465",
-"./src/sky-wisps.js":"./src/sky-wisps.js?h=c69a15cb5d",
-"./src/sky.js":"./src/sky.js?h=12e7bb80e6",
-"./src/smoke-body.js":"./src/smoke-body.js?h=b19e5d0cd4",
-"./src/smoke-cover.js":"./src/smoke-cover.js?h=200ca42704",
-"./src/smoke-picture.js":"./src/smoke-picture.js?h=4a158cc437",
-"./src/sound-store.js":"./src/sound-store.js?h=3097247638",
-"./src/sounds.js":"./src/sounds.js?h=e9b0652426",
-"./src/spill.js":"./src/spill.js?h=8392a3a343",
-"./src/spots.js":"./src/spots.js?h=c0e6608aee",
-"./src/storm.js":"./src/storm.js?h=c860c333c9",
-"./src/submarine-look.js":"./src/submarine-look.js?h=9f40462bdd",
-"./src/submarine-shape.js":"./src/submarine-shape.js?h=0d171d30f5",
-"./src/submarine.js":"./src/submarine.js?h=2df1f7a8f3",
-"./src/takeoff.js":"./src/takeoff.js?h=eecb01f897",
-"./src/tape.js":"./src/tape.js?h=ec41dc6416",
-"./src/textures.js":"./src/textures.js?h=9b50bff951",
-"./src/tone-table.js":"./src/tone-table.js?h=9939ee5341",
-"./src/town-lamps.js":"./src/town-lamps.js?h=35d7385304",
-"./src/town-mesh.js":"./src/town-mesh.js?h=c5119a4188",
-"./src/town-near.js":"./src/town-near.js?h=6cf2e18590",
-"./src/town-paint.js":"./src/town-paint.js?h=2e15aa648a",
-"./src/town-plan.js":"./src/town-plan.js?h=575660991a",
-"./src/town-villages.js":"./src/town-villages.js?h=e8151a5810",
-"./src/town.js":"./src/town.js?h=9aa8f140c3",
-"./src/trees.js":"./src/trees.js?h=da490b1adc",
-"./src/upgrades.js":"./src/upgrades.js?h=0c4e5ac9bf",
-"./src/warning.js":"./src/warning.js?h=770667ecfc",
-"./src/weapon-data.js":"./src/weapon-data.js?h=7c9a2b64c5",
-"./src/weapon-marks.js":"./src/weapon-marks.js?h=eded69c09f",
-"./src/winged.js":"./src/winged.js?h=c002247efc",
-"./src/wingman.js":"./src/wingman.js?h=894f2d3f11",
-"./src/world.js":"./src/world.js?h=a16fb052ef",
-"./src/wounded.js":"./src/wounded.js?h=3756779953"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
 <script>try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26' && document.querySelector('[type=importmap]')) { const f = `./src/aircraft/${j}.js`; document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: JSON.parse(document.querySelector('[type=importmap]').textContent).imports[f] ?? f })); } } catch (e) { /* it comes a moment later */ }</script>
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
 <link rel="modulepreload" href="src/main.js" data-kb="32">
 <link rel="modulepreload" href="lib/three-0.187.0/three.module.js" data-kb="102">
-<link rel="modulepreload" href="src/atmosphere.js?h=a7e23a0130" data-kb="5">
-<link rel="modulepreload" href="src/world.js?h=a16fb052ef" data-kb="12">
-<link rel="modulepreload" href="src/post.js?h=a9885a7074" data-kb="3">
-<link rel="modulepreload" href="src/flight.js?h=b04408fdbd" data-kb="16">
-<link rel="modulepreload" href="src/audio.js?h=ae0a47129e" data-kb="37">
-<link rel="modulepreload" href="src/shell.js?h=1f4ac1d9f4" data-kb="4">
-<link rel="modulepreload" href="src/padnav.js?h=b968733fa2" data-kb="6">
-<link rel="modulepreload" href="src/haptics.js?h=52df0da0e7" data-kb="2">
-<link rel="modulepreload" href="src/sound-store.js?h=3097247638" data-kb="4">
-<link rel="modulepreload" href="src/game.js?h=679cc1a0d0" data-kb="1">
-<link rel="modulepreload" href="src/takeoff.js?h=eecb01f897" data-kb="9">
-<link rel="modulepreload" href="src/governor.js?h=f76a184392" data-kb="6">
-<link rel="modulepreload" href="src/behind.js?h=5221305560" data-kb="1">
-<link rel="modulepreload" href="src/send-ahead.js?h=cc41f5d641" data-kb="1">
+<link rel="modulepreload" href="src/atmosphere.js" data-kb="5">
+<link rel="modulepreload" href="src/world.js" data-kb="12">
+<link rel="modulepreload" href="src/post.js" data-kb="3">
+<link rel="modulepreload" href="src/flight.js" data-kb="16">
+<link rel="modulepreload" href="src/audio.js" data-kb="37">
+<link rel="modulepreload" href="src/shell.js" data-kb="3">
+<link rel="modulepreload" href="src/padnav.js" data-kb="6">
+<link rel="modulepreload" href="src/haptics.js" data-kb="2">
+<link rel="modulepreload" href="src/sound-store.js" data-kb="4">
+<link rel="modulepreload" href="src/game.js" data-kb="1">
+<link rel="modulepreload" href="src/takeoff.js" data-kb="9">
+<link rel="modulepreload" href="src/governor.js" data-kb="6">
+<link rel="modulepreload" href="src/behind.js" data-kb="1">
+<link rel="modulepreload" href="src/send-ahead.js" data-kb="1">
+<link rel="modulepreload" href="src/menus.js" data-kb="6">
 <link rel="modulepreload" href="lib/three-0.187.0/three.core.js" data-kb="127">
-<link rel="modulepreload" href="src/textures.js?h=9b50bff951" data-kb="5">
-<link rel="modulepreload" href="src/moment.js?h=7f840c73b1" data-kb="5">
-<link rel="modulepreload" href="src/sea-light.js?h=0dcc17737a" data-kb="7">
-<link rel="modulepreload" href="src/shaders.js?h=2abb2a176e" data-kb="32">
-<link rel="modulepreload" href="src/sky-front.js?h=5ada44b5ed" data-kb="3">
-<link rel="modulepreload" href="src/aurora.js?h=83465fd44b" data-kb="4">
-<link rel="modulepreload" href="src/sky.js?h=12e7bb80e6" data-kb="4">
-<link rel="modulepreload" href="src/sky-wisps.js?h=c69a15cb5d" data-kb="2">
-<link rel="modulepreload" href="src/sky-clouds.js?h=61f6308cfc" data-kb="10">
-<link rel="modulepreload" href="src/sky-grain.js?h=49387cf972" data-kb="5">
-<link rel="modulepreload" href="src/grade.js?h=f5435c6960" data-kb="3">
-<link rel="modulepreload" href="src/tone-table.js?h=9939ee5341" data-kb="2">
-<link rel="modulepreload" href="src/sounds.js?h=e9b0652426" data-kb="16">
-<link rel="modulepreload" href="src/mission-rivals.js?h=0e00147c74" data-kb="5">
-<link rel="modulepreload" href="src/chatter.js?h=032bcce835" data-kb="3">
-<link rel="modulepreload" href="src/conductor.js?h=a793e1303c" data-kb="1">
-<link rel="modulepreload" href="src/place-sound.js?h=347494fdd1" data-kb="8">
-<link rel="modulepreload" href="src/music-map.js?h=4dfa507e58" data-kb="1">
-<link rel="modulepreload" href="src/ocean-waves.js?h=9df74b718c" data-kb="4">
-<link rel="modulepreload" href="src/air.js?h=d85f3f8a86" data-kb="2">
-<link rel="modulepreload" href="src/foam.js?h=8de46509a7" data-kb="1">
-<link rel="modulepreload" href="src/sea-wash.js?h=8d52e1f3b8" data-kb="3">
-<link rel="modulepreload" href="src/carrier-wake.js?h=71dfb637e1" data-kb="8">
-<link rel="modulepreload" href="src/north.js?h=bfdbf6c461" data-kb="9">
-<link rel="modulepreload" href="src/chatter-lines.js?h=f7f437985b" data-kb="2">
-<link rel="modulepreload" href="src/carrier-heli.js?h=ded674fb10" data-kb="3">
-<link rel="modulepreload" href="src/picture-slices.js?h=1fc91e95b7" data-kb="1">
-<link rel="modulepreload" href="src/effects.js?h=4139bbb245" data-kb="16">
-<link rel="modulepreload" href="src/gorge.js?h=88678203e6" data-kb="8">
-<link rel="modulepreload" href="src/smoke-picture.js?h=4a158cc437" data-kb="2">
-<link rel="modulepreload" href="src/boil-picture.js?h=9c0f710ec5" data-kb="1">
-<link rel="modulepreload" href="src/fire-light.js?h=9783229825" data-kb="3">
-<link rel="modulepreload" href="src/smoke-cover.js?h=200ca42704" data-kb="1">
-<link rel="modulepreload" href="src/jet.js?h=0518d81821" data-kb="52" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-shape.js?h=781ab58c62" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/cockpit.js?h=554b2e0e4d" data-kb="14" fetchpriority="low">
-<link rel="modulepreload" href="src/cockpit-look.js?h=c15fb15393" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/index.js?h=87d4139863" data-kb="9" fetchpriority="low">
-<link rel="modulepreload" href="src/enemy-shapes.js?h=492b510641" data-kb="21" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-hurt.js?h=9909f4f6cb" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-worn.js?h=b9d68343fe" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-tally.js?h=6f2ba3c1f1" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-mount.js?h=fe73bb6157" data-kb="12" fetchpriority="low">
-<link rel="modulepreload" href="src/paint-marks.js?h=2a03357c4a" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/paint.js?h=9b0922a623" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/paint-coats.js?h=66f3ce53e3" data-kb="11" fetchpriority="low">
-<link rel="modulepreload" href="src/skin-glow.js?h=16cd7444cb" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-paint.js?h=d048e20901" data-kb="31" fetchpriority="low">
-<link rel="modulepreload" href="src/ground-shade.js?h=8e0632ccfc" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/glory.js?h=f20a13c97a" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/sky-grade.js?h=21d06af799" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/plume.js?h=87253b5ccc" data-kb="9" fetchpriority="low">
-<link rel="modulepreload" href="src/airframes.js?h=75ddc21d4f" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/pilot-suit.js?h=4f59707cd8" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/hurt.js?h=4fac72f359" data-kb="12" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-join.js?h=673ac32cca" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/sheet.js?h=f466e5dfb8" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/rings.js?h=7f98d88f67" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/gear-look.js?h=1fa52408b5" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/duct-look.js?h=49735a171b" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/store-look.js?h=1cb5192f42" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/tanks.js?h=53bdb63a1a" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/touch.js?h=fb269211e1" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/nooks.js?h=8d555e2d67" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-kit.js?h=9f152f8aa9" data-kb="43" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-shape.js?h=9bff6cfa39" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/jet-detail.js?h=8329a28234" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/shapes.js?h=5f9ef489cb" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/cockpits.js?h=6f628da6d0" data-kb="26" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/gear.js?h=8f9850db69" data-kb="14" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-paint.js?h=97016e7ce0" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-shade.js?h=c9d670a688" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/hurt-spots.js?h=e6fe1f5518" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/paint-patterns.js?h=d1090b9726" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/rival-paints.js?h=776ec8ef73" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-dl9.js?h=911705bdfd" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-st44.js?h=cacc075a09" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-vg31.js?h=569b432c0c" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-fs17.js?h=2830608be0" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-bw52.js?h=856b1e3433" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-aj8.js?h=97c5939d6b" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-cj3.js?h=7b8079dcf2" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-tb12.js?h=08d60fe273" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-vt70.js?h=c104115ec4" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-lb09.js?h=ddce78811a" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-nf12.js?h=05933a179b" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-cd33.js?h=6448dacea5" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-gw34.js?h=b65a52ae0e" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-bx27.js?h=36d73005ec" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-pa60.js?h=180f4b82ec" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-sj50.js?h=93d9ab8db6" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-sv21.js?h=6d8b3f3576" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-qm88.js?h=4f165c4a1c" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/airframe-hd90.js?h=2459f2baa5" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/well-look.js?h=d7d0f92168" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fits.js?h=4774806168" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/hook.js?h=ca8b30a4f8" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/boattail.js?h=493d106254" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/ashwing.js?h=baa6ef54f5" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/trim.js?h=30b0bcdddd" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-lb09.js?h=fbf84f601a" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-nf12.js?h=5109fde05d" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-cd33.js?h=11e7bb4893" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-gw34.js?h=c26068b14e" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-bx27.js?h=d97d0d97f6" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-pa60.js?h=edbd7b95b5" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-sj50.js?h=d6ed707557" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-sv21.js?h=7cc465b3a7" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-qm88.js?h=98243ca4c9" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/fit-hd90.js?h=685470f5e7" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/tips.js?h=942496e0c0" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/aircraft/qm88-mate.js?h=647bf81d22" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/combat.js?h=28de23c266" data-kb="69" fetchpriority="low">
-<link rel="modulepreload" href="src/weapon-data.js?h=7c9a2b64c5" data-kb="9" fetchpriority="low">
-<link rel="modulepreload" href="src/pilots.js?h=524d8285f0" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/new-weapons.js?h=fc18694277" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/hits.js?h=10d7f514be" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/hits-surface.js?h=2574728c51" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/chutes.js?h=c1df2216c4" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/ends.js?h=9e70e87eb1" data-kb="21" fetchpriority="low">
-<link rel="modulepreload" href="src/scars.js?h=0c542b91c4" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/big-foes.js?h=2de2e4aabb" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/duels.js?h=622591ef4e" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/pairs.js?h=94d54bb77f" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/wounded.js?h=3756779953" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/gunfire.js?h=0f9c44f7b6" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/cover.js?h=9fd3c430a5" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/routes.js?h=e34c1c86ad" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/wingman.js?h=894f2d3f11" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/ships.js?h=3a996af624" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/sites.js?h=bd1b4d0f9b" data-kb="11" fetchpriority="low">
-<link rel="modulepreload" href="src/fortress.js?h=0b82cbe5bc" data-kb="14" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier.js?h=c147b7849b" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/winged.js?h=c002247efc" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/heli.js?h=3b021178da" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-moving.js?h=0fdb6d0e98" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-marks.js?h=682407265e" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/friend-shape.js?h=6408e559f4" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-look.js?h=4902cb4ed5" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/columns.js?h=8b6139a41a" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/smoke-body.js?h=b19e5d0cd4" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-coats.js?h=0ab81d068a" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/spill.js?h=8392a3a343" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/ships-shape.js?h=29ff251ab5" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-worn.js?h=b32a1645ce" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/site-ground.js?h=39182f7f6c" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/fortress-shape.js?h=6bdeebc27d" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/fortress-look.js?h=dd531e2ff3" data-kb="9" fetchpriority="low">
-<link rel="modulepreload" href="src/searchlight.js?h=faebffbf7b" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-escort.js?h=582d1b162f" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-deck.js?h=f2c29fe0ba" data-kb="11" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-shape.js?h=a6a3c05820" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/foe-kinds.js?h=f4ff6d4734" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-deck-look.js?h=db29a0c864" data-kb="14" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-deck-shape.js?h=766f259b04" data-kb="17" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-crew.js?h=23b4bca4c3" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/base-ground.js?h=d13df3395d" data-kb="18" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-deck-hull.js?h=e9e244596d" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/carrier-island.js?h=3f7224716e" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/base.js?h=5192bee6ac" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/base-near.js?h=6d4001bb0c" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/base-crew-mesh.js?h=a9e9d1bdc9" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/base-yard.js?h=ef9ceb5b8c" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/base-crew.js?h=8aaad74211" data-kb="13" fetchpriority="low">
-<link rel="modulepreload" href="src/base-yard-rides.js?h=04c25bd088" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/base-yard-kit.js?h=6c2f4d4f1b" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/base-yard-small.js?h=d6ecd23512" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/base-crew-folk.js?h=0ddba9538b" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/base-ride-look.js?h=7c370264aa" data-kb="9" fetchpriority="low">
-<link rel="modulepreload" href="src/hud.js?h=d3847c9425" data-kb="18" fetchpriority="low">
-<link rel="modulepreload" href="src/glare.js?h=3fc8bb7c00" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/controls.js?h=239ca03f43" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/scenery.js?h=027f0f22e1" data-kb="46" fetchpriority="low">
-<link rel="modulepreload" href="src/shore.js?h=0cd96842ad" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/island-shape.js?h=760839e4a1" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/sky-fade.js?h=23cc4f14c7" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/sky-change.js?h=37dcd59054" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/sky-env.js?h=3fc1c894bd" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/sky-hours.js?h=2a9c92d465" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/storm.js?h=c860c333c9" data-kb="12" fetchpriority="low">
-<link rel="modulepreload" href="src/town.js?h=9aa8f140c3" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/town-lamps.js?h=35d7385304" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/town-paint.js?h=2e15aa648a" data-kb="9" fetchpriority="low">
-<link rel="modulepreload" href="src/town-mesh.js?h=c5119a4188" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/town-villages.js?h=e8151a5810" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/town-plan.js?h=575660991a" data-kb="11" fetchpriority="low">
-<link rel="modulepreload" href="src/trees.js?h=da490b1adc" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/ground.js?h=78250687fb" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/land-worn.js?h=ec411f5f3f" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/life.js?h=043fb19acc" data-kb="16" fetchpriority="low">
-<link rel="modulepreload" href="src/places.js?h=8bf6066c7d" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/crags.js?h=3db314eafb" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/north-built.js?h=cbf8f55ca7" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/base-lamps.js?h=e71088e01d" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/base-wear.js?h=8d3f6c58e4" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/around.js?h=55c8cb2bcd" data-kb="21" fetchpriority="low">
-<link rel="modulepreload" href="src/far-lights.js?h=81d8445636" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/cloud-wake.js?h=b672745ca2" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/sky-caps.js?h=492e91c847" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/town-near.js?h=6cf2e18590" data-kb="19" fetchpriority="low">
-<link rel="modulepreload" href="src/land-worn-data.js?h=e24971f3a2" data-kb="113" fetchpriority="low">
-<link rel="modulepreload" href="src/arsenal.js?h=cc669adffe" data-kb="13" fetchpriority="low">
-<link rel="modulepreload" href="src/weapon-marks.js?h=eded69c09f" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/jam-show.js?h=cbeb0d2b5f" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/warning.js?h=770667ecfc" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/spots.js?h=c0e6608aee" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/bigmap.js?h=dcdf22b1ea" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/school.js?h=415629f546" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/marks.js?h=0cd7367c43" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/hud-size.js?h=5fd167002e" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/plates.js?h=fd74df745e" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/hurt-show.js?h=d40cf8cf18" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-logic.js?h=6efb9c8717" data-kb="14" fetchpriority="low">
-<link rel="modulepreload" href="src/school-card.js?h=4c0c815ef1" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/hideout-gates.js?h=86942477dd" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/ahead.js?h=ae0d018d5a" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/scrape.js?h=81ccf70cc9" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/photo.js?h=34354e0351" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/aim.js?h=8a74657d70" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/replay.js?h=04b32a2324" data-kb="16" fetchpriority="low">
-<link rel="modulepreload" href="src/tape.js?h=ec41dc6416" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/landing.js?h=e6a7a40501" data-kb="12" fetchpriority="low">
-<link rel="modulepreload" href="src/deck.js?h=82f4440e4a" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-gates.js?h=ede6ec04a0" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-proving.js?h=7007aff42f" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/great-tape.js?h=771b507369" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/approach.js?h=ad716a5736" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/killcam.js?h=6ed51b6103" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/paint-own.js?h=f6bd949c07" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/missions.js?h=a5d5499f20" data-kb="39" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-data.js?h=b82334d298" data-kb="12" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-lines.js?h=953afc0ea6" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-fortress.js?h=1168530104" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-ironwake.js?h=7d4cccece6" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-longarms.js?h=0c20ee6a35" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-hardfrost.js?h=d153483b2c" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-daily.js?h=71534fbaf6" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-convoy.js?h=806ceb900a" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-needle.js?h=73cff9929f" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/mission-low.js?h=5b4db6e2c0" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar.js?h=155f0e748e" data-kb="34" fetchpriority="low">
-<link rel="modulepreload" href="src/progress.js?h=b013899b9c" data-kb="10" fetchpriority="low">
-<link rel="modulepreload" href="src/progress-keep.js?h=2ab10b8c31" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-record.js?h=9c761aa603" data-kb="4" fetchpriority="low">
-<link rel="modulepreload" href="src/paint-shop.js?h=7d44e1afb4" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/medals.js?h=5199374d07" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/upgrades.js?h=0c4e5ac9bf" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-outlines.js?h=ea31313204" data-kb="5" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-prizes.js?h=a21f6ae04c" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-career.js?h=7f45207b3a" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-settings.js?h=2cbc9c476d" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-title.js?h=b38b6cbcfc" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-visit.js?h=9e73f7f0d6" data-kb="7" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-suits.js?h=8675b3a04c" data-kb="1" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-works.js?h=b15f9d270c" data-kb="8" fetchpriority="low">
-<link rel="modulepreload" href="src/progress-career.js?h=c1ab4a7786" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-hood.js?h=d00732b9e0" data-kb="3" fetchpriority="low">
-<link rel="modulepreload" href="src/menus.js?h=191ba047ed" data-kb="6" fetchpriority="low">
-<link rel="modulepreload" href="src/briefing-table.js?h=e39f69f5ca" data-kb="12" fetchpriority="low">
-<link rel="modulepreload" href="src/briefing-plan.js?h=b4460d3674" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/textures.js" data-kb="5">
+<link rel="modulepreload" href="src/moment.js" data-kb="5">
+<link rel="modulepreload" href="src/sea-light.js" data-kb="7">
+<link rel="modulepreload" href="src/shaders.js" data-kb="32">
+<link rel="modulepreload" href="src/sky-front.js" data-kb="3">
+<link rel="modulepreload" href="src/aurora.js" data-kb="4">
+<link rel="modulepreload" href="src/sky.js" data-kb="4">
+<link rel="modulepreload" href="src/sky-wisps.js" data-kb="2">
+<link rel="modulepreload" href="src/sky-clouds.js" data-kb="10">
+<link rel="modulepreload" href="src/sky-grain.js" data-kb="5">
+<link rel="modulepreload" href="src/grade.js" data-kb="3">
+<link rel="modulepreload" href="src/tone-table.js" data-kb="2">
+<link rel="modulepreload" href="src/sounds.js" data-kb="16">
+<link rel="modulepreload" href="src/mission-rivals.js" data-kb="5">
+<link rel="modulepreload" href="src/chatter.js" data-kb="3">
+<link rel="modulepreload" href="src/conductor.js" data-kb="1">
+<link rel="modulepreload" href="src/place-sound.js" data-kb="8">
+<link rel="modulepreload" href="src/music-map.js" data-kb="1">
+<link rel="modulepreload" href="src/airframes.js" data-kb="5">
+<link rel="modulepreload" href="src/hangar-outlines.js" data-kb="5">
+<link rel="modulepreload" href="src/island-shape.js" data-kb="7">
+<link rel="modulepreload" href="src/ocean-waves.js" data-kb="4">
+<link rel="modulepreload" href="src/air.js" data-kb="2">
+<link rel="modulepreload" href="src/foam.js" data-kb="1">
+<link rel="modulepreload" href="src/sea-wash.js" data-kb="3">
+<link rel="modulepreload" href="src/carrier-wake.js" data-kb="8">
+<link rel="modulepreload" href="src/north.js" data-kb="9">
+<link rel="modulepreload" href="src/chatter-lines.js" data-kb="2">
+<link rel="modulepreload" href="src/carrier-heli.js" data-kb="3">
+<link rel="modulepreload" href="src/airframe-dl9.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-st44.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-vg31.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-fs17.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-bw52.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-aj8.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-cj3.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-tb12.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-vt70.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-lb09.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-nf12.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-cd33.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-gw34.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-bx27.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-pa60.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-sj50.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-sv21.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-qm88.js" data-kb="1">
+<link rel="modulepreload" href="src/airframe-hd90.js" data-kb="1">
+<link rel="modulepreload" href="src/gorge.js" data-kb="8">
+<link rel="modulepreload" href="src/picture-slices.js" data-kb="1">
+<link rel="modulepreload" href="src/effects.js" data-kb="16">
+<link rel="modulepreload" href="src/smoke-picture.js" data-kb="2">
+<link rel="modulepreload" href="src/boil-picture.js" data-kb="1">
+<link rel="modulepreload" href="src/fire-light.js" data-kb="3">
+<link rel="modulepreload" href="src/smoke-cover.js" data-kb="1">
+<link rel="modulepreload" href="src/jet.js" data-kb="52" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-shape.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/cockpit.js" data-kb="14" fetchpriority="low">
+<link rel="modulepreload" href="src/cockpit-look.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/index.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/enemy-shapes.js" data-kb="21" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-hurt.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-worn.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-tally.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-mount.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/paint-marks.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/paint.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/paint-coats.js" data-kb="11" fetchpriority="low">
+<link rel="modulepreload" href="src/skin-glow.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-paint.js" data-kb="31" fetchpriority="low">
+<link rel="modulepreload" href="src/ground-shade.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/glory.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/sky-grade.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/plume.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/pilot-suit.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/hurt.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-join.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/sheet.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/rings.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/gear-look.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/duct-look.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/store-look.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/tanks.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/touch.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/nooks.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-kit.js" data-kb="43" fetchpriority="low">
+<link rel="modulepreload" href="src/airframe-shape.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/jet-detail.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/shapes.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/cockpits.js" data-kb="26" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/gear.js" data-kb="14" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-paint.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-shade.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/hurt-spots.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/paint-patterns.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/rival-paints.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/well-look.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fits.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/hook.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/boattail.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/ashwing.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/trim.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-lb09.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-nf12.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-cd33.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-gw34.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-bx27.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-pa60.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-sj50.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-sv21.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-qm88.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/fit-hd90.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/tips.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/aircraft/qm88-mate.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/combat.js" data-kb="69" fetchpriority="low">
+<link rel="modulepreload" href="src/weapon-data.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/pilots.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/new-weapons.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/hits.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/hits-surface.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/chutes.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/ends.js" data-kb="21" fetchpriority="low">
+<link rel="modulepreload" href="src/scars.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/big-foes.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/duels.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/pairs.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/wounded.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/gunfire.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/cover.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/routes.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/wingman.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/ships.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/sites.js" data-kb="11" fetchpriority="low">
+<link rel="modulepreload" href="src/fortress.js" data-kb="14" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/winged.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/heli.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-moving.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-marks.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/friend-shape.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-look.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/columns.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/smoke-body.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-coats.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/spill.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/ships-shape.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-worn.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/site-ground.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/fortress-shape.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/fortress-look.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/searchlight.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-escort.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck.js" data-kb="11" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-shape.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/foe-kinds.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck-look.js" data-kb="14" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck-shape.js" data-kb="17" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-crew.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/base-ground.js" data-kb="18" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-deck-hull.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/carrier-island.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/base.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/base-near.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/base-crew-mesh.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/base-yard.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/base-crew.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/base-yard-rides.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/base-yard-kit.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/base-yard-small.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/base-crew-folk.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/base-ride-look.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/hud.js" data-kb="18" fetchpriority="low">
+<link rel="modulepreload" href="src/glare.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/controls.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/scenery.js" data-kb="46" fetchpriority="low">
+<link rel="modulepreload" href="src/shore.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/sky-fade.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/sky-change.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/sky-env.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/sky-hours.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/storm.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/town.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/town-lamps.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/town-paint.js" data-kb="9" fetchpriority="low">
+<link rel="modulepreload" href="src/town-mesh.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/town-villages.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/town-plan.js" data-kb="11" fetchpriority="low">
+<link rel="modulepreload" href="src/trees.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/ground.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/land-worn.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/life.js" data-kb="16" fetchpriority="low">
+<link rel="modulepreload" href="src/places.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/crags.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/north-built.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/base-lamps.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/base-wear.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/around.js" data-kb="21" fetchpriority="low">
+<link rel="modulepreload" href="src/far-lights.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/cloud-wake.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/sky-caps.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/town-near.js" data-kb="19" fetchpriority="low">
+<link rel="modulepreload" href="src/land-worn-data.js" data-kb="113" fetchpriority="low">
+<link rel="modulepreload" href="src/arsenal.js" data-kb="13" fetchpriority="low">
+<link rel="modulepreload" href="src/weapon-marks.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/jam-show.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/warning.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/spots.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/bigmap.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/school.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/marks.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/hud-size.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/plates.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/hurt-show.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-logic.js" data-kb="14" fetchpriority="low">
+<link rel="modulepreload" href="src/school-card.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/hideout-gates.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/ahead.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/scrape.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/photo.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/aim.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/replay.js" data-kb="16" fetchpriority="low">
+<link rel="modulepreload" href="src/tape.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/landing.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/deck.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-gates.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-proving.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/great-tape.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/approach.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/killcam.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/paint-own.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/missions.js" data-kb="39" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-data.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-lines.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-fortress.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-ironwake.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-longarms.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-hardfrost.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-daily.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-convoy.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-needle.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/mission-low.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar.js" data-kb="34" fetchpriority="low">
+<link rel="modulepreload" href="src/progress.js" data-kb="10" fetchpriority="low">
+<link rel="modulepreload" href="src/progress-keep.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-record.js" data-kb="4" fetchpriority="low">
+<link rel="modulepreload" href="src/paint-shop.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/medals.js" data-kb="5" fetchpriority="low">
+<link rel="modulepreload" href="src/upgrades.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-prizes.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-career.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-settings.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-title.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-visit.js" data-kb="7" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-suits.js" data-kb="1" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-works.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/progress-career.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-hood.js" data-kb="3" fetchpriority="low">
+<link rel="modulepreload" href="src/briefing-table.js" data-kb="12" fetchpriority="low">
+<link rel="modulepreload" href="src/briefing-plan.js" data-kb="5" fetchpriority="low">
 <!-- end of preload -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

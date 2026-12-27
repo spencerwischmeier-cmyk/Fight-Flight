@@ -8,11 +8,10 @@ import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, bars, prizeOf } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { WORLD } from './island-shape.js';
-import { wanted } from './shell.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-export { wanted };                            // (src/shell.js: asked before this file is here)
+export const wanted = (params, robot = globalThis.navigator?.webdriver) => { const m = params?.get?.('menus') ?? null; return m === '0' || params?.has?.('still') ? false : m != null || !robot; };
 export const SKY = {
   dusk: ['Dusk', 'Low sun, long shadows, cloud on fire'], dawn: ['Dawn', 'Cold clear air and a yellow band in the east'], noon: ['Midday', 'White heaps of cloud over blue water'],
   mist: ['Morning mist', 'The sea is hidden; the hills stand out of it'], overcast: ['Overcast', 'A low grey lid. Good for hiding, bad for finding'], night: ['Night', 'Moon, stars and the lights of the town'],
