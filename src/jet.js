@@ -396,13 +396,14 @@ function withPetals(m, U) {
     veiled(sh);
     sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch; sh.uniforms.uPinchFrom = U.uPinchFrom ??= { value: 1.1 }; sh.uniforms.uHot = U.uHot;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch, uPinchFrom; varying vec3 vPipe;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aHome; uniform vec3 uPipe[4]; uniform float uPinch, uPinchFrom; varying vec3 vPipe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 ax = uPipe[0]; vec2 off = transformed.xy - ax.xy; float best = dot(off, off);
           for (int i = 1; i < 4; i++) { off = transformed.xy - uPipe[i].xy; float d = dot(off, off); if (d < best) { best = d; ax = uPipe[i]; } }
           transformed.xy = mix(transformed.xy, ax.xy, smoothstep(ax.z - uPinchFrom, ax.z + 0.15, transformed.z) * uPinch);
           // which side of the pipe's wall this is (over 0: its inside faces us), and how deep in
-          vPipe = vec3(-dot(normal.xy, position.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, position.z), fract(sin(floor(uv.x * 2.0 + 0.02) * 12.99 + ax.x * 7.0) * 437.58)); }`);      // (the third: each plate's own shade)
+          vec3 pipeAt = position + aHome;      // (a lid or a paddle is built round its own hinge)
+          vPipe = vec3(-dot(normal.xy, pipeAt.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, pipeAt.z), fract(sin(floor(uv.x * 2.0 + 0.02) * 12.99 + ax.x * 7.0) * 437.58)); }`);      // (the third: each plate's own shade)
     // the inside of a pipe sees no sky: dark, darker the deeper, and lit by its own heat (uHot.x how hot the metal
     // is, uHot.y how bright the fire in it burns now)
     sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.2 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)

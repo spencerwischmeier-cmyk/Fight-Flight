@@ -130,13 +130,15 @@ export function* steps({ far = false } = {}) {
 
     // the tail
     const at = tailAt(s), paint = { uvUp: (x, y, z) => F.uvTail(z, at.up(x, y), s > 0, false), uvDown: (x, y, z) => F.uvTail(z, at.up(x, y), s < 0, true) };
-    const o = at(STUB + 0.03), d = [Math.sin(CANT) * s, Math.cos(CANT), 0], hang = [o.le[0], o.le[1], SHAFT_Z];
-    const moving = K.merge(K.flyingSurface({ at, far, K: far ? 2 : 11, normal: at.normal, rootWall: true, wicks: 2, spans: far ? [-0.1, TAIL_S] : [STUB + 0.03, 1.2, 1.9, ...tipSpans(TAIL_S, 0.36)], ...paint }).fixed);
+    const o = at(STUB - 0.002), d = [Math.sin(CANT) * s, Math.cos(CANT), 0], hang = [o.le[0], o.le[1], SHAFT_Z];
+    const moving = K.merge(K.flyingSurface({ at, far, K: far ? 2 : 11, normal: at.normal, rootWall: true, wicks: 2, spans: far ? [-0.1, TAIL_S] : [STUB - 0.002, 1.2, 1.9, ...tipSpans(TAIL_S, 0.36)], ...paint }).fixed);
     moving.translate(-hang[0], -hang[1], -hang[2]);
     F.mover(out, 'tail' + side, moving, hang, d, { yaw: 17 * DEG, pitch: -s * 15 * DEG, roll: -4 * DEG, max: 24 * DEG });
     yield;
     if (!far) {
       const root = K.flyingSurface({ at, K: 13, normal: at.normal, spans: [-0.2, STUB], ...paint });
+      // (round 20: it turns on the root's own end, two millimetres into it, and the joint is ink: three centimetres apart, the slot was a black dashed line at the foot of each tail)
+      if (!plain) dark.push(K.inked([paint.uvUp, paint.uvDown].map((uv, i) => ({ uv: [0.02, 0.2, 0.45, 0.7, 0.98].map(c => { const st = at(STUB), q = K.mix3(st.le, st.te, c), h = (i ? -1 : 1) * K.halfThick(st, c); return uv(q[0] + at.normal[0] * h, q[1] + at.normal[1] * h, q[2] + at.normal[2] * h); }), w: 0.024, kind: 'end' }))));
       skin.push(...root.fixed, ...K.fillet({ body: BODY, at, normal: at.normal, from: -0.2, r: 0.2, out: 0.16, to: STUB - 0.02, K: 13, uvUp: F.up, uvDown: F.up }));
       // the drum its shaft runs in, half sunk in the root
       if (!plain) skin.push(K.pod({ x: hang[0], y: hang[1], rx: 0.1, ry: 0.1, n: 8, stations: [[SHAFT_Z - 0.62, 0.05], [SHAFT_Z - 0.35, 0.75], [SHAFT_Z, 1], [SHAFT_Z + 0.4, 0.75], [SHAFT_Z + 0.8, 0.05]], uvTop: F.uvTop, uvBottom: F.uvTop }));

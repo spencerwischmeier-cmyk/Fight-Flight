@@ -319,7 +319,9 @@ export function mountAircraft(model, materials, glow) {
   // Where each piece of skin is on the aircraft, one triple a piece (an attribute that steps once an instance: a plain
   // drawing sees one instance, so every corner reads the same three numbers). The battle damage asks (src/jet-hurt.js).
   const home = Object.fromEntries((model.movers ?? []).map(m => [m?.name, m?.rest ?? m?.origin]));
-  if (materials.skin) group.traverse(m => { if (m.material === materials.skin) m.geometry.setAttribute('aHome', new THREE.InstancedBufferAttribute(new Float32Array(home[m.name]?.toArray?.() ?? 3), 3)); });
+  // (round 20: the pipes' moving pieces too, eyelids and paddles: without their places they took themselves for something two metres down the pipe, and their inner sides were pure black)
+  const placed = [materials.skin, materials.nozzles, materials.bores].filter(Boolean);
+  if (materials.skin) group.traverse(m => { if (placed.includes(m.material)) m.geometry.setAttribute('aHome', new THREE.InstancedBufferAttribute(new Float32Array(home[m.name]?.toArray?.() ?? 3), 3)); });
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)
