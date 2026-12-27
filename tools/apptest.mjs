@@ -53,7 +53,7 @@ let saved, wanted = await page.evaluate(async () => { const o = (await import('.
 for (let i = 0; i < 150; i++) { saved = await counts(); const n = Object.values(saved.out).reduce((a, b) => a + b, 0); if ((saved.out[Object.keys(saved.out).find(k => /kept/.test(k))] ?? n) >= wanted + 20) break; await sleep(1000); }
 console.log('  saved copy:', JSON.stringify(saved), `(${wanted} sound files wanted)`);
 const list = await page.evaluate(async () => { const all = []; for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) all.push(k.url); return all; });
-check('code saved', list.some(u => u.endsWith('/src/main.js')) && list.some(u => u.endsWith('/src/audio.js')) && list.includes(base));
+check('code saved', ['main', 'audio'].every(n => list.some(u => u.split('?')[0].endsWith(`/src/${n}.js`))) && list.includes(base));
 check('three.js saved', list.filter(u => /\/lib\/three-[^/]+\/three\.(module|core)\.js$/.test(u)).length === 2);
 check('fonts saved', list.some(u => u.includes('fonts.googleapis.com')) && list.some(u => u.includes('fonts.gstatic.com')), list.filter(u => u.includes('fonts.g')).map(u => u.split('/')[2]).join(' '));
 check('sounds saved', list.filter(u => u.includes('/audio/')).length >= wanted, `${list.filter(u => u.includes('/audio/')).length} of ${wanted}`);
