@@ -83,6 +83,7 @@ export class Sprites {
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uBoil: wantBoil(), uBurst: BURST, uHeat: HEAT, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       // what a puff is, by `rag`: 0 a clean glow; up to 1 old soft smoke, or a flame if it glows; 2 hard rolling smoke (with fire in it if it glows); 3 the same as dust, the colour of earth;
+      // (0 with `shade` 1.3: a spark, a line that is bright at its head and dies away behind it)
       // 4 a jet of water, 4.4 the same of earth; 5 soft smoke whatever it does; 6 the burst of a missile (src/burst-picture.js): g is which of its pictures, r how brightly it burns, `streak` half
       // its height along the way it flew; r under 0: water thrown up, whose pictures lie behind the burst's. `seed`: which lump (its whole part) and how it is turned (the rest: let that creep and it rolls).
       vertexShader: /* glsl */`
@@ -122,7 +123,7 @@ export class Sprites {
         void main() {
           float r = length(vUv);
           if ((r > 1.0 && vCell.z < 4.5) || vSeen < 0.01) discard;
-          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * (vHow.x > 1.2 ? uFireK * uFireK : 1.0) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)) * vSeen; return; }
+          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.25 && vHow.x < 1.35 ? exp(-vUv.x * vUv.x * 5.0) * (1.0 - r * r) * (0.10 + 0.90 * smoothstep(-0.9, 0.7, vUv.y)) : vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * (vHow.x > 1.2 ? uFireK * uFireK : 1.0) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)) * vSeen; return; }
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07; vec4 t; float heat = 0.0;
           if (vCell.z > 4.5) {          // the burst: two of its pictures, one going over into the next

@@ -242,7 +242,7 @@ export class Reel {
       else if (type === EV.launch) say?.('launch', _a, T.EK[e * 2 + 1]);
       else if (type === EV.flare) { C._flares(C.player.pos, C.player.vel, 4); say?.('flare', C.player.pos); }
       else if (type === EV.foeFlare) { let j = null, d = 9e4; for (const x of C.enemies) if (x.alive && !x.ship) { const q = x.pos.distanceToSquared(_a); if (q < d) { d = q; j = x; } } if (j) C._flares(j.pos, j.vel, 3); }
-      else if (type === EV.flak) { C._spawn('flash', _a, 0, 0, 0, 0.09, 7, 15); for (let n = 0; n < 4; n++) C._spawn('flak', _a, (Math.random() - 0.5) * 24, Math.random() * 14, (Math.random() - 0.5) * 24, 2.4 + Math.random(), 9, 27); }
+      else if (type === EV.flak) C._flakPuff(_a);
       else if (type === EV.strike) C._strike(_a, 1);
       else if (type === EV.cut) this.jumped = true;
       else if (type === EV.wheels) { const w = this.o.jet?.model?.anchors?.gear; if (w?.length) { wheelSmoke(C, this.o.flight, w, T.EK[e * 2 + 1] === 1, k); this.o.jet.touch?.hit(k, T.EK[e * 2 + 1] === 1); } say?.('tyres', this.o.flight.pos); }

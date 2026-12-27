@@ -24,7 +24,7 @@ export const POSTER = `
     if (Math.abs(left - 0.62) < 0.009) { const e = J[1].e; C.explode(e.pos.clone(), 1.1); C.ends.force = 'dive'; C._hitEnemy(e, 9999, 'missile'); }
     if (left < 1.6 && i % 4 === 0) { const a = J[3].e; C.tracers.fire?.(a.pos.clone().addScaledVector(a.fwd, 9), a.fwd.clone().multiplyScalar(1000), 1); }
     if (left < 1.6 && i % 24 === 0) { const e = J[0].e; C._flares(e.pos, e.vel, 1); }
-    if (left < 1.4 && i % 7 === 0) C._burst({ pos: at(-200 + (i * 73) % 520, 430 + (i * 37) % 330, -420 - (i * 101) % 700), near: 0, hit: 0, t: 0 });
+    if (left < 6.5 && i % 13 === 0) C._burst({ pos: at(-200 + (i * 73) % 520 - left * 26, 430 + (i * 37) % 330, -420 - (i * 101) % 700), near: 0, hit: 0, t: 0 });          // (the guns have been at it for a while, and follow him)
   }
 `;
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

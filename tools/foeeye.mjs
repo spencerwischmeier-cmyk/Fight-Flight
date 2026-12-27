@@ -8,6 +8,8 @@ const EYE = { rear: [0.42, 0.3, 0.86], side: [0.95, 0.12, 0.2], front: [0.5, 0.2
 // (foe-vg31-Tinder: a named ace in his own coat, src/foe-coats.js)
 const ACES = { Flint: '#2c343c', Tinder: '#b4532a', Sexton: '#2f3a2c', Bellwether: '#8a6a2a', Gannet: '#c9cdd2', Pike: '#1f4a52', Mortar: '#6b1f1a', Thimble: '#4a4560' };
 const SITE = { gun: [25255, 13495, 241], missile: [25314, 11833, 400], radar: [25699, 12238, 403], fuel: [25814, 12103, 413] };
+// (GUN=1: a burst of the player's gun walks over it, the last round this instant)
+const GUNNED = ` { const at = e.pos.clone(), q = e.quat.clone(), v = new THREE.Vector3(0, 0, -1).applyQuaternion(q).multiplyScalar(230); let now = C.now; e.hp = e.maxHp = 1e6; for (let i = 0; i < 16; i++) { C.update(1 / 60, { x: 0, y: 0 }, now); now += 1 / 60; e.vel.copy(v); e.pos.copy(at).addScaledVector(v, (i - 15) / 60); e.quat.copy(q); if (i % 3 === 0) C._strike(e.pos, 1.3, v, e); } }`;
 const views = list.split(',').map(s => {
   const [a, sky = 'noon'] = s.split('@'), [kind, side = from] = a.split(':'), d = +away * (LONG[kind] ?? 17), e = EYE[side], c = [25600, 1200, 38400];
   // (friend-gw34, ace-gw34: one of the player's own aircraft as a friend flies it, or a named ace)
@@ -30,7 +32,7 @@ const views = list.split(',').map(s => {
     return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: [x + e[0] * D, h + 4 + e[1] * D, z + e[2] * D], look: [x, h + 4, z], photos: 0, worn: 1,
       does: `for (const q of C.enemies) q.alive = false; C.ground = (x, z) => G.scenery.heightAt(x, z); C.spawnSites([{ kind: '${kind}', x: ${x}, z: ${z}, heading: 30 }]);${side === 'side' ? ' for (const q of C.enemies) if (q.alive && q.site) q.tint = [2.6, 2.7, 2.9];' : ''}`, then: `C.laid = 99; C.prepare(cam);` }; }
   return { with: './shipsin.mjs', fight: 1, sky, fov: 40, at: c.map((x, k) => x + e[k] * d), look: c, photos: 0, worn: 0,
-    does: `for (const e of C.enemies) e.alive = false; for (const f of C.friends) f.alive = false; const [e] = C.spawn(1, { kind: '${kind}' }); e.pos.set(${c}); e.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); e.sway = null; e.now = 0; e.hitT = -9; e.hp = e.maxHp; e.pull = ${+(process.env.PULL ?? 0)}; e.burn = ${+(process.env.BURN ?? 0)}; globalThis.FOE = e;`,
+    does: `for (const e of C.enemies) e.alive = false; for (const f of C.friends) f.alive = false; const [e] = C.spawn(1, { kind: '${kind}' }); e.pos.set(${c}); e.quat.setFromEuler(new THREE.Euler(0.05, 0, -0.35)); e.sway = null; e.now = 0; e.hitT = -9; e.hp = e.maxHp; e.pull = ${+(process.env.PULL ?? 0)}; e.burn = ${+(process.env.BURN ?? 0)}; globalThis.FOE = e;${process.env.GUN ? GUNNED : ''}`,
     then: `C.laid = 99; C.prepare(cam);` };
 });
 process.exit(spawnSync('node', [fileURLToPath(new URL('./sceneryview.mjs', import.meta.url)), out, JSON.stringify(views), w, h, cols], { stdio: 'inherit' }).status ?? 1);
