@@ -55,13 +55,13 @@ export function scudPlaces(x, z, low, cov) {
 }
 
 const VERT = COMMON + AIR_GLSL + /* glsl */`
-attribute vec4 aAt; attribute vec3 aHow;      // where (the ground there) and how big; its own number, its kind (0 ridge, 1 valley, 2 scud under a deck)
+attribute vec4 aAt; attribute vec3 aHow;      // where (the ground there) and how big; its own number, its kind (0 ridge, 1 valley, 2 scud under a deck), how far it lies in the shade of a front (Caps._place)
 uniform float uTime, uOn, uScud, uHazeB;
 uniform vec2 uCaps;                           // how much of either kind this sky has
 varying vec4 vC;                              // across, up, how solid, its own number
-varying vec3 vSun, vAir, vLeft; varying float vDist, vLow;      // (the air before it and its colour: worked out at a puff's four corners, not for every point of it)
+varying vec3 vSun, vAir, vLeft; varying float vDist, vLow, vShade;      // (the air before it and its colour: worked out at a puff's four corners, not for every point of it)
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vAir = vLeft = vSun = vec3(0.0); vDist = 0.0; vLow = aHow.y;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vAir = vLeft = vSun = vec3(0.0); vDist = 0.0; vLow = aHow.y; vShade = aHow.z;
   float scud = step(1.5, aHow.y), valley = aHow.y * (1.0 - scud), k = scud > 0.5 ? uScud : uOn * mix(uCaps.x, uCaps.y, valley);
   if (k < 0.01 || aAt.w <= 0.0) return;
   float part = fract(uTime * mix(0.011, 0.004, valley) * (1.0 - 0.45 * scud) * (0.7 + 0.6 * aHow.x) + aHow.x * 7.3), life = smoothstep(0.0, 0.3, part) * smoothstep(1.0, 0.62, part);
@@ -87,7 +87,7 @@ uniform sampler2D uNoise;
 uniform vec3 uSunE, uAmbTop;
 uniform float uTime, uGrey;
 varying vec4 vC;
-varying vec3 vSun, vAir, vLeft; varying float vDist, vLow;
+varying vec3 vSun, vAir, vLeft; varying float vDist, vLow, vShade;
 void main() {
   vec2 q = vC.xy; float r = length(q);
   if (r > 1.0) discard;
@@ -99,7 +99,7 @@ void main() {
   if (a < 0.003) discard;
   // (lit as a round thing is, its lumps by the noise; a little light through its thin parts when the sun is behind it: with more, each was a ring)
   vec3 nrm = normalize(vec3(q + (vec2(n, m) - 0.5) * 1.4, 0.75)); float day = clamp(0.45 + 0.6 * dot(nrm, vSun), 0.0, 1.0), thin = pow(clamp(-vSun.z, 0.0, 1.0), 5.0) * (1.0 - 0.7 * body);
-  vec3 c = uAmbTop * (1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) + uSunE * (0.018 + 0.105 * day * day + 0.035 * thin);
+  vec3 c = uAmbTop * ((1.5 + 0.7 * q.y + 0.9 * (m - 0.5)) * (1.0 - 0.50 * vShade)) + uSunE * (1.0 - vShade) * (0.018 + 0.105 * day * day + 0.035 * thin);
   if (vLow > 1.5) c = mix(uAmbTop, vec3(dot(uAmbTop, vec3(0.3, 0.5, 0.2))), 0.4) * (0.72 + 0.55 * (m - 0.5) - 0.30 * q.y), a *= 0.85;      // (in the deck's shade: a little paler toward its foot, where the light from the sea reaches it)
   else c = max(c, vAir * (0.74 + 0.30 * (m - 0.5)) * uGrey);      // (under a grey sky cloud on a hill is as pale as the air behind it: lit by the little sun there is it was soot)
   gl_FragColor = vec4(mix(vAir, c, vLeft) * a, a);
@@ -119,7 +119,7 @@ export class Caps {
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       uniforms: { ...this.u, uSkyLut: u.uSkyLut, uSunDir: u.uSunDir, uSunAz: u.uSunAz, uCloudTex: u.uCloudTex, uCloudDist: u.uCloudDist, uVeilRes: u.uVeilRes, uNoise: u.uNoise, uHazeB: world.haze ?? { value: 0 }, uSunE: cu.uSunE ?? zero, uAmbTop: cu.uAmbTop ?? zero },
     }));
-    this.mesh.name = 'cloud on the hills'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = -6;      // (behind the rain's curtains, smoke, flames and trails)
+    this.shut = 0; this.mesh.name = 'cloud on the hills'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = -6;      // (behind the rain's curtains, smoke, flames and trails)
     scene.add(this.mesh);
   }
   // Scud: laid out afresh whenever the camera has come into another square of the world (once in eight seconds or so); those at the edge are not to be seen yet. (Not under an overcast's
@@ -148,8 +148,10 @@ export class Caps {
     if (J.j > GRID) { this.found.set(isl, capPlaces(J.h, J.half)); this.job = null; }
   }
   _place(isl) {
-    const list = this.found.get(isl); let n = 0;
-    for (const p of list) { this.at.setXYZW(n, isl.x + p.x, p.y, isl.z + p.z, p.size); this.how.setXYZ(n, p.odd, p.kind, 0); n++; }
+    const list = this.found.get(isl), wall = this.world.wall, k = wall ? this.shut : 0; let n = 0;
+    // (a low sun shines in under a front for two kilometres; further in the cloud on a hill is slate as everything there: it was snow-white under a black deck)
+    const shade = (x, z) => { if (!k) return 0; const s = -wall.along(x, z), a = Math.min(1, Math.max(0, (s - 900) / 2200)) * Math.min(1, Math.max(0, (wall.wide + 1500 - s) / 3000)); return a * a * (3 - 2 * a) * k; };
+    for (const p of list) { this.at.setXYZW(n, isl.x + p.x, p.y, isl.z + p.z, p.size); this.how.setXYZ(n, p.odd, p.kind, shade(isl.x + p.x, isl.z + p.z)); n++; }
     for (let i = n; i < MOST; i++) this.at.setW(i, 0);      // (nothing left standing of the island before)
     this.at.needsUpdate = this.how.needsUpdate = true; this.mesh.geometry.instanceCount = this.count = n; this.isl = isl;
   }
@@ -159,7 +161,8 @@ export class Caps {
     const want = this.world.caps, all = game.scenery?.islands, spare = this.world.spare ?? 0;
     let best = null, off = FAR; if (all && want && want[0] + want[1] > 0.01) for (const s of all) { const d = Math.hypot(near(s.x - eye.x), near(s.z - eye.z)) - (s.land ?? 0); if ((s.peak ?? 0) > 220 && s.kind !== 'north' && d < off) { off = d; best = s; } }
     if (best && !this.found.has(best)) this._look(best, cut ? 99 : 4);
-    const ready = best && this.found.has(best), same = ready && this.isl === best;
+    const ready = best && this.found.has(best), same = ready && this.isl === best, shut = this.world.wall ? Math.round(6 * (this.world.wallIn ?? 1)) / 6 : 0;
+    if (shut !== this.shut) { this.shut = shut; if (same) this._place(best); }
     if (ready && !same && (cut || this.on <= 0)) this._place(best);
     const here = ready && this.isl === best; this.on = cut ? +!!here : Math.min(1, Math.max(0, this.on + (here ? 1 : -1) * dt * 0.7));      // (there at once at the start of a flight)
     this.u.uOn.value = this.on; if (want) this.u.uCaps.value.set(want[0], want[1]);
