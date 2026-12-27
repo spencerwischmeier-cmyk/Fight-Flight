@@ -33,7 +33,7 @@ const SEA = SHEET + `uniform float uSpan,uGrow,uRed;uniform vec3 uGoal;uniform s
 const LAND = SHEET + `uniform float uPeak,uGrow,uRed;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz);if(r>1.||r>uGrow*1.2)discard;vec4 k4=texture2D(uMap,vU);float h=max(k4.r,0.);
   vec3 n=normalize(vec3(-k4.g,1.,-k4.b)),v=normalize(cameraPosition-vW);float lit=clamp(dot(n,normalize(vec3(-.62,.50,-.60))),0.,1.),fill=clamp(dot(n,normalize(vec3(.7,.45,.55))),0.,1.),open=clamp(vN.x,0.,1.),k=clamp(h/uPeak,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),3.);
   vec3 c=vec3(.0035,.020,.027)+vec3(.075,.31,.355)*pow(lit,1.7)*(.45+.75*k)+vec3(.004,.045,.066)*fill;c*=.22+1.15*open*open;c+=vec3(.05,.21,.25)*fr*(.3+.7*open);
-  float s5=uPeak>900.?50.:20.,mi=thin(h/s5,.0),ma=thin(h/(s5*5.),.1);c+=vec3(.045,.20,.23)*mi*(.35+.65*lit)+vec3(.11,.44,.50)*ma*(.45+.55*lit);
+  float s5=uPeak>900.?50.:20.,dry=smoothstep(2.,5.,h),mi=dry*thin(h/s5,.0),ma=dry*thin(h/(s5*5.),.1);c+=vec3(.045,.20,.23)*mi*(.35+.65*lit)+vec3(.11,.44,.50)*ma*(.45+.55*lit);
   c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.4,1.8,abs(k4.a)/max(fwidth(k4.a),1e-4)));
   vec2 cell=vW.xz*260.,ci=floor(cell);float gr=h21(ci),tw=step(.965,gr)*(1.-smoothstep(.12,.34,length(fract(cell)-.5)))*(.5+.5*sin(uT*(1.+gr*3.)+gr*900.));c+=vec3(.10,.42,.48)*tw*(.3+k);
   float s,t=sheet(vW.xz,s);c+=c*t*1.6+vec3(.01,.06,.07)*t+vec3(.35,1.35,1.55)*(1.-smoothstep(.5,2.,abs(s)/max(fwidth(s),1e-5)));
@@ -125,8 +125,8 @@ export class TableGround {
       if (v <= 0 && phi[o] > 0.004 && a > 0 && b > 0 && a < S - 1 && b < S - 1) { const gx = (phi[o + 1] - phi[o - 1]) / 2, gz = (phi[o + S] - phi[o - S]) / 2, g2 = gx * gx + gz * gz, t = g2 > 1e-7 ? (0.5 - phi[o]) / g2 : 0, l = Math.hypot(gx, gz) * t, c = l > STEP * 1.15 ? STEP * 1.15 / l : 1, du = gx * t * c, dz = gz * t * c; U += du; Z += dz; x += du * (xs[a + 1] - xs[a]); z += dz * (zs[b + 1] - zs[b]); }
       pos[q] = x; pos[q + 1] = v * k; pos[q + 2] = z; hollow[q] = clamp(0.72 + (v - soft[o]) / deep * 0.6, 0.02, 1); uv[(j * N + i) * 2] = U / S; uv[(j * N + i) * 2 + 1] = Z / S; } if (j % 64 === 63) yield; }
     for (let j = 0; j < N - 1; j++) { for (let i = 0; i < N - 1; i++) {
-      const a = j * N + i, x = pos[a * 3], z = pos[a * 3 + 2]; if (x * x + z * z > 1.06 || (!pos[a * 3 + 1] && !pos[a * 3 + 4] && !pos[(a + N) * 3 + 1] && !pos[(a + N) * 3 + 4])) continue;
-      I[n++] = a; I[n++] = a + N; I[n++] = a + 1; I[n++] = a + 1; I[n++] = a + N; I[n++] = a + N + 1;
+      const a = j * N + i, x = pos[a * 3], z = pos[a * 3 + 2]; if (x * x + z * z > 1.06) continue; const p = pos[a * 3 + 1] > 0, q = pos[a * 3 + 4] > 0, r = pos[(a + N) * 3 + 1] > 0, t = pos[(a + N) * 3 + 4] > 0;
+      if (p || q || r) { I[n++] = a; I[n++] = a + N; I[n++] = a + 1; } if (q || r || t) { I[n++] = a + 1; I[n++] = a + N; I[n++] = a + N + 1; }
     } if (j % 48 === 47) yield; }
     this.at.needsUpdate = this.index.needsUpdate = this.nor.needsUpdate = this.uvs.needsUpdate = true; this.land.geometry.setDrawRange(0, n); this.land.visible = n > 0;
     const M = this.M; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const f = (v, A) => { const t = clamp(v * SIDE - 0.5, 0, SIDE - 1), e = Math.min(SIDE - 2, Math.floor(t)); return A[e] + (A[e + 1] - A[e]) * (t - e); }, q = (j * M + i) * 3; this.sp[q] = f(i / (M - 1), xs); this.sp[q + 1] = 0; this.sp[q + 2] = f(j / (M - 1), zs); }

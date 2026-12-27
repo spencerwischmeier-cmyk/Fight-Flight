@@ -39,9 +39,13 @@ export function installTable({ renderer, world, post }) {
   wall.position.y = 1.3; room.add(wall);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));c+=vec3(.02,.075,.09)*exp(-max(0.,r-1.3)*1.5);c*=1.-.5*t;gl_FragColor=vec4(c*smoothstep(7.4,3.,r),1.);}', { uT: T }));
   floor.position.y = -1.15; room.add(floor);
-  const rim = new THREE.Mesh(new THREE.RingGeometry(1.012, 1.24, 128, 1).rotateX(-Math.PI / 2), mat(`void main(){float r=length(vW.xz),a=atan(vW.z,vW.x)/6.2831853;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
+  // the bearings round the rim, cut into the metal: a strip of them, read from whichever side one stands
+  const strip = document.createElement('canvas'); strip.width = 4096; strip.height = 48; const sg = strip.getContext?.('2d'); if (sg) { sg.fillStyle = '#000'; sg.fillRect(0, 0, 4096, 48); sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+    for (let a = 0; a < 360; a += 30) { const c = a % 90 === 0; sg.font = `600 ${c ? 42 : 30}px "Saira Extra Condensed", "Helvetica Neue", Arial, sans-serif`; const x = (4096 * (1 - a / 360) + 4096) % 4096; for (const X of a ? [x] : [0, 4096]) sg.fillText(c ? 'NESW'[a / 90] : String(a).padStart(3, '0'), X, 26); } }
+  const marksOn = { value: new THREE.CanvasTexture(strip) }; marksOn.value.wrapS = THREE.RepeatWrapping; marksOn.value.generateMipmaps = true; marksOn.value.minFilter = THREE.LinearMipmapLinearFilter; marksOn.value.anisotropy = 4;
+  const rim = new THREE.Mesh(new THREE.RingGeometry(1.012, 1.24, 128, 1).rotateX(-Math.PI / 2), mat(`uniform sampler2D uMarks;void main(){float r=length(vW.xz),a=atan(vW.z,vW.x)/6.2831853;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
     c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;c+=vec3(.35,1.15,1.35)*(1.-smoothstep(.0035,.0065,abs(r-1.022)));
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.002,.005,abs(r-1.225)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T }));
+    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.002,.005,abs(r-1.225)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn }));
   rim.position.y = -0.035; room.add(rim);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
   side.position.y = -0.285; room.add(side);
