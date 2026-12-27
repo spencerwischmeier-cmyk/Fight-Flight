@@ -19,13 +19,18 @@ const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...fil
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 try {
   const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 844), height: +(process.env.VH ?? 460), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await page.evaluateOnNewDocument(() => { const real = window.requestAnimationFrame.bind(window); let t = 0, q = []; window.requestAnimationFrame = f => { if (!q.length) real(() => { const l = q; q = []; if (window.S) t += 1000 / 30; else t = performance.now(); for (const g of l) g(t); }); q.push(f); return 1; }; });
+  // (the page draws only as many frames as it is asked for: it went on flying while a picture was being taken, and a row of pictures was not a row of frames)
+  await page.evaluateOnNewDocument(() => {
+    const real = window.requestAnimationFrame.bind(window); let t = 0, q = [], on = false;
+    const pump = () => { if (window.S && !(window.GO > 0)) { real(pump); return; } on = false; if (window.S) { window.GO--; t += 1000 / 30; } else t = performance.now(); const l = q; q = []; for (const g of l) g(t); };
+    window.requestAnimationFrame = f => { q.push(f); if (!on) { on = true; real(pump); } return 1; };
+  });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 240000 });
   console.log('ready', ((Date.now() - t0) / 1000).toFixed(1), 's');
-  const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  const draw = n => page.evaluate(n => new Promise(r => { let k = 0; window.GO = n + 1; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
   await page.evaluate(cloud => {
     const G = window.__game, F = G.takeoff, film = F.step, R = G.rig, M = G.camera, C = G.combat, V = M.position.constructor;
     if (cloud) { const set = G.world.setCost.bind(G.world); G.world.setCost = () => {}; set({ cloudScale: cloud, steps: 80, lightSteps: 5, stride: 1 }); }
