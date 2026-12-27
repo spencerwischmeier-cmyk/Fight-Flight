@@ -580,13 +580,16 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **Light in the shade indoors**: a pale floor (`alb` in `FLOOR_F`, 0.128 where it was 0.078), what floor and walls throw to and fro on top of the baked light (`kept()`, in `COMMON`: lifts the dark most), and the floor's light on the aircraft
   (`floorGlow`, twice as strong; `BELOW_LIGHT`: a flank takes half of it indoors, a quarter outside). A flank is at some 60 to 90 of 255 now beside a floor of 110; it was 30 to 40.
 - **The strips** burn by the hour in the hall (`out` in `Jet.render`): a tenth at noon.
+- **An aircraft still to be won** stands less in the dark: `SHUT` 0.22 to 0.44 (how much of the evening is let in), its one lamp from ahead twice as strong, no black hole in the floor under it (`uShadeAt.w`). `tools/hallhourtest.node.mjs`: the hall follows the hour outside.
 - **At noon outside the gate** concrete is brighter than the sky (`uGround` times six) and dry; it was darker, full of puddles, and looked like the sea.
 - **Water on the skin** (`WORN_LEAN`): long thin faint threads. The rows of dark dashes on a back that had come out of a cloud were these, short and as dark as cuts: not the painter's, and never on a dry aircraft.
 - **From nearer than some three metres** (`SKIN`, `butt`): thin butt joints every metre by metre and a half on the frames that were there, a row of fasteners down either side, no two sheets quite of one tone, faint stains aft of the joints. None where a coat
   shows no fasteners (`HEADS`). Costs nothing from further off.
 - **Chips at the leading edges** (`edgeWear`, jet-paint.js): a third as large, at the very edge, along the air; what shows through is dull on a dark coat.
-- **Rings round the pipes**: the flat end walls wear the burnt-metal patch of the sheet (0.83), which was smooth and threw the gate's light back white. It is rough now (enemies' pipes, which share it, are duller for it).
-- **Noon's shade in the air**: `day[1]` 0.50 to 0.66, `under` 0.10 to 0.17: a side away from the sun 80, 100, 119 (66, 85, 102), a belly 70, 88, 103 (52, 68, 82).
+- **Rings round the pipes**: the flat end walls wear the burnt-metal patch of the sheet (0.83), which was smooth and threw the gate's light back white. It is rough now (enemies' pipes, which share it, are duller for it). And the collar that
+  closes the gap round the petals is sooty where it looks straight aft (`withPetals`, by `vPipe.x`): LB-09's was the widest white ring.
+- **Noon's shade in the air**: `day[1]` 0.50 to 0.78, `under` 0.10 to 0.24: a side away from the sun 89, 111, 130 (66, 85, 102), a belly 85, 103, 119 (52, 68, 82). And near-black paint is lifted out of doors as it was indoors (`PALE_INDOORS`,
+  by up to 0.8 at 0.02 to 0.04 of light given back, nothing from 0.14 on): slate and soot (ST-44) lay in the foot of the grade, one black cut-out.
 - `tools/lookreal.mjs` takes `"burn": 1` (the afterburner), `tools/hallpages.chrome.mjs` `DPR=2` before the command (a phone's own sharpness).
 
 ## Mended in round 24
