@@ -58,6 +58,7 @@ export class Hud {
     this._c = [0, 0, 0, 0, 0, 0, 0, 0]; this._plate = [0, 0, 0, 0];      // the glass's corners on the screen, and the box about them
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
     this.glare = null;        // how bright it is behind the words (src/glare.js), and where the page's own words are (src/plates.js)
+    this._six = { e: null, t: 0, at: 0, far: '', word: '' };      // who has settled behind the player, and for how long (see _onYou)
     this._behind = { m: null, word: '', x: 0, y: 0 };      // the nearest missile, and the word beside its arc with its place
     this.lesson = 0; this._wp = [0, 0, 0, 0];
     this.places = null; this.plates = []; this._g = { x: 0, y: 0, ok: true, moved: false };
@@ -366,6 +367,28 @@ export class Hud {
     if (side > Math.abs(p.cy - Math.max(0, z)) * 1.2) return '';          // (at a side: the side says it)
     return !foot ? 'ABOVE' : z > 0 && z > -p.cy ? 'BEHIND' : 'BELOW';
   }
+  // Somebody has settled behind the player with his nose on him (round 20): two thin amber chevrons on that ring, the way he is, and how far off. It comes
+  // before the lock does: the moment to break, brake or snap round. Not while a warning is up, nor for the chosen target (his own arrow is there).
+  _onYou(game, camera, flight, now, seat) {
+    const S = this._six, dt = Math.min(0.1, Math.max(0, now - S.at)), g = this.g, q = flight.pos, f = flight.forward; S.at = now;
+    let who = null, near = 2000;
+    if (!game.player.dead && !this.word && f) for (let i = 0, E = game.enemies, n = E.length; i < n; i++) {
+      const e = E[i]; if (!e.alive || e.ship || e === game.target || !e.fwd || !e.k?.burner) continue;
+      const x = e.pos.x - q.x, y = e.pos.y - q.y, z = e.pos.z - q.z, d = Math.sqrt(x * x + y * y + z * z);
+      if (d < near && x * f.x + y * f.y + z * f.z < -0.5 * d && x * e.fwd.x + y * e.fwd.y + z * e.fwd.z < -0.9 * d) { near = d; who = e; }
+    }
+    if (who && who !== S.e) { S.e = who; S.t = Math.min(S.t, 0.3); }
+    S.t = who ? Math.min(1, S.t + dt) : Math.max(0, S.t - dt * 2.5);
+    if (S.t < 0.5 || !S.e?.alive) return;
+    const p = this._project(S.e.pos, camera); if (p.on) return;
+    const a = this._way(p), R = Math.min(this.w, this.h) * 0.4, x = this.w / 2 + Math.cos(a) * R, y = this.h / 2 - this._lift(a, R, seat) + Math.sin(a) * R;
+    g.save(); g.globalAlpha = Math.min(1, (S.t - 0.5) * 4); g.strokeStyle = g.fillStyle = AMBER;
+    g.save(); g.translate(x, y); g.rotate(a); g.lineWidth = 2; g.beginPath(); for (let k = 0; k < 2; k++) { const o = k * 7; g.moveTo(-10 + o, -8); g.lineTo(-2 + o, 0); g.lineTo(-10 + o, 8); } this._stroke(); g.restore();
+    g.lineWidth = 1.5; const wx = x - Math.cos(a) * 26, wy = y - Math.sin(a) * 20;
+    const far = miles(S.e.pos.distanceTo(q)); if (far !== S.far) { S.far = far; S.word = 'ON YOU ' + far; }          // (made only when it changes)
+    if (this.room(wx, wy, 70, 13)) this._text(S.word, wx, wy);
+    g.restore();
+  }
   // How far the foot of that ring is lifted, so that it passes over the radar and not under it (wide screens, outside views).
   // Upright it is the radio's words at the foot that it stays above.
   _lift(a, R, seat) {
@@ -668,6 +691,7 @@ export class Hud {
         if (m === MB.m && MB.word) this._text(MB.word, MB.x, MB.y);
       }
     }
+    this._onYou(game, camera, flight, now, seat);
     // badly hit: a red bar down either side of the picture, longer the worse it is, breathing slowly (faster near the end)
     if (P.damage >= 60 && !P.dead) {
       const half = H * (0.08 + 0.24 * Math.min(1, (P.damage - 60) / 40));

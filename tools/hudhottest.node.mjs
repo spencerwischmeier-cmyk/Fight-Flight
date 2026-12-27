@@ -43,6 +43,13 @@ check('a box is half the size far off', near > 8 && far < near * 0.65, `${near.t
   fight.target = null;
 }
 
+// ---- somebody on his tail (round 20)
+{
+  const b = jet(-200, 60, 900), t = jet(300, 100, -1800); b.fwd = V(0.2, 0, -0.98); b.k = { ...b.k, burner: true }; fight.enemies = [b, t]; const was = fight.target; fight.target = t; hud.goal = false;
+  let first = 0; for (let i = 0; i < 12; i++) { draw(3 + i * 0.1); if (!first && words().includes('ON YOU 0.5')) first = i * 0.1; } check('an enemy settled behind him is told, after half a second', first >= 0.4 && first < 0.9, `${first.toFixed(1)} s: ${words().join(' ')}`);
+  fight.target = b; draw(4.3); draw(4.4); draw(4.5); draw(4.6); draw(4.7); check('...not when he is the chosen target', !words().includes('ON YOU 0.5')); fight.target = was;
+}
+
 // ---- a kill where it happens
 {
   const v = jet(200, 100, -1500), out = jet(0, 0, 3000); fight.enemies = [v, out]; hud.goal = false; draw(6);
