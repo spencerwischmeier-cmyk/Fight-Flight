@@ -1196,7 +1196,7 @@ function close() {
   setTimeout(() => {
     if (game.started || !ui.panel.hidden) return;
     game.ui.start.hidden = false;
-    $('campaign').focus({ preventScroll: true });
+    const duels = side === 'rivals' ? $('rivals') : null; (duels && !duels.hidden ? duels : $('campaign')).focus({ preventScroll: true });          // (the ring goes back to the button he came by)
   }, 120);
 }
 // From the title's Campaign button. If that same press of Cross or Enter has just started a free flight, call it back.
