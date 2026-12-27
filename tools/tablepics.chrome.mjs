@@ -25,7 +25,7 @@ await page.evaluateOnNewDocument(() => {
   window.__press = async (i, ms = 140) => { const b = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), p = { connected: true, mapping: 'standard', id: 'test pad', index: 0, axes: [0, 0, 0, 0], buttons: b, timestamp: performance.now() }; window.__pads = [p]; await new Promise(r => setTimeout(r, 120)); b[i] = { pressed: true, touched: true, value: 1 }; p.timestamp = performance.now(); await new Promise(r => setTimeout(r, ms)); b[i] = { pressed: false, touched: false, value: 0 }; await new Promise(r => setTimeout(r, 120)); };
 });
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1&gov=2`, { waitUntil: 'domcontentloaded' });
-await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 }); said('the title');
+await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 320000 }); said('the title');
 const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
 const tap = async sel => { const h = await page.$(sel); if (!h) throw new Error(`no ${sel}`); await h.evaluate(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' })); await sleep(120); const b = await h.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
 const text = sel => page.$eval(sel, e => e.textContent.trim());
