@@ -222,7 +222,7 @@ export const MISSIONS = [
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
-    lives: 5, par: 300, ranks: { S: 8600, A: 6700, B: 3300, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
+    lives: 5, par: 300, ranks: { S: 9700, A: 7300, B: 4000, easy: { S: 7800, A: 7000, B: 5000 }, hard: { S: 9700, A: 6600, B: 3200 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
     leaks: 2,
@@ -298,7 +298,7 @@ export const MISSIONS = [
     brief: ['m6Brief1', 'm6Brief2'],
     expect: 'Eight targets on the island: a radar, three gun sites, two missile sites and two fuel tanks. Missiles lock them; rockets and the gun work from close in. Later a jammer comes with fighters: take it first, they cannot be locked near it.',
     suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
-    lives: 5, par: 270, ranks: { S: 10200, A: 9000, B: 6500, easy: { S: 8200, A: 7900, B: 7300 }, hard: { S: 10400, A: 8200, B: 5500 } },       // (ground fire never stops: one more life than the air fights)
+    lives: 5, par: 270, ranks: { S: 11200, A: 9800, B: 7200, easy: { S: 8900, A: 8500, B: 7800 }, hard: { S: 11800, A: 9500, B: 6000 } },       // (ground fire never stops: one more life than the air fights)
     goal: { island: 'Stonewake', reach: 2600 },
     start: { out: 13000 },
     calls: { win: 'm6Win' },
@@ -341,7 +341,7 @@ export const MISSIONS = [
     brief: ['m7Brief1', 'm7Brief2'],
     expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind: two of ours join you for that fight. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
-    lives: 4, par: 330, ranks: { S: 12500, A: 11600, B: 9800, easy: { S: 10300, A: 9800, B: 8500 }, hard: { S: 15500, A: 14000, B: 11500 } },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
+    lives: 4, par: 330, ranks: { S: 13200, A: 12000, B: 9500, easy: { S: 10700, A: 10100, B: 8500 }, hard: { S: 16200, A: 14300, B: 11700 } },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
     calls: { win: 'm7Win' },
     phases: [
       {
@@ -385,7 +385,7 @@ export const MISSIONS = [
     brief: ['m8Brief3', 'm8Brief2'],
     expect: 'Three and a half minutes. Flights from every side go for the transports until a lock or a hit turns them on you. A gunship waits low on the way: come down on it from right above.',
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
-    lives: 4, ranks: { S: 16200, A: 14000, B: 10000, easy: { S: 13500, A: 13100, B: 10500 }, hard: { S: 19300, A: 14700, B: 12000 } },
+    lives: 4, ranks: { S: 17200, A: 14800, B: 10500, easy: { S: 14200, A: 13200, B: 11000 }, hard: { S: 19400, A: 15600, B: 12000 } },
     goal: { island: 'Harrow', reach: 2600 },
     convoy: { n: 3, aircraft: 'transport', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 270, easy: 230 },
     calls: { ward: 'm8Lost', fire: 'd8Fire', hit: 'd8Hit', win: 'm8Win' },

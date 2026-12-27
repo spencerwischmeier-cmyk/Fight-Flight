@@ -13,10 +13,11 @@ import { pointAlong } from './foe-kinds.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = k => (Math.random() * 2 - 1) * k;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-class Moment {
+export class Moment {
   constructor(combat, m, goal, tell, was = null) { this.C = combat; this.goal = goal; this.tell = tell; this.plain = true; this.sure = null; this.facts = { at: -1, done: 0, total: 0, complete: false }; this.state = was?.state ?? ''; this.level = combat.level?.id ?? 'normal'; this.t = 0; }
   // (metres from the goal, in the player's own lap of the world)
   _at(x, y, z, out) { const P = this.C.player.pos, W = this.tell.wrap; return out.set(P.x + W(this.goal.x + x - P.x), y, P.z + W(this.goal.z + z - P.z)); }
+  mine() { return false; }          // (is this one the class's own, which the rules need not count? Its end is told to `kill` alone)
   update() {} kill() {} driven() {} down() {} send() { return 0; } ships() { return 0; } has() { return false; } owns() { return false; } mark() { return false; } rows() { return []; }
   keep() { return { state: this.state }; }
   release() {}
@@ -76,6 +77,7 @@ export class Thorn extends Moment {
 export const RAIL = { x: 140, z: 620, at: 13, raise: 12, count: { easy: 62, normal: 50, hard: 44 }, armour: 70, blast: 400, burnt: 700, caught: 300, idle: 300, far: 8500 };
 export class Rail extends Moment {
   constructor(...a) { super(...a); if (this.state === 'up') this.state = ''; this.rail = (C, e, dt) => this._stand(e, dt); this.left = RAIL.count[this.level] ?? RAIL.count.normal; this.told = 99; this.n = 0; }
+  mine(e) { return !!e && e === this.e; }          // (its points are the row on the debrief)
   _raise() {
     const C = this.C, p = this.tell.level?.(this.goal.x + RAIL.x, this.goal.z + RAIL.z) ?? null, x = (p?.x ?? this.goal.x + RAIL.x) - this.goal.x, z = (p?.z ?? this.goal.z + RAIL.z) - this.goal.z;
     this.spot = [x, Math.max(0, C.ground?.(this.goal.x + x, this.goal.z + z) ?? p?.h ?? 0), z]; this._at(...this.spot, _a);

@@ -1,11 +1,13 @@
-// The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), each looked at by itself: the real fight, jet, islands and mission
+// The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), and what Magpie and Tollgate have up their sleeves (src/mission-tricks.js), each looked at by itself: the real fight, jet, islands and mission
 // wiring in plain Node, the parts before it cut short. Nobody has to win anything here (tools/missionranks.node.mjs does that): what each does, and what it does not.
-// usage: node tools/missionmomenttest.node.mjs [thorn|rail|powder|straggler]
+// usage: node tools/missionmomenttest.node.mjs [thorn|rail|powder|straggler|twin|gate]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
 import { SALUTE, RAIL, POWDER, STRAGGLE } from '../src/mission-moments.js';
+import { DUELS } from '../src/mission-rivals.js';
+import { GATE } from '../src/mission-tricks.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
@@ -17,7 +19,7 @@ function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
 const flight = new Flight({ pitch: 0 }), world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false }, combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c); combat.setEnabled(false); combat.setLevel('normal');
-const kept = new Map([['missions', JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]), isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], booms = [];
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]), isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], booms = [];
 Object.assign(game, {
   scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky() { return true; }, changeSky() { return true; }, prepareSky() {}, heightAt: G },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false, store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
@@ -28,12 +30,12 @@ Object.assign(game, {
 combat.toast = t => toasts.push(t); install(); combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G;
 
 // Fly `id` with nobody hurt, from its second part (whatever has to go down in the first is taken out of it), until `until` says so. each(run, seconds into the part, job)
-function fly(id, dice, each, { limit = 90, high = 2500, mortal = false } = {}) {
+function fly(id, dice, each, { limit = 90, high = 2500, mortal = false, from = 1 } = {}) {
   seed(dice); said.length = toasts.length = booms.length = 0; game.missions.start(id); const run = game.missions.run, inp = { ...still }; let now = 0, at = 0;
   while (!run.over && now < 400 && at < limit) {
     const j = game.missions.job, P = combat.player; if (!mortal) P.invuln = 5; Object.assign(inp, still);
-    if (run.phase < 1 && id !== 'slow-freight') { if (Math.round(now * 60) % 40 === 0) for (const e of [...combat.enemies]) if (e.alive && !(id === 'cold-morning' && e.site && e.kind !== 'radar')) { combat._hitEnemy(e, 1e5); break; } }
-    if (run.phase >= 1) { at += dt; if (each(run, at, j, inp) === false) break; } else inp.y = Math.max(-1, Math.min(1, (high - flight.pos.y) / 900 - flight.forward.y * 3));
+    if (run.phase < from && id !== 'slow-freight') { if (Math.round(now * 60) % 40 === 0) for (const e of [...combat.enemies]) if (e.alive && !(id === 'cold-morning' && e.site && e.kind !== 'radar')) { combat._hitEnemy(e, 1e5); break; } }
+    if (run.phase >= from) { at += dt; if (each(run, at, j, inp) === false) break; } else inp.y = Math.max(-1, Math.min(1, (high - flight.pos.y) / 900 - flight.forward.y * 3));
     flight.update(dt, inp); if (flight.shift.lengthSq() > 0) combat.shift(flight.shift); combat.update(dt, inp, now); now += dt; emit('tick', dt, inp, now);
   }
   const r = run.result ?? run.abandon(); game.end(); return r;
@@ -74,5 +76,17 @@ if (do_('straggler')) {
   let back = 0, low = 0, prey = 0, up = 0; const r = fly('slow-freight', 5, (run, at, j, inp) => { const D = game.missions.convoy, f = j.f; if (j.load && j.load < 3 && f) { flight.pos.copy(f.pos); flight.pos.y += 300; combat.player.pos.copy(flight.pos); } for (const t of D.ships) if (t?.alive) t.hp = t.maxHp; if (!f) return; const L = D.line, lead = D.ships[0]; back = Math.max(back, (lead.pos.x - f.pos.x) * L.ux + (lead.pos.z - f.pos.z) * L.uz); low = Math.max(low, lead.pos.y - f.pos.y); if (combat.enemies.some(e => e.alive && e.prey === f)) prey++; up = Math.max(up, combat.chutes.up); if (j.state === 'back') return false; }, { limit: 140 });
   console.log(`     Drover Two falls ${back.toFixed(0)} m behind and ${low.toFixed(0)} m down; ${up} parachutes`);
   check('Slow Freight: one falls behind alone, is hunted, drops his load and comes back', back > 1200 && back < 2300 && low > 350 && prey > 60 && up >= 3 && row(r, 'The one who fell behind')?.[2] === STRAGGLE.points && said.includes('d8Back'), JSON.stringify([back, low, prey, up, r.extra, r.won]));
+}
+if (do_('twin')) {
+  const ace = () => combat.enemies.find(e => e.alive && e.ace); let two = 0, same = false, silent = true, on = null, over = null; const r = fly('rival-magpie', 5, (run, at, j) => {
+    const a = ace(); if (at > 4 && !j.state && a) { combat._hitEnemy(a, 1e4); } if (j.d && a) { two = Math.max(two, combat.enemies.filter(e => e.alive && e.k.tag === 'MAGPIE').length); same = j.d.craft === a.craft; if (combat.missiles.some(m => m.alive && m.by === j.d)) silent = false; }
+    if (j.d && at > 14) { combat._hitEnemy(j.d, 1e4); on = !run.over; } else if (on !== null && over === null && at > 15) { a.ace.phase = 3; combat._hitEnemy(a, 1e4); over = true; }
+  }, { from: 0, limit: 40 });
+  check('Magpie: hurt, there are two of him, alike, and the tin one never fires', two === 2 && same && silent && said.includes('rvMagpieTwo'), JSON.stringify([two, same, silent])); check('  the tin one shot down does not win it; he does', on === true && r.won && r.kills === 1 && said.includes('rvMagpieTin'), JSON.stringify([on, r.won, r.why, r.kills]));
+}
+if (do_('gate')) {
+  let wet = null, near = 1e9, far = 0, on = null; const r = fly('rival-tollgate', 5, (run, at, j) => { const e = j.ship, a = combat.enemies.find(x => x.alive && x.ace); if (e) { wet ??= G(e.pos.x, e.pos.z) <= 0; } if (a && at < 40) { if (at > 5 && a.ace.phase < 2) combat._hitEnemy(a, 1e4); if (a.ace.phase >= 2 && a.ace.did === 'toll') { const d = a.pos.distanceTo(e.pos); near = Math.min(near, d); far = Math.max(far, d); } } if (at > 40 && e?.alive) { combat._hitEnemy(e, 1e5); on = !run.over; } if (at > 42) return false; }, { from: 0, limit: 60 });
+  console.log(`     hard pressed he goes from ${Math.round(far)} m to within ${Math.round(near)} m of his gatehouse`);
+  check('Tollgate: his gatehouse lies in the water, and he leads the way over it', wet && near < 1900 && far > near, JSON.stringify([wet, near, far])); check('  sunk, it pays, and the duel goes on', on === true && row(r, 'His gatehouse')?.[2] === GATE.points && said.includes('rvTollgateSunk') && r.sunk === 0, JSON.stringify([on, r.extra, r.sunk]));
 }
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);
