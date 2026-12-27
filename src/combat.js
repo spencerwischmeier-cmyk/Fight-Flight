@@ -1655,7 +1655,7 @@ export class Combat {
     for (let i = 0; i < n; i++) {
       const side = ((this.flareSide = -(this.flareSide ?? 1)) * (24 + Math.random() * 24));
       const p = this._spawn('flare', pos, vel.x * 0.86 + _x.x * side + rnd(6), vel.y * 0.86 - 4 + rnd(12), vel.z * 0.86 + _x.z * side + rnd(6), 2.2 + Math.random() * 0.8, 1.0, 1.0);
-      if (p) p.ribbon = this.ribbons.open(2.8, 0.22, 2.3, 0.62, 1, 0.5);          // (a thread of white smoke of its own: puffs one by one were a row of little clouds)
+      if (p) p.ribbon = this.ribbons.open(2.4, 0.16, 1.5, 0.44, 1, 0.5);          // (a thread of white smoke of its own: puffs one by one were a row of little clouds)
       if (p) p.pos.y -= 1.5;
     }
   }
