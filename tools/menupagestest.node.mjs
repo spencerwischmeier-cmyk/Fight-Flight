@@ -1,8 +1,8 @@
 // The thinking behind the menus, in plain Node: what the main menu says under each way, what a sortie brought home, what an aircraft is best at.
 // usage: node tools/menupagestest.node.mjs
 globalThis.matchMedia ??= () => ({ matches: true });
-const { standing, armFor, bestOf, pictureOf, wanted } = await import('../src/menus.js'), { MISSIONS } = await import('../src/mission-data.js'), { haul, runUp } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
-let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(extra)); };
+const { standing, armFor, bestOf, brief, pictureOf, wanted } = await import('../src/menus.js'), { MISSIONS } = await import('../src/mission-data.js'), { haul, runUp, rungs } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
+const { ranksAt } = await import('../src/mission-logic.js'); let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(extra)); };
 const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a.price - b.price), say = o => standing({ shop, own: 3, all: 20, ...o });
 {
   const c = { done: false, cleared: 6, missions: 10 };
@@ -25,6 +25,7 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
   check('nothing brought, nothing said', !haul(was, { ...was, medals: [] }).length);
   check('credits spent meanwhile are not a haul', !haul(was, { ...was, credits: 100, medals: [] }).length);
 }
+check('the line by the list\u2019s name is short', brief('Complete · SF-26 Ashwing: 10 of 10 cleared') === 'Ashwing: 10 of 10 cleared' && brief('SF-26 Ashwing: 5 of 10 cleared') === 'Ashwing: 5 of 10 cleared' && brief('One against one · 0 of 6 beaten') === 'One against one · 0 of 6 beaten');
 {
   const e = { textContent: '' }; runUp(e, 1234, { still: true }); check('a figure with no time to run is simply there', e.textContent === '1,234', e.textContent);
   check('every aircraft is best at something', AIRFRAMES.every(a => bestOf(bars(a)).length > 3)); check('a picture for a mission with none of its own', pictureOf({ id: 'none', sky: 'noon' }) === 'art/pic-sky-noon.webp');
@@ -44,5 +45,22 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
   check('an enemy down is marked beside the line, not a world away', Math.abs(t.marks[0].x - (WORLD + 9000)) < 1 && t.marks[0].at === 39, t.marks);
   const f = t.frame(300, 200); check('the chart holds all of it', [...t.x.slice(0, t.n)].every(x => x > f.x && x < f.x + f.size) && 1000 > f.z && 1000 < f.z + f.size * 200 / 300, f);
   for (let i = 0; i < 60 * 1500; i++) t.step(1 / 60, 100, 100, 100, 200); check('a very long flight is thinned, never cut', t.n <= 720 && t.every > 1.5, [t.n, t.every]);
+}
+{
+  const t = { S: 9100, A: 8700, B: 7600 }, a = rungs(8000, t), b = rungs(9200, t); check('the four steps of the ranks: how far on each, and what the next one takes', a.steps.map(x => x[1].toFixed(2)).join() === '1.00,0.36,0.00,0.00' && a.next === 'A' && a.more === 700 && b.steps.every(x => x[1] === 1) && b.next === null, [a, b]);
+  check('every mission has its steps at every level', [...MISSIONS].every(m => ['easy', 'normal', 'hard'].every(l => rungs(5000, ranksAt(m, l)))), MISSIONS.filter(m => !rungs(5000, ranksAt(m, 'normal'))).map(m => m.id)); check('and one with none has none', rungs(5000, null) === null && rungs(5000, {}) === null);
+}
+{
+  // the end of a free flight (src/menu-after.js)
+  const { tally, better, near } = await import('../src/menu-after.js'), now = { kills: 9, run: 3, waves: 2, time: 252, far: 31.4, high: 9200, fast: 611 };
+  const first = tally(now, {}); check('a first flight has four figures and nothing to be compared with', first.map(x => x[0]).join() === 'kills,run,waves,time' && first.every(x => x[4] === '' && !x[5]) && first[3][3](first[3][2]) === '4:12', first.map(x => x.slice(0, 5)));
+  const best = better(now, {}), next = tally({ ...now, kills: 12, run: 3, waves: 1 }, best); check('the next says what is a new best, what is as good, and what the best was', next[0][5] && next[0][4] === 'Your best yet' && next[1][4] === 'As good as your best' && next[2][4] === 'Best 2' && next[3][4] === 'As good as your best', next.map(x => x[4]));
+  check('the best of each is kept, whichever flight it was in', JSON.stringify(better({ kills: 3, time: 900.7 }, best)) === JSON.stringify({ ...best, time: 900 }), better({ kills: 3, time: 900.7 }, best));
+  check('with nobody to fight: how long, how far, how high, how fast', tally(now, {}, false).map(x => x[0]).join() === 'time,far,high,fast');
+  const record = { medals: {}, stats: { gunKills: 3, missileKills: 8, sorties: 4 }, owned: { jets: ['sf26'], weapons: [], paints: [] }, missions: {}, kinds: {}, used: {}, jets: {}, proving: {}, ranks: {}, when: {}, log: [] };
+  let list = []; try { list = near({ record, credits: shop[0].price * 0.6, owns: id => id === 'sf26', standing: { next: { name: 'Wingman' }, togo: 12, part: 0.4 }, can: m => ['ten', 'kills', 'ace'].includes(m.group) || true }); } catch (e) { check('near', false, String(e?.stack ?? e).slice(0, 300)); }
+  check('within reach: the cheapest aircraft he has not, and the next grade', list[0]?.kind === 'jet' && Math.abs(list[0].part - 0.6) < 0.01 && / credits to go$/.test(list[0].say) && list.at(-1).kind === 'grade' && list.at(-1).say === '12 points to go', list);
+  check('an aircraft just tried out comes first, and says when it can be his', near({ record, credits: 1e6, owns: id => id === 'sf26', jet: shop[3] })[0].id === shop[3].id && /^Yours for/.test(near({ record, credits: 1e6, owns: id => id === 'sf26', jet: shop[3] })[0].say));
+  check('three lines at the most, none of them long', list.length <= 3 && list.every(x => x.name.length + x.say.length < 52), list.map(x => `${x.name}: ${x.say}`));
 }
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

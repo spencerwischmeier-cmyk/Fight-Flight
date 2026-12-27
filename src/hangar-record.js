@@ -22,7 +22,7 @@ export function dayWords(at, now = Date.now() / 1000) {
 const far = m => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${num(m)} m`);
 const most = (t, of = v => v) => Object.entries(t ?? {}).reduce((a, [k, v]) => (of(v) > (a?.[1] ?? 0) ? [k, of(v)] : a), null);
 // The medals that can be won in this game as it stands (one that needs a part that is not there is not asked for), and those held.
-const canWin = m => !m.needs || !!game[m.needs];
+export const canWin = m => !m.needs || !!game[m.needs];
 const listed = r => MEDALS.filter(m => canWin(m) || r.medals[m.id]);
 const MADE = { gun: 'Gun', missile: 'Missiles' };
 

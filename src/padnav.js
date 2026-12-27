@@ -14,6 +14,7 @@
 //   data-back on a button    Circle and Escape press it
 //   data-rows on a block     rows of unlike length in it: up and down always find the next row, however far along its nearest button is
 //   data-strip on a block    a row of which one is chosen (aria-pressed="true"): coming into it from outside, the ring lands on that one
+//   data-up, data-down       (a selector, on a button or a block round it) where up and down lead when no button stands straight that way
 //   data-quick on the panel  Cross presses the first button straight away, even before the ring is out (the title screen)
 // Buttons that are hidden, disabled or aria-disabled="true" are passed over. The ring is the class "navfocus".
 
@@ -55,6 +56,9 @@ export function inRows(boxes, from, dy, inside) {
   const k = nearest(boxes.map((b, n) => (inside(n) ? b : null)), from, 0, dy, true);
   return k >= 0 ? k : i;
 }
+
+// Does box number `i` stand straight above or below box `from`? (Where it does not, a way that the page names itself comes first: data-up, data-down.)
+export const straight = (boxes, from, i) => { const a = boxes[from], b = boxes[i]; return !!a && !!b && a.x < b.x + b.w && b.x < a.x + a.w; };
 
 // Can this button be pressed right now?
 function usable(el) {
@@ -247,7 +251,9 @@ export class PadNav {
       els.push(el); boxes.push({ x: r.left, y: r.top, w: r.width, h: r.height });
     }
     const dy = way === DOWN ? 1 : way === UP ? -1 : 0, rows = dy ? this.focus.closest?.('[data-rows]') : null;
-    const i = rows ? inRows(boxes, from, dy, n => rows.contains(els[n])) : nearest(boxes, from, way === RIGHT ? 1 : way === LEFT ? -1 : 0, dy);
+    let i = rows ? inRows(boxes, from, dy, n => rows.contains(els[n])) : nearest(boxes, from, way === RIGHT ? 1 : way === LEFT ? -1 : 0, dy);
+    const name = dy > 0 ? 'data-down' : 'data-up', to = dy && !straight(boxes, from, i) ? this.focus.closest?.(`[${name}]`)?.getAttribute(name) : null;
+    if (to) { const k = els.findIndex(b => b.matches(to)); if (k >= 0) i = k; }
     const strip = i >= 0 ? els[i].closest?.('[data-strip]') : null, on = strip && !strip.contains(this.focus) ? strip.querySelector('[aria-pressed="true"]') : null;
     if (i >= 0) { this._ring(usable(on) ? on : els[i]); this.moved?.(); }
     els.length = 0;

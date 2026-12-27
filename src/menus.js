@@ -33,6 +33,8 @@ export function armFor(m) {
   if (!all && !m?.rival || m?.boat) return null;
   return n.ships || n.sites || m.cruiser ? 'millstone' : m.rival || (n.ace ?? 0) * 2 >= all ? 'noonfire' : m.fortress || (n.heavy ?? 0) + (n.gunship ?? 0) * 2 >= 4 ? 'cinder' : 'quartet';
 }
+// "Complete · SF-26 Ashwing: 10 of 10 cleared", as the list of missions has it, in the room there is beside its name.
+export const brief = t => t.replace(/^(?:Complete · )?(?:[A-Z]+-\d+ )?(.+: \d+ of \d+ cleared)$/, '$1');
 export const bestOf = list => BEST[list.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '';
 // The one line under each way of the main menu, the marks at its right (`done` of `all`) or the word there (`tag`): what is new there, before how he stands. Pure.
 //   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
@@ -98,9 +100,10 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
-  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
+  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); pages.path.whole(); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
   // (one he can pay for: the hangar opens on it)
   if (live) hang?.addEventListener('click', e => { if (!within || !H()?.open || H().isOpen) return; e.stopImmediatePropagation(); opens(); H().open({ tab: 'jets', jet: within }); }, true);
+  let after = null; if (live) setTimeout(() => import('./menu-after.js').then(m => { after = m.installAfter({ pages, start, runUp, picture, sky: () => sky ?? S()?.homeSky, skyName: k => SKY[k]?.[0] ?? '' }); }).catch(e => console.warn('No page for the end of a free flight:', e?.message ?? e)), 1500);
   duel.addEventListener('click', () => { opens(); M()?.open?.('rivals'); });
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 
@@ -129,7 +132,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const openFree = () => {
       if (game.started) return;
       if (!cards.some(b => b.style.backgroundImage)) for (const b of cards) b.style.backgroundImage = `url(art/pic-sky-${b.dataset.sky}.webp)`;
-      start.hidden = true; free.hidden = false; marks(); choose(sky ?? (SKY[S()?.homeSky] ? S().homeSky : all[0]));
+      $('fr-best').textContent = after?.toBeat() ?? ''; start.hidden = true; free.hidden = false; marks(); choose(sky ?? (SKY[S()?.homeSky] ? S().homeSky : all[0]));
       $('fr-next').focus({ preventScroll: true });
     };
     $('fr-back').addEventListener('click', () => { tick(); free.hidden = true; start.hidden = false; fly.focus({ preventScroll: true }); });
@@ -157,6 +160,11 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : 'art/pic-sky-noon.webp'); chart($('ml-chart'), m?.at);
   }
+  // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
+  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
+  // (the list of missions keeps the menu's music: the briefing's begins with the briefing)
+  const lists = $('mission-list'), panel = $('mission');
+  if (lists && live && typeof MutationObserver === 'function') { const o = new MutationObserver(() => { if (!lists.hidden && !panel.hidden && !game.started) game.sound?.setScene?.('title'); }); for (const p of [lists, panel]) o.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
   if (show) {
     const rows = $('mission-rows'), above = () => rows.classList.toggle('less', rows.scrollTop > 6); rows.addEventListener('scroll', above, { passive: true });
     rows.addEventListener('focusin', e => { const b = e.target.closest?.('.m-row'); if (b) tell(b); });
@@ -168,28 +176,24 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-open').addEventListener('click', () => { finger = false; at?.click(); });
   }
   // The islands from above, small, with a mark where this one is flown.
-  let map = null;
+  let charted = null;
   function chart(cv, spot) {
-    const s = S(); if (!cv?.getContext || !s?.heightAt) return;
-    const n = cv.width = cv.height = 128, c = cv.getContext('2d');
-    if (!map) {
-      map = document.createElement('canvas'); map.width = map.height = n; const k = map.getContext('2d'), im = k.createImageData(n, n);
-      for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < n; i++, q += 4) { const h = s.heightAt((i + 0.5) / n * WORLD, (j + 0.5) / n * WORLD); if (h > 0) { const v = 150 + Math.min(90, h * 0.12); im.data[q] = v; im.data[q + 1] = v * 0.94; im.data[q + 2] = v * 0.84; im.data[q + 3] = 235; } }
-      k.putImageData(im, 0, 0);
-    }
-    c.clearRect(0, 0, n, n); c.strokeStyle = 'rgba(246,236,218,.13)'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * 32 + 0.5, 0); c.lineTo(i * 32 + 0.5, n); c.moveTo(0, i * 32 + 0.5); c.lineTo(n, i * 32 + 0.5); c.stroke(); }
-    c.drawImage(map, 0, 0);
-    if (spot) { const x = ((spot.x % WORLD) + WORLD) % WORLD / WORLD * n, y = ((spot.z % WORLD) + WORLD) % WORLD / WORLD * n; c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 9, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
+    if (!cv?.getContext || !S()?.heightAt) return; charted = [cv, spot];
+    const n = cv.width = cv.height = 256, c = cv.getContext('2d'), map = pages.path?.whole?.(() => { if (charted?.[0].offsetParent) chart(...charted); });
+    c.clearRect(0, 0, n, n); c.strokeStyle = 'rgba(246,236,218,.13)'; c.lineWidth = 2;
+    if (map) c.drawImage(map, 0, 0); for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, n); c.moveTo(0, i * 64); c.lineTo(n, i * 64); c.stroke(); }
+    if (spot) { const x = ((spot.x % WORLD) + WORLD) % WORLD / WORLD * n, y = ((spot.z % WORLD) + WORLD) % WORLD / WORLD * n; c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 4.4, 0, 7); c.fill(); }
   }
 
   // ---- which aircraft, and what under its wings: his own aircraft, one on the hangar floor, the rest a strip along the foot.
   //   o: { name, say, mission (or none), launch: the last button's word, go(), back() }
-  const page = $('pick'); let job = null, tiles = [], arms = [];
+  const page = $('pick'); let job = null, tiles = [], arms = [], came = null;
   const NAMES = ['Speed', 'Power', 'Turn', 'Roll', 'Armour', 'Load'];
   function pick(o) {
     if (!page || !H()?.open) { o.go(); return; }
+    came = o.came ??= P().selected.jet;          // (the aircraft he came in with, for the marks on the bars; kept while he goes to buy another and back)
     job = o; start.hidden = true;
-    H().open({ tab: 'jets', pick: true });
+    H().open({ tab: 'jets', pick: true }); game.sound?.setScene?.(o.mission ? 'brief' : 'title');          // (the briefing's music goes on until the launch, the menu's until the take-off: no piece is cut for a choice)
     page.hidden = false; $('pk-for').textContent = o.name; $('pk-say').textContent = o.say ? `· ${o.say}` : ''; $('pk-go').textContent = o.launch ?? 'Launch';
     build(); refresh(); $('pk-go').focus({ preventScroll: true });
     tiles.find(b => b.getAttribute('aria-pressed') === 'true')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
@@ -218,10 +222,12 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const p = P(), a = airframeById(p.selected.jet) ?? AIRFRAMES[0], w = (H().weapons ?? []).find(x => x.id === p.selected.weapon);
     for (const b of tiles) b.setAttribute('aria-pressed', String(b.dataset.jet === a.id)); for (const b of arms) b.setAttribute('aria-pressed', String(b.dataset.wp === p.selected.weapon));
     $('pk-name').textContent = a.name; $('pk-kind').textContent = a.kind; $('pk-about').textContent = a.about;
+    // (beside another aircraft a thin line on each bar is the one he came in with)
+    const was = came && came !== a.id ? airframeById(came) : null, old = was ? H().bars?.(was) ?? bars(was) : null; if (was) $('pk-kind').append(el('span', 'mk', `your ${was.short}`));
     const box = $('pk-bars'), list = H().bars?.(a) ?? bars(a);
-    if (box.children.length !== list.length) { box.textContent = ''; for (const [k] of list) { const d = el('div'); d.append(el('span', '', k), el('i'), el('em')); d.children[1].append(el('u')); box.append(d); } }
+    if (box.children.length !== list.length) { box.textContent = ''; for (const [k] of list) { const d = el('div'); d.append(el('span', '', k), el('i'), el('em')); d.children[1].append(el('u'), el('s')); box.append(d); } }
     const asks = ASKS[job?.mission?.suits?.by];
-    list.forEach(([k, v], i) => { const d = box.children[i], n = d.lastChild; d.firstChild.textContent = k; d.children[1].firstChild.style.transform = `scaleX(${v / 100})`; runUp(n, v, { from: +n.textContent || 0, ms: 320, still: !live }); d.toggleAttribute('data-ask', !!asks && asks[0] === k); });
+    list.forEach(([k, v], i) => { const d = box.children[i], n = d.lastChild; d.firstChild.textContent = k; d.children[1].firstChild.style.transform = `scaleX(${v / 100})`; runUp(n, v, { from: +n.textContent || 0, ms: 320, still: !live }); d.toggleAttribute('data-ask', !!asks && asks[0] === k); const line = d.children[1].lastChild; line.hidden = !old; if (old) line.style.left = `${old[i][1]}%`; });
     $('pk-arm-say').textContent = /Best [^.]*\./.exec(w?.about ?? '')?.[0] ?? /^[^.]*\./.exec(w?.about ?? '')?.[0] ?? '';          // (what it is best for: two short lines)
     const fit = job?.mission ? M()?.fits?.(job.mission.id, a) : null;
     $('pk-fit').textContent = !job?.mission ? '' : fit && asks ? (fit === 'good' ? asks[2] : `${asks[3]} ${job.mission.suits.text}`) : job.mission.suits?.text ?? ''; $('pk-fit').dataset.fit = fit ?? '';
@@ -239,12 +245,15 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!$('mission-debrief').hidden) pages.turnSide(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
-  const tabs = $('br-tabs'), sheet = $('mission-brief'); tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
+  const tabs = $('br-tabs'), sheet = $('mission-brief');
+  // (the table is asked at once, so that the plain page is not seen for a moment before it; with no table the mission's picture stands behind the words)
+  if (sheet && live && typeof MutationObserver === 'function') new MutationObserver(() => { const m = sheet.hidden ? null : M()?.briefed; if (!m) return; try { game.table?.ready(); } catch { /* the next frame asks it again */ } if (!document.body.classList.contains('holo')) $('mission').style.setProperty('--pic', `url(${pictureOf(m)})`); }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+  tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
 
   // from a briefing: "Select aircraft"
   const next = $('br-next');
   if (next && live && H()?.showJet) next.hidden = false;
   if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
-  return { live, front, pick, words, pages, get pilot() { return pilot; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

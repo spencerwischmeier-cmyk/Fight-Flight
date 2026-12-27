@@ -29,7 +29,7 @@ await page.evaluateOnNewDocument(() => {
 });
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
-const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'pilot', 'menu', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
+const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'pilot', 'after', 'menu', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
 const tap = async sel => { const h = await page.$(sel); if (!h) throw new Error(`no ${sel}`); await h.evaluate(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' })); await sleep(120); const b = await h.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
 const text = sel => page.$eval(sel, e => e.textContent.trim());
 const press = async (i, n = 1) => { for (let k = 0; k < n; k++) await page.evaluate(b => window.__press(b), i); await sleep(250); };
@@ -124,6 +124,8 @@ await press(0); check('Cross opens the briefing at once', await page.$eval('#mis
 await press(0); await sleep(1500); check('and Cross again, the aircraft', await up() === 'pick hangar', `${await up()} ${await ring()}`);
 await press(1); check('Circle goes back', await up() === 'mission', await up());
 await press(1); await press(1); await sleep(300); check('and back to the main menu', await up() === 'start', await up());
+// ---- the small buttons at the foot, and back to the column
+await page.evaluate(() => document.getElementById('hangar-open').focus()); await press(13); check('down from Hangar leads to the small buttons', await ring() === 'pilot-open', await ring()); await press(15); await press(12); check('and up from any of them back to Hangar', await ring() === 'hangar-open', await ring());
 // ---- the shoulder buttons and Options
 await press(9); check('Options opens Settings from the main menu', await up() === 'menu', await up());
 const group = () => page.$eval('#menu', e => e.dataset.group); await press(5); check('R1 turns to the next group', await group() === 'sound', await group());
@@ -132,6 +134,9 @@ await page.evaluate(() => document.getElementById('fly').click()); await sleep(4
 await page.evaluate(() => document.getElementById('campaign').click()); await sleep(400); await press(5); check('and to the rivals on the list', await text('#list-name') === 'Rivals', await text('#list-name')); await press(1);
 // ---- the pilot's page
 await tap('#pilot-open'); await sleep(900); check('Pilot opens his page', await up() === 'pilot' && (await text('#pl-grade')).length > 3, await up()); await fits("the pilot's page", '#pilot'); await tap('#pl-back');
+// ---- the end of a free flight
+await page.evaluate(() => { const g = window.__game, T = g.menus.pages.path?.track; if (T) for (let i = 0; i < 3000; i++) T.step(1 / 50, 9000 + i * 3, 900, 21000 + 2000 * Math.sin(i / 300), 240); g.menus.after.open({ mode: 'free', kills: 7, time: 300, credits: 640, medals: [], jet: 'sf26' }); }); await sleep(900);
+check('a free flight ends on its own page', await up() === 'after' && /^7$/.test(await text('#af-figs b')) && (await page.$$eval('#af-near p', l => l.length)) >= 1, await up()); await fits('the end of a free flight', '#after'); await tap('#af-menu'); check('and Main menu leads back', await up() === 'start', await up());
 // ---- a mission from the aircraft's page to the debrief
 await page.evaluate(() => { const m = window.__game.missions; m.brief('wasp-season'); document.getElementById('start').hidden = true; }); await sleep(400); await tap('#br-next'); await sleep(900);
 await page.evaluate(() => document.getElementById('pk-go').click()); check('Launch shows the name of the mission first', await page.$eval('#go-card', e => !e.hidden) && await text('#gc-name') === 'Wasp Season', await text('#gc-name'));
