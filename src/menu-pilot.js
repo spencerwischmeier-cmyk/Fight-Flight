@@ -50,7 +50,7 @@ export function installPilot({ start, live = true, runUp, picture = () => {}, pi
   door.addEventListener('click', () => { game.sound?.ui?.('uiOpen'); open(); });
   $('flown')?.addEventListener('click', () => { if (!start.hidden) { game.sound?.ui?.('uiOpen'); open(); } });
   $('pl-back').addEventListener('click', () => { game.sound?.click?.(); shut(); });
-  $('pl-more').addEventListener('click', () => { game.sound?.click?.(); page.hidden = true; game.hangar?.open?.({ tab: 'record' }); });
+  $('pl-more').addEventListener('click', () => { game.sound?.click?.(); page.hidden = true; game.hangar?.open?.({ tab: 'record', then: () => { game.sound?.setScene?.('title'); open(); } }); });          // (Back from there leads here again, as from everywhere else)
   on('begin', () => { page.hidden = true; });
   return { open, shut };
 }

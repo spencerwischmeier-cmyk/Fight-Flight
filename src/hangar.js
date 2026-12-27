@@ -88,7 +88,7 @@ export function install() {
   on('begin', () => {
     progress.seen(progress.flying.id);
     tried = null;                              // (the hangar opens on an aircraft just tried only straight after that flight)
-    clearAway(); hideCard(); takeOff(); arm(); showPlate();
+    clearAway(); hideCard(); takeOff(); arm(); showPlate(); if (game.menus?.honours) earned.length = 0;          // (what the last flight won has its page: no notice of it over this one)
   });
   // (a test flight is over when the title screen comes back: the aircraft goes back, and what was earned is kept)
   on('end', () => { hidePlate(); handBack(); showCard(); });

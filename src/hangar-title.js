@@ -16,7 +16,7 @@ export function firstFor({ sorties = 0, flown = false, school = null, missions =
   if (left && school !== null && !missions?.list?.some(m => m.cleared)) return { what: 'school', id: left.id, words: left.n > 1 ? 'Go on with flight school' : 'Flight school', small: `Lesson ${left.n} of ${left.of} \u00b7 ${left.name}` };
   if (school !== null && !flown && sorties === 0 && (school === '' || school === 'offered')) return { what: 'school', id: null, words: 'Flight school', small: 'New here? Two minutes and you can fly' };
   const list = missions?.list ?? [], i = list.findIndex(m => m.unlocked && !m.cleared);
-  if (i >= 0) return { what: 'mission', id: list[i].id, words: `Next: ${list[i].name}`, small: [`Mission ${i + 1} of ${list.length}`, (x => (x ? `wins the ${x}` : KINDS[list[i].kind] ?? null))(brings(`clear-${list[i].id}`) || (list.every((m, k) => k === i || m.cleared) && brings('campaign')))].filter(Boolean).join(' \u00b7 ') };
+  if (i >= 0) return { what: 'mission', id: list[i].id, words: `Next: ${list[i].name}`, small: [`Mission ${i + 1} of ${list.length}`, (x => (x ? `wins the ${x}` : KINDS[list[i].kind] ?? null))(brings(`clear-${list[i].id}`) || (!list[i].act && list.every((m, k) => k === i || m.cleared || m.act) && brings('campaign')))].filter(Boolean).join(' \u00b7 ') };
   const d = missions?.daily;
   if (d && !d.today?.won) return { what: 'mission', id: 'daily', words: 'Daily sortie', small: [TWISTS[d.mission?.daily?.twist]?.tag, `first win pays ${payFor((d.streak ?? 0) + 1, d.mission?.daily?.twist)}`].filter(Boolean).join(' \u00b7 ') };
   const duels = missions?.rivals?.list ?? [], k = duels.findIndex(m => m.unlocked !== false && !m.cleared);

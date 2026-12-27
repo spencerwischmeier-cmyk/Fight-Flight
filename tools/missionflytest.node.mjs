@@ -280,7 +280,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low && !x.fort)) {       //
   emit('frame', 1 / 60);
   tap('br-back'); tap('list-end');
   const c = game.missions.campaign;
-  check('screens: the closing screen shows the overall rank, the totals and Sundial reads his closing words', els.get('mission-end').hidden === false && els.get('mission-list').hidden === true && text('end-letter') === c.rank && /^[\d,]+ points$/.test(text('end-total')) && /Quickest times add up to \d+:\d\d\./.test(text('end-best')) && said.includes('mEnd1') && said.includes('mEnd3'), `${text('end-letter')} ${text('end-total')} ${text('end-best')}`);
+  check('screens: the closing screen shows the overall rank, the totals and Sundial reads the first act\'s last word, not his goodbye (five missions are still to come)', els.get('mission-end').hidden === false && els.get('mission-list').hidden === true && text('end-letter') === c.rank && /^[\d,]+ points$/.test(text('end-total')) && /Quickest times add up to \d+:\d\d\./.test(text('end-best')) && said.includes('mEnd1') && !said.includes('mEnd3'), `${text('end-letter')} ${text('end-total')} ${text('end-best')}`);
   tap('end-list');
   check('screens: Missions goes back to the list', els.get('mission-list').hidden === false && els.get('mission-end').hidden === true);
   // the last debrief: after the last mission is won the main button is the campaign report
