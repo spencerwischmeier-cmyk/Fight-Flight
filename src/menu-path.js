@@ -88,7 +88,8 @@ export function installPath({ still = () => true } = {}) {
     const step = () => { if (mine !== go || sheet.hidden || cv.offsetParent === null || document.body.classList.contains('holo')) return; const f = still() ? 1 : Math.min(1, (performance.now() - t0) / ms); draw(f * f * (3 - 2 * f)); if (f < 1) requestAnimationFrame(step); };
     if (game.table?.reviews && cv.id === 'db-chart') requestAnimationFrame(() => requestAnimationFrame(step)); else step();
   }
-  globalThis.addEventListener?.('resize', () => { if (cv?.offsetParent && !sheet.hidden) { go++; draw(1); } });
+  // (once the page has settled into its new shape: its cards may find other room, and the picture with them)
+  let turned = 0; globalThis.addEventListener?.('resize', () => { clearTimeout(turned); turned = setTimeout(() => { if (cv?.offsetParent && !sheet.hidden && !document.body.classList.contains('holo')) { go++; draw(1); } }, 90); });
   // the whole world, small, for the list of missions: made once, behind the menu; `then` is told when it is there
   let world = null, asked = false, tell = null;
   function whole(then) { if (world) return world; tell = then ?? tell; if (!asked) { asked = true; chartOf(256, 256, 0, 0, WORLD / 256, 400, c => { world = c; tell?.(); }); } return null; }

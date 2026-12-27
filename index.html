@@ -2200,8 +2200,8 @@ body.holo #db-chart{visibility:hidden}
 #mission-debrief #db-best[data-best]{color:var(--amber)}
 
 /* Sundial's word on a debrief stands between its name and its two sides (it was heard and not to be read there: the page's picture lay over it) */
-@media (orientation:landscape){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){display:block!important;z-index:5;left:calc(var(--gl) + min(310px,37vw));right:calc(var(--gr) + 252px);top:calc(var(--gt) + 13px);width:auto;max-width:none;max-height:47px;overflow:hidden;transform:none;text-align:left;font-size:12px;line-height:1.28;text-wrap:balance}}
-@media (orientation:landscape) and (max-width:760px){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){left:calc(var(--gl) + 37vw);right:calc(var(--gr) + 182px);font-size:11px;line-height:1.25}}
+@media (orientation:landscape){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;z-index:5;left:calc(var(--gl) + min(310px,37vw));right:calc(var(--gr) + 252px);top:calc(var(--gt) + 2px);width:auto;max-width:none;max-height:47px;overflow:hidden;transform:none;text-align:left;font-size:12px;line-height:1.25;text-wrap:pretty}}
+@media (orientation:landscape) and (max-width:760px){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){left:calc(var(--gl) + 45vw);right:calc(var(--gr) + 178px);font-size:10.5px;line-height:1.2}}
 
 /* the older sheets, cut the same way: square slabs, thin capitals, the amber edge on what is chosen and on the way on */
 .sheet{border-radius:5px}
@@ -2342,6 +2342,7 @@ body.holo #db-path{touch-action:none;cursor:grab}
 #after:not([hidden]) .won{animation:pg-in .24s calc(.3s + var(--i,0)*.1s) backwards}
 #after:not([hidden]) .won[data-kind="jet"]{animation:pg-in .34s 1.15s cubic-bezier(.2,.7,.2,1) backwards}
 .tight #af-won{gap:4px}.tight #af-figs{gap:4px}.tight #af-figs div{padding:2px 8px 3px 10px}.tight #af-figs b{font-size:27px}
+#after .feet{grid-area:feet}
 #after .feet .main{order:9}
 #after .side{grid-area:side;display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0;min-height:0}
 #af-path{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:4px}
@@ -2407,7 +2408,7 @@ body.replay #after{display:none!important}
 @media (max-height:362px) and (orientation:landscape){
   .wayin #menu{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}.wayin #menu .sheet h2{font-size:25px;line-height:24px}.wayin #menu #menu-where{display:none}.wayin #menu #set-tabs{top:29px}.wayin #menu .sheet .btns{top:77px;gap:3px}.wayin #menu .sheet{gap:2px}
   .wayin #menu .sheet .btns :is(#restart,#help-open2,#photo-open,#install2,#fullscreen){flex:1 1 40%!important;padding:0 9px;font-size:11px;letter-spacing:.04em}
-  #pk-side>.sub{display:none}#pk-side,#pk-arms{gap:2px}#pk-bars{gap:3px}#pick{gap:6px 16px}
+  #pk-side>.sub{display:none}#pk-side,#pk-arms{gap:2px}#pk-bars{gap:3px}#pick{gap:6px 16px}#pick .foot .big,.pk-jet{height:52px!important}.pk-jet svg{width:30px;height:20px}
   #mission-debrief .db-rank{min-height:84px}#mission-debrief #db-letter,#db-rank::before{width:76px;height:76px}#mission-debrief #db-letter{font-size:66px;outline-offset:-7px}#mission-debrief.sheet{gap:6px 24px}
   #db-tabs:not([hidden])~#db-table span{line-height:18px;font-size:11.5px}#db-tabs:not([hidden])~#db-table .sum{line-height:21px}#db-tabs:not([hidden])~#db-table .sum:nth-child(3n){font-size:17px}
   #pilot{gap:8px 28px}#pl-jet{padding:4px 14px}#pl-jet svg{width:66px;height:50px}#pl-log p{line-height:21px}

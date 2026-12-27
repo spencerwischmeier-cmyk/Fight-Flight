@@ -49,8 +49,8 @@ export function installAfter({ pages, start, runUp, picture = () => {}, sky = ()
     $('af-near-head').hidden = !rows.children.length;
     const hall = $('af-hangar'), again = $('af-again'), re = $('af-replay'); hall.textContent = trial ? 'See it in the hangar' : 'Hangar'; hall.dataset.jet = trial?.id ?? ''; hall.classList.toggle('main', !!trial); again.classList.toggle('main', !trial); again.hidden = !!trial; re.hidden = !game.replay?.can;
     try { game.store?.set?.(KEPT, JSON.stringify(better(now, was))); } catch { /* not kept: the figures of this flight are still there */ }
-    start.hidden = true; page.hidden = false; game.sound?.setScene?.('debrief'); $('af-path').hidden = !pages.path?.any; if (pages.path?.any) pages.path.show($('af-chart'), $('af-flown'), page);
-    fit(); (trial ? hall : again).focus({ preventScroll: true }); return true;
+    start.hidden = true; page.hidden = false; game.sound?.setScene?.('debrief'); $('af-path').hidden = !pages.path?.any; fit();
+    if (pages.path?.any) pages.path.show($('af-chart'), $('af-flown'), page); (trial ? hall : again).focus({ preventScroll: true }); return true;
   }
   // (more was brought than there is room for: the paint goes first, then how he landed, then the medals)
   function fit() { if (page.hidden) return; const col = $('af-won').parentElement, over = () => col.scrollHeight > col.clientHeight + 2; page.classList.remove('tight'); for (const c of $('af-won').children) c.hidden = false; if (over()) page.classList.add('tight'); for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = $('af-won').querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; } }
