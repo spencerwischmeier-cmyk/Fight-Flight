@@ -69,7 +69,7 @@ export class FireLight {
     for (let i = 0, E = C.enemies; i < E.length; i++) { const e = E[i]; if (!e.alive && e.fall > 0 && !e.ship) this.burn(e.pos.x, e.pos.y, e.pos.z, 900 * (e.size ?? 1), 40); }
     for (let i = 0, M = C.missiles; i < M.length; i++) {
       const m = M[i]; if (!m.alive || !m.lit || m.bomb) continue;
-      this.add(m.pos.x - m.dir.x * 3, m.pos.y - m.dir.y * 3, m.pos.z - m.dir.z * 3, 5, 95, 58, 30);
+      this.add(m.pos.x - m.dir.x * 6, m.pos.y - m.dir.y * 6, m.pos.z - m.dir.z * 6, 16, 420, 250, 115);          // (its own smoke behind it is lit through and through)
     }
     // (each less by what the first one left out would have given: so none ever comes or goes in one frame)
     const A = FIRELIGHT.uFireAt.value, H = FIRELIGHT.uFireHue.value, L = this.L, spare = this.n > LAMPS ? L[LAMPS].e : 0;
