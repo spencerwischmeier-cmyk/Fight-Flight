@@ -100,13 +100,15 @@ export class Sprites {
           // (it stands by the world's own up, not the picture's: a lump that leaned over with every bank of the eye would be a card)
           vec2 up = viewMatrix[1].xy; up = dot(up, up) > 1e-4 ? normalize(up) : vec2(0.0, 1.0);
           vec2 y = len > 1e-4 ? dir / len : up, x = vec2(y.y, -y.x), off = x * position.x * aPos.w + y * position.y * (aPos.w + len);
+          // (round 26: the ball a burst leaves leans over as the wind takes its top on faster than its foot: how far, 0 to 255, is packed over the picture's number)
+          if (kind > 4.5 && aCol.r >= 0.0) off += (mat3(viewMatrix) * vec3(0.87, 0.0, 0.43)).xy * dot(off, up) * floor(aCol.g / 64.0) * 0.0032;
           mv.xy += off;
           float whole = floor(aMisc.x), turn = kind < 2.5 ? fract(aMisc.x) * 6.2831853 : 0.0, c = cos(turn), s = sin(turn), flip = mod(floor(whole * 0.25), 2.0) < 0.5 ? 1.0 : -1.0;
           mat2 R = mat2(c, -s, s, c);          // (from the puff's own axes to the lump's)
           vUv = position.xy; vQ = R * position.xy; vec2 sun = R * vec2(dot(uSunView.xy, x), dot(uSunView.xy, y)); vUp = R * vec2(dot(up, x), dot(up, y));
           vQ.x *= flip; sun.x *= flip; vUp.x *= flip; vSun = vec3(sun, uSunView.z);
           if (kind > 4.5) { vQ = vec2(vQ.y, vQ.x); vSun.xy = vSun.yx; vUp = vUp.yx; }          // (its pictures lie on their side: the way it flew is to the right in them)
-          vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0; if (rag > 1.5 && rag < 2.5) vCell.w = -fract(rag) * 2.0; if (rag > 4.2 && rag < 4.5) vCell.w = 1.0; if (kind > 4.5) vCell = vec4(floor(aCol.g), fract(aCol.g), kind, 0.0);
+          vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0; if (rag > 1.5 && rag < 2.5) vCell.w = -fract(rag) * 2.0; if (rag > 4.2 && rag < 4.5) vCell.w = 1.0; if (kind > 4.5) vCell = vec4(floor(mod(aCol.g, 64.0)), fract(aCol.g), kind, 0.0);
           vCol = aCol; vHow = vec4(aMisc.z, dist, fract(aMisc.x * 0.37), 1.0);
           // (what would hang below the water, or the ground it stands on, fades out there: the sea is painted, and the land cut it off along a ruled line)
           vec3 out1 = vec3(off, 0.0); float high = aPos.y - aMisc.w + dot(viewMatrix[1].xyz, out1) - aLay.x * dot(viewMatrix[0].xyz, out1) - aLay.y * dot(viewMatrix[2].xyz, out1); vHow.w = high / aPos.w;          // (and along the slope of a hillside: aLay)
@@ -125,11 +127,15 @@ export class Sprites {
           if ((r > 1.0 && vCell.z < 4.5) || vSeen < 0.01) discard;
           if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.25 && vHow.x < 1.35 ? exp(-vUv.x * vUv.x * 5.0) * (1.0 - r * r) * (0.10 + 0.90 * smoothstep(-0.9, 0.7, vUv.y)) : vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * (vHow.x > 1.2 ? uFireK * uFireK : 1.0) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)) * vSeen; return; }
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
-          vec2 q = vQ * 0.97 + (n - 0.5) * 0.07; vec4 t; float heat = 0.0, melt = 0.0;
+          vec2 q = vQ * 0.97 + (n - 0.5) * 0.07; vec4 t; float heat = 0.0, melt = 0.0, deep = 0.0, cool = 0.0;
           if (vCell.z > 4.5) {          // the burst: two of its pictures, one going over into the next
             vec2 p = clamp((vQ + (n - 0.5) * 0.035) * vec2(0.5, -0.5) + 0.5, 0.0, 1.0) * ${(PX - 2).toFixed(1)} + 1.0, gx = dFdx(vQ) * ${((PX - 2) / 2 / BURST_N).toFixed(6)}, gy = dFdy(vQ) * ${((PX - 2) / 2 / BURST_N).toFixed(6)};
             vec2 A = (vec2(mod(vCell.x, ${SIDE.toFixed(1)}), floor(vCell.x / ${SIDE.toFixed(1)} + 0.001)) * ${PX.toFixed(1)} + p) / ${BURST_N.toFixed(1)}, B = (vec2(mod(vCell.x + 1.0, ${SIDE.toFixed(1)}), floor((vCell.x + 1.0) / ${SIDE.toFixed(1)} + 0.001)) * ${PX.toFixed(1)} + p) / ${BURST_N.toFixed(1)};
-            t = mix(textureGrad(uBurst, A, gx, gy), textureGrad(uBurst, B, gx, gy), vCell.y); melt = vCol.r > 0.0 ? 1.0 - smoothstep(9.0, 26.0, vCell.x + vCell.y) : 0.0; vec2 mx = vec2(melt * 0.0060, 0.0); heat = mix(textureGrad(uHeat, A, gx + mx, gy + mx.yx).r, textureGrad(uHeat, B, gx + mx, gy + mx.yx).r, vCell.y); if (vCol.r < 0.0) { t = vec4(0.502 + (n.x - 0.5) * 0.3, 0.502 + (n.y - 0.5) * 0.3, 0.36 + 0.3 * heat + (n.x - 0.5) * 0.3, heat * 0.97); heat = 0.0; } if (t.a < 0.004) discard;          // (round it there is a good deal of nothing: no more sums for that)
+            t = mix(textureGrad(uBurst, A, gx, gy), textureGrad(uBurst, B, gx, gy), vCell.y); melt = vCol.r > 0.0 ? 1.0 - smoothstep(9.0, 26.0, vCell.x + vCell.y) : 0.0; vec2 mx = vec2(melt * 0.0060, 0.0); heat = mix(textureGrad(uHeat, A, gx + mx, gy + mx.yx).r, textureGrad(uHeat, B, gx + mx, gy + mx.yx).r, vCell.y); if (vCol.r < 0.0) { t = vec4(0.502 + (n.x - 0.5) * 0.3, 0.502 + (n.y - 0.5) * 0.3, 0.36 + 0.3 * heat + (n.x - 0.5) * 0.3, heat * 0.97); heat = 0.0; } 
+            // (round 26: deep: how hot it is thereabouts, read so coarse that a whole side of the ball is one value. cool: 0 at 0.4 s, 1 at 1.2 s. While it burns that fills what lies between its lumps, a glaring body and no
+            // bunch of them; going out it lets the fire live on where the ball is hot as a whole and closes the rest: a few great openings and not a hundred small coals)
+            if (vCell.x > 34.5) { heat = 0.0; cool = 1.0; } else if (vCol.r > 0.0) { deep = textureLod(uHeat, A, 4.0).r; cool = smoothstep(14.5, 25.0, vCell.x + vCell.y); heat = mix(heat, max(heat, deep * 1.05), min(1.0, melt * 1.25)) * mix(1.0, 1.12 * smoothstep(0.10 + 0.08 * cool, 0.44 + 0.06 * cool, deep + (n.x - 0.5) * 0.16), cool); }
+            if (t.a + deep * melt < 0.004) discard;          // (round it there is a good deal of nothing: no more sums for that)
           } else t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
           vec2 qx = dFdx(vQ), qy = dFdy(vQ); float fine = vCell.z > 4.5 ? 1.0 - smoothstep(0.012, 0.050, length(qx) + length(qy)) : vCell.z > 2.5 ? 0.0 : 1.0 - smoothstep(0.006, 0.014, length(qx) + length(qy));
           float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK * mix(0.62, 1.0, smoothstep(0.48, 0.85, uFireK));          // (held back most in what would make it cream: with the eye wide open orange went to white)
@@ -143,9 +149,9 @@ export class Sprites {
             // (close by a lump of 256 points is a blur: there it has the face of the great columns, bulges of a metre or two)
             if (fine > 0.0) { float k = vCell.z > 4.5 ? 0.021 * vCol.b : 0.62; if (vCell.z > 4.5) fine *= 0.62; vec4 B = textureGrad(uBoil, vec2(q.x, -q.y) * k + (vCell.z > 4.5 ? 0.0 : vCell.x * 0.31) + vHow.z, qx * k, qy * k); heat = clamp(heat + (0.44 - B.b) * 0.55 * fine * min(1.0, heat * 3.0), 0.0, 1.0);
               // (a young fire is torn too: a finer look at the same face lays soot and brighter cracks over what was one smooth bright bag)
-              if (vCell.z > 4.5 && vCol.r > 0.0 && heat > 0.15 && melt < 0.8) { float k2 = k * 2.7, tear = textureGrad(uBoil, vec2(q.x, -q.y) * k2 + vHow.z * 1.7 + 0.31, qx * k2, qy * k2).b; heat *= 1.0 - (1.0 - 1.2 * melt) * (1.0 - smoothstep(0.02, 0.05, length(qx) + length(qy))) * clamp(1.5 * (tear - 0.40) + 1.1 * (B.b - 0.42), -0.12, 0.62) * (1.0 - 0.55 * smoothstep(0.7, 1.2, vCol.r)); } m = max(m + (B.b - 0.5) * 0.55 * fine, 0.02); t.rg += (B.rg - 0.50196) * 0.62 * fine; t.a = clamp(t.a + (B.a - 0.46) * 0.5 * fine * smoothstep(0.0, 0.2, t.a) * (1.0 - t.a), 0.0, 1.0); }
+              if (vCell.z > 4.5 && vCol.r > 0.0 && heat > 0.15 && melt < 0.8 && cool < 0.7) { float k2 = k * 2.7, tear = textureGrad(uBoil, vec2(q.x, -q.y) * k2 + vHow.z * 1.7 + 0.31, qx * k2, qy * k2).b; heat *= 1.0 - (1.0 - 1.2 * melt) * (1.0 - smoothstep(0.02, 0.05, length(qx) + length(qy))) * clamp(1.5 * (tear - 0.40) + 1.1 * (B.b - 0.42), -0.12, 0.62) * (1.0 - 0.55 * smoothstep(0.7, 1.2, vCol.r)) * (1.0 - 1.4286 * cool); } m = max(m + (B.b - 0.5) * 0.55 * fine, 0.02); t.rg += (B.rg - 0.50196) * 0.62 * fine; t.a = clamp(t.a + (B.a - 0.46) * 0.5 * fine * smoothstep(0.0, 0.2, t.a) * (1.0 - t.a), 0.0, 1.0); }
             float field = t.a * mix(1.0, 0.40 + 0.95 * n.y * (0.55 + 0.9 * m), min(1.0, gone * 1.5)), edge = gone * (vCell.z < 1.5 ? 0.66 : 0.52); a = smoothstep(edge, edge + (vCell.z < 1.5 ? 0.36 + 0.42 * gone : 0.75), field) * (1.0 - exp(-(1.05 - r * r) * 1.7 * vCol.a / max(1.03 - vCol.a, 0.03))) * smoothstep(-0.05, 0.30, vHow.w);          // (thinning out it lets one see through its rim first and its middle last: evenly clear to a sharp edge it was a pane of glass)
-            if (vCell.z > 4.5) { float e = gone * (0.50 + 0.75 * n.y); a = t.a * smoothstep(e - 0.02, e + 0.25 + 0.3 * gone + 0.35 * smoothstep(20.0, 38.0, vCell.x + vCell.y), t.a) * smoothstep(-0.05, 0.30, vHow.w); if (vCol.r > 0.0) a *= mix(smoothstep(0.10, 0.10 + 0.38 + 0.25 * melt, heat), 1.0, smoothstep(7.0, 21.0, vCell.x + vCell.y)); }          // (the burst has its own edge; what thins out goes in rags. In its first half second there is no soot round it yet: a dark line round the fire was a drawn one)
+            if (vCell.z > 4.5) { float e = gone * (0.50 + 0.75 * n.y); a = t.a * smoothstep(e - 0.02, e + 0.25 + 0.3 * gone + 0.35 * smoothstep(20.0, 38.0, vCell.x + vCell.y), t.a) * smoothstep(-0.05, 0.30, vHow.w); if (vCol.r > 0.0) { a *= mix(smoothstep(0.10, 0.10 + 0.38 + 0.25 * melt, heat), 1.0, smoothstep(7.0, 21.0, vCell.x + vCell.y)); a = max(a, melt * 0.9 * smoothstep(0.16, 0.52, deep) * smoothstep(-0.05, 0.30, vHow.w)); } }          // (the burst has its own edge; what thins out goes in rags. In its first half second there is no soot round it yet: a dark line round the fire was a drawn one)
             if (a < 0.004 && vCol.r < 0.01) discard;          // (nothing to see, and the cloud need not be asked)
             vec2 lean = (t.rg - 0.50196) * 2.0;
             // the sun: bulge by bulge from the side it stands on; from behind, what is thin lets it through and shines at the rim
@@ -156,6 +162,8 @@ export class Sprites {
               float T = heat * (0.80 + 0.20 * vCol.r + 0.22 * melt) + 0.05 * (n.x - 0.5) * heat,          // (melt: in its first half second it is one glaring body, brighter than an eye or a lens can take apart: lump by lump, each with an orange rim, it was popcorn)
                 k = min(1.0, heat * 2.2) * max(vCol.r, 0.0);
               glow = vec3(16.0, 8.4, 1.9) * pow(vec3(T), vec3(2.3, 3.15, 5.6)) * max(vCol.r, 0.0) * a * fireK * mix(1.9, 1.0, smoothstep(0.5, 0.9, uFireK));          // (by night it is the brightest thing there is)
+              // (and the soot round it is lit from inside: a dull red-brown that has no edge, where it was black between the coals)
+              glow += vec3(2.9, 0.72, 0.075) * deep * deep * (0.35 + 0.9 * m) * cool * (1.0 - heat) * max(vCol.r, 0.0) * a * fireK;
               col *= 1.0 - 0.75 * k;
             } else if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               // (round 19: what is left of it stays yellow in the depth of a crease and only the place it has grows less. It went dark all over at once instead, by way of crimson: a raspberry.
@@ -262,8 +270,8 @@ export class Ribbons {
         void main() {
           if (vMisc.y < 0.003 || vSeen < 0.01) discard;
           // two ropes of smoke out of the picture (src/smoke-picture.js): fresh, and what it has become when it is old. How far along: in lengths of the picture
-          // (as it ages it winds from side to side in the width it has, thick here and thin there, and comes apart in lengths)
-          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, late = smoothstep(0.0, 0.35, vAge.x), w1 = sin(z * 2.3 + 1.7 * sin(z * 0.71)), w2 = sin(z * 5.9 + 2.1 * sin(z * 1.37 + 2.0)), px = fwidth(u);
+          // (as it ages it winds from side to side in the width it has, thick here and thin there, and comes apart in lengths; the black smoke of a wreck almost at once: for its first second it was a bar)
+          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, late = smoothstep(0.0, mix(0.13, 0.35, smoothstep(0.15, 0.5, vMisc.w)), vAge.x), w1 = sin(z * 2.3 + 1.7 * sin(z * 0.71)), w2 = sin(z * 5.9 + 2.1 * sin(z * 1.37 + 2.0)), px = fwidth(u);
           u = clamp(u * (1.0 + late * (0.42 - 0.24 * w1 * w2)) + late * (0.24 * w1 + 0.13 * w2), -1.0, 1.0);
           float v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), apart = late * (0.16 + 0.30 * sin(z * 1.13 + 2.6 * sin(z * 0.43)) + 0.12 * w2);
           vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(log2(max(vMuch * length(vEye), 0.125)), -3.0, 5.0);          // (as the lengths say. What the picture itself says jumps from length to length, and even a seventh of it left a line across the smoke)

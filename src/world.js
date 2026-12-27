@@ -46,7 +46,7 @@ const spread = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)
 const SHAKE = Array.from({ length: 16 }, (_, i) => [spread(i + 1, 2), spread(i + 1, 3)]);
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };      // (a smooth step)
 // how much higher than its sky's level a cloud hangs here (heave() in shaders.js, in the same words)
-export const heave = (x, z) => { x *= 9.58738e-5; z *= 9.58738e-5; return HEAVE * (2 + Math.sin(x * 7 + z * 3) + Math.sin(x * -4 + z * 11)); };
+export const heave = (x, z) => { x *= 9.58738e-5; z *= 9.58738e-5; return HEAVE * (2.8 + Math.sin(x * 7 + z * 3) + Math.sin(x * -4 + z * 11) + 0.8 * Math.sin(x * 24 - z * 17)); };
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
 // cloud may have, and a ray that passes over all of them then costs nothing.
 const sideOf = l => ({ cloudLift: l.lift ?? 0, cloudDense: l.dense ?? 1, cloudFill: l.fill ?? 0, cloudRag: l.ragged ?? 0, tall: 0 });      // (one layer's numbers, by the names World has them under: cloudAt)
@@ -341,7 +341,7 @@ export class World {
     if (k <= 0 && f.w === 0) return;
     f.set(x, y, z, k);
     k *= near;
-    this.bgPass.u.uAmbSky.value.set(a[0] + 0.35 * k, a[1] + 0.40 * k, a[2] + 0.50 * k);      // (back to the sky's own as k reaches 0)
+    this.bgPass.u.uAmbSky.value.set(a[0] + 0.17 * k, a[1] + 0.20 * k, a[2] + 0.26 * k);      // (back to the sky's own as k reaches 0)
   }
 
   resize(w, h) {

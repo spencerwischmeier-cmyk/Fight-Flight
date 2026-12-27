@@ -9,6 +9,7 @@
 // The thinking part (where a strike lands, how bright a flash is, the gusts) is plain numbers at the top, checked by
 // tools/scenerystormtest.node.mjs.
 import * as THREE from 'three';
+import { game } from './game.js';
 import { FarLights } from './far-lights.js';
 import { CloudWake } from './cloud-wake.js';
 import { Caps } from './sky-caps.js';
@@ -74,7 +75,7 @@ export const squallAt = (x, z, t) => 0.65 + 0.35 * Math.sin(near(x - NORTH.x) / 
 const UNDER = new THREE.Vector3(0.34, 0.42, 0.52);                     // (what is left of a clear evening's light under a front's wall: lit like the open sky its rain was a pink mist)
 const WIND = { a: 0.42, v: 16 };                                       // the way the storm's wind blows, and how fast (m/s)
 
-const RAIN = 1400, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
+const RAIN = 1290, DROPS = 26, GLASS = 100, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera (GLASS: threads of water on the canopy, from the seat alone); the box of air they fill (m); how long each is smeared (s)
 const CURTAINS = 14, SEEN = 21000;
 const SHOWERS = 4;                                                     // under a fair sky: at most so many of the tallest clouds rain, a long way off
 const WALL = 10, GAP = 1500;                                           // a front's wall of rain (sky-front.js): curtains to it, and metres from one to the next
@@ -83,7 +84,7 @@ const RAIN_VERT = /* glsl */`
 attribute vec4 aSeed;            // where in the box (or on the lens), and which: under 0 is a drop on the lens
 uniform vec3 uOff, uRel, uBox;   // how far the box has moved past the rain, and how far a drop moves past the camera while the shutter is open
 uniform vec2 uRes;
-uniform float uTime, uRain, uWet, uSpeed, uSnow;
+uniform float uTime, uRain, uWet, uSpeed, uSnow, uSeat;
 varying vec3 vAt;                // across, along, and how solid
 varying float vLens;
 float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
@@ -91,6 +92,18 @@ void main() {
   vLens = 0.0;
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vAt = vec3(0.0);
   float aspect = uRes.x / uRes.y;
+  if (aSeed.w < -1.5) {
+    // (round 26) from the seat: water on the canopy, small beads that the air drives up over the glass and draws out into threads, thicker toward the edges; next to none before his eyes, and none on the coaming
+    if (uSeat < 0.05) return;
+    vLens = 1.0;
+    float life = 0.55 + 0.9 * aSeed.x, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
+    if (h1(s + 5.0) > uWet * 1.15) return;
+    float a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.34 + 1.05 * sqrt(h1(s + 2.0)), size = 0.0040 + 0.0080 * h1(s + 3.0) * h1(s + 4.0), run = uSpeed * k * k, longer = 1.3 + 13.0 * run * (0.4 + h1(s + 6.0));
+    vec2 out2 = vec2(cos(a), sin(a)), over = vec2(-out2.y, out2.x), c = vec2(0.0, -0.26) + out2 * (r + 0.42 * run) + over * 0.007 * sin(k * 17.0 + s), p = out2 * position.y * size * longer + over * position.x * size * (1.0 - 0.45 * run);
+    gl_Position = vec4(c.x + p.x / aspect, c.y + p.y, -0.999, 1.0);
+    vAt = vec3(position.x, position.y, 2.1 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.30, 0.85, r) * smoothstep(-0.30, -0.16, c.y));
+    return;
+  }
   if (aSeed.w < 0.0) {
     // a drop on the lens: lands, runs outward with the wind of flight, and is gone. None land in the middle of the
     // picture, where the fighting is
@@ -202,7 +215,7 @@ void main() {
   gl_FragColor = vec4(vCol, a);
 }`;
 
-const BOLT = 46;                 // pieces of a bolt: the stroke itself and two branches
+const BOLT = 104, STEM = 40;     // pieces of a bolt in all, and of the stroke itself; the rest are its branches (round 26: seven of them and their own, thin as hairs; it was two arms on a stick)
 const BOLT_VERT = /* glsl */`
 attribute vec3 aA, aB;           // the two ends of this piece, from the strike's own spot
 attribute float aW;
@@ -211,13 +224,13 @@ uniform vec2 uRes;
 varying float vX, vW, vBare;
 void main() {
   vec4 pa = projectionMatrix * viewMatrix * vec4(uAt + aA, 1.0), pb = projectionMatrix * viewMatrix * vec4(uAt + aB, 1.0);
-  vX = position.x; vBare = step(5.0, aW); vW = aW - 10.0 * vBare;          // (ten more: one that strikes something in the open, in front of every cloud)
+  vX = position.x; vBare = step(5.0, aW); float wide = aW - 10.0 * vBare; vW = wide;          // (ten more: one that strikes something in the open, in front of every cloud)
   if (pa.w < 1.0 || pb.w < 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float aspect = uRes.x / uRes.y;
   vec2 along = (pb.xy / pb.w - pa.xy / pa.w) * vec2(aspect, 1.0);
   vec2 side = vec2(-along.y, along.x) / max(length(along), 1e-5);
   vec4 p = mix(pa, pb, position.y * 0.5 + 0.5);
-  float w = max(5.0 * vW * projectionMatrix[1][1] / p.w, 2.6 * vW / uRes.y);
+  float w = 4.0 * wide * projectionMatrix[1][1] / p.w, least = 2.3 / uRes.y; vW *= sqrt(wide) * min(1.0, 0.35 + 0.65 * w / least); w = max(w, least);          // (thinner than a point it is dimmer, not narrower: or it is a row of dots)
   p.xy += side * vec2(1.0 / aspect, 1.0) * position.x * w * p.w;
   gl_Position = p;
 }`;
@@ -243,6 +256,12 @@ const quad = (across = 1, rows = [-1, 1]) => {
 
 // `shared` holds the uniforms the land already uses (sky table, noise, cloud picture and its size, time).
 // `on` is told of a strike: tell({ distance, delay, x, y, z, bolt }), and hears again when its thunder arrives.
+// Is one looking out ahead from the seat, 0 to 1? (head turned well aside or down into the cockpit: no threads of water, they would hang on what is inside the glass)
+function fromSeat(camera) {
+  const F = game.flight?.forward; if (game.rig?.mode !== 'cockpit' || !F) return 0;
+  const e = camera.matrixWorld.elements; return Math.min(1, Math.max(0, (-(e[8] * F.x + e[9] * F.y + e[10] * F.z) - 0.90) * 14));
+}
+
 export class Storm {
   constructor({ scene, shared, world, heightAt, tell, thunder }) {
     this.world = world; this.heightAt = heightAt; this.tell = tell; this.thunder = thunder;
@@ -264,13 +283,13 @@ export class Storm {
     this.uLight = light.value; this.uLow = low;
     const keep = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrc: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 
-    let g = quad(); const seeds = new Float32Array((RAIN + DROPS) * 4);
+    let g = quad(); const seeds = new Float32Array((RAIN + DROPS + GLASS) * 4);
     // (the drops on the lens come first, so "Smoothest" can draw fewer streaks by drawing fewer of the list)
-    for (let i = 0; i < RAIN + DROPS; i++) { for (let k = 0; k < 3; k++) seeds[i * 4 + k] = this._rnd(); seeds[i * 4 + 3] = i < DROPS ? -1 : 0.02 + 0.98 * this._rnd(); }
+    for (let i = 0; i < RAIN + DROPS + GLASS; i++) { for (let k = 0; k < 3; k++) seeds[i * 4 + k] = this._rnd(); seeds[i * 4 + 3] = i < DROPS ? -1 : i < DROPS + GLASS ? -2 : 0.02 + 0.98 * this._rnd(); }
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: this.u = {
       uOff: { value: this.off }, uRel: { value: this.rel }, uBox: { value: new THREE.Vector3(...BOX) }, uRes: res, uTime: shared.uTime,
-      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uLight: light } }));
+      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uSeat: { value: 0 }, uLight: light } }));
     this.drops.name = 'rain'; this.drops.renderOrder = 60;
 
     g = quad(16, [-1, -0.6, -0.1, 0.4, 1]); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
@@ -373,7 +392,8 @@ export class Storm {
     }
     this.was.copy(c);
     this.u.uRain.value = Math.min(1, this.rain + 1.6 * this.snow); this.u.uSnow.value = white; this.u.uWet.value = this.wet * 0.8;
-    this.drops.geometry.instanceCount = DROPS + (this.world.qualityName === 'smooth' ? RAIN * 0.55 | 0 : RAIN);
+    this.u.uSeat.value = fromSeat(camera) * (1 - white);
+    this.drops.geometry.instanceCount = DROPS + GLASS + (this.world.qualityName === 'smooth' ? RAIN * 0.55 | 0 : RAIN);
 
     // lightning
     if (!this.on) return;
@@ -408,7 +428,7 @@ export class Storm {
       }
     }
     const s = this.strike, f = flashAt(time - this.born) * this.strength;
-    this.world.setFlash?.(c.x + near(s.x - c.x), s.y, c.z + near(s.z - c.z), f * 1.6, 0.04);
+    this.world.setFlash?.(c.x + near(s.x - c.x), s.y, c.z + near(s.z - c.z), f * 2.4, 0.05);
   }
 
   // Under every other sky: a cloud flown through leaves drops on the lens (the same few beads as the rain's, no streaks),
@@ -496,25 +516,27 @@ export class Storm {
     // (it wanders: each piece goes on a little from where the last had strayed to, and is drawn home toward the end)
     const run = (px, py, pz, tx, ty, tz, pieces, wide, thin, forks) => { const fx = px, fy = py, fz = pz, j = long / pieces * (forks ? 0.75 : 0.42); let wx = 0, wy = 0, wz = 0; for (let i = 1; i <= pieces; i++) { const t = i / pieces, home = i === pieces ? 0 : 1; wx = (wx * 0.8 + (this._rnd() - 0.5) * 2 * j) * home; wy = (wy * 0.8 + (this._rnd() - 0.5) * 0.8 * j) * home; wz = (wz * 0.8 + (this._rnd() - 0.5) * 2 * j) * home;
       const nx = fx + (tx - fx) * t + wx, ny = fy + (ty - fy) * t + wy, nz = fz + (tz - fz) * t + wz; put(px, py, pz, nx, ny, nz, wide * (1 - thin * t)); px = nx; py = ny; pz = nz; if (forks && (i === 8 || i === 16)) run(px, py, pz, px + (this._rnd() - 0.5) * long * 0.6, py - long * 0.3, pz + (this._rnd() - 0.5) * long * 0.6, 9, 0.42, 0.8, false); } };
-    run(ox, oy, oz, 0, y, 0, BOLT - 18, 0.95, 0, true); for (; n < BOLT; n++) { this.a.setXYZ(n, 0, 0, 0); this.b.setXYZ(n, 0, 0, 0); this.w.setX(n, 0); }
+    run(ox, oy, oz, 0, y, 0, 28, 0.95, 0, true); for (; n < BOLT; n++) { this.a.setXYZ(n, 0, 0, 0); this.b.setXYZ(n, 0, 0, 0); this.w.setX(n, 0); }
     this.a.needsUpdate = this.b.needsUpdate = this.w.needsUpdate = true; let l = this.late[0]; for (const q of this.late) if (q.at < 0) { l = q; break; } l.at = time + s.distance / SOUND; l.distance = s.distance;
     this.tell?.({ distance: s.distance, delay: s.distance / SOUND, x, y, z, bolt: true }); return true;
   }
 
-  // A new shape for the bolt: down from inside the cloud to the ground, each piece wandering off the last, with two
-  // branches that give out on the way.
+  // A new shape for the bolt: down from inside the cloud to the ground. It wanders at every scale (a drift that is kept up for a while, and a jag at each piece), and
+  // throws out branches on the way, most of them high up, each thinner than what it left and giving out in the air; some fork once more.
   _draw(ground) {
     let n = 0;
-    const run = (x, y, z, to, pieces, wide, lean) => {
-      const drop = (y - to) / pieces;
+    const R = () => this._rnd() - 0.5, put = (x, y, z, nx, ny, nz, w) => { this.a.setXYZ(n, x, y, z); this.b.setXYZ(n, nx, ny, nz); this.w.setX(n, w); n++; };
+    const run = (x, y, z, drop, pieces, wide, thin, ax, az, room) => {
+      let vx = 0, vz = 0;
       for (let i = 0; i < pieces && n < BOLT; i++) {
-        const nx = x + (this._rnd() - 0.5) * drop * 1.5 + lean * drop, nz = z + (this._rnd() - 0.5) * drop * 1.5, ny = y - drop;
-        this.a.setXYZ(n, x, y, z); this.b.setXYZ(n, nx, ny, nz); this.w.setX(n, wide * (lean ? 1 - 0.7 * i / pieces : 1)); n++;
-        x = nx; y = ny; z = nz;
-        if (!lean && (i === 8 || i === 15)) run(x, y, z, y - (y - ground) * 0.55, 9, 0.5, i === 8 ? 0.9 : -0.9);
+        vx = vx * 0.84 + R() * 0.62; vz = vz * 0.84 + R() * 0.62; const d = drop * (0.6 + 0.8 * this._rnd()), nx = x + (vx + ax + R() * 1.15) * d, nz = z + (vz + az + R() * 1.15) * d, ny = i === pieces - 1 && room > 1 ? ground : Math.max(y - d, ground);
+        put(x, y, z, nx, ny, nz, wide * (1 - thin * i / pieces)); x = nx; y = ny; z = nz;
+        if (room > 1 ? i > 2 && i < 33 && this._rnd() < 0.27 && n < BOLT - (STEM - i) - 12 : room > 0 && i === 3 && this._rnd() < 0.6 && n < BOLT - 5) {
+          const a = this._rnd() * 6.2832, k = 0.6 + 0.9 * this._rnd(); run(x, y, z, drop * 0.8, room > 1 ? 6 + Math.floor(4 * this._rnd()) : 4, wide * (room > 1 ? 0.42 : 0.6), 0.75, Math.cos(a) * k, Math.sin(a) * k, room - 1);
+        }
       }
     };
-    run(0, this.low + 180, 0, ground, BOLT - 18, 1, 0);
+    run(0, this.low + 180, 0, (this.low + 180 - ground) / STEM, STEM, 1, 0, 0, 0, 2);
     for (; n < BOLT; n++) { this.a.setXYZ(n, 0, 0, 0); this.b.setXYZ(n, 0, 0, 0); this.w.setX(n, 0); }
     this.a.needsUpdate = this.b.needsUpdate = this.w.needsUpdate = true;
   }
