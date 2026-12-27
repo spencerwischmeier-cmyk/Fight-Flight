@@ -1724,6 +1724,8 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 #hangar .hg-strip button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}#hangar .hg-strip button[aria-pressed="true"] i{filter:none}#hangar .hg-strip button[data-state="prize"][aria-pressed="true"] i{filter:brightness(.7) saturate(.7)}
 #hangar .hg-strip button[data-new]::after{right:5px;top:5px;border-radius:2px;line-height:15px}
 @media (max-height:400px){#hangar .hg-strip button{width:104px;height:63px}}
+/* (on its side: with nothing to be won there is room to let the figures breathe) */
+@media (orientation:landscape) and (min-height:385px) and (max-height:480px){#hangar .hg-detail:has(.hg-win[hidden]){gap:8px;padding-top:3px}#hangar .hg-detail:has(.hg-win[hidden]) .hg-bars{gap:7px 16px}#hangar .hg-detail:has(.hg-win[hidden]) .hg-bars div{font-size:9.5px}#hangar .hg-detail:has(.hg-win[hidden]) .hg-traits{font-size:12px}}
 /* the hangar with the phone held upright: the name and the record at the top, the aircraft clear between them and the panel, nothing written over it, and the panel as high as what it holds */
 @media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:calc(466px + var(--gb));max-height:72%;gap:9px;margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:6px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,.82) 44px,rgba(8,11,17,.94) 120px)}
   #hangar:not([data-closer="1"],[data-pick]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
