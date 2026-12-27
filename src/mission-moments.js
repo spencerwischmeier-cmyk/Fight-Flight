@@ -48,9 +48,11 @@ export class Thorn extends Moment {
       return;
     }
     // the place off the right wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
-    _a.copy(P.pos).addScaledVector(F.right, S.slot[0]).addScaledVector(F.forward, S.slot[2]).addScaledVector(F.up, S.slot[1]).sub(e.pos);
-    const l = _a.length(), v = Math.min(155, l * 0.62), vx = P.vel.x + _a.x / (l || 1) * v, vy = P.vel.y + _a.y / (l || 1) * v, vz = P.vel.z + _a.z / (l || 1) * v, q = 1 - Math.exp(-dt * (l < 300 ? 5 : 1.8));
-    e.vel.x += (vx - e.vel.x) * q; e.vel.y += (vy - e.vel.y) * q; e.vel.z += (vz - e.vel.z) * q; e.speed = clamp(e.vel.length(), 95, 640); e.vel.setLength(e.speed); e.pos.addScaledVector(e.vel, dt);
+    _a.copy(P.pos).addScaledVector(F.right, S.slot[0]).addScaledVector(F.forward, S.slot[2]).addScaledVector(F.up, S.slot[1]);
+    // (how that place itself moves: a wing man on the outside of a turn has further to go than the one he sits beside)
+    const W = this.slotV ??= P.vel.clone(), w = this.slotAt ??= _a.clone(), far = w.distanceToSquared(_a) > 90 * 90; if (dt > 0 && !far) { _b.subVectors(_a, w).multiplyScalar(1 / dt); W.lerp(_b, 1 - Math.exp(-dt * 9)); } w.copy(_a); _a.sub(e.pos);
+    const l = _a.length(), close = clamp(1 - (l - 60) / 240, 0, 1), v = Math.min(155, l * (0.62 + close * 0.9)), q = 1 - Math.exp(-dt * (1.8 + close * 10)); _a.multiplyScalar(v / (l || 1)).add(W);
+    e.vel.lerp(_a, q); e.speed = clamp(e.vel.length(), 95, 640); e.vel.setLength(e.speed); e.pos.addScaledVector(e.vel, dt);
     const low = Math.max(0, C.ground?.(e.pos.x, e.pos.z) ?? 0) + 30; if (e.pos.y < low) e.pos.y = low;
     const near = clamp(1 - (l - 40) / 420, 0, 1); _b.copy(e.vel).normalize().lerp(F.forward, near).normalize(); e.fwd.lerp(_b, 1 - Math.exp(-dt * 6)).normalize();
     const nod = this.state === 'beside' && this.held < 1.9 ? Math.sin(this.held * 6.6) * 0.42 * Math.min(1, (1.9 - this.held) * 3) : 0;
@@ -70,7 +72,7 @@ export class Thorn extends Moment {
 // ---------------------------------------------------------------- Cold Morning
 // A winged missile (src/winged.js) on a rail: it comes up slowly out of the scrub in its own white breath, and the seconds are counted out loud. A hit on it there
 // takes whatever stands near with it. Once it has gone it flies low over the sea for Harrow, and can be caught for half a minute.
-export const RAIL = { x: 140, z: 620, at: 13, raise: 12, count: { easy: 62, normal: 50, hard: 44 }, armour: 70, blast: 340, burnt: 700, caught: 300, idle: 300, far: 8500 };
+export const RAIL = { x: 140, z: 620, at: 13, raise: 12, count: { easy: 62, normal: 50, hard: 44 }, armour: 70, blast: 400, burnt: 700, caught: 300, idle: 300, far: 8500 };
 export class Rail extends Moment {
   constructor(...a) { super(...a); if (this.state === 'up') this.state = ''; this.rail = (C, e, dt) => this._stand(e, dt); this.left = RAIL.count[this.level] ?? RAIL.count.normal; this.told = 99; this.n = 0; }
   _raise() {
@@ -127,8 +129,8 @@ export class Powder extends Moment {
   update(dt, run) {
     if (run.over || run.phase < 1 || this.state === 'gone') return; const C = this.C; this.t += dt;
     if (!this.state) {
-      if (this.t < 1) return; const W = C.enemies.find(e => e.alive && e.ship && e.kind === 'escort'); let bd = 1e12; this.e = null;
-      for (const e of C.enemies) if (e.alive && e.ship && e.kind === 'cargo') { const d = W ? e.pos.distanceToSquared(W.pos) : 0; if (d < bd) { bd = d; this.e = e; } }
+      if (this.t < 1) return; let bd = 1e12; this.e = null;          // (the one next to a warship: the first convoy's may still be about, miles off)
+      for (const e of C.enemies) if (e.alive && e.ship && e.kind === 'cargo') { let d = 1e11; for (const o of C.enemies) if (o.alive && o.kind === 'escort') d = Math.min(d, e.pos.distanceToSquared(o.pos)); if (d < bd) { bd = d; this.e = e; } }
       if (!this.e) { if (this.t > 4) this.state = 'gone'; return; }
       this.state = 'sails'; this.e.k = { ...this.e.k, name: 'Ammunition ship', many: 'ammunition ships', tag: 'AMMO' }; this.place = this.e.pos.clone();
     }
@@ -185,7 +187,7 @@ export class Straggler extends Moment {
     if (this.t < STRAGGLE.dump) { f.lagging = Math.min(STRAGGLE.back, (f.lagging ?? 0) + STRAGGLE.slow * 1.5 * dt); f.sinking = STRAGGLE.down * Math.min(1, this.t / 26); }
     else {
       if (this.load < 3 && this.t > STRAGGLE.dump + this.load * 0.8) {          // over the side
-        this.load++; C.chutes?.send?.({ pos: _a.copy(f.pos).addScaledVector(f.fwd, -14).clone(), vel: f.vel.clone().multiplyScalar(0.8), quat: f.quat.clone(), friend: true, kind: 'load', fall: 0 }, 0);
+        this.load++; const c = C.chutes?.send?.({ pos: _a.copy(f.pos).addScaledVector(f.fwd, -14).clone(), vel: f.vel.clone().multiplyScalar(0.8), quat: f.quat.clone(), friend: true, kind: 'load', fall: 0 }, 0); if (c) { c.from = null; c.up.set(0, 1, 0); c.age = 0.6; c.vel.y -= 14; }          // (pushed out over the ramp, not thrown from a seat)
         if (this.load === 1) { this.tell.toast('His load goes over the side', 'info'); this.tell.say('d8Load', 7, 0.5, 9); }
       }
       f.lagging = Math.max(0, f.lagging - STRAGGLE.up * dt); f.sinking = Math.max(0, f.sinking - 22 * dt);
