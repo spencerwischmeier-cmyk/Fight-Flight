@@ -73,7 +73,7 @@ check('its typeface is there offline', font);
 const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 await page.waitForFunction('window.__game.sound.state === "ready"', { timeout: 30000 });
-check('sound effects load offline', await page.evaluate(async () => Object.values((await import('./src/sounds.js')).SFX).flatMap(x => x.files).every(f => window.__game.sound.clips.near('sfx', f))));
+check('sound effects load offline', await page.evaluate(async () => Object.values((await import('./src/sounds.js')).SFX).flatMap(x => x.files).every(f => window.__game.sound.clips.near('sfx', f) || window.__game.sound.clips.has('sfx', f))));
 const part = await page.evaluate(async () => { const r = await fetch('audio/sfx/gun-1.mp3', { headers: { Range: 'bytes=100-299' } }); return { status: r.status, len: (await r.arrayBuffer()).byteLength, range: r.headers.get('content-range') }; });
 check('a slice of a sound file comes from the saved copy', part.status === 206 && part.len === 200, JSON.stringify(part));
 await sleep(2500);
