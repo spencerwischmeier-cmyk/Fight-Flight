@@ -5,6 +5,7 @@ import { game, on } from './game.js';
 import { airframeById } from './airframes.js';
 import { medalById } from './medals.js';
 import { OUTLINES } from './hangar-outlines.js';
+import { jetPic } from './jet-pics.js';
 import { skyPic } from './menu-pics.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
@@ -101,7 +102,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   on('mission:end', m => { last = m; });
   function chip(x) {
     const jet = x.kind === 'jet', c = el(jet && game.hangar?.open ? 'button' : 'div', 'won'); c.dataset.kind = x.kind; if (jet && game.hangar?.open) c.addEventListener('click', () => see(x.id, c));
-    if (jet) c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[x.id] ?? ''}"/></svg>`);
+    if (jet) { const p = el('em', 'jp'); jetPic(p, x.id); c.append(p); }
     const t = el('span'); t.append(el('i', '', x.head), el('b', '', x.kind === 'credits' ? `+${num(x.n)}` : x.name)); c.append(t);
     if (x.kind === 'grade' && art) c.insertAdjacentHTML('afterbegin', art.gradeArt(x.grade, 34, `dg${++drawn}`));
     if (x.kind === 'medal' && art && x.ids?.length) { const bars = x.ids.map(medalById).filter(Boolean).slice(0, 9); c.insertAdjacentHTML('afterbegin', art.rackArt(bars, bars.length > 4 ? 3 : Math.min(2, bars.length), `dm${++drawn}`)); }          // (their ribbons before their names)

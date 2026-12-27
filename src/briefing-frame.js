@@ -5,7 +5,7 @@ const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // The part of the screen the page's words leave free: left, top, right, bottom in points; and the lens for that screen: `fov` in degrees, `f` how many points
 // wide a thing one unit wide is at one unit off, `near` and `far` how much further off the eye stands than on a wide screen, and at most.
 const lens = (box, H, fov, near, far) => ({ ...box, fov, f: H * 0.5 / Math.tan(fov * D / 2), near, far });
-export const freeOf = (W, H) => (W > H ? lens({ l: Math.max(214, W * 0.355), t: 12, r: W - 14, b: H - (H < 380 ? 122 : 130) }, H, 30, 1, 3.6) : lens({ l: 10, t: Math.min(96, H * 0.115), r: W - 10, b: H * 0.52 }, H, 50, 1.45, 5.9));
+export const freeOf = (W, H, name = 0) => (W > H ? lens({ l: Math.max(214, W * 0.355), t: 12, r: W - 14, b: H - (H < 380 ? 122 : 130) }, H, 30, 1, 3.6) : lens({ l: 10, t: Math.max(Math.min(96, H * 0.115), name + 12), r: W - 10, b: H * 0.57 }, H, 50, 1.45, 5.9));
 
 // Where a point of the table falls on the screen, seen from `eye` { at: {x, y, z}, d, yaw, pitch }: out = [x, y, how far off]. `at` falls on the middle of `free`.
 export function project(eye, p, free, out = []) {

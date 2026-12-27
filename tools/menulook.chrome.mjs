@@ -14,7 +14,7 @@ await new Promise(r => server.listen(0, r));
 const LIMIT = +(process.env.LIMIT ?? 300), LONG = Math.max(200, LIMIT) * 1000;          // (seconds: past them it takes no more pictures and joins those it has)
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: LONG, args: ['--no-sandbox', '--hide-scrollbars', '--disable-gpu', '--disable-dev-shm-usage', '--mute-audio'] });
 let bad = 0; const began = Date.now(), said = t => console.log(`${((Date.now() - began) / 1000).toFixed(0)} s  ${t}`), sleep = ms => new Promise(r => setTimeout(r, ms));
-const SIZES = { w: [844, 390], s: [667, 375], p: [390, 844], b: [750, 342] }, shots = [];
+const SIZES = { w: [844, 390], s: [667, 375], p: [393, 852], b: [750, 342] }, shots = [];
 try {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const errs = new Set(); page.on('pageerror', e => errs.add(String(e?.stack ?? e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) errs.add(m.text().slice(0, 300)); });
@@ -42,16 +42,19 @@ try {
     // words that lie over a button they do not belong to, or are cut
     for (const e of document.querySelectorAll(`${sel} :is(p,h2,h3,.won,.db-rank,.db-table,.row>span,#af-figs div,.hn,#hn-rail,#help dd)`)) { if (!e.offsetParent || !e.textContent.trim() || e.closest('button,.m-rows,.strip')) continue; const r = e.getBoundingClientRect(), n = e.id || e.textContent.trim().slice(0, 24); if (r.bottom > H + 1 || r.right > W + 1 || r.left < -1 || r.top < -1) o.push(`${n} runs off (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`); if (getComputedStyle(e).overflow === 'hidden' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push(`${n} is cut`); for (const { b, r: c } of still) if (r.left < c.right - 1 && c.left < r.right - 1 && r.top < c.bottom - 2 && c.top < r.bottom - 2) { o.push(`${n} lies over ${b.id || b.textContent.trim()}`); break; } }
     const P = document.querySelector(sel); if (P && P.scrollHeight > P.clientHeight + 1) o.push(`the page scrolls by ${P.scrollHeight - P.clientHeight}`);
+    const T = document.querySelector(`${sel} #db-table`); if (T?.offsetParent && getComputedStyle(T).overflowY === 'auto' && T.scrollHeight > T.clientHeight + 4) o.push(`the score is cut by ${T.scrollHeight - T.clientHeight}`);
     return [...new Set(o)].slice(0, 6);
   }, sel);
+  // (upright it is Spencer's phone: the game installed, 59 points of the phone's own bar at the top and 34 at the foot)
+  const cdp = await page.createCDPSession(), upright = async on => { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: on ? { top: 59, bottom: 34 } : {} }).catch(e => said(String(e).slice(0, 120))); await page.evaluate(on => { for (const c of ['ios', 'standalone']) document.documentElement.classList.toggle(c, on); }, on); };
   const shoot = async (name, sel, sizes = 'wspb') => {
     if (only && !only.includes(name)) return;
-    for (const k of sizes) {
-      const [w, h] = SIZES[k]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(300);
+    for (const k of sizes) { if (process.env.SIZES && !process.env.SIZES.includes(k)) continue;      // (SIZES=p: upright alone)
+      const [w, h] = SIZES[k]; await upright(k === 'p'); await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(300);
       await page.evaluate(() => { for (const a of document.getAnimations()) try { a.finish(); } catch { /* one that never ends */ } }); const f = path.join(out, `${name}-${k}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push([name, k, f]);
       const o = sel ? await wrong(sel) : []; if (o.length) { bad++; console.log(`  !! ${name} ${w}x${h}: ${o.join('; ')}`); }
     }
-    await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
+    await upright(false); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
   };
   const step = async (name, act, sel, sizes) => { if (Date.now() - began > LIMIT * 1000) return; try { if (act) await page.evaluate(act); await sleep(only && !only.includes(name) ? 90 : 330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
   await page.waitForFunction('window.__game.menus.honours', { timeout: 30000 }).then(() => page.evaluate(() => { G.menus.honours.off = true; }), () => {}); await sleep(600);          // (its page is opened by hand below)
@@ -128,5 +131,5 @@ if ims:
         y+=max(i.height for i in r)+6
     S.save(out,quality=88)`;
 const sheet = (name, keys, cols, W) => { const l = shots.filter(s => keys.includes(s[1])); if (l.length) execFileSync('python3', ['-c', join, JSON.stringify(l), path.join(root, 'shots', name), String(cols), String(W)]); };
-sheet('ml-wide.jpg', 'w', 3, 660); sheet('ml-small.jpg', 'sb', 3, 600); sheet('ml-up.jpg', 'p', 8, 240);
+sheet('ml-wide.jpg', 'w', 3, 660); sheet('ml-small.jpg', 'sb', 3, 600); sheet('ml-up.jpg', 'p', +(process.env.UPCOLS ?? 8), +(process.env.UPW ?? 240));
 console.log(bad ? `${bad} pages with something wrong` : 'every page fits'); process.exit(bad ? 1 : 0);

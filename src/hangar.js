@@ -20,6 +20,7 @@ import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } f
 import { ENGINE, AGILITY, BOOST } from './flight.js';
 import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, gifts, forSale, prizeOf, ERAS, eraOf } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
+import { jetPic } from './jet-pics.js';
 import { DARK, wonHow, howFar } from './hangar-prizes.js';
 import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
@@ -393,7 +394,7 @@ export function install() {
     b.innerHTML = '<span></span><i></i><b></b>';
     b.firstChild.textContent = a.short;
     const pic = b.children?.[1];
-    if (pic?.style && OUTLINES[a.id]) pic.style.setProperty('clip-path', `path(evenodd,"${OUTLINES[a.id]}")`);
+    if (!jetPic(pic, a.id) && pic?.style && OUTLINES[a.id]) pic.style.setProperty('clip-path', `path(evenodd,"${OUTLINES[a.id]}")`);
     // (the strip slides: one given the focus is brought to the middle, so that what lies either side of it shows)
     b.addEventListener('focus', () => { if (tapWas === undefined || game.nav?.show) toMiddle(b); showJet(a.id); });      // (under a finger it must not move away before the finger is up: the click brings it)
     b.addEventListener('pointerdown', () => { tapWas = lookJet; });
@@ -409,6 +410,7 @@ export function install() {
     return b;
   });
   function toMiddle(b, glide = false) {
+    byHand = false;
     const x = b.offsetLeft - (ui.jets.clientWidth - b.offsetWidth) / 2;
     if (!(x === x) || (b.offsetLeft === 0 && !b.offsetWidth)) { b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return; }
     if (glide && ui.jets.scrollTo) ui.jets.scrollTo({ left: x, behavior: 'smooth' }); else ui.jets.scrollLeft = x;
@@ -426,8 +428,9 @@ export function install() {
     b.firstChild.textContent = words;
     const go = now => {
       const list = inKind(kind);
-      if (!list.length || list.some(a => a.id === lookJet)) return;
-      showJet(list[0].id, now);
+      if (!list.length) return;
+      if (list.some(a => a.id === lookJet)) { const t = jetTiles.find(t => t.dataset.jet === lookJet); if (now && t?.offsetWidth) toMiddle(t, true); return; }      // (slid away from: back to it)
+      showJet(list[0].id, now); byHand = false;
       const t = jetTiles.find(t => t.dataset.jet === list[0].id);
       if (t && ui.jets.scrollTo && t.offsetWidth) ui.jets.scrollTo({ left: t.offsetLeft - 18, behavior: now ? 'smooth' : 'auto' });
     };
@@ -436,6 +439,17 @@ export function install() {
     ui.groups.appendChild(b);
     return b;
   });
+  // (which group is marked: the one of the aircraft on show while its picture is in the strip, and once the strip has been slid away from it the group that stands in the middle)
+  function kindShown() {
+    let kind = kindOf(airframeById(lookJet) ?? AIRFRAMES[0]); const x = ui.jets?.scrollLeft, w = ui.jets?.clientWidth;
+    if (byHand && w > 0 && x >= 0) {
+      const seen = t => t.offsetLeft + t.offsetWidth * 0.6 > x && t.offsetLeft + t.offsetWidth * 0.4 < x + w, mine = jetTiles.find(t => t.dataset.jet === lookJet);
+      if (mine?.offsetWidth && !seen(mine)) { const t = jetTiles.reduce((a, b) => (Math.abs(b.offsetLeft + b.offsetWidth / 2 - x - w / 2) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - x - w / 2) ? b : a)), a = airframeById(t.dataset.jet); if (a) kind = kindOf(a); }
+    }
+    for (const b of kindBtns) mark(b, 'aria-pressed', String(b.dataset.kind === kind));
+  }
+  let slid = 0, byHand = false; for (const n of ['pointerdown', 'touchstart', 'wheel']) ui.jets?.addEventListener?.(n, () => { byHand = true; }, { passive: true });
+  ui.jets?.addEventListener?.('scroll', () => { slid ||= requestAnimationFrame(() => { slid = 0; if (isOpen) kindShown(); }); }, { passive: true });
   // the strip in its order, and how many of each: only when something has been bought or won
   function sortStrip() {
     const by = KINDS.map(([k]) => inKind(k)), key = by.map(l => l.map(a => a.id).join()).join('/');
@@ -666,13 +680,14 @@ export function install() {
       // (the missions part makes its lists afresh each time it is asked: asked once here, for all of those to be won)
       const now = { store: game.store, school: game.school, missions: m ? { open: m.open, prove: m.prove, list: m.list, extras: m.extras, proving: m.proving } : null };
       sortStrip();
-      for (const b of kindBtns) mark(b, 'aria-pressed', String(b.dataset.kind === kindOf(airframeById(lookJet) ?? AIRFRAMES[0])));
+      kindShown();
       for (const b of jetTiles) {
         const a = airframeById(b.dataset.jet), have = progress.owns('jet', a.id), won = a.prize && !have, far = won ? howFar(a, progress.record, now) : null;
         mark(b, 'data-state', a.id === flown ? 'on' : have ? 'owned' : won ? 'prize' : 'locked');
         mark(b, 'aria-pressed', String(a.id === lookJet));
         mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : won ? `${wonHow(a)} to win it. ${far.words}` : num(a.price) + ' credits'}`);
         say(b.lastChild, a.id === flown ? 'Flying' : have ? 'Owned' : won ? far.short : num(a.price));
+        b.style?.setProperty?.('--v', `${won ? Math.round(far.part * 100) : 0}%`);      // (how far he has come toward it: a line along the foot of its picture)
         const fresh = progress.fresh.includes(a.id);
         if (b.hasAttribute('data-new') !== fresh) { if (fresh) b.setAttribute('data-new', ''); else b.removeAttribute('data-new'); }
       }
@@ -693,6 +708,7 @@ export function install() {
         if (u.hidden !== !other) u.hidden = !other;
         if (other && u.style.getPropertyValue('--m') !== w) u.style.setProperty('--m', w);
       });
+      if (ui.jetBars) mark(ui.jetBars, 'data-vs', other ? `Against your ${mine.short}` : '');      // (what the white stroke on each bar is: said over them where there is room, upright)
       if (ui.jetTrade) say(ui.jetTrade, other ? `${trade(a, mine)} than your ${mine.short}.` : '');
       tradeShown();
       if (ui.jetFlown) say(ui.jetFlown, flownWords(a));
@@ -1152,7 +1168,7 @@ export function install() {
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
-    if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + (card || r.top)) / 2 / H; view.fill = 0.92; }       // panel along the bottom
+    if (r.width > W * 0.7) { let top = 64; if (H > W) for (const q of ['.hg-title', '#hg-jet-log']) top = Math.max(top, document.querySelector?.(q)?.getBoundingClientRect?.().bottom || 0); view.cx = 0.5; view.cy = (top + (card || r.top)) / 2 / H; view.fill = 0.96; }       // panel along the bottom (upright: between the words at the top and the panel)
     else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; view.fill = clamp(0.86 * r.left / W, 0.36, 0.56); }                                // panel down the right-hand side
   }
   const slide = k => { view.k = k; };

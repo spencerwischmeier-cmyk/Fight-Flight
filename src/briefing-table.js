@@ -408,7 +408,8 @@ export function installTable({ renderer, world, post }) {
   // the part of the screen the page's words leave free: measured on the page when it has settled, and again when the screen is turned
   let free = freeOf(844, 390), box = null, size = 0; const room_ = [D.getElementById('db-path')?.parentElement, D.getElementById('db-tabs'), D.getElementById('db-flown')], room2_ = [D.getElementById('af-path'), null, D.getElementById('af-flown')];      // (the debrief's own: the side its flat chart stands on; and free flight's)
   function measure() {
-    if (fall) return; const W = innerWidth, H = innerHeight, now = W * 10000 + H + (telling ? 0.5 : 0); if (box && now === size && (box.n > 1 || clock < box.t)) return; size = now; free = freeOf(W, H); box = { n: (box?.n ?? 0) + 1, t: clock + 1 };
+    if (fall) return; const W = innerWidth, H = innerHeight, now = W * 10000 + H + (telling ? 0.5 : 0); if (box && now === size && (box.n > 1 || clock < box.t)) return; size = now; free = freeOf(W, H, W < H && !telling ? D.getElementById('br-name')?.getBoundingClientRect?.().bottom || 0 : 0);      // (upright: under the mission's name, wherever the phone's own bar has pushed that)
+    box = { n: (box?.n ?? 0) + 1, t: clock + 1 };
     if (telling) { const [r, t, f] = (log.id === FREE ? room2_ : room_).map(e => e?.getBoundingClientRect?.()); if (r?.width > 80) { free.l = r.left; free.r = r.right; free.t = Math.max(r.top, t?.height ? t.bottom : 0) + 2; free.b = f?.height ? f.top - 4 : r.bottom - 26; if (free.b - free.t < 90) free.b = r.bottom; } return; }
     const c = cap?.getBoundingClientRect?.(), s = skip?.getBoundingClientRect?.(), f = steps?.getBoundingClientRect?.(); if (c?.height > 0) free.b = Math.min(free.b, c.top - 6); if (s?.width > 0) free.r = Math.min(free.r, s.right); if (W > H && f?.width > 0 && f.right < W * 0.5) free.l = Math.max(W * 0.3, f.right + 10);
   }

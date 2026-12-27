@@ -6,7 +6,7 @@
 // opens its briefing) unless the address says ?menus=1.
 import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
-import { OUTLINES } from './hangar-outlines.js';
+import { jetPic, SHEET } from './jet-pics.js';
 import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
 import { hasPic, picOf, skyPic } from './menu-pics.js';
@@ -89,16 +89,17 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const purse = el('u'); purse.id = 'fl-purse'; $('flown')?.append(purse);
   const put = (b, t) => { if (b && b.dataset.say !== t) b.dataset.say = t; };
   const tag = (b, t) => { if (b && (b.dataset.tag ?? '') !== t) { if (t) b.dataset.tag = t; else delete b.dataset.tag; } };
-  let within = null;
+  let within = null, sky = null;          // (the aircraft he can pay for; the sky chosen on free flight's page)
   // (a small dash for each mission or rival, amber once it is done)
   const marks = (b, { done, all }) => { if (!b || !all) return; let t = b.querySelector('.ticks'); if (!t) b.append(t = el('i', 'ticks')); if (t.dataset.n !== `${done}/${all}`) { t.dataset.n = `${done}/${all}`; t.style.setProperty('--n', all); if (all > 10) t.style.setProperty('--t', '7.4px'); t.style.setProperty('--d', done); } };
   // (and how much of the price of the next aircraft he has together, as a bar in the same place)
   const gauge = (b, part) => { if (!b) return; let t = b.querySelector('.gauge'); if (!t) { if (part == null) return; b.append(t = el('i', 'gauge')); } t.hidden = part == null; const v = (part ?? 0).toFixed(3); if (t.dataset.v !== v) { t.dataset.v = v; t.style.setProperty('--v', v); } };
   // (the first button shows the picture of what it leads to: hangar-title.js says in data-to what that is)
-  let warm = null, warming = 0;          // (the large photograph of the same place is fetched a little later: the list, the briefing and the launch then have it at once, and nothing goes from dark to light)
+  let warm = null, warming = 0, small = null;          // (the large photograph of the same place is fetched a little later: the list, the briefing and the launch then have it at once, and nothing goes from dark to light)
   function firstPicture() {
     const b = $('go-first'), id = b?.dataset.to; if (!b || id == null || b.dataset.pic === id) return; b.dataset.pic = id; const m = id ? M()?.about?.(id) : null;
     b.style.setProperty('--pic', m || id === '' ? `url(${m ? pictureOf(m, true) : skyPic('dawn', true)})` : 'none');          // (flight school has a clear morning)
+    if (live && !small) setTimeout(() => { small = new Image(); small.src = SHEET; }, 2500);          // (and the small photographs of the aircraft, for the hangar's list and the page of choosing)
     clearTimeout(warming); if (live && m) warming = setTimeout(() => { if (game.started) return; warm = new Image(); warm.src = pictureOf(m); }, 4000);
   }
   function words() {
@@ -106,10 +107,16 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     try {
       const m = M(), p = P(), r = m?.rivals, d = m?.daily, left = AIRFRAMES.filter(a => !p?.owns?.('jet', a.id));
       const at = standing({ campaign: m?.campaign, rivals: r, daily: !!d && !d.today?.won, credits: p?.credits ?? 0, shop: left.filter(forSale).sort((x, y) => x.price - y.price), own: AIRFRAMES.length - left.length, all: AIRFRAMES.length, fresh: p?.fresh?.length ?? 0 });
-      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, as long as you like'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); gauge(hang, at.hangar.part); within = at.hangar.jet;
+      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, as long as you like'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); gauge(hang, at.hangar.part); within = at.hangar.jet; views(m, r);
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
       if (front?.up && p?.record?.stats?.sorties > 0) { const f = F.querySelector('.foot'), hi = `Welcome back, ${p.standing.name.toLowerCase()}`; if (f && f.textContent !== hi) f.textContent = hi; }          // (the advice about sound is for the first time)
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
+  }
+  // (each way on shows what it leads to, going out to the left under the words: the last mission cleared, the rival who waits, the sky chosen, the aircraft he would find)
+  function views(m, r) {
+    if (!live) return; const shot = (b, url, jet) => { if (!b) return; const k = url ?? jet ?? ''; if (b.dataset.shot === k) return; b.dataset.shot = k; let i = b.querySelector('.shot'); if (!i) b.prepend(i = el('i', 'shot')); if (jet) jetPic(i, jet); else i.style.backgroundImage = k ? `url(${k})` : 'none'; };
+    const c = (m?.list ?? []).filter(x => x.cleared).at(-1), f = (r?.list ?? []).find(x => x.unlocked !== false && !x.cleared) ?? r?.list?.at(-1);
+    shot(camp, c ? pictureOf(m.about?.(c.id) ?? c, true) : skyPic('dawn', true)); shot(duel, f ? pictureOf(m.about?.(f.id) ?? f, true) : null); shot(fly, skyPic(sky ?? S()?.homeSky, true)); shot(hang, null, within ?? P()?.selected?.jet);
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
@@ -126,7 +133,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 
   // ---- free flight's page: the sky, who else is up, and where from
-  const free = $('free'); let sky = null;
+  const free = $('free');
   if (free) {
     const strip = $('fr-skies'), all = (S()?.skies ?? []).filter(k => SKY[k]);
     const cards = all.map(k => {
@@ -227,7 +234,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     jets.textContent = ''; wps.textContent = '';
     tiles = own.map(a => {
       const b = el('button', 'pk-jet'), good = job?.mission && M()?.fits?.(job.mission.id, a) === 'good';
-      b.dataset.jet = a.id; b.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[a.id] ?? ''}"/></svg>`; b.append(el('b', '', a.short), el('span', '', good ? asks?.[1] ?? 'Suits it' : bestOf(H().bars?.(a) ?? bars(a)))); if (good) b.dataset.good = '';
+      b.dataset.jet = a.id; { const i = el('i'); jetPic(i, a.id); b.append(i); } b.append(el('b', '', a.short), el('span', '', good ? asks?.[1] ?? 'Suits it' : bestOf(H().bars?.(a) ?? bars(a)))); if (good) b.dataset.good = '';
       const take = () => { if (P().selected.jet !== a.id) { P().select('jet', a.id); H().showJet(a.id); refresh(); } };
       b.addEventListener('click', () => { tick(); take(); }); b.addEventListener('focus', () => { if (game.nav?.show) take(); });
       jets.append(b); return b;

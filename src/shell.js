@@ -18,10 +18,27 @@ export class Shell {
     const root = document.documentElement;
     root.classList.toggle('ios', this.ios);
     root.classList.toggle('standalone', this.standalone);
+    this.fillScreen();
+    for (const [w, t] of [['resize', 0], ['orientationchange', 350], ['pageshow', 350], ['pageshow', 1500]]) addEventListener(w, () => { this.fillScreen(); if (t) setTimeout(() => { const was = this.tall; this.fillScreen(); if (was !== this.tall) dispatchEvent(new Event('resize')); }, t); });      // (the phone may say its new height late: the picture is then made anew)
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.prompt = e; this.onChange(); });
     addEventListener('appinstalled', () => { this.prompt = null; this.installed = true; this.onChange(); });
     for (const name of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(name, () => this.onChange());
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.awake) this.keepAwake(true); });
+  }
+
+  // An iPhone's installed page held upright is laid out one status bar too short, though it is drawn from the very top of the glass: under every page a dead band was left at the foot (59 points
+  // on Spencer's phone). The page is told its true height: `html.tall` in index.html makes the body as high as the glass and the box that everything fixed is measured from, and whoever asks for
+  // `innerHeight` gets the same. Only where the band is just what the bar at the top takes; kept until the phone is turned (the page's own height may come right once it is taller).
+  fillScreen(root = document.documentElement) {
+    const real = this.realHeight ??= Object.getOwnPropertyDescriptor(window, 'innerHeight')?.get; if (!real || !this.ios || !this.standalone) return;
+    const H = real.call(window), S = Math.max(screen.width, screen.height), upright = innerWidth < H, gap = S - H;
+    if (!upright) this.tall = 0;
+    else if (!this.tall && gap > 0 && gap <= 80) {
+      const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top)'; root.appendChild(p); const bar = p.getBoundingClientRect().height; p.remove();
+      if (bar >= gap - 4) this.tall = S;
+      if (this.tall && !this.told) { this.told = true; Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => this.tall || real.call(window) }); }
+    }
+    root.classList.toggle('tall', !!this.tall); if (this.tall) root.style.setProperty('--tall', `${this.tall}px`);
   }
 
   // Opened from the Home Screen (or installed), rather than in a browser tab.
@@ -108,7 +125,7 @@ export class Shell {
 }
 
 // The photographs (art/): most are fetched on the title and kept as they pass, but the deck's and the cliffs' only when somebody comes near them.
-export const ART = ['apron', 'boil', 'corrugated', 'crag', 'deck', 'foam-2', 'grass', 'gravel', 'plating', 'runway', 'smoke', 'soil', 'trees-2', 'wall', 'worn-hoarfell', 'brook-cleftmoor', 'brook-harrow', 'brook-kiln-head', 'brook-stonewake', 'pic-cold-morning', 'pic-hard-frost', 'pic-harrow-watch', 'pic-ironwake', 'pic-last-light', 'pic-long-arms', 'pic-long-shadows', 'pic-low-tide', 'pic-midnight-hold', 'pic-needles-eye', 'pic-nightwharf', 'pic-rival-daybreak', 'pic-rival-lamplighter', 'pic-rival-oldseven', 'pic-rival-tollgate', 'pic-salt-road', 'pic-slow-freight', 'pic-wasp-season', 'pic-long-swell', 'pic-small-light', 'pic-following-sea', 'pic-lights-out', 'pic-evensong', 'pic-sky-dawn', 'pic-sky-dusk', 'pic-sky-mist', 'pic-sky-night', 'pic-sky-noon', 'pic-sky-overcast', 'pic-sky-rainbow', 'pic-sky-storm', 'burst', 'burst-heat', 'hangar-light-2', 'pic-sky-front', 'pic2-cold-morning', 'pic2-evensong', 'pic2-following-sea', 'pic2-hard-frost', 'pic2-harrow-watch', 'pic2-ironwake', 'pic2-last-light', 'pic2-long-arms', 'pic2-long-shadows', 'pic2-low-tide', 'pic2-midnight-hold', 'pic2-needles-eye', 'pic2-nightwharf', 'pic2-rival-daybreak', 'pic2-rival-lamplighter', 'pic2-rival-magpie', 'pic2-rival-oldseven', 'pic2-rival-tollgate', 'pic2-rival-wren', 'pic2-salt-road', 'pic2-sky-dawn', 'pic2-sky-dusk', 'pic2-sky-front', 'pic2-sky-mist', 'pic2-sky-night', 'pic2-sky-noon', 'pic2-sky-overcast', 'pic2-sky-rainbow', 'pic2-sky-storm', 'pic2-slow-freight', 'pic2-wasp-season', 'pic2-white-water'].map(f => `art/${f}.webp`);
+export const ART = ['jets-1', 'apron', 'boil', 'corrugated', 'crag', 'deck', 'foam-2', 'grass', 'gravel', 'plating', 'runway', 'smoke', 'soil', 'trees-2', 'wall', 'worn-hoarfell', 'brook-cleftmoor', 'brook-harrow', 'brook-kiln-head', 'brook-stonewake', 'pic-cold-morning', 'pic-hard-frost', 'pic-harrow-watch', 'pic-ironwake', 'pic-last-light', 'pic-long-arms', 'pic-long-shadows', 'pic-low-tide', 'pic-midnight-hold', 'pic-needles-eye', 'pic-nightwharf', 'pic-rival-daybreak', 'pic-rival-lamplighter', 'pic-rival-oldseven', 'pic-rival-tollgate', 'pic-salt-road', 'pic-slow-freight', 'pic-wasp-season', 'pic-long-swell', 'pic-small-light', 'pic-following-sea', 'pic-lights-out', 'pic-evensong', 'pic-sky-dawn', 'pic-sky-dusk', 'pic-sky-mist', 'pic-sky-night', 'pic-sky-noon', 'pic-sky-overcast', 'pic-sky-rainbow', 'pic-sky-storm', 'burst', 'burst-heat', 'hangar-light-2', 'pic-sky-front', 'pic2-cold-morning', 'pic2-evensong', 'pic2-following-sea', 'pic2-hard-frost', 'pic2-harrow-watch', 'pic2-ironwake', 'pic2-last-light', 'pic2-long-arms', 'pic2-long-shadows', 'pic2-low-tide', 'pic2-midnight-hold', 'pic2-needles-eye', 'pic2-nightwharf', 'pic2-rival-daybreak', 'pic2-rival-lamplighter', 'pic2-rival-magpie', 'pic2-rival-oldseven', 'pic2-rival-tollgate', 'pic2-rival-wren', 'pic2-salt-road', 'pic2-sky-dawn', 'pic2-sky-dusk', 'pic2-sky-front', 'pic2-sky-mist', 'pic2-sky-night', 'pic2-sky-noon', 'pic2-sky-overcast', 'pic2-sky-rainbow', 'pic2-sky-storm', 'pic2-slow-freight', 'pic2-wasp-season', 'pic2-white-water'].map(f => `art/${f}.webp`);
 
 // The sounds kept for offline play, a lot at a time and never while somebody is flying: first what any flight needs, then the rest of the lines,
 // and of the music only the tracks that have been heard (all of it is forty megabytes; sw.js plays another of its kind in place of one not kept).
