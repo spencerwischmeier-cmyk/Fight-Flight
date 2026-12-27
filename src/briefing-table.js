@@ -146,8 +146,6 @@ export function installTable({ renderer, world, post }) {
     if (c.sites) { const spots = []; for (const [kind, x, z] of c.sites) { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), s = kind === 'fuel' ? 0.0115 : 0.0135; place(x, z, heightAt(x, z), g.position); g.rotation.y = (x * 0.7 + z) % 6.28; g.renderOrder = 4; spots.push(g.position.clone().setY(g.position.y + s * 0.9));
       m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { g.material.uniforms.uOn.value = k; g.scale.set(s, s * Math.max(0.02, ease(age * 1.8)), s); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = g.hurt ?? 0; }); }
       if (c.name) name(m, c.name, spots); }
-    if (c.fell) { const f = c.fell, p = stand(f.at[0], f.at[1], Math.max(f.h, heightAt(f.at[0], f.at[1]) + 30)), foot = place(f.at[0], f.at[1], heightAt(f.at[0], f.at[1])).y, a = 0.011, X = ribbons([[new V(-a, 0, -a), new V(a, 0, a)], [new V(-a, 0, a), new V(a, 0, -a)], [new V(0, 0, 0), new V(0, foot - p.y, 0)]], col, u, { w: 1.6 }), b = burstOf(0.07, col, u); X.position.copy(p); b.position.copy(p);
-      add(X, k => { X.material.uniforms.uOn.value = k * 0.85; }); add(b, (k, age) => { b.material.uniforms.uAge.value = Math.min(1, age / 1.3); b.material.uniforms.uOn.value = age < 1.3 ? 1 : 0; b.visible = age < 1.3; }); if (f.name) name(m, f.name, [p.clone()]); }
     if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.tag) tagged.add(c.tag);
     if (c.strike) strike(m, c.strike, col, add);
@@ -251,7 +249,8 @@ export function installTable({ renderer, world, post }) {
   function dressSteps() { if (!steps?.dataset) return; steps.dataset.strip = ''; for (const e of lists()) { e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-pressed', 'false'); } }
 
   // the end of it: everything there at once, and the eye goes slowly round it all
-  function rest() { over = true; hand.still = Math.min(hand.still, 9); dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; if (!pick) whole(); }
+  function rest() { over = true; if (tale) { const c = COLOUR[against?.won === false ? 'foe' : 'goal']; u.uCall.value.set(c[0], c[1], c[2], 1); chime('tableScan', 0.6); }      // (all told: the rim says once how it ended)
+    hand.still = Math.min(hand.still, 9); dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; if (!pick) whole(); }
   function whole() { seg = { near: tale ? 1.5 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; }
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;
@@ -294,7 +293,7 @@ export function installTable({ renderer, world, post }) {
   on('hit', (damage, why, light) => { if (game.started && log.id && !light && damage < 100) log.hit(game.flight?.pos); });
   // his best flight at each mission is kept (a kilobyte each, in the game's own store) and flies beside him the next time it is told
   const BEST = 'ways'; let against = null; const kept = () => { try { return JSON.parse(game.store?.get?.(BEST, '') || '{}') ?? {}; } catch { return {}; } };
-  on('mission:end', r => { against = null; if (!r?.id || r.id !== log.id || r.daily || !storyOf(r.id)) return; const all = kept(), was = all[r.id]; against = { id: r.id, was: unpack(was) }; if (r.won && !r.resumed && r.score > (was?.s ?? 0)) { const p = pack(log); if (p) { all[r.id] = { ...p, s: r.score }; try { game.store?.set?.(BEST, JSON.stringify(all)); } catch { /* full: no matter */ } } } });
+  on('mission:end', r => { against = null; if (!r?.id || r.id !== log.id || r.daily || !storyOf(r.id)) return; const all = kept(), was = all[r.id]; against = { id: r.id, was: unpack(was), won: r.won }; if (r.won && !r.resumed && r.score > (was?.s ?? 0)) { const p = pack(log); if (p) { all[r.id] = { ...p, s: r.score }; try { game.store?.set?.(BEST, JSON.stringify(all)); } catch { /* full: no matter */ } } } });
   function review(from = log, goal = null) {
     const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
