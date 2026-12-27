@@ -282,7 +282,7 @@ function order() {                            // true while there is something t
 function orderPasses(...list) { if (!NOORDER) for (const p of list) if (p?.scene) try { renderer.compile(p.scene, p.camera); } catch (e) { console.warn('shaders ahead', e); } }
 function orderFirst() {                       // (nothing, or a promise while there is something to wait for)
   if (NOORDER || lost) return null;
-  const seen = new Set(), t = performance.now(); let n = 0;
+  const seen = new Set(), t = performance.now(), firsts = []; let n = 0;
   jet.cockpit?.hang?.(jet.scene, false);      // (the seat's lamp: it joins the scene as it is first drawn, and every shader is built for a count of lamps)
   combat.prepare(camera);                     // (what of the fight is to be seen: as in draw(), where it is done again)
   renderer.setRenderTarget(world.hdr);
@@ -290,11 +290,14 @@ function orderFirst() {                       // (nothing, or a promise while th
     jet.scene.traverseVisible(o => {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || shapeless(o)) return;      // (shapeless: its shape is still to come, and a shader for a shape of nothing is another shader: Harrow's, the longest of all, was built twice)
       const k = `${[].concat(o.material).map(m => m.id)} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
-      if (!seen.has(k)) { seen.add(k); n++; renderer.compile(o, camera, jet.scene); }
+      if (!seen.has(k)) { seen.add(k); n++; renderer.compile(o, camera, jet.scene); firsts.push(o); }
     });
   } catch (e) { console.warn('shaders ahead', e); } finally { renderer.setRenderTarget(null); }
   const F = game.orderedFirst = { of: n, waited: 0, programs: renderer.info.programs?.length ?? 0, ms: 0 }, busy = () => performance.now() - t < 3000 && !lost && renderer.info.programs?.some(p => p.isReady && !p.isReady());
-  return busy() ? (async () => { do { F.waited++; await nextFrame(); } while (busy()); F.ms = Math.round(performance.now() - t); })() : null;
+  // (round 23: and each is drawn once, by itself, as soon as its own shader is built, three a frame while others still are, then five: what an iPhone builds at a first draw, src/warm-bits.js, was all of it in the title's first picture)
+  const built = o => [].concat(o.material).every(m => { const p = renderer.properties.get(m).currentProgram; return !p?.isReady || p.isReady(); });
+  const some = most => { for (let i = 0; i < firsts.length && most > 0;) if (built(firsts[i])) { bits.alone(firsts.splice(i, 1)[0]); F.drawn = (F.drawn ?? 0) + 1; most--; } else i++; };
+  return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 5); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
 }
 const NOWARM = params.has('nowarm');
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
@@ -737,7 +740,7 @@ function tick(now) {
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
   if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
-  const down = started && combat.player.dead, wasCovered = covered; covered = underPage();
+  const down = started && combat.player.dead, wasCovered = covered; covered = underPage(); game.hid = covered || !!table?.on;      // (`hid`: nothing of the world is in the picture)
   if (wasCovered && !covered) world.reset = true;            // (seen again: the cloud picture starts afresh)
   if (!paused) {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)

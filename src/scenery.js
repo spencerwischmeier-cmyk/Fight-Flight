@@ -1520,14 +1520,15 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   let falls = 0;
   const setDetail = step => {
     detail = step; triangles = 0;
-    for (const it of items) {
-      if (it.lazy) { it.plan(); continue; }
-      remake(it, it.mesh, 'geometry', it.home ? step * 2 : it.parts ? step * 4 : step);
-      triangles += it.mesh.geometry.index.count / 3;
-      if (it.parts) it.tasks = partTasks(it);
-    }
+    for (const it of items) detailOne(it, step);
     trees?.refresh(step);
   };
+  function detailOne(it, step) {
+    if (it.lazy) { it.plan(); return; }
+    remake(it, it.mesh, 'geometry', it.home ? step * 2 : it.parts ? step * 4 : step);
+    triangles += it.mesh.geometry.index.count / 3;
+    if (it.parts) it.tasks = partTasks(it);
+  }
   setDetail(world.qualityName === 'smooth' ? 2 : 1);
 
   // Just before each frame is drawn: put every island at its copy nearest the camera. (The jet's hop across the
@@ -1649,8 +1650,23 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) go(() => setDetail(detail));
     go(() => shadeBuilt(sh)); for (const t of [...towns, ...crags]) go(() => shadeTowns(sh, t)); go(() => shadeClose(sh[islands.indexOf(big)], true));
   };
+  // A mission's sky is laid out behind its briefing, where nothing of the world is seen (game.hid): the shadows on every island, town and house a piece a frame, and what the aircraft mirror under it.
+  // All at once, as the picture cut to the flight, they were its longest frame. Back at the menu the sky that is up is laid again, the same way.
+  let laid = null, laying = null;                         // the sky whose shadows lie on the land in place of those of the sky that is up; whose are being laid
+  const layAhead = () => {
+    const b = game.missions?.briefed?.sky, to = !game.started && game.hid && b && b !== sky && skies[b] ? b : sky;
+    if (to === sky && !laid && !laying) return;           // (as nearly always)
+    if (game.started) { shadeLand(sky); return; }         // (off into another sky than the one that was read about: at once)
+    if (to === (laying ?? laid) || change.to || jobs.some(j => j.sky === to)) return;      // (its shadows themselves are still being worked out)
+    const sh = shadesOf(to), mine = ++shading, step = detail, go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
+    items.forEach((it, k) => { if (!it.lazy) go(() => { const n = triangles; it.shade = sh[k]; detailOne(it, step); triangles = n; }); });
+    go(() => trees?.refresh(step)); go(() => shadeBuilt(sh)); for (const t of bearers) go(() => shadeTowns(sh, t)); if (to === sky) go(() => shadeClose(sh[islands.indexOf(big)], true));      // (the airfield's own shadows ask where the sun stands now: with the sky itself)
+    if (to !== sky) go(() => { if (game.hid) mirrorOf(to); });
+    go(() => { laid = to === sky ? null : to; laying = null; });
+  };
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
-    const sh = shadesOf(name); shading++;
+    const sh = shadesOf(name); shading++; const there = laid === name && !laying; laid = laying = null;
+    if (there) { shadeClose(sh[islands.indexOf(big)]); for (const t of towns) t.mesh?.moved?.(); return; }      // (laid behind the briefing)
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];      // (the north sees to its own: its plan)
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
@@ -1724,7 +1740,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   let idle = 0;
-  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); if (jobs.length) jobs.shift()(); else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); } });      // (the title screen has time for it)
+  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); if (jobs.length) jobs.shift()(); else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer); on('ahead', () => melt.ready());
