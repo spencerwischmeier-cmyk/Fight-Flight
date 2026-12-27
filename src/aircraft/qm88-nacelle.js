@@ -104,7 +104,7 @@ export function nacelle({ sign, far }) {
 export function ramp({ sign }) {
   const s = sec(-3.3), x0 = s.cx - s.hw, y0 = s.cy - s.hh, y1 = s.cy + s.hh, skin = [], dark = [];
   // (round 19: a plate with a rounded front edge and round corners, its lower one drawn well up, thick as a hand and closed on all four sides: it was a card with a corner like a dagger's)
-  const front = h => -5.1 + h * 0.5 + 0.42 * Math.max(0, 1 - h / 0.2) ** 2.2 + 0.2 * Math.max(0, (h - 0.88) / 0.12) ** 2, zs = [0, 0.012, 0.045, 0.3, 0.62, 1], X = t => x0 + 0.03 + 0.25 * t ** 1.15;
+  const front = h => -4.62 + h * 0.42 + 0.42 * Math.max(0, 1 - h / 0.2) ** 2.2 + 0.2 * Math.max(0, (h - 0.88) / 0.12) ** 2, zs = [0, 0.012, 0.045, 0.3, 0.62, 1], X = t => x0 + 0.03 + 0.25 * t ** 1.15;
   const tall = (t, h) => { const k = Math.max(0, 1 - t / 0.62) ** 1.6; return lerp(y0 + 0.02 + 0.34 * k, y1 - 0.02 - 0.05 * k, h); }, at = (t, h, x) => [sign * x, tall(t, h), lerp(front(h), -2.7, t)];
   // (its upper half wears the colours of the back and its lower half those of the belly, like the walls behind it)
   for (const [hs, up] of [[[0, 0.012, 0.06, 0.2, 0.5], false], [[0.5, 0.88, 0.95, 0.988, 1], true]]) {

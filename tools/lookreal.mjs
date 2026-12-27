@@ -1,7 +1,7 @@
 // The LOOK bot's eye in the REAL game (full quality, no test hook): the paint on the runway and in the air, from any place about the aircraft.
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/lookreal.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet of pictures, 640 wide each
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
-//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, g 8 (the wings bend), high (metres up), seat 1 (from the seat; with from null), inside 0.4 (in the nearest cloud that thick), room 1 (the hangar's showroom, its own camera; put these first), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
+//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, g 8 (the wings bend), high (metres up), seat 1 (from the seat; with from null), inside 0.4 (in the nearest cloud that thick), room 1 (the hangar's showroom, its own camera; put these first; look "cockpit" "nose" "tail" "above" "wheels": from close by), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -40,7 +40,7 @@ try {
   });
   let s = { sky: 'noon', film: 2 }, was = {};
   for (const next of JSON.parse(list)) {
-    s = { wait: 14, ...s, foe: null, friend: null, ...next };
+    s = { wait: 14, ...s, foe: null, friend: null, hand: null, ...next };
     const scheme = /^[\d.]+$/.test(s.paint ?? '') ? schemeOf(decode(s.paint)) : null;
     await page.evaluate(async (s, was, scheme) => {
       const G = window.__game; window.S = s.room ? {} : s;
@@ -61,6 +61,8 @@ try {
         console.log('found', best, at?.toArray().join(' ')); if (at) { G.flight.pos.copy(at); G.flight.heading = Math.atan2(S.x, S.z); G.flight.pitch = -Math.max(0, Math.asin(S.y) - 0.12); G.flight.bank = 0; G.flight._sync?.(); }
       }
       const paint = scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet ?? 'sf26')); if (s.jet !== was.jet) G.jet.setAirframe(s.jet ?? 'sf26', paint || undefined); if (!s.room && was.room) G.hangar.close({ snap: true }); if (s.room && !was.room) { G.hangar.open({ snap: true }); await new Promise(r => setTimeout(r, 400)); } if (paint) G.jet.setPaint(paint);
+      if (s.room && s.look) { const D = document, near = D.querySelector('#hg-look'); if (near?.getAttribute('aria-pressed') !== 'true') near?.click(); await new Promise(r => setTimeout(r, 350)); D.querySelector(`#hg-looks [data-look="${s.look}"]`)?.click(); }      // (`look` "cockpit", "tail", ...: the hangar's own close looks)
+      if (s.hand) G.jet.tub.hand.value.set(...s.hand);
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
       G.jet.paintNow(); if (s.film && !s.room) window.film(s.film);
     }, s, was, scheme);
