@@ -1,5 +1,5 @@
 # Makes art/burst.webp and art/burst-heat.webp (src/burst-picture.js) out of what tools/bakeburst.c works out.
-#   python3 tools/bakeburst.py [cells across: 96] [seed: 7]         works it out (some two minutes of processor) and packs it
+#   python3 tools/bakeburst.py [cells across: 80] [seed: 7]         works it out (one to two minutes of processor) and packs it
 #   RAW=<file> python3 tools/bakeburst.py                          packs one that is there (<file>.log: its sizes)
 # The box the burst was worked out in grew by steps; here every picture is cut out again as wide and as long as smooth curves say, just enough, and those curves are written into src/burst-picture.js.
 import os, re, subprocess, sys, tempfile
@@ -10,7 +10,7 @@ SET = dict(DENSE='3.0', SWELL='5.5', OUT='115', GUST='230', EPS='14', COOL='1.75
 raw = os.environ.get('RAW')
 if not raw:
     d = tempfile.mkdtemp(); raw = d + '/raw'; subprocess.check_call(['gcc', '-O3', '-ffast-math', '-march=native', '-o', d + '/bake', here + '/bakeburst.c', '-lm'])
-    subprocess.check_call([d + '/bake', raw, *(sys.argv[1:3] or ['96', '7'])], stdout=open(raw + '.log', 'w'), env={**SET, **os.environ})
+    subprocess.check_call([d + '/bake', raw, *(sys.argv[1:3] or ['80', '7'])], stdout=open(raw + '.log', 'w'), env={**SET, **os.environ})
 P = np.fromfile(raw, np.uint8); n = P.size // (PX * PX * 5); box = np.array([float(l.split()[2]) for l in open(raw + '.log') if len(l.split()) == 5][:n]); P = P[:n * PX * PX * 5].reshape(n, PX, PX, 5).astype(np.float32)
 # how far out each reaches (what can be seen of it), in metres: across (half of it), and along (half of it, and where its middle stands)
 y = (np.arange(PX) + 0.5) / PX * 2 - 1; across, lo, hi = [], [], []
