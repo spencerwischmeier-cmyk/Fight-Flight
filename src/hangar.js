@@ -1143,7 +1143,7 @@ export function install() {
   function measure() {
     if (picking) {      // (between the figures and the weapons, over the strip of aircraft, and as large as that leaves room for: `fill`, its share of the picture's width. LOOK, round 21)
       const wide = innerWidth > innerHeight, W = innerWidth || 1, box = q => document.querySelector?.(q)?.getBoundingClientRect?.(), l = box('#pick .nums'), a = box('#pk-side'), seen = l?.width > 0 && a?.width > 0, x0 = seen ? l.right : Math.min(280, W * 0.32), x1 = seen ? a.left : W - Math.min(220, W * 0.27);
-      sized = sizeNow(); if (!seen && wide && looked++ < 6) setTimeout(() => { if (isOpen && picking) measure(); }, 150); view.cx = wide ? clamp((x0 + x1) / 2 / W, 0.45, 0.6) : 0.5; view.cy = wide ? 0.42 : 0.3; view.fill = wide ? clamp(0.88 * (x1 - x0) / W, 0.42, 0.56) : 0.92; return; }
+      sized = sizeNow(); if (!seen && wide && looked++ < 6) setTimeout(() => { if (isOpen && picking) measure(); }, 150); view.cx = wide ? clamp((x0 + x1) / 2 / W, 0.45, 0.6) : 0.5; view.cy = wide ? 0.42 : 0.3; view.fill = wide ? clamp(0.88 * (x1 - x0) / W, 0.40, 0.56) : 0.92; return; }
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)

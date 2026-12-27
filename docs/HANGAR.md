@@ -83,6 +83,8 @@ Tests, all plain Node unless they say Chrome:
 - **The lamps in the floor** (`lampsIn`) are streaks toward whoever looks, broken by the grain: a floor's unevenness throws a light far along the look and hardly aside. As round discs they looked like things lying there.
 - **Choosing** (hangar.js, `picking`): `measure()` asks the page for its two columns and puts the aircraft between them (`view.cx`), and `view.fill` says how much of the picture's width it takes, tip to tip: 88 of 100 of what is free, at least 42 of the whole. The camera stands some five degrees higher than in round 20, so
   the wing's upper side, which the lamps light, is seen. It stands further off with a longer lens (`LENS`, 1.22): from near by the nose was too big for the rest.
+- **Outside the gate** (`OUT_F`): torn sheets of cloud, a far ridge in the haze, the trees round the field, sheds with lit windows, the tower, a big aircraft at rest, a taxiway, wet concrete with the sky in its pools and the low sun's glitter; masts under the floodlights. All sums on two angles (`az`, `h`: aside and up
+  for a metre ahead), so nothing moves against anything as one walks: it is all far off. The gate's colour: gold with a low sun, cool white at noon (the camera is set for the lamps), grey under a closed sky (`shut` in `day()`).
 - **See it**: `hallview.mjs` prints the sun and the time its picture took (`SIL=1` writes `shots/sil.pgm`); `halljet.mjs` with real paint; `hallpages.chrome.mjs` takes `vw`, `vh` for one shot (an upright phone) and `"fly": 1` (the same aircraft in the air from behind: `bank`, `pitch`, `put`; last). Check: `tools/hallsuntest.node.mjs`.
 
 ## Round 20: the hall of an evening
