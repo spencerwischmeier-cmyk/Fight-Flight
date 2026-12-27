@@ -115,6 +115,7 @@ function fight(level = 'normal', enabled = false) {
   c._hitEnemy(es[0], 999); F.step(3); c._hitEnemy(es[1], 999); F.step(3); c._hitEnemy(es[2], 999, 'gun');
   const at = F.news.findIndex(x => x[0] === 'chain'), kills = F.news.map((x, i) => (x[0] === 'kill' ? i : -1)).filter(i => i >= 0);
   check('the second and third kills close together are told as such, just before the news of each', F.news.filter(x => x[0] === 'chain').map(x => x[1]).join() === '2,3' && at < kills[1] && at > kills[0]);
+  { const G = fight(), g = G.combat; G.step(0.05); const [a, b] = [0, 1].map(i => G.place('fighter', i * 300, 0, 2500)); g.fireMissile(); g.fireMissile(); const empty = !g.fireMissile(); g._hitEnemy(a, 999); const still_ = !g.fireMissile(); g._hitEnemy(b, 999); check('the second of a run loads both rails again', empty && still_ && g.fireMissile() && g.fireMissile()); }
   F.step(14); c._hitEnemy(es[3], 999); check('...a quarter of a minute later it begins again', F.count('chain') === 2 && c.player.kills === 4);
   const G = fight(), g = G.combat; G.step(0.05); const a = G.place('fighter', 0, 0, 2500), b = G.place('fighter', 300, 0, 2500); g._hitEnemy(a, 999); g._hitEnemy(b, 999, 'missile', { kills: 0, name: 'Ember Two' }); check('...and a friend\'s is not one of them', G.count('chain') === 0 && g.player.kills === 1);
 }

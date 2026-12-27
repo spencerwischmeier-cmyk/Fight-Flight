@@ -2079,7 +2079,10 @@ export class Combat {
   _mine(e) {
     this.player.kills++; this.player.score += e.score;
     this.chain = this.now - this.chainAt < CHAIN && this.now >= this.chainAt ? this.chain + 1 : 1; this.chainAt = this.now;
-    if (this.chain > 1) this.emit('chain', this.chain, e);
+    if (this.chain < 2) return;
+    // (and both rails are loaded again there and then: one more is ready for whoever is next, so a run of them keeps running)
+    const P = this.player; for (let i = 0; i < 2; i++) P.rails[i] = Math.min(P.rails[i], this.now); for (let i = 0; i < P.railT.length; i++) P.railT[i] = Math.min(P.railT[i] ?? 0, this.now);
+    this.emit('chain', this.chain, e);
   }
 
   // After a hit (by the missile m, or a ram): nobody launches for a while, and whatever is in the air already is put off, all of it alike, so that they
