@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { wrap } from './mission-logic.js';
 import { goHome, sendAt } from './mission-hunters.js';
+import { sleep, wake } from './mission-low.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 // The way it goes, in the world's metres, and how high: [x, z, height]. `turn`: which part of the mission begins as it passes each (or nothing).
@@ -148,7 +149,7 @@ export class Follow {
 
   update(dt, run) {
     const C = this.C, f = this.facts, P = C.player, c = this.courier; this.t += dt; f.at = run.phase;
-    if (this.phase !== run.phase) { this.phase = run.phase; f.complete = false; f.failed = undefined; if (run.phase === 2 && !this.joined) this.wait = 9; if (run.phase === 3 || (run.phase > 3 && !this.moored)) { this.moored = true; this._harbour(); } if (run.phase >= 4) this._land(); }
+    if (this.phase !== run.phase) { this.phase = run.phase; f.complete = false; f.failed = undefined; if (run.phase === 2 && !this.joined) this.wait = 9; if (run.phase === 3 || (run.phase > 3 && !this.moored)) { this.moored = true; this._harbour(); } if (run.phase >= 4) { this._land(); for (const e of this.guards ?? []) if (e.alive) wake(e); this.guards = null; } }
     if (run.phase > 3 || !c) { this.sure = null; return; }
     if (this.wait > 0 && (this.wait -= dt) <= 0) this._join();
     const r = this.range = Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z), S = this.S, high = P.pos.y;
@@ -189,6 +190,8 @@ export class Follow {
   _harbour() {
     const C = this.C, P = C.player.pos, list = C.spawnShips?.(ANCHORAGE.map(([kind, x, z, heading]) => ({ kind, x: P.x + wrap(x - P.x), z: P.z + wrap(z - P.z), heading, speed: 0, calm: true }))) ?? [];
     for (const e of list) if (e.kind === 'escort') e.k = this._soft ??= { ...e.k, gunHit: e.k.gunHit * 0.5, flakHit: e.k.flakHit * 0.5, mslRange: 0 };          // (caught at anchor: guns, and nobody at the missiles)
+    // (and nobody at the guns either, until it is said that they have seen him: he has a moment to look at the place)
+    this.guards = list.filter(e => e.kind === 'escort'); if (this.phase < 4) for (const e of this.guards) sleep(e);
   }
   // down behind the cliff, and out of the fight
   _land() { this._alarm(); const f = this.courier; if (f) { this._back(f); this.C.removeFriend?.(f); } this.courier = null; this.gone = true; }
