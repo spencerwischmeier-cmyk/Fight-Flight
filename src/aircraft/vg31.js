@@ -137,7 +137,7 @@ export function* steps({ far = false } = {}) {
       if (s < 0) w.hinge.axis.negate();
       out['flap' + side] = w.moving;
       hinges['flap' + side] = { origin: w.hinge.origin.clone().sub(new THREE.Vector3(...pv)), axis: w.hinge.axis };
-      drives['flap' + side] = { flap: 30 * DEG, max: 35 * DEG, parent: 'wing' + side };
+      drives['flap' + side] = { flap: 30 * DEG, roll: -s * 15 * DEG, max: 36 * DEG, parent: 'wing' + side };          // (with the tailplanes on the fin it is the flaps that roll it: round 23)
       const sl = slat(s);
       out['slat' + side] = sl.geo;
       hinges['slat' + side] = { origin: sl.origin.sub(new THREE.Vector3(...pv)), axis: sl.axis };

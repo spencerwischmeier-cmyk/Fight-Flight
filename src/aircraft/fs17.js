@@ -76,7 +76,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 1.2, r: 0.32, out: 0.45, to: FLAPERON.a - 0.04, uvUp: F.up, uvDown: F.down }));      // the soft join where it grows out of the body
     // (the flaperons also droop a little when the stick comes back, as manoeuvre flaps)
-    if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
+    if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 23 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
     // the outer leading edge droops for slow flight (and a little in a hard pull, with the flaperons)
     if (w.moving) {
       const sl = F.slat({ sign: s, at, ...SLAT });

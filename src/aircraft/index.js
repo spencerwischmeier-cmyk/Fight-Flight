@@ -82,11 +82,11 @@ function fromMeasurements(id) {
 // the first jet in detail (jet-detail.js, built from the kit): flaperons and rudders move as well as the tailplanes
 function firstJet(d) {
   const A = d.anchors;
-  const drives = { stabR: stabDrive(1, 1, 1), stabL: stabDrive(1, 1, -1) };
+  const drives = { stabR: stabDrive(1, 1.4, 1), stabL: stabDrive(1, 1.4, -1) };
   if (d.flaperonR) {
     // (positive is trailing edge down on both flaperons, and trailing edge to the right on both rudders)
-    drives.flaperonR = { roll: -17 * DEG, pitch: 4 * DEG, flap: 20 * DEG, max: 30 * DEG };
-    drives.flaperonL = { roll: 17 * DEG, pitch: 4 * DEG, flap: 20 * DEG, max: 30 * DEG };
+    drives.flaperonR = { roll: -24 * DEG, pitch: 4 * DEG, flap: 20 * DEG, max: 30 * DEG };
+    drives.flaperonL = { roll: 24 * DEG, pitch: 4 * DEG, flap: 20 * DEG, max: 30 * DEG };
     // (it has no air brake of its own: the two rudders splay apart, back edges outward)
     drives.rudderR = { yaw: 20 * DEG, brake: 24 * DEG, max: 28 * DEG };
     drives.rudderL = { yaw: 20 * DEG, brake: -24 * DEG, max: 28 * DEG };
