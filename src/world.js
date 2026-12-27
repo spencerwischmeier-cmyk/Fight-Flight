@@ -373,7 +373,9 @@ export class World {
     const h = (y - 1400 - L.cloudLift) / 5000;
     if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
-    const fx = (x - 0.295 * h * 5000 - (gone?.x ?? 0)) / 128 - 0.5, fz = (z - 0.123 * h * 5000 - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
+    const rise = h * 5000, qx = x - 0.295 * rise, qz = z - 0.123 * rise, sway = Math.min(rise * 0.35, 95);          // (leant() in shaders.js: it leans, and swells out here and draws in there)
+    const lx = qx + sway * (Math.sin(qz * 0.0046019 + rise * 0.0050) + 0.25 * Math.sin(qx * 0.0111215 - rise * 0.0121 + 1.7)), lz = qz + sway * (Math.sin(qx * 0.0046019 - rise * 0.0043) + 0.25 * Math.sin(qz * 0.0111215 + rise * 0.0133 + 1.7));
+    const fx = (lx - (gone?.x ?? 0)) / 128 - 0.5, fz = (lz - (gone?.y ?? 0)) / 128 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     const i00 = (z0 & M) * N + (x0 & M), i10 = (z0 & M) * N + ((x0 + 1) & M), i01 = ((z0 + 1) & M) * N + (x0 & M), i11 = ((z0 + 1) & M) * N + ((x0 + 1) & M);
     // (read from the very bytes the picture reads. The tables they were made from, 2 MB a sky, need not be kept for this)
     const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;
@@ -389,11 +391,12 @@ export class World {
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
     const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
-    const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.12 + 0.30 * big) + n[2] * (0.40 - 0.07 * big) + n[3] * (0.48 - 0.23 * big) - 0.68) * 2.7));
+    const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.05 + 0.41 * big) + n[2] * (0.35 - 0.04 * big) + n[3] * (0.60 - 0.37 * big) - 0.68) * 2.7));
     const foot = 0.76 + 0.44 * (1 - ss(0.25, 0.80, cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
-    const xh = Math.min(cov * (1.5 - 0.38 * big), 1) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (1 - ss(0.5, 1, hr)) * (0.6 + 0.4 * thin) * 1.25 - bite * (1 - bump);
-    const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (0.8 - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
-    return d <= 0 ? 0 : Math.min(1, d * (1 + 3.5 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
+    const side = 1 - Math.min(cov * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.20 / Math.max(top, 0.04)), 1, hr);
+    const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.14 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * ss(0.06, 0.60, top);
+    const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
+    return d <= 0 ? 0 : Math.min(1, d * (1 + 6.0 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.
