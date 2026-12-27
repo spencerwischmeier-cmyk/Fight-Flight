@@ -163,7 +163,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     at = b; for (const x of $('mission-rows').children) x.classList.toggle('on', x === b);
     const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
     $('ml-sub').textContent = m ? [m.place, SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
-    $('ml-name').textContent = m?.name ?? 'Proving flights'; $('ml-say').textContent = m?.blurb ?? 'Five short courses, a medal time on each. Every aircraft keeps its own best.';
+    $('ml-name').textContent = m?.name ?? 'Proving flights'; $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Five short courses, a medal time on each. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at);
@@ -250,6 +250,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // L1 and R1: the next aircraft, the next sky, the other side of the list (menu-pages.js reads them)
   const along = (list, by) => { const on = list.filter(b => !b.disabled && !b.hidden), i = on.findIndex(b => b.getAttribute('aria-pressed') === 'true'), b = on[(i + by + on.length) % on.length]; b?.click(); b?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
   pages.turns.set('pick', by => along(tiles, by)); if (free) pages.turns.set('free', by => along([...$('fr-skies').children], by));
+  pages.turns.set('honours', by => { if (!$('hn-jets')?.hidden) along([...$('hn-jets').children], by); });
   pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!$('mission-debrief').hidden) pages.turnSide(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
