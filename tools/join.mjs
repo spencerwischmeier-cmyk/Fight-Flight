@@ -81,16 +81,20 @@ export async function join({ one = false, out = dir } = {}) {
 // Into index.html, between the "joined" comments
 export const page = (html, J) => {
   const made = html.replace(/(<!-- joined:[^>]*-->\n)[\s\S]*?(<!-- end of joined -->)/, (_, a, b) => `${a}<script>window.__joined = ${JSON.stringify(J).replaceAll('],[', '],\n[')};</script>\n${b}`);
-  if (made === html && !html.includes(JSON.stringify(J.main))) throw new Error('no joined comments in index.html');
+  if (!/<!-- end of joined -->/.test(html)) throw new Error('no joined comments in index.html');
   return made;
 };
-export const joinedOf = html => JSON.parse(/<script>window\.__joined = (\{[\s\S]*?\});<\/script>/.exec(html)?.[1] ?? 'null');
+export const joinedOf = html => JSON.parse(/<script>window\.__joined = (\{[\s\S]*?\}|null);<\/script>/.exec(html)?.[1] ?? 'null');
 export const sumOf = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // The files of the version that is live, from what git knows of it here (nothing is fetched)
 function live() {
   const git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
   try { const was = JSON.parse(git('show', 'origin/main:game/list.json')); return Object.fromEntries(Object.entries(was.now).map(([n, sum]) => [n, { sum, text: git('show', `origin/main:game/${n}`).toString('utf8') }])); } catch (e) { return {}; }
+}
+export function dropStale() {
+  const html = read('index.html'), J = joinedOf(html); if (!J || J.from === madeFrom()) return;
+  fs.writeFileSync(path.join(root, 'index.html'), page(html, null)); console.log('game/ is made from older sources: a player\'s page starts the sources until node tools/preload.mjs join');
 }
 export async function writeJoined() {
   const { J, text } = await join(), kept = live(), now = {}, before = {}, sum = w => J.files.filter(f => w.includes(f[2])).reduce((a, f) => a + f[1], 0), count = w => J.files.filter(f => w.includes(f[2])).length;

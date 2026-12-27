@@ -4,7 +4,7 @@
 // It also gives every script an address that says what is in it (`src/hud.js?h=3f9a...`, the first ten figures of its SHA-256), by the import map: every import in the game goes through that, however
 // it is written, and nothing old that a phone has kept can be taken for it. src/main.js alone keeps its plain address.
 // usage: node tools/preload.mjs          (tools/loadlisttest.node.mjs says when the list has gone stale)
-//        node tools/preload.mjs join     the same, and then the few files that a player's page starts (game/, tools/join.mjs): once, after the last merge, before going live
+//        node tools/preload.mjs join     the same, and then the few files that a player's page starts (game/, tools/join.mjs): once, after the last merge, before going live. (Without it, after a change, a player's page starts the sources.)
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -63,5 +63,6 @@ if (import.meta.filename === process.argv[1]) {
   fs.writeFileSync(path.join(root, 'src/sources.js'), written({ three: './' + THREE, ...addresses() }, all.map((f, i) => [f, kb(f), i < all.first ? 1 : 0])));
   const sum = l => l.reduce((a, f) => a + kb(f), 0);
   console.log(`${all.length} scripts, ${sum(all)} KB as sent; the game begins after the first ${all.first}, ${sum(all.slice(0, all.first))} KB; the aircraft's shapes, one at a time as they are wanted: ${own.length} more, ${sum(own)} KB`);
-  if (process.argv[2] === 'join') await (await import('./join.mjs')).writeJoined();
+  // (joined files made from other sources than these are not started any more: the page starts the sources, slower but right, until they are joined again)
+  const { writeJoined, dropStale } = await import('./join.mjs'); if (process.argv[2] === 'join') await writeJoined(); else dropStale();
 }

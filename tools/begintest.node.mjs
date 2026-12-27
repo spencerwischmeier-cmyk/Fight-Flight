@@ -5,9 +5,10 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { joinedOf } from './join.mjs';
 import { sources } from './preload.mjs';
-const root = path.resolve(import.meta.dirname, '..'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), J = joinedOf(html); let fails = 0;
+const root = path.resolve(import.meta.dirname, '..'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), own = joinedOf(html), J = own ?? { from: '', main: 'main-AAAAAAAA.js', files: [['main-AAAAAAAA.js', 17, 1], ['chunk-BBBBBBBB.js', 178, 1], ['flight-CCCCCCCC.js', 700, 2], ['qm88-DDDDDDDD.js', 9, 0]], at: { 'aircraft/qm88.js': 'qm88-DDDDDDDD.js' } }; let fails = 0;      // (a page whose joined files are out of date names none: then made-up ones)
 const check = (name, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
 const head = [...html.slice(0, html.indexOf('<style>')).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]), begin = /<script id="begin">([\s\S]*?)<\/script>/.exec(html)[1];
+if (!own) head[0] = `window.__joined = ${JSON.stringify(J)};`;
 check('the page has its two scripts in the head', head.length === 2 && head[0].startsWith('window.__joined'), `${head.length}`);
 function open(address, { signal = true, jet = null, joined = true } = {}) {
   const url = new URL(address), on = {}, written = [], went = [], cls = new Set(), status = { classList: { add() {} } }, w = { URL, URLSearchParams, JSON, Date, performance: { setResourceTimingBufferSize() {} }, console: { warn() {} }, localStorage: jet ? { 'sft-pilot': JSON.stringify({ selected: { jet } }) } : {},
