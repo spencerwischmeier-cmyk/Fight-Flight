@@ -32,7 +32,7 @@ export const FOLLOWING = {
   way: WAY, bar: 'It suspects',
   goal: { island: 'Harrow', reach: 2600, town: { x: HARROW.x, z: HARROW.z, name: 'Harrow' } },
   start: { at: { x: at(0).x - 2600, y: 900, z: at(0).z + 6000, toward: at(0) } },
-  follow: { speed: 268, looks: { easy: 30, normal: 25, hard: 21 }, warn: { easy: 3.4, normal: 2.6, hard: 1.8 }, chances: { easy: 3, normal: 2, hard: 1 }, keen: { easy: 0.7, normal: 1, hard: 1.3 } },
+  follow: { speed: 268, looks: { easy: 30, normal: 25, hard: 21 }, warn: { easy: 3.4, normal: 2.6, hard: 1.8 }, chances: { easy: 3, normal: 2, hard: 2 }, keen: { easy: 0.7, normal: 1, hard: 1.3 } },
   calls: { win: 'a23Win' },
   phases: [
     {
