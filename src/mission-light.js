@@ -117,7 +117,8 @@ export class SmallLight {
     f.complete = this.found; this.at.name = 'Last seen'; this.at.x = this.goal.x; this.at.z = this.goal.z;
   }
   _helis(n, x, z) {
-    const C = this.C, to = { x: this.raft.x, z: this.raft.z };
+    const C = this.C, to = { x: this.raft.x, z: this.raft.z }; let up = 0; for (const e of this.helis) if (e.alive) up++;
+    n = Math.min(n, 3 - up); if (n <= 0) return [];          // (four of them at once on Hard were more rockets in six seconds than anybody can turn away from)
     const list = C.spawnHelis ? C.spawnHelis({ n, x, z, goal: to, high: 70, hold: 9 }) : sendAt(C, n, 'drone', x, 300, z, to.x - x, to.z - z);
     return list ?? [];
   }
@@ -127,7 +128,7 @@ export class SmallLight {
   // A flight of theirs, placed by the raft: `from` degrees right of the way Drover runs in, `run` metres off.
   send(g) {
     const a = g.from * Math.PI / 180, [ux, uz] = this.R.run, c = Math.cos(a), s = Math.sin(a), x = this.raft.x + (ux * c - uz * s) * g.run, z = this.raft.z + (uz * c + ux * s) * g.run;
-    if (g.kind === 'heli') { const list = this._helis(g.n, x, z); this.helis.push(...list); return list.length; }
+    if (g.kind === 'heli') { const list = this._helis(g.n, x, z); this.helis.push(...list); return g.n; }          // (never asked for twice: fewer of them came, and that is how many there are)
     const list = sendAt(this.C, g.n, g.kind, x, g.kind === 'drone' ? 500 : 1500, z, this.raft.x - x, this.raft.z - z, 6, 300);
     if (this.drover) for (const e of list) this.hunters.add(e, this.drover);
     return list.length;

@@ -23,7 +23,7 @@ try {
   page.on('request', req => { const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/); if (m) return req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) }); req.continue(); });
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
   page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
-  await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), 'long-swell', 'small-light', 'following-sea']);
+  await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong']);
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); said('the page is ready');
   await page.evaluate(async () => {
@@ -82,7 +82,8 @@ try {
   await page.evaluate(() => { const G = window.__game, r = G.missions.run; r.phase = 2; r.st = null; r._end(true, 'won'); }); await until('G.landing.offered || !document.getElementById("mission-debrief").hidden', 20); await page.evaluate(() => document.getElementById('land-no')?.click()); check('the debrief', await until('!document.getElementById("mission-debrief").hidden', 40) > 0); await pic('16-debrief', 1);
   await page.evaluate(() => { document.getElementById('db-menu').click(); }); await pass(0.5); await page.evaluate(() => window.__game.missions.open()); await pass(0.3);
   await page.evaluate(() => document.querySelector('.m-row[data-mission="lights-out"]')?.scrollIntoView({ block: 'center' })); await pic('17-list', 1);
-  await page.evaluate(() => window.__game.missions.brief('long-swell')); await pass(0.5); await pic('18-brief', 2);
+  await page.evaluate(() => document.getElementById('list-end')?.click()); await pass(0.4); await pic('18-end', 1);
+  await page.evaluate(() => window.__game.missions.brief('long-swell')); await pass(0.5); await pic('19-brief', 2);
 } catch (e) { failed++; console.log('FAIL', String(e).slice(0, 600)); }
 sheet(); check('no page errors', errors === 0, String(errors)); console.log(`     ${Math.round((Date.now() - t00) / 1000)} s`);
 await browser.close(); server.close(); process.exit(failed || errors ? 1 : 0);
