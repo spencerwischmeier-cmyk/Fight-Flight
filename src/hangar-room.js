@@ -158,7 +158,7 @@ void main() {
 
 // ---- outside: through the gate the apron toward the sun, wet and shining, through the door the other side of the sky; dark with a lamp or two at night
 const OUT_F = COMMON + /* glsl */`
-uniform vec3 uSkyLow, uSkyHigh, uSunLow, uSunHigh, uGround; uniform float uNight, uLowSun;      // (uLowSun: how much of a low sun's blaze stands over the land)
+uniform vec3 uSkyLow, uSkyHigh, uSunLow, uSunHigh, uGround; uniform float uNight, uLowSun, uRainy;      // (uLowSun: how much of a low sun's blaze stands over the land)
 // (round 21) the evening: hot and pale toward the sun, redder away from it, bluer above, with long torn sheets of cloud across it
 float tornOf(vec2 p) { return 0.62 * texture2D(uGrain, p * vec2(0.42, 3.4) + vec2(0.13, 0.31)).r + 0.38 * texture2D(uGrain, p * vec2(1.5, 9.0) + vec2(0.4, 0.07)).r; }
 vec3 airOf(float h, float az, float aft) {
@@ -195,6 +195,9 @@ void main() {
     c = mix(c, haze * 0.95, aft * pool * shine * 0.80); c += aft * (1.0 - turf) * uSunIn * (0.10 * to * (0.35 + 2.2 * g));
     c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0)); }
   if (aft > 0.5 && abs(h - 0.001) < 0.014) c = mix(c, mix(uGround * 0.12, haze, 0.10), restingOf(vec2(az, h)));
+  // (a storm: rain past the gate, two curtains of it, slanting with the wind, and a veil over what is far)
+  if (uRainy > 0.0 && aft > 0.5) { c = mix(c, haze * 0.92, 0.42 * smoothstep(-0.10, -0.01, h));
+    for (int i = 0; i < 2; i++) { float k = i == 0 ? 95.0 : 210.0, x = (az + 0.10 * h) * k, n = floor(x), a = fract(sin(n * 12.99 + float(i) * 4.1) * 43758.5), y = fract(h * (i == 0 ? 3.1 : 6.3) + uTime * (1.7 + 0.8 * a) + a * 7.0), wide = max(fwidth(x), 0.05); c += haze * ((i == 0 ? 0.30 : 0.20) * min(1.0, 0.08 / wide) * smoothstep(0.03 + wide, 0.03, abs(x - n - 0.2 - 0.6 * fract(a * 17.0))) * smoothstep(0.0, 0.10, y) * smoothstep(0.42, 0.16, y)); } }
   // (after dark: the floodlights on their masts, and what they lay on the wet ground)
   float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 7.0 * vec3(smoothstep(0.009, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
   float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); { vec3 t = abs(vec3(az + 0.11, az - 0.16, az + 0.42)); c *= 1.0 - 0.8 * aft * step(min(t.x, min(t.y, t.z)), 0.0009) * step(abs(h - 0.026), 0.028); }      // (their masts)
@@ -273,7 +276,7 @@ export class HangarRoom {
     this.jet = jet; this.group = new THREE.Group(); this.group.name = 'hall'; this.up = false; this.ok = false; this.inner = 1; this.open = 1; this.when = 9; this.dark = false; this.made = null; this.pictures = null; this.shadeFor = null; this.env = {}; this.t = 0;
     const v3 = (a = [0, 0, 0]) => ({ value: new THREE.Vector3(...a) });
     this.U = { uInner: v3(), uWarm: v3(), uDay: v3(), uFire: v3(), uFireAt: v3([0, 1.7, 8]), uToStage: { value: new THREE.Matrix4() }, uGrain: { value: null }, uLight: { value: null }, uSheet: { value: null }, uRoom: { value: null }, uMarks: { value: null }, uShade: { value: null }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SHADE_WIDE, 1) }, uSunIn: v3(), uSunAt: { value: new THREE.Vector2(-0.24, 0.13) }, uSil: { value: null },
-      uTime: { value: 0 }, uTall: { value: 800 }, uLampGlass: { value: 9 }, uSkyLow: v3(), uSkyHigh: v3(), uSunLow: v3(), uSunHigh: v3(), uGround: v3(), uNight: { value: 0 }, uLowSun: { value: 1 } };
+      uTime: { value: 0 }, uTall: { value: 800 }, uLampGlass: { value: 9 }, uSkyLow: v3(), uSkyHigh: v3(), uSunLow: v3(), uSunHigh: v3(), uGround: v3(), uNight: { value: 0 }, uLowSun: { value: 1 }, uRainy: { value: 0 } };
     this.none = dot1(34, 34, 34); this.clear = dot1(0, 0, 0); this.U.uSil.value = this.clear;
   }
   // a fire or a lamp somewhere in the hall: its colour times its strength, and where (the burner's behind the tail; the one lamp left on in the dark)
@@ -380,7 +383,7 @@ export class HangarRoom {
     set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift + night * [0.05, 0.075, 0.12][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift + night * [0.012, 0.022, 0.045][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
     set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum;
-    this.sun = sunOf(sun, h, up, game.scenery?.sky, night); U.uSunAt.value.set(this.sun.aside, this.sun.up);
+    U.uRainy.value = game.scenery?.sky === 'storm' ? 1 : 0; this.sun = sunOf(sun, h, up, game.scenery?.sky, night); U.uSunAt.value.set(this.sun.aside, this.sun.up);
     // (the light behind the tail as the aircraft's own paint has it: the evening from the gate, or, where the low sun reaches the aircraft, the sun itself)
     { const S = this.sun, g = this.gate, k = Math.max(...S.light) / SUN * clamp((9 / S.up - 24) / 12, 0, 1), c = g.map((v, i) => v + 0.45 * k * S.light[i]), m = Math.max(...c, 1e-3), f = Math.min(1, 1.6 * k); this.rim = { color: c.map(v => v / m), strength: m, at: [-8.2 + f * (S.aside * 27 + 8.2), 5.2 + f * (S.up * 27 + 2 - 5.2), 25 + 2 * f] }; } this.lampsAt(this.inner);
   }
