@@ -1469,7 +1469,7 @@ body.m-words #toast{visibility:hidden}
 #front[hidden]{display:none}
 #front-go{display:grid;grid-template-rows:1fr auto auto auto 1fr auto;justify-items:center;width:100%;height:100%;padding:var(--gt) var(--gr) var(--gb) var(--gl);text-align:center;text-shadow:0 2px 26px rgba(0,0,0,.55);outline:none;box-shadow:none}
 #front .mark{grid-row:2;font-family:var(--display);font-weight:200;font-size:min(27vh,15.5vw);line-height:.86;letter-spacing:.1em;text-indent:.1em;text-transform:uppercase;white-space:nowrap}
-#front .mark :is(b,em){display:inline-block;font-style:normal;font-weight:200;animation:fr-in 1.15s cubic-bezier(.1,.85,.16,1) both}
+#front .mark :is(b,em){display:inline-block;text-indent:0;font-style:normal;font-weight:200;animation:fr-in 1.15s cubic-bezier(.1,.85,.16,1) both}
 #front .mark em{font-weight:500;color:var(--amber);--from:90px;animation-delay:.08s}
 #front .rule{grid-row:3;width:min(620px,74vw);height:1px;margin:16px 0 12px;background:linear-gradient(90deg,rgba(255,180,94,0),var(--amber) 22%,var(--amber) 78%,rgba(255,180,94,0));animation:fr-rule .8s .72s cubic-bezier(.16,.7,.2,1) both}
 #front .press{grid-row:4;min-height:24px;font-size:14px;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase}
@@ -1483,7 +1483,7 @@ body.ready #front .press{animation:fr-blink 2.4s ease-in-out infinite}
 @keyframes fr-out{100%{opacity:0;transform:scale(1.05)}}
 @keyframes fr-rule{0%{opacity:0;transform:scaleX(.1)}100%{opacity:1;transform:none}}
 @keyframes fr-blink{0%,100%{opacity:1}50%{opacity:.3}}
-@media (orientation:portrait){#front .mark{white-space:normal;font-size:min(34vw,24vh);line-height:.84}#front .mark :is(b,em){display:block}}
+@media (orientation:portrait){#front .mark{white-space:normal;font-size:min(34vw,24vh);line-height:.84}#front .mark :is(b,em){display:block;text-indent:.1em}}
 /* (while it is up: the main menu and all that stands about it are out of sight) */
 body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
 
@@ -1768,6 +1768,8 @@ body:not(.wayin){--go:0px}
 .hg-kinds button[aria-pressed="true"]{border-radius:3px 3px 0 0}
 .hg-title h2{letter-spacing:.12em}
 #hangar .sheet{border-radius:5px;background:rgba(12,17,25,.9)}
+:is(#help,#howto,#school-ask)>.sheet{background:rgba(10,14,21,.95);border-top:2px solid var(--amber)}
+#help .sheet{width:min(860px,100%)}
 @media (orientation:portrait){#menu .sheet .btns{border-radius:0 0 4px 4px}}
 
 /* Settings and the pause menu: the ways on down the left with the three groups over them, one group of rows at the right, nothing that scrolls.
@@ -1805,6 +1807,11 @@ body:not(.wayin){--go:0px}
 .pad :is(#set-tabs,#br-tabs)::after{content:"R1"}
 .wayin.pad #menu #set-tabs button{font-size:11px;letter-spacing:0;text-transform:none}
 .pad #list-flip::after{content:"R1";margin-left:9px}
+.pad #settings-open::after{content:"Options";margin-left:7px;padding:1px 4px;border:1px solid rgba(246,236,218,.5);border-radius:3px;font-size:9.5px;font-weight:600;letter-spacing:0;text-transform:none}
+.pad :is(#pick .head,#free .words) .sub::after{margin-left:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:rgba(246,236,218,.86)}
+.pad #pick .head .sub::after{content:"L1 \00b7  R1  next aircraft"}
+.pad #free .words .sub::after{content:"L1 \00b7  R1  next sky"}
+.pad .way .big[data-back]::before{content:"\25CB";margin-right:9px;font-weight:600}
 
 /* the pilot's page (src/menu-pilot.js): his grade and his figures at the left, the aircraft he flies most and his last flights at the right */
 #pilot{display:grid;grid-template:"head side" auto "figs side" minmax(0,1fr) "feet feet" auto / minmax(0,53fr) minmax(0,47fr);gap:12px 34px}
