@@ -376,11 +376,11 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
-    tuft = max(tuft * (1.0 - 0.55 * small1) + 0.42 * (soil.g - 0.5) + 1.10 * small1 * (soil.g - 0.5), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
+    tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
   float bedRim = fwidth(worn.b) / metres;
   float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
-  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g);
+  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g) * mix(0.30, 1.0, smoothstep(0.10, 0.50, metres));      // (close to, the drawn tussocks are bigger than their own picture is fine: every slope was strewn with the same black commas)
 #endif
 #ifdef STRUCT
   vec3 alb = vec3(0.0); float rocky = 0.0, wood = 0.0, lift = 0.0, beach = 1.0;
@@ -576,7 +576,7 @@ ${SEA_BED}#endif
         crop = mix(crop, vec3(0.092, 0.108, 0.042) * (0.7 + 0.6 * fine), 0.70 * (1.0 - smoothstep(wide9 + 0.6, wide9 + 1.6 + metre, off9 + 2.0 * tuft)) * min(1.0, 4.0 / metre));      // (the verge it runs in)
         crop = mix(crop, mix(vec3(0.205, 0.172, 0.122), vec3(0.232, 0.212, 0.172), smoothstep(0.40, 0.62, fine)) * (0.78 + 0.44 * soil.b), 0.85 * worn9 * (1.0 - 0.85 * crown9)); hedge *= 1.0 - worn9;
       }
-      float field9 = smoothstep(0.30, 0.50, farm + 0.30 * (fine - 0.5) + 0.22 * tuft) * (1.0 - busy); lift *= 1.0 - field9; rocky *= 1.0 - field9;      // (the light and dark of bushes and of the rock under it stayed on the corn without them: black cracks)
+      float field9 = smoothstep(0.20, 0.58, farm + 0.36 * (fine - 0.5) + 0.20 * (mid - 0.5) + 0.60 * tuft) * (1.0 - busy); lift *= 1.0 - field9; rocky *= 1.0 - field9;      // (the light and dark of bushes and of the rock under it stayed on the corn without them: black cracks)
       alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge * (1.0 - up1)), field9);      // (tilled or not: half a field laid over half a hillside showed the heather through the corn, and its corners as ruled lines on the hill)
     }
     if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
