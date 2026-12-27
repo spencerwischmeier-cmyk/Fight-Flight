@@ -66,8 +66,8 @@ export const AROUND_GROUND = `
     float heath = smoothstep(0.03, 0.10, mid - 0.53 + 0.35 * tuft + 0.10 * hollow) * smoothstep(12.0, 30.0, h) * open1;
     alb = mix(alb, vec3(0.088, 0.062, 0.050) * (0.7 + 0.7 * fine + 1.6 * tuft), 0.72 * heath);
     // scree: grey stones under the steep places
-    float scree = smoothstep(0.13, 0.20, steep + 0.16 * (fine - 0.5)) * smoothstep(0.52, 0.62, 0.5 + 0.35 * tuft + 0.8 * (mid - 0.5) - 0.12 * hollow) * open1;
-    alb = mix(alb, vec3(0.235, 0.220, 0.198) * (0.62 + 0.8 * fine) * (1.0 + 1.6 * tuft), 0.85 * scree);
+    float scree = smoothstep(0.13, 0.20, steep + 0.16 * (fine - 0.5)) * smoothstep(0.50, 0.66, 0.5 + 0.16 * tuft + 0.8 * (mid - 0.5) - 0.12 * hollow) * open1;
+    alb = mix(alb, vec3(0.168, 0.158, 0.138) * (0.62 + 0.8 * fine) * (0.40 + 1.2 * soil.b), 0.78 * scree);      // (it was white confetti round every rock)
     // under the trees that stand there: a brown floor with a little green, instead of the tops of a wood seen from above
     if (wood > 0.0) {
       float floor1 = wood * mine1 * (1.0 - smoothstep(350.0, 1300.0, dist));

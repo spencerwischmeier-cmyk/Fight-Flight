@@ -16,12 +16,13 @@ export const ROWS = 512;
 
 // ---- where they are
 // parked aircraft: [shape, u, v, which way the nose points (radians from +u toward +v), canopy open, inside a shed]
-export const PARKED = [['sf26', 26, -116, 1.15, 1], ['pa60', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['sf26', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['nf12', 160, -101, 1.45, 0], ['qm88', -120, -174, 1.5708, 0, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 452, 100, -1.5708, 0, 1], ['lb09', 330, 99, -1.5708, 0, 1], ['sf26', 462, -40, 1.5708, 0]];
+// (none in the shelter the take-off film looks out of, u 330, since round 25: three metres from the lens the plain shape was folded paper. A tug waits there instead)
+export const PARKED = [['sf26', 26, -116, 1.15, 1], ['pa60', 52, -116, 1.15, 0], ['sf26', 78, -116, 1.15, 0], ['sf26', 104, -116, 1.15, 1], ['sf26', 130, -116, 1.15, 0], ['nf12', 160, -101, 1.45, 0], ['qm88', -120, -174, 1.5708, 0, 1], ['sf26', -196, -124, 1.75, 1], ['sf26', 452, 100, -1.5708, 0, 1], ['sf26', 462, -40, 1.5708, 0]];
 // one more goes up and down the taxiway: see taxi()
 const TAXIES = 'sf26';
 // vehicles that stand: [what, u, v, turn, inside, its paint (PAINTS in base-yard-rides.js), its number]
 export const STANDING = [['bowser', -183, -117, 2.9, 0, 0, '31'], ['tug', 128.5, -127.5, 1.15], ['van', 64, -146, 0.2, 0, 'SLATE', '14'], ['fire', 91, -149, 1.45, 0, 0, '1'], ['fire', 100, -149, 1.45, 0, 0, '2'], ['loader', 45.5, -112, -0.6], ['trolley', 30, -130, 0.1], ['power', 71, -113, 0.5], ['power', -204, -130, 0.4],
-  ['van', -262, -116, 1.4, 0, 'MOSS'], ['van', 12, -152, 3.2, 0, 'WHITE', '17'], ['pickup', -8, -112, 0.7, 0, 'PUTTY', '8'], ['tug', -110, -160, 1.9, 1, 0, '6'], ['pickup', 312, 74, 2.3, 0, 'MOSS', '9'], ['fire', 356, 46, -1.9, 0, 0, '3'], ['van', 189.5, 76, 1.9, 0, 'SAND', '12']];
+  ['van', -262, -116, 1.4, 0, 'MOSS'], ['van', 12, -152, 3.2, 0, 'WHITE', '17'], ['pickup', -8, -112, 0.7, 0, 'PUTTY', '8'], ['tug', -110, -160, 1.9, 1, 0, '6'], ['pickup', 312, 74, 2.3, 0, 'MOSS', '9'], ['fire', 356, 46, -1.9, 0, 0, '3'], ['tug', 331.4, 94.5, -1.42, 1, 0, '4'], ['van', 189.5, 76, 1.9, 0, 'SAND', '12']];
 // vehicles that drive, round and round a path with rounded corners: [what, metres a second, where it starts, corners]
 const RING = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 export const DRIVING = [['pickup', 8, 40, RING(-10, 149, -139, -93)], ['bowser', 6.5, 200, RING(-246, 150, -146, -91)], ['bus', 8, 420, RING(-330, 143, -100, -80)], ['trolley', 0, 0, null, 4]];
