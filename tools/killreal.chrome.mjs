@@ -1,7 +1,7 @@
 // Real kills, as he sees them, on the real page: the game flies itself frame by frame by our own clock (sixty to the second, however slow the machine), a real missile goes after a
 // real enemy, and only the frames that are wanted are drawn. Also: the skimmer (chased, from ahead, its charges, its end), a bomber's fall, a high trail, standing fires.
 //   timeout 440 node tools/killreal.chrome.mjs [names, or name*] ...      W, H: one picture (640 x 300); Q: quality (best). shots/killreal.jpg, written again after every fourth picture
-//   DPR=2: a phone's sharpness; CROP=420x300: only that much of each picture, round what is hit (K.mark, or K.e), point for point; COLS
+//   GOV=0: the governor stands still at step 0 (round 27: until then it saw a slow machine, and drew the pictures smaller and their clouds at a fifth of that: the stairs at dusk were half of them that); DPR=2: a phone's sharpness; CROP=420x300: only that much of each picture, round what is hit (K.mark, or K.e), point for point; COLS
 //   DRY=1: no browser; the same scenes in plain Node (tools/wholepage.mjs), saying where things are and whether they are in the picture: try a new scene this way first
 import fs from 'fs';
 import path from 'path';
@@ -71,6 +71,20 @@ Object.assign(SCENES, {
     for (const [e, n, at] of [[a, 'ship-escort', [150, 40, 190]], [b, 'ship-cargo', [190, 45, -230]], [c, 'ship-hurt', [170, 34, 190]], [a, 'ship-deck', [60, 26, 74]]]) { K.e = e; K.eye(() => e.pos.clone().setY(14), at, 42); K.see.along = () => e.fwd; await K.go(0.1); await K.pic(n); }`],
   closedusk: near('dusk', [['fighter', 'dusk-fighter-behind', 34, 8, -14], ['fighter', 'dusk-fighter-side', 4, 4, 32]]),
 });
+// (round 27) the clouds' rims at dusk: after so many frames drawn one after the other, flying straight and in a slow turn. K.skyto(n, turn a frame): n frames of it, all drawn
+const KIT27 = `K.steady = async (n, turn = 0) => { for (let i = 0; i < n; i++) { f.heading += turn; f._sync?.(); f.path?.copy(f.forward); await TICK(1, 0, 1); } };`;
+const rims = (sky, name, up = 900, h = 0) => [sky, `${KIT27} K.clean(); window.K_AT = null; K.at(K.O[0], ${up}, K.O[2], ${h}); await K.go(0.8); await K.pic('${name}-6'); await K.steady(20); await K.pic('${name}-20'); await K.steady(16, 0.0025); await K.pic('${name}-turn');`];
+SCENES.rims = rims('dusk', 'rims'); SCENES.rimsn = rims('noon', 'rimsnoon');
+// the storm: under its deck, low over its sea, from the seat, and a stroke inside a cloud with the rest dark. [name, x, up, z, heading, pitch in degrees, seat]
+const stormy = list => ['storm', `${KIT27} K.clean(); window.K_AT = null; const LOOK = async (n, x, y, z, h, p, seat, st) => { K.clean(); K.at(K.O[0] + x, y, K.O[2] + z, h, 250); const S = G.scenery.storm; S.next = 1e9; f.pitch = (p ?? 0) / 57.3; f._sync?.(); G.rig.mode = seat ? 'cockpit' : 'chase'; for (let i = 0; i < 40; i++) { f.pitch = (p ?? 0) / 57.3; f.bank = 0; await TICK(1, 0, i > 31 ? 1 : 0); }
+  if (st) { const c = f.pos; let a = 41; S._rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; S._strike(c, S.last); const s = S.strike, r = h / 57.3, X = st[0], Z = st[1]; s.x = c.x + X * Math.cos(r) - Z * Math.sin(r); s.z = c.z - X * Math.sin(r) - Z * Math.cos(r); s.y = S.low + 900; s.distance = Z; s.bolt = !!st[2]; S._draw(0); S.next = 1e9; } await K.pic(n); G.rig.mode = 'chase'; };
+  for (const l of ${JSON.stringify(list)}) await LOOK(...l);`];
+SCENES.stormy = stormy([['storm-800', 0, 800, 0, 0], ['storm-60', 0, 60, 0, 0], ['storm-inside', 0, 700, 0, 0, 3, 0, [-900, 4200, 0]], ['storm-bolt', 0, 700, 0, 90, 3, 0, [500, 3400, 1]], ['storm-seat', 0, 500, 0, 40, 0, 1]]);
+// the great ones, as he meets them: [who, metres off, aside, up, how much of it is gone]
+const great = (sky, tag, list) => [sky, list.map(([who, b, a, u, hurt = 0], i) => `{ K.clean(); C.fortress.clear?.(); C.cruiser.clear?.(); window.K_AT = null; const sea = ${who === 'cruiser'}; K.at(K.O[0], sea ? ${u} : 900, K.O[2], 0, 100); await K.go(0.1);
+  if (${who === 'cruiser' || who === 'fortress'}) { const g = ${who === 'cruiser'} ? C.spawnCruiser({ x: K.O[0], z: K.O[2] - 3000, heading: 60, calm: true, radio: false }) : C.spawnFortress({ x: K.O[0], y: 900, z: K.O[2] - 3000, heading: 60, calm: true, radio: false }), q = C.${who}; for (let i = 0; i < 40; i++) await TICK(1, 0); K.see = null; const at = q.pos.clone(); K.eye(() => q.pos, [${b}, ${u}, ${a}], 45); K.see.along = null; await K.go(0.3); await K.pic('${tag}-${who}-${b}'); }
+  else { const e = K.foe('${who}', 420, 0, 0, 200); if (e) { e.maxHp = 1e6; e.hp = 1e6 * ${1 - hurt}; K.eye(() => e.pos, [${b}, ${u}, ${a}], 45); await K.go(${hurt ? 1.6 : 0.5}); await K.pic('${tag}-${who}-${b}${hurt ? '-hurt' : ''}'); } else SAY('no ${who}'); } K.eye(null); }`).join('\n')];
+SCENES.great = great('noon', 'noon', [['cruiser', 420, 160, 90], ['fortress', 420, 160, 60], ['heavy', 130, 60, 30], ['lifter', 130, 60, 30], ['fighter', 100, 40, 18]]);
 const want = process.argv.slice(2), has = q => Object.keys(SCENES).filter(n => q === n || (q.endsWith('*') && n.startsWith(q.slice(0, -1)))), names = want.length ? [...new Set(want.flatMap(has))] : Object.keys(SCENES);          // (in the order asked for)
 const BEGIN = `G.takeoff.from = null; G.begin({ mode: 'free' }); if (G.takeoff.on) G.takeoff.skip?.(); C.setEnabled(false); C.convoys = false;`;
 
@@ -97,8 +111,8 @@ try {
   page.on('pageerror', e => { errors++; say('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|Failed to load/.test(t)) { errors++; say('[console error]', t.slice(0, 300)); } else if (t.startsWith('SAY ')) say(t.slice(4)); });
   await page.exposeFunction('__keep', (name, url) => { const file = `${OUT}/${name}.jpg`; fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); files.push(file); say(name); if (files.length % 4 === 0) sheet(); });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1&takeoff=0`, { waitUntil: 'load' });
-  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 160000 }); say('ready');
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1&takeoff=0&gov=${process.env.GOV ?? 0}`, { waitUntil: 'load' });
+  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 60000 }); say('ready');
   await page.evaluate(async (sky, begin, kit, crop) => {
     const G = window.__game, C = G.combat, B = await import('/src/burst-picture.js'), THREE = await import('three'), wait = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < 400 && !B.READY.burst; i++) await wait(25);

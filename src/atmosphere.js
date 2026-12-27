@@ -44,6 +44,20 @@ function opticalDepth(r, mu, n, out) {
   out[0] = oR; out[1] = oM; out[2] = oO;
 }
 
+// Under a storm: the air below its deck is dark with rain, all but one long gap low down toward where the sun is, torn along its top, and a small one far round from it. It is
+// laid into the sky's own table, so that the haze on the sea, on the land and before the clouds, the mirror of the water and the light on wet metal all have it, and no
+// frame pays for it. (`gap` in sky.js: dark, light: what is left of the pale even grey there was; over: high up; haze: how much of the gap's light the haze has; top: degrees, how high the gap stands; wide: degrees from the sun, where it narrows and ends)
+const DARK = [0.84, 0.97, 1.14], PALE = [1.07, 1.02, 0.90];
+export function gapAt(g, a, e, out) {
+  const w = 0.50 * Math.sin(a * 0.21 + 1.3) + 0.30 * Math.sin(a * 0.53 + 0.4) + 0.20 * Math.sin(a * 1.17 + 2.2);
+  const open = Math.max(1 - smooth(g.wide[0], g.wide[1], a), 0.45 * smooth(112, 134, a) * (1 - smooth(140, 164, a))), top = g.top * (1 + 0.55 * w) * (0.25 + 0.75 * open);
+  // (the lowest third of a degree is what haze is painted with (hazeColor in shaders.js), on hills and scud that stand far up out of the gap too: as bright as the gap they were white
+  // paper before a dark sky, and the sea under it was pale to one's feet. So it has a part of it only, and the water ends dark against the light, as it does)
+  const band = open * (1 - smooth(0.35 * top, 1.5 * top + 0.4, e)) * (g.haze + (1 - g.haze) * smooth(0.36, 0.9, e)), deep = g.dark + (g.over - g.dark) * smooth(9, 40, e);
+  for (let c = 0; c < 3; c++) out[c] *= deep * DARK[c] * (1 - band) + g.light * PALE[c] * band;
+  return out;
+}
+
 export class Atmosphere {
   constructor(opts = {}) {
     this.sunElevation = (opts.sunElevationDeg ?? 1.4) * PI / 180;
@@ -178,7 +192,7 @@ export class Atmosphere {
   use(name, p) {
     this.sunElevation = p.el * PI / 180; this.sunAzimuth = p.az * PI / 180;
     this.mieScale = p.mie; this.msStrength = p.ms; this.E0 = p.E0; this.dust = p.dust; this.dustTo = p.dustTo ?? MAUVE;
-    this.skySat = p.sat; this.skyTint = p.tint; this.skyLift = p.lift; this.sunTint = p.sunTint;
+    this.skySat = p.sat; this.skyTint = p.tint; this.skyLift = p.lift; this.sunTint = p.sunTint; this.gap = p.gap;
     const k = this.kept.get(name);
     if (!k) {
       this.lutData = new Float32Array(LUT_W * LUT_H * 4);
@@ -206,7 +220,7 @@ export class Atmosphere {
     const it = Object.create(this);
     it.texture = { image: {} }; it.sunDir = new THREE.Vector3(); it.sunAz = new THREE.Vector2(); it.lutData = new Float32Array(LUT_W * LUT_H * 4);
     it.sunElevation = p.el * PI / 180; it.sunAzimuth = p.az * PI / 180; it.mieScale = p.mie; it.msStrength = p.ms; it.E0 = p.E0; it.dust = p.dust; it.dustTo = p.dustTo ?? MAUVE;
-    it.skySat = p.sat; it.skyTint = p.tint; it.skyLift = p.lift; it.sunTint = p.sunTint;
+    it.skySat = p.sat; it.skyTint = p.tint; it.skyLift = p.lift; it.sunTint = p.sunTint; it.gap = p.gap;
     return it;
   }
   // The same in small pieces, for while somebody flies: a list of things to do one after another, one a frame (a tenth of a second in all, in 18 parts).
@@ -242,6 +256,7 @@ export class Atmosphere {
           const l2 = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
           for (let c = 0; c < 3; c++) out[c] = Math.max(0, l2 + (out[c] - l2) * sat) * tint[c] * (1 + lift * v);
         }
+        if (this.gap) gapAt(this.gap, a * 180 / PI, e * 180 / PI, out);
         const i = (y * LUT_W + x) * 4;
         d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; d[i + 3] = 1;
       }

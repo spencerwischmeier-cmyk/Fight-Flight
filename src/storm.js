@@ -400,8 +400,9 @@ export class Storm {
     if (time > this.next) this._strike(c, time);
     const s = this.strike, f = flashAt(time - this.born) * this.strength;
     const sx = c.x + near(s.x - c.x), sz = c.z + near(s.z - c.z);
-    this.world.setFlash?.(sx, s.y, sz, f);
-    this.flash = f * Math.min(1, 3200 / Math.max(s.distance, 1));
+    const reach = Math.min(1, (1900 / Math.max(s.distance, 1)) ** 1.5);      // (by nearness: a stroke four kilometres off lit sea, jet and land as one right overhead, and the whole picture went pale)
+    this.world.setFlash?.(sx, s.y, sz, f, reach);
+    this.flash = f * reach;
     this.bolt.visible = s.bolt && f > 0.01;
     if (this.bolt.visible) { this.boltAt.set(sx, 0, sz); this.glow.value = 26 * f; }
     for (const l of this.late) if (l.at > 0 && time >= l.at) { l.at = -1; this.thunder?.(l.distance); }

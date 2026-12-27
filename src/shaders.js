@@ -412,7 +412,8 @@ void main() {
       if (uFlash.w > 0.0) {                    // a stroke lights the cloud round it from inside, and the rest of the bank a little (round 26: less, and closer round it: the whole picture went pale, sky and sea, and one did not see where it was)
         vec3 q = p - uFlash.xyz;
         float r2 = dot(q, q);
-        L += vec3(0.70, 0.80, 1.0) * uFlash.w * (6.2 / (1.0 + r2 / 1.1e6) + 0.13 * exp(-r2 / 5.0e7)) * (0.35 + 0.65 * exp(-d * 2.5));
+        float in1 = 1.0 / (1.0 + r2 * 9.0e-7);
+        L += vec3(0.66, 0.78, 1.0) * uFlash.w * (7.5 * in1 * in1 + 0.012) * (0.22 + 0.78 * exp(-d * 2.5));      // (round 27: by the square of that again. The light reached five kilometres, and every cloud in the picture went the same pale grey: one is lit, and the rest stay dark)
       }
       if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
       if (on < 0.5) len *= turn;            // (where a stride ended: the cloud's edge is here or a little behind, so the stretch is short)
@@ -899,10 +900,11 @@ vec3 rainbow(vec3 rd) {
 }
 
 // The clouds' picture is three or four times coarser than this one, and stretched in straight lines every rim is a row of little
-// squares. While the view holds still (uSoft over 0) it is read as a smooth curve through its points instead: four reads for one.
-uniform float uSoft;
-vec4 cloudsAt(vec2 uv) {
-  if (uSoft <= 0.0) return texture(uClouds, uv);
+// squares. So it is read as a smooth curve through its points instead: four reads for one. (In flight too since round 27: at dusk the lit rims were stairs three points
+// high. Not for the sea from under the clouds: there is nothing between it and the eye but rain and haze, which have no rims)
+uniform float uSoft, uFeet;      // (uFeet: how high the lowest clouds hang)
+vec4 cloudsAt(vec2 uv, bool plain) {
+  if (plain) return texture(uClouds, uv);
   vec2 size = vec2(textureSize(uClouds, 0)), at = uv * size - 0.5, f = fract(at), base = floor(at) + 0.5;
   vec2 f2 = f * f, f3 = f2 * f, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0;
   vec2 lo = w0 + w1, hi = 1.0 - lo, a = (base - 1.0 + w1 / lo), b = base + 1.0 + w3 / hi;
@@ -913,7 +915,7 @@ vec4 cloudsAt(vec2 uv) {
 
 void main() {
   vec3 rd = viewRay(vUv);
-  vec4 cl = cloudsAt(vUv);
+  vec4 cl = cloudsAt(vUv, rd.y < -0.01 && uCamPos.y < uFeet);
   vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);      // (behind solid cloud neither is worked out)
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   cl.a = min(cl.a, 1.0);

@@ -9,6 +9,7 @@
 //   E0         its strength; mie = how hazy the air is; ms = how much the sky lights itself
 //   dust       how far the low sky away from the sun is pulled toward a dusty colour, dustTo (mauve; at dawn peach)
 //   sat, tint  colourfulness of the finished sky, and a tint on top
+//   gap        a storm's: dark air under its deck and one bright torn gap at the horizon (gapAt in atmosphere.js; left out: none)
 //   lift       brightens the sky toward the top (an overcast sky is as bright overhead as at the horizon)
 //   sunTint    tint and strength of the sunlight itself
 //   disc       brightness of the disc; discSize its inner and outer edge; stars their brightness
@@ -125,10 +126,10 @@ export const SKIES = {
   // foul weather: a dark deck down at 950 m with towers standing in it, rain, lightning and a grey breaking sea
   // (storm.js draws the rain and the lightning). The horizon is left pale, so there is always a level to fly by
   storm: {
-    el: 36, az: 20, E0: 15, mie: 0.9, ms: 1.5,
+    el: 36, az: 20, E0: 15, mie: 0.9, ms: 1.5, gap: { dark: 0.40, light: 1.7, over: 0.8, haze: 0.22, top: 2.8, wide: [16, 74] },
     dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
-    veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.86, 0.90, 0.96],
+    veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.55, 0.62],
     water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1], under: [1, 0, 0], damp: 1.4,
     cloudSun: 1, cloudAmb: 0.42, landSun: 1, landAmb: 1.2, env: 2.8,
     caps: [1, 0.7],
