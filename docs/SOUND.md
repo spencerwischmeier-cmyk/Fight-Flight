@@ -108,7 +108,7 @@ All within 2 dB of the Ashwing in the chase view. Seven sound nodes more that ar
   the change in its place (`_inPlace`), as before.
 - **Nothing twice running.** A mood with one piece (`boss`, `storm`, `north`) takes a fight's piece when its own has run out, then its own again (`AFTER`). `duel` plays its own over and over from where it has got going; `low` ends, is silent to the end of its file and begins again; `home` and `duel` are never held down.
 - A new flight starts a new piece from its beginning (it used to go on in the middle of the last one). In the middle of a fight the next piece starts where it has got going.
-- `setMood(name)` as ever ('boss', 'storm', 'low', 'duel', 'home', 'north'); 'north' has a piece since round 13.
+- `setMood(name)` as ever ('boss', 'storm', 'low', 'duel', 'home', 'north'); 'north' has a piece since round 13, 'dawn' (*Long Swell*), 'mist' (*Small Light*) and 'last' (*Evensong*) since round 20. The main menu has one too, 'menu': `sound.entered()` says that the title card has been passed.
 
 ## Far off (round 13)
 

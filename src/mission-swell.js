@@ -34,7 +34,7 @@ export const SWELL = {
   calls: { leak: ['a21Hit', null, 'a21Hit2', null], lastLeak: 'a21Last', win: 'a21Win' },
   phases: [
     {
-      goal: 'Sink the tenders', plan: 'Sink the three tenders before the Morrow is hit too often',
+      goal: 'Sink the tenders', plan: 'Sink the three tenders before the Morrow is hit too often', mood: 'dawn',
       objective: { type: 'job' },
       groups: [
         { ships: [], job: true },          // (the tenders and their warships: `ships()` below)

@@ -35,7 +35,7 @@ export const SMALLLIGHT = {
   phases: [
     {
       goal: 'Find the light', plan: 'Find Ember Two by the beacon, before their helicopters do',
-      objective: { type: 'job' }, mood: 'low',          // (quiet: the beacon is to be heard)
+      objective: { type: 'job' }, mood: 'mist',          // (quiet: the beacon is to be heard)
       start: { toast: 'Turn until the beeps come faster', say: 'a22Go' },
       tips: [{ at: 9, toast: 'The mist hides it until you are near' }, { at: 18, toast: 'Two helicopters want that light too', say: 'a22Helis' }, { at: 34, say: 'w22Near' }, { at: 60, toast: 'See where the helicopters are going' }],
       done: { toast: 'There: a raft, and green dye', say: 'w22Found' }, rest: 0,

@@ -48,7 +48,7 @@ const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // How the flying's music sounds in each of the conductor's states: [loudness, how much of its top is left (Hz), what is added over 2.5 kHz (dB)].
 // 'fight' is the piece untouched: the owner once found the music too low, so nothing here takes from it while anybody is near.
 const HEAT = { fight: [1, 20000, 0], lift: [1.13, 20000, 2.5], rest: [0.75, 1600, 0], still: [0.75, 1600, 0] };
-const AFTER = { boss: 1, storm: 1, north: 1 };      // moods with one piece only: when it has run out a fight's piece follows, then it again (a duel plays its own over and over, a low run rests and begins again)
+const AFTER = { boss: 1, storm: 1, north: 1, dawn: 1 };      // moods with one piece only: when it has run out a fight's piece follows, then it again (a duel plays its own over and over, a low run rests and begins again)
 const SILENCE = 'data:audio/wav;base64,' + btoa('RIFF' + '\x44\x03\0\0' + 'WAVEfmt ' + '\x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0' + 'data' + '\x20\x03\0\0' + '\x80'.repeat(800));      // (a tenth of a second of nothing: what the spare deck plays at the first tap, so that code may start it later)
 // Ten engines out of seven recordings (round 12): what sort of engine this is, by what the hangar says of the aircraft, and what
 // is done to the recordings for it. loop: their pitch; hz, db, q: the note that stands out of the roar; whine and high: how much of the
@@ -149,7 +149,7 @@ function loudestAt(buf) {
 }
 
 const FIRST = ['ui-move', 'ui-back', 'burnerLoop', 'windLoop', 'gearUp', 'burner', 'burnerLight', 'gun', 'launch', 'flare', 'hits', 'boomA', 'switch'];      // (see _load)
-const LOUD = new Set(['fight', 'boss', 'storm', 'low', 'duel', 'home', 'north']);      // the scenes that are flown, and play the flying's music
+const LOUD = new Set(['fight', 'boss', 'storm', 'low', 'duel', 'home', 'north', 'dawn', 'mist', 'last']);      // the scenes that are flown, and play the flying's music
 
 export class Sound {
   constructor({ store } = {}) {
@@ -921,7 +921,9 @@ export class Sound {
   }
 
   // Which calm track the scene asks for: the briefing has its own when there is one, else the hangar's; the debrief has its own.
-  _calm() { return this.scene === 'brief' && MUSIC.brief?.length ? 'brief' : this.scene === 'hangar' || this.scene === 'brief' ? 'hangar' : this.scene === 'debrief' ? 'debrief' : 'title'; }
+  _calm() { return this.scene === 'brief' && MUSIC.brief?.length ? 'brief' : this.scene === 'hangar' || this.scene === 'brief' ? 'hangar' : this.scene === 'debrief' ? 'debrief' : this.past && MUSIC.menu?.length ? 'menu' : 'title'; }
+  // The title card has been passed: from here on the menu has a piece of its own
+  entered() { if (this.past) return; this.past = true; this._music(); }
   // Which music of the flying: a boss, a storm or a low run has its own when it has been made, else the fight's.
   _loud() { const s = this.mood ?? (LOUD.has(this.scene) ? this.scene : this.flown ?? 'fight'); return MUSIC[s]?.length ? s : 'fight'; }
 
@@ -1086,7 +1088,7 @@ export class Sound {
     for (const x of cb.missiles) if (x.alive) { busy = true; if (!x.mine && x.target?.isPlayer && any) near = Math.min(near, 1000); }      // (one coming in, from a site far off too)
     if (cb.gunT != null && cb.now - cb.gunT < 4) busy = true;
     const run = game.missions?.run, left1 = run && !run.over && run.lim?.time ? run.lim.time - run.time : 1e9, kind = this._loud();
-    const to = C.look(0.33, { near, busy, left, minute: left1 < 60, heard: at, more: (MUSIC[kind]?.length ?? 0) > 1, own: kind === 'duel' || kind === 'home' || kind === 'low' || s.film });
+    const to = C.look(0.33, { near, busy, left, minute: left1 < 60, heard: at, more: (MUSIC[kind]?.length ?? 0) > 1, own: kind === 'duel' || kind === 'home' || kind === 'low' || kind === 'mist' || kind === 'last' || s.film });
     if (to === 'still') this._still(); else if (to) { this._heat(to); if (C.next && !this._turn()) this._inPlace(); }
     // its last full bar: the next one takes over there, and nobody waits for the end of the file
     if (m && at > m[3] - 0.7 && !this.turning && C.now !== 'still' && !d.el.paused) { if (kind === 'low') { if (!d.still) this._still(); } else if (!this._turn()) this._inPlace(); }
@@ -1401,7 +1403,7 @@ export class Sound {
     // the small talk, when the radio has been quiet for a while
     if (this.level.voices) {
       const R = this.radio, C = this.cockpit, A = this.air, busy = R.cur || R.queue.length || C.cur || C.queue.length || performance.now() < this.stingEnd;
-      A.quiet = busy ? 0 : A.quiet + dt; A.alarm = near < 1e9; A.hidden = this._loud() === 'low';
+      A.quiet = busy ? 0 : A.quiet + dt; A.alarm = near < 1e9; A.hidden = this._loud() === 'low' || this._loud() === 'mist';
       this.chatter.update(dt, s, A);
     }
 

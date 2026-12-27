@@ -3,6 +3,7 @@
 export const MAP = {
   'boss-leviathan': [1.875, 0.934, 6.559, 154.684],
   'brief-coldlight': [1.956, 1.952, 19.56, 78.254],
+  'dawn-longswell': [1.739, 0.857, 13.031, 148.683],
   'debrief-afterglow': [3, 0.301, 12.301, 57.301],
   'duel-crossfire': [1.622, 1.611, 25.936, 129.609],
   'fight-afterburner': [1.6, 1.59, 14.39, 145.59],
@@ -14,7 +15,10 @@ export const MAP = {
   'hangar-standby': [2.4, 2.39, 19.19, 88.79],
   'home-firstlight': [1.714, 1.413, 4.841, 83.699],
   'home-landfall': [2.143, 0.703, 0.703, 114.274],
+  'last-evensong': [1.667, 0.062, 11.728, 155.062],
   'low-undertow': [2.034, 2.028, 2.028, 128.13],
+  'menu-harrow': [2.609, 2.596, 2.596, 119.601],
+  'mist-smalllight': [2.5, 2.489, 7.489, 129.609],
   'north-longsound': [2.143, 2.136, 2.136, 156.422],
   'storm-thunderhead': [1.6, 0.58, 6.98, 139.644],
   'title-sundown': [2.5, 2.489, 2.489, 84.989],

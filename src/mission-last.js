@@ -20,7 +20,7 @@ export const EVENSONG = {
   calls: { leak: 'mLeak', win: 'a25Win' },
   phases: [
     {
-      goal: 'Stop the bombers', plan: 'Stop four bombers before they reach Harrow',
+      goal: 'Stop the bombers', plan: 'Stop four bombers before they reach Harrow', mood: 'last',
       objective: { type: 'protect' },
       groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.8, run: 17500, side: -10, height: 2700 }, { n: 2, kind: 'fighter', run: 16500, side: -6, height: 3000, hold: 12 }, { n: 2, at: 16, kind: 'heavy', loose: true, guns: 0.8, run: 18500, side: 22, height: 2700, toast: 'Two more bombers, further left' }],
       start: { toast: 'Four bombers, in from the sea', say: 'a25Go' },
@@ -28,14 +28,14 @@ export const EVENSONG = {
       done: { toast: 'The bombers are dealt with' }, rest: 3,
     },
     {
-      goal: 'Give them time to turn', plan: 'Hold on while Evensong talks to them, and let go whoever goes', turn: ['dawn', 90],
+      goal: 'Give them time to turn', plan: 'Hold on while Evensong talks to them, and let go whoever goes', turn: ['dawn', 90], mood: 'last',
       objective: { type: 'job' },
       start: { toast: 'Their fighters are here', say: 'v25Speak' },
       tips: [{ at: 15, toast: 'Some turn for home: let them go', say: 'a25Look' }, { at: 34, say: 'v25Thanks' }],
       done: { toast: 'The rest have gone home', say: 'v25Last' }, rest: 5,
     },
     {
-      goal: "Beat the Commodore's guard", plan: "Beat the Commodore's guard, with old friends beside you", mood: 'boss',
+      goal: "Beat the Commodore's guard", plan: "Beat the Commodore's guard, with old friends beside you", mood: 'last',
       objective: { type: 'job' },
       tips: [{ at: 30, toast: 'Aces break a lock: fire at once' }],
       done: { toast: 'His guard is gone' }, rest: 5,

@@ -60,7 +60,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       if (!front.up || !document.body.classList.contains('ready')) return;
       // (it goes in a quarter of a second, the menu coming in under it)
       gone = true; F.classList.add('leaving'); setTimeout(() => { F.hidden = true; F.classList.remove('leaving'); }, 240); document.body.classList.remove('fronted'); start.classList.add('arrive');
-      if (game.sound?.ui) game.sound.ui('uiStart'); else tick(); setTimeout(() => start.classList.remove('arrive'), 1100);
+      if (game.sound?.ui) game.sound.ui('uiStart'); else tick(); game.sound?.entered?.(); setTimeout(() => start.classList.remove('arrive'), 1100);
       (start.querySelector('#go-first:not([hidden])') ?? $('campaign'))?.focus?.({ preventScroll: true });
     };
     $('front-go').addEventListener('click', leave);
