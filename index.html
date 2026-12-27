@@ -1712,6 +1712,8 @@ body:not(.wayin){--go:0px}
 
 /* the debrief: the mission's own picture; the rank struck at the left and what was won under it, the score's rows at the right, the way on at the foot */
 #mission:has(:is(#mission-debrief,#mission-end,#mission-prove):not([hidden])){background:rgba(8,12,18,.76);place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+#mission:has(#mission-end:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),url(art/pic-last-light.webp) center/cover}
+#mission:has(#mission-prove:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),url(art/pic-sky-noon.webp) center/cover}
 :is(#mission-debrief,#mission-end,#mission-prove).sheet{position:relative;width:100%;max-height:none;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(#mission-debrief,#mission-end,#mission-prove) h2{margin:0!important;font-weight:300;font-size:clamp(25px,min(8.6vh,4.2vw),42px)!important;line-height:1;letter-spacing:.03em}
 :is(#mission-end,#mission-prove).sheet{min-height:100%;align-content:center}
