@@ -66,6 +66,6 @@ export function installAfter({ pages, start, runUp, picture = () => {}, sky = ()
   $('af-replay').addEventListener('click', () => { click(); game.replay?.play?.(); });
   $('af-again').addEventListener('click', () => pages.launch({ name: 'Free flight', say: [skyName(sky()), airframeById(game.progress?.selected?.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: skyPic(sky()) }, () => { shut(); game.begin?.(); }));
   // (free flight's own page says what there is to beat)
-  const toBeat = () => { const b = kept(); return b.kills ? `Best so far: ${num(b.kills)} shot down${b.run > 1 ? `, ${num(b.run)} in a row` : ''}${b.waves ? `, ${num(b.waves)} ${b.waves === 1 ? 'wave' : 'waves'} cleared` : ''}.` : ''; };
+  const toBeat = () => { const b = kept(); b.waves = Math.max(b.waves, +(game.store?.get?.('free-best', '0') ?? 0) || 0); return b.kills ? `Best so far: ${num(b.kills)} shot down${b.run > 1 ? `, ${num(b.run)} in a row` : ''}${b.waves ? `, ${num(b.waves)} ${b.waves === 1 ? 'wave' : 'waves'} cleared` : ''}.` : ''; };
   return { open, shut, toBeat, get up() { return !page.hidden; } };
 }
