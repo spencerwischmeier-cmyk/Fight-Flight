@@ -50,14 +50,17 @@ export function installAfter({ pages, start, runUp, picture = () => {}, sky = ()
     const later = (name, ms) => setTimeout(() => { if (!page.hidden) game.sound?.ui?.(name); }, ms); later('uiCount', s.credits > 0 ? 300 : 120); if (won.querySelector('[data-kind="jet"]')) later('uiWon', 1160);
     // what is near
     const rows = $('af-near'); rows.textContent = ''; for (const x of near({ record: p.record, credits: p.credits, owns: id => p.owns('jet', id), standing: p.standing, jet: trial, can: canWin })) { const d = el('p'), bar = el('u'); bar.append(el('s')); bar.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0.01, x.part))})`; d.append(el('b', '', x.name), el('span', '', x.say), bar); rows.append(d); }
-    $('af-near-head').hidden = !rows.children.length;
+    $('af-near-head').hidden = !rows.children.length; seat(!!pages.path?.any && !!game.table?.reviews);
     const hall = $('af-hangar'), again = $('af-again'), re = $('af-replay'); hall.textContent = trial ? 'See it in the hangar' : 'Hangar'; hall.dataset.jet = trial?.id ?? ''; hall.classList.toggle('main', !!trial); again.classList.toggle('main', !trial); again.hidden = !!trial; re.hidden = !game.replay?.can;
     try { game.store?.set?.(KEPT, JSON.stringify(better(now, was))); } catch { /* not kept: the figures of this flight are still there */ }
     start.hidden = true; page.hidden = false; game.sound?.setScene?.('debrief'); $('af-path').hidden = !pages.path?.any; fit();
     if (pages.path?.any) pages.path.show($('af-chart'), $('af-flown'), page); (trial ? hall : again).focus({ preventScroll: true }); return true;
   }
   // (more was brought than there is room for: the paint goes first, then how he landed, then the medals)
-  function fit() { if (page.hidden) return; const col = $('af-won').parentElement, over = () => col.scrollHeight > col.clientHeight + 2; page.classList.remove('tight'); for (const c of $('af-won').children) c.hidden = false; if (over()) page.classList.add('tight'); for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = $('af-won').querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; } }
+  // (told on the hologram table, src/briefing-table.js, the whole side is the table's: what is near stands under the figures, which are written smaller, as many lines of it as there is room for)
+  const near_ = $('af-near').parentElement, side_ = near_.parentElement;
+  function seat(told) { const col = $('af-won').parentElement; page.classList.toggle('told', told); if (told) col.insertBefore(near_, $('af-won')); else side_.append(near_); }
+  function fit() { if (page.hidden) return; const col = $('af-won').parentElement, over = () => col.scrollHeight > col.clientHeight + 2; page.classList.remove('tight'); for (const c of $('af-won').children) c.hidden = false; const rows = [...$('af-near').children]; for (const r of rows) r.hidden = false; if (near_.parentElement === col) while (rows.length && over()) { rows.pop().hidden = true; $('af-near-head').hidden = !rows.length; } if (over()) page.classList.add('tight'); for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = $('af-won').querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; } }
   addEventListener('resize', fit);
   function kept() { try { const o = JSON.parse(game.store?.get?.(KEPT, '') || '{}'); return Object.fromEntries(Object.keys(FIGURES).map(k => [k, Number.isFinite(o?.[k]) && o[k] > 0 ? o[k] : 0])); } catch { return {}; } }
   const shut = () => { page.hidden = true; }, click = () => game.sound?.click?.();

@@ -1287,9 +1287,9 @@ body.m-words #toast{visibility:hidden}
 <!-- ==== the way in (src/menus.js): the title, free flight's page, choosing an aircraft; and the look of the main menu and the list of missions ==== -->
 <style>
 /* the title: the name over the living picture, and one thing to do */
-#front{position:fixed;inset:0;z-index:50;padding:0;display:grid;background:radial-gradient(120% 90% at 50% 40%,rgba(6,9,14,0) 30%,rgba(6,9,14,.62)),linear-gradient(rgba(6,9,14,.28),rgba(6,9,14,.12) 40%,rgba(6,9,14,.7))}
+#front{position:fixed;inset:0;z-index:50;padding:0;display:grid;grid-template-columns:minmax(0,1fr);background:radial-gradient(120% 90% at 50% 40%,rgba(6,9,14,0) 30%,rgba(6,9,14,.62)),linear-gradient(rgba(6,9,14,.28),rgba(6,9,14,.12) 40%,rgba(6,9,14,.7))}
 #front[hidden]{display:none}
-#front-go{display:grid;grid-template-rows:1fr auto auto auto 1fr auto;justify-items:center;width:100%;height:100%;padding:var(--gt) var(--gr) var(--gb) var(--gl);text-align:center;text-shadow:0 2px 26px rgba(0,0,0,.55);outline:none;box-shadow:none}
+#front-go{display:grid;grid-template:1fr auto auto auto 1fr auto / minmax(0,1fr);justify-items:center;width:100%;height:100%;padding:var(--gt) var(--gr) var(--gb) var(--gl);text-align:center;text-shadow:0 2px 26px rgba(0,0,0,.55);outline:none;box-shadow:none}
 #front .mark{grid-row:2;font-family:var(--display);font-weight:200;font-size:min(27vh,15.5vw);line-height:.86;letter-spacing:.1em;text-indent:.1em;text-transform:uppercase;white-space:nowrap}
 #front .mark :is(b,em){display:inline-block;text-indent:0;font-style:normal;font-weight:200;animation:fr-in 1.15s cubic-bezier(.1,.85,.16,1) both}
 #front .mark em{font-weight:500;color:var(--amber);--from:90px;animation-delay:.08s}
@@ -1509,7 +1509,7 @@ body.holo #br-plan li{position:relative;cursor:pointer;touch-action:manipulation
 body.holo #br-plan li.on::after{border-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.20),rgba(255,180,94,0) 88%)}body.holo #br-plan:has(li.on) li:not(.on){opacity:.74}body.holo #br-plan li.navfocus{outline:none!important;box-shadow:none}body.holo #br-plan li:focus{outline:none}
 body.holo #mission-brief:not([data-tab="intel"]) #br-facts .dim,body.holo #mission-brief[data-tab="intel"] #br-plan{display:none}
 body.holo #br-facts .dim{margin-bottom:6px;font-size:12px;line-height:1.36;color:rgba(246,236,218,.88)}
-body.holo #br-cap{grid-area:cap;display:block;box-sizing:border-box;min-height:46px;margin:0 0 9px;padding-right:96px;align-self:end;max-width:86ch;font-size:14px;line-height:1.4;color:var(--ink);text-wrap:pretty}
+body.holo #br-cap{grid-area:cap;display:block;box-sizing:border-box;min-height:46px;margin:0 96px 9px 0;align-self:end;max-width:calc(86ch - 96px);font-size:14px;line-height:1.4;color:var(--ink);text-wrap:pretty}
 body.holo #br-cap:not(:empty)::before{content:attr(data-who);margin-right:9px;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--amber)}
 body.holo #br-skip{grid-area:cap;display:block;align-self:start;justify-self:end;height:44px;min-width:80px;padding:0 14px;border-radius:4px;border:1px solid var(--line);background:rgba(12,17,25,.6);font-size:12px;letter-spacing:.08em}
 body.holo #mission-brief .btns{grid-area:btns;display:flex;flex-wrap:nowrap;gap:10px}
@@ -1601,7 +1601,8 @@ button.won:active{background:rgba(255,180,94,.46)}
 #mission-debrief .btns #db-menu{margin-right:auto}
 #mission-debrief .btns .main{order:9;min-width:150px;padding:0 26px;font-size:13px;background:rgba(150,100,45,.8)}
 @media (orientation:landscape) and (min-width:761px){#mission-debrief .btns:has(#db-from:not([hidden])) .wide{padding:0 11px;font-size:11px;letter-spacing:.04em;white-space:nowrap}#mission-debrief .btns:has(#db-from:not([hidden])) .main{padding:0 15px;font-size:12px}}          /* (five of them after a loss: one line each) */
-#db-next[data-say]::after{content:attr(data-say);display:block;margin-top:1px;font-size:11px;letter-spacing:.02em;text-transform:none;color:rgba(246,236,218,.9)}
+#mission-end:not([hidden]) .btns .main[data-say]{padding-top:0;padding-bottom:0;line-height:1.15}
+:is(#db-next,#end-act)[data-say]::after{content:attr(data-say);display:block;margin-top:1px;font-size:11px;letter-spacing:.02em;text-transform:none;color:rgba(246,236,218,.9)}
 #mission-debrief>.padhint{display:none}
 .struck>.head,.struck #db-note{animation:pg-in .22s backwards}
 .struck #db-path{animation:pg-in .4s .1s ease-out backwards}
@@ -1645,6 +1646,9 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 .wayin:not(.holo) :is(#mission-prove,#mission-end) .btns .main,.wayin:not(.holo) #mission-brief .btns #br-next{order:9;min-width:150px;font-size:13px;background:rgba(150,100,45,.8)}
 @media (orientation:landscape) and (max-height:620px){.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end).sheet{height:100%;grid-template:auto auto minmax(0,1fr) auto / minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-content:stretch}
   .wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end)>.col{align-self:center;max-height:100%;overflow-y:auto;scrollbar-width:none}.wayin:not(.holo) :is(#mission-prove,#mission-end)>.col{align-self:start;box-sizing:border-box;padding-top:12px}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{margin-top:6px}}
+@media (orientation:landscape) and (max-height:480px){.wayin:not(.holo) #mission-brief.sheet{grid-template-columns:minmax(0,38fr) minmax(0,62fr);column-gap:24px}          /* (the facts stand beside the name, from the top: the longest of them fits a phone of 667 x 375) */
+  .wayin:not(.holo) #mission-brief>:is(.sub,h2){grid-column:1}.wayin:not(.holo) #mission-brief>.col.words{grid-column:1;grid-row:3;align-self:start;gap:5px;box-sizing:border-box;padding-top:5px}.wayin:not(.holo) #mission-brief>#br-facts{grid-column:2;grid-row:1/4;align-self:center}
+  .wayin:not(.holo) #br-facts ol{line-height:1.3}.wayin:not(.holo) #br-facts .dim{line-height:1.32}}
 @media (orientation:portrait){.wayin:not(.holo) #mission-brief h2{font-size:9.6vw!important}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{flex-wrap:wrap}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns .wide{flex:1 1 40%;margin:0;padding:0 8px}.wayin:not(.holo) :is(#mission-prove,#mission-end) .btns .main,.wayin:not(.holo) #mission-brief .btns #br-next{order:-1;flex-basis:100%}}
 
 /* the campaign's end: the rank of it all comes down like a mission's, and the missions come up one after another */
@@ -1873,13 +1877,19 @@ body.replay #honours{display:none!important}
 #af-path{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:4px}
 #af-chart{flex:1 1 0;min-height:0;width:100%;border:1px solid rgba(246,236,218,.24);box-sizing:border-box}
 #af-flown{flex:none;font-size:12px;line-height:16px;text-align:right;color:rgba(246,236,218,.92)}
-#after .side .sub{letter-spacing:.06em;text-transform:none;font-size:12px;margin-bottom:3px}
+#af-near-head{letter-spacing:.06em;text-transform:none;font-size:12px;margin-bottom:3px}
 #af-near{display:grid;gap:3px}
 #af-near p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:3px 10px 5px;font-size:12.5px;line-height:17px;white-space:nowrap;background:rgba(10,14,21,.62)}
 #af-near b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 #af-near span{color:rgba(246,236,218,.86);font-variant-numeric:tabular-nums}
 #af-near u{grid-column:1/-1;display:block;height:3px;margin-top:2px;background:rgba(246,236,218,.2)}
 #af-near s{display:block;height:100%;background:var(--amber);transform-origin:0 50%}
+/* (told on the hologram table: the side is the table's alone, so the figures close up and what is near stands under them) */
+.told #af-figs div{display:grid;grid-template:"n a" auto "n b" auto / auto minmax(0,1fr);align-content:center;gap:0 10px;padding:3px 8px 3px 10px}
+.told #af-figs b{grid-area:n;align-self:center;font-size:30px}.told #af-figs i{grid-area:a;align-self:end;line-height:1.2}.told #af-figs em{grid-area:b;min-height:0;line-height:1.2}
+.told #af-figs i:has(+em:empty){grid-row:1/3;align-self:center}
+.told #af-near{gap:2px}.told #af-near p{padding:1px 8px 3px;font-size:12px;line-height:15px;background:none}.told #af-near u{height:2px;margin-top:1px}.told #af-near-head{margin-bottom:1px;line-height:15px}
+@media (max-width:760px) and (orientation:landscape){.told #af-figs div{gap:0 8px;padding:2px 6px 2px 9px}.told #af-figs b{font-size:26px}.told #af-figs :is(i,em){white-space:normal}.told #af-figs i{font-size:11.5px}}
 body:has(#after:not([hidden])) :is(#toast,#radio){visibility:hidden}
 body.replay #after{display:none!important}
 @media (max-width:760px) and (orientation:landscape){#after{gap:8px 20px}#after .feet .big{padding:0 12px;letter-spacing:.06em}#af-flown{font-size:11px}#af-near p{font-size:12px;line-height:15px;padding:2px 8px 4px}}

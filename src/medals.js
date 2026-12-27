@@ -98,8 +98,8 @@ export const MEDALS = [
   // proving flights: gold on one course, and gold on every course there is to fly
   { id: 'proving-gold', group: 'flying', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
   { id: 'proving-all', group: 'flying', so: r => [PROVING.filter(c => gold(r, c)).length, PROVING.length], name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },
-  // the campaign: every mission there is, cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
-  { id: 'campaign', group: 'campaign', so: r => [MISSIONS.filter(m => cleared(r, m.id)).length, MISSIONS.length], name: 'Campaign star', mark: '★', how: `Clear every mission of the campaign. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
+  // the campaign's first act (ten of its fifteen missions), cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
+  { id: 'campaign', group: 'campaign', so: r => [MISSIONS.filter(m => cleared(r, m.id)).length, MISSIONS.length], name: 'Campaign star', mark: '★', how: `Clear the campaign\u2019s first act, missions 1 to ${MISSIONS.length}. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
     test: r => MISSIONS.length > 0 && MISSIONS.every(m => cleared(r, m.id)) },
 ];
 

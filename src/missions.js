@@ -1444,18 +1444,20 @@ function showDebrief() {
 // The closing screen: every mission's best rank and quickest time, the totals, and Sundial's last words.
 // (`act` 2: the second's, once it is won: its own words and its own five)
 function showEnd(act = 1) {
-  const two = act === 2 && sumUp(ACT_TWO, saved).done, c = sumUp(two ? ACT_TWO : MISSIONS, saved), words = two ? CLOSING2 : CLOSING;
+  const two = act === 2 && sumUp(ACT_TWO, saved).done, c = sumUp(two ? ACT_TWO : MISSIONS, saved), whole = sumUp(ACT_TWO, saved).done, words = two ? CLOSING2 : whole ? CLOSING : CLOSING.slice(0, 1);          // (Sundial's goodbye is not said while five missions are still to come)
   if (!ui.end || !c.done) return showList();
   ui.endWords.textContent = '';
   { let who = ''; for (const k of words) { const by = LINES[k]?.who === 'evensong' ? 'Evensong' : 'Sundial'; if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k]?.text ?? '')); } }
-  if (ui.endSub) ui.endSub.textContent = two ? 'Ember One · the second act' : `Ember One · ${NUMBERS[c.missions] ?? c.missions} missions`;
-  // (with both acts won, each has its page, and one button turns from the one to the other)
-  if (ui.endAct) { ui.endAct.hidden = !(sumUp(ACT_TWO, saved).done && sumUp(MISSIONS, saved).done); ui.endAct.textContent = two ? 'Act one' : 'Act two'; ui.endAct.dataset.act = two ? 1 : 2; }
+  if (ui.endSub) ui.endSub.textContent = `Ember One · act ${two ? 'two' : 'one'} · ${NUMBERS[c.missions] ?? c.missions} missions`;
+  { const h = ui.end.querySelector?.('h2'); if (h) h.textContent = two ? 'Campaign complete' : 'Act one complete'; }          // (fifteen missions are the campaign: ten of them are its first act)
+  // (with both acts won, each has its page, and one button turns from the one to the other; before that the first act's leads on to the next mission)
+  const on = whole ? null : listFor(ACT_TWO, saved).find(x => !x.cleared), lead = !!(on && ui.endAct);
+  if (ui.endAct) { ui.endAct.hidden = !(whole || on); ui.endAct.textContent = on ? 'Next mission' : two ? 'Act one' : 'Act two'; ui.endAct.dataset.act = two ? 1 : 2; ui.endAct.dataset.mission = on?.id ?? ''; if (on) ui.endAct.dataset.say = on.name; else delete ui.endAct.dataset.say; ui.endAct.classList.toggle('main', lead); ui.endMenu?.classList.toggle('main', !lead); }
   ui.endLetter.textContent = c.rank ?? '';
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
   ui.endBest.textContent = `Ranks: ${letters}. Quickest times add up to ${clock(c.time)}.`;
-  ui.endNote.textContent = c.rank === 'S' ? 'An S on every mission. There is nothing left to prove.'
+  ui.endNote.textContent = c.rank === 'S' ? (whole ? 'An S on every mission. There is nothing left to prove.' : 'An S on every mission so far.')
     : 'The overall rank is your lowest. Fly any mission again to raise it.';
   // (round 7) a campaign won on Normal is offered again on Hard, where the arsenal lets the level be set
   if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);
@@ -1470,7 +1472,7 @@ function showEnd(act = 1) {
     const words = all.length ? `All ${c.missions} flown in: ${names}.` : top ? `No single aircraft has flown all ${c.missions} yet: the ${top.name} has ${top.cleared}.` : '';
     ui.endJets.textContent = words; ui.endJets.hidden = !words;
   }
-  open('end', ui.endMenu);
+  open('end', lead ? ui.endAct : ui.endMenu);
   hush();
   words.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.6 + i * 0.1, ttl: 40, every: 1 }));       // (read out once recorded; the words are on the screen)
 }
@@ -1586,7 +1588,7 @@ export function install() {
   ui.endMenu?.addEventListener('click', close);
   // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens
   ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); showList(); });
-  ui.endAct?.addEventListener('click', () => { hush(); showEnd(+ui.endAct.dataset.act); });
+  ui.endAct?.addEventListener('click', () => { hush(); if (ui.endAct.dataset.mission) showBrief(ui.endAct.dataset.mission); else showEnd(+ui.endAct.dataset.act); });
   $('end-list')?.addEventListener('click', () => { hush(); showList(); });        // (the closing words still waiting are dropped)
   const hg = $('hangar');
   if (hg && typeof MutationObserver === 'function' && hg.nodeType === 1) new MutationObserver(backFromHangar).observe(hg, { attributes: true, attributeFilter: ['hidden'] });
