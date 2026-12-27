@@ -66,6 +66,7 @@ export function installShave(game, on, emit, { label }) {
   });
   let told = +(game.store?.get?.('shave-told', '0') ?? 0) || 0, breath = 0, seen = 0;
   on('begin', () => S.clear()); on('end', () => S.clear());
+  on('landing:begin', () => { S.clear(); breath = seen = 0; });          // (no ticks come while the landing is flown: the slow moment would have lasted all the way down)
   on('tick', dt => {
     const real = dt / S.slow; S.step(dt); if (seen > 0) seen -= real;
     if (breath > 0 && (breath -= real) <= 0) game.sound?.play?.('breath', { gain: 1.5, dry: true });          // (and he breathes out)

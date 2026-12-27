@@ -26,4 +26,7 @@ if (tune) for (const [name, act] of [['flare 0.6', late(0.6)], ['flare 0.35', la
 { const R = one(5, 120, late(2.5)); check('one dropped early does as it always did: "Missile evaded", no slowing, the flare is spent', !R.hurt && !R.shave && R.told === 1 && R.evaded === 1 && R.slow === 1 && R.flares === R.most - 1); }
 { const R = one(5, 120, () => {}); check('and nothing done is a hit, at full speed', R.hurt > 0 && !R.shave && R.slow === 1); }
 check('the moment is the same on both sides', SHAVE.eta === LATE);
+// (joined to a game: a landing begun in the slow moment does not run slowly to its end, for nothing ticks while it is flown)
+{ const { installShave } = await import('../src/shave.js'), hear = {}, F = setup('normal', [3000, 3000, 9000]), G = { combat: F.combat, mode: 'free' }, S = installShave(G, (n, f) => (hear[n] ??= []).push(f), () => {}, { label() {} });
+  S.t = 0.1; const was = S.slow; for (const f of hear['landing:begin'] ?? []) f(); check('a landing begun in that moment is flown at full speed', was < 0.5 && S.slow === 1); }
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

@@ -542,11 +542,13 @@ export const FIRST_SIZE = { span: 13.4, length: 18.7, height: 4.6 };
 // and floats back as the turn is eased.
 const LOOK_MOST = 460 * DEG;      // the quickest the view goes round when it turns to the target and back, a second
 const DRIFT = { x: 26, y: 10, most: 4.2, rate: 5 };
-// MAKING WAY (round 23). In a whole fight nothing on the display covers the enemy as much as the player's own jet: 15% of the time the chosen target was behind it (tools/hudcover.node.mjs). As the target comes to lie
-// behind the jet (`quarry`, set by src/warning.js), the jet moves aside in the picture, down for one behind its upper half and up for one behind its lower, by three metres at most, and comes back when he has gone by.
+// MAKING WAY (round 23, calmer since round 24). In a whole fight nothing on the display covers the enemy as much as the player's own jet: 15% of the time the chosen target was behind it (tools/hudcover.node.mjs). As the
+// target comes to lie behind the jet (`quarry`, set by src/warning.js), the jet moves aside in the picture, down for one behind its upper half and up for one behind its lower, and comes back when he has gone by.
 // The view itself does not turn. Worked out from where the jet would be without it, so it cannot chase itself. wide, high: half the jet as it is seen from behind, metres; most: as far as it goes;
-// rate, back: how briskly it goes and comes back, per second; fast: and never quicker than this, metres a second.
-const WAY = { wide: 9, high: 2.9, most: 3.6, rate: 9, back: 2.2, fast: 28 };
+// near, far: degrees off the nose: never for one he is aiming at (none inside `near`), all of it from `far` on; pull: how briskly it goes and comes back (a spring that does not ring, so it starts and stops softly and
+// a target that jumps from one jet to another does not jerk it); fast: never quicker than this, metres a second. The side is kept until it has come back: it used to change over behind a target near the middle, and
+// swung across the picture and back three times a minute (tools/waydoubt.node.mjs).
+export const WAY = { wide: 9, high: 2.9, most: 1.8, near: 3, far: 7, pull: 7, fast: 12 };
 
 export class CameraRig {
   constructor(camera) {
@@ -564,7 +566,7 @@ export class CameraRig {
     this._m = new THREE.Matrix4();
     this.time = 0;
     this.eye = null;            // where the pilot's eye is in the aircraft on screen (main.js sets it from game.jet.eye); the first jet's when null
-    this.quarry = null; this.way = 0; this.wayTo = 0;      // (see WAY)
+    this.quarry = null; this.way = 0; this.wayV = 0; this.wayTo = 0;      // (see WAY)
     this.driftX = 0; this.driftY = 0;    // how far the jet has slid across the picture, metres (see DRIFT)
     this.calm = 0; this.swing = 0; this.swingT = 9; this.swingX = 0;      // the swing as a missile goes by (see pass)
     this.kick = 0; this.kickV = 0;      // degrees the view is wider just now, from a kill (see punch)
@@ -599,12 +601,21 @@ export class CameraRig {
 
   // How far the jet should stand aside for the target just now, metres up the picture (under 0: down).
   _makeWay(flight, dist, height, size) {
-    const T = this.quarry; if (!T || !(this.feel > 0)) { this.wayTo = 0; return 0; }
-    const c = this._v.subVectors(T, flight.pos).applyQuaternion(this._qa.copy(this._q).invert()), z = dist - c.z; if (z < 160) { this.wayTo = 0; return 0; }          // (behind, or nearer than the jet is long: nothing to hide)
+    const T = this.quarry, home = Math.abs(this.way) < 0.3; if (home) this.wayTo = 0; if (!T || !(this.feel > 0)) return 0;
+    const c = this._v.subVectors(T, flight.pos), off = Math.acos(clamp(c.dot(this._t.set(0, 0, -1).applyQuaternion(flight.quat)) / (c.length() || 1), -1, 1)) / DEG, aside = smooth(WAY.near, WAY.far, off); if (aside <= 0) return 0;
+    c.applyQuaternion(this._qa.copy(this._q).invert()); const z = dist - c.z; if (z < 160) return 0;          // (behind, or nearer than the jet is long: nothing to hide)
     const dx = (c.x / z - this.driftX / dist) * dist, dy = ((c.y - height) / z - (this.driftY - height) / dist) * dist, room = 9 / z * dist + 0.35, wide = WAY.wide * size + room, high = WAY.high * size + room;          // (metres, where the jet is)
-    const across = 1 - smooth(wide * 0.85, wide * 1.2, Math.abs(dx)); if (across <= 0 || Math.abs(dy) > high) { if (Math.abs(this.way) < 0.3) this.wayTo = 0; return 0; }
-    if (!this.wayTo) this.wayTo = dy > -0.2 * high ? -1 : 1; else if (this.wayTo * dy > 0.12 * high) this.wayTo = -this.wayTo;          // (which way is settled as he comes to lie behind it, and changed only when he is well over on the other side)
-    return clamp(this.wayTo * (high + this.wayTo * dy), -WAY.most * size, WAY.most * size) * across;
+    const across = 1 - smooth(wide * 0.7, wide * 1.2, Math.abs(dx)); if (across <= 0 || Math.abs(dy) > high) return 0;
+    if (!this.wayTo) this.wayTo = dy > -0.2 * high ? -1 : 1;
+    const need = high + this.wayTo * dy, most = WAY.most * size;          // (what it takes to uncover him on that side; past the middle it would take ever more: then it goes home instead of after him)
+    return this.wayTo * Math.min(need, most) * (1 - smooth(high * 1.1, high * 1.7, need)) * across * aside;
+  }
+
+  // toward where it should stand: a spring that does not ring, in short steps, so it is the same at twenty pictures a second
+  _slide(dt, to) {
+    const w = WAY.pull, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+    for (let i = 0; i < n; i++) { this.wayV = clamp(this.wayV + (w * w * (to - this.way) - 2 * w * this.wayV) * h, -WAY.fast, WAY.fast); this.way += this.wayV * h; }
+    if (to === 0 && Math.abs(this.way) < 0.004 && Math.abs(this.wayV) < 0.02) this.way = this.wayV = 0;
   }
 
   update(dt, flight, input, aspect, lookTarget = null) {
@@ -616,7 +627,7 @@ export class CameraRig {
       for (let i = 0; i < n; i++) { this.kickV += (-w * w * this.kick - 2 * w * this.kickV) * h; this.kick += this.kickV * h; }
       if (Math.abs(this.kick) < 0.004 && Math.abs(this.kickV) < 0.1) this.kick = this.kickV = 0;
     }
-    if (!this.started) { this.q.copy(flight.quat); this.started = true; this.driftX = this.driftY = 0; this.swingT = 9; }
+    if (!this.started) { this.q.copy(flight.quat); this.started = true; this.driftX = this.driftY = this.way = this.wayV = this.wayTo = 0; this.swingT = 9; }
     // follow the jet's attitude a beat late, so it moves on screen when it turns
     // (from the pilot's seat the view keeps up almost at once: a little lag reads as the pilot's head catching up)
     const seat = this.mode === 'cockpit';
@@ -701,6 +712,7 @@ export class CameraRig {
     this._q.copy(this.mode === 'orbit' && this.orbitFrame ? this.orbitFrame : this.q).multiply(this._qa.setFromEuler(this._e));
     this._up.set(0, 1, 0).applyQuaternion(this._q);
 
+    if (seat || this.mode === 'nose') this.way = this.wayV = this.wayTo = 0;          // (nothing slides there, and nothing is left of it on coming back out)
     if (seat) {
       const eye = this.eye ?? EYE;              // the seat moves with the jet exactly; the head in it gives a little
       cam.position.set(eye.x + this.headX, eye.y + this.headY, eye.z + 0.035 * surge).applyQuaternion(flight.quat).add(flight.pos);
@@ -711,7 +723,7 @@ export class CameraRig {
     } else {
       // (looking round, or circling, the jet is what is looked at: it stays in the middle)
       const lookBack = Math.min(1, Math.abs(yaw) / (60 * DEG)), loose = this.mode === 'orbit' || this.debugDist ? 0 : (1 - lookBack) * size;
-      { const to = loose > 0.7 * size ? this._makeWay(flight, dist, height, size) : 0; this.way += clamp((to - this.way) * ease(dt, Math.abs(to) > Math.abs(this.way) || to * this.way < 0 ? WAY.rate : WAY.back), -WAY.fast * dt, WAY.fast * dt); }
+      this._slide(dt, loose > 0.7 * size ? this._makeWay(flight, dist, height, size) : 0);
       const slideX = this.driftX * loose, slideY = (this.driftY + this.way) * loose;
       this._v.set(-slideX, height - slideY, dist).applyQuaternion(this._q);
       cam.position.copy(flight.pos).add(this._v);
