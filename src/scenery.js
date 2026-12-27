@@ -1848,7 +1848,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     lamps: lampList.length,
     // the hidden harbour under Cleftmoor (harbour.js): where it is, and its own few lamps, which go out with its power house: power(false), power(true)
     harbour: haven ? { x: HARBOUR.x, z: HARBOUR.z, deckAt, power(on) {
-      crags.at(-1).power(on);
+      crags.find(c => c.power)?.power(on);          // (by what it can do, not by its place in the list: the viaduct was put behind it, and the night raid broke)
       const a = lights?.geometry.attributes.aCol; if (!a) return;
       lampList.forEach((l, i) => { if (Math.abs(l[0] - HARBOUR.x) < 2600 && Math.abs(l[2] - HARBOUR.z) < 2600) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true;
     } } : null,
