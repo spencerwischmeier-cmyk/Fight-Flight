@@ -211,7 +211,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 ### Small Light (`src/mission-light.js`)
 
 - *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
-- *Drover* is a friend flown from here: `glide(s)` down to the water, `stage` 'in', 'sat' (34 s), 'run', 'up', 'gone'. On the water he is a sitting duck: helicopters within 900 m take 13 off him every second and a half. `armour` is the lever: 420 on Normal.
+- *Drover* is a friend flown from here: `glide(s)` down to the water, `stage` 'in', 'sat' (34 s), 'run', 'up', 'gone'. On the water he is a sitting duck: helicopters within 900 m take 13 off him every second and a half. `armour` is the lever: 520 on Normal.
 - `src/mission-raft.js`: the raft and the green dye on the water, two draw calls, made as the mission begins.
 - `node tools/missionact2test.node.mjs [level] [flights] [show]` flies both, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 

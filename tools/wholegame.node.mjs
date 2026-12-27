@@ -4,7 +4,7 @@
 //   [GAME=<another copy>] node tools/wholegame.node.mjs [list] [seconds of each flight, 25] [mission,mission]      (TITLE=1: no flights, a quarter of the time)
 import { openPage, frame, asked, root } from './wholepage.mjs';
 const LIST = process.argv.includes('list'), SECS = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 25), WHICH = process.argv.slice(2).find(a => /-/.test(a))?.split(',') ?? ['last-light', 'cold-morning'];
-const { MISSIONS } = await import(root + '/src/mission-data.js');
+const MISSIONS = [...(await import(root + '/src/mission-data.js')).MISSIONS, ...(await import(root + '/src/mission-act2.js').catch(() => ({}))).ACT_TWO ?? []];          // (both acts)
 const { doc } = openPage('http://localhost/index.html?nosw=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
 let at = 0, phase = 'the start', bad = 0; const drawn = {}, list = [], errors = [], check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); };
 asked.log = (kind, what, n) => { if (kind === 'picture' && n < 65536 || kind === 'shape' && n < 40000) return; list.push({ phase, frame: at, kind, what, n }); };

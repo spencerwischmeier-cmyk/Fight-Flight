@@ -574,7 +574,7 @@ function radarLine(y, sure, above, live) {
   if (m !== shown.high) { shown.high = m; ui.lowHigh.textContent = `${m} m`; }
   if (above !== shown.above) { shown.above = above; ui.low.classList.toggle('late', above); }
   if (live !== shown.live) { shown.live = live; ui.lowBar.hidden = ui.lowWord.hidden = !live; }
-  if (lvl !== shown.beam) { shown.beam = lvl; if (ui.lowFill?.style) ui.lowFill.style.transform = `scaleX(${lvl / 20})`; ui.lowBar.classList.toggle('late', lvl > 11); }
+  if (lvl !== shown.beam) { shown.beam = lvl; if (ui.lowFill?.style) ui.lowFill.style.transform = `scaleX(${lvl / 20})`; ui.lowBar.classList.toggle('late', lvl > 11 && !run?.mission.bar); }
 }
 // The rings on the round radar at the foot of the display: how close each radar that is still asleep can see a jet
 // flying low. (Laid out as src/arsenal.js does it for friends; nothing is drawn from the cockpit, which has its own.)
@@ -1521,7 +1521,8 @@ export function install() {
     get boat() { return boat; },          // the submarine as the mission knows her (src/mission-longarms.js: facts), or null
     get watch() { return watch; }, get dishes() { return dishes; }, get awake() { return awake; },       // a low run: how sure the radars are, the radars, the posts awake
     get friends() { return mates; },       // the friendly aircraft this mission has sent in
-    get campaign() { return sumUp(MISSIONS, saved); },       // { done, cleared, missions, score, time, ranks, rank, rows }
+    get campaign() { const two = rowsOf().filter(x => x.act); return { ...sumUp(MISSIONS, saved), two: { missions: two.length, cleared: two.filter(x => x.cleared).length, next: two.find(x => x.unlocked && !x.cleared)?.name ?? null } }; },       // (the first act's; `two`: how the second stands)
+    //       // { done, cleared, missions, score, time, ranks, rank, rows }
     get extras() { return extras(game.progress?.airframe?.id ?? null); },       // the extras after the campaign, in the order of their story (src/mission-needle.js)
     get daily() { const m = daily(!run), rec = diary(); return { mission: m, key: m.daily.key, today: dayOf(rec, m.daily.key), streak: streakOn(rec, m.daily.key), longest: rec.longest ?? 0, days: rec.days ?? 0 }; },      // the daily sortie (src/mission-daily.js)
     // the rivals (src/mission-rivals.js): their list as the page shows it, how many are beaten, and the one being fought (the fight's own enemy)
@@ -1594,7 +1595,7 @@ export function install() {
   on('friend:down', onFriendDown);
   on('driven', e => { if (run && !run.over) job?.driven?.(e); });
   // a transport under fire: its captain says so, once in a while; and when it has lost half of what it can take
-  on('friend:hit', f => { if (!run || run.over || !drove?.has(f) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
+  on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
   // the flying fortress loses a part, or its core and with it the fight (counted then: nothing it does after matters)
   on('fortress:part', p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
   on('fortress:phase', p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });

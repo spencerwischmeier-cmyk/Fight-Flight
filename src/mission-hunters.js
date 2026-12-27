@@ -25,7 +25,7 @@ export class Hunters {
 // (x, z): the way it goes, any length. The news 'driven' says when it has left.
 export function goHome(e, x, z) {
   const d = Math.hypot(x, z) || 1;
-  e.prey = null; e.preyT = 0; e.mood = 'home'; e.moodT = 0; e.homeX = x / d; e.homeZ = z / d; e.jink = 0; e.mv = ''; e.twist = 0; e.state = 'attack';
+  e.prey = null; e.preyT = 0; e.mood = 'home'; e.moodT = 0; e.homeX = x / d; e.homeZ = z / d; e.jink = 0; e.mv = e.way = ''; e.twist = 0; e.low = 130; e.state = 'attack';
 }
 
 // Send `n` of a kind in at a place (x, y, z in the world), pointing along (fx, fz). Returns them.

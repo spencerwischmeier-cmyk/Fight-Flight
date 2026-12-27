@@ -181,7 +181,7 @@ export const LINES = {
   // ---- the second act (written in round 20: waiting for a recording). Evensong is a new voice: the enemy's own controller, tired, dry and kind.
   // ---- Mission 11, Long Swell (src/mission-swell.js)
   a11Brief1: { who: 'awacs', text: 'We all went home, Ember One. Nobody told their fleet. It came up at first light, and it is steering for the Morrow.' },
-  a11Brief2: { who: 'awacs', text: 'Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take five hits.' },
+  a11Brief2: { who: 'awacs', text: 'Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take a few hits. Not many.' },
   a11Brief3: { who: 'awacs', text: 'Stay and meet the flights, or go and sink the tenders. I cannot choose that for you.' },
   a11Go: { who: 'awacs', text: 'You are off the deck. Their first flight is half way here already. The tenders are sixteen kilometres behind it.' },
   w11Stay: { who: 'wing', text: 'Two and Three will stay over the ship. Go where you will do the most harm.' },

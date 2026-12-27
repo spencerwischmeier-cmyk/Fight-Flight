@@ -28,13 +28,13 @@ export const SMALLLIGHT = {
   // from; and Drover's own: the way he runs in (into the wind), his armour, how long he sits there
   rescue: {
     spots: [[-1900, -1500], [1700, -2300], [2500, 700], [-700, -3000], [900, 1500], [-2300, 900]], sight: 1100, helis: { x: -10500, z: -2500, at: 16, n: 2 },
-    run: [-0.82, -0.57], armour: { easy: 520, normal: 420, hard: 360 }, load: 34, clear: 6500,
+    run: [-0.82, -0.57], armour: { easy: 620, normal: 520, hard: 420 }, load: 34, clear: 6500,
   },
-  calls: { win: 'a12Win' },
+  calls: { win: 'a12Win', fire: 'd8Fire' },          // (Drover says so himself when he is shot at)
   phases: [
     {
       goal: 'Find the light', plan: 'Find Ember Two by the beacon, before their helicopters do',
-      objective: { type: 'job' },
+      objective: { type: 'job' }, mood: 'low',          // (quiet: the beacon is to be heard)
       start: { toast: 'Turn until the beeps come faster', say: 'a12Go' },
       tips: [{ at: 18, toast: 'Two helicopters want that light too', say: 'a12Helis' }, { at: 34, say: 'w12Near' }, { at: 60, toast: 'See where the helicopters are going' }],
       done: { toast: 'There: a raft, and green dye', say: 'w12Found' }, rest: 0,

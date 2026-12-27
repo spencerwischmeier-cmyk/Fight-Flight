@@ -27,13 +27,13 @@ export const SWELL = {
   // the tenders and the warships with them, metres from the goal; how often one of them sends a flight up, and what is in it
   battle: {
     tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
-    first: 3, every: { easy: 45, normal: 36, hard: 31 }, most: 9, all: { easy: 8, normal: 10, hard: 13 }, decoys: { easy: 0.45, normal: 0.35, hard: 0.3 }, wings: { easy: 0.9, normal: 0.7, hard: 0.55 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
+    first: 3, every: { easy: 45, normal: 36, hard: 31 }, most: 9, all: { easy: 8, normal: 10, hard: 13 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.3 }, wings: { easy: 1, normal: 0.85, hard: 0.6 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
     flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
   },
   calls: { leak: ['a11Hit', null, 'a11Hit2', null], lastLeak: 'a11Last', win: 'a11Win' },
   phases: [
     {
-      goal: 'Sink the tenders', plan: 'Sink the three tenders before the Morrow has been hit six times',
+      goal: 'Sink the tenders', plan: 'Sink the three tenders before the Morrow is hit too often',
       objective: { type: 'job' },
       groups: [
         { ships: [], job: true },          // (the tenders and their warships: `ships()` below)
@@ -121,11 +121,15 @@ export class Swell {
       const list = C.spawnFriends?.(2, { bearing: 160, distance: 420, hold: 4, quiet: true }) ?? [];
       list.forEach((f, i) => { f.name = ['Ember Two', 'Ember Three'][i]; f.tag = f.tagHit = null; f.hp = f.maxHp = 1200; this.wings.push(f); f.num = i; });          // (nobody is lost here but by the story)
     }
+    // (looked at four times a second: what each goes for is kept for two)
+    const look = (this.look = (this.look ?? 0) - dt) <= 0; if (look) this.look = 0.25;
     for (const f of this.wings) {
       if (!f.alive || f.home) continue;
+      if (!f.pilot && f.target?.alive) f.cooldown += dt * (1 - this.B.wings[this.level]);
+      if (!look) continue;
       let best = null, bd = 6500 * 6500;
       for (const h of this.hunters.list) { const e = h.e; if (!e.alive || this.wings.some(o => o !== f && o.alive && o.target === e)) continue; const d = e.pos.distanceToSquared(D); if (d < bd) { bd = d; best = e; } }
-      if (best) { f.pilot = null; f.target = best; f.pickT = 2; f.order = null; f.cooldown += dt * (1 - this.B.wings[this.level]); }
+      if (best) { f.pilot = null; f.target = best; f.pickT = 2; f.order = null; }
       else f.pilot = this._orbit;
     }
   }
@@ -192,9 +196,12 @@ export class Swell {
   rows() { return [['Let go home', String(this.spared), this.spared * MERCY]]; }
   // The places worth pointing at: the tenders, and the Morrow.
   mark(marks, pool, phase) {
-    let n = 0; const was = marks.length, put = (p, y, name) => { const k = pool[n]; k.x = p.x; k.y = y; k.z = p.z; k.name = name; marks[n++] = k; };
-    if (phase === 0) for (const e of this.tenders) if (e.alive) put(e.pos, 30, 'Tender');
-    put(this.deck.pos, 60, 'Morrow'); marks.length = n;
+    let n = 0; const was = marks.length;
+    for (let i = 0; i <= this.tenders.length; i++) {
+      const e = this.tenders[i], p = e ? e.pos : this.deck.pos; if (e && (phase > 0 || !e.alive)) continue;
+      const k = pool[n]; k.x = p.x; k.y = e ? 30 : 60; k.z = p.z; k.name = e ? 'Tender' : 'Morrow'; marks[n++] = k;
+    }
+    marks.length = n;
     return was !== n;
   }
   keep() { return { hits: this.hits, spared: this.spared }; }
