@@ -735,7 +735,7 @@ ${WORN}
 }`;
 // (`uAgainst`, round 23: how much the camera looks into a low sun or moon past this aircraft, 0 to 1. The side it sees is the dark one: it was as pale as the haze behind it,
 // a mauve ghost before the sunset. So it gets a good deal less of the sky, and what the sun does along its edges, where it grazes the skin, is a line of light)
-const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6) * (1.0 - 0.5 * uAgainst);\nif (uAgainst > 0.0) { float edge = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0); edge *= edge; reflectedLight.directSpecular *= 1.0 + 5.0 * uAgainst * edge * edge; }';
+const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6) * (1.0 - 0.5 * uAgainst);\nif (uAgainst > 0.0) { float edge = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0); edge *= edge; edge *= edge; reflectedLight.directSpecular *= 1.0 + 5.0 * uAgainst * edge * edge; }';
 const COAT0 = [0.5, 0.2, 0, 0.3];
 function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow(), against = { value: 0 }) {
   const veiled = m.onBeforeCompile, coat = m.userData.coat = { value: new THREE.Vector4(...COAT0) };
