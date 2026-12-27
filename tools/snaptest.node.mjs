@@ -157,7 +157,8 @@ function fight(level = 'normal', enabled = false) {
   F.step(3, still, tick(still)); check('a jet going by close is felt, once, on the side it went by', felt.pass.length === 1 && felt.pass[0] > 0 && said.filter(x => x === 'goneby').length === 1, felt.pass.map(x => x.toFixed(1)).join());
   c.remove(a); const b = F.place('fighter', 0, 0, 2500), d = F.place('fighter', 300, 0, 2600); c._hitEnemy(b, 999); c._hitEnemy(d, 999); check('two kills: two nudges, the second the stronger', felt.punch.length === 2 && felt.punch[1] > felt.punch[0], felt.punch.map(x => x.toFixed(2)).join(', '));
   const slow = { ...still, brake: 1 }; const e = F.place('fighter', 0, 0, 3000); e.nervesT = 1e9; F.flight.speed = 230; F.step(1.5, slow, tick(slow)); check('slow, the brake on and somebody about: he is told how, once', said.filter(x => /^Snap turn: L2/.test(x)).length === 1);
-  const f = F.place('fighter', 40, 0, -700); f.speed = 250; const inp = { ...still, x: 1, ...both }; F.step(0.3, slow, tick(slow)); F.step(1.2, inp, tick(inp));
+  const f = F.place('fighter', 40, 0, -700); f.speed = 250; const inp = { ...still, x: 1, ...both }; F.step(0.3, slow, tick(slow)); c.threat = { by: f, t: 0, lost: 0, fed: true, seeT: 9, hid: false }; F.step(1.2, inp, tick(inp));
+  check('whoever sat behind him loses his lock and runs on out', !c.threat && f.cooldown > 1);
   check('and when he does it, the news goes out, with whoever sat behind him', said.includes('snap') && said.includes('snap:past') && kept['snap-told'] === '9');
 }
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

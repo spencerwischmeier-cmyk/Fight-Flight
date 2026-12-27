@@ -101,7 +101,7 @@ export function installHurt(game, on, emit = () => {}) {
       for (const e of combat.enemies) {
         if (!e.alive || e.ship || !(e.dist < 1500)) continue;
         const x = e.pos.x - P.pos.x, y = e.pos.y - P.pos.y, z = e.pos.z - P.pos.z;
-        if (x * f.path.x + y * f.path.y + z * f.path.z < -0.5 * e.dist && e.fwd.dot(f.path) > 0.5) { emit('snap:past', e); break; }
+        if (x * f.path.x + y * f.path.y + z * f.path.z < -0.5 * e.dist && e.fwd.dot(f.path) > 0.5) { combat.overshot?.(e); emit('snap:past', e); break; }
       }
       for (const w of combat.friends ?? []) if (w.alive && !w.home && w.dist < 2500) { emit('snap:seen', w); break; }
     } else if (told < 3 && game.mode !== 'school' && !P.dead && f.snapReady && f.brake > 0.6 && time > wordAt && !chased()) {

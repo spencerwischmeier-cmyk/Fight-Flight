@@ -59,7 +59,7 @@ controls must come together below that speed (or within 0.5 s of falling below i
 - `flight.snap` (0 to 1, eased), `snapping`, `snaps` (how many so far), `snapReady` (slow enough and rested). An aircraft whose pipes steer (`vector`) goes further round.
 - Nobody stalls out of one: for 2.6 s after it there is no stall and the engines are already wound up. Both controls held on as it ends are throttle, not a high-G turn. The next after 3.5 s.
 - The camera hangs back so the jet is seen broadside (62 degrees behind at most), the view widens by 4 degrees, both scaled by the comfort setting. Vapour comes by itself (it goes by `flight.g`).
-- `src/hurt-show.js` sends the news `snap`, `snap:past` (e: somebody sat behind and is thrown past), `snap:seen` (a friend near), and tells a pilot who has never done one, three times at most (store key `snap-told`). While the brake is on and the jet is slow enough the speed is written in amber (`body.snap-ready`).
+- `src/hurt-show.js` sends the news `snap`, `snap:past` (e: somebody sat behind within 1,500 m and is thrown past: `combat.overshot(e)`, his lock is gone and he runs on out), `snap:seen` (a friend near), and tells a pilot who has never done one, three times at most (store key `snap-told`). While the brake is on and the jet is slow enough the speed is written in amber (`body.snap-ready`).
 - Flight school has a step for it after the brake (`snap` in `src/school.js`).
 - In a high-G turn (and a snap turn) the chase and close cameras come 12% nearer.
 - Turning to look at the target and back is a turn of the head: a quarter of a second to gather way, 460 degrees a second at most (`LOOK_MOST`). On a touch screen it is the Target button held, as Triangle is.

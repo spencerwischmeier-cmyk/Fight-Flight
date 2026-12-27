@@ -1766,6 +1766,12 @@ export class Combat {
     if (e.prey) { e.prey = null; e.preyT = 6; }          // (he was after a friend: now he has somebody else to think of)
     this.emit('enemy:rattled', e);
   }
+  // The player has snapped round in front of him (hurt-show.js says who): whatever lock he had is gone, and he runs on out before he can think of another.
+  overshot(e) {
+    if (!e?.alive || e.ship) return;
+    if (this.threat?.by === e) { this.threat = null; this.emit('threat', null, 'shaken'); }
+    e.cooldown = Math.max(e.cooldown, 4); e.fired = true; if (e.state === 'attack' && !e.ace) { e.state = 'extend'; e.timer = 2.2; }
+  }
   _strike(pos, k = 1, vel = null, e = null) { gunStrike(this, pos, k, vel, e); }          // (where a gun round strikes: hits.js)
 
   // (quiet: a missile that is no business of the player's, a friend's or one sent after a friend: no launch sound,
