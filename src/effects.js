@@ -319,7 +319,7 @@ export class Ribbons {
       const W = r.way, curl = this.curl, at = r.run[0] + k * 517, wob = at * 0.0105 + 1.9 * Math.sin(at * 0.0031), q = at * 0.029 + 2.3 * Math.sin(at * 0.0083 + k), much = curl * (0.55 + 0.45 * Math.sin(at * 0.0057 + k * 2.1));
       W[0] = Math.sin(wob) * much; W[1] = Math.sin(wob * 1.7 + 1) * much * 0.75; W[2] = Math.cos(wob * 1.3) * much;
       W[3] = Math.sin(q) * much; W[4] = Math.cos(q * 1.13) * much; W[5] = Math.cos(q) * much;
-      r.fat[0] = 0.34 * Math.sin(at * 0.061 + 1.7 * Math.sin(at * 0.017 + k)) + 0.26 * Math.sin(at * 0.149 + 2.2 * Math.sin(at * 0.041));          // (how much thicker or thinner than the rest it will grow: an even rope has ruled edges)
+      r.fat[0] = 0.34 * Math.sin(at * 0.031 + 1.7 * Math.sin(at * 0.009 + k)) + 0.2 * Math.sin(at * 0.066 + 2.2 * Math.sin(at * 0.021));          // (how much thicker or thinner than the rest it will grow: an even rope has ruled edges. Its waves are no shorter than three lengths, 90 m, or it is a saw)
       r.len = Math.min(this.N, r.len + 1); r.last = now; r.born[0] = now;
     }
     P[0] = p.x; P[1] = p.y; P[2] = p.z;
