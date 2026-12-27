@@ -103,7 +103,7 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
 // knobs), and how quickly the cloud is thick behind it.
 float eaten(float hr) { return mix(0.30, 1.05, uDrift.z); }
 float soft1 = 0.0;      // (how close to the eye this look is, 0 to 1: from there a cloud's edge is a fog that thickens over twenty or thirty metres, not a skin)
-float firm(float d) { return saturate(d * (1.0 + 6.0 * uDrift.z * (1.0 - 0.72 * soft1))); }
+float firm(float d) { return saturate(d * (1.0 + 5.2 * uDrift.z * (1.0 - 0.72 * soft1))); }
 // (the fine noise, knobs outward on top, threads and holes at the foot; read a little to one side by the coarse one, so that it curls instead of tiling)
 float fine(vec3 p, vec4 n, float hr, float lod) {
   float hf = saturate((textureLod(uDetail, p * DETAIL_SCALE + uWind * 5.0 + (n.bga - 0.6) * 0.35, max(lod - 0.5, 0.0)).r - 0.42) * 2.3);
@@ -312,7 +312,7 @@ void main() {
       grow = 1.0; od = farT = -1.0; held = seek = back = on = 0.0;
       continue;
     }
-    soft1 = 1.0 - smoothstep(60.0, 420.0, t); dense1 = soft1 * smoothstep(25.0, 130.0, t);
+    soft1 = 1.0 - smoothstep(60.0, 340.0, t); dense1 = soft1 * smoothstep(25.0, 130.0, t);
     dt = clamp(t * STEP_K, STEP_MIN * (1.0 - 0.50 * soft1), STEP_MAX) * (1.0 + float(i) / 60.0) * (1.8 - 0.8 * T) * (look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
     vec3 p = ro + rd * (t + on * len * turn);
