@@ -33,7 +33,10 @@ const KEYS = [
 ];
 const NOSE_Z = -8.3, TAIL_Z = 8.2, ENGINE_X = 0.52, ENGINE_Y = 0.3, EXIT_Z = 9.0;
 // (the ridge the intake's trunk runs into: it carries the air back between the tails, and dies out over the pipes)
-const BODY = K.makeBody(KEYS, (z, x, xh) => 0.36 * F.ramp(0.6, 3.6, z) * (1 - F.ramp(4.8, 8.2, z)) * F.gauss(x / 0.62) * (1 - Math.pow(xh, 5)), [3, 0.5]);
+// (round 20: from the wing back it shows that two engines lie in it: a shoulder over each and a valley between them, above and below. It was one tube, as fat as a barrel, from the chase camera)
+const engines = (z, x) => 0.09 * F.ramp(3.4, 6.2, z) * F.gauss((Math.abs(x) - 0.55) / 0.26) - 0.21 * F.ramp(4.8, 7.6, z) * F.gauss(x / 0.24);
+const PLAIN = K.makeBody(KEYS, (z, x, xh) => (0.36 * F.ramp(0.6, 3.6, z) * (1 - F.ramp(4.8, 8.2, z)) * F.gauss(x / 0.62) + engines(z, x)) * (1 - Math.pow(xh, 5)), [3, 0.5]);
+const BODY = { ...PLAIN, bottomY: (z, x) => PLAIN.bottomY(z, x) + (0.16 * F.ramp(5.0, 7.8, z) * F.gauss(x / 0.24) - 0.05 * F.ramp(3.4, 6.2, z) * (1 - F.ramp(7.4, 8.2, z)) * F.gauss((Math.abs(x) - 0.55) / 0.28)) * (1 - Math.min(1, Math.abs(x) / PLAIN.sec(z).w) ** 5) };
 const CAN = flatScreen(K.hood({ topY: BODY.topY, z0: -6.5, z1: -1.9, crown: [-4.7, 1.41], wide: [-5.05, 0.48], end: [-3.7, 1.24, 0.4], lean: 15, bend: 0.9, blunt: 0.95, tail: 0.36 }), { bowZ: -5.42, zF: -6.17, low: 0.19, high: 0.185 });
 const EYE = [0, 1.06, -4.95], HEAD = [0, 1.08, -4.6];
 

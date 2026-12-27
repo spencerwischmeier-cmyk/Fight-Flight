@@ -343,7 +343,7 @@ const GLASS = /* glsl */`
     if (uVeilOn > 0.5) {      // out of doors: sky above, sea below, and the line between them where it truly is
       float gW = clamp(fwidth(gDir.y) * 1.2, 0.004, 0.08);
       vec3 gUp = glassSky(normalize(vec3(gDir.x, max(gDir.y, 0.035), gDir.z)), 0.0), gLow = glassSky(normalize(vec3(gDir.x, min(gDir.y, -0.05), gDir.z)), 0.0);
-      gPic = mix(gLow * 0.72, gUp, smoothstep(-gW, gW, gDir.y));
+      gPic = mix(gLow * 0.72, gUp, smoothstep(-mix(gW, 0.30, gEdge), gW, gDir.y));      // (round 20: at its very rim the glass mirrors what stands just beyond it, and that is the haze over the horizon, not dark water: against the sky the water was a black dotted line over the top of every canopy)
     } else gPic = glassSky(gDir, clamp(log2(1.0 + 60.0 * length(fwidth(gDir))), 0.4, 3.0)) * 0.42;      // (the studio's lamps have hard edges: softened as far as the glass is curved)
   #else
     gPic = vec3(0.4);
@@ -940,7 +940,8 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     nozzles: some(withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals), 0.45),
     bores: some(withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals), 0.45),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
-    frame: withSeal(own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })), dark.userData.tone),      // (dark and matt, so the glass is the bright thing)
+    // (round 20: of both sides, for one looks through the glass at the inside of its far half, which was only its two rims, two dotted lines)
+    frame: withSeal(own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6, side: THREE.DoubleSide })), dark.userData.tone),      // (dark and matt, so the glass is the bright thing)
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
     pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
@@ -955,14 +956,15 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   };
 }
 
-// The black seal round the glass, let go into the paint beside it where a dot is wider than it is (`markSeal`, jet-mount.js, says which and how wide).
+// The canopy's frame: outside it wears the coat, a shade darker, as a real one does (black all over, it was a line drawn round the glass with a pen), and the black against glare
+// inside. And the black seal round the glass, let go into the paint beside it where a dot is wider than it is (`markSeal`, jet-mount.js, says which and how wide).
 function withSeal(m, tone) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh); sh.uniforms.uTone = tone;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSeal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeal = uv.y > 1.5 ? uv.x : 0.0;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSeal; uniform vec3 uTone;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vSeal > 0.0) { vec3 a = dFdx(vVeilWorld), b = dFdy(vVeilWorld); float dot1 = length(cross(a, b)) / max(max(length(a), length(b)), 1e-6); diffuseColor.rgb = mix(uTone, diffuseColor.rgb, smoothstep(0.4, 1.8, vSeal / max(dot1, 1e-5))); }');
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vSeal > 0.0) { vec3 a = dFdx(vVeilWorld), b = dFdy(vVeilWorld); float dot1 = length(cross(a, b)) / max(max(length(a), length(b)), 1e-6); diffuseColor.rgb = mix(uTone, diffuseColor.rgb, smoothstep(0.4, 1.8, vSeal / max(dot1, 1e-5))); }\nelse diffuseColor.rgb = gl_FrontFacing ? mix(diffuseColor.rgb, uTone, 0.72) : diffuseColor.rgb * 1.6;');
   };
   m.customProgramCacheKey = () => 'veil-seal';
   return m;
