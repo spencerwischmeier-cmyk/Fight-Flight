@@ -19,7 +19,7 @@ await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&calls=0&q=low`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 90000 });
 const tap = async sel => { const r = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
-await tap('#fly'); await page.waitForFunction('window.__game.started', { timeout: 20000 }); await sleep(600);
+await tap('#fly'); await page.waitForFunction('window.__game.started && !document.body.classList.contains("holding")', { timeout: 30000 }); await sleep(600);
 // what is on the flat display is heard by listening to its own words for a while
 const listen = ms => page.evaluate(async ms => { const g = window.__game.hud.g, was = g.fillText, words = new Set(); g.fillText = function (t, x, y) { words.add(String(t)); return was.call(this, t, x, y); }; await new Promise(r => setTimeout(r, ms)); delete g.fillText; return [...words]; }, ms);
 const stage = kind => page.evaluate(kind => {

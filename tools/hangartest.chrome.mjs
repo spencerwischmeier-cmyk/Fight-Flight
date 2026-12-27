@@ -283,7 +283,7 @@ if (what !== 'go') {
     }, w, h);
     await page.screenshot({ path: `shots/takeoff-${name}.png` });
     const after = await page.evaluate(() => { const g = window.__flight.game; g.end(); return { flying: g.progress.airframe.id, trial: g.progress.trial, shown: g.jet.airframe ?? g.jet.airframeId }; });
-    check(`${name}: a card at take-off names the aircraft, and a test flight hands it back at the end`, take.up && /Test flight BW-52 Broadleaf Flying-wing striker/i.test(take.text) && take.box[0] >= 0 && take.box[2] <= w && take.box[3] - take.box[1] <= 30 && take.flying === 'bw52' && take.shown === 'bw52' && after.flying === 'sf26' && after.trial === null && after.shown === 'sf26', JSON.stringify({ take, after }));
+    check(`${name}: a card at take-off names the aircraft, and a test flight hands it back at the end`, take.up && /Test flight\s*BW-52 Broadleaf\s*Flying-wing striker/i.test(take.text) && take.box[0] >= 0 && take.box[2] <= w && take.box[3] - take.box[1] <= 30 && take.flying === 'bw52' && take.shown === 'bw52' && after.flying === 'sf26' && after.trial === null && after.shown === 'sf26', JSON.stringify({ take, after }));
     // round 11: the card for a pilot who has risen stands beside the sortie card (over it on a tall screen), over nothing else
     await page.evaluate(async (w, h) => {
       const g = window.__flight.game, M = await import('./src/game.js');
