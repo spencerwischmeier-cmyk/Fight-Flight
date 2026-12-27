@@ -225,7 +225,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       // (thinner far up the hill, where a wood is only the look of a wood)
       const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), hill9 = step01(470, 640, away), keep = (0.90 - 0.55 * far) * wood * (1 - 0.22 * hill9);
       const up1 = hill9 > 0.3 && N > 0.46 && steep < 0.34 && y > 9, deep1 = up1 && wood > 0.4 ? least(u, v, 15) : 0;
-      if (deep1 > 0.42 && (i + (j >> 1)) % 2 === 0 && j % 2 === 0 && !lane(u, v)) { patch9(u, v, (0.80 + 0.20 * step01(0.4, 0.9, deep1)) * (0.98 + 0.28 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
+      if (deep1 > 0.42 && (i + (j >> 1)) % 2 === 0 && j % 2 === 0 && !lane(u, v) && Math.abs(track(u, v)) > 20) { patch9(u, v, (0.80 + 0.20 * step01(0.4, 0.9, deep1)) * (0.98 + 0.28 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
       if (up1 && deep1 < 0.5 && !lane(u, v)) {              // the rim
         const near1 = wood > 0.4 ? 1 : most(u, v, 13);
         if (near1 > 0.3) {
