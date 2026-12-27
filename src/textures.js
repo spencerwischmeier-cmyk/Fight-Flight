@@ -209,7 +209,7 @@ export function fullscreenGeometry() {
 export class Pass {
   constructor(fragmentShader, uniforms = {}, opts = {}) {
     this.material = new THREE.RawShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader, uniforms,
+      glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: /precision highp sampler2D/.test(fragmentShader) ? fragmentShader : 'precision highp sampler2D;\n' + fragmentShader, uniforms,      // (left unsaid, a picture's numbers may be read in half precision: a phone's chip may do it, a computer's never does)
       depthTest: false, depthWrite: false, ...opts,
     });
     this.mesh = new THREE.Mesh(fullscreenGeometry(), this.material);

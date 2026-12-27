@@ -15,6 +15,8 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
+import { keepErrors, showErrors } from './error-book.js';
+import { firstCorner, installPhone } from './phone.js';
 
 window.__main = true;                            // (the joined files are here and can be read: index.html would go to the sources otherwise)
 
@@ -57,6 +59,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('sft-' + k, v); } catch (e) { /* private mode */ } },
 };
 
+const book = keepErrors({ store, game });      // (what goes wrong on his phone, kept for him to read out: the pause menu, under "Show frame rate")
 // Sound may only start from a tap, a click or a key press, so the first of any of those wakes it.
 const sound = new Sound({ store });
 for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => sound.unlock(), { capture: true, passive: true });
@@ -90,7 +93,7 @@ try {
   fail('This needs WebGL 2 graphics, which this browser did not provide.');
   throw e;
 }
-renderer.autoClear = false;
+renderer.autoClear = false; firstCorner(renderer.getContext());
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
@@ -103,7 +106,7 @@ if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensi
 // are worked out on the graphics chip at start-up and went with the old picture. (Settings are kept on the device.)
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();                       // (without this the browser never hands the picture back)
-  lost = true;
+  lost = true; book.note('the graphics were taken away');
   if (started && !paused) setPaused(true);
   fail('The picture was lost. Bringing it back…');
   // (an iPhone that took it while the page was put aside often never says that it may be had again: four seconds in front of the player's eyes are enough waiting)
@@ -763,6 +766,7 @@ function tick(now) {
     sound.update(dt, heard);
     simTime += dt;
   }
+  sound.rouse(now);
   // Paused, nothing moves: the picture already on the screen is the right one, so it is left alone (drawing the
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as
   // the pause begins, and after anything that changes the picture: its size, its quality.
@@ -1141,7 +1145,7 @@ async function boot() {
     if (!mine.has(k) && typeof fn === 'function') controls.on[k] = (a, b) => { if (!paused && !nav.busy) fn(a, b); };
   }
 
-  fitAircraft();
+  fitAircraft(); showErrors(book); installPhone({ game, sound, surface: $('touch'), pads: document.querySelector('.pads') });
   if (STILL) { installTestHook(); return; }
   for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)
   ui.start.classList.remove('soon');

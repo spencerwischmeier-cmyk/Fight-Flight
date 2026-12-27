@@ -36,7 +36,7 @@ function esbuild() {
 }
 const closure = from => { const seen = [...from]; for (let i = 0; i < seen.length; i++) for (const m of read(seen[i]).matchAll(FROM)) { const f = beside(seen[i], m[1] ?? m[2]); if (!seen.includes(f)) seen.push(f); } return seen; };
 
-export async function join({ one = false, out = dir } = {}) {
+export async function join({ one = false, out = dir, maps = false } = {}) {
   const main = read('src/main.js'), GROUPS = ['flight', 'menus'], lists = [...main.matchAll(/Promise\.all\(\[\s*((?:import\('\.\/[^']+'\),?\s*)+)\]\)/g)].map(m => [...m[1].matchAll(DYN)].map(q => 'src/' + q[1].slice(2)));
   if (lists.length !== 2) throw new Error('src/main.js asks for its scripts in another way than tools/join.mjs knows');
   const core = closure(['src/main.js']), group = new Map(), alone = f => LONG.includes(f);      // file: which group has it
@@ -68,6 +68,7 @@ export async function join({ one = false, out = dir } = {}) {
     });
   } };
   const common = { bundle: true, minify: true, format: 'esm', target: 'safari16', charset: 'utf8', alias: { three: path.join(root, three) }, legalComments: 'none', footer: { js: END }, metafile: true, write: false, plugins: [plugin], logLevel: 'error', absWorkingDir: root, outdir: path.join(root, 'game'), entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]' };
+  if (maps) common.sourcemap = 'external';      // (for tools/where.mjs only: a place in a joined file back to its source)
   // (the library and the long numbers are entries too, only so that they are cut off by themselves: nobody asks for these two doors)
   const r = await esbuild().build(one ? { ...common, entryPoints: ['src/main.js'] } : { ...common, splitting: true, entryPoints: { main: 'src/main.js', lib: three, ...Object.fromEntries(LONG.map((f, i) => ['long' + i, f])) } });
   const metas = r.metafile.outputs, name = f => path.basename(f), text = new Map(r.outputFiles.map(o => [name(o.path), o.text])), info = new Map(Object.entries(metas).map(([f, o]) => [name(f), o]));
@@ -77,7 +78,7 @@ export async function join({ one = false, out = dir } = {}) {
   const kb = n => Math.max(1, Math.round(zlib.gzipSync(text.get(n)).length / 1024)), use = [...new Set([...first, ...soon, ...rest])];
   const J = { from: madeFrom(), main: begin, files: use.map(n => [n, kb(n), first.includes(n) ? 1 : soon.includes(n) ? 2 : 0]), at: Object.fromEntries(one ? [] : later.map(f => [f.slice(4), door(f)])) };
   for (const n of use) if (!text.get(n).trimEnd().endsWith(END) || !/^[\w.-]+-[A-Z0-9]{8}\.js$/.test(n)) throw new Error('not whole, or an unexpected name: ' + n);
-  return { J, text: new Map(use.map(n => [n, text.get(n)])), info };
+  return { J, text: new Map(use.map(n => [n, text.get(n)])), info, ...(maps ? { maps: new Map(use.map(n => [n, text.get(n + '.map')])) } : {}) };
 }
 
 // Into index.html, between the "joined" comments

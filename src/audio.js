@@ -167,6 +167,7 @@ export class Sound {
       chatter: (store?.get('chatter', 'full') ?? 'full') === 'less' ? 'less' : 'full',      // with the voices on: everybody talks, or only what matters is said
     };
     this.onSubtitle = null;            // (who, name, words) when a radio line starts, (null) when it ends
+    this.onInterrupted = null;         // the phone has taken the sound for a call or the like, with the page still in sight
     this.scene = 'off';                // which music: off, title, fight, pause
     this.paused = false;
     this.clock = 0;                    // seconds of game sound, for cooldowns
@@ -208,7 +209,7 @@ export class Sound {
   unlock() {
     if (this.state === 'none') return;
     if (this.ctx) {
-      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); else { this.tries = 0; this._stopped(); }
       this._primeDecks();
       return;
     }
@@ -218,11 +219,28 @@ export class Sound {
     this.ctx = new AC({ latencyHint: 'interactive' });
     this._graph();
     this.ctx.resume().catch(() => {});
-    this.ctx.addEventListener('statechange', () => { if (this.ctx.state === 'running') this._music(); });
+    this.ctx.addEventListener('statechange', () => {
+      if (this.ctx.state === 'running') this._music();
+      else if (this.ctx.state === 'interrupted' && !document.hidden) setTimeout(() => { if (this.ctx.state === 'interrupted') this.onInterrupted?.(); }, 400);      // (an iPhone's own word: a call is ringing, Siri listens, an alarm goes off)
+    });
     this._primeDecks();
     this.state = 'loading';
     for (const n of TAP) for (const f of SFX[n]?.files ?? []) this.clips.warm('sfx', f);
     this._load();
+    this._music();
+  }
+
+  // Every frame, paused or not, a look every two seconds: is the sound still there? An iPhone takes it away for a call, for Siri, for an alarm, and stops the music when headphones are pulled out;
+  // it does not always give it back, and whoever plays with a controller never taps the screen, which used to be the only other way. (`ran`: it has been heard, so it may be started again without a tap.)
+  rouse(now) {
+    if (!this.ctx || now < (this.rousedAt ?? 0) || document.hidden) return; this.rousedAt = now + 2000;
+    if (this.ctx.state === 'running') { this.ran = true; this._stopped(); } else if (this.ran) this.ctx.resume().catch(() => {});
+  }
+  // The piece that should be playing was playing and stands still, by nobody's order here: on with it (five times; then from the next tap)
+  _stopped() {
+    const d = this.deck?.[LOUD.has(this.scene) ? 'fight' : 'calm']; if (!d?.el.src) return;
+    if (d.el.paused === false) { d.heard = d.track; this.tries = 0; return; }
+    if (d.heard !== d.track || d.still || d.swapping || d.el.ended || this.turning || !this._wants(d === this.deck.fight ? 'fight' : 'calm') || (this.tries = (this.tries ?? 0) + 1) > 5) return;
     this._music();
   }
 
