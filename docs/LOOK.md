@@ -575,10 +575,10 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 
 - **The pipes' back walls stand in the mist too** (`makeGlow(veil)`): a plain material without it, so inside a cloud two black leaves stood in the tail of a white aircraft (real page, noon). Whatever is hung on the aircraft goes through
   `withVeil`. To see mist without a cloud: `"set":"(jet.shared.uMurk ??= {value:new THREE.Vector4()}).value.set(0.3,0.33,0.36,0.06)"` in `tools/jetlab.mjs`; a bare `new THREE.Vector4()` has w = 1 there, and the aircraft comes out black.
-- **Wet from the chase camera** the skin's own gloss, patch by patch, is let go almost whole (`far` in the roughness line of `withScorch`), and the sheets of water tip and shine half as much (`WORN_LEAN`). The photographs of the storm were
-  taken in its first second, half soaked: that is where the patches stood out. Look with `jet.soak.value=0.5` as well as 1.
-- `shots/pm.mjs` of that round was `tools/paintmeter.mjs` with seven paints instead of one: no paint burns out under any sky (the lightest, toward a low sun, 255, 234, 216); the near blacks are 7 to 15 of 255 in a storm and 2 to 9 by the moon,
-  whatever their base colour: that is the grade's foot, and a black aircraft at night.
+- **Wet from the chase camera** the skin's own gloss, patch by patch, is let go almost whole (`far` in the roughness line of `withScorch`), and the sheets of water tip and shine half as much (`WORN_LEAN`). On the real page the storm's
+  patches were about twice as strong as this viewer ever draws them, and why is not known (perhaps it was photographed half soaked): ask a photograph, not the viewer. Look with `jet.soak.value=0.5` as well as 1.
+- `shots/pm.mjs` of that round was `tools/paintmeter.mjs` with seven paints instead of one: no paint burns out under any sky (the lightest, toward a low sun, 255, 234, 216); the near blacks are 7 to 23 of 255 in a storm and 2 to 13 by the moon,
+  and a lighter base colour hardly helps: that is the grade's foot, and a black aircraft at night.
 
 ## Against the light, one wet skin, a cheaper last pass (round 23)
 
