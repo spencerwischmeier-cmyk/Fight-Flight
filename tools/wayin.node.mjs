@@ -3,7 +3,7 @@
 // way twenty times over, and what is left of it (pictures, shapes, shaders, things that listen, script). No browser, no queue: half a minute.
 //   [GAME=<another copy>] [ROUNDS=20] node --expose-gc tools/wayin.node.mjs [list]
 import { openPage, frame, asked, root, clock } from './wholepage.mjs';
-const LIST = process.argv.includes('list'), ROUNDS = +(process.env.ROUNDS ?? 20);
+const LIST = process.argv.includes('list'), ROUNDS = Math.max(2, +(process.env.ROUNDS ?? 20));
 const { MISSIONS } = await import(root + '/src/mission-data.js'), { AIRFRAMES } = await import(root + '/src/airframes.js');
 const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
 const errors = []; console.error = (...a) => errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 300)); console.warn = () => {}; process.on('unhandledRejection', e => errors.push(String(e?.stack ?? e).slice(0, 300)));

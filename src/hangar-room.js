@@ -223,7 +223,6 @@ export class HangarRoom {
       const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
       await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await rest(); this._build(); this.has.things = null; this.ok = true;
       for (const m of this.group.children.filter(o => o !== this.chocks)) { await rest(); if (this.up || game.started) break; this._order(m); }
-      { const r = this.jet.renderer, was = r.getRenderTarget(); try { r.setRenderTarget(game.world?.hdr ?? null); this._blur().compileCubemapShader(); } catch (e) { console.warn('the hall ahead', e); } finally { r.setRenderTarget(was); } }
       this._ahead(rest); on('begin', () => this._letGo()); on('end', () => setTimeout(() => this._ahead(rest), 4000));      // (nothing of it while he flies; back again some seconds after)
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
@@ -231,7 +230,9 @@ export class HangarRoom {
   // The pictures on the card and his own aircraft's shadow, before the first visit: one thing at a time, and nothing while somebody flies
   async _ahead(rest) {
     if (this.sending || !this.ok) return; this.sending = true; const r = this.jet.renderer;
-    try { for (const [k, make] of this._pictures()) { await rest(); if (this.up || game.started) return; r.initTexture(this.U[k].value ??= make()); } await rest(); if (!this.up && this.jet.model) this._shadeData(this.jet.model); } catch (e) { console.warn('the hall ahead', e); } finally { this.sending = false; }
+    try {
+      if (!this.pmrem && !this.up && !game.started) { const was = r.getRenderTarget(); try { r.setRenderTarget(game.world?.hdr ?? null); this._blur().compileCubemapShader(); } finally { r.setRenderTarget(was); } }
+      for (const [k, make] of this._pictures()) { await rest(); if (this.up || game.started) return; r.initTexture(this.U[k].value ??= make()); } await rest(); if (!this.up && this.jet.model) this._shadeData(this.jet.model); } catch (e) { console.warn('the hall ahead', e); } finally { this.sending = false; }
   }
   _pictures() {
     const tex = (im, set) => { const t = new THREE.Texture(im); Object.assign(t, set); t.needsUpdate = true; return t; }, tile = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }, H = this.has;

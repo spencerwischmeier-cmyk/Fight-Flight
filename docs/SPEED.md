@@ -56,6 +56,28 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 20: the menus, the table, and a start that does not ask
+
+- `node --expose-gc tools/wayin.node.mjs` goes the way a finger goes (title, main menu, missions, briefing over the table, which aircraft, back, free flight, take off): draws, triangles, script, long frames, shaders and pictures for every place, then the same way twenty
+  times over and what is left of it. Two minutes on a busy machine; `ROUNDS=4 NOFLY=1` one.
+
+| Place (draws; triangles, shadows counted) | before | now |
+|---|---|---|
+| title, main menu | 51; 120,000 | the same (the world behind it) |
+| the list of missions, free flight's page | 50; 113,000 | **0**: they are opaque, and nothing is drawn or moved behind them (`underPage` in main.js: a new opaque page belongs in it) |
+| the briefing table | 39 to 63; 87,000 | the same. A point of it costs 100 to 750 sums and no look at a picture: less than half of the title's |
+| choosing an aircraft (the hall) | 82; 195,000 | the same, but its first frame: 12 MB of pictures sent, one shader built and 70 to 95 ms of script at every visit; now 0.2 MB, none, under 12 ms |
+| the first flight from there | one shader in its first frame (the hall's painted wall) | none |
+
+- **The hall's pictures** (12 MB) go to the chip behind the title, one at a time, stay while he is in the menus, and are given back as a flight begins. The aircraft's shadow on its floor is worked out once an aircraft.
+- **Twenty briefings and choosings, ten flights**: nothing left on the chip, in the page or listening; script +0.4 MB.
+- **An early Fly waits** (`holdOn`, `hold` in main.js): pressed while the shaders are still being built it used to stand on one frozen frame with all that was missing in it. The title's picture stays, "Getting ready" with a bar that moves lies over it, nothing of the flight moves, and it begins from
+  its first moment once they are built (six seconds at the most; `game.held`). `BUILD=60 node tools/evening.node.mjs` plays a chip that takes 60 ms a shader.
+- **Every script has an address that says what is in it** (`src/hud.js?h=...`, by the import map, written by `tools/preload.mjs` with the list). `sw.js` hands out what is saved under such an address without asking; it used to ask the network about all 279 at every start, so
+  a weak signal held the start up for as long as it liked. Now it asks for the page and main.js, and an update fetches only what has changed. It looks at what comes: a script that is not what its address says (somebody forgot to run `preload.mjs`) is not kept under it and is asked for
+  each time, as all were. The page itself has three and a half seconds to come, then the saved one is shown and the new one kept for the next start; an update replaces the saved game only when all of it is there.
+- **The menus come after the first picture** (`late` in main.js): at the top of main.js they brought the twenty aircraft's numbers with them: 73 scripts, 589 KB before the game began, now 50, 548.
+
 ## Round 19: what a hurry costs, and the last pass again
 
 - **Whoever pressed Fly a second after the title** flew through what the title had not finished: the other skies (clouds, hills' shadows, colours: 86 to 120 frames of the first eight seconds over 12 ms of script here, the longest 102) and the hangar's showroom (built by the clock, 2.5 s after the

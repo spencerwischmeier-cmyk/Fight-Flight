@@ -31,7 +31,7 @@ const { SHOP = [] } = await import(root + '/src/airframes.js').catch(() => ({}))
 // (every aircraft his: what is won with a medal or bought is not what this is about)
 { const P = g().progress, own = P.owns.bind(P); P.owns = (kind, id) => (kind === 'jet' ? true : own(kind, id)); }
 
-phase = 'a hurry'; await run(+(process.env.HURRY ?? 100));
+phase = 'a hurry'; await run(+(process.env.HURRY ?? (process.env.BUILD ? 20 : 100)));
 flight.go = () => g().begin({ mode: 'free' }); await flight('free flight in a hurry'); if (process.env.BUILD) check('it waited for its shaders with the bar moving, and no longer than six seconds', g().held?.frames > 5 && g().held.ms < 6500 && !doc.body.classList.contains('holding') && $('status').hidden, JSON.stringify(g().held)); g().end(); await quietly('title', 200);
 await change(ids[12]); flight.go = () => g().begin({ mode: 'free' }); await flight('free flight in another aircraft'); check('it is the one he chose', g().jet.airframeId === ids[12], g().jet.airframeId); g().end(); await quietly('title 2', 60);
 // a mission, lost
