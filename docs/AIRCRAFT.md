@@ -273,7 +273,7 @@ body's round section, came through roof and cheek in black rags. It was the firs
   its inner wall: a flat upright plate `gap` off the body's widest line, a little ahead of the lip, running on into the dark as the duct's white wall. `box` holds what `intake` was given (`centre half square lean rakeFrom rake`).
   Rakes differ, on purpose: st44 a wedge, roof first; fs17 roof first and slanted out; sf26 leaning cheeks; vg31 a slanted caret (upright boxes on a swing wing with one fin recall real aircraft); vt70 behind its foreplanes, clear of them
   however they turn; tb12 on the wing's root, with a floor of its own over it. The trunk's last ring shrinks to 0.03 of its size INSIDE the body, or its square end stands out of the skin.
-- **On the back** (bw52, dl9, aj8): no plate; `backFloor({ body, sign, box, lip, roof, ... })` is the back itself going down into the dark. bw52 also has a hollow in its back that leads into each mouth (in its `makeBody`).
+- **On the back or a shoulder** (bw52, dl9, aj8, pa60, lb09): no plate; `backFloor({ body, sign, box, lip, roof, ... })` is the back itself going down into the dark. bw52 also has a hollow in its back that leads into each mouth (in its `makeBody`).
 - After moving a trunk: `geartest <id>` (it prints the new `fold`), `node tools/hangaroutlines.mjs write`, `node tools/parkedjets.mjs`. **`tools/hurtspots.mjs` writes the whole table only when asked for all**, and its places did not move.
 - A look from close by, seconds an aircraft: `node tools/softview.mjs x.png "-4,0.4,-7.5;-1.6,-0.3,-3;22" sf26`.
 
