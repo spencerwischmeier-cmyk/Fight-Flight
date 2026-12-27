@@ -208,7 +208,7 @@ float lightFar(vec3 p, float t, float j) {
   vec4 w1 = weatherAt(leant(q1)), w2 = weatherAt(leant(q2));
   if (w1.r > 0.01) od += notLess(cloudDensity(q1, w1, 2.6, false), q1, w1) * 1400.0;
   if (w2.r > 0.01) od += notLess(cloudDensity(q2, w2, 2.8, false), q2, w2) * 2400.0;
-  return od * SIGMA;
+  od *= SIGMA; return od / (1.0 + od * 0.17);      // (never more than so much: a cloud miles nearer the sun leaves the light that has gone round it. Black to its edge, such a shadow was a dark spot cut out of a far wall)
 }
 
 // The way to the sun as the map has it: is there cloud at two places along it, and does it stand as high as the ray is by then?
