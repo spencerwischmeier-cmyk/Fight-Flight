@@ -81,7 +81,7 @@ export class TableGround {
   // Works for about so many milliseconds; true when all of it is done.
   work(ms) {
     if (this.ready || !this.plan) return this.ready;
-    const end = performance.now() + ms; do { if (this.job.next().done) return this.ready = true; } while (performance.now() < end); return false;
+    const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) return this.ready = true; if (r.value === 'frame') return false; } while (performance.now() < end); return false;      // (a 'frame': what is ready now goes to the chip with this picture, the rest with the next)
   }
   *steps() {
     const { h, xs, zs, sum: d } = this, S = SIDE, A = ASK, few = this.few ??= new Float32Array(A * A), wet = this.wet ??= new Float32Array(A * A), phi = this.phi ??= new Float32Array(S * S), m = this.plan.span / 2, at = (v, i) => { const t = i * (S - 1) / (A - 1), e = Math.min(S - 2, Math.floor(t)); return v[e] + (v[e + 1] - v[e]) * (t - e); };
@@ -119,7 +119,7 @@ export class TableGround {
       }
       if (j % 24 === 23) yield;
     }
-    this.map.needsUpdate = true; yield;
+    this.map.needsUpdate = true; yield 'frame';
     yield* this.net(); this.built(); yield;
   }
   *net() {                                     // the corners, and of the cells between them only those with land in them
@@ -132,9 +132,9 @@ export class TableGround {
       const a = j * N + i, x = pos[a * 3], z = pos[a * 3 + 2]; if (x * x + z * z > 1.06) continue; const p = pos[a * 3 + 1] > 0, q = pos[a * 3 + 4] > 0, r = pos[(a + N) * 3 + 1] > 0, t = pos[(a + N) * 3 + 4] > 0;
       if (p || q || r) { I[n++] = a; I[n++] = a + N; I[n++] = a + 1; } if (q || r || t) { I[n++] = a + 1; I[n++] = a + N; I[n++] = a + N + 1; }
     } if (j % 48 === 47) yield; }
-    this.at.needsUpdate = this.index.needsUpdate = this.nor.needsUpdate = this.uvs.needsUpdate = true; this.land.geometry.setDrawRange(0, n); this.land.visible = n > 0;
+    this.at.needsUpdate = this.index.needsUpdate = this.nor.needsUpdate = this.uvs.needsUpdate = true; this.index.clearUpdateRanges(); this.index.addUpdateRange(0, n); this.land.geometry.setDrawRange(0, n); this.land.visible = n > 0;
     const M = this.M; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const f = (v, A) => { const t = clamp(v * SIDE - 0.5, 0, SIDE - 1), e = Math.min(SIDE - 2, Math.floor(t)); return A[e] + (A[e + 1] - A[e]) * (t - e); }, q = (j * M + i) * 3; this.sp[q] = f(i / (M - 1), xs); this.sp[q + 1] = 0; this.sp[q + 2] = f(j / (M - 1), zs); }
-    this.sAt.needsUpdate = true;
+    this.sAt.needsUpdate = true; yield 'frame';
   }
   built() {                                       // the runway and its taxiway, the streets and roads, a lamp where a house stands
     const c = this.plan.centre, k = this.k, up = this.u.uRise.value, L = [], lamp = [], put = (x, z, y) => { const X = wrap(x - c[0]) * k, Z = wrap(z - c[1]) * k; return X * X + Z * Z > 1 ? null : new THREE.Vector3(X, (y ?? this.heightAt(x, z)) * k * up + 0.0012, Z); };

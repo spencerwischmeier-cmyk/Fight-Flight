@@ -79,7 +79,8 @@ export function installTable({ renderer, world, post }) {
   beam.position.y = 0.24; beam.renderOrder = 8; root.add(beam);
   const ground = new TableGround(root, u, RES);
   const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz*3.4+vec2(uT*.02,uT*.008);float d=smoothstep(.46,.82,fbm(p+fbm(p*1.7)))*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
-  cloud.renderOrder = 6; root.add(cloud); { const w = warmers(u); w.add(...taleWarmers(u)); root.add(w); }
+  cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, rim, side, foot, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
+  { const w = warmers(u); w.add(...taleWarmers(u)); root.add(w); }
 
   // ---- places on the table
   const K = () => 2 / plan.span, place = (x, z, h = 0, o = new V()) => o.set(wrap(x - plan.centre[0]) * K(), h * K() * u.uRise.value, wrap(z - plan.centre[1]) * K());
@@ -332,7 +333,7 @@ export function installTable({ renderer, world, post }) {
   function ahead() {
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
     if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = [...MISSIONS, ...EXTRAS, ...DUELS, ...second].find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
-    if (laid && !ground.ready) ground.work(2.5);
+    if (laid && !ground.ready && ground.work(2.5)) try { renderer.initTexture?.(ground.map); } catch { /* it goes with the first picture */ }      // (sent while the list is still up)
   }
   // so much time goes by on the table; and the picture of it
   const spring = (v, k, to, now, dt, w) => { pace[k] += (w * w * (to - now) - 2 * w * pace[k]) * dt; return now + pace[k] * dt; };
@@ -340,6 +341,7 @@ export function installTable({ renderer, world, post }) {
     clock += dt; T.value = (T.value + dt) % 3600; if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
+    cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = 0.02 + 0.98 * ease(u.uGrow.value * 1.25);
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
     if (clock > 0.5 && !shut && (!telling || (ground.ready && u.uGrow.value > 0.3))) follow(dt);
@@ -375,7 +377,7 @@ export function installTable({ renderer, world, post }) {
   // (told to its end and left lying, it turns on at half the pictures a second, and after some minutes a quarter: a phone forgotten on this page is not to grow warm. A touch, and all of them are there)
   let owed = 0, turns = 0;
   function draw(dt) {
-    owed += dt; const rests = over && !shut && !pick && hand.still > 45 ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
+    owed += dt; const rests = over && !shut && !pick && hand.still > (telling ? 24 : 45) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
     measure(); step(dt); if (!plan) return; aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);
