@@ -57,11 +57,15 @@ try {
   await page.waitForFunction('window.__game.menus.honours', { timeout: 30000 }).then(() => page.evaluate(() => { G.menus.honours.off = true; }), () => {}); await sleep(600);          // (its page is opened by hand below)
   if (only) { await page.evaluate(() => { $('front-go').click(); }); await sleep(600); }
   await step('front', null, '#front', 'wp');
-  await step('main', () => { $('front-go').click(); }, null, ''); await sleep(1100);
+  // (one who opens the game for the first time: the main menu as he finds it, and the question before his first press of Campaign)
+  await step('new', () => { $('front-go').click(); }, null, ''); await sleep(1100);
+  await step('new', () => { const r = G.progress.record, s = r.stats; window.__was = { sorties: s.sorties, get: G.store.get }; const none = { school: '', flown: '0' }; G.store.get = (k, d) => (k in none ? none[k] || d : window.__was.get.call(G.store, k, d)); G.ui.start.hidden = true; }, null, '');
+  await step('new', () => { G.ui.start.hidden = false; }, '#start', 'wp'); await step('ask', () => import('/src/school-card.js').then(m => m.installFace({}).ask('New here?', 'Learn to fly in two minutes, one thing at a time, with Sundial on the radio. You can leave whenever you like.', [['Just fly', 'fly'], ['Learn to fly, 2 minutes', 'learn', true]], () => {})), '#school-ask', 'wp');
+  await step('main', () => { $('school-ask')?.remove(); G.store.get = window.__was.get; G.ui.start.hidden = true; }, null, ''); await step('main', () => { G.ui.start.hidden = false; }, null, '');
   await step('main', () => { G.toast('Medal earned: Full hangar', 'good'); $('toast').style.cssText = 'animation:none;opacity:1'; const r = $('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'That one goes on your record, Ember One.'; }, '#start'); await page.evaluate(() => { $('toast').style.cssText = ''; $('radio').hidden = true; });
   await step('list', () => $('campaign').click(), '#mission-list', 'wp');
-  await step('rivals', () => $('list-flip').click(), '#mission-list', 'w');
-  await step('free', () => { $('mission-close').click(); }, null, ''); await step('free', () => $('fly').click(), '#free', 'wp');
+  await step('rivals', () => $('list-flip').click(), '#mission-list', 'wsp');
+  await step('free', () => { $('mission-close').click(); }, null, ''); await step('free', () => $('fly').click(), '#free', 'wspb');
   await step('pick', () => { $('fr-back').click(); behind('linear-gradient(#8d9391,#c2c5bf 55%,#9b9d98)'); for (const w of G.hangar.weapons) G.progress.give('weapon', w.id); const o = G.progress.record.owned.jets; for (const a of ['dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) if (!o.includes(a)) o.push(a); G.progress.select('jet', 'fs17'); G.missions.open(); document.querySelector('[data-mission="cold-morning"]').click(); }, null, '');
   await step('pick', () => $('br-next').click(), null, ''); await sleep(500); await step('pick', null, '#pick');
   await step('brief', () => { $('pk-back').click(); }, null, ''); await sleep(500); await step('brief', null, '#mission-brief', 'w');
@@ -104,10 +108,8 @@ try {
   await step('medal', `(() => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.honours.open({ hero: 'medal', jets: [], grade: null, medals: ${medals}.slice(0, 1) }); })()`, null, ''); await sleep(500); await step('medal', null, '#honours', 'wp');
   await step('medals', `(() => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.honours.open({ hero: 'medal', jets: [], grade: null, medals: ${medals} }); })()`, null, ''); await sleep(500); await step('medals', null, '#honours');
   // the card before a duel (it goes by itself: put back once it has, with what it was given)
-  await step('versus', () => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.pages.launch({ name: 'Lamplighter', pic: 'art/pic-rival-lamplighter.webp', foe: { name: 'Lamplighter', jet: 'fs17', badge: document.querySelector('.m-row .face')?.innerHTML ?? '' } }, () => {}); }, null, ''); if (!only || only.includes('versus')) await sleep(3600);
-  await step('versus', () => { $('go-card').hidden = false; $('go-card').className = 'in duel'; }, '#go-card', 'wsp'); await page.evaluate(() => { $('go-card').hidden = true; });
-  await step('cards', () => { G.menus.honours.shut(); $('after').hidden = true; behind('center/cover url(art/pic-sky-dusk.webp)'); G.ui.start.hidden = false; }, null, '');
-  await step('cards', () => { $('rise').hidden = true; $('sortie').hidden = false; put('so-kills', '7'); put('so-time', '4:12'); put('so-credits', '+640'); put('so-medals', 'Medal: Low and quick'); $('so-replay').hidden = false; }, '#start', 'wp');
+  await step('versus', () => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.pages.launch({ name: 'Lamplighter', pic: 'art/pic2-rival-lamplighter.webp', foe: { name: 'Lamplighter', jet: 'fs17', badge: document.querySelector('.m-row .face')?.innerHTML ?? '' } }, () => {}); }, null, ''); if (!only || only.includes('versus')) await sleep(3600);
+  await step('versus', () => { $('go-card').hidden = false; $('go-card').className = 'in duel'; }, '#go-card', 'wspb'); await page.evaluate(() => { $('go-card').hidden = true; });
   for (const e of errs) { bad++; console.log('  !! error:', e); } said('all photographed');
 } catch (e) { bad++; console.log('FAIL', String(e?.stack ?? e).slice(0, 600)); }
 await browser.close(); server.close();

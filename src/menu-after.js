@@ -18,15 +18,15 @@ export function tally(now, was = {}, fought = true) {
   return (fought ? ['kills', 'run', 'waves', 'time'] : ['time', 'far', 'high', 'fast']).map(k => { const n = now[k] ?? 0, b = was[k] ?? 0, [name, say] = FIGURES[k], best = b > 0 && Math.floor(n) > Math.floor(b); return [k, name, n, say, best ? 'Your best yet' : b > 0 && n > 0 && Math.floor(n) === Math.floor(b) ? 'As good as your best' : b > 0 ? `Best ${say(b)}` : '', best]; });
 }
 // What stands over the credits: what the bonus of calls and waves was worth in them (half as much again after a landing), or that it was lost. Pure.
-export const payWords = ({ pot = 0, lost = 0, landed = false, first = false } = {}) => (pot > 0 ? `Credits, bonus ${num(pot * (landed ? PAID.landed : 1))}${landed ? ', landed' : ''}` : lost > 0 ? `Credits, bonus ${num(lost)} lost` : first ? 'Credits, first flight in it' : 'Credits');
+export const payWords = ({ pot = 0, lost = 0, landed = false, first = false } = {}) => (pot > 0 ? `Credits, bonus ${num(pot * (landed ? PAID.landed : 1))}${landed ? ', landed' : ''}` : lost > 0 ? `Credits, bonus ${num(lost)} lost` : first ? 'Credits, first flight bonus' : 'Credits');
 export const better = (now, was = {}) => Object.fromEntries(Object.keys(FIGURES).map(k => [k, Math.max(Math.floor(now[k] ?? 0), was[k] ?? 0)]));
 // What is near: { name, say, part (0 to 1) }, three at the most: the cheapest aircraft he has not, the medal he is nearest to, the next grade. `jet`: an aircraft just tried out comes first. Pure.
 export function near({ record, credits = 0, owns = () => false, standing = null, jet = null, can = () => true } = {}) {
   const out = [], a = (jet && !owns(jet.id) ? jet : null) ?? AIRFRAMES.filter(x => forSale(x) && x.price > 0 && !owns(x.id)).sort((x, y) => x.price - y.price).find(x => x.price > credits) ?? null;
   if (a?.price > 0 && forSale(a)) out.push(credits >= a.price ? { kind: 'jet', id: a.id, name: a.name, say: `Yours for ${num(a.price)} credits`, part: 1 } : { kind: 'jet', id: a.id, name: a.name, say: `${num(a.price - credits)} credits to go`, part: credits / a.price });
-  let best = null; for (const m of MEDALS) if (m.so && !record.medals[m.id] && can(m)) { const n = nearTo(m, record); if (n.need > 1 && n.have > 0 && n.part < 1 && !(best?.part >= n.part)) best = { kind: 'medal', name: m.name, say: `${num(n.have)} of ${num(n.need)}`, part: n.part }; }
+  let best = null; for (const m of MEDALS) if (m.so && !record.medals[m.id] && can(m)) { const n = nearTo(m, record); if (n.need > 1 && n.have > 0 && n.part < 1 && !(best?.part >= n.part)) best = { kind: 'medal', name: `Medal: ${m.name}`, say: `${num(n.have)} of ${num(n.need)}`, part: n.part }; }
   if (best) out.push(best);
-  if (standing?.next) out.push({ kind: 'grade', name: standing.next.name, say: standing.togo < 1 ? 'From the next flight on' : `${num(standing.togo)} ${standing.togo === 1 ? 'point' : 'points'} to go`, part: standing.part });
+  if (standing?.next) out.push({ kind: 'grade', name: `Promotion: ${standing.next.name.toLowerCase()}`, say: standing.togo < 1 ? 'With your next flight' : `${num(standing.togo)} ${standing.togo === 1 ? 'point' : 'points'} to go`, part: standing.part });
   return out;
 }
 
