@@ -96,7 +96,7 @@ export function installTable({ renderer, world, post }) {
     m.names.push({ el: b, m, points, on: [], w: 0, k: 0, said: -1, sx: 0, sy: 0, was: null, ok: false, far: '' });
   }
   // the thin lines from the names to what they name, and a small ring round it: one drawing, in points of the screen
-  const LEADS = 26, lp = new Float32Array(LEADS * 12), le = new Float32Array(LEADS * 16), lc = new Float32Array(LEADS * 12), li = []; for (let i = 0; i < LEADS; i++) li.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+  const LEADS = 52, lp = new Float32Array(LEADS * 12), le = new Float32Array(LEADS * 16), lc = new Float32Array(LEADS * 12), li = []; for (let i = 0; i < LEADS; i++) li.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
   const lg = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', lp, 3], ['e', le, 4], ['c', lc, 3]]) { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); lg.setAttribute(n, b); } lg.setIndex(li); lg.setDrawRange(0, 0);
   const leads = new THREE.Mesh(lg, new THREE.ShaderMaterial({ vertexShader: 'attribute vec4 e;attribute vec3 c;uniform vec2 uSize;varying vec4 vE;varying vec3 vC;void main(){vE=e;vC=c;gl_Position=vec4(position.x/uSize.x*2.-1.,1.-position.y/uSize.y*2.,0.,1.);}', fragmentShader: 'precision highp float;varying vec4 vE;varying vec3 vC;void main(){float a;if(vE.w<0.){a=1.-smoothstep(.35,1.,abs(vE.x));a*=.75;}else{float r=length(vE.xy)*vE.w;a=(1.-smoothstep(.5,1.2,abs(r-3.6)))+(1.-smoothstep(.6,1.5,r));}gl_FragColor=vec4(vC*a*vE.z,a*vE.z*.6);}', uniforms: { uSize: { value: new THREE.Vector2(844, 390) } }, depthTest: false, side: THREE.DoubleSide, ...GLOW }));
   leads.frustumCulled = false; leads.renderOrder = 20; scene.add(leads); let leadN = 0;
@@ -250,7 +250,13 @@ export function installTable({ renderer, world, post }) {
 
   // the end of it: everything there at once, and the eye goes slowly round it all
   function rest() { over = true; if (tale) { const c = COLOUR[against?.won === false ? 'foe' : 'goal']; u.uCall.value.set(c[0], c[1], c[2], 1); chime('tableScan', 0.6); }      // (all told: the rim says once how it ended)
-    hand.still = Math.min(hand.still, 9); dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; if (!pick) whole(); }
+    hand.still = Math.min(hand.still, 9); dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; before(); if (!pick) whole(); }
+  // (a mission he has won before: his best way through it lies on the table too, thin and amber, when all has been said)
+  function before() {
+    const b = id && !tale ? unpack(kept()[id]) : null; if (!b) return; const P = [], runs = []; for (const q of b.way) { const v = flew(q[0], q[1], q[2]); if (v.x * v.x + v.z * v.z < 0.93) P.push(v); else if (P.length) runs.push(P.splice(0)); } if (P.length) runs.push(P);
+    const longest = runs.filter(r => r.length > 5).sort((a, b) => b.length - a.length)[0]; if (!longest) return; const m = { c: {}, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }, w = pathOf(longest, true), r = ribbons([w.c], [1.5, 0.82, 0.26], u, { w: 1.1, dash: 0.03 });
+    root.add(r); m.parts.push({ g: r, set: (k, age) => { r.material.uniforms.uShow.value = ease(age / 2.5); r.material.uniforms.uOn.value = k * 0.42; } }); marks.push(m); name(m, 'Your best', [along(w, 0.5, new V())]);
+  }
   function whole() { seg = { near: tale ? 1.5 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; }
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;
