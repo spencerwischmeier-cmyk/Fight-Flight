@@ -125,12 +125,14 @@ export const PAINT_COLOR = /* glsl */`
   // jet pipes: petals round the lip, scorched blue and brown; inside, their backs, and the fire at the far end
   if (bare > 0.5 && kind < 0.5) {
     float p = fract((atan(vSkin.y, vSkin.x + 1e-4) * 0.1591549 + 0.5) * 18.0), gap = 1.0 - smoothstep(0.03, 0.07 + px * 3.0 / max(vSkin.z, 0.1), min(p, 1.0 - p));
-    vec3 burnt = mix(vec3(0.20, 0.17, 0.14), vec3(0.11, 0.12, 0.155), smoothstep(0.35, 0.65, dab.g + 0.25 * sin(vBody.z * 9.0))); col = mix(col, burnt * (0.75 + 0.5 * run.g) * (0.85 + 0.3 * p), bare); col *= 1.0 - 0.6 * gap * bare;
+    vec3 burnt = mix(vec3(0.30, 0.235, 0.165), vec3(0.135, 0.15, 0.205), smoothstep(0.35, 0.65, dab.g + 0.25 * sin(vBody.z * 9.0))); col = mix(col, burnt * (0.75 + 0.5 * run.g) * (0.85 + 0.3 * p), bare); col *= 1.0 - 0.6 * gap * bare;
   }
   if (kind > 1.5 && kind < 2.5) {
     float deep = clamp(1.0 - vPaint.r / 0.13, 0.0, 1.0), p = fract((atan(vSkin.y, vSkin.x + 1e-4) * 0.1591549 + 0.5) * 18.0), rib = 0.6 + 0.4 * smoothstep(0.02, 0.2, min(p, 1.0 - p));
     col = mix(vec3(0.075, 0.062, 0.052), vec3(0.02, 0.017, 0.015), deep) * rib; bare *= 0.4;
-    totalEmissiveRadiance += (vec3(1.5, 0.30, 0.045) * vHeat * vHeat * vHeat * 2.4 + vec3(0.16, 0.026, 0.003) * vHeat) * deep * deep * rib;
+    float day = clamp(2.6 - 2.6 * uDay.x, 0.0, 1.0), lit3 = vHeat * vHeat * vHeat;
+    totalEmissiveRadiance += (vec3(1.5, 0.30, 0.045) * lit3 * 2.4 + vec3(0.16, 0.026, 0.003) * vHeat) * deep * deep * rib;
+    totalEmissiveRadiance += day * (vec3(9.0, 2.9, 0.62) * lit3 * deep * deep + vec3(1.5, 0.34, 0.05) * lit3 * (1.0 - deep)) * rib;      // (round 26: with its burner lit it is the brightest thing on it by day too, orange-yellow at the bottom of the pipe and red on the petals round that: from behind he looked into a black hole)
   }
   col *= mix(1.0, vNook.x, 1.0 - 0.5 * glassy);
   // the canopy: its frame, and what is behind the glass
