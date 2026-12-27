@@ -205,6 +205,7 @@ class Craft {
     this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
     this.climb = -9; this.aside = 0; this.look = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
+    this.rear = 0;          // (an ace who cuts his engine rears up on his tail, broadside to the way he is going: radians, _fly)
     this.feltD = 1e9;          // (how near it was last time, for the rush of a jet going by: hurt-show.js)
     this.nearN = 0; this.nearT = 0; this.nervesT = 0;          // (the player's gun rounds going by close: how many, when the last, and when it may next be rattled by them)
     this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
@@ -627,7 +628,7 @@ export class Combat {
       if (k.id === 'fighter') { if (buddy) { e.pal = buddy; buddy.second = e; buddy = null; } else buddy = e; }
       e.pipe = -1; e.wound = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.pack = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
       e.trick = k.id === 'ace' ? opts.trick ?? TRICKS[(this.aceN = (this.aceN ?? 0) + 1) % TRICKS.length] : '';
-      e.nearN = 0; e.nearT = 0; e.nervesT = 0;
+      e.nearN = 0; e.nearT = 0; e.nervesT = 0; e.rear = 0;
       e.wing = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';          // (a named ace's own things: duels.js)
       e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; e.shots = 0; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
       e.mv = ''; e.twist = 0; e.mvWait = 2 + Math.random() * 4; e.jammed = false; e.huntT = 0; e.hunt = opts.hunt ?? null; e.see = true; e.seeT = 0;
@@ -1295,6 +1296,10 @@ export class Combat {
     e.pull = pull;
     const aoa = e.aoa + (Math.min(0.17, Math.max(-0.05, lift * 0.36)) - e.aoa) * (1 - Math.exp(-dt * 5));
     e.aoa = aoa;
+    // (`cut`, round 20: he does not only slow down, he stands the jet on its tail and lets it stop him, and drops the nose again as whoever was behind goes by under it)
+    const up = e.mv === 'cut' && e.mvT > 0.1 && e.mvT < 1.15 ? 1.45 : 0;
+    if (up !== 0 || e.rear > 1e-3) { e.rear += (up - e.rear) * (1 - Math.exp(-dt * (up > 0 ? 5.5 : 3.4))); if (e.rear < 1e-3) e.rear = 0; }
+    const tilt = aoa + e.rear;
     // The burner: lit while it gathers speed or breaks away, out again when it settles or slows.
     const more = want * k.speed - e.speed;
     e.burn += ((k.burner && (more > 14 || e.state === 'evade' || e.jink > 0) ? 1 : 0) - e.burn) * (1 - Math.exp(-dt * 3));
@@ -1318,7 +1323,7 @@ export class Combat {
     M[4] = ux * co + rx * si; M[5] = uy * co; M[6] = uz * co + rz * si;
     M[8] = -fwd.x; M[9] = -fwd.y; M[10] = -fwd.z;
     q.setFromRotationMatrix(_m);
-    if (Math.abs(aoa) > 1e-3) { const h = Math.sin(aoa / 2), w = Math.cos(aoa / 2), a = q.x, b = q.y, c = q.z, d = q.w; q.set(a * w + d * h, b * w + c * h, c * w - b * h, d * w - a * h); }          // (turned about its own x)
+    if (Math.abs(tilt) > 1e-3) { const h = Math.sin(tilt / 2), w = Math.cos(tilt / 2), a = q.x, b = q.y, c = q.z, d = q.w; q.set(a * w + d * h, b * w + c * h, c * w - b * h, d * w - a * h); }          // (turned about its own x)
   }
 
   // What a living jet trails: smoke once it has been hit (hits.js: three stages of it), and vapour off its wingtips while it pulls hard close by.
@@ -1326,8 +1331,8 @@ export class Combat {
     const A = e.anchors ?? enemyAnchors(e.kind), T = this.trails;
     hurtShows(this, e, placeOf(A.nozzles[e.pipe] ?? A.nozzles[0], e.quat, e.pos, _d));          // (hits.js: a thin white trail, then black smoke, then fire and a wing that drops)
     // (the fighters and aces only; their turns are far harder than a real jet's, so "hard" is most of what they can do)
-    if (e.vapL < 0 && e.vapR < 0) { if (e.k.burner && e.pull > 0.3 && e.dist < 3000) { e.vapR = T.open(0.8, 0.1, 0.9, 0.3, 1); e.vapL = T.open(0.8, 0.1, 0.9, 0.3, 1); } }
-    else if (e.pull < 0.2 || e.dist > 3600) { T.close(e.vapL); T.close(e.vapR); e.vapL = e.vapR = -1; }
+    if (e.vapL < 0 && e.vapR < 0) { if (e.k.burner && (e.pull > 0.3 || e.rear > 0.4) && e.dist < 3000) { e.vapR = T.open(0.8, 0.1, 0.9, 0.3, 1); e.vapL = T.open(0.8, 0.1, 0.9, 0.3, 1); } }
+    else if ((e.pull < 0.2 && e.rear < 0.2) || e.dist > 3600) { T.close(e.vapL); T.close(e.vapR); e.vapL = e.vapR = -1; }
     if (e.vapR >= 0) T.feed(e.vapR, placeOf(A.wingtips[0], e.quat, e.pos, _a), this.now, 0.03);
     if (e.vapL >= 0) T.feed(e.vapL, placeOf(A.wingtips[1], e.quat, e.pos, _a), this.now, 0.03);
   }

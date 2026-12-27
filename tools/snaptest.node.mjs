@@ -110,6 +110,12 @@ function fight(level = 'normal', enabled = false) {
   check('...not a bomber, nor one that is to hold its course', h === 0 && d === 0);
 }
 {
+  // an ace's `cut`: up on his tail, and past him
+  const F = fight('normal'), c = F.combat; F.step(0.05); const e = F.place('ace', 0, 10, 700, { trick: 'cut' }); e.speed = 280; e.hp = e.maxHp = 9999; e.force = 'cut'; e.jinkT = 99; let most = 0, end = 0, ahead = 1e9; const nose = new THREE.Vector3(), up = new THREE.Vector3();
+  F.step(4, still, () => { const a = nose.set(0, 0, -1).applyQuaternion(e.quat).angleTo(e.fwd) / DEG; most = Math.max(most, a); end = a; ahead = Math.min(ahead, up.subVectors(e.pos, F.flight.pos).dot(F.flight.forward)); });
+  check('an ace who cuts his engine rears up, and comes down out of it', most > 65 && most < 95 && end < 12, `${most.toFixed(0)} degrees, ${end.toFixed(0)} after four seconds; ${ahead.toFixed(0)} m ahead of the player at the least (from 700)`);
+}
+{
   // one after another
   const F = fight(), c = F.combat; F.step(0.05); const es = [0, 1, 2, 3].map(i => F.place('fighter', i * 300, 0, 2500));
   c._hitEnemy(es[0], 999); F.step(3); c._hitEnemy(es[1], 999); F.step(3); c._hitEnemy(es[2], 999, 'gun');
