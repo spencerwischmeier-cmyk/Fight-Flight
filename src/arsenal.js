@@ -4,6 +4,7 @@
 // the flat display, the difficulty row in the pause menu, and what the other parts of the game are told.
 import { buildPlume } from './plume.js';
 import { game, on, emit } from './game.js';
+import { installCalls } from './calls.js';
 import { SPECIALS, KINDS, LEVELS, SHIPS, SITES, LINES, waveMix, upgradeInfo } from './weapon-data.js';
 import { installMarks } from './weapon-marks.js';
 import { installJam } from './jam-show.js';
@@ -45,6 +46,8 @@ export function install() {
     opts.who = l[0]; opts.text = l[1];
     return say(key, opts);
   }
+
+  installCalls();          // (what there is between the waves of free flight: calls.js)
 
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
   combat.ground = (x, z, y) => game.scenery?.heightAt?.(x, z, y) ?? 0;      // (with a height, the gorge's arches count too)

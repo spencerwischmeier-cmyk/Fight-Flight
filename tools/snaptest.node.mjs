@@ -64,6 +64,12 @@ check('nose down close to the sea: held off it as ever', low.f.pos.y >= 14.9 && 
   };
   const a = watch(1), b = watch(0);
   check('the camera hangs back, and is with the jet again two seconds later', a.most > b.most + 6 && a.most < 75 && a.end < 12, `${a.most.toFixed(0)} degrees behind at most (${b.most.toFixed(0)} with the shaking off), ${a.end.toFixed(0)} at the end`);
+  // from the seat: the head comes after the nose, so the world never goes by as fast as the jet turns; and it is on the nose again soon after
+  for (const [mode, assist] of [['cockpit', true], ['cockpit', false], ['nose', true]]) {
+    const rig = new CameraRig(cam), q = new THREE.Quaternion(), qj = new THREE.Quaternion(); rig.mode = mode; let on = 0, view = 0, jet = 0, off = 0;
+    const r = fly((t, f) => { rig.update(dt, f, look, 844 / 390); if (on++ > 20) { view = Math.max(view, q.angleTo(cam.quaternion) / DEG * 60); jet = Math.max(jet, qj.angleTo(f.quat) / DEG * 60); off = Math.max(off, rig.q.angleTo(f.quat) / DEG); } q.copy(cam.quaternion); qj.copy(f.quat); return t < 0.3 ? { brake: 1 } : t < 1.4 ? { [assist ? 'x' : 'y']: 1, ...both } : { boost: 1 }; }, { secs: 4.5, assist });
+    check(`a snap turn from the ${mode}${assist ? '' : ', Expert'}: the world goes by slower than the jet turns`, view < jet * 0.88 && view < 185 && off < 44 && rig.q.angleTo(r.f.quat) / DEG < 1.5, `${view.toFixed(0)} degrees a second at most, the jet ${jet.toFixed(0)}; ${off.toFixed(0)} behind the nose at most`);
+  }
   const f = new Flight(), rig = new CameraRig(cam); for (let i = 0; i < 60; i++) { f.update(dt, still); rig.update(dt, f, look, 2); }
   const was = cam.fov; let least = was, last = was, step = 0; rig.punch(1); for (let i = 0; i < 40; i++) { f.update(dt, still); rig.update(dt, f, look, 2); least = Math.min(least, cam.fov); step = Math.max(step, Math.abs(cam.fov - last)); last = cam.fov; }
   check('a kill draws the view in a touch and lets it go', was - least > 0.9 && was - least < 1.8 && Math.abs(cam.fov - was) < 0.05, `${(was - least).toFixed(2)} degrees, ${step.toFixed(2)} a frame at most`);

@@ -9,9 +9,9 @@
 //
 // KillCam is the judging and the camera (plain Node: tools/killcamtest.node.mjs); makeKillCam() joins it to the game.
 import * as THREE from 'three';
-import { on } from './game.js';
+import { on, emit } from './game.js';
 
-export const RIDE = { hold: 0.65, low: 260, push: 0.45, after: 0.8 };      // s of holding before it begins (longer than a firm press); m over the ground at the least; how far the stick ends it; s it stays with the smoke
+export const RIDE = { hold: 0.65, low: 260, push: 0.45, after: 1.15 };      // s of holding before it begins (longer than a firm press); m over the ground at the least; how far the stick ends it; s it stays with the smoke
 export const KC = { every: 60, lead: 1.2, least: 0.7, after: 0.45, near: 1800, behind: 3500, low: 500 };
 const WORTH = { ace: true, heavy: true, jammer: true, gunship: true };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -59,14 +59,14 @@ export class KillCam {
     if (this.riding) {
       if (stick > RIDE.push || !this.clear()) { this.spent = true; this.end(stick > RIDE.push ? 'stick' : 'danger'); return false; }
       this.t += dt; if (this.flight.shift.lengthSq() > 0) this.eye.add(this.flight.shift);
-      if (this.hit) { this.hit += dt; if (this.hit > RIDE.after) { this.spent = true; this.end('hit'); return false; } }
+      if (this.hit) { this.hit += dt; if (!this.came && this.hit > 0.05) { const e = this.e; this.came = !e.alive ? (e.site ? 'DESTROYED' : e.ship ? 'SUNK' : 'DOWN') : e.hp < this.hp ? 'HIT' : 'MISSED'; this.onStrike?.(this.came); } if (this.hit > (this.came === 'MISSED' ? 0.6 : RIDE.after)) { this.spent = true; this.end('hit'); return false; } }
       else if (!this.m.alive || !this.m.mine || this.m.age < this.age || !this.m.target) this.hit = dt;          // (gone: into him, or lost and going by him, or its place taken by another)
       this.age = this.hit ? 0 : this.m.age; this._behind(dt); return true;
     }
     if (this.on || this.spent || held < RIDE.hold || stick > RIDE.push || !this.clear()) return false;
     let m = null; for (const x of C.missiles) if (x.alive && x.mine && !x.by && !x.bomb && !x.quiet && x.lit && x.target && !x.target.isPlayer && x.age < held + 0.25 && (!m || x.age < m.age)) m = x;          // (the one this press sent)
     if (!m) return false;
-    this.m = m; this.e = m.target; this.on = this.riding = true; this.t = this.hit = 0; this.age = m.age; this.at.copy(m.target.pos);
+    this.m = m; this.e = m.target; this.on = this.riding = true; this.t = this.hit = 0; this.hp = m.target.hp ?? 0; this.far = Math.max(1, m.target.pos.distanceTo(m.pos)); this.came = ''; this.rides = (this.rides ?? 0) + 1; this.age = m.age; this.at.copy(m.target.pos);
     this.dir.copy(m.dir); this._seat(m, 0); this.onCut?.();
     return true;
   }
@@ -84,6 +84,15 @@ export class KillCam {
       this._seat(m, near);
       if (m.target?.pos) this.at.copy(m.target.pos); else _b.copy(m.pos).addScaledVector(m.dir, 900), this.at.lerp(_b, 1 - Math.exp(-dt * 3));
     } else { this.eye.addScaledVector(this.dir, 60 * Math.exp(-this.hit * 3) * dt); if (this.e) this.at.copy(this.e.pos); }
+  }
+  // what the display says of it (hud.ride): the same object each time
+  says(tip = '') {
+    const s = this._says ??= { pos: null, dist: 0, secs: 0, left: 1, name: '', word: '', since: 0, tip: '' }, m = this.m, e = this.e;
+    s.pos = this.at; s.word = this.hit ? this.came : ''; s.since = this.hit; s.tip = tip; s.name = e?.ace ? e.k?.tag ?? '' : e?.ship ? (e.k?.name ?? '').toUpperCase() : e?.k?.tag || '';
+    if (this.hit || !m?.target?.pos) { s.dist = s.secs = s.left = 0; return s; }
+    _b.subVectors(m.target.pos, m.pos); s.dist = _b.length();
+    const close = (m.speed * m.dir.dot(_b) - (m.target.vel ? m.target.vel.dot(_b) : 0)) / Math.max(s.dist, 1);
+    s.secs = s.dist / Math.max(close, 60); s.left = Math.min(1, s.dist / this.far); return s;
   }
   tick(dt) {
     const C = this.combat;
@@ -125,7 +134,9 @@ export class KillCam {
     _b.subVectors(this.at, this.eye);
     if (_b.dot(this.dir) > 1) _a.lerp(_b.normalize().multiplyScalar(100).add(this.eye), 0.7);
     camera.position.copy(this.eye); camera.up.set(0, 1, 0); camera.lookAt(_a);
-    camera.fov = aspect < 1 ? 62 : 44; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    // (the blast is felt: the view opens a little and trembles, and is still again in a third of a second)
+    if (this.riding && this.came && this.came !== 'MISSED') { const k = Math.exp(-this.hit * 7) * (this.feel ?? 1), t = this.hit * 60; _b.set(Math.sin(t * 1.3), Math.sin(t * 1.7 + 1), Math.sin(t * 1.1 + 2)).multiplyScalar(0.014 * k); camera.rotation.x += _b.x; camera.rotation.y += _b.y; camera.rotation.z += _b.z; this.wide = 5 * k; } else this.wide = 0;
+    camera.fov = (aspect < 1 ? 62 : 44) + this.wide; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
 }
 
@@ -134,10 +145,10 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
   let view = null;
   const K = new KillCam({
     flight, combat,
-    onCut: () => { if (K.riding && told < 9) { told = 9; game.store.set('ride-told', '9'); } view = rig.mode; rig.mode = 'chase'; world.reset = true; document.body.classList.add('killcam'); },
+    onCut: () => { if (K.riding && told < 9) { told = 9; game.store.set('ride-told', '9'); } view = rig.mode; rig.mode = 'chase'; world.reset = true; document.body.classList.add('killcam'); document.body.classList.toggle('riding', K.riding); if (K.riding) { K.feel = rig.feel; game.haptics?.pulse?.(0.35, 0.5, 120); game.sound?.play?.('motorLight', { gain: 0.6 }); } },
     onEnd: () => {
       if (view && rig.mode === 'chase') rig.mode = view;          // (unless the player has just chosen another view)
-      view = null; rig.started = false; world.reset = true; document.body.classList.remove('killcam');
+      view = null; rig.started = false; world.reset = true; document.body.classList.remove('killcam', 'riding');
     },
   });
   // (one button in Settings that says how it stands and changes it)
@@ -150,6 +161,12 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
     if (s && !game.photo?.on && game.mode !== 'school' && K.ride(dt, s.missileHold ?? 0, Math.hypot(s.x, s.y))) return;
     if (game.mode !== 'proving') K.tick(dt);
   });
+  // while it rides: the motor in the hands, faint, and more of it as the end comes; then the blow
+  let hum = 0;
+  K.onStrike = came => { if (came !== 'MISSED') { game.haptics?.pulse?.(1, 0.8, came === 'HIT' ? 260 : 420); } emit('ride:end', came, K.e); };
+  on('tick', dt => { if (!K.riding || K.hit || (hum -= dt) > 0) return; const s = K.says(), k = 1 - Math.min(1, s.secs / 3); hum = 0.11; game.haptics?.pulse?.(0.05 + 0.2 * k * k, 0.12 + 0.3 * k, 130); });
+  // (main.js asks for this in place of the display, whenever the display is on)
+  K.show = (hud, camera, now) => { if (K.riding) hud.ride(K.says(K.rides < 4 && !K.hit ? 'Let go to come back' : ''), camera, now); };
   // (told twice, on the fourth missile of a flight, to someone who has never done it)
   let told = +(game.store.get('ride-told', '0') ?? 0) || 0, sent = 0;
   on('launch', m => {

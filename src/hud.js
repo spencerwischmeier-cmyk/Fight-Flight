@@ -408,6 +408,31 @@ export class Hud {
     this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.c.width, this.c.height);
   }
 
+  // While the view rides behind a missile (src/killcam.js) there is one thing to look at: brackets that close on the jet it is after, how far, how long,
+  // and at the end what came of it. r: { pos, dist, secs, name, word, since, tip, land }
+  ride(r, camera, now) {
+    const g = this.g, W = this.w, H = this.h; inkFor(this.glare ? this.glare.look(camera, now) : 0); this.clear(); this.inked = true;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.lineWidth = 1.5; g.lineJoin = 'miter'; g.textAlign = 'center'; g.textBaseline = 'middle'; this.edge = true;
+    const p = this._project(r.pos, camera), big = '600 22px "Saira", system-ui, sans-serif', small = '600 11px "Saira", system-ui, sans-serif';
+    if (r.word) {          // (what came of it: for as long as the view stays)
+      const x = p.on ? Math.min(W - 90, Math.max(90, p.x)) : W / 2, y = Math.max(60, (p.on ? Math.min(H - 60, p.y) : H / 2) - 54 - 12 * Math.min(1, r.since * 2));
+      g.fillStyle = r.word === 'MISSED' ? INK : AMBER; g.font = big; g.globalAlpha = Math.min(1, r.since * 9); this._text(r.word, x, y); g.globalAlpha = 1; return;
+    }
+    if (p.on) {
+      const k = 1 - smooth(120, 2600, r.dist), half = 46 - 24 * k + Math.min(60, 900 / Math.max(r.dist, 10)), a = 9 + 3 * k;          // (they close in as it nears, and open again round a jet that fills the picture)
+      g.strokeStyle = g.fillStyle = r.dist < 700 ? RED : AMBER; g.lineWidth = 2; g.beginPath();
+      for (let i = 0; i < 4; i++) { const sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1, x = p.x + sx * half, y = p.y + sy * half; g.moveTo(x - sx * a, y); g.lineTo(x, y); g.lineTo(x, y - sy * a); }
+      this._stroke(); g.lineWidth = 1.5; g.font = small;
+      if (r.name) this._text(r.name, p.x, p.y - half - 11);
+      this._text((r.dist / NM).toFixed(1), p.x, p.y + half + 12);
+    }
+    // how long: where the eye is already, low in the middle, and a line that runs out with it
+    const y = H - Math.max(46, H * 0.13), full = Math.min(120, W * 0.2);
+    g.fillStyle = g.strokeStyle = INK; g.font = big; if (r.secs < 30) this._text(r.secs.toFixed(1), W / 2, y);
+    g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2 - full * r.left, y + 17); g.lineTo(W / 2 + full * r.left, y + 17); this._stroke(); g.lineWidth = 1.5;
+    if (r.tip) { g.font = small; g.globalAlpha = 0.85; this._text(r.tip, W / 2, y + 30); g.globalAlpha = 1; }
+  }
+
   // Lines and words get a thin dark edge so they stay readable over bright sky and glitter.
   // (A blurred canvas shadow would do the same, but it is slow on phones.)
   _stroke() {
@@ -650,8 +675,8 @@ export class Hud {
           if (!q.ok) continue;
           g.beginPath(); g.moveTo(q.x, q.y - 12); g.lineTo(q.x + 8, q.y); g.lineTo(q.x, q.y + 12); g.lineTo(q.x - 8, q.y); g.closePath(); this._stroke();
           g.beginPath(); g.arc(q.x, q.y, 1.6, 0, 7); g.fill();
-          this._text(far, q.x, q.y - 21); this.claim(q.x, q.y - 8, 26, 40);
-        } else this._edge(p, far);
+          this._text(m.word ? `${m.word} ${far}` : far, q.x, q.y - 21); this.claim(q.x, q.y - 8, m.word ? 74 : 26, 40);          // (word: what it is, for a call of free flight: calls.js)
+        } else this._edge(p, m.word ?? far);
       }
     }
 

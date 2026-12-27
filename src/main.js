@@ -773,7 +773,7 @@ function tick(now) {
     if (covered) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
-    if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
+    if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else { hud.clear(); if (started && hudOn && killcam?.riding) killcam.show(hud, camera, simTime); }
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);

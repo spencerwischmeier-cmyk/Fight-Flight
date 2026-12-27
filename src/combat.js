@@ -16,7 +16,7 @@ import { FireLight } from './fire-light.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
 import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
-import { wounds, runsHome, rams, flies } from './wounded.js';
+import { wounds, runsHome, waits, rams, flies } from './wounded.js';
 import { gunsWide, layFlak, newGunfire } from './gunfire.js';
 import { nearCloud, rockCheck, seaCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
@@ -394,7 +394,7 @@ export class Combat {
   emit(name, a, b, c) { this.onEvent?.(name, a, b, c); }        // for the sound and the notice board: what just happened
 
   setEnabled(v) {
-    this.enabled = v;
+    this.enabled = v; this.calls?.drop();
     this.fortress.clear();          // fortress: end fortress
     this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear(); this.breakers.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
@@ -539,7 +539,7 @@ export class Combat {
   shift(v) {
     this.fortress.shift(v);          // fortress: (its parts are carried by it) end fortress
     this.cruiser.shift(v); this.submarine.shift(v); this.carrier.shift(v); this.breakers.shift(v);          // foes: end foes
-    for (const e of this.enemies) if (!e.fort && (e.alive || e.sink > 0 || e.wreck || e.fall > 0)) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
+    for (const e of this.enemies) if (!e.fort && (e.alive || e.sink > 0 || e.wreck || e.fall > 0)) { e.pos.add(v); e.gx += v.x; e.gz += v.z; if (e.mood === 'wait') { e.homeX += v.x; e.homeZ += v.z; } }
     for (const f of this.friends) if (f.alive || f.fall > 0) f.pos.add(v);
     for (const b of this.bits) if (b.alive) b.pos.add(v);
     for (const b of this.flak) if (b.t > 0) b.pos.add(v);
@@ -567,6 +567,7 @@ export class Combat {
   // end fortress
 
   _flow(dt) {
+    if (this.calls) { this.calls.tidy(dt); if (this.calls.step(dt)) return; }          // (what there is between the waves: calls.js)
     if (this.alive > 0 || this.fortress.busy || this.cruiser.busy || this.submarine.busy) return;          // fortress: no wave while it flies (or the cruiser is afloat). end fortress
     this.waveTimer -= dt;
     if (this.waveTimer > 0) return;
@@ -601,7 +602,7 @@ export class Combat {
     // now and then there is a convoy on the sea as well
     const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
     const helis = this.level.id !== 'hard' && this._escortNear() ? 0 : heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
-    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
+    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}${this.calls?.note(this.wave) ?? ''}`, 'info');       // a mixed wave says what is in it
     this.waveAt = this.now; this.touched = false;
     this.emit('wave', this.wave, n);
   }
@@ -1083,7 +1084,7 @@ export class Combat {
       e.timer -= dt; want = 320;
       if (e.timer <= 0) e.state = 'attack';
     } else if (e.mood) {          // (badly hurt, and he has made up his mind: wounded.js)
-      want = e.mood === 'home' ? runsHome(this, e, dt, goal) : rams(this, e, dt, toP, dist, goal);
+      want = e.mood === 'home' ? runsHome(this, e, dt, goal) : e.mood === 'wait' ? waits(this, e, goal) : rams(this, e, dt, toP, dist, goal);
       if (!want) { if (!e.alive) return; goal.copy(P.pos); want = 290; }
     } else if (k.brain === 'jammer') want = jammerFlies(this, e, dt, toP, dist, goal);
     else if (k.brain === 'gunship') { want = gunshipFlies(this, e, dt, goal); gunshipFires(this, e, dt, toP, dist); }
@@ -2094,7 +2095,8 @@ export class Combat {
     // (inside a mission the waves are not running, and the mission has its own words for a clear sky)
     if (left === 0 && this.enabled && !this.submarine.busy) {          // (how long it took, and whether anything touched him: something to beat next time)
       const secs = Math.round(this.now - this.waveAt), long = secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-      this.toast(secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}` : 'Wave cleared', 'good'); this.emit('clear');
+      const own = this.calls?.over();          // (it was a call, not a wave)
+      this.toast(own ?? (secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}${this.calls?.cleared(this.wave) ?? ''}` : 'Wave cleared'), 'good'); this.emit('clear');
     } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 

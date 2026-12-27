@@ -64,12 +64,18 @@ export function goHome(C, e) {
 // Running: writes the goal, returns the speed he wants; 0 when he has got away and is out of the fight.
 export function runsHome(C, e, dt, goal) {
   const G = C.ground, t = e.moodT += dt;
-  if (e.dist > AWAY || (t > 60 && e.dist > AWAY / 2)) { drivenOff(C, e); return 0; }
+  if (e.dist > (e.k.away ?? AWAY) || (t > 60 && e.dist > AWAY / 2)) { drivenOff(C, e); return 0; }
   const wave = Math.sin(t * 0.9 + e.orbit) * (e.dist < 1800 ? 900 : 260), x = e.homeX, z = e.homeZ;          // (followed close, he swings from side to side as well as he can)
   goal.set(e.pos.x + x * 2600 - z * wave, 0, e.pos.z + z * 2600 + x * wave);
   const land = G ? Math.max(0, G(e.pos.x, e.pos.z), G(e.pos.x + e.vel.x * 4, e.pos.z + e.vel.z * 4)) : 0;
   goal.y = e.pos.y + Math.max(-900, Math.min(500, (land + 190 - e.pos.y) * 1.5));
   return 350;
+}
+// Waiting to be met (an ace who has offered a duel: calls.js): round and round where he was sent, in no hurry.
+export function waits(C, e, goal) {
+  const x = e.pos.x - e.homeX, z = e.pos.z - e.homeZ, a = Math.atan2(z, x) + 0.7;
+  goal.set(e.homeX + Math.cos(a) * 1000, e.pos.y, e.homeZ + Math.sin(a) * 1000);
+  return 250;
 }
 function drivenOff(C, e) {
   const pay = Math.round(e.score / 2);
@@ -78,7 +84,7 @@ function drivenOff(C, e) {
   C.emit('driven', e, pay);
   C._clear(e);
   if (C.alive === 0) C.waveTimer = 6;
-  if (C.alive === 0 && C.enabled) { C.toast('Last one driven off: wave cleared', 'good'); C.emit('clear'); } else C.toast(`Driven off: +${pay}`, 'good');
+  if (C.alive === 0 && C.enabled) { const own = C.calls?.over(); C.toast(own ?? `Last one driven off: wave cleared${C.calls?.cleared(C.wave) ?? ''}`, 'good'); C.emit('clear'); } else C.toast(`Driven off: +${pay}`, 'good');
 }
 
 export function spite(C, e) {
