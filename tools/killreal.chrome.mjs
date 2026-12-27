@@ -53,6 +53,10 @@ const struck = (name, ahead, end, times) => `K.clean(); K.at(K.O[0], 900, K.O[2]
   let was = 0; for (const s of ${JSON.stringify(times)}) { if (s - was > 0.034) await K.go(s - was - 0.017); was = s; await K.pic('${name}-' + s); } }`;
 // the same one chased, whole and hurt: [kind, metres ahead, aside, up, share of its armour left, bank]
 const chase = (sky, name, list) => [sky, list.map(([kind, ahead, aside, up, hp = 1, burn = 0.6], i) => `{ K.clean(); K.at(K.O[0], 640, K.O[2]); await K.go(0.1); const e = K.foe('${kind}', ${ahead}, ${aside}, ${up}, 262); if (e) { window.K_AT = () => e.pos; e.maxHp = 1e6; e.hp = 1e6 * ${hp}; C.ammoHold = 1; await K.go(${hp < 1 ? 1.6 : 0.4}); e.burn = ${burn}; await K.pic('${name}-${kind}-${ahead}${hp < 1 ? '-hurt' : ''}'); } }`).join('\n')];
+// (round 26) foul weather: a stroke 3.4 km ahead with its bolt, one inside a cloud, the rain from the seat; and one sky going over into the next, half way
+const stroke = (name, x, z, bolt) => `{ const S = G.scenery.storm, c = f.pos; S.next = 1e9; let a = 41; S._rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; S._strike(c, S.last); const s = S.strike; s.x = c.x + ${x}; s.z = c.z - ${z}; s.y = S.low + 900; s.distance = ${z}; s.bolt = ${bolt}; S._draw(0); S.next = 1e9; await K.pic('${name}'); }`;
+SCENES.bolt = ['storm', `K.clean(); window.K_AT = null; K.at(K.O[0], 800, K.O[2], 0, 250); await K.go(3); ${stroke('storm-bolt', 700, 3400, true)} await K.go(1.5); ${stroke('storm-inside', -900, 2600, false)} await K.go(1.2); K.at(K.O[0], 500, K.O[2], 40, 250); f.bank = -0.4; G.rig.mode = 'cockpit'; await K.go(0.6); await K.pic('storm-seat'); ${stroke('storm-seat-bolt', 2600, 2800, true)} G.rig.mode = 'chase';`];
+SCENES.jetout = ['noon', `K.clean(); K.at(...K.O); await K.go(0.3); for (const s of [0.55, 0.3, 0.3, 0.6]) { await K.go(s); K.n = (K.n ?? 0) + 1; await K.pic('jet-noon-' + K.n); SAY(G.world.cloudAt(f.pos.x, f.pos.y, f.pos.z).toFixed(2), f.pos.toArray().map(Math.round)); }`];
 Object.assign(SCENES, {
   k400: ['noon', struck('noon400', 400, 'dive', [0.5, 0.9, 1.4])], k1500: ['noon', struck('noon1500', 1500, 'dive', [0.5, 1.4])], k900d: ['dusk', struck('dusk900', 900, 'dive', [0.5, 0.9, 1.4])], k400d: ['dusk', struck('dusk400', 400, 'dive', [0.5, 0.9])], k400n: ['night', struck('night400', 400, 'dive', [0.5, 0.9, 1.4])],
   chase: chase('noon', 'noon', [['fighter', 200, 10, 12], ['ace', 200, 10, 12], ['heavy', 160, 10, 25], ['fighter', 250, 10, 12, 0.4], ['fighter', 250, 10, 12, 0.2]]), chased: chase('dusk', 'dusk', [['fighter', 200, 10, 12], ['heavy', 160, 10, 25], ['fighter', 250, 10, 12, 0.2]]), chasen: chase('night', 'night', [['fighter', 200, 10, 12], ['heavy', 160, 10, 25]]),
@@ -76,18 +80,18 @@ if (DRY) {
 }
 
 const { default: puppeteer } = await import('puppeteer-core');
-fs.mkdirSync('shots/killreal', { recursive: true });
+const OUT = process.env.OUT ?? 'shots/killreal'; fs.mkdirSync(OUT, { recursive: true });
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'text/javascript' }); res.end(data); }); });
 await new Promise(r => server.listen(0, r));
 const files = []; let errors = 0;
-const sheet = () => files.length && spawnSync('python3', ['-c', `import sys\nfrom PIL import Image, ImageDraw\nf = [Image.open(x) for x in sys.argv[2:]]\nw, h = f[0].size; C = ${+(process.env.COLS ?? 4)}\ns = Image.new('RGB', (w * C, h * -(-len(f) // C)))\nfor i, x in enumerate(f):\n    ImageDraw.Draw(x).text((5, 3), sys.argv[2 + i].split('/')[-1][:-4], fill=(255, 255, 255)); s.paste(x.resize((w, h)), (i % C * w, i // C * h))\ns.save(sys.argv[1], quality=88)`, 'shots/killreal.jpg', ...files]);
+const sheet = () => files.length && spawnSync('python3', ['-c', `import sys\nfrom PIL import Image, ImageDraw\nf = [Image.open(x) for x in sys.argv[2:]]\nw, h = f[0].size; C = ${+(process.env.COLS ?? 4)}\ns = Image.new('RGB', (w * C, h * -(-len(f) // C)))\nfor i, x in enumerate(f):\n    ImageDraw.Draw(x).text((5, 3), sys.argv[2 + i].split('/')[-1][:-4], fill=(255, 255, 255)); s.paste(x.resize((w, h)), (i % C * w, i // C * h))\ns.save(sys.argv[1], quality=88)`, OUT + '.jpg', ...files]);
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 200000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--disable-dev-shm-usage', '--hide-scrollbars'] });
 try {
   const page = await browser.newPage(); await page.setViewport({ width: w, height: h, deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; say('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|Failed to load/.test(t)) { errors++; say('[console error]', t.slice(0, 300)); } else if (t.startsWith('SAY ')) say(t.slice(4)); });
-  await page.exposeFunction('__keep', (name, url) => { const file = `shots/killreal/${name}.jpg`; fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); files.push(file); say(name); if (files.length % 4 === 0) sheet(); });
+  await page.exposeFunction('__keep', (name, url) => { const file = `${OUT}/${name}.jpg`; fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); files.push(file); say(name); if (files.length % 4 === 0) sheet(); });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1&takeoff=0`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 160000 }); say('ready');
   await page.evaluate(async (sky, begin, kit, crop) => {
