@@ -684,7 +684,7 @@ export class Trail {
 // - each bay of thin skin swells a little between its frames, some more than others (it shows when the sun is low).
 const SKIN_PARS = /* glsl */`
 uniform sampler2D uGrain; uniform float uSoak, uAgainst;
-uniform vec4 uCoat;      // the coat's other finish: its roughness and its metal; how much its fasteners show, how much its brush marks (finishSkin, jet-paint.js)`;
+uniform vec4 uCoat; uniform float uInk;      // the coat's other finish: its roughness and its metal; how much its fasteners show, how much its brush marks (finishSkin, jet-paint.js)`;
 // (round 18) A coat has two finishes: satin and matt, bare metal and the paint on it. How much of the other one lies where is in the colour sheet's own
 // ALPHA, which was going to waste (1 the coat's own, 0.6 all the other: coatLayers in paint-coats.js).
 // And from nearer than some twelve metres what the sheet, 14 mm a dot, cannot hold: a hard core in each seam, rows of fasteners along the frames (some
@@ -752,16 +752,17 @@ const FILM = /* glsl */`
 { float mattK = smoothstep(0.42, 0.78, roughnessFactor), paintK = 1.0 - smoothstep(0.5, 0.8, metalnessFactor), slantK = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), s4 = slantK * slantK; s4 *= s4;
   float lineK = mix(1.0, 0.3 + 1.5 * smoothstep(-0.09, 0.05, viaUp), uVeilOn);
   float shadeK = reflectedLight.indirectDiffuse.g / (reflectedLight.indirectDiffuse.g + reflectedLight.directDiffuse.g + 1e-4);      // (1 in the shade, a third in full sun: there the sun drowns it, and a back that had both was one pale sheet without its pattern. And four tenths of it indoors: the hall's pale floor made black and gold a dusty grey)
-  reflectedLight.indirectSpecular += radiance * (paintK * shadeK * (0.4 + 0.6 * uVeilOn) * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * mix((0.02 + 0.40 * s4 * slantK) * lineK, 0.10 * max(0.2, 1.0 - 3.2 * diffuseColor.g) + 0.20 * s4, mattK));
+  reflectedLight.indirectSpecular *= 1.0 - inkK * (0.62 - 0.36 * s4); reflectedLight.directSpecular *= 1.0 - 0.4 * inkK;
+  reflectedLight.indirectSpecular += radiance * ((1.0 - 0.52 * inkK) * paintK * shadeK * (0.4 + 0.6 * uVeilOn) * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * mix((0.02 + 0.40 * s4 * slantK) * lineK, 0.10 * max(0.2, 1.0 - 3.2 * diffuseColor.g) + 0.20 * s4, mattK));
 #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.08 + 0.50 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
 #endif
 }`;
 const COAT0 = [0.5, 0.2, 0, 0.3];
 function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow(), against = { value: 0 }) {
-  const veiled = m.onBeforeCompile, coat = m.userData.coat = { value: new THREE.Vector4(...COAT0) };
+  const veiled = m.onBeforeCompile, coat = m.userData.coat = { value: new THREE.Vector4(...COAT0) }, ink = m.userData.ink = { value: 0 };
   m.onBeforeCompile = sh => {
-    veiled(sh); sh.uniforms.uCoat = coat;
+    veiled(sh); sh.uniforms.uCoat = coat; sh.uniforms.uInk = ink;
     // (paint: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black in its own shade
     // and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is let through to it for the most part.)
     sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY).replace(BELOW_LIGHT, BELOW_LIGHT + FILM).replace('reflectedLight.indirectSpecular *= uShine *', 'reflectedLight.indirectSpecular *= mix(uShine, 0.62 * max(uShine, 1.0), uSoak) * (1.0 - 0.4 * uAgainst) *');      // (and a matt coat under water is no longer matt: it gives back the whole sky. Round 23: 0.62 of it, for the surroundings are laid on two to three times as bright as they are, as fill light, and a wet back that mirrored them so was whiter than the sky)
@@ -1964,7 +1965,7 @@ export class Jet {
     this.snowy = studio ? 0 : (this.snowy ?? 0) + THREE.MathUtils.clamp((this.snowNear ?? 0) - (this.snowy ?? 0), -0.01, 0.01);      // (the grade comes over in about two seconds at the most sudden)
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? (this.stage?.wall.visible ? 'studio' : 'hall') : game.scenery?.sky ?? 'dusk';      // (the hangar's hall stands in for the painted wall as soon as it has been fetched)
-    const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.underNow = grade.under ?? 0.06; this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
+    const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.underNow = grade.under ?? 0.06; this.day.value.fromArray(grade.day); { const u = this.skin.userData; if (u.ink) u.ink.value = (u.inkOf ?? 0) * (grade.ink ?? 0); } this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
     // (the camera looks past the aircraft into a low sun or the moon: PAINT_SKY. All of it within some twenty degrees, nothing beyond seventy; half when a hill has the sun)
     { const v = this._v.copy(pos).sub(camera.position), d = v.length(); this.against.value = studio || inside || d < 1 ? 0 : (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.12, 0.5)) * THREE.MathUtils.smoothstep(v.dot(sunDir) / d, 0.35, 0.92) * (1 - 0.5 * (this.hillNow ?? 0)); this.day.value.y *= 1 - 0.3 * this.against.value; }
     // (over a runway or a deck: there at once when put down on it for a film, else over about two seconds)

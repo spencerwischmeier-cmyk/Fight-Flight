@@ -43,7 +43,7 @@ try {
   });
   let s = { sky: 'noon', film: 2 }, was = {};
   for (const next of JSON.parse(list)) {
-    s = { wait: 14, ...s, foe: null, friend: null, hand: null, burn: null, ...next };
+    s = { wait: 14, ...s, foe: null, friend: null, hand: null, burn: null, set: null, ...next };
     const scheme = /^[\d.]+$/.test(s.paint ?? '') ? schemeOf(decode(s.paint)) : null;
     await page.evaluate(async (s, was, scheme) => {
       const G = window.__game; window.S = s.room ? {} : s;
@@ -65,6 +65,7 @@ try {
       }
       const paint = scheme ?? (s.paint && (await import('/src/paint-own.js')).paintFor(s.paint, s.jet ?? 'sf26')); if (s.jet !== was.jet) G.jet.setAirframe(s.jet ?? 'sf26', paint || undefined); if (!s.room && was.room) G.hangar.close({ snap: true }); if (s.room && !was.room) { G.hangar.open({ snap: true }); await new Promise(r => setTimeout(r, 400)); } if (paint) G.jet.setPaint(paint);
       if (s.room && s.look) { const D = document, near = D.querySelector('#hg-look'); if (near?.getAttribute('aria-pressed') !== 'true') near?.click(); await new Promise(r => setTimeout(r, 350)); D.querySelector(`#hg-looks [data-look="${s.look}"]`)?.click(); }      // (`look` "cockpit", "tail", ...: the hangar's own close looks)
+      if (s.set) new Function('G', 'jet', s.set)(G, G.jet);      // (`set`: JavaScript run before the picture, with G the game and jet its aircraft)
       if (s.hand) G.jet.tub.hand.value.set(...s.hand);
       for (const c of [G.scenery.around]) while (c?.tasks?.length) c.tasks.shift()();
       G.jet.paintNow(); if (s.film && !s.room) window.film(s.film);

@@ -966,15 +966,17 @@ export function runSteps(job, ms = 5) {
 // photographer closes the iris for a white car; here only the pale paint itself gives back less, the paler the more, and nothing dark or mid grey changes.
 // (uVeilOn is 0 in the showroom alone)
 export const PALE_INDOORS = /* glsl */`
-float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), inkK = uInk * (1.0 - smoothstep(0.07, 0.20, pale));
 if (pale > 0.24) { if (uVeilOn < 0.5) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale; }
-else diffuseColor.rgb *= 1.0 + 0.8 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.04, 0.14, pale));      // (and the near blacks are lifted: as a photographer opens up for a dark aircraft in a hall, and, round 25, out of doors too, where no
+else diffuseColor.rgb *= 1.0 + (0.8 - 0.55 * inkK) * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.04, 0.14, pale));      // (and the near blacks are lifted: as a photographer opens up for a dark aircraft in a hall, and, round 25, out of doors too, where no
 // paint that has seen a summer is darker than a tenth: slate and soot were one black cut-out on the side away from a noon sun; true black, a duct or a well, stays black)
 `;
 // `other`: the coat's second finish [roughness, metal], laid where its layers say so (`m`, paint-coats.js); `brush`: how much its grain shows close by (SKIN in jet.js).
 const HEADS = { smooth: 0.3, plain: 0.8, riveted: 1, tiles: 0, hot: 0.6, armoured: 0.7 };
 export const coatOf = (scheme, P) => [scheme.other?.[0] ?? 0.62, scheme.other?.[1] ?? 0.12, HEADS[finishOf(P)], scheme.brush ?? 0.4];
-export function finishSkin(skin, scheme, P = null) { skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; skin.userData?.coat?.value.set(...coatOf(scheme, P)); }
+// `ink`: how black a coat is meant to be, 0 to 1: said in the coat, or by its ground colour (round 27).
+export const inkOf = s => { if (s.ink != null) return s.ink; const m = /^#(..)(..)(..)$/.exec(s.base ?? ''); if (!m) return 0; const l = [1, 2, 3].reduce((n, i) => n + [0, 0.2126, 0.7152, 0.0722][i] * (parseInt(m[i], 16) / 255) ** 2.2, 0), k = Math.min(1, Math.max(0, (0.09 - l) / 0.055)); return k * k * (3 - 2 * k); };
+export function finishSkin(skin, scheme, P = null) { if (skin.userData) skin.userData.inkOf = inkOf(scheme); skin.roughness = scheme.rough ?? 1; skin.metalness = scheme.metal ?? 1; skin.envMapIntensity = scheme.shine ?? 1; skin.userData?.coat?.value.set(...coatOf(scheme, P)); }
 
 // Canopy frame: a dark sill and one hoop, for aircraft that bring no frame of their own (white is glass).
 export function paintCanopy() {
