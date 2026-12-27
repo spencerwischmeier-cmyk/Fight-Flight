@@ -723,6 +723,13 @@ const idle = { ...still };
 // phone in the hand grew warm over a list. Nothing moves and nothing is drawn while one is up; what is being got ready (skies, shaders, shapes) goes on, and has the chip to itself.
 const pages = [['mission-list', 'mission'], ...(document.querySelector('#db-pic') ? [['mission-debrief', 'mission'], ['mission-end', 'mission'], ['mission-prove', 'mission']] : []), ['free'], ['pilot'], ['after'], ['hn-pic', 'honours']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
 let covered = false;
+// Something in the moving of things went wrong. It used to end the frame there and then, before anything was drawn: had it come again in the next, the picture stood still for good. Now the frame is drawn all the
+// same (he flies on, and can pause and leave); the error goes its usual way (the line on the screen, the error book), once a second; and if two seconds long nothing has gone right he is told what to do.
+let slips = 0;
+function slip(e) {
+  if (slips++ % 60 === 0) setTimeout(() => { throw e; });
+  if (slips === 120 && started) setTimeout(() => fail('This flight has come to a stop. Pause, then Restart or Main menu.'), 50);
+}
 const underPage = () => { if (started || replay?.on) return false; for (const p of pages) if (!p[0].hidden && !p[1]?.hidden) return true; return false; };
 function tick(now) {
   requestAnimationFrame(tick);
@@ -740,9 +747,9 @@ function tick(now) {
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
   if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
-  const down = started && combat.player.dead, wasCovered = covered; covered = underPage(); game.hid = covered || !!table?.on;      // (`hid`: nothing of the world is in the picture)
+  const down = started && combat.player.dead, wasCovered = covered; covered = underPage(); game.hid = covered || !!table?.on || away();      // (`hid`: nothing of the world is in the picture)
   if (wasCovered && !covered) world.reset = true;            // (seen again: the cloud picture starts afresh)
-  if (!paused) {
+  if (!paused) try {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
     flight.carry = null;
     const filming = film.on || !!landing?.on;              // the take-off film (src/takeoff.js): the flight model stands still, the film moves the aircraft
@@ -767,8 +774,8 @@ function tick(now) {
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
     heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0; heard.ride = killcam?.riding && !killcam.hit ? killcam.slow : 0; heard.place = started ? '' : table?.on ? 'table' : covered ? 'page' : game.menus?.picking ? 'choose' : '';
     sound.update(dt, heard);
-    simTime += dt;
-  }
+    simTime += dt; slips = 0;
+  } catch (e) { slip(e); }
   sound.rouse(now);
   // Paused, nothing moves: the picture already on the screen is the right one, so it is left alone (drawing the
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as

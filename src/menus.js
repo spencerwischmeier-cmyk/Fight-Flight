@@ -273,5 +273,5 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   if (next && live && H()?.showJet) next.hidden = false;
   if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
-  return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

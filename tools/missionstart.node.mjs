@@ -12,13 +12,16 @@ const S = new Session(); S.connect(); await S.post('Profiler.enable'); await S.p
 const now = () => Number(process.hrtime.bigint() / 1000n), nm = x => `${x.callFrame.functionName || '(top)'} ${x.callFrame.url.split('/').pop()}:${x.callFrame.lineNumber + 1}`;
 for (const id of IDS) {
   doc.getElementById('campaign').click(); await run(5); const row = doc.querySelector(`button[data-mission="${id}"]`); row.click(); await run(4); if (!g().missions.briefed) { row.click(); await run(4); }
-  const from = g().scenery.sky, B = []; for (let i = 0; i < READ * 60; i++) B.push(await frame()); globalThis.gc?.();
+  const from = g().scenery.sky; const told = async (F, most) => {      // the longest frames of a stretch, and the functions in them
+    const { profile: P } = await S.post('Profiler.stop'), at = new Map(P.nodes.map(x => [x.id, x])), up = new Map(); for (const x of P.nodes) for (const k of x.children ?? []) up.set(k, x.id);
+    const top = F.map((f, i) => [f[2], i]).sort((a, b) => b[0] - a[0]).slice(0, 5), into = new Map(top.map(([, i]) => [i, {}])); let t = P.startTime, k = 0;
+    P.samples.forEach((sid, i) => { t += P.timeDeltas[i] ?? 0; while (k < F.length && F[k][1] < t) k++; if (k >= F.length || F[k][0] > t || !into.has(k)) return; const us = P.timeDeltas[i + 1] ?? 0, seen = new Set(), o = into.get(k); for (let n = sid; n; n = up.get(n)) { const f = nm(at.get(n)); if (!seen.has(f)) { seen.add(f); o[f] = (o[f] ?? 0) + us; } } });
+    console.log(`  the longest: ${top.map(([ms, i]) => `${i}: ${ms.toFixed(0)}`).join('  ')}`);
+    for (const [ms, i] of top.slice(0, most)) { const all = F[i][1] - F[i][0]; console.log(`  frame ${i}, ${ms.toFixed(0)} ms: ` + Object.entries(into.get(i)).filter(([f]) => !/^\((root|program|idle|garbage)/.test(f) && !/wholepage|missionstart/.test(f)).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([f, us]) => `${f} ${(100 * us / all).toFixed(0)}%`).join(', ')); }
+  };
+  await S.post('Profiler.start'); const B = []; for (let i = 0; i < READ * 60; i++) { const a = now(), ms = await frame(); B.push([a, now(), ms]); } console.log(`${id}, its briefing:`); await told(B, 2); globalThis.gc?.();
   await S.post('Profiler.start'); const F = []; { const a = now(), c = process.cpuUsage(); g().missions.start(id); const d = process.cpuUsage(c); F.push([a, now(), (d.user + d.system) / 1000]); } for (let i = 0; i < 300; i++) { const a = now(), ms = await frame(); F.push([a, now(), ms]); }
-  const { profile: P } = await S.post('Profiler.stop'), at = new Map(P.nodes.map(x => [x.id, x])), up = new Map(); for (const x of P.nodes) for (const k of x.children ?? []) up.set(k, x.id);
-  const top = F.map((f, i) => [f[2], i]).sort((a, b) => b[0] - a[0]).slice(0, 5), into = new Map(top.map(([, i]) => [i, {}])); let t = P.startTime, k = 0;
-  P.samples.forEach((sid, i) => { t += P.timeDeltas[i] ?? 0; while (k < F.length && F[k][1] < t) k++; if (k >= F.length || F[k][0] > t || !into.has(k)) return; const us = P.timeDeltas[i + 1] ?? 0, seen = new Set(), o = into.get(k); for (let n = sid; n; n = up.get(n)) { const f = nm(at.get(n)); if (!seen.has(f)) { seen.add(f); o[f] = (o[f] ?? 0) + us; } } });
-  console.log(`${id}: from ${from} to ${g().scenery.sky}. The briefing's longest frame ${Math.max(...B).toFixed(0)} ms; the flight's (number 0: the press): ${top.map(([ms, i]) => `${i}: ${ms.toFixed(0)}`).join('  ')}`);
-  for (const [ms, i] of top.slice(0, 3)) { const all = F[i][1] - F[i][0]; console.log(`  frame ${i}, ${ms.toFixed(0)} ms: ` + Object.entries(into.get(i)).filter(([f]) => !/^\((root|program|idle|garbage)/.test(f) && !/wholepage|missionstart/.test(f)).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([f, us]) => `${f} ${(100 * us / all).toFixed(0)}%`).join(', ')); }
+  console.log(`${id}, the flight, from ${from} to ${g().scenery.sky} (number 0: the press):`); await told(F, 3);
   g().end(); await run(200);
 }
 process.exit(0);

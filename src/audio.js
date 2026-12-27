@@ -44,7 +44,7 @@ const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8,
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
 const STEP = { none: [1, 1, 1], talk: [0.42, 0.5, 0.9], alarm: [0.62, 0.6, 1], both: [0.38, 0.42, 0.9], cockpit: [0.4, 0.42, 0.7] };
-const GIVEWAY = 0.5;                          // the radio, for exactly as long as the cockpit's own voice speaks
+const GIVEWAY = 0.4;                          // the radio, for exactly as long as the cockpit's own voice speaks
 const UNDER = 0.6;                            // and an ordinary line while a missile is on its way: the alarm was 3 dB under a call's words (round 22), now it is over them. Not the lines that say so themselves (urgency 7 and more)
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // How the flying's music sounds in each of the conductor's states: [loudness, how much of its top is left (Hz), what is added over 2.5 kHz (dB)].

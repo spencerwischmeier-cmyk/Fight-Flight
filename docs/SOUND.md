@@ -257,3 +257,10 @@ where it says so.)
 More takes of what is there (each has one, and it is heard over and over): `gun` (two more; 0.9 s, the same cannon), `sonicBoom` (one more), `burnerLight` (two more), `graze` (two more),
 `skim` (one more), `flak` (two more), `hits` and `missilePass` (two more of the last), `breath` (two more, harder, a man straining under G). Also: `bigBoom-2` has almost
 nothing a phone can play (it is laid over with a crack for now); a version with a hard front would be better.
+
+## Round 23
+
+- **The sound comes back by itself** (`rouse`, every frame, a look every two seconds; `_stopped`): after a call, Siri, an alarm or headphones pulled out. It needs no tap once it has been heard. `onInterrupted` pauses the flight (src/phone.js). Whoever plays with a controller alone hears nothing until the screen is touched once:
+  a line at the foot of the screen says so for as long as it is so.
+- `GIVEWAY` 0.4 (0.5): the radio goes 8 dB down, not 6, for as long as the cockpit's own voice speaks (COMBAT's wish).
+- The 67 lines and six effects of rounds 21 and 22, measured one by one against a dozen of the same speaker's: all within 2.6 dB of their middle, none needs a `TRIM`; `nearMiss` -10.5 dB and `skimmerBy` -11.5 stand where a passing jet does.
