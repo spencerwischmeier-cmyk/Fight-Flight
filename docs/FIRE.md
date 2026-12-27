@@ -34,6 +34,9 @@ A spurt of fire (`boil`) is the first two seconds of one, small; flak is one beg
 The light a blast throws round it comes from its `glare` puff's size (`src/moment.js`): keep that at 60 a unit, however small it is drawn.
 See it: `node tools/firelab.mjs shots/x.jpg hit ballup close dice great gunned splash motor bomber high`; on the real page, step by step, with the aircraft: `timeout 440 node tools/burstreal.chrome.mjs`. Checks: `tools/bursttest.node.mjs`.
 
+**A young fire is torn** (round 22): over the first fire of a burst, which was a smooth bright bag, lies a finer look at the soot's own face (`tear` in the fragment shader of `Sprites`): cracks and soot in it, less in the first tenth of a second. One look more a point, only while a burst burns and is larger than some forty points across.
+In a shader never `pow(x, 2.0)` of something that can be below nothing: some cards give rubbish. Multiply.
+
 **Fires that stand** (`_burning` in `src/scars.js`, round 21: wrecks, depots, ships, the great places): nearer than 3.5 km the flames are the same pictures, the first second and a quarter of small ones, five or eight at a time, begun one after another; each swells, tears off, leans with the wind and goes up into
 the smoke. All of it follows from the clock and the fire's seed. The oldest is drawn first. Further off, and until the pictures have come, the old tongues. What a burst's point costs (`node tools/pixelcost.mjs views=burst,burstnear`): 400 sums and 7 looks, where a point of the clouds' picture costs 1,600 to 6,200; a kill seen from 300 m adds 3 in
 100 to a frame, from 90 m a quarter, for a second. The cold smoke of a burst is half as pale as it was (`shade` in `_drawBurst`), and the two puffs that stay (`soot`, `puff` 1) are soft ones.

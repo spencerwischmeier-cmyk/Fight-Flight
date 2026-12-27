@@ -32,6 +32,13 @@ function rails(S) {
   for (let i = 0; i < S.length - 1; i++) { const a = S[i], b = S[i + 1]; for (const s of [1, -1]) sheet([s * (a[1] - 0.12), a[2], a[0]], [s * (b[1] - 0.12), b[2], b[0]]); }
   const e = S[S.length - 1]; sheet([-e[1] + 0.12, e[2], e[0] - 0.12], [e[1] - 0.12, e[2], e[0] - 0.12]); return P;
 }
+// Her crew, a dozen specks from the air that say how big she is: overalls, a vest, a head, each four hand's breadths wide in all (she is drawn 1.6 times as big). Told by the
+// last number of their colour, which nothing else has: once she burns they have gone below, or over the side (src/foe-worn.js). where: [x, the deck they stand on, z].
+export const MAN = 0.0093;
+function crew(where, vests) {
+  return where.flatMap(([x, y, z], i) => { const a = i * 1.7, dx = 0.09 * Math.sin(a), dz = 0.09 * Math.cos(a), v = vests[i % vests.length];
+    return [block(x, y, z, 0.24, 0.52, 0.22, [0.022, 0.028, MAN], 0.9), block(x + dx * 0.4, y + 0.5, z + dz * 0.4, 0.36, 0.38, 0.26, [v[0], v[1], MAN], 0.85), block(x + dx, y + 0.88, z + dz, 0.17, 0.2, 0.18, [0.34, 0.24, MAN], 0.8)]; });
+}
 const faces = (P, k) => { const [a, b, c] = [0, 1, 2].map(j => P.i[k + j] * 3), p = P.p; return (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]); };          // up or down
 function finish(list) {
   for (const P of list) { const p = P.p, i = []; for (let k = 0; k < P.i.length; k += 6) { const q = [0, 1, 2, 4, 5].map(j => P.i[k + j] * 3 + 1); if (p[q[0]] < 2 || q.some(v => Math.abs(p[v] - p[q[0]]) > 1e-6) || faces(P, k) > 0) i.push(...P.i.slice(k, k + 6)); } P.i = i; }          // (the underside of every block: nobody sees it)
@@ -59,6 +66,7 @@ export function escortShape(guns = false) {
   put(0, 8.2, 30, 12, 4.4, 20, HOUSE, 0.96, LEAD); o.push(drum(0, 12.6, 24.4, 1.9, 1.9, 1.5, CREAM, 10), drum(0, 14.1, 24.4, 1.9, 0.7, 1.2, CREAM, 10)); put(0, 12.6, 34.6, 2.4, 1.1, 2.6, LEAD); put(0, 13.7, 34.6, 1.3, 1.6, 1.4, PALE, 0.7); put(0, 14.2, 36.6, 0.24, 0.24, 2.6, DARK); put(0, 8.3, 40.05, 5, 3.3, 0.2, DARK);
   for (const s of [1, -1]) { put(s * 5.95, 9.3, 26, 0.2, 2, 1, DARK); put(s * 5.95, 9.3, 34, 0.2, 2, 1, DARK); put(s * 1.7, 8.2, 47.4, 3, 3.1, 6, GREY, 0.94, LEAD); for (const z of [45.9, 48.9]) put(s * 1.7, 11.3, z, 2.2, 0.14, 2.4, PALE); }
   if (guns) for (const [z, d] of [[-42, -1], [57, 1]]) { put(0, 8.3, z, 5.5, 1.7, 6.5, HOUSE, 0.94); put(0, 10, z - d * 0.3, 4.3, 1.6, 5.2, HOUSE, 0.86); put(0, 10.2, z + d * 6.6, 0.42, 0.42, 9.4, DARK); }
+  if (!guns) o.push(...crew([[6.7, 16.55, -20.9], [-6.6, 16.55, -20.1], [-6.9, 8.2, 11.5], [6.8, 8.2, 13.4], [6.9, 8.2, 14.3], [3.2, 12.6, 38.4], [-3.6, 12.6, 28.4], [-4.6, 8.2, 52.9], [4.9, 8.2, 60.8], [2.6, 8.2, 62.2], [-5.6, 8.2, -29.5], [3.1, 8.4, -53.6]], [[0.5, 0.12], [0.07, 0.10], [0.5, 0.12], [0.42, 0.34]]));
   // the flag's staff at the stern, winches, posts for the lines
   put(0, 8.2, 65, 0.16, 5, 0.16, DARK); for (const s of [1, -1]) { put(s * 4.4, 8.2, 62.4, 1, 0.8, 1, DARK); put(s * 3.4, 9, -56.6, 0.7, 0.8, 0.7, DARK); }
   if (guns) for (let i = 1; i < o[0].p.length; i += 3) o[0].p[i] = Math.max(0, o[0].p[i]);          // (their paint does not know where the water is: nothing under it)
@@ -82,6 +90,7 @@ export function cargoShape() {
   // the house aft: five floors of windows, the bridge as wide as the ship, a funnel in the owner's colour, boats in their slides
   put(0, 10.5, 66.4, 19, 13.4, 11.6, WHITE, 1, PALE); for (let f = 0; f < 4; f++) put(0, 12.3 + f * 2.9, 66.4, 19.08, 0.62, 11.68, shade(DARK, 1.6)); for (const x of [-7.4, -2.5, 2.5, 7.4]) put(x, 11, 60.55, 1.5, 12.4, 0.16, WHITE);
   put(0, 23.9, 64.8, 22.4, 0.4, 7.4, PALE); put(0, 24.3, 65, 15, 3, 6.6, WHITE, 0.98, PALE); put(0, 25.3, 64.9, 15.1, 1.15, 6.7, DARK, 1); for (const s of [1, -1]) { put(s * 11, 24.3, 62.6, 0.24, 1.1, 2.8, WHITE); put(s * 10.6, 15, 69.5, 2.1, 2, 6.6, ORANGE, 0.74); put(s * 10.4, 10.5, 72.4, 0.4, 6, 0.4, BUFF); }
+  o.push(...crew([[10.2, 24.3, 64.2], [-9.9, 24.3, 66.6], [1.9, 12.6, -74.6], [-2.4, 12.4, -70.2], [-10.2, 10.5, 57.8], [10.1, 10.5, 60.2], [10.2, 10.5, 61.1], [-5.6, 10.5, 81.4], [3.4, 10.5, 82.6]], [[0.55, 0.14], [0.5, 0.42], [0.55, 0.14]]));
   put(0, 27.3, 66, 0.5, 6, 0.5, BUFF, 0.5); put(0, 30.6, 65.8, 4, 0.5, 0.4, PALE); put(0, 10.5, 76.4, 8, 11, 7, WHITE, 0.96, PALE); put(0, 21.5, 76.4, 5.4, 6.4, 6, BOXES[1], 0.9); put(0, 24.6, 76.4, 5.3, 1.1, 5.9, WHITE, 0.98); put(0, 27.9, 76.4, 4.7, 1, 5.2, DARK, 0.9);
   for (const s of [1, -1]) { put(s * 1.2, 28.8, 76.4, 0.9, 1.2, 0.9, DARK); put(s * 6.4, 10.5, 82, 1.4, 1, 1.6, LEAD); } put(0, 10.5, 84.4, 0.18, 5, 0.18, DARK);
   return finish(o);

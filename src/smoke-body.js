@@ -44,7 +44,7 @@ export class Bodies {
           // (looking down along it there is no telling which way is across: there the whole of it says so, or the strip turned over and folded)
           vec3 all = way(0.7) - way(0.05), over1 = cross(all, cameraPosition - way(0.5)); over1 /= max(length(over1), 1e-3); if (dot(side, over1) < 0.0) side = -side; side = normalize(mix(over1, side, 0.75 * smoothstep(0.35, 0.85, f))); vec3 face = normalize(cross(side, along)); if (dot(face, to) < 0.0) face = -face;
           // (its head: what left first rolls out wide)
-          float head = exp(-pow((tau - 0.10 * aTime.z) / (0.09 * aTime.z), 2.0));
+          float hd = (tau - 0.10 * aTime.z) / (0.09 * aTime.z), head = exp(-hd * hd);          // (not pow: of a number below nothing it is whatever the card likes)
           float w = (aSize.x * (0.55 + 0.45 * smoothstep(0.0, 0.05, u)) + aSize.y * pow(u, 0.72)) * (1.0 + 0.15 * sin(ph * 2.1) + 0.11 * sin(ph * 4.7 + 1.3) + 0.45 * head);
           float run = length(p - aFoot.xyz); p += side * position.x * w; vDist = length(cameraPosition - p);
           // how the picture lies on it: it goes up with the smoke, and is taken twice as large each time the smoke has grown to twice the width

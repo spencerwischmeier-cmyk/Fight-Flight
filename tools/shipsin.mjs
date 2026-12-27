@@ -71,6 +71,15 @@ void main() {
 }`;
 const REST = { common: '', beginnormal_vertex: 'vec3 objectNormal = normal;', begin_vertex: 'vec3 transformed = position;', project_vertex: '', color_vertex: '', alphamap_fragment: '', color_fragment: '', roughnessmap_fragment: '', normal_fragment_maps: '', emissivemap_fragment: '', dithering_fragment: '' };
 let fight = null, put = null; const light = { uSunTo: { value: new THREE.Vector3() }, uSunIs: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uDown: { value: new THREE.Vector3() } }, gives = { value: new THREE.Vector2(1, 1) }, whole = { value: new THREE.Vector2(1, 1) };
+// (numbers that lie woven together, a body of smoke's: each attribute by itself, or the graphics library here reads rubbish)
+function apart(g) {
+  if (!Object.values(g.attributes).some(a => a.isInterleavedBufferAttribute)) return g;
+  const out = new THREE.InstancedBufferGeometry(); out.setIndex(g.index); out.instanceCount = g.instanceCount; out.drawRange = g.drawRange;
+  for (const k in g.attributes) { const a = g.attributes[k]; if (!a.isInterleavedBufferAttribute) { out.setAttribute(k, a); continue; }
+    const D = a.data, n = D.count, w = a.itemSize, v = new Float32Array(n * w); for (let i = 0; i < n; i++) for (let j = 0; j < w; j++) v[i * w + j] = D.array[i * D.stride + a.offset + j];
+    out.setAttribute(k, D.isInstancedInterleavedBuffer ? new THREE.InstancedBufferAttribute(v, w) : new THREE.BufferAttribute(v, w)); }
+  return out;
+}
 const known = new Map();
 function drawn(m) {
   if (m.isShaderMaterial) return m; if (known.has(m)) return known.get(m);
@@ -110,7 +119,7 @@ export default function prepare({ scene, world, atmo, cam, v, time }) {
       g.setAttribute('pT', new THREE.BufferAttribute(Float32Array.from({ length: N * 3 }, (_, q) => o.tint[n * 3 + q % 3]), 3)); for (const k in A) if (A[k].isInstancedBufferAttribute) { const w = A[k].itemSize; g.setAttribute(k, new THREE.BufferAttribute(Float32Array.from({ length: N * w }, (_, q) => A[k].array[n * w + q % w]), w)); }
       const c = new THREE.Mesh(g, drawn(o.material)); c.name = 'broken'; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.frustumCulled = false; c.userData.ship = true; scene.add(c);
     } continue; }
-    const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry.clone(), drawn(o.material), 1) : new THREE.Mesh(o.geometry, drawn(o.material));
+    const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry.clone(), drawn(o.material), 1) : new THREE.Mesh(apart(o.geometry), drawn(o.material));
     if (o.isInstancedMesh) { c.instanceMatrix = o.instanceMatrix.clone(); c.count = o.count; c.geometry.setAttribute('instanceColor', new THREE.InstancedBufferAttribute((o.instanceColor?.array ?? new Float32Array(o.count * 3).fill(1)).slice(), 3)); }
     c.name = o.name || 'ship'; c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrix.copy(o.matrixWorld); c.matrixWorld.copy(o.matrixWorld); c.frustumCulled = false; c.renderOrder = o.renderOrder; c.userData.ship = true; scene.add(c);
   }

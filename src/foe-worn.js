@@ -54,7 +54,7 @@ export function wornMaterial(far, noise = null, ship = 0, back = 0, fall = [0, 1
           if (aHurt.y > 0.0) { float half0 = aNook.x < 0.0 ? 1.0 : -1.0, a = aHurt.y, c = cos(a), s = sin(a) * half0; vec2 q = p.yz - vec2(7.0, uBack); p.yz = vec2(7.0, uBack) + vec2(q.x * c + q.y * s, q.y * c - q.x * s); p.z += half0 * max(a - 0.06, 0.0) * 13.0; n.yz = vec2(n.y * c + n.z * s, n.z * c - n.y * s); }
         }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-        vec3 ruined = position; ruin(ruined, objectNormal);
+        vec3 ruined = position; ruin(ruined, objectNormal); if (uShip > 0.5 && mod(aHurt.x, 2.0) > 0.9 && abs(color.b - 0.0093) < 0.0002) ruined = vec3(0.0, -3.0, 0.0);      // (her crew, once she burns: gone)
         #ifdef USE_INSTANCING
         vSunTo = transpose(mat3(instanceMatrix)) * uSunTo;
         #else

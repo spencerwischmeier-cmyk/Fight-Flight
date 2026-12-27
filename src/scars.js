@@ -50,7 +50,7 @@ export class Scars {
             // the blow of a great blast running out over the water, or the ground: a thin bright lip of spray (or dust), and what it has ruffled behind it, gone in a second
             // (round 19: torn into tongues, here broad and there gone, and further out one way than another: it was a hoop laid on the sea)
             float sea = step(3.5, vHow.x), front = 1.0 - pow(1.0 - min(age / 0.62, 1.0), 1.7), N = clamp(n * 2.6 - 0.8, 0.0, 1.0), M = clamp(m * 2.6 - 0.8, 0.0, 1.0), ray = clamp(texture2D(uNoise, vUv / max(r, 0.01) * 0.46 + vHow.w * 2.3).r * 2.6 - 0.8, 0.0, 1.0);
-            float q = (r + (ray - 0.5) * 0.13 + (N - 0.5) * 0.06 + (M - 0.5) * 0.05) / (0.12 + 0.80 * front), wide = 0.030 + 0.075 * front * ray, lip = exp(-pow((q - 0.95) / (q > 0.95 ? 0.03 : wide * 1.6), 2.0)) * smoothstep(0.15, 0.75, ray * 0.55 + M * 0.5), back = smoothstep(0.30, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
+            float q = (r + (ray - 0.5) * 0.13 + (N - 0.5) * 0.06 + (M - 0.5) * 0.05) / (0.12 + 0.80 * front), wide = 0.030 + 0.075 * front * ray, lq = (q - 0.95) / (q > 0.95 ? 0.03 : wide * 1.6), lip = exp(-lq * lq) * smoothstep(0.15, 0.75, ray * 0.55 + M * 0.5), back = smoothstep(0.30, 0.95, q) * (1.0 - smoothstep(0.95, 1.0, q));
             a = (lip * 0.60 + back * (0.03 + 0.42 * M * M * (0.4 + 0.6 * N))) * (1.0 - front * 0.88) * smoothstep(0.0, 0.35, left) * mix(0.55, 0.85, sea) * (1.0 - smoothstep(0.90, 1.0, r)); col = uSmoke * mix(vec3(0.34, 0.29, 0.23), vec3(0.80), sea);
           } else if (vHow.x > 0.5) {
             // burnt black in the middle and grey with ash, soot thrown out further one way than another, earth in clods over it; embers in the cracks while it burns.
@@ -63,7 +63,7 @@ export class Scars {
             // foam: thrown outward in tongues, thick where it was churned, and then all holes: it goes to lace before it goes (a clean ring round a clean disc was a target)
             float torn = clamp(n * 2.6 - 0.8, 0.0, 1.0), lace = clamp((texture2D(uNoise, vUv * 1.5 + vHow.w * 0.7 + (m - 0.5) * 0.3).g * 0.6 + texture2D(uNoise, vUv.yx * 3.1 - vHow.w).g * 0.4) * 2.6 - 0.8, 0.0, 1.0), turn = atan(vUv.y, vUv.x), tongue = 0.5 + 0.5 * sin(turn * 5.0 + vHow.w * 11.0 + torn * 4.0) * sin(turn * 3.0 - vHow.w * 5.0 + m * 6.0);
             float out1 = (0.22 + 0.56 * (1.0 - exp(-age * 0.45))) * (0.78 + 0.44 * tongue), q = r + (torn - 0.5) * 0.30;
-            float ring = exp(-pow((q - out1) / (0.09 + 0.10 * tongue), 2.0)) * (0.35 + 0.75 * tongue), churn = 1.0 - smoothstep(out1 * 0.25, out1 * 1.05, q), thick = (ring * 0.7 + churn * 0.75) * exp(-age * 0.10);
+            float rq = (q - out1) / (0.09 + 0.10 * tongue), ring = exp(-rq * rq) * (0.35 + 0.75 * tongue), churn = 1.0 - smoothstep(out1 * 0.25, out1 * 1.05, q), thick = (ring * 0.7 + churn * 0.75) * exp(-age * 0.10);
             float foam = smoothstep(-0.08, 0.76, thick - (0.10 + 0.50 * (1.0 - exp(-age * 0.16))) * (lace - 0.12)) * min(0.88, thick * 1.5 + 0.12) * (1.0 - smoothstep(0.8, 1.0, r)) * smoothstep(0.0, 0.12, left);
             float wide = 0.72 * (1.0 - exp(-0.3 - age * 0.12)), oil = (1.0 - smoothstep(wide * 0.55, wide, r + (torn - 0.5) * 0.22)) * 0.72 * min(1.0, left * 6.0) * -vHow.x;          // (no oil where nothing burns)
             a = 1.0 - (1.0 - oil) * (1.0 - foam);
