@@ -652,7 +652,7 @@ function skimmer(far) {
     if (!far) parts.push(small(panel([x, 1.3], 90, [[0, -4.4, -2.2, 0.9], [1.8, -4.2, -2.6, 0.8]], C.trim, C.trim, true)));
   }
   // the fins, leaning out, and half a tailplane on each
-  const fo = [hx, 0.75], V = [[0, 11.6, 20.0, 0.95], [4.6, 14.8, 20.8, 0.66], [8.4, 17.3, 21.5, 0.4]], ft = tipOf(fo, 79, V), T = [[-0.7, 16.9, 21.6, 0.42], [1.2, 17.3, 21.7, 0.42], [6.2, 19.4, 22.3, 0.15]];
+  const fo = [hx, 0.75], V = [[0, 11.6, 20.0, 0.95], [4.8, 15.0, 20.9, 0.66], [9.3, 17.7, 21.7, 0.4]], ft = tipOf(fo, 79, V), T = [[-0.7, 17.3, 21.8, 0.42], [1.2, 17.7, 21.9, 0.42], [6.2, 19.7, 22.5, 0.15]];
   parts.push(...both(fo, 79, V, C.top, C.top, far)); parts.push(...(far ? both([ft[0], ft[1]], 5, T, C.top, C.bot, far) : moving(both([ft[0], ft[1]], 5, T, C.top, C.bot, far), 0, 0.42)));
   if (!far) {          // spray rails down both sides of each boat, the wing's fairings into them, a mast with its radar, hatches, bollards, aerials, doors for the wheels it is hauled ashore on
     parts.push(lens([[-8.4, 1.3, 0.3, 0.6, 1.55], [-5.4, 2.2, 0.62, 0.8, 1.6, 2], [0.4, 2.4, 0.62, 0.8, 1.6, 2], [7.0, 1.4, 0.4, 0.5, 1.6]], 14, body, { nose: [0, 1.7, -10.0], tail: [0, 1.6, 11.4] }));
@@ -665,11 +665,11 @@ function skimmer(far) {
       for (const x of [2.2, 4.4, 6.4]) parts.push(pod(m * x, 0.1, 8.4, 11.6, 0.26, C.top, 6));
       parts.push(pod(m * hx, 0.78, -17.0, -14.4, 0.42, C.trim, 8, 1.6), pod(m * hx, 0.72, -10.6, -7.8, 0.46, C.trim, 8, 1.7), pod(m * (hx - 0.6), 0.92, -19.0, -18.3, 0.16, DARK, 6), pod(m * (hx + 0.6), 0.92, -19.0, -18.3, 0.16, DARK, 6), blade(m * hx, 0.75, 90, -12.4, 0.9, 0.3, C.trim));
       for (const z of [-13.4, 0.8]) parts.push(small(panel([m * (hx + 1.72), -1.3], 90, [[0, z - 1.3, z + 1.3, 0.24], [1.15, z - 1.3, z + 1.3, 0.24]], C.trim, C.trim, true)));
-      parts.push(pod(m * (ft[0] + 0.1), ft[1] + 0.1, 16.2, 22.6, 0.34, C.trim, 8), small(panel([m * 2.85, 0.5], -90, [[0, -13.0, -9.6, 0.3], [0.5, -13.0, -9.8, 0.3]], C.trim, C.trim, true)), small(panel([m * 5.45, 0.4], -90, [[0, -13.0, -9.6, 0.3], [0.5, -13.0, -9.8, 0.3]], C.trim, C.trim, true)));
+      parts.push(pod(m * (ft[0] + 0.1), ft[1] + 0.1, 16.6, 22.8, 0.34, C.trim, 8), small(panel([m * 2.85, 0.5], -90, [[0, -13.0, -9.6, 0.3], [0.5, -13.0, -9.8, 0.3]], C.trim, C.trim, true)), small(panel([m * 5.45, 0.4], -90, [[0, -13.0, -9.6, 0.3], [0.5, -13.0, -9.8, 0.3]], C.trim, C.trim, true)));
     }
   }
   const guns = []; for (const t of SKIMMER_TURRETS) { const g = turret(t.at, t.r, t.yaw, t.pitch, far, C.armour); parts.push(...g.parts.map(loose)); guns.push(g.muzzle); }
-  return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.55, wingtips: [vec(tip), vec([-tip[0], tip[1], tip[2]])], finTops: [vec(ft), vec([-ft[0], ft[1], ft[2]])], turrets: guns, tubes: SKIMMER_TUBES } };
+  return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.55, wingtips: [vec([tip[0] + 0.4, tip[1], tip[2]]), vec([-tip[0] - 0.4, tip[1], tip[2]])], finTops: [vec(ft), vec([-ft[0], ft[1], ft[2]])], turrets: guns, tubes: SKIMMER_TUBES } };
 }
 // Where their rotors turn: [x, y, z, radius]
 export const ROTORS = { heli: [[0, 2.05, 0.1, 7.4]], lifter: [[8.3, 3.5, 0, 7.9], [-8.3, 3.5, 0, 7.9]] };

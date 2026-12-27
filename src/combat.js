@@ -2027,7 +2027,7 @@ export class Combat {
     if (e.hp > 0 && !e.ship && how !== 'beam') { burst(this, e, 0.8); scrap(this, e, e.pos, 1.6); }          // (it lives, and leaves some of itself behind)
     else if (e.ship && !e.fort && how !== 'beam') steelHit(this, e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);
     else if (e.fort && how !== 'beam' && how !== 'gun') e.own?.wound?.(e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);          // (foes: a great ship keeps the mark)
-    if (e.hp > 0 && e.pipe < 0 && e.size >= 1.6 && !e.ship && !e.fort && !e.wing && !e.craft && e.hp < e.maxHp * 0.53) { this.ends.engineOut(e); if (!by) this.toast('Hit: one engine out', 'good'); }
+    if (e.hp > 0 && e.pipe < 0 && e.size >= 1.6 && !e.ship && !e.fort && (!e.wing || e.k.id === 'skimmer') && !e.craft && e.hp < e.maxHp * 0.53) { this.ends.engineOut(e); if (!by) this.toast('Hit: one engine out', 'good'); }
     else if (e.hp > 0 && !by) this.toast('Hit', 'good');
     if (e.hp <= 0) this._kill(e, how, by); else if (!by) { this.emit('enemyHit', e); }
   }
@@ -2827,7 +2827,7 @@ export class Combat {
       const e = i < E.length ? E[i] : F[i - E.length];
       if (e.ship || !(e.alive || e.fall > 0)) continue;
       const A = e.anchors ?? enemyAnchors(e.kind), R = A.nozzleRadius, d = e.pos.distanceTo(cam), flick = Math.floor(now * 17) * 0.61 + e.orbit;
-      if (e.k.id === 'skimmer' && e.alive && S.seen(e.pos, 130)) skimmerSpray(S, e, d, now);          // foes: end foes
+      if (e.k.id === 'skimmer' && e.alive && S.seen(e.pos, 130)) skimmerSpray(S, e, d, now, this.jet.far.uFireK?.value ?? 1);          // foes: end foes
       if (!S.seen(e.pos, A.length ? A.length + 30 : 60)) continue;          // (none of it is in the picture)
       if (!e.alive) {
         this.ends.burns(S, e, d, now);          // (a wreck on its way down)

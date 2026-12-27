@@ -20,13 +20,13 @@ export const SKIM = {
   fast: 158, slow: 118, turn: 9.5 * DEG,          // m/s on a run and in a turn; how fast it comes round (radians a second)
   high: KEEL + 2.1,                               // its middle over the water (m): its keels two metres clear
   clutter: 420, near: 1500,                       // a jet more than this far above it has to be nearer than that to lock it (m)
-  beyond: 3300,                                   // how far past what it is after a run goes on (m)
+  beyond: 2200,                                   // how far past what it is after a run goes on (m)
   mslMin: 1500, mslRange: 6500, mslEvery: 11,
   chargeEvery: { easy: 2.4, normal: 1.5, hard: 1.1 }, warn: { easy: 1.7, normal: 1.35, hard: 1.15 }, chargeHit: 9, wide: 23, tall: 82,          // (warn: seconds before the jet gets there that the column goes up)
 };
 // Its guns fire at the pace of a gunship's; they lead a little less well, for the deck under them shakes
 const GUN = { gunRange: 1550, gunEvery: 0.14, gunHit: 3, gunSpeed: 850, gunSpread: 0.035 };
-export const CHARGES = 5;
+export const CHARGES = 5, FALL = 2.35;          // (how many may be out at once; seconds from the stern to the water)
 
 addKind({
   id: 'skimmer', name: 'Skimmer', many: 'skimmers', tag: 'SKIMMER', armour: 460, speed: 0.55, turn: 0.4, size: 2.5, tint: [1, 1, 1], gap: 2,
@@ -35,7 +35,7 @@ addKind({
 });
 
 const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _t = new THREE.Vector3(), _i = new THREE.Quaternion();
-const land = (C, x, z) => (C.ground ? C.ground(x, z) : -50);
+const land = (C, x, z) => (C.ground ? C.ground(x, z) : 0);          // (0 or less: water)
 
 // From high above there is nothing to lock: only the sea. Come down, or come close.
 function shy(C, e, dist) {
@@ -60,7 +60,7 @@ function openSea(C) {
   const P = C.player, h0 = Math.atan2(-P.fwd.x, -P.fwd.z);
   for (const d of [6500, 5200, 8200]) for (let k = 0; k < 11; k++) {
     const h = h0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 17 * DEG, x = P.pos.x - Math.sin(h) * d, z = P.pos.z - Math.cos(h) * d; let open = true;
-    for (let i = 0; i < 9 && open; i++) { const a = i * 0.785, r = i ? 1500 : 0; if (land(C, x + Math.cos(a) * r, z + Math.sin(a) * r) > -1 || land(C, x + (P.pos.x - x) * i / 14, z + (P.pos.z - z) * i / 14) > -1) open = false; }
+    for (let i = 0; i < 9 && open; i++) { const a = i * 0.785, r = i ? 1500 : 0; if (land(C, x + Math.cos(a) * r, z + Math.sin(a) * r) > 0 || land(C, x + (P.pos.x - x) * i / 14, z + (P.pos.z - z) * i / 14) > 0) open = false; }
     if (open) return { x, z };
   }
   return null;
@@ -74,6 +74,9 @@ function nextRun(C, e, w) {
   const P = C.player, x = P.pos.x + P.vel.x * 5, z = P.pos.z + P.vel.z * 5, dx = x - e.pos.x, dz = z - e.pos.z, d = Math.hypot(dx, dz) || 1, a = (w.veer || (Math.random() < 0.5 ? 1 : -1)) * (0.12 + 0.2 * Math.random()), c = Math.cos(a), s = Math.sin(a), far = d + SKIM.beyond;
   e.gx = e.pos.x + (dx * c - dz * s) / d * far; e.gz = e.pos.z + (dx * s + dz * c) / d * far; w.run = 0; w.veer = 0;
 }
+
+// How far off the shore is that way (m), or 0 when there is none within two kilometres
+function ashore(C, p, h) { if (!C.ground) return 0; const x = -Math.sin(h), z = -Math.cos(h); for (let s = 200; s < 2300; s += s < 1000 ? 200 : 400) if (C.ground(p.x + x * s, p.z + z * s) > 0) return s; return 0; }
 
 function flies(C, e, dt) {
   const w = e.wing ??= Object.assign(fresh(e), { late: true }), P = C.player, pos = e.pos, vel = e.vel;
@@ -90,17 +93,14 @@ function flies(C, e, dt) {
   else if (gd < 500 || (w.run > 9 && (gx * e.fwd.x + gz * e.fwd.z) < 0) || w.run > 60 || dist > 11000 && w.run > 12) nextRun(C, e, w);
   // land ahead: twice a second it looks along the way it wants to go, and further round to each side until the way is open
   if ((w.landT -= dt) <= 0) {
-    w.landT = 0.4; const want = Math.atan2(-(e.gx - pos.x), -(e.gz - pos.z)), first = w.veer || 1; let found = false; w.aim = want; w.block = 0;
-    for (let i = 0; i < 7 && !found; i++) for (const side of i ? [first, -first] : [0]) {
-      const h = want + side * i * 0.42, x = -Math.sin(h), z = -Math.cos(h); let open = true;
-      for (const s of [350, 800, 1400, 2100]) if (land(C, pos.x + x * s, pos.z + z * s) > -1.5) { open = false; break; }
-      if (open) { w.aim = h; if (i) { w.veer = side; w.block = i; } found = true; break; }
+    w.landT = 0.4; const want = Math.atan2(-(e.gx - pos.x), -(e.gz - pos.z)); w.aim = want; w.block = 0;
+    if (ashore(C, pos, want) || ashore(C, pos, w.h)) {          // (of all the ways round, the one that is open and costs the least: near where it wants to go, and not far from the way it points)
+      let best = 1e9; for (let i = 0; i < 24; i++) { const h = i * 0.2618, shut = ashore(C, pos, h), c = Math.abs(wrap(h - want)) + 1.3 * Math.abs(wrap(h - w.h)) + (shut ? 9 - shut * 0.002 : 0); if (c < best) { best = c; w.aim = h; } }
+      const near = ashore(C, pos, w.h); w.block = near && near < 1000 ? 9 : 1;          // (it is about to run aground: it turns harder, and slows)
     }
-    if (!found) w.aim = w.h + first * 1.5;
-    if (land(C, pos.x + e.fwd.x * 700, pos.z + e.fwd.z * 700) > -1.5) w.block = 9;          // (it is about to run aground: it turns harder, and slows)
   }
-  const hp = e.hp / e.maxHp, weak = (e.pipe >= 0 ? 0.86 : 1) * (hp < 0.3 ? 0.82 : 1), off = wrap(w.aim - w.h), rate = SKIM.turn * (w.block > 8 ? 2.4 : 1), turn = clamp(off * 0.7, -rate, rate);
-  w.rate = (w.rate ?? 0) + (turn - (w.rate ?? 0)) * Math.min(1, dt * 1.6); e.heading = w.h = wrap(w.h + w.rate * dt);
+  const hp = e.hp / e.maxHp, weak = (e.pipe >= 0 ? 0.86 : 1) * (hp < 0.3 ? 0.82 : 1), off = wrap(w.aim - w.h), rate = SKIM.turn * (w.block > 8 ? 2.6 : 1), turn = clamp(off * 0.7, -rate, rate);
+  w.rate = (w.rate ?? 0) + (turn - (w.rate ?? 0)) * Math.min(1, dt * (w.block > 8 ? 4 : 1.6)); e.heading = w.h = wrap(w.h + w.rate * dt);
   const busy = Math.min(1, Math.abs(w.rate) / SKIM.turn); e.speed += ((SKIM.fast + (SKIM.slow - SKIM.fast) * busy) * weak - e.speed) * Math.min(1, dt * 0.35);
   // it rides the swell: never quite level, its inner wingtip a hand over the water in a turn
   w.bob += dt; const y = SKIM.high + 0.45 * Math.sin(w.bob * 1.9) + 0.3 * Math.sin(w.bob * 3.1 + 1) + busy * 1.6 - (hp < 0.3 ? 0.7 : 0);
@@ -145,9 +145,10 @@ function drops(C, e, w, toP, dist, dt) {
   if ((w.dropT -= dt) > 0) return;
   const c = w.charges.find(c => !c.on); if (!c) return;
   w.dropT = (SKIM.chargeEvery[C.level.id] ?? 1.5) * (0.8 + 0.4 * Math.random());
-  // (it is thrown at the line the jet is coming down, and never quite well: to one side of it or the other)
-  const side = toP.x * e.right.x + toP.z * e.right.z, out = clamp(side * 0.75, -150, 150) + (Math.random() < 0.5 ? -1 : 1) * (6 + 26 * Math.random());
-  c.on = true; c.t = 0; c.up = -1; c.hit = false; c.pos.set(0, 3, 22).applyQuaternion(e.quat).add(e.pos); c.vel.copy(e.vel).multiplyScalar(0.35).addScaledVector(e.right, out * 0.55); c.vel.y = 13;
+  // (it is thrown to where it will lie on the line the jet is coming down, and never quite well: to one side of it or the other)
+  c.on = true; c.t = 0; c.up = -1; c.hit = false; c.pos.set(0, 3, 22).applyQuaternion(e.quat).add(e.pos); c.vel.copy(e.vel).multiplyScalar(0.35); c.vel.y = 13;
+  const v = Math.hypot(P.vel.x, P.vel.z) || 1, vx = P.vel.x / v, vz = P.vel.z / v, lx = c.pos.x + c.vel.x * FALL - P.pos.x, lz = c.pos.z + c.vel.z * FALL - P.pos.z, off = clamp((lx * vz - lz * vx) + (Math.random() < 0.5 ? -1 : 1) * (4 + 30 * Math.random()), -170, 170) / FALL;
+  c.vel.x -= vz * off; c.vel.z += vx * off;
   hear('mineDrop', c.pos, 0.6);
   if (!w.told) { w.told = true; C.toast('Charges off its stern: stay out of its wake', 'bad'); }
 }
@@ -170,19 +171,20 @@ function charges(C, w, dt) {
 }
 // The road of water behind it: lace on the sea (the ships' own wake, laid in combat.js) and the mist it leaves hanging
 function mist(C, e, w, dist) {
-  const T = C.trails; if (dist < 12000) { if (w.mist < 0 || !T.items[w.mist]?.open) w.mist = T.open(4.6, 5, 15, 0.42, 1.0); _g.copy(e.pos).addScaledVector(e.fwd, -26); _g.y = 3.4; T.feed(w.mist, _g, C.now, 0.14); } else if (w.mist >= 0) { T.close(w.mist); w.mist = -1; }
+  const T = C.trails; if (dist < 12000) { if (w.mist < 0 || !T.items[w.mist]?.open) w.mist = T.open(5, 11, 17, 0.17, 0.95); _g.copy(e.pos).addScaledVector(e.fwd, -26); _g.y = 3.4; T.feed(w.mist, _g, C.now, 0.14); } else if (w.mist >= 0) { T.close(w.mist); w.mist = -1; }
 }
 // Drawn with the jets (combat.js, _drawJets): water torn up under the wing by four engines and flung out behind, two jets of it off the sterns, lace at the bows. S: the sprites.
-export function skimmerSpray(S, e, d, now) {
+export function skimmerSpray(S, e, d, now, day = 1) {
   const w = e.wing; if (!w || d > 5200 || e.pos.y > 16) return;
-  const v = clamp(e.speed / SKIM.fast, 0, 1), near = clamp((d - 25) / 60, 0, 1), many = d < 1600 ? 3 : 2, fx = e.fwd.x, fz = e.fwd.z, rx = e.right.x, rz = e.right.z, was = S.floor; S.floor = -1;
+  const v = clamp(e.speed / SKIM.fast, 0, 1), near = clamp((d - 25) / 60, 0, 1) * (0.55 + 0.45 * day), pale = 0.4 + 0.6 * day, many = d < 1600 ? 3 : 2, fx = e.fwd.x, fz = e.fwd.z, rx = e.right.x, rz = e.right.z, was = S.floor; S.floor = -1;
+  // (off each stern a jet of it, torn, that rises and falls; behind that it opens and thins)
   for (let i = 0; i < many * 2; i++) {
-    const s = i & 1 ? -1 : 1, j = i >> 1, t = (now * (1.7 + 0.3 * j) + i * 0.37 + e.orbit) % 1, back = 15 + 34 * j + 30 * t, out = (8.4 + 5 * j) * s, tall = (4.5 + 4 * j) * (0.75 + 0.5 * Math.sin((t + j * 0.3) * 3.14)) * v;
-    _g.set(e.pos.x - fx * back + rx * out, tall * 0.5, e.pos.z - fz * back + rz * out);
-    S.add(_g, tall, 0, 0, 0, (0.5 - 0.09 * j) * (1 - 0.5 * t) * near * v, i * 0.31 + Math.floor(now * (1.7 + 0.3 * j) + i * 0.37 + e.orbit) * 0.77, 5, 1.1); const l = 11 + 7 * j; S.streak(-fx * l + rx * s * 2, 2.5 + j, -fz * l + rz * s * 2);
+    const s = i & 1 ? -1 : 1, j = i >> 1, n = now * (2.3 - 0.4 * j) + i * 0.37 + e.orbit, t = n % 1, back = 21 + 19 * j + (6 + 12 * j) * t, out = (8.4 + 1.5 * j) * s, l = 8 + 6 * j, tall = (3.2 + 2.6 * j) * (0.8 + 0.35 * Math.sin(n * 7.1)) * v;
+    _g.set(e.pos.x - fx * back + rx * out, 1.2 + tall * 0.55, e.pos.z - fz * back + rz * out);
+    S.add(_g, tall, 0, 0, 0, (j ? 0.30 : 0.62) * (1 - 0.6 * t * (j ? 1 : 0.3)) * near * v, i * 0.31 + Math.floor(n) * 0.77, j ? 5 : 4, pale); S.streak(-fx * l + rx * s * 1.6, 1.6 + 0.8 * j, -fz * l + rz * s * 1.6);
   }
-  // under the wing: a white blast of it, low and wide
-  _g.set(e.pos.x + fx * 1.5, 1.8, e.pos.z + fz * 1.5); S.add(_g, 5.5, 0, 0, 0, 0.36 * near * v, Math.floor(now * 9) * 0.37 + 0.2, 5, 1.05); S.streak(-fx * 12, 0, -fz * 12);
+  // under the wing, and out past its tips: a low white blast of it
+  for (let i = 0; i < 3; i++) { const o = (i - 1) * 9; _g.set(e.pos.x + fx * (i === 1 ? 2 : -7) + rx * o, 1.3, e.pos.z + fz * (i === 1 ? 2 : -7) + rz * o); S.add(_g, i === 1 ? 3.6 : 2.4, 0, 0, 0, 0.4 * near * v, Math.floor(now * 9 + i * 0.4) * 0.37 + i, 5, pale); S.streak(-fx * 11 + rx * o * 0.4, 0, -fz * 11 + rz * o * 0.4); }
   S.floor = was;
 }
 function down(C, e, by) { const w = e.wing; if (w) { C.trails.close(w.mist); w.mist = -1; for (const c of w.charges) c.on = false; } C.emit('skimmer:down', e, by); }
