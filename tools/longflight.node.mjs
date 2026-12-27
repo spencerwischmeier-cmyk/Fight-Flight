@@ -40,8 +40,9 @@ const note = () => { globalThis.gc?.(); const h = asked.held(), m = process.memo
   rows.push(row); kept.push(lists()); console.log(`${row.at.toFixed(0).padStart(3)} min: pictures ${h.pictures.toFixed(1)} MB in ${h.n}, shapes ${h.shapes.toFixed(1)}, script ${row.heap.toFixed(1)} + arrays ${row.arrays.toFixed(1)} MB, ${row.programs} shaders, ${row.scene} things, ${row.ears} listeners, ${row.clocks} clocks; a frame ${row.mid.toFixed(1)} ms, longest ${row.worst.toFixed(0)}, ${row.long} over 12; ${row.kills} down, lost ${row.losses}`); ms = []; };
 note();
 for (let i = 1; i <= all; i++) { t = i / HZ; fly(t); ms.push(await frame(1000 / HZ)); if (i % step === 0) note(); }
-const a = rows[1], b = rows.at(-1), more = k => b[k] - a[k], grew = (k, by) => check(`${k} does not grow`, more(k) <= by, `${a[k].toFixed(1)} after ${a.at.toFixed(0)} minutes, ${b[k].toFixed(1)} after ${b.at.toFixed(0)}`);
+const HALF = rows.length >> 1, a = rows[HALF], b = rows.at(-1),      // (the first half fills what is kept on purpose: the land's close pieces, the clouds of another sky)
+   more = k => b[k] - a[k], grew = (k, by) => check(`${k} does not grow`, more(k) <= by, `${a[k].toFixed(1)} after ${a.at.toFixed(0)} minutes, ${b[k].toFixed(1)} after ${b.at.toFixed(0)}`);
 grew('pictures', 6); grew('shapes', 3); grew('heap', 6); grew('arrays', 6); grew('ears', 4); grew('clocks', 6); grew('scene', 30); check('no shader is built in it', late === 0, `${late}`); check('nothing went wrong', !errors.length, errors.slice(0, 3).join(' | '));
-const piles = []; for (const [k, n] of kept.at(-1)) { const v = kept.slice(1).map(m => m.get(k) ?? 0); if (n > 40 && n > v[0] * 1.3 + 20 && v.every((x, i) => !i || x >= v[i - 1])) piles.push([n - v[0], `${k}: ${v.join(', ')}`]); }
+const piles = []; for (const [k, n] of kept.at(-1)) { const v = kept.slice(1).map(m => m.get(k) ?? 0); if (n > 40 && n > v[HALF - 1] * 1.3 + 20 && v.every((x, i) => !i || x >= v[i - 1])) piles.push([n - v[HALF - 1], `${k}: ${v.join(', ')}`]); }
 piles.sort((x, y) => y[0] - x[0]); check('no list goes on growing', !piles.length, `${kept.at(-1).size} looked at`); for (const p of piles.slice(0, 24)) console.log('     ' + p[1].slice(0, 260));
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

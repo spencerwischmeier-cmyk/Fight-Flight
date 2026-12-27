@@ -383,7 +383,7 @@ const stepName = k => (k < 0 ? 'sharpest' : 'step ' + k);
 function sortieSaid() {
   if (sortie.n < 300) return '';
   const most = sortie.by.indexOf(Math.max(...sortie.by)) - 1;
-  return `${started ? '' : 'Last flight: '}${(100 - 100 * sortie.late / sortie.n).toFixed(1).replace(/\.0$/, '')}% on time \u00b7 ${stepName(most)} \u00b7 ${world.width}\u00d7${world.height}${gov.pace > 20 ? ' \u00b7 held to 30 by the phone' : ''}`;
+  return `${started ? '' : 'Last flight: '}${(100 - 100 * sortie.late / sortie.n).toFixed(1).replace(/\.0$/, '')}% on time \u00b7 ${stepName(most)} \u00b7 ${world.width}\u00d7${world.height}${gov.pace > 20 ? ' \u00b7 phone held at 30' : ''}`;
 }
 let rateOn = store.get('rate', '0') === '1' || params.get('rate') === '1';
 game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
