@@ -88,7 +88,8 @@ try {
     // our own clock: from here on a frame comes when it is asked for, and is drawn when it is wanted
     const raf = window.requestAnimationFrame.bind(window), R = G.renderer, real = R.render, dark = (s, c) => { s?.updateMatrixWorld?.(); if (!c?.parent) c?.updateMatrixWorld?.(); }; let q = [], now = 0; window.requestAnimationFrame = f => q.push(f);
     await new Promise(r => raf(t => { now = t; raf(r); }));
-    const TICK = window.__tick = async (n, lit) => { for (let i = 0; i < n + (lit ? 1 : 0); i++) { now += 1000 / 60; const l = q; q = []; R.render = lit && i >= n - 1 ? real : dark; for (const f of l) f(now); if (i % 8 === 7) await wait(0); } R.render = dark; };
+    const TICK = window.__tick = async (n, lit) => { for (let i = 0; i < n + (lit ? 1 : 0); i++) { now += 1000 / 60; const l = q; q = []; R.render = lit && i >= n - 1 ? real : dark; if (R.render === real) G.post?.table?.was.fill(NaN); for (const f of l) f(now); if (i % 8 === 7) await wait(0); } R.render = dark; };
+    // (the table of colours, src/tone-table.js, is made anew for every frame that is drawn: it takes note of a change in a frame that is not, and would then never draw it)
     // a new sky draws things of its own as it comes: the picture its paint is lit by, the table of its colours. They are drawn once, so never while nothing is
     // drawn (round 22: noon with no light from its sky and dusk's colours: a ship was black in the shade and every cloud pink, and I took it for the game's fault)
     window.__sky = async s => { R.render = real; G.scenery.setHomeSky(s); for (let i = 0; i < 6; i++) await TICK(1, 1); await TICK(80, 0); for (let i = 0; i < 4; i++) await TICK(1, 1); };
