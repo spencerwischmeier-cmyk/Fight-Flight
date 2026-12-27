@@ -148,6 +148,14 @@ From 500 m to 5 km a tower was the map pulled upward: walls with folds like a cu
 - **Cost**: looks a cloud point 10 from the start, 19 close by, 18 under it (dusk 26, storm 26); 24 curtains from the clear side (they are small there), 14 under it; no shader of its own. Its map 0.3 s of arithmetic, in slices.
 - Flown in: free flight, and "Following Sea" (`mission-follow.js`): the courier leads from the evening into it at the Tines.
 
+- **The dark under it** (`UNDER`) is put on by `Storm.tint` whenever the hour or the sky moves the light on; set once, it was lost with the hour's first step.
+
+## Mends of round 24
+
+- **The sun behind cloud**: its disc fades out between 65 and 95 % of cloud (`sky()`, `through`): it is four hundred times as bright as the sky, and a hundredth of it showed as a hard white crumb in the middle of a grey cloud.
+- **The glow round a low sun** (`nearSun()`) goes on below the horizon, in the haze over the sea, as far as no cloud hides the sun (one look at the clouds' picture where the sun stands, within 16 degrees of it only). From 6,000 m it was half a dome on a ruled line.
+- **Rain along a storm that comes in** (`uTurn`, `CURTAIN_VERT`): in the air's own colour as long as it is clear round the eye; the dark fingers are for the front that stands (`uShut`). It was a row of black blots with a ruled top, hung under pale far haze. `skyscene.mjs` with `turn` now mixes the sky's table and the rain's light too.
+
 ## What the march costs (round 23)
 
 - `node tools/pixelcost.mjs views=clouds hot=clouds` names the statements. A cloud point among the clouds: 6,381 sums and 26.6 looks (7,046 at the end of round 22), from below 1,648 (1,970). What stays the same along a ray is worked out before the loop (`numbers()` and the lines after it): put new terms there, not in the loop.
@@ -169,6 +177,7 @@ Seen as a film (`tools/skysoft.mjs` with `blend`, `move`, `keep`; `node tools/sk
 - **Round 21**: inside a cloud by a low sun the light has lost most of its colour (grey away from the sun, gold on its side: `lowSun` with `within` at the end of `CLOUDS_FRAG`); it was one salmon pink. And the rays a low sun throws through the haze (`shaft()`) are left out before a cloud
   within some km and inside one: they stop at the horizon, and drew it as a ruled line across the grey, in dusk's clouds and in the mist. By a high sun a cloud's light is taken 0.6 of the way to white (`applyAtmosphere` in `world.js`): noon's heaps were the colour of wool.
 - **Shreds an aircraft pulls out of a cloud** (round 21): ribbons along the way they are dragged, torn, gone before they are broad things close to the eye. They stood upright before the picture and hung beside the jet like thumbprints. `skyscene.mjs`: `shed: 1` stages them.
+- **Round 24**: they start 11 m aft of the aircraft's middle (4 m: they lay over its own fins and wings), and are torn three times finer across (thirty metres off they were strokes of a brush).
 - **Threads** inside (`uRush`): three times as many, faint and broken. Strong ones were a comic strip's burst.
 - A wall 50 m off with the sun behind us is still nearly white all over; so is a real one.
 - **How bright it is, frame by frame** on the way through (small pictures, noon): the biggest step on the way out was 10 grey levels a frame, now 4.5; on the way in 10 and 5.6.

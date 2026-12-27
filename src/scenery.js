@@ -1805,7 +1805,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     else shadeTowns(between.sh, bearers[i - items.length - 1]);
   };
   const light = p => {                                    // the land's light, the lamps and how strongly the aircraft mirror the sky, from a mixed preset
-    lamps.value = skyLamps(p.lamps); storm.lamps = p.lamps; storm.uLight.set(atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5);
+    lamps.value = skyLamps(p.lamps); storm.lamps = p.lamps; storm.tint(atmo.ambSky);
     const lo = atmo.sunIrradiance(0.03), hi = atmo.sunIrradiance(1.4), am = atmo.ambSky;
     shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]); shared.uAmbSky.value.set(am[0], am[1], am[2]);
     look.amb = p.landAmb; look.sun = p.landSun; shine = p.env;

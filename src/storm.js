@@ -146,9 +146,9 @@ attribute vec4 aAt;              // x, z (the copy nearest the camera), how far 
 uniform sampler2D uNoise, uSkyLut;
 uniform vec2 uSunAz;
 uniform vec3 uLight;
-uniform float uLow, uTime, uHazeB, uShut;          // uShut: 1 under a front that stands, where this is slate against a gold evening
+uniform float uLow, uTime, uHazeB, uShut, uTurn;          // uTurn: how clear it still is round the eye while a storm comes in or goes out; uShut: 1 under a front that stands, where this is slate against a gold evening
 varying vec4 vC;                 // across, up, how solid (with the air before it and the broad folds), and a number of its own
-varying vec3 vCol, vSort;        // its colour; is this a piece of a front's wall; one over how far up its foot thins out; over 0 a shower under a fair sky, how much of it the air lets through
+varying vec3 vCol, vSort;        // its colour; is this a piece of the wall of a front that stands; one over how far up its foot thins out; over 0 a shower under a fair sky, how much of it the air lets through
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
@@ -165,7 +165,7 @@ void main() {
   vec3 p = vec3(aAt.x, up * (uLow + 260.0 + 0.035 * d * (1.0 - fair)), aAt.y);
   p.xz += side * position.x * abs(aAt.z) * (aAt.z > 0.0 ? 1.0 + 0.6 * smoothstep(2500.0, 9000.0, d) : 1.0) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
   vC = vec4(position.x, up, (solid - 2.0 * snow) * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
-  vSort = vec3(wall, 1.0 / mix(0.45, mix(0.55, 0.03, wall), min(d / 6000.0, 1.0)), fair); vCol = vec3(0.0);
+  vSort = vec3(wall * uShut, 1.0 / mix(0.45, mix(0.55, 0.03, wall), min(d / 6000.0, 1.0)), fair); vCol = vec3(0.0);
   if (vC.z <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   vec3 rd = p - cameraPosition; float dist = max(length(rd), 1.0); rd /= dist;
@@ -177,7 +177,7 @@ void main() {
   float broad = smoothstep(0.31, 0.65, textureLod(uNoise, vec2(vC.x * 0.21 + vC.w * 5.0 + up * 0.03, vC.w * 0.7 + uTime * 0.004), 3.0).g);
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  float air = exp(-uHazeB * dist * thick); vSort.z *= air; vCol = mix(vCol, skyLut(normalize(vec3(rd.x, 0.10, rd.z))) * vec3(0.38, 0.40, 0.44), wall * uShut * up * (1.0 - 0.5 * air));
+  float air = exp(-uHazeB * dist * thick); vSort.z *= air; vCol = mix(vCol, skyLut(normalize(vec3(rd.x, 0.10, rd.z))) * (vec3(0.38, 0.40, 0.44) + 0.26 * (1.0 - uShut)), max(wall, uTurn * (1.0 - fair) * (1.0 - snow)) * up * (1.0 - 0.5 * air));      // (and in the air's own colour with distance: along a storm that comes in out of a blue sky its top was a row of black blots)
   vC.z *= mix(0.40 + 0.60 * broad, 0.66 + 0.34 * broad, wall) * air;
 }`;
 const CURTAIN_FRAG = /* glsl */`
@@ -274,7 +274,7 @@ export class Storm {
     g = quad(16, [-1, -0.6, -0.1, 0.4, 1]); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.at); g.instanceCount = 0;
     this.curtains = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: CURTAIN_VERT, fragmentShader: CURTAIN_FRAG, uniforms: {
-      uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uHazeB: shared.uHazeB ?? { value: 4.6e-5 }, uLight: light, uLow: low, uShut: this.uShut = { value: 0 } } }));
+      uNoise: shared.uNoise, uCloudTex: shared.uCloudTex, uSkyLut: shared.uSkyLut, uVeilRes: res, uSunAz: shared.uSunAz, uTime: shared.uTime, uHazeB: shared.uHazeB ?? { value: 4.6e-5 }, uLight: light, uLow: low, uShut: this.uShut = { value: 0 }, uTurn: this.uTurn = { value: 0 } } }));
     this.curtains.name = 'rain curtains'; this.curtains.renderOrder = -5;      // (behind smoke, flames and trails)
 
     g = quad();
@@ -297,6 +297,8 @@ export class Storm {
   }
   // how much of the storm there is at (x, z), 0 to 1: all of it everywhere, unless a front divides the sky
   _here(x, z) { const f = this.front; return this.share * (!f ? 1 : this.side > 0 ? f.share(x, z) : 1 - f.share(x, z)); }
+  // The daylight on the rain while the hour or the sky turns (scenery.js, `light`). Under a front that stands it stays the dark under the wall: that was lost with the hour's first step, and the rain grew three times as bright at once
+  tint(amb) { this.uLight.set(amb[0] * 1.5, amb[1] * 1.5, amb[2] * 1.5); if (this.uShut.value > 0) this.uLight.multiply(UNDER); }
   _rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
 
   // Wake under the storm's sky (`map` is its weather map, `low` the bottom of its clouds, `light` the colour of its
@@ -340,7 +342,7 @@ export class Storm {
     this.last = time;
     if (this.on) gustAt(time, this.gust); else this.gust.k = 0;      // (an overcast's snow falls in still air)
     if (time - this.sorted > 0.7 || first || this.front && !this.front.stands) { this.sorted = time; this._place(c); }      // (a front moves on 100 m in a quarter of a second)
-    const here = this.on ? this._here(c.x, c.z) : 1;
+    const here = this.on ? this._here(c.x, c.z) : 1; this.uTurn.value = this.front && !this.front.stands ? 1 - here : 0;
 
     // the rain: none above the clouds it falls from, more of it close to a curtain
     let wet = 0;
