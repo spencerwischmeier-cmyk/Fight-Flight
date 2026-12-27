@@ -74,7 +74,7 @@ export function buildTors(B, isl, tors, stone, over, seed = 9) {
     const [ux, uz] = t.high, ax = -uz, az = ux, N = 2 + Math.floor(t.long / 17 + rnd()), dark = 0.84 + 0.32 * rnd(), dip = 0.22 * rn(), cd = Math.cos(dip), sd = Math.sin(dip);
     for (let k = 0; k < N; k++) {
       const q = (k + 0.5) / N * 2 - 1, off = q * t.long * 0.40 + rn() * 1.5, u = rn() * t.deep * 0.16 + (k % 2 ? 1.6 : -0.8), a = t.long / N * (0.62 + 0.30 * rnd()), h = t.tall * (1 - 0.55 * q * q) * (0.75 + 0.45 * rnd()), b = t.deep * (0.36 + 0.16 * rnd());
-      const cx = isl.x + t.x + ax * off + ux * u, cz = isl.z + t.z + az * off + uz * u, cy = over(cx, cz) - 0.6, col = stone.map(c => c * dark * (0.90 + 0.2 * rnd()));
+      const cx = isl.x + t.x + ax * off + ux * u, cz = isl.z + t.z + az * off + uz * u, cy = over(cx, cz) - 0.6, light = dark * (0.88 + 0.24 * rnd()), col = stone.map(c => c * light);
       const cuts = Array.from({ length: 11 }, (_, i) => {
         const v = i === 0 ? [0.10 * rn(), 1, 0.12 * rn()] : i < 5 ? [Math.cos(1.5708 * i + 0.5 * rn()), 0.10 + 0.2 * rn(), Math.sin(1.5708 * i + 0.5 * rn())] : [rn(), 0.1 + 0.8 * rnd(), rn()], l = Math.hypot(...v), n = v.map(x => x / l), d = Math.hypot(n[0] * a, n[1] * h, n[2] * b) * (i ? 0.78 + 0.18 * rnd() : 0.92);
         return [n[0] * cd - n[1] * sd, n[0] * sd + n[1] * cd, n[2], d];
@@ -86,4 +86,24 @@ export function buildTors(B, isl, tors, stone, over, seed = 9) {
       for (let m = 0; m < SIDES; m++) B.face([rings[2][m], rings[2][(m + 1) % SIDES], top], col);
     }
   }
+}
+
+// Dry stone walls along both sides of the coast road (round 20), in the rocks' own mesh: a length every sixteen metres or so, a gate now and then with its two posts, a stretch that has fallen down.
+// `glow` -1 lays courses of field stone on a face (AROUND_STONE in around.js). `keep(x, z)`: false where there is none (the town)
+export function buildWalls(B, roads, over, keep = () => true, stone = [0.215, 0.205, 0.182], seed = 23) {
+  const rnd = mulberry(seed); let many = 0;
+  for (const road of roads) for (const side of [-1, 1]) for (let i = 1; i < road.length; i++) {
+    const [x0, z0] = road[i - 1], [x1, z1] = road[i], L = Math.hypot(x1 - x0, z1 - z0), fx = (x1 - x0) / L, fz = (z1 - z0) / L, P = (d, o) => [x0 + fx * d - fz * o * side, z0 + fz * d + fx * o * side], off = 6.6;
+    let d = 7, gate = 60 + 120 * rnd(); while (d < L - 8) {
+      const len = Math.min(13 + 7 * rnd(), L - 7 - d), a = P(d, off), b = P(d + len, off), ya = over(...a), yb = over(...b), n = d; d += len; if (ya < 4 || yb < 4 || !keep(...a) || Math.abs(yb - ya) > 0.6 * len) continue;
+      if (n > gate) {          // a field's gate: two stone posts and five bars, weathered timber
+        gate = n + 150 + 160 * rnd(); d = n + 4.4; const c = P(n + 4.2, off), yc = over(...c); for (const [q, y] of [[a, ya], [c, yc]]) { B.at(q[0], q[1], 0).box(0, 0, y - 0.6, y + 1.55, 0.42, 0.42, stone, -1); many += 10; }
+        B.at(0, 0, 0).solid(a[0] - fz * 50, ya, a[1] + fx * 50); for (const h of [0.35, 0.72, 1.10]) B.face([[a[0], ya + h, a[1]], [c[0], yc + h, c[1]], [c[0], yc + h + 0.13, c[1]], [a[0], ya + h + 0.13, a[1]]], [0.17, 0.155, 0.13]); many += 6; continue;
+      }
+      const fallen = rnd() < 0.07, ha = fallen ? 0.35 : 1.15 + 0.25 * rnd(), hb = fallen ? 0.5 : 1.15 + 0.25 * rnd(), light = 0.78 + 0.38 * rnd(), col = stone.map(c => c * light), E = (p, y, w, h) => [p[0] - fz * w, y + h, p[1] + fx * w]; B.at(0, 0, 0).solid((a[0] + b[0]) / 2, (ya + yb) / 2, (a[1] + b[1]) / 2);
+      for (const s of [-1, 1]) B.face([E(a, ya, s * 0.42, -0.7), E(b, yb, s * 0.42, -0.7), E(b, yb, s * 0.24, hb), E(a, ya, s * 0.24, ha)], col, -1);
+      B.face([E(a, ya, -0.24, ha), E(b, yb, -0.24, hb), E(b, yb, 0.24, hb), E(a, ya, 0.24, ha)], col.map(c => c * 1.15), -1); many += 6;
+    }
+  }
+  return many;
 }

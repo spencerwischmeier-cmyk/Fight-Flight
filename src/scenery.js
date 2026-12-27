@@ -31,7 +31,7 @@ import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, ROCK, CLOUD_SUN, D
 import { AIR_GLSL } from './air.js';
 import { Life, STOVE } from './life.js';
 import { installPlaces } from './places.js';
-import { CRAGS, TORS, findFeet, buildCrags, torsOn, buildTors } from './crags.js';
+import { CRAGS, TORS, findFeet, buildCrags, torsOn, buildTors, buildWalls } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
@@ -1419,6 +1419,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (TORS.most[isl.name]) {
       const tors = torsOn(isl, { spot: isl === big ? spot : null, towns: towns.filter(t => t.isl === isl), villages: villages.filter(t => t.isl === isl) });
       buildTors(b, isl, tors, kind?.stone ?? TORS.stone, (x, z) => heightAt(islands, x, z));
+      if (isl === big) buildWalls(b, towns.filter(t => t.isl === isl).flatMap(t => t.roads), (x, z) => heightAt(islands, x, z), (x, z) => towns.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 430 ** 2) && villages.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 90 ** 2));      // (and dry walls along the coast road)
     }
     for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));

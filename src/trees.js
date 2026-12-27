@@ -105,6 +105,7 @@ void main() {
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
   bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
   if (!low && !hedge && !outcrop && !(graze > 0.5 && aCell.z < 0.5 && r.z < flock) && r.z > max(wood, alone)) return;
+  if (!low && !hedge && g.r < 130.0 && uTown.x < 8e5) for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = p - uRoads[i].xy, e = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); if (dot(e, e) < 90.0) return; }      // (nor one that stands alone, whose crown is wider than its foot)
   bool lone = r.z > wood || wood < 0.4, sheep = false;
   float firs = smoothstep(0.40, 0.60, textureLod(uNoise, w / 870.0 + 0.37, 2.0).r);
   // (which picture: 0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir, 5 bent by the wind, 6 reeds and rough grass, 7 bramble; "top": the one over it, a boulder, a sheep, a log)
@@ -118,7 +119,7 @@ void main() {
   else if (low) {
     if (busy > 0.5 || farm > 0.5 && (graze < 0.5 || r.z > 0.55)) return;
     float patch1 = textureLod(uNoise, w / 41.0, 0.0).g + 0.6 * (textureLod(uNoise, w / 330.0, 0.0).r - 0.5), high = smoothstep(60.0, 300.0, g.r);
-    if (farm > 0.5) { kind = 6.0; tall = 0.28 + 0.34 * own2; broad = 2.5; tint = mix(vec3(0.046, 0.058, 0.019), vec3(0.090, 0.084, 0.036), own * own); }      // (a pasture: what the sheep have left)
+    if (farm > 0.5) { kind = 6.0; tall = 0.40 + 0.45 * own2; broad = 1.45; tint = mix(vec3(0.046, 0.058, 0.019), vec3(0.090, 0.084, 0.036), own * own); }      // (a pasture: what the sheep have left)
     else if (g.r < 5.5) {                                         // the shore: stones along the tide's reach, a log now and then, stiff grass where the sand ends
       if (r.z > 0.16 + 0.5 * step(3.6, g.r)) return;
       if (g.r > 3.6 && own < 0.75) { kind = 6.0; tall = 0.5 + 0.5 * own2; tint = vec3(0.105, 0.092, 0.044); }
@@ -127,8 +128,8 @@ void main() {
     } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep) + 0.6 * smoothstep(0.035, 0.015, bed)) {      // boulders, more of them the higher and the steeper
       if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.050, 0.044, 0.035), vec3(0.082, 0.073, 0.058), own2);
     } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
-    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 2.3; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks
-    else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.35 + 0.4 * own2; broad = 2.2; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
+    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.65 + 0.75 * own2; broad = 1.35; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks
+    else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.45 + 0.55 * own2; broad = 1.6; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
   }
   // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)

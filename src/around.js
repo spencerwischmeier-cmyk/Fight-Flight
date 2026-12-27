@@ -602,7 +602,7 @@ export class Around {
   _trees() {
     const paint = () => { const p = treePictures(); return [...p.jobs, () => { if (!this.leafy) this.leaves(paintedSheet(p.data), PICS.w, PICS.h); }]; };
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return paint();
-    const im = new Image(); im.src = SHEET.file; inSlices(im, SHEET.w, d => this.leaves(d), () => { const jobs = paint(), next = () => { jobs.shift()?.(); if (jobs.length) requestAnimationFrame(next); }; next(); }, SHEET.h, colourStrip, 1);
+    const im = new Image(); im.decoding = 'async'; im.src = SHEET.file; inSlices(im, SHEET.w, d => this.leaves(d), () => { const jobs = paint(), next = () => { jobs.shift()?.(); if (jobs.length) requestAnimationFrame(next); }; next(); }, SHEET.h, colourStrip, 1);
     return [];
   }
   // the picture of rock (tools/bakerock.py): four grey ones side by side, 512 x 512 in four channels. Until it is here rock is plain.
