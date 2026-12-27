@@ -68,6 +68,17 @@ function oval(z, cx, cy, w, up, dn, n, e = 2) {
   return pts;
 }
 
+// The same with a sharp edge down each side (a chine): two corners stand in one place there, so the light breaks along it.
+function keel(z, cx, cy, w, up, dn, n, e = 2) {
+  const pts = [], q = 2 / e, h = n / 2;
+  for (let k = 0; k < n; k++) {
+    const top = k < h, a = (top ? k : k - h) / (h - 1) * Math.PI + (top ? 0 : Math.PI), c = k % h === 0 || k % h === h - 1 ? ((k === 0 || k === n - 1) ? 1 : -1) : Math.cos(a), s = k % h === 0 || k % h === h - 1 ? 0 : Math.sin(a);
+    pts.push([cx + w * Math.sign(c) * Math.pow(Math.abs(c), q), cy + (s >= 0 ? up : dn) * Math.sign(s) * Math.pow(Math.abs(s), q), z]);
+  }
+  return pts;
+}
+const halves = (top, bot) => (k, n) => (k < n / 2 ? top : bot);          // (paint that changes on the edge)
+
 // rows of numbers joined by a smooth curve, with more rows put between each pair
 function along(keys, sub) {
   const out = [];
@@ -91,7 +102,7 @@ function cap(P, ring, n, r, how, end) {
     for (const p of r.pts) { x += p[0] / n; y += p[1] / n; z += p[2] / n; }
     base = P.ring(r.pts, col, 1, r.r, r.sort); tip = P.v([x, y, z], colOf(col, 0, n), [0.01, 0.01, r.r ?? 0.1, r.sort ?? 0]);
   }
-  for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; if (end) P.tri(base + j, base + j1, tip); else P.tri(base + j1, base + j, tip); }
+  for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; if (r.edge && (j + 1) % (n / 2) === 0) continue; if (end) P.tri(base + j, base + j1, tip); else P.tri(base + j1, base + j, tip); }
 }
 
 // A closed skin through rings (each the same number of points, the same way round). A ring marked hard is
@@ -102,7 +113,7 @@ function skin(rings, capA, capB) {
   rings.forEach((r, k) => {
     let cur = P.ring(r.pts, r.col, r.f, r.r, r.sort);
     if (k === 0) cap(P, cur, n, r, capA, false);
-    else for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; P.quad(prev + j, prev + j1, cur + j1, cur + j); }
+    else for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; if (r.edge && (j + 1) % (n / 2) === 0) continue; P.quad(prev + j, prev + j1, cur + j1, cur + j); }
     if (k === rings.length - 1) cap(P, cur, n, r, capB, true);
     else if (r.hard) cur = P.ring(r.pts, r.col2 ?? r.col, r.f2 ?? r.f, r.r, r.sort2 ?? r.sort);
     prev = cur;
@@ -112,10 +123,10 @@ function skin(rings, capA, capB) {
 
 // A fuselage, engine pod, scoop, canopy or missile body from rows of [z, half-width, up, down, centre y, squareness].
 // o.nose / o.tail: close to that point. o.mouth: an open intake this deep. o.nozzle: a jet pipe this deep.
-// o.bands: [[from z, colour], ...] paint that changes along the length. o.x: off to one side.
+// o.bands: [[from z, colour], ...] paint that changes along the length. o.x: off to one side. o.edge: a sharp edge down each side (n even).
 function hull(rows, n, col, far, o = {}) {
   const cx = o.x ?? 0, a = rows[0], b = rows[rows.length - 1], rings = [];
-  const ov = (r, f = 1, z = r[0]) => oval(z, cx, r[4], r[1] * f, r[2] * f, r[3] * f, n, r[5]);
+  const edge = !!o.edge, ov = (r, f = 1, z = r[0]) => (edge ? keel : oval)(z, cx, r[4], r[1] * f, r[2] * f, r[3] * f, n, r[5]);
   const band = k => { let c = col; for (const [from, cc] of o.bands ?? []) if (rows[k][0] >= from - 1e-6) c = cc; return c; };
   // The finish of a close shape (the far one and the missiles stay plain): the paint's tone steps a little from
   // one stretch of skin to the next, as panels do; it is sooty toward a jet pipe and grimy round an intake's lip.
@@ -139,6 +150,7 @@ function hull(rows, n, col, far, o = {}) {
     rings.push({ pts: ov(b, 0.88), r, col: METAL, hard: true, sort: 0, sort2: 2 }, { pts: ov(b, 0.74, b[0] - o.nozzle), r, col: DARK, sort: 2 });
     capB = { col: DARK };
   } else capB = o.tail ? { apex: o.tail } : { col: o.nozzle ? DARK : band(rows.length - 1) };
+  if (edge) for (const r of rings) r.edge = true;
   const P = skin(rings, capA, capB); P.tube = { rows, x: cx }; P.glass = col === GLASS; return P;          // (foe-shade.js: what throws a shade)
 }
 
@@ -348,29 +360,37 @@ function heavy(far) {
 
 // ---- the drone. Layout: no cockpit at all: a slim body with a swollen blind nose and a camera ball under it,
 // long narrow straight wings, the engine in a pod on its back, and a tail of two fins splayed downward.
+// (round 22: built again. A flat body with a sharp edge all round it, which the wing grows out of; the engine sunk in its back behind a
+// wide flat mouth, blowing out over a scorched tray between the fins; a ball of windows under its nose. No tube in it anywhere.)
 function drone(far) {
-  const C = PAINT.drone, body = tone(C.top, C.bot), n = far ? 5 : 12, parts = [];
-  const F = [[-4.3, 0.2, 0.2, 0.16, 0.05], [-3.4, 0.42, 0.46, 0.30, 0.08], [-2.2, 0.44, 0.42, 0.34, 0.02, 2.2], [-0.5, 0.40, 0.32, 0.36, -0.02, 2.3],
-    [1.5, 0.38, 0.30, 0.36, -0.02, 2.3], [3.4, 0.28, 0.26, 0.28, 0], [4.6, 0.12, 0.12, 0.12, 0.05]];
-  parts.push(hull(rowsOf(F, far, 2), n, body, far, { nose: [0, 0.05, -4.7], tail: [0, 0.05, 5.0], bands: [[-99, C.radome], [-3.4, body]] }));
-  const E = [[0.5, 0.24, 0.24, 0.24, 0.56], [1.2, 0.31, 0.31, 0.31, 0.56], [3.2, 0.29, 0.29, 0.29, 0.56], [4.3, 0.2, 0.2, 0.2, 0.56]];
-  parts.push(hull(far ? full([E[0], E[2], E[3]]) : rowsOf(E, false, 2), far ? 5 : 10, body, far, { mouth: 0.6, nozzle: 0.5, bands: [[-99, C.trim], [1.2, body], [3.2, METAL]] }));
-  const wo = [0.3, -0.1], W = [[0, -0.9, 0.7, 0.16], [5.9, -0.1, 0.75, 0.06]];
+  const C = PAINT.drone, body = halves(C.top, C.bot), n = far ? 6 : 18, parts = [];
+  const F = [[-4.3, 0.26, 0.17, 0.12, 0.02, 1.7], [-3.5, 0.52, 0.36, 0.22, 0.03, 1.7], [-2.4, 0.66, 0.40, 0.28, 0.0, 1.7], [-1.0, 0.86, 0.36, 0.30, -0.04, 1.6],
+    [0.6, 0.98, 0.36, 0.30, -0.06, 1.6], [2.2, 0.86, 0.32, 0.26, -0.04, 1.6], [3.6, 0.62, 0.22, 0.20, 0.0, 1.7], [4.5, 0.42, 0.10, 0.14, 0.02, 1.8]];
+  parts.push(hull(far ? full([F[1], F[4], F[7]]) : rowsOf(F, false, 2), n, body, far, { edge: true, nose: [0, -0.01, -4.75], tail: far ? [0, 0.0, 4.9] : null, bands: [[-99, C.radome], [-3.5, body]] }));
+  // the engine's housing on its back: a wide low mouth, a flat pipe
+  const E = [[-0.9, 0.44, 0.16, 0.2, 0.42, 3.2], [0.1, 0.52, 0.27, 0.3, 0.38, 2.8], [1.8, 0.46, 0.29, 0.3, 0.34, 2.4], [3.2, 0.32, 0.21, 0.3, 0.34, 2.4], [4.1, 0.24, 0.16, 0.16, 0.34, 2.4]];
+  parts.push(hull(far ? full([E[0], E[2], E[4]]) : rowsOf(E, false, 2), far ? 5 : 14, C.top, far, { mouth: 0.7, nozzle: 0.55, bands: [[-99, C.trim], [-0.4, C.top], [3.5, METAL]] }));
+  const wo = [0.62, -0.06], W = [[0, -1.7, 1.75, 0.30], [0.9, -0.55, 1.35, 0.19], [5.55, 0.95, 1.62, 0.05]];
   parts.push(...(far ? both(wo, 2, W, C.top, C.bot, far) : moving(both(wo, 2, W, C.top, C.bot, far), 0.42, 0)));
-  if (!far) {          // (round 18: a wing grown out of the body, two weapons, a radar's blister, a keel, turned-up tips, aerials)
-    parts.push(lens([[-1.4, 0.40, 0.10, 0.12, -0.08], [-0.6, 0.72, 0.17, 0.17, -0.08, 1.8], [0.3, 0.80, 0.18, 0.17, -0.08, 1.8], [1.2, 0.40, 0.09, 0.12, -0.08]], 10, body, { nose: [0, -0.06, -1.9], tail: [0, -0.06, 2.1] }));
-    parts.push(lens([[-1.5, 0.22, 0.05, 0.12, -0.30], [-0.7, 0.32, 0.05, 0.19, -0.30], [0.4, 0.30, 0.05, 0.17, -0.30], [1.4, 0.18, 0.05, 0.08, -0.30]], 8, C.trim, { nose: [0, -0.3, -1.9], tail: [0, -0.3, 1.9] }));
-    parts.push(small(panel([0, -0.24], -90, [[0, 2.6, 4.3, 0.06], [0.62, 3.6, 4.5, 0.03]], C.trim, C.trim, true)), blade(0, 0.28, 90, -1.3, 0.26, 0.3, C.trim), blade(0, 0.42, 90, -3.0, 0.16, 0.22, C.trim));
+  const V = [[0, 3.1, 4.55, 0.10], [1.85, 4.35, 5.05, 0.04]];
+  parts.push(...(far ? both([0.42, 0.0], -38, V, C.trim, C.trim, far) : moving(both([0.42, 0.0], -38, V, C.top, C.bot, far), 0, 0.3)));
+  if (!far) {
+    // the tray the engine blows over, scorched; the ball it sees with, its two windows; a blister for the radar
+    parts.push(small(panel([-0.36, 0.16], 0, [[0, 3.9, 4.95, 0.06], [0.72, 3.9, 4.95, 0.06]], METAL, C.bot, true)));
+    parts.push(pod(0, -0.36, -3.55, -2.75, 0.25, C.radome, 12), pod(0, -0.39, -3.60, -3.1, 0.155, GLASS, 10));
+    parts.push(lens([[-1.5, 0.22, 0.05, 0.12, -0.28], [-0.7, 0.34, 0.05, 0.20, -0.30], [0.4, 0.32, 0.05, 0.19, -0.30], [1.6, 0.18, 0.05, 0.08, -0.28]], 10, C.trim, { nose: [0, -0.28, -2.0], tail: [0, -0.27, 2.4] }));
+    // a sail of an aerial, a keel, the pipe that reads its speed, a ridge down its back
+    parts.push(small(panel([0, -0.24], -90, [[0, 2.7, 4.2, 0.06], [0.52, 3.6, 4.4, 0.03]], C.trim, C.trim, true)), blade(0, 0.36, 90, -2.6, 0.24, 0.34, C.trim), blade(0.18, -0.26, -90, 1.9, 0.2, 0.26, C.trim));
+    parts.push(small(hull(full([[-5.6, 0.012, 0.012, 0.012, 0.0], [-4.5, 0.022, 0.022, 0.022, 0.0]]), 5, METAL_GREY, true, { nose: [0, 0.0, -5.7] })));
     for (const m of [1, -1]) {
-      const tip = tipOf([0.3, -0.1], 2, [[0, -0.9, 0.7, 0.16], [5.9, -0.1, 0.75, 0.06]], m); parts.push(small(panel([Math.abs(tip[0]) - 0.02, tip[1] - 0.01], 72, [[0, -0.1, 0.75, 0.05], [0.5, 0.42, 0.92, 0.02]], C.trim, C.trim, true, m)));
-      hung(parts, [m * 1.75, -0.10, 0.0], 'short', 0, 0.24, C.trim);
+      const tip = tipOf(wo, 2, W, m); parts.push(small(panel([Math.abs(tip[0]) - 0.02, tip[1] - 0.01], 70, [[0, 0.95, 1.62, 0.05], [0.55, 1.48, 1.86, 0.02]], C.trim, C.trim, true, m)));
+      for (const x of [1.5, 3.1, 4.6]) parts.push(pod(m * x, -0.06 + (x - 0.62) * 0.035 - 0.08, 1.0, 1.72, 0.055, C.top, 5));          // (housings of the flaps)
+      parts.push(small(panel([m > 0 ? 0.70 : 0.70, 0.13], 90, [[0, -0.6, 0.5, 0.02], [0.11, -0.5, 0.5, 0.02]], C.trim, C.trim, true, m)));          // (a fence beside the mouth)
+      hung(parts, [m * 2.05, -0.10, 0.3], 'short', 0, 0.26, C.trim);
     }
   }
-  const V = [[0, 3.3, 4.5, 0.08], [1.9, 4.2, 4.95, 0.04]];
-  parts.push(panel([0.12, 0], -40, V, C.trim, C.trim, far, 1), panel([0.12, 0], -40, V, C.trim, C.trim, far, -1));
-  if (!far) parts.push(hull(full([[-3.2, 0.14, 0.14, 0.14, -0.42], [-3.0, 0.21, 0.21, 0.21, -0.42], [-2.8, 0.14, 0.14, 0.14, -0.42]]), 8, DARK, false, { nose: [0, -0.42, -3.24], tail: [0, -0.42, -2.76] }));
   const tips = [tipOf(wo, 2, W), tipOf(wo, 2, W, -1)];
-  return { parts, scale: 1, anchors: { nozzles: [vec([0, 0.56, 4.3])], nozzleRadius: 0.16, wingtips: tips.map(t => vec(t)) } };
+  return { parts, scale: 1, anchors: { nozzles: [vec([0, 0.34, 4.1])], nozzleRadius: 0.18, wingtips: tips.map(t => vec(t)) } };
 }
 
 // ---- round 10: three big ones. A part turned about a point (a gun barrel that looks out to the side): yaw to the
@@ -535,17 +555,38 @@ function transport(far) {
 
 // ---- round 12: what the submarine sends (src/winged.js): a small unmanned aircraft with a warhead. Straight wings half way
 // along a round body, an intake under its belly, three fins; sea-dark on top, so that it is hard to see from above.
+// (round 22: built again. A blade of a body, sharp down both sides, with a slanting window for its eye, the mouth of its engine on its back, wings swept
+// back that unfolded from knuckles at their roots, two fins leaning out and two small ones under it, and the scorched ring its booster fell from.)
 function winged(far) {
-  const C = PAINT.winged, body = tone(C.top, C.bot), n = far ? 6 : 16, parts = [];
-  const F = [[-6.0, 0.34, 0.34, 0.34, 0], [-5.2, 0.62, 0.62, 0.62, 0], [-3.9, 0.78, 0.78, 0.78, 0], [2.6, 0.78, 0.78, 0.78, 0], [4.8, 0.62, 0.62, 0.62, 0.02], [6.2, 0.42, 0.42, 0.42, 0.04]];
-  parts.push(hull(far ? full([F[1], F[3], F[5]]) : rowsOf(F, false, 2), n, body, far, { nose: [0, -0.02, -6.7], nozzle: 0.7, bands: [[-99, C.radome], [-3.9, body], [2.6, C.trim], [3.3, body]] }));
-  parts.push(hull(far ? full([[-0.4, 0.5, 0.42, 0.3, -0.95], [3.6, 0.3, 0.3, 0.2, -0.7]]) : rowsOf([[-0.9, 0.52, 0.42, 0.34, -1.0, 2.6], [0.8, 0.55, 0.46, 0.36, -0.95, 2.6], [3.4, 0.3, 0.3, 0.2, -0.65]], false, 2), far ? 5 : 12, body, far, { mouth: 0.6 }));
-  const W = [[0, -1.5, 0.9, 0.24], [4.6, -0.9, 0.75, 0.1]], wo = [0.6, 0.15];
-  parts.push(...both(wo, 1, W, C.top, C.bot, far));
-  const V = [[0, 4.0, 6.1, 0.18], [1.75, 5.0, 6.3, 0.08]];
-  parts.push(panel([0, 0.35], 90, V, C.top, C.top, far, 1), ...both([0.35, -0.1], -28, V, C.top, C.bot, far));
-  const tips = [tipOf(wo, 1, W), tipOf(wo, 1, W, -1)];
-  return { parts, scale: 1, anchors: { nozzles: [vec([0, 0.04, 6.2])], nozzleRadius: 0.34, wingtips: tips.map(t => vec(t)) } };
+  const C = PAINT.winged, body = halves(C.top, C.bot), n = far ? 6 : 20, parts = [];
+  const F = [[-6.0, 0.36, 0.20, 0.22, -0.16, 1.5], [-5.2, 0.60, 0.40, 0.36, -0.10, 1.5], [-3.8, 0.84, 0.60, 0.48, -0.03, 1.55], [-1.4, 0.94, 0.68, 0.54, 0, 1.65],
+    [2.2, 0.92, 0.66, 0.54, 0, 1.7], [4.2, 0.72, 0.56, 0.48, 0.02, 1.85], [5.4, 0.50, 0.48, 0.44, 0.04, 2], [6.2, 0.42, 0.42, 0.42, 0.04, 2]];
+  parts.push(hull(far ? full([F[1], F[3], F[4], F[7]]) : rowsOf(F, false, 2), n, body, far, { edge: true, nose: [0, -0.22, -6.75], nozzle: 0.7, bands: far ? [[-99, C.radome], [-1.4, body]] : [[-99, C.radome], [-4.5, body], [5.4, METAL]] }));
+  // the mouth on its back, and the long fairing behind it
+  const I = [[-1.9, 0.40, 0.24, 0.3, 0.66, 3.2], [-0.8, 0.48, 0.34, 0.3, 0.60, 2.8], [1.4, 0.42, 0.28, 0.3, 0.54, 2.4], [3.6, 0.24, 0.12, 0.2, 0.52, 2.2]];
+  parts.push(hull(far ? full([I[0], I[2]]) : rowsOf(I, false, 2), far ? 5 : 14, C.top, far, { mouth: 0.9, tail: [0, 0.52, 5.0] }));
+  const wo = [0.66, 0.04], W = [[0, -1.9, 1.3, 0.24], [0.8, -1.0, 1.25, 0.20], [4.55, 1.35, 2.15, 0.06]];
+  parts.push(...(far ? both(wo, -2, W, C.top, C.bot, far) : moving(both(wo, -2, W, C.top, C.bot, far), 0.3, 0.1)));
+  const V = [[0, 4.0, 5.95, 0.16], [1.55, 5.25, 6.35, 0.06]], cant = 52, tip = () => [0.32 + Math.cos(cant * DEG) * 1.55, 0.26 + Math.sin(cant * DEG) * 1.55];
+  parts.push(...(far ? both([0.32, 0.26], cant, V, C.top, C.top, far) : moving(both([0.32, 0.26], cant, V, C.top, C.top, far), 0.1, 0.25)));
+  if (!far) {
+    parts.push(...both(tip(), cant, [[0, 5.25, 6.35, 0.062], [0.34, 5.55, 6.42, 0.03]], C.trim, C.trim, true).map(small));          // (their tips orange: a crew must see it on the deck)
+    parts.push(...both([0.34, -0.22], -40, [[0, 4.5, 5.9, 0.10], [0.85, 5.35, 6.1, 0.04]], C.top, C.bot, true).map(small));
+    // the slanting window its eye looks out of, and the ball in it; the plate that lies under the mouth on its back
+    parts.push(lens([[-6.1, 0.13, 0.05, 0.10, -0.30], [-5.7, 0.21, 0.06, 0.15, -0.36], [-5.1, 0.22, 0.06, 0.13, -0.42], [-4.7, 0.12, 0.05, 0.06, -0.44]], 10, GLASS, { nose: [0, -0.28, -6.35], tail: [0, -0.44, -4.4] }));
+    parts.push(small(panel([-0.42, 0.62], 0, [[0, -2.5, -1.4, 0.03], [0.84, -2.5, -1.4, 0.03]], METAL_GREY, C.top, true)));
+    // the ring the booster was clamped to, a collar of stubs on it; a warning line in orange round the body
+    parts.push(small(hull(full([[5.62, 0.52, 0.51, 0.49, 0.04], [5.78, 0.55, 0.54, 0.52, 0.04], [5.96, 0.51, 0.50, 0.49, 0.04]]), 16, METAL_GREY, false)));
+    // aerials: a blade behind the mouth, two under the belly, a flat blister that measures its height
+    parts.push(blade(0, 0.72, 90, 2.5, 0.34, 0.42, C.radome), blade(0, -0.5, -90, -2.7, 0.24, 0.32, C.radome), pod(0, -0.50, -0.6, 1.2, 0.20, C.radome, 8, 1.5), pod(0, 0.62, -4.5, -3.0, 0.10, C.top, 6, 1.6));
+    for (const m of [1, -1]) {
+      parts.push(pod(m * 0.98, 0.03, -1.9, 1.6, 0.17, C.top, 8, 0.9), pod(m * 0.56, -0.38, -3.9, 4.0, 0.085, C.bot, 6), pod(m * 0.62, 0.40, -3.2, -0.6, 0.05, C.top, 5));          // (the knuckle its wing unfolded on; a pipe for the wires down each flank)
+      parts.push(pod(m * 2.4, -0.10, 0.9, 1.95, 0.06, C.top, 5), pod(m * 5.18, -0.12, 1.2, 2.45, 0.05, C.trim, 5));
+      for (let k = 0; k < 3; k++) { const a = (20 + k * 60) * DEG; parts.push(pod(m * Math.cos(a) * 0.53, 0.04 + Math.sin(a) * 0.52, 5.55, 6.02, 0.05, METAL_GREY, 5)); }
+    }
+  }
+  const tips = [tipOf(wo, -2, W), tipOf(wo, -2, W, -1)];
+  return { parts, scale: 1, anchors: { nozzles: [vec([0, 0.04, 6.2])], nozzleRadius: 0.32, wingtips: tips.map(t => vec(t)) } };
 }
 // ---- two helicopters (src/heli.js flies them; their rotors are drawn by src/foe-moving.js). The slim one: two seats one behind the
 // other under stepped flat panes, stub wings that carry rocket drums, a chin gun, and a fan shut inside its tail fin.
@@ -685,7 +726,7 @@ export function buildRotor(blades = 5) {
 const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport, winged, heli, lifter, skimmer };
 // (a mesh of each is made at the start and draws nothing until one is sent up; the transport flies for the friends' side)
 export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport', 'winged', 'heli', 'lifter', 'skimmer'];
-export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4500, 300], heavy: [6000, 400], drone: [2200, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [1500, 150], heli: [4000, 450], lifter: [4500, 500], skimmer: [8000, 700] };      // triangles: close, far
+export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4500, 300], heavy: [6000, 400], drone: [2600, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [2800, 150], heli: [4000, 450], lifter: [4500, 500], skimmer: [8000, 700] };      // triangles: close, far
 
 // One merged mesh for a kind of enemy: far = false the close-up shape, true the far-off one.
 // bare: without the parts that turn by themselves (the gunship's turrets, the jammer's disc: buildMoving has those).
