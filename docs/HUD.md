@@ -43,6 +43,13 @@ never for a target within three degrees of the nose, which he is aiming at. What
 It neither helps nor hinders with a target under the buttons: the far picture does not move.
 **Small notices** (`SMALL` in `src/spots.js`: Miss, Missile evaded, Taking fire, Flak ...) come every ten to twenty seconds at most and never while a notice that says something is being read. The "You fly" card shows in the take-off film only.
 
+## One hand for all of it (round 26)
+
+Every word on the canvas is written by `wordAt(g, text, x, y)` and every line drawn by `lineOf(g, colour, width)` in `src/glare.js`: a thin dark edge (`WORD`, `LINE`, `EDGE`: they widen a little on white), never a thick outline.
+Use them (or `hud._text`, `hud._stroke`, which do) and not strokes of your own. Two sizes of words: 11 for names and distances, 16 for the one warning; nothing under 11. The thumb buttons and all figures wear the narrow face (`--display`).
+The chosen target: thin corners; a faint ring once it is in range; on that ring a bright arc as the lock comes; locked, the square runs in on him in a sixth of a second (`_lock`, `_lockAt`) with a tick at the middle of each side. A missile out of the picture: a thin arc with a blade on it, thickest the way it comes from, thicker the nearer.
+The arrow to a chosen target behind him passes over the radar, as the missile's arc does (`_lift`). `ZOOM=2 node tools/hudlook.mjs wave chase 852x393 white` shows it as sharp as a phone; `DPR=2` before the `chrome` form.
+
 ## Read on white (`src/glare.js`, round 13)
 
 `game.hud.glare.level`, 0 to 3: how bright the picture is behind the words. Nothing is read back from the picture: the sky's table

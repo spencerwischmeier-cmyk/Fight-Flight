@@ -60,7 +60,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 
 - **A page comes in** from the right going on and from the left going back (`body[data-went]`, set as a `data-back` button is pressed), 200 ms, transform and opacity alone: `pg-in` in
   index.html, "the pages of the menus". Everything there hangs on elements that have just stopped being `hidden`; a page that a test drives gets no shift. Nothing moves under `prefers-reduced-motion`.
-- **No picture cuts to the next**: `#page-dark`, one flat sheet over the pages, goes from 0.7 to nothing in 170 ms as one of them is shown (never in a flight).
+- **Nothing is black between two pages** (round 26, src/menu-pages.js): while a page's photograph comes up, the one he came from lies under it (`.was`); from the main menu and the hangar the world's last picture does, and the page's dark ground closes over it. `#page-dark`, one thin shade, goes from 0.32 to nothing in 200 ms as a page is shown (never in a flight).
 - **The ring glides**: `#glide`, one element, runs from the last button to the next (only while the ring is out).
 - **`runUp(el, n, { from, ms, wait, say })`** writes a figure that runs up; `settle()` puts them all at their end.
 - **L1 and R1**: `game.menus.pages.turns.set('<panel id>', by => ...)`: the next aircraft, sky, side of the list, half of a briefing over the table. Settings, the pause menu and the hangar read
@@ -97,6 +97,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   (`fillScreen()` in src/shell.js puts that right: `html.tall`, the body is the box everything fixed is measured from, `innerHeight` tells the true height; tools/fillscreentest.node.mjs), it blurs what lies within some 30 points under its bar
   (so `--gt` is the bar and 30 more), and it made single lines of small print larger (`text-size-adjust` stops it). `tools/menulook`, `hallpages`, `tablereal` photograph upright pages with those margins. The rules for upright pages are together at the
   end of the zone "the way in": a photograph is a band as large as lets the whole aircraft stand clear (`--band`), its name over it, its words under it. `SIZES=p UPW=360` before `menulook` takes only those.
+- **On its side** `tools/menulook` photographs his phone too (852 x 393, 59 kept free left and right, 21 below) and says which words are under eleven points: none may be. `DPR=2` before it: as sharp as he sees it. The hangar's panel on its side has its rules together ("the hangar on its side"): the aircraft's name stands at the left alone.
 - **The main menu's ways** each show at their right what they lead to (`views()` in src/menus.js, `.shot`).
 - **The hangar's page** says which aircraft stands there, large at the top left (`#hg-on`), as the page of choosing does; "Hangar" and the credits are the line above.
 - **The end of an act** (`#mission-end`, showEnd in src/missions.js): "Act one complete" after ten, its amber button leading on to the eleventh mission by name, and Sundial's goodbye kept for later; "Campaign complete" after fifteen, with a button from the one page to the other.
