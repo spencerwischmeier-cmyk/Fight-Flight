@@ -86,7 +86,7 @@ export class Approach {
     this.u += c * Math.cos(this.psi); this.v += c * Math.sin(this.psi) + this.wind * dt; this.h += Math.sin(this.gam) * go * dt;
     this.sink = -Math.sin(this.gam) * go;
     this.acc = (this.spd - before) / dt;
-    const nose = clamp(this.gam + clamp(6.5 + (this.ref - this.spd) * 0.26, 2, 12) * DEG, -8 * DEG, 11 * DEG);
+    const nose = clamp(this.gam + clamp(6.5 + (this.ref - this.spd) * 0.26, 2, 12) * DEG, -8 * DEG, Math.min(11 * DEG, (this.stance.tail ?? 1) + 0.5 * DEG * clamp(this.h - 1.5, 0, 22)));      // (close to the ground no higher than its tail has room for)
     this.pitch += (nose - this.pitch) * ease(dt, 6);
     // through a ring?
     let news = '';

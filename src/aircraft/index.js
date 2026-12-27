@@ -129,7 +129,7 @@ function tidy(id, raw, entry, source) {
       const origin = v3(h.origin), axis = v3(h.axis).normalize();
       // `parent` mounts this mover ON another one (a flap on a swinging wing): its origin is then measured from the
       // parent's hinge. `rest` is where its hinge is in the aircraft's own coordinates with nothing turned.
-      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: by.turn ? Infinity : d.max ?? 0.6, parent: d.parent ?? null, rest: origin.clone(), stays: !!d.stays });
+      movers.push({ name, geo: g, material: d.material ?? materials[name] ?? 'skin', origin, axis, by, max: by.turn ? Infinity : d.max ?? 0.6, down: d.down ?? null, parent: d.parent ?? null, rest: origin.clone(), stays: !!d.stays });
     } else { parts[name] = g; box.union(b); }
   }
   const byName = Object.fromEntries(movers.map(m => [m.name, m]));
@@ -274,9 +274,22 @@ export function poseOf(model, input = {}, out = {}) {
   for (const m of model.movers) {
     let a = 0;
     for (const k in m.by) { const v = input[k] ?? 0, g = m.by[k]; a += (typeof g === 'number' ? g : v < 0 ? g[0] : g[1]) * v; }
-    out[m.name] = Math.min(m.max, Math.max(-m.max, a));
+    // (`down`: the most it opens with the wheels down: a plate under the belly would go through the runway)
+    const most = m.down != null && input.gear > 0 ? m.max + (m.down - m.max) * Math.min(1, input.gear * 2) : m.max;
+    out[m.name] = Math.min(most, Math.max(-most, a));
   }
   return out;
+}
+
+// How far the nose may come up on the main wheels before anything behind them meets the ground, in radians, with the legs
+// given by a hand's breadth (12 cm). src/landing.js asks once a landing; Infinity without wheels.
+export function tailRoom(model) {
+  const G = model.anchors.gear; if (!G.length) return Infinity;
+  const z0 = Math.max(...G.map(p => p.z)), y0 = Math.min(...G.map(p => p.y)) + 0.12; let k = Infinity;
+  const look = (g, x) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i) + (x?.z ?? 0) - z0; if (z > 0.3) k = Math.min(k, (p.getY(i) + (x?.y ?? 0) - y0) / z); } };
+  for (const g of Object.values(model.parts)) look(g);
+  for (const m of model.movers) if (!('gear' in m.by || 'hook' in m.by || 'bar' in m.by || 'press' in m.by || 'dip' in m.by || 'bay' in m.by || model.moverByName[m.parent]?.by.gear)) look(m.geo, m.rest);
+  return Math.atan(k);
 }
 
 // Where an anchor is, in the aircraft's own coordinates, for a pose from poseOf(): the same point for an ordinary

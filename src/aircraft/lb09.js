@@ -158,7 +158,7 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     skin.push(can.fairing);
     const brake = K.airbrake({ ...BRAKE, skinY: bottomY, up: -1, thick: 0.025, uv: F.uvBottom });
-    F.mover(out, 'brake', brake.moving, brake.hinge.origin, brake.hinge.axis, { brake: 58 * DEG, max: 60 * DEG });
+    F.mover(out, 'brake', brake.moving, brake.hinge.origin, brake.hinge.axis, { brake: 58 * DEG, max: 60 * DEG, down: 20 * DEG });      // (`down`: with the wheels down it stops short of the runway)
     if (!plain) dark.push(brake.well);
     yield;
     const lug = cover({ z: LUG_Z, skinY: topY, uv: F.uvTop, plain }); skin.push(...lug.skin); dark.push(...lug.dark);

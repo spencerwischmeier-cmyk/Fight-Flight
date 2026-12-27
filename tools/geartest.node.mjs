@@ -4,7 +4,9 @@
 import { IDS as THESE } from './ids.mjs';
 import * as THREE from 'three';
 import { AIRFRAMES } from '../src/airframes.js';
-import { buildAircraft, poseOf, anchorNow } from '../src/aircraft/index.js';
+import { buildAircraft, poseOf, anchorNow, tailRoom } from '../src/aircraft/index.js';
+import { stance } from '../src/takeoff.js';
+import { Approach, LAND } from '../src/approach.js';
 import { standing, STORE } from '../src/aircraft/gear-show.js';
 import { GEAR_SETS, GEAR_FOLDS, GEAR_SEARCH, skinGrid } from '../src/aircraft/gear.js';
 import { mountAircraft, poseMovers } from '../src/jet-mount.js';
@@ -32,6 +34,22 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   const rest = poseOf(m, { gear: 1 });
   for (const r of m.anchors.rails) lower(anchorNow(m, rest, r, v).y - STORE.drop - 0.2, 'a missile');
   check(`${t} everything is ${CLEAR} m or more off the ground`, low - ground >= CLEAR - 1e-6, `${what} is ${(low - ground).toFixed(2)} m up`);
+  // on the runway with the air brake out and the flaps down, level and with the nose up: nothing within a hand and a half of the ground (round 24: three belly
+  // brakes went through the runway in every landing); and room for the tail in an ordinary landing (5.3 degrees) and in the take-off film (8), which has its legs at full length
+  {
+    const S = stance(G), room = tailRoom(m); let low2 = 9, who = '';
+    const g3 = standing(a.id, { floor: false, stores: false, input: { gear: 1, brake: 1, flap: 1 } }); g3.updateMatrixWorld(true);
+    for (const pitch of [S.sit, 5.3 * Math.PI / 180]) { const c = Math.cos(pitch), s = Math.sin(pitch), up = S.clear(pitch); g3.traverse(o => { if (!o.isMesh || gearOnly(m.moverByName[o.name] ?? { by: {}, name: '' }) || !(o.name in m.parts || o.name in m.moverByName) || /hook|launchBar/.test(o.name)) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const y = v.y * c - v.z * s + up; if (y < low2) { low2 = y; who = `${o.name} at ${v.toArray().map(x => x.toFixed(1))}`; } } }); }
+    check(`${t} braking on the runway, all of it is clear`, low2 > 0.2, `${who}: ${low2.toFixed(2)} m`);
+    check(`${t} its tail has room for a landing`, room > 6.5 * Math.PI / 180, (room * 57.3).toFixed(1));
+    S.tail = room; let worst = 0;
+    for (const [slow, stick] of [[0, 0], [14, 0.25], [18, 0.3]]) {
+      const A = new Approach({ way: { x: 0, y: 0, z: 0, dx: 0, dz: -1, rx: 1, rz: 0, half: 1300, aim: -900, heading: 0 }, stance: S, level: 'easy', stall: 90, heightAt: () => 0 });
+      for (let i = 0; i < 9000 && A.phase === 'air'; i++) { if (A.step(1 / 60, 0, A.h < 5 ? stick : 0) === 'late') break; if (slow && A.h < 60) A.spd = Math.min(A.spd, A.ref - slow); }
+      if (A.phase === 'roll') worst = Math.max(worst, A.pitch);
+    }
+    check(`${t} landed slow with the nose held up, the tail does not strike`, worst > 0.08 && worst <= room + 0.0045, `${(worst * 57.3).toFixed(1)} of ${(room * 57.3).toFixed(1)}`);
+  }
   // gear down: where every corner of the undercarriage really is
   const group = standing(a.id, { floor: false, stores: false });
   group.updateMatrixWorld(true);
