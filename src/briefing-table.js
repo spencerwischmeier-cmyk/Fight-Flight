@@ -175,7 +175,9 @@ export function installTable({ renderer, world, post }) {
   const said = t => { if (cap && cap.textContent !== t) cap.textContent = t; };
   function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length); }
   // what the eye has to hold from this cue to the next one that moves it
-  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => pointsOf(c, P3, K()));
+  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
+  // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
+  function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   function glance(c, rest) {
     if (!c.look) { seg ??= { near: 2.6, pts: [], age: 0 }; seg.pts.push(...points([c])); return; }
     const l = c.look, till = rest.findIndex(r => r.look), P = points([c, ...(till < 0 ? rest : rest.slice(0, till))]); place(l.at[0], l.at[1], 0, want.at); want.d = l.d * free.near; want.pitch = l.pitch ?? 31; if (l.yaw != null) { let y = l.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw = y; }
