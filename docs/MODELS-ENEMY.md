@@ -1,6 +1,6 @@
 # Enemy aircraft and missile models
 
-New in round 22, at the very end: **the fighter, the drone and the winged missile built again**. Before it, round 21: **the skimmer**, which lives on the sea.
+New in round 23, at the very end: **the heavy, the jammer and the gunship with edged bodies**, and **the glint**. New in round 22, before it: **the fighter, the drone and the winged missile built again**. Before it, round 21: **the skimmer**, which lives on the sea.
 
 New in round 12: **the Hollowtide** (a submarine) and its **winged missiles**, **helicopters**, and **searchlights that matter**.
 
@@ -684,3 +684,11 @@ See it: `node tools/foeeye.mjs shots/x.png 'skimmer:rear,skimmer:front' 1.35`; `
 - **Ships**: a dozen men on deck (`crew` in `ships-shape.js`, told by the last number of their colour, `MAN`; gone once she burns) and smoke out of the funnel (`funnelSmoke` in `ships.js`: eleven puffs that follow from the clock, dark once she is hurt, within 3.6 km).
 - **A whole fight in one picture, without a browser**: `node tools/posterlab.mjs shots/x.png dusk,noon,night 1100 520` (2532 1170 is his phone): ten jets on paths laid by hand, a kill, a missile, flak, flares, a burning escort. A minute. On the real page, with his own jet in it:
   `timeout 440 node tools/killreal.chrome.mjs poster close ships` (`posternoon`, `closedusk`; `DRY=1` first).
+
+## Round 23: three big ones with an edge, and what finds an enemy by eye
+
+- **Heavy, jammer, gunship** (`edge: true` in `hull`; the number of points round must be even, in the far shape too): each has a long low nose, flat along its sides, that runs back into the wing's root; the heavy's four round engines are two flat housings with one wide mouth each, a plate down its middle and two pipes
+  behind; the others' engines have square mouths with dark lips. The jammer's whiskers are swept back and dark, its stripe narrow and behind the disc's middle. Anchors, spans and what moves are where they were. Triangles near / far: heavy 4,908 / 278 (was 4,920 / 374), jammer 4,988 / 322 (4,872 / 352), gunship 5,228 / 410 (5,184 / 426).
+- **The sky's light on them**: they took half of what the player's own paint takes (`withFar` in `src/effects.js`): now sun to shade is four to one on both. Ships were right and are as they were.
+- **The glint** (`glint` in `src/combat.js`): from 220 m to 7 km the sun throws a dim spark off the glass and a flash off the flat of a wing or its side when that stands half way between the sun and the eye; orange at dusk, none at night, none behind a cloud (asked four times a second an aircraft). One glow each, no draw call.
+- Checks: `node tools/foeglinttest.node.mjs` (glint, sparks, flak). Pictures: `node tools/foeeye.mjs shots/x.png 'heavy:rear@dusk,...' 1.3`; `GUN=1` walks a burst of the gun over it, `BURN=0.7` lights the burner, `DOES` and `THEN` are lines of JavaScript before and after it is laid out (`FOE` is the aircraft).

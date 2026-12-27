@@ -51,6 +51,7 @@ export function withFar(mat, far) {
         #include <dithering_fragment>`);
     // (LOOK, round 10) aircraft give back as much of the sun and the sky as the player's own does (`jet.day`: less of
     // both at noon, when grey paint came out white). Known by being metal: ships and sites are not (0.05).
+    // (round 23: a quarter of what is held back of the sky is let through to them, so that sun to shade is four to one, as on the player's own paint, PAINT_SKY in jet.js; it was six to one)
     if (under) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFarMap; uniform vec3 uFarDrift, uFarSun; uniform float uFarLow; varying float vFarSun;');
       // (and what comes up from the sea and the land lights its belly, as the player's: BELOW_LIGHT)
@@ -59,7 +60,7 @@ export function withFar(mat, far) {
         { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y; reflectedLight.indirectDiffuse += uFarBelow * (down * down * uDay.x / max(uDay.y, 0.1)) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`);
     }
     if (day) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uDay;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uDay.y; reflectedLight.indirectSpecular *= 0.25 + 0.75 * uDay.y;');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= mix(uDay.y, 1.0, 0.25); reflectedLight.indirectSpecular *= 0.25 + 0.75 * uDay.y;');
   };
   mat.customProgramCacheKey = () => 'far-' + mat.type + (day ? '-day' : '') + (under ? '-shade' : '');
   return mat;
@@ -82,6 +83,7 @@ export class Sprites {
     this.material = new THREE.ShaderMaterial({
       uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uBoil: wantBoil(), uBurst: BURST, uHeat: HEAT, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       // what a puff is, by `rag`: 0 a clean glow; up to 1 old soft smoke, or a flame if it glows; 2 hard rolling smoke (with fire in it if it glows); 3 the same as dust, the colour of earth;
+      // (0 with `shade` 1.3: a spark, a line that is bright at its head and dies away behind it)
       // 4 a jet of water, 4.4 the same of earth; 5 soft smoke whatever it does; 6 the burst of a missile (src/burst-picture.js): g is which of its pictures, r how brightly it burns, `streak` half
       // its height along the way it flew; r under 0: water thrown up, whose pictures lie behind the burst's. `seed`: which lump (its whole part) and how it is turned (the rest: let that creep and it rolls).
       vertexShader: /* glsl */`
@@ -121,7 +123,7 @@ export class Sprites {
         void main() {
           float r = length(vUv);
           if ((r > 1.0 && vCell.z < 4.5) || vSeen < 0.01) discard;
-          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * (vHow.x > 1.2 ? uFireK * uFireK : 1.0) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)) * vSeen; return; }
+          if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.25 && vHow.x < 1.35 ? exp(-vUv.x * vUv.x * 5.0) * (1.0 - r * r) * (0.10 + 0.90 * smoothstep(-0.9, 0.7, vUv.y)) : vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * (vHow.x > 1.2 ? uFireK * uFireK : 1.0) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)) * vSeen; return; }
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
           vec2 q = vQ * 0.97 + (n - 0.5) * 0.07; vec4 t; float heat = 0.0;
           if (vCell.z > 4.5) {          // the burst: two of its pictures, one going over into the next
@@ -271,9 +273,10 @@ export class Ribbons {
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
           float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
+          // (round 23: more of it from the side the sun stands on and less from nowhere: at dusk a trail is orange along one edge and the grey of the sky along the other. It was one salmon from edge to edge)
           // lit as the round thing it stands for, bulge by bulge; and with the sun behind it the thin edges shine
           vec2 lean = (t.rg - 0.50196) * 2.0; float back = max(-vAge.z, 0.0);
-          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * (vAge.z > 0.0 ? vAge.z : vAge.z * (1.0 - 0.8 * min(vMisc.w, 1.0))) * t.a, 0.0) + back * back * 1.2 * mix(1.0 - t.a * 0.95, 0.45, smoothstep(0.06, 0.32, px)) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
+          float sun = max(t.b * 0.74 + 1.55 * (lean.x * vAge.w + lean.y * vAge.y) + 0.36 * (vAge.z > 0.0 ? vAge.z : vAge.z * (1.0 - 0.8 * min(vMisc.w, 1.0))) * t.a, 0.0) + back * back * 1.2 * mix(1.0 - t.a * 0.95, 0.45, smoothstep(0.06, 0.32, px)) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
           vec3 col = vMisc.w * (0.8 + 0.2 * smoothstep(0.1, 0.6, vMisc.w)) * mix(vec3(1.0, 0.91, 0.78), vec3(1.0), smoothstep(0.15, 0.5, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15 + vFire * (0.1 + t.b + 0.3 * lean.y * lean.y));
           gl_FragColor = vec4(mix(uHaze, col, vLeft), a * vSeen * (1.0 - cloudInFront(vDist)));
         }`,

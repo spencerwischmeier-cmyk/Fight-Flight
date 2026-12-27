@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const rnd = (k = 1) => (Math.random() * 2 - 1) * k;
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _off = new THREE.Vector3(), _q = new THREE.Quaternion();
 const ZAXIS = new THREE.Vector3(0, 0, 1);
 
 // How far gone an aircraft is, by the share of its armour it has lost: 0 nothing to see; 1 a thin white trail (fuel
@@ -40,11 +40,12 @@ export function hurtShows(C, e, at) {
   return lv;
 }
 
-// Sparks: streaks of light thrown off a thing that is moving at `vel`, slowing in the air as they burn out.
-export function sparks(C, pos, vel, n, v, k = 1) {
+// Sparks: streaks of light thrown off a thing that is moving at `vel`, slowing in the air as they burn out. off: the way out of the skin where it was struck (or null: all round).
+// (round 23: each its own speed, life and heat, most of them slow and soon gone. All alike they were a drawing of a star)
+export function sparks(C, pos, vel, n, v, k = 1, off = null) {
   for (let i = 0; i < n; i++) {
-    _b.set(rnd(1), rnd(1) + 0.2, rnd(1)).normalize().multiplyScalar(v * (0.5 + Math.random()));
-    const p = C._spawn('glint', pos, (vel?.x ?? 0) + _b.x, (vel?.y ?? 0) + _b.y, (vel?.z ?? 0) + _b.z, 0.16 + Math.random() * 0.3, 0.26 * k, 0.12 * k);
+    const u = Math.random(), fast = 0.12 + 1.25 * u * u; _b.set(rnd(1), rnd(1) + 0.2, rnd(1)); if (off) _b.addScaledVector(off, 0.8); _b.normalize().multiplyScalar(v * fast);
+    const p = C._spawn('glint', pos, (vel?.x ?? 0) + _b.x, (vel?.y ?? 0) + _b.y, (vel?.z ?? 0) + _b.z, 0.07 + 0.34 * Math.random() * (1.2 - 0.6 * u), 0.26 * k, 0.12 * k);
     if (p) { p.rx = _b.x; p.ry = _b.y; p.rz = _b.z; }
   }
 }
@@ -69,9 +70,12 @@ export function gunStrike(C, pos, k, vel, e) {
   const vx = vel?.x ?? 0, vy = vel?.y ?? 0, vz = vel?.z ?? 0, n = C.strikeN = (C.strikeN ?? 0) + 1;
   // (the jet is a bigger thing than its middle: strikes walk about over it, so a burst is seen to rake it)
   _a.copy(pos); if (e && !e.ship) _a.set(e.pos.x + rnd(2.4) * e.size, e.pos.y + rnd(0.8) * e.size, e.pos.z + rnd(2.4) * e.size);
-  C._spawn('flash', _a, vx, vy, vz, 0.05, 0.7 * k, (1.3 + 1.3 * Math.random()) * k);          // (a wink of white, not a lamp: it was thirteen metres wide)
-  sparks(C, _a, vel, 5, 55, 1.2 * k);
-  if (n % 2) C._spawn('smoke', _a, vx * 0.8, vy * 0.8 + 2, vz * 0.8, 0.7, 0.7, 4.2 * k);
+  // (from further off a brighter one, or he does not see that he hits: twice as wide at 400 m as beside it)
+  const wide = k * (1 + clamp((Math.hypot(_a.x - C.player.pos.x, _a.y - C.player.pos.y, _a.z - C.player.pos.z) - 80) / 300, 0, 1.4));
+  { const p = C._spawn('flash', _a, vx, vy, vz, 0.05, 0.5 * wide, (0.6 + 0.8 * Math.random()) * wide); if (p) { p.rx = rnd(1.1) * k; p.ry = rnd(1.1) * k; p.rz = rnd(1.1) * k; } }          // (a wink of white, not a lamp: it was thirteen metres wide. Drawn out some way or other, no two alike: a round one is a lamp again)
+  if (e && !e.ship) _b.copy(_a).sub(e.pos).normalize(); else _b.set(0, 1, 0);
+  sparks(C, _a, vel, 6, 55, 1.2 * k, _off.copy(_b));
+  if (n % 2) C._spawn('smoke', _a, vx * 0.8, vy * 0.8 + 2, vz * 0.8, 0.35 + 0.3 * Math.random(), 0.5, (1.4 + 1.6 * Math.random()) * k);
   if (e && !e.ship && !e.fort && n % 3 === 0) scrap(C, e, _a, 0.7);
 }
 
