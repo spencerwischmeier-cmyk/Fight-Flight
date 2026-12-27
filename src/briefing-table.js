@@ -24,7 +24,7 @@ export function installTable({ renderer, world, post }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 2, 0.05, 30), T = { value: 0 }, RES = { value: new THREE.Vector2(844, 390) };
   const grade = { ...gradeFor('studio'), exposure: 1, bloom: 0.15, black: 0.004, sat: 1.04, shade: [1, 1, 1], light: [1, 1, 1], corner: 0.72, from: [0.6, 2.4] };
   let plan = null, id = null, cues = [], marks = [], clock = 0, line = -1, at = 0, dur = 1, waited = 0, spoken = false, over = false, shut = 0, seg = null, held = 0, struck = 0;
-  const hand = { yaw: 0, pitch: 0, zoom: 0, id: null, x: 0, y: 0, two: 0, still: 9 };
+  const hand = { yaw: 0, pitch: 0, zoom: 0, two: 0, still: 9 };
   // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
@@ -179,10 +179,17 @@ export function installTable({ renderer, world, post }) {
     const l = c.look, till = rest.findIndex(r => r.look), P = points([c, ...(till < 0 ? rest : rest.slice(0, till))]); place(l.at[0], l.at[1], 0, want.at); want.d = l.d * free.near; want.pitch = l.pitch ?? 31; if (l.yaw != null) { let y = l.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw = y; }
     seg = { near: l.d, pts: P, age: 0 }; for (let i = 0; i < 6; i++) fit(want, P, free, seg.near);
   }
-  function next(i) { line = i; at = 0; cues = [...(plan.lines[i] ?? [])]; dur = lens[i] ?? 3; }
+  function next(i) { tour = null; line = i; at = 0; cues = [...(plan.lines[i] ?? [])]; dur = lens[i] ?? 3; }
   const take = still => { const c = cues.shift(); glance(c, cues); bring(c, still); };
   // the end of it: everything there at once, and the eye goes slowly round it all
-  function rest() { over = true; show(1); if (skip) skip.textContent = 'Replay'; seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = 34; }
+  function rest() { over = true; show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; whole(); }
+  function whole() { seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = 34; }
+  // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
+  let tour = null;
+  function wander(dt) {
+    if (!tour || tour.stops.length < 2 || hand.still < 7 || pts.size) return; if ((tour.t += dt) < (tour.i < 0 ? 11 : 8)) return; tour.t = 0;
+    if (++tour.i >= tour.stops.length) { tour.i = -1; tour.again = true; whole(); return; } const [c, l] = tour.stops[tour.i], yaw = want.yaw; glance(c, l.slice(1)); if (Math.abs(want.yaw - yaw) > 70) want.yaw = yaw + Math.sign(want.yaw - yaw) * 70;
+  }
   function end() { while (line < plan.lines.length) { while (cues.length) take(true); if (line >= plan.lines.length - 1) break; next(line + 1); } said(words[words.length - 1]?.[1] ?? ''); rest(); }
   function follow(dt) {
     if (over) { if (words.length) said(words[words.length - 1][1]); return; }
@@ -241,9 +248,11 @@ export function installTable({ renderer, world, post }) {
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
     if (clock > 0.5 && !shut) follow(dt);
     // the eye: to the place spoken of, slowly round it and slowly in, and wherever the hand has turned it
-    try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
+    try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) + Math.abs(y) > 0.2) hand.still = 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
+    hand.still += dt; if (over && !shut) wander(dt);
     want.yaw += dt * (over ? 3.4 : 1.9); if (seg) { seg.age += dt; fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); }
-    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = 1.75; eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
+    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : 1.75;      // (slower still as it wanders)
+      eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
     u.uRed.value *= Math.exp(-dt * 3); const out = shut ? shut / SHUTS : 1;
     for (const m of marks) { m.age += dt; const k = ease(m.age * 1.7) * out; for (const p of m.parts) p.set(k, m.age); }
   }
@@ -271,18 +280,18 @@ export function installTable({ renderer, world, post }) {
   // The names stand beside what they name, each on the end of a thin line: where, src/briefing-frame.js says a few times a second; in between they go with what they name.
   let names = [], due = 0, used = 0; const dots = [], spare = [], tmp3 = new V(), onScreen = (p, o) => { if (p.g) { tmp2.setFromMatrixPosition(p.g.matrixWorld); tmp2.y += p.up; } else tmp2.copy(p); tmp2.project(cam); o[0] = (tmp2.x * 0.5 + 0.5) * innerWidth; o[1] = (0.5 - tmp2.y * 0.5) * innerHeight; return o; };
   function label(dt = 0.016) {
-    root.updateMatrixWorld(); leadN = 0; used = 0; dots.length = 0; names.length = 0; const all = over || line < 0;
+    root.updateMatrixWorld(); leadN = 0; used = 0; dots.length = 0; names.length = 0; const all = over || line < 0, under = innerWidth > innerHeight && page?.dataset?.tab === 'intel' ? 0.25 : 1;      // (under the Intel page they step back, as the names do)
     for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); if (p.g?.userData.ends && t.m.k !== 0) for (const e of p.g.userData.ends) { const o = spare[used] ??= [0, 0]; used++; p.g.localToWorld(tmp3.copy(e)); onScreen(tmp3, o); dots.push(o); } }); t.gone = !all && m.line !== line; names.push(t); }
     if ((due -= dt) <= 0) { due = 0.22; const now = names.filter(t => !t.gone && t.m.k !== 0), old = names.filter(t => t.gone && t.m.k !== 0); lay([...now, ...old], dots, free); now.push(...old); for (const t of names) if (!now.includes(t)) t.ok = false; }
     for (const t of names) {
       // (a new place near by it slides to; for one further off it goes out and comes up there)
       if (t.ok && t.k >= 0.05 && Math.abs(t.dx - t.sx) + Math.abs(t.dy - t.sy) > 40) t.hop = true;
       const k = t.ok && !shut && !t.hop ? ease(t.m.age * 1.8 - 0.25) * (t.m.k ?? 1) * (t.gone ? 0.62 : 1) : 0; t.k += (k - t.k) * Math.min(1, dt * (k < t.k ? 11 : 6)); const h = t.on[t.hi ?? 0];
-      if (t.ok && h) { if (t.k < 0.05) { t.sx = t.dx; t.sy = t.dy; t.hop = false; } else { if (t.wasHi !== t.hi && t.on[t.wasHi]) { t.sx += t.on[t.wasHi][0] - h[0]; t.sy += t.on[t.wasHi][1] - h[1]; } const e = 1 - Math.exp(-dt * 4); t.sx += (t.dx - t.sx) * e; t.sy += (t.dy - t.sy) * e; } t.wasHi = t.hi; }
+      if (t.ok && h) { if (t.k < 0.05) { t.sx = t.dx; t.sy = t.dy; t.hop = false; } else { if (t.wasHi !== t.hi && t.on[t.wasHi]) { t.sx += t.on[t.wasHi][0] - h[0]; t.sy += t.on[t.wasHi][1] - h[1]; } const e = t.hop ? 0 : 1 - Math.exp(-dt * 4); t.sx += (t.dx - t.sx) * e; t.sy += (t.dy - t.sy) * e; } t.wasHi = t.hi; }
       const o = Math.round(t.k * 25) / 25; if (o !== t.said) { t.said = o; t.el.style.opacity = o; } if (o < 0.02 || !h) continue;
-      const x = h[0] + t.sx, y = h[1] + t.sy, s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (s !== t.far) { t.far = s; t.el.style.transform = s; }
-      const c = COLOUR[t.m.side] ?? COLOUR[''], left = x + t.w / 2 > h[0]; if (!t.m.side && t.points[0].y < 0.05 && t.points.length === 1 && !t.m.c.h) { lead(left ? x : x + t.w, y + 17, h[0], h[1], c, o * 0.35, 0.9); continue; }
-      const fx = left ? x : x + t.w, fy = y + 17; lead(fx, fy, left ? x + t.w : x, fy, c, o * 0.5, 0.8); let n = 0; for (const p of t.on) { if (n++ > 3) break; const l = Math.hypot(p[0] - fx, p[1] - fy); if (l > 230 || l < 5) continue; lead(fx, fy, p[0] + (fx - p[0]) * 4 / l, p[1] + (fy - p[1]) * 4 / l, c, o * (p === h ? 0.75 : 0.4), 0.9); dot(p[0], p[1], c, o * 0.8); }
+      const x = clamp(h[0] + t.sx, 5, innerWidth - t.w - 5), y = Math.max(3, h[1] + t.sy), s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (s !== t.far) { t.far = s; t.el.style.transform = s; }
+      const c = COLOUR[t.m.side] ?? COLOUR[''], left = x + t.w / 2 > h[0]; if (!t.m.side && t.points[0].y < 0.05 && t.points.length === 1 && !t.m.c.h) { lead(left ? x : x + t.w, y + 17, h[0], h[1], c, o * under * 0.35, 0.9); continue; }
+      const fx = left ? x : x + t.w, fy = y + 17; lead(fx, fy, left ? x + t.w : x, fy, c, o * under * 0.5, 0.8); let n = 0; for (const p of t.on) { if (n++ > 3) break; const l = Math.hypot(p[0] - fx, p[1] - fy); if (l > 230 || l < 5) continue; lead(fx, fy, p[0] + (fx - p[0]) * 4 / l, p[1] + (fy - p[1]) * 4 / l, c, o * under * (p === h ? 0.75 : 0.4), 0.9); dot(p[0], p[1], c, o * under * 0.8); }
     }
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }

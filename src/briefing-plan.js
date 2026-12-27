@@ -26,7 +26,7 @@ const sitesOf = (m, kinds) => m.phases.flatMap(p => (p.groups ?? []).flatMap(g =
 export const PLANS = {
   'last-light': () => ({ world: [25600, 32600], span: 26000, lines: [
     [{ t: 0, note: 'Sable Reach', at: [0, 1500], look: { at: O, d: 3, yaw: -20 } }, { t: 0.45, side: 'foe', path: [[2500, -11500], [500, -3000]], h: 2600, note: 'Raiders', at: [2500, -11500] }],
-    [{ t: 0, ...foe('drone', 2, 'Scout drones', [900, -1200], [0, 3500]), look: { at: [0, 1500], d: 1.9, yaw: 8 } }, { t: 0.28, ...foe('fighter', 2, 'Raiders', [-4800, -3400], [-700, 2800]) }, { t: 0.36, ...foe('fighter', 2, 'Raiders', [5600, -2600], [900, 2900]) },
+    [{ t: 0, ...foe('drone', 2, 'Scout drones', [900, -1200], [0, 3500]), look: { at: [0, 1500], d: 1.9, yaw: 8 } }, { t: 0.28, ...foe('fighter', 2, 'First pair', [-4800, -3400], [-700, 2800]) }, { t: 0.36, ...foe('fighter', 2, 'Second pair', [5600, -2600], [900, 2900]) },
       { t: 0.55, ...foe('ace', 1, 'Their leader', [200, -7400], [100, -1800], 3000, { with: 2 }), look: { at: [0, -500], d: 2.5, yaw: 24 } }, { t: 0.8, ...me([[0, 9200], [0, 4200]]) }],
   ] }),
   'harrow-watch': () => ({ centre: placed(8600), span: 34000, lines: [
