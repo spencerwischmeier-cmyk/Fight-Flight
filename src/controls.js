@@ -38,7 +38,7 @@ function stick(x, y, dead, power, aid = 0) {
 
 export class Controls {
   constructor({ surface, stick, knob, boost, brake, missile, flare, target, on = {} }) {
-    this.state = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
+    this.state = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, missileHold: 0, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
     this.on = on;
     this.pad = false;
     this.padName = '';
@@ -47,6 +47,7 @@ export class Controls {
     this._btn = { boost: 0, brake: 0 };
     this._keys = new Set();
     this._prev = {};
+    this._fireDown = false;
     this._look = -1;                    // how long the Target button on the screen has been held, or -1
     this._hold = 0; this._flareBoth = false; this._orderT = 0;
     this._stick = stick; this._knob = knob;
@@ -116,7 +117,9 @@ export class Controls {
       el.addEventListener('contextmenu', e => e.preventDefault());
     };
     hold(boost, 'boost'); hold(brake, 'brake');
-    press(missile, () => this.on.missile?.());
+    // Missile: fires as it is touched; kept down, the view goes with the missile (state.missileHold, seconds: src/killcam.js)
+    press(missile, () => { this._fireDown = true; this.on.missile?.(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) missile?.addEventListener?.(ev, () => { this._fireDown = false; });
     press(flare, () => this.on.flare?.());
     // Target, as Triangle is on the controller (round 20): a quick touch picks the next one, holding it looks at the target for as long as it is held
     if (target) {
@@ -150,7 +153,7 @@ export class Controls {
       if (/^Arrow|Space|Tab/.test(e.code)) e.preventDefault();
     });
     addEventListener('keyup', e => this._keys.delete(e.code));
-    addEventListener('blur', () => { this._keys.clear(); this._btn.boost = this._btn.brake = 0; this._look = -1; });
+    addEventListener('blur', () => { this._keys.clear(); this._btn.boost = this._btn.brake = 0; this._look = -1; this._fireDown = false; });
   }
 
   // Make an on-screen button fire one of the on.<name> actions when it is pressed, the way Missile and Flare do.
@@ -175,7 +178,7 @@ export class Controls {
     const s = this.state, t = this._t, k = this._keys;
     stick(t.x, t.y, 0.07, 1.2, 0.14);
     let x = out.x, y = out.y;
-    let yaw = 0, boost = this._btn.boost, brake = this._btn.brake, lx = 0, ly = 0, gun = k.has('KeyG'), hold = false;
+    let yaw = 0, boost = this._btn.boost, brake = this._btn.brake, lx = 0, ly = 0, gun = k.has('KeyG'), hold = false, fire = false;
     let level = k.has('KeyQ') && k.has('KeyE');             // both yaw controls together: level the jet out
 
     if (k.has('ArrowLeft') || k.has('KeyA')) x -= 1;
@@ -209,7 +212,8 @@ export class Controls {
       }
       const edge = (i, fn) => { const d = down(i); if (d && !this._prev[i]) fn?.(); this._prev[i] = d; };
       edge(0, this.on.start);       // cross also leaves the title screen
-      edge(1, this.on.missile);     // circle
+      edge(1, this.on.missile);     // circle (held: the view goes with the missile)
+      fire = down(1);
       edge(2, this.on.flare);       // square
       edge(12, this.on.camera);     // d-pad up
       // d-pad down: a press shows or hides the readouts (on letting go); held, it is the big map while it is held (src/bigmap.js)
@@ -245,6 +249,7 @@ export class Controls {
     const thumb = t.stickId !== null ? Math.hypot(t.x, t.y) : 0;
     s.highG = (s.boost > 0.5 && s.brake > 0.5) || (this._btn.brake > 0 && thumb > 0.55);
     if (this._look >= 0) this._look += dt;
+    s.missileHold = this._fireDown || k.has('KeyF') || fire ? (s.missileHold ?? 0) + dt : 0;
     s.gun = gun; s.targetHold = hold || k.has('KeyV') || this._look > HOLD;
     s.lookX = lx; s.lookY = ly;
     s.lookActive = t.lookId !== null; s.lookDX = t.dx; s.lookDY = t.dy;
