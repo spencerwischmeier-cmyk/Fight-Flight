@@ -497,6 +497,7 @@ varying vec4 vRest;
 void main() {
   // (no two firs, pines or birches alike, round 25: each has its picture drawn a little crooked and its boughs moved up or down by its own number, nothing at the picture's rim)
   vec2 at = vPic; if (vPic.x < 0.5 && (vPic.x < 0.3 || vPic.x > 0.4)) { float in2 = 1.0 - vSide.x * vSide.x, up2 = vSide.y * (1.0 - vSide.y); at += vec2((vPic.x < 0.1 ? 0.0060 : 0.0045) * in2 * sin(vSide.y * 3.4 + vSide.z * 43.0) * min(1.0, 3.0 * vSide.y), 0.20 * up2 * sin(vSide.y * 5.0 + vSide.z * 71.0)); }
+  else if (vPic.x > 0.8 && vPic.x < 0.9) at.y += vSide.y * (1.0 - vSide.y) * (0.10 * sin(vSide.x * 3.1 + vSide.z * 43.0) + 0.09 * sin(vSide.x * 7.3 + vSide.z * 71.0));      // (and every stand has its tall trees in another place: they were loaves of one baking)
   vec4 t = texture2D(uPics, at);
   if (t.a < mix(0.42, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
@@ -509,6 +510,7 @@ void main() {
   float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.64;
   float open = (0.40 + 0.90 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
   if (vPic.x < 0.1) open *= mix(0.55, 1.0, smoothstep(0.0, 0.16, vSide.y));      // (in under its skirts it is dark)
+  else if (vPic.x > 0.8 && vPic.x < 0.9) { float in8 = mix(0.26, 1.0, smoothstep(0.02, 0.42, vSide.y + 0.10 * sin(vSide.x * 11.0 + vSide.z * 60.0))); open *= in8; sun *= in8; }      // (and between the trunks of a wood's edge: lit down to a ruled foot, a stand was a clipped hedge set on the grass)
   vec3 col = vAlb * c * 0.70 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
