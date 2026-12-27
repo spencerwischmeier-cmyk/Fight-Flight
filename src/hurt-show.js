@@ -88,6 +88,7 @@ export function installHurt(game, on, emit = () => {}) {
   };
   on('tick', (dt, input, time) => {
     if (!P.dead) goingBy();
+    if (combat.firing) game.rig?.knock?.(0.0017 * (combat.gunWeight ?? 1));          // (each round leaving, a heavy gun's harder: on top of main.js' tremble)
     const f = game.flight; if (f?.snaps === undefined) return;
     if (beat > 0 && (beat -= dt) <= 0) game.haptics?.pulse?.(0.3, 0.6, 60);
     // (the speed is written in amber while he is on the brake and slow enough)
