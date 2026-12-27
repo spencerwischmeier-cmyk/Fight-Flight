@@ -56,8 +56,8 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
     // the words of what matters most
     $('hn-sub').textContent = h.hero === 'grade' ? 'Promoted' : h.medals.length > 1 ? 'On your record' : 'Medal';
     if (h.hero === 'jet') { show(a.id); if (!one) { $('hn-name').textContent = `${many(h.jets.length)} aircraft are yours`; $('hn-jets').append(...h.jets.map(tile)); mark(); } }
-    else if (h.hero === 'grade') { $('hn-name').textContent = h.grade.name; $('hn-say').textContent = h.grade.pay ? `${num(h.grade.pay)} credits with it.` : ''; }
-    else { const m = medalById(h.medals[0].id); $('hn-name').textContent = h.medals.length > 1 ? `${many(h.medals.length)} medals` : m?.name ?? h.medals[0].name; $('hn-say').textContent = h.medals.length > 1 ? '' : [m ? `${done(m.how)}.` : '', h.medals[0].pay ? `${num(h.medals[0].pay)} credits with it.` : ''].filter(Boolean).join(' '); }
+    else if (h.hero === 'grade') { $('hn-name').textContent = h.grade.name; $('hn-say').textContent = h.grade.pay ? `It pays ${num(h.grade.pay)} credits.` : ''; }
+    else { const m = medalById(h.medals[0].id); $('hn-name').textContent = h.medals.length > 1 ? `${many(h.medals.length)} medals` : m?.name ?? h.medals[0].name; $('hn-say').textContent = h.medals.length > 1 ? '' : [m ? `${done(m.how)}.` : '', h.medals[0].pay ? `It pays ${num(h.medals[0].pay)} credits.` : ''].filter(Boolean).join(' '); }
     // (a grade: how far it is to the one above)
     const rail = $('hn-rail'); rail.hidden = h.hero !== 'grade'; if (!rail.hidden) { rail.firstChild.firstChild.style.transform = `scaleX(${Math.max(0.01, s.part).toFixed(3)})`; rail.lastChild.textContent = `Grade ${h.grade.grade} of ${GRADES.length - 1} \u00b7 ${s.next ? `${num(s.togo)} points to ${s.next.name.toLowerCase()}` : 'there is nothing above it'}`; }
     // drawn large at the right: the grade's mark, or up to three medals
