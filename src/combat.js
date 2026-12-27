@@ -2984,7 +2984,7 @@ export class Combat {
     const f = frameAt(t), B = burstAt(f), big = (spurt ? p.s1 / 14 : p.s0) * (t > BURST_LAST ? 1 + 0.05 * (t - BURST_LAST) : 1), w = B.box * big, more = (B.long - B.box) * big, on = B.mid * big;
     const x = p.pos.x + dx * on - S.ex, y = p.pos.y + dy * on - S.ey, z = p.pos.z + dz * on - S.ez, deep = x * S.fx + y * S.fy + z * S.fz, side = deep * S.wide + (w + more) * 1.5 + 30, far = x * x + y * y + z * z;
     if (side <= 0 || far - deep * deep > side * side || w < deep * S.least) return 0;
-    const near = clamp((Math.sqrt(far) / w - 0.35) * 1.6, 0, 1) * (p.s1 === 0 && w * w > 0.03 * far ? Math.max(0, this.keep * 1.3 - 0.3) : 1), from = spurt ? 1 : 2.6, out = clamp(1 - (t - from) / (end - from), 0, 1); if (near < 0.04 || out <= 0) return 0;
+    const near = clamp((Math.sqrt(far) / w - 0.5) * 0.85, 0, 1) * (p.s1 === 0 && w * w > 0.03 * far ? Math.max(0, this.keep * 1.3 - 0.3) : 1), from = spurt ? 1 : 2.6, out = clamp(1 - (t - from) / (end - from), 0, 1); if (near < 0.04 || out <= 0) return 0;
     S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
     // (it burns less fiercely as it opens: white-yellow at first, orange after a quarter of a second)
     S.add(go3.set(x + S.ex, y + S.ey, z + S.ez), w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.52 + 0.8 * Math.exp(-t * 10)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.055 : 0.05 + 0.009 * Math.min(4.5, t)); S.streak(dx * more, dy * more, dz * more); return Math.min(1, w * w / far);

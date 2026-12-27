@@ -155,7 +155,7 @@ export class Moment {
       U.uMoK.value.y = this.over > 0 ? 0.55 : 0; }
     else if (bolt * 1e-7 > wide) { U.uMoB.value.set(F.x, F.y, F.z, 4e4); B.set(0.74, 0.84, 1).multiplyScalar(bolt * (F.w > 0 ? 1 : 0)); U.uMoK.value.y = 0; }      // (the clouds have the stroke already: uFlash)
     else if (wide > 0.002) {
-      U.uMoB.value.set(at.x, at.y, at.z, this.size); B.copy(this.tint).multiplyScalar(calm);
+      U.uMoB.value.set(at.x, at.y, at.z, this.size); B.copy(this.tint).multiplyScalar(calm * (0.22 + 0.78 * dark));          // (FOES, round 21: by day the sea is bright itself: a white road under every blast at noon was not to be believed)
       if (this.lastAt !== this.size + at.x) { this.lastAt = this.size + at.x; this.blastIn = this._cloudy(world, at, 260); }
       U.uMoK.value.y = this.blastIn > 0 ? 0.3 : 0;
     } else { B.set(0, 0, 0); U.uMoK.value.y = 0; }

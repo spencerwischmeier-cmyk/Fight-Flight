@@ -503,7 +503,8 @@ export class Ends {
       // on the way: a scrap comes off it, a spurt of fire
       if (e.end !== 'parts' && t > e.endN && e.dist < 5000) { e.endN = t + 0.7 + Math.random() * 1.6; C._throw(e, 4 + Math.floor(Math.random() * 3), false); this.burnsAt(e, _a); C._spawn('boil', _a, v.x * 0.8, v.y * 0.8, v.z * 0.8, 1.2, 2 * w, 9 * w); }
     }
-    C.trails.feed(e.trail, this.burnsAt(e, _a), C.now, 0.07, 2.2);
+    this.burnsAt(e, _a); if (e.end === 'skip') _a.y += 5 * w;          // (it goes up off the fire: laid along the water it was a black road painted on it)
+    C.trails.feed(e.trail, _a, C.now, 0.07, 2.2);
     if (e.end !== 'skip' && e.pos.y < land + 4) this.crash(e, land); else if (e.fall <= 0) { if ((e.end === 'wing' || e.end === 'dive') && e.pos.y - land < -2.5 * v.y) e.fall = 0.05; else this.burstUp(e); }          // (so near the end of its way, it goes the whole of it)
   }
   // It comes apart in the air.
@@ -587,7 +588,9 @@ export class Ends {
   // Water thrown up where something meets the sea at `v`: a sheet of it goes on ahead, and a column stands behind.
   spray(pos, v, k, n = 7) {
     const C = this.C; _c.copy(pos).setY(2.6);
-    for (let i = 0; i < n; i++) C._spawn(i % 2 ? 'spout' : 'foam', _c, v.x * (0.25 + 0.35 * Math.random()) + rnd(16), (12 + Math.random() * 24) * Math.sqrt(k), v.z * (0.25 + 0.35 * Math.random()) + rnd(16), 1.1 + Math.random() * 0.9, 3.5 * k, (11 + Math.random() * 7) * k);
+    // (round 21: with the burst's pictures the water is the thrown water of those, one great curtain or a small one: jets of it drawn out were a row of icicles)
+    const real = PICTURES.burst; if (real && (n > 3 || Math.random() < 0.35)) C._geyser(_c, (n > 3 ? 0.34 : 0.2) * k);
+    for (let i = 0; i < n; i++) if (!real || i % 2 === 0) C._spawn(i % 2 ? 'spout' : 'foam', _c, v.x * (0.25 + 0.35 * Math.random()) + rnd(16), (12 + Math.random() * 24) * Math.sqrt(k), v.z * (0.25 + 0.35 * Math.random()) + rnd(16), 1.1 + Math.random() * 0.9, 3.5 * k, (11 + Math.random() * 7) * k);
     if (n > 3) C.emit('splash', pos, k);
   }
 
