@@ -212,7 +212,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: z => ({ w: z > -3.3 && z < N.END_Z ? N.outer(clamp(z, -3.3, N.APRON_Z)) : BODY.fus(z).w }), NOSE_Z, TAIL_Z: N.APRON_Z, reach: TIP,
     WING: drawn(wing), wingFull: drawn([[1.9, LE(ROOT)], [ROOT, LE(ROOT)], [3.3, LE(3.3)], ...wing.slice(1, 4), [ROOT, TE(ROOT)], [1.9, TE(ROOT)]]),
-    STAB: STAB.map(([x, z]) => [x + SHEET_X, z]), stabHinge: [[SHEET_X, STAB_PIVOT_Z], [SHEET_X + STAB_REACH, STAB_PIVOT_Z]],
+    stabIs: { pts: STAB, y: STAB_Y, rise: 0 }, STAB: STAB.map(([x, z]) => [x + SHEET_X, z]), stabHinge: [[SHEET_X, STAB_PIVOT_Z], [SHEET_X + STAB_REACH, STAB_PIVOT_Z]],
     TAIL: [[FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0]], tailFull: [[4.2, -0.2], [FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0], [8.9, -0.2]],
     finMark: { x: 6.9, y: 1.45, sx: 6.7, sy: 0.7, rx: 7.65, ry: 2.35 },
     soot: [[N.PIPE_X, 10.35], [-N.PIPE_X, 10.35]], mark: { x: 5.0, z: 3.0, tx: 5.0, tz: 3.1 }, well: CAN.well(-7.05, -4.75, 0.15),

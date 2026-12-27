@@ -264,7 +264,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z,
     WING, wingFull: [[1.5, GLOVE_LE(1.5)], ...WING, [gx, GLOVE_TE(gx)], [1.5, GLOVE_TE(1.5)]],
-    STAB: onSheet(STAB), stabHinge: onSheet([[STAB_IN, 8.45], [STAB_IN + STAB_REACH, 9.62]]),
+    stabIs: { pts: STAB, y: STAB_PIVOT[1], rise: -Math.tan(DROOP) }, STAB: onSheet(STAB), stabHinge: onSheet([[STAB_IN, 8.45], [STAB_IN + STAB_REACH, 9.62]]),
     TAIL: [[4.0, 0], [7.4, FIN_H], [9.1, FIN_H], [8.5, 0]], tailFull: [[3.5, -0.3], [4.0, 0], [7.4, FIN_H], [9.1, FIN_H], [8.5, 0], [8.8, -0.3]],
     finMark: { x: 6.8, y: 1.5, sx: 6.6, sy: 0.75, rx: 7.55, ry: 2.4 },
     soot: [[ENGINE_X, 8.7], [-ENGINE_X, 8.7]], mark: { x: 5.2, z: 1.75, tx: 5.2, tz: 1.85 },
