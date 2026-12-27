@@ -67,14 +67,14 @@ const under = (st, c) => { const p = K.mix3(st.le, st.te, c); return [p[0], p[1]
 export const foldPin = ({ inner, outer }) => { const u = K.mix3(onTop(inner, 0.4), onTop(outer, 0.4), 0.5); return [u[0], u[1] - 0.004, u[2]]; };          // (the line it turns about: through the knuckles)
 export function foldJoint({ sign, inner, outer, folds = false, tilt = 11 * DEG }) {
   const skin = [], dark = [], over = folds ? [] : skin, cs = [0.2, 0.36, 0.52, 0.68], mid = (p, q, t = 0.5) => K.mix3(p, q, t);
-  // the dark inside of the gap: a wall a little lower than both skins, from the front to the back
-  const wall = [0.03, 0.12, 0.25, 0.4, 0.6, 0.8, 0.96].map(c => [onTop(inner, c), under(inner, c)]).map(([u, d]) => { const x = (inner.le[0] + outer.le[0]) / 2; return [[x, u[1] - 0.003, u[2]], [x, d[1] + 0.012, d[2]]]; });
-  const half = Math.abs(outer.le[0] - inner.le[0]) / 2 + 0.004;
+  // (round 20: the halves meet within two centimetres when it is spread, as they do on any carrier aircraft that flies, and what closes the gap wears the coat; it goes up with the outer
+  // wing. A trench a hand wide, pale inside, with steel beads in it, was the first thing one saw from the chase camera, dotted black along both sides. Each edge of this strip lies on its own
+  // half's skin: the outer wing stands a centimetre higher here, and level with the inner one the strip left that step bare)
+  const dir = Math.sign(outer.le[0] - inner.le[0]);
   for (const e of [0, 1]) {
-    const face = e ? -1 : 1, line = wall.map(w => w[e]);
-    // (round 20: the halves meet within two centimetres when it is spread, as they do on any carrier aircraft that flies, and what closes the gap wears the coat; it goes up with the outer
-    // wing. A trench a hand wide, pale inside, with steel beads in it, was the first thing one saw from the chase camera, dotted black along both sides)
-    over.push(F.painted(K.surface([line.map(p => [p[0] - half, p[1], p[2]]), line.map(p => [p[0] + half, p[1], p[2]])], F.up, [0, face, 0]), e ? F.down : F.up));
+    const on = e ? under : onTop, d = e ? -0.0015 : 0.0015, row = st => [0.006, 0.03, 0.08, 0.16, 0.28, 0.42, 0.58, 0.74, 0.88, 0.985].map(c => { const p = on(st, c); return [p[0] + (st === inner ? -1 : 1) * dir * 0.004, p[1] + d, p[2]]; });
+    const g = F.painted(K.surface([row(inner), row(outer)], F.up, [0, e ? -1 : 1, 0]), e ? F.down : F.up), N = g.attributes.normal, t = Math.tan(tilt) * sign, l = Math.hypot(1, t); for (let i = 0; i < N.count; i++) N.setXYZ(i, (e ? 1 : -1) * t / l, (e ? -1 : 1) / l, 0);      // (lit as the wing, not as the little slope it is)
+    over.push(g);
   }
   cs.forEach((c, i) => {
     // the hinge above: three knuckles in a row on their pin, half sunk into the skins
