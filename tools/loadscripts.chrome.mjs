@@ -25,7 +25,7 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
   setTimeout(() => { if (had) { res.writeHead(304, { etag: same }); return res.end(); } res.writeHead(200, { etag: same, 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'content-encoding': 'gzip', 'cache-control': AGAIN ? 'public, max-age=0' : 'no-store' }); res.end(all); }, free - now);
 });
 await new Promise(r => server.listen(0, r));
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-certificate-errors', '--no-proxy-server', '--mute-audio'] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-certificate-errors', '--no-proxy-server', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] });
 let bad = 0;
 for (const r of process.env.ONCE ? roots : [...roots, ...roots]) {          // (each twice: the least counts)
   root = path.resolve(r); log = []; free = 0;
