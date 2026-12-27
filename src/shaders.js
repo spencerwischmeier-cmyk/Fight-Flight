@@ -71,7 +71,7 @@ vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WOR
 const vec2 LEAN = vec2(0.295, 0.123);
 vec2 leant(vec3 p) {
   float up = max(p.y - CLOUD_BASE - LOOK.x, 0.0); vec2 q = p.xz - LEAN * up;
-  return q + min(up * 0.35, 95.0) * (sin(q.yx * 0.0046019 + up * vec2(0.0055, -0.0047)) + 0.35 * sin(q * 0.0111215 + up * vec2(-0.0131, 0.0143) + 1.7));
+  return q + min(up * 0.35, 95.0) * (sin(q.yx * 0.0046019 + up * vec2(0.0050, -0.0043)) + 0.25 * sin(q * 0.0111215 + up * vec2(-0.0121, 0.0133) + 1.7));
 }
 
 // How deep inside a cloud a point is (x; under 0 is clear air) and what x is counted in (y), from the noise n and the map w. Two kinds, mixed by uDrift.z (billow in
@@ -91,19 +91,19 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float torn = (remap(n.r, n.g * 0.625 + n.b * 0.25 + n.a * 0.125 - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9;       // (this noise sits in a narrow band; stretch it to 0..1)
   x = min(max(torn, 0.0) + fill * w.r, 1.0) - 1.0 + covH;
   }
-  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.05, 0.35, 0.60), vec3(0.54, 0.30, 0.16), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
+  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.05, 0.35, 0.60), vec3(0.46, 0.31, 0.23), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)
   float bite = mix(0.76 + 0.44 * smoothstep(0.80, 0.25, w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
   // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
   float side = 1.0 - min(w.r * mix(1.5, 1.12, big), 1.0), roof = smoothstep(1.0 - min(0.75, 0.20 / max(w.g, 0.04)), 1.0, hr);
   float heap = max(1.0 - sqrt(side * side + roof * roof), 0.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hb) * (0.6 + 0.4 * thin) * 1.28 - 0.14 * roof - bite * (1.0 - bump);
-  return vec2(mix(x, heap, uDrift.z), mix(covH, mix(1.05, 0.36, smoothstep(0.06, 0.60, w.g)), uDrift.z));
+  return vec2(mix(x, heap, uDrift.z), mix(covH, mix(1.05, 0.48, smoothstep(0.06, 0.60, w.g)), uDrift.z));
 }
 // The finishing of an edge: what the fine noise eats off it (dusk's old torn kind 0.3; off a heap most at its growing top, where it makes the hard small
 // knobs), and how quickly the cloud is thick behind it.
 float eaten(float hr) { return mix(0.30, 1.05, uDrift.z); }
 float soft1 = 0.0;      // (how close to the eye this look is, 0 to 1: from there a cloud's edge is a fog that thickens over twenty or thirty metres, not a skin)
-float firm(float d) { return saturate(d * (1.0 + 3.5 * uDrift.z * (1.0 - 0.72 * soft1))); }
+float firm(float d) { return saturate(d * (1.0 + 6.0 * uDrift.z * (1.0 - 0.72 * soft1))); }
 // (the fine noise, knobs outward on top, threads and holes at the foot; read a little to one side by the coarse one, so that it curls instead of tiling)
 float fine(vec3 p, vec4 n, float hr, float lod) {
   float hf = saturate((textureLod(uDetail, p * DETAIL_SCALE + uWind * 5.0 + (n.bga - 0.6) * 0.35, max(lod - 0.5, 0.0)).r - 0.42) * 2.3);
@@ -174,7 +174,7 @@ uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, 
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 ` + MOMENT_CLOUD + /* glsl */`
 const float MAX_DIST = 48000.0;       // (what is further is haze: the fade begins at three quarters of it)
-const float FOLD = 0.70;
+const float FOLD = 0.84;
 const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
 #define THROUGH (look.z > 0.33 ? 0.45 : 0.24)      // (how much of the sun comes down through a cloud to its foot: a fair day's heaps are grey below, not white)
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
