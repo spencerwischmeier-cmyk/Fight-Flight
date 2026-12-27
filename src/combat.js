@@ -3073,7 +3073,7 @@ export class Combat {
     if (this.plume) { this.plume.begin(now, dusk ? 1 : 0.5); this.plumeDay = !dusk; const K = this.plume.mesh.material.uniforms?.uKind?.value, N = this.plumeNight ??= K?.clone(); if (K) { if (dusk) K.copy(N); else K.set(1.35, 0.06, 0, 0.38); } }
     this._drawJets(S, cam, now, dusk);
     this.ends.glow(S, cam, now); this.scars.glow(S, cam, now); surfaceFires(S, this, cam, now, 1);
-    for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, 1.6 + 1.2 * Math.sin(now * 23 + b.seed), 8, 2.2, 0.28, 0.35, Math.floor(b.seed) + (now * 1.3 + b.seed) % 0.95, 2, 0.12); }
+    for (let k = 0, B = this.bits; k < B.length; k++) { const b = B[k]; if (b.alive && b.fire) S.add(b.pos, (1.6 + 1.2 * Math.sin(now * 23 + b.seed)) * Math.min(1, (b.scale.x + b.scale.y + b.scale.z) * 0.11), 8, 2.2, 0.28, 0.35, Math.floor(b.seed) + (now * 1.3 + b.seed) % 0.95, 2, 0.12); }          // (as large as what burns: a scrap no bigger than a door was a ring of fire five metres wide)
     for (let k = 0, M = this.missiles; k < M.length; k++) {
       const m = M[k];
       if (!m.alive || !m.lit) continue;          // (one still falling clear of its rail has not lit)
