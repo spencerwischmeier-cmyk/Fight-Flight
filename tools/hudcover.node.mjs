@@ -29,11 +29,11 @@ const big = size === 'large' ? 1.2 : 1, rounds = [[W - 60, H - 60, 44, 'Missile'
 const T = { target: 0, near: 0, by: {}, byNear: {}, words: 0, frames: 0, own: 0, most: 0 };
 for (let i = 0; i < +secs * 60; i++) {
   pilot(F, 'fight'); f.update(dt, C.player.dead ? { ...F.inp, x: 0, y: 0 } : F.inp); if (f.shift.lengthSq() > 0) { C.shift(f.shift); rig.shift?.(f.shift); } C.update(dt, F.inp, t); t += dt; F.now = t; emit('tick', dt, F.inp, t);
-  rig.update(dt, f, { ...F.inp, lookX: 0, lookY: 0, lookActive: false }, W / H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); C.render?.(cam);
+  if (!process.env.OLD) rig.quarry = C.target?.alive && !C.player.dead ? C.target.pos : null; rig.update(dt, f, { ...F.inp, lookX: 0, lookY: 0, lookActive: false }, W / H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); C.render?.(cam);
   if (i % 4 || C.player.dead) continue;
   ctx.list.length = 0; hud.view = 'chase'; hud.goal = false; hud.marks = null; hud.draw(C, cam, f, t, false); emit('hud', hud, cam, t); T.frames++; T.words += ctx.list.length; T.most = Math.max(T.most, ctx.list.length);
   const focal = H / 2 / Math.tan(cam.fov * Math.PI / 360), at = p => { v.copy(p).applyMatrix4(cam.matrixWorldInverse); const z = -v.z; return z < 1 ? null : [W / 2 + v.x / z * focal, H / 2 - v.y / z * focal, z]; }, me = at(f.pos), span = 9 / me[2] * focal; up.set(0, 1, 0).applyQuaternion(cam.quaternion);
-  const roll = f.bank;
+  T.me = [Math.round(me[0]), Math.round(me[1]), +me[2].toFixed(1), Math.round(span)];
   for (const e of C.enemies) {
     if (!e.alive || e.ship || e.site) continue; const p = at(e.pos); if (!p || p[2] > 3000 || p[0] < 0 || p[0] > W || p[1] < 0 || p[1] > H) continue;
     const r = Math.max(5, 7 / p[2] * focal), isT = e === C.target, hits = new Set();
@@ -41,10 +41,11 @@ for (let i = 0; i < +secs * 60; i++) {
     for (const c of rounds) if (Math.hypot(p[0] - c[0], p[1] - c[1]) < c[2]) hits.add(`[${c[3]}]`);
     for (const c of plates) if (p[0] > c[0] && p[0] < c[2] && p[1] > c[1] && p[1] < c[3]) hits.add(`[${c[4]}]`);
     if (said && t - said[1] < 1.6 && !hud.word) { const w = said[0].length * 4.6 + 13; if (Math.abs(p[0] - W / 2) < w && p[1] > 47 && p[1] < 71) hits.add('[notice]'); }
-    { const dx = p[0] - me[0], dy = p[1] - me[1], c = Math.cos(roll), s = Math.sin(roll); if (Math.abs(dx * c + dy * s) < span && Math.abs(-dx * s + dy * c) < span * 0.28) hits.add('[his own jet]'); }
+    { const dx = p[0] - me[0], dy = p[1] - me[1], q = f.right.clone().applyQuaternion(cam.quaternion.clone().invert()), n = Math.hypot(q.x, q.y) || 1, c = q.x / n, s = -q.y / n; if (Math.abs(dx * c + dy * s) < span && Math.abs(-dx * s + dy * c) < span * 0.33) hits.add('[his own jet]'); }
     if (isT) { T.target++; for (const h of hits) T.by[h] = (T.by[h] ?? 0) + 1; if (hits.size) T.cover = (T.cover ?? 0) + 1; } else { T.near++; for (const h of hits) T.byNear[h] = (T.byNear[h] ?? 0) + 1; if (hits.size) T.coverNear = (T.coverNear ?? 0) + 1; }
   }
 }
+if (process.env.WHERE) console.log('fov', cam.fov.toFixed(1), 'his jet', JSON.stringify(T.me));
 const list = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, c]) => `${k} ${(c / n * 100).toFixed(1)}%`).join(', ');
 console.log(`${px} ${size}, ${secs} s, wave ${C.wave}: ${(T.words / T.frames).toFixed(1)} words on the display as a rule, ${T.most} at most`);
 console.log(`the target, in the picture ${(T.target / T.frames * 100).toFixed(0)}% of the time, is covered ${((T.cover ?? 0) / T.target * 100).toFixed(1)}% of that: ${list(T.by, T.target)}`);

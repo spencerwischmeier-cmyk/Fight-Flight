@@ -49,7 +49,7 @@ function ahead(m, x, y, secs, dt) {
   if (lead.x * x < 0) lead.x = 0; if (lead.y * y < 0) lead.y = 0;
   return lead;
 }
-const still = m => { m.x = m.y = m.vx = m.vy = 0; };
+const way0 = () => ({ x: 0, y: 0, vx: 0, vy: 0 }), still = m => { m.x = m.y = m.vx = m.vy = 0; };
 
 export class Controls {
   constructor({ surface, stick, knob, boost, brake, missile, flare, target, on = {} }) {
@@ -58,7 +58,7 @@ export class Controls {
     this.pad = false;
     this.padName = '';
     this._t = { stickId: null, ox: 0, oy: 0, x: 0, y: 0, lookId: null, lx: 0, ly: 0, dx: 0, dy: 0 };
-    this._way = { x: 0, y: 0, vx: 0, vy: 0 }; this._padWay = { x: 0, y: 0, vx: 0, vy: 0 };      // (ahead)
+    this._way = way0(); this._padWay = way0();      // (ahead)
     this._taps = new Map();
     this._btn = { boost: 0, brake: 0 };
     this._keys = new Set();
@@ -192,7 +192,7 @@ export class Controls {
   // Call once a frame.
   poll(dt = 0.016) {
     const s = this.state, t = this._t, k = this._keys;
-    if (t.stickId === null) { still(this._way); out.x = out.y = 0; } else { ahead(this._way, t.x, t.y, AHEAD.touch, dt); stick(lead.x, lead.y, 0.045, 1.2, 0.14); }
+    if (t.stickId === null) { still(this._way ??= way0()); out.x = out.y = 0; } else { ahead(this._way ??= way0(), t.x, t.y, AHEAD.touch, dt); stick(lead.x, lead.y, 0.045, 1.2, 0.14); }
     let x = out.x, y = out.y;
     let yaw = 0, boost = this._btn.boost, brake = this._btn.brake, lx = 0, ly = 0, gun = k.has('KeyG'), hold = false, fire = false;
     let level = k.has('KeyQ') && k.has('KeyE');             // both yaw controls together: level the jet out
@@ -214,7 +214,7 @@ export class Controls {
     if (gp) {
       const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
       const down = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
-      ahead(this._padWay, gp.axes[0] ?? 0, gp.axes[1] ?? 0, AHEAD.pad, dt); stick(lead.x, lead.y, 0.08, 1.4, 0.14);          // (0.1 and 1.3 until round 22: a hand that shakes a little holds the nose on a far jet a tenth longer so, tools/sticktest.node.mjs)
+      ahead(this._padWay ??= way0(), gp.axes[0] ?? 0, gp.axes[1] ?? 0, AHEAD.pad, dt); stick(lead.x, lead.y, 0.08, 1.4, 0.14);          // (0.1 and 1.3 until round 22: a hand that shakes a little holds the nose on a far jet a tenth longer so, tools/sticktest.node.mjs)
       const gx = out.x, gy = out.y;
       stick(gp.axes[2] ?? 0, gp.axes[3] ?? 0, 0.12, 1.5);
       const rx = out.x, ry = out.y;

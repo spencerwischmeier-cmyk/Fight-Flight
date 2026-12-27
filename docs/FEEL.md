@@ -451,6 +451,7 @@ flight within a degree or two at any of them.
 - **The jet is not nailed to the picture** (`DRIFT`, `rig.driftX`, `driftY`). In the chase and close views it slides toward
   the turn by about a twentieth of the picture and up it in a pull, and floats back. None while looking round, in
   the hangar, or with "Shake and darkening" at none.
+- **...and it makes way for the target** (round 23: `WAY`, `rig.quarry`, `rig.way`): see docs/HUD.md, "What lies over the enemy".
 - **A missile going by swings the view after it** (`rig.pass(side, near)`, called by `passing()` in `src/main.js` on the frame
   an enemy missile within 260 m stops coming nearer): up to 3.6 degrees in a fifth of a second, gone in one, never more
   than half a degree a frame. It is a turn of the head, not a shake. The sound is `missilePass`.

@@ -119,6 +119,9 @@ export function installWarning(game, { label, radio }) {
   const clear = (a, o) => { if (o > 7) return a; const d = Math.atan2(Math.sin(a - o), Math.cos(a - o)); return Math.abs(d) < 0.56 ? o + (d < 0 ? -0.56 : 0.56) : a; };          // (o: an arc or an arrow there already; 8: none)
   function line(g, w, a) { g.globalAlpha = a; g.strokeStyle = EDGE; g.lineWidth = w + LINE; g.stroke(); g.strokeStyle = AMBER; g.lineWidth = w; g.stroke(); g.globalAlpha = 1; }
 
+  // ---- his own jet makes way in the picture for the one he has chosen (WAY in src/flight.js)
+  on('tick', () => { const r = game.rig, e = combat.target; if (r) r.quarry = e && e.alive !== false && e.pos && !combat.player.dead ? e.pos : null; });
+
   // ---- the display
   let far = -1, words = '', tone = 0;
   on('hud', (hud, camera) => {
