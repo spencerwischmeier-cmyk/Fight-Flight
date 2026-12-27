@@ -3049,7 +3049,12 @@ export class Combat {
       if (from < 60 && m.prox <= 0 && this.plume && m.shape !== 'rocket') {
         const catching = Math.exp((m.litAt - now) * 5), f = this.fireMsl ??= { power: 1, reach: 1, flash: 0, length: 1, seed: 0 };
         f.reach = Math.min(1, (now - m.litAt) * 6 + 0.2); f.flash = catching * 0.6; f.length = (1.5 + 0.12 * Math.sin(now * 61 + k)) * (this.plumeDay ? 0.85 : 1); f.seed = (k * 0.37) % 1;
-        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19)), f) !== false) { S.add(_a, 0.3 + 0.25 * catching, 16, 9.5, 4, 0, 0, 0); continue; }
+        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19)), f) !== false) {
+          S.add(_a, 0.2 + 0.25 * catching, 13, 8, 3.6, 0, 0, 0);
+          // (by day a burner is a pale thing, and the plumes are told so; a rocket's fire is not. While one is this near they are all lit as at dusk, and more: the others are specks by then)
+          if (this.plumeDay) { const U = this.plume.mesh.material.uniforms; if (U?.uKind && this.plumeNight) { U.uKind.value.copy(this.plumeNight); U.uGain.value = 1.5; U.uNoon.value = 0; } }
+          continue;
+        }
       }
       const by = Math.min(1, 0.3 + Math.max(0, from - 9) / 20);          // (from right beside it, riding behind it, a flame and not a white ball; as ever from 23 m on)
       S.add(_a, clamp(from * 0.0022, 0.55, 16) * kick * by, 30 * by, 17 * by, 6 * by, 0, 0, 0);
