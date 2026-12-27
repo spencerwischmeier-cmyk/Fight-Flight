@@ -2950,7 +2950,7 @@ export class Combat {
         const k = (1 - t * t) * clamp((p.age - 0.05) * 14, 0, 1); w = Math.max(size * 0.7, p.pos.distanceTo(cam) * 0.0017);          // (only the middle of a glow is bright: this is about a pixel. In the first moment they are inside the fire: seen through it they were drawn rays)
         const q = p.seed * 0.143; r = (3 + 11 * q * q * q) * k * Math.min(1, size * 2.2 / w); g = r * (0.40 - 0.16 * t); b = r * 0.075 * (1 - t); rag = 0;          // (yellow-hot, then orange, few of them as bright as the brightest: all alike they were confetti)
       }
-      else if (p.kind === 'glint') { const q = p.seed * 0.143, k = (1 - t * t) * (0.25 + q * q); w = Math.max(size * 0.10, p.pos.distanceTo(cam) * 0.00085); r = 15 * k; g = 9 * k * (1 - 0.6 * t); b = 3.6 * k * (1 - t) * (1 - t); rag = 0; sh = 1.3; }          // (a hair of light: as wide as a hand it was a splinter of yellow glass)
+      else if (p.kind === 'glint') { const q = p.seed * 0.143, k = (1 - t * t) * (0.25 + q * q); w = Math.max(size * 0.10, p.pos.distanceTo(cam) * 0.0010); r = 15 * k; g = 9 * k * (1 - 0.6 * t); b = 3.6 * k * (1 - t) * (1 - t); rag = 0; sh = 1.3; }          // (a hair of light: as wide as a hand it was a splinter of yellow glass)
       else if (p.kind === 'dust') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); sd = turned(p.seed, p.age * 0.03); sh = 0.32; rag = 3; }
       else if (p.kind === 'foam') { sm = 0.62 * Math.min(1, t * 9) * Math.pow(1 - t, 1.0); sh = 0.9; rag = 5; }
       else if (p.kind === 'spout') { sm = 0.94 * Math.min(1, t * 9) * Math.pow(1 - t, 0.7); sh = 0.92; rag = 4; }

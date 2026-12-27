@@ -70,7 +70,9 @@ export function gunStrike(C, pos, k, vel, e) {
   const vx = vel?.x ?? 0, vy = vel?.y ?? 0, vz = vel?.z ?? 0, n = C.strikeN = (C.strikeN ?? 0) + 1;
   // (the jet is a bigger thing than its middle: strikes walk about over it, so a burst is seen to rake it)
   _a.copy(pos); if (e && !e.ship) _a.set(e.pos.x + rnd(2.4) * e.size, e.pos.y + rnd(0.8) * e.size, e.pos.z + rnd(2.4) * e.size);
-  { const p = C._spawn('flash', _a, vx, vy, vz, 0.045, 0.45 * k, (0.5 + 0.7 * Math.random()) * k); if (p) { p.rx = rnd(1.1) * k; p.ry = rnd(1.1) * k; p.rz = rnd(1.1) * k; } }          // (a wink of white, not a lamp: it was thirteen metres wide. Drawn out some way or other, no two alike: a round one is a lamp again)
+  // (from further off a brighter one, or he does not see that he hits: twice as wide at 400 m as beside it)
+  const wide = k * (1 + clamp((Math.hypot(_a.x - C.player.pos.x, _a.y - C.player.pos.y, _a.z - C.player.pos.z) - 80) / 300, 0, 1.4));
+  { const p = C._spawn('flash', _a, vx, vy, vz, 0.05, 0.5 * wide, (0.6 + 0.8 * Math.random()) * wide); if (p) { p.rx = rnd(1.1) * k; p.ry = rnd(1.1) * k; p.rz = rnd(1.1) * k; } }          // (a wink of white, not a lamp: it was thirteen metres wide. Drawn out some way or other, no two alike: a round one is a lamp again)
   if (e && !e.ship) _b.copy(_a).sub(e.pos).normalize(); else _b.set(0, 1, 0);
   sparks(C, _a, vel, 6, 55, 1.2 * k, _off.copy(_b));
   if (n % 2) C._spawn('smoke', _a, vx * 0.8, vy * 0.8 + 2, vz * 0.8, 0.35 + 0.3 * Math.random(), 0.5, (1.4 + 1.6 * Math.random()) * k);
