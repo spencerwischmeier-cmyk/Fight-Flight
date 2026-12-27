@@ -28,5 +28,6 @@ renderer INSTEAD of the world while `game.table.ready()` says yes (`body.holo`),
   `yaw`, `pitch`, `zoom` the hand). `tools/tableworld.mjs` is the world and the page it stands in.
 - **Tests**: `briefingtest.node` (every place on the table, every cue in its time, sixty days of the daily sortie), `briefinglooktest.node` (every briefing followed to its end at three sizes: what is spoken of is in the free part, names never lie
   on one another nor jump, the eye never swings, no frame is long), `briefingtest.chrome` (the page: comes and goes, skip, replay, facts fit; `PICS=<folder>` takes pictures first).
+  `briefinglatetest.node` (every shader ordered with the menu, none later) and `tools/briefingwhole.mjs` (the real main.js with its menus, two minutes, run by hand).
 - **Traps met**: an infinity or a NaN in one pixel blacks out a block of the screen through the glow: no `pow` of a number that can be below nothing, no `normalize` of nothing. `line()` and `thin()` are white all over where their value stands still on a whole number (sea level).
   A facet's normal is turned toward the eye, not upward: upright walls speckle otherwise.
