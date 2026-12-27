@@ -841,7 +841,7 @@ export class Sound {
     if (o.chance != null && Math.random() > o.chance) return false;
     this.cool[key] = this.clock + (o.every ?? 4) * (1 + (SPARE[key] ?? 0) * over);
     const ch = group.who === 'jet' ? this.cockpit : this.radio;
-    if (ch.queue.length > 3) ch.queue.shift();
+    if (ch.queue.length > 3) { let k = 0; for (let i = 1; i < ch.queue.length; i++) if (ch.queue[i].pri < ch.queue[k].pri) k = i; ch.queue.splice(k, 1); }      // (four are waiting: the least urgent goes, not whoever came first, which was sometimes the warning)
     const at = this.clock + (o.wait ?? 0);
     const item = { key, group, pri: o.pri ?? 1, at, until: at + (o.ttl ?? 2.5), line: group.lines[this._take(key, group.lines.length)], file: null };
     if (!group.words) {      // which take is settled now, so that it is ready to play by the time its turn comes

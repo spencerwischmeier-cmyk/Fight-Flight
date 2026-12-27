@@ -12,6 +12,7 @@ import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
+import { WarmBits } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 
@@ -291,6 +292,7 @@ function preparing() {                        // the shaders first, then the pic
   if (!allOrdered && order()) return true;
   if (!allOrdered) { allOrdered = true; pictures.wait = 0; }
   if (pictures.step()) return true;
+  bits.most = holding ? 6 : 2; if (!away() && bits.step()) return true;      // (and then each thing is drawn once, a few a frame: src/warm-bits.js)
   allOrdered = false; return false;
 }
 // Whoever presses Fly while the shaders are still being built (the first seconds after the title) used to stand before one frozen frame, seconds long, with all that was missing in it. Now the title's last picture
@@ -313,8 +315,9 @@ function hold() {                             // true while the flight waits
   game.held = { frames: H.n, ms: Math.round(performance.now() - H.t) }; warmSoon = 1; gov.pause(40); return false;
 }
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
-const warmList = [];
-const warmed = new WeakSet();                 // what the scene held when it was last warmed
+const warmed = new WeakSet();                 // what the scene holds that has been drawn once
+const away = () => !!(jet.studio || game.hangar?.isOpen);      // (in the hangar other lamps burn, and a shader is built for a count of them: nothing of the flight is ordered or drawn ahead there)
+const bits = game.bits = new WarmBits(renderer, { scene: () => jet.scene, camera, target: () => world.hdr, done: warmed, shadow() { shade.n = 99; shade.bare = false; } });
 // The skies. Changing to a sky nobody has asked for yet works its clouds, the hills' shadows and its table of colours
 // out on the spot: a stall of a second or more (round 5's longest frames). So every sky is asked for ahead, one sky
 // at a time, behind the title and behind the pause menu and never while flying: the scenery then does the work a
@@ -332,25 +335,13 @@ function skiesAhead() {
 }
 function warmUp() {
   if (NOWARM || lost) return;
-  const t = performance.now(), had = renderer.info.programs?.length ?? 0, real = renderer.render, scene = jet.scene;
-  // (a flight that begins with nothing new in the scene since the last warm-up has nothing left to build: the
-  // frame with everything in it is heavy to draw, so it is not drawn again for nothing)
-  // (asked of the things themselves, not of their number: with one stand-in gone since, the numbers differed and the whole of it was drawn again in the first frame of a flight)
-  let come = 0;
-  scene.traverse(o => { if (!warmed.has(o)) { come++; warmed.add(o); } });
-  if (!come) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
-  renderer.render = function (sc, cam) {
-    if (sc !== scene) return real.call(this, sc, cam);
-    // (lights are left as they are: how many are lit is part of what a shader is built for)
-    sc.traverse(o => { if (o.isLight) return; warmList.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; });
-    try { real.call(this, sc, cam); } finally {
-      for (let i = 0; i < warmList.length; i += 3) { warmList[i].visible = warmList[i + 1]; warmList[i].frustumCulled = warmList[i + 2]; }
-      warmList.length = 0;
-    }
-  };
-  try { draw(); } catch (e) { console.warn('warm-up', e); } finally { renderer.render = real; }
-  const now = renderer.info.programs?.length ?? 0;
-  game.warm = { ms: Math.round(performance.now() - t), built: now - had, programs: now, runs: (game.warm?.runs ?? 0) + 1, first: game.warm?.first ?? { ms: Math.round(performance.now() - t), built: now - had } };
+  const t = performance.now(), had = renderer.info.programs?.length ?? 0, before = bits.drawn;
+  // (a flight that begins with nothing new in the scene has nothing left to build. Behind the title all of it has gone by in pieces; what a flight brings with it at its very beginning is drawn here in one go, by itself)
+  let come = 0; jet.scene.traverse(o => { if (!warmed.has(o) && o.material) come++; });
+  if (!come && game.warm) { game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
+  bits.most = 1e9; for (let i = 0; i < 400 && bits.step(); i++);
+  const now = renderer.info.programs?.length ?? 0, ms = Math.round(performance.now() - t);
+  game.warm = { ms, built: now - had, programs: now, runs: (game.warm?.runs ?? 0) + 1, things: bits.drawn, frames: bits.frames, late: bits.drawn - before, first: game.warm?.first ?? { ms, built: now - had } };
 }
 
 // What comes into the scene behind the title or a briefing (a friend's shape, the cruiser, the parked aircraft) used to be warmed as the flight began: its shaders in the first
@@ -359,11 +350,11 @@ function warmUp() {
 let recount = 60, counted = -1, rewarmed = 0, newcomers = false, fresh = null;      // (fresh: who has come since, for `order`; null: everybody)
 const known = new WeakSet();                  // (round 21: by who they are, not by how many. A mission's own things came as another's had gone, were no more than before, and met the first frame of the flight unordered)
 function warmAgain() {
-  const away = jet.studio || game.hangar?.isOpen;      // (in the hangar other lamps burn: nothing is ordered under those)
-  if (newcomers && !away) { newcomers = order(); return; }
+  const gone = away();
+  if (newcomers && !gone) { bits.most = 2; newcomers = order() || pictures.list.length > 0 || bits.step(); return; }
   if (--recount > 0 || replay?.on) return; recount = 60;
-  if (allHere && !away) { const come = new Set(); jet.scene.traverse(o => { if (known.has(o)) return; known.add(o); if (o.material && !warmed.has(o)) come.add(o); }); if (come.size) { fresh = come; ordering = null; newcomers = true; return; } }
-  if (ahead.jobs.length || jet.job || away || !allHere) { counted = -1; return; }
+  if (allHere && !gone) { const come = new Set(); jet.scene.traverse(o => { if (known.has(o)) return; known.add(o); if (o.material && !warmed.has(o)) come.add(o); }); if (come.size) { fresh = come; ordering = null; newcomers = true; return; } }
+  if (ahead.jobs.length || jet.job || gone || !allHere) { counted = -1; return; }
   emit('ahead');
   let n = 0; jet.scene.traverse(o => { if (!warmed.has(o)) n++; });
   if (n > 0 && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
@@ -762,7 +753,7 @@ function tick(now) {
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
   if (!still_) {
-    if (warmSoon > 0) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
+    if (warmSoon > 0 && (started || !away())) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
     else if (!NOWARM && !lost) { pictures.step(started); if (!started) warmAgain(); }      // (what has come since: src/send-ahead.js)
     skiesAhead();
     if (PERF) renderer.info.reset();
