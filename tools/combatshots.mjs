@@ -22,4 +22,16 @@ add('gun', { ui: true, frames: 2, t: 10.3, eval: '(() => { const C = window.__fl
 add('roll', { advance: true, frames: 3, skip: 188, eval: run('const [w] = C.spawnFriends(1, { quiet: true }); w.pos.copy(at(70, 6, -40)); w.fwd.copy(f.forward); w.speed = 260; w.vel.copy(w.fwd).multiplyScalar(260); C.cheerUntil = 1e9;') });
 // an ace who has cut his engine, up on his tail
 add('rear', { advance: true, frames: 3, skip: 48, eval: run(`${put('e', 14, 9, 150)}`.replace("'fighter'", "'ace'") + ' e.trick = "cut"; e.force = "cut"; e.speed = 265; e.jinkT = 99; C.target = e;') });
+// ---- round 21. Free flight's calls as they begin, and two of them to choose from; the ride with its own display; the snap turn from the seat; the display with a
+// missile close by and without. (The hook sets the display's marks itself: they are held to the calls' own for the picture, and let go by the next.)
+const tidy = 'const H = F.hud ?? F.game.hud, D = Object.getPrototypeOf(H); delete H.marks; H.marks = null; delete H.draw; document.body.classList.remove("killcam", "riding"); const Q = C.calls; Q.reset(); Q.best = 9; Q.n = 1;';
+const held = 'Object.defineProperty(H, "marks", { configurable: true, get: () => Q.shown, set() {} });';
+const call = (kind, more = '') => run(`${tidy} C.enabled = true; C.wave = ${more ? 5 : 0}; let q = 3; const was = Math.random; Math.random = () => ((q = (q * 16807) % 2147483647) / 2147483647); ${kind === 'two' ? 'C.wave = 2; C.waveTimer = 0; Q.last = ""; Q.asked = 0;' : `Q.start("${kind}", f.forward.clone().setY(0).normalize(), true);`} Math.random = was; ${held}`);
+const flown = { advance: true, frames: 2, ui: true, boostIn: 0.4 };
+add('pair', { ...flown, skip: 70, eval: call('pair') }); add('raider', { ...flown, skip: 200, eval: call('raider', 'later') }); add('courier', { ...flown, skip: 150, boostIn: 1, eval: call('courier') }); add('two', { ...flown, skip: 40, eval: call('two') });
+const own = `${tidy} H.draw = function (c, cam, fl, t) { F.game.killcam.show(this, cam, t); };`;
+add('along', { ui: true, frames: 3, t: 12, eval: ride(1.7, own) }); add('near', { ui: true, frames: 3, t: 13.4, eval: ride(3.3, own) });
+add('blow', { ui: true, t: 13.6, advance: true, skip: 22, frames: 2, eval: ride(3.6, own + ' const u = C.constructor.prototype.update, r = F.rig.constructor.prototype.update, kc = F.game.killcam; C.update = function (...a) { u.apply(this, a); kc.ride(a[0], 9, 0); }; F.rig.update = function (...a) { r.apply(this, a); if (kc.on) kc.look(F.camera, a[3]); };') });
+add('seat', { ...snap, cam: 'cockpit', skip: 18, frames: 3, eval: run(tidy) }); add('seat', { ...snap, cam: 'cockpit', skip: 40, frames: 3, eval: run(tidy) });
+add('close', { ...flown, skip: 2, pitch: 2, eval: run(`${tidy} ${put('e', 120, 40, 1500, 2.6)} ${put('b', -300, 90, 1900, 1.2)} ${put('d', 420, 160, 2300, 3)} C.target = e; C.lock = 0.5;`), incoming: [-500, 120, -1000, 1] });
 console.log(JSON.stringify(process.argv[2] ? out.filter(o => process.argv[2].split(',').some(n => o.out.includes(n))) : out));

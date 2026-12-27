@@ -140,7 +140,7 @@ export class Calls {
     } else if (kind === 'duel') {
       // (an aircraft whose shape is made already, the player's own as a rule: making another in mid flight is a stall)
       const who = ACES[(this.n + (this.o.store ? +(this.o.store.get('free-call', '0')) || 0 : 0)) % ACES.length], ready = Object.keys(C.friendMesh).filter(id => C.friendMesh[id] && id !== 'transport');
-      const [x, z] = at(4200, 500), e = C.spawnAce({ ...who, aircraft: ready.at(-1), skill: Math.min(5, { easy: 2, normal: 3.2, hard: 4 }[C.level.id] + late / 12), armour: 210, distance: 4200, height: over(x, z, y + 250), hold: chosen ? 5 : 400 });
+      const [x, z] = at(4200, 500), e = C.spawnAce({ ...who, aircraft: ready.at(-1), skill: Math.min(5, { easy: 2, normal: 3.2, hard: 4 }[C.level.id] + late / 12), armour: Math.min(300, 160 + 12 * late), distance: 4200, height: over(x, z, y + 250), hold: chosen ? 5 : 400 });
       if (e) { this.foes = [e]; this.who = who.name; e.k = { ...e.k, placed: 0 };          // (nose to nose is how a duel is fought: he does not wait to be behind)
         if (!chosen) { e.mood = 'wait'; e.homeX = x; e.homeZ = z; } }
     } else if (kind === 'ships') {
