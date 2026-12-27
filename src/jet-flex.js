@@ -34,7 +34,7 @@ export function withFlex(m, U) {
 const OWN = { hd90: { tip: 0.05 }, nf12: { from: 2.95 } };      // (hd90: a dart, all body ; nf12: its engines hang on the stiff part)
 export function flexOf(model) {
   const half = Math.max(1, model.size?.box?.max.x ?? 6), slim = Math.min(1.05, model.size ? model.size.span / model.size.length : 0.65), own = OWN[model.id] ?? {};
-  const from = own.from ?? half * 0.34, tip = own.tip ?? Math.min(0.46, 0.078 * half * slim);
+  const from = own.from ?? half * 0.34, stiff = 1 - Math.min(1, Math.max(0, (slim - 0.68) / 0.22)), tip = own.tip ?? Math.min(0.46, (0.078 - 0.027 * stiff) * half * slim);      // (round 22: a short thick fighter's wing gives a third less than a long straight one)
   // (a long wing swings slowly, a stub quickly: turns a second)
   return { from, tip, half, beat: Math.min(6, 21 / half) * 2 * Math.PI };
 }
