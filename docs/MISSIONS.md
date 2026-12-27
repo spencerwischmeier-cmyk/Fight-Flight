@@ -156,9 +156,9 @@ turns to dawn over 45 s. A low run with walls (`low`, `gorge`), as Needle's Eye.
 `src/mission-white.js`, the fifth extra: four skimmers (FOES' `combat.spawnSkimmer`, `src/skimmer.js`) run for the Morrow out of the evening sun: one; two from two sides; and one that comes for him (`stays`) and at half its armour runs for the ship after all. Run by a class (`White`, in `JOBS`), its parts are `job`s.
 
 - It is a race: at 158 m/s the first is there after 98 s. One that is gone without having been shot down has got through (`leaks: 3`; two on Hard), and the Morrow is hit where it is seen. 60 points for every kilometre from her at which one is stopped.
-- `WAVES`: metres from the ship, degrees from the sun, the share of a skimmer's own armour (0.55 to 0.85: whole ones took the middling stand-in eight hits each and beat him). The guns, not the missiles, are what wear a pilot down: whoever sits within 1,500 m behind one pays for it.
+- `WAVES`: metres from the ship, degrees from the sun, its armour (255 to 390, whatever a skimmer has elsewhere: at 460 they took the middling stand-in eight hits each and beat him). The guns, not the missiles, are what wear a pilot down: whoever sits within 1,500 m behind one pays for it.
 - Without skimmers in the fight a heavy comes in low in each one's place, so it flies on any branch.
-- Stand-ins (five each): Normal 2:36 / 3:00 / 5:04, all won; Hard 2:38 / 3:05, and the slow one won once in five. Audit: nothing broke a rule.
+- Stand-ins (five each on three levels, with FOES' skimmer of the end of round 21): all won, the slow one shot down four times on the way. Audit: nothing broke a rule.
 
 ## Coming home (round 12)
 
@@ -730,7 +730,7 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Small Light (seven) | 9,813 4:43 SSSSSSS / 9,750 4:32 SASSSSS / 9,245 4:30 SSSABSS | 12,073 4:42 SSSSSSS / 11,692 4:32 SASSSSS / 8,777 4:30 B--BABC | 14,664 4:42 SSASSSS / 14,133 4:32 SASAS-A / 8,286 4:30 B--B--- |
 | Following Sea (round 21, five) | 8,379 6:03 / 8,379 6:12 / 7,264 6:55 | 10,680 6:34 / 10,466 6:55 / 7,950 8:32 | 10,573 6:28 / 10,315 6:59 / 9,938 7:40 (four of five) |
 | Lights Out (five) | 10,952 5:44 SSSSS / 10,920 6:27 SSSSS / 10,392 7:42 SASAS | 12,337 5:40 / 13,155 6:55 / 10,764 9:56 (all won) | 16,738 6:09 / 13,871 7:16 / 12,353 11:10 (all won) |
-| White Water (round 21, five) | 8,571 2:17 / 8,305 2:29 / 7,179 3:53 | 10,089 2:36 / 9,647 3:00 / 0 5:04 (all won) | 12,845 2:38 / 12,175 3:05 / one of five won |
+| White Water (round 21, five) | 8,109 2:35 / 8,175 3:20 / 2,491 4:51 | 10,089 2:36 / 9,647 3:00 / 0 5:04 | 12,641 2:30 / 12,599 2:52 / 698 4:47 (all won) |
 | Evensong (round 21, five) | 12,760 3:39 / 10,477 3:59 / 11,470 4:24 | 14,496 4:23 / 13,720 4:48 / 13,962 5:21 | 21,463 4:40 / 18,788 5:28 / 15,020 5:55 (all won) |
 | Needle's Eye | 4,930 1:09 SSSS / 3,011 1:30 CBBB / 3,709 1:48 AAAA | 3,686 1:32 BBBB / 3,578 1:37 BBBB / 1,834 2:51 CCCB | 4,543 1:34 BBBB / 1,838 2:17 CCCC / 0 3:10 C--- |
 | Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |

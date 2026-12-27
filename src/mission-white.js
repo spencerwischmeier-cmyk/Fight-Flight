@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { wrap } from './mission-logic.js';
 
 const SUN = [-0.63, 0.777];          // the way the evening sun stands: they come out of it
-const WAVES = [          // (metres from the ship, degrees from the sun, the share of a skimmer's armour)
-  [{ run: 15500, side: 0, armour: 0.65 }],
-  [{ run: 17000, side: -38, armour: 0.55 }, { run: 21500, side: 40, armour: 0.6 }],
-  [{ run: 9800, side: 8, armour: 0.85, stays: true }],
+const WAVES = [          // (metres from the ship, degrees from the sun, and its armour: its own, whatever a skimmer's is elsewhere)
+  [{ run: 15500, side: 0, armour: 300 }],
+  [{ run: 17000, side: -38, armour: 255 }, { run: 21500, side: 40, armour: 275 }],
+  [{ run: 9800, side: 8, armour: 390, stays: true }],
 ];
 const EASE = { easy: 0.9, normal: 1, hard: 0.85 }, KM = 60;          // (their armour by level: on Hard their guns do the rest); points for each kilometre from the ship at which one is stopped
 export const WHITEWATER = {
@@ -19,7 +19,7 @@ export const WHITEWATER = {
   brief: ['m15Brief1', 'm15Brief2', 'm15Brief3'],
   expect: 'Skimmers fly five metres over the sea. From high up nothing locks on to them: come down. Low behind one there are charges in the water, but ahead of it no gun can reach you. Each one that gets to the Morrow is a hit on her.',
   suits: { by: 'speed', text: 'A fast one does well: they do 570 km/h, and there is more than one.' },
-  lives: 5, leaks: 3, ranks: { S: 10050, A: 8800, B: 6000, easy: { S: 8500, A: 7600, B: 5500 }, hard: { S: 12800, A: 11000, B: 7000 } },
+  lives: 5, leaks: 3, ranks: { S: 10050, A: 8800, B: 6000, easy: { S: 8200, A: 7200, B: 4500 }, hard: { S: 12650, A: 11000, B: 7000 } },
   through: { one: 'A skimmer', many: 'skimmers', row: 'Hits on the Morrow', why: 'The Morrow was hit too often' },
   hints: { leak: 'Meet it half way and head on: missiles as you close, then the gun. The figure on its mark is how far off it is from you, not from her.', down: 'Come at them from ahead or from the side. Behind one, stay above 300 m until you are close.' },
   goal: { island: 'Gull Rocks', reach: 500, town: { x: 44000, z: 60000, name: 'Morrow' } },
@@ -72,7 +72,7 @@ export class White {
       const a = g.side * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), x = S.x + (SUN[0] * c - SUN[1] * s) * g.run, z = S.z + (SUN[1] * c + SUN[0] * s) * g.run, goal = { x: S.x, z: S.z };
       // (without that part of the fight a heavy comes in low in its place)
       const e = C.spawnSkimmer?.({ x, z, hold: g.stays ? 6 : 14, ...(g.stays ? {} : { goal }) }) ?? C.spawn(1, { kind: 'heavy', bearing: 0, distance: 9000, height: 400, goal })[0]; if (!e) continue;
-      e.hp = e.maxHp = Math.round(e.maxHp * g.armour * (EASE[C.level?.id] ?? 1)); this.list.push({ e, goal, stays: !!g.stays, down: false, out: false });
+      e.hp = e.maxHp = Math.round(g.armour * (EASE[C.level?.id] ?? 1)); this.list.push({ e, goal, stays: !!g.stays, down: false, out: false });
     }
   }
   update(dt, run) {
