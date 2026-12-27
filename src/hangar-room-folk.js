@@ -40,11 +40,16 @@ export function lightAt(p, n) {
   for (const [ch, [a, b, h], z, s, k] of [[1, HALL.gate, HALL.z, -1, 0.9], [2, HALL.door, -HALL.z, 1, 1]]) for (let i = 0; i < 4; i++) for (const y of [h * 0.25, h * 0.75]) { const d = [a + (b - a) * (i + 0.5) / 4 - p[0], y - p[1], z - p[2]], r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, l = Math.sqrt(r2), c = (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / l, f = -d[2] * s / l; if (c > 0 && f > 0) e[ch] += k * (b - a) * h / 8 * c * f * 3 / (Math.PI * (r2 + 1.5)); }
   return e.map(pack);
 }
-let made = null;
+let made = null, part = null;
 // all of them as one list of corners, in the way furnish() gives the hall's things, with their light in `lit`
-export function crew() {
-  if (made) return made; const out = { pos: [], nor: [], col: [], glow: [], idx: [], lit: [] }, byte = c => Math.max(0, Math.min(255, Math.round(255 * Math.pow(Math.max(0, c), 1 / 2.2))));
-  for (const [trade, x, z, a, pose, k] of FOLK) {
+export function crew() { while (!made) step(); return made; }
+// behind the title, one man at a time (some 15 ms each on a slow machine; all six in the frame the hall is first seen in made it a long one)
+export async function crewAhead(rest) { while (!made) { await rest(); if (!made) step(); } }
+const byte = c => Math.max(0, Math.min(255, Math.round(255 * Math.pow(Math.max(0, c), 1 / 2.2))));
+function step() {
+  const out = part ??= { pos: [], nor: [], col: [], glow: [], idx: [], lit: [], men: 0 }; if (out.men >= FOLK.length) { made = out; return; }
+  {
+    const [trade, x, z, a, pose, k] = FOLK[out.men++];
     const B = builder(), K = kit(B, { at: (u, v) => ({ x: u, z: v }), heading: 0, height: 0 }); K.at(); folk(K, trade, { fine: 1, k, pose, hands: POSE[pose].hands });
     const T = bones(x, z, a, POSE[pose]), first = out.pos.length / 3;
     for (let i = 0; i < B.pos.length / 3; i++) {
@@ -57,5 +62,4 @@ export function crew() {
       if ((u[1] * w[2] - u[2] * w[1]) * m[0] + (u[2] * w[0] - u[0] * w[2]) * m[1] + (u[0] * w[1] - u[1] * w[0]) * m[2] < 0) out.idx.push(a, c, b); else out.idx.push(a, b, c);
     }
   }
-  return made = out;
 }

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { game } from './game.js';
 import { HALL, LAMPS, WINDOWS, shell, furnish, chocks } from './hangar-room-shape.js';
-import { crew } from './hangar-room-folk.js';
+import { crew, crewAhead } from './hangar-room-folk.js';
 import { OUTLINES } from './hangar-outlines.js';
 
 const WARM = [1.0, 0.87, 0.70];      // the glass of the lamps over the aircraft
@@ -216,11 +216,12 @@ export function shadeOf(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x 
   const out = new Uint8Array(n * n * 4), k = n / wide, at = (x, z) => { const i = x * k + n / 2 - 0.5, j = z * k + n / 2 - 0.5, a = Math.floor(i), b = Math.floor(j); if (a < 0 || b < 0 || a >= n - 1 || b >= n - 1) return 0; const u = i - a, v = j - b, o = b * n + a; return (mask[o] * (1 - u) + mask[o + 1] * u) * (1 - v) + (mask[o + n] * (1 - u) + mask[o + n + 1] * u) * v; };
   let wash = Float32Array.from(mask), t = new Float32Array(n * n);
   for (let pass = 0; pass < 3; pass++) { const r = Math.round(1.05 * k); for (const [s, q] of [[1, n], [n, 1]]) { for (let a = 0; a < n; a++) { let sum = 0; const from = a * q; for (let i = 0; i <= r; i++) sum += wash[from + i * s]; for (let i = 0; i < n; i++) { t[from + i * s] = sum / (2 * r + 1); if (i + r + 1 < n) sum += wash[from + (i + r + 1) * s]; if (i - r >= 0) sum -= wash[from + (i - r) * s]; } } [wash, t] = [t, wash]; } }
+  // (what it hides of the gate is a broad soft thing: worked out at every fourth point and drawn out between them)
+  const q = n / 4 + 1, gate = new Float32Array(q * q); for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) { const x = i * 4 / k - wide / 2, z = j * 4 / k - wide / 2; let hid = 0; for (let a = 0; a < 5; a++) for (const y of [2.2, 6.5]) { const dx = HALL.gate[0] + (HALL.gate[1] - HALL.gate[0]) * (a + 0.5) / 5 - x, dz = HALL.z - z; hid += 0.05 * (at(x + dx * 1.5 / y, z + dz * 1.5 / y) + at(x + dx * 2.1 / y, z + dz * 2.1 / y)); } gate[j * q + i] = hid; }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = (i + 0.5) / k - wide / 2, z = (j + 0.5) / k - wide / 2, got = [0, 0], all = [1e-9, 1e-9];
+    const x = (i + 0.5) / k - wide / 2, z = (j + 0.5) / k - wide / 2, got = [0], all = [1e-9], u = (i + 0.5) / 4, v = (j + 0.5) / 4, g0 = Math.floor(u), g1 = Math.floor(v), gu = u - g0, gv = v - g1, o0 = g1 * q + g0;
     for (const L of LAMPS) { const dx = L.x - x, dz = L.z - z, r2 = dx * dx + dz * dz + L.y * L.y, w = Math.pow(L.y * L.y / r2, 2.3); all[L.bank] += w; if (w < 0.004) continue; got[L.bank] += w * (0.4 * at(x + dx * 0.11, z + dz * 0.11) + 0.35 * at(x + dx * 0.17, z + dz * 0.17) + 0.25 * at(x + dx * 0.24, z + dz * 0.24)); }
-    for (let a = 0; a < 6; a++) for (const y of [2.2, 6.5]) { const dx = HALL.gate[0] + (HALL.gate[1] - HALL.gate[0]) * (a + 0.5) / 6 - x, dz = HALL.z - z; all[1] += 1; for (const h of [1.5, 2.1]) got[1] += 0.5 * at(x + dx * h / y, z + dz * h / y); }
-    const o = (j * n + i) * 4; out[o] = 255 * got[0] / all[0]; out[o + 1] = 255 * got[1] / all[1]; out[o + 2] = 255 * Math.min(1, wash[j * n + i] * 1.15); out[o + 3] = 255;
+    const o = (j * n + i) * 4; out[o] = 255 * got[0] / all[0]; out[o + 1] = 255 * ((gate[o0] * (1 - gu) + gate[o0 + 1] * gu) * (1 - gv) + (gate[o0 + q] * (1 - gu) + gate[o0 + q + 1] * gu) * gv); out[o + 2] = 255 * Math.min(1, wash[j * n + i] * 1.15); out[o + 3] = 255;
   }
   return out;
 }
@@ -256,7 +257,7 @@ export class HangarRoom {
       const raw = atob(data.LIGHT), lit = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) lit[i] = raw.charCodeAt(i);
       this.has = { light, sheet: small, grain, lit, marks: null };
       const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
-      await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await rest(); this._build(); this.has.things = null; this.ok = true;
+      await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await crewAhead(rest); await rest(); this._build(); this.has.things = null; this.ok = true;
       for (const m of this.group.children.filter(o => o !== this.chocks)) { await rest(); if (this.up || game.started) break; this._order(m); }
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
