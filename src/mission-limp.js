@@ -12,13 +12,15 @@ export const LIMP = {
   hunters: { easy: 1, normal: 2, hard: 2 }, behind: 9, points: 900,
 };
 const TOUCH = -430, BELLY = 2.6, SLIDE = 8.4;          // where on the runway he comes down (metres from its middle, the sea end first); how high he sits on his belly; how hard that slows him
+const ROAD = [[14, 7, 34], [52, 4.2, 38], [81, 5.6, 46], [152, 7.4, 52], [238, 5, 56]];          // (how far along his slide each fire is left, how large, how long it burns)
 // How high he is over the runway with s metres still to go to where he touches: steep far out, then a slope of three degrees
 export const slope = s => (s <= 0 ? 0 : s < 3600 ? s * 0.052 + 2 * (1 - Math.exp(-s / 90)) : 189 + (s - 3600) * 0.088);
 
 export class Limp {
   constructor(combat, m, goal, tell, was = null) {
     this.C = combat; this.goal = goal; this.tell = tell; this.level = LIMP.armour[combat.level?.id] ? combat.level.id : 'normal'; this.sure = null;
-    this.facts = { at: -1, done: 0, total: 0, complete: false }; this.t = was?.t ?? 0; this.state = was?.state ?? ''; this.v = LIMP.speed; this.s = was?.s ?? -LIMP.out; this.hp = was?.hp ?? 1; this.f = null; this.hunters = new Hunters(combat); this.told = 0; this.sentTwo = !!was?.two;
+    this.facts = { at: -1, done: 0, total: 0, complete: false }; this.t = was?.t ?? 0; this.state = was?.state ?? ''; this.v = LIMP.speed; this.s = was?.s ?? -LIMP.out; this.hp = was?.hp ?? 1; this.f = null; this.hunters = new Hunters(combat); this.told = 0; this.fires = 0; this.rest = false; this.sentTwo = !!was?.two;
+    try { combat._friendKind?.('transport'); } catch (e) { /* made when it is wanted */ }          // (his shape, made now and not in the middle of the flight)
     this._a = new THREE.Vector3(); this.fly = (f, dt) => this._fly(f, dt);
     const B = tell.base?.(); this.B = { x: B?.x ?? goal.x, z: B?.z ?? goal.z, y: B?.height ?? 27, ax: Math.cos(B?.heading ?? 0), az: Math.sin(B?.heading ?? 0) };
   }
@@ -51,12 +53,24 @@ export class Limp {
         if (f.dist > 2200) { const w = f.dist * 0.0055; C._spawn?.('fire', this._a, f.vel.x, f.vel.y + 2, f.vel.z, 0.26, w * (0.6 + r * 0.6), w * 1.5); if ((this.beat = !this.beat)) C._spawn?.('flash', this._a, f.vel.x, f.vel.y, f.vel.z, 0.22, 4 + r * 4, 9); }
         else { C._spawn?.('fire', this._a, f.vel.x * 0.72 - f.fwd.z * (r - 0.5) * 6, f.vel.y + 1, f.vel.z * 0.72 + f.fwd.x * (r - 0.5) * 6, 0.42, 1.3 + r, 4.4); if ((this.beat = !this.beat)) C._spawn?.('glare', this._a, f.vel.x, f.vel.y, f.vel.z, 0.2, 8 + r * 4, 13); }
       }
-      else if (this.v > 3 && f.dist < 9000) for (const q of [-1, 1]) { this._a.set(f.pos.x - f.fwd.z * q * 2 - f.fwd.x * 5, B.y + 0.5, f.pos.z + f.fwd.x * q * 2 - f.fwd.z * 5); sparks(C, this._a, { x: f.vel.x * 0.55, y: 5, z: f.vel.z * 0.55 }, 5, 15 + this.v * 0.12, 1.5); if (q > 0 && Math.random() < 0.3) C._spawn?.('spark', this._a, 0, 3, 0, 0.3, 3, 7); }
+      else if (this.v > 3 && f.dist < 9000) {          // (sparks out from under him to both sides, larger the further off they are looked at from, and a white light under his belly that jumps)
+        const far = 1.7 + Math.min(4, f.dist / 600), hard = Math.min(1, this.v / 45);
+        for (const q of [-1, 1]) { this._a.set(f.pos.x - f.fwd.z * q * 2.4 - f.fwd.x * 6, B.y + 0.5, f.pos.z + f.fwd.x * q * 2.4 - f.fwd.z * 6); sparks(C, this._a, { x: f.vel.x * 0.4 - f.fwd.z * q * 9 * hard, y: 4 + 7 * hard, z: f.vel.z * 0.4 + f.fwd.x * q * 9 * hard }, 6, 13 + this.v * 0.16, far); }
+        this._a.set(f.pos.x - f.fwd.x * 7, B.y + 1, f.pos.z - f.fwd.z * 7); if ((this.beat = !this.beat)) C._spawn?.('glare', this._a, f.vel.x * 0.8, 0, f.vel.z * 0.8, 0.13, (9 + Math.random() * 13) * (0.4 + 0.6 * hard), 15);
+      }
     }
+    if (!air) this._road(f);
     C._wear(f); this.hp = f.alive ? f.hp / (f.maxHp * LIMP.whole) : 0;
     if (!air && this.state === 'in') {
       this.state = 'down'; f.home = true; this._loose(); this.tell.toast('Drover One is on the runway', 'good'); this.tell.say('d5Down', 6, 1.2, 9);          // (home: nobody goes for him now)
     }
+  }
+  // What runs out of him burns where it falls: a road of small fires down the runway behind him, and a larger one under the dead engine where he comes to rest, with the
+  // smoke of it lit from below (src/scars.js: they stand by themselves, and light what is round them). Nobody stays in it: he is down, and they are out of it.
+  _road(f) {
+    const C = this.C, B = this.B; if (f.dist > 9000 || !C.scars) return;
+    if (this.v > 4 && this.fires < ROAD.length && this.s > ROAD[this.fires][0]) { const [, size, life] = ROAD[this.fires++], k = Math.sin(this.fires * 2.4) * 2.6; C.scars.add(this._a.set(f.pos.x - f.fwd.x * 13 - f.fwd.z * k, B.y, f.pos.z - f.fwd.z * 13 + f.fwd.x * k), B.y, size, 0.5, life); }
+    else if (this.v <= 4 && !this.rest) { this.rest = true; C.scars.add(this._a.set(f.pos.x - f.fwd.x * 5 + f.fwd.z * 9, B.y, f.pos.z - f.fwd.z * 5 - f.fwd.x * 9), B.y, 10, 0.9, 80); this.tell.boom?.(this._a, 0.4); }
   }
   // whoever was after him is a fighter like any other again
   _loose() { for (const h of this.hunters.list) if (h.e.alive && h.e.prey) { h.e.prey = null; h.e.preyT = 0; } this.hunters.list.length = 0; }
@@ -75,7 +89,7 @@ export class Limp {
   has(f) { return !!f && f === this.f; }
   kill() {} driven() {} send() { return 0; } ships() { return 0; }
   owns() { return false; }
-  rows() { const S = this.state; return S === 'down' ? [['Drover One', 'Down, and whole', LIMP.points]] : S === 'lost' ? [['Drover One', 'Shot down', 0]] : []; }
+  rows() { const S = this.state; return S === 'down' ? [['Drover One', 'Down safely', LIMP.points]] : S === 'lost' ? [['Drover One', 'Shot down', 0]] : []; }
   mark(marks, pool) { const was = marks.length, f = this.f; if (this.state === 'in' && f?.alive) { const k = pool[0]; k.x = f.pos.x; k.y = f.pos.y; k.z = f.pos.z; k.name = 'Drover One'; marks[0] = k; marks.length = 1; } else marks.length = 0; return was !== marks.length; }
   keep() { return { t: this.t, state: this.state, s: this.s, hp: this.hp, two: this.sentTwo && !this.hunters.list.length }; }
   release() { const f = this.f; if (f && this._was) { f.pilot = null; f.home = false; f.k = this._was.k; f.name = this._was.name; } this.f = null; this.hunters.list.length = 0; }

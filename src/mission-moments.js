@@ -17,7 +17,7 @@ import { pointAlong } from './foe-kinds.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = k => (Math.random() * 2 - 1) * k;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export class Moment {
-  constructor(combat, m, goal, tell, was = null) { this.C = combat; this.goal = goal; this.tell = tell; this.plain = true; this.sure = null; this.facts = { at: -1, done: 0, total: 0, complete: false }; this.state = was?.state ?? ''; this.level = combat.level?.id ?? 'normal'; this.t = 0; }
+  constructor(combat, m, goal, tell, was = null) { this.C = combat; this.goal = goal; this.tell = tell; this.plain = true; this.sure = null; this.facts = { at: -1, done: 0, total: 0, complete: false }; this.state = was?.state ?? ''; this.level = combat.level?.id ?? 'normal'; this.t = 0; this.thin = !!tell.narrow?.(); }          // (thin: a phone held upright: who comes alongside sits further ahead and nearer in, or he is outside the picture)
   // (metres from the goal, in the player's own lap of the world)
   _at(x, y, z, out) { const P = this.C.player.pos, W = this.tell.wrap; return out.set(P.x + W(this.goal.x + x - P.x), y, P.z + W(this.goal.z + z - P.z)); }
   mine() { return false; }          // (is this one the class's own, which the rules need not count? Its end is told to `kill` alone)
@@ -32,7 +32,7 @@ export class Moment {
 export const FIRST = { slots: [[-33, -2, 45], [37, 2, 36]], stay: 7.4, apart: 0.7, away: 9 };
 export class First extends Moment {
   constructor(...a) { super(...a); this.ours = []; this.fly = (f, dt) => this._fly(f, dt); }
-  _place(i, out) { const F = this.C.flight, S = FIRST.slots[i]; return out.copy(this.C.player.pos).addScaledVector(F.right, S[0]).addScaledVector(F.up, S[1]).addScaledVector(F.forward, S[2]); }
+  _place(i, out) { const F = this.C.flight, S = FIRST.slots[i], n = this.thin; return out.copy(this.C.player.pos).addScaledVector(F.right, S[0] * (n ? 0.55 : 1)).addScaledVector(F.up, S[1] + (n ? 5 : 0)).addScaledVector(F.forward, S[2] * (n ? 1.9 : 1)); }
   update(dt, run) {
     if (run.over || run.phase > 0 || this.state === 'gone' || !this.C.flight) return;
     if (!this.state) {
@@ -85,9 +85,10 @@ export class Field extends Moment {
 }
 
 // ---------------------------------------------------------------- Long Shadows
-// He flies the same way as Ember One and lets himself be caught up: seen all the way, ahead and a little to the right, until he sits off the right wing. A nod of
+// He flies the same way as Ember One and lets himself be caught up: seen all the way, ahead and a little to the left, until he sits off the left wing. A nod of
 // the wings, six seconds, and he rolls away, and then the fight begins. Shot at, he goes at once, and there is nothing to be had for it.
-export const SALUTE = { ahead: 1900, side: 330, up: 60, slot: [37, 3, 25], close: 95, hold: 6.5, wait: 30, away: 4.2, points: 700 };
+// (off the left wing since round 23: on a phone the right half of the picture is thumbs and buttons, and there he sat behind them)
+export const SALUTE = { ahead: 1900, side: -330, up: 60, slot: [-33, 5, 42], close: 95, hold: 6.5, wait: 30, away: 4.2, points: 700 };
 export class Thorn extends Moment {
   constructor(...a) { super(...a); this.state = this.state === 'took' ? 'took' : ''; this.e = null; this.fly = (C, e, dt) => this._fly(e, dt); }
   send(g) {
@@ -105,13 +106,13 @@ export class Thorn extends Moment {
   _fly(e, dt) {
     const C = this.C, F = C.flight, P = C.player, S = SALUTE; this.t += dt; e.dist = e.pos.distanceTo(P.pos); e.cooldown = Math.max(e.cooldown ?? 0, 2.5); e.state = 'transit';
     if (this.state === 'away') {
-      const s = this.t; this.spin += dt * (s < 0.9 ? 7 : 0); _a.copy(e.fwd).setY(0).normalize(); _b.set(e.pos.x + _a.x * 1400 - _a.z * 1700, e.pos.y + 520, e.pos.z + _a.z * 1400 + _a.x * 1700);
+      const s = this.t; this.spin -= dt * (s < 0.9 ? 7 : 0); _a.copy(e.fwd).setY(0).normalize(); _b.set(e.pos.x + _a.x * 1400 + _a.z * 1700, e.pos.y + 520, e.pos.z + _a.z * 1400 - _a.x * 1700);
       C._fly(e, _b, e.turn * 1.25, Math.min(460, e.speed + 160), dt); if (s < 0.9) pointAlong(e.fwd, this.spin, e.right, e.quat); C._wear(e);
       if (s > S.away) { e.k = this.k; e.cooldown = 1.5; this.state = this.took ? 'took' : 'shot'; }
       return;
     }
-    // the place off the right wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
-    _a.copy(P.pos).addScaledVector(F.right, S.slot[0]).addScaledVector(F.forward, S.slot[2]).addScaledVector(F.up, S.slot[1]);
+    // the place off the left wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
+    const n = this.thin; _a.copy(P.pos).addScaledVector(F.right, S.slot[0] * (n ? 0.6 : 1)).addScaledVector(F.forward, S.slot[2] * (n ? 2 : 1)).addScaledVector(F.up, S.slot[1] + (n ? 3 : 0));
     // (how that place itself moves: a wing man on the outside of a turn has further to go than the one he sits beside)
     const W = this.slotV ??= P.vel.clone(), w = this.slotAt ??= _a.clone(), far = w.distanceToSquared(_a) > 90 * 90; if (dt > 0 && !far) { _b.subVectors(_a, w).multiplyScalar(1 / dt); W.lerp(_b, 1 - Math.exp(-dt * 9)); } w.copy(_a); _a.sub(e.pos);
     const l = _a.length(), close = clamp(1 - (l - 60) / 240, 0, 1), v = Math.min(155, l * (0.62 + close * 0.9)), q = 1 - Math.exp(-dt * (1.8 + close * 10)); _a.multiplyScalar(v / (l || 1)).add(W);
@@ -128,7 +129,7 @@ export class Thorn extends Moment {
     if (this.state === 'come' || this.state === 'beside') { if (!e.alive) { this.state = 'shot'; e.truce = false; } else if (e.hp < this.hp - 0.5) this._off(true); else if (this.C.player.dead || (this.state === 'come' && this.t > SALUTE.wait) || this.t > SALUTE.wait + 14) this._off(false); }
     else if (this.state === 'away' && !e.alive) this.state = this.took ? 'took' : 'shot';
   }
-  rows() { const s = this.state === 'away' ? (this.took ? 'took' : 'shot') : this.state; return s === 'took' ? [['Let him come beside', 'Yes', SALUTE.points]] : []; }
+  rows() { const s = this.state === 'away' ? (this.took ? 'took' : 'shot') : this.state; return s === 'took' ? [['Flew beside their leader', 'Yes', SALUTE.points]] : []; }
   release() { if (this.e) this.e.truce = false; if (this.e?.alive && this.k && this.e.k?.own === this.fly) this.e.k = this.k; this.e = null; }
 }
 
@@ -226,7 +227,7 @@ export class Powder extends Moment {
     const d = P.pos.distanceTo(p); if (d < POWDER.far) { const D = 100 - P.damage; C._hurt?.(Math.min(D - 1, POWDER.him * (1.15 - d / POWDER.far) * (C.level?.hit ?? 1)), 'flak'); }          // (never the whole of him)
     if (d > POWDER.far) this.tell.say('a4Boom', 6, 1.6, 8);
   }
-  rows() { return this.n ? [['Went up with the ammunition', String(this.n), this.n * POWDER.points]] : []; }
+  rows() { return this.n ? [['Sunk by the ammunition ship', String(this.n), this.n * POWDER.points]] : []; }
   release() { this.e = null; }
 }
 
@@ -241,14 +242,15 @@ export class Lamp extends Moment {
     const C = this.C, P = C.player, p = this._at(LAMP.x, 0.4, LAMP.z, _a), d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); this.t += dt;
     if (!this.boat && (this.ask -= dt) <= 0) { this.ask = 1; this.boat = this.tell.raft?.(p) ?? null; } this.boat?.place(p, this.t);
     // two flashes and a breath; from far off as large as it must be to be seen, a two hundredth of the way to it
-    if ((this.beat -= dt) <= 0) { this.two = !this.two; this.beat = this.two ? 0.32 : 1.25; if (d < 9000) { _b.set(p.x, 2.2, p.z); C._spawn?.('flash', _b, 0, 0, 0, 0.2, 1 + d * 0.0022, 2 + d * 0.0042); } }
+    // (photographed in round 23: from a mile and a half there was nothing. It is a flare's white point now, with a halo, lit two thirds of the time)
+    if ((this.beat -= dt) <= 0) { this.two = !this.two; this.beat = this.two ? 0.46 : 0.94; if (d < 9000) { const k = 0.7 + d * 0.016; _b.set(p.x, 2.4 + k * 0.4, p.z); const f = C._spawn?.('flare', _b, 0, 3, 0, 0.44, k, k); if (f) f.puff = 9; } }
     if (!this.told && d < LAMP.seen) { this.told = true; this.tell.toast('A lamp on the water: fly over it, low', 'info'); this.tell.say('d9Lamp', 5, 0.2, 7); }
     if (this.state !== 'over' && !P.dead && d < LAMP.over && P.pos.y < LAMP.high) {
       this.state = 'over'; this.tell.toast('Right over him', 'good'); this.tell.say('d9Over', 5, 1.4, 9);
       for (let i = 0; i < 9; i++) { const a = i * 0.7; _b.set(p.x + Math.cos(a) * 7, 0.8, p.z + Math.sin(a) * 7); C._spawn?.('foam', _b, P.vel.x * 0.06 + Math.cos(a) * 9, 4, P.vel.z * 0.06 + Math.sin(a) * 9, 1.6, 2, 9); }          // (and he is wet)
     }
   }
-  rows() { return this.state === 'over' ? [['Over the lamp', 'Yes', LAMP.points]] : []; }
+  rows() { return this.state === 'over' ? [['Flew over the lamp', 'Yes', LAMP.points]] : []; }
   release() { this.boat?.remove?.(); this.boat = null; }
 }
 

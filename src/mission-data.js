@@ -148,7 +148,7 @@ export const MISSIONS = [
       {
         goal: 'Stop the bombers', plan: 'First wave: two bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.7, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
+        groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.55, run: 25000, side: 0, height: 3000 }, { n: 2, kind: 'fighter', run: 24200, side: 3, height: 3300, hold: 16 }],
         start: { toast: 'Bombers ahead, bound for Harrow', say: 'mHeavy' },
         tips: [{ at: 6, say: 'm2Start' }, { at: 15, toast: 'Bombers take a lot of hits', say: 'm2Armour' }, { at: 28, toast: 'Tail guns: come from the side' }, { at: 40, toast: 'Rockets and the gun work up close', pad: 'Up close: d-pad right for rockets' }],
         done: { toast: 'First wave dealt with', say: 'mRearm' }, rest: 8,
@@ -156,7 +156,7 @@ export const MISSIONS = [
       {
         goal: 'Stop the second wave', plan: 'Second wave: three bombers and two fighters',
         objective: { type: 'protect' },
-        groups: [{ n: 3, kind: 'heavy', loose: true, guns: 0.8, run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
+        groups: [{ n: 3, kind: 'heavy', loose: true, guns: 0.65, run: 27000, side: 26, height: 3000 }, { n: 2, kind: 'fighter', run: 25500, side: 24, height: 3300, hold: 12 }],
         start: { toast: 'Second wave: three bombers', say: 'm2Second' },
         tips: [{ at: 7, toast: 'Use Target to find them', pad: 'Hold Triangle to look at them' }],
         done: { toast: 'Second wave dealt with', say: 'mRearm' }, rest: 8,
@@ -165,7 +165,7 @@ export const MISSIONS = [
         goal: 'Stop the last wave', plan: 'Last wave: three bombers, an ace and two drones',
         objective: { type: 'protect' },
         groups: [
-          { n: 3, kind: 'heavy', loose: true, guns: 0.8, run: 27000, side: -28, height: 3000 },
+          { n: 3, kind: 'heavy', loose: true, guns: 0.65, run: 27000, side: -28, height: 3000 },
           { n: 1, kind: 'ace', run: 25500, side: -26, height: 3300, hold: 10, hp: 160 },
           { n: 2, kind: 'drone', run: 25000, side: -30, height: 2800, hold: 10 },
         ],
@@ -183,7 +183,7 @@ export const MISSIONS = [
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
     suits: { by: 'missiles', text: 'Plenty of missiles does well here: there are twenty-four of them.' },
-    lives: 4, time: 420, par: 240, ranks: { S: 12100, A: 11200, B: 8000, easy: { S: 9600, A: 9150, B: 7600 }, hard: { S: 14800, A: 12500, B: 8400 } },
+    lives: 4, time: 420, par: 240, ranks: { S: 12100, A: 11200, B: 8000, easy: { S: 9600, A: 9150, B: 7600 }, hard: { S: 14600, A: 12500, B: 8400 } },
     phases: [
       {
         goal: 'Break the swarm', plan: 'Shoot down six drones',
@@ -494,9 +494,9 @@ export const MISSIONS = [
     blurb: 'Something the size of a harbour is flying in that storm. Bring it down.',
     checkpoints: true,
     brief: ['m10Brief1', 'm10Brief2'],
-    expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours.',
+    expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours. If lightning strikes it, its guns go dark for a while: go in.',
     suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it is a long fight.' },
-    lives: 4, par: 480, ranks: { S: 12200, A: 10300, B: 6900, easy: { S: 10100, A: 9500, B: 7800 }, hard: { S: 14800, A: 10400, B: 7500 } },
+    lives: 4, par: 480, ranks: { S: 12300, A: 10900, B: 8000, easy: { S: 9700, A: 9300, B: 8000 }, hard: { S: 14800, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
     fort: { x: 7200, z: -19700, y: 2250, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.58, launcher: 0.55, engine: 0.48, core: 0.48 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
@@ -516,7 +516,7 @@ export const MISSIONS = [
           { n: 2, at: 14, kind: 'fighter', bearing: 40, distance: 7000, height: 2500, hold: 8, toast: 'Its escort: two fighters' },
           { n: 1, at: 60, kind: 'ace', bearing: -60, distance: 7500, height: 2700, hold: 7, toast: 'An ace, coming to its defence' },
         ],
-        friends: { n: 1, at: 4, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
+        friends: { n: 1, at: 19, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
           gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
         tips: [{ at: 11, say: 'm10Guns' }, { at: 30, toast: 'Tap a part of it to pick it', pad: 'Triangle picks the next part' }],
         done: { toast: 'Guns down: re-armed' }, rest: 0,
@@ -552,7 +552,7 @@ export const MISSIONS = [
       },
       {
         goal: 'Fly home', plan: 'Get out from under it, and fly home',
-        objective: { type: 'reach', within: 9500, least: 22 },       // (never so near already that the light is not seen)
+        objective: { type: 'reach', within: 9500, least: 32 },       // (never so near already that the light is not seen, nor who comes to fetch him)
         to: { x: 0, z: 0, name: 'Harrow' },
         sky: 'dawn', mood: 'home',                    // (its own quiet music, 'home-firstlight')
         friends: { n: 2, at: 5, bearing: 24, distance: 260, hold: 30, say: 'w10Home', toast: 'Ember Two and Three, on your wing' },

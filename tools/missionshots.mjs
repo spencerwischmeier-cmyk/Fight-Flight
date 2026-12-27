@@ -2,9 +2,13 @@
 // which draws nothing but finds every misspelt name) play the very same thing. A step: { begin: [mission, part to begin from or null, its class's keep, tally, ground targets still standing] },
 // { until: [words of a test, seconds, what it is] }, { js }, { pass: seconds }, { pilot: true or false }, { cam: words, or null for the game's own }, { pic: name, k: frames drawn }, { size: [w, h] }.
 export const ROUND = (o, a, u, s, fov = 40) => `(() => { const p = ${o}.pos, f = ${o}.fwd, h = Math.hypot(f.x, f.z) || 1, x = f.x / h, z = f.z / h; return [[p.x + x * ${a} - z * ${s}, Math.max(p.y + ${u}, 4), p.z + z * ${a} + x * ${s}], [p.x, p.y, p.z], ${fov}]; })()`;
-export const LOOKS = { 'long-swell': 'dawn', 'following-sea': 'front', 'lights-out': 'night', 'midnight-hold': 'night', 'small-light': 'mist', 'white-water': 'dusk', 'wasp-season': 'noon', 'long-shadows': 'dusk', 'cold-morning': 'dawn', 'salt-road': 'noon', 'slow-freight': 'dawn', 'last-light': 'dusk', 'harrow-watch': 'overcast', 'low-tide': 'overcast' };
+export const LOOKS = { nightwharf: 'storm', 'long-swell': 'dawn', 'following-sea': 'front', 'lights-out': 'night', 'midnight-hold': 'night', 'small-light': 'mist', 'white-water': 'dusk', 'wasp-season': 'noon', 'long-shadows': 'dusk', 'cold-morning': 'dawn', 'salt-road': 'noon', 'slow-freight': 'dawn', 'last-light': 'dusk', 'harrow-watch': 'overcast', 'low-tide': 'overcast' };
 const at = (x, y, z, X, Y, Z, fov) => `[[${x}, ${y}, ${z}], [${X}, ${Y}, ${Z}], ${fov}]`;
 export const SHOTS = [
+  // the Nightwharf: blue fire on it, the stroke, dark; and the way home
+  { begin: ['nightwharf', null] }, { until: ['G.missions.hunt && !G.takeoff.on && G.missions.run?.phase === 0', 40, 'the hunt begins'] }, { js: 'const f = G.flight, H = G.missions.hunt; f.pos.set(H.at.x + 500, 2380, H.at.z + 1500); C.player.pos.copy(f.pos); C.player.invuln = 999' }, { until: ['C.fortress.up && G.missions.run.phase === 1', 30, 'and there it is'] }, { pass: 2 },
+  { js: 'const f = G.flight, F = C.fortress; J.state = "glows"; J.left = 3.4; F.aloft = J.glow; f.pos.copy(F.pos).addScaledVector(f.forward, -1150); f.pos.y = F.pos.y + 60; C.player.pos.copy(f.pos)' }, { pass: 2.6 }, { pic: '60-masts', k: 2 }, { cam: ROUND('C.fortress', 330, 70, 520, 50) }, { until: ['J.state === "dark"', 5, 'the storm strikes it'] }, { pic: '61-strike', k: 1 }, { pass: 0.35 }, { pic: '61b-blast', k: 1 }, { pass: 4 }, { pic: '62-dark', k: 2 }, { cam: null },
+  { begin: ['nightwharf', 6, null] }, { until: ['J?.ours?.length && J.ours[0].shots > 1', 45, 'two of Drover\'s come up to fetch him'] }, { pic: '63-home', k: 2 }, { cam: ROUND('J.ours[0]', 60, 6, 44, 46) }, { pic: '64-drovers', k: 2 }, { cam: null },
   // the salute: from behind him, and past his wing at Ember One
   { begin: ['long-shadows', 1, null] }, { until: ['J?.state === "beside" && J.held > 0.45', 30, 'their leader comes up beside him'] }, { pic: '40-salute' }, { cam: ROUND('J.e', 13, 4, 27, 44) }, { pic: '41-beside' }, { cam: null },
   // the big missile, standing; and on its way
@@ -29,7 +33,7 @@ export const SHOTS = [
   // Following Sea under the front: behind it, and as it turns back
   { begin: ['following-sea', 2, { leg: 5, kept: 100, all: 100, noticed: 0 }] }, { until: ['J?.courier', 8, 'the courier flies'] }, { pilot: true }, { pass: 5 }, { pic: '56-front' }, { begin: ['following-sea', 3, { leg: 7, kept: 100, all: 100, noticed: 0 }] }, { until: ['J?.courier', 8, 'the last leg'] }, { pilot: true }, { until: ['J.back === 2 && J.facing', 40, 'it turns back'] }, { pic: '57-turned' },
   // Wasp Season's wedge
-  { begin: ['wasp-season', 2, null] }, { until: ['J?.sent', 60, 'the wedge is sent'] }, { until: ['J?.formT > 4', 60, 'the wedge comes'] }, { cam: ROUND('J.ace', 95, 34, 62) }, { pic: '50-wedge' }, { cam: null }, { pilot: true }, { until: ['J.ace.dist < 2500 || !J.formT', 20, 'and he meets it'] }, { pic: '51-wedge-hud' },
+  { begin: ['wasp-season', 2, null] }, { until: ['J?.sent', 60, 'the wedge is sent'] }, { until: ['J?.formT > 4', 60, 'the wedge comes'] }, { cam: ROUND('J.ace', 105, -30, 58, 50) }, { pic: '50-wedge' }, { cam: null }, { pilot: true }, { until: ['J.ace.dist < 2500 || !J.formT', 20, 'and he meets it'] }, { pic: '51-wedge-hud' },
   // White Water: one of them close, and as he meets it
   { begin: ['white-water', null] }, { until: ['!G.takeoff.on && G.missions.run?.phase === 0 && J?.list.length', 40, 'a skimmer comes'] }, { pass: 2 }, { cam: ROUND('J.list[0].e', 120, 16, 74) }, { pic: '48-skimmer' }, { cam: null }, { pilot: true }, { until: ['J.list[0].e.dist < 1500', 60, 'he meets it'] }, { pic: '49-white' },
 ];

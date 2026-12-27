@@ -689,7 +689,7 @@ export class Hud {
 
     // inside gun range: a ring to put the nose marker on, set ahead of the target so the rounds meet it
     const tg = game.target;
-    if (tg && tg.alive && !P.dead) {
+    if (tg && tg.alive && !P.dead && !tg.truce) {
       const d = tg.pos.distanceTo(flight.pos);
       if (d < GUN.range) {
         const tof = d / GUN.speed;

@@ -12,7 +12,7 @@ const SOLID = 1e6;                // the Morrow's own armour, put back after eve
 
 export const SWELL = {
   id: 'long-swell', name: 'Long Swell', place: 'South of Gull Rocks', sky: 'dawn', kind: 'sea battle', act: 2,
-  blurb: 'Their fleet has come out for the Morrow. Three ships of it send up all the rest.',
+  blurb: 'Their fleet is after our carrier. Sink the three ships that launch its jets.',
   checkpoints: true,
   brief: ['a21Brief1', 'a21Brief2', 'a21Brief3'],
   expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
@@ -42,7 +42,7 @@ export const SWELL = {
         { n: 2, at: 1, kind: 'fighter', run: 12500, side: 0, height: 2200, hold: 9 },          // (their own guard, over the tenders)
       ],
       start: { toast: 'First flight: bound for the Morrow', say: 'a21Go' },
-      tips: [{ at: 8, say: 'w21Stay' }, { at: 17, say: 'v21All' }, { at: 26, toast: 'Tenders: four missiles, or rockets' }, { at: 50, toast: 'A lock or a hit draws them off her' }],
+      tips: [{ at: 8, say: 'w21Stay' }, { at: 17, say: 'v21All' }, { at: 26, toast: 'Tenders: four missiles, or rockets' }, { at: 50, toast: 'A lock or a hit draws them onto you' }],
       done: { toast: 'All three gone: they turn back', say: 'a21All' }, rest: 9,
     },
     {

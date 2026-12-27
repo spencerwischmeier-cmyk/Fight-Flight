@@ -20,7 +20,7 @@ export const LIGHTSOUT = {
   suits: { by: 'turn', text: 'One that turns well does best: out of a beam, and round again close in.' },
   lives: 5, ranks: { S: 13000, A: 11300, B: 8500, easy: { S: 10900, A: 9600, B: 7500 }, hard: { S: 16500, A: 13200, B: 9300 } }, worth: { fuel: 500, gun: 350, missile: 450 },
   whys: { drover: 'Drover One was shot down' },
-  hints: { drover: 'Meet each flight before it reaches the mole. A lock or a hit turns it on you.', down: 'In a beam, turn hard across it and go low. Without the power house there are only the two ships\' lamps left.' },
+  hints: { drover: 'Meet each flight before it reaches Drover One. A lock or a hit turns it on you.', down: 'In a beam, turn hard across it and go low. Without the power house there are only the two ships\' lamps left.' },
   bar: 'Lit',
   goal: { island: 'Cleftmoor', reach: 500, town: { x: 57000, z: 45600, name: 'The harbour' } },
   ship: { x: 5200, z: 13500, toward: { x: 0, z: 1500 }, speed: 6 },
@@ -53,7 +53,7 @@ export const LIGHTSOUT = {
       done: { toast: 'Both hulls are burning', say: 'a24Hulls' }, rest: 2,
     },
     {
-      goal: 'Hold them off the mole', plan: 'Cover Drover One at the mole',
+      goal: 'Cover Drover One', plan: 'Cover Drover One while he waits at the pier',
       objective: { type: 'job' }, mood: 'boss',
       groups: [{ n: 2, at: 12, job: true, kind: 'fighter', from: 60, run: 7500, toast: 'Two fighters, from the sea' }, { n: 3, at: 48, job: true, kind: 'drone', from: 110, run: 6500, toast: 'Drones, low on the water' }, { n: 2, at: 78, job: true, kind: 'fighter', from: 175, run: 7500, toast: 'Two more, from behind him' }],
       start: { toast: 'Drover One is coming in', say: 'v24Found' },

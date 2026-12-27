@@ -14,6 +14,10 @@ import { heal, wantBoil } from '../src/boil-picture.js';
 import { READY, wantBurst } from '../src/burst-picture.js';
 import { makePlume, setPlume, Burner, buildPlume } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
+import { Lamp } from '../src/mission-moments.js';
+import { Struck } from '../src/mission-struck.js';
+import { Wasps } from '../src/mission-wasps.js';
+import { Limp } from '../src/mission-limp.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab' + process.pid), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 const exe = path.join(dir, 'firedraw'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/firedraw.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' }); if (cc.status) { console.log('no graphics library here: skipped', cc.stderr?.slice(0, 200)); process.exit(0); }
@@ -83,6 +87,13 @@ export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low
   }
 }
 const S = {
+  wedge: () => { let J, me; fight('the wedge from his seat', { hour: 'noon', z: 9000, at: [3, 6, 9, 11], y: 2500, fov: 34, eye: (cam, p) => { cam.position.copy(me.player.pos); cam.lookAt(p.x, p.y, p.z); }, begin: (F, c) => { me = c; c.ground = null; const [a] = c.spawn(1, { kind: 'ace', bearing: 0, distance: 7000, hold: 30 }); J = new Wasps(c, {}, { x: 0, z: 0 }, { toast() {}, say() {} });          // (missions: Wasp Season; six white threads, the aircraft left out)
+    J.send({ n: 5, kind: 'drone' }); return () => a.pos.clone(); }, each: (F, c) => J?.update(1 / 60, { over: false }) }); },
+  strike: () => { let J; fight('the fortress is struck', { hour: 'storm', z: 4000, at: [2.9, 3.5, 3.7, 4.0, 4.6, 6], y: 1500, back: 620, low: -40, aside: 200, fov: 40, begin: (F, c) => { const H = c.fortress; H.send({ x: -300, y: 1500, z: -500, heading: 270, speed: 80, calm: true, opens: Infinity });          // (missions: Nightwharf; the ship's own shape and the bolt left out)
+    J = new Struck(c, {}, { x: 0, z: 0 }, { wrap: x => x, toast() {}, say() {}, boom() {} }); J.t = 99; J.phase = 1; J.state = 'glows'; J.left = 3.4; H.aloft = J.glow; return () => H.pos.clone(); }, each: (F, c) => J?.update(1 / 60, { phase: 1, over: false }) }); },
+  lamp: () => { for (const back of [120, 1500, 4000]) { let J; fight(`the lamp, ${back} m`, { hour: 'storm', z: 4000, at: [2.1, 2.3, 2.5, 2.8], y: 400, back, low: back > 200 ? -90 : -12, fov: 50, begin: (F, c) => { c.ground = null; J = new Lamp(c, {}, { x: 0, z: 8700 - 500 }, { wrap: x => x, toast() {}, say() {}, raft: () => null }); return v3(0, 3, -500); }, each: (F, c) => J?.update(1 / 60, { phase: 0, over: false }) }); } },          // (missions: Low Tide)
+  belly: () => { for (const [n, back, low, fov] of [['close', 95, -7, 46], ['from the air', 900, -160, 30]]) { let J; fight('Drover down, ' + n, { hour: 'night', z: 4000, at: [1.2, 4.5, 13, 24], y: 400, back, low, fov, begin: (F, c) => { c.ground = () => 4;          // (missions: the belly landing of Midnight Hold)
+    J = new Limp(c, {}, { x: 0, z: -500 }, { base: () => ({ x: 0, z: -500, height: 4, heading: 0 }), wrap: x => x, toast() {}, say() {}, beep() {} }, { t: 70, state: 'in', s: -60, hp: 1, two: true }); J.v = 80; return () => v3((J.f?.pos.x ?? 0) - 45, 8, J.f?.pos.z ?? -500); }, each: (F, c) => J?.update(1 / 60, { phase: 0, over: false }) }); } },
   burst: () => fight('burst', { z: 4000, at: [0.05, 0.12, 0.3, 0.7, 1.5, 3, 6], begin: (F, c, f) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
   // (round 20) a missile on an aircraft in flight, step by step, as one sees it from the chase: from 300 m, a thousand, three thousand
   hit: () => { for (const [hour, back, at] of [['noon', 300, [0.03, 0.08, 0.16, 0.3, 0.5, 0.8, 1.3, 2.2, 3.5, 6]], ['dusk', 300, [0.05, 0.3, 0.8, 2.2]], ['night', 300, [0.05, 0.3, 0.8, 2.2]], ['noon', 1000, [0.3, 1.5]], ['dusk', 1000, [0.3]], ['night', 3000, [0.3]]]) fight(`${hour}, ${back} m`, { hour, z: 4000, at, y: 1500, back, low: 25, fov: 50, begin: (F, c) => { const [e] = c.spawn(1, { kind: 'fighter', hold: 99 }); e.pos.set(0, 1500, -400); e.fwd.set(0.85, 0.05, -0.5).normalize(); e.vel.copy(e.fwd).multiplyScalar(230); e.speed = 230; c.ends.force = 'dive'; e.hp = 1; const p = e.pos.clone(); c.explode(p, 1.05); c._hitEnemy(e, 999, 'missile'); return p; } }); },

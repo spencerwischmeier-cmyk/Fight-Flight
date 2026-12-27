@@ -1,6 +1,6 @@
 // The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), and what Magpie and Tollgate have up their sleeves (src/mission-tricks.js), each looked at by itself: the real fight, jet, islands and mission
 // wiring in plain Node, the parts before it cut short. Nobody has to win anything here (tools/missionranks.node.mjs does that): what each does, and what it does not.
-// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|twin|gate]
+// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|struck|twin|gate]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
@@ -59,19 +59,21 @@ if (do_('field')) {
   check('Harrow Watch: a bomber that gets through drops what it came with, and the field burns', !r.won && r.why === 'leak' && blasts >= FIELD.bombs * 2 && lands > blasts * 0.7 && first < 1000 && fires >= 3, JSON.stringify([r.won, r.why, blasts, lands, first, fires])); check('  the field fires back, and it is a help and not a rescue', shot > 10 && felt > 0.05 && felt < 0.6 && said.includes('a2Field'), JSON.stringify([shot, felt]));
 }
 if (do_('thorn')) {
-  for (const [how, x] of [['straight on', 0], ['in a turn', 0.45]]) {
+  for (const [how, x] of [['straight on', 0], ['in a turn', 0.45], ['in a turn to the left', -0.45]]) {
     let least = 1e9, off = 0, came = 0, seen = 0, frames = 0, locked = 0; const r = fly('long-shadows', 5, (run, at, j, inp) => {
       inp.x = x; const e = j.e; if (!e) return; const d = e.pos.distanceTo(flight.pos), s = j.state; if (s === 'come' || s === 'beside') { least = Math.min(least, d); const v = e.pos.clone().sub(flight.pos); if (j.held > 1) { frames++; if (v.dot(flight.forward) > 0) seen++; } if (combat.missiles.some(m => m.alive && m.by === e)) locked++; }
       if (s === 'beside') { came ||= at; if (j.held > 2) off = Math.max(off, d); } if (s === 'took') return false;
     });
     console.log(`     ${how}: beside after ${came.toFixed(1)} s, never nearer than ${least.toFixed(0)} m, at the most ${off.toFixed(0)} m off while he sits there, ahead of the wing ${(seen / frames * 100).toFixed(0)}% of the time`);
     check(`Long Shadows: he comes up beside whoever flies ${how}, and sits there`, came > 4 && came < 22 && least > 24 && off < 110 && seen / frames > 0.9 && !locked, `${came} ${least} ${off} ${seen / frames} ${locked}`);
-    check('  and it is worth something to have let him', row(r, 'Let him come beside')?.[2] === SALUTE.points && said.includes('e7Bow'), JSON.stringify(r.extra));
+    check('  and it is worth something to have let him', row(r, 'Flew beside their leader')?.[2] === SALUTE.points && said.includes('e7Bow'), JSON.stringify(r.extra));
   }
+  { globalThis.innerWidth = 390; globalThis.innerHeight = 844; let least = 1e9, wide = 0; fly('long-shadows', 5, (run, at, j) => { const e = j.e; if (!e) return; if (j.state === 'beside' && j.held > 2) { const v = e.pos.clone().sub(flight.pos); least = Math.min(least, v.length()); wide = Math.max(wide, Math.abs(v.dot(flight.right)) / (v.dot(flight.forward) + 24)); } if (j.state === 'took') return false; }); delete globalThis.innerWidth; delete globalThis.innerHeight;
+    check('  on a phone held upright he sits where the narrow picture still has him', least > 40 && wide > 0.1 && wide < 0.24, `${least} ${wide}`); }
   let rounds = 0; const nose = fly('long-shadows', 5, (run, at, j, inp) => { const e = j.e; if (!e) return; if (j.state === 'come') { const v = e.pos.clone().sub(flight.pos).normalize(); inp.x = Math.max(-1, Math.min(1, v.dot(flight.right) * 6)); inp.y = Math.max(-1, Math.min(1, v.dot(flight.up) * 6)); if (combat.firing) rounds++; } if (j.state === 'took' || j.state === 'shot') return false; });
-  check('  and his gun does not go off by itself at him, nose on him all the way', rounds === 0 && !!row(nose, 'Let him come beside'), `${rounds}`);
+  check('  and his gun does not go off by itself at him, nose on him all the way', rounds === 0 && !!row(nose, 'Flew beside their leader'), `${rounds}`);
   let own = null; const s = fly('long-shadows', 6, (run, at, j) => { if (at > 5 && at < 5.02) combat._hitEnemy(j.e, 20); if (j.state === 'shot') { own = !!j.e.k.own; return false; } });
-  check('  shot at, he goes, is their leader again, and there is nothing to be had', !row(s, 'Let him come beside') && said.includes('e7Shot') && own === false, JSON.stringify([s.extra, own]));
+  check('  shot at, he goes, is their leader again, and there is nothing to be had', !row(s, 'Flew beside their leader') && said.includes('e7Shot') && own === false, JSON.stringify([s.extra, own]));
 }
 if (do_('rail')) {
   let top = 0, went = 0, near = 0, spot = null, all = []; const a = fly('cold-morning', 5, (run, at, j) => { if (j.state === 'up') { top = Math.max(top, j.e.fwd.y); spot ??= [...j.spot]; all = game.missions.targets.filter(t => t.alive).map(t => `${t.kind} ${Math.hypot(t.pos.x - j.e.pos.x, t.pos.z - j.e.pos.z).toFixed(0)} m (${Math.round(t.pos.x - j.e.pos.x + j.spot[0])}, ${Math.round(t.pos.z - j.e.pos.z + j.spot[2])})`); near = game.missions.targets.filter(t => t.alive && Math.hypot(t.pos.x - j.e.pos.x, t.pos.z - j.e.pos.z) < RAIL.blast).length; } if (j.state === 'flown') went ||= at; if (j.state === 'gone') return false; }, { limit: 160 });
@@ -92,7 +94,7 @@ if (do_('powder')) {
 }
 if (do_('lamp')) {
   const go = (off, high) => fly('low-tide', 5, (run, at, j, inp) => { if (at > 1 && !run.put) { run.put = true; const g = game.missions.goal; flight.pos.set(g.x + LAMP.x + off, high, g.z + LAMP.z - 2600); combat.player.pos.copy(flight.pos); flight.setAttitude?.(Math.PI, 0, 0); } if (run.put) { const g = game.missions.goal, to = Math.atan2(-(g.x + LAMP.x + off - flight.pos.x), -(g.z + LAMP.z + 4000 - flight.pos.z)), h = Math.atan2(-flight.forward.x, -flight.forward.z), t = Math.atan2(Math.sin(to - h), Math.cos(to - h)); inp.x = Math.max(-1, Math.min(1, -t * 3)); inp.y = Math.max(-1, Math.min(1, (high - flight.pos.y) / 200 - flight.forward.y * 4)); } if (at > 40) return false; }, { from: 0, limit: 45 });
-  const a = go(40, 100), heard = said.includes('d9Lamp') && said.includes('d9Over'), b = go(900, 100), c = go(40, 400); check('Low Tide: right over the lamp, low, is worth something; beside it, or high over it, is not', row(a, 'Over the lamp')?.[2] === LAMP.points && heard && !row(b, 'Over the lamp') && !row(c, 'Over the lamp'), JSON.stringify([a.extra, b.extra, c.extra, heard]));
+  const a = go(40, 100), heard = said.includes('d9Lamp') && said.includes('d9Over'), b = go(900, 100), c = go(40, 400); check('Low Tide: right over the lamp, low, is worth something; beside it, or high over it, is not', row(a, 'Flew over the lamp')?.[2] === LAMP.points && heard && !row(b, 'Over the lamp') && !row(c, 'Over the lamp'), JSON.stringify([a.extra, b.extra, c.extra, heard]));
 }
 if (do_('straggler')) {
   let back = 0, low = 0, prey = 0, up = 0; const r = fly('slow-freight', 5, (run, at, j, inp) => { const D = game.missions.convoy, f = j.f; if (j.load && j.load < 3 && f) { flight.pos.copy(f.pos); flight.pos.y += 300; combat.player.pos.copy(flight.pos); } for (const t of D.ships) if (t?.alive) t.hp = t.maxHp; if (!f) return; const L = D.line, lead = D.ships[0]; back = Math.max(back, (lead.pos.x - f.pos.x) * L.ux + (lead.pos.z - f.pos.z) * L.uz); low = Math.max(low, lead.pos.y - f.pos.y); if (combat.enemies.some(e => e.alive && e.prey === f)) prey++; up = Math.max(up, combat.chutes.up); if (j.state === 'back') return false; }, { limit: 140 });
@@ -110,6 +112,23 @@ if (do_('gate')) {
   let wet = null, near = 1e9, far = 0, on = null; const r = fly('rival-tollgate', 5, (run, at, j) => { const e = j.ship, a = combat.enemies.find(x => x.alive && x.ace); if (e) { wet ??= G(e.pos.x, e.pos.z) <= 0; } if (a && at < 40) { if (at > 5 && a.ace.phase < 2) combat._hitEnemy(a, 1e4); if (a.ace.phase >= 2 && a.ace.did === 'toll') { const d = a.pos.distanceTo(e.pos); near = Math.min(near, d); far = Math.max(far, d); } } if (at > 40 && e?.alive) { combat._hitEnemy(e, 1e5); on = !run.over; } if (at > 42) return false; }, { from: 0, limit: 60 });
   console.log(`     hard pressed he goes from ${Math.round(far)} m to within ${Math.round(near)} m of his gatehouse`);
   check('Tollgate: his gatehouse lies in the water, and he leads the way over it', wet && near < 1900 && far > near, JSON.stringify([wet, near, far])); check('  sunk, it pays, and the duel goes on', on === true && row(r, 'His gatehouse')?.[2] === GATE.points && said.includes('rvTollgateSunk') && r.sunk === 0, JSON.stringify([on, r.extra, r.sunk]));
+}
+if (do_('struck')) {          // Nightwharf: he flies by its side with nobody hurt, first; and then out from under it, for home
+  let bolts = 0, darkT = 0, first = null, shots = 0, before = 0, lamps = 0, back = false, out = 0, beside = 0, chute = 0, flares = 0, far = 0; game.scenery.storm = { strikeOn(x, y, z) { bolts++; const F = combat.fortress; far = Math.hypot(x - F.pos.x, y - F.pos.y, z - F.pos.z); return true; } };
+  const round = combat._foeRound.bind(combat); combat._foeRound = (...a) => { if (combat.fortress.dark > 0) shots++; else before++; return round(...a); };
+  const spawn = combat._spawn.bind(combat); combat._spawn = (k, p, ...r) => { if (k === 'flare' && run_?.phase === 6) flares++; return spawn(k, p, ...r); }; let run_ = null;
+  const r = fly('nightwharf', 5, (run, at, j, inp) => {
+    run_ = run; const F = combat.fortress, H = game.missions.hunt; if (run.phase === 0) { flight.pos.set(H.at.x, 2300, H.at.z + 2500); combat.player.pos.copy(flight.pos); return; }
+    if (run.phase < 6 && F.up) { const d = F.pos.clone().sub(flight.pos); if (d.length() > 2600 || d.dot(flight.forward) < 0) { flight.pos.copy(F.pos).addScaledVector(flight.forward, -2200).y += 160; combat.player.pos.copy(flight.pos); }
+      const e = d.normalize(); inp.x = Math.max(-1, Math.min(1, e.dot(flight.right) * 5)); inp.y = Math.max(-1, Math.min(1, e.dot(flight.up) * 5));
+      if (F.dark > 0) { first ??= at; darkT += dt; if (F.dark === 1 && F.lit !== undefined) lamps++; if (darkT > 3 && darkT < 3.02) { const t = F.slots.find(x => x.alive && x.fort.kind === 'turret'); combat._hitEnemy(t, 1e5); } } else if (first && !back) { back = true; before = 0; F.aloft && fails++; }
+      if (back && at > first + 24) { for (const x of F.slots) if (x.alive && x.fort.kind !== 'core') { combat._hitEnemy(x, 1e5); break; } } if (F.phase === 'open') combat._hitEnemy(F.slots[F.S.core], 1e5); }
+    if (run.phase === 6) { out += dt; const L = j.ours; for (const f of L) if (f.pos.distanceTo(flight.pos) < 420) beside += dt / L.length; inp.y = Math.max(-1, Math.min(1, (1400 - flight.pos.y) / 900 - flight.forward.y * 3)); const h = run.mission && { x: 36900 - flight.pos.x, z: 27700 - flight.pos.z }, W = 65536; h.x -= W * Math.round(h.x / W); h.z -= W * Math.round(h.z / W); const l = Math.hypot(h.x, h.z); inp.x = Math.max(-1, Math.min(1, (h.x * flight.right.x + h.z * flight.right.z) / l * 3)); }
+  }, { from: 0, limit: 380 });
+  combat._foeRound = round; combat._spawn = spawn; delete game.scenery.storm;
+  console.log(`     struck once (${bolts}) ${first?.toFixed(0)} s in, ${far.toFixed(0)} m from its middle; dark for ${darkT.toFixed(1)} s, ${shots} rounds in the dark; home in ${out.toFixed(0)} s, Drover's two beside him for ${beside.toFixed(0)} of them, ${flares} flares`);
+  check('Nightwharf: the storm strikes the ship once, on its tower, and every gun is dark for a while', bolts === 1 && far < 60 && darkT > 11 && darkT < 16 && shots === 0 && back && said.includes('a10Dark') && said.includes('a10Back'), JSON.stringify([bolts, far, darkT, shots, back, said]));
+  check('  what is shot away in the dark counts', row(r, 'Shot away in the dark')?.[1] >= '1', JSON.stringify(r.extra)); check("  two of Drover's come up to fetch him, with flares, and the field answers", r.won && beside > 12 && flares > 25 && said.includes('d10Home') && !(combat.fortress.dark > 0), JSON.stringify([r.won, beside, flares, out]));
 }
 if (do_('wedge')) { let formed = 0, first = null; fly('wasp-season', 5, (run, at, j) => { if (j.sent) first ??= at; formed = Math.max(formed, j.formT); if (at > 16) return false; }, { from: 2, limit: 20 });          // (the sky is clear as the last part begins: then the ace comes at once)
   check('Wasp Season: into a clear sky the ace and his wedge come together, and stay so until they are near', first !== null && first < 4 && formed > 6, `${first} ${formed}`); }
