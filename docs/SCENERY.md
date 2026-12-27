@@ -92,7 +92,7 @@ measured on a phone.
 - **Noon's heaps are laid one by one** (`heaps()` in `sky-clouds.js`, kind `'heaps'`): great ones 3 to 8 km long with towers on one flat base, middling ones and fields of small ones in rows down the wind, a quarter of them going to rags,
   empty sky between. Each is a handful of domes (`dome()`), the higher wins. A dome is solid only at its heart: the noise needs a wide soft rim to bite knobs out of, or a heap is a loaf.
 - **The fine noise** is read 1.6 times finer than it was (`DETAIL_SCALE`) and with more contrast (`fine()`): knobs of 40 to 170 m. **Far off** the coarse noise is read 0.75 of a level finer for as long as nothing hides what is behind (`lod` in `CLOUDS_FRAG`): the
-  far tops are heads now, not eggs, for no more looks. Within 260 m of the eye the knobs fade to their average (`near` under 0): there a stride is as long as a knob, and they came out as a spray of dots.
+  far tops are heads now, not eggs, for no more looks. Right before the eye the knobs fade to their average (`near` under 0; round 20: within 90 m, with shorter strides there), or they come out as a spray of dots.
 - **Under a deck** (`ragged` over 0: storm, overcast): the map's cover goes down to half in long rolls 1.6 km apart (`rolls()`), and `solid()` hangs the underside by it (`up`), and in udders by the noise it has read anyway. The light goes by both: `aside` in `lightDown` (is there less
   cloud toward the light than here?) and the hollows let more through. No look more; one fewer at the map a lit step (`lightDown` stops after the first), and rays stride over the hollows (`up - h`). Twin in `cloudAt`.
 - **From above** a deck's hollows are dark and its heads pale (`deck`), and the air over it is half as thick from 3 km up.
@@ -117,6 +117,22 @@ measured on a phone.
   `sky()` thins them by `uVeil`'s patches and draws hairs in with one look at the noise: three looks where there were four. The old gauze is kept for sheets thicker than 0.62 (storm, overcast), mixed between 0.62 and 0.85 while one sky turns into another.
 - **A fair day's heap is grey below** (`THROUGH` 0.24, a deck's still 0.45), and the glow of the mist round the camera (`near1`) belongs to rays that begin in cloud: seen from the clear air close below, a foot was a white slab.
 - `tools/skysoft.mjs`: `rush` (metres flown) moves the threads inside a cloud. It has no smaller copies for sideways looks, so far wisps look dotted in it and not in the game.
+
+## Close to a cloud, in it and out of it (round 20)
+
+Seen as a film (`tools/skysoft.mjs` with `blend`, `move`, `keep`; `node tools/skypath.mjs noon 2200` finds a level line with clear air before it and cloud on it) the last 260 m before a cloud were a blank white sheet with sand along its edge, and one came out through a storm of grain.
+
+- **The last 400 m** (`soft1` in `CLOUD_FIELD`: 0 from 420 m on, 1 within 60 m; only the clouds' own picture sets it): strides half as long; a cloud's edge is fog that thickens over 20 or 30 m (`firm`), so a rim is seen through; behind it a wall is up to three times as thick (`dense1`),
+  or its knobs drown in one another; the finest noise shades the folds (`f2`). The knobs fade to their average only within 90 m (it was 260), and where a ray is nearly spent.
+- **`uIn`** (`World._still`): how far the eye itself is in cloud, by `cloudAt`, taken on over some 50 m of flight. The bright mist round the camera and the streaming threads go by it. They went by each ray's own first cloud before: grain, and a flat glow over every wall close by, which is why a wall had no shape.
+- **Blending pass**: what is nearer than 190 m is averaged over nine points instead of five (`close`): there is nothing fine in it, and through a rim the sky and the sea were strewn with sand.
+- **Wisps that stream past the eye** (`_stream` in `src/cloud-wake.js`, in the shreds' draw call): at most 40 ribbons that stand still in the air of a cloud, born 110 to 170 m ahead wherever `cloudAt` says cloud, drawn out along the way we fly, as light or dark as a thicker or a thinner place in the cloud's own colour just there. Drawn at the
+  screen's sharpness: they say how fast it goes. Short and broad they were balls (a ribbon end-on is a dot): long and narrow. About a quarter of a screen to fill inside a cloud, none in clear air, 0.003 ms.
+- **Threads** inside (`uRush`): three times as many, faint and broken. Strong ones were a comic strip's burst.
+- In front of the sun a wall 50 m off is still nearly white all over; so is a real one.
+- **How bright it is, frame by frame** on the way through (small pictures, noon): the biggest step on the way out was 10 grey levels a frame, now 4; on the way in 10 and 6.
+- **Cost**: looks a cloud point, eight views within 300 m of a cloud: 61.2 before, 68.3 now (an answer about the light serves three strides there); eight other views 32.0 and 31.7 (strides lengthen as a ray is used up).
+- `tools/skyreal.chrome.mjs`: the real page, every frame 1/30 s after the last, clouds as sharp as a phone's (`CLOUD=1.4`): rows of pictures show how things move. `skyscene.mjs`: `fly: 260` puts the wisps there.
 
 ## Weather one can see coming, and cheaper decks (round 17)
 
