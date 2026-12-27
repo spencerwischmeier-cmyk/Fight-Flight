@@ -77,13 +77,15 @@ export class Thorn extends Moment {
 export const RAIL = { x: 140, z: 620, at: 13, raise: 12, count: { easy: 62, normal: 50, hard: 44 }, armour: 70, blast: 400, burnt: 700, caught: 300, idle: 300, far: 8500 };
 export class Rail extends Moment {
   constructor(...a) { super(...a); if (this.state === 'up') this.state = ''; this.rail = (C, e, dt) => this._stand(e, dt); this.left = RAIL.count[this.level] ?? RAIL.count.normal; this.told = 99; this.n = 0; }
-  mine(e) { return !!e && e === this.e; }          // (its points are the row on the debrief)
+  mine(e) { return !!e && (e === this.e || e === this.car); }          // (its points are the row on the debrief)
   _raise() {
     const C = this.C, p = this.tell.level?.(this.goal.x + RAIL.x, this.goal.z + RAIL.z) ?? null, x = (p?.x ?? this.goal.x + RAIL.x) - this.goal.x, z = (p?.z ?? this.goal.z + RAIL.z) - this.goal.z;
     this.spot = [x, Math.max(0, C.ground?.(this.goal.x + x, this.goal.z + z) ?? p?.h ?? 0), z]; this._at(...this.spot, _a);
     const B = this.tell.base?.(), W = this.tell.wrap, tx = _a.x + W((B?.x ?? this.goal.x + 30000) - _a.x), tz = _a.z + W((B?.z ?? this.goal.z) - _a.z), d = Math.hypot(tx - _a.x, tz - _a.z) || 1;
     this.hx = (tx - _a.x) / d; this.hz = (tz - _a.z) / d; const e = sendWinged(C, _a, _b.set(this.hx, 0.1, this.hz), { x: tx, z: tz }); if (!e) { this.state = 'none'; return; }
     this.e = e; this.k = e.k; e.k = { ...e.k, own: this.rail, name: 'Big missile', tag: 'ROCKET' }; e.hp = e.maxHp = RAIL.armour; e.speed = 0; e.vel.set(0, 0, 0); this.state = 'up'; this.t = 0;
+    // (it stands on a launcher like those of the missile sites, one that has nothing else to fire: whichever of the two is hit, both go)
+    const R = this.car = C.spawnSites?.([{ kind: 'missile', x: _a.x, z: _a.z, heading: Math.atan2(-this.hx, -this.hz) * 180 / Math.PI, calm: true }])?.[0] ?? null; if (R) R.k = { ...R.k, name: 'Launcher', tag: 'RAIL', mslRange: 0 };
     this.tell.toast('A big missile is going up: burn it', 'bad'); this.tell.say('a6Rail', 7, 0.3, 9);
   }
   _stand(e, dt) {
@@ -104,7 +106,7 @@ export class Rail extends Moment {
     if (run.over || run.phase < 1) return; this.t += dt; const e = this.e, C = this.C;
     if (!this.state) { if (this.t > RAIL.at) this._raise(); return; }
     if (this.state === 'up') {
-      if (!e.alive) { this._burn(); return; }
+      if (!e.alive || (this.car && !this.car.alive)) { if (e.alive) C._hitEnemy(e, 1e4); this._burn(); return; }
       this.left -= dt; const s = Math.ceil(this.left);
       if (s !== this.told) { this.told = s; if (s === 30 || s === 15) this.tell.toast(`${s} seconds, and it goes`, 'bad'); if (s <= 8 && s > 0) this.tell.beep(s < 4 ? 880 : 660, 0.05, 0.05); }
       if (this.left <= 0) this._go();
@@ -115,7 +117,7 @@ export class Rail extends Moment {
   }
   // burnt where it stood: a tank full of what it flies on goes up with it, and so does what stands by
   _burn() {
-    this.state = 'burnt'; const C = this.C; this._at(...this.spot, _a); _a.y += 6; C.groundBlast?.(_a, 3); this.tell.boom?.(_a, 1); let n = 0;
+    this.state = 'burnt'; const C = this.C; this._at(...this.spot, _a); _a.y += 6; C.groundBlast?.(_a, 3); this.tell.boom?.(_a, 1); let n = 0; if (this.car?.alive) C._hitEnemy?.(this.car, 1e4);
     for (const o of [...this.tell.targets()]) if (o.alive && Math.hypot(o.pos.x - _a.x, o.pos.z - _a.z) < RAIL.blast) { C._hitEnemy?.(o, 150); if (!o.alive) n++; }
     this.n = n; this.tell.toast(n ? `Burnt, and ${n === 1 ? 'one target' : `${n} targets`} with it` : 'Burnt on its rail', 'good'); this.tell.say('a6Burnt', 7, 0.5, 7);
   }
