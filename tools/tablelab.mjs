@@ -44,6 +44,7 @@ for v in J['done']:
     if not v['bare']:
         a = np.zeros((H, W), np.float32); X, Y = np.meshgrid(np.arange(W) / W, np.arange(H) / H)
         if v['rev'] and wide: a = 1 - (1 - np.interp(X, [0, .34, .52], [.9, .66, 0])) * (1 - np.interp(Y, [.7, 1], [0, .8]))
+        elif v['rev']: a = np.interp(Y, [0, .42, .56, .78, 1], [.9, .6, 0, 0, .86])
         elif wide: a = 1 - (1 - np.interp(X, [0, .26, .42], [.94, .80, 0])) * (1 - np.interp(Y, [.66, 1], [0, .78]))
         else: a = np.interp(Y, [0, .2, .46, .6], [.66, 0, 0, .86])
         im = Image.composite(Image.new('RGBA', im.size, (5, 8, 12, 255)), im, Image.fromarray((a * 255).astype(np.uint8)))

@@ -213,7 +213,7 @@ export function installTable({ renderer, world, post }) {
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
-  function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length); }
+  function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length && pick?.i !== i); }
   // what the eye has to hold from this cue to the next one that moves it
   const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.pts.filter((_, i) => i % 9 === 0), ...tale.spots, ...(tale.old?.pts.filter((_, i) => i % 12 === 0) ?? [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
   // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
@@ -233,7 +233,7 @@ export function installTable({ renderer, world, post }) {
   function choose(i, from = 'tap') {
     if (!plan || telling || !on_ || shut || !lists()[i]) return; if (pick?.i === i) return; const L = plan.aims?.[i] ?? [], was = line; pick = null;
     for (const c of L) if (!marks.some(m => m.c === c)) { line = Math.max(0, plan.lines.findIndex(l => l.includes(c))); bring(c, true, true); } line = was;
-    pick = { i, from, age: 0, set: new Set(L), near: 1 }; tour && (tour.t = 0); lists().forEach((e, k) => { e.classList.toggle('on', k === i); e.setAttribute('aria-pressed', String(k === i)); }); hand.yaw *= 0.3; hand.pitch *= 0.3; hand.zoom = 0; chime('tableScan', 0.5);
+    pick = { i, from, age: 0, set: new Set(L), near: 1 }; tour && (tour.t = 0); lists()[i].classList.remove('wait'); lists().forEach((e, k) => { e.classList.toggle('on', k === i); e.setAttribute('aria-pressed', String(k === i)); }); hand.yaw *= 0.3; hand.pitch *= 0.3; hand.zoom = 0; chime('tableScan', 0.5);
     const P = points(L); if (!P.length) { seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; return; }
     let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } const l = plan.lines.find(l => l.includes(L[0])), k = l.indexOf(L[0]), look = [...l.slice(0, k + 1)].reverse().find(c => c.look)?.look, r = Math.hypot(x1 - x0, z1 - z0) / 2;
     want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = 1; if (look?.yaw != null) { let y = look.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw += clamp(y - want.yaw, -80, 80); } want.pitch = clamp(look?.pitch ?? 32, 28, 40);
@@ -251,7 +251,7 @@ export function installTable({ renderer, world, post }) {
   function dressSteps() { if (!steps?.dataset) return; steps.dataset.strip = ''; for (const e of lists()) { e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-pressed', 'false'); } }
 
   // the end of it: everything there at once, and the eye goes slowly round it all
-  function rest() { over = true; dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; whole(); }
+  function rest() { over = true; dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; if (!pick) whole(); }
   function whole() { seg = { near: tale ? 1.5 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; }
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;

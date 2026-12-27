@@ -2051,7 +2051,7 @@ body.holo #br-facts .sub{display:none}
 body.holo #br-plan{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:6px}
 body.holo #br-plan li{counter-increment:n;display:grid;grid-template-columns:22px 1fr;font-size:13px;line-height:1.3;transition:opacity .5s,transform .5s}
 body.holo #br-plan li::before{content:counter(n);font-family:var(--display);font-size:20px;line-height:17px;color:var(--amber)}
-body.holo #br-plan li.wait{opacity:0;transform:translateX(-12px)}
+body.holo #br-plan li.wait{opacity:0!important;transform:translateX(-12px);pointer-events:none}
 /* (an objective is looked at on the table by a tap: the list is close set, so what takes the finger is wider than the words) */
 body.holo #br-plan li{position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}body.holo #br-plan li::after{content:"";position:absolute;inset:-4px -14px -4px -16px;border-left:2px solid transparent;border-radius:2px;transition:background .25s,border-color .25s}
 body.holo #br-plan li.on::after{border-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.20),rgba(255,180,94,0) 88%)}body.holo #br-plan:has(li.on) li:not(.on){opacity:.55}body.holo #br-plan li.navfocus{outline:none!important;box-shadow:none}body.holo #br-plan li:focus{outline:none}
