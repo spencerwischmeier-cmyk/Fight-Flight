@@ -460,10 +460,12 @@ function pipeShapes(model) {
 const PIPE_R = 0.66;                                // the radius of a pipe's mouth where an aircraft's `flameWide` is 1, metres
 // The back wall itself: looking up a real pipe you see the turbine's cone, and round it the rings and spokes that hold
 // the flame. They glow first, with darkness between them; in full burner it is all one glare. (Its disc's own uv.)
-function makeGlow() {
-  const m = new THREE.MeshBasicMaterial({ color: 0x000000 });
+// (round 24: the mist lies on it as on everything else. It had none: in a cloud two black leaves stood in the tail of a white aircraft.)
+function makeGlow(veil = null) {
+  const bare = new THREE.MeshBasicMaterial({ color: 0x000000 }), m = veil ? veil(bare) : bare, veiled = m.onBeforeCompile;
   m.defines = { USE_UV: '' };
   m.onBeforeCompile = sh => {
+    veiled(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{
       vec2 g = vUv * 2.0 - 1.0; float r = length(g), a = atan(g.y, g.x) * 0.15915494;
       vec3 k = (vec3(r) - vec3(0.44, 0.67, 0.90)) * 26.0; k = exp(-k * k);
@@ -474,7 +476,7 @@ function makeGlow() {
     }
     #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'pipe-glow';
+  m.customProgramCacheKey = () => (veil ? 'veil-' : '') + 'pipe-glow';
   return m;
 }
 // How the back wall of a pipe glows, from how hot it is (0 cold iron, 1 in full burner): black, dull red, orange,
@@ -1065,8 +1067,8 @@ export class Jet {
     };
 
     const veil = m => withVeil(m, this.shared);
+    this.glow = makeGlow(veil);
     this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 }, uPinchFrom: { value: 1.1 }, uHot: { value: new THREE.Vector2() } };
-    this.glow = makeGlow();
     // every kind of surface a model can name (anything else is drawn like skin)
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = new Hurt();                                      // how scorched the skin is, 0 to 1 (the fight's damage)
