@@ -29,6 +29,7 @@ export const SWELL = {
     tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
     calm: { easy: 1.6, normal: 2, hard: 2.6 },          // (how much more seldom than others the warships fire: on Hard nine in ten of the missiles that struck a slow pilot were theirs)
     first: 3, every: { easy: 45, normal: 36, hard: 38 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off, before she is hit; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
+    alone: { after: 100, over: 130, decoys: 0.4 },          // (whoever does nothing for her: after so many seconds, growing over so many more, her decoys are worth this share of what they were; and by then her two wingmen have nothing left to fire)
     flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
   },
   calls: { leak: ['a21Hit', null, 'a21Hit2', null], lastLeak: 'a21Last', win: 'a21Win' },
@@ -69,7 +70,7 @@ export class Swell {
     const L = this.level = this.B.every[combat.level?.id] ? combat.level.id : 'normal';
     this.every = this.B.every[L]; this.next = this.B.first; this.sent = 0; this.t = 0; this.smoke = 0; this.hits = was?.hits ?? 0; this.spared = was?.spared ?? 0; this.unkind = was?.unkind ?? 0; this.shame = was?.shame ?? 0;
     this.facts = { at: -1, done: 0, total: 3, complete: false, left: undefined, far: undefined, failed: undefined };
-    this.tenders = []; this.wings = []; this.three = []; this.leaving = new Set(); this.hunters = new Hunters(combat); this.phase = -1; this.struck = false; this.wait = 0;
+    this.tenders = []; this.wings = []; this.three = []; this.leaving = new Set(); this.hunters = new Hunters(combat); this.phase = -1; this.struck = false; this.wait = 0; this.alone = 0; this.worth = 1; this.hull = 0;
     const F = tell.ship()?.fwd;
     // the Morrow as the fight sees her: a friend that is in nobody's list. Her decoys work as a jet's flares do.
     this.deck = { friend: true, ship: false, name: 'Morrow', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 3, target: null,
@@ -101,7 +102,8 @@ export class Swell {
 
   // One flight off the catapults of whichever tender is next.
   _launch() {
-    const C = this.C, up = this.tenders.filter(e => e.alive), T = up[this.sent % up.length]; if (!T || this.sent >= this.B.all[this.level]) return;
+    const C = this.C, up = this.tenders.filter(e => e.alive), T = up[this.sent % up.length]; if (!T || (this.sent >= this.B.all[this.level] && !(this.worth < 0.6))) return;          // (they have so many flights in them; but not for somebody who is only waiting for that)
+   
     let n = 0; for (const e of C.enemies) if (e.alive && !e.ship) n++;
     if (n >= this.B.most) { this.next = 6; return; }
     const [kind, many] = this.B.flights[this.sent % this.B.flights.length], D = this.deck.pos, first = this.sent === 0;
@@ -112,7 +114,7 @@ export class Swell {
     if (!list.length) { this.next = 6; return; }
     if (!first) { this._at.copy(T.pos).setY(34); C._spawn?.('glare', this._at, 0, 0, 0, 0.35, 20, 34); for (let i = 0; i < 4; i++) C._spawn?.('foam', this._at, T.fwd.x * (20 + 14 * i), 3, T.fwd.z * (20 + 14 * i), 2.4, 7, 26); }          // (the catapult's flash and its steam)
     if (this.sent === 1) this.tell.say('a21More', 5, 0.3, 7);
-    this.sent++; this.next = this.every * [2.2, 1.3, 1][Math.min(up.length, 3) - 1];
+    this.sent++; this.next = this.every * [2.2, 1.3, 1][Math.min(up.length, 3) - 1] * Math.min(1, 0.4 + this.worth);
   }
 
   // Ember Two and Three stay over the Morrow: with somebody to fight near her they fight as any friend does; else they go round her.
@@ -131,7 +133,7 @@ export class Swell {
       if (!look) continue;
       let best = null, bd = 6500 * 6500;
       for (const h of this.hunters.list) { const e = h.e; if (!e.alive || this.wings.some(o => o !== f && o.alive && o.target === e)) continue; const d = e.pos.distanceToSquared(D); if (d < bd) { bd = d; best = e; } }
-      if (best) { f.pilot = null; f.target = best; f.pickT = 2; f.order = null; }
+      if (best && this.worth > this.B.alone.decoys + 0.01) { f.pilot = null; f.target = best; f.pickT = 2; f.order = null; }
       else f.pilot = this._orbit;
     }
   }
@@ -174,7 +176,7 @@ export class Swell {
     if (run.phase <= 1) this._wings(dt);
     this.hunters.update(dt);
     if (now === 0) {
-      this._guns(dt);
+      this._guns(dt); if (run.phase === 0) this._alone(dt);
       if (run.phase === 0 && this.tenders.length && (this.next -= dt) <= 0) this._launch();
       f.total = this.tenders.length || 3; f.done = f.total - (this.tenders.length ? this.afloat : 3); f.complete = this.tenders.length > 0 && !this.afloat;
       if (f.complete) this._turnBack();
@@ -189,7 +191,16 @@ export class Swell {
     if (this.hits > 2 && (this.smoke -= dt) <= 0 && D.pos.distanceToSquared(C.player.pos) < 144e6) { this.smoke = 0.3; this._at.copy(D.pos).addScaledVector(D.fwd, -40); this._at.y = 42; C._spawn?.('soot', this._at, 5, 13, 3, 9, 7, 34); }
   }
   // Every hit makes her harder to hit again: from the third she lays smoke, and says so. (Without it a slow pilot lost her four times in five, however he flew.)
-  _screen() { this.deck.k.spoof = Math.min(0.88, this.B.decoys[this.level] + 0.11 * this.hits); }
+  _screen() { this.deck.k.spoof = Math.min(0.88, this.B.decoys[this.level] + 0.11 * this.hits) * this.worth; }
+  // How long it is since he did anything for her (a hit on a ship, an enemy shot down, a lock on somebody). Nobody who plays comes near `after`: the way to the tenders is
+  // a minute. Whoever only looks on finds that two wingmen cannot do it alone: they run dry, her decoys run out, and she is gone in some five minutes.
+  _alone(dt) {
+    const C = this.C, A = this.B.alone; let hull = 0; for (const e of C.enemies) if (e.ship && e.alive) hull += e.hp;
+    if (hull < this.hull) this.alone = 0; else this.alone = Math.max(0, this.alone + (C.target?.alive && C.lock > 0.5 ? -8 * dt : dt));
+    this.hull = hull; const was = this.worth; this.worth = 1 - (1 - A.decoys) * Math.min(1, Math.max(0, (this.alone - A.after) / A.over));
+    if (this.worth !== was) this._screen();
+    if (this.alone > A.after + 15 && !this.asked2) { this.asked2 = true; this.tell.toast('Ember Two: we cannot hold them alone', 'bad'); }
+  }
   _hit() { const C = this.C; this._screen(); if (this.hits === 3) this.tell.toast('The Morrow lays smoke: harder to hit', 'info'); this._at.copy(this.deck.pos).addScaledVector(this.deck.fwd, (this.hits * 37) % 120 - 60); this._at.y = 24; C.groundBlast?.(this._at, 0.9, true); }
   _twoIsHit(two) {
     this.struck = true;
@@ -209,7 +220,7 @@ export class Swell {
     this.tell.say('v21Home', 7, 5.5, 14);
   }
   driven(e) { if (this.leaving.delete(e)) this.spared++; }          // (one of those has got away)
-  kill(e, how) { if (this.leaving.delete(e) && how !== 'friend') { this.unkind++; this.shame += POINTS[e.kind] ?? 0; } }
+  kill(e, how) { if (how !== 'friend') this.alone = 0; if (this.leaving.delete(e) && how !== 'friend') { this.unkind++; this.shame += POINTS[e.kind] ?? 0; } }
   owns() { return false; }
   down() {}
   // Points of its own on the debrief: [what, how many, points].
