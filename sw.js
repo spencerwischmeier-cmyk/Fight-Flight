@@ -30,6 +30,9 @@ async function keepStamped(cache, url, res) {
 // What has come under a plain address (the page, main.js) waits beside the saved one until everything the page lists is saved as well: with no signal, last week's whole game is better than half of today's.
 const coming = url => (url.includes('?') ? url : url + '?coming');
 const later = (ms, v) => new Promise(r => setTimeout(r, ms, v));
+// (TRUST false: every script is asked about at every start, as before round 20)
+const TRUST = true;
+let opened = null; const codeCache = () => (opened ??= caches.open(CODE));      // (opened once: it is asked for some 280 times in the first second)
 let fromSaved = false;                 // was the page last handed out from the saved copy? Then its plain scripts are too
 
 const rarelyChanges = url => !mine(url) || /\/(audio|icons|lib|art)\//.test(url.slice(here.length - 1));
@@ -118,8 +121,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith((async () => {
-    const cache = await caches.open(CODE), page = req.mode === 'navigate', sum = !page && stamp(url);
-    if (sum) { const saved = await cache.match(url); if (saved) return saved; }
+    const cache = await codeCache(), page = req.mode === 'navigate', sum = !page && stamp(url);
+    if (sum && TRUST) { const saved = await cache.match(url); if (saved) return saved; }
     if (!page && !sum && fromSaved) { const saved = await cache.match(url); if (saved) return saved; }
     try {
       const asked = fetch(req).then(res => {
