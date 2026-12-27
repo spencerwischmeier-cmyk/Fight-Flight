@@ -27,7 +27,7 @@ const solid = new Function('n', 'w', 'h', 'hr', 'lod', 'L', 'billow', `
   const remap = (x, a, b, c, d) => c + (x - a) / (b - a) * (d - c);
   ${js}
   return solid(n, w, h, hr, lod);`);
-const eaten = CLOUD_FIELD.match(/float eaten\(float hr\) { return mix\(([\d.]+), ([\d.]+), uDrift\.z\); }/), firm = CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift\.z\)\)/);
+const eaten = CLOUD_FIELD.match(/float eaten\(float hr\) { return mix\(([\d.]+), ([\d.]+), uDrift\.z\); }/), firm = CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift\.z \* \(1\.0 - [\d.]+ \* soft1\)\)\)/) && /float soft1 = 0\.0;/.test(CLOUD_FIELD) && CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift/);      // (soft1: only the clouds' own picture softens an edge close to the eye; the fight asks about the cloud as it is)
 const lean = CLOUD_FIELD.match(/const vec2 LEAN = vec2\(([\d.]+), ([\d.]+)\)/)?.slice(1).map(Number);      // (how far a cloud leans down the wind for every metre up)
 check('the shader still says these things in the words this check reads', !!eaten && !!firm && !!lean);
 
