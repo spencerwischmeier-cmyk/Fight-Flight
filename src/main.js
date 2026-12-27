@@ -103,15 +103,18 @@ canvas.addEventListener('webglcontextlost', e => {
   lost = true;
   if (started && !paused) setPaused(true);
   fail('The picture was lost. Bringing it back…');
-  setTimeout(() => { if (lost) fail('The picture was lost. Tap here to start again.'); }, 4000);
+  // (an iPhone that took it while the page was put aside often never says that it may be had again: four seconds in front of the player's eyes are enough waiting)
+  const wait = () => { if (!lost) return; if (document.hidden) { document.addEventListener('visibilitychange', () => setTimeout(wait, 1500), { once: true }); return; } startAgain(); };
+  setTimeout(wait, 4000);
 });
-canvas.addEventListener('webglcontextrestored', () => {
+canvas.addEventListener('webglcontextrestored', () => startAgain());
+function startAgain() {
   let tried = 0;
   try { tried = +sessionStorage.getItem('sft-restart') || 0; } catch (e) { /* private mode */ }
   if (Date.now() - tried < 20000) { fail('The picture was lost. Tap here to start again.'); return; }      // just tried: do not go round in circles
   try { sessionStorage.setItem('sft-restart', String(Date.now())); } catch (e) { /* private mode */ }
   location.reload();
-});
+}
 
 const camera = new THREE.PerspectiveCamera(52, 16 / 9, 1, 45000);
 let atmo, world, post, flight, rig, controls, jet, combat, hud;
