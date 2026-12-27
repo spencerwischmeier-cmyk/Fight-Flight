@@ -171,7 +171,8 @@ vec3 aged(vec3 hot, float x) { return mix(mix(hot, GOLD, min(1.0, slope(0.10, 0.
 float diamonds(float z, float r, float x, float cell, vec2 n, out float wave) {
   float c = fract(z / cell + n.x * 0.14); wave = abs(c - 0.5) * 2.0;      // 0 at a diamond, 1 between two
   float q = r / (0.33 + 0.10 * x);          // (soft lenses of light: with straight edges they were cut glass)
-  return exp(-q * q * 1.3 - wave * wave * (5.0 - 3.0 * x)) * (1.0 - 0.45 * x) * step(0.0, z) * (1.0 + n.y * 0.9);
+  float k = q * 1.05 + wave * (1.9 - 0.9 * x);      // (round 26: half lens, half lozenge: pointed fore and aft, so a chain of them is a chain of knots and not a string of round lamps)
+  return exp(-0.5 * (q * q * 1.3 + wave * wave * (5.0 - 3.0 * x) + 1.25 * k * k)) * (1.0 - 0.45 * x) * step(0.0, z) * (1.0 + n.y * 0.9);
 }
 vec2 torn(vec2 q, float w, float seed) {
   return vec2(texture2D(uNoise, vec2(q.x * 0.13 + w * 0.031 + seed, q.y * 0.13 + w * 0.019)).r,
@@ -198,7 +199,7 @@ void main() {
   // straight down it (lengthwise near 1) their average is spread along the steps.
   float slant = sqrt(a), lengthwise = slope(0.17, 0.06, slant);
   float head = reach * len * 1.08;                        // how far the fire has got
-  vec3 glowing = mix(ORANGE, vec3(0.62, 0.40, 0.50), uNoon * 0.85); float sheath = 1.0 - 0.42 * uNoon, rings = 1.0 - 0.20 * uNoon, thread = 1.0 - 0.45 * uNoon;
+  vec3 glowing = mix(ORANGE, vec3(0.62, 0.40, 0.50), uNoon * 0.85); float sheath = 1.0 + 0.10 * uNoon, rings = 1.0 - 0.15 * uNoon, thread = 1.0 - 0.25 * uNoon;
   float soot = uKind.z, run = uTime * 34.0 + seed * 17.0;
   vec3 light = vec3(0.0); float clear = 1.0;
   for (int i = 0; i < int(uSteps); i++) {
@@ -217,7 +218,7 @@ void main() {
     body *= slope(x * 1.25 - 0.62, x * 1.25 - 0.12, n.x + 0.5 + 0.25 * (1.0 - rr));                  // the ragged tail
     float on = slope(head + 0.2, head - 1.6, z + n.x * 1.5);                                         // the plume reaching out
     body *= mix(1.0, 0.15 + 1.75 * (n.y + 0.5), 0.35 + 0.65 * slope(0.0, 0.6, x));                        // streaks in it, stronger as it goes
-    float fade = exp(-(1.75 + 1.7 * uNoon) * x) * on;
+    float fade = exp(-(1.75 + 2.2 * uNoon) * x) * on;
     float core = (0.22 * exp(-r * r / 0.30) * exp(-9.0 * x) + 0.55 * thread * exp(-r * r / 0.05) * exp(-(3.0 + 3.0 * uNoon) * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
     float diamond = lengthwise * 0.30 * slope(0.75, 0.0, r) * exp(-0.52 * z / cell) * step(0.0, z) * on;
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);

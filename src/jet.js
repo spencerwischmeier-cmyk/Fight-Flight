@@ -747,13 +747,15 @@ const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay
 // (round 26) Two things real paint does and ours did not, which is why it was a flat shape from the chase camera.
 // A matt coat is chalk under a thin film: it gives back a few hundredths of the sky whatever its colour (that is why a black aircraft at noon is grey, blue above and pale from
 // the sea below), and along the skin, where one looks at it slantwise, a good deal more: so a wing pales as it rolls away. three.js gives a rough surface hardly any of either.
-// And the sun: besides the broad shine there is a small sharp one, from what is smooth in the film, a line as wide as a hand that runs over a round back and along the edges
-// as the aircraft rolls; each sheet of the skin leans a little (`tone`), so the line breaks at the joints. Little on a matt coat, all of it on wax.
+// A satin or waxed coat has a clear skin that mirrors by itself, sharper than the paint under it: the horizon lies in it as a line, pale sky over dark sea, and runs round body and wings in a roll.
+// And the sun: besides the broad shine there is a small sharp one, a line as wide as a hand that runs over a round back and along the edges as the aircraft rolls; each sheet of the skin leans a little
+// (`tone`), so both lines break at the joints. Little on a matt coat, all of it on wax.
 const FILM = /* glsl */`
-{ float mattK = smoothstep(0.42, 0.78, roughnessFactor) * (1.0 - smoothstep(0.5, 0.8, metalnessFactor)), slantK = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0); slantK *= slantK;
-  reflectedLight.indirectSpecular += radiance * (mattK * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * (0.065 * max(0.25, 1.0 - 3.2 * diffuseColor.g) + 0.22 * slantK * slantK));
+{ float mattK = smoothstep(0.42, 0.78, roughnessFactor), paintK = 1.0 - smoothstep(0.5, 0.8, metalnessFactor), slantK = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), s4 = slantK * slantK; s4 *= s4;
+  float lineK = mix(1.0, 0.3 + 1.5 * smoothstep(-0.09, 0.05, dot(reflect(-geometryViewDir, normal), viewMatrix[1].xyz)), uVeilOn);
+  reflectedLight.indirectSpecular += radiance * (paintK * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * mix((0.025 + 0.40 * s4 * slantK) * lineK, 0.065 * max(0.25, 1.0 - 3.2 * diffuseColor.g) + 0.22 * s4, mattK));
 #if NUM_DIR_LIGHTS > 0
-  reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK) * (0.12 + 0.75 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
+  reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.12 + 0.75 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
 #endif
 }`;
 const COAT0 = [0.5, 0.2, 0, 0.3];
