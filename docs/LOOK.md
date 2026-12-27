@@ -571,6 +571,22 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
 - **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain. (Much gentler since round 23, below.)
 
+## A film over the paint, joints of its own, fire by day (round 26)
+
+- **`FILM`** (`jet.js`, only on the skin, straight after `BELOW_LIGHT`): what paint gives back whatever its colour, and three.js leaves out. A matt coat is chalk: a tenth of the surroundings' light in its polish on a dark colour (a fifth
+  of that on a pale one), more where it is seen slantwise. A satin one has a clear skin with the horizon in it as a line (`lineK`: pale sky over dark sea), so something runs over it in a roll. And a small sharp line of sun (`exp2(-720 ...)`), little on
+  matt. `shadeK` keeps the first two to the SHADE: laid over sunlit paint as well they washed every pattern pale (real page, first try); indoors only four tenths of it, for the pale floor made black and gold a dusty grey. Noon, slate #3b4043 away from the sun: 50, 66, 80 (26, 36, 47); night blue-black 33, 44, 56 (12, 17, 23); in full sun nearly as before.
+  Try numbers without a browser: `PAINT=59,64,67,1.65,0.22 node tools/paintmeter.mjs noon air` (colour, rough, metal; `FLAT`, `GRAZE`, `LIFT`, `SHEEN=0`).
+- **It is paid for**: `viaJ` and `viaUp` (where the eye's line goes on to after the skin) are worked out once for `BELOW_LIGHT`, `FILM` and `NOOK`. Every branch taken, the skin is 7,378 sums (7,421), a pipe 2,307 (2,391), looks the same
+  (`node tools/pixelcost.mjs file=shots/jetglsl/skin.frag` after `tools/jetglsltest.node.mjs`).
+- **Joints** are the painter's own again: the grid of butt joints of round 25 is gone (it ran across painted panels). A seam has its dark hair where the sheet of bumps is level between its two slopes, which is known far finer than a dot of the sheet. The rows of fasteners are as in round 18.
+- **The burner by day** (`plume.js`, `uNoon`): the sheath is whole by day too, blue-violet and see-through; the knots are half lozenge, half lens (`diamonds`), so they are a chain and not a string of round lamps. By night as before but for the knots' shape.
+- **Paints**: the flattest had no weather at all: Ember display, Fair day, Nightwharf (paint.js), Magpie, Lamplighter, Daybreak (rival-paints.js) have `layers`, a second finish and `dirt` now, and whites that are paint, not paper; Tollgate and Old Seven a second finish.
+- **Nose cones** end in a plain ring, only on tiled aircraft in teeth (`cutLine`, jet-paint.js).
+- **Outside the gate** (`OUT_F`, hangar-room.js): concrete in slabs with joints one can see, a yellow line, next to no puddles but in rain: under every sky but noon it had been taken for the sea. The floodlights no longer lay a pillar of light down to the sill in the dry.
+- **An aircraft still to be won**: its one lamp stands sixty degrees round from whoever looks (it was ninety, and only raked past) and higher.
+- Tools: `tools/jetlab.mjs` takes `"burn": 1` and wears each paint's own finish (it had the factory coat's on all); `tools/hallpages.chrome.mjs` heeds `paint` in the hall. **While anybody's browser runs, the software viewers get no processor at all**: give them a long time limit, in the background.
+
 ## A photograph of a hangar (round 25)
 
 - **The aircraft in the hall's floor** (`Jet._twin`, `TWIN`; `twin` in `FLOOR_F`, hangar-room.js): while the hall is up, the upside-down aircraft is no longer drawn in the picture but, before it, into a small one of its own (half as wide as
@@ -583,7 +599,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **An aircraft still to be won** stands less in the dark: `SHUT` 0.22 to 0.44 (how much of the evening is let in), its one lamp from ahead twice as strong, no black hole in the floor under it (`uShadeAt.w`). `tools/hallhourtest.node.mjs`: the hall follows the hour outside.
 - **At noon outside the gate** concrete is brighter than the sky (`uGround` times six) and dry; it was darker, full of puddles, and looked like the sea.
 - **Water on the skin** (`WORN_LEAN`): long thin faint threads. The rows of dark dashes on a back that had come out of a cloud were these, short and as dark as cuts: not the painter's, and never on a dry aircraft.
-- **From nearer than some three metres** (`SKIN`, `butt`): thin butt joints every metre by metre and a half on the frames that were there, a row of fasteners down either side, no two sheets quite of one tone, faint stains aft of the joints. None where a coat
+- (Gone since round 26.) **From nearer than some three metres** (`SKIN`, `butt`): thin butt joints every metre by metre and a half on the frames that were there, a row of fasteners down either side, no two sheets quite of one tone, faint stains aft of the joints. None where a coat
   shows no fasteners (`HEADS`). Costs nothing from further off.
 - **Chips at the leading edges** (`edgeWear`, jet-paint.js): a third as large, at the very edge, along the air; what shows through is dull on a dark coat.
 - **Rings round the pipes**: the flat end walls wear the burnt-metal patch of the sheet (0.83), which was smooth and threw the gate's light back white. It is rough now (enemies' pipes, which share it, are duller for it). And the collar that
