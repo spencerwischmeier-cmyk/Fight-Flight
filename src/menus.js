@@ -162,6 +162,9 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
   const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
+  // (the list of missions keeps the menu's music: the briefing's begins with the briefing)
+  const lists = $('mission-list'), panel = $('mission');
+  if (lists && live && typeof MutationObserver === 'function') { const o = new MutationObserver(() => { if (!lists.hidden && !panel.hidden && !game.started) game.sound?.setScene?.('title'); }); for (const p of [lists, panel]) o.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
   if (show) {
     const rows = $('mission-rows'), above = () => rows.classList.toggle('less', rows.scrollTop > 6); rows.addEventListener('scroll', above, { passive: true });
     rows.addEventListener('focusin', e => { const b = e.target.closest?.('.m-row'); if (b) tell(b); });
@@ -189,7 +192,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   function pick(o) {
     if (!page || !H()?.open) { o.go(); return; }
     job = o; start.hidden = true;
-    H().open({ tab: 'jets', pick: true });
+    H().open({ tab: 'jets', pick: true }); game.sound?.setScene?.(o.mission ? 'brief' : 'title');          // (the briefing's music goes on until the launch, the menu's until the take-off: no piece is cut for a choice)
     page.hidden = false; $('pk-for').textContent = o.name; $('pk-say').textContent = o.say ? `· ${o.say}` : ''; $('pk-go').textContent = o.launch ?? 'Launch';
     build(); refresh(); $('pk-go').focus({ preventScroll: true });
     tiles.find(b => b.getAttribute('aria-pressed') === 'true')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
@@ -239,7 +242,10 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!$('mission-debrief').hidden) pages.turnSide(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
-  const tabs = $('br-tabs'), sheet = $('mission-brief'); tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
+  const tabs = $('br-tabs'), sheet = $('mission-brief');
+  // (with no table the mission's picture stands behind the words)
+  if (sheet && live && typeof MutationObserver === 'function') new MutationObserver(() => { const m = sheet.hidden ? null : M()?.briefed; if (m) $('mission').style.setProperty('--pic', `url(${pictureOf(m)})`); }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+  tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
 
   // from a briefing: "Select aircraft"
   const next = $('br-next');

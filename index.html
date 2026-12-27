@@ -2163,6 +2163,20 @@ body.holo #db-pic{display:none}
 body.holo #db-chart{visibility:hidden}
 body.holo #db-path{touch-action:none;cursor:grab}
 
+/* the proving flights, the end of the campaign, and a briefing where there is no hologram table: the same cut. The name at the top, two columns, the way back at the left of the foot and the way on at the right */
+.wayin:not(.holo) #mission:has(#mission-brief:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.92),rgba(7,10,16,.72)),var(--pic,none) center/cover #0a0f16;place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+.wayin:not(.holo) #mission-brief.sheet{position:relative;width:100%;min-height:100%;max-height:none;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.wayin:not(.holo) #mission-brief h2{margin:0!important;font-weight:300;font-size:clamp(25px,min(8.6vh,4.2vw),42px)!important;line-height:1;letter-spacing:.03em}
+.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end)>.sub{letter-spacing:.06em;font-size:11px}
+.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end)>.padhint{display:none}
+.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{gap:8px;margin-top:auto}
+.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns .wide{flex:0 1 auto;height:46px;padding:0 20px;letter-spacing:.1em;background:rgba(12,17,25,.72)}
+.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns [data-back]{margin-right:auto}
+.wayin:not(.holo) :is(#mission-prove,#mission-end) .btns .main,.wayin:not(.holo) #mission-brief .btns #br-next{order:9;min-width:150px;font-size:13px;background:rgba(150,100,45,.8)}
+@media (orientation:landscape) and (max-height:620px){.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end).sheet{height:100%;grid-template:auto auto minmax(0,1fr) auto / minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-content:stretch}
+  .wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end)>.col{align-self:center;max-height:100%;overflow-y:auto;scrollbar-width:none}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{margin-top:6px}}
+@media (orientation:portrait){.wayin:not(.holo) #mission-brief h2{font-size:9.6vw!important}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{flex-wrap:wrap}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns .wide{flex:1 1 40%;margin:0;padding:0 8px}.wayin:not(.holo) :is(#mission-prove,#mission-end) .btns .main,.wayin:not(.holo) #mission-brief .btns #br-next{order:-1;flex-basis:100%}}
+
 /* the older sheets, cut the same way: square slabs, thin capitals, the amber edge on what is chosen and on the way on */
 .sheet{border-radius:5px}
 .sheet h2{letter-spacing:.1em}
