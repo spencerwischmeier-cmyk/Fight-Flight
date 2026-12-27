@@ -48,6 +48,7 @@ to the low wing (a named ace loses half as much). At stage 2 a fighter or an ace
 ## Nerves, the last of them, the wingman's roll (round 20, all in `src/combat.js`)
 - `_rattled`: tracer within 55 m of a fighter (or into him), so many rounds in one burst (`RATTLE`: 12 Easy, 8 Normal, 5 Hard: about half a second of it; a dozen that strike bring him down), makes him break across the player's nose (or for a cloud, if one is near and his level knows of it), whatever he was about; not again for 15 / 10 / 6 s. Not aces with a name, bombers,
   the badly hurt, those on a route or told to hold their course. News `enemy:rattled` (e).
+- An ace's `cut` stands the jet on its tail (`e.rear`, up to 83 degrees off the way he is going, seen only: `_fly`), brakes harder while it does and drops back past whoever was behind him.
 - The last of a free-flight wave, whole and over 1,300 m off, comes round and straight at the player six times in ten (`e.force = 'headon'`; not on Easy). News `enemy:last` (e).
 - The sky clear and the wingman in his place beside a player who flies steadily: one roll right round (`ROLL`, `cheerUntil`, `f.rollT` in `_form`). News `friend:roll` (f).
 

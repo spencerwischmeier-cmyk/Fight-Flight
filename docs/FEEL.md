@@ -64,6 +64,8 @@ controls must come together below that speed (or within 0.5 s of falling below i
 - In a high-G turn (and a snap turn) the chase and close cameras come 12% nearer.
 - Turning to look at the target and back is a turn of the head: a quarter of a second to gather way, 460 degrees a second at most (`LOOK_MOST`). On a touch screen it is the Target button held, as Triangle is.
 - A jet going by within 260 m with 260 m/s between the two swings the view after it as a missile does (`goingBy` in `hurt-show.js`, news `goneby` (e)).
+- Checks: `node tools/snaptest.node.mjs` (all of round 20's fight, five seconds), `node tools/combatplay.node.mjs` (the real page and main loop flown by keys, no browser, two minutes when the machine is busy).
+  Pictures: `node tools/shot.mjs 'q=low' "$(node tools/combatshots.mjs)"`; run `node tools/combatshotstry.node.mjs` first: the same list behind a stand-in page, which finds what would throw before a browser is spent on it.
 - `rig.punch(k)`: a kill of the player's own draws the view in by up to 1.3 degrees and lets it go in a third of a second; two beats in the controller.
 
 ## The numbers an aircraft gives: `fly` in `src/airframes.js`

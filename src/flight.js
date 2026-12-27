@@ -611,7 +611,7 @@ export class CameraRig {
     // (...and a heavy aircraft is followed a little more lazily than a light one: it reads as weight)
     const full = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1), feel = this.feel;
     // (in a snap turn it hangs back further still, so the jet is seen swinging broadside, and is with it again as the nose comes to rest)
-    const lazy = (feel === 1 ? full : 1 - feel * (1 - full)) * (1 - 0.42 * feel * (flight.snapping ? flight.snap : 0));
+    const lazy = (feel === 1 ? full : 1 - feel * (1 - full)) * (1 - 0.42 * feel * (flight.snap ?? 0));
     this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
 
     // where the jet points in the picture as the camera sees it, and so which way it slides

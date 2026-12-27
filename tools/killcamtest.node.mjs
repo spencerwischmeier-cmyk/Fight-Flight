@@ -60,6 +60,7 @@ function set(up = 3000) {
   const c = go(3000, 4, { held: i => (i < 75 ? i / 60 : 0) }); check('let go, he is back at once', c.S.cuts === 1 && c.S.ends[0] === 'let go' && c.rode < 0.8);
   const d = go(3000, 4, { stick: i => (i > 70 ? 0.9 : 0) }); check('so he is with a push of the stick, and stays there', d.S.ends.join() === 'stick' && d.S.cuts === 1);
   const f = go(200, 4); check('not close to the ground', f.S.cuts === 0);
+  const k = go(3000, 8, { during: (S, i) => { if (i === 90) for (const m of S.combat.missiles) if (m.alive) m.target = null; } }); check('one that loses him: a moment, and back', k.e.alive && k.S.ends.join() === 'hit' && k.rode < 1.9, `${k.rode.toFixed(1)} s`);
   const g = go(3000, 5, { during: (S, i) => { if (i === 60) S.combat._launch(S.flight.pos.clone().addScaledVector(S.flight.forward, -6000), S.flight.forward, 500, PLAYER_TARGET, false); } }); check('a missile coming in ends it', g.S.ends[0] === 'danger' && g.S.cuts === 1);
 }
 console.log(fails ? `${fails} FAILED` : 'all checks passed');

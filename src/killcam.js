@@ -60,7 +60,7 @@ export class KillCam {
       if (stick > RIDE.push || !this.clear()) { this.spent = true; this.end(stick > RIDE.push ? 'stick' : 'danger'); return false; }
       this.t += dt; if (this.flight.shift.lengthSq() > 0) this.eye.add(this.flight.shift);
       if (this.hit) { this.hit += dt; if (this.hit > RIDE.after) { this.spent = true; this.end('hit'); return false; } }
-      else if (!this.m.alive || !this.m.mine || this.m.age < this.age) this.hit = dt;          // (gone: into him, or past him, or its place taken by another)
+      else if (!this.m.alive || !this.m.mine || this.m.age < this.age || !this.m.target) this.hit = dt;          // (gone: into him, or lost and going by him, or its place taken by another)
       this.age = this.hit ? 0 : this.m.age; this._behind(dt); return true;
     }
     if (this.on || this.spent || held < RIDE.hold || stick > RIDE.push || !this.clear()) return false;
