@@ -15,14 +15,20 @@ s.say = (key, o) => { const ok = say(key, o); if (ok || LINES[key]) { const c = 
 s._speak = (ch, item) => { const c = open.get(item); if (c) { c.at = t; c.jet = ch === s.cockpit; } ch.mine = c; speak(ch, item); };
 s._cut = ch => { if (ch.cur && ch.mine) { ch.mine.cut = ch.cur.end - s.clock; } cut(ch); };
 C.reset(); C.enabled = true; C.waveTimer = 3.5; emit('begin', { mode: 'free' });
-const cam = new THREE.PerspectiveCamera(), w = { flight: f, combat: C, camera: cam, view: 'chase', started: true, input: F.inp, scenery: {} }, T = { warned: 0, over: 0, chased: 0, radio: 0, calls: {} }, WARN = new Set(['bMissile', 'bLocked', 'bPullUp', 'bDamage', 'bStall', 'warn']);
+const cam = new THREE.PerspectiveCamera(), w = { flight: f, combat: C, camera: cam, view: 'chase', started: true, input: F.inp, scenery: {} }, T = { warned: 0, over: 0, chased: 0, radio: 0, calls: {}, soon: 0, near: {}, starts: 0, quiet: 0, run: 0, longest: 0 }, by = {}, WARN = new Set(['bMissile', 'bLocked', 'bPullUp', 'bDamage', 'bStall', 'warn']);
+let last = null, ended = 0;
 while (t < mins * 60) {
   pilot(F, 'fight'); f.update(dt, C.player.dead ? { ...F.inp, x: 0, y: 0 } : F.inp); if (f.shift.lengthSq() > 0) C.shift(f.shift); C.update(dt, F.inp, t); t += dt; F.now = t; emit('tick', dt, F.inp, t);
   cam.position.copy(f.pos).addScaledVector(f.forward, -22); cam.quaternion.copy(f.quat); cam.updateMatrixWorld(true); await step(dt, w);
   const R = s.radio.cur, J = s.cockpit.cur; if (R) T.radio += dt;
+  // (what the time goes on, how soon one follows another, and how long nobody has spoken)
+  if (R && R !== last) { const q = by[R.key] ??= [0, 0]; q[0]++; if (last && t - ended < 1.5) { T.soon++; T.near[R.key] = (T.near[R.key] ?? 0) + 1; } T.starts++; T.quiet = Math.max(T.quiet, t - ended); last = R; }
+  if (R) { by[R.key][1] += dt; ended = t; T.run += dt; T.longest = Math.max(T.longest, T.run); } else if (t - ended > 1) T.run = 0;
   if (J && WARN.has(J.key)) { T.warned += dt; if (R && !WARN.has(R.key)) { T.over += dt; T.calls[R.key] = (T.calls[R.key] ?? 0) + dt; } }
 }
 const own = lines.filter(c => c.own), bad = own.filter(c => !c.ok || c.at == null || c.at - c.due > 4 || c.cut > 0.6);
 if (loud) for (const c of lines) console.log(`${Math.floor(t = c.at ?? c.due, c.at ?? c.due)} s`.padStart(6), c.key.padEnd(12), !c.ok ? 'not taken' : c.at == null ? 'DROPPED' : c.cut > 0.6 ? `CUT with ${c.cut.toFixed(1)} s to go` : c.at - c.due > 0.4 ? `${(c.at - c.due).toFixed(1)} s late` : '');
 console.log(`${mins} minutes: wave ${C.wave}, ${own.length} lines of the calls: ${bad.length ? bad.map(c => `${c.key} ${!c.ok ? 'not taken' : c.at == null ? 'dropped' : c.cut > 0.6 ? 'cut, ' + c.cut.toFixed(1) + ' s left' : 'late ' + (c.at - c.due).toFixed(1)}`).join('; ') : 'every one in its time'}`);
 console.log(`the radio speaks ${Math.round(T.radio / mins / 0.6)}% of the time; ${T.warned.toFixed(0)} s of cockpit warnings, ${T.over.toFixed(1)} s of them with somebody talking: ${Object.entries(T.calls).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`);
+console.log(`${T.starts} lines, ${T.soon} of them within 1.5 s after another (${Object.entries(T.near).map(([k, v]) => `${k} ${v}`).join(', ')}); the longest stretch without a second's pause ${T.longest.toFixed(0)} s, the longest silence ${T.quiet.toFixed(0)} s`);
+console.log(Object.entries(by).sort((a, b) => b[1][1] - a[1][1]).map(([k, v]) => `${k} ${v[0]}x ${v[1].toFixed(0)}s`).join(', '));
