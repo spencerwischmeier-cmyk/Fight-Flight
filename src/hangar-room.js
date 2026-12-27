@@ -128,7 +128,8 @@ void main() {
   vec2 j = (abs(fract(slab) - 0.5) - 0.5) * vec2(6.2, 5.0); float joint = max(line(j.x, 0.008, px), line(j.y, 0.008, px)) * min(1.0, 0.012 / px); alb *= 1.0 - 0.75 * joint;
   // paint: the line the nose wheel follows, the box it stands in, a stop, the walkway by the right wall and the crossing, each worn through in places
   float hold = smoothstep(0.085, 0.155, wear) * (1.0 - 0.8 * mk.r);      // (scrubbed thin where people walk and wheels run: never one ruled line)
-  float mid = line(m.x, 0.075, px) * step(m.y, 14.0); vec2 q = abs(m - vec2(0.0, 0.5)) - vec2(10.2, 13.4);
+  vec2 rag = 0.16 * vec2(g3 - 0.15, g1 - 0.15);      // (rolled on by hand and worn from its edges in)
+  float mid = line(m.x + rag.x, 0.075, px) * step(m.y, 14.0); vec2 q = abs(m - vec2(0.0, 0.5)) - vec2(10.2, 13.4) + rag;
   float box = max(line(q.x, 0.05, px) * step(q.y, 0.05), line(q.y, 0.05, px) * step(q.x, 0.05)); float stop = line(m.y + 5.6, 0.12, px) * step(abs(m.x), 0.9);
   float walk = smoothstep(px, -px, abs(m.x - 23.3) - 1.0), rim = line(abs(m.x - 23.3) - 1.06, 0.05, px);
   float hz = max(abs(m.x) - 6.6, abs(m.y + 31.6) - 0.8), hatch = smoothstep(px, -px, hz) * smoothstep(-px, px, abs(fract((m.x + m.y) * 0.8) - 0.5) / 0.8 - 0.31);
@@ -141,8 +142,8 @@ void main() {
   vec2 su = (m - uShadeAt.xy) * uShadeAt.z + 0.5; float rim_ = max(abs(su.x - 0.5), abs(su.y - 0.5)); vec3 sh = texture2D(uShade, su).rgb * step(rim_, 0.499); sh.g *= smoothstep(0.5, 0.36, rim_); vec3 dim_ = 1.0 - sh * vec3(0.90, 0.92, 0.75) * uShadeAt.w;
   vec3 c = alb * (lamplight(l * dim_ * (1.0 - 0.35 * sh.b * uShadeAt.w)) + firelight(vAt, vec3(0.0, 1.0, 0.0)));
   // how much it mirrors: more the lower one looks along it, less where it is dusty or scuffed, most where oil lies
-  float cosv = clamp(-v.y / far, 0.0, 1.0), wet = max(mk.b, smoothstep(0.17, 0.24, g2 + 0.35 * g1 + 0.010 * (m.y - 27.0)) * smoothstep(6.0, 22.0, m.y));      // (rain blown in at the gate lies in the hollows there)
-  float polish = clamp(1.32 - 1.9 * g2 - 1.0 * g3 - 0.9 * mk.g, 0.16, 1.0) * (1.0 - 0.6 * joint); polish = mix(polish, 1.15, wet); c *= 1.0 - 0.45 * wet;
+  float cosv = clamp(-v.y / far, 0.0, 1.0), wet = max(mk.b, smoothstep(0.15, 0.30, g2 + 0.16 * g1 + 0.010 * (m.y - 27.0)) * smoothstep(9.0, 24.0, m.y));      // (rain blown in at the gate lies in the hollows there)
+  float polish = clamp(1.32 - 1.9 * g2 - 1.0 * g3 - 0.9 * mk.g, 0.16, 1.0) * (1.0 - 0.6 * joint); polish = mix(polish, 1.15, wet); c *= 1.0 - 0.40 * wet;
   float k = min(0.92, (0.075 + 0.86 * pow(1.0 - cosv, 3.1)) * polish);
   vec3 air = hazed(vec3(0.0), e); c = c * (1.0 - k) + air * (1.0 - k);
   gl_FragColor = vec4(c * exp(-far * 0.002), k);

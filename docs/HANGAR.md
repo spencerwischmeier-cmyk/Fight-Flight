@@ -85,6 +85,9 @@ Tests, all plain Node unless they say Chrome:
 - **The people** lie in the shape that holds the chocks (`onFloor`), so no draw call; `lightAt` works their light out, so a change to the airfield's figures needs no new bake. Where they stand (`FOLK`) does: the bake throws their shadows.
 - The kept light is `art/hangar-light-2.webp`: after another bake give it a new number (hangarbake.mjs, hangar-room.js, hallview.mjs, `ART` in shell.js), for phones keep the old file for good.
 - **See it**: `hallview.mjs` as below (`lamps: [lamps, evening]`); on the real page `tools/hallpages.chrome.mjs` (one load, one sheet, with or without the page's words).
+- **Its grade** is `hall` in `src/grade.js` (the painted wall it stands in for keeps `studio`): real blacks at the edges, and the gate's gold is not bleached. `hallview.mjs` draws with the game's own last pass now
+  (tools/gradelab.py), and four pictures of the real page agreed with it to some 10 grey levels before that was so. With `KEY` 2.4 a white coat's lit top comes out at 179 of 255, the Ashwing's grey at 130, the floor at 60 to 75.
+- **What lies outside** is kept out of the floor by the depth its mirror is drawn at (`vDeep`): islands three kilometres down shone through the polish as pale discs.
 - **The best place to stand** is low and ahead of the nose: fins against the sky, the gate's streak on the floor.
 
 ## Round 16: the hall
