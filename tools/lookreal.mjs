@@ -1,5 +1,6 @@
 // The LOOK bot's eye in the REAL game (full quality, no test hook): the paint on the runway and in the air, from any place about the aircraft.
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/lookreal.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet of pictures, 640 wide each
+//   (the governor stands still at step 0: let loose at a second a frame it can slide to step 5, where the clouds are 125 points across. GOV=5 to see that step, DPR=2 for a phone's own sharpness: four times the work)
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
 //   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, g 8 (the wings bend), high (metres up), seat 1 (from the seat; with from null), inside 0.4 (in the nearest cloud that thick), room 1 (the hangar's showroom, its own camera; put these first; look "cockpit" "nose" "tail" "above" "wheels": from close by), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
 import puppeteer from 'puppeteer-core';
@@ -19,10 +20,10 @@ let errors = 0; const files = [], t0 = Date.now();
 const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...files, '-tile', cols + 'x', '-geometry', '640x+2+2', out]);
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 844), height: +(process.env.VH ?? 460), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 844), height: +(process.env.VH ?? 460), deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&gov=${process.env.GOV ?? 0}&nowarm=1&takeoff=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: +(process.env.READY ?? 100) * 1000 });
   console.log('ready', ((Date.now() - t0) / 1000).toFixed(1), 's');
   const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
