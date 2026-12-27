@@ -4,8 +4,9 @@
 // last two have the colours of the game's own sky: the gate looks toward the sun, the door away from it. The hall is looked at once with a round camera from where the aircraft stands: the polished paint, the
 // glass and the floor mirror that picture, so everything stands in one light.
 //
-// What it costs: eight draw calls (five more than the painted wall it stands in for) and 57,000 triangles, no light and no pass; every branch taken (round 21) 900 sums and 8 looks a point of the floor,
-// 280 for what it mirrors, 730 a wall, 600 a thing, 1,340 and 9 what lies outside the gate, a small part of the picture; about 24 MB on the card while the hangar is open, given back when it shuts.
+// What it costs: eight draw calls (five more than the painted wall it stands in for) and 57,000 triangles, no light and no pass; seen as the choosing page sees it 750 sums and 10.6 looks a point of the
+// picture (890 in round 21; `COUNT=1 node tools/hallview.mjs` counts it as it is really taken: the floor and what it mirrors are three quarters of that, what lies outside the gate a thirtieth); about
+// 24 MB on the card while the hangar is open, given back when it shuts.
 // The clouds, the sea and the land are not to be seen behind the walls. Run by hangar-works.js: `frame()` each drawn frame of the showroom, `leave()` after.
 import * as THREE from 'three';
 import { game, on } from './game.js';
@@ -21,23 +22,23 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // ---- the shaders' common part: the three lights, the burner's fire, the thin haze in the air with the door's and the lamps' glow in it
 const COMMON = /* glsl */`
 uniform vec3 uInner, uWarm, uDay; uniform vec3 uFire, uFireAt; uniform mat4 uToStage; uniform sampler2D uGrain, uLight; uniform samplerCube uRoom; uniform float uTime;
-varying vec3 vAt;
+varying vec3 vAt, vEye, vAir;
 ${SUN_GLSL}${SUN_ON}
 float grit(vec2 at) { float t = texture2D(uGrain, at).r; return t * t; }      // (0.15 in the middle)
-vec3 eyeAt() { return (uToStage * vec4(cameraPosition, 1.0)).xyz; }
+vec3 eyeAt() { return vEye; }      // (the same for the whole picture, as is the haze's own colour: worked out at the corners)
 vec3 lamplight(vec3 l) { return uInner * l.r + uWarm * l.g + uDay * l.b; }
 vec3 firelight(vec3 p, vec3 n) { if (uFire.r <= 0.0) return vec3(0.0); vec3 w = uFireAt - p; float r2 = dot(w, w); return uFire * (34.0 / (r2 + 9.0)) * (0.12 + 0.88 * max(dot(n, w) / sqrt(r2 + 0.01), 0.0)); }
 // (light scattered on the way by the air of the hall: in closed form for one bright place, the gate for whoever looks that way, or else the door)
-float glowOf(vec3 e, vec3 d, float far, vec3 at, float wide) { vec3 q = at - e; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, 0.0) + wide); return (atan((far - b) / h) + atan(b / h)) / h; }
+float glowOf(vec3 e, vec3 d, float far, vec3 at, float wide) { vec3 q = at - e; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, 0.0) + wide); return atan(far * h, h * h - (far - b) * b) / h; }      // (the sum of two angles, in one)
 vec3 hazed(vec3 c, vec3 e) { vec3 v = vAt - e; float far = length(v); v /= far; float aft = step(0.0, v.z);
-  c = mix(c, 0.040 * uInner + 0.030 * uWarm + 0.035 * uDay, 1.0 - exp(-far * 0.0042));
+  c = mix(c, vAir, 1.0 - exp(-far * 0.0042));
   if (uFire.r > 0.0) c += uFire * (0.05 * glowOf(e, v, far, uFireAt, 6.0));
   c += shaft(e, v, far);
   return c + mix(0.034 * uDay, 0.070 * uWarm, aft) * smoothstep(0.0, 0.35, abs(v.z)) * glowOf(e, v, far, mix(vec3(${((HALL.door[0] + HALL.door[1]) / 2).toFixed(1)}, 4.4, -${HALL.z.toFixed(1)}), vec3(${((HALL.gate[0] + HALL.gate[1]) / 2).toFixed(1)}, 4.2, ${HALL.z.toFixed(1)}), aft), mix(0.5, 9.0, aft)); }
 `;
 const VERT = /* glsl */`
-uniform mat4 uToStage; varying vec3 vAt;
-#define PLACE vec4 wide = modelMatrix * vec4(position, 1.0); vAt = position; gl_Position = projectionMatrix * viewMatrix * wide;
+uniform mat4 uToStage; uniform vec3 uInner, uWarm, uDay; varying vec3 vAt, vEye, vAir;
+#define PLACE vec4 wide = modelMatrix * vec4(position, 1.0); vAt = position; vEye = (uToStage * vec4(cameraPosition, 1.0)).xyz; vAir = 0.040 * uInner + 0.030 * uWarm + 0.035 * uDay; gl_Position = projectionMatrix * viewMatrix * wide;
 `;
 
 // ---- walls, roof, door leaves
@@ -136,15 +137,16 @@ void main() {
   vec2 rag = 0.16 * vec2(g3 - 0.15, g1 - 0.15);      // (rolled on by hand and worn from its edges in)
   float mid = line(m.x + rag.x, 0.075, px) * step(m.y, 14.0); vec2 q = abs(m - vec2(0.0, 0.5)) - vec2(10.2, 13.4) + rag;
   float box = max(line(q.x, 0.05, px) * step(q.y, 0.05), line(q.y, 0.05, px) * step(q.x, 0.05)); float stop = line(m.y + 5.6, 0.12, px) * step(abs(m.x), 0.9);
-  float walk = smoothstep(px, -px, abs(m.x - 23.3) - 1.0), rim = line(abs(m.x - 23.3) - 1.06, 0.05, px);
-  float hz = max(abs(m.x) - 6.6, abs(m.y + 31.6) - 0.8), hatch = smoothstep(px, -px, hz) * smoothstep(-px, px, abs(fract((m.x + m.y) * 0.8) - 0.5) / 0.8 - 0.31);
-  alb = mix(alb, vec3(0.075, 0.150, 0.110) * (0.7 + 1.6 * g1), walk * 0.9 * smoothstep(0.06, 0.13, wear));
+  // (what lies only by the walls is asked only there: round 22)
+  float rim = 0.0, hatch = 0.0;
+  if (m.x > 21.0) { float walk = smoothstep(px, -px, abs(m.x - 23.3) - 1.0); rim = line(abs(m.x - 23.3) - 1.06, 0.05, px); alb = mix(alb, vec3(0.075, 0.150, 0.110) * (0.7 + 1.6 * g1), walk * 0.9 * smoothstep(0.06, 0.13, wear)); }
+  if (m.y < -30.0) { float hz = max(abs(m.x) - 6.6, abs(m.y + 31.6) - 0.8); hatch = smoothstep(px, -px, hz) * smoothstep(-px, px, abs(fract((m.x + m.y) * 0.8) - 0.5) / 0.8 - 0.31); }
   alb = mix(alb, vec3(0.47, 0.30, 0.040) * (0.65 + 1.4 * g1), max(max(mid, stop), hatch) * hold * 0.93);
   alb = mix(alb, vec3(0.30, 0.30, 0.285) * (0.65 + 1.4 * g1), max(box, rim) * hold * 0.9);
   // years: rubber, oil that soaked in, dust trodden about
   alb *= 1.0 - 0.72 * mk.r * (0.55 + 2.2 * g1); alb = mix(alb, vec3(0.34, 0.325, 0.30), 0.35 * mk.g * (0.4 + 2.0 * g2)); alb *= 1.0 - 0.55 * mk.b;
   // the aircraft stands in the light of each row of lamps
-  vec2 su = (m - uShadeAt.xy) * uShadeAt.z + 0.5; float rim_ = max(abs(su.x - 0.5), abs(su.y - 0.5)); vec3 sh = texture2D(uShade, su).rgb * step(rim_, 0.499); sh.g *= smoothstep(0.5, 0.36, rim_); vec3 dim_ = 1.0 - sh * vec3(0.90, 0.92, 0.75) * uShadeAt.w;
+  vec2 su = (m - uShadeAt.xy) * uShadeAt.z + 0.5; float rim_ = max(abs(su.x - 0.5), abs(su.y - 0.5)); vec3 sh = rim_ < 0.499 ? textureLod(uShade, su, 0.0).rgb : vec3(0.0); sh.g *= smoothstep(0.5, 0.36, rim_); vec3 dim_ = 1.0 - sh * vec3(0.90, 0.92, 0.75) * uShadeAt.w;
   // the low sun: every ripple and grain of the concrete stands in it, and it is far brighter seen against the light than with it
   float cosv = clamp(-v.y / far, 0.0, 1.0), on = sunAt(vAt), against = max(dot(normalize(v.xz), normalize(vec2(uSunAt.x, 1.0))), 0.0); against *= against;
   vec3 c = alb * (lamplight(l * dim_ * (1.0 - 0.35 * sh.b * uShadeAt.w)) + uSunIn * (on * (0.55 + 3.0 * g3) * (0.8 + 2.4 * against * against * (1.0 - cosv))) + firelight(vAt, vec3(0.0, 1.0, 0.0)));
@@ -182,8 +184,9 @@ void main() {
   vec3 e = eyeAt(), v = normalize(vAt - e), c; float aft = step(0.0, vAt.z), z = aft > 0.5 ? v.z : -v.z, az = v.x / max(z, 0.05), h = v.y / max(z, 0.05), w = fwidth(h) * 0.7 + 1e-5;
   vec3 haze = mix(uSkyLow, uSunLow * mix(vec3(1.0), mix(vec3(0.98, 0.80, 0.68), vec3(1.30, 1.22, 1.06), exp(-3.0 * abs(az - uSunAt.x))), uLowSun), aft);
   if (h > -0.0012) {
-    c = airOf(max(h, 0.0), az, aft); float far_ = smoothstep(w, -w, h - ridgeOf(az)), by = smoothstep(w, -w, h - treesOf(az)); c = mix(c, mix(uGround * 0.30, haze, 0.62), far_); c = mix(c, mix(uGround * vec3(0.16, 0.17, 0.13), haze, 0.20), by);
-    if (aft > 0.5) { float b = builtOf(vec2(az, h)); c = mix(c, mix(uGround * 0.14, haze, 0.12), b);
+    c = airOf(max(h, 0.0), az, aft);      // (the land and what is built on it only where it can be: half of what is seen through the gate is bare sky)
+    if (h < 0.10) { float far_ = smoothstep(w, -w, h - ridgeOf(az)), by = smoothstep(w, -w, h - treesOf(az)); c = mix(c, mix(uGround * 0.30, haze, 0.62), far_); c = mix(c, mix(uGround * vec3(0.16, 0.17, 0.13), haze, 0.20), by); }
+    if (aft > 0.5 && h < 0.052) { float b = builtOf(vec2(az, h)); c = mix(c, mix(uGround * 0.14, haze, 0.12), b);
       vec2 g = fract(vec2(az, h) * vec2(210.0, 260.0)) - 0.5; c += vec3(1.0, 0.70, 0.36) * (0.25 + 1.2 * uNight) * b * step(max(abs(g.x), abs(g.y)), 0.22) * step(0.62, fract(sin(dot(floor(vec2(az, h) * vec2(210.0, 260.0)), vec2(12.99, 78.23))) * 43758.5)) * step(h, 0.0085); }
   } else { float down = max(-v.y, 1e-3); vec2 p = e.xz + v.xz * ((e.y + 0.02) / down); float g = grit(p / 3.7) + grit(p / 17.0), far = length(p - e.xz), turf = aft * smoothstep(150.0, 172.0, p.y + 14.0 * g);
     c = mix(uGround * (0.40 + 1.5 * g), haze, 1.0 - exp(-far * 0.0011));
@@ -199,23 +202,23 @@ void main() {
   if (uRainy > 0.0 && aft > 0.5) { c = mix(c, haze * 0.92, 0.42 * smoothstep(-0.10, -0.01, h));
     for (int i = 0; i < 2; i++) { float k = i == 0 ? 95.0 : 210.0, x = (az + 0.10 * h) * k, n = floor(x), a = fract(sin(n * 12.99 + float(i) * 4.1) * 43758.5), y = fract(h * (i == 0 ? 3.1 : 6.3) + uTime * (1.7 + 0.8 * a) + a * 7.0), wide = max(fwidth(x), 0.05); c += haze * ((i == 0 ? 0.30 : 0.20) * min(1.0, 0.08 / wide) * smoothstep(0.03 + wide, 0.03, abs(x - n - 0.2 - 0.6 * fract(a * 17.0))) * smoothstep(0.0, 0.10, y) * smoothstep(0.42, 0.16, y)); } }
   // (after dark: the floodlights on their masts, and what they lay on the wet ground)
-  float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 7.0 * vec3(smoothstep(0.009, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
-  float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); { vec3 t = abs(vec3(az + 0.11, az - 0.16, az + 0.42)); c *= 1.0 - 0.8 * aft * step(min(t.x, min(t.y, t.z)), 0.0009) * step(abs(h - 0.026), 0.028); }      // (their masts)
-  c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-9.0 * y_) : 0.22 * under_ * exp(-12.0 * y_)));
+  if (aft > 0.5 && abs(h - 0.026) < 0.028) { vec3 t = abs(vec3(az + 0.11, az - 0.16, az + 0.42)); c *= 1.0 - 0.8 * step(min(t.x, min(t.y, t.z)), 0.0009); }      // (their masts)
+  if (uNight > 0.0) { float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 7.0 * vec3(smoothstep(0.009, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
+    float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-9.0 * y_) : 0.22 * under_ * exp(-12.0 * y_))); }
   gl_FragColor = vec4(mix(c, hazed(c, e), 0.6), 1.0);      // (the eye looks through the hall's lit air at something far brighter)
 }`;
 // ---- dust in the light under the lamps
 const DUST_V = VERT + SUN_GLSL + /* glsl */`
 uniform float uTime, uTall; attribute vec4 aWay; varying float vK, vSun;
 void main() { vec3 p = position + vec3(sin(uTime * aWay.x + aWay.w) * 0.8, sin(uTime * aWay.y + aWay.w * 1.7) * 0.5, cos(uTime * aWay.z + aWay.w) * 0.9);
-  vAt = p; vSun = uSunIn.r > 0.0 ? gateLit(slant(p), p.z) : 0.0; vec4 c = viewMatrix * modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * c; float near = max(-c.z, 0.4), size = uTall * 0.010 / near;
+  vAt = p; vEye = (uToStage * vec4(cameraPosition, 1.0)).xyz; vAir = vec3(0.0); vSun = uSunIn.r > 0.0 ? gateLit(slant(p), p.z) : 0.0; vec4 c = viewMatrix * modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * c; float near = max(-c.z, 0.4), size = uTall * 0.010 / near;
   vK = min(1.0, size * size) * smoothstep(0.6, 2.0, near) * smoothstep(30.0, 8.0, near) * (0.55 + 0.45 * sin(uTime * 0.7 * aWay.y + aWay.w * 5.0)); gl_PointSize = clamp(size, 1.4, 5.0); }`;
 const DUST_F = COMMON + 'varying float vK, vSun; void main() { vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; float mu = max(dot(normalize(vAt - eyeAt()), normalize(vec3(uSunAt, 1.0))), 0.0); gl_FragColor = vec4((uInner * (0.02 + 0.016 * vAt.y) + uSunIn * (vSun * (0.02 + 0.13 * mu * mu * mu * mu))) * vK * (1.0 - d), 1.0); }';
 
 // ---- what the air of the hall shows of the light under each lamp: a cone about it, faint, softest at its edge, gone before the floor and round whoever stands in it
 const BEAM_V = VERT + /* glsl */`
 attribute vec3 aFoot; varying vec3 vN; varying float vK;
-void main() { vN = normal; PLACE vec3 e = (uToStage * vec4(cameraPosition, 1.0)).xyz; float r = 0.45 + (${HALL.lampY.toFixed(1)} - clamp(e.y, 0.0, ${HALL.lampY.toFixed(1)})) * 0.60; vK = smoothstep(1.0, 1.7, length(e.xz - aFoot.xz) / r); }`;
+void main() { vN = normal; PLACE vec3 e = vEye; float r = 0.45 + (${HALL.lampY.toFixed(1)} - clamp(e.y, 0.0, ${HALL.lampY.toFixed(1)})) * 0.60; vK = smoothstep(1.0, 1.7, length(e.xz - aFoot.xz) / r); }`;
 const BEAM_F = COMMON + `varying vec3 vN; varying float vK; void main() { float s = abs(dot(normalize(vN), normalize(vAt - eyeAt()))), y = vAt.y / ${HALL.lampY.toFixed(1)}; gl_FragColor = vec4(uInner * (0.034 * vK * s * s * s * y * y * smoothstep(0.12, 0.6, y) * (0.7 + 2.0 * grit(vAt.xy / 9.0 + uTime * 0.004))), 1.0); }`;
 
 const dot1 = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
