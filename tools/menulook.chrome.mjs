@@ -71,11 +71,12 @@ try {
   await step('pause', () => { document.body.classList.remove('pad'); $('row-rumble').hidden = true; $('resume').click(); G.missions.start('wasp-season'); }, null, ''); await sleep(1500);
   await step('pause', () => { $('takeoff').hidden = true; G.setPaused(true); }, '#menu');
   // a win that brings everything
-  await step('won', () => { G.setPaused(false); behind('none'); G.progress.earn(1240, 'test'); G.progress.record.owned.jets.push('hd90'); G.missions.run._end(true, 'won'); }, null, '');
+  await step('won', () => { G.setPaused(false); behind('none'); const T = G.menus.pages.path?.track, f = G.flight.pos; if (T) { T.clear(); for (let i = 0; i < 12000; i++) { const a = i / 1500, r = 5200 + 2600 * Math.sin(a * 1.7); T.step(1 / 50, f.x + r * Math.cos(a) + i * 0.6, 900 + 700 * Math.sin(a), f.z - 4000 + r * Math.sin(a * 1.31), 240 + 60 * Math.sin(a)); if (i % 1700 === 900) T.mark(i > 9000 ? 'ship' : i > 5000 ? 'site' : 'jet', T.x[T.n - 1] + 500, T.z[T.n - 1] + 300); } T.mark('lost', f.x + 3000, f.z); } G.progress.earn(1240, 'test'); G.progress.record.owned.jets.push('hd90'); G.missions.run._end(true, 'won'); }, null, '');
   await page.waitForFunction('!document.getElementById("mission-debrief").hidden || (document.getElementById("land-no") && document.getElementById("land-no").offsetParent)', { timeout: 20000 }).catch(() => {}); said('the debrief');
   await page.evaluate(() => { if ($('mission-debrief').hidden) G.end(); });
   await sleep(1010); if (!only || only.includes('won')) { const f = path.join(out, 'strike-w.jpg'); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push(['strike', 'w', f]); }
   await sleep(1200); await step('won', null, '#mission-debrief');
+  await step('path', () => document.querySelector('[data-db="path"]').click(), null, ''); await sleep(2600); await step('path', null, '#mission-debrief'); await page.evaluate(() => document.querySelector('[data-db="score"]').click());
   await step('best', () => { put('db-letter', 'S'); $('mission-debrief').dataset.rank = 'S'; $('db-won').hidden = true; }, '#mission-debrief', 'w');
   // and the worst lost one there can be (tools/missionsheettest.chrome.mjs has the same words)
   await step('lost', () => {

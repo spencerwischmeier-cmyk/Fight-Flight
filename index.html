@@ -56,7 +56,7 @@
 <link rel="modulepreload" href="src/airframes.js" data-kb="5">
 <link rel="modulepreload" href="src/hangar-outlines.js" data-kb="5">
 <link rel="modulepreload" href="src/island-shape.js" data-kb="7">
-<link rel="modulepreload" href="src/menu-pages.js" data-kb="4">
+<link rel="modulepreload" href="src/menu-pages.js" data-kb="5">
 <link rel="modulepreload" href="src/ocean-waves.js" data-kb="4">
 <link rel="modulepreload" href="src/air.js" data-kb="2">
 <link rel="modulepreload" href="src/foam.js" data-kb="1">
@@ -287,7 +287,7 @@
 <link rel="modulepreload" href="src/hangar-prizes.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/hangar-career.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/hangar-settings.js" data-kb="2" fetchpriority="low">
-<link rel="modulepreload" href="src/hangar-title.js" data-kb="2" fetchpriority="low">
+<link rel="modulepreload" href="src/hangar-title.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/hangar-visit.js" data-kb="7" fetchpriority="low">
 <link rel="modulepreload" href="src/hangar-suits.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/hangar-works.js" data-kb="8" fetchpriority="low">
@@ -998,7 +998,11 @@ body.m-words #toast{visibility:hidden}
       <p class="dim earned" id="db-earned" hidden></p>
       <div id="db-won" hidden></div>
     </div>
-    <div class="db-table" id="db-table"></div>
+    <div class="right">
+      <div class="seg" id="db-tabs" hidden><button data-db="score" aria-pressed="true">Score</button><button data-db="path" aria-pressed="false">Flight path</button></div>
+      <div class="db-table" id="db-table"></div>
+      <div id="db-path" hidden><canvas id="db-chart" aria-label="Where you flew"></canvas><p id="db-flown"></p></div>
+    </div>
     <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-replay" hidden>Watch the replay</button><button class="wide" id="db-easier" hidden>Fly it on Easy</button><button class="wide" id="db-again">Fly again</button><button class="wide" id="db-from" hidden>From the checkpoint</button><button class="wide main" id="db-next">Next mission</button></div>
     <p class="padhint full"><b>D-pad</b> move · <b>Cross</b> choose · <b>Circle</b> main menu</p>
   </div>
@@ -1725,10 +1729,17 @@ body:not(.wayin){--go:0px}
 .won b{display:block;font-family:var(--display);font-weight:500;font-size:21px;line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .won[data-kind="medal"] b{font-family:var(--body);font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.2}
 .won svg{width:46px;height:35px;fill:var(--amber)}
-#mission-debrief #db-table{position:relative;grid-area:table;align-content:center;grid-template-columns:minmax(0,1fr) auto 78px;gap:3px 0;font-size:12.5px;text-shadow:none;min-height:0}
+#mission-debrief .right{position:relative;grid-area:table;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;min-width:0}
+#mission-debrief #db-tabs{align-self:flex-end;border:0;background:rgba(10,14,21,.66)}
+#db-tabs button{padding:0 18px;font-size:12px}
+#db-path{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:5px}
+#db-chart{flex:1 1 0;min-height:0;width:100%;border:1px solid rgba(246,236,218,.24);box-sizing:border-box}
+#db-flown{flex:none;font-size:12px;line-height:16px;text-align:right;text-wrap:balance;color:rgba(246,236,218,.92)}
+#mission-debrief #db-table{align-content:center;grid-template-columns:minmax(0,1fr) auto 78px;gap:3px 0;font-size:12.5px;text-shadow:none;min-height:0}
 #db-table span{padding:0 12px;line-height:23px;white-space:nowrap;background:rgba(10,14,21,.74)}
 #db-table span:nth-child(3n+1){border-left:3px solid rgba(246,236,218,.3)}
 #db-table span:nth-child(3n+2){color:rgba(246,236,218,.8)}
+#db-tabs:not([hidden])~#db-table span{line-height:21px}#db-tabs:not([hidden])~#db-table{row-gap:2px}
 #db-table .sum{margin:0;padding-top:0;padding-bottom:1px;border-top:0;line-height:27px;background:rgba(122,82,38,.86)}
 #db-table .sum:nth-child(3n+1){border-left-color:var(--amber)}
 #db-table .sum:nth-child(3n){font-family:var(--display);font-size:20px;letter-spacing:.02em}
@@ -1749,7 +1760,7 @@ body:not(.wayin){--go:0px}
 @keyframes strike{0%{opacity:0;transform:rotate(-17deg) scale(2.8)}30%{opacity:1}72%{transform:rotate(-6deg) scale(.92)}100%{transform:rotate(-6deg)}}
 @keyframes shock{0%{opacity:.85;transform:rotate(-6deg)}100%{opacity:0;transform:rotate(-6deg) scale(1.6)}}
 @media (max-width:760px) and (orientation:landscape){#mission-debrief.sheet{gap:8px 20px}#mission-debrief .btns .wide{flex:1 1 auto;padding:0 8px;font-size:11px;letter-spacing:.04em}#mission-debrief .btns .main{min-width:120px;padding:0 10px}#mission-debrief .db-rank .total{font-size:32px}#mission-debrief .dim{font-size:12px;line-height:1.34}#db-table span{padding:0 9px}}
-@media (orientation:portrait){:is(#mission-debrief,#mission-end,#mission-prove) h2{font-size:9.6vw!important}#mission-debrief.sheet{grid-template:"head" auto "col" auto "table" minmax(0,1fr) "btns" auto / minmax(0,1fr);gap:12px}#db-pic{bottom:auto;height:46vh}#db-pic::after{background:linear-gradient(rgba(7,10,16,.56),rgba(7,10,16,.4) 40%,#0a0f16)}
+@media (orientation:portrait){:is(#mission-debrief,#mission-end,#mission-prove) h2{font-size:9.6vw!important}#mission-debrief.sheet{grid-template:"head" auto "col" auto "table" minmax(0,1fr) "btns" auto / minmax(0,1fr);gap:12px}#mission-debrief .right{justify-content:flex-start}#db-pic{bottom:auto;height:46vh}#db-pic::after{background:linear-gradient(rgba(7,10,16,.56),rgba(7,10,16,.4) 40%,#0a0f16)}
   #mission:has(#mission-debrief:not([hidden])){background:#0a0f16}#mission-debrief #db-table{align-content:start;overflow-y:auto;scrollbar-width:none}#mission-debrief .btns{flex-wrap:wrap}#mission-debrief .btns .wide{flex:1 1 40%;padding:0 8px}#mission-debrief .btns #db-menu{margin:0}#mission-debrief .btns .main{order:-1;flex-basis:100%}}
 
 /* the older sheets, cut the same way: square slabs, thin capitals, the amber edge on what is chosen and on the way on */
@@ -1809,9 +1820,9 @@ body:not(.wayin){--go:0px}
   .wayin #menu .sheet h2{order:-4}.wayin #menu #menu-where{order:-3}.wayin #menu #set-tabs{order:-2;margin:4px 0}.wayin #menu .sheet .btns{order:99;margin-top:auto;padding-top:8px}.wayin #menu .sheet .btns .wide:not(#resume){flex:1 1 40%;padding:0 10px;letter-spacing:.06em}}
 
 /* where L1 and R1 turn something, their names stand at its two ends, for whoever holds a controller */
-.pad :is(#set-tabs,#br-tabs)::before,.pad :is(#set-tabs,#br-tabs,#list-flip)::after{align-self:center;flex:none;margin:0 4px;padding:0 4px;border:1px solid rgba(246,236,218,.5);border-radius:3px;font-size:9.5px;font-weight:600;line-height:14px;letter-spacing:0;color:rgba(246,236,218,.86)}
-.pad :is(#set-tabs,#br-tabs)::before{content:"L1"}
-.pad :is(#set-tabs,#br-tabs)::after{content:"R1"}
+.pad :is(#set-tabs,#br-tabs,#db-tabs)::before,.pad :is(#set-tabs,#br-tabs,#db-tabs,#list-flip)::after{align-self:center;flex:none;margin:0 4px;padding:0 4px;border:1px solid rgba(246,236,218,.5);border-radius:3px;font-size:9.5px;font-weight:600;line-height:14px;letter-spacing:0;color:rgba(246,236,218,.86)}
+.pad :is(#set-tabs,#br-tabs,#db-tabs)::before{content:"L1"}
+.pad :is(#set-tabs,#br-tabs,#db-tabs)::after{content:"R1"}
 .wayin.pad #menu #set-tabs button{font-size:11px;letter-spacing:0;text-transform:none}
 .pad #list-flip::after{content:"R1";margin-left:9px}
 .pad #settings-open::after{content:"Options";margin-left:7px;padding:1px 4px;border:1px solid rgba(246,236,218,.5);border-radius:3px;font-size:9.5px;font-weight:600;letter-spacing:0;text-transform:none}

@@ -34,4 +34,12 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
   check('the pilot\u2019s six figures', f.length === 6 && f[0][1] === 52 && f[1][2](f[1][1]) === '1h 5m' && f[3][3] === 10 && f[5][3] > 10, f.map(x => x.slice(0, 2)));
   check('and the aircraft he flies most', favourite({ record }).id === 'sf26' && /33 min, 30 shot down/.test(favourite({ record }).words), favourite({ record })); check('none for one who has flown nothing', favourite({ record: { jets: {} } }) === null);
 }
+{
+  const { Track } = await import('../src/menu-path.js'), { WORLD } = await import('../src/island-shape.js'), t = new Track();
+  for (let i = 0; i < 60 * 60; i++) t.step(1 / 60, WORLD - 3000 + i * 4 - (WORLD - 3000 + i * 4 > WORLD ? WORLD : 0), 500 + i, 1000, 240); t.mark('jet', 9000, 1000);
+  check('a minute flown is forty points, and the line goes on over the edge of the world', t.n === 40 && Math.abs(t.x[39] - t.x[38] - 360) < 8 && Math.abs(t.far - 14400) < 1, [t.n, t.x[38], t.x[39], t.far]);
+  check('an enemy down is marked beside the line, not a world away', Math.abs(t.marks[0].x - (WORLD + 9000)) < 1 && t.marks[0].at === 39, t.marks);
+  const f = t.frame(300, 200); check('the chart holds all of it', [...t.x.slice(0, t.n)].every(x => x > f.x && x < f.x + f.size) && 1000 > f.z && 1000 < f.z + f.size * 200 / 300, f);
+  for (let i = 0; i < 60 * 1500; i++) t.step(1 / 60, 100, 100, 100, 200); check('a very long flight is thinned, never cut', t.n <= 720 && t.every > 1.5, [t.n, t.every]);
+}
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

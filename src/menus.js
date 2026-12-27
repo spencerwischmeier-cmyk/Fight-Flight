@@ -8,7 +8,7 @@ import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { WORLD } from './island-shape.js';
-import { installPages, runUp } from './menu-pages.js';
+import { calm, installPages, runUp } from './menu-pages.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -91,6 +91,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
+  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
   duel.addEventListener('click', () => { opens(); M()?.open?.('rivals'); });
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 
@@ -225,7 +226,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // L1 and R1: the next aircraft, the next sky, the other side of the list (menu-pages.js reads them)
   const along = (list, by) => { const on = list.filter(b => !b.disabled && !b.hidden), i = on.findIndex(b => b.getAttribute('aria-pressed') === 'true'), b = on[(i + by + on.length) % on.length]; b?.click(); b?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
   pages.turns.set('pick', by => along(tiles, by)); if (free) pages.turns.set('free', by => along([...$('fr-skies').children], by));
-  pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
+  pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!$('mission-debrief').hidden) pages.turnSide(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
   const tabs = $('br-tabs'), sheet = $('mission-brief'); tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
