@@ -11,7 +11,7 @@ const SEAMS = [0.14, 0.84], FRONT = -0.262;
 const soft = (x, z, wide) => { const u = Math.abs(x) / wide; return -0.732 - 0.014 * Math.exp(-(((u - 0.5) / 0.26) ** 2)) + 0.020 * smooth(0.70, 0.95, u) - 0.055 * smooth(-0.20, FRONT, z) ** 2; };
 
 export function footwell(t, { KIND, C, wall, floor, pz, gap, age }) {
-  const cloth = CUSHION[age] ?? CUSHION.glass, web = WEB[age] ?? WEB.glass, wide = Math.min(0.19, gap - 0.004), bare = [0.30, 0.302, 0.30];
+  const cloth = CUSHION[age] ?? CUSHION.glass, web = WEB[age] ?? WEB.glass, wide = Math.min(0.19, gap - 0.004), bare = [0.40, 0.402, 0.40];
   // ---- the cushion
   t.k = KIND.cloth;
   const us = [-1, -0.93, -0.84, -0.66, -0.4, -0.14, 0, 0.14, 0.4, 0.66, 0.84, 0.93, 1], zs = [0.20, 0.115, 0.095, 0.075, -0.015, -0.085, -0.105, -0.125, -0.19, -0.235, FRONT, FRONT - 0.008];
