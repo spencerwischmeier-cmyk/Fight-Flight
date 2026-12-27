@@ -205,7 +205,7 @@ void main() {
   if (aft > 0.5 && abs(h - 0.026) < 0.028) { vec3 t = abs(vec3(az + 0.11, az - 0.16, az + 0.42)); c *= 1.0 - 0.8 * step(min(t.x, min(t.y, t.z)), 0.0009); }      // (their masts)
   if (uNight > 0.0) { float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 7.0 * vec3(smoothstep(0.009, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
     float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-9.0 * y_) : 0.22 * under_ * exp(-12.0 * y_))); }
-  gl_FragColor = vec4(mix(c, hazed(c, e), 0.6), 1.0);      // (the eye looks through the hall's lit air at something far brighter)
+  gl_FragColor = vec4(mix(c, hazed(c, e), 0.6 - 0.42 * uNight), 1.0);      // (the eye looks through the hall's lit air at something far brighter)
 }`;
 // ---- dust in the light under the lamps
 const DUST_V = VERT + SUN_GLSL + /* glsl */`
@@ -382,8 +382,9 @@ export class HangarRoom {
     this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m), low = up < 0.25 ? 1 : 0.8;
     // (round 20: the hall is dark and the eye used to it: what comes in at the door is a cool grey behind whoever looks; at the gate it is always the warm side of the sky, by night the floodlights')
     const own = low === 1 ? 0.55 : 0.28, shut = (1 - night) * (1 - clamp((luma(sun) / Math.max(lum, 1e-3) - 1.6) / 2, 0, 1)), high = clamp((up - 0.25) / 0.3, 0, 1) * clamp(luma(sun) / 8, 0, 1), gold = i => (1 - own + own * hue(g, side, i, 0.9)) * (([1.22, 0.93, 0.56][i] * (1 - high) + [1.02, 1.18, 1.42][i] * high) * (1 - shut) + [0.93, 1.0, 1.10][i] * shut), flood = [1.0, 0.68, 0.38], lift = (0.75 + 0.25 * k / 3) * (game.scenery?.sky === 'storm' ? 0.55 : 1);
-    set(U.uDay, i => 0.6 * hue(h, lum, i, 1) + 0.4 * hue(s, luma(s), i, 0.6), 0.42 * this.k + 0.05 * night); set(U.uSkyLow, i => hue(h, lum, i, 1.1), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
-    set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift + night * [0.05, 0.075, 0.12][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift + night * [0.012, 0.022, 0.045][i], 1);
+    set(U.uDay, i => 0.6 * hue(h, lum, i, 1) + 0.4 * hue(s, luma(s), i, 0.6), 0.42 * this.k + 0.03 * night); set(U.uSkyLow, i => hue(h, lum, i, 1.1), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
+    const blaze = 1 + 1.3 * high;      // (at noon what lies outside is far too bright for an eye or a camera set for the lamps)
+    set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift * blaze + night * [0.016, 0.026, 0.046][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift * blaze + night * [0.004, 0.008, 0.018][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
     set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum;
     U.uRainy.value = game.scenery?.sky === 'storm' ? 1 : 0; this.sun = sunOf(sun, h, up, game.scenery?.sky, night); U.uSunAt.value.set(this.sun.aside, this.sun.up);
