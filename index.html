@@ -1706,8 +1706,9 @@ body.wayin #br-change{display:none}
 @keyframes first{0%{transform:scale(1.02)}100%{transform:scale(1.12)}}
 body.fronted:not(.ready) #status:not(.bad){top:auto;bottom:calc(var(--gb) + 40px);transform:translateX(-50%);z-index:60;font-size:11px;color:rgba(246,236,218,.86)}
 body.fronted:not(.ready):has(#status:not([hidden])) #front .press{visibility:hidden}
+body.tapped:not(.ready) #status:not(.bad){color:var(--amber)}      /* (a tap on the title before the game is there: kept, and carried out when it is) */
 </style>
-<script>{ const q = new URLSearchParams(location.search), m = q.get('menus'); if (m !== '0' && !q.has('still') && (m != null || !navigator.webdriver)) { document.getElementById('front').hidden = false; document.body.classList.add('fronted'); } else document.getElementById('first').remove(); }</script>
+<script>{ const q = new URLSearchParams(location.search), m = q.get('menus'); if (m !== '0' && !q.has('still') && (m != null || !navigator.webdriver)) { const f = document.getElementById('front'), b = document.body.classList; f.hidden = false; b.add('fronted'); f.addEventListener('click', () => { if (!b.contains('ready')) { window.__early = true; b.add('tapped'); } }); } else document.getElementById('first').remove(); }</script>
 
 <p id="status" role="status">Loading…</p>
 <script>

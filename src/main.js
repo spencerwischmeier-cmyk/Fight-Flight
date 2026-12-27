@@ -1137,7 +1137,7 @@ async function boot() {
   document.body.classList.add('ready');
   if (game.menus?.live) setTimeout(() => import('./briefing-table.js').then(m => { game.table = table = m.installTable({ renderer, world, post }); }).catch(e => console.error('No table for the briefings:', e)), 900);
   allHere = true; warmSoon = 12; skyWait = 40; gov.pause(40);
-  const tapped = early; early = null; tapped?.click();
+  const tapped = early; early = null; tapped?.click(); if (window.__early) { window.__early = false; game.menus?.front?.leave?.(); }      // (the title was tapped while it still said Loading: index.html)
   // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
   // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
   // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
