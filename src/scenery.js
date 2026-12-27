@@ -1819,6 +1819,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     heightAt: solid,                                      // metres of ground above the sea at (x, z); 0 over water. With a height as well, (x, z, y), an arch counts for what is inside it
     // is there land, or an arch, in the way between two points?
     landBetween: (p, q) => landBetween(islands, p, q) || (!!cleft && archBetween(homeOf(p.x - cleft.isl.x), p.y, homeOf(p.z - cleft.isl.z), q.x - p.x, q.y - p.y, q.z - p.z)),
+    stoneAt: (x, y, z) => stoneTop(x, z, y) > y,          // inside the masonry of the old line's viaduct? (missiles ask, as they ask for the gorge's arches)
     archNear: (x, z) => (cleft ? archNear(homeOf(x - cleft.isl.x), homeOf(z - cleft.isl.z)) : 0),      // how high an arch within 700 m stands, for whoever flies by the ground ahead; 0 if none
     get falls() { return falls; },                        // how near the camera is to a waterfall, 0 to 1
     setWeather(name) { return setSky(name); },            // (the weather comes with the sky)

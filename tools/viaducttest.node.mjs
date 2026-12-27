@@ -23,4 +23,8 @@ const bay9 = 2 * R9 * Math.asin(198 / R9) / 19;
 check(inside(0, TOP) && inside(100, TOP - 1) && inside(bay9 / 2, 20) && inside(-bay9 / 2, 12), 'deck and piers stop what flies into them');
 check(!inside(0, 20) && !inside(bay9, 30) && !inside(0, TOP + 3) && !inside(0, TOP, 14) && !inside(0, TOP, -14), 'its arches are open, and so is the air over it and beside it');
 { let met = 0, all = 0; for (let m = -150; m <= 150; m += 3) for (let from = 0; from < 15; from += 5) { all++; let hit = false; for (let q = -60 + from; q < 60; q += 9) { const [x, z] = arc(m, q); if (stoneTop(x, z, TOP - 1)) hit = true; } if (hit) met++; } check(met === all, `nothing that goes nine metres at a time gets through the deck (${met} of ${all})`); }
+{ // (and by the fight's own rule for a missile: src/hits.js)
+  const { rockAhead } = await import('../src/hits.js'), V3 = (await import('three')).Vector3, C = { ground: land, arch: (x, y, z) => stoneTop(x, z, y) > y };
+  const fly = (m, y) => { const [x, z] = arc(m, 120), [x1, z1] = arc(m, -60), M = { pos: new V3(x, y, z), dir: new V3(x1 - x, 0, z1 - z).normalize() }; for (let k = 0; k < 9; k++) if (rockAhead(C, M, 15)) return Math.hypot(...[arc(m)].map(([a, b]) => Math.hypot(M.pos.x - a, M.pos.z - b))); return -1; };
+  const hit = [0, 21, 60, -90].map(m => fly(m, TOP - 1)), under = fly(0, 22); check(hit.every(d => d >= 0 && d < 16), `a missile at the deck bursts on it (${hit.map(d => d.toFixed(0))} m from its middle line)`); check(under < 0, 'and one aimed through an arch comes out on the other side'); }
 process.exit(fails ? 1 : 0);
