@@ -254,7 +254,7 @@ twenty more the first time an aircraft is painted (`PAINT=1` after a change to a
 
 What it found, all of it older than ten rounds:
 - **The black dashed ring round the pipes was not in the shape at all.** At cruise the shader draws the petals in (`withPetals`), from 1.1 m ahead of the pipe's end for every aircraft: right for the
-  first jet, but on a dozen shorter pipes the collar shrank too and the body's sooty end wall stood open round it. It begins behind the collar now (`pinchFrom` in jet.js finds the end wall by its
+  first jet, but on eight aircraft with shorter pipes the collar shrank too, one to seven centimetres, and the body's sooty end wall stood open round it. It begins behind the collar now (`pinchFrom` in jet.js finds the end wall by its
   patch of paint, so keep `() => [0.665, 0.975]` for that wall).
 - **Lids and paddles** (cj3, vt70, sv21) are built round their hinges, and the pipes' shader took them for something deep inside: pure black. They have `aHome` now, as the skin has.
 - **The canopy's frame** wears the coat outside, a shade darker, and is black inside; both sides are drawn, for one looks through the glass at the inside of its far half. Its seal (under 4.5 cm wide,

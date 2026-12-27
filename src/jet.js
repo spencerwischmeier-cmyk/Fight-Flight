@@ -423,7 +423,7 @@ function withPetals(m, U) {
 }
 
 // Where the drawing-in begins, in metres ahead of the pipe's end: behind the collar, never before it (round 20). It was 1.1 for all, right for the first jet's long pipe; on
-// a dozen shorter ones the collar shrank with the petals, and up to five centimetres of the body's sooty end wall stood open round it: the black dashed ring of every picture.
+// eight with shorter ones the collar shrank with the petals, and one to seven centimetres of the body's sooty end wall stood open round it: the black dashed ring of every picture.
 // The end wall is known by its paint, one flat patch of the sheet (airframe-kit.js).
 export function pinchFrom(model) {
   const f = model.anchors.flames?.[0], g = model.parts.skin, P = g?.attributes.position, U = g?.attributes.uv; if (!f || !U) return 1.1;
