@@ -159,6 +159,10 @@ export const SFX = {
   uiStart: { gain: 0.6, files: ["uistart-b1"] },
   markFoe: { gain: 0.4, files: ["markfoe-b1"] },
   markGoal: { gain: 0.45, files: ["markgoal-b1"] },
+  mineDrop: { gain: 0.8, files: ["minedrop-1"] },
+  skimmerBy: { gain: 0.9, files: ["skimmerby-1"] },
+  rideLoop: { gain: 0.6, files: ["rideloop-1"], loop: true },
+  hallRain: { gain: 0.35, files: ["hallrain-1"], loop: true },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1765,6 +1769,114 @@ export const VOICE = {
   ] },
   wSnap: { who: 'wing', lines: [
     ["How did you do that? Do that again.", "wsnap-1a", "wsnap-1b"],
+  ] },
+  a3Twelve: { who: 'awacs', lines: [
+    ["Twelve left, Ember One. Somebody is coming to see what you have done with the others.", "a3twelve-1a"],
+  ] },
+  a3Blind: { who: 'awacs', lines: [
+    ["He was flying them, Ember One. All of them. They do not know where they are. Quickly, now.", "a3blind-1a"],
+  ] },
+  d5Call: { who: 'drover', lines: [
+    ["Harrow, this is Drover One. I have one engine on fire, and no wheels, and I would quite like to land. Are you busy?", "d5call-1a"],
+  ] },
+  a5Drover: { who: 'awacs', lines: [
+    ["Ember One, that light over the sea is ours. Two of theirs have seen it too. Keep them off him.", "a5drover-1a"],
+  ] },
+  d5Down: { who: 'drover', lines: [
+    ["We are down. I would not call it a landing. But we are down. Thank you, Ember One.", "d5down-1a"],
+  ] },
+  a5Lost: { who: 'awacs', lines: [
+    ["Drover One is in the water. They are all out of it, I can see the raft. Keep holding, Ember One.", "a5lost-1a"],
+  ] },
+  m15Brief1: { who: 'awacs', lines: [
+    ["The yard under the falls built four more hulls, Ember One. We took them for ferries. They are not ferries.", "m15brief1-1a"],
+  ] },
+  m15Brief2: { who: 'awacs', lines: [
+    ["They ride on the air under their own wings, five metres up, at five hundred and seventy. And they are running for the Morrow.", "m15brief2-1a"],
+  ] },
+  m15Brief3: { who: 'awacs', lines: [
+    ["You cannot lock them from high up. Come down to the water, and meet them head on if you can. Their guns do not reach in front.", "m15brief3-1a"],
+  ] },
+  m15Go: { who: 'awacs', lines: [
+    ["There is the first, right in the sun. It looks like weather. It is not weather.", "m15go-1a"],
+  ] },
+  m15Astern: { who: 'awacs', lines: [
+    ["It is rolling charges off the stern! Do not sit behind it.", "m15astern-1a"],
+  ] },
+  m15One: { who: 'awacs', lines: [
+    ["That is one. It went over like a door in the wind. The next two have split up.", "m15one-1a"],
+  ] },
+  m15Two: { who: 'awacs', lines: [
+    ["One to the left, one to the right, both for the ship. Pick one, and be quick about it.", "m15two-1a"],
+  ] },
+  m15Through: { who: 'awacs', lines: [
+    ["One is through. The Morrow is hit. She says nothing at all, which is worse.", "m15through-1a"],
+  ] },
+  m15Last: { who: 'awacs', lines: [
+    ["The last one is not running, Ember One. It is looking for you.", "m15last-1a"],
+  ] },
+  m15Run: { who: 'awacs', lines: [
+    ["It has had enough of you. It is going for the ship. Stop it!", "m15run-1a"],
+  ] },
+  m15Done: { who: 'awacs', lines: [
+    ["That is all four. Look at that. The sea is putting itself back.", "m15done-1a"],
+  ] },
+  m15Home: { who: 'awacs', lines: [
+    ["Come up out of the spray, Ember One, and come home. The Morrow says you will want a towel.", "m15home-1a"],
+  ] },
+  m15Win: { who: 'awacs', lines: [
+    ["Nothing left on that slip, and nothing left off it. I think that is the yard done. I have said that before.", "m15win-1a"],
+  ] },
+  d22Behind: { who: 'drover', lines: [
+    ["They are behind us now, Ember One. This is as fast as she goes. This is all of it.", "d22behind-1a"],
+  ] },
+  a23Back: { who: 'awacs', lines: [
+    ["It is turning round, Ember One. It is coming straight back at you. Down on the water, and let it go over.", "a23back-1a"],
+  ] },
+  c23Look: { who: 'courier', lines: [
+    ["I am only going back to look. I always go back to look.", "c23look-1a"],
+  ] },
+  v23Fly: { who: 'evensong', lines: [
+    ["You see? Only weather. Fly on.", "v23fly-1a"],
+  ] },
+  cPair: { who: 'awacs', lines: [
+    ["Two of ours ahead of you with fighters on their tails. Get them off.", "cpair-1a"],
+  ] },
+  cPairOk: { who: 'awacs', lines: [
+    ["They are clear. They will stay with you for a while.", "cpairok-1a"],
+  ] },
+  cRaider: { who: 'awacs', lines: [
+    ["One bomber, heading for the airfield. Do not let it get there.", "craider-1a"],
+  ] },
+  cRaiderOff: { who: 'awacs', lines: [
+    ["One bomber, turning for home. Do not let it get away.", "craideroff-1a"],
+  ] },
+  cRaiderOk: { who: 'awacs', lines: [
+    ["The bomber is down. Good work.", "craiderok-1a"],
+  ] },
+  cRaiderNo: { who: 'awacs', lines: [
+    ["It got through, Ember One. We will patch up what we can.", "craiderno-1a"],
+  ] },
+  cCourier: { who: 'awacs', lines: [
+    ["One jet, low, running for home with pictures of our field. Catch him.", "ccourier-1a"],
+  ] },
+  cCourierNo: { who: 'awacs', lines: [
+    ["He is gone. Let him go.", "ccourierno-1a"],
+  ] },
+  cDuel: { who: 'awacs', lines: [
+    ["One ace ahead of you, all alone. He says he is waiting for you.", "cduel-1a"],
+  ] },
+  cDuelNo: { who: 'awacs', lines: [
+    ["He is leaving. Another day, then.", "cduelno-1a"],
+  ] },
+  cShips: { who: 'awacs', lines: [
+    ["A small convoy, and nobody flying over it. One cargo ship will do.", "cships-1a"],
+  ] },
+  cTwo: { who: 'awacs', lines: [
+    ["I have two calls, Ember One. Take the one you want.", "ctwo-1a"],
+  ] },
+  mSkimmer: { who: 'awacs', lines: [
+    ["Something big on the water, Ember One, and fast. Come down low to lock it. Stay out of its wake.", "mskimmer-1a"],
   ] },
 };
 
