@@ -238,7 +238,10 @@ export function installTable({ renderer, world, post }) {
   }
   const deb = D.getElementById('mission-debrief'), reviewing = () => !game.started && !!deb && !deb.hidden && !!deb.offsetParent;
   // while the list stands there, the ground of the mission it shows is laid out, a little a frame
+  // (and the shaders are sent to be compiled one a frame, from when the main menu comes up)
+  const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
   function ahead() {
+    if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
     if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = MISSIONS.find(m => m.id === k) ?? EXTRAS.find(m => m.id === k) ?? DUELS.find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
     if (laid && !ground.ready) ground.work(2.5);
   }
@@ -300,6 +303,5 @@ export function installTable({ renderer, world, post }) {
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
   on('begin', () => { ready(); clear(); });
-  try { renderer.setRenderTarget(world.hdr); renderer.compile(scene, cam); renderer.setRenderTarget(null); } catch (e) { console.warn('The table is made ready when it is first asked for:', e?.message ?? e); }
   return { ready, draw, step, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, get on() { return on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand };
 }
