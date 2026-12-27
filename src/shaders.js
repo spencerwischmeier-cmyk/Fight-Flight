@@ -194,13 +194,14 @@ float atLeast(vec3 q, vec4 w) { float tall = max(w.g, 0.04), h = (q.y - CLOUD_BA
 float notLess(float d, vec3 q, vec4 w) { return w.r > 0.36 && d < 0.42 * uDrift.z * (1.0 + look.y) ? max(d, atLeast(q, w)) : d; }      // (asked only where it can be the more: its two numbers are atLeast's own)
 // (the looks toward the light take the sway of the place they start from, sway1: its sines were a fourteenth of the whole march, and a few hundred metres on they are nearly the same)
 vec2 sway1; vec2 leaned(vec3 q) { return q.xz - LEAN * max(q.y - CLOUD_BASE - look.x, 0.0) + sway1; }
+float graze1 = 0.0;      // (a low sun from the side: it only grazes the knobs, and read as fine as they are it lit their tips one by one: a bank grown over with orange lichen. Then the first look is a coarser one)
 float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   float od = 0.0, s = 50.0 * scale * (1.0 - 0.55 * soft1), t = 0.0;
   for (int i = 0; i < LIGHT_STEPS; i++) {
     if (i >= max(LIGHT_STEPS - (scale > 3.2 ? 2 : 1), 2)) break;
     vec3 q = p + off + uSunDir * (t + s * j);
     if (i > 0) w = weatherAt(leaned(q));
-    if (w.r > 0.01) od += (i == 0 ? cloudDensity(q, w, lod, scale < 2.6) : notLess(cloudDensity(q, w, min(lod + 1.0, 2.2), false), q, w)) * s;      // (the first look sees the fine knobs too: they shade one another)
+    if (w.r > 0.01) od += (i == 0 ? cloudDensity(q, w, lod + 1.2 * graze1, scale < 2.6 && graze1 < 0.5) : notLess(cloudDensity(q, w, min(lod + 1.0, 2.2), false), q, w)) * s;      // (the first look sees the fine knobs too: they shade one another)
     if (od > 420.0) break;            // (as dark as it gets: what is further on changes nothing)
     t += s; s *= 2.3;
   }
@@ -311,7 +312,7 @@ void main() {
   float sunward = uCloudLook.x < -1000.0 ? smoothstep(0.35, 0.95, mu) : 0.0;
 
   // (a low sun is seen through more air from the foot of a tower than from its top: gold above, red below)
-  float lowSun = smoothstep(0.24, 0.05, uSunDir.y); vec3 low3 = vec3(0.10, 0.75, 1.9) * lowSun, low3b = exp(-low3 * 0.15);
+  float lowSun = 1.0 - smoothstep(0.05, 0.24, uSunDir.y); graze1 = lowSun * smoothstep(-0.75, -0.25, mu); vec3 low3 = vec3(0.10, 0.75, 1.9) * lowSun, low3b = exp(-low3 * 0.15);
 
   vec3 near1 = (uSunE * 0.026 + mix(uAmbTop, vec3(dot(uAmbTop, vec3(0.3, 0.5, 0.2))), 0.55) * 2.1) * (1.0 - 0.6 * sunward), footE = uSunE * vec3(1.0, 0.52, 0.40) * (0.021 * lowSun);      // (the mist round the camera, and what a low sun lends a cloud's foot: below)
   vec3 S = vec3(0.0);
@@ -731,6 +732,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
       f *= f; f *= f; glit *= 1.0 + single * (11.1 * f * sqrt(f) - 1.0);          // (few and strong: points of white on dark blue. By the square of it they were pale flakes, all alike; by the eighth power, one pixel wide, they boiled. On the whole as bright as the sheet they make far off)
       if (uSeaL.z > 0.0) glit *= mix(1.0, (0.065 + 0.155 * saturate(0.5 + 1.1 * wind + 0.8 * (lane.b - 0.5))) * smoothstep(0.0, 0.040, low), uSeaL.z * smoothstep(-2.6, 1.6, e));          // (the moon's road far off: every bit of it was past the brightest there is, a flat slab with straight sides. Held back it keeps its shape: narrow, broken by the lanes of wind, lost before the horizon)
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
+      if (uSeaK.x > 0.0) glit *= 1.0 - 0.72 * uSeaK.x * smoothstep(-2.0, 2.2, e) * saturate(0.62 - 1.3 * wind - 1.6 * (lane.b - 0.5) - 2.0 * swell);          // (a low sun's road far off: past the brightest there is from side to side. Slicks lie dark in it, gusts and the backs of the swell burn)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
     spec = uGlintE * (max(1.11 * sunVis - 0.11, 0.0) * glit * (1.0 - g));          // (none at all under a closed deck)
