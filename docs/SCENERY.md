@@ -616,7 +616,11 @@ Laid out in metres from (57000, 45600), u east, v south: **the numbers of `src/m
 
 - **The woods throw shadows** (`UNDER` in `src/trees.js`): the same instances drawn a second time, first, each picture laid down along the ground away from the sun, every corner on `ground()`, held 1.5 m and more nearer the eye because the mesh is coarser than the heights. It multiplies what is there and writes no depth. One draw call, two triangles a tree, one look a point; not on "Smoothest", not above 1,500 m, not when the governor wants two steps back.
 - **Fields** (LAND_FRAG, `f9`, `swath`, `till`): everything a tractor does goes in straight lines (the town's own frame bent only by the broadest noise), 24 m apart, turned a little in each field; swaths, furrows, drill rows; the blotches are for pastures only. Before, tramlines bent with the hedges and corn was crumpled paper.
-- **Hedges and dry walls lie along their field's edge** (`run`, `wall`, `s1` in trees.js): a length of `step2` each, no wider than thick when looked along. Over 22 m above the sea it is walls (19 to 25 in LAND_FRAG, `up1`: change both), below it hedges. Bales where the corn is cut (`straw`, crop k < 0.15). Nothing stands alone in the middle of a field.
+- **Hedges and dry walls lie along their field's edge** (`run`, `wall`, `s1` in trees.js): a length of `step2` each, no wider than thick when looked along. Over 22 m above the sea it is walls (19 to 25 in LAND_FRAG, `up1`: change both), below it hedges. Bales where the corn is cut (`straw`, crop k < 0.15). Nothing stands alone in the middle of a field, and the woods keep out of them (`tilled`; the painted wood goes by `farmland` alone).
+- **Each field has a shade of its own** (`k * 23.7`). **Coast roads** (`tar` in LAND_FRAG): lengths of 37 m each with an age, wheel tracks, a broken line and two edges half worn away; from under 2.5 m a point only.
+- **Boulders reach less far inland than sand** (`low`, mixed by `beach`): a level point had been a grey desert 300 m wide.
+- **Power lines**: `GRIDS` in `src/life.js`, one on Harrow, one on Stonewake from the harbour to the station on top (1,200 triangles).
+- Cost of the shadows in a wood (34900, 29300, 60 m up): 0.29 looks and 9 sums a point of the picture; but the trees' vertex shader runs twice, 14,900 to 18,500 triangles more. If a phone minds, turn off `under` first.
 - Tussocks are cut round on top in the fragment shader and rocks lose their picture's corners: smaller copies of a picture fill its whole square.
 
 ## The airfield on Harrow
