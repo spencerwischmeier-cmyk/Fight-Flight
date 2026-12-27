@@ -45,6 +45,17 @@ export function installTable({ renderer, world, post }) {
   side.position.y = -0.285; room.add(side);
   const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 0.65, 48, 1, true), mat('void main(){gl_FragColor=vec4(vec3(.006,.008,.01)*(.3+vU.y),1.);}', { uT: T })); foot.position.y = -0.83; room.add(foot);
 
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow;void main(){float r=length(vW.xz);vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.3;c+=vec3(.02,.085,.10)*exp(-abs(r-w)*14.)*(1.-w*.6)*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
+  glass.position.y = -0.006; room.add(glass);
+  // the watch round it: dark figures on the far side, their fronts and chins in the table's light; whoever would stand between it and the eye steps out of the way
+  const folk = new THREE.BufferGeometry(), fp = [], fc = [], fi = []; [0.35, 1.02, 1.95, 2.7, 3.5, 4.35, 5.1, 5.75].forEach((a, i) => { const r = 1.52 + 0.15 * ((i * 7) % 3), v = i * 4; for (const [x, y] of [[-0.4, -0.5], [0.4, -0.5], [-0.4, 0.76], [0.4, 0.76]]) { fp.push(Math.sin(a) * r, 0, Math.cos(a) * r); fc.push(x, y, (i * 0.377) % 1); } fi.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); });
+  folk.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); folk.setAttribute('corner', new THREE.Float32BufferAttribute(fc, 3)); folk.setIndex(fi);
+  const people = new THREE.Mesh(folk, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: T, uGrow: u.uGrow },
+    vertexShader: 'attribute vec3 corner;uniform float uT;varying vec2 vP;varying float vS;varying float vK;void main(){vec3 c=position;c.xz*=1.+.05*sin(corner.z*40.);vec2 to=normalize(cameraPosition.xz),at=normalize(c.xz);vK=smoothstep(.05,-.45,dot(to,at));vP=corner.xy;vS=corner.z;vec3 side=vec3(to.y,0.,-to.x);float tall=.93+.12*fract(corner.z*5.3);vec4 w=vec4(c+side*(.70*corner.x+.008*sin(uT*.35+corner.z*30.))+vec3(0.,.70*corner.y*tall,0.),1.);gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `precision highp float;varying vec2 vP;varying float vS;varying float vK;uniform float uGrow;void main(){vec2 p=vP;float lean=(fract(vS*3.7)-.5)*.16;p.x-=lean*max(p.y+.1,0.);float head=length((p-vec2(lean*.12,.59))/vec2(.078,.108))-1.;float neck=max(abs(p.x)-.048,abs(p.y-.47)-.07)*10.;
+      float w=mix(.175,.235,smoothstep(-.3,.36,p.y)),top=.445-pow(abs(p.x)/.235,2.4)*.13;float body=max((abs(p.x)-w)*10.,(p.y-top)*10.);float d=min(min(head,neck),body),aa=fwidth(d);float a=1.-smoothstep(-aa,aa,d);if(a<.01||vK<.01)discard;
+      float low=exp(-max(p.y+.12,0.)*2.3),front=1.-smoothstep(0.,1.,abs(p.x)/(p.y>.5?.085:.24));float fold=.75+.25*sin(p.x*46.+vS*30.+p.y*9.)*smoothstep(.45,.2,p.y);vec3 c=vec3(.0030,.0045,.006)+vec3(.010,.046,.057)*low*(.12+.88*front*front)*fold*(.2+.8*uGrow);c+=vec3(.012,.046,.055)*smoothstep(.66,.53,p.y)*step(.5,p.y)*front*(.3+.7*uGrow);c+=vec3(.012,.022,.028)*exp(d*6.)*(1.-front)*(.4+.6*fract(vS*9.1));a*=smoothstep(-.5,-.25,p.y);gl_FragColor=vec4(c,a*vK);}` }));
+  people.frustumCulled = false; people.renderOrder = 1; room.add(people);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.045, 1.018, 0.5, 96, 1, true), mat('uniform float uGrow;void main(){float a=pow(max(1.-vU.y,0.),3.2)*(.5+.5*ns(vec2(vU.x*170.,uT*.35)));gl_FragColor=vec4(vec3(.022,.095,.118)*a*uGrow,0.);}', u, { ...GLOW, side: THREE.DoubleSide }));
   beam.position.y = 0.24; beam.renderOrder = 8; root.add(beam);
   const ground = new TableGround(root, u, RES);
@@ -129,7 +140,7 @@ export function installTable({ renderer, world, post }) {
   function open(m) {
     if (!ready_(m)) return false; id = m.id; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
-    u.uGrow.value = 0; clock = 0; begin(m); if (seen) { seen = false; next(0); end(); } eye.at.set(0, 0, 0); eye.d = 3.7 * free.near; eye.yaw = want.yaw - 26; eye.pitch = 46; for (const k in pace) pace[k] = 0; box = null;
+    u.uGrow.value = 0; clock = 0; begin(m); if (seen) { seen = false; next(0); end(); } eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null;
     return true;
   }
   let words = [], lens = [];
@@ -194,7 +205,7 @@ export function installTable({ renderer, world, post }) {
     clock += dt; T.value = (T.value + dt) % 3600; if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
-    const up = ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = 0.02 + 0.98 * ease(u.uGrow.value * 1.25); u.uUp.value = up * K() * u.uRise.value;
+    ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = 0.02 + 0.98 * ease(u.uGrow.value * 1.25);
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
     if (clock > 0.5 && !shut) follow(dt);
     // the eye: to the place spoken of, slowly round it and slowly in, and wherever the hand has turned it

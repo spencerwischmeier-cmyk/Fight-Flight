@@ -20,21 +20,21 @@ export const GLOW = { transparent: true, depthWrite: false, blending: THREE.Cust
 // What the land and the sea share: a sheet of light that goes slowly across the table and draws the ground's own outline where it stands.
 const SHEET = 'uniform float uScan;float sheet(vec2 p,out float s){float d=uScan-dot(p,vec2(.829,.559));s=d;return d>0.?exp(-d*7.):0.;}\n';
 const SEA = SHEET + `uniform float uSpan,uGrow,uRed;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz);if(r>1.013)discard;vec2 m=vW.xz*uSpan*.5;
-  float d=max(-texture2D(uMap,vU).a,0.)*1000.,g=max(line(m.x/2000.,.12),line(m.y/2000.,.12)),G=max(line(m.x/10000.,.3),line(m.y/10000.,.3));
+  vec4 k4=texture2D(uMap,vU);float ds=k4.a,d=max(-k4.r,0.),g=max(line(m.x/2000.,.12),line(m.y/2000.,.12)),G=max(line(m.x/10000.,.3),line(m.y/10000.,.3));
   vec2 c5=abs(fract(m/2000.+.5)-.5)*2000.;float near=uSpan*.0045,plus=step(max(c5.x,c5.y),near);
   vec3 c=mix(vec3(.0025,.0125,.020),vec3(.0045,.024,.035),ns(m*.0007+vec2(uT*.03,0.)));
   c+=vec3(.008,.062,.078)*exp(-d/520.)+vec3(.02,.13,.15)*exp(-d/130.);
   float q=sqrt(d/90.);c+=vec3(.035,.21,.25)*line(q,.15)*exp(-d/1500.)*step(20.,d)*.8;
   c+=vec3(.010,.048,.060)*g*.8+vec3(.022,.10,.125)*G+vec3(.03,.13,.155)*plus*max(line(m.x/2000.,.35),line(m.y/2000.,.35));
-  c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.4,1.7,d/max(fwidth(d),1e-3)))*step(-.5,-d+.5+1.7*fwidth(d));
+  c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.5,1.7,abs(ds)/max(fwidth(ds),2e-3)));
   float s,t=sheet(vW.xz,s);c+=vec3(.005,.030,.037)*t+vec3(.12,.55,.66)*(1.-smoothstep(.5,1.5,abs(s)/max(fwidth(s),1e-5)))*.28;
   c+=vec3(.03,.15,.19)*smoothstep(.94,1.,r)*.8;float o=length(vW.xz-uGoal.xy);c+=vec3(.20,.028,.016)*uRed*smoothstep(uGoal.z*1.5,uGoal.z*.5,o)*(.7+.3*sin(uT*3.));
   c*=smoothstep(uGrow*1.2,uGrow*1.2-.12,r)*(1.-smoothstep(1.004,1.013,r));gl_FragColor=vec4(c,1.);}`;
-const LAND = SHEET + `uniform float uPeak,uGrow,uRed,uUp;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz),hm=vW.y/uUp;if(r>1.||r>uGrow*1.2||hm<.3)discard;vec4 k4=texture2D(uMap,vU);float h=k4.r;
-  vec3 n=normalize(vec3(-k4.g,1.,-k4.b)),v=normalize(cameraPosition-vW);float lit=clamp(dot(n,normalize(vec3(-.62,.50,-.60))),0.,1.),fill=clamp(dot(n,normalize(vec3(.7,.45,.55))),0.,1.),open=clamp(k4.a,0.,1.),k=clamp(h/uPeak,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),3.);
+const LAND = SHEET + `uniform float uPeak,uGrow,uRed;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz);if(r>1.||r>uGrow*1.2)discard;vec4 k4=texture2D(uMap,vU);float h=max(k4.r,0.);
+  vec3 n=normalize(vec3(-k4.g,1.,-k4.b)),v=normalize(cameraPosition-vW);float lit=clamp(dot(n,normalize(vec3(-.62,.50,-.60))),0.,1.),fill=clamp(dot(n,normalize(vec3(.7,.45,.55))),0.,1.),open=clamp(vN.x,0.,1.),k=clamp(h/uPeak,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),3.);
   vec3 c=vec3(.0035,.020,.027)+vec3(.075,.31,.355)*pow(lit,1.7)*(.45+.75*k)+vec3(.004,.045,.066)*fill;c*=.22+1.15*open*open;c+=vec3(.05,.21,.25)*fr*(.3+.7*open);
   float s5=uPeak>900.?50.:20.,mi=thin(h/s5,.0),ma=thin(h/(s5*5.),.1);c+=vec3(.045,.20,.23)*mi*(.35+.65*lit)+vec3(.11,.44,.50)*ma*(.45+.55*lit);
-  c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.4,1.8,hm/max(fwidth(hm),1e-3)));
+  c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.4,1.8,max(k4.a,0.)/max(fwidth(k4.a),2e-3)));
   vec2 cell=vW.xz*260.,ci=floor(cell);float gr=h21(ci),tw=step(.965,gr)*(1.-smoothstep(.12,.34,length(fract(cell)-.5)))*(.5+.5*sin(uT*(1.+gr*3.)+gr*900.));c+=vec3(.10,.42,.48)*tw*(.3+k);
   float s,t=sheet(vW.xz,s);c+=c*t*1.6+vec3(.01,.06,.07)*t+vec3(.35,1.35,1.55)*(1.-smoothstep(.5,2.,abs(s)/max(fwidth(s),1e-5)));
   float cut=1.-smoothstep(.0,.004,1.-r);c+=vec3(.2,.8,.95)*cut;float w=uGrow*1.2-r;c+=vec3(.5,1.7,1.95)*exp(-w*26.)*step(uGrow,.99);
@@ -46,10 +46,10 @@ export class TableGround {
   constructor(root, u, res) {
     this.u = u; this.res = res; this.root = root; this.ready = false; this.plan = null;
     this.h = new Float32Array(SIDE * SIDE); this.sum = new Float32Array(SIDE * SIDE); this.xs = new Float32Array(SIDE); this.zs = new Float32Array(SIDE);
-    this.map = new THREE.DataTexture(new Uint16Array(SIDE * SIDE * 4), SIDE, SIDE, THREE.RGBAFormat, THREE.HalfFloatType); this.map.minFilter = this.map.magFilter = THREE.LinearFilter; u.uMap = { value: this.map }; u.uUp = { value: 1 };
+    this.map = new THREE.DataTexture(new Uint16Array(SIDE * SIDE * 4), SIDE, SIDE, THREE.RGBAFormat, THREE.HalfFloatType); this.map.minFilter = this.map.magFilter = THREE.LinearFilter; u.uMap = { value: this.map };
     this.pos = new Float32Array(N * N * 3); const uv = new Float32Array(N * N * 2);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = (j * N + i) * 2; uv[q] = (Math.min(SIDE - 1, i * STEP) + 0.5) / SIDE; uv[q + 1] = (Math.min(SIDE - 1, j * STEP) + 0.5) / SIDE; }
-    const at = this.at = new THREE.BufferAttribute(this.pos, 3), us = new THREE.BufferAttribute(uv, 2), nor = new THREE.BufferAttribute(new Float32Array(N * N * 3), 3);
+    const at = this.at = new THREE.BufferAttribute(this.pos, 3), us = this.uvs = new THREE.BufferAttribute(uv, 2), nor = this.nor = new THREE.BufferAttribute(new Float32Array(N * N * 3), 3);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', at); g.setAttribute('uv', us); g.setAttribute('normal', nor); this.index = new THREE.BufferAttribute(new Uint32Array((N - 1) * (N - 1) * 6), 1); g.setIndex(this.index); g.setDrawRange(0, 0);
     this.land = new THREE.Mesh(g, mat(LAND, u, { side: THREE.DoubleSide })); this.land.frustumCulled = false; root.add(this.land);
     // the sea: a net of its own, wider set (it is flat: only where in the picture a point lies has to be right)
@@ -83,30 +83,35 @@ export class TableGround {
     const end = performance.now() + ms; do { if (this.job.next().done) return this.ready = true; } while (performance.now() < end); return false;
   }
   *steps() {
-    const { h, xs, zs, sum: d } = this, S = SIDE, A = ASK, few = this.few ??= new Float32Array(A * A), m = this.plan.span / 2, at = (v, i) => { const t = i * (S - 1) / (A - 1), e = Math.min(S - 2, Math.floor(t)); return v[e] + (v[e + 1] - v[e]) * (t - e); };
+    const { h, xs, zs, sum: d } = this, S = SIDE, A = ASK, few = this.few ??= new Float32Array(A * A), wet = this.wet ??= new Float32Array(A * A), phi = this.phi ??= new Float32Array(S * S), m = this.plan.span / 2, at = (v, i) => { const t = i * (S - 1) / (A - 1), e = Math.min(S - 2, Math.floor(t)); return v[e] + (v[e + 1] - v[e]) * (t - e); };
     // the heights, as the world gives them
     const X = Float32Array.from({ length: A }, (_, i) => at(xs, i));
-    for (let j = 0; j < A; j++) { const z = at(zs, j), near = this.isles.filter(s => Math.abs(z - s.z) < s.r); let c = 0; for (let i = 0; i < A; i++) { const x = X[i]; let v = 0; if (x * x + z * z < 1.1) for (const s of near) if (Math.abs(x - s.x) < s.r) { v = this.height(x, z); c++; break; } few[j * A + i] = v; } if (c > 40 || j % 16 === 15) yield; }
+    for (let j = 0; j < A; j++) { const z = at(zs, j), near = this.isles.filter(s => Math.abs(z - s.z) < s.r); let c = 0; for (let i = 0; i < A; i++) { const x = X[i]; let v = 0; if (x * x + z * z < 1.1) for (const s of near) if (Math.abs(x - s.x) < s.r) { v = this.height(x, z); c++; break; } few[j * A + i] = v; wet[j * A + i] = v > 0.3 ? 1 : 0; } if (c > 40 || j % 16 === 15) yield; }
     // twice as many of them, by a smooth curve through four (no corners in the light on a hillside)
-    const k = (S - 1) / (A - 1), w4 = t => [((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2], W = Array.from({ length: S }, (_, i) => { const f = Math.min(A - 1.001, i / k), e = Math.floor(f); return [Math.max(0, e - 1), e, Math.min(A - 1, e + 1), Math.min(A - 1, e + 2), ...w4(f - e)]; }), wide = this.half ??= new Float32Array(S * S);
+    const k = (S - 1) / (A - 1), w4 = t => [((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2], W = Array.from({ length: S }, (_, i) => { const f = Math.min(A - 1.001, i / k), e = Math.floor(f); return [Math.max(0, e - 1), e, Math.min(A - 1, e + 1), Math.min(A - 1, e + 2), ...w4(f - e), f - e]; }), wide = this.half ??= new Float32Array(S * S);
     for (let j = 0; j < A; j++) { const o = j * A, q = j * S; for (let i = 0; i < S; i++) { const w = W[i]; wide[q + i] = few[o + w[0]] * w[4] + few[o + w[1]] * w[5] + few[o + w[2]] * w[6] + few[o + w[3]] * w[7]; } if (j % 64 === 63) yield; }
     for (let j = 0; j < S; j++) { const w = W[j], a = w[0] * S, b = w[1] * S, c = w[2] * S, e = w[3] * S, q = j * S; for (let i = 0; i < S; i++) h[q + i] = Math.max(0, wide[a + i] * w[4] + wide[b + i] * w[5] + wide[c + i] * w[6] + wide[e + i] * w[7]); if (j % 64 === 63) yield; }
-    // the shore: how far every point of the sea is from it, in metres (two sweeps, eight neighbours)
+    // the shore, as a smooth line: how much of what lies round each point is land, by a softer curve through the same four; more than half, and the point is land
+    { const b4 = t => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6], Y = W.map(w => b4(w[8]));
+      for (let j = 0; j < A; j++) { const o = j * A, q = j * S; for (let i = 0; i < S; i++) { const w = W[i], b = Y[i]; wide[q + i] = wet[o + w[0]] * b[0] + wet[o + w[1]] * b[1] + wet[o + w[2]] * b[2] + wet[o + w[3]] * b[3]; } if (j % 64 === 63) yield; }
+      for (let j = 0; j < S; j++) { const w = W[j], y = Y[j], a = w[0] * S, b = w[1] * S, c = w[2] * S, e = w[3] * S, q = j * S; for (let i = 0; i < S; i++) { const v = phi[q + i] = wide[a + i] * y[0] + wide[b + i] * y[1] + wide[c + i] * y[2] + wide[e + i] * y[3]; h[q + i] = v > 0.5 ? Math.max(h[q + i], 0.5) : 0; } if (j % 64 === 63) yield; } }
+    // how far every point of the sea is from it, in metres (two sweeps, eight neighbours)
     for (let i = 0; i < S * S; i++) d[i] = h[i] > 0.4 ? 0 : 60000; yield;
     const sw = (dir) => { const s = this, first = dir > 0 ? 0 : S - 1; return function* () { for (let n = 0, j = first; n < S; n++, j += dir) { const o = j * S, up = o - dir * S, dz = n ? Math.abs(zs[j] - zs[j - dir]) * m : 1e9; for (let c = 0, i = first; c < S; c++, i += dir) { const q = o + i; let v = d[q]; if (v === 0) continue; const l = c ? Math.abs(xs[i] - xs[i - dir]) * m : 1e9, r = c < S - 1 ? Math.abs(xs[i + dir] - xs[i]) * m : 1e9; let t; if (c && (t = d[q - dir] + l) < v) v = t; if (n) { if ((t = d[up + i] + dz) < v) v = t; if (c && (t = d[up + i - dir] + Math.sqrt(l * l + dz * dz)) < v) v = t; if (c < S - 1 && (t = d[up + i + dir] + Math.sqrt(r * r + dz * dz)) < v) v = t; } d[q] = v; } if (n % 48 === 47) yield s; } }; };
     yield* sw(1)(); yield* sw(-1)();
     // the heights with their detail smoothed away (what lies below that is a hollow)
-    const soft = this.soft ??= new Float32Array(S * S), r = 6, R = 1 / (r * 2 + 1);
-    for (let j = 0; j < S; j++) { let s = 0; const o = j * S; for (let i = -r; i < S; i++) { if (i + r < S) s += h[o + i + r]; if (i - r - 1 >= 0) s -= h[o + i - r - 1]; if (i >= 0) wide[o + i] = s * R; } if (j % 96 === 95) yield; }
-    { const s = new Float32Array(S); for (let j = -r; j < S; j++) { if (j + r < S) { const o = (j + r) * S; for (let i = 0; i < S; i++) s[i] += wide[o + i]; } if (j - r - 1 >= 0) { const o = (j - r - 1) * S; for (let i = 0; i < S; i++) s[i] -= wide[o + i]; } if (j >= 0) { const o = j * S; for (let i = 0; i < S; i++) soft[o + i] = s[i] * R; } if (j % 96 === 95) yield; } }
-    // into the picture: height, lean, and how deep in a hollow (land) or how far from the shore (sea; in kilometres: where the two run into one another, at the shore, neither spoils the other)
-    const D = this.map.image.data, F = THREE.DataUtils.toHalfFloat, deep = 26 + this.u.uPeak.value * 0.10, rise = this.u.uRise.value;
+    const soft = this.soft ??= new Float32Array(S * S), blur = function* (from, to, r) { const R = 1 / (r * 2 + 1);
+      for (let j = 0; j < S; j++) { let s = 0; const o = j * S; for (let i = -r; i < S; i++) { if (i + r < S) s += from[o + i + r]; if (i - r - 1 >= 0) s -= from[o + i - r - 1]; if (i >= 0) wide[o + i] = s * R; } if (j % 96 === 95) yield; }
+      const s = new Float32Array(S); for (let j = -r; j < S; j++) { if (j + r < S) { const o = (j + r) * S; for (let i = 0; i < S; i++) s[i] += wide[o + i]; } if (j - r - 1 >= 0) { const o = (j - r - 1) * S; for (let i = 0; i < S; i++) s[i] -= wide[o + i]; } if (j >= 0) { const o = j * S; for (let i = 0; i < S; i++) to[o + i] = s[i] * R; } if (j % 96 === 95) yield; } };
+    yield* blur(h, soft, 6); yield* blur(d, d, 5);
+    // into the picture: its height (land) or how far it is from the shore (sea, less than nothing), its lean, and the smooth field whose middle is the shore line
+    const D = this.map.image.data, F = THREE.DataUtils.toHalfFloat, rise = this.u.uRise.value;
     for (let j = 0; j < S; j++) {
       const c = j > 1 ? j - 2 : 0, e = j < S - 2 ? j + 2 : S - 1, fz = rise / ((zs[e] - zs[c]) * m);      // (its lean over two points each way: finer than the ground's own net, it would show that net)
       for (let i = 0; i < S; i++) {
-        const q = j * S + i, o = q * 4, v = h[q]; if (v <= 0 && d[q] > 400) { D[o] = D[o + 1] = D[o + 2] = 0; D[o + 3] = F(d[q] / -1000); continue; }
+        const q = j * S + i, o = q * 4, v = h[q], f = phi[q]; if (f <= 0) { D[o] = F(-Math.min(d[q], 60000)); D[o + 1] = D[o + 2] = 0; D[o + 3] = 47104; continue; }      // (47104: -0.5)
         const a = i > 1 ? i - 2 : 0, b = i < S - 2 ? i + 2 : S - 1;
-        D[o] = F(v); D[o + 1] = F((h[j * S + b] - h[j * S + a]) / ((xs[b] - xs[a]) * m) * rise); D[o + 2] = F((h[e * S + i] - h[c * S + i]) * fz); D[o + 3] = F(v > 0.4 ? clamp(0.72 + (v - soft[q]) / deep * 0.6, 0.02, 1) : d[q] / -1000);
+        D[o] = F(v > 0 ? v : -d[q]); D[o + 1] = F((h[j * S + b] - h[j * S + a]) / ((xs[b] - xs[a]) * m) * rise); D[o + 2] = F((h[e * S + i] - h[c * S + i]) * fz); D[o + 3] = F(f - 0.5);
       }
       if (j % 24 === 23) yield;
     }
@@ -114,13 +119,16 @@ export class TableGround {
     yield* this.net(); this.built(); yield;
   }
   *net() {                                     // the corners, and of the cells between them only those with land in them
-    const { h, xs, zs, pos } = this, k = this.k * this.u.uRise.value, I = this.index.array; let n = 0;
-    for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const q = (j * N + i) * 3, a = Math.min(SIDE - 1, i * STEP), b = Math.min(SIDE - 1, j * STEP); pos[q] = xs[a]; pos[q + 1] = h[b * SIDE + a] * k; pos[q + 2] = zs[b]; } if (j % 64 === 63) yield; }
+    const { h, phi, soft, xs, zs, pos } = this, k = this.k * this.u.uRise.value, I = this.index.array, hollow = this.nor.array, uv = this.uvs.array, S = SIDE, deep = 26 + this.u.uPeak.value * 0.10; let n = 0;
+    for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const q = (j * N + i) * 3, a = Math.min(SIDE - 1, i * STEP), b = Math.min(SIDE - 1, j * STEP); const o = b * S + a, v = h[o]; let x = xs[a], z = zs[b], U = a + 0.5, Z = b + 0.5;
+      // (a corner in the sea with land beside it comes in to the shore line itself: the land ends in a smooth line and not in steps)
+      if (v <= 0 && phi[o] > 0.004 && a > 0 && b > 0 && a < S - 1 && b < S - 1) { const gx = (phi[o + 1] - phi[o - 1]) / 2, gz = (phi[o + S] - phi[o - S]) / 2, g2 = gx * gx + gz * gz, t = g2 > 1e-7 ? (0.5 - phi[o]) / g2 : 0, l = Math.hypot(gx, gz) * t, c = l > STEP * 1.15 ? STEP * 1.15 / l : 1, du = gx * t * c, dz = gz * t * c; U += du; Z += dz; x += du * (xs[a + 1] - xs[a]); z += dz * (zs[b + 1] - zs[b]); }
+      pos[q] = x; pos[q + 1] = v * k; pos[q + 2] = z; hollow[q] = clamp(0.72 + (v - soft[o]) / deep * 0.6, 0.02, 1); uv[(j * N + i) * 2] = U / S; uv[(j * N + i) * 2 + 1] = Z / S; } if (j % 64 === 63) yield; }
     for (let j = 0; j < N - 1; j++) { for (let i = 0; i < N - 1; i++) {
       const a = j * N + i, x = pos[a * 3], z = pos[a * 3 + 2]; if (x * x + z * z > 1.06 || (!pos[a * 3 + 1] && !pos[a * 3 + 4] && !pos[(a + N) * 3 + 1] && !pos[(a + N) * 3 + 4])) continue;
       I[n++] = a; I[n++] = a + N; I[n++] = a + 1; I[n++] = a + 1; I[n++] = a + N; I[n++] = a + N + 1;
     } if (j % 48 === 47) yield; }
-    this.at.needsUpdate = this.index.needsUpdate = true; this.land.geometry.setDrawRange(0, n); this.land.visible = n > 0;
+    this.at.needsUpdate = this.index.needsUpdate = this.nor.needsUpdate = this.uvs.needsUpdate = true; this.land.geometry.setDrawRange(0, n); this.land.visible = n > 0;
     const M = this.M; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const f = (v, A) => { const t = clamp(v * SIDE - 0.5, 0, SIDE - 1), e = Math.min(SIDE - 2, Math.floor(t)); return A[e] + (A[e + 1] - A[e]) * (t - e); }, q = (j * M + i) * 3; this.sp[q] = f(i / (M - 1), xs); this.sp[q + 1] = 0; this.sp[q + 2] = f(j / (M - 1), zs); }
     this.sAt.needsUpdate = true;
   }

@@ -64,7 +64,7 @@ export const PLANS = {
     ] }; },
   'low-tide': m => { const way = [pt(m.start.at), ...via(m.phases[0]), [0, 740]], seen = sitesOf(m, ['radar']);
     return { centre: [1200, -11500], span: 36000, lines: [
-      [{ t: 0, note: 'Kiln Head', at: [0, -600], look: { at: [0, 200], d: 0.55, yaw: 178, pitch: 28 } }, { t: 0.18, side: 'goal', sites: sitesOf(m, ['fuel']), name: 'Fuel in the cove' }, { t: 0.6, side: 'goal', strike: { from: [1500, 1900], h: 300, at: sitesOf(m, ['fuel']).slice(0, 1).map(s => [s[1], s[2]]) } }],
+      [{ t: 0, note: 'Kiln Head', at: [0, -600], look: { at: [0, 200], d: 0.55, yaw: 178, pitch: 28 } }, { t: 0.18, side: 'goal', sites: sitesOf(m, ['fuel']), name: 'Fuel in the cove' }, { t: 0.6, side: 'goal', strike: { from: [3600, 4300], h: 500, at: sitesOf(m, ['fuel']).slice(0, 1).map(s => [s[1], s[2]]) } }],
       [{ t: 0.02, ...me(way, 130), look: { at: [1000, -13500], d: 2.7, yaw: 172 } }, { t: 0.4, side: 'foe', sites: seen, name: 'Radars' }, ...seen.map((s, i) => ({ t: 0.44 + i * 0.05, side: 'foe', dome: { at: [s[1], s[2]], r: 2700 } })), { t: 0.75, side: 'friend', path: [[0, 740], [1800, 1500], pt(m.phases[2].to)], h: 130, note: 'Way out', at: pt(m.phases[2].to), look: { at: [500, -5500], d: 2.1, yaw: 150 } }],
     ] }; },
   nightwharf: m => { const F = [m.fort.x, m.fort.z], loop = [...m.fort.route.map(pt), pt(m.fort.route[0])];
@@ -85,7 +85,7 @@ export const PLANS = {
   ironwake: m => { const C = pt(m.cruiser), route = [C, ...m.cruiser.route.map(pt)];
     return { centre: [6500, -14500], span: 41000, lines: [
       [{ t: 0.1, side: 'foe', units: { shape: 'cruiser', n: 1, name: 'The Ironwake', at: C, to: route[1], h: 0 }, look: { at: C, d: 1.2, yaw: 210, pitch: 24 } }, { t: 0.42, note: 'The storm', at: [C[0] + 2500, C[1] - 3500], h: 3600, look: { at: C, d: 2.2, yaw: 190 } }, { t: 0.76, side: 'goal', ring: { at: O, r: 2600, name: 'Harrow' }, path: [C, route[1], O], h: 0, look: { at: [6500, -10500], d: 2.7, yaw: 170 } }],
-      [{ t: 0.05, side: 'foe', dome: { at: C, r: m.cruiser.sees * 0.62, name: 'Her radar' } }, { t: 0.42, ...me([pt(m.start.at), [6500, -25500], [C[0] - 700, C[1] - 900]], 3200), look: { at: [6500, -22000], d: 2.2, yaw: 205 } }, { t: 0.72, side: 'foe', note: 'Radar, turrets or launchers first', at: C, h: 2600, strike: { from: [C[0] - 700, C[1] - 3900], h: 3200, at: [C] }, look: { at: C, d: 1.3, yaw: 190, pitch: 28 } }],
+      [{ t: 0.05, side: 'foe', dome: { at: C, r: m.cruiser.sees * 0.62, name: 'Her radar' } }, { t: 0.42, ...me([pt(m.start.at), [6500, -25500], [C[0] - 700, C[1] - 900]], 3200), look: { at: [6500, -22000], d: 2.2, yaw: 205 } }, { t: 0.72, side: 'foe', note: 'Radar, turrets or launchers first', at: C, h: 2600, strike: { from: toward(C, [6500, -25500], 0.4), h: 3200, at: [C] }, look: { at: C, d: 1.3, yaw: 190, pitch: 28 } }],
     ] }; },
   'hard-frost': m => { const F = pt(m.phases[1].to), way = [pt(m.start.at), ...via(m.phases[0]), F], S = m.ship ? pt(m.ship) : [way[0][0] - 400, way[0][1] + 300];
     return { centre: [-1800, 1800], span: 19000, lines: [
