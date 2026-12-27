@@ -379,6 +379,16 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 21 (Dec 27, five in the morning)
+
+- **The page starts nine joined files** (`game/`, written by `node tools/preload.mjs join`: the lead, last of all after a merge); localhost and `?src=1` start the sources; `?joined=1` the joined ones on localhost. The list of scripts and the import map live in `src/sources.js` (`node tools/preload.mjs` writes it when a script is added). Pictures from `import.meta.url` only as `'../art/...'` from `src/` itself.
+- **Calls** (`src/calls.js`, docs/CALLS.md): free flight's tasks between waves, the growing bonus; `&calls=0` in a check that holds the waves off. News: `call` (kind; on two met done lost gone low), `bonus`, `ride`, `ride:end`, `cloud:in`, `cloud:out`; `hud.tight`; `free-best` in the store.
+- **The skimmer** (`src/skimmer.js`; kind `skimmer`; `combat.spawnSkimmer({ x, z, goal, hold })`), in free flight's waves 5, 11, 17 and in the extra *White Water*.
+- **The debrief is told on the table** (`src/briefing-tale.js`, `table.reviews`, `table.telling`; the kept `ways`).
+- **Aircraft**: wings bend and surfaces are flown by a computer (`src/jet-flex.js`); the cockpit seen from outside is real (`src/aircraft/tub-look.js`).
+- **A sky more**: `front` (`src/sky-front.js`). **Land**: a harbour (`src/harbour.js`; `scenery.harbour.power(false)`), shadows of the woods. **The hall** has a low sun (`src/hangar-room-sun.js`).
+- **Free flight ends on a page of its own** (`src/menu-after.js`).
+
 ## Added in round 20 (Dec 27, before dawn)
 
 - **Act two**: `src/mission-act2.js` (ACT_TWO, missions 11 to 15), each with a file of its own (`mission-{swell,light,follow,raid,last}.js`); `game.missions.campaign.two`; docs/MISSIONS.md "Act two". Moods `dawn`, `mist`, `last` have their music; the main menu has its own once `sound.entered()` has been called.
