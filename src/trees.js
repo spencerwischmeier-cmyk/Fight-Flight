@@ -108,7 +108,7 @@ void main() {
     } else { graze = k > 0.3 && k < 0.55 || k > 0.72 && k < 0.9 ? 1.0 : 0.0; if (graze > 0.5 && aCell.z < 0.5) flock = 0.012 + 0.16 * smoothstep(0.53, 0.60, textureLod(uNoise, w / 420.0 + 0.6, 1.0).r); straw = k < 0.15 && aCell.z < 0.5 && r.z < 0.045 ? 1.0 : 0.0; }      // (sheep keep together; and where the corn is cut, bales)
   }
   if (busy < 0.5 && uTown.x < 8e5 && (low || hedge)) for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = p - uRoads[i].xy, e = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); if (dot(e, e) < 46.0) return; }      // (not on the road)
-  float n = textureLod(uNoise, WOOD_AT(w), 0.0).r - 0.030 * spur + 0.05 * (r.x - 0.5);      // (RAGGED in scenery.js)
+  float n0 = textureLod(uNoise, WOOD_AT(w), 0.0).r - 0.030 * spur, n = n0 + 0.05 * (r.x - 0.5);      // (RAGGED in scenery.js)
   float tilled = smoothstep(0.08, 0.32, farm), wood = woodland(n, g.r, steep, farm, busy) * (1.0 - smoothstep(0.24, 0.44, farm));
   // outside the woods a few stand alone on the open hillsides and along the hedges
   // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
@@ -150,9 +150,9 @@ void main() {
   }
   // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)
   bool stand = aCell.z == 1.0 && !lone && wood > 0.46 && !outcrop; 
-  bool grove = stand; float deep = 0.0;
+  bool grove = stand, loose = grove && (n0 < 0.562 || wood < 0.80); float deep = 0.0;      // (loose: the rim of a wood, some sixteen metres of it: single trees, saplings and bushes with ground between them. A closed patch there was a cut-out against bright grass)
   // (a patch of wood, thirty trees one behind the other: tools/bakestands.py. Its picture lies on a plane that leans away from the eye, from the ground before the patch to the tops at its back, so it covers the ground it stands on however steeply one looks down)
-  if (grove) { top = own2 < 0.28 + 0.66 * firs ? 0.0 : 1.0; kind = fract(own * 7.31) < 0.5 ? 8.0 : 10.0; float full = size * (0.50 + 0.50 * smoothstep(0.40, 0.80, wood)); full *= 0.80 + 0.45 * fract(own * 3.77); tall = (15.0 + 6.0 * own) * full; deep = 29.0 * full; broad = 36.0 * full / max(tall, 0.1); }
+  if (grove) { top = own2 < 0.28 + 0.66 * firs ? 0.0 : 1.0; kind = fract(own * 7.31) < 0.5 ? 8.0 : 10.0; float full = size * (0.50 + 0.50 * smoothstep(0.40, 0.80, wood)); full *= 0.80 + 0.45 * fract(own * 3.77); tall = (15.0 + 6.0 * own) * full; if (loose) { kind = 11.0; full = size * (0.70 + 0.34 * fract(own * 3.77)); tall = (14.0 + 6.0 * own) * full; } deep = (loose ? 14.5 : 29.0) * full; broad = 36.0 * full / max(tall, 0.1); }
   if (outcrop) {
     top = own2 < 0.55 ? 0.0 : 1.0; kind = 9.0; tall = (4.5 + 13.0 * own * r.x) * size; broad = 1.05 + 0.5 * r.y; float iron = textureLod(uNoise, w / 330.0, 0.0).r + 0.6 * (textureLod(uNoise, w / 2900.0, 1.0).r - 0.5);
     tint = mix(vec3(0.062, 0.057, 0.051), vec3(0.116, 0.107, 0.094), clamp(0.5 + 1.5 * (iron - 0.5), 0.0, 1.0)); stand = true;

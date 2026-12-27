@@ -16,7 +16,7 @@ import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
 export const SEEN = 3400;                                    // how near the trees and stones are drawn
-const SHADES = 2600, TREES = { u0: -1500, u1: 1700, v0: -1560, v1: 660, step: 10.5, most: 12800 }, F1 = v => v.toFixed(1);
+const SHADES = 2600, TREES = { u0: -1500, u1: 1700, v0: -1560, v1: 660, step: 10.5, most: 17000 }, F1 = v => v.toFixed(1);
 // the ditch outside the fence on the side of the sea (`gap`: where the path crosses it), and the path from there down to the beach
 export const DITCH = { v: 157, wave: 2.5, gap: -330 }, PATH = { u: -330, v0: 146, v1: 402 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -212,6 +212,10 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3 || onRoad(p)) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); tilts.push(0, 0); shade(u, v, k); };
   // (round 26: up the hill, where one sees a wood and not its trees, patches of it, thirty trees each, as in trees.js: a tree every ten metres and a bare floor between them was an orchard. `full`: how big a patch; +10: the upper of its two pictures)
   const patch9 = (u, v, full, top) => { const p = L.at(u, v), y = heightAt(p.x, p.z), g = 12; if (y < 9 || onRoad(p)) return; spots.push(p.x, y - 2.1, p.z, (15 + 6 * rnd()) * full); looks.push((rnd() < 0.5 ? 8 : 10) + (top ? 10 : 0), rnd() * 255, clamp(200 * full, 1, 255)); tilts.push((heightAt(p.x + g, p.z) - heightAt(p.x - g, p.z)) / (2 * g), (heightAt(p.x, p.z + g) - heightAt(p.x, p.z - g)) / (2 * g)); for (const [a, b] of [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]]) shade(u + a, v + b, 0.5); };
+  // (round 27: a patch stands only where the wood goes on all round it. Its foot against bright grass was a cut-out, stepped down every steep slope; so the rim of a wood, some fifteen metres of it, is trees one by one, seen from as far
+  // as the patches are, smaller and further apart outward, with saplings and bushes before and between them)
+  const woodAt = (u, v) => { const o = at(u, v), y = H[o]; if (y < 9 || y > 620) return 0; const p = L.at(u, v), s = Math.hypot(GU[o], GV[o]), steep = 1 - 1 / Math.sqrt(1 + s * s); return step01(0.505, 0.545, grain(p.x / 1500 + 0.27, p.z / 1500 + 0.27, 0)) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330)); };
+  const ROUND = [[1, 0], [0.5, 0.87], [-0.5, 0.87], [-1, 0], [-0.5, -0.87], [0.5, -0.87]], least = (u, v, r) => ROUND.reduce((m, [a, b]) => (m < 0.05 ? m : Math.min(m, woodAt(u + a * r, v + b * r))), 1), most = (u, v, r) => ROUND.reduce((m, [a, b]) => (m > 0.6 ? m : Math.max(m, woodAt(u + a * r, v + b * r))), 0);
   for (let from = 0; from < rows; from += 5) jobs.push(() => {
     for (let j = from; j < Math.min(rows, from + 5); j++) for (let i = 0; i < cols; i++) {
       const u = T.u0 + (i + 0.5 + (rnd() - 0.5) * 0.95) * T.step, v = T.v0 + (j + 0.5 + (rnd() - 0.5) * 0.95) * T.step, o = at(u, v), y = H[o], r = rnd(), r2 = rnd();
@@ -220,8 +224,18 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const wood = step01(0.505, 0.545, N + (r2 - 0.5) * 0.03) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330));
       // (thinner far up the hill, where a wood is only the look of a wood)
       const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), hill9 = step01(470, 640, away), keep = (0.90 - 0.55 * far) * wood * (1 - 0.22 * hill9);
-      if (hill9 > 0.3 && wood > 0.4 && (i + (j >> 1)) % 2 === 0 && j % 2 === 0 && r < 0.25 + wood && !lane(u, v)) { patch9(u, v, (0.76 + 0.24 * step01(0.4, 0.9, wood)) * (0.96 + 0.30 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
-      if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.42 ? 0 : r2 < 0.62 ? 4 : r2 < 0.84 + 0.1 * rim ? 1 : r2 < 0.985 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind + (hill9 > 0.3 && wood > 0.4 ? 30 : 0), 0.42); continue; }      // (+30: one of a wood up the hill, drawn as a tree from near by only)
+      const up1 = hill9 > 0.3 && N > 0.46 && steep < 0.34 && y > 9, deep1 = up1 && wood > 0.4 ? least(u, v, 15) : 0;
+      if (deep1 > 0.42 && (i + (j >> 1)) % 2 === 0 && j % 2 === 0 && !lane(u, v)) { patch9(u, v, (0.80 + 0.20 * step01(0.4, 0.9, deep1)) * (0.98 + 0.28 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
+      if (up1 && deep1 < 0.5 && !lane(u, v)) {              // the rim
+        const near1 = wood > 0.4 ? 1 : most(u, v, 13);
+        if (near1 > 0.3) {
+          const q = rnd(), a = u + (rnd() - 0.5) * T.step, b = v + (rnd() - 0.5) * T.step;
+          if (r < (wood > 0.4 ? 0.86 : 0.25) * near1) { const kind = r2 < 0.36 ? 0 : r2 < 0.58 ? 4 : r2 < 0.70 ? 1 : r2 < 0.97 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 7 + 6 * rnd() : 8 + 9 * rnd()) * (wood > 0.4 ? 0.70 + 0.35 * rnd() : 0.42 + 0.36 * rnd()), kind, 0.42); }
+          if (q < (wood > 0.4 ? 0.34 : 0.30)) put(a, b, q < 0.09 ? 4 + 3 * rnd() : 1.5 + 2.3 * rnd(), q < 0.09 ? 0 : q < 0.24 ? 3 : 7, 0.18);
+          continue;
+        }
+      }
+      if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.42 ? 0 : r2 < 0.62 ? 4 : r2 < 0.84 + 0.1 * rim ? 1 : r2 < 0.985 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind + (deep1 >= 0.5 ? 30 : 0), 0.42); continue; }      // (+30: one of a wood up the hill, drawn as a tree from near by only)
       if (steep > 0.24) { if (steep < 0.38 && y > 40 && r < 0.30 * step01(0.42, 0.58, grain(p.x / 420, p.z / 420, 1)) * (1 - 0.6 * far)) put(u, v, 1.6 + 3.2 * r2 * r2 + 0.9 * rnd(), r2 < 0.75 ? 3 : 7, 0.16); continue; }      // (gorse and thorn hold on where it is too steep for a tree: seen through the film's long lens the bare hillside was a smear)
       const patch = grain(p.x / 420, p.z / 420, 1), scrub = step01(0.44, 0.60, patch) * (1 - wood) * step01(5, 12, y) * (1 - 0.85 * step01(650, 1250, away));
       if (r > 0.976 && y > 9 && !lane(u, v)) put(u, v, 6 + 7 * rnd(), r2 < 0.38 ? 1 : r2 < 0.68 ? 2 : 5, 0.35);
@@ -321,16 +335,16 @@ export function aroundStones(B, isl, L, heightAt) {
 export const PICS = { w: 1280, h: 256, one: 128, many: 10 };
 // The pictures as the game shows them (tools/baketrees.py): photographs, and what was grown and drawn in three dimensions; the colour of each point, all of one mean brightness, and how much
 // is there. What treePictures() paints here stands in only where that file cannot be had.
-export const SHEET = { file: 'art/trees-3.webp', w: 2112, h: 384 };
+export const SHEET = { file: 'art/trees-4.webp', w: 2304, h: 384 };
 // what is painted here, laid out in the same way: grey, and green where there is a photograph of leaves
 export function paintedSheet(data) {
-  const { w, h, one } = PICS, out = new Uint8Array((w + one) * h * 4);          // (the eleventh is the ninth over again: stands)
-  for (let y = 0; y < h; y++) for (let x = 0; x < w + one; x++) { const from = x < w ? x : x - 2 * one, o = y * (w + one) + x, i = y * w + from, k = Math.floor(from / one), l = data[i * 2] / 255, v = 0.10 * (0.17 + 2 * l), leaf = k < 6 && !(k === 3 && y > h / 2) || k === 8 ? [0.85, 1.10, 0.45] : [1, 1, 1]; for (let c = 0; c < 3; c++) out[o * 4 + c] = clamp(255 * Math.sqrt(v * leaf[c]), 0, 255); out[o * 4 + 3] = data[i * 2 + 1]; }
+  const { w, h, one } = PICS, W = w + 2 * one, out = new Uint8Array(W * h * 4);          // (the eleventh and twelfth are the ninth over again: stands)
+  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) { const from = x < w ? x : 8 * one + x % one, o = y * W + x, i = y * w + from, k = Math.floor(from / one), l = data[i * 2] / 255, v = 0.10 * (0.17 + 2 * l), leaf = k < 6 && !(k === 3 && y > h / 2) || k === 8 ? [0.85, 1.10, 0.45] : [1, 1, 1]; for (let c = 0; c < 3; c++) out[o * 4 + c] = clamp(255 * Math.sqrt(v * leaf[c]), 0, 255); out[o * 4 + 3] = data[i * 2 + 1]; }
   return out;
 }
 // How wide each picture of a tree is for its height, and how light the kinds that are photographs are (their own mean, a third up: a photograph has the shade between the leaves in it). For every shader that draws them
-// (the sheet is eleven pictures wide; whoever draws one still counts its place in tenths, so that 1.0 to 1.1 is the eleventh)
-export const PIC_ACROSS = '#define PIC_ACROSS 0.9090909\n';
+// (the sheet is twelve pictures wide; whoever draws one still counts its place in tenths, so that 1.0 to 1.1 is the eleventh and 1.1 to 1.2 the twelfth: a loose stand, for the rim of a wood)
+export const PIC_ACROSS = '#define PIC_ACROSS 0.8333333\n';
 export const LEAVES = /* glsl */`
 float wideOf(float k) { return k < 0.5 ? 0.54 : k < 1.5 ? 0.65 : k < 2.5 ? 0.98 : k < 4.5 ? 0.59 : 1.02; }
 vec3 leafOf(float k, float a, float b) { return mix(vec3(1.07, 1.0, 0.88), vec3(0.93, 1.0, 1.03), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.034 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.023 : 0.0225); }
@@ -646,7 +660,7 @@ export class Around {
   }
   // the pictures of trees: the file, asked for at once; painted here, a piece a frame, where there is no page or the file does not come. Returns what is to be done now
   _trees() {
-    const paint = () => { const p = treePictures(); return [...p.jobs, () => { if (!this.leafy) this.leaves(paintedSheet(p.data), PICS.w + PICS.one, PICS.h); }]; };
+    const paint = () => { const p = treePictures(); return [...p.jobs, () => { if (!this.leafy) this.leaves(paintedSheet(p.data), PICS.w + 2 * PICS.one, PICS.h); }]; };
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return paint();
     const im = new Image(); im.decoding = 'async'; im.src = SHEET.file; inSlices(im, SHEET.w, d => this.leaves(d), () => { const jobs = paint(), next = () => { jobs.shift()?.(); if (jobs.length) requestAnimationFrame(next); }; next(); }, SHEET.h, colourStrip, 1);
     return [];
