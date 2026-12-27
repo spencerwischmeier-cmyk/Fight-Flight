@@ -501,7 +501,7 @@ uniform vec3 uGlintE;         // the light the glitter throws back: the sun's or
 uniform vec2 uTwinkle; uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (the same)
 uniform sampler2D uRain; uniform vec4 uRainAt;      // where the rain comes down on the sea (storm.js's curtains, a small map round the eye): the map's middle, one over its width, whether there is any
 uniform vec4 uCalm, uBed;      // the sheltered water nearest the eye (a harbour, the lagoon): its middle, one over its reach, how much of its waves it has lost; and the colour of its floor, in this light, and how much longer it is than wide
-uniform vec2 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
+uniform vec3 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
 uniform float uCloudLow;       // the bottom of this sky's clouds, in metres: their shadows fall from there
 uniform float uSea;            // how high the sea is running (1 is the usual breeze)
@@ -696,6 +696,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
       float single = 0.88 * smoothstep(-8.0, -4.5, e) * (1.0 - smoothstep(0.8, 4.6, e)) * (1.0 - g);
       float f = saturate(0.5 + dot(textureLod(uGlints, cell * 0.0078125, 0.0).rg - 0.5, uTwinkle));
       f *= f; f *= f; glit *= 1.0 + single * (15.0 * f * f - 1.0);          // (few and strong: points of white on dark blue. By the square of it they were pale flakes, all alike. On the whole as bright as the sheet they make far off)
+      if (uSeaL.z > 0.0) glit *= mix(1.0, (0.065 + 0.155 * saturate(0.5 + 1.1 * wind + 0.8 * (lane.b - 0.5))) * smoothstep(0.0, 0.040, low), uSeaL.z * smoothstep(-2.6, 1.6, e));          // (the moon's road far off: every bit of it was past the brightest there is, a flat slab with straight sides. Held back it keeps its shape: narrow, broken by the lanes of wind, lost before the horizon)
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
@@ -716,7 +717,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (Fs > 0.10 && ahead > 0.1 && g < 1.0) {      // (under a storm all of it is one grey)
     float own = dice(floor(cell) + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
     vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.1 * own, 0.35 * fract(own * 37.0) - 0.17), two = sd * vec2(-1.1 * own - 0.35, 0.95), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
-    float edge = rim.x * rim.y * min(6.5 * Fs - 0.65, 0.52);
+    float edge = rim.x * rim.y * min(4.4 * Fs - 0.44, 0.52);
     if (edge > 0.0) { vec4 c = 0.5 * (textureLod(uClouds, at * 0.5 + 0.5, 0.0) + textureLod(uClouds, min(at + two, 0.97) * 0.5 + 0.5, 0.0));          // (two looks, one higher: a rough patch mirrors a stretch of sky, not one point of it, and with one look the clouds lay in the water as scraps)
       skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
   }
