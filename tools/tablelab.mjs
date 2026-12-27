@@ -14,6 +14,8 @@ const hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depth
 const world = { width: w, height: h, hdr }; let briefed = null; game.missions = { get briefed() { return briefed; } };
 { const rect = (l, t, r, b) => () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }), w_ = +W, h_ = +H, up = h_ > w_, q = up ? [16, 303, w_ - 16, 672, 350, 645] : [w_ * 0.492, 14, w_ - 16, h_ - 70, 58, h_ - 88], e = id => document.getElementById(id);      // (the debrief's side as the page lays it out)
   try { e('db-path').parentElement = { getBoundingClientRect: rect(...q) }; e('db-tabs').getBoundingClientRect = rect(q[2] - 170, q[1], q[2], q[4]); e('db-flown').getBoundingClientRect = rect(q[0], q[5], q[2], q[5] + 16); } catch { /* as it was */ } }
+const Sky = await import('../src/briefing-sky.js'), Dive = await import('../src/briefing-dive.js'), { Atmosphere } = await import('../src/atmosphere.js'), { SKIES, duskFrom } = await import('../src/sky.js'); let atmo = null;
+const firstSky = n => { atmo ??= new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }); atmo.use(n, n === 'dusk' ? duskFrom(atmo) : SKIES[n]); return Sky.skyOf(atmo, n); };
 const table = installTable({ renderer, world, post }), done = [];
 for (const [i, v] of views.entries()) {
   briefed = null; table.landed(); table.ready(); for (let k = 0; k < 30; k++) { if (!table.ready()) break; table.step(0.05); } const m = missions.find(m => m.id === (v.id ?? 'cold-morning')); if (!m) { console.log('no mission', v.id); continue; } briefed = m; if (v.jet) game.progress.selected.jet = v.jet;
@@ -30,11 +32,11 @@ for (const [i, v] of views.entries()) {
   let t = v.t ?? 14; const dt = 1 / 30, go = s => { for (let k = 0; k < s / dt; k++) { table.measure(); table.step(dt); if (k % 3 === 0) { table.aim?.(); table.label?.(dt * 3); } } };
   if (v.end) { go(1); table.finish(); } go(t); if (v.pick != null) { table.choose(v.pick); go(v.after ?? 3); } if (v.eye) { const [x, z, d, yaw, pitch] = v.eye; table.eye.at.set(x, v.eye[5] ?? 0, z); Object.assign(table.eye, { d, yaw, pitch }); } Object.assign(table.hand, { yaw: v.yaw ?? 0, pitch: v.pitch ?? 0, zoom: v.zoom ?? 0 });
   if (v.hall) { briefed = null; for (let k = 0; k < 40 && table.ready(); k++) table.step(0.05); }      // (it was put away for choosing the aircraft)
-  if (v.fall != null) { if (!table.plunge(m, 0.66)) console.log('no fall'); for (let k = 0; k < v.fall * 0.66; k += 1 / 60) { table.step(1 / 60); table.aim(); table.label(1 / 60); } }      // (the launch: so much of its fall, 0 to 1)
+  if (v.fall != null) { const plain = new Float32Array(Dive.W * Dive.H * 4), S = firstSky(m.sky ?? 'dusk'), h = Sky.headingOf(m, S.sun), e = Dive.looks(h, -4.5 * Math.PI / 180, W / H); if (!table.plunge(m, 0.9, { sky: S, heading: h })) console.log('no fall'); v.sky = [...Sky.paintSky(S, e, Dive.W, Dive.H, new Uint8ClampedArray(Dive.W * Dive.H * 4), 0, Dive.H, plain)]; table.around(plain); v.veil = Dive.veil(v.fall); v.rim = (0.5 + Math.tan(-4.5 * Math.PI / 180) / e.th / 2); v.size = [Dive.W, Dive.H]; if (v.fall >= 1) console.log('the light over the start of', m.id); for (let k = 0; k < v.fall * 0.9; k += 1 / 60) { table.step(1 / 60); table.aim(); table.label(1 / 60); } }      // (the launch: so much of its fall, 0 to 1)
   renderer.info.reset(); table.draw(1e-4); const c = renderer.info.render; renderer.setRenderTarget(hdr); const own = String(i).padStart(2, '0'); R.save(path.join(dir, own), w, h);
   if (v.debug) console.log(m.id, t, JSON.stringify(table.names.map(n => [n.el.textContent, +n.k.toFixed(2), n.ok, n.gone, n.m.k, n.on.map(p => p.map(Math.round)), n.least])), JSON.stringify(table.free), 'eye', JSON.stringify(table.eye), 'want', JSON.stringify(table.want));
   const tags = page.els.get('holo-tags').children.filter(e => +e.style.opacity > 0.02).map(e => { const p = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(e.style.transform) ?? [0, 0, 0]; return { t: e.textContent, x: +p[1], y: +p[2], w: e.offsetWidth, o: +e.style.opacity, c: e.className }; });
-  done.push({ own, name: `${m.id} ${v.end ? 'end+' : ''}${t}  ${c.calls} draws ${Math.round(c.triangles / 1000)}k`, tags, title: m.name, steps: page.els.get('br-plan').children.filter(e => !e.classList.contains('wait')).map(e => e.textContent), cap: page.els.get('br-cap').textContent, bare: !!v.bare || S > 1, rev: !!v.review, S });
+  done.push({ own, name: `${m.id} ${v.end ? 'end+' : ''}${t}  ${c.calls} draws ${Math.round(c.triangles / 1000)}k`, tags, title: m.name, steps: page.els.get('br-plan').children.filter(e => !e.classList.contains('wait')).map(e => e.textContent), cap: page.els.get('br-cap').textContent, bare: !!v.bare || S > 1 || v.fall != null, sky: v.sky, veil: v.veil, rim: v.rim, size: v.size, rev: !!v.review, S });
 }
 const n0 = Date.now(); R.play(); const g = post.grade;
 fs.writeFileSync(path.join(dir, 'views.json'), JSON.stringify({ done, G: { exposure: g.exposure, bloom: g.bloom, power: g.power, sat: g.sat, grain: g.grain, corner: g.corner, black: g.black, shade: g.shade, light: g.light, lo: g.from[0], hi: g.from[1], sharp: g.sharp, s: g.s } }));
@@ -48,6 +50,8 @@ B, S, T = F('Inter-SemiBold', 11), F('Inter-Regular', 13), F('InterDisplay-Mediu
 COL = {'foe': ((255,179,166),(255,92,77)), 'friend': ((191,227,255),(89,180,255)), 'me': ((201,243,255),(95,214,255)), 'goal': ((255,217,163),(255,176,80))}
 for v in J['done']:
     im = Image.fromarray(g.render(g.load(${JSON.stringify(dir)}, v['own']), J['G'])).convert('RGBA'); W, H = im.size; wide = W > H
+    if v.get('sky'):
+        w0, h0 = v['size']; p = Image.fromarray(np.array(v['sky'], np.uint8).reshape(h0, w0, 4)[:, :, :3]).resize((W, H), Image.BILINEAR); im = Image.composite(p.convert('RGBA'), im, Image.new('L', (W, H), int(255 * v['veil'][1])))
     if not v['bare']:
         a = np.zeros((H, W), np.float32); X, Y = np.meshgrid(np.arange(W) / W, np.arange(H) / H)
         if v['rev'] and wide: a = 1 - (1 - np.interp(X, [0, .34, .52], [.9, .66, 0])) * (1 - np.interp(Y, [.7, 1], [0, .8]))
