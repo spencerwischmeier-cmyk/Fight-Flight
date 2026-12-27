@@ -5,7 +5,7 @@
 import { game, on } from './game.js';
 import { calm } from './menu-pages.js';
 import { skyOf, paintSky, headingOf } from './briefing-sky.js';
-const DOWN = 900, UP = 420;      // (milliseconds: the fall, and the light going out again)
+const DOWN = 750, UP = 420;      // (milliseconds: the fall, and the light going out again)
 // How much of that sky stands round the table instead of the room (it is drawn there by the room itself: uSkyK), and then how much of the picture lies over all of it, `t` of the way down.
 const soft = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const veil = t => [soft(0.32, 0.66, t), soft(0.62, 0.97, t)];
