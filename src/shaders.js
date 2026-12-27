@@ -139,7 +139,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float d = min((x < soft ? 0.5 * (x + soft) : x) / at.y, 1.0);
   // the knobs and wisps along the edges, for as long as they are big enough to see; further off, their average
   float m = 0.5, far = smoothstep(0.7, 1.7, lod);
-  float f2 = near > 0.01 && (d < 0.7 || soft1 > 0.25) ? near * (0.70 - textureLod(uDetail, p * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r) : 0.0;
+  float f2 = near > 0.01 && (d < 0.7 || soft1 > 0.4) ? near * (0.70 - textureLod(uDetail, p * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r) : 0.0;
   if (far < 1.0 && d < 0.7) m = mix(fine(p, n, hr, lod) + 0.45 * f2, 0.45, far);      // (deeper in than that they change nothing: a read saved)
   if (near < 0.0) m = mix(m, 0.45, -near);      // (right before the eye a stride is as long as a knob: they came out as a spray of dots)
   d = remap(d, m * eaten(hr) * (1.0 - 0.5 * far), 1.0, 0.0, 1.0);
@@ -189,7 +189,7 @@ float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
     if (i >= max(LIGHT_STEPS - (scale > 3.2 ? 2 : 1), 2)) break;
     vec3 q = p + off + uSunDir * (t + s * j);
     if (i > 0) w = weatherAt(leant(q));
-    if (w.r > 0.01) od += (i == 0 || (i == 1 && soft1 > 0.35) ? cloudDensity(q, w, lod, scale < 2.6) : notLess(cloudDensity(q, w, min(lod + 1.0, 2.2), false), q, w)) * s;      // (the first look sees the fine knobs too: they shade one another)
+    if (w.r > 0.01) od += (i == 0 ? cloudDensity(q, w, lod, scale < 2.6) : notLess(cloudDensity(q, w, min(lod + 1.0, 2.2), false), q, w)) * s;      // (the first look sees the fine knobs too: they shade one another)
     if (od > 420.0) break;            // (as dark as it gets: what is further on changes nothing)
     t += s; s *= 2.3;
   }
@@ -309,7 +309,7 @@ void main() {
       continue;
     }
     soft1 = 1.0 - smoothstep(60.0, 420.0, t); dense1 = soft1 * smoothstep(25.0, 130.0, t);
-    dt = clamp(t * STEP_K, STEP_MIN * (1.0 - 0.58 * soft1), STEP_MAX) * (1.0 + float(i) / 60.0) * (1.6 - 0.6 * T) * (look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
+    dt = clamp(t * STEP_K, STEP_MIN * (1.0 - 0.50 * soft1), STEP_MAX) * (1.0 + float(i) / 60.0) * (1.8 - 0.8 * T) * (look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
     vec3 p = ro + rd * (t + on * len * turn);
     vec4 w = weatherAt(leant(p));
@@ -327,7 +327,7 @@ void main() {
       continue;
     }
     float lod = clamp(log2(dt / 80.0) - uShake.z - 0.75 * T, 0.0, t > 14000.0 ? 2.2 + smoothstep(14000.0, 26000.0, t) : 2.2);      // (the farthest coarser still: round shapes in the haze, where finer ones stood like a wood)
-    vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, t < 40.0 ? smoothstep(10.0, 40.0, t) - 1.0 : STEP_K < 0.03 && look.x > -1000.0 && t < 1900.0 ? (1.0 - smoothstep(500.0, 1900.0, t)) * smoothstep(40.0, 110.0, t) : 0.0);
+    vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, t < 40.0 ? smoothstep(10.0, 40.0, t) - 1.0 : T > 0.45 && STEP_K < 0.03 && look.x > -1000.0 && t < 1900.0 ? (1.0 - smoothstep(500.0, 1900.0, t)) * smoothstep(40.0, 110.0, t) : 0.0);
     float d = sd.y;
     if (sd.x * d > 0.0005) {
       // the stride that found this cloud was longer than a step inside it: halve back to where the cloud begins. Without
@@ -336,7 +336,7 @@ void main() {
       if (seek > dt * 0.45 && T > 0.5 && t < 30000.0) { seek *= 0.5; t -= seek; back = 1.0; continue; }
       if (t > MAX_DIST * 0.75) sd.x *= 1.0 - smoothstep(MAX_DIST * 0.75, MAX_DIST, t);
       // (finding out how much light gets here is most of the work: once a cloud hides seven tenths of what is behind it, the last answer is kept and darkened with depth)
-      if (od < 0.0 || (held < 0.5 && T > 0.45)) {
+      if (od < 0.0 || (held < 0.5 && T > 0.55)) {
         float scale = 1.0 + t / 5000.0;
         // (from under a deck: what light there is has come down through it, and the map alone knows how much of it lies that way. Two looks at the map in place of ten and more at map and noise)
         if (below || t > plain) { od = lightDown(p, w, 0.88 + 0.24 * turn) * (1.35 - 0.7 * sd.z); odFar = 0.0; held = LIGHT_HOLD; }
@@ -450,7 +450,7 @@ void main() {
   // where was this bit of cloud on screen last frame?
   vec2 n = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
-  vec3 v = uCamPos + rd * texture(uDist, vUv).r - uPrevPos;
+  float off1 = texture(uDist, vUv).r; vec3 v = uCamPos + rd * off1 - uPrevPos;
   float f = dot(v, uPrevFwd);
   vec2 q = vec2(dot(v, uPrevRight) / dot(uPrevRight, uPrevRight), dot(v, uPrevUp) / dot(uPrevUp, uPrevUp)) / max(f, 1e-3) * 0.5 + 0.5;
   float ok = step(1e-3, f) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) * (1.0 - uReset);
@@ -458,7 +458,7 @@ void main() {
   vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
-  float close = 1.0 - smoothstep(60.0, 190.0, texture(uDist, vUv).r), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
+  float close = 1.0 - smoothstep(60.0, 190.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
   if (soft > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, vUv + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * uTexel);
     avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
