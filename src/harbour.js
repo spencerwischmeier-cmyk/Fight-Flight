@@ -45,6 +45,7 @@ export const BOXES = [[0.05, 0.13, 0.22], [0.32, 0.06, 0.035], [0.30, 0.30, 0.28
 function strut(T, a, b, w, col, kind = 1, c = 0) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), flat = Math.hypot(d[0], d[2]), s = flat > 0.05 * L ? [-d[2] / flat, 0, d[0] / flat] : [1, 0, 0], t = [(d[1] * s[2] - d[2] * s[1]) / L, (d[2] * s[0] - d[0] * s[2]) / L, (d[0] * s[1] - d[1] * s[0]) / L];
   for (const q of [s, t]) T.solid(a[0] - q[1] * 9 - q[2] * 9 - 5, a[1] - 9, a[2] + q[0] * 9).face([[a[0] - q[0] * w / 2, a[1] - q[1] * w / 2, a[2] - q[2] * w / 2], [a[0] + q[0] * w / 2, a[1] + q[1] * w / 2, a[2] + q[2] * w / 2], [b[0] + q[0] * w / 2, b[1] + q[1] * w / 2, b[2] + q[2] * w / 2], [b[0] - q[0] * w / 2, b[1] - q[1] * w / 2, b[2] - q[2] * w / 2]], col, 0, [[0, 0], [w, 0], [w, L], [0, L]], c, kind);
+  if (w < 0.45) (T.fine ??= []).push(...T.B.idx.splice(-12));          // (what is thinner than a point of the picture from afar only flickers there: drawn from near by alone, at the end of the list)
 }
 // a lattice tower: four legs that draw together, braces between them
 function lattice(T, x, z, y0, y1, r0, r1, col, bays, w = 0.5) {
@@ -88,7 +89,14 @@ export function buildHarbour(b, ground) {
     T.at(d.u, d.v, 0, d.c, d.s); if (d.mole) continue; const { l, w, top } = d, kind = 1;
     const side = pts => { b.solid(0, 0, 0); T.solid(0, 0, 0).face(pts, d.beach || !d.dock ? QUAYSIDE : CONCRETE, WALL, pts.map(p => [p[0] + p[2], p[1]]), 0, kind); };
     for (const e of [-1, 1]) { side([[-l, -0.7, e * w], [l, -0.7, e * w], [l, top, e * w], [-l, top, e * w]]); side([[e * l, -0.7, -w], [e * l, -0.7, w], [e * l, top, w], [e * l, top, -w]]); }
-    T.solid(0, 0, 0).face([[-l, top, -w], [l, top, -w], [l, top, w], [-l, top, w]], QUAYSIDE, PAVED - Math.atan2(d.s, d.c), [[0, 0], [2 * l, 0], [2 * l, 2 * w], [0, 2 * w]], 0, 1);
+    // (the walls of the docks and the ways out to them have lamps on posts, and each lies in a pool of its own light: brightness from corner to corner)
+    if (d.way || d.dock && w < 12) {
+      const N = Math.round(l / 5), M = 3, lamps = d.way ? Array.from({ length: Math.ceil(2 * l / 88) }, (_, k) => -l + 12 + 88 * k) : [-137, -57, 73, 143], lit = (x, z) => Math.min(1.25, lamps.reduce((n, q) => n + 1.35 * Math.exp(-((x - q) ** 2 + (z - w * 0.6) ** 2) / 70), 0));
+      for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+        const x0 = -l + 2 * l * i / N, x1 = -l + 2 * l * (i + 1) / N, z0 = -w + 2 * w * j / M, z1 = -w + 2 * w * (j + 1) / M, q = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+        T.solid(0, 0, 0).face(q.map(([x, z]) => [x, top, z]), CONCRETE.map(c => c * 0.8), 0, q.map(([x, z]) => [x + l, z + w]), 0, 1); q.forEach(([x, z], n) => { const g1 = lit(x, z); b.tint[b.tint.length - 13 + 4 * n] = g1 < 0.03 ? 0 : g1; });
+      }
+    } else T.solid(0, 0, 0).face([[-l, top, -w], [l, top, -w], [l, top, w], [-l, top, w]], QUAYSIDE, PAVED - Math.atan2(d.s, d.c), [[0, 0], [2 * l, 0], [2 * l, 2 * w], [0, 2 * w]], 0, 1);
     for (const e of d.way ? [-1, 1] : d.dock && w < 12 ? [-1, 1] : []) for (let x = -l + 5; x < l; x += 12) { T.box(x, e * (w - 0.6), top, top + 0.55, 0.55, 0.55, RUST, 1); if (d.dock) T.box(x + 6, e * (w + 0.35), 0.4, top - 0.6, 1.5, 0.8, DARK, 1); }          // (bollards, and the tyres hung down the wall)
   }
   // ---- the mole: stone tipped on both sides, a road on top with a wall to the sea, posts, and the light
@@ -112,7 +120,7 @@ export function buildHarbour(b, ground) {
       else if (s < 0.82) for (let q = 0; q < 3; q++) T.box(q * 1.1, 0.4 * q, q * 0.4, q * 0.4 + 0.4, 10, 5 - q, q % 2 ? RUST : STEEL, 1); else for (const q of [-1.2, 0, 1.2]) T.box(0, q, 0, 0.9, 11, 0.9, RUST, 1);
     }
     // scaffolds and gangways from the wall to where the hull lies, and the gate's two leaves folded back at the mouth
-    for (const e of [-1, 1]) { for (const x of [-112, 96]) { const a = d.at(x, 0); T.at(a.u, a.v, 0, a.c, a.s).box(0, e * (IN - 3.6), 14.6, 15.1, 1.8, 8, STEEL, 1); for (const q of [-0.9, 0.9]) T.box(q, e * (IN - 3.6), 16, 16.12, 0.1, 8, OCHRE, 1); lattice(T, 0, e * (IN + 2.4), TOP, 16, 1.5, 1.5, STEEL, 3, 0.22); } const a = d.at(SEA + 8, e * (IN + 3)); T.at(a.u, a.v, 0, a.c, a.s).box(0, 0, -0.7, 5.6, 18, 2.6, RUST, 12.6); }
+    for (const e of [-1, 1]) { for (const x of [-112, 96]) { const a = d.at(x, 0); T.at(a.u, a.v, 0, a.c, a.s).box(0, e * (IN - 3.6), 14.6, 15.1, 1.8, 8, STEEL, 1); for (const q of [-0.9, 0.9]) T.box(q, e * (IN - 3.6), 16, 16.12, 0.1, 8, OCHRE, 1); lattice(T, 0, e * (IN + 2.4), TOP, 16, 1.6, 1.6, STEEL, 2, 0.46); } const a = d.at(SEA + 8, e * (IN + 3)); T.at(a.u, a.v, 0, a.c, a.s).box(0, 0, -0.7, 5.6, 18, 2.6, RUST, 12.6); }
     // the way out to it: a line of posts with a cable, pipes along its edge
     const w = DECKS.find(q => q.way && Math.abs(q.s - d.at(0, 0).s) < 1e-6); T.at(w.u, w.v, w.top, w.c, w.s).box(0, 9.6, 0.5, 1.1, 2 * w.l, 0.6, STEEL, 1).box(0, 8.6, 0.5, 0.95, 2 * w.l, 0.45, RUST, 1); let last = null;
     for (let x = -w.l + 12; x < w.l; x += 44) { T.box(x, 11.2, 0, 7.5, 0.24, 0.24, STEEL, 1); if (last !== null) wire(T, [last, 7.3, 11.2], [x, 7.3, 11.2]); last = x; }
@@ -141,7 +149,7 @@ export function buildHarbour(b, ground) {
   for (let k = 0; k < 20; k++) T.at(-2255 + k * 10, 2077, q).box(0, 0, 0, 2.4, 0.16, 0.16, STEEL, 1);
   // ---- a tower for each of the lamps that a mission burns there (src/mission-raid.js: `lamps`)
   for (const [u, v, up] of [[-2150, 1990, 9], [-1975, -610, 10], [-2300, -1050, 9], [-2130, 640, 9]]) { const y = Math.max(g(u, v), deckAt(HARBOUR.x + u, HARBOUR.z + v)); T.at(u, v, y).box(0, 0, up - 1.7, up - 1.3, 4, 4, STEEL, 1); lattice(T, 0, 0, -1, up - 1.5, 2.1, 1.5, STEEL, 2, 0.35); for (const e of [-1, 1]) T.box(e * 1.9, 0, up - 1.3, up - 0.2, 0.1, 3.9, STEEL, 1); }
-  T.pad(); return T.own;
+  b.coarse = b.idx.length; b.idx.push(...(T.fine ?? [])); T.pad(); return T.own;
 }
 // Its lamps, in base.js's form: few and weak, for they do not want to be found. The mole's light flashes.
 export function harbourLamps() {
@@ -165,12 +173,12 @@ export class Harbour {
     const b = builder(), own = buildHarbour(b, this.ground), g = new THREE.BufferGeometry(), m = this.meshes[0];
     for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', own, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-    m.geometry.dispose(); m.geometry = g; this.built = true; this.shade(m); if (this.on === false) this.power(false);
+    m.geometry.dispose(); m.geometry = g; this.built = true; this.coarse = b.coarse; this.all = b.idx.length; this.shade(m); if (this.on === false) this.power(false);
   }
   // the light behind its open doors, with its lamps (game.scenery.harbour.power)
   power(on) {
     this.on = on; const a = this.built && this.meshes[0].geometry.attributes.aTint; if (!a) return;
-    for (let i = 3; i < a.array.length; i += 4) if (Math.abs(Math.abs(a.array[i]) - 1.9) < 0.01 || a.array[i] === 0.001) a.array[i] = on ? 1.9 : 0.001; a.needsUpdate = true;
+    this.glows ??= a.array.filter((_, i) => i % 4 === 3); this.glows.forEach((q, i) => { if (q > 0 && q < 2) a.array[i * 4 + 3] = on ? q : 0.001; }); a.needsUpdate = true;
   }
-  see(d, ahead) { if (!this.built && d < SOON) this.build(); this.meshes[0].visible = !!this.built && d < SEEN && (d < 2600 || ahead > -2600); }
+  see(d, ahead) { if (!this.built && d < SOON) this.build(); const m = this.meshes[0]; m.visible = !!this.built && d < SEEN && (d < 2600 || ahead > -2600); if (this.built) m.geometry.setDrawRange(0, d < 3400 ? this.all : this.coarse); }
 }

@@ -604,11 +604,12 @@ only changes the light on the meshes instead of building them again.
 
 ## The hidden harbour under Cleftmoor (round 21)
 
-`src/harbour.js`, `game.scenery.harbour` `{ x, z, deckAt(x, z), power(on) }`: where missions 13 and 14 end. One mesh (12,200 triangles) in the towns' material with a village's manners, made within 15 km and drawn within 13; 30 weak lamps in the lamps' own draw.
+`src/harbour.js`, `game.scenery.harbour` `{ x, z, deckAt(x, z), power(on) }`: where missions 13 and 14 end. One mesh (13,300 triangles; from 3.4 km on without its thinnest struts, which stand at the end of the list) in the towns' material with a village's manners, made within 15 km and drawn within 13; 30 weak lamps in the lamps' own draw.
 Laid out in metres from (57000, 45600), u east, v south: **the numbers of `src/mission-raid.js`**, and `tools/harbourtest.node.mjs` holds the two together (hulls clear of their docks, ground under every gun and lamp, the flying boat's way free). Move one, move the other.
 
 - `DOCKS`: a building dock 54 m wide round each hull, walls 6.2 m high, `goliath` astride it (girder 72 to 80 m over the sea, 28 m clear of the hull: one can fly under it), two `luffer`s, scaffolds, what lies about. `DECKS` is every flat top (oriented rectangles): the mesh is built from it and `heightAt` adds it, so what a mission stands there stands on it. `MOLE` is the line of the breakwater.
-- `power(false)` puts out its lamps and the lit doors of the plate shop (mission 14 calls it as the power house falls); `power(true)` gives them back.
+- The docks' lamps throw pools of light: brightness from corner to corner of a finer deck (a glow between 0 and 2, kind 1; the other kinds do not take it).
+- `power(false)` puts out its lamps, those pools and the lit doors of the plate shop (mission 14 calls it as the power house falls); `power(true)` gives them back.
 - `strut`, `lattice`, `goliath`, `luffer`, `shed` are plain functions of a `townShapes` kit: use them for any other port.
 
 ## Fields, hedges, walls and the woods' shadows (round 21)
