@@ -214,7 +214,7 @@ export class World {
       b.uVeil.value.set(look.veil[0], look.veil[1], look.veil[2], look.veil[3]);
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
       this.water = look.water; this.chilled = -1;
-      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
+      b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = this.bow = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
       this.wall = !look.wall ? null : this.wall?.of === look.wall ? this.wall : Object.assign(new Standing(look.wall), { of: look.wall }); if (!gently) this.wallIn = 1;
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb; this.caps = [look.caps?.[0] ?? 0, look.caps?.[1] ?? 0]; this.shafts = look.under?.[2] ?? 0; c.uUnder.value.set(look.under?.[0] ?? 0, look.under?.[1] ?? 0);
@@ -310,6 +310,7 @@ export class World {
   _walled() {
     const f = this.wall, c = this.shared.uCamPos.value, s = f.along(c.x, c.z), near = s > -f.wide / 2, w = near ? 1 / 2600 : -1 / 4000, q = near ? 0.5 - (s + (1 - this.wallIn) * f.wide) * w : 0.5 - (s + f.wide * this.wallIn) * w;
     this.bgPass.u.uFront.value.set(-f.dx * w, -f.dz * w, q);
+    this.bgPass.u.uBow.value = this.bow * this.wallIn * (s > 0 ? 1 : Math.max(0, 1 + s / 1500));      // (its rainbow is for whoever stands in the sun)
   }
 
   // How solid the clouds are, as a share of what their sky gives them: they thin out and gather as one sky becomes another.

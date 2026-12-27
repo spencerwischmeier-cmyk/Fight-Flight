@@ -848,7 +848,7 @@ vec3 rainbow(vec3 rd) {
   vec3 x = (vec3(42.1, 41.3, 40.5) - a) / 0.75, y = (vec3(50.4, 51.7, 53.0) - a) / 1.2;
   vec3 band = exp(-x * x) + 0.22 * exp(-y * y) + 0.16 * smoothstep(42.0, 38.0, a) * smoothstep(10.0, 40.0, a);
   float wet = 0.45 + 0.55 * smoothstep(-0.5, 0.6, sin(atan(rd.x, rd.z) * 5.0 + 1.0) - rd.y * 1.2);
-  return band * (uBow * wet * up * 0.052) * mix(vec3(dot(uSunE, vec3(0.333))), uSunE, 0.4);
+  return band * (abs(uBow) * wet * up * 0.052) * mix(vec3(dot(uSunE, vec3(0.333))), uSunE, 0.4);
 }
 
 // The clouds' picture is three or four times coarser than this one, and stretched in straight lines every rim is a row of little
@@ -873,7 +873,8 @@ void main() {
   float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z * 4.0 * cl.a * (1.0 - cl.a));      // (only the rim itself: thin veils, and the shafts of light, stay as they are)
   cl = vec4(cl.rgb * (1.0 - rim) / max(1.0 - cl.a, 0.004), rim);
   col = col * cl.a + cl.rgb;
-  if (uBow > 0.0) col += rainbow(rd);
+  // (under 0: before a front's wall. There it stands before the dark foot of the cloud and in the rain under it, not before the sunlit heads, nor from miles off anywhere but low: the heads stand behind and over the rain. And in the rain, which is drawn over it, twice as strong)
+  if (uBow > 0.0) col += rainbow(rd); else if (uBow < 0.0) { float under = smoothstep(0.20, 0.03, rd.y); col += rainbow(rd) * max((1.0 - cl.a) * exp(-2.4 * dot(cl.rgb, vec3(0.333))) * smoothstep(-3.2, -1.2, uFront.z), under * (0.40 + 0.60 * exp(-1.2 * dot(cl.rgb, vec3(0.333))))) * (1.0 + 1.3 * under * cl.a); }
   fragColor = vec4(col, 1.0);
 }
 `;
