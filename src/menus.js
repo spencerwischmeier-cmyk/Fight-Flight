@@ -89,7 +89,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const purse = el('u'); purse.id = 'fl-purse'; $('flown')?.append(purse);
   const put = (b, t) => { if (b && b.dataset.say !== t) b.dataset.say = t; };
   const tag = (b, t) => { if (b && (b.dataset.tag ?? '') !== t) { if (t) b.dataset.tag = t; else delete b.dataset.tag; } };
-  let within = null;
+  let within = null, sky = null;          // (the aircraft he can pay for; the sky chosen on free flight's page)
   // (a small dash for each mission or rival, amber once it is done)
   const marks = (b, { done, all }) => { if (!b || !all) return; let t = b.querySelector('.ticks'); if (!t) b.append(t = el('i', 'ticks')); if (t.dataset.n !== `${done}/${all}`) { t.dataset.n = `${done}/${all}`; t.style.setProperty('--n', all); if (all > 10) t.style.setProperty('--t', '7.4px'); t.style.setProperty('--d', done); } };
   // (and how much of the price of the next aircraft he has together, as a bar in the same place)
@@ -133,7 +133,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 
   // ---- free flight's page: the sky, who else is up, and where from
-  const free = $('free'); let sky = null;
+  const free = $('free');
   if (free) {
     const strip = $('fr-skies'), all = (S()?.skies ?? []).filter(k => SKY[k]);
     const cards = all.map(k => {
