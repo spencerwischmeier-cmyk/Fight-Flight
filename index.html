@@ -1577,6 +1577,10 @@ body.holo #mission:has(#mission-debrief:not([hidden])){background:linear-gradien
 body.holo #mission:has(#mission-debrief:not([hidden]) #db-table:not([hidden])){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.74))}body.holo #mission:has(#mission-debrief:not([hidden]) #db-table:not([hidden])) #holo-tags{opacity:0}#holo-tags{transition:opacity .3s}
 #db-pic{transition:opacity .9s}body.holo #db-pic{opacity:0}body.holo #mission-debrief{touch-action:none}body.holo #mission-debrief #db-table{touch-action:pan-y}
 body.holo #db-chart{visibility:hidden}
+/* (free flight's last page, the same: src/menu-after.js) */
+#af-pic{transition:opacity .9s}body.holo #af-pic{opacity:0}body.holo #af-chart{visibility:hidden}body.holo #af-path{touch-action:none;cursor:grab}body.holo #af-flown{align-self:flex-end;padding:2px 9px;background:rgba(5,8,12,.66)}body.holo #after .feet .big:not(.main){background:rgba(9,13,19,.88)}
+body.holo #after{background:linear-gradient(90deg,rgba(5,8,12,.92),rgba(5,8,12,.7) 34%,rgba(5,8,12,0) 54%),linear-gradient(rgba(5,8,12,0) 66%,rgba(5,8,12,.82))}
+@media (orientation:portrait){body.holo #after{background:linear-gradient(rgba(5,8,12,.92),rgba(5,8,12,.66) 40%,rgba(5,8,12,0) 54%,rgba(5,8,12,0) 72%,rgba(5,8,12,.86))}}
 /* (over the table's light the line under it and the buttons have a ground of their own; on a narrow screen the figures too, for the table's rim runs in under them) */
 body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;background:rgba(5,8,12,.66)}body.holo #mission-debrief .btns .wide{background:rgba(9,13,19,.88)}body.holo #mission-debrief .btns .main{background:rgba(126,83,37,.95)}
 @media (max-width:760px) and (orientation:landscape){body.holo #mission:has(#mission-debrief:not([hidden]) #db-table[hidden]){background:linear-gradient(90deg,rgba(5,8,12,.95),rgba(5,8,12,.86) 32%,rgba(5,8,12,0) 54%),linear-gradient(rgba(5,8,12,0) 70%,rgba(5,8,12,.8))}}

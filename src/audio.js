@@ -33,7 +33,7 @@ const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze
 // What a phone's loudspeaker plays nothing of (all bass) can have a short bright one on top until there is a brighter take. [which, how much]
 // (uiStart, markFoe and markGoal had one each until they were made again with their body where a phone can play it: round 20)
 const TOP = {};
-const TAP = ['uiStart', 'uiOpen'], MENUS = ['uiOpen', 'uiNext', 'uiLaunch', 'uiStamp'], TABLE = ['tableWake', 'tableOff', 'tableHum', 'tableScan', 'tableHit', 'markFoe', 'markFriend', 'markGoal'];      // made ready while a menu, or a briefing, is up
+const TAP = ['uiStart', 'uiOpen'], MENUS = ['uiOpen', 'uiNext', 'uiLaunch', 'uiStamp'], TABLE = ['tableWake', 'tableOff', 'tableHum', 'tableScan', 'tableHit', 'tableDive', 'markFoe', 'markFriend', 'markGoal'];      // made ready while a menu, or a briefing, is up
 const CLEAR = { 'brief-coldlight': 8, 'menu-harrow': 3, 'mist-smalllight': 3, 'dawn-longswell': 2 };      // decibels over 350 Hz: pieces that are mostly bass, of which a phone's loudspeaker gave 2 to 13 dB less than of the others
 const FROM = {};      // seconds of a recording to leave out in front, where the bang is wanted now and the recording takes its time (none at present: the seat was made again)
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
