@@ -119,6 +119,18 @@ measured on a phone.
 - **A fair day's heap is grey below** (`THROUGH` 0.24, a deck's still 0.45), and the glow of the mist round the camera (`near1`) belongs to rays that begin in cloud: seen from the clear air close below, a foot was a white slab.
 - `tools/skysoft.mjs`: `rush` (metres flown) moves the threads inside a cloud. It has no smaller copies for sideways looks, so far wisps look dotted in it and not in the game.
 
+## Bubbles, not curtains (round 22)
+
+From 500 m to 5 km a tower was the map pulled upward: walls with folds like a curtain, a flat table on top, and popcorn all over it. Now it is made of bubbles at every size:
+
+- **It sways** (`leant()` in `CLOUD_FIELD`): where the map is looked up goes round by up to 95 m with height, in two sizes of wave (1,365 and 565 m, whole ones in the world). So a wall bulges and hangs over. Sums only, no look. The slope of the sway is
+  under a half: steeper (130 m and shorter waves) it hung in folds like cloth. `sure` in the march leaves 180 m for it. `cloudAt` has the same words; `skycloudtest` reads the numbers out of the shader (`sway`, `stands`).
+- **Sides and roof are one round corner** (`side`, `roof` in `solid()`): 1 minus the length of the two, not their product (a tent) or the lesser (a box). The roof is 1,000 m deep, or three quarters of a small cloud: only as deep as that can the noise bite heads out of it.
+  Shallower, the wall was cut out along the map's steep side. A cloud's skin therefore lies about half a roof below the map's top: whoever asks the map alone how high cloud stands is too high (`atLeast()` was: the front's highest heads stood in the shade of air).
+- **Knobs by the size of the cloud**: the coarse noise leans to its biggest bubbles in a tower and to its smallest in a small heap; the fine noise eats less deep into a tower (`0.48`) than into a small one (`1.05`): as deep, dusk's towers were a sponge.
+- **Edges** are thick sooner behind their skin (`firm`, 5.2; it was 3.5), the folds deeper (`FOLD` 0.84). The fog right before the eye (`soft1`) begins 340 m off (it was 420).
+- Look at them with `tools/skysoft.mjs` at `scale` 1.6 (a phone's), 1.2, 2.6 and 4 km off, the sun behind, beside and before you: noon's cloud at (30080, 38528), dusk's tower at (22528, 32384).
+
 ## A front that stands (round 21, the sky `front`)
 
 - **One line, asked by everybody**: `Standing` in `src/sky-front.js`, from the sky's `wall` (`FRONT` in `sky.js`: a place on the line and how deep the bad weather is). `along(x, z)`: metres from the line, over 0 in the clear. It runs corner to corner, so
@@ -127,6 +139,8 @@ measured on a phone.
 - **Rain under it is slate**: `uShut` and `UNDER` in `storm.js` (lit like the open evening sky it was a pink mist). From the clear side the first row of curtains goes before the others: 24 of them reach along the whole wall.
 - **Its rainbow** (`bow` under 0 in `sky.js`; the end of `BACKGROUND_FRAG`): the rainbow sky's own bow, but only before the dark foot of the cloud and in the rain under it, not before the sunlit heads, and from miles off only low; `World._walled` puts it out for whoever has flown under the wall, out of the sun. The best place for it: low, a kilometre or two before the wall, the sun behind.
 - **The menu's picture** (`art/pic-sky-front.webp`, 1600 x 800) is `skyscene.mjs`: `{"sky":"front","pos":[36300,40,35000],"hdg":98,"pitch":13,"fov":56}`: no browser.
+- **Between it and the storm** the one's rain goes before the other's begins (`storm.share` dips to nothing half way; until then the wall keeps its own curtains).
+- **Behind the title** (`VISITS` in `src/hangar-visit.js`, `at` and `to`): from (29500, 36800), 2,600 m up, looking north, the wall stands on the right and the dark, open side on the left, under the words. Every other visit.
 - **Changing to it and from it** (`sky-change.js`): `world.wallIn` and `storm.share` bring its gale and rain out to the line after half time, and take them back before it.
 - **Cost**: looks a cloud point 10 from the start, 19 close by, 18 under it (dusk 26, storm 26); 24 curtains from the clear side (they are small there), 14 under it; no shader of its own. Its map 0.3 s of arithmetic, in slices.
 - Flown in: free flight, and "Following Sea" (`mission-follow.js`): the courier leads from the evening into it at the Tines.
@@ -360,6 +374,9 @@ Dusk starts so low that it has less than a degree to go before it would be night
   (Tried and dropped: shaded rows of swell along the lines of equal depth farther out. They show the grid's straight sides.)
 - **On the real page**: `W=640 H=300 timeout 280 node tools/sealook.chrome.mjs` draws one sheet, `shots/sea-real.jpg`. `STILL=1` before `sceneryview.mjs` or `deckview.mjs` works out the skyline (mirror images) at once.
 - **In motion**: `node tools/seamotion.mjs noon 600 -8 40` draws six frames a thirtieth of a second apart at 250 m/s and says, by distance, how much each bit of water flickers beyond its own movement.
+
+- **Round 22**: the glitter's points are a third larger (`e` in `ocean()`) and by the sixth power: at one pixel wide they flickered (`node tools/seamotion.mjs noon 300 -30 65`: 0.67 of the contrast from frame to frame, now 0.52). **The moon's road** far off is held back
+  (`uSeaL.z`, how much of the light is a moon's): every bit of it was past the brightest there is, a flat slab with straight sides; now it is narrow, broken by the lanes of wind and lost before the horizon. **Shallows** mirror the sky under cloud (`skin` in `src/shore.js`).
 
 ## Seeing the sea and the land without a browser (round 11)
 
