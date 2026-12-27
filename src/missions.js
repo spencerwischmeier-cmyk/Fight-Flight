@@ -1445,6 +1445,8 @@ function showEnd(act = 1) {
   ui.endWords.textContent = '';
   { let who = ''; for (const k of words) { const by = LINES[k]?.who === 'evensong' ? 'Evensong' : 'Sundial'; if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k]?.text ?? '')); } }
   if (ui.endSub) ui.endSub.textContent = two ? 'Ember One · the second act' : `Ember One · ${NUMBERS[c.missions] ?? c.missions} missions`;
+  // (with both acts won, each has its page, and one button turns from the one to the other)
+  if (ui.endAct) { ui.endAct.hidden = !(sumUp(ACT_TWO, saved).done && sumUp(MISSIONS, saved).done); ui.endAct.textContent = two ? 'Act one' : 'Act two'; ui.endAct.dataset.act = two ? 1 : 2; }
   ui.endLetter.textContent = c.rank ?? '';
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
@@ -1507,7 +1509,7 @@ export function install() {
     restart: $('restart'), enemiesRow: document.querySelector('#menu [data-enemies]')?.closest('.row') ?? null,
     brJet: $('br-jet'), brSuits: $('br-suits'), change: $('br-change'), listSub: $('list-sub'), toEnd: $('list-end'), listName: $('list-name'), flip: $('list-flip'),
     end: $('mission-end'), endWords: $('end-words'), endLetter: $('end-letter'), endTotal: $('end-total'), endBest: $('end-best'), endNote: $('end-note'),
-    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'), endSub: $('end-sub'), from: $('db-from'),
+    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'), endSub: $('end-sub'), endAct: $('end-act'), from: $('db-from'),
     veil: $('m-veil'), low: $('ob-low'), lowHigh: $('ob-high'), lowWord: $('ob-beam-word'), lowBar: $('ob-beam'), lowFill: $('ob-beam-fill'),
     prove: $('mission-prove'), pvSub: $('pv-sub'), pvName: $('pv-name'), pvResult: $('pv-result'), pvTime: $('pv-time'), pvMedal: $('pv-medal'), pvBest: $('pv-best'),
     pvWords: $('pv-words'), pvNote: $('pv-note'), pvTable: $('pv-table'), pvPicks: $('pv-picks'), pvBack: $('pv-back'), pvFly: $('pv-fly'),
@@ -1580,6 +1582,7 @@ export function install() {
   ui.endMenu?.addEventListener('click', close);
   // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens
   ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); showList(); });
+  ui.endAct?.addEventListener('click', () => { hush(); showEnd(+ui.endAct.dataset.act); });
   $('end-list')?.addEventListener('click', () => { hush(); showList(); });        // (the closing words still waiting are dropped)
   const hg = $('hangar');
   if (hg && typeof MutationObserver === 'function' && hg.nodeType === 1) new MutationObserver(backFromHangar).observe(hg, { attributes: true, attributeFilter: ['hidden'] });

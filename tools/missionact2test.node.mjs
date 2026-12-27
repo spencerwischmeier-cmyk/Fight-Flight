@@ -47,7 +47,7 @@ const pilots = act2Pilots({ game, combat, flight, inp, toward, skill: () => skil
   flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
 
 function fly(id, dice, { by = 'sharp', how = null, from = null, until = null, each = null, limit = 900, idle = false } = {}) {
-  const m = ACT_TWO.find(x => x.id === id); seed(dice); said.length = toasts.length = skies.length = 0; shot = -99; skill = SKILLS[by]; pilots.reset();
+  const m = [...ACT_TWO, ...MISSIONS].find(x => x.id === id); seed(dice); said.length = toasts.length = skies.length = 0; shot = -99; skill = SKILLS[by]; pilots.reset();
   if (!game.missions.start(id, from)) return null;
   const c = combat, f = flight, run = game.missions.run, fn = pilots.of(m, how), parts = []; let now = 0, was = -1;
   while (!run.over && now < limit) {
@@ -137,6 +137,18 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
   const slow = fly('evensong', 13, { by: 'slow' }); console.log('     slow:', line(slow));
   const lost = fly('evensong', 5, { each: run => { if (run.phase === 3) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands before the Commodore', k?.phase === 3, JSON.stringify(k?.keep.job));
   if (k) { const again = fly('evensong', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won', again.won && !again.said.includes('v25Speak'), again.why); }
+}
+// ---- the courier's turn back (round 21): low on the water he is not seen, high up he is; and it always ends with him behind it
+{
+  world.cloudBetween = () => 0; const turn = how => { let most = 0, near = 1e9, unseen = null, far = 0, back = 0; fly('following-sea', 7, { how, until: run => run.phase === 4, each: run => { const j = game.missions.job; if (!(j?.back > 0)) return; if (j.back < 4) { most = Math.max(most, j.caught ? 1 : j.m1); near = Math.min(near, j.range); back += dt; } else { unseen = j.unseen; far = Math.max(far, j.range); } } }); return { most, near, unseen, far, back }; };
+  const low = turn(null), proud = turn('proud'); check('Following Sea: it turns back over him, low on the water, and sees only weather', low.unseen === true && low.near < 900 && low.back > 14 && low.back < 45 && low.far < 5600, JSON.stringify(low)); check('  who stays high is as good as seen', proud.most > 0.55 && proud.most > low.most + 0.3, JSON.stringify([low, proud]));
+}
+// ---- Midnight Hold: Drover One, on fire; Wasp Season: the wedge, and the drones without their ace
+{
+  const how = { down: 0, lost: 0 }; let end = null, told = true; for (let k = 1; k <= 3; k++) { let at = null; const r = fly('midnight-hold', k * 7, { each: () => { const j = game.missions.job; if (j?.state === 'down' && !(j.v > 0) && !at) at = { ...j.f.pos, y: j.f.pos.y, alive: j.f.alive }; } }), row = r.extra?.[0]; if (row) how[/whole/.test(row[1]) ? 'down' : 'lost']++; end ??= at; told &&= r.said.includes('d5Call') && r.said.includes('a5Drover') && (r.said.includes('d5Down') || r.said.includes('a5Lost')); if (!sum(r)) told = false; }
+  check('Midnight Hold: Drover comes in from the sea every time, and it is said how it ended', told && how.down + how.lost === 3, JSON.stringify(how)); check('  whoever covers him brings him down on the runway, stopped, and whole', how.down >= 1 && end?.alive && Math.hypot(end.x - 36900, end.z - 27700) < 520 && Math.abs(end.y - 32.6) < 2, JSON.stringify([how, end]));
+  let wedge = 0, tight = 0, blind = 0, fired = 0; const w = fly('wasp-season', 7, { each: () => { const j = game.missions.job; if (!j) return; if (j.formT > 4) { wedge = Math.max(wedge, j.wedge.filter(e => e.alive).length); tight = Math.max(tight, ...j.wedge.map(e => e.pos.distanceTo(j.ace.pos))); } if (j.blind > 0) { blind += dt; for (const m of combat.missiles) if (m.alive && !m.mine && m.age < dt * 1.5 && j.held.has(m.by)) fired++; } } });
+  check('Wasp Season: five drones come in a wedge behind their ace', w.won && wedge === 5 && tight < 420, `${wedge} ${tight}`); check('  and without him they are blind for a while', blind > 3 && blind < 15.1 && !fired && w.said.includes('a3Blind') && !combat.enemies.some(e => e.alive && e.k?.own && e.kind === 'drone'), `${blind} ${fired}`);
 }
 check('nothing is left when a sortie is over', !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on);
 console.log(fails ? `FAILED ${fails}` : 'all passed');

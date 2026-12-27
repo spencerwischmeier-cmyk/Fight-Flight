@@ -15,10 +15,12 @@ export class Wasps {
   _give(e, hold = 0.8) { const k = this.held.get(e); if (k && e.alive) { e.k = k; e.cooldown = Math.max(e.cooldown ?? 0, hold); } this.held.delete(e); }
   // the wedge: behind their ace and out to both sides
   send(g) {
-    const C = this.C, a = this.ace = C.enemies.find(e => e.alive && e.kind === 'ace') ?? null; if (!a) return g.n;
+    const C = this.C, a = this.ace = C.enemies.find(e => e.alive && e.kind === 'ace') ?? null;
+    if (!a || this.sent) return C.spawn(g.n, { kind: g.kind, bearing: 0, distance: 6500, hold: 6 }).length;          // (he is down already, or the sky was full and these are the rest of them)
+    this.sent = true;
     this.wedge = sendAt(C, g.n, g.kind, a.pos.x - a.fwd.x * 90, a.pos.y, a.pos.z - a.fwd.z * 90, a.fwd.x, a.fwd.z, 1, 40);
     this.wedge.forEach((e, i) => { const n = (i >> 1) + 1; e.wx = (i % 2 ? 1 : -1) * n * 34; e.wz = n * 40; e.hpWas = e.hp; e.pos.set(a.pos.x - a.fwd.x * e.wz - a.fwd.z * e.wx, a.pos.y + n * 5, a.pos.z - a.fwd.z * e.wz + a.fwd.x * e.wx); e.fwd.copy(a.fwd); e.speed = a.speed; this._take(e, this.follow); });
-    this.formT = 0.01; return g.n;
+    this.formT = 0.01; return this.wedge.length;
   }
   _follow(e, dt) {
     const C = this.C, a = this.ace; e.dist = e.pos.distanceTo(C.player.pos); if (!a?.alive) return;

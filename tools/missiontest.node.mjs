@@ -247,8 +247,8 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const { run, log } = fly(m, { every: 12, cap: 16 });
   check('Mission 3: twenty-four kills wins it', log.result?.won && run.kills === 24, JSON.stringify(log.result));
   check('Mission 3: mostly drones, and one ace who has to go down too', log.sent.drone >= 18 && log.sent.ace === 1 && log.spawned === 24, JSON.stringify(log.sent));
-  check('Mission 3: a real swarm, but never more than the fight can hold', log.peak >= 5 && log.peak <= 8, String(log.peak));
-  check('Mission 3: Sundial counts it down', ['mDrones', 'm3Start', 'm3More', 'mHalf', 'mSweep', 'm3Ace'].every(k => log.says.includes(k)), log.says.join(' '));
+  check('Mission 3: a real swarm, but never more than the fight can hold', log.peak >= 5 && log.peak <= 10, String(log.peak));
+  check('Mission 3: Sundial counts it down', ['mDrones', 'm3Start', 'm3More', 'mHalf', 'a3Twelve', 'm3Ace'].every(k => log.says.includes(k)), log.says.join(' '));
   const slow = fly(m, { every: 40, cap: 16 });
   check('Mission 3: too slow and the clock beats you', slow.log.result?.won === false && slow.log.result.why === 'time', JSON.stringify(slow.log.result));
   check('Mission 3: seven minutes at every level, as Sundial says', limits(m, 'easy').time === 420 && limits(m, 'hard').time === 420 && /seven minutes/.test(LINES.m3Start.text) && /seven minutes/.test(LINES.m3Brief2.text));
