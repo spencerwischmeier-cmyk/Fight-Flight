@@ -79,6 +79,19 @@ const LEAN = 6.2;
 // A storm's gusts (flight.gust, set by main.js from the scenery: k 0 to 1 and the way it pushes) carry the jet
 // along and rock it. Felt, never fought: the rocking always comes back to nothing by itself, the nose moves less than
 // half a degree, and the push is a sideways drift that leaves the heading alone.
+// THE SNAP TURN (round 20). Under 400 knots, throttle and brake squeezed together with the stick hard over make the wings let
+// go: for a second the nose whips round the way the stick points while the jet slides on the way it was going, and then the
+// path comes after it. It turns the jet about in half the time of the hardest turn there is, and costs most of its speed.
+// It is always asked for: the two controls have to come together below that speed (going into it from a high-G turn that
+// has slowed down does nothing), with the stick well over within `ask` seconds of it. Nobody stalls out of one: for `free` seconds
+// after it the engines hold the jet up. Jet pipes that steer (tune.vector) throw it further round.
+export const SNAP = {
+  below: 205.8, stick: 0.7, ask: 0.4,            // m/s (400 knots); how far over the stick has to be; s
+  last: 1.05, rate: 104 * DEG, jets: 46 * DEG,   // s at the most; how fast the nose goes on top of its usual turn, and with jets that steer it
+  most: 112 * DEG, drift: 0.72,                  // how far the nose may get from the way the jet is going; how much of its grip on the air the path loses meanwhile
+  scrub: 74, low: 1.08,                          // speed lost, m/s each second; never below this times the stall speed
+  free: 2.6, again: 3.5, g: 4.2,                 // s without a stall after it; s before the next; what it adds to the G on the display
+};
 const GUST = { push: 16, roll: 3.4 * DEG, pitch: 0.42 * DEG, yaw: 0.3 * DEG };
 
 // ---- UPGRADES. The engine and agility lines bought in the hangar (src/upgrades.js) change these numbers and
@@ -121,6 +134,10 @@ export class Flight {
     this.invert = false;
     this.stalled = false; this.stallTime = 0;
     this.highG = 0;                              // 0..1, eased
+    this.snap = 0;                               // the snap turn, 0..1, eased (see SNAP): for the camera, the display, the hands
+    this.snapping = false;                       // ...the nose is being thrown round just now
+    this.snaps = 0;                              // how many there have been
+    this._sn = { t: 0, ask: 0, was: false, free: 0, rest: 0, held: false };      // seconds into it, left to ask for it in, both controls held last time, no stall yet, before the next; still held since the last one
     this.boost = 0;                              // 0..1, eased, for flames and camera
     this.turn = 0;                               // how hard the jet is being pulled around, 0 to about 1.3
     this.stickX = 0; this.stickY = 0;            // eased copies of the stick, for control surfaces
@@ -189,6 +206,7 @@ export class Flight {
     this.path.copy(this.forward);                // placed afresh: going where it points, nothing left of the last manoeuvre
     this.g = this.up.y; this.gSide = 0; this.aoa = 0; this.strain = 0; this.sonic = 0;
     this.leadP = this.leadT = 0; this.cb = this.cx;
+    this.snap = 0; this.snapping = false; this._sn.free = this._sn.ask = 0;
     this.rock[0] = this.rock[1] = this.rock[2] = 0;
   }
 
@@ -248,6 +266,21 @@ export class Flight {
     this._sync();
   }
 
+  // Is the jet slow enough, and rested, for a snap turn? (the display says so)
+  get snapReady() { return !this.snapping && !this.stalled && this._sn.rest <= 0 && this.speed < SNAP.below; }
+  // The snap turn's own clock, once a step: whether it begins, goes on or is over. `hard`: how far the stick is over, the way that turns the jet
+  _snapStep(dt, both, hard, off) {
+    const S = this._sn;
+    S.rest = Math.max(0, S.rest - dt); S.free = Math.max(0, S.free - dt); S.ask = Math.max(0, S.ask - dt);
+    if (both && !S.was && this.speed < SNAP.below) S.ask = SNAP.ask;
+    S.was = both; if (!both) S.held = false;
+    if (!this.snapping) {
+      if (S.ask > 0 && both && hard > SNAP.stick && S.rest <= 0 && !off) { this.snapping = S.held = true; this.snaps++; S.t = S.ask = 0; S.free = SNAP.last + SNAP.free; }
+    } else if ((S.t += dt) > SNAP.last || off || (S.t > 0.25 && (!both || hard < 0.35))) { this.snapping = false; S.rest = SNAP.again; S.free = Math.min(S.free, SNAP.free); }
+    this.snap += ((this.snapping ? 1 : 0) - this.snap) * ease(dt, this.snapping ? 13 : 5);
+    if (this.snap < 1e-4) this.snap = 0;
+  }
+
   // Work out forward/up/right and the heading, pitch and bank from the attitude.
   _read() {
     const f = this.forward.set(0, 0, -1).applyQuaternion(this.quat);
@@ -291,14 +324,17 @@ export class Flight {
     const cb = this.cb = follow(this.cb, sx, ANSWER.bank);
 
     // ---- speed
-    const wantHighG = !!input.highG && pull > 0.3 && !this.stalled && !level;
+    this._snapStep(dt, !!input.highG, this.assist ? pull : Math.abs(sy), this.stalled || level);
+    const snap = this.snap;
+    const wantHighG = !!input.highG && pull > 0.3 && !this.stalled && !level && (this.snapping || !this._sn.held);      // (both controls still held as a snap turn ends: throttle, not a high-G turn into a stall)
     this.highG += ((wantHighG ? 1 : 0) - this.highG) * ease(dt, 8);
     // the engine winds up to what the throttle asks and down again: thrust builds, it does not switch
-    const push = this.stalled ? 1 : wantHighG ? 0 : input.boost;      // (the engines spool up by themselves in a stall)
+    const push = this.stalled || this.snapping ? 1 : wantHighG ? 0 : input.boost;      // (the engines spool up by themselves in a stall, and to throw the nose round: out of it they push at once)
     // (it lights with a kick: the further the engine is behind the throttle, the faster it comes up)
     this.spool += (push - this.spool) * ease(dt, (push > this.spool ? SPOOL_UP * (1 + KICK * (push - this.spool)) : SPOOL_DOWN) / mass);
     let acc;
-    if (wantHighG) {
+    if (this.snapping) acc = v > stallV * SNAP.low ? -SNAP.scrub : 0;
+    else if (wantHighG) {
       // a high-G turn trades speed for turn: no thrust to speak of, and a lot of drag
       acc = -HIGH_G_DRAG * tune.drag * pull * pull * Math.min(1.2, v / CRUISE);
     } else {
@@ -307,13 +343,14 @@ export class Flight {
       // (let go of the throttle and the jet coasts down; the air brake is what stops it)
       acc = clamp((target - v) * 1.2, -(COAST + (AIR_BRAKE - COAST) * brakeIn), IDLE + (THRUST * tune.thrust - IDLE) * this.spool);
       acc -= TURN_DRAG * tune.drag * pull * pull * (v / CRUISE) * (v / CRUISE);     // hard turning scrubs speed off
+      if (this._sn.free > 0 && v < stallV + 45) acc = Math.max(acc, 14);            // (out of a snap turn the engines hold it up)
     }
     acc /= mass;                                                    // a heavy aircraft gains and loses speed more slowly...
     acc -= this.path.y * GRAVITY;                                   // ...but climbing costs every jet the same, and diving gives it back
     this.speed = clamp(v + acc * dt, V_MIN, V_MAX * tune.top);
     this.accel += ((this.speed - v) / dt - this.accel) * ease(dt, 5);
     // a stall lasts until there is real flying speed again, and at least a second
-    if (!this.stalled && this.speed < stallV) { this.stalled = true; this.stallTime = 0; }
+    if (!this.stalled && this.speed < stallV && !(this._sn.free > 0)) { this.stalled = true; this.stallTime = 0; }
     else if (this.stalled && (this.stallTime += dt) > 1 && this.speed > stallV + 45) this.stalled = false;
     this.boost += (input.boost * (wantHighG ? 0.4 : 1) - this.boost) * ease(dt, 3.5);
 
@@ -323,8 +360,12 @@ export class Flight {
     const f = this.forward, l = this._level, flat = this.flat;
     const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
     const p = this.path;
-    if (p.dot(f) < 0.5) p.copy(f);                // (set somewhere else entirely, by a respawn say: no slide across the sky, and no G from the jump)
+    const slip = p.dot(f);
+    if (slip < 0.5 && !(this._sn.free > 0)) p.copy(f);                // (set somewhere else entirely, by a respawn say: no slide across the sky, and no G from the jump)
     const ox = p.x, oy = p.y, oz = p.z;
+    // (the snap turn: what the stick asks turns the nose far more and the path far less. Past `most` off its path the nose goes no further)
+    const throwing = snap > 0 ? snap * (SNAP.rate + SNAP.jets * tune.vector) * Math.sqrt(tune.turn) * (this.snapping ? 1 : snap * snap) * smooth(Math.cos(SNAP.most), Math.cos(SNAP.most * 0.72), slip) : 0;
+    const nose = rate + throwing, bend = rate * (1 - SNAP.drift * snap);
     // The nose leads: it is swung ahead by the angle the path will trail it by at this rate of turn, and comes back
     // by the same angle as the turn is eased (so over a whole manoeuvre the nose ends exactly where it always did).
     // (jets that steer swing it much further when slow: the nose is pointed, and the jet slides on behind it)
@@ -345,12 +386,12 @@ export class Flight {
       // or goes onto its back, the turn follows the jet instead, so the nose always goes the way the stick points.
       const upright = this.up.y, g = clamp(upright * 4, -1, 1);
       this._axis.copy(this.up).multiplyScalar(1 - Math.abs(g)); this._axis.y += g; this._axis.normalize();
-      this._turnWorld(this._axis, -cx * rate * 0.95 * dt - dT);
+      this._turnWorld(this._axis, -cx * nose * 0.95 * dt - dT);
       // (the way the jet is going is carried round by exactly what the stick asks, as the nose itself was before
       // round 4: only the lead is the nose's alone)
-      p.applyAxisAngle(this._axis, -cx * rate * 0.95 * dt).applyAxisAngle(this.right, cy * rate * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
+      p.applyAxisAngle(this._axis, -cx * bend * 0.95 * dt).applyAxisAngle(this.right, cy * bend * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
       // Back/forward pitches about the wings, with no limit: hold it and the jet goes right over the top.
-      this._turnBody(cy * rate * dt + dP, -cyaw * YAW_RATE * dt, 0);
+      this._turnBody(cy * nose * dt + dP, -cyaw * YAW_RATE * dt, 0);
       this._read();
       if (this.flat > 1e-3) {
         // Bank into the turn, and level the wings when the stick is centred. While the jet is on its back and
@@ -365,8 +406,8 @@ export class Flight {
       }
     } else {
       // Expert. Left/right rolls, back/forward pitches, the shoulder buttons yaw. Nothing rights itself.
-      p.applyAxisAngle(this.right, cy * rate * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
-      this._turnBody(cy * rate * dt + dP, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
+      p.applyAxisAngle(this.right, cy * bend * dt).applyAxisAngle(this.up, -cyaw * YAW_RATE * dt);
+      this._turnBody(cy * nose * dt + dP, -cyaw * YAW_RATE * dt, cx * ROLL_RATE * (this.stalled ? 0.4 : 1) * dt * tune.roll);
     }
     // (the gun's help close to a target: a small turn of the nose and of the way it is going together, src/aim.js)
     if (this.carry && !level && !this.stalled) {
@@ -391,13 +432,13 @@ export class Flight {
     // the helpers, the ground) it catches up with here, toward where the nose would be without its lead.
     const t = this._t.copy(f).multiplyScalar(Math.cos(this.leadP)).addScaledVector(this.up, -Math.sin(this.leadP));
     if (this.leadT) t.applyAxisAngle(this._axis, this.leadT);
-    p.lerp(t, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass)).normalize();
+    p.lerp(t, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass * (1 - 0.9 * snap))).normalize();
     this.pos.addScaledVector(p, this.speed * dt);
     this.aoa = Math.acos(clamp(p.dot(f), -1, 1));
     // G: how hard the path is being bent, with gravity's share, along the jet's own up and out along its right wing
     const k = this.speed * G_FEEL / (9.81 * dt), nx = (p.x - ox) * k, ny = (p.y - oy) * k + 1, nz = (p.z - oz) * k, u = this.up, r = this.right;
     const eg = ease(dt, 7);
-    this.g += (knee(clamp(nx * u.x + ny * u.y + nz * u.z, -6, 14)) - this.g) * eg;
+    this.g += (knee(clamp(nx * u.x + ny * u.y + nz * u.z + SNAP.g * snap, -6, 14)) - this.g) * eg;
     this.gSide += (clamp(nx * r.x + ny * r.y + nz * r.z, -6, 6) - this.gSide) * eg;
     // Mach, and the moment of going through it (with a little room each way, so hovering at Mach 1 is one boom, not ten)
     this.mach = this.speed / (340 - 0.0041 * this.pos.y);
@@ -405,7 +446,7 @@ export class Flight {
     if (!this.supersonic && this.mach >= 1) { this.supersonic = true; this.sonic = 1; }
     else if (this.supersonic && this.mach < 0.96) { this.supersonic = false; this.sonic = -1; }
     // the airframe shakes close to the stall, in a high-G turn and when the pull goes past about 7 G
-    const shake = Math.max(this.stalled ? 1 : 0.7 * smooth(stallV + 38, stallV + 4, this.speed), 0.6 * this.highG, 0.55 * smooth(6.8, 9.5, this.g), this.gust ? 0.4 * smooth(0.25, 1, this.gust.k || 0) : 0);
+    const shake = Math.max(this.stalled ? 1 : 0.7 * smooth(stallV + 38, stallV + 4, this.speed), 0.6 * this.highG, 0.85 * snap, 0.55 * smooth(6.8, 9.5, this.g), this.gust ? 0.4 * smooth(0.25, 1, this.gust.k || 0) : 0);
     this.buffet += (shake - this.buffet) * ease(dt, 6);
     // and a long hard pull tells on the pilot: it builds over a couple of seconds above about 6.5 G and clears quicker
     // (about four seconds of a full pull at top speed, two and a half of a high-G turn; a full pull at cruise never gets there)
@@ -516,6 +557,7 @@ export class CameraRig {
     this.eye = null;            // where the pilot's eye is in the aircraft on screen (main.js sets it from game.jet.eye); the first jet's when null
     this.driftX = 0; this.driftY = 0;    // how far the jet has slid across the picture, metres (see DRIFT)
     this.swing = 0; this.swingT = 9; this.swingX = 0;      // the swing as a missile goes by (see pass)
+    this.kick = 0; this.kickV = 0;      // degrees the view is wider just now, from a kill (see punch)
     this.surge = 0;             // -1 to 1, eased: thrown forward under braking, pressed back under thrust
     this.headX = 0; this.headY = 0;      // the pilot's head, pressed aside and down by G (metres, in the seat)
     // How much of what this round added the player wants to see (the "Shake and darkening" setting): 1 all of it,
@@ -538,6 +580,9 @@ export class CameraRig {
   // it, or none, when the player has asked for less
   knock(amount) { if (this.feel > 0) this.hit(amount * this.feel); }
 
+  // A kill of the player's own: the view draws in a touch and comes back out, once (under a third of a second; `k` 0 to 1)
+  punch(k) { if (this.feel > 0) this.kickV = -34 * Math.min(1, k); }
+
   // A missile going by close: the view swings after it once, smoothly, and comes back (no rattle). `side` is how far to
   // the right of the picture it went by (-1 to 1), `near` 0 to 1 how close.
   pass(side, near) { if (this.feel > 0) { this.swingT = 0; this.swing = near * this.feel; this.swingX = clamp(side, -1, 1); } }
@@ -546,6 +591,11 @@ export class CameraRig {
     const cam = this.camera;
     this.time += dt;
     this.shake *= Math.exp(-dt * 4.5);
+    if (this.kickV !== 0 || this.kick !== 0) {      // (a spring that does not ring: in at once, back in a third of a second)
+      const w = 15, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+      for (let i = 0; i < n; i++) { this.kickV += (-w * w * this.kick - 2 * w * this.kickV) * h; this.kick += this.kickV * h; }
+      if (Math.abs(this.kick) < 0.004 && Math.abs(this.kickV) < 0.1) this.kick = this.kickV = 0;
+    }
     if (!this.started) { this.q.copy(flight.quat); this.started = true; this.driftX = this.driftY = 0; this.swingT = 9; }
     // follow the jet's attitude a beat late, so it moves on screen when it turns
     // (from the pilot's seat the view keeps up almost at once: a little lag reads as the pilot's head catching up)
@@ -557,7 +607,8 @@ export class CameraRig {
     // (the harder the pull, the further the chase camera is left behind: the jet swings across the picture)
     // (...and a heavy aircraft is followed a little more lazily than a light one: it reads as weight)
     const full = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1), feel = this.feel;
-    const lazy = feel === 1 ? full : 1 - feel * (1 - full);
+    // (in a snap turn it hangs back further still, so the jet is seen swinging broadside, and is with it again as the nose comes to rest)
+    const lazy = (feel === 1 ? full : 1 - feel * (1 - full)) * (1 - 0.42 * feel * (flight.snapping ? flight.snap : 0));
     this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
 
     // where the jet points in the picture as the camera sees it, and so which way it slides
@@ -655,7 +706,7 @@ export class CameraRig {
 
     // wide on a wide screen, and wider still when boosting (widest in the first kick of it); braking narrows it;
     // a tall screen keeps a sensible width
-    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + (10 - 2 * feel) * boost + 3.5 * surge + 2.2 * feel * smooth(300, 500, flight.speed ?? 0)) * DEG;      // (and a little by the speed itself, so a dive with the throttle shut widens too)
+    const base = (seat ? 56 + 3 * boost + 1.5 * surge : 50 + (10 - 2 * feel) * boost + 3.5 * surge + 2.2 * feel * smooth(300, 500, flight.speed ?? 0) + 4 * feel * (flight.snap ?? 0) + this.kick * feel) * DEG;      // (and a little by the speed itself, so a dive with the throttle shut widens too)
     cam.near = seat ? 0.08 : 1;                  // close enough to see the panel in front of the pilot
     const fit = Math.max(1, 1.55 / aspect);
     const fov = Math.min(84 * DEG, 2 * Math.atan(Math.tan(base / 2) * Math.pow(fit, 0.82)));
