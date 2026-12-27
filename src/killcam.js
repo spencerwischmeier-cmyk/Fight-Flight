@@ -21,7 +21,7 @@ export class KillCam {
     this.flight = flight; this.combat = combat; this.onCut = onCut; this.onEnd = onEnd;
     this.wanted = false; this.on = false; this.riding = false; this.spent = false; this.age = 0; this.last = -1e9; this.t = 0; this.m = null; this.e = null; this.hit = 0;
     this.hands = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: true, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };      // what the jet is told meanwhile: wings level, straight on
-    this.eye = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, -1); this.at = new THREE.Vector3();
+    this.eye = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, -1); this.at = new THREE.Vector3(); this.spot = new THREE.Vector3();
   }
   // is it safe to look away?
   safe() {
@@ -58,9 +58,9 @@ export class KillCam {
     if (!(held > 0)) { this.spent = false; if (this.riding) this.end('let go'); return false; }
     if (this.riding) {
       if (stick > RIDE.push || !this.clear()) { this.spent = true; this.end(stick > RIDE.push ? 'stick' : 'danger'); return false; }
-      this.t += dt; if (this.flight.shift.lengthSq() > 0) this.eye.add(this.flight.shift);
+      this.t += dt; if (this.flight.shift.lengthSq() > 0) { this.eye.add(this.flight.shift); this.spot.add(this.flight.shift); }
       if (this.hit) { this.hit += dt; if (!this.came && this.hit > 0.05) { const e = this.e; this.came = !e.alive ? (e.site ? 'DESTROYED' : e.ship ? 'SUNK' : 'DOWN') : e.hp < this.hp ? 'HIT' : 'MISSED'; this.onStrike?.(this.came); } if (this.hit > (this.came === 'MISSED' ? 0.6 : RIDE.after)) { this.spent = true; this.end('hit'); return false; } }
-      else if (!this.m.alive || !this.m.mine || this.m.age < this.age || !this.m.target) this.hit = dt;          // (gone: into him, or lost and going by him, or its place taken by another)
+      else if (!this.m.alive || !this.m.mine || this.m.age < this.age || !this.m.target) { this.hit = dt; this.spot.copy(this.e.pos); }          // (gone: into him, or lost and going by him, or its place taken by another)
       this.age = this.hit ? 0 : this.m.age; this._behind(dt); return true;
     }
     if (this.on || this.spent || held < RIDE.hold || stick > RIDE.push || !this.clear()) return false;
@@ -83,7 +83,7 @@ export class KillCam {
       const near = m.target?.pos ? Math.max(0, 280 - m.target.pos.distanceTo(m.pos)) : 0;
       this._seat(m, near);
       if (m.target?.pos) this.at.copy(m.target.pos); else _b.copy(m.pos).addScaledVector(m.dir, 900), this.at.lerp(_b, 1 - Math.exp(-dt * 3));
-    } else { this.eye.addScaledVector(this.dir, 60 * Math.exp(-this.hit * 3) * dt); if (this.e) this.at.copy(this.e.pos); }
+    } else { this.eye.addScaledVector(this.dir, 60 * Math.exp(-this.hit * 3) * dt); if (this.e) this.at.copy(this.spot).lerp(this.e.pos, 0.35); }          // (what is left of him flies on out of it: the view goes after that a third of the way, so that the fire stays in the picture)
   }
   // How fast time goes (main.js multiplies the frame's by it): the ride's last half second and the strike are seen slowly, down to a third, and time is itself again as the
   // smoke opens. Only here, where he is not flying; a missile that misses is not worth the wait. 1 the rest of the time
