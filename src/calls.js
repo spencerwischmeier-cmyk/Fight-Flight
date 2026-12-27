@@ -138,7 +138,7 @@ export class Calls {
       return { x, z, y: Math.max(P.pos.y, (C.ground?.(x, z) ?? 0) + 500), word: CALLS[kind].mark, kind, dx: _a.x, dz: _a.z, held: 0 };
     });
     this._marks(this.spots);
-    C.toast(`${name(one)} left, ${name(two).toLowerCase()} right. Turn to one`, 'info'); this._say('cTwo'); this.o.news?.('call', '', 'two');
+    C.toast(`${name(one)} left, ${name(two).toLowerCase()} right. Turn to one`, 'info'); this._say('cTwo', { pri: 6, ttl: 7 }); this.o.news?.('call', '', 'two');
     return true;
   }
   _choose(dt) {
