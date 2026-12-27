@@ -103,6 +103,12 @@ export const PLANS = {
       [{ t: 0.1, side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: back(9500), to: O, h: 900 }, path: [back(9500), back(2600), O], h: 500, look: { at: back(4000), d: 2, yaw: 60 } }, { t: 0.52, ...me([[-575, 11600], [-300, 5200], O], 700), look: { at: [0, 5000], d: 2.6, yaw: 10 } }],
       [{ t: 0.05, side: 'friend', ring: { at: O, r: 700, name: 'A minute on the water' }, look: { at: O, d: 1.1, yaw: -20, pitch: 30 } }, { t: 0.3, ...foe('gunship', 2, 'Helicopters', K, toward(K, O, 0.7), 400), look: { at: [-3500, -500], d: 2.4, yaw: -45 } }, { t: 0.5, ...foe('fighter', 2, 'Fighters', [2400, -8200], [700, -2400], 2000) }, { t: 0.7, side: 'me', dome: { at: O, r: 3600 } }],
     ] }; },
+  'following-sea': m => { const way = m.way.map(q => [q[0] - m.goal.town.x, q[1] - m.goal.town.z]), H = way[way.length - 1];
+    return { centre: [3500, 5000], span: 58000, lines: [
+      [{ t: 0, note: 'Kiln Head', at: [-17200, 19400], h: 700, look: { at: way[0], d: 1.6, yaw: 10 } }, { t: 0.1, side: 'foe', units: { shape: 'fighter', n: 1, name: 'The courier', at: way[0], to: way[1], h: 900 } }, { t: 0.45, side: 'foe', path: way.slice(0, 5), h: 700, look: { at: way[3], d: 2.6, yaw: 20 } }, { t: 0.7, side: 'foe', path: way.slice(4), h: 900, look: { at: [6000, 2000], d: 3, yaw: -20 } }],
+      [{ t: 0.1, ...me([[way[0][0] - 600, way[0][1] + 5200], way[0]], 900), look: { at: way[0], d: 1.5, yaw: 25 } }, { t: 0.35, side: 'foe', ring: { at: way[1], r: 3400, name: 'As far as it can see' }, look: { at: way[1], d: 1.3, yaw: 40, pitch: 34 } }],
+      [{ t: 0.1, side: 'goal', ring: { at: way[3], r: 1300, name: 'The Tines' }, look: { at: way[3], d: 1.2, yaw: -30 } }, { t: 0.45, side: 'goal', ring: { at: H, r: 2600, name: 'Where does it go?' }, look: { at: H, d: 1.6, yaw: -60 } }],
+    ] }; },
 };
 
 // The plan for a mission, worked out: { centre: [x, z] in the world, span, goal: [x, z] or null, lines: [[cue, ...], ...] } with every place in

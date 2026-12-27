@@ -220,6 +220,27 @@ export const LINES = {
   a12Think: { who: 'awacs', text: 'I heard that too, Ember One. Come home. I want to think about it.' },
   a12Win: { who: 'awacs', text: 'Everybody is back. I have counted twice. Good night, Ember One.' },
 
+  // ---- Mission 13, Following Sea (src/mission-follow.js). 'courier' is another new voice: a pilot of nineteen, alone in the weather.
+  a13Brief1: { who: 'awacs', text: "A courier leaves Kiln Head tonight with the Commodore's orders, and a storm to hide in. We want to know where it goes." },
+  e13Brief2: { who: 'evensong', text: 'It flies alone, and it looks round. Keep well back. If it sees you it will turn for home, and I will have lied for nothing.' },
+  a13Brief3: { who: 'awacs', text: 'So do not crowd it, do not lose it, and whatever you do, Ember One, do not shoot it.' },
+  a13Go: { who: 'awacs', text: 'There it is, low on the water, going north. One small white light. Get in behind it, gently.' },
+  a13Rules: { who: 'awacs', text: 'When its wings rock, it is looking round. Be in the cloud, or down on the water, or somewhere else.' },
+  e13Boy: { who: 'evensong', text: 'The pilot is nineteen. There is only one thing he is good at, and you are watching it.' },
+  a13Door: { who: 'awacs', text: 'It is going round Harrow. Right past our own front door. In this weather, nobody would have looked.' },
+  a13Two: { who: 'awacs', text: 'Two fighters are joining up with it. Stay well back, touch nothing, and let them get bored.' },
+  e13Behind: { who: 'courier', text: 'Evensong, this is Courier. Is there somebody behind me?' },
+  e13Nobody: { who: 'evensong', text: 'There is nobody behind you. Keep your eyes on the water.' },
+  a13Lied: { who: 'awacs', text: 'Evensong. You just lied to one of your own.' },
+  e13After: { who: 'evensong', text: 'I just looked after one of my own.' },
+  c13What: { who: 'courier', text: 'What was that? There was something there. There was!' },
+  a13Again: { who: 'awacs', text: 'It saw you again. Any more of that and it will turn for home.' },
+  a13Losing: { who: 'awacs', text: 'You are losing it. Catch up, Ember One, and then fall back again.' },
+  a13There: { who: 'awacs', text: 'Lights. Ships at anchor, under that cliff, where every chart I have shows water and nothing else. I am drawing on the chart now.' },
+  a13Polite: { who: 'awacs', text: 'They have seen you. All right, Ember One. You may stop being polite.' },
+  a13Home: { who: 'awacs', text: 'Come home. The courier is down, and safe, and telling everybody what a quiet flight it was.' },
+  a13Win: { who: 'awacs', text: 'So that is where they live. Get some sleep, Ember One. We go tomorrow, with the lights out.' },
+
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },

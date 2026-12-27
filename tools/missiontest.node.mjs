@@ -113,7 +113,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   for (const m of [...MISSIONS, ...ACT_TWO]) {
     const r = m.ranks;
     check(`${m.name}: has a name, a place, a sky, a line for the list and a briefing`, !!(m.name && m.place && m.blurb && m.brief?.length && m.expect) && ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm', 'mist'].includes(m.sky));
-    check(`${m.name}: the briefing is two or three of its own lines, Sundial's (or Drover's, in the second act)`, m.brief.length >= 2 && m.brief.length <= 3 && m.brief.every(k => (LINES[k]?.who === 'awacs' || (m.act && LINES[k]?.who === 'drover')) && LINES[k].text.length > 20), m.brief.join(' '));
+    check(`${m.name}: the briefing is two or three of its own lines, Sundial's (or Drover's, in the second act)`, m.brief.length >= 2 && m.brief.length <= 3 && m.brief.every(k => (LINES[k]?.who === 'awacs' || (m.act && ['drover', 'evensong'].includes(LINES[k]?.who))) && LINES[k].text.length > 20), m.brief.join(' '));
     check(`${m.name}: rank scores go S > A > B > 0`, r.S > r.A && r.A > r.B && r.B > 0, JSON.stringify(r));
     check(`${m.name}: every phase has a goal that fits the readout and a known kind of objective`,
       m.phases.length >= 1 && m.phases.every(p => p.goal && p.goal.length <= 26 && (p.plan || p.plan === false) && OBJECTIVES[p.objective.type]), m.phases.map(p => p.goal).join(' | '));
@@ -337,7 +337,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const behind = placeBy(goal, px, pz, -0.6, 0.8, 25000, 0);
   check('placing: behind a player who is flying away', Math.abs(Math.abs(behind.bearing) - 180) < 0.01);
 
-  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy', 'drover', 'wing', 'flint', 'tinder', 'evensong'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
+  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy', 'drover', 'wing', 'flint', 'tinder', 'evensong', 'courier'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
   check('lines: the ones recorded this round keep their exact words', LINES.mScouts.text === 'Two scouts ahead of the main flight. Take them first.' && LINES.mRearm.text === 'You are re-armed. Stand by for the next group.' && LINES.mRelief.text === 'Relief flight is on station. Well held, Ember.' && LINES.mSweep.text === 'Twelve kills before the light goes. The clock is running.' && LINES.mHold.text === 'Relief flight is three minutes out. Hold the sky until then.' && LINES.mRaiders.text === 'Four raiders inbound, in pairs. Do not let them through.' && LINES.mLeader.text === 'Their leader is coming in with an escort. He is tougher than the rest.');
   check('lines: the older recorded ones the missions lean on are all there', RECORDED.every(k => VOICE[k]), RECORDED.filter(k => !VOICE[k]).join(' '));
   if (process.argv.includes('lines')) for (const [key, who, text] of wanted(Object.keys(VOICE))) console.log(`     ${key} (${who === 'awacs' ? 'Sundial' : 'enemy pilot'}): "${text}"`);

@@ -285,10 +285,10 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low && !x.fort)) {       //
   check('screens: Missions goes back to the list', els.get('mission-list').hidden === false && els.get('mission-end').hidden === true);
   // the last debrief: after the last mission is won the main button is the campaign report
   const last = MISSIONS.at(-1), r = flyMission(last, 1, null, run => { if (run.time > 1 && !run.over) run._end(true, 'won'); return true; });       // (won by hand: how it is flown is not what is looked at here)
-  check('screens: the last debrief names the aircraft flown and leads to the campaign report', !r.won || (text('db-next') === 'Campaign report' && els.get('db-next').hidden === false && / · TL-2 Test Light$/.test(text('db-sub')) && ended.at(-1).jet === 'x2'), `${text('db-next')} | ${text('db-sub')} | ${ended.at(-1)?.jet}`);
-  if (r.won) { tap('db-next'); check('screens: and that button opens the closing screen', els.get('mission-end').hidden === false && els.get('mission-debrief').hidden === true); }
+  check('screens: the last debrief names the aircraft flown and leads on to the second act', !r.won || (text('db-next') === 'Next mission' && els.get('db-next').dataset.mission === 'long-swell' && els.get('db-next').hidden === false && / · TL-2 Test Light$/.test(text('db-sub')) && ended.at(-1).jet === 'x2'), `${text('db-next')} | ${text('db-sub')} | ${ended.at(-1)?.jet}`);
+  if (r.won) { game.missions.open(); tap('list-end'); check('screens: and the report is on the list', els.get('mission-end').hidden === false && els.get('mission-debrief').hidden === true); }
   // that flight went on the Test Light's own record: the list and the report now tell the two aircraft apart
-  const mine = game.missions.list.at(-1).mine, rec = JSON.parse(kept.get('missions'))[last.id];
+  const mine = game.missions.list.find(x => x.id === last.id).mine, rec = JSON.parse(kept.get('missions'))[last.id];
   check('screens: the flight is on that aircraft\'s own record, and the list knows it', !r.won || (rec.by?.x2?.name === 'TL-2 Test Light' && mine?.rank === rec.by.x2.rank && mine.time === rec.by.x2.fast), JSON.stringify(rec.by));
   check('screens: the report says how far that aircraft has got', !r.won || new RegExp(`^(All ${MISSIONS.length} flown in: TL-2 Test Light\\.|No single aircraft has flown all ${MISSIONS.length} yet: the TL-2 Test Light has \\d+\\.)$`).test(text('end-jets')), text('end-jets'));
   tap('end-menu');

@@ -16,7 +16,7 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-needle.js` | Needle's Eye, the extra mission in the gorge; and `EXTRAS`: the missions that are not the campaign's, in the order of their story. |
 | `mission-longarms.js` | Long Arms, the second extra: the submarine's winged missiles, then the boat (`Boat`). |
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
-| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-raft.js`, `mission-hunters.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
+| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raft.js`, `mission-hunters.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -168,7 +168,7 @@ guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `
 
 ## Act two (round 20)
 
-Five missions after the Nightwharf, 11 to 15. **Built: 11 and 12. Planned: 13, 14 (round 21), 15 (round 22).** They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
+Five missions after the Nightwharf, 11 to 15. **Built: 11, 12 and 13. Planned: 14 (round 21), 15 (round 22).** They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
 (its report, its star, the hangar's counts and the extras' opening all go by it), so nobody who had finished it has it taken away. `game.missions.list` has both (`act: 2`, numbers going on from ten); Nightwharf's win opens the eleventh.
 
 **The story.** The Nightwharf is down and everybody has gone home, but nobody told their fleet. It comes out at dawn for the Morrow. Over it all speaks a new voice: *Evensong*, their controller, who does for them what Sundial does
@@ -183,11 +183,6 @@ Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the s
 | 13 | **Following Sea**, Kiln Head to Cleftmoor, storm | Chase | Somebody who must be followed and not shot, nor know it |
 | 14 | **Lights Out**, the anchorage under Cleftmoor's east cliff, night | Night raid | Searchlights: what no beam is on cannot be fired at |
 | 15 | **Evensong**, the open sea, night into full morning | Last battle | Everything, and friends; most of it is won by people going home |
-
-**13, Following Sea.** A small courier jet leaves Kiln Head into the storm with the Commodore's orders, and Evensong tells us when. Phases: *pick it up* (its echo comes and goes, lightning shows it for a moment: `Hunt`'s way) / *follow* (stay 900 to 3,200 m behind:
-nearer and the pilot looks round, further and it is lost in the rain; every half minute it does look: be in cloud or under it then; the bar on the readout is how sure it is that somebody is there) / *the Tines* (it goes between the stacks to shake off what it
-only suspects; two fighters join it, and must be let by) / *see where it lands* (the anchorage) / home. Lost: shot down by us, lost for fifteen seconds, or sure of us. The dressing: rain, the courier's one white tail light. Words: Sundial "Do not shoot it. I know. Do not shoot it." Evensong "It is flown by a boy
-of nineteen who is only good at one thing, and this is it." The courier (a new voice, young) "Is there somebody behind me? Evensong, is there somebody behind me?" Evensong "There is nobody behind you. Keep your eyes on the sea." Sundial, at the end: "You lied to one of your own." Evensong: "I looked after one of my own."
 
 **14, Lights Out.** The Commodore's anchorage: a harbour in the dark, eight searchlights, guns that see only what a beam is on (`src/searchlight.js`), a power house that feeds four of the lamps, and two hulls on the slip. Phases: *in without lights* (slow and dry: the burner is a light too) / *the power house* (half the
 lamps die) / *the slip* (rockets, by the light of what burns) / *hold the mole for ninety seconds* while Drover One takes Evensong off it, who has been found out / out, with every lamp there is behind him. A beam that finds him holds on for as long as he flies straight. Words: Evensong "That is my harbour you are
@@ -213,7 +208,13 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
 - *Drover* is a friend flown from here: `glide(s)` down to the water, `stage` 'in', 'sat' (34 s), 'run', 'up', 'gone'. On the water he is a sitting duck: helicopters within 900 m take 13 off him every second and a half. `armour` is the lever: 520 on Normal.
 - `src/mission-raft.js`: the raft and the green dye on the water, two draw calls, made as the mission begins.
-- `node tools/missionact2test.node.mjs [level] [flights] [show]` flies both, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
+### Following Sea (`src/mission-follow.js`)
+
+- *The courier* is a friend flown along `WAY` (world metres and heights: from the sea off Kiln Head past Lantern Atoll, between the Tines, round the north of Harrow, down to the east cliff of Cleftmoor; 67 km, a little over four minutes). A friend, so nothing locks on to it and the gun that fires itself leaves it alone; `home: true`, so no enemy goes for it.
+- *What it knows* (`m1`, the bar): it looks round for five seconds every `looks` seconds, wings rocking, `warn` seconds after the notice. Seen then costs by how near he is and how high (`high`: low on the water he is a third as easy to see); in cloud or behind land (`combat.hidden`), or over 3,600 m off, nothing. Nearer than 800 m it knows all the time; firing anything within 6 km adds 0.45. Full: it saw something (-700, `chances` of them).
+- *Lost* for 16 s over 5,600 m: gone. The two fighters who join it fly by `e.k.own` and are fighters again (`_alarm`) the moment it or they see him, or he touches one.
+- Points: the share of the time spent 800 to 3,200 m behind (30 a percent) and 1,500 for never having been noticed.
+- `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 
 ## The jammer and the gunship (round 11)
 

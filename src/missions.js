@@ -574,7 +574,7 @@ function radarLine(y, sure, above, live) {
   if (m !== shown.high) { shown.high = m; ui.lowHigh.textContent = `${m} m`; }
   if (above !== shown.above) { shown.above = above; ui.low.classList.toggle('late', above); }
   if (live !== shown.live) { shown.live = live; ui.lowBar.hidden = ui.lowWord.hidden = !live; }
-  if (lvl !== shown.beam) { shown.beam = lvl; if (ui.lowFill?.style) ui.lowFill.style.transform = `scaleX(${lvl / 20})`; ui.lowBar.classList.toggle('late', lvl > 11 && !run?.mission.bar); }
+  if (lvl !== shown.beam) { shown.beam = lvl; if (ui.lowFill?.style) ui.lowFill.style.transform = `scaleX(${lvl / 20})`; ui.lowBar.classList.toggle('late', lvl > 11 && !job?.good); }
 }
 // The rings on the round radar at the foot of the display: how close each radar that is still asleep can see a jet
 // flying low. (Laid out as src/arsenal.js does it for friends; nothing is drawn from the cockpit, which has its own.)
@@ -972,7 +972,7 @@ function onTick(dt) {
   if (watch && !run.over) lowTick(dt);
   if (run?.mission.cruiser && !run.over) stalkTick();
   if (!run) return;
-  if (run.mission.bar && !run.over && job) { const p = run.phase <= 0; radarLine(game.flight.agl ?? game.flight.pos.y, p ? job.sure ?? 0 : 0, false, p); }
+  if (run.mission.bar && !run.over && job) radarLine(game.flight.agl ?? game.flight.pos.y, job.sure ?? 0, false, job.sure != null);
   if (run.mission.rival) rivalTick(dt);
   // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
   if ((cargo.length || targets.length || marks.length || hunt || boat || job) && (mark() || tellT > 2)) tell();
@@ -1318,7 +1318,7 @@ function showBrief(id, again = false) {
     face.append(el('p', '', `Flies the ${a?.name ?? 'same aircraft as you'}.`), el('p', 'dim', it.cleared ? `Beaten in ${clock(it.time)}.` : `Beat ${m.name} for ${num(m.rival.prize)} credits and the paint.`));
     ui.brWords.append(face);
   }
-  { let who = ''; for (const k of m.brief) { const by = LINES[k]?.who === 'drover' ? 'Drover One' : 'Sundial'; if (by !== who) ui.brWords.append(el('p', 'sub', who = by)); ui.brWords.append(el('p', '', LINES[k]?.text ?? k)); } }          // (whoever speaks is named: in the second act it is not always Sundial)
+  { let who = ''; for (const k of m.brief) { const by = { drover: 'Drover One', evensong: 'Evensong' }[LINES[k]?.who] ?? 'Sundial'; if (by !== who) ui.brWords.append(el('p', 'sub', who = by)); ui.brWords.append(el('p', '', LINES[k]?.text ?? k)); } }          // (whoever speaks is named: in the second act it is not always Sundial)
   ui.brPlan.textContent = '';
   ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
   if (d) ui.brWords.append(el('p', 'sub', TWISTS[m.daily.twist].tag), el('p', '', m.expect), week(m.daily.key));
@@ -1407,7 +1407,7 @@ function showDebrief() {
   if (ui.toHangar) ui.toHangar.hidden = !(r.pay > 0 && game.hangar?.open);
   // after the last mission there is no next one: the same button leads to the campaign's closing screen
   // (so does the win that finished the campaign, whichever mission it was)
-  const ended = !day && !duel && !m.extra && !m.act && (!next || r.finale) && sumUp(MISSIONS, saved).done;
+  const ended = !day && !duel && !m.extra && !m.act && (!next || r.finale || (next.act && next.cleared && i === MISSIONS.length - 1)) && sumUp(MISSIONS, saved).done;          // (the first act's last win leads on to the second, once its own report has been seen)
   ui.next.hidden = !(ended || (next && next.unlocked));
   ui.next.textContent = ended ? 'Campaign report' : duel ? 'Next rival' : 'Next mission';
   ui.next.dataset.mission = ended ? '' : next?.id ?? '';

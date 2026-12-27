@@ -104,6 +104,7 @@ export function seaPilots(ctx) {
 
 // The second act (tools/missionact2test.node.mjs, tools/missionranks.node.mjs). of(mission, how) gives the pilot for one:
 //   Long Swell: null: straight for the tenders, taking on only what gets in his way; 'stay': whatever makes for the ship first, the tenders between flights
+//   Following Sea: two kilometres behind, down on the water when he is told it is about to look; 'crowd': right behind it; 'dawdle': too slow for it
 //   Small Light: by the beacon's own strength (he turns until it is loudest), then the helicopters, then whoever is nearest Drover; 'idle after': he finds the light and does nothing more
 export function act2Pilots(ctx) {
   const { game, combat: c, flight: f, inp, toward, fire, flares, skill } = ctx;
@@ -146,5 +147,17 @@ export function act2Pilots(ctx) {
     }
     water(run.phase === 0 ? 200 : 110); flares();
   };
-  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : light(how)) };
+  const follow = how => () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], k = J.courier;
+    if (ph.to) go(M.marks[0] ?? J.goal, 1100);
+    else if (run.phase === 4 || !k) { const e = near(jets(), f.pos); if (e) dog(e); else go(J.goal, 1300); }
+    else {
+      const r = J.range, wary = J.told || J.look > 0, want = how === 'crowd' ? 500 : how === 'dawdle' ? 9000 : skill().stick < 0.7 ? 2600 : 1900, h = Math.atan2(-(k.pos.x - f.pos.x), -(k.pos.z - f.pos.z));
+      const y = wary && !how ? 115 : run.phase === 0 ? 700 : Math.max(330, Math.min(900, k.pos.y - 60));
+      toward({ x: f.pos.x - Math.sin(h) * 2500, y, z: f.pos.z - Math.cos(h) * 2500 });
+      const v = r > want + 300 ? 1 : r < want - 300 ? -1 : 0; inp.boost = v > 0 ? 0.8 : 0; inp.brake = v < 0 || f.speed > 285 && r < want + 100 ? 1 : 0;
+    }
+    water(J.told || J.look > 0 ? 70 : 110); flares();
+  };
+  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : light(how)) };
 }

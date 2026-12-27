@@ -16,7 +16,7 @@ export const SMALLLIGHT = {
   brief: ['a12Brief1', 'd12Brief2', 'd12Brief3'],
   expect: 'The beacon beeps faster and higher as you point at it. Two helicopters are after the same light. Then Drover One lands on the water beside it, and cannot move for a minute: keep everybody off.',
   suits: { by: 'turn', text: 'One that turns well does best: you will not be far from the raft.' },
-  lives: 4, par: 330, ranks: { S: 11000, A: 9000, B: 6000 },
+  lives: 4, par: 330, ranks: { S: 12000, A: 10500, B: 7500, easy: { S: 9750, A: 8900, B: 7000 }, hard: { S: 14600, A: 12500, B: 8000 } },
   whys: { taken: 'They found Ember Two first', drover: 'Drover One was shot down' },
   hints: { taken: 'Turn until the beeps come fastest, then fly straight that way. Or watch the radar: the helicopters are going there too.', drover: 'Meet each flight before it reaches the water. A lock or a hit turns it on you. The helicopters first: they do not stop.' },
   bar: 'Beacon',          // (the bar on the readout is how well it is heard)
@@ -85,7 +85,8 @@ export class SmallLight {
     this.raft = new THREE.Vector3(goal.x + q[0], 0.4, goal.z + q[1]); this._here(this.raft);
     this.found = !!was; this.tookFind = was?.tookFind ?? 0; this.t = 0; this.beep = 0; this.lamp = 0; this.s = 0; this.over = 0; this.phase = -1;
     this.facts = { at: -1, done: 0, total: 0, complete: false, left: undefined, far: undefined, failed: undefined };
-    this.hunters = new Hunters(combat); this.helis = []; this.there = new Set(); this.drover = null; this.most = R.armour[L] ?? R.armour.normal; this.hpWas = was?.hp ?? 1; this.sat = 0; this.v = 0;
+    this.hunters = new Hunters(combat); this.helis = []; this.there = new Set(); this.drover = null; this.most = R.armour[L] ?? R.armour.normal; this.hpWas = was?.hp ?? 1; this.sat = 0; this.v = 0; this.good = true; this.sure = 0;          // (the bar is how well the beacon is heard: full is good)
+   
     this.at = { x: goal.x, y: 60, z: goal.z, name: 'Last seen' };
     this.fly = (f, dt) => this._fly(f, dt); this._a = new THREE.Vector3(); this._to = new THREE.Vector3();
     combat._friendKind?.('transport');          // (his shape is built now, not as he comes in)
@@ -200,7 +201,7 @@ export class SmallLight {
     if (run.phase <= 1 && !(this.sat >= this.R.load) && (this.lamp -= dt) <= 0) { this.lamp = 1.5; if (this._flat(this.raft) < 5000) { this._a.copy(this.raft); this._a.y = 1.6; C._spawn?.('glare', this._a, 0, 0, 0, 0.32, 5, 8); } }
     if (run.phase <= 0) { this._seek(dt, run); return; }
     this.hunters.update(dt); this._harass(dt);
-    const d = this.drover; this.sure = 1; if (run.phase < 3) { this.at.name = 'Ember Two'; this.at.x = this.raft.x; this.at.z = this.raft.z; }
+    const d = this.drover; this.sure = null; if (run.phase < 3) { this.at.name = 'Ember Two'; this.at.x = this.raft.x; this.at.z = this.raft.z; }
     if (d && !d.alive && run.phase < 3) { f.failed = 'drover'; return; }
     if (!d) { f.complete = true; return; }
     this.hpWas = d.alive ? d.hp / d.maxHp : this.hpWas;

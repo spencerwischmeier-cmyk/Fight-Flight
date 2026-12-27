@@ -57,7 +57,7 @@ function fly(id, dice, { by = 'sharp', how = null, from = null, until = null, ea
     if (carrier.on) carrier.pos.addScaledVector(carrier.vel, dt);
     c.update(dt, inp, now); now += dt; if (run.phase !== was) { was = run.phase; parts.push(Math.round(now)); }
     emit('tick', dt, inp, now);
-    if (show && Math.round(now * 60) % (+process.env.STEP || 600) === 0) { const j = game.missions.job; console.log(`  ${Math.round(now)} s part ${run.phase + 1} jet ${Math.round(f.pos.x)} ${Math.round(f.pos.y)} ${Math.round(f.pos.z)}, foes ${c.alive}, damage ${Math.round(c.player.damage)}, ammo ${c.player.ammo}; ${id === 'long-swell' ? `hits ${j?.hits} tenders ${j?.afloat} sent ${j?.sent} wings ${j?.wings.map(w => `${w.alive ? Math.round(w.hp) : 'gone'}/${w.kills}/${Math.round(w.dist)}`)} three ${j?.three.map(e => e.alive ? Math.round(e.dist) : 'x')} hunters ${j?.hunters.list.length}` : `${j?.stage ?? 'seek'} s ${Math.round(j?.s ?? 0)} heard ${(j?.sure ?? 0).toFixed(2)} hp ${Math.round(j?.drover?.hp ?? 0)} helis ${j?.helis.filter(e => e.alive).length} over ${j?.over.toFixed(1)}`}`); }
+    if (show && Math.round(now * 60) % (+process.env.STEP || 600) === 0) { const j = game.missions.job; console.log(`  ${Math.round(now)} s part ${run.phase + 1} jet ${Math.round(f.pos.x)} ${Math.round(f.pos.y)} ${Math.round(f.pos.z)}, foes ${c.alive}, damage ${Math.round(c.player.damage)}, ammo ${c.player.ammo}; ${id === 'long-swell' ? `hits ${j?.hits} tenders ${j?.afloat} sent ${j?.sent} wings ${j?.wings.map(w => `${w.alive ? Math.round(w.hp) : 'gone'}/${w.kills}/${Math.round(w.dist)}`)} three ${j?.three.map(e => e.alive ? Math.round(e.dist) : 'x')} hunters ${j?.hunters.list.length}` : id === 'following-sea' ? `leg ${j?.leg} range ${Math.round(j?.range ?? 0)} sure ${(j?.m1 ?? 0).toFixed(2)} noticed ${j?.noticed} look ${(j?.look ?? 0).toFixed(1)} at ${j?.courier ? [j.courier.pos.x, j.courier.pos.y, j.courier.pos.z, j.courier.speed].map(Math.round) : '-'} speed ${Math.round(f.speed)}` : `${j?.stage ?? 'seek'} s ${Math.round(j?.s ?? 0)} heard ${(j?.sure ?? 0).toFixed(2)} hp ${Math.round(j?.drover?.hp ?? 0)} helis ${j?.helis.filter(e => e.alive).length} over ${j?.over.toFixed(1)}`}`); }
     each?.(run, now); if (until?.(run, now)) break;
   }
   const r = run.result ?? run.abandon(), s = score(m, r); game.end();
@@ -71,7 +71,7 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
 {
   const L = game.missions.list; check('the list has both acts, numbered on', L.length === MISSIONS.length + ACT_TWO.length && L[10]?.number === 11 && L[10].act === 2 && L[11].number === 12, JSON.stringify(L.slice(9).map(x => [x.number, x.id])));
   check('the first act alone is the campaign still (nobody who had finished it has it taken away)', game.missions.campaign.done && game.missions.campaign.missions === MISSIONS.length);
-  check('each has a job to run it and a kind the briefing knows', ACT_TWO.every(m => m.act === 2 && m.id && m.checkpoints && m.ship && m.home === 'carrier'));
+  check('each is marked as of the second act, with checkpoints and a way home', ACT_TWO.every(m => m.act === 2 && m.checkpoints && m.phases.at(-1).mood === 'home' && m.phases.at(-1).to));
 }
 // ---- Long Swell
 {
@@ -101,6 +101,17 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
   const slow = fly('small-light', 13, { by: 'slow' }); console.log('     slow:', line(slow));
   const lost = fly('small-light', 5, { each: run => { if (run.phase === 2) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands as he leaves the water', k?.phase === 2 && k.keep.job.hp > 0, JSON.stringify(k));
   if (k) { const again = fly('small-light', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won', again.won && !again.said.includes('a12Go'), again.said.join(' ')); }
+}
+// ---- Following Sea
+{
+  const A = []; for (let k = 1; k <= Math.max(flights, 3); k++) { let near = 1e9, far = 0; const r = fly('following-sea', k * 7, { each: run => { const j = game.missions.job; if (run.phase >= 1 && run.phase <= 3 && j?.courier) { near = Math.min(near, j.range); far = Math.max(far, j.range); } } }); A.push(r); console.log('     Following Sea, sharp:', line(r), `; between ${Math.round(near)} and ${Math.round(far)} m behind it`); }
+  const r = A.find(x => x.won); check('Following Sea: followed all the way, and home', !!r);
+  if (r) { const all = ['a13Go', 'a13Rules', 'e13Boy', 'a13Door', 'a13Two', 'e13Behind', 'e13Nobody', 'a13Lied', 'e13After', 'a13There', 'a13Polite', 'a13Home']; check('  its story is heard, in all three voices', all.every(k => r.said.includes(k)), all.filter(k => !r.said.includes(k)).join(' ')); check('  the table adds up', sum(r), JSON.stringify(r.rows)); check('  the weather clears as he goes home', r.skies.includes('overcast over 30')); }
+  const crowd = fly('following-sea', 7, { how: 'crowd' }); console.log('     right behind it:', line(crowd)); check('  whoever sits on its tail is seen', !crowd.won && crowd.why === 'seen', crowd.why);
+  const slowly = fly('following-sea', 7, { how: 'dawdle' }); console.log('     too far behind:', line(slowly)); check('  and whoever dawdles loses it', !slowly.won && slowly.why === 'gone', slowly.why);
+  const slow = fly('following-sea', 13, { by: 'slow' }); console.log('     slow:', line(slow));
+  const lost = fly('following-sea', 5, { each: run => { if (run.phase === 2 && run.time > 140) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands at the Tines', k?.phase === 2 && k.keep.job.leg >= 5, JSON.stringify(k?.keep.job));
+  if (k) { let first = null; const again = fly('following-sea', 6, { from: k, each: (run, now) => { if (now > 3) first ??= game.missions.job.range; } }); console.log('     from the checkpoint:', line(again), `; ${Math.round(first)} m behind it as it begins`); check('  taken up again he is behind it, and it can be won', again.won && first > 900 && first < 3200, String(first)); }
 }
 check('nothing is left when a sortie is over', !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on);
 console.log(fails ? `FAILED ${fails}` : 'all passed');

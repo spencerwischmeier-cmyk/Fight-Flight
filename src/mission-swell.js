@@ -18,7 +18,7 @@ export const SWELL = {
   brief: ['a11Brief1', 'a11Brief2', 'a11Brief3'],
   expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
   suits: { by: 'speed', text: 'A fast one does well: it is a long way to the tenders, and back.' },
-  lives: 4, par: 330, leaks: 6, ranks: { S: 11000, A: 9000, B: 6000 },
+  lives: 4, par: 330, leaks: 6, ranks: { S: 13000, A: 11000, B: 6000, easy: { S: 8900, A: 7700, B: 5500 }, hard: { S: 16000, A: 11300, B: 8500 } },
   through: { one: 'A missile', many: 'missiles', row: 'Hits on the Morrow', why: 'The Morrow was hit too often' },
   hints: { leak: 'With each tender gone the flights come more slowly. A lock or a hit turns an attacker on you, and off the Morrow.' },
   goal: { island: 'Gull Rocks', reach: 500, town: { x: 30000, z: 62500, name: 'Morrow' } },
@@ -28,7 +28,7 @@ export const SWELL = {
   // the tenders and the warships with them, metres from the goal; how often one of them sends a flight up, and what is in it
   battle: {
     tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
-    first: 3, every: { easy: 45, normal: 36, hard: 35 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.42 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
+    first: 3, every: { easy: 45, normal: 36, hard: 35 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
     flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
   },
   calls: { leak: ['a11Hit', null, 'a11Hit2', null], lastLeak: 'a11Last', win: 'a11Win' },
