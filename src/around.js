@@ -207,7 +207,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const wood = step01(0.505, 0.545, N + (r2 - 0.5) * 0.03) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330));
       // (thinner far up the hill, where a wood is only the look of a wood)
       const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), keep = (0.90 - 0.60 * far) * wood;
-      if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.40 ? 0 : r2 < 0.50 ? 4 : r2 < 0.66 + 0.2 * rim ? 1 : r2 < 0.98 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind, 0.42); continue; }
+      if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.42 ? 0 : r2 < 0.62 ? 4 : r2 < 0.84 + 0.1 * rim ? 1 : r2 < 0.985 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind, 0.42); continue; }
       if (steep > 0.24) continue;
       const patch = grain(p.x / 420, p.z / 420, 1), scrub = step01(0.44, 0.60, patch) * (1 - wood) * step01(5, 12, y) * (1 - 0.85 * step01(650, 1250, away));
       if (r > 0.976 && y > 9 && !lane(u, v)) put(u, v, 6 + 7 * rnd(), r2 < 0.38 ? 1 : r2 < 0.68 ? 2 : 5, 0.35);
@@ -309,7 +309,7 @@ export function paintedSheet(data) {
 // How wide each picture of a tree is for its height, and how light the kinds that are photographs are (their own mean, a third up: a photograph has the shade between the leaves in it). For every shader that draws them
 export const LEAVES = /* glsl */`
 float wideOf(float k) { return k < 0.5 ? 0.54 : k < 1.5 ? 0.65 : k < 2.5 ? 0.98 : k < 4.5 ? 0.59 : 1.02; }
-vec3 leafOf(float k, float a, float b) { return mix(vec3(1.10, 1.0, 0.82), vec3(0.92, 1.0, 1.08), a) * (0.78 + 0.44 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.050 : k < 2.5 ? 0.058 : k < 3.5 ? 0.066 : k < 4.5 ? 0.076 : k < 5.5 ? 0.058 : k < 8.25 ? 0.031 : 0.056); }
+vec3 leafOf(float k, float a, float b) { return mix(vec3(1.05, 1.0, 0.92), vec3(0.88, 1.0, 1.16), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.055 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.033 : 0.040); }
 `;
 export function treePictures() {
   const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];
@@ -485,8 +485,8 @@ void main() {
   { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard; }
   // (tools/baketrees.py writes the square root of a colour whose mean brightness is 0.10)
   vec3 c = t.rgb * t.rgb * 10.0; float bright = dot(c, vec3(0.2126, 0.7152, 0.0722)), l = min(0.12 + 0.30 * bright, 0.95);
-  vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.6, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
-  float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.70;
+  float round1 = vPic.x > 0.8 ? 0.30 : 0.62; vec3 n = normalize(vec3(vSide.x * round1 + (l - 0.4) * 0.9, 0.30 + 0.9 * l, 0.75));      // (round, a stand or a rock hardly, and every bough lit from its own top)
+  float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.64;
   float open = (0.32 + 0.92 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
   vec3 col = vAlb * c * 0.70 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);

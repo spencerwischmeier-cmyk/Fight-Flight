@@ -37,7 +37,7 @@ vec3 lamplight(vec3 p, vec3 N) {
     for (int i = 0; i < 4; i++) { vec3 d = vec3(21.0, 29.5, 6.0 + 13.0 * float(i)) - p; float q = dot(d, d); l += vec3(1.0, 0.60, 0.23) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 400.0 / (q + 210.0); }
     vec3 d = vec3(20.5, 28.0, -30.0) - p; float q = dot(d, d); l += vec3(1.0, 0.86, 0.66) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 950.0 / (q + 420.0);
     // and red ones low over the parked aircraft aft and forward of the island: a red light leaves the eye used to the dark
-    d = vec3(24.0, 27.0, 58.0) - p; q = dot(d, d); l += vec3(1.0, 0.085, 0.04) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 620.0 / (q + 240.0); d = vec3(24.0, 27.0, -40.0) - p; q = dot(d, d); l += vec3(1.0, 0.085, 0.04) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 620.0 / (q + 240.0);
+    d = vec3(24.0, 27.0, 58.0) - p; q = dot(d, d); l += vec3(1.0, 0.085, 0.04) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 440.0 / (q + 240.0); d = vec3(24.0, 27.0, -40.0) - p; q = dot(d, d); l += vec3(1.0, 0.085, 0.04) * max(dot(N, d) / sqrt(q) + 0.12, 0.0) * 440.0 / (q + 240.0);
   }
   l *= uLights * uLights * 0.72;
   if (uFire > 0.0) { vec3 d = uFireAt - p; float q = dot(d, d); l += uFire * vec3(1.0, 0.46, 0.16) * max(dot(N, d) / sqrt(q) + 0.25, 0.0) * 60.0 / (q + 9.0); }
