@@ -5,8 +5,7 @@
 // glass and the floor mirror that picture, so everything stands in one light.
 //
 // What it costs: seven draw calls (four more than the painted wall it stands in for) and 53,000 triangles, no light and no pass; some 620 sums and 8 looks a point of the picture, a third of
-// a low flight's; about 24 MB on the card while the hangar is open. Its pictures (12 MB of them) are sent behind the title, one at a time, and stay until a flight begins (round 20: the way to
-// every flight leads through the hall now, and each visit began with a long frame, all of it again: 45 to 85 ms of script here).
+// a low flight's; about 24 MB on the card while the hangar is open, given back when it shuts.
 // The clouds, the sea and the land are not to be seen behind the walls. Run by hangar-works.js: `frame()` each drawn frame of the showroom, `leave()` after.
 import * as THREE from 'three';
 import { game, on } from './game.js';
@@ -184,7 +183,9 @@ export function paintMarks(size = 1024) {
 // summed by how much light each gives there: red for the row over it, green for those along the walls; blue: how much of the hall it hides from
 // the floor. 96 points a side, 30 metres; about six milliseconds, once an aircraft.
 export const SHADE = 96, SHADE_WIDE = 30;
-export function shadeOf(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x n, 1 under the aircraft (x to the right, z down)
+const shades = new WeakMap(), masks = new Map();      // (worked out once for each aircraft and kept, 74 KB: a visit used to begin with it. SMOOTH, round 20)
+export function shadeOf(mask, n, wide) { let d = n ? null : shades.get(mask); if (!d) { d = shadeFrom(mask, n, wide); if (!n) shades.set(mask, d); } return d; }
+function shadeFrom(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x n, 1 under the aircraft (x to the right, z down)
   const out = new Uint8Array(n * n * 4), k = n / wide, at = (x, z) => { const i = x * k + n / 2 - 0.5, j = z * k + n / 2 - 0.5, a = Math.floor(i), b = Math.floor(j); if (a < 0 || b < 0 || a >= n - 1 || b >= n - 1) return 0; const u = i - a, v = j - b, o = b * n + a; return (mask[o] * (1 - u) + mask[o + 1] * u) * (1 - v) + (mask[o + n] * (1 - u) + mask[o + n + 1] * u) * v; };
   let wash = Float32Array.from(mask), t = new Float32Array(n * n);
   for (let pass = 0; pass < 3; pass++) { const r = Math.round(1.05 * k); for (const [s, q] of [[1, n], [n, 1]]) { for (let a = 0; a < n; a++) { let sum = 0; const from = a * q; for (let i = 0; i <= r; i++) sum += wash[from + i * s]; for (let i = 0; i < n; i++) { t[from + i * s] = sum / (2 * r + 1); if (i + r + 1 < n) sum += wash[from + (i + r + 1) * s]; if (i - r >= 0) sum -= wash[from + (i - r) * s]; } } [wash, t] = [t, wash]; } }
@@ -195,7 +196,8 @@ export function shadeOf(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x 
   }
   return out;
 }
-function maskOf(id, box, a, b) {      // the outline (nose to the right in its picture) laid on the floor's own net, nose to -z; `a`: the middle of the net along z
+function maskOf(id, box, a) { const k = `${id} ${a} ${box.min.x} ${box.max.x} ${box.min.z} ${box.max.z}`; let m = masks.get(k); if (!m) masks.set(k, m = maskFrom(id, box, a)); return m; }
+function maskFrom(id, box, a) {      // the outline (nose to the right in its picture) laid on the floor's own net, nose to -z; `a`: the middle of the net along z
   const d = OUTLINES[id] ?? OUTLINES.dl9, xy = d.match(/-?\d*\.?\d+/g).map(Number); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < xy.length; i += 2) { x0 = Math.min(x0, xy[i]); x1 = Math.max(x1, xy[i]); y0 = Math.min(y0, xy[i + 1]); y1 = Math.max(y1, xy[i + 1]); }
   const n = SHADE, k = n / SHADE_WIDE, c = canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.beginPath();
   for (let i = 0; i < xy.length; i += 2) { const z = box.max.z - (xy[i] - x0) / (x1 - x0) * (box.max.z - box.min.z) - a, x = box.min.x + (xy[i + 1] - y0) / (y1 - y0) * (box.max.x - box.min.x); g.lineTo(x * k + n / 2, z * k + n / 2); }
@@ -227,12 +229,13 @@ export class HangarRoom {
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
   }
-  // The pictures on the card and his own aircraft's shadow, before the first visit: one thing at a time, and nothing while somebody flies
+  // The pictures on the card (12 MB) and his own aircraft's shadow, before the first visit: one thing at a time, and nothing while somebody flies. They stay until a flight begins (round 20: the way to every
+  // flight leads through the hall now, and each visit began with all of it again in one long frame, 45 to 85 ms of script here)
   async _ahead(rest) {
     if (this.sending || !this.ok) return; this.sending = true; const r = this.jet.renderer;
     try {
       if (!this.pmrem && !this.up && !game.started) { const was = r.getRenderTarget(); try { r.setRenderTarget(game.world?.hdr ?? null); this._blur().compileCubemapShader(); } finally { r.setRenderTarget(was); } }
-      for (const [k, make] of this._pictures()) { await rest(); if (this.up || game.started) return; r.initTexture(this.U[k].value ??= make()); } await rest(); if (!this.up && this.jet.model) this._shadeData(this.jet.model); } catch (e) { console.warn('the hall ahead', e); } finally { this.sending = false; }
+      for (const [k, make] of this._pictures()) { await rest(); if (this.up || game.started) return; r.initTexture(this.U[k].value ??= make()); } await rest(); const M = this.jet.model, box = M?.size?.box; if (!this.up && box) shadeOf(maskOf(M.id, box, (box.min.z + box.max.z) / 2)); } catch (e) { console.warn('the hall ahead', e); } finally { this.sending = false; }
   }
   _pictures() {
     const tex = (im, set) => { const t = new THREE.Texture(im); Object.assign(t, set); t.needsUpdate = true; return t; }, tile = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }, H = this.has;
@@ -240,13 +243,12 @@ export class HangarRoom {
       ['uMarks', () => tex(H.marks ??= paintMarks(768), { minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, flipY: false })]];
   }
   _letGo() { const U = this.U; if (this.up) return; for (const k of ['uLight', 'uSheet', 'uGrain', 'uMarks']) { U[k].value?.dispose(); U[k].value = null; } }
-  _blur() { return this.pmrem ??= new THREE.PMREMGenerator(this.jet.renderer); }      // (one, kept: a new one builds its shader afresh)
-  _shadeData(M) { const k = M.id, box = M.size?.box; if (!box) return null; const z = (box.min.z + box.max.z) / 2; let d = (this.shades ??= new Map()).get(k); if (!d || d.z !== z) this.shades.set(k, d = { z, data: shadeOf(maskOf(k, box, z)) }); return d.data; }      // (37 KB an aircraft, worked out once)
+  _blur() { return this.pmrem ??= new THREE.PMREMGenerator(this.jet.renderer); }      // (never used, only kept: while one of its kind is there, the one _look makes finds its shader built)
   // Its seven shaders are ordered behind the title, one at a time, and the browser builds them beside the game (`order` in main.js says how): all of them in the frame the hangar first opened made it a long one.
   // (The chocks wear what the other things wear, and have no shape yet. Twice: for the hall as it is seen, and for its own look round, _look, where none of the scene's lamps burn: every shader is built for a count of lamps)
-  _order(mesh, once = false) {
+  _order(mesh) {
     const r = this.jet.renderer, to = game.world?.hdr; if (!r?.compile || !to || !game.camera) return; const was = r.getRenderTarget();
-    try { r.setRenderTarget(to); r.compile(mesh, game.camera, this.jet.scene); if (!once && !/mirror|dust/.test(mesh.name)) r.compile(mesh, game.camera); } catch (e) { console.warn('the hall ahead', e); } finally { r.setRenderTarget(was); }
+    try { r.setRenderTarget(to); r.compile(mesh, game.camera, this.jet.scene); if (!/mirror|dust/.test(mesh.name)) r.compile(mesh, game.camera); } catch (e) { console.warn('the hall ahead', e); } finally { r.setRenderTarget(was); }
   }
   _mat(vertexShader, fragmentShader, more = {}) { return new THREE.ShaderMaterial({ uniforms: this.U, vertexShader, fragmentShader, ...more }); }
   _things(F, lit) {
@@ -313,7 +315,7 @@ export class HangarRoom {
       this.lampsAt(dark ? 0 : 1); U.uRoom.value = this.black ??= (() => { const f = new Uint8Array([6, 6, 7, 255]), t = new THREE.CubeTexture(Array.from({ length: 6 }, () => { const d = new THREE.DataTexture(f, 1, 1); d.needsUpdate = true; return d; })); t.needsUpdate = true; return t; })();
       const keep = U.uToStage.value.clone(), glass = U.uLampGlass.value; U.uToStage.value.identity(); U.uLampGlass.value = 26; this.dust.visible = this.mirror.visible = false; const blend = this.floor.material.blending; this.floor.material.blending = THREE.NoBlending; this.floor.renderOrder = -10;
       scene.add(this.group); eye.position.set(0, 2.2, 0); scene.add(eye); r.autoClear = true;
-      try { eye.update(r, scene); const P = this._blur(), env = P.fromCubemap(cube.texture); P._pingPongRenderTarget?.dispose(); e = this.env[key] = { cube, env }; }
+      try { eye.update(r, scene); const P = new THREE.PMREMGenerator(r), env = P.fromCubemap(cube.texture); P.dispose(); e = this.env[key] = { cube, env }; }
       finally { r.setRenderTarget(rt); r.autoClear = auto; home?.add(this.group); U.uToStage.value.copy(keep); U.uLampGlass.value = glass; this.dust.visible = this.mirror.visible = true; this.floor.material.blending = blend; this.floor.renderOrder = -3; this.lampsAt(...was); }
     }
     U.uRoom.value = e.cube.texture; j.studioEnv = e.env.texture; j.scene.environment = e.env.texture; this.sees = key;
@@ -322,7 +324,7 @@ export class HangarRoom {
   _shade() {
     const j = this.jet, box = j.model?.size?.box; this.shadeFor = j.model; if (!box) return;
     { const G = j.model.anchors?.gear ?? [], C = this.chocks; C.geometry.dispose(); C.visible = G.length >= 3; if (C.visible) { const S = j.stage.group, v = new THREE.Vector3(), F = chocks(G.map(p => { v.copy(p); S.updateMatrix(); v.applyMatrix4(S.matrix.clone().invert()); return [v.x, v.z]; })), n = F.pos.length / 3, l = new Uint8Array(n * 3); for (let i = 0; i < n; i++) { l[i * 3] = 120; l[i * 3 + 1] = 52; l[i * 3 + 2] = 34; } C.geometry = this._things(F, l); } }
-    try { const z = (box.min.z + box.max.z) / 2, data = this._shadeData(j.model), t = new THREE.DataTexture(data, SHADE, SHADE); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; const old = this.U.uShade.value; this.U.uShade.value = t; if (old && old !== this.none) old.dispose(); this.U.uShadeAt.value.set(0, z, 1 / SHADE_WIDE, 1); } catch (e) { console.warn('No shadow under it:', e?.message ?? e); }
+    try { const z = (box.min.z + box.max.z) / 2, data = shadeOf(maskOf(j.model.id, box, z)), t = new THREE.DataTexture(data, SHADE, SHADE); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; const old = this.U.uShade.value; this.U.uShade.value = t; if (old && old !== this.none) old.dispose(); this.U.uShadeAt.value.set(0, z, 1 / SHADE_WIDE, 1); } catch (e) { console.warn('No shadow under it:', e?.message ?? e); }
   }
   // The lamps come on one row after the other (`slow`: the moment an aircraft has been won), or go out
   light(dark, slow = false) { if (dark === this.dark && !slow) return; this.dark = dark; this.when = 0; this.slow = slow && !dark; if (this.slow) this.lampsAt(0); }
