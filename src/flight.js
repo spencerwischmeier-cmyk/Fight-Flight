@@ -400,7 +400,7 @@ export class Flight {
         // That hand-over fades with how far over the jet is and how hard the stick is held, so nothing jumps.
         const onBack = smooth(0.1, -0.15, this.up.y), pulling = smooth(0.1, 0.3, Math.abs(sy));
         const help = 1 - onBack * pulling;
-        if (help > 0) this._turnWorld(this.forward, clamp(wrap(cb * BANK + this.rock[0] - this.bank) * LEAN, -200 * DEG, 200 * DEG) * horizon * help * dt * tune.roll);
+        if (help > 0) this._turnWorld(this.forward, clamp(wrap(cb * BANK + this.rock[0] - this.bank) * LEAN, -260 * DEG, 260 * DEG) * horizon * help * dt * tune.roll);
         // and let the nose settle back to the horizon as the stick is let go
         const rest = (1 - smooth(0.04, 0.16, Math.abs(sy))) * smooth(0.1, 0.3, this.up.y);
         if (rest > 0) this._turnWorld(this._level, -this.pitch * ease(dt, 0.4 * rest) * horizon);
