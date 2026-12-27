@@ -938,7 +938,7 @@ export class Sound {
       track = this.lastTrack = P.last = P.shift();
     }
     deck.el.src = `${BASE}music/${track[0]}.mp3`;
-    if (deck === this.deck.calm) this.tune.calm.gain.value = CLEAR[track[0]] ?? 0;
+    if (this.tune?.calm && deck === this.deck.calm) this.tune.calm.gain.value = CLEAR[track[0]] ?? 0;
     deck.level = track[1] ?? 1; deck.kind = want; deck.track = track[0]; deck.still = false;
     this._note('music', track[0]);
     return true;
