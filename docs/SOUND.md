@@ -264,3 +264,4 @@ nothing a phone can play (it is laid over with a crack for now); a version with 
   a line at the foot of the screen says so for as long as it is so.
 - `GIVEWAY` 0.4 (0.5): the radio goes 8 dB down, not 6, for as long as the cockpit's own voice speaks (COMBAT's wish).
 - The 67 lines and six effects of rounds 21 and 22, measured one by one against a dozen of the same speaker's: all within 2.6 dB of their middle, none needs a `TRIM`; `nearMiss` -10.5 dB and `skimmerBy` -11.5 stand where a passing jet does.
+- The full fight (`mixlab chase`) with all of it: -11.3 LUFS, peak -1.0 dB (round 12: -11.7 and -0.6); on a phone words -7 to -9 with the music gone down from -14 to -21, blasts -8 and the limiter at most 5 dB down for a moment (1.7 on the mean while three go off). Nothing to change.
