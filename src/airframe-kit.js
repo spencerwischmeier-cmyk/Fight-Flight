@@ -1380,7 +1380,7 @@ export function probes(body, zs, k = 0.9) {
     const w = body.fus(z).w * k, y = body.topY(z, w), foot = new THREE.BoxGeometry(0.11, 0.012, 0.09), p = foot.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getX(i) * s > 0) p.setZ(i, p.getZ(i) * 0.5 - 0.05);                 // (swept forward, and narrower at its tip)
     const tube = new THREE.CylinderGeometry(0.005, 0.011, 0.24, 5); tube.rotateX(-Math.PI / 2); tube.translate(s * 0.055, 0, -0.14);
-    for (const g of [foot, tube]) { g.rotateZ(s * 0.35); g.translate(s * (w + 0.045), y + 0.012, z); out.push(flat(g)); }
+    for (const g of [foot, tube]) { g.rotateZ(s * 0.35); g.translate(s * (w + 0.045), y + 0.012, z); out.push(flat(g, 4, 0.55)); }      // (a shade under the coat, as bare steel is: black, they were two dashes of ink on every pale nose: round 26)
   }
   return out;
 }

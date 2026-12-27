@@ -10,7 +10,7 @@ export default {
     fold: { nose: [0.4, 0, 0, 88], main: [0.26, 225, 0, 88] } },
   // one dark sheet of glass, the middle picture tallest, hardly a coaming, a side stick
   cockpit: { age: 'glass', tint: [0.042, 0.05, 0.05], pz: 0.76, over: 0.03, lip: 14, sill: 0.085, stick: 'side', oneScreen: true,
-    screens: { radar: [-0.29, -0.115, 0.02, 0.165], attitude: [-0.115, 0.115, 0.02, 0.225], status: [0.115, 0.29, 0.02, 0.165] },
+    screens: { radar: [-0.29, -0.115, 0.02, 0.21], attitude: [-0.115, 0.115, 0.02, 0.21], status: [0.115, 0.29, 0.02, 0.21] },
     dials: [['compass', 0, 0.305, 0.026]], glass: [13, -8, 11, 0.007] },
   hook: { z: 4.35, len: 1.7 }, tank: null,
   plan: { wing1: [1, 0.35, 0.4], hole: [-0.6, 1.4], panel: [0.5, 0.4], edge: ['elevonL', 0.5], wing2: [-1, 0.42, 0.4], door: [-0.6, 4.3], petal: ['lid', 0.35], tip: ['tailL', 0.8] },
