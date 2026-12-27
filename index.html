@@ -621,6 +621,7 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
 #status:not(.bad)::after{content:"";display:block;width:min(220px,60vw);height:2px;margin:14px auto 0;background:var(--line);background-image:linear-gradient(var(--amber),var(--amber));background-size:calc(var(--done,0)*100%) 100%;background-repeat:no-repeat;transition:background-size .2s linear}
 body.ready:not(.holding) #status::after{display:none}
 body.holding :is(.hud,.pads,.steer,.tools,#radio,#objective,#hudc,#toast,#film-skip,#takeoff){visibility:hidden!important}      /* (a flight that waits for its shaders: main.js, hold) */
+body.holding #status{z-index:80;color:var(--ink);text-shadow:0 1px 8px rgba(0,0,0,.8)}
 #start.soon .go button{opacity:.55}
 #status.bad{letter-spacing:.04em;text-transform:none;font-size:14px;color:var(--ink);background:rgba(14,19,27,.96);padding:14px 18px;border-radius:12px;border:1px solid var(--line)}
 </style>

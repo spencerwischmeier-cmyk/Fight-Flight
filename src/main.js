@@ -702,11 +702,11 @@ let photo = null;                                // photo mode (src/photo.js): t
 const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null, place: '' };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
-// A page of the way in that lies over the whole picture (the list of missions, free flight's own: both opaque, src/menus.js). Until round 20 the world was drawn behind them sixty times a second for nobody, and a
+// A page of the way in that lies over the whole picture, opaque (the list of missions, free flight's own, the pilot's, the debrief with its picture: src/menus.js). Until round 20 the world was drawn behind them sixty times a second for nobody, and a
 // phone in the hand grew warm over a list. Nothing moves and nothing is drawn while one is up; what is being got ready (skies, shaders, shapes) goes on, and has the chip to itself.
-const pages = [$('mission-list'), $('free')], missionPage = $('mission');
+const pages = [['mission-list', 'mission'], ...($('db-pic') ? [['mission-debrief', 'mission']] : []), ['free'], ['pilot']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
 let covered = false;
-const underPage = () => !started && ((!!pages[0] && !pages[0].hidden && !!missionPage && !missionPage.hidden) || (!!pages[1] && !pages[1].hidden));
+const underPage = () => { if (started || replay?.on) return false; for (const p of pages) if (!p[0].hidden && !p[1]?.hidden) return true; return false; };
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden || lost) { last = now; return; }

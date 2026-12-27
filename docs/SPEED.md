@@ -64,7 +64,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 | Place (draws; triangles, shadows counted) | before | now |
 |---|---|---|
 | title, main menu | 51; 120,000 | the same (the world behind it) |
-| the list of missions, free flight's page | 50; 113,000 | **0**: they are opaque, and nothing is drawn or moved behind them (`underPage` in main.js: a new opaque page belongs in it) |
+| the list of missions, free flight's page | 50; 113,000 | **0**: they are opaque, and nothing is drawn or moved behind them (`pages` in main.js: a new opaque page belongs in it) |
 | the briefing table | 39 to 63; 87,000 | the same. A point of it costs 100 to 750 sums and no look at a picture: less than half of the title's |
 | choosing an aircraft (the hall) | 82; 195,000 | the same, but its first frame: 12 MB of pictures sent, one shader built and 70 to 95 ms of script at every visit; now 0.2 MB, none, under 12 ms |
 | the first flight from there | one shader in its first frame (the hall's painted wall) | none |
