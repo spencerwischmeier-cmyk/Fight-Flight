@@ -151,6 +151,7 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
     if (!m?.mine || m.by || m.quiet || told > 1 || game.mode === 'school' || ++sent !== 4 || !K.clear()) return;
     told++; game.store.set('ride-told', String(told)); game.toast?.(`Keep ${game.controls?.pad ? 'Circle' : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'Missile' : 'F'} down to ride along`, 'info');
   });
+  on('landing:begin', () => K.end('landing'));
   on('hit', () => K.end('danger'));
   on('begin', () => { K.end('begin'); K.last = -1e9; sent = 0; });
   on('end', () => K.end('end'));

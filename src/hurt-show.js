@@ -40,7 +40,7 @@ export function installHurt(game, on, emit = () => {}) {
   }
   // (never while a missile is after the player: then everything on the display is needed)
   const chased = () => { if (combat.threat) return true; for (const m of combat.missiles) if (m.alive && m.target?.isPlayer) return true; return false; };
-  const clear = () => { for (const c of ['hurt-1', 'hurt-2', 'cut-out']) root.classList.toggle(c, false); bad = 0; cut = false; hitAt = -9; if (lamps) lamps.visible = false; };
+  const clear = () => { root.classList.toggle('snap-ready', false); ready = false; for (const c of ['hurt-1', 'hurt-2', 'cut-out']) root.classList.toggle(c, false); bad = 0; cut = false; hitAt = -9; if (lamps) lamps.visible = false; };
   on('hit', (d, why, graze) => { if (graze !== true) hitAt = game.time; });
   on('end', clear); on('begin', clear); on('respawn', clear);
   on('ahead', () => { if (game.jet?.cockpit?.seat !== seat) fitLamps(); });      // (its shader behind the title, not in the first frame of a flight)
@@ -81,7 +81,7 @@ export function installHurt(game, on, emit = () => {}) {
   // The snap turn (flight.js), as it begins: a jolt, a thump in the hands, the news 'snap'; 'snap:past' (e) if somebody was sitting behind the
   // player to be thrown past him, 'snap:seen' if a friend is near enough to have watched. And for a pilot who has never done one, a word when he is
   // slow with the brake on and somebody about: three times in all, and never again once he has.
-  let snaps = -1, told = +(game.store?.get?.('snap-told', '0') ?? 0) || 0, wordAt = 0;
+  let snaps = -1, ready = false, told = +(game.store?.get?.('snap-told', '0') ?? 0) || 0, wordAt = 0;
   const hint = () => {
     const touch = !game.controls?.pad && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     return touch ? 'Snap turn: hold Brake, stick hard over' : game.controls?.pad ? 'Snap turn: L2 and R2, stick hard over' : 'Snap turn: Shift and Space, stick hard over';
@@ -90,6 +90,8 @@ export function installHurt(game, on, emit = () => {}) {
     if (!P.dead) goingBy();
     const f = game.flight; if (f?.snaps === undefined) return;
     if (beat > 0 && (beat -= dt) <= 0) game.haptics?.pulse?.(0.3, 0.6, 60);
+    // (the speed is written in amber while he is on the brake and slow enough)
+    const can = !P.dead && f.snapReady && f.brake > 0.3; if (can !== ready) { ready = can; root.classList.toggle('snap-ready', can); }
     if (snaps < 0 || f.snaps < snaps) snaps = f.snaps;
     if (f.snaps > snaps) {
       snaps = f.snaps;
