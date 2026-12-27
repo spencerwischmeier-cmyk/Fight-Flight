@@ -672,7 +672,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (uStandK > 0.0) {
     vec4 s = textureLod(uStand, vec2(0.5 + (look.x * uSunAz.y > look.y * uSunAz.x ? 0.5 : -0.5) * bearing + 0.45 * seen * dot(slope, vec2(-look.y, look.x)), 0.5), 0.0);          // (a slope leaning to one side looks to that side: so no edge of a mirror image is a ruled line)
     float d = t * inversesqrt(1.0 + low * low);
-    stands = max(s.x / max(s.y - d, 60.0) * step(d, s.y + 300.0), s.z / max(s.w - d, 60.0) * step(d, s.w));
+    stands = max(s.x / max(s.y - d, 60.0) * step(d, s.y + min(0.06 * s.x * s.x, 300.0)), s.z / max(s.w - d, 60.0) * step(d, s.w));          // (how far past its middle the land still reaches: a ship's side does not, and the water behind her was a black patch)
   }
 
   // sun glitter: how many wave facets are tilted just right (H: the way such a one faces; miss: how far this water is from it)

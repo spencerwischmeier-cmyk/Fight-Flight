@@ -798,6 +798,9 @@ ${WEAR_ROOMS}#else
 #ifdef BASE
   sun *= yard.x * (1.0 + unevenness * 1.4); open *= yard.y * (1.0 + unevenness * 0.35);
 ${AROUND_OPEN}#endif
+#ifndef STRUCT
+  open *= 1.0 + 0.65 * smoothstep(0.5, 4.0, h) * (1.0 - smoothstep(0.04, 0.22, uSunDir.y));      // (late, the whole sky is brighter than its few numbers say: a wood in a hill's shadow was black. Round 22 everywhere, before that only round the airfield)
+#endif
 #if defined(TOWN) || (defined(STRUCT) && !defined(CLOSE) && !defined(STONY))
   sun *= townSun; open *= townOpen;
 #endif
