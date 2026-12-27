@@ -197,6 +197,7 @@ function pilot() {
   const c = combat, f = flight, M = game.missions, near = list => { let b = null; for (const e of list) if (e.alive && (!b || e.pos.distanceToSquared(f.pos) < b.pos.distanceToSquared(f.pos))) b = e; return b; };
   const pick = (e, by) => { if (e && c.target !== e) { c.target = e; c.lock = 0; c.locked = false; if (by) c.picked = true; } };
   if (M.bombers.length && c.target?.kind !== 'heavy') pick(near(M.bombers));
+  if (M.job?.state === 'in' && M.job.hunters?.list.length && !process.env.LEAVE) { const e = near(M.job.hunters.list.map(h => h.e)); if (e && !M.job.hunters.list.some(h => h.e === c.target)) pick(e, true); }          // (whoever is behind Drover in the hold; LEAVE=1: he is left to it)
   if (M.cargo.length && c.alive === 0 && c.target?.kind !== 'cargo') pick(near(M.cargo), true);
   if (M.targets.length && c.alive === 0 && (!c.target?.site || !c.target.alive)) pick(M.targets.find(e => e.alive && e.kind === 'radar') ?? near(M.targets), true);
   const t = c.target;

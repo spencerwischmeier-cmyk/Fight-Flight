@@ -264,7 +264,7 @@ export const MISSIONS = [
     brief: ['m5Brief1', 'm5Brief2'],
     expect: 'Three minutes. Fighters and drones come from every side and keep coming, and an ace joins for the last minute. Staying in the air matters more than the kills.',
     suits: { by: 'armour', text: 'Tough beats fast tonight: staying in the air is the whole job.' },
-    lives: 4, ranks: { S: 10400, A: 9300, B: 5800, easy: { S: 9000, A: 8400, B: 6600 }, hard: { S: 12600, A: 8000, B: 5000 } },
+    lives: 4, ranks: { S: 11000, A: 9300, B: 5800, easy: { S: 9400, A: 8400, B: 6600 }, hard: { S: 12900, A: 8800, B: 5000 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 7000 },
     calls: { win: 'mRelief' },

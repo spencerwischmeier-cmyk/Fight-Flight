@@ -179,5 +179,7 @@ export function act2Pilots(ctx) {
     if (f.pos.y + f.forward.y * f.speed * 2.6 < (c.ground?.(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700) ?? 0) + 300) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 800, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; }
     flares();
   };
-  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : m.id === 'evensong' ? last(how) : light(how)) };
+  // a plain fight, for the first act's: whoever is after Drover, then whoever is nearest
+  const plain = () => { calm(); const J = game.missions.job, e = near(J?.state === 'in' ? J.hunters.list.map(h => h.e) : [], f.pos) ?? near(jets(), f.pos), g = game.missions.goal; if (e) dog(e); else go(g ?? { x: 0, z: 0 }, 1500); water(300); flares(); };
+  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : m.id === 'evensong' ? last(how) : m.act === 2 ? light(how) : plain) };
 }

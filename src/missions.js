@@ -509,7 +509,7 @@ const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
   ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
-  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour,
+  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap,
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
 // behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)
@@ -655,7 +655,7 @@ function place(m, back = null) {
   const ux = -0.727, uz = 0.686;                           // (the side of Harrow the title screen's flight is on)
   f.pos.set(goal.x + ux * out, 3000, goal.z + uz * out);
   f.heading = Math.atan2(ux, uz);                          // forward is back along (ux, uz); heading is atan2(-forward.x, -forward.z)
-  f.levelOut();
+  f.levelOut(); if (JOBS[m.id]) { game.combat.player.pos.copy?.(f.pos); job = new JOBS[m.id](game.combat, m, goal, jobbed, back?.keep?.job ?? null); }
   if (game.rig) game.rig.started = false;                  // the camera goes with it at once
   if (game.world) game.world.reset = true;
 }

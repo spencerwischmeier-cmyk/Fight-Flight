@@ -58,6 +58,10 @@ export const LINES = {
   m5Brief1: { who: 'awacs', text: 'Ember One, Sundial. They are coming for the base on Harrow tonight, from every side.' },
   m5Brief2: { who: 'awacs', text: 'The relief flight needs three minutes to reach you. Hold the sky over the base until it does. Their ace will come late.' },
   m5Waves: { who: 'awacs', text: 'Drones, coming in low from the sea. Stay over the base.' },
+  d5Call: { who: 'drover', text: 'Harrow, this is Drover One. I have one engine on fire, and no wheels, and I would quite like to land. Are you busy?' },
+  a5Drover: { who: 'awacs', text: 'Ember One, that light over the sea is ours. Two of theirs have seen it too. Keep them off him.' },
+  d5Down: { who: 'drover', text: 'We are down. I would not call it a landing. But we are down. Thank you, Ember One.' },
+  a5Lost: { who: 'awacs', text: 'Drover One is in the water. They are all out of it, I can see the raft. Keep holding, Ember One.' },
   m5Dark: { who: 'awacs', text: 'It is dark out there. Trust your display, not your eyes.' },
 
   // ---- Mission 6, Cold Morning (written in round 4: waiting for a recording)

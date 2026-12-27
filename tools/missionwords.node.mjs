@@ -37,7 +37,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(),
 const toward = p => { const f = flight; v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1)); inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1); return { d, ex, ey }; };
 const P = act2Pilots({ game, combat, flight, inp, toward, skill: () => skill, fire: () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } }, flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
 { let n = +dice; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let q = Math.imul(n ^ (n >>> 15), 1 | n); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; }
-const m = ACT_TWO.find(x => x.id === want); s.setScene('fight'); if (!game.missions.start(m.id)) { console.log('no such mission'); process.exit(1); }
+const m = [...ACT_TWO, ...MISSIONS].find(x => x.id === want); s.setScene('fight'); if (!game.missions.start(m.id)) { console.log('no such mission'); process.exit(1); }
 const cam = new THREE.PerspectiveCamera(), w = { flight, combat, camera: cam, view: 'chase', started: true, input: inp, scenery: {} }, R = run(), fly = P.of(m, how), parts = []; let was = -1, after = 0;
 while (t < 1200 && after < 12) {
   if (R.over) after += dt; else fly(); inp.x *= skill.stick; inp.y *= skill.stick;
@@ -54,5 +54,5 @@ for (const [x, c] of all) {
   if (c.mine && /^[A-Z]/.test(note) && !(note === 'NOT TAKEN' && calls.some(o => o !== c && o.key === c.key && o.at != null))) bad.push(`${c.key} ${note}`);
   console.log(at(x), ' ', c.key.padEnd(11), (L?.who ?? VOICE[c.key]?.who ?? '').padEnd(9), note.padEnd(note ? 22 : 0), (L?.text ?? '').slice(0, 110));
 }
-const story = Object.keys(LINES).filter(k => k.slice(1, 3) === String(11 + ACT_TWO.indexOf(m) + 10) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
+const story = Object.keys(LINES).filter(k => (m.act === 2 ? k.slice(1, 3) === String(11 + ACT_TWO.indexOf(m) + 10) : new RegExp(`^[a-z]${MISSIONS.indexOf(m) + 1}[A-Z]`).test(k)) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
 console.log(`   ${bad.length ? 'wrong: ' + bad.join(', ') : 'every line in its time'}${never.length ? `; not heard: ${never.join(' ')}` : ''}`); process.exit(bad.length ? 1 : 0);
