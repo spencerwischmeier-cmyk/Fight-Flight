@@ -956,7 +956,7 @@ body.m-words #toast{visibility:hidden}
 .hg-log span:nth-child(n+4){text-align:right}
 .hg-log p[data-kind="good"] span:last-child{color:var(--amber)}
 .hg-log p[data-kind="lost"] span:last-child{color:#ff9a86}
-.hg-log p[data-kind="head"] span{font-size:11px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-dim)}
+.hg-log p[data-kind="head"] span{font-size:11px;letter-spacing:0;text-transform:none;color:var(--ink-dim)}
 @media (max-height:480px){.hg-spread .hg-stats{gap:3px 10px}.hg-spread .hg-stats dd{font-size:18px}.hg-log p{padding:2.5px 0}}
 @media (max-height:380px){.hg-spread .hg-stats dd{font-size:16px}.hg-log p{padding:1.5px 0}}
 @media (orientation:portrait){#hangar[data-book="1"] .sheet{height:auto;max-height:86%}.hg-spread{grid-template-columns:minmax(0,1fr);align-content:start}.hg-spread .hg-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hg-log{border-left:0;padding-left:0}}
@@ -1752,7 +1752,7 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
   #hangar:not([data-closer="1"],[data-pick]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
   /* (Sundial's word stands where the record does, and the record waits: neither lies over the other, or over the aircraft) */
   body:has(#hangar:not([hidden],[data-pick])) #radio{left:var(--gl);right:var(--gr);top:calc(var(--gt) + 30px + min(11.4vw,46px) + 10px);bottom:auto;transform:none;width:auto;max-width:none;text-align:left}body:has(#radio:not([hidden])) #hangar :is(#hg-jet-log,.hg-career,#hg-hint){visibility:hidden}
-  #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}.hg-title .hg-where{width:fit-content;height:30px;margin:0;line-height:28px}
+  #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}.hg-title .hg-where{width:fit-content;height:30px;margin:0;line-height:28px}#hangar:not([data-reveal="1"]) .hg-title .hg-note{position:absolute;top:calc(30px + min(11.4vw,46px) + 54px);margin:0;width:max-content;max-width:80vw}      /* (under the record's two lines, not on them) */
   #hangar:has(#hg-jet-log:not([hidden])) #hg-hint{display:none}#hg-jet-log{position:absolute;top:calc(var(--gt) + 30px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;font-size:12px}#hg-jet-log .hg-trade{display:none}#hg-jet-log .hg-best{font-size:19px}
   #hangar:not([data-closer="1"]) #hg-look{top:max(0px,calc(var(--gt) - 14px));min-width:0;padding:13px 0 0 14px;border:0;background:none;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-shadow:0 1px 3px #000}
   #hangar:not([data-closer="1"]) #hg-look::before{content:"";display:inline-block;width:13px;height:13px;margin-right:8px;vertical-align:-2px;--c:var(--amber);background:linear-gradient(var(--c),var(--c)) 0 0/5px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 5px,linear-gradient(var(--c),var(--c)) 100% 0/5px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 5px,linear-gradient(var(--c),var(--c)) 0 100%/5px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 5px,linear-gradient(var(--c),var(--c)) 100% 100%/5px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 5px;background-repeat:no-repeat}
