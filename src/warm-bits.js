@@ -47,7 +47,7 @@ export class WarmBits {
       for (const o of batch) {
         for (let p = o; p; p = p.parent) put(p, 'visible', true);
         put(o.layers, 'mask', o.layers.mask | bit); put(o, 'frustumCulled', false);
-        if (o.isInstancedMesh && o.count === 0 && o.instanceMatrix.count > 0) put(o, 'count', 1);
+        if (o.isInstancedMesh && o.count === 0 && o.instanceMatrix.count > 0) { put(o, 'count', 1); if (o.boundingSphere === null) K.push(o, 'boundingSphere', null); }      // (how far it reaches is worked out again when there is something in it)
         const g = o.geometry; if (g?.isInstancedBufferGeometry && g.instanceCount === 0) put(g, 'instanceCount', 1); if (g?.drawRange.count === 0 && (g.index ?? g.attributes.position)?.count > 2) put(g.drawRange, 'count', 3);
       }
       this.cam.copy(this.eye, false); this.cam.layers.mask = bit; r.autoClear = false; map.autoUpdate = casts; map.needsUpdate = false;
