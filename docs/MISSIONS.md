@@ -216,7 +216,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *Three tenders* (cargo ships with a name and tag of their own) send a flight every `every` seconds, one after another; with one gone it takes 1.3 times as long, with two 2.2. They have `all` flights in them, so holding out ends too. Ember Two and Three circle her and hold up what they can (`wings`: how often they may fire).
 - With the last tender gone everybody still up goes home; 500 points for each who gets there (`MERCY` in `mission-hunters.js`: as many as for shooting one down), and nothing for one shot on his way (a row of its own takes it back). Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
 - *Hit, she is harder to hit* (round 21, `_screen`): 0.11 more of the missiles miss her after every hit, and at the third she says she is laying smoke. Without it the slow stand-in lost her four times in five even on Normal. On Hard nine in ten of the missiles that struck *him* were the warships':
-  they fire 2.6 times as seldom as others there (`calm`; 2 on Normal, 1.6 on Easy), and he may be shot down once more (`lives: 5`). Now he wins seven in ten on Hard, ten in ten on Normal.
+  they fire 2.6 times as seldom as others there (`calm`; 2 on Normal, 1.6 on Easy), and he may be shot down once more (`lives: 5`). Now he wins about eight in ten on Hard (eleven of fourteen), and always on Normal.
 ### Small Light (`src/mission-light.js`)
 
 - *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. It is found within 1,100 m, ahead of him, with no more mist between than lets a lamp through (`cloudBetween` 2; the mist lies from 50 to 200 m: he sees it from right above or from under, late from inside). Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
@@ -726,12 +726,12 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Slow Freight | 13,635 3:24 AASS / 13,416 3:24 BAAA / 12,202 3:24 CCBB | 16,548 3:24 BASS / 12,600 3:24 BBBA / 11,440 3:24 CBBB | 20,450 3:24 AASS / 16,355 3:24 AAAA / 12,970 3:24 CB-- |
 | Low Tide | 4,712 2:02 AAAA / 4,867 1:40 SSSS / 1,056 1:40 CCCC | 5,890 2:02 SSSS / 5,590 2:03 AAAA / 0 2:08 CCCC | 7,288 2:08 SSSS / 6,928 2:10 AAA- / 0 2:21 CC-- |
 | Nightwharf (round 14, its parts a quarter lighter) | 9,782 to 10,000 3:51 AA / 9,272 to 10,115 5:36 BS / 8,694 to 8,912 7:45 BB | 12,200 4:22 ASSSA / 11,342 7:00 BAAAS / 8,322 10:09 BBBAB | 13,500 to 14,798 4:35 AA / 11,480 to 14,930 7:20 SA / 11,638 12:06 A- |
-| Long Swell (round 20, seven flights) | 8,573 2:30 SAAASSA / 9,173 3:12 SAASASS / 7,024 5:15 BSBCBAA | 13,170 2:55 SSSSSAS / 12,340 4:45 SSSSASS / 6,864 8:03 S-BBBCC | 14,768 3:06 / 11,203 6:07 / 8,225 10:21 (five, five and one of five won) |
-| Long Swell, slow, after round 21 (ten) | 8,208 5:38 (ten won) | 6,014 8:42 (ten won) | 6,425 10:09 (seven won) |
+| Long Swell (round 21, four) | 11,307 2:09 / 9,373 2:51 / 9,970 5:34 | 12,732 2:45 / 13,132 5:04 / 7,228 8:07 | 17,125 3:22 / 13,445 5:50 / 9,725 10:49 (all won) |
 | Small Light (seven) | 9,813 4:43 SSSSSSS / 9,750 4:32 SASSSSS / 9,245 4:30 SSSABSS | 12,073 4:42 SSSSSSS / 11,692 4:32 SASSSSS / 8,777 4:30 B--BABC | 14,664 4:42 SSASSSS / 14,133 4:32 SASAS-A / 8,286 4:30 B--B--- |
 | Following Sea (round 21, five) | 8,379 6:03 / 8,379 6:12 / 7,264 6:55 | 10,680 6:34 / 10,466 6:55 / 7,950 8:32 | 10,573 6:28 / 10,315 6:59 / 9,938 7:40 (four of five) |
 | Lights Out (five) | 10,952 5:44 SSSSS / 10,920 6:27 SSSSS / 10,392 7:42 SASAS | 12,337 5:40 / 13,155 6:55 / 10,764 9:56 (all won) | 16,738 6:09 / 13,871 7:16 / 12,353 11:10 (all won) |
-| Evensong (five) | 10,597 3:43 AAAAA / 10,674 3:53 BAAAA / 9,480 4:22 BABAB | 11,000 4:07 / 9,926 4:43 / 10,316 5:25 (all won) | 18,563 4:41 / 13,058 5:22 / 9,895 6:09 (all won) |
+| White Water (round 21, five) | 8,571 2:17 / 8,305 2:29 / 7,179 3:53 | 10,089 2:36 / 9,647 3:00 / 0 5:04 (all won) | 12,845 2:38 / 12,175 3:05 / one of five won |
+| Evensong (round 21, five) | 12,760 3:39 / 10,477 3:59 / 11,470 4:24 | 14,496 4:23 / 13,720 4:48 / 13,962 5:21 | 21,463 4:40 / 18,788 5:28 / 15,020 5:55 (all won) |
 | Needle's Eye | 4,930 1:09 SSSS / 3,011 1:30 CBBB / 3,709 1:48 AAAA | 3,686 1:32 BBBB / 3,578 1:37 BBBB / 1,834 2:51 CCCB | 4,543 1:34 BBBB / 1,838 2:17 CCCC / 0 3:10 C--- |
 | Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |

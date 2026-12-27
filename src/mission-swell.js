@@ -17,7 +17,7 @@ export const SWELL = {
   brief: ['a21Brief1', 'a21Brief2', 'a21Brief3'],
   expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
   suits: { by: 'speed', text: 'A fast one does well: it is a long way to the tenders, and back.' },
-  lives: 5, par: 330, leaks: 6, ranks: { S: 13000, A: 11000, B: 6000, easy: { S: 8900, A: 7700, B: 5500 }, hard: { S: 15000, A: 11000, B: 7500 } },
+  lives: 5, par: 330, leaks: 6, ranks: { S: 13200, A: 11300, B: 6300, easy: { S: 10800, A: 9200, B: 5800 }, hard: { S: 16500, A: 12500, B: 7500 } },
   through: { one: 'A missile', many: 'missiles', row: 'Hits on the Morrow', why: 'The Morrow was hit too often' },
   hints: { leak: 'With each tender gone the flights come more slowly. A lock or a hit turns an attacker on you, and off the Morrow.' },
   goal: { island: 'Gull Rocks', reach: 500, town: { x: 30000, z: 62500, name: 'Morrow' } },
