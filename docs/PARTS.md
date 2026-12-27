@@ -379,6 +379,16 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Mended in round 24 (Dec 27, eleven in the morning)
+
+- **The way made for an enemy** is small now (1.8 m, never from side to side; `WAY` in `src/flight.js`), nothing of it from the seat.
+- **After mission 10** the page says "Act one complete" and leads on; the goodbye is kept for the fifteenth (`showEnd` in `src/missions.js`).
+- **The voice stops** when a briefing is left; the launch from the table takes 0.78 s. Free flight's last page leaves the whole right side to the table.
+- **Old Seven** goes up and over whoever hunts him (`style` of a rival). Live tracers are cleared between flights.
+- **Landing**: the nose comes up only as far as each aircraft's tail has room (`tailRoom` in `src/aircraft/index.js`).
+- New checks: `missionleave` (every mission broken off five ways), `tableleavewhole.mjs`, `menuwalk` (every page by controller alone), `foesagaintest`, `jumble`, `waydoubt`, `holding`, `swupdate`.
+- In a check, a browser started by puppeteer is a session of its own: priority given to the shell does not reach it.
+
 ## Added in round 23 (Dec 27, ten in the morning)
 
 - **Nightwharf is struck by lightning** (`src/mission-struck.js`, `storm.strikeOn(x, y, z)`, `fortress.dark`, `fortress.aloft`; sound `strikeNear`); two of Drover's come up on the way home.

@@ -3,7 +3,7 @@
 An arcade air-combat game for phones, in the style of Ace Combat 7. You fly one of twenty invented aircraft over the
 ocean, its mountain islands and harbour towns, a gorge and a cold north of fjords and ice, through clouds you can
 hide in and weather that turns while you fight. One is yours from the start, eight can be bought with credits, and
-eleven are won with medals: a mission cleared, fifty aircraft shot down, a wire caught on the carrier, a rival beaten. There is a campaign of ten missions with extras that carry its story on, six rivals to
+eleven are won with medals: a mission cleared, fifty aircraft shot down, a wire caught on the carrier, a rival beaten. There is a campaign of fifteen missions in two acts, with extras beside it, six rivals to
 beat one against one, a new sortie every day, proving courses with medals, and free flight against endless waves,
 with a wingman who takes orders if you want one. The enemy has fighters and aces, bombers, drones, jammers,
 gunships, helicopters, ships and ground sites, and five great ones: a flying fortress, a cruiser, a submarine,
@@ -17,7 +17,8 @@ app, and then plays with no signal.
 
 ## Playing it
 
-The game is a plain web page with no build step. Serve this folder with any web server and open it:
+The game is a plain web page. Serve this folder with any web server and open it (on `localhost` it runs from the
+sources in `src/`; anywhere else from the joined files in `game/`, which `node tools/preload.mjs join` writes after a change):
 
 ```
 npx serve .
@@ -74,6 +75,7 @@ list each for touch, controller and keys.
 | Loop | Hold the stick back | Hold the stick back | Hold S |
 | Throttle / brake | Hold Boost / Brake | R2 / L2 | Shift / Space |
 | High-G turn | Brake with the thumb hard over | R2 + L2 in a turn | Shift + Space in a turn |
+| Snap turn | Brake with the thumb hard over below 400 knots | R2 + L2 in a turn below 400 knots | Shift + Space in a turn below 400 knots |
 | Yaw, level out | | L1, R1; both together level the jet | Q, E; both together |
 | Missile | Missile (fire when the box says LOCK) | Circle | F |
 | Gun | Fires itself when lined up close | Cross | G |
@@ -147,7 +149,8 @@ and jet pipes. "Try it" takes one up before you buy it. The Record tab has a pag
 ## Things to fly
 
 - **Flight school**: about two minutes, one thing at a time. Offered to a new pilot, and always in How to fly.
-- **Campaign**: ten missions, each with a briefing, objectives, a debrief and a rank (S to C), and extras after them
+- **Campaign**: fifteen missions in two acts, each with a briefing over a hologram table, objectives, a debrief that
+  tells the flight again on that table and a rank (S to C), and extras after them
   that carry the story on; won on Normal, the report offers the whole campaign again on Hard.
 - **Rivals**: six named pilots, one against one, each with a trick, a voice and a coat of paint to win.
 - **Daily sortie**: a mission made anew each day, the same for everybody, with a run of days to keep.
