@@ -1723,10 +1723,10 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 @media (max-height:400px){#hangar .hg-strip button{width:104px;height:63px}}
 /* the hangar with the phone held upright: the name and the record at the top, the aircraft clear between them and the panel, nothing written over it, and the panel as high as what it holds */
 @media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:auto;min-height:calc(400px + var(--gb));max-height:70%;gap:9px;margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:6px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,.82) 44px,rgba(8,11,17,.94) 120px)}
-  #hangar:not([data-closer="1"]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
+  #hangar:not([data-closer="1"],[data-pick]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
   #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}
   #hangar:has(#hg-jet-log:not([hidden])) #hg-hint{display:none}#hg-jet-log{position:absolute;top:calc(var(--gt) + 26px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;font-size:12px}#hg-jet-log .hg-trade{display:none}#hg-jet-log .hg-best{font-size:19px}
-  #hg-look{min-width:0;padding:0 13px;font-size:10.5px;letter-spacing:.1em}
+  #hangar:not([data-closer="1"]) #hg-look{position:static;align-self:flex-end;margin:0 0 4px;min-width:0;padding:0 14px;font-size:11px;letter-spacing:.1em}
   #hangar .hg-strip{margin:-5px calc(-1*var(--gr)) -6px calc(-1*var(--gl));padding:5px var(--gr) 6px var(--gl);-webkit-mask:none;mask:none}#hangar .hg-strip button{width:136px;height:85px}#hangar .hg-strip span{font-size:13.5px;line-height:15px}#hangar .hg-strip b{font-size:11px;line-height:12px}
   #hangar .hg-kinds button{font-size:11px;gap:7px}#hangar #hg-tabs button{font-size:11px}
   #hangar .hg-detail{flex:none;gap:9px}#hangar .hg-detail .hg-name b{font-size:19px;letter-spacing:.01em}#hangar .hg-detail .hg-name .hg-era{height:14px;line-height:14px}#hangar .hg-detail .hg-name .hg-era span{font-size:10px}
@@ -2042,6 +2042,21 @@ body.replay #after{display:none!important}
 <section id="front" aria-label="Fight Flight" hidden>
   <button id="front-go" data-first><span class="mark"><b>Fight</b> <em>Flight</em></span><span class="rule"></span><span class="press"><i class="a">Tap to start</i><i class="b">Press any button</i><i class="c">Loading</i></span><span class="foot">Best with sound on<span> and the phone held sideways</span></span></button>
 </section>
+<style>
+/* ---- the phone held upright (round 25): the pages as they stand on a phone of 393 x 852 with 59 points of its own bar at the top.
+   A photograph is a band across the page, as large as lets the whole aircraft in it stand clear between the name over it and the words under it, and goes out into the dark at both ends */
+@media (orientation:portrait){
+  :is(#free .pic,#go-card,#mission-list>.pic){--band:calc(var(--gt) - 34px)}
+  :is(#free .pic i,#go-card>i,#mission-list>.pic i){inset:var(--band) 0 auto;height:131vw;background-position:70% 50%;-webkit-mask:linear-gradient(rgba(0,0,0,.25),#000 17%,#000 64%,transparent);mask:linear-gradient(rgba(0,0,0,.25),#000 17%,#000 64%,transparent)}
+  #free .pic::after{background:linear-gradient(rgba(7,10,16,.44),rgba(7,10,16,0) 30%)}
+  #free .words{grid-area:1/1/3/2;max-width:none}#free .words h2{margin-bottom:auto}#free .words .say{max-width:44ch}
+  #mission-list>.pic{height:auto;bottom:0}#mission-list>.pic i{height:112vw;background-position-x:84%}#mission-list>.pic::after{background:linear-gradient(rgba(7,10,16,.4),rgba(7,10,16,0) 22%,rgba(7,10,16,.1) 30%,rgba(10,15,22,.8) 50%,#0a0f16 62%)}#ml-show{min-height:min(31vh,264px)}
+  #go-card::after,#go-card.duel::after{background:linear-gradient(rgba(7,10,16,.2),rgba(7,10,16,0) 34%,rgba(7,10,16,.6))}
+  #mission-debrief.sheet{gap:9px}#mission-debrief .btns:not(:has(:is(#db-replay,#db-easier):not([hidden]))) .wide:not(.main){flex:1 1 27%;letter-spacing:.06em}
+  .pk-jet{width:128px;height:80px;padding:6px 9px}.pk-jet b{font-size:13.5px}.pk-jet span{font-size:11px}
+}
+@media (orientation:portrait) and (max-width:520px){#help .sheet{gap:8px;padding:12px 16px}.padmap svg{width:min(236px,64vw)}.phone svg{width:min(186px,50vw)!important}}
+</style>
 <!-- ==== end of zone: the way in ==== -->
 
 

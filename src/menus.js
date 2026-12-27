@@ -6,7 +6,7 @@
 // opens its briefing) unless the address says ?menus=1.
 import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
-import { jetPic } from './jet-pics.js';
+import { jetPic, SHEET } from './jet-pics.js';
 import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
 import { hasPic, picOf, skyPic } from './menu-pics.js';
@@ -95,10 +95,11 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // (and how much of the price of the next aircraft he has together, as a bar in the same place)
   const gauge = (b, part) => { if (!b) return; let t = b.querySelector('.gauge'); if (!t) { if (part == null) return; b.append(t = el('i', 'gauge')); } t.hidden = part == null; const v = (part ?? 0).toFixed(3); if (t.dataset.v !== v) { t.dataset.v = v; t.style.setProperty('--v', v); } };
   // (the first button shows the picture of what it leads to: hangar-title.js says in data-to what that is)
-  let warm = null, warming = 0;          // (the large photograph of the same place is fetched a little later: the list, the briefing and the launch then have it at once, and nothing goes from dark to light)
+  let warm = null, warming = 0, small = null;          // (the large photograph of the same place is fetched a little later: the list, the briefing and the launch then have it at once, and nothing goes from dark to light)
   function firstPicture() {
     const b = $('go-first'), id = b?.dataset.to; if (!b || id == null || b.dataset.pic === id) return; b.dataset.pic = id; const m = id ? M()?.about?.(id) : null;
     b.style.setProperty('--pic', m || id === '' ? `url(${m ? pictureOf(m, true) : skyPic('dawn', true)})` : 'none');          // (flight school has a clear morning)
+    if (live && !small) setTimeout(() => { small = new Image(); small.src = SHEET; }, 2500);          // (and the small photographs of the aircraft, for the hangar's list and the page of choosing)
     clearTimeout(warming); if (live && m) warming = setTimeout(() => { if (game.started) return; warm = new Image(); warm.src = pictureOf(m); }, 4000);
   }
   function words() {

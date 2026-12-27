@@ -1154,7 +1154,7 @@ export function install() {
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
-    if (r.width > W * 0.7) { view.cx = 0.5; view.cy = (64 + (card || r.top)) / 2 / H; view.fill = 0.92; }       // panel along the bottom
+    if (r.width > W * 0.7) { let top = 64; if (H > W) for (const q of ['.hg-title', '#hg-jet-log']) top = Math.max(top, document.querySelector?.(q)?.getBoundingClientRect?.().bottom || 0); view.cx = 0.5; view.cy = (top + (card || r.top)) / 2 / H; view.fill = 0.96; }       // panel along the bottom (upright: between the words at the top and the panel)
     else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; view.fill = clamp(0.86 * r.left / W, 0.36, 0.56); }                                // panel down the right-hand side
   }
   const slide = k => { view.k = k; };
