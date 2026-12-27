@@ -90,6 +90,13 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     if (x.kind === 'jet') c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[x.id] ?? ''}"/></svg>`);
     const t = el('span'); t.append(el('i', '', x.head), el('b', '', x.kind === 'credits' ? `+${num(x.n)}` : x.name)); c.append(t); return c;
   }
+  // what was won has the room under the note: when that is short the cards are cut smaller, then the paint goes, then how he landed, then the medals (the hangar tells of them all)
+  function fit() {
+    if (!won || won.hidden || !sheet || sheet.hidden) return; const col = won.parentElement, over = () => col.scrollHeight > col.clientHeight + 2;
+    sheet.classList.remove('tight'); for (const c of won.children) c.hidden = false; if (!over()) return;
+    sheet.classList.add('tight'); for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = won.querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; }
+  }
+  addEventListener('resize', fit);
   function dress() {
     if (!sheet || !last) return;
     const m = game.missions?.about?.(last.daily ? 'daily' : last.id), quiet = still(), lost = !last.won;
@@ -99,8 +106,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     if (won) {
       const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !live || !list.length;
       sheet.classList.toggle('dressed', live);          // (what the chips say is not said again in a sentence)
-      // (more than there is room for under the note: the paint goes first, then how he landed, then the medals; the hangar tells of them all)
-      const col = won.parentElement; for (const k of ['paint', 'landing', 'medal']) { if (!(col?.scrollHeight > col?.clientHeight + 2)) break; won.querySelector(`[data-kind="${k}"]`)?.remove(); }
+      fit();
       const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
     }
     [...$('db-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 3)));
@@ -113,7 +119,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   }
   // its two sides: the score, and where he flew (menu-path.js, which menus.js hands over once it has come)
   const sides = $('db-tabs'), side = to => { if (!sides) return; for (const b of sides.children) b.setAttribute('aria-pressed', String(b.dataset.db === to)); $('db-table').hidden = to !== 'score'; $('db-path').hidden = to !== 'path'; if (to === 'path') me.path?.show(); };
-  sides?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b) side(b.dataset.db); });
+  sides?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; if (b.dataset.db === 'path' && !$('db-path').hidden && body.classList.contains('holo')) game.table?.retell?.(); else side(b.dataset.db); });
 
   // ---- between the last press and the flight: the mission's name over its picture while the world is made ready, a second at the most
   const card = $('go-card'); let busy = false, pass = false;
@@ -138,5 +144,5 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   $('mission')?.addEventListener('pointerdown', hurry, { capture: true, passive: true });
   if (sheet && typeof MutationObserver === 'function') new MutationObserver(() => { if (sheet.hidden) { hurry(); return; } try { dress(); } catch (e) { console.warn('The debrief is plain:', e?.message ?? e); } }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 
-  const me = { turns, runUp, dress, hurry, launch, path: null, turnSide: () => { if (!sides || sides.hidden) return false; hurry(); side($('db-path').hidden ? 'path' : 'score'); return true; } }; return me;
+  const me = { turns, runUp, dress, fit, hurry, launch, path: null, turnSide: () => { if (!sides || sides.hidden) return false; hurry(); side($('db-path').hidden ? 'path' : 'score'); return true; } }; return me;
 }

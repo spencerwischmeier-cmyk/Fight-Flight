@@ -33,6 +33,8 @@ export function armFor(m) {
   if (!all && !m?.rival || m?.boat) return null;
   return n.ships || n.sites || m.cruiser ? 'millstone' : m.rival || (n.ace ?? 0) * 2 >= all ? 'noonfire' : m.fortress || (n.heavy ?? 0) + (n.gunship ?? 0) * 2 >= 4 ? 'cinder' : 'quartet';
 }
+// "Complete · SF-26 Ashwing: 10 of 10 cleared", as the list of missions has it, in the room there is beside its name.
+export const brief = t => t.replace(/^(?:Complete · )?(?:[A-Z]+-\d+ )?(.+: \d+ of \d+ cleared)$/, '$1');
 export const bestOf = list => BEST[list.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '';
 // The one line under each way of the main menu, the marks at its right (`done` of `all`) or the word there (`tag`): what is new there, before how he stands. Pure.
 //   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
@@ -98,7 +100,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
-  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
+  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); pages.path.whole(); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
   // (one he can pay for: the hangar opens on it)
   if (live) hang?.addEventListener('click', e => { if (!within || !H()?.open || H().isOpen) return; e.stopImmediatePropagation(); opens(); H().open({ tab: 'jets', jet: within }); }, true);
   duel.addEventListener('click', () => { opens(); M()?.open?.('rivals'); });
@@ -157,6 +159,8 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : 'art/pic-sky-noon.webp'); chart($('ml-chart'), m?.at);
   }
+  // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
+  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
   if (show) {
     const rows = $('mission-rows'), above = () => rows.classList.toggle('less', rows.scrollTop > 6); rows.addEventListener('scroll', above, { passive: true });
     rows.addEventListener('focusin', e => { const b = e.target.closest?.('.m-row'); if (b) tell(b); });
@@ -168,18 +172,13 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-open').addEventListener('click', () => { finger = false; at?.click(); });
   }
   // The islands from above, small, with a mark where this one is flown.
-  let map = null;
+  let charted = null;
   function chart(cv, spot) {
-    const s = S(); if (!cv?.getContext || !s?.heightAt) return;
-    const n = cv.width = cv.height = 128, c = cv.getContext('2d');
-    if (!map) {
-      map = document.createElement('canvas'); map.width = map.height = n; const k = map.getContext('2d'), im = k.createImageData(n, n);
-      for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < n; i++, q += 4) { const h = s.heightAt((i + 0.5) / n * WORLD, (j + 0.5) / n * WORLD); if (h > 0) { const v = 150 + Math.min(90, h * 0.12); im.data[q] = v; im.data[q + 1] = v * 0.94; im.data[q + 2] = v * 0.84; im.data[q + 3] = 235; } }
-      k.putImageData(im, 0, 0);
-    }
-    c.clearRect(0, 0, n, n); c.strokeStyle = 'rgba(246,236,218,.13)'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * 32 + 0.5, 0); c.lineTo(i * 32 + 0.5, n); c.moveTo(0, i * 32 + 0.5); c.lineTo(n, i * 32 + 0.5); c.stroke(); }
-    c.drawImage(map, 0, 0);
-    if (spot) { const x = ((spot.x % WORLD) + WORLD) % WORLD / WORLD * n, y = ((spot.z % WORLD) + WORLD) % WORLD / WORLD * n; c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 9, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
+    if (!cv?.getContext || !S()?.heightAt) return; charted = [cv, spot];
+    const n = cv.width = cv.height = 256, c = cv.getContext('2d'), map = pages.path?.whole?.(() => { if (charted?.[0].offsetParent) chart(...charted); });
+    c.clearRect(0, 0, n, n); c.strokeStyle = 'rgba(246,236,218,.13)'; c.lineWidth = 2;
+    if (map) c.drawImage(map, 0, 0); for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, n); c.moveTo(0, i * 64); c.lineTo(n, i * 64); c.stroke(); }
+    if (spot) { const x = ((spot.x % WORLD) + WORLD) % WORLD / WORLD * n, y = ((spot.z % WORLD) + WORLD) % WORLD / WORLD * n; c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 4.4, 0, 7); c.fill(); }
   }
 
   // ---- which aircraft, and what under its wings: his own aircraft, one on the hangar floor, the rest a strip along the foot.

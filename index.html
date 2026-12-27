@@ -1956,7 +1956,7 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 #mission-list #ml-head{position:relative;grid-area:head;display:flex;align-items:baseline;gap:14px;min-width:0;white-space:nowrap}
 #mission-list h2{margin:0!important;font-weight:300;font-size:clamp(26px,8.4vh,38px);line-height:1;letter-spacing:.12em}
 #mission-list .sub{letter-spacing:.06em;font-size:11px}
-#mission-list #list-sub{margin-left:auto;align-self:center;padding-right:2px;white-space:normal!important;text-align:right;text-transform:none;letter-spacing:.02em;line-height:1.25;text-wrap:balance}
+#mission-list #list-sub{margin-left:auto;align-self:center;padding-right:2px;white-space:normal;text-align:right;text-transform:none;letter-spacing:.02em;line-height:1.25;text-wrap:balance}
 #mission-list .m-rows{position:relative;grid-area:rows;display:flex;flex-direction:column;gap:4px}
 #mission-list .m-row{min-height:46px;padding:3px 12px;gap:0 12px;border:0;border-left:3px solid rgba(246,236,218,.26);border-radius:0;background:linear-gradient(90deg,rgba(16,22,32,.86),rgba(16,22,32,.4))}
 #mission-list .m-row .no{min-width:26px;font-size:25px;text-align:center}
@@ -2114,7 +2114,13 @@ body:not(.wayin){--go:0px}
 .won i{display:block;font-style:normal;font-size:10.5px;line-height:1.25;color:rgba(246,236,218,.86)}
 .won b{display:block;font-family:var(--display);font-weight:500;font-size:21px;line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .won[data-kind="medal"] b{font-family:var(--body);font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.2}
-.won svg{width:46px;height:35px;fill:var(--amber)}
+.won svg{flex:none;width:46px;height:35px;fill:var(--amber)}
+.won[hidden]{display:none}
+.won{max-width:100%}.won span{min-width:0}.won b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* (little room: a long note and much won, on a small phone) */
+.tight .won{min-height:35px;padding:1px 10px 2px 8px;gap:7px}.tight .won b{font-size:17px}.tight .won[data-kind="medal"] b{font-size:11.5px}.tight .won i{font-size:9.5px;line-height:1.15}.tight .won svg{width:32px;height:25px}.tight #db-won{gap:4px}
+.tight .db-rank{min-height:80px!important;gap:15px!important}.tight #db-letter,.tight #db-rank::before{width:74px!important;height:74px!important}.tight #db-letter{font-size:64px!important;outline-offset:-7px!important}.tight .db-rank.lost{min-height:60px!important}.tight .db-rank.lost #db-letter{width:auto!important;height:48px!important;font-size:28px!important}
+.tight #db-note{line-height:1.28!important}
 #mission-debrief .right:has(#db-tabs:not([hidden])){justify-content:flex-start}
 #mission-debrief .right{position:relative;grid-area:table;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;min-width:0}
 #mission-debrief #db-tabs{align-self:flex-end;border:0;background:rgba(10,14,21,.66)}
@@ -2155,6 +2161,7 @@ body:not(.wayin){--go:0px}
 body.holo #mission:has(#mission-debrief:not([hidden])){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.66) 34%,rgba(5,8,12,0) 52%),linear-gradient(rgba(5,8,12,0) 70%,rgba(5,8,12,.8))}
 body.holo #db-pic{display:none}
 body.holo #db-chart{visibility:hidden}
+body.holo #db-path{touch-action:none;cursor:grab}
 
 /* the older sheets, cut the same way: square slabs, thin capitals, the amber edge on what is chosen and on the way on */
 .sheet{border-radius:5px}
@@ -2183,9 +2190,11 @@ body.holo #db-chart{visibility:hidden}
 #help .sheet{width:min(860px,100%)}
 #help{background:rgba(7,10,16,.86)}
 #help .top .learn{border-radius:4px}
-/* (Sundial's word while an aircraft is being chosen: low in the middle, off the figures) */
-body:has(#pick:not([hidden])) #radio{top:auto;bottom:calc(var(--gb) + 74px);max-width:36vw}
-@media (orientation:portrait){body:has(#pick:not([hidden])) #radio{top:calc(var(--gt) + 104px);bottom:auto;max-width:84vw}}
+/* (while an aircraft is being chosen: Sundial's word low between the figures and the weapons, word of a medal at the top between the names, both off the aircraft) */
+body:has(#pick:not([hidden])) #radio{left:calc(var(--gl) + 282px);right:calc(var(--gr) + 218px);top:auto;bottom:calc(var(--gb) + 74px);width:auto;max-width:none;transform:none;text-align:center;text-wrap:balance}
+body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var(--gr) + 218px);top:var(--gt);width:fit-content;max-width:none;margin:0 0 0 auto;transform:none;padding:5px 12px;border:0;border-bottom:2px solid var(--amber);border-radius:0;background:rgba(12,17,25,.7);letter-spacing:.04em;text-indent:0;text-transform:none;font-size:12.5px;color:var(--ink);white-space:nowrap}
+@media (max-width:760px) and (orientation:landscape){body:has(#pick:not([hidden])) #radio{left:calc(var(--gl) + 216px);right:calc(var(--gr) + 172px)}body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 216px);right:calc(var(--gr) + 172px)}}
+@media (orientation:portrait){body:has(#pick:not([hidden])) #radio{left:var(--gl);right:var(--gr);top:calc(var(--gt) + 104px);bottom:auto}body:has(#pick:not([hidden])) #toast{left:var(--gl);right:var(--gr);top:calc(var(--gt) + 74px);margin:0 auto}}
 @media (max-width:760px){.quiet button{padding:0 9px;letter-spacing:.05em}}
 @media (orientation:portrait){#menu .sheet .btns{border-radius:0 0 4px 4px}}
 

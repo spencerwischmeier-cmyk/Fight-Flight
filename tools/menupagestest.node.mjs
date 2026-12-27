@@ -1,7 +1,7 @@
 // The thinking behind the menus, in plain Node: what the main menu says under each way, what a sortie brought home, what an aircraft is best at.
 // usage: node tools/menupagestest.node.mjs
 globalThis.matchMedia ??= () => ({ matches: true });
-const { standing, armFor, bestOf, pictureOf, wanted } = await import('../src/menus.js'), { MISSIONS } = await import('../src/mission-data.js'), { haul, runUp } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
+const { standing, armFor, bestOf, brief, pictureOf, wanted } = await import('../src/menus.js'), { MISSIONS } = await import('../src/mission-data.js'), { haul, runUp } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
 let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(extra)); };
 const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a.price - b.price), say = o => standing({ shop, own: 3, all: 20, ...o });
 {
@@ -25,6 +25,7 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
   check('nothing brought, nothing said', !haul(was, { ...was, medals: [] }).length);
   check('credits spent meanwhile are not a haul', !haul(was, { ...was, credits: 100, medals: [] }).length);
 }
+check('the line by the list\u2019s name is short', brief('Complete · SF-26 Ashwing: 10 of 10 cleared') === 'Ashwing: 10 of 10 cleared' && brief('SF-26 Ashwing: 5 of 10 cleared') === 'Ashwing: 5 of 10 cleared' && brief('One against one · 0 of 6 beaten') === 'One against one · 0 of 6 beaten');
 {
   const e = { textContent: '' }; runUp(e, 1234, { still: true }); check('a figure with no time to run is simply there', e.textContent === '1,234', e.textContent);
   check('every aircraft is best at something', AIRFRAMES.every(a => bestOf(bars(a)).length > 3)); check('a picture for a mission with none of its own', pictureOf({ id: 'none', sky: 'noon' }) === 'art/pic-sky-noon.webp');
