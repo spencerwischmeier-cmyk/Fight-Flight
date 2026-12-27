@@ -226,6 +226,7 @@ export function install() {
   // the snap turn (flight.js; hurt-show.js sends the news): the air tearing off the wings and the airframe complaining. (A sound of its own, 'snapTurn', is asked for)
   on('snap', () => { if (SFX.snapTurn) fx('snapTurn', null, { gain: 1 }); else { fx('brakeOut', null, { gain: 1.2, rate: 0.72 }); fx('creak', null, { gain: 1, delay: 0.18 }); } });
   on('snap:past', e => { if (stranger(e)) radio('eStopped', { pri: 3, every: 45, wait: 0.5, ttl: 2.5 }); });
+  on('friend:roll', f => { radio('wRoll', { pri: 2, every: 60, wait: 0.3, ttl: 5 }); fx('flyby', null, { pos: f.pos, gain: 0.7, ref: 200 }); });
   on('snap:seen', () => radio('wSnap', { pri: 1, every: 400, wait: 1.6, ttl: 4 }));
   on('enemy:rattled', e => { if (stranger(e)) radio('eRattled', { pri: 2, every: 35, wait: 0.2, ttl: 1.8 }); });
   on('enemy:last', () => { if (stranger()) radio('eLast', { pri: 3, every: 90, wait: 2.6, ttl: 5 }); });

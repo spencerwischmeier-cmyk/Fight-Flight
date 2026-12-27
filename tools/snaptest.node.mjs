@@ -124,4 +124,12 @@ function fight(level = 'normal', enabled = false) {
   check('about one in two of the last of a wave comes round and straight at him', came >= 3 && came <= 10 && faced === came, `${came} of 12, ${faced} pointed at him`);
   const E = fight('easy', true); E.combat.waveTimer = 99; E.step(0.05); const a = E.place('fighter', 0, 0, 2500); E.place('fighter', 1500, 0, 3500); E.combat._hitEnemy(a, 999); check('...none on Easy, nor in a mission', E.count('enemy:last') === 0);
 }
+{
+  // the wingman's roll
+  const F = fight(), c = F.combat; F.step(0.05); const [w] = c.spawnFriends(1, { quiet: true, bearing: 90, distance: 400 }); F.step(6); const e = F.place('fighter', 0, 0, 2500); e.k = { ...e.k, evade: false }; F.step(0.5);
+  c._hitEnemy(e, 999); let turned = 0, near = 1e9, up = 1, most = 0; const right = new THREE.Vector3(), was = new THREE.Vector3(1, 0, 0).applyQuaternion(w.quat), rel = new THREE.Vector3();
+  F.step(16, still, () => { right.set(1, 0, 0).applyQuaternion(w.quat); const a = right.angleTo(was); if (w.rollT >= 0) { turned += a; most = Math.max(most, a); near = Math.min(near, rel.subVectors(w.pos, F.flight.pos).length()); up = Math.min(up, new THREE.Vector3(0, 1, 0).applyQuaternion(w.quat).y); } was.copy(right); });
+  check('the sky clear, he comes back to his place and rolls once right round', F.count('friend:roll') === 1 && turned > 5.6 && turned < 7.2 && up < -0.95, `${(turned / DEG).toFixed(0)} degrees, ${near.toFixed(0)} m off at the nearest, ${(most * 60 / DEG).toFixed(0)} a second at most`);
+  check('...and is level beside him after it', new THREE.Vector3(0, 1, 0).applyQuaternion(w.quat).y > 0.99 && w.formed && w.pos.distanceTo(F.flight.pos) < 130, `${w.pos.distanceTo(F.flight.pos).toFixed(0)} m`);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

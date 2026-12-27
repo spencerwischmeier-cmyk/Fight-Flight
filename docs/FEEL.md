@@ -45,6 +45,24 @@ Two things mend it, both at the top of `src/flight.js`:
 - A 6 second full turn at cruise power ends at 220 m/s and the speed is back in 3.5 s (Standard; 4.3 s Expert).
   The air brake was never spooled: 13 m/s lost in its first quarter second.
 
+## The snap turn (round 20: `SNAP` in `src/flight.js`, `tools/snaptest.node.mjs`)
+
+Under 400 knots, throttle and brake squeezed together with the stick hard over (touch: Brake held, then the stick hard over; keys: Space and Shift)
+throw the nose round while the jet slides on the way it was going; the path comes after it a second later. It always has to be asked for: the two
+controls must come together below that speed (or within 0.5 s of falling below it), with the stick past 0.7. A high-G turn that has merely slowed down does not become one.
+
+| First jet, from 180 m/s | nose round 170 degrees | the way it is going round 170 | speed left |
+| --- | --- | --- | --- |
+| a full turn | 3.3 s | 3.4 s | 184 m/s |
+| the snap turn | 1.7 s | 2.0 s | 102 m/s |
+
+- `flight.snap` (0 to 1, eased), `snapping`, `snaps` (how many so far), `snapReady` (slow enough and rested). An aircraft whose pipes steer (`vector`) goes further round.
+- Nobody stalls out of one: for 2.6 s after it there is no stall and the engines are already wound up. Both controls held on as it ends are throttle, not a high-G turn. The next after 3.5 s.
+- The camera hangs back so the jet is seen broadside (62 degrees behind at most), the view widens by 4 degrees, both scaled by the comfort setting. Vapour comes by itself (it goes by `flight.g`).
+- `src/hurt-show.js` sends the news `snap`, `snap:past` (e: somebody sat behind and is thrown past), `snap:seen` (a friend near), and tells a pilot who has never done one, three times at most (store key `snap-told`).
+- Flight school has a step for it after the brake (`snap` in `src/school.js`).
+- `rig.punch(k)`: a kill of the player's own draws the view in by up to 1.3 degrees and lets it go in a third of a second; two beats in the controller.
+
 ## The numbers an aircraft gives: `fly` in `src/airframes.js`
 
 `flight.setAirframe(fly)` takes them. Every one is a multiplier against the first jet, whose numbers are all 1.

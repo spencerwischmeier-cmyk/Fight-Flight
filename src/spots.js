@@ -48,15 +48,14 @@ export function installSpots(game, { label }) {
     put(e, WORD[e.site ? 'site' : e.ship ? 'ship' : 'jet'], '', '', true).run = run; waiting++;
   });
   // The gun striking home (round 20): four short ticks round the jet for each round, and, while it is being shot at, what is left of its armour
-  // as an arc under its box: so a burst that is nearly enough is seen to be.
+  // as a bar under its box: so a burst that is nearly enough is seen to be.
   on('gunhit', (pos, e) => { if (!e || e.ship) return; gunned = e; gunnedAt = combat.now; });
-  const arc = (g, e, now) => {
+  const strikes = (g, e, now) => {
     const t = now - gunnedAt; if (!e.alive || !e.on || t > 2.2 || t < 0) return;
-    const f = Math.max(0.03, Math.min(1, e.hp / e.maxHp)), R = 24, a0 = Math.PI * 0.78, a1 = Math.PI * 0.22, a = a0 + (a1 - a0) * f;
     g.globalAlpha = t < 1.6 ? 1 : (2.2 - t) / 0.6;
-    if (e.maxHp <= 150) {      // (a big one has its bar already: arsenal.js)
-      g.beginPath(); g.arc(e.sx, e.sy, R, a0, a1, true); g.strokeStyle = EDGE; g.lineWidth = 4.5; g.stroke();
-      g.beginPath(); g.arc(e.sx, e.sy, R, a0, a, true); g.strokeStyle = f > 0.4 ? INK : AMBER; g.lineWidth = 2.4; g.stroke();
+    if (e.maxHp <= 150) {      // (under its distance. A big one has its bar already: arsenal.js)
+      const f = Math.max(0.04, Math.min(1, e.hp / e.maxHp)), x = e.sx - 14, y = e.sy + (e === combat.target ? 15 : 10) + 18;
+      g.fillStyle = EDGE; g.fillRect(x - 1.5, y - 1.5, 31, 6); g.fillStyle = f > 0.4 ? INK : AMBER; g.fillRect(x, y, 28 * f, 3);
     }
     if (t < 0.13) {
       const n = 9 + t * 40, m = n + 6;
@@ -92,7 +91,7 @@ export function installSpots(game, { label }) {
       g.beginPath(); for (let k = 0; k < 4; k++) { const sx = k & 1 ? 1 : -1, sy = k & 2 ? 1 : -1; g.moveTo(hit.sx + sx * a, hit.sy + sy * a); g.lineTo(hit.sx + sx * b, hit.sy + sy * b); }
       g.strokeStyle = EDGE; g.lineWidth = 4.5; g.stroke(); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke();
     }
-    if (gunned) { arc(g, gunned, now); if (now - gunnedAt > 2.2 || now < gunnedAt) gunned = null; }
+    if (gunned) { strikes(g, gunned, now); if (now - gunnedAt > 2.2 || now < gunnedAt) gunned = null; }
     for (const s of spots) {
       if (now >= s.until || now < s.from) continue;
       const t = (now - s.from) / HOLD, p = hud._project(hud._f.set(P.x + hud.lap(s.x - P.x), s.y, P.z + hud.lap(s.z - P.z)), camera);

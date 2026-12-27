@@ -25,6 +25,8 @@ real fight and the real display in Node on a canvas that writes an SVG, over a p
 - **Room** (`hud.room(x, y, w, h)`): a lesser word asks first and is left out if something is written there; `claim` takes a place without asking.
   The warning, the chosen target and the glass's boxes claim first. Whoever draws on `on('hud', ...)` should ask too.
 - **Boxes** shrink from 1.5 km to 7 km; with more than four in the picture only those within 3 km keep their distance.
+- **One after another** (round 20): kills of the player's own less than 12 s apart say `2 IN A ROW`, `3 IN A ROW` under their points (news `chain` (n, e), sent just before the `kill`; `combat.chain`).
+- **The gun striking** (`strikes` in `src/spots.js`): four short ticks round the jet, and what is left of its armour as a bar under its box for two seconds. SNAP TURN stands where HIGH-G does.
 - **Kills** (`src/spots.js`): DOWN, SUNK or DESTROYED and the points at the spot for 1.5 s (a mission's own count, else the enemy's `score`), a cross on a
   jet that was hit, a friend's name in blue (SHARED KILL if the player had hit it within 12 s). It stands in front of `combat.onToast` and
   swallows the notices that would say the same; out of the picture the notice still comes.

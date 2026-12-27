@@ -643,7 +643,7 @@ export class Hud {
           g.strokeStyle = g.fillStyle = game.firing ? INK : AMBER;
           g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke();
           g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
-          this._text('GUN', p.x + 26, p.y);
+          this._text('GUN', p.x + (tg.on && tg.sx > p.x ? -26 : 26), p.y);
         }
       }
     }

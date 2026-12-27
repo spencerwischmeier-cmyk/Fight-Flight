@@ -326,6 +326,7 @@ export const LINES = {
   eRattled: ['enemy', 'Tracer! He is right behind me!'],
   eStopped: ['enemy', 'He just stopped! Where did he go?'],
   eLast: ['enemy', 'Just you and me, then.'],
+  wRoll: ['wing', 'That is all of them. Nice shooting, Ember One.'],
   wSnap: ['wing', 'How did you do that? Do that again.'],
 };
 

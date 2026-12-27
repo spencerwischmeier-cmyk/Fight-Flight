@@ -52,6 +52,7 @@ const FLOOR = 40;               // flight.js holds the jet this far above the se
 const FOE_HIT = 8;              // a ship's or a bomber's round within this of the jet has hit it (m)
 const SITE_SEEN = 9000;         // the target picker leaves out ground targets further off than this (m)
 const STEP = 3;                 // presses of the target button closer together than this go on through the list (s)
+const ROLL = 2.4;               // how long a wingman's roll takes (s)
 const CHAIN = 12;               // kills of the player's own closer together than this are one after another (s): the news 'chain'
 const NEAR_MISS = 55, RATTLE = { easy: [4, 15], normal: [3, 10], hard: [2, 6] };      // the player's rounds going by this close (m), so many in a second, make a pilot break; and not again for so long (s)
 const FAR_JET = 750;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
@@ -206,6 +207,7 @@ class Craft {
     this.climb = -9; this.aside = 0; this.look = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
     this.nearN = 0; this.nearT = 0; this.nervesT = 0;          // (the player's gun rounds going by close: how many, when the last, and when it may next be rattled by them)
     this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
+    this.rollT = -1; this.steadyT = 0;          // (his roll for a sky that has been cleared: seconds into it; how long he has been in his place beside a player who flies steadily)
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
     // what the looks keep on it (hits.js, foe-look.js, foe-moving.js, fortress.js): here from the start, so that every craft has one shape
@@ -259,6 +261,7 @@ export class Combat {
     this.sp = { ready: 0, burst: 0, burstT: 0, shot: 0, locks: 0, salvo: [], cands: [] };
     this.drop = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: -1, target: null }; this.beam = newBeam();          // the glide bomb's circle; the beam (new-weapons.js)
     this.sight = null; this.hadTargets = []; this.steppedAt = -9;          // the way the camera looks (set by arsenal.js; null: the nose); the targets just had, and when the button was last pressed
+    this.cheerUntil = -1;                      // the last of them is down: until when a wingman may still roll for it (see _form)
     this.chain = 0; this.chainAt = -99;        // the player's own kills one after another, and when the last was
     this.lastKill = { kind: 'fighter', score: 0, how: '' };      // the jet a 'kill' news is about
     // the land: (x, z) => metres of ground above the sea there, and (a, b) => is land in the way between two points.
@@ -701,6 +704,7 @@ export class Combat {
       // never saw it. So its place is out to the side and AHEAD of the player, upper right of the picture, clear of
       // the nose and the gun's line; the second pair sit further out and not so far ahead.)
       f.wingX = (f.slot % 2 ? -1 : 1) * (38 + 40 * (f.slot >> 1)); f.wingZ = -(78 - 26 * (f.slot >> 1));
+      f.rollT = -1; f.steadyT = 0;
       f.wound = 0; f.chaseT = 0; f.helpAt = 0; f.order = null; f.low = 400; f.runT = 0; f.flashT = 0; f.gunN = 0; f.after = opts.after === 'ships' || opts.after === 'sites' ? opts.after : 'jets';
       out.push(f);
     }
@@ -977,6 +981,19 @@ export class Combat {
       if (this.now >= f.landAt || f.landAt > this.now + 0.2) { f.landAt = this.now + 0.14; f.landOn = f.pos.y > 1500 ? 0 : Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); }
       if (place.y < f.landOn + 62) place.y = f.landOn + 62;
     }
+    // The sky is clear and he is back in his place beside a player who flies steadily: one slow roll all the way round, a little up and out for
+    // room (round 20: the quarter of a minute between two waves had nothing in it to look at). Once for each clear sky, one friend. News: 'friend:roll' (f)
+    if (this.now < this.cheerUntil) {
+      f.steadyT = this.effort < 0.35 && f.wound < 2 && place.distanceToSquared(f.pos) < 900 ? f.steadyT + dt : 0;
+      if (f.steadyT > 0.9 && this.alive === 0 && !this.player.dead) { this.cheerUntil = -1; f.rollT = 0; f.steadyT = 0; this.emit('friend:roll', f); }
+    }
+    let spin = 0;
+    if (f.rollT >= 0) {
+      const t = (f.rollT += dt) / ROLL, k = Math.min(1, t), up = Math.sin(Math.PI * k);
+      spin = k * k * (3 - 2 * k) * Math.PI * 2 * (f.wingX < 0 ? -1 : 1);          // (over the top, away from the player)
+      const Q = this.flight?.quat; if (Q?.isQuaternion) place.add(_x.set(Math.sign(f.wingX || 1) * 9 * up, 8 * up, 0).applyQuaternion(Q));
+      if (t >= 1.35) f.rollT = -1;
+    }
     const P = this.player, was = _n.copy(f.fwd);
     _d.subVectors(place, f.pos);
     const far = _d.length();
@@ -998,7 +1015,7 @@ export class Combat {
     // its wings: the player's own, a moment late (and its bank kept in step, for when it flies itself again)
     const Q = this.flight?.quat;
     if (Q?.isQuaternion) {
-      f.quat.slerp(Q, ease(dt, FORM.roll));
+      if (spin !== 0) f.quat.slerp(_q.setFromAxisAngle(ZAXIS, -spin).premultiply(Q), ease(dt, 9)); else f.quat.slerp(Q, ease(dt, FORM.roll));
       _x.crossVectors(f.fwd, UP);
       if (_x.lengthSq() > 1e-6) {
         f.right.copy(_x.normalize()); _y.crossVectors(_x, f.fwd); _z.set(1, 0, 0).applyQuaternion(f.quat);
@@ -2050,7 +2067,7 @@ export class Combat {
     const left = this.alive;
     this.emit('kill', left, how, e);          // the third detail is the enemy itself (e.kind says what it was)
     if (by) this.emit('friend:kill', by, e);
-    if (left === 0) this.waveTimer = 6;
+    if (left === 0) { this.waveTimer = 6; this.cheerUntil = this.now + 18; }
     // (the last of a wave does not go on circling as if there were four of him: about one in two, whole and far enough off, comes round and straight at the player)
     if (left === 1 && this.enabled && !by && this.level.id !== 'easy') for (const o of this.enemies) if (o.alive && !o.ship && o.k.brain === 'dogfight' && o.k.burner && !o.ace && !o.mood && !o.route && o.wound < 2 && o.dist > 1800 && Math.random() < 0.5) { o.force = 'headon'; o.prey = null; o.preyT = 9; this.emit('enemy:last', o); }
     // (inside a mission the waves are not running, and the mission has its own words for a clear sky)
