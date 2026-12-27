@@ -2,7 +2,7 @@
 import { AIR_GLSL } from './air.js';
 import { FOAM_GLSL } from './foam.js';
 import { MOMENT_SEA, MOMENT_CLOUD } from './moment.js';      // (fires and lightning, on the sea and in the clouds)
-export const HEAVE = 65;      // metres: a fair sky's clouds hang on levels up to four times this apart (heave() in CLOUDS_FRAG, World.heave)
+export const HEAVE = 60;      // metres: a fair sky's clouds hang on levels up to 5.6 times this apart (heave() in CLOUDS_FRAG, World.heave)
 
 export const COMMON = /* glsl */`
 precision highp float;
@@ -279,11 +279,11 @@ vec4 shaft(vec3 rd, float mu, float jitter) {
 
 // What stays the same all along a ray in one layer, worked out once and not at every look (bare: a clear column; pace: the mist's longer strides; how its lumps, folds and foot take the light)
 float bare, pace, lumps, foot1, under1; vec2 thru;
-// (One sky's clouds do not all stand on one level: by up to 260 m, over five to nine kilometres, one lot hangs higher than the next. On one level all their feet, seen from about that height, were one ruled line
+// (One sky's clouds do not all stand on one level: by up to 330 m, over two to nine kilometres, one lot hangs higher than the next (round 26: the short wave, 2.2 km: under one great cloud its foot was still a ruled line). On one level all their feet, seen from about that height, were one ruled line
 // across the picture. A deck has rolls of its own and lies level; heave() in world.js says the same to whoever asks where cloud is)
 const float HEAVE = ${HEAVE.toFixed(1)};
 float level1, heave1;
-void heave(vec2 q) { q = (q - uDrift.xy) * 9.58738e-5; look.x = level1 + heave1 * (2.0 + sin(dot(q, vec2(7.0, 3.0))) + sin(dot(q, vec2(-4.0, 11.0)))); }
+void heave(vec2 q) { q = (q - uDrift.xy) * 9.58738e-5; look.x = level1 + heave1 * (2.8 + sin(dot(q, vec2(7.0, 3.0))) + sin(dot(q, vec2(-4.0, 11.0))) + 0.8 * sin(dot(q, vec2(24.0, -17.0)))); }
 void numbers(bool below) {
   level1 = look.x; heave1 = look.w > 0.0 || look.x < -1000.0 ? 0.0 : HEAVE;
   bare = BARE; pace = look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0; lumps = 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY); foot1 = look.z > 0.33 ? 1.0 : 0.08 + 0.92 * uIn;
@@ -293,7 +293,7 @@ void numbers(bool below) {
 void main() {
   vec3 ro = uCamPos, rd = viewRay(vUv + uShake.xy);
   look = uCloudLook;
-  vec2 span = layer(ro, rd, look.x, uCeiling + 4.0 * HEAVE), next = vec2(0.0, -1.0);      // (next: the stretch in the other layer, past the plane)
+  vec2 span = layer(ro, rd, look.x, uCeiling + 5.6 * HEAVE), next = vec2(0.0, -1.0);      // (next: the stretch in the other layer, past the plane)
   if (uSplit.w > 0.0) {
     float way = dot(rd.xz, uSplit.xy), edge = abs(way) > 1e-5 ? uSplit.z / way : -1.0;
     if (edge > 0.0) { next = layer(ro, rd, uLookB.x, uSplit.w); next.x = max(next.x, edge); span.y = min(span.y, edge); }
