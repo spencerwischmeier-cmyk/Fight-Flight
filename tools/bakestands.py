@@ -29,7 +29,7 @@ def small(q, w, h):
     p = np.dstack([q[..., :3] * q[..., 3:], q[..., 3]]); return np.stack([np.asarray(Image.fromarray(p[..., k]).resize((w, h), Image.BOX if w * 2 < q.shape[1] else Image.BILINEAR)) for k in range(4)], -1)
 def clump(leaf, seed, size=192):
     """(the colour times how much is there, how much is there), row 0 at the TOP, `size` points a side: 27 m of wood across, its foot at the bottom"""
-    rnd = np.random.default_rng(seed); W = int((WIDE + 5.0) * PX); top = 15.5; H = int((DEEP * S20 + top * C20) * PX); out = np.zeros((H, W, 4), np.float32); spots = []
+    rnd = np.random.default_rng(seed); W = int((WIDE + 9.0) * PX); top = 15.5; H = int((DEEP * S20 + top * C20) * PX); out = np.zeros((H, W, 4), np.float32); spots = []
     n = 40 if leaf else 54; gap = 3.5 if leaf else 2.8
     for _ in range(9000):          # where they stand: an oval with a torn rim, none too close to another
         if len(spots) >= n: break

@@ -466,7 +466,12 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   alb = mix(mix(green, rock, rocky), vec3(0.44, 0.375, 0.275) * (1.0 + 0.5 * tuft) * (0.86 + 0.28 * mid), sandy);
   // (what the last high water left on the sand: weed and sticks in a broken line)
   if (sandy > 0.01 && metres < 4.0) alb = mix(alb, vec3(0.058, 0.046, 0.030), 0.75 * sandy * (1.0 - smoothstep(0.10, 0.45, abs(h - 2.5 - 1.6 * (big - 0.5)))) * smoothstep(0.50, 0.62, fine + 0.7 * tuft) * (1.0 - smoothstep(1.5, 4.0, metres)));
-  if (low > sandy) alb = mix(alb, vec3(0.105, 0.098, 0.088) * (0.60 + 0.8 * fine) * (1.0 + 1.4 * tuft) * (0.20 + 1.6 * soil.a), 0.92 * (low - sandy));      // (boulders and dark wet rock along the rest of the shore)
+  float stones9 = max(low - sandy, 0.0);
+  if (stones9 > 0.0) {      // (dry and pale above the tide, black where it is wet, brown weed on what the tide covers; every boulder lit on its sunny side: lift, below)
+    vec3 stone1 = mix(vec3(0.112, 0.106, 0.095), vec3(0.182, 0.172, 0.153), smoothstep(1.6, 4.2, h + 1.6 * (fine - 0.5))) * (0.62 + 0.76 * fine) * (0.62 + 0.76 * smoothstep(0.30, 0.72, cover.b)) * (1.0 + 1.1 * tuft) * (0.24 + 1.52 * soil.a);
+    stone1 = mix(stone1, vec3(0.092, 0.078, 0.030) * (0.5 + 1.0 * soil.a), 0.75 * smoothstep(1.9, 0.7, h) * smoothstep(0.44, 0.58, fine + 0.5 * (cover.b - 0.5)));
+    alb = mix(alb, stone1, 0.92 * stones9);
+  }      // (boulders and dark wet rock along the rest of the shore)
   alb *= (1.0 + (0.14 + 0.26 * level1) * (fine - 0.5)) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
   // what stands up out of the ground: bushes and boulders in the open, in some places more than others, and the tops of the woods
   // (from close by they were flat discs, and there trees.js has stones and bushes that stand)
@@ -475,6 +480,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   lift = (cover.a - toSun.a) * bare * 1.5;
   alb = mix(alb, mix(vec3(0.045, 0.062, 0.022), rock * 0.9, step(0.55, fract(big * 37.0))), bush);
   }
+  lift += stones9 * 1.5 * (cover.b - toSun.b);
   }
 #endif
 #ifdef GORGE
