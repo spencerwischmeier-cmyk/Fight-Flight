@@ -152,7 +152,7 @@ export class Fleet {
     if (e.speed > 0.85 && WAKES[e.kind]) this.wake.add(e, e.pos.x, e.pos.z, e.heading, e.speed, WAKES[e.kind]);          // (a ship that is hit and slows leaves less and less of one: it fades, and is not switched off)
   }
   // foes: what a skimmer tears up of the sea as it goes over it, in the same mesh
-  skims(e) { if (e.pos.y < 14) this.wake.add(e, e.pos.x, e.pos.z, e.heading, Math.min(e.speed, 26), WAKES.skimmer); }
+  skims(e) { if (e.pos.y < 14) this.wake.add(e, e.pos.x, e.pos.z, Math.atan2(-e.fwd.x, -e.fwd.z), Math.min(e.speed, 26), WAKES.skimmer); }
   // end foes
   finish(C = null) {
     if (C) this.spill.draw(C);

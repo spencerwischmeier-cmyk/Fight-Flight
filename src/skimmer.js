@@ -172,8 +172,8 @@ function charges(C, w, dt) {
 }
 // Drawn with the jets (combat.js, _drawJets): water torn up under the wing by four engines and flung out behind, two jets of it off the sterns, lace at the bows. S: the sprites.
 export function skimmerSpray(S, e, d, now, day = 1) {
-  const w = e.wing; if (!w || d > 5200 || e.pos.y > 16) return;
-  const v = clamp(e.speed / SKIM.fast, 0, 1), near = clamp((d - 25) / 60, 0, 1) * (0.55 + 0.45 * day), pale = 0.4 + 0.6 * day, many = d < 1600 ? 3 : 2, fx = e.fwd.x, fz = e.fwd.z, rx = e.right.x, rz = e.right.z, was = S.floor; S.floor = -1;
+  if (d > 5200 || e.pos.y > 16) return;          // (asks for nothing that the replay does not know)
+  const v = clamp(e.speed / SKIM.fast, 0, 1), near = clamp((d - 25) / 60, 0, 1) * (0.55 + 0.45 * day), pale = 0.4 + 0.6 * day, many = d < 1600 ? 3 : 2, fx = e.fwd.x, fz = e.fwd.z, rx = -fz, rz = fx, was = S.floor; S.floor = -1;
   // (off each stern a jet of it, torn, that rises and falls; behind that it opens and thins)
   for (let i = 0; i < many * 2; i++) {
     const s = i & 1 ? -1 : 1, j = i >> 1, n = now * (2.3 - 0.4 * j) + i * 0.37 + e.orbit, t = n % 1, back = 21 + 19 * j + (6 + 12 * j) * t, out = (8.4 + 1.5 * j) * s, l = 8 + 6 * j, tall = (3.2 + 2.6 * j) * (0.8 + 0.35 * Math.sin(n * 7.1)) * v;
