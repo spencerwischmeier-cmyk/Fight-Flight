@@ -79,7 +79,7 @@ const AGILE = 1;                // every jet's turn is multiplied by this (to ke
 const SLOW = [120, 85];         // below 205 m/s (for a fighter) a jet's turn falls away, to half of it at 162: [where it would be nothing, the span]
 const DROP = 0.24, KICK = 60;   // a missile falls clear of its rail for this long before its motor lights; the push the motor gives as it does (m/s)
 // what each kind's pieces are painted (its own top colour, a little scorched)
-const BIT_PAINT = { fighter: [0.14, 0.135, 0.11], ace: [0.1, 0.035, 0.035], heavy: [0.13, 0.155, 0.2], drone: [0.3, 0.32, 0.35], jammer: [0.14, 0.17, 0.135], gunship: [0.2, 0.165, 0.115], skimmer: [0.095, 0.125, 0.135], heli: [0.16, 0.155, 0.11], lifter: [0.22, 0.19, 0.13], player: [0.5, 0.52, 0.55], friend: [0.25, 0.29, 0.35] };
+const BIT_PAINT = { fighter: [0.125, 0.12, 0.10], ace: [0.1, 0.035, 0.035], heavy: [0.13, 0.155, 0.2], drone: [0.12, 0.13, 0.15], jammer: [0.14, 0.17, 0.135], gunship: [0.2, 0.165, 0.115], skimmer: [0.095, 0.125, 0.135], heli: [0.16, 0.155, 0.11], lifter: [0.22, 0.19, 0.13], player: [0.5, 0.52, 0.55], friend: [0.25, 0.29, 0.35] };
 // A friend flies as a fighter does, with a little more armour; its one plain paint, by the part of the aircraft
 const FRIEND = { ...KINDS.fighter, id: 'friend', name: 'Friend', many: 'friends', tag: '', armour: 140, score: 0 };
 const FRIEND_PAINT = { skin: [0.205, 0.24, 0.29], dark: [0.15, 0.18, 0.22], canopy: [0.04, 0.06, 0.09], frame: [0.2, 0.24, 0.3], pilot: [0.3, 0.3, 0.26], seat: [0.1, 0.1, 0.1], nozzles: [0.13, 0.13, 0.14], bores: [0.02, 0.02, 0.02], lights: [1, 1, 1] };
@@ -2837,10 +2837,10 @@ export class Combat {
       }
       // foes: a hard turn close by wrings the water out of the air over its wings: a torn white sheet that comes and goes, gone the moment it eases (round 18)
       if (e.pull > 0.4 && d < 1100 && (e.k.burner || e.craft) && A.wingtips) {
-        const k = clamp((e.pull - 0.4) * 2.4, 0, 1) * clamp((1100 - d) / 300, 0, 1);
-        for (let s = 0; s < 6; s++) {
-          const T = A.wingtips[s & 1], f = 0.24 + 0.21 * (s >> 1), j = Math.sin(now * 31 + s * 2.4 + e.orbit * 9), wet = clamp(0.62 + 0.38 * j + 0.3 * Math.sin(now * 7.3 + s + e.orbit), 0, 1);
-          S.add(placeOf(_b.set(T.x * f, T.y * f + 0.5 - 0.1 * (s >> 1), T.z * f + 0.9 + 0.35 * j), e.quat, e.pos, _a), (1.75 - 0.3 * (s >> 1)) * (0.85 + 0.25 * wet), 0, 0, 0, 0.27 * k * wet, s * 0.37 + e.orbit + Math.floor(now * 13) * 0.21, 5, 1.05); S.streak(-e.fwd.x * 2.7, -e.fwd.y * 2.7, -e.fwd.z * 2.7);
+        const k = clamp((e.pull - 0.4) * 2.4, 0, 1) * clamp((1100 - d) / 300, 0, 1), slim = e.kind === 'drone' ? 0.42 : 1;
+        for (let s = 0; s < 8; s++) {          // (four soft lengths a side, each drawn out with the air into the next: three round ones were tufts of cotton)
+          const T = A.wingtips[s & 1], o = s >> 1, f = 0.20 + 0.17 * o, j = Math.sin(now * 31 + s * 2.4 + e.orbit * 9), wet = clamp(0.62 + 0.38 * j + 0.3 * Math.sin(now * 7.3 + s + e.orbit), 0, 1), l = (4.3 - 0.75 * o) * slim;
+          S.add(placeOf(_b.set(T.x * f, T.y * f + (0.42 - 0.08 * o) * slim, T.z * f + 1.2 * slim + 0.35 * j), e.quat, e.pos, _a), (1.7 - 0.26 * o) * (0.85 + 0.25 * wet) * slim, 0, 0, 0, 0.17 * k * wet, s * 0.37 + e.orbit + Math.floor(now * 13) * 0.21, 5, 1.0); S.streak(-e.fwd.x * l, -e.fwd.y * l, -e.fwd.z * l);
         }
       }
       // end foes
@@ -2989,7 +2989,7 @@ export class Combat {
     const near = clamp((Math.sqrt(far) / w - 0.5) * 0.85, 0, 1) * (p.s1 === 0 && w * w > 0.03 * far ? Math.max(0, this.keep * 1.3 - 0.3) : 1), from = spurt ? 1 : 2.6, out = clamp(1 - (t - from) / (end - from), 0, 1); if (near < 0.04 || out <= 0) return 0;
     S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
     // (it burns less fiercely as it opens: white-yellow at first, orange after a quarter of a second)
-    S.add(go3.set(x + S.ex, y + S.ey, z + S.ez), w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.52 + 0.8 * Math.exp(-t * 10)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.055 : 0.05 + 0.009 * Math.min(4.5, t)); S.streak(dx * more, dy * more, dz * more); return Math.min(1, w * w / far);
+    S.add(go3.set(x + S.ex, y + S.ey, z + S.ez), w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.52 + 0.8 * Math.exp(-t * 10)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.06 : 0.06 + 0.007 * Math.min(4.5, t)); S.streak(dx * more, dy * more, dz * more); return Math.min(1, w * w / far);
   }
 
   // Lay out this frame's jets, missiles, smoke and glows for drawing.
