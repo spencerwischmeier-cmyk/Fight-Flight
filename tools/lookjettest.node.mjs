@@ -211,11 +211,11 @@ if (jet) {
     const at = () => ({ trail: new THREE.Vector3(jet.trails[0].pts[0], jet.trails[0].pts[1], jet.trails[0].pts[2]).sub(flight.pos), lamp: new THREE.Vector3().fromBufferAttribute(jet.lamps.geometry.attributes.position, 0) });
     const was = { speed: flight.speed, top: flight.topSpeed };
     flight.topSpeed = top; flight.speed = top * 0.2; flyOne(1); flyOne();
-    const spread = at(), sweep0 = jet.inputs.now.sweep;
+    const spread = at(), sweep0 = jet.inputs.now.sweep, bent = p => { const q = p.clone(); q.y += jet.flex.lift(q.x); return q; }, tip0 = bent(tip);      // (the wing bends: src/jet-flex.js)
     flight.speed = top * 0.95; flyOne(1); flyOne();
-    const swept = at(), sweep1 = jet.inputs.now.sweep, now = anchorNow(M, jet.pose, tip, v).clone(), lampNow = anchorNow(M, jet.pose, lamp, new THREE.Vector3());
+    const swept = at(), sweep1 = jet.inputs.now.sweep, now = bent(anchorNow(M, jet.pose, tip, v)), lampNow = anchorNow(M, jet.pose, lamp, new THREE.Vector3());
     check('riding: the swing wing\'s tip and lamp ride the wing (the shape says so)', !!tip.on && !!lamp.on && sweep0 === 0 && sweep1 === 1, `${tip.on} ${lamp.on} ${sweep0} ${sweep1}`);
-    check('riding: spread, the trail starts at the tip as built', spread.trail.distanceTo(tip) < 1e-3, `${spread.trail.distanceTo(tip)}`);
+    check('riding: spread, the trail starts at the tip as built', spread.trail.distanceTo(tip0) < 1e-3 && tip0.y > tip.y, `${spread.trail.distanceTo(tip0)}`);
     check('riding: swept, the trail starts where the tip has swung to', swept.trail.distanceTo(now) < 1e-3 && swept.trail.distanceTo(tip) > 0.5, `${swept.trail.distanceTo(now)} ${swept.trail.distanceTo(tip)}`);
     check('riding: the wing lamp follows too', Math.abs(swept.lamp.x - lampNow.x * 1.01) < 1e-3 && Math.abs(swept.lamp.z - lampNow.z) < 1e-3 && Math.abs(spread.lamp.z - lamp.z) < 1e-3 && swept.lamp.distanceTo(spread.lamp) > 0.5, `${swept.lamp.toArray()} ${lampNow.toArray()}`);
     flight.speed = was.speed; if (was.top === undefined) delete flight.topSpeed; else flight.topSpeed = was.top;

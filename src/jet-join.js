@@ -11,28 +11,30 @@
 // What is not joined: pieces of another material (the pipes' paddles), a piece that is the only one of its kind, and one
 // with a hole torn in it (src/aircraft/hurt.js): that is taken out and drawn by itself until it is whole again (`apart`).
 import * as THREE from 'three';
+import { FLEX_PARS, FLEX, flexPlace } from './jet-flex.js';
 
 export const MOST = 34;                             // places a material has room for; pieces beyond that stay on their own
-const PARS = `\nattribute float aMove; uniform mat4 uMoves[${MOST}];`;
-const TURN = '\nif (aMove > 0.5) transformed = (uMoves[int(aMove + 0.5) - 1] * vec4(transformed, 1.0)).xyz;';
+const PARS = `\nattribute float aMove; uniform mat4 uMoves[${MOST}];` + FLEX_PARS;
+const TURN = '\nif (aMove > 0.5) transformed = (uMoves[int(aMove + 0.5) - 1] * vec4(transformed, 1.0)).xyz;' + FLEX;
 
 // A material learns to turn corners. `m.moves` is what mountAircraft looks for: without it nothing is joined. Materials that wear one
 // program must all learn it (the legs, the tyres and the canopy's frame), and may share one list of places (`U`).
-export const places = () => ({ value: Array.from({ length: MOST }, () => new THREE.Matrix4()), depth: null });
+// (`flex`: how the wings are bent just now, src/jet-flex.js)
+export const places = (flex = flexPlace()) => ({ value: Array.from({ length: MOST }, () => new THREE.Matrix4()), depth: null, flex });
 export function withMoves(m, U = places()) {
   const first = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     first?.call(m, sh, r);
-    sh.uniforms.uMoves = U;
+    sh.uniforms.uMoves = U; sh.uniforms.uFlex = U.flex;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + PARS)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (aMove > 0.5) objectNormal = mat3(uMoves[int(aMove + 0.5) - 1]) * objectNormal;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (aMove > 0.5) objectNormal = mat3(uMoves[int(aMove + 0.5) - 1]) * objectNormal;\n{ float x = aMove > 0.5 ? (uMoves[int(aMove + 0.5) - 1] * vec4(position, 1.0)).x : position.x; objectNormal.xy += flexLean(x) * vec2(-objectNormal.y, objectNormal.x); }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN);
   };
   m.customProgramCacheKey = () => key + '-moves';
   // ...and the same for its shadow
   if (U.depth) { m.moves = U; return m; }
   const depth = U.depth = new THREE.MeshDepthMaterial();
-  depth.onBeforeCompile = sh => { sh.uniforms.uMoves = U; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + PARS).replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN); };
+  depth.onBeforeCompile = sh => { sh.uniforms.uMoves = U; sh.uniforms.uFlex = U.flex; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + PARS).replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN); };
   depth.customProgramCacheKey = () => 'moves-depth';
   m.moves = U;
   return m;
@@ -91,12 +93,12 @@ export function joinMovers(group, movers, model) {
   return joints.length ? movers.joints = joints : null;
 }
 // Every frame, once the pieces are turned: where each of them is on the aircraft. What is folded away is neither placed nor drawn.
-export function placeJoints(joints) {
+export function placeJoints(joints, flex = null) {
   // (all of them turned first: a tyre is of one kind and its leg of another)
   for (const { mesh, list } of joints) {
     const on = list[0].mesh.visible;
     if (mesh.visible !== on) mesh.visible = on;
-    if (on) for (const m of list) m.mesh.updateMatrix();
+    if (on) for (const m of list) { m.mesh.updateMatrix(); if (flex && m.mesh.layers.mask) m.mesh.matrix.elements[13] += flex.lift(m.mesh.position.x); }      // (one drawn by itself, a hole in it, does not know where on the wing it is)
   }
   for (const { mesh, list, group, places, first } of joints) {
     if (!mesh.visible) continue;

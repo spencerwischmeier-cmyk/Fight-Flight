@@ -343,7 +343,7 @@ export function mountAircraft(model, materials, glow) {
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)
   // (the player's flaps and rudders, its legs, its doors: a kind in one drawing, src/jet-join.js; the rods at their edges are then the joint's)
-  group.traverse(m => { if (m.material?.moves) still(m.geometry); });
+  group.traverse(m => { if (m.material?.moves) { still(m.geometry); if (m.castShadow) m.customDepthMaterial = m.material.moves.depth; } });      // (and its shadow bends as it does)
   for (const { mesh: { geometry: G } } of joinMovers(group, movers, model) ?? []) {
     for (const g of G.userData.of) { const i = wicks.indexOf(g); if (i >= 0) { wicks.splice(i, 1); g.setDrawRange(0, Infinity); } }
     if (G.userData.wicks) wicks.push(G);
@@ -379,6 +379,7 @@ export class Inputs {
     this.sweepAt = null;               // the speeds an aircraft that is no swing-wing measures `sweep` by (index.js), else null
     this.ring = 0;                     // how fast the rings of blades go round now, radians a second
     this.fresh = true;                 // the next update jumps straight to where things should be
+    this.body = { pitch: 0, roll: 0, yaw: 0, lean: 0, sx: 0, sy: 0, t: 0, was: new THREE.Quaternion(), d: new THREE.Quaternion() };      // (what the flight computer feels: `computer`)
     this.jack = 0;                     // where the undercarriage's jacks have got to, on their way to what is asked
   }
   // the undercarriage put where it is asked at once (the take-off film's first frame, and the cut that ends it)
@@ -396,11 +397,38 @@ export class Inputs {
     w.flap = 1 - smooth(0.30, 0.42, k);             // flaps and slats out for slow flight only
     w.gear = clamp01(flight.gear ?? 0);             // up in flight (the flight model has no wheels yet: it may say otherwise one day)
     w.bay = this.bayLeft > 0 ? 1 : clamp01(flight.bay ?? 0);
+    if (flight.quat && flight.g != null && !(w.gear > 0.5)) this.computer(flight, k);
     w.hook = clamp01(flight.hook ?? 0); w.squat = clamp01(flight.squat ?? 0); w.bar = clamp01(flight.bar ?? 0); w.fold = w.gear > 0.99 ? clamp01(flight.fold ?? 0) : 0;      // (the ship's deck: the hook let down, and the nose leg pulled down on the catapult)
     return w;
   }
+  // The flight computer (round 21). No fighter's surfaces copy the stick: they are thrown over to start a movement, come back to the little that keeps it going, and
+  // go the other way for a moment to stop it. A turn held on Standard has its ailerons level and its tail pulling. So: how fast the aircraft is really turning
+  // about each of its own axes (from its attitude, picture by picture), and how far the stick is ahead of itself. In a hard pull the slats droop and the flaps come
+  // down a little by themselves; in a snap turn everything is thrown open, and the tail catches the nose as it comes round.
+  computer(flight, k) {
+    const w = this.want, B = this.body, sx = w.roll, sy = w.pitch, s = 1.2 - 0.45 * smooth(0.3, 1, k), snap = clamp01(flight.snap ?? 0), one = v => Math.min(1, Math.max(-1, v));
+    const side = flight.assist ? Math.abs(B.lean) : 0, ahead = sy - B.sy + side * (Math.abs(sx) - Math.abs(B.sx));
+    const rough = 0.09 * (flight.buffet ?? 0) + 0.05 * clamp01(flight.gust?.k ?? 0), t = B.t;
+    w.pitch = one(0.62 * s * B.pitch / 0.9 + 1.25 * ahead + 0.06 * (1 - k) - (flight.snapping ? 0 : 0.9 * snap * Math.sign(B.pitch)) + rough * Math.sin(t * 23) * Math.sin(t * 7.3 + 1));
+    w.roll = one(0.62 * s * B.roll / 3.5 + 1.25 * (sx - B.sx) + 0.06 * sx + rough * Math.sin(t * 19 + 2) * Math.sin(t * 5.9));
+    w.yaw = one(0.85 * w.yaw + 0.25 * one(B.yaw / 0.25) + 0.3 * w.roll + (flight.snapping ? 0.5 * sx * snap : 0));
+    const hard = Math.max(smooth(2.4, 6.6, flight.g) * 0.6, smooth(0.1, 0.4, flight.aoa ?? 0) * 0.75) * (1 - smooth(0.66, 0.88, k)) * (1 - this.now.sweep);
+    w.flap = Math.max(w.flap, hard, 0.95 * snap); this.quick = Math.max(hard, snap) > 0.03 ? 1 : Math.max(0, (this.quick ?? 0) - 0.02);
+    w.brake = Math.max(w.brake, 0.7 * snap);
+  }
+  // how fast it turns about its own axes, radians a second: nose up, right wing down, nose right (each eased over a few pictures); `sx`, `sy`: the stick a moment ago
+  _feel(dt, flight) {
+    const B = this.body, q = flight.quat; if (!q) return;
+    B.t += Math.min(dt || 0, 0.1);
+    const d = B.d.copy(B.was).invert().multiply(q); B.was.copy(q); B.lean = 2 * (q.x * q.y + q.w * q.z);      // (lean: how much of the right wing points up or down)
+    if (this.fresh || !(dt > 0) || dt > 0.1 || Math.abs(d.w) < 0.96) { B.pitch = B.roll = B.yaw = 0; B.sx = flight.stickX ?? 0; B.sy = flight.stickY ?? 0; return; }
+    const f = (d.w < 0 ? -2 : 2) / dt, e = 1 - Math.exp(-dt * 14), l = 1 - Math.exp(-dt * 7);
+    B.pitch += (d.x * f - B.pitch) * e; B.roll += (-d.z * f - B.roll) * e; B.yaw += (-d.y * f - B.yaw) * e;
+    B.sx += ((flight.stickX ?? 0) - B.sx) * l; B.sy += ((flight.stickY ?? 0) - B.sy) * l;
+  }
   // move on by dt seconds; returns the eased inputs (the same object every time)
   update(dt, flight) {
+    this._feel(dt, flight);
     if (this.bayLeft > 0) this.bayLeft -= dt;
     // the blades: from idling on the ground to full pitch as it gathers speed (they take a second or two about it, being heavy)
     const air = smooth(20, 90, flight.speed ?? 0), want = RING.idle + (RING.fly - RING.idle) * Math.max(air, 0.8 * clamp01(flight.spool ?? flight.boost ?? 0)) + RING.more * air * clamp01(flight.spool ?? flight.boost ?? 0);
@@ -423,7 +451,7 @@ export class Inputs {
       if (k === 'turn') { x.turn = w.turn ?? x.turn; continue; }      // (round and round: `update` keeps it)
       // a spring with no bounce: it starts gently, ends gently, and never overshoots
       const to = k === 'gear' ? this.jack : w[k];
-      const om = 2 / TIME[k], h = om * dt, e = 1 / (1 + h + 0.48 * h * h + 0.235 * h * h * h);
+      const om = 2 / (k === 'flap' && this.quick ? 0.9 - 0.62 * this.quick : TIME[k]), h = om * dt, e = 1 / (1 + h + 0.48 * h * h + 0.235 * h * h * h);
       const d = x[k] - to, t = (v[k] + om * d) * dt;
       v[k] = (v[k] - om * t) * e; x[k] = to + (d + t) * e;
     }
@@ -474,7 +502,7 @@ export function gunPlan(model) {
   return out;
 }
 // Turn every mover for the inputs given. `pose` is reused: { name: angle }.
-export function poseMovers(model, movers, input, pose) {
+export function poseMovers(model, movers, input, pose, flex = null) {
   poseOf(model, input, pose);
   const down = (input?.gear ?? 0) > 0.001, bay = down || (input?.bay ?? 0) > 0.001, open = movers.skin?.geometry.userData.open;
   if (open) movers.skin.geometry.setDrawRange(0, down ? open.gear : bay ? open.bay : Infinity);          // (the skin over a well is at the end of its list: K.openings)
@@ -484,7 +512,7 @@ export function poseMovers(model, movers, input, pose) {
     else if (m.gearOnly) m.mesh.visible = down;         // (not drawn, and no shadow, while the gear is fully up)
     else if (m.bayOnly) m.mesh.visible = bay;       // (nor the weapon bay while it is shut; with the wheels down its skin is cut too, so its doors are)
   }
-  if (movers.joints) placeJoints(movers.joints);
+  if (movers.joints) placeJoints(movers.joints, flex);
   return pose;
 }
 

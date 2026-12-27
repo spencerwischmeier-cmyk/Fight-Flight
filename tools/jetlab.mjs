@@ -4,6 +4,7 @@
 // PAINT=1 paints afresh, after a change to an outline or to the painter).
 // usage: node tools/jetlab.mjs shots/x.jpg '[{"id":"sj50","from":[6.5,5,21],"at":[0,0.4,0],"fov":44,"sky":"noon","heading":20,"bank":10,"climb":3,"scheme":"grey","gear":0,"wet":0}, ...]' [w] [h] [cols]
 //   from, at: metres in the aircraft's own coordinates (nose toward -Z), as in tools/lookreal.mjs ; "off": ["shadow", "normal"] leaves the shadows or the sheet of bumps out ; "who": 1 names what draws each lonely dark dot (TOP=3 places a mesh, DEEP=25 every 25th dot in full, FINE=1 with uv and face)
+//   "g": 8 bends the wings, "input": {"flap":1,"pitch":-0.5} turns the moving parts (docs/AIRCRAFT.md, "Moving parts") ;
 //   "set": "JavaScript with jet, cam, THREE, renderer" run before the picture ; the plain numbers stay as shots/jetlab/NN.hdr
 import * as THREE from 'three'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { record, drawnCanvas } from './glrecord.mjs';
@@ -46,8 +47,8 @@ for (const [i, v] of views.entries()) {
   { const [c, o, n] = sheet(id, v.scheme ?? 'grey'), m = jet.mats.skin; m.map = c; m.roughnessMap = m.metalnessMap = o; m.normalMap = n; }
   flight.heading = -(v.heading ?? 0) * D; flight.pitch = (v.climb ?? 2) * D; flight.bank = (v.bank ?? 0) * D; flight.speed = v.speed ?? 230; flight.pos.set(0, v.height ?? 2600, 0); flight.stickX = v.stickX ?? 0; flight.stickY = v.stickY ?? 0;
   const q = flight.quat.setFromEuler(new THREE.Euler(flight.pitch, flight.heading, -flight.bank, 'YXZ')); jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
-  flight.gear = v.gear ?? 0; try { jet.inputs.gearNow?.(flight.gear); jet.update(1 / 60, flight); } catch { /* (there is no camera behind it and no wind here: the parts are posed before it asks) */ }
-  jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
+  flight.g = v.g ?? 1.2; flight.buffet = 0; jet.inputs.fresh = jet.flex.fresh = true; flight.brake = v.brake ?? 0; flight.gear = v.gear ?? 0; if (v.input) { const I = v.input, was = jet.inputs.update; jet.inputs.update = function (dt, f) { const n = was.call(this, dt, f); return Object.assign(n, I); }; jet.labUndo = () => { jet.inputs.update = was; }; } try { jet.inputs.gearNow?.(flight.gear); jet.update(1 / 60, flight); } catch { /* (there is no camera behind it and no wind here: the parts are posed before it asks) */ }
+  jet.labUndo?.(); jet.labUndo = null; jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
   cam.fov = v.fov ?? 44; cam.near = 0.5; cam.updateProjectionMatrix(); const put = (p, a) => p.set(...a).applyQuaternion(q).add(flight.pos), look = put(new THREE.Vector3(), v.at ?? [0, 0.4, 0]); put(cam.position, v.from ?? [6.5, 5, 21]); cam.up.set(0, 1, 0); cam.lookAt(look); cam.updateMatrixWorld(true);
   ball.position.copy(cam.position); ball.material.uniforms.uSkyLut.value = atmo.texture; ball.material.uniforms.uSunAz.value = atmo.sunAz; ball.material.uniforms.uE.value.fromArray(sun); world.shared.uCamPos.value.copy(cam.position);
   jet.time = v.t ?? 20; jet.shared.uVeilOn.value = v.cloud ? 1 : 0; jet.shared.uProbe.value = v.cloud ? soup : plain;

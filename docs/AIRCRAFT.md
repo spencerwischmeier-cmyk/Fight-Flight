@@ -265,6 +265,18 @@ What it found, all of it older than ten rounds:
 - **The wells are cut on a grid that begins at the fixed skin's widest point** (`skinGrid`): move a fixed wing end by centimetres and a wheel's folding, or a triangle at the edge of a well, can change.
   `geartest <id>` prints the folding to write down.
 
+Round 21, on the pipes: `K.nozzle`'s collar comes down from the skin's edge to the petals as a cone over all the room before the hinges (`down`; it was a cliff in seven centimetres, and in its own shade a dark hood with corners over
+every pipe that sits low), and in `withPetals` the part of the pipes' picture ahead of the petals is baked dull, not a mirror of the dark sky overhead. lb09 has a collar of its own in place of a groove thirty centimetres deep
+(a black tyre round the pipe); its pipe stands out so little that `pinchFrom` gives it numbers of its own.
+
+## Looking into the cockpit from outside (round 21: `src/aircraft/tub-look.js`)
+
+Under the glass the body's skin runs on, painted black (`openWell`, alpha 0.3 on the colour sheet): a pilot's head and shoulders stood on a black table. The skin's shader now takes every dot with that alpha for a window and
+follows the line of sight down into a tub that has no triangles: consoles with switches, walls, panel and screens, seat, and the pilot's chest, arms and thighs (boxes: `tubBox`; round things: `tubEgg`) under the real
+shoulders of `crew()`. All places are metres from the middle of the helmet, so they fit every aircraft; `fitTub` finds the opening's width, a second seat behind (st44, nf12) or beside (qm88). The light is what really falls on the
+opening, shadows of frame and helmet too: the dot is lit as half white and that light is dealt out by the slope of what was found, how deep it lies and whether the sun gets in over the sill. From the seat nothing changed: there the
+opening is cut out. It adds no triangle, picture, call or program; only the opening's own dots do the sums. `tools/tubtest.node.mjs` checks the places, `jetlab` shows it: `{"id":"st44","from":[3.4,2.5,-6.6],"at":[0,0.6,-6.0],"fov":30}`.
+
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
 The owner once said a canopy "looks warped". So nothing here is bent two ways: the front pane is dead flat, and each quarter pane is part of
@@ -362,6 +374,19 @@ Three things a drive or an anchor may also say (added after round 4, at the shap
   missiles then leave from where the wing really is. `anchorNow(model, pose, anchor, out)` in
   `src/aircraft/index.js` gives the place for a pose; a plain anchor comes back unchanged.
 `anchors.gear` (round 6) is where each wheel meets the ground with the gear down.
+
+### Who turns them, and what bends (round 21)
+
+**The flight computer** (`computer` and `_feel` in `Inputs`, `src/jet-mount.js`). Until round 21 the surfaces copied the stick: in a turn on Standard the ailerons stood hard over for as long as the turn lasted. Now
+`_feel` reads from the attitude, picture by picture, how fast the aircraft really turns about its own axes, and keeps the stick of a moment ago. A surface is thrown over to begin a movement (stick ahead of itself), comes
+back to what keeps it going (the rate, less at speed), goes the other way for a moment to stop it. `flap` also comes with G and with the angle to the air (slats droop, flaps a little; not over 0.88 of top speed, not on a swept
+wing) in a third of a second instead of one; a snap turn opens everything, air brake too, and the tail catches the nose at its end; the shaking near a stall and gusts make them tremble. A flight without `quat` and `g`
+(the checks, a film with the wheels down) still copies the stick. A staged picture has no rates: hand `input` to `tools/jetlab.mjs`.
+
+**The wings bend** (`src/jet-flex.js`): each wing is a weight on a spring; what loads it is G, the ailerons, the shaking, a missile let go. The corners of the skin, the moving pieces, `dark`, `lights`, the lamps, the mist and the skin's
+shadow all go through the same three sums in their shaders (`uFlex`), in the aircraft's own coordinates: nothing inboard of `from` (a third of the half span), then with the square of the way out. Missiles, tanks and the
+trails' beginnings ask `jet.flex.lift(x)`. `flexOf` works the amount out from span and length, 15 to 46 cm at 9 G; `OWN` in that file for one that needs its own (nf12: `from` lies outside its engines). It costs no draw, no
+program, no triangle. On its wheels and in the showroom a wing stands as it was built. **A new material with something out on a wing must learn it** (`withFlex`), or it hangs in the air behind: `tools/flextest.node.mjs` finds such pieces.
 
 ### Weapon bays (round 11)
 
