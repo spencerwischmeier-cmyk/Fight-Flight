@@ -88,7 +88,8 @@ const EVEN = { 'crewcheer-1': 3, 'tooldrop-1': 1.4, 'tooldrop-2': 2, 'tooldrop-3
   'mobjective-1a': 1.3, 'mobjective-2a': 1.5, 'm2armour-1a': 1.3, 'toclear-1a': 1.35, 'm9gap-1a': 1.35, 'chstreak1-1a': 1.3, 'chlow1-1a': 0.78, 'chstorm1-1a': 0.75, 'sbdown-1a': 0.62,
   'efox-1b': 1.35, 'e7leader-1a': 1.5, 'fwcapt3-1a': 1.25, 'e10down-1a': 1.35, 'prcold-1a': 1.35, 'wjoin-1a': 0.77, 'wattack-1a': 0.75, 'wcover-1a': 1.7, 'wflak-1a': 1.65, 'fwwing-1a': 1.4, 'wengage-1a': 1.35,
   'chthree2-1a': 0.77, 'chhome2-1a': 0.77, 'crwing2-1a': 0.6, 'chidle1-1a': 1.3, 'd8fire-1a': 1.7, 'chescort1-1a': 1.5, 'rvmagpiedown-1a': 1.3, 'rvmagpiein-1a': 1.3, 'rvtollgatein-1a': 0.77, 'rvwrenlast-1a': 1.25,
-  'rvlamplighterlast-1a': 0.85, 'rvoldsevenhit-1a': 1.3 };
+  'rvlamplighterlast-1a': 0.85, 'rvoldsevenhit-1a': 1.3,
+  'a22think-1a': 1.6, 'a23rules-1a': 1.4, 'a25empty-1a': 1.35, 'a25end1-1a': 1.25, 'a22go-1a': 1.25, 'a23go-1a': 1.15, 'w25home-1a': 1.2, 'd24fire-1a': 1.55, 'd24aboard-1a': 1.4, 'd24down-1a': 1.4, 'v25gone-1a': 1.25, 'c23behind-1a': 1.6, 'c24lost-1a': 1.6, 'c25in-1a': 0.8 };
 const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
 const FULL = 0.35;                           // how much of the last quarter minute may be talk before the small calls start to be left out (say)
 const THIN = new Set([...SMALL, 'evade', 'slow']), SPARE = { kill: 16, warn: 4 };      // which those are; and the calls that come less often instead, by how much (the cockpit's own voice and the alarm say "missile" every time)

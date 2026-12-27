@@ -43,6 +43,10 @@ for (const d of [150, 700, 1200, 2600]) { const what = d > 1900 ? 'boomFar' : 'b
   const b = heard.find(x => x[0] === 'sonicBoom'); check('a jet going by faster than sound: its crack comes after it', !!b && b[1] > nearAt + 0.1 && b[1] < nearAt + 0.9, b ? (b[1] - nearAt).toFixed(2) + ' s after' : 'none');
   s.cool = {}; Object.assign(e, { speed: 300, heardAt: 0 }); e.pos.x = -1200; heard.length = 0; await go(6, () => { e.pos.x += 300 * dt; }); check('...a slower one has none', !heard.some(x => x[0] === 'sonicBoom') && heard.some(x => x[0] === 'flyby')); cb.enemies = []; }
 
+// ---- into a cloud
+{ let thick = 0; cb.world = { cloudAt: () => thick }; cb.enemies = []; f.speed = 320; const rush = () => heard.filter(x => x[0] === 'cloudIn').length; await go(2.5); heard.length = 0; thick = 0.6; await go(1); check('into a cloud: one rush of air', rush() === 1, `${rush()}`);
+  await go(4); thick = 0; await go(0.4); thick = 0.6; await go(1); check('...and none more in it, nor from shred to shred', rush() === 1); thick = 0; await go(6); thick = 0.6; await go(0.5); check('the next cloud has its own', rush() === 2); thick = 0; await go(6); f.speed = 60; thick = 0.6; await go(1); check('...but not at a crawl', rush() === 2); f.speed = 250; thick = 0; await go(1); }
+
 // ---- the names other parts ask for
 for (const n of ['catapult', 'trap', 'deckClunk', 'tankDrop', 'tyres', 'gearDown']) { heard.length = 0; const r = s.play(n, { gain: 1 }); await go(0.1); check(`play('${n}')`, !!r && heard.length === 1, heard.map(x => x[0]).join()); }
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
