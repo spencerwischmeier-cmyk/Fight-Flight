@@ -47,13 +47,14 @@ function set(up = 3000) {
 // ---- riding the missile: the control kept down after firing, whatever the setting says
 {
   const go = (up, secs, { held = i => i / 60, stick = () => 0, before = () => {}, during = () => {} } = {}) => {
-    const S = set(up); S.K.wanted = false; const e = S.place('fighter', 0, 0, 3600); before(S, e); S.shoot(e); S.combat.player.ammo--; let rode = 0, first = -1, gap = 0, leap = 0; const was = new THREE.Vector3();
-    S.run(secs, i => { during(S, i, e); if (S.K.ride(dt, held(i), stick(i))) { if (first < 0) first = i / 60; else leap = Math.max(leap, S.K.eye.distanceTo(was)); was.copy(S.K.eye); rode++; if (!S.K.hit) gap = Math.max(gap, S.K.eye.distanceTo(S.K.m.pos)); } });
-    return { S, e, rode: rode / 60, first, gap, leap };
+    const S = set(up); S.K.wanted = false; const e = S.place('fighter', 0, 0, 3600); before(S, e); S.shoot(e); S.combat.player.ammo--; let rode = 0, first = -1, gap = 0, leap = 0, close = 1e9; const was = new THREE.Vector3();
+    S.run(secs, i => { during(S, i, e); if (S.K.ride(dt, held(i), stick(i))) { if (first < 0) first = i / 60; else leap = Math.max(leap, S.K.eye.distanceTo(was)); was.copy(S.K.eye); rode++; close = Math.min(close, S.K.eye.distanceTo(e.pos)); if (!S.K.hit && S.K.m.pos.distanceTo(e.pos) > 280) gap = Math.max(gap, S.K.eye.distanceTo(S.K.m.pos)); } });
+    return { S, e, rode: rode / 60, first, gap, leap, close };
   };
   const a = go(3000, 8);
   check('kept down, the view goes with the missile until it strikes, and a moment longer', a.S.cuts === 1 && !a.e.alive && a.rode > 1.2 && a.S.ends[0] === 'hit' && a.first > 0.6, `from ${a.first.toFixed(2)} s for ${a.rode.toFixed(1)} s, then "${a.S.ends[0]}"`);
   check('...right behind it, and never leaping', a.gap < 14 && a.leap < 40, `${a.gap.toFixed(0)} m at most, ${a.leap.toFixed(0)} m a frame`);
+  check('...and the blast is seen from outside it', a.close > 80 && a.close < 200, `${a.close.toFixed(0)} m from him at the nearest`);
   check('one ride a press', a.S.ends.length === 1);
   const b = go(3000, 4, { held: i => (i < 24 ? i / 60 : 0) }); check('a press that is no more than firm shows nothing', b.S.cuts === 0);
   const c = go(3000, 4, { held: i => (i < 75 ? i / 60 : 0) }); check('let go, he is back at once', c.S.cuts === 1 && c.S.ends[0] === 'let go' && c.rode < 0.8);

@@ -53,7 +53,7 @@ const FOE_HIT = 8;              // a ship's or a bomber's round within this of t
 const SITE_SEEN = 9000;         // the target picker leaves out ground targets further off than this (m)
 const STEP = 3;                 // presses of the target button closer together than this go on through the list (s)
 const ROLL = 2.4;               // how long a wingman's roll takes (s)
-const CHAIN = 12;               // kills of the player's own closer together than this are one after another (s): the news 'chain'
+const CHAIN = 10;               // kills of the player's own closer together than this are one after another (s): the news 'chain'
 const NEAR_MISS = 55, RATTLE = { easy: [12, 15], normal: [8, 10], hard: [5, 6] };      // the player's rounds going by this close (m) or into him, so many in one burst (18 a second), make a pilot break; and not again for so long (s)
 const FAR_JET = 750;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
 const MAX_BITS = 64;            // pieces of broken aircraft in the air at once
@@ -262,6 +262,7 @@ export class Combat {
     this.drop = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: -1, target: null }; this.beam = newBeam();          // the glide bomb's circle; the beam (new-weapons.js)
     this.sight = null; this.hadTargets = []; this.steppedAt = -9;          // the way the camera looks (set by arsenal.js; null: the nose); the targets just had, and when the button was last pressed
     this.cheerUntil = -1;                      // the last of them is down: until when a wingman may still roll for it (see _form)
+    this.waveAt = 0; this.touched = false;     // free flight: when this wave came, and has anything hit the player since
     this.chain = 0; this.chainAt = -99;        // the player's own kills one after another, and when the last was
     this.lastKill = { kind: 'fighter', score: 0, how: '' };      // the jet a 'kill' news is about
     // the land: (x, z) => metres of ground above the sea there, and (a, b) => is land in the way between two points.
@@ -597,6 +598,7 @@ export class Combat {
     const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
     const helis = this.level.id !== 'hard' && this._escortNear() ? 0 : heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
     this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
+    this.waveAt = this.now; this.touched = false;
     this.emit('wave', this.wave, n);
   }
 
@@ -2072,9 +2074,12 @@ export class Combat {
     if (by) this.emit('friend:kill', by, e);
     if (left === 0) { this.waveTimer = 6; this.cheerUntil = this.now + 18; }
     // (the last of a wave does not go on circling as if there were four of him: about one in two, whole and far enough off, comes round and straight at the player)
-    if (left === 1 && this.enabled && !by && this.level.id !== 'easy') for (const o of this.enemies) if (o.alive && !o.ship && o.k.brain === 'dogfight' && o.k.burner && !o.ace && !o.mood && !o.route && o.wound < 2 && o.dist > 1800 && Math.random() < 0.5) { o.force = 'headon'; o.prey = null; o.preyT = 9; this.emit('enemy:last', o); }
+    if (left === 1 && this.enabled && !by && this.level.id !== 'easy') for (const o of this.enemies) if (o.alive && !o.ship && o.k.brain === 'dogfight' && o.k.burner && !o.ace && !o.mood && !o.route && o.wound < 2 && o.dist > 1300 && Math.random() < 0.6) { o.force = 'headon'; o.prey = null; o.preyT = 9; this.emit('enemy:last', o); }
     // (inside a mission the waves are not running, and the mission has its own words for a clear sky)
-    if (left === 0 && this.enabled && !this.submarine.busy) { this.toast('Wave cleared', 'good'); this.emit('clear'); } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
+    if (left === 0 && this.enabled && !this.submarine.busy) {          // (how long it took, and whether anything touched him: something to beat next time)
+      const secs = Math.round(this.now - this.waveAt), long = secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      this.toast(secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}` : 'Wave cleared', 'good'); this.emit('clear');
+    } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 
   // One of the player's own: his count, his score, and how many he has had one after another (news 'chain', n from 2, the enemy: sent before the 'kill')
@@ -2107,7 +2112,7 @@ export class Combat {
   _hurt(amount, why = 'hit') {
     const P = this.player;
     if (P.dead || P.invuln > 0 || !(amount > 0)) return;
-    P.damage = Math.min(100, P.damage + Math.max(1, Math.round(amount)));
+    P.damage = Math.min(100, P.damage + Math.max(1, Math.round(amount))); this.touched = true;
     if (P.damage >= 100) {
       P.dead = true; P.respawn = 3.4; P.losses++;
       const under = this.ground ? Math.max(0, this.ground(P.pos.x, P.pos.z, P.pos.y)) : 0;          // (into the sea or the land: water or earth goes up with it)

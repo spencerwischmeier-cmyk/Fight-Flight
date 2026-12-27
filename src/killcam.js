@@ -70,11 +70,13 @@ export class KillCam {
     this.eye.copy(m.pos).addScaledVector(m.dir, -11); this.eye.y += 2.2; this.dir.copy(m.dir); this.onCut?.();
     return true;
   }
-  // behind the missile and a little above it, a moment late into its turns; when it is gone the view stays and watches what it did
+  // behind the missile and a little above it, a moment late into its turns. For the last quarter of a kilometre it hangs back and lets the missile
+  // run on ahead: so the blast is seen from a hundred metres and not from inside it. When it is gone the view stays and watches what it did
   _behind(dt) {
     if (!this.hit) {
       const m = this.m; this.dir.lerp(m.dir, 1 - Math.exp(-dt * 7)).normalize();
-      this.eye.copy(m.pos).addScaledVector(this.dir, -11); this.eye.y += 2.2;
+      const near = m.target?.pos ? Math.max(0, 280 - m.target.pos.distanceTo(m.pos)) : 0;
+      this.eye.copy(m.pos).addScaledVector(this.dir, -11 - near * near / 560); this.eye.y += 2.2 + near * 0.03;
       if (m.target?.pos) this.at.copy(m.target.pos); else _b.copy(m.pos).addScaledVector(m.dir, 900), this.at.lerp(_b, 1 - Math.exp(-dt * 3));
     } else { this.eye.addScaledVector(this.dir, 60 * Math.exp(-this.hit * 3) * dt); if (this.e) this.at.copy(this.e.pos); }
   }
