@@ -188,6 +188,9 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     // (a press gives the row the focus before its click comes: what was shown is noted ahead of that)
     rows.addEventListener('mousedown', e => { if (live && !game.nav?.show) e.preventDefault(); });
     $('ml-open').addEventListener('click', () => { finger = false; at?.click(); });
+    // (how hard it is, and one press for the next: the same three as in Settings)
+    const hard = $('ml-level'), of = () => [...document.querySelectorAll('#menu [data-level]')], put3 = () => { const b = of().find(x => x.getAttribute('aria-pressed') === 'true'); hard.hidden = !b; if (b) hard.lastChild.textContent = b.textContent; };
+    if (hard) { hard.addEventListener('click', () => { const l = of(), i = l.findIndex(x => x.getAttribute('aria-pressed') === 'true'); l[(i + 1) % l.length]?.click(); put3(); }); on('level:change', put3); put3(); setTimeout(put3, 0); }
   }
   // The islands from above, small, with a mark where this one is flown.
   let charted = null;

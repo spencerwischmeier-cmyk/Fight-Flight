@@ -42,8 +42,8 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   of a controller. Says "Loading" until `body.ready`. Only at launch: after a flight the main menu comes. `game.menus.front.show()` / `.leave()`.
 - **`#start`** the main menu: `.go` is one column down the left (`data-say` on a button is its second line, written by `words()`), `.quiet` the
   three small ones at the foot. The cards after a flight, toasts and Sundial's words stand to the right of the column.
-- **`#mission-list`** rows at the left, and in `#ml-show` the one in the ring or under the finger: its picture (`#ml-pic`), place, best, prize and
-  `#ml-chart`. A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
+- **`#mission-list`** rows at the left, and in `#ml-show` the one in the ring or under the finger: its picture (`#ml-pic`), place, best, prize,
+  how hard it is (`#ml-level`, a press for the next: it presses the row in Settings), a rival's face and aircraft (`#ml-face`) and `#ml-chart`. A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
 - **`#free`** a sky by its picture, enemies (off, or how hard: `data-fr-foes`), where from; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
 - **`#pick`** over the hangar's hall (`game.hangar.open({ pick: true })`: the hall and the aircraft, none of the hangar's own panel): his aircraft along
   the foot, the special weapons at the right, how it flies at the left. `game.menus.pick({ name, say, mission, launch, go, back })`.

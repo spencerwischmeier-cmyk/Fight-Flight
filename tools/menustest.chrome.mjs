@@ -65,6 +65,7 @@ await fits('the main menu', '#start');
 check('Campaign says how he stands', /2 of 10/.test(await page.$eval('#campaign', e => e.dataset.say)));
 await tap('#campaign');
 check('Campaign leads to the missions', await up() === 'mission' && await page.$eval('#mission-list', e => !e.hidden), await up());
+{ const lv = () => text('#ml-level b'), a = await lv(); await tap('#ml-level'); const b = await lv(); await tap('#ml-level'); await tap('#ml-level'); check('how hard it is stands by the mission, and a press changes it', a === 'Normal' && b === 'Hard' && await lv() === 'Normal' && await page.evaluate(() => window.__game.combat.level.id === 'normal'), [a, b, await lv()].join()); }
 check('the one to fly next is the one shown', await text('#ml-name') === 'Wasp Season', await text('#ml-name'));
 check('its picture is there', await page.$eval('#ml-pic', e => /pic-wasp-season/.test(e.dataset.url)));
 await fits('the list of missions', '#mission-list');
