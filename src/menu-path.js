@@ -81,11 +81,12 @@ export function installPath({ still = () => true } = {}) {
   // (on the debrief, or on the page at the end of a free flight: its canvas, its line of words, and the page)
   function show(canvas = document.getElementById('db-chart'), line = document.getElementById('db-flown'), on = document.getElementById('mission-debrief')) {
     if (cv !== canvas) { cv = canvas; land = null; } words = line; sheet = on;
-    const mine = ++go, t0 = performance.now(); last = 0; const  ms = Math.min(2600, 700 + track.n * 9);
+    const mine = ++go, t0 = performance.now(); last = 0; const ms = Math.min(2600, 700 + track.n * 9);
     if (words) words.textContent = track.n > 1 ? `${num(track.far / 1852)} nautical miles flown, highest ${num(track.high * 3.281)} ft, fastest ${num(track.fast * 1.944)} kt` : 'Nothing was kept of this flight.';
     if (document.body.classList.contains('holo')) return;          // (the hologram table tells it)
-    if (still()) { draw(1); return; }
-    const step = () => { if (mine !== go || sheet.hidden || cv.offsetParent === null || document.body.classList.contains('holo')) return; const f = Math.min(1, (performance.now() - t0) / ms); draw(f * f * (3 - 2 * f)); if (f < 1) requestAnimationFrame(step); }; step();
+    // (where the table may take the flight up it is given two frames to do so, before the flat ground is worked out for nothing)
+    const step = () => { if (mine !== go || sheet.hidden || cv.offsetParent === null || document.body.classList.contains('holo')) return; const f = still() ? 1 : Math.min(1, (performance.now() - t0) / ms); draw(f * f * (3 - 2 * f)); if (f < 1) requestAnimationFrame(step); };
+    if (game.table?.reviews && cv.id === 'db-chart') requestAnimationFrame(() => requestAnimationFrame(step)); else step();
   }
   globalThis.addEventListener?.('resize', () => { if (cv?.offsetParent && !sheet.hidden) { go++; draw(1); } });
   // the whole world, small, for the list of missions: made once, behind the menu; `then` is told when it is there
