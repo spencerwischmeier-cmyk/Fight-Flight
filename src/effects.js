@@ -100,13 +100,15 @@ export class Sprites {
           // (it stands by the world's own up, not the picture's: a lump that leaned over with every bank of the eye would be a card)
           vec2 up = viewMatrix[1].xy; up = dot(up, up) > 1e-4 ? normalize(up) : vec2(0.0, 1.0);
           vec2 y = len > 1e-4 ? dir / len : up, x = vec2(y.y, -y.x), off = x * position.x * aPos.w + y * position.y * (aPos.w + len);
+          // (round 26: the ball a burst leaves leans over as the wind takes its top on faster than its foot: how far, 0 to 255, is packed over the picture's number)
+          if (kind > 4.5 && aCol.r >= 0.0) off += (mat3(viewMatrix) * vec3(0.87, 0.0, 0.43)).xy * dot(off, up) * floor(aCol.g / 64.0) * 0.0032;
           mv.xy += off;
           float whole = floor(aMisc.x), turn = kind < 2.5 ? fract(aMisc.x) * 6.2831853 : 0.0, c = cos(turn), s = sin(turn), flip = mod(floor(whole * 0.25), 2.0) < 0.5 ? 1.0 : -1.0;
           mat2 R = mat2(c, -s, s, c);          // (from the puff's own axes to the lump's)
           vUv = position.xy; vQ = R * position.xy; vec2 sun = R * vec2(dot(uSunView.xy, x), dot(uSunView.xy, y)); vUp = R * vec2(dot(up, x), dot(up, y));
           vQ.x *= flip; sun.x *= flip; vUp.x *= flip; vSun = vec3(sun, uSunView.z);
           if (kind > 4.5) { vQ = vec2(vQ.y, vQ.x); vSun.xy = vSun.yx; vUp = vUp.yx; }          // (its pictures lie on their side: the way it flew is to the right in them)
-          vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0; if (rag > 1.5 && rag < 2.5) vCell.w = -fract(rag) * 2.0; if (rag > 4.2 && rag < 4.5) vCell.w = 1.0; if (kind > 4.5) vCell = vec4(floor(aCol.g), fract(aCol.g), kind, 0.0);
+          vCell = kind < 2.5 ? vec4(mod(whole, 4.0), kind - 1.0, kind, 0.0) : vec4(mod(whole, 2.0) + (kind > 3.5 ? 2.0 : 0.0), 2.0, kind, 0.0); if (rag > 2.5 && rag < 3.5) vCell.w = 1.0; if (rag > 1.5 && rag < 2.5) vCell.w = -fract(rag) * 2.0; if (rag > 4.2 && rag < 4.5) vCell.w = 1.0; if (kind > 4.5) vCell = vec4(floor(mod(aCol.g, 64.0)), fract(aCol.g), kind, 0.0);
           vCol = aCol; vHow = vec4(aMisc.z, dist, fract(aMisc.x * 0.37), 1.0);
           // (what would hang below the water, or the ground it stands on, fades out there: the sea is painted, and the land cut it off along a ruled line)
           vec3 out1 = vec3(off, 0.0); float high = aPos.y - aMisc.w + dot(viewMatrix[1].xyz, out1) - aLay.x * dot(viewMatrix[0].xyz, out1) - aLay.y * dot(viewMatrix[2].xyz, out1); vHow.w = high / aPos.w;          // (and along the slope of a hillside: aLay)
@@ -268,8 +270,8 @@ export class Ribbons {
         void main() {
           if (vMisc.y < 0.003 || vSeen < 0.01) discard;
           // two ropes of smoke out of the picture (src/smoke-picture.js): fresh, and what it has become when it is old. How far along: in lengths of the picture
-          // (as it ages it winds from side to side in the width it has, thick here and thin there, and comes apart in lengths)
-          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, late = smoothstep(0.0, 0.35, vAge.x), w1 = sin(z * 2.3 + 1.7 * sin(z * 0.71)), w2 = sin(z * 5.9 + 2.1 * sin(z * 1.37 + 2.0)), px = fwidth(u);
+          // (as it ages it winds from side to side in the width it has, thick here and thin there, and comes apart in lengths; the black smoke of a wreck almost at once: for its first second it was a bar)
+          float u = vMisc.x * 2.0 - 1.0, z = vMisc.z, late = smoothstep(0.0, mix(0.13, 0.35, smoothstep(0.15, 0.5, vMisc.w)), vAge.x), w1 = sin(z * 2.3 + 1.7 * sin(z * 0.71)), w2 = sin(z * 5.9 + 2.1 * sin(z * 1.37 + 2.0)), px = fwidth(u);
           u = clamp(u * (1.0 + late * (0.42 - 0.24 * w1 * w2)) + late * (0.24 * w1 + 0.13 * w2), -1.0, 1.0);
           float v = 0.5 - u * 0.47, old = smoothstep(0.05, 0.42, vAge.x), apart = late * (0.16 + 0.30 * sin(z * 1.13 + 2.6 * sin(z * 0.43)) + 0.12 * w2);
           vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125); float much = clamp(log2(max(vMuch * length(vEye), 0.125)), -3.0, 5.0);          // (as the lengths say. What the picture itself says jumps from length to length, and even a seventh of it left a line across the smoke)

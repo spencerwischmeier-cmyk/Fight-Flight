@@ -664,10 +664,12 @@ export class Ends {
     S.add(_a, Math.max((end === 'dive' ? 5 : 3.8) * w * k, d * 0.002), 9 * out, 3.6 * out, 0.6 * out, 0.7, 1 + (now * 0.8 + e.orbit) % 0.95, 2, 0.1);
     if (end === 'dive' || !end) S.add(e.pos, 4.4 * w * k, 7, 2.5, 0.35, 0.7, 2 + (now * 0.7 + e.orbit) % 0.95, 2, 0.1);
     if (d < 4500) {          // the flame drawn out behind it: longer the faster it goes
-      // (two long tongues, where five round puffs were: hot at the root, dull and sooty at the end. Red never without its yellow: that came out pink.)
-      const l = -Math.min(1, e.speed / 200) * w / (e.vel.length() || 1), beat = Math.sin(now * 37 + e.orbit);
-      _a.addScaledVector(e.vel, l * 3.2); S.add(_a, (2.9 + 0.4 * beat) * w, 11 * out, 4.1 * out, 0.55 * out, 0.45, flick + 1, 1, 0.11); S.streak(e.vel.x * l * 2.6, e.vel.y * l * 2.6, e.vel.z * l * 2.6);
-      _a.addScaledVector(e.vel, l * 5); S.add(_a, (2.7 - 0.5 * beat) * w, 5 * out, 1.7 * out, 0.2 * out, 0.8, flick + 2.7, 1, 0.09); S.streak(e.vel.x * l * 4.6, e.vel.y * l * 4.6, e.vel.z * l * 4.6);
+      // (two long tongues, where five round puffs were: hot at the root, dull and sooty at the end. Red never without its yellow: that came out pink. Round 26: as long again as they were, and a third, torn off now and then:
+      // at 400 m a wreck was a bead at the end of a string)
+      const l = -Math.min(1, e.speed / 200) * w / (e.vel.length() || 1), beat = Math.sin(now * 37 + e.orbit), lash = 0.5 + 0.5 * Math.sin(now * 11 + e.orbit * 3), long = end === 'dive' || !end ? 1.75 : 1.2;
+      _a.addScaledVector(e.vel, l * 3.2 * long); S.add(_a, (3.1 + 0.5 * beat) * w, 11 * out, 4.4 * out, 0.6 * out, 0.45, flick + 1, 1, 0.11); S.streak(e.vel.x * l * 2.9 * long, e.vel.y * l * 2.9 * long, e.vel.z * l * 2.9 * long);
+      _a.addScaledVector(e.vel, l * 5 * long); S.add(_a, (3.1 - 0.6 * beat) * w, 6 * out, 2.1 * out, 0.24 * out, 0.8, flick + 2.7, 1, 0.09); S.streak(e.vel.x * l * 4.8 * long, e.vel.y * l * 4.8 * long, e.vel.z * l * 4.8 * long);
+      if (long > 1.5 && d < 2500) { _a.addScaledVector(e.vel, l * (6 + 5 * lash)); S.add(_a, (2.4 + 1.2 * lash) * w, 4.5 * (1 - 0.7 * lash) * out, 1.4 * (1 - 0.7 * lash) * out, 0.14 * out, 0.7, flick + 4.3, 1, 0.08); S.streak(e.vel.x * l * 4, e.vel.y * l * 4, e.vel.z * l * 4); }
     }
   }
   // And on the parts.
