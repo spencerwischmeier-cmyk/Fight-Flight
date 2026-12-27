@@ -795,7 +795,7 @@ export class Combat {
       if (this.help.e === e && this.help.f !== f) d -= 2500;          // (another friend has called for help with this one)
       for (const o of this.friends) if (o !== f && o.alive && o.target === e) d += 2500;
       if (e === this.target) d += 1200;
-      d -= worth(this, e); if (e.mood === 'home') d += 3500;          // (one who runs for home is the player's to finish, or not)
+      d -= worth(this, e); if (e.mood === 'home' && e !== f.target) d += 3500;          // (one who runs for home is the player's to finish, or not; unless he was the friend's own: he sees that one through)
       if (e === f.target) d -= 500;          // (the one on the player's tail first; and he does not change his mind for nothing)
       if (d < bs) { bs = d; best = e; }
     }
@@ -914,9 +914,9 @@ export class Combat {
       // a real missile, when it is placed for one (a little less sure than the player's own)
       if (f.cooldown <= 0 && (surf ? d > 1300 && d < 4200 && cos > Math.cos(25 * DEG) && !(f.runT > 0) && !this.hidden(f.pos, _c.copy(t.pos).setY(t.pos.y + 30))
         : d > 600 && d < 3800 && cos > Math.cos(20 * DEG) && !this.hidden(f.pos, t.pos))) {
-        f.cooldown = (6 + Math.random() * 5) * (f.wound > 1 ? 1.5 : 1);          // (round 7: a little sooner than 7 to 13 s. It is shot at now, breaks away and goes home, and was down to a fifth of the kills)
+        f.cooldown = (5 + Math.random() * 4) * (f.wound > 1 ? 1.5 : 1);          // (round 21: 5 to 9 s, from 6 to 11: he had one kill in ten)
         const m = this._offRail(this._launch(_c.copy(f.pos).addScaledVector(UP, -0.9), f.fwd, f.speed + 40, t, true, true, f), DROP * 0.7);
-        if (m) { m.dmg = MSL.damage * 0.85; m.turn = MSL.turn * 0.6; }
+        if (m) { m.dmg = MSL.damage * 0.85; m.turn = MSL.turn * 0.72; }
       }
       // and its gun, close in with the nose on: every third round a tracer, as the player's
       f.gunT -= dt;
