@@ -33,6 +33,7 @@ const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze
 // These three are all bass, of which a phone's loudspeaker plays nothing: until there are brighter takes a short bright one goes on top. [which, how much]
 const TOP = { uiStart: ['uiOpen', 0.9], markFoe: ['tableHit', 0.75], markGoal: ['uiNext', 0.6] };
 const TAP = ['uiStart', 'uiOpen'], MENUS = ['uiOpen', 'uiNext', 'uiLaunch', 'uiStamp'], TABLE = ['tableWake', 'tableOff', 'tableHum', 'tableScan', 'tableHit', 'markFoe', 'markFriend', 'markGoal'];      // made ready while a menu, or a briefing, is up
+const CLEAR = { 'brief-coldlight': 8 };      // decibels over 350 Hz: a calm piece that is nearly all bass, of which a phone's loudspeaker gave 6 to 13 dB less than of the others
 const FROM = {};      // seconds of a recording to leave out in front, where the bang is wanted now and the recording takes its time (none at present: the seat was made again)
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const ECHOED = new Set(['burner', 'burnerLight', 'gun', 'sonicBoom']);
@@ -903,7 +904,7 @@ export class Sound {
     this.deck = { fight: make(), calm: make(), next: make() };
     this.tune = { cut: this._filter('lowpass', 20000, 0.5), lift: this._filter('highshelf', 2500), heat: this._gain(1) }; this.tune.lift.gain.value = 0;
     this.tune.cut.connect(this.tune.lift); this.tune.lift.connect(this.tune.heat); this.tune.heat.connect(this.bus.music);
-    this.deck.fight.gain.connect(this.tune.cut); this.deck.next.gain.connect(this.tune.cut); this.deck.calm.gain.connect(this.bus.music);
+    this.deck.fight.gain.connect(this.tune.cut); this.deck.next.gain.connect(this.tune.cut); this.tune.calm = this._filter('highshelf', 350); this.tune.calm.gain.value = 0; this.deck.calm.gain.connect(this.tune.calm); this.tune.calm.connect(this.bus.music);
     this.conductor = new Conductor(); this.lookAt = 0; this.turning = 0;
     this.deck.calm.el.loop = true;
     for (const d of [this.deck.fight, this.deck.next]) d.el.addEventListener('ended', () => {
@@ -937,6 +938,7 @@ export class Sound {
       track = this.lastTrack = P.last = P.shift();
     }
     deck.el.src = `${BASE}music/${track[0]}.mp3`;
+    if (deck === this.deck.calm) this.tune.calm.gain.value = CLEAR[track[0]] ?? 0;
     deck.level = track[1] ?? 1; deck.kind = want; deck.track = track[0]; deck.still = false;
     this._note('music', track[0]);
     return true;
