@@ -56,6 +56,13 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 24: only mending
+
+- **The error line stays silent where nothing is wrong** (`src/error-book.js`): the graphics taken from a page put aside, or in the first five seconds after he came back to it, are not written down, nor what comes of it (every shader "fails" then); "ended without a word" is told only when the page begins again within 45 seconds
+  (Safari loads a page it had to close again by itself; one swiped away from the open apps is begun later); a sound called off and a wish the phone refuses (`AbortError`, `NotAllowedError`) are no errors; a start without a signal no longer leaves "the joined files did not start" behind. `evening.node.mjs` puts the page aside in a flight, takes the signal away, flies on, and wants the line empty at the end.
+- **An update** (`tools/swupdate.node.mjs <the version he has> [the new one]`): the real joined files of two versions in a stand-in store: round 22's to round 23's passes at every point. Run it after `preload.mjs join`, before going live: `node tools/swupdate.node.mjs origin/main`.
+- **What the chip holds** (`node --expose-gc tools/holding.node.mjs [more flights]`, `LIST=1` for whose picture each is): 129 to 131 MB in flight on an iPhone's screen, the same after 31 flights; shapes 44 to 46 MB, script 82 to 87, listeners 523 throughout. Some four seconds after a flight the hall's pictures (10 MB) are laid ready, and given back as the next begins.
+
 ## Round 23: errors kept, an iPhone's Safari, a mission's sky ahead
 
 - **What goes wrong on his phone is kept there** (`src/error-book.js`, `game.errors`): the last ten errors, each with its time, what was going on ("Salt Road 3:34", "in the hangar"), where in the scripts and how often; everything thrown and not caught, every broken promise, **every `console.error`** (so use that only for what is
