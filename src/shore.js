@@ -42,7 +42,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
   // the sand the last waves ran up over and left: dark, with an edge to it that wanders along the beach
   if (h > -0.6 && h < 1.6) { float left = 0.62 + 0.9 * (mid - 0.5) + 0.5 * (fine - 0.5) + 0.10 * sin(uTime * 0.21 + big * 30.0), soft = 0.05 + 0.5 * fwidth(vWorld.y); col *= 1.0 - 0.40 * smoothstep(left + soft, left - soft, h) * smoothstep(-0.6, 0.0, h); }
   float px = fwidth(vWorld.y), foam = 0.0, heap = 1.0;
-  if (h < 3.0 + px) {
+  if (h < 3.0 + px && depth < 10.0) {      // (no wave breaks where it is deeper)
     // (round 23: everything here is measured in metres along the water and not in metres of depth. Over a flat shelf a hand's breadth of depth is thirty metres of sea, and
     // the surf lay there in white sheets with an edge cut out like a map's. shelf: 0 flat, 1 a shore of some ten degrees or more)
     float fall = sqrt(max(1.0 - vNormal.y * vNormal.y, 0.0)) / max(vNormal.y, 0.2), shelf = smoothstep(0.0, 0.16, fall), wide = max(mix(0.14, 0.9, shelf), px * 1.3);

@@ -526,7 +526,7 @@ ${SEA_BED}#endif
   // the country round the harbour town (town.js): woods, a patchwork of fields, the town's own ground, and the roads.
   // As on the airfield, each is how much of the pixel it covers, so it fades with distance instead of sparkling
   vec2 homeW = fwidth(vHome);
-  float metre = max(max(homeW.x, homeW.y), 0.05), timber = 0.0;
+  float metre = max(max(homeW.x, homeW.y), 0.05), timber = 0.0, kept1 = 0.0;      // (kept1: how far farms, town and airfield have it here, for the woods' shadow below)
   if (h > 9.0 && h < 620.0 && steep < 0.27 && !onField) timber = texture2D(uNoise, WOOD_AT(p)).r;      // (no wood stands anywhere else)
   if (!onField) {
     vec2 f = townUV(vHome) + (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heathN) - 0.5) * vec2(46.0, 60.0);
@@ -534,7 +534,7 @@ ${SEA_BED}#endif
 #ifdef BASE
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
 #endif
-    if (timber > 0.0) wood = woodland(timber + RAGGED, h, steep, farm, busy);
+    kept1 = max(farm, busy); if (timber > 0.0) wood = woodland(timber + RAGGED, h, steep, farm, busy);
     if (farm > 0.01) {
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
@@ -614,10 +614,7 @@ ${TOWN_GROUND}
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
     woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
 #ifdef TOWN
-    { vec2 f = townUV(vHome); woodShade = mix(woodShade, 1.0, max(farmland(f, h, steep), inTown(f))); }
-#ifdef BASE
-    woodShade = mix(woodShade, 1.0, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));
-#endif
+    woodShade = mix(woodShade, 1.0, kept1);
 #endif
   }
 #endif
