@@ -750,7 +750,7 @@ function tick(now) {
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
     if (started && !down && !filming) { scraping(dt); feel(dt); }
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
-    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0; heard.place = started ? '' : table?.on ? 'table' : covered ? 'page' : game.menus?.picking ? 'choose' : '';
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0; heard.ride = killcam?.riding && !killcam.hit ? killcam.slow : 0; heard.place = started ? '' : table?.on ? 'table' : covered ? 'page' : game.menus?.picking ? 'choose' : '';
     sound.update(dt, heard);
     simTime += dt;
   }

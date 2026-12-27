@@ -43,9 +43,11 @@ for (const d of [150, 700, 1200, 2600]) { const what = d > 1900 ? 'boomFar' : 'b
   const b = heard.find(x => x[0] === 'sonicBoom'); check('a jet going by faster than sound: its crack comes after it', !!b && b[1] > nearAt + 0.1 && b[1] < nearAt + 0.9, b ? (b[1] - nearAt).toFixed(2) + ' s after' : 'none');
   s.cool = {}; Object.assign(e, { speed: 300, heardAt: 0 }); e.pos.x = -1200; heard.length = 0; await go(6, () => { e.pos.x += 300 * dt; }); check('...a slower one has none', !heard.some(x => x[0] === 'sonicBoom') && heard.some(x => x[0] === 'flyby')); cb.enemies = []; }
 
-// ---- into a cloud
-{ let thick = 0; cb.world = { cloudAt: () => thick }; cb.enemies = []; f.speed = 320; const rush = () => heard.filter(x => x[0] === 'cloudIn').length; await go(2.5); heard.length = 0; thick = 0.6; await go(1); check('into a cloud: one rush of air', rush() === 1, `${rush()}`);
-  await go(4); thick = 0; await go(0.4); thick = 0.6; await go(1); check('...and none more in it, nor from shred to shred', rush() === 1); thick = 0; await go(6); thick = 0.6; await go(0.5); check('the next cloud has its own', rush() === 2); thick = 0; await go(6); f.speed = 60; thick = 0.6; await go(1); check('...but not at a crawl', rush() === 2); f.speed = 250; thick = 0; await go(1); }
+// ---- into a cloud: said by src/hurt-show.js with the bump in the hands (arsenal.js plays it); until round 22 it was played from here as well, twice at once
+{ let thick = 0; cb.world = { cloudAt: () => thick }; cb.enemies = []; f.speed = 320; await go(2.5); heard.length = 0; thick = 0.6; await go(3); check('into a cloud: the rush of air is not played a second time', !heard.some(x => x[0] === 'cloudIn')); thick = 0; f.speed = 250; await go(1); }
+// ---- behind a missile, and a skimmer
+{ w.ride = 1; await go(1.5); const L = s.loops.ride; check('riding behind a missile: its motor is heard', L.level > 0.9 && !!L.cur, L.level.toFixed(2)); const r = L.cur.rate; w.ride = 0.35; await go(0.5); check('...lower as time slows', L.cur.rate < r - 0.05); w.ride = 0; await go(1.6); check('...and gone with it', L.level === 0 && !L.cur); }
+{ const e = { kind: 'skimmer', alive: true, pos: v(60, 940, -1200), fwd: v(0, 0, -1), speed: 60 }; cb.enemies = [e]; heard.length = 0; await go(7, () => { e.pos.z += 220 * dt; }); check('low over a skimmer: its own four engines and the torn water', heard.some(x => x[0] === 'skimmerBy') && !heard.some(x => x[0] === 'flybyHeavy'), heard.map(x => x[0]).join()); cb.enemies = []; }
 
 // ---- the names other parts ask for
 for (const n of ['catapult', 'trap', 'deckClunk', 'tankDrop', 'tyres', 'gearDown']) { heard.length = 0; const r = s.play(n, { gain: 1 }); await go(0.1); check(`play('${n}')`, !!r && heard.length === 1, heard.map(x => x[0]).join()); }

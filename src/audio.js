@@ -29,7 +29,7 @@ const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made lay
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
   hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8, tannoy: 1.7, tannoyGo: 1.8, tannoyHome: 2, crewShout: 1.3, crewCheer: 1.2, toolDrop: 1.4, truckBy: 1.6, flagRope: 3.2, farJet: 2.6, gullsNear: 1.3, domefall: 1.6, chainDrag: 2.4, catSteam: 2, catTrack: 2, wireBack: 1.1, deckShout: 1.1, shipHorn: 1.2,
-  uiStart: 0.68, uiOpen: 2, uiNext: 1.15, uiLaunch: 2.2, uiStamp: 2.1, tableWake: 1.45, tableOff: 1.25, markFoe: 0.95, markFriend: 0.92, markGoal: 0.68, tableScan: 0.55, tableHit: 0.7, cloudIn: 1.7 };      // (the last two lines: the menus and the briefing table, through ui())
+  uiStart: 0.68, uiOpen: 2, uiNext: 1.15, uiLaunch: 2.2, uiStamp: 2.1, tableWake: 1.45, tableOff: 1.25, markFoe: 0.95, markFriend: 0.92, markGoal: 0.68, tableScan: 0.55, tableHit: 0.7, cloudIn: 1.7, snapTurn: 1.35, mineDrop: 2.5 };      // (the last two lines: the menus and the briefing table, through ui())
 // What a phone's loudspeaker plays nothing of (all bass) can have a short bright one on top until there is a brighter take. [which, how much]
 // (uiStart, markFoe and markGoal had one each until they were made again with their body where a phone can play it: round 20)
 const TOP = {};
@@ -318,6 +318,7 @@ export class Sound {
       falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
     // (asked for in docs/SOUND.md; each joins the desk by itself on the day it is in src/sounds.js, and costs nothing until then)
     for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop', hall: 'hallNight', table: 'tableHum' })) if (SFX[name]) this.loops[k] = mk(name);
+    if (SFX.rideLoop) this.loops.ride = mk('rideLoop');      // (the motor of a missile he rides behind, ten metres off)
     for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner' && k !== 'inside') this.loops[k].out.connect(k === 'wind' || k === 'cabinAir' || k === 'shudder' ? this.bus.seat : this.bus.engine); }
     // (a helicopter is somewhere: to one side, and dull from far off)
     if (this.loops.rotor && this.ctx.createStereoPanner) { const L = this.loops.rotor; L.out.disconnect(); L.dull = this._filter('lowpass', 9000, 0.5); L.side = this.ctx.createStereoPanner(); L.out.connect(L.dull); L.dull.connect(L.side); L.side.connect(this.bus.engine); }
@@ -531,7 +532,7 @@ export class Sound {
       // inside a cloud: the scenery's glass is wet there (rain wets it too, and is not a cloud); and the wheels on the runway
       const wet = clamp(W?.wet ?? 0, 0, 1), murk = wet > rain + 0.02 ? wet : 0;
       if (L.cloud) this._loop(L.cloud, out * murk * (0.4 + 0.6 * Math.min(1, v * 1.4)) * (inside ? 0.8 : 1), 0.95 + 0.1 * Math.min(1, v), t);
-      if (out && fly && !(this.mistLook-- > 0)) this._mist(s, f, v, t);
+      if (L.ride) this._loop(L.ride, out * (s.ride > 0 ? 1 : 0), 0.86 + 0.14 * clamp(s.ride ?? 1, 0, 1), t);      // (s.ride: how fast time goes while he rides, 0 when he does not; it sinks a little as time does)
       if (L.roll) this._loop(L.roll, fly * wheels, 0.85 + 0.35 * Math.min(1, v * 3), t);
       // the cold wind over the north, the lower the louder; and the nearest helicopter's rotor, from the side it is on
       if (L.cold) this._loop(L.cold, out * this._cold(W, f) * (inside ? 0.7 : 1), 0.95 + 0.08 * Math.sin(this.clock * 0.13), t);
@@ -979,14 +980,6 @@ export class Sound {
   }
   _wants(k) { return MUSIC_LEVEL[this.level.music] > 0 && !document.hidden && this.scene !== 'off' && (k === 'fight') === LOUD.has(this.scene); }
 
-  // Into a cloud: one soft rush of air, the louder the faster (a look ten times a second). Not for shreds one after another: a second and a half of clear air first, and six seconds since the last.
-  _mist(s, f, v, t) {
-    this.mistLook = 5; const thick = (s.combat?.world ?? s.world)?.cloudAt?.(f.pos.x, f.pos.y, f.pos.z) ?? 0, M = this.mist ??= { out: t, at: -9, in: thick > 0.05 };
-    if (thick < 0.05) { if (M.in) M.out = t; M.in = false; return; }
-    if (M.in || thick < 0.15) return;
-    M.in = true; if (t - M.out > 1.5 && t - M.at > 6 && v > 0.25) { M.at = t; this.play('cloudIn', { gain: 0.6 + 0.5 * Math.min(1, v), rate: 0.94 + 0.12 * Math.random() }); }
-  }
-
   // Which music: 'off', 'title', 'fight', 'pause', for the other screens 'hangar', 'brief' and 'debrief', and in
   // flight 'boss', 'storm' and 'low' in place of 'fight' (each falls back to a kind there is: see _calm and _loud).
   setScene(scene) { if (LOUD.has(scene) && this.scene !== 'pause' && !LOUD.has(this.scene)) this.fresh = true; this.scene = scene; if (LOUD.has(scene)) this.flown = scene; else if (scene !== 'pause') this.flown = null; if (scene === 'hangar') this.clips.trim(); if ((scene === 'hangar' || scene === 'debrief') && this.ctx && this.level.voices) this._expect('ground'); this._music(); }
@@ -1209,7 +1202,7 @@ export class Sound {
     this.chatter.event(name, a, b, c); this.conductor?.event(name, a, b);
     switch (name) {
       case 'launch':                    // a: the missile
-        if (a.mine) this.play('launch', { gain: 1 });
+        if (a.mine) { this.play('launch', { gain: 1 }); if (SFX.rideLoop) this.clips.warm('sfx', SFX.rideLoop.files[0]); }      // (he may ride behind it: a ride lasts three seconds, so its motor has to be ready)
         else {
           this.play('launch', { pos: a.pos, gain: 0.9, ref: 900 });
           this.say('bMissile', { pri: 6, every: 2.5, ttl: 1.5 });
@@ -1301,7 +1294,7 @@ export class Sound {
   _goingBy(e, dx, dy, dz, d, dt, gain) {
     if (d > 1700) { e.hearAt = undefined; return; }
     const due = this._passes(e, dx, dy, dz, dt, 0.9, e.speed > SOUND * 1.03 ? 900 : 380);      // (a crack carries further than a roar)
-    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.due = due; this._crack(e); if (this.miss < 380) this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.kind === 'skimmer' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
+    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.due = due; this._crack(e); if (this.miss < 380) this.play(e.kind === 'skimmer' && SFX.skimmerBy ? 'skimmerBy' : (e.kind === 'heavy' || e.kind === 'gunship' || e.kind === 'skimmer' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
   }
 
   _instead(kind, o) { const l = this.level.voices && !this.paused ? this.chatter.instead(kind) : null; return !!l && this.say(l[0], { ...o, who: l[1], text: l[2], every: 600 }); }
