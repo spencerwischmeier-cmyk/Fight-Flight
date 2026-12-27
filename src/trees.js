@@ -156,7 +156,7 @@ void main() {
 #ifdef UNDER
   // the shadow: the same picture laid down along the ground, away from the sun. It takes from the ground what the sun gives it there and leaves what the sky gives
   { float lum1 = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * max(uSunDir.y, 0.0) * 0.3183 * g.g * cloudSun(w) * smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), sky1 = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK, vec3(0.3, 0.6, 0.1));
-    vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist)); if (vDark < 0.03 || outcrop) return;
+    vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist)); if (vDark < 0.03) return;
     vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
     vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
@@ -192,7 +192,10 @@ void main() {
 #endif
 }`;
 // (a tussock is round on top: far off, the small copies of its picture fill its whole square, and the grass was strewn with yellow bricks)
-const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  // (a bush does not end');
+const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  // (a bush does not end');
+
+// (the shadow of a rock is round, whatever its picture is cut to)
+const UNDER_FRAG = SHADE_FRAG.replace('void main() {', 'void main() { float rock1 = vPic.x > 0.9 ? 1.0 - smoothstep(0.26, 0.46, abs(vPic.x * 10.0 - 9.5) + 0.05 * sin(vPic.y * 90.0)) : 1.0;').replace('vDark * 0.92', 'rock1 * vDark * 0.92');
 
 // The heights of an island and how much sun each spot gets past the hills, as a texture the trees can ask. `step` 2
 // gives the heights the coarser land of "Smoothest" is drawn at, so no tree floats.
@@ -225,6 +228,7 @@ export function treeCells(rings = RINGS.slice(0, 2)) {      // every place in th
   return out;
 }
 
+export { VERT as TREE_VERT, UNDER_FRAG };
 export class Trees {
   // `homes`: [{ isl, shade, uTown, field, lie }] the islands that have woods; `shared` the land's own uniforms; `pics` the pictures of trees, once around.js has painted them
   constructor({ scene, shared, homes, pics }) {
@@ -243,7 +247,7 @@ export class Trees {
     this.mesh.name = 'trees'; this.mesh.frustumCulled = false; this.mesh.visible = false;
     // their shadows: the same places over again, laid down on the ground before the trees are drawn (one draw call more, and one look at the picture for each point it darkens)
     const f = new THREE.InstancedBufferGeometry(); f.setAttribute('position', g.attributes.position); f.setAttribute('aCell', g.attributes.aCell); f.setIndex(g.index); f.instanceCount = this.count;
-    this.under = new THREE.Mesh(f, new THREE.ShaderMaterial({ defines: { UNDER: 1 }, uniforms: this.u, vertexShader: VERT, fragmentShader: SHADE_FRAG, side: THREE.DoubleSide, depthWrite: false,
+    this.under = new THREE.Mesh(f, new THREE.ShaderMaterial({ defines: { UNDER: 1 }, uniforms: this.u, vertexShader: VERT, fragmentShader: UNDER_FRAG, side: THREE.DoubleSide, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.under.name = 'shadows of the woods'; this.under.frustumCulled = false; this.under.visible = false; this.under.renderOrder = 0.1; this.mesh.renderOrder = 0.2;
     scene.add(this.mesh, this.under);
