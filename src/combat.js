@@ -244,7 +244,7 @@ const turned = (seed, by) => { const w = Math.floor(seed); return w + Math.min(0
 class Puff {
   constructor() {
     this.alive = false; this.kind = ''; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.age = 0; this.life = 1; this.s0 = 1; this.s1 = 1; this.seed = 0; this.ribbon = -1; this.puff = 0; this.floor = this.gx = this.gz = 0;
-    this.rx = 0; this.ry = 0; this.rz = 0; this.down = false; this.wet = false;          // (down: the player's wreck, lying where it fell)
+    this.rx = 0; this.ry = 0; this.rz = 0; this.away = 0; this.down = false; this.wet = false;          // (down: the player's wreck, lying where it fell)
   }
 }
 
@@ -2612,7 +2612,7 @@ export class Combat {
       const p = L[k];
       if (p.alive) continue;
       this.partAt = k;
-      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.rx = p.ry = p.rz = 0; p.down = p.wet = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
+      p.alive = true; p.kind = kind; p.age = 0; p.away = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.rx = p.ry = p.rz = 0; p.down = p.wet = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
       p.pos.copy(pos); p.vel.set(vx, vy, vz);
       return p;
     }
@@ -2928,10 +2928,13 @@ export class Combat {
     const P = this.parts, ex = S.ex, ey = S.ey, ez = S.ez, fx = S.fx, fy = S.fy, fz = S.fz, wide = S.wide, least = S.least, spare = this.world?.spare ?? 0, cut = CUT[spare], most = LAID[spare]; let laid = 0, crowd = 0;
     const O = this.player.pos, ox = O.x - ex, oy = O.y - ey, oz = O.z - ez, own = ox * fx + oy * fy + oz * fz, ownSide = Math.sqrt(Math.max(0, ox * ox + oy * oy + oz * oz - own * own)) + 9;
     const keep = this.keep = Math.min(1, this.keep + 0.08, Math.max((this.keep ?? 1) - 0.3, ROOM[spare] / Math.max(this.crowd, 0.01)));
+    // (the bursts and spurts of fire first, the furthest first: laid as they lay in the pool, the spurts of a wreck that had flown on beyond its own ball were painted over the middle of it: from astern every kill was a ring round a black hole. Round 26)
+    const Q = this.fires ??= []; let q = 0;
+    for (let i = 0; i < P.length; i++) { const p = P[i]; if (!p.alive || !(p.kind === 'burst' || (p.kind === 'boil' && p.puff !== 1 && PICTURES.burst))) continue; const x = p.pos.x - ex, y = p.pos.y - ey, z = p.pos.z - ez; p.away = x * x + y * y + z * z; let k = q++; while (k > 0 && Q[k - 1].away < p.away) { Q[k] = Q[k - 1]; k--; } Q[k] = p; }
+    for (let i = 0; i < q; i++) crowd += this._drawBurst(S, Q[i]);
     for (let i = 0; i < P.length; i++) {
       const p = P[i];
-      if (!p.alive) continue;
-      if (p.kind === 'burst' || (p.kind === 'boil' && p.puff !== 1 && PICTURES.burst)) { crowd += this._drawBurst(S, p); continue; }
+      if (!p.alive || p.kind === 'burst' || (p.kind === 'boil' && p.puff !== 1 && PICTURES.burst)) continue;
       const t = p.age / p.life, grow = p.kind === 'flash' ? t : p.kind === 'soot' ? (p.age < 1.6 ? 0.55 * p.age * (3.2 - p.age) / 2.56 : 0.55) + 0.45 * t : 1 - (1 - t) * (1 - t), size = p.s0 + (p.s1 - p.s0) * grow;
       const x = p.pos.x - ex, y = p.pos.y - ey, z = p.pos.z - ez, deep = x * fx + y * fy + z * fz, side = deep * wide + size * 1.6 + 30, far = x * x + y * y + z * z;
       if (side <= 0 || far - deep * deep > side * side) continue;
