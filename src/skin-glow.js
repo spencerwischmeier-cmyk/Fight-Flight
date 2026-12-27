@@ -16,7 +16,7 @@ if (uGlowOn > 0.01) {
   vec3 pool = vec3(0.0), away = normalize(vViewPosition);
   for (int i = 0; i < ${LAMPS}; i++) {
     if (uGlowAt[i].w <= 0.0) continue;
-    vec3 to = uGlowAt[i].xyz + vViewPosition, end = uGlowTo[i]; to -= end * clamp(dot(to, end) / max(dot(end, end), 1e-4), -1.0, 1.0); float d2 = dot(to, to); if (d2 > 4.0) continue;
+    vec3 to = uGlowAt[i].xyz + vViewPosition, end = uGlowTo[i]; if (dot(to, to) > 6.5) continue; to -= end * clamp(dot(to, end) / max(dot(end, end), 1e-4), -1.0, 1.0); float d2 = dot(to, to); if (d2 > 4.0) continue;
     vec3 way = to * inversesqrt(d2 + 1e-5), half_ = normalize(way + away); float fall = uGlowAt[i].w / (d2 + 0.006) * (1.0 - d2 * 0.25);
     float a = max(roughnessFactor, 0.16); a *= a; float nh = max(dot(normal, half_), 0.0), k = nh * nh * (a * a - 1.0) + 1.0;
     pool += uGlowCol[i] * fall * (max(dot(normal, way) * 0.85 + 0.15, 0.0) * (diffuseColor.rgb + 0.02) + 0.02 * a * a / (k * k) * max(dot(normal, way), 0.0));      // (paint and, tight on it, polish)
@@ -43,7 +43,7 @@ export class SkinGlow {
       for (const b of boxes) b.size = b.box.getSize(_v).length();
       boxes.sort((a, b) => b.size - a.size);
       // (which way a strip runs: along the longest side of its box, leaning as its corners do)
-      const run = b => { const c = b.box.getCenter(new THREE.Vector3()).toArray(), h = b.box.getSize(new THREE.Vector3()).toArray(), m = h.indexOf(Math.max(...h)); return new THREE.Vector3(...h.map((v, a) => { let q = 0; for (let i = 0; i < b.all.length; i += 3) q += (b.all[i + a] - c[a]) * (b.all[i + m] - c[m]); return v * 0.38 * (q < 0 ? -1 : 1); })); };
+      const run = b => { const c = b.box.getCenter(new THREE.Vector3()).toArray(), h = b.box.getSize(new THREE.Vector3()).toArray(), m = h.indexOf(Math.max(...h)); return new THREE.Vector3(...h.map((v, a) => { let q = 0; for (let i = 0; i < b.all.length; i += 3) q += (b.all[i + a] - c[a]) * (b.all[i + m] - c[m]); return v * 0.38 * (q < 0 ? -1 : 1); })).clampLength(0, 0.54); };      // (no longer than this: the shader leaves out at once what is over 2.55 m from a strip's middle, and two metres from its end is where its light ends)
       for (const b of boxes.slice(0, LAMPS - S.length)) S.push({ to: run(b), p: b.box.getCenter(new THREE.Vector3()).addScaledVector(b.n.lengthSq() > 0.1 ? b.n.normalize() : b.n.set(0, 1, 0), 0.09), k: 0.022, lamp: -1 });
     }
     S.length = Math.min(S.length, LAMPS);
