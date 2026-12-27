@@ -86,7 +86,7 @@ const LEAN = 6.2;
 // has slowed down does nothing), with the stick well over within `ask` seconds of it. Nobody stalls out of one: for `free` seconds
 // after it the engines hold the jet up. Jet pipes that steer (tune.vector) throw it further round.
 export const SNAP = {
-  below: 205.8, stick: 0.7, ask: 0.4,            // m/s (400 knots); how far over the stick has to be; s
+  below: 205.8, soon: 14, stick: 0.7, ask: 0.5,   // m/s (400 knots), and how much too early it may be asked for; how far over the stick has to be; s
   last: 1.05, rate: 104 * DEG, jets: 46 * DEG,   // s at the most; how fast the nose goes on top of its usual turn, and with jets that steer it
   most: 112 * DEG, drift: 0.72,                  // how far the nose may get from the way the jet is going; how much of its grip on the air the path loses meanwhile
   scrub: 74, low: 1.08,                          // speed lost, m/s each second; never below this times the stall speed
@@ -272,10 +272,10 @@ export class Flight {
   _snapStep(dt, both, hard, off) {
     const S = this._sn;
     S.rest = Math.max(0, S.rest - dt); S.free = Math.max(0, S.free - dt); S.ask = Math.max(0, S.ask - dt);
-    if (both && !S.was && this.speed < SNAP.below) S.ask = SNAP.ask;
+    if (both && !S.was && this.speed < SNAP.below + SNAP.soon) S.ask = SNAP.ask;
     S.was = both; if (!both) S.held = false;
     if (!this.snapping) {
-      if (S.ask > 0 && both && hard > SNAP.stick && S.rest <= 0 && !off) { this.snapping = S.held = true; this.snaps++; S.t = S.ask = 0; S.free = SNAP.last + SNAP.free; }
+      if (S.ask > 0 && both && hard > SNAP.stick && S.rest <= 0 && this.speed < SNAP.below && !off) { this.snapping = S.held = true; this.snaps++; S.t = S.ask = 0; S.free = SNAP.last + SNAP.free; }
     } else if ((S.t += dt) > SNAP.last || off || (S.t > 0.25 && (!both || hard < 0.35))) { this.snapping = false; S.rest = SNAP.again; S.free = Math.min(S.free, SNAP.free); }
     this.snap += ((this.snapping ? 1 : 0) - this.snap) * ease(dt, this.snapping ? 13 : 5);
     if (this.snap < 1e-4) this.snap = 0;
@@ -581,7 +581,7 @@ export class CameraRig {
   knock(amount) { if (this.feel > 0) this.hit(amount * this.feel); }
 
   // A kill of the player's own: the view draws in a touch and comes back out, once (under a third of a second; `k` 0 to 1)
-  punch(k) { if (this.feel > 0) this.kickV = -34 * Math.min(1, k); }
+  punch(k) { if (this.feel > 0) this.kickV = -66 * Math.min(1, k); }
 
   // A missile going by close: the view swings after it once, smoothly, and comes back (no rattle). `side` is how far to
   // the right of the picture it went by (-1 to 1), `near` 0 to 1 how close.

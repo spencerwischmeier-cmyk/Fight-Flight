@@ -679,7 +679,8 @@ export class Hud {
     if (this.word) {
       const fast = this.word === 'MISSILE' ? this.near < 900 : true;
       if (Math.sin(now * (fast ? 30 : 17)) > -0.4) { g.fillStyle = RED; g.font = '600 16px "Saira", system-ui, sans-serif'; this._text(this.word, W / 2 - (this.word === 'MISSILE' ? 32 : 0), this.warnY); g.font = '600 11px "Saira", system-ui, sans-serif'; }
-    } else if (!P.dead && flight.highG > 0.5 && !this.glass) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, this.warnY); }
+    } else if (!P.dead && (flight.snap ?? 0) > 0.3 && !this.glass) { g.fillStyle = AMBER; this._text('SNAP TURN', W / 2, this.warnY); }
+    else if (!P.dead && flight.highG > 0.5 && !this.glass) { g.fillStyle = AMBER; this._text('HIGH-G', W / 2, this.warnY); }
 
     this._page(P, seat && this.ladder && this.onGlass && !!this.pane, !!this.word || !!this.mapUp);
     this.friendBlips = 0;

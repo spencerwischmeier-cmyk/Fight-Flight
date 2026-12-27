@@ -21,6 +21,7 @@ export const LINES = {
   scLoop: 'Now a loop. Pull right back and keep pulling, all the way over.',
   scBoost: 'Afterburner. Hold it and feel the push.',
   scBrake: 'Now the brake. Slow jets turn tighter.',
+  scSnap: 'Slow, throttle and brake together, stick hard over. The nose snaps round. It costs you your speed.',
   scLook: 'Take a look round. Good pilots never stop looking.',
   scGun: 'Practice drone ahead. Get in close, nose on the ring. The gun fires by itself.',
   scLock: 'Next one is further off. Keep it in front of you. When the box says lock, fire.',
@@ -96,6 +97,13 @@ export function installSchool(game = shared, face = installFace(game)) {
       } },
     { id: 'boost', name: 'Afterburner', line: 'scBoost', begin() { S.n = 0; }, run(dt, i) { if (i.boost > 0.5) S.n += dt; S.cue = 'boost'; S.bar = S.n / 2.2; return S.bar >= 1; } },
     { id: 'brake', name: 'Brake', line: 'scBrake', begin() { S.n = 0; }, run(dt, i) { if (i.brake > 0.5) S.n += dt; S.cue = 'brake'; S.bar = S.n / 1.6; return S.bar >= 1; } },
+    // (slow first, then both together: whichever is missing is what the card asks for)
+    { id: 'snap', name: 'Snap turn', line: 'scSnap', begin() { S.n = game.flight.snaps ?? 0; },
+      run(dt, i) {
+        const f = game.flight, slow = f.snapping || (f.speed < (S.cue === 'snap' ? 222 : 200) && !f.stalled);
+        S.cue = slow ? 'snap' : 'slow'; S.bar = slow ? 0.5 + 0.5 * (f.snap ?? 0) : clamp((300 - f.speed) / 190, 0, 0.5);
+        return f.snaps === undefined || (f.snaps > S.n && !f.snapping);
+      } },
     { id: 'look', name: 'Look round', line: 'scLook', begin() { S.n = 0; S.view = game.rig?.mode; },
       run(dt, i) {
         S.n += Math.hypot(i.lookX, i.lookY) > 0.4 ? dt / 1.4 : i.lookActive ? Math.hypot(i.lookDX, i.lookDY) / 260 : 0;

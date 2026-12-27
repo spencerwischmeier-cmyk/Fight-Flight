@@ -190,7 +190,7 @@ export class Reel {
     f.brake = (B[b1 + 2] + (B[b2 + 2] - B[b1 + 2]) * u) / 255; f.boost = (B[b1 + 3] + (B[b2 + 3] - B[b1 + 3]) * u) / 255;
     if (_b.lengthSq() > 100) f.path.copy(_b).normalize(); else f.path.copy(f.forward);
     f.mach = f.speed / (340 - 0.0041 * f.pos.y); f.supersonic = f.mach >= 1;
-    f.sonic = 0; f.gear = B[(snap ? b1 : b2) + 1] & 4 ? 1 : 0; this._wheels(f.gear); f.gSide = 0; f.aoa = 0; f.strain = 0; f.buffet = 0; f.turn = 0; f.highG = 0; f.low = 0; f.stalled = false; f.accel = 0;
+    f.sonic = 0; f.gear = B[(snap ? b1 : b2) + 1] & 4 ? 1 : 0; this._wheels(f.gear); f.gSide = 0; f.aoa = 0; f.strain = 0; f.buffet = 0; f.turn = 0; f.highG = 0; f.snap = 0; f.snapping = false; f.low = 0; f.stalled = false; f.accel = 0;
     const p = C.player, L = p.loaded, rails = B[b1 + 4] | B[b1 + 5] << 8;
     p.damage = B[b1]; p.dead = !!(B[b1 + 1] & 1); p.speed = f.speed; p.vel.copy(f.path).multiplyScalar(f.speed);
     for (let r = 0; r < L.length; r++) L[r] = !!(rails & 1 << r);

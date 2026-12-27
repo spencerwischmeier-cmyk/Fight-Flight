@@ -51,6 +51,9 @@ const MAX_ENEMIES = 16, MAX_MISSILES = 30;      // room for a swarm of drones, a
 const FLOOR = 40;               // flight.js holds the jet this far above the sea or the land
 const FOE_HIT = 8;              // a ship's or a bomber's round within this of the jet has hit it (m)
 const SITE_SEEN = 9000;         // the target picker leaves out ground targets further off than this (m)
+const STEP = 3;                 // presses of the target button closer together than this go on through the list (s)
+const CHAIN = 12;               // kills of the player's own closer together than this are one after another (s): the news 'chain'
+const NEAR_MISS = 55, RATTLE = { easy: [4, 15], normal: [3, 10], hard: [2, 6] };      // the player's rounds going by this close (m), so many in a second, make a pilot break; and not again for so long (s)
 const FAR_JET = 750;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
 const MAX_BITS = 64;            // pieces of broken aircraft in the air at once
 const COVER = 3500;             // "Cover me": a friend goes for an enemy jet this close to the player, behind or abeam
@@ -201,6 +204,7 @@ class Craft {
     this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
     this.climb = -9; this.aside = 0; this.look = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
+    this.nearN = 0; this.nearT = 0; this.nervesT = 0;          // (the player's gun rounds going by close: how many, when the last, and when it may next be rattled by them)
     this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
     this.wing = null; this.fan = 0; this.head = 0; this.formed = false; this.away = false; this.broke = false; this.flakOk = 0; this.wingX = 0; this.wingZ = 0; this.runT = 0;
     this.flashT = 0; this.gunN = 0; this.frame = null; this.off = null; this.offV = null;
@@ -254,6 +258,8 @@ export class Combat {
     this.rounds = {};                 // rounds left for each special weapon
     this.sp = { ready: 0, burst: 0, burstT: 0, shot: 0, locks: 0, salvo: [], cands: [] };
     this.drop = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: -1, target: null }; this.beam = newBeam();          // the glide bomb's circle; the beam (new-weapons.js)
+    this.sight = null; this.hadTargets = []; this.steppedAt = -9;          // the way the camera looks (set by arsenal.js; null: the nose); the targets just had, and when the button was last pressed
+    this.chain = 0; this.chainAt = -99;        // the player's own kills one after another, and when the last was
     this.lastKill = { kind: 'fighter', score: 0, how: '' };      // the jet a 'kill' news is about
     // the land: (x, z) => metres of ground above the sea there, and (a, b) => is land in the way between two points.
     // The arsenal sets both from the scenery; with neither, the world is open sea.
@@ -487,6 +493,7 @@ export class Combat {
     P.rails[0] = P.rails[1] = 0; P.railT.length = 0; this.railN = -1; this.gunWarm = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
     Object.assign(this.beam, { left: 0, on: null, near: null, held: 0, heat: 0 });
+    this.chain = 0; this.chainAt = -99; this.hadTargets.length = 0; this.steppedAt = -9;
     this.wave = 0; this.waveTimer = 3.5; this.alarm = false; this.siteAlarm = false; this.jammer = null; this.targetJammed = false;
     this.threat = null; this.restAt = 0; this.clearAt = 0; P.flareAt = 0; P.flareNo = 0; P.flareUntil = 0; this.effort = 0;
     this._rearm();
@@ -614,6 +621,7 @@ export class Combat {
       if (k.id === 'fighter') { if (buddy) { e.pal = buddy; buddy.second = e; buddy = null; } else buddy = e; }
       e.pipe = -1; e.wound = 0; e.made = false; e.mood = ''; e.low = null; e.guard = 0; e.droop = 0; e.role = ''; e.alone = ''; e.pack = 0; e.leaves = opts.leaves ?? this.enabled;          // (wounded, he may run for home in free flight; never from a mission, unless it says so)
       e.trick = k.id === 'ace' ? opts.trick ?? TRICKS[(this.aceN = (this.aceN ?? 0) + 1) % TRICKS.length] : '';
+      e.nearN = 0; e.nearT = 0; e.nervesT = 0;
       e.wing = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';          // (a named ace's own things: duels.js)
       e.way = ''; e.wayT = 0; e.gate = -1; e.fired = false; e.shots = 0; { const two = k.id === 'fighter' ? 2 : 1, m = Math.ceil(n / two); e.lane = m > 1 ? (2 * Math.floor(i / two) - m + 1) / (m - 1) : 0; } e.route = null; e.awayX = e.awayY = e.awayZ = 0;          // (whose turn it is: pilots.js)
       e.mv = ''; e.twist = 0; e.mvWait = 2 + Math.random() * 4; e.jammed = false; e.huntT = 0; e.hunt = opts.hunt ?? null; e.see = true; e.seeT = 0;
@@ -1359,21 +1367,32 @@ export class Combat {
   }
 
   // ---------------------------------------------------------------- targeting
-  _score(e) {
+  // (look: the way that is "in front": the nose, or for the button the way the camera looks. Beyond missile range a jet counts for less: one
+  // eight kilometres off dead ahead is not what he means when there is one beside him)
+  _score(e, look = this.player.fwd) {
     _a.subVectors(e.pos, this.player.pos);
     const d = _a.length();
-    return Math.acos(clamp(_a.dot(this.player.fwd) / Math.max(d, 1), -1, 1)) + d / 30000 + (e.ship ? 10 : 0) + (e.mood === 'home' ? 1.2 : 0) - (e.k.jam && this.jammer ? 0.6 : 0) - (this.help.e === e ? 0.35 : 0);      // (any jet before any ship; and a jammer a good deal before those it hides; one a friend has called about a little sooner)
+    return Math.acos(clamp(_a.dot(look) / Math.max(d, 1), -1, 1)) + d / 30000 + 0.35 * clamp((d - 4500) / 3000, 0, 1) + (e.ship ? 10 : 0) + (e.mood === 'home' ? 1.2 : 0) - (e.k.jam && this.jammer ? 0.6 : 0) - (this.help.e === e ? 0.35 : 0);      // (any jet before any ship; and a jammer a good deal before those it hides; one a friend has called about a little sooner)
   }
   // Where a lock looks: the thing itself, or for a ground target a point a little above it (the slope it stands on
   // must not hide it from a jet that can plainly see it).
   _top(e) { return e.site ? _t.set(e.pos.x, e.pos.y + 30, e.pos.z) : e.pos; }
-  _sorted() { return this.enemies.filter(e => e.alive && !(e.site && e.dist > SITE_SEEN)).map(e => [this._score(e), e]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
+  _sorted(look) { return this.enemies.filter(e => e.alive && !(e.site && e.dist > SITE_SEEN)).map(e => [this._score(e, look), e]).sort((p, q) => p[0] - q[0]).map(p => p[1]); }
+  // The next target (round 20). A press takes the one nearest the middle of what the player is looking at that he has not just had: so the first
+  // press goes to what he means, and more presses, one after another, go through all the rest without coming back. (It used to step along a list
+  // that was sorted afresh at every press, so in a turn it could go to and fro between two.) Leave it for `STEP` seconds and it begins again.
   nextTarget() {
-    const list = this._sorted();
+    const list = this._sorted(this.sight ?? undefined);
     if (!list.length) return;
     // (from a target the jammer hides, the next one is the jammer: it is what stands in the way)
     // (once: whoever goes on from there means to look through the others, and may)
-    const was = this.target, to = this.targetJammed && this.jammer?.alive && !this.pastJam ? this.jammer : list[(list.indexOf(was) + 1) % list.length];
+    const was = this.target, had = this.hadTargets;
+    if (this.now - this.steppedAt > STEP || this.now < this.steppedAt) had.length = 0;
+    this.steppedAt = this.now;
+    if (was && !had.includes(was)) had.push(was);
+    let next = list.find(e => !had.includes(e));
+    if (!next) { had.length = 0; if (was) had.push(was); next = list.find(e => e !== was) ?? list[0]; }          // (he has been through them all: round again)
+    const to = this.targetJammed && this.jammer?.alive && !this.pastJam ? this.jammer : next;
     this.pastJam = to !== this.jammer && (this.pastJam || was === this.jammer) && !!this.jammer;
     this.target = to;
     this.lock = 0; this.locked = false; this.picked = true;
@@ -1687,12 +1706,12 @@ export class Combat {
         } else {
           const u = L2 > 0 ? clamp(_b.subVectors(e.pos, t.prev).dot(_a) / L2, 0, 1) : 0;
           _c.copy(t.prev).addScaledVector(_a, u);
-          const r = e.site ? e.k.radius : GUN.radius * clamp(e.size, 1, 2);          // a big jet is a big target (a small one is not made any harder)
-          if (_c.distanceToSquared(e.pos) > r * r) continue;
+          const r = e.site ? e.k.radius : GUN.radius * clamp(e.size, 1, 2), by = _c.distanceToSquared(e.pos);          // a big jet is a big target (a small one is not made any harder)
+          if (by > r * r) { if (!t.by && !e.site && u > 0 && u < 1 && by < NEAR_MISS * NEAR_MISS) this._rattled(e); continue; }
         }
         t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by); e.hitT = this.now + 0.1;
         if (e.ship) steelRound(this, _c, t.fat || 1); else this._strike(_c, t.fat || 1, e.vel, e);
-        if (!t.by) this.emit('gunhit', _c, e);
+        if (!t.by) { this.emit('gunhit', _c, e); if (!e.ship) this._rattled(e); }
         if (e.hp <= 0) { this.ends.struck.copy(_c); this.ends.struckAt = this.now; this._kill(e, 'gun', t.by); }
         break;
       }
@@ -1708,6 +1727,17 @@ export class Combat {
     }
   }
 
+  // Tracer past the canopy, or into the wings: he feels it. A fighter or a plain ace breaks across the player's nose, whatever he was about (round 20; until
+  // then the gun could follow a jet that flew on as if nothing were happening). Not often, and never out of a move he is in: `RATTLE`. News: 'enemy:rattled' (e).
+  _rattled(e) {
+    if (!e.k.burner || e.ace || e.mood || e.route || e.mv || e.jink > 0 || e.state !== 'attack' || e.holdCourse || this.now < e.nervesT || e.wound > 2) return;
+    const R = RATTLE[this.level.id] ?? RATTLE.normal;
+    e.nearN = this.now - e.nearT < 1 ? e.nearN + 1 : 1; e.nearT = this.now;
+    if (e.nearN < R[0]) return;
+    e.nearN = 0; e.nervesT = this.now + R[1]; e.force = 'break';
+    if (e.prey) { e.prey = null; e.preyT = 6; }          // (he was after a friend: now he has somebody else to think of)
+    this.emit('enemy:rattled', e);
+  }
   _strike(pos, k = 1, vel = null, e = null) { gunStrike(this, pos, k, vel, e); }          // (where a gun round strikes: hits.js)
 
   // (quiet: a missile that is no business of the player's, a friend's or one sent after a friend: no launch sound,
@@ -1989,7 +2019,7 @@ export class Combat {
       e.sink = k.burn; e.wreck = true; e.smokeT = 0; e.pops = popsOf(k); e.timer = 0.45;
       this.groundBlast(_c.copy(e.pos).setY(e.pos.y + 4), k.blast);
       // (a friend's is the friend's, as with a jet: 'kill' says 'friend', then 'friend:kill'; look at e.site / e.ship for what it was)
-      if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
+      if (by) { by.kills++; K.how = how = 'friend'; } else this._mine(e);
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
       this.emit('kill', this.sitesAlive, how, e);          // (for a site, the number is the sites still standing)
       if (by) this.emit('friend:kill', by, e);
@@ -2001,7 +2031,7 @@ export class Combat {
       // a ship does not vanish: it burns, rolls over and goes down (see _sinking)
       e.sink = SINK; e.smokeT = 0; e.pops = 5; e.timer = 0.7; e.side = Math.random() < 0.5 ? -1 : 1; e.bank = Math.random() < 0.65 ? -1 : 1;
       this.groundBlast(_c.copy(e.pos).setY(14 * SHIP_SCALE), 2, true);
-      if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
+      if (by) { by.kills++; K.how = how = 'friend'; } else this._mine(e);
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
       this.emit('kill', this.shipsAlive, how, e);          // (for a ship, the number is the ships still afloat)
       if (by) this.emit('friend:kill', by, e);
@@ -2013,7 +2043,7 @@ export class Combat {
     if (!this._fallStart(e, how)) this.explode(e.pos, 0.7 * clamp(e.size, 0.6, 1.7));
     // (a friend's kill is the friend's: it is not added to the player's count or score. The 'kill' news still goes
     // out, saying 'friend', so whoever counts the jets left hears of it; then 'friend:kill' with the friend.)
-    if (by) { by.kills++; K.how = how = 'friend'; } else { this.player.kills++; this.player.score += e.score; }
+    if (by) { by.kills++; K.how = how = 'friend'; } else this._mine(e);
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
     if (e.ace) aceDown(this, e);
     if (e.k.lost) e.k.lost(this, e, by);          // foes: end foes
@@ -2021,8 +2051,17 @@ export class Combat {
     this.emit('kill', left, how, e);          // the third detail is the enemy itself (e.kind says what it was)
     if (by) this.emit('friend:kill', by, e);
     if (left === 0) this.waveTimer = 6;
+    // (the last of a wave does not go on circling as if there were four of him: about one in two, whole and far enough off, comes round and straight at the player)
+    if (left === 1 && this.enabled && !by && this.level.id !== 'easy') for (const o of this.enemies) if (o.alive && !o.ship && o.k.brain === 'dogfight' && o.k.burner && !o.ace && !o.mood && !o.route && o.wound < 2 && o.dist > 1800 && Math.random() < 0.5) { o.force = 'headon'; o.prey = null; o.preyT = 9; this.emit('enemy:last', o); }
     // (inside a mission the waves are not running, and the mission has its own words for a clear sky)
     if (left === 0 && this.enabled && !this.submarine.busy) { this.toast('Wave cleared', 'good'); this.emit('clear'); } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
+  }
+
+  // One of the player's own: his count, his score, and how many he has had one after another (news 'chain', n from 2, the enemy: sent before the 'kill')
+  _mine(e) {
+    this.player.kills++; this.player.score += e.score;
+    this.chain = this.now - this.chainAt < CHAIN && this.now >= this.chainAt ? this.chain + 1 : 1; this.chainAt = this.now;
+    if (this.chain > 1) this.emit('chain', this.chain, e);
   }
 
   // After a hit (by the missile m, or a ram): nobody launches for a while, and whatever is in the air already is put off, all of it alike, so that they

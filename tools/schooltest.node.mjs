@@ -35,13 +35,14 @@ function fly({ dice = 1, idle = false, most = 420, deaf = '', clumsy = false } =
   const sure = 1.8 + dice % 4 * 0.6;          // (how firmly this one steers; how soon he does what he is told is in `ready`)
   let now = 0, cueAt = 0, cue = '', lost = 0, hurt = 0, fired = 0;
   while (now < most && !over) {
-    now += dt; Object.assign(inp, { x: 0, y: 0, boost: 0, brake: 0, lookX: 0 });
+    now += dt; Object.assign(inp, { x: 0, y: 0, boost: 0, brake: 0, lookX: 0, highG: false });
     if (school.cue !== cue) { cue = school.cue; cueAt = now; }
     const ready = !idle && now - cueAt > (clumsy ? 2.4 + dice % 7 * 0.35 : 0.7 + dice % 5 * 0.3) && school.step !== deaf, t = combat.target;
     hudMap.mapUp = ready && cue === 'map';
+    if (cue === 'snap' && !idle) inp.brake = 1;          // (the brake is still down when the card changes: it says to keep it)
     if (ready) {
       if (cue === 'turn') { inp.x = 0.8; inp.y = 0.4; } else if (cue === 'loop') inp.y = 1;
-      else if (cue === 'boost') inp.boost = 1; else if (cue === 'brake') inp.brake = 1; else if (cue === 'look') inp.lookX = 0.9;
+      else if (cue === 'boost') inp.boost = 1; else if (cue === 'brake' || cue === 'slow') inp.brake = 1; else if (cue === 'snap') { inp.brake = inp.boost = inp.x = 1; inp.highG = true; } else if (cue === 'look') inp.lookX = 0.9;
       else if (cue === 'choose') { combat.setWeapon('special'); } else if (cue === 'wing') combat.order('attack');
       else if (cue === 'dodge') { inp.x = 1; inp.y = 1; if (combat.flares < 0) combat.flare(); }
       if (cue === 'fire' && now - fired > 1) { fired = now; combat.fireMissile(); }

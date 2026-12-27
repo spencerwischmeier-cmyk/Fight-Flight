@@ -14,7 +14,7 @@ export function cutOut(time, bad, sinceHit) {
   return t > on && t < on + 0.24 && Math.sin((t - on) * 58) > -0.1;
 }
 
-export function installHurt(game, on) {
+export function installHurt(game, on, emit = () => {}) {
   const { combat } = game, root = document.body, P = combat.player;
   let bad = -1, cut = null, hitAt = -9, lamps = null, seat = null;
   // the lamp: a small red glow laid over each warning key the cockpit has (seat.warn: src/aircraft/cockpits.js), so it moves
@@ -54,6 +54,43 @@ export function installHurt(game, on) {
     const show = b > 0 && game.rig?.mode === 'cockpit';
     if (lamps.visible !== show) lamps.visible = show;
     if (show) mat.uniforms.uOn.value = b > 1 || time - hitAt < 5 ? (time * 2.2 % 1 < 0.6 ? 1 : 0.06) : 0.75;
+  });
+  // A kill of the player's own (round 20): the view draws in a touch and lets go, and two beats in the hands, a little more for each one after another.
+  // (The blast's own knock is main.js', and only from near by: a kill three kilometres off was not felt at all.)
+  let run = 1, beat = 0;
+  on('chain', n => { run = n; });
+  on('kill', (left, how, e) => {
+    const n = run; run = 1;
+    if (!e || how === 'friend' || P.dead) return;
+    const k = Math.min(1, 0.6 + 0.13 * (n - 1) + (e.maxHp > 150 ? 0.2 : 0));
+    game.rig?.punch?.(k); game.haptics?.pulse?.(0.55 * k, 0.9 * k, 90); beat = 0.17;
+  });
+  // The snap turn (flight.js), as it begins: a jolt, a thump in the hands, the news 'snap'; 'snap:past' (e) if somebody was sitting behind the
+  // player to be thrown past him, 'snap:seen' if a friend is near enough to have watched. And for a pilot who has never done one, a word when he is
+  // slow with the brake on and somebody about: three times in all, and never again once he has.
+  let snaps = -1, told = +(game.store?.get?.('snap-told', '0') ?? 0) || 0, wordAt = 0;
+  const hint = () => {
+    const touch = !game.controls?.pad && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    return touch ? 'Snap turn: hold Brake, stick hard over' : game.controls?.pad ? 'Snap turn: L2 and R2, stick hard over' : 'Snap turn: Shift and Space, stick hard over';
+  };
+  on('tick', (dt, input, time) => {
+    const f = game.flight; if (f?.snaps === undefined) return;
+    if (beat > 0 && (beat -= dt) <= 0) game.haptics?.pulse?.(0.3, 0.6, 60);
+    if (snaps < 0 || f.snaps < snaps) snaps = f.snaps;
+    if (f.snaps > snaps) {
+      snaps = f.snaps;
+      game.rig?.knock?.(0.02); game.haptics?.pulse?.(1, 0.8, 340); emit('snap');
+      if (told < 9) { told = 9; game.store?.set?.('snap-told', '9'); }
+      for (const e of combat.enemies) {
+        if (!e.alive || e.ship || !(e.dist < 1500)) continue;
+        const x = e.pos.x - P.pos.x, y = e.pos.y - P.pos.y, z = e.pos.z - P.pos.z;
+        if (x * f.path.x + y * f.path.y + z * f.path.z < -0.5 * e.dist && e.fwd.dot(f.path) > 0.5) { emit('snap:past', e); break; }
+      }
+      for (const w of combat.friends ?? []) if (w.alive && !w.home && w.dist < 2500) { emit('snap:seen', w); break; }
+    } else if (told < 3 && game.mode !== 'school' && !P.dead && f.snapReady && f.brake > 0.6 && time > wordAt && !chased()) {
+      let near = false; for (const e of combat.enemies) if (e.alive && !e.ship && e.dist < 3500) near = true;
+      if (near) { wordAt = time + 40; told++; game.store?.set?.('snap-told', String(told)); game.toast?.(hint(), 'info'); }
+    }
   });
   // rounds striking home: a knock for each through the seat and the controller. (Firing itself is only a tremble: main.js.)
   on('gunhit', () => { game.rig?.knock?.(0.0042); game.haptics?.pulse?.(0.75, 0.9, 70); });
