@@ -21,7 +21,13 @@ export class FlightLog {
 
 // The plan of a flight written down: as planOf's (src/briefing-plan.js), one page, its cues in the order things happened. `goal`: the mission's place in the world, or null.
 // The first cue holds all of it (`tale`, for briefing-tale.js), and then one cue comes for each thing that fell, with its name (`told`).
-export function reviewOf(log, goal = null, seconds = 0) {
+// Two things he may be proud of, said where they were: his fastest, and his lowest if it was low (`floor(x, z)`: the ground or the sea there; not the first and last quarter of a minute, which are the runway's).
+export function bestOf(log, floor = null) {
+  const P = log.P, n = log.n, edge = Math.ceil(15 / log.step), out = []; let v = 0, vi = 0, h = 1e9, hi = 0;
+  for (let i = 1; i < n; i++) { const d = Math.hypot(wrap(P[i * 3] - P[i * 3 - 3]), P[i * 3 + 1] - P[i * 3 - 2], wrap(P[i * 3 + 2] - P[i * 3 - 1])) / log.step; if (d > v && d < 900) { v = d; vi = i; } if (floor && i > edge && i < n - edge) { const a = P[i * 3 + 1] - Math.max(0, floor(P[i * 3], P[i * 3 + 2])); if (a < h) { h = a; hi = i; } } }
+  if (v > 120) out.push({ i: vi, text: `Fastest: ${Math.round(v * 1.944 / 10) * 10} kt` }); if (h < 90 && Math.abs(hi - vi) > n * 0.03) out.push({ i: hi, text: `Lowest: ${Math.max(10, Math.round(h * 3.281 / 10) * 10)} ft` }); return out;
+}
+export function reviewOf(log, goal = null, seconds = 0, floor = null) {
   if (!log || log.n < 8) return null; const T = Math.max(1, log.time); seconds ||= Math.min(15, 9 + T / 75);
   const x0 = log.P[0], z0 = log.P[2], at = (x, z) => [x0 + wrap(x - x0), z0 + wrap(z - z0)], step = Math.max(1, Math.ceil(log.n / 300)), way = []; for (let i = 0; i < log.n; i += step) way.push([...at(log.P[i * 3], log.P[i * 3 + 2]), log.P[i * 3 + 1], 0]);
   // (how fast, between his slowest and his fastest; a place he was put back to is not a speed)
@@ -32,5 +38,6 @@ export function reviewOf(log, goal = null, seconds = 0) {
   const on = path[Math.min(path.length - 1, 14)], yaw = Math.atan2(path[0][0] - on[0], path[0][1] - on[1]) * 180 / Math.PI + 24;      // (the eye begins behind him, a little to the side)
   const cues = [{ t: 0, side: 'me', tale: { way: path, falls, seconds, whole: T }, look: { at: path[0], d: 1.35, yaw, pitch: 34 } }];
   falls.forEach((f, i) => { count[f.kind] = (count[f.kind] ?? 0) + 1; cues.push({ t: f.t, side: f.mine ? 'goal' : f.side, told: { i, kind: f.kind, n: count[f.kind], text: wordFor(f.kind, count[f.kind]) } }); });
+  for (const b of bestOf(log, floor)) cues.push({ t: Math.min(0.985, b.i / (log.n - 1)), side: 'me', best: { at: inside(at(log.P[b.i * 3], log.P[b.i * 3 + 2])), h: log.P[b.i * 3 + 1], text: b.text } });
   return { centre: mid, span, goal: near, seconds, whole: T, lines: [cues.sort((a, b) => a.t - b.t)] };
 }

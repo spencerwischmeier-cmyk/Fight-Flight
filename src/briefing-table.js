@@ -112,7 +112,7 @@ export function installTable({ renderer, world, post }) {
   function bring(c, still, all) {
     const m = { c, dim: 1, off: 0, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
-    if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still);
+    if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still); else if (c.best) name(m, c.best.text, [flew(c.best.at[0], c.best.at[1], c.best.h)]);
     if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
     if (c.units) {
       const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
@@ -212,7 +212,7 @@ export function installTable({ renderer, world, post }) {
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
   function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length); }
   // what the eye has to hold from this cue to the next one that moves it
-  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told ? (c.tale && tale ? [...tale.pts.filter((_, i) => i % 9 === 0), ...tale.spots] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
+  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.pts.filter((_, i) => i % 9 === 0), ...tale.spots] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
   // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
   function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   function glance(c, rest) {
@@ -290,7 +290,7 @@ export function installTable({ renderer, world, post }) {
   on('down', () => { if (game.started && log.id) log.fell(game.flight?.pos, 'me', 'me'); });
   on('hit', (damage, why, light) => { if (game.started && log.id && !light && damage < 100) log.hit(game.flight?.pos); });
   function review(from = log, goal = null) {
-    const p = reviewOf(from, goal), key = `review ${from.id} ${from.time}`; if (!p) return false; clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
+    const p = reviewOf(from, goal, 0, heightAt), key = `review ${from.id} ${from.time}`; if (!p) return false; clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
@@ -309,7 +309,7 @@ export function installTable({ renderer, world, post }) {
     if (!on_ && !shut && !game.started) { if (reviewing() && tells()) { try { review(log, goalOf(log.id)); } catch (e) { console.error('The flight could not be told:', e); reviews = false; on_ = false; telling = null; clear(); D.body.classList.remove('holo'); } } else ahead(); }
     return on_ || shut > 0;
   }
-  const reviewing = () => !game.started && !!deb && !deb.hidden && !!deb.offsetParent;
+  const panel = D.getElementById('mission'), reviewing = () => !game.started && !game.replay?.on && !!deb && !deb.hidden && !panel?.hidden && !!deb.offsetParent;
   // while the list stands there, the ground of the mission it shows is laid out, a little a frame
   // (and the shaders are sent to be compiled one a frame, from when the main menu comes up)
   const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
