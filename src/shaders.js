@@ -551,6 +551,9 @@ float stars(vec3 rd) {
   return (1.0 - smoothstep(r * 0.25, r, ang)) * (0.07 + 0.13 * b + 0.95 * big) * smoothstep(0.015, 0.20, rd.y);
 }
 
+// the glow close around the sun, in the sky and in the haze over the sea's last miles (behind a storm's sheet no spot, only a paler place)
+float nearSun(float mu) { return uSunDisc > 0.5 ? 0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965) : 0.006 * hgPhase(mu, 0.93); }
+
 // ---- the sea (docs/SCENERY.md, "The sea"). One square of real wind waves (ocean-waves.js: r, g slope along and across the wind, b height, a foam)
 // is laid at three sizes: ripples and chop in squares of 22 m, the wind's waves in squares of 141 m, the swell in squares of 910 m. A breeze and a gale
 // are the same sea with other numbers. Every wave number here is a whole number of squares in the 65,536 m the world repeats on, so nothing
@@ -764,7 +767,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // haze thickens toward the horizon (the colour of the horizon that way: the sky's own table, on the row four thousandths up)
   vec3 rimSky = texture(uSkyLut, vec2(bearing * 0.9921875 + 0.00390625, 0.05749)).rgb;
-  return mix(airColor(rimSky, uAmbSky, t, L.y), col, airLeft(uSeaK.y * t, t));      // (src/air.js)
+  vec3 air = airColor(rimSky, uAmbSky, t, L.y); float mu = dot(rd, L);
+  // the haze below the horizon glows round a low sun as the sky above it does (from high up that glow was half a dome on a ruled line), unless a cloud hides the sun
+  if (mu > 0.96) air += uSunE * (nearSun(mu) * textureLod(uClouds, vec2(dot(L, uCamR), dot(L, uCamU)) / max(dot(L, uCamFwd), 0.1) * 0.5 + 0.5, 0.0).a);
+  return mix(air, col, airLeft(uSeaK.y * t, t));      // (src/air.js)
 }
 
 // The line a far aircraft draws on the high sky, seen at p (metres from the camera on the plane it flies in). Sharp and white
@@ -781,7 +787,7 @@ float trail(vec2 p, vec4 a, vec2 px, float worn) {
     * (1.0 - smoothstep(24000.0, 31000.0, length(a.xy)));
 }
 
-vec3 sky(vec3 rd) {
+vec3 sky(vec3 rd, float through) {          // (through: how much of the light that way comes through the clouds before it)
   vec3 c = skyLut(rd);
   float mu = dot(rd, uSunDir);
   if (uStars > 0.0) {
@@ -847,7 +853,7 @@ vec3 sky(vec3 rd) {
   }
 
   // glow close around the sun
-  c += uSunE * (uSunDisc > 0.5 ? 0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965) : 0.006 * hgPhase(mu, 0.93));      // (behind a storm's sheet no spot, only a paler place)
+  c += uSunE * nearSun(mu);
 
   // the sun itself
   float ang = length(cross(rd, uSunDir));
@@ -856,7 +862,7 @@ vec3 sky(vec3 rd) {
     vec2 at = vec2(dot(rd.xz, vec2(-uSunAz.y, uSunAz.x)), rd.y - uSunDir.y) / uDisc.y;
     disc *= 0.50 + 0.62 * smoothstep(0.34, 0.60, texture(uNoise, at * 0.11 + vec2(0.31, 0.62)).r);
   }
-  c += uSunE * uSunDisc * disc;
+  c += uSunE * uSunDisc * disc * smoothstep(0.05, 0.35, through);          // (a cloud that lets a hundredth through showed the sun as a hard white crumb on its grey: it is four hundred times as bright as the sky. What thick cloud lets through is spread out, no disc)
   if (uMurk.w > 0.0) c = mix(hazeColor(rd), c, exp(-uMurk.w * HAZE_H / max(rd.y, 0.004)));      // (behind falling snow)
   return c;
 }
@@ -888,7 +894,7 @@ vec4 cloudsAt(vec2 uv) {
 void main() {
   vec3 rd = viewRay(vUv);
   vec4 cl = cloudsAt(vUv);
-  vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd);      // (behind solid cloud neither is worked out)
+  vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);      // (behind solid cloud neither is worked out)
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   cl.a = min(cl.a, 1.0);
   float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z * 4.0 * cl.a * (1.0 - cl.a));      // (only the rim itself: thin veils, and the shafts of light, stay as they are)
