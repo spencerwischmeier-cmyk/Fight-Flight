@@ -21,7 +21,7 @@ import { gunsWide, layFlak, newGunfire } from './gunfire.js';
 import { nearCloud, rockCheck, seaCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
 import { worth, engaged, clearOfFire, newHelp, helpStep, friendWounds, drags, withPlayer } from './wingman.js';
-import { Fleet, MAX_SHIPS, TURRETS, BARREL } from './ships.js';
+import { Fleet, MAX_SHIPS, TURRETS, BARREL, funnelSmoke } from './ships.js';
 import { Outposts } from './sites.js';
 import { WORLD } from './textures.js';
 import { buildAircraft, carried, cruisePose } from './aircraft/index.js';
@@ -3087,6 +3087,7 @@ export class Combat {
       S.add(_b.copy(_a).addScaledVector(f.fwd, 0.5), Math.max(1.3 + 0.6 * ((f.gunN * 0.618) % 1), _a.distanceTo(cam) * 0.004), 30, 19, 6.5, 0, 0, 0);
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
+    for (const e of this.enemies) if (e.ship && !e.site && e.alive) funnelSmoke(S, e, cam, now, this.ribbons.wind);          // foes: end foes
     this._drawParts(S, cam, now); surfaceFires(S, this, cam, now, 2);          // (a depot's flames last: they stand in front of the smoke of its own blasts)
     S.finish(); this.fireLight.finish(this); this.scars.bodies.finish(this.scars.warm);
     if (this.plume) {

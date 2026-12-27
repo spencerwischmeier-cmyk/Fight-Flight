@@ -102,6 +102,19 @@ export function wornEscort(geo, mesh, fleet) { mesh.geometry = madeOf(geo, null,
 
 const mast = f => f.y0 > 16.35 && f.z0 > -14.5 && f.z1 < -9, aft = z => f => f.n[2] < -0.99 && Math.abs(f.c[0] - TORN) < 1e-5 ? true : f.c[0] === f.c[1] && Math.abs(f.c[0] - TORN) < 1e-5 ? false : (f.z0 + f.z1) / 2 > z;
 
+// The smoke of her engines, out of her funnel: eleven thin puffs that hang in the air where they left her, so that it bends away astern and down the wind. All of it
+// follows from the clock. Once she is badly hurt it is dark and thick. (combat.js, after the other puffs)
+const STACK = { escort: [0, 20.2, 7.8, 1], cargo: [0, 30.2, 76.4, 1.25] };
+export function funnelSmoke(S, e, cam, now, wind) {
+  const F = STACK[e.kind]; if (!F || !e.alive || e.speed < 0.5) return; const d = e.pos.distanceTo(cam); if (d > 3600 || !S.seen(e.pos, 260)) return;
+  const bad = e.maxHp > 0 && e.hp < e.maxHp * 0.6 ? 1 : 0, gap = 0.5, n = Math.floor(now / gap), part = now / gap - n, far = Math.min(1, (3600 - d) / 900), s = Math.sin(e.heading), c = Math.cos(e.heading), z = F[2] * SHIP_SCALE;
+  for (let k = 0; k < 11; k++) {
+    const t = (k + part) * gap, u = t / (11 * gap), id = n - k, j = Math.sin(id * 12.9898) * 43758.5; const r = j - Math.floor(j);
+    _p.set(e.pos.x + s * z + s * e.speed * t + wind.x * t + (r - 0.5) * 2 * t, F[1] * SHIP_SCALE - e.down + 6.5 * Math.pow(t, 0.72), e.pos.z + c * z + c * e.speed * t + wind.z * t + (r * 7 % 1 - 0.5) * 2 * t);
+    S.add(_p, F[3] * (3.0 + 3.4 * t) * (0.8 + 0.4 * r), 0, 0, 0, far * (bad ? 0.66 : 0.40) * Math.min(1, t * 3) * Math.pow(1 - u, 1.2), (id % 4 + 4) % 4 + r * 0.9, bad ? 2.3 : 5, bad ? 0.07 : 0.14);
+  }
+}
+
 export class Fleet {
   constructor(far, noise = null) {
     // (ships sit in the sea, which is painted, not built: the part of a hull below the water is simply not drawn)
