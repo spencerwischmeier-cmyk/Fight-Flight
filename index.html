@@ -1540,8 +1540,8 @@ body:not(.wayin){--go:0px}
 
 /* the debrief: the mission's own picture; the rank struck at the left and what was won under it, the score's rows at the right, the way on at the foot */
 #mission:has(:is(#mission-debrief,#mission-end,#mission-prove):not([hidden])){background:rgba(8,12,18,.76);place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}
-#mission:has(#mission-end:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),var(--pic-end,url(art/pic-last-light.webp)) center/cover #0a0f16}
-#mission:has(#mission-prove:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),var(--pic-prove,url(art/pic-sky-noon.webp)) center/cover #0a0f16}
+#mission:has(#mission-end:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),var(--pic-end,url(art/pic-last-light.webp)) 0 100%/auto 200% #0a0f16}
+#mission:has(#mission-prove:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),var(--pic-prove,url(art/pic-sky-noon.webp)) 0 100%/auto 200% #0a0f16}          /* (the lower left, twice as large: no aircraft behind the tables) */
 :is(#mission-debrief,#mission-end,#mission-prove).sheet{position:relative;width:100%;max-height:none;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(#mission-debrief,#mission-end,#mission-prove) h2{margin:0!important;font-weight:300;font-size:clamp(25px,min(8.6vh,4.2vw),42px)!important;line-height:1;letter-spacing:.03em}
 :is(#mission-end,#mission-prove).sheet{min-height:100%;align-content:center}
@@ -1599,6 +1599,7 @@ button.won:active{background:rgba(255,180,94,.46)}
 #mission-debrief .btns .wide{flex:0 1 auto;min-width:0;height:46px;padding:0 18px;border-radius:4px;font-size:11.5px;line-height:1.15;letter-spacing:.08em;background:rgba(12,17,25,.72)}
 #mission-debrief .btns #db-menu{margin-right:auto}
 #mission-debrief .btns .main{order:9;min-width:150px;padding:0 26px;font-size:13px;background:rgba(150,100,45,.8)}
+@media (orientation:landscape){#mission-debrief .btns:has(#db-from:not([hidden])) .wide{padding:0 11px;font-size:11px;letter-spacing:.04em;white-space:nowrap}#mission-debrief .btns:has(#db-from:not([hidden])) .main{padding:0 15px;font-size:12px}}          /* (five of them after a loss: one line each) */
 #db-next[data-say]::after{content:attr(data-say);display:block;margin-top:1px;font-size:11px;letter-spacing:.02em;text-transform:none;color:rgba(246,236,218,.9)}
 #mission-debrief>.padhint{display:none}
 .struck>.head,.struck #db-note{animation:pg-in .22s backwards}
