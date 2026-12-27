@@ -53,6 +53,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const S = () => game.scenery, P = () => game.progress, M = () => game.missions, H = () => game.hangar;
   let front = null; if (live) document.body.classList.add('wayin');
   const pages = installPages({ live, picture, pictureOf });
+  if (live) for (const [k, name] of [['end', 'last-light'], ['prove', 'sky-noon']]) document.body.style.setProperty(`--pic-${k}`, `url(${picOf(name)})`);          // (behind the campaign's end and the proving flights: the styles name them)
 
   // ---- the title. It lies over the main menu (which is there, unseen) until the first tap, key or button.
   const F = $('front');

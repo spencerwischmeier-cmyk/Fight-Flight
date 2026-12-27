@@ -515,17 +515,17 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
         <g class="keys"><circle cx="262" cy="73" r="6"/><circle cx="279" cy="73" r="6"/><circle cx="296" cy="73" r="6"/><circle cx="233.5" cy="137" r="7.8"/><circle cx="259" cy="137" r="7.8"/><circle cx="288" cy="137" r="7.8"/><circle cx="233.5" cy="164" r="9.5"/><circle cx="259" cy="162" r="11"/><circle cx="288" cy="161" r="12.5"/></g>
         <path d="M288 104C292 98 299 97 304 100M301 97L304.5 100.2L300.5 102.6"/>
       </svg>
-      <div class="l" style="--r:1/2"><dt>Target</dt><dd>Tap a jet, or this button for the next one. Hold it to watch it</dd></div>
-      <div class="l" style="--r:2/3"><dt>Special</dt><dd>Swaps missiles for the special weapon. Swap changes which one</dd></div>
-      <div class="l" style="--r:3/4"><dt>Gun</dt><dd>Fires by itself up close. Put the nose marker on the GUN ring</dd></div>
-      <div class="l" style="--r:4/5"><dt>Steer</dt><dd>Left thumb, anywhere on the left. Hold it back to loop right over</dd></div>
+      <div class="l" style="--r:1/2"><dt>Target</dt><dd>Tap a jet, or this for the next one. Hold it to watch it</dd></div>
+      <div class="l" style="--r:2/3"><dt>Special</dt><dd>The special weapon, and back. Swap changes which one</dd></div>
+      <div class="l" style="--r:3/4"><dt>Gun</dt><dd>Fires by itself up close. Put the nose on the GUN ring</dd></div>
+      <div class="l" style="--r:4/5"><dt>Steer</dt><dd>Left thumb, anywhere on the left. Hold back to loop over</dd></div>
       <div class="l" style="--r:5/6"><dt>Radar</dt><dd>Tap it for the big map</dd></div>
       <div class="r" style="--r:1/2"><dt>Views</dt><dd>The camera changes the view, the eye hides the readouts</dd></div>
       <div class="r" style="--r:2/3"><dt>Look</dt><dd>Drag on the right side of the screen</dd></div>
-      <div class="r" style="--r:3/4"><dt>Flare</dt><dd>Throws a missile off you. Spent ones come back one at a time</dd></div>
+      <div class="r" style="--r:3/4"><dt>Flare</dt><dd>Throws a missile off. Spent ones come back in time</dd></div>
       <div class="r" style="--r:4/5"><dt>Missile</dt><dd>When the box says LOCK. Keep it down to ride along</dd></div>
       <div class="r" style="--r:5/6"><dt>Boost</dt><dd>Hold it to go faster</dd></div>
-      <div class="r" style="--r:6/7"><dt>Brake</dt><dd>In a hard turn, a tighter one. Under 400, stick hard over: a snap turn</dd></div>
+      <div class="r" style="--r:6/7"><dt>Brake</dt><dd>Tightens a turn. Under 400, stick hard over: a snap turn</dd></div>
       <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare.</dd></div>
       <div class="both"><dt>Free flight</dt><dd>Turn toward a mark in the sky to take its call. Calls and waves add to a bonus: shot down, it is lost; the end of the flight pays it, and a landing of your own half as much again.</dd></div>
       <div class="both"><dt>Wingman</dt><dd data-wing="touch">With a wingman, the Wing button sends it at your target or calls it back.</dd></div>
@@ -560,7 +560,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Missile</dt><dd>F, when the target's box says LOCK. Keep it down to ride along.</dd></div>
       <div><dt>Gun</dt><dd>G. It also fires by itself up close.</dd></div>
       <div><dt>Target</dt><dd>T or Tab for the next one. Hold V to watch the target.</dd></div>
-      <div class="both"><dt>Missile evasion</dt><dd>When you see LOCKED ON, get ready. When the missile's distance turns red, turn hard across it and keep turning until it says Missile evaded. Or drop a flare: X. Spent flares come back one at a time.</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare: X.</dd></div>
       <div class="both"><dt>Free flight</dt><dd>Turn toward a mark in the sky to take its call. Calls and waves add to a bonus: shot down, it is lost; the end of the flight pays it, and a landing of your own half as much again.</dd></div>
       <div><dt>Special</dt><dd>R swaps missiles for the special weapon. Z, or 1 to 5, changes which one you carry.</dd></div>
       <div><dt>Wingman</dt><dd data-wing="keys">With a wingman, two orders: Attack my target, and Cover me.</dd></div>
@@ -1486,8 +1486,8 @@ body:not(.wayin){--go:0px}
 
 /* the debrief: the mission's own picture; the rank struck at the left and what was won under it, the score's rows at the right, the way on at the foot */
 #mission:has(:is(#mission-debrief,#mission-end,#mission-prove):not([hidden])){background:rgba(8,12,18,.76);place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}
-#mission:has(#mission-end:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),url(art/pic-last-light.webp) center/cover #0a0f16}
-#mission:has(#mission-prove:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),url(art/pic-sky-noon.webp) center/cover #0a0f16}
+#mission:has(#mission-end:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),var(--pic-end,url(art/pic-last-light.webp)) center/cover #0a0f16}
+#mission:has(#mission-prove:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.62)),var(--pic-prove,url(art/pic-sky-noon.webp)) center/cover #0a0f16}
 :is(#mission-debrief,#mission-end,#mission-prove).sheet{position:relative;width:100%;max-height:none;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(#mission-debrief,#mission-end,#mission-prove) h2{margin:0!important;font-weight:300;font-size:clamp(25px,min(8.6vh,4.2vw),42px)!important;line-height:1;letter-spacing:.03em}
 :is(#mission-end,#mission-prove).sheet{min-height:100%;align-content:center}
@@ -1567,6 +1567,9 @@ body.holo #mission:has(#mission-debrief:not([hidden])){background:linear-gradien
 body.holo #mission:has(#mission-debrief:not([hidden]) #db-table:not([hidden])){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.74))}body.holo #mission:has(#mission-debrief:not([hidden]) #db-table:not([hidden])) #holo-tags{opacity:0}#holo-tags{transition:opacity .3s}
 #db-pic{transition:opacity .9s}body.holo #db-pic{opacity:0}body.holo #mission-debrief{touch-action:none}body.holo #mission-debrief #db-table{touch-action:pan-y}
 body.holo #db-chart{visibility:hidden}
+/* (over the table's light the line under it and the buttons have a ground of their own; on a narrow screen the figures too, for the table's rim runs in under them) */
+body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;background:rgba(5,8,12,.66)}body.holo #mission-debrief .btns .wide{background:rgba(9,13,19,.88)}body.holo #mission-debrief .btns .main{background:rgba(126,83,37,.95)}
+@media (max-width:760px) and (orientation:landscape){body.holo #mission:has(#mission-debrief:not([hidden]) #db-table[hidden]){background:linear-gradient(90deg,rgba(5,8,12,.95),rgba(5,8,12,.86) 32%,rgba(5,8,12,0) 54%),linear-gradient(rgba(5,8,12,0) 70%,rgba(5,8,12,.8))}}
 
 /* the proving flights, the end of the campaign, and a briefing where there is no hologram table: the same cut. The name at the top, two columns, the way back at the left of the foot and the way on at the right */
 .wayin:not(.holo) #mission:has(#mission-brief:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.92),rgba(7,10,16,.72)),var(--pic,none) center/cover #0a0f16;place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}

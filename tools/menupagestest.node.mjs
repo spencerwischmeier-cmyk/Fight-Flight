@@ -63,4 +63,17 @@ check('the line by the list\u2019s name is short', brief('Complete · SF-26 Ashw
   check('an aircraft just tried out comes first, and says when it can be his', near({ record, credits: 1e6, owns: id => id === 'sf26', jet: shop[3] })[0].id === shop[3].id && /^Yours for/.test(near({ record, credits: 1e6, owns: id => id === 'sf26', jet: shop[3] })[0].say));
   check('three lines at the most, none of them long', list.length <= 3 && list.every(x => x.name.length + x.say.length < 52), list.map(x => `${x.name}: ${x.say}`));
 }
+{
+  // what a flight won (src/menu-honours.js), its drawings (src/medal-art.js), the bonus over the credits, and the photographs
+  const { honoursOf } = await import('../src/menu-honours.js'), { medalArt, gradeArt } = await import('../src/medal-art.js'), { MEDALS } = await import('../src/medals.js'), { payWords } = await import('../src/menu-after.js'), { picOf, skyPic, hasPic } = await import('../src/menu-pics.js');
+  const up = (grade, pay) => ({ grade, name: `G${grade}`, pay }), won = AIRFRAMES.filter(a => a.prize), m = id => ({ id, name: id, pay: 0 });
+  check('nothing won, no page', honoursOf({}) === null && honoursOf({ news: [], medals: [] }) === null);
+  const all = honoursOf({ news: [up(1, 150), { prize: won[0].id }, up(2, 250)], medals: [m('first-kill'), m(won[0].prize), m('first-kill')] });
+  check('an aircraft, two rises and two medals are one page: the aircraft first, the rises one with the pay of both, its own medal not said again', all.hero === 'jet' && all.jets.join() === won[0].id && all.grade.grade === 2 && all.grade.pay === 400 && all.medals.map(x => x.id).join() === 'first-kill', all);
+  check('a rise before medals, medals by themselves', honoursOf({ news: [up(3, 350)], medals: [m('ten-kills')] }).hero === 'grade' && honoursOf({ medals: [m('ten-kills')] }).hero === 'medal'); check('an aircraft nobody knows is not told of', honoursOf({ news: [{ prize: 'zz99' }] }) === null);
+  check('every medal can be drawn, each with its own shades', MEDALS.every(x => { const s = medalArt(x); return s.startsWith('<svg') && s.endsWith('</svg>') && !/undefined|NaN/.test(s) && s.includes(`mg-${x.id}`); })); check('and every grade', Array.from({ length: 10 }, (_, i) => gradeArt(i)).every(s => s.startsWith('<svg') && s.endsWith('</svg>') && !/undefined|NaN/.test(s) && s.includes("hn-gold")));
+  check('the bonus stands over the credits: paid, landed, lost', payWords({ pot: 640 }) === 'Credits, bonus 640' && payWords({ pot: 640, landed: true }) === 'Credits, bonus 960, landed' && payWords({ lost: 300 }) === 'Credits, bonus 300 lost' && payWords({ first: true }) === 'Credits, first flight in it' && payWords() === 'Credits');
+  const { existsSync } = await import('node:fs'), there = f => existsSync(new URL('../' + f, import.meta.url)), { SKY } = await import('../src/menus.js');
+  check('every photograph asked for is there, large and small', [...MISSIONS.map(x => pictureOf(x)), ...MISSIONS.map(x => pictureOf(x, true)), ...Object.keys(SKY).flatMap(k => [skyPic(k), skyPic(k, true)]), skyPic(null)].every(there), MISSIONS.map(x => pictureOf(x)).filter(f => !there(f))); check('a name with no photograph is no name', !hasPic('nowhere') && skyPic('nowhere') === skyPic('dusk') && picOf('last-light', true) === 'art/pic-last-light.webp');
+}
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

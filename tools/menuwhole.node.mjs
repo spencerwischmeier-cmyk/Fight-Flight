@@ -33,8 +33,14 @@ check('where he flew', !$('af-path').hidden && /nautical miles flown/.test(text(
 console.log('     ', text('af-sub'), '|', figs().map(f => f.join(' ')).join(' | '), '|', [...$('af-near').children].map(p => p.children[0].textContent + ', ' + p.children[1].textContent).join(' | '), '|', $('af-won').hidden ? 'nothing brought' : [...$('af-won').children].map(c => c.textContent).join(' | '));
 $('af-again').click(); await run(60); check('Fly again flies again', g().started && $('after').hidden); await fly(14, false);
 check('the second is set against the first', figs()[0]?.[2]?.startsWith('Best') || figs()[0]?.[1] === 'In the air', JSON.stringify(figs())); check('kept', /"kills":3/.test(g().store.get('freeBest', '')), g().store.get('freeBest', ''));
-$('af-menu').click(); await run(30); check('Main menu leads to the main menu', $('after').hidden && !$('start').hidden && g().sound.scene === 'title', g().sound.scene);
-g().menus.free(); await run(10); $('fr-go').click(); await run(60); await fly(14, true); $('af-hangar').click(); await run(60); check('and Hangar to the hangar', $('after').hidden && g().hangar.isOpen); g().hangar.close(); await run(30);
+// ---- what the two flights won stands on a page of its own before the main menu, and one press leads on
+const honours = () => !$('honours').hidden, lines = () => [...$('hn-rows').children].filter(r => !r.hidden && r.className === 'hn').map(r => r.children[1].children[0].textContent), won = async () => { await run(50); if (honours()) { $('hn-menu').click(); await run(10); } };
+$('af-menu').click(); await run(50); check('what was won has its page first', $('after').hidden && $('start').hidden && honours(), [$('after').hidden, $('start').hidden, $('honours').hidden]);
+console.log('     ', $('honours').dataset.hero, '|', text('hn-sub'), '|', text('hn-name'), '|', text('hn-say'), '|', $('hn-rail').hidden ? '' : $('hn-rail').lastChild.textContent, '|', lines().join(', '));
+check('a rise and the medals, on one page', $('honours').dataset.hero === 'grade' && text('hn-sub') === 'Promoted' && lines().includes('First kill') && $('hn-art').innerHTML !== '' && $('hn-fly').hidden, [$('honours').dataset.hero, lines()]);
+$('hn-menu').click(); await run(10); check('one press and he is at the main menu, and it does not come again', !honours() && !$('start').hidden && !g().menus.honours.waiting); await run(40);
+check('Main menu leads to the main menu', $('after').hidden && !$('start').hidden && g().sound.scene === 'title', g().sound.scene);
+g().menus.free(); await run(10); $('fr-go').click(); await run(60); await fly(14, true); $('af-hangar').click(); await run(60); check('and Hangar to the hangar', $('after').hidden && g().hangar.isOpen); g().hangar.close(); await won();
 check('from there to the main menu', !$('start').hidden && $('after').hidden);
 // ---- a mission's debrief: dressed, with the flight's path, and Back
 g().missions.start('last-light'); await run(60); g().progress.earn(500, 'test'); g().progress.record.owned.jets.push('hd90'); await run(900); g().missions.run?._end?.(true, 'won'); await run(1800, () => !$('mission-debrief').hidden); if ($('mission-debrief').hidden) g().end(); await run(60);
@@ -42,6 +48,14 @@ check('a mission ends on the debrief', !$('mission').hidden && !$('mission-debri
 check('it is dressed: what was won, and the two sides', $('db-won').children.length >= 1 && !$('db-tabs').hidden && !$('db-path').hidden, [$('db-won').children.length, $('db-tabs').hidden, $('db-path').hidden]);
 check('the ranks stand under the points, and what the next one takes', $('db-rail')?.children.length === 4 && !$('db-rail').hidden && /more for an? [BAS]\./.test(text('db-note')), text('db-note'));
 const card = [...$('db-won').children].find(c => c.dataset.kind === 'jet'); card?.click(); await run(40); check('a press on the aircraft won is a look at it in the hall', g().hangar.isOpen && $('mission').hidden); $('hg-back').click(); await run(30); check('and Back leads back to the debrief', !$('mission').hidden && !$('mission-debrief').hidden && $('start').hidden && !g().hangar.isOpen); piece('there again', 'debrief');
-$('db-menu').click(); await run(40); check('and leads back to the main menu', !$('start').hidden && $('mission').hidden); piece('there', 'menu');
+$('db-menu').click(); await won(); check('and leads back to the main menu', !$('start').hidden && $('mission').hidden); piece('there', 'menu');
+// ---- an aircraft won: it stands in the hall, with its name; Hangar leads to it there, Fly it flies it
+{
+  const P = g().progress, give = async id => { $('start').hidden = true; await run(2); P.record.owned.jets.push(id); P.record.fresh[id] = 1; P.news.push({ prize: id }, { grade: 2, name: 'Pilot', pay: 250 }); $('start').hidden = false; await run(60); };
+  await give('sv21'); console.log('     ', $('honours').dataset.hero, '|', text('hn-sub'), '|', text('hn-name'), '|', text('hn-say'), '|', lines().join(', '));
+  check('an aircraft won stands in the hall under its name', honours() && $('honours').dataset.hero === 'jet' && g().hangar.isOpen && /Foxglove/.test(text('hn-name')) && $('hn-pic').hidden && !$('hn-fly').hidden && lines().join() === 'Promoted: pilot' && $('start').hidden, [honours(), g().hangar.isOpen, text('hn-name'), lines()]);
+  $('hn-hangar').click(); await run(40); check('Hangar leads to it there', !honours() && g().hangar.isOpen && text('hg-on') === text('hn-name'), text('hg-on')); $('hg-back').click(); await run(60); check('and back from there to the main menu, no second page', !$('start').hidden && !honours());
+  await give('qm88'); $('hn-fly').click(); await run(90); check('Fly it flies it', g().started && P.selected.jet === 'qm88' && !honours() && !g().hangar.isOpen, [g().started, P.selected.jet]);
+}
 const real = [...new Set(errors)]; if (real.length) { bad++; console.log('errors:', real.slice(0, 5).join('\n  ')); }
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);
