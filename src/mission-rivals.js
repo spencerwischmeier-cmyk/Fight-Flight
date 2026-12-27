@@ -61,7 +61,7 @@ export const RIVALS = [
     id: 'rival-oldseven', name: 'Old Seven', aircraft: 'sf26', trick: 'roll', last: 'headon', style: 'over', skill: 1, tough: 5.4, turn: 1.08, prize: 2000,          // (style: he goes up and over whoever hunts him, not down under the storm's lid, where nothing locks)
     place: 'Stonewake', sky: 'storm', at: { x: 7600, y: 2600, z: 5200 }, distance: 7800, height: 2700, par: 220, best: [5000, 4060, 6050],
     who: ['He wore the 07 before you did, and left with it one night, in weather like this.', 'He knows everything your aircraft can do. He taught it half of it.'],
-    trait: 'Your own jet, flown by whoever knew it first. He rolls when followed, and hides in the towers of the storm.',
+    trait: 'Your own jet, flown by whoever knew it first. He rolls when followed, then climbs up and over you.',
     badge: { back: '#26282b', ink: '#b3261e', d: 'M11 13h26v5L25 38h-7l11-19H11z', extra: 'M8 41L40 7', dot: '#d9d5cc', eye: null },
     words: { in: 'That number was mine before it was yours, Ember One. Show me what you have done with it.', hit: 'I know that turn. I invented that turn.', half: 'Good. Harder. They never let me fly like this, either.', last: 'Tell Sundial I kept the logbook. All of it.', down: 'Keep the number, Ember One. It suits you better.' },
   },
