@@ -110,6 +110,12 @@ function fight(level = 'normal', enabled = false) {
   check('...not a bomber, nor one that is to hold its course', h === 0 && d === 0);
 }
 {
+  // two in front of the gun: it goes for the chosen one
+  const F = fight(), c = F.combat; F.step(0.05); const a = F.place('fighter', -22, 0, 600, { holdCourse: true }), b = F.place('fighter', 24, 0, 600, { holdCourse: true }); for (const e of [a, b]) { e.nervesT = 1e9; e.hp = e.maxHp = 1e4; e.k = { ...e.k, brain: 'bomber' }; e.cx = F.flight.forward.x; e.cz = F.flight.forward.z; }
+  const side = t => { let n = 0, right = 0; c._round = aim => { n++; if (aim && aim.dot(F.flight.right) > 0) right++; }; F.step(0.5, still, () => { c.target = t; a.pos.copy(F.at(-22, 0, 600)); b.pos.copy(F.at(24, 0, 600)); }); delete c._round; return [n, right]; };
+  c.target = a; const x = side(a); c.target = b; const y = side(b); check('two in front of the gun: the rounds go to the chosen one', x[0] > 4 && x[1] < 2 && y[0] > 4 && y[1] > y[0] - 2, `${x[1]} of ${x[0]} to the right, then ${y[1]} of ${y[0]}`);
+}
+{
   // an ace's `cut`: up on his tail, and past him
   const F = fight('normal'), c = F.combat; F.step(0.05); const e = F.place('ace', 0, 10, 700, { trick: 'cut' }); e.speed = 280; e.hp = e.maxHp = 9999; e.force = 'cut'; e.jinkT = 99; let most = 0, end = 0, ahead = 1e9; const nose = new THREE.Vector3(), up = new THREE.Vector3();
   F.step(4, still, () => { const a = nose.set(0, 0, -1).applyQuaternion(e.quat).angleTo(e.fwd) / DEG; most = Math.max(most, a); end = a; ahead = Math.min(ahead, up.subVectors(e.pos, F.flight.pos).dot(F.flight.forward)); });

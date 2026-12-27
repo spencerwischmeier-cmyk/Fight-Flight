@@ -1668,12 +1668,13 @@ export class Combat {
     this.gunHeat = Math.max(0, due - dt); this.firing = false;
     if (P.dead) return;
     // anything close enough and lined up? Lead it, so the rounds meet it.
-    let aim = null;
+    // (the chosen target before any other, then the one nearest the nose. Until round 20 it was whoever stood first in the list)
+    let aim = null, best = -1;
     for (const e of this.enemies) {
       if (!e.alive || e.dist > GUN.range) continue;
       const tof = e.dist / GUN.speed;
       _a.subVectors(e.pos, P.pos).addScaledVector(e.vel, tof).addScaledVector(P.vel, -tof).normalize();
-      if (_a.dot(P.fwd) > Math.cos(GUN.cone)) { aim = _d.copy(_a); break; }
+      const c = _a.dot(P.fwd); if (c > Math.cos(GUN.cone) && c + (e === this.target ? 1 : 0) > best) { best = c + (e === this.target ? 1 : 0); aim = _d.copy(_a); }
     }
     if (!(aim || input.gun) || due >= dt) return;
     // every round that falls due inside this frame leaves now (one, at any frame rate a phone runs at; a frame that
