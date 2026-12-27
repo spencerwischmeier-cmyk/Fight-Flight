@@ -16,7 +16,7 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-needle.js` | Needle's Eye, the extra mission in the gorge; and `EXTRAS`: the missions that are not the campaign's, in the order of their story. |
 | `mission-longarms.js` | Long Arms, the second extra: the submarine's winged missiles, then the boat (`Boat`). |
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
-| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
+| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -168,7 +168,7 @@ guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `
 
 ## Act two (round 20)
 
-Five missions after the Nightwharf, 11 to 15. **Built: 11 to 14. Planned: 15.** They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
+Five missions after the Nightwharf, 11 to 15. **All five are built** (round 20: written and flown by the stand-ins in one night; 13 to 15 have had less polish than 11 and 12). They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
 (its report, its star, the hangar's counts and the extras' opening all go by it), so nobody who had finished it has it taken away. `game.missions.list` has both (`act: 2`, numbers going on from ten); Nightwharf's win opens the eleventh.
 
 **The story.** The Nightwharf is down and everybody has gone home, but nobody told their fleet. It comes out at dawn for the Morrow. Over it all speaks a new voice: *Evensong*, their controller, who does for them what Sundial does
@@ -183,10 +183,6 @@ Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the s
 | 13 | **Following Sea**, Kiln Head to Cleftmoor, storm | Chase | Somebody who must be followed and not shot, nor know it |
 | 14 | **Lights Out**, the anchorage under Cleftmoor's east cliff, night | Night raid | Searchlights: what no beam is on cannot be fired at |
 | 15 | **Evensong**, the open sea, night into full morning | Last battle | Everything, and friends; most of it is won by people going home |
-
-**15, Evensong.** The Commodore comes with everything that is left, all at once, before it gets light. Phases: *the first line* (bombers and gunships for Harrow; the Morrow and Ember Two and Three with us) / *Evensong speaks* (from Sundial's own desk: after every kill the others may turn for home, more of them the longer he has let them go; what he
-shoots at stays) / *old friends* (rivals he has beaten come in on his side, one for each of the first three: Magpie, Wren, Old Seven, by the record; Flint alone if Hard Frost is won) / *the Commodore* (a named ace of his own, `spawnAce`, in the last great aircraft of theirs; one against one, and nobody else will help him) / a long quiet flight home into the morning with
-everybody on his wing, and a landing. Closing words of its own (`CLOSING2`) and a report for the act. Words: Evensong "This is Evensong, for the last time. All flights: I have found you one. It is wherever you came from. Go there." The Commodore "They were good pilots until you spoke to them." Sundial "So were ours." Last: "Sundial, Evensong. Your screen is empty." "So is yours. Put the kettle on."
 
 ### What runs them (`JOBS`)
 
@@ -217,6 +213,13 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
   With the power house gone, four of the six are out; the warships carry the other two. A lamp can be shot out with the gun. *Nothing can be locked in the dark from more than 2,200 m* (`shy`): that is what brings him in under them.
 - *Drover* sits at the mole for 30 s (`src/mission-drover.js`, which Small Light flies too). Evensong comes out with him, and the cat. Points: 2,000 less 60 for every second in the light.
 - `src/mission-lamps.js` draws the beams: one draw call, 168 triangles.
+### Evensong (`src/mission-last.js`)
+
+- *The bombers* are the ordinary rules (`protect`, three through lose it). Then sixteen to twenty of theirs come in flights (`sends`), and every few seconds Evensong talks one round (`_turn`: the furthest from him, not the one he has a lock on; 7.5 s apart, 0.6 s less for each who has gone).
+  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. The part is over when nobody is left who has not gone, been sent, or fallen.
+- *The guard*: three or four aces who do not listen. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
+- *The Commodore* is a named ace (`spawnAce`); the friends go round five kilometres off (`_aside`). At 24% of his armour Evensong tells him to turn for home, and he does: to let him go is worth 1,500, to shoot him an ace's points, and the mission is won either way.
+- The act has a closing screen of its own (`showEnd(2)`, `CLOSING2`), from the last debrief and from "Campaign report" on the list.
 - `node tools/missionact2whole.node.mjs small-light` flies one from its briefing to the landing on the real page, in Node (a quarter of an hour); `missionact2test.chrome.mjs` takes the pictures (`shots/a2.jpg`).
 - `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 

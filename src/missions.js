@@ -5,7 +5,7 @@
 // objective readout while flying, and the wiring into the fight.
 import { game, on, emit } from './game.js';
 import { MISSIONS, KINDS } from './mission-data.js';
-import { LINES, CLOSING } from './mission-lines.js';
+import { LINES, CLOSING, CLOSING2 } from './mission-lines.js';
 import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, WORLD, score, rank, ranksAt, clock, km, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
 import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, forLevel, keyFor, readProving, mergeProving } from './mission-proving.js';
@@ -507,7 +507,7 @@ const boated = {
 };
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
-  ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => putRaft(at, bare), beams: n => putLamps(n), targets: () => targets, boost: () => game.flight?.boost ?? 0, leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
+  ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => putRaft(at, bare), beams: n => putLamps(n), targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
   toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape),
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
@@ -1010,7 +1010,7 @@ function onKill(left, how, e) {
     if (run && !run.over && mark()) tell();
     return;
   }
-  boat?.kill(e); job?.kill?.(e);
+  boat?.kill(e); job?.kill?.(e, how);
   if (duo.list.includes(e)) { duo.down++; duo.left--; }
   // (a cargo ship already counted through stays afloat at its berth with a real fight: it counts once, so sinking
   // it there is neither a ship sunk nor points)
@@ -1379,7 +1379,7 @@ function showDebrief() {
     ? (r.fresh?.score && old?.cleared ? `New best${day ? ' for today' : ''}. It was ${num(old.score)}.` : old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : day ? `${day.streak} ${day.streak === 1 ? 'day' : 'days'} running.` : 'First time cleared.')
     : (old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : '');
   ui.dbNote.textContent = r.won
-    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? `The first act is over, and ${ACT_TWO[0].name} opens the second.${extras()[0].unlocked && !extras()[0].cleared ? ` ${EXTRAS.length === 4 ? 'Four' : EXTRAS.length} extras have opened too, ${EXTRAS[0].name} first.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is ${m.extra ? 'next' : 'now open'}.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
+    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? `The first act is over, and ${ACT_TWO[0].name} opens the second.${extras()[0].unlocked && !extras()[0].cleared ? ` ${EXTRAS.length === 4 ? 'Four' : EXTRAS.length} extras have opened too, ${EXTRAS[0].name} first.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is ${m.extra ? 'next' : 'now open'}.` : m.act && !next && r.fresh?.cleared ? 'The second act is over. The sky is quiet, and this time everybody knows it.' : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
     : m.hints?.[r.why] ? m.hints[r.why]
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
@@ -1414,8 +1414,9 @@ function showDebrief() {
   // after the last mission there is no next one: the same button leads to the campaign's closing screen
   // (so does the win that finished the campaign, whichever mission it was)
   const ended = !day && !duel && !m.extra && !m.act && (!next || r.finale || (next.act && next.cleared && i === MISSIONS.length - 1)) && sumUp(MISSIONS, saved).done;          // (the first act's last win leads on to the second, once its own report has been seen)
-  ui.next.hidden = !(ended || (next && next.unlocked));
-  ui.next.textContent = ended ? 'Campaign report' : duel ? 'Next rival' : 'Next mission';
+  const over2 = !!m.act && !next && sumUp(ACT_TWO, saved).done;          // (and the second act has a report of its own)
+  ui.next.hidden = !(ended || over2 || (next && next.unlocked));
+  ui.next.dataset.act = over2 ? '2' : ''; ui.next.textContent = ended || over2 ? 'Campaign report' : duel ? 'Next rival' : 'Next mission';
   ui.next.dataset.mission = ended ? '' : next?.id ?? '';
   // lost, with a part of it already behind him: he may take it up again from there, or begin again from the start
   const back = !r.won && r.checkpoint ? r.checkpoint : null;
@@ -1437,12 +1438,13 @@ function showDebrief() {
 }
 
 // The closing screen: every mission's best rank and quickest time, the totals, and Sundial's last words.
-function showEnd() {
-  const c = sumUp(MISSIONS, saved);
+// (`act` 2: the second's, once it is won: its own words and its own five)
+function showEnd(act = 1) {
+  const two = act === 2 && sumUp(ACT_TWO, saved).done, c = sumUp(two ? ACT_TWO : MISSIONS, saved), words = two ? CLOSING2 : CLOSING;
   if (!ui.end || !c.done) return showList();
   ui.endWords.textContent = '';
-  ui.endWords.append(el('p', 'sub', 'Sundial'), ...CLOSING.map(k => el('p', '', LINES[k]?.text ?? '')));
-  if (ui.endSub) ui.endSub.textContent = `Ember One · ${NUMBERS[c.missions] ?? c.missions} missions`;
+  { let who = ''; for (const k of words) { const by = LINES[k]?.who === 'evensong' ? 'Evensong' : 'Sundial'; if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k]?.text ?? '')); } }
+  if (ui.endSub) ui.endSub.textContent = two ? 'Ember One · the second act' : `Ember One · ${NUMBERS[c.missions] ?? c.missions} missions`;
   ui.endLetter.textContent = c.rank ?? '';
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
@@ -1453,7 +1455,7 @@ function showEnd() {
   if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);
   ui.endTable.textContent = '';
   for (const r of c.rows) {
-    ui.endTable.append(el('span', 'no', String(r.number)), el('span', '', r.name), el('b', '', r.rank ?? '-'), el('span', '', r.time ? clock(r.time) : '-'), el('span', '', num(r.score)));
+    ui.endTable.append(el('span', 'no', String(r.number + (two ? MISSIONS.length : 0))), el('span', '', r.name), el('b', '', r.rank ?? '-'), el('span', '', r.time ? clock(r.time) : '-'), el('span', '', num(r.score)));
   }
   // which aircraft have a whole campaign of their own behind them
   if (ui.endJets) {
@@ -1464,7 +1466,7 @@ function showEnd() {
   }
   open('end', ui.endMenu);
   hush();
-  CLOSING.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.6 + i * 0.1, ttl: 40, every: 1 }));       // (read out once recorded; the words are on the screen)
+  words.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.6 + i * 0.1, ttl: 40, every: 1 }));       // (read out once recorded; the words are on the screen)
 }
 
 // "Change aircraft" on the briefing: off to the hangar's Jets tab, and back to this briefing when it closes.
@@ -1573,9 +1575,9 @@ export function install() {
   ui.again.addEventListener('click', () => { if (result) start(result.id); });
   ui.easier?.addEventListener('click', () => { const id = ui.easier.dataset.level; if (!result || !game.arsenal?.setLevel?.(id)) return; start(result.id); game.toast?.(`${LEVELS[id].name} from now on: see the menu`); });
   ui.from?.addEventListener('click', () => { if (result?.checkpoint) start(result.id, result.checkpoint); });
-  ui.next.addEventListener('click', () => { if (ui.next.dataset.mission) showBrief(ui.next.dataset.mission); else showEnd(); });
+  ui.next.addEventListener('click', () => { if (ui.next.dataset.mission) showBrief(ui.next.dataset.mission); else showEnd(+ui.next.dataset.act || 1); });
   ui.change?.addEventListener('click', changeAircraft);
-  ui.toEnd?.addEventListener('click', showEnd);
+  ui.toEnd?.addEventListener('click', () => showEnd(2));          // (the second act's, once there is one to read)
   ui.flip?.addEventListener('click', () => { hush(); turnList(); ui.flip.focus?.({ preventScroll: true }); });
   ui.endMenu?.addEventListener('click', close);
   // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens

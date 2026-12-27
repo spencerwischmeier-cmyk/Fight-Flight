@@ -171,5 +171,13 @@ export function act2Pilots(ctx) {
     if (top > 5 && f.pos.y + f.forward.y * f.speed * 2.4 < top + 130) { toward({ x: f.pos.x + f.forward.x * 700, y: f.pos.y + 900, z: f.pos.z + f.forward.z * 700 }); inp.brake = 0; } else water(110);
     flares();
   };
-  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : light(how)) };
+  // Evensong: bombers, then whoever stays; who leaves is let go ('hard': he is not, nor is the last of them)
+  const last = how => () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], all = c.enemies.filter(e => e.alive && !e.ship && !e.site && (how === 'hard' || !J.leaving.has(e)));
+    const e = near(M.bombers, f.pos) ?? near(all, f.pos);
+    if (ph.to) go(M.goal, 1300); else if (e) dog(e); else go({ x: M.goal.x - 5000, z: M.goal.z + 4700 }, 2300);
+    if (f.pos.y + f.forward.y * f.speed * 2.6 < (c.ground?.(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700) ?? 0) + 300) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 800, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; }
+    flares();
+  };
+  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : m.id === 'evensong' ? last(how) : light(how)) };
 }

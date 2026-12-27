@@ -115,6 +115,11 @@ export const PLANS = {
       [...L.map((q, i) => ({ t: 0.04 + i * 0.05, side: 'foe', dome: { at: q, r: 1150, name: i === 4 ? 'Six lamps' : '' }, ...(i ? {} : { look: { at: [-1000, 300], d: 1.25, yaw: -35, pitch: 40 } }) })), { t: 0.66, side: 'goal', ring: { at: P, r: 420, name: 'The power house' }, look: { at: P, d: 0.9, yaw: -50, pitch: 34 } }],
       [{ t: 0.05, side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: [M[0] - R.run[0] * 7000, M[1] - R.run[1] * 7000], to: M, h: 700 }, path: [[M[0] - R.run[0] * 7000, M[1] - R.run[1] * 7000], M], h: 400, look: { at: [-500, 5000], d: 1.9, yaw: -30 } }, { t: 0.5, ...me([S, [2200, 5200], P], 300), look: { at: [1500, 6000], d: 2.4, yaw: -20 } }],
     ] }; },
+  evensong: () => ({ centre: placed(7600), span: 32000, lines: [
+    [{ t: 0, side: 'goal', ring: { at: O, r: 2600, name: 'Harrow' }, look: { at: O, d: 1.3, yaw: 30 } }, { t: 0.35, ...foe('bomber', 4, 'Bombers first', placed(16500, -8), placed(5200, -6), 2700), look: { at: placed(9000), d: 2.6, yaw: -55 } }, ...[-28, -14, 18, 32].map((s, i) => ({ t: 0.5 + i * 0.07, ...foe('fighter', 3, i ? '' : 'All that still flies', placed(18500, s), placed(8500, s), 3300) }))],
+    [...[-30, -10, 14, 34].map((s, i) => ({ t: 0.25 + i * 0.14, side: 'friend', path: [placed(9500, s), placed(13500, s + 6), placed(18000, s + 12)], h: 2600, ...(i ? {} : { note: 'Some of them will go home', at: placed(15000, 2), look: { at: placed(12000), d: 2.2, yaw: -30 } }) }))],
+    [{ t: 0.04, ...me([placed(4400), placed(11500, -6)], 2400), look: { at: placed(7000), d: 2.3, yaw: -70 } }, { t: 0.4, side: 'friend', units: { shape: 'fighter', n: 2, name: 'Ember Two and Three', at: placed(3400, 24), to: placed(10000, 8), h: 2500 } }],
+  ] }),
 };
 
 // The plan for a mission, worked out: { centre: [x, z] in the world, span, goal: [x, z] or null, lines: [[cue, ...], ...] } with every place in

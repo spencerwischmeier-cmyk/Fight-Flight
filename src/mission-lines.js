@@ -264,6 +264,38 @@ export const LINES = {
   a24Home: { who: 'awacs', text: 'The Morrow has put one light on for you. Only one. Do not be greedy.' },
   a24Win: { who: 'awacs', text: 'There is a cat in my operations room, Ember One. It is sitting on the chart. I am leaving it there.' },
 
+  // ---- Mission 15, Evensong (src/mission-last.js). The rivals who come are those he has beaten, in their own voices.
+  a25Brief1: { who: 'awacs', text: 'This is all of it, Ember One. The Commodore has put up everything that still flies, and it is coming to Harrow.' },
+  v25Brief2: { who: 'evensong', text: 'I know every one of those pilots by name. Give me a little time on the radio, and some of them will go home.' },
+  a25Brief3: { who: 'awacs', text: 'So stop the bombers first. After that, nobody has to shoot at anybody who is leaving. Good luck.' },
+  a25Go: { who: 'awacs', text: 'Four bombers, coming in off the sea. Everything else can wait.' },
+  w25Two: { who: 'wing', text: 'Ember Two, on your wing. They lent me a dry one.' },
+  v25Speak: { who: 'evensong', text: 'This is Evensong, for the last time. I said I would find you a home. It is wherever you came from. Go there.' },
+  a25Look: { who: 'awacs', text: 'Look at your screen. Some of them are turning. Leave those alone, Ember One, and more will.' },
+  v25Thanks: { who: 'evensong', text: 'Thank you, Tern Four. Thank you, Tern Five. Mind the wind on the way in.' },
+  a25Scared: { who: 'awacs', text: 'They saw that. Nobody is turning now. Leave the ones who leave.' },
+  v25Last: { who: 'evensong', text: 'That is the last of mine. What is left up there is his own guard, and they never did listen to me.' },
+  r25Seven: { who: 'oldseven', text: 'That is a good aircraft you have there. I should know. On your left, Ember One.' },
+  r25Magpie: { who: 'magpie', text: 'It seems my number is on your side of the sky today. Move over.' },
+  r25Wren: { who: 'wren', text: 'I could hear the noise from Cleftmoor. Is there room for one more?' },
+  r25Toll: { who: 'tollgate', text: 'The strait is closed today. I came to see who was making all that noise over it.' },
+  a25All: { who: 'awacs', text: 'Every aircraft on the field is up there with you, Ember One. The cook asked for one too.' },
+  c25In: { who: 'commodore', text: 'Ember One. You took my ship, my harbour, and the only voice I ever listened to. Come up here.' },
+  a25Alone: { who: 'awacs', text: 'He wants you alone. Everybody else, stand back. That is an order.' },
+  c25Half: { who: 'commodore', text: 'I had a harbour that could fly. Do you know what that was like, of a morning?' },
+  v25Come: { who: 'evensong', text: 'It is over, old friend. Turn for home. I will find you one.' },
+  c25Go: { who: 'commodore', text: 'Then read me the heading, Evensong. Slowly.' },
+  a25His: { who: 'awacs', text: 'He is turning away. It is your shot, Ember One, if you want it.' },
+  v25Gone: { who: 'evensong', text: 'He has gone off the edge of the screen. Thank you. I mean that.' },
+  a25Shot: { who: 'awacs', text: 'He is down. That is the end of it, then.' },
+  a25Empty: { who: 'awacs', text: 'Evensong says my screen is empty. I have told her that it is our screen. Come home, everybody.' },
+  w25Home: { who: 'wing', text: 'Nobody is going to believe a word of this. Again.' },
+  a25Win: { who: 'awacs', text: 'Harrow has all of you in sight. The kettle is on, and there is a cat on the runway. Mind the cat.' },
+
+  // ---- the end of the second act: the closing screen's own words (CLOSING2)
+  a25End1: { who: 'awacs', text: 'Ember One, Sundial. I have turned my screen off. I have not done that in two years.' },
+  v25End2: { who: 'evensong', text: 'It was a pleasure to be on the other side of you, Ember One. It is a greater one not to be.' },
+
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },
@@ -283,6 +315,7 @@ export const LINES = {
 export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand', 'mSiteDown', 'eAceBreak', 'wJoin'];
 // Sundial's words on the closing screen, in order.
 export const CLOSING = ['mEnd1', 'mEnd3'];
+export const CLOSING2 = ['a25End1', 'v25End2'];          // and at the end of the second act, Evensong's too
 
 // The lines still waiting for a recording, given the keys that have one: [key, who, words] each.
 export function wanted(have = []) {
