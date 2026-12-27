@@ -1002,7 +1002,9 @@ ${LAMP_SOFT}  vec4 mv = viewMatrix * vec4(p, 1.0);
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-uHazeB * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
-  vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
+  // (by day all are out but those that lead whoever lands: the bars before the runway, its green end, the four boxes of the way down)
+  float lit1 = aLamp.z >= 20.0 || aLamp.y < 0.0 ? max(uLamps, 0.62) : uLamps; if (lit1 < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vCol = aCol * (lit1 * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
   // (some have been wiped this week and some have not: dimmer, and yellower with it)
   vCol *= mix(vec3(0.50, 0.44, 0.33), vec3(1.1), smoothstep(0.0, 0.75, n));
 ${LAMP_FAR}  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
@@ -1541,7 +1543,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
     shared.uPlain.value = step - 1; shared.uEase.value = (world.spare ?? 0) / 3; if (time > 1.5) for (const it of items) if (it.fade.value > 0.004 || !(it.lazy || it.isl.kind === 'gorge')) pictures.want(it.isl.name);      // (the far countries' pictures only when they can be seen)
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
-    if (lights) lights.visible = lamps.value > 0.001;
+    if (lights) { const F = game.scenery?.base; lights.visible = lamps.value > 0.001 || !!F && Math.hypot(camera.position.x - F.x, camera.position.z - F.z) < 9000; }      // (by day only what leads in to the runway is lit)
     seeTowns(camera); seeField(camera);
     trees?.update(camera, step === 2, world.spare);
     life?.update(camera, step === 2);
