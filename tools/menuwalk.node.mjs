@@ -42,10 +42,12 @@ if (who === 'new' || who === 'five' || who === 'all') for (const [id, page] of [
 const main = () => amber().length === 1 && ring()?.classList.contains('main');
 if (who === 'five' || who === 'all') {
   g().nav._ring($('campaign')); await push(CROSS); const row = ring()?.dataset.mission; await push(CROSS); is('Cross on the list', 'mission-brief', ring() === $('br-next'), text(ring())); const name = text($('br-name'));
-  await push(CROSS); is('Cross again, the aircraft', 'hangar pick', ring() === $('pk-go') || /Launch/.test(text(ring())), text(ring())); await push(CIRCLE); is('   Circle', 'mission-brief', text($('br-name')) === name, text($('br-name')));
-  await push(CIRCLE); is('   Circle', 'mission-list', ring()?.dataset.mission === row, [row, text(ring())]); await push(CIRCLE); is('   Circle', menu, ring() === $('campaign'), text(ring()));
+  $('br-tabs').children[1].click(); const intel = $('mission-brief').dataset.tab;
+  await push(CROSS); is('Cross again, the aircraft', 'hangar pick', ring() === $('pk-go') || /Launch/.test(text(ring())), text(ring())); await push(CIRCLE); is('   Circle', 'mission-brief', text($('br-name')) === name && $('mission-brief').dataset.tab === intel, [text($('br-name')), $('mission-brief').dataset.tab]);
+  await push(CIRCLE); is('   Circle', 'mission-list', ring()?.dataset.mission === row, [row, text(ring())]);
+  await push(CROSS); check('   the next briefing opens on its objectives again', intel === 'intel' && $('mission-brief').dataset.tab === 'plan', [intel, $('mission-brief').dataset.tab]); await push(CIRCLE); await push(CIRCLE); is('   Circle', menu, ring() === $('campaign'), text(ring()));
   g().nav._ring($('fly')); await push(CROSS); await push(CROSS); is('Cross on free flight\u2019s page, the aircraft', 'hangar pick'); await push(CIRCLE); is('   Circle', 'free'); await push(CIRCLE); is('   Circle', menu);
-  if (!gone($('pilot-open'))) { g().nav._ring($('pilot-open')); await push(CROSS); await push(CROSS); at('Cross on the pilot\u2019s page'); await push(CIRCLE); at('   Circle'); if (up() !== menu) { await push(CIRCLE); at('   Circle'); } check('   and from there to the main menu', up() === menu, up()); }
+  if (!gone($('pilot-open'))) { g().nav._ring($('pilot-open')); await push(CROSS); await push(CROSS); is('Cross on the pilot\u2019s page, his record', 'hangar'); await push(CIRCLE); is('   Circle', 'pilot'); await push(CIRCLE); is('   Circle', menu, ring() === $('pilot-open'), text(ring())); }
 }
 // ---- the end of a free flight, by Circle to the main menu
 if (who === 'five') {
