@@ -211,11 +211,11 @@ if (what !== 'go') {
         // (the words under the title, line by line: the title's own box is as wide as its widest line)
         const words = [...document.querySelectorAll('.hg-title > *')].filter(e => e.getClientRects().length > 0).map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, up: true }; });
         // where the aircraft is drawn: the middle of the space beside the panel (above it on a tall screen), about a sixth of the screen's height tall
-        const cx = sheet.r - sheet.l > W * 0.7 ? W / 2 : sheet.l / 2, cy = sheet.r - sheet.l > W * 0.7 ? (64 + sheet.t) / 2 : H / 2, jet = { l: cx - 80, r: cx + 80, t: cy - 30, b: cy + 30, up: true };
-        return { look, log, trade, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(look, log) && !words.some(q => hit(look, q) || hit(log, q)), offJet: !hit(jet, log) && !hit(jet, look) && !words.some(q => hit(jet, q)), seconds, titleBottom: title.b, jet, H };
+        const cx = sheet.r - sheet.l > W * 0.7 ? W / 2 : sheet.l / 2, cy = sheet.r - sheet.l > W * 0.7 ? (64 + sheet.t) / 2 : (title.b + look.t) / 2, jet = { l: cx - 80, r: cx + 80, t: cy - 30, b: cy + 30, up: true };
+        return { look, log, trade, vs: document.querySelector('#hg-jet-bars').dataset.vs, onScreen: on(look) && on(log) && on(trade), clear: !hit(look, sheet) && !hit(log, sheet) && !hit(look, log) && !words.some(q => hit(look, q) || hit(log, q)), offJet: !hit(jet, log) && !hit(jet, look) && !words.some(q => hit(jet, q)), seconds, titleBottom: title.b, jet, H };
       });
-      check(`${name}: the ${jet} against the one flown: a second bar on all six, the trade in a line (upright the bars alone say it), its record, and "Look closer", none over the panel or each other`,
-        show.seconds.length === 6 && show.seconds.every(Boolean) && (h > w ? !show.trade.up : show.trade.up && /than your Ashwing\.$/.test(show.trade.text)) && show.log.up && /Nothing on record yet\. Its first sortie pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
+      check(`${name}: the ${jet} against the one flown: a second bar on all six, against whom said over them, its record, and "Look closer", none over the panel or each other`,
+        show.seconds.length === 6 && show.seconds.every(Boolean) && !show.trade.up && /^Against your Ashwing$/.test(show.vs) && show.log.up && /Nothing on record yet\. Its first sortie pays 200 credits\./.test(show.log.text) && show.look.up && show.onScreen && show.clear, JSON.stringify(show));
       check(`${name}: ...and none of those words lies over the aircraft`, show.offJet, `aircraft about ${JSON.stringify(show.jet)}, words under the title end at ${show.titleBottom}, the lines about it start at ${show.log.t}`);
       if (jet === 'st44') {
         // looking closer: the panel away, the aircraft mid-screen, one button to come back
@@ -258,8 +258,8 @@ if (what !== 'go') {
         }, w, h);
         check(`${name}: "Look closer" takes the panel out of the page and leaves the way back and the looks; pressed again everything returns`,
           away.closer && away.sheetGone && /^hg-look,nose,cockpit,tail,above,wheels(,hg-move)?$/.test(away.usable.join()) && away.label === 'Back to the hangar' && away.back && !home.closer && home.sheet && home.label === 'Look closer' && !home.back, JSON.stringify({ away, home }));
-        const said = await page.evaluate(() => ({ all: document.querySelector('#hangar .sheet').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
-        check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/.test(said.all) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Heavy, Needs its speed, Holds speed in a turn/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
+        const said = await page.evaluate(() => ({ on: document.querySelector('#hg-on').textContent, all: document.querySelector('#hangar .sheet').innerText.replace(/\s+/g, ' '), cap: getComputedStyle(document.querySelector('#hg-jet-cap')).display !== 'none', about: getComputedStyle(document.querySelector('#hg-jet-about')).display !== 'none', words: document.querySelector('#hg-jet-cap').textContent }));
+        check(`${name}: it says what it is, what it costs, how it handles and what it carries, and offers Try it and Buy`, /ST-44 Bulwark/i.test(said.all + said.on) && /Heavy striker/i.test(said.all) && /Bulwark 8,500/.test(said.all) && /Armour/i.test(said.all) && /Handling\s*Heavy, Needs its speed, Holds speed in a turn/i.test(said.all) && /Carries\s*84 missiles, specials \+25%/i.test(said.all) && /Try it/i.test(said.all) && /Need 6,550 more/i.test(said.all)
           && said.cap !== said.about && /Turns wide/.test(said.words), JSON.stringify(said));
       }
     }

@@ -725,6 +725,7 @@ export function install() {
           ui.winBar.style.setProperty('--v', `${Math.round(far.part * 100)}%`);
         }
       }
+      roomFor();
       mark(ui.jetBuy, 'data-prize', won ? '1' : '0');
       if (won) { ui.jetBuy.hidden = !far.go; ui.jetBuy.disabled = false; say(ui.jetBuy, far.go ? far.go.words : ''); }
       else offer(ui.jetBuy, have ? null : a.price, `Buy for ${num(a.price)}`);
@@ -1155,6 +1156,8 @@ export function install() {
     if (ui.works) { const away = hide || !parts || !can.length; if (ui.works.hidden !== away) ui.works.hidden = away; }
     for (const b of workBtns) { const no = !can.includes(b.dataset.work); if (b.hidden !== no) b.hidden = no; if (!no) say(b, wordsOf(workById(b.dataset.work), seenModel).name); }
   }
+  // (on a phone on its side the sentence about an aircraft stands under its figures where the panel has room for it, and nowhere where it has none)
+  function roomFor() { const d = ui.jetDetail; if (!d?.setAttribute || !isOpen || picking || innerHeight > 480 || innerHeight > innerWidth) return; d.setAttribute('data-room', '1'); if (d.scrollHeight > d.clientHeight) d.setAttribute('data-room', '0'); }
   let sized = '';                              // the screen's size when the panel was last measured
   const sizeNow = () => `${innerWidth}x${innerHeight}`;
   let stoodFor = null;                         // the aircraft the camera's distance was last worked out for
@@ -1166,10 +1169,13 @@ export function install() {
       const wide = innerWidth > innerHeight, W = innerWidth || 1, box = q => document.querySelector?.(q)?.getBoundingClientRect?.(), l = box('#pick .nums'), a = box('#pk-side'), seen = l?.width > 0 && a?.width > 0, x0 = seen ? l.right : Math.min(280, W * 0.32), x1 = seen ? a.left : W - Math.min(220, W * 0.27);
       sized = sizeNow(); if (!seen && wide && looked++ < 6) setTimeout(() => { if (isOpen && picking) measure(); }, 150); view.cx = wide ? clamp((x0 + x1) / 2 / W, 0.45, 0.6) : 0.5; view.cy = wide ? 0.42 : 0.3; view.fill = wide ? clamp(0.88 * (x1 - x0) / W, 0.40, 0.56) : 0.92; return; }
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
-    const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
+    const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow(); roomFor();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
     if (r.width > W * 0.7) { let top = 64; if (H > W) for (const q of ['.hg-title', '#hg-jet-log']) top = Math.max(top, document.querySelector?.(q)?.getBoundingClientRect?.().bottom || 0); view.cx = 0.5; view.cy = (top + (card || r.top)) / 2 / H; view.fill = 0.96; view.free = H > W ? 0.94 * ((card || r.top) - top) / H : 0; }       // panel along the bottom (upright: between the words at the top and the panel)
-    else { view.free = 0; view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; view.fill = clamp(0.86 * r.left / W, 0.36, 0.56); }                                // panel down the right-hand side
+    else {                                // panel down the right-hand side: between its name over it and the line of words at the foot, and as wide as the picture beside the panel (round 27: nothing lies over it here either)
+      const at = q => { const b = document.querySelector?.(q)?.getBoundingClientRect?.(); return b?.height > 0 ? b : null; }, name = at('#hg-on'), foot = Math.min(card || H, (at('#hg-look')?.top ?? H - 60) - (H < 385 ? 10 : 4)), edge = name?.left ?? 16, isle = edge > 40 && globalThis.screen?.orientation?.angle !== 270;      // (`isle`: a phone with its camera in the glass at this end; a wing tip under it is a wing tip cut off)
+      const x0 = isle ? 44 : 5, x1 = r.left + 26, top = (name?.bottom ?? 64) + 5; view.cx = (x0 + x1) / 2 / W; view.cy = (top + foot - 6) / 2 / H; view.fill = clamp(0.97 * (x1 - x0) / W, 0.3, 0.62); view.free = H < 520 && foot - top > 70 ? 0.95 * (foot - 6 - top) / H : 0;
+    }
   }
   const slide = k => { view.k = k; };
   // How far to turn (radians) for half way between the aircraft's ends, as this camera sees them, to stand at `x` in the

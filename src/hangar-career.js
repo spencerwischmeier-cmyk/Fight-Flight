@@ -85,7 +85,7 @@ export function installCareer({ progress, changed = () => {}, visit = () => {}, 
     if (!rec.el) return;
     const s = progress.standing;
     say(rec.name, s.name);
-    say(rec.next, s.next ? `${s.togo < 1 ? 'Your next flight makes you' : `${num(s.togo)} more points to`} ${s.next.name.toLowerCase()}, which pays ${num(s.next.pay)} credits. Kills, wins, medals and time in the air all count.` : `There is no higher grade. ${num(s.merit)} points in all.`);
+    say(rec.next, s.next ? `${s.togo < 1 ? 'Your next flight makes you' : `${num(s.togo)} more points to`} ${s.next.name.toLowerCase()}, which pays ${num(s.next.pay)} credits.` : `There is no higher grade. ${num(s.merit)} points in all.`); { const more = s.next ? ' Kills, wins, medals and time in the air all count.' : ''; if (rec.next && rec.next.dataset.more !== more) rec.next.dataset.more = more; }      // (written behind it by the styles, where there is room)
     if (drawn !== s.grade && rec.badge) { drawn = s.grade; rec.badge.innerHTML = insignia(s.grade, 40); }
     const w = `${Math.round(s.part * 100)}%`;
     if (rec.bar && rec.bar.style.getPropertyValue('--v') !== w) rec.bar.style.setProperty('--v', w);
