@@ -29,7 +29,7 @@ await page.evaluateOnNewDocument(() => {
 });
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
-const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'pilot', 'after', 'menu', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
+const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'pilot', 'after', 'honours', 'menu', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
 const tap = async sel => { const h = await page.$(sel); if (!h) throw new Error(`no ${sel}`); await h.evaluate(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' })); await sleep(120); const b = await h.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
 const text = sel => page.$eval(sel, e => e.textContent.trim());
 const press = async (i, n = 1) => { for (let k = 0; k < n; k++) await page.evaluate(b => window.__press(b), i); await sleep(250); };
@@ -58,12 +58,14 @@ const fits = async (what, box) => {
 // ---- by finger
 check('the title comes first, and nothing else with it', await up() === 'front', await up());
 check('it says what to do', /tap to start/i.test(await page.$eval('#front .press', e => e.innerText)));
+await page.waitForFunction('window.__game?.menus?.honours', { timeout: 30000 }).then(() => page.evaluate(() => { window.__game.menus.honours.off = true; }), () => {});          // (what a record brings has its own turn further down)
 await tap('#front-go'); await sleep(900);
 check('a tap leads to the main menu', await up() === 'start', await up());
 await fits('the main menu', '#start');
 check('Campaign says how he stands', /2 of 10/.test(await page.$eval('#campaign', e => e.dataset.say)));
 await tap('#campaign');
 check('Campaign leads to the missions', await up() === 'mission' && await page.$eval('#mission-list', e => !e.hidden), await up());
+{ const lv = () => text('#ml-level b'), a = await lv(); await tap('#ml-level'); const b = await lv(); await tap('#ml-level'); await tap('#ml-level'); check('how hard it is stands by the mission, and a press changes it', a === 'Normal' && b === 'Hard' && await lv() === 'Normal' && await page.evaluate(() => window.__game.combat.level.id === 'normal'), [a, b, await lv()].join()); }
 check('the one to fly next is the one shown', await text('#ml-name') === 'Wasp Season', await text('#ml-name'));
 check('its picture is there', await page.$eval('#ml-pic', e => /pic-wasp-season/.test(e.dataset.url)));
 await fits('the list of missions', '#mission-list');
@@ -103,6 +105,7 @@ check('Free flight has a page of its own', await up() === 'free', await up());
 await fits("free flight's page", '#free');
 await tap('#fr-skies [data-sky="dawn"]');
 check('a sky is chosen by its picture', await text('#fr-name') === 'Dawn');
+await tap('[data-fr-foes="hard"]'); check('how hard they are is chosen with them', await page.evaluate(() => document.querySelector('#menu [data-level="hard"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-fr-foes="hard"]').getAttribute('aria-pressed') === 'true')); await tap('[data-fr-foes="normal"]');
 await tap('[data-fr-foes="0"]'); await tap('[data-fr-from="0"]');
 check('and who is up, and where from', await page.evaluate(() => document.querySelector('#menu [data-enemies="0"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-fr-from="0"]').getAttribute('aria-pressed') === 'true'));
 await tap('#fr-next'); await sleep(1500);
@@ -137,6 +140,13 @@ await tap('#pilot-open'); await sleep(900); check('Pilot opens his page', await 
 // ---- the end of a free flight
 await page.evaluate(() => { const g = window.__game, T = g.menus.pages.path?.track; if (T) for (let i = 0; i < 3000; i++) T.step(1 / 50, 9000 + i * 3, 900, 21000 + 2000 * Math.sin(i / 300), 240); g.menus.after.open({ mode: 'free', kills: 7, time: 300, credits: 640, medals: [], jet: 'sf26' }); }); await sleep(900);
 check('a free flight ends on its own page', await up() === 'after' && /^7$/.test(await text('#af-figs b')) && (await page.$$eval('#af-near p', l => l.length)) >= 1, await up()); await fits('the end of a free flight', '#after'); await tap('#af-menu'); check('and Main menu leads back', await up() === 'start', await up());
+// ---- what was won, on a page of its own before the main menu
+await page.evaluate(() => { const g = window.__game, H = g.menus.honours, s = document.getElementById('start'); s.hidden = true; g.progress.news.push({ grade: 3, name: 'Senior pilot', pay: 350 }); H.off = false; s.hidden = false; }); await sleep(900);
+check('a rise has its page before the main menu', await up() === 'honours' && await text('#hn-name') === 'Senior pilot', `${await up()} ${await text('#hn-name')}`); await fits('what was won: a rise', '#honours');
+await press(0); check('and one press leads on', await up() === 'start', await up());
+await page.evaluate(() => { const g = window.__game, s = document.getElementById('start'); s.hidden = true; g.progress.record.owned.jets.push('sv21'); g.progress.record.fresh.sv21 = 1; g.progress.news.push({ prize: 'sv21' }); s.hidden = false; }); await sleep(1500);
+check('an aircraft won stands in the hall', await up() === 'honours hangar' && /Foxglove/.test(await text('#hn-name')), `${await up()} ${await text('#hn-name')}`); await fits('what was won: an aircraft', '#honours');
+await press(1); check('Circle leads to the main menu', await up() === 'start', await up()); await page.evaluate(() => { window.__game.menus.honours.off = true; });
 // ---- a mission from the aircraft's page to the debrief
 await page.evaluate(() => { const m = window.__game.missions; m.brief('wasp-season'); document.getElementById('start').hidden = true; }); await sleep(400); await tap('#br-next'); await sleep(900);
 await page.evaluate(() => document.getElementById('pk-go').click()); check('Launch shows the name of the mission first', await page.$eval('#go-card', e => !e.hidden) && await text('#gc-name') === 'Wasp Season', await text('#gc-name'));

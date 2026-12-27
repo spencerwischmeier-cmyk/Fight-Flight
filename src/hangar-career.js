@@ -107,7 +107,7 @@ export function installCareer({ progress, changed = () => {}, visit = () => {}, 
         else if (id && t && !tri) { hide(); visit(id); }
         round = c; tri = t;
       } else if (wait > 0) wait -= dt;
-      else if (progress.news.length && titleUp()) show();
+      else if (progress.news.length && !(game.menus && game.menus.honours !== false) && titleUp()) show();          // (a page of its own tells of it: src/menu-honours.js)
       return;
     }
     if ((tick += dt) < 0.25) return;

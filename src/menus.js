@@ -9,6 +9,8 @@ import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js'
 import { OUTLINES } from './hangar-outlines.js';
 import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
+import { hasPic, picOf, skyPic } from './menu-pics.js';
+import { RIVALS, badgeOf } from './mission-rivals.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -19,10 +21,9 @@ export const SKY = {
   storm: ['Storm', 'Rain, gusts and lightning. Hold on to it'], rainbow: ['After the rain', 'Sun through the last of the shower'],
   front: ['The front', 'A wall of rain on one side, a clear evening on the other'],
 };
-const PICS = new Set(['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide', 'nightwharf', 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong', 'hard-frost', 'ironwake', 'long-arms', 'needles-eye',
-  'rival-tollgate', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven']), LIKE = { 'rival-magpie': 'wasp-season', 'rival-wren': 'needles-eye' };
-// Which picture (art/pic-*.webp) stands for a mission: its own, one of the same place, or its sky.
-export const pictureOf = m => (!m ? null : `art/pic-${PICS.has(m.id) ? m.id : LIKE[m.id] ?? `sky-${SKY[m.sky] ? m.sky : 'dusk'}`}.webp`);
+const LIKE = { 'rival-magpie': 'wasp-season', 'rival-wren': 'needles-eye' };
+// Which picture (art/pic-*.webp, src/menu-pics.js) stands for a mission: its own, one of the same place, or its sky. (`small`: for a button)
+export const pictureOf = (m, small = false) => (!m ? null : hasPic(m.id) ? picOf(m.id, small) : LIKE[m.id] ? picOf(LIKE[m.id], small) : skyPic(m.sky, small));
 
 // What a mission leans on (its `suits.by`): the bar it is read from, what to say of an aircraft that has it and of one that has not.
 const ASKS = { armour: ['Armour', 'Suits it: tough', 'It can take the hits this one gives.', 'Its armour is thin for this one.'], turn: ['Turn', 'Suits it: agile', 'It turns the way this one asks.', 'It turns too wide for this one.'],
@@ -44,7 +45,7 @@ export function standing({ campaign = null, rivals = null, daily = false, credit
   return {
     campaign: { say: !c ? 'Ten missions' : two ? `Act two: ${two.next ? `${two.next} is next` : `${two.cleared} of ${two.missions} cleared`}` : `${c.done ? 'Complete' : `${c.cleared} of ${c.missions} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : c.done ? '. Fly it again for rank' : ''}`, done: (two ?? c)?.cleared ?? 0, all: (two ?? c)?.missions ?? 0 },
     rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
-    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next && credits >= next.price * 0.5 ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null },
+    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null, part: !fresh && !near && next?.price > 0 ? Math.max(0, credits) / next.price : null },
   };
 }
 
@@ -52,7 +53,9 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const live = wanted(game.params), start = game.ui.start, tick = () => game.sound?.click?.(), opens = () => (game.sound?.ui ? game.sound.ui('uiOpen') : tick());
   const S = () => game.scenery, P = () => game.progress, M = () => game.missions, H = () => game.hangar;
   let front = null; if (live) document.body.classList.add('wayin');
-  const pages = installPages({ live, picture, pictureOf });
+  const foeOf = id => { const r = RIVALS.find(x => x.id === id || x.name === id), jet = P()?.selected?.jet; return r ? { name: r.name, jet: airframeById(r.aircraft) ? r.aircraft : jet, badge: badgeOf(r, 44) } : null; };          // (a duel's launch card shows the two of them)
+  const pages = installPages({ live, picture, pictureOf, foeOf });
+  if (live) for (const [k, name] of [['end', 'last-light'], ['prove', 'sky-noon']]) document.body.style.setProperty(`--pic-${k}`, `url(${picOf(name)})`);          // (behind the campaign's end and the proving flights: the styles name them)
 
   // ---- the title. It lies over the main menu (which is there, unseen) until the first tap, key or button.
   const F = $('front');
@@ -64,7 +67,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       // (it goes in a quarter of a second, the menu coming in under it)
       gone = true; F.classList.add('leaving'); setTimeout(() => { F.hidden = true; F.classList.remove('leaving'); }, 240); document.body.classList.remove('fronted'); start.classList.add('arrive');
       if (game.sound?.ui) game.sound.ui('uiStart'); else tick(); game.sound?.entered?.(); setTimeout(() => start.classList.remove('arrive'), 1100);
-      (start.querySelector('#go-first:not([hidden])') ?? $('campaign'))?.focus?.({ preventScroll: true });
+      (start.querySelector('#go-first:not([hidden])') ?? $('campaign'))?.focus?.({ preventScroll: true }); honours?.look?.();
     };
     $('front-go').addEventListener('click', leave);
     addEventListener('keydown', e => { if (!front.up || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); leave(); }, true);
@@ -88,14 +91,16 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   let within = null;
   // (a small dash for each mission or rival, amber once it is done)
   const marks = (b, { done, all }) => { if (!b || !all) return; let t = b.querySelector('.ticks'); if (!t) b.append(t = el('i', 'ticks')); if (t.dataset.n !== `${done}/${all}`) { t.dataset.n = `${done}/${all}`; t.style.setProperty('--n', all); t.style.setProperty('--d', done); } };
+  // (and how much of the price of the next aircraft he has together, as a bar in the same place)
+  const gauge = (b, part) => { if (!b) return; let t = b.querySelector('.gauge'); if (!t) { if (part == null) return; b.append(t = el('i', 'gauge')); } t.hidden = part == null; const v = (part ?? 0).toFixed(3); if (t.dataset.v !== v) { t.dataset.v = v; t.style.setProperty('--v', v); } };
   // (the first button shows the picture of what it leads to: hangar-title.js says in data-to what that is)
-  function firstPicture() { const b = $('go-first'), id = b?.dataset.to; if (!b || b.dataset.pic === id) return; b.dataset.pic = id ?? ''; const m = id ? M()?.about?.(id) : null; b.style.setProperty('--pic', m ? `url(${pictureOf(m)})` : 'none'); }
+  function firstPicture() { const b = $('go-first'), id = b?.dataset.to; if (!b || b.dataset.pic === id) return; b.dataset.pic = id ?? ''; const m = id ? M()?.about?.(id) : null; b.style.setProperty('--pic', m ? `url(${pictureOf(m, true)})` : 'none'); }
   function words() {
     if (start.hidden) return; firstPicture();
     try {
       const m = M(), p = P(), r = m?.rivals, d = m?.daily, left = AIRFRAMES.filter(a => !p?.owns?.('jet', a.id));
       const at = standing({ campaign: m?.campaign, rivals: r, daily: !!d && !d.today?.won, credits: p?.credits ?? 0, shop: left.filter(forSale).sort((x, y) => x.price - y.price), own: AIRFRAMES.length - left.length, all: AIRFRAMES.length, fresh: p?.fresh?.length ?? 0 });
-      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); within = at.hangar.jet;
+      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); gauge(hang, at.hangar.part); within = at.hangar.jet;
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
   }
@@ -105,6 +110,11 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // (one he can pay for: the hangar opens on it)
   if (live) hang?.addEventListener('click', e => { if (!within || !H()?.open || H().isOpen) return; e.stopImmediatePropagation(); opens(); H().open({ tab: 'jets', jet: within }); }, true);
   let after = null; if (live) setTimeout(() => import('./menu-after.js').then(m => { after = m.installAfter({ pages, start, runUp, picture, sky: () => sky ?? S()?.homeSky, skyName: k => SKY[k]?.[0] ?? '' }); }).catch(e => console.warn('No page for the end of a free flight:', e?.message ?? e)), 1500);
+  // (what a flight won him stands on a page of its own before the main menu comes back. `false`: there is none, and hangar-career.js puts up its small card)
+  let honours = live ? null : false; if (live) setTimeout(() => import('./menu-honours.js').then(m => {
+    honours = m.installHonours({ start, picture, still: calm, behind: () => { const l = P()?.record?.log?.[0]; return l?.mode === 'mission' && l.id ? pictureOf(M()?.about?.(l.id)) ?? skyPic('dusk') : skyPic(sky ?? S()?.homeSky); },
+      launch: (id, go) => pages.launch({ name: 'Free flight', say: airframeById(id)?.name ?? '', pic: skyPic(sky ?? S()?.homeSky) }, go) }); honours?.look?.();
+  }).catch(e => { honours = false; console.warn('No page for what was won:', e?.message ?? e); }), 1500);
   duel.addEventListener('click', () => { opens(); M()?.open?.('rivals'); });
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 
@@ -119,25 +129,26 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     });
     const choose = k => {
       sky = k; for (const b of cards) b.setAttribute('aria-pressed', String(b.dataset.sky === k));
-      $('fr-name').textContent = SKY[k][0]; $('fr-say').textContent = SKY[k][1]; picture($('fr-pic'), `art/pic-sky-${k}.webp`);
+      $('fr-name').textContent = SKY[k][0]; $('fr-say').textContent = SKY[k][1]; picture($('fr-pic'), skyPic(k));
       cards.find(b => b.dataset.sky === k)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
       try { S()?.prepareSky?.(k); } catch { /* worked out as the flight begins, then */ }
     };
-    const marks = () => { for (const b of free.querySelectorAll('[data-fr-foes]')) b.setAttribute('aria-pressed', String((b.dataset.frFoes === '1') === !!enemies())); for (const b of free.querySelectorAll('[data-fr-from]')) b.setAttribute('aria-pressed', String(b.dataset.frFrom === String(takeoff()))); };
+    const marks = () => { $('fr-stake').hidden = !enemies(); for (const b of free.querySelectorAll('[data-fr-foes]')) b.setAttribute('aria-pressed', String(b.dataset.frFoes === (enemies() ? document.querySelector('#menu [data-level][aria-pressed="true"]')?.dataset.level ?? 'normal' : '0'))); for (const b of free.querySelectorAll('[data-fr-from]')) b.setAttribute('aria-pressed', String(b.dataset.frFrom === String(takeoff()))); };
     free.addEventListener('click', e => {
       const b = e.target.closest?.('button'); if (!b) return;
-      if (b.dataset.frFoes) document.querySelector(`#menu [data-enemies="${b.dataset.frFoes}"]`)?.click(); else if (b.dataset.frFrom) document.querySelector(`#menu [data-takeoff="${b.dataset.frFrom}"]`)?.click(); else return;
+      const foes = b.dataset.frFoes, press = q => { const x = document.querySelector(`#menu ${q}`); if (x && x.getAttribute('aria-pressed') !== 'true') x.click(); };
+      if (foes) { press(`[data-enemies="${foes === '0' ? 0 : 1}"]`); if (foes !== '0') press(`[data-level="${foes}"]`); } else if (b.dataset.frFrom) document.querySelector(`#menu [data-takeoff="${b.dataset.frFrom}"]`)?.click(); else return;
       marks();
     });
     const set = () => { try { if (sky && S()?.homeSky !== sky) S()?.setHomeSky?.(sky); } catch (e) { console.warn('That sky could not be set:', e?.message ?? e); } };
     const openFree = () => {
       if (game.started) return;
-      if (!cards.some(b => b.style.backgroundImage)) for (const b of cards) b.style.backgroundImage = `url(art/pic-sky-${b.dataset.sky}.webp)`;
+      if (!cards.some(b => b.style.backgroundImage)) for (const b of cards) b.style.backgroundImage = `url(${skyPic(b.dataset.sky, true)})`;
       $('fr-best').textContent = after?.toBeat() ?? ''; start.hidden = true; free.hidden = false; marks(); choose(sky ?? (SKY[S()?.homeSky] ? S().homeSky : all[0]));
       $('fr-next').focus({ preventScroll: true });
     };
     $('fr-back').addEventListener('click', () => { tick(); free.hidden = true; start.hidden = false; fly.focus({ preventScroll: true }); });
-    $('fr-go').addEventListener('click', () => { set(); pages.launch({ name: 'Free flight', say: SKY[sky]?.[0], pic: `art/pic-sky-${sky}.webp` }, () => { free.hidden = true; game.begin?.(); }); });
+    $('fr-go').addEventListener('click', () => { set(); pages.launch({ name: 'Free flight', say: SKY[sky]?.[0], pic: skyPic(sky) }, () => { free.hidden = true; game.begin?.(); }); });
     $('fr-next').addEventListener('click', () => { opens(); set(); free.hidden = true; pick({ name: 'Free flight', say: SKY[sky]?.[0], launch: 'Take off', go: () => game.begin?.(), back: openFree }); });
     // (the title's own button leads here; main.js hears the same press and would fly: this comes first and keeps it)
     if (live) fly.addEventListener('click', e => { if (free.hidden && !start.hidden) { e.stopImmediatePropagation(); opens(); openFree(); } }, true);
@@ -145,7 +156,8 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   function picture(box, url) {      // (the new one comes up over the old, once it has come)
     if (!box || box.dataset.url === url) return; box.dataset.url = url;
-    const i = new Image(); i.onload = () => { if (box.dataset.url !== url) return; const d = el('i'); d.style.backgroundImage = `url(${url})`; box.append(d); while (box.children.length > 2) box.firstChild.remove(); }; i.src = url;
+    const i = new Image(), put = () => { if (box.dataset.url !== url) return; const d = el('i'); d.style.backgroundImage = `url(${url})`; box.append(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => { if (box.contains?.(d)) while (box.firstChild && box.firstChild !== d) box.firstChild.remove(); }, 800); };          // (the old one goes once the new one covers it: each is a sheet the size of the screen for the chip to hold)
+    i.src = url; if (i.decode) i.decode().then(put, put); else i.onload = put;          // (unpacked beside the page's own work, not in the frame that shows it: a large one takes a phone 20 ms)
   }
 
   // ---- beside the list of missions: the one in the ring, or under the finger: its picture, where it is, what is asked, what it wins
@@ -155,11 +167,12 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const id = idOf(b); if (!show || !id || !b) return;
     at = b; for (const x of $('mission-rows').children) x.classList.toggle('on', x === b);
     const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
+    const foe = foeOf(id), face = $('ml-face'); if (face) { face.hidden = !foe; if (foe) face.innerHTML = `${foe.badge}<svg viewBox="0 0 50 38"><path d="${OUTLINES[foe.jet] ?? ''}"/></svg>`; }
     $('ml-sub').textContent = m ? [m.place, SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
-    $('ml-name').textContent = m?.name ?? 'Proving flights'; $('ml-say').textContent = m?.blurb ?? 'Five short courses, a medal time on each. Every aircraft keeps its own best.';
+    $('ml-name').textContent = m?.name ?? 'Proving flights'; $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Five short courses, a medal time on each. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
-    $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : 'art/pic-sky-noon.webp'); chart($('ml-chart'), m?.at);
+    $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at);
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
   const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
@@ -175,6 +188,9 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     // (a press gives the row the focus before its click comes: what was shown is noted ahead of that)
     rows.addEventListener('mousedown', e => { if (live && !game.nav?.show) e.preventDefault(); });
     $('ml-open').addEventListener('click', () => { finger = false; at?.click(); });
+    // (how hard it is, and one press for the next: the same three as in Settings)
+    const hard = $('ml-level'), of = () => [...document.querySelectorAll('#menu [data-level]')], put3 = () => { const b = of().find(x => x.getAttribute('aria-pressed') === 'true'); hard.hidden = !b; if (b) hard.lastChild.textContent = b.textContent; };
+    if (hard) { hard.addEventListener('click', () => { const l = of(), i = l.findIndex(x => x.getAttribute('aria-pressed') === 'true'); l[(i + 1) % l.length]?.click(); put3(); }); on('level:change', put3); put3(); setTimeout(put3, 0); }
   }
   // The islands from above, small, with a mark where this one is flown.
   let charted = null;
@@ -236,13 +252,14 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   function shutPick() { if (page) page.hidden = true; job = null; H()?.close?.(true); }
   if (page) {
     $('pk-back').addEventListener('click', () => { tick(); const o = job; shutPick(); o?.back?.(); });
-    $('pk-go').addEventListener('click', () => { const o = job; if (o) pages.launch({ name: o.name, say: [o.say, airframeById(P().selected.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: o.mission ? pictureOf(o.mission) : `art/pic-sky-${SKY[sky] ? sky : 'dusk'}.webp` }, () => { page.hidden = true; job = null; o.go?.(); if (!game.started) H()?.close?.(true); }); });
+    $('pk-go').addEventListener('click', () => { const o = job; if (o) pages.launch({ name: o.name, say: [o.say, airframeById(P().selected.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: o.mission ? pictureOf(o.mission) : skyPic(sky) }, () => { page.hidden = true; job = null; o.go?.(); if (!game.started) H()?.close?.(true); }); });
   }
   on('begin', () => { if (page) page.hidden = true; if (free) free.hidden = true; job = null; });
 
   // L1 and R1: the next aircraft, the next sky, the other side of the list (menu-pages.js reads them)
   const along = (list, by) => { const on = list.filter(b => !b.disabled && !b.hidden), i = on.findIndex(b => b.getAttribute('aria-pressed') === 'true'), b = on[(i + by + on.length) % on.length]; b?.click(); b?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
   pages.turns.set('pick', by => along(tiles, by)); if (free) pages.turns.set('free', by => along([...$('fr-skies').children], by));
+  pages.turns.set('honours', by => { if (!$('hn-jets')?.hidden) along([...$('hn-jets').children], by); });
   pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!$('mission-debrief').hidden) pages.turnSide(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
@@ -256,5 +273,5 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   if (next && live && H()?.showJet) next.hidden = false;
   if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
-  return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }
