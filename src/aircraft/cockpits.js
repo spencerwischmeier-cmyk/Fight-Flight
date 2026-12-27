@@ -578,10 +578,12 @@ export function* cockpitSteps(id, model) {
   // slab 19 cm wide there covered 53 degrees. So a head rest is a slim pad set back from the head, narrower at its top,
   // the seat's back slopes in at the shoulders, and each has a face, a side and an edge of its own shade, so what is
   // left of it reads as a padded thing in the light and not as a black block.)
-  const slope = (w0, w1, y0, y1, z0, z1, col, back = 0.02) => {          // a block narrower at the top (w0, w1: half-widths), its front leaning back
+  const blocks = t => (w0, w1, y0, y1, z0, z1, col, back = 0.02) => {          // a block narrower at the top (w0, w1: half-widths), its front leaning back
     const A = [-w0, y0, z0], B = [w0, y0, z0], c = [w1, y1, z0 + back], D = [-w1, y1, z0 + back], F = [-w0, y0, z1], G = [w0, y0, z1], H = [w1, y1, z1], I = [-w1, y1, z1];
     t.quad(B, A, D, c, mul(col, 0.75), mul(col, 1.25)); t.quad(F, G, H, I, mul(col, 0.35), mul(col, 0.6)); t.quad(A, F, I, D, mul(col, 0.5), mul(col, 0.95)); t.quad(G, B, c, H, mul(col, 0.5), mul(col, 0.95)); t.quad(D, I, H, c, mul(col, 1.7));
   };
+  // (kept apart, last in the tub: with the canopy open in the hangar the seat is the one seen from outside, src/aircraft/seat-show.js, and these are left undrawn: `tub.userData.back`)
+  const back = new Pieces(E); { const t = back, slope = blocks(t);
   if (early) { // a plain bucket: a low back, a small leather pad for the head, a plate of armour behind
     slope(0.2, 0.19, -0.78, -0.34, 0.2, 0.26, C.leather); slope(0.19, 0.1, -0.34, -0.17, 0.21, 0.27, C.leather);
     slope(0.052, 0.044, -0.11, 0.02, 0.265, 0.3, mul(C.leather, 1.5)); slope(0.13, 0.075, -0.17, 0.05, 0.31, 0.322, mul(wall, 1.1), 0);
@@ -592,6 +594,7 @@ export function* cockpitSteps(id, model) {
     slope(0.19, 0.18, -0.78, -0.32, 0.2, 0.28, mul(seatCol, 1.3)); slope(0.18, 0.085, -0.32, -0.13, 0.21, 0.29, mul(seatCol, 1.3)); slope(0.056, 0.044, -0.13, 0.075, 0.265, 0.34, mul(seatCol, 1.8));
     t.box(-0.03, 0.03, -0.09, 0.03, 0.262, 0.27, mul(seatCol, 2.6), mul(seatCol, 1.7));                              // the pad on its face
     for (const s of [1, -1]) { t.k = KIND.metal; t.tube([[s * 0.078, -0.14, 0.31], [s * 0.078, 0.04, 0.31], [s * 0.074, 0.1, 0.318]], 0.0075, 6, mul(C.worn, 0.45), [0, 0, 1], 2); t.k = 0; }
+  }
   }
 
   yield;
@@ -708,6 +711,9 @@ export function* cockpitSteps(id, model) {
   // (no stick, no throttle, no hands and no legs: Spencer asked for a cockpit view without them, Dec 27. src/cockpit.js still moves a lever for whoever gives one)
   t.k = 0;
 
+  const from = t.p.length / 3; for (const k of ['p', 'c', 'n', 'kinds', 'uv']) for (const v of back[k]) t[k].push(v);
+  const tub = t.build(); tub.userData.back = from;
+
   // (`worn`: how old its inside looks, for src/cockpit-look.js: chipped down to the primer in the old ones, clean in the new)
-  return { id, tub: t.build(), screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
+  return { id, tub, screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
 }

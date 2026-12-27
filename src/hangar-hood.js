@@ -108,6 +108,8 @@ export class Hood {
     if (!C?.group) return;
     // (the canopy seen from inside is not wanted from outside. Its little lamp hangs in the scene, dark but from the seat, and must not be hidden: one more or fewer would have every material built again)
     for (const m of C.group.children) if (m.material && m.material === C.glass) m.visible = !up;
+    // (and one seat, not two: the back of the pilot's own view stands a hand ahead of the one that is seen from out here)
+    const tub = C.seat?.tub; if (tub?.userData.back) tub.setDrawRange(0, up ? tub.userData.back : Infinity);
     if (up) { C.fresh = true; try { C.update?.(game.flight, game.combat); } catch { /* its screens stay dark */ } }
   }
   step(dt) {
