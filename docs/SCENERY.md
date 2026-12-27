@@ -444,7 +444,7 @@ the mesh faces, and the seam between two is torn by noise: one look a size; rock
 
 **Dusk**: the last red of the sun turned stone to brick, so with a low sun `sunE` is drawn 40 to 65% toward a warm grey of the same brightness (land, towns, rocks, trees; not sea or aircraft). Shaded land is given back light at noon too (`eased`).
 
-`art/soil.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
+`art/soil-2.webp` is four photographs in one texture (512 x 512, 1.4 MB; r a wood from above, 95 m; g hill grass and b broken stone, 12 m; a beach stones), light and dark only; read where a pixel covers less than about 3 m.
 (Round 17: the same number of looks, about 8% more sums low down; `uEase`, from the governor, spares a look and a half and some 150 sums at its second step. No picture was added to the shader: an iPhone allows 16 and Harrow's ground reads 15.)
 **What it costs** (`tools/pixelcost.mjs`): what changes slowly is asked for at the corners of the mesh (`vSlow`: two broad waves of noise; `vAir`, `vSkyA/B/C`: the sky's table), roads only inside the square they lie in. Low over Harrow 7.2 looks a point of the picture (10.9 after round 15, 7.4 before it), from the airfield 10.4 (13.5, 11.8).
 A wood throws a shadow on the open ground beside it (`beside`) and its crowns glow against the sun (`crownLight`). With a low sun shaded land everywhere gets up to 1.55 times the sky's light (`eased`).

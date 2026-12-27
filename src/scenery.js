@@ -370,7 +370,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
   if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); float near2 = 2.4 - 1.7 * uEase, k9 = 1.0 - smoothstep(0.6 * near2, near2, metres); toSun = k9 > 0.0 ? mix(cover, textureGrad(uCover, cu + sunward, goX, goY), k9) : cover; }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
-  // photographs of the ground itself (land-worn.js, art/soil.webp): tussocks and stones at their own size from low down, and once more four times as
+  // photographs of the ground itself (land-worn.js, art/soil-2.webp): tussocks and stones at their own size from low down, and once more four times as
   // large, where a pixel has outgrown them
   vec4 soil = vec4(0.5); vec2 sq = vec2(cu.y, -cu.x);
   if (steep < 0.55 && !onField && metres < 3.2) {
@@ -414,7 +414,9 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres), edge = rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep)) - 0.42;      // (from near its edge is an edge)
 #ifndef NORTH
     // (but never one cut with scissors, round 24: the turf frays, blade and crumb, and beside it the stone is dark with moss and earth)
-    soft = max(soft, 0.10); edge += 0.30 * (soil.g - 0.5) + 0.12 * tuft; rock = mix(rock, vec3(0.074, 0.076, 0.046) * (0.5 + fine), 0.62 * smoothstep(0.26, 0.02, edge) * (1.0 - uBare));
+    // (and on gentle ground rock comes out as a back of stone here and there, some metres across, not as shreds and splinters all over the turf, round 26)
+    float gentle9 = 1.0 - smoothstep(0.24, 0.42, steep); edge += gentle9 * (1.0 - uBare) * (1.5 * (fine - 0.5) - 0.42 * crag - 0.10);
+    soft = max(soft, 0.10 + 0.06 * gentle9); edge += 0.30 * (soil.g - 0.5) + 0.12 * tuft; rock = mix(rock, vec3(0.074, 0.076, 0.046) * (0.5 + fine), 0.62 * smoothstep(0.26, 0.02, edge) * (1.0 - uBare));
 #endif
     rocky = smoothstep(-soft, soft, edge);
   }
