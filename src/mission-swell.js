@@ -42,7 +42,7 @@ export const SWELL = {
         { n: 2, at: 1, kind: 'fighter', run: 12500, side: 0, height: 2200, hold: 9 },          // (their own guard, over the tenders)
       ],
       start: { toast: 'First flight: bound for the Morrow', say: 'a21Go' },
-      tips: [{ at: 8, say: 'w21Stay' }, { at: 17, say: 'v21All' }, { at: 26, toast: 'Tenders: four missiles, or rockets' }, { at: 50, toast: 'A lock or a hit draws them off the Morrow' }],
+      tips: [{ at: 8, say: 'w21Stay' }, { at: 17, say: 'v21All' }, { at: 26, toast: 'Tenders: four missiles, or rockets' }, { at: 50, toast: 'A lock or a hit draws them onto you' }],
       done: { toast: 'All three gone: they turn back', say: 'a21All' }, rest: 9,
     },
     {
