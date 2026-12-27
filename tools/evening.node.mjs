@@ -44,5 +44,9 @@ flight.go = () => { $('restart').click(); }; await flight('and begun again from 
 ($('db-hangar').hidden ? $('db-menu') : $('db-menu')).click(); await run(30); await change(ids[4]);
 $('campaign').click(); await run(5); doc.querySelector(`button[data-mission="${TWO}"]`)?.click(); await quietly('briefing 2', 240);
 flight.go = () => g().missions.start(TWO); await flight('the next mission in a third aircraft'); check('it is the one he chose', g().jet.airframeId === ids[4], g().jet.airframeId); g().end(); await quietly('the end', 120);
+// (the game's own error line says nothing of an evening that went well: the page put aside in a flight and taken up again, no signal any more, the page left)
+{ const away = async v => { asked.away = v; doc.dispatchEvent({ type: 'visibilitychange' }); await run(30); }, net = globalThis.fetch; phase = 'put aside'; at = 0; g().begin({ mode: 'free' }); await run(120); await away(true); check('put aside in a flight: it waits', g().paused === true); await away(false); g().setPaused(false); await run(60);
+  globalThis.fetch = async () => { throw new TypeError('Load failed'); }; await run(120); g().end(); await run(120); g().missions.start(ONE); await run(240); g().end(); await run(120); globalThis.dispatchEvent({ type: 'pagehide' }); globalThis.fetch = net;
+  check('the error line is silent after a clean evening', g().errors.list.length === 0 && !g().errors.line(), g().errors.line()); }
 check('nothing went wrong on the way', !errors.length, errors.slice(0, 3).join(' | '));
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);
