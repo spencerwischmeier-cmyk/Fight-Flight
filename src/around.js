@@ -45,6 +45,7 @@ export const AROUND_LEAN = `
     vec2 ru = (vBase - vec2(${F1(RELIEF.u)}, ${F1(RELIEF.v)})) / ${F1(RELIEF.size)};
     if (ru.x > 0.0 && ru.x < 1.0 && ru.y > 0.0 && ru.y < 1.0) {
       relief = textureLod(uRelief, ru, max(0.0, log2(dist / 5200.0)));
+      { vec2 rim = min(ru, 1.0 - ru); float in9 = min(rim.x, rim.y); if (in9 < 0.17) relief = mix(vec4(0.50196, 0.50196, 0.50196 + 0.5 * spur, 0.0), relief, smoothstep(0.0, 0.14, in9 + 0.05 * (mid - 0.5))); }      // (its square ended in the middle of a hillside, with two ruled lines and a corner, round 25)
       vec2 ds = (relief.rg - 0.50196) * 2.6 * uAround, s = -Ng.xz / max(Ng.y, 0.1) + vec2(uBaseAt.z * ds.x - uBaseAt.w * ds.y, uBaseAt.w * ds.x + uBaseAt.z * ds.y);
       Ng = normalize(vec3(-s.x, 1.0, -s.y));
     }
@@ -56,18 +57,23 @@ export const AROUND_LEAN = `
 export const AROUND_GROUND = `
   float ditch = 0.0;
   if (uAround > 0.0 && !onField) {
-    float open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * uAround, wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
+    // (only round the airfield, and never on what is tilled, round 25: it lay over all of Harrow, heather in brown blots with a hard edge on the corn and its scree a second time over the island's own, a
+    // white and black camouflage on every slope. No picture made without a browser showed it, for there uAround is nought: "set":{"uAround":1} in sceneryview)
+    float mine1 = uAround * (1.0 - baseFar), open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * mine1 * (1.0 - clamp(1.6 * kept1, 0.0, 1.0));
+    if (open1 > 0.01) {
+    float wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
     alb = mix(alb, alb * vec3(0.52, 0.66, 0.55), 0.8 * wetHere * open1);
     alb = mix(alb, vec3(0.185, 0.150, 0.078) * (0.65 + 0.7 * fine) * (1.0 + 1.2 * tuft), 0.62 * dry * open1);
     // heather, in patches with an edge, dark and a little purple
     float heath = smoothstep(0.03, 0.10, mid - 0.53 + 0.35 * tuft + 0.10 * hollow) * smoothstep(12.0, 30.0, h) * open1;
     alb = mix(alb, vec3(0.088, 0.062, 0.050) * (0.7 + 0.7 * fine + 1.6 * tuft), 0.72 * heath);
     // scree: grey stones under the steep places
-    float scree = smoothstep(0.13, 0.20, steep + 0.16 * (fine - 0.5)) * smoothstep(0.52, 0.62, 0.5 + 0.35 * tuft + 0.8 * (mid - 0.5) - 0.12 * hollow) * open1;
-    alb = mix(alb, vec3(0.235, 0.220, 0.198) * (0.62 + 0.8 * fine) * (1.0 + 1.6 * tuft), 0.85 * scree);
+    float scree = smoothstep(0.13, 0.20, steep + 0.16 * (fine - 0.5)) * smoothstep(0.50, 0.66, 0.5 + 0.16 * tuft + 0.8 * (mid - 0.5) - 0.12 * hollow) * open1;
+    alb = mix(alb, vec3(0.168, 0.158, 0.138) * (0.62 + 0.8 * fine) * (0.40 + 1.2 * soil.b), 0.78 * scree);      // (it was white confetti round every rock)
+    }
     // under the trees that stand there: a brown floor with a little green, instead of the tops of a wood seen from above
-    if (wood > 0.0) {
-      float floor1 = wood * uAround * (1.0 - smoothstep(350.0, 1300.0, dist));
+    if (wood * mine1 > 0.0) {
+      float floor1 = wood * mine1 * (1.0 - smoothstep(350.0, 1300.0, dist));
       alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft) * mix(1.0, 0.58, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - 0.85 * floor1;
     }
     // blades and pebbles, from low down
@@ -492,15 +498,25 @@ varying vec2 vPic;
 varying vec3 vSunE_, vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;
 void main() {
-  vec4 t = texture2D(uPics, vPic);
+  // (no two firs, pines or birches alike, round 25: each has its picture drawn a little crooked and its boughs moved up or down by its own number, nothing at the picture's rim)
+  vec2 at = vPic; if (vPic.x < 0.5 && (vPic.x < 0.3 || vPic.x > 0.4)) { float in2 = 1.0 - vSide.x * vSide.x, up2 = vSide.y * (1.0 - vSide.y); at += vec2((vPic.x < 0.1 ? 0.0060 : 0.0045) * in2 * sin(vSide.y * 3.4 + vSide.z * 43.0) * min(1.0, 3.0 * vSide.y), 0.20 * up2 * sin(vSide.y * 5.0 + vSide.z * 71.0)); }
+  else if (vPic.x > 0.8 && vPic.x < 0.9) at.y += vSide.y * (1.0 - vSide.y) * (0.10 * sin(vSide.x * 3.1 + vSide.z * 43.0) + 0.09 * sin(vSide.x * 7.3 + vSide.z * 71.0));      // (and every stand has its tall trees in another place: they were loaves of one baking)
+  vec4 t = texture2D(uPics, at);
   if (t.a < mix(0.42, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
-  { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard; }
+  { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard;
+    // (nor a fir: its lowest boughs hang at different heights, higher the further out. The photograph ended in a ruled line, and every fir near by was a paper cone set on the grass)
+    // (an oak's crown is boughs that lean out here and stop short there: the picture's own was an egg on a stick, and a stand of leaf trees a loaf with square ends)
+    if (k8 == 2.0 && vSide.y > 0.26) { vec2 e8 = vec2(vSide.x, (vSide.y - 0.60) * 2.5); float a8 = atan(e8.x, e8.y); if (length(e8) > 0.84 + 0.11 * sin(a8 * 3.0 + vSide.z * 43.0) + 0.09 * sin(a8 * 7.0 + vSide.z * 97.0) + 0.04 * sin(a8 * 19.0)) discard; }
+    if (k8 == 8.0 && vPic.y > 0.5 && vSide.y > 0.97 - 0.42 * pow(abs(vSide.x), 5.0) - 0.13 * abs(sin(vSide.x * 2.9 + vSide.z * 43.0)) - 0.06 * abs(sin(vSide.x * 9.0 + vSide.z * 97.0))) discard;
+    if (k8 == 0.0 && vSide.y < 0.012 + 0.085 * vSide.x * vSide.x + 0.050 * abs(sin(vSide.x * 7.0 + vSide.z * 31.0)) + 0.030 * abs(sin(vSide.x * 19.0 + vSide.z * 77.0))) discard; }
   // (tools/baketrees.py writes the square root of a colour whose mean brightness is 0.10)
   vec3 c = t.rgb * t.rgb * 10.0; float bright = dot(c, vec3(0.2126, 0.7152, 0.0722)), l = min(0.12 + 0.30 * bright, 0.95);
   float round1 = vPic.x > 0.8 ? 0.30 : 0.62; vec3 n = normalize(vec3(vSide.x * round1 + (l - 0.4) * 0.9, 0.30 + 0.9 * l, 0.75));      // (round, a stand or a rock hardly, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.64;
   float open = (0.40 + 0.90 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
+  if (vPic.x < 0.1) open *= mix(0.55, 1.0, smoothstep(0.0, 0.16, vSide.y));      // (in under its skirts it is dark)
+  else if (vPic.x > 0.8 && vPic.x < 0.9) { float in8 = mix(0.26, 1.0, smoothstep(0.02, 0.42, vSide.y + 0.10 * sin(vSide.x * 11.0 + vSide.z * 60.0))); open *= in8; sun *= in8; }      // (and between the trunks of a wood's edge: lit down to a ruled foot, a stand was a clipped hedge set on the grass)
   vec3 col = vAlb * c * 0.70 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
@@ -525,8 +541,13 @@ ${LEAVES}void main() {
   float sunUp = max(uSunDir.y, 0.0), s = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * sunUp * 0.3183, a = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * dusky(), vec3(0.3, 0.6, 0.1));
   float lit = aLook.w / 255.0 * cloudSun(foot.xz);
   vDark = s * lit / (s * lit + a) * (1.0 - smoothstep(600.0, 1000.0, dist)) * uFade;
-  if (vDark < 0.02) return;
   float tall = aSpot.w * uFade, wide = tall * (bush > 0.5 ? 1.55 : wideOf(kind)) * aLook.z / 228.0;
+  // (in the shade of a hill or a cloud nothing throws a shadow, but the ground under a tree still sees less sky: without that every tree there hung a little over the grass)
+  if (vDark < 0.24) {
+    vDark = 0.42 * (1.0 - smoothstep(260.0, 420.0, dist)) * uFade; if (vDark < 0.02) return;
+    vec2 q = vec2(position.x * 2.0, position.y * 2.0 - 1.0), o = q * wide * (kind == 0.0 || bush > 0.5 ? 0.62 : 0.42);
+    gl_Position = projectionMatrix * viewMatrix * vec4(foot.x + o.x, foot.y + 0.35 + 0.03 * aSpot.w + 0.12 + dist * 0.0012 + dot(aLean, o), foot.z + o.y, 1.0); vPic = q + 10.0; return;
+  }
   vec2 way = -normalize(uSunDir.xz + 1e-5), along = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), side = vec2(-way.y, way.x) * wide, d = along * position.y + side * position.x;
   // (the ground may bend up in front of it: a little clear of it, more the further off it is seen)
   vec3 wp = vec3(foot.x + d.x, foot.y + 0.35 + 0.03 * aSpot.w + 0.12 + dist * 0.0012 + dot(aLean, d), foot.z + d.y);
@@ -537,7 +558,10 @@ export const SHADE_FRAG = /* glsl */`
 uniform sampler2D uPics;
 varying vec2 vPic;
 varying float vDark;
-void main() { gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).a)), 1.0); }`;
+void main() {
+  if (vPic.x > 5.0) { vec2 q = vPic - 10.0; float r = min(dot(q, q), 1.0); gl_FragColor = vec4(vec3(1.0 - vDark * (1.0 - r) * (1.0 - r)), 1.0); return; }      // (a dark round its foot: whoever stands in the shade)
+  gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).a)), 1.0);
+}`;
 
 // What rock is made of until its picture (art/crag.webp) has come, or if it never does: a small rough one worked out here in a few milliseconds, with the same four numbers in it
 // (land-worn.js, ROCK_PARS). One grey point stood here, and in the first seconds of a page every cliff was a smooth grey slab.

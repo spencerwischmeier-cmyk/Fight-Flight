@@ -376,11 +376,11 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
-    tuft = max(tuft * (1.0 - 0.55 * small1) + 0.42 * (soil.g - 0.5) + 1.10 * small1 * (soil.g - 0.5), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
+    tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
   float bedRim = fwidth(worn.b) / metres;
   float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
-  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g);
+  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g) * mix(0.30, 1.0, smoothstep(0.10, 0.50, metres));      // (close to, the drawn tussocks are bigger than their own picture is fine: every slope was strewn with the same black commas)
 #endif
 #ifdef STRUCT
   vec3 alb = vec3(0.0); float rocky = 0.0, wood = 0.0, lift = 0.0, beach = 1.0;
@@ -411,7 +411,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)
     rock *= 1.0 - 0.38 * damp * smoothstep(0.35, 0.60, mid);
     float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres), edge = rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep)) - 0.42;      // (from near its edge is an edge)
-#if !defined(GORGE) && !defined(NORTH)
+#ifndef NORTH
     // (but never one cut with scissors, round 24: the turf frays, blade and crumb, and beside it the stone is dark with moss and earth)
     soft = max(soft, 0.10); edge += 0.30 * (soil.g - 0.5) + 0.12 * tuft; rock = mix(rock, vec3(0.074, 0.076, 0.046) * (0.5 + fine), 0.62 * smoothstep(0.26, 0.02, edge) * (1.0 - uBare));
 #endif
@@ -432,7 +432,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); green = mix(green, vec3(0.070, 0.049, 0.038) * (0.75 + 0.5 * mid), 0.80 * heath); }
     green *= 1.0 + 1.25 * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // meadows are never one green: buttercup, sorrel and clover in drifts a few metres wide, on the lower ground
-    if (metres < 2.0 && h < 330.0) {
+    if (metres < 2.0 && h < 330.0 && steep < 0.24 && heather < 0.02) {
       float drift1 = smoothstep(0.54, 0.64, fine + 0.35 * tuft) * smoothstep(0.47, 0.55, heathN + 0.3 * (mid - 0.5)) * smoothstep(330.0, 180.0, h) * smoothstep(0.24, 0.12, steep) * (1.0 - smoothstep(0.8, 2.0, metres)) * smoothstep(0.02, -0.07, heather);          // (well away from the heather: up to its very edge they drew a yellow line round every patch of it)
       green = mix(green, mix(vec3(0.185, 0.160, 0.026), vec3(0.150, 0.078, 0.044), smoothstep(0.48, 0.56, mid + 0.4 * (heathN - 0.5))) * (0.7 + 1.2 * soil.g), 0.42 * drift1);
     }
@@ -444,19 +444,19 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     // scree: grey stones under the steep places and down the gullies out of them, coarser and paler the longer they have lain
     float scree = smoothstep(0.125, 0.180, steep + 0.12 * (fine - 0.5) + 0.12 * tuft);
     if (scree > 0.0 && h > 40.0) {
-      scree *= smoothstep(0.50, 0.55, 0.47 + 0.9 * (mid - 0.5) + 0.42 * (soil.b - 0.5) + 0.30 * tuft + 0.12 * damp + 0.22 * smoothstep(180.0, 800.0, h) - 0.10 * heath) * smoothstep(40.0, 130.0, h);
-      green = mix(green, mix(vec3(0.104, 0.099, 0.078), vec3(0.176, 0.162, 0.140), smoothstep(150.0, 600.0, h)) * (0.55 + 0.9 * fine) * (1.0 + 1.0 * tuft) * (0.12 + 1.76 * soil.b), 0.85 * scree);
+      scree *= smoothstep(0.47, 0.60, 0.47 + 0.9 * (mid - 0.5) + 0.14 * (soil.b - 0.5) + 0.08 * tuft + 0.42 * (fine - 0.5) + 0.12 * damp + 0.22 * smoothstep(180.0, 800.0, h) - 0.10 * heath) * smoothstep(40.0, 130.0, h);
+      green = mix(green, mix(vec3(0.104, 0.099, 0.078), vec3(0.176, 0.162, 0.140), smoothstep(150.0, 600.0, h)) * (0.55 + 0.9 * fine) * (1.0 + 0.6 * tuft) * (0.48 + 1.04 * mix(soil.b, fine, 0.30)), 0.70 * scree);
     }
     // the stones in the bed of a burn, where water has washed them bare (not on the rim 40 m from it, where b runs through the same numbers: see burn, below)
     // (a wide bed of them where it comes down steep; through fields and meadows it runs between its banks, and there was a grey road of stones 30 m wide)
-    float hilly = smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h), bedWide = mix(0.0055, 0.070, hilly);
-    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), (0.30 + 0.45 * hilly) * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h));
+    float hilly = smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h), bedWide = mix(0.0055, 0.024, hilly);
+    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), (0.30 + 0.35 * hilly) * smoothstep(0.34, 0.56, mid + 0.5 * (fine - 0.5)) * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h));
   }
 #endif
   vec3 alb = green; float lift = 0.0, wood = 0.0;
   if (!onField) {
   if (shelf9 > 0.0) green = mix(green, mix(vec3(0.030, 0.043, 0.015), vec3(0.082, 0.092, 0.034), smoothstep(0.62, 0.36, fine + 0.8 * tuft)), 0.85 * shelf9);      // (bushes and long grass on the benches of a wall: ROCK)
-#if !defined(GORGE) && !defined(NORTH)
+#ifndef NORTH
   // (what holds on to a wall is no meadow: dull, and in the light and shade of the stone it grows on. As bright and flat as the field below it was a sticker)
   if (steep > 0.24 && rocky < 0.99) { float hold9 = smoothstep(0.24, 0.40, steep); green = mix(green, vec3(0.050, 0.057, 0.028), 0.62 * hold9) * (1.0 + hold9 * clamp(1.7 * face, -0.6, 0.5)); if (crag != 0.0) rocky = max(rocky, 0.30 * hold9 * (1.0 - shelf9)); }      // (and thin: stone shows through it)
 #endif
@@ -543,12 +543,12 @@ ${SEA_BED}#endif
 #ifdef BASE
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
 #endif
-    kept1 = max(farm, busy); if (timber > 0.0) wood = woodland(timber + RAGGED, h, steep, farm, busy);
+    kept1 = max(farm, busy); if (timber > 0.36) wood = woodland(timber + RAGGED, h, steep, farm, busy);
     if (farm > 0.01) {
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
-      vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.098, 0.136, 0.044) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.162, 0.176, 0.070) : vec3(0.37, 0.315, 0.095);
+      vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.098, 0.136, 0.044) : k < 0.72 ? vec3(0.124, 0.092, 0.064) : k < 0.9 ? vec3(0.162, 0.176, 0.070) : vec3(0.37, 0.315, 0.095);
       // whoever works a field drives up and down it in straight lines, the same width every time: every second swath leans the other way and is a little paler; the plough leaves
       // furrows, the drill leaves rows; grass that is only grazed has none of it. (the lines are straighter than the hedges, and turned a little otherwise in every field)
       float turn9 = (k2 - 0.5) * 0.36, till = k < 0.3 || k > 0.9 ? 1.0 : k > 0.55 && k < 0.72 ? 0.8 : 0.35; vec2 f9 = townUV(vHome) + vec2(150.0, 60.0) * (big - 0.5); f9 = vec2(f9.x - turn9 * f9.y, f9.y + turn9 * f9.x);
@@ -566,15 +566,19 @@ ${SEA_BED}#endif
       float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
       // (up the hill, over some twenty metres, the fields have dry walls instead: narrow, straighter, grey, dark along the foot of the side away from the light)
       float up1 = smoothstep(19.0, 25.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
-      crop = mix(crop, vec3(0.036, 0.046, 0.020), 0.7 * wall1 * (1.0 - smoothstep(0.9, 2.2 + metre, edge1)) * min(1.0, 2.6 / metre));
-      crop = mix(crop, vec3(0.215, 0.202, 0.180) * (0.35 + 1.3 * soil.b), 0.95 * wall1 * (1.0 - smoothstep(0.45, 0.75 + metre, edge1)) * min(1.0, 1.3 / metre));
+      crop = mix(crop, vec3(0.074, 0.088, 0.034) * (0.7 + 0.6 * fine), 0.75 * wall1 * (1.0 - smoothstep(1.2, 3.2 + metre, edge1 + 3.0 * tuft)) * min(1.0, 3.4 / metre));      // (nettles and long grass the plough does not reach)
+      crop = mix(crop, vec3(0.036, 0.046, 0.020), 0.6 * wall1 * (1.0 - smoothstep(0.7, 1.5 + metre, edge1)) * min(1.0, 2.0 / metre));
+      crop = mix(crop, vec3(0.158, 0.150, 0.128) * (0.35 + 1.3 * soil.b), 0.90 * wall1 * (1.0 - smoothstep(0.40, 0.60 + 0.8 * metre, edge1)) * min(1.0, 0.95 / metre));
       // a track to the farms along every third row of fields or so, beside its hedge: two pale ruts with grass between them, worn wide in soft places
       if (metre < 9.0 && fract(sin(id.y * 91.7) * 4375.5) > 0.64) {
-        float off9 = abs(fr.y * 104.0 - 6.4 + 3.0 * (mid - 0.5) + 1.2 * (fine - 0.5)), wide9 = 1.45 + 1.0 * smoothstep(0.55, 0.70, mid);
-        float worn9 = (1.0 - smoothstep(wide9, wide9 + 0.35 + metre, off9)) * min(1.0, 2.6 / metre), crown9 = (1.0 - smoothstep(0.30, 0.55, off9)) * (1.0 - smoothstep(0.3, 0.8, metre));
-        crop = mix(crop, vec3(0.255, 0.222, 0.166) * (0.55 + 0.9 * soil.b), 0.85 * worn9 * (1.0 - 0.8 * crown9)); hedge *= 1.0 - worn9;
+        float off9 = abs(fr.y * 104.0 - 6.4 + 1.6 * (mid - 0.5) + 0.7 * (fine - 0.5)), wide9 = 1.30 + 0.5 * smoothstep(0.55, 0.70, mid);
+        float worn9 = (1.0 - smoothstep(wide9, wide9 + 0.35 + metre, off9)) * min(1.0, 2.6 / metre), crown9 = (1.0 - smoothstep(0.40, 0.62 + 0.4 * metre, off9)) * (1.0 - smoothstep(0.5, 1.3, metre));
+        crop = mix(crop, vec3(0.092, 0.108, 0.042) * (0.7 + 0.6 * fine), 0.70 * (1.0 - smoothstep(wide9 + 0.6, wide9 + 1.6 + metre, off9 + 2.0 * tuft)) * min(1.0, 4.0 / metre));      // (the verge it runs in)
+        crop = mix(crop, mix(vec3(0.205, 0.172, 0.122), vec3(0.232, 0.212, 0.172), smoothstep(0.40, 0.62, fine)) * (0.78 + 0.44 * soil.b), 0.85 * worn9 * (1.0 - 0.85 * crown9)); hedge *= 1.0 - worn9;
       }
-      alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge * (1.0 - up1)), farm * (1.0 - busy));
+      if (uSunDir.y < 0.24) crop = mix(crop, vec3(dot(crop, vec3(0.30, 0.59, 0.11))) * vec3(1.03, 1.0, 0.88), 0.34 * (1.0 - smoothstep(0.03, 0.24, uSunDir.y))) * mix(0.74, 1.0, smoothstep(0.03, 0.24, uSunDir.y)) * (1.0 - 0.30 * smoothstep(4.8, 6.6, uLamps));      // (colour goes out of things with the light: after sunset the corn shone among black hills)
+      float field9 = smoothstep(0.20, 0.58, farm + 0.36 * (fine - 0.5) + 0.20 * (mid - 0.5) + 0.60 * tuft) * (1.0 - busy); lift *= 1.0 - field9; rocky *= 1.0 - field9;      // (the light and dark of bushes and of the rock under it stayed on the corn without them: black cracks)
+      alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge * (1.0 - up1)), field9);      // (tilled or not: half a field laid over half a hillside showed the heather through the corn, and its corners as ruled lines on the hill)
     }
     if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
 ${TOWN_GROUND}
@@ -621,7 +625,7 @@ ${TOWN_GROUND}
 #endif
   if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 7.0 - 6.0 * uEase) {
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
-    woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
+    if (beside > 0.515) woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
 #ifdef TOWN
     woodShade = mix(woodShade, 1.0, kept1);
 #endif
@@ -656,13 +660,17 @@ ${TOWN_GROUND}
     float thread = mix(0.95, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 0.8 * mid + 0.9 * smoothstep(0.42, 0.62, fine)),      // (a pool here, a trickle between stones there)
       core = (1.0 - smoothstep(thread, thread + 0.3 + 0.5 * metres, off1)) * min(1.0, 2.2 * thread / metres) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(3.5, 7.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);      // (it sinks into the sand)
 #ifdef TOWN
-    core *= 1.0 - inTown(townUV(vHome));
+    core *= (1.0 - inTown(townUV(vHome))) * (1.0 - 0.97 * smoothstep(0.10, 0.32, kept1));      // (through a field it runs in a ditch under its rushes: broken black threads over the corn were cracks in a painting)
 #endif
 #ifdef BASE
     core *= smoothstep(0.90, 1.10, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0)));
 #endif
     // (rushes and willow along its banks where the ground is gentle)
-    alb = mix(alb, vec3(0.040, 0.054, 0.024) * (0.5 + 1.1 * fine) * (1.0 + 1.4 * tuft), 0.86 * smoothstep(0.34, 0.54, mid + 0.8 * (heathN - 0.5) + 0.10) * (1.0 - smoothstep(thread + 1.0, thread + 7.5, off1 + 9.0 * tuft + 7.0 * (fine - 0.5))) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
+    float bank5 = 0.86;
+#ifdef TOWN
+    bank5 -= 0.30 * min(1.5 * kept1, 1.0);      // (between fields it is long grass with a few alders, not a stroke of ink)
+#endif
+    alb = mix(alb, vec3(0.046, 0.062, 0.027) * (0.55 + 1.05 * fine) * (1.0 + 1.4 * tuft), bank5 * smoothstep(0.34, 0.54, mid + 0.8 * (heathN - 0.5) + 0.10) * (1.0 - smoothstep(thread + 1.0, thread + 7.5, off1 + 9.0 * tuft + 7.0 * (fine - 0.5))) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
     if (core > 0.0) {
       float fall = textureLod(uNoise, vNormal.y < 0.74 ? vec2(laid.x / 7.0, vWorld.y / 60.0 + 0.12 * uTime) : laid / 13.0 + 0.04 * uTime, log2(metres * 28.0)).g, white = smoothstep(0.05, 0.26, steep) * smoothstep(0.46, 0.64, fall + 0.16 * smoothstep(0.14, 0.45, steep) + 0.30 * (mid - 0.5)) * mix(1.0, 0.62, smoothstep(0.5, 3.0, metres));      // (from further off the dark pools and stones between the falls take their share of it: a white line down every hill was a road)
       alb = mix(alb, mix(vec3(0.036, 0.035, 0.026), vec3(0.50, 0.53, 0.54), white), 0.92 * core); burn = core * (1.0 - white) * (1.0 - 0.75 * smoothstep(0.025, 0.11, steep)); rocky *= 1.0 - core; wood *= 1.0 - core; lift *= 1.0 - core;
@@ -855,7 +863,7 @@ ${WEAR_LOOK_IN}  if (gloss > 0.0) {                                         // g
       if (late > 0.0) { vec3 over = skyLut(normalize(vec3(rd.x, 0.45, rd.z))); col += late * ((skyLut(normalize(vec3(uSunDir.x, 0.16, uSunDir.z))) * 0.55 + mix(over, vec3(dot(over, vec3(0.25, 0.60, 0.15))), 0.5) * 0.65) * (alb + 0.010) * 1.1 + skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.10, rd.z))) * 0.06 * pow(1.0 - max(-rd.y, 0.0), 3.0)); }
     }
     else col += alb * vec3(0.95, 1.0, 0.93) * (0.55 + 0.45 * nf.y + 0.12 * nf.z) * (0.55 + 0.45 * smoothstep(-0.5, 11.0, vField.y)) * (0.55 + 0.16 * uLamps) * ${WEAR_STRIPS};
-${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (abs(code - 1.0) < 0.01) { col = mix(col, vec3(0.70, 0.76, 0.71), indoors); glow *= 1.0 - indoors; }       // the strip lights burn by day too, evenly
+${WEAR_TOWER}    if (indoors > 0.5) ${WEAR_FLOOR}    if (abs(code - 1.0) < 0.01) { col = mix(col, vec3(0.93, 1.0, 0.95) * mix(0.42, 2.7, smoothstep(0.2, 0.9, -Ng.y)), indoors); glow *= 1.0 - indoors; }       // the strip lights burn by day too: a white tray, and the tubes under it (all one grey they were bars hung in the air)
     if (code > 3.9) { col += glow * vec3(1.0, 0.42, 0.06) * 0.35; glow = 0.0; }
   }
 #endif

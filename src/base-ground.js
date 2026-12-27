@@ -224,6 +224,7 @@ export const GROUND_MAIN = /* glsl */`
         turf = mix(turf, mix(vec3(0.062, 0.060, 0.057) * (0.4 + 0.6 * mix(1.0, tile, 0.4)) * (0.8 + 0.4 * grain), vec3(0.5, 0.5, 0.48), 0.8 * max(line, stop)), road);
       }
       float bareGround = clamp(max(max(max(rut, dirt), road), rut7), 0.0, 1.0);
+      if (uSunDir.y < 0.24) { float low0 = 1.0 - smoothstep(0.03, 0.24, uSunDir.y); turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.59, 0.11))) * vec3(1.04, 1.0, 0.84), 0.40 * low0) * (1.0 - 0.24 * low0); }      // (its green goes with the light, as the corn's does: at dusk it was a billiard table before a black hill)
       alb = mix(alb, turf, kept * (1.0 - rocky)); blade = (1.0 - bareGround) * kept * (1.0 - run2) * (0.4 + 0.6 * tile); water = puddle = 0.7 * wetHollow * kept * (1.0 - run2);
       // gravel along the shoulder, that thins out into the grass, stone by stone
       float off = max(ay - RUN.y - 5.0, ax - RUN.x - 24.0) + eat, verge = 1.0 - smoothstep(0.7, 3.6, off + 5.0 * (grain - 0.5) + 2.0 * ragged);

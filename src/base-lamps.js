@@ -108,7 +108,7 @@ void main() {
   float spread = (0.34 + 0.70 * k) * mix(1.0, 0.5, weed); vec2 tip = out2 * spread + bend * 1.2;
   vec3 q = vec3(p.x, 0.0, p.y); float root = (box < 20.0 ? 0.11 : box < 60.0 ? 0.17 : 0.30) * mix(1.0, 0.25, weed);      // (cut grass stands apart, a carpet; a weed comes out of one root)
   q.xz += out2 * root * (0.4 + k) + tip * high * t * t; q.y = high * t * (1.0 - 0.30 * dot(tip, tip) * t) * step(0.001, high) - 0.01;
-  float wide = max(0.0016 + 0.0016 * k, dist * uPix * 0.75) * (1.0 - 0.5 * t) * step(0.001, high);
+  float wide = max(0.0018 + 0.0018 * k, dist * uPix * 0.95) * (1.0 - 0.35 * t) * step(0.001, high);      // (its tip is thinner than a point of the picture and comes out as a row of dots: pale straw on green they were strings of beads, so it ends in the ground's own colour, below)
   q.xz += across * aBlade.z * wide;
   vec4 wp = modelMatrix * vec4(q, 1.0);
   // colour: dark at the root, green, straw where it is dry and at the tips; a flower here and there
@@ -117,7 +117,7 @@ void main() {
   float bloom = step(0.62, wave(p / 11.0 + 9.0)) * step(0.86, fract(n * 53.3)) * step(0.7, k); alb = mix(alb, fract(n * 11.0) < 0.55 ? vec3(0.62, 0.60, 0.54) : vec3(0.60, 0.42, 0.03), bloom * step(0.9, t));
   // further off, and after dark, a blade must not stand out from the field it grows in: it takes the colour that the ground there has (base-ground.js, turf)
   float low3 = smoothstep(0.5, 7.0, dist) * (1.0 - smoothstep(0.10, 0.45, uSunHere.z));
-  { float same = max(max(smoothstep(6.0, 34.0, dist) * 0.75, 0.90 * low3), clamp(uLamps * 0.16, 0.0, 0.92)); vec3 field = mix(vec3(0.135, 0.150, 0.064), vec3(0.205, 0.176, 0.092), clamp(patchy * 1.3 - 0.35, 0.0, 1.0)) * mix(0.8, 1.3, k); alb = mix(alb, field * mix(0.95, 1.2, t), same) * (1.0 - 0.28 * smoothstep(5.0, 6.8, uLamps)); }
+  { float same = max(max(smoothstep(6.0, 34.0, dist) * 0.75, 0.90 * low3), clamp(uLamps * 0.16, 0.0, 0.92)); same = max(same, 0.28 + 0.52 * t * t); vec3 field = mix(vec3(0.135, 0.150, 0.064), vec3(0.205, 0.176, 0.092), clamp(patchy * 1.3 - 0.35, 0.0, 1.0)) * mix(0.8, 1.3, k); alb = mix(alb, field * mix(0.95, 1.2, t), same) * (1.0 - 0.28 * smoothstep(5.0, 6.8, uLamps)); }
   vec3 rd = normalize(wp.xyz - cameraPosition), face = normalize(vec3(out2.x, 0.55, out2.y));
   vec3 N = normalize(mat3(modelMatrix) * face); float sunny = dot(N, uSunDir);
   float root2 = max(t, 0.9 * smoothstep(4.0, 20.0, dist));      // (the dark at a blade's foot is for close by: from ten metres off short grass was black stubs)

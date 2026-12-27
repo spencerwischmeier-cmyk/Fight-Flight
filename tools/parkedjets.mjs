@@ -56,7 +56,7 @@ for (const id of WHO) {
   const n = kind.length, buf = Buffer.alloc(4 + n * 7 + idx.length * 2); buf.writeUInt16LE(n, 0); buf.writeUInt16LE(idx.length / 3, 2);
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) buf.writeInt16LE(Math.round(pos[i * 3 + k] * 1000), 4 + i * 7 + k * 2); buf.writeUInt8(kind[i], 4 + i * 7 + 6); }
   idx.forEach((v, i) => buf.writeUInt16LE(v, 4 + n * 7 + i * 2));
-  out[id] = { data: buf.toString('base64'), low: +low.toFixed(3), legs: M.anchors.gear.map(g => [+(-g.z).toFixed(2), +g.x.toFixed(2)]), long: [+(-M.size.box.min[2]).toFixed(2), +(-M.size.box.max[2]).toFixed(2)], span: +M.size.span.toFixed(2), hinge: [M.parts.canopy].map(g => { g.computeBoundingBox(); return [g.boundingBox.min.toArray(), g.boundingBox.max.toArray()].map(a => a.map(x => +x.toFixed(2))); })[0] };
+  out[id] = { data: buf.toString('base64'), low: +low.toFixed(3), legs: M.anchors.gear.map(g => [+(-g.z).toFixed(2), +g.x.toFixed(2)]), long: [+(-(M.size.box.min.z ?? M.size.box.min[2])).toFixed(2), +(-(M.size.box.max.z ?? M.size.box.max[2])).toFixed(2)], span: +M.size.span.toFixed(2), hinge: [M.parts.canopy].map(g => { g.computeBoundingBox(); return [g.boundingBox.min.toArray(), g.boundingBox.max.toArray()].map(a => a.map(x => +x.toFixed(2))); })[0] };
   console.log(id, idx.length / 3, 'triangles', n, 'corners', buf.length, 'bytes; lowest', low, out[id].hinge, Object.entries(piles).map(([k, G]) => k + G.T.length).join(' '));
 }
 writeFileSync(new URL('../src/base-yard-jets.js', import.meta.url), `// Made by tools/parkedjets.mjs from the aircraft's own shapes: do not edit. x to the right, y up, nose toward -z, metres.
