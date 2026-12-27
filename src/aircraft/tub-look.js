@@ -43,7 +43,7 @@ vec3 tubLook(vec3 p, float px, out float sunny, out float open, out vec3 glow) {
   if (edge < 0.0) {      // the deck round the tub: its rim worn, behind the seat a shelf in bays, a box of radio in some of them, a loom along the middle
     if (ro.z > z1) { vec2 g = vec2(ro.x * 4.6 + 0.5, (ro.z - z1) * 4.2), k = floor(g), f = fract(g); float own = fract(sin(dot(k, vec2(12.99, 78.23))) * 43758.5), in1 = smoothstep(0.0, 0.05, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) - 0.09);
       c *= mix(0.95, mix(0.55, own > 0.45 ? 1.9 : 0.85, in1), fine); c *= 1.0 + 0.9 * fine * smoothstep(0.014, 0.008, abs(ro.x - 0.03 * sin(ro.z * 9.0))); }
-    return c * (0.8 + 0.5 * smoothstep(-0.03, -0.012, edge));
+    return c * (1.45 + 0.6 * smoothstep(-0.03, -0.012, edge));
   }
   // the tub's own walls, its floor, the panel ahead and the bulkhead behind
   vec3 way = (mix(vec3(lo, -1.12, z0), vec3(hi, 9.0, z1), step(0.0, rd)) - ro) * inv; float t = min(min(way.x, way.y), way.z); int what = t == way.x ? 0 : t == way.y ? 1 : 2;

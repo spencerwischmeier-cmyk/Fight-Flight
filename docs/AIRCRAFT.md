@@ -265,6 +265,10 @@ What it found, all of it older than ten rounds:
 - **The wells are cut on a grid that begins at the fixed skin's widest point** (`skinGrid`): move a fixed wing end by centimetres and a wheel's folding, or a triangle at the edge of a well, can change.
   `geartest <id>` prints the folding to write down.
 
+Round 21, on the pipes: `K.nozzle`'s collar comes down from the skin's edge to the petals as a cone over all the room before the hinges (`down`; it was a cliff in seven centimetres, and in its own shade a dark hood with corners over
+every pipe that sits low), and in `withPetals` the part of the pipes' picture ahead of the petals is baked dull, not a mirror of the dark sky overhead. lb09 has a collar of its own in place of a groove thirty centimetres deep
+(a black tyre round the pipe); its pipe stands out so little that `pinchFrom` gives it numbers of its own.
+
 ## Looking into the cockpit from outside (round 21: `src/aircraft/tub-look.js`)
 
 Under the glass the body's skin runs on, painted black (`openWell`, alpha 0.3 on the colour sheet): a pilot's head and shoulders stood on a black table. The skin's shader now takes every dot with that alpha for a window and
