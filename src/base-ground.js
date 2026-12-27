@@ -238,7 +238,7 @@ export const GROUND_MAIN = /* glsl */`
       float die = dice(id), day = dice(vec2(floor((id.x + floor(dice(vec2(id.y, 3.0)) * 6.0)) / 5.0), id.y + 40.0)), tone = mix(mix(day, die, 0.28), 0.5, smoothstep(3.0, 9.0, W)),      // (poured in lanes, five slabs or so a day: each its own colour looked like a chessboard)
         creep = 0.012 + near * (0.012 * smoothstep(0.40, 0.75, grain) + 0.014 * ragged);      // (a finger wide or two: at a hand and more it bulged like a snake through the low film)
       creep = max(creep, 0.006); float joint = max(band(min(at.x, cell.x - at.x), 0.0, creep, w.x), band(min(at.y, cell.y - at.y), 0.0, creep, w.y));
-      vec3 pave = mix(vec3(0.098, 0.095, 0.089), mix(vec3(0.232, 0.223, 0.203), vec3(0.200, 0.195, 0.184), run), slabs);
+      vec3 pave = mix(vec3(0.098, 0.095, 0.089), mix(vec3(0.232, 0.223, 0.203), vec3(0.190, 0.185, 0.174), run), slabs);
       float stone = 1.0, bold = 1.0;
       if (uFine > 0.5) {
         // each slab its own piece of the photograph (its grooves run across the runway), so nothing ever comes round again; the tar shoulder two pieces, mixed
@@ -252,7 +252,7 @@ export const GROUND_MAIN = /* glsl */`
           float k = smoothstep(0.40, 0.60, grain + 0.3 * ragged);
           stone = mix(photo(uAsphalt, b, 0.25, 0.395), photo(uAsphalt, vec2(-b.y, b.x) + 1.3, 0.186, 0.395), k); unevenness = 0.8 * (stone - mix(photo(uAsphalt, b + toSun2, 0.25, 0.395), stone, k));
         }
-        stone = mix(stone, 1.0, even); bold = mix(1.0, stone, slabs > 0.5 ? mix(0.38, 0.62, run) : 0.82);      // (brushed concrete, trodden for years: as bold as the photograph it was scratched plaster, on the forecourts most of all)
+        stone = mix(stone, 1.0, even); bold = mix(1.0, stone, slabs > 0.5 ? mix(0.38, 0.52, run) : 0.82);      // (brushed concrete, trodden for years: as bold as the photograph it was scratched plaster, on the forecourts most of all)
         pave *= (1.0 + 0.30 * ragged) * bold * (0.80 + 0.36 * grain) * (0.72 + 0.50 * patchy) * mix(1.0, 0.72 + 0.50 * tone, slabs);
         // a slab in thirty broken out and laid again in tar or in new concrete; and rain has carried dirt along the joints
         float mend = step(0.965, dice(id + 31.0)) * slabs * step(0.35, at.x) * step(at.x, 7.1) * step(0.3, at.y) * step(at.y, 5.2) * (1.0 - smoothstep(1.0, 4.0, W));
@@ -263,7 +263,7 @@ export const GROUND_MAIN = /* glsl */`
         if (slabs > 0.5 && W < 0.7) {
           float h3 = dice(id + 17.0);
           if (h3 > 0.74) {
-            vec2 c3 = fract(h3 * 97.0) < 0.6 ? at : at.yx * vec2(cell.x / cell.y, cell.y / cell.x); float s3 = h3 * 240.0, wob = (0.06 + 0.16 * fract(h3 * 131.0)) * sin(c3.y * (0.4 + 0.8 * fract(h3 * 29.0)) + s3) + 0.055 * sin(c3.y * 2.7 + s3 * 1.7) + 0.030 * sin(c3.y * 7.1 + s3 * 2.9) + 0.012 * sin(c3.y * 19.0 + s3) + 0.09 * (grain - 0.5);
+            vec2 c3 = fract(h3 * 97.0) < 0.6 ? at : at.yx * vec2(cell.x / cell.y, cell.y / cell.x); float s3 = h3 * 240.0, wob = (0.05 + 0.12 * fract(h3 * 131.0)) * sin(c3.y * (0.4 + 0.5 * fract(h3 * 29.0)) + s3) + 0.022 * sin(c3.y * 2.7 + s3 * 1.7) + 0.008 * sin(c3.y * 7.1 + s3 * 2.9) + 0.05 * (grain - 0.5);
             float d3 = abs(c3.x - cell.x * (0.22 + 0.56 * fract(h3 * 41.0)) - 3.4 * wob), wide3 = 0.020 + 0.026 * smoothstep(0.4, 0.7, blades);
             pave = mix(pave, vec3(0.040, 0.039, 0.038) * (0.7 + 0.6 * grain), 0.85 * clamp((wide3 + 0.5 * W - d3) / W, 0.0, 1.0) * min(1.0, 2.0 * wide3 / W) * step(c3.y, cell.y * (0.45 + fract(h3 * 53.0))));      // (half of them stop on the way)
           }
@@ -283,13 +283,14 @@ export const GROUND_MAIN = /* glsl */`
       float smear = 0.0, rub = 0.0, oil = 0.0, thin = 0.0;
       if (run > 0.0) {
         float rl = max(lod, log2(w.y));
-        rub = smoothstep(235.0, 330.0, ax) * (1.0 - smoothstep(395.0, 455.0, ax)) * (exp(-(ay - 2.6) * (ay - 2.6) / 5.8) + 0.45 * exp(-ay * ay / 60.0)) + 0.22 * exp(-(ay - 2.6) * (ay - 2.6) / 3.2);
+        rub = smoothstep(235.0, 330.0, ax) * (1.0 - smoothstep(395.0, 455.0, ax)) * (exp(-(ay - 2.6) * (ay - 2.6) / 5.8) + 0.45 * exp(-ay * ay / 60.0)) + 0.30 * exp(-(ay - 2.6) * (ay - 2.6) / 3.2);
         // where jets stand and run up before they go: scorched, in fans that open toward the end
         float back = ax - 446.0;
         if (rub > 0.004 || back > 0.0) { smear = textureLod(uNoise, vec2(b.x / 260.0, b.y / 5.5), rl + 5.5).r; thin = textureLod(uNoise, vec2(b.x / 170.0 + 0.4, b.y / 1.25), rl + 7.6).g; }
         oil = 0.75 * smoothstep(0.0, 14.0, back) * (1.0 - smoothstep(30.0, 52.0, back)) * exp(-pow(ay / (3.0 + 0.10 * max(back, 0.0)), 2.0)) * (0.5 + smear);
       } else oil = apron * smoothstep(0.60, 0.72, textureLod(uNoise, b / 23.0, lod + 3.5).r) * smoothstep(0.45, 0.6, patchy) + taxi * 0.4 * exp(-(b.y - TAXI.x) * (b.y - TAXI.x) / 2.6);
       pave *= 1.0 - 0.55 * min(oil, 1.0);
+      pave *= 1.0 - run * exp(-ay * ay / 64.0) * (0.17 + 0.26 * patchy);      // (years of rubber dust and breath: the middle third of any runway is darker than its edges)
       // (round 22) where everybody comes out of the end link and swings round into line, tyres scrub: pairs of dark bends that cross, no two alike; and what drips from engines that wait there
       if (uFine > 0.5 && ax > 370.0 && ax < 490.0 && b.y > -36.0 && b.y < 15.0 && W < 1.6) {
         float bend = 0.0, ww = w.x + w.y;
@@ -304,7 +305,7 @@ export const GROUND_MAIN = /* glsl */`
         pave *= 1.0 - 0.66 * min(bend, 1.1) * (0.70 + 0.5 * grain);
       }
       if (uFine > 0.5 && W < 0.5) {      // (drops and small spills, thickest along the middle and where they wait)
-        vec2 dc = b / 0.9, di = floor(dc); float dh = dice(di + 3.7), along9 = max(max(run * exp(-b.y * b.y / 9.0) * (0.25 + 0.75 * smoothstep(380.0, 430.0, ax)), taxi * exp(-sqr1(b.y - TAXI.x) / 3.0)), 0.55 * apron * (1.0 - fore));
+        vec2 dc = b / 0.9, di = floor(dc); float dh = dice(di + 3.7), along9 = max(max(run * exp(-b.y * b.y / 9.0) * (0.22 + 0.36 * smoothstep(380.0, 430.0, ax)), taxi * exp(-sqr1(b.y - TAXI.x) / 3.0)), 0.55 * apron * (1.0 - fore));
         if (dh > 1.0 - 0.34 * along9) { vec2 dp = fract(dc) - 0.5 - 0.5 * (vec2(fract(dh * 77.0), fract(dh * 131.0)) - 0.5); float dr = (0.07 + 0.20 * fract(dh * 53.0) * fract(dh * 53.0)) * (1.0 + 0.8 * (blades - 0.5)); pave *= 1.0 - 0.52 * (1.0 - smoothstep(0.55 * dr, dr + W, length(dp))) * min(1.0, 3.0 * dr / W); }
       }
       // (paint goes first where the stone stands proud, and along every crack)
