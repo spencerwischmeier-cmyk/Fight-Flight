@@ -141,6 +141,20 @@ export const SFX = {
   shipBreak: { gain: 0.7, files: ["shipbreak-1"] },
   towerFall: { gain: 0.65, files: ["towerfall-1"] },
   bowSlam: { gain: 0.55, files: ["bowslam-1"] },
+  uiStart: { gain: 0.7, files: ["uistart-1"] },
+  uiOpen: { gain: 0.45, files: ["uiopen-1"] },
+  uiNext: { gain: 0.4, files: ["uinext-1"] },
+  uiLaunch: { gain: 0.65, files: ["uilaunch-1"] },
+  uiStamp: { gain: 0.7, files: ["uistamp-1"] },
+  tableWake: { gain: 0.6, files: ["tablewake-1"] },
+  tableOff: { gain: 0.5, files: ["tableoff-1"] },
+  markFoe: { gain: 0.42, files: ["markfoe-1"] },
+  markFriend: { gain: 0.4, files: ["markfriend-1"] },
+  markGoal: { gain: 0.45, files: ["markgoal-1"] },
+  tableScan: { gain: 0.35, files: ["tablescan-1"] },
+  tableHit: { gain: 0.45, files: ["tablehit-1"] },
+  tableHum: { gain: 0.4, files: ["tablehum-1"], loop: true },
+  hallNight: { gain: 0.45, files: ["hallnight-1"], loop: true },
 };
 
 // who is speaking, as shown beside the words on screen
