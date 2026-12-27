@@ -268,7 +268,7 @@ export class Trees {
     const painted = this.u.uPics.value?.image?.width > 1; if (home && !painted) this.wanting?.();
     this.mesh.visible = !!(home && home.tex && painted);
     if (this.inside && home?.field) this.mesh.visible = false;
-    this.under.visible = this.mesh.visible && !smooth && spare < 2 && c.y < 1500;
+    if (this.under) this.under.visible = this.mesh.visible && !smooth && spare < 2 && c.y < 1500;
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
     this.u.uEye.value.set(dx, dz); if (this.lie) { this.u.uWorn.value = this.lie.uWorn.value; this.u.uWornAt.value = this.lie.uWornAt.value; }
@@ -282,7 +282,7 @@ export class Trees {
     const { isl } = home, k = v => Math.min(isl.n, Math.max(0, Math.round((v + isl.radius) / isl.cell))), low = this.all && !smooth && spare === 0 && c.y - Math.max(0, isl.h?.[k(dz) * (isl.n + 1) + k(dx)] ?? 0) < RINGS[2].under;
     if (low) this.u.uMid2.value.set(dx + fx * RINGS[2].ahead, dz + fz * RINGS[2].ahead);
     this.mesh.geometry.instanceCount = low ? this.all : Math.round(this.count * (smooth ? 0.6 : 1 - 0.1 * spare));
-    this.under.geometry.instanceCount = Math.round(this.count * (1 - 0.1 * spare));
+    if (this.under) this.under.geometry.instanceCount = Math.round(this.count * (1 - 0.1 * spare));
   }
   // the trees round the airfield are drawn by around.js: none of these there, and none at all for whoever is well inside that country
   stood(yes, c) {

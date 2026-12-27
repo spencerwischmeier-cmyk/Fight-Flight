@@ -14,7 +14,8 @@ const thick = Array.from({ length: 60 }, () => puff('soot', 0.75, -14)), f = [0,
 check('sixty puffs over the whole picture: only so many are laid', f[0] < 45 && f[1] < f[0] && f[2] < f[1] && f[3] < f[2] && f[3] > 5, f.map(x => x.toFixed(0)).join(' ') + ' pictures, of ' + (60 * 0.62 | 0));
 check('smoke behind the eye does not count against what is ahead', lay([...Array.from({ length: 60 }, () => puff('soot', 0.4, 40)), puff('soot', 0.4, -40)], 3, ahead).at(-1).sm > 0.2);
 const fire = [puff('fire', 0.2), puff('flash', 0.2), puff('spark', 0.2), puff('flare', 0.2), puff('boil', 0.1), puff('ember', 0.3)];
-check('fire, flashes, sparks and flares are never touched', JSON.stringify(lay(fire, 3, ahead)) === JSON.stringify(lay(fire, 0, ahead)) && lay(fire, 3, ahead).length === 6);
+// (seven of six: a flare is a point and its glow)
+check('fire, flashes, sparks and flares are never touched', JSON.stringify(lay(fire, 3, ahead)) === JSON.stringify(lay(fire, 0, ahead)) && lay(fire, 3, ahead).length === 7);
 const { treeCells, Trees } = await import('../src/trees.js'); const all = treeCells().length;
 const T = Object.assign(Object.create(Trees.prototype), { homes: [{ isl: { x: 0, z: 0, radius: 3000 }, tex: {}, stale: false }], count: all, step: 1, mesh: { visible: false, geometry: {} }, u: { uPics: { value: { image: { width: 1024 } } }, uGround: { value: 1 }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() } }, _wear(h) { this.now = h; } });
 const cam = y => ({ position: new THREE.Vector3(0, y, 0), matrixWorld: new THREE.Matrix4() }), trees = [0, 1, 2, 3].map(k => { T.update(cam(500), false, k); return T.mesh.geometry.instanceCount; });
