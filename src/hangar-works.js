@@ -248,13 +248,15 @@ export function makeWorks(game) {
       if (shy) { shy = false; if (j.burn) j.burn.color.setRGB(...COOL); if (!lit) blaze(0, 0, 0, 8); } return;
     }
     shy = true;
-    if (j.sun) j.sun.intensity = up ? 0.42 : 0.09;
+    if (j.sun) j.sun.intensity = up ? 1.1 : 0.09;
     if (!j.burn || lit || !cam?.position) return;
     v.copy(cam.position).sub(j.group.position).applyQuaternion(turn.copy(j.group.quaternion).invert());
-    const at = Math.atan2(v.x, v.z) + 1.05;      // (from where it is looked at, some sixty degrees round, and higher, round 26: at ninety its light only raked past, and a black aircraft seen from ahead on an upright phone was black)
-    if (up) room.fire(SHY[0] * 4, SHY[1] * 4, SHY[2] * 4, Math.sin(at + 1.55) * 16, 3.4, Math.cos(at + 1.55) * 16);      // (in the hall it stands behind the aircraft, a little aside: it is seen against the floor that lamp lights)
-    j.burn.color.setRGB(...SHY); j.burn.intensity = up ? 10000 : 8000;
-    j.burn.position.set(Math.sin(at) * 20, 9, Math.cos(at) * 20).applyQuaternion(j.group.quaternion).add(j.group.position);
+    // (round 27: like a car under the edge of a cloth. This lamp stands on the side of whoever looks, some fifty degrees round, and models the flank he sees; the faint big light, always from ahead on its left, draws the other edge.
+    // Round 26 had both of them on the far side: from the page's own places the aircraft was a black shape before a lit floor)
+    const eye = Math.atan2(v.x, v.z), at = eye - 0.85;
+    if (up) room.fire(SHY[0] * 5, SHY[1] * 5, SHY[2] * 5, Math.sin(eye + 2.6) * 16, 3.4, Math.cos(eye + 2.6) * 16);      // (in the hall it stands behind the aircraft, a little aside: it is seen against the floor that lamp lights)
+    j.burn.color.setRGB(...SHY); j.burn.intensity = up ? 5200 : 8000;
+    j.burn.position.set(Math.sin(at) * 20, 8, Math.cos(at) * 20).applyQuaternion(j.group.quaternion).add(j.group.position);
   }
   // `cam`: where it is looked at from
   function frame(dt, cam) {

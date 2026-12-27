@@ -215,11 +215,12 @@ void main() {
     float edge = (0.98 + 0.55 * x - 0.75 * x * x) * (1.0 + 0.07 * (wave - 0.5) * (1.0 - x)) * (z < 0.0 ? 0.86 : 1.0);
     float rr = r / edge + (n.x * 0.9 + n.y * 0.7) * (0.10 + 1.25 * x);
     float body = slope(1.12, 0.25, rr) * (1.0 - slope(0.62, 1.0, x + n.y * 0.35));
+    float within = z < 0.0 ? mix(0.30, 0.75, uNoon) : 1.0; body *= within;      // (round 27: inside the pipe the gas is thin and clear, one sees the rings and the hot plates through it; the violet begins at the lip)
     body *= slope(x * 1.25 - 0.62, x * 1.25 - 0.12, n.x + 0.5 + 0.25 * (1.0 - rr));                  // the ragged tail
     float on = slope(head + 0.2, head - 1.6, z + n.x * 1.5);                                         // the plume reaching out
     body *= mix(1.0, 0.15 + 1.75 * (n.y + 0.5), 0.35 + 0.65 * slope(0.0, 0.6, x));                        // streaks in it, stronger as it goes
     float fade = exp(-(1.75 + 2.2 * uNoon) * x) * on;
-    float core = (0.22 * exp(-r * r / 0.30) * exp(-9.0 * x) + 0.55 * thread * exp(-r * r / 0.05) * exp(-(3.0 + 3.0 * uNoon) * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
+    float core = (0.22 * within * exp(-r * r / 0.30) * exp(-9.0 * x) + 0.55 * thread * exp(-r * r / 0.05) * exp(-(3.0 + 3.0 * uNoon) * x)) * on;   // hot gas filling the mouth, and a thin thread on down the middle
     float diamond = lengthwise * 0.30 * slope(0.75, 0.0, r) * exp(-0.52 * z / cell) * step(0.0, z) * on;
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
     float bz = (z - head * 0.80 + n.x * 2.0) / 1.7;

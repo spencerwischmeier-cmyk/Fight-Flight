@@ -420,7 +420,7 @@ function withPetals(m, U) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PIPE_METAL)      // (JETS, round 26: collar, petals and their inner faces: aircraft/pipe-look.js)
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
-        outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + vec3(0.75, 0.72, 1.0) * uHot.y * (0.25 + 0.9 * vPipe.y);
+        outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + (vec3(1.0, 0.56, 0.24) * ((0.06 + 1.05 * vPipe.y * vPipe.y) * (0.72 + 0.56 * vPipe.z)) + vec3(0.16, 0.17, 0.46) * (1.0 - vPipe.y)) * uHot.y;      // (round 27: gold deep in, plate by plate, and a breath of violet at the lip. It was one lilac light all the way: the whole pipe was a white lamp)
       }
       #include <opaque_fragment>`);
   };
@@ -458,7 +458,7 @@ function pipeShapes(model) {
 }
 const PIPE_R = 0.66;                                // the radius of a pipe's mouth where an aircraft's `flameWide` is 1, metres
 // The back wall itself: looking up a real pipe you see the turbine's cone, and round it the rings and spokes that hold
-// the flame. They glow first, with darkness between them; in full burner it is all one glare. (Its disc's own uv.)
+// the flame. They glow first, with darkness between them; in full burner the gaps are fire too, but one still sees the rings (round 27: it was all one white glare). (Its disc's own uv.)
 // (round 24: the mist lies on it as on everything else. It had none: in a cloud two black leaves stood in the tail of a white aircraft.)
 function makeGlow(veil = null) {
   const bare = new THREE.MeshBasicMaterial({ color: 0x000000 }), m = veil ? veil(bare) : bare, veiled = m.onBeforeCompile;
@@ -471,7 +471,7 @@ function makeGlow(veil = null) {
       float s = abs(fract(a * 14.0) - 0.5) * r * 0.449 * 26.0;
       float iron = max(max(k.x, max(k.y, k.z)), exp(-s * s * 1.6) * smoothstep(0.24, 0.32, r) * 0.8);
       iron = mix(iron, 0.30 + 0.35 * g.y, smoothstep(0.30, 0.25, r));
-      outgoingLight *= mix(0.16 + 1.15 * iron, 1.0, smoothstep(0.8, 6.0, diffuse.r));
+      outgoingLight *= mix(0.16 + 1.15 * iron, 0.46 + 0.80 * iron, smoothstep(0.8, 6.0, diffuse.r));
     }
     #include <opaque_fragment>`);
   };
@@ -480,7 +480,7 @@ function makeGlow(veil = null) {
 }
 // How the back wall of a pipe glows, from how hot it is (0 cold iron, 1 in full burner): black, dull red, orange,
 // yellow-white, as metal does; it cools back down through the same colours.
-function hotIron(c, heat, dry = 0.05) { const h = heat * heat; return c.setRGB(dry + 9.5 * h * (0.35 + 0.65 * heat), 0.42 * dry + 4.6 * h * h, 0.12 * dry + 2.3 * h * h * h); }
+function hotIron(c, heat, dry = 0.05) { const h = heat * heat; return c.setRGB(dry + 6.4 * h * (0.35 + 0.65 * heat), 0.42 * dry + 2.9 * h * h, 0.12 * dry + 1.0 * h * h * h); }
 
 // ---------------------------------------------------------------- lamps
 // Navigation lights: green on the right wingtip, red on the left, white at the tail, and a red beacon that
@@ -1965,7 +1965,7 @@ export class Jet {
     this.snowy = studio ? 0 : (this.snowy ?? 0) + THREE.MathUtils.clamp((this.snowNear ?? 0) - (this.snowy ?? 0), -0.01, 0.01);      // (the grade comes over in about two seconds at the most sudden)
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? (this.stage?.wall.visible ? 'studio' : 'hall') : game.scenery?.sky ?? 'dusk';      // (the hangar's hall stands in for the painted wall as soon as it has been fetched)
-    const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.underNow = grade.under ?? 0.06; this.day.value.fromArray(grade.day); { const u = this.skin.userData; if (u.ink) u.ink.value = (u.inkOf ?? 0) * (grade.ink ?? 0); } this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
+    const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.underNow = grade.under ?? 0.06; this.day.value.fromArray(grade.day); { const u = this.skin.userData; if (u.ink) u.ink.value = (u.inkOf ?? 0) * (this.skin.metalness > 0.8 ? 0.4 + 0.6 * Math.max(0, grade.ink ?? 0) : grade.ink ?? 0); } this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
     // (the camera looks past the aircraft into a low sun or the moon: PAINT_SKY. All of it within some twenty degrees, nothing beyond seventy; half when a hill has the sun)
     { const v = this._v.copy(pos).sub(camera.position), d = v.length(); this.against.value = studio || inside || d < 1 ? 0 : (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.12, 0.5)) * THREE.MathUtils.smoothstep(v.dot(sunDir) / d, 0.35, 0.92) * (1 - 0.5 * (this.hillNow ?? 0)); this.day.value.y *= 1 - 0.3 * this.against.value; }
     // (over a runway or a deck: there at once when put down on it for a film, else over about two seconds)
