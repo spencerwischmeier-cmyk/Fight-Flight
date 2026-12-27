@@ -45,6 +45,11 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **`#free`** a sky by its picture, enemies, where from; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
 - **`#pick`** over the hangar's hall (`game.hangar.open({ pick: true })`: the hall and the aircraft, none of the hangar's own panel): his aircraft along
   the foot, the special weapons at the right, how it flies at the left. `game.menus.pick({ name, say, mission, launch, go, back })`.
+- **The hologram table** (`src/briefing-table.js`, drawn by the game's renderer in the world's place while `game.table.on`; `body.holo`): a campaign or extra
+  mission's briefing. The ground is the world's own (`scenery.heightAt`), the glow is post.js's. What comes up, where and when is `src/briefing-plan.js`: a page
+  of cues for each line read out, with places in metres from the mission's goal; the recorded voice leads (`sound.radio.cur.key`), and with none the lines run by
+  themselves. A new mission needs a plan there or gets the plain sheet (as rivals and the daily sortie do). Drag or the right stick turns it, a pinch brings it nearer,
+  Skip / Replay. `game.table.step(seconds)` for checks: tools/briefingtest.node.mjs (every place on the table) and briefingtest.chrome.mjs (every briefing at three sizes).
 - Pictures: `art/pic-<mission>.webp`, `art/pic-sky-<sky>.webp`, 1040 x 520, photographed in the game; `pictureOf(mission)` chooses. A new mission with none of its
   own shows its sky's. tools/menustest.chrome.mjs walks all of it by finger and by controller, at three sizes.
 

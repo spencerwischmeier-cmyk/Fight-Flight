@@ -196,10 +196,13 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   on('begin', () => { if (page) page.hidden = true; if (free) free.hidden = true; job = null; });
 
+  // over the table a briefing's facts are in two parts: what is to be done, and what is known
+  const tabs = $('br-tabs'), sheet = $('mission-brief'); tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
+
   // from a briefing: "Select aircraft"
   const next = $('br-next');
   if (next && live && H()?.showJet) next.hidden = false;
-  if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; tick(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => M().brief(m.id, true) }); });
+  if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; tick(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
   return { live, front, pick, words, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

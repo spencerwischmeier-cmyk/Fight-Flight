@@ -182,6 +182,7 @@ function draw() {
   frameNo++;
 }
 game.draw = draw;                             // (sky-fade.js: one more frame of what is on screen, to melt from)
+let table = null;                             // the table the campaign's missions are briefed over, once the main menu is up
 const DEPTH_ONLY = [0x8D00];                  // gl.DEPTH_ATTACHMENT
 // The order solid things are drawn in: the aircraft and all that hides what is behind it; then the sky and sea, which
 // are only worked out where nothing has been drawn; then what is counted as solid but laid over the sea (the islands'
@@ -739,7 +740,7 @@ function tick(now) {
       if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
-    draw();
+    if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
     if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
@@ -1103,6 +1104,7 @@ async function boot() {
   for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)
   ui.start.classList.remove('soon');
   document.body.classList.add('ready');
+  if (game.menus?.live) setTimeout(() => import('./briefing-table.js').then(m => { game.table = table = m.installTable({ renderer, world, post }); }).catch(e => console.error('No table for the briefings:', e)), 900);
   allHere = true; warmSoon = 12; skyWait = 40; gov.pause(40);
   const tapped = early; early = null; tapped?.click();
   // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
