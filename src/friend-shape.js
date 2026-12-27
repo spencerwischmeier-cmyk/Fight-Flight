@@ -49,12 +49,14 @@ export function* thin(pos, tri, mat, target) {
     if (t % 900 === 899) yield;
   }
   yield;
+  let edges = 0;
   for (const [key, t] of seen) {
     if (t < 0) continue;
     const a = Math.floor(key / nv), b = key % nv, ex = p[b * 3] - p[a * 3], ey = p[b * 3 + 1] - p[a * 3 + 1], ez = p[b * 3 + 2] - p[a * 3 + 2], nx = N[t * 3], ny = N[t * 3 + 1], nz = N[t * 3 + 2];
     const x = ey * nz - ez * ny, y = ez * nx - ex * nz, z = ex * ny - ey * nx, l = Math.hypot(x, y, z); if (l < 1e-9) continue;
     const d = -(x * p[a * 3] + y * p[a * 3 + 1] + z * p[a * 3 + 2]) / l, w = (ex * ex + ey * ey + ez * ez) * 6;
     plane(a, x / l, y / l, z / l, d, w); plane(b, x / l, y / l, z / l, d, w);
+    if (++edges % 1500 === 0) yield;
   }
   for (let t = 0; t < nt; t++) { score(t); if (t % 700 === 699) yield; }
   const around = v => { const o = []; for (let k = start[v]; k < start[v + 1]; k++) if (!dead[refs[k]]) o.push(refs[k]); const x = extra.get(v); if (x) for (const t of x) if (!dead[t] && !o.includes(t)) o.push(t); return o; };
@@ -154,7 +156,9 @@ export function* middle(model, most = MID_MOST) {
     a.fromArray(S.pos, S.tri[t * 3] * 3); b.fromArray(S.pos, S.tri[t * 3 + 1] * 3).sub(a); c.fromArray(S.pos, S.tri[t * 3 + 2] * 3).sub(a); b.cross(c);
     b.toArray(N, t * 3);          // (as long as the face is big: big faces count for more)
     for (let k = 0; k < 3; k++) { const v = S.tri[t * 3 + k]; if (round.has(v)) round.get(v).push(t); else round.set(v, [t]); }
+    if (t % 900 === 899) yield;
   }
+  yield;
   const n = nt * 3, P = new Float32Array(n * 3), O = new Float32Array(n * 3), C = new Float32Array(n * 3), H = new Float32Array(n * 3), A = new Float32Array(n * 3), D = new Float32Array(n * 4);
   for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
     const i = t * 3 + k, v = S.tri[i], paint = PAINT[NAMES[S.mat[t] % 16]], g = groups[S.mat[t] >> 4];
@@ -166,6 +170,7 @@ export function* middle(model, most = MID_MOST) {
     const f = Math.min(1, Math.max(0, (b.y + 0.3) / 0.55)); if (coat && paint === PAINT.skin) { coat.at(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], f, own3); for (let q = 0; q < 3; q++) C[i * 3 + q] = own3[q]; } else for (let q = 0; q < 3; q++) C[i * 3 + q] = paint[1][q] + (paint[0][q] - paint[1][q]) * f;          // (the coat of its kind: paint-coats.js)
     if (g) { g.hinge.toArray(H, i * 3); g.axis.toArray(A, i * 3); D[i * 4] = g.drive[0]; D[i * 4 + 1] = g.drive[1]; D[i * 4 + 2] = g.drive[2]; } else A[i * 3] = 1;
     D[i * 4 + 3] = g?.turn ? (g.turn > 0 ? 2 : 3) : paint[2];          // (a pusher's blades say which way they go in the place of their shine: they have none)
+    if (i % 700 === 699) yield;          // (all its corners at once were a frame of 30 ms and more behind the briefing: SMOOTH)
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(O, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3));

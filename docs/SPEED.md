@@ -93,7 +93,7 @@ Read through our code for each (round 23; written from what is known of WebKit, 
 | No full screen for a page, no `vibrate`, no `requestIdleCallback`; rumble only through the controller | was safe: asked for before use, the button is hidden |
 | The page put away and shown again, also from the back-forward cache | was safe: paused, record and settings written as it goes; the sound is now asked for again until it is there |
 | The graphics taken away while it was put away | was safe (round 13): it starts again by itself after four seconds; now noted |
-| The controller goes: | was safe: paused (`gamepaddisconnected`); its state is read afresh in every frame |
+| The controller goes (its battery, out of reach) | was safe: paused (`gamepaddisconnected`); its state is read afresh in every frame |
 | The screen goes dark when only a controller is touched | was safe: `wakeLock`, asked for again as the page comes back. An installed page before iOS 18.4 did not get it: no way round but touching the screen |
 | Sounds asked for in parts (`Range`) from the saved copy | was safe: sw.js answers with the part |
 | New words of the language (iterators' `map`, `withResolvers`, `groupBy`, look-behind) | none used; the joined files are made for Safari 16 |
