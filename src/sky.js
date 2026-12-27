@@ -157,7 +157,7 @@ export const SKIES = {
     disc: 340, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.5, ice: 0.2, flakes: 0.8,
     veil: [0.50, 0.72, 0.38, 0.82], veilK: 0.42, veilTint: [1.05, 0.95, 0.95],
-    water: [0.007, 0.040, 0.066], glint: 0.9, sea: [1.05, 0], under: [0, 0, 1], damp: 0,
+    water: [0.007, 0.040, 0.066], glint: 0.6, sea: [1.05, 0], under: [0, 0, 1], damp: 0,
     cloudSun: 1.8, cloudAmb: 0.66, landSun: 1.05, landAmb: 1.05, env: 2.3,
     caps: [0.7, 0.3],
     wall: FRONT,
