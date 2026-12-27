@@ -510,7 +510,7 @@ export class Combat {
     for (const f of this.friends) this._clearFriend(f);
     for (const m of this.missiles) if (m.alive) this._end(m);
     for (const p of this.parts) if (p.alive) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); }
-    this._sweep();
+    this._sweep(); for (const t of this.tracers.items) t.alive = false;          // (no round of the last flight's flies on into this one)
     const P = this.player;
     Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, run: 0, ammo: this.up.ammo, flares: this.up.flareCount, flareT: 0, vy: 0, crashT: 0, fireT: 0, flashT: 0, low: false });
     for (const b of this.flak) b.t = 0;
