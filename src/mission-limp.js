@@ -20,6 +20,7 @@ export class Limp {
   constructor(combat, m, goal, tell, was = null) {
     this.C = combat; this.goal = goal; this.tell = tell; this.level = LIMP.armour[combat.level?.id] ? combat.level.id : 'normal'; this.sure = null;
     this.facts = { at: -1, done: 0, total: 0, complete: false }; this.t = was?.t ?? 0; this.state = was?.state ?? ''; this.v = LIMP.speed; this.s = was?.s ?? -LIMP.out; this.hp = was?.hp ?? 1; this.f = null; this.hunters = new Hunters(combat); this.told = 0; this.fires = 0; this.rest = false; this.sentTwo = !!was?.two;
+    try { combat._friendKind?.('transport'); } catch (e) { /* made when it is wanted */ }          // (his shape, made now and not in the middle of the flight)
     this._a = new THREE.Vector3(); this.fly = (f, dt) => this._fly(f, dt);
     const B = tell.base?.(); this.B = { x: B?.x ?? goal.x, z: B?.z ?? goal.z, y: B?.height ?? 27, ax: Math.cos(B?.heading ?? 0), az: Math.sin(B?.heading ?? 0) };
   }

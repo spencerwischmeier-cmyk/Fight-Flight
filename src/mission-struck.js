@@ -16,7 +16,8 @@ const TIPS = [[...LAMPS.top, 0], [...LAMPS.left, 0], [...LAMPS.right, 0], [...LA
 const POPS = [[6.5, 30, -9, 0], [0, 9, -40, 0], [-50, 4, 3, 0], [52, 4, 3, 0], [-20, 6, -2, 0], [0, 10, 42, 1], [0, 26, 74, 1]];
 
 export class Struck extends Moment {
-  constructor(...a) { super(...a); if (this.state !== 'done') this.state = ''; this.n = 0; this.left = 0; this.seenT = 0; this.phase = -1; this.ours = []; this.fly = (f, dt) => this._fly(f, dt); this.glow = (S, cam, now) => this._glow(S, cam, now); }
+  constructor(...a) { super(...a); try { this.C._friendKind?.('transport'); } catch (e) { /* made when it is wanted */ }          // (Drover's shape, made now and not in the middle of the flight)
+    if (this.state !== 'done') this.state = ''; this.n = 0; this.left = 0; this.seenT = 0; this.phase = -1; this.ours = []; this.fly = (f, dt) => this._fly(f, dt); this.glow = (S, cam, now) => this._glow(S, cam, now); }
   update(dt, run) {
     if (run.phase !== this.phase) { this.phase = run.phase; this.t = 0; } this.t += dt; if (run.over) return;
     if (run.phase === 1 || run.phase === 2 || this.state === 'dark') this._storm(dt, run); else if (run.phase === 6) this._home(dt);
