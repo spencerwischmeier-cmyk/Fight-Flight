@@ -1411,7 +1411,8 @@ export class Jet {
     this.petals.uPinchFrom.value = pinchFrom(this.model);
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
     // (also left alone with more than four pipes: each bit of pipe is drawn in toward the nearest of four)
-    this.pinch = at.length && at.length <= 4 && !model.anchors.flameless && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
+    // (...and with a flat slot: that is a box in the body's skin and has no petals to close; drawn in, it left a black slit under the bw52's lip: round 20)
+    this.pinch = at.length && at.length <= 4 && !model.anchors.flameless && !model.movers.some(m => m.by?.thrust) && pipeShapes(model)[0].tall > 0.7 ? 0.2 : 0;
     this.lampGlow.fit(model.anchors, model.parts.lights);
     const L = model.anchors.lights ?? {}, lp = this.lamps.geometry.attributes.position, lo = this.lamps.geometry.attributes.aOn;
     [L.right, L.left, L.tail, L.beacon].forEach((p, i) => { lo.setX(i, p ? 1 : 0); if (p) lp.setXYZ(i, p.x * 1.01, p.y + (i === 3 ? 0.06 : 0), p.z); });
