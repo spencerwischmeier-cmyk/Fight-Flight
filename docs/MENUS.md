@@ -76,7 +76,8 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **The ranks on a debrief** (`rungs()`, `#db-rail`): four steps under the points, each filled as far as the score came, and in the note what the next one takes. Not for one taken up from a checkpoint, a duel or a loss.
 - **An aircraft won** is a button on the cards (`see()`): the hall, and Back from there to the page.
 - **Choosing**: the thin line on each bar is the aircraft he came in with. `ASKS` says why an aircraft suits a mission and marks the bar it is read from (`data-ask`); `armFor(mission)` marks the special weapon that suits it.
-- **`game.menus.pages.launch({ name, say, pic }, go)`**: `#go-card`, the mission's name over its picture, for a quarter of a second before `go()` and two thirds after it. Used by Launch, Fly now and Fly again.
+- **`game.menus.pages.launch({ name, say, pic }, go)`**: `#go-card`, the mission's name over its picture, for a quarter of a second before `go()` and two thirds after it. Used by Launch, Fly now and Fly again. With `foe: { name, jet, badge }` (a duel: `foeOf(id)` in src/menus.js) it is
+  his aircraft and the rival's, nose to nose, and stays half a second longer.
 - **The pilot's page** (`#pilot`, src/menu-pilot.js, fetched behind the title): "Pilot" on the main menu, or a tap on his name.
 - **The end of a free flight** (`#after`, src/menu-after.js, fetched behind the title): hangar.js hands over the flight (`game.menus.after.open(progress.lastSortie)`) where it used to put its small card up; that card
   is for a page that a test drives. Four figures against his best so far (`tally()`; the best of each is kept under `freeBest`), or how far, how high and how fast when nobody was up; what it brought; where he flew;
@@ -92,7 +93,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **The bonus of calls and waves** (src/calls.js): over the credits at the end of a free flight (`payWords()`), in the pause menu's line, and free flight's page says what is at stake (`#fr-stake`, not with enemies off).
 - **The hangar's page** says which aircraft stands there, large at the top left (`#hg-on`), as the page of choosing does; "Hangar" and the credits are the line above.
 - **A briefing with no table**, the proving flights and the end of the campaign have the debrief's cut (`.wayin:not(.holo)`): the name at the top, two columns, the way back left, the way on right.
-- **The main menu's lines**: `standing()` in src/menus.js, pure: today's sortie, the rival who waits, the aircraft within his credits. `data-tag` on a button is a word at its right, `.ticks` a dash for each mission.
+- **The main menu's lines**: `standing()` in src/menus.js, pure: today's sortie, the rival who waits, the aircraft within his credits. `data-tag` on a button is a word at its right, `.ticks` a dash for each mission, `.gauge` how much of the next aircraft's price he has together.
 - **The pause menu and Settings** are one page in two uses (`body.wayin`): the ways on down the left, the three groups over them, one group's rows at the right. A row needs its line in `ROWS` (src/hangar-settings.js).
   A page that a test drives without `?menus=1` keeps the one sheet with every row on it, which the older tests measure.
 - **Nothing is drawn behind an opaque page**: `pages` in src/main.js lists them (the list, the debrief, the campaign's end, proving flights, free flight, the pilot, the end of a free flight). A new one belongs there.
