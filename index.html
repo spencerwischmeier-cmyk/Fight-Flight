@@ -1473,12 +1473,12 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 #pick .foot .big{height:62px}
 #pick .foot .big.main{padding:0 30px;font-size:14px}
 .pk-jet{position:relative;width:104px;height:62px;padding:4px 7px;border:1px solid var(--line);border-radius:4px;background:rgba(12,17,25,.66);display:grid;align-content:end;text-align:left;overflow:hidden}
-.pk-jet :is(b,span){position:relative;text-shadow:0 1px 2px rgba(0,0,0,.9)}.pk-jet i{filter:brightness(.82)}
+.pk-jet :is(b,span){position:relative;text-shadow:0 1px 2px rgba(0,0,0,.9)}.pk-jet i{--veil:.16}
 .pk-jet b{font-size:12.5px;font-weight:600;line-height:1.15;white-space:nowrap}
 .pk-jet span{font-size:10.5px;line-height:1.2;color:rgba(246,236,218,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-jet[data-good] span{color:var(--amber)}
 .pk-jet[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}.pk-jet[aria-pressed="true"] span{color:var(--amber)}
-.pk-jet[aria-pressed="true"] i{filter:none}
+.pk-jet[aria-pressed="true"] i{--veil:0}
 .pk-jet.more{align-content:center}
 @media (max-height:420px){#pk-about{display:none}#pk-side,#pk-arms{gap:3px}}
 @media (max-height:400px){#pk-arm-say{-webkit-line-clamp:2}}
@@ -1712,16 +1712,16 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 #hangar .hg-strip{gap:6px;padding:5px 12px 6px}
 #hangar .hg-strip button{width:112px;height:70px;padding:0 7px 5px;border:1px solid rgba(246,236,218,.2);border-radius:4px;background:#0a0f16;align-items:flex-start;justify-content:flex-end;gap:2px;text-align:left}
 #hangar .hg-strip button[data-first]:not(:first-child){margin-left:14px}#hangar .hg-strip button[data-first]:not(:first-child)::before{left:-11px;top:4px;bottom:4px}
-#hangar .hg-strip i,.pk-jet i{position:absolute;inset:0;margin:0;width:auto;height:auto;border-radius:3px;background-color:#10151d;background-repeat:no-repeat;transition:filter .2s ease-out}
-#hangar .hg-strip i::after,.pk-jet i::after{content:"";position:absolute;inset:0;border-radius:3px;background:linear-gradient(rgba(6,9,14,0) 42%,rgba(6,9,14,.62) 68%,rgba(6,9,14,.92))}
+#hangar .hg-strip i,.pk-jet i{position:absolute;inset:0;margin:0;width:auto;height:auto;border-radius:3px;background-color:#10151d;background-repeat:no-repeat}
+#hangar .hg-strip i::after,.pk-jet i::after{content:"";position:absolute;inset:0;border-radius:3px;background:linear-gradient(rgba(6,9,14,0) 42%,rgba(6,9,14,.62) 68%,rgba(6,9,14,.92)),rgba(6,9,14,var(--veil,0))}
 #hangar .hg-strip :is(span,b){position:relative;order:1;text-shadow:0 1px 2px rgba(0,0,0,.9)}
 #hangar .hg-strip span{font-size:12px;line-height:13px;color:var(--ink)}
 #hangar .hg-strip b{font-size:10px;line-height:10px;letter-spacing:.03em;color:rgba(246,236,218,.78)}
-#hangar .hg-strip button[data-state="locked"] i{background-color:#10151d;filter:brightness(.8) saturate(.8)}#hangar .hg-strip button[data-state="locked"] b{color:var(--amber);font-weight:600}
+#hangar .hg-strip button[data-state="locked"] i{background-color:#10151d;--veil:.16}#hangar .hg-strip button[data-state="locked"] b{color:var(--amber);font-weight:600}
 #hangar .hg-strip button[data-state="prize"]{background:linear-gradient(90deg,var(--amber) var(--v,0%),rgba(246,236,218,.26) 0) 0 100%/100% 2px no-repeat #0a0f16}
-#hangar .hg-strip button[data-state="prize"] i{bottom:2px;filter:brightness(.42) saturate(.45) contrast(1.15)}#hangar .hg-strip button[data-state="prize"] span{color:rgba(246,236,218,.86)}#hangar .hg-strip button[data-state="prize"] b{color:rgba(246,236,218,.74)}
+#hangar .hg-strip button[data-state="prize"] i{bottom:2px;background-color:#10151d;--veil:.6}#hangar .hg-strip button[data-state="prize"] span{color:rgba(246,236,218,.86)}#hangar .hg-strip button[data-state="prize"] b{color:rgba(246,236,218,.74)}
 #hangar .hg-strip button[data-state="on"] b{color:var(--amber)}
-#hangar .hg-strip button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}#hangar .hg-strip button[aria-pressed="true"] i{filter:none}#hangar .hg-strip button[data-state="prize"][aria-pressed="true"] i{filter:brightness(.7) saturate(.7)}
+#hangar .hg-strip button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}#hangar .hg-strip button[aria-pressed="true"] i{--veil:0}#hangar .hg-strip button[data-state="prize"][aria-pressed="true"] i{--veil:.3}
 #hangar .hg-strip button[data-new]::after{right:5px;top:5px;border-radius:2px;line-height:15px}
 @media (max-height:400px){#hangar .hg-strip button{width:104px;height:63px}}
 /* (on its side: with nothing to be won there is room to let the figures breathe) */
