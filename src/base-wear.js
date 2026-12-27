@@ -120,7 +120,7 @@ ${RIDE_LOOK_IN}`;
 // Under a roof. The mouths: three sheds 48 m wide at v -154 (u -200, -120, -40), two shelters 21 m wide at v 84 (u 330, 452).
 export const WEAR_INSIDE = /* glsl */`
   vec4 mouth = vField.z > 0.0 ? vec4(vField.x < 391.0 ? 330.0 : 452.0, 84.0, 10.0, 7.0) : vec4(clamp(floor((vField.x + 240.0) / 80.0), 0.0, 2.0) * 80.0 - 200.0, -154.0, 21.0, 11.3);
-  float inward = vField.z > 0.0 ? vField.z - mouth.y : mouth.y - vField.z, reachIn = inward / (0.55 * mouth.z), dayIn = 1.0 / (1.0 + reachIn * reachIn * 0.8);
+  float inward = vField.z > 0.0 ? vField.z - mouth.y : mouth.y - vField.z, reachIn = inward / (0.55 * mouth.z), dayIn = 1.0 / (1.0 + reachIn * reachIn * 0.8), farIn = 1.0 / (1.0 + reachIn * reachIn * 0.16);      // (farIn: what comes back off the vault and the floor on the way reaches further)
 `;
 export const WEAR_FLOOR = /* glsl */`
     {
@@ -129,6 +129,8 @@ export const WEAR_FLOOR = /* glsl */`
       // daylight from the mouth falls on whatever faces it
       vec3 inSky = uAmbSky * 2.2 + skyLut(normalize(vec3(-uFieldAt.w * outward, 0.12, uFieldAt.z * outward))) * 1.6; inSky = mix(inSky, vec3(dot(inSky, vec3(0.25, 0.60, 0.15))), 0.6);      // (the eye takes the shade for white)
       col += alb * (inSky + uSunLow * uSunK * 0.018) * uAmbK * dayIn * (0.16 + 0.84 * max(nm.z * outward, 0.0) + 0.50 * max(nm.y, 0.0));
+      // the forecourt before the mouth lies in the sun: its light comes in low, up on the vault and on whatever stands inside, or an aircraft in there was a black shape by day
+      col += alb * (uSunLow * uSunK * (0.014 + 0.044 * smoothstep(0.02, 0.5, uSunDir.y)) + inSky * 0.08) * uAmbK * farIn * (0.42 + 0.40 * max(nm.z * outward, 0.0) - 0.10 * nm.y + 0.10 * abs(nm.x));
       // and the floor: concrete rolled dull, a little polish left on it, that gives back the mouth as a pale grey sheen (the eye takes that light for white, whatever the sky's blue)
       if (vField.y < 0.12 && Ng.y > 0.9) {
         vec3 r = vec3(look2.x, abs(look2.y), look2.z); float fw = max(length(dFdx(vField.xz)), length(dFdy(vField.xz))), tt = inward / max(r.z * outward, 1e-3), wear2 = textureLod(uNoise, vField.xz / 7.3 + 0.21, log2(fw * 35.0)).g, spots2 = textureLod(uNoise, vField.xz / 1.9 + 0.4, log2(fw * 135.0)).g;

@@ -35,6 +35,9 @@ const BIG = { ferry: 0.9, coaster: 1, tanker: 1 };        // how little a sea mo
 export const FLOCKS = [{ of: 1, n: 14 }, { of: 4, n: 12 }, { of: 6, n: 12 }, { of: 8, n: 16 }, { of: 10, n: 10 },
   { x: 26250, z: 11510, y: 250, n: 18 }, { x: 19700, z: 46900, y: 200, n: 14 }, { x: 53230, z: 42900, y: 330, n: 16 }, { x: 31534, z: 23575, y: 130, n: 16 }, { x: 58240, z: 12180, y: 220, n: 14 }, { x: 34060, z: 30650, y: 82, n: 20, quay: true }, { x: 23340, z: 12990, y: 82, n: 12, quay: true }];      // (the last two are the harbours' own)
 
+// Rooks on the open ground of Harrow (round 20): they sit about in a field until somebody comes low, then the whole lot goes up before him. [x, z, how many, how far about they sit]
+export const ROOKS = [[34980, 31010, 16, 46], [35560, 31220, 14, 40], [36420, 31420, 16, 52], [37180, 31240, 12, 38], [33560, 29720, 16, 50], [34640, 29080, 12, 42], [38840, 29960, 14, 44], [35820, 26260, 14, 46], [33560, 29180, 12, 40]];
+
 const PATH = /* glsl */`
 attribute vec4 aPath, aMove;      // the ellipse: its middle and one half axis; the other's length, where on it, turns a second, what it is
 uniform float uTime, uAmbK, uSunK, uFill, uLamps, uHazeB;
@@ -103,11 +106,13 @@ void main() {
     vec2 out2 = vec2(cos(a), sin(a) * 0.8);
     way = normalize(vec2(-sin(a), cos(a) * 0.8) * sign(w) + out2 * fright * 1.5);
     to = vec3(at + out2 * r, 0.0).xzy; to.y = aBird.y + 5.0 * sin(uTime * 0.43 + seed * 25.0) + 28.0 * fright * fract(seed * 5.1) - cameraPosition.y;
+    float up1 = 1.0;                                        // (a rook: aBird.w is the ground where it sits; it goes up as he comes near, one after the other)
+    if (aBird.w > 0.0) { up1 = 1.0 - smoothstep(380.0, 820.0, off + 260.0 * fract(seed * 9.7) - 130.0); vec2 sits = at + vec2(cos(6.2831853 * seed), sin(6.2831853 * seed) * 0.8) * aBird.x; to = mix(vec3(sits.x, aBird.w + 0.25 - cameraPosition.y, sits.y), to, up1 * (2.0 - up1)); }
     float d = length(to), big = max(1.5, d * 0.0028);      // (a little larger than life, and never less than a speck)
     if (d > 1500.0) return;
     // wings beat and then glide
     float beat = sin(uTime * (7.0 + 5.0 * fright) + seed * 60.0) * max(smoothstep(-0.35, 0.35, sin(uTime * 0.6 + seed * 31.0)), fright);
-    p.y += abs(p.z) * (0.18 + 0.75 * beat); p *= big * (1.0 - smoothstep(1100.0, 1500.0, d));
+    p.y += abs(p.z) * (0.18 + 0.75 * beat); p.z *= mix(0.22, 1.0, smoothstep(0.0, 0.15, up1)); p *= big * (1.0 - smoothstep(1100.0, 1500.0, d));
     n = vec3(0.0, 1.0, 0.0);
   } else if (kind > 6.5) {                                   // a flag: it streams down the wind from its pole, and a wave runs out along it
     float w = p.x * 2.2 - uTime * 7.5 + aBird.z * 20.0; to = vec3(at.x, aBird.y - cameraPosition.y, at.y);
@@ -174,11 +179,12 @@ void main() {
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);
 }`;
-// kinds of see-through thing: 10 a wake, 11 smoke, 12 a car's lamps, 13 a lighthouse's beam. What aSoft holds depends on it (see softMesh)
+// kinds of see-through thing: 10 a wake, 11 smoke, 12 a car's lamps, 13 a lighthouse's beam, 14 what a car's lamps light, 15 wires and pylons. What aSoft holds depends on it (see softMesh)
 export const SOFT_VERT = PATH + /* glsl */`
 attribute vec4 aSoft;
 varying vec3 vAt;                 // across, along, and which kind
 varying vec2 vWet;                // a wake: where on the sea (its foam lies still in the water)
+uniform vec2 uVeilRes;
 void main() {
   vWet = vec2(0.0);
   gone(); vAt = vec3(position.xy, aMove.w);
@@ -228,6 +234,15 @@ void main() {
     to = vec3(at.x, mix(aMove.x, aMove.y, f + (3.0 + 30.0 * position.y) / length(aPath.zw)) + 0.3 - cameraPosition.y, at.y); if (length(to) > 3600.0) return;
     to *= 0.985;                                             // (a little nearer than it lies, or the road would show through it)
     solid = 0.0; a = 1.0; col = vec3(1.0, 0.84, 0.58) * uLamps * 0.045 * (1.0 - smoothstep(2400.0, 3600.0, length(to)));
+  } else if (kind == 15.0) {
+    // a thin thing, a length of wire or a bar of a pylon: aPath and aMove its two ends and half its width, aSoft: how light it is, how far it sags, from how far it is seen. Never drawn thinner than a point of the picture, but as much fainter: so it does not flicker
+    vec2 at = near(aPath.xy); if (length(at) > aSoft.z) return;
+    vec3 d = vec3(aPath.z, aMove.y - aMove.x, aPath.w), root = vec3(at.x, aMove.x - cameraPosition.y, at.y); float t = position.y;
+    to = root + d * t; to.y -= aSoft.y * 4.0 * t * (1.0 - t); d.y -= aSoft.y * 4.0 * (1.0 - 2.0 * t);
+    float dist = length(to), px = 2.0 * dist / (projectionMatrix[1][1] * uVeilRes.y), thick = max(aMove.z, 0.62 * px);
+    to += normalize(cross(d, to) + vec3(0.0, 1e-4, 0.0)) * position.x * thick;
+    a = min(1.25 * aMove.z / thick, 1.0) * (1.0 - smoothstep(0.6 * aSoft.z, aSoft.z, dist)); if (a < 0.01) return;
+    col = aSoft.x * (grey * 1.5 + uSunLow * uSunK * sunAt(to.xz) * 0.3183 * 0.6);
   } else {
     // a beam: aSoft: height of the lantern, seconds to a turn, where it starts, which of its two ends
     if (uLamps < 0.5) return;
@@ -265,6 +280,7 @@ void main() {
     a *= foamCover(want, net.r, sharp) * (0.50 + 0.50 * want) * (0.75 + 0.5 * net.g) + 0.22 * mid;
   } else if (vAt.z < 11.5) { float r = dot(vAt.xy, vAt.xy); a *= max(1.0 - r, 0.0) * smoothstep(0.25, 0.7, texture2D(uNoise, vAt.xy * 0.11 + vCol.a * 0.7).r + 0.25 * (1.0 - r)); }
   else if (vAt.z < 12.5) { vec2 q = mix(vAt.xy, vec2(abs(vAt.x) - 0.52, vAt.y) * 2.3, vWet.x); a *= max(1.0 - dot(q, q), 0.0); a *= a; }      // (two lamps from near by, one light from afar)
+  else if (vAt.z > 14.5) a *= 1.0 - x * x * x;
   else if (vAt.z > 13.5) a *= (1.0 - x * x) * smoothstep(0.0, 0.16, y) * (1.0 - y) * (1.0 - y);
   else a *= (1.0 - x) * (1.0 - x) * (0.45 + 1.1 * texture2D(uNoise, vec2(y * 1.7 + vAt.x * 0.02, uTime * 0.013)).r);      // (haze is never even)
   vec3 col = vCol.rgb * a;
@@ -369,8 +385,8 @@ export const SHAPES = {
     s.tri([-3.6, 1.0, 0], [-2.0, 1.2, 0], [-3.7, 2.0, 0], c); s.tri([-3.7, 2.0, 0], [-2.0, 1.2, 0], [-3.6, 1.0, 0], c);
     return s;
   },
-  bird() {
-    const s = shape(), c = [0.62, 0.62, 0.60], tip = [0.30, 0.31, 0.32];
+  bird(dark) {
+    const s = shape(), c = dark ? [0.022, 0.023, 0.027] : [0.62, 0.62, 0.60], tip = dark ? [0.016, 0.016, 0.019] : [0.30, 0.31, 0.32];
     s.tri([0.30, 0, 0], [-0.28, 0, 0], [0.02, 0, 1.15], c); s.tri([0.30, 0, 0], [0.02, 0, -1.15], [-0.28, 0, 0], c); s.tri([0.55, 0, 0], [-0.6, 0, 0.09], [-0.6, 0, -0.09], tip);
     return s;
   },
@@ -411,6 +427,7 @@ export function solidArrays({ heightAt = () => 0, roads = [] } = {}) {
     const m = f.of != null ? MOVERS[f.of] : { x: f.x, z: f.z, ax: 60, az: 0, b: 40, at: 0, speed: 1 };
     for (let i = 0; i < f.n; i++) add(SHAPES.bird(), [m.x, m.z, m.ax, m.az], [m.b, m.at, turns(m), 1], f.of != null ? [8 + 42 * rnd(), 7 + 26 * rnd(), rnd(), 0] : [30 + 130 * rnd(), f.y - 70 + 120 * rnd(), rnd(), 0]);
   }
+  for (const [x, z, n, wide] of ROOKS) for (let i = 0; i < n; i++) { const own = rnd(), r = wide * (0.25 + 0.75 * rnd()), y = heightAt(x + Math.cos(6.2831853 * own) * r, z + Math.sin(6.2831853 * own) * 0.8 * r); if (y > 2) add(SHAPES.bird(true), [x, z, 1, 0], [1, 0, 0, 1], [r, y + 14 + 34 * rnd(), own, y]); }
   return A;
 }
 // lengths of road for the cars: each road cut every 110 m or so, its heights asked of the island
@@ -429,7 +446,31 @@ export function carLengths(roads, heightAt) {
   }
   return out;
 }
-export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], chimneys = [] } = {}) {
+// The island's electricity (round 20): a line of lattice pylons from the power house at Harrow Quay through the high fields to the airfield, and wooden poles with two wires along the coast
+// road. They stand up out of the land and go by close, which tells whoever flies low how fast he is. Each: [x, y, z] of its two ends, half its width, how light, its sag, from how far it is seen
+const GRID = [[34420, 30330], [34900, 30640], [35400, 31000], [36000, 31180], [36600, 31260], [37060, 31330], [37330, 31310]], TALL = 25;
+export function wires(roads, heightAt) {
+  const out = [], bar = (a, b, w, tone, sag = 0, see = 4200) => out.push([a, b, w, tone, sag, see]), spots = [];
+  if (!(heightAt(35400, 31000) > 20)) return out;            // (no Harrow in this sea)
+  for (let i = 1; i < GRID.length; i++) { const [x0, z0] = GRID[i - 1], [x1, z1] = GRID[i], n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 215)); for (let k = i > 1 ? 1 : 0; k <= n; k++) spots.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]); }
+  const arms = [[15.2, 3.4], [18.9, 4.3], [22.4, 3.0]]; let last = null;
+  spots.forEach(([x, z], i) => {
+    const a = spots[Math.max(0, i - 1)], b = spots[Math.min(spots.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l, y = heightAt(x, z) - 0.4, at = (u, h, v) => [x - fz * u + fx * v, y + h, z + fx * u + fz * v], half = h => (h < 14 ? 2.5 - 1.75 * h / 14 : 0.75 - 0.6 * (h - 14) / (TALL - 14));
+    const S = [[-1, -1], [1, -1], [1, 1], [-1, 1]], rungs = [0, 5.4, 10, 14];
+    for (const [p, q] of S) { bar(at(p * 2.5, 0, q * 2.5), at(p * 0.75, 14, q * 0.75), 0.085, 0.20); bar(at(p * 0.75, 14, q * 0.75), at(p * 0.15, TALL, q * 0.15), 0.07, 0.20); }
+    for (let r = 0; r < 3; r++) for (let f = 0; f < 4; f++) { const [p0, q0] = S[f], [p1, q1] = S[(f + 1) % 4], h0 = rungs[r], h1 = rungs[r + 1], w0 = half(h0), w1 = half(h1); bar(at(p0 * w0, h0, q0 * w0), at(p1 * w1, h1, q1 * w1), 0.045, 0.18, 0, 1500); bar(at(p1 * w0, h0, q1 * w0), at(p0 * w1, h1, q0 * w1), 0.045, 0.18, 0, 1500); }
+    const ends = [at(0, TALL, 0)]; for (const [h, w] of arms) for (const s of [-1, 1]) { bar(at(0, h + 1.2, 0), at(s * w, h, 0), 0.06, 0.20, 0, 3000); bar(at(0, h, 0), at(s * w, h, 0), 0.06, 0.20, 0, 3000); bar(at(s * w, h, 0), at(s * w, h - 1.5, 0), 0.07, 0.16, 0, 1500); ends.push(at(s * w, h - 1.5, 0)); }
+    if (last) ends.forEach((e, k) => bar(last[k], e, k ? 0.034 : 0.022, 0.10, k ? 5.5 : 3.6, 2400)); last = ends;
+  });
+  for (const road of roads) {
+    let before = null, left = 0; for (let i = 1; i < road.length; i++) { const [x0, z0] = road[i - 1], [x1, z1] = road[i], l = Math.hypot(x1 - x0, z1 - z0), fx = (x1 - x0) / l, fz = (z1 - z0) / l; if (l < 60) continue;
+      for (let d = left; d < l; d += 62) { const x = x0 + fx * d + fz * 8.5, z = z0 + fz * d - fx * 8.5, y = heightAt(x, z), lean = 0.12 * Math.sin(d * 0.37 + i); if (y < 3) { before = null; continue; }
+        bar([x, y - 0.3, z], [x + lean, y + 8.2, z + lean * 0.6], 0.13, 0.085, 0, 2600); const e = [-0.95, 0.95].map(s => [x + lean - fz * s, y + 7.7, z + lean * 0.6 + fx * s]); bar(e[0], e[1], 0.07, 0.085, 0, 1200); if (before) e.forEach((p, k) => bar(before[k], p, 0.02, 0.07, 0.9, 900)); before = e; left = d + 62 - l; }
+    }
+  }
+  return out;
+}
+export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], chimneys = [], grid = [] } = {}) {
   const A = { position: [], aPath: [], aMove: [], aSoft: [] };
   const quad = (y0, y1, path, move, soft, x0 = -1, x1 = 1) => { for (const p of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]) { A.position.push(p[0], p[1], 0); A.aPath.push(...path); A.aMove.push(...move); A.aSoft.push(...soft); } };
   for (const m of MOVERS) {
@@ -440,6 +481,7 @@ export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], c
   }
   for (const c of chimneys) for (let i = 0, n = c.n ?? 17; i < n; i++) quad(-1, 1, [c.x, c.z, 1, 0], [0, 0, 0, 11], [c.y, (i + 0.3 * (i % 3)) / n + c.x % 1, c.size * (0.85 + 0.13 * (i * 7 % 5) / 2), c.wind ?? 7]);
   for (const c of carLengths(roads, heightAt)) for (const kind of [12, 14]) quad(kind === 12 ? -1 : 0, 1, [c.x, c.z, c.dx, c.dz], [c.y0, c.y1, c.at, kind], [Math.hypot(c.dx, c.dz) / 17, 0.34, c.way, 0]);
+  for (const [a, b, w, tone, sag, see] of wires(grid, heightAt)) for (let i = 0, n = sag > 2 ? 5 : sag ? 2 : 1; i < n; i++) quad(i / n, (i + 1) / n, [a[0], a[2], b[0] - a[0], b[2] - a[2]], [a[1], b[1], w, 15], [tone, sag, see, 0]);
   lighthouses.forEach((l, k) => { for (const end of [0, 1]) for (let i = 0; i < 4; i++) quad(i / 4, (i + 1) / 4, [l.x, l.z, 1, 0], [0, 0, 0, 13], [l.y, 2 * (5 + k * 1.3), k * 0.23, end]); });
   return A;
 }
@@ -447,7 +489,7 @@ export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], c
 // a wisp of smoke from some of a town's houses: their places are kept free here (under the sea) until the town has been planned (Life.stoves)
 export const STOVE = { n: 5, size: 0.95, wind: 2.4 };
 export class Life {
-  constructor({ scene, shared, lamps, heightAt, roads, lighthouses, chimneys, towns = [] }) {
+  constructor({ scene, shared, lamps, heightAt, roads, lighthouses, chimneys, grid = [], towns = [] }) {
     this.cold = [...towns];
     chimneys = [...towns.flatMap(() => Array.from({ length: STOVES }, () => ({ x: 0, z: 0, y: -400, ...STOVE }))), ...chimneys]; this.towns = [...towns];
     const SIZE = { position: 3, normal: 3 };
@@ -459,7 +501,7 @@ export class Life {
       m.name = name; m.frustumCulled = false; scene.add(m); return m;
     };
     this.solid = mesh(solidArrays({ heightAt, roads }), SOLID_VERT, SOLID_FRAG, 'boats and birds', { blendDst: THREE.ZeroFactor, side: THREE.DoubleSide });
-    this.soft = mesh(softArrays({ heightAt, roads, lighthouses, chimneys }), SOFT_VERT, SOFT_FRAG, 'wakes, smoke and beams', { blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+    this.soft = mesh(softArrays({ heightAt, roads, lighthouses, chimneys, grid }), SOFT_VERT, SOFT_FRAG, 'wakes, smoke and beams', { blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, transparent: true, depthWrite: false });
     { const M = this.soft.geometry.attributes.aMove; this.firstStove = 0; while (this.firstStove < M.count && !(M.getW(this.firstStove) === 11 && this.soft.geometry.attributes.aSoft.getX(this.firstStove) < -300)) this.firstStove++; }
     this.triangles = (this.solid.geometry.attributes.position.count + this.soft.geometry.attributes.position.count) / 3;
   }

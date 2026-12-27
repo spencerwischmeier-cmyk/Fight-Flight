@@ -42,5 +42,9 @@ const share = [0, 1, 2, 3, 4, 5, 6, 7].map(k => { let s = 0; for (let y = 0; y <
 check(share.every(s => s > 0.15 && s < 0.7), `the eight pictures are filled ${share.map(s => (s * 100).toFixed(0) + '%').join(', ')}`);
 let rim = 0; for (let k = 0; k < PICS.many; k++) for (let y = 0; y < PICS.h; y++) rim += pics.data[(y * PICS.w + k * PICS.one) * 2 + 1] + pics.data[(y * PICS.w + k * PICS.one + PICS.one - 1) * 2 + 1];
 check(rim === 0, 'and none of them reaches its neighbour');
+{ const { SHEET, paintedSheet } = await import('../src/around.js'), { ART } = await import('../src/shell.js'), { colourStrip } = await import('../src/picture-slices.js'), { statSync } = await import('node:fs');
+  const size = statSync(new URL('../' + SHEET.file, import.meta.url)).size; check(size > 5e4 && size < 5e5 && ART.some(f => f.includes(SHEET.file.slice(4, -5))) && SHEET.w / SHEET.h === PICS.w / PICS.h, `the photographs of trees are there (${Math.round(size / 1000)} KB), known to the shell and laid out like the painted ones`);
+  const p = paintedSheet(pics.data); let sum = 0, n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { sum += 0.2126 * p[i] ** 2 + 0.7152 * p[i + 1] ** 2 + 0.0722 * p[i + 2] ** 2; n++; } check(Math.abs(sum / n / 65025 - 0.10) < 0.02, `painted ones stand in with the same brightness (${(sum / n / 65025).toFixed(3)}, 0.10 wanted)`);
+  const o = new Uint8Array(8); colourStrip(o, 1, 1, 2, [9, 8, 7, 255], [66, 66, 66, 255]); check(o.join() === '0,0,0,0,9,8,7,66', 'a strip of the sheet is taken apart: colour from above, how much from below'); }
 
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);

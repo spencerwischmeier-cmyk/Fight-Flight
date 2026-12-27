@@ -9,7 +9,7 @@ vec4 townPlan(vec2 t, float metre) { vec2 m = TOWN_AT(t); return m.x > 0.0 && m.
 const vec3 LAMPLIGHT = vec3(2.9, 1.50, 0.56);
 `;
 export const TOWN_PAINT_PARS = TOWN_MAP_PARS + /* glsl */`
-uniform sampler2D uPics;         // pictures of trees (around.js): r light and dark, g where there is tree
+uniform sampler2D uPics;         // pictures of trees (around.js): the colour's square root, a: where there is tree
 uniform vec4 uTownAt;            // the middle of the waterfront, and the way the shore runs (cos, sin)
 varying vec4 vHouse;             // metres along the face, metres up it (or down a roof), a number for the kind, the kind and a fraction of its own
 float TH(vec2 a) { return fract(sin(dot(a, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -113,11 +113,11 @@ export const TOWN_PAINT_2 = /* glsl */`
     }
     if (flood1 > 0.5 && townGlow < 0.03) { townGlow = 0.34 * smoothstep(-0.5, 1.5, hp.y) * exp(-max(hp.y, 0.0) / 8.0) * (0.55 + 0.45 * cos(hp.x * 1.5)) + 0.03 * smoothstep(26.0, 8.0, hp.y); townShine = alb * vec3(1.75, 1.18, 0.62); }
   } else if (hk == 5.0) {                                    // ---- a tree: the picture, lit as if it were round (as around.js and trees.js do)
-    float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec2 pic1 = texture2D(uPics, vec2(vHouse.z, vHouse.y * mix(0.985, 0.49, bush) + 0.004)).rg;
-    if (pic1.g < mix(0.40, 0.28, smoothstep(300.0, 1200.0, dist))) discard;
-    vec3 in2 = normalize(vec3(rd.x, 0.0, rd.z) + 1e-5); float l = pic1.r;
-    Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.8 + (l - 0.4) * 0.5) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.5);
-    alb = vTint.rgb * 1.8 * (0.35 + 1.5 * l); townSun = (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vHouse.y)) * mix(0.38, 1.0, smoothstep(0.02, 0.32, uSunDir.y)); townOpen = (0.22 + 1.15 * l) * mix(0.45, 1.0, smoothstep(0.0, 0.6, vHouse.y)); glow = 0.0;
+    float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec4 pic1 = texture2D(uPics, vec2(vHouse.z, vHouse.y * mix(0.985, 0.49, bush) + 0.004));
+    if (pic1.a < mix(0.42, 0.28, smoothstep(300.0, 1200.0, dist))) discard;
+    vec3 in2 = normalize(vec3(rd.x, 0.0, rd.z) + 1e-5); vec3 c5 = pic1.rgb * pic1.rgb * 10.0; float l = min(0.12 + 0.30 * dot(c5, vec3(0.2126, 0.7152, 0.0722)), 0.95);
+    Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.1 + (l - 0.4) * 0.9) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.5);
+    alb = dot(vTint.rgb, vec3(0.2126, 0.7152, 0.0722)) * 1.20 * c5; townSun = (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vHouse.y)) * mix(0.38, 1.0, smoothstep(0.02, 0.32, uSunDir.y)); townOpen = (0.22 + 1.15 * l) * mix(0.45, 1.0, smoothstep(0.0, 0.6, vHouse.y)); glow = 0.0;
   } else if (hk == 6.0) {                                    // ---- cars
     alb = vTint.rgb * (0.88 + 0.2 * fine); gloss = 0.35; float L = hz * 0.1;
     if (L > 2.5 && Ng.y < 0.5) {

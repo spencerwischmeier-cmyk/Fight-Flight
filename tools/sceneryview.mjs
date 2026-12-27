@@ -40,6 +40,8 @@ if (views[0].photos !== 0) {
 scene.add(world.makeBackdrop());
 // (the photograph of rock, which a page would load by itself)
 { const p = spawnSync('python3', ['-c', "import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert('L').tobytes())", fileURLToPath(new URL('../art/crag.webp', import.meta.url))], { maxBuffer: 4e6 }); if (p.stdout?.length === 1048576 && !process.env.NO_ART) { const { unpack } = await import('../src/land-worn.js'); game.scenery.around?.cliff(unpack(p.stdout, 512), 512); } }
+// (the pictures of trees: "painted":1 in the first view leaves in what the page paints for itself)
+if (!views[0].painted && game.scenery.around) { const { SHEET } = await import('../src/around.js'), p = spawnSync('python3', ['-c', "import sys; from PIL import Image; import numpy as np; a = np.asarray(Image.open(sys.argv[1]).convert('RGB')); h = a.shape[0] // 2; sys.stdout.buffer.write(np.dstack([a[:h], a[h:, :, :1]]).tobytes())", fileURLToPath(new URL('../' + SHEET.file, import.meta.url))], { maxBuffer: 1 << 24 }); if (p.stdout?.length === SHEET.w * SHEET.h * 4) game.scenery.around.leaves(new Uint8Array(p.stdout)); }
 // (and what the rain has made of each island, src/land-worn.js: "worn":0 in the first view leaves it out)
 if (views[0].worn !== 0 && game.scenery.pictures) {
   const { PICTURES, unpack, fileOf } = await import('../src/land-worn.js');

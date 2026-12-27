@@ -399,6 +399,20 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Rock before its picture has come** is a small rough one worked out at the start (`roughRock` in around.js). The smooth grey slabs in some pictures were the first seconds of a page.
 - **Hoarfell**: ridges blown bare (`blown`, by `spur`), blue hollows, wind crust from nearer than 6 m a point (`crust`). The seams between two ways of laying the rock are torn by the beds (`strata`) in the gorge and there: they ran down the walls as if ruled.
 
+**Round 20.**
+- **Trees are photographs** (`art/trees-2.webp`, 200 KB): fir, pine, oak, birch, a thorn bent by the wind, gorse, two stands and an outcrop from `tools/land/trees/`; what there was no photograph of (boulder, reeds, sheep, bramble, log) is grown and drawn in three dimensions by `tools/baketrees.c`, grey, and
+  gets its colour from `tint`. `python3 tools/baketrees.py` lays them out (`--packed`: without growing them again) and leaves `shots/trees.png` to look at. No alpha channel: colours above, how much is there below, for a browser throws away the colour of what is clear. Every picture has one mean brightness (0.10, written as a square root);
+  how light each kind is stands in `leafOf`, how wide in `wideOf` (`LEAVES` in around.js), for trees.js, around.js and its shadows alike (the towns have their own widths in scenery.js, `aHouse.w` 5 to 6). Pictures: 0 fir, 1 pine, 2 oak, 3 gorse / boulder, 4 birch (was an old fir), 5 thorn, 6 reeds / sheep, 7 bramble / log, 8 stand of firs / of leaf trees, 9 two outcrops;
+  192 x 384 each (`SHEET`), 2.9 MB on the chip, 3.9 with its smaller copies, where the painted ones took 0.9. The painted ones (`treePictures`) are made only where the file cannot be had. **A changed picture needs a new name** (`SHEET`, `ART` in shell.js). `"painted":1` in sceneryview's first view shows the painted ones.
+- **Stands** are as wide as the 26 m to the next, so a wood is a roof and not a row of domes. **Lone trees** are seldom oaks (a round crown is one that is known again: the oak has bites out of its rim, `bitten`); birches stand along the burns. Nothing stands within 9.5 m of a road (`trees.js`, and `onRoad` in `aroundPlan`).
+- **Outcrops inland** (`src/crags.js`: `torsOn`, `buildTors`): ribs of two to four lumps of real rock where a hill's back is sharpest: Harrow 58, Stonewake 30, Kiln Head 18 (`TORS.most`), 7,900, 4,000 and 2,500 triangles, in the mesh of the fallen rocks (Harrow had none: one draw call more there, `Harrow rocks`, within 4 km of its square, not on "Smoothest").
+  The towns' `STONY` material; over 14 m up it is dry, its blocks 31 m a tile, grass on its shelves (`inland` in `AROUND_STONE`). `CLEAR` keeps them from places where missions stand something: `node tools/torstest.node.mjs` says when a new target needs a line there. One tint a lump: a tint for each of red, green and blue made purple and green stones.
+- **Dry walls** with gates along both sides of the coast road (`buildWalls`), in the same mesh, 3,400 triangles.
+- **Pylons, poles and wires** (`wires` in life.js, kind 15 of the soft mesh): lattice pylons from the power house through the high fields to the airfield (`GRID`), wooden poles along the coast road. Two triangles a bar or a length of wire, turned to the eye, never thinner than a point of the picture but as much fainter. 3,400 triangles, no draw call.
+- **Rooks** (`ROOKS` in life.js) sit in the fields and go up when somebody comes within 800 m.
+- **The real page in one run**: `timeout 440 node tools/landreal.chrome.mjs 425 [film,places,field,duskfilm,ship]`: the first film, places, a landing, the film at dusk, the ship; a sheet a group, laid out as each ends. On a busy machine 80 s until it is ready and five seconds a picture; name the groups you want, `ship` alone.
+- **Daylight in the shelters** (`farIn` in base-wear.js): what the sunlit forecourt throws in.
+
 ## The ground close to (round 11)
 
 `src/ground.js` makes one 256 x 256 texture (`uCover`, about 0.35 MB with its smaller copies, 0.1 to 0.3 s at the start on the busy build machine): r treetops, g tussocks, b rock, a bushes

@@ -31,7 +31,7 @@ import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, ROCK, CLOUD_SUN, D
 import { AIR_GLSL } from './air.js';
 import { Life, STOVE } from './life.js';
 import { installPlaces } from './places.js';
-import { CRAGS, findFeet, buildCrags } from './crags.js';
+import { CRAGS, TORS, findFeet, buildCrags, torsOn, buildTors, buildWalls } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
@@ -136,7 +136,7 @@ void main() {
   if (aHouse.w > 5.0 && aHouse.w < 6.0) {                    // a tree in a town: its picture turned to the camera, leaning back for whoever looks down on it
     vec3 in1 = normalize(wp.xyz - cameraPosition), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
     float pic = floor(aTint.a), own = fract(aTint.a), tall = aHouse.z;
-    wp.xyz += right * (aHouse.x * tall * (pic == 3.0 ? 1.55 : 0.66) * (0.88 + 0.3 * own) + aHouse.y * aHouse.y * tall * 0.010 * sin(uTime * 1.3 + own * 40.0)) + up * aHouse.y * tall;
+    wp.xyz += right * (aHouse.x * tall * (pic == 3.0 ? 1.55 : pic == 2.0 || pic == 5.0 ? 0.90 : 0.62) * (0.88 + 0.3 * own) + aHouse.y * aHouse.y * tall * 0.010 * sin(uTime * 1.3 + own * 40.0)) + up * aHouse.y * tall;
     vHouse.z = (pic + 0.5 + aHouse.x * (own < 0.5 ? 0.97 : -0.97)) / 10.0;
   } else if (aHouse.w > 8.0 && aHouse.w < 9.0) {             // the shadow of a house out in the fields: the walls away from the sun, laid down along the ground (its slope there is aHouse.xy)
     float flat1 = max(length(uSunDir.xz), 1e-3), high = aHouse.z; vec2 from = uSunDir.xz / flat1;
@@ -1412,9 +1412,15 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   if (around) { around.stones.material = new THREE.ShaderMaterial({ ...builtLook(), defines: { STRUCT: 1, STONY: 1 } }); around.onReady = () => { const sh = items.map(i => i.shade); around.shade(sh[islands.indexOf(big)].lit); shadeThing(around, sh); }; }
   for (const t of towns) { t.mesh = new TownMesh({ t, scene: jet.scene, look: builtLook, sun: () => atmo.sunDir, shade: m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade)) }); t.map.value = t.mesh.tex; }
   // the rocks at the foot of the cliffs (crags.js): one mesh an island in the same material, drawn from within 5 km of its shore
-  const crags = islands.filter(s => CRAGS[s.kind]).map(isl => {
+  const crags = islands.filter(s => CRAGS[s.kind] || s === big).map(isl => {
     const b = builder(), g = new THREE.BufferGeometry(), kind = CRAGS[isl.kind];
-    buildCrags(b, isl, findFeet(isl, kind.most), kind.stone);
+    if (kind) buildCrags(b, isl, findFeet(isl, kind.most), kind.stone);
+    // (and ribs of rock out on the hills, clear of the airfield, the towns, the villages and the roads)
+    if (TORS.most[isl.name]) {
+      const tors = torsOn(isl, { spot: isl === big ? spot : null, towns: towns.filter(t => t.isl === isl), villages: villages.filter(t => t.isl === isl) });
+      buildTors(b, isl, tors, kind?.stone ?? TORS.stone, (x, z) => heightAt(islands, x, z));
+      if (isl === big) buildWalls(b, towns.filter(t => t.isl === isl).flatMap(t => t.roads), (x, z) => heightAt(islands, x, z), (x, z) => towns.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 430 ** 2) && villages.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 90 ** 2));      // (and dry walls along the coast road)
+    }
     for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
     const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
@@ -1479,7 +1485,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   }
 
   // boats, birds, whales, smoke, cars and beams (life.js)
-  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]),
+  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]), grid: towns.filter(t => t.island === 'Harrow').flatMap(t => t.roads),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
     chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))), towns });
 

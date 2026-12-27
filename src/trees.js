@@ -9,7 +9,7 @@
 // nine from there to 930 m, standing up out of the painted crowns. One draw call, about 14,900 triangles (18,500 within 130 m of the ground), and only below 2,600 m.
 import * as THREE from 'three';
 import { COUNTRY_GLSL, SEGS } from './town.js';
-import { STAND_FRAG } from './around.js';
+import { STAND_FRAG, LEAVES } from './around.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
 import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
@@ -44,7 +44,7 @@ ${DAY_SHADE}varying vec2 vPic;
 varying vec3 vSide, vSun, vSunE, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; how far off; whether cloud may lie in front
 ${COUNTRY_GLSL}
-// (as in around.js, AIR: air in the shadow of the hills does not glow, or a tree stands out orange before a dark slope)
+${LEAVES}// (as in around.js, AIR: air in the shadow of the hills does not glow, or a tree stands out orange before a dark slope)
 ${AIR_GLSL}vec3 airBefore(vec3 air, float dist, float lit) { return mix(min(air, uAmbSky * 2.0), air, max(max(0.25 * lit, smoothstep(1800.0, 7000.0, dist)), smoothstep(0.10, 0.30, uSunDir.y))); }
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
@@ -105,10 +105,12 @@ void main() {
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
   bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
   if (!low && !hedge && !outcrop && !(graze > 0.5 && aCell.z < 0.5 && r.z < flock) && r.z > max(wood, alone)) return;
+  if (!low && !hedge && g.r < 130.0 && uTown.x < 8e5) for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = p - uRoads[i].xy, e = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); if (dot(e, e) < 90.0) return; }      // (nor one that stands alone, whose crown is wider than its foot)
   bool lone = r.z > wood || wood < 0.4, sheep = false;
   float firs = smoothstep(0.40, 0.60, textureLod(uNoise, w / 870.0 + 0.37, 2.0).r);
   // (which picture: 0 fir, 1 pine, 2 birch, 3 gorse, 4 old fir, 5 bent by the wind, 6 reeds and rough grass, 7 bramble; "top": the one over it, a boulder, a sheep, a log)
-  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.7 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.8 ? 2.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 2.0;
+  float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.84 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < 0.28 ? 2.0 : own < 0.97 ? 4.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 4.0; if (lone && kind == 2.0) kind = own < 0.05 ? 5.0 : own < 0.14 ? 2.0 : 4.0;      // (alone on a hill seldom an oak: its round crown is one that is known again)
+ 
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
   if (uReef > 0.5 && !low) { kind = own2 < 0.46 ? 5.0 : own2 < 0.82 ? 3.0 : 7.0; tall = (kind == 5.0 ? 3.6 + 3.4 * own : 1.5 + 1.4 * own) * size; }
   if (hedge && g.r > 40.0) { kind = own2 < 0.6 ? 3.0 : 5.0; tall = (kind == 5.0 ? 4.0 + 2.0 * own : 2.4 + 1.2 * own) * size; }      // (a thorn by a dry wall: a bush or a bent tree, not a length of hedge)
@@ -117,7 +119,7 @@ void main() {
   else if (low) {
     if (busy > 0.5 || farm > 0.5 && (graze < 0.5 || r.z > 0.55)) return;
     float patch1 = textureLod(uNoise, w / 41.0, 0.0).g + 0.6 * (textureLod(uNoise, w / 330.0, 0.0).r - 0.5), high = smoothstep(60.0, 300.0, g.r);
-    if (farm > 0.5) { kind = 6.0; tall = 0.28 + 0.34 * own2; broad = 2.5; tint = mix(vec3(0.046, 0.058, 0.019), vec3(0.090, 0.084, 0.036), own * own); }      // (a pasture: what the sheep have left)
+    if (farm > 0.5) { kind = 6.0; tall = 0.40 + 0.45 * own2; broad = 1.45; tint = mix(vec3(0.046, 0.058, 0.019), vec3(0.090, 0.084, 0.036), own * own); }      // (a pasture: what the sheep have left)
     else if (g.r < 5.5) {                                         // the shore: stones along the tide's reach, a log now and then, stiff grass where the sand ends
       if (r.z > 0.16 + 0.5 * step(3.6, g.r)) return;
       if (g.r > 3.6 && own < 0.75) { kind = 6.0; tall = 0.5 + 0.5 * own2; tint = vec3(0.105, 0.092, 0.044); }
@@ -126,13 +128,13 @@ void main() {
     } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep) + 0.6 * smoothstep(0.035, 0.015, bed)) {      // boulders, more of them the higher and the steeper
       if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.050, 0.044, 0.035), vec3(0.082, 0.073, 0.058), own2);
     } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
-    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.5 + 0.6 * own2; broad = 2.3; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks
-    else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.35 + 0.4 * own2; broad = 2.2; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
+    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.65 + 0.75 * own2; broad = 1.35; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks
+    else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.45 + 0.55 * own2; broad = 1.6; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
   }
   // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)
-  bool stand = aCell.z == 1.0 && !lone && wood > 0.55 && !outcrop; float leafKind = kind;
-  if (stand) { top = own2 < 0.10 + 0.80 * firs ? 0.0 : 1.0; leafKind = top < 0.5 ? 0.0 : own < 0.5 ? 2.0 : 1.0; kind = 8.0; tall = (13.0 + 7.0 * own) * size * (0.70 + 0.30 * wood); broad = 0.98; }
+  bool stand = aCell.z == 1.0 && !lone && wood > 0.55 && !outcrop; 
+  if (stand) { top = own2 < 0.10 + 0.80 * firs ? 0.0 : 1.0; kind = 8.0; tall = (14.0 + 8.0 * own) * size * (0.70 + 0.30 * wood); broad = 1.12; }      // (wider than the way to the next, so that a wood is one roof and not a row of domes)
   if (outcrop) {
     top = own2 < 0.55 ? 0.0 : 1.0; kind = 9.0; tall = (4.5 + 13.0 * own * r.x) * size; broad = 1.05 + 0.5 * r.y; float iron = textureLod(uNoise, w / 330.0, 0.0).r + 0.6 * (textureLod(uNoise, w / 2900.0, 1.0).r - 0.5);
     tint = mix(vec3(0.062, 0.057, 0.051), vec3(0.116, 0.107, 0.094), clamp(0.5 + 1.5 * (iron - 0.5), 0.0, 1.0)); stand = true;
@@ -144,7 +146,7 @@ void main() {
   float dist = length(to);
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
-  float wide = tall * (bush ? broad : 0.5 + 0.16 * step(1.5, kind) * step(kind, 2.5)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
+  float wide = tall * (bush ? broad : wideOf(kind)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
   float sway = top > 0.5 ? 0.0 : position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
   if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * (outcrop ? 0.55 : 1.0) * position.x * wide;      // (its foot lies along the slope)
@@ -154,11 +156,9 @@ void main() {
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
   // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
   float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
-  vAlb = leafKind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own2) : leafKind < 1.5 ? mix(vec3(0.040, 0.057, 0.023), vec3(0.060, 0.076, 0.027), own2) : leafKind < 2.5 ? mix(vec3(0.045, 0.068, 0.022), vec3(0.078, 0.090, 0.028), own2 * own2)
-    : leafKind < 3.5 ? mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own2 * own2) : leafKind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own2) : mix(vec3(0.046, 0.068, 0.023), vec3(0.078, 0.092, 0.032), own2);
-  if (tint.r > 0.0) vAlb = tint; else { if (kind == 7.0) vAlb = mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2); vAlb *= ${LEAF}; }
+  vAlb = tint.r > 0.0 ? tint : kind == 7.0 ? mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2) * ${LEAF} : leafOf(stand ? 8.0 + 0.5 * top : kind, own2, own);
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (bush && !stand ? 1.9 : 1.0) * (1.0 + 0.85 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 0.85 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
   vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);

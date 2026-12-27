@@ -9,14 +9,19 @@ export function sortStrip(out, n, y0, y1, top, low) {
   const w = n * 2;
   for (let y = y0, o = y0 * n * 4; y < y1; y++) for (let x = 0, a = (y - y0) * w * 4; x < n; x++, a += 4, o += 4) { out[o] = top[a]; out[o + 1] = top[a + n * 4]; out[o + 2] = low[a]; out[o + 3] = low[a + n * 4]; }
 }
-export function inSlices(im, n, done, failed = () => {}) {
-  const frame = globalThis.requestAnimationFrame ?? (f => setTimeout(f, 16)), w = n * 2, rows = Math.max(1, Math.ceil(STRIP / n));
+// The same strip of a picture that has its colours above and how much of it is there below, as a grey one (the trees: tools/baketrees.py)
+export function colourStrip(out, n, y0, y1, top, low) {
+  for (let o = y0 * n * 4, a = 0, end = y1 * n * 4; o < end; a += 4, o += 4) { out[o] = top[a]; out[o + 1] = top[a + 1]; out[o + 2] = top[a + 2]; out[o + 3] = low[a]; }
+}
+// (`high`: rows of each, where they are not square; `sort`: how a strip is taken apart, `across`: how many of them lie side by side)
+export function inSlices(im, n, done, failed = () => {}, high = n, sort = sortStrip, across = 2) {
+  const frame = globalThis.requestAnimationFrame ?? (f => setTimeout(f, 16)), w = n * across, rows = Math.max(1, Math.ceil(STRIP / n));
   const begin = () => frame(() => { try {
-    const c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(n * n * 4); let y = 0;
-    g.drawImage(im, 0, 0, w, w);
+    const c = document.createElement('canvas'); c.width = w; c.height = high * 2; const g = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(n * high * 4); let y = 0;
+    g.drawImage(im, 0, 0, w, high * 2);
     const step = () => { try {
-      const to = Math.min(n, y + rows); sortStrip(out, n, y, to, g.getImageData(0, y, w, to - y).data, g.getImageData(0, y + n, w, to - y).data); y = to;
-      if (y < n) frame(step); else { c.width = c.height = 1; done(out); }
+      const to = Math.min(high, y + rows); sort(out, n, y, to, g.getImageData(0, y, w, to - y).data, g.getImageData(0, y + high, w, to - y).data); y = to;
+      if (y < high) frame(step); else { c.width = c.height = 1; done(out); }
     } catch (e) { failed(e); } };
     frame(step);
   } catch (e) { failed(e); } });      // (a page that may not read its own pictures)
