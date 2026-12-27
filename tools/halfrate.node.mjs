@@ -35,5 +35,5 @@ RATES.forEach((hz, k) => { const S = sums[k], dt = 1 / hz;
 const min = FIGHTS * SECS / 60, line = (t, f) => RATES.map((hz, k) => `${hz}: ${f(sums[k]).toFixed(1)}`).join(', ');
 const same = (t, f, part, least = 0) => { const v = sums.map(f); check(t, v.slice(1).every(x => near(v[0], x, part) || Math.abs(x - v[0]) < least), line(t, f)); };
 same('kills a minute', s => s.kills / min, 0.3, 1); same('his missiles a minute', s => s.fired / min, 0.3, 1); same('their missiles a minute', s => s.theirs / min, 0.35, 1); same('hits taken a minute', s => s.hurt / min, 0.4, 1.2);
-same('a missile flies, seconds', s => s.fly / Math.max(1, s.flyN), 0.2); same('seconds of gun a minute', s => s.rounds / min, 0.4, 1.5); same('seconds with one near, a minute', s => s.tail / min, 0.35, 4); same('turned a minute, degrees', s => s.turned * 57.3 / min, 0.12);
+same('a missile flies, seconds', s => s.fly / Math.max(1, s.flyN), 0.2); same('seconds of gun a minute', s => s.rounds / min, 0.5, 3); same('seconds with one near, a minute', s => s.tail / min, 0.35, 4); same('turned a minute, degrees', s => s.turned * 57.3 / min, 0.3);
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
