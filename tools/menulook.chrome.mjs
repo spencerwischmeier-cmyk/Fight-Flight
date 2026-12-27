@@ -12,6 +12,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/w
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); });
 await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 60000, args: ['--no-sandbox', '--hide-scrollbars', '--disable-gpu', '--disable-dev-shm-usage', '--mute-audio'] });
+const LIMIT = +(process.env.LIMIT ?? 300);          // (seconds: past them it takes no more pictures and joins those it has)
 let bad = 0; const began = Date.now(), said = t => console.log(`${((Date.now() - began) / 1000).toFixed(0)} s  ${t}`), sleep = ms => new Promise(r => setTimeout(r, ms));
 const SIZES = { w: [844, 390], s: [667, 375], p: [390, 844] }, shots = [];
 try {
@@ -50,14 +51,14 @@ try {
     }
     await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
   };
-  const step = async (name, act, sel, sizes) => { try { if (act) await page.evaluate(act); await sleep(330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
+  const step = async (name, act, sel, sizes) => { if (Date.now() - began > LIMIT * 1000) return; try { if (act) await page.evaluate(act); await sleep(330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
   await sleep(1400);
-  await step('front', null, '#front');
+  await step('front', null, '#front', 'wp');
   await step('main', () => { $('front-go').click(); }, null, ''); await sleep(1100);
   await step('main', () => { G.toast('Medal earned: Full hangar', 'good'); $('toast').style.cssText = 'animation:none;opacity:1'; const r = $('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'That one goes on your record, Ember One.'; }, '#start'); await page.evaluate(() => { $('toast').style.cssText = ''; $('radio').hidden = true; });
-  await step('list', () => $('campaign').click(), '#mission-list');
+  await step('list', () => $('campaign').click(), '#mission-list', 'wp');
   await step('rivals', () => $('list-flip').click(), '#mission-list', 'w');
-  await step('free', () => { $('mission-close').click(); }, null, ''); await step('free', () => $('fly').click(), '#free');
+  await step('free', () => { $('mission-close').click(); }, null, ''); await step('free', () => $('fly').click(), '#free', 'wp');
   await step('pick', () => { $('fr-back').click(); behind('linear-gradient(#8d9391,#c2c5bf 55%,#9b9d98)'); for (const w of G.hangar.weapons) G.progress.give('weapon', w.id); const o = G.progress.record.owned.jets; for (const a of ['dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) if (!o.includes(a)) o.push(a); G.progress.select('jet', 'fs17'); G.missions.open(); document.querySelector('[data-mission="cold-morning"]').click(); }, null, '');
   await step('pick', () => $('br-next').click(), null, ''); await sleep(500); await step('pick', null, '#pick');
   await step('jets', () => { $('pk-back').click(); G.missions.leave(); G.ui.start.hidden = false; $('hangar-open').click(); }, '#hangar', 'wp');
@@ -65,7 +66,7 @@ try {
   await step('loadout', () => document.querySelector('[data-hg-tab="loadout"]')?.click(), '#hangar', 'w');
   await step('pilot', () => { $('hg-back').click(); behind('none'); G.ui.start.hidden = false; const r = G.progress.record, t = Date.now() / 1000; Object.assign(r.stats, { missileKills: 212, gunKills: 61, time: 25400, sorties: 74 }); r.jets.fs17 = { sorties: 31, kills: 140, time: 12400 };
     r.log = [['last-light', true, 'S', 9], ['wasp-season', false, null, 4], [null, null, null, 12], ['daily', true, 'A', 7], ['midnight-hold', true, 'B', 11]].map(([id, won, rank, kills], i) => ({ at: t - i * 70000, jet: i % 2 ? 'fs17' : 'sf26', mode: id ? 'mission' : 'free', id, won, rank, kills, time: 200 + i * 31, pay: 100 })); $('pilot-open').click(); }, null, ''); await sleep(900); await step('pilot', null, '#pilot');
-  await step('help', () => { $('pl-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); $('help-open').click(); }, '#help', 'wp');
+  await step('help', () => { $('pl-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); $('help-open').click(); }, '#help');
   await step('settings', () => { $('help-back').click(); $('settings-open').click(); $('row-rumble').hidden = false; document.body.classList.add('pad'); }, '#menu');
   await step('sound', () => document.querySelector('[data-set-tab="sound"]').click(), '#menu', 'w'); await step('picture', () => document.querySelector('[data-set-tab="picture"]').click(), '#menu', 'ws');
   await step('pause', () => { document.body.classList.remove('pad'); $('row-rumble').hidden = true; $('resume').click(); G.missions.start('wasp-season'); }, null, ''); await sleep(1500);
@@ -75,8 +76,8 @@ try {
   await page.waitForFunction('!document.getElementById("mission-debrief").hidden || (document.getElementById("land-no") && document.getElementById("land-no").offsetParent)', { timeout: 20000 }).catch(() => {}); said('the debrief');
   await page.evaluate(() => { if ($('mission-debrief').hidden) G.end(); });
   await sleep(1010); if (!only || only.includes('won')) { const f = path.join(out, 'strike-w.jpg'); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push(['strike', 'w', f]); }
-  await sleep(1200); await step('won', null, '#mission-debrief');
-  await step('path', () => document.querySelector('[data-db="path"]').click(), null, ''); await sleep(2600); await step('path', null, '#mission-debrief'); await page.evaluate(() => document.querySelector('[data-db="score"]').click());
+  await sleep(2600); await step('won', null, '#mission-debrief');
+  await step('score', () => document.querySelector('[data-db="score"]').click(), '#mission-debrief');
   await step('best', () => { put('db-letter', 'S'); $('mission-debrief').dataset.rank = 'S'; $('db-won').hidden = true; }, '#mission-debrief', 'w');
   // and the worst lost one there can be (tools/missionsheettest.chrome.mjs has the same words)
   await step('lost', () => {

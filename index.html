@@ -1007,7 +1007,7 @@ body.m-words #toast{visibility:hidden}
       <div id="db-won" hidden></div>
     </div>
     <div class="right">
-      <div class="seg" id="db-tabs" hidden><button data-db="score" aria-pressed="true">Score</button><button data-db="path" aria-pressed="false">Flight path</button></div>
+      <div class="seg" id="db-tabs" hidden><button data-db="path" aria-pressed="false">Flight path</button><button data-db="score" aria-pressed="true">Score</button></div>
       <div class="db-table" id="db-table"></div>
       <div id="db-path" hidden><canvas id="db-chart" aria-label="Where you flew"></canvas><p id="db-flown"></p></div>
     </div>
@@ -1759,6 +1759,7 @@ body:not(.wayin){--go:0px}
 #db-next[data-say]::after{content:attr(data-say);display:block;margin-top:1px;font-size:11px;letter-spacing:.02em;text-transform:none;color:rgba(246,236,218,.9)}
 #mission-debrief>.padhint{display:none}
 .struck>.head,.struck #db-note{animation:pg-in .22s backwards}
+.struck #db-path{animation:pg-in .4s .1s ease-out backwards}
 .struck #db-table span{animation:row-in .2s calc(.12s + var(--i,0)*.055s) ease-out backwards}
 .struck #db-letter{animation:strike .3s .95s cubic-bezier(.45,0,.9,.5) backwards}
 #db-rank::before{content:"";position:absolute;left:5px;top:6px;width:92px;height:92px;box-sizing:border-box;border:2px solid var(--amber);border-radius:5px;opacity:0;pointer-events:none}

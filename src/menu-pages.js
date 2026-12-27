@@ -96,7 +96,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     [...$('db-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 3)));
     const total = $('db-total'), sum = $('db-table')?.lastElementChild, n = figure(total?.textContent ?? '');
     if (n != null) { const o = { wait: 150, ms: 850, still: quiet }; runUp(total, n, { ...o, say: v => `${num(v)} points` }); if (sum && figure(sum.textContent) === n) runUp(sum, n, o); }
-    if (sides) { sides.hidden = !live || !me.path?.any; side('score'); }
+    if (sides) { sides.hidden = !live || !me.path?.any; side(sides.hidden ? 'score' : 'path'); }          // (the flight draws itself while the rank is on its way; the rows of the score are the other side)
     clearTimeout(blow); sheet.classList.remove('struck'); if (quiet) return;
     void sheet.offsetWidth; sheet.classList.add('struck');          // (the rows come one after another, then the rank comes down: the styles keep the time)
     blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(lost ? 'ui-back' : 'uiStamp'); }, 1130);

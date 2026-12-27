@@ -64,7 +64,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **The debrief** (`#mission-debrief`): missions.js writes the words; `dress()` puts the mission's picture behind them, runs the figures up, strikes the rank (`.struck`, 1.1 s in; a tap or a press ends it all at
   once) and says what was won in `#db-won` (`haul()`: what he has now against what he had as it began), in place of the sentence `#db-earned` (kept for a page that a test drives).
 - **Where he flew** (src/menu-path.js, fetched behind the title): the debrief's second side. `Track` keeps a point every 1.5 s of a mission (720 at the most, then every other one goes) and where each enemy
-  fell; `show()` draws the islands (`scenery.heightAt`), then the line across them. "Score / Flight path", or L1 and R1.
+  fell; `show()` (as the debrief opens) draws the islands (`scenery.heightAt`), then the line across them. "Score / Flight path", or L1 and R1.
 - **The controller, drawn** (How to fly, `.padmap`): its picture is 360 x 240 with the rows of words at y = 20, 60 ... 220; a control that moves needs its line (`.way`) and its row (`--r`) changed together.
 - **Choosing**: `ASKS` says why an aircraft suits a mission and marks the bar it is read from (`data-ask`); `armFor(mission)` marks the special weapon that suits it.
 - **`game.menus.pages.launch({ name, say, pic }, go)`**: `#go-card`, the mission's name over its picture, for a quarter of a second before `go()` and two thirds after it. Used by Launch, Fly now and Fly again.
