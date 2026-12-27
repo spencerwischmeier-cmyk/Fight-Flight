@@ -164,6 +164,9 @@ export function installTable({ renderer, world, post }) {
       t.set(k, Math.min(now, 2), again < 0 ? -1 : f, Math.max(0, Math.min(0.1, age - was))); was = age; along(way, f, g.position, dir); if (dir.x || dir.z) { g.rotation.y = Math.atan2(-dir.z, dir.x); g.rotation.z = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)); } g.userData.show(k * show); m.k = show;
       if (Math.abs(age - wrote) > 0.12) { wrote = age; const s = clockOf(t.secondOf(f)), e = m.names[0].el; if (e.textContent !== s) e.textContent = s; } });
     if (t.old) { const h = new THREE.Object3D(), n = { c: { old: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }; root.add(h); n.parts.push({ g: h, set: () => { h.position.copy(t.old.at(t.w.uRun.value < 0 ? t.now : t.w.uRun.value)); } }); marks.push(n); name(n, 'Your best', [{ g: h, up: 0.004 }]); }
+    // (the other one in a duel flies his own line, in his own aircraft, while he lives)
+    if (t.foe) { const F = t.foe, h = flightOf({ shape: 'ace', jet: F.jet, n: 1, h: 0 }, COLOUR.foe, u, UNIT * 0.86), n = { c: { tale: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'foe', line, born: clock }; root.add(h); h.rotation.order = 'YZX';
+      n.parts.push({ g: h, set: k => { const f = t.w.uRun.value < 0 ? Math.min(1, t.now) : t.w.uRun.value, on = f >= F.from && f <= F.to && (t.now < 1 || t.w.uRun.value >= 0) ? 1 : 0; along(F.way, Math.min(f, F.to), h.position, dir); if (dir.x || dir.z) { h.rotation.y = Math.atan2(-dir.z, dir.x); h.rotation.z = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)); } n.k = (n.k ?? 0) + (on - (n.k ?? 0)) * 0.2; h.userData.show(k * n.k); } }); marks.push(n); if (F.name) name(n, F.name, [{ g: h, up: h.userData.unit * 0.22 }]); }
     add(t.g, () => {}); name(m, clockOf(c.whole), [{ g, up: g.userData.unit * 0.22 }]);
   }
   // ...and a thing falls: a burst of light, and its name with how many of them that makes, beside the last of them
@@ -296,8 +299,9 @@ export function installTable({ renderer, world, post }) {
 
   // ---- the flight just flown, told again behind the debrief, where its flat chart would be (`?review=0`: never)
   const log = new FlightLog(); let reviews = !/[?&]review=0/.test(globalThis.location?.search ?? ''), telling = null;
-  on('mission:start', m => log.clear(m?.id ?? null));
-  on('frame', dt => { if (game.started && log.id && dt > 0 && !game.paused && !game.replay?.on && !game.combat?.player?.dead) log.look(Math.min(dt, 0.1), game.flight.pos); });
+  let duel = null; const foeOf = () => { const E = game.combat?.enemies; if (E) for (let i = 0; i < E.length; i++) if (E[i].alive && (E[i].ace || E[i].kind === 'ace')) return E[i].pos; return null; };      // (a rival: his way is written down beside ours)
+  on('mission:start', m => { log.clear(m?.id ?? null); duel = m?.rival ?? null; });
+  on('frame', dt => { if (game.started && log.id && dt > 0 && !game.paused && !game.replay?.on && !game.combat?.player?.dead) log.look(Math.min(dt, 0.1), game.flight.pos, duel ? foeOf() : null); });
   on('tick', () => { if (log.id) log.speed(game.flight?.speed ?? 0); });
   on('kill', (left, how, e) => { if (game.started && log.id) log.fell(e?.pos, e?.kind ?? e?.site ?? null, how === 'friend' ? 'friend' : 'foe', how === 'gun' || how === 'friend' || !e?.pos ? 0 : game.flight.pos.distanceTo(e.pos)); });
   on('down', () => { if (game.started && log.id) log.fell(game.flight?.pos, 'me', 'me'); });
@@ -306,13 +310,14 @@ export function installTable({ renderer, world, post }) {
   const BEST = 'ways'; let against = null; const kept = () => { try { return JSON.parse(game.store?.get?.(BEST, '') || '{}') ?? {}; } catch { return {}; } };
   on('mission:end', r => { against = null; if (!r?.id || r.id !== log.id || r.daily || !storyOf(r.id)) return; const all = kept(), was = all[r.id]; against = { id: r.id, was: unpack(was), won: r.won }; if (r.won && !r.resumed && r.score > (was?.s ?? 0)) { const p = pack(log); if (p) { all[r.id] = { ...p, s: r.score }; try { game.store?.set?.(BEST, JSON.stringify(all)); } catch { /* full: no matter */ } } } });
   function review(from = log, goal = null) {
-    const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
+    const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
-  // (whose flights it tells: the campaign's, both acts, and the extras'; not where the picture has had to be made small, where the flat chart is the finer of the two)
+  // (whose flights it tells: every mission's, the rivals' and the day's too; not where the picture has had to be made small, where the flat chart is the finer of the two)
   const tells = () => reviews && log.n > 8 && !!game.scenery?.heightAt && (game.perf?.step ?? 0) < 6 && !!storyOf(log.id);
-  function storyOf(id) { return [...MISSIONS, ...second, ...EXTRAS].find(m => m.id === id) ?? null; }
+  function storyOf(id) { return id === 'daily' ? game.missions?.daily?.mission ?? null : [...MISSIONS, ...second, ...EXTRAS, ...DUELS].find(m => m.id === id) ?? null; }
+  const duelOf = id => { const r = DUELS.find(m => m.id === id)?.rival; return r ? { name: r.name, jet: r.aircraft } : null; };
   const goalOf = id => { const m = storyOf(id); return m ? spotOf(m) : null; };
   let on_ = false, gone = 0, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
   // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)

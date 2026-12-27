@@ -43,6 +43,8 @@ export function taleOf(t, u, P, floor) {
     return p; });
   // his best before this one, beside it: thin, amber, broken, each on its own clock, so that one sees who was where first
   let old = null; if (t.best) { const O = t.best.way.map(q => P(q[0], q[1], q[2])), l = O.length, c = new THREE.CatmullRomCurve3(O, false, 'centripetal'), m = l * 4, q = Array.from({ length: m }, (_, i) => c.getPoint(i / (m - 1))), W = Float32Array.from(q, (_, i) => { const k = i / (m - 1) * (l - 1), a = Math.floor(k), b = Math.min(l - 1, a + 1); return Math.min(1.9, t.best.way[a][3] + (t.best.way[b][3] - t.best.way[a][3]) * (k - a)); }); L.add(q, i => W[i], [1.5, 0.82, 0.26], 3, 1.2); old = { pts: q, at: k => { let a = 0, b = m - 1; while (b - a > 1) { const h = (a + b) >> 1; if (W[h] <= k) a = h; else b = h; } return q[b]; } }; }
+  // the other one, in a duel: a line of his own in his colour, on the same clock
+  let foe = null; if (t.foe) { const O = t.foe.way.map(q => P(q[0], q[1], q[2])), l = O.length, c = new THREE.CatmullRomCurve3(O, false, 'centripetal'), m = Math.min(600, l * 3), of_ = (i, k) => { const v = i / (m - 1) * (l - 1), a = Math.floor(v), b = Math.min(l - 1, a + 1); return t.foe.way[a][k] + (t.foe.way[b][k] - t.foe.way[a][k]) * (v - a); }, q = Array.from({ length: m }, (_, i) => c.getPoint(i / (m - 1))), W = Float32Array.from(q, (_, i) => of_(i, 3)); L.add(q, i => W[i], COLOUR.foe, i => -of_(i, 4), 1.7); foe = { way: { c: q, long: W, all: 1 }, from: W[0], to: W[m - 1], name: t.foe.name, jet: t.foe.jet }; }
   const { w, line, wall } = looks(u), way = new THREE.Mesh(L.shape(), line), curtain = new THREE.Mesh(wallOf(wp, wc, wq, wi), wall); w.uGone.value = t.seconds / 1.5; w.uMany.value = Math.max(12, Math.round(t.whole / 10)); way.renderOrder = 10; curtain.renderOrder = 6; g.add(curtain, way);
   for (const m of [way, curtain]) m.frustumCulled = false;
   const bursts = Array.from({ length: 4 }, () => { const b = burstOf(0.085, COLOUR.foe, u); b.visible = false; b.userData.age = 9; g.add(b); return b; }); let turn = 0;
@@ -50,7 +52,7 @@ export function taleOf(t, u, P, floor) {
   const heart = pts.filter((_, i) => i % 5 === 0 && of(i, 5) > 0.3);
   // when all is told, what he brought down lights up once more, one after another; then his longest shot
   const mine = t.falls.map((f, i) => i).filter(i => !t.falls[i].mine && t.falls[i].side === 'foe'), each = clamp(3.4 / Math.max(1, mine.length), 0.14, 0.42); let roll = -1, lit = 0;
-  return { g, pts, spots, at, w, old, long, heart: heart.length > 8 ? heart : pts, way: { c: pts, long: B, all: 1 }, secondOf: k => of(where(k), 6), rolls: () => mine.length * each + 0.6,
+  return { g, pts, spots, at, w, old, foe, long, heart: heart.length > 8 ? heart : pts, way: { c: pts, long: B, all: 1 }, secondOf: k => of(where(k), 6), rolls: () => mine.length * each + 0.6,
     blow(p, side, size = 1) { const b = bursts[turn++ % 4], c = COLOUR[side] ?? COLOUR.foe; b.position.copy(p); b.scale.setScalar(size); b.material.uniforms.uCol.value.set(c[0], c[1], c[2]); b.userData.age = 0; },
     // all is told: `heard(i, n)` as each of them lights up, and with n = -1 as the longest shot is drawn
     call(heard) { if (roll < 0) { roll = 0; lit = 0; w.uLit.value = 0; this.heard = heard; } },
