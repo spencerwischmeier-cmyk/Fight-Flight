@@ -11,7 +11,7 @@ import { buildCrags } from './crags.js';
 import { house } from './town.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
-import { inSlices } from './picture-slices.js';
+import { inSlices, colourStrip } from './picture-slices.js';
 import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
@@ -207,7 +207,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const wood = step01(0.505, 0.545, N + (r2 - 0.5) * 0.03) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330));
       // (thinner far up the hill, where a wood is only the look of a wood)
       const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), keep = (0.90 - 0.60 * far) * wood;
-      if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.31 ? 0 : r2 < 0.50 ? 4 : r2 < 0.66 + 0.2 * rim ? 1 : r2 < 0.78 + 0.13 * rim ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind, 0.42); continue; }
+      if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.40 ? 0 : r2 < 0.50 ? 4 : r2 < 0.66 + 0.2 * rim ? 1 : r2 < 0.98 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind, 0.42); continue; }
       if (steep > 0.24) continue;
       const patch = grain(p.x / 420, p.z / 420, 1), scrub = step01(0.44, 0.60, patch) * (1 - wood) * step01(5, 12, y) * (1 - 0.85 * step01(650, 1250, away));
       if (r > 0.976 && y > 9 && !lane(u, v)) put(u, v, 6 + 7 * rnd(), r2 < 0.38 ? 1 : r2 < 0.68 ? 2 : 5, 0.35);
@@ -297,15 +297,20 @@ export function aroundStones(B, isl, L, heightAt) {
 // ---- the pictures of the trees: 1024 x 256 in two channels, eight of them side by side (0 fir, 1 pine, 2 birch, 3 gorse, 4 an old fir with gaps, 5 a tree bent by the wind, 6 reeds, 7 bramble; 3, 6 and 7 fill the lower half only): how light each spot is, and how much of it is there.
 // Drawn as one draws a tree: from its back to its front, bough by bough, each a brush of short strokes.
 export const PICS = { w: 1280, h: 256, one: 128, many: 10 };
-// The pictures as the game shows them: grown and drawn in three dimensions on the build machine (tools/baketrees.py), four numbers a point: light and dark, how much is there, and which way
-// each leaf looks (right, up). What treePictures() paints here stands in only where that file cannot be had.
-export const SHEET = { file: 'art/trees-1.webp', w: 1920, h: 384 };
-// what is painted here, in the same four numbers: each picture as round as a drum
+// The pictures as the game shows them (tools/baketrees.py): photographs, and what was grown and drawn in three dimensions; the colour of each point, all of one mean brightness, and how much
+// is there. What treePictures() paints here stands in only where that file cannot be had.
+export const SHEET = { file: 'art/trees-2.webp', w: 1920, h: 384 };
+// what is painted here, laid out in the same way: grey, and green where there is a photograph of leaves
 export function paintedSheet(data) {
   const { w, h, one } = PICS, out = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, l = data[i * 2] / 255; out[i * 4] = data[i * 2]; out[i * 4 + 1] = data[i * 2 + 1]; out[i * 4 + 2] = 128 + 85 * ((x % one) / one * 2 - 1) + 40 * (l - 0.4); out[i * 4 + 3] = 128 + 127 * clamp(0.25 + 0.65 * l, 0, 0.9); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, k = Math.floor(x / one), l = data[i * 2] / 255, v = 0.10 * (0.17 + 2 * l), leaf = k < 6 && !(k === 3 && y > h / 2) || k === 8 ? [0.85, 1.10, 0.45] : [1, 1, 1]; for (let c = 0; c < 3; c++) out[i * 4 + c] = clamp(255 * Math.sqrt(v * leaf[c]), 0, 255); out[i * 4 + 3] = data[i * 2 + 1]; }
   return out;
 }
+// How wide each picture of a tree is for its height, and how light the kinds that are photographs are (their own mean, a third up: a photograph has the shade between the leaves in it). For every shader that draws them
+export const LEAVES = /* glsl */`
+float wideOf(float k) { return k < 0.5 ? 0.54 : k < 1.5 ? 0.65 : k < 2.5 ? 0.98 : k < 4.5 ? 0.59 : 1.02; }
+vec3 leafOf(float k, float a, float b) { return mix(vec3(1.10, 1.0, 0.82), vec3(0.92, 1.0, 1.08), a) * (0.78 + 0.44 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.050 : k < 2.5 ? 0.058 : k < 3.5 ? 0.066 : k < 4.5 ? 0.076 : k < 5.5 ? 0.058 : k < 8.25 ? 0.031 : 0.056); }
+`;
 export function treePictures() {
   const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];
   const dot = (k, x, y, r, light, thin = 1) => {             // x, y in the picture's own dots, y from the ground up
@@ -434,7 +439,7 @@ ${CLOUD_SUN}#define SHADE_GREY 0.58
 ${DAY_SHADE}${AIR_GLSL}${AIR}${DUSKY}varying vec2 vPic;
 varying vec3 vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; haze; whether cloud may lie in front
-vec3 skyLut(vec3 d) {
+${LEAVES}vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
   vec2 h = d.xz / max(length(d.xz), 1e-5);
   float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
@@ -447,16 +452,14 @@ void main() {
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5);
   // it stands upright, and leans back a little for whoever looks down on it, so that from above it is a crown and not a line
   vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
-  float reed = step(5.5, kind) * step(kind, 6.5), bush = max(step(5.5, kind), step(abs(kind - 3.0), 0.5)), wide = tall * (reed > 0.5 ? 1.05 : bush > 0.5 ? 1.55 : 0.5) * aLook.z / 228.0, side = position.x * (own < 0.5 ? 1.0 : -1.0);
+  float reed = step(5.5, kind) * step(kind, 6.5), bush = max(step(5.5, kind), step(abs(kind - 3.0), 0.5)), wide = tall * (reed > 0.5 ? 1.05 : bush > 0.5 ? 1.55 : wideOf(kind)) * aLook.z / 228.0, side = position.x * (own < 0.5 ? 1.0 : -1.0);
   float sway = position.y * position.y * tall * (reed > 0.5 ? 0.06 : 0.011) * (sin(uTime * 1.3 + foot.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));      // (the wind goes through a wood in waves)
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (bush > 0.5 ? 0.49 : 0.985) + 0.004);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
   float past = cloudSun(foot.xz), shade = aLook.w / 255.0 * past;
-  vAlb = kind < 0.5 ? mix(vec3(0.025, 0.041, 0.016), vec3(0.047, 0.062, 0.020), own) : kind < 1.5 ? mix(vec3(0.042, 0.060, 0.029), vec3(0.066, 0.080, 0.032), own) : kind < 2.5 ? mix(vec3(0.062, 0.084, 0.028), vec3(0.110, 0.108, 0.036), own * own) : mix(vec3(0.048, 0.062, 0.024), vec3(0.120, 0.098, 0.036), own * own);
-  if (kind > 3.5) vAlb = kind < 4.5 ? mix(vec3(0.030, 0.043, 0.022), vec3(0.056, 0.064, 0.029), own) : kind < 5.5 ? mix(vec3(0.052, 0.072, 0.026), vec3(0.096, 0.104, 0.040), own) : kind < 6.5 ? mix(vec3(0.040, 0.054, 0.020), vec3(0.092, 0.078, 0.036), own) : mix(vec3(0.050, 0.068, 0.027), vec3(0.100, 0.082, 0.042), own);
-  vAlb *= ${LEAF};
+  vAlb = kind < 5.5 ? leafOf(kind, own, fract(own * 7.3)) : (kind < 6.5 ? mix(vec3(0.040, 0.054, 0.020), vec3(0.092, 0.078, 0.036), own) : mix(vec3(0.050, 0.068, 0.027), vec3(0.100, 0.082, 0.042), own)) * ${LEAF};
   vec3 sunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
   vAmb = dayShade(vAmb, sunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
@@ -477,14 +480,15 @@ varying vec3 vSunE_, vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;
 void main() {
   vec4 t = texture2D(uPics, vPic);
-  if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
+  if (t.a < mix(0.42, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
   { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard; }
-  // every leaf, bough and block with its own way of looking (turned with the picture where that is drawn the other way about), and as much of the sky as it sees there: the light that a crown lets in from the side comes round a little
-  float l = t.r; vec2 lie = (t.ba - 0.502) * vec2(vSide.z < 0.5 ? 2.0 : -2.0, 2.0); vec3 n = normalize(vec3(lie, sqrt(max(1.0 - dot(lie, lie), 0.04))));
-  float sun = max((dot(n, vSun) + 0.18) / 1.18, 0.0) * (0.22 + 1.55 * l) * mix(0.70, 1.0, smoothstep(0.0, 0.40, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.60;
-  float open = (0.20 + 1.20 * l) * (0.82 + 0.22 * n.y) * mix(0.60, 1.0, smoothstep(0.0, 0.5, vRest.x));
-  vec3 col = vAlb * (0.12 + 2.05 * l) * 0.72 * (vSunE_ * mix(vec3(1.0), vec3(1.14, 1.05, 0.72), step(vAlb.r * 1.1, vAlb.g)) * sun + vAmb * open) + vAir;      // (sunlight comes out of leaves yellower than it went in; not out of rock)
+  // (tools/baketrees.py writes the square root of a colour whose mean brightness is 0.10)
+  vec3 c = t.rgb * t.rgb * 10.0; float bright = dot(c, vec3(0.2126, 0.7152, 0.0722)), l = min(0.12 + 0.30 * bright, 0.95);
+  vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.6, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
+  float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.70;
+  float open = (0.32 + 0.92 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
+  vec3 col = vAlb * c * 0.70 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);
@@ -501,7 +505,7 @@ uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uAround;
 varying vec2 vPic;
 varying float vDark;
 ${CLOUD_SUN}${DUSKY}
-void main() {
+${LEAVES}void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vPic = vec2(0.0); vDark = 0.0;
   vec3 foot = aSpot.xyz; foot.xz = cameraPosition.xz + mod(foot.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   float dist = length(foot - cameraPosition), kind = floor(aLook.x + 0.5), bush = max(step(5.5, kind), step(abs(kind - 3.0), 0.5)), own = aLook.y / 255.0;
@@ -509,7 +513,7 @@ void main() {
   float lit = aLook.w / 255.0 * cloudSun(foot.xz);
   vDark = s * lit / (s * lit + a) * (1.0 - smoothstep(600.0, 1000.0, dist)) * uFade;
   if (vDark < 0.02) return;
-  float tall = aSpot.w * uFade, wide = tall * (bush > 0.5 ? 1.55 : 0.5) * aLook.z / 228.0;
+  float tall = aSpot.w * uFade, wide = tall * (bush > 0.5 ? 1.55 : wideOf(kind)) * aLook.z / 228.0;
   vec2 way = -normalize(uSunDir.xz + 1e-5), along = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), side = vec2(-way.y, way.x) * wide, d = along * position.y + side * position.x;
   // (the ground may bend up in front of it: a little clear of it, more the further off it is seen)
   vec3 wp = vec3(foot.x + d.x, foot.y + 0.35 + 0.03 * aSpot.w + 0.12 + dist * 0.0012 + dot(aLean, d), foot.z + d.y);
@@ -520,7 +524,7 @@ export const SHADE_FRAG = /* glsl */`
 uniform sampler2D uPics;
 varying vec2 vPic;
 varying float vDark;
-void main() { gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).g)), 1.0); }`;
+void main() { gl_FragColor = vec4(vec3(1.0 - vDark * 0.92 * smoothstep(0.15, 0.75, texture2D(uPics, vPic, 1.0).a)), 1.0); }`;
 
 // What rock is made of until its picture (art/crag.webp) has come, or if it never does: a small rough one worked out here in a few milliseconds, with the same four numbers in it
 // (land-worn.js, ROCK_PARS). One grey point stood here, and in the first seconds of a page every cliff was a smooth grey slab.
@@ -596,7 +600,7 @@ export class Around {
   _trees() {
     const paint = () => { const p = treePictures(); return [...p.jobs, () => { if (!this.leafy) this.leaves(paintedSheet(p.data), PICS.w, PICS.h); }]; };
     if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return paint();
-    const im = new Image(); im.src = SHEET.file; inSlices(im, SHEET.w, d => this.leaves(d), () => { const jobs = paint(), next = () => { jobs.shift()?.(); if (jobs.length) requestAnimationFrame(next); }; next(); }, SHEET.h);
+    const im = new Image(); im.src = SHEET.file; inSlices(im, SHEET.w, d => this.leaves(d), () => { const jobs = paint(), next = () => { jobs.shift()?.(); if (jobs.length) requestAnimationFrame(next); }; next(); }, SHEET.h, colourStrip, 1);
     return [];
   }
   // the picture of rock (tools/bakerock.py): four grey ones side by side, 512 x 512 in four channels. Until it is here rock is plain.
