@@ -173,7 +173,7 @@ A won mission whose last part has `mood: 'home'` (Nightwharf, Long Arms, Heavy W
 ## The first hour (round 13)
 
 A new pilot was shot down four times in Harrow Watch (Mission 2) on Normal and twice on Easy, nearly all of it by the bombers' tail guns: they flew in a box and covered each other. In that mission they are now `loose` (no box) and their
-guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `e.aft`, read in `src/combat.js`), and the briefing and a notice say to come at them from the side. Boxes begin with the later missions.
+guns hit at `guns: 0.55` to `0.65` of their strength (round 23 again: they had crept up to 0.8, and took more than a whole jet a flight) (0.6 of that again on Easy; `e.aft`, read in `src/combat.js`), and the briefing and a notice say to come at them from the side. Boxes begin with the later missions.
 
 - `FIRST=1 node tools/missionranks.node.mjs normal,easy 4 last-light,...` flies a pilot worse than the slow one: somebody's first hour (half the stick, a missile every eight seconds, one warning in four answered). Missions 1 to 3 on Easy: 0, 1 and 1 jets lost; on Normal 1, 3.6 and 3.4.
 - *Salt Road* was his wall on Normal (lost four times in four): the first convoy's warship has no missiles and guns at 0.55, the second's fires fewer (`guns`, `missiles: false` on a group of ships). *Wasp Season* keeps five in the sky, not six, and they wait longer.
