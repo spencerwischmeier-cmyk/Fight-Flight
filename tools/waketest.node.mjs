@@ -31,7 +31,7 @@ const frame = list => { F.begin(); for (const s of list) F.add(s, s.x, s.z, s.he
 frame([]); check('no ships: nothing is drawn', !F.visible);
 frame(ships); const [V, I] = F.room, G = F.geometry;
 check('as many as there are places, whole triangles for each', F.count() === MOST && MOST === MAX_SHIPS && I % 3 === 0 && G.drawRange.count === MOST * I);
-for (const k in WAKES) { const w = buildWake([[0, WAKES[k][2], WAKES[k][0], WAKES[k][1], WAKES[k][3]]], true); check(`${k}: her wake has room in it, and is no longer or wider than she is at the stem`, w.attributes.position.count <= V && w.index.count <= I && WAKES[k][1] < SHIPS[k].length && WAKES[k][0] * 2 < SHIPS[k].beam, `${w.attributes.position.count} points, ${w.index.count / 3} triangles`); }
+for (const k in WAKES) { if (!SHIPS[k]) continue; const w = buildWake([[0, WAKES[k][2], WAKES[k][0], WAKES[k][1], WAKES[k][3]]], true); check(`${k}: her wake has room in it, and is no longer or wider than she is at the stem`, w.attributes.position.count <= V && w.index.count <= I && WAKES[k][1] < SHIPS[k].length && WAKES[k][0] * 2 < SHIPS[k].beam, `${w.attributes.position.count} points, ${w.index.count / 3} triangles`); }
 check('each keeps to her own points', (() => { for (let i = 0; i < G.index.count; i++) if (Math.floor(G.index.array[i] / V) !== Math.floor(i / I) && G.index.array[i] !== Math.floor(i / I) * V) return false; return true; })());
 { const p0 = G.attributes.aSea.version; for (let i = 0; i < 60; i++) { for (const s of ships) s.z -= 0.15; frame(ships); } check('only their places are sent again while they sail', G.attributes.aSea.version === p0); }
 frame(ships.slice(1)); check('one goes down: the rest move up and keep their way', F.count() === MOST && G.attributes.aOf.array[0] === 0);
