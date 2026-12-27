@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { airLeft, AIR_GLSL, BLUE } from '../src/air.js';
 import { GRADES } from '../src/grade.js';
 let bad = 0; const check = (what, ok, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${more ? ': ' + more : ''}`); if (!ok) bad++; };
-for (const [k, g] of Object.entries(GRADES)) if (k !== 'studio') {
+for (const [k, g] of Object.entries(GRADES)) if (k !== 'studio' && k !== 'hall') {          // (indoors there is no weather to be measured)
   const near = airLeft(g.air, 1000, 500, 0), far = airLeft(g.air, 12000, 900, 200), out = airLeft(g.air, 60000, 900, 0);
   check(`${k}: clear near by, veiled at twelve kilometres, melted at sixty, blue goes first`, near.every(v => v > 0.85) && far[0] > far[1] && far[1] > far[2] && far[1] > 0.25 && far[1] < 0.72 && out[1] < 0.12, far.map(v => v.toFixed(2)).join(' '));
   check(`${k}: the camera knows how bright its pictures are`, g.meter > 0.03 && g.meter < 1);
