@@ -6,11 +6,13 @@
 // picture, so the glow is the game's (post.js) and a phone has less to draw than the title gives it, not more.
 import * as THREE from 'three';
 import { game, on } from './game.js';
-import { planOf } from './briefing-plan.js';
+import { planOf, linesOf } from './briefing-plan.js';
 import { MISSIONS } from './mission-data.js';
 import { EXTRAS } from './mission-needle.js';
+import { DUELS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
 import { gradeFor } from './grade.js';
+import { SFX } from './sounds.js';
 import { freeOf, fit, lay, pointsOf } from './briefing-frame.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
@@ -88,18 +90,21 @@ export function installTable({ renderer, world, post }) {
   // ---- a cue comes up
   const UNIT = 0.07, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
   const along = (w, k, o, dir) => { const s = clamp(k, 0, 1) * w.all; let i = 1; while (i < w.c.length - 1 && w.long[i] < s) i++; const a = w.c[i - 1], b = w.c[i], t = (s - w.long[i - 1]) / Math.max(1e-6, w.long[i] - w.long[i - 1]); if (dir) dir.subVectors(b, a); return o.lerpVectors(a, b, t); };
+  // Its sounds: recorded ones when there are any (holoWake, holoFoe, holoFriend, holoGoal: src/sounds.js), until then a few quiet tones.
+  const TONES = { holoWake: [[110, 1.5, 0.05, 0, 2], [220, 1.2, 0.03, 0.25, 1.5], [660, 0.5, 0.012, 0.9, 1.5]], holoFoe: [[392, 0.07, 0.028, 0, 0], [330, 0.10, 0.028, 0.09, 0]], holoFriend: [[784, 0.12, 0.02, 0, 0]], holoGoal: [[523, 0.07, 0.026, 0, 0], [784, 0.12, 0.022, 0.08, 0]] };
+  function chime(n) { const s = game.sound; if (!s || s.level?.effects === 0) return; if (SFX[n]) s.ui?.(n); else if (s.ctx && s.master) for (const [f, d, g, at, slide] of TONES[n]) s.beep?.(f, d, g, 'sine', at, slide, s.master); }
   const births = new Map(), flights = new Map();      // (flights that come together keep one clock: `wave`; the first of them)
   function bring(c, still) {
     const m = { c, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
-    if (c.path) { const h = c.h ?? 0; way = pathOf(c.path.map(q => stand(q[0], q[1], h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
+    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
     if (c.units) {
       const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
       // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
-      const key = c.wave ? `w${c.wave}` : null, born = key ? births.get(key) ?? (births.set(key, clock), clock) : clock, loop = q.still ? 0 : ship ? 34 : q.shape === 'fort' ? 60 : me ? Math.max(9, 5 + w.all * 5) : 14, reach = ship || q.shape === 'fort' ? 0.55 : me && way ? 1 : 0.86, first = q.still ? 0 : c.from ?? 0.02;
+      const key = c.wave ? `w${c.wave}` : null, born = key ? births.get(key) ?? (births.set(key, clock), clock) : clock, loop = q.still ? 0 : q.round ? 17 : ship ? 34 : q.shape === 'fort' ? 60 : me ? Math.max(9, 5 + w.all * 5) : 14, reach = ship || q.shape === 'fort' ? 0.55 : me && way ? 1 : 0.86, first = q.still ? 0 : c.from ?? 0.02;
       if (c.wave && !flights.has(c.wave)) flights.set(c.wave, g);
       add(g, (k, age) => {
-        const s = (clock - born) / (loop || 1), t = loop && !q.swarm ? s % 1 : 0, f = q.swarm ? 0.5 + 0.12 * Math.sin(age * 0.17) : first + (reach - first) * Math.min(1, t / 0.86), show = loop && !q.swarm ? (1 - ease((t - 0.84) / 0.07)) * (s < 1 ? 1 : ease(t / 0.06)) : 1;
+        const s = (clock - born) / (loop || 1), t = loop && !q.swarm ? s % 1 : 0, f = q.round ? (first + s) % 1 : q.swarm ? 0.5 + 0.12 * Math.sin(age * 0.17) : first + (reach - first) * Math.min(1, t / 0.86), show = loop && !q.swarm && !q.round ? (1 - ease((t - 0.84) / 0.07)) * (s < 1 ? 1 : ease(t / 0.06)) : 1;
         along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
         g.scale.setScalar(1 + 0.6 * (1 - k) * (1 - k)); g.userData.show(k * show); m.k = show; if (m.run) m.run.value = f * show || -1; });
@@ -116,7 +121,7 @@ export function installTable({ renderer, world, post }) {
       if (c.name) name(m, c.name, spots); }
     if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.strike) strike(m, c.strike, col, add);
-    marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) game.sound?.ui?.('ui-move');
+    marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) chime(m.side === 'foe' ? 'holoFoe' : m.side === 'goal' ? 'holoGoal' : 'holoFriend');
   }
   // the blow, rehearsed: something goes from where he lets it go to each place in turn, a burst of light, and what stood there is dark for a while
   function strike(m, s, col, add) {
@@ -132,20 +137,26 @@ export function installTable({ renderer, world, post }) {
   function spotOf(m) { const isle = m.goal && (game.scenery?.islands?.find?.(i => i.name === m.goal.island)), base = game.scenery?.base, s = m.goal?.town ?? (base && (base.island ?? 'Harrow') === m.goal?.island ? base : isle); return s ? { x: s.x, z: s.z } : null; }
   let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
   function ready_(m) {
-    if (laid === m.id) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
-    plan = p; laid = m.id; u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
+    const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
+    plan = p; laid = key; u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
     let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
     u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]); return p;
   }
   function open(m) {
     if (!ready_(m)) return false; id = m.id; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
-    u.uGrow.value = 0; clock = 0; begin(m); if (seen) { seen = false; next(0); end(); } eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null;
+    extras(m); u.uGrow.value = 0; clock = 0; if (!seen) chime('holoWake'); begin(m); if (seen) { seen = false; next(0); end(); } eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null;
     return true;
+  }
+  // What the plain sheet says of a rival (his badge, what he flies) or of the day (its rule, the week's strip) stands over the objectives; the week's only where there is room.
+  function extras(m) {
+    const facts = D.getElementById('br-facts'), from = D.getElementById('br-words'); if (!facts || !from) return; let more = D.getElementById('br-more');
+    if (!more) { more = D.createElement('div'); more.id = 'br-more'; facts.prepend(more); } more.textContent = ''; more.hidden = !m.rival && !m.daily; if (more.hidden) return;
+    const face = from.querySelector('.m-face'), week = from.querySelector('.m-week'); if (m.rival && face) more.append(face.cloneNode(true)); if (m.daily) { const p = D.createElement('p'); p.className = 'rule'; p.textContent = m.blurb; more.append(p); if (week) { const w = week.cloneNode(true); more.append(w); requestAnimationFrame(() => { w.hidden = facts.scrollHeight > facts.clientHeight + 1; }); } }
   }
   let words = [], lens = [];
   function begin(m) {
-    clear(); cues = []; words = m.brief.map(k => [k, WORDS[k]?.text ?? '']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
+    clear(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k]); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
   const said = t => { if (cap && cap.textContent !== t) cap.textContent = t; };
@@ -176,7 +187,7 @@ export function installTable({ renderer, world, post }) {
       const t = words[line]?.[1] ?? ''; said(t.slice(0, Math.ceil(t.length * clamp(f * 1.12, 0, 1)))); show((line + clamp(f, 0, 1)) / plan.lines.length);
     }
   }
-  skip?.addEventListener('click', () => { game.sound?.click?.(); const m = game.missions?.briefed; if (!plan || !m) return; const s = game.sound; if (over) { begin(m); m.brief.forEach((k, i) => s?.say?.(k, { pri: 5, wait: 0.4 + i * 0.1, ttl: 40, every: 0 })); } else { if (Array.isArray(s?.radio?.queue)) s.radio.queue.length = 0; if (s?.radio?.cur) s._cut?.(s.radio); if (line < 0) next(0); end(); } });
+  skip?.addEventListener('click', () => { game.sound?.click?.(); const m = game.missions?.briefed; if (!plan || !m) return; const s = game.sound; if (over) { begin(m); (m.rival || m.daily ? [] : m.brief).forEach((k, i) => s?.say?.(k, { pri: 5, wait: 0.4 + i * 0.1, ttl: 40, every: 0 })); } else { if (Array.isArray(s?.radio?.queue)) s.radio.queue.length = 0; if (s?.radio?.cur) s._cut?.(s.radio); if (line < 0) next(0); end(); } });
 
   // ---- a finger turns it, two bring it nearer
   const pts = new Map(), spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -185,10 +196,11 @@ export function installTable({ renderer, world, post }) {
   for (const t of ['pointerup', 'pointercancel']) page?.addEventListener(t, e => pts.delete(e.pointerId));
   page?.addEventListener('wheel', e => { hand.zoom = clamp(hand.zoom + e.deltaY * 0.001, -1.1, 0.7); }, { passive: true });
 
-  let on_ = false, seen = false, asked = 0;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
+  let on_ = false, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
   // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)
   function ready() {
-    const m = !game.started ? game.missions?.briefed : null, yes = !!m && !!game.scenery?.heightAt && D.body.classList.contains('wayin') && !!planOf(m, { x: 0, z: 0 });
+    const m = !game.started ? game.missions?.briefed : null; if (m && m !== whose) { whose = m; has = !!planOf(m, { x: 0, z: 0 }); }
+    const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
     if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
     else if (!yes && on_) { on_ = false; id = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; if (!shut) clear(); }
     if (!on_ && !shut && !game.started) ahead();
@@ -196,7 +208,7 @@ export function installTable({ renderer, world, post }) {
   }
   // while the list stands there, the ground of the mission it shows is laid out, a little a frame
   function ahead() {
-    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = MISSIONS.find(m => m.id === k) ?? EXTRAS.find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
+    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = MISSIONS.find(m => m.id === k) ?? EXTRAS.find(m => m.id === k) ?? DUELS.find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
     if (laid && !ground.ready) ground.work(2.5);
   }
   // so much time goes by on the table; and the picture of it
@@ -250,7 +262,7 @@ export function installTable({ renderer, world, post }) {
       const o = Math.round(t.k * 25) / 25; if (o !== t.said) { t.said = o; t.el.style.opacity = o; } if (o < 0.02 || !h) continue;
       const x = h[0] + t.sx, y = h[1] + t.sy, s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (s !== t.far) { t.far = s; t.el.style.transform = s; }
       const c = COLOUR[t.m.side] ?? COLOUR[''], left = x + t.w / 2 > h[0]; if (!t.m.side && t.points[0].y < 0.05 && t.points.length === 1 && !t.m.c.h) { lead(left ? x : x + t.w, y + 17, h[0], h[1], c, o * 0.35, 0.9); continue; }
-      const fx = left ? x : x + t.w, fy = y + 17; lead(fx, fy, left ? x + t.w : x, fy, c, o * 0.5, 0.8); let n = 0; for (const p of t.on) { if (n++ > 3) break; const l = Math.hypot(p[0] - fx, p[1] - fy); if (l > 230 || l < 5) continue; lead(fx, fy, p[0] + (fx - p[0]) * 4 / l, p[1] + (fy - p[1]) * 4 / l, c, o * (p === h ? 0.75 : 0.4)); dot(p[0], p[1], c, o * 0.8); }
+      const fx = left ? x : x + t.w, fy = y + 17; lead(fx, fy, left ? x + t.w : x, fy, c, o * 0.5, 0.8); let n = 0; for (const p of t.on) { if (n++ > 3) break; const l = Math.hypot(p[0] - fx, p[1] - fy); if (l > 230 || l < 5) continue; lead(fx, fy, p[0] + (fx - p[0]) * 4 / l, p[1] + (fy - p[1]) * 4 / l, c, o * (p === h ? 0.75 : 0.4), 0.9); dot(p[0], p[1], c, o * 0.8); }
     }
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }

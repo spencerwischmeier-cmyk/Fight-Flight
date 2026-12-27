@@ -7,6 +7,7 @@ import { GLOW, mat } from './briefing-ground.js';
 
 // Shapes from above, nose along +x, one unit long; half of each, the other half is its mirror.
 export const HALF = {
+  heli: [[0.3, 0], [0.22, 0.09], [0.02, 0.11], [-0.04, 0.34], [-0.1, 0.34], [-0.13, 0.07], [-0.46, 0.02], [-0.5, 0.11], [-0.57, 0.11], [-0.57, 0]],
   fighter: [[0.5, 0], [0.2, 0.05], [0.08, 0.09], [-0.2, 0.37], [-0.31, 0.37], [-0.25, 0.1], [-0.38, 0.2], [-0.47, 0.2], [-0.42, 0.04]],
   ace: [[0.54, 0], [0.24, 0.04], [0.17, 0.15], [0.1, 0.15], [0.07, 0.07], [-0.05, 0.12], [-0.34, 0.42], [-0.44, 0.42], [-0.34, 0.13], [-0.46, 0.08]],
   drone: [[0.46, 0], [-0.3, 0.42], [-0.4, 0.38], [-0.18, 0]],
@@ -20,8 +21,9 @@ export const HALF = {
 };
 const SIZE = { bomber: 1.35, transport: 1.35, gunship: 1.05, fort: 2.5, cruiser: 2.1, warship: 1.5, cargo: 1.5, sub: 1.9, drone: 0.62, winged: 0.7, ace: 1.1 };      // (against a fighter's)
 function around(h) { const up = h.filter(p => p[1] > 0), a = [...h]; for (let i = up.length - 1; i >= 0; i--) a.push([up[i][0], -up[i][1]]); return a; }
-function mine() {                              // his own aircraft, from the hangar's outlines (50 by 38, nose to the right)
-  const d = OUTLINES[game.progress?.selected?.jet]; if (!d) return around(HALF.fighter);
+const mine = () => jet(game.progress?.selected?.jet);
+function jet(id) {                             // one of the hangar's aircraft, from its outlines (50 by 38, nose to the right)
+  const d = OUTLINES[id]; if (!d) return around(HALF.fighter);
   const n = d.match(/-?\d*\.?\d+/g).map(Number), out = []; for (let i = 0; i + 1 < n.length; i += 2) out.push([(n[i] - 25) / 48, (n[i + 1] - 19) / 48]);
   return out.filter((p, i) => !i || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 0.02);
 }
@@ -46,7 +48,7 @@ export function ribbons(lists, col, u, { w = 2.2, dash = 0, closed = false } = {
 const flat = (frag, col, u, more = {}, o = {}) => mat(frag, { uT: u.uT, uCol: { value: tint(col) }, uOn: { value: 0 }, ...more }, { ...GLOW, side: THREE.DoubleSide, ...o });
 // a body of folded light: each facet by the way it faces, its edge toward the eye brighter
 const HULL = 'uniform vec3 uCol;uniform float uOn;void main(){vec3 n=cross(dFdx(vW)*99.,dFdy(vW)*99.);n/=max(length(n),1e-9);if(n.y<0.)n=-n;float l=clamp(dot(n,normalize(vec3(-.55,.62,-.5))),0.,1.);gl_FragColor=vec4(uCol*(.10+.62*l*l)*uOn,.86*uOn);}';
-const DOME = 'uniform vec3 uCol;uniform float uOn,uBeam;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.6),g=max(line(vU.x*24.,.0),line(vU.y*6.,.0));if(vU.y<1.-uOn)discard;float a=fract(vU.x+uT*.16),b=uBeam*(pow(a,14.)*.34+smoothstep(.988,1.,a)*.5);float foot=smoothstep(.10,0.,1.-vU.y);gl_FragColor=vec4(uCol*(f*.115+g*.040+.004+b*(.35+.65*vU.y)*.8+foot*.03)*uOn,(f*.07+.01+b*.10)*uOn);}';
+const DOME = 'uniform vec3 uCol;uniform float uOn,uBeam;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.6),g=max(line(vU.x*24.,.0),line(vU.y*6.,.0));if(vU.y<1.-uOn)discard;float a=fract(vU.x+uT*.16),b=uBeam*(pow(a,14.)*.34+smoothstep(.988,1.,a)*.5);float foot=smoothstep(.10,0.,1.-vU.y);gl_FragColor=vec4(uCol*(f*.082+g*.034+.003+b*(.35+.65*vU.y)*.8+foot*.03)*uOn,(f*.05+.008+b*.08)*uOn);}';
 const RING = 'uniform vec3 uCol;uniform float uOn,uPulse,uFill;void main(){float r=length(vU-.5)*2.;if(r>1.)discard;float w=fwidth(r);float a=1.-smoothstep(w*.7,w*1.9,abs(r-.95));float p=uPulse<0.?fract(uT*.32):min(uPulse,1.);float b=(1.-smoothstep(w*.6,w*2.2,abs(r-p*.95)))*(1.-p)*.45;float an=atan(vU.y-.5,vU.x-.5)/6.2831853;float c=(1.-smoothstep(w*1.2,w*2.4,abs(r-.89)))*step(.72,fract(an*4.+uT*.035)),t=line(an*72.,.3)*step(.91,r)*step(r,.94)*.7;float k=a+b+c+t+uFill*smoothstep(.3,.95,r);gl_FragColor=vec4(uCol*k*.78*uOn,.3*k*uOn);}';
 const SITE = 'uniform vec3 uCol;uniform float uOn,uHurt;void main(){vec3 n=normalize(vN);float l=clamp(n.x*-.45+n.y*.62+n.z*-.4+.15,0.,1.),live=1.-uHurt*.82;gl_FragColor=vec4(uCol*(.16+.8*l)*(.88+.12*sin(uT*4.))*live*uOn,.92*uOn);}';
 const BURST = 'uniform vec3 uCol;uniform float uOn,uAge;void main(){vec2 p=(vU-.5)*2.;float r=length(p);if(r>1.)discard;float a=uAge,e=1.-pow(1.-min(a,1.),3.),w=.05+.10*a;float g=(r-e*.86)/w,ring=exp(-g*g)*(1.-a);float an=atan(p.y,p.x);float ray=pow(max(.5+.5*sin(an*9.+sin(an*4.)*2.),0.),10.)*smoothstep(e,e*.35,r)*(1.-a);float core=exp(-r*r*(18.+90.*a))*max(0.,1.-a*1.6)*2.4;vec3 c=mix(uCol,vec3(2.6,2.2,1.6),core/(1.+core));gl_FragColor=vec4(c*(ring*.9+ray*.7+core)*uOn,(ring+core)*.4*uOn);}';
@@ -68,7 +70,7 @@ const bare = tri => { const g = new THREE.BufferGeometry(); g.setAttribute('posi
 
 // A flight or a convoy: all of it two drawings (its bodies, its edges), and a stem down to the sea. `way(k, out)` gives its place on its way, k 0 to 1.
 export function flightOf(q, col, u, unitOf) {
-  const g = new THREE.Group(), unit = unitOf * (SIZE[q.shape] ?? 1), me = q.shape === 'me', shape = me ? mine() : around(HALF[q.shape] ?? HALF.fighter), ship = /ship|cargo|cruiser|sub/.test(q.shape), tri = [], edges = [];
+  const g = new THREE.Group(), unit = unitOf * (SIZE[q.shape] ?? 1), me = q.shape === 'me', shape = me ? mine() : q.jet ? jet(q.jet) : around(HALF[q.shape] ?? HALF.fighter), ship = /ship|cargo|cruiser|sub/.test(q.shape), tri = [], edges = [];
   const add = (edge, size, x, z, y = 0) => { fold(tri, edge, x * unit, y * unit, z * unit, size, ship ? 0.10 : 0.075); edges.push(edge.map(p => new V(x * unit + p[0] * size, y * unit, z * unit + p[1] * size))); };
   for (let i = 0; i < q.n; i++) { if (q.swarm) add(shape, unit, Math.cos(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 5.1) * 0.8); else if (ship) add(shape, unit, -i * 1.35, 0); else { const s = i - (q.n - 1) / 2; add(shape, unit, -Math.abs(s) * 0.85, s * 1.25); } }
   if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1);

@@ -6,8 +6,12 @@ import { TOWNS, PAD, spotOf, frameOf, dredge } from '../src/town.js';
 import { wear } from '../src/land-worn.js';
 import { MISSIONS } from '../src/mission-data.js';
 import { EXTRAS } from '../src/mission-needle.js';
+import { DUELS } from '../src/mission-rivals.js';
+import { dailyFor } from '../src/mission-daily.js';
+import { linesOf } from '../src/briefing-plan.js';
 import { LINES } from '../src/mission-lines.js';
-export const missions = [...MISSIONS, ...EXTRAS];
+const DAYS = [20, 21, 23, 24, 29].map(d => ({ ...dailyFor(`2026-12-${d}`, ['fighter', 'ace', 'drone', 'heavy', 'bomber', 'gunship', 'jammer', 'heli']), id: `daily-${d}` }));
+export const missions = [...MISSIONS, ...EXTRAS, ...DUELS, ...DAYS];
 export function standScenery() {
   const islands = buildIslands(), big = islands.reduce((a, b) => (b.kind !== 'north' && (!a || b.size > a.size) ? b : a), null), spot = findBase(big), field = layoutBase(spot);
   for (const [fu, fv, fl, fw] of FIELD.flat) { const mid = field.at(fu, fv); levelPad(big, mid.x - big.x, mid.z - big.z, spot.heading, spot.height, fl, fw, FIELD.skirt); }
@@ -30,5 +34,5 @@ export function standPage(canvasOf) {
   globalThis.document = { getElementById: id => page.els.get(id) ?? null, createElement: t => (t === 'canvas' && canvasOf ? canvasOf() : el(t)), createElementNS: () => canvasOf?.() ?? el(), addEventListener() {}, body: page.body, querySelector: () => null, documentElement: el() };
   globalThis.self ??= globalThis; globalThis.window ??= Object.assign(globalThis, { addEventListener() {}, matchMedia: () => ({ matches: false }), devicePixelRatio: 1 });
 }
-export const wordsOf = m => m.brief.map(k => LINES[k]?.text ?? '');
+export const wordsOf = m => linesOf(m).map(k => LINES[k]?.text ?? k);
 export const stepsOf = m => m.phases.filter(p => p.plan !== false).map(p => p.plan ?? p.goal);
