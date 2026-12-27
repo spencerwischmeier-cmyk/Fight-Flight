@@ -169,18 +169,20 @@ export const GROUND_MAIN = /* glsl */`
       float strip = mix(0.5, clamp((abs(mod(b.y, 22.0) - 11.0) - 5.5) / max(w.y, 0.5) + 0.5, 0.0, 1.0), 1.0 - smoothstep(6.0, 16.0, w.y));
       vec3 turf = mix(mix(vec3(0.150, 0.132, 0.066), vec3(0.082, 0.094, 0.042), clamp(patchy * 1.8 - 0.4 + 0.8 * (big - 0.5), 0.0, 1.0)), mix(vec3(0.072, 0.092, 0.035), vec3(0.098, 0.116, 0.046), strip), mown);
       float straw = smoothstep(0.42, 0.66, patchy + 0.6 * (mid - 0.5) + 0.25 * (grain - 0.5));                                      // (burnt dry in drifts)
-      turf = mix(turf, vec3(0.158, 0.128, 0.068), 0.60 * straw);
+      // (round 23: seen from the air or the tower a mown field is nearly one green, with the mower's swaths in it; its drifts are for whoever stands in them. At full strength they lay there as smeared yellow blots)
+      float calm = mown * smoothstep(0.05, 0.28, W);
+      turf = mix(turf, vec3(0.158, 0.128, 0.068), 0.60 * straw * (1.0 - 0.58 * calm));
       // no field is one kind of grass: pale bents, dark clover where it is damp, sorrel gone red beyond the mower; and the way the grass cutter and the patrol always take
       float kin = textureLod(uNoise, b / 143.0 + 0.17, lod + 0.9).r, kin2 = textureLod(uNoise, b.yx / 41.0 + 0.5, lod + 2.7).g;
-      turf *= mix(vec3(0.76, 0.90, 0.80), vec3(1.24, 1.10, 0.98), smoothstep(0.34, 0.66, kin + 0.3 * (kin2 - 0.5)));
-      turf = mix(turf, vec3(0.046, 0.070, 0.030), 0.62 * smoothstep(0.55, 0.68, kin2 + 0.5 * (0.5 - kin) - 0.12 * straw));
+      turf *= mix(vec3(0.76, 0.90, 0.80), vec3(1.24, 1.10, 0.98), smoothstep(0.34, 0.66, 0.5 + (kin + 0.3 * (kin2 - 0.5) - 0.5) * (1.0 - 0.55 * calm)));
+      turf = mix(turf, vec3(0.046, 0.070, 0.030), 0.62 * (1.0 - 0.72 * calm) * smoothstep(0.55, 0.68, kin2 + 0.5 * (0.5 - kin) - 0.12 * straw));
       turf = mix(turf, vec3(0.142, 0.106, 0.060), 0.42 * (1.0 - mown) * smoothstep(0.52, 0.68, kin2 + 0.6 * (kin - 0.5)));
       { float way3 = ay - 33.4 - 1.1 * (patchy - 0.5), beat = max(band(abs(way3), 0.92, 0.17 + 0.2 * abs(ragged), w.y), 0.5 * band(abs(ay - 71.0 + 1.8 * (patchy - 0.5)), 1.1, 0.22, w.y)) * step(ax, 548.0) * smoothstep(0.30, 0.55, grain + 0.25 * (kin2 - 0.5));
         turf = mix(turf, vec3(0.128, 0.116, 0.066) * (0.6 + 0.5 * blades), 0.62 * beat); }
       // along the paving it is burnt by hot breath and thin on the rubble; and the mower goes to and fro in swaths a cab wide, that lie away from one and then toward
       float brink = max(0.0, min(min(max(ay - RUN.y - 5.0, ax - RUN.x - 24.0), max(abs(b.y - TAXI.x) - TAXI.y, ax - TAXI.z)), max(abs(b.y - APRON.y) - APRON.w, abs(b.x - APRON.x) - APRON.z)));
       turf = mix(turf, vec3(0.170, 0.146, 0.088), 0.60 * exp(-brink / 3.2) * (0.3 + 1.1 * smoothstep(0.35, 0.65, kin2 + 0.3 * (patchy - 0.5))));
-      { float lay = (b.y + 0.8 * (patchy - 0.5)) / 3.7, lw = w.y / 3.7, side = clamp((abs(fract(lay * 0.5) - 0.5) - 0.25) / max(lw * 0.5, 0.03) + 0.5, 0.0, 1.0); turf *= 1.0 + mown * (1.0 - smoothstep(0.35, 0.9, lw)) * 0.27 * (side - 0.5) * (0.4 + 1.2 * kin2); }
+      { float lay = (b.y + 0.8 * (patchy - 0.5)) / 3.7, lw = w.y / 3.7, side = clamp((abs(fract(lay * 0.5) - 0.5) - 0.25) / max(lw * 0.5, 0.03) + 0.5, 0.0, 1.0); turf *= 1.0 + mown * (1.0 - smoothstep(0.35, 0.9, lw)) * (0.27 + 0.16 * calm) * (side - 0.5) * (0.4 + 1.2 * kin2); }
       float tile = 2.0 * blades, tuft = mix(blades, 0.5, smoothstep(0.06, 0.4, W));      // (that noise is two metres wide: from further off it would show as a weave, and tuss below takes its place)
       if (uFine > 0.5) {
         // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
@@ -193,8 +195,8 @@ export const GROUND_MAIN = /* glsl */`
         turf *= 1.0 + 0.62 * clamp(lodG + 4.0, 0.0, 3.2) * (grain - 0.5) * (0.6 + 0.8 * kin2);      // (and the same for the tufts of a hand's breadth: from the tower it was a carpet)
       } else turf *= (0.55 + 0.9 * blades) * (0.75 + 0.5 * mid) * (0.8 + 0.4 * grain);
       // hollows where the damp stays: darker, longer, and after rain a skin of water between the stems. And small flowers in drifts, that the mower goes over
-      { float bowl = kin2 > 0.60 || patchy > 0.75 ? smoothstep(0.60, 0.70, kin2 * 0.7 + patchy * 0.3 + 0.10 * (grain - 0.5)) : 0.0; if (bowl > 0.0) { turf *= mix(vec3(1.0), vec3(0.62, 0.78, 0.66), 0.75 * bowl); wetHollow = bowl * smoothstep(0.50, 0.62, grain) * uWetGround; } }
-      turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.60, 0.10))), 0.13) * 0.95;      // (grass is greyer than one remembers it)
+      { float bowl = kin2 > 0.60 || patchy > 0.75 ? smoothstep(0.60, 0.70, kin2 * 0.7 + patchy * 0.3 + 0.10 * (grain - 0.5)) : 0.0; if (bowl > 0.0) { turf *= mix(vec3(1.0), vec3(0.62, 0.78, 0.66), 0.75 * bowl * (1.0 - 0.6 * calm)); wetHollow = bowl * smoothstep(0.50, 0.62, grain) * uWetGround; } }
+      turf = mix(turf, vec3(dot(turf, vec3(0.30, 0.60, 0.10))), 0.13 + 0.10 * calm) * 0.95;      // (grass is greyer than one remembers it)
       if (uFine > 0.5 && W < 0.06 && ax < 620.0) {
         vec2 fc = b / 0.21, fi = floor(fc); float fh = dice(fi), drift = smoothstep(0.50, 0.66, kin + 0.5 * (patchy - 0.5) + 0.25 * (grain - 0.5)); vec2 fo = fract(fc) - 0.5 - 0.55 * (vec2(fract(fh * 57.0), fract(fh * 91.0)) - 0.5); vec2 fw = w / 0.21; float gold = step(0.80, fract(fh * 23.0)), fr = mix(0.055, 0.085, gold);
         float bloom = clamp((fr - length(fo)) / max(0.7 * max(fw.x, fw.y), 0.02) + 0.5, 0.0, 1.0) * min(1.0, 2.6 * fr / max(fw.x, fw.y)) * step(1.0 - 0.30 * drift, fh) * (1.0 - smoothstep(0.02, 0.06, W));
