@@ -32,7 +32,7 @@ export const LIGHTSOUT = {
     warships: [{ x: -150, z: 1150, heading: 80 }, { x: 250, z: -1350, heading: 110 }], hulls: [{ x: -1450, z: -330, heading: 88 }, { x: -1250, z: 120, heading: 95 }],
     mole: MOLE, run: [0.27, -0.963], armour: { easy: 560, normal: 460, hard: 380 }, load: 30, clear: 5500,
   },
-  calls: { win: 'a24Win', fire: 'd24Fire' },
+  calls: { win: 'a24Win' },
   phases: [
     {
       goal: 'Put out the lights', plan: 'Go in dark, and hit the power house on the beach', mood: 'low',
@@ -42,7 +42,7 @@ export const LIGHTSOUT = {
         { sites: [{ kind: 'fuel', x: POWER[0], z: POWER[1] }, { kind: 'gun', x: -2080, z: 2060, beside: true }, { kind: 'gun', x: -1960, z: -600 }, { kind: 'gun', x: -2300, z: -1100 }, { kind: 'missile', x: -2060, z: 800 }] },
       ],
       start: { toast: 'No burner near the harbour', say: 'a24Go' },
-      tips: [{ at: 16, toast: 'Stay out of the beams' }, { at: 26, say: 'v24Mind' }],
+      tips: [{ at: 16, toast: 'Stay out of the beams' }],
       done: { toast: 'Power house gone: four lamps are out', say: 'a24Dark' }, rest: 0,
     },
     {
@@ -101,7 +101,7 @@ export class Raid {
     this.lampAt = R.lamps.map(() => new THREE.Vector3()); this.mole = new THREE.Vector3(goal.x + R.mole[0], 0, goal.z + R.mole[1]); this._here(this.mole);
     this.boat = new FlyingBoat(combat, { spot: this.mole, run: R.run, load: R.load, armour: R.armour[L], away: { x: m.ship.x - R.mole[0], z: m.ship.z - R.mole[1] } }, what => { if (what === 'down') tell.say('d24Down', 7, 0.6, 8); else if (what === 'load') tell.say('d24Aboard', 7, 0, 7); });
     this.beams = tell.beams?.(R.lamps.length) ?? null; this.floats = tell.raft?.(this.mole, true) ?? null;
-    if (this.dark) for (let i = 0; i < R.lamps.length; i++) if (R.lamps[i].by === 'power') this.lights.lamps[i].out = true;
+    if (this.dark) { tell.harbour?.()?.power?.(false); for (let i = 0; i < R.lamps.length; i++) if (R.lamps[i].by === 'power') this.lights.lamps[i].out = true; }          // (the quay's own lamps and lit doors too: src/harbour.js)
     if (was) { const s = m.phases[2].at ?? { x: 2200, y: 700, z: 4200 }; tell.setOff(goal.x + s.x, s.y, goal.z + s.z, -s.x + R.mole[0], -s.z + R.mole[1]); }
     this.fresh = !was;
   }
@@ -125,10 +125,10 @@ export class Raid {
       else { at.set(this.goal.x + l.x, 0, this.goal.z + l.z); this._here(at); if (!this.high) this.high = []; at.y = (this.high[i] ??= Math.max(0, G?.(at.x, at.z) ?? 0)) + l.up; }
       const h = l.h * DEG + Math.sin(this.t * 0.23 + i * 1.7) * 0.85, v = (l.v ?? 0.1) + Math.sin(this.t * 0.31 + i * 2.3) * 0.1;
       L.step(i, at, h, v, dt, loud);
-      if (flash && !L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 49e6) C._spawn?.('glare', at, 0, 0, 0, 0.34, 9, 11);          // (the lamp itself, a point of light from any side)
+      if (flash && !L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 49e6) C._spawn?.('flash', at, 0, 0, 0, 0.34, 1.6, 2.2);          // (the lamp itself, a point of light from any side)
       if (!L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 9e6) for (const t of C.tracers?.items ?? []) if (t.alive && !t.foe && !t.by) L.struck(i, at, t);
     }
-    const had = L.caught; L.end(dt); if (L.caught && !had && !(this.saidT > this.t)) { this.saidT = this.t + 25; this.tell.say('a24Lit', 6, 0, 4); }
+    const had = L.caught; L.end(dt); if (L.caught && !had && this.phase < 3 && !(this.saidT > this.t)) { this.saidT = this.t + (this.litN = (this.litN ?? 0) + 1) * 30; this.tell.say('a24Lit', 6, 0, 4); }
     if (L.caught) { this.inLight += dt; this.lit = 3; } else this.lit = Math.max(0, this.lit - dt);
     this.sure = this.lit / 3;
     const asleep = this.lit <= 0; if (asleep !== this.asleep || (this.doze = (this.doze ?? 0) - dt) <= 0) { this.asleep = asleep; this.doze = 1; for (const e of this.warships) if (e.alive) (asleep ? sleep : wake)(e); for (const e of this.tell.targets?.() ?? []) if (e.alive) (asleep ? sleep : wake)(e); }
@@ -154,13 +154,16 @@ export class Raid {
     this.hunters.update(dt);
     const d = this.drover; if (d) { this.hpWas = d.alive ? d.hp / d.maxHp : this.hpWas; if (!d.alive && now < 4) { f.failed = 'drover'; return; } }
     if (now === 0) {
-      const n = this._power(); if (n) this.seen = true; f.complete = !!this.seen && n === 0;
-      if (f.complete && !this.dark) { this.dark = true; for (let i = 0; i < this.R.lamps.length; i++) if (this.R.lamps[i].by === 'power') { this.lights.lamps[i].out = true; this.lights.lamps[i].on = this.lights.lamps[i].near = false; } }
+      const n = this._power(); if (n) this.seen = true; if (!this.minded && this.fresh && _d.subVectors(this.mole, C.player.pos).setY(0).lengthSq() < 3900 * 3900) { this.minded = true; this.tell.say('v24Mind', 6, 0, 6); }          // (said as he comes in under it, however long that took him)
+      f.complete = !!this.seen && n === 0;
+      if (f.complete && !this.dark) { this.dark = true; this.tell.harbour?.()?.power?.(false); for (let i = 0; i < this.R.lamps.length; i++) if (this.R.lamps[i].by === 'power') { this.lights.lamps[i].out = true; this.lights.lamps[i].on = this.lights.lamps[i].near = false; } }
     } else if (now === 1) { let n = 0; for (const e of this.hulls) if (e.alive) n++; f.total = 2; f.done = 2 - n; f.complete = n === 0; }
     else if (now === 2) { if (d) { f.left = this.boat.left(); f.complete = this.boat.stage === 'up' || this.boat.stage === 'gone'; } }
     else if (now === 3) { const off = d ? Math.hypot(d.pos.x - this.mole.x, d.pos.z - this.mole.z) : 9e9; f.far = Math.max(0, this.R.clear - off); f.complete = off > this.R.clear; }
   }
   kill() {} driven() {}
+  // Drover is hit: he says so, twice at most
+  shot() { if ((this.told ?? 0) < 2 && this.tell.say('d24Fire', 4, 0.3, 4, 40)) this.told = (this.told ?? 0) + 1; }
   owns() { return false; }
   has(f) { return !!f && f === this.drover; }
   rows() { const s = Math.round(this.inLight), kept = this.drover || this.phase > 3 ? Math.round(this.hpWas * 100) : 0; return [['In the light', s ? `${s} s` : 'Never', Math.max(0, 2000 - s * 60)], ['Drover One', kept ? `${kept}% whole` : '-', kept * 15]]; }
@@ -173,5 +176,5 @@ export class Raid {
     marks.length = n; return was !== n || (n > 0 && name !== pool[0].name);
   }
   keep() { let n = 0; for (const e of this.hulls) if (e.alive) n++; return { dark: this.dark, hulls: this.moored ? n : 2, hp: this.hpWas, inLight: this.inLight }; }
-  release() { this.boat.release(); this.floats?.remove?.(); this.beams?.hide(); this.lights.burning = false; if (this.lights.caught) this.C.emit?.('light', false); this.warships.length = this.hulls.length = 0; }
+  release() { this.tell.harbour?.()?.power?.(true); this.boat.release(); this.floats?.remove?.(); this.beams?.hide(); this.lights.burning = false; if (this.lights.caught) this.C.emit?.('light', false); this.warships.length = this.hulls.length = 0; }
 }

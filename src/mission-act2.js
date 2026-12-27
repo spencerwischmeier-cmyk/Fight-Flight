@@ -6,6 +6,9 @@ import { SMALLLIGHT, SmallLight } from './mission-light.js';
 import { FOLLOWING, Follow } from './mission-follow.js';
 import { LIGHTSOUT, Raid } from './mission-raid.js';
 import { EVENSONG, Last } from './mission-last.js';
+import { Limp } from './mission-limp.js';
+import { Wasps } from './mission-wasps.js';
+import { White } from './mission-white.js';
 
 export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING, LIGHTSOUT, EVENSONG];
 // What runs the parts of a mission that the rules know nothing of. missions.js makes one as the flight begins and calls:
@@ -17,4 +20,4 @@ export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING, LIGHTSOUT, EVENSONG];
 //   rows()                its own rows for the debrief: [[what, how many, points], ...]
 //   keep(), release()     how it stands, for a checkpoint; and the end of it
 //   sure                  0 to 1: fills the bar on the readout, where the mission has one (`bar` in its data); null: no bar just now; `good`: a full bar is a good thing
-export const JOBS = { 'long-swell': Swell, 'small-light': SmallLight, 'following-sea': Follow, 'lights-out': Raid, evensong: Last };
+export const JOBS = { 'long-swell': Swell, 'small-light': SmallLight, 'following-sea': Follow, 'lights-out': Raid, evensong: Last, 'midnight-hold': Limp, 'wasp-season': Wasps, 'white-water': White };          // (and one moment each of two of the first act's; and the fifth extra)

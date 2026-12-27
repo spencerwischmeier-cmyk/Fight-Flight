@@ -183,7 +183,7 @@ export const MISSIONS = [
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
     suits: { by: 'missiles', text: 'Plenty of missiles does well here: there are twenty-four of them.' },
-    lives: 4, time: 420, par: 240, ranks: { S: 11300, A: 10400, B: 7800, easy: { S: 9350, A: 9000, B: 7600 }, hard: { S: 13700, A: 12000, B: 8400 } },
+    lives: 4, time: 420, par: 240, ranks: { S: 12100, A: 11200, B: 8000, easy: { S: 9600, A: 9150, B: 7600 }, hard: { S: 14800, A: 12500, B: 8400 } },
     phases: [
       {
         goal: 'Break the swarm', plan: 'Shoot down six drones',
@@ -205,9 +205,10 @@ export const MISSIONS = [
       {
         goal: 'The last twelve', plan: 'The last twelve, their ace among them',
         objective: { type: 'destroy', count: 12 },
-        groups: [{ n: 1, at: 20, bearing: 0, distance: 7500, hold: 5, kind: 'ace', hp: 160, toast: 'Their ace has joined in', say: 'm3Ace' }],
-        reinforce: { keep: 5, n: 3, every: 4, hold: 11, bearings: [70, -70, 110, 20], kind: 'drone' },
-        start: { toast: 'Twelve to go', say: 'mSweep' },
+        groups: [{ n: 1, at: 20, bearing: 0, distance: 7500, hold: 5, kind: 'ace', hp: 160, toast: 'Their ace, and five in a wedge', say: 'm3Ace' }, { n: 5, at: 20.1, kind: 'drone', job: true }],          // (src/mission-wasps.js: they are his, and lost without him)
+        reinforce: { keep: 5, n: 3, every: 4, first: 26, hold: 11, bearings: [70, -70, 110, 20], kind: 'drone' },
+        start: { toast: 'Twelve to go', say: 'a3Twelve' },
+        tips: [{ at: 25, toast: 'He flies the drones: take him first' }],
         done: { toast: 'Twenty-four down' },
       },
     ],
@@ -264,7 +265,7 @@ export const MISSIONS = [
     brief: ['m5Brief1', 'm5Brief2'],
     expect: 'Three minutes. Fighters and drones come from every side and keep coming, and an ace joins for the last minute. Staying in the air matters more than the kills.',
     suits: { by: 'armour', text: 'Tough beats fast tonight: staying in the air is the whole job.' },
-    lives: 4, ranks: { S: 10400, A: 9300, B: 5800, easy: { S: 9000, A: 8400, B: 6600 }, hard: { S: 12600, A: 8000, B: 5000 } },
+    lives: 4, ranks: { S: 11000, A: 9000, B: 5800, easy: { S: 9700, A: 8400, B: 6600 }, hard: { S: 13500, A: 8800, B: 5000 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { out: 7000 },
     calls: { win: 'mRelief' },

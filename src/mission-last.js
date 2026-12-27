@@ -3,9 +3,10 @@
 // the sooner the fewer of the leaving are shot at. The Commodore's own guard never listened to her: for those come friends, among them whoever
 // of the rivals he has beaten. Then the Commodore, one against one, who is told the same thing last of all. `Last` is what runs it; no page in it.
 import * as THREE from 'three';
-import { goHome, sendAt } from './mission-hunters.js';
+import { POINTS } from './mission-logic.js';
+import { goHome, sendAt, MERCY, shotLeaving } from './mission-hunters.js';
 
-const MERCY = 250, HIS = 1500, WAY = [-0.727, 0.686];          // points for each who gets home, and for the last of them; the way they come from, and go back to
+const HIS = 1500, WAY = [-0.727, 0.686];          // points for the last of them, if he gets home; the way they come from, and go back to
 export const EVENSONG = {
   id: 'evensong', name: 'Evensong', place: 'Over Harrow', sky: 'night', kind: 'last battle', act: 2,
   blurb: 'Everything the Commodore has left is coming for Harrow before it is light.',
@@ -13,7 +14,7 @@ export const EVENSONG = {
   brief: ['a25Brief1', 'v25Brief2', 'a25Brief3'],
   expect: 'Stop the bombers. Then Evensong talks to their pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while.',
   suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
-  lives: 5, leaks: 3, ranks: { S: 12500, A: 9800, B: 7000, easy: { S: 10800, A: 9300, B: 7000 }, hard: { S: 17000, A: 12000, B: 8500 } },
+  lives: 5, leaks: 3, ranks: { S: 14800, A: 12500, B: 9500, easy: { S: 12600, A: 10400, B: 8000 }, hard: { S: 20000, A: 15000, B: 11000 } },
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -3200, y: 2300, z: 3000, toward: { x: -16000, z: 15100 } } },
   last: { sends: [['fighter', 3], ['fighter', 2], ['drone', 3], ['fighter', 3], ['ace', 1], ['fighter', 3], ['fighter', 2]], every: 11, most: 8, first: 13, guard: { easy: 3, normal: 4, hard: 4 }, armour: { easy: 520, normal: 640, hard: 760 }, turns: 0.24 },
@@ -62,7 +63,7 @@ export class Last {
   constructor(combat, m, goal, tell, was = null) {
     this.C = combat; this.m = m; this.S = m.last; this.goal = goal; this.tell = tell; this.level = this.S.guard[combat.level?.id] ? combat.level.id : 'normal';
     this.facts = { at: -1, done: 0, total: 0, complete: false, left: undefined, far: undefined, failed: undefined }; this.t = 0; this.phase = -1; this.sure = null;
-    this.wings = []; this.old = []; this.leaving = new Set(); this.spared = was?.spared ?? 0; this.his = was?.his ?? ''; this.sent = 0; this.here = []; this.next = 0; this.turnT = this.S.first; this.scared = 0; this.wait = 0; this.boss = null; this.said = 0;
+    this.wings = []; this.old = []; this.leaving = new Set(); this.spared = was?.spared ?? 0; this.unkind = was?.unkind ?? 0; this.shame = was?.shame ?? 0; this.his = was?.his ?? ''; this.sent = 0; this.here = []; this.next = 0; this.turnT = this.S.first; this.scared = 0; this.wait = 0; this.boss = null; this.said = 0;
     this._to = new THREE.Vector3(); this.aside = (f, dt) => this._aside(f, dt);
   }
   // Ember Two and Three, and later the old ones: friends as any are, only nobody is lost here
@@ -98,7 +99,7 @@ export class Last {
     const C = this.C, f = this.facts, now = run.phase; this.t += dt; f.at = now;
     if (this.phase !== now) {
       this.phase = now; f.complete = false; f.done = f.total = 0; this.wait = 0;
-      if (now >= 0) this._wings();
+      if (now >= 0) this._wings(); if (now >= 1) this.tell.noLeaks?.();          // (no bombers now: their count goes from the readout)
       if (now === 2) { this._old(); const n = this.S.guard[this.level], P = C.player.pos; this.guard = [...sendAt(C, 2, 'ace', P.x + WAY[0] * 8200, 2900, P.z + WAY[1] * 8200, -WAY[0], -WAY[1], 7, 500), ...sendAt(C, n - 2, 'ace', P.x - WAY[1] * 8800, 3200, P.z + WAY[0] * 8800, WAY[1], -WAY[0], 9, 500)]; }
       if (now === 3) { this._boss(); for (const w of [...this.wings, ...this.old]) if (w.alive) w.pilot = this.aside; }
       if (now === 4) for (const w of [...this.wings, ...this.old]) if (w.alive) { w.pilot = null; w.target = null; }
@@ -114,7 +115,8 @@ export class Last {
     else if (now === 3) {
       const e = this.boss, k = e?.alive ? e.hp / e.maxHp : 0; f.total = 10; f.done = this.his ? 10 : Math.min(10, Math.floor((1 - k) * 10));
       if (e?.alive && k < 0.55 && this.said < 1) { this.said = 1; this.tell.say('c25Half', 6, 0.4, 7); }
-      if (e?.alive && k < this.S.turns && this.said < 2) { this.said = 2; this.leaving.add(e); goHome(e, WAY[0], WAY[1]); e.hold = 99; this.tell.say('v25Come', 9, 0.3, 9); this.tell.say('c25Go', 9, 5, 14); this.tell.say('a25His', 8, 9.5, 20); this.tell.toast('He is turning for home', 'info'); }
+      if (e?.alive && k < this.S.turns && this.said < 2) { this.said = 2; this.leaving.add(e); goHome(e, WAY[0], WAY[1]); e.hold = 99; for (const x of C.missiles) if (x.alive && x.mine && x.target === e) x.target = null; C._flares?.(e.pos, e.vel, 2);          // (what was already on its way to him goes wide: whether he gets home is for Ember One to say, not for a missile fired before)
+      this.tell.say('v25Come', 9, 0.3, 9); this.tell.say('c25Go', 9, 5, 14); this.tell.say('a25His', 8, 9.5, 20); this.tell.toast('He is turning for home', 'info'); }
       f.complete = this.wait > 3 && !e?.alive;
       if (f.complete && !this.his) { this.his = 'down'; this.tell.say('a25Shot', 8, 1, 9); }
     }
@@ -123,11 +125,11 @@ export class Last {
   driven(e) { if (!this.leaving.delete(e)) return; if (e === this.boss) { this.his = 'home'; this.tell.say('v25Gone', 9, 0.6, 9); } else this.spared++; }
   // or has not: whoever sees that stays
   // (one of ours who got him by mistake is another matter)
-  kill(e, how) { if (!this.leaving.delete(e) || e === this.boss) return; if (this.phase === 1 && how !== 'friend') { this.scared = 18; this.tell.toast('They saw that: nobody is turning now', 'bad'); this.tell.say('a25Scared', 7, 0.4, 7); } }
+  kill(e, how) { if (!this.leaving.delete(e) || e === this.boss) return; if (how !== 'friend') { this.unkind++; this.shame += POINTS[e.kind] ?? 0; } if (this.phase === 1 && how !== 'friend') { this.scared = 18; this.tell.toast('They saw that: nobody is turning now', 'bad'); this.tell.say('a25Scared', 7, 0.4, 7); } }
   owns() { return false; }
   down() {}
-  rows() { return [['Let go home', String(this.spared + (this.his === 'home' ? 1 : 0)), this.spared * MERCY + (this.his === 'home' ? HIS : 0)]]; }
+  rows() { return [['Let go home', String(this.spared + (this.his === 'home' ? 1 : 0)), this.spared * MERCY + (this.his === 'home' ? HIS : 0)], ...shotLeaving(this)]; }
   mark(marks) { const was = marks.length; marks.length = 0; return was > 0; }
-  keep() { return { spared: this.spared, his: this.his }; }
+  keep() { return { spared: this.spared, unkind: this.unkind, shame: this.shame, his: this.his }; }
   release() { for (const f of [...this.wings, ...this.old]) f.pilot = null; this.wings = []; this.old = []; this.leaving.clear(); }
 }

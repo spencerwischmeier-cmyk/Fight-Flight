@@ -16,7 +16,8 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-needle.js` | Needle's Eye, the extra mission in the gorge; and `EXTRAS`: the missions that are not the campaign's, in the order of their story. |
 | `mission-longarms.js` | Long Arms, the second extra: the submarine's winged missiles, then the boat (`Boat`). |
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
-| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
+| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js`, `mission-show.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
+| `mission-limp.js`, `mission-wasps.js` | A moment of their own for two missions of the first act (Midnight Hold, Wasp Season): "Moments" below. |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -110,7 +111,7 @@ in from the sea, up the gorge under the first arch to the fork, left to the yard
 ## The extras are one story (rounds 12 and 13)
 
 `EXTRAS`: the yard that built the Nightwharf (Needle's Eye), the boat that got away from it (Long Arms), the cruiser that is left (Heavy Weather), the station that told them all where to look (Hard Frost). All four open with the
-campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +4 (it has fifteen rows now, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
+campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +5 (White Water came in round 21; it had fifteen rows before the second act, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
 
 ## Long Arms (round 12)
 
@@ -150,6 +151,15 @@ turns to dawn over 45 s. A low run with walls (`low`, `gorge`), as Needle's Eye.
 - The headland hides the station from the way in: it is taken from above, or from the head of the Sound. Stand-ins (in a mix with the station, the pilots and the weapons of round 13): 2:20 to 3:40 for the sharp one, 3:30 to 4:20 the fair, 4:40 to 5:40 the slow.
 - `node tools/missionfrosttest.node.mjs [level] [flights] [show]`. In the browser `missionfrosttest.chrome.mjs [prefix] [lost]` flies the same mission on the real page, film, trap, debrief and all: it takes `requestAnimationFrame` away from the browser, steps the game forty to the second and draws only the frames it takes pictures of, so a busy machine makes it slow but not wrong (`window.__t` there: copy it for other missions). `lost`: only the lost screen with its five buttons, at three sizes.
 
+## White Water (round 21)
+
+`src/mission-white.js`, the fifth extra: four skimmers (FOES' `combat.spawnSkimmer`, `src/skimmer.js`) run for the Morrow out of the evening sun: one; two from two sides; and one that comes for him (`stays`) and at half its armour runs for the ship after all. Run by a class (`White`, in `JOBS`), its parts are `job`s.
+
+- It is a race: at 158 m/s the first is there after 98 s. One that is gone without having been shot down has got through (`leaks: 3`; two on Hard), and the Morrow is hit where it is seen. 60 points for every kilometre from her at which one is stopped.
+- `WAVES`: metres from the ship, degrees from the sun, its armour (255 to 390, whatever a skimmer has elsewhere: at 460 they took the middling stand-in eight hits each and beat him). The guns, not the missiles, are what wear a pilot down: whoever sits within 1,500 m behind one pays for it.
+- Without skimmers in the fight a heavy comes in low in each one's place, so it flies on any branch.
+- Stand-ins (five each on three levels, with FOES' skimmer of the end of round 21): all won, the slow one shot down four times on the way. Audit: nothing broke a rule.
+
 ## Coming home (round 12)
 
 A won mission whose last part has `mood: 'home'` (Nightwharf, Long Arms, Heavy Weather, Hard Frost) asks `game.landing.offer({ why: 'mission', onDone })` once the words "Mission accomplished" have stood their time. The sortie waits
@@ -165,6 +175,16 @@ guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `
 - *A level easier*: the debrief of a lost mission offers "Fly it on Easy" (from Hard: "on Normal"): in the campaign's first four at once, elsewhere from the second loss running. Not in the daily sortie.
 - *Hints in the words of what he holds*: a tip may have `pad`, the notice for somebody with a controller (`game.controls.pad`).
 - Being seen by radar costs at most twice 800, however often.
+
+## Moments (round 21)
+
+A mission of the first act may have a class of its own as the second act's have (`JOBS` in `src/mission-act2.js`), beside its ordinary rules: it is made as the flight begins and called every frame.
+
+- **Midnight Hold: Drover One, on fire** (`src/mission-limp.js`, `LIMP`). 54 s in, a light comes in from the sea 12 km out: one engine burning, no wheels. He flies by hand down a slope to the runway (`game.scenery.base`), 95 s of it, and slides 350 m on his belly
+  in sparks. Two fighters come up behind him after nine seconds (`hunters`; one on Easy). A hit costs him about thirty of `armour`; left alone he is lost one to two times in three, covered by a middling pilot he gets down two times in three on Normal. Down: 900 points. Lost: nothing but the words, and
+  the crew gets out (he flies again in the eighth mission). It never wins or loses the hold.
+- **Wasp Season: the wedge** (`src/mission-wasps.js`). For the last twelve their ace brings five drones in a wedge behind him; they break when he is 2 km off, when one is hit, or after 16 s. When the ace goes down every drone flies blind for 15 s (`LOST`). The sky is let
+  thin out before he comes (`first: 26` on the part's reinforcements). A pilot in his first hour does neither better nor worse than before.
 
 ## Act two (round 20)
 
@@ -194,7 +214,9 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 
 - *The Morrow can be hit.* The fight has no ship of ours to shoot at, so `deck` is a friend that is in nobody's list: enemy jets get it as `e.prey`, their missiles come down on her deck, and each hit is a `leak`. `decoys` is the share of missiles that miss. Enemy jets keep to a `prey` only while there is a friend in the sky, which Ember Two and Three see to.
 - *Three tenders* (cargo ships with a name and tag of their own) send a flight every `every` seconds, one after another; with one gone it takes 1.3 times as long, with two 2.2. They have `all` flights in them, so holding out ends too. Ember Two and Three circle her and hold up what they can (`wings`: how often they may fire).
-- With the last tender gone everybody still up goes home; 250 points for each who gets there. Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
+- With the last tender gone everybody still up goes home; 600 points for each who gets there (`MERCY` in `mission-hunters.js`: a little more than for shooting one down), and nothing for one shot on his way (a row of its own takes it back). Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
+- *Hit, she is harder to hit* (round 21, `_screen`): 0.11 more of the missiles miss her after every hit, and at the third she says she is laying smoke. Without it the slow stand-in lost her four times in five even on Normal. On Hard nine in ten of the missiles that struck *him* were the warships':
+  they fire 2.6 times as seldom as others there (`calm`; 2 on Normal, 1.6 on Easy), and he may be shot down once more (`lives: 5`). Now he wins about eight in ten on Hard (eleven of fourteen), and always on Normal.
 ### Small Light (`src/mission-light.js`)
 
 - *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. It is found within 1,100 m, ahead of him, with no more mist between than lets a lamp through (`cloudBetween` 2; the mist lies from 50 to 200 m: he sees it from right above or from under, late from inside). Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
@@ -205,21 +227,26 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *The courier* is a friend flown along `WAY` (world metres and heights: from the sea off Kiln Head past Lantern Atoll, between the Tines, round the north of Harrow, down to the east cliff of Cleftmoor; 67 km, a little over four minutes). A friend, so nothing locks on to it and the gun that fires itself leaves it alone; `home: true`, so no enemy goes for it.
 - *What it knows* (`m1`, the bar): it looks round for five seconds every `looks` seconds, wings rocking, `warn` seconds after the notice. Seen then costs by how near he is and how high (`high`: low on the water he is a third as easy to see); in cloud or behind land (`combat.hidden`), or over 3,600 m off, nothing. Nearer than 800 m it knows all the time; firing anything within 6 km adds 0.45. Full: it saw something (-700, `chances` of them).
 - *Lost* for 16 s over 5,600 m: gone. The two fighters who join it fly by `e.k.own` and are fighters again (`_alarm`) the moment it or they see him, or he touches one.
+- *It turns back for a look* (round 21, `_doubt`; `back` 0 to 4): thirteen seconds into the last leg Sundial says so, 3.5 s later it turns right round in five, comes back over the place two kilometres behind it with its light on, passes, and turns round again. It looks ahead of itself then, hard, whoever is under 90 m over the sea is part of it.
+  Its other looks, "too close" and "losing it" rest until it has settled. 600 points for having been taken for weather. The stand-in `'proud'` stays high and is as good as seen.
 - Points: the share of the time spent 800 to 2,200 m behind (30 a percent; half of that out to 3,200 m) and 1,500 for never having been noticed.
 ### Lights Out (`src/mission-raid.js`)
 
 - *Under Cleftmoor's east cliff* there is an inlet between two cliffs (330 and 450 m) and a beach south of it: the hulls lie before the inlet, the power house (a `fuel` site with a name of its own) on the beach at metres (-2200, 1920) from the goal, two warships at anchor outside. Following Sea ends over the same place (`ANCHORAGE` there).
 - *The lamps* are `Searchlights` with longer reach and ears: each sweeps, leans toward where he can be heard (`loud`: speed, and the burner most of all), and stays with him once he has crossed it, as fast as it can turn (0.52 rad/s). Everything that shoots sleeps (`sleep`, `wake` of the low runs) until three seconds before the light last left him.
   With the power house gone, four of the six are out; the warships carry the other two. A lamp can be shot out with the gun. *Nothing can be locked in the dark from more than 2,200 m* (`shy`): that is what brings him in under them.
+- *The harbour itself* is LAND's (`src/harbour.js`: docks round the two hulls, cranes, quay, mole), laid round the numbers in `LIGHTSOUT.raid`: move one and tell them. `game.scenery.harbour.power(false)` as the power house falls.
 - *Drover* sits at the mole for 30 s (`src/mission-drover.js`, which Small Light flies too). Evensong comes out with him, and the cat. Points: 2,000 less 60 for every second in the light.
 - `src/mission-lamps.js` draws the beams: one draw call, 168 triangles.
 ### Evensong (`src/mission-last.js`)
 
 - *The bombers* are the ordinary rules (`protect`, three through lose it). Then sixteen to twenty of theirs come in flights (`sends`), and every few seconds Evensong talks one round (`_turn`: the furthest from him, not the one he has a lock on; 7.5 s apart, 0.6 s less for each who has gone).
-  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. The part is over when nobody is left who has not gone, been sent, or fallen.
+  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. It is worth nothing either (`shotLeaving`), and one who gets home is worth 600 (round 21: before, whoever shot at everybody scored 5,000 more than whoever let them go). The part is over when nobody is left who has not gone, been sent, or fallen.
 - *The guard*: three or four aces who do not listen. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
 - *The Commodore* is a named ace (`spawnAce`); the friends go round five kilometres off (`_aside`). At 24% of his armour Evensong tells him to turn for home, and he does: to let him go is worth 1,500, to shoot him an ace's points, and the mission is won either way.
 - The act has a closing screen of its own (`showEnd(2)`, `CLOSING2`), from the last debrief and from "Campaign report" on the list.
+- `node tools/missionwords.node.mjs [mission|all] [level] [dice] [sharp|fair|slow]` (round 21): what the radio says in a mission, as it falls in a real flight, with the real radio and the recordings' lengths; names every line dropped, cut short, or begun over four seconds late. `TOASTS=1`: the notices too. A notice may have a `wait` and a `ttl` for its line.
+- `node tools/missionact2test.chrome.mjs 640 300 moments`: pictures of round 21's moments only.
 - `node tools/missionact2whole.node.mjs small-light` flies one from its briefing to the landing on the real page, in Node (a quarter of an hour); `missionact2test.chrome.mjs` takes the pictures (`shots/a2.jpg`).
 - `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 
@@ -691,19 +718,20 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | --- | --- | --- | --- |
 | Last Light | 7,392 1:30 AAAS / 7,392 1:26 AAAS / 7,336 1:50 BBAA | 9,210 1:37 AASS / 9,120 2:01 AASS / 8,174 2:56 CBBB | 11,338 1:49 AAAS / 10,920 2:07 BAAA / 8,393 3:22 CCCB |
 | Harrow Watch | 9,878 1:55 ASSS / 10,309 2:18 ASSS / 9,477 2:47 CBAA | 12,792 2:21 ASSS / 10,628 2:48 BBAA / 9,182 3:09 BBBB | 13,080 2:36 BBSS / 12,038 2:55 BAAA / 9,510 3:25 CB-- |
-| Wasp Season | 9,360 2:56 AASS / 9,416 2:49 AASS / 8,990 3:33 BBBA | 11,510 3:11 BASS / 11,172 3:00 BAAS / 10,662 4:03 BBAA | 14,588 3:01 ASSS / 12,775 3:13 AAAA / 7,863 4:18 CCCB |
+| Wasp Season (round 21, five flights) | 9,248 2:48 / 9,682 2:46 / 9,330 3:24 | 12,190 2:40 / 11,458 2:49 / 11,366 3:35 | 14,925 2:35 / 14,933 2:42 / 9,888 4:04 (all won) |
 | Salt Road | 7,422 2:28 BBAS / 7,461 2:12 BBSS / 5,317 3:37 CBBB | 9,870 2:25 ASSS / 6,610 3:08 BBAA / 3,620 4:18 B--- | 9,743 2:27 ASSS / 7,070 3:18 BA-- / 0/4 won |
-| Midnight Hold | 8,840 3:02 AAAS / 9,050 3:02 BASS / 8,090 3:02 BBBB | 10,864 3:02 ASSS / 9,328 3:02 BBAA / 5,664 3:06 CCCB | 13,000 3:05 AASS / 10,120 3:07 CAAA / 3,563 3:10 CCCB |
+| Midnight Hold (round 21, five) | 9,920 3:02 / 9,000 3:02 / 8,000 3:02 | 11,250 3:02 / 9,014 3:04 / 7,578 3:03 | 13,750 3:02 / 8,250 3:08 / 7,308 3:09 (four of five) |
 | Cold Morning | 8,211 2:52 AASS / 7,963 3:11 BBAA / 7,906 3:19 BBAA | 10,254 2:41 BASS / 9,454 3:29 BBAA / 8,390 4:00 BBBA | 10,723 3:13 AASS / 8,188 4:15 BBBA / 4,455 6:05 CCC- |
 | Long Shadows | 10,304 1:35 BASS / 10,440 1:43 AASS / 8,792 2:19 BBBA | 12,760 1:50 BSSS / 12,610 2:10 AASS / 11,804 2:46 BBAA | 15,713 2:02 AASS / 14,813 2:27 BAAA / 14,545 3:19 BBAS |
 | Slow Freight | 13,635 3:24 AASS / 13,416 3:24 BAAA / 12,202 3:24 CCBB | 16,548 3:24 BASS / 12,600 3:24 BBBA / 11,440 3:24 CBBB | 20,450 3:24 AASS / 16,355 3:24 AAAA / 12,970 3:24 CB-- |
 | Low Tide | 4,712 2:02 AAAA / 4,867 1:40 SSSS / 1,056 1:40 CCCC | 5,890 2:02 SSSS / 5,590 2:03 AAAA / 0 2:08 CCCC | 7,288 2:08 SSSS / 6,928 2:10 AAA- / 0 2:21 CC-- |
 | Nightwharf (round 14, its parts a quarter lighter) | 9,782 to 10,000 3:51 AA / 9,272 to 10,115 5:36 BS / 8,694 to 8,912 7:45 BB | 12,200 4:22 ASSSA / 11,342 7:00 BAAAS / 8,322 10:09 BBBAB | 13,500 to 14,798 4:35 AA / 11,480 to 14,930 7:20 SA / 11,638 12:06 A- |
-| Long Swell (round 20, seven flights) | 8,573 2:30 SAAASSA / 9,173 3:12 SAASASS / 7,024 5:15 BSBCBAA | 13,170 2:55 SSSSSAS / 12,340 4:45 SSSSASS / 6,864 8:03 S-BBBCC | 14,768 3:06 / 11,203 6:07 / 8,225 10:21 (five, five and one of five won) |
+| Long Swell (round 21, four) | 11,307 2:09 / 9,373 2:51 / 9,970 5:34 | 12,732 2:45 / 13,132 5:04 / 7,228 8:07 | 17,125 3:22 / 13,445 5:50 / 9,725 10:49 (all won) |
 | Small Light (seven) | 9,813 4:43 SSSSSSS / 9,750 4:32 SASSSSS / 9,245 4:30 SSSABSS | 12,073 4:42 SSSSSSS / 11,692 4:32 SASSSSS / 8,777 4:30 B--BABC | 14,664 4:42 SSASSSS / 14,133 4:32 SASAS-A / 8,286 4:30 B--B--- |
-| Following Sea (five) | 7,949 5:33 SSSSS / 7,925 5:44 SASSS / 6,723 6:34 BAAAB | 9,920 5:48 SSSSS / 9,954 6:01 SSSSS / 8,216 7:22 BBABB | 9,915 5:48 BBBAB / 9,645 6:39 BBBBB / 9,188 7:58 ACCBB |
+| Following Sea (round 21, five) | 8,379 6:03 / 8,379 6:12 / 7,264 6:55 | 10,680 6:34 / 10,466 6:55 / 7,950 8:32 | 10,573 6:28 / 10,315 6:59 / 9,938 7:40 (four of five) |
 | Lights Out (five) | 10,952 5:44 SSSSS / 10,920 6:27 SSSSS / 10,392 7:42 SASAS | 12,337 5:40 / 13,155 6:55 / 10,764 9:56 (all won) | 16,738 6:09 / 13,871 7:16 / 12,353 11:10 (all won) |
-| Evensong (five) | 10,597 3:43 AAAAA / 10,674 3:53 BAAAA / 9,480 4:22 BABAB | 11,000 4:07 / 9,926 4:43 / 10,316 5:25 (all won) | 18,563 4:41 / 13,058 5:22 / 9,895 6:09 (all won) |
+| White Water (round 21, five) | 8,109 2:35 / 8,175 3:20 / 2,491 4:51 | 10,089 2:36 / 9,647 3:00 / 0 5:04 | 12,641 2:30 / 12,599 2:52 / 698 4:47 (all won) |
+| Evensong (round 21, five) | 12,760 3:39 / 10,477 3:59 / 11,470 4:24 | 14,496 4:23 / 13,720 4:48 / 13,962 5:21 | 21,463 4:40 / 18,788 5:28 / 15,020 5:55 (all won) |
 | Needle's Eye | 4,930 1:09 SSSS / 3,011 1:30 CBBB / 3,709 1:48 AAAA | 3,686 1:32 BBBB / 3,578 1:37 BBBB / 1,834 2:51 CCCB | 4,543 1:34 BBBB / 1,838 2:17 CCCC / 0 3:10 C--- |
 | Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |

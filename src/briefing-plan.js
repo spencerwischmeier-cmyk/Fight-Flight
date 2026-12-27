@@ -93,6 +93,13 @@ export const PLANS = {
       [{ t: 0, note: 'Hoarfell', at: [0, -1500], h: 1700, look: { at: O, d: 1.9, yaw: -60 } }, { t: 0.45, side: 'goal', sites: sitesOf(m, ['radar']), name: 'Farwatch', look: { at: F, d: 1.35, yaw: -20, pitch: 32 } }, { t: 0.62, side: 'foe', dome: { at: F, r: 2300, dies: true } }],
       [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: S, to: way[0], h: 0 }, look: { at: S, d: 1.5, yaw: -75 } }, { t: 0.38, ...me(way, 190, { note: 'The Long Sound', at: way[Math.floor(way.length / 2)] }), look: { at: [-3200, 3200], d: 1.6, yaw: -45, pitch: 40 } }, { t: 0.74, side: 'goal', ring: { at: F, r: 700 }, strike: { from: [F[0] - 1500, F[1] + 1300], h: 260, at: sitesOf(m, ['radar']).map(s => [s[1], s[2]]) }, look: { at: F, d: 1.1, yaw: -30, pitch: 36 } }],
     ] }; },
+  // (MISSIONS, round 21)
+  'white-water': m => { const T = pt(m.ship.toward), l = Math.hypot(...T), u = [T[0] / l, T[1] / l], w = (run, side = 0) => placed(run, side, u), skim = (t, n, name, run, side, more = {}) => ({ t, ...foe('skimmer', n, name, w(run, side), w(run * 0.45, side), 30, more) });
+    return { centre: w(9500), span: 36000, lines: [
+      [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: O, to: w(3000), h: 0 }, look: { at: O, d: 1.3, yaw: -20 } }, skim(0.35, 1, 'The first', 15500, 0, { look: { at: w(9000), d: 1.7, yaw: -35 } })],
+      [skim(0.02, 1, 'Then two', 17000, -38), skim(0.1, 1, '', 21500, 40, { look: { at: w(9500), d: 2.7, yaw: 10 } }), { t: 0.6, note: 'Five metres over the sea', at: w(9000, -30), h: 900 }],
+      [{ t: 0.03, ...me([w(900), w(6500), w(10500, -20)], 260, { note: 'Low, and head on', at: w(6500) }), look: { at: w(6500), d: 1.4, yaw: -60, pitch: 26 } }],
+    ] }; },
   // ---- the second act (MISSIONS wrote these pages)
   'long-swell': m => { const T = m.battle.tenders.map(pt), W = m.battle.warships.map(pt), mid = T[1], fly = (i, t, k, name = '') => ({ t, ...foe(i % 2 ? 'drone' : 'fighter', 3, name, toward(T[i], O, k), toward(T[i], O, k + 0.24), 1400) });
     return { centre: [-7000, -4300], span: 34000, lines: [

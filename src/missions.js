@@ -237,7 +237,7 @@ const io = {
   calm() { hunt?.calm?.(); },          // (the cruiser's escorts have stopped for her crew)
   notice(n) {
     if (n.toast) game.toast(n.pad && game.controls?.pad ? n.pad : n.toast, n.kind);          // (in the words of what he has in his hands)
-    if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6);
+    if (n.say) say(n.say, n.kind === 'bad' ? 7 : 6, n.wait ?? 0, n.ttl ?? 9);
     if (run?.lim.leaks) showLeaks();
   },
   objective(o) {
@@ -509,7 +509,7 @@ const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
   ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
-  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape),
+  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
 // behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)
@@ -904,7 +904,7 @@ function onBegin(opts) {
   medals.length = 0; result = null; moment = 0; homing = false; told = null; tellT = 0;
   const back = opts.from?.id === m.id && opts.from.phase < m.phases.length ? opts.from : null;       // (a checkpoint to take it up from)
   tries[m.id] = (tries[m.id] ?? 0) + 1;
-  place(m, back);
+  place(m, back); if (JOBS[m.id] && !job) { game.combat.player.pos.copy?.(game.flight.pos); job = new JOBS[m.id](game.combat, m, goal, jobbed, back?.keep?.job ?? null); }
   run = new MissionRun(m, io, levelNow(), back);
   if (drove && !back) run.wards = drove.total;
   if (back) { say('mAgain', 6, 0.5, 6); for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.yard) io.sites({ hideout: m.phases[0].groups[0].hideout, soft: m.phases[0].groups[0].soft, sites: back.keep.sites.map(t => ({ ...t, with: true })) }); else if (back.keep?.post) io.sites(m.phases[0].groups.find(g => g.station)); else if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }
@@ -1445,6 +1445,8 @@ function showEnd(act = 1) {
   ui.endWords.textContent = '';
   { let who = ''; for (const k of words) { const by = LINES[k]?.who === 'evensong' ? 'Evensong' : 'Sundial'; if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k]?.text ?? '')); } }
   if (ui.endSub) ui.endSub.textContent = two ? 'Ember One · the second act' : `Ember One · ${NUMBERS[c.missions] ?? c.missions} missions`;
+  // (with both acts won, each has its page, and one button turns from the one to the other)
+  if (ui.endAct) { ui.endAct.hidden = !(sumUp(ACT_TWO, saved).done && sumUp(MISSIONS, saved).done); ui.endAct.textContent = two ? 'Act one' : 'Act two'; ui.endAct.dataset.act = two ? 1 : 2; }
   ui.endLetter.textContent = c.rank ?? '';
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
@@ -1507,7 +1509,7 @@ export function install() {
     restart: $('restart'), enemiesRow: document.querySelector('#menu [data-enemies]')?.closest('.row') ?? null,
     brJet: $('br-jet'), brSuits: $('br-suits'), change: $('br-change'), listSub: $('list-sub'), toEnd: $('list-end'), listName: $('list-name'), flip: $('list-flip'),
     end: $('mission-end'), endWords: $('end-words'), endLetter: $('end-letter'), endTotal: $('end-total'), endBest: $('end-best'), endNote: $('end-note'),
-    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'), endSub: $('end-sub'), from: $('db-from'),
+    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'), endSub: $('end-sub'), endAct: $('end-act'), from: $('db-from'),
     veil: $('m-veil'), low: $('ob-low'), lowHigh: $('ob-high'), lowWord: $('ob-beam-word'), lowBar: $('ob-beam'), lowFill: $('ob-beam-fill'),
     prove: $('mission-prove'), pvSub: $('pv-sub'), pvName: $('pv-name'), pvResult: $('pv-result'), pvTime: $('pv-time'), pvMedal: $('pv-medal'), pvBest: $('pv-best'),
     pvWords: $('pv-words'), pvNote: $('pv-note'), pvTable: $('pv-table'), pvPicks: $('pv-picks'), pvBack: $('pv-back'), pvFly: $('pv-fly'),
@@ -1580,6 +1582,7 @@ export function install() {
   ui.endMenu?.addEventListener('click', close);
   // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens
   ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); showList(); });
+  ui.endAct?.addEventListener('click', () => { hush(); showEnd(+ui.endAct.dataset.act); });
   $('end-list')?.addEventListener('click', () => { hush(); showList(); });        // (the closing words still waiting are dropped)
   const hg = $('hangar');
   if (hg && typeof MutationObserver === 'function' && hg.nodeType === 1) new MutationObserver(backFromHangar).observe(hg, { attributes: true, attributeFilter: ['hidden'] });
@@ -1602,7 +1605,7 @@ export function install() {
   on('friend:down', onFriendDown);
   on('driven', e => { if (run && !run.over) job?.driven?.(e); });
   // a transport under fire: its captain says so, once in a while; and when it has lost half of what it can take
-  on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
+  on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (job?.shot) job.shot(); else if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
   // the flying fortress loses a part, or its core and with it the fight (counted then: nothing it does after matters)
   on('fortress:part', p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
   on('fortress:phase', p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });

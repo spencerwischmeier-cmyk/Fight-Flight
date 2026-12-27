@@ -88,7 +88,7 @@ function fly(n, who, from = null) {
 }
 
 // ---- the data
-check('the fourth of the extras, and it hangs together', EXTRAS.at(-1) === HARDFROST && HARDFROST.phases.every(p => p.goal && p.plan && p.objective) && HARDFROST.from === 'carrier' && HARDFROST.home === 'carrier');
+check('the fourth of the extras, and it hangs together', EXTRAS[3] === HARDFROST && HARDFROST.phases.every(p => p.goal && p.plan && p.objective) && HARDFROST.from === 'carrier' && HARDFROST.home === 'carrier');
 const wants = [...HARDFROST.brief, ...Object.values(HARDFROST.calls), ...HARDFROST.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(x => x.say), ...(p.groups ?? []).map(g => g.say)]).filter(Boolean), ...['hunt', 'swap', 'alone'].flatMap(k => ['Flint', 'Tinder'].flatMap(n => ['left', 'right'].map(s => pairLine(k, n, s))))];
 check('every line it says has its words', wants.every(k => LINES[k]?.text), wants.filter(k => !LINES[k]));
 { const words = EXTRAS.flatMap(m => m.phases.flatMap(p => [p.start, p.done, ...(p.tips ?? []), ...(p.groups ?? []), p.friends, p.friends?.gone])).map(x => x?.toast).filter(t => t?.length > 42);

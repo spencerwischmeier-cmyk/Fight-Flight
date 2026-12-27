@@ -53,7 +53,7 @@ export const GROUPS = [['campaign', 'Campaign'], ['rivals', 'Rivals'], ['weapons
 // The missions that open after the campaign, by id and name (src/mission-needle.js has them, but brings the whole north along: the record is read
 // before any of that is wanted. hangarsuitstest holds the two together).
 export const SECOND = [['long-swell', 'Long Swell'], ['small-light', 'Small Light'], ['following-sea', 'Following Sea'], ['lights-out', 'Lights Out'], ['evensong', 'Evensong']];
-export const AFTER = [['needles-eye', 'Needle\'s Eye'], ['long-arms', 'Long Arms'], ['ironwake', 'Heavy Weather'], ['hard-frost', 'Hard Frost']];
+export const AFTER = [['needles-eye', 'Needle\'s Eye'], ['long-arms', 'Long Arms'], ['ironwake', 'Heavy Weather'], ['hard-frost', 'Hard Frost'], ['white-water', 'White Water']];
 
 export const MEDALS = [
   { id: 'first-kill', group: 'weapons', so: r => [kills(r), 1], name: 'First kill', mark: '1', how: 'Shoot down an enemy jet.', test: r => kills(r) >= 1 },

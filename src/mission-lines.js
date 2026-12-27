@@ -42,6 +42,8 @@ export const LINES = {
   m3Brief2: { who: 'awacs', text: 'They are small and weak, but there are a lot of them. Twenty-four kills in seven minutes. Their ace comes in with the last group.' },
   m3Start: { who: 'awacs', text: 'Twenty-four kills, seven minutes. Do not chase one for long.' },
   m3More: { who: 'awacs', text: 'More of them, with fighters mixed in. Keep counting.' },
+  a3Twelve: { who: 'awacs', text: 'Twelve left, Ember One. Somebody is coming to see what you have done with the others.' },
+  a3Blind: { who: 'awacs', text: 'He was flying them, Ember One. All of them. They do not know where they are. Quickly, now.' },
   m3Ace: { who: 'awacs', text: 'Their ace is leading the last group in. Watch your tail.' },
 
   // ---- Mission 4, Salt Road (written in round 3: waiting for a recording)
@@ -58,6 +60,10 @@ export const LINES = {
   m5Brief1: { who: 'awacs', text: 'Ember One, Sundial. They are coming for the base on Harrow tonight, from every side.' },
   m5Brief2: { who: 'awacs', text: 'The relief flight needs three minutes to reach you. Hold the sky over the base until it does. Their ace will come late.' },
   m5Waves: { who: 'awacs', text: 'Drones, coming in low from the sea. Stay over the base.' },
+  d5Call: { who: 'drover', text: 'Harrow, this is Drover One. I have one engine on fire, and no wheels, and I would quite like to land. Are you busy?' },
+  a5Drover: { who: 'awacs', text: 'Ember One, that light over the sea is ours. Two of theirs have seen it too. Keep them off him.' },
+  d5Down: { who: 'drover', text: 'We are down. I would not call it a landing. But we are down. Thank you, Ember One.' },
+  a5Lost: { who: 'awacs', text: 'Drover One is in the water. They are all out of it, I can see the raft. Keep holding, Ember One.' },
   m5Dark: { who: 'awacs', text: 'It is dark out there. Trust your display, not your eyes.' },
 
   // ---- Mission 6, Cold Morning (written in round 4: waiting for a recording)
@@ -181,6 +187,19 @@ export const LINES = {
   // ---- the second act (written in round 20: waiting for a recording). Evensong is a new voice: the enemy's own controller, an old woman's: tired, dry and kind.
   // (their keys count from 21, so that each mission's lines are a pack of their own and not one with an extra's: packOf in src/sound-store.js)
   // ---- Mission 11, Long Swell (src/mission-swell.js)
+  m15Brief1: { who: 'awacs', text: 'The yard under the falls built four more hulls, Ember One. We took them for ferries. They are not ferries.' },
+  m15Brief2: { who: 'awacs', text: 'They ride on the air under their own wings, five metres up, at five hundred and seventy. And they are running for the Morrow.' },
+  m15Brief3: { who: 'awacs', text: 'You cannot lock them from high up. Come down to the water, and meet them head on if you can. Their guns do not reach in front.' },
+  m15Go: { who: 'awacs', text: 'There is the first, right in the sun. It looks like weather. It is not weather.' },
+  m15Astern: { who: 'awacs', text: 'It is rolling charges off the stern! Do not sit behind it.' },
+  m15One: { who: 'awacs', text: 'That is one. It went over like a door in the wind. The next two have split up.' },
+  m15Two: { who: 'awacs', text: 'One to the left, one to the right, both for the ship. Pick one, and be quick about it.' },
+  m15Through: { who: 'awacs', text: 'One is through. The Morrow is hit. She says nothing at all, which is worse.' },
+  m15Last: { who: 'awacs', text: 'The last one is not running, Ember One. It is looking for you.' },
+  m15Run: { who: 'awacs', text: 'It has had enough of you. It is going for the ship. Stop it!' },
+  m15Done: { who: 'awacs', text: 'That is all four. Look at that. The sea is putting itself back.' },
+  m15Home: { who: 'awacs', text: 'Come up out of the spray, Ember One, and come home. The Morrow says you will want a towel.' },
+  m15Win: { who: 'awacs', text: 'Nothing left on that slip, and nothing left off it. I think that is the yard done. I have said that before.' },
   a21Brief1: { who: 'awacs', text: 'We all went home, Ember One. Nobody told their fleet. It came up at first light, and it is steering for the Morrow.' },
   a21Brief2: { who: 'awacs', text: 'Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take a few hits. Not many.' },
   a21Brief3: { who: 'awacs', text: 'Stay and meet the flights, or go and sink the tenders. I cannot choose that for you.' },
@@ -209,6 +228,7 @@ export const LINES = {
   w22Near: { who: 'wing', text: 'I can hear an engine. Please be one of ours.' },
   w22Found: { who: 'wing', text: 'There! Left a bit. No, the other left. That is my flare, Ember One. That is me!' },
   d22Fire: { who: 'drover', text: 'Somebody is shooting at my floats, Ember One. I only have the two.' },
+  d22Behind: { who: 'drover', text: 'They are behind us now, Ember One. This is as fast as she goes. This is all of it.' },
   d22In: { who: 'drover', text: 'I see your flare. Drover One is coming down. Nobody rock the water.' },
   v22Name: { who: 'evensong', text: 'Ember One, I am Evensong. I do for them what Sundial does for you. I told my flights to leave that raft. Not all of them listen.' },
   a22Voice: { who: 'awacs', text: 'I have listened to that voice for two years. It has never once talked back.' },
@@ -235,6 +255,9 @@ export const LINES = {
   v23Nobody: { who: 'evensong', text: 'There is nobody behind you. Keep your eyes on the water.' },
   a23Lied: { who: 'awacs', text: 'Evensong. You just lied to one of your own.' },
   v23After: { who: 'evensong', text: 'I just looked after one of my own.' },
+  a23Back: { who: 'awacs', text: 'It is turning round, Ember One. It is coming straight back at you. Down on the water, and let it go over.' },
+  c23Look: { who: 'courier', text: 'I am only going back to look. I always go back to look.' },
+  v23Fly: { who: 'evensong', text: 'You see? Only weather. Fly on.' },
   c23What: { who: 'courier', text: 'What was that? There was something there. There was!' },
   a23Again: { who: 'awacs', text: 'It saw you again. Any more of that and it will turn for home.' },
   a23Losing: { who: 'awacs', text: 'You are losing it. Catch up, Ember One, and then fall back again.' },

@@ -21,6 +21,11 @@ export class Hunters {
   }
 }
 
+// Points for each enemy who is let go home: a little more than for a fighter shot down, so that mercy costs nobody a rank. And one who is shot while he is leaving is
+// worth nothing at all: a row of its own on the debrief takes back what the fight gave for it. (J: a mission's class with `unkind`, how many, and `shame`, their points)
+export const MERCY = 600;
+export const shotLeaving = J => (J.unkind ? [['Shot while leaving', String(J.unkind), -J.shame]] : []);
+
 // Turn an enemy jet for home, as one that has been hit too hard goes (src/wounded.js): low, straight, and gone once it is well clear.
 // (x, z): the way it goes, any length. The news 'driven' says when it has left.
 export function goHome(e, x, z) {
