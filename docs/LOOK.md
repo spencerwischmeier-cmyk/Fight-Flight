@@ -581,7 +581,9 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   between. Now one wet skin, glossier here than there, mirroring 0.62 of the surroundings. Look: `tools/jetlab.mjs` with `"set":"jet.soak.value=1"`.
 - **The last pass** (every point of every picture pays it) went from 325 sums a point to 265 (`tools/pixelcost.mjs`): how much grain a tone carries stands in the tone table's fourth number (`grainOf`), the corners go by the square of the way out, the four neighbours are
   read by the texture's own steps (`textureOffset`; so `uRes` must be the size of `uHdr`, as it is). The picture is the same to 0.3 of 255.
-- **Noon's `light` is 1, 1, 1**: a white cloud comes out 216, 214, 212 (it was 220, 214, 208).
+- **`light` is 1, 1, 1 at noon, under overcast, in a storm and by the moon**: only a low sun may tint the bright tones. A white cloud at noon comes out 216, 214, 212 (it was 220, 214, 208), an overcast one 210, 209, 210 (218, 208, 200: cream).
+- **The mist over the wings** is no whiter than a cloud (its light stops at 1.2, `Jet.render`), a little thinner, and glows with a low sun behind it. `"mist":0.9` in a view of `tools/jetlab.mjs` draws it.
+- `restBlur` frees the working picture of the sky's reflections (some 6 MB) again: three.js 0.187 calls it `_sourceTarget`.
 
 ## Beside photographs (round 22)
 
