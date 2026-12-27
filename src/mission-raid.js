@@ -125,7 +125,7 @@ export class Raid {
       else { at.set(this.goal.x + l.x, 0, this.goal.z + l.z); this._here(at); if (!this.high) this.high = []; at.y = (this.high[i] ??= Math.max(0, G?.(at.x, at.z) ?? 0)) + l.up; }
       const h = l.h * DEG + Math.sin(this.t * 0.23 + i * 1.7) * 0.85, v = (l.v ?? 0.1) + Math.sin(this.t * 0.31 + i * 2.3) * 0.1;
       L.step(i, at, h, v, dt, loud);
-      if (flash && !L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 49e6) C._spawn?.('glare', at, 0, 0, 0, 0.34, 9, 11);          // (the lamp itself, a point of light from any side)
+      if (flash && !L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 49e6) C._spawn?.('flash', at, 0, 0, 0, 0.34, 1.6, 2.2);          // (the lamp itself, a point of light from any side)
       if (!L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 9e6) for (const t of C.tracers?.items ?? []) if (t.alive && !t.foe && !t.by) L.struck(i, at, t);
     }
     const had = L.caught; L.end(dt); if (L.caught && !had && this.phase < 3 && !(this.saidT > this.t)) { this.saidT = this.t + (this.litN = (this.litN ?? 0) + 1) * 30; this.tell.say('a24Lit', 6, 0, 4); }

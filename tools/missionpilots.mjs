@@ -181,5 +181,16 @@ export function act2Pilots(ctx) {
   };
   // a plain fight, for the first act's: whoever is after Drover, then whoever is nearest
   const plain = () => { calm(); const J = game.missions.job, e = near(J?.state === 'in' ? J.hunters.list.map(h => h.e) : [], f.pos) ?? near(jets(), f.pos), g = game.missions.goal; if (e) dog(e); else go(g ?? { x: 0, z: 0 }, 1500); water(300); flares(); };
-  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : m.id === 'evensong' ? last(how) : m.act === 2 ? light(how) : plain) };
+  // White Water: at the nearest to the ship, from ahead if he can, low enough to lock it; past it and round again
+  const white = () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], S = J._ship(), e = near(J.list.filter(s => !s.down && !s.out).map(s => s.e), S);
+    if (ph.to) go(M.marks.at(-1) ?? S, 900); else if (!e) { const o = near(jets(), f.pos); if (o) dog(o); else go({ x: S.x - 0.63 * 5000, z: S.z + 0.777 * 5000 }, 500); }
+    else {
+      pick(e); const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dz), t = Math.min(7, d / 700), astern = (dx * e.fwd.x + dz * e.fwd.z) > 0.7 * d;
+      const a = toward({ x: e.pos.x + (d > 1500 ? e.vel.x * t : 0), y: Math.max(e.pos.y, Math.min(380, d * (astern ? 0.2 : 0.12))), z: e.pos.z + (d > 1500 ? e.vel.z * t : 0) });
+      inp.boost = d > 2500 && Math.abs(a.ex) < 0.5 ? 1 : 0; if (d < 1200 && Math.abs(a.ex) > 0.7) inp.brake = 1; inp.gun = d < 1000 && Math.hypot(a.ex, a.ey) < 0.06; if (c.locked) fire();
+    }
+    water(60); flares();
+  };
+  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : m.id === 'evensong' ? last(how) : m.id === 'white-water' ? white : m.act === 2 ? light(how) : plain) };
 }

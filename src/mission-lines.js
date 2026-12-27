@@ -187,6 +187,19 @@ export const LINES = {
   // ---- the second act (written in round 20: waiting for a recording). Evensong is a new voice: the enemy's own controller, an old woman's: tired, dry and kind.
   // (their keys count from 21, so that each mission's lines are a pack of their own and not one with an extra's: packOf in src/sound-store.js)
   // ---- Mission 11, Long Swell (src/mission-swell.js)
+  m15Brief1: { who: 'awacs', text: 'The yard under the falls built four more hulls, Ember One. We took them for ferries. They are not ferries.' },
+  m15Brief2: { who: 'awacs', text: 'They ride on the air under their own wings, five metres off the sea, at five hundred and seventy. And they are running for the Morrow.' },
+  m15Brief3: { who: 'awacs', text: 'You cannot lock them from high up. Come down to the water, and meet them head on if you can. Their guns do not reach in front.' },
+  m15Go: { who: 'awacs', text: 'There is the first, right in the sun. It looks like weather. It is not weather.' },
+  m15Astern: { who: 'awacs', text: 'It is rolling charges off the stern! Do not sit behind it.' },
+  m15One: { who: 'awacs', text: 'That is one. It went over like a door in the wind. The next two have split up.' },
+  m15Two: { who: 'awacs', text: 'One to the left, one to the right, both for the ship. Pick one, and be quick about it.' },
+  m15Through: { who: 'awacs', text: 'One is through. The Morrow is hit. She says nothing at all, which is worse.' },
+  m15Last: { who: 'awacs', text: 'The last one is not running, Ember One. It is looking for you.' },
+  m15Run: { who: 'awacs', text: 'It has had enough of you. It is going for the ship. Stop it!' },
+  m15Done: { who: 'awacs', text: 'That is all four. Look at that. The sea is putting itself back.' },
+  m15Home: { who: 'awacs', text: 'Come up out of the spray, Ember One, and come home. The Morrow says you will want a towel.' },
+  m15Win: { who: 'awacs', text: 'Nothing left on that slip, and nothing left off it. I think that is the yard done. I have said that before.' },
   a21Brief1: { who: 'awacs', text: 'We all went home, Ember One. Nobody told their fleet. It came up at first light, and it is steering for the Morrow.' },
   a21Brief2: { who: 'awacs', text: 'Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take a few hits. Not many.' },
   a21Brief3: { who: 'awacs', text: 'Stay and meet the flights, or go and sink the tenders. I cannot choose that for you.' },

@@ -165,7 +165,7 @@ export class SmallLight {
     if (!this.mark3 && (this.ask = (this.ask ?? 1) - dt) <= 0) { this.ask = 1; this.mark3 = this.tell.raft?.(this.raft) ?? null; }          // (begun without its briefing: the script may still be on its way)
     if (this.mark3) { this.mark3.place(this.raft, this.t); this.mark3.carry(this.drover); }
     // his lamp: a small white light, a flash every second and a half
-    if (run.phase <= 1 && !(this.sat >= this.R.load) && (this.lamp -= dt) <= 0) { this.lamp = 1.5; if (this._flat(this.raft) < 5000) { this._a.copy(this.raft); this._a.y = 1.6; C._spawn?.('glare', this._a, 0, 0, 0, 0.32, 5, 8); } }
+    if (run.phase <= 1 && !(this.sat >= this.R.load) && (this.lamp -= dt) <= 0) { this.lamp = 1.5; if (this._flat(this.raft) < 5000) { this._a.copy(this.raft); this._a.y = 1.6; C._spawn?.('flash', this._a, 0, 0, 0, 0.32, 0.7, 1.3); } }
     if (run.phase <= 0) { this._seek(dt, run); return; }
     this.hunters.update(dt); this._harass(dt);
     const d = this.drover; this.sure = null; if (run.phase < 3) { this.at.name = 'Ember Two'; this.at.x = this.raft.x; this.at.z = this.raft.z; }

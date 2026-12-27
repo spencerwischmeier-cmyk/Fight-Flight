@@ -224,7 +224,7 @@ function fly(m, dice) {
   turned = null; sea.reset(); act2.reset();
   world.cloudBetween = m.sky === 'storm' ? deck : m.cruiser ? (a, b) => (turned?.name === 'storm' && combat.now >= turned.at ? deck(a, b) : 0) : () => 0;
   game.missions.start(m.id);
-  const c = combat, f = flight, run = game.missions.run, fn = m.act === 2 ? act2.of(m) : m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.ship ? sea.frost() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
+  const c = combat, f = flight, run = game.missions.run, fn = m.act === 2 || m.id === 'white-water' ? act2.of(m) : m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.ship ? sea.frost() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
   for (const k in why) delete why[k];
   let now = 0, was = -1, begun = [];
   while (!run.over && now < 1500) {
@@ -237,7 +237,7 @@ function fly(m, dice) {
       if (what === 'crash') c._hurt(100, 'crash'); else if (what && rock.cost > 0) c._hurt(rock.cost * c.level.hit * c.up.hit, 'rock');
     } else f.rocky = false;
     if (f.shift.lengthSq() > 0) c.shift(f.shift), game.carrier.pos.add(f.shift);
-    if (m.act && game.carrier.on) game.carrier.pos.addScaledVector(game.carrier.vel, dt);
+    if ((m.act || m.id === 'white-water') && game.carrier.on) game.carrier.pos.addScaledVector(game.carrier.vel, dt);
     c.update(dt, inp, now); now += dt;
     emit('tick', dt, inp, now);
   }

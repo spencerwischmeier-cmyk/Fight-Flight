@@ -14,14 +14,14 @@ const { s, chip, step } = await bench({ store: { music: '0' } }); chip.run = sec
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
   addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append(...x) { this.children.push(...x); }, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
 const els = new Map(); globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el(), addEventListener() {}, hidden: false };
-const { Flight } = await import('../src/flight.js'), { Combat, PLAYER_TARGET } = await import('../src/combat.js'), { MISSIONS } = await import('../src/mission-data.js'), { ACT_TWO } = await import('../src/mission-act2.js'), { DUELS } = await import('../src/mission-rivals.js');
+const { Flight } = await import('../src/flight.js'), { Combat, PLAYER_TARGET } = await import('../src/combat.js'), { MISSIONS } = await import('../src/mission-data.js'), { ACT_TWO } = await import('../src/mission-act2.js'), { DUELS } = await import('../src/mission-rivals.js'), { EXTRAS } = await import('../src/mission-needle.js');
 const { buildIslands, heightAt, landBetween } = await import('../src/island-shape.js'), { act2Pilots } = await import('./missionpilots.mjs'), { LINES } = await import('../src/mission-lines.js'), { VOICE } = await import('../src/sounds.js');
 const { game, emit } = await import('../src/game.js'), { install } = await import('../src/missions.js');
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, flight = new Flight({ pitch: 0 });
 const deck = (a, b) => { const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y), t = Math.max(0, Math.min(hi, 1700) - Math.max(lo, 950)); return hi - lo < 1 ? 0 : t / (hi - lo) * a.distanceTo(b) / 220; };
 const world = { noise: null, cloudAt: () => 0, cloudBetween: want === 'following-sea' ? deck : () => 0, reset: false }, combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 let t = 0; combat.onEvent = (name, a, b, c) => { s.event(name, a, b, c); emit(name, a, b, c); }; combat.setEnabled(false); combat.setLevel(level);
-const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...ACT_TWO, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]), isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), toasts = [];
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...ACT_TWO, ...EXTRAS, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]), isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), toasts = [];
 const carrier = { on: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), place(o) { this.on = true; this.pos.set(o.x, 0, o.z); this.vel.set(-Math.sin(o.heading) * o.speed, 0, -Math.cos(o.heading) * o.speed); }, remove() { this.on = false; } };
 Object.assign(game, { carrier, scenery: { islands: isles.map(i => ({ name: i.name, x: i.x, z: i.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky() { return true; }, changeSky() { return true; }, prepareSky() {}, heightAt: G },
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false, store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) }, toast(x) { toasts.push([t, x]); }, sound: s,
@@ -37,7 +37,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(),
 const toward = p => { const f = flight; v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1)); inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1); return { d, ex, ey }; };
 const P = act2Pilots({ game, combat, flight, inp, toward, skill: () => skill, fire: () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } }, flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
 { let n = +dice; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let q = Math.imul(n ^ (n >>> 15), 1 | n); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; }
-const m = [...ACT_TWO, ...MISSIONS].find(x => x.id === want); s.setScene('fight'); if (!game.missions.start(m.id)) { console.log('no such mission'); process.exit(1); }
+const m = [...ACT_TWO, ...MISSIONS, ...EXTRAS].find(x => x.id === want); s.setScene('fight'); if (!game.missions.start(m.id)) { console.log('no such mission'); process.exit(1); }
 const cam = new THREE.PerspectiveCamera(), w = { flight, combat, camera: cam, view: 'chase', started: true, input: inp, scenery: {} }, R = run(), fly = P.of(m, how), parts = []; let was = -1, after = 0;
 while (t < 1200 && after < 12) {
   if (R.over) after += dt; else fly(); inp.x *= skill.stick; inp.y *= skill.stick;
@@ -54,5 +54,5 @@ for (const [x, c] of all) {
   if (c.mine && /^[A-Z]/.test(note) && !(note === 'NOT TAKEN' && calls.some(o => o !== c && o.key === c.key && o.at != null))) bad.push(`${c.key} ${note}`);
   console.log(at(x), ' ', c.key.padEnd(11), (L?.who ?? VOICE[c.key]?.who ?? '').padEnd(9), note.padEnd(note ? 22 : 0), (L?.text ?? '').slice(0, 110));
 }
-const story = Object.keys(LINES).filter(k => (m.act === 2 ? k.slice(1, 3) === String(11 + ACT_TWO.indexOf(m) + 10) : new RegExp(`^[a-z]${MISSIONS.indexOf(m) + 1}[A-Z]`).test(k)) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
+const story = Object.keys(LINES).filter(k => (m.act === 2 ? k.slice(1, 3) === String(11 + ACT_TWO.indexOf(m) + 10) : new RegExp(`^[a-z]${MISSIONS.includes(m) ? MISSIONS.indexOf(m) + 1 : 11 + EXTRAS.indexOf(m)}[A-Z]`).test(k)) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
 console.log(`   ${bad.length ? 'wrong: ' + bad.join(', ') : 'every line in its time'}${never.length ? `; not heard: ${never.join(' ')}` : ''}`); process.exit(bad.length ? 1 : 0);
