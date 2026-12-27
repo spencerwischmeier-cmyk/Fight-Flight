@@ -947,11 +947,19 @@ export class Sound {
       if (!P?.length) { const was = P?.last; P = piles[of] = list.slice().sort(() => Math.random() - 0.5); if (P.length > 1 && P[0] === was) P.push(P.shift()); }
       track = this.lastTrack = P.last = P.shift();
     }
+    if (deck === this.deck?.calm) this._goOn(deck, track[0]);
     deck.el.src = `${BASE}music/${track[0]}.mp3`;
     if (deck.clear) deck.clear.gain.value = CLEAR[track[0]] ?? 0;
     deck.level = track[1] ?? 1; deck.kind = want; deck.track = track[0]; deck.still = false;
     this._note('music', track[0]);
     return true;
+  }
+
+  // A calm piece he comes back to (from a briefing, the hangar) goes on from where he left it, a second before, not from its first bar again; after a quarter of an hour it begins anew.
+  _goOn(deck, next) {
+    const el = deck.el, S = this.spots ??= new Map(), now = performance.now(); if (deck.track && el.currentTime > 4) S.set(deck.track, [el.currentTime - 1, now]);
+    const was = S.get(next); if (!was || now - was[1] > 900000) return; S.delete(next);
+    el.addEventListener('loadedmetadata', () => { if (deck.track === next) try { el.currentTime = was[0] < (el.duration || 0) - 5 ? was[0] : 0; } catch (e) { /* from its first bar, then */ } }, { once: true });
   }
 
   // An audio element may only be started by code once it has been started from a tap. So on the first tap, start both.
