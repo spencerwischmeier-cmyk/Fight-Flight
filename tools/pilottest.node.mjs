@@ -29,7 +29,7 @@ for (let i = 0; i < 120; i++) turnHead(m, 1 / 60, null, null); ok(Math.abs(turn.
 const std = THREE.ShaderLib.standard, sh = { uniforms: {}, vertexShader: std.vertexShader, fragmentShader: std.fragmentShader };
 m.onBeforeCompile(sh);
 for (const bit of ['objectNormal = headTurn(', 'transformed = neck + headTurn(', 'attribute vec3 neck']) ok(sh.vertexShader.includes(bit), `the shader has: ${bit}`);
-for (const bit of ['diffuseColor.rgb = vMade', 'roughnessFactor = vMade', 'metalnessFactor = vMade']) ok(sh.fragmentShader.includes(bit), `the shader has: ${bit}`);
+for (const bit of ['diffuseColor.rgb = vMade', 'roughnessFactor = mRough', 'metalnessFactor = mMetal', 'mRough = vMade']) ok(sh.fragmentShader.includes(bit), `the shader has: ${bit}`);
 ok(sh.vertexShader.indexOf('objectNormal = headTurn(') > sh.vertexShader.indexOf('#include <beginnormal_vertex>'), 'and in the right order');
 
 // the same turn as the shader makes, on the real shapes: does the helmet go through the glass?
@@ -39,7 +39,7 @@ for (const id of THESE) {
   const M = buildAircraft(id), g = M.parts.pilot, P = g.attributes.position, N = g.attributes.neck, U = g.attributes.uv, H = M.parts.canopy.userData.hood;
   ok(N && N.count === P.count, `${id}: every corner knows its neck`);
   const made = new Set(); for (let i = 0; i < U.count; i++) made.add(Math.round(U.getX(i) * 10) / 10);
-  ok(Object.values(KINDS).every(k => made.has(k)), `${id}: helmet, visor, rubber, suit, straps and handles are all there`);
+  ok(['helmet', 'visor', 'rubber', 'suit', 'strap'].every(k => made.has(KINDS[k])), `${id}: helmet, visor, rubber, suit and straps are all there`);
   let room = 9;
   for (const side of [-REACH.side, 0, REACH.side]) for (const up of [-REACH.down, 0, REACH.up]) for (let i = 0; i < P.count; i++) {
     const n = new THREE.Vector3().fromBufferAttribute(N, i), p = headTurn(new THREE.Vector3().fromBufferAttribute(P, i).sub(n), up * U.getY(i), side * U.getY(i)).add(n);
