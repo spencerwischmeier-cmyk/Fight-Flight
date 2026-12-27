@@ -18,7 +18,7 @@
 //   snow       what the grade does over the cold north, a part of it by nearness (overSnow): [exposure times, power times, colour times,
 //              contrast added in the light, how far the warm tint on the bright tones goes back to white]. A white country at noon is a
 //              stop brighter than the sea: the camera closes a little, or it is a sheet of paper. Under cloud it opens, or snow is grey
-//   facing     how far the camera closes its iris as it turns toward the sun (Post.sunAt): most over a white floor of mist
+//   facing     how far the camera closes its iris as it turns toward the sun (Post.sunAt): most with a low sun, as anybody does who photographs a sunset. At a twelfth (round 13 to 21) the evening ahead was pale and an aircraft before it a pink ghost
 //   low        what the grade does close over a runway or a deck (overGround): [exposure times, power times, black times, how much bluer (and less
 //              lilac) the shade, contrast added in the light, colour times]. With the sun at the horizon the shadow side of everything is lit by a whole blue sky: with its blacks taken off it was a hole. From the air a low sun lights
 //              slopes, waves and clouds; level concrete gets next to nothing of it, and with the ground filling half the picture a camera opens
@@ -35,18 +35,18 @@ const BASE = {
 };
 export const GRADES = {
   // (the sun at the horizon: the camera opens until the shaded half of the sea and a hill's dark side can be read, as anybody taking the picture would)
-  dusk: { under: 0.16, cloudy: 0.28, day: [1, 1], air: 6.5e-5, meter: 0.14, low: [1.06, 1.01, 0.85, 0.035, 0.35, 1.14], exposure: 0.86, black: 0.048, power: 0.97, s: [0.9, 0.25], sat: 0.98, shade: [0.97, 0.98, 1.03], light: [1.035, 0.993, 0.96], bloom: 0.052, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3], corner: 0.77, dull: 0.35, foot: 0.055, seat: 0.92 },
-  dawn: { cloudy: 0.24, day: [1, 0.9], air: 7e-5, meter: 0.18, low: [1.10, 1.02, 1.1, 0.03, 0.2, 1.05], exposure: 0.95, black: 0.068, power: 1.01, s: [1, 1], sat: 0.96, shade: [0.97, 0.99, 1.02], light: [1.015, 1.003, 0.98], bloom: 0.064, from: [1.5, 5], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.83 },
-  noon: { under: 0.10, cloudy: 0.26, air: 3.6e-5, meter: 0.43, low: [0.97, 1, 0.8, 0.02], exposure: 0.72, black: 0.095, power: 1.1, s: [1, 0.95], sat: 0.96, shade: [0.985, 1, 1.01], light: [1.01, 1, 0.985], from: [2, 6], day: [0.61, 0.50], others: 0.8, snow: [0.82, 1.06, 1.16, 0, 0.9], corner: 0.8, dull: 0.35, foot: 0.07, seat: 0.84 },
+  dusk: { under: 0.16, cloudy: 0.28, day: [1, 1], air: 6.5e-5, meter: 0.14, low: [1.06, 1.01, 0.85, 0.035, 0.35, 1.14], exposure: 0.86, black: 0.048, power: 0.97, s: [0.9, 0.25], sat: 0.98, shade: [0.97, 0.98, 1.03], light: [1.035, 0.993, 0.96], bloom: 0.052, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3], corner: 0.77, dull: 0.35, foot: 0.055, seat: 0.92, facing: 0.30 },
+  dawn: { cloudy: 0.24, day: [1, 0.9], air: 7e-5, meter: 0.18, low: [1.10, 1.02, 1.1, 0.03, 0.2, 1.05], exposure: 0.95, black: 0.068, power: 1.01, s: [1, 1], sat: 0.96, shade: [0.97, 0.99, 1.02], light: [1.015, 1.003, 0.98], bloom: 0.064, from: [1.5, 5], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.83, facing: 0.24 },
+  noon: { under: 0.10, cloudy: 0.26, air: 3.6e-5, meter: 0.43, low: [0.97, 1, 0.8, 0.02], exposure: 0.72, black: 0.095, power: 1.1, s: [1, 0.95], sat: 0.96, shade: [0.985, 1, 1.01], light: [1.01, 1, 0.985], from: [2, 6], day: [0.61, 0.50], others: 0.8, snow: [0.82, 1.06, 1.16, 0, 0.9], corner: 0.8, dull: 0.35, foot: 0.07, seat: 0.84, facing: 0.10 },
   overcast: { under: 0.28, air: 6.5e-5, meter: 0.47, exposure: 0.62, black: 0.085, power: 1.03, s: [1, 0.95], sat: 0.94, grain: 0.017, from: [1.5, 5], day: [1, 0.80], others: 0.7, snow: [1.05, 0.95, 1, 0.1, 1], corner: 0.8, dull: 0.25, foot: 0.07, seat: 0.9 },
   night: { cloudy: 0.15, air: 5e-5, meter: 0.09, low: [1.12, 0.98, 0.65, 0], exposure: 0.54, black: 0.020, power: 0.97, s: [0.75, 0.4], sat: 0.63, grain: 0.022, day: [1.05, 1.1], others: 1, dull: 0.45, foot: 0.03, corner: 0.76 },
   // Sea mist at dawn: a white floor with the sun on it. Its hollows have to be seen or it is a sheet of paper: contrast in the light,
   // a cool shade against the cream, and a glow that waits for the sun itself
   mist: { air: 7e-5, meter: 0.52, low: [1.1, 0.97, 0.5, 0.02], exposure: 0.50, black: 0.050, power: 1.02, s: [1, 0.95], sat: 0.84, shade: [0.96, 0.985, 1.05], light: [0.99, 1, 1.025], bloom: 0.066, from: [1.8, 6], day: [1, 0.95], others: 0.7, facing: 0.16, dull: 0.25, foot: 0.06, corner: 0.8 },
   // An evening after rain: washed air, so clean darks but an open middle (the sea lay under a mauve veil), and colours a little fuller for the bow
-  rainbow: { cloudy: 0.28, air: 4.4e-5, meter: 0.19, low: [1.2, 0.95, 0.5, 0.03], exposure: 0.83, black: 0.08, power: 0.98, s: [0.95, 0.85], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.03, 1, 0.97], bloom: 0.054, from: [1.6, 5], day: [1, 0.9], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.82 },
+  rainbow: { cloudy: 0.28, air: 4.4e-5, meter: 0.19, low: [1.2, 0.95, 0.5, 0.03], exposure: 0.83, black: 0.08, power: 0.98, s: [0.95, 0.85], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.03, 1, 0.97], bloom: 0.054, from: [1.6, 5], day: [1, 0.9], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.82, facing: 0.20 },
   // A front that stands: gold on one side, slate on the other, and both have to keep their depth
-  front: { cloudy: 0.30, air: 3.8e-5, meter: 0.20, low: [1.14, 0.97, 0.6, 0.02], exposure: 0.78, black: 0.083, power: 1.06, s: [1, 0.85], sat: 0.95, shade: [0.96, 0.99, 1.04], light: [1.03, 1, 0.965], bloom: 0.054, from: [1.6, 5], day: [1, 0.9], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.8 },
+  front: { cloudy: 0.30, air: 3.8e-5, meter: 0.20, low: [1.14, 0.97, 0.6, 0.02], exposure: 0.78, black: 0.083, power: 1.06, s: [1, 0.85], sat: 0.95, shade: [0.96, 0.99, 1.04], light: [1.03, 1, 0.965], bloom: 0.054, from: [1.6, 5], day: [1, 0.9], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.8, facing: 0.20 },
   storm: { under: 0.36, air: 9e-5, meter: 0.22, low: [1.12, 0.98, 0.8, 0], exposure: 0.6, black: 0.085, power: 0.92, s: [1, 0.9], sat: 0.74, grain: 0.02, day: [1, 1.08], others: 0.75, corner: 0.78, dull: 0.4, foot: 0.06, seat: 0.9 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   // (white balanced for its lamps, as a camera does it: at first the whole hall was brown)

@@ -16,7 +16,7 @@ export function shown(c, g, iris = 1) {
     let y = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232; y -= g.black; y = Math.min(((0.5 * (y + Math.sqrt(y * y + 0.0005))) / (1 - g.black)) ** g.power, 1);
     return y + (g.s[0] + (g.s[1] - g.s[0]) * y) * y * (1 - y) * (2 * y - 1); });
   const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], t = M.smoothstep(l, 0, 0.75);
-  c = c.map((v, i) => (l + g.sat * (v - l)) * (g.shade[i] + (g.light[i] - g.shade[i]) * t));
+  const sat = g.sat * (1 - (g.dull ?? 0) * (1 - M.smoothstep(l, 0.02, 0.5))); c = c.map((v, i) => Math.hypot(Math.max((l + sat * (v - l)) * (g.shade[i] + (g.light[i] - g.shade[i]) * t), 0), g.foot ?? 0));
   c = mul([1.1271005818, -0.1413297635, -0.1413297635, -0.1106066431, 1.1578237022, -0.1106066431, -0.0164939387, -0.0164939387, 1.2519364066], c).map(v => Math.max(v, 0) ** 2.2);
   c = mul([1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187], c).map(v => M.clamp(v, 0, 1));
   return c.map(v => Math.round(255 * (v < 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
