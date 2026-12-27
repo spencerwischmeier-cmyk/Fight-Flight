@@ -122,6 +122,12 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     void sheet.offsetWidth; sheet.classList.add('struck');          // (the rows come one after another, then the rank comes down: the styles keep the time)
     blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(lost ? 'ui-back' : 'uiStamp'); }, 1130);
   }
+  // the campaign's end: its rows one after another, the points of it all run up, and the rank struck last
+  const last_ = $('mission-end'); if (last_ && live && typeof MutationObserver === 'function') new MutationObserver(() => {
+    last_.classList.remove('struck'); if (last_.hidden || still()) return; [...$('end-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 5)));
+    const t = $('end-total'), n = figure(t?.textContent ?? ''); if (n != null) runUp(t, n, { wait: 300, ms: 1200, say: v => `${num(v)} points` }); void last_.offsetWidth; last_.classList.add('struck');
+    setTimeout(() => { if (!last_.hidden && last_.classList.contains('struck')) game.sound?.ui?.('uiStamp'); }, 1690);
+  }).observe(last_, { attributes: true, attributeFilter: ['hidden'] });
   // its two sides: the score, and where he flew (menu-path.js, which menus.js hands over once it has come)
   const sides = $('db-tabs'), side = to => { if (!sides) return; for (const b of sides.children) b.setAttribute('aria-pressed', String(b.dataset.db === to)); $('db-table').hidden = to !== 'score'; $('db-path').hidden = to !== 'path'; if (to === 'path') me.path?.show(); };
   sides?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; if (b.dataset.db === 'path' && !$('db-path').hidden && body.classList.contains('holo')) game.table?.retell?.(); else side(b.dataset.db); });
@@ -145,7 +151,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   }, true);
 
   // (a finger or a button that will not wait: everything is there at once)
-  const hurry = () => { if (sheet && !sheet.hidden && sheet.classList.contains('struck')) { settle(); sheet.classList.remove('struck'); } };
+  const hurry = () => { for (const p of [sheet, last_]) if (p && !p.hidden && p.classList.contains('struck')) { settle(); p.classList.remove('struck'); } };
   $('mission')?.addEventListener('pointerdown', hurry, { capture: true, passive: true });
   if (sheet && typeof MutationObserver === 'function') new MutationObserver(() => { if (sheet.hidden) { hurry(); return; } try { dress(); } catch (e) { console.warn('The debrief is plain:', e?.message ?? e); } }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 

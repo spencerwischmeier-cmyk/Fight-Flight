@@ -72,7 +72,7 @@ check(`all ${clips.length} sound clips listed in src/sounds.js are in audio/`, g
 const go = /<div class="go">([\s\S]*?)<\/div>/.exec(markup)?.[1] ?? '';
 const order = [...go.matchAll(/<button id="([\w-]+)"/g)].map(m => m[1]);
 check('title buttons: Campaign, then Free flight straight after it (the amber style depends on the order), Hangar, How to fly',
-  order.indexOf('campaign') === 0 && order.indexOf('fly') === 1 && order.includes('hangar-open') && /<div class="quiet"><button id="help-open"/.test(markup) && />Free flight</.test(go), order.join(', '));
+  order.indexOf('campaign') === 0 && order.indexOf('fly') === 1 && order.includes('hangar-open') && /<div class="quiet"[^>]*><button id="help-open"/.test(markup) && />Free flight</.test(go), order.join(', '));
 const lists = [...markup.matchAll(/<dl data-help-list="(\w+)"[^>]*>([\s\S]*?)<\/dl>/g)].map(m => ({ name: m[1], words: m[2].replace(/<[^>]+>/g, ' ') }));
 const thin = lists.filter(l => !/special weapon/i.test(l.words) || !/missile/i.test(l.words) || !/flare/i.test(l.words) || !/target/i.test(l.words)).map(l => l.name);
 check('How to fly has a list each for touch, controller and keys, and each covers missiles, flares, targets and the special weapon',

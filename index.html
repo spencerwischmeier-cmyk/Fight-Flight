@@ -2164,7 +2164,6 @@ button.won:active{background:rgba(255,180,94,.46)}
 body.holo #mission:has(#mission-debrief:not([hidden])){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.66) 34%,rgba(5,8,12,0) 52%),linear-gradient(rgba(5,8,12,0) 70%,rgba(5,8,12,.8))}
 body.holo #db-pic{display:none}
 body.holo #db-chart{visibility:hidden}
-body.holo #db-path{touch-action:none;cursor:grab}
 
 /* the proving flights, the end of the campaign, and a briefing where there is no hologram table: the same cut. The name at the top, two columns, the way back at the left of the foot and the way on at the right */
 .wayin:not(.holo) #mission:has(#mission-brief:not([hidden])){background:linear-gradient(90deg,rgba(7,10,16,.92),rgba(7,10,16,.72)),var(--pic,none) center/cover #0a0f16;place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}
@@ -2179,6 +2178,17 @@ body.holo #db-path{touch-action:none;cursor:grab}
 @media (orientation:landscape) and (max-height:620px){.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end).sheet{height:100%;grid-template:auto auto minmax(0,1fr) auto / minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-content:stretch}
   .wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end)>.col{align-self:center;max-height:100%;overflow-y:auto;scrollbar-width:none}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{margin-top:6px}}
 @media (orientation:portrait){.wayin:not(.holo) #mission-brief h2{font-size:9.6vw!important}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{flex-wrap:wrap}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns .wide{flex:1 1 40%;margin:0;padding:0 8px}.wayin:not(.holo) :is(#mission-prove,#mission-end) .btns .main,.wayin:not(.holo) #mission-brief .btns #br-next{order:-1;flex-basis:100%}}
+
+/* the campaign's end: the rank of it all comes down like a mission's, and the missions come up one after another */
+#mission-end #end-letter{flex:none;box-sizing:border-box;display:grid;place-items:center;width:88px;height:88px;border:3px solid var(--amber);border-radius:5px;outline:1px solid var(--amber);outline-offset:-9px;background:rgba(40,27,12,.5);font-size:76px;line-height:1;text-shadow:none;transform:rotate(-6deg)}
+#mission-end .db-rank{gap:20px;padding:4px 0 4px 5px}#mission-end .db-rank .total{font-weight:400;font-size:38px}
+.struck #end-letter{animation:strike .3s 1.5s cubic-bezier(.45,0,.9,.5) backwards}
+.struck .end-table>*{animation:row-in .22s calc(.2s + var(--i,0)*.1s) ease-out backwards}
+@media (max-width:760px) and (orientation:landscape){#mission-end #end-letter{width:70px;height:70px;font-size:60px;outline-offset:-7px}#mission-end .db-rank .total{font-size:32px}}
+
+/* Sundial's word on a debrief stands between its name and its two sides (it was heard and not to be read there: the page's picture lay over it) */
+@media (orientation:landscape){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){display:block!important;z-index:5;left:calc(var(--gl) + min(310px,37vw));right:calc(var(--gr) + 252px);top:calc(var(--gt) + 13px);width:auto;max-width:none;max-height:47px;overflow:hidden;transform:none;text-align:left;font-size:12px;line-height:1.28;text-wrap:balance}}
+@media (orientation:landscape) and (max-width:760px){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){left:calc(var(--gl) + 37vw);right:calc(var(--gr) + 182px);font-size:11px;line-height:1.25}}
 
 /* the older sheets, cut the same way: square slabs, thin capitals, the amber edge on what is chosen and on the way on */
 .sheet{border-radius:5px}
@@ -2293,6 +2303,9 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 .wayin #flown{pointer-events:auto;cursor:pointer}
 @media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 54px 32px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
 @media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:46px minmax(0,1fr) 58px 34px}#pl-log span:nth-child(3){display:none}}
+
+/* (over the table a finger on the flight turns it) */
+body.holo #db-path{touch-action:none;cursor:grab}
 
 /* the end of a free flight (src/menu-after.js): what it came to in four figures beside his best, and what it brought; where he flew; what is within reach now */
 #after{display:grid;grid-template:"head side" auto "col side" minmax(0,1fr) "feet feet" auto / minmax(0,47fr) minmax(0,53fr);gap:9px 32px}
