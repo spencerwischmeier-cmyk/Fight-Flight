@@ -71,6 +71,8 @@ export class Governor {
     this.i = new Float64Array(24); this.in = 0;
     this.clock = 0; this.quiet = 0; this.wait = QUIET; this.trial = 0; this.lateN = 0; this.since = 0;
     this.from = 0; this.fromMs = 0; this.clean = 0;         // where the present slide down began, and how long frames were then
+    this.flat = null; this.cool = 0;
+    this.hot = null;                         // found to be held to 30 by the phone itself, in flight: the step it had then. No finer until 60 comes back: there half the frames are half the heat, and 60 is only seen to be back by a picture that can be drawn in time
     this.changes = 0; this.sharpFor = 0;      // (ms at the sharper step, less the rest since)
     this.setMode(mode);
   }
@@ -106,7 +108,7 @@ export class Governor {
     return true;
   }
   // Something that is not flying is on (a menu, a film's cut, a long stall): what is being timed starts afresh.
-  pause(frames = 20) { this.skip = frames; this._again(); }
+  pause(frames = 20) { this.skip = frames; this.flat = null; this._again(); }
 
   // A frame in which nothing was drawn: how often the screen comes round when nothing holds it up.
   idle(ms) {
@@ -120,8 +122,9 @@ export class Governor {
   idleList(list) { if (list.length >= 5) this._pace(Float64Array.from(list).sort()); }
   _pace(sorted) {
     const mid = sorted[sorted.length >> 1];
-    this.sure = true;
-    this.pace = mid > 27 && mid < 40 ? 1000 / 30 : 1000 / 60;      // (a faster screen is held to 60 too: an even 60 beats an uneven 90)
+    const was = this.sure && this.pace < 20;
+    this.pace = mid > 27 && mid < 40 ? 1000 / 30 : 1000 / 60; this.sure = true; if (was === this.pace > 20) this._again();      // (known to have changed: what is half timed belongs to the old one)
+    if (this.pace < 20) this.hot = null; else if (was) this.hot = Math.max(0, this.fromMs > 0 ? this.from : this.step);      // (it was 60 when the game began: it has grown hot, or its battery is being saved)      // (a faster screen is held to 60 too: an even 60 beats an uneven 90)
   }
 
   // A frame of flying took `ms`. True when the step has changed.
@@ -148,7 +151,11 @@ export class Governor {
     this.n = 0; this.sum = 0; this.mean = mean;
 
     // (guessed Low Power Mode, but here is a faster frame: it was not, or it has been turned off)
-    if (this.pace > 20 && mean < 26) { this.pace = 1000 / 60; this.fromMs = 0; return false; }
+    if (this.pace > 20 && mean < 26) { this.pace = 1000 / 60; this.fromMs = 0; this.hot = null; return false; }
+
+    // (a page held to every second beat is late by 33 ms, never by 17: frames of 50 ms are a 60 a second screen's, and this phone is slow, not held)
+    if (this.hot != null) { let odd = 0; for (let i = 0; i < n; i++) if (a[i] > 43 && a[i] < 57) odd++; if (odd > 1) { this.pace = 1000 / 60; this.hot = null; this.cool = this.clock + 4 * BLOCK; } }
+    const flat = mean > 31 && mean < 36 && spread < 3; if (!flat) this.flat = null; else this.flat ??= this.now.cost;      // (flat: what the chip was asked for when the frames began to be all of 33 ms)
 
     this.lateN = late / n > 0.09 ? this.lateN + 1 : Math.max(0, this.lateN - 0.34);
     if (load > 1.22 || this.lateN >= 3) {
@@ -160,9 +167,11 @@ export class Governor {
       }
       if (this.step < 0) this._sharpFailed();
       if (!(this.fromMs > 0)) { this.from = this.step; this.fromMs = mean; }
-      // half the work and not a moment quicker, every frame the same 33 ms: it is the screen that is slow
-      if (!this.sure && this.pace < 20 && mean > 31 && mean < 36 && spread < 3 && Math.abs(mean - this.fromMs) < 2 && (this.now.cost / rung(this.from).cost < 0.5 || this.step === this.range.low)) {
-        this.pace = 1000 / 30; const back = Math.max(0, this.from); this.fromMs = 0;
+      // half the work and not a moment quicker, every frame the same 33 ms: it is the screen that is slow. Until round 22 this was only asked on a phone whose pace had not been measured at the start;
+      // but an iPhone that grows hot in the middle of a flight gives a page every second beat from then on, and the picture went down to its coarsest step for nothing and stayed there.
+      const gave = this.now.cost / (this.flat ?? 1e-9), least = this.step === this.range.low;
+      if (this.pace < 20 && flat && this.clock > this.cool && (this.sure ? gave < 0.34 || least && gave < 0.6 : gave < 0.5 || least)) {
+        this.pace = 1000 / 30; const back = Math.max(0, this.from); this.fromMs = 0; if (this.sure) this.hot = back;
         return this._go(back);
       }
       return this._go(Math.max(this.step + (load > 2.4 ? 3 : load > 1.55 ? 2 : 1), low && this.step < LOW_STEP ? LOW_STEP : 0));
@@ -173,7 +182,7 @@ export class Governor {
     if (this.trial > 0 && (this.trial -= took) <= 0) { if (this.step >= 0) this.fails[this.step] = 0; this.wait = QUIET; }
     if (this.quiet < this.wait || this.trial > 0) return false;
     const up = this.step - 1;
-    if (up < this.range.top || this.shut[this._i(up)] > this.clock) return false;
+    if (up < this.range.top || this.shut[this._i(up)] > this.clock || this.hot != null && up < this.hot) return false;
     if (up < 0 && (this.clean < SHARP_QUIET || this.pace > 20 || this.sharpFails >= SHARP_TRIES)) return false;
     if (this._go(up)) { this.trial = TRIAL; return true; }
     return false;
