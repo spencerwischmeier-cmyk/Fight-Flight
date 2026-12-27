@@ -1164,6 +1164,7 @@ async function showTitle() {
   rig.update(0.016, flight, idle, world.width / world.height);
   const building = orderFirst(); if (building) await building;
   draw();
+  { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
   ui.status.hidden = true;
   ui.start.hidden = false;
   sound.setScene('title');

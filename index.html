@@ -16,6 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
 <script>try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26' && document.querySelector('[type=importmap]')) { const f = `./src/aircraft/${j}.js`; document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: JSON.parse(document.querySelector('[type=importmap]').textContent).imports[f] ?? f })); } } catch (e) { /* it comes a moment later */ }</script>
+<link rel="preload" as="image" href="art/pic-last-light.webp" fetchpriority="high">
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
 <link rel="modulepreload" href="src/main.js" data-kb="32">
 <link rel="modulepreload" href="lib/three-0.187.0/three.module.js" data-kb="102">
@@ -1693,6 +1694,19 @@ body.wayin #br-change{display:none}
 </section>
 <!-- ==== end of zone: the way in ==== -->
 
+
+<!-- The first thing to be seen, one answer of the network after the page and before any script has come: the title's name over a still of 10 KB that moves slowly, and the loading line under it.
+     main.js (showTitle) lets it go once the world is drawn behind it. Not for a page that a test drives (the same rule as `wanted` in src/shell.js). -->
+<div id="first" aria-hidden="true"><i></i></div>
+<style>
+#first{position:fixed;inset:0;z-index:30;overflow:hidden;background:#0a0f16;pointer-events:none;transition:opacity 1s ease-out}
+#first i{position:absolute;inset:0;background:url(art/pic-last-light.webp) center/cover no-repeat;transform-origin:50% 62%;animation:first 30s linear both}
+#first.gone{opacity:0}
+@keyframes first{0%{transform:scale(1.02)}100%{transform:scale(1.12)}}
+body.fronted:not(.ready) #status:not(.bad){top:auto;bottom:calc(var(--gb) + 40px);transform:translateX(-50%);z-index:60;font-size:11px;color:rgba(246,236,218,.86)}
+body.fronted:not(.ready):has(#status:not([hidden])) #front .press{visibility:hidden}
+</style>
+<script>{ const q = new URLSearchParams(location.search), m = q.get('menus'); if (m !== '0' && !q.has('still') && (m != null || !navigator.webdriver)) { document.getElementById('front').hidden = false; document.body.classList.add('fronted'); } else document.getElementById('first').remove(); }</script>
 
 <p id="status" role="status">Loading…</p>
 <script>
