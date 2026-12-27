@@ -132,7 +132,7 @@ void main() {
   }
   // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)
   bool stand = aCell.z == 1.0 && !lone && wood > 0.55 && !outcrop; float leafKind = kind;
-  if (stand) { top = own2 < 0.10 + 0.80 * firs ? 0.0 : 1.0; leafKind = top < 0.5 ? 0.0 : own < 0.5 ? 2.0 : 1.0; kind = 8.0; tall = (13.0 + 7.0 * own) * size * (0.70 + 0.30 * wood); broad = 0.98; }
+  if (stand) { top = own2 < 0.10 + 0.80 * firs ? 0.0 : 1.0; leafKind = top < 0.5 ? 0.0 : own < 0.5 ? 2.0 : 1.0; kind = 8.0; tall = (13.0 + 7.0 * own) * size * (0.70 + 0.30 * wood); broad = 1.32; }      // (wider than the way to the next, so that a wood is one roof and not a row of domes)
   if (outcrop) {
     top = own2 < 0.55 ? 0.0 : 1.0; kind = 9.0; tall = (4.5 + 13.0 * own * r.x) * size; broad = 1.05 + 0.5 * r.y; float iron = textureLod(uNoise, w / 330.0, 0.0).r + 0.6 * (textureLod(uNoise, w / 2900.0, 1.0).r - 0.5);
     tint = mix(vec3(0.062, 0.057, 0.051), vec3(0.116, 0.107, 0.094), clamp(0.5 + 1.5 * (iron - 0.5), 0.0, 1.0)); stand = true;

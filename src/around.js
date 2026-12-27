@@ -297,6 +297,15 @@ export function aroundStones(B, isl, L, heightAt) {
 // ---- the pictures of the trees: 1024 x 256 in two channels, eight of them side by side (0 fir, 1 pine, 2 birch, 3 gorse, 4 an old fir with gaps, 5 a tree bent by the wind, 6 reeds, 7 bramble; 3, 6 and 7 fill the lower half only): how light each spot is, and how much of it is there.
 // Drawn as one draws a tree: from its back to its front, bough by bough, each a brush of short strokes.
 export const PICS = { w: 1280, h: 256, one: 128, many: 10 };
+// The pictures as the game shows them: grown and drawn in three dimensions on the build machine (tools/baketrees.py), four numbers a point: light and dark, how much is there, and which way
+// each leaf looks (right, up). What treePictures() paints here stands in only where that file cannot be had.
+export const SHEET = { file: 'art/trees-1.webp', w: 1920, h: 384 };
+// what is painted here, in the same four numbers: each picture as round as a drum
+export function paintedSheet(data) {
+  const { w, h, one } = PICS, out = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, l = data[i * 2] / 255; out[i * 4] = data[i * 2]; out[i * 4 + 1] = data[i * 2 + 1]; out[i * 4 + 2] = 128 + 85 * ((x % one) / one * 2 - 1) + 40 * (l - 0.4); out[i * 4 + 3] = 128 + 127 * clamp(0.25 + 0.65 * l, 0, 0.9); }
+  return out;
+}
 export function treePictures() {
   const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];
   const dot = (k, x, y, r, light, thin = 1) => {             // x, y in the picture's own dots, y from the ground up
@@ -467,14 +476,14 @@ varying vec2 vPic;
 varying vec3 vSunE_, vSide, vSun, vAmb, vAlb, vAir;
 varying vec4 vRest;
 void main() {
-  vec2 t = texture2D(uPics, vPic).rg;
+  vec4 t = texture2D(uPics, vPic);
   if (t.g < mix(0.40, 0.30, smoothstep(300.0, 1200.0, vRest.z)) - 0.16 * smoothstep(4000.0, 7000.0, vRest.z)) discard;      // (the smaller copies are thinner, those of blades of grass most of all)
   // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
   { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard; }
-  float l = t.r;
-  vec3 n = normalize(vec3(vSide.x * 0.9 + (l - 0.4) * 0.5, 0.30 + 0.9 * l, 0.75));      // (round, and every bough lit from its own top)
-  float sun = max(dot(n, vSun), 0.0) * (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.66;
-  float open = (0.22 + 1.15 * l) * mix(0.50, 1.0, smoothstep(0.0, 0.6, vRest.x));
+  // every leaf, bough and block with its own way of looking (turned with the picture where that is drawn the other way about), and as much of the sky as it sees there: the light that a crown lets in from the side comes round a little
+  float l = t.r; vec2 lie = (t.ba - 0.502) * vec2(vSide.z < 0.5 ? 2.0 : -2.0, 2.0); vec3 n = normalize(vec3(lie, sqrt(max(1.0 - dot(lie, lie), 0.04))));
+  float sun = max((dot(n, vSun) + 0.18) / 1.18, 0.0) * (0.22 + 1.55 * l) * mix(0.70, 1.0, smoothstep(0.0, 0.40, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.60;
+  float open = (0.20 + 1.20 * l) * (0.82 + 0.22 * n.y) * mix(0.60, 1.0, smoothstep(0.0, 0.5, vRest.x));
   vec3 col = vAlb * (0.12 + 2.05 * l) * 0.72 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
@@ -536,8 +545,8 @@ export class Around {
     const tex = (d, w, h, f, wrap) => { const t = new THREE.DataTexture(d, w, h, f); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t; };
     const grey = () => tex(roughRock(), 64, 64, THREE.RGBAFormat, true);
     this.u = { uRelief: { value: tex(Uint8Array.of(128, 128, 128, 0), 1, 1, THREE.RGBAFormat) }, uCliff: { value: grey() }, uAround: { value: 0 } };
-    const pics = treePictures(), plan = aroundPlan(isl, layout, heightAt, noise.image.data, noise.image.width), b = builder();
-    this.uPics = { value: tex(new Uint8Array(2), 1, 1, THREE.RGFormat) }; this.uFade = { value: 1 };
+    const plan = aroundPlan(isl, layout, heightAt, noise.image.data, noise.image.width), b = builder();
+    this.uPics = { value: tex(new Uint8Array(4), 1, 1, THREE.RGBAFormat) }; this.uFade = { value: 1 };
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute('aSpot', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Uint8Array(4), 4)); g.instanceCount = 1;
@@ -553,8 +562,9 @@ export class Around {
     for (const m of [this.stand, this.under, this.stones]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
     this.meshes = [this.stones];                             // (for shadeThing in scenery.js, as a town has them)
     let n = 0, k = 0, order = null, spot = null, look = null; const at = [], lean = [];
-    this.tasks = [...plan.jobs, ...pics.jobs, ...aroundStones(b, isl, layout, heightAt), () => this._photo(tex),
-      () => { this.u.uRelief.value.dispose(); this.u.uRelief.value = tex(plan.map, RELIEF.n, RELIEF.n, THREE.RGBAFormat); this.uPics.value.dispose(); this.uPics.value = tex(pics.data, PICS.w, PICS.h, THREE.RGFormat); },
+    this.leaves = (d, w = SHEET.w, h = SHEET.h) => { const old = this.uPics.value; this.uPics.value = tex(d, w, h, THREE.RGBAFormat); this.leafy = true; old.dispose(); };
+    this.tasks = [...plan.jobs, ...this._trees(), ...aroundStones(b, isl, layout, heightAt), () => this._photo(tex),
+      () => { this.u.uRelief.value.dispose(); this.u.uRelief.value = tex(plan.map, RELIEF.n, RELIEF.n, THREE.RGBAFormat); },
       () => {
         const s = this.stones.geometry, n = b.pos.length / 3; s.dispose(); const q = this.stones.geometry = new THREE.BufferGeometry();
         q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); q.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.nor), 3)); q.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
@@ -581,6 +591,13 @@ export class Around {
         this.shaded = at; this.spared = 0;
         this.ready = true; this.tasks = []; this.onReady?.();
       }];
+  }
+  // the pictures of trees: the file, asked for at once; painted here, a piece a frame, where there is no page or the file does not come. Returns what is to be done now
+  _trees() {
+    const paint = () => { const p = treePictures(); return [...p.jobs, () => { if (!this.leafy) this.leaves(paintedSheet(p.data), PICS.w, PICS.h); }]; };
+    if (typeof Image === 'undefined' || typeof document.createElement !== 'function') return paint();
+    const im = new Image(); im.src = SHEET.file; inSlices(im, SHEET.w, d => this.leaves(d), () => { const jobs = paint(), next = () => { jobs.shift()?.(); if (jobs.length) requestAnimationFrame(next); }; next(); }, SHEET.h);
+    return [];
   }
   // the picture of rock (tools/bakerock.py): four grey ones side by side, 512 x 512 in four channels. Until it is here rock is plain.
   _photo(tex) {
