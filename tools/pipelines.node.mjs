@@ -1,7 +1,7 @@
 // What does an iPhone still have to build when a thing is drawn for the first time? Not the shader: that is ordered ahead (main.js, order). But its chip draws with a "pipeline": a shader together with how the numbers of the
 // shape lie, what the picture drawn into is made of, and how colours are mixed; and that is made at the first draw that needs it (WebKit's way from WebGL to Metal), some 5 to 30 ms each by what is told of it (not
 // measured here: no iPhone). This counts them: the real game in Node behind a stand-in page (tools/wholepage.mjs), every draw's pipeline written down, and which were new in which frame.
-//   [GAME=<another copy>] node --expose-gc tools/pipelines.node.mjs [list] [seconds of each flight, 25] [mission,mission]
+//   [GAME=<another copy>] node --expose-gc tools/pipelines.node.mjs [list] [hall] [seconds of each flight, 25] [mission,mission]
 import { openPage, startGame, frame, asked, root } from './wholepage.mjs';
 import { preprocess } from './glslcount.mjs';
 import * as THREE from 'three';
@@ -30,14 +30,18 @@ function hook(r) {
 await startGame(); const g = () => globalThis.__game; let hooked = false;
 const run = async (n, done) => { for (let i = 0; i < n; i++) { at++; if (!hooked && g()?.renderer) { hook(g().renderer); hooked = true; } await frame(); if (done?.()) return true; } return false; };
 await run(3000, () => doc.body.classList.contains('ready')); phase = 'title'; const t0 = at; await run(3000, () => g().warm); const warmAt = at; await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(700);
+if (process.argv.includes('hall')) {      // (the hall where the aircraft is chosen, before the first flight)
+  phase = 'the hall'; at = 0; g().hangar.open(); await run(500); phase = 'the hall, another aircraft'; at = 0; const A = await import(root + '/src/ahead.js'); await run(900, () => g().ahead.want('jet:vg31', () => A.aircraftAhead('vg31', g().jet), true)); g().jet.setAirframe('vg31'); g().jet.paintNow?.(); await run(300); g().hangar.close(); phase = 'title again'; await run(400);
+  const $ = id => doc.getElementById(id); $('front-go')?.click(); await run(60); $('campaign').click(); await run(120); const row = doc.querySelector('button[data-mission="last-light"]'); phase = 'the first briefing'; at = 0; row?.click(); await run(3); if (!g().missions.briefed) { row?.click(); await run(2); } await run(900); if (!g().table?.on) console.log('     (no table was seen)'); $('mission-back')?.click(); $('br-back')?.click(); phase = 'title again'; await run(200); }
 const flight = async (name, go) => { phase = name + ', getting ready'; at = 0; go(); await run(600, () => !doc.body.classList.contains('holding')); phase = name; at = 0;
   await run(SECS * 60, () => { const c = g().combat, p = c.player; if (at % 90 === 0) c.fireMissile?.(); if (at === 200) c.flare?.(); if (at % 300 === 250) g().rig.mode = ['chase', 'cockpit', 'nose'][at / 300 & 3] ?? 'chase'; p.damage = 0; return false; }); };
 await flight('free flight', () => { g().begin({ mode: 'free' }); g().combat.spawnFriends?.(2, {}); }); g().end(); phase = 'after'; await run(200);
 for (const id of WHICH) { await flight('mission ' + id, () => g().missions.start(id)); g().missions.leave?.(); g().end(); phase = 'after'; await run(200); }
 const crowd = l => { const f = new Map(); for (const [a] of l) f.set(a, (f.get(a) ?? 0) + 1); return [...f].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([a, n]) => `${n} in frame ${a}`).join(', '); };
 console.log(`warm at frame ${warmAt - t0} of the title; ${seen.size} pipelines in all, ${g().renderer.info.programs.length} shaders`);
-for (const [p, l] of by) { console.log(`${p}: ${l.length} new; most: ${crowd(l)}`); if (LIST || /flight$|^mission \S+$/.test(p)) for (const [a, w] of l.slice(0, LIST ? 400 : 12)) console.log(`     frame ${a}: ${w}`); }
+for (const [p, l] of by) { console.log(`${p}: ${l.length} new; most: ${crowd(l)}`); if (LIST || /flight$|hall|briefing|^mission \S+$/.test(p)) for (const [a, w] of l.slice(0, LIST ? 400 : 12)) console.log(`     frame ${a}: ${w}`); }
 const most = l => Math.max(0, ...[...(l ?? []).reduce((m, [a]) => m.set(a, (m.get(a) ?? 0) + 1), new Map()).values()]);
 check('behind the title no frame has more than eight to build', most(by.get('title')) <= 8, `${most(by.get('title'))}`);
+if (by.has('the hall')) check('the hall: no frame of it has more than eight to build', most(by.get('the hall')) <= 8, `${most(by.get('the hall'))}`);
 for (const [p, l] of by) if (/flight$|^mission \S+$/.test(p)) check(`${p}: none is left to build in it`, l.length === 0, `${l.length}`);
 check('nothing went wrong', !errors.length, errors.slice(0, 3).join(' | ')); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

@@ -357,7 +357,16 @@ function warmAgain() {
   if (ahead.jobs.length || jet.job || gone || !allHere) { counted = -1; return; }
   emit('ahead');
   let n = 0; jet.scene.traverse(o => { if (!warmed.has(o) && o.material && !shapeless(o)) n++; });
-  if (n > 0 && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
+  if (n > 0 && n === counted && rewarmed < 30) { rewarmed++; warmSoon = 2; recount = 200; counted = -1; } else counted = n;      // (it was four times between two flights at the most while it was one heavy frame; in pieces it costs next to nothing)
+}
+
+// The table of the briefings is a scene of its own. Its shaders are ordered by itself, one a frame from the moment it is there (src/briefing-table.js); once they are built its pieces are drawn once too.
+let tableBits = null, tableWait = 0;
+function warmTable() {
+  if (!table?.scene || table.on || tableWait < 0 || newcomers || ordering || warmSoon > 0 || ++tableWait < 90) return;
+  if (!tableBits && renderer.info.programs?.some(p => p.isReady && !p.isReady())) return;
+  tableBits ??= new WarmBits(renderer, { scene: () => table.scene, camera: table.cam, target: () => world.hdr, done: new WeakSet() });
+  if (!tableBits.step()) tableWait = -1;
 }
 
 // Changing the picture's size wipes it, so a change asked for mid-frame waits for the start of the next
@@ -754,7 +763,7 @@ function tick(now) {
   let t2 = t1, t3 = t1;
   if (!still_) {
     if (warmSoon > 0 && (started || !away())) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
-    else if (!NOWARM && !lost) { pictures.step(started); if (!started) warmAgain(); }      // (what has come since: src/send-ahead.js)
+    else if (!NOWARM && !lost) { pictures.step(started); if (!started) { warmAgain(); warmTable(); } }      // (what has come since: src/send-ahead.js)
     skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft

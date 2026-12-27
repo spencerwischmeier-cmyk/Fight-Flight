@@ -33,6 +33,11 @@ export class WarmBits {
     this._draw(scene, batch, casts); this.frames++; this.drawn += batch.length;
     return true;
   }
+  // One thing that is not in the scene yet (the hall where the aircraft is chosen: src/hangar-room.js), with whatever it hangs on: put there for this one draw.
+  alone(o, scene = this.scene()) {
+    if (!o?.material || shapeless(o)) return; let top = o; while (top.parent) top = top.parent; const guest = top !== scene; if (guest) scene.add(top);
+    try { this._draw(scene, [o], o.castShadow); this.drawn++; } finally { if (guest) top.removeFromParent(); }
+  }
   _draw(scene, batch, casts) {
     const r = this.r, K = this.kept, bit = 1 << LAYER, was = r.getRenderTarget(), wiped = r.autoClear, map = r.shadowMap, auto = map.autoUpdate, due = map.needsUpdate;
     const put = (o, k, v) => { if (o[k] !== v) { K.push(o, k, o[k]); o[k] = v; } };
