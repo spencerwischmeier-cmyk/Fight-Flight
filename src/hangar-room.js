@@ -8,7 +8,7 @@
 // a low flight's; about 24 MB on the card while the hangar is open, given back when it shuts.
 // The clouds, the sea and the land are not to be seen behind the walls. Run by hangar-works.js: `frame()` each drawn frame of the showroom, `leave()` after.
 import * as THREE from 'three';
-import { game } from './game.js';
+import { game, on } from './game.js';
 import { HALL, LAMPS, WINDOWS, shell, furnish, chocks } from './hangar-room-shape.js';
 import { OUTLINES } from './hangar-outlines.js';
 
@@ -183,7 +183,9 @@ export function paintMarks(size = 1024) {
 // summed by how much light each gives there: red for the row over it, green for those along the walls; blue: how much of the hall it hides from
 // the floor. 96 points a side, 30 metres; about six milliseconds, once an aircraft.
 export const SHADE = 96, SHADE_WIDE = 30;
-export function shadeOf(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x n, 1 under the aircraft (x to the right, z down)
+const shades = new WeakMap(), masks = new Map();      // (worked out once for each aircraft and kept, 74 KB: a visit used to begin with it. SMOOTH, round 20)
+export function shadeOf(mask, n, wide) { let d = n ? null : shades.get(mask); if (!d) { d = shadeFrom(mask, n, wide); if (!n) shades.set(mask, d); } return d; }
+function shadeFrom(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x n, 1 under the aircraft (x to the right, z down)
   const out = new Uint8Array(n * n * 4), k = n / wide, at = (x, z) => { const i = x * k + n / 2 - 0.5, j = z * k + n / 2 - 0.5, a = Math.floor(i), b = Math.floor(j); if (a < 0 || b < 0 || a >= n - 1 || b >= n - 1) return 0; const u = i - a, v = j - b, o = b * n + a; return (mask[o] * (1 - u) + mask[o + 1] * u) * (1 - v) + (mask[o + n] * (1 - u) + mask[o + n + 1] * u) * v; };
   let wash = Float32Array.from(mask), t = new Float32Array(n * n);
   for (let pass = 0; pass < 3; pass++) { const r = Math.round(1.05 * k); for (const [s, q] of [[1, n], [n, 1]]) { for (let a = 0; a < n; a++) { let sum = 0; const from = a * q; for (let i = 0; i <= r; i++) sum += wash[from + i * s]; for (let i = 0; i < n; i++) { t[from + i * s] = sum / (2 * r + 1); if (i + r + 1 < n) sum += wash[from + (i + r + 1) * s]; if (i - r >= 0) sum -= wash[from + (i - r) * s]; } } [wash, t] = [t, wash]; } }
@@ -194,7 +196,8 @@ export function shadeOf(mask, n = SHADE, wide = SHADE_WIDE) {      // mask: n x 
   }
   return out;
 }
-function maskOf(id, box, a, b) {      // the outline (nose to the right in its picture) laid on the floor's own net, nose to -z; `a`: the middle of the net along z
+function maskOf(id, box, a) { const k = `${id} ${a} ${box.min.x} ${box.max.x} ${box.min.z} ${box.max.z}`; let m = masks.get(k); if (!m) masks.set(k, m = maskFrom(id, box, a)); return m; }
+function maskFrom(id, box, a) {      // the outline (nose to the right in its picture) laid on the floor's own net, nose to -z; `a`: the middle of the net along z
   const d = OUTLINES[id] ?? OUTLINES.dl9, xy = d.match(/-?\d*\.?\d+/g).map(Number); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < xy.length; i += 2) { x0 = Math.min(x0, xy[i]); x1 = Math.max(x1, xy[i]); y0 = Math.min(y0, xy[i + 1]); y1 = Math.max(y1, xy[i + 1]); }
   const n = SHADE, k = n / SHADE_WIDE, c = canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.beginPath();
   for (let i = 0; i < xy.length; i += 2) { const z = box.max.z - (xy[i] - x0) / (x1 - x0) * (box.max.z - box.min.z) - a, x = box.min.x + (xy[i + 1] - y0) / (y1 - y0) * (box.max.x - box.min.x); g.lineTo(x * k + n / 2, z * k + n / 2); }
@@ -222,9 +225,27 @@ export class HangarRoom {
       const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
       await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await rest(); this._build(); this.has.things = null; this.ok = true;
       for (const m of this.group.children.filter(o => o !== this.chocks)) { await rest(); if (this.up || game.started) break; this._order(m); }
+      this._ahead(rest); on('begin', () => this._letGo()); on('end', () => setTimeout(() => this._ahead(rest), 4000));      // (nothing of it while he flies; back again some seconds after)
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
   }
+  // The pictures on the card (12 MB) and his own aircraft's shadow, before the first visit: one thing at a time, and nothing while somebody flies. They stay until a flight begins (round 20: the way to every
+  // flight leads through the hall now, and each visit began with all of it again in one long frame, 45 to 85 ms of script here)
+  async _ahead(rest) {
+    if (this.sending || !this.ok) return; this.sending = true; const r = this.jet.renderer;
+    try {
+      if (!this.pmrem && !this.up && !game.started) { const was = r.getRenderTarget(); try { r.setRenderTarget(game.world?.hdr ?? null); this._blur().compileCubemapShader(); } finally { r.setRenderTarget(was); } }
+      for (const [k, make] of this._pictures()) { await rest(); if (this.up || game.started) return; r.initTexture(this.U[k].value ??= make()); } await rest(); const M = this.jet.model, box = M?.size?.box; if (!this.up && box) shadeOf(maskOf(M.id, box, (box.min.z + box.max.z) / 2));
+      await rest(); if (!this.up && !game.started && typeof onFloor === 'function') onFloor([]);      // (what stands about on the floor, the crew with it: worked out once, a tenth of a second)
+    } catch (e) { console.warn('the hall ahead', e); } finally { this.sending = false; }
+  }
+  _pictures() {
+    const tex = (im, set) => { const t = new THREE.Texture(im); Object.assign(t, set); t.needsUpdate = true; return t; }, tile = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }, H = this.has;
+    return [['uLight', () => tex(H.light, { generateMipmaps: false, minFilter: THREE.LinearFilter })], ['uSheet', () => tex(H.sheet, { ...tile, colorSpace: THREE.SRGBColorSpace })], ['uGrain', () => tex(H.grain, { ...tile, format: THREE.RedFormat })],
+      ['uMarks', () => tex(H.marks ??= paintMarks(768), { minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, flipY: false })]];
+  }
+  _letGo() { const U = this.U; if (this.up) return; for (const k of ['uLight', 'uSheet', 'uGrain', 'uMarks']) { U[k].value?.dispose(); U[k].value = null; } }
+  _blur() { return this.pmrem ??= new THREE.PMREMGenerator(this.jet.renderer); }      // (never used, only kept: while one of its kind is there, the one _look makes finds its shader built)
   // Its seven shaders are ordered behind the title, one at a time, and the browser builds them beside the game (`order` in main.js says how): all of them in the frame the hangar first opened made it a long one.
   // (The chocks wear what the other things wear, and have no shape yet. Twice: for the hall as it is seen, and for its own look round, _look, where none of the scene's lamps burn: every shader is built for a count of lamps)
   _order(mesh) {
@@ -262,9 +283,7 @@ export class HangarRoom {
   enter() {
     const j = this.jet, S = j.stage; if (this.up || !this.ok || !S || !j.renderer) return this.up;
     if (!this.made) this._build();
-    const U = this.U, tex = (im, set) => { const t = new THREE.Texture(im); Object.assign(t, set); t.needsUpdate = true; return t; }, tile = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 };
-    U.uLight.value = tex(this.has.light, { generateMipmaps: false, minFilter: THREE.LinearFilter }); U.uSheet.value = tex(this.has.sheet, { ...tile, colorSpace: THREE.SRGBColorSpace }); U.uGrain.value = tex(this.has.grain, { ...tile, format: THREE.RedFormat });
-    this.has.marks ??= paintMarks(768); U.uMarks.value = tex(this.has.marks, { minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, flipY: false });
+    const U = this.U; for (const [k, make] of this._pictures()) U[k].value ??= make();
     U.uShade.value = this.none; this.shadeFor = null; S.group.add(this.group); this.group.visible = true;
     for (const m of [S.wall, S.floor, S.pool]) m.visible = false;
     this.was = j.studioEnv; this.up = true; this.lampsAt(this.dark ? 0 : 1); this.day(); this._look(this.dark);
@@ -275,7 +294,7 @@ export class HangarRoom {
     if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; this.dark = false; this.when = 9; this.fire(0, 0, 0);
     this.group.removeFromParent(); for (const m of [S.wall, S.floor, S.pool]) m.visible = true;
     if (j.scene.environment && Object.values(this.env).some(e => e.env.texture === j.scene.environment)) j.scene.environment = this.was; j.studioEnv = this.was;
-    for (const k of ['uLight', 'uSheet', 'uGrain', 'uMarks', 'uShade']) { if (U[k].value !== this.none) U[k].value?.dispose(); U[k].value = null; } U.uRoom.value = null;
+    if (U.uShade.value !== this.none) U.uShade.value?.dispose(); U.uShade.value = U.uRoom.value = null; if (game.started) this._letGo();      // (its pictures stay while he is in the menus)
     for (const k in this.env) { this.env[k].cube.dispose(); this.env[k].env.dispose(); } this.env = {};
     for (const m of this.group.children) m.geometry.dispose();
   }

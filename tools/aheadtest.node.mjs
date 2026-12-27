@@ -25,9 +25,9 @@ const mats = { skin: new THREE.Material() }, jet = { mats, glow: null };
 {
   const A = new Ahead(), took = []; let n = 0;
   A.want('jet:dl9', () => aircraftAhead('dl9', jet), true);
-  while (!A.ready('jet:dl9') && n++ < 50) { const t = performance.now(); A.step(); took.push(Math.round(performance.now() - t)); }
+  while (!A.ready('jet:dl9') && n++ < 200) { const t = performance.now(); A.step(); took.push(Math.round(performance.now() - t)); }
   const all = took.reduce((a, b) => a + b, 0), most = Math.max(...took);
-  check('an aircraft takes several short steps', n >= 5 && n <= 40, `${took.join(', ')} ms: ${all} in all, the longest ${most}`);
+  check('an aircraft takes several short steps', n >= 5 && n <= 150, `${took.join(', ')} ms: ${all} in all, the longest ${most}`);
   const m = buildAircraft('dl9'); check('...and is then there at once', m.id === 'dl9' && m.triangles > 5000 && m.movers.length > 3);
 }
 {

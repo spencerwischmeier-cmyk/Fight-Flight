@@ -8,7 +8,7 @@
 // main.js calls step() once a frame while nobody is flying. `want(key, make, now)`: make() gives the generator; with
 // `now` it goes first and is given a step every frame, else a step every EASY frames.
 import { buildAhead, buildAircraft, cockpitAhead, forgetPlain, shapeHere, trimBuilt, wantShape } from './aircraft/index.js';
-import { mountAircraft, ownFinStrip, evenWalls, smoothGlass } from './jet-mount.js';
+import { mountAircraft, mountSteps } from './jet-mount.js';
 
 const EASY = 7;
 const WHOLE = 6;              // how many aircraft are kept built while one looks along them in the hangar (one in flight: main.js)
@@ -35,8 +35,9 @@ export class Ahead {
     this.wait = EASY;
     const t = performance.now();
     let over = false, r;
-    // (an aircraft comes in many small steps: as many at a time as fit in 3 ms)
-    try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && j.key.startsWith('jet:') && performance.now() - t < 3); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
+    // (an aircraft comes in many small steps: as many at a time as fit in 3 ms, or in 7 when he is waiting for it: the hall takes 3 of a frame itself)
+    const most = j.now ? 7 : 3;
+    try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && j.key.startsWith('jet:') && performance.now() - t < most); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
     const took = performance.now() - t; if (took > this.longest) { this.longest = took; this.slow = j.key; }
     if (over) { this.done.add(j.key); const i = this.jobs.indexOf(j); if (i >= 0) this.jobs.splice(i, 1); if (r?.value?.on) this.trim(WHOLE, r.value.on); }
   }
@@ -49,9 +50,7 @@ export function* aircraftAhead(id, jet) {
   while (!buildAhead(id)) yield;
   yield;
   if (jet?.mats) {          // (what the mounting works out and remembers, a piece at a time, so that the mounting itself is short)
-    const { skin, canopy } = buildAircraft(id).parts;
-    if (skin) { const own = ownFinStrip(skin); yield; evenWalls(own); yield; }
-    if (canopy) { smoothGlass(canopy); yield; }
+    yield* mountSteps(buildAircraft(id), jet.mats);
     mountAircraft(buildAircraft(id), jet.mats, jet.glow);
   }
   yield;

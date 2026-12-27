@@ -22,12 +22,18 @@ void main() {
 
 export class EnvMelt {
   constructor(renderer) { this.renderer = renderer; this.rt = this.pass = null; this.n = 0; }
+  _pass() { return this.pass ??= new Pass(FRAG, { uA: { value: null }, uB: { value: null }, uK: { value: 0 }, uLod: { value: 0 }, uFace: { value: 0 } }); }
+  // Its shader ordered behind the title: it was built at the first turn of the weather, a stop in the middle of a mission. (SMOOTH, round 20)
+  ready() {
+    if (this.pass || !this.renderer?.compile) return; const p = this._pass(), r = this.renderer, was = r.getRenderTarget?.() ?? null, t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    try { r.setRenderTarget(t); r.compile(p.scene, p.camera); } catch (e) { console.warn('the melting sky ahead', e); } finally { r.setRenderTarget(was); t.dispose(); }
+  }
   // `a` to `b`, both as PMREMGenerator makes them. False (and the caller swaps them as before) if they are of some other kind
   begin(a, b) {
     this.end();
     const size = a?.mipmaps?.[0]?.width, levels = a?.mipmaps?.length;
     if (!a?.isPMREMTexture || !b?.isPMREMTexture || !size || b.mipmaps.length !== levels || b.mipmaps[0].width !== size) return false;
-    this.pass ??= new Pass(FRAG, { uA: { value: null }, uB: { value: null }, uK: { value: 0 }, uLod: { value: 0 }, uFace: { value: 0 } });
+    this._pass();
     const rt = this.rt = new THREE.WebGLCubeRenderTarget(size, { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: false, type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false });
     for (let l = 0; l < levels; l++) rt.texture.mipmaps.push({ width: size >> l, height: size >> l });
     rt.texture.name = 'sky melt'; rt.texture.isPMREMTexture = true; rt.scissorTest = false;

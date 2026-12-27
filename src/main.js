@@ -5,7 +5,7 @@ import { World } from './world.js';
 import { Post } from './post.js';
 import { Flight, CameraRig, CAMERA_MODES, sizeScale, FIRST_SIZE } from './flight.js';
 import { Sound } from './audio.js';
-import { Shell, Keeping, ART } from './shell.js';
+import { Shell, Keeping, ART, wanted } from './shell.js';
 import { PadNav } from './padnav.js';
 import { Haptics } from './haptics.js';
 import { offlineList } from './sound-store.js';
@@ -14,12 +14,11 @@ import { Takeoff } from './takeoff.js';
 import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
-import { installMenus, wanted } from './menus.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
 // first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
-let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar;
+let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
 let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
@@ -34,7 +33,8 @@ const rest = Promise.all([
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
 });
 // And what the title can stand there without for a moment: the missions and the hangar. A tap on it before they are up is kept (see boot).
-const late = Promise.all([import('./missions.js'), import('./hangar.js')]).then(([m, g]) => { missions = m.install; hangar = g.install; });
+// (The menus with them, since round 20: at the top of this file they brought the twenty aircraft's numbers before the first picture, 23 scripts.)
+const late = Promise.all([import('./missions.js'), import('./hangar.js'), import('./menus.js')]).then(([m, g, n]) => { missions = m.install; hangar = g.install; installMenus = n.installMenus; });
 late.catch(() => {});
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
 const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked'), wantBehind('great')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
@@ -103,15 +103,18 @@ canvas.addEventListener('webglcontextlost', e => {
   lost = true;
   if (started && !paused) setPaused(true);
   fail('The picture was lost. Bringing it back…');
-  setTimeout(() => { if (lost) fail('The picture was lost. Tap here to start again.'); }, 4000);
+  // (an iPhone that took it while the page was put aside often never says that it may be had again: four seconds in front of the player's eyes are enough waiting)
+  const wait = () => { if (!lost) return; if (document.hidden) { document.addEventListener('visibilitychange', () => setTimeout(wait, 1500), { once: true }); return; } startAgain(); };
+  setTimeout(wait, 4000);
 });
-canvas.addEventListener('webglcontextrestored', () => {
+canvas.addEventListener('webglcontextrestored', () => startAgain());
+function startAgain() {
   let tried = 0;
   try { tried = +sessionStorage.getItem('sft-restart') || 0; } catch (e) { /* private mode */ }
   if (Date.now() - tried < 20000) { fail('The picture was lost. Tap here to start again.'); return; }      // just tried: do not go round in circles
   try { sessionStorage.setItem('sft-restart', String(Date.now())); } catch (e) { /* private mode */ }
   location.reload();
-});
+}
 
 const camera = new THREE.PerspectiveCamera(52, 16 / 9, 1, 45000);
 let atmo, world, post, flight, rig, controls, jet, combat, hud;
@@ -235,7 +238,7 @@ function shadows() {
 const NOORDER = params.has('noorder');
 let ordering = null;                          // { list, i, wait }: what wears a shader not yet ordered, how far along, and the frames spent waiting for the last ones
 function order() {                            // true while there is something to wait for
-  if (NOORDER || NOWARM || started || lost || !jet.scene) return false;
+  if (NOORDER || NOWARM || (started && !holding) || lost || !jet.scene) return false;
   if (!ordering) {
     ordering = { list: [], i: 0, wait: 0 }; const seen = new Set();
     jet.scene.traverse(o => {
@@ -286,6 +289,25 @@ function preparing() {                        // the shaders first, then the pic
   if (!allOrdered) { allOrdered = true; pictures.wait = 0; }
   if (pictures.step()) return true;
   allOrdered = false; return false;
+}
+// Whoever presses Fly while the shaders are still being built (the first seconds after the title) used to stand before one frozen frame, seconds long, with all that was missing in it. Now the title's last picture
+// stays, a line says so with a bar that moves, the browser goes on building them beside the game, and the flight begins from its first moment when they are there: six seconds at the most. (Round 20.
+// `game.held`: how long the last one was, in frames and milliseconds. ?noorder=1: as it was.)
+let holding = null;                           // { t, n }: since when, and how many frames
+function holdOn() {
+  if (STILL || NOORDER || NOWARM || lost || (game.warm && !ordering && !newcomers)) return;
+  holding = { t: performance.now(), n: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
+}
+function hold() {                             // true while the flight waits
+  const H = holding, t = performance.now(), P = renderer.info.programs; H.n++; let more = !lost && t - H.t < 6000;
+  if (more) do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14);
+  if (more) {
+    let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
+    ui.status.style.setProperty('--done', Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)).toFixed(2));
+    return true;
+  }
+  ordering = null; allOrdered = newcomers = false; holding = null; document.body.classList.remove('holding'); ui.status.hidden = true;
+  game.held = { frames: H.n, ms: Math.round(performance.now() - H.t) }; warmSoon = 1; gov.pause(40); return false;
 }
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
@@ -677,9 +699,14 @@ let replay = null;                               // replay: the flight just flow
 let killcam = null;                              // replay: a glimpse from the missile's eye (src/killcam.js) end replay
 let landing = null;                              // replay: the landing (src/landing.js) end replay
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
-const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
+const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null, place: '' };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
+// A page of the way in that lies over the whole picture, opaque (the list of missions, free flight's own, the pilot's, the debrief with its picture: src/menus.js). Until round 20 the world was drawn behind them sixty times a second for nobody, and a
+// phone in the hand grew warm over a list. Nothing moves and nothing is drawn while one is up; what is being got ready (skies, shaders, shapes) goes on, and has the chip to itself.
+const pages = [['mission-list', 'mission'], ...(document.querySelector('#db-pic') ? [['mission-debrief', 'mission']] : []), ['free'], ['pilot']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
+let covered = false;
+const underPage = () => { if (started || replay?.on) return false; for (const p of pages) if (!p[0].hidden && !p[1]?.hidden) return true; return false; };
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden || lost) { last = now; return; }
@@ -689,13 +716,15 @@ function tick(now) {
   last = now;
   const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);
+  if (holding && hold()) return;                  // (Fly was pressed before the shaders were there: nothing of the flight moves until they are)
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
   nav.update(dt);                                 // the menus get the controller first...
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
   if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
-  const down = started && combat.player.dead;
+  const down = started && combat.player.dead, wasCovered = covered; covered = underPage();
+  if (wasCovered && !covered) world.reset = true;            // (seen again: the cloud picture starts afresh)
   if (!paused) {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
     flight.carry = null;
@@ -705,6 +734,7 @@ function tick(now) {
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
     else if (started) { flight.gust = game.scenery?.gust ?? null; aimer.step(dt, flight, combat.enemies, combat.level.id, input.level); flight.update(dt, input); }
     else if (replay?.step(dt));                            // replay: the recording moves the jet end replay
+    else if (covered || table?.on);                        // (nothing behind a page or the briefing's table moves either: it is found where it was left)
     else if (game.visit?.step(dt)) { if (game.visit.fresh) gov.pause(30); }      // (what stands behind the title: src/hangar-visit.js; the first frames of a new place are long ones)
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
@@ -718,7 +748,7 @@ function tick(now) {
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
     if (started && !down && !filming) { scraping(dt); feel(dt); }
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
-    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0;
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0; heard.place = started ? '' : table?.on ? 'table' : covered ? 'page' : game.menus?.picking ? 'choose' : '';
     sound.update(dt, heard);
     simTime += dt;
   }
@@ -740,7 +770,7 @@ function tick(now) {
       if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
-    if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
+    if (covered) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
     if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
@@ -748,7 +778,7 @@ function tick(now) {
   }
   emit('frame', dt);
   workAhead();
-  watch(took, !still_);
+  watch(took, !still_ && !covered);
   hudClock += dt;
   if (hudClock > 0.1) {
     hudClock = 0; noteMusic();
@@ -835,7 +865,7 @@ function begin(opts = {}) {
   rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
   world.reset = true;
   long.top.length = 0; long.flightAt = performance.now() + 400;      // (?perf=1: the long frames of this flight, not of the take-off itself)
-  warmSoon = 1; rewarmed = 0;                // everything this flight can show is built before its first frame is seen
+  warmSoon = 1; rewarmed = 0; holdOn();      // everything this flight can show is built before its first frame is seen
   sound.setScene('fight');
   shell.keepAwake(true);
   if (shell.wantsFullscreenOnStart) shell.enterFullscreen();
@@ -847,6 +877,7 @@ function begin(opts = {}) {
 // Back to the title screen: the fight is cleared away and the jet drifts along behind the menu again.
 function end() {
   if (!started) return;
+  if (holding) { holding = null; document.body.classList.remove('holding'); ui.status.hidden = true; }
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
@@ -1106,7 +1137,7 @@ async function boot() {
   document.body.classList.add('ready');
   if (game.menus?.live) setTimeout(() => import('./briefing-table.js').then(m => { game.table = table = m.installTable({ renderer, world, post }); }).catch(e => console.error('No table for the briefings:', e)), 900);
   allHere = true; warmSoon = 12; skyWait = 40; gov.pause(40);
-  const tapped = early; early = null; tapped?.click();
+  const tapped = early; early = null; tapped?.click(); if (window.__early) { window.__early = false; game.menus?.front?.leave?.(); }      // (the title was tapped while it still said Loading: index.html)
   // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are
   // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
   // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
@@ -1133,9 +1164,10 @@ async function showTitle() {
   rig.update(0.016, flight, idle, world.width / world.height);
   const building = orderFirst(); if (building) await building;
   draw();
+  { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
   ui.status.hidden = true;
   ui.start.hidden = false;
-  sound.setScene('title');
+  sound.setScene('title'); sound.first();
   window.__game = game;         // for poking at from the console
   last = performance.now();
   requestAnimationFrame(tick);

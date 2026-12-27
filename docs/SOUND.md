@@ -38,6 +38,19 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
   in, are held for 0.45 s after the last word, and come back over about a second and a half. The radio gives way only to the cockpit's own voice. Never move `bus.*.gain` by hand: go through `_fade`.
 - Levels between clips: `TRIM` (one-shots) and `LOOP` (loops), on top of the gain in `sounds.js`. `WITH` lays a crack over a blast that is all bass.
 
+## The menus, the hall and the briefing table (round 20)
+
+`node tools/menusoundtest.node.mjs` holds this to account.
+
+- `game.sound.ui(name, gain = 1)`: every sound of the menus and the table. Straight to the output (menus are up while `play()` is silent), a name with no recording is silent, one not ready yet comes within a third of a second or not at all; while somebody speaks all but the
+  two ticks step back to 0.55. Loudness on a phone: uiLaunch -16, tableWake -18, uiNext, uiOpen -19, tableOff, tableHit, markFriend -20, uiStart, uiStamp -20, markFoe, markGoal -22, tableScan -23 (`TRIM`); the ticks -25.
+- `TOP`: uiStart, markFoe and markGoal are all bass, 14 to 23 dB down on a phone's loudspeaker; a short bright one goes on top until there are other takes.
+- Loops, on the engines' fader (so they give way to Sundial as an engine does): `tableHum` only while the table is lit (-31, 12 under its music, -38 under a voice), `hallNight` behind the page where the aircraft is chosen (-32), fainter behind the lists and the table; `hangarLoop` in the hangar as before.
+  main.js says where he is: `heard.place` = 'choose', 'page', 'table' or ''.
+- Three speakers of the second act have a radio of their own (`RADIO`, and what comes back of a voice in `ROOM`): evensong a controller's desk with a room behind it, courier tinny and close, commodore a ship's bridge, low and with much room. Measured with one of Sundial's lines: -9, -11, -9 beside his -9.
+- `CLEAR`: the briefing's piece (`brief-coldlight`) is nearly all bass: through a phone's loudspeaker it stood at -29 at its beginning and -22.5 later, the title's and the hangar's at -20 and -17. A shelf of 8 dB over 350 Hz brings it to -26 and -19, on headphones as loud as it was.
+- `sound.first()` (the title, before any tap) fetches what the first two taps play; the sounds that are ready for good no longer hold the bytes they were made from (2 MB less).
+
 ## What it weighs (round 12)
 
 A clip ready to play is ten times its size on disc (48,000 numbers a second, four bytes each). The folder is 44 MB: 30 of music, 11 of voices (407 clips, 22 minutes), 3 of effects
