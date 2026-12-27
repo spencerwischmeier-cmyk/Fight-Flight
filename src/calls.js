@@ -94,7 +94,7 @@ export class Calls {
     if (this.phase === 'two') { this._choose(dt); return true; }
     if (C.alive > 0 || P.dead) return false;
     if (!this.n && C.wave === 0) return this._first();
-    if (!this.great && this.time > GREAT.after && C.wave >= EVERY && C.waveTimer <= REST && C.fortress && !C.fortress.busy && !C.shipsAlive && ![C.fortress, C.cruiser, C.submarine].some(G => G?.due?.(C.wave + 1))) { this.asked = C.wave; return this.start('crossing', this._ahead()); }
+    if (!this.great && this.time > GREAT.after && C.wave >= EVERY && C.waveTimer <= REST && C.fortress && !C.fortress.busy && ![C.fortress, C.cruiser, C.submarine].some(G => G?.due?.(C.wave + 1))) { this.asked = C.wave; return this.start('crossing', this._ahead()); }
     if (C.wave < EVERY || C.wave % EVERY || this.asked === C.wave || C.waveTimer > REST) return false;
     this.asked = C.wave; return this._offer();
   }
@@ -263,7 +263,8 @@ export class Calls {
     if (k === 'crossing') {
       const F = C.fortress; let n = 0; for (const s of F.slots) if (!s.alive && s.fort.kind !== 'core') n++;
       if (n > this.parts) { this.parts = n; this.torn = F.slots.map((s, i) => (s.alive || s.fort.kind === 'core' ? -1 : i)).filter(i => i >= 0); }
-      if (F.busy && !(F.arrived && F.dist > 7000) && this.t < 170) return;
+      // (gone when it is far and he is not looking, or so far that the haze has it)
+      if (F.busy && this.t < 200 && !(F.arrived && F.dist > 7000 && (F.dist > 10500 || _c.subVectors(F.pos, P.pos).dot(P.fwd) < F.dist * 0.4))) return;
       this._past(); return this._done(this.parts ? true : null, this.parts ? `Nightwharf is gone, ${this.parts} ${this.parts > 1 ? 'parts' : 'part'} the lighter` : 'Nightwharf is gone', this.parts, 'cCrossOff');
     }
     if (k === 'ships') {
@@ -332,7 +333,7 @@ export class Calls {
   // The sky is clear: what to say of it. null: it was a wave, and combat.js has its own words (and `more` for the end of them)
   over() {
     this.said = null; this.asks = true; if (this.phase === 'on') this._watch(0); this.asks = false;
-    return this.C.wave === 0 || this.C.wave === this.asked ? this.said ?? 'Sky clear' : null;
+    return this.C.wave === 0 || this.C.wave === this.asked ? this.said ?? (this.busy && this.kind === 'lift' ? 'They are down. Stay with the transport' : 'Sky clear') : null;
   }
   // a wave is down (after its notice has been made up): it adds to the bonus. Gives the words for the end of the notice.
   cleared(wave) {

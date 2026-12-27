@@ -147,8 +147,9 @@ function mood({ game, combat: C, flight, pilot, inp, stick, seed, W, n, level })
   seed(211 + n * 37); game.mode = 'free'; game.begin({ mode: 'free' }); C.enabled = true; W.start('free flight'); W.hits.length = 0;
   let now = 0, dull = 0, full = 0, run = 0, runs = [], fired = 0, kills = 0, note = []; const on = C.onEvent;
   C.onEvent = (e, a, b, c) => { if (e === 'launch' && a.mine) fired++; if (e === 'kill') kills++; if (e === 'wave') note.push(`WAVE ${a} (${b})`); if (e === 'call') note.push(`CALL ${b} ${a}`); if (/^(down|pair:alone|friend:help|enemy:home|enemy:spite|driven|resupply|sites|convoy|fortress:up|cruiser:up|submarine:up)$/.test(e)) note.push(e); on?.(e, a, b, c); };
+  const K = C.calls, was = K?.o.news, most = (+process.env.MIN || 10) * 60; if (K) K.o.news = (e, a, b) => { if (e === 'call') note.push(`call ${b} ${a}`); was(e, a, b); };          // (MIN: minutes, ten)
   const tot = { dull: 0, full: 0, hit: 0 }, waves = {}, loud = !process.env.BRIEF;
-  for (let i = 1; now < 600; i++) {
+  for (let i = 1; now < most; i++) {
     pilot(); inp.x *= stick(); inp.y *= stick(); const P = C.player;
     flight.update(dt, P.dead ? { ...inp, x: 0, y: 0 } : inp); if (flight.shift.lengthSq() > 0) C.shift(flight.shift); C.update(dt, inp, now); now += dt;
     let near = 1e9, up = 0; for (const e of C.enemies) if (e.alive) { if (!e.ship) up++; near = Math.min(near, e.pos.distanceTo(flight.pos) - (e.fort ? 1500 : 0)); }          // (round 22: ships count too: a skimmer or a great ship is not nobody)
@@ -162,6 +163,7 @@ function mood({ game, combat: C, flight, pilot, inp, stick, seed, W, n, level })
       tot.dull += dull / 60; tot.full += full / 60; tot.hit += lost; dull = full = fired = kills = 0; note = []; W.hits.length = 0; for (const k in waves) waves[k].seen = 0;
     }
   }
+  if (K) K.o.news = was;
   const wave1 = C.wave, lost1 = C.player.losses; C.onEvent = on; C.enabled = false; game.end();
   for (const k in waves) { const w = waves[k], r = Math.round; console.log(`   wave ${k}: ${r(w.t)} s, one left for ${r(w.last)}, nothing aimed at him ${r(w.calm)}, dull ${r(w.dull)}, full ${r(w.full)}; armour lost ${w.lost}, jets ${w.dead}  ${Object.entries(w.by).map(x => `${x[0]} ${r(x[1])}`).join(', ')}`); }
   console.log(`${level} ${W.who} ${n}: wave ${wave1}, ${lost1} jets lost; dull ${Math.round(tot.dull)} s, full ${Math.round(tot.full)} s; longest dull spells: ${runs.join(', ') || 'none over 8 s'}\n`);

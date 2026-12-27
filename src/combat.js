@@ -2101,7 +2101,7 @@ export class Combat {
     if (left === 0 && this.enabled && !this.submarine.busy) {          // (how long it took, and whether anything touched him: something to beat next time)
       const secs = Math.round(this.now - this.waveAt), long = secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
       const own = this.calls?.over();          // (it was a call, not a wave)
-      this.toast(own ?? (secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}${this.calls?.cleared(this.wave) ?? ''}` : 'Wave cleared'), 'good'); this.emit('clear');
+      this.toast(own ?? (secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}${this.calls?.cleared(this.wave) ?? ''}` : 'Wave cleared'), 'good'); if (!this.calls?.busy) this.emit('clear');          // (a call that goes on, a transport still on its way: not yet)
     } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 

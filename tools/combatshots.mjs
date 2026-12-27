@@ -41,8 +41,8 @@ const brink = eta => run(`${tidy} const S = C.shave; S.clear(); C.clearAt = C.re
 const past = { advance: true, frames: 2, ui: true, x: 0.5, y: 0.35, bank: 38, turn: 0.6, incoming: [-60, 22, -460, 1] };
 add('hooks', { ...past, incoming: [-60, 22, -1100, 1], x: 0, y: 0, bank: 0, skip: 20, eval: brink(2.4) }); add('hooks', { ...past, incoming: [-60, 22, -1100, 1], x: 0, y: 0, bank: 0, skip: 108, eval: brink(2.4) });
 for (const skip of [54, 58, 62, 70]) add('brink', { ...past, skip, eval: brink(1) });
-add('lift', { ...flown, skip: 90, eval: call('lift', 'later') });
-add('swarm', { ...flown, skip: 330, pos: [33900, 900, 40500], hdg: 0, eval: call('swarm', 'later').replaceAll(String(POS), '33900,900,40500').replace(String(-20 * Math.PI / 180), '0') });
-add('skim', { ...flown, skip: 120, pos: [25600, 500, 38400], eval: call('skim', 'later').replaceAll(String(POS), '25600,500,38400') });
-add('cross', { ...flown, skip: 420, boostIn: 0.8, eval: call('crossing', 'later') });
+add('lift', { ...flown, skip: 150, eval: call('lift', 'later').replace('C.enabled = true;', 'C._friendKind("transport"); C.enabled = true;') });
+add('swarm', { ...flown, skip: 330, pos: [33900, 900, 40500], hdg: 15, eval: call('swarm', 'later').replaceAll(String(POS), '33900,900,40500').replace(String(-20 * Math.PI / 180), '0') });
+add('skim', { ...flown, boostIn: 1, skip: 560, pos: [25600, 500, 38400], eval: call('skim', 'later').replaceAll(String(POS), '25600,500,38400') });
+add('cross', { ...flown, skip: 640, boostIn: 0.8, hdg: -34, eval: call('crossing', 'later') });
 console.log(JSON.stringify(process.argv[2] ? out.filter(o => process.argv[2].split(',').some(n => o.out.includes(n))) : out));
