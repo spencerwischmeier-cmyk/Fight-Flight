@@ -78,7 +78,7 @@ Nothing that matters is silent, and nothing is said twice. Hands: `haptics.pulse
 
 | What | Hands | Heard | Where |
 | --- | --- | --- | --- |
-| afterburner on, held | 0.55 0.4 200, then a low rumble | burnerLight, burnerLoop | main `feel`, audio |
+| afterburner on, held | 0.55 0.4 200, then a low rumble that fades to a third in two seconds (round 22: under a steady hum the small taps are not felt) | burnerLight, burnerLoop | main `feel`, audio |
 | through Mach 1 | 1 0.7 260 | sonicBoom | main `feel` |
 | buffet, near the stall, in a hard turn | a shake as strong as it is | buffetLoop, tearLoop, creak, (breath) | haptics, audio |
 | the ground coming up (PULL UP, TERRAIN) | 0.6 0.15 120, every 0.42 s | (altitude, pull up) | hurt-show, audio |
@@ -96,6 +96,7 @@ Nothing that matters is silent, and nothing is said twice. Hands: `haptics.pulse
 | **kill**; the next one after it | 0.55 0.9 90 and 0.3 0.6 60, more for each in a row | killTick, higher for each in a row | hurt-show, arsenal |
 | a lock on him; a missile sent | 0.1 0.35 90; nothing (the warning is the sound's) | (bLocked), the tone; (bMissile), the alarm | warning, audio |
 | flares | 0.15 0.4 80 | flare | main `knock` |
+| **a missile misses him at the last moment** | up to 1 1 110 by how near | a crack (sonicBoom, quicker), missilePass, everything else back, (breath) | shave |
 | a missile goes by; a jet goes by | up to 0.3 0.6 160; 0.5 0.6 150 | missilePass; flyby | main `passing`; hurt-show |
 | hit; a graze; something blows up near | by how near and how big, 0.9 0.6 220 | hit, masterAlarm; graze; boom | main `knock`, audio |
 | **a friend is lost** | 0.5 0.15 260 | (wDown) | hurt-show |
@@ -192,6 +193,11 @@ figure climbs at well under half the rate (`knee`), so the hardest high-G turn a
 - **Under a long pull** the edges of the picture darken and the colour drains with `flight.strain`. The last pass of
   the picture does it with one number (`uStrain` in `FINAL_FRAG`, `src/shaders.js`): no extra pass, no extra layer.
   The readouts and buttons stay bright.
+
+## The stick (round 22)
+
+The controller's left stick: dead zone 0.08, curve 1.4 (0.1 and 1.3 before), cross-axis tidying 0.14 (`src/controls.js`). `node tools/sticktest.node.mjs [table]`: a stand-in whose thumb shakes by 5% keeps the nose within a degree of a jet two kilometres off
+67% of the time (60%), and of one crossing at 120 m/s 51% (49%). Steeper curves point no better; damping the stick near a target made it worse.
 
 ## The comfort setting: "Shake and darkening"
 

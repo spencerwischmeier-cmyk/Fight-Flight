@@ -71,7 +71,7 @@ export function installShave(game, on, emit, { label }) {
   });
   on('shave', (d, how, m) => {
     const k = 1 - d / (SHAVE.near * 1.5), A = game.sound; seen = SHAVE.show;
-    A?.play?.('sonicBoom', { pos: m.pos, gain: 0.55 * k, rate: 1.7, ref: 500, lag: 0 });          // (a thing at twice the speed of sound going by at arm's length: a crack, and its roar after it: audio.js has that)
+    A?.play?.('nearMiss', { gain: k, dry: true }) || A?.play?.('sonicBoom', { pos: m.pos, gain: 0.55 * k, rate: 1.7, ref: 500, lag: 0 });          // (a thing at twice the speed of sound going by at arm's length: a crack, and its roar after it: audio.js has that)
     if (A?.ctx) A._fade?.('cockpit', 0.05);          // (the music and the engines step back at once, and come up again by themselves: _duck)
     if (S.t < 0.1) breath = 0.7;
     game.haptics?.pulse?.(k, k, 110); game.rig?.knock?.(0.016 * k); game.rig?.punch?.(0.7 * k);
