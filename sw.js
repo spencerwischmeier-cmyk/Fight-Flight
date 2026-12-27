@@ -83,9 +83,9 @@ const settle = () => (settling ??= (async () => {
 
 // A script or page of round 20 or before, with no signal and no whole new game here yet (`old`: such a page was the last one handed out)
 let old = null;
-async function before(url) {
+async function before(url, exactly = false) {
   const page = url.split('?')[0] === here || url.split('?')[0] === here + 'index.html';
-  for (const name of BEFORE) if (await caches.has(name)) { const res = await (await caches.open(name)).match(page ? here : url.replace(/\?.*$/, ''), { ignoreSearch: true }); if (res) return res; }
+  for (const name of BEFORE) if (await caches.has(name)) { const res = await (await caches.open(name)).match(page ? here : exactly ? url : url.replace(/\?.*$/, ''), { ignoreSearch: !exactly }); if (res) return res; }
   return null;
 }
 
@@ -156,7 +156,7 @@ self.addEventListener('fetch', e => {
   }
   // everything else here (the manifest, the sources) comes from the network; with no signal, what an older worker kept of it
   if (/^src\/|^manifest\.json$/.test(own ?? '') && !url.includes('alive=')) e.respondWith((async () => {
-    if (old) { const s = await before(url); if (s) return s; }
+    if (old || url.includes('?h=')) { const s = await before(url, !old); if (s) return s; }      // (this worker may take over while a page of round 20 is still loading: its scripts are those of its own addresses, and the network has newer ones)
     try { return await fetch(req); } catch (err) { const s = await (await codeCache()).match(url) ?? await before(url); if (s) return s; throw err; }
   })());
 });

@@ -40,7 +40,9 @@ check('...and with some kept another of its kind plays, or one as loud', /fight-
   // somebody who comes from round 20: a page and its scripts in the older store
   const before = await caches.open('ff-2-code-2'); await before.put(base, new Response('the page of round 20')); await before.put(base + 'src/main.js', new Response('its main')); await before.put(base + 'src/a.js?h=0123456789', new Response('its a'));
   online = false; check('from round 20, no signal, nothing new here yet: the whole game of then', await text(base, {}, 'navigate') === 'the page of round 20' && await text(base + 'src/main.js') === 'its main' && await text(base + 'src/a.js?h=0123456789') === 'its a');
-  online = true; serve(A, B, L); files.delete(at(L)); check('the new page comes from the network', is([...await start(A, B), L], A, B, L)); await keep(A, B, L);
+  online = true; files = new Map([[base + 'src/a.js?h=0123456789', 'a newer one'], [base + 'src/b.js?h=1234567890', 'b']]); await (async () => { const p = ask(base, {}, 'navigate'); files.set(base, 'x'); await p; })(); await (await caches.open('ff-2-code-3')).delete(base + '?coming');
+  check('a page of round 20 still loading as this worker takes over: its own scripts, not newer ones under their names', await text(base + 'src/a.js?h=0123456789') === 'its a' && await text(base + 'src/b.js?h=1234567890') === 'b');
+  serve(A, B, L); files.delete(at(L)); check('the new page comes from the network', is([...await start(A, B), L], A, B, L)); await keep(A, B, L);
   check('one of its files is not to be had: what was kept of round 20 stays', stores.has('ff-2-code-2') && !code.m.has(base) && !code.m.has(at(L)));
   online = false; check('...and is what plays with no signal', await text(base, {}, 'navigate') === 'the page of round 20'); online = true;
   serve(A, B, L); await start(A, B); await keep(A, B, L); check('all of it here: it is the kept one, and round 20 goes', code.m.has(base) && code.m.has(at(L)) && !stores.has('ff-2-code-2'));
