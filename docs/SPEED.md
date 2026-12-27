@@ -56,6 +56,28 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 22: what is built at a first draw, and a phone that is hot
+
+- **An iPhone builds a shader twice over**: once when it is linked (ordered ahead since round 16), and then its *pipeline*, at the first draw that asks for it: the shader together with how the shape's numbers lie, what the picture drawn into is made of and how colours are mixed. (That is how WebKit's
+  way from WebGL to Metal is known to work; it was not timed here, there is no iPhone.) `node --expose-gc tools/pipelines.node.mjs [list]` counts them in the real game in Node, by the frame each was first asked for:
+
+| pipelines first asked for | before | now |
+|---|---|---|
+| behind the title, the most in one frame | **50** (the warm-up's one frame with everything in it) | 3 (7 in a frame that brings the parked aircraft's stage) |
+| in the first frame of the first flight | 8 | 0 |
+| later in the flights (pools that had been empty: tracers, sparks) | 5 | 0 |
+
+- **`src/warm-bits.js`** takes the place of that one frame (`warmUp` in main.js): each thing in the scene is drawn once, by itself, two new kinds a frame, into a picture of 16 x 8 points of the same make as the real one. An instanced pool with nothing in it (`count` 0) is given one for that draw, or it would draw nothing and
+  build nothing until its first shot. It runs after the shaders are ordered and the pictures sent, behind the title and behind a page or a briefing, never in the hangar (other lamps burn there). **Put a pool into the scene at the title or on `'ahead'`: what comes with its first shot is built then.** `tools/warmbitstest.node.mjs`.
+- **A thing whose shape is still to come is left out of every order** (`shapeless`): three.js builds another shader for a shape without numbers. So the longest shader of all, the great island's ground (86,000 letters), and the gorge's were each built twice behind the title, once for nobody.
+- **A hot phone**: from some heat on iOS gives a page every second beat of its screen and no more. The governor had measured 60 as the game began, so it took 33 ms for slowness, went down to its coarsest step for nothing and stayed there for the rest of the flight. Now: every frame 33 ms, a third of the work and
+  not a moment quicker: it is the phone that holds back, after 3.3 s the picture is given back, no finer than it was (half the frames are half the heat), and at the first frame quicker than 26 ms 60 is the aim again. A frame of 50 ms says that it is a slow phone after all (one held to 30 is late by 33, never by 17). In a pause
+  it is known within a second. The pause menu's line (with "Show frame rate") says "held to 30 by the phone". `governortest`: 225 phones that are only slow, none taken for a hot one.
+- **Is it the same game at 30?** `node tools/halfrate.node.mjs`: the same stick for the same seconds at 60, 30 and 20 a second ends within 2 % of the same place, at the same speed and heading; fourteen fights of a minute at each rate: kills 6.9, 7.0, 6.7 a minute, their missiles 5.7, 6.1, 5.1, the same time near somebody. `HZ=30 node tools/weaponfairtest.node.mjs`:
+  every rule of a fair missile holds.
+- **One flight of forty minutes**: `node --expose-gc tools/longflight.node.mjs [minutes]` flies it (from island to island, fighting in between), counts the chip's pictures and shapes, memory, listeners, clocks and things in the scene every five minutes, and goes through every list that can be reached from `game` for one that only ever grows. LONGFLIGHT_RESULT
+- **Counted a point of the picture**, round 21 merged (looks / sums): fight 15.4 / 1,131, noon 15.9 / 1,242, low over land 19.6 / 2,149, field 20.5 / 2,139, sea 16.3 / 1,129; clouds' own picture 32.4 / 6,269 among them, 11.5 / 1,609 from below. 60 draws and 133,000 triangles in a free flight; choosing an aircraft 82 and 225,000 (195,000 in round 20).
+
 ## Round 21: the game in nine files (`tools/join.mjs`, `game/`)
 
 - **What a player's page starts are joined files**, comments out: nine at the start, 1,389 KB (291 scripts, 2,234 KB before), four of them and 382 KB before the game begins (51 and 561). The sources stay as they are: on localhost (every tool and test here), with `?src=1`, or when there are no joined files the page

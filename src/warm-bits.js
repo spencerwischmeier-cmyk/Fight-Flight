@@ -9,6 +9,8 @@
 // The things of the batch are picked out by a layer of their own, their ancestors and they themselves shown for as long as it lasts; the lamps that burn are on that layer too, for a shader is built for a count of them.
 import * as THREE from 'three';
 const LAYER = 30, THINGS = 14;
+// Its shape is still to come (a tile of the land, a deck being built): nothing to draw, and what three.js would build for it is a shader of its own that nobody ever needs.
+export const shapeless = o => !!o.geometry && !o.geometry.attributes?.position;
 export class WarmBits {
   // done: the WeakSet of what has been drawn before; target: () => the picture the scene is drawn into (another of the same make is drawn into here); shadow: told when the kept shadows have been drawn over
   constructor(renderer, { scene, camera, target, done, shadow = () => {} }) {
@@ -21,7 +23,7 @@ export class WarmBits {
   }
   // One frame's share. true while there is more to come.
   step(scene = this.scene()) {
-    if (!this.list) { this.list = []; this.i = 0; scene.traverse(o => { if (!this.done.has(o)) { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) this.list.push(o); else this.done.add(o); } }); }
+    if (!this.list) { this.list = []; this.i = 0; scene.traverse(o => { if (!this.done.has(o)) { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) { if (!shapeless(o)) this.list.push(o); } else this.done.add(o); } }); }
     if (this.i >= this.list.length) { this.list = null; this.small?.dispose(); this.small = null; return false; }
     const batch = []; let fresh = 0, casts = false;
     while (this.i < this.list.length && (batch.length < THINGS || this.most > 100)) {
@@ -41,7 +43,7 @@ export class WarmBits {
         for (let p = o; p; p = p.parent) put(p, 'visible', true);
         put(o.layers, 'mask', o.layers.mask | bit); put(o, 'frustumCulled', false);
         if (o.isInstancedMesh && o.count === 0 && o.instanceMatrix.count > 0) put(o, 'count', 1);
-        const g = o.geometry; if (g?.isInstancedBufferGeometry && g.instanceCount === 0) put(g, 'instanceCount', 1); if (g?.drawRange.count === 0) put(g.drawRange, 'count', 3);
+        const g = o.geometry; if (g?.isInstancedBufferGeometry && g.instanceCount === 0) put(g, 'instanceCount', 1); if (g?.drawRange.count === 0 && (g.index ?? g.attributes.position)?.count > 2) put(g.drawRange, 'count', 3);
       }
       this.cam.copy(this.eye, false); this.cam.layers.mask = bit; r.autoClear = false; map.autoUpdate = casts; map.needsUpdate = false;
       r.setRenderTarget(this.small); r.render(scene, this.cam);

@@ -52,9 +52,16 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
   Since round 21 every deck has such a shelf (`deck.clear`), and three of the new pieces use it: the main menu's (-20.7 on a phone, -18.6 now), the mist's (-19.8, -17.8) and the dawn's (-18.8, -17); the last battle's needed none (-16.1). The flying's others stand at -14.6 to -18.
 - `sound.first()` (the title, before any tap) fetches what the first two taps play; the sounds that are ready for good no longer hold the bytes they were made from (2 MB less).
 
+## Round 22
+
+- **Behind a missile** (`rideLoop`, the loop `ride`): its motor from ten metres off for as long as he rides, a little lower as time slows (`heard.ride` in main.js: how fast time goes, 0 when he does not ride). Made ready at each launch of his own, for a ride lasts three seconds.
+- **A skimmer going by** has its own recording (`skimmerBy`), as a heavy has. `mineDrop` was 31 under at 800 m, nobody heard it: 8 dB up. The snap turn 2.5 dB up, over its creak and the burner.
+- **Into a cloud was played twice** at the same moment: here (`_mist`, now gone) and by arsenal.js on `'cloud:in'`, which comes with the bump in the hands. arsenal.js has it.
+- **Four lines waiting**: the least urgent is dropped, not the oldest (which could be the warning).
+- The 35 new radio lines lie within 3 dB of their speakers' middles (Sundial -14.3, evensong -15.5, courier -13.6, drover -16.3): nothing to level.
+
 ## Round 21
 
-- **Into a cloud** (`_mist`): `cloudIn`, one soft rush of air, louder the faster. Asked of the cloud itself ten times a second; not for shreds one after another (a second and a half of clear air first, six seconds since the last), not at a crawl.
 - **A calm piece goes on from where he left it** (`_goOn`): the main menu's after a briefing or the hangar, a second before the place, for a quarter of an hour; one that was nearly over begins anew.
 - **The 115 radio lines of the last two rounds** against their speakers' others: twelve were 3 to 6 dB under, one 4 over; brought to within 2.5 of the middle (`EVEN`). Middles on a phone: Sundial -14, the wing -15, the drover -16, evensong -13, courier -15, commodore -18.
 

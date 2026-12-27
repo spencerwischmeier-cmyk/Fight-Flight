@@ -12,7 +12,7 @@ import { offlineList } from './sound-store.js';
 import { game, emit, on } from './game.js';
 import { Takeoff } from './takeoff.js';
 import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
-import { WarmBits } from './warm-bits.js';
+import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 
@@ -246,7 +246,7 @@ function order() {                            // true while there is something t
   if (!ordering) {
     ordering = { list: [], i: 0, wait: 0 }; const seen = new Set(), only = fresh; fresh = null;
     jet.scene.traverse(o => {
-      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || (only && !only.has(o))) return;
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || shapeless(o) || (only && !only.has(o))) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {      // (one of each kind: what else there is wears the same shader)
         const k = `${m.id} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
         if (!seen.has(k)) { seen.add(k); ordering.list.push(o); break; }
@@ -276,7 +276,7 @@ function orderFirst() {                       // (nothing, or a promise while th
   renderer.setRenderTarget(world.hdr);
   try {
     jet.scene.traverseVisible(o => {
-      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || shapeless(o)) return;      // (shapeless: its shape is still to come, and a shader for a shape of nothing is another shader: Harrow's, the longest of all, was built twice)
       const k = `${[].concat(o.material).map(m => m.id)} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
       if (!seen.has(k)) { seen.add(k); n++; renderer.compile(o, camera, jet.scene); }
     });
@@ -337,7 +337,7 @@ function warmUp() {
   if (NOWARM || lost) return;
   const t = performance.now(), had = renderer.info.programs?.length ?? 0, before = bits.drawn;
   // (a flight that begins with nothing new in the scene has nothing left to build. Behind the title all of it has gone by in pieces; what a flight brings with it at its very beginning is drawn here in one go, by itself)
-  let come = 0; jet.scene.traverse(o => { if (!warmed.has(o) && o.material) come++; });
+  let come = 0; jet.scene.traverse(o => { if (!warmed.has(o) && o.material && !shapeless(o)) come++; });
   if (!come && game.warm) { game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
   bits.most = 1e9; for (let i = 0; i < 400 && bits.step(); i++);
   const now = renderer.info.programs?.length ?? 0, ms = Math.round(performance.now() - t);
@@ -353,10 +353,10 @@ function warmAgain() {
   const gone = away();
   if (newcomers && !gone) { bits.most = 2; newcomers = order() || pictures.list.length > 0 || bits.step(); return; }
   if (--recount > 0 || replay?.on) return; recount = 60;
-  if (allHere && !gone) { const come = new Set(); jet.scene.traverse(o => { if (known.has(o)) return; known.add(o); if (o.material && !warmed.has(o)) come.add(o); }); if (come.size) { fresh = come; ordering = null; newcomers = true; return; } }
+  if (allHere && !gone) { const come = new Set(); jet.scene.traverse(o => { if (known.has(o) || shapeless(o)) return; known.add(o); if (o.material && !warmed.has(o)) come.add(o); }); if (come.size) { fresh = come; ordering = null; newcomers = true; return; } }
   if (ahead.jobs.length || jet.job || gone || !allHere) { counted = -1; return; }
   emit('ahead');
-  let n = 0; jet.scene.traverse(o => { if (!warmed.has(o)) n++; });
+  let n = 0; jet.scene.traverse(o => { if (!warmed.has(o) && o.material && !shapeless(o)) n++; });
   if (n > 0 && n === counted && rewarmed < 4) { rewarmed++; warmSoon = 2; recount = 600; counted = -1; } else counted = n;      // (four times between two flights at the most: it is a heavy frame)
 }
 

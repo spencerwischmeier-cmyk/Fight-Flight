@@ -14,7 +14,7 @@ const seen = new Map(), by = new Map(), reads = new Map();
 const attrs = p => { let s = reads.get(p.id); if (s) return s; const src = asked.src.get(p.vertexShader) ?? ''; let T = src; try { T = preprocess(src).text; } catch { /* as it is */ } s = new Set(); for (const m of T.matchAll(/\b(?:attribute|in)\s+(?:(?:highp|mediump|lowp)\s+)?\w+\s+(\w+)/g)) if ((T.match(new RegExp('\\b' + m[1] + '\\b', 'g'))?.length ?? 0) > 1) s.add(m[1]); reads.set(p.id, s); return s; };
 const lay = (n, a) => { const i = a.isInterleavedBufferAttribute ? a.data : a; return `${n}:${i.array?.constructor.name.replace('Array', '')}${a.itemSize}${a.normalized ? 'n' : ''}${a.isInterleavedBufferAttribute ? 's' + i.stride : ''}${i.isInstancedBufferAttribute || i.isInstancedInterleavedBuffer ? 'i' : ''}`; };
 function hook(r) {
-  const real = r.renderBufferDirect;
+  const real = r.renderBufferDirect, early = new Set((r.info.programs ?? []).map(p => p.id));      // (what was built while main.js began was drawn then too, before anybody counted: the tone curve's table)
   r.renderBufferDirect = function (cam, sc, geo, mat, o, group) {
     const drew = asked.draws; real.call(this, cam, sc, geo, mat, o, group); if (asked.draws === drew) return;      // (a pool with nothing in it asks for nothing)
     const p = r.properties.get(mat).currentProgram; if (!p) return; const use = attrs(p), rt = r.getRenderTarget(), A = geo.attributes, n = [];
@@ -23,6 +23,7 @@ function hook(r) {
     const into = rt ? `${rt.textures.map(t => `${t.format}/${t.type}/${t.internalFormat ?? ''}`).join('+')} s${rt.samples} d${rt.depthBuffer ? rt.depthTexture ? 't' + rt.depthTexture.type : 1 : 0}` : 'screen';
     const key = `${p.id}|${n.sort().join()}|${mix}|${mat.colorWrite}|${mat.alphaToCoverage}|${o.isPoints ? 'p' : o.isLine ? 'l' : 't'}|${into}`;
     if (seen.has(key)) return; const what = `${mat.name || mat.type}${mat.id} on ${o.name || o.parent?.name || o.type} (${p.name}) mix ${mix}, into ${into}`; seen.set(key, what);
+    if (early.has(p.id) && !rt?.depthBuffer) return;
     const w = by.get(phase) ?? by.set(phase, []).get(phase); w.push([at, what]);
   };
 }
