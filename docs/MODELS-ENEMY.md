@@ -1,6 +1,8 @@
 # Enemy aircraft and missile models
 
-New in round 12, last of all: **the Hollowtide** (a submarine) and its **winged missiles**, **helicopters**, and **searchlights that matter**.
+New in round 21, at the very end: **the skimmer**, which lives on the sea.
+
+New in round 12: **the Hollowtide** (a submarine) and its **winged missiles**, **helicopters**, and **searchlights that matter**.
 
 New in round 11, before them: **the Underquay** (a hideout), **the Ironwake** (a cruiser), and **what turns by itself**.
 
@@ -660,3 +662,13 @@ Everything here is worked out in the shader from the game's own noise (`world.no
 - **Cruiser and submarine**: the foot of the side (`vShip.y < 7`) is faded red, weed, wet and salt, with no ruled line; windows on all three great ones are dark glass by day.
 - **Pictures**: `node tools/foedies.mjs shots/x.png 'hulk-Mortar:0.5:wing,hulk-Pike:0.8@dusk,submarine:0:bow'` (`SHAPES=sf26` before it for aces).
 - **Pipes, ladders, louvres and doors** on the walls of every warship: `FITTINGS` (`src/foe-worn.js`), drawn within 300 m or so only; the wash where the sea meets a hull goes by the height over the sea, so it follows one that heels or goes under.
+
+## Round 21: the skimmer (`src/skimmer.js`, kind `skimmer`)
+
+44 m long, 45 across: two boats side by side, a broad wing between them, four engines between the bows blowing in under it, launch boxes with orange lids on its back, a leaning fin on each stern with half a tailplane on top, rust-red below. Its shape: `skimmer(far)` in
+`src/enemy-shapes.js` (7,400 triangles near, 670 far); turrets `SKIMMER_TURRETS`, launch places `SKIMMER_TUBES`. It flies itself (`own`, `shy`, `lost`: `src/foe-kinds.js`) at `SKIM.high` metres, 570 km/h, turning 9.5 degrees a second, round land (`ashore`).
+**How it is fought**: no lock from more than 420 m above it unless within 1.5 km (it says so once: come down low); a jet low behind it gets charges in its path (`drops`, `charges`): each column goes up 1.35 s ahead of him (Normal) and stands two seconds, 9 armour
+to fly through; two stern guns that reach everywhere but dead ahead; missiles thrown up out of the boxes from 1.5 to 6.5 km, by everybody's rules (`_ask`). 460 armour; under half an engine goes (`engineOut`) and it slows. Shot down it always meets the water (`endOdds`): mostly skipping over it, then sinking under a column.
+**Sending one**: `combat.spawnSkimmer({ x, z, heading, goal: { x, z }, stay, hold, armed })`, all optional; with `goal` it runs there and is `'through'` 420 m short. Null when there is no open sea ahead. News `'skimmer'`, `'skimmer:launch'`, `'skimmer:charge'` (pos), `'skimmer:down'`.
+Free flight: waves 5, 11, 17 ... over open sea, in place of that wave's convoy; it leaves after two and a half minutes. Its wake is the ships' own (`Fleet.skims`), the spray 14 sprites (`skimmerSpray`), drawn within 5 km and in the replay too (the charges' columns are not on the tape).
+See it: `node tools/foeeye.mjs shots/x.png 'skimmer:rear,skimmer:front' 1.35`; `node tools/firelab.mjs shots/x.jpg skimmer`; on the real page `tools/killreal.chrome.mjs 'skim*'`. Check: `node tools/skimmertest.node.mjs [seed]`.
