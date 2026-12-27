@@ -1700,7 +1700,7 @@ body:not(.wayin){--go:0px}
 /* the debrief: the mission's own picture; the rank struck at the left and what was won under it, the score's rows at the right, the way on at the foot */
 #mission:has(:is(#mission-debrief,#mission-end,#mission-prove):not([hidden])){background:rgba(8,12,18,.76);place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}
 :is(#mission-debrief,#mission-end,#mission-prove).sheet{position:relative;width:100%;max-height:none;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-:is(#mission-debrief,#mission-end,#mission-prove) h2{margin:0!important;font-weight:300;font-size:clamp(25px,min(9vh,4.6vw),42px)!important;line-height:1;letter-spacing:.03em}
+:is(#mission-debrief,#mission-end,#mission-prove) h2{margin:0!important;font-weight:300;font-size:clamp(25px,min(8.6vh,4.2vw),42px)!important;line-height:1;letter-spacing:.03em}
 :is(#mission-end,#mission-prove).sheet{min-height:100%;align-content:center}
 #mission-debrief.sheet{height:100%;display:grid;grid-template:"head table" auto "col table" minmax(0,1fr) "btns btns" auto / minmax(0,47fr) minmax(0,53fr);gap:9px 32px;text-shadow:0 1px 10px rgba(0,0,0,.7)}
 #db-pic{position:fixed}
@@ -1767,7 +1767,14 @@ body:not(.wayin){--go:0px}
 .pv-picks button,.hg-swatches button,.hg-tiles button,.hg-medals button,:is(.hg-strip,#rise-list) button,.hg-win,#hg-look,#hg-looks button{border-radius:4px}
 .hg-kinds button[aria-pressed="true"]{border-radius:3px 3px 0 0}
 .hg-title h2{letter-spacing:.12em}
-#hangar .sheet{border-radius:5px;background:rgba(12,17,25,.9)}
+/* (the hangar's panel is no box any more: the hall darkens towards it, as it does on the page where an aircraft is chosen) */
+#hangar:not([data-book="1"]) .sheet{border:0;border-radius:0;background:linear-gradient(90deg,rgba(8,11,17,0),rgba(8,11,17,.84) 9%,rgba(8,11,17,.9));padding-left:26px;width:min(348px,48vw)}
+#hangar #hg-tabs{border:0;border-radius:0;border-bottom:1px solid var(--line)}
+#hangar #hg-tabs button[aria-pressed="true"]{background:linear-gradient(rgba(255,180,94,.06),rgba(255,180,94,.26))}
+#hangar .hg-name b{font-size:15px}
+#hangar .hg-buy{background:rgba(255,180,94,.28)}
+.hg-win{border-left:3px solid var(--amber)}
+@media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:100%;padding-left:12px;background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.92) 30%)}}
 :is(#help,#howto,#school-ask)>.sheet{background:rgba(10,14,21,.95);border-top:2px solid var(--amber)}
 #help .sheet{width:min(860px,100%)}
 @media (orientation:portrait){#menu .sheet .btns{border-radius:0 0 4px 4px}}

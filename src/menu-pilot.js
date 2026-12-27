@@ -10,10 +10,11 @@ const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleSt
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m} min` : `${m} min`; };
 
+const short = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}h ${m}m` : `${m}m`; };
 // The six figures: [words, number, how it is written, what it is out of]. Pure (tools/menupagestest.node.mjs).
 export function figures(progress, missions = null) {
   const s = progress.record.stats, c = missions?.campaign, r = missions?.rivals, held = /^(\d+) of (\d+)$/.exec(facts(progress).facts.find(f => f[0] === 'Medals')?.[1] ?? '');
-  return [['Shot down', s.missileKills + s.gunKills, num, 0], ['Time in the air', s.time, clock, 0], ['Flights', s.sorties, num, 0],
+  return [['Shot down', s.missileKills + s.gunKills, num, 0], ['Time in the air', s.time, short, 0], ['Flights', s.sorties, num, 0],
     ['Campaign', c?.cleared ?? 0, num, c?.missions ?? 10], ['Rivals beaten', r?.beaten ?? 0, num, r?.all ?? 6], ['Medals', held ? +held[1] : Object.keys(progress.record.medals).length, num, held ? +held[2] : 0]];
 }
 // The aircraft with the most time in it: { id, name, words }, or null for one who has flown nothing.
