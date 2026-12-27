@@ -30,5 +30,5 @@ export function lips({ body, sign, x, y, half, h, z0, over, under, point = 0.2, 
   const sheet = (up, z1, tip, thick) => { const t0 = 0.135 / (over - z0 + 0.12), g = K.slab([0, t0, lerp(t0, 1, 0.4), lerp(t0, 1, 0.75), 1].map(t => ks.map(k => { const X = at(k), z = lerp(z0 - 0.12, z1(k), t), q = Math.max(0, (t - t0) / (1 - t0)), body0 = (up > 0 ? body.topY : body.bottomY), a = body0(Math.min(z, z0), X) + up * 0.006, e = q * q * (3 - 2 * q); return [X, lerp(a, tip, e), z]; })),
     thick, up > 0 ? (px, py, pz) => uvTop(px, pz) : (px, py, pz) => uvBottom(px, pz), [0, up, 0], up > 0 ? null : (px, py, pz) => uvTop(px, pz)), N = g.attributes.normal;
     for (let i = 0; i < N.count; i++) if (N.getZ(i) > 0.8) N.setXYZ(i, 0, up, 0); return g; };
-  return [sheet(1, () => over, y + h + 0.03, 0.022), sheet(-1, k => under - point * Math.abs(k), y - h - 0.022, 0.018)];
+  return [sheet(1, () => over, y + h + 0.018, 0.022), sheet(-1, k => under - point * Math.abs(k), y - h - 0.022, 0.018)];
 }

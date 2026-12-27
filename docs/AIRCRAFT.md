@@ -261,7 +261,7 @@ What it found, all of it older than ten rounds:
   `markSeal`) goes over into the paint as a dot grows wider than it. At its very rim the glass mirrors haze, not dark water.
 - **What lies on the skin a centimetre proud** (straps, laps, beads: `lie` in hd90.js) takes the skin's light. **A gap beside a moving piece** (hd90's elevons, the foot of gw34's tails) is closed, two
   millimetres in, and drawn in ink. A fillet's outer rim lies 4 mm in the wing, not 2 mm over it. gw34's fold is two centimetres wide when spread, not seven, and wears the coat.
-- `K.fuselage({ coated: true })`: the end wall in the skin's own paint, where a flat pipe leaves much of it to be seen (vt70). Not for round pipes: `pinchFrom` needs the patch.
+- `K.fuselage({ coated: true })`: the end wall in the skin's own paint, where a flat pipe leaves much of it to be seen (vt70, bw52; flat slots are not drawn in either). Not for round pipes: `pinchFrom` needs the patch.
 - **The wells are cut on a grid that begins at the fixed skin's widest point** (`skinGrid`): move a fixed wing end by centimetres and a wheel's folding, or a triangle at the edge of a well, can change.
   `geartest <id>` prints the folding to write down.
 
