@@ -24,7 +24,7 @@ export const FOLLOWING = {
   brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],
   expect: 'Stay 800 to 3,200 metres behind it, the nearer the better. When it rocks its wings it is looking round: be in cloud, low on the water, or further back. The bar is how sure it is that somebody is there.',
   suits: { by: 'turn', text: 'Any aircraft will do that can fly slowly and turn well: this is not a race.' },
-  lives: 3, ranks: { S: 9900, A: 8400, B: 5500 },
+  lives: 3, ranks: { S: 9900, A: 8400, B: 6500, easy: { S: 7900, A: 6800, B: 5200 }, hard: { S: 12000, A: 9800, B: 7000 } },
   whys: { gone: 'The courier got away in the storm', seen: 'The courier knew it was being followed' },
   hints: { gone: 'The figure beside the goal is how far off it is. Boost while it flies straight, and fall back again before it looks round.', seen: 'Fall back a little when the notice comes, or get into the cloud: what it cannot see it forgets again.' },
   way: WAY, bar: 'It suspects',

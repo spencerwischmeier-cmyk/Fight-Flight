@@ -217,6 +217,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
   With the power house gone, four of the six are out; the warships carry the other two. A lamp can be shot out with the gun. *Nothing can be locked in the dark from more than 2,200 m* (`shy`): that is what brings him in under them.
 - *Drover* sits at the mole for 30 s (`src/mission-drover.js`, which Small Light flies too). Evensong comes out with him, and the cat. Points: 2,000 less 60 for every second in the light.
 - `src/mission-lamps.js` draws the beams: one draw call, 168 triangles.
+- `node tools/missionact2whole.node.mjs small-light` flies one from its briefing to the landing on the real page, in Node (a quarter of an hour); `missionact2test.chrome.mjs` takes the pictures (`shots/a2.jpg`).
 - `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 
 ## The jammer and the gunship (round 11)
@@ -556,7 +557,9 @@ next `'frame'`) the same briefing is put back with the aircraft now chosen. Open
 
 ## Adding a mission
 
-Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. Say its
+Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. (One for the second act goes into `ACT_TWO` in
+`mission-act2.js`, with the class that runs it in `JOBS`, its medal in `SECOND` in `src/medals.js`, its plan at the end of `PLANS` in `src/briefing-plan.js`,
+and line keys that count from 21: a letter for who speaks, the number, a word: `a21Go`. The number is the pack its recordings are fetched in.) Say its
 `kind` (`'dogfight'`, `'defence'`, `'strike'`, `'hold-out'`, `'escort'`, `'low run'` or `'hunt'`: `KINDS`), and add its medal (`clear-<id>`) in
 `src/medals.js`: the briefing shows it beside the place, and
 the hangar's medals (`missionKind` in `src/medals.js`, the "All trades" medal) read it rather than guess from the

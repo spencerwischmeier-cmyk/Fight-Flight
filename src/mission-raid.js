@@ -18,7 +18,7 @@ export const LIGHTSOUT = {
   brief: ['a24Brief1', 'v24Brief2', 'a24Brief3'],
   expect: 'Their gunners can hit only what a lamp is on. Fast is loud and a burner is loudest, and the lamps turn to it: go in slowly, out of the beams. The power house first, and four lamps of six go out.',
   suits: { by: 'turn', text: 'One that turns well does best: out of a beam, and round again close in.' },
-  lives: 5, ranks: { S: 11000, A: 9500, B: 6500 }, worth: { fuel: 500, gun: 350, missile: 450 },
+  lives: 5, ranks: { S: 13000, A: 11300, B: 8500, easy: { S: 10900, A: 9600, B: 7500 }, hard: { S: 15500, A: 13000, B: 9000 } }, worth: { fuel: 500, gun: 350, missile: 450 },
   whys: { drover: 'Drover One was shot down' },
   hints: { drover: 'Meet each flight before it reaches the mole. A lock or a hit turns it on you.', down: 'In a beam, turn hard across it and go low. Without the power house there are only the two ships\' lamps left.' },
   bar: 'Lit',

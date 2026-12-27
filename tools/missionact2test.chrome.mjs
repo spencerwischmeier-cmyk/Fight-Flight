@@ -77,6 +77,7 @@ try {
   await begin('lights-out', null); check('Lights Out begins', await until('!G.takeoff.on && G.missions.run?.phase === 0 && J?.moored', 30) > 0); await safe(); await page.evaluate(() => window.__t.pilot(null)); await until('C.player.pos.distanceTo(J.mole) < 3400', 60);
   await cam('[[J.goal.x + 1500, 260, J.goal.z + 1500], [J.goal.x - 1500, 60, J.goal.z + 200], 52]'); await pic('14-harbour', 4); await cam(null); await pic('15-raid');
   // ---- the list, a briefing, and the debrief of one won
+  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await begin('long-swell', 1, { hits: 1, spared: 2 }); await until('G.missions.run?.phase === 1', 8);
   await page.evaluate(() => { const G = window.__game, r = G.missions.run; r.phase = 2; r.st = null; r._end(true, 'won'); }); await until('G.landing.offered || !document.getElementById("mission-debrief").hidden', 20); await page.evaluate(() => document.getElementById('land-no')?.click()); check('the debrief', await until('!document.getElementById("mission-debrief").hidden', 40) > 0); await pic('16-debrief', 1);
   await page.evaluate(() => { document.getElementById('db-menu').click(); }); await pass(0.5); await page.evaluate(() => window.__game.missions.open()); await pass(0.3);
