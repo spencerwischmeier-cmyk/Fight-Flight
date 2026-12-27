@@ -166,7 +166,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     const box = $('gc-duel'), own = game.progress?.selected?.jet; if (!box) return; box.textContent = '';
     for (const [k, who, id, face] of [['me', 'Ember One', own, ''], ['foe', name, jet, badge]]) { const d = el('div', k), w = el('p'); d.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[id] ?? ''}"/></svg>`; w.innerHTML = face; w.append(el('b', '', who), el('span', '', airframeById(id)?.name ?? '')); d.append(w); box.append(d); }
   }
-  function launch({ name = '', say = '', pic = null, foe = null } = {}, go) {
+  function launch({ name = '', say = '', pic = null, foe = foeOf(name) } = {}, go) {
     if (busy) return; if (!card || still()) { go(); return; }
     busy = true; $('gc-name').textContent = name; $('gc-say').textContent = say; $('gc-pic').style.backgroundImage = pic ? `url(${pic})` : 'none'; if (foe) facing(foe);
     card.className = foe ? 'in duel' : 'in'; card.hidden = false; game.sound?.ui?.('uiLaunch'); thud(0.45);
@@ -179,7 +179,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   addEventListener('click', e => { if (busy && !pass) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);          // (Circle must not go back under it)
   for (const b of [$('db-again'), $('db-from'), $('db-easier')]) b?.addEventListener('click', e => {
     if (pass || !last || !card || still()) return; e.stopImmediatePropagation(); const m = game.missions?.about?.(last.daily ? 'daily' : last.id);
-    launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m), foe: foeOf(m?.id) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
+    me.launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
   }, true);
 
   // (a finger or a button that will not wait: everything is there at once)

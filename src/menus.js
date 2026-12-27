@@ -53,7 +53,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const live = wanted(game.params), start = game.ui.start, tick = () => game.sound?.click?.(), opens = () => (game.sound?.ui ? game.sound.ui('uiOpen') : tick());
   const S = () => game.scenery, P = () => game.progress, M = () => game.missions, H = () => game.hangar;
   let front = null; if (live) document.body.classList.add('wayin');
-  const foeOf = id => { const r = RIVALS.find(x => x.id === id), jet = P()?.selected?.jet; return r ? { name: r.name, jet: airframeById(r.aircraft) ? r.aircraft : jet, badge: badgeOf(r, 44) } : null; };          // (a duel's launch card shows the two of them)
+  const foeOf = id => { const r = RIVALS.find(x => x.id === id || x.name === id), jet = P()?.selected?.jet; return r ? { name: r.name, jet: airframeById(r.aircraft) ? r.aircraft : jet, badge: badgeOf(r, 44) } : null; };          // (a duel's launch card shows the two of them)
   const pages = installPages({ live, picture, pictureOf, foeOf });
   if (live) for (const [k, name] of [['end', 'last-light'], ['prove', 'sky-noon']]) document.body.style.setProperty(`--pic-${k}`, `url(${picOf(name)})`);          // (behind the campaign's end and the proving flights: the styles name them)
 
@@ -249,7 +249,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   function shutPick() { if (page) page.hidden = true; job = null; H()?.close?.(true); }
   if (page) {
     $('pk-back').addEventListener('click', () => { tick(); const o = job; shutPick(); o?.back?.(); });
-    $('pk-go').addEventListener('click', () => { const o = job; if (o) pages.launch({ name: o.name, say: [o.say, airframeById(P().selected.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: o.mission ? pictureOf(o.mission) : skyPic(sky), foe: foeOf(o.mission?.id) }, () => { page.hidden = true; job = null; o.go?.(); if (!game.started) H()?.close?.(true); }); });
+    $('pk-go').addEventListener('click', () => { const o = job; if (o) pages.launch({ name: o.name, say: [o.say, airframeById(P().selected.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: o.mission ? pictureOf(o.mission) : skyPic(sky) }, () => { page.hidden = true; job = null; o.go?.(); if (!game.started) H()?.close?.(true); }); });
   }
   on('begin', () => { if (page) page.hidden = true; if (free) free.hidden = true; job = null; });
 
