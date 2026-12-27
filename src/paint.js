@@ -152,12 +152,12 @@ export const PAINTS = [
   },
   {
     id: 'nightwharf', name: 'Nightwharf', price: null, won: 'Sink the Nightwharf to earn it.', rough: 0.72, metal: 0.55, shine: 1.15, other: [0.7, 0.1], dirt: { salt: 0.14, oil: 0.12 },
-    layers: [{ kind: 'fade', m: 0.9, col: '#53585c', a: 0.34, seed: 67, on: 'top fin bottom' }, { kind: 'panels', m: 1, cols: ['#262a2f', '#1f2226', '#30343a'], n: 12, seed: 68, a: 0.6, on: 'top bottom' }, { kind: 'dust', col: '#6d6f6c', a: 0.16, seed: 69, on: 'top fin bottom' }, { kind: 'lead', m: 0.8, col: 'rgba(96,99,102,0.6)', w: 0.07, on: 'top bottom fin' }],
+    layers: [{ kind: 'fade', m: 0.9, col: '#53585c', a: 0.34, seed: 67, on: 'top fin bottom' }, { kind: 'panels', m: 1, cols: ['#292a2a', '#212120', '#343535'], n: 12, seed: 68, a: 0.6, on: 'top bottom' }, { kind: 'dust', col: '#6d6f6c', a: 0.16, seed: 69, on: 'top fin bottom' }, { kind: 'lead', m: 0.8, col: 'rgba(96,99,102,0.6)', w: 0.07, on: 'top bottom fin' }],
     about: 'Black and old gold, for whoever sank her.',
-    swatch: ['#22252a', '#383d43', '#a98a45'],
-    base: '#22252a', under: '#22252a', surround: '#0c0d0f', line: 'rgba(0,0,0,0.8)', light: 'rgba(255,255,255,0.04)', dark: 'rgba(0,0,0,0.12)', darker: 'rgba(0,0,0,0.2)',
+    swatch: ['#242423', '#3b3c3c', '#a98a45'],
+    base: '#242423', under: '#242423', surround: '#0c0d0f', line: 'rgba(0,0,0,0.8)', light: 'rgba(255,255,255,0.04)', dark: 'rgba(0,0,0,0.12)', darker: 'rgba(0,0,0,0.2)',
     marks: { top: 'rgba(184,152,80,0.92)', stencil: 'rgba(169,138,69,0.55)' },
-    pattern: { kind: 'stripes', a: '#22252a', b: '#383d43', c: '#a98a45', seed: 5 }, edge: { col: '#a98a45', tips: true, tail: true }, number: '10', badge: 'anchor',
+    pattern: { kind: 'stripes', a: '#242423', b: '#3b3c3c', c: '#a98a45', seed: 5 }, edge: { col: '#a98a45', tips: true, tail: true }, number: '10', badge: 'anchor',
   },
   // The three designs the player makes (paint-shop.js). What they look like is asked for with paintFor(), below.
   ...[0, 1, 2].map(i => ({ id: 'own' + (i + 1), own: i, name: 'Your own ' + (i + 1), price: 0, about: 'Your colours, your number, your badge.', swatch: ['#57626c', '#868e94', '#cc6d2b'] })),
