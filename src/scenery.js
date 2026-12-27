@@ -444,8 +444,8 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     // scree: grey stones under the steep places and down the gullies out of them, coarser and paler the longer they have lain
     float scree = smoothstep(0.125, 0.180, steep + 0.12 * (fine - 0.5) + 0.12 * tuft);
     if (scree > 0.0 && h > 40.0) {
-      scree *= smoothstep(0.47, 0.60, 0.47 + 0.9 * (mid - 0.5) + 0.42 * (soil.b - 0.5) + 0.12 * tuft + 0.25 * (fine - 0.5) + 0.12 * damp + 0.22 * smoothstep(180.0, 800.0, h) - 0.10 * heath) * smoothstep(40.0, 130.0, h);
-      green = mix(green, mix(vec3(0.104, 0.099, 0.078), vec3(0.176, 0.162, 0.140), smoothstep(150.0, 600.0, h)) * (0.55 + 0.9 * fine) * (1.0 + 0.6 * tuft) * (0.24 + 1.52 * soil.b), 0.80 * scree);
+      scree *= smoothstep(0.47, 0.60, 0.47 + 0.9 * (mid - 0.5) + 0.14 * (soil.b - 0.5) + 0.08 * tuft + 0.42 * (fine - 0.5) + 0.12 * damp + 0.22 * smoothstep(180.0, 800.0, h) - 0.10 * heath) * smoothstep(40.0, 130.0, h);
+      green = mix(green, mix(vec3(0.104, 0.099, 0.078), vec3(0.176, 0.162, 0.140), smoothstep(150.0, 600.0, h)) * (0.55 + 0.9 * fine) * (1.0 + 0.6 * tuft) * (0.48 + 1.04 * mix(soil.b, fine, 0.30)), 0.70 * scree);
     }
     // the stones in the bed of a burn, where water has washed them bare (not on the rim 40 m from it, where b runs through the same numbers: see burn, below)
     // (a wide bed of them where it comes down steep; through fields and meadows it runs between its banks, and there was a grey road of stones 30 m wide)
