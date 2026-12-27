@@ -413,7 +413,11 @@ function withPetals(m, U) {
       // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
       .replace('#include <map_fragment>', '#include <map_fragment>' + '\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + '\nif (roughness < 0.6) roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g + 0.14 * vPipe.z, 0.36, 0.78);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);' + `
+        #ifdef USE_MAP
+        { // (round 21) the ring ahead of the petals is baked dull, no bright steel: as a mirror its flat top showed the dark of the sky overhead, a hood with corners between the pale skin and the pale petals
+          float baked = 1.0 - smoothstep(0.34, 0.45, vMapUv.y); metalnessFactor *= 1.0 - 0.72 * baked; roughnessFactor = mix(roughnessFactor, 0.74, baked); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.98, 0.86, 0.74), baked); }
+        #endif`)
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
         outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + vec3(0.75, 0.72, 1.0) * uHot.y * (0.25 + 0.9 * vPipe.y);
